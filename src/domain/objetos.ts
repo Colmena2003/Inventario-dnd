@@ -3,6 +3,7 @@
 import { parsearFormula } from './dados';
 import { eliminarConContenido, repararContenedores, type QueHacerContenido } from './contenedores';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
+import { recordsDesdeRegistro } from './records';
 import { anotarMovimiento, cargaMaxDe, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, saciedadDesde100 } from './reglas';
 import type { Estado, Modificador, Objeto, TipoObjeto } from './tipos';
 
@@ -161,7 +162,7 @@ const saciedadDe0a7 = (e: Estado): Estado => ({
 });
 
 /** Versión del modelo de datos; al subirla, `migrar` pone al día lo guardado. */
-export const VERSION_MODELO = 7;
+export const VERSION_MODELO = 8;
 
 /** Pone al día un estado guardado con un modelo anterior; solo cambia el formato, nunca el contenido. */
 export function migrar(original: Estado): Estado {
@@ -171,6 +172,8 @@ export function migrar(original: Estado): Estado {
   if (version < 3) e = saciedadDe0a7(e);
   if (version < 5) e = velocidadEnPies(e);
   // La 7 junta los rasgos cortos con las habilidades en un solo sistema, con tipos y tiradas nuevos
+  // La 8 estrena los récords con las tiradas que ya hay en el registro
+  if (version < 8 && !original.records) e = { ...e, records: recordsDesdeRegistro(e.registro) };
   if (version < 7) e = { ...e, personajes: e.personajes.map((p) => { const x = rasgosAHabilidades(p); return x.habilidades ? { ...x, habilidades: x.habilidades.map(ponerAlDiaHabilidad) } : x; }) };
   // La 6 añade bolsas (contenedor, dentroDe, privadaPara, ocultoPara): todo es opcional y lo anterior vale tal cual
   return repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) });

@@ -44,7 +44,10 @@ export function IconoDado({ tipo, size }: { tipo: TipoDado; size?: number }) {
 // ── Bandeja ────────────────────────────────────────────────────────
 
 export function BandejaDados() {
-  const { estado, actor, tirarYAnotar, cambiarEstiloDados, tiradas } = useCofre();
+  const { estado, actor, rol, tirarYAnotar, cambiarEstiloDados, tiradas } = useCofre();
+  // Cada jugador tira por su personaje; el DM, por cualquiera
+  const tiradores = rol?.tipo === 'jugador' ? estado.personajes.filter((p) => p.id === rol.personajeId) : estado.personajes;
+  const dmTira = rol?.tipo !== 'jugador';
   const [abierta, setAbierta] = useState(false);
   const [seleccion, setSeleccion] = useState<Seleccion>({});
   const [modificador, setModificador] = useState(0);
@@ -61,7 +64,7 @@ export function BandejaDados() {
 
   // Por defecto tira el personaje del jugador (o el DM); se puede cambiar para tirar por otro
   const porDefecto = personajeDelJugador(estado, actor)?.id ?? (actor === 'DM' || !estado.personajes.length ? QUIEN_DM : estado.personajes[0].id);
-  const quien = elegido && (elegido === QUIEN_DM || estado.personajes.some((p) => p.id === elegido)) ? elegido : porDefecto;
+  const quien = elegido && ((elegido === QUIEN_DM && dmTira) || tiradores.some((p) => p.id === elegido)) ? elegido : porDefecto;
   const pj = estado.personajes.find((p) => p.id === quien);
   const estilo = pj ? estiloDe(pj) : estiloDm;
   const nombre = pj ? primerNombre(pj.nombre) : 'DM';
@@ -104,7 +107,7 @@ export function BandejaDados() {
           </header>
 
           <div className="quien-tira" role="radiogroup" aria-label="Quién tira">
-            {estado.personajes.map((p) => {
+            {tiradores.map((p) => {
               const e = estiloDe(p);
               return (
                 <button
@@ -117,6 +120,7 @@ export function BandejaDados() {
                 </button>
               );
             })}
+{dmTira && (
             <button
               type="button" role="radio" aria-checked={quien === QUIEN_DM} title="Tira el DM"
               className={`tirador ${quien === QUIEN_DM ? 'on' : ''}`} style={{ '--c': estiloDm.color } as CSSProperties} onClick={() => setElegido(QUIEN_DM)}
@@ -125,6 +129,7 @@ export function BandejaDados() {
               <i aria-hidden="true" />
               <b>DM</b>
             </button>
+            )}
           </div>
 
           {editando ? (

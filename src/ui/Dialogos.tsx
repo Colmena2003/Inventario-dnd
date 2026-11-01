@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { capital, cargaMaxDe, CLASE_RAREZA, type Destino, MAX_SINTONIZADOS, personajeDelJugador, pesoPersonajeKg, primerNombre } from '../domain/reglas';
+import type { Rol } from '../domain/roles';
 import type { Objeto } from '../domain/tipos';
 import { usable } from '../domain/uso';
 import { useCofre } from '../store/cofre';
@@ -219,37 +220,51 @@ function LimiteSintonia({ objeto, actuales, onCancelar, onSustituir }: {
   );
 }
 
-/** Sin cuentas: cada jugador dice quién es para firmar sus movimientos en el historial. */
-export function QuienEres({ onCerrar }: { onCerrar: () => void }) {
-  const { estado, actor, setActor } = useCofre();
-  const [libre, setLibre] = useState('');
-  const elegir = (nombre: string) => {
-    if (!nombre.trim()) return;
-    setActor(nombre.trim());
-    onCerrar();
-  };
+/**
+ * Sin cuentas: cada navegador dice quién es. Un jugador gestiona su personaje y el alijo (lo de los demás lo
+ * pide); el DM, todo; un espectador solo mira. No es una contraseña: es para ordenar la mesa.
+ */
+export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrable?: boolean }) {
+  const { estado, rol, setRol } = useCofre();
+  const [nombre, setNombre] = useState(rol?.tipo === 'espectador' ? rol.nombre ?? '' : '');
+  const elegir = (r: Rol) => { setRol(r); onCerrar(); };
+  const es = (r: Rol) => JSON.stringify(r) === JSON.stringify(rol);
+  useEscape(cerrable ? onCerrar : () => {});
   return (
     <>
-      <div className="velo" />
-      <section role="dialog" aria-modal="true" aria-labelledby="qe-t" className="panel dialogo">
+      <div className="velo" onClick={cerrable ? onCerrar : undefined} />
+      <section role="dialog" aria-modal="true" aria-labelledby="qe-t" className="panel dialogo quien-dialogo">
         <Esquinas />
         <header>
           <h2 id="qe-t">¿Quién eres?</h2>
           <Separador />
         </header>
-        <p>Tu nombre aparecerá en el historial cuando muevas objetos. No hace falta cuenta.</p>
-        <div className="quien">
-          {estado.personajes.map((p) => (
-            <button key={p.id} type="button" className={`chip ${actor === primerNombre(p.nombre) ? 'on' : ''}`} style={{ borderColor: p.color }} onClick={() => elegir(primerNombre(p.nombre))}>
-              {p.nombre}
-            </button>
-          ))}
-          <button type="button" className={`chip ${actor === 'DM' ? 'on' : ''}`} onClick={() => elegir('DM')}>Soy el DM</button>
+        <p>Elige tu personaje: podrás gestionar su inventario, su ficha y el alijo. Lo de los demás se pide, y a su jugador le llega un aviso para aceptarlo.</p>
+        <div className="quien-cartas">
+          {estado.personajes.map((p) => {
+            const r: Rol = { tipo: 'jugador', personajeId: p.id };
+            return (
+              <button key={p.id} type="button" className={`quien-carta ${es(r) ? 'on' : ''}`} style={{ '--c': p.color } as React.CSSProperties} onClick={() => elegir(r)}>
+                <span className="quien-retrato">{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>
+                <b>{p.nombre}</b>
+                <small>{p.raza} · {p.clases.map((c) => `${c.clase} ${c.nivel}`).join(' / ')}</small>
+              </button>
+            );
+          })}
         </div>
-        <form className="quien-libre" onSubmit={(e) => { e.preventDefault(); elegir(libre); }}>
-          <input aria-label="Otro nombre" placeholder="Otro nombre…" value={libre} onChange={(e) => setLibre(e.target.value)} />
-          <button type="submit" className="btn sec" style={{ height: 40 }}>Entrar</button>
-        </form>
+        <div className="quien-otros">
+          <button type="button" className={`quien-otro ${rol?.tipo === 'dm' ? 'on' : ''}`} onClick={() => elegir({ tipo: 'dm' })}>
+            <Icono d={UI.corona} size={22} />
+            <span><b>Soy el DM</b><small>Puede gestionar a todos los personajes y responder a las peticiones</small></span>
+          </button>
+          <form className={`quien-otro ${rol?.tipo === 'espectador' ? 'on' : ''}`} onSubmit={(e) => { e.preventDefault(); elegir({ tipo: 'espectador', ...(nombre.trim() ? { nombre: nombre.trim().slice(0, 30) } : {}) }); }}>
+            <Icono d={UI.ojo} size={22} />
+            <span><b>Espectador</b><small>Ve la partida y las tiradas, pero no puede cambiar nada</small></span>
+            <input aria-label="Tu nombre (opcional)" placeholder="Tu nombre (opcional)" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+            <button type="submit" className="btn sec">Mirar</button>
+          </form>
+        </div>
+        <p className="quien-nota">Se guarda en este navegador. Sin cuentas no es una contraseña: sirve para ordenar la mesa, no para proteger los datos.</p>
       </section>
     </>
   );

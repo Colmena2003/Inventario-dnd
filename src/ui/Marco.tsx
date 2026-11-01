@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { cuantosFiltros, RASGOS, SIN_FILTROS, type Filtros } from '../domain/filtros';
 import { capital, cargaMaxDe, CATEGORIAS, CLASE_RAREZA, estadoSaciedad, pesoPersonajeKg, RAREZAS, SACIEDAD_MAX } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
+import { ChipIdentidad } from './Peticiones';
 import { useArrastre } from './arrastre';
 import { BotonConfiguracion } from './Configuracion';
 import { useEditorPersonaje } from './EditorPersonaje';
@@ -31,12 +32,13 @@ const TEXTO_CONEXION = {
   local: 'Solo en este navegador', conectando: 'Conectando…', sincronizado: 'Sincronizado', guardando: 'Guardando…', 'sin-conexion': 'Sin conexión',
 } as const;
 
-export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty }: {
+export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQuien }: {
   activa: Pestana;
   onPestana: (p: Pestana) => void;
   busqueda: string;
   onBusqueda: (s: string) => void;
   onParty: () => void;
+  onQuien: () => void;
 }) {
   const { estado, sync } = useCofre();
   return (
@@ -67,6 +69,7 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty }: {
             <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(estado.party.tesoro[m.k])}</span>
           ))}
         </button>
+        <ChipIdentidad onCambiar={onQuien} />
         <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={TEXTO_CONEXION[sync.conexion]} aria-label={`Party compartida: ${TEXTO_CONEXION[sync.conexion]}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
           <span className="sync-punto" aria-hidden="true" />
           {sync.codigo ?? 'Local'}

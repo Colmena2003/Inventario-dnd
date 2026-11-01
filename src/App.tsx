@@ -24,9 +24,11 @@ import { PantallaMonedas } from './ui/Monedas';
 import { PESTANAS, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ALTO, ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
 import { TooltipProvider } from './ui/Tooltip';
+import { AvisosPeticiones } from './ui/Peticiones';
+import { primerNombre } from './domain/reglas';
 
 export default function App() {
-  const { estado, actor, mover, comer, sync } = useCofre();
+  const { estado, rol, mover, comer, pedir, sync } = useCofre();
   const medidas = useMedidasLienzo();
   const { escala, ancho } = medidas;
   const lienzo = useRef<HTMLDivElement>(null);
@@ -35,7 +37,10 @@ export default function App() {
   const [busqueda, setBusqueda] = useState('');
   const [dividir, setDividir] = useState<{ objeto: Objeto; destino: Destino } | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  const [quien, setQuien] = useState(!actor);
+  const [quien, setQuien] = useState(false);
+  // Quien aún no ha dicho quién es lo elige en cuanto se sabe qué personajes hay (al entrar en la party)
+  const listo = sync.conexion !== 'conectando';
+  useEffect(() => { if (listo && !rol) setQuien(true); }, [listo, rol]);
   const [party, setParty] = useState(false);
 
   // Cada movimiento nuevo se anuncia en el pie
@@ -54,6 +59,23 @@ export default function App() {
   const avisar = useCallback((texto: string, error?: boolean) => {
     setAviso({ id: Date.now(), tipo: error ? 'error' : 'info', texto });
   }, []);
+
+  // Lo que no se hace por falta de permiso (cofre.tsx) se cuenta en el pie
+  useEffect(() => {
+    const f = (e: Event) => avisar((e as CustomEvent<string>).detail, true);
+    window.addEventListener('cofre:aviso', f);
+    return () => window.removeEventListener('cofre:aviso', f);
+  }, [avisar]);
+
+  /** Mueve; si es de otro personaje, se lo pide a su jugador. */
+  const moverOPedir = useCallback((objeto: Objeto, destino: Destino, cantidad?: number) => {
+    const v = mover(objeto.id, destino, cantidad, objeto.propietario);
+    if (v.ok) return;
+    if (!v.pedir) { avisar(v.motivo, true); return; }
+    const m = pedir(objeto.id, destino, cantidad);
+    const dueno = estado.personajes.find((p) => objeto.propietario.tipo === 'personaje' && p.id === objeto.propietario.id);
+    avisar(m ?? `Has pedido ${objeto.nombre} a ${dueno ? primerNombre(dueno.nombre) : 'su dueño'}: le llega un aviso para aceptarlo`, !!m);
+  }, [mover, pedir, avisar, estado.personajes]);
 
   // Otro jugador guardó antes algo que choca con un cambio de este: se avisa de que no se ha aplicado
   useEffect(() => {
@@ -86,9 +108,8 @@ export default function App() {
       setDividir({ objeto, destino });
       return;
     }
-    const v = mover(objeto.id, destino, undefined, objeto.propietario);
-    if (!v.ok) setAviso({ id: Date.now(), tipo: 'error', texto: v.motivo });
-  }, [estado.personajes, estado.objetos, mover, comer, avisar]);
+    moverOPedir(objeto, destino);
+  }, [estado.personajes, estado.objetos, comer, avisar, moverOPedir]);
 
   const titulo = PESTANAS.find((t) => t.id === pestana)?.label ?? '';
   const flotante = (clase = 'abajo') => <div className={`avisos-flot ${clase}`}><AvisoActual aviso={aviso} /></div>;
@@ -98,7 +119,7 @@ export default function App() {
       <CtxLienzo.Provider value={medidas}>
       <CtxAvisar.Provider value={avisar}>
       <FiltrosProvider>
-      <ArrastreProvider escala={escala} onSoltar={soltar}>
+      <ArrastreProvider escala={escala} onSoltar={soltar} soloClic={!rol || rol.tipo === 'espectador'}>
         <div
           ref={lienzo} className="lienzo"
           style={{ transform: `scale(${escala})`, left: (window.innerWidth - ancho * escala) / 2, top: Math.max(0, (window.innerHeight - ALTO * escala) / 2), width: ancho, '--extra': `${ancho - ANCHO_MIN}px` } as CSSProperties}
@@ -114,7 +135,7 @@ export default function App() {
 
           <TooltipProvider lienzo={lienzo} escala={escala}>
           <MenuProvider lienzo={lienzo} escala={escala}>
-            <Topbar activa={pestana} onPestana={setPestana} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} />
+            <Topbar activa={pestana} onPestana={setPestana} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
             <ChatProvider>
             <BolsasProvider>
             <EditorPersonajeProvider onAviso={avisar}>
@@ -181,14 +202,14 @@ export default function App() {
                 destino={dividir.destino}
                 onCancelar={() => setDividir(null)}
                 onMover={(n) => {
-                  const v = mover(dividir.objeto.id, dividir.destino, n, dividir.objeto.propietario);
-                  if (!v.ok) setAviso({ id: Date.now(), tipo: 'error', texto: v.motivo });
+                  moverOPedir(dividir.objeto, dividir.destino, n);
                   setDividir(null);
                 }}
               />
             )}
             <BandejaDados />
-            {quien && <QuienEres onCerrar={() => setQuien(false)} />}
+            {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
+            <AvisosPeticiones />
             {party && <DialogoParty onCerrar={() => setParty(false)} avisar={avisar} />}
           </MenuProvider>
           </TooltipProvider>

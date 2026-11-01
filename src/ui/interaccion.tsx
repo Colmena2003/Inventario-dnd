@@ -3,6 +3,7 @@
 
 import { useRef, type HTMLAttributes } from 'react';
 import { bolsaDe, nombreReservado, puedeVerContenido, puedeVerOculto } from '../domain/contenedores';
+import { esAjeno, soloMirar } from '../domain/roles';
 import { cuantosFiltros, cumpleFiltros } from '../domain/filtros';
 import { contenidoDe, equipadoEn, mismoPropietario, nombreDe, personajeDelJugador, primerNombre, rejilla } from '../domain/reglas';
 import { usable } from '../domain/uso';
@@ -25,7 +26,7 @@ const ESPERA_DOBLE = 230;
 
 /** Opciones del clic derecho en un objeto: ver, editar, usar, sintonizar, dárselo a otro o eliminarlo. */
 function useMenuObjeto() {
-  const { estado, actor, mover, usar, eliminarObjeto, vaciarBolsa, privada, ocultar } = useCofre();
+  const { estado, actor, rol, mover, pedir, usar, eliminarObjeto, vaciarBolsa, privada, ocultar } = useCofre();
   const abrir = useMenuContextual();
   const editor = useEditor();
   const detalle = useDetalle();
@@ -58,6 +59,23 @@ function useMenuObjeto() {
     if (o.contenedor) {
       const abierta = bolsas.abiertas.includes(o.id);
       opciones.push({ texto: abierta ? 'Cerrar bolsa' : 'Abrir bolsa', icono: UI.cofre, onClick: () => bolsas.alternar(o.id) });
+    }
+    // Un espectador solo mira; lo de otro personaje solo se ve o se pide
+    if (soloMirar(rol) || esAjeno(rol, o)) {
+      opciones.push({ texto: 'Ver ficha', icono: UI.lupa, onClick: () => detalle.verObjeto(o) });
+      if (rol?.tipo === 'jugador' && o.propietario.tipo === 'personaje') {
+        const dueno = estado.personajes.find((p) => p.id === (o.propietario as { id: string }).id);
+        opciones.push({
+          texto: `Pedírselo a ${primerNombre(dueno?.nombre ?? 'su dueño')}`, icono: UI.mano,
+          onClick: () => {
+            const m = pedir(o.id, { propietario: { tipo: 'personaje', id: rol.personajeId } });
+            avisar(m ?? `Has pedido ${o.nombre}: le llega un aviso a su jugador`, !!m);
+          },
+        });
+      }
+      if (soloMirar(rol)) opciones.push({ titulo: 'Modo espectador: solo mirar' });
+      abrir(e, opciones);
+      return;
     }
     opciones.push(
       { texto: 'Ver ficha', icono: UI.lupa, onClick: () => detalle.verObjeto(o) },

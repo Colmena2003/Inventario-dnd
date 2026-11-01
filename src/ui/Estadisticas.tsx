@@ -18,15 +18,17 @@ import type { Caracteristica, Objeto } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { ClasesConIcono } from './clases';
 import { useDetalle } from './DetalleObjeto';
+import { Records } from './Records';
 import { claseCambio, desglose, tituloAtaque } from './desglose';
 import { useEditor } from './editorCtx';
 import { UI } from './iconos';
 import { Esquinas, iniciales, Icono, ImagenObjeto } from './piezas';
 
-type Vista = 'resumen' | 'quien' | 'equipo' | 'desglose';
+type Vista = 'resumen' | 'records' | 'quien' | 'equipo' | 'desglose';
 
 const VISTAS: { id: Vista; texto: string; icono: string; ayuda: string }[] = [
   { id: 'resumen', texto: 'Resumen', icono: UI.radar, ayuda: 'Tarjetas, características y combate comparado' },
+  { id: 'records', texto: 'Récords', icono: UI.estrella, ayuda: 'Críticos, medias de cada dado, mayor golpe y lo más usado' },
   { id: 'quien', texto: '¿Quién tira?', icono: UI.dado, ayuda: 'El mejor bono de la party en cada prueba' },
   { id: 'equipo', texto: 'Equipo y riqueza', icono: UI.cofre, ayuda: 'Valor del equipo, objetos mágicos y sintonización' },
   { id: 'desglose', texto: 'Desglose', icono: UI.lupa, ayuda: 'De dónde sale cada número de un personaje' },
@@ -67,6 +69,7 @@ export function Estadisticas() {
         )}
       </nav>
       {vista === 'resumen' && <Resumen hojas={hojas} onElegir={verDesglose} />}
+      {vista === 'records' && <Records />}
       {vista === 'quien' && <QuienTira hojas={hojas} />}
       {vista === 'equipo' && <EquipoRiqueza hojas={hojas} />}
       {vista === 'desglose' && <Detalle h={h} />}

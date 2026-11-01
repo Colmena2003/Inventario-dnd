@@ -286,7 +286,7 @@ function aporteKg(e: Estado, o: Objeto, n: number, dentroDe: string | undefined)
 
 export type Validacion =
   | { ok: true; pesoNuevo?: number; max?: number }
-  | { ok: false; motivo: string; pesoNuevo?: number; max?: number };
+  | { ok: false; motivo: string; pesoNuevo?: number; max?: number; /** Es de otro personaje: hay que pedírselo. */ pedir?: boolean };
 
 export const mismoPropietario = (a: Propietario, b: Propietario) =>
   a.tipo === b.tipo && (a.tipo === 'alijo' || (b.tipo === 'personaje' && a.id === b.id));

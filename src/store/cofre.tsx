@@ -7,7 +7,7 @@ import {
   crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro, type ResultadoCriatura,
 } from '../domain/bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca, type ResultadoFicha } from '../domain/biblioteca';
-import { cambiarEstiloDados, esTirada, estiloDe, type EstiloDados, type Tirada } from '../domain/dados';
+import { cambiarEstiloDados, esTirada, estiloDe, QUIEN_DM, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
 import { descansarEspacios, gastarEspacio, gastarPacto, recuperaEspacios } from '../domain/conjuros';
 import {
@@ -15,6 +15,9 @@ import {
   vaciarBolsa as vaciarRegla,
 } from '../domain/contenedores';
 import { borrarHabilidad, guardarHabilidad, moverHabilidad, usarHabilidad } from '../domain/habilidades';
+import { cancelarPeticion, pedirObjeto, resolverPeticion } from '../domain/peticiones';
+import { sumarTirada, sumarUso } from '../domain/records';
+import { actorDe, motivoSinPermiso, rolDesdeActor, rolValido, soloMirar, type Rol } from '../domain/roles';
 import { anotar, crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada, vaciarRegistro } from '../domain/registro';
 import { crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
 import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from '../domain/personajes';
@@ -32,10 +35,17 @@ import { LADO_IMAGEN, reducirImagen } from '../ui/interaccion';
 import { PARTY_POR_DEFECTO } from '../config';
 import { normalizarCodigo, Sala, subirImagen, supabaseDisponible, type Conexion, type Op } from './sincro';
 
+/** Lo que acompaña a una tirada en el registro y en los récords (`objeto` o `rasgo`: lo que se usa). */
+export type ExtraTirada = { ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: { formula: string; motivo: string }; objeto?: string; rasgo?: string };
+
 type SinEstado<T> = T extends { estado: Estado } ? Omit<T, 'estado'> : T;
 
 const CLAVE = 'cofre:estado:v2';
 const CLAVE_ACTOR = 'cofre:actor';
+const CLAVE_ROL = 'cofre:rol';
+
+/** Avisa de que algo no se ha hecho por falta de permiso (lo enseña App en el pie). */
+export const avisarPermiso = (motivo: string) => window.dispatchEvent(new CustomEvent<string>('cofre:aviso', { detail: motivo }));
 const CLAVE_PARTY = 'cofre:party';
 
 function leer<T>(clave: string): T | null {
@@ -99,8 +109,20 @@ export interface Sincronizacion {
 
 interface Cofre {
   estado: Estado;
+  /** Nombre con el que firma este navegador: el del personaje, «DM» o el del espectador. */
   actor: string;
-  setActor: (nombre: string) => void;
+  /** Quién es este navegador (null: aún no lo ha dicho). */
+  rol: Rol | null;
+  setRol: (rol: Rol) => void;
+  /** Por qué no puede tocar ese personaje u objeto (null si puede). */
+  sinPermiso: (que?: { personajeId?: string; objeto?: Objeto }) => string | null;
+  /** Pide un objeto de otro personaje; a su jugador le sale un aviso. Devuelve el motivo si no se puede. */
+  pedir: (objetoId: string, destino: Destino, cantidad?: number) => string | null;
+  /** Acepta o rechaza una petición (el jugador del dueño o el DM). */
+  resolverPeticion: (id: string, aceptar: boolean) => string | null;
+  cancelarPeticion: (id: string) => void;
+  /** Pone a cero los récords de la party (solo el DM). */
+  reiniciarRecords: () => void;
   sync: Sincronizacion;
   validar: (objetoId: string, destino: Destino, cantidad?: number) => Validacion;
   /** `desde`: dónde vio el objeto el jugador al cogerlo; si ya no está ahí, no se mueve. */
@@ -163,7 +185,7 @@ interface Cofre {
    * Lanza una tirada en la mesa 3D y, cuando los dados se paran, la anota en el registro (las ocultas, solo
    * en este navegador). Con `ataque`, el mensaje tendrá su botón de daño; con `respondeA`, es ese daño.
    */
-  tirarYAnotar: (t: Tirada, extra?: { ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: { formula: string; motivo: string } }) => Promise<EntradaRegistro>;
+  tirarYAnotar: (t: Tirada, extra?: ExtraTirada) => Promise<EntradaRegistro | null>;
   vaciarRegistro: () => void;
   // ── Habilidades de la ficha ──
   guardarHabilidad: (personajeId: string, h: HabilidadPj) => string | null;
@@ -179,7 +201,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const guardado = leer<Estado>(CLAVE);
     return guardado ? migrarGuardado(guardado) : estadoVacio();
   });
-  const [actor, setActorState] = useState<string>(() => leer<string>(CLAVE_ACTOR) ?? '');
+  const [rolGuardado, setRolGuardado] = useState<Rol | null>(() => leer<Rol>(CLAVE_ROL));
+  const actorViejo = useMemo(() => leer<string>(CLAVE_ACTOR), []);
   const [conexion, setConexion] = useState<Conexion>('local');
   const [codigo, setCodigo] = useState<string | null>(null);
   const [errorSync, setErrorSync] = useState<string | null>(null);
@@ -254,20 +277,35 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return () => sala.current?.cerrar();
   }, [unirse]);
 
+  // El rol elegido; si no hay (o su personaje no está en esta party), el que sale del nombre de antes
+  const rol: Rol | null = rolValido(estado, rolGuardado) ? rolGuardado : rolDesdeActor(estado, actorViejo);
+  const actor = actorDe(estado, rol);
+  const setRol = useCallback((r: Rol) => {
+    setRolGuardado(r);
+    guardar(CLAVE_ROL, r);
+  }, []);
+  useEffect(() => { if (actor) guardar(CLAVE_ACTOR, actor); }, [actor]);
+
+  const quien = actor || 'Alguien';
+  const sinPermiso = useCallback((que?: { personajeId?: string; objeto?: Objeto }) => motivoSinPermiso(estado, rol, que), [estado, rol]);
+  /** Comprueba el permiso; si no lo hay, avisa y devuelve el motivo. */
+  const negar = useCallback((que?: { personajeId?: string; objeto?: Objeto }) => {
+    const m = motivoSinPermiso(estado, rol, que);
+    if (m) avisarPermiso(m);
+    return m;
+  }, [estado, rol]);
+
+  const mirar = soloMirar(rol);
   const cambiar = useCallback((op: Op) => {
+    // Un espectador (o quien aún no ha dicho quién es) no cambia nada
+    if (mirar) { avisarPermiso(rol ? 'Modo espectador: solo puedes mirar' : 'Elige quién eres para poder cambiar cosas'); return; }
     // Después de cada cambio, la biblioteca apunta los objetos nuevos y quién tiene cada uno
     // y ninguna bolsa queda dentro de otra ni apuntando a algo que ya no es una bolsa
     const conBiblioteca: Op = (e) => sincronizarBiblioteca(repararContenedores(op(e)));
     if (sala.current) sala.current.aplicar(conBiblioteca);
     else setEstado(probar(conBiblioteca));
-  }, []);
+  }, [mirar, rol]);
 
-  const setActor = useCallback((nombre: string) => {
-    setActorState(nombre);
-    guardar(CLAVE_ACTOR, nombre);
-  }, []);
-
-  const quien = actor || 'Alguien';
 
   /** Comprueba un resultado sobre el estado actual y, si vale, repite el cambio sobre el que haya al guardar. */
   const conResultado = useCallback(<R extends { ok: true; estado: Estado } | { ok: false; motivo: string }>(f: (e: Estado) => R): SinEstado<R> => {
@@ -289,6 +327,10 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       // quita a quien lo cogió
       const origen = JSON.stringify(desde ?? estado.objetos.find((o) => o.id === objetoId)?.propietario);
       if (JSON.stringify(estado.objetos.find((o) => o.id === objetoId)?.propietario) !== origen) return { ok: false as const, motivo: 'Otro jugador lo ha movido antes que tú' };
+      // Lo de otro personaje no se coge: se pide (App lo convierte en petición)
+      const o = estado.objetos.find((x) => x.id === objetoId);
+      const m = o ? motivoSinPermiso(estado, rol, { objeto: o }) : null;
+      if (m) return { ok: false as const, motivo: m, pedir: rol?.tipo === 'jugador' };
       const v = validarMovimiento(estado, objetoId, destino, cantidad);
       if (v.ok) {
         cambiar((e) => {
@@ -298,22 +340,29 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       }
       return v;
     },
-    [estado, quien, cambiar],
+    [estado, quien, cambiar, rol],
   );
 
-  const sintonizar = useCallback(
-    (objetoId: string, sustituir?: string) => conResultado((e) => alternarSintonia(e, objetoId, sustituir)),
-    [conResultado],
-  );
+  const objetoDe = useCallback((id: string) => estado.objetos.find((x) => x.id === id), [estado]);
 
-  const monedas = useCallback(
-    (cambios: Cambio[], descripcion: string) => conResultado((e) => aplicarMonedas(e, cambios, quien, descripcion)),
-    [conResultado, quien],
-  );
+  const sintonizar = useCallback((objetoId: string, sustituir?: string) => {
+    const m = sinPermiso({ objeto: objetoDe(objetoId) });
+    if (m) return { ok: false as const, motivo: m };
+    return conResultado((e) => alternarSintonia(e, objetoId, sustituir));
+  }, [conResultado, sinPermiso, objetoDe]);
+
+  const monedas = useCallback((cambios: Cambio[], descripcion: string) => {
+    // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje
+    const quita = cambios.find((c) => c.bolsa !== 'tesoro' && Object.values(c.delta).some((n) => n < 0));
+    const m = sinPermiso(quita && quita.bolsa !== 'tesoro' ? { personajeId: quita.bolsa.personajeId } : undefined);
+    if (m) return { ok: false as const, motivo: m };
+    return conResultado((e) => aplicarMonedas(e, cambios, quien, descripcion));
+  }, [conResultado, quien, sinPermiso]);
 
   const cambiarImagen = useCallback((personajeId: string, url: string) => {
+    if (negar({ personajeId })) return;
     cambiar((e) => ({ ...e, personajes: e.personajes.map((p) => (p.id === personajeId ? { ...p, imagenUrl: url } : p)) }));
-  }, [cambiar]);
+  }, [cambiar, negar]);
 
   const prepararImagen = useCallback(async (f: File, lado = LADO_IMAGEN) => {
     const dataUrl = await reducirImagen(f, lado);
@@ -326,6 +375,9 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   }, [codigo]);
 
   const guardarObjeto = useCallback((o: Objeto, nuevo: boolean) => {
+    // Editar lo de otro no; crear algo para otro sí (es un regalo)
+    const permiso = sinPermiso(nuevo ? {} : { objeto: objetoDe(o.id) ?? o });
+    if (permiso) return permiso;
     const motivo = validarObjeto(estado, o);
     if (motivo) return motivo;
     const antes = estado.objetos.find((x) => x.id === o.id);
@@ -339,39 +391,48 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, o.ocultoPara ?? null) : conFicha;
     });
     return null;
-  }, [estado, quien, cambiar]);
+  }, [estado, quien, cambiar, sinPermiso, objetoDe]);
 
-  const eliminar = useCallback((id: string, contenido?: QueHacerContenido) => cambiar((e) => eliminarObjeto(e, id, contenido)), [cambiar]);
+  const eliminar = useCallback((id: string, contenido?: QueHacerContenido) => {
+    if (negar({ objeto: objetoDe(id) })) return;
+    cambiar((e) => eliminarObjeto(e, id, contenido));
+  }, [cambiar, negar, objetoDe]);
 
   const vaciarBolsa = useCallback((bolsaId: string) => {
     const b = estado.objetos.find((x) => x.id === bolsaId);
     if (!b) return 'Esa bolsa ya no existe';
+    const m = sinPermiso({ objeto: b });
+    if (m) return m;
     if (!puedeVerContenido(estado, actor, b)) return `Es privada: solo ${nombreReservado(estado, b.privadaPara)} puede vaciarla`;
     cambiar((e) => vaciarRegla(e, bolsaId, quien));
     return null;
-  }, [estado, actor, quien, cambiar]);
+  }, [estado, actor, quien, cambiar, sinPermiso]);
 
   const privada = useCallback((bolsaId: string, si: boolean) => {
     const b = estado.objetos.find((x) => x.id === bolsaId);
     if (!b?.contenedor) return 'Esa bolsa ya no existe';
+    const sin = sinPermiso({ objeto: b });
+    if (sin) return sin;
     if (!puedeVerContenido(estado, actor, b)) return `Solo ${nombreReservado(estado, b.privadaPara)} puede cambiar su privacidad`;
     const para = si ? reservarPara(estado, actor, b) : null;
     if (si && !para) return 'Para hacerla privada, dásela a un personaje o entra como uno de ellos';
     cambiar((e) => cambiarPrivada(e, bolsaId, para));
     return null;
-  }, [estado, actor, cambiar]);
+  }, [estado, actor, cambiar, sinPermiso]);
 
   const ocultar = useCallback((ref: { objetoId: string } | { fichaId: string }, oculto: boolean) => {
     const o = 'objetoId' in ref ? estado.objetos.find((x) => x.id === ref.objetoId) : undefined;
     const fichaId = 'fichaId' in ref ? ref.fichaId : o?.fichaId;
     const f = (estado.biblioteca ?? []).find((x) => x.id === fichaId);
     if (!f || !fichaId) return 'Ese objeto no está en la biblioteca';
+    const sin = sinPermiso(o ? { objeto: o } : {});
+    if (sin) return sin;
     if (!puedeVerOculto(estado, actor, f.ocultaPara)) return `Solo ${nombreReservado(estado, f.ocultaPara)} puede volver a mostrarlo`;
     const para = !oculto ? null : o ? reservarPara(estado, actor, o) : (personajeDelJugador(estado, actor)?.id ?? null);
     if (oculto && !para) return 'Para ocultarlo tienes que entrar como un personaje de la party';
     cambiar((e) => cambiarOcultaFicha(e, fichaId, para));
     return null;
-  }, [estado, actor, cambiar]);
+  }, [estado, actor, cambiar, sinPermiso]);
 
   /** Quién firma lo que hace este jugador: su personaje (nombre y color) o el nombre que eligió. */
   const firma = useCallback((): Pick<EntradaRegistro, 'autor' | 'quien'> => {
@@ -380,7 +441,15 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   }, [estado, actor, quien]);
 
   // El registro solo guarda tiradas y tarjetas de habilidades: comer, usar, descansar o curarse no se anotan
-  const comer = useCallback((personajeId: string, objetoId: string) => conResultado((e) => comerRegla(e, personajeId, objetoId)), [conResultado]);
+  const comer = useCallback((personajeId: string, objetoId: string) => {
+    const m = sinPermiso({ personajeId }) ?? sinPermiso({ objeto: objetoDe(objetoId) });
+    if (m) return { ok: false as const, motivo: m };
+    const nombre = objetoDe(objetoId)?.nombre ?? '';
+    return conResultado((e) => {
+      const r = comerRegla(e, personajeId, objetoId);
+      return r.ok ? { ...r, estado: { ...r.estado, records: sumarUso(r.estado.records, personajeId, 'objeto', nombre) } } : r;
+    });
+  }, [conResultado, sinPermiso, objetoDe]);
 
   const lanzarDados = useCallback((t: Tirada) => {
     propias.add(t.id);
@@ -390,6 +459,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   const usar = useCallback((objetoId: string, personajeId?: string) => {
     const o = estado.objetos.find((x) => x.id === objetoId);
+    const sin = o ? sinPermiso({ objeto: o }) : null;
+    if (sin) return { ok: false as const, motivo: sin };
     // La comida se usa comiéndola: suma saciedad
     if (o?.categoria === 'Comida') {
       const pid = o.propietario.tipo === 'personaje' ? o.propietario.id : personajeId;
@@ -402,7 +473,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (!r.ok) return r;
     const p = estado.personajes.find((x) => x.id === r.plan.personajeId);
     if (!r.plan.dados || !p || !o) {
-      cambiar((e) => aplicarUso(e, r.plan));
+      cambiar((e) => { const x = aplicarUso(e, r.plan); return o ? { ...x, records: sumarUso(x.records, r.plan.personajeId, 'objeto', o.nombre) } : x; });
       return { ok: true as const, texto: r.texto };
     }
     // Los números ya están sacados en el plan: la mesa solo los enseña
@@ -414,9 +485,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     lanzarDados(t);
     // Cuando se paran los dados: el efecto y la tirada en el registro, con lo que ha pasado
     const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, nota: r.texto });
-    const tras = esperarTirada(t.id).then(() => cambiar((e) => anotar(aplicarUso(e, r.plan), entrada)));
+    const tras = esperarTirada(t.id).then(() => cambiar((e) => {
+      const x = anotar(aplicarUso(e, r.plan), entrada);
+      return { ...x, records: sumarTirada(x.records, t, { objeto: o.nombre }) };
+    }));
     return { ok: true as const, texto: r.texto, tras };
-  }, [estado, comer, cambiar, lanzarDados]);
+  }, [estado, comer, cambiar, lanzarDados, sinPermiso]);
 
 
   const saciedad = useCallback((ids: string[], delta: number) => cambiar((e) => cambiarSaciedad(e, ids, delta)), [cambiar]);
@@ -442,13 +516,15 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   }, [estado, cambiar]);
 
   const guardarPj = useCallback((p: Personaje, nuevo: boolean) => {
+    const sin = sinPermiso(nuevo ? {} : { personajeId: p.id });
+    if (sin) return sin;
     const motivo = validarPersonaje(estado, p);
     if (motivo) return motivo;
     cambiar((e) => guardarPersonaje(e, p, nuevo));
     return null;
-  }, [estado, cambiar]);
+  }, [estado, cambiar, sinPermiso]);
 
-  const eliminarPj = useCallback((id: string) => cambiar((e) => eliminarPersonaje(e, id)), [cambiar]);
+  const eliminarPj = useCallback((id: string) => { if (!negar({ personajeId: id })) cambiar((e) => eliminarPersonaje(e, id)); }, [cambiar, negar]);
 
   const pv = useCallback((personajeId: string, delta: number) => {
     if (!estado.personajes.some((p) => p.id === personajeId)) return null;
@@ -462,45 +538,90 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   const escribir = useCallback((datos: EntradaSinFirma) => {
     const entrada = crearEntrada({ ...firma(), ...datos } as NuevaEntrada);
-    cambiar((e) => anotar(e, entrada));
+    // Enseñar un rasgo cuenta como usarlo en los récords
+    cambiar((e) => {
+      const x = anotar(e, entrada);
+      return entrada.tipo === 'habilidad' ? { ...x, records: sumarUso(x.records, entrada.quien, 'rasgo', entrada.habilidad.nombre) } : x;
+    });
     return entrada;
   }, [firma, cambiar]);
 
-  const tirarYAnotar = useCallback(async (t: Tirada, extra: { ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: { formula: string; motivo: string } } = {}) => {
+  const tirarYAnotar = useCallback(async (t: Tirada, extra: ExtraTirada = {}) => {
+    // Cada uno tira por su personaje (el DM, por cualquiera); un espectador no tira
+    const m = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : t.quien === QUIEN_DM ? (rol?.tipo === 'dm' ? null : 'Solo el DM tira como DM') : sinPermiso({ personajeId: t.quien });
+    if (m) { avisarPermiso(m); return null; }
     lanzarDados(t);
-    const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, ...extra });
-    // Se anota cuando los dados se paran, para no destripar el resultado en el chat
+    const { objeto, rasgo, ...enRegistro } = extra;
+    const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, ...enRegistro });
+    // Se anota cuando los dados se paran, para no destripar el resultado en el chat. Las ocultas no cuentan
+    // para los récords: los demás no las han visto.
     await esperarTirada(t.id);
     if (t.privada) setRegistroLocal((l) => [...l, { ...entrada, local: true }].slice(-50));
-    else cambiar((e) => anotar(e, entrada));
+    else cambiar((e) => ({ ...anotar(e, entrada), records: sumarTirada(e.records, t, { objeto, rasgo }) }));
     return entrada;
-  }, [lanzarDados, cambiar]);
+  }, [lanzarDados, cambiar, rol, sinPermiso]);
+
+  // ── Peticiones de objetos ──
+  const pedir = useCallback((objetoId: string, destino: Destino, cantidad?: number) => {
+    if (rol?.tipo !== 'jugador') return 'Solo un jugador pide objetos';
+    const o = objetoDe(objetoId);
+    if (!o) return 'El objeto ya no existe';
+    const datos = { id: crypto.randomUUID(), objetoId, destino, cantidad: cantidad ?? o.cantidad, solicitante: rol.personajeId, autor: quien };
+    try { pedirObjeto(estado, datos); } catch (err) { return (err as Error).message; }
+    cambiar((e) => pedirObjeto(e, datos));
+    return null;
+  }, [estado, rol, quien, cambiar, objetoDe]);
+
+  const resolverPet = useCallback((id: string, aceptar: boolean) => {
+    const p = (estado.peticiones ?? []).find((x) => x.id === id);
+    if (!p) return 'Esa petición ya no existe';
+    const sin = sinPermiso({ personajeId: p.dueno });
+    if (sin) return sin;
+    try { resolverPeticion(estado, id, aceptar, quien); } catch (err) { return (err as Error).message; }
+    cambiar((e) => resolverPeticion(e, id, aceptar, quien));
+    return null;
+  }, [estado, quien, cambiar, sinPermiso]);
+
+  const cancelarPet = useCallback((id: string) => cambiar((e) => cancelarPeticion(e, id)), [cambiar]);
+  const reiniciarRecords = useCallback(() => {
+    if (rol?.tipo !== 'dm') { avisarPermiso('Solo el DM reinicia los récords'); return; }
+    cambiar((e) => ({ ...e, records: {} }));
+  }, [rol, cambiar]);
 
   const vaciarReg = useCallback(() => { cambiar(vaciarRegistro); setRegistroLocal([]); }, [cambiar]);
 
   const guardarHab = useCallback((personajeId: string, h: HabilidadPj) => {
+    const sin = sinPermiso({ personajeId });
+    if (sin) return sin;
     // El id de una nueva se decide una vez, para que repetir el cambio no la duplique
     const conId = { ...h, id: h.id || nuevoId('h') };
     try { guardarHabilidad(estado, personajeId, conId); } catch (err) { return (err as Error).message; }
     cambiar((e) => guardarHabilidad(e, personajeId, conId));
     return null;
-  }, [estado, cambiar]);
-  const borrarHab = useCallback((personajeId: string, id: string) => cambiar((e) => borrarHabilidad(e, personajeId, id)), [cambiar]);
-  const moverHab = useCallback((personajeId: string, id: string, delta: -1 | 1) => cambiar((e) => moverHabilidad(e, personajeId, id, delta)), [cambiar]);
+  }, [estado, cambiar, sinPermiso]);
+  const borrarHab = useCallback((personajeId: string, id: string) => { if (!negar({ personajeId })) cambiar((e) => borrarHabilidad(e, personajeId, id)); }, [cambiar, negar]);
+  const moverHab = useCallback((personajeId: string, id: string, delta: -1 | 1) => { if (!negar({ personajeId })) cambiar((e) => moverHabilidad(e, personajeId, id, delta)); }, [cambiar, negar]);
   const usarHab = useCallback((personajeId: string, id: string, delta: number) => {
+    const sin = sinPermiso({ personajeId });
+    if (sin) return sin;
     try { usarHabilidad(estado, personajeId, id, delta); } catch (err) { return (err as Error).message; }
     cambiar((e) => usarHabilidad(e, personajeId, id, delta));
     return null;
-  }, [estado, cambiar]);
+  }, [estado, cambiar, sinPermiso]);
 
   const espacio = useCallback((personajeId: string, nivel: number, delta: 1 | -1) => {
+    const sin = sinPermiso({ personajeId });
+    if (sin) return sin;
     const op = (e: Estado) => (nivel === 0 ? gastarPacto(e, personajeId, delta) : gastarEspacio(e, personajeId, nivel, delta));
     try { op(estado); } catch (err) { return (err as Error).message; }
     cambiar(op);
     return null;
-  }, [estado, cambiar]);
+  }, [estado, cambiar, sinPermiso]);
 
-  const ordenar = useCallback((p: Propietario, orden: OrdenInventario, dentroDe?: string) => cambiar((e) => ordenarInventario(e, p, orden, dentroDe)), [cambiar]);
+  const ordenar = useCallback((p: Propietario, orden: OrdenInventario, dentroDe?: string) => {
+    if (negar(p.tipo === 'personaje' ? { personajeId: p.id } : {})) return;
+    cambiar((e) => ordenarInventario(e, p, orden, dentroDe));
+  }, [cambiar, negar]);
 
   const recuperar = useCallback((fichaId: string, p: Propietario, n: number) => conResultado((e) => recuperarFicha(e, fichaId, p, n, quien)), [conResultado, quien]);
   const olvidar = useCallback((fichaId: string) => conResultado((e) => olvidarFicha(e, fichaId)), [conResultado]);
@@ -520,7 +641,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return { ok: true as const, id: r.id };
   }, [estado, quien, cambiar]);
 
-  const estiloDados = useCallback((personajeId: string, estilo: EstiloDados) => cambiar((e) => cambiarEstiloDados(e, personajeId, estilo)), [cambiar]);
+  const estiloDados = useCallback((personajeId: string, estilo: EstiloDados) => { if (!negar({ personajeId })) cambiar((e) => cambiarEstiloDados(e, personajeId, estilo)); }, [cambiar, negar]);
 
   const borrarCriatura = useCallback((id: string) => cambiar((e) => eliminarCriatura(e, id)), [cambiar]);
   const encuentro = useCallback((id: string, abatida: boolean) => cambiar((e) => registrarEncuentro(e, id, abatida)), [cambiar]);
@@ -533,7 +654,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   const valor = useMemo(
     () => ({
-      estado, actor, setActor, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto,
+      estado, actor, rol, setRol, sinPermiso, pedir, resolverPeticion: resolverPet, cancelarPeticion: cancelarPet, reiniciarRecords, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto,
       eliminarObjeto: eliminar, usar, comer, cambiarSaciedad: saciedad, descansar, aplicarEfecto: efecto,
       quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, gastarEspacio: espacio, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
@@ -541,7 +662,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
     }),
-    [estado, actor, setActor, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
+    [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab],
