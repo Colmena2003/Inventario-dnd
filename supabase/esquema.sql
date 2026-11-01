@@ -1,6 +1,7 @@
 -- Esquema de Supabase para el Cofre de la Compañía. Pégalo entero en el SQL Editor del proyecto y ejecútalo.
 -- Cada party es una fila con todo el estado en JSON; `version` sirve para no pisar cambios simultáneos
 -- (la app actualiza con «where version = N» y, si falla, descarga y reaplica; ver src/store/sincro.ts).
+-- Después de este, ejecuta 02-contenedores.sql (bolsas: copia de seguridad y regla de «ninguna bolsa dentro de otra»).
 
 create table if not exists public.parties (
   id text primary key,                 -- el código de la party (ABC123)
