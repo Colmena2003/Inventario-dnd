@@ -58,15 +58,19 @@ function objetivoEn(x: number, y: number): { objetivo: Objetivo | null; celda: E
   return { objetivo: clave && destino ? { clave, destino } : null, celda: el };
 }
 
-export function ArrastreProvider({ escala, onSoltar, children }: {
+export function ArrastreProvider({ escala, onSoltar, soloClic = false, children }: {
   escala: number;
   onSoltar: (objeto: Objeto, objetivo: Objetivo, dividir: boolean) => void;
+  /** Espectadores: se puede pulsar (ver fichas, abrir bolsas) pero no arrastrar. */
+  soloClic?: boolean;
   children: ReactNode;
 }) {
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
   const ref = useRef<Arrastre | null>(null);
   const soltarRef = useRef(onSoltar);
   soltarRef.current = onSoltar;
+  const soloRef = useRef(soloClic);
+  soloRef.current = soloClic;
 
   const fijar = (a: Arrastre | null) => {
     ref.current = a;
@@ -79,6 +83,7 @@ export function ArrastreProvider({ escala, onSoltar, children }: {
     let activo = false;
 
     const mover = (ev: PointerEvent) => {
+      if (soloRef.current) return;
       if (!activo && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
       activo = true;
       fijar({ objeto, x: ev.clientX, y: ev.clientY, shift: ev.shiftKey, ...objetivoEn(ev.clientX, ev.clientY) });

@@ -77,7 +77,7 @@ export function useTirarRasgo() {
     const tirada = crearTirada({ quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p), ...prep });
     const dano = t.tipo === 'ataque' ? danoTrasAtaque(tiradasDe(h)) : undefined;
     const sig = dano && prepararTiradaHab(h, dano);
-    void tirarYAnotar(tirada, sig ? { siguiente: { formula: dano.formula, motivo: sig.motivo } } : {});
+    void tirarYAnotar(tirada, { rasgo: h.nombre, ...(sig ? { siguiente: { formula: dano.formula, motivo: sig.motivo } } : {}) });
   };
 }
 

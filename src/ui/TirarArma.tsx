@@ -47,7 +47,7 @@ export function useTirarArma() {
       if (criticoDe(t) === 'exito') criticos.set(k, Date.now());
       else criticos.delete(k);
       ultimoAtaque.delete(k);
-      void tirarYAnotar(t, { ataque: refDe(p, a) }).then((x) => ultimoAtaque.set(k, { id: x.id, fecha: Date.now() }));
+      void tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre }).then((x) => { if (x) ultimoAtaque.set(k, { id: x.id, fecha: Date.now() }); });
     },
     /** Sin `respondeA`, se cuelga del último ataque de esa arma si es reciente. Devuelve false si no hay dados. */
     danar: (p: Personaje, a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[]; respondeA?: string } = {}) => {

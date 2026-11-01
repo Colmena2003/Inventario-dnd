@@ -16,6 +16,7 @@ import './styles/biblioteca.css';
 import './styles/dados.css';
 import './styles/bolsas.css';
 import './styles/chat.css';
+import './styles/roles.css';
 
 aplicarTemaGuardado();
 

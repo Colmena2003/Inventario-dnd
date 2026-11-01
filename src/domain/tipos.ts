@@ -2,6 +2,8 @@
 // los objetos cambien de verdad las estadísticas del personaje (src/domain/hoja.ts).
 
 import type { EstiloDados, Tirada } from './dados';
+import type { Peticion } from './peticiones';
+import type { Records } from './records';
 import type { ClaveIcono } from '../ui/iconos';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
@@ -453,6 +455,10 @@ export interface Estado {
   registroMonedas?: { id: string; fecha: number; actor: string; texto: string }[];
   biblioteca?: FichaObjeto[];
   bestiario?: Criatura[];
-  /** Registro de partida: mensajes, tiradas, habilidades y acciones, el más reciente primero. */
+  /** Registro de partida: tiradas y tarjetas de rasgos, el más reciente primero. */
   registro?: EntradaRegistro[];
+  /** Peticiones de objetos entre jugadores (peticiones.ts), la más reciente primero. */
+  peticiones?: Peticion[];
+  /** Récords de cada personaje (records.ts). */
+  records?: Records;
 }
