@@ -14,18 +14,20 @@ import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, type QueHacerContenido, repararContenedores, reservarPara,
   vaciarBolsa as vaciarRegla,
 } from '../domain/contenedores';
+import { borrarHabilidad, guardarHabilidad, moverHabilidad, usarHabilidad } from '../domain/habilidades';
+import { anotar, crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada, vaciarRegistro } from '../domain/registro';
 import { crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
 import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from '../domain/personajes';
 import {
   alternarSintonia, cambiarSaciedad, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
-  type OrdenInventario, personajeDelJugador, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
+  nuevoId, type OrdenInventario, personajeDelJugador, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
 } from '../domain/reglas';
 import { aplicarMonedas, type Cambio, type ResultadoMonedas } from '../domain/monedas';
 import {
   aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, pasarTiempo, prepararRecarga, prepararUso, quitarEfecto, usarRasgo,
   type ResultadoPlan,
 } from '../domain/uso';
-import type { Criatura, Estado, Objeto, Personaje, PlantillaEfecto, Propietario } from '../domain/tipos';
+import type { Criatura, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque } from '../domain/tipos';
 import { LADO_IMAGEN, reducirImagen } from '../ui/interaccion';
 import { PARTY_POR_DEFECTO } from '../config';
 import { normalizarCodigo, Sala, subirImagen, supabaseDisponible, type Conexion, type Op } from './sincro';
@@ -153,6 +155,22 @@ interface Cofre {
   /** Apunta una tirada y, si no es privada, se la enseña al resto de la party. */
   lanzarDados: (t: Tirada) => void;
   cambiarEstiloDados: (personajeId: string, estilo: EstiloDados) => void;
+  // ── Registro de partida (chat) ──
+  /** Tiradas ocultas de este navegador: salen en su chat, no en el de los demás. */
+  registroLocal: LineaChat[];
+  /** Escribe en el registro como el jugador que maneja la app (su personaje, si tiene). */
+  escribir: (datos: EntradaSinFirma) => EntradaRegistro;
+  /**
+   * Lanza una tirada en la mesa 3D y, cuando los dados se paran, la anota en el registro (las ocultas, solo
+   * en este navegador). Con `ataque`, el mensaje tendrá su botón de daño; con `respondeA`, es ese daño.
+   */
+  tirarYAnotar: (t: Tirada, extra?: { ataque?: RefAtaque; respondeA?: string; nota?: string }) => Promise<EntradaRegistro>;
+  vaciarRegistro: () => void;
+  // ── Habilidades de la ficha ──
+  guardarHabilidad: (personajeId: string, h: HabilidadPj) => string | null;
+  borrarHabilidad: (personajeId: string, id: string) => void;
+  moverHabilidad: (personajeId: string, id: string, delta: -1 | 1) => void;
+  usarHabilidad: (personajeId: string, id: string, delta: number) => string | null;
 }
 
 const Ctx = createContext<Cofre | null>(null);
@@ -356,7 +374,24 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, actor, cambiar]);
 
-  const comer = useCallback((personajeId: string, objetoId: string) => conResultado((e) => comerRegla(e, personajeId, objetoId)), [conResultado]);
+  /** Quién firma lo que hace este jugador: su personaje (nombre y color) o el nombre que eligió. */
+  const firma = useCallback((): Pick<EntradaRegistro, 'autor' | 'quien'> => {
+    const pj = personajeDelJugador(estado, actor);
+    return pj ? { autor: primerNombre(pj.nombre), quien: pj.id } : { autor: quien, quien: actor === 'DM' ? 'dm' : undefined };
+  }, [estado, actor, quien]);
+
+  /** Una acción para el registro, creada una sola vez (si el cambio se repite por un conflicto, no se duplica). */
+  const accion = useCallback((texto: string, icono: Extract<EntradaRegistro, { tipo: 'accion' }>['icono']) =>
+    crearEntrada({ ...firma(), tipo: 'accion', texto, icono }), [firma]);
+
+  const comer = useCallback((personajeId: string, objetoId: string) => {
+    const previo = comerRegla(estado, personajeId, objetoId);
+    const nota = previo.ok ? accion(previo.texto, 'comer') : null;
+    return conResultado((e) => {
+      const r = comerRegla(e, personajeId, objetoId);
+      return r.ok && nota ? { ...r, estado: anotar(r.estado, nota) } : r;
+    });
+  }, [estado, conResultado, accion]);
 
   const lanzarDados = useCallback((t: Tirada) => {
     propias.add(t.id);
@@ -378,7 +413,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (!r.ok) return r;
     const p = estado.personajes.find((x) => x.id === r.plan.personajeId);
     if (!r.plan.dados || !p || !o) {
-      cambiar((e) => aplicarUso(e, r.plan));
+      const nota = accion(r.texto, 'uso');
+      cambiar((e) => anotar(aplicarUso(e, r.plan), nota));
       return { ok: true as const, texto: r.texto };
     }
     // Los números ya están sacados en el plan: la mesa solo los enseña
@@ -388,9 +424,11 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       motivo: `${o.nombre}${r.plan.cura != null ? ' · curación' : o.tiradaUso?.efecto === 'dano' ? ' · daño' : ''}`,
     };
     lanzarDados(t);
-    const tras = esperarTirada(t.id).then(() => cambiar((e) => aplicarUso(e, r.plan)));
+    // Cuando se paran los dados: el efecto y la tirada en el registro, con lo que ha pasado
+    const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, nota: r.texto });
+    const tras = esperarTirada(t.id).then(() => cambiar((e) => anotar(aplicarUso(e, r.plan), entrada)));
     return { ok: true as const, texto: r.texto, tras };
-  }, [estado, comer, cambiar, lanzarDados]);
+  }, [estado, comer, cambiar, lanzarDados, accion]);
 
   const rasgo = useCallback((personajeId: string, nombre: string, delta: number) => cambiar((e) => usarRasgo(e, personajeId, nombre, delta)), [cambiar]);
 
@@ -402,11 +440,24 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const recarga = prepararRecarga(estado, r.hechos, tipo);
     const efectos = descansarEfectos(estado, r.hechos, tipo);
     const espacios = estado.personajes.filter((p) => r.hechos.includes(p.id) && recuperaEspacios(p, tipo)).map((p) => `${primerNombre(p.nombre)}: espacios de conjuro`);
-    cambiar((e) => descansarEspacios(descansarEfectos(aplicarRecarga(descansarRegla(e, r.hechos, tipo).estado, recarga), r.hechos, tipo).estado, r.hechos, tipo));
-    return { hechos: r.hechos, bloqueados: r.bloqueados, recargas: [...recarga.textos, ...espacios], terminados: efectos.terminados };
-  }, [estado, cambiar]);
+    const nombres = (l: string[]) => l.map((id) => primerNombre(estado.personajes.find((p) => p.id === id)?.nombre ?? '')).join(', ');
+    const recargas = [...recarga.textos, ...espacios];
+    const nota = r.hechos.length ? accion(
+      `Descanso ${tipo}: ${nombres(r.hechos)}${recargas.length ? `. Recuperan: ${recargas.join(', ')}` : ''}${efectos.terminados.length ? `. Se acaba: ${efectos.terminados.join(', ')}` : ''}`,
+      'descanso',
+    ) : null;
+    cambiar((e) => {
+      const d = descansarEspacios(descansarEfectos(aplicarRecarga(descansarRegla(e, r.hechos, tipo).estado, recarga), r.hechos, tipo).estado, r.hechos, tipo);
+      return nota ? anotar(d, nota) : d;
+    });
+    return { hechos: r.hechos, bloqueados: r.bloqueados, recargas, terminados: efectos.terminados };
+  }, [estado, cambiar, accion]);
 
-  const efecto = useCallback((ids: string[], ef: PlantillaEfecto) => cambiar((e) => aplicarEfecto(e, ids, ef)), [cambiar]);
+  const efecto = useCallback((ids: string[], ef: PlantillaEfecto) => {
+    const nombres = ids.map((id) => primerNombre(estado.personajes.find((p) => p.id === id)?.nombre ?? '')).filter(Boolean).join(', ');
+    const nota = accion(`${ef.nombre} sobre ${nombres}`, 'efecto');
+    cambiar((e) => anotar(aplicarEfecto(e, ids, ef), nota));
+  }, [estado, cambiar, accion]);
   const quitar = useCallback((personajeId: string, efectoId: string) => cambiar((e) => quitarEfecto(e, personajeId, efectoId)), [cambiar]);
 
   const tiempo = useCallback((segundos: number) => {
@@ -428,8 +479,51 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const pv = useCallback((personajeId: string, delta: number) => {
     if (!estado.personajes.some((p) => p.id === personajeId)) return null;
     const r = cambiarPv(estado, personajeId, delta);
-    cambiar((e) => cambiarPv(e, personajeId, delta).estado);
+    const p = estado.personajes.find((x) => x.id === personajeId)!;
+    const nota = r.antes === r.despues ? null : accion(
+      delta < 0
+        ? `${primerNombre(p.nombre)} recibe ${-delta} de daño: PV ${r.antes} → ${r.despues}${r.despues === 0 ? ' · ¡inconsciente!' : ''}`
+        : `${primerNombre(p.nombre)} se cura ${r.despues - r.antes}: PV ${r.antes} → ${r.despues}`,
+      delta < 0 ? 'pv' : 'cura',
+    );
+    cambiar((e) => { const x = cambiarPv(e, personajeId, delta).estado; return nota ? anotar(x, nota) : x; });
     return { antes: r.antes, despues: r.despues };
+  }, [estado, cambiar, accion]);
+
+  // ── Registro de partida ──
+  const [registroLocal, setRegistroLocal] = useState<LineaChat[]>([]);
+
+  const escribir = useCallback((datos: EntradaSinFirma) => {
+    const entrada = crearEntrada({ ...firma(), ...datos } as NuevaEntrada);
+    cambiar((e) => anotar(e, entrada));
+    return entrada;
+  }, [firma, cambiar]);
+
+  const tirarYAnotar = useCallback(async (t: Tirada, extra: { ataque?: RefAtaque; respondeA?: string; nota?: string } = {}) => {
+    lanzarDados(t);
+    const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, ...extra });
+    // Se anota cuando los dados se paran, para no destripar el resultado en el chat
+    await esperarTirada(t.id);
+    if (t.privada) setRegistroLocal((l) => [...l, { ...entrada, local: true }].slice(-50));
+    else cambiar((e) => anotar(e, entrada));
+    return entrada;
+  }, [lanzarDados, cambiar]);
+
+  const vaciarReg = useCallback(() => { cambiar(vaciarRegistro); setRegistroLocal([]); }, [cambiar]);
+
+  const guardarHab = useCallback((personajeId: string, h: HabilidadPj) => {
+    // El id de una nueva se decide una vez, para que repetir el cambio no la duplique
+    const conId = { ...h, id: h.id || nuevoId('h') };
+    try { guardarHabilidad(estado, personajeId, conId); } catch (err) { return (err as Error).message; }
+    cambiar((e) => guardarHabilidad(e, personajeId, conId));
+    return null;
+  }, [estado, cambiar]);
+  const borrarHab = useCallback((personajeId: string, id: string) => cambiar((e) => borrarHabilidad(e, personajeId, id)), [cambiar]);
+  const moverHab = useCallback((personajeId: string, id: string, delta: -1 | 1) => cambiar((e) => moverHabilidad(e, personajeId, id, delta)), [cambiar]);
+  const usarHab = useCallback((personajeId: string, id: string, delta: number) => {
+    try { usarHabilidad(estado, personajeId, id, delta); } catch (err) { return (err as Error).message; }
+    cambiar((e) => usarHabilidad(e, personajeId, id, delta));
+    return null;
   }, [estado, cambiar]);
 
   const espacio = useCallback((personajeId: string, nivel: number, delta: 1 | -1) => {
@@ -477,10 +571,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, gastarEspacio: espacio, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
+      registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
+      guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
     }),
     [estado, actor, setActor, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, rasgo, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
-      tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar],
+      tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

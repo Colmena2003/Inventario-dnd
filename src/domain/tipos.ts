@@ -1,7 +1,7 @@
 // Modelo de datos (HANDOFF §5), con los campos de arma, armadura y modificadores desglosados para que
 // los objetos cambien de verdad las estadísticas del personaje (src/domain/hoja.ts).
 
-import type { EstiloDados } from './dados';
+import type { EstiloDados, Tirada } from './dados';
 import type { ClaveIcono } from '../ui/iconos';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
@@ -71,6 +71,29 @@ export interface EfectoTemporal {
   origen?: string;
 }
 
+/** Para qué sirve una habilidad del personaje; decide su icono. */
+export type TipoHabilidadPj = 'rasgo' | 'conjuro' | 'accion' | 'pasiva' | 'homebrew';
+
+/**
+ * Una habilidad escrita a mano en la ficha: rasgo de clase, conjuro, maniobra, algo casero… Con nombre y
+ * texto completo, y si se quiere una tirada de dados y usos que vuelven con un descanso.
+ */
+export interface HabilidadPj {
+  id: string;
+  nombre: string;
+  tipo?: TipoHabilidadPj;
+  /** «Acción adicional», «Reacción», «Nivel 3 · concentración». */
+  coste?: string;
+  descripcion?: string;
+  /** Fórmula de dados que tira: «8d6», «1d20+5». */
+  tirada?: string;
+  efectoTirada?: EfectoTirada;
+  usos?: number;
+  usosMax?: number;
+  /** «Descanso corto» o «Descanso largo» (como la recarga de los objetos). */
+  recarga?: string;
+}
+
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */
 export type PlantillaEfecto = Omit<EfectoTemporal, 'id'>;
 
@@ -114,6 +137,8 @@ export interface Personaje {
   espaciosMax?: number[];
   /** Espacios de magia del pacto (brujo) gastados. Se recuperan con un descanso corto. */
   pactoUsados?: number;
+  /** Habilidades escritas a mano, en el orden en que se enseñan. */
+  habilidades?: HabilidadPj[];
 }
 
 // ── Objetos ────────────────────────────────────────────────────────
@@ -354,6 +379,34 @@ export interface Movimiento {
   fecha: number;
 }
 
+// ── Registro de partida (chat) ─────────────────────────────────────
+
+/** El ataque de un arma que se tiró, para poder tirar su daño desde el chat. */
+export interface RefAtaque {
+  personajeId: string;
+  objetoId: string;
+  ranura: 'cuerpoACuerpo' | 'distancia';
+  indice: number;
+}
+
+/** Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). */
+export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'tirada' | 'efectoTirada'> & { habilidadId?: string };
+
+/** Una línea del registro de partida que ve toda la party. */
+export type EntradaRegistro = {
+  id: string;
+  fecha: number;
+  /** Nombre que se enseña: el del personaje o el que eligió el jugador. */
+  autor: string;
+  /** Personaje que habla o tira (su color), o «dm». */
+  quien?: string;
+} & (
+  | { tipo: 'mensaje'; texto: string; emote?: boolean }
+  | { tipo: 'tirada'; tirada: Tirada; ataque?: RefAtaque; respondeA?: string; nota?: string }
+  | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
+  | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo' }
+);
+
 export interface Estado {
   version?: number;
   party: Party;
@@ -363,4 +416,6 @@ export interface Estado {
   registroMonedas?: { id: string; fecha: number; actor: string; texto: string }[];
   biblioteca?: FichaObjeto[];
   bestiario?: Criatura[];
+  /** Registro de partida: mensajes, tiradas, habilidades y acciones, el más reciente primero. */
+  registro?: EntradaRegistro[];
 }
