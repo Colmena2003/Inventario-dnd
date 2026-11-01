@@ -30,7 +30,7 @@
 .bv-buscar svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
 .bv-buscar input { flex: 1; min-width: 0; border: 0; background: none; color: var(--texto); font: 15px var(--f-datos); outline: none; }
 .bv-herr .chip { height: 32px; display: inline-flex; align-items: center; gap: 6px; }
-.rejilla.bv-rejilla { --slot: 52px; grid-template-columns: repeat(6, var(--slot)); grid-auto-rows: var(--slot); justify-content: space-between; max-height: calc(var(--slot) * 4.5 + 22px); }
+.rejilla.bv-rejilla { scrollbar-gutter: stable; --slot: 50px; grid-template-columns: repeat(6, var(--slot)); grid-auto-rows: var(--slot); justify-content: space-between; max-height: calc(var(--slot) * 4.5 + 22px); }
 .bv-vacia { margin: -4px 0 0; font: 14px var(--f-datos); color: var(--texto-3); text-align: center; }
 .bv-pie { display: flex; align-items: center; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-2c2419); font: 14px var(--f-datos); color: var(--texto-2); }
 .bv-pie > span { display: inline-flex; align-items: center; gap: 6px; }

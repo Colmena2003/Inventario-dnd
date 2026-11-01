@@ -24,40 +24,47 @@ import { TiroAtaque, TiroDano } from './TirarArma';
 
 // ── Pantalla ───────────────────────────────────────────────────────
 
-/** Casillas por fila del alijo: pocas, para dejar sitio a las columnas de los personajes. */
+/** Casillas por fila del alijo como mínimo: pocas, para dejar sitio a las columnas de los personajes. */
 const POR_FILA_ALIJO = 4;
 const FILAS_ALIJO = 12;
-/** Ancho de una columna de personaje con ranuras de `s` px: 7 casillas, sus huecos y el relleno. */
-const anchoColumna = (s: number) => 7 * s + 44;
-const anchoAlijoMin = (s: number) => POR_FILA_ALIJO * (s + 4) + 24;
+/** Casillas por fila de un personaje: 7 como mínimo; si sobra ancho, hasta 10. */
+const POR_FILA_MIN = 7;
+const POR_FILA_MAX = 10;
+/** Hueco que se reserva siempre para la barra de desplazamiento de las rejillas: así no tapa la última casilla. */
+const BARRA = 12;
+/** Lo que ocupa una rejilla de `cols` casillas de `s` px con su barra, más el relleno del panel (8 + 8) y de la rejilla (4). */
+const anchoPara = (cols: number, s: number) => cols * (s + 4) - 4 + 20 + BARRA;
+/** Casillas que caben en un panel de ese ancho. */
+const casillasEn = (ancho: number, s: number) => Math.floor((ancho - 20 - BARRA + 4) / (s + 4));
 
 export function Grupal({ busqueda, onVerFicha }: { busqueda: string; onVerFicha: (personajeId: string) => void }) {
   const { estado } = useCofre();
   const n = estado.personajes.length;
   const util = useLienzo().ancho - 148;
-  // El alijo es estrecho (POR_FILA_ALIJO casillas por fila) y el resto del ancho es para los personajes. Más de
-  // 52 px las ranuras de equipo ya no caben junto a la figura; con pocos personajes la columna crece igual.
-  const tope = 52;
-  const maxCol = n <= 2 ? 500 : n === 3 ? 440 : anchoColumna(tope);
-  let slot = tope;
-  while (slot > 36 && n * (anchoColumna(slot) + 16) + anchoAlijoMin(slot) > util) slot--;
-  const anchoCol = Math.max(anchoColumna(slot), Math.min(maxCol, Math.floor((util - anchoAlijoMin(slot)) / Math.max(n, 1)) - 16));
-  // Si aun así sobra sitio (pantalla muy ancha), el alijo no crece: todo va centrado
-  const anchoAlijo = Math.min(util - n * (anchoCol + 16), anchoAlijoMin(slot) + 24);
+  // La ranura más grande con la que caben las columnas (7 casillas) y el alijo (4). Más de 52 px las ranuras de
+  // equipo ya no caben junto a la figura.
+  let slot = 52;
+  while (slot > 36 && n * (anchoPara(POR_FILA_MIN, slot) + 16) + anchoPara(POR_FILA_ALIJO, slot) > util) slot--;
+  // Todo el ancho que sobra se usa: primero ensancha las columnas (más casillas por fila, hasta 10) y lo que
+  // quede, el alijo. Así no quedan franjas vacías a los lados.
+  const sobra = util - n * (anchoPara(POR_FILA_MIN, slot) + 16) - anchoPara(POR_FILA_ALIJO, slot);
+  const anchoCol = n ? Math.min(anchoPara(POR_FILA_MAX, slot), anchoPara(POR_FILA_MIN, slot) + Math.max(0, Math.floor(sobra / n))) : 0;
+  const anchoAlijo = util - n * (anchoCol + 16);
+  const porFilaCol = casillasEn(anchoCol, slot);
 
-  return (
-    <main className="grupal" style={{ '--slot': `${slot}px`, width: util, justifyContent: 'center' } as CSSProperties}>
+    return (
+    <main className="grupal" style={{ '--slot': `${slot}px`, width: util } as CSSProperties}>
       {estado.personajes.map((p, i) => (
-        <Columna key={p.id} p={p} indice={i} ancho={anchoCol} busqueda={busqueda} onVerFicha={onVerFicha} />
+        <Columna key={p.id} p={p} indice={i} ancho={anchoCol} porFila={porFilaCol} busqueda={busqueda} onVerFicha={onVerFicha} />
       ))}
-      <Alijo busqueda={busqueda} ancho={anchoAlijo} />
+      <Alijo busqueda={busqueda} ancho={anchoAlijo} porFila={Math.max(POR_FILA_ALIJO, casillasEn(anchoAlijo, slot))} />
     </main>
   );
 }
 
 // ── Columna de personaje ──────────────────────────────────────────
 
-function Columna({ p, indice, ancho, busqueda, onVerFicha }: { p: Personaje; indice: number; ancho: number; busqueda: string; onVerFicha: (id: string) => void }) {
+function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Personaje; indice: number; ancho: number; porFila: number; busqueda: string; onVerFicha: (id: string) => void }) {
   const onDoble = useDobleClic();
   const { estado, validar, cambiarImagen, prepararImagen, ordenar } = useCofre();
   const { arrastre } = useInteraccion(busqueda, onDoble);
@@ -109,7 +116,7 @@ function Columna({ p, indice, ancho, busqueda, onVerFicha }: { p: Personaje; ind
   ];
 
   return (
-    <article className={`panel columna ${p.imagenUrl ? 'con-fondo' : ''}`} aria-label={p.nombre} style={{ width: ancho }} data-drop={clave}>
+    <article className={`panel columna ${p.imagenUrl ? 'con-fondo' : ''}`} aria-label={p.nombre} style={{ width: ancho, '--por-fila': porFila } as CSSProperties} data-drop={clave}>
       {p.imagenUrl && <img className="fondo-pj" src={p.imagenUrl} alt="" />}
       <Esquinas />
       {arrastre && !esOrigen && v && (
@@ -176,7 +183,7 @@ function Columna({ p, indice, ancho, busqueda, onVerFicha }: { p: Personaje; ind
       </div>
 
       <RejillaObjetos
-        className="rejilla inv" aria-label={`Inventario de ${p.nombre}`} objetos={inventario} dueno={dueno} minimo={35} porFila={7}
+        className="rejilla inv" aria-label={`Inventario de ${p.nombre}`} objetos={inventario} dueno={dueno} minimo={porFila * 5} porFila={porFila}
         busqueda={busqueda} onDoble={onDoble} porCelda valido={!!v?.ok}
       />
 
@@ -221,10 +228,8 @@ const FILTROS: { t: string; cats: Categoria[] | null }[] = [
   { t: 'Materiales', cats: ['Materiales'] },
 ];
 
-function Alijo({ busqueda, ancho }: { busqueda: string; ancho: number }) {
+function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; porFila: number }) {
   // Tantas ranuras por fila como quepan en el ancho que le queda
-  // Pocas casillas por fila y del mismo tamaño que las de los personajes; el resto se ve desplazando
-  const porFila = POR_FILA_ALIJO;
   const { estado } = useCofre();
   const editor = useEditor();
   const { arrastre } = useInteraccion(busqueda);

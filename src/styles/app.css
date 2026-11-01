@@ -121,7 +121,7 @@
 
 /* Margen interior para que el borde y el brillo de una casilla resaltada no se corten; el margen negativo lo compensa */
 .rejilla { display: grid; gap: 4px; padding: 5px 4px; margin: -3px -2px 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; align-content: start; }
-.rejilla.inv { grid-template-columns: repeat(7, var(--slot)); justify-content: space-between; max-height: calc(var(--slot) * 5 + 26px); }
+.rejilla.inv { grid-template-columns: repeat(var(--por-fila, 7), var(--slot)); justify-content: space-between; scrollbar-gutter: stable; max-height: calc(var(--slot) * 5 + 26px); }
 
 .pie-col { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 8px 2px; }
 .pie-carga { display: flex; align-items: center; gap: 10px; font-family: var(--f-datos); }
@@ -139,7 +139,7 @@
 .alijo h2 { margin: 0; white-space: nowrap; font: 600 18px var(--f-titulo); letter-spacing: .05em; color: var(--t-eedcb0); }
 .alijo header > span { font: 13px var(--f-datos); color: var(--t-a99d86); text-align: center; }
 .filtros { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.rejilla.alj { grid-template-columns: repeat(var(--por-fila, 6), var(--slot)); justify-content: space-between; flex: 1; min-height: 0; }
+.rejilla.alj { grid-template-columns: repeat(var(--por-fila, 6), var(--slot)); justify-content: space-between; scrollbar-gutter: stable; flex: 1; min-height: 0; }
 .alijo footer { display: flex; flex-direction: column; gap: 8px; padding: 10px 8px 2px; border-top: 1px solid var(--t-2c2419); font-family: var(--f-datos); }
 .alijo footer > div:nth-child(1) { display: flex; justify-content: space-between; font-size: 14px; color: var(--texto-2); }
 .alijo footer > div:nth-child(2) { display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: space-between; align-items: baseline; }
