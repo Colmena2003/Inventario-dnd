@@ -6,6 +6,7 @@ import { ArrastreProvider, type Objetivo } from './ui/arrastre';
 import { CtxAvisar } from './ui/avisos';
 import { Bestiario } from './ui/Bestiario';
 import { Biblioteca } from './ui/Biblioteca';
+import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
 import { BandejaDados, MesaDados } from './ui/Dados';
 import { Despensa } from './ui/Despensa';
 import { DetalleProvider } from './ui/DetalleObjeto';
@@ -67,10 +68,18 @@ export default function App() {
       avisar(r.ok ? r.texto : r.motivo, !r.ok);
       return;
     }
-    const destino = objetivo.destino!;
+    let destino = objetivo.destino!;
+    // Dentro de una bolsa, el dueño es el de la bolsa
+    if (destino.dentroDe) {
+      const bolsa = estado.objetos.find((o) => o.id === destino.dentroDe);
+      if (bolsa) destino = { ...destino, propietario: bolsa.propietario };
+    }
+    // Soltarlo en el fondo de la rejilla (o de la bolsa) en la que ya está no hace nada
     const mismoSitio =
       !destino.equipar && !objeto.equipadoEn && destino.posicion === undefined &&
-      JSON.stringify(destino.propietario) === JSON.stringify(objeto.propietario);
+      (destino.dentroDe
+        ? destino.dentroDe === objeto.dentroDe
+        : !objeto.dentroDe && JSON.stringify(destino.propietario) === JSON.stringify(objeto.propietario));
     if (mismoSitio) return;
     if (conMayus && objeto.cantidad > 1) {
       setDividir({ objeto, destino });
@@ -78,7 +87,7 @@ export default function App() {
     }
     const v = mover(objeto.id, destino, undefined, objeto.propietario);
     if (!v.ok) setAviso({ id: Date.now(), tipo: 'error', texto: v.motivo });
-  }, [estado.personajes, mover, comer, avisar]);
+  }, [estado.personajes, estado.objetos, mover, comer, avisar]);
 
   const titulo = PESTANAS.find((t) => t.id === pestana)?.label ?? '';
   const flotante = (clase = 'abajo') => <div className={`avisos-flot ${clase}`}><AvisoActual aviso={aviso} /></div>;
@@ -105,6 +114,7 @@ export default function App() {
           <TooltipProvider lienzo={lienzo} escala={escala}>
           <MenuProvider lienzo={lienzo} escala={escala}>
             <Topbar activa={pestana} onPestana={setPestana} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} />
+            <BolsasProvider>
             <EditorPersonajeProvider onAviso={avisar}>
             <EditorProvider onAviso={avisar}>
             <SintoniaProvider onAviso={avisar}>
@@ -152,10 +162,13 @@ export default function App() {
                 <button type="button" className="btn sec" onClick={() => setPestana('grupal')}>Volver al inventario grupal</button>
               </section>
             )}
+            {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
+            {(pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
             </DetalleProvider>
             </SintoniaProvider>
             </EditorProvider>
             </EditorPersonajeProvider>
+            </BolsasProvider>
 
             {dividir && (
               <DividirPila

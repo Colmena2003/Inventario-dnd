@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { objetosDeFicha } from '../domain/biblioteca';
+import { puedeVerOculto } from '../domain/contenedores';
 import { cumpleFiltros } from '../domain/filtros';
 import { CATEGORIAS, CLASE_RAREZA, nombreDe, primerNombre } from '../domain/reglas';
 import type { Categoria, FichaObjeto, Objeto, Rareza } from '../domain/tipos';
@@ -18,14 +19,15 @@ type Orden = 'recientes' | 'nombre' | 'rareza';
 const ORDEN_RAREZA: Rareza[] = ['artefacto', 'legendario', 'muy raro', 'raro', 'poco común', 'común'];
 
 export function Biblioteca({ busqueda }: { busqueda: string }) {
-  const { estado } = useCofre();
+  const { estado, actor } = useCofre();
   const { filtros } = useFiltros();
   const detalle = useDetalle();
   const [quien, setQuien] = useState<Quien>('todos');
   const [orden, setOrden] = useState<Orden>('recientes');
   const [cat, setCat] = useState<Categoria | null>(null);
 
-  const fichas = estado.biblioteca ?? [];
+  // Lo oculto solo lo ve el jugador al que se reservó
+  const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara));
   const tienen = (f: FichaObjeto) => objetosDeFicha(estado, f.id);
   const perdidas = fichas.filter((f) => !tienen(f).length).length;
   const visibles = fichas
@@ -86,7 +88,7 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
                     <ImagenObjeto o={f} />
                     {f.requiereSintonizacion && <span className="attm" title="Requiere sintonización" />}
                   </span>
-                  <span className="bib-nombre">{f.nombre}</span>
+                  <span className="bib-nombre">{f.ocultaPara && <Icono d={UI.ojo} size={14} />}{f.nombre}</span>
                   <span className="bib-sub">{claseDe(f)} · <span style={{ color: 'var(--rc)' }}>{f.rareza}</span></span>
                   <span className="bib-resumen">{f.efectos ?? f.descripcion ?? ''}</span>
                   <span className={`bib-estado ${quienes.length ? 'en-party' : ''}`}>

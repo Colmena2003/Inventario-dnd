@@ -1,0 +1,61 @@
+/* Bolsas: casilla con color e insignia, ventana con su propia rejilla y vista previa en la ficha flotante */
+
+.slot.bolsa { --bolsa-c: var(--bolsa, var(--rc)); border-color: var(--bolsa-c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bolsa-c) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--bolsa-c) 30%, transparent), inset 0 -3px 6px rgba(0, 0, 0, .65), 0 0 0 1px #070605; }
+.slot.bolsa > svg.ic-juego, .slot.bolsa > img { color: var(--bolsa-c); }
+.bolsa-n { position: absolute; left: -4px; top: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font: 700 12px/1 var(--f-datos); color: #120d06; background: var(--bolsa-c, var(--oro)); box-shadow: 0 0 0 1px #070605, 0 1px 4px rgba(0, 0, 0, .8); pointer-events: none; z-index: 1; }
+.bolsa-n.vacia { background: var(--t-2b241b); color: var(--t-8f846f); box-shadow: 0 0 0 1px var(--bolsa-c, var(--oro)); }
+.bolsa-n svg, .bolsa-candado svg { width: 11px; height: 11px; fill: currentColor; stroke: none; filter: none; }
+.bolsa-candado { position: absolute; left: 2px; bottom: 1px; color: var(--t-f6eedd); filter: drop-shadow(0 0 2px #000); pointer-events: none; display: flex; }
+/* Con búsqueda o filtros, la bolsa que lleva algo que coincide se ilumina */
+.slot.coincide { box-shadow: 0 0 0 2px var(--oro-claro), 0 0 16px rgb(from var(--t-e2c27a) r g b / .5); }
+/* Mientras se arrastra algo, las bolsas en las que se puede soltar lo dicen */
+.slot.bolsa.meter { outline: 1px dashed var(--bolsa-c); outline-offset: 2px; }
+
+.bolsa-ventana {
+  position: absolute; width: 392px; padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 10px;
+  background: linear-gradient(180deg, var(--t-1b1611) 0%, var(--t-100d0a) 100%);
+  box-shadow: inset 0 0 0 3px var(--t-0b0907), inset 0 0 0 4px color-mix(in srgb, var(--bolsa) 45%, var(--t-33291a)), 0 22px 60px rgba(0, 0, 0, .85);
+  animation: rise .14s ease-out;
+}
+.bolsa-ventana .insignia { top: auto; bottom: -14px; }
+.bv-cab { display: flex; align-items: center; gap: 12px; cursor: move; user-select: none; touch-action: none; }
+.bv-cab .slot { --slot: 44px; flex: none; cursor: move; }
+.bv-titulo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bv-titulo h2 { margin: 0; display: flex; align-items: center; gap: 6px; font: 600 20px var(--f-titulo); color: var(--t-eedcb0); letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bv-titulo h2 svg { flex: none; fill: currentColor; color: var(--bolsa); }
+.bv-titulo span { font: 14px var(--f-datos); color: var(--texto-3); }
+.bv-cab .ibtn { width: 32px; height: 32px; flex: none; }
+.bv-herr { display: flex; gap: 8px; align-items: center; }
+.bv-buscar { flex: 1; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--t-8f846f); }
+.bv-buscar svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.bv-buscar input { flex: 1; min-width: 0; border: 0; background: none; color: var(--texto); font: 15px var(--f-datos); outline: none; }
+.bv-herr .chip { height: 32px; display: inline-flex; align-items: center; gap: 6px; }
+.rejilla.bv-rejilla { --slot: 52px; grid-template-columns: repeat(6, var(--slot)); grid-auto-rows: var(--slot); justify-content: space-between; max-height: calc(var(--slot) * 4.5 + 22px); }
+.bv-vacia { margin: -4px 0 0; font: 14px var(--f-datos); color: var(--texto-3); text-align: center; }
+.bv-pie { display: flex; align-items: center; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-2c2419); font: 14px var(--f-datos); color: var(--texto-2); }
+.bv-pie > span { display: inline-flex; align-items: center; gap: 6px; }
+.bv-pie svg { fill: none; stroke: var(--oro); stroke-width: 1.6; }
+.bv-pie b { color: var(--texto); }
+.bv-magica { margin-left: auto; padding: 2px 8px; border: 1px solid var(--bolsa); border-radius: 10px; color: var(--t-eedcb0); font-size: 13px; }
+.bv-privada { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 10px 14px; text-align: center; color: var(--texto-2); font: 16px var(--f-datos); }
+.bv-privada svg { fill: currentColor; color: var(--bolsa); }
+.bv-privada p { margin: 0; }
+.bv-privada .bv-nota { font-size: 14px; color: var(--texto-3); }
+
+.tt-bolsa { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--t-2c2419); border-radius: 3px; background: rgba(0, 0, 0, .25); }
+.tt-bolsa.privada { flex-direction: row; align-items: center; gap: 8px; font: 14px var(--f-datos); color: var(--texto-2); }
+.tt-bolsa.privada svg { fill: currentColor; }
+.tt-bolsa-rejilla { display: grid; grid-template-columns: repeat(9, 30px); gap: 3px; }
+.tt-bolsa-rejilla .slot { --slot: 30px; cursor: default; }
+.tt-bolsa-rejilla .qty { font-size: 11px; right: 1px; }
+.tt-mas { grid-column: span 2; align-self: center; font: 13px var(--f-datos); color: var(--texto-3); }
+
+.vo-oculto { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px dashed var(--t-3a2f1d); border-radius: 3px; font: 15px var(--f-datos); color: var(--texto-2); }
+.vo-oculto > svg { flex: none; fill: currentColor; color: var(--oro); }
+.vo-oculto span { flex: 1; }
+.vo-oculto .pbtn:disabled { opacity: .45; cursor: not-allowed; }
+
+.colores-bolsa { align-items: center; }
+.colores-bolsa .muestra { width: 26px; height: 26px; padding: 0; border: 2px solid var(--t-0b0907); border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 1px var(--t-3a2f1d); }
+.colores-bolsa .muestra.on { box-shadow: 0 0 0 2px var(--oro-claro), 0 0 10px rgb(from var(--t-e2c27a) r g b / .5); }
+.bib-nombre svg { margin-right: 6px; vertical-align: -2px; fill: currentColor; opacity: .7; }

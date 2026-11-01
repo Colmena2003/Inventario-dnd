@@ -1,6 +1,7 @@
 // Pantalla 10 del diseño: hambre de la party y despensa. Saciedad de 0 a 7 [casera]: baja con el tiempo y
 // los descansos, sube al comer, y por debajo de 4 empieza a dar penalizaciones.
 
+import { visiblePara } from '../domain/contenedores';
 import { useState, type CSSProperties } from 'react';
 import {
   EFECTOS_HAMBRE, estadoSaciedad, fmtKg, nombreDe, primerNombre, SACIEDAD_DESCANSO_LARGO, SACIEDAD_MAX,
@@ -23,9 +24,10 @@ const GRUPOS: { id: string; titulo: string; subtipos: string[] }[] = [
 const FILTROS = [{ id: 'todo', t: 'Todo' }, { id: 'racion', t: 'Raciones' }, { id: 'plato', t: 'Platos' }, { id: 'bebida', t: 'Bebidas' }, { id: 'ingrediente', t: 'Ingredientes' }];
 
 export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?: boolean) => void; busqueda: string }) {
-  const { estado, comer, cambiarSaciedad, descansar, pasarTiempo } = useCofre();
+  const { estado, actor, comer, cambiarSaciedad, descansar, pasarTiempo } = useCofre();
   const editor = useEditor();
-  const comida = estado.objetos.filter((o) => o.categoria === 'Comida');
+  // Lo de las bolsas privadas ajenas no se ve
+  const comida = estado.objetos.filter((o) => o.categoria === 'Comida' && visiblePara(estado, actor, o));
   const comestibles = comida.filter((o) => (o.saciedad ?? 0) > 0);
   const [elegida, setElegida] = useState<string | null>(null);
   // Un clic elige la comida; arrastrarla sobre un personaje se la da de comer

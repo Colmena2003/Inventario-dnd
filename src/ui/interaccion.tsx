@@ -2,8 +2,9 @@
 // arrastre, tooltip y atenuado por búsqueda y filtros), rejilla de objetos, ranuras de equipo y silueta.
 
 import { useRef, type HTMLAttributes } from 'react';
-import { cumpleFiltros } from '../domain/filtros';
-import { equipadoEn, mismoPropietario, nombreDe, personajeDelJugador, rejilla } from '../domain/reglas';
+import { bolsaDe, nombreReservado, puedeVerContenido, puedeVerOculto } from '../domain/contenedores';
+import { cuantosFiltros, cumpleFiltros } from '../domain/filtros';
+import { contenidoDe, equipadoEn, mismoPropietario, nombreDe, personajeDelJugador, primerNombre, rejilla } from '../domain/reglas';
 import { usable } from '../domain/uso';
 import type { Objeto, Personaje, Propietario, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -15,7 +16,8 @@ import { useEditor } from './editorCtx';
 import { useFiltros } from './filtrosCtx';
 import { UI, type ClaveIcono } from './iconos';
 import { useMenuContextual, type OpcionMenu } from './Menu';
-import { Ranura } from './piezas';
+import { useBolsas } from './bolsasCtx';
+import { CANDADO, type InfoBolsa, Ranura } from './piezas';
 import { useTooltip } from './Tooltip';
 
 /** Espera para distinguir un clic (abre la ficha) del primero de un doble clic. */
@@ -23,25 +25,53 @@ const ESPERA_DOBLE = 230;
 
 /** Opciones del clic derecho en un objeto: ver, editar, usar, sintonizar, dárselo a otro o eliminarlo. */
 function useMenuObjeto() {
-  const { estado, actor, mover, usar, eliminarObjeto } = useCofre();
+  const { estado, actor, mover, usar, eliminarObjeto, vaciarBolsa, privada, ocultar } = useCofre();
   const abrir = useMenuContextual();
   const editor = useEditor();
   const detalle = useDetalle();
   const sintonia = useSintonia();
   const avisar = useAvisar();
+  const bolsas = useBolsas();
   return (e: { clientX: number; clientY: number }, o: Objeto) => {
     const dar = (p: Propietario) => {
       const v = mover(o.id, { propietario: p }, undefined, o.propietario);
       avisar(v.ok ? `${o.nombre} → ${nombreDe(estado, p)}` : v.motivo, !v.ok);
     };
+    const meter = (b: Objeto) => {
+      const v = mover(o.id, { propietario: b.propietario, dentroDe: b.id }, undefined, o.propietario);
+      avisar(v.ok ? `${o.nombre} → ${b.nombre}` : v.motivo, !v.ok);
+    };
+    const resultado = (motivo: string | null, ok: string) => avisar(motivo ?? ok, !!motivo);
+    const dentro = bolsaDe(estado, o);
+    const ve = !o.contenedor || puedeVerContenido(estado, actor, o);
+    const n = o.contenedor ? contenidoDe(estado, o.id).length : 0;
+    // Bolsas en las que puede entrar: primero las de su dueño
+    const candidatas = o.contenedor ? [] : estado.objetos
+      .filter((b) => b.contenedor && b.id !== o.dentroDe && !b.dentroDe)
+      .sort((a, b) => Number(!mismoPropietario(a.propietario, o.propietario)) - Number(!mismoPropietario(b.propietario, o.propietario)))
+      .slice(0, 8);
     const otros: Propietario[] = [
       ...estado.personajes.filter((p) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id)).map((p) => ({ tipo: 'personaje' as const, id: p.id })),
       ...(o.propietario.tipo === 'alijo' ? [] : [{ tipo: 'alijo' as const }]),
     ];
-    const opciones: OpcionMenu[] = [
+    const opciones: OpcionMenu[] = [];
+    if (o.contenedor) {
+      const abierta = bolsas.abiertas.includes(o.id);
+      opciones.push({ texto: abierta ? 'Cerrar bolsa' : 'Abrir bolsa', icono: UI.cofre, onClick: () => bolsas.alternar(o.id) });
+    }
+    opciones.push(
       { texto: 'Ver ficha', icono: UI.lupa, onClick: () => detalle.verObjeto(o) },
       { texto: 'Editar objeto', icono: UI.lapiz, onClick: () => editor.editar(o) },
-    ];
+    );
+    if (dentro) opciones.push({ texto: `Sacar de ${dentro.nombre}`, icono: UI.flecha, onClick: () => dar(dentro.propietario) });
+    if (o.contenedor && ve) {
+      opciones.push({ texto: `Vaciar bolsa${n ? ` (${n})` : ''}`, icono: UI.flecha, desactivada: !n, onClick: () => resultado(vaciarBolsa(o.id), `${o.nombre} vaciada`) });
+    }
+    if (o.contenedor) {
+      opciones.push(o.privadaPara
+        ? { texto: 'Hacer visible para todos', icono: UI.ojo, desactivada: !ve, onClick: () => resultado(privada(o.id, false), `${o.nombre}: todos ven lo que lleva`) }
+        : { texto: 'Hacer privada', icono: CANDADO, onClick: () => resultado(privada(o.id, true), `${o.nombre}: ahora solo su jugador ve lo que lleva`) });
+    }
     if (usable(o)) {
       opciones.push({
         texto: o.categoria === 'Comida' ? 'Comer' : o.cargasMax ? `Usar · ${o.cargas ?? 0}/${o.cargasMax} cargas` : 'Usar',
@@ -57,17 +87,37 @@ function useMenuObjeto() {
     if (o.requiereSintonizacion && o.propietario.tipo === 'personaje') {
       opciones.push({ texto: o.sintonizado ? 'Quitar sintonización' : 'Sintonizar', icono: UI.check, onClick: () => sintonia(o) });
     }
+    if (candidatas.length) {
+      opciones.push({ titulo: 'Meter en' }, ...candidatas.map((b) => ({
+        texto: mismoPropietario(b.propietario, o.propietario) ? b.nombre : `${b.nombre} · ${primerNombre(nombreDe(estado, b.propietario))}`,
+        icono: UI.cofre, onClick: () => meter(b),
+      })));
+    }
     if (otros.length) {
       opciones.push({ titulo: 'Dar a' }, ...otros.map((p) => ({ texto: nombreDe(estado, p), icono: p.tipo === 'alijo' ? UI.cofre : UI.persona, onClick: () => dar(p) })));
     }
+    const ficha = (estado.biblioteca ?? []).find((f) => f.id === o.fichaId);
+    if (ficha) {
+      opciones.push(ficha.ocultaPara
+        ? { texto: 'Mostrar en la biblioteca', icono: UI.ojo, desactivada: !puedeVerOculto(estado, actor, ficha.ocultaPara), onClick: () => resultado(ocultar({ objetoId: o.id }, false), `${o.nombre} vuelve a verse en la biblioteca`) }
+        : { texto: 'Ocultar en la biblioteca', icono: UI.ojo, onClick: () => resultado(ocultar({ objetoId: o.id }, true), `${o.nombre}: oculto en la biblioteca para los demás`) });
+    }
+    const borrar = (contenido?: 'vaciar' | 'borrar') => { eliminarObjeto(o.id, contenido); bolsas.cerrar(o.id); avisar(`${o.nombre} eliminado`); };
     opciones.push('separador', {
-      texto: 'Eliminar objeto', icono: UI.papelera, peligro: true,
-      onClick: () => abrir(e, [
+      texto: o.contenedor ? 'Eliminar bolsa' : 'Eliminar objeto', icono: UI.papelera, peligro: true,
+      desactivada: !ve,
+      onClick: () => abrir(e, o.contenedor && n ? [
+        { titulo: `${o.nombre} lleva ${n} objetos dentro` },
+        { texto: 'Sacarlos al inventario y eliminar la bolsa', icono: UI.flecha, onClick: () => borrar('vaciar') },
+        { texto: 'Eliminar la bolsa con todo lo de dentro', icono: UI.papelera, peligro: true, onClick: () => borrar('borrar') },
+        { texto: 'Cancelar', onClick: () => {} },
+      ] : [
         { titulo: `¿Eliminar ${o.nombre} para siempre?` },
-        { texto: 'Sí, eliminar', icono: UI.papelera, peligro: true, onClick: () => { eliminarObjeto(o.id); avisar(`${o.nombre} eliminado`); } },
+        { texto: 'Sí, eliminar', icono: UI.papelera, peligro: true, onClick: () => borrar() },
         { texto: 'Cancelar', onClick: () => {} },
       ]),
     });
+    if (!ve) opciones.push({ titulo: `Privada: solo ${nombreReservado(estado, o.privadaPara)} la abre` });
     abrir(e, opciones);
   };
 }
@@ -80,15 +130,50 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
   const { arrastre, empezar } = useArrastre();
   const { mostrar, ocultar } = useTooltip();
   const { filtros } = useFiltros();
+  const { estado, actor, mover } = useCofre();
   const detalle = useDetalle();
   const menu = useMenuObjeto();
+  const bolsas = useBolsas();
+  const avisar = useAvisar();
   const espera = useRef(0);
+  const filtrando = !!busqueda.trim() || cuantosFiltros(filtros) > 0;
+
+  /** Ctrl+clic (⌘+clic): saca de la bolsa, o mete en la última bolsa abierta. */
+  const rapido = (o: Objeto) => {
+    const dentro = bolsaDe(estado, o);
+    if (dentro) {
+      const v = mover(o.id, { propietario: dentro.propietario }, undefined, o.propietario);
+      avisar(v.ok ? `${o.nombre} fuera de ${dentro.nombre}` : v.motivo, !v.ok);
+      return;
+    }
+    if (o.contenedor) { bolsas.alternar(o.id); return; }
+    const abiertas = bolsas.abiertas.map((id) => estado.objetos.find((x) => x.id === id)).filter((b): b is Objeto => !!b);
+    const b = [...abiertas].reverse().find((x) => mismoPropietario(x.propietario, o.propietario)) ?? abiertas[abiertas.length - 1];
+    if (!b) { avisar('Abre una bolsa para meter cosas con Ctrl+clic', true); return; }
+    const v = mover(o.id, { propietario: b.propietario, dentroDe: b.id }, undefined, o.propietario);
+    avisar(v.ok ? `${o.nombre} → ${b.nombre}` : v.motivo, !v.ok);
+  };
+
+  /** Lo que enseña la casilla de una bolsa; con búsqueda o filtros, si algo de dentro cumple. */
+  const info = (o: Objeto): InfoBolsa | undefined => {
+    if (!o.contenedor) return undefined;
+    const ve = puedeVerContenido(estado, actor, o);
+    const dentro = ve ? contenidoDe(estado, o.id) : [];
+    return {
+      n: ve ? dentro.length : null,
+      privada: !!o.privadaPara,
+      coincide: filtrando && dentro.some((x) => cumpleFiltros(x, filtros, busqueda)),
+    };
+  };
+
   return {
     arrastre,
+    info,
     props: (o: Objeto) => ({
       onPointerDown: (e: React.PointerEvent) => {
         ocultar();
-        const tocar = () => (alTocar ? alTocar(o) : detalle.verObjeto(o));
+        if (e.button === 0 && (e.ctrlKey || e.metaKey)) { e.preventDefault(); rapido(o); return; }
+        const tocar = () => (alTocar ? alTocar(o) : o.contenedor ? bolsas.alternar(o.id) : detalle.verObjeto(o));
         empezar(e, o, () => {
           window.clearTimeout(espera.current);
           if (onDoble) espera.current = window.setTimeout(tocar, ESPERA_DOBLE);
@@ -98,11 +183,17 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
       onPointerEnter: (e: React.PointerEvent) => { if (!arrastre) mostrar(o, e.currentTarget); },
       onPointerLeave: ocultar,
       onDoubleClick: onDoble ? () => { window.clearTimeout(espera.current); onDoble(o); } : undefined,
-      onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); ocultar(); menu(e, o); },
+      onContextMenu: (e: React.MouseEvent) => {
+        e.preventDefault(); e.stopPropagation(); ocultar();
+        // En Mac, Ctrl+clic llega como clic derecho: ya lo ha hecho onPointerDown
+        if (e.ctrlKey && e.button === 0) return;
+        menu(e, o);
+      },
     }),
     clase: (o: Objeto) => {
       if (arrastre?.objeto.id === o.id) return 'origin';
-      return cumpleFiltros(o, filtros, busqueda) ? '' : 'no';
+      if (cumpleFiltros(o, filtros, busqueda)) return '';
+      return info(o)?.coincide ? '' : 'no';
     },
   };
 }
@@ -119,9 +210,11 @@ export const claveDe = (p: Propietario) => (p.tipo === 'alijo' ? 'alijo' : `pj:$
  * Rejilla de inventario. Con `porCelda` cada objeto ocupa su celda y se puede soltar en una concreta (para
  * colocarlo o intercambiarlo); sin él (vista filtrada), se compacta. Ilumina dónde caería lo que se arrastra.
  */
-export function RejillaObjetos({ objetos, dueno, minimo, porFila, busqueda, onDoble, porCelda, valido, ...resto }: {
+export function RejillaObjetos({ objetos, dueno, dentroDe, minimo, porFila, busqueda, onDoble, porCelda, valido, ...resto }: {
   objetos: Objeto[];
   dueno: Propietario;
+  /** La rejilla de esta bolsa en lugar de la principal del dueño. */
+  dentroDe?: string;
   minimo: number;
   porFila: number;
   busqueda: string;
@@ -130,17 +223,18 @@ export function RejillaObjetos({ objetos, dueno, minimo, porFila, busqueda, onDo
   /** Si lo que se arrastra puede llegar a este dueño (carga). */
   valido: boolean;
 } & HTMLAttributes<HTMLDivElement>) {
-  const { arrastre, props, clase } = useInteraccion(busqueda, onDoble);
-  const base = claveDe(dueno);
+  const { validar } = useCofre();
+  const { arrastre, props, clase, info } = useInteraccion(busqueda, onDoble);
+  const base = dentroDe ? `bolsa:${dentroDe}` : claveDe(dueno);
   const lista = porCelda ? rejilla(objetos, minimo, porFila) : celdas(objetos, minimo, porFila);
 
   let destacada = -1;
   const objetivo = arrastre?.objetivo;
   if (arrastre && objetivo && baseDe(objetivo.clave) === base) {
     const celda = celdaDe(objetivo.clave);
-    const mismoDueno = mismoPropietario(arrastre.objeto.propietario, dueno);
+    const mismoSitio = mismoPropietario(arrastre.objeto.propietario, dueno) && (arrastre.objeto.dentroDe ?? undefined) === dentroDe;
     if (porCelda && celda !== undefined) destacada = celda;
-    else if (!(mismoDueno && !arrastre.objeto.equipadoEn)) {
+    else if (!(mismoSitio && !arrastre.objeto.equipadoEn)) {
       const a = arrastre.objeto;
       const pila = lista.findIndex((o) => o && o.id !== a.id && o.nombre === a.nombre && o.rareza === a.rareza && o.icono === a.icono && !o.sintonizado && !o.equipadoEn);
       destacada = pila >= 0 ? pila : lista.findIndex((o) => !o);
@@ -148,14 +242,20 @@ export function RejillaObjetos({ objetos, dueno, minimo, porFila, busqueda, onDo
   }
   const marca = valido ? 'drop-ok' : 'drop-no';
 
+  // Soltar algo encima de una bolsa lo mete dentro (salvo otra bolsa, que se coloca o se intercambia)
+  const aBolsa = (o: Objeto) => !!arrastre && !!o.contenedor && arrastre.objeto.id !== o.id && !arrastre.objeto.contenedor;
+
   return (
     <div data-drop={base} role="list" {...resto}>
       {lista.map((o, i) => {
-        const drop = porCelda ? `${base}#${i}` : undefined;
-        const m = i === destacada ? marca : '';
-        return o
-          ? <Ranura key={o.id} role="listitem" data-drop={drop} objeto={o} extra={`${clase(o)} ${m}`} {...props(o)} />
-          : <Ranura key={`v${i}`} role="listitem" data-drop={drop} extra={m} />;
+        const celda = porCelda ? `${base}#${i}` : undefined;
+        if (!o) return <Ranura key={`v${i}`} role="listitem" data-drop={celda} extra={i === destacada ? marca : ''} />;
+        const meter = aBolsa(o);
+        const drop = meter ? `bolsa:${o.id}` : celda;
+        const m = meter
+          ? (objetivo?.clave === drop ? (validar(arrastre!.objeto.id, { propietario: o.propietario, dentroDe: o.id }).ok ? 'drop-ok' : 'drop-no') : 'meter')
+          : i === destacada ? marca : '';
+        return <Ranura key={o.id} role="listitem" data-drop={drop} objeto={o} bolsa={info(o)} extra={`${clase(o)} ${m}`} {...props(o)} />;
       })}
     </div>
   );
@@ -179,7 +279,7 @@ export function RanuraEquipo({ p, ranura, indice, fantasma, etiqueta, busqueda, 
   onDoble?: (o: Objeto) => void;
 }) {
   const { estado, validar } = useCofre();
-  const { arrastre, props, clase } = useInteraccion(busqueda, onDoble);
+  const { arrastre, props, clase, info } = useInteraccion(busqueda, onDoble);
   const o = equipadoEn(estado, p.id, ranura, indice);
   const k = `pj:${p.id}:${ranura}:${indice}`;
   let marca = '';
@@ -189,7 +289,7 @@ export function RanuraEquipo({ p, ranura, indice, fantasma, etiqueta, busqueda, 
       marca = compatible && validar(arrastre.objeto.id, { propietario: { tipo: 'personaje', id: p.id }, equipar: { ranura, indice } }).ok ? 'drop-ok' : 'drop-no';
     } else if (!compatible) marca = 'no';
   }
-  if (o) return <Ranura data-drop={k} objeto={o} extra={`${extra} ${clase(o)} ${marca}`} {...props(o)} />;
+  if (o) return <Ranura data-drop={k} objeto={o} bolsa={info(o)} extra={`${extra} ${clase(o)} ${marca}`} {...props(o)} />;
   return <Ranura data-drop={k} fantasma={fantasma} etiqueta={`${etiqueta ?? nombreRanura(ranura)}: vacío`} extra={`${extra} ${marca}`} />;
 }
 
