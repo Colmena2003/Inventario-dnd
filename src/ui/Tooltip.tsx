@@ -57,7 +57,7 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
     const alto = ref.current?.offsetHeight ?? 0;
     setArriba(Math.max(84, Math.min(top, 1072 - alto)));
   }, [top, o0.id]);
-  const { estado, actor, rol } = useCofre();
+  const { estado, actor } = useCofre();
   const o = estado.objetos.find((x) => x.id === o0.id) ?? o0;
   const enBolsa = bolsaDe(estado, o);
   const dueno = o.propietario.tipo === 'personaje' ? estado.personajes.find((p) => p.id === (o.propietario as { id: string }).id) : undefined;
@@ -143,8 +143,8 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
           </span>
         </div>
       ) : null}
-      {o.maldito && (o.equipadoEn || rol?.tipo === 'dm') && (
-        <div className="tt-maldito"><Icono d={UI.calavera} size={14} />Maldito{o.equipadoEn ? ': no se puede desequipar' : ' (aún no lo sabe quien lo lleva)'}</div>
+      {o.maldito && (
+        <div className="tt-maldito"><Icono d={UI.calavera} size={14} />Maldito{o.equipadoEn ? ': no se puede desequipar' : ': equipado no se podrá quitar'}</div>
       )}
       {o.requiereSintonizacion && (
         <div className="tt-sint">

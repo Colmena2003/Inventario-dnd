@@ -384,7 +384,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const permiso = sinPermiso(nuevo ? {} : { objeto: objetoDe(o.id) ?? o });
     if (permiso) return permiso;
     // Maldecir o levantar una maldición es cosa del DM
-    if (!!o.maldito !== !!objetoDe(o.id)?.maldito && rol?.tipo !== 'dm') return 'Solo el DM puede maldecir un objeto o levantar su maldición';
+    // Cualquiera puede maldecir lo suyo; levantar la maldición de algo ya equipado (atrapado) es cosa del DM
+    if (!o.maldito && atrapado(objetoDe(o.id)) && rol?.tipo !== 'dm') return 'Solo el DM puede levantar la maldición de un objeto equipado';
     const motivo = validarObjeto(estado, o);
     if (motivo) return motivo;
     const antes = estado.objetos.find((x) => x.id === o.id);
