@@ -25,6 +25,7 @@ import { PESTANAS, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ALTO, ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
 import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
+import { AtajosCantidad } from './ui/Contador';
 import { primerNombre } from './domain/reglas';
 
 export default function App() {
@@ -210,6 +211,7 @@ export default function App() {
             <BandejaDados />
             {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             <AvisosPeticiones />
+            <AtajosCantidad />
             {party && <DialogoParty onCerrar={() => setParty(false)} avisar={avisar} />}
           </MenuProvider>
           </TooltipProvider>

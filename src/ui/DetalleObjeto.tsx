@@ -14,6 +14,7 @@ import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEscape, useSintonia } from './Dialogos';
 import { useBolsas } from './bolsasCtx';
+import { Contador } from './Contador';
 import { useEditor } from './editorCtx';
 import { claseDe, UI } from './iconos';
 import { Esquinas, fmt1, fmtNum, Icono, ImagenObjeto } from './piezas';
@@ -37,7 +38,7 @@ export function DetalleProvider({ onAviso, children }: { onAviso: (t: string, er
 
 
 function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
-  const { estado, actor, guardarObjeto, cambiarImagenFicha, prepararImagen, usar, mover, ocultar } = useCofre();
+  const { estado, actor, guardarObjeto, cambiarImagenFicha, prepararImagen, usar, mover, ocultar, sinPermiso } = useCofre();
   const bolsas = useBolsas();
   const sintonia = useSintonia();
   const editor = useEditor();
@@ -89,6 +90,7 @@ function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: (
             }}
           />
           {ficha && <Recuperar ficha={ficha} onAviso={onAviso} onHecho={onCerrar} />}
+          {objeto && !objeto.contenedor && !sinPermiso({ objeto }) && <div className="vo-contador"><Contador objetoId={objeto.id} /></div>}
           {objeto && (
             <footer className="vo-pie">
               <span className="vo-dueno">

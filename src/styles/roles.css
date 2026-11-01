@@ -109,3 +109,15 @@
 .tt-maldito svg { flex: none; fill: currentColor; }
 .maldito-check { color: #e3c2ff !important; }
 .maldito-check input { accent-color: #8e3bbf; }
+
+/* Contador de cantidad (menú del clic derecho y ficha del objeto) */
+.contador { display: flex; align-items: center; gap: 6px; }
+.contador-k { flex: 1; font: 600 12px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-8f846f); }
+.contador .ibtn { width: 28px; height: 28px; }
+.contador .ibtn svg { width: 12px; height: 12px; fill: currentColor; }
+.contador .ibtn:disabled { opacity: .35; cursor: default; }
+.contador input { width: 64px; height: 28px; padding: 0 6px; box-sizing: border-box; text-align: center; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--t-f1dfb0); font: 700 15px var(--f-datos); -moz-appearance: textfield; }
+.contador input::-webkit-outer-spin-button, .contador input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.contador input:focus { border-color: var(--oro); outline: none; }
+.menu-nodo { padding: 6px 12px; }
+.vo-contador { padding: 8px 12px; border: 1px solid var(--t-2c2419); border-radius: 4px; background: rgba(0, 0, 0, .2); }

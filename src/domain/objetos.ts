@@ -191,3 +191,24 @@ export function estadoVacio(): Estado {
     personajes: [], objetos: [], movimientos: [],
   };
 }
+
+/** Más unidades de las que tiene sentido teclear de una vez. */
+export const CANTIDAD_MAX = 9999;
+
+/**
+ * Cambia cuántas unidades hay de un objeto (mínimo 1: para quitarlo del todo se elimina). Una bolsa es siempre
+ * una sola; si sube el peso de un personaje, no puede pasarse de su carga máxima.
+ */
+export function cambiarCantidad(e: Estado, id: string, cantidad: number): Estado {
+  const o = e.objetos.find((x) => x.id === id);
+  if (!o) throw new Error('El objeto ya no existe');
+  if (o.contenedor) throw new Error('Una bolsa es siempre una sola');
+  const n = Math.max(1, Math.min(CANTIDAD_MAX, Math.floor(cantidad)));
+  if (!Number.isFinite(n)) throw new Error('Cantidad no válida');
+  if (n === o.cantidad) return e;
+  if (n > o.cantidad) {
+    const motivo = validarObjeto(e, { ...o, cantidad: n });
+    if (motivo) throw new Error(motivo);
+  }
+  return { ...e, objetos: e.objetos.map((x) => (x.id === id ? { ...x, cantidad: n } : x)) };
+}

@@ -18,6 +18,7 @@ import { useFiltros } from './filtrosCtx';
 import { UI, type ClaveIcono } from './iconos';
 import { useMenuContextual, type OpcionMenu } from './Menu';
 import { useBolsas } from './bolsasCtx';
+import { bajoRaton, Contador } from './Contador';
 import { CANDADO, type InfoBolsa, Ranura } from './piezas';
 import { useTooltip } from './Tooltip';
 
@@ -81,6 +82,8 @@ function useMenuObjeto() {
       { texto: 'Ver ficha', icono: UI.lupa, onClick: () => detalle.verObjeto(o) },
       { texto: 'Editar objeto', icono: UI.lapiz, onClick: () => editor.editar(o) },
     );
+    // Sumar o quitar unidades sin abrir el editor (las bolsas son siempre una)
+    if (!o.contenedor) opciones.push({ nodo: <Contador objetoId={o.id} /> });
     if (dentro) opciones.push({ texto: `Sacar de ${dentro.nombre}`, icono: UI.flecha, onClick: () => dar(dentro.propietario) });
     if (o.contenedor && ve) {
       opciones.push({ texto: `Vaciar bolsa${n ? ` (${n})` : ''}`, icono: UI.flecha, desactivada: !n, onClick: () => resultado(vaciarBolsa(o.id), `${o.nombre} vaciada`) });
@@ -205,8 +208,8 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
           else tocar();
         });
       },
-      onPointerEnter: (e: React.PointerEvent) => { if (!arrastre) mostrar(o, e.currentTarget); },
-      onPointerLeave: ocultar,
+      onPointerEnter: (e: React.PointerEvent) => { bajoRaton.id = o.id; if (!arrastre) mostrar(o, e.currentTarget); },
+      onPointerLeave: () => { if (bajoRaton.id === o.id) bajoRaton.id = null; ocultar(); },
       onDoubleClick: onDoble ? () => { window.clearTimeout(espera.current); onDoble(o); } : undefined,
       onContextMenu: (e: React.MouseEvent) => {
         e.preventDefault(); e.stopPropagation(); ocultar();

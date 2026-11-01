@@ -161,6 +161,7 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
           o.dentroDe ? 'Ctrl+clic: sacar' : !o.contenedor ? 'Ctrl+clic: meter en la bolsa abierta' : '',
           o.requiereSintonizacion && (!o.sintonizado || !usable(o)) ? `Doble clic: ${o.sintonizado ? 'desintonizar' : 'sintonizar'}`
             : usable(o) ? `Doble clic: ${o.categoria === 'Comida' ? 'comer' : o.cargasMax ? 'usar (1 carga)' : 'usar (gasta 1)'}` : '',
+          !o.contenedor ? '+ / −: cantidad' : '',
           'Clic derecho: más opciones',
         ].filter(Boolean).join(' · ')}
       </div>

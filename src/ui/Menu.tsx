@@ -7,6 +7,8 @@ import { ALTO, useLienzo } from './lienzo';
 export type OpcionMenu =
   | { texto: string; icono?: string; onClick: () => void; peligro?: boolean; desactivada?: boolean }
   | { titulo: string }
+  /** Un control que vive dentro del menú (el contador de cantidad): pulsarlo no cierra el menú. */
+  | { nodo: ReactNode }
   | 'separador';
 
 /** Cierra un desplegable al pulsar fuera de `ref` o con Escape. */
@@ -30,6 +32,7 @@ function ListaMenu({ opciones, onCerrar, className = '', style }: { opciones: Op
     <div ref={ref} role="menu" className={`panel menu ${className}`} style={style}>
       {opciones.map((o, i) => (o === 'separador' ? <hr key={i} />
         : 'titulo' in o ? <span key={i} className="menu-titulo">{o.titulo}</span>
+        : 'nodo' in o ? <div key={i} className="menu-nodo">{o.nodo}</div>
         : (
           <button key={i} type="button" role="menuitem" className={o.peligro ? 'peligro' : ''} disabled={o.desactivada} onClick={() => { onCerrar(); o.onClick(); }}>
             {o.icono ? <Icono d={o.icono} /> : <span className="menu-hueco" />}{o.texto}
