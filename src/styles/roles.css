@@ -90,4 +90,9 @@
 .rec-barra { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--t-1a150e); }
 .rec-barra s { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--c); text-decoration: none; }
 .rec-barra i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--t-f1dfb0); z-index: 1; }
-.rec-reiniciar { align-self: flex-start; }
+.rec-herr { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 14px var(--f-datos); color: var(--texto-3); }
+.rec-herr .btn { display: inline-flex; align-items: center; gap: 8px; }
+.rec-herr .btn svg { fill: currentColor; }
+.rec-pj header > div { flex: 1; min-width: 0; }
+.rec-limpiar svg { fill: currentColor; }
+.rec-limpiar:hover { border-color: #e0534d; color: #f2a19c; }

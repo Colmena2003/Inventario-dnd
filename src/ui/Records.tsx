@@ -51,6 +51,14 @@ export function Records() {
 
   return (
     <div className="records">
+      {rol?.tipo === 'dm' && (
+        <div className="rec-herr">
+          <span>Los récords se apuntan solos con cada tirada que ve la party.</span>
+          <button type="button" className="btn peligro-sec" onClick={() => { if (window.confirm('¿Borrar los récords de toda la party? No se puede deshacer.')) reiniciarRecords(); }}>
+            <Icono d={UI.papelera} size={14} />Limpiar todos los récords
+          </button>
+        </div>
+      )}
       <section className="rec-destacados" aria-label="Lo más destacado">
         {golpe && <Destacado titulo="Mayor golpe" f={golpe} valor={golpe.r.mayorDano!.valor} nota={nota(golpe.r.mayorDano!)} icono={UI.rayo} grande />}
         {criticos && <Destacado titulo="Más críticos" f={criticos.f} valor={criticos.v} nota="20 naturales en el d20" icono={DADOS.d20} />}
@@ -66,11 +74,6 @@ export function Records() {
         {filas.map((f) => <TarjetaRecords key={f.id} f={f} />)}
       </section>
 
-      {rol?.tipo === 'dm' && (
-        <button type="button" className="btn peligro-sec rec-reiniciar" onClick={() => { if (window.confirm('¿Poner a cero los récords de toda la party?')) reiniciarRecords(); }}>
-          Reiniciar récords
-        </button>
-      )}
     </div>
   );
 }
@@ -93,7 +96,11 @@ function Destacado({ titulo, f, valor, nota: texto, icono, grande }: { titulo: s
 }
 
 function TarjetaRecords({ f }: { f: Fila }) {
+  const { rol, reiniciarRecords } = useCofre();
   const r = f.r;
+  // Cada jugador puede limpiar los suyos; el DM, los de cualquiera
+  const puede = rol?.tipo === 'dm' || (rol?.tipo === 'jugador' && rol.personajeId === f.id);
+  const vacio = r.tiradas === 0 && !Object.keys(r.objetos).length && !Object.keys(r.rasgos).length;
   const d20 = r.dados.d20;
   const m20 = media(d20);
   const obj = masUsado(r.objetos);
@@ -104,6 +111,14 @@ function TarjetaRecords({ f }: { f: Fila }) {
       <header>
         <Retrato f={f} />
         <div><h3>{f.nombre}</h3><span>{fmtNum(r.tiradas)} tiradas · {fmtNum(r.ataques)} ataques</span></div>
+        {puede && !vacio && (
+          <button
+            type="button" className="ibtn rec-limpiar" title={`Limpiar los récords de ${f.nombre}`} aria-label={`Limpiar los récords de ${f.nombre}`}
+            onClick={() => { if (window.confirm(`¿Borrar los récords de ${f.nombre}? No se puede deshacer.`)) reiniciarRecords(f.id); }}
+          >
+            <Icono d={UI.papelera} size={14} />
+          </button>
+        )}
       </header>
       {r.tiradas === 0 && !obj && !ras ? <p className="rec-nada">Sin tiradas todavía.</p> : (
         <>

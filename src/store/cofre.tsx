@@ -121,8 +121,11 @@ interface Cofre {
   /** Acepta o rechaza una petición (el jugador del dueño o el DM). */
   resolverPeticion: (id: string, aceptar: boolean) => string | null;
   cancelarPeticion: (id: string) => void;
-  /** Pone a cero los récords de la party (solo el DM). */
-  reiniciarRecords: () => void;
+  /**
+   * Pone a cero los récords: los de un personaje (su jugador o el DM; los del DM, solo el DM) o, sin
+   * `quien`, los de toda la party (solo el DM).
+   */
+  reiniciarRecords: (quien?: string) => void;
   sync: Sincronizacion;
   validar: (objetoId: string, destino: Destino, cantidad?: number) => Validacion;
   /** `desde`: dónde vio el objeto el jugador al cogerlo; si ya no está ahí, no se mueve. */
@@ -583,10 +586,16 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   }, [estado, quien, cambiar, sinPermiso]);
 
   const cancelarPet = useCallback((id: string) => cambiar((e) => cancelarPeticion(e, id)), [cambiar]);
-  const reiniciarRecords = useCallback(() => {
-    if (rol?.tipo !== 'dm') { avisarPermiso('Solo el DM reinicia los récords'); return; }
-    cambiar((e) => ({ ...e, records: {} }));
-  }, [rol, cambiar]);
+  const reiniciarRecords = useCallback((quien?: string) => {
+    if (!quien || quien === QUIEN_DM) {
+      if (rol?.tipo !== 'dm') { avisarPermiso(quien ? 'Solo el DM limpia sus récords' : 'Solo el DM limpia los récords de toda la party'); return; }
+    } else if (negar({ personajeId: quien })) return;
+    cambiar((e) => {
+      if (!quien) return { ...e, records: {} };
+      const { [quien]: _fuera, ...resto } = e.records ?? {};
+      return { ...e, records: resto };
+    });
+  }, [rol, cambiar, negar]);
 
   const vaciarReg = useCallback(() => { cambiar(vaciarRegistro); setRegistroLocal([]); }, [cambiar]);
 
