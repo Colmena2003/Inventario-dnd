@@ -158,19 +158,18 @@ const tocaRecargar = (cuando: Descanso | null, descanso: Descanso) => cuando ===
 
 export interface PlanRecarga {
   objetos: { objetoId: string; n: number }[];
-  rasgos: { personajeId: string; nombre: string }[];
-  /** Habilidades de la ficha con usos que vuelven al máximo. */
-  habilidades?: { personajeId: string; id: string }[];
+  /** Rasgos y habilidades de la ficha con usos que vuelven al máximo. */
+  habilidades: { personajeId: string; id: string }[];
   textos: string[];
 }
 
 /**
  * Qué recupera la party con un descanso. Los objetos de esos personajes (y, en un descanso largo, los del
  * alijo, que también ven amanecer) recuperan lo que diga su «Recarga»: los dados que ponga, «N cargas» o
- * todas. Los rasgos con usos vuelven al máximo.
+ * todas. Los rasgos y habilidades con usos vuelven al máximo.
  */
 export function prepararRecarga(e: Estado, ids: string[], descanso: Descanso, rng: () => number = Math.random): PlanRecarga {
-  const plan: PlanRecarga = { objetos: [], rasgos: [], habilidades: [], textos: [] };
+  const plan: PlanRecarga = { objetos: [], habilidades: [], textos: [] };
   for (const o of e.objetos) {
     const deQuien = o.propietario.tipo === 'personaje' ? ids.includes(o.propietario.id) : descanso === 'largo';
     if (!deQuien || !o.cargasMax || (o.cargas ?? 0) >= o.cargasMax) continue;
@@ -184,16 +183,10 @@ export function prepararRecarga(e: Estado, ids: string[], descanso: Descanso, rn
     plan.textos.push(`${o.nombre} +${n}${t ? ` (${t.expr})` : ''}`);
   }
   for (const p of e.personajes.filter((x) => ids.includes(x.id))) {
-    for (const r of p.rasgos ?? []) {
-      if (r.usosMax == null || (r.usos ?? r.usosMax) >= r.usosMax) continue;
-      if (!tocaRecargar(descansoDeRecarga(r.recarga), descanso)) continue;
-      plan.rasgos.push({ personajeId: p.id, nombre: r.nombre });
-      plan.textos.push(`${primerNombre(p.nombre)}: ${r.nombre}`);
-    }
     for (const h of p.habilidades ?? []) {
       if (h.usosMax == null || (h.usos ?? h.usosMax) >= h.usosMax) continue;
       if (!tocaRecargar(descansoDeRecarga(h.recarga), descanso)) continue;
-      plan.habilidades!.push({ personajeId: p.id, id: h.id });
+      plan.habilidades.push({ personajeId: p.id, id: h.id });
       plan.textos.push(`${primerNombre(p.nombre)}: ${h.nombre}`);
     }
   }
@@ -206,28 +199,14 @@ export function aplicarRecarga(e: Estado, plan: PlanRecarga): Estado {
     ...e,
     objetos: e.objetos.map((o) => (porObjeto.has(o.id) && o.cargasMax ? { ...o, cargas: Math.min(o.cargasMax, (o.cargas ?? 0) + porObjeto.get(o.id)!) } : o)),
     personajes: e.personajes.map((p) => {
-      const suyos = plan.rasgos.filter((x) => x.personajeId === p.id).map((x) => x.nombre);
-      const habs = (plan.habilidades ?? []).filter((x) => x.personajeId === p.id).map((x) => x.id);
-      if (!suyos.length && !habs.length) return p;
-      return {
-        ...p,
-        rasgos: p.rasgos?.map((r) => (suyos.includes(r.nombre) ? { ...r, usos: r.usosMax } : r)),
-        ...(habs.length ? { habilidades: p.habilidades?.map((h) => (habs.includes(h.id) ? { ...h, usos: h.usosMax } : h)) } : {}),
-      };
+      const habs = plan.habilidades.filter((x) => x.personajeId === p.id).map((x) => x.id);
+      if (!habs.length) return p;
+      return { ...p, habilidades: p.habilidades?.map((h) => (habs.includes(h.id) ? { ...h, usos: h.usosMax } : h)) };
     }),
   };
 }
 
-/** Gasta (−1) o devuelve (+1) un uso de un rasgo. */
-export function usarRasgo(e: Estado, personajeId: string, nombre: string, delta: number): Estado {
-  return {
-    ...e,
-    personajes: e.personajes.map((p) => (p.id !== personajeId ? p : {
-      ...p,
-      rasgos: p.rasgos?.map((r) => (r.nombre !== nombre || r.usosMax == null ? r : { ...r, usos: Math.max(0, Math.min(r.usosMax, (r.usos ?? r.usosMax) + delta)) })),
-    })),
-  };
-}
+
 
 // ── Efectos temporales ─────────────────────────────────────────────
 

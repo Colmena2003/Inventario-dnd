@@ -1,35 +1,101 @@
-// Habilidades escritas a mano en la ficha de cada personaje (rasgos de clase, conjuros, cosas caseras): con
-// su texto completo, una tirada opcional y usos que vuelven con un descanso (uso.ts, prepararRecarga).
+// Rasgos y habilidades de cada personaje (raza, clase, subclase, dote, conjuros, cosas caseras): un solo
+// sistema con su texto completo y, según lo que haga, tiradas de quien lo usa o una salvación del enemigo,
+// y usos que vuelven con un descanso (uso.ts, prepararRecarga). Hasta la versión 7 los rasgos cortos iban
+// aparte (`Personaje.rasgos`); `rasgosAHabilidades` los pasa aquí.
 
-import { parsearFormula } from './dados';
+import { doblar, parsearFormula, type Seleccion } from './dados';
 import { DESCRIPCION_MAX } from './registro';
 import { nuevoId } from './reglas';
-import type { Estado, HabilidadPj, Personaje, TarjetaHabilidad, TipoHabilidadPj } from './tipos';
+import type {
+  Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, Rasgo, TarjetaHabilidad, TiradaHab, TipoHabilidadPj, TipoTiradaHab,
+} from './tipos';
 
 export const TIPOS_HABILIDAD: { id: TipoHabilidadPj; texto: string }[] = [
-  { id: 'rasgo', texto: 'Rasgo' }, { id: 'conjuro', texto: 'Conjuro' }, { id: 'accion', texto: 'Acción' },
-  { id: 'pasiva', texto: 'Pasiva' }, { id: 'homebrew', texto: 'Casera' },
+  { id: 'raza', texto: 'Raza' }, { id: 'clase', texto: 'Clase' }, { id: 'subclase', texto: 'Subclase' }, { id: 'dote', texto: 'Dote' },
+  { id: 'origen', texto: 'Origen' }, { id: 'conjuro', texto: 'Conjuro' }, { id: 'homebrew', texto: 'Homebrew' }, { id: 'otro', texto: 'Otro' },
+];
+export const nombreTipo = (t?: TipoHabilidadPj) => TIPOS_HABILIDAD.find((x) => x.id === (t ?? 'otro'))?.texto ?? 'Otro';
+
+export const MECANICAS: { id: MecanicaHabilidad; texto: string; ayuda: string }[] = [
+  { id: 'texto', texto: 'Solo texto', ayuda: 'Pasivos y rasgos que no tiran nada' },
+  { id: 'tirada', texto: 'Tirada propia', ayuda: 'Ataque, daño, curación o cualquier dado de quien lo usa' },
+  { id: 'salvacion', texto: 'Salvación del enemigo', ayuda: 'El objetivo se salva contra una CD; con daño opcional' },
 ];
 
-export const COSTES = ['Acción', 'Acción adicional', 'Reacción', 'Gratuita', '1 minuto', 'Ritual'];
+export const TIPOS_TIRADA: { id: TipoTiradaHab; texto: string }[] = [
+  { id: 'ataque', texto: 'Ataque' }, { id: 'dano', texto: 'Daño' }, { id: 'curacion', texto: 'Curación' }, { id: 'otra', texto: 'Otra' },
+];
+export const nombreTirada = (t: TipoTiradaHab) => TIPOS_TIRADA.find((x) => x.id === t)!.texto;
+
+export const CARACTERISTICAS_SALV: { id: Caracteristica; texto: string }[] = [
+  { id: 'fue', texto: 'Fuerza' }, { id: 'des', texto: 'Destreza' }, { id: 'con', texto: 'Constitución' },
+  { id: 'int', texto: 'Inteligencia' }, { id: 'sab', texto: 'Sabiduría' }, { id: 'car', texto: 'Carisma' },
+];
+export const nombreCar = (c: Caracteristica) => CARACTERISTICAS_SALV.find((x) => x.id === c)!.texto;
+
+export const COSTES = ['Acción', 'Acción adicional', 'Reacción', 'Gratuita', 'Pasivo', '1 minuto', 'Ritual'];
+
+/** Lo que hace de verdad: la mecánica elegida o, en las antiguas, la que se deduce de su tirada. */
+export const mecanicaDe = (h: Pick<HabilidadPj, 'mecanica' | 'tiradas' | 'tirada'>): MecanicaHabilidad =>
+  h.mecanica ?? (h.tiradas?.length || h.tirada ? 'tirada' : 'texto');
+
+/** Sus tiradas, también las de una tarjeta o habilidad de antes de la versión 7 (una sola `tirada`). */
+export function tiradasDe(h: Pick<HabilidadPj, 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada'>): TiradaHab[] {
+  if (mecanicaDe(h) === 'texto') return [];
+  if (h.tiradas?.length) return h.tiradas;
+  if (!h.tirada) return [];
+  return [{ tipo: h.efectoTirada === 'curacion' ? 'curacion' : h.efectoTirada === 'dano' ? 'dano' : 'otra', formula: h.tirada }];
+}
 
 /** Por qué no se puede guardar (o null). */
 export function validarHabilidad(h: HabilidadPj): string | null {
   if (!h.nombre.trim()) return 'Ponle un nombre';
   if (h.nombre.length > 80) return 'El nombre es demasiado largo';
   if ((h.descripcion ?? '').length > DESCRIPCION_MAX) return `La descripción no puede pasar de ${DESCRIPCION_MAX} letras`;
-  if (h.tirada?.trim() && !parsearFormula(h.tirada)) return 'La tirada no se entiende: escribe dados como 8d6 o 1d20+5';
+  const m = mecanicaDe(h);
+  const tiradas = m === 'texto' ? [] : (h.tiradas ?? []);
+  for (const t of tiradas) {
+    if (!t.formula.trim()) return `Escribe los dados de la tirada de ${nombreTirada(t.tipo).toLowerCase()}`;
+    if (!parsearFormula(t.formula)) return `«${t.formula}» no se entiende: escribe dados como 8d6, 2d4+2 o 1d20+5`;
+  }
+  if (m === 'tirada' && !tiradas.length) return 'Añade al menos una tirada, o elige «Solo texto»';
+  if (m === 'salvacion') {
+    if (!h.salvacion?.car) return 'Elige contra qué característica se salva';
+    if (!h.salvacion.cdConjuros && !(Number.isInteger(h.salvacion.cd) && h.salvacion.cd! >= 1 && h.salvacion.cd! <= 40)) return 'Pon la CD de la salvación (o usa tu CD de conjuros)';
+    if (tiradas.some((t) => t.tipo === 'ataque')) return 'Una salvación no lleva tirada de ataque';
+  }
   if (h.usosMax != null && !(Number.isInteger(h.usosMax) && h.usosMax >= 1 && h.usosMax <= 99)) return 'Los usos tienen que ser un número entre 1 y 99';
   return null;
 }
 
 function limpiar(h: HabilidadPj): HabilidadPj {
   const r: HabilidadPj = { ...h, nombre: h.nombre.trim() };
-  for (const k of ['coste', 'descripcion', 'tirada', 'recarga'] as const) {
+  for (const k of ['coste', 'descripcion', 'recarga'] as const) {
     const v = r[k]?.trim();
     if (v) r[k] = v; else delete r[k];
   }
-  if (!r.tirada) delete r.efectoTirada;
+  // Lo antiguo pasa a la forma nueva al guardar
+  if (r.tirada && !r.tiradas) r.tiradas = tiradasDe(r);
+  delete r.tirada;
+  delete r.efectoTirada;
+  r.mecanica = mecanicaDe(r);
+  if (r.mecanica === 'texto') { delete r.tiradas; delete r.salvacion; }
+  else {
+    r.tiradas = (r.tiradas ?? []).map((t) => {
+      const x: TiradaHab = { tipo: t.tipo, formula: t.formula.replace(/\s+/g, '') };
+      if (t.etiqueta?.trim()) x.etiqueta = t.etiqueta.trim().slice(0, 30);
+      if (t.tipo === 'ataque' && t.bonoConjuros) x.bonoConjuros = true;
+      return x;
+    });
+    if (!r.tiradas.length) delete r.tiradas;
+    if (r.mecanica !== 'salvacion') delete r.salvacion;
+    else if (r.salvacion) {
+      const s = { ...r.salvacion, exito: r.salvacion.exito?.trim() || undefined };
+      if (s.cdConjuros) delete s.cd; else delete s.cdConjuros;
+      if (!s.exito) delete s.exito;
+      r.salvacion = s;
+    }
+  }
   if (r.usosMax == null) { delete r.usos; delete r.usosMax; delete r.recarga; } else r.usos = Math.min(r.usosMax, r.usos ?? r.usosMax);
   return r;
 }
@@ -40,7 +106,7 @@ const conHabilidades = (e: Estado, pjId: string, f: (l: HabilidadPj[], p: Person
   return { ...e, personajes: e.personajes.map((x) => (x.id === pjId ? { ...x, habilidades: f(x.habilidades ?? [], x) } : x)) };
 };
 
-/** Crea (sin id o con uno que no existe) o guarda una habilidad. */
+/** Crea (sin id o con uno que no existe) o guarda un rasgo o habilidad. */
 export function guardarHabilidad(e: Estado, pjId: string, h: HabilidadPj): Estado {
   const motivo = validarHabilidad(h);
   if (motivo) throw new Error(motivo);
@@ -50,7 +116,7 @@ export function guardarHabilidad(e: Estado, pjId: string, h: HabilidadPj): Estad
 
 export const borrarHabilidad = (e: Estado, pjId: string, id: string) => conHabilidades(e, pjId, (l) => l.filter((x) => x.id !== id));
 
-/** Sube (−1) o baja (+1) una habilidad en la lista. */
+/** Sube (−1) o baja (+1) uno en la lista. */
 export function moverHabilidad(e: Estado, pjId: string, id: string, delta: -1 | 1): Estado {
   return conHabilidades(e, pjId, (l) => {
     const i = l.findIndex((x) => x.id === id), j = i + delta;
@@ -71,8 +137,84 @@ export function usarHabilidad(e: Estado, pjId: string, id: string, delta: number
   }));
 }
 
-/** Lo que se envía al chat: una copia, para que la tarjeta no cambie si luego se edita. */
-export const tarjetaDe = (h: HabilidadPj): TarjetaHabilidad => ({
-  habilidadId: h.id, nombre: h.nombre, tipo: h.tipo, coste: h.coste, descripcion: h.descripcion?.slice(0, DESCRIPCION_MAX),
-  tirada: h.tirada, efectoTirada: h.efectoTirada,
-});
+/** Bonos del personaje que puede usar un rasgo: ataque y CD de conjuros (hoja.ts). */
+export type BonosConjuro = { ataque?: number; cd?: number };
+
+/** La CD de la salvación: la fija o la de conjuros del personaje. */
+export const cdDe = (h: Pick<HabilidadPj, 'salvacion'>, bonos: BonosConjuro) =>
+  (h.salvacion?.cdConjuros ? bonos.cd : h.salvacion?.cd);
+
+/**
+ * Lo que se envía al chat: una copia (si luego se edita, la tarjeta no cambia), con la CD ya calculada para
+ * que todos vean la misma.
+ */
+export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabilidad {
+  const mecanica = mecanicaDe(h);
+  const t: TarjetaHabilidad = { habilidadId: h.id, nombre: h.nombre, tipo: h.tipo, coste: h.coste, descripcion: h.descripcion?.slice(0, DESCRIPCION_MAX), mecanica };
+  const tiradas = tiradasDe(h);
+  if (tiradas.length) t.tiradas = tiradas;
+  if (mecanica === 'salvacion' && h.salvacion) {
+    const cd = cdDe(h, bonos);
+    t.salvacion = { car: h.salvacion.car, ...(cd != null ? { cd } : {}), ...(h.salvacion.exito ? { exito: h.salvacion.exito } : {}) };
+  }
+  return t;
+}
+
+/** Los dados de una tirada de un rasgo, listos para la mesa 3D; null si la fórmula no vale. */
+export function prepararTiradaHab(
+  h: Pick<HabilidadPj, 'nombre'>, t: TiradaHab, bonos: BonosConjuro = {}, opciones: { critico?: boolean } = {},
+): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean } | null {
+  const f = parsearFormula(t.formula);
+  if (!f) return null;
+  const bono = t.tipo === 'ataque' && t.bonoConjuros ? bonos.ataque ?? 0 : 0;
+  const critico = !!opciones.critico && t.tipo === 'dano';
+  return {
+    seleccion: critico ? doblar(f.seleccion) : f.seleccion,
+    modificador: f.modificador + bono,
+    motivo: `${h.nombre} · ${nombreTirada(t.tipo).toLowerCase()}${t.etiqueta ? ` ${t.etiqueta}` : ''}${critico ? ' (crítico)' : ''}`.slice(0, 120),
+    ...(critico ? { danoCritico: true } : {}),
+  };
+}
+
+/** El daño que sigue a un ataque de un rasgo (para el botón del mensaje del ataque). */
+export const danoTrasAtaque = (tiradas: TiradaHab[]) => tiradas.find((t) => t.tipo === 'dano');
+
+// ── Migración de los rasgos antiguos (v7) ──────────────────────────
+
+const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
+
+/**
+ * Los rasgos cortos de antes (nombre, usos y un detalle como «+1 CA» o «3d6») pasan a ser rasgos del sistema
+ * único, delante de las habilidades que ya tuviera. El id sale del nombre para que dos navegadores que
+ * migran a la vez den el mismo resultado.
+ */
+export function rasgosAHabilidades(p: Personaje): Personaje {
+  if (!p.rasgos?.length) {
+    if (!('rasgos' in p)) return p;
+    const { rasgos: _r, ...resto } = p;
+    return resto;
+  }
+  const ya = new Set((p.habilidades ?? []).map((h) => h.nombre.trim().toLowerCase()));
+  const nuevas: HabilidadPj[] = p.rasgos
+    .filter((r: Rasgo) => r.nombre.trim() && !ya.has(r.nombre.trim().toLowerCase()))
+    .map((r, i) => {
+      const dados = r.detalle && parsearFormula(r.detalle) ? r.detalle : undefined;
+      const h: HabilidadPj = { id: `r${i}-${slug(r.nombre)}`, nombre: r.nombre.trim(), tipo: 'clase', mecanica: dados ? 'tirada' : 'texto' };
+      if (dados) h.tiradas = [{ tipo: 'otra', formula: dados.replace(/\s+/g, '') }];
+      else if (r.detalle?.trim()) h.descripcion = r.detalle.trim();
+      if (r.usosMax != null) { h.usosMax = r.usosMax; h.usos = r.usos ?? r.usosMax; if (r.recarga) h.recarga = r.recarga; }
+      return h;
+    });
+  const { rasgos: _r, ...resto } = p;
+  return { ...resto, habilidades: [...nuevas, ...(p.habilidades ?? [])] };
+}
+
+/** Las habilidades de antes de la versión 7: tipos viejos a los nuevos y su tirada única a la lista. */
+const TIPO_VIEJO: Record<string, TipoHabilidadPj> = { rasgo: 'clase', accion: 'clase', pasiva: 'otro' };
+export function ponerAlDiaHabilidad(h: HabilidadPj): HabilidadPj {
+  const tipo = h.tipo && TIPO_VIEJO[h.tipo] ? TIPO_VIEJO[h.tipo] : h.tipo;
+  if (!h.tirada && h.mecanica && tipo === h.tipo) return h;
+  const r: HabilidadPj = { ...h, tipo, mecanica: mecanicaDe(h) };
+  if (h.tirada) { r.tiradas = tiradasDe(h); delete r.tirada; delete r.efectoTirada; }
+  return r;
+}
