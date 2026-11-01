@@ -212,7 +212,11 @@ const FILTROS: { t: string; cats: Categoria[] | null }[] = [
 
 function Alijo({ busqueda, ancho, slot }: { busqueda: string; ancho: number; slot: number }) {
   // Tantas ranuras por fila como quepan en el ancho que le queda
-  const porFila = Math.max(6, Math.floor((ancho - 20) / (slot + 4)));
+  // Un 40 % menos de casillas que las que cabrían con el tamaño de las columnas: así cada una es más grande
+  const caben = Math.max(6, Math.floor((ancho - 20) / (slot + 4)));
+  const porFila = Math.max(4, Math.round(caben * 0.6));
+  const slotAlijo = Math.floor((ancho - 20) / porFila) - 4;
+  const filas = Math.ceil((caben * 13 * 0.6) / porFila);
   const { estado } = useCofre();
   const editor = useEditor();
   const { arrastre } = useInteraccion(busqueda);
@@ -231,7 +235,7 @@ function Alijo({ busqueda, ancho, slot }: { busqueda: string; ancho: number; slo
   const desdeOtro = arrastre && arrastre.objeto.propietario.tipo !== 'alijo';
 
   return (
-    <aside className="panel alijo" aria-label="Alijo de la party" data-drop="alijo" style={{ width: ancho, '--por-fila': porFila } as CSSProperties}>
+    <aside className="panel alijo" aria-label="Alijo de la party" data-drop="alijo" style={{ width: ancho, '--por-fila': porFila, '--slot': `${slotAlijo}px` } as CSSProperties}>
       <Esquinas />
       {desdeOtro && (
         <>
@@ -255,7 +259,7 @@ function Alijo({ busqueda, ancho, slot }: { busqueda: string; ancho: number; slo
         </button>
       </div>
       <RejillaObjetos
-        className="rejilla alj" aria-label="Objetos del alijo" objetos={visibles} dueno={{ tipo: 'alijo' }} minimo={porFila * 13} porFila={porFila}
+        className="rejilla alj" aria-label="Objetos del alijo" objetos={visibles} dueno={{ tipo: 'alijo' }} minimo={porFila * filas} porFila={porFila}
         busqueda={busqueda} onDoble={onDoble} porCelda={filtro === 0} valido
       />
       <footer>
