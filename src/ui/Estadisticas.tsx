@@ -4,6 +4,7 @@
 //  · Equipo y riqueza: valor del equipo, objetos mágicos, sintonización y lo que se os puede estar olvidando.
 //  · Desglose: de dónde sale cada número de un personaje y qué objeto aporta cada cosa.
 
+import { visiblePara } from '../domain/contenedores';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
 import { describirMod } from '../domain/describir';
@@ -341,13 +342,14 @@ function olvido(o: Objeto): string | null {
 }
 
 function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
-  const { estado } = useCofre();
+  const { estado, actor } = useCofre();
   const detalle = useDetalle();
   const duenos = [...hojas.map((h) => ({ id: h.p.id, nombre: h.p.nombre, color: h.p.color, objetos: objetosDe(estado, { tipo: 'personaje', id: h.p.id }), sint: sintonizadosDe(estado, h.p.id) })),
     { id: 'alijo', nombre: 'Alijo', color: '#b89a55', objetos: objetosDe(estado, { tipo: 'alijo' }), sint: [] as Objeto[] }];
   const valor = (l: Objeto[]) => l.reduce((s, o) => s + o.valorPo * o.cantidad, 0);
   const maxValor = Math.max(1, ...duenos.map((d) => valor(d.objetos)));
-  const todos = estado.objetos;
+  // Las listas con nombres no enseñan lo de las bolsas privadas ajenas (los totales sí lo cuentan)
+  const todos = estado.objetos.filter((o) => visiblePara(estado, actor, o));
   const valiosos = [...todos].sort((a, b) => b.valorPo - a.valorPo).slice(0, 8);
   const olvidos = todos.map((o) => ({ o, motivo: olvido(o) })).filter((x) => x.motivo);
   const cargas = todos.filter((o) => o.cargasMax && (o.cargas ?? 0) < o.cargasMax);

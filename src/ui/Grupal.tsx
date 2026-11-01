@@ -3,7 +3,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { hoja, type AtaqueArma } from '../domain/hoja';
 import {
-  cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre, SACIEDAD_MAX,
+  cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre, SACIEDAD_MAX,
 } from '../domain/reglas';
 import { ORDENES } from '../domain/reglas';
 import type { Categoria, Personaje, TipoRanura } from '../domain/tipos';
@@ -17,6 +17,7 @@ import { BotonMenu, type OpcionMenu } from './Menu';
 import { Esquinas, fmt1, fmtNum, Icono, IconoObjeto, Orla } from './piezas';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { desglose } from './desglose';
+import { useChat } from './chatCtx';
 import { useEditor } from './editorCtx';
 import { useLienzo } from './lienzo';
 import { TiroAtaque, TiroDano } from './TirarArma';
@@ -51,10 +52,11 @@ function Columna({ p, indice, ancho, busqueda, onVerFicha }: { p: Personaje; ind
   const { arrastre } = useInteraccion(busqueda, onDoble);
   const editor = useEditor();
   const editorPj = useEditorPersonaje();
+  const chat = useChat();
   const fichero = useRef<HTMLInputElement>(null);
 
-  const propios = objetosDe(estado, { tipo: 'personaje', id: p.id });
-  const inventario = propios.filter((o) => !o.equipadoEn);
+  // Lo de dentro de las bolsas va en la ventana de cada bolsa
+  const inventario = inventarioDe(estado, { tipo: 'personaje', id: p.id });
   const h = hoja(estado, p);
   const peso = h.carga, max = h.cargaMax, tramo = h.tramo, sac = h.saciedad;
   const eq = (r: TipoRanura, i = 0) => equipadoEn(estado, p.id, r, i);
@@ -86,6 +88,8 @@ function Columna({ p, indice, ancho, busqueda, onVerFicha }: { p: Personaje; ind
     { texto: 'Ver ficha completa', icono: UI.persona, onClick: () => onVerFicha(p.id) },
     { texto: 'Editar personaje', icono: UI.lapiz, onClick: () => editorPj.editar(p) },
     { texto: 'Añadir objeto', icono: UI.mas, onClick: () => editor.nuevo({ propietario: dueno }) },
+    { texto: 'Añadir bolsa', icono: UI.cofre, onClick: () => editor.nuevo({ propietario: dueno, contenedor: true }) },
+    { texto: 'Habilidades', icono: UI.estrella, onClick: () => chat.abrir('habilidades', p.id) },
     { titulo: 'Ordenar inventario por' },
     ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) })),
     'separador',
@@ -214,7 +218,8 @@ function Alijo({ busqueda, ancho, slot }: { busqueda: string; ancho: number; slo
   const { arrastre } = useInteraccion(busqueda);
   const onDoble = useDobleClic();
   const [filtro, setFiltro] = useState(0);
-  const todos = objetosDe(estado, { tipo: 'alijo' });
+  const todos = inventarioDe(estado, { tipo: 'alijo' });
+  const total = objetosDe(estado, { tipo: 'alijo' }).length;
   const cats = FILTROS[filtro].cats;
   const visibles = cats ? todos.filter((o) => cats.includes(o.categoria)) : todos;
 
@@ -254,7 +259,7 @@ function Alijo({ busqueda, ancho, slot }: { busqueda: string; ancho: number; slo
         busqueda={busqueda} onDoble={onDoble} porCelda={filtro === 0} valido
       />
       <footer>
-        <div><span>{todos.length} objetos en el alijo</span><span style={{ color: 'var(--texto)' }}><b>{fmtKg(pesoAlijoKg(estado))}</b> kg</span></div>
+        <div><span>{total} objetos en el alijo{total > todos.length ? ` · ${total - todos.length} en bolsas` : ''}</span><span style={{ color: 'var(--texto)' }}><b>{fmtKg(pesoAlijoKg(estado))}</b> kg</span></div>
         <div><span>Carga del grupo</span><span style={{ fontSize: 14, color: 'var(--texto)' }}><b>{fmtKg(pesoGrupo)}</b> / {maxGrupo} kg</span></div>
         <div className="reparto" aria-hidden="true">
           {pesos.map(({ p, peso }) => (

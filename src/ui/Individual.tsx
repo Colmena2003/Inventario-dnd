@@ -3,7 +3,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { hoja, type Hoja } from '../domain/hoja';
 import {
-  capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, MAX_SINTONIZADOS, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
+  capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, MAX_SINTONIZADOS, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
 } from '../domain/reglas';
 import type { Categoria, Caracteristica, IconoRasgo, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -12,6 +12,7 @@ import { claseCambio, desglose } from './desglose';
 import { ClasesConIcono } from './clases';
 import { BloqueEfectos } from './Efectos';
 import { EspaciosConjuro } from './Espacios';
+import { ListaHabilidades } from './Habilidades';
 import { BotonMenu } from './Menu';
 import { useEditor } from './editorCtx';
 import { useEditorPersonaje } from './EditorPersonaje';
@@ -165,6 +166,7 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
           {!p.rasgos?.length && <li className="vacio">Sin rasgos anotados</li>}
         </ul>
       </div>
+      <ListaHabilidades p={p} />
     </section>
   );
 }
@@ -309,7 +311,9 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
   const [cat, setCat] = useState(0);
   const dueno = { tipo: 'personaje' as const, id: p.id };
 
-  const inventario = objetosDe(estado, { tipo: 'personaje', id: p.id }).filter((o) => !o.equipadoEn);
+  // Lo de dentro de las bolsas va en la ventana de cada bolsa
+  const inventario = inventarioDe(estado, { tipo: 'personaje', id: p.id });
+  const enBolsas = objetosDe(estado, { tipo: 'personaje', id: p.id }).filter((o) => o.dentroDe).length;
   const filtro = CATEGORIAS[cat].cat;
   const visibles = filtro ? inventario.filter((o) => o.categoria === filtro) : inventario;
 
@@ -324,7 +328,7 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
     <section className="panel inventario" aria-label={`Inventario de ${p.nombre}`}>
       <Esquinas />
       <header>
-        <h2>Inventario <span>· {inventario.length} objetos</span></h2>
+        <h2>Inventario <span>· {inventario.length} objetos{enBolsas ? ` · ${enBolsas} en bolsas` : ''}</span></h2>
         <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
           <Icono d={UI.ordenar} />Ordenar
         </BotonMenu>

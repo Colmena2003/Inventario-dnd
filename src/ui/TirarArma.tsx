@@ -1,13 +1,15 @@
 // El bono de ataque y el daño de un arma equipada se tiran con un clic en la mesa 3D, con el color del
 // personaje. Clic derecho: ventaja o desventaja en el ataque; crítico o daños condicionales en el daño.
-// Tras un crítico en el ataque, el siguiente clic en el daño de esa arma ya sale doblado.
+// Tras un crítico en el ataque, el siguiente clic en el daño de esa arma ya sale doblado. Todo sale en el
+// registro de partida: el mensaje del ataque lleva un botón para tirar su daño (Chat.tsx), y el daño que se
+// tire poco después con esa arma se cuelga de ese mismo mensaje.
 
 import type { MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
 import { crearTirada, criticoDe, estiloDe, type Modo } from '../domain/dados';
-import type { AtaqueArma } from '../domain/hoja';
+import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
-import type { Personaje } from '../domain/tipos';
+import type { Estado, Personaje, RefAtaque } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { tituloAtaque } from './desglose';
@@ -18,25 +20,54 @@ import { useMenuContextual, type OpcionMenu } from './Menu';
 const criticos = new Map<string, number>();
 /** Un crítico vale para el daño durante este rato. */
 const VIGENCIA_CRITICO = 2 * 60_000;
+/** Arma → el mensaje de su último ataque en el registro, para colgarle el daño. */
+const ultimoAtaque = new Map<string, { id: string; fecha: number }>();
 const clave = (p: Personaje, a: AtaqueArma) => `${p.id}:${a.objeto.id}:${a.indice}`;
 
-function useLanzar(p: Personaje) {
-  const { lanzarDados } = useCofre();
-  return (prep: PreparadaArma) => {
-    const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
-    lanzarDados(t);
-    return t;
+export const refDe = (p: Personaje, a: AtaqueArma): RefAtaque => ({ personajeId: p.id, objetoId: a.objeto.id, ranura: a.ranura, indice: a.indice });
+
+/** El ataque de un arma a partir de lo que guarda el registro (el arma puede haberse desequipado desde entonces). */
+export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueArma } | null {
+  const p = e.personajes.find((x) => x.id === r.personajeId);
+  const o = e.objetos.find((x) => x.id === r.objetoId);
+  if (!p || !o) return null;
+  const a = hoja(e, p).ataques.find((x) => x.objeto.id === o.id && x.ranura === r.ranura && x.indice === r.indice) ?? ataqueDeObjeto(e, p, o);
+  return a ? { p, a } : null;
+}
+
+/** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
+export function useTirarArma() {
+  const { tirarYAnotar } = useCofre();
+  const avisar = useAvisar();
+  const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
+  return {
+    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null) => {
+      const t = tirada(p, tiradaAtaque(a, modo));
+      const k = clave(p, a);
+      if (criticoDe(t) === 'exito') criticos.set(k, Date.now());
+      else criticos.delete(k);
+      ultimoAtaque.delete(k);
+      void tirarYAnotar(t, { ataque: refDe(p, a) }).then((x) => ultimoAtaque.set(k, { id: x.id, fecha: Date.now() }));
+    },
+    /** Sin `respondeA`, se cuelga del último ataque de esa arma si es reciente. Devuelve false si no hay dados. */
+    danar: (p: Personaje, a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[]; respondeA?: string } = {}) => {
+      const prep = tiradaDano(a, opciones);
+      if (!prep) { avisar(`${a.objeto.nombre} hace un daño fijo de ${a.dano}`); return false; }
+      const k = clave(p, a);
+      const previo = ultimoAtaque.get(k);
+      const respondeA = opciones.respondeA ?? (previo && Date.now() - previo.fecha < VIGENCIA_CRITICO ? previo.id : undefined);
+      criticos.delete(k);
+      ultimoAtaque.delete(k);
+      void tirarYAnotar(tirada(p, prep), respondeA ? { respondeA } : {});
+      return true;
+    },
   };
 }
 
 export function TiroAtaque({ p, a, className = '', children }: { p: Personaje; a: AtaqueArma; className?: string; children: ReactNode }) {
-  const lanzar = useLanzar(p);
+  const arma = useTirarArma();
   const menu = useMenuContextual();
-  const atacar = (modo?: Modo | null) => {
-    const t = lanzar(tiradaAtaque(a, modo));
-    if (criticoDe(t) === 'exito') criticos.set(clave(p, a), Date.now());
-    else criticos.delete(clave(p, a));
-  };
+  const atacar = (modo?: Modo | null) => arma.atacar(p, a, modo);
   const opciones = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -59,17 +90,11 @@ export function TiroAtaque({ p, a, className = '', children }: { p: Personaje; a
 }
 
 export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: AtaqueArma; className?: string; children: ReactNode }) {
-  const lanzar = useLanzar(p);
+  const arma = useTirarArma();
   const menu = useMenuContextual();
-  const avisar = useAvisar();
   const condicionales = extrasCondicionales(a);
 
-  const danar = (opciones: { critico?: boolean; condicionales?: number[] }) => {
-    const prep = tiradaDano(a, opciones);
-    if (!prep) { avisar(`${a.objeto.nombre} hace un daño fijo de ${a.dano}`); return; }
-    criticos.delete(clave(p, a));
-    lanzar(prep);
-  };
+  const danar = (opciones: { critico?: boolean; condicionales?: number[] }) => { arma.danar(p, a, opciones); };
   // Si el último ataque con esta arma fue crítico, el daño sale doblado sin pedirlo
   const clic = () => {
     const cuando = criticos.get(clave(p, a));

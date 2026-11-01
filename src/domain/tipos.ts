@@ -1,7 +1,7 @@
 // Modelo de datos (HANDOFF §5), con los campos de arma, armadura y modificadores desglosados para que
 // los objetos cambien de verdad las estadísticas del personaje (src/domain/hoja.ts).
 
-import type { EstiloDados } from './dados';
+import type { EstiloDados, Tirada } from './dados';
 import type { ClaveIcono } from '../ui/iconos';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
@@ -71,6 +71,29 @@ export interface EfectoTemporal {
   origen?: string;
 }
 
+/** Para qué sirve una habilidad del personaje; decide su icono. */
+export type TipoHabilidadPj = 'rasgo' | 'conjuro' | 'accion' | 'pasiva' | 'homebrew';
+
+/**
+ * Una habilidad escrita a mano en la ficha: rasgo de clase, conjuro, maniobra, algo casero… Con nombre y
+ * texto completo, y si se quiere una tirada de dados y usos que vuelven con un descanso.
+ */
+export interface HabilidadPj {
+  id: string;
+  nombre: string;
+  tipo?: TipoHabilidadPj;
+  /** «Acción adicional», «Reacción», «Nivel 3 · concentración». */
+  coste?: string;
+  descripcion?: string;
+  /** Fórmula de dados que tira: «8d6», «1d20+5». */
+  tirada?: string;
+  efectoTirada?: EfectoTirada;
+  usos?: number;
+  usosMax?: number;
+  /** «Descanso corto» o «Descanso largo» (como la recarga de los objetos). */
+  recarga?: string;
+}
+
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */
 export type PlantillaEfecto = Omit<EfectoTemporal, 'id'>;
 
@@ -114,6 +137,8 @@ export interface Personaje {
   espaciosMax?: number[];
   /** Espacios de magia del pacto (brujo) gastados. Se recuperan con un descanso corto. */
   pactoUsados?: number;
+  /** Habilidades escritas a mano, en el orden en que se enseñan. */
+  habilidades?: HabilidadPj[];
 }
 
 // ── Objetos ────────────────────────────────────────────────────────
@@ -176,6 +201,21 @@ export interface TiradaUso {
   efecto: EfectoTirada;
 }
 
+/**
+ * Lo que hace de un objeto una bolsa, alforja o cofre pequeño: ocupa una casilla y guarda otros objetos en
+ * su propia rejilla (los de dentro llevan `dentroDe` con su id). Una bolsa no puede ir dentro de otra.
+ */
+export interface DatosContenedor {
+  /** Color del borde de su casilla, para reconocerla de un vistazo. */
+  color?: string;
+  /** Cuántas casillas tiene como máximo; sin él, no tiene límite. */
+  capacidad?: number;
+  /** Bolsa mágica (de contención): lo de dentro no pesa, o pesa siempre `pesoFijoKg`. */
+  magica?: boolean;
+  /** Solo en la mágica: peso fijo del contenido (0 o vacío = no pesa). */
+  pesoFijoKg?: number;
+}
+
 export interface Objeto {
   id: string;
   nombre: string;
@@ -231,8 +271,16 @@ export interface Objeto {
   creadoPor?: string;
   /** Ficha de la biblioteca de la que sale (biblioteca.ts). */
   fichaId?: string;
-  /** Celda que ocupa en la rejilla de su dueño; sin ella, va al primer hueco. */
+  /** Celda que ocupa en la rejilla de su dueño (o de su bolsa); sin ella, va al primer hueco. */
   posicion?: number;
+  /** Es una bolsa: guarda otros objetos. */
+  contenedor?: DatosContenedor;
+  /** Id de la bolsa en la que está. Tiene el mismo dueño que la bolsa y nunca es otra bolsa. */
+  dentroDe?: string;
+  /** Bolsa privada: id del personaje cuyo jugador es el único que ve lo que hay dentro. */
+  privadaPara?: string;
+  /** Oculto en la biblioteca: id del personaje cuyo jugador es el único que lo ve allí. */
+  ocultoPara?: string;
 }
 
 /** Campos que describen un objeto y no dependen de quién lo tiene ni cuántos hay: lo que guarda la biblioteca. */
@@ -240,7 +288,7 @@ export const CAMPOS_FICHA = [
   'nombre', 'imagenUrl', 'icono', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
   'ranuraEquipo', 'funcionaSinEquipar', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
   'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'danosExtra', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
-  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad',
+  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor',
 ] as const;
 
 export type DatosFicha = Pick<Objeto, (typeof CAMPOS_FICHA)[number]>;
@@ -253,6 +301,8 @@ export interface FichaObjeto extends DatosFicha {
   creadaPor?: string;
   /** Quién lo tenía la última vez que alguien lo llevaba: «Murdok», «Alijo de la party». */
   ultimoDueno?: string;
+  /** Oculta: solo la ve en la biblioteca el jugador de este personaje. */
+  ocultaPara?: string;
 }
 
 // ── Bestiario ──────────────────────────────────────────────────────
@@ -329,6 +379,34 @@ export interface Movimiento {
   fecha: number;
 }
 
+// ── Registro de partida (chat) ─────────────────────────────────────
+
+/** El ataque de un arma que se tiró, para poder tirar su daño desde el chat. */
+export interface RefAtaque {
+  personajeId: string;
+  objetoId: string;
+  ranura: 'cuerpoACuerpo' | 'distancia';
+  indice: number;
+}
+
+/** Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). */
+export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'tirada' | 'efectoTirada'> & { habilidadId?: string };
+
+/** Una línea del registro de partida que ve toda la party. */
+export type EntradaRegistro = {
+  id: string;
+  fecha: number;
+  /** Nombre que se enseña: el del personaje o el que eligió el jugador. */
+  autor: string;
+  /** Personaje que habla o tira (su color), o «dm». */
+  quien?: string;
+} & (
+  | { tipo: 'mensaje'; texto: string; emote?: boolean }
+  | { tipo: 'tirada'; tirada: Tirada; ataque?: RefAtaque; respondeA?: string; nota?: string }
+  | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
+  | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo' }
+);
+
 export interface Estado {
   version?: number;
   party: Party;
@@ -338,4 +416,6 @@ export interface Estado {
   registroMonedas?: { id: string; fecha: number; actor: string; texto: string }[];
   biblioteca?: FichaObjeto[];
   bestiario?: Criatura[];
+  /** Registro de partida: mensajes, tiradas, habilidades y acciones, el más reciente primero. */
+  registro?: EntradaRegistro[];
 }

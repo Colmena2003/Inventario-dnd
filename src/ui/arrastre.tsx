@@ -1,6 +1,7 @@
 // Arrastrar y soltar con eventos de puntero. Los destinos se marcan con data-drop:
 //   "alijo" · "pj:<id>" (inventario) · "pj:<id>:<ranura>:<indice>" (ranura de equipo)
 //   "alijo#<celda>" · "pj:<id>#<celda>" (una celda concreta de la rejilla) · "comer:<id>" (darle de comer)
+//   "bolsa:<id>" · "bolsa:<id>#<celda>" (dentro de una bolsa; su dueño lo pone el dominio, resolverDestino)
 // Pulsar y soltar sin mover es un clic: llama a `alTocar`.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from 'react';
@@ -35,6 +36,7 @@ export function parsearDestino(clave: string): Destino | null {
   const posicion = celda !== undefined && celda !== '' ? Number(celda) : undefined;
   if (base === 'alijo') return { propietario: { tipo: 'alijo' }, posicion };
   const [t, id, ranura, indice] = base.split(':');
+  if (t === 'bolsa' && id) return { propietario: { tipo: 'alijo' }, dentroDe: id, posicion };
   if (t !== 'pj' || !id) return null;
   return {
     propietario: { tipo: 'personaje', id },

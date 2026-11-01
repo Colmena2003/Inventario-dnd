@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { DES_MAX_POR_TIPO, NOMBRE_TIPO_ARMADURA } from '../domain/catalogo';
 import { describirMod, nombrePropiedad } from '../domain/describir';
 import { objetosDeFicha } from '../domain/biblioteca';
+import { bolsaDe, nombreReservado, puedeVerOculto } from '../domain/contenedores';
 import { ataqueDeObjeto } from '../domain/hoja';
 import { capital, CLASE_RAREZA, conSigno, MAX_SINTONIZADOS, NOMBRE_RANURA, nombreDe, personajeDelJugador, primerNombre, sintonizadosDe } from '../domain/reglas';
 import { usable } from '../domain/uso';
@@ -12,6 +13,7 @@ import type { FichaObjeto, Objeto, Propietario } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEscape, useSintonia } from './Dialogos';
+import { useBolsas } from './bolsasCtx';
 import { useEditor } from './editorCtx';
 import { claseDe, UI } from './iconos';
 import { Esquinas, fmt1, fmtNum, Icono, ImagenObjeto } from './piezas';
@@ -35,7 +37,8 @@ export function DetalleProvider({ onAviso, children }: { onAviso: (t: string, er
 
 
 function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
-  const { estado, actor, guardarObjeto, cambiarImagenFicha, prepararImagen, usar } = useCofre();
+  const { estado, actor, guardarObjeto, cambiarImagenFicha, prepararImagen, usar, mover, ocultar } = useCofre();
+  const bolsas = useBolsas();
   const sintonia = useSintonia();
   const editor = useEditor();
   const fichero = useRef<HTMLInputElement>(null);
@@ -76,12 +79,31 @@ function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: (
         </div>
         <div className="vo-texto">
           <Datos datos={datos} objeto={objeto} />
+          <Oculto
+            para={(ficha ?? (estado.biblioteca ?? []).find((f) => f.id === objeto?.fichaId))?.ocultaPara}
+            puede={puedeVerOculto(estado, actor, (ficha ?? (estado.biblioteca ?? []).find((f) => f.id === objeto?.fichaId))?.ocultaPara)}
+            enBiblioteca={!!(ficha ?? objeto?.fichaId)}
+            onCambiar={(oculto) => {
+              const m = ocultar(ficha ? { fichaId: ficha.id } : { objetoId: objeto!.id }, oculto);
+              onAviso(m ?? (oculto ? `${datos.nombre}: oculto en la biblioteca para los demás` : `${datos.nombre} vuelve a verse en la biblioteca`), !!m);
+            }}
+          />
           {ficha && <Recuperar ficha={ficha} onAviso={onAviso} onHecho={onCerrar} />}
           {objeto && (
             <footer className="vo-pie">
               <span className="vo-dueno">
                 {objeto.propietario.tipo === 'personaje' ? <>Lo tiene <b>{nombreDe(estado, objeto.propietario)}</b></> : <b>{nombreDe(estado, objeto.propietario)}</b>}
+                {bolsaDe(estado, objeto) && <> · en <b>{bolsaDe(estado, objeto)!.nombre}</b></>}
               </span>
+              {objeto.contenedor && (
+                <button type="button" className="btn sec" onClick={() => { onCerrar(); bolsas.abrir(objeto.id); }}>Abrir bolsa</button>
+              )}
+              {objeto.dentroDe && (
+                <button type="button" className="btn sec" onClick={() => {
+                  const v = mover(objeto.id, { propietario: objeto.propietario }, undefined, objeto.propietario);
+                  onAviso(v.ok ? `${objeto.nombre} fuera de la bolsa` : v.motivo, !v.ok);
+                }}>Sacar de la bolsa</button>
+              )}
               {usable(objeto) && (
                 <button type="button" className="btn sec" onClick={() => {
                   // Lo del alijo lo usa quien maneja la app
@@ -216,5 +238,20 @@ function Recuperar({ ficha, onAviso, onHecho }: { ficha: FichaObjeto; onAviso: (
         <button type="button" className="btn pri" onClick={recuperar}>Recuperar</button>
       </div>
     </footer>
+  );
+}
+
+/** Oculto o visible en la biblioteca; solo su jugador puede volver a mostrarlo. */
+function Oculto({ para, puede, enBiblioteca, onCambiar }: { para?: string; puede: boolean; enBiblioteca: boolean; onCambiar: (oculto: boolean) => void }) {
+  const { estado } = useCofre();
+  if (!enBiblioteca) return null;
+  return (
+    <div className="vo-oculto">
+      <Icono d={UI.ojo} size={16} />
+      <span>{para ? <>Oculto en la biblioteca: solo lo ve <b>{nombreReservado(estado, para)}</b></> : 'Visible en la biblioteca para toda la party'}</span>
+      <button type="button" className="pbtn" disabled={!!para && !puede} title={para && !puede ? 'Solo su jugador puede volver a mostrarlo' : undefined} onClick={() => onCambiar(!para)}>
+        {para ? 'Mostrar a todos' : 'Ocultar'}
+      </button>
+    </div>
   );
 }

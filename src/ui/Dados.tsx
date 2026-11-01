@@ -44,7 +44,7 @@ export function IconoDado({ tipo, size }: { tipo: TipoDado; size?: number }) {
 // ── Bandeja ────────────────────────────────────────────────────────
 
 export function BandejaDados() {
-  const { estado, actor, lanzarDados, cambiarEstiloDados, tiradas } = useCofre();
+  const { estado, actor, tirarYAnotar, cambiarEstiloDados, tiradas } = useCofre();
   const [abierta, setAbierta] = useState(false);
   const [seleccion, setSeleccion] = useState<Seleccion>({});
   const [modificador, setModificador] = useState(0);
@@ -82,7 +82,8 @@ export function BandejaDados() {
       id: crypto.randomUUID(), fecha: Date.now(), quien, nombre, estilo,
       dados: tirar(seleccion), modificador, ...(privada ? { privada: true } : {}),
     };
-    lanzarDados(t);
+    // Sale también en el registro de partida (la oculta, solo en el de este navegador)
+    void tirarYAnotar(t);
   };
 
   const limpiar = () => { setSeleccion({}); setModificador(0); };

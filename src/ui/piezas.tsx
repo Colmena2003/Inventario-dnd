@@ -48,8 +48,15 @@ export function Orla({ ancho = 330 }: { ancho?: number }) {
   );
 }
 
+/** Lo que enseña la casilla de una bolsa: cuántos objetos lleva (null si es privada y no se puede ver). */
+export type InfoBolsa = { n: number | null; privada?: boolean; coincide?: boolean };
+
+/** Candado pequeño (bolsa privada). */
+export const CANDADO = 'M256 40c-62 0-112 50-112 112v56h-40v264h304V208h-40v-56c0-62-50-112-112-112zm0 52c33 0 60 27 60 60v56H196v-56c0-33 27-60 60-60z';
+
 type RanuraProps = HTMLAttributes<HTMLDivElement> & {
   objeto?: Objeto;
+  bolsa?: InfoBolsa;
   fantasma?: ClaveIcono;
   extra?: string;
   etiqueta?: string;
@@ -57,7 +64,7 @@ type RanuraProps = HTMLAttributes<HTMLDivElement> & {
 };
 
 /** Una ranura de inventario o de equipo. Sin objeto, vacía; con `fantasma`, ranura de equipo libre. */
-export function Ranura({ objeto, fantasma, extra = '', etiqueta, children, ...resto }: RanuraProps) {
+export function Ranura({ objeto, fantasma, extra = '', etiqueta, bolsa, children, ...resto }: RanuraProps) {
   if (!objeto) {
     return (
       <div className={`slot ${fantasma ? 'ghost' : ''} ${extra}`} aria-label={etiqueta ?? 'Ranura vacía'} {...resto}>
@@ -67,10 +74,19 @@ export function Ranura({ objeto, fantasma, extra = '', etiqueta, children, ...re
     );
   }
   const nombre = objeto.nombre + (objeto.cantidad > 1 ? ` ×${objeto.cantidad}` : '');
+  const c = objeto.contenedor;
+  const enBolsa = c ? `${nombre}: bolsa${bolsa?.n != null ? ` con ${bolsa.n} objetos` : bolsa?.privada ? ' privada' : ''}` : nombre;
+  const estilo = c?.color ? { ...resto.style, '--bolsa': c.color } as CSSProperties : resto.style;
   return (
-    <div className={`slot has ${CLASE_RAREZA[objeto.rareza]} ${extra}`} aria-label={etiqueta ?? nombre} {...resto}>
+    <div className={`slot has ${CLASE_RAREZA[objeto.rareza]} ${c ? 'bolsa' : ''} ${bolsa?.coincide ? 'coincide' : ''} ${extra}`} aria-label={etiqueta ?? enBolsa} {...resto} style={estilo}>
       <ImagenObjeto o={objeto} />
       {objeto.cantidad > 1 && <span className="qty">{objeto.cantidad}</span>}
+      {c && bolsa && (
+        <span className={`bolsa-n ${bolsa.n === 0 ? 'vacia' : ''}`} aria-hidden="true">
+          {bolsa.privada && bolsa.n == null ? <Icono d={CANDADO} /> : bolsa.n}
+        </span>
+      )}
+      {c && bolsa?.privada && bolsa.n != null && <span className="bolsa-candado" aria-hidden="true"><Icono d={CANDADO} /></span>}
       {objeto.requiereSintonizacion && <span className="attm" title={objeto.sintonizado ? 'Sintonizado' : 'Requiere sintonización'} />}
       {children}
     </div>

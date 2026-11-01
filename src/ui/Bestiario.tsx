@@ -6,6 +6,7 @@ import {
   ACTITUDES, conocido, criaturaVacia, fichaDeBotin, habilidadOculta, habilidadVacia, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio,
 } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
+import { puedeVerOculto } from '../domain/contenedores';
 import { CLASE_RAREZA, conSigno, modificador } from '../domain/reglas';
 import type { Actitud, BotinCriatura, Caracteristica, Criatura, HabilidadCriatura, TipoHabilidad } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -290,7 +291,7 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
 function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
   inicial?: Criatura; onCerrar: () => void; onGuardada: (id: string) => void; onEliminada: () => void;
 }) {
-  const { estado, guardarCriatura, eliminarCriatura, prepararImagen } = useCofre();
+  const { estado, actor, guardarCriatura, eliminarCriatura, prepararImagen } = useCofre();
   const avisar = useAvisar();
   const [c, setC] = useState<Datos>(() => (inicial ? structuredClone(inicial) : criaturaVacia()));
   const [error, setError] = useState<string | null>(null);
@@ -306,7 +307,7 @@ function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
   );
   const fijarHab = (i: number, h: Partial<HabilidadCriatura>) => cambiar({ habilidades: c.habilidades.map((x, j) => (j === i ? { ...x, ...h } : x)) });
   const fijarBotin = (i: number, b: Partial<BotinCriatura>) => cambiar({ botin: c.botin.map((x, j) => (j === i ? { ...x, ...b } : x)) });
-  const fichas = estado.biblioteca ?? [];
+  const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara));
 
   const guardar = () => {
     const r = guardarCriatura(c, inicial?.id);
