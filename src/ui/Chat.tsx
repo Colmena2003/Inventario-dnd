@@ -1,18 +1,18 @@
-// Registro de partida: un panel que sale del borde derecho con todo lo que pasa en la mesa (tiradas, mensajes,
-// habilidades enseñadas y acciones), cada línea con el nombre y el color de quien la hace. El mensaje de un
-// ataque lleva su botón de daño (crítico si el ataque lo fue) y el daño sale debajo, en el mismo mensaje.
-// La segunda pestaña tiene las habilidades del personaje para enseñarlas o tirarlas sin ir a su ficha.
+// Registro de partida: un panel que sale del borde derecho y solo guarda tiradas de dados y los rasgos que se
+// enseñan con el ojo, cada uno como una tarjeta con el color y el retrato de quien la hace y el resultado en
+// grande. El mensaje de un ataque (de un arma o de un rasgo) lleva su botón de daño, crítico si el d20 lo fue,
+// y el daño sale dentro de la misma tarjeta. La segunda pestaña tiene los rasgos de cada personaje a mano.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { crearTirada, criticoDe, descartados, ESTILO_DM, estiloDe, formulaDe, parsearFormula, QUIEN_DM, total, type Tirada } from '../domain/dados';
-import { TIPOS_HABILIDAD } from '../domain/habilidades';
+import { crearTirada, criticoDe, descartados, doblar, ESTILO_DM, estiloDe, formulaDe, parsearFormula, QUIEN_DM, total, type TipoDado, type Tirada } from '../domain/dados';
+import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/habilidades';
 import { lineasChat, parsearComando, respuestas, type LineaChat } from '../domain/registro';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
-import type { EntradaRegistro, Estado } from '../domain/tipos';
+import type { EntradaRegistro, Estado, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { CtxChat, useChat, type ApiChat, type PestanaChat } from './chatCtx';
-import { ICONO_HABILIDAD, ListaHabilidades, useTirarHabilidad } from './Habilidades';
+import { bonosDe, estiloTipo, ListaHabilidades, textoBoton, useTirarRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { BotonMenu, type OpcionMenu } from './Menu';
@@ -41,29 +41,21 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
 function colorDe(e: Estado, quien?: string) {
   if (quien === QUIEN_DM) return ESTILO_DM.tinta;
-  return e.personajes.find((p) => p.id === quien)?.color ?? 'var(--oro-claro)';
+  return e.personajes.find((p) => p.id === quien)?.color ?? '#c9a65a';
 }
 
 const hora = (f: number) => new Date(f).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
-type Filtro = 'todo' | 'tiradas' | 'mensajes' | 'acciones';
-const FILTROS: { id: Filtro; texto: string }[] = [
-  { id: 'todo', texto: 'Todo' }, { id: 'tiradas', texto: 'Tiradas' }, { id: 'mensajes', texto: 'Mensajes' }, { id: 'acciones', texto: 'Acciones' },
-];
-const pasa = (f: Filtro, l: LineaChat) =>
-  f === 'todo' || (f === 'tiradas' && l.tipo === 'tirada') || (f === 'mensajes' && (l.tipo === 'mensaje' || l.tipo === 'habilidad')) || (f === 'acciones' && l.tipo === 'accion');
-
 export function PanelChat() {
   const { estado, actor, registroLocal, vaciarRegistro, sync } = useCofre();
   const chat = useChat();
-  const [filtro, setFiltro] = useState<Filtro>('todo');
   const claveVisto = `${CLAVE_VISTO}:${sync.codigo ?? 'local'}`;
   const [visto, setVisto] = useState(() => Number(leer(claveVisto) ?? 0));
 
   const todas = useMemo(() => lineasChat(estado, registroLocal), [estado, registroLocal]);
-  // Los daños se enseñan dentro del mensaje de su ataque, no sueltos
+  // Los daños se enseñan dentro de la tarjeta de su ataque, no sueltos
   const colgadas = useMemo(() => new Set(todas.filter((l) => l.tipo === 'tirada' && l.respondeA && todas.some((x) => x.id === l.respondeA)).map((l) => l.id)), [todas]);
-  const lineas = todas.filter((l) => !colgadas.has(l.id) && pasa(filtro, l));
+  const lineas = todas.filter((l) => !colgadas.has(l.id));
   const ultima = todas[todas.length - 1]?.fecha ?? 0;
   const yo = personajeDelJugador(estado, actor)?.id;
   const nuevas = chat.abierto ? 0 : todas.filter((l) => l.fecha > visto && l.quien !== yo && l.autor !== actor).length;
@@ -74,10 +66,7 @@ export function PanelChat() {
   }, [chat.abierto, ultima, visto, claveVisto]);
 
   const menu: OpcionMenu[] = [
-    { titulo: 'Enseñar' },
-    ...FILTROS.map((f) => ({ texto: `${f.texto}${filtro === f.id ? ' ✓' : ''}`, icono: UI.filtro, onClick: () => setFiltro(f.id) })),
-    'separador',
-    { texto: 'Vaciar el registro para todos', icono: UI.papelera, peligro: true, onClick: () => { if (window.confirm('¿Vaciar el registro de partida para toda la party? Los movimientos de objetos y monedas siguen en su historial.')) vaciarRegistro(); } },
+    { texto: 'Vaciar el registro para todos', icono: UI.papelera, peligro: true, onClick: () => { if (window.confirm('¿Vaciar el registro de partida para toda la party?')) vaciarRegistro(); } },
   ];
 
   return (
@@ -86,7 +75,7 @@ export function PanelChat() {
         type="button" className={`chat-pestana ${chat.abierto ? 'on' : ''}`} onClick={chat.alternar}
         aria-expanded={chat.abierto} aria-label={chat.abierto ? 'Ocultar el registro de partida' : 'Abrir el registro de partida'} title="Registro de partida"
       >
-        <Icono d={chat.abierto ? UI.flecha : UI.biblioteca} size={16} />
+        <Icono d={chat.abierto ? UI.flecha : DADOS.d20} size={16} />
         <span>Registro</span>
         {nuevas > 0 && <b className="chat-nuevas">{nuevas > 99 ? '99+' : nuevas}</b>}
       </button>
@@ -95,21 +84,18 @@ export function PanelChat() {
           <Esquinas />
           <header className="chat-cab">
             <div className="chat-pestanas" role="tablist">
-              <button type="button" role="tab" aria-selected={chat.pestana === 'registro'} className={chat.pestana === 'registro' ? 'on' : ''} onClick={() => chat.abrir('registro')}>Registro</button>
-              <button type="button" role="tab" aria-selected={chat.pestana === 'habilidades'} className={chat.pestana === 'habilidades' ? 'on' : ''} onClick={() => chat.abrir('habilidades')}>Habilidades</button>
+              <button type="button" role="tab" aria-selected={chat.pestana === 'registro'} className={chat.pestana === 'registro' ? 'on' : ''} onClick={() => chat.abrir('registro')}>Tiradas</button>
+              <button type="button" role="tab" aria-selected={chat.pestana === 'habilidades'} className={chat.pestana === 'habilidades' ? 'on' : ''} onClick={() => chat.abrir('habilidades')}>Rasgos</button>
             </div>
             {chat.pestana === 'registro' && (
-              <BotonMenu className={`ibtn ${filtro !== 'todo' ? 'on' : ''}`} etiqueta="Opciones del registro" opciones={menu} lado="dcha"><Icono d={UI.filtro} /></BotonMenu>
+              <BotonMenu className="ibtn" etiqueta="Opciones del registro" opciones={menu} lado="dcha"><Icono d={UI.menu} /></BotonMenu>
             )}
             <button type="button" className="ibtn" aria-label="Ocultar el registro" title="Ocultar" onClick={chat.cerrar}><Icono d={UI.cruz} /></button>
           </header>
           {chat.pestana === 'registro' ? (
             <>
-              {filtro !== 'todo' && (
-                <button type="button" className="chat-filtro" onClick={() => setFiltro('todo')}>Solo {FILTROS.find((f) => f.id === filtro)!.texto.toLowerCase()} · ver todo</button>
-              )}
               <ListaLineas lineas={lineas} todas={todas} />
-              <Escribir />
+              <BarraTirada />
             </>
           ) : (
             <PestanaHabilidades />
@@ -126,15 +112,13 @@ function ListaLineas({ lineas, todas }: { lineas: LineaChat[]; todas: LineaChat[
   const caja = useRef<HTMLOListElement>(null);
   const abajo = useRef(true);
   const [pendientes, setPendientes] = useState(0);
-  const n = lineas.length;
-  const ultimaId = lineas[n - 1]?.id;
   const respuestasDe = useCallback((id: string) => respuestas(todas, id), [todas]);
 
   useLayoutEffect(() => {
     const c = caja.current;
     if (!c) return;
     if (abajo.current) { c.scrollTop = c.scrollHeight; setPendientes(0); } else setPendientes((x) => x + 1);
-  }, [ultimaId, todas.length]);
+  }, [todas.length]);
   const alDesplazar = () => {
     const c = caja.current!;
     abajo.current = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
@@ -145,179 +129,235 @@ function ListaLineas({ lineas, todas }: { lineas: LineaChat[]; todas: LineaChat[
   return (
     <div className="chat-cuerpo">
       <ol ref={caja} className="chat-lista" onScroll={alDesplazar} aria-live="polite">
-        {!n && <li className="chat-vacio">Aquí saldrán las tiradas, los mensajes y lo que vaya pasando en la partida.</li>}
-        {lineas.map((l, i) => {
-          const previa = lineas[i - 1];
-          // Líneas seguidas de la misma persona en poco rato van juntas, sin repetir el nombre
-          const seguida = !!previa && previa.autor === l.autor && previa.quien === l.quien && l.fecha - previa.fecha < 3 * 60_000 && l.tipo !== 'accion' && previa.tipo !== 'accion';
-          return <Linea key={l.id} l={l} seguida={seguida} color={colorDe(estado, l.quien)} danos={l.tipo === 'tirada' && l.ataque ? respuestasDe(l.id) : []} />;
+        {!lineas.length && (
+          <li className="chat-vacio">
+            <Icono d={DADOS.d20} size={40} />
+            Aquí saldrán las tiradas de la party y los rasgos que enseñéis con el ojo.
+          </li>
+        )}
+        {lineas.map((l) => {
+          const p = estado.personajes.find((x) => x.id === l.quien);
+          const estilo = { '--c': colorDe(estado, l.quien) } as CSSProperties;
+          return (
+            <li key={l.id} style={estilo}>
+              {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente ? respuestasDe(l.id) : []} />}
+              {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} />}
+            </li>
+          );
         })}
       </ol>
-      {pendientes > 0 && <button type="button" className="chat-bajar" onClick={bajar}>↓ {pendientes} nuevo{pendientes > 1 ? 's' : ''}</button>}
+      {pendientes > 0 && <button type="button" className="chat-bajar" onClick={bajar}>↓ {pendientes} nueva{pendientes > 1 ? 's' : ''}</button>}
     </div>
   );
 }
 
-function Linea({ l, seguida, color, danos }: { l: LineaChat; seguida: boolean; color: string; danos: EntradaRegistro[] }) {
-  const estilo = { '--c': color } as CSSProperties;
-  if (l.tipo === 'accion') {
-    return (
-      <li className={`chat-accion ${l.icono ?? ''}`} style={estilo} title={hora(l.fecha)}>
-        <i aria-hidden="true" /><span><b>{l.autor}</b> · {l.texto}</span>
-      </li>
-    );
-  }
-  return (
-    <li className={`chat-linea ${seguida ? 'seguida' : ''} ${l.local ? 'local' : ''}`} style={estilo}>
-      {!seguida && (
-        <div className="chat-autor">
-          <b>{l.autor}</b>
-          <time>{hora(l.fecha)}</time>
-          {l.local && <span className="chat-oculta">Oculta · solo tú</span>}
-        </div>
-      )}
-      {l.tipo === 'mensaje' && <p className={`chat-texto ${l.emote ? 'emote' : ''}`}>{l.emote ? `${l.autor} ${l.texto}` : l.texto}</p>}
-      {l.tipo === 'tirada' && <TarjetaTirada l={l} danos={danos} />}
-      {l.tipo === 'habilidad' && <TarjetaHab l={l} />}
-    </li>
-  );
+/** Retrato redondo con el color del personaje (o sus iniciales, o «DM»). */
+function Retrato({ p, autor }: { p?: Personaje; autor: string }) {
+  return <span className="tj-retrato">{p?.imagenUrl ? <img src={p.imagenUrl} alt="" /> : p ? iniciales(p.nombre) : autor === 'DM' ? 'DM' : iniciales(autor) || '?'}</span>;
 }
 
-/** El resultado de una tirada: total grande, de dónde sale, crítico o pifia y, si es un ataque, su daño. */
-function Resultado({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
-  const fuera = descartados(t);
-  const crit = criticoDe(t);
-  const esD20 = t.dados.some((d) => d.tipo === 'd20');
+function Cabecera({ l, p, titulo, extra }: { l: LineaChat; p?: Personaje; titulo: ReactNode; extra?: ReactNode }) {
   return (
-    <div className={`chat-resultado ${pequeno ? 'pequeno' : ''} ${esD20 && crit ? crit : ''}`}>
-      <b className="chat-total">{total(t)}</b>
-      <div className="chat-detalle">
-        {/* Dentro del mensaje del ataque, el daño no repite el nombre del arma */}
-        <span className="chat-motivo">{(pequeno ? t.motivo?.replace(/^.*? · daño ?/, '').replace(/^\((crítico)\)$/, '$1') || 'Daño' : t.motivo) ?? 'Tirada'}{t.modo ? ` · con ${t.modo}` : ''}{t.danoCritico ? ' · ×2 dados' : ''}</span>
-        <span className="chat-dados">
-          {formulaDe(t)} ·{' '}
-          {t.dados.map((d, i) => <span key={i} className={fuera.has(i) ? 'fuera' : d.tipo === 'd20' && (d.valor === 20 || d.valor === 1) ? (d.valor === 20 ? 'nat20' : 'nat1') : ''}>{i > 0 ? ' ' : ''}{d.valor}</span>)}
-          {t.modificador ? ` ${t.modificador > 0 ? '+' : '−'} ${Math.abs(t.modificador)}` : ''}
-        </span>
+    <header className="tj-cab">
+      <Retrato p={p} autor={l.autor} />
+      <div className="tj-quien">
+        <b>{l.autor}</b>
+        <span className="tj-titulo">{titulo}</span>
       </div>
-      {esD20 && crit === 'exito' && <span className="chat-sello exito">¡Crítico!</span>}
-      {esD20 && crit === 'pifia' && <span className="chat-sello pifia">Pifia</span>}
+      <div className="tj-hora">
+        {extra}
+        <time>{hora(l.fecha)}</time>
+      </div>
+    </header>
+  );
+}
+
+/** Los dados de una tirada como fichas con la forma de cada dado y su número; los que no cuentan, apagados. */
+function Dados({ t }: { t: Tirada }) {
+  const fuera = descartados(t);
+  return (
+    <div className="tj-dados">
+      {t.dados.map((d, i) => (
+        <span
+          key={i} className={`tj-dado ${d.tipo} ${fuera.has(i) ? 'fuera' : ''} ${d.tipo === 'd20' && d.valor === 20 ? 'nat20' : d.tipo === 'd20' && d.valor === 1 ? 'nat1' : ''}`}
+          title={`${d.tipo}: ${d.valor}${fuera.has(i) ? ' (no cuenta)' : ''}`}
+        >
+          <i>{d.valor}</i>
+        </span>
+      ))}
+      {t.modificador ? <span className="tj-mod">{t.modificador > 0 ? '+' : '−'}{Math.abs(t.modificador)}</span> : null}
     </div>
   );
 }
 
-function TarjetaTirada({ l, danos }: { l: Extract<LineaChat, { tipo: 'tirada' }>; danos: EntradaRegistro[] }) {
-  const { estado } = useCofre();
+/** Total en grande con sus dados al lado. */
+function Resultado({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
+  const crit = t.dados.some((d) => d.tipo === 'd20') ? criticoDe(t) : null;
+  return (
+    <div className={`tj-res ${pequeno ? 'pequeno' : ''} ${crit ?? ''}`}>
+      <b className="tj-total">{total(t)}</b>
+      <div className="tj-detalle">
+        <Dados t={t} />
+        <span className="tj-formula">{formulaDe(t)}{t.modo ? ` · con ${t.modo}` : ''}{t.danoCritico ? ' · dados doblados' : ''}</span>
+      </div>
+    </div>
+  );
+}
+
+function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada' }>; p?: Personaje; danos: EntradaRegistro[] }) {
+  const { estado, tirarYAnotar } = useCofre();
   const arma = useTirarArma();
   const avisar = useAvisar();
   const [tirando, setTirando] = useState(false);
-  const crit = criticoDe(l.tirada);
-  const ref = l.ataque;
+  const t = l.tirada;
+  const esD20 = t.dados.some((d) => d.tipo === 'd20');
+  const crit = esD20 ? criticoDe(t) : null;
+  const puedeDanar = !!(l.ataque || l.siguiente);
   const hecho = danos.length > 0;
+  // El motivo es «Arma · ataque»: se separa en título y tipo de tirada
+  const [titulo, tipo] = (t.motivo ?? (esD20 && t.dados.length <= 2 ? 'Tirada de d20' : 'Tirada')).split(' · ');
 
   const tirarDano = (critico: boolean) => {
-    if (!ref) return;
-    const x = ataqueDeRef(estado, ref);
-    if (!x) { avisar('Esa arma ya no está en la party', true); return; }
-    if (arma.danar(x.p, x.a, { critico, respondeA: l.id })) setTirando(true);
+    if (l.ataque) {
+      const x = ataqueDeRef(estado, l.ataque);
+      if (!x) { avisar('Esa arma ya no está en la party', true); return; }
+      if (arma.danar(x.p, x.a, { critico, respondeA: l.id })) setTirando(true);
+      return;
+    }
+    if (!l.siguiente) return;
+    const f = parsearFormula(l.siguiente.formula);
+    if (!f) return;
+    const pj = estado.personajes.find((x) => x.id === l.quien);
+    const d = crearTirada({
+      quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj),
+      seleccion: critico ? doblar(f.seleccion) : f.seleccion, modificador: f.modificador,
+      motivo: `${l.siguiente.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+    });
+    setTirando(true);
+    void tirarYAnotar(d, { respondeA: l.id });
   };
   useEffect(() => { if (hecho) setTirando(false); }, [hecho]);
-  useEffect(() => { if (!tirando) return; const t = setTimeout(() => setTirando(false), 16000); return () => clearTimeout(t); }, [tirando]);
+  useEffect(() => { if (!tirando) return; const x = setTimeout(() => setTirando(false), 16000); return () => clearTimeout(x); }, [tirando]);
 
   return (
-    <div className="chat-tarjeta tirada">
-      <Resultado t={l.tirada} />
-      {l.nota && <p className="chat-nota">{l.nota}</p>}
+    <article className={`tj tir ${crit ?? ''} ${l.local ? 'local' : ''}`}>
+      <Cabecera l={l} p={p} titulo={<>{titulo}{tipo && <small>{tipo}</small>}</>} extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined} />
+      <Resultado t={t} />
+      {crit === 'exito' && <div className="tj-sello exito">¡Crítico!</div>}
+      {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}
+      {l.nota && <p className="tj-nota">{l.nota}</p>}
       {danos.map((d) => d.tipo === 'tirada' && (
-        <div key={d.id} className="chat-dano">
-          <span className="k">Daño</span>
+        <div key={d.id} className="tj-dano">
+          <span className="tj-k">Daño{d.tirada.motivo?.match(/ · daño ?(.*)$/)?.[1] ? ` ${d.tirada.motivo.match(/ · daño ?(.*)$/)![1]}` : ''}</span>
           <Resultado t={d.tirada} pequeno />
         </div>
       ))}
-      {ref && !hecho && (crit === 'pifia' ? (
-        <p className="chat-nota">Un 1 natural falla siempre.</p>
+      {puedeDanar && !hecho && (crit === 'pifia' ? (
+        <p className="tj-nota">Un 1 natural falla siempre.</p>
       ) : (
-        <div className="chat-botones">
-          <button type="button" className={`chat-boton ${crit === 'exito' ? 'critico' : ''}`} disabled={tirando} onClick={() => tirarDano(crit === 'exito')}>
-            <Icono d={DADOS.d6} size={15} />{tirando ? 'Tirando…' : crit === 'exito' ? 'Tirar daño crítico' : 'Tirar daño'}
+        <div className="tj-botones">
+          <button type="button" className={`tj-boton ${crit === 'exito' ? 'critico' : ''}`} disabled={tirando} onClick={() => tirarDano(crit === 'exito')}>
+            <Icono d={DADOS.d6} size={16} />{tirando ? 'Tirando…' : crit === 'exito' ? 'Tirar daño crítico' : 'Tirar daño'}
           </button>
-          {crit !== 'exito' && !tirando && (
-            <button type="button" className="chat-boton sec" title="Daño con los dados doblados" onClick={() => tirarDano(true)}>Crítico</button>
-          )}
+          {crit !== 'exito' && !tirando && <button type="button" className="tj-boton sec" title="Daño con los dados doblados" onClick={() => tirarDano(true)}>Crítico</button>}
         </div>
       ))}
-    </div>
+    </article>
   );
 }
 
-const LARGO = 420;
+const LARGO = 380;
 
-function TarjetaHab({ l }: { l: Extract<LineaChat, { tipo: 'habilidad' }> }) {
+/** La tarjeta de un rasgo enseñado con el ojo: se adapta a lo que hace (texto, salvación o tiradas). */
+function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?: Personaje }) {
   const { estado } = useCofre();
-  const tirar = useTirarHabilidad();
+  const tirar = useTirarRasgo();
   const h = l.habilidad;
+  const est = estiloTipo(h.tipo);
   const largo = (h.descripcion?.length ?? 0) > LARGO;
   const [entera, setEntera] = useState(false);
-  const p = estado.personajes.find((x) => x.id === l.quien);
+  const mecanica = mecanicaDe(h);
+  const tiradas = tiradasDe(h);
+  const bonos = bonosDe(estado, p);
+  const cd = h.salvacion ? cdDe(h, bonos) : undefined;
   return (
-    <div className="chat-tarjeta hab">
-      <div className="chat-hab-cab">
-        <span className="hab-ic"><Icono d={ICONO_HABILIDAD[h.tipo ?? 'rasgo']} size={14} /></span>
-        <b>{h.nombre}</b>
+    <article className="tj hab" style={{ '--t': est.c } as CSSProperties}>
+      <Cabecera l={l} p={p} titulo={<>{nombreTipo(h.tipo)}{h.coste && <small>{h.coste}</small>}</>} />
+      <div className="tj-hab-nombre">
+        <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>
+        <h3>{h.nombre}</h3>
       </div>
-      <div className="chat-hab-chips">
-        {h.tipo && <span>{TIPOS_HABILIDAD.find((t) => t.id === h.tipo)?.texto}</span>}
-        {h.coste && <span>{h.coste}</span>}
-        {h.tirada && <span>{h.tirada}{h.efectoTirada === 'curacion' ? ' curación' : h.efectoTirada === 'dano' ? ' daño' : ''}</span>}
-      </div>
-      {h.descripcion && <p className={`chat-hab-texto ${largo && !entera ? 'cortado' : ''}`}>{h.descripcion}</p>}
-      {(largo || (h.tirada && parsearFormula(h.tirada))) && (
-        <div className="chat-botones">
-          {largo && <button type="button" className="chat-boton sec" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
-          {h.tirada && parsearFormula(h.tirada) && (
-            <button type="button" className="chat-boton" onClick={() => tirar(p, h)}><Icono d={DADOS.d20} size={15} />Tirar {h.tirada}</button>
-          )}
+      {mecanica === 'salvacion' && h.salvacion && (
+        <div className="tj-salv">
+          <span className="tj-salv-car">{nombreCar(h.salvacion.car).slice(0, 3).toUpperCase()}</span>
+          <div>
+            <b>Salvación de {nombreCar(h.salvacion.car)}</b>
+            <span>{h.salvacion.exito ? `Si la supera: ${h.salvacion.exito}` : 'El objetivo tira su salvación'}</span>
+          </div>
+          <span className="tj-salv-cd"><small>CD</small>{cd ?? '?'}</span>
         </div>
       )}
-    </div>
+      {h.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{h.descripcion}</p>}
+      {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
+      {tiradas.length > 0 && (
+        <div className="tj-botones">
+          {tiradas.map((t, i) => (
+            <button key={i} type="button" className={`tj-boton ${t.tipo}`} onClick={() => tirar(p, h, t)}>
+              <Icono d={t.tipo === 'ataque' ? DADOS.d20 : DADOS.d6} size={15} />{textoBoton(t, bonos)}
+            </button>
+          ))}
+        </div>
+      )}
+    </article>
   );
 }
 
-/** Escribir en el registro: mensajes, «/me …», «/r 1d20+5 motivo» y «/ro …» (oculta). */
-function Escribir() {
-  const { estado, actor, escribir, tirarYAnotar } = useCofre();
+const RAPIDOS: TipoDado[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
+
+/** Barra de tiradas: un dado con un clic o una fórmula con su motivo («2d6+3 Fuego»). */
+function BarraTirada() {
+  const { estado, actor, tirarYAnotar } = useCofre();
   const avisar = useAvisar();
   const [texto, setTexto] = useState('');
+  const [oculta, setOculta] = useState(false);
   const pj = personajeDelJugador(estado, actor);
-  const firma = pj ? primerNombre(pj.nombre) : actor || 'Alguien';
+  const firma = pj ? primerNombre(pj.nombre) : actor === 'DM' || !actor ? 'DM' : actor;
 
+  const lanzar = (formula: string, motivo?: string, esOculta = oculta) => {
+    const f = parsearFormula(formula);
+    if (!f) return;
+    const t = crearTirada({
+      quien: pj?.id ?? QUIEN_DM, nombre: firma, estilo: estiloDe(pj), seleccion: f.seleccion, modificador: f.modificador,
+      ...(motivo ? { motivo } : {}), ...(esOculta ? { privada: true } : {}),
+    });
+    void tirarYAnotar(t);
+  };
   const enviar = () => {
-    const c = parsearComando(texto);
+    const c = parsearComando(texto, oculta);
     if (c.tipo === 'nada') return;
     if (c.tipo === 'error') { avisar(c.motivo, true); return; }
-    if (c.tipo === 'mensaje') escribir({ tipo: 'mensaje', texto: c.texto, ...(c.emote ? { emote: true } : {}) });
-    else {
-      const f = parsearFormula(c.formula)!;
-      const t = crearTirada({
-        quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : actor === 'DM' ? 'DM' : actor || 'DM', estilo: estiloDe(pj),
-        seleccion: f.seleccion, modificador: f.modificador, ...(c.motivo ? { motivo: c.motivo } : {}), ...(c.oculta ? { privada: true } : {}),
-      });
-      void tirarYAnotar(t);
-    }
+    lanzar(c.formula, c.motivo, c.oculta);
     setTexto('');
   };
 
   return (
-    <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-      <span className="chat-firma" style={{ '--c': colorDe(estado, pj?.id ?? (actor === 'DM' ? QUIEN_DM : undefined)) } as CSSProperties} title={`Escribes como ${firma}`}>
-        {pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : iniciales(firma) || '?'}
-      </span>
-      <input
-        value={texto} maxLength={1000} onChange={(e) => setTexto(e.target.value)} aria-label="Escribir en el registro"
-        placeholder="Escribe…  /r 1d20+5 · /ro oculta · /me"
-      />
-      <button type="submit" className="ibtn" aria-label="Enviar" disabled={!texto.trim()}><Icono d={UI.flecha} /></button>
-    </form>
+    <div className="chat-barra" style={{ '--c': colorDe(estado, pj?.id ?? QUIEN_DM) } as CSSProperties}>
+      <div className="chat-rapidos" role="group" aria-label="Tirar un dado">
+        {RAPIDOS.map((d) => (
+          <button key={d} type="button" title={`Tirar 1${d}`} onClick={() => lanzar(`1${d}`)}>
+            <Icono d={DADOS[d === 'd100' ? 'd10' : d]} size={18} /><small>{d}</small>
+          </button>
+        ))}
+      </div>
+      <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+        <span className="tj-retrato pequeno" title={`Tiras como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
+        <input value={texto} maxLength={120} onChange={(e) => setTexto(e.target.value)} aria-label="Tirada" placeholder="1d20+5 Percepción" />
+        <button type="button" className={`ibtn ${oculta ? 'on' : ''}`} aria-pressed={oculta} title={oculta ? 'Oculta: solo la ves tú' : 'Visible para toda la party'} onClick={() => setOculta((x) => !x)}>
+          <Icono d={UI.ojo} />
+        </button>
+        <button type="submit" className="ibtn" aria-label="Tirar" disabled={!texto.trim()}><Icono d={DADOS.d20} /></button>
+      </form>
+    </div>
   );
 }
 
@@ -334,7 +374,7 @@ function PestanaHabilidades() {
             key={p.id} type="button" role="radio" aria-checked={p.id === elegido.id} title={p.nombre}
             className={p.id === elegido.id ? 'on' : ''} style={{ '--c': p.color } as CSSProperties} onClick={() => chat.abrir('habilidades', p.id)}
           >
-            {p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}
+            {p.imagenUrl && <img src={p.imagenUrl} alt="" />}
             <span>{primerNombre(p.nombre)}</span>
           </button>
         ))}

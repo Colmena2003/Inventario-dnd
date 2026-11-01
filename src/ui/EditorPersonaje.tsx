@@ -1,4 +1,5 @@
-// Alta y edición de personajes: identidad, clases, características, competencias, defensas y rasgos.
+// Alta y edición de personajes: identidad, clases, características, competencias y defensas. Los rasgos y
+// habilidades se escriben en la ficha (Habilidades.tsx).
 // La columna de la derecha enseña la hoja resultante (CA, PV, salvaciones…) con su equipo actual.
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
@@ -7,7 +8,7 @@ import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
 import { capital, conSigno, modificador, nivelTotal } from '../domain/reglas';
-import type { Caracteristica, Habilidad, IconoRasgo, Personaje, Rasgo, Tamano } from '../domain/tipos';
+import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useEscape } from './Dialogos';
 import { Campo, Numero, Seccion } from './EditorObjeto';
@@ -31,10 +32,6 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
 
 const CLASES = ['Artífice', 'Bárbaro', 'Bardo', 'Brujo', 'Clérigo', 'Druida', 'Explorador', 'Guerrero', 'Hechicero', 'Mago', 'Monje', 'Paladín', 'Pícaro'];
 const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme'];
-const ICONOS_RASGO: [IconoRasgo, string][] = [
-  ['estrella', 'Estrella'], ['corazon', 'Corazón'], ['rayo', 'Rayo'], ['ojo', 'Ojo'], ['espada', 'Espada'], ['escudo', 'Escudo'], ['libro', 'Libro'], ['mano', 'Mano'],
-];
-const RECARGAS = ['', 'Descanso corto', 'Descanso largo', 'Al amanecer'];
 const alternar = <T,>(lista: T[] | undefined, x: T) => (lista?.includes(x) ? lista.filter((y) => y !== x) : [...(lista ?? []), x]);
 
 function Editor({ inicial, onCerrar, onAviso }: { inicial?: Personaje; onCerrar: () => void; onAviso: (t: string, e?: boolean) => void }) {
@@ -72,7 +69,6 @@ function Editor({ inicial, onCerrar, onAviso }: { inicial?: Personaje; onCerrar:
             <Caracteristicas p={p} cambiar={cambiar} />
             <Competencias p={p} cambiar={cambiar} />
             <Defensas p={p} cambiar={cambiar} />
-            <Rasgos p={p} cambiar={cambiar} />
             <button type="submit" hidden />
           </form>
           <Resumen p={p} />
@@ -297,37 +293,6 @@ function Defensas({ p, cambiar }: Sec) {
           onChange={(e) => { setTextoOtras(e.target.value); cambiar({ condiciones: [...conocidas, ...e.target.value.split(',').map((x) => x.trim()).filter(Boolean)] }); }}
         />
       </Campo>
-    </Seccion>
-  );
-}
-
-function Rasgos({ p, cambiar }: Sec) {
-  const lista = p.rasgos ?? [];
-  const fijar = (i: number, c: Partial<Rasgo>) => cambiar({ rasgos: lista.map((x, j) => (j === i ? { ...x, ...c } : x)) });
-  return (
-    <Seccion titulo="Rasgos destacados" nota="Con usos máximos, la ficha los cuenta (clic para gastar uno) y los descansos los recuperan según «Recarga».">
-      <div className="rasgos-pj" style={{ gridColumn: 'span 8' }}>
-        {lista.length > 0 && (
-          <div className="rasgo-pj cab" aria-hidden="true"><span>Icono</span><span>Nombre</span><span>Detalle</span><span>Usos</span><span>Máx.</span><span>Recarga</span><span /></div>
-        )}
-        {lista.map((r, i) => (
-          <div key={i} className="rasgo-pj">
-            <select aria-label="Icono" value={r.icono ?? 'estrella'} onChange={(e) => fijar(i, { icono: e.target.value as IconoRasgo })}>
-              {ICONOS_RASGO.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-            </select>
-            <input aria-label="Nombre del rasgo" value={r.nombre} placeholder="Segundo aliento" onChange={(e) => fijar(i, { nombre: e.target.value })} />
-            <input aria-label="Detalle" value={r.detalle ?? ''} placeholder="Pasivo, 3d6…" onChange={(e) => fijar(i, { detalle: e.target.value || undefined })} />
-            <Numero valor={r.usos} min={0} vacio="—" onCambio={(n) => fijar(i, { usos: n })} />
-            <Numero valor={r.usosMax} min={0} vacio="—" onCambio={(n) => fijar(i, { usosMax: n || undefined, usos: n ? Math.min(r.usos ?? n, n) : undefined })} />
-            <select aria-label="Recarga" value={RECARGAS.includes(r.recarga ?? '') ? r.recarga ?? '' : r.recarga} onChange={(e) => fijar(i, { recarga: e.target.value || undefined })}>
-              {RECARGAS.map((x) => <option key={x} value={x}>{x || '—'}</option>)}
-              {r.recarga && !RECARGAS.includes(r.recarga) && <option value={r.recarga}>{r.recarga}</option>}
-            </select>
-            <button type="button" className="ibtn" aria-label="Quitar rasgo" onClick={() => cambiar({ rasgos: lista.filter((_, j) => j !== i) })}><Icono d={UI.cruz} /></button>
-          </div>
-        ))}
-        <button type="button" className="chip on anadir-fila chip-i" onClick={() => cambiar({ rasgos: [...lista, { nombre: '', icono: 'estrella' }] })}><Icono d={UI.mas} />Añadir rasgo</button>
-      </div>
     </Seccion>
   );
 }

@@ -4,6 +4,7 @@
 import ejemplo from '../../datos-ejemplo.json';
 import type { ClaveIcono } from '../ui/iconos';
 import { saciedadDesde100 } from '../domain/reglas';
+import { rasgosAHabilidades } from '../domain/habilidades';
 import { inferirTipo, VERSION_MODELO } from '../domain/objetos';
 import type { Categoria, Equipado, Estado, Modificador, Objeto, Personaje, Propietario, Rareza, TipoRanura } from '../domain/tipos';
 
@@ -275,7 +276,8 @@ export function estadoInicial(): Estado {
   return {
     version: VERSION_MODELO,
     party: ejemplo.party,
-    personajes: ejemplo.personajes.map(({ ca: _ca, ...p }) => ({ ...p, saciedad: saciedadDesde100(p.saciedad), ...EXTRA[p.id] })) as Personaje[],
+    // Los rasgos del diseño entran como rasgos del sistema único de habilidades (v7)
+    personajes: (ejemplo.personajes.map(({ ca: _ca, ...p }) => ({ ...p, saciedad: saciedadDesde100(p.saciedad), ...EXTRA[p.id] })) as Personaje[]).map(rasgosAHabilidades),
     objetos: objetos(),
     movimientos: [],
   };

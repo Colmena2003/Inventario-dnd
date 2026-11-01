@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { borrarHabilidad, guardarHabilidad, moverHabilidad, usarHabilidad, validarHabilidad } from './habilidades';
+import { borrarHabilidad, guardarHabilidad, moverHabilidad, prepararTiradaHab, tarjetaDe, usarHabilidad, validarHabilidad } from './habilidades';
+import { migrar } from './objetos';
 import { anotar, crearEntrada, lineasChat, parsearComando, REGISTRO_MAX, respuestas } from './registro';
 import { aplicarRecarga, prepararRecarga } from './uso';
 import type { Tirada } from './dados';
@@ -26,50 +27,90 @@ describe('registro de partida', () => {
     expect(respuestas(e.registro!, ataque.id).map((x) => x.id)).toEqual([dano.id]);
   });
 
-  it('el chat junta registro, movimientos y tiradas ocultas en orden', () => {
-    const a = crearEntrada({ autor: 'A', tipo: 'mensaje', texto: 'uno' }, 10);
-    const b = crearEntrada({ autor: 'B', tipo: 'mensaje', texto: 'dos' }, 30);
-    const local = { ...crearEntrada({ autor: 'C', tipo: 'mensaje', texto: 'oculta' }, 20), local: true };
-    const e = anotar(anotar({ ...base, movimientos: [] , registroMonedas: [] }, b), a);
+  it('el chat solo enseña tiradas y rasgos, con las ocultas de aquí, en orden', () => {
+    const t = crearEntrada({ autor: 'A', tipo: 'tirada', tirada: tirada(5) }, 10);
+    const h = crearEntrada({ autor: 'B', tipo: 'habilidad', habilidad: { nombre: 'Visión en la oscuridad' } }, 30);
+    const viejo = crearEntrada({ autor: 'C', tipo: 'mensaje', texto: 'hola' }, 15);
+    const accion = crearEntrada({ autor: 'C', tipo: 'accion', texto: 'Aldric come' }, 16);
+    const local = { ...crearEntrada({ autor: 'D', tipo: 'tirada', tirada: tirada(7) }, 20), local: true };
+    const e = [t, h, viejo, accion].reduce(anotar, base);
     expect(lineasChat(e, [local]).map((l) => l.fecha)).toEqual([10, 20, 30]);
   });
 
-  it('entiende los comandos del chat', () => {
-    expect(parsearComando('hola')).toEqual({ tipo: 'mensaje', texto: 'hola' });
-    expect(parsearComando('/me desenvaina')).toEqual({ tipo: 'mensaje', texto: 'desenvaina', emote: true });
-    expect(parsearComando('/r 1d20 + 5 Percepción')).toEqual({ tipo: 'tirada', formula: '1d20+5', motivo: 'Percepción', oculta: false });
-    expect(parsearComando('/ro 2d6')).toMatchObject({ tipo: 'tirada', formula: '2d6', oculta: true });
-    expect(parsearComando('/r hola').tipo).toBe('error');
+  it('la barra del registro solo entiende tiradas', () => {
+    expect(parsearComando('1d20 + 5 Percepción')).toEqual({ tipo: 'tirada', formula: '1d20+5', motivo: 'Percepción', oculta: false });
+    expect(parsearComando('/r 2d6')).toMatchObject({ tipo: 'tirada', formula: '2d6', oculta: false });
+    expect(parsearComando('/ro 1d20')).toMatchObject({ tipo: 'tirada', oculta: true });
+    expect(parsearComando('1d8', true)).toMatchObject({ tipo: 'tirada', oculta: true });
+    expect(parsearComando('hola').tipo).toBe('error');
+    expect(parsearComando('/me saluda').tipo).toBe('error');
     expect(parsearComando('   ').tipo).toBe('nada');
   });
 });
 
-describe('habilidades', () => {
-  it('crea, edita, ordena y borra', () => {
-    let e = guardarHabilidad(base, pj.id, { id: 'h1', nombre: ' Bola de fuego ', tipo: 'conjuro', descripcion: 'Explota.', tirada: '8d6', efectoTirada: 'dano' });
-    e = guardarHabilidad(e, pj.id, { id: 'h2', nombre: 'Segundo aliento', tirada: '1d10+5', usosMax: 1, recarga: 'Descanso corto' });
-    const hs = () => e.personajes[0].habilidades!;
-    expect(hs().map((h) => h.nombre)).toEqual(['Bola de fuego', 'Segundo aliento']);
-    expect(hs()[1].usos).toBe(1);
-    e = moverHabilidad(e, pj.id, 'h2', -1);
-    expect(hs()[0].id).toBe('h2');
-    e = guardarHabilidad(e, pj.id, { ...hs()[1], descripcion: 'Explota más.' });
-    expect(hs()[1].descripcion).toBe('Explota más.');
-    e = borrarHabilidad(e, pj.id, 'h1');
-    expect(hs()).toHaveLength(1);
+describe('rasgos y habilidades', () => {
+  it('los rasgos antiguos de la semilla ya son habilidades, con sus usos', () => {
+    const imp = pj.habilidades!.find((h) => h.nombre === 'Imposición de manos')!;
+    expect(imp).toMatchObject({ tipo: 'clase', mecanica: 'texto', usosMax: 25 });
+    expect(pj.rasgos).toBeUndefined();
   });
 
-  it('valida la tirada y los usos', () => {
+  it('migra rasgos y habilidades de antes de la versión 7', () => {
+    const viejo = {
+      ...base, version: 6,
+      personajes: [{ ...pj, habilidades: [{ id: 'x', nombre: 'Bola de fuego', tipo: 'conjuro' as const, tirada: '8d6', efectoTirada: 'dano' as const }], rasgos: [{ nombre: 'Ataque furtivo', detalle: '3d6' }, { nombre: 'Defensa', detalle: '+1 CA' }] }],
+    };
+    const p = migrar(viejo).personajes[0];
+    expect(p.rasgos).toBeUndefined();
+    expect(p.habilidades!.map((h) => h.nombre)).toEqual(['Ataque furtivo', 'Defensa', 'Bola de fuego']);
+    expect(p.habilidades![0]).toMatchObject({ mecanica: 'tirada', tiradas: [{ tipo: 'otra', formula: '3d6' }] });
+    expect(p.habilidades![1]).toMatchObject({ mecanica: 'texto', descripcion: '+1 CA' });
+    expect(p.habilidades![2]).toMatchObject({ mecanica: 'tirada', tiradas: [{ tipo: 'dano', formula: '8d6' }] });
+    expect(p.habilidades![2].tirada).toBeUndefined();
+  });
+
+  it('crea, edita, ordena y borra', () => {
+    let e = guardarHabilidad(base, pj.id, { id: 'h1', nombre: ' Bola de fuego ', tipo: 'conjuro', mecanica: 'salvacion', salvacion: { car: 'des', cd: 15, exito: 'mitad de daño' }, tiradas: [{ tipo: 'dano', formula: '8d6', etiqueta: 'fuego' }] });
+    e = guardarHabilidad(e, pj.id, { id: 'h2', nombre: 'Segundo aliento', mecanica: 'tirada', tiradas: [{ tipo: 'curacion', formula: '1d10+5' }], usosMax: 1, recarga: 'Descanso corto' });
+    const hs = () => e.personajes[0].habilidades!;
+    const n = hs().length;
+    expect(hs()[n - 2]).toMatchObject({ nombre: 'Bola de fuego', salvacion: { car: 'des', cd: 15 } });
+    expect(hs()[n - 1].usos).toBe(1);
+    e = moverHabilidad(e, pj.id, 'h2', -1);
+    expect(hs()[n - 2].id).toBe('h2');
+    e = guardarHabilidad(e, pj.id, { ...hs()[n - 1], mecanica: 'texto' });
+    expect(hs()[n - 1].tiradas).toBeUndefined();
+    expect(hs()[n - 1].salvacion).toBeUndefined();
+    e = borrarHabilidad(e, pj.id, 'h1');
+    expect(hs()).toHaveLength(n - 1);
+  });
+
+  it('valida tiradas, salvación y usos', () => {
     expect(validarHabilidad({ id: '', nombre: '' })).toMatch(/nombre/);
-    expect(validarHabilidad({ id: '', nombre: 'X', tirada: '3d7' })).toMatch(/tirada/);
+    expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'tirada', tiradas: [{ tipo: 'dano', formula: '3d7' }] })).toMatch(/no se entiende/);
+    expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'tirada', tiradas: [] })).toMatch(/al menos una/);
+    expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'salvacion', salvacion: { car: 'sab' } })).toMatch(/CD/);
+    expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'salvacion', salvacion: { car: 'sab', cdConjuros: true } })).toBeNull();
     expect(validarHabilidad({ id: '', nombre: 'X', usosMax: 0 })).toMatch(/usos/);
   });
 
+  it('las tiradas suman el ataque de conjuros y el daño crítico dobla los dados', () => {
+    const atq = prepararTiradaHab({ nombre: 'Rayo de escarcha' }, { tipo: 'ataque', formula: '1d20', bonoConjuros: true }, { ataque: 7 })!;
+    expect(atq).toMatchObject({ seleccion: { d20: 1 }, modificador: 7, motivo: 'Rayo de escarcha · ataque' });
+    const dano = prepararTiradaHab({ nombre: 'Rayo de escarcha' }, { tipo: 'dano', formula: '2d8+1', etiqueta: 'frío' }, {}, { critico: true })!;
+    expect(dano).toMatchObject({ seleccion: { d8: 4 }, modificador: 1, danoCritico: true, motivo: 'Rayo de escarcha · daño frío (crítico)' });
+  });
+
+  it('la tarjeta lleva la CD ya calculada', () => {
+    const t = tarjetaDe({ id: 'b', nombre: 'Palabra sagrada', mecanica: 'salvacion', salvacion: { car: 'car', cdConjuros: true } }, { cd: 14 });
+    expect(t.salvacion).toEqual({ car: 'car', cd: 14 });
+  });
+
   it('los usos se gastan y vuelven con su descanso', () => {
-    let e = guardarHabilidad(base, pj.id, { id: 'h', nombre: 'Segundo aliento', usosMax: 1, recarga: 'Descanso corto' });
+    let e = guardarHabilidad(base, pj.id, { id: 'h', nombre: 'Acción súbita', usosMax: 1, recarga: 'Descanso corto' });
     e = usarHabilidad(e, pj.id, 'h', -1);
     expect(() => usarHabilidad(e, pj.id, 'h', -1)).toThrow(/sin usos/);
     const plan = prepararRecarga(e, [pj.id], 'corto');
-    expect(aplicarRecarga(e, plan).personajes[0].habilidades![0].usos).toBe(1);
+    expect(aplicarRecarga(e, plan).personajes[0].habilidades!.find((h) => h.id === 'h')!.usos).toBe(1);
   });
 });

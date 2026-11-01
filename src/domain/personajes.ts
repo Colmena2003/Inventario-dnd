@@ -12,7 +12,7 @@ export function personajeVacio(e: Estado): Personaje {
   return {
     id: '', nombre: '', raza: 'Humano', clases: [{ clase: 'Guerrero', nivel: 1 }], px: 0,
     pvActual: 10, pvMax: 10, fue: 10, des: 10, con: 10, int: 10, sab: 10, car: 10,
-    condiciones: [], resistencias: [], rasgos: [], monedas: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 },
+    condiciones: [], resistencias: [], habilidades: [], monedas: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 },
     saciedad: 7, color: COLORES.find((c) => !usados.has(c)) ?? COLORES[e.personajes.length % COLORES.length],
   };
 }
@@ -35,9 +35,10 @@ function limpiar(p: Personaje): Personaje {
     clases: p.clases.map((c) => ({ clase: c.clase.trim(), nivel: c.nivel })),
     condiciones: p.condiciones.map((x) => x.trim()).filter(Boolean),
     resistencias: p.resistencias.map((x) => x.trim()).filter(Boolean),
-    rasgos: (p.rasgos ?? []).filter((x) => x.nombre.trim()).map((x) => ({ ...x, nombre: x.nombre.trim() })),
     pvActual: Math.max(0, Math.min(p.pvActual, p.pvMax * 2)),
   };
+  // Los rasgos van con las habilidades (versión 7)
+  delete r.rasgos;
   if (r.competencias && !r.competencias.salvaciones?.length && !r.competencias.habilidades?.length && !r.competencias.pericia?.length) delete r.competencias;
   return r;
 }

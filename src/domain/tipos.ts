@@ -71,12 +71,37 @@ export interface EfectoTemporal {
   origen?: string;
 }
 
-/** Para qué sirve una habilidad del personaje; decide su icono. */
-export type TipoHabilidadPj = 'rasgo' | 'conjuro' | 'accion' | 'pasiva' | 'homebrew';
+/** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
+export type TipoHabilidadPj = 'raza' | 'clase' | 'subclase' | 'dote' | 'origen' | 'conjuro' | 'homebrew' | 'otro';
+
+/** Qué hace al usarlo: solo se lee, tira quien lo usa, o el enemigo tiene que salvarse. */
+export type MecanicaHabilidad = 'texto' | 'tirada' | 'salvacion';
+
+export type TipoTiradaHab = 'ataque' | 'dano' | 'curacion' | 'otra';
+
+/** Una tirada de un rasgo: «1d20 + ataque de conjuros», «8d6 fuego», «2d4+2 curación». */
+export interface TiradaHab {
+  tipo: TipoTiradaHab;
+  formula: string;
+  /** Tipo de daño o nota corta: «fuego», «radiante». */
+  etiqueta?: string;
+  /** Solo en el ataque: suma el bono de ataque de conjuros del personaje. */
+  bonoConjuros?: boolean;
+}
+
+/** La salvación que tiene que hacer el objetivo. */
+export interface SalvacionHab {
+  car: Caracteristica;
+  cd?: number;
+  /** Usa la CD de conjuros del personaje en lugar de `cd`. */
+  cdConjuros?: boolean;
+  /** Qué pasa si la supera: «mitad de daño», «no le afecta». */
+  exito?: string;
+}
 
 /**
- * Una habilidad escrita a mano en la ficha: rasgo de clase, conjuro, maniobra, algo casero… Con nombre y
- * texto completo, y si se quiere una tirada de dados y usos que vuelven con un descanso.
+ * Un rasgo o habilidad de la ficha (raza, clase, subclase, dote, conjuro, algo casero…), con su texto
+ * completo y, si hace falta, tiradas, una salvación del enemigo y usos que vuelven con un descanso.
  */
 export interface HabilidadPj {
   id: string;
@@ -85,13 +110,17 @@ export interface HabilidadPj {
   /** «Acción adicional», «Reacción», «Nivel 3 · concentración». */
   coste?: string;
   descripcion?: string;
-  /** Fórmula de dados que tira: «8d6», «1d20+5». */
-  tirada?: string;
-  efectoTirada?: EfectoTirada;
+  /** Sin ella, solo texto. */
+  mecanica?: MecanicaHabilidad;
+  tiradas?: TiradaHab[];
+  salvacion?: SalvacionHab;
   usos?: number;
   usosMax?: number;
   /** «Descanso corto» o «Descanso largo» (como la recarga de los objetos). */
   recarga?: string;
+  /** Antes de la versión 7: una sola tirada (se pasa a `tiradas` al migrar). */
+  tirada?: string;
+  efectoTirada?: EfectoTirada;
 }
 
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */
@@ -110,6 +139,7 @@ export interface Personaje {
   fue: number; des: number; con: number; int: number; sab: number; car: number;
   condiciones: string[];
   resistencias: string[];
+  /** Antes de la versión 7: rasgos cortos con usos. Al migrar pasan a `habilidades`. */
   rasgos?: Rasgo[];
   imagenUrl?: string;
   monedas: Monedas;
@@ -137,7 +167,7 @@ export interface Personaje {
   espaciosMax?: number[];
   /** Espacios de magia del pacto (brujo) gastados. Se recuperan con un descanso corto. */
   pactoUsados?: number;
-  /** Habilidades escritas a mano, en el orden en que se enseñan. */
+  /** Rasgos y habilidades, en el orden en que se enseñan (desde la versión 7 incluyen los antiguos `rasgos`). */
   habilidades?: HabilidadPj[];
 }
 
@@ -389,8 +419,11 @@ export interface RefAtaque {
   indice: number;
 }
 
-/** Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). */
-export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'tirada' | 'efectoTirada'> & { habilidadId?: string };
+/**
+ * Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). La CD de la salvación
+ * va ya calculada; `tirada` y `efectoTirada` son de las tarjetas de antes de la versión 7.
+ */
+export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada'> & { habilidadId?: string };
 
 /** Una línea del registro de partida que ve toda la party. */
 export type EntradaRegistro = {
@@ -402,7 +435,11 @@ export type EntradaRegistro = {
   quien?: string;
 } & (
   | { tipo: 'mensaje'; texto: string; emote?: boolean }
-  | { tipo: 'tirada'; tirada: Tirada; ataque?: RefAtaque; respondeA?: string; nota?: string }
+  | {
+    tipo: 'tirada'; tirada: Tirada; ataque?: RefAtaque; respondeA?: string; nota?: string;
+    /** Ataque de un rasgo: el daño que se puede tirar desde el mismo mensaje (doblado si fue crítico). */
+    siguiente?: { formula: string; motivo: string };
+  }
   | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
   | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo' }
 );

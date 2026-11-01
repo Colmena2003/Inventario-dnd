@@ -1,10 +1,11 @@
+import { usarHabilidad as usarHabilidadDom } from './habilidades';
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { hoja } from './hoja';
 import { cambiarPv, eliminarPersonaje, guardarPersonaje, personajeVacio, validarPersonaje } from './personajes';
 import {
   aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, EFECTOS_COMUNES, HORA, pasarTiempo, prepararRecarga, prepararUso,
-  quitarEfecto, RONDA, textoDuracion, tirar, usarRasgo,
+  quitarEfecto, RONDA, textoDuracion, tirar,
 } from './uso';
 import type { Estado } from './tipos';
 
@@ -60,6 +61,10 @@ describe('usar objetos', () => {
   });
 });
 
+// Los rasgos de la semilla ya son habilidades (rasgosAHabilidades): se buscan por nombre
+const habId = (e: Estado, n: string) => pj('aldric', e).habilidades!.find((h) => h.nombre === n)!.id;
+const usarRasgo = (e: Estado, _pj: string, n: string, delta: number) => usarHabilidadDom(e, 'aldric', habId(e, n), delta);
+
 describe('recargas', () => {
   it('un descanso largo recupera cargas con dados y rasgos al máximo', () => {
     const varita = objeto('Varita de proyectil mágico', null);
@@ -68,13 +73,13 @@ describe('recargas', () => {
     const plan = prepararRecarga(e1, e1.personajes.map((p) => p.id), 'largo', alto);
     const e2 = aplicarRecarga(e1, plan);
     expect(e2.objetos.find((o) => o.id === varita.id)!.cargas).toBe(7);
-    expect(pj('aldric', e2).rasgos!.find((r) => r.nombre === 'Imposición de manos')!.usos).toBe(25);
+    expect(pj('aldric', e2).habilidades!.find((r) => r.nombre === 'Imposición de manos')!.usos).toBe(25);
   });
   it('un descanso corto solo recupera lo que dice «corto»', () => {
     let e1 = usarRasgo(e0, 'aldric', 'Juramento de devoción', -1);
     e1 = usarRasgo(e1, 'aldric', 'Imposición de manos', -1);
     const e2 = aplicarRecarga(e1, prepararRecarga(e1, ['aldric'], 'corto'));
-    const r = (n: string) => pj('aldric', e2).rasgos!.find((x) => x.nombre === n)!.usos;
+    const r = (n: string) => pj('aldric', e2).habilidades!.find((x) => x.nombre === n)!.usos;
     expect(r('Juramento de devoción')).toBe(1);
     expect(r('Imposición de manos')).toBe(24);
   });

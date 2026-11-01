@@ -5,7 +5,7 @@ import { hoja, type Hoja } from '../domain/hoja';
 import {
   capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, MAX_SINTONIZADOS, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
 } from '../domain/reglas';
-import type { Categoria, Caracteristica, IconoRasgo, Personaje } from '../domain/tipos';
+import type { Categoria, Caracteristica, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useDobleClic, useSintonia } from './Dialogos';
 import { claseCambio, desglose } from './desglose';
@@ -16,7 +16,7 @@ import { ListaHabilidades } from './Habilidades';
 import { BotonMenu } from './Menu';
 import { useEditor } from './editorCtx';
 import { useEditorPersonaje } from './EditorPersonaje';
-import { ICONOS, UI, type ClaveIcono } from './iconos';
+import { UI, type ClaveIcono } from './iconos';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { Esquinas, fmtNum, Icono, IconoObjeto, Moneda, MONEDAS } from './piezas';
@@ -42,24 +42,13 @@ export function Individual({ personajeId, busqueda, avisar }: { personajeId: str
 
 const CARACTERISTICAS: [Caracteristica, string][] = [['fue', 'FUE'], ['des', 'DES'], ['con', 'CON'], ['int', 'INT'], ['sab', 'SAB'], ['car', 'CAR']];
 
-const ICONO_RASGO: Record<IconoRasgo, { d: string; c: string }> = {
-  corazon: { d: UI.corazon, c: '#9cc95e' },
-  rayo: { d: UI.rayo, c: '#f0c86a' },
-  ojo: { d: UI.ojo, c: '#8fc3ff' },
-  espada: { d: ICONOS.sword, c: '#d8ccb3' },
-  escudo: { d: ICONOS.shield, c: '#d8ccb3' },
-  estrella: { d: UI.estrella, c: '#c98dff' },
-  libro: { d: ICONOS.book, c: '#8fc3ff' },
-  mano: { d: UI.mano, c: '#d8ccb3' },
-};
+const ESTRELLA = UI.estrella;
 
-const ESTRELLA = ICONO_RASGO.estrella.d;
 const ALERTA = UI.alerta;
 /** [5e] Condiciones que perjudican; el resto se muestran como efectos favorables. */
 const CONDICION_MALA = /agotamiento|envenenad|asustad|cegad|aturdid|paralizad|derribad|apresad|incapacitad|petrificad|ensordecid|hechizad|inconsciente|restringid|maldit/i;
 
 function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
-  const { usarRasgo } = useCofre();
   const editorPj = useEditorPersonaje();
   const nivel = nivelTotal(p);
   const pxSig = pxSiguienteNivel(nivel);
@@ -134,37 +123,6 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
           {h.inmunidades.map((r) => <span key={r.texto} className="cond buena" title={r.origen}>Inmune: {r.texto}</span>)}
           {h.vulnerabilidades.map((r) => <span key={r.texto} className="cond mala" title={r.origen}>Vulnerable: {r.texto}</span>)}
         </div>
-      </div>
-      <div className="ficha-bloque">
-        <h3 className="titulo-sec">Rasgos destacados</h3>
-        <ul className="rasgos">
-          {(p.rasgos ?? []).map((r) => {
-            const ic = ICONO_RASGO[r.icono ?? 'estrella'];
-            const quedan = r.usos ?? r.usosMax;
-            return (
-              <li key={r.nombre} title={r.recarga ? `Se recupera: ${r.recarga}` : undefined}>
-                <span className="rasgo-ic" style={{ color: ic.c }}><Icono d={ic.d} size={14} /></span>
-                <span className="rasgo-n">{r.nombre}</span>
-                <span className="rasgo-u">{r.detalle}</span>
-                {r.usosMax != null && (
-                  <button
-                    type="button" className={`rasgo-usos ${quedan === 0 ? 'agotado' : ''}`}
-                    aria-label={`${r.nombre}: ${quedan} de ${r.usosMax} usos. Clic para gastar uno, clic derecho para devolverlo`}
-                    title="Clic: gasta un uso · clic derecho: lo devuelve"
-                    onClick={() => {
-                      if (!quedan) { avisar(`${r.nombre}: sin usos${r.recarga ? ` (se recupera: ${r.recarga.toLowerCase()})` : ''}`, true); return; }
-                      usarRasgo(p.id, r.nombre, -1);
-                    }}
-                    onContextMenu={(e) => { e.preventDefault(); usarRasgo(p.id, r.nombre, 1); }}
-                  >
-                    {quedan} / {r.usosMax}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-          {!p.rasgos?.length && <li className="vacio">Sin rasgos anotados</li>}
-        </ul>
       </div>
       <ListaHabilidades p={p} />
     </section>
