@@ -24,22 +24,33 @@ import { TiroAtaque, TiroDano } from './TirarArma';
 
 // ── Pantalla ───────────────────────────────────────────────────────
 
+/** Casillas por fila del alijo: pocas, para dejar sitio a las columnas de los personajes. */
+const POR_FILA_ALIJO = 4;
+const FILAS_ALIJO = 12;
+/** Ancho de una columna de personaje con ranuras de `s` px: 7 casillas, sus huecos y el relleno. */
+const anchoColumna = (s: number) => 7 * s + 44;
+const anchoAlijoMin = (s: number) => POR_FILA_ALIJO * (s + 4) + 24;
+
 export function Grupal({ busqueda, onVerFicha }: { busqueda: string; onVerFicha: (personajeId: string) => void }) {
   const { estado } = useCofre();
   const n = estado.personajes.length;
   const util = useLienzo().ancho - 148;
-  // Con pocos personajes las columnas y las ranuras crecen, y el alijo ocupa lo que sobra
-  const maxCol = n <= 2 ? 500 : n === 3 ? 420 : 352;
-  const anchoCol = Math.min(maxCol, Math.floor((util - 300 - 16 * n) / Math.max(n, 1)));
-  const slot = Math.min(n <= 2 ? 52 : n === 3 ? 48 : 44, Math.floor((anchoCol - 16 - 4 - 6 * 4) / 7));
-  const anchoAlijo = util - n * (anchoCol + 16);
+  // El alijo es estrecho (POR_FILA_ALIJO casillas por fila) y el resto del ancho es para los personajes. Más de
+  // 52 px las ranuras de equipo ya no caben junto a la figura; con pocos personajes la columna crece igual.
+  const tope = 52;
+  const maxCol = n <= 2 ? 500 : n === 3 ? 440 : anchoColumna(tope);
+  let slot = tope;
+  while (slot > 36 && n * (anchoColumna(slot) + 16) + anchoAlijoMin(slot) > util) slot--;
+  const anchoCol = Math.max(anchoColumna(slot), Math.min(maxCol, Math.floor((util - anchoAlijoMin(slot)) / Math.max(n, 1)) - 16));
+  // Si aun así sobra sitio (pantalla muy ancha), el alijo no crece: todo va centrado
+  const anchoAlijo = Math.min(util - n * (anchoCol + 16), anchoAlijoMin(slot) + 24);
 
   return (
-    <main className="grupal" style={{ '--slot': `${slot}px` } as CSSProperties}>
+    <main className="grupal" style={{ '--slot': `${slot}px`, width: util, justifyContent: 'center' } as CSSProperties}>
       {estado.personajes.map((p, i) => (
         <Columna key={p.id} p={p} indice={i} ancho={anchoCol} busqueda={busqueda} onVerFicha={onVerFicha} />
       ))}
-      <Alijo busqueda={busqueda} ancho={anchoAlijo} slot={slot} />
+      <Alijo busqueda={busqueda} ancho={anchoAlijo} />
     </main>
   );
 }
@@ -210,13 +221,10 @@ const FILTROS: { t: string; cats: Categoria[] | null }[] = [
   { t: 'Materiales', cats: ['Materiales'] },
 ];
 
-function Alijo({ busqueda, ancho, slot }: { busqueda: string; ancho: number; slot: number }) {
+function Alijo({ busqueda, ancho }: { busqueda: string; ancho: number }) {
   // Tantas ranuras por fila como quepan en el ancho que le queda
-  // Un 40 % menos de casillas que las que cabrían con el tamaño de las columnas: así cada una es más grande
-  const caben = Math.max(6, Math.floor((ancho - 20) / (slot + 4)));
-  const porFila = Math.max(4, Math.round(caben * 0.6));
-  const slotAlijo = Math.floor((ancho - 20) / porFila) - 4;
-  const filas = Math.ceil((caben * 13 * 0.6) / porFila);
+  // Pocas casillas por fila y del mismo tamaño que las de los personajes; el resto se ve desplazando
+  const porFila = POR_FILA_ALIJO;
   const { estado } = useCofre();
   const editor = useEditor();
   const { arrastre } = useInteraccion(busqueda);
@@ -235,7 +243,7 @@ function Alijo({ busqueda, ancho, slot }: { busqueda: string; ancho: number; slo
   const desdeOtro = arrastre && arrastre.objeto.propietario.tipo !== 'alijo';
 
   return (
-    <aside className="panel alijo" aria-label="Alijo de la party" data-drop="alijo" style={{ width: ancho, '--por-fila': porFila, '--slot': `${slotAlijo}px` } as CSSProperties}>
+    <aside className="panel alijo" aria-label="Alijo de la party" data-drop="alijo" style={{ width: ancho, '--por-fila': porFila } as CSSProperties}>
       <Esquinas />
       {desdeOtro && (
         <>
@@ -259,7 +267,7 @@ function Alijo({ busqueda, ancho, slot }: { busqueda: string; ancho: number; slo
         </button>
       </div>
       <RejillaObjetos
-        className="rejilla alj" aria-label="Objetos del alijo" objetos={visibles} dueno={{ tipo: 'alijo' }} minimo={porFila * filas} porFila={porFila}
+        className="rejilla alj" aria-label="Objetos del alijo" objetos={visibles} dueno={{ tipo: 'alijo' }} minimo={porFila * FILAS_ALIJO} porFila={porFila}
         busqueda={busqueda} onDoble={onDoble} porCelda={filtro === 0} valido
       />
       <footer>
