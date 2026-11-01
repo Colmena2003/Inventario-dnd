@@ -108,7 +108,8 @@ function useMenuObjeto() {
     if (o.requiereSintonizacion && o.propietario.tipo === 'personaje') {
       opciones.push({ texto: o.sintonizado ? 'Quitar sintonización' : 'Sintonizar', icono: UI.check, onClick: () => sintonia(o) });
     }
-    if (rol?.tipo === 'dm') {
+    // Maldecir lo puede cualquiera con permiso sobre el objeto; levantarla de algo equipado, solo el DM
+    if (rol?.tipo === 'dm' || !o.maldito || !o.equipadoEn) {
       opciones.push(o.maldito
         ? { texto: 'Levantar la maldición', icono: UI.calavera, onClick: () => { const m = guardarObjeto({ ...o, maldito: undefined }, false); avisar(m ?? `${o.nombre} ya no está maldito`, !!m); } }
         : { texto: 'Maldecir', icono: UI.calavera, onClick: () => { const m = guardarObjeto({ ...o, maldito: true }, false); avisar(m ?? `${o.nombre} está maldito: equipado no se podrá quitar`, !!m); } });
@@ -156,11 +157,11 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
   const { arrastre, empezar } = useArrastre();
   const { mostrar, ocultar } = useTooltip();
   const { filtros } = useFiltros();
-  const { estado, actor, rol, mover } = useCofre();
+  const { estado, actor, mover } = useCofre();
   const detalle = useDetalle();
   const menu = useMenuObjeto();
   // La maldición se ve al llevarlo equipado; el DM la ve siempre
-  const marcaMaldito = (o: Objeto) => (o.maldito && (o.equipadoEn || rol?.tipo === 'dm') ? ' maldito' : '');
+  const marcaMaldito = (o: Objeto) => (o.maldito ? ' maldito' : '');
   const bolsas = useBolsas();
   const avisar = useAvisar();
   const espera = useRef(0);
