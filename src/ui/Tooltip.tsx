@@ -14,7 +14,7 @@ import { usable } from '../domain/uso';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
 import { ALTO, useLienzo } from './lienzo';
-import { claseDe } from './iconos';
+import { claseDe, UI } from './iconos';
 import { CANDADO, Esquinas, fmt1, fmtNum, Icono, Ranura } from './piezas';
 
 type Pos = { objeto: Objeto; left: number; top: number };
@@ -57,7 +57,7 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
     const alto = ref.current?.offsetHeight ?? 0;
     setArriba(Math.max(84, Math.min(top, 1072 - alto)));
   }, [top, o0.id]);
-  const { estado, actor } = useCofre();
+  const { estado, actor, rol } = useCofre();
   const o = estado.objetos.find((x) => x.id === o0.id) ?? o0;
   const enBolsa = bolsaDe(estado, o);
   const dueno = o.propietario.tipo === 'personaje' ? estado.personajes.find((p) => p.id === (o.propietario as { id: string }).id) : undefined;
@@ -143,6 +143,9 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
           </span>
         </div>
       ) : null}
+      {o.maldito && (o.equipadoEn || rol?.tipo === 'dm') && (
+        <div className="tt-maldito"><Icono d={UI.calavera} size={14} />Maldito{o.equipadoEn ? ': no se puede desequipar' : ' (aún no lo sabe quien lo lleva)'}</div>
+      )}
       {o.requiereSintonizacion && (
         <div className="tt-sint">
           <span className="rombo" />

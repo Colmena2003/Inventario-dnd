@@ -22,7 +22,7 @@ import { anotar, crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaE
 import { crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
 import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from '../domain/personajes';
 import {
-  alternarSintonia, cambiarSaciedad, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
+  alternarSintonia, atrapado, cambiarSaciedad, motivoMaldito, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
   nuevoId, type OrdenInventario, personajeDelJugador, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
 } from '../domain/reglas';
 import { aplicarMonedas, type Cambio, type ResultadoMonedas } from '../domain/monedas';
@@ -381,6 +381,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     // Editar lo de otro no; crear algo para otro sí (es un regalo)
     const permiso = sinPermiso(nuevo ? {} : { objeto: objetoDe(o.id) ?? o });
     if (permiso) return permiso;
+    // Maldecir o levantar una maldición es cosa del DM
+    if (!!o.maldito !== !!objetoDe(o.id)?.maldito && rol?.tipo !== 'dm') return 'Solo el DM puede maldecir un objeto o levantar su maldición';
     const motivo = validarObjeto(estado, o);
     if (motivo) return motivo;
     const antes = estado.objetos.find((x) => x.id === o.id);
@@ -394,10 +396,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, o.ocultoPara ?? null) : conFicha;
     });
     return null;
-  }, [estado, quien, cambiar, sinPermiso, objetoDe]);
+  }, [estado, quien, cambiar, sinPermiso, objetoDe, rol]);
 
   const eliminar = useCallback((id: string, contenido?: QueHacerContenido) => {
     if (negar({ objeto: objetoDe(id) })) return;
+    const o = objetoDe(id);
+    if (atrapado(o)) { avisarPermiso(motivoMaldito(o!)); return; }
     cambiar((e) => eliminarObjeto(e, id, contenido));
   }, [cambiar, negar, objetoDe]);
 

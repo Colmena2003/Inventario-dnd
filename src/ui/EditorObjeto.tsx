@@ -621,7 +621,10 @@ function SeccionSubtipo({ o, cambiar, opciones }: Sec & { opciones: string[] }) 
 // ── Magia: sintonización, cargas y modificadores ──────────────────
 
 function SeccionMagia({ o, cambiar }: Sec) {
+  const { rol } = useCofre();
   const sinRanura = !o.ranuraEquipo;
+  // La maldición la pone y la quita el DM; los demás solo la ven cuando ya la llevan encima
+  const esDm = rol?.tipo === 'dm';
   const cuando = [
     o.ranuraEquipo && !o.funcionaSinEquipar ? 'equipado' : sinRanura && !o.funcionaSinEquipar && !o.requiereSintonizacion ? 'nunca: márcalo como «funciona con solo llevarlo»' : 'en el inventario de un personaje',
     o.requiereSintonizacion ? 'y sintonizado' : '',
@@ -636,6 +639,12 @@ function SeccionMagia({ o, cambiar }: Sec) {
         <input type="checkbox" checked={!!o.funcionaSinEquipar} onChange={(e) => cambiar({ funcionaSinEquipar: e.target.checked || undefined })} />
         Funciona con solo llevarlo encima (sin equiparlo)
       </label>
+      {(esDm || (o.maldito && o.equipadoEn)) && (
+        <label className="check maldito-check" style={{ gridColumn: 'span 8' }} title={esDm ? undefined : 'Solo el DM puede levantar la maldición'}>
+          <input type="checkbox" checked={!!o.maldito} disabled={!esDm} onChange={(e) => cambiar({ maldito: e.target.checked || undefined })} />
+          Maldito: una vez equipado no se puede desequipar, dar ni romper su sintonía hasta que el DM levante la maldición
+        </label>
+      )}
       <Campo label="Cargas"><Numero valor={o.cargas} min={0} vacio="—" onCambio={(n) => cambiar({ cargas: n })} /></Campo>
       <Campo label="Cargas máximas"><Numero valor={o.cargasMax} min={0} vacio="—" onCambio={(n) => cambiar({ cargasMax: n || undefined, cargas: o.cargas ?? n })} /></Campo>
       <Campo label="Recarga" ancho={2}><input value={o.recarga ?? ''} placeholder="Al amanecer, 1d6+1…" onChange={(e) => cambiar({ recarga: e.target.value || undefined })} /></Campo>

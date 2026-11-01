@@ -261,6 +261,8 @@ export interface Objeto {
   pesoKg: number;
   valorPo: number;
   requiereSintonizacion?: boolean;
+  /** Maldito: una vez equipado no se puede desequipar (ni moverlo, darlo, borrarlo o romper su sintonía) hasta que el DM levante la maldición. */
+  maldito?: boolean;
   sintonizado?: boolean;
   ranuraEquipo?: TipoRanura | null;
   /** Objetos sin ranura (piedras, varitas…) que hacen efecto con solo llevarlos encima. */
@@ -318,7 +320,7 @@ export interface Objeto {
 /** Campos que describen un objeto y no dependen de quién lo tiene ni cuántos hay: lo que guarda la biblioteca. */
 export const CAMPOS_FICHA = [
   'nombre', 'imagenUrl', 'icono', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
-  'ranuraEquipo', 'funcionaSinEquipar', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
+  'ranuraEquipo', 'funcionaSinEquipar', 'maldito', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
   'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'danosExtra', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
   'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor',
 ] as const;

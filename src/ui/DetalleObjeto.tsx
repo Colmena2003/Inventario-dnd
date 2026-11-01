@@ -126,7 +126,7 @@ function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: (
 }
 
 function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
   const dueno = objeto?.propietario.tipo === 'personaje' ? estado.personajes.find((p) => p.id === (objeto.propietario as { id: string }).id) : undefined;
   const atq = dueno && objeto ? ataqueDeObjeto(estado, dueno, objeto) : null;
   const cantidad = objeto?.cantidad ?? 1;
@@ -172,6 +172,9 @@ function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
         {datos.notas && <section><h3 className="est-sec">Notas</h3><p className="vo-notas">{datos.notas}</p></section>}
         {!datos.efectos && !datos.descripcion && !datos.notas && !datos.modificadores?.length && <p className="vacio">Sin descripción todavía. Edita el objeto para añadirla.</p>}
       </div>
+      {datos.maldito && (objeto?.equipadoEn || rol?.tipo === 'dm') && (
+        <div className="tt-maldito"><Icono d={UI.calavera} size={14} />Maldito{objeto?.equipadoEn ? ': no se puede desequipar ni dar hasta que se levante la maldición' : ' (quien lo lleve no lo sabrá hasta equiparlo)'}</div>
+      )}
       {(datos.requiereSintonizacion || datos.recarga || (datos.ranuraEquipo && !objeto?.equipadoEn)) && (
         <div className="vo-etiquetas">
           {datos.requiereSintonizacion && (

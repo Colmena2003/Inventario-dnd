@@ -229,12 +229,15 @@ export function alternarSintonia(e: Estado, objetoId: string, sustituir?: string
   if (!o.requiereSintonizacion) return { ok: false, motivo: `${o.nombre} no requiere sintonización` };
   if (o.propietario.tipo !== 'personaje') return { ok: false, motivo: 'Solo un personaje puede sintonizarse con un objeto' };
   const fijar = (id: string, v: boolean) => (x: Objeto) => (x.id === id ? { ...x, sintonizado: v } : x);
+  // [5e] La sintonía con un objeto maldito no se rompe por voluntad propia
+  if (o.sintonizado && o.maldito) return { ok: false, motivo: `${o.nombre} está maldito: no puedes romper la sintonía` };
   if (o.sintonizado) return { ok: true, estado: { ...e, objetos: e.objetos.map(fijar(o.id, false)) } };
 
   const actuales = sintonizadosDe(e, o.propietario.id);
   if (actuales.length >= MAX_SINTONIZADOS) {
     const quitar = actuales.find((x) => x.id === sustituir);
     if (!quitar) return { ok: false, motivo: 'Límite de sintonización alcanzado', lleno: actuales };
+    if (quitar.maldito) return { ok: false, motivo: `${quitar.nombre} está maldito: no puedes romper la sintonía` };
     return { ok: true, estado: { ...e, objetos: e.objetos.map(fijar(quitar.id, false)).map(fijar(o.id, true)) } };
   }
   return { ok: true, estado: { ...e, objetos: e.objetos.map(fijar(o.id, true)) } };
@@ -298,6 +301,12 @@ const [entero, unDecimal, dosDecimales] = [formato(0), formato(1), formato(2)];
 const fmtKg = (n: number) => unDecimal.format(n);
 const fmtNum = (n: number) => (Number.isInteger(n) ? entero : dosDecimales).format(n);
 
+// ── Objetos malditos ───────────────────────────────────────────────
+
+/** Maldito y equipado: no se puede desequipar, mover, dar ni borrar hasta que se levante la maldición. */
+export const atrapado = (o: Objeto | undefined) => !!o?.maldito && !!o.equipadoEn;
+export const motivoMaldito = (o: Objeto) => `${o.nombre} está maldito: no se puede desequipar`;
+
 export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino, cantidad?: number): Validacion {
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!o) return { ok: false, motivo: 'El objeto ya no existe' };
@@ -309,12 +318,22 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
   }
   const destino = resolverDestino(e, destino0);
 
+  // Un objeto maldito equipado no sale de su ranura
+  const quieto = !!destino.equipar && mismoPropietario(o.propietario, destino.propietario) &&
+    o.equipadoEn?.ranura === destino.equipar.ranura && o.equipadoEn.indice === destino.equipar.indice;
+  if (atrapado(o) && !quieto) return { ok: false, motivo: motivoMaldito(o) };
+
   if (destino.equipar) {
     if (destino.propietario.tipo !== 'personaje') return { ok: false, motivo: 'El alijo no tiene equipo' };
     if (o.ranuraEquipo !== destino.equipar.ranura) {
       return { ok: false, motivo: `No se puede equipar en ${NOMBRE_RANURA[destino.equipar.ranura].toLowerCase()}` };
     }
     const { ranura, indice } = destino.equipar;
+    // Tampoco se le puede quitar el sitio poniendo otro encima (ni soltando la otra mano con un arma a dos manos)
+    const ocupante = equipadoEn(e, destino.propietario.id, ranura, indice);
+    if (ocupante && ocupante.id !== o.id && atrapado(ocupante)) return { ok: false, motivo: motivoMaldito(ocupante) };
+    const secundaria = esPar(ranura) && indice === 0 && aDosManos(o) ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    if (secundaria && secundaria.id !== o.id && atrapado(secundaria)) return { ok: false, motivo: motivoMaldito(secundaria) };
     if (esPar(ranura) && indice === 1) {
       if (aDosManos(o)) return { ok: false, motivo: `${o.nombre} es a dos manos: va en la mano principal` };
       const principal = equipadoEn(e, destino.propietario.id, ranura, 0);
