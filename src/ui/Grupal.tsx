@@ -17,6 +17,7 @@ import { BotonMenu, type OpcionMenu } from './Menu';
 import { Esquinas, fmt1, fmtNum, Icono, IconoObjeto, Orla } from './piezas';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { desglose } from './desglose';
+import { useChat } from './chatCtx';
 import { useEditor } from './editorCtx';
 import { useLienzo } from './lienzo';
 import { TiroAtaque, TiroDano } from './TirarArma';
@@ -51,6 +52,7 @@ function Columna({ p, indice, ancho, busqueda, onVerFicha }: { p: Personaje; ind
   const { arrastre } = useInteraccion(busqueda, onDoble);
   const editor = useEditor();
   const editorPj = useEditorPersonaje();
+  const chat = useChat();
   const fichero = useRef<HTMLInputElement>(null);
 
   // Lo de dentro de las bolsas va en la ventana de cada bolsa
@@ -87,6 +89,7 @@ function Columna({ p, indice, ancho, busqueda, onVerFicha }: { p: Personaje; ind
     { texto: 'Editar personaje', icono: UI.lapiz, onClick: () => editorPj.editar(p) },
     { texto: 'Añadir objeto', icono: UI.mas, onClick: () => editor.nuevo({ propietario: dueno }) },
     { texto: 'Añadir bolsa', icono: UI.cofre, onClick: () => editor.nuevo({ propietario: dueno, contenedor: true }) },
+    { texto: 'Habilidades', icono: UI.estrella, onClick: () => chat.abrir('habilidades', p.id) },
     { titulo: 'Ordenar inventario por' },
     ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) })),
     'separador',

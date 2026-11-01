@@ -12,6 +12,7 @@ import { claseCambio, desglose } from './desglose';
 import { ClasesConIcono } from './clases';
 import { BloqueEfectos } from './Efectos';
 import { EspaciosConjuro } from './Espacios';
+import { ListaHabilidades } from './Habilidades';
 import { BotonMenu } from './Menu';
 import { useEditor } from './editorCtx';
 import { useEditorPersonaje } from './EditorPersonaje';
@@ -165,6 +166,7 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
           {!p.rasgos?.length && <li className="vacio">Sin rasgos anotados</li>}
         </ul>
       </div>
+      <ListaHabilidades p={p} />
     </section>
   );
 }

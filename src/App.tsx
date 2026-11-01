@@ -7,6 +7,7 @@ import { CtxAvisar } from './ui/avisos';
 import { Bestiario } from './ui/Bestiario';
 import { Biblioteca } from './ui/Biblioteca';
 import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
+import { ChatProvider, PanelChat } from './ui/Chat';
 import { BandejaDados, MesaDados } from './ui/Dados';
 import { Despensa } from './ui/Despensa';
 import { DetalleProvider } from './ui/DetalleObjeto';
@@ -114,6 +115,7 @@ export default function App() {
           <TooltipProvider lienzo={lienzo} escala={escala}>
           <MenuProvider lienzo={lienzo} escala={escala}>
             <Topbar activa={pestana} onPestana={setPestana} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} />
+            <ChatProvider>
             <BolsasProvider>
             <EditorPersonajeProvider onAviso={avisar}>
             <EditorProvider onAviso={avisar}>
@@ -164,11 +166,14 @@ export default function App() {
             )}
             {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
             {(pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
+            {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
+            <PanelChat />
             </DetalleProvider>
             </SintoniaProvider>
             </EditorProvider>
             </EditorPersonajeProvider>
             </BolsasProvider>
+            </ChatProvider>
 
             {dividir && (
               <DividirPila
