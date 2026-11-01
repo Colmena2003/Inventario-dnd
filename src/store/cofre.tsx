@@ -10,11 +10,15 @@ import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca
 import { cambiarEstiloDados, esTirada, estiloDe, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
 import { descansarEspacios, gastarEspacio, gastarPacto, recuperaEspacios } from '../domain/conjuros';
+import {
+  cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, type QueHacerContenido, repararContenedores, reservarPara,
+  vaciarBolsa as vaciarRegla,
+} from '../domain/contenedores';
 import { crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
 import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from '../domain/personajes';
 import {
   alternarSintonia, cambiarSaciedad, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
-  type OrdenInventario, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
+  type OrdenInventario, personajeDelJugador, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
 } from '../domain/reglas';
 import { aplicarMonedas, type Cambio, type ResultadoMonedas } from '../domain/monedas';
 import {
@@ -51,7 +55,7 @@ function guardar(clave: string, valor: unknown) {
 }
 
 /** Pone al día lo guardado con un modelo anterior y da ficha de biblioteca a los objetos que no la tengan. */
-const migrarGuardado = (e: Estado) => sincronizarBiblioteca(migrar(e));
+const migrarGuardado = (e: Estado) => sincronizarBiblioteca(repararContenedores(migrar(e)));
 
 /** Si un cambio ya no vale (lanza un error), el estado se queda como estaba. */
 const probar = (op: Op) => (e: Estado) => { try { return op(e); } catch { return e; } };
@@ -106,7 +110,14 @@ interface Cofre {
   prepararImagen: (f: File, lado?: number) => Promise<string>;
   /** Crea (sin id) o guarda (con id) un objeto; devuelve el motivo si no se puede. */
   guardarObjeto: (o: Objeto, nuevo: boolean) => string | null;
-  eliminarObjeto: (id: string) => void;
+  /** Borra un objeto; si es una bolsa, lo de dentro se saca a la rejilla de su dueño (por defecto) o se borra con ella. */
+  eliminarObjeto: (id: string, contenido?: QueHacerContenido) => void;
+  /** Saca todo lo de una bolsa a la rejilla de su dueño; devuelve el motivo si no se puede. */
+  vaciarBolsa: (bolsaId: string) => string | null;
+  /** Marca una bolsa como privada (solo su jugador ve el contenido) o la deja a la vista. */
+  privada: (bolsaId: string, privada: boolean) => string | null;
+  /** Oculta en la biblioteca la ficha de un objeto (o la ficha `fichaId`), o la vuelve a mostrar. */
+  ocultar: (ref: { objetoId: string } | { fichaId: string }, oculto: boolean) => string | null;
   /** Gasta una carga o una unidad y aplica su efecto; devuelve el texto para el aviso. */
   /**
    * Usa un objeto. Si tira dados, salen en la mesa 3D con el color de quien lo usa y el efecto (curar,
@@ -129,7 +140,7 @@ interface Cofre {
   /** Gasta (+1) o recupera (−1) un espacio de conjuro; nivel 0 = magia del pacto. Devuelve el motivo si no se puede. */
   gastarEspacio: (personajeId: string, nivel: number, delta: 1 | -1) => string | null;
   /** Junta pilas y coloca el inventario de un dueño en orden. */
-  ordenar: (propietario: Propietario, orden: OrdenInventario) => void;
+  ordenar: (propietario: Propietario, orden: OrdenInventario, dentroDe?: string) => void;
   recuperarFicha: (fichaId: string, propietario: Propietario, cantidad: number) => SinEstado<ResultadoFicha>;
   olvidarFicha: (fichaId: string) => SinEstado<ResultadoFicha>;
   cambiarImagenFicha: (fichaId: string, url: string | undefined) => void;
@@ -228,7 +239,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   const cambiar = useCallback((op: Op) => {
     // Después de cada cambio, la biblioteca apunta los objetos nuevos y quién tiene cada uno
-    const conBiblioteca: Op = (e) => sincronizarBiblioteca(op(e));
+    // y ninguna bolsa queda dentro de otra ni apuntando a algo que ya no es una bolsa
+    const conBiblioteca: Op = (e) => sincronizarBiblioteca(repararContenedores(op(e)));
     if (sala.current) sala.current.aplicar(conBiblioteca);
     else setEstado(probar(conBiblioteca));
   }, []);
@@ -299,14 +311,50 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const guardarObjeto = useCallback((o: Objeto, nuevo: boolean) => {
     const motivo = validarObjeto(estado, o);
     if (motivo) return motivo;
+    const antes = estado.objetos.find((x) => x.id === o.id);
+    // Marcarlo oculto o visible en el editor cambia su ficha de la biblioteca
+    const cambiaOculto = nuevo ? !!o.ocultoPara : (antes?.ocultoPara ?? null) !== (o.ocultoPara ?? null);
     cambiar((e) => {
       const r = nuevo ? crearObjeto(e, o, quien) : editarObjeto(e, o, quien);
-      return registrarEnBiblioteca(r, nuevo ? r.objetos[r.objetos.length - 1].id : o.id);
+      const id = nuevo ? r.objetos[r.objetos.length - 1].id : o.id;
+      const conFicha = registrarEnBiblioteca(r, id);
+      const fichaId = conFicha.objetos.find((x) => x.id === id)?.fichaId;
+      return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, o.ocultoPara ?? null) : conFicha;
     });
     return null;
   }, [estado, quien, cambiar]);
 
-  const eliminar = useCallback((id: string) => cambiar((e) => eliminarObjeto(e, id)), [cambiar]);
+  const eliminar = useCallback((id: string, contenido?: QueHacerContenido) => cambiar((e) => eliminarObjeto(e, id, contenido)), [cambiar]);
+
+  const vaciarBolsa = useCallback((bolsaId: string) => {
+    const b = estado.objetos.find((x) => x.id === bolsaId);
+    if (!b) return 'Esa bolsa ya no existe';
+    if (!puedeVerContenido(estado, actor, b)) return `Es privada: solo ${nombreReservado(estado, b.privadaPara)} puede vaciarla`;
+    cambiar((e) => vaciarRegla(e, bolsaId, quien));
+    return null;
+  }, [estado, actor, quien, cambiar]);
+
+  const privada = useCallback((bolsaId: string, si: boolean) => {
+    const b = estado.objetos.find((x) => x.id === bolsaId);
+    if (!b?.contenedor) return 'Esa bolsa ya no existe';
+    if (!puedeVerContenido(estado, actor, b)) return `Solo ${nombreReservado(estado, b.privadaPara)} puede cambiar su privacidad`;
+    const para = si ? reservarPara(estado, actor, b) : null;
+    if (si && !para) return 'Para hacerla privada, dásela a un personaje o entra como uno de ellos';
+    cambiar((e) => cambiarPrivada(e, bolsaId, para));
+    return null;
+  }, [estado, actor, cambiar]);
+
+  const ocultar = useCallback((ref: { objetoId: string } | { fichaId: string }, oculto: boolean) => {
+    const o = 'objetoId' in ref ? estado.objetos.find((x) => x.id === ref.objetoId) : undefined;
+    const fichaId = 'fichaId' in ref ? ref.fichaId : o?.fichaId;
+    const f = (estado.biblioteca ?? []).find((x) => x.id === fichaId);
+    if (!f || !fichaId) return 'Ese objeto no está en la biblioteca';
+    if (!puedeVerOculto(estado, actor, f.ocultaPara)) return `Solo ${nombreReservado(estado, f.ocultaPara)} puede volver a mostrarlo`;
+    const para = !oculto ? null : o ? reservarPara(estado, actor, o) : (personajeDelJugador(estado, actor)?.id ?? null);
+    if (oculto && !para) return 'Para ocultarlo tienes que entrar como un personaje de la party';
+    cambiar((e) => cambiarOcultaFicha(e, fichaId, para));
+    return null;
+  }, [estado, actor, cambiar]);
 
   const comer = useCallback((personajeId: string, objetoId: string) => conResultado((e) => comerRegla(e, personajeId, objetoId)), [conResultado]);
 
@@ -391,7 +439,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, cambiar]);
 
-  const ordenar = useCallback((p: Propietario, orden: OrdenInventario) => cambiar((e) => ordenarInventario(e, p, orden)), [cambiar]);
+  const ordenar = useCallback((p: Propietario, orden: OrdenInventario, dentroDe?: string) => cambiar((e) => ordenarInventario(e, p, orden, dentroDe)), [cambiar]);
 
   const recuperar = useCallback((fichaId: string, p: Propietario, n: number) => conResultado((e) => recuperarFicha(e, fichaId, p, n, quien)), [conResultado, quien]);
   const olvidar = useCallback((fichaId: string) => conResultado((e) => olvidarFicha(e, fichaId)), [conResultado]);
@@ -428,11 +476,11 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       eliminarObjeto: eliminar, usar, usarRasgo: rasgo, comer, cambiarSaciedad: saciedad, descansar, aplicarEfecto: efecto,
       quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, gastarEspacio: espacio, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
-      registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados,
+      registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
     }),
     [estado, actor, setActor, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, rasgo, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
-      tiradas, lanzarDados, estiloDados],
+      tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

@@ -48,12 +48,43 @@ export const pesoObjeto = (o: Objeto, cantidad = o.cantidad) => o.pesoKg * canti
 const esDe = (o: Objeto, p: Propietario) =>
   p.tipo === 'alijo' ? o.propietario.tipo === 'alijo' : o.propietario.tipo === 'personaje' && o.propietario.id === p.id;
 
+/** Todo lo que tiene un dueño, también lo que va dentro de sus bolsas. */
 export const objetosDe = (e: Estado, p: Propietario) => e.objetos.filter((o) => esDe(o, p));
 
-export const pesoPersonajeKg = (e: Estado, p: Personaje) =>
-  objetosDe(e, { tipo: 'personaje', id: p.id }).reduce((s, o) => s + pesoObjeto(o), 0) + pesoMonedasKg(p.monedas);
+/** Lo que ocupa casilla en la rejilla principal de un dueño: ni equipado ni dentro de una bolsa. */
+export const inventarioDe = (e: Estado, p: Propietario) => objetosDe(e, p).filter((o) => !o.equipadoEn && !o.dentroDe);
 
-export const pesoAlijoKg = (e: Estado) => objetosDe(e, { tipo: 'alijo' }).reduce((s, o) => s + pesoObjeto(o), 0);
+// ── Contenedores (bolsas) ──────────────────────────────────────────
+
+/** Lo que hay dentro de una bolsa. */
+export const contenidoDe = (e: Estado, bolsaId: string) => e.objetos.filter((o) => o.dentroDe === bolsaId);
+
+/** Lo que pesa de verdad lo que hay dentro de una bolsa. */
+export const pesoContenidoKg = (e: Estado, bolsaId: string) => contenidoDe(e, bolsaId).reduce((s, o) => s + pesoObjeto(o), 0);
+
+/** Lo que suma a la carga el contenido de una bolsa: en una mágica, nada o su peso fijo. */
+export function pesoContenidoCargaKg(e: Estado, bolsa: Objeto) {
+  if (bolsa.contenedor?.magica) return Math.max(0, bolsa.contenedor.pesoFijoKg ?? 0);
+  return pesoContenidoKg(e, bolsa.id);
+}
+
+/**
+ * Peso que suma una lista de objetos de un mismo dueño: lo de dentro de una bolsa normal pesa como si fuera
+ * suelto; lo de una mágica no pesa, y la bolsa mágica suma su peso fijo.
+ */
+export function pesoCargaKg(e: Estado, lista: Objeto[]) {
+  const bolsas = new Map(e.objetos.filter((o) => o.contenedor).map((o) => [o.id, o]));
+  return lista.reduce((s, o) => {
+    if (o.dentroDe && bolsas.get(o.dentroDe)?.contenedor?.magica) return s;
+    const fijo = o.contenedor?.magica ? Math.max(0, o.contenedor.pesoFijoKg ?? 0) : 0;
+    return s + pesoObjeto(o) + fijo;
+  }, 0);
+}
+
+export const pesoPersonajeKg = (e: Estado, p: Personaje) =>
+  pesoCargaKg(e, objetosDe(e, { tipo: 'personaje', id: p.id })) + pesoMonedasKg(p.monedas);
+
+export const pesoAlijoKg = (e: Estado) => pesoCargaKg(e, objetosDe(e, { tipo: 'alijo' }));
 
 export type TramoCarga = { id: 'normal' | 'cargado' | 'sobrecargado'; texto: string; color: string };
 
@@ -219,8 +250,39 @@ export const pxNivelActual = (nivel: number) => PX_NIVEL[Math.max(1, Math.min(20
 
 // ── Mover objetos ──────────────────────────────────────────────────
 
-/** Adónde va un objeto. `posicion` es la celda de la rejilla del dueño en la que se suelta. */
-export type Destino = { propietario: Propietario; equipar?: Equipado; posicion?: number };
+/**
+ * Adónde va un objeto. `posicion` es la celda de la rejilla del dueño (o de la bolsa) en la que se suelta.
+ * Con `dentroDe` va a esa bolsa, y su dueño pasa a ser el de la bolsa sea cual sea `propietario`.
+ */
+export type Destino = { propietario: Propietario; equipar?: Equipado; posicion?: number; dentroDe?: string };
+
+/** El destino con el dueño real: el de la bolsa, si va a una. */
+export function resolverDestino(e: Estado, d: Destino): Destino {
+  if (!d.dentroDe) return d;
+  const b = e.objetos.find((x) => x.id === d.dentroDe);
+  return b ? { ...d, propietario: b.propietario, equipar: undefined } : d;
+}
+
+/** Por qué no puede entrar un objeto en una bolsa (o null si puede). */
+export function motivoNoCabe(e: Estado, o: Objeto, bolsaId: string): string | null {
+  const b = e.objetos.find((x) => x.id === bolsaId);
+  if (!b || !b.contenedor) return 'Esa bolsa ya no existe';
+  if (b.id === o.id) return 'Una bolsa no puede ir dentro de sí misma';
+  if (o.contenedor) return 'No se puede meter una bolsa dentro de otra';
+  if (b.dentroDe) return 'Esa bolsa está dentro de otra';
+  const cap = b.contenedor.capacidad;
+  if (cap && o.dentroDe !== b.id) {
+    const dentro = contenidoDe(e, b.id);
+    if (dentro.length >= cap && !dentro.some((x) => apilables(x, { ...o, dentroDe: b.id }))) return `${b.nombre} está llena (${dentro.length}/${cap})`;
+  }
+  return null;
+}
+
+/** Lo que suma un objeto (con su contenido si es una bolsa) a la carga de quien lo lleva, puesto en `dentroDe`. */
+function aporteKg(e: Estado, o: Objeto, n: number, dentroDe: string | undefined) {
+  if (dentroDe && e.objetos.find((x) => x.id === dentroDe)?.contenedor?.magica) return 0;
+  return pesoObjeto(o, n) + (o.contenedor ? pesoContenidoCargaKg(e, o) : 0);
+}
 
 export type Validacion =
   | { ok: true; pesoNuevo?: number; max?: number }
@@ -236,11 +298,16 @@ const [entero, unDecimal, dosDecimales] = [formato(0), formato(1), formato(2)];
 const fmtKg = (n: number) => unDecimal.format(n);
 const fmtNum = (n: number) => (Number.isInteger(n) ? entero : dosDecimales).format(n);
 
-export function validarMovimiento(e: Estado, objetoId: string, destino: Destino, cantidad?: number): Validacion {
+export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino, cantidad?: number): Validacion {
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!o) return { ok: false, motivo: 'El objeto ya no existe' };
   const n = cantidad ?? o.cantidad;
   if (n < 1 || n > o.cantidad) return { ok: false, motivo: 'Cantidad no válida' };
+  if (destino0.dentroDe) {
+    const motivo = motivoNoCabe(e, o, destino0.dentroDe);
+    if (motivo) return { ok: false, motivo };
+  }
+  const destino = resolverDestino(e, destino0);
 
   if (destino.equipar) {
     if (destino.propietario.tipo !== 'personaje') return { ok: false, motivo: 'El alijo no tiene equipo' };
@@ -263,9 +330,12 @@ export function validarMovimiento(e: Estado, objetoId: string, destino: Destino,
     if (!p) return { ok: false, motivo: 'El personaje ya no existe' };
     const max = cargaMaxDe(e, p);
     const actual = pesoPersonajeKg(e, p);
-    const anade = mismoPropietario(o.propietario, destino.propietario) ? 0 : pesoObjeto(o, n);
+    // Dentro de lo suyo solo cambia algo al meter o sacar de una bolsa mágica
+    const dentro = destino.equipar ? undefined : destino.dentroDe;
+    const llega = aporteKg(e, o, n, dentro);
+    const anade = mismoPropietario(o.propietario, destino.propietario) ? llega - aporteKg(e, o, n, o.dentroDe) : llega;
     const pesoNuevo = actual + anade;
-    if (pesoNuevo > max + 1e-9) {
+    if (anade > 1e-9 && pesoNuevo > max + 1e-9) {
       return { ok: false, motivo: `Sobrepeso: ${fmtKg(pesoNuevo)} kg supera su máximo de ${max} kg`, pesoNuevo, max };
     }
     return { ok: true, pesoNuevo, max };
@@ -273,9 +343,11 @@ export function validarMovimiento(e: Estado, objetoId: string, destino: Destino,
   return { ok: true };
 }
 
-const apilables = (a: Objeto, b: Objeto) =>
+/** Dos pilas que se pueden juntar: el mismo objeto, en el mismo sitio, sin equipar ni sintonizar. Las bolsas nunca. */
+export const apilables = (a: Objeto, b: Objeto) =>
   a.id !== b.id && a.nombre === b.nombre && a.rareza === b.rareza && a.icono === b.icono &&
-  !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado;
+  !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado && !a.contenedor && !b.contenedor &&
+  (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null);
 
 let contador = 0;
 export const nuevoId = (prefijo: string) => `${prefijo}-${Date.now().toString(36)}-${(contador++).toString(36)}`;
@@ -315,10 +387,14 @@ export function rejilla<T extends { posicion?: number }>(lista: T[], minimo: num
   return celdas;
 }
 
-/** Fija la posición actual de todo lo que tiene un dueño en la mano, para poder mover uno sin descolocar al resto. */
-function fijarPosiciones(objetos: Objeto[], p: Propietario): Objeto[] {
+/** Está en la rejilla de ese dueño (la principal, o la de la bolsa `dentroDe`). */
+export const enRejilla = (o: Objeto, p: Propietario, dentroDe?: string) =>
+  esDe(o, p) && !o.equipadoEn && (o.dentroDe ?? undefined) === (dentroDe ?? undefined);
+
+/** Fija la posición actual de todo lo que hay en una rejilla, para poder mover uno sin descolocar al resto. */
+function fijarPosiciones(objetos: Objeto[], p: Propietario, dentroDe?: string): Objeto[] {
   const donde = new Map<string, number>();
-  rejilla(objetos.filter((o) => esDe(o, p) && !o.equipadoEn), 0, 1).forEach((o, i) => o && donde.set(o.id, i));
+  rejilla(objetos.filter((o) => enRejilla(o, p, dentroDe)), 0, 1).forEach((o, i) => o && donde.set(o.id, i));
   return objetos.map((o) => (donde.has(o.id) ? { ...o, posicion: donde.get(o.id) } : o));
 }
 
@@ -329,12 +405,15 @@ function fijarPosiciones(objetos: Objeto[], p: Propietario): Objeto[] {
  * no, busca hueco. Si se equipa en una ranura ocupada, lo que había vuelve al inventario del mismo
  * personaje. Cambiar de dueño quita la sintonización.
  */
-export function moverObjeto(e: Estado, objetoId: string, destino: Destino, actor: string, cantidad?: number): Estado {
-  const v = validarMovimiento(e, objetoId, destino, cantidad);
+export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, actor: string, cantidad?: number): Estado {
+  const v = validarMovimiento(e, objetoId, destino0, cantidad);
   if (!v.ok) throw new Error(v.motivo);
+  const destino = resolverDestino(e, destino0);
   const o = e.objetos.find((x) => x.id === objetoId)!;
   const n = cantidad ?? o.cantidad;
   const cambiaDueno = !mismoPropietario(o.propietario, destino.propietario);
+  const dentro = destino.equipar ? undefined : destino.dentroDe;
+  const cambiaSitio = (o.dentroDe ?? undefined) !== dentro;
   const pos = destino.equipar ? undefined : destino.posicion;
   let objetos = e.objetos.slice();
 
@@ -352,12 +431,12 @@ export function moverObjeto(e: Estado, objetoId: string, destino: Destino, actor
     }
   }
 
-  if (pos !== undefined) objetos = fijarPosiciones(objetos, destino.propietario);
+  if (pos !== undefined) objetos = fijarPosiciones(objetos, destino.propietario, dentro);
   const d = objetos.find((x) => x.id === objetoId)!;
-  const ocupante = pos === undefined ? undefined : objetos.find((x) => x.id !== d.id && esDe(x, destino.propietario) && !x.equipadoEn && x.posicion === pos);
+  const ocupante = pos === undefined ? undefined : objetos.find((x) => x.id !== d.id && enRejilla(x, destino.propietario, dentro) && x.posicion === pos);
   const entera = n === d.cantidad;
   // Soltarlo donde ya estaba no cambia nada
-  if (!cambiaDueno && !destino.equipar && !d.equipadoEn && (pos === undefined || (d.posicion === pos && entera))) return e;
+  if (!cambiaDueno && !cambiaSitio && !destino.equipar && !d.equipadoEn && (pos === undefined || (d.posicion === pos && entera))) return e;
 
   const movido: Objeto = {
     ...d,
@@ -368,6 +447,8 @@ export function moverObjeto(e: Estado, objetoId: string, destino: Destino, actor
     sintonizado: cambiaDueno ? false : d.sintonizado && !!destino.equipar,
     posicion: pos,
   };
+  if (dentro) movido.dentroDe = dentro;
+  else delete movido.dentroDe;
 
   objetos = entera
     ? objetos.filter((x) => x.id !== d.id)
@@ -377,17 +458,22 @@ export function moverObjeto(e: Estado, objetoId: string, destino: Destino, actor
   if (!movido.equipadoEn) {
     pila = pos !== undefined
       ? (ocupante && apilables(ocupante, movido) ? ocupante : undefined)
-      : objetos.find((x) => esDe(x, destino.propietario) && apilables(x, movido));
+      : objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
   }
   if (pila) {
     objetos = objetos.map((x) => (x.id === pila!.id ? { ...x, cantidad: x.cantidad + n } : x));
   } else {
     if (ocupante) {
       // Se cambian de sitio si su dueño mueve la pila entera; si no, lo nuevo busca hueco
-      if (!cambiaDueno && !d.equipadoEn && entera) objetos = objetos.map((x) => (x.id === ocupante.id ? { ...x, posicion: d.posicion } : x));
+      if (!cambiaDueno && !cambiaSitio && !d.equipadoEn && entera) objetos = objetos.map((x) => (x.id === ocupante.id ? { ...x, posicion: d.posicion } : x));
       else movido.posicion = undefined;
     }
     objetos = [...objetos, movido];
+  }
+
+  // Una bolsa se lleva todo lo que tiene dentro
+  if (cambiaDueno && o.contenedor) {
+    objetos = objetos.map((x) => (x.dentroDe === o.id ? { ...x, propietario: destino.propietario, equipadoEn: null, sintonizado: false } : x));
   }
 
   const movimientos = cambiaDueno ? anotarMovimiento(e, { ...o, id: pila?.id ?? movido.id }, n, o.propietario, destino.propietario, actor) : e.movimientos;
@@ -402,10 +488,14 @@ export const ORDENES: { id: OrdenInventario; texto: string }[] = [
 ];
 
 
-/** Junta las pilas iguales del inventario (lo no equipado) de un dueño y las coloca en orden desde la primera celda. */
-export function ordenarInventario(e: Estado, p: Propietario, orden: OrdenInventario): Estado {
+/**
+ * Junta las pilas iguales del inventario (lo no equipado) de un dueño, o de una de sus bolsas con `dentroDe`,
+ * y las coloca en orden desde la primera celda.
+ */
+export function ordenarInventario(e: Estado, p0: Propietario, orden: OrdenInventario, dentroDe?: string): Estado {
+  const p = dentroDe ? (e.objetos.find((x) => x.id === dentroDe)?.propietario ?? p0) : p0;
   const pilas: Objeto[] = [];
-  for (const o of e.objetos.filter((x) => esDe(x, p) && !x.equipadoEn)) {
+  for (const o of e.objetos.filter((x) => enRejilla(x, p, dentroDe))) {
     const igual = pilas.find((x) => apilables(x, o));
     if (igual) igual.cantidad += o.cantidad;
     else pilas.push({ ...o });
@@ -423,7 +513,7 @@ export function ordenarInventario(e: Estado, p: Propietario, orden: OrdenInventa
   const quedan = new Map(pilas.map((o) => [o.id, o]));
   return {
     ...e,
-    objetos: e.objetos.filter((o) => !(esDe(o, p) && !o.equipadoEn) || quedan.has(o.id)).map((o) => quedan.get(o.id) ?? o),
+    objetos: e.objetos.filter((o) => !enRejilla(o, p, dentroDe) || quedan.has(o.id)).map((o) => quedan.get(o.id) ?? o),
   };
 }
 

@@ -176,6 +176,21 @@ export interface TiradaUso {
   efecto: EfectoTirada;
 }
 
+/**
+ * Lo que hace de un objeto una bolsa, alforja o cofre pequeño: ocupa una casilla y guarda otros objetos en
+ * su propia rejilla (los de dentro llevan `dentroDe` con su id). Una bolsa no puede ir dentro de otra.
+ */
+export interface DatosContenedor {
+  /** Color del borde de su casilla, para reconocerla de un vistazo. */
+  color?: string;
+  /** Cuántas casillas tiene como máximo; sin él, no tiene límite. */
+  capacidad?: number;
+  /** Bolsa mágica (de contención): lo de dentro no pesa, o pesa siempre `pesoFijoKg`. */
+  magica?: boolean;
+  /** Solo en la mágica: peso fijo del contenido (0 o vacío = no pesa). */
+  pesoFijoKg?: number;
+}
+
 export interface Objeto {
   id: string;
   nombre: string;
@@ -231,8 +246,16 @@ export interface Objeto {
   creadoPor?: string;
   /** Ficha de la biblioteca de la que sale (biblioteca.ts). */
   fichaId?: string;
-  /** Celda que ocupa en la rejilla de su dueño; sin ella, va al primer hueco. */
+  /** Celda que ocupa en la rejilla de su dueño (o de su bolsa); sin ella, va al primer hueco. */
   posicion?: number;
+  /** Es una bolsa: guarda otros objetos. */
+  contenedor?: DatosContenedor;
+  /** Id de la bolsa en la que está. Tiene el mismo dueño que la bolsa y nunca es otra bolsa. */
+  dentroDe?: string;
+  /** Bolsa privada: id del personaje cuyo jugador es el único que ve lo que hay dentro. */
+  privadaPara?: string;
+  /** Oculto en la biblioteca: id del personaje cuyo jugador es el único que lo ve allí. */
+  ocultoPara?: string;
 }
 
 /** Campos que describen un objeto y no dependen de quién lo tiene ni cuántos hay: lo que guarda la biblioteca. */
@@ -240,7 +263,7 @@ export const CAMPOS_FICHA = [
   'nombre', 'imagenUrl', 'icono', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
   'ranuraEquipo', 'funcionaSinEquipar', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
   'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'danosExtra', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
-  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad',
+  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor',
 ] as const;
 
 export type DatosFicha = Pick<Objeto, (typeof CAMPOS_FICHA)[number]>;
@@ -253,6 +276,8 @@ export interface FichaObjeto extends DatosFicha {
   creadaPor?: string;
   /** Quién lo tenía la última vez que alguien lo llevaba: «Murdok», «Alijo de la party». */
   ultimoDueno?: string;
+  /** Oculta: solo la ve en la biblioteca el jugador de este personaje. */
+  ocultaPara?: string;
 }
 
 // ── Bestiario ──────────────────────────────────────────────────────

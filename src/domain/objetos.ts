@@ -1,7 +1,8 @@
 // Alta, edición y borrado de objetos, y la migración de lo guardado cuando cambia el modelo.
 
 import { parsearFormula } from './dados';
-import { anotarMovimiento, cargaMaxDe, fmtKg, mismoPropietario, nuevoId, pesoObjeto, pesoPersonajeKg, primerNombre, saciedadDesde100 } from './reglas';
+import { eliminarConContenido, repararContenedores, type QueHacerContenido } from './contenedores';
+import { anotarMovimiento, cargaMaxDe, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, saciedadDesde100 } from './reglas';
 import type { Estado, Modificador, Objeto, TipoObjeto } from './tipos';
 
 /** Deduce el tipo de formulario de un objeto antiguo que no lo tiene guardado. */
@@ -27,17 +28,48 @@ export function validarObjeto(e: Estado, o: Objeto): string | null {
   if (o.pesoKg < 0 || o.valorPo < 0) return 'El peso y el valor no pueden ser negativos';
   if (o.categoria === 'Comida' && (o.saciedad == null || o.saciedad < 0)) return 'Indica cuánta saciedad llena';
   if (o.tiradaUso?.formula.trim() && !parsearFormula(o.tiradaUso.formula)) return 'La tirada al usarlo no se entiende: escribe dados como 2d6+2 (d4, d6, d8, d10, d12, d20 o d100)';
+  const antes = e.objetos.find((x) => x.id === o.id);
+  if (o.contenedor) {
+    if (o.dentroDe && antes?.dentroDe === o.dentroDe) return 'Está dentro de una bolsa: sácalo antes de convertirlo en contenedor (una bolsa no puede ir dentro de otra)';
+    if (o.contenedor.capacidad != null && !(o.contenedor.capacidad >= 1)) return 'La capacidad tiene que ser 1 o más (o déjala vacía)';
+    if (o.contenedor.capacidad && antes && contenidoDe(e, o.id).length > o.contenedor.capacidad) return `Ya lleva ${contenidoDe(e, o.id).length} objetos dentro: la capacidad no puede ser menor`;
+    if ((o.contenedor.pesoFijoKg ?? 0) < 0) return 'El peso fijo no puede ser negativo';
+  }
+  // Creado directamente dentro de una bolsa
+  if (o.dentroDe && !antes) {
+    const motivo = motivoNoCabe(e, { ...o, dentroDe: undefined }, o.dentroDe);
+    if (motivo) return motivo;
+  }
   if (o.propietario.tipo === 'personaje') {
     const pid = o.propietario.id;
     const p = e.personajes.find((x) => x.id === pid);
     if (!p) return 'El personaje ya no existe';
-    const antes = e.objetos.find((x) => x.id === o.id);
-    const yaLoTenia = antes && mismoPropietario(antes.propietario, o.propietario) ? pesoObjeto(antes) : 0;
-    const peso = pesoPersonajeKg(e, p) - yaLoTenia + pesoObjeto(o);
+    const despues = { ...e, objetos: conObjeto(e, { ...o, id: o.id || '(nuevo)' }) };
+    const peso = pesoPersonajeKg(despues, p);
     const max = cargaMaxDe(e, p);
-    if (peso > max + 1e-9) return `Sobrepeso: ${primerNombre(p.nombre)} llevaría ${fmtKg(peso)} kg de un máximo de ${max} kg`;
+    // Solo se frena si sube: quien ya va sobrecargado puede seguir editando lo suyo
+    if (peso > max + 1e-9 && peso > pesoPersonajeKg(e, p) + 1e-9) return `Sobrepeso: ${primerNombre(p.nombre)} llevaría ${fmtKg(peso)} kg de un máximo de ${max} kg`;
   }
   return null;
+}
+
+/**
+ * La lista de objetos con este ya guardado: si es una bolsa que cambia de dueño, lo de dentro se va con ella;
+ * si deja de ser una bolsa, lo de dentro queda suelto en la rejilla de su dueño.
+ */
+function conObjeto(e: Estado, o: Objeto): Objeto[] {
+  const antes = e.objetos.find((x) => x.id === o.id);
+  let objetos = antes ? e.objetos.map((x) => (x.id === o.id ? o : x)) : [...e.objetos, o];
+  if (antes?.contenedor) {
+    const sigue = !!o.contenedor;
+    const cambiaDueno = !mismoPropietario(antes.propietario, o.propietario);
+    objetos = objetos.map((x) => {
+      if (x.dentroDe !== o.id) return x;
+      if (!sigue) return { ...x, dentroDe: undefined, posicion: undefined };
+      return cambiaDueno ? { ...x, propietario: o.propietario, equipadoEn: null, sintonizado: false } : x;
+    });
+  }
+  return objetos;
 }
 
 /** Quita lo que no aplica al tipo para no guardar restos de otro formulario. */
@@ -56,12 +88,28 @@ export function limpiar(o: Objeto): Objeto {
   if (r.tiradaUso && !r.tiradaUso.formula.trim()) delete r.tiradaUso;
   if (r.alUsar && !r.alUsar.nombre.trim()) delete r.alUsar;
   if (r.otrasPropiedades) r.otrasPropiedades = r.otrasPropiedades.map((x) => x.trim()).filter(Boolean);
+  if (r.contenedor) {
+    // Una bolsa es siempre una sola: no se apila ni se divide
+    r.cantidad = 1;
+    const c = { ...r.contenedor };
+    if (!c.capacidad) delete c.capacidad;
+    if (!c.magica) delete c.pesoFijoKg;
+    if (!c.magica) delete c.magica;
+    if (!c.color) delete c.color;
+    r.contenedor = c;
+  } else {
+    delete r.contenedor;
+    delete r.privadaPara;
+  }
+  if (!r.privadaPara) delete r.privadaPara;
+  if (!r.ocultoPara) delete r.ocultoPara;
+  if (!r.dentroDe) delete r.dentroDe;
   return r;
 }
 
 export function crearObjeto(e: Estado, datos: Objeto, actor: string): Estado {
   const o = limpiar({ ...datos, id: nuevoId('o'), equipadoEn: null, sintonizado: false, creadoPor: actor });
-  return { ...e, objetos: [...e.objetos, o] };
+  return repararContenedores({ ...e, objetos: [...e.objetos, o] });
 }
 
 /**
@@ -75,14 +123,15 @@ export function editarObjeto(e: Estado, datos: Objeto, actor: string): Estado {
   const cambiaDueno = !mismoPropietario(antes.propietario, o.propietario);
   if (cambiaDueno || (o.equipadoEn && o.equipadoEn.ranura !== o.ranuraEquipo)) o = { ...o, equipadoEn: null };
   if (cambiaDueno) o = { ...o, sintonizado: false };
-  return {
+  return repararContenedores({
     ...e,
-    objetos: e.objetos.map((x) => (x.id === o.id ? o : x)),
+    objetos: conObjeto(e, o),
     movimientos: cambiaDueno ? anotarMovimiento(e, o, o.cantidad, antes.propietario, o.propietario, actor) : e.movimientos,
-  };
+  });
 }
 
-export const eliminarObjeto = (e: Estado, id: string): Estado => ({ ...e, objetos: e.objetos.filter((o) => o.id !== id) });
+/** Borra un objeto; si es una bolsa, lo de dentro se saca a la rejilla de su dueño o se borra con ella. */
+export const eliminarObjeto = (e: Estado, id: string, contenido: QueHacerContenido = 'vaciar'): Estado => eliminarConContenido(e, id, contenido);
 
 /** Hasta la versión 5 la velocidad iba en metros; 1,5 m son 5 pies. */
 const pies = (metros: number) => Math.round(metros / 0.3);
@@ -111,7 +160,7 @@ const saciedadDe0a7 = (e: Estado): Estado => ({
 });
 
 /** Versión del modelo de datos; al subirla, `migrar` pone al día lo guardado. */
-export const VERSION_MODELO = 5;
+export const VERSION_MODELO = 6;
 
 /** Pone al día un estado guardado con un modelo anterior; solo cambia el formato, nunca el contenido. */
 export function migrar(original: Estado): Estado {
@@ -120,7 +169,8 @@ export function migrar(original: Estado): Estado {
   let e = original;
   if (version < 3) e = saciedadDe0a7(e);
   if (version < 5) e = velocidadEnPies(e);
-  return { ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) };
+  // La 6 añade bolsas (contenedor, dentroDe, privadaPara, ocultoPara): todo es opcional y lo anterior vale tal cual
+  return repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) });
 }
 
 /** Una party sin nadie: así empieza un navegador nuevo. */

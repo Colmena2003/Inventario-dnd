@@ -38,14 +38,14 @@ export function registrarEnBiblioteca(e: Estado, objetoId: string, ahora = Date.
   let id = f?.id;
   if (!f) {
     id = nuevoId('f');
-    biblioteca = [...lista, { ...datosFicha(o), id, creada: ahora, actualizada: ahora, creadaPor: o.creadoPor, ultimoDueno: dueno }];
+    biblioteca = [...lista, { ...datosFicha(o), id, creada: ahora, actualizada: ahora, creadaPor: o.creadoPor, ultimoDueno: dueno, ...(o.ocultoPara ? { ocultaPara: o.ocultoPara } : {}) }];
   } else {
     // Un objeto de otra ficha con el mismo nombre solo completa lo que a la ficha le falte
     const datos = o.fichaId === f.id ? datosFicha(o) : { ...datosFicha(f), ...datosFicha(o) };
     const cambia = !iguales(f, datos);
     if (cambia || f.ultimoDueno !== dueno) {
       biblioteca = lista.map((x) => (x.id === f.id
-        ? { id: x.id, creada: x.creada, creadaPor: x.creadaPor, ...datos, actualizada: cambia ? ahora : x.actualizada, ultimoDueno: dueno }
+        ? { id: x.id, creada: x.creada, creadaPor: x.creadaPor, ...datos, actualizada: cambia ? ahora : x.actualizada, ultimoDueno: dueno, ...(x.ocultaPara ? { ocultaPara: x.ocultaPara } : {}) }
         : x));
     }
   }
@@ -63,6 +63,19 @@ export function sincronizarBiblioteca(e: Estado, ahora = Date.now()): Estado {
     if (!o.fichaId || !(r.biblioteca ?? []).some((f) => f.id === o.fichaId)) r = registrarEnBiblioteca(r, o.id, ahora);
   }
   const lista = r.biblioteca ?? [];
+  // Oculto o visible lo decide la ficha: los objetos que salen de ella lo copian
+  const ocultas = new Map(lista.map((f) => [f.id, f.ocultaPara]));
+  if (r.objetos.some((o) => o.fichaId && ocultas.has(o.fichaId) && ocultas.get(o.fichaId) !== o.ocultoPara)) {
+    r = {
+      ...r,
+      objetos: r.objetos.map((o) => {
+        if (!o.fichaId || !ocultas.has(o.fichaId) || ocultas.get(o.fichaId) === o.ocultoPara) return o;
+        const { ocultoPara: _x, ...resto } = o;
+        const para = ocultas.get(o.fichaId);
+        return para ? { ...resto, ocultoPara: para } : resto;
+      }),
+    };
+  }
   let cambia = false;
   const biblioteca = lista.map((f) => {
     const alguno = r.objetos.find((o) => o.fichaId === f.id);
@@ -83,6 +96,7 @@ export function recuperarFicha(e: Estado, fichaId: string, propietario: Propieta
   if (!Number.isInteger(cantidad) || cantidad < 1) return { ok: false, motivo: 'La cantidad tiene que ser un número entero mayor que 0' };
   const datos: Objeto = {
     ...(datosFicha(f) as Objeto), id: '', cantidad, propietario, equipadoEn: null, cargas: f.cargasMax, fichaId,
+    ...(f.ocultaPara ? { ocultoPara: f.ocultaPara } : {}),
   };
   const motivo = validarObjeto(e, datos);
   if (motivo) return { ok: false, motivo };
