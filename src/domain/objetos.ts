@@ -4,7 +4,7 @@ import { parsearFormula } from './dados';
 import { eliminarConContenido, repararContenedores, type QueHacerContenido } from './contenedores';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
 import { recordsDesdeRegistro } from './records';
-import { anotarMovimiento, cargaMaxDe, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, saciedadDesde100 } from './reglas';
+import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, saciedadDesde100 } from './reglas';
 import type { Estado, Modificador, Objeto, TipoObjeto } from './tipos';
 
 /** Deduce el tipo de formulario de un objeto antiguo que no lo tiene guardado. */
@@ -31,6 +31,10 @@ export function validarObjeto(e: Estado, o: Objeto): string | null {
   if (o.categoria === 'Comida' && (o.saciedad == null || o.saciedad < 0)) return 'Indica cuánta saciedad llena';
   if (o.tiradaUso?.formula.trim() && !parsearFormula(o.tiradaUso.formula)) return 'La tirada al usarlo no se entiende: escribe dados como 2d6+2 (d4, d6, d8, d10, d12, d20 o d100)';
   const antes = e.objetos.find((x) => x.id === o.id);
+  // Un objeto maldito equipado no cambia de dueño ni de ranura (eso lo desequiparía)
+  if (antes && atrapado(antes) && o.maldito) {
+    if (!mismoPropietario(antes.propietario, o.propietario) || o.ranuraEquipo !== antes.ranuraEquipo) return motivoMaldito(antes);
+  }
   if (o.contenedor) {
     if (o.dentroDe && antes?.dentroDe === o.dentroDe) return 'Está dentro de una bolsa: sácalo antes de convertirlo en contenedor (una bolsa no puede ir dentro de otra)';
     if (o.contenedor.capacidad != null && !(o.contenedor.capacidad >= 1)) return 'La capacidad tiene que ser 1 o más (o déjala vacía)';
@@ -186,4 +190,25 @@ export function estadoVacio(): Estado {
     party: { id: 'party-1', nombre: 'La Compañía', tesoro: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 } },
     personajes: [], objetos: [], movimientos: [],
   };
+}
+
+/** Más unidades de las que tiene sentido teclear de una vez. */
+export const CANTIDAD_MAX = 9999;
+
+/**
+ * Cambia cuántas unidades hay de un objeto (mínimo 1: para quitarlo del todo se elimina). Una bolsa es siempre
+ * una sola; si sube el peso de un personaje, no puede pasarse de su carga máxima.
+ */
+export function cambiarCantidad(e: Estado, id: string, cantidad: number): Estado {
+  const o = e.objetos.find((x) => x.id === id);
+  if (!o) throw new Error('El objeto ya no existe');
+  if (o.contenedor) throw new Error('Una bolsa es siempre una sola');
+  const n = Math.max(1, Math.min(CANTIDAD_MAX, Math.floor(cantidad)));
+  if (!Number.isFinite(n)) throw new Error('Cantidad no válida');
+  if (n === o.cantidad) return e;
+  if (n > o.cantidad) {
+    const motivo = validarObjeto(e, { ...o, cantidad: n });
+    if (motivo) throw new Error(motivo);
+  }
+  return { ...e, objetos: e.objetos.map((x) => (x.id === id ? { ...x, cantidad: n } : x)) };
 }

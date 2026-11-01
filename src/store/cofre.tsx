@@ -19,10 +19,10 @@ import { cancelarPeticion, pedirObjeto, resolverPeticion } from '../domain/petic
 import { sumarTirada, sumarUso } from '../domain/records';
 import { actorDe, motivoSinPermiso, rolDesdeActor, rolValido, soloMirar, type Rol } from '../domain/roles';
 import { anotar, crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada, vaciarRegistro } from '../domain/registro';
-import { crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
+import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
 import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from '../domain/personajes';
 import {
-  alternarSintonia, cambiarSaciedad, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
+  alternarSintonia, atrapado, cambiarSaciedad, motivoMaldito, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
   nuevoId, type OrdenInventario, personajeDelJugador, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
 } from '../domain/reglas';
 import { aplicarMonedas, type Cambio, type ResultadoMonedas } from '../domain/monedas';
@@ -121,6 +121,8 @@ interface Cofre {
   /** Acepta o rechaza una petición (el jugador del dueño o el DM). */
   resolverPeticion: (id: string, aceptar: boolean) => string | null;
   cancelarPeticion: (id: string) => void;
+  /** Cambia cuántas unidades hay de un objeto (mínimo 1). Devuelve el motivo si no se puede. */
+  cantidad: (objetoId: string, nueva: number) => string | null;
   /**
    * Pone a cero los récords: los de un personaje (su jugador o el DM; los del DM, solo el DM) o, sin
    * `quien`, los de toda la party (solo el DM).
@@ -381,6 +383,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     // Editar lo de otro no; crear algo para otro sí (es un regalo)
     const permiso = sinPermiso(nuevo ? {} : { objeto: objetoDe(o.id) ?? o });
     if (permiso) return permiso;
+    // Maldecir o levantar una maldición es cosa del DM
+    if (!!o.maldito !== !!objetoDe(o.id)?.maldito && rol?.tipo !== 'dm') return 'Solo el DM puede maldecir un objeto o levantar su maldición';
     const motivo = validarObjeto(estado, o);
     if (motivo) return motivo;
     const antes = estado.objetos.find((x) => x.id === o.id);
@@ -394,10 +398,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, o.ocultoPara ?? null) : conFicha;
     });
     return null;
-  }, [estado, quien, cambiar, sinPermiso, objetoDe]);
+  }, [estado, quien, cambiar, sinPermiso, objetoDe, rol]);
 
   const eliminar = useCallback((id: string, contenido?: QueHacerContenido) => {
     if (negar({ objeto: objetoDe(id) })) return;
+    const o = objetoDe(id);
+    if (atrapado(o)) { avisarPermiso(motivoMaldito(o!)); return; }
     cambiar((e) => eliminarObjeto(e, id, contenido));
   }, [cambiar, negar, objetoDe]);
 
@@ -586,6 +592,15 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   }, [estado, quien, cambiar, sinPermiso]);
 
   const cancelarPet = useCallback((id: string) => cambiar((e) => cancelarPeticion(e, id)), [cambiar]);
+  const cantidad = useCallback((objetoId: string, nueva: number) => {
+    const o = objetoDe(objetoId);
+    const sin = sinPermiso({ objeto: o });
+    if (sin) return sin;
+    try { cambiarCantidad(estado, objetoId, nueva); } catch (err) { return (err as Error).message; }
+    cambiar((e) => cambiarCantidad(e, objetoId, nueva));
+    return null;
+  }, [estado, cambiar, sinPermiso, objetoDe]);
+
   const reiniciarRecords = useCallback((quien?: string) => {
     if (!quien || quien === QUIEN_DM) {
       if (rol?.tipo !== 'dm') { avisarPermiso(quien ? 'Solo el DM limpia sus récords' : 'Solo el DM limpia los récords de toda la party'); return; }
@@ -663,7 +678,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   const valor = useMemo(
     () => ({
-      estado, actor, rol, setRol, sinPermiso, pedir, resolverPeticion: resolverPet, cancelarPeticion: cancelarPet, reiniciarRecords, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto,
+      estado, actor, rol, setRol, sinPermiso, pedir, resolverPeticion: resolverPet, cancelarPeticion: cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto,
       eliminarObjeto: eliminar, usar, comer, cambiarSaciedad: saciedad, descansar, aplicarEfecto: efecto,
       quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, gastarEspacio: espacio, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
@@ -671,7 +686,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
     }),
-    [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
+    [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab],

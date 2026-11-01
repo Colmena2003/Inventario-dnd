@@ -18,6 +18,7 @@ import { useFiltros } from './filtrosCtx';
 import { UI, type ClaveIcono } from './iconos';
 import { useMenuContextual, type OpcionMenu } from './Menu';
 import { useBolsas } from './bolsasCtx';
+import { bajoRaton, Contador } from './Contador';
 import { CANDADO, type InfoBolsa, Ranura } from './piezas';
 import { useTooltip } from './Tooltip';
 
@@ -26,7 +27,7 @@ const ESPERA_DOBLE = 230;
 
 /** Opciones del clic derecho en un objeto: ver, editar, usar, sintonizar, dárselo a otro o eliminarlo. */
 function useMenuObjeto() {
-  const { estado, actor, rol, mover, pedir, usar, eliminarObjeto, vaciarBolsa, privada, ocultar } = useCofre();
+  const { estado, actor, rol, mover, pedir, usar, eliminarObjeto, vaciarBolsa, privada, ocultar, guardarObjeto } = useCofre();
   const abrir = useMenuContextual();
   const editor = useEditor();
   const detalle = useDetalle();
@@ -81,6 +82,8 @@ function useMenuObjeto() {
       { texto: 'Ver ficha', icono: UI.lupa, onClick: () => detalle.verObjeto(o) },
       { texto: 'Editar objeto', icono: UI.lapiz, onClick: () => editor.editar(o) },
     );
+    // Sumar o quitar unidades sin abrir el editor (las bolsas son siempre una)
+    if (!o.contenedor) opciones.push({ nodo: <Contador objetoId={o.id} /> });
     if (dentro) opciones.push({ texto: `Sacar de ${dentro.nombre}`, icono: UI.flecha, onClick: () => dar(dentro.propietario) });
     if (o.contenedor && ve) {
       opciones.push({ texto: `Vaciar bolsa${n ? ` (${n})` : ''}`, icono: UI.flecha, desactivada: !n, onClick: () => resultado(vaciarBolsa(o.id), `${o.nombre} vaciada`) });
@@ -104,6 +107,11 @@ function useMenuObjeto() {
     }
     if (o.requiereSintonizacion && o.propietario.tipo === 'personaje') {
       opciones.push({ texto: o.sintonizado ? 'Quitar sintonización' : 'Sintonizar', icono: UI.check, onClick: () => sintonia(o) });
+    }
+    if (rol?.tipo === 'dm') {
+      opciones.push(o.maldito
+        ? { texto: 'Levantar la maldición', icono: UI.calavera, onClick: () => { const m = guardarObjeto({ ...o, maldito: undefined }, false); avisar(m ?? `${o.nombre} ya no está maldito`, !!m); } }
+        : { texto: 'Maldecir', icono: UI.calavera, onClick: () => { const m = guardarObjeto({ ...o, maldito: true }, false); avisar(m ?? `${o.nombre} está maldito: equipado no se podrá quitar`, !!m); } });
     }
     if (candidatas.length) {
       opciones.push({ titulo: 'Meter en' }, ...candidatas.map((b) => ({
@@ -148,9 +156,11 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
   const { arrastre, empezar } = useArrastre();
   const { mostrar, ocultar } = useTooltip();
   const { filtros } = useFiltros();
-  const { estado, actor, mover } = useCofre();
+  const { estado, actor, rol, mover } = useCofre();
   const detalle = useDetalle();
   const menu = useMenuObjeto();
+  // La maldición se ve al llevarlo equipado; el DM la ve siempre
+  const marcaMaldito = (o: Objeto) => (o.maldito && (o.equipadoEn || rol?.tipo === 'dm') ? ' maldito' : '');
   const bolsas = useBolsas();
   const avisar = useAvisar();
   const espera = useRef(0);
@@ -198,8 +208,8 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
           else tocar();
         });
       },
-      onPointerEnter: (e: React.PointerEvent) => { if (!arrastre) mostrar(o, e.currentTarget); },
-      onPointerLeave: ocultar,
+      onPointerEnter: (e: React.PointerEvent) => { bajoRaton.id = o.id; if (!arrastre) mostrar(o, e.currentTarget); },
+      onPointerLeave: () => { if (bajoRaton.id === o.id) bajoRaton.id = null; ocultar(); },
       onDoubleClick: onDoble ? () => { window.clearTimeout(espera.current); onDoble(o); } : undefined,
       onContextMenu: (e: React.MouseEvent) => {
         e.preventDefault(); e.stopPropagation(); ocultar();
@@ -210,8 +220,8 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
     }),
     clase: (o: Objeto) => {
       if (arrastre?.objeto.id === o.id) return 'origin';
-      if (cumpleFiltros(o, filtros, busqueda)) return '';
-      return info(o)?.coincide ? '' : 'no';
+      if (cumpleFiltros(o, filtros, busqueda)) return marcaMaldito(o);
+      return (info(o)?.coincide ? '' : 'no') + marcaMaldito(o);
     },
   };
 }
