@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  aplicarMonedas, cambio, CERO, CLAVES, cuantas, escalar, NOMBRE_MONEDA, repartir, sumar, texto, vacia, VALOR_PC,
+  aplicarMonedas, cambio, CERO, cuantas, escalar, monedasActivas, NOMBRE_MONEDA, repartir, sumar, texto, vacia, VALOR_PC,
   type Cambio, type ClaveMoneda,
 } from '../domain/monedas';
 import { cargaMaxDe, fmtKg, pesoAlijoKg, pesoPersonajeKg, primerNombre, totalEnPo, tramoCarga } from '../domain/reglas';
@@ -48,6 +48,7 @@ function Mini({ etiqueta, d, onClick, disabled }: { etiqueta: string; d: string;
 function Tesoro({ avisar, onCambiar, onHistorial }: { avisar: Avisar; onCambiar: () => void; onHistorial: () => void }) {
   const { estado, monedas } = useCofre();
   const t = estado.party.tesoro;
+  const activas = monedasActivas(estado);
   const ajustar = (k: ClaveMoneda, n: number) => {
     const r = monedas([{ bolsa: 'tesoro', delta: solo(k, n) }], `${n > 0 ? 'Ingresó' : 'Retiró'} ${Math.abs(n)} ${k.toUpperCase()} ${n > 0 ? 'en' : 'del'} el tesoro común`);
     if (!r.ok) avisar(r.motivo, true);
@@ -60,7 +61,7 @@ function Tesoro({ avisar, onCambiar, onHistorial }: { avisar: Avisar; onCambiar:
         <span className="s">Fondo de la party · equivale a <b style={{ color: '#e8c46c' }}>{fmtPo(totalEnPo(t))} PO</b></span>
       </header>
       <div>
-        {CLAVES.map((k) => (
+        {activas.map((k) => (
           <div key={k} className="mon-fila">
             <Moneda {...MONEDA[k]} tam={38} />
             <div className="mon-n"><span>{NOMBRE_MONEDA[k]}</span><span>{EQUIVALE[k]}</span></div>
@@ -83,6 +84,7 @@ function Tesoro({ avisar, onCambiar, onHistorial }: { avisar: Avisar; onCambiar:
 function PorPersonaje({ onAjuste }: { onAjuste: (p: Personaje, modo: 'ingresar' | 'retirar') => void }) {
   const { estado } = useCofre();
   const total = estado.personajes.reduce((s, p) => sumar(s, p.monedas), estado.party.tesoro);
+  const activas = monedasActivas(estado);
   return (
     <section className="panel mon-tabla" aria-label="Monedas por personaje">
       <Esquinas solo="arriba" />
@@ -91,7 +93,7 @@ function PorPersonaje({ onAjuste }: { onAjuste: (p: Personaje, modo: 'ingresar' 
         <thead>
           <tr>
             <th style={{ textAlign: 'left', paddingLeft: 0 }}>Personaje</th>
-            {CLAVES.map((k) => <th key={k}>{k.toUpperCase()}</th>)}
+            {activas.map((k) => <th key={k}>{k.toUpperCase()}</th>)}
             <th>Total PO</th>
             <th style={{ width: 76 }}><span className="sr-only">Acciones</span></th>
           </tr>
@@ -107,7 +109,7 @@ function PorPersonaje({ onAjuste }: { onAjuste: (p: Personaje, modo: 'ingresar' 
                   <span>{p.nombre}</span>
                 </span>
               </td>
-              {CLAVES.map((k) => <td key={k} style={k === 'po' ? { color: '#e8c46c' } : undefined}>{fmtNum(p.monedas[k])}</td>)}
+              {activas.map((k) => <td key={k} style={k === 'po' ? { color: '#e8c46c' } : undefined}>{fmtNum(p.monedas[k])}</td>)}
               <td style={{ fontWeight: 700, color: 'var(--t-f2e6c8)' }}>{fmtPo(totalEnPo(p.monedas))}</td>
               <td>
                 <span className="mon-btns">
@@ -119,7 +121,7 @@ function PorPersonaje({ onAjuste }: { onAjuste: (p: Personaje, modo: 'ingresar' 
           ))}
           <tr className="mon-total">
             <td style={{ textAlign: 'left', paddingLeft: 0 }}>Party + tesoro</td>
-            {CLAVES.map((k) => <td key={k} style={k === 'po' ? { color: '#e8c46c' } : undefined}>{fmtNum(total[k])}</td>)}
+            {activas.map((k) => <td key={k} style={k === 'po' ? { color: '#e8c46c' } : undefined}>{fmtNum(total[k])}</td>)}
             <td style={{ fontWeight: 700, color: '#e8c46c' }}>{fmtPo(totalEnPo(total))}</td>
             <td />
           </tr>
@@ -133,9 +135,10 @@ function PorPersonaje({ onAjuste }: { onAjuste: (p: Personaje, modo: 'ingresar' 
 // ── Repartir botín ─────────────────────────────────────────────────
 
 function CamposMonedas({ valor, onChange, etiqueta }: { valor: TMonedas; onChange: (m: TMonedas) => void; etiqueta: string }) {
+  const activas = monedasActivas(useCofre().estado);
   return (
     <div className="mon-campos">
-      {CLAVES.map((k) => (
+      {activas.map((k) => (
         <label key={k}>
           <Moneda {...MONEDA[k]} tam={34} />
           <input
@@ -157,7 +160,7 @@ function Botin({ avisar }: { avisar: Avisar }) {
   const [convertir, setConvertir] = useState(false);
   const elegidos = estado.personajes.filter((p) => sel.includes(p.id));
   const n = elegidos.length;
-  const { cada, resto } = repartir(botin, n, convertir);
+  const { cada, resto } = repartir(botin, n, convertir, monedasActivas(estado));
   const kgCada = (cuantas(cada) / 50) * 0.45;
 
   const cambiosReparto: Cambio[] = [
@@ -330,8 +333,9 @@ function AjustePersonaje({ p, modo, avisar, onCerrar }: { p: Personaje; modo: 'i
 
 function CambiarMonedas({ avisar, onCerrar }: { avisar: Avisar; onCerrar: () => void }) {
   const { estado, monedas } = useCofre();
-  const [de, setDe] = useState<ClaveMoneda>('pc');
-  const [a, setA] = useState<ClaveMoneda>('po');
+  const activas = monedasActivas(estado);
+  const [de, setDe] = useState<ClaveMoneda>(activas[activas.length - 1]);
+  const [a, setA] = useState<ClaveMoneda>(activas.includes('po') ? 'po' : activas[0]);
   const [n, setN] = useState(100);
   const recibe = cambio(n, de, a);
   const tiene = estado.party.tesoro[de];
@@ -347,7 +351,7 @@ function CambiarMonedas({ avisar, onCerrar }: { avisar: Avisar; onCerrar: () => 
   };
   const selector = (v: ClaveMoneda, f: (k: ClaveMoneda) => void, etiqueta: string) => (
     <select aria-label={etiqueta} value={v} onChange={(e) => f(e.target.value as ClaveMoneda)}>
-      {CLAVES.map((k) => <option key={k} value={k}>{NOMBRE_MONEDA[k]} ({k.toUpperCase()})</option>)}
+      {activas.map((k) => <option key={k} value={k}>{NOMBRE_MONEDA[k]} ({k.toUpperCase()})</option>)}
     </select>
   );
   return (

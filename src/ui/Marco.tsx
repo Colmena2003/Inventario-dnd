@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
+import { monedasActivas } from '../domain/monedas';
 import { edicionDe } from '../domain/ediciones';
 import { cuantosFiltros, RASGOS, SIN_FILTROS, type Filtros } from '../domain/filtros';
 import type { Personaje } from '../domain/tipos';
@@ -69,7 +70,7 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
       <div className="top-dcha">
         <button type="button" className="tesoro" aria-label="Tesoro común de la party" aria-current={activa === 'monedas' ? 'page' : undefined} onClick={() => onPestana('monedas')}>
           <span>Tesoro</span>
-          {MONEDAS.map((m) => (
+          {MONEDAS.filter((m) => monedasActivas(estado).includes(m.k)).map((m) => (
             <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(estado.party.tesoro[m.k])}</span>
           ))}
         </button>

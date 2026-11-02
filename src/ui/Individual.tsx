@@ -6,6 +6,7 @@ import {
   type IdCondicion,
 } from '../domain/condiciones';
 import { nombreEdicion } from '../domain/ediciones';
+import { monedasActivas } from '../domain/monedas';
 import { hoja, type Hoja } from '../domain/hoja';
 import {
   capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, MAX_SINTONIZADOS, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
@@ -375,7 +376,7 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
         ))}
       </div>
       <RejillaObjetos
-        className="rejilla ind" aria-label={`Objetos de ${p.nombre}`} objetos={visibles} dueno={dueno} minimo={168} porFila={12}
+        className="rejilla ind" aria-label={`Objetos de ${p.nombre}`} objetos={visibles} dueno={dueno} minimo={84} porFila={6}
         busqueda={busqueda} onDoble={doble} porCelda={cat === 0} valido={!!v?.ok}
       />
       {apunta && v && !v.ok && <div className="aviso error inv-aviso" role="alert">{v.motivo}</div>}
@@ -401,7 +402,7 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
         <div className="monedas-p">
           <span>Monedas personales</span>
           <div>
-            {MONEDAS.map((m) => (
+            {MONEDAS.filter((m) => monedasActivas(estado).includes(m.k)).map((m) => (
               <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(p.monedas[m.k])}</span>
             ))}
           </div>

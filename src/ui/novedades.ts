@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-02e',
+    titulo: 'Monedas de la campaña e inventario más estrecho',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El DM decide qué monedas existen en la campaña (Ajustes → Reglas de la partida). Si en vuestra partida no hay electro, se quita y desaparece del tesoro, las fichas y el reparto.' },
+      { tipo: 'nuevo', texto: 'Al quitar una moneda, lo que tuviera cada uno se cambia por las que quedan con el mismo valor.' },
+      { tipo: 'cambio', texto: 'En la vista individual, el inventario ocupa la mitad de ancho (6 casillas por fila) y el personaje con su equipo gana el espacio.' },
+    ],
+  },
+  {
     id: '2026-11-02d',
     titulo: 'Barra de vida nueva y ayuda del agotamiento',
     cambios: [

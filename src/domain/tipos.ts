@@ -42,7 +42,7 @@ export interface Party {
   nombre: string;
   tesoro: Monedas;
   /** Reglas con las que juega la mesa; las decide el DM (ediciones.ts). */
-  reglas?: { edicion?: Edicion };
+  reglas?: { edicion?: Edicion; /** Monedas que existen en la campaña (monedas.ts); si falta, las cinco. */ monedas?: (keyof Monedas)[] };
 }
 
 export type IconoRasgo = 'corazon' | 'rayo' | 'ojo' | 'espada' | 'escudo' | 'estrella' | 'libro' | 'mano';

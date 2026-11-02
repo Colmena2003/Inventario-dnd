@@ -27,7 +27,7 @@ import {
   alternarSintonia, atrapado, cambiarSaciedad, motivoMaldito, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
   nuevoId, type OrdenInventario, personajeDelJugador, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
 } from '../domain/reglas';
-import { aplicarMonedas, type Cambio, type ResultadoMonedas } from '../domain/monedas';
+import { aplicarMonedas, cambiarMonedasCampana as cambiarMonedasCampanaRegla, type Cambio, type ClaveMoneda, type ResultadoMonedas } from '../domain/monedas';
 import {
   aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, pasarTiempo, prepararRecarga, prepararUso, quitarEfecto,
   type ResultadoPlan,
@@ -206,6 +206,8 @@ interface Cofre {
   cambiarEdicion: (edicion: Edicion) => string | null;
   /** Pone las condiciones y el nivel de agotamiento de un personaje. */
   cambiarCondiciones: (personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => void;
+  /** Deja en la campaña solo esas monedas y cambia lo que hubiera de las demás (solo el DM). Devuelve el motivo si no se puede. */
+  cambiarMonedasCampana: (activas: ClaveMoneda[]) => string | null;
 }
 
 const Ctx = createContext<Cofre | null>(null);
@@ -534,6 +536,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     cambiar((e) => cambiarEdicionRegla(e, ed));
     return null;
   }, [rol, cambiar]);
+  const monedasCampana = useCallback((activas: ClaveMoneda[]) => {
+    if (rol?.tipo !== 'dm') { const m = 'Solo el DM decide qué monedas hay en la campaña'; avisarPermiso(m); return m; }
+    const r = cambiarMonedasCampanaRegla(estado, activas, actor);
+    if (!r.ok) return r.motivo;
+    cambiar((e) => { const x = cambiarMonedasCampanaRegla(e, activas, actor); return x.ok ? x.estado : e; });
+    return null;
+  }, [estado, rol, actor, cambiar]);
   const condiciones = useCallback((personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => {
     if (!negar({ personajeId })) cambiar((e) => cambiarCondicionesRegla(e, personajeId, cambio));
   }, [cambiar, negar]);
@@ -711,12 +720,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
-      cambiarEdicion: edicion, cambiarCondiciones: condiciones,
+      cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones, monedasCampana],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

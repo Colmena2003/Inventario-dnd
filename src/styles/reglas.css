@@ -63,3 +63,13 @@
 .agot-nota { margin: 0; font-size: 12px; color: var(--texto-3); }
 .agot-quitar { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid #3b5a2a; border-radius: 4px; background: rgba(156, 201, 94, .07); font-size: 13.5px; color: #cfe6b0; }
 .agot-quitar b { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #9cc95e; }
+
+/* Ajustes → monedas de la campaña */
+.monedas-campana { display: flex; flex-direction: column; gap: 8px; }
+.monedas-campana .k { font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
+.monedas-campana .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.monedas-campana .chip { height: 30px; padding: 0 10px; display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.monedas-campana .chip:not(.on) .moneda { filter: grayscale(1); opacity: .5; }
+.monedas-campana .chip:disabled { cursor: not-allowed; opacity: .6; }
+.monedas-campana .chip.on:disabled { opacity: .85; }
+.monedas-campana .ayuda { font-size: 13px; color: var(--texto-3); }

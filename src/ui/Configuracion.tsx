@@ -4,12 +4,13 @@
 
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { edicionDe, nombreEdicion } from '../domain/ediciones';
+import { monedasActivas, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
 import { useCofre } from '../store/cofre';
 import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import { NOVEDADES, type TipoCambio } from './novedades';
-import { Icono } from './piezas';
+import { Icono, Moneda, MONEDAS } from './piezas';
 
 const CLAVE = 'cofre:tema';
 const CLAVE_VISTO = 'cofre:novedades-vistas';
@@ -96,7 +97,40 @@ function ReglasPartida() {
         <li><b>Agotamiento:</b> {ed === '2014' ? 'seis niveles con efectos que se acumulan (desventajas, velocidad a la mitad, PV a la mitad…).' : '−2 por nivel a todas las pruebas d20 y −5 pies de velocidad por nivel.'}</li>
         <li><b>Condiciones:</b> {ed === '2014' ? 'las del Manual del jugador de 2014.' : 'las revisadas de 2024 (el incapacitado tira peor la iniciativa, el aturdido puede moverse…).'}</li>
       </ul>
-      <footer><span>{esDm ? 'Lo ve así toda la party.' : 'Solo el DM puede cambiarla.'}</span></footer>
+      <MonedasCampana esDm={esDm} />
+      <footer><span>{esDm ? 'Lo ve así toda la party.' : 'Solo el DM puede cambiar las reglas de la partida.'}</span></footer>
+    </div>
+  );
+}
+
+/** Qué monedas existen en la campaña. Al quitar una, lo que haya de ella se cambia por las que quedan. */
+function MonedasCampana({ esDm }: { esDm: boolean }) {
+  const { estado, cambiarMonedasCampana } = useCofre();
+  const activas = monedasActivas(estado);
+  const alternar = (k: ClaveMoneda) => {
+    const siguiente = activas.includes(k) ? activas.filter((x) => x !== k) : [...activas, k];
+    if (!siguiente.length) return;
+    const hay = estado.party.tesoro[k] + estado.personajes.reduce((s, p) => s + p.monedas[k], 0);
+    if (activas.includes(k) && hay && !window.confirm(`Hay ${hay} ${k.toUpperCase()} en la party. Se cambiarán por las demás monedas con el mismo valor (si no llega a la moneda más pequeña que queda, se pierde). ¿Quitar ${NOMBRE_MONEDA[k].toLowerCase()}?`)) return;
+    cambiarMonedasCampana(siguiente);
+  };
+  return (
+    <div className="monedas-campana">
+      <span className="k">Monedas de la campaña</span>
+      <div className="chips" role="group" aria-label="Monedas de la campaña">
+        {MONEDAS.map((m) => {
+          const on = activas.includes(m.k);
+          return (
+            <button
+              key={m.k} type="button" role="checkbox" aria-checked={on} className={`chip ${on ? 'on' : ''}`} disabled={!esDm || (on && activas.length === 1)}
+              title={on && activas.length === 1 ? 'Tiene que quedar al menos una' : NOMBRE_MONEDA[m.k]} onClick={() => alternar(m.k)}
+            >
+              <Moneda {...m} tam={16} />{NOMBRE_MONEDA[m.k]}
+            </button>
+          );
+        })}
+      </div>
+      <span className="ayuda">Las que quites desaparecen del tesoro, las fichas y el reparto. Lo que hubiera de ellas se cambia por las que quedan, sin perder valor.</span>
     </div>
   );
 }
