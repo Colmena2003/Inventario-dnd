@@ -1,12 +1,15 @@
-// Configuración de cada jugador: se guarda en su navegador y no viaja a la party, así que lo que cambia
-// aquí solo lo ve él. De momento, el color del tema (src/styles/tema.css).
+// Ajustes de cada jugador: se guardan en su navegador y no viajan a la party, así que lo que cambia
+// aquí solo lo ve él. El engranaje abre un menú: color del tema (src/styles/tema.css) y registro de
+// actualizaciones (./novedades), con un aviso mientras haya alguna que no ha abierto.
 
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
+import { NOVEDADES, type TipoCambio } from './novedades';
 import { Icono } from './piezas';
 
 const CLAVE = 'cofre:tema';
+const CLAVE_VISTO = 'cofre:novedades-vistas';
 /** Tono y saturación del oro original (#b89a55), del que se giran los demás. */
 const TONO_ORO = 41.8;
 const SAT_ORO = 41;
@@ -61,12 +64,32 @@ function aplicar(t: Tema) {
 /** Se llama antes de pintar la app para que no se vea un instante el oro. */
 export const aplicarTemaGuardado = () => aplicar(leer());
 
+/** Id de la última novedad que este jugador ha abierto en el registro (vacío: ninguna). */
+function leerVisto() {
+  try { return localStorage.getItem(CLAVE_VISTO) ?? ''; } catch { return ''; }
+}
+
+const FECHA = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+const fecha = (id: string) => FECHA.format(new Date(`${id.slice(0, 10)}T12:00:00`));
+
+const TIPO_CAMBIO: Record<TipoCambio, string> = { nuevo: 'Nuevo', cambio: 'Cambio', arreglo: 'Arreglo', quitado: 'Quitado' };
+
+type Vista = 'menu' | 'tema' | 'novedades';
+const TITULO_VISTA: Record<Vista, string> = { menu: 'Ajustes', tema: 'Cambiar tema', novedades: 'Registro de actualizaciones' };
+
 export function BotonConfiguracion() {
   const [abierto, setAbierto] = useState(false);
+  const [vista, setVista] = useState<Vista>('menu');
   const [tema, setTema] = useState(leer);
+  const [visto, setVisto] = useState(leerVisto);
+  // Lo que ya se había visto al entrar al registro, para seguir resaltando lo nuevo mientras está abierto
+  const [vistoAntes, setVistoAntes] = useState(visto);
   const ancla = useRef<HTMLSpanElement>(null);
   const cerrar = useCallback(() => setAbierto(false), []);
   useCerrarFuera(ancla, abierto, cerrar);
+
+  const ultima = NOVEDADES[0].id;
+  const hayNovedad = ultima > visto;
 
   const elegir = (t: Tema) => {
     setTema(t);
@@ -74,17 +97,68 @@ export function BotonConfiguracion() {
     try { localStorage.setItem(CLAVE, JSON.stringify({ id: t.id, tono: t.tono, sat: t.sat })); } catch { /* se pierde al recargar */ }
   };
 
+  const abrirNovedades = () => {
+    // Quien nunca lo había abierto ve resaltada solo la última, no el historial entero
+    setVistoAntes(visto || (NOVEDADES[1]?.id ?? ''));
+    setVisto(ultima);
+    setVista('novedades');
+    try { localStorage.setItem(CLAVE_VISTO, ultima); } catch { /* vuelve a avisar al recargar */ }
+  };
+
   return (
     <span ref={ancla} className="filtros-ancla">
       <button
-        type="button" className="rbtn" aria-label="Configuración" title="Configuración"
-        aria-haspopup="dialog" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}
+        type="button" className="rbtn" aria-label={`Ajustes${hayNovedad ? ': hay novedades sin ver' : ''}`} title="Ajustes"
+        aria-haspopup="dialog" aria-expanded={abierto} onClick={() => { setVista('menu'); setAbierto((x) => !x); }}
       >
         <Icono d={UI.engranaje} />
+        {hayNovedad && <span className="aviso-nuevo" aria-hidden="true" />}
       </button>
       {abierto && (
-        <div className="panel filtros-panel config-panel" role="dialog" aria-label="Configuración">
-          <span className="k">Color del tema</span>
+        <div className={`panel filtros-panel config-panel vista-${vista}`} role="dialog" aria-label={TITULO_VISTA[vista]}>
+          <header className="ajustes-cab">
+            {vista !== 'menu' && (
+              <button type="button" className="ajustes-volver" aria-label="Volver a Ajustes" onClick={() => setVista('menu')}>‹</button>
+            )}
+            <span className="k">{TITULO_VISTA[vista]}</span>
+          </header>
+
+          {vista === 'menu' && (
+            <div className="ajustes-ops">
+              <button type="button" className="ajustes-op" onClick={() => setVista('tema')}>
+                <span className="tema-m" style={{ '--m': muestra(tema) } as CSSProperties} aria-hidden="true" />
+                <span className="ajustes-op-t">Cambiar tema</span>
+                <span className="ajustes-flecha" aria-hidden="true">›</span>
+              </button>
+              <button type="button" className="ajustes-op" onClick={abrirNovedades}>
+                <Icono d={UI.estrella} />
+                <span className="ajustes-op-t">Registro de actualizaciones</span>
+                {hayNovedad && <span className="etq-nuevo">Nuevo</span>}
+                <span className="ajustes-flecha" aria-hidden="true">›</span>
+              </button>
+            </div>
+          )}
+
+          {vista === 'novedades' && (
+            <div className="novedades">
+              {NOVEDADES.map((n) => (
+                <section key={n.id} className={`novedad ${n.id > vistoAntes ? 'sin-ver' : ''}`}>
+                  <h3>
+                    <span>{n.titulo}</span>
+                    {n.id > vistoAntes && <span className="etq-nuevo">Nuevo</span>}
+                    <time dateTime={n.id.slice(0, 10)}>{fecha(n.id)}</time>
+                  </h3>
+                  <ul>
+                    {n.cambios.map((c, i) => (
+                      <li key={i}><span className={`tipo-cambio ${c.tipo}`}>{TIPO_CAMBIO[c.tipo]}</span>{c.texto}</li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
+
+          {vista === 'tema' && <>
           <div className="temas" role="radiogroup" aria-label="Color del tema">
             {TEMAS.map((t) => (
               <button
@@ -104,10 +178,12 @@ export function BotonConfiguracion() {
           <footer>
             <span>Solo cambia en este navegador: el resto de la party sigue viendo el suyo.</span>
           </footer>
-          <span className="creditos">
+          </>}
+
+          {vista === 'menu' && <span className="creditos">
             Iconos de <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, de Lorc, Delapouite, Faithtoken, Skoll, Sbed y Badges
             · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>
-          </span>
+          </span>}
         </div>
       )}
     </span>
