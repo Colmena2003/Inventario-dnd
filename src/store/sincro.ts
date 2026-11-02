@@ -230,6 +230,29 @@ export class Sala {
   }
 }
 
+/**
+ * Todas las parties guardadas, sin descargarlas enteras: solo los datos de la party y sus personajes, que es
+ * lo que enseña la pantalla de inicio.
+ */
+export async function listarParties(): Promise<{ id: string; actualizado: string; party: Estado['party'] | null; personajes: Estado['personajes'] | null }[]> {
+  const { data, error } = await sb().from(TABLA).select('id, actualizado, party:estado->party, personajes:estado->personajes').order('actualizado', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as never;
+}
+
+/** Falta la regla de borrar en Supabase (supabase/03-borrar-campanas.sql). */
+export const SIN_PERMISO_BORRAR = 'Supabase no deja borrar campañas todavía: ejecuta supabase/03-borrar-campanas.sql en el SQL Editor del proyecto.';
+
+/** Borra una party y sus imágenes para siempre. */
+export async function borrarParty(codigo: string): Promise<void> {
+  const { data, error } = await sb().from(TABLA).delete().eq('id', codigo).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error(SIN_PERMISO_BORRAR);
+  const almacen = sb().storage.from(BUCKET);
+  const { data: archivos } = await almacen.list(codigo, { limit: 1000 });
+  if (archivos?.length) await almacen.remove(archivos.map((a) => `${codigo}/${a.name}`)).catch(() => {});
+}
+
 /** Sube una imagen al almacenamiento de la party y devuelve su URL pública. */
 export async function subirImagen(codigo: string, dataUrl: string): Promise<string> {
   const blob = await (await fetch(dataUrl)).blob();

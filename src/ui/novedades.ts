@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-02f',
+    titulo: 'Varias campañas a la vez',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Al abrir la web sale una presentación del Cofre de la Compañía y después todas vuestras campañas, cada una con su portada.' },
+      { tipo: 'nuevo', texto: 'Pasa el ratón por una campaña para ver su premisa, sus personajes, el nivel de la party, quién dirige, la edición y cuándo es la próxima sesión.' },
+      { tipo: 'nuevo', texto: 'Cada campaña guarda lo suyo: personajes, objetos, tesoro, registro, reglas y monedas. Puedes ser DM en una y jugador en otra.' },
+      { tipo: 'nuevo', texto: 'Quien es DM puede crear campañas nuevas con nombre, portada, premisa, ambientación, quién dirige, próxima sesión y edición de las reglas.' },
+      { tipo: 'nuevo', texto: 'El DM cambia los datos de su campaña en Ajustes › Datos de la campaña, y puede borrarla para siempre desde la pantalla de inicio.' },
+      { tipo: 'nuevo', texto: 'Ajustes › Cambiar de campaña te devuelve a la lista. Si recargas la página, vuelves a la campaña en la que estabas.' },
+      { tipo: 'cambio', texto: 'El enlace de invitación lleva siempre el código de la campaña y la destaca en la pantalla de inicio.' },
+    ],
+  },
+  {
     id: '2026-11-02e',
     titulo: 'Monedas de la campaña e inventario más estrecho',
     cambios: [

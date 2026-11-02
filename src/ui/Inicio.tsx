@@ -1,0 +1,371 @@
+// Pantalla de inicio: primero una presentación del Cofre de la Compañía y después las campañas. Cada una se
+// ve con su portada; al pasar el ratón (o enfocarla con el teclado) el panel de la derecha enseña su premisa,
+// sus personajes y lo importante para entrar. Desde aquí se crea una campaña (quien es DM), se entra con un
+// código o se borra (solo su DM).
+
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import {
+  diasParaSesion, edicionDeResumen, haceCuanto, nivelMedio, type DatosCampana, type ResumenCampana,
+} from '../domain/campanas';
+import { EDICION_DEFECTO, nombreEdicion, type Edicion } from '../domain/ediciones';
+import { nivelTotal } from '../domain/reglas';
+import type { Personaje } from '../domain/tipos';
+import { esDmEn, listarCampanas } from '../store/campanas';
+import { puedeCrearCampanas, useCofre } from '../store/cofre';
+import { CamposCampana, Portada } from './Campana';
+import { useEscape } from './Dialogos';
+import { SelectorEdicion } from './Edicion';
+import { UI } from './iconos';
+import { JUEGO } from './iconosJuego';
+import { useLienzo } from './lienzo';
+import { Esquinas, fmtNum, Icono, iniciales } from './piezas';
+
+/** La presentación sale una vez por pestaña: al volver de una campaña se va directo a la lista. */
+const CLAVE_INTRO = 'cofre:intro-vista';
+const DURACION_INTRO = 3200;
+
+function introVista() {
+  try { return sessionStorage.getItem(CLAVE_INTRO) === '1'; } catch { return false; }
+}
+
+export function PantallaInicio() {
+  const { sync } = useCofre();
+  const [intro, setIntro] = useState(() => !introVista());
+  const terminar = useCallback(() => {
+    setIntro(false);
+    try { sessionStorage.setItem(CLAVE_INTRO, '1'); } catch { /* vuelve a salir al recargar */ }
+  }, []);
+  if (sync.recuperando) {
+    return <section className="inicio intro"><div className="inicio-cargando" role="status"><Emblema /> Volviendo a la campaña…</div></section>;
+  }
+  return intro ? <Presentacion onFin={terminar} /> : <Campanas />;
+}
+
+// ── Presentación ───────────────────────────────────────────────────
+
+function Presentacion({ onFin }: { onFin: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onFin, DURACION_INTRO);
+    const tecla = () => onFin();
+    window.addEventListener('keydown', tecla);
+    return () => { clearTimeout(t); window.removeEventListener('keydown', tecla); };
+  }, [onFin]);
+  return (
+    <section className="inicio intro" onClick={onFin} aria-label="Cofre de la Compañía">
+      <Ascuas />
+      <div className="intro-centro">
+        <Emblema grande />
+        <h1 className="intro-titulo">
+          {'Cofre de la Compañía'.split(' ').map((p, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{p}</span>)}
+        </h1>
+        <span className="intro-linea" aria-hidden="true" />
+        <p className="intro-sub">Inventario, fichas y tesoro de vuestras partidas</p>
+      </div>
+      <span className="intro-pulsa">Pulsa cualquier tecla para empezar</span>
+    </section>
+  );
+}
+
+function Emblema({ grande }: { grande?: boolean }) {
+  return (
+    <svg className={`emblema ${grande ? 'grande' : ''}`} viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M20 2l16 9v18l-16 9-16-9V11z" fill="#120f0b" stroke="#a88a4c" strokeWidth="1" />
+      <path d="M20 7l11 6.3v13.4L20 33 9 26.7V13.3z" fill="none" stroke="#5e4c2b" strokeWidth=".8" />
+      <svg x="10.5" y="11" width="19" height="19" viewBox="0 0 512 512" fill="#e2c27a"><path d={JUEGO.cofre} /></svg>
+    </svg>
+  );
+}
+
+/** Chispas que suben despacio por el fondo. Fijas (sin azar) para que no cambien en cada render. */
+function Ascuas() {
+  const { ancho } = useLienzo();
+  const chispas = useMemo(() => Array.from({ length: 34 }, (_, i) => ({
+    x: ((i * 397) % 1000) / 1000, d: 7 + ((i * 53) % 9), r: (i * 211) % 7000, t: 2 + ((i * 7) % 3),
+  })), []);
+  return (
+    <div className="ascuas" aria-hidden="true">
+      {chispas.map((c, i) => (
+        <span key={i} style={{ left: c.x * ancho, width: c.t, height: c.t, animationDuration: `${c.d}s`, animationDelay: `-${c.r}ms` }} />
+      ))}
+    </div>
+  );
+}
+
+// ── Lista de campañas ──────────────────────────────────────────────
+
+function Campanas() {
+  const { sync } = useCofre();
+  const [lista, setLista] = useState<ResumenCampana[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [vista, setVista] = useState<string | null>(null);
+  const [abriendo, setAbriendo] = useState<string | null>(null);
+  const [creando, setCreando] = useState(false);
+  const [borrando, setBorrando] = useState<ResumenCampana | null>(null);
+  const [codigo, setCodigo] = useState('');
+  const puedeCrear = useMemo(() => puedeCrearCampanas(!!lista?.length), [lista]);
+
+  const cargar = useCallback(async () => {
+    setError(null);
+    try {
+      const l = await listarCampanas();
+      setLista(l);
+      setVista((v) => v ?? l.find((c) => c.id === sync.sugerida)?.id ?? l[0]?.id ?? null);
+    } catch (err) {
+      setError(`No se pudieron cargar las campañas: ${(err as Error).message}`);
+      setLista((l) => l ?? []);
+    }
+  }, [sync.sugerida]);
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  const entrar = async (c: ResumenCampana) => {
+    setAbriendo(c.id);
+    const m = await sync.abrir({ id: c.id, local: c.local });
+    setAbriendo(null);
+    if (m) setError(m);
+  };
+
+  const unirse = async () => {
+    setAbriendo(codigo);
+    await sync.unirse(codigo);
+    setAbriendo(null);
+  };
+
+  const actual = lista?.find((c) => c.id === vista) ?? null;
+  const fondo = actual?.party.imagenUrl;
+
+  return (
+    <section className="inicio campanas" aria-labelledby="ini-t">
+      <div className="inicio-fondo" aria-hidden="true">
+        {lista?.filter((c) => c.party.imagenUrl).map((c) => (
+          <img key={c.id} src={c.party.imagenUrl} alt="" className={c.party.imagenUrl === fondo ? 'on' : ''} />
+        ))}
+      </div>
+      <Ascuas />
+
+      <header className="inicio-cab">
+        <Emblema />
+        <div>
+          <span className="inicio-marca">Cofre de la Compañía</span>
+          <h1 id="ini-t">Elige tu campaña</h1>
+        </div>
+      </header>
+
+      <div className="inicio-cuerpo">
+        <div className="inicio-izq">
+          {lista === null ? (
+            <div className="inicio-cargando" role="status"><Emblema /> Abriendo el cofre…</div>
+          ) : (
+            <ul className="camp-rejilla" aria-label="Campañas">
+              {lista.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button" className={`camp-carta ${c.id === vista ? 'on' : ''} ${c.id === sync.sugerida ? 'sugerida' : ''}`}
+                    onMouseEnter={() => setVista(c.id)} onFocus={() => setVista(c.id)} onClick={() => void entrar(c)}
+                    disabled={!!abriendo} aria-describedby="camp-previa"
+                  >
+                    <Portada party={c.party} semilla={c.id} />
+                    <span className="camp-carta-velo" />
+                    {c.id === sync.sugerida && <span className="camp-sello">Te han invitado</span>}
+                    {c.local && <span className="camp-sello local">Solo en este navegador</span>}
+                    <span className="camp-carta-pie">
+                      <b>{c.party.nombre}</b>
+                      <small>
+                        {c.personajes.length ? `${c.personajes.length} ${c.personajes.length === 1 ? 'personaje' : 'personajes'} · nivel ${nivelMedio(c)}` : 'Sin personajes aún'}
+                      </small>
+                      <span className="camp-retratos">
+                        {c.personajes.slice(0, 6).map((p) => <Mini key={p.id} p={p} />)}
+                      </span>
+                    </span>
+                    {abriendo === c.id && <span className="camp-abriendo">Entrando…</span>}
+                  </button>
+                </li>
+              ))}
+              {puedeCrear && (
+                <li>
+                  <button type="button" className="camp-carta nueva" onClick={() => setCreando(true)} disabled={!!abriendo}>
+                    <span className="camp-nueva-mas"><Icono d={UI.mas} size={34} /></span>
+                    <b>Nueva campaña</b>
+                    <small>Entrarás como DM</small>
+                  </button>
+                </li>
+              )}
+            </ul>
+          )}
+          {lista && !lista.length && !puedeCrear && (
+            <p className="inicio-vacio">Aún no hay campañas. Pide al DM que cree una o escribe el código que te haya pasado.</p>
+          )}
+
+          <div className="inicio-pie">
+            <form className="inicio-codigo" onSubmit={(e) => { e.preventDefault(); void unirse(); }}>
+              <span className="k">¿Tienes un código?</span>
+              <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder="ABC123" maxLength={12} aria-label="Código de la campaña" />
+              <button type="submit" className="btn sec" disabled={!codigo.trim() || !!abriendo}>Entrar</button>
+            </form>
+            {(error || sync.error) && (
+              <div className="ed-error inicio-error" role="alert">
+                {error ?? sync.error}
+                {error && <button type="button" className="btn sec" onClick={() => void cargar()}>Reintentar</button>}
+              </div>
+            )}
+            {!sync.disponible && <span className="inicio-nota">Sin Supabase configurado: las campañas se guardan solo en este navegador.</span>}
+          </div>
+        </div>
+
+        <aside id="camp-previa" className="camp-previa" aria-live="polite">
+          {actual ? (
+            <Previa key={actual.id} c={actual} abriendo={abriendo === actual.id} onEntrar={() => void entrar(actual)} onBorrar={() => setBorrando(actual)} />
+          ) : (
+            <div className="camp-previa-vacia"><Emblema grande /><p>Pasa el ratón por una campaña para ver de qué va.</p></div>
+          )}
+        </aside>
+      </div>
+
+      {creando && <DialogoNuevaCampana hayCampanas={!!lista?.length} onCerrar={() => setCreando(false)} />}
+      {borrando && (
+        <DialogoBorrar
+          c={borrando}
+          onCerrar={() => setBorrando(null)}
+          onBorrada={() => { setBorrando(null); setVista(null); void cargar(); }}
+        />
+      )}
+    </section>
+  );
+}
+
+type Mini = ResumenCampana['personajes'][number];
+
+function Mini({ p, grande }: { p: Mini; grande?: boolean }) {
+  return (
+    <span className={`camp-mini ${grande ? 'grande' : ''}`} style={{ '--c': p.color } as CSSProperties} title={p.nombre}>
+      {p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}
+    </span>
+  );
+}
+
+function Previa({ c, abriendo, onEntrar, onBorrar }: { c: ResumenCampana; abriendo: boolean; onEntrar: () => void; onBorrar: () => void }) {
+  const p = c.party;
+  const dias = diasParaSesion(p.proximaSesion);
+  const oro = p.tesoro?.po ?? 0;
+  const edicion = edicionDeResumen(c);
+  return (
+    <div className="camp-previa-in">
+      <Esquinas />
+      <div className="camp-previa-portada">
+        <Portada party={p} semilla={c.id} />
+        <div className="camp-previa-titulo">
+          {p.ambientacion && <span className="camp-ambiente">{p.ambientacion}</span>}
+          <h2>{p.nombre}</h2>
+        </div>
+      </div>
+      <div className="camp-chips">
+        <span className="camp-chip" title={nombreEdicion(edicion)}><Icono d={UI.biblioteca} size={14} />D&amp;D {edicion}</span>
+        {p.dirige && <span className="camp-chip"><Icono d={UI.corona} size={14} />Dirige {p.dirige}</span>}
+        {c.personajes.length > 0 && <span className="camp-chip"><Icono d={UI.estrella} size={14} />Nivel {nivelMedio(c)}</span>}
+        {oro > 0 && <span className="camp-chip"><Icono d={UI.monedas} size={14} />{fmtNum(oro)} po en el tesoro</span>}
+      </div>
+      <p className={`camp-premisa ${p.premisa ? '' : 'vacia'}`}>{p.premisa || 'Esta campaña aún no tiene premisa. El DM puede escribirla en Ajustes › Datos de la campaña.'}</p>
+
+      <div className="camp-pjs">
+        <span className="k">La compañía</span>
+        {c.personajes.length ? (
+          <ul>
+            {c.personajes.map((pj) => (
+              <li key={pj.id}>
+                <Mini p={pj} grande />
+                <span className="camp-pj-txt">
+                  <b>{pj.nombre}</b>
+                  <small>{pj.raza} · {pj.clases.map((x) => `${x.clase} ${x.nivel}`).join(' / ')}</small>
+                </span>
+                <span className="camp-pj-nivel" title="Nivel">{nivelTotal(pj as Personaje)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="camp-pjs-vacio">Todavía no hay personajes: se crean dentro de la campaña.</p>}
+      </div>
+
+      <div className="camp-previa-pie">
+        <span className="camp-fechas">
+          {dias !== null && <span className={`camp-sesion ${dias <= 1 ? 'pronto' : ''}`}>{dias === 0 ? 'Sesión hoy' : dias === 1 ? 'Sesión mañana' : `Próxima sesión en ${dias} días`}</span>}
+          <span>Última vez {haceCuanto(c.actualizado)}{c.local ? ' · solo en este navegador' : ` · código ${c.id}`}</span>
+        </span>
+        {esDmEn(c.id) && (
+          <button type="button" className="ibtn camp-borrar" aria-label={`Borrar ${p.nombre}`} title="Borrar campaña" onClick={onBorrar}><Icono d={UI.papelera} /></button>
+        )}
+        <button type="button" className="btn pri camp-entrar" onClick={onEntrar} disabled={abriendo}>{abriendo ? 'Entrando…' : 'Entrar'}</button>
+      </div>
+    </div>
+  );
+}
+
+// ── Crear y borrar ─────────────────────────────────────────────────
+
+function DialogoNuevaCampana({ hayCampanas, onCerrar }: { hayCampanas: boolean; onCerrar: () => void }) {
+  const { sync } = useCofre();
+  const [datos, setDatos] = useState<DatosCampana>({ nombre: '' });
+  const [edicion, setEdicion] = useState<Edicion>(EDICION_DEFECTO);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEscape(ocupado ? () => {} : onCerrar);
+  const crear = async () => {
+    setOcupado(true);
+    const m = await sync.crearCampana({ ...datos, imagenUrl: undefined }, edicion, datos.imagenUrl, hayCampanas);
+    setOcupado(false);
+    if (m) setError(m);
+  };
+  return (
+    <>
+      <div className="velo" onClick={ocupado ? undefined : onCerrar} />
+      <form role="dialog" aria-modal="true" aria-labelledby="nc-t" className="panel dialogo camp-dialogo" onSubmit={(e) => { e.preventDefault(); void crear(); }}>
+        <Esquinas />
+        <header><h2 id="nc-t">Nueva campaña</h2></header>
+        <CamposCampana datos={datos} onCambio={(d) => { setDatos(d); setError(null); }} />
+        <SelectorEdicion valor={edicion} onCambio={setEdicion} etiqueta="Reglas" />
+        <p className="camp-ayuda">Entrarás como DM. Después podrás crear los personajes y pasar el enlace al resto de la mesa{sync.disponible ? '' : ' (sin Supabase, la campaña se queda en este navegador)'}.</p>
+        {error && <span className="ed-error" role="alert">{error}</span>}
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={onCerrar} disabled={ocupado}>Cancelar</button>
+          <button type="submit" className="btn pri" disabled={ocupado || !datos.nombre.trim()}>{ocupado ? 'Creando…' : 'Crear campaña'}</button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+function DialogoBorrar({ c, onCerrar, onBorrada }: { c: ResumenCampana; onCerrar: () => void; onBorrada: () => void }) {
+  const { sync } = useCofre();
+  const [texto, setTexto] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEscape(ocupado ? () => {} : onCerrar);
+  const coincide = texto.trim().toLowerCase() === c.party.nombre.trim().toLowerCase();
+  const borrar = async () => {
+    setOcupado(true);
+    const m = await sync.borrar({ id: c.id, local: c.local });
+    setOcupado(false);
+    if (m) setError(m);
+    else onBorrada();
+  };
+  return (
+    <>
+      <div className="velo" onClick={ocupado ? undefined : onCerrar} />
+      <form role="alertdialog" aria-modal="true" aria-labelledby="bc-t" className="panel dialogo camp-borrar-dialogo" onSubmit={(e) => { e.preventDefault(); if (coincide) void borrar(); }}>
+        <Esquinas />
+        <header><h2 id="bc-t">Borrar «{c.party.nombre}»</h2></header>
+        <p>
+          Se borrarán para siempre sus {c.personajes.length} personajes, todos los objetos, el tesoro, el registro y las imágenes.
+          {c.local ? '' : ' Desaparecerá también para el resto de la mesa.'} No se puede deshacer.
+        </p>
+        <label className="camp-campo">
+          <span className="k">Escribe el nombre de la campaña para confirmarlo</span>
+          <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={c.party.nombre} autoFocus />
+        </label>
+        {error && <span className="ed-error" role="alert">{error}</span>}
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={onCerrar} disabled={ocupado}>Cancelar</button>
+          <button type="submit" className="btn peligro" disabled={!coincide || ocupado}>{ocupado ? 'Borrando…' : 'Borrar para siempre'}</button>
+        </div>
+      </form>
+    </>
+  );
+}
+

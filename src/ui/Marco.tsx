@@ -56,7 +56,7 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
         </svg>
         <div className="marca-t">
           <b>Cofre de la Compañía</b>
-          <span>Inventario de la party</span>
+          <span title={estado.party.nombre}>{estado.party.nombre}</span>
         </div>
       </div>
       <nav className="tabs" aria-label="Secciones">

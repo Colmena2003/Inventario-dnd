@@ -49,7 +49,7 @@ const hora = (f: number) => new Date(f).toLocaleTimeString('es-ES', { hour: '2-d
 export function PanelChat() {
   const { estado, actor, registroLocal, vaciarRegistro, sync } = useCofre();
   const chat = useChat();
-  const claveVisto = `${CLAVE_VISTO}:${sync.codigo ?? 'local'}`;
+  const claveVisto = `${CLAVE_VISTO}:${sync.activa?.id ?? 'local'}`;
   const [visto, setVisto] = useState(() => Number(leer(claveVisto) ?? 0));
 
   const todas = useMemo(() => lineasChat(estado, registroLocal), [estado, registroLocal]);

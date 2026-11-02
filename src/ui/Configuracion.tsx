@@ -6,6 +6,7 @@ import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { edicionDe, nombreEdicion } from '../domain/ediciones';
 import { monedasActivas, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
 import { useCofre } from '../store/cofre';
+import { DialogoDatosCampana } from './Campana';
 import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
@@ -136,8 +137,9 @@ function MonedasCampana({ esDm }: { esDm: boolean }) {
 }
 
 export function BotonConfiguracion() {
-  const { estado } = useCofre();
+  const { estado, sync } = useCofre();
   const [abierto, setAbierto] = useState(false);
+  const [datos, setDatos] = useState(false);
   const [vista, setVista] = useState<Vista>('menu');
   const [tema, setTema] = useState(leer);
   const [visto, setVisto] = useState(leerVisto);
@@ -173,6 +175,7 @@ export function BotonConfiguracion() {
         <Icono d={UI.engranaje} />
         {hayNovedad && <span className="aviso-nuevo" aria-hidden="true" />}
       </button>
+      {datos && <DialogoDatosCampana onCerrar={() => setDatos(false)} />}
       {abierto && (
         <div className={`panel filtros-panel config-panel vista-${vista}`} role="dialog" aria-label={TITULO_VISTA[vista]}>
           <header className="ajustes-cab">
@@ -184,6 +187,16 @@ export function BotonConfiguracion() {
 
           {vista === 'menu' && (
             <div className="ajustes-ops">
+              <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); setDatos(true); }}>
+                <Icono d={UI.lapiz} />
+                <span className="ajustes-op-t">Datos de la campaña</span>
+                <span className="ajustes-flecha" aria-hidden="true">›</span>
+              </button>
+              <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); sync.salir(); }}>
+                <Icono d={UI.cofre} />
+                <span className="ajustes-op-t">Cambiar de campaña</span>
+                <span className="ajustes-flecha" aria-hidden="true">›</span>
+              </button>
               <button type="button" className="ajustes-op" onClick={() => setVista('reglas')}>
                 <Icono d={UI.biblioteca} />
                 <span className="ajustes-op-t">Reglas de la partida</span>

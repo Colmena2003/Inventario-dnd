@@ -14,6 +14,7 @@ import { DetalleProvider } from './ui/DetalleObjeto';
 import { DividirPila, QuienEres, SintoniaProvider } from './ui/Dialogos';
 import { EditorPersonajeProvider } from './ui/EditorPersonaje';
 import { DialogoParty } from './ui/Party';
+import { PantallaInicio } from './ui/Inicio';
 import { EditorProvider } from './ui/EditorObjeto';
 import { Estadisticas } from './ui/Estadisticas';
 import { FiltrosProvider } from './ui/filtrosCtx';
@@ -39,18 +40,28 @@ export default function App() {
   const [dividir, setDividir] = useState<{ objeto: Objeto; destino: Destino } | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [quien, setQuien] = useState(false);
-  // Quien aún no ha dicho quién es lo elige en cuanto se sabe qué personajes hay (al entrar en la party)
-  const listo = sync.conexion !== 'conectando';
+  // Quien aún no ha dicho quién es lo elige en cuanto se sabe qué personajes hay (al entrar en la campaña)
+  const listo = !!sync.activa && sync.conexion !== 'conectando';
   useEffect(() => { if (listo && !rol) setQuien(true); }, [listo, rol]);
   const [party, setParty] = useState(false);
 
-  // Cada movimiento nuevo se anuncia en el pie
+  // Cada campaña empieza en la vista grupal, sin nada abierto de la anterior
+  const campana = sync.activa?.id;
+  useEffect(() => {
+    setPestana('grupal'); setActivo(null); setBusqueda(''); setDividir(null); setParty(false); setAviso(null);
+    if (!campana) setQuien(false);
+  }, [campana]);
+
+  // Cada movimiento nuevo se anuncia en el pie; los que ya había al entrar en la campaña, no
   const ultimo = estado.movimientos[0]?.id;
   const visto = useRef(ultimo);
+  const vistoEn = useRef(campana);
   useEffect(() => {
-    if (ultimo && ultimo !== visto.current) setAviso({ id: Date.now(), tipo: 'mov', movId: ultimo });
+    const otra = vistoEn.current !== campana;
+    if (ultimo && ultimo !== visto.current && !otra && campana) setAviso({ id: Date.now(), tipo: 'mov', movId: ultimo });
     visto.current = ultimo;
-  }, [ultimo]);
+    vistoEn.current = campana;
+  }, [ultimo, campana]);
   useEffect(() => {
     if (!aviso) return;
     const t = setTimeout(() => setAviso(null), 6000);
@@ -114,6 +125,20 @@ export default function App() {
 
   const titulo = PESTANAS.find((t) => t.id === pestana)?.label ?? '';
   const flotante = (clase = 'abajo') => <div className={`avisos-flot ${clase}`}><AvisoActual aviso={aviso} /></div>;
+  const estiloLienzo = { transform: `scale(${escala})`, left: (window.innerWidth - ancho * escala) / 2, top: Math.max(0, (window.innerHeight - ALTO * escala) / 2), width: ancho, '--extra': `${ancho - ANCHO_MIN}px` } as CSSProperties;
+
+  // Sin campaña abierta: la presentación y la lista de campañas
+  if (!sync.activa) {
+    return (
+      <div className="visor">
+        <CtxLienzo.Provider value={medidas}>
+          <div ref={lienzo} className="lienzo" style={estiloLienzo}>
+            <PantallaInicio />
+          </div>
+        </CtxLienzo.Provider>
+      </div>
+    );
+  }
 
   return (
     <div className="visor">
@@ -122,8 +147,7 @@ export default function App() {
       <FiltrosProvider>
       <ArrastreProvider escala={escala} onSoltar={soltar} soloClic={!rol || rol.tipo === 'espectador'}>
         <div
-          ref={lienzo} className="lienzo"
-          style={{ transform: `scale(${escala})`, left: (window.innerWidth - ancho * escala) / 2, top: Math.max(0, (window.innerHeight - ALTO * escala) / 2), width: ancho, '--extra': `${ancho - ANCHO_MIN}px` } as CSSProperties}
+          ref={lienzo} className="lienzo" style={estiloLienzo}
         >
           <svg className="grano" aria-hidden="true" width={ancho} height={ALTO}>
             <filter id="grain">

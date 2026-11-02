@@ -19,7 +19,7 @@ import {
 import { borrarHabilidad, guardarHabilidad, moverHabilidad, usarHabilidad } from '../domain/habilidades';
 import { cancelarPeticion, pedirObjeto, resolverPeticion } from '../domain/peticiones';
 import { sumarTirada, sumarUso } from '../domain/records';
-import { actorDe, motivoSinPermiso, rolDesdeActor, rolValido, soloMirar, type Rol } from '../domain/roles';
+import { actorDe, motivoSinPermiso, rolValido, soloMirar, type Rol } from '../domain/roles';
 import { anotar, crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada, vaciarRegistro } from '../domain/registro';
 import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
 import { cambiarPv, eliminarPersonaje, fijarPvTemporales, guardarPersonaje, validarPersonaje } from '../domain/personajes';
@@ -34,39 +34,17 @@ import {
 } from '../domain/uso';
 import type { Criatura, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque } from '../domain/tipos';
 import { LADO_IMAGEN, reducirImagen } from '../ui/interaccion';
-import { PARTY_POR_DEFECTO } from '../config';
-import { normalizarCodigo, Sala, subirImagen, supabaseDisponible, type Conexion, type Op } from './sincro';
+import { cambiarDatosCampana, nuevaCampana, validarCampana, type DatosCampana } from '../domain/campanas';
+import { borrarLocal, crearLocal, esDmEn, esDmEnAlguna, guardarLocal, guardarRol, leerLocal, leerRol } from './campanas';
+import { borrarParty, normalizarCodigo, Sala, subirImagen, supabaseDisponible, type Conexion, type Op } from './sincro';
 
 /** Lo que acompaña a una tirada en el registro y en los récords (`objeto` o `rasgo`: lo que se usa). */
 export type ExtraTirada = { ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: { formula: string; motivo: string }; objeto?: string; rasgo?: string };
 
 type SinEstado<T> = T extends { estado: Estado } ? Omit<T, 'estado'> : T;
 
-const CLAVE = 'cofre:estado:v2';
-const CLAVE_ACTOR = 'cofre:actor';
-const CLAVE_ROL = 'cofre:rol';
-
 /** Avisa de que algo no se ha hecho por falta de permiso (lo enseña App en el pie). */
 export const avisarPermiso = (motivo: string) => window.dispatchEvent(new CustomEvent<string>('cofre:aviso', { detail: motivo }));
-const CLAVE_PARTY = 'cofre:party';
-
-function leer<T>(clave: string): T | null {
-  try {
-    const s = localStorage.getItem(clave);
-    return s ? (JSON.parse(s) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-function guardar(clave: string, valor: unknown) {
-  try {
-    if (valor == null) localStorage.removeItem(clave);
-    else localStorage.setItem(clave, JSON.stringify(valor));
-  } catch {
-    // Sin almacenamiento (modo privado, cuota llena): la sesión sigue funcionando en memoria.
-  }
-}
 
 /** Pone al día lo guardado con un modelo anterior y da ficha de biblioteca a los objetos que no la tengan. */
 const migrarGuardado = (e: Estado) => sincronizarBiblioteca(repararContenedores(migrar(e)));
@@ -74,38 +52,65 @@ const migrarGuardado = (e: Estado) => sincronizarBiblioteca(repararContenedores(
 /** Si un cambio ya no vale (lanza un error), el estado se queda como estaba. */
 const probar = (op: Op) => (e: Estado) => { try { return op(e); } catch { return e; } };
 
-/** Marca de «este navegador salió de la party a propósito»: no se vuelve a entrar sola. */
-const SIN_PARTY = '-';
+/** La campaña abierta: el código de su party compartida o, si es de este navegador, su id local. */
+export type CampanaActiva = { id: string; local: boolean };
 
-/** Código de party de la URL (?party=ABC123), el último usado en este navegador o el de la mesa. */
-function codigoInicial(): string | null {
+/** Código de la URL (?party=ABC123): la pantalla de inicio la destaca, que es a la que invitan. */
+function codigoDeUrl(): string | null {
   const url = new URLSearchParams(window.location.search).get('party');
-  if (url) return normalizarCodigo(url);
-  const guardado = leer<string>(CLAVE_PARTY);
-  if (guardado === SIN_PARTY) return null;
-  return guardado || PARTY_POR_DEFECTO || null;
+  return url ? normalizarCodigo(url) || null : null;
 }
 
-/** El enlace lleva el código salvo para la party de la mesa, que es la de la web sin más. */
+/** El enlace lleva el código de la campaña abierta, para poder pasárselo al resto. */
 function ponerCodigoEnUrl(codigo: string | null) {
   const u = new URL(window.location.href);
-  if (codigo && codigo !== PARTY_POR_DEFECTO) u.searchParams.set('party', codigo);
+  if (codigo) u.searchParams.set('party', codigo);
   else u.searchParams.delete('party');
   window.history.replaceState(null, '', u);
 }
+
+/**
+ * La campaña abierta en esta pestaña: si se recarga la página se vuelve a ella sin pasar por la pantalla de
+ * inicio, que sale al abrir la web de nuevo (sessionStorage dura lo que la pestaña).
+ */
+const CLAVE_ABIERTA = 'cofre:abierta';
+function recordarAbierta(c: CampanaActiva | null) {
+  try {
+    if (c) sessionStorage.setItem(CLAVE_ABIERTA, JSON.stringify(c));
+    else sessionStorage.removeItem(CLAVE_ABIERTA);
+  } catch { /* sin almacenamiento: al recargar se vuelve a la pantalla de inicio */ }
+}
+function abiertaAntes(): CampanaActiva | null {
+  try { return JSON.parse(sessionStorage.getItem(CLAVE_ABIERTA) ?? 'null') as CampanaActiva | null; } catch { return null; }
+}
+
+/** Crea campañas quien es DM en alguna; si aún no hay ninguna, cualquiera (alguien tiene que empezar). */
+export const puedeCrearCampanas = (hayCampanas: boolean) => esDmEnAlguna() || !hayCampanas;
 
 export interface Sincronizacion {
   /** Hay Supabase configurado. */
   disponible: boolean;
   conexion: Conexion;
+  /** La campaña abierta; null mientras se está en la pantalla de inicio. */
+  activa: CampanaActiva | null;
+  /** Código de la party compartida abierta (null si es de este navegador o no hay ninguna). */
   codigo: string | null;
+  /** Se está volviendo a abrir la campaña de antes de recargar la página. */
+  recuperando: boolean;
+  /** Código que venía en el enlace, para destacarlo en la pantalla de inicio. */
+  sugerida: string | null;
   error: string | null;
   /** Cuántos cambios de este jugador se han descartado porque otro guardó antes algo incompatible. */
   descartes: number;
-  /** Sube la party de este navegador como una party compartida nueva y entra en ella. */
+  abrir: (c: CampanaActiva) => Promise<string | null>;
+  /** Crea una campaña y entra como DM; `portada` es la imagen reducida (data URL). Devuelve el motivo si no se puede. */
+  crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, hayCampanas: boolean) => Promise<string | null>;
+  /** Sube la campaña de este navegador como compartida (le da código). */
   crear: () => Promise<void>;
   unirse: (codigo: string) => Promise<void>;
-  /** Deja la party compartida y vuelve a los datos de este navegador. */
+  /** Borra una campaña para siempre (solo su DM). Devuelve el motivo si no se puede. */
+  borrar: (c: CampanaActiva) => Promise<string | null>;
+  /** Cierra la campaña y vuelve a la pantalla de inicio. */
   salir: () => void;
 }
 
@@ -208,27 +213,27 @@ interface Cofre {
   cambiarCondiciones: (personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => void;
   /** Deja en la campaña solo esas monedas y cambia lo que hubiera de las demás (solo el DM). Devuelve el motivo si no se puede. */
   cambiarMonedasCampana: (activas: ClaveMoneda[]) => string | null;
+  /** Cambia el nombre, la portada, la premisa… de la campaña abierta (solo el DM). Devuelve el motivo si no se puede. */
+  cambiarDatosCampana: (datos: DatosCampana) => string | null;
 }
 
 const Ctx = createContext<Cofre | null>(null);
 
 export function CofreProvider({ children }: { children: ReactNode }) {
-  const [estado, setEstado] = useState<Estado>(() => {
-    const guardado = leer<Estado>(CLAVE);
-    return guardado ? migrarGuardado(guardado) : estadoVacio();
-  });
-  const [rolGuardado, setRolGuardado] = useState<Rol | null>(() => leer<Rol>(CLAVE_ROL));
-  const actorViejo = useMemo(() => leer<string>(CLAVE_ACTOR), []);
+  // Hasta que se elige una campaña en la pantalla de inicio no hay nada abierto
+  const [estado, setEstado] = useState<Estado>(estadoVacio);
+  const [activa, setActiva] = useState<CampanaActiva | null>(null);
+  const [rolGuardado, setRolGuardado] = useState<Rol | null>(null);
   const [conexion, setConexion] = useState<Conexion>('local');
-  const [codigo, setCodigo] = useState<string | null>(null);
   const [errorSync, setErrorSync] = useState<string | null>(null);
   const sala = useRef<Sala | null>(null);
-  const local = useRef(estado);
+  const codigo = activa && !activa.local ? activa.id : null;
+  const sugerida = useMemo(codigoDeUrl, []);
 
-  // Sin party compartida, lo de este navegador se guarda en localStorage
+  // Una campaña de este navegador se guarda en localStorage con cada cambio
   useEffect(() => {
-    if (!codigo) { local.current = estado; guardar(CLAVE, estado); }
-  }, [estado, codigo]);
+    if (activa?.local) guardarLocal(activa.id, estado);
+  }, [estado, activa]);
 
   const [descartes, setDescartes] = useState(0);
   const emitir = useCallback((e: Estado, c: Conexion, descartado?: boolean) => {
@@ -242,65 +247,132 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (esTirada(t)) setTiradas((l) => [t, ...l.filter((x) => x.id !== t.id)].slice(0, 30));
   }, []);
 
-  const entrar = useCallback((s: Sala) => {
+  /** Deja lo que hubiera abierto y abre esta campaña, con el rol que este navegador tenía en ella. */
+  const activar = useCallback((c: CampanaActiva, e: Estado | null, s: Sala | null) => {
     sala.current?.cerrar();
-    s.alTirar = apuntarTirada;
+    if (s) s.alTirar = apuntarTirada;
     sala.current = s;
-    setCodigo(s.codigo);
+    if (e) setEstado(e);
+    setActiva(c);
+    setRolGuardado(leerRol(c.id));
+    setTiradas([]);
     setErrorSync(null);
-    guardar(CLAVE_PARTY, s.codigo);
-    ponerCodigoEnUrl(s.codigo);
+    setConexion(s ? 'sincronizado' : 'local');
+    ponerCodigoEnUrl(c.local ? null : c.id);
+    recordarAbierta(c);
   }, [apuntarTirada]);
 
-  const unirse = useCallback(async (texto: string) => {
-    const c = normalizarCodigo(texto);
-    if (!c) { setErrorSync('Escribe el código de la party'); return; }
+  const conectar = useCallback(async (c: string): Promise<string | null> => {
     setConexion('conectando');
     try {
       const s = await Sala.abrir(c, emitir, migrarGuardado);
-      if (!s) { setErrorSync(`No hay ninguna party con el código ${c}`); setConexion(sala.current ? 'sincronizado' : 'local'); return; }
-      entrar(s);
+      if (!s) { setConexion(sala.current ? 'sincronizado' : 'local'); return `No hay ninguna campaña con el código ${c}`; }
+      activar({ id: c, local: false }, null, s);
+      return null;
     } catch (err) {
-      setErrorSync(`No se pudo conectar: ${(err as Error).message}`);
       setConexion(sala.current ? 'sin-conexion' : 'local');
+      return `No se pudo conectar: ${(err as Error).message}`;
     }
-  }, [emitir, entrar]);
+  }, [emitir, activar]);
 
-  const crear = useCallback(async () => {
+  const abrir = useCallback(async (c: CampanaActiva): Promise<string | null> => {
+    if (!c.local) return conectar(c.id);
+    const e = leerLocal(c.id);
+    if (!e) return 'Esa campaña ya no está en este navegador';
+    activar(c, migrarGuardado(e), null);
+    return null;
+  }, [conectar, activar]);
+
+  const unirse = useCallback(async (texto: string) => {
+    const c = normalizarCodigo(texto);
+    if (!c) { setErrorSync('Escribe el código de la campaña'); return; }
+    setErrorSync(await conectar(c));
+  }, [conectar]);
+
+  const crearCampana = useCallback(async (datos: DatosCampana, edicion: Edicion, portada: string | undefined, hayCampanas: boolean): Promise<string | null> => {
+    const motivo = validarCampana(datos);
+    if (motivo) return motivo;
+    if (!puedeCrearCampanas(hayCampanas)) return 'Solo quien es DM en alguna campaña puede crear otra';
+    const nueva = nuevaCampana({ ...datos, imagenUrl: undefined }, edicion);
+    try {
+      if (!supabaseDisponible) {
+        const id = crearLocal({ ...nueva, party: { ...nueva.party, imagenUrl: portada } });
+        guardarRol(id, { tipo: 'dm' });
+        activar({ id, local: true }, migrarGuardado(leerLocal(id)!), null);
+        return null;
+      }
+      setConexion('conectando');
+      const s = await Sala.crear(nueva, emitir, migrarGuardado);
+      guardarRol(s.codigo, { tipo: 'dm' });
+      activar({ id: s.codigo, local: false }, nueva, s);
+      if (portada) {
+        const url = await subirImagen(s.codigo, portada).catch(() => portada);
+        s.aplicar((e) => ({ ...e, party: { ...e.party, imagenUrl: url } }));
+      }
+      return null;
+    } catch (err) {
+      setConexion(sala.current ? 'sincronizado' : 'local');
+      return `No se pudo crear la campaña: ${(err as Error).message}`;
+    }
+  }, [emitir, activar]);
+
+  /** Sube la campaña de este navegador como compartida: a partir de ahí tiene código y la ven todos. */
+  const compartir = useCallback(async () => {
+    if (!activa?.local) return;
     setConexion('conectando');
     try {
-      entrar(await Sala.crear(local.current, emitir, migrarGuardado));
+      const s = await Sala.crear(estado, emitir, migrarGuardado);
+      const r = leerRol(activa.id);
+      if (r) guardarRol(s.codigo, r);
+      borrarLocal(activa.id);
+      activar({ id: s.codigo, local: false }, null, s);
     } catch (err) {
-      setErrorSync(`No se pudo crear la party: ${(err as Error).message}`);
+      setErrorSync(`No se pudo compartir la campaña: ${(err as Error).message}`);
       setConexion('local');
     }
-  }, [emitir, entrar]);
+  }, [activa, estado, emitir, activar]);
 
   const salir = useCallback(() => {
     sala.current?.cerrar();
     sala.current = null;
-    setCodigo(null);
+    setActiva(null);
+    setRolGuardado(null);
     setConexion('local');
-    guardar(CLAVE_PARTY, SIN_PARTY);
+    setErrorSync(null);
+    setEstado(estadoVacio());
     ponerCodigoEnUrl(null);
-    setEstado(local.current);
+    recordarAbierta(null);
   }, []);
 
-  // Al abrir, vuelve a la party de la URL o a la última usada
-  useEffect(() => {
-    const c = codigoInicial();
-    if (c && supabaseDisponible) void unirse(c);
-    return () => sala.current?.cerrar();
-  }, [unirse]);
+  const borrar = useCallback(async (c: CampanaActiva): Promise<string | null> => {
+    if (!esDmEn(c.id)) return 'Solo el DM de la campaña puede borrarla';
+    if (activa?.id === c.id) salir();
+    try {
+      if (c.local) borrarLocal(c.id);
+      else await borrarParty(c.id);
+      return null;
+    } catch (err) {
+      return (err as Error).message;
+    }
+  }, [activa, salir]);
 
-  // El rol elegido; si no hay (o su personaje no está en esta party), el que sale del nombre de antes
-  const rol: Rol | null = rolValido(estado, rolGuardado) ? rolGuardado : rolDesdeActor(estado, actorViejo);
+  // Tras recargar la página, vuelve a la campaña en la que estaba esta pestaña
+  const [recuperando, setRecuperando] = useState(abiertaAntes);
+  useEffect(() => {
+    if (!recuperando) return;
+    void abrir(recuperando).then((m) => { if (m) recordarAbierta(null); setRecuperando(null); });
+    // Solo al abrir la página
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => () => sala.current?.cerrar(), []);
+
+  // El rol elegido en esta campaña; si su personaje ya no está, hay que volver a elegir
+  const rol: Rol | null = rolValido(estado, rolGuardado) ? rolGuardado : null;
   const actor = actorDe(estado, rol);
   const setRol = useCallback((r: Rol) => {
     setRolGuardado(r);
-    guardar(CLAVE_ROL, r);
-  }, []);
-  useEffect(() => { if (actor) guardar(CLAVE_ACTOR, actor); }, [actor]);
+    if (activa) guardarRol(activa.id, r);
+  }, [activa]);
 
   const quien = actor || 'Alguien';
   const sinPermiso = useCallback((que?: { personajeId?: string; objeto?: Objeto }) => motivoSinPermiso(estado, rol, que), [estado, rol]);
@@ -543,6 +615,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     cambiar((e) => { const x = cambiarMonedasCampanaRegla(e, activas, actor); return x.ok ? x.estado : e; });
     return null;
   }, [estado, rol, actor, cambiar]);
+  const datosCampana = useCallback((d: DatosCampana) => {
+    if (rol?.tipo !== 'dm') { const m = 'Solo el DM cambia los datos de la campaña'; avisarPermiso(m); return m; }
+    const m = validarCampana(d);
+    if (m) return m;
+    cambiar((e) => cambiarDatosCampana(e, d));
+    return null;
+  }, [rol, cambiar]);
   const condiciones = useCallback((personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => {
     if (!negar({ personajeId })) cambiar((e) => cambiarCondicionesRegla(e, personajeId, cambio));
   }, [cambiar, negar]);
@@ -707,8 +786,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
 
   const sync = useMemo<Sincronizacion>(
-    () => ({ disponible: supabaseDisponible, conexion, codigo, error: errorSync, descartes, crear, unirse, salir }),
-    [conexion, codigo, errorSync, descartes, crear, unirse, salir],
+    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, abrir, crearCampana, crear: compartir, unirse, borrar, salir }),
+    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, abrir, crearCampana, compartir, unirse, borrar, salir],
   );
 
   const valor = useMemo(
@@ -720,12 +799,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
-      cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana,
+      cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones, monedasCampana],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones, monedasCampana, datosCampana],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

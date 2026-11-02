@@ -39,7 +39,20 @@ export type Tamano = 'diminuto' | 'pequeño' | 'mediano' | 'grande' | 'enorme';
 
 export interface Party {
   id: string;
+  /** Nombre de la campaña: lo que sale en la pantalla de inicio. */
   nombre: string;
+  /** Portada de la campaña en la pantalla de inicio. */
+  imagenUrl?: string;
+  /** De qué va la campaña, en un párrafo. */
+  premisa?: string;
+  /** Mundo o lugar donde se juega («Costa de la Espada», «Ravenloft»…). */
+  ambientacion?: string;
+  /** Nombre de quien dirige, para enseñarlo en la pantalla de inicio. */
+  dirige?: string;
+  /** Próxima sesión (AAAA-MM-DD). */
+  proximaSesion?: string;
+  /** Cuándo se creó la campaña (ms). */
+  creada?: number;
   tesoro: Monedas;
   /** Reglas con las que juega la mesa; las decide el DM (ediciones.ts). */
   reglas?: { edicion?: Edicion; /** Monedas que existen en la campaña (monedas.ts); si falta, las cinco. */ monedas?: (keyof Monedas)[] };

@@ -63,15 +63,17 @@ Pendiente: crafteo.
 
 ## Datos
 
-Sin party compartida, todo vive en el navegador (`localStorage`) y se empieza con la party vacía. La party de ejemplo de `src/data/semilla.ts` (que amplía `datos-ejemplo.json` con los objetos del diseño) solo la usan los tests. Para volver a empezar, borra los datos del sitio en el navegador.
+Campañas (`src/ui/Inicio.tsx`, `src/store/campanas.ts`, `src/domain/campanas.ts`): al abrir la web sale una presentación y después la lista de campañas. Cada campaña es una party con todos sus datos y reglas, y su portada, premisa, ambientación, quién dirige y próxima sesión en `party`. Al pasar el ratón se ven sus personajes y esos datos. Crea campañas quien ha entrado como DM en alguna; las borra para siempre su DM. Cada navegador guarda su rol en cada campaña (`cofre:rol:<código>`). Al recargar, la pestaña vuelve a la campaña en la que estaba.
+
+Sin Supabase, las campañas viven en el navegador (`localStorage`). Lo que hubiera guardado antes de las campañas pasa a ser una campaña más. La party de ejemplo de `src/data/semilla.ts` (que amplía `datos-ejemplo.json` con los objetos del diseño) solo la usan los tests. Para volver a empezar, borra los datos del sitio en el navegador.
 
 Cuando cambia el formato de los datos se sube `VERSION_MODELO` (`src/domain/objetos.ts`) y `migrar` pone al día lo guardado (por ejemplo, la velocidad de metros a pies). La migración solo cambia el formato, nunca el contenido.
 
 ### Sincronizar entre jugadores (Supabase)
 
-1. En el SQL Editor del proyecto de Supabase, ejecuta [supabase/esquema.sql](supabase/esquema.sql): crea la tabla `parties`, sus permisos, el tiempo real y el bucket `imagenes`. Después, [supabase/02-contenedores.sql](supabase/02-contenedores.sql): guarda una copia de cada party en `parties_respaldo` y añade la regla que impide una bolsa dentro de otra. La app funciona sin él (repara lo mismo antes de guardar), pero conviene aplicarlo.
+1. En el SQL Editor del proyecto de Supabase, ejecuta [supabase/esquema.sql](supabase/esquema.sql): crea la tabla `parties`, sus permisos, el tiempo real y el bucket `imagenes`. Después, [supabase/02-contenedores.sql](supabase/02-contenedores.sql): guarda una copia de cada party en `parties_respaldo` y añade la regla que impide una bolsa dentro de otra. La app funciona sin él (repara lo mismo antes de guardar), pero conviene aplicarlo. Para poder borrar campañas desde la pantalla de inicio, ejecuta también [supabase/03-borrar-campanas.sql](supabase/03-borrar-campanas.sql).
 2. Copia `.env.example` como `.env` y pon la Project URL y la anon key (Project Settings → API). Son públicas; **nunca** pongas la contraseña de la base de datos.
-3. Reinicia `npm run dev`. La web entra sola en la party de la mesa (`PARTY_POR_DEFECTO` en [src/config.ts](src/config.ts), o la variable `VITE_PARTY`): basta con pasar el enlace de la web. El botón con el código de la barra superior abre «Party compartida», donde se puede salir, crear otra o entrar en otra con su código (`?party=CODIGO`).
+3. Reinicia `npm run dev`. La web enseña todas las campañas guardadas en Supabase: basta con pasar el enlace de la web, o el de una campaña (`?party=CODIGO`), que sale destacada. El botón con el código de la barra superior da el enlace para invitar y vuelve a la lista de campañas. Quien ya jugaba en la party de la mesa (`PARTY_POR_DEFECTO` en [src/config.ts](src/config.ts)) conserva su rol.
 
 Cada cambio es una función pura del estado (`src/store/cofre.tsx`). Se ve al momento y se guarda con «actualiza si la versión sigue siendo N»; si otro jugador guardó antes, se descarga su versión y se reaplica encima. Lo que ya no vale se descarta y se avisa a quien lo hizo: mover un objeto que otro acaba de mover, gastar la última carga o comer la última ración. Probado con dos jugadores actuando en el mismo milisegundo: los cambios compatibles se suman todos y de los incompatibles gana uno solo, sin duplicar nada. Detalles en `src/store/sincro.ts`. Las imágenes se suben al bucket. Las tiradas de dados viajan por el mismo canal en tiempo real y no se guardan. Sin cuentas: quien tenga el código puede leer y cambiar la party.
 

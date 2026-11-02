@@ -1,0 +1,130 @@
+// Piezas de las campañas: la portada (su imagen o, si no tiene, un emblema con los colores que salen de su
+// nombre), el formulario de sus datos y el diálogo con el que el DM los cambia desde dentro de la campaña.
+
+import { useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { NOMBRE_MAX, PREMISA_MAX, type DatosCampana } from '../domain/campanas';
+import type { Party } from '../domain/tipos';
+import { useCofre } from '../store/cofre';
+import { useEscape } from './Dialogos';
+import { UI } from './iconos';
+import { JUEGO } from './iconosJuego';
+import { reducirImagen } from './interaccion';
+import { Esquinas, Icono } from './piezas';
+
+/** Lado mayor de la portada: se ve grande en la pantalla de inicio. */
+export const LADO_PORTADA = 1600;
+
+/** Un tono fijo para cada campaña, para que las que no tienen portada no se parezcan entre sí. */
+const tonoDe = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 17);
+
+/** `semilla`: lo que decide el color sin portada (el código de la campaña; si no hay, su nombre). */
+export function Portada({ party, semilla, className = '' }: { party: Pick<Party, 'nombre' | 'imagenUrl'>; semilla?: string; className?: string }) {
+  if (party.imagenUrl) return <img className={`portada ${className}`} src={party.imagenUrl} alt="" draggable={false} />;
+  return (
+    <div className={`portada portada-vacia ${className}`} style={{ '--h': tonoDe(semilla ?? (party.nombre || '?')) } as CSSProperties} aria-hidden="true">
+      <svg viewBox="0 0 512 512"><path d={JUEGO.cofre} /></svg>
+    </div>
+  );
+}
+
+export const datosDe = (p: Party): DatosCampana => ({
+  nombre: p.nombre, imagenUrl: p.imagenUrl, premisa: p.premisa, ambientacion: p.ambientacion, dirige: p.dirige, proximaSesion: p.proximaSesion,
+});
+
+/**
+ * Los campos de una campaña. La portada se reduce aquí; `subir` decide qué hacer con ella (dentro de una
+ * campaña compartida se sube al almacenamiento; al crearla, se queda en data URL hasta que tenga código).
+ */
+export function CamposCampana({ datos, onCambio, semilla, subir = (f) => reducirImagen(f, LADO_PORTADA) }: {
+  datos: DatosCampana;
+  onCambio: (d: DatosCampana) => void;
+  /** Código de la campaña, para que la portada vacía tenga el mismo color que en la pantalla de inicio. */
+  semilla?: string;
+  subir?: (f: File) => Promise<string>;
+}) {
+  const fichero = useRef<HTMLInputElement>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const poner = <K extends keyof DatosCampana>(k: K, v: DatosCampana[K]) => onCambio({ ...datos, [k]: v });
+  const elegirImagen = async (f: File | undefined) => {
+    if (!f) return;
+    setSubiendo(true);
+    try { poner('imagenUrl', await subir(f)); } finally { setSubiendo(false); }
+  };
+  return (
+    <div className="camp-campos">
+      <div className="camp-portada-campo">
+        <button type="button" className="camp-portada-btn" onClick={() => fichero.current?.click()} aria-label={datos.imagenUrl ? 'Cambiar la portada' : 'Elegir una portada'}>
+          <Portada party={{ nombre: datos.nombre, imagenUrl: datos.imagenUrl }} semilla={semilla} />
+          <span className="camp-portada-txt"><Icono d={UI.camara} size={18} />{subiendo ? 'Subiendo…' : datos.imagenUrl ? 'Cambiar portada' : 'Elegir portada'}</span>
+        </button>
+        {datos.imagenUrl && <button type="button" className="camp-quitar" onClick={() => poner('imagenUrl', undefined)}>Quitar portada</button>}
+        <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { void elegirImagen(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
+      <div className="camp-textos">
+        <label className="camp-campo">
+          <span className="k">Nombre de la campaña</span>
+          <input value={datos.nombre} maxLength={NOMBRE_MAX} placeholder="La maldición de Strahd" onChange={(e) => poner('nombre', e.target.value)} autoFocus />
+        </label>
+        <label className="camp-campo">
+          <span className="k">Premisa <small>{(datos.premisa ?? '').length}/{PREMISA_MAX}</small></span>
+          <textarea
+            value={datos.premisa ?? ''} maxLength={PREMISA_MAX} rows={5}
+            placeholder="Una niebla antinatural ha encerrado a los aventureros en Barovia, un valle gobernado por un vampiro…"
+            onChange={(e) => poner('premisa', e.target.value)}
+          />
+        </label>
+        <div className="camp-fila">
+          <label className="camp-campo">
+            <span className="k">Ambientación</span>
+            <input value={datos.ambientacion ?? ''} maxLength={60} placeholder="Ravenloft" onChange={(e) => poner('ambientacion', e.target.value)} />
+          </label>
+          <label className="camp-campo">
+            <span className="k">Dirige</span>
+            <input value={datos.dirige ?? ''} maxLength={40} placeholder="Nombre del DM" onChange={(e) => poner('dirige', e.target.value)} />
+          </label>
+          <label className="camp-campo">
+            <span className="k">Próxima sesión</span>
+            <input type="date" value={datos.proximaSesion ?? ''} onChange={(e) => poner('proximaSesion', e.target.value)} />
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Datos de la campaña abierta: el DM los cambia; el resto los ve. */
+export function DialogoDatosCampana({ onCerrar }: { onCerrar: () => void }) {
+  const { estado, rol, sync, cambiarDatosCampana, prepararImagen } = useCofre();
+  const [datos, setDatos] = useState(() => datosDe(estado.party));
+  const [error, setError] = useState<string | null>(null);
+  useEscape(onCerrar);
+  const esDm = rol?.tipo === 'dm';
+  const lienzo = document.querySelector<HTMLElement>('.lienzo');
+  if (!lienzo) return null;
+  const guardar = () => {
+    const m = cambiarDatosCampana(datos);
+    if (m) setError(m);
+    else onCerrar();
+  };
+  return createPortal(
+    <>
+      <div className="velo" onClick={onCerrar} />
+      <section role="dialog" aria-modal="true" aria-labelledby="dc-t" className="panel dialogo camp-dialogo">
+        <Esquinas />
+        <header><h2 id="dc-t">Datos de la campaña</h2></header>
+        {esDm ? (
+          <CamposCampana datos={datos} semilla={sync.activa?.id} onCambio={(d) => { setDatos(d); setError(null); }} subir={(f) => prepararImagen(f, LADO_PORTADA)} />
+        ) : (
+          <p>Solo el DM cambia los datos de la campaña. Los ves en la pantalla de inicio al pasar el ratón por su portada.</p>
+        )}
+        {error && <span className="ed-error" role="alert">{error}</span>}
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={onCerrar}>{esDm ? 'Cancelar' : 'Cerrar'}</button>
+          {esDm && <button type="button" className="btn pri" onClick={guardar}>Guardar</button>}
+        </div>
+      </section>
+    </>,
+    lienzo,
+  );
+}
