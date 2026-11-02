@@ -3,7 +3,7 @@
 // y usos que vuelven con un descanso (uso.ts, prepararRecarga). Hasta la versión 7 los rasgos cortos iban
 // aparte (`Personaje.rasgos`); `rasgosAHabilidades` los pasa aquí.
 
-import { doblar, parsearFormula, type Seleccion } from './dados';
+import { CASEROS, doblar, parsearFormula, type Seleccion } from './dados';
 import { DESCRIPCION_MAX } from './registro';
 import { nuevoId } from './reglas';
 import type {
@@ -56,7 +56,7 @@ export function validarHabilidad(h: HabilidadPj): string | null {
   const tiradas = m === 'texto' ? [] : (h.tiradas ?? []);
   for (const t of tiradas) {
     if (!t.formula.trim()) return `Escribe los dados de la tirada de ${nombreTirada(t.tipo).toLowerCase()}`;
-    if (!parsearFormula(t.formula)) return `«${t.formula}» no se entiende: escribe dados como 8d6, 2d4+2 o 1d20+5`;
+    if (!parsearFormula(t.formula, CASEROS)) return `«${t.formula}» no se entiende: escribe dados como 8d6, 2d4+2, 1d20+5 o caseros (1d15)`;
   }
   if (m === 'tirada' && !tiradas.length) return 'Añade al menos una tirada, o elige «Solo texto»';
   if (m === 'salvacion') {
@@ -164,7 +164,7 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
 export function prepararTiradaHab(
   h: Pick<HabilidadPj, 'nombre'>, t: TiradaHab, bonos: BonosConjuro = {}, opciones: { critico?: boolean } = {},
 ): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean } | null {
-  const f = parsearFormula(t.formula);
+  const f = parsearFormula(t.formula, CASEROS);
   if (!f) return null;
   const bono = t.tipo === 'ataque' && t.bonoConjuros ? bonos.ataque ?? 0 : 0;
   const critico = !!opciones.critico && t.tipo === 'dano';
@@ -198,7 +198,7 @@ export function rasgosAHabilidades(p: Personaje): Personaje {
   const nuevas: HabilidadPj[] = p.rasgos
     .filter((r: Rasgo) => r.nombre.trim() && !ya.has(r.nombre.trim().toLowerCase()))
     .map((r, i) => {
-      const dados = r.detalle && parsearFormula(r.detalle) ? r.detalle : undefined;
+      const dados = r.detalle && parsearFormula(r.detalle, CASEROS) ? r.detalle : undefined;
       const h: HabilidadPj = { id: `r${i}-${slug(r.nombre)}`, nombre: r.nombre.trim(), tipo: 'clase', mecanica: dados ? 'tirada' : 'texto' };
       if (dados) h.tiradas = [{ tipo: 'otra', formula: dados.replace(/\s+/g, '') }];
       else if (r.detalle?.trim()) h.descripcion = r.detalle.trim();

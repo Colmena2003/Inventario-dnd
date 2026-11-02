@@ -87,7 +87,8 @@ describe('rasgos y habilidades', () => {
 
   it('valida tiradas, salvación y usos', () => {
     expect(validarHabilidad({ id: '', nombre: '' })).toMatch(/nombre/);
-    expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'tirada', tiradas: [{ tipo: 'dano', formula: '3d7' }] })).toMatch(/no se entiende/);
+    expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'tirada', tiradas: [{ tipo: 'dano', formula: '3d1' }] })).toMatch(/no se entiende/);
+    expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'tirada', tiradas: [{ tipo: 'dano', formula: '3d7' }] })).toBeNull(); // dado casero
     expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'tirada', tiradas: [] })).toMatch(/al menos una/);
     expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'salvacion', salvacion: { car: 'sab' } })).toMatch(/CD/);
     expect(validarHabilidad({ id: '', nombre: 'X', mecanica: 'salvacion', salvacion: { car: 'sab', cdConjuros: true } })).toBeNull();

@@ -4,7 +4,7 @@
 // cada navegador.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { crearTirada, estiloDe, QUIEN_DM } from '../domain/dados';
+import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import {
   CARACTERISTICAS_SALV, cdDe, COSTES, danoTrasAtaque, MECANICAS, mecanicaDe, nombreCar, nombreTipo, nombreTirada, prepararTiradaHab,
   tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
@@ -320,7 +320,11 @@ function EditorHabilidad({ p, h, onHecho, primera, ultima }: { p: Personaje; h?:
               <select aria-label="Tipo de tirada" value={t.tipo} onChange={(e) => fijarTirada(i, { tipo: e.target.value as TiradaHab['tipo'] })}>
                 {tiposTirada.map((x) => <option key={x.id} value={x.id}>{x.texto}</option>)}
               </select>
-              <input aria-label="Dados" value={t.formula} placeholder={t.tipo === 'ataque' ? '1d20+5' : t.tipo === 'curacion' ? '2d4+2' : '8d6'} onChange={(e) => fijarTirada(i, { formula: e.target.value })} />
+              <input
+                aria-label="Dados" value={t.formula} placeholder={t.tipo === 'ataque' ? '1d20+5' : t.tipo === 'curacion' ? '2d4+2' : '8d6'}
+                title="Dados de D&D o caseros con las caras que quieras: 1d15, 2d14…" aria-invalid={!!t.formula.trim() && !parsearFormula(t.formula, CASEROS)}
+                onChange={(e) => fijarTirada(i, { formula: e.target.value })}
+              />
               {t.tipo === 'ataque' ? (
                 <label className="hab-check" title={bonos.ataque == null ? `${primerNombre(p.nombre)} no lanza conjuros` : undefined}>
                   <input type="checkbox" checked={!!t.bonoConjuros} disabled={bonos.ataque == null} onChange={(e) => fijarTirada(i, { bonoConjuros: e.target.checked || undefined })} />

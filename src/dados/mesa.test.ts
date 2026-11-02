@@ -47,3 +47,10 @@ describe('mesa de dados', () => {
     expect(piezas([{ tipo: 'd10', valor: 10 }])[0].arriba).toBe(0);
   });
 });
+
+describe('dados sin forma 3D', () => {
+  it('un dado casero no sale a la mesa, pero los demás de la tirada sí', () => {
+    expect(piezas([{ tipo: 'd15', valor: 7 }])).toEqual([]);
+    expect(piezas([{ tipo: 'd15', valor: 7 }, { tipo: 'd6', valor: 3 }])).toEqual([{ forma: 'd6', arriba: 3, indice: 1, principal: true }]);
+  });
+});

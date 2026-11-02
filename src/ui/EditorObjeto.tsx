@@ -6,7 +6,7 @@ import {
   ARMADURAS, ARMAS, CARACTERISTICAS, CONDICIONES, DADOS, DEF_OBJETIVO, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA,
   OBJETIVOS, ORDEN_PROPIEDADES, PROPIEDADES, TIPOS_DANO, TIPOS_OBJETO,
 } from '../domain/catalogo';
-import { parsearFormula, rango } from '../domain/dados';
+import { CASEROS, parsearFormula, rango } from '../domain/dados';
 import { describirMod } from '../domain/describir';
 import { hoja, type Hoja, type Valor } from '../domain/hoja';
 import { COLORES_BOLSA, nombreReservado, puedeVerContenido, puedeVerOculto, reservarPara } from '../domain/contenedores';
@@ -385,7 +385,7 @@ function SeccionArma({ o, cambiar }: Sec) {
         <span className="k">Se equipa en</span>
         <Chips opciones={['cuerpoACuerpo', 'distancia'] as const} valor={o.ranuraEquipo as 'cuerpoACuerpo' | 'distancia'} nombre={(v) => NOMBRE_RANURA[v]} onCambio={(v) => cambiar({ ranuraEquipo: v })} />
       </div>
-      <Campo label="Dado de daño" ancho={2}><Dado valor={o.dado} onCambio={(v) => cambiar({ dado: v })} /></Campo>
+      <Campo label="Dado de daño" ancho={2} ayuda="O casero: 1d15, 2d14…"><Dado valor={o.dado} onCambio={(v) => cambiar({ dado: v })} /></Campo>
       <Campo label="Tipo de daño" ancho={2}><TipoDano valor={o.tipoDano} onCambio={(v) => cambiar({ tipoDano: v })} /></Campo>
       <Campo label="Bono mágico" ayuda="+X al ataque y al daño"><Numero valor={o.bonoMagico} vacio="+0" onCambio={(n) => cambiar({ bonoMagico: n || undefined })} /></Campo>
       <Campo label="Solo al ataque"><Numero valor={o.bonoAtaque} vacio="+0" onCambio={(n) => cambiar({ bonoAtaque: n || undefined })} /></Campo>
@@ -424,7 +424,10 @@ const subirDado = (d: string) => ({ '1d4': '1d6', '1d6': '1d8', '1d8': '1d10', '
 function Dado({ valor, onCambio }: { valor?: string; onCambio: (v: string) => void }) {
   return (
     <>
-      <input list="ed-dados" value={valor ?? ''} placeholder="1d8" onChange={(e) => onCambio(e.target.value.replace(/\s+/g, ''))} />
+      <input
+        list="ed-dados" value={valor ?? ''} placeholder="1d8" title="Dados de D&D o caseros con las caras que quieras: 1d15, 2d14…"
+        aria-invalid={!!valor && !/^\d+$/.test(valor) && !parsearFormula(valor, CASEROS)} onChange={(e) => onCambio(e.target.value.replace(/\s+/g, ''))}
+      />
       <datalist id="ed-dados">{DADOS.map((d) => <option key={d} value={d} />)}</datalist>
     </>
   );
@@ -698,11 +701,11 @@ function CamposTirada({ o, cambiar }: Sec) {
     const nueva = { formula: '', efecto: (o.tipo === 'pocion' ? 'curacion' : 'otro') as EfectoTirada, ...t, ...c };
     cambiar({ tiradaUso: nueva.formula ? nueva : undefined });
   };
-  const f = t?.formula ? parsearFormula(t.formula) : null;
+  const f = t?.formula ? parsearFormula(t.formula, CASEROS) : null;
   const r = f && rango(f.seleccion, f.modificador);
   return (
     <>
-      <Campo label="Dados al usarlo" ancho={2} ayuda="2d4+2, 1d6 + 1d4…">
+      <Campo label="Dados al usarlo" ancho={2} ayuda="2d4+2, 1d6 + 1d4… o caseros: 1d15">
         <input value={t?.formula ?? ''} placeholder="2d4+2" onChange={(e) => fijar({ formula: e.target.value })} aria-invalid={!!t?.formula && !f} />
       </Campo>
       <Campo label="Con el resultado" ancho={2}>
@@ -715,7 +718,7 @@ function CamposTirada({ o, cambiar }: Sec) {
         {r ? (
           <span className="ayuda tirada-rango">De <b>{r.min}</b> a <b>{r.max}</b> · media <b>{fmtNum(r.media)}</b>{t?.efecto === 'curacion' ? ' PV, sin pasar del máximo' : ''}</span>
         ) : t?.formula ? (
-          <span className="ayuda mal">No se entiende: usa d4, d6, d8, d10, d12, d20 o d100</span>
+          <span className="ayuda mal">No se entiende: escribe dados como 2d4+2 o caseros, como 1d15</span>
         ) : (
           <span className="ayuda">Sin dados{o.efectos && /\d*d\d+/.test(o.efectos) ? ': se tirarán los que diga «Efectos»' : ''}</span>
         )}

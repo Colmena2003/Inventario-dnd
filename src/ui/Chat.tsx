@@ -4,7 +4,7 @@
 // y el daño sale dentro de la misma tarjeta. La segunda pestaña tiene los rasgos de cada personaje a mano.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { crearTirada, criticoDe, descartados, doblar, ESTILO_DM, estiloDe, formulaDe, parsearFormula, QUIEN_DM, total, type TipoDado, type Tirada } from '../domain/dados';
+import { CASEROS, crearTirada, criticoDe, descartados, doblar, esEstandar, ESTILO_DM, estiloDe, formulaDe, parsearFormula, QUIEN_DM, total, type DadoEstandar, type Tirada } from '../domain/dados';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/habilidades';
 import { lineasChat, parsearComando, respuestas, type LineaChat } from '../domain/registro';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
@@ -179,8 +179,8 @@ function Dados({ t }: { t: Tirada }) {
     <div className="tj-dados">
       {t.dados.map((d, i) => (
         <span
-          key={i} className={`tj-dado ${d.tipo} ${fuera.has(i) ? 'fuera' : ''} ${d.tipo === 'd20' && d.valor === 20 ? 'nat20' : d.tipo === 'd20' && d.valor === 1 ? 'nat1' : ''}`}
-          title={`${d.tipo}: ${d.valor}${fuera.has(i) ? ' (no cuenta)' : ''}`}
+          key={i} className={`tj-dado ${esEstandar(d.tipo) ? d.tipo : 'casero'} ${fuera.has(i) ? 'fuera' : ''} ${d.tipo === 'd20' && d.valor === 20 ? 'nat20' : d.tipo === 'd20' && d.valor === 1 ? 'nat1' : ''}`}
+          title={`${d.tipo}${esEstandar(d.tipo) ? '' : ' casero'}: ${d.valor}${fuera.has(i) ? ' (no cuenta)' : ''}`}
         >
           <i>{d.valor}</i>
         </span>
@@ -225,7 +225,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       return;
     }
     if (!l.siguiente) return;
-    const f = parsearFormula(l.siguiente.formula);
+    const f = parsearFormula(l.siguiente.formula, CASEROS);
     if (!f) return;
     const pj = estado.personajes.find((x) => x.id === l.quien);
     const d = crearTirada({
@@ -312,7 +312,7 @@ function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?
   );
 }
 
-const RAPIDOS: TipoDado[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
+const RAPIDOS: DadoEstandar[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
 
 /** Barra de tiradas: un dado con un clic o una fórmula con su motivo («2d6+3 Fuego»). */
 function BarraTirada() {

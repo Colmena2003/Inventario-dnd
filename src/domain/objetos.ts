@@ -1,6 +1,6 @@
 // Alta, edición y borrado de objetos, y la migración de lo guardado cuando cambia el modelo.
 
-import { parsearFormula } from './dados';
+import { CASEROS, parsearFormula } from './dados';
 import { eliminarConContenido, repararContenedores, type QueHacerContenido } from './contenedores';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
 import { recordsDesdeRegistro } from './records';
@@ -29,7 +29,7 @@ export function validarObjeto(e: Estado, o: Objeto): string | null {
   if (!(o.cantidad >= 1)) return 'La cantidad tiene que ser 1 o más';
   if (o.pesoKg < 0 || o.valorPo < 0) return 'El peso y el valor no pueden ser negativos';
   if (o.categoria === 'Comida' && (o.saciedad == null || o.saciedad < 0)) return 'Indica cuánta saciedad llena';
-  if (o.tiradaUso?.formula.trim() && !parsearFormula(o.tiradaUso.formula)) return 'La tirada al usarlo no se entiende: escribe dados como 2d6+2 (d4, d6, d8, d10, d12, d20 o d100)';
+  if (o.tiradaUso?.formula.trim() && !parsearFormula(o.tiradaUso.formula, CASEROS)) return 'La tirada al usarlo no se entiende: escribe dados como 2d6+2 (también caseros, como 1d15)';
   const antes = e.objetos.find((x) => x.id === o.id);
   // Un objeto maldito equipado no cambia de dueño ni de ranura (eso lo desequiparía)
   if (antes && atrapado(antes) && o.maldito) {

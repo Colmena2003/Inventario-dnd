@@ -1,7 +1,7 @@
 // Qué dados tira un arma equipada: el d20 de ataque con su bono y los dados de daño con sus modificadores
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
-import { doblar, MAX_DADOS, dadosEnMesa, parsearFormula, type Modo, type Seleccion } from './dados';
+import { CASEROS, doblar, MAX_DADOS, dadosEnMesa, parsearFormula, type Modo, type Seleccion } from './dados';
 import type { AtaqueArma } from './hoja';
 
 export interface PreparadaArma {
@@ -39,14 +39,14 @@ export const extrasCondicionales = (a: AtaqueArma) => a.extras.filter((x) => x.c
  * se doblan los dados, no el modificador [5e]. Null si el arma no tiene dados (daño fijo).
  */
 export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[] } = {}): PreparadaArma | null {
-  const base = parsearFormula(a.dado);
+  const base = parsearFormula(a.dado, CASEROS);
   if (!base) return null;
   let seleccion: Seleccion = { ...base.seleccion };
   const condicionales = extrasCondicionales(a);
   const extras = [...a.extras.filter((x) => !x.condicion), ...(opciones.condicionales ?? []).map((i) => condicionales[i]).filter(Boolean)];
   let modificador = base.modificador + a.danoMod.total;
   for (const x of extras) {
-    const f = parsearFormula(x.dado);
+    const f = parsearFormula(x.dado, CASEROS);
     if (!f) continue;
     const junta: Seleccion = { ...seleccion };
     for (const [t, n] of Object.entries(f.seleccion) as [keyof Seleccion, number][]) junta[t] = (junta[t] ?? 0) + n;

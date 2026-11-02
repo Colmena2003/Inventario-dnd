@@ -2,7 +2,7 @@
 // con duración. Como en reglas.ts, funciones puras; las tiradas se hacen al preparar la acción para que
 // repetirla sobre un estado más nuevo (sincronización) no cambie el resultado.
 
-import { azar, formula, parsearFormula, tirar as tirarDados, type TipoDado } from './dados';
+import { azar, CASEROS, formula, parsearFormula, tirar as tirarDados, type TipoDado } from './dados';
 import { hoja } from './hoja';
 import { nuevoId, primerNombre } from './reglas';
 import type { Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
@@ -105,7 +105,7 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
  * la tirada de texto de siempre, que no se anima.
  */
 function tirarExpr(expr: string, rng?: () => number): { tirada: Tirada; dados?: PlanUso['dados'] } | null {
-  const f = parsearFormula(expr) ?? parsearFormula(RE_DADOS.exec(expr)?.[0] ?? '');
+  const f = parsearFormula(expr, CASEROS) ?? parsearFormula(RE_DADOS.exec(expr)?.[0] ?? '', CASEROS);
   if (!f) { const t = tirar(expr, rng); return t && { tirada: t }; }
   const dados = tirarDados(f.seleccion, rng ? (caras) => 1 + Math.floor(rng() * caras) : azar);
   const m = f.modificador;

@@ -2,7 +2,7 @@
 // por personaje, sus críticos y pifias, la media de cada dado, el mayor golpe y lo que más usa.
 
 import type { CSSProperties, ReactNode } from 'react';
-import { TIPOS_DADO, type TipoDado } from '../domain/dados';
+import { carasDe, esEstandar, type TipoDado } from '../domain/dados';
 import { masUsado, media, mediaEsperada, recordsVacios, type Marca, type RecordsPj } from '../domain/records';
 import { fmtNum, primerNombre } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
@@ -105,7 +105,7 @@ function TarjetaRecords({ f }: { f: Fila }) {
   const m20 = media(d20);
   const obj = masUsado(r.objetos);
   const ras = masUsado(r.rasgos);
-  const dados = TIPOS_DADO.filter((t) => r.dados[t]?.n);
+  const dados = (Object.keys(r.dados) as TipoDado[]).filter((t) => r.dados[t]?.n).sort((a, b) => carasDe(a) - carasDe(b));
   return (
     <article className="rec-pj" style={{ '--c': f.color } as CSSProperties}>
       <header>
@@ -158,7 +158,7 @@ function FilaDado({ t, r }: { t: TipoDado; r: RecordsPj }) {
   const pos = (v: number) => `${Math.max(0, Math.min(100, ((v - 1) / (esperada * 2 - 2)) * 100))}%`;
   return (
     <tr>
-      <th><span className={`tj-dado ${t}`}><i>{t.slice(1)}</i></span></th>
+      <th><span className={`tj-dado ${esEstandar(t) ? t : 'casero'}`} title={esEstandar(t) ? undefined : 'Dado casero'}><i>{t.slice(1)}</i></span></th>
       <td>{fmtNum(d.n)}</td>
       <td>
         <span className="rec-media">

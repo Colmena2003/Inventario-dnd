@@ -5,7 +5,7 @@
 //  · Desglose: de dónde sale cada número de un personaje y qué objeto aporta cada cosa.
 
 import { visiblePara } from '../domain/contenedores';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
 import { describirMod } from '../domain/describir';
 import { objetoActivo } from '../domain/efectos';
@@ -14,7 +14,8 @@ import {
   capital, CLASE_RAREZA, primerNombre, COLOR_RAREZA, conSigno, fmtKg, fmtNum, MAX_SINTONIZADOS, objetosDe, RAREZAS, SACIEDAD_MAX,
   sintonizadosDe,
 } from '../domain/reglas';
-import type { Caracteristica, Objeto } from '../domain/tipos';
+import type { Caracteristica, Objeto, Personaje } from '../domain/tipos';
+import { useAvisar } from './avisos';
 import { useCofre } from '../store/cofre';
 import { ClasesConIcono } from './clases';
 import { useDetalle } from './DetalleObjeto';
@@ -65,6 +66,13 @@ export function Estadisticas() {
                 <span className="punto" style={{ background: x.p.color }} />{x.p.nombre}
               </button>
             ))}
+            <ColorPersonaje key={h.p.id} p={h.p} />
+          </div>
+        )}
+        {vista === 'resumen' && (
+          <div className="est-quien est-colores" role="group" aria-label="Color de cada personaje">
+            <span className="k">Colores</span>
+            {hojas.map((x) => <ColorPersonaje key={x.p.id} p={x.p} conNombre />)}
           </div>
         )}
       </nav>
@@ -74,6 +82,34 @@ export function Estadisticas() {
       {vista === 'equipo' && <EquipoRiqueza hojas={hojas} />}
       {vista === 'desglose' && <Detalle h={h} />}
     </main>
+  );
+}
+
+/**
+ * El color con el que se ve un personaje en toda la página: retrato, estadísticas, registro y, si no les ha
+ * dado un estilo propio, sus dados. Se guarda al soltar el selector (no con cada tono por el que pasa).
+ */
+function ColorPersonaje({ p, conNombre }: { p: Personaje; conNombre?: boolean }) {
+  const { guardarPersonaje } = useCofre();
+  const avisar = useAvisar();
+  const [color, setColor] = useState(p.color);
+  const ultimo = useRef(p);
+  ultimo.current = p;
+  useEffect(() => setColor(p.color), [p.color]);
+  useEffect(() => {
+    if (color === ultimo.current.color) return;
+    const t = setTimeout(() => {
+      const error = guardarPersonaje({ ...ultimo.current, color }, false);
+      if (error) { avisar(error, true); setColor(ultimo.current.color); }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [color, guardarPersonaje, avisar]);
+  return (
+    <label className="chip est-color" title={`Color de ${p.nombre} en toda la página`}>
+      <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label={`Color de ${p.nombre}`} />
+      <span className="punto" style={{ background: color }} />
+      {conNombre ? primerNombre(p.nombre) : 'Color'}
+    </label>
   );
 }
 

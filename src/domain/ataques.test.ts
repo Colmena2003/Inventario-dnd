@@ -51,7 +51,7 @@ describe('tiradas de armas', () => {
     const d = tiradaDano(espada)!;
     expect(d.modificador).toBe(espada.danoMod.total);
     const crit = tiradaDano(espada, { critico: true })!;
-    for (const [tipo, n] of Object.entries(d.seleccion)) expect(crit.seleccion[tipo as 'd8']).toBe(n * 2);
+    for (const [tipo, n] of Object.entries(d.seleccion)) expect(crit.seleccion[tipo as 'd8']).toBe(n! * 2);
     expect(crit.modificador).toBe(d.modificador);
   });
 });

@@ -4,10 +4,22 @@
 
 import type { Personaje } from './tipos';
 
+/** Los dados de D&D: los únicos del tirador de la esquina y del chat, y los que tienen forma 3D. */
 export const TIPOS_DADO = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'] as const;
-export type TipoDado = (typeof TIPOS_DADO)[number];
+export type DadoEstandar = (typeof TIPOS_DADO)[number];
+/** Cualquier dado: uno de D&D o uno casero (homebrew) con las caras que se quiera, como el d15. */
+export type TipoDado = `d${number}`;
 
-export const CARAS: Record<TipoDado, number> = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20, d100: 100 };
+export const CARAS: Record<DadoEstandar, number> = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20, d100: 100 };
+
+/** Caras que puede tener un dado casero. */
+export const MIN_CARAS = 2;
+export const MAX_CARAS = 1000;
+
+export const carasDe = (t: TipoDado) => Number(t.slice(1));
+export const esEstandar = (t: string): t is DadoEstandar => (TIPOS_DADO as readonly string[]).includes(t);
+const esTipoDado = (t: unknown): t is TipoDado =>
+  typeof t === 'string' && /^d[1-9]\d*$/.test(t) && carasDe(t as TipoDado) >= MIN_CARAS && carasDe(t as TipoDado) <= MAX_CARAS;
 
 /** Cuántos dados de cada tipo se van a tirar. */
 export type Seleccion = Partial<Record<TipoDado, number>>;
@@ -70,7 +82,10 @@ export function estiloDe(p: Pick<Personaje, 'color' | 'dados'> | undefined): Est
   return p.dados ?? { color: p.color, tinta: tintaPara(p.color), acabado: 'pulido' };
 }
 
-export const totalDados = (s: Seleccion) => TIPOS_DADO.reduce((n, t) => n + (s[t] ?? 0), 0);
+/** Los tipos que lleva una selección, de menos a más caras. */
+const tiposDe = (s: Seleccion) => (Object.keys(s) as TipoDado[]).filter((t) => s[t]).sort((a, b) => carasDe(a) - carasDe(b));
+
+export const totalDados = (s: Seleccion) => tiposDe(s).reduce((n, t) => n + (s[t] ?? 0), 0);
 
 /** Cuántos dados físicos salen a la mesa: el d100 son dos d10. */
 export const dadosEnMesa = (s: Seleccion) => totalDados(s) + (s.d100 ?? 0);
@@ -78,7 +93,7 @@ export const dadosEnMesa = (s: Seleccion) => totalDados(s) + (s.d100 ?? 0);
 /** Suma o resta un dado de un tipo sin pasar de los límites. */
 export function cambiarSeleccion(s: Seleccion, tipo: TipoDado, delta: number): Seleccion {
   const n = Math.max(0, (s[tipo] ?? 0) + delta);
-  const siguiente = { ...s, [tipo]: n };
+  const siguiente: Seleccion = { ...s, [tipo]: n };
   if (!n) delete siguiente[tipo];
   return delta > 0 && dadosEnMesa(siguiente) > MAX_DADOS ? s : siguiente;
 }
@@ -87,7 +102,7 @@ const conSigno = (n: number) => (n >= 0 ? `+ ${n}` : `− ${-n}`);
 
 /** «2d6 + 1d20 + 3» */
 export function formula(s: Seleccion, modificador = 0) {
-  const partes = TIPOS_DADO.filter((t) => s[t]).map((t) => `${s[t]}${t}`);
+  const partes = tiposDe(s).map((t) => `${s[t]}${t}`);
   if (!partes.length) return modificador ? String(modificador) : '';
   return partes.join(' + ') + (modificador ? ` ${conSigno(modificador)}` : '');
 }
@@ -101,7 +116,7 @@ export function azar(caras: number) {
 }
 
 export function tirar(s: Seleccion, generar: (caras: number) => number = azar) {
-  return TIPOS_DADO.flatMap((tipo) => Array.from({ length: s[tipo] ?? 0 }, () => ({ tipo, valor: generar(CARAS[tipo]) })));
+  return tiposDe(s).flatMap((tipo) => Array.from({ length: s[tipo] ?? 0 }, () => ({ tipo, valor: generar(carasDe(tipo)) })));
 }
 
 /** Índices de los d20 que no cuentan por ventaja o desventaja. */
@@ -135,22 +150,23 @@ export function formulaDe(t: Pick<Tirada, 'dados' | 'modificador'>) {
   return formula(s, t.modificador);
 }
 
-const CARAS_VALIDAS = new Map(TIPOS_DADO.map((t) => [CARAS[t], t]));
+/** Para `parsearFormula`: las tiradas de objetos, armas y rasgos admiten dados caseros. */
+export const CASEROS = { caseros: true } as const;
 
 /**
- * «2d6+2», «1d8 + 1d6 + 3», «d20 − 1» a dados que se pueden tirar en la mesa. Null si no hay dados, si
- * alguno no existe en 3D (d3) o si son demasiados.
+ * «2d6+2», «1d8 + 1d6 + 3», «d20 − 1» a dados que se pueden tirar. Null si no hay dados, si son demasiados
+ * o si alguno no es de D&D (d15), salvo con `caseros`: entonces vale cualquiera de 2 a 1000 caras.
  */
-export function parsearFormula(texto: string): { seleccion: Seleccion; modificador: number } | null {
+export function parsearFormula(texto: string, opciones: { caseros?: boolean } = {}): { seleccion: Seleccion; modificador: number } | null {
   const limpio = texto.replace(/\s+/g, '').replace(/−/g, '-').toLowerCase();
   if (!limpio || !/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(limpio)) return null;
   const seleccion: Seleccion = {};
   let modificador = 0;
   for (const [, signo, n, caras, fijo] of limpio.matchAll(/([+-]?)(?:(\d*)d(\d+)|(\d+))/g)) {
     if (fijo !== undefined) { modificador += (signo === '-' ? -1 : 1) * Number(fijo); continue; }
-    const tipo = CARAS_VALIDAS.get(Number(caras));
+    const tipo = `d${Number(caras)}` as TipoDado;
     const cuantos = Number(n || 1);
-    if (!tipo || signo === '-' || !cuantos) return null;
+    if (!(opciones.caseros ? esTipoDado(tipo) : esEstandar(tipo)) || signo === '-' || !cuantos) return null;
     seleccion[tipo] = (seleccion[tipo] ?? 0) + cuantos;
   }
   if (!totalDados(seleccion) || dadosEnMesa(seleccion) > MAX_DADOS || Math.abs(modificador) > MAX_MODIFICADOR) return null;
@@ -159,7 +175,7 @@ export function parsearFormula(texto: string): { seleccion: Seleccion; modificad
 
 /** Los dados de cada tipo, el doble (daño de un crítico [5e]). */
 export const doblar = (s: Seleccion): Seleccion =>
-  Object.fromEntries(Object.entries(s).map(([t, n]) => [t, Math.min(n * 2, MAX_DADOS)])) as Seleccion;
+  Object.fromEntries((Object.entries(s) as [TipoDado, number][]).map(([t, n]) => [t, Math.min(n * 2, MAX_DADOS)])) as Seleccion;
 
 /** Una tirada nueva, ya con los números sacados. */
 export function crearTirada(
@@ -184,7 +200,7 @@ export function esTirada(x: unknown): x is Tirada {
     && (t.modo === undefined || t.modo === 'ventaja' || t.modo === 'desventaja')
     && (t.critMin === undefined || (Number.isInteger(t.critMin) && t.critMin >= 2 && t.critMin <= 20))
     && Array.isArray(t.dados) && t.dados.length > 0 && t.dados.length <= MAX_DADOS
-    && t.dados.every((d) => TIPOS_DADO.includes(d?.tipo) && Number.isInteger(d.valor) && d.valor >= 1 && d.valor <= CARAS[d.tipo]);
+    && t.dados.every((d) => esTipoDado(d?.tipo) && Number.isInteger(d.valor) && d.valor >= 1 && d.valor <= carasDe(d.tipo));
 }
 
 /** Cambia el estilo de los dados de un personaje. */
@@ -197,6 +213,6 @@ export function cambiarEstiloDados<E extends { personajes: Personaje[] }>(e: E, 
 /** Mínimo, máximo y media de unos dados con su modificador. */
 export function rango(s: Seleccion, modificador = 0) {
   const n = totalDados(s);
-  const max = TIPOS_DADO.reduce((m, t) => m + (s[t] ?? 0) * CARAS[t], 0);
+  const max = tiposDe(s).reduce((m, t) => m + (s[t] ?? 0) * carasDe(t), 0);
   return { min: n + modificador, max: max + modificador, media: (n + max) / 2 + modificador };
 }

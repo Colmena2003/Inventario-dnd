@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import {
-  ACABADOS, CARAS, critico, criticoDe, dadosEnMesa, descartados, ESTILO_DM, estiloDe, esEstilo, formula, formulaDe, MAX_MODIFICADOR, NOMBRE_ACABADO, QUIEN_DM,
+  ACABADOS, CARAS, critico, criticoDe, dadosEnMesa, descartados, ESTILO_DM, esEstandar, estiloDe, esEstilo, formula, formulaDe, MAX_MODIFICADOR, NOMBRE_ACABADO, QUIEN_DM,
   tintaPara, tirar, TIPOS_DADO, total, cambiarSeleccion, type Acabado, type EstiloDados, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
@@ -32,7 +32,9 @@ const TINTAS: { nombre: string; color: string | null }[] = [
   { nombre: 'Blanco', color: '#fbf6ea' }, { nombre: 'Negro', color: '#15110d' }, { nombre: 'Rojo', color: '#d8322c' },
 ];
 
+/** Un dado casero (d15) no tiene icono propio: usa el del d20. */
 export function IconoDado({ tipo, size }: { tipo: TipoDado; size?: number }) {
+  if (!esEstandar(tipo)) return <Icono d={DADOS.d20} size={size} />;
   if (tipo !== 'd100') return <Icono d={DADOS[tipo]} size={size} />;
   return (
     <span className="icono-d100" aria-hidden="true">

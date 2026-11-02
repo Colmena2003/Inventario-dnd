@@ -139,3 +139,10 @@
 .est-detalle .est-fila { font-size: 17px; }
 .est-detalle .habs { row-gap: 9px; }
 .est-tabla td, .est-tabla tbody th { padding-top: 8px; padding-bottom: 8px; }
+
+/* Color de cada personaje: el selector nativo va invisible encima de la ficha */
+.est-color { position: relative; cursor: pointer; }
+.est-color input[type=color] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.est-color .punto { width: 14px; height: 14px; }
+.est-colores { align-items: center; }
+.est-colores .k { font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }

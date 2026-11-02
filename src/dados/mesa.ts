@@ -273,6 +273,18 @@ interface Pieza {
   principal: boolean;
 }
 
+const FORMAS_DADO: readonly string[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'];
+
+/**
+ * Forma 3D de un dado, o null si no tiene. Un dado casero (d15) no tiene forma: se tira igual, su valor
+ * sale en el total de la mesa y en la tarjeta del registro, pero no rueda. Para que ruede basta con
+ * devolver aquí una forma: una nueva en `verticesDe`/`RADIO`/`numerosIniciales` (un trapezoedro sirve para
+ * cualquier número par de caras), un modelo importado o un dado genérico que solo enseñe el valor arriba.
+ */
+function formaDe(tipo: TipoDado): Forma | null {
+  return FORMAS_DADO.includes(tipo) ? tipo as Forma : null;
+}
+
 /** Del valor de la tirada a los dados físicos: el d100 se parte en decenas y unidades, el 10 del d10 es el 0. */
 function piezas(dados: DadoLanzado[]): Pieza[] {
   return dados.flatMap((d, indice): Pieza[] => {
@@ -283,7 +295,8 @@ function piezas(dados: DadoLanzado[]): Pieza[] {
         { forma: 'd10', arriba: v % 10, indice, principal: false },
       ];
     }
-    return [{ forma: d.tipo, arriba: d.tipo === 'd10' ? d.valor % 10 : d.valor, indice, principal: true }];
+    const forma = formaDe(d.tipo);
+    return forma ? [{ forma, arriba: d.tipo === 'd10' ? d.valor % 10 : d.valor, indice, principal: true }] : [];
   });
 }
 

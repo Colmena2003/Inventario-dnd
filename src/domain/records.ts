@@ -3,7 +3,7 @@
 // suman con cada tirada que ve la party (las ocultas no cuentan) y con cada objeto o rasgo que se usa; las
 // tiradas que ya estaban en el registro al estrenarlos cuentan también (migración a la versión 8).
 
-import { CARAS, criticoDe, total, type TipoDado, type Tirada } from './dados';
+import { carasDe, criticoDe, total, type TipoDado, type Tirada } from './dados';
 import type { EntradaRegistro } from './tipos';
 
 export interface EstDado {
@@ -62,7 +62,7 @@ export function sumarTirada(r: Records | undefined, t: Tirada, extra: { objeto?:
   const dados = { ...x.dados };
   for (const d of t.dados) {
     const e = dados[d.tipo] ?? { n: 0, suma: 0, maximos: 0, unos: 0 };
-    dados[d.tipo] = { n: e.n + 1, suma: e.suma + d.valor, maximos: e.maximos + (d.valor === CARAS[d.tipo] ? 1 : 0), unos: e.unos + (d.valor === 1 ? 1 : 0) };
+    dados[d.tipo] = { n: e.n + 1, suma: e.suma + d.valor, maximos: e.maximos + (d.valor === carasDe(d.tipo) ? 1 : 0), unos: e.unos + (d.valor === 1 ? 1 : 0) };
   }
   const clase = claseDe(t);
   const valor = total(t);
@@ -106,7 +106,7 @@ export function recordsDesdeRegistro(registro: EntradaRegistro[] = []): Records 
 /** Media de un dado, o null si no se ha tirado. */
 export const media = (d?: EstDado) => (d && d.n ? d.suma / d.n : null);
 /** Lo que se espera de media: (caras + 1) / 2. */
-export const mediaEsperada = (t: TipoDado) => (CARAS[t] + 1) / 2;
+export const mediaEsperada = (t: TipoDado) => (carasDe(t) + 1) / 2;
 
 /** El nombre con más usos, o null. */
 export function masUsado(m: Record<string, number>): { nombre: string; n: number } | null {

@@ -88,6 +88,8 @@
 .tj-dado.d12 { clip-path: polygon(50% 0, 98% 35%, 80% 98%, 20% 98%, 2% 35%); }
 .tj-dado.d20 { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); width: 34px; }
 .tj-dado.d100 { border-radius: 50%; }
+/* Dado casero (d15): octógono, una forma que no tiene ningún dado de D&D */
+.tj-dado.casero { clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
 .tj-dado.fuera { opacity: .3; filter: grayscale(.8); }
 .tj-dado.nat20 { background: linear-gradient(160deg, #d9f5b5, #7fb34a); }
 .tj-dado.nat1 { background: linear-gradient(160deg, #ffb3ad, #c8403a); }
@@ -223,6 +225,7 @@
 .hab-tirada { grid-column: span 2; display: grid; grid-template-columns: 96px 90px 1fr 26px; gap: 6px; align-items: center; }
 .hab-tirada select, .hab-tirada input { min-width: 0; height: 30px; padding: 0 6px; box-sizing: border-box; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--texto); font: 13px var(--f-datos); }
 .hab-tirada .ibtn { width: 26px; height: 26px; }
+.hab-tirada input[aria-invalid="true"] { border-color: var(--no); }
 .hab-tirada .ibtn svg { width: 12px; height: 12px; fill: currentColor; }
 .hab-bloque > .hab-mini { grid-column: span 2; justify-self: start; }
 .hab-cd { display: flex; align-items: center; gap: 8px; }

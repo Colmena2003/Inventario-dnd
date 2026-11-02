@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import {
-  cambiarEstiloDados, cambiarSeleccion, critico, dadosEnMesa, esTirada, estiloDe, formula, formulaDe, MAX_DADOS, tintaPara, tirar, total,
+  CASEROS, cambiarEstiloDados, cambiarSeleccion, critico, dadosEnMesa, esTirada, estiloDe, formula, formulaDe, MAX_DADOS, parsearFormula, rango, tintaPara, tirar, total,
   type Tirada,
 } from './dados';
 
@@ -52,5 +52,30 @@ describe('dados', () => {
     const nuevo = { color: '#123456', tinta: '#ffffff', acabado: 'metal' as const };
     expect(estiloDe(cambiarEstiloDados(e, p.id, nuevo).personajes[0])).toEqual(nuevo);
     expect(() => cambiarEstiloDados(e, 'nadie', nuevo)).toThrow();
+  });
+});
+
+describe('dados caseros', () => {
+  it('solo se aceptan cuando se piden (objetos, armas y rasgos), no en el tirador ni en el chat', () => {
+    expect(parsearFormula('1d15')).toBeNull();
+    expect(parsearFormula('1d15', CASEROS)).toEqual({ seleccion: { d15: 1 }, modificador: 0 });
+    expect(parsearFormula('2d14 + 1d6 + 3', CASEROS)).toEqual({ seleccion: { d14: 2, d6: 1 }, modificador: 3 });
+    expect(parsearFormula('1d3', CASEROS)).toEqual({ seleccion: { d3: 1 }, modificador: 0 });
+    expect(parsearFormula('1d015', CASEROS)).toEqual({ seleccion: { d15: 1 }, modificador: 0 });
+    expect(parsearFormula('1d1', CASEROS)).toBeNull();
+    expect(parsearFormula('1d1001', CASEROS)).toBeNull();
+    expect(parsearFormula('2d6', CASEROS)).toEqual(parsearFormula('2d6'));
+  });
+
+  it('se tiran, se escriben y se validan como los demás', () => {
+    const s = { d15: 2, d6: 1 };
+    expect(formula(s, 1)).toBe('1d6 + 2d15 + 1');
+    expect(rango(s)).toEqual({ min: 3, max: 36, media: 19.5 });
+    const dados = tirar(s, (caras) => caras);
+    expect(dados).toEqual([{ tipo: 'd6', valor: 6 }, { tipo: 'd15', valor: 15 }, { tipo: 'd15', valor: 15 }]);
+    const t: Tirada = { id: 'x', fecha: 1, quien: 'dm', nombre: 'DM', estilo: { color: '#000000', tinta: '#ffffff', acabado: 'mate' }, dados, modificador: 0 };
+    expect(esTirada(t)).toBe(true);
+    expect(esTirada({ ...t, dados: [{ tipo: 'd15', valor: 16 }] })).toBe(false);
+    expect(esTirada({ ...t, dados: [{ tipo: 'd1', valor: 1 }] })).toBe(false);
   });
 });

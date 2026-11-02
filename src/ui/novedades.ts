@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-02b',
+    titulo: 'Dados caseros y color del personaje',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Armas, objetos, pociones y rasgos pueden tirar dados caseros con las caras que quieras: 1d15, 2d14, 1d3…' },
+      { tipo: 'nuevo', texto: 'Los dados caseros no ruedan en 3D, pero se tiran igual: su resultado sale en la mesa y en la tarjeta del registro, con forma de octógono.' },
+      { tipo: 'nuevo', texto: 'En Estadísticas puedes cambiar el color de tu personaje, el que lo representa en toda la página.' },
+      { tipo: 'cambio', texto: 'El tirador de la esquina y la barra del registro siguen con los dados de siempre (d4 a d100).' },
+    ],
+  },
+  {
     id: '2026-11-02',
     titulo: 'Menú de ajustes',
     cambios: [
