@@ -17,6 +17,22 @@ export const NOVEDADES: Novedad[] = [
     ],
   },
   {
+    id: '2026-11-01',
+    titulo: 'Bolsas, roles, registro de partida y récords',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Bolsas: un clic abre su propia rejilla en una ventana movible. Se mete y se saca arrastrando, desde el clic derecho o con Ctrl+clic. Pueden ser mágicas, tener capacidad y ser privadas.' },
+      { tipo: 'nuevo', texto: 'Al entrar eliges quién eres: tu personaje, el DM o espectador. Un jugador gestiona su personaje y el alijo; el espectador lo ve todo sin cambiar nada.' },
+      { tipo: 'nuevo', texto: 'Peticiones de objetos: lo que lleva otro personaje se pide, y a su jugador (o al DM) le sale una tarjeta para dártelo o no.' },
+      { tipo: 'nuevo', texto: 'Registro de partida en el borde derecho: tiradas como tarjetas con el retrato y el color de cada personaje, y una barra para tirar dados o fórmulas, visibles u ocultas.' },
+      { tipo: 'nuevo', texto: 'Rasgos y habilidades en la ficha, plegables, con su tipo, usos y tiradas propias de ataque, daño, curación o salvación. El ataque deja a mano el botón de su daño, doble si es crítico.' },
+      { tipo: 'nuevo', texto: 'Vista Récords en Estadísticas: críticos, pifias, media de cada dado, mayor golpe, mayor curación y lo más usado. Se pueden limpiar por personaje o, el DM, los de toda la party.' },
+      { tipo: 'nuevo', texto: 'Objetos malditos: equipados no se pueden quitar, mover ni dar, y llevan brillo morado y una calavera. Cualquier jugador puede marcar los suyos; una vez equipado, solo el DM levanta la maldición.' },
+      { tipo: 'nuevo', texto: 'Cambiar la cantidad de un objeto sin abrir el editor: − / + en el clic derecho y en su ficha, o con el ratón encima, las teclas + y − (con Mayús, de 10 en 10).' },
+      { tipo: 'cambio', texto: 'En la vista grupal, el alijo es más estrecho y los personajes ganan casillas por fila.' },
+      { tipo: 'arreglo', texto: 'La barra de desplazamiento ya no tapa la última columna de casillas.' },
+    ],
+  },
+  {
     id: '2026-10-31',
     titulo: 'Imágenes más nítidas',
     cambios: [
