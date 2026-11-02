@@ -37,3 +37,29 @@
 .retrato-cond b, .retrato-cond i { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font: 700 12px/18px var(--f-datos); font-style: normal; text-align: center; color: #1a0f06; }
 .retrato-cond b { background: #f0b07a; }
 .retrato-cond i { background: #e0883a; }
+
+/* Ventanilla del agotamiento (Agotamiento.tsx) */
+.agot-ancla { cursor: help; }
+.agot-ancla:focus-visible { outline: 1px solid var(--oro); outline-offset: 2px; }
+.retrato-cond .agot-ancla { pointer-events: auto; }
+.agot-pop { position: absolute; z-index: 60; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; background: linear-gradient(180deg, var(--t-1b1611), var(--t-100d0a)); font-family: var(--f-datos); pointer-events: none; animation: rise .14s ease-out; box-shadow: 0 12px 30px rgba(0, 0, 0, .7); }
+.agot-pop.arriba { transform: translateY(-100%); animation: none; }
+.agot-pop-cab { display: flex; align-items: center; gap: 8px; }
+.agot-pop-cab > span:first-child { flex: 1; font: 600 15px var(--f-titulo); letter-spacing: .08em; color: var(--t-eedcb0); }
+.agot-pop-cab b { font: 700 22px var(--f-titulo); color: var(--texto-3); }
+.agot-pop-cab b.con { color: #f0b07a; }
+.agot-pop-cab b small { font-size: 13px; color: var(--texto-3); }
+.agot-escalera { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.agot-escalera li { display: flex; align-items: center; gap: 9px; padding: 4px 8px; border-radius: 4px; font-size: 13.5px; color: var(--texto-3); }
+.agot-escalera i { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--t-3a2f1d); font: 600 12px var(--f-datos); font-style: normal; }
+.agot-escalera span { flex: 1; }
+.agot-escalera li.pasado { color: #d9a77e; }
+.agot-escalera li.pasado i { border-color: #6b3a1f; background: rgba(224, 136, 58, .18); }
+.agot-escalera li.actual { color: #ffe1c6; background: rgba(224, 136, 58, .16); box-shadow: inset 2px 0 0 #e0883a; }
+.agot-escalera li.actual i { border-color: #e0883a; background: #e0883a; color: #1a1108; }
+.agot-escalera li.muerte i { border-color: #8e2420; color: #e0534d; }
+.agot-escalera li.muerte.actual { background: rgba(142, 36, 32, .3); box-shadow: inset 2px 0 0 #e0534d; }
+.agot-escalera em { flex: none; font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #f0b07a; }
+.agot-nota { margin: 0; font-size: 12px; color: var(--texto-3); }
+.agot-quitar { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid #3b5a2a; border-radius: 4px; background: rgba(156, 201, 94, .07); font-size: 13.5px; color: #cfe6b0; }
+.agot-quitar b { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #9cc95e; }

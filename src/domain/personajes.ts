@@ -50,15 +50,27 @@ export function guardarPersonaje(e: Estado, p: Personaje, nuevo: boolean): Estad
 }
 
 /**
- * Daño (delta negativo) o curación (positivo). Los PV no bajan de 0 ni la curación pasa del máximo con
- * objetos y efectos; un máximo menor que los PV que ya tiene no se los quita.
+ * Daño (delta negativo) o curación (positivo). El daño gasta primero los PV temporales. Los PV no bajan de 0
+ * ni la curación pasa del máximo con objetos y efectos; un máximo menor que los PV que ya tiene no se los quita.
  */
-export function cambiarPv(e: Estado, id: string, delta: number): { estado: Estado; antes: number; despues: number } {
+export function cambiarPv(e: Estado, id: string, delta: number): { estado: Estado; antes: number; despues: number; tempAntes: number; temp: number } {
   const p = e.personajes.find((x) => x.id === id);
   if (!p) throw new Error('El personaje ya no existe');
   const max = hoja(e, p).pvMax.total;
-  const despues = delta < 0 ? Math.max(0, p.pvActual + delta) : Math.max(p.pvActual, Math.min(max, p.pvActual + delta));
-  return { antes: p.pvActual, despues, estado: { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, pvActual: despues } : x)) } };
+  const tempAntes = p.pvTemporales ?? 0;
+  const absorbe = delta < 0 ? Math.min(tempAntes, -delta) : 0;
+  const temp = tempAntes - absorbe, resto = delta + absorbe;
+  const despues = resto < 0 ? Math.max(0, p.pvActual + resto) : Math.max(p.pvActual, Math.min(max, p.pvActual + resto));
+  return {
+    antes: p.pvActual, despues, tempAntes, temp,
+    estado: { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, pvActual: despues, pvTemporales: temp || undefined } : x)) },
+  };
+}
+
+/** Pone los PV temporales (no se suman a los que ya tenga: se quedan los nuevos); 0 los quita. */
+export function fijarPvTemporales(e: Estado, id: string, n: number): Estado {
+  const temp = Math.max(0, Math.floor(n || 0));
+  return { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, pvTemporales: temp || undefined } : x)) };
 }
 
 /** Da de baja a un personaje: lo que llevaba pasa al alijo y sus monedas al tesoro común. */

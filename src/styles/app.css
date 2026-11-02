@@ -92,7 +92,7 @@
 .col-cab { display: grid; grid-template-columns: minmax(56px, 1fr) minmax(0, max-content) minmax(56px, 1fr); align-items: center; gap: 6px; height: 40px; padding: 0 6px; }
 .col-cab h2 { margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 600 19px var(--f-titulo); letter-spacing: .02em; color: var(--t-eedcb0); text-shadow: 0 0 12px rgb(from var(--t-e2c27a) r g b / .25); }
 .oro { display: flex; align-items: center; justify-content: flex-end; gap: 5px; font: 500 16px var(--f-datos); color: #e8c46c; }
-.oro i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--t-fff3c4) 0, #d9a83c 45%, var(--t-8a6116) 100%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4); }
+.oro svg { color: #e8c46c; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
 .col-sub { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 2px 0 8px; }
 .col-sub > span { font: 15px var(--f-datos); color: var(--texto-2); letter-spacing: .02em; }
 .orla { display: block; margin: 0 auto; }

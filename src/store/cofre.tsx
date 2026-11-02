@@ -22,7 +22,7 @@ import { sumarTirada, sumarUso } from '../domain/records';
 import { actorDe, motivoSinPermiso, rolDesdeActor, rolValido, soloMirar, type Rol } from '../domain/roles';
 import { anotar, crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada, vaciarRegistro } from '../domain/registro';
 import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
-import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from '../domain/personajes';
+import { cambiarPv, eliminarPersonaje, fijarPvTemporales, guardarPersonaje, validarPersonaje } from '../domain/personajes';
 import {
   alternarSintonia, atrapado, cambiarSaciedad, motivoMaldito, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
   nuevoId, type OrdenInventario, personajeDelJugador, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
@@ -165,8 +165,10 @@ interface Cofre {
   pasarTiempo: (segundos: number) => string[];
   guardarPersonaje: (p: Personaje, nuevo: boolean) => string | null;
   eliminarPersonaje: (id: string) => void;
-  /** Daño (negativo) o curación (positivo); devuelve los PV antes y después. */
-  cambiarPv: (personajeId: string, delta: number) => { antes: number; despues: number } | null;
+  /** Daño (negativo) o curación (positivo); devuelve los PV (y los temporales) antes y después. */
+  cambiarPv: (personajeId: string, delta: number) => { antes: number; despues: number; tempAntes: number; temp: number } | null;
+  /** Pone los PV temporales de un personaje; 0 los quita. */
+  fijarPvTemporales: (personajeId: string, n: number) => void;
   /** Gasta (+1) o recupera (−1) un espacio de conjuro; nivel 0 = magia del pacto. Devuelve el motivo si no se puede. */
   gastarEspacio: (personajeId: string, nivel: number, delta: 1 | -1) => string | null;
   /** Junta pilas y coloca el inventario de un dueño en orden. */
@@ -561,8 +563,10 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (!estado.personajes.some((p) => p.id === personajeId)) return null;
     const r = cambiarPv(estado, personajeId, delta);
     cambiar((e) => cambiarPv(e, personajeId, delta).estado);
-    return { antes: r.antes, despues: r.despues };
+    return { antes: r.antes, despues: r.despues, tempAntes: r.tempAntes, temp: r.temp };
   }, [estado, cambiar]);
+
+  const pvTemp = useCallback((personajeId: string, n: number) => cambiar((e) => fijarPvTemporales(e, personajeId, n)), [cambiar]);
 
   // ── Registro de partida ──
   const [registroLocal, setRegistroLocal] = useState<LineaChat[]>([]);
@@ -702,7 +706,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     () => ({
       estado, actor, rol, setRol, sinPermiso, pedir, resolverPeticion: resolverPet, cancelarPeticion: cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto,
       eliminarObjeto: eliminar, usar, comer, cambiarSaciedad: saciedad, descansar, aplicarEfecto: efecto,
-      quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, gastarEspacio: espacio, ordenar,
+      quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, fijarPvTemporales: pvTemp, gastarEspacio: espacio, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
@@ -710,7 +714,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       cambiarEdicion: edicion, cambiarCondiciones: condiciones,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
-      usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
+      usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones],
   );

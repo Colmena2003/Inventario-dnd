@@ -2,11 +2,13 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
+import { edicionDe } from '../domain/ediciones';
 import { cuantosFiltros, RASGOS, SIN_FILTROS, type Filtros } from '../domain/filtros';
 import type { Personaje } from '../domain/tipos';
 import { capital, cargaMaxDe, CATEGORIAS, CLASE_RAREZA, estadoSaciedad, pesoPersonajeKg, RAREZAS, SACIEDAD_MAX } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
 import { ChipIdentidad } from './Peticiones';
+import { AyudaAgotamiento } from './Agotamiento';
 import { useArrastre } from './arrastre';
 import { BotonConfiguracion } from './Configuracion';
 import { useEditorPersonaje } from './EditorPersonaje';
@@ -149,13 +151,14 @@ function BotonFiltros() {
 
 /** Esquina del retrato: nivel de agotamiento («A2») y cuántas condiciones de D&D tiene, con sus nombres al pasar el ratón. */
 function MarcaCondiciones({ p }: { p: Personaje }) {
+  const { estado } = useCofre();
   const nivel = nivelAgotamiento(p);
   const conds = [...new Set(p.condiciones.map(condicionDe).filter((x): x is IdCondicion => !!x))].map((id) => defCondicion(id).nombre);
   if (!nivel && !conds.length) return null;
   const texto = [...(nivel ? [`Agotamiento ${nivel}`] : []), ...conds].join(', ');
   return (
     <span className="retrato-cond" title={texto} aria-label={texto}>
-      {nivel > 0 && <b>A{nivel}</b>}
+      {nivel > 0 && <AyudaAgotamiento nivel={nivel} edicion={edicionDe(estado)} sinFoco><b>A{nivel}</b></AyudaAgotamiento>}
       {conds.length > 0 && <i>{conds.length}</i>}
     </span>
   );

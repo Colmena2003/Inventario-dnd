@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-02d',
+    titulo: 'Barra de vida nueva y ayuda del agotamiento',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En la vista grupal, la barra de vida está abajo de cada personaje: cambia de verde a rojo según los PV que le quedan y dice si está ileso, herido o malherido.' },
+      { tipo: 'nuevo', texto: 'Pulsa la barra de vida para cambiar los PV: botones de −5, −1, +1 y +5, o escribe una cantidad y elige Daño o Curar.' },
+      { tipo: 'nuevo', texto: 'PV temporales: se ven en blanco en la barra y el daño los gasta primero. Se ponen desde la barra de vida o con el botón «Temp.» de la ficha.' },
+      { tipo: 'nuevo', texto: 'Pasa el ratón por encima del agotamiento para ver los seis niveles, en cuál estás y cómo quitarlo.' },
+      { tipo: 'cambio', texto: 'El oro de cada personaje lleva un icono de monedas.' },
+      { tipo: 'quitado', texto: 'La barra de hambre ya no sale en la vista grupal; sigue en la ficha y en la Despensa.' },
+      { tipo: 'quitado', texto: 'La imagen del personaje ya solo se cambia desde su ficha individual.' },
+    ],
+  },
+  {
     id: '2026-11-02c',
     titulo: 'Ediciones 2014 y 2024, condiciones y agotamiento',
     cambios: [

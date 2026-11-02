@@ -1,9 +1,9 @@
 // Pantalla 1 y 2 del diseño: vista grupal, con arrastre entre personajes, equipo y alijo.
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { hoja, type AtaqueArma } from '../domain/hoja';
 import {
-  cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre, SACIEDAD_MAX,
+  cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre,
 } from '../domain/reglas';
 import { ORDENES } from '../domain/reglas';
 import type { Categoria, Personaje, TipoRanura } from '../domain/tipos';
@@ -21,6 +21,7 @@ import { useChat } from './chatCtx';
 import { useEditor } from './editorCtx';
 import { useLienzo } from './lienzo';
 import { TiroAtaque, TiroDano } from './TirarArma';
+import { VidaColumna } from './Vida';
 
 // ── Pantalla ───────────────────────────────────────────────────────
 
@@ -66,17 +67,16 @@ export function Grupal({ busqueda, onVerFicha }: { busqueda: string; onVerFicha:
 
 function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Personaje; indice: number; ancho: number; porFila: number; busqueda: string; onVerFicha: (id: string) => void }) {
   const onDoble = useDobleClic();
-  const { estado, validar, cambiarImagen, prepararImagen, ordenar } = useCofre();
+  const { estado, validar, ordenar } = useCofre();
   const { arrastre } = useInteraccion(busqueda, onDoble);
   const editor = useEditor();
   const editorPj = useEditorPersonaje();
   const chat = useChat();
-  const fichero = useRef<HTMLInputElement>(null);
 
   // Lo de dentro de las bolsas va en la ventana de cada bolsa
   const inventario = inventarioDe(estado, { tipo: 'personaje', id: p.id });
   const h = hoja(estado, p);
-  const peso = h.carga, max = h.cargaMax, tramo = h.tramo, sac = h.saciedad;
+  const peso = h.carga, max = h.cargaMax, tramo = h.tramo;
   const eq = (r: TipoRanura, i = 0) => equipadoEn(estado, p.id, r, i);
   const armaCaC = eq('cuerpoACuerpo', 0), armaDist = eq('distancia', 0);
   const atqM = h.ataques.find((a) => a.ranura === 'cuerpoACuerpo' && a.indice === 0);
@@ -97,11 +97,6 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
   const esOrigen = arrastre?.objeto.propietario.tipo === 'personaje' && arrastre.objeto.propietario.id === p.id;
   const dueno = { tipo: 'personaje' as const, id: p.id };
 
-  const subirImagen = async (f: File | undefined) => {
-    if (!f) return;
-    cambiarImagen(p.id, await prepararImagen(f));
-  };
-
   const opciones: OpcionMenu[] = [
     { texto: 'Ver ficha completa', icono: UI.persona, onClick: () => onVerFicha(p.id) },
     { texto: 'Editar personaje', icono: UI.lapiz, onClick: () => editorPj.editar(p) },
@@ -110,9 +105,6 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
     { texto: 'Habilidades', icono: UI.estrella, onClick: () => chat.abrir('habilidades', p.id) },
     { titulo: 'Ordenar inventario por' },
     ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) })),
-    'separador',
-    { texto: p.imagenUrl ? 'Cambiar imagen' : 'Subir imagen', icono: UI.camara, onClick: () => fichero.current?.click() },
-    ...(p.imagenUrl ? [{ texto: 'Quitar imagen', icono: UI.papelera, onClick: () => cambiarImagen(p.id, '') }] : []),
   ];
 
   return (
@@ -134,19 +126,15 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
       <header className="col-cab">
         <BotonMenu className="ibtn" etiqueta={`Opciones de ${p.nombre}`} opciones={opciones}><Icono d={UI.menu} /></BotonMenu>
         <h2 title={p.nombre}>{p.nombre}</h2>
-        <div className="oro">{fmtNum(p.monedas.po)}<i aria-label="piezas de oro" /></div>
+        <div className="oro" title="Piezas de oro">{fmtNum(p.monedas.po)}<Icono d={UI.monedas} size={18} /></div>
       </header>
       <div className="col-sub">
-        <span className="col-sub-linea">{p.raza} · <ClasesConIcono clases={p.clases} /> · PV {h.pvActual}/{h.pvMax.total}</span>
+        <span className="col-sub-linea">{p.raza} · <ClasesConIcono clases={p.clases} /></span>
       </div>
       <Orla />
 
       <div className="figura">
         {!p.imagenUrl && <Silueta tinte={p.color} id={`col${indice}`} arma={silueta} />}
-        <button type="button" className="ibtn camara" aria-label="Cambiar imagen del personaje" onClick={() => fichero.current?.click()}>
-          <Icono d={UI.camara} />
-        </button>
-        <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { subirImagen(e.target.files?.[0]); e.target.value = ''; }} />
         <div className="eq-izq">{IZQ.map(([r, ic]) => <RanuraEquipo key={r} p={p} ranura={r} indice={0} fantasma={ic} busqueda={busqueda} onDoble={onDoble} />)}</div>
         <div className="eq-dcha">{DCHA.map(([r, i, ic]) => <RanuraEquipo key={r + i} p={p} ranura={r} indice={i} fantasma={ic} busqueda={busqueda} onDoble={onDoble} />)}</div>
       </div>
@@ -188,18 +176,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
       />
 
       <footer className="pie-col">
-        <div className="pie-carga" title={`Saciedad ${p.saciedad}/${SACIEDAD_MAX} · ${sac.efectos.join(' · ') || 'Sin efectos'}`}>
-          <Icono d={UI.cuenco} style={{ color: sac.color }} />
-          <div>
-            <div className="barra-carga" role="meter" aria-valuemin={0} aria-valuemax={SACIEDAD_MAX} aria-valuenow={p.saciedad} aria-label="Saciedad">
-              <div style={{ height: 6, width: `${(p.saciedad / SACIEDAD_MAX) * 100}%`, background: `linear-gradient(90deg, ${sac.color}99, ${sac.color})` }} />
-            </div>
-            <div className="txt">
-              <span style={{ color: sac.color, fontWeight: 500 }}>{sac.texto}</span>
-              <span><b>{p.saciedad}</b> / {SACIEDAD_MAX}</span>
-            </div>
-          </div>
-        </div>
+        <VidaColumna p={p} actual={h.pvActual} max={h.pvMax.total} />
         <div className="pie-carga">
           <Icono d={UI.peso} />
           <div>

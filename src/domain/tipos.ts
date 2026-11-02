@@ -139,6 +139,8 @@ export interface Personaje {
   clases: { clase: string; nivel: number }[];
   px?: number;
   pvActual: number;
+  /** PV temporales: el daño los gasta antes que los normales y no se suman entre sí. */
+  pvTemporales?: number;
   /** PV máximos sin objetos ni hambre. */
   pvMax: number;
   fue: number; des: number; con: number; int: number; sab: number; car: number;

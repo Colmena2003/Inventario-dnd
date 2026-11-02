@@ -2,7 +2,7 @@
 
 import { useRef, useState, type CSSProperties } from 'react';
 import {
-  AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION, nivelAgotamiento, reglaDe, REGLA_DESCANSO_AGOTAMIENTO, textoAgotamiento,
+  AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION, nivelAgotamiento, reglaDe, textoAgotamiento,
   type IdCondicion,
 } from '../domain/condiciones';
 import { nombreEdicion } from '../domain/ediciones';
@@ -26,6 +26,8 @@ import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { Esquinas, fmtNum, Icono, IconoObjeto, Moneda, MONEDAS } from './piezas';
 import { TiroAtaque, TiroDano } from './TirarArma';
+import { BarraVida } from './Vida';
+import { AyudaAgotamiento } from './Agotamiento';
 
 type Avisar = (texto: string, error?: boolean) => void;
 
@@ -130,7 +132,6 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
   const tieneDnd = new Set(p.condiciones.map(condicionDe));
   const otras = p.condiciones.filter((x) => !condicionDe(x));
   const regla = (id: IdCondicion) => `${defCondicion(id).nombre} (${h.edicion}):\n· ${reglaDe(id, h.edicion).texto.join('\n· ')}`;
-  const textoAgot = `Agotamiento ${nivel} (${h.edicion}):\n· ${textoAgotamiento(nivel, h.edicion).join('\n· ')}\n${REGLA_DESCANSO_AGOTAMIENTO[h.edicion]}`;
   const vacio = !p.condiciones.length && !nivel && !h.saciedad.efectos.length;
   return (
     <div className="ficha-bloque">
@@ -146,7 +147,11 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
         {h.saciedad.efectos.length > 0 && (
           <span className="cond mala" title={h.saciedad.efectos.join(' · ')}><Icono d={ALERTA} size={14} />{h.saciedad.texto} ({p.saciedad}/7)</span>
         )}
-        {nivel > 0 && <span className={`cond mala agot-${nivel}`} title={textoAgot}><Icono d={ALERTA} size={14} />Agotamiento {nivel}{c.inmunes.some((x) => x.startsWith('Agotamiento')) ? ' (inmune)' : ''}</span>}
+        {nivel > 0 && (
+          <AyudaAgotamiento nivel={nivel} edicion={h.edicion} className={`cond mala agot-${nivel}`}>
+            <Icono d={ALERTA} size={14} />Agotamiento {nivel}{c.inmunes.some((x) => x.startsWith('Agotamiento')) ? ' (inmune)' : ''}
+          </AyudaAgotamiento>
+        )}
         {IDS_CONDICION.filter((id) => tieneDnd.has(id)).map((id) => {
           const inmune = !c.activas.includes(id);
           return (
@@ -162,8 +167,8 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
       </div>
       {editando && (
         <div className="cond-editor">
-          <div className="cond-agot" title={nivel ? textoAgot : REGLA_DESCANSO_AGOTAMIENTO[h.edicion]}>
-            <span className="k">Agotamiento</span>
+          <div className="cond-agot">
+            <AyudaAgotamiento nivel={nivel} edicion={h.edicion} className="k">Agotamiento</AyudaAgotamiento>
             <button type="button" className="ibtn" aria-label="Bajar un nivel de agotamiento" disabled={!nivel} onClick={() => cambiarCondiciones(p.id, { agotamiento: nivel - 1 })}><Icono d={UI.menos} /></button>
             <output aria-live="polite">{nivel}<small>/{AGOTAMIENTO_MAX}</small></output>
             <button type="button" className="ibtn" aria-label="Subir un nivel de agotamiento" disabled={nivel >= AGOTAMIENTO_MAX} onClick={() => cambiarCondiciones(p.id, { agotamiento: nivel + 1 })}><Icono d={UI.mas} /></button>
@@ -188,16 +193,26 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
 
 /** PV con barra y daño o curación rápidos: se escribe la cantidad y se pulsa Daño o Curar (Intro = daño). */
 function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
-  const { cambiarPv } = useCofre();
+  const { cambiarPv, fijarPvTemporales } = useCofre();
   const [cantidad, setCantidad] = useState('');
   const max = h.pvMax.total;
+  const temp = p.pvTemporales ?? 0;
   const n = Math.max(0, Math.floor(Number(cantidad) || 0));
   const aplicar = (signo: 1 | -1, valor = n) => {
     if (!valor) return;
     const r = cambiarPv(p.id, signo * valor);
     if (!r) return;
     const quien = primerNombre(p.nombre);
-    avisar(signo < 0 ? `${quien} recibe ${valor} de daño: PV ${r.antes} → ${r.despues}${r.despues === 0 ? ' · ¡inconsciente!' : ''}` : `${quien} se cura ${r.despues - r.antes}: PV ${r.antes} → ${r.despues}`, signo < 0 && r.despues === 0);
+    const gastaTemp = r.tempAntes - r.temp;
+    avisar(signo < 0
+      ? `${quien} recibe ${valor} de daño${gastaTemp ? ` (${gastaTemp} a los temporales)` : ''}: PV ${r.antes} → ${r.despues}${r.despues === 0 ? ' · ¡inconsciente!' : ''}`
+      : `${quien} se cura ${r.despues - r.antes}: PV ${r.antes} → ${r.despues}`, signo < 0 && r.despues === 0);
+    setCantidad('');
+  };
+  const ponerTemp = () => {
+    if (!n) return;
+    fijarPvTemporales(p.id, n);
+    avisar(`${primerNombre(p.nombre)} tiene ${n} PV temporales`);
     setCantidad('');
   };
   const pct = Math.max(0, Math.min(100, (h.pvActual / max) * 100));
@@ -205,16 +220,17 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
     <div className="pv-ficha" title={desglose(h.pvMax)}>
       <div className="pv-cab">
         <span>Puntos de golpe</span>
-        <b className={h.pvActual === 0 ? 'cero' : pct <= 25 ? 'bajo' : ''}>{h.pvActual}<small> / {max}</small></b>
+        <b className={h.pvActual === 0 ? 'cero' : pct <= 25 ? 'bajo' : ''}>
+          {h.pvActual}<small> / {max}</small>{temp > 0 && <em className="vida-temp-txt" title="PV temporales"> +{temp}</em>}
+        </b>
       </div>
-      <div className="pv-barra" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={h.pvActual} aria-label={`PV de ${p.nombre}`}>
-        <div style={{ width: `${pct}%` }} />
-      </div>
+      <BarraVida actual={h.pvActual} max={max} temp={temp} alto={10} etiqueta={`PV de ${p.nombre}`} />
       <form className="pv-acciones" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
         <button type="button" className="ibtn" aria-label="Quitar 1 PV" onClick={() => aplicar(-1, 1)}><Icono d={UI.menos} /></button>
         <input type="number" min={0} inputMode="numeric" placeholder="Cantidad" aria-label="Cantidad de daño o curación" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
         <button type="button" className="btn pv-dano" disabled={!n} onClick={() => aplicar(-1)}>Daño</button>
         <button type="button" className="btn pv-cura" disabled={!n} onClick={() => aplicar(1)}>Curar</button>
+        <button type="button" className="btn vida-poner-temp" disabled={!n} title="Poner PV temporales (no se suman: se quedan los nuevos)" onClick={ponerTemp}>Temp.</button>
         <button type="button" className="ibtn" aria-label="Sumar 1 PV" onClick={() => aplicar(1, 1)}><Icono d={UI.mas} /></button>
       </form>
     </div>

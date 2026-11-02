@@ -2,7 +2,7 @@ import { usarHabilidad as usarHabilidadDom } from './habilidades';
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { hoja } from './hoja';
-import { cambiarPv, eliminarPersonaje, guardarPersonaje, personajeVacio, validarPersonaje } from './personajes';
+import { cambiarPv, eliminarPersonaje, fijarPvTemporales, guardarPersonaje, personajeVacio, validarPersonaje } from './personajes';
 import {
   aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, EFECTOS_COMUNES, HORA, pasarTiempo, prepararRecarga, prepararUso,
   quitarEfecto, RONDA, textoDuracion, tirar,
@@ -136,6 +136,18 @@ describe('PV', () => {
     expect(cambiarPv(e0, 'aldric', -500).despues).toBe(0);
     expect(cambiarPv(e0, 'aldric', 500).despues).toBe(max);
     expect(cambiarPv(e0, 'aldric', -4)).toMatchObject({ antes: pj('aldric').pvActual, despues: pj('aldric').pvActual - 4 });
+  });
+
+  it('el daño gasta antes los temporales, que no se suman entre sí', () => {
+    const actual = pj('aldric').pvActual;
+    const e1 = fijarPvTemporales(fijarPvTemporales(e0, 'aldric', 8), 'aldric', 5);
+    expect(pj('aldric', e1).pvTemporales).toBe(5);
+    expect(cambiarPv(e1, 'aldric', -3)).toMatchObject({ tempAntes: 5, temp: 2, despues: actual });
+    const r = cambiarPv(e1, 'aldric', -7);
+    expect(r).toMatchObject({ temp: 0, despues: actual - 2 });
+    expect(pj('aldric', r.estado).pvTemporales).toBeUndefined();
+    expect(cambiarPv(e1, 'aldric', 4).temp).toBe(5);
+    expect(pj('aldric', fijarPvTemporales(e1, 'aldric', 0)).pvTemporales).toBeUndefined();
   });
 });
 
