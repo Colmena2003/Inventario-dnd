@@ -2,6 +2,7 @@
 // los objetos cambien de verdad las estadísticas del personaje (src/domain/hoja.ts).
 
 import type { EstiloDados, Tirada } from './dados';
+import type { Edicion } from './ediciones';
 import type { Peticion } from './peticiones';
 import type { Records } from './records';
 import type { ClaveIcono } from '../ui/iconos';
@@ -40,6 +41,8 @@ export interface Party {
   id: string;
   nombre: string;
   tesoro: Monedas;
+  /** Reglas con las que juega la mesa; las decide el DM (ediciones.ts). */
+  reglas?: { edicion?: Edicion };
 }
 
 export type IconoRasgo = 'corazon' | 'rayo' | 'ojo' | 'espada' | 'escudo' | 'estrella' | 'libro' | 'mano';
@@ -139,7 +142,10 @@ export interface Personaje {
   /** PV máximos sin objetos ni hambre. */
   pvMax: number;
   fue: number; des: number; con: number; int: number; sab: number; car: number;
+  /** Condiciones activas: las de D&D (CONDICIONES, en minúscula) o cualquier otra escrita a mano. El agotamiento va aparte. */
   condiciones: string[];
+  /** Nivel de agotamiento de 0 a 6 (condiciones.ts); qué hace cada nivel depende de la edición. */
+  agotamiento?: number;
   resistencias: string[];
   /** Antes de la versión 7: rasgos cortos con usos. Al migrar pasan a `habilidades`. */
   rasgos?: Rasgo[];
@@ -253,6 +259,8 @@ export interface Objeto {
   nombre: string;
   imagenUrl?: string;
   icono: ClaveIcono;
+  /** Edición de D&D a la que pertenece (para filtrar en la biblioteca); si falta, vale para las dos. */
+  edicion?: Edicion;
   tipo?: TipoObjeto;
   categoria: Categoria;
   subtipo?: string;
@@ -319,7 +327,7 @@ export interface Objeto {
 
 /** Campos que describen un objeto y no dependen de quién lo tiene ni cuántos hay: lo que guarda la biblioteca. */
 export const CAMPOS_FICHA = [
-  'nombre', 'imagenUrl', 'icono', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
+  'nombre', 'imagenUrl', 'icono', 'edicion', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
   'ranuraEquipo', 'funcionaSinEquipar', 'maldito', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
   'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'danosExtra', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
   'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor',
@@ -390,6 +398,8 @@ export interface Criatura {
   sentidos?: string;
   idiomas?: string;
   habilidades: HabilidadCriatura[];
+  /** Edición de D&D de su ficha (para filtrar en el bestiario); si falta, vale para las dos. */
+  edicion?: Edicion;
   botin: BotinCriatura[];
   lugar?: string;
   notas?: string;

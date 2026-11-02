@@ -2,6 +2,8 @@
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
+import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
+import { edicionDe, type Edicion } from './ediciones';
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
@@ -72,6 +74,10 @@ export interface Hoja {
   notas: Efecto[];
   ataques: AtaqueArma[];
   saciedad: EstadoSaciedad;
+  /** Reglas con las que se ha calculado (las de la party). */
+  edicion: Edicion;
+  /** Lo que le hacen sus condiciones y su agotamiento. */
+  condiciones: EfectosCondiciones;
   avisos: string[];
 }
 
@@ -96,6 +102,13 @@ export function hoja(e: Estado, p: Personaje): Hoja {
   const tamano: Tamano = p.tamano ?? (RAZA_PEQUENA.test(p.raza) ? 'pequeño' : 'mediano');
   const sac = estadoSaciedad(p.saciedad);
   const avisos: string[] = [];
+  // Condiciones y agotamiento con las reglas de la edición de la party; las inmunidades de objetos las anulan
+  const edicion = edicionDe(e);
+  const cond = efectosCondiciones(p, edicion, textos(mods, 'inmuneCondicion').map((x) => x.texto));
+  if (cond.muerto) avisos.push(`Agotamiento ${cond.agotamiento}: muere`);
+  /** Las desventajas y ventajas de una lista de causas, y el −2 por nivel de agotamiento de 2024. */
+  const marcarTodas = (v: Valor, tipo: 'vent' | 'desv', causas: string[]) => causas.reduce((r, c) => marcar(r, tipo, c), v);
+  const penD20 = (v: Valor) => (cond.penD20 ? sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20) : v);
 
   // Características y competencia
   const car = Object.fromEntries(CARS.map((k) => [k, caracteristica(p, mods, k)])) as Record<Caracteristica, Valor>;
@@ -140,10 +153,11 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     let r = v;
     if (sac.desvPruebas) r = marcar(r, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) r = marcar(r, 'desv', 'Sobrecargado');
-    return r;
+    return penD20(marcarTodas(r, 'desv', cond.desvPruebas));
   };
 
-  const iniciativa = desvPrueba('des', aplicar(valor(mod.des, 'DES'), mods, ['iniciativa', 'pruebas:todas', 'prueba:des']));
+  let iniciativa = desvPrueba('des', aplicar(valor(mod.des, 'DES'), mods, ['iniciativa', 'pruebas:todas', 'prueba:des']));
+  iniciativa = marcarTodas(marcarTodas(iniciativa, 'desv', cond.desvIniciativa), 'vent', cond.ventIniciativa);
 
   // Velocidad
   const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) ? 25 : 30);
@@ -154,6 +168,9 @@ export function hoja(e: Estado, p: Personaje): Hoja {
       if (tramo.id === 'cargado') v = sumar(v, 'Cargado', -10);
       if (sobrecargado) v = sumar(v, 'Sobrecargado', -20);
       if (sac.velMitad) v = sumar(v, 'Hambre (mitad)', -Math.max(0, v.total) / 2);
+      for (const c of cond.velocidadMitad) v = sumar(v, `${c} (mitad)`, -Math.max(0, v.total) / 2);
+      if (cond.penVelocidad) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penVelocidad);
+      if (cond.velocidadCero.length && v.total > 0) v = sumar(v, `${cond.velocidadCero.join(', ')} (velocidad 0)`, -v.total);
       v = { ...v, total: Math.max(0, v.total) };
     }
     return [m, v];
@@ -166,6 +183,7 @@ export function hoja(e: Estado, p: Personaje): Hoja {
   pvMax = aplicar(pvMax, mods, ['pvMax']);
   for (const m of mods.filter((x) => x.objetivo === 'pvNivel' && !x.fijar)) pvMax = sumar(pvMax, `${m.origen} (× nivel)`, (m.valor ?? 0) * nivel);
   if (sac.pvMitad) pvMax = sumar(pvMax, 'Hambre (mitad)', -Math.ceil(pvMax.total / 2));
+  if (cond.pvMitad) pvMax = sumar(pvMax, `Agotamiento ${cond.agotamiento} (mitad)`, -Math.ceil(pvMax.total / 2));
   pvMax = { ...pvMax, total: Math.max(1, pvMax.total) };
 
   // Salvaciones
@@ -177,6 +195,8 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     v = aplicar(v, mods, ['salv:todas', `salv:${k}`]);
     if (sac.desvAtaquesSalv) v = marcar(v, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) v = marcar(v, 'desv', 'Sobrecargado');
+    v = marcarTodas(v, 'desv', [...cond.desvSalv, ...(k === 'des' ? cond.desvSalvDes : [])]);
+    v = penD20(v);
     return [k, { ...v, competente }];
   })) as Hoja['salvaciones'];
 
@@ -211,6 +231,7 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     let ataque = aplicar(sumar(valor(prof, 'Competencia'), ABREV_CAR[carConj], mod[carConj]), mods, ['ataque', 'ataque:conjuro']);
     if (sac.desvAtaquesSalv) ataque = marcar(ataque, 'desv', 'Hambre');
     if (sobrecargado) ataque = marcar(ataque, 'desv', 'Sobrecargado');
+    ataque = penD20(marcarTodas(marcarTodas(ataque, 'desv', cond.desvAtaques), 'vent', cond.ventAtaques));
     conjuros = { car: carConj, cd, ataque };
   }
 
@@ -226,7 +247,15 @@ export function hoja(e: Estado, p: Personaje): Hoja {
   ];
 
   // Efectos de texto
-  const resistencias = unicos([...p.resistencias.map((r) => ({ texto: r.split('·')[0].trim(), origen: 'Personaje' })), ...textos(mods, 'resistencia')]);
+  const resistencias = unicos([
+    ...p.resistencias.map((r) => ({ texto: r.split('·')[0].trim(), origen: 'Personaje' })), ...textos(mods, 'resistencia'),
+    ...cond.resistenciaTodo.map((c) => ({ texto: 'todo el daño', origen: c })),
+  ]);
+  // Lo que dicen las condiciones y no se puede calcular (quién te ataca, a quién ves) va como nota
+  const notasCond: Efecto[] = [
+    ...cond.activas.flatMap((id) => reglaDe(id, edicion).texto.map((t) => ({ texto: t, origen: id[0].toUpperCase() + id.slice(1) }))),
+    ...(cond.fallaFueDes.length ? [{ texto: 'Falla sin tirar las salvaciones de FUE y DES', origen: cond.fallaFueDes.join(', ') }] : []),
+  ];
   const desventajas: Efecto[] = [
     ...sac.efectos.map((t) => ({ texto: t, origen: `Hambre (${sac.nivel}/7)` })),
     ...(sobrecargado ? [{ texto: 'Pruebas, ataques y salvaciones de FUE, DES y CON', origen: 'Sobrecargado' }] : []),
@@ -243,9 +272,11 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     inmuneCondiciones: unicos(textos(mods, 'inmuneCondicion')),
     ventajas: textos(mods, 'ventaja'),
     desventajas,
-    notas: textos(mods, 'nota'),
+    notas: [...textos(mods, 'nota'), ...notasCond],
     ataques: [],
     saciedad: sac,
+    edicion,
+    condiciones: cond,
     avisos,
   };
   h.ataques = ataquesDe(e, h);
@@ -293,6 +324,9 @@ function ataqueCon(h: Hoja, o: Objeto, ranura: 'cuerpoACuerpo' | 'distancia', in
   if (props.has('pesada') && (h.tamano === 'pequeño' || h.tamano === 'diminuto')) bono = marcar(bono, 'desv', 'Pesada en criatura Pequeña');
   if (h.saciedad.desvAtaquesSalv) bono = marcar(bono, 'desv', 'Hambre');
   if (h.tramo.id === 'sobrecargado') bono = marcar(bono, 'desv', 'Sobrecargado');
+  for (const c of h.condiciones.desvAtaques) bono = marcar(bono, 'desv', c);
+  for (const c of h.condiciones.ventAtaques) bono = marcar(bono, 'vent', c);
+  if (h.condiciones.penD20) bono = sumar(bono, `Agotamiento ${h.condiciones.agotamiento}`, -h.condiciones.penD20);
 
   // Versátil a dos manos si la otra mano está libre
   let dado = o.dado!;

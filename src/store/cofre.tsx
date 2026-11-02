@@ -10,6 +10,8 @@ import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca
 import { cambiarEstiloDados, esTirada, estiloDe, QUIEN_DM, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
 import { descansarEspacios, gastarEspacio, gastarPacto, recuperaEspacios } from '../domain/conjuros';
+import { cambiarCondiciones as cambiarCondicionesRegla, descansarAgotamiento } from '../domain/condiciones';
+import { cambiarEdicion as cambiarEdicionRegla, type Edicion } from '../domain/ediciones';
 import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, type QueHacerContenido, repararContenedores, reservarPara,
   vaciarBolsa as vaciarRegla,
@@ -197,6 +199,11 @@ interface Cofre {
   borrarHabilidad: (personajeId: string, id: string) => void;
   moverHabilidad: (personajeId: string, id: string, delta: -1 | 1) => void;
   usarHabilidad: (personajeId: string, id: string, delta: number) => string | null;
+  // ── Reglas de la partida ──
+  /** Cambia la edición de las reglas de la party (solo el DM). Devuelve el motivo si no se puede. */
+  cambiarEdicion: (edicion: Edicion) => string | null;
+  /** Pone las condiciones y el nivel de agotamiento de un personaje. */
+  cambiarCondiciones: (personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => void;
 }
 
 const Ctx = createContext<Cofre | null>(null);
@@ -511,9 +518,23 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const recarga = prepararRecarga(estado, r.hechos, tipo);
     const efectos = descansarEfectos(estado, r.hechos, tipo);
     const espacios = estado.personajes.filter((p) => r.hechos.includes(p.id) && recuperaEspacios(p, tipo)).map((p) => `${primerNombre(p.nombre)}: espacios de conjuro`);
-    cambiar((e) => descansarEspacios(descansarEfectos(aplicarRecarga(descansarRegla(e, r.hechos, tipo).estado, recarga), r.hechos, tipo).estado, r.hechos, tipo));
-    return { hechos: r.hechos, bloqueados: r.bloqueados, recargas: [...recarga.textos, ...espacios], terminados: efectos.terminados };
+    // [5e] El descanso largo quita además un nivel de agotamiento
+    const agotados = tipo === 'largo' ? estado.personajes.filter((p) => r.hechos.includes(p.id) && p.agotamiento).map((p) => `${primerNombre(p.nombre)}: agotamiento ${p.agotamiento} → ${p.agotamiento! - 1}`) : [];
+    cambiar((e) => {
+      const x = descansarEspacios(descansarEfectos(aplicarRecarga(descansarRegla(e, r.hechos, tipo).estado, recarga), r.hechos, tipo).estado, r.hechos, tipo);
+      return tipo === 'largo' ? descansarAgotamiento(x, r.hechos) : x;
+    });
+    return { hechos: r.hechos, bloqueados: r.bloqueados, recargas: [...recarga.textos, ...espacios, ...agotados], terminados: efectos.terminados };
   }, [estado, cambiar]);
+
+  const edicion = useCallback((ed: Edicion) => {
+    if (rol?.tipo !== 'dm') { const m = 'Solo el DM cambia las reglas de la partida'; avisarPermiso(m); return m; }
+    cambiar((e) => cambiarEdicionRegla(e, ed));
+    return null;
+  }, [rol, cambiar]);
+  const condiciones = useCallback((personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => {
+    if (!negar({ personajeId })) cambiar((e) => cambiarCondicionesRegla(e, personajeId, cambio));
+  }, [cambiar, negar]);
 
   const efecto = useCallback((ids: string[], ef: PlantillaEfecto) => cambiar((e) => aplicarEfecto(e, ids, ef)), [cambiar]);
   const quitar = useCallback((personajeId: string, efectoId: string) => cambiar((e) => quitarEfecto(e, personajeId, efectoId)), [cambiar]);
@@ -686,11 +707,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
+      cambiarEdicion: edicion, cambiarCondiciones: condiciones,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

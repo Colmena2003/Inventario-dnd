@@ -132,12 +132,14 @@ describe('hambre', () => {
     expect(pj('aldric', r.estado).saciedad).toBe(2);
   });
   it('los efectos se aplican a la hoja', () => {
-    const e1 = { ...e0, personajes: e0.personajes.map((p) => (p.id === 'aldric' ? { ...p, saciedad: 0 } : p)) };
+    // Sin el agotamiento de la semilla, que también da desventaja en las pruebas
+    const base = { ...e0, personajes: e0.personajes.map((p) => ({ ...p, agotamiento: 0 })) };
+    const e1 = { ...base, personajes: base.personajes.map((p) => (p.id === 'aldric' ? { ...p, saciedad: 0 } : p)) };
     const h = hoja(e1, pj('aldric', e1));
     expect(h.velocidad.caminar.total).toBe(15);
     expect(h.pvMax.total).toBe(26);
     expect(h.ataques[0].bono.desv).toContain('Hambre');
-    expect(h.pasivas.percepcion.total).toBe(hoja(e0, pj('aldric')).pasivas.percepcion.total - 5);
+    expect(h.pasivas.percepcion.total).toBe(hoja(base, pj('aldric', base)).pasivas.percepcion.total - 5);
   });
 });
 

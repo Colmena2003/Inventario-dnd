@@ -1,0 +1,39 @@
+/* Reglas de la partida (ediciones 2014/2024), condiciones de D&D y agotamiento */
+
+/* Selector de edición: en Ajustes y en cada buscador */
+.selector-edicion { display: flex; align-items: center; gap: 6px; }
+.selector-edicion .k { margin-right: 4px; font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
+.selector-edicion .chip { height: 30px; padding: 0 12px; font-size: 14px; }
+.selector-edicion .chip:disabled { opacity: .55; cursor: not-allowed; }
+.selector-edicion .chip.on:disabled { opacity: .85; }
+.etq-edicion { flex: none; padding: 1px 7px; border: 1px solid var(--borde-suave); border-radius: 9px; font: 600 12px/16px var(--f-datos); letter-spacing: .04em; color: var(--texto-2); }
+
+/* Ajustes → Reglas de la partida */
+.reglas-partida { display: flex; flex-direction: column; gap: 10px; font: 15px/1.45 var(--f-datos); color: var(--texto-2); }
+.reglas-partida p { margin: 0; }
+.reglas-partida ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.reglas-partida b { color: var(--texto); font-weight: 600; }
+.reglas-partida footer { padding-top: 10px; border-top: 1px solid var(--t-2c2419); font-size: 14px; color: var(--texto-3); }
+
+/* Ficha: bloque de condiciones */
+.cond-cab .etq-edicion { font-size: 11px; }
+.cond-editar { width: 26px; height: 26px; }
+.cond-editar.on { border-color: var(--oro); color: var(--oro-claro); }
+.cond.inmune { border-style: dashed; color: var(--texto-3); text-decoration: line-through; }
+.cond[title] { cursor: help; }
+.cond-editor { margin-top: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--t-2c2419); border-radius: 4px; background: var(--t-0b0907); }
+.cond-editor .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cond-editor .chip { height: 30px; padding: 0 11px; font-size: 14px; }
+.cond-editor .chip.on { border-color: #6b3a1f; background: rgba(224, 136, 58, .14); color: #f0b07a; }
+.cond-editor .ayuda { font: 13px var(--f-datos); color: var(--texto-3); }
+.cond-agot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 15px var(--f-datos); }
+.cond-agot .k { font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
+.cond-agot output { min-width: 34px; text-align: center; font: 700 18px var(--f-datos); color: #f0b07a; }
+.cond-agot output small { font-size: 12px; color: var(--texto-3); }
+.cond-agot-texto { flex: 1 1 200px; font-size: 14px; color: var(--texto-2); }
+
+/* Retratos: agotamiento y número de condiciones en la esquina */
+.retrato-cond { position: absolute; top: 3px; left: 3px; display: flex; gap: 3px; pointer-events: none; }
+.retrato-cond b, .retrato-cond i { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font: 700 12px/18px var(--f-datos); font-style: normal; text-align: center; color: #1a0f06; }
+.retrato-cond b { background: #f0b07a; }
+.retrato-cond i { background: #e0883a; }

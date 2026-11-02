@@ -7,6 +7,7 @@ import {
 } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
 import { puedeVerOculto } from '../domain/contenedores';
+import { cumpleEdicion, edicionDe, type FiltroEdicion } from '../domain/ediciones';
 import { CLASE_RAREZA, conSigno, modificador } from '../domain/reglas';
 import type { Actitud, BotinCriatura, Caracteristica, Criatura, HabilidadCriatura, TipoHabilidad } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -14,6 +15,7 @@ import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useDetalle } from './DetalleObjeto';
 import { useEscape } from './Dialogos';
+import { CampoEdicion, SelectorEdicion } from './Edicion';
 import { Campo, Numero, Seccion } from './EditorObjeto';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
@@ -33,11 +35,14 @@ export function Bestiario({ busqueda }: { busqueda: string }) {
   const [orden, setOrden] = useState<Orden>('recientes');
   const [ver, setVer] = useState<string | null>(null);
   const [editar, setEditar] = useState<{ id?: string } | null>(null);
+  // Propone la edición de la partida; las criaturas sin edición salen siempre
+  const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));
 
   const todas = estado.bestiario ?? [];
   const q = busqueda.trim().toLocaleLowerCase('es');
   const visibles = todas
     .filter((c) => !filtro || c.actitud === filtro)
+    .filter((c) => cumpleEdicion(c.edicion, ed))
     .filter((c) => !q || c.nombre.toLocaleLowerCase('es').includes(q))
     .sort(orden === 'nombre' ? (a, b) => a.nombre.localeCompare(b.nombre, 'es')
       : orden === 'desafio' ? (a, b) => valorDesafio(b.desafio) - valorDesafio(a.desafio)
@@ -71,6 +76,7 @@ export function Bestiario({ busqueda }: { busqueda: string }) {
               <option value="encuentros">Encuentros</option>
             </select>
           </label>
+          <SelectorEdicion valor={ed} onCambio={setEd} todas />
           <button type="button" className="btn pri cr-nueva" onClick={() => setEditar({})}><Icono d={UI.mas} />Nueva criatura</button>
         </div>
       </header>
@@ -332,6 +338,7 @@ function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
               {texto('nombre', 'Nombre', 4, 'Huargo, Bicho del pantano…')}
               {texto('tipo', 'Tipo', 2, 'Bestia, No muerto…')}
               {texto('tamano', 'Tamaño', 2, 'Mediano, Grande…')}
+              <CampoEdicion valor={c.edicion} onCambio={(v) => cambiar({ edicion: v })} />
               <div className="campo" style={{ gridColumn: 'span 8' }}>
                 <span className="k">Actitud</span>
                 <div className="chips" role="radiogroup">

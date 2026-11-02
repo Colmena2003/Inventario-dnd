@@ -3,6 +3,9 @@
 // actualizaciones (./novedades), con un aviso mientras haya alguna que no ha abierto.
 
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
+import { edicionDe, nombreEdicion } from '../domain/ediciones';
+import { useCofre } from '../store/cofre';
+import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import { NOVEDADES, type TipoCambio } from './novedades';
@@ -74,10 +77,32 @@ const fecha = (id: string) => FECHA.format(new Date(`${id.slice(0, 10)}T12:00:00
 
 const TIPO_CAMBIO: Record<TipoCambio, string> = { nuevo: 'Nuevo', cambio: 'Cambio', arreglo: 'Arreglo', quitado: 'Quitado' };
 
-type Vista = 'menu' | 'tema' | 'novedades';
-const TITULO_VISTA: Record<Vista, string> = { menu: 'Ajustes', tema: 'Cambiar tema', novedades: 'Registro de actualizaciones' };
+type Vista = 'menu' | 'reglas' | 'tema' | 'novedades';
+const TITULO_VISTA: Record<Vista, string> = { menu: 'Ajustes', reglas: 'Reglas de la partida', tema: 'Cambiar tema', novedades: 'Registro de actualizaciones' };
+
+/** La edición de D&D con la que juega la party: la ve toda la mesa y solo la cambia el DM. */
+function ReglasPartida() {
+  const { estado, rol, cambiarEdicion } = useCofre();
+  const ed = edicionDe(estado);
+  const esDm = rol?.tipo === 'dm';
+  return (
+    <div className="reglas-partida">
+      <SelectorEdicion valor={ed} onCambio={(v) => cambiarEdicion(v)} deshabilitado={!esDm} etiqueta="Edición de las reglas" />
+      <p>
+        Jugáis con <b>{nombreEdicion(ed)}</b>. Cambia cómo funcionan el agotamiento y las condiciones en las fichas,
+        y es la edición que proponen los buscadores (biblioteca, bestiario y, más adelante, el compendio).
+      </p>
+      <ul>
+        <li><b>Agotamiento:</b> {ed === '2014' ? 'seis niveles con efectos que se acumulan (desventajas, velocidad a la mitad, PV a la mitad…).' : '−2 por nivel a todas las pruebas d20 y −5 pies de velocidad por nivel.'}</li>
+        <li><b>Condiciones:</b> {ed === '2014' ? 'las del Manual del jugador de 2014.' : 'las revisadas de 2024 (el incapacitado tira peor la iniciativa, el aturdido puede moverse…).'}</li>
+      </ul>
+      <footer><span>{esDm ? 'Lo ve así toda la party.' : 'Solo el DM puede cambiarla.'}</span></footer>
+    </div>
+  );
+}
 
 export function BotonConfiguracion() {
+  const { estado } = useCofre();
   const [abierto, setAbierto] = useState(false);
   const [vista, setVista] = useState<Vista>('menu');
   const [tema, setTema] = useState(leer);
@@ -125,6 +150,12 @@ export function BotonConfiguracion() {
 
           {vista === 'menu' && (
             <div className="ajustes-ops">
+              <button type="button" className="ajustes-op" onClick={() => setVista('reglas')}>
+                <Icono d={UI.biblioteca} />
+                <span className="ajustes-op-t">Reglas de la partida</span>
+                <span className="etq-edicion">{edicionDe(estado)}</span>
+                <span className="ajustes-flecha" aria-hidden="true">›</span>
+              </button>
               <button type="button" className="ajustes-op" onClick={() => setVista('tema')}>
                 <span className="tema-m" style={{ '--m': muestra(tema) } as CSSProperties} aria-hidden="true" />
                 <span className="ajustes-op-t">Cambiar tema</span>
@@ -138,6 +169,8 @@ export function BotonConfiguracion() {
               </button>
             </div>
           )}
+
+          {vista === 'reglas' && <ReglasPartida />}
 
           {vista === 'novedades' && (
             <div className="novedades">

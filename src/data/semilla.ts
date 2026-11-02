@@ -221,7 +221,7 @@ function objetos(): Objeto[] {
 // Rasgos de Aldric: los del diseño (Individual.dc.html). Los demás, rasgos de clase de nivel 5.
 const EXTRA: Record<string, Partial<Personaje>> = {
   aldric: {
-    condiciones: ['Bendecido · 8 turnos', 'Agotamiento 1'],
+    condiciones: ['Bendecido · 8 turnos'], agotamiento: 1,
     resistencias: [],
     caExtra: 1,
     competencias: { habilidades: ['atletismo', 'intimidacion', 'perspicacia', 'persuasion'] },

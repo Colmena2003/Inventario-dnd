@@ -1,6 +1,11 @@
 // Pantalla 4 del diseño: vista individual con ficha, equipo e inventario filtrable.
 
 import { useRef, useState, type CSSProperties } from 'react';
+import {
+  AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION, nivelAgotamiento, reglaDe, REGLA_DESCANSO_AGOTAMIENTO, textoAgotamiento,
+  type IdCondicion,
+} from '../domain/condiciones';
+import { nombreEdicion } from '../domain/ediciones';
 import { hoja, type Hoja } from '../domain/hoja';
 import {
   capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, MAX_SINTONIZADOS, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
@@ -96,23 +101,7 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
         <div title={desglose(h.competencia)}><span>Competencia</span><b>{conSigno(h.competencia.total)}</b></div>
       </div>
 
-      <div className="ficha-bloque">
-        <h3 className="titulo-sec">Condiciones</h3>
-        <div className="etiquetas">
-          {p.condiciones.length === 0 && !h.saciedad.efectos.length && <span className="vacio">Ninguna</span>}
-          {h.saciedad.efectos.length > 0 && (
-            <span className="cond mala" title={h.saciedad.efectos.join(' · ')}><Icono d={ALERTA} size={14} />{h.saciedad.texto} ({p.saciedad}/7)</span>
-          )}
-          {p.condiciones.map((c) => {
-            const mala = CONDICION_MALA.test(c);
-            return (
-              <span key={c} className={`cond ${mala ? 'mala' : 'buena'}`}>
-                <Icono d={mala ? ALERTA : ESTRELLA} size={14} />{c}
-              </span>
-            );
-          })}
-        </div>
-      </div>
+      <BloqueCondiciones p={p} h={h} />
       <EspaciosConjuro p={p} avisar={avisar} />
       <BloqueEfectos p={p} avisar={avisar} />
       <div className="ficha-bloque">
@@ -126,6 +115,74 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
       </div>
       <ListaHabilidades p={p} />
     </section>
+  );
+}
+
+/**
+ * Condiciones de la ficha: el hambre, el agotamiento, las condiciones de D&D (con su regla según la edición de
+ * la party al pasar el ratón) y las escritas a mano. El lápiz abre la lista para ponerlas o quitarlas.
+ */
+function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
+  const { cambiarCondiciones } = useCofre();
+  const [editando, setEditando] = useState(false);
+  const c = h.condiciones;
+  const nivel = nivelAgotamiento(p);
+  const tieneDnd = new Set(p.condiciones.map(condicionDe));
+  const otras = p.condiciones.filter((x) => !condicionDe(x));
+  const regla = (id: IdCondicion) => `${defCondicion(id).nombre} (${h.edicion}):\n· ${reglaDe(id, h.edicion).texto.join('\n· ')}`;
+  const textoAgot = `Agotamiento ${nivel} (${h.edicion}):\n· ${textoAgotamiento(nivel, h.edicion).join('\n· ')}\n${REGLA_DESCANSO_AGOTAMIENTO[h.edicion]}`;
+  const vacio = !p.condiciones.length && !nivel && !h.saciedad.efectos.length;
+  return (
+    <div className="ficha-bloque">
+      <h3 className="titulo-sec cond-cab">
+        Condiciones
+        <span className="etq-edicion" title={`Reglas de ${nombreEdicion(h.edicion)}: se cambian en Ajustes`}>{h.edicion}</span>
+        <button type="button" className={`ibtn cond-editar ${editando ? 'on' : ''}`} aria-pressed={editando} title="Poner o quitar condiciones" aria-label="Poner o quitar condiciones" onClick={() => setEditando((x) => !x)}>
+          <Icono d={editando ? UI.check : UI.lapiz} size={14} />
+        </button>
+      </h3>
+      <div className="etiquetas">
+        {vacio && <span className="vacio">Ninguna</span>}
+        {h.saciedad.efectos.length > 0 && (
+          <span className="cond mala" title={h.saciedad.efectos.join(' · ')}><Icono d={ALERTA} size={14} />{h.saciedad.texto} ({p.saciedad}/7)</span>
+        )}
+        {nivel > 0 && <span className={`cond mala agot-${nivel}`} title={textoAgot}><Icono d={ALERTA} size={14} />Agotamiento {nivel}{c.inmunes.some((x) => x.startsWith('Agotamiento')) ? ' (inmune)' : ''}</span>}
+        {IDS_CONDICION.filter((id) => tieneDnd.has(id)).map((id) => {
+          const inmune = !c.activas.includes(id);
+          return (
+            <span key={id} className={`cond ${inmune ? 'inmune' : 'mala'}`} title={inmune ? `${defCondicion(id).nombre}: no le afecta (inmune)` : regla(id)}>
+              <Icono d={ALERTA} size={14} />{defCondicion(id).nombre}{inmune ? ' (inmune)' : ''}
+            </span>
+          );
+        })}
+        {otras.map((x) => {
+          const mala = CONDICION_MALA.test(x);
+          return <span key={x} className={`cond ${mala ? 'mala' : 'buena'}`}><Icono d={mala ? ALERTA : ESTRELLA} size={14} />{x}</span>;
+        })}
+      </div>
+      {editando && (
+        <div className="cond-editor">
+          <div className="cond-agot" title={nivel ? textoAgot : REGLA_DESCANSO_AGOTAMIENTO[h.edicion]}>
+            <span className="k">Agotamiento</span>
+            <button type="button" className="ibtn" aria-label="Bajar un nivel de agotamiento" disabled={!nivel} onClick={() => cambiarCondiciones(p.id, { agotamiento: nivel - 1 })}><Icono d={UI.menos} /></button>
+            <output aria-live="polite">{nivel}<small>/{AGOTAMIENTO_MAX}</small></output>
+            <button type="button" className="ibtn" aria-label="Subir un nivel de agotamiento" disabled={nivel >= AGOTAMIENTO_MAX} onClick={() => cambiarCondiciones(p.id, { agotamiento: nivel + 1 })}><Icono d={UI.mas} /></button>
+            <span className="cond-agot-texto">{nivel ? textoAgotamiento(nivel, h.edicion).join(' · ') : 'Sin agotamiento'}</span>
+          </div>
+          <div className="chips" role="group" aria-label="Condiciones de D&D">
+            {IDS_CONDICION.map((id) => (
+              <button
+                key={id} type="button" role="checkbox" aria-checked={tieneDnd.has(id)} title={regla(id)}
+                className={`chip ${tieneDnd.has(id) ? 'on' : ''}`} onClick={() => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })}
+              >
+                {defCondicion(id).nombre}
+              </button>
+            ))}
+          </div>
+          <span className="ayuda">Pasa el ratón por encima para ver qué hace cada una con las reglas de {h.edicion}. Un descanso largo quita un nivel de agotamiento.</span>
+        </div>
+      )}
+    </div>
   );
 }
 

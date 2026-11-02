@@ -4,11 +4,13 @@
 import { useState } from 'react';
 import { objetosDeFicha } from '../domain/biblioteca';
 import { puedeVerOculto } from '../domain/contenedores';
+import { cumpleEdicion, edicionDe, type FiltroEdicion } from '../domain/ediciones';
 import { cumpleFiltros } from '../domain/filtros';
 import { CATEGORIAS, CLASE_RAREZA, nombreDe, primerNombre } from '../domain/reglas';
 import type { Categoria, FichaObjeto, Objeto, Rareza } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useDetalle } from './DetalleObjeto';
+import { EtiquetaEdicion, SelectorEdicion } from './Edicion';
 import { useFiltros } from './filtrosCtx';
 import { claseDe, UI } from './iconos';
 import { Esquinas, Icono, ImagenObjeto } from './piezas';
@@ -25,6 +27,8 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
   const [quien, setQuien] = useState<Quien>('todos');
   const [orden, setOrden] = useState<Orden>('recientes');
   const [cat, setCat] = useState<Categoria | null>(null);
+  // Propone la edición de la partida; los objetos sin edición salen siempre
+  const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));
 
   // Lo oculto solo lo ve el jugador al que se reservó
   const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara));
@@ -33,6 +37,7 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
   const visibles = fichas
     .filter((f) => quien === 'todos' || (quien === 'party') === tienen(f).length > 0)
     .filter((f) => !cat || f.categoria === cat)
+    .filter((f) => cumpleEdicion(f.edicion, ed))
     // Las fichas no tienen dueño ni equipo: los filtros de la barra se aplican a lo que describe el objeto
     .filter((f) => cumpleFiltros({ ...f, propietario: { tipo: 'alijo' }, equipadoEn: null, cantidad: 1 } as Objeto, { ...filtros, rasgos: filtros.rasgos.filter((r) => r !== 'equipado') }, busqueda))
     .sort(orden === 'nombre' ? (a, b) => a.nombre.localeCompare(b.nombre, 'es')
@@ -64,6 +69,7 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
               <option value="rareza">Rareza</option>
             </select>
           </label>
+          <SelectorEdicion valor={ed} onCambio={setEd} todas />
         </div>
         <div className="bib-cats" role="group" aria-label="Categoría">
           <button type="button" className={`chip ${!cat ? 'on' : ''}`} aria-pressed={!cat} onClick={() => setCat(null)}>Todas las categorías</button>
@@ -89,7 +95,7 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
                     {f.requiereSintonizacion && <span className="attm" title="Requiere sintonización" />}
                   </span>
                   <span className="bib-nombre">{f.ocultaPara && <Icono d={UI.ojo} size={14} />}{f.nombre}</span>
-                  <span className="bib-sub">{claseDe(f)} · <span style={{ color: 'var(--rc)' }}>{f.rareza}</span></span>
+                  <span className="bib-sub">{claseDe(f)} · <span style={{ color: 'var(--rc)' }}>{f.rareza}</span> <EtiquetaEdicion edicion={f.edicion} /></span>
                   <span className="bib-resumen">{f.efectos ?? f.descripcion ?? ''}</span>
                   <span className={`bib-estado ${quienes.length ? 'en-party' : ''}`}>
                     <Icono d={quienes.length ? UI.persona : UI.cofre} size={14} />

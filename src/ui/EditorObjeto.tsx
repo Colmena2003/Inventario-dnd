@@ -22,6 +22,7 @@ import type {
 import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEscape } from './Dialogos';
+import { CampoEdicion } from './Edicion';
 import { CtxEditor, type ApiEditor } from './editorCtx';
 import { claseDe, ICONOS, NOMBRE_ICONO, UI, type ClaveIcono } from './iconos';
 import { Esquinas, fmtNum, Icono, IconoObjeto, Ranura } from './piezas';
@@ -297,9 +298,10 @@ function Identidad({ o, cambiar }: Sec) {
   ];
   return (
     <Seccion titulo="Objeto">
-      <Campo label="Nombre" ancho={4}>
+      <Campo label="Nombre" ancho={3}>
         <input autoFocus value={o.nombre} placeholder={o.contenedor ? 'Alforja de las pociones' : EJEMPLO_NOMBRE[o.tipo ?? 'varios']} onChange={(e) => cambiar({ nombre: e.target.value })} />
       </Campo>
+      <CampoEdicion valor={o.edicion} onCambio={(v) => cambiar({ edicion: v })} ancho={1} />
       <div className="campo" style={{ gridColumn: 'span 4' }}>
         <span className="k">Rareza</span>
         <div className="chips">

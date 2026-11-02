@@ -1,7 +1,9 @@
 // Piezas compartidas por todas las pantallas: barra superior y barra lateral de retratos.
 
 import { useCallback, useRef, useState } from 'react';
+import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
 import { cuantosFiltros, RASGOS, SIN_FILTROS, type Filtros } from '../domain/filtros';
+import type { Personaje } from '../domain/tipos';
 import { capital, cargaMaxDe, CATEGORIAS, CLASE_RAREZA, estadoSaciedad, pesoPersonajeKg, RAREZAS, SACIEDAD_MAX } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
 import { ChipIdentidad } from './Peticiones';
@@ -145,6 +147,20 @@ function BotonFiltros() {
   );
 }
 
+/** Esquina del retrato: nivel de agotamiento («A2») y cuántas condiciones de D&D tiene, con sus nombres al pasar el ratón. */
+function MarcaCondiciones({ p }: { p: Personaje }) {
+  const nivel = nivelAgotamiento(p);
+  const conds = [...new Set(p.condiciones.map(condicionDe).filter((x): x is IdCondicion => !!x))].map((id) => defCondicion(id).nombre);
+  if (!nivel && !conds.length) return null;
+  const texto = [...(nivel ? [`Agotamiento ${nivel}`] : []), ...conds].join(', ');
+  return (
+    <span className="retrato-cond" title={texto} aria-label={texto}>
+      {nivel > 0 && <b>A{nivel}</b>}
+      {conds.length > 0 && <i>{conds.length}</i>}
+    </span>
+  );
+}
+
 export function Retratos({ activo, onActivo }: { activo: string | null; onActivo: (id: string) => void }) {
   const { estado, validar } = useCofre();
   const { arrastre } = useArrastre();
@@ -182,6 +198,7 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
               </svg>
               {p.imagenUrl && <img src={p.imagenUrl} alt="" />}
               <span className="retrato-pv">{p.pvActual}/{p.pvMax}</span>
+              <MarcaCondiciones p={p} />
             </button>
             <div className="barra-pv" aria-hidden="true">
               <div style={{ height: 4, width: `${Math.round((p.pvActual / p.pvMax) * 100)}%`, background: 'linear-gradient(90deg,#8e2420,#c8403a)' }} />

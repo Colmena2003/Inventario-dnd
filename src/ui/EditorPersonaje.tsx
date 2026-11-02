@@ -3,7 +3,8 @@
 // La columna de la derecha enseña la hoja resultante (CA, PV, salvaciones…) con su equipo actual.
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { CARACTERISTICAS, CONDICIONES, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
+import { CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
+import { AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION } from '../domain/condiciones';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
@@ -262,9 +263,10 @@ function Competencias({ p, cambiar }: Sec) {
 }
 
 function Defensas({ p, cambiar }: Sec) {
-  const conocidas = p.condiciones.filter((c) => CONDICIONES.includes(c));
-  const otras = p.condiciones.filter((c) => !CONDICIONES.includes(c));
+  const conocidas = p.condiciones.filter((c) => condicionDe(c));
+  const otras = p.condiciones.filter((c) => !condicionDe(c));
   const [textoOtras, setTextoOtras] = useState(otras.join(', '));
+  const nivel = p.agotamiento ?? 0;
   return (
     <Seccion titulo="Condiciones y resistencias" nota="Las resistencias de objetos y efectos se añaden solas; aquí van las del personaje (raza, clase…).">
       <div className="campo" style={{ gridColumn: 'span 8' }}>
@@ -280,16 +282,24 @@ function Defensas({ p, cambiar }: Sec) {
       <div className="campo" style={{ gridColumn: 'span 8' }}>
         <span className="k">Condiciones</span>
         <div className="chips">
-          {CONDICIONES.map((c) => (
-            <button key={c} type="button" role="checkbox" aria-checked={conocidas.includes(c)} className={`chip ${conocidas.includes(c) ? 'on' : ''}`} onClick={() => cambiar({ condiciones: alternar(p.condiciones, c) })}>
-              {capital(c)}
-            </button>
-          ))}
+          {IDS_CONDICION.map((id) => {
+            const on = conocidas.some((c) => condicionDe(c) === id);
+            return (
+              <button key={id} type="button" role="checkbox" aria-checked={on} className={`chip ${on ? 'on' : ''}`} onClick={() => cambiar({ condiciones: alternarCondicion(p, id) })}>
+                {defCondicion(id).nombre}
+              </button>
+            );
+          })}
         </div>
       </div>
-      <Campo label="Otras condiciones (separadas por comas)" ancho={8}>
+      <Campo label="Agotamiento" ancho={2}>
+        <select value={nivel} onChange={(e) => cambiar({ agotamiento: Number(e.target.value) || undefined })}>
+          {Array.from({ length: AGOTAMIENTO_MAX + 1 }, (_, n) => <option key={n} value={n}>{n ? `Nivel ${n}` : 'Sin agotamiento'}</option>)}
+        </select>
+      </Campo>
+      <Campo label="Otras condiciones (separadas por comas)" ancho={6}>
         <input
-          value={textoOtras} placeholder="Agotamiento 2, Maldito…"
+          value={textoOtras} placeholder="Bendecido, Maldito…"
           onChange={(e) => { setTextoOtras(e.target.value); cambiar({ condiciones: [...conocidas, ...e.target.value.split(',').map((x) => x.trim()).filter(Boolean)] }); }}
         />
       </Campo>

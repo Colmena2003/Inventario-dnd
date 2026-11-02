@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-02c',
+    titulo: 'Ediciones 2014 y 2024, condiciones y agotamiento',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Reglas de la partida en Ajustes: el DM elige si jugáis con D&D 5e (2014) o 5.5e (2024), y toda la mesa lo ve igual.' },
+      { tipo: 'nuevo', texto: 'Condiciones de D&D en la ficha: el lápiz de «Condiciones» deja poner o quitar las catorce, y al pasar el ratón explica qué hace cada una con las reglas de vuestra edición.' },
+      { tipo: 'nuevo', texto: 'Niveles de agotamiento de 0 a 6. En 2014 sus efectos se acumulan; en 2024 restan 2 por nivel a las tiradas d20 y 5 pies de velocidad. Un descanso largo quita un nivel.' },
+      { tipo: 'nuevo', texto: 'Condiciones y agotamiento cambian la hoja de verdad: desventajas, ventajas, velocidad 0 o a la mitad, PV máximos a la mitad…' },
+      { tipo: 'nuevo', texto: 'Biblioteca y Bestiario tienen un botón de edición para ver lo de 2014, lo de 2024 o las dos; cada objeto y criatura puede decir a qué edición pertenece.' },
+      { tipo: 'nuevo', texto: 'Los retratos marcan el nivel de agotamiento y cuántas condiciones tiene cada personaje.' },
+      { tipo: 'cambio', texto: 'El agotamiento que estaba escrito como condición («Agotamiento 2») pasa solo a su nivel.' },
+    ],
+  },
+  {
     id: '2026-11-02b',
     titulo: 'Dados caseros y color del personaje',
     cambios: [
