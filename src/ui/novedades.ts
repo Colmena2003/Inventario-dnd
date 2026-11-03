@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-03c',
+    titulo: 'Retrato bien encuadrado',
+    cambios: [
+      { tipo: 'arreglo', texto: 'En la vista individual, la imagen del personaje vuelve a verse entera y centrada, sin el zoom que le cortaba la cabeza.' },
+    ],
+  },
+  {
     id: '2026-11-03b',
     titulo: 'Descansos cortos y largos de verdad',
     cambios: [
