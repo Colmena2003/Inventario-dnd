@@ -18,7 +18,7 @@ import { claseCambio, desglose } from './desglose';
 import { ClasesConIcono } from './clases';
 import { BloqueEfectos } from './Efectos';
 import { DadosGolpe } from './DadosGolpe';
-import { useDescanso, LUNA } from './Descanso';
+import { useDescanso, HOGUERA } from './Descanso';
 import { EspaciosConjuro } from './Espacios';
 import { ListaHabilidades } from './Habilidades';
 import { BotonMenu } from './Menu';
@@ -240,10 +240,10 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
       </form>
       <div className="pv-descansos">
         <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'corto', ids: [p.id] })} title="Una hora: gasta dados de golpe para curarte">
-          <Icono d={LUNA} size={14} />Descanso corto
+          <Icono d={HOGUERA} size={14} />Descanso corto
         </button>
         <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'largo', ids: [p.id] })} title="Ocho horas: PV, dados de golpe, espacios y usos">
-          <Icono d={LUNA} size={14} />Descanso largo
+          <Icono d={HOGUERA} size={14} />Descanso largo
         </button>
       </div>
     </div>

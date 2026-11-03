@@ -19,7 +19,7 @@ import { useFiltros } from './filtrosCtx';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { BotonMenu, useCerrarFuera } from './Menu';
-import { LUNA, useDescanso } from './Descanso';
+import { HOGUERA, useDescanso } from './Descanso';
 import { fmt1, fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /** Pestañas de la barra, más «monedas», a la que se llega pulsando el tesoro. */
@@ -257,13 +257,13 @@ function BotonDescansos({ hambre }: { hambre: boolean }) {
       className="anadir descanso-lat" etiqueta="Descansos y paso del tiempo"
       opciones={[
         { titulo: 'Toda la party' },
-        { texto: 'Descanso corto…', icono: LUNA, onClick: () => descanso({ tipo: 'corto' }) },
-        { texto: 'Descanso largo…', icono: LUNA, onClick: () => descanso({ tipo: 'largo' }) },
+        { texto: 'Descanso corto…', icono: HOGUERA, onClick: () => descanso({ tipo: 'corto' }) },
+        { texto: 'Descanso largo…', icono: HOGUERA, onClick: () => descanso({ tipo: 'largo' }) },
         // Con despensa, el paso del tiempo está allí: también baja la saciedad
         ...(hambre ? [] : ['separador' as const, { texto: 'Pasa 1 hora', icono: UI.radar, onClick: pasaHora }]),
       ]}
     >
-      <Icono d={LUNA} />
+      <Icono d={HOGUERA} />
     </BotonMenu>
   );
 }

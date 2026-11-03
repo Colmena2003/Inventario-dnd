@@ -1,6 +1,6 @@
 // Diálogo de descanso corto o largo, para un personaje o para toda la party. Enseña qué recupera cada uno
 // con las reglas de la edición de la party (descanso.ts) y, en uno corto, deja elegir cuántos dados de golpe
-// gasta cada personaje. Se abre desde la ficha, la luna de la barra de retratos y la despensa.
+// gasta cada personaje. Se abre desde la ficha, la hoguera de la barra de retratos y la despensa.
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { dadosGolpeDe, MIN_POR_DADO, prepararDescanso, type Caras, type Descanso, type GastoDados } from '../domain/descanso';
@@ -22,8 +22,8 @@ const Ctx = createContext<Abrir>(() => {});
 /** Abre el diálogo de descanso; sin `ids`, para toda la party. */
 export const useDescanso = () => useContext(Ctx);
 
-/** Luna creciente: descansar. */
-export const LUNA = 'M330 36c-30 0-58 7-84 19 74 32 126 106 126 192s-52 160-126 192c26 12 54 19 84 19 120 0 214-94 214-211S450 36 330 36z';
+/** Hoguera (llama sobre dos troncos cruzados): descansar. */
+export const HOGUERA = 'M256 24c30 68 116 112 116 222 0 66-52 114-116 114s-116-48-116-114c0-60 36-96 58-126 6 40 20 62 38 72-6-64 4-120 20-168zm6 146c-14 44-52 66-52 114 0 30 22 50 48 50s46-20 46-48c0-42-30-66-42-116zM104.8 378.5l312 70-9.6 43-312-70zM416.8 421.5l-312 70-9.6-43 312-70z';
 
 export function DescansoProvider({ children }: { children: ReactNode }) {
   const [abierto, setAbierto] = useState<{ tipo: Descanso; ids?: string[] } | null>(null);
@@ -97,7 +97,7 @@ function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descanso; ids
           <div className="desc-tipos" role="radiogroup" aria-label="Tipo de descanso">
             {(['corto', 'largo'] as const).map((t) => (
               <button key={t} type="button" role="radio" aria-checked={tipo === t} className={`chip ${tipo === t ? 'on' : ''}`} onClick={() => setTipo(t)}>
-                <Icono d={LUNA} size={14} />Descanso {t}
+                <Icono d={HOGUERA} size={14} />Descanso {t}
                 {hambre && <small> · −{t === 'largo' ? SACIEDAD_DESCANSO_LARGO : 1} saciedad</small>}
               </button>
             ))}
@@ -173,7 +173,7 @@ function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descanso; ids
         <div className="acciones">
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
           <button type="button" className="btn pri" disabled={!vista.hechos.length} onClick={confirmar}>
-            <Icono d={LUNA} size={15} />Descanso {tipo}
+            <Icono d={HOGUERA} size={15} />Descanso {tipo}
           </button>
         </div>
       </section>

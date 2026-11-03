@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-03e',
+    titulo: 'Dados caseros en el registro y hoguera para descansar',
+    cambios: [
+      { tipo: 'cambio', texto: 'En la barra del registro ya puedes tirar dados fuera de lo normal, de 2 a 1000 caras: 1d7, 3d30+2, 1d15 Rareza…' },
+      { tipo: 'cambio', texto: 'Los descansos corto y largo llevan una hoguera en vez de la luna: en la ficha, en el diálogo y en la barra de retratos.' },
+    ],
+  },
+  {
     id: '2026-11-03d',
     titulo: 'Icono del cofre en la pestaña',
     cambios: [

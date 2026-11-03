@@ -326,7 +326,7 @@ function BarraTirada() {
   const firma = pj ? primerNombre(pj.nombre) : actor === 'DM' || !actor ? 'DM' : actor;
 
   const lanzar = (formula: string, motivo?: string, esOculta = oculta) => {
-    const f = parsearFormula(formula);
+    const f = parsearFormula(formula, CASEROS);
     if (!f) return;
     const t = crearTirada({
       quien: pj?.id ?? QUIEN_DM, nombre: firma, estilo: estiloDe(pj), seleccion: f.seleccion, modificador: f.modificador,

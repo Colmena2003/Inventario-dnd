@@ -4,7 +4,7 @@
 // que quien entra tarde lo ve todo y dos jugadores escribiendo a la vez no se pisan. Las tiradas ocultas
 // no se guardan aquí: solo las ve quien las hace (registro local de cofre.tsx).
 
-import { parsearFormula } from './dados';
+import { CASEROS, parsearFormula } from './dados';
 import type { EntradaRegistro, Estado } from './tipos';
 
 /** Se guardan las últimas; el resto se olvida (el estado viaja entero en cada guardado). */
@@ -55,7 +55,7 @@ export type Comando =
 
 /**
  * Lo escrito en la barra del registro, que solo tira dados: «1d20+5 Percepción» (la fórmula y luego el
- * motivo). También vale con «/r» delante, y «/ro …» la hace oculta (solo para quien la tira).
+ * motivo). Admite dados caseros (1d7, 3d30), como las tiradas de objetos. También vale con «/r» delante, y «/ro …» la hace oculta (solo para quien la tira).
  */
 export function parsearComando(texto: string, oculta = false): Comando {
   let t = texto.trim();
@@ -63,7 +63,7 @@ export function parsearComando(texto: string, oculta = false): Comando {
   const m = /^\/(\w+)\s*(.*)$/s.exec(t);
   if (m) {
     const o = m[1].toLowerCase();
-    if (!['r', 'tirar', 'roll', 'ro'].includes(o)) return { tipo: 'error', motivo: 'El registro solo guarda tiradas: escribe dados como 1d20+5 Percepción' };
+    if (!['r', 'tirar', 'roll', 'ro'].includes(o)) return { tipo: 'error', motivo: 'El registro solo guarda tiradas: escribe dados como 1d20+5 Percepción o caseros (1d7, 3d30)' };
     if (o === 'ro') oculta = true;
     t = m[2].trim();
   }
@@ -71,7 +71,7 @@ export function parsearComando(texto: string, oculta = false): Comando {
   const palabras = t.split(/\s+/);
   for (let n = palabras.length; n >= 1; n--) {
     const f = palabras.slice(0, n).join('');
-    if (parsearFormula(f)) return { tipo: 'tirada', formula: f, motivo: palabras.slice(n).join(' ').slice(0, 80) || undefined, oculta };
+    if (parsearFormula(f, CASEROS)) return { tipo: 'tirada', formula: f, motivo: palabras.slice(n).join(' ').slice(0, 80) || undefined, oculta };
   }
-  return { tipo: 'error', motivo: 'El registro solo guarda tiradas: escribe dados como 1d20+5 Percepción' };
+  return { tipo: 'error', motivo: 'El registro solo guarda tiradas: escribe dados como 1d20+5 Percepción o caseros (1d7, 3d30)' };
 }

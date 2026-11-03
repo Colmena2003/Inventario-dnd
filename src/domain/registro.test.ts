@@ -41,6 +41,8 @@ describe('registro de partida', () => {
     expect(parsearComando('1d20 + 5 Percepción')).toEqual({ tipo: 'tirada', formula: '1d20+5', motivo: 'Percepción', oculta: false });
     expect(parsearComando('/r 2d6')).toMatchObject({ tipo: 'tirada', formula: '2d6', oculta: false });
     expect(parsearComando('/ro 1d20')).toMatchObject({ tipo: 'tirada', oculta: true });
+    expect(parsearComando('1d7 + 3d30 + 2 Rareza')).toEqual({ tipo: 'tirada', formula: '1d7+3d30+2', motivo: 'Rareza', oculta: false });
+    expect(parsearComando('1d1').tipo).toBe('error');
     expect(parsearComando('1d8', true)).toMatchObject({ tipo: 'tirada', oculta: true });
     expect(parsearComando('hola').tipo).toBe('error');
     expect(parsearComando('/me saluda').tipo).toBe('error');
