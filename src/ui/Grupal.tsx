@@ -169,6 +169,11 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
         <div><span className="lbl">Bono de ataque</span><span className="lbl">Daño</span></div>
         <div>{tiros(atqR)}</div>
       </div>
+      <div className="ataque-desarmado">
+        <span className="lbl">Desarmado</span>
+        <TiroAtaque p={p} a={h.desarmado}><b className={h.desarmado.bono.desv?.length ? 'desv' : ''}>{conSigno(h.desarmado.bono.total)}</b></TiroAtaque>
+        <TiroDano p={p} a={h.desarmado}><i>{`${h.desarmado.dano} ${h.desarmado.tipo ?? ''}`}</i></TiroDano>
+      </div>
 
       <RejillaObjetos
         className="rejilla inv" aria-label={`Inventario de ${p.nombre}`} objetos={inventario} dueno={dueno} minimo={porFila * 5} porFila={porFila}

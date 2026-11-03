@@ -156,8 +156,8 @@ function Resumen({ hojas, onElegir }: { hojas: Hoja[]; onElegir: (id: string) =>
   );
 }
 
-const mejorAtaque = (h: Hoja): AtaqueArma | undefined =>
-  h.ataques.filter((a) => a.valido && a.indice === 0).sort((a, b) => dañoMedio(b) - dañoMedio(a))[0];
+const mejorAtaque = (h: Hoja): AtaqueArma =>
+  [...h.ataques.filter((a) => a.valido && a.indice === 0), h.desarmado].sort((a, b) => dañoMedio(b) - dañoMedio(a))[0];
 
 /** Daño medio de un golpe: media de los dados («2d6» → 7) más el modificador y los dados extra. */
 function dañoMedio(a: AtaqueArma): number {
@@ -205,6 +205,10 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
       </div>
       {fila('Cuerpo a cuerpo', 'cuerpoACuerpo')}
       {fila('A distancia', 'distancia')}
+      <div className="est-fila" title={tituloAtaque(h.desarmado)}>
+        <span>Desarmado</span>
+        <span><b className={h.desarmado.bono.desv?.length ? 'desv' : ''}>{conSigno(h.desarmado.bono.total)}</b> · {h.desarmado.dano} {h.desarmado.tipo}</span>
+      </div>
       <div className="est-fila"><span>Iniciativa · Velocidad</span><span><Num v={h.iniciativa} signo /> · <b title={desglose(h.velocidad.caminar)} className={claseCambio(h.velocidad.caminar)}>{m(h.velocidad.caminar.total)} pies</b></span></div>
       {h.conjuros && <div className="est-fila"><span>Conjuros · CD / ataque</span><span><Num v={h.conjuros.cd} /> / <Num v={h.conjuros.ataque} signo /></span></div>}
       <div className="est-fila">
@@ -280,8 +284,8 @@ function Comparativa({ hojas }: { hojas: Hoja[] }) {
   const filas: { t: string; v: (h: Hoja) => number | null; fmt?: (n: number) => string; titulo?: (h: Hoja) => string }[] = [
     { t: 'Clase de armadura', v: (h) => h.ca.total, titulo: (h) => desglose(h.ca) },
     { t: 'PV máximos', v: (h) => h.pvMax.total, titulo: (h) => desglose(h.pvMax) },
-    { t: 'Mejor ataque (bono)', v: (h) => mejorAtaque(h)?.bono.total ?? null, fmt: conSigno, titulo: (h) => { const a = mejorAtaque(h); return a ? `${a.objeto.nombre}: ${tituloAtaque(a)}` : 'Sin arma'; } },
-    { t: 'Daño medio por golpe', v: (h) => { const a = mejorAtaque(h); return a ? Math.round(dañoMedio(a) * 10) / 10 : null; }, fmt: (n) => fmtNum(n), titulo: (h) => { const a = mejorAtaque(h); return a ? `${a.objeto.nombre}: ${a.dano}` : 'Sin arma'; } },
+    { t: 'Mejor ataque (bono)', v: (h) => mejorAtaque(h).bono.total, fmt: conSigno, titulo: (h) => tituloAtaque(mejorAtaque(h)) },
+    { t: 'Daño medio por golpe', v: (h) => Math.round(dañoMedio(mejorAtaque(h)) * 10) / 10, fmt: (n) => fmtNum(n), titulo: (h) => { const a = mejorAtaque(h); return `${a.objeto.nombre}: ${a.dano}`; } },
     { t: 'Iniciativa', v: (h) => h.iniciativa.total, fmt: conSigno, titulo: (h) => desglose(h.iniciativa) },
     { t: 'Percepción pasiva', v: (h) => h.pasivas.percepcion.total, titulo: (h) => desglose(h.pasivas.percepcion) },
     { t: 'Velocidad', v: (h) => h.velocidad.caminar.total, fmt: (n) => `${m(n)} pies`, titulo: (h) => desglose(h.velocidad.caminar) },

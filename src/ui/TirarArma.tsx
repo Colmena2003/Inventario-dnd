@@ -7,6 +7,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
 import { crearTirada, criticoDe, estiloDe, type Modo } from '../domain/dados';
+import { ID_DESARMADO } from '../domain/desarmado';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
 import type { Estado, Personaje, RefAtaque } from '../domain/tipos';
@@ -29,6 +30,7 @@ export const refDe = (p: Personaje, a: AtaqueArma): RefAtaque => ({ personajeId:
 /** El ataque de un arma a partir de lo que guarda el registro (el arma puede haberse desequipado desde entonces). */
 export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueArma } | null {
   const p = e.personajes.find((x) => x.id === r.personajeId);
+  if (p && r.objetoId === ID_DESARMADO) return { p, a: hoja(e, p).desarmado };
   const o = e.objetos.find((x) => x.id === r.objetoId);
   if (!p || !o) return null;
   const a = hoja(e, p).ataques.find((x) => x.objeto.id === o.id && x.ranura === r.ranura && x.indice === r.indice) ?? ataqueDeObjeto(e, p, o);
@@ -106,7 +108,8 @@ export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: 
     const lista: OpcionMenu[] = [
       { titulo: `Daño de ${a.objeto.nombre}` },
       { texto: 'Daño normal', icono: DADOS.d6, onClick: () => danar({}) },
-      { texto: 'Crítico (dados dobles)', icono: DADOS.d6, onClick: () => danar({ critico: true }) },
+      // Un daño fijo no tiene dados que doblar
+      ...(/^\d+$/.test(a.dado) && !a.extras.length ? [] : [{ texto: 'Crítico (dados dobles)', icono: DADOS.d6, onClick: () => danar({ critico: true }) }]),
     ];
     condicionales.forEach((x, i) => {
       lista.push({ texto: `+ ${x.dado}${x.tipo ? ` ${x.tipo}` : ''} (${x.condicion})`, icono: DADOS.d6, onClick: () => danar({ condicionales: [i] }) });

@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-03f',
+    titulo: 'Ataque desarmado y habilidades a la vista',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Todos los personajes tienen siempre su ataque desarmado: clic en el bono para atacar y en el daño para tirarlo, como con un arma. Sale en la ficha individual, en la vista de grupo y en las estadísticas, y su tarjeta del registro lleva el botón «Tirar daño».' },
+      { tipo: 'nuevo', texto: 'Se calcula solo: 1 + FUE contundente de base; el monje usa la mejor entre FUE y DES y su dado sube con el nivel (según la edición de la partida, y sin armadura ni escudo).' },
+      { tipo: 'nuevo', texto: 'También cambia con la raza y con los rasgos de la ficha: garras, cuernos o mordisco (si el rasgo trae dados, se usan esos), Camorrista o Matón de taberna (1d4) y el estilo de combate desarmado (1d6, o 1d8 con las manos libres).' },
+      { tipo: 'cambio', texto: 'En la vista individual, la imagen del personaje va pegada a la derecha y los rasgos y habilidades pasan a estar a su izquierda, siempre a la vista.' },
+    ],
+  },
+  {
     id: '2026-11-03e',
     titulo: 'Dados caseros en el registro y hoguera para descansar',
     cambios: [

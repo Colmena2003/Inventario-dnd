@@ -118,6 +118,10 @@
 .ataques > div:nth-child(3) { align-items: flex-end; }
 .ataques b { font-size: 17px; font-weight: 700; color: var(--t-f2e6c8); }
 .ataques i { font-style: normal; font-size: 15px; color: var(--t-cfc3aa); }
+.ataque-desarmado { display: flex; align-items: baseline; justify-content: center; gap: 12px; padding: 0 10px 6px; font-family: var(--f-datos); }
+.ataque-desarmado b { font-size: 15px; font-weight: 700; color: var(--t-f2e6c8); }
+.ataque-desarmado i { font-style: normal; font-size: 14px; color: var(--t-cfc3aa); }
+.con-fondo .ataque-desarmado { text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, .9); }
 
 /* Margen interior para que el borde y el brillo de una casilla resaltada no se corten; el margen negativo lo compensa */
 .rejilla { display: grid; gap: 4px; padding: 5px 4px; margin: -3px -2px 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; align-content: start; }

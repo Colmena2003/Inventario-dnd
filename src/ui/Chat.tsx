@@ -216,6 +216,9 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const crit = esD20 ? criticoDe(t) : null;
   const puedeDanar = !!(l.ataque || l.siguiente);
   const hecho = danos.length > 0;
+  // Un daño fijo (golpe desarmado sin dado) no tiene dados que doblar
+  const atq = l.ataque ? ataqueDeRef(estado, l.ataque)?.a : undefined;
+  const sinDados = !!atq && /^\d+$/.test(atq.dado) && !atq.extras.length;
   // El motivo es «Arma · ataque»: se separa en título y tipo de tirada
   const [titulo, tipo] = (t.motivo ?? (esD20 && t.dados.length <= 2 ? 'Tirada de d20' : 'Tirada')).split(' · ');
 
@@ -258,10 +261,10 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <p className="tj-nota">Un 1 natural falla siempre.</p>
       ) : (
         <div className="tj-botones">
-          <button type="button" className={`tj-boton ${crit === 'exito' ? 'critico' : ''}`} disabled={tirando} onClick={() => tirarDano(crit === 'exito')}>
-            <Icono d={DADOS.d6} size={16} />{tirando ? 'Tirando…' : crit === 'exito' ? 'Tirar daño crítico' : 'Tirar daño'}
+          <button type="button" className={`tj-boton ${crit === 'exito' && !sinDados ? 'critico' : ''}`} disabled={tirando} onClick={() => tirarDano(crit === 'exito')}>
+            <Icono d={DADOS.d6} size={16} />{tirando ? 'Tirando…' : crit === 'exito' && !sinDados ? 'Tirar daño crítico' : 'Tirar daño'}
           </button>
-          {crit !== 'exito' && !tirando && <button type="button" className="tj-boton sec" title="Daño con los dados doblados" onClick={() => tirarDano(true)}>Crítico</button>}
+          {crit !== 'exito' && !tirando && !sinDados && <button type="button" className="tj-boton sec" title="Daño con los dados doblados" onClick={() => tirarDano(true)}>Crítico</button>}
         </div>
       ))}
     </article>

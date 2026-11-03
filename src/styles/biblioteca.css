@@ -5,7 +5,7 @@
 .con-fondo .col-cab h2,.con-fondo .col-sub,.con-fondo .lbl,.con-fondo .ataques,.con-fondo .pie-carga .txt{text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.9)}
 .con-fondo .slot:not(.has){background:#0a080680}
 .con-fondo .slot.has{background:radial-gradient(circle at 50% 42%,var(--rg, transparent) 0,transparent 72%),#0d0b099e}
-.equipo .fondo-pj{position:absolute;top:0;bottom:0;left:calc(50% - 330px);width:660px;height:100%;object-fit:cover;object-position:center 15%;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(180deg,transparent,#000 8%,#000 70%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(180deg,transparent,#000 8%,#000 70%,transparent);mask-composite:intersect}
+.equipo .fondo-pj{position:absolute;top:0;bottom:0;right:0;width:660px;height:100%;object-fit:cover;object-position:center 15%;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(180deg,transparent,#000 8%,#000 70%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(180deg,transparent,#000 8%,#000 70%,transparent);mask-composite:intersect}
 .equipo.con-fondo .lbl,.equipo.con-fondo .atq,.equipo.con-fondo .sintonia>span{text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.9)}
 .equipo.con-fondo .slot:not(.has){background:#0a080680}
 .equipo.con-fondo .slot.has{background:radial-gradient(circle at 50% 42%,var(--rg, transparent) 0,transparent 72%),#0d0b099e}

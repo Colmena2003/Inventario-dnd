@@ -1,7 +1,7 @@
 // Qué dados tira un arma equipada: el d20 de ataque con su bono y los dados de daño con sus modificadores
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
-import { CASEROS, doblar, MAX_DADOS, dadosEnMesa, parsearFormula, type Modo, type Seleccion } from './dados';
+import { CASEROS, doblar, MAX_DADOS, dadosEnMesa, parsearFormula, totalDados, type Modo, type Seleccion } from './dados';
 import type { AtaqueArma } from './hoja';
 
 export interface PreparadaArma {
@@ -36,10 +36,11 @@ export const extrasCondicionales = (a: AtaqueArma) => a.extras.filter((x) => x.c
 
 /**
  * Dados de daño del arma más los extra sin condición (y los condicionales que se pidan). En un crítico
- * se doblan los dados, no el modificador [5e]. Null si el arma no tiene dados (daño fijo).
+ * se doblan los dados, no el modificador [5e]. Un daño fijo («1» del golpe desarmado) no lleva dados: sale el
+ * número tal cual, sin bajar de 0 y sin nada que doblar. Null si el dado no se entiende.
  */
 export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[] } = {}): PreparadaArma | null {
-  const base = parsearFormula(a.dado, CASEROS);
+  const base = /^\d+$/.test(a.dado) ? { seleccion: {}, modificador: Number(a.dado) } : parsearFormula(a.dado, CASEROS);
   if (!base) return null;
   let seleccion: Seleccion = { ...base.seleccion };
   const condicionales = extrasCondicionales(a);
@@ -54,11 +55,13 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
     seleccion = junta;
     modificador += f.modificador;
   }
-  if (opciones.critico) seleccion = doblar(seleccion);
+  const conDados = totalDados(seleccion) > 0;
+  const critico = !!opciones.critico && conDados;
+  if (critico) seleccion = doblar(seleccion);
   const tipo = a.tipo ? ` ${a.tipo}` : '';
   return {
-    seleccion, modificador,
-    motivo: `${a.objeto.nombre} · daño${tipo}${opciones.critico ? ' (crítico)' : ''}`,
-    ...(opciones.critico ? { danoCritico: true } : {}),
+    seleccion, modificador: conDados ? modificador : Math.max(0, modificador),
+    motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}`,
+    ...(critico ? { danoCritico: true } : {}),
   };
 }

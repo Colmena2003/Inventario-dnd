@@ -3,6 +3,7 @@
 
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
+import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
 import { edicionDe, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import {
@@ -25,14 +26,16 @@ const MOVS: Movimiento5e[] = ['caminar', 'volar', 'nadar', 'trepar', 'excavar'];
 const RAZA_OSCURIDAD = /elf|enan|gnom|semiorc|tiefling|drow|duergar/i;
 
 export interface AtaqueArma {
-  objeto: Objeto;
+  /** El arma, o solo id y nombre en el ataque desarmado. */
+  objeto: Pick<Objeto, 'id' | 'nombre'>;
   ranura: 'cuerpoACuerpo' | 'distancia';
   indice: number;
   car: Caracteristica;
   bono: Valor;
+  /** «1d8», o un número si no tira dados («1» en el golpe desarmado básico). */
   dado: string;
   danoMod: Valor;
-  /** «1d8+5» */
+  /** «1d8+5», o el total si no tira dados. */
   dano: string;
   tipo?: string;
   extras: (DanoExtra & { origen: string })[];
@@ -74,6 +77,8 @@ export interface Hoja {
   desventajas: Efecto[];
   notas: Efecto[];
   ataques: AtaqueArma[];
+  /** Siempre disponible, lleve lo que lleve; no va en `ataques`, que son las armas equipadas. */
+  desarmado: AtaqueArma;
   saciedad: EstadoSaciedad;
   /** Reglas con las que se ha calculado (las de la party). */
   edicion: Edicion;
@@ -266,7 +271,7 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     ...textos(mods, 'desventaja'),
   ];
 
-  const h: Hoja = {
+  const h: Omit<Hoja, 'ataques' | 'desarmado'> = {
     p, nivel, tamano, activos, mods, car, mod, competencia, ca, armadura: datosArm ? armadura : undefined, iniciativa, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
     resistencias,
@@ -276,20 +281,62 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     ventajas: textos(mods, 'ventaja'),
     desventajas,
     notas: [...textos(mods, 'nota'), ...notasCond],
-    ataques: [],
     saciedad: sac,
     edicion,
     condiciones: cond,
     avisos,
   };
-  h.ataques = ataquesDe(e, h);
-  return h;
+  return { ...h, ataques: ataquesDe(e, h), desarmado: ataqueDesarmado(e, h) };
 }
 
 // ── Ataques con armas ─────────────────────────────────────────────
 
+/** Lo que los ataques necesitan de la hoja. */
+type BaseAtaque = Omit<Hoja, 'ataques' | 'desarmado'>;
+
+/** Ventaja, desventaja y penalizaciones que el estado del personaje pone a cualquier ataque. */
+function conEstado(h: BaseAtaque, v: Valor): Valor {
+  let bono = v;
+  if (h.saciedad.desvAtaquesSalv) bono = marcar(bono, 'desv', 'Hambre');
+  if (h.tramo.id === 'sobrecargado') bono = marcar(bono, 'desv', 'Sobrecargado');
+  for (const c of h.condiciones.desvAtaques) bono = marcar(bono, 'desv', c);
+  for (const c of h.condiciones.ventAtaques) bono = marcar(bono, 'vent', c);
+  if (h.condiciones.penD20) bono = sumar(bono, `Agotamiento ${h.condiciones.agotamiento}`, -h.condiciones.penD20);
+  return bono;
+}
+
+/** Daños extra de los objetos y efectos activos, salvo los del propio objeto. */
+const extrasActivos = (h: BaseAtaque, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId).map((x) => {
+  const [dadoX, ...tipo] = x.texto!.trim().split(/\s+/);
+  return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen };
+});
+
+/** Lo que los objetos y efectos activos bajan el crítico. */
+const rebajaCritico = (h: BaseAtaque) => h.mods.filter((x) => x.objetivo === 'critico' && !x.fijar).reduce((s, x) => s + (x.valor ?? 0), 0);
+
+/** [5e] Golpe desarmado: siempre con competencia, con las reglas que le dan su clase, raza y rasgos (desarmado.ts). */
+function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
+  const conEscudo = h.activos.some((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
+  const manosOcupadas = !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 0) || !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 1);
+  const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo });
+  // En un empate, la primera: la Fuerza
+  const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
+  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac']));
+  const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, ['dano', 'dano:cac']);
+  const n = danoMod.total;
+  const fijo = /^\d+$/.test(r.dado);
+  const notas = [...(r.origen ? [`Dado: ${r.origen}`] : []), ...r.notas];
+  // [5e 2024] El golpe desarmado también puede agarrar o empujar
+  if (h.edicion === '2024') notas.push(`También agarra o empuja: salvación CD ${8 + h.mod[car] + h.competencia.total}`);
+  return {
+    objeto: { id: ID_DESARMADO, nombre: NOMBRE_DESARMADO }, ranura: 'cuerpoACuerpo', indice: 0, car, bono, dado: r.dado, danoMod,
+    dano: fijo ? String(Math.max(0, Number(r.dado) + n)) : r.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
+    tipo: r.tipo, extras: extrasActivos(h), critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true,
+  };
+}
+
 /** Bono y daño de cada arma equipada, aplicando sus propiedades [5e] y los modificadores activos. */
-function ataquesDe(e: Estado, h: Hoja): AtaqueArma[] {
+function ataquesDe(e: Estado, h: BaseAtaque): AtaqueArma[] {
   const r: AtaqueArma[] = [];
   for (const ranura of ['cuerpoACuerpo', 'distancia'] as const) {
     const principal = equipadoEn(e, h.p.id, ranura, 0);
@@ -302,7 +349,7 @@ function ataquesDe(e: Estado, h: Hoja): AtaqueArma[] {
   return r;
 }
 
-function ataqueCon(h: Hoja, o: Objeto, ranura: 'cuerpoACuerpo' | 'distancia', indice: number, otra?: Objeto): AtaqueArma {
+function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distancia', indice: number, otra?: Objeto): AtaqueArma {
   const props = new Set(o.propiedades ?? []);
   const armaDist = props.has('municion');
   const lanzada = ranura === 'distancia' && !armaDist && props.has('arrojadiza');
@@ -325,11 +372,7 @@ function ataqueCon(h: Hoja, o: Objeto, ranura: 'cuerpoACuerpo' | 'distancia', in
   }
   bono = aplicar(bono, h.mods, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac']);
   if (props.has('pesada') && (h.tamano === 'pequeño' || h.tamano === 'diminuto')) bono = marcar(bono, 'desv', 'Pesada en criatura Pequeña');
-  if (h.saciedad.desvAtaquesSalv) bono = marcar(bono, 'desv', 'Hambre');
-  if (h.tramo.id === 'sobrecargado') bono = marcar(bono, 'desv', 'Sobrecargado');
-  for (const c of h.condiciones.desvAtaques) bono = marcar(bono, 'desv', c);
-  for (const c of h.condiciones.ventAtaques) bono = marcar(bono, 'vent', c);
-  if (h.condiciones.penD20) bono = sumar(bono, `Agotamiento ${h.condiciones.agotamiento}`, -h.condiciones.penD20);
+  bono = conEstado(h, bono);
 
   // Versátil a dos manos si la otra mano está libre
   let dado = o.dado!;
@@ -349,13 +392,10 @@ function ataqueCon(h: Hoja, o: Objeto, ranura: 'cuerpoACuerpo' | 'distancia', in
 
   const extras = [
     ...(magia ? (o.danosExtra ?? []).map((x) => ({ ...x, origen: o.nombre })) : []),
-    ...h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== o.id).map((x) => {
-      const [dadoX, ...tipo] = x.texto!.trim().split(/\s+/);
-      return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen };
-    }),
+    ...extrasActivos(h, o.id),
   ];
 
-  const critico = Math.max(15, (magia ? o.critico ?? 20 : 20) - h.mods.filter((x) => x.objetivo === 'critico' && !x.fijar).reduce((s, x) => s + (x.valor ?? 0), 0));
+  const critico = Math.max(15, (magia ? o.critico ?? 20 : 20) - rebajaCritico(h));
   if (!magia && o.requiereSintonizacion) notas.push('Sin sintonizar: no suma sus bonos mágicos');
   if (lanzada) notas.push('Lanzada');
   if (props.has('alcance')) notas.push('Alcance 3 m');

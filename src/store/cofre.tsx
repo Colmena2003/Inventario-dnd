@@ -720,12 +720,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     // Cada uno tira por su personaje (el DM, por cualquiera); un espectador no tira
     const m = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : t.quien === QUIEN_DM ? (rol?.tipo === 'dm' ? null : 'Solo el DM tira como DM') : sinPermiso({ personajeId: t.quien });
     if (m) { avisarPermiso(m); return null; }
-    lanzarDados(t);
+    // Un daño fijo (el golpe desarmado sin dado) no tiene nada que lanzar a la mesa: se anota sin más
+    if (t.dados.length) lanzarDados(t);
     const { objeto, rasgo, ...enRegistro } = extra;
     const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, ...enRegistro });
     // Se anota cuando los dados se paran, para no destripar el resultado en el chat. Las ocultas no cuentan
     // para los récords: los demás no las han visto.
-    await esperarTirada(t.id);
+    if (t.dados.length) await esperarTirada(t.id);
     if (t.privada) setRegistroLocal((l) => [...l, { ...entrada, local: true }].slice(-50));
     else cambiar((e) => ({ ...anotar(e, entrada), records: sumarTirada(e.records, t, { objeto, rasgo }) }));
     return entrada;

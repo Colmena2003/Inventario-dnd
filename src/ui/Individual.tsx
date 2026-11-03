@@ -119,7 +119,6 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
           {h.vulnerabilidades.map((r) => <span key={r.texto} className="cond mala" title={r.origen}>Vulnerable: {r.texto}</span>)}
         </div>
       </div>
-      <ListaHabilidades p={p} />
     </section>
   );
 }
@@ -274,6 +273,10 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
   return (
     <section className={`equipo ${p.imagenUrl ? 'con-fondo' : ''}`} aria-label="Equipo" style={{ '--tinte': p.color } as CSSProperties}>
       <div className="equipo-aura" aria-hidden="true" />
+      <aside className="panel equipo-habs" aria-label={`Rasgos y habilidades de ${p.nombre}`}>
+        <Esquinas />
+        <ListaHabilidades p={p} />
+      </aside>
       {p.imagenUrl ? (
         <img className="fondo-pj" src={p.imagenUrl} alt={`Imagen de ${p.nombre}`} />
       ) : (
@@ -311,7 +314,11 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
         <div>
           <span className="lbl">Cuerpo a cuerpo</span>
           <div className="par">{ranura('cuerpoACuerpo', 0, 'sword', 'Mano principal')}{ranura('cuerpoACuerpo', 1, 'shield', 'Mano secundaria')}</div>
-          <div className="atq">{atqM ? <><TiroAtaque p={p} a={atqM}><b className={atqM.bono.desv?.length ? 'desv' : ''}>{conSigno(atqM.bono.total)}</b></TiroAtaque><TiroDano p={p} a={atqM}><span>{`${atqM.dano} ${atqM.tipo ?? ''}`}</span></TiroDano></> : <><b>—</b><span>Sin arma</span></>}</div>
+          {atqM && <div className="atq"><TiroAtaque p={p} a={atqM}><b className={atqM.bono.desv?.length ? 'desv' : ''}>{conSigno(atqM.bono.total)}</b></TiroAtaque><TiroDano p={p} a={atqM}><span>{`${atqM.dano} ${atqM.tipo ?? ''}`}</span></TiroDano></div>}
+          <div className="atq-desarmado">
+            <span className="lbl">Desarmado</span>
+            <div className="atq"><TiroAtaque p={p} a={h.desarmado}><b className={h.desarmado.bono.desv?.length ? 'desv' : ''}>{conSigno(h.desarmado.bono.total)}</b></TiroAtaque><TiroDano p={p} a={h.desarmado}><span>{`${h.desarmado.dano} ${h.desarmado.tipo ?? ''}`}</span></TiroDano></div>
+          </div>
         </div>
         <div className="ca grande" aria-label={`Clase de armadura ${h.ca.total}`} title={desglose(h.ca)}>
           <svg viewBox="0 0 76 84" width="96" height="106" aria-hidden="true">
