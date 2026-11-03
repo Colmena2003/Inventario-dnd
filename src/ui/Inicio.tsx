@@ -249,6 +249,7 @@ function Previa({ c, abriendo, onEntrar, onBorrar }: { c: ResumenCampana; abrien
   const dias = diasParaSesion(p.proximaSesion);
   const oro = p.tesoro?.po ?? 0;
   const edicion = edicionDeResumen(c);
+  const herr = herramientasDe(c);
   return (
     <div className="camp-previa-in">
       <Esquinas />
@@ -263,11 +264,11 @@ function Previa({ c, abriendo, onEntrar, onBorrar }: { c: ResumenCampana; abrien
         <span className="camp-chip" title={nombreEdicion(edicion)}><Icono d={UI.biblioteca} size={14} />D&amp;D {edicion}</span>
         {p.dirige && <span className="camp-chip"><Icono d={UI.corona} size={14} />Dirige {p.dirige}</span>}
         {c.personajes.length > 0 && <span className="camp-chip"><Icono d={UI.estrella} size={14} />Nivel {nivelMedio(c)}</span>}
-        {oro > 0 && <span className="camp-chip"><Icono d={UI.monedas} size={14} />{fmtNum(oro)} po en el tesoro</span>}
+        {oro > 0 && herr.tesoro && <span className="camp-chip"><Icono d={UI.monedas} size={14} />{fmtNum(oro)} po en el tesoro</span>}
       </div>
       <div className="camp-herr">
-        <span className="k">Herramientas · {cuantasActivas(herramientasDe(c))} de {cuantasDisponibles}</span>
-        <IconosHerramientas sel={herramientasDe(c)} />
+        <span className="k">Herramientas <b>{cuantasActivas(herr)}/{cuantasDisponibles}</b></span>
+        <IconosHerramientas sel={herr} />
       </div>
       <p className={`camp-premisa ${p.premisa ? '' : 'vacia'}`}>{p.premisa || 'Esta campaña aún no tiene premisa. El DM puede escribirla en Ajustes › Datos de la campaña.'}</p>
 

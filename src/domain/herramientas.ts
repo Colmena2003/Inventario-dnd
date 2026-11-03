@@ -94,7 +94,13 @@ export function herramientasDe(e: Pick<Estado, 'party'>): SeleccionHerramientas 
   return Object.fromEntries(HERRAMIENTAS.map((h) => [h.id, !h.pronto && (elegidas[h.id] ?? h.porDefecto)])) as SeleccionHerramientas;
 }
 
-export const usa = (e: Pick<Estado, 'party'>, id: IdHerramienta) => herramientasDe(e)[id];
+/** Si la campaña usa una herramienta (sin montar la selección entera: se llama en cada ficha). */
+export function usa(e: Pick<Estado, 'party'>, id: IdHerramienta): boolean {
+  const h = defHerramienta(id);
+  return !h.pronto && (e.party.reglas?.herramientas?.[id] ?? h.porDefecto);
+}
+
+export const mismasHerramientas = (a: SeleccionHerramientas, b: SeleccionHerramientas) => HERRAMIENTAS.every((h) => a[h.id] === b[h.id]);
 
 /** Guarda la elección entera (también lo que coincide con el defecto, para que no cambie si cambia el defecto). */
 export function cambiarHerramientas<E extends Pick<Estado, 'party'>>(e: E, sel: Partial<SeleccionHerramientas>): E {
@@ -109,9 +115,12 @@ export function cambiarHerramientas<E extends Pick<Estado, 'party'>>(e: E, sel: 
 
 export type IdPlantilla = 'completa' | 'clasica' | 'ligera';
 
+/** Las herramientas hechas: lo que entra en «Todo el cofre» (y lo que se añada después, solo). */
+const HECHAS = HERRAMIENTAS.filter((h) => !h.pronto).map((h) => h.id);
+
 export const PLANTILLAS: { id: IdPlantilla; nombre: string; lema: string; activas: IdHerramienta[] }[] = [
-  { id: 'completa', nombre: 'Todo el cofre', lema: 'Todas las herramientas, también el hambre', activas: ['estadisticas', 'hambre', 'tesoro', 'biblioteca', 'bestiario', 'dados', 'registro'] },
-  { id: 'clasica', nombre: 'Clásica', lema: 'Todo menos la regla casera del hambre', activas: ['estadisticas', 'tesoro', 'biblioteca', 'bestiario', 'dados', 'registro'] },
+  { id: 'completa', nombre: 'Todo el cofre', lema: 'Todas las herramientas, también el hambre', activas: HECHAS },
+  { id: 'clasica', nombre: 'Clásica', lema: 'Todo menos la regla casera del hambre', activas: HECHAS.filter((id) => id !== 'hambre') },
   { id: 'ligera', nombre: 'Solo inventario', lema: 'El cofre y el tesoro, sin nada más', activas: ['tesoro'] },
 ];
 
@@ -127,4 +136,4 @@ export function plantillaDe(sel: SeleccionHerramientas): IdPlantilla | null {
 }
 
 export const cuantasActivas = (sel: SeleccionHerramientas) => HERRAMIENTAS.filter((h) => !h.pronto && sel[h.id]).length;
-export const cuantasDisponibles = HERRAMIENTAS.filter((h) => !h.pronto).length;
+export const cuantasDisponibles = HECHAS.length;

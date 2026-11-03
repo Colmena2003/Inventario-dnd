@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useRef, useSta
 import { DES_MAX_POR_TIPO, NOMBRE_TIPO_ARMADURA } from '../domain/catalogo';
 import { describirMod, nombrePropiedad } from '../domain/describir';
 import { objetoActivo } from '../domain/efectos';
+import { usa } from '../domain/herramientas';
 import { ataqueDeObjeto } from '../domain/hoja';
 import { bolsaDe, nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import {
@@ -131,7 +132,7 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
           <span style={{ color: 'var(--texto)' }}>{o.tiradaUso.formula}{o.tiradaUso.efecto === 'curacion' ? ' PV de curación' : o.tiradaUso.efecto === 'dano' ? ' de daño' : ''}</span>
         </div>
       )}
-      {o.categoria === 'Comida' && (
+      {o.categoria === 'Comida' && usa(estado, 'hambre') && (
         <div className="tt-fila"><span>Saciedad</span><span>{o.saciedad ? `+${o.saciedad} de ${SACIEDAD_MAX} por unidad` : 'No se come sola'}</span></div>
       )}
       {o.cargasMax ? (

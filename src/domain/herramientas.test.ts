@@ -3,9 +3,10 @@ import { estadoInicial } from '../data/semilla';
 import { nuevaCampana } from './campanas';
 import { hoja } from './hoja';
 import {
-  cambiarHerramientas, cuantasActivas, HERRAMIENTAS_DEFECTO, herramientasDe, plantillaDe, seleccionDePlantilla, usa,
+  cambiarHerramientas, cuantasActivas, HERRAMIENTAS, HERRAMIENTAS_DEFECTO, herramientasDe, mismasHerramientas, plantillaDe, PLANTILLAS,
+  seleccionDePlantilla, usa,
 } from './herramientas';
-import { descansar } from './reglas';
+import { comer, descansar } from './reglas';
 import type { Estado } from './tipos';
 
 describe('herramientas de la campaña', () => {
@@ -53,5 +54,25 @@ describe('herramientas de la campaña', () => {
     expect(r.bloqueados).toEqual([]);
     expect(r.hechos).toEqual(ids);
     expect(r.estado.personajes.map((x) => x.saciedad)).toEqual(ids.map(() => 0));
+  });
+
+  it('sin la regla del hambre, comer gasta la comida pero no toca la saciedad ni se está «lleno»', () => {
+    const base = estadoInicial();
+    const comida = base.objetos.find((o) => o.categoria === 'Comida' && (o.saciedad ?? 0) > 0)!;
+    const p = { ...base.personajes[0], saciedad: 7 };
+    const e: Estado = { ...base, personajes: [p, ...base.personajes.slice(1)] };
+    expect(comer(e, p.id, comida.id).ok).toBe(false);
+    const r = comer(e, p.id, comida.id, false);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.estado.personajes[0].saciedad).toBe(7);
+    expect(r.estado.objetos.find((o) => o.id === comida.id)?.cantidad ?? 0).toBe(comida.cantidad - 1);
+  });
+
+  it('una herramienta nueva entra sola en «Todo el cofre» y no se guarda si no cambia nada', () => {
+    const hechas = HERRAMIENTAS.filter((h) => !h.pronto).map((h) => h.id);
+    expect(PLANTILLAS.find((x) => x.id === 'completa')!.activas).toEqual(hechas);
+    expect(mismasHerramientas(HERRAMIENTAS_DEFECTO, { ...HERRAMIENTAS_DEFECTO })).toBe(true);
+    expect(mismasHerramientas(HERRAMIENTAS_DEFECTO, { ...HERRAMIENTAS_DEFECTO, dados: false })).toBe(false);
   });
 });

@@ -542,7 +542,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (m) return { ok: false as const, motivo: m };
     const nombre = objetoDe(objetoId)?.nombre ?? '';
     return conResultado((e) => {
-      const r = comerRegla(e, personajeId, objetoId);
+      const r = comerRegla(e, personajeId, objetoId, usa(e, 'hambre'));
       return r.ok ? { ...r, estado: { ...r.estado, records: sumarUso(r.estado.records, personajeId, 'objeto', nombre) } } : r;
     });
   }, [conResultado, sinPermiso, objetoDe]);

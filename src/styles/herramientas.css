@@ -99,13 +99,16 @@ button.herr-carta:focus-visible { outline: 2px solid var(--hc); outline-offset: 
 .camp-paso-sep { align-self: center; width: 40px; height: 1px; background: var(--borde-suave); }
 .acciones .acciones-izq { margin-right: auto; }
 
+/* ── Vista previa de la campaña en la pantalla de inicio: con el mismo margen que los chips y la premisa ── */
+.camp-herr { display: flex; align-items: center; gap: 14px; padding: 14px 28px 0; }
+.camp-herr .k { flex: none; display: flex; align-items: baseline; gap: 6px; font: 600 13px var(--f-datos); letter-spacing: .16em; text-transform: uppercase; color: var(--texto-3); }
+.camp-herr .k b { font: 700 14px var(--f-titulo); letter-spacing: .04em; color: var(--oro-claro); }
+.camp-herr .herr-iconos { flex-wrap: nowrap; }
+
+/* ── Descansos en la barra de retratos (sin despensa) ── */
+.descanso-lat { border-style: solid; }
+.descanso-lat svg { fill: currentColor; stroke: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .herr-carta, .herr-interruptor, .herr-interruptor i, .herr-plantilla { transition: none; }
 }
-
-/* Vista previa de la campaña en la pantalla de inicio */
-.camp-herr { display: flex; flex-direction: column; gap: 6px; }
-
-/* Descansos en la barra de retratos (sin despensa) */
-.descanso-lat { border-style: solid; }
-.descanso-lat svg { fill: currentColor; stroke: none; }

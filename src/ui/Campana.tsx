@@ -4,7 +4,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { NOMBRE_MAX, PREMISA_MAX, type DatosCampana } from '../domain/campanas';
-import { herramientasDe } from '../domain/herramientas';
+import { herramientasDe, mismasHerramientas } from '../domain/herramientas';
 import type { Party } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useEscape } from './Dialogos';
@@ -108,10 +108,11 @@ export function DialogoDatosCampana({ onCerrar, inicial = 'datos' }: { onCerrar:
   const esDm = rol?.tipo === 'dm';
   const lienzo = document.querySelector<HTMLElement>('.lienzo');
   if (!lienzo) return null;
+  // Solo se guarda lo que ha cambiado: cada guardado viaja a toda la mesa
   const guardar = () => {
-    const m = cambiarDatosCampana(datos);
+    const m = JSON.stringify(datos) === JSON.stringify(datosDe(estado.party)) ? null : cambiarDatosCampana(datos);
     if (m) { setError(m); setPestana('datos'); return; }
-    const mh = cambiarHerramientas(herramientas);
+    const mh = mismasHerramientas(herramientas, herramientasDe(estado)) ? null : cambiarHerramientas(herramientas);
     if (mh) setError(mh);
     else onCerrar();
   };

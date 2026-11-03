@@ -8,6 +8,7 @@ import {
 } from '../domain/catalogo';
 import { CASEROS, parsearFormula, rango } from '../domain/dados';
 import { describirMod } from '../domain/describir';
+import { usa } from '../domain/herramientas';
 import { hoja, type Hoja, type Valor } from '../domain/hoja';
 import { COLORES_BOLSA, nombreReservado, puedeVerContenido, puedeVerOculto, reservarPara } from '../domain/contenedores';
 import { inferirTipo } from '../domain/objetos';
@@ -173,7 +174,7 @@ function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; onCerrar:
             {CON_MAGIA.includes(tipo) && <SeccionMagia o={o} cambiar={cambiar} />}
             {CON_USO.includes(tipo) && <SeccionAlUsar o={o} cambiar={cambiar} />}
             <SeccionTextos o={o} cambiar={cambiar} tipo={tipo} />
-            <SeccionVisibilidad o={o} cambiar={cambiar} />
+            {usa(estado, 'biblioteca') && <SeccionVisibilidad o={o} cambiar={cambiar} />}
             <button type="submit" hidden />
           </form>
           <VistaPrevia o={o} />
@@ -591,10 +592,12 @@ function SeccionRanuraOpcional({ o, cambiar }: Sec) {
 // ── Comida y materiales ───────────────────────────────────────────
 
 function SeccionComida({ o, cambiar }: Sec) {
+  const { estado } = useCofre();
   const n = o.saciedad ?? 0;
   return (
     <Seccion titulo="Comida">
-      <div className="campo" style={{ gridColumn: 'span 8' }}>
+      {/* Sin la regla del hambre, la saciedad no pinta nada: solo queda el tipo (el ingrediente no se come solo) */}
+      {usa(estado, 'hambre') && <div className="campo" style={{ gridColumn: 'span 8' }}>
         <span className="k">¿Cuánta saciedad llena cada unidad?</span>
         <div className="saciedad-sel" role="radiogroup" aria-label="Saciedad">
           {Array.from({ length: SACIEDAD_MAX + 1 }, (_, i) => (
@@ -606,7 +609,7 @@ function SeccionComida({ o, cambiar }: Sec) {
         <span className="ayuda">
           {n === 0 ? 'No se come sola: es un ingrediente para cocinar.' : `Sube ${n} de ${SACIEDAD_MAX} puntos al comerla. La saciedad baja 1 cada 30–90 min en la mazmorra, 1 con un descanso corto y 4 con uno largo.`}
         </span>
-      </div>
+      </div>}
       <div className="campo" style={{ gridColumn: 'span 8' }}>
         <span className="k">Tipo de comida</span>
         <Chips opciones={SUBTIPOS.comida!} valor={o.subtipo} onCambio={(v) => cambiar({ subtipo: v, saciedad: v === 'ingrediente' && o.saciedad == null ? 0 : o.saciedad })} />
@@ -1019,7 +1022,7 @@ function VistaPrevia({ o }: { o: Objeto }) {
         <div>
           <b className="tt-nombre">{nombre}</b>
           <span className="tt-sub">{subtitulo.join(' · ')}{o.requiereSintonizacion ? ' · Sintonización' : ''}</span>
-          {o.categoria === 'Comida' && <span className="previa-sac">{o.saciedad ? `+${o.saciedad} saciedad` : 'No se come sola'}</span>}
+          {o.categoria === 'Comida' && usa(estado, 'hambre') && <span className="previa-sac">{o.saciedad ? `+${o.saciedad} saciedad` : 'No se come sola'}</span>}
         </div>
       </div>
       {!!o.modificadores?.length && (

@@ -147,19 +147,20 @@ export function estadoSaciedad(v: number): EstadoSaciedad {
 
 export type ResultadoComer = { ok: true; estado: Estado; antes: number; despues: number; texto: string } | { ok: false; motivo: string };
 
-/** Comer gasta 1 unidad y suma su saciedad hasta el máximo. */
-export function comer(e: Estado, personajeId: string, objetoId: string): ResultadoComer {
+/** Comer gasta 1 unidad y suma su saciedad hasta el máximo. Sin la regla del hambre (`conHambre` falso) solo se gasta. */
+export function comer(e: Estado, personajeId: string, objetoId: string, conHambre = true): ResultadoComer {
   const p = e.personajes.find((x) => x.id === personajeId);
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!p) return { ok: false, motivo: 'El personaje ya no existe' };
   if (!o || o.cantidad < 1) return { ok: false, motivo: 'Esa comida ya no está' };
   if (o.categoria !== 'Comida') return { ok: false, motivo: `${o.nombre} no se come` };
   if (!o.saciedad) return { ok: false, motivo: `${o.nombre} no se come sola: es un ingrediente` };
-  if (p.saciedad >= SACIEDAD_MAX) return { ok: false, motivo: `${primerNombre(p.nombre)} ya está lleno` };
-  const despues = Math.min(SACIEDAD_MAX, p.saciedad + o.saciedad);
   const objetos = o.cantidad > 1
     ? e.objetos.map((x) => (x.id === o.id ? { ...x, cantidad: x.cantidad - 1 } : x))
     : e.objetos.filter((x) => x.id !== o.id);
+  if (!conHambre) return { ok: true, antes: p.saciedad, despues: p.saciedad, texto: `${primerNombre(p.nombre)} come ${o.nombre.toLowerCase()}`, estado: { ...e, objetos } };
+  if (p.saciedad >= SACIEDAD_MAX) return { ok: false, motivo: `${primerNombre(p.nombre)} ya está lleno` };
+  const despues = Math.min(SACIEDAD_MAX, p.saciedad + o.saciedad);
   return {
     ok: true, antes: p.saciedad, despues, texto: `${primerNombre(p.nombre)} come ${o.nombre.toLowerCase()}: saciedad ${p.saciedad} → ${despues}`,
     estado: { ...e, objetos, personajes: e.personajes.map((x) => (x.id === p.id ? { ...x, saciedad: despues } : x)) },

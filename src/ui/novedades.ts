@@ -16,6 +16,9 @@ export const NOVEDADES: Novedad[] = [
       { tipo: 'nuevo', texto: 'El DM cambia las herramientas cuando quiera en Ajustes › Herramientas de la campaña (o en la pestaña Herramientas de Datos de la campaña). Lo que se apaga desaparece para toda la mesa, pero no se borra nada.' },
       { tipo: 'nuevo', texto: 'Sin despensa nadie pasa hambre: se quitan las barras de saciedad y sus efectos, y los descansos y el paso del tiempo pasan al botón de la luna en la barra de retratos.' },
       { tipo: 'nuevo', texto: 'La vista previa de cada campaña en la pantalla de inicio enseña qué herramientas usa.' },
+      { tipo: 'cambio', texto: 'Sin la regla del hambre, la comida se sigue pudiendo comer (se gasta), pero ya no sale la saciedad en los detalles, el tooltip ni el editor de objetos.' },
+      { tipo: 'cambio', texto: 'Si la campaña no usa la biblioteca, el editor de objetos no enseña su apartado; sin tesoro, la vista previa no cuenta el oro del tesoro.' },
+      { tipo: 'arreglo', texto: 'Los iconos de herramientas de la vista previa ya no se salen del margen.' },
     ],
   },
   {
