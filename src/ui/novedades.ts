@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-03d',
+    titulo: 'Icono del cofre en la pestaña',
+    cambios: [
+      { tipo: 'nuevo', texto: 'La app tiene icono propio: el cofre dorado sale en la pestaña del navegador, en los marcadores y al añadirla a la pantalla de inicio del móvil.' },
+    ],
+  },
+  {
     id: '2026-11-03c',
     titulo: 'Retrato bien encuadrado',
     cambios: [
