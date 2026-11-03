@@ -162,7 +162,11 @@ export class Sala {
           continue;
         }
         if (!data?.length) {
-          await this.descargar(); // conflicto: alguien guardó antes
+          // Conflicto: alguien guardó antes. Si al bajarlo no hay nada más nuevo (la fila no se deja
+          // actualizar), se espera un poco en lugar de reintentar sin parar
+          const antes = this.version;
+          await this.descargar();
+          if (this.version === antes) await esperar(2000);
           continue;
         }
         this.base = nuevo;
@@ -185,7 +189,14 @@ export class Sala {
       return false;
     }
     if ((data.version as number) > this.version) {
-      this.base = this.migrar(data.estado as Estado);
+      try {
+        this.base = this.migrar(data.estado as Estado);
+      } catch {
+        // Una fila que no se entiende no congela la sincronización: se avisa y se sigue con lo que había
+        this.emitirActual('sin-conexion');
+        await esperar(3000);
+        return false;
+      }
       this.version = data.version as number;
     }
     this.emitirActual('sincronizado');
@@ -201,6 +212,8 @@ export class Sala {
       this.enviando = false;
     }
     if (this.pendientes.length) void this.bombear();
+    // Llegó otro aviso de cambio mientras se bajaba: se vuelve a bajar
+    else if (this.ultimaVista > this.version && !this.cerrada) void this.recargar();
   }
 
   /** Tras un rato sin guardar nada, borra las imágenes de la party que ya no usa nadie. */

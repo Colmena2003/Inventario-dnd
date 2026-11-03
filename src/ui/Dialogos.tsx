@@ -1,6 +1,6 @@
 // Diálogos: dividir pila (pantalla 3 del diseño), límite de sintonización (Estados) y elegir quién usa la app.
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { capital, cargaMaxDe, CLASE_RAREZA, type Destino, MAX_SINTONIZADOS, personajeDelJugador, pesoPersonajeKg, primerNombre } from '../domain/reglas';
 import type { Rol } from '../domain/roles';
 import type { Objeto } from '../domain/tipos';
@@ -19,12 +19,28 @@ function Separador() {
   );
 }
 
+/** Diálogos abiertos, el último encima. */
+const pilaEscape: { current: () => void }[] = [];
+
+/**
+ * Escape cierra el diálogo, pero solo el de arriba: un «Dividir pila» sobre un editor no se lleva el editor por
+ * delante. Al cerrarse, el foco vuelve a donde estaba antes de abrirlo.
+ */
 export function useEscape(f: () => void) {
+  const ref = useRef(f);
+  ref.current = f;
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && f();
+    const yo = ref;
+    pilaEscape.push(yo);
+    const antes = document.activeElement as HTMLElement | null;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && pilaEscape[pilaEscape.length - 1] === yo) yo.current(); };
     window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [f]);
+    return () => {
+      window.removeEventListener('keydown', k);
+      pilaEscape.splice(pilaEscape.indexOf(yo), 1);
+      if (antes?.isConnected) antes.focus();
+    };
+  }, []);
 }
 
 export function DividirPila({ objeto, destino, onCancelar, onMover }: {

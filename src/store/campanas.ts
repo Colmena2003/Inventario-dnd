@@ -26,12 +26,14 @@ function leer<T>(clave: string): T | null {
   }
 }
 
-function guardar(clave: string, valor: unknown) {
+/** false si no se pudo (modo privado, cuota llena): la sesión sigue funcionando en memoria. */
+function guardar(clave: string, valor: unknown): boolean {
   try {
     if (valor == null) localStorage.removeItem(clave);
     else localStorage.setItem(clave, JSON.stringify(valor));
+    return true;
   } catch {
-    // Sin almacenamiento (modo privado, cuota llena): la sesión sigue funcionando en memoria.
+    return false;
   }
 }
 
@@ -57,8 +59,8 @@ export function listarLocales(): ResumenCampana[] {
 
 export const leerLocal = (id: string) => leer<Guardada>(PREFIJO + id)?.estado ?? null;
 
-export function guardarLocal(id: string, estado: Estado) {
-  guardar(PREFIJO + id, { estado, actualizado: Date.now() } satisfies Guardada);
+export function guardarLocal(id: string, estado: Estado): boolean {
+  return guardar(PREFIJO + id, { estado, actualizado: Date.now() } satisfies Guardada);
 }
 
 export function crearLocal(estado: Estado): string {

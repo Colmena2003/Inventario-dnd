@@ -114,11 +114,13 @@ function ListaLineas({ lineas, todas }: { lineas: LineaChat[]; todas: LineaChat[
   const [pendientes, setPendientes] = useState(0);
   const respuestasDe = useCallback((id: string) => respuestas(todas, id), [todas]);
 
+  // Con el registro lleno cada línea nueva saca la más vieja y la longitud no cambia: se mira la última
+  const ultimaId = todas[todas.length - 1]?.id;
   useLayoutEffect(() => {
     const c = caja.current;
     if (!c) return;
     if (abajo.current) { c.scrollTop = c.scrollHeight; setPendientes(0); } else setPendientes((x) => x + 1);
-  }, [todas.length]);
+  }, [ultimaId]);
   const alDesplazar = () => {
     const c = caja.current!;
     abajo.current = c.scrollHeight - c.scrollTop - c.clientHeight < 40;

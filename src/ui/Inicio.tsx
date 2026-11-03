@@ -19,7 +19,6 @@ import { SelectorEdicion } from './Edicion';
 import { IconosHerramientas, SelectorHerramientas } from './Herramientas';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
-import { useLienzo } from './lienzo';
 import { Esquinas, fmtNum, Icono, iniciales } from './piezas';
 
 /** La presentación sale una vez por pestaña: al volver de una campaña se va directo a la lista. */
@@ -48,7 +47,8 @@ export function PantallaInicio() {
 function Presentacion({ onFin }: { onFin: () => void }) {
   useEffect(() => {
     const t = setTimeout(onFin, DURACION_INTRO);
-    const tecla = () => onFin();
+    // Tab o Mayúsculas no la saltan: solo las teclas de «seguir»
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') onFin(); };
     window.addEventListener('keydown', tecla);
     return () => { clearTimeout(t); window.removeEventListener('keydown', tecla); };
   }, [onFin]);
@@ -80,14 +80,13 @@ function Emblema({ grande }: { grande?: boolean }) {
 
 /** Chispas que suben despacio por el fondo. Fijas (sin azar) para que no cambien en cada render. */
 function Ascuas() {
-  const { ancho } = useLienzo();
   const chispas = useMemo(() => Array.from({ length: 34 }, (_, i) => ({
     x: ((i * 397) % 1000) / 1000, d: 7 + ((i * 53) % 9), r: (i * 211) % 7000, t: 2 + ((i * 7) % 3),
   })), []);
   return (
     <div className="ascuas" aria-hidden="true">
       {chispas.map((c, i) => (
-        <span key={i} style={{ left: c.x * ancho, width: c.t, height: c.t, animationDuration: `${c.d}s`, animationDelay: `-${c.r}ms` }} />
+        <span key={i} style={{ left: `${c.x * 100}%`, width: c.t, height: c.t, animationDuration: `${c.d}s`, animationDelay: `-${c.r}ms` }} />
       ))}
     </div>
   );

@@ -51,7 +51,8 @@ export function claseDe(t: Pick<Tirada, 'motivo' | 'danoCritico'>): ClaseTirada 
   return 'otra';
 }
 
-const mas = (m: Record<string, number>, k?: string, n = 1) => (k ? { ...m, [k]: (m[k] ?? 0) + n } : m);
+// Object.hasOwn: un rasgo llamado «constructor» no lee lo que hereda el objeto
+const mas = (m: Record<string, number>, k?: string, n = 1) => (k ? { ...m, [k]: (Object.hasOwn(m, k) ? m[k] : 0) + n } : m);
 const mejor = (actual: Marca | undefined, valor: number, motivo: string | undefined, fecha: number): Marca | undefined =>
   (!actual || valor > actual.valor ? { valor, ...(motivo ? { motivo } : {}), fecha } : actual);
 

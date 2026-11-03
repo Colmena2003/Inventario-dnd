@@ -121,23 +121,24 @@ export const ARMADURAS: { nombre: string; tipo: TipoArmadura; caBase: number; fu
 
 // ── Clases [5e] ───────────────────────────────────────────────────
 
-type DatosClase = { salvaciones: Caracteristica[]; conjuros?: Caracteristica; sinArmadura?: Caracteristica };
+/** `dadoGolpe`: caras de su dado de golpe, que se gastan en los descansos cortos (descanso.ts). */
+type DatosClase = { salvaciones: Caracteristica[]; dadoGolpe: 6 | 8 | 10 | 12; conjuros?: Caracteristica; sinArmadura?: Caracteristica };
 
 /** Se busca por el principio del nombre, así vale «Maga» o «Mago». */
 const CLASES: [RegExp, DatosClase][] = [
-  [/^b[aá]rbar/i, { salvaciones: ['fue', 'con'], sinArmadura: 'con' }],
-  [/^bard/i, { salvaciones: ['des', 'car'], conjuros: 'car' }],
-  [/^cl[eé]rig/i, { salvaciones: ['sab', 'car'], conjuros: 'sab' }],
-  [/^druid/i, { salvaciones: ['int', 'sab'], conjuros: 'sab' }],
-  [/^explorador|^guardabosque/i, { salvaciones: ['fue', 'des'], conjuros: 'sab' }],
-  [/^guerrer/i, { salvaciones: ['fue', 'con'] }],
-  [/^brujo|^bruja/i, { salvaciones: ['sab', 'car'], conjuros: 'car' }],
-  [/^hechicer/i, { salvaciones: ['con', 'car'], conjuros: 'car' }],
-  [/^mag[oa]/i, { salvaciones: ['int', 'sab'], conjuros: 'int' }],
-  [/^monj/i, { salvaciones: ['fue', 'des'], sinArmadura: 'sab' }],
-  [/^palad/i, { salvaciones: ['sab', 'car'], conjuros: 'car' }],
-  [/^p[ií]car/i, { salvaciones: ['des', 'int'] }],
-  [/^artific/i, { salvaciones: ['con', 'int'], conjuros: 'int' }],
+  [/^b[aá]rbar/i, { salvaciones: ['fue', 'con'], dadoGolpe: 12, sinArmadura: 'con' }],
+  [/^bard/i, { salvaciones: ['des', 'car'], dadoGolpe: 8, conjuros: 'car' }],
+  [/^cl[eé]rig/i, { salvaciones: ['sab', 'car'], dadoGolpe: 8, conjuros: 'sab' }],
+  [/^druid/i, { salvaciones: ['int', 'sab'], dadoGolpe: 8, conjuros: 'sab' }],
+  [/^explorador|^guardabosque/i, { salvaciones: ['fue', 'des'], dadoGolpe: 10, conjuros: 'sab' }],
+  [/^guerrer/i, { salvaciones: ['fue', 'con'], dadoGolpe: 10 }],
+  [/^brujo|^bruja/i, { salvaciones: ['sab', 'car'], dadoGolpe: 8, conjuros: 'car' }],
+  [/^hechicer/i, { salvaciones: ['con', 'car'], dadoGolpe: 6, conjuros: 'car' }],
+  [/^mag[oa]/i, { salvaciones: ['int', 'sab'], dadoGolpe: 6, conjuros: 'int' }],
+  [/^monj/i, { salvaciones: ['fue', 'des'], dadoGolpe: 8, sinArmadura: 'sab' }],
+  [/^palad/i, { salvaciones: ['sab', 'car'], dadoGolpe: 10, conjuros: 'car' }],
+  [/^p[ií]car/i, { salvaciones: ['des', 'int'], dadoGolpe: 8 }],
+  [/^artific/i, { salvaciones: ['con', 'int'], dadoGolpe: 8, conjuros: 'int' }],
 ];
 
 export const datosClase = (nombre: string): DatosClase | undefined => CLASES.find(([re]) => re.test(nombre.trim()))?.[1];

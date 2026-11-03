@@ -1,0 +1,220 @@
+// Descansos [5e]: los dados de golpe de cada personaje (uno por nivel, del tipo de su clase, con multiclase),
+// lo que cura gastarlos en un descanso corto y lo que devuelve uno largo según la edición de la party. Aquí se
+// junta además todo lo demás que pasa al descansar y vive en su módulo: hambre (reglas.ts), cargas y usos
+// (uso.ts), efectos que acaban, espacios de conjuro (conjuros.ts) y agotamiento (condiciones.ts).
+
+import { datosClase } from './catalogo';
+import { descansarAgotamiento } from './condiciones';
+import { descansarEspacios, recuperaEspacios } from './conjuros';
+import { azar, type TipoDado } from './dados';
+import { edicionDe, type Edicion } from './ediciones';
+import { usa } from './herramientas';
+import { hoja } from './hoja';
+import { cambiarPv } from './personajes';
+import { descansar as descansarHambre, primerNombre } from './reglas';
+import type { Estado, Personaje } from './tipos';
+import { aplicarRecarga, descansarEfectos, prepararRecarga, type Descanso, type PlanRecarga } from './uso';
+
+export type { Descanso };
+
+export type Caras = 6 | 8 | 10 | 12;
+
+/** Una clase que no está en el catálogo (casera) usa el d8, el más común. */
+export const dadoDeClase = (clase: string): Caras => datosClase(clase)?.dadoGolpe ?? 8;
+
+export type GrupoDados = { caras: Caras; total: number; usados: number };
+
+/** Sus dados de golpe agrupados por tipo, del más grande al más pequeño. */
+export function dadosGolpeDe(p: Pick<Personaje, 'clases' | 'dadosGolpeUsados'>): GrupoDados[] {
+  const total = new Map<Caras, number>();
+  for (const c of p.clases) {
+    const caras = dadoDeClase(c.clase);
+    total.set(caras, (total.get(caras) ?? 0) + Math.max(0, Math.floor(c.nivel || 0)));
+  }
+  return [...total.entries()]
+    .filter(([, n]) => n > 0)
+    .sort(([a], [b]) => b - a)
+    .map(([caras, n]) => ({ caras, total: n, usados: Math.min(n, Math.max(0, Math.floor(p.dadosGolpeUsados?.[caras] ?? 0))) }));
+}
+
+export const dadosQuedan = (p: Pick<Personaje, 'clases' | 'dadosGolpeUsados'>) => dadosGolpeDe(p).reduce((s, g) => s + g.total - g.usados, 0);
+
+const usadosDe = (grupos: GrupoDados[]) => {
+  const r: Record<string, number> = {};
+  for (const g of grupos) if (g.usados > 0) r[g.caras] = g.usados;
+  return Object.keys(r).length ? r : undefined;
+};
+
+const fijar = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? f(p) : p)) });
+
+/** Gasta (+1) o devuelve (−1) a mano un dado de golpe de ese tipo. Lanza un error si no quedan. */
+export function gastarDadoGolpe(e: Estado, personajeId: string, caras: number, delta: 1 | -1): Estado {
+  return fijar(e, personajeId, (p) => {
+    const grupos = dadosGolpeDe(p);
+    const g = grupos.find((x) => x.caras === caras);
+    if (!g) throw new Error(`No tiene dados de golpe d${caras}`);
+    if (delta > 0 && g.usados >= g.total) throw new Error(`No le quedan dados de golpe d${caras}`);
+    g.usados = Math.max(0, g.usados + delta);
+    return { ...p, dadosGolpeUsados: usadosDe(grupos) };
+  });
+}
+
+/** Cuántos dados de cada tipo gasta un personaje en un descanso corto. */
+export type GastoDados = Partial<Record<Caras, number>>;
+
+/**
+ * [5e] Cada dado de golpe cura lo que salga más el modificador de CON. En 2014 el total de cada dado no baja
+ * de 0; en 2024, de 1.
+ */
+export const MIN_POR_DADO: Record<Edicion, number> = { '2014': 0, '2024': 1 };
+
+/** Los dados de golpe que tira un personaje en un descanso corto, ya tirados. */
+export interface CuraDados {
+  personajeId: string;
+  dados: { tipo: TipoDado; valor: number }[];
+  /** CON por cada dado (lo que se ve en la mesa). */
+  modificador: number;
+  /** Lo que cura de verdad, con el mínimo por dado de la edición. */
+  cura: number;
+}
+
+/** Tira los dados de golpe que gasta (recortados a los que le quedan); null si no gasta ninguno. */
+export function tirarDadosGolpe(e: Estado, p: Personaje, gasto: GastoDados, generar: (caras: number) => number = azar): CuraDados | null {
+  const con = hoja(e, p).mod.con;
+  const min = MIN_POR_DADO[edicionDe(e)];
+  const dados: CuraDados['dados'] = [];
+  let cura = 0;
+  for (const g of dadosGolpeDe(p)) {
+    const n = Math.max(0, Math.min(g.total - g.usados, Math.floor(gasto[g.caras] ?? 0)));
+    for (let i = 0; i < n; i++) {
+      const valor = generar(g.caras);
+      dados.push({ tipo: `d${g.caras}`, valor });
+      cura += Math.max(min, valor + con);
+    }
+  }
+  return dados.length ? { personajeId: p.id, dados, modificador: con * dados.length, cura } : null;
+}
+
+/** Marca esos dados como gastados y cura lo que salió (sin pasar del máximo). */
+function aplicarCura(e: Estado, c: CuraDados): Estado {
+  const p = e.personajes.find((x) => x.id === c.personajeId);
+  if (!p) return e;
+  const grupos = dadosGolpeDe(p);
+  for (const d of c.dados) {
+    const g = grupos.find((x) => `d${x.caras}` === d.tipo);
+    if (g) g.usados = Math.min(g.total, g.usados + 1);
+  }
+  const conDados = fijar(e, p.id, (x) => ({ ...x, dadosGolpeUsados: usadosDe(grupos) }));
+  return cambiarPv(conDados, p.id, c.cura).estado;
+}
+
+/**
+ * [5e] Cuántos dados de golpe devuelve un descanso largo: en 2014, la mitad del total (al menos 1); en 2024,
+ * todos. Vuelven primero los más grandes.
+ */
+export function recuperarDados(p: Personaje, edicion: Edicion): { dadosGolpeUsados: Personaje['dadosGolpeUsados']; recuperados: number } {
+  const grupos = dadosGolpeDe(p);
+  const total = grupos.reduce((s, g) => s + g.total, 0);
+  let quedan = edicion === '2024' ? total : Math.max(1, Math.floor(total / 2));
+  let recuperados = 0;
+  for (const g of grupos) {
+    const n = Math.min(g.usados, quedan);
+    g.usados -= n;
+    quedan -= n;
+    recuperados += n;
+  }
+  return { dadosGolpeUsados: usadosDe(grupos), recuperados };
+}
+
+/** [5e] Para empezar un descanso largo hace falta tener al menos 1 PV. */
+export const motivoSinDescansoLargo = (p: Pick<Personaje, 'pvActual'>) => (p.pvActual <= 0 ? 'con 0 PV no puede empezarlo' : null);
+
+/**
+ * [5e] Al acabar un descanso largo: todos los PV, fuera los temporales y los dados de golpe que toquen.
+ * Va después del agotamiento: en 2014 el nivel 4 divide los PV máximos y bajarlo los devuelve.
+ */
+function descansoLargoPv(e: Estado, ids: string[]): Estado {
+  const edicion = edicionDe(e);
+  return {
+    ...e,
+    personajes: e.personajes.map((p) => {
+      if (!ids.includes(p.id)) return p;
+      const max = hoja(e, p).pvMax.total;
+      return { ...p, pvActual: Math.max(p.pvActual, max), pvTemporales: undefined, dadosGolpeUsados: recuperarDados(p, edicion).dadosGolpeUsados };
+    }),
+  };
+}
+
+// ── Plan completo ──────────────────────────────────────────────────
+
+export interface PlanDescanso {
+  tipo: Descanso;
+  /** Quien descansa de verdad. */
+  hechos: string[];
+  /** Quien no puede (hambre, 0 PV en uno largo) y por qué. */
+  bloqueados: { id: string; motivo: string }[];
+  recarga: PlanRecarga;
+  /** Dados de golpe gastados en un descanso corto, ya tirados. */
+  curas: CuraDados[];
+  /** Qué recupera cada uno, para el aviso: «Aldric: PV 12 → 30». */
+  textos: string[];
+  /** Efectos que se acaban. */
+  terminados: string[];
+}
+
+/**
+ * Lo que pasa si descansan esos personajes. Los números al azar (cargas con dados, dados de golpe) se sacan
+ * aquí una vez, para que repetir el cambio al sincronizar dé lo mismo.
+ */
+export function prepararDescanso(
+  e: Estado, ids: string[], tipo: Descanso, gastos: Record<string, GastoDados> = {},
+  rng: () => number = Math.random, generar: (caras: number) => number = azar,
+): PlanDescanso {
+  const hambre = usa(e, 'hambre');
+  const porHambre = descansarHambre(e, ids, tipo, hambre).bloqueados;
+  const bloqueados: PlanDescanso['bloqueados'] = [];
+  const hechos: string[] = [];
+  for (const id of ids) {
+    const p = e.personajes.find((x) => x.id === id);
+    if (!p) continue;
+    const motivo = porHambre.includes(id) ? 'no tiene saciedad suficiente' : tipo === 'largo' ? motivoSinDescansoLargo(p) : null;
+    if (motivo) bloqueados.push({ id, motivo });
+    else hechos.push(id);
+  }
+
+  const recarga = prepararRecarga(e, hechos, tipo, rng);
+  const { terminados } = descansarEfectos(e, hechos, tipo);
+  const pjs = e.personajes.filter((p) => hechos.includes(p.id));
+  const curas = tipo === 'corto'
+    ? pjs.map((p) => tirarDadosGolpe(e, p, gastos[p.id] ?? {}, generar)).filter((c): c is CuraDados => !!c)
+    : [];
+
+  const textos: string[] = [];
+  const edicion = edicionDe(e);
+  for (const p of pjs) {
+    const n = primerNombre(p.nombre);
+    if (tipo === 'largo') {
+      const max = hoja(e, p).pvMax.total;
+      if (p.pvActual < max) textos.push(`${n}: PV ${p.pvActual} → ${max}`);
+      const dados = recuperarDados(p, edicion).recuperados;
+      if (dados) textos.push(`${n}: ${dados} ${dados === 1 ? 'dado' : 'dados'} de golpe`);
+      if (p.agotamiento) textos.push(`${n}: agotamiento ${p.agotamiento} → ${p.agotamiento - 1}`);
+    }
+    const c = curas.find((x) => x.personajeId === p.id);
+    if (c) textos.push(`${n}: +${c.cura} PV (${c.dados.length} ${c.dados.length === 1 ? 'dado' : 'dados'} de golpe)`);
+    if (recuperaEspacios(p, tipo)) textos.push(`${n}: espacios de conjuro`);
+  }
+  textos.push(...recarga.textos);
+  return { tipo, hechos, bloqueados, recarga, curas, textos, terminados };
+}
+
+/** Aplica un plan de descanso sobre el estado que haya (puede haber cambiado desde que se preparó). */
+export function aplicarDescanso(e: Estado, plan: PlanDescanso): Estado {
+  const { tipo, hechos } = plan;
+  let x = descansarHambre(e, hechos, tipo, usa(e, 'hambre')).estado;
+  x = aplicarRecarga(x, plan.recarga);
+  x = descansarEfectos(x, hechos, tipo).estado;
+  x = descansarEspacios(x, hechos, tipo);
+  if (tipo === 'largo') return descansoLargoPv(descansarAgotamiento(x, hechos), hechos);
+  return plan.curas.reduce(aplicarCura, x);
+}

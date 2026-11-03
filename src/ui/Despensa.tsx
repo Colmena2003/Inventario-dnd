@@ -4,7 +4,7 @@
 import { visiblePara } from '../domain/contenedores';
 import { useState, type CSSProperties } from 'react';
 import {
-  EFECTOS_HAMBRE, estadoSaciedad, fmtKg, nombreDe, primerNombre, SACIEDAD_DESCANSO_LARGO, SACIEDAD_MAX,
+  EFECTOS_HAMBRE, estadoSaciedad, fmtKg, nombreDe, SACIEDAD_DESCANSO_LARGO, SACIEDAD_MAX,
 } from '../domain/reglas';
 import type { Objeto, Personaje } from '../domain/tipos';
 import { HORA } from '../domain/uso';
@@ -14,6 +14,7 @@ import { useEditor } from './editorCtx';
 import { UI } from './iconos';
 import { useInteraccion } from './interaccion';
 import { Esquinas, iniciales, Icono, Ranura } from './piezas';
+import { useDescanso } from './Descanso';
 
 const GRUPOS: { id: string; titulo: string; subtipos: string[] }[] = [
   { id: 'racion', titulo: 'Raciones', subtipos: ['ración'] },
@@ -24,7 +25,8 @@ const GRUPOS: { id: string; titulo: string; subtipos: string[] }[] = [
 const FILTROS = [{ id: 'todo', t: 'Todo' }, { id: 'racion', t: 'Raciones' }, { id: 'plato', t: 'Platos' }, { id: 'bebida', t: 'Bebidas' }, { id: 'ingrediente', t: 'Ingredientes' }];
 
 export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?: boolean) => void; busqueda: string }) {
-  const { estado, actor, comer, cambiarSaciedad, descansar, pasarTiempo } = useCofre();
+  const { estado, actor, comer, cambiarSaciedad, pasarTiempo } = useCofre();
+  const descanso = useDescanso();
   const editor = useEditor();
   // Lo de las bolsas privadas ajenas no se ve
   const comida = estado.objetos.filter((o) => o.categoria === 'Comida' && visiblePara(estado, actor, o));
@@ -53,17 +55,6 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
     else avisar(r.texto);
   };
 
-  const descanso = (tipo: 'corto' | 'largo') => {
-    const r = descansar(todos, tipo);
-    const nombres = (ids: string[]) => ids.map((id) => primerNombre(estado.personajes.find((p) => p.id === id)?.nombre ?? '')).join(', ');
-    const extra = [
-      r.recargas.length ? `Recuperan: ${r.recargas.join(', ')}` : '',
-      r.terminados.length ? `Se acaba: ${r.terminados.join(', ')}` : '',
-    ].filter(Boolean).join('. ');
-    if (r.bloqueados.length) avisar(`Sin saciedad para un descanso largo (necesitan ${SACIEDAD_DESCANSO_LARGO}): ${nombres(r.bloqueados)}. Que coman antes.${r.hechos.length && extra ? ` ${extra}.` : ''}`, true);
-    else avisar(`${tipo === 'largo' ? `Descanso largo: −${SACIEDAD_DESCANSO_LARGO} de saciedad` : 'Descanso corto: −1 de saciedad'}${extra ? `. ${extra}` : ''}`);
-  };
-
   return (
     <main className="despensa-pant">
       <section className="panel hambre" aria-label="Hambre de la party">
@@ -89,8 +80,8 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
             >
               Pasa el tiempo · −1
             </button>
-            <button type="button" className="btn sec" onClick={() => descanso('corto')}>Descanso corto · −1</button>
-            <button type="button" className="btn sec" onClick={() => descanso('largo')} title={`Hace falta empezar con ${SACIEDAD_DESCANSO_LARGO} o más`}>Descanso largo · −{SACIEDAD_DESCANSO_LARGO}</button>
+            <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'corto' })}>Descanso corto · −1</button>
+            <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'largo' })} title={`Hace falta empezar con ${SACIEDAD_DESCANSO_LARGO} o más`}>Descanso largo · −{SACIEDAD_DESCANSO_LARGO}</button>
           </div>
         </div>
 

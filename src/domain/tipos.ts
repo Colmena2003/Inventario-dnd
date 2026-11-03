@@ -197,6 +197,8 @@ export interface Personaje {
   espaciosMax?: number[];
   /** Espacios de magia del pacto (brujo) gastados. Se recuperan con un descanso corto. */
   pactoUsados?: number;
+  /** Dados de golpe gastados por caras («8»: d8). Se gastan en los descansos cortos y vuelven con los largos (descanso.ts). */
+  dadosGolpeUsados?: Partial<Record<string, number>>;
   /** Rasgos y habilidades, en el orden en que se enseñan (desde la versión 7 incluyen los antiguos `rasgos`). */
   habilidades?: HabilidadPj[];
 }

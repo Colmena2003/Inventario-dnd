@@ -11,7 +11,8 @@ import type { Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from '
 
 export type Tirada = { expr: string; total: number; detalle: string };
 
-const RE_DADOS = /(\d*)\s*d\s*(\d+)(?:\s*([+\-−])\s*(\d+))?/i;
+// Con \b delante y detrás: «edad 10» no son dados
+const RE_DADOS = /\b(\d*)\s*d\s*(\d+)\b(?:\s*([+\-−])\s*(\d+))?/i;
 
 /** Tira «2d4+2», «1d6 + 1» o «d20». Devuelve null si el texto no tiene dados. */
 export function tirar(texto: string, rng: () => number = Math.random): Tirada | null {
@@ -137,7 +138,7 @@ export function aplicarUso(e: Estado, plan: PlanUso): Estado {
   if (plan.cura) {
     const pj = r.personajes.find((x) => x.id === p.id)!;
     const max = hoja(r, pj).pvMax.total;
-    r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id ? { ...x, pvActual: Math.min(max, x.pvActual + plan.cura!) } : x)) };
+    r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id ? { ...x, pvActual: Math.max(x.pvActual, Math.min(max, x.pvActual + plan.cura!)) } : x)) };
   }
   return r;
 }

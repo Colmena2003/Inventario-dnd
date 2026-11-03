@@ -5,8 +5,8 @@ import { eliminarConContenido, repararContenedores, type QueHacerContenido } fro
 import { separarAgotamiento } from './condiciones';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
 import { recordsDesdeRegistro } from './records';
-import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, saciedadDesde100 } from './reglas';
-import type { Estado, Modificador, Objeto, TipoObjeto } from './tipos';
+import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
+import type { Estado, Modificador, Objeto, Personaje, TipoObjeto } from './tipos';
 
 /** Deduce el tipo de formulario de un objeto antiguo que no lo tiene guardado. */
 export function inferirTipo(o: Objeto): TipoObjeto {
@@ -28,7 +28,7 @@ export function inferirTipo(o: Objeto): TipoObjeto {
 export function validarObjeto(e: Estado, o: Objeto): string | null {
   if (!o.nombre.trim()) return 'Ponle un nombre';
   if (!(o.cantidad >= 1)) return 'La cantidad tiene que ser 1 o más';
-  if (o.pesoKg < 0 || o.valorPo < 0) return 'El peso y el valor no pueden ser negativos';
+  if (!(o.pesoKg >= 0 && Number.isFinite(o.pesoKg)) || !(o.valorPo >= 0 && Number.isFinite(o.valorPo))) return 'El peso y el valor tienen que ser números de 0 o más';
   if (o.categoria === 'Comida' && (o.saciedad == null || o.saciedad < 0)) return 'Indica cuánta saciedad llena';
   if (o.tiradaUso?.formula.trim() && !parsearFormula(o.tiradaUso.formula, CASEROS)) return 'La tirada al usarlo no se entiende: escribe dados como 2d6+2 (también caseros, como 1d15)';
   const antes = e.objetos.find((x) => x.id === o.id);
@@ -170,7 +170,8 @@ const saciedadDe0a7 = (e: Estado): Estado => ({
 export const VERSION_MODELO = 9;
 
 /** Pone al día un estado guardado con un modelo anterior; solo cambia el formato, nunca el contenido. */
-export function migrar(original: Estado): Estado {
+export function migrar(guardado: Estado): Estado {
+  const original = normalizar(guardado);
   const version = original.version ?? 2;
   if (version >= VERSION_MODELO) return original;
   let e = original;
@@ -184,6 +185,28 @@ export function migrar(original: Estado): Estado {
   if (version < 9) e = { ...e, personajes: e.personajes.map(separarAgotamiento) };
   // La 6 añade bolsas (contenedor, dentroDe, privadaPara, ocultoPara): todo es opcional y lo anterior vale tal cual
   return repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) });
+}
+
+const SIN_MONEDAS = { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 };
+
+/**
+ * Lo guardado puede venir de cualquier versión o de otro cliente: rellena las listas y números que falten para
+ * que nada sea undefined (las pantallas y las reglas dan por hecho que están). Si no falta nada, lo deja igual.
+ */
+export function normalizar(e: Estado): Estado {
+  const pjMal = (p: Personaje) => !Array.isArray(p.clases) || !Array.isArray(p.condiciones) || !Array.isArray(p.resistencias) || !p.monedas || !Number.isFinite(p.saciedad);
+  const personajes = Array.isArray(e.personajes) ? e.personajes : [];
+  if (Array.isArray(e.objetos) && Array.isArray(e.movimientos) && e.party?.tesoro && Array.isArray(e.personajes) && !personajes.some(pjMal)) return e;
+  return {
+    ...e,
+    party: { ...(e.party ?? { id: 'party-1', nombre: 'La Compañía' }), tesoro: { ...SIN_MONEDAS, ...e.party?.tesoro } },
+    personajes: personajes.map((p) => (pjMal(p) ? {
+      ...p, clases: p.clases ?? [], condiciones: p.condiciones ?? [], resistencias: p.resistencias ?? [],
+      monedas: { ...SIN_MONEDAS, ...p.monedas }, saciedad: Number.isFinite(p.saciedad) ? p.saciedad : SACIEDAD_MAX,
+    } : p)),
+    objetos: Array.isArray(e.objetos) ? e.objetos : [],
+    movimientos: Array.isArray(e.movimientos) ? e.movimientos : [],
+  };
 }
 
 /** Una party sin nadie: así empieza un navegador nuevo. */

@@ -71,6 +71,8 @@ export function ArrastreProvider({ escala, onSoltar, soloClic = false, children 
   soltarRef.current = onSoltar;
   const soloRef = useRef(soloClic);
   soloRef.current = soloClic;
+  /** Quita los escuchadores del arrastre en curso (al acabar, al cancelar o al desmontar). */
+  const limpiarRef = useRef<(() => void) | null>(null);
 
   const fijar = (a: Arrastre | null) => {
     ref.current = a;
@@ -103,17 +105,27 @@ export function ArrastreProvider({ escala, onSoltar, soloClic = false, children 
         fijar({ ...ref.current, shift: ev.type === 'keydown' });
       }
     };
+    // Un gesto cancelado (táctil, menú del sistema, la ventana pierde el foco) no deja el fantasma colgado
+    const cancelar = () => { limpiar(); fijar(null); };
     const limpiar = () => {
       window.removeEventListener('pointermove', mover);
       window.removeEventListener('pointerup', fin);
+      window.removeEventListener('pointercancel', cancelar);
+      window.removeEventListener('blur', cancelar);
       window.removeEventListener('keydown', tecla);
       window.removeEventListener('keyup', tecla);
+      limpiarRef.current = null;
     };
+    limpiarRef.current?.();
+    limpiarRef.current = limpiar;
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', fin);
+    window.addEventListener('pointercancel', cancelar);
+    window.addEventListener('blur', cancelar);
     window.addEventListener('keydown', tecla);
     window.addEventListener('keyup', tecla);
   }, []);
+  useEffect(() => () => limpiarRef.current?.(), []);
 
   useEffect(() => {
     document.body.style.cursor = arrastre ? 'grabbing' : '';

@@ -1,5 +1,5 @@
 // Espacios de conjuro en la ficha: un rombo por espacio. Clic en uno lleno lo gasta; en uno vacío, lo devuelve.
-// Los descansos de la despensa los recuperan (el largo, todos; el corto, los del pacto).
+// Los descansos los recuperan (descanso.ts): el largo, todos; el corto, los del pacto.
 
 import { espaciosDe, type EspaciosNivel } from '../domain/conjuros';
 import type { Personaje } from '../domain/tipos';

@@ -232,7 +232,8 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[carConj], mod[carConj]), mods, ['cdConjuros']);
     let ataque = aplicar(sumar(valor(prof, 'Competencia'), ABREV_CAR[carConj], mod[carConj]), mods, ['ataque', 'ataque:conjuro']);
     if (sac.desvAtaquesSalv) ataque = marcar(ataque, 'desv', 'Hambre');
-    if (sobrecargado) ataque = marcar(ataque, 'desv', 'Sobrecargado');
+    // [5e] La carga variante solo afecta a las tiradas de FUE, DES o CON
+    if (sobrecargado && FISICAS.includes(carConj)) ataque = marcar(ataque, 'desv', 'Sobrecargado');
     ataque = penD20(marcarTodas(marcarTodas(ataque, 'desv', cond.desvAtaques), 'vent', cond.ventAtaques));
     conjuros = { car: carConj, cd, ataque };
   }

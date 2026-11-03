@@ -8,6 +8,26 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-03b',
+    titulo: 'Descansos cortos y largos de verdad',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Botones «Descanso corto» y «Descanso largo» en la ficha de cada personaje, en la luna de la barra de retratos (toda la party) y en la despensa. Abren un diálogo que enseña qué recupera cada uno antes de confirmar.' },
+      { tipo: 'nuevo', texto: 'Dados de golpe: cada personaje tiene uno por nivel, del tipo de su clase (d6 a d12, también con multiclase). Salen en la ficha como rombos que se gastan y recuperan con un clic.' },
+      { tipo: 'nuevo', texto: 'En un descanso corto eliges cuántos dados de golpe gasta cada uno: se tiran en la mesa 3D con sus dados, curan lo que salga + CON y quedan en el registro de partida.' },
+      { tipo: 'nuevo', texto: 'El descanso largo devuelve todos los PV, quita los temporales y recupera dados de golpe: la mitad en 2014, todos en 2024. Quien está a 0 PV no puede empezarlo.' },
+      { tipo: 'cambio', texto: 'Los descansos juntan todo lo que ya existía: hambre, cargas de objetos, usos de rasgos, espacios de conjuro, magia del pacto, agotamiento y efectos que acaban. La luna de la barra de retratos sale siempre, también con despensa.' },
+      { tipo: 'arreglo', texto: 'Juntar dos pilas del mismo objeto ya no inventa cargas (una varita gastada con una llena) ni borra una maldición.' },
+      { tipo: 'arreglo', texto: 'Reordenar el inventario o meter un objeto en una bolsa ya no le quita la sintonización.' },
+      { tipo: 'arreglo', texto: 'Una bolsa privada que pasa a otro personaje deja de ser privada, para que su nuevo dueño pueda abrirla.' },
+      { tipo: 'arreglo', texto: 'Una poción de curación ya no baja los PV de quien estaba por encima del máximo, y Sobrecargado solo da desventaja a los ataques de conjuro de FUE, DES o CON.' },
+      { tipo: 'arreglo', texto: 'El registro de partida sigue bajando solo y avisando de lo nuevo aunque esté lleno.' },
+      { tipo: 'arreglo', texto: 'Escape cierra solo el diálogo de encima, y al cerrarlo vuelves a donde estabas.' },
+      { tipo: 'arreglo', texto: 'Si una campaña local no cabe en el navegador, ahora avisa; y si cierras la pestaña con cambios sin guardar, el navegador pregunta antes.' },
+      { tipo: 'arreglo', texto: 'El color de un personaje en Estadísticas se guarda aunque el resto de la mesa esté tirando dados.' },
+      { tipo: 'cambio', texto: 'La página carga más rápido al volver: las librerías van aparte y el navegador las guarda.' },
+    ],
+  },
+  {
     id: '2026-11-03',
     titulo: 'Cada campaña con sus herramientas',
     cambios: [

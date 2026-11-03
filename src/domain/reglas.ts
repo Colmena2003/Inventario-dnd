@@ -1,6 +1,7 @@
 // Reglas de negocio (HANDOFF §6). Funciones puras: reciben el estado y devuelven uno nuevo.
 
 import { caracteristica, modsPersonaje } from './efectos';
+import { CAMPOS_FICHA } from './tipos';
 import type {
   Categoria, Equipado, Estado, Monedas, Movimiento, Objeto, Personaje, Propietario, Rareza, TipoRanura,
 } from './tipos';
@@ -316,7 +317,7 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!o) return { ok: false, motivo: 'El objeto ya no existe' };
   const n = cantidad ?? o.cantidad;
-  if (n < 1 || n > o.cantidad) return { ok: false, motivo: 'Cantidad no válida' };
+  if (!Number.isInteger(n) || n < 1 || n > o.cantidad) return { ok: false, motivo: 'Cantidad no válida' };
   if (destino0.dentroDe) {
     const motivo = motivoNoCabe(e, o, destino0.dentroDe);
     if (motivo) return { ok: false, motivo };
@@ -367,11 +368,15 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
   return { ok: true };
 }
 
-/** Dos pilas que se pueden juntar: el mismo objeto, en el mismo sitio, sin equipar ni sintonizar. Las bolsas nunca. */
+/**
+ * Dos pilas que se pueden juntar: el mismo objeto (toda su ficha igual, con las mismas cargas), en el mismo sitio,
+ * sin equipar ni sintonizar. Las bolsas nunca. Si no, juntar una varita gastada con una llena le daría cargas, o
+ * una pila limpia se tragaría la maldición de la otra.
+ */
 export const apilables = (a: Objeto, b: Objeto) =>
-  a.id !== b.id && a.nombre === b.nombre && a.rareza === b.rareza && a.icono === b.icono &&
-  !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado && !a.contenedor && !b.contenedor &&
-  (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null);
+  a.id !== b.id && !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado && !a.contenedor && !b.contenedor &&
+  (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null) &&
+  (a.cargas ?? null) === (b.cargas ?? null) && CAMPOS_FICHA.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
 
 let contador = 0;
 export const nuevoId = (prefijo: string) => `${prefijo}-${Date.now().toString(36)}-${(contador++).toString(36)}`;
@@ -468,9 +473,12 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
     cantidad: n,
     propietario: destino.propietario,
     equipadoEn: destino.equipar ?? null,
-    sintonizado: cambiaDueno ? false : d.sintonizado && !!destino.equipar,
+    // [5e] La sintonía no depende de llevarlo equipado: solo se pierde al cambiar de dueño
+    sintonizado: cambiaDueno ? false : d.sintonizado,
     posicion: pos,
   };
+  // Una bolsa privada que cambia de manos deja de serlo: si no, nadie más podría ver lo que hay dentro
+  if (cambiaDueno) delete movido.privadaPara;
   if (dentro) movido.dentroDe = dentro;
   else delete movido.dentroDe;
 

@@ -94,9 +94,10 @@ function VentanaBolsa({ bolsa: b, x, y, z, busqueda, onMover }: {
       const ny = Math.max(0, Math.min(ALTO - 60, y + (ev.clientY - y0) / escala));
       onMover(b.id, Math.round(nx), Math.round(ny));
     };
-    const fin = () => { window.removeEventListener('pointermove', mov); window.removeEventListener('pointerup', fin); };
+    const fin = () => { window.removeEventListener('pointermove', mov); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin); };
     window.addEventListener('pointermove', mov);
     window.addEventListener('pointerup', fin);
+    window.addEventListener('pointercancel', fin);
   };
 
   const opciones: OpcionMenu[] = ve ? [

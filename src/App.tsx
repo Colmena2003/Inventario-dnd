@@ -12,6 +12,7 @@ import { ChatProvider, PanelChat } from './ui/Chat';
 import { BandejaDados, MesaDados } from './ui/Dados';
 import { Despensa } from './ui/Despensa';
 import { DetalleProvider } from './ui/DetalleObjeto';
+import { DescansoProvider } from './ui/Descanso';
 import { DividirPila, QuienEres, SintoniaProvider } from './ui/Dialogos';
 import { EditorPersonajeProvider } from './ui/EditorPersonaje';
 import { DialogoParty } from './ui/Party';
@@ -172,6 +173,7 @@ export default function App() {
             <EditorPersonajeProvider onAviso={avisar}>
             <EditorProvider onAviso={avisar}>
             <SintoniaProvider onAviso={avisar}>
+            <DescansoProvider>
             <DetalleProvider onAviso={avisar}>
             <Retratos activo={activo} onActivo={(id) => { setActivo(id); setPestana('individual'); }} />
             {pestana === 'grupal' || !disponible ? (
@@ -221,6 +223,7 @@ export default function App() {
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
             {herramientas.registro && <PanelChat />}
             </DetalleProvider>
+            </DescansoProvider>
             </SintoniaProvider>
             </EditorProvider>
             </EditorPersonajeProvider>

@@ -9,10 +9,10 @@ import { useCerrarFuera } from './Menu';
 import { Icono } from './piezas';
 
 /** Del rojo (0 %) al verde (100 %) pasando por el ámbar. */
-export const colorVida = (pct: number) => `hsl(${Math.round(Math.max(0, Math.min(1, pct)) * 105)}, 62%, 46%)`;
+export const colorVida = (pct: number) => `hsl(${Math.round(Math.max(0, Math.min(1, Number.isFinite(pct) ? pct : 0)) * 105)}, 62%, 46%)`;
 
 export function estadoVida(actual: number, max: number) {
-  const pct = actual / max;
+  const pct = max > 0 ? actual / max : 0;
   if (actual <= 0) return 'Inconsciente';
   if (pct <= 0.25) return 'Malherido';
   if (pct <= 0.5) return 'Herido';
@@ -23,7 +23,7 @@ export function estadoVida(actual: number, max: number) {
 /** La barra sola. Si los temporales no caben en el máximo, la barra se alarga para que se vean enteros. */
 export function BarraVida({ actual, max, temp = 0, alto = 12, etiqueta }: { actual: number; max: number; temp?: number; alto?: number; etiqueta: string }) {
   const escala = Math.max(max, actual + temp) || 1;
-  const pct = actual / max;
+  const pct = max > 0 ? actual / max : 0;
   return (
     <div
       className={`vida-barra ${pct <= 0.25 ? 'critica' : ''}`} style={{ height: alto, '--vida': colorVida(pct) } as CSSProperties}

@@ -97,14 +97,18 @@ function ColorPersonaje({ p, conNombre }: { p: Personaje; conNombre?: boolean })
   const ultimo = useRef(p);
   ultimo.current = p;
   useEffect(() => setColor(p.color), [p.color]);
+  // Las funciones van en una ref: cambian con cada cambio del estado y, si no, cualquier tirada de otro
+  // jugador reiniciaría la espera y el color no se guardaría nunca
+  const acciones = useRef({ guardarPersonaje, avisar });
+  acciones.current = { guardarPersonaje, avisar };
   useEffect(() => {
     if (color === ultimo.current.color) return;
     const t = setTimeout(() => {
-      const error = guardarPersonaje({ ...ultimo.current, color }, false);
-      if (error) { avisar(error, true); setColor(ultimo.current.color); }
+      const error = acciones.current.guardarPersonaje({ ...ultimo.current, color }, false);
+      if (error) { acciones.current.avisar(error, true); setColor(ultimo.current.color); }
     }, 400);
     return () => clearTimeout(t);
-  }, [color, guardarPersonaje, avisar]);
+  }, [color]);
   return (
     <label className="chip est-color" title={`Color de ${p.nombre} en toda la página`}>
       <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label={`Color de ${p.nombre}`} />

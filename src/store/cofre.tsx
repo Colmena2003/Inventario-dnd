@@ -9,8 +9,9 @@ import {
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca, type ResultadoFicha } from '../domain/biblioteca';
 import { cambiarEstiloDados, esTirada, estiloDe, QUIEN_DM, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
-import { descansarEspacios, gastarEspacio, gastarPacto, recuperaEspacios } from '../domain/conjuros';
-import { cambiarCondiciones as cambiarCondicionesRegla, descansarAgotamiento } from '../domain/condiciones';
+import { gastarEspacio, gastarPacto } from '../domain/conjuros';
+import { aplicarDescanso, gastarDadoGolpe, prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../domain/descanso';
+import { cambiarCondiciones as cambiarCondicionesRegla } from '../domain/condiciones';
 import { cambiarEdicion as cambiarEdicionRegla, type Edicion } from '../domain/ediciones';
 import { cambiarHerramientas as cambiarHerramientasRegla, usa, type SeleccionHerramientas } from '../domain/herramientas';
 import {
@@ -25,12 +26,12 @@ import { anotar, crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaE
 import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
 import { cambiarPv, eliminarPersonaje, fijarPvTemporales, guardarPersonaje, validarPersonaje } from '../domain/personajes';
 import {
-  alternarSintonia, atrapado, cambiarSaciedad, motivoMaldito, comer as comerRegla, descansar as descansarRegla, type Destino, moverObjeto, ordenarInventario,
+  alternarSintonia, atrapado, cambiarSaciedad, motivoMaldito, comer as comerRegla, type Destino, moverObjeto, ordenarInventario,
   nuevoId, type OrdenInventario, personajeDelJugador, primerNombre, type ResultadoComer, type ResultadoSintonia, type Validacion, validarMovimiento,
 } from '../domain/reglas';
 import { aplicarMonedas, cambiarMonedasCampana as cambiarMonedasCampanaRegla, type Cambio, type ClaveMoneda, type ResultadoMonedas } from '../domain/monedas';
 import {
-  aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, pasarTiempo, prepararRecarga, prepararUso, quitarEfecto,
+  aplicarEfecto, aplicarUso, pasarTiempo, prepararUso, quitarEfecto,
   type ResultadoPlan,
 } from '../domain/uso';
 import type { Criatura, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque } from '../domain/tipos';
@@ -41,6 +42,8 @@ import { borrarParty, normalizarCodigo, Sala, subirImagen, supabaseDisponible, t
 
 /** Lo que acompaña a una tirada en el registro y en los récords (`objeto` o `rasgo`: lo que se usa). */
 export type ExtraTirada = { ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: { formula: string; motivo: string }; objeto?: string; rasgo?: string };
+
+export type ResultadoDescanso = Pick<PlanDescanso, 'hechos' | 'bloqueados' | 'textos' | 'terminados'> & { tras?: Promise<void> };
 
 type SinEstado<T> = T extends { estado: Estado } ? Omit<T, 'estado'> : T;
 
@@ -163,8 +166,14 @@ interface Cofre {
   usar: (objetoId: string, personajeId?: string) => { ok: true; texto: string; tras?: Promise<void> } | { ok: false; motivo: string };
   comer: (personajeId: string, objetoId: string) => SinEstado<ResultadoComer>;
   cambiarSaciedad: (ids: string[], delta: number) => void;
-  /** Descanso: hambre, recarga de objetos y rasgos, y fin de los efectos que acaban. */
-  descansar: (ids: string[], tipo: 'corto' | 'largo') => { hechos: string[]; bloqueados: string[]; recargas: string[]; terminados: string[] };
+  /**
+   * Descanso (descanso.ts): PV y dados de golpe, hambre, cargas y usos, espacios de conjuro, agotamiento y fin de
+   * los efectos que acaban. En uno corto, cada personaje gasta los dados de golpe de `gastos` (solo los suyos):
+   * salen en la mesa 3D y el descanso se aplica cuando se paran (`tras`).
+   */
+  descansar: (ids: string[], tipo: Descanso, gastos?: Record<string, GastoDados>) => ResultadoDescanso;
+  /** Gasta (+1) o devuelve (−1) a mano un dado de golpe de esas caras. Devuelve el motivo si no se puede. */
+  gastarDadoGolpe: (personajeId: string, caras: number, delta: 1 | -1) => string | null;
   aplicarEfecto: (ids: string[], efecto: PlantillaEfecto) => void;
   quitarEfecto: (personajeId: string, efectoId: string) => void;
   /** Pasa el tiempo de juego para toda la party; devuelve los efectos que se acaban. */
@@ -233,10 +242,23 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const codigo = activa && !activa.local ? activa.id : null;
   const sugerida = useMemo(codigoDeUrl, []);
 
-  // Una campaña de este navegador se guarda en localStorage con cada cambio
+  // Una campaña de este navegador se guarda en localStorage con cada cambio. Si no cabe, se avisa una vez:
+  // antes se perdía en silencio al recargar
+  const sinSitio = useRef(false);
   useEffect(() => {
-    if (activa?.local) guardarLocal(activa.id, estado);
+    if (!activa?.local) return;
+    const ok = guardarLocal(activa.id, estado);
+    if (!ok && !sinSitio.current) avisarPermiso('No se pudo guardar la campaña en este navegador (¿almacenamiento lleno?): los últimos cambios se perderán al cerrar. Prueba a quitar imágenes grandes.');
+    sinSitio.current = !ok;
   }, [estado, activa]);
+
+  // Cerrar la pestaña con cambios sin subir los perdería: el navegador pregunta antes
+  useEffect(() => {
+    if (conexion !== 'guardando' && conexion !== 'sin-conexion') return;
+    const aviso = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', aviso);
+    return () => window.removeEventListener('beforeunload', aviso);
+  }, [conexion]);
 
   const [descartes, setDescartes] = useState(0);
   const emitir = useCallback((e: Estado, c: Conexion, descartado?: boolean) => {
@@ -591,21 +613,37 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   const saciedad = useCallback((ids: string[], delta: number) => cambiar((e) => cambiarSaciedad(e, ids, delta)), [cambiar]);
 
-  const descansar = useCallback((ids: string[], tipo: 'corto' | 'largo') => {
-    const hambre = usa(estado, 'hambre');
-    const r = descansarRegla(estado, ids, tipo, hambre);
-    // Quien no puede hacer el descanso largo por hambre tampoco recupera
-    const recarga = prepararRecarga(estado, r.hechos, tipo);
-    const efectos = descansarEfectos(estado, r.hechos, tipo);
-    const espacios = estado.personajes.filter((p) => r.hechos.includes(p.id) && recuperaEspacios(p, tipo)).map((p) => `${primerNombre(p.nombre)}: espacios de conjuro`);
-    // [5e] El descanso largo quita además un nivel de agotamiento
-    const agotados = tipo === 'largo' ? estado.personajes.filter((p) => r.hechos.includes(p.id) && p.agotamiento).map((p) => `${primerNombre(p.nombre)}: agotamiento ${p.agotamiento} → ${p.agotamiento! - 1}`) : [];
-    cambiar((e) => {
-      const x = descansarEspacios(descansarEfectos(aplicarRecarga(descansarRegla(e, r.hechos, tipo, hambre).estado, recarga), r.hechos, tipo).estado, r.hechos, tipo);
-      return tipo === 'largo' ? descansarAgotamiento(x, r.hechos) : x;
+  const descansar = useCallback((ids: string[], tipo: Descanso, gastos: Record<string, GastoDados> = {}): ResultadoDescanso => {
+    if (mirar) { cambiar((e) => e); return { hechos: [], bloqueados: [], textos: [], terminados: [] }; }
+    // Cada uno gasta solo los dados de golpe de los personajes que maneja
+    const propios = Object.fromEntries(Object.entries(gastos).filter(([id]) => !sinPermiso({ personajeId: id })));
+    const plan = prepararDescanso(estado, ids, tipo, propios);
+    const resumen = { hechos: plan.hechos, bloqueados: plan.bloqueados, textos: plan.textos, terminados: plan.terminados };
+    if (!plan.curas.length) { cambiar((e) => aplicarDescanso(e, plan)); return resumen; }
+    // Los dados de golpe ya están tirados en el plan: la mesa los enseña y, al pararse, se aplica todo
+    const tiradas = plan.curas.map((c) => {
+      const p = estado.personajes.find((x) => x.id === c.personajeId)!;
+      const t: Tirada = {
+        id: crypto.randomUUID(), fecha: Date.now(), quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p),
+        dados: c.dados, modificador: c.modificador, motivo: 'Dados de golpe · descanso corto',
+      };
+      lanzarDados(t);
+      return { t, entrada: crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, nota: `Recupera ${c.cura} PV` }) };
     });
-    return { hechos: r.hechos, bloqueados: r.bloqueados, recargas: [...recarga.textos, ...espacios, ...agotados], terminados: efectos.terminados };
-  }, [estado, cambiar]);
+    const tras = Promise.all(tiradas.map(({ t }) => esperarTirada(t.id))).then(() => cambiar((e) => tiradas.reduce(
+      (x, { t, entrada }) => ({ ...anotar(x, entrada), records: sumarTirada(x.records, t, { rasgo: 'Dados de golpe' }) }),
+      aplicarDescanso(e, plan),
+    )));
+    return { ...resumen, tras };
+  }, [estado, mirar, cambiar, sinPermiso, lanzarDados]);
+
+  const dadoGolpe = useCallback((personajeId: string, caras: number, delta: 1 | -1) => {
+    const sin = sinPermiso({ personajeId });
+    if (sin) return sin;
+    try { gastarDadoGolpe(estado, personajeId, caras, delta); } catch (err) { return (err as Error).message; }
+    cambiar((e) => gastarDadoGolpe(e, personajeId, caras, delta));
+    return null;
+  }, [estado, cambiar, sinPermiso]);
 
   const edicion = useCallback((ed: Edicion) => {
     if (rol?.tipo !== 'dm') { const m = 'Solo el DM cambia las reglas de la partida'; avisarPermiso(m); return m; }
@@ -803,7 +841,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     () => ({
       estado, actor, rol, setRol, sinPermiso, pedir, resolverPeticion: resolverPet, cancelarPeticion: cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto,
       eliminarObjeto: eliminar, usar, comer, cambiarSaciedad: saciedad, descansar, aplicarEfecto: efecto,
-      quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, fijarPvTemporales: pvTemp, gastarEspacio: espacio, ordenar,
+      quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, fijarPvTemporales: pvTemp, gastarEspacio: espacio, gastarDadoGolpe: dadoGolpe, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
@@ -811,7 +849,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
-      usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
+      usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );

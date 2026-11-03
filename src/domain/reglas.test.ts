@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { ataqueDeObjeto } from './hoja';
 import {
-  alternarSintonia, cargaMaxDe, cargaMaxKg, sintonizadosDe, equipadoEn, estadoSaciedad, modificador, moverObjeto, objetosDe, pesoMonedasKg,
+  alternarSintonia, apilables, cargaMaxDe, cargaMaxKg, sintonizadosDe, equipadoEn, estadoSaciedad, modificador, moverObjeto, objetosDe, pesoMonedasKg,
   pesoPersonajeKg, totalEnPo, tramoCarga, validarMovimiento,
 } from './reglas';
+import { normalizar } from './objetos';
+import type { Estado } from './tipos';
 
 const e0 = estadoInicial();
 const pj = (id: string) => e0.personajes.find((p) => p.id === id)!;
@@ -108,5 +110,40 @@ describe('sintonización', () => {
 describe('datos de ejemplo', () => {
   it('nadie empieza por encima de su máximo', () => {
     for (const p of e0.personajes) expect(pesoPersonajeKg(e0, p)).toBeLessThanOrEqual(cargaMaxDe(e0, p));
+  });
+});
+
+describe('revisión: pilas, sintonía y bolsas', () => {
+  const aldric = { tipo: 'personaje' as const, id: 'aldric' };
+  const conVaritas = (cargas: [number, number]): Estado => {
+    const base = { ...objeto('Medallón del Juramento'), equipadoEn: null, sintonizado: false, propietario: aldric, cargasMax: 7, posicion: undefined };
+    return { ...e0, objetos: [...e0.objetos, { ...base, id: 'v1', nombre: 'Varita', cargas: cargas[0] }, { ...base, id: 'v2', nombre: 'Varita', cargas: cargas[1] }] };
+  };
+  it('no junta pilas con distintas cargas o maldición', () => {
+    const v1 = objeto('Varita', conVaritas([1, 7]));
+    expect(apilables(v1, { ...v1, id: 'otra', cargas: 7 })).toBe(false);
+    expect(apilables(v1, { ...v1, id: 'otra', maldito: true })).toBe(false);
+    expect(apilables(v1, { ...v1, id: 'otra' })).toBe(true);
+  });
+  it('reordenar dentro del mismo dueño no rompe la sintonía', () => {
+    const medallon = objeto('Medallón del Juramento');
+    const e1 = moverObjeto(e0, medallon.id, { propietario: aldric }, 'Test');
+    expect(e1.objetos.find((o) => o.id === medallon.id)!.sintonizado).toBe(medallon.sintonizado);
+  });
+  it('una bolsa privada deja de serlo al cambiar de manos', () => {
+    const bolsa = { ...objeto('Medallón del Juramento'), id: 'b1', nombre: 'Bolsa', equipadoEn: null, sintonizado: false, requiereSintonizacion: false, contenedor: {}, privadaPara: 'aldric', propietario: aldric };
+    const e1 = moverObjeto({ ...e0, objetos: [...e0.objetos, bolsa] }, 'b1', { propietario: { tipo: 'alijo' } }, 'Test');
+    expect(e1.objetos.find((o) => o.id === 'b1')!.privadaPara).toBeUndefined();
+  });
+  it('no mueve cantidades raras', () => {
+    const o = e0.objetos.find((x) => x.cantidad > 1)!;
+    expect(validarMovimiento(e0, o.id, { propietario: { tipo: 'alijo' } }, 1.5).ok).toBe(false);
+    expect(validarMovimiento(e0, o.id, { propietario: { tipo: 'alijo' } }, NaN).ok).toBe(false);
+  });
+  it('normaliza datos guardados incompletos', () => {
+    const roto = { ...e0, personajes: [{ ...e0.personajes[0], condiciones: undefined, monedas: undefined, saciedad: undefined }] } as unknown as Estado;
+    const p = normalizar(roto).personajes[0];
+    expect(p).toMatchObject({ condiciones: [], monedas: { po: 0 }, saciedad: 7 });
+    expect(normalizar(e0)).toBe(e0);
   });
 });

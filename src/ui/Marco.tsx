@@ -19,6 +19,7 @@ import { useFiltros } from './filtrosCtx';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { BotonMenu, useCerrarFuera } from './Menu';
+import { LUNA, useDescanso } from './Descanso';
 import { fmt1, fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /** Pestañas de la barra, más «monedas», a la que se llega pulsando el tesoro. */
@@ -233,8 +234,7 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
       <button type="button" className="anadir" aria-label="Añadir personaje" title="Añadir personaje" onClick={() => editorPj.nuevo()}>
         <Icono d={UI.mas} />
       </button>
-      {/* Sin despensa, los descansos y el paso del tiempo viven aquí */}
-      {!hambre && estado.personajes.length > 0 && <BotonDescansos />}
+      {estado.personajes.length > 0 && <BotonDescansos hambre={hambre} />}
       <div className="carga-lat">
         <span>Carga</span>
         <span>{fmt1(peso)}</span>
@@ -244,29 +244,23 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
   );
 }
 
-/** Luna creciente: descansar. */
-const LUNA = 'M330 36c-30 0-58 7-84 19 74 32 126 106 126 192s-52 160-126 192c26 12 54 19 84 19 120 0 214-94 214-211S450 36 330 36z';
 const HORA = 3600;
 
-/** Descansos de toda la party cuando la campaña no usa la despensa (allí están con su coste de saciedad). */
-function BotonDescansos() {
-  const { estado, descansar, pasarTiempo } = useCofre();
+/** Descansos de toda la party (abren el diálogo de descanso) y, sin despensa, el paso del tiempo. */
+function BotonDescansos({ hambre }: { hambre: boolean }) {
+  const { pasarTiempo } = useCofre();
   const avisar = useAvisar();
-  const todos = estado.personajes.map((p) => p.id);
-  const descanso = (tipo: 'corto' | 'largo') => {
-    const r = descansar(todos, tipo);
-    const extra = [r.recargas.length ? `recuperan ${r.recargas.join(', ')}` : '', r.terminados.length ? `se acaba ${r.terminados.join(', ')}` : ''].filter(Boolean).join(' · ');
-    avisar(`Descanso ${tipo}${extra ? `: ${extra}` : ''}`);
-  };
+  const descanso = useDescanso();
+  const pasaHora = () => { const fin = pasarTiempo(HORA); avisar(`Pasa 1 hora${fin.length ? `: se acaba ${fin.join(', ')}` : ''}`); };
   return (
     <BotonMenu
       className="anadir descanso-lat" etiqueta="Descansos y paso del tiempo"
       opciones={[
         { titulo: 'Toda la party' },
-        { texto: 'Descanso corto', icono: LUNA, onClick: () => descanso('corto') },
-        { texto: 'Descanso largo', icono: LUNA, onClick: () => descanso('largo') },
-        'separador',
-        { texto: 'Pasa 1 hora', icono: UI.radar, onClick: () => { const fin = pasarTiempo(HORA); avisar(`Pasa 1 hora${fin.length ? `: se acaba ${fin.join(', ')}` : ''}`); } },
+        { texto: 'Descanso corto…', icono: LUNA, onClick: () => descanso({ tipo: 'corto' }) },
+        { texto: 'Descanso largo…', icono: LUNA, onClick: () => descanso({ tipo: 'largo' }) },
+        // Con despensa, el paso del tiempo está allí: también baja la saciedad
+        ...(hambre ? [] : ['separador' as const, { texto: 'Pasa 1 hora', icono: UI.radar, onClick: pasaHora }]),
       ]}
     >
       <Icono d={LUNA} />
