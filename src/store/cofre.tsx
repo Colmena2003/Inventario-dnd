@@ -12,6 +12,7 @@ import { esperarTirada, propias } from '../dados/espera';
 import { descansarEspacios, gastarEspacio, gastarPacto, recuperaEspacios } from '../domain/conjuros';
 import { cambiarCondiciones as cambiarCondicionesRegla, descansarAgotamiento } from '../domain/condiciones';
 import { cambiarEdicion as cambiarEdicionRegla, type Edicion } from '../domain/ediciones';
+import { cambiarHerramientas as cambiarHerramientasRegla, usa, type SeleccionHerramientas } from '../domain/herramientas';
 import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, type QueHacerContenido, repararContenedores, reservarPara,
   vaciarBolsa as vaciarRegla,
@@ -104,7 +105,7 @@ export interface Sincronizacion {
   descartes: number;
   abrir: (c: CampanaActiva) => Promise<string | null>;
   /** Crea una campaña y entra como DM; `portada` es la imagen reducida (data URL). Devuelve el motivo si no se puede. */
-  crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, hayCampanas: boolean) => Promise<string | null>;
+  crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, hayCampanas: boolean, herramientas: SeleccionHerramientas) => Promise<string | null>;
   /** Sube la campaña de este navegador como compartida (le da código). */
   crear: () => Promise<void>;
   unirse: (codigo: string) => Promise<void>;
@@ -215,6 +216,8 @@ interface Cofre {
   cambiarMonedasCampana: (activas: ClaveMoneda[]) => string | null;
   /** Cambia el nombre, la portada, la premisa… de la campaña abierta (solo el DM). Devuelve el motivo si no se puede. */
   cambiarDatosCampana: (datos: DatosCampana) => string | null;
+  /** Enciende y apaga las pestañas y sistemas de la campaña (solo el DM). Devuelve el motivo si no se puede. */
+  cambiarHerramientas: (sel: SeleccionHerramientas) => string | null;
 }
 
 const Ctx = createContext<Cofre | null>(null);
@@ -289,11 +292,11 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     setErrorSync(await conectar(c));
   }, [conectar]);
 
-  const crearCampana = useCallback(async (datos: DatosCampana, edicion: Edicion, portada: string | undefined, hayCampanas: boolean): Promise<string | null> => {
+  const crearCampana = useCallback(async (datos: DatosCampana, edicion: Edicion, portada: string | undefined, hayCampanas: boolean, herramientas: SeleccionHerramientas): Promise<string | null> => {
     const motivo = validarCampana(datos);
     if (motivo) return motivo;
     if (!puedeCrearCampanas(hayCampanas)) return 'Solo quien es DM en alguna campaña puede crear otra';
-    const nueva = nuevaCampana({ ...datos, imagenUrl: undefined }, edicion);
+    const nueva = nuevaCampana({ ...datos, imagenUrl: undefined }, edicion, Date.now(), herramientas);
     try {
       if (!supabaseDisponible) {
         const id = crearLocal({ ...nueva, party: { ...nueva.party, imagenUrl: portada } });
@@ -589,7 +592,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const saciedad = useCallback((ids: string[], delta: number) => cambiar((e) => cambiarSaciedad(e, ids, delta)), [cambiar]);
 
   const descansar = useCallback((ids: string[], tipo: 'corto' | 'largo') => {
-    const r = descansarRegla(estado, ids, tipo);
+    const hambre = usa(estado, 'hambre');
+    const r = descansarRegla(estado, ids, tipo, hambre);
     // Quien no puede hacer el descanso largo por hambre tampoco recupera
     const recarga = prepararRecarga(estado, r.hechos, tipo);
     const efectos = descansarEfectos(estado, r.hechos, tipo);
@@ -597,7 +601,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     // [5e] El descanso largo quita además un nivel de agotamiento
     const agotados = tipo === 'largo' ? estado.personajes.filter((p) => r.hechos.includes(p.id) && p.agotamiento).map((p) => `${primerNombre(p.nombre)}: agotamiento ${p.agotamiento} → ${p.agotamiento! - 1}`) : [];
     cambiar((e) => {
-      const x = descansarEspacios(descansarEfectos(aplicarRecarga(descansarRegla(e, r.hechos, tipo).estado, recarga), r.hechos, tipo).estado, r.hechos, tipo);
+      const x = descansarEspacios(descansarEfectos(aplicarRecarga(descansarRegla(e, r.hechos, tipo, hambre).estado, recarga), r.hechos, tipo).estado, r.hechos, tipo);
       return tipo === 'largo' ? descansarAgotamiento(x, r.hechos) : x;
     });
     return { hechos: r.hechos, bloqueados: r.bloqueados, recargas: [...recarga.textos, ...espacios, ...agotados], terminados: efectos.terminados };
@@ -620,6 +624,11 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const m = validarCampana(d);
     if (m) return m;
     cambiar((e) => cambiarDatosCampana(e, d));
+    return null;
+  }, [rol, cambiar]);
+  const herramientas = useCallback((sel: SeleccionHerramientas) => {
+    if (rol?.tipo !== 'dm') { const m = 'Solo el DM elige las herramientas de la campaña'; avisarPermiso(m); return m; }
+    cambiar((e) => cambiarHerramientasRegla(e, sel));
     return null;
   }, [rol, cambiar]);
   const condiciones = useCallback((personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => {
@@ -799,12 +808,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
-      cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana,
+      cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones, monedasCampana, datosCampana],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

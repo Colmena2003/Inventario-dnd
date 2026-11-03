@@ -4,9 +4,10 @@
 
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { edicionDe, nombreEdicion } from '../domain/ediciones';
+import { cuantasActivas, cuantasDisponibles, herramientasDe } from '../domain/herramientas';
 import { monedasActivas, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
 import { useCofre } from '../store/cofre';
-import { DialogoDatosCampana } from './Campana';
+import { DialogoDatosCampana, type PestanaDatos } from './Campana';
 import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
@@ -139,7 +140,7 @@ function MonedasCampana({ esDm }: { esDm: boolean }) {
 export function BotonConfiguracion() {
   const { estado, sync } = useCofre();
   const [abierto, setAbierto] = useState(false);
-  const [datos, setDatos] = useState(false);
+  const [datos, setDatos] = useState<PestanaDatos | null>(null);
   const [vista, setVista] = useState<Vista>('menu');
   const [tema, setTema] = useState(leer);
   const [visto, setVisto] = useState(leerVisto);
@@ -175,7 +176,7 @@ export function BotonConfiguracion() {
         <Icono d={UI.engranaje} />
         {hayNovedad && <span className="aviso-nuevo" aria-hidden="true" />}
       </button>
-      {datos && <DialogoDatosCampana onCerrar={() => setDatos(false)} />}
+      {datos && <DialogoDatosCampana inicial={datos} onCerrar={() => setDatos(null)} />}
       {abierto && (
         <div className={`panel filtros-panel config-panel vista-${vista}`} role="dialog" aria-label={TITULO_VISTA[vista]}>
           <header className="ajustes-cab">
@@ -187,9 +188,15 @@ export function BotonConfiguracion() {
 
           {vista === 'menu' && (
             <div className="ajustes-ops">
-              <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); setDatos(true); }}>
+              <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); setDatos('datos'); }}>
                 <Icono d={UI.lapiz} />
                 <span className="ajustes-op-t">Datos de la campaña</span>
+                <span className="ajustes-flecha" aria-hidden="true">›</span>
+              </button>
+              <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); setDatos('herramientas'); }}>
+                <Icono d={UI.engranaje} />
+                <span className="ajustes-op-t">Herramientas de la campaña</span>
+                <span className="etq-edicion">{cuantasActivas(herramientasDe(estado))}/{cuantasDisponibles}</span>
                 <span className="ajustes-flecha" aria-hidden="true">›</span>
               </button>
               <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); sync.salir(); }}>

@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-03',
+    titulo: 'Cada campaña con sus herramientas',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Al crear una campaña, el segundo paso es elegir sus herramientas: fichas y estadísticas, despensa y hambre, tesoro, biblioteca, bestiario, bandeja de dados y registro de partida. Cada una es una carta que dice qué trae y qué pasa si la quitas.' },
+      { tipo: 'nuevo', texto: 'Plantillas para empezar rápido: «Todo el cofre», «Clásica» (sin hambre) y «Solo inventario». Toca cualquier carta para dejarla a tu medida.' },
+      { tipo: 'nuevo', texto: 'El DM cambia las herramientas cuando quiera en Ajustes › Herramientas de la campaña (o en la pestaña Herramientas de Datos de la campaña). Lo que se apaga desaparece para toda la mesa, pero no se borra nada.' },
+      { tipo: 'nuevo', texto: 'Sin despensa nadie pasa hambre: se quitan las barras de saciedad y sus efectos, y los descansos y el paso del tiempo pasan al botón de la luna en la barra de retratos.' },
+      { tipo: 'nuevo', texto: 'La vista previa de cada campaña en la pantalla de inicio enseña qué herramientas usa.' },
+    ],
+  },
+  {
     id: '2026-11-02f',
     titulo: 'Varias campañas a la vez',
     cambios: [

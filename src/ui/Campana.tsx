@@ -4,9 +4,11 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { NOMBRE_MAX, PREMISA_MAX, type DatosCampana } from '../domain/campanas';
+import { herramientasDe } from '../domain/herramientas';
 import type { Party } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useEscape } from './Dialogos';
+import { SelectorHerramientas } from './Herramientas';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { reducirImagen } from './interaccion';
@@ -93,10 +95,14 @@ export function CamposCampana({ datos, onCambio, semilla, subir = (f) => reducir
   );
 }
 
-/** Datos de la campaña abierta: el DM los cambia; el resto los ve. */
-export function DialogoDatosCampana({ onCerrar }: { onCerrar: () => void }) {
-  const { estado, rol, sync, cambiarDatosCampana, prepararImagen } = useCofre();
+export type PestanaDatos = 'datos' | 'herramientas';
+
+/** Datos y herramientas de la campaña abierta: el DM los cambia; el resto los ve. */
+export function DialogoDatosCampana({ onCerrar, inicial = 'datos' }: { onCerrar: () => void; inicial?: PestanaDatos }) {
+  const { estado, rol, sync, cambiarDatosCampana, cambiarHerramientas, prepararImagen } = useCofre();
+  const [pestana, setPestana] = useState<PestanaDatos>(inicial);
   const [datos, setDatos] = useState(() => datosDe(estado.party));
+  const [herramientas, setHerramientas] = useState(() => herramientasDe(estado));
   const [error, setError] = useState<string | null>(null);
   useEscape(onCerrar);
   const esDm = rol?.tipo === 'dm';
@@ -104,16 +110,31 @@ export function DialogoDatosCampana({ onCerrar }: { onCerrar: () => void }) {
   if (!lienzo) return null;
   const guardar = () => {
     const m = cambiarDatosCampana(datos);
-    if (m) setError(m);
+    if (m) { setError(m); setPestana('datos'); return; }
+    const mh = cambiarHerramientas(herramientas);
+    if (mh) setError(mh);
     else onCerrar();
   };
   return createPortal(
     <>
       <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="dc-t" className="panel dialogo camp-dialogo">
+      <section role="dialog" aria-modal="true" aria-labelledby="dc-t" className={`panel dialogo camp-dialogo ${pestana === 'herramientas' ? 'herr-dialogo' : ''}`}>
         <Esquinas />
-        <header><h2 id="dc-t">Datos de la campaña</h2></header>
-        {esDm ? (
+        <header>
+          <h2 id="dc-t">{pestana === 'datos' ? 'Datos de la campaña' : 'Herramientas de la campaña'}</h2>
+          <nav className="camp-pasos" role="tablist" aria-label="Apartados">
+            <button type="button" role="tab" aria-selected={pestana === 'datos'} className={`camp-paso ${pestana === 'datos' ? 'on' : ''}`} onClick={() => setPestana('datos')}>
+              <Icono d={UI.lapiz} size={16} />Datos
+            </button>
+            <button type="button" role="tab" aria-selected={pestana === 'herramientas'} className={`camp-paso ${pestana === 'herramientas' ? 'on' : ''}`} onClick={() => setPestana('herramientas')}>
+              <Icono d={UI.engranaje} size={16} />Herramientas
+            </button>
+          </nav>
+        </header>
+        {pestana === 'herramientas' ? <>
+          <SelectorHerramientas valor={herramientas} onCambio={(h) => { setHerramientas(h); setError(null); }} soloLectura={!esDm} />
+          {!esDm && <p>Solo el DM elige las herramientas de la campaña.</p>}
+        </> : esDm ? (
           <CamposCampana datos={datos} semilla={sync.activa?.id} onCambio={(d) => { setDatos(d); setError(null); }} subir={(f) => prepararImagen(f, LADO_PORTADA)} />
         ) : (
           <p>Solo el DM cambia los datos de la campaña. Los ves en la pantalla de inicio al pasar el ratón por su portada.</p>

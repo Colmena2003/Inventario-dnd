@@ -4,34 +4,44 @@ import { useCallback, useRef, useState } from 'react';
 import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
 import { monedasActivas } from '../domain/monedas';
 import { edicionDe } from '../domain/ediciones';
+import { herramientasDe, type IdHerramienta, type SeleccionHerramientas } from '../domain/herramientas';
 import { cuantosFiltros, RASGOS, SIN_FILTROS, type Filtros } from '../domain/filtros';
 import type { Personaje } from '../domain/tipos';
 import { capital, cargaMaxDe, CATEGORIAS, CLASE_RAREZA, estadoSaciedad, pesoPersonajeKg, RAREZAS, SACIEDAD_MAX } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
 import { ChipIdentidad } from './Peticiones';
 import { AyudaAgotamiento } from './Agotamiento';
+import { useAvisar } from './avisos';
 import { useArrastre } from './arrastre';
 import { BotonConfiguracion } from './Configuracion';
 import { useEditorPersonaje } from './EditorPersonaje';
 import { useFiltros } from './filtrosCtx';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
-import { useCerrarFuera } from './Menu';
+import { BotonMenu, useCerrarFuera } from './Menu';
 import { fmt1, fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /** Pestañas de la barra, más «monedas», a la que se llega pulsando el tesoro. */
 export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'biblioteca' | 'bestiario' | 'crafteo' | 'despensa' | 'monedas';
 
-export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string }[] = [
+/** `herramienta`: la pestaña solo sale si la campaña la usa (domain/herramientas.ts). */
+export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string; herramienta?: IdHerramienta }[] = [
   { id: 'grupal', label: 'Grupal', titulo: 'Inventario grupal', d: UI.grupal },
   { id: 'individual', label: 'Individual', titulo: 'Inventarios individuales', d: UI.persona },
-  { id: 'estadisticas', label: 'Estadísticas', d: UI.estadisticas },
-  { id: 'biblioteca', label: 'Biblioteca', titulo: 'Biblioteca de objetos', d: UI.biblioteca },
-  { id: 'bestiario', label: 'Bestiario', d: UI.calavera },
+  { id: 'estadisticas', label: 'Estadísticas', d: UI.estadisticas, herramienta: 'estadisticas' },
+  { id: 'biblioteca', label: 'Biblioteca', titulo: 'Biblioteca de objetos', d: UI.biblioteca, herramienta: 'biblioteca' },
+  { id: 'bestiario', label: 'Bestiario', d: UI.calavera, herramienta: 'bestiario' },
   // Crafteo vuelve cuando su pantalla esté hecha:
-  // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje },
-  { id: 'despensa', label: 'Despensa', d: UI.despensa },
+  // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, herramienta: 'crafteo' },
+  { id: 'despensa', label: 'Despensa', d: UI.despensa, herramienta: 'hambre' },
 ];
+
+/** Si la campaña usa la herramienta de esa pestaña (la de monedas va con el tesoro). */
+export function pestanaDisponible(sel: SeleccionHerramientas, p: Pestana) {
+  if (p === 'monedas') return sel.tesoro;
+  const h = PESTANAS.find((t) => t.id === p)?.herramienta;
+  return !h || sel[h];
+}
 
 const TEXTO_CONEXION = {
   local: 'Solo en este navegador', conectando: 'Conectando…', sincronizado: 'Sincronizado', guardando: 'Guardando…', 'sin-conexion': 'Sin conexión',
@@ -46,6 +56,7 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
   onQuien: () => void;
 }) {
   const { estado, sync } = useCofre();
+  const sel = herramientasDe(estado);
   return (
     <header className="topbar">
       <div className="marca">
@@ -60,7 +71,7 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
         </div>
       </div>
       <nav className="tabs" aria-label="Secciones">
-        {PESTANAS.map((t) => (
+        {PESTANAS.filter((t) => pestanaDisponible(sel, t.id)).map((t) => (
           <button key={t.id} type="button" className="tab" title={t.titulo} aria-current={t.id === activa ? 'page' : undefined} onClick={() => onPestana(t.id)}>
             <span className="dot"><Icono d={t.d} /></span>
             <span>{t.label}</span>
@@ -68,12 +79,14 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
         ))}
       </nav>
       <div className="top-dcha">
-        <button type="button" className="tesoro" aria-label="Tesoro común de la party" aria-current={activa === 'monedas' ? 'page' : undefined} onClick={() => onPestana('monedas')}>
-          <span>Tesoro</span>
-          {MONEDAS.filter((m) => monedasActivas(estado).includes(m.k)).map((m) => (
-            <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(estado.party.tesoro[m.k])}</span>
-          ))}
-        </button>
+        {sel.tesoro && (
+          <button type="button" className="tesoro" aria-label="Tesoro común de la party" aria-current={activa === 'monedas' ? 'page' : undefined} onClick={() => onPestana('monedas')}>
+            <span>Tesoro</span>
+            {MONEDAS.filter((m) => monedasActivas(estado).includes(m.k)).map((m) => (
+              <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(estado.party.tesoro[m.k])}</span>
+            ))}
+          </button>
+        )}
         <ChipIdentidad onCambiar={onQuien} />
         <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={TEXTO_CONEXION[sync.conexion]} aria-label={`Party compartida: ${TEXTO_CONEXION[sync.conexion]}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
           <span className="sync-punto" aria-hidden="true" />
@@ -176,6 +189,7 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
     return validar(arrastre.objeto.id, { propietario: { tipo: 'personaje', id } }).ok ? 'drop-ok' : 'drop-no';
   };
   const max = estado.personajes.reduce((s, p) => s + cargaMaxDe(estado, p), 0);
+  const hambre = herramientasDe(estado).hambre;
   return (
     <nav className="retratos" aria-label="Personajes">
       {estado.personajes.map((p, i) => {
@@ -184,7 +198,7 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
           <div key={p.id} className="retrato">
             <button
               type="button" className={`retrato-btn ${marca(p.id)}`} aria-pressed={p.id === activo} data-drop={`pj:${p.id}`}
-              aria-label={`${p.nombre}, ${p.pvActual} de ${p.pvMax} PV, ${sac.texto}`} onClick={() => onActivo(p.id)}
+              aria-label={`${p.nombre}, ${p.pvActual} de ${p.pvMax} PV${hambre ? `, ${sac.texto}` : ''}`} onClick={() => onActivo(p.id)}
               onContextMenu={(e) => { e.preventDefault(); editorPj.editar(p); }} title="Clic: ver su inventario · clic derecho: editar ficha"
             >
               <svg viewBox="0 0 80 92" width="76" height="88" aria-hidden="true" style={{ display: 'block' }}>
@@ -207,21 +221,55 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
             <div className="barra-pv" aria-hidden="true">
               <div style={{ height: 4, width: `${Math.round((p.pvActual / p.pvMax) * 100)}%`, background: 'linear-gradient(90deg,#8e2420,#c8403a)' }} />
             </div>
-            <div className="mini-sac" title={`Saciedad ${p.saciedad}/${SACIEDAD_MAX}: ${sac.texto}`}>
-              <Icono d={UI.cuenco} size={13} style={{ flex: 'none', color: sac.color }} />
-              <div><div style={{ height: 4, width: `${(p.saciedad / SACIEDAD_MAX) * 100}%`, background: sac.color }} /></div>
-            </div>
+            {hambre && (
+              <div className="mini-sac" title={`Saciedad ${p.saciedad}/${SACIEDAD_MAX}: ${sac.texto}`}>
+                <Icono d={UI.cuenco} size={13} style={{ flex: 'none', color: sac.color }} />
+                <div><div style={{ height: 4, width: `${(p.saciedad / SACIEDAD_MAX) * 100}%`, background: sac.color }} /></div>
+              </div>
+            )}
           </div>
         );
       })}
       <button type="button" className="anadir" aria-label="Añadir personaje" title="Añadir personaje" onClick={() => editorPj.nuevo()}>
         <Icono d={UI.mas} />
       </button>
+      {/* Sin despensa, los descansos y el paso del tiempo viven aquí */}
+      {!hambre && estado.personajes.length > 0 && <BotonDescansos />}
       <div className="carga-lat">
         <span>Carga</span>
         <span>{fmt1(peso)}</span>
         <span>/ {max} kg</span>
       </div>
     </nav>
+  );
+}
+
+/** Luna creciente: descansar. */
+const LUNA = 'M330 36c-30 0-58 7-84 19 74 32 126 106 126 192s-52 160-126 192c26 12 54 19 84 19 120 0 214-94 214-211S450 36 330 36z';
+const HORA = 3600;
+
+/** Descansos de toda la party cuando la campaña no usa la despensa (allí están con su coste de saciedad). */
+function BotonDescansos() {
+  const { estado, descansar, pasarTiempo } = useCofre();
+  const avisar = useAvisar();
+  const todos = estado.personajes.map((p) => p.id);
+  const descanso = (tipo: 'corto' | 'largo') => {
+    const r = descansar(todos, tipo);
+    const extra = [r.recargas.length ? `recuperan ${r.recargas.join(', ')}` : '', r.terminados.length ? `se acaba ${r.terminados.join(', ')}` : ''].filter(Boolean).join(' · ');
+    avisar(`Descanso ${tipo}${extra ? `: ${extra}` : ''}`);
+  };
+  return (
+    <BotonMenu
+      className="anadir descanso-lat" etiqueta="Descansos y paso del tiempo"
+      opciones={[
+        { titulo: 'Toda la party' },
+        { texto: 'Descanso corto', icono: LUNA, onClick: () => descanso('corto') },
+        { texto: 'Descanso largo', icono: LUNA, onClick: () => descanso('largo') },
+        'separador',
+        { texto: 'Pasa 1 hora', icono: UI.radar, onClick: () => { const fin = pasarTiempo(HORA); avisar(`Pasa 1 hora${fin.length ? `: se acaba ${fin.join(', ')}` : ''}`); } },
+      ]}
+    >
+      <Icono d={LUNA} />
+    </BotonMenu>
   );
 }

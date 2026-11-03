@@ -3,6 +3,7 @@
 
 import { estadoVacio } from './objetos';
 import { EDICION_DEFECTO, edicionDe, type Edicion } from './ediciones';
+import { cambiarHerramientas, HERRAMIENTAS_DEFECTO, type SeleccionHerramientas } from './herramientas';
 import { nivelTotal } from './reglas';
 import type { Estado, Party, Personaje } from './tipos';
 
@@ -26,10 +27,10 @@ function limpiar(d: DatosCampana): DatosCampana {
   return { nombre: d.nombre.trim(), imagenUrl: t(d.imagenUrl), premisa: t(d.premisa), ambientacion: t(d.ambientacion), dirige: t(d.dirige), proximaSesion: t(d.proximaSesion) };
 }
 
-/** Una campaña nueva, sin personajes ni objetos, con las reglas de la edición elegida. */
-export function nuevaCampana(d: DatosCampana, edicion: Edicion = EDICION_DEFECTO, ahora = Date.now()): Estado {
+/** Una campaña nueva, sin personajes ni objetos, con las reglas de la edición y las herramientas elegidas. */
+export function nuevaCampana(d: DatosCampana, edicion: Edicion = EDICION_DEFECTO, ahora = Date.now(), herramientas: SeleccionHerramientas = HERRAMIENTAS_DEFECTO): Estado {
   const e = estadoVacio();
-  return { ...e, party: { ...e.party, ...limpiar(d), creada: ahora, reglas: { edicion } } };
+  return cambiarHerramientas({ ...e, party: { ...e.party, ...limpiar(d), creada: ahora, reglas: { edicion } } }, herramientas);
 }
 
 export function cambiarDatosCampana(e: Estado, d: DatosCampana): Estado {

@@ -3,6 +3,7 @@
 
 import type { EstiloDados, Tirada } from './dados';
 import type { Edicion } from './ediciones';
+import type { IdHerramienta } from './herramientas';
 import type { Peticion } from './peticiones';
 import type { Records } from './records';
 import type { ClaveIcono } from '../ui/iconos';
@@ -55,7 +56,13 @@ export interface Party {
   creada?: number;
   tesoro: Monedas;
   /** Reglas con las que juega la mesa; las decide el DM (ediciones.ts). */
-  reglas?: { edicion?: Edicion; /** Monedas que existen en la campaña (monedas.ts); si falta, las cinco. */ monedas?: (keyof Monedas)[] };
+  reglas?: {
+    edicion?: Edicion;
+    /** Monedas que existen en la campaña (monedas.ts); si falta, las cinco. */
+    monedas?: (keyof Monedas)[];
+    /** Pestañas y sistemas que usa la campaña (herramientas.ts); lo que falta, su valor por defecto. */
+    herramientas?: Partial<Record<IdHerramienta, boolean>>;
+  };
 }
 
 export type IconoRasgo = 'corazon' | 'rayo' | 'ojo' | 'espada' | 'escudo' | 'estrella' | 'libro' | 'mano';

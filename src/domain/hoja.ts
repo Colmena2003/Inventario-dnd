@@ -4,11 +4,12 @@
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
 import { edicionDe, type Edicion } from './ediciones';
+import { usa } from './herramientas';
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
 import {
-  bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, nivelTotal, pesoPersonajeKg, tramoCarga,
+  bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
   type EstadoSaciedad, type TramoCarga,
 } from './reglas';
 import type {
@@ -100,7 +101,8 @@ export function hoja(e: Estado, p: Personaje): Hoja {
   const mods = [...modsDe(activos), ...modsEfectos(p)];
   const clase = datosClase(p.clases[0]?.clase ?? '');
   const tamano: Tamano = p.tamano ?? (RAZA_PEQUENA.test(p.raza) ? 'pequeño' : 'mediano');
-  const sac = estadoSaciedad(p.saciedad);
+  // Sin la regla del hambre en la campaña, nadie pasa hambre
+  const sac = estadoSaciedad(usa(e, 'hambre') ? p.saciedad : SACIEDAD_MAX);
   const avisos: string[] = [];
   // Condiciones y agotamiento con las reglas de la edición de la party; las inmunidades de objetos las anulan
   const edicion = edicionDe(e);

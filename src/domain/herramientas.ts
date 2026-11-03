@@ -1,0 +1,130 @@
+// Herramientas de la campaña: las pestañas y sistemas que el DM elige usar en cada campaña (al crearla o en
+// Ajustes › Datos de la campaña). Lo que se apaga desaparece para toda la mesa, pero sus datos se guardan: al
+// volver a encenderlo está todo como se dejó. El inventario (grupal e individual) es el corazón del cofre y
+// no se apaga. Cada pantalla nueva que se añada a la app entra aquí con su ficha y su valor por defecto.
+
+import type { Estado } from './tipos';
+
+export type IdHerramienta = 'estadisticas' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
+
+export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
+
+export interface DefHerramienta {
+  id: IdHerramienta;
+  nombre: string;
+  /** Una línea: para qué sirve. */
+  lema: string;
+  /** Lo que añade a la campaña, en frases cortas. */
+  incluye: string[];
+  /** Qué pasa si se apaga. */
+  sinElla: string;
+  grupo: GrupoHerramienta;
+  /** Si una campaña no ha dicho nada, ¿la usa? */
+  porDefecto: boolean;
+  /** Aún no está hecha: se enseña, pero no se puede encender. */
+  pronto?: boolean;
+}
+
+export const GRUPOS: { id: GrupoHerramienta; nombre: string; lema: string }[] = [
+  { id: 'personajes', nombre: 'Personajes y reglas', lema: 'Lo que llevan encima y cómo les afecta' },
+  { id: 'mundo', nombre: 'Mundo y botín', lema: 'Lo que hay ahí fuera y lo que se llevan' },
+  { id: 'mesa', nombre: 'La mesa', lema: 'Lo que pasa mientras jugáis' },
+];
+
+export const HERRAMIENTAS: DefHerramienta[] = [
+  {
+    id: 'estadisticas', grupo: 'personajes', porDefecto: true, nombre: 'Fichas y estadísticas',
+    lema: 'La hoja de cada personaje calculada con su equipo',
+    incluye: ['CA, ataques, salvaciones y habilidades', 'Bonos de objetos sintonizados', 'Rasgos con usos y recargas'],
+    sinElla: 'Desaparece la pestaña Estadísticas; el inventario sigue igual.',
+  },
+  {
+    id: 'hambre', grupo: 'personajes', porDefecto: true, nombre: 'Despensa y hambre',
+    lema: 'Regla casera de supervivencia: hay que comer',
+    incluye: ['Saciedad de 0 a 7 en cada retrato', 'Penalizaciones por hambre', 'Descansos que gastan saciedad'],
+    sinElla: 'Nadie pasa hambre: se quitan la despensa, las barras de saciedad y sus efectos. Los descansos pasan a la barra de retratos.',
+  },
+  {
+    id: 'tesoro', grupo: 'mundo', porDefecto: true, nombre: 'Tesoro y monedas',
+    lema: 'El bote común de la party y el reparto del botín',
+    incluye: ['Tesoro común en la barra superior', 'Repartir a partes iguales', 'Cambio de monedas e historial'],
+    sinElla: 'Se quitan el tesoro común y su pantalla; cada personaje conserva sus monedas en la ficha.',
+  },
+  {
+    id: 'biblioteca', grupo: 'mundo', porDefecto: true, nombre: 'Biblioteca de objetos',
+    lema: 'Catálogo de objetos listos para dar a la party',
+    incluye: ['Objetos de 2014 y 2024', 'Fichas propias del DM', 'Dar un objeto con un clic'],
+    sinElla: 'Desaparece la pestaña Biblioteca. Los objetos se siguen creando a mano.',
+  },
+  {
+    id: 'bestiario', grupo: 'mundo', porDefecto: true, nombre: 'Bestiario',
+    lema: 'Criaturas y encuentros del DM',
+    incluye: ['Fichas de criaturas', 'Montar encuentros', 'Filtrar por edición y desafío'],
+    sinElla: 'Desaparece la pestaña Bestiario.',
+  },
+  {
+    id: 'crafteo', grupo: 'mundo', porDefecto: false, pronto: true, nombre: 'Crafteo',
+    lema: 'Recetas para forjar, cocinar y preparar pociones',
+    incluye: ['Recetas con ingredientes', 'Pruebas de herramientas', 'Tiempo y coste de fabricación'],
+    sinElla: 'Todavía no está construida: podrás encenderla cuando llegue.',
+  },
+  {
+    id: 'dados', grupo: 'mesa', porDefecto: true, nombre: 'Bandeja de dados',
+    lema: 'Tirar cualquier dado en la mesa 3D',
+    incluye: ['Dados d4 a d100 con modificador', 'Tiradas privadas del DM', 'Estilo de dados de cada uno'],
+    sinElla: 'Se quita la bandeja de la esquina. Los ataques de las armas se siguen tirando desde la ficha.',
+  },
+  {
+    id: 'registro', grupo: 'mesa', porDefecto: true, nombre: 'Registro de partida',
+    lema: 'Lo que pasa en la mesa, mensaje a mensaje',
+    incluye: ['Tiradas de toda la party', 'Tarjetas de rasgos y ataques', 'Tirar el daño desde el ataque'],
+    sinElla: 'Se quita el panel del borde derecho. Las tiradas se siguen viendo en la mesa de dados.',
+  },
+];
+
+export const defHerramienta = (id: IdHerramienta) => HERRAMIENTAS.find((h) => h.id === id)!;
+
+export type SeleccionHerramientas = Record<IdHerramienta, boolean>;
+
+export const HERRAMIENTAS_DEFECTO = Object.fromEntries(HERRAMIENTAS.map((h) => [h.id, h.porDefecto && !h.pronto])) as SeleccionHerramientas;
+
+/** Qué herramientas usa la campaña. Lo que no ha decidido el DM (o llegó después) toma su valor por defecto. */
+export function herramientasDe(e: Pick<Estado, 'party'>): SeleccionHerramientas {
+  const elegidas = e.party.reglas?.herramientas ?? {};
+  return Object.fromEntries(HERRAMIENTAS.map((h) => [h.id, !h.pronto && (elegidas[h.id] ?? h.porDefecto)])) as SeleccionHerramientas;
+}
+
+export const usa = (e: Pick<Estado, 'party'>, id: IdHerramienta) => herramientasDe(e)[id];
+
+/** Guarda la elección entera (también lo que coincide con el defecto, para que no cambie si cambia el defecto). */
+export function cambiarHerramientas<E extends Pick<Estado, 'party'>>(e: E, sel: Partial<SeleccionHerramientas>): E {
+  const actual = herramientasDe(e);
+  const herramientas = Object.fromEntries(
+    HERRAMIENTAS.filter((h) => !h.pronto).map((h) => [h.id, typeof sel[h.id] === 'boolean' ? sel[h.id]! : actual[h.id]]),
+  ) as Partial<SeleccionHerramientas>;
+  return { ...e, party: { ...e.party, reglas: { ...e.party.reglas, herramientas } } };
+}
+
+// ── Plantillas: puntos de partida para no tener que elegir una a una ──
+
+export type IdPlantilla = 'completa' | 'clasica' | 'ligera';
+
+export const PLANTILLAS: { id: IdPlantilla; nombre: string; lema: string; activas: IdHerramienta[] }[] = [
+  { id: 'completa', nombre: 'Todo el cofre', lema: 'Todas las herramientas, también el hambre', activas: ['estadisticas', 'hambre', 'tesoro', 'biblioteca', 'bestiario', 'dados', 'registro'] },
+  { id: 'clasica', nombre: 'Clásica', lema: 'Todo menos la regla casera del hambre', activas: ['estadisticas', 'tesoro', 'biblioteca', 'bestiario', 'dados', 'registro'] },
+  { id: 'ligera', nombre: 'Solo inventario', lema: 'El cofre y el tesoro, sin nada más', activas: ['tesoro'] },
+];
+
+export const seleccionDePlantilla = (id: IdPlantilla): SeleccionHerramientas => {
+  const activas = PLANTILLAS.find((p) => p.id === id)!.activas;
+  return Object.fromEntries(HERRAMIENTAS.map((h) => [h.id, activas.includes(h.id)])) as SeleccionHerramientas;
+};
+
+/** La plantilla que coincide exactamente con la selección; null si es a medida. */
+export function plantillaDe(sel: SeleccionHerramientas): IdPlantilla | null {
+  const p = PLANTILLAS.find((x) => HERRAMIENTAS.every((h) => h.pronto || sel[h.id] === x.activas.includes(h.id)));
+  return p?.id ?? null;
+}
+
+export const cuantasActivas = (sel: SeleccionHerramientas) => HERRAMIENTAS.filter((h) => !h.pronto && sel[h.id]).length;
+export const cuantasDisponibles = HERRAMIENTAS.filter((h) => !h.pronto).length;

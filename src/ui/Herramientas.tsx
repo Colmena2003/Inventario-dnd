@@ -1,0 +1,139 @@
+// Elegir las herramientas de una campaña (domain/herramientas.ts): al crearla (Inicio.tsx) y en Ajustes › Datos
+// de la campaña (Campana.tsx). Cada herramienta es una carta con su icono, para qué sirve y qué trae; apagada
+// se apaga también la carta y cuenta qué desaparece. Arriba, plantillas para no ir una a una.
+
+import type { CSSProperties } from 'react';
+import {
+  cuantasActivas, cuantasDisponibles, GRUPOS, HERRAMIENTAS, plantillaDe, PLANTILLAS, seleccionDePlantilla,
+  type DefHerramienta, type IdHerramienta, type SeleccionHerramientas,
+} from '../domain/herramientas';
+import { UI } from './iconos';
+import { DADOS } from './iconosJuego';
+import { Icono } from './piezas';
+
+/** Icono y color de cada herramienta: los mismos en las cartas, la vista previa de la campaña y los ajustes. */
+export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
+  estadisticas: { d: UI.estadisticas, color: '#6fb0ff' },
+  hambre: { d: UI.despensa, color: '#e39a4f' },
+  tesoro: { d: UI.monedas, color: '#e2c27a' },
+  biblioteca: { d: UI.biblioteca, color: '#b98cff' },
+  bestiario: { d: UI.calavera, color: '#ec5a63' },
+  crafteo: { d: UI.engranaje, color: '#a59a86' },
+  dados: { d: DADOS.d20, color: '#6ad37a' },
+  registro: { d: UI.menu, color: '#4fbfd2' },
+};
+
+export function SelectorHerramientas({ valor, onCambio, soloLectura }: {
+  valor: SeleccionHerramientas;
+  onCambio: (v: SeleccionHerramientas) => void;
+  soloLectura?: boolean;
+}) {
+  const plantilla = plantillaDe(valor);
+  const n = cuantasActivas(valor);
+  return (
+    <div className={`herr ${soloLectura ? 'solo-lectura' : ''}`}>
+      <div className="herr-cab">
+        <div className="herr-plantillas" role="radiogroup" aria-label="Plantillas de herramientas">
+          {PLANTILLAS.map((p) => (
+            <button
+              key={p.id} type="button" role="radio" aria-checked={plantilla === p.id} disabled={soloLectura}
+              className={`herr-plantilla ${plantilla === p.id ? 'on' : ''}`} onClick={() => onCambio(seleccionDePlantilla(p.id))}
+            >
+              <b>{p.nombre}</b>
+              <small>{p.lema}</small>
+              <span className="herr-plantilla-iconos" aria-hidden="true">
+                {p.activas.map((id) => <Icono key={id} d={ASPECTO[id].d} size={14} style={{ color: ASPECTO[id].color }} />)}
+              </span>
+            </button>
+          ))}
+          <span className={`herr-plantilla medida ${plantilla ? '' : 'on'}`} aria-hidden={!!plantilla}>
+            <b>A medida</b>
+            <small>{plantilla ? 'Toca cualquier carta para ajustarla' : 'Tu propia combinación'}</small>
+          </span>
+        </div>
+        <div className="herr-contador" aria-live="polite">
+          <span className="herr-anillo" style={{ '--p': n / cuantasDisponibles } as CSSProperties}><b>{n}</b></span>
+          <span>de {cuantasDisponibles}<br />activas</span>
+        </div>
+      </div>
+
+      {GRUPOS.map((g) => (
+        <section key={g.id} className="herr-grupo" aria-label={g.nombre}>
+          <header>
+            <h3>{g.nombre}</h3>
+            <span>{g.lema}</span>
+          </header>
+          <div className="herr-cartas">
+            {g.id === 'personajes' && <CartaInventario />}
+            {HERRAMIENTAS.filter((h) => h.grupo === g.id).map((h) => (
+              <CartaHerramienta key={h.id} h={h} on={valor[h.id]} soloLectura={soloLectura} onAlternar={() => onCambio({ ...valor, [h.id]: !valor[h.id] })} />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <p className="herr-nota">
+        <Icono d={UI.alerta} size={15} />
+        Apagar una herramienta no borra nada: si la vuelves a encender, está todo como lo dejasteis. Lo que elijas lo ve toda la mesa.
+      </p>
+    </div>
+  );
+}
+
+/** El inventario no se apaga: es el cofre. */
+function CartaInventario() {
+  return (
+    <div className="herr-carta on fija" style={{ '--hc': '#d8bf86' } as CSSProperties}>
+      <span className="herr-medallon"><Icono d={UI.grupal} size={26} /></span>
+      <span className="herr-estado"><Icono d={UI.check} size={12} />Siempre</span>
+      <b className="herr-nombre">Inventario de la party</b>
+      <span className="herr-lema">El corazón del cofre: grupal e individual</span>
+      <ul><li>Mochilas, bolsas y equipo</li><li>Arrastrar objetos entre personajes</li><li>Peso y carga</li></ul>
+    </div>
+  );
+}
+
+function CartaHerramienta({ h, on, soloLectura, onAlternar }: { h: DefHerramienta; on: boolean; soloLectura?: boolean; onAlternar: () => void }) {
+  const a = ASPECTO[h.id];
+  const estilo = { '--hc': a.color } as CSSProperties;
+  if (h.pronto) {
+    return (
+      <div className="herr-carta herr-pronto" style={estilo} title={h.sinElla}>
+        <span className="herr-medallon"><Icono d={a.d} size={26} /></span>
+        <span className="herr-estado">Próximamente</span>
+        <b className="herr-nombre">{h.nombre}</b>
+        <span className="herr-lema">{h.lema}</span>
+        <ul>{h.incluye.map((x) => <li key={x}>{x}</li>)}</ul>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button" role="switch" aria-checked={on} disabled={soloLectura} className={`herr-carta ${on ? 'on' : 'off'}`} style={estilo}
+      onClick={onAlternar} aria-label={`${h.nombre}: ${h.lema}`}
+    >
+      <span className="herr-medallon"><Icono d={a.d} size={26} /></span>
+      <span className="herr-interruptor" aria-hidden="true"><i /></span>
+      <b className="herr-nombre">{h.nombre}</b>
+      <span className="herr-lema">{h.lema}</span>
+      {on ? (
+        <ul>{h.incluye.map((x) => <li key={x}>{x}</li>)}</ul>
+      ) : (
+        <span className="herr-sin">{h.sinElla}</span>
+      )}
+    </button>
+  );
+}
+
+/** Fila de iconos de las herramientas encendidas (vista previa de la campaña y menú de ajustes). */
+export function IconosHerramientas({ sel, size = 16 }: { sel: SeleccionHerramientas; size?: number }) {
+  return (
+    <span className="herr-iconos">
+      {HERRAMIENTAS.filter((h) => !h.pronto).map((h) => (
+        <span key={h.id} className={sel[h.id] ? 'on' : 'off'} title={`${h.nombre}${sel[h.id] ? '' : ' (apagada)'}`} style={{ '--hc': ASPECTO[h.id].color } as CSSProperties}>
+          <Icono d={ASPECTO[h.id].d} size={size} />
+        </span>
+      ))}
+    </span>
+  );
+}

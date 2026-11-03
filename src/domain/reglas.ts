@@ -171,8 +171,12 @@ export function cambiarSaciedad(e: Estado, ids: string[], delta: number): Estado
   return { ...e, personajes: e.personajes.map((p) => (ids.includes(p.id) ? { ...p, saciedad: fijar(p.saciedad) } : p)) };
 }
 
-/** Descanso corto: −1. Largo: −4, solo para quien empieza con 4 o más; el resto queda en `bloqueados`. */
-export function descansar(e: Estado, ids: string[], tipo: 'corto' | 'largo'): { estado: Estado; hechos: string[]; bloqueados: string[] } {
+/**
+ * Descanso corto: −1. Largo: −4, solo para quien empieza con 4 o más; el resto queda en `bloqueados`.
+ * Sin la regla del hambre (`conHambre` falso) descansan todos y la saciedad no cambia.
+ */
+export function descansar(e: Estado, ids: string[], tipo: 'corto' | 'largo', conHambre = true): { estado: Estado; hechos: string[]; bloqueados: string[] } {
+  if (!conHambre) return { estado: e, hechos: ids, bloqueados: [] };
   const bloqueados = tipo === 'largo'
     ? ids.filter((id) => (e.personajes.find((p) => p.id === id)?.saciedad ?? 0) < SACIEDAD_DESCANSO_LARGO)
     : [];

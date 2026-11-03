@@ -19,6 +19,7 @@ import './styles/chat.css';
 import './styles/roles.css';
 import './styles/reglas.css';
 import './styles/inicio.css';
+import './styles/herramientas.css';
 
 aplicarTemaGuardado();
 

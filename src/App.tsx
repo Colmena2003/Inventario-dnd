@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { herramientasDe } from './domain/herramientas';
 import type { Destino } from './domain/reglas';
 import type { Objeto } from './domain/tipos';
 import { useCofre } from './store/cofre';
@@ -22,7 +23,7 @@ import { AvisoActual, Grupal, PieGrupal, type Aviso } from './ui/Grupal';
 import { Individual } from './ui/Individual';
 import { MenuProvider } from './ui/Menu';
 import { PantallaMonedas } from './ui/Monedas';
-import { PESTANAS, Retratos, Topbar, type Pestana } from './ui/Marco';
+import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ALTO, ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
 import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
@@ -123,6 +124,11 @@ export default function App() {
     moverOPedir(objeto, destino);
   }, [estado.personajes, estado.objetos, comer, avisar, moverOPedir]);
 
+  // Si el DM apaga la herramienta de la pestaña abierta, se vuelve al inventario grupal
+  const herramientas = herramientasDe(estado);
+  const disponible = pestanaDisponible(herramientas, pestana);
+  useEffect(() => { if (!disponible) setPestana('grupal'); }, [disponible]);
+
   const titulo = PESTANAS.find((t) => t.id === pestana)?.label ?? '';
   const flotante = (clase = 'abajo') => <div className={`avisos-flot ${clase}`}><AvisoActual aviso={aviso} /></div>;
   const estiloLienzo = { transform: `scale(${escala})`, left: (window.innerWidth - ancho * escala) / 2, top: Math.max(0, (window.innerHeight - ALTO * escala) / 2), width: ancho, '--extra': `${ancho - ANCHO_MIN}px` } as CSSProperties;
@@ -168,7 +174,7 @@ export default function App() {
             <SintoniaProvider onAviso={avisar}>
             <DetalleProvider onAviso={avisar}>
             <Retratos activo={activo} onActivo={(id) => { setActivo(id); setPestana('individual'); }} />
-            {pestana === 'grupal' ? (
+            {pestana === 'grupal' || !disponible ? (
               <>
                 <Grupal busqueda={busqueda} onVerFicha={(id) => { setActivo(id); setPestana('individual'); }} />
                 <PieGrupal aviso={aviso} />
@@ -213,7 +219,7 @@ export default function App() {
             {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
             {(pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
-            <PanelChat />
+            {herramientas.registro && <PanelChat />}
             </DetalleProvider>
             </SintoniaProvider>
             </EditorProvider>
@@ -232,7 +238,7 @@ export default function App() {
                 }}
               />
             )}
-            <BandejaDados />
+            {herramientas.dados && <BandejaDados />}
             {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             <AvisosPeticiones />
             <AtajosCantidad />

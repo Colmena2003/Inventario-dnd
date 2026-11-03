@@ -10,6 +10,7 @@ import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/
 import { describirMod } from '../domain/describir';
 import { objetoActivo } from '../domain/efectos';
 import { hoja, type AtaqueArma, type Hoja, type Valor } from '../domain/hoja';
+import { usa } from '../domain/herramientas';
 import {
   capital, CLASE_RAREZA, primerNombre, COLOR_RAREZA, conSigno, fmtKg, fmtNum, MAX_SINTONIZADOS, objetosDe, RAREZAS, SACIEDAD_MAX,
   sintonizadosDe,
@@ -165,6 +166,7 @@ function dañoMedio(a: AtaqueArma): number {
 
 function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
   const p = h.p;
+  const { estado } = useCofre();
   const atq = (r: 'cuerpoACuerpo' | 'distancia') => h.ataques.find((a) => a.ranura === r && a.indice === 0);
   const fila = (t: string, r: 'cuerpoACuerpo' | 'distancia') => {
     const a = atq(r);
@@ -204,7 +206,7 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
       <div className="est-fila">
         <span>Estado</span>
         <span className="txt" style={{ color: h.saciedad.efectos.length || h.tramo.id !== 'normal' ? '#f0b07a' : undefined }}>
-          {[`${h.saciedad.texto} ${p.saciedad}/${SACIEDAD_MAX}`, h.tramo.id !== 'normal' ? h.tramo.texto.split(' ·')[0] : '', p.efectos?.length ? `${p.efectos.length} efecto${p.efectos.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}
+          {[usa(estado, 'hambre') ? `${h.saciedad.texto} ${p.saciedad}/${SACIEDAD_MAX}` : '', h.tramo.id !== 'normal' ? h.tramo.texto.split(' ·')[0] : '', p.efectos?.length ? `${p.efectos.length} efecto${p.efectos.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}
         </span>
       </div>
     </button>
