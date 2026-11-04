@@ -1,0 +1,1072 @@
+[
+ {
+  "id": "raza:human",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Human",
+  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields Skills One Skill of choice. Rasgos: Human Versatility Increased Carrying Capacity by 25%.",
+  "wiki": "https://bg3.wiki/wiki/Human",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Capacidad de carga +25 %"
+   }
+  ],
+  "automatizacion": "completa",
+  "eligeHabilidades": 1,
+  "iconoArchivo": "razas/human.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/human.webp"
+ },
+ {
+  "id": "raza:high-elf",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "High Elf",
+  "padre": "Elf",
+  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Shortswords Longswords Shortbows Longbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: One Cantrip of choice from the Wizard spell list.",
+  "wiki": "https://bg3.wiki/wiki/Elf",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra hechizado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "El sueño mágico no le afecta"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "compHab",
+    "texto": "percepcion"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Un truco de mago a elegir"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/elf.webp"
+ },
+ {
+  "id": "raza:wood-elf",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Wood Elf",
+  "padre": "Elf",
+  "descripcion": "Velocidad: 10.5 m (35 ft). Competencias: Weapons Shortswords Longswords Shortbows Longbows Skills Perception. De la subraza: Skills Stealth. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Fleet of Foot Increases base movement speed by 1.5 m (5 ft).",
+  "wiki": "https://bg3.wiki/wiki/Elf",
+  "velocidad": 35,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra hechizado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "El sueño mágico no le afecta"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "compHab",
+    "texto": "percepcion"
+   },
+   {
+    "objetivo": "compHab",
+    "texto": "sigilo"
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "razas/elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/elf.webp"
+ },
+ {
+  "id": "raza:lolth-sworn-drow",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Lolth-Sworn Drow",
+  "padre": "Drow",
+  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Rapiers Shortswords Hand Crossbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Superior Darkvision Can see in the dark up to 24 m (80 ft). Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5. De la subraza: The only difference between Drow subraces lies in their available dialogue options and deity selection as clerics.",
+  "wiki": "https://bg3.wiki/wiki/Drow",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra hechizado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "El sueño mágico no le afecta"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 24,
+    "fijar": true
+   },
+   {
+    "objetivo": "compHab",
+    "texto": "percepcion"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Magia drow: Luces danzantes, Fuego feérico y Oscuridad a niveles 1, 3 y 5"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/drow.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/drow.webp"
+ },
+ {
+  "id": "raza:seldarine-drow",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Seldarine Drow",
+  "padre": "Drow",
+  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Rapiers Shortswords Hand Crossbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Superior Darkvision Can see in the dark up to 24 m (80 ft). Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5. De la subraza: The only difference between Drow subraces lies in their available dialogue options and deity selection as clerics.",
+  "wiki": "https://bg3.wiki/wiki/Drow",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra hechizado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "El sueño mágico no le afecta"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 24,
+    "fijar": true
+   },
+   {
+    "objetivo": "compHab",
+    "texto": "percepcion"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Magia drow: Luces danzantes, Fuego feérico y Oscuridad a niveles 1, 3 y 5"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/drow.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/drow.webp"
+ },
+ {
+  "id": "raza:high-half-elf",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "High Half-Elf",
+  "padre": "Half-Elf",
+  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: One Cantrip of choice from the Wizard spell list.",
+  "wiki": "https://bg3.wiki/wiki/Half-Elf",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra hechizado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "El sueño mágico no le afecta"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Un truco de mago a elegir"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/half-elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/half-elf.webp"
+ },
+ {
+  "id": "raza:wood-half-elf",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Wood Half-Elf",
+  "padre": "Half-Elf",
+  "descripcion": "Velocidad: 10.5 m (35 ft). Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. De la subraza: Skills Stealth. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Fleet of Foot Increases base movement speed by 1.5 m (5 ft).",
+  "wiki": "https://bg3.wiki/wiki/Half-Elf",
+  "velocidad": 35,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra hechizado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "El sueño mágico no le afecta"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "compHab",
+    "texto": "sigilo"
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "razas/half-elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/half-elf.webp"
+ },
+ {
+  "id": "raza:drow-half-elf",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Drow Half-Elf",
+  "padre": "Half-Elf",
+  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5.",
+  "wiki": "https://bg3.wiki/wiki/Half-Elf",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra hechizado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "El sueño mágico no le afecta"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Magia drow: Luces danzantes, Fuego feérico y Oscuridad a niveles 1, 3 y 5"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/half-elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/half-elf.webp"
+ },
+ {
+  "id": "raza:half-orc",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Half-Orc",
+  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Skills Intimidation. Rasgos: Darkvision Can see in the dark up to 12 m (40 ft). Savage Attacks Add one additional dice of damage when scoring a critical hit with a melee weapon Relentless Endurance Drop to 1 hit point instead of being downed, once per long rest.",
+  "wiki": "https://bg3.wiki/wiki/Half-Orc",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "compHab",
+    "texto": "intimidacion"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Ataques salvajes: un dado de daño más en los críticos"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Aguante incansable: una vez por descanso largo, a 0 PV se queda con 1"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/half-orc.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/half-orc.webp"
+ },
+ {
+  "id": "raza:lightfoot-halfling",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Lightfoot Halfling",
+  "padre": "Halfling",
+  "descripcion": "Velocidad: 7.5 m (25 ft). Rasgos: Halfling Luck Single reroll on a 1 for an Attack Roll, Ability Check, or Saving Throw. Brave Advantage against being Frightened. De la subraza: Naturally Stealthy Advantage on Stealth checks.",
+  "wiki": "https://bg3.wiki/wiki/Halfling",
+  "velocidad": 25,
+  "tamano": "pequeño",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra asustado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Suerte: repite los 1 en ataques, pruebas y salvaciones"
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "Sigilo",
+    "aplicaA": [
+     "hab:sigilo"
+    ]
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "razas/halfling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/halfling.webp"
+ },
+ {
+  "id": "raza:strongheart-halfling",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Strongheart Halfling",
+  "padre": "Halfling",
+  "descripcion": "Velocidad: 7.5 m (25 ft). Rasgos: Halfling Luck Single reroll on a 1 for an Attack Roll, Ability Check, or Saving Throw. Brave Advantage against being Frightened. De la subraza: Strongheart Resilience Advantage against being Poisoned and Resistance to Poison damage.",
+  "wiki": "https://bg3.wiki/wiki/Halfling",
+  "velocidad": 25,
+  "tamano": "pequeño",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra asustado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Suerte: repite los 1 en ataques, pruebas y salvaciones"
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra envenenado"
+   },
+   {
+    "objetivo": "resistencia",
+    "texto": "veneno"
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "razas/halfling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/halfling.webp"
+ },
+ {
+  "id": "raza:gold-dwarf",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Gold Dwarf",
+  "padre": "Dwarf",
+  "descripcion": "Velocidad: 7.5 m (25 ft). Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Dwarven Toughness Maximum Hit Point increased by 1 per level.",
+  "wiki": "https://bg3.wiki/wiki/Dwarf",
+  "velocidad": 25,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra envenenado"
+   },
+   {
+    "objetivo": "resistencia",
+    "texto": "veneno"
+   },
+   {
+    "objetivo": "pvNivel",
+    "valor": 1
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "razas/dwarf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dwarf.webp"
+ },
+ {
+  "id": "raza:shield-dwarf",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Shield Dwarf",
+  "padre": "Dwarf",
+  "descripcion": "Velocidad: 7.5 m (25 ft). Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. De la subraza: Armour Light Armour (Dwarven Armour Training) Medium Armour (Dwarven Armour Training). Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 12 m (40 ft)..",
+  "wiki": "https://bg3.wiki/wiki/Dwarf",
+  "velocidad": 25,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra envenenado"
+   },
+   {
+    "objetivo": "resistencia",
+    "texto": "veneno"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con armadura ligera y media"
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "razas/dwarf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dwarf.webp"
+ },
+ {
+  "id": "raza:duergar",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Duergar",
+  "padre": "Dwarf",
+  "descripcion": "Velocidad: 7.5 m (25 ft). Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Duergar Resilience Advantage on Saving Throws against Illusions and against being Charmed or Paralysed Superior Darkvision Can see in the dark up to 24 m (80 ft). Duergar Magic Enlarge and Invisibility spells at levels 3 and 5.",
+  "wiki": "https://bg3.wiki/wiki/Dwarf",
+  "velocidad": 25,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 24,
+    "fijar": true
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra envenenado"
+   },
+   {
+    "objetivo": "resistencia",
+    "texto": "veneno"
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra hechizado, ilusiones y paralizado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Magia duergar: Agrandar e Invisibilidad"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/dwarf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dwarf.webp"
+ },
+ {
+  "id": "raza:forest-gnome",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Forest Gnome",
+  "padre": "Gnome",
+  "descripcion": "Velocidad: 7.5 m (25 ft). Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Additional Spell Speak with Animals (at will).",
+  "wiki": "https://bg3.wiki/wiki/Gnome",
+  "velocidad": 25,
+  "tamano": "pequeño",
+  "modificadores": [
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones de INT, SAB y CAR",
+    "aplicaA": [
+     "salv:int",
+     "salv:sab",
+     "salv:car"
+    ]
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Hablar con animales a voluntad"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/gnome.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/gnome.webp"
+ },
+ {
+  "id": "raza:deep-gnome",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Deep Gnome",
+  "padre": "Gnome",
+  "descripcion": "Velocidad: 7.5 m (25 ft). Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Superior Darkvision Can see in the dark up to 24 m (80 ft). Stone Camouflage Advantage on Stealth checks.",
+  "wiki": "https://bg3.wiki/wiki/Gnome",
+  "velocidad": 25,
+  "tamano": "pequeño",
+  "modificadores": [
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 24,
+    "fijar": true
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones de INT, SAB y CAR",
+    "aplicaA": [
+     "salv:int",
+     "salv:sab",
+     "salv:car"
+    ]
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "Sigilo",
+    "aplicaA": [
+     "hab:sigilo"
+    ]
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "razas/gnome.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/gnome.webp"
+ },
+ {
+  "id": "raza:rock-gnome",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Rock Gnome",
+  "padre": "Gnome",
+  "descripcion": "Velocidad: 7.5 m (25 ft). De la subraza: Skills Expertise in History (Artificer's Lore). Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 12 m (40 ft)..",
+  "wiki": "https://bg3.wiki/wiki/Gnome",
+  "velocidad": 25,
+  "tamano": "pequeño",
+  "modificadores": [
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones de INT, SAB y CAR",
+    "aplicaA": [
+     "salv:int",
+     "salv:sab",
+     "salv:car"
+    ]
+   },
+   {
+    "objetivo": "pericia",
+    "texto": "historia"
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "razas/gnome.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/gnome.webp"
+ },
+ {
+  "id": "raza:asmodeus-tiefling",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Asmodeus Tiefling",
+  "padre": "Tiefling",
+  "descripcion": "Velocidad: 9 m (30 ft). Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Infernal Legacy Produce Flame, Hellish Rebuke, and Darkness Spells at levels 1, 3, and 5.",
+  "wiki": "https://bg3.wiki/wiki/Tiefling",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "fuego"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Legado infernal: Producir llama, Reprensión infernal y Oscuridad a niveles 1, 3 y 5"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/tiefling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/tiefling.webp"
+ },
+ {
+  "id": "raza:mephistopheles-tiefling",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Mephistopheles Tiefling",
+  "padre": "Tiefling",
+  "descripcion": "Velocidad: 9 m (30 ft). Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Legacy of Cania Mage Hand, Burning Hands, and Flame Blade Spells at levels 1, 3, and 5.",
+  "wiki": "https://bg3.wiki/wiki/Tiefling",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "fuego"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Legado de Cania: Mano de mago, Manos ardientes y Hoja de fuego a niveles 1, 3 y 5"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/tiefling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/tiefling.webp"
+ },
+ {
+  "id": "raza:zariel-tiefling",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Zariel Tiefling",
+  "padre": "Tiefling",
+  "descripcion": "Velocidad: 9 m (30 ft). Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Legacy of Avernus Thaumaturgy, Searing Smite, and Branding Smite Spells at levels 1, 3, and 5.",
+  "wiki": "https://bg3.wiki/wiki/Tiefling",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "fuego"
+   },
+   {
+    "objetivo": "sentido:oscuridad",
+    "valor": 12,
+    "fijar": true
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Legado de Avernus: Taumaturgia, Golpe abrasador y Golpe marcador a niveles 1, 3 y 5"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/tiefling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/tiefling.webp"
+ },
+ {
+  "id": "raza:githyanki",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Githyanki",
+  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Shortswords Longswords Greatswords Armour Light Armour Medium Armour. Rasgos: Astral Knowledge Gain Proficiency in all Skills corresponding to a chosen Ability each Long Rest Githyanki Psionics Mage Hand, Enhance Leap, and Misty Step Spells at levels 1, 3, and 5.",
+  "wiki": "https://bg3.wiki/wiki/Githyanki",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Saber astral: competencia en todas las habilidades de una característica tras un descanso largo"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Psiónica githyanki: Mano de mago, Salto y Paso brumoso a niveles 1, 3 y 5"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "razas/githyanki.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/githyanki.webp"
+ },
+ {
+  "id": "raza:black-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Black Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Acid damage Acid Breath AoE: 5 m (17 ft) Line of Acid damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "ácido"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de ácido"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "ácido"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:blue-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Blue Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Lightning damage Lightning Breath AoE: 5 m (17 ft) Line of Lightning damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "relámpago"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de relámpago"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "relámpago"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:brass-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Brass Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Line) AoE: 5 m (17 ft) Line of Fire damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "fuego"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de fuego"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "fuego"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:bronze-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Bronze Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Lightning damage Lightning Breath AoE: 5 m (17 ft) Line of Lightning damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "relámpago"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de relámpago"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "relámpago"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:copper-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Copper Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Acid damage Acid Breath AoE: 5 m (17 ft) Line of Acid damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "ácido"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de ácido"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "ácido"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:gold-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Gold Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Cone) AoE: 5 m (17 ft) Cone of Fire damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "fuego"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de fuego"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "fuego"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:green-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Green Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Poison damage Poison Breath AoE: 5 m (17 ft) Cone of Poison damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "veneno"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de veneno"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "veneno"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:red-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Red Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Cone) AoE: 5 m (17 ft) Cone of Fire damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "fuego"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de fuego"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "fuego"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:silver-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "Silver Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Cold damage Frost Breath AoE: 5 m (17 ft) Cone of Cold damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "frío"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de frío"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "frío"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:white-dragonborn",
+  "version": "2014",
+  "categoria": "raza",
+  "nombre": "White Dragonborn",
+  "padre": "Dragonborn",
+  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Cold damage Frost Breath AoE: 5 m (17 ft) Cone of Cold damage.",
+  "wiki": "https://bg3.wiki/wiki/Dragonborn",
+  "velocidad": 30,
+  "tamano": "mediano",
+  "modificadores": [
+   {
+    "objetivo": "resistencia",
+    "texto": "frío"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento de frío"
+   }
+  ],
+  "automatizacion": "parcial",
+  "mecanica": "salvacion",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "2d6",
+    "etiqueta": "frío"
+   }
+  ],
+  "salvacion": {
+   "car": "des",
+   "cd": 13,
+   "exito": "mitad de daño"
+  },
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ }
+]

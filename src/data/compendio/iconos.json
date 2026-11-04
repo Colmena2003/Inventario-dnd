@@ -1,0 +1,198 @@
+{
+ "hammer": [
+  {
+   "nombre": "Clava",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/clubs.png"
+  },
+  {
+   "nombre": "Gran clava",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/greatclubs.png"
+  },
+  {
+   "nombre": "Lucero del alba",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/morningstars.png"
+  },
+  {
+   "nombre": "Mangual",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/flails.png"
+  },
+  {
+   "nombre": "Martillo de guerra",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/warhammers.png"
+  },
+  {
+   "nombre": "Martillo ligero",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/light-hammers.png"
+  },
+  {
+   "nombre": "Maza",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/maces.png"
+  },
+  {
+   "nombre": "Mazo",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/mauls.png"
+  },
+  {
+   "nombre": "Pico de guerra",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/war-picks.png"
+  }
+ ],
+ "dagger": [
+  {
+   "nombre": "Daga",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/daggers.png"
+  },
+  {
+   "nombre": "Hoz",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/sickles.png"
+  }
+ ],
+ "axe": [
+  {
+   "nombre": "Gran hacha",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/greataxes.png"
+  },
+  {
+   "nombre": "Hacha de batalla",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/battleaxes.png"
+  },
+  {
+   "nombre": "Hacha de mano",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/handaxes.png"
+  }
+ ],
+ "staff": [
+  {
+   "nombre": "Alabarda",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/halberds.png"
+  },
+  {
+   "nombre": "Bastón",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/quarterstaves.png"
+  },
+  {
+   "nombre": "Guja",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/glaives.png"
+  },
+  {
+   "nombre": "Jabalina",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/javelins.png"
+  },
+  {
+   "nombre": "Lanza",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/spears.png"
+  },
+  {
+   "nombre": "Pica",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/pikes.png"
+  },
+  {
+   "nombre": "Tridente",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/tridents.png"
+  }
+ ],
+ "bow": [
+  {
+   "nombre": "Arco corto",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/shortbows.png"
+  },
+  {
+   "nombre": "Arco largo",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/longbows.png"
+  },
+  {
+   "nombre": "Ballesta de mano",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/hand-crossbows.png"
+  },
+  {
+   "nombre": "Ballesta ligera",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/light-crossbows.png"
+  },
+  {
+   "nombre": "Ballesta pesada",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/heavy-crossbows.png"
+  }
+ ],
+ "sword": [
+  {
+   "nombre": "Cimitarra",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/scimitars.png"
+  },
+  {
+   "nombre": "Espada corta",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/shortswords.png"
+  },
+  {
+   "nombre": "Espada larga",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/longswords.png"
+  },
+  {
+   "nombre": "Espadón",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/greatswords.png"
+  },
+  {
+   "nombre": "Estoque",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/rapiers.png"
+  }
+ ],
+ "armor": [
+  {
+   "nombre": "Acolchada",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/padded-armour.webp"
+  },
+  {
+   "nombre": "Bandas",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/splint-armour.webp"
+  },
+  {
+   "nombre": "Camisa de mallas",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/chain-shirt.webp"
+  },
+  {
+   "nombre": "Coraza",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/breastplate.webp"
+  },
+  {
+   "nombre": "Cota de anillas",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/ring-mail-armour.webp"
+  },
+  {
+   "nombre": "Cota de escamas",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/scale-mail.webp"
+  },
+  {
+   "nombre": "Cota de mallas",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/chain-mail.webp"
+  },
+  {
+   "nombre": "Cuero",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/leather-armour.webp"
+  },
+  {
+   "nombre": "Cuero tachonado",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/studded-leather-armour.webp"
+  },
+  {
+   "nombre": "Pieles",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/hide-armour.webp"
+  },
+  {
+   "nombre": "Placas",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/plate-armour.webp"
+  },
+  {
+   "nombre": "Semiplacas",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/half-plate-armour.webp"
+  }
+ ],
+ "shield": [
+  {
+   "nombre": "Escudo de madera",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/escudos/wooden-shield.webp"
+  },
+  {
+   "nombre": "Escudo de metal",
+   "url": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/escudos/metal-shield.webp"
+  }
+ ]
+}

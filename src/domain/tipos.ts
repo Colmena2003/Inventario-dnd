@@ -112,6 +112,22 @@ export interface TiradaHab {
   etiqueta?: string;
   /** Solo en el ataque: suma el bono de ataque de conjuros del personaje. */
   bonoConjuros?: boolean;
+  /** Suma el modificador de lanzamiento del personaje (la curación de Curar heridas). */
+  modConjuros?: boolean;
+}
+
+/** Lo que hace de un rasgo un conjuro: se lanza gastando un espacio (conjuros.ts) y escala con su nivel. */
+export interface DatosConjuro {
+  /** 0 = truco, sin espacio. */
+  nivel: number;
+  escuela?: string;
+  concentracion?: boolean;
+  /** Dados que añade cada nivel por encima del suyo («1d6»). */
+  porNivel?: string;
+  /** Truco cuyos dados crecen con el nivel del personaje (5, 11 y 17). */
+  escalaTruco?: boolean;
+  /** Efecto que se puede poner sobre quien lo lanza al lanzarlo. */
+  efecto?: PlantillaEfecto;
 }
 
 /** La salvación que tiene que hacer el objetivo. */
@@ -146,6 +162,14 @@ export interface HabilidadPj {
   /** Antes de la versión 7: una sola tirada (se pasa a `tiradas` al migrar). */
   tirada?: string;
   efectoTirada?: EfectoTirada;
+  /** Lo que cambia en la hoja mientras lo tiene (una dote, un rasgo de raza). Al borrarlo, deja de contar. */
+  modificadores?: Modificador[];
+  /** Es un conjuro y se lanza gastando espacios. */
+  conjuro?: DatosConjuro;
+  /** Entrada del compendio de la que sale. */
+  compendioId?: string;
+  /** Su icono en el compendio. */
+  iconoUrl?: string;
 }
 
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */
@@ -251,6 +275,10 @@ export interface Modificador {
   fijar?: boolean;
   /** Tipo de daño, condición, habilidad, característica o texto libre, según el objetivo. */
   texto?: string;
+  /** Solo en ventaja y desventaja: las tiradas de la hoja a las que se aplica sola (sin él, es un aviso de texto). */
+  aplicaA?: ObjetivoMod[];
+  /** Solo los que suman: no sube el total por encima de esto («hasta un máximo de 20»). */
+  hasta?: number;
 }
 
 /** Qué hace la tirada de un objeto al usarlo: curar a quien lo usa, daño que se anuncia o solo el número. */

@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
+export type IdHerramienta = 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -37,6 +37,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'La hoja de cada personaje calculada con su equipo',
     incluye: ['CA, ataques, salvaciones y habilidades', 'Bonos de objetos sintonizados', 'Rasgos con usos y recargas'],
     sinElla: 'Desaparece la pestaña Estadísticas; el inventario sigue igual.',
+  },
+  {
+    id: 'compendio', grupo: 'personajes', porDefecto: true, nombre: 'Compendio',
+    lema: 'Conjuros, dotes, razas, armas y armaduras base listos para añadir',
+    incluye: ['Fichas de Baldur\'s Gate 3 con filtros por edición, categoría y clase', 'Dotes y razas que cambian la hoja', 'Conjuros que gastan espacios y magia del pacto'],
+    sinElla: 'Desaparece la pestaña Compendio. Lo que ya se haya añadido a las fichas se queda.',
   },
   {
     id: 'hambre', grupo: 'personajes', porDefecto: true, nombre: 'Despensa y hambre',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { herramientasDe } from './domain/herramientas';
 import type { Destino } from './domain/reglas';
 import type { Objeto } from './domain/tipos';
@@ -30,6 +30,12 @@ import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
 import { AtajosCantidad } from './ui/Contador';
 import { primerNombre } from './domain/reglas';
+
+// El compendio y sus datos pesan: se cargan al abrir la pestaña
+const Compendio = lazy(() => import('./ui/Compendio').then((m) => ({ default: m.Compendio }), () => ({
+  // Sin conexión o tras publicar una versión nueva: se avisa aquí sin tumbar el resto de la app
+  default: () => <section className="pronto"><h2>No se pudo abrir el compendio</h2><p>Comprueba la conexión y recarga la página.</p></section>,
+})));
 
 export default function App() {
   const { estado, rol, mover, comer, pedir, sync } = useCofre();
@@ -199,6 +205,13 @@ export default function App() {
             ) : pestana === 'estadisticas' ? (
               <>
                 <Estadisticas />
+                {flotante()}
+              </>
+            ) : pestana === 'compendio' ? (
+              <>
+                <Suspense fallback={<section className="pronto"><p>Abriendo el compendio…</p></section>}>
+                  <Compendio busqueda={busqueda} />
+                </Suspense>
                 {flotante()}
               </>
             ) : pestana === 'biblioteca' ? (

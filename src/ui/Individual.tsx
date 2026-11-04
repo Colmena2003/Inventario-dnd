@@ -15,7 +15,7 @@ import type { Categoria, Caracteristica, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useDobleClic, useSintonia } from './Dialogos';
 import { claseCambio, desglose } from './desglose';
-import { ClasesConIcono } from './clases';
+import { ClasesConIcono, EmblemasClases } from './clases';
 import { BloqueEfectos } from './Efectos';
 import { DadosGolpe } from './DadosGolpe';
 import { useDescanso, HOGUERA } from './Descanso';
@@ -27,7 +27,7 @@ import { useEditorPersonaje } from './EditorPersonaje';
 import { UI, type ClaveIcono } from './iconos';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
-import { Esquinas, fmtNum, Icono, IconoObjeto, Moneda, MONEDAS } from './piezas';
+import { Esquinas, fmtNum, Icono, IconoObjeto, ImagenObjeto, Moneda, MONEDAS } from './piezas';
 import { TiroAtaque, TiroDano } from './TirarArma';
 import { BarraVida } from './Vida';
 import { AyudaAgotamiento } from './Agotamiento';
@@ -83,6 +83,7 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
         </div>
       </header>
 
+      <EmblemasClases clases={p.clases} />
       <PuntosDeGolpe p={p} h={h} avisar={avisar} />
       <DadosGolpe p={p} avisar={avisar} />
 
@@ -290,7 +291,7 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
             const o = sint[i];
             return o ? (
               <div key={o.id} className={`slot has rombo-s ${CLASE_RAREZA[o.rareza]}`} aria-label={`Sintonizado: ${o.nombre}. Doble clic para desintonizar`} {...props(o)} onPointerDown={undefined}>
-                <IconoObjeto icono={o.icono} />
+                <ImagenObjeto o={o} />
               </div>
             ) : (
               <div key={`l${i}`} className="slot ghost rombo-s" aria-label="Ranura de sintonización libre"><Icono d={ESTRELLA} /></div>

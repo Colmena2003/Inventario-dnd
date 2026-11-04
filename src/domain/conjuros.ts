@@ -1,7 +1,7 @@
 // Espacios de conjuro [5e]: cuántos tiene cada personaje por nivel según sus clases (con las reglas de
 // multiclase), cuántos ha gastado y la magia del pacto del brujo, que va aparte y vuelve con un descanso corto.
 
-import type { Estado, Personaje } from './tipos';
+import type { DatosConjuro, Estado, Personaje, TiradaHab } from './tipos';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
 const TABLA: number[][] = [
@@ -83,6 +83,71 @@ export function gastarPacto(e: Estado, personajeId: string, delta: 1 | -1): Esta
     if (!pc || nuevo > pc.espacios) throw new Error('No quedan espacios de pacto');
     return { ...p, pactoUsados: Math.max(0, nuevo) };
   });
+}
+
+// ── Lanzar un conjuro de la ficha ──────────────────────────────────
+
+/** Con qué se puede lanzar: `pacto` gasta magia del pacto (que siempre va a su único nivel). */
+export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number };
+
+/**
+ * [5e] Los espacios libres de su nivel o superior, y el pacto si llega a ese nivel. Un truco no gasta nada: su
+ * única opción es el nivel 0.
+ */
+export function opcionesLanzamiento(p: Personaje, nivelConjuro: number): OpcionLanzamiento[] {
+  if (nivelConjuro <= 0) return [{ nivel: 0, pacto: false, libres: Infinity }];
+  const { niveles, pacto: pc } = espaciosDe(p);
+  const r: OpcionLanzamiento[] = niveles
+    .filter((n) => n.nivel >= nivelConjuro && n.max > n.usados)
+    .map((n) => ({ nivel: n.nivel, pacto: false, libres: n.max - n.usados }));
+  if (pc && pc.nivel >= nivelConjuro && pc.max > pc.usados) r.push({ nivel: pc.nivel, pacto: true, libres: pc.max - pc.usados });
+  return r;
+}
+
+/**
+ * Gasta lo que cuesta lanzar el rasgo con ese espacio. Lanza un error si no se puede; un truco devuelve el mismo
+ * estado. Se apoya en gastarEspacio y gastarPacto, así que los descansos lo recuperan como cualquier otro.
+ */
+export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean }): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  const h = p?.habilidades?.find((x) => x.id === habilidadId);
+  if (!p || !h?.conjuro) throw new Error('Ese conjuro ya no está en la ficha');
+  const nivelConjuro = h.conjuro.nivel;
+  if (nivelConjuro <= 0) return e;
+  if (con.nivel < nivelConjuro) throw new Error(`${h.nombre} necesita un espacio de nivel ${nivelConjuro} o superior`);
+  if (con.pacto) {
+    const pc = pacto(p);
+    if (!pc || pc.nivel !== con.nivel) throw new Error(`No tienes magia del pacto de nivel ${con.nivel}`);
+    return gastarPacto(e, personajeId, 1);
+  }
+  return gastarEspacio(e, personajeId, con.nivel, 1);
+}
+
+const DADOS_FORMULA = /^(\d+)d(\d+)([+-]\d+)?$/;
+
+/**
+ * Los dados de una tirada con el espacio usado: suma `porNivel` por cada nivel de más, y en los trucos que
+ * escalan multiplica por el tramo del personaje ([5e] niveles 5, 11 y 17). Lo que no sea una fórmula sencilla
+ * se queda tal cual.
+ */
+export function formulaLanzada(h: { conjuro?: DatosConjuro }, t: Pick<TiradaHab, 'tipo' | 'formula'>, nivelEspacio: number, nivelPersonaje: number): string {
+  const c = h.conjuro;
+  if (!c || t.tipo === 'ataque') return t.formula;
+  const f = t.formula.match(DADOS_FORMULA);
+  if (!f) return t.formula;
+  let n = Number(f[1]);
+  if (c.nivel === 0) {
+    if (c.escalaTruco) n *= nivelPersonaje >= 17 ? 4 : nivelPersonaje >= 11 ? 3 : nivelPersonaje >= 5 ? 2 : 1;
+    return `${n}d${f[2]}${f[3] ?? ''}`;
+  }
+  const veces = Math.max(0, nivelEspacio - c.nivel);
+  const extra = c.porNivel?.match(DADOS_FORMULA);
+  if (!veces || !extra) return t.formula;
+  // «1d4+1» con «1d4+1» por nivel (Proyectil mágico): suben los dados y también el número fijo
+  const fijo = Number(f[3] || 0) + Number(extra[3] || 0) * veces;
+  const conFijo = fijo ? `${fijo > 0 ? '+' : ''}${fijo}` : '';
+  if (extra[2] === f[2]) return `${n + Number(extra[1]) * veces}d${f[2]}${conFijo}`;
+  return `${n}d${f[2]}+${Number(extra[1]) * veces}d${extra[2]}${conFijo}`;
 }
 
 /** Un descanso largo devuelve todos los espacios; uno corto, solo los del pacto. */

@@ -7,3 +7,6 @@ dist/
 .DS_Store
 Thumbs.db
 tsconfig.tsbuildinfo
+
+# Caché del scraper del compendio (páginas e iconos de bg3.wiki)
+scripts/.cache-bg3/

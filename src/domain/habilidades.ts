@@ -85,6 +85,7 @@ function limpiar(h: HabilidadPj): HabilidadPj {
       const x: TiradaHab = { tipo: t.tipo, formula: t.formula.replace(/\s+/g, '') };
       if (t.etiqueta?.trim()) x.etiqueta = t.etiqueta.trim().slice(0, 30);
       if (t.tipo === 'ataque' && t.bonoConjuros) x.bonoConjuros = true;
+      if (t.modConjuros) x.modConjuros = true;
       return x;
     });
     if (!r.tiradas.length) delete r.tiradas;
@@ -114,7 +115,20 @@ export function guardarHabilidad(e: Estado, pjId: string, h: HabilidadPj): Estad
   return conHabilidades(e, pjId, (l) => (l.some((x) => x.id === limpia.id) ? l.map((x) => (x.id === limpia.id ? limpia : x)) : [...l, limpia]));
 }
 
-export const borrarHabilidad = (e: Estado, pjId: string, id: string) => conHabilidades(e, pjId, (l) => l.filter((x) => x.id !== id));
+export function borrarHabilidad(e: Estado, pjId: string, id: string): Estado {
+  const r = conHabilidades(e, pjId, (l) => l.filter((x) => x.id !== id));
+  const quitada = e.personajes.find((p) => p.id === pjId)?.habilidades?.find((x) => x.id === id);
+  if (!quitada?.compendioId?.startsWith('raza:')) return r;
+  // La raza del compendio también puso nombre, velocidad y tamaño: se van con ella (y vuelven a deducirse)
+  return {
+    ...r,
+    personajes: r.personajes.map((p) => {
+      if (p.id !== pjId) return p;
+      const { velocidad: _v, tamano: _t, ...resto } = p;
+      return { ...resto, raza: '' };
+    }),
+  };
+}
 
 /** Sube (−1) o baja (+1) uno en la lista. */
 export function moverHabilidad(e: Estado, pjId: string, id: string, delta: -1 | 1): Estado {
@@ -137,8 +151,8 @@ export function usarHabilidad(e: Estado, pjId: string, id: string, delta: number
   }));
 }
 
-/** Bonos del personaje que puede usar un rasgo: ataque y CD de conjuros (hoja.ts). */
-export type BonosConjuro = { ataque?: number; cd?: number };
+/** Bonos del personaje que puede usar un rasgo: ataque, CD y modificador de conjuros (hoja.ts). */
+export type BonosConjuro = { ataque?: number; cd?: number; mod?: number };
 
 /** La CD de la salvación: la fija o la de conjuros del personaje. */
 export const cdDe = (h: Pick<HabilidadPj, 'salvacion'>, bonos: BonosConjuro) =>
@@ -166,7 +180,7 @@ export function prepararTiradaHab(
 ): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean } | null {
   const f = parsearFormula(t.formula, CASEROS);
   if (!f) return null;
-  const bono = t.tipo === 'ataque' && t.bonoConjuros ? bonos.ataque ?? 0 : 0;
+  const bono = (t.tipo === 'ataque' && t.bonoConjuros ? bonos.ataque ?? 0 : 0) + (t.modConjuros ? bonos.mod ?? 0 : 0);
   const critico = !!opciones.critico && t.tipo === 'dano';
   return {
     seleccion: critico ? doblar(f.seleccion) : f.seleccion,

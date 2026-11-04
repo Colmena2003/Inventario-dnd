@@ -1,0 +1,110 @@
+[
+ {
+  "id": "clase:barbarian",
+  "version": "2014",
+  "nombre": "Bárbaro",
+  "ingles": "Barbarian",
+  "wiki": "https://bg3.wiki/wiki/Barbarian",
+  "iconoArchivo": "clases/barbarian.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/barbarian.webp"
+ },
+ {
+  "id": "clase:bard",
+  "version": "2014",
+  "nombre": "Bardo",
+  "ingles": "Bard",
+  "wiki": "https://bg3.wiki/wiki/Bard",
+  "iconoArchivo": "clases/bard.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/bard.webp"
+ },
+ {
+  "id": "clase:cleric",
+  "version": "2014",
+  "nombre": "Clérigo",
+  "ingles": "Cleric",
+  "wiki": "https://bg3.wiki/wiki/Cleric",
+  "iconoArchivo": "clases/cleric.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/cleric.webp"
+ },
+ {
+  "id": "clase:druid",
+  "version": "2014",
+  "nombre": "Druida",
+  "ingles": "Druid",
+  "wiki": "https://bg3.wiki/wiki/Druid",
+  "iconoArchivo": "clases/druid.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/druid.webp"
+ },
+ {
+  "id": "clase:fighter",
+  "version": "2014",
+  "nombre": "Guerrero",
+  "ingles": "Fighter",
+  "wiki": "https://bg3.wiki/wiki/Fighter",
+  "iconoArchivo": "clases/fighter.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/fighter.webp"
+ },
+ {
+  "id": "clase:monk",
+  "version": "2014",
+  "nombre": "Monje",
+  "ingles": "Monk",
+  "wiki": "https://bg3.wiki/wiki/Monk",
+  "iconoArchivo": "clases/monk.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/monk.webp"
+ },
+ {
+  "id": "clase:paladin",
+  "version": "2014",
+  "nombre": "Paladín",
+  "ingles": "Paladin",
+  "wiki": "https://bg3.wiki/wiki/Paladin",
+  "iconoArchivo": "clases/paladin.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/paladin.webp"
+ },
+ {
+  "id": "clase:ranger",
+  "version": "2014",
+  "nombre": "Explorador",
+  "ingles": "Ranger",
+  "wiki": "https://bg3.wiki/wiki/Ranger",
+  "iconoArchivo": "clases/ranger.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/ranger.webp"
+ },
+ {
+  "id": "clase:rogue",
+  "version": "2014",
+  "nombre": "Pícaro",
+  "ingles": "Rogue",
+  "wiki": "https://bg3.wiki/wiki/Rogue",
+  "iconoArchivo": "clases/rogue.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/rogue.webp"
+ },
+ {
+  "id": "clase:sorcerer",
+  "version": "2014",
+  "nombre": "Hechicero",
+  "ingles": "Sorcerer",
+  "wiki": "https://bg3.wiki/wiki/Sorcerer",
+  "iconoArchivo": "clases/sorcerer.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/sorcerer.webp"
+ },
+ {
+  "id": "clase:warlock",
+  "version": "2014",
+  "nombre": "Brujo",
+  "ingles": "Warlock",
+  "wiki": "https://bg3.wiki/wiki/Warlock",
+  "iconoArchivo": "clases/warlock.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/warlock.webp"
+ },
+ {
+  "id": "clase:wizard",
+  "version": "2014",
+  "nombre": "Mago",
+  "ingles": "Wizard",
+  "wiki": "https://bg3.wiki/wiki/Wizard",
+  "iconoArchivo": "clases/wizard.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/wizard.webp"
+ }
+]

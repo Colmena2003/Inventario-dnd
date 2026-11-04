@@ -7,13 +7,14 @@ import {
   cuantasActivas, cuantasDisponibles, GRUPOS, HERRAMIENTAS, plantillaDe, PLANTILLAS, seleccionDePlantilla,
   type DefHerramienta, type IdHerramienta, type SeleccionHerramientas,
 } from '../domain/herramientas';
-import { UI } from './iconos';
+import { ICONOS, UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { Icono } from './piezas';
 
 /** Icono y color de cada herramienta: los mismos en las cartas, la vista previa de la campaña y los ajustes. */
 export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   estadisticas: { d: UI.estadisticas, color: '#6fb0ff' },
+  compendio: { d: ICONOS.book, color: '#c79bff' },
   hambre: { d: UI.despensa, color: '#e39a4f' },
   tesoro: { d: UI.monedas, color: '#e2c27a' },
   biblioteca: { d: UI.biblioteca, color: '#b98cff' },

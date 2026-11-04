@@ -1,0 +1,783 @@
+[
+ {
+  "id": "dote:ability-improvement",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Ability Improvement",
+  "descripcion": "Increase one ability score by 2, or two ability scores by 1, up to a maximum of 20.",
+  "wiki": "https://bg3.wiki/wiki/Ability_Improvement",
+  "modificadores": [],
+  "automatizacion": "completa",
+  "eleccion": {
+   "opciones": [
+    "fue",
+    "des",
+    "con",
+    "int",
+    "sab",
+    "car"
+   ],
+   "puntos": 2
+  }
+ },
+ {
+  "id": "dote:actor",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Actor",
+  "descripcion": "Your Charisma ability score increases by 1, to a maximum of 20. You gain expertise in Deception and Performance.",
+  "wiki": "https://bg3.wiki/wiki/Actor",
+  "modificadores": [
+   {
+    "objetivo": "car:car",
+    "valor": 1,
+    "hasta": 20
+   },
+   {
+    "objetivo": "pericia",
+    "texto": "engano"
+   },
+   {
+    "objetivo": "pericia",
+    "texto": "interpretacion"
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "dotes/actor.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/actor.webp"
+ },
+ {
+  "id": "dote:alert",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Alert",
+  "descripcion": "You gain a +5 bonus to initiative and can't be Surprised.",
+  "wiki": "https://bg3.wiki/wiki/Alert",
+  "modificadores": [
+   {
+    "objetivo": "iniciativa",
+    "valor": 5
+   },
+   {
+    "objetivo": "nota",
+    "texto": "No puede ser sorprendido"
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "dotes/alert.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/alert.webp"
+ },
+ {
+  "id": "dote:athlete",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Athlete",
+  "descripcion": "Your Strength or Dexterity ability score increases by 1, to a maximum of 20. Athlete: Standing Up When you are Prone, standing up uses significantly less movement. Your Jump distance also increases by 50%.",
+  "wiki": "https://bg3.wiki/wiki/Athlete",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Levantarse cuesta menos movimiento; salta un 50 % más"
+   }
+  ],
+  "automatizacion": "parcial",
+  "eleccion": {
+   "opciones": [
+    "fue",
+    "des"
+   ],
+   "puntos": 1
+  }
+ },
+ {
+  "id": "dote:charger",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Charger",
+  "descripcion": "Weapon Attack Charge forward and slam your weapon into the first enemy in your way without provoking Opportunity Attacks. Charger: Shove Charge forward and Shove the first enemy in your way without provoking Opportunity Attacks. Shove distance depends on your Strength and the target's weight.",
+  "wiki": "https://bg3.wiki/wiki/Charger",
+  "modificadores": [],
+  "automatizacion": "texto",
+  "iconoArchivo": "dotes/charger.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/charger.webp"
+ },
+ {
+  "id": "dote:crossbow-expert",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Crossbow Expert",
+  "descripcion": "Point-Blank When you make crossbow attacks within melee range, the attack rolls do not have Disadvantage. Crossbow Expert: Wounding Your Piercing Shot also inflicts Gaping Wounds for twice as long.",
+  "wiki": "https://bg3.wiki/wiki/Crossbow_Expert",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Con ballesta cuerpo a cuerpo, sin desventaja al atacar"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:defensive-duellist",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Defensive Duellist",
+  "descripcion": "When you are attacked with a melee attack while wielding a Finesse weapon you are proficient in, you can use a Reaction to increase your Armour Class by your proficiency bonus, possibly causing the attack to miss.",
+  "wiki": "https://bg3.wiki/wiki/Defensive_Duellist",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Reacción con arma sutil: suma la competencia a la CA contra un ataque"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/defensive-duellist.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/defensive-duellist.webp"
+ },
+ {
+  "id": "dote:dual-wielder",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Dual Wielder",
+  "descripcion": "You can use Two-Weapon Fighting even if your weapons aren't Light. You cannot dual-wield Two-Handed weapons. Dual Wielder: Bonus Armour Class You have a +1 bonus to Armour Class while wielding a melee weapon in each hand.",
+  "wiki": "https://bg3.wiki/wiki/Dual_Wielder",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "+1 a la CA con un arma cuerpo a cuerpo en cada mano; dos armas aunque no sean ligeras"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/dual-wielder.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/dual-wielder.webp"
+ },
+ {
+  "id": "dote:dungeon-delver",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Dungeon Delver",
+  "descripcion": "Perception You gain Advantage on Perception checks made to detect hidden objects and on saving throws made to avoid or resist traps. Dungeon Delver: Resist Traps You gain resistance to the damage dealt by traps.",
+  "wiki": "https://bg3.wiki/wiki/Dungeon_Delver",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "Percepción para detectar objetos ocultos y salvaciones contra trampas"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Resistencia al daño de trampas"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:durable",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Durable",
+  "descripcion": "Your Constitution ability score increases by 1, to a maximum of 20. Regain full hit points every time you take a short rest.",
+  "wiki": "https://bg3.wiki/wiki/Durable",
+  "modificadores": [
+   {
+    "objetivo": "car:con",
+    "valor": 1,
+    "hasta": 20
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Recupera todos los PV en un descanso corto"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/durable.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/durable.webp"
+ },
+ {
+  "id": "dote:elemental-adept",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Elemental Adept",
+  "descripcion": "Your spells and attacks ignore resistance to a damage type of your choice. In addition, when you deal that type of damage with a spell, you cannot roll a 1. The available passive features are: Elemental Adept: Acid Elemental Adept: Cold Elemental Adept: Lightning Elemental Adept: Fire Elemental Adept: Thunder",
+  "wiki": "https://bg3.wiki/wiki/Elemental_Adept",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Ignora la resistencia al tipo de daño elegido; no saca 1 en sus dados"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:great-weapon-master",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Great Weapon Master",
+  "descripcion": "Bonus Attack When an attack with a melee weapon lands a critical hit or kills a creature, you can make another melee weapon attack as a Bonus Action that turn. Great Weapon Master: All In When attacking with a Two-Handed or Versatile melee weapon (in both hands) that you are proficient with, attack rolls take a -5 penalty, but their damage increases by 10.",
+  "wiki": "https://bg3.wiki/wiki/Great_Weapon_Master",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "A dos manos, opción de −5 al ataque y +10 al daño"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Crítico o baja: otro ataque como acción adicional"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:heavily-armoured",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Heavily Armoured",
+  "descripcion": "Your Strength ability score increases by 1, to a maximum of 20. Gain proficiency with Heavy Armour.",
+  "wiki": "https://bg3.wiki/wiki/Heavily_Armoured",
+  "modificadores": [
+   {
+    "objetivo": "car:fue",
+    "valor": 1,
+    "hasta": 20
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con armadura pesada"
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "dotes/heavily-armoured.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/heavily-armoured.webp"
+ },
+ {
+  "id": "dote:heavy-armour-master",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Heavy Armour Master",
+  "descripcion": "Your Strength ability score increases by 1, to a maximum of 20. Incoming damage from non-magical attacks also decreases by 3 while you're wearing heavy armour.",
+  "wiki": "https://bg3.wiki/wiki/Heavy_Armour_Master",
+  "modificadores": [
+   {
+    "objetivo": "car:fue",
+    "valor": 1,
+    "hasta": 20
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Con armadura pesada, −3 al daño no mágico recibido"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/heavy-armour-master.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/heavy-armour-master.webp"
+ },
+ {
+  "id": "dote:lightly-armoured",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Lightly Armoured",
+  "descripcion": "Your Strength or Dexterity ability score increases by 1, to a maximum of 20. Lightly Armoured Gain proficiency with Light Armour.",
+  "wiki": "https://bg3.wiki/wiki/Lightly_Armoured",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con armadura ligera"
+   }
+  ],
+  "automatizacion": "completa",
+  "eleccion": {
+   "opciones": [
+    "fue",
+    "des"
+   ],
+   "puntos": 1
+  },
+  "iconoArchivo": "dotes/lightly-armoured.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/lightly-armoured.webp"
+ },
+ {
+  "id": "dote:lucky",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Lucky",
+  "descripcion": "You gain 3 Luck Points that recharge after a long rest. Lucky You can use a Luck Point to gain Advantage on your next ability check. Lucky You can use a Luck Point to gain Advantage on your next attack roll or saving throw, or to make an enemy reroll their attack roll.",
+  "wiki": "https://bg3.wiki/wiki/Lucky",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Gasta un punto de suerte: ventaja en una prueba, ataque o salvación, o el enemigo repite su ataque"
+   }
+  ],
+  "automatizacion": "parcial",
+  "usosMax": 3,
+  "recarga": "Descanso largo",
+  "iconoArchivo": "dotes/lucky.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/lucky.webp"
+ },
+ {
+  "id": "dote:mage-slayer",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Mage Slayer",
+  "descripcion": "Saving Throw Advantage When a creature casts a spell within melee range of you, you have Advantage on any saving throws against it. Mage Slayer: Attack Caster You can use a Reaction to immediately make an attack against the caster if it casts a spell within 1.5 m (5 ft) of you. Mage Slayer: Break Concentration Enemies you hit have Disadvantage when making saving throws to maintain their Concentration.",
+  "wiki": "https://bg3.wiki/wiki/Mage_Slayer",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Ventaja en salvaciones contra conjuros lanzados cuerpo a cuerpo"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Reacción: ataca a quien lance cuerpo a cuerpo"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:magic-initiate-bard",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Magic Initiate: Bard",
+  "descripcion": "Learn 2 Cantrips and a 1st-level spell from the Bard spell list. You can cast the 1st-level Spell once per long rest. Your spellcasting ability for all three spells is Charisma.",
+  "wiki": "https://bg3.wiki/wiki/Magic_Initiate:_Bard",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Elige 2 trucos y 1 conjuro de nivel 1 de bardo (CAR)"
+   }
+  ],
+  "automatizacion": "parcial",
+  "usosMax": 1,
+  "recarga": "Descanso largo",
+  "iconoArchivo": "dotes/magic-initiate-bard.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/magic-initiate-bard.webp"
+ },
+ {
+  "id": "dote:magic-initiate-cleric",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Magic Initiate: Cleric",
+  "descripcion": "Learn 2 Cantrips and a 1st-level spell from the Cleric spell list. You can cast the 1st-level Spell once per long rest. Your spellcasting ability for all three spells is Wisdom.",
+  "wiki": "https://bg3.wiki/wiki/Magic_Initiate:_Cleric",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Elige 2 trucos y 1 conjuro de nivel 1 de clérigo (SAB)"
+   }
+  ],
+  "automatizacion": "parcial",
+  "usosMax": 1,
+  "recarga": "Descanso largo",
+  "iconoArchivo": "dotes/magic-initiate-cleric.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/magic-initiate-cleric.webp"
+ },
+ {
+  "id": "dote:magic-initiate-druid",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Magic Initiate: Druid",
+  "descripcion": "Learn 2 Cantrips and a 1st-level spell from the Druid spell list. You can cast the 1st-level Spell once per long rest. Your spellcasting ability for all three spells is Wisdom.",
+  "wiki": "https://bg3.wiki/wiki/Magic_Initiate:_Druid",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Elige 2 trucos y 1 conjuro de nivel 1 de druida (SAB)"
+   }
+  ],
+  "automatizacion": "parcial",
+  "usosMax": 1,
+  "recarga": "Descanso largo",
+  "iconoArchivo": "dotes/magic-initiate-druid.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/magic-initiate-druid.webp"
+ },
+ {
+  "id": "dote:magic-initiate-sorcerer",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Magic Initiate: Sorcerer",
+  "descripcion": "Learn 2 Cantrips and a 1st-level spell from the Sorcerer spell list. You can cast the 1st-level Spell once per long rest. Your spellcasting ability for all three spells is Charisma.",
+  "wiki": "https://bg3.wiki/wiki/Magic_Initiate:_Sorcerer",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Elige 2 trucos y 1 conjuro de nivel 1 de hechicero (CAR)"
+   }
+  ],
+  "automatizacion": "parcial",
+  "usosMax": 1,
+  "recarga": "Descanso largo",
+  "iconoArchivo": "dotes/magic-initiate-sorcerer.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/magic-initiate-sorcerer.webp"
+ },
+ {
+  "id": "dote:magic-initiate-warlock",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Magic Initiate: Warlock",
+  "descripcion": "Learn 2 Cantrips and a 1st-level spell from the Warlock spell list. You can cast the 1st-level Spell once per long rest. Your spellcasting ability for all three spells is Charisma.",
+  "wiki": "https://bg3.wiki/wiki/Magic_Initiate:_Warlock",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Elige 2 trucos y 1 conjuro de nivel 1 de brujo (CAR)"
+   }
+  ],
+  "automatizacion": "parcial",
+  "usosMax": 1,
+  "recarga": "Descanso largo",
+  "iconoArchivo": "dotes/magic-initiate-warlock.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/magic-initiate-warlock.webp"
+ },
+ {
+  "id": "dote:magic-initiate-wizard",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Magic Initiate: Wizard",
+  "descripcion": "Learn 2 Cantrips and a 1st-level spell from the Wizard spell list. You can cast the 1st-level Spell once per long rest. Your spellcasting ability for all three spells is Intelligence.",
+  "wiki": "https://bg3.wiki/wiki/Magic_Initiate:_Wizard",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Elige 2 trucos y 1 conjuro de nivel 1 de mago (INT)"
+   }
+  ],
+  "automatizacion": "parcial",
+  "usosMax": 1,
+  "recarga": "Descanso largo",
+  "iconoArchivo": "dotes/magic-initiate-wizard.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/magic-initiate-wizard.webp"
+ },
+ {
+  "id": "dote:martial-adept",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Martial Adept",
+  "descripcion": "Learn two Manoeuvres from the Battle Master archetype and receive 1 (additional) Superiority Die to fuel them. You regain expended Superiority Dice after a short or long rest.",
+  "wiki": "https://bg3.wiki/wiki/Martial_Adept",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Elige 2 maniobras de Maestro de batalla"
+   }
+  ],
+  "automatizacion": "parcial",
+  "usosMax": 1,
+  "recarga": "Descanso corto",
+  "iconoArchivo": "dotes/martial-adept.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/martial-adept.webp"
+ },
+ {
+  "id": "dote:medium-armour-master",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Medium Armour Master",
+  "descripcion": "When you wear medium armour, it doesn't impose Disadvantage on Stealth checks. The bonus to Armour Class you can gain from your Dexterity modifier also becomes +3 instead of +2.",
+  "wiki": "https://bg3.wiki/wiki/Medium_Armour_Master",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "La armadura media no da desventaja en Sigilo y suma hasta +3 de DES"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/medium-armour-master.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/medium-armour-master.webp"
+ },
+ {
+  "id": "dote:mobile",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Mobile",
+  "descripcion": "Your movement speed increases by 3 m (10 ft). Mobile: Evade Difficult Terrain When you use the Dash action, Difficult Terrain doesn't slow you down. Mobile: Evade Opportunity Attack If you move after making a melee attack, you don't provoke an Opportunity Attack from that target.",
+  "wiki": "https://bg3.wiki/wiki/Mobile",
+  "modificadores": [
+   {
+    "objetivo": "vel:caminar",
+    "valor": 10
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al correr ignora el terreno difícil; tras atacar cuerpo a cuerpo no provoca ataque de oportunidad de ese objetivo"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/mobile.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/mobile.webp"
+ },
+ {
+  "id": "dote:moderately-armoured",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Moderately Armoured",
+  "descripcion": "Your Strength or Dexterity ability score increases by 1, to a maximum of 20. Moderately Armoured Gain proficiency with Medium Armour and Shields.",
+  "wiki": "https://bg3.wiki/wiki/Moderately_Armoured",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con armadura media y escudos"
+   }
+  ],
+  "automatizacion": "completa",
+  "eleccion": {
+   "opciones": [
+    "fue",
+    "des"
+   ],
+   "puntos": 1
+  },
+  "iconoArchivo": "dotes/moderately-armoured.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/moderately-armoured.webp"
+ },
+ {
+  "id": "dote:performer",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Performer",
+  "descripcion": "Your Charisma ability score increases by 1, to a maximum of 20. Gain Instruments proficiency.",
+  "wiki": "https://bg3.wiki/wiki/Performer",
+  "modificadores": [
+   {
+    "objetivo": "car:car",
+    "valor": 1,
+    "hasta": 20
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con instrumentos"
+   }
+  ],
+  "automatizacion": "completa"
+ },
+ {
+  "id": "dote:polearm-master",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Polearm Master",
+  "descripcion": "Bonus Attack When attacking with a Glaive, Halberd, Pike, Quarterstaff, or Spear, you can use a Bonus Action to attack with the butt of your weapon. Polearm Master: Opportunity Attack You can also make an Opportunity Attack when a target comes within range.",
+  "wiki": "https://bg3.wiki/wiki/Polearm_Master",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Con guja, alabarda, pica, bastón o lanza: ataque extra como acción adicional y ataque de oportunidad al entrar en alcance"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:resilient",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Resilient",
+  "descripcion": "You increase an ability score by 1, to a maximum of 20. Gain proficiency in that ability's saving throws. The available passive features are: Resilient: Strength Resilient: Dexterity Resilient: Constitution Resilient: Intelligence Resilient: Wisdom Resilient: Charisma",
+  "wiki": "https://bg3.wiki/wiki/Resilient",
+  "modificadores": [],
+  "automatizacion": "completa",
+  "eleccion": {
+   "opciones": [
+    "fue",
+    "des",
+    "con",
+    "int",
+    "sab",
+    "car"
+   ],
+   "puntos": 1,
+   "competenciaSalv": true
+  }
+ },
+ {
+  "id": "dote:ritual-caster",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Ritual Caster",
+  "descripcion": "Free Spells You learn two Ritual spells of your choice.",
+  "wiki": "https://bg3.wiki/wiki/Ritual_Caster",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Aprende 2 conjuros de ritual a elegir"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:savage-attacker",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Savage Attacker",
+  "descripcion": "When making melee weapon attacks, you roll your damage dice twice and use the highest result.",
+  "wiki": "https://bg3.wiki/wiki/Savage_Attacker",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Cuerpo a cuerpo tira dos veces los dados de daño y usa el mejor resultado"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/savage-attacker.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/savage-attacker.webp"
+ },
+ {
+  "id": "dote:sentinel",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Sentinel",
+  "descripcion": "Vengeance When an enemy in melee range attacks an ally, you can use a Reaction to make a weapon attack against that enemy. Target ally must not have the Sentinel feat. Sentinel: Snare When you hit a creature with an Opportunity Attack, it can no longer move for the rest of its turn. Sentinel: Opportunity Advantage You gain Advantage on Opportunity Attacks.",
+  "wiki": "https://bg3.wiki/wiki/Sentinel",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Ventaja en ataques de oportunidad; al impactar, el objetivo no se mueve"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Reacción: ataca a quien ataque a un aliado cuerpo a cuerpo"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:sharpshooter",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Sharpshooter",
+  "descripcion": "Low Ground Your ranged weapon attacks are not penalized for High Ground Rules. Sharpshooter: All In Ranged weapon attacks with weapons you are proficient with have a -5 penalty to their attack roll, but deal an additional 10 damage.",
+  "wiki": "https://bg3.wiki/wiki/Sharpshooter",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "A distancia, opción de −5 al ataque y +10 al daño; sin penalización por altura"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:shield-master",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Shield Master",
+  "descripcion": "Gain a +2 bonus to Dexterity Saving Throw when wielding a shield. Shield Master: Block If a spell forces you to make a Dexterity Saving Throw, you can use your Reaction to shield yourself and diminish the effect's damage. On a failed save, you only take half damage. On a successful save, you don't take any damage, even if you normally would.",
+  "wiki": "https://bg3.wiki/wiki/Shield_Master",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Con escudo, +2 a salvaciones de DES y reacción para reducir el daño de conjuros"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/shield-master.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/shield-master.webp"
+ },
+ {
+  "id": "dote:skilled",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Skilled",
+  "descripcion": "You gain proficiency in 3 skills of your choice.",
+  "wiki": "https://bg3.wiki/wiki/Skilled",
+  "modificadores": [],
+  "automatizacion": "completa",
+  "eligeHabilidades": 3,
+  "iconoArchivo": "dotes/skilled.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/skilled.webp"
+ },
+ {
+  "id": "dote:spell-sniper",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Spell Sniper",
+  "descripcion": "You learn a cantrip, and the number you need to roll a critical hit while attacking with a spell is reduced by 1. This effect can stack.",
+  "wiki": "https://bg3.wiki/wiki/Spell_Sniper",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Aprende un truco; sus conjuros son crítico con 1 menos"
+   }
+  ],
+  "automatizacion": "parcial",
+  "iconoArchivo": "dotes/spell-sniper.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/spell-sniper.webp"
+ },
+ {
+  "id": "dote:tavern-brawler",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Tavern Brawler",
+  "descripcion": "Your Strength or Constitution ability score increases by 1, to a maximum of 20. Tavern Brawler When you make an unarmed attack, use an improvised weapon, or throw something, your strength modifier is added twice to the damage and attack roll.",
+  "wiki": "https://bg3.wiki/wiki/Tavern_Brawler",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Desarmado, improvisado o lanzado: suma FUE dos veces al ataque y al daño"
+   }
+  ],
+  "automatizacion": "parcial",
+  "eleccion": {
+   "opciones": [
+    "fue",
+    "con"
+   ],
+   "puntos": 1
+  },
+  "iconoArchivo": "dotes/tavern-brawler.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/tavern-brawler.webp"
+ },
+ {
+  "id": "dote:tough",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Tough",
+  "descripcion": "Hit point maximum increased by 2 for each level.",
+  "wiki": "https://bg3.wiki/wiki/Tough",
+  "modificadores": [
+   {
+    "objetivo": "pvNivel",
+    "valor": 2
+   }
+  ],
+  "automatizacion": "completa",
+  "iconoArchivo": "dotes/tough.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/tough.webp"
+ },
+ {
+  "id": "dote:war-caster",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "War Caster",
+  "descripcion": "Concentration You gain Advantage on saving throws to maintain Concentration on a spell. War Caster: Opportunity Spell You can also use a Reaction to cast Shocking Grasp at a target moving out of melee range.",
+  "wiki": "https://bg3.wiki/wiki/War_Caster",
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones para mantener la concentración"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Reacción: lanza Toque electrizante a quien salga de tu alcance"
+   }
+  ],
+  "automatizacion": "parcial"
+ },
+ {
+  "id": "dote:weapon-master",
+  "version": "2014",
+  "categoria": "dote",
+  "nombre": "Weapon Master",
+  "descripcion": "Your Strength or Dexterity ability score increases by 1, to a maximum of 20. Weapon Master Gain proficiency with four weapon types of your choice.",
+  "wiki": "https://bg3.wiki/wiki/Weapon_Master",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con 4 tipos de arma a elegir"
+   }
+  ],
+  "automatizacion": "completa",
+  "eleccion": {
+   "opciones": [
+    "fue",
+    "des"
+   ],
+   "puntos": 1
+  },
+  "iconoArchivo": "dotes/weapon-master.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/weapon-master.webp"
+ }
+]

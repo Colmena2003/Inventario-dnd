@@ -20,6 +20,7 @@ import './styles/roles.css';
 import './styles/reglas.css';
 import './styles/inicio.css';
 import './styles/herramientas.css';
+import './styles/compendio.css';
 
 aplicarTemaGuardado();
 

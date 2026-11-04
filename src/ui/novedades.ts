@@ -8,6 +8,18 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04',
+    titulo: 'Compendio de Baldur\'s Gate 3 y emblemas de clase',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Nueva pestaña Compendio: conjuros, dotes, razas y armas y armaduras base de Baldur\'s Gate 3 listos para añadir a un personaje. Busca arriba y filtra por edición, categoría, clase y nivel. Los textos están en inglés, como en la wiki de la que salen.' },
+      { tipo: 'nuevo', texto: 'Lo que añades cambia la hoja solo: una dote o una raza sube características, CA, velocidad, PV, resistencias, inmunidades, competencias o ventajas, y si la borras deja de contar. Cada ficha avisa de si es automática, parcial o solo texto.' },
+      { tipo: 'nuevo', texto: 'Los conjuros del compendio se lanzan desde la ficha: eliges el espacio o la magia del pacto, se gasta y los dados suben si usas un nivel superior. Los trucos no gastan nada.' },
+      { tipo: 'nuevo', texto: 'La vista individual enseña el emblema de cada clase, entre la barra de experiencia y los puntos de golpe.' },
+      { tipo: 'cambio', texto: 'Al crear o editar un objeto eliges primero el icono general (espada, arco, casco…) y se abre un subapartado con todos sus iconos concretos. El elegido se ve en la casilla del objeto.' },
+      { tipo: 'cambio', texto: 'El DM puede apagar el compendio en Ajustes › Herramientas de la campaña.' },
+    ],
+  },
+  {
     id: '2026-11-03f',
     titulo: 'Ataque desarmado y habilidades a la vista',
     cambios: [

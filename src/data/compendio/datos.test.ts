@@ -1,0 +1,99 @@
+// Comprueba los JSON generados por scripts/scraper-bg3.ts, no el código: si la wiki cambia o el scraper falla,
+// se nota aquí antes de que llegue a la mesa.
+
+import { describe, expect, it } from 'vitest';
+import { estadoInicial } from '../semilla';
+import { DEF_OBJETIVO } from '../../domain/catalogo';
+import { anadirEntrada, esObjeto, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
+import { CASEROS, parsearFormula } from '../../domain/dados';
+import { hoja } from '../../domain/hoja';
+import { validarHabilidad } from '../../domain/habilidades';
+import { validarObjeto } from '../../domain/objetos';
+import armas from './armas.json';
+import armaduras from './armaduras.json';
+import clases from './clases.json';
+import dotes from './dotes.json';
+import hechizos from './hechizos.json';
+import razas from './razas.json';
+
+const todas = [...hechizos, ...dotes, ...razas, ...armas, ...armaduras] as unknown as EntradaCompendio[];
+const objetos = [...armas, ...armaduras] as unknown as EntradaObjeto[];
+
+/** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
+function eleccionPara(x: EntradaCompendio) {
+  if (x.categoria === 'dote' && x.eleccion) return { reparto: { [x.eleccion.opciones[0]]: x.eleccion.puntos } };
+  if ((x.categoria === 'dote' || x.categoria === 'raza') && x.eligeHabilidades) return { habilidades: (['sigilo', 'arcanos', 'historia'] as const).slice(0, x.eligeHabilidades) as never };
+  return {};
+}
+
+describe('datos del compendio', () => {
+  it('tiene lo que se espera', () => {
+    expect(armas.length).toBe(31);
+    expect(armaduras.length).toBe(14);
+    expect(clases.length).toBe(12);
+    expect(dotes.length).toBeGreaterThanOrEqual(40);
+    expect(razas.length).toBeGreaterThanOrEqual(30);
+    expect(hechizos.length).toBeGreaterThan(150);
+  });
+
+  it('todo lleva versión 2014 e id único', () => {
+    expect(todas.filter((x) => x.version !== '2014')).toEqual([]);
+    expect(new Set(todas.map((x) => x.id)).size).toBe(todas.length);
+  });
+
+  it('no entra nada mágico: los objetos son comunes, sin bonos ni efectos', () => {
+    for (const x of objetos) {
+      expect(x.objeto.rareza, x.nombre).toBe('común');
+      expect(x.objeto.bonoMagico, x.nombre).toBeUndefined();
+      expect(x.objeto.modificadores, x.nombre).toBeUndefined();
+      expect(x.objeto.danosExtra, x.nombre).toBeUndefined();
+    }
+  });
+
+  it('los objetos tienen datos utilizables', () => {
+    for (const x of objetos) {
+      expect(validarObjeto(estadoInicial(), { ...x.objeto, id: '', cantidad: 1, propietario: { tipo: 'alijo' }, equipadoEn: null } as never), x.nombre).toBeNull();
+      expect(x.objeto.pesoKg, x.nombre).toBeGreaterThan(0);
+      expect(x.objeto.valorPo, x.nombre).toBeGreaterThan(0);
+      if (x.categoria === 'arma') {
+        expect(parsearFormula(x.objeto.dado ?? '', CASEROS), x.nombre).not.toBeNull();
+        expect(x.iconoArchivo, x.nombre).toMatch(/^armas\/.+\.png$/);
+      }
+    }
+  });
+
+  it('todos los modificadores apuntan a algo que la hoja conoce', () => {
+    const mods = todas.flatMap((x) => (esObjeto(x) ? [] : x.categoria === 'conjuro' ? x.conjuro.efecto?.modificadores ?? [] : x.modificadores));
+    expect(mods.length).toBeGreaterThan(50);
+    for (const m of mods) expect(DEF_OBJETIVO[m.objetivo], m.objetivo).toBeTruthy();
+  });
+
+  it('las tiradas de conjuros se pueden tirar y sus niveles son válidos', () => {
+    for (const x of todas) {
+      if (x.categoria !== 'conjuro') continue;
+      expect(x.conjuro.nivel, x.nombre).toBeGreaterThanOrEqual(0);
+      expect(x.conjuro.nivel, x.nombre).toBeLessThanOrEqual(9);
+      for (const t of x.tiradas ?? []) expect(parsearFormula(t.formula, CASEROS), `${x.nombre} ${t.formula}`).not.toBeNull();
+      if (x.mecanica === 'tirada') expect(x.tiradas?.length, x.nombre).toBeGreaterThan(0);
+    }
+  });
+
+  it('no se cuelan páginas que no son conjuros y todos los conjuros tienen coste', () => {
+    const nombres = hechizos.map((x) => x.nombre);
+    for (const no of ['Concentration', 'Spells', 'Ritual spell', 'Non-Player Characters']) expect(nombres).not.toContain(no);
+    for (const x of hechizos) expect(x.coste, x.nombre).toBeTruthy();
+  });
+
+  it('cada ficha se puede añadir a un personaje, pasa la validación y la hoja se calcula', () => {
+    const e0 = estadoInicial();
+    const pj = e0.personajes[0];
+    for (const x of todas) {
+      const e = anadirEntrada(e0, pj.id, x, { id: 'h-prueba', actor: 'DM', ...eleccionPara(x) });
+      const p = e.personajes.find((q) => q.id === pj.id)!;
+      const rasgo = p.habilidades?.find((h) => h.id === 'h-prueba');
+      if (rasgo) expect(validarHabilidad(rasgo), x.nombre).toBeNull();
+      const h = hoja(e, p);
+      expect(Number.isFinite(h.ca.total) && Number.isFinite(h.pvMax.total) && Number.isFinite(h.velocidad.caminar.total), x.nombre).toBe(true);
+    }
+  });
+});

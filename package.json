@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "compendio:extraer": "tsx scripts/scraper-bg3.ts",
+    "compendio:subir": "tsx scripts/subir-assets.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
@@ -17,10 +19,13 @@
     "three": "^0.169.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.5",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/three": "^0.169.0",
     "@vitejs/plugin-react": "^4.3.3",
+    "cheerio": "^1.2.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.6.3",
     "vite": "^5.4.10",
     "vitest": "^2.1.4"

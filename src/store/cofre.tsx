@@ -9,7 +9,8 @@ import {
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca, type ResultadoFicha } from '../domain/biblioteca';
 import { cambiarEstiloDados, esTirada, estiloDe, QUIEN_DM, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
-import { gastarEspacio, gastarPacto } from '../domain/conjuros';
+import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
+import { gastarEspacio, gastarPacto, lanzarConjuro } from '../domain/conjuros';
 import { aplicarDescanso, gastarDadoGolpe, prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../domain/descanso';
 import { cambiarCondiciones as cambiarCondicionesRegla } from '../domain/condiciones';
 import { cambiarEdicion as cambiarEdicionRegla, type Edicion } from '../domain/ediciones';
@@ -216,6 +217,11 @@ interface Cofre {
   borrarHabilidad: (personajeId: string, id: string) => void;
   moverHabilidad: (personajeId: string, id: string, delta: -1 | 1) => void;
   usarHabilidad: (personajeId: string, id: string, delta: number) => string | null;
+  // ── Compendio ──
+  /** Añade una ficha del compendio a un personaje. Devuelve el motivo si no se puede. */
+  anadirCompendio: (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => string | null;
+  /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
+  lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean }) => string | null;
   // ── Reglas de la partida ──
   /** Cambia la edición de las reglas de la party (solo el DM). Devuelve el motivo si no se puede. */
   cambiarEdicion: (edicion: Edicion) => string | null;
@@ -795,6 +801,24 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, cambiar, sinPermiso]);
 
+  const anadirComp = useCallback((personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => {
+    const sin = sinPermiso({ personajeId });
+    if (sin) return sin;
+    // El id de un rasgo nuevo se decide una vez, para que repetir el cambio no lo duplique
+    const op = { ...eleccion, id: nuevoId('h'), actor: quien };
+    try { anadirEntrada(estado, personajeId, entrada, op); } catch (err) { return (err as Error).message; }
+    cambiar((e) => anadirEntrada(e, personajeId, entrada, op));
+    return null;
+  }, [estado, quien, cambiar, sinPermiso]);
+
+  const lanzar = useCallback((personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean }) => {
+    const sin = sinPermiso({ personajeId });
+    if (sin) return sin;
+    try { lanzarConjuro(estado, personajeId, habilidadId, con); } catch (err) { return (err as Error).message; }
+    cambiar((e) => lanzarConjuro(e, personajeId, habilidadId, con));
+    return null;
+  }, [estado, cambiar, sinPermiso]);
+
   const espacio = useCallback((personajeId: string, nivel: number, delta: 1 | -1) => {
     const sin = sinPermiso({ personajeId });
     if (sin) return sin;
@@ -847,12 +871,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
+      anadirCompendio: anadirComp, lanzarConjuro: lanzar,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, edicion, condiciones, monedasCampana, datosCampana, herramientas],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

@@ -27,8 +27,12 @@ export const modsDe = (activos: Objeto[]): ModActivo[] =>
 export const modsEfectos = (p: Personaje): ModActivo[] =>
   (p.efectos ?? []).flatMap((ef) => ef.modificadores.map((m) => ({ ...m, origen: ef.nombre, objetoId: `efecto:${ef.id}` })));
 
-/** Todo lo que cambia la hoja de un personaje: sus objetos activos y sus efectos temporales. */
-export const modsPersonaje = (e: Estado, p: Personaje): ModActivo[] => [...modsDe(activosDe(e, p.id)), ...modsEfectos(p)];
+/** Modificadores permanentes de sus rasgos (dotes, raza…); `objetoId` lleva el id del rasgo con el prefijo «habilidad:». */
+export const modsHabilidades = (p: Personaje): ModActivo[] =>
+  (p.habilidades ?? []).flatMap((h) => (h.modificadores ?? []).map((m) => ({ ...m, origen: h.nombre, objetoId: `habilidad:${h.id}` })));
+
+/** Todo lo que cambia la hoja de un personaje: sus objetos activos, sus efectos temporales y sus rasgos. */
+export const modsPersonaje = (e: Estado, p: Personaje): ModActivo[] => [...modsDe(activosDe(e, p.id)), ...modsEfectos(p), ...modsHabilidades(p)];
 
 export type Fuente = { origen: string; valor: number; fijado?: boolean };
 
@@ -48,14 +52,25 @@ export function sumar(v: Valor, origen: string, n: number): Valor {
   return { ...v, total: v.total + n, fuentes: [...v.fuentes, { origen, valor: n }] };
 }
 
-/** Suma los modificadores «+X» de esos objetivos y después aplica el mayor «fija a X». */
+/**
+ * Suma los modificadores «+X» de esos objetivos y después aplica el mayor «fija a X». Los que tienen tope
+ * (`hasta`) van primero: el tope de 20 de una dote no lo agotan los objetos. Las ventajas y desventajas con
+ * `aplicaA` se marcan aquí.
+ */
 export function aplicar(v: Valor, mods: ModActivo[], objetivos: ObjetivoMod[]): Valor {
   let r = v;
   const de = mods.filter((m) => objetivos.includes(m.objetivo) && typeof m.valor === 'number');
-  for (const m of de.filter((x) => !x.fijar)) r = sumar(r, m.origen, m.valor!);
+  const sumas = de.filter((x) => !x.fijar).sort((a, b) => Number(b.hasta != null) - Number(a.hasta != null));
+  for (const m of sumas) r = sumar(r, m.origen, m.hasta != null && m.valor! > 0 ? Math.min(m.valor!, Math.max(0, m.hasta - r.total)) : m.valor!);
   const fijo = de.filter((x) => x.fijar).sort((a, b) => b.valor! - a.valor!)[0];
   if (fijo && fijo.valor! > r.total) {
     r = { ...r, total: fijo.valor!, fuentes: [...r.fuentes, { origen: fijo.origen, valor: fijo.valor!, fijado: true }] };
+  }
+  // Una ventaja o desventaja que apunta a estas tiradas se marca sola
+  for (const m of mods) {
+    if ((m.objetivo === 'ventaja' || m.objetivo === 'desventaja') && m.aplicaA?.some((x) => objetivos.includes(x))) {
+      r = marcar(r, m.objetivo === 'ventaja' ? 'vent' : 'desv', m.origen);
+    }
   }
   return r;
 }

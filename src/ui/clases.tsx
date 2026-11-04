@@ -1,5 +1,7 @@
 // Icono de cada clase de 5e, para la ficha y las columnas. Acepta femenino e inglés: «Maga», «Wizard».
 
+import { useState } from 'react';
+import EMBLEMAS from '../data/compendio/clases.json';
 import type { Personaje } from '../domain/tipos';
 import { ICONO_CLASE } from './iconosJuego';
 import { Icono } from './piezas';
@@ -24,6 +26,25 @@ export function IconoClase({ clase, tam = 16 }: { clase: string; tam?: number })
   const c = claseDe(clase);
   if (!c) return null;
   return <Icono d={ICONO_CLASE[c]} size={tam} className="icono-clase" />;
+}
+
+/** Emblema de una clase: el del compendio si ya está subido; si no, su icono de siempre. */
+function EmblemaClase({ clase }: { clase: string }) {
+  const [fallo, setFallo] = useState(false);
+  const c = claseDe(clase);
+  const url = c && (EMBLEMAS as { nombre: string; iconoUrl?: string }[]).find((x) => x.nombre === c)?.iconoUrl;
+  return (
+    <span className="ficha-emblema" title={clase}>
+      {url && !fallo ? <img src={url} alt={`Emblema de ${clase}`} onError={() => setFallo(true)} /> : c ? <Icono d={ICONO_CLASE[c]} className="icono-clase" /> : null}
+    </span>
+  );
+}
+
+/** Los emblemas de las clases de un personaje (uno por clase, sin repetir). */
+export function EmblemasClases({ clases }: { clases: Personaje['clases'] }) {
+  const unicas = [...new Set(clases.map((c) => c.clase))].filter(claseDe);
+  if (!unicas.length) return null;
+  return <div className="ficha-emblemas">{unicas.map((c) => <EmblemaClase key={c} clase={c} />)}</div>;
 }
 
 /** «🪄 Mago 3 / 🗡 Pícaro 2» */

@@ -16,20 +16,21 @@ import { useArrastre } from './arrastre';
 import { BotonConfiguracion } from './Configuracion';
 import { useEditorPersonaje } from './EditorPersonaje';
 import { useFiltros } from './filtrosCtx';
-import { UI } from './iconos';
+import { ICONOS, UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { BotonMenu, useCerrarFuera } from './Menu';
 import { HOGUERA, useDescanso } from './Descanso';
 import { fmt1, fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /** Pestañas de la barra, más «monedas», a la que se llega pulsando el tesoro. */
-export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'biblioteca' | 'bestiario' | 'crafteo' | 'despensa' | 'monedas';
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'crafteo' | 'despensa' | 'monedas';
 
 /** `herramienta`: la pestaña solo sale si la campaña la usa (domain/herramientas.ts). */
 export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string; herramienta?: IdHerramienta }[] = [
   { id: 'grupal', label: 'Grupal', titulo: 'Inventario grupal', d: UI.grupal },
   { id: 'individual', label: 'Individual', titulo: 'Inventarios individuales', d: UI.persona },
   { id: 'estadisticas', label: 'Estadísticas', d: UI.estadisticas, herramienta: 'estadisticas' },
+  { id: 'compendio', label: 'Compendio', d: ICONOS.book, herramienta: 'compendio' },
   { id: 'biblioteca', label: 'Biblioteca', titulo: 'Biblioteca de objetos', d: UI.biblioteca, herramienta: 'biblioteca' },
   { id: 'bestiario', label: 'Bestiario', d: UI.calavera, herramienta: 'bestiario' },
   // Crafteo vuelve cuando su pantalla esté hecha:

@@ -7,7 +7,7 @@ import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
 import { edicionDe, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import {
-  activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, sumar, valor, type Fuente, type ModActivo, type Valor,
+  activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
 import {
   bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
@@ -103,7 +103,7 @@ const magiaActiva = (o: Objeto) => !o.requiereSintonizacion || !!o.sintonizado;
 export function hoja(e: Estado, p: Personaje): Hoja {
   const nivel = nivelTotal(p);
   const activos = activosDe(e, p.id);
-  const mods = [...modsDe(activos), ...modsEfectos(p)];
+  const mods = [...modsDe(activos), ...modsEfectos(p), ...modsHabilidades(p)];
   const clase = datosClase(p.clases[0]?.clase ?? '');
   const tamano: Tamano = p.tamano ?? (RAZA_PEQUENA.test(p.raza) ? 'pequeño' : 'mediano');
   // Sin la regla del hambre en la campaña, nadie pasa hambre
@@ -250,7 +250,8 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     return v.total > 0 ? [{ nombre, metros: v.total, origen }] : [];
   };
   const sentidos = [
-    ...sentido('oscuridad', 'Visión en la oscuridad', RAZA_OSCURIDAD.test(p.raza) ? 18 : 0),
+    // Una raza del compendio trae su propia visión: no se deduce además del nombre
+    ...sentido('oscuridad', 'Visión en la oscuridad', RAZA_OSCURIDAD.test(p.raza) && !p.habilidades?.some((x) => x.compendioId?.startsWith('raza:')) ? 18 : 0),
     ...sentido('ciega', 'Vista ciega'), ...sentido('temblor', 'Sentido de la vibración'), ...sentido('verdadera', 'Visión verdadera'),
   ];
 
