@@ -18,13 +18,13 @@ import { claseCambio, desglose } from './desglose';
 import { ClasesConIcono, EmblemasClases } from './clases';
 import { BloqueEfectos } from './Efectos';
 import { DadosGolpe } from './DadosGolpe';
-import { useDescanso, HOGUERA } from './Descanso';
-import { EspaciosConjuro } from './Espacios';
+import { useDescanso } from './Descanso';
 import { ListaHabilidades } from './Habilidades';
 import { BotonMenu } from './Menu';
 import { useEditor } from './editorCtx';
 import { useEditorPersonaje } from './EditorPersonaje';
 import { UI, type ClaveIcono } from './iconos';
+import { ICONO_CONDICION, iconoDano, IconoLinea, LINEA } from './iconosFicha';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas';
@@ -54,7 +54,6 @@ const CARACTERISTICAS: [Caracteristica, string][] = [['fue', 'FUE'], ['des', 'DE
 
 const ESTRELLA = UI.estrella;
 
-const ALERTA = UI.alerta;
 /** [5e] Condiciones que perjudican; el resto se muestran como efectos favorables. */
 const CONDICION_MALA = /agotamiento|envenenad|asustad|cegad|aturdid|paralizad|derribad|apresad|incapacitad|petrificad|ensordecid|hechizad|inconsciente|restringid|maldit/i;
 
@@ -69,59 +68,68 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
   return (
     <section className="panel ficha" aria-label={`Ficha de ${p.nombre}`}>
       <Esquinas />
-      <button type="button" className="ibtn ficha-editar" aria-label={`Editar la ficha de ${p.nombre}`} title="Editar ficha" onClick={() => editorPj.editar(p)}>
-        <Icono d={UI.lapiz} />
-      </button>
-      <header>
-        <h1>{p.nombre}</h1>
-        <span className="ficha-sub">{p.raza}{p.trasfondo ? ` · Trasfondo: ${p.trasfondo}` : ''}</span>
-        <span className="ficha-nivel">Nivel {nivel} · <ClasesConIcono clases={p.clases} tam={17} /></span>
-        <div className="ficha-px" title={pxSig ? `Siguiente nivel con ${fmtNum(pxSig)} PX` : 'Nivel máximo'}>
-          <span>PX</span>
-          <div><div style={{ width: `${progreso * 100}%` }} /></div>
-          <span>{fmtNum(px)}{pxSig ? ` / ${fmtNum(pxSig)}` : ''}</span>
-        </div>
-      </header>
-
-      <EmblemasClases clases={p.clases} />
-      <PuntosDeGolpe p={p} h={h} avisar={avisar} />
-      <DadosGolpe p={p} avisar={avisar} />
-
-      <div className="stats">
-        {CARACTERISTICAS.map(([k, t]) => {
-          const v = h.car[k].total, m = h.mod[k];
-          return (
-            <div key={k} aria-label={`${t} ${v}, modificador ${conSigno(m)}`} title={desglose(h.car[k])}>
-              <span>{t}</span>
-              <b className={claseCambio(h.car[k])}>{v}</b>
-              <span style={{ color: v >= 12 ? '#9cc95e' : v < 10 ? '#e0883a' : 'var(--t-cfc3aa)' }}>{conSigno(m)}</span>
+      <div className="ficha-scroll">
+        <button type="button" className="fx-editar" aria-label={`Editar la ficha de ${p.nombre}`} title="Editar ficha" onClick={() => editorPj.editar(p)}>
+          <IconoLinea d={LINEA.lapiz} />
+        </button>
+        <header className="fx-cabecera">
+          <div className="fx-escudo" data-inicial={p.nombre.charAt(0)}><EmblemasClases clases={p.clases} /></div>
+          <div className="fx-identidad">
+            <h1>{p.nombre}</h1>
+            <p className="fx-origen">{p.raza}{p.trasfondo && <> · Trasfondo: <span>{p.trasfondo}</span></>}</p>
+            <p className="fx-nivel"><span>Nivel {nivel}</span><i>·</i><ClasesConIcono clases={p.clases} tam={14} /></p>
+            <div className="fx-px" title={pxSig ? `Siguiente nivel con ${fmtNum(pxSig)} PX` : 'Nivel máximo'}>
+              <div><span>PX</span><span>{fmtNum(px)}{pxSig ? ` / ${fmtNum(pxSig)}` : ''}</span></div>
+              <div className="fx-px-barra"><div style={{ width: `${progreso * 100}%` }} /></div>
             </div>
-          );
-        })}
-      </div>
+          </div>
+        </header>
 
-      <div className="derivados">
-        <div title={desglose(h.iniciativa)}><span>Iniciativa</span><b className={h.iniciativa.desv?.length ? 'desv' : ''}>{conSigno(h.iniciativa.total)}</b></div>
-        <div title={desglose(h.velocidad.caminar)}><span>Velocidad</span><b className={claseVel(h)}>{fmtKg(h.velocidad.caminar.total).replace(',0', '')} pies</b></div>
-        <div title={desglose(h.pasivas.percepcion)}><span>Percepción pas.</span><b>{h.pasivas.percepcion.total}</b></div>
-        <div title={h.conjuros ? desglose(h.conjuros.cd) : 'No lanza conjuros'}><span>CD conjuros</span><b>{h.conjuros?.cd.total ?? '—'}</b></div>
-        <div title={desglose(h.competencia)}><span>Competencia</span><b>{conSigno(h.competencia.total)}</b></div>
-      </div>
+        <PuntosDeGolpe p={p} h={h} avisar={avisar} />
+        <DadosGolpe p={p} avisar={avisar} />
 
-      <BloqueCondiciones p={p} h={h} />
-      <EspaciosConjuro p={p} avisar={avisar} />
-      <BloqueEfectos p={p} avisar={avisar} />
-      <div className="ficha-bloque">
-        <h3 className="titulo-sec">Resistencias</h3>
-        <div className="etiquetas">
-          {h.resistencias.length === 0 && !h.inmunidades.length && <span className="vacio">Ninguna</span>}
-          {h.resistencias.map((r) => <span key={r.texto} className="cond" title={r.origen}>{capital(r.texto)}</span>)}
-          {h.inmunidades.map((r) => <span key={r.texto} className="cond buena" title={r.origen}>Inmune: {r.texto}</span>)}
-          {h.vulnerabilidades.map((r) => <span key={r.texto} className="cond mala" title={r.origen}>Vulnerable: {r.texto}</span>)}
+        <div className="fx-seccion">
+          <h3 className="fx-titulo">Atributos y estadísticas</h3>
+          <div className="fx-atributos">
+            {CARACTERISTICAS.map(([k, t]) => {
+              const v = h.car[k].total, m = h.mod[k];
+              return (
+                <div key={k} aria-label={`${t} ${v}, modificador ${conSigno(m)}`} title={desglose(h.car[k])}>
+                  <span>{t}</span>
+                  <b className={claseCambio(h.car[k])}>{v}</b>
+                  <em className={m < 0 ? 'neg' : ''}>{conSigno(m)}</em>
+                </div>
+              );
+            })}
+          </div>
+          <div className="fx-derivados">
+            <div title={desglose(h.iniciativa)}><span>Iniciativa</span><b className={`verde ${h.iniciativa.desv?.length ? 'desv' : ''}`}>{conSigno(h.iniciativa.total)}</b></div>
+            <div title={desglose(h.velocidad.caminar)}><span>Velocidad</span><b className={`vel ${claseVel(h)}`}>{fmtKg(h.velocidad.caminar.total).replace(',0', '')} <small>pies</small></b></div>
+            <div title={h.conjuros ? desglose(h.conjuros.cd) : 'No lanza conjuros'}><span>CD Salv.</span><b>{h.conjuros?.cd.total ?? '—'}</b></div>
+            <div title={desglose(h.competencia)}><span>Competencia</span><b className="ambar">{conSigno(h.competencia.total)}</b></div>
+          </div>
+        </div>
+
+        <BloqueCondiciones p={p} h={h} />
+        <BloqueEfectos p={p} avisar={avisar} />
+        <div className="fx-seccion">
+          <h3 className="fx-titulo">Resistencias</h3>
+          <div className="fx-chips">
+            {h.resistencias.length === 0 && !h.inmunidades.length && <span className="vacio">Ninguna</span>}
+            {h.resistencias.map((r) => <EtiquetaDano key={r.texto} texto={capital(r.texto)} clave={r.texto} origen={r.origen} />)}
+            {h.inmunidades.map((r) => <EtiquetaDano key={r.texto} texto={`Inmune: ${r.texto}`} clave={r.texto} origen={r.origen} clase="inmune" />)}
+            {h.vulnerabilidades.map((r) => <EtiquetaDano key={r.texto} texto={`Vulnerable: ${r.texto}`} clave={r.texto} origen={r.origen} clase="vulnerable" />)}
+          </div>
         </div>
       </div>
     </section>
   );
+}
+
+/** Etiqueta de una resistencia, inmunidad o vulnerabilidad, con el icono y el color de su tipo de daño. */
+function EtiquetaDano({ texto, clave, origen, clase }: { texto: string; clave: string; origen?: string; clase?: string }) {
+  const { d, tipo } = iconoDano(clave);
+  return <span className={`fx-chip fx-dano ${clase ?? `dano-${tipo}`}`} title={origen}><IconoLinea d={d} className="fx-chip-ic" />{texto}</span>;
 }
 
 /**
@@ -138,35 +146,48 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
   const regla = (id: IdCondicion) => `${defCondicion(id).nombre} (${h.edicion}):\n· ${reglaDe(id, h.edicion).texto.join('\n· ')}`;
   const vacio = !p.condiciones.length && !nivel && !h.saciedad.efectos.length;
   return (
-    <div className="ficha-bloque">
-      <h3 className="titulo-sec cond-cab">
-        Condiciones
-        <span className="etq-edicion" title={`Reglas de ${nombreEdicion(h.edicion)}: se cambian en Ajustes`}>{h.edicion}</span>
-        <button type="button" className={`ibtn cond-editar ${editando ? 'on' : ''}`} aria-pressed={editando} title="Poner o quitar condiciones" aria-label="Poner o quitar condiciones" onClick={() => setEditando((x) => !x)}>
-          <Icono d={editando ? UI.check : UI.lapiz} size={14} />
-        </button>
-      </h3>
-      <div className="etiquetas">
+    <div className="fx-seccion">
+      <div className="fx-cab">
+        <i />
+        <h3>
+          Condiciones
+          <span className="etq-edicion" title={`Reglas de ${nombreEdicion(h.edicion)}: se cambian en Ajustes`}>{h.edicion}</span>
+        </h3>
+        <div>
+          <i />
+          <button type="button" className="fx-anadir" aria-pressed={editando} title="Poner o quitar condiciones" onClick={() => setEditando((x) => !x)}>
+            <IconoLinea d={editando ? LINEA.check : LINEA.mas} />{editando ? 'Listo' : 'Añadir'}
+          </button>
+        </div>
+      </div>
+      <div className="fx-chips">
         {vacio && <span className="vacio">Ninguna</span>}
         {h.saciedad.efectos.length > 0 && (
-          <span className="cond mala" title={h.saciedad.efectos.join(' · ')}><Icono d={ALERTA} size={14} />{h.saciedad.texto} ({p.saciedad}/7)</span>
+          <span className="fx-chip fx-cond" title={h.saciedad.efectos.join(' · ')}><IconoLinea d={LINEA.alerta} className="fx-chip-ic" />{h.saciedad.texto} ({p.saciedad}/7)</span>
         )}
         {nivel > 0 && (
-          <AyudaAgotamiento nivel={nivel} edicion={h.edicion} className={`cond mala agot-${nivel}`}>
-            <Icono d={ALERTA} size={14} />Agotamiento {nivel}{c.inmunes.some((x) => x.startsWith('Agotamiento')) ? ' (inmune)' : ''}
+          <AyudaAgotamiento nivel={nivel} edicion={h.edicion} className="fx-chip fx-cond">
+            <IconoLinea d={LINEA.alerta} className="fx-chip-ic" />Agotamiento {nivel}{c.inmunes.some((x) => x.startsWith('Agotamiento')) ? ' (inmune)' : ''}
           </AyudaAgotamiento>
         )}
         {IDS_CONDICION.filter((id) => tieneDnd.has(id)).map((id) => {
           const inmune = !c.activas.includes(id);
+          const nombre = defCondicion(id).nombre;
           return (
-            <span key={id} className={`cond ${inmune ? 'inmune' : 'mala'}`} title={inmune ? `${defCondicion(id).nombre}: no le afecta (inmune)` : regla(id)}>
-              <Icono d={ALERTA} size={14} />{defCondicion(id).nombre}{inmune ? ' (inmune)' : ''}
+            <span key={id} className={`fx-chip fx-cond ${inmune ? 'inmune' : ''}`} title={inmune ? `${nombre}: no le afecta (inmune)` : regla(id)}>
+              <IconoLinea d={ICONO_CONDICION[id]} className="fx-chip-ic" /><span className="fx-cond-n">{nombre}{inmune ? ' (inmune)' : ''}</span>
+              <button type="button" className="fx-chip-btn" aria-label={`Quitar ${nombre}`} onClick={() => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })}><IconoLinea d={LINEA.cruz} size={12} /></button>
             </span>
           );
         })}
         {otras.map((x) => {
           const mala = CONDICION_MALA.test(x);
-          return <span key={x} className={`cond ${mala ? 'mala' : 'buena'}`}><Icono d={mala ? ALERTA : ESTRELLA} size={14} />{x}</span>;
+          return (
+            <span key={x} className={`fx-chip ${mala ? 'fx-cond' : 'fx-efecto'}`}>
+              <IconoLinea d={mala ? LINEA.alerta : LINEA.estrella} className="fx-chip-ic" />{x}
+              <button type="button" className="fx-chip-btn" aria-label={`Quitar ${x}`} onClick={() => cambiarCondiciones(p.id, { condiciones: p.condiciones.filter((c2) => c2 !== x) })}><IconoLinea d={LINEA.cruz} size={12} /></button>
+            </span>
+          );
         })}
       </div>
       {editando && (
@@ -221,29 +242,38 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
     setCantidad('');
   };
   const pct = Math.max(0, Math.min(100, (h.pvActual / max) * 100));
+  // El selector solo cambia el número escrito: el daño o la curación los siguen aplicando los botones
+  const pasoCantidad = (d: 1 | -1) => { const v = n + d; setCantidad(v > 0 ? String(v) : ''); };
   return (
-    <div className="pv-ficha" title={desglose(h.pvMax)}>
-      <div className="pv-cab">
-        <span>Puntos de golpe</span>
-        <b className={h.pvActual === 0 ? 'cero' : pct <= 25 ? 'bajo' : ''}>
-          {h.pvActual}<small> / {max}</small>{temp > 0 && <em className="vida-temp-txt" title="PV temporales"> +{temp}</em>}
-        </b>
+    <div className="fx-pv" title={desglose(h.pvMax)}>
+      <h3 className="fx-titulo">Puntos de golpe</h3>
+      <div className="fx-pv-cifras">
+        <span className="fx-pv-temp" title="PV temporales"><i />+{temp} Temp</span>
+        <b className={h.pvActual === 0 ? 'cero' : pct <= 25 ? 'bajo' : ''}>{h.pvActual}<small><span>/</span>{max}</small></b>
       </div>
-      <BarraVida actual={h.pvActual} max={max} temp={temp} alto={10} etiqueta={`PV de ${p.nombre}`} />
-      <form className="pv-acciones" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
-        <button type="button" className="ibtn" aria-label="Quitar 1 PV" onClick={() => aplicar(-1, 1)}><Icono d={UI.menos} /></button>
-        <input type="number" min={0} inputMode="numeric" placeholder="Cantidad" aria-label="Cantidad de daño o curación" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
-        <button type="button" className="btn pv-dano" disabled={!n} onClick={() => aplicar(-1)}>Daño</button>
-        <button type="button" className="btn pv-cura" disabled={!n} onClick={() => aplicar(1)}>Curar</button>
-        <button type="button" className="btn vida-poner-temp" disabled={!n} title="Poner PV temporales (no se suman: se quedan los nuevos)" onClick={ponerTemp}>Temp.</button>
-        <button type="button" className="ibtn" aria-label="Sumar 1 PV" onClick={() => aplicar(1, 1)}><Icono d={UI.mas} /></button>
+      <div className="fx-pv-barra">
+        <button type="button" className="fx-pv-rapido menos" aria-label="Quitar 1 PV" title="Restar 1 PG" onClick={() => aplicar(-1, 1)}><IconoLinea d={LINEA.menos} /></button>
+        <BarraVida actual={h.pvActual} max={max} temp={temp} alto={14} etiqueta={`PV de ${p.nombre}`} />
+        <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PG" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>
+      </div>
+      <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
+        <div className="fx-cantidad">
+          <button type="button" aria-label="Bajar la cantidad" onClick={() => pasoCantidad(-1)}><IconoLinea d={LINEA.menos} size={16} /></button>
+          <input type="number" min={0} inputMode="numeric" placeholder="0" aria-label="Cantidad de daño o curación" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+          <button type="button" aria-label="Subir la cantidad" onClick={() => pasoCantidad(1)}><IconoLinea d={LINEA.mas} size={16} /></button>
+        </div>
+        <div className="fx-pv-botones">
+          <button type="button" className="dano" disabled={!n} onClick={() => aplicar(-1)}>Daño</button>
+          <button type="button" className="cura" disabled={!n} onClick={() => aplicar(1)}>Curar</button>
+          <button type="button" className="temp" disabled={!n} title="Poner PV temporales (no se suman: se quedan los nuevos)" onClick={ponerTemp}>Temp.</button>
+        </div>
       </form>
-      <div className="pv-descansos">
-        <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'corto', ids: [p.id] })} title="Una hora: gasta dados de golpe para curarte">
-          <Icono d={HOGUERA} size={14} />Descanso corto
+      <div className="fx-descansos">
+        <button type="button" onClick={() => descanso({ tipo: 'corto', ids: [p.id] })} title="Una hora: gasta dados de golpe para curarte">
+          <IconoLinea d={LINEA.tienda} />Descanso Corto
         </button>
-        <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'largo', ids: [p.id] })} title="Ocho horas: PV, dados de golpe, espacios y usos">
-          <Icono d={HOGUERA} size={14} />Descanso largo
+        <button type="button" onClick={() => descanso({ tipo: 'largo', ids: [p.id] })} title="Ocho horas: PV, dados de golpe, espacios y usos">
+          <IconoLinea d={LINEA.chispas} />Descanso Largo
         </button>
       </div>
     </div>

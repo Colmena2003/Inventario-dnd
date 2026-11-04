@@ -275,6 +275,25 @@ export function quitarEfecto(e: Estado, personajeId: string, efectoId: string): 
   return quitarEfectosSi(e, (p, x) => (p.id === personajeId && x.id === efectoId) || (!!enTodos && x.lanzamientoId === enTodos));
 }
 
+/**
+ * Cambia un efecto ya puesto sin crear otro: conserva su id y de qué lanzamiento viene, así que quitarlo y el
+ * paso del tiempo siguen igual. Si se renombra como otro que ya tiene, sustituye a ese [5e: no se suman]; si
+ * deja de subir tanto los PV máximos, no se queda con los PV de más.
+ */
+export function editarEfecto(e: Estado, personajeId: string, efectoId: string, cambios: PlantillaEfecto): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  const previo = p?.efectos?.find((x) => x.id === efectoId);
+  if (!p || !previo) return e;
+  const editado: EfectoTemporal = {
+    ...cambios, id: previo.id,
+    ...(previo.lanzadorId ? { lanzadorId: previo.lanzadorId } : {}), ...(previo.lanzamientoId ? { lanzamientoId: previo.lanzamientoId } : {}),
+  };
+  const efectos = (p.efectos ?? []).filter((x) => x.id === efectoId || x.nombre !== editado.nombre).map((x) => (x.id === efectoId ? editado : x));
+  const r = recortarPv({ ...e, personajes: e.personajes.map((x) => (x.id === personajeId ? { ...x, efectos } : x)) }, e);
+  if (!subePvMax(previo)) return r;
+  return { ...r, personajes: r.personajes.map((x) => (x.id === personajeId ? { ...x, pvActual: Math.min(x.pvActual, hoja(r, x).pvMax.total) } : x)) };
+}
+
 /** Lo que se está concentrando ese personaje: efectos suyos en cualquiera y los antiguos que lleva encima sin lanzador. */
 const seConcentra = (lanzadorId: string) => (p: Personaje, ef: EfectoTemporal) =>
   !!ef.concentracion && (ef.lanzadorId ?? p.id) === lanzadorId;

@@ -33,7 +33,7 @@ import {
 } from '../domain/reglas';
 import { aplicarMonedas, cambiarMonedasCampana as cambiarMonedasCampanaRegla, type Cambio, type ClaveMoneda, type ResultadoMonedas } from '../domain/monedas';
 import {
-  aplicarEfecto, aplicarUso, pasarTiempo, prepararUso, quitarEfecto,
+  aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, prepararUso, quitarEfecto,
   type ResultadoPlan,
 } from '../domain/uso';
 import type { Criatura, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque } from '../domain/tipos';
@@ -179,6 +179,7 @@ interface Cofre {
   /** Lanza un conjuro: gasta el espacio, tira los dados y aplica lo que hace. `tras` acaba cuando se ha tirado todo. */
   lanzarHechizo: (eleccion: EleccionLanzamiento) => { ok: true; texto: string; tras: Promise<void> } | { ok: false; motivo: string };
   aplicarEfecto: (ids: string[], efecto: PlantillaEfecto) => void;
+  editarEfecto: (personajeId: string, efectoId: string, cambios: PlantillaEfecto) => void;
   quitarEfecto: (personajeId: string, efectoId: string) => void;
   /** Pasa el tiempo de juego para toda la party; devuelve los efectos que se acaban. */
   pasarTiempo: (segundos: number) => string[];
@@ -684,6 +685,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   // El id se decide una vez, para que repetir el cambio (sincronización) dé siempre lo mismo
   const efecto = useCallback((ids: string[], ef: PlantillaEfecto) => { const conId = { ...ef, id: nuevoId('ef') }; cambiar((e) => aplicarEfecto(e, ids, conId)); }, [cambiar]);
+  const editarEf = useCallback((personajeId: string, efectoId: string, cambios: PlantillaEfecto) => cambiar((e) => editarEfecto(e, personajeId, efectoId, cambios)), [cambiar]);
   const quitar = useCallback((personajeId: string, efectoId: string) => cambiar((e) => quitarEfecto(e, personajeId, efectoId)), [cambiar]);
 
   const tiempo = useCallback((segundos: number) => {
@@ -894,7 +896,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     () => ({
       estado, actor, rol, setRol, sinPermiso, pedir, resolverPeticion: resolverPet, cancelarPeticion: cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto,
       eliminarObjeto: eliminar, usar, comer, cambiarSaciedad: saciedad, descansar, aplicarEfecto: efecto,
-      quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, fijarPvTemporales: pvTemp, gastarEspacio: espacio, gastarDadoGolpe: dadoGolpe, ordenar,
+      editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, fijarPvTemporales: pvTemp, gastarEspacio: espacio, gastarDadoGolpe: dadoGolpe, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,

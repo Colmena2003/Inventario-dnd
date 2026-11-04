@@ -4,7 +4,7 @@ import { estadoInicial } from '../data/semilla';
 import { hoja } from './hoja';
 import { cambiarPv, eliminarPersonaje, fijarPvTemporales, guardarPersonaje, personajeVacio, validarPersonaje } from './personajes';
 import {
-  aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, EFECTOS_COMUNES, HORA, pasarTiempo, prepararRecarga, prepararUso,
+  aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, editarEfecto, EFECTOS_COMUNES, HORA, pasarTiempo, prepararRecarga, prepararUso,
   quitarEfecto, RONDA, textoDuracion, tirar,
 } from './uso';
 import type { Estado } from './tipos';
@@ -102,6 +102,43 @@ describe('efectos temporales', () => {
     expect(pj('brom', e1).efectos).toHaveLength(1);
     const e2 = quitarEfecto(e1, 'brom', pj('brom', e1).efectos![0].id);
     expect(pj('brom', e2).efectos).toHaveLength(0);
+  });
+  describe('editar un efecto ya puesto', () => {
+    const ayuda = { nombre: 'Ayuda', duracion: { tipo: 'tiempo' as const, segundos: 8 * HORA }, modificadores: [{ objetivo: 'pvMax' as const, valor: 5 }] };
+    it('lo cambia sin duplicarlo y conserva su id', () => {
+      const e1 = aplicarEfecto(e0, ['brom'], escudo);
+      const { id } = pj('brom', e1).efectos![0];
+      const e2 = editarEfecto(e1, 'brom', id, { ...escudo, nombre: 'Escudo mayor', duracion: { tipo: 'tiempo', segundos: HORA } });
+      expect(pj('brom', e2).efectos).toHaveLength(1);
+      expect(pj('brom', e2).efectos![0]).toMatchObject({ id, nombre: 'Escudo mayor', duracion: { segundos: HORA } });
+    });
+    it('sus nuevos modificadores cambian la hoja', () => {
+      const ca = hoja(e0, pj('brom')).ca.total;
+      const e1 = aplicarEfecto(e0, ['brom'], escudo);
+      const e2 = editarEfecto(e1, 'brom', pj('brom', e1).efectos![0].id, { ...escudo, modificadores: [] });
+      expect(hoja(e2, pj('brom', e2)).ca.total).toBe(ca);
+    });
+    it('no toca el mismo efecto de otro personaje ni olvida de qué lanzamiento viene', () => {
+      const e1 = aplicarEfecto(e0, ['brom', 'nerys'], { ...escudo, id: 'ef-x', lanzadorId: 'nerys', lanzamientoId: 'lz-1', concentracion: true });
+      const e2 = editarEfecto(e1, 'brom', pj('brom', e1).efectos![0].id, { ...escudo, nombre: 'Otro' });
+      expect(pj('nerys', e2).efectos![0].nombre).toBe(escudo.nombre);
+      expect(pj('brom', e2).efectos![0]).toMatchObject({ nombre: 'Otro', lanzadorId: 'nerys', lanzamientoId: 'lz-1' });
+    });
+    it('renombrado como otro que ya tiene, lo sustituye en vez de sumarse', () => {
+      const e1 = aplicarEfecto(aplicarEfecto(e0, ['brom'], escudo), ['brom'], ayuda);
+      const e2 = editarEfecto(e1, 'brom', pj('brom', e1).efectos![1].id, { ...ayuda, nombre: escudo.nombre });
+      expect(pj('brom', e2).efectos!.map((x) => x.nombre)).toEqual([escudo.nombre]);
+    });
+    it('si baja los PV máximos que daba, no se queda con los PV de más', () => {
+      const e1 = aplicarEfecto(e0, ['brom'], ayuda);
+      const max = hoja(e1, pj('brom', e1)).pvMax.total;
+      const lleno = { ...e1, personajes: e1.personajes.map((x) => (x.id === 'brom' ? { ...x, pvActual: max } : x)) };
+      const e2 = editarEfecto(lleno, 'brom', pj('brom', lleno).efectos![0].id, { ...ayuda, modificadores: [] });
+      expect(pj('brom', e2).pvActual).toBe(max - 5);
+    });
+    it('si el efecto ya no está, no cambia nada', () => {
+      expect(editarEfecto(e0, 'brom', 'no-existe', escudo)).toBe(e0);
+    });
   });
   it('fijar FUE 21 sube la carga máxima', () => {
     const fuerza = EFECTOS_COMUNES.find((x) => x.nombre === 'Fuerza de gigante de colina')!;

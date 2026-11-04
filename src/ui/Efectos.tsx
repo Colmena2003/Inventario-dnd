@@ -3,13 +3,14 @@
 
 import { useState } from 'react';
 import { describirMod } from '../domain/describir';
-import type { Duracion, Personaje, PlantillaEfecto } from '../domain/tipos';
+import type { Duracion, EfectoTemporal, Personaje, PlantillaEfecto } from '../domain/tipos';
 import { EFECTOS_COMUNES, HORA, MINUTO, RONDA, textoDuracion } from '../domain/uso';
 import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { CamposDuracion, Campo, EditorModificadores, Seccion } from './EditorObjeto';
 import { UI } from './iconos';
+import { iconoEfecto, IconoLinea, LINEA } from './iconosFicha';
 import { Esquinas, Icono } from './piezas';
 import { primerNombre } from '../domain/reglas';
 
@@ -21,7 +22,8 @@ const resumen = (ef: PlantillaEfecto) =>
 
 export function BloqueEfectos({ p, avisar }: { p: Personaje; avisar: (texto: string, error?: boolean) => void }) {
   const { quitarEfecto, pasarTiempo } = useCofre();
-  const [dialogo, setDialogo] = useState(false);
+  // null: cerrado · 'nuevo': añadir · un efecto: editarlo
+  const [dialogo, setDialogo] = useState<'nuevo' | EfectoTemporal | null>(null);
   const efectos = p.efectos ?? [];
 
   const pasar = (t: string, s: number) => {
@@ -30,36 +32,50 @@ export function BloqueEfectos({ p, avisar }: { p: Personaje; avisar: (texto: str
   };
 
   return (
-    <div className="ficha-bloque">
-      <h3 className="titulo-sec">Efectos activos</h3>
-      <div className="etiquetas">
+    <div className="fx-seccion">
+      <div className="fx-cab">
+        <i />
+        <h3>Efectos activos</h3>
+        <div>
+          <i />
+          <button type="button" className="fx-anadir" onClick={() => setDialogo('nuevo')}><IconoLinea d={LINEA.mas} />Añadir</button>
+        </div>
+      </div>
+      <div className="fx-tiempo" role="group" aria-label="Pasar el tiempo de juego" title="Baja la duración de los efectos de toda la party. El hambre baja con «Pasa el tiempo» de la despensa.">
+        <span>Pasa:</span>
+        <div>{PASOS.map(([t, s]) => <button key={t} type="button" onClick={() => pasar(t, s)}>{t}</button>)}</div>
+      </div>
+      <div className="fx-chips">
         {efectos.length === 0 && <span className="vacio">Ninguno</span>}
-        {efectos.map((ef) => (
-          <span key={ef.id} className="cond buena efecto" title={resumen(ef)}>
-            {ef.concentracion && <span className="conc" aria-label="Concentración">◆</span>}
-            {ef.nombre}
-            <span className="efecto-t">{textoDuracion(ef.duracion)}</span>
-            <button type="button" aria-label={`Quitar ${ef.nombre}`} onClick={() => { quitarEfecto(p.id, ef.id); avisar(`${ef.nombre}: quitado`); }}>
-              <Icono d={UI.cruz} size={12} />
-            </button>
-          </span>
-        ))}
-        <button type="button" className="chip chip-i efecto-anadir" onClick={() => setDialogo(true)}><Icono d={UI.mas} />Añadir</button>
+        {efectos.map((ef) => {
+          const ic = iconoEfecto(ef.nombre);
+          return (
+            <span key={ef.id} className={`fx-chip fx-efecto ${ic.ambar ? 'ambar' : ''}`} title={resumen(ef)}>
+              <IconoLinea d={ic.d} size={12} className="fx-chip-ic" />
+              {ef.concentracion && <span className="fx-conc" aria-label="Concentración">◆</span>}
+              <span className="fx-efecto-n">{ef.nombre}</span>
+              <span className="fx-efecto-t">{textoDuracion(ef.duracion)}</span>
+              <button type="button" className="fx-chip-btn" aria-label={`Editar ${ef.nombre}`} title="Editar efecto" onClick={() => setDialogo(ef)}>
+                <IconoLinea d={LINEA.lapiz} size={11} />
+              </button>
+              <button type="button" className="fx-chip-btn" aria-label={`Quitar ${ef.nombre}`} title="Quitar efecto" onClick={() => { quitarEfecto(p.id, ef.id); avisar(`${ef.nombre}: quitado`); }}>
+                <IconoLinea d={LINEA.cruz} size={12} />
+              </button>
+            </span>
+          );
+        })}
       </div>
-      <div className="pasa-tiempo" role="group" aria-label="Pasar el tiempo de juego" title="Baja la duración de los efectos de toda la party. El hambre baja con «Pasa el tiempo» de la despensa.">
-        <span>Pasa</span>
-        {PASOS.map(([t, s]) => <button key={t} type="button" className="chip" onClick={() => pasar(t, s)}>{t}</button>)}
-      </div>
-      {dialogo && <DialogoEfecto p={p} onCerrar={() => setDialogo(false)} avisar={avisar} />}
+      {dialogo && <DialogoEfecto key={dialogo === 'nuevo' ? 'nuevo' : dialogo.id} p={p} editando={dialogo === 'nuevo' ? undefined : dialogo} onCerrar={() => setDialogo(null)} avisar={avisar} />}
     </div>
   );
 }
 
 const DURACION_DEFECTO: Duracion = { tipo: 'tiempo', segundos: MINUTO };
 
-function DialogoEfecto({ p, onCerrar, avisar }: { p: Personaje; onCerrar: () => void; avisar: (texto: string, error?: boolean) => void }) {
-  const { estado, aplicarEfecto } = useCofre();
-  const [ef, setEf] = useState<PlantillaEfecto>({ nombre: '', duracion: DURACION_DEFECTO, modificadores: [] });
+/** Añade un efecto nuevo o, con `editando`, cambia ese en el personaje que lo tiene. */
+function DialogoEfecto({ p, editando, onCerrar, avisar }: { p: Personaje; editando?: EfectoTemporal; onCerrar: () => void; avisar: (texto: string, error?: boolean) => void }) {
+  const { estado, aplicarEfecto, editarEfecto } = useCofre();
+  const [ef, setEf] = useState<PlantillaEfecto>(() => (editando ? { ...editando, modificadores: editando.modificadores.map((m) => ({ ...m })) } : { nombre: '', duracion: DURACION_DEFECTO, modificadores: [] }));
   const [quienes, setQuienes] = useState<string[]>([p.id]);
   const [error, setError] = useState<string | null>(null);
   useEscape(onCerrar);
@@ -68,6 +84,12 @@ function DialogoEfecto({ p, onCerrar, avisar }: { p: Personaje; onCerrar: () => 
 
   const aplicar = () => {
     if (!ef.nombre.trim()) { setError('Ponle un nombre'); return; }
+    if (editando) {
+      editarEfecto(p.id, editando.id, { ...ef, nombre: ef.nombre.trim() });
+      avisar(`${ef.nombre.trim()} (${textoDuracion(ef.duracion)}): cambios guardados`);
+      onCerrar();
+      return;
+    }
     if (!quienes.length) { setError('Elige a quién se aplica'); return; }
     aplicarEfecto(quienes, { ...ef, nombre: ef.nombre.trim() });
     const nombres = estado.personajes.filter((x) => quienes.includes(x.id)).map((x) => primerNombre(x.nombre));
@@ -81,7 +103,7 @@ function DialogoEfecto({ p, onCerrar, avisar }: { p: Personaje; onCerrar: () => 
       <section role="dialog" aria-modal="true" aria-labelledby="ef-t" className="panel editor dialogo-efecto">
         <Esquinas />
         <header className="ed-cab">
-          <h2 id="ef-t">Añadir efecto temporal</h2>
+          <h2 id="ef-t">{editando ? `Editar efecto de ${primerNombre(p.nombre)}` : 'Añadir efecto temporal'}</h2>
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
         <form className="ed-form" onSubmit={(e) => { e.preventDefault(); aplicar(); }}>
@@ -103,22 +125,24 @@ function DialogoEfecto({ p, onCerrar, avisar }: { p: Personaje; onCerrar: () => 
             </label>
             <EditorModificadores lista={ef.modificadores} onLista={(modificadores) => cambiar({ modificadores })} ayuda="Qué cambia mientras dura. Los bonos con dados (Bendecir: +1d4) van como nota." />
           </Seccion>
-          <Seccion titulo="A quién">
-            <div className="chips" style={{ gridColumn: 'span 8' }}>
-              {estado.personajes.map((x) => (
-                <button key={x.id} type="button" role="checkbox" aria-checked={quienes.includes(x.id)} className={`chip ${quienes.includes(x.id) ? 'on' : ''}`} style={{ borderColor: quienes.includes(x.id) ? x.color : undefined }} onClick={() => alternar(x.id)}>
-                  {x.nombre}
-                </button>
-              ))}
-            </div>
-          </Seccion>
+          {!editando && (
+            <Seccion titulo="A quién">
+              <div className="chips" style={{ gridColumn: 'span 8' }}>
+                {estado.personajes.map((x) => (
+                  <button key={x.id} type="button" role="checkbox" aria-checked={quienes.includes(x.id)} className={`chip ${quienes.includes(x.id) ? 'on' : ''}`} style={{ borderColor: quienes.includes(x.id) ? x.color : undefined }} onClick={() => alternar(x.id)}>
+                    {x.nombre}
+                  </button>
+                ))}
+              </div>
+            </Seccion>
+          )}
           <button type="submit" hidden />
         </form>
         <footer className="ed-pie">
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" onClick={aplicar}>Aplicar efecto</button>
+          <button type="button" className="btn pri" onClick={aplicar}>{editando ? 'Guardar cambios' : 'Aplicar efecto'}</button>
         </footer>
       </section>
     </Capa>

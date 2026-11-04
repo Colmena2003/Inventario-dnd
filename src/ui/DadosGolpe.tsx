@@ -10,31 +10,30 @@ export function DadosGolpe({ p, avisar }: { p: Personaje; avisar: (texto: string
   const grupos = dadosGolpeDe(p);
   if (!grupos.length) return null;
   return (
-    <div className="ficha-bloque dg-bloque">
-      <h3 className="titulo-sec">Dados de golpe</h3>
-      <div className="esp-lista">
-        {grupos.map((g) => {
-          const quedan = g.total - g.usados;
-          return (
-            <div className="esp-fila" key={g.caras}>
-              <span className="esp-nivel">d{g.caras}</span>
-              <span className="esp-rombos" role="group" aria-label={`Dados de golpe d${g.caras}: quedan ${quedan} de ${g.total}`}>
-                {Array.from({ length: g.total }, (_, i) => {
-                  const lleno = i < quedan;
-                  return (
-                    <button
-                      key={i} type="button" className={`esp-rombo dg-rombo ${lleno ? 'lleno' : ''}`}
-                      aria-label={lleno ? `Gastar un d${g.caras}` : `Recuperar un d${g.caras}`}
-                      onClick={() => { const m = gastarDadoGolpe(p.id, g.caras, lleno ? 1 : -1); if (m) avisar(m, true); }}
-                    />
-                  );
-                })}
-              </span>
-              <span className="esp-quedan">{quedan}/{g.total}</span>
-            </div>
-          );
-        })}
-      </div>
+    <div className="fx-seccion">
+      <h3 className="fx-titulo">Dados de golpe</h3>
+      {grupos.map((g) => {
+        const quedan = g.total - g.usados;
+        return (
+          <div className="fx-dg" key={g.caras}>
+            <span className="fx-dg-tipo">d{g.caras}:</span>
+            <span className="fx-rombos" role="group" aria-label={`Dados de golpe d${g.caras}: quedan ${quedan} de ${g.total}`}>
+              {Array.from({ length: g.total }, (_, i) => {
+                const lleno = i < quedan;
+                return (
+                  <button
+                    key={i} type="button" className={`fx-rombo ${lleno ? 'lleno' : ''}`}
+                    aria-label={lleno ? `Gastar un d${g.caras}` : `Recuperar un d${g.caras}`}
+                    title={lleno ? 'Gastar dado de golpe' : 'Recuperar dado'}
+                    onClick={() => { const m = gastarDadoGolpe(p.id, g.caras, lleno ? 1 : -1); if (m) avisar(m, true); }}
+                  />
+                );
+              })}
+            </span>
+            <span className="fx-dg-quedan"><b>{quedan}</b> / {g.total} <small>(disp.)</small></span>
+          </div>
+        );
+      })}
     </div>
   );
 }

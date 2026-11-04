@@ -16,9 +16,6 @@
 .reglas-partida footer { padding-top: 10px; border-top: 1px solid var(--t-2c2419); font-size: 14px; color: var(--texto-3); }
 
 /* Ficha: bloque de condiciones */
-.cond-cab .etq-edicion { font-size: 11px; }
-.cond-editar { width: 26px; height: 26px; }
-.cond-editar.on { border-color: var(--oro); color: var(--oro-claro); }
 .cond.inmune { border-style: dashed; color: var(--texto-3); text-decoration: line-through; }
 .cond[title] { cursor: help; }
 .cond-editor { margin-top: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--t-2c2419); border-radius: 4px; background: var(--t-0b0907); }

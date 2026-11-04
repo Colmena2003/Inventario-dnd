@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04i',
+    titulo: 'Ficha de personaje renovada',
+    cambios: [
+      { tipo: 'cambio', texto: 'La columna izquierda de Individual estrena diseño: emblema junto al nombre, tarjeta de puntos de golpe, atributos en tarjetas y etiquetas con icono para condiciones, efectos y resistencias.' },
+      { tipo: 'nuevo', texto: 'Ya puedes editar un efecto activo después de ponerlo: pulsa su lápiz, cambia lo que quieras y guarda. No se duplica.' },
+      { tipo: 'nuevo', texto: 'Las condiciones se pueden quitar directamente con la X de su etiqueta, y la cantidad de daño o curación se sube y se baja con − y +.' },
+      { tipo: 'quitado', texto: 'Los espacios de conjuro y la Percepción pasiva ya no se ven en esta columna. Los datos siguen guardados y los conjuros siguen gastando sus espacios.' },
+    ],
+  },
+  {
     id: '2026-11-04h',
     titulo: 'Alcance sin duplicados',
     cambios: [

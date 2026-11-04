@@ -94,8 +94,6 @@
 .clases-icono>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .clases-sep{color:var(--texto-3);margin:0 3px}
 .col-sub-linea{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
-.ficha-nivel .clases-icono{vertical-align:-2px}
-.ficha-nivel .icono-clase{stroke-width:1.7}
 .ficha svg .icono-clase{stroke-width:1.5}
 .agresiva{--act: #e0534d;--act-g: rgba(224, 83, 77, .28)}
 .no-agresiva{--act: #9cc95e;--act-g: rgba(156, 201, 94, .24)}
