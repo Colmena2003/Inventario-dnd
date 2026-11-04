@@ -7,19 +7,18 @@ import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, typ
 import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, HABILIDADES, PROPIEDADES } from '../domain/catalogo';
 import {
-  CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, mejoraDeDote, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
+  cap, CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, mejoraDeDote, opcionesColumna, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type FiltrosColumna,
 } from '../domain/compendio';
 import { CLASE_INGLES } from '../domain/compendioEfectos';
 import { opcionesLanzamiento } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
-import type { FiltroEdicion } from '../domain/ediciones';
 import { tipoAccion } from '../domain/habilidades';
 import { primerNombre } from '../domain/reglas';
 import { motivoSinPermiso } from '../domain/roles';
 import type { Caracteristica, Habilidad, Modificador, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
-import { EtiquetaEdicion, SelectorEdicion } from './Edicion';
+import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI } from './iconos';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
@@ -46,18 +45,22 @@ const PORTADA: Record<CategoriaCompendio, string> = {
 };
 const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', arma: 'Arma', armadura: 'Armadura' };
 
-/** Las columnas propias de cada categoría: título y ancho (CSS grid). */
-const COLUMNAS: Record<CategoriaCompendio, { t: string; ancho: string; titulo?: string }[]> = {
-  conjuro: [{ t: 'Nv', ancho: '36px', titulo: 'Nivel (T: truco)' }, { t: 'Tiempo', ancho: '56px' }, { t: 'Escuela', ancho: '112px' }, { t: 'Conc.', ancho: '44px', titulo: 'Concentración' }, { t: 'Alcance', ancho: '70px' }],
-  dote: [{ t: 'Prerrequisito', ancho: '240px' }, { t: 'Mejora', ancho: '124px' }],
-  raza: [{ t: 'Raza base', ancho: '120px' }, { t: 'Tamaño', ancho: '84px' }, { t: 'Velocidad', ancho: '80px' }, { t: 'Visión', ancho: '60px', titulo: 'Visión en la oscuridad' }],
-  clase: [{ t: 'Dado', ancho: '60px', titulo: 'Dado de golpe' }, { t: 'Principal', ancho: '80px', titulo: 'Característica principal' }, { t: 'Salvaciones', ancho: '110px' }],
-  arma: [{ t: 'Daño', ancho: '130px' }, { t: 'Tipo', ancho: '76px' }, { t: 'Propiedades', ancho: '180px' }],
-  armadura: [{ t: 'CA', ancho: '50px' }, { t: 'Tipo', ancho: '76px' }, { t: 'Peso', ancho: '70px' }, { t: 'Valor', ancho: '70px' }],
+interface Columna { id: string; t: string; ancho: string; titulo?: string }
+
+/** La edición va en todas las categorías; su ancho está en la rejilla (compendio.css). */
+const COL_EDICION: Columna = { id: 'ed', t: 'Ed.', ancho: '', titulo: 'Edición' };
+
+/** Las columnas propias de cada categoría: el id con el que filtra el dominio, título y ancho (CSS grid). */
+const COLUMNAS: Record<CategoriaCompendio, Columna[]> = {
+  conjuro: [{ id: 'nivel', t: 'Nv', ancho: '52px', titulo: 'Nivel' }, { id: 'tiempo', t: 'Tiempo', ancho: '84px' }, { id: 'escuela', t: 'Escuela', ancho: '112px' }, { id: 'conc', t: 'Conc.', ancho: '70px', titulo: 'Concentración' }, { id: 'alcance', t: 'Alcance', ancho: '92px' }],
+  dote: [{ id: 'prerrequisito', t: 'Prerrequisito', ancho: '240px' }, { id: 'mejora', t: 'Mejora', ancho: '124px' }],
+  raza: [{ id: 'base', t: 'Raza base', ancho: '120px' }, { id: 'tamano', t: 'Tamaño', ancho: '92px' }, { id: 'velocidad', t: 'Velocidad', ancho: '104px' }, { id: 'vision', t: 'Visión', ancho: '80px', titulo: 'Visión en la oscuridad' }],
+  clase: [{ id: 'dado', t: 'Dado', ancho: '72px', titulo: 'Dado de golpe' }, { id: 'principal', t: 'Principal', ancho: '104px', titulo: 'Característica principal' }, { id: 'salvaciones', t: 'Salvaciones', ancho: '124px' }],
+  arma: [{ id: 'dano', t: 'Daño', ancho: '130px' }, { id: 'tipo', t: 'Tipo', ancho: '76px' }, { id: 'propiedades', t: 'Propiedades', ancho: '180px' }],
+  armadura: [{ id: 'ca', t: 'CA', ancho: '58px' }, { id: 'tipo', t: 'Tipo', ancho: '76px' }, { id: 'peso', t: 'Peso', ancho: '72px' }, { id: 'valor', t: 'Valor', ancho: '76px' }],
 };
 
 const nada = <span className="comp-nulo">—</span>;
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const salvacionesDe = (cs: Caracteristica[]) => cs.map((c) => ABREV_CAR[c]).join(' · ');
 
 /** Las celdas de una fila, en el orden de COLUMNAS. */
@@ -119,16 +122,52 @@ function BotonFijar({ x, fijada, onFijar, conTexto }: { x: EntradaCompendio; fij
   );
 }
 
+/** El título de una columna con su botón de filtro. */
+function TituloColumna({ c, opciones, marcadas, abierto, aLaDerecha, onAbrir, onCambio }: {
+  c: Columna; opciones: string[]; marcadas: string[]; abierto: boolean; aLaDerecha: boolean; onAbrir: () => void; onCambio: (v: string[]) => void;
+}) {
+  const nombre = c.titulo ?? c.t;
+  const activo = marcadas.length > 0;
+  return (
+    <span className="comp-col" title={nombre}>
+      {c.t}
+      <span className="comp-col-filtro">
+        <button type="button" className={`comp-col-btn ${activo ? 'on' : ''}`} aria-expanded={abierto} aria-label={`Filtrar por ${nombre}${activo ? ` (${marcadas.length} marcadas)` : ''}`} onClick={onAbrir}>
+          <Icono d={UI.filtro} size={13} />
+        </button>
+        {abierto && (
+          <div className={`comp-col-menu ${aLaDerecha ? 'der' : ''}`} role="group" aria-label={`Filtrar por ${nombre}`}>
+            <div className="comp-col-menu-cab">
+              <b>{nombre}</b>
+              {activo && <button type="button" onClick={() => onCambio([])}>Quitar</button>}
+            </div>
+            <ul>
+              {opciones.map((o) => (
+                <li key={o}>
+                  <label>
+                    <input type="checkbox" checked={marcadas.includes(o)} onChange={(e) => onCambio(e.target.checked ? [...marcadas, o] : marcadas.filter((m) => m !== o))} />
+                    {c.id === 'tiempo' ? <CosteConIcono coste={o} tam={18} /> : o}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </span>
+    </span>
+  );
+}
+
 export function Compendio({ personajeActivo }: { personajeActivo: string | null }) {
   const { estado, rol } = useCofre();
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
   const [error, setError] = useState(false);
-  // Empieza con las dos: con la edición de la campaña, una mesa de 2024 lo abriría vacío (de momento todo es 2014)
-  const [edicion, setEdicion] = useState<FiltroEdicion>('todas');
   const [categoria, setCategoria] = useState<CategoriaCompendio | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [clase, setClase] = useState<string | null>(null);
-  const [nivel, setNivel] = useState<number | null>(null);
+  // La edición empieza sin marcar: con la de la campaña, una mesa de 2024 lo abriría vacío (de momento todo es 2014)
+  const [filtros, setFiltros] = useState<FiltrosColumna>({});
+  const [menu, setMenu] = useState<string | null>(null);
   const [elegida, setElegida] = useState<EntradaCompendio | null>(null);
   const [fijados, setFijados] = useState<string[]>(leerFijados);
   // Solo lo usa el DM: un jugador añade siempre a su personaje
@@ -141,19 +180,42 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
     return () => { vivo = false; };
   }, []);
 
+  // El menú de una columna se cierra al pulsar fuera o con Escape, y Escape devuelve el foco a su botón
+  useEffect(() => {
+    if (!menu) return;
+    const fuera = (e: PointerEvent) => { if (!(e.target as Element).closest?.('.comp-col-filtro')) setMenu(null); };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      document.activeElement?.closest('.comp-col-filtro')?.querySelector('button')?.focus();
+      setMenu(null);
+    };
+    document.addEventListener('pointerdown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('pointerdown', fuera); document.removeEventListener('keydown', tecla); };
+  }, [menu]);
+
   const esConjuro = categoria === 'conjuro';
   const visibles = useMemo(
-    () => (categoria ? filtrarCompendio(lista ?? [], { texto, edicion, categoria, clase: esConjuro ? clase : null, nivel: esConjuro ? nivel : null }) : []),
-    [lista, texto, edicion, categoria, clase, nivel, esConjuro],
+    () => (categoria ? filtrarCompendio(lista ?? [], { texto, categoria, clase: esConjuro ? clase : null, columnas: filtros }) : []),
+    [lista, texto, categoria, clase, filtros, esConjuro],
   );
+  const deCategoria = useMemo(() => (lista ?? []).filter((x) => x.categoria === categoria), [lista, categoria]);
+  const hayFiltros = Object.values(filtros).some((v) => v.length > 0);
   const porId = useMemo(() => new Map((lista ?? []).map((x) => [x.id, x])), [lista]);
   const cuantas = useMemo(() => {
     const r: Partial<Record<CategoriaCompendio, number>> = {};
     for (const x of lista ?? []) r[x.categoria] = (r[x.categoria] ?? 0) + 1;
     return r;
   }, [lista]);
-  const niveles = useMemo(() => [...new Set((lista ?? []).flatMap((x) => (x.categoria === 'conjuro' ? [x.conjuro.nivel] : [])))].sort((a, b) => a - b), [lista]);
   const entradasFijadas = fijados.flatMap((id) => porId.get(id) ?? []);
+
+  // Cada categoría tiene sus columnas; la edición es común y se conserva
+  const elegirCategoria = (c: CategoriaCompendio) => {
+    if (c === categoria) return;
+    setCategoria(c);
+    setFiltros(({ ed }): FiltrosColumna => (ed ? { ed } : {}));
+    setMenu(null);
+  };
 
   const fijar = (id: string) => setFijados((l) => {
     const r = l.includes(id) ? l.filter((x) => x !== id) : [id, ...l];
@@ -174,7 +236,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
             {CATEGORIAS_COMPENDIO.map((c) => {
               const portada = porId.get(PORTADA[c.id]);
               return (
-                <button key={c.id} type="button" className={`comp-cat ${categoria === c.id ? 'on' : ''}`} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>
+                <button key={c.id} type="button" className={`comp-cat ${categoria === c.id ? 'on' : ''}`} aria-pressed={categoria === c.id} onClick={() => elegirCategoria(c.id)}>
                   <span className="comp-cat-ic">{portada?.iconoUrl && <img src={portada.iconoUrl} alt="" />}</span>
                   <b>{c.texto}</b>
                   <small>{cuantas[c.id] ?? ' '}</small>
@@ -187,25 +249,16 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
             <Icono d={UI.lupa} size={18} />
             <input type="search" disabled={!categoria} placeholder={categoria ? 'Buscar por nombre…' : 'Elige antes una categoría'} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
           </label>
-          <div className="comp-subfiltros">
-            <SelectorEdicion valor={edicion} onCambio={setEdicion} todas />
-            {esConjuro && (
-              <>
-                <label className="orden">Clase
-                  <select value={clase ?? ''} onChange={(e) => setClase(e.target.value || null)}>
-                    <option value="">Todas</option>
-                    {CLASES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </label>
-                <label className="orden">Nivel
-                  <select value={nivel ?? ''} onChange={(e) => setNivel(e.target.value === '' ? null : Number(e.target.value))}>
-                    <option value="">Todos</option>
-                    {niveles.map((v) => <option key={v} value={v}>{v === 0 ? 'Trucos' : `Nivel ${v}`}</option>)}
-                  </select>
-                </label>
-              </>
-            )}
-          </div>
+          {esConjuro && (
+            <div className="comp-subfiltros">
+              <label className="orden">Clase
+                <select value={clase ?? ''} onChange={(e) => setClase(e.target.value || null)}>
+                  <option value="">Todas</option>
+                  {CLASES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            </div>
+          )}
         </section>
 
         <section className="panel comp-fijados" aria-label="Fijados">
@@ -245,27 +298,39 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
                 </ul>
               )}
             </header>
-            <div className="comp-rejilla comp-titulos" aria-hidden="true">
-              <span /><span>Nombre</span><span>Ed.</span>
-              {columnas.map((c) => <span key={c.t} title={c.titulo}>{c.t}</span>)}
-            </div>
-            {lista && !visibles.length ? (
-              <div className="bib-vacia"><h2>Nada coincide</h2><p>Prueba con otro nombre u otros filtros.</p></div>
-            ) : (
-              <ul className="comp-filas">
-                {visibles.map((x) => (
-                  <li key={x.id} className={elegida?.id === x.id ? 'on' : ''}>
-                    <button type="button" className="comp-rejilla comp-fila" aria-pressed={elegida?.id === x.id} onClick={() => setElegida(x)}>
-                      <span className="comp-ic"><Dibujo x={x} /></span>
-                      <b className="comp-nombre">{x.nombre}</b>
-                      <span><EtiquetaEdicion edicion={x.version} /></span>
-                      {celdas(x).map((c, i) => <span key={i} className="comp-celda">{c}</span>)}
-                    </button>
-                    <BotonFijar x={x} fijada={fijados.includes(x.id)} onFijar={fijar} />
-                  </li>
+            {/* Los títulos van dentro de lo que se desplaza: así la barra de scroll no descuadra las columnas */}
+            <div className="comp-tabla">
+              <div className="comp-rejilla comp-titulos">
+                <span /><span>Nombre</span>
+                {[COL_EDICION, ...columnas].map((c, i, todas) => (
+                  <TituloColumna
+                    key={c.id} c={c} opciones={opcionesColumna(deCategoria, c.id)} marcadas={filtros[c.id] ?? []} abierto={menu === c.id} aLaDerecha={i >= todas.length / 2}
+                    onAbrir={() => setMenu(menu === c.id ? null : c.id)} onCambio={(v) => setFiltros({ ...filtros, [c.id]: v })}
+                  />
                 ))}
-              </ul>
-            )}
+              </div>
+              {lista && !visibles.length ? (
+                <div className="bib-vacia">
+                  <h2>Nada coincide</h2>
+                  <p>Prueba con otro nombre u otros filtros.</p>
+                  {hayFiltros && <button type="button" className="chip" onClick={() => setFiltros({})}>Quitar los filtros de las columnas</button>}
+                </div>
+              ) : (
+                <ul className="comp-filas">
+                  {visibles.map((x) => (
+                    <li key={x.id} className={elegida?.id === x.id ? 'on' : ''}>
+                      <button type="button" className="comp-rejilla comp-fila" aria-pressed={elegida?.id === x.id} onClick={() => setElegida(x)}>
+                        <span className="comp-ic"><Dibujo x={x} /></span>
+                        <b className="comp-nombre">{x.nombre}</b>
+                        <span><EtiquetaEdicion edicion={x.version} /></span>
+                        {celdas(x).map((c, i) => <span key={i} className="comp-celda">{c}</span>)}
+                      </button>
+                      <BotonFijar x={x} fijada={fijados.includes(x.id)} onFijar={fijar} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </>
         )}
       </section>

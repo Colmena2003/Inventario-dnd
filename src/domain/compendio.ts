@@ -5,8 +5,9 @@
 
 import type { Automatizacion } from './compendioEfectos';
 import { registrarEnBiblioteca } from './biblioteca';
-import { ABREV_CAR, datosClase } from './catalogo';
-import { cumpleEdicion, type Edicion, type FiltroEdicion } from './ediciones';
+import { ABREV_CAR, datosClase, PROPIEDADES } from './catalogo';
+import { EDICIONES, type Edicion } from './ediciones';
+import { tipoAccion } from './habilidades';
 import { crearObjeto, validarObjeto } from './objetos';
 import { DESCRIPCION_MAX } from './registro';
 import type {
@@ -107,12 +108,14 @@ export type EntradaCompendio = EntradaObjeto | EntradaConjuro | EntradaDote | En
 
 export const esObjeto = (x: EntradaCompendio): x is EntradaObjeto => x.categoria === 'arma' || x.categoria === 'armadura';
 
+/** Lo marcado en el filtro de cada columna de la lista, por el id de la columna. */
+export type FiltrosColumna = Record<string, string[]>;
+
 export interface FiltroCompendio {
   texto?: string;
-  edicion?: FiltroEdicion;
   categoria?: CategoriaCompendio | null;
   clase?: string | null;
-  nivel?: number | null;
+  columnas?: FiltrosColumna;
 }
 
 const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
@@ -120,14 +123,75 @@ const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace
 /** Se busca por nombre; una clase, también por el suyo en inglés («Wizard»). */
 const buscableDe = (x: EntradaCompendio) => normal(x.categoria === 'clase' ? `${x.nombre} ${x.ingles}` : x.nombre);
 
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** La opción de filtro de las filas que no tienen ese dato. */
+export const SIN_DATO = 'Sin dato';
+
+const TIEMPOS = { accion: 'Acción', adicional: 'Acción adicional', reaccion: 'Reacción' };
+
+/** Por qué se puede filtrar cada columna de una entrada. Un arma con dos propiedades sale al marcar cualquiera de ellas. */
+function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefined)[]> {
+  switch (x.categoria) {
+    case 'conjuro': {
+      const tipo = tipoAccion(x.coste);
+      return {
+        nivel: [x.conjuro.nivel ? String(x.conjuro.nivel) : 'Truco'], tiempo: [tipo ? TIEMPOS[tipo] : 'Otro'], escuela: [x.conjuro.escuela],
+        conc: [x.conjuro.concentracion ? 'Sí' : 'No'], alcance: [x.alcance],
+      };
+    }
+    case 'dote': {
+      const fijas = x.modificadores.filter((m) => m.objetivo.startsWith('car:') && m.valor).map((m) => m.objetivo.slice(4) as Caracteristica);
+      return { prerrequisito: [x.prerrequisito], mejora: (x.eleccion?.opciones ?? fijas).map((c) => ABREV_CAR[c]) };
+    }
+    case 'raza': {
+      const vision = x.modificadores.find((m) => m.objetivo === 'sentido:oscuridad')?.valor;
+      return { base: [x.padre], tamano: [cap(x.tamano)], velocidad: [`${x.velocidad} pies`], vision: [vision ? `${vision} m` : undefined] };
+    }
+    case 'clase': return { dado: [`d${x.dadoGolpe}`], principal: [ABREV_CAR[x.principal]], salvaciones: x.salvaciones.map((c) => ABREV_CAR[c]) };
+    case 'arma': return {
+      dano: [x.objeto.dado, x.objeto.tipoDano], tipo: [x.objeto.tipoArma && cap(x.objeto.tipoArma)],
+      propiedades: (x.objeto.propiedades ?? []).map((p) => PROPIEDADES[p].nombre),
+    };
+    case 'armadura': return {
+      ca: [x.objeto.armadura ? String(x.objeto.armadura.caBase) : `+${x.objeto.bonoCa ?? 0}`], tipo: [cap(x.objeto.armadura?.tipo ?? 'escudo')],
+      peso: [`${x.objeto.pesoKg} kg`], valor: [`${x.objeto.valorPo} PO`],
+    };
+  }
+}
+
+/** Los valores de una entrada en una columna; `ed` es la columna de la edición, común a todas. */
+function valoresDe(x: EntradaCompendio, columna: string): string[] {
+  if (columna === 'ed') return [x.version];
+  const v = (valoresDeColumnas(x)[columna] ?? []).filter((s): s is string => !!s);
+  return v.length ? v : [SIN_DATO];
+}
+
+/** Dentro de una columna vale cualquiera de lo marcado; entre columnas, tienen que cumplirse todas. */
+const cumpleColumnas = (x: EntradaCompendio, columnas: FiltrosColumna) => Object.entries(columnas).every(
+  ([id, marcadas]) => !marcadas.length || valoresDe(x, id).some((v) => marcadas.includes(v)),
+);
+
+/** Lo que se puede marcar en el filtro de una columna: de menor a mayor los números, y «Sin dato» al final. */
+export function opcionesColumna(lista: EntradaCompendio[], columna: string): string[] {
+  const vistos = new Set(columna === 'ed' ? EDICIONES.map((e) => e.id as string) : []);
+  for (const x of lista) for (const v of valoresDe(x, columna)) vistos.add(v);
+  const orden = (a: string, b: string) => {
+    if (a === SIN_DATO || b === SIN_DATO) return Number(a === SIN_DATO) - Number(b === SIN_DATO);
+    const [na, nb] = [Number.parseFloat(a), Number.parseFloat(b)];
+    if (Number.isNaN(na) !== Number.isNaN(nb)) return Number.isNaN(na) ? -1 : 1;
+    return (na - nb) || a.localeCompare(b, 'es', { numeric: true });
+  };
+  return [...vistos].sort(orden);
+}
+
 /** Las entradas que cumplen la búsqueda por nombre y los filtros. */
 export function filtrarCompendio(lista: EntradaCompendio[], f: FiltroCompendio): EntradaCompendio[] {
   const q = normal(f.texto?.trim() ?? '');
   return lista.filter((x) => {
-    if (!cumpleEdicion(x.version, f.edicion ?? 'todas')) return false;
     if (f.categoria && x.categoria !== f.categoria) return false;
     if (f.clase && !(x.categoria === 'conjuro' && x.clases.includes(f.clase))) return false;
-    if (f.nivel != null && !(x.categoria === 'conjuro' && x.conjuro.nivel === f.nivel)) return false;
+    if (!cumpleColumnas(x, f.columnas ?? {})) return false;
     return !q || buscableDe(x).includes(q);
   });
 }

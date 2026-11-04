@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04c',
+    titulo: 'Filtros en cada columna del compendio',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Cada columna del compendio tiene al lado un botón para filtrar por lo que enseña: conjuros de reacción, armas cortantes, dotes que suben CON… Puedes marcar varias opciones y combinar columnas; el botón se queda en dorado mientras filtra.' },
+      { tipo: 'cambio', texto: 'La edición y el nivel de los conjuros se eligen ahora desde sus columnas, en vez de en el panel de la izquierda.' },
+      { tipo: 'arreglo', texto: 'Los títulos de las columnas ya cuadran con sus datos.' },
+    ],
+  },
+  {
     id: '2026-11-04b',
     titulo: 'Compendio más claro: filas, fijados y buscador',
     cambios: [

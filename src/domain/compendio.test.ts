@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { anadirEntrada, filtrarCompendio, mejoraDeDote, modsDeEleccion, tieneEntrada, variantesDe, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaRaza } from './compendio';
+import { anadirEntrada, filtrarCompendio, mejoraDeDote, opcionesColumna, SIN_DATO, modsDeEleccion, tieneEntrada, variantesDe, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaRaza } from './compendio';
 import { borrarHabilidad, tipoAccion } from './habilidades';
 import { espaciosDe, formulaLanzada, lanzarConjuro, opcionesLanzamiento } from './conjuros';
 import { hoja } from './hoja';
@@ -195,15 +195,43 @@ describe('lanzar conjuros respeta espacios y pacto', () => {
 describe('búsqueda', () => {
   const lista = [dura, enana, bola, espada];
   it('filtra por edición, categoría, clase y nivel, sin tildes ni mayúsculas', () => {
-    expect(filtrarCompendio(lista, { edicion: '2024' })).toEqual([]);
-    expect(filtrarCompendio(lista, { edicion: '2014' })).toHaveLength(4);
     expect(filtrarCompendio(lista, { categoria: 'dote' }).map((x) => x.nombre)).toEqual(['Tough']);
     expect(filtrarCompendio(lista, { clase: 'Mago' }).map((x) => x.nombre)).toEqual(['Fireball']);
     expect(filtrarCompendio(lista, { clase: 'Bardo' })).toEqual([]);
-    expect(filtrarCompendio(lista, { nivel: 3 })).toEqual([bola]);
     expect(filtrarCompendio(lista, { texto: 'FIREB' })).toEqual([bola]);
     // El buscador es por nombre: lo que diga el texto de la ficha no cuenta
     expect(filtrarCompendio(lista, { texto: 'texto' })).toEqual([]);
+  });
+
+  it('cada columna filtra por lo que enseña: cualquiera de lo marcado, y todas las columnas a la vez', () => {
+    const lento: EntradaConjuro = { ...bola, id: 'conjuro:lento', nombre: 'Lento', coste: 'Reacción', alcance: '9 m', conjuro: { nivel: 1, concentracion: true } };
+    const lista = [bola, truco, lento];
+    const nombres = (columnas: Record<string, string[]>) => filtrarCompendio(lista, { columnas }).map((x) => x.nombre);
+    expect(nombres({ nivel: ['Truco', '3'] })).toEqual(['Fireball', 'Fire Bolt']);
+    expect(nombres({ tiempo: ['Reacción'] })).toEqual(['Lento']);
+    expect(nombres({ conc: ['Sí'] })).toEqual(['Lento']);
+    expect(nombres({ tiempo: ['Acción'], nivel: ['3'] })).toEqual(['Fireball']);
+    expect(nombres({ tiempo: ['Reacción'], nivel: ['3'] })).toEqual([]);
+    expect(nombres({ alcance: [SIN_DATO] })).toEqual(['Fireball', 'Fire Bolt']);
+    expect(nombres({ nivel: [] })).toHaveLength(3);
+    expect(nombres({ ed: ['2024'] })).toEqual([]);
+    expect(nombres({ ed: ['2014'] })).toHaveLength(3);
+  });
+
+  it('una columna con varios valores sale por cualquiera de ellos', () => {
+    expect(filtrarCompendio([espada], { columnas: { dano: ['cortante'] } })).toEqual([espada]);
+    expect(filtrarCompendio([espada], { columnas: { dano: ['1d8'] } })).toEqual([espada]);
+    expect(filtrarCompendio([espada], { columnas: { dano: ['perforante'] } })).toEqual([]);
+    expect(filtrarCompendio([atleta], { columnas: { mejora: ['DES'] } })).toEqual([atleta]);
+    expect(filtrarCompendio([atleta, dura], { columnas: { mejora: [SIN_DATO] } })).toEqual([dura]);
+  });
+
+  it('las opciones de una columna van ordenadas y la edición siempre deja elegir las dos', () => {
+    const uno: EntradaConjuro = { ...bola, id: 'conjuro:a', alcance: '18 m', conjuro: { nivel: 10 } };
+    const dos: EntradaConjuro = { ...bola, id: 'conjuro:b', alcance: '1.5 m', conjuro: { nivel: 2 } };
+    expect(opcionesColumna([uno, truco, dos], 'nivel')).toEqual(['Truco', '2', '10']);
+    expect(opcionesColumna([uno, truco, dos], 'alcance')).toEqual(['1.5 m', '18 m', SIN_DATO]);
+    expect(opcionesColumna([dura], 'ed')).toEqual(['2014', '2024']);
   });
 
   it('una dote resume su mejora de característica', () => {
