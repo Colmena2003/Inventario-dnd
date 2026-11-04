@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
+export type IdHerramienta = 'estadisticas' | 'compendio' | 'lanzamientos' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -43,6 +43,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Conjuros, dotes, razas, armas y armaduras base listos para añadir',
     incluye: ['Fichas de Baldur\'s Gate 3 con filtros por edición, categoría y clase', 'Dotes y razas que cambian la hoja', 'Conjuros que gastan espacios y magia del pacto'],
     sinElla: 'Desaparece la pestaña Compendio. Lo que ya se haya añadido a las fichas se queda.',
+  },
+  {
+    id: 'lanzamientos', grupo: 'personajes', porDefecto: true, nombre: 'Lanzamiento de conjuros',
+    lema: 'Al lanzar un conjuro, la app aplica lo que hace',
+    incluye: ['Elegir espacio y objetivos con sus retratos', 'Curación, PV y efectos aplicados solos', 'Concentración y tarjeta en el registro'],
+    sinElla: 'Los conjuros solo gastan su espacio y dejan su tarjeta: los PV y los efectos se ponen a mano.',
   },
   {
     id: 'hambre', grupo: 'personajes', porDefecto: true, nombre: 'Despensa y hambre',

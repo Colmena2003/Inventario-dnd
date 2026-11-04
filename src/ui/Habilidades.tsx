@@ -11,7 +11,9 @@ import {
   CARACTERISTICAS_SALV, cdDe, COSTES, danoTrasAtaque, MECANICAS, mecanicaDe, nombreCar, nombreTipo, nombreTirada, prepararTiradaHab,
   tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
 } from '../domain/habilidades';
+import { usa } from '../domain/herramientas';
 import { hoja } from '../domain/hoja';
+import { bonosDeHoja, efectoLanzado } from '../domain/lanzamiento';
 import { DESCRIPCION_MAX } from '../domain/registro';
 import { nivelTotal, primerNombre } from '../domain/reglas';
 import type { Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, TarjetaHabilidad, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -21,6 +23,7 @@ import { useChat } from './chatCtx';
 import { ICONOS, UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
+import { DialogoLanzar } from './LanzarConjuro';
 import { BotonMenu } from './Menu';
 import { Icono } from './piezas';
 
@@ -39,9 +42,7 @@ export const estiloTipo = (t?: string) => ESTILO_TIPO[(t && t in ESTILO_TIPO ? t
 
 /** Ataque y CD de conjuros del personaje, para las tiradas y salvaciones que los usan. */
 export function bonosDe(e: Estado, p: Personaje | undefined): BonosConjuro {
-  const h = p ? hoja(e, p) : null;
-  const c = h?.conjuros;
-  return h && c ? { ataque: c.ataque.total, cd: c.cd.total, mod: h.mod[c.car] } : {};
+  return bonosDeHoja(p ? hoja(e, p) : null);
 }
 
 const CLAVE_ABIERTAS = 'cofre:habilidades-abiertas';
@@ -158,7 +159,10 @@ export function ListaHabilidades({ p, compacta = false }: { p: Personaje; compac
 function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
   p: Personaje; h: HabilidadPj; bonos: BonosConjuro; abierta: boolean; onAbrir: (abrir: boolean) => void; onEditar: () => void;
 }) {
-  const { escribir, usarHabilidad, lanzarConjuro, aplicarEfecto } = useCofre();
+  const { estado, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto } = useCofre();
+  const [lanzando, setLanzando] = useState(false);
+  // Con la herramienta, lanzar abre el diálogo y la app aplica lo que hace; sin ella, solo gasta el espacio y deja la tarjeta
+  const automatico = usa(estado, 'lanzamientos');
   const avisar = useAvisar();
   const chat = useChat();
   const tirar = useTirarRasgo();
@@ -215,7 +219,11 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
           </button>
         )}
         {h.conjuro && (h.conjuro.nivel === 0 ? (
-          <button type="button" className="hab-btn" title="Lanzar (un truco no gasta espacios)" aria-label={`Lanzar ${h.nombre}`} onClick={() => lanzar(opciones[0])}>
+          <button type="button" className="hab-btn" title="Lanzar (un truco no gasta espacios)" aria-label={`Lanzar ${h.nombre}`} onClick={() => (automatico ? setLanzando(true) : lanzar(opciones[0]))}>
+            <Icono d={UI.rayo} size={15} />
+          </button>
+        ) : opciones.length > 0 && automatico ? (
+          <button type="button" className="hab-btn" title="Lanzar: elige espacio y objetivos" aria-label={`Lanzar ${h.nombre}`} onClick={() => setLanzando(true)}>
             <Icono d={UI.rayo} size={15} />
           </button>
         ) : !opciones.length ? (
@@ -256,10 +264,14 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
             </div>
           )}
           <div className="hab-pie">
-            {h.conjuro?.efecto && (
+            {h.conjuro?.efecto && !automatico && (
               <button
                 type="button" className="hab-mini" title="Pone su efecto temporal sobre este personaje"
-                onClick={() => { aplicarEfecto([p.id], { ...h.conjuro!.efecto!, origen: primerNombre(p.nombre) }); avisar(`${h.nombre}: efecto puesto a ${primerNombre(p.nombre)}`); }}
+                onClick={() => {
+                  const { id: _id, ...plantilla } = efectoLanzado(h.conjuro!, { id: '', nombre: h.nombre, nivelEspacio: h.conjuro!.nivel, origen: primerNombre(p.nombre) })!;
+                  aplicarEfecto([p.id], plantilla);
+                  avisar(`${h.nombre}: efecto puesto a ${primerNombre(p.nombre)}`);
+                }}
               >
                 <Icono d={UI.estrella} size={12} />Ponerme el efecto
               </button>
@@ -273,6 +285,7 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
           </div>
         </div>
       )}
+      {lanzando && <DialogoLanzar p={p} h={h} onCerrar={() => setLanzando(false)} />}
     </li>
   );
 }

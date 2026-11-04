@@ -11,14 +11,8 @@ import { Icono } from './piezas';
 /** Del rojo (0 %) al verde (100 %) pasando por el ámbar. */
 export const colorVida = (pct: number) => `hsl(${Math.round(Math.max(0, Math.min(1, Number.isFinite(pct) ? pct : 0)) * 105)}, 62%, 46%)`;
 
-export function estadoVida(actual: number, max: number) {
-  const pct = max > 0 ? actual / max : 0;
-  if (actual <= 0) return 'Inconsciente';
-  if (pct <= 0.25) return 'Malherido';
-  if (pct <= 0.5) return 'Herido';
-  if (pct < 1) return 'Magullado';
-  return 'Ileso';
-}
+/** El corazón es siempre rojo; el color del estado va en la barra. */
+const ROJO_CORAZON = '#e0403a';
 
 /** La barra sola. Si los temporales no caben en el máximo, la barra se alarga para que se vean enteros. */
 export function BarraVida({ actual, max, temp = 0, alto = 12, etiqueta }: { actual: number; max: number; temp?: number; alto?: number; etiqueta: string }) {
@@ -44,7 +38,6 @@ export function VidaColumna({ p, actual, max }: { p: Personaje; actual: number; 
   const ref = useRef<HTMLDivElement>(null);
   const cerrar = useCallback(() => setAbierto(false), []);
   useCerrarFuera(ref, abierto, cerrar);
-  const color = colorVida(actual / max);
   return (
     <div className="vida-col" ref={ref}>
       {abierto && <PanelVida p={p} actual={actual} max={max} temp={temp} />}
@@ -52,11 +45,10 @@ export function VidaColumna({ p, actual, max }: { p: Personaje; actual: number; 
         type="button" className="pie-carga vida-boton" aria-expanded={abierto} aria-haspopup="dialog"
         title="Cambiar los puntos de golpe" onClick={() => setAbierto((x) => !x)}
       >
-        <Icono d={UI.corazon} style={{ color }} />
+        <Icono d={UI.corazon} style={{ color: ROJO_CORAZON }} />
         <div>
           <BarraVida actual={actual} max={max} temp={temp} etiqueta={`PV de ${p.nombre}`} />
-          <div className="txt">
-            <span style={{ color, fontWeight: 500 }}>{estadoVida(actual, max)}</span>
+          <div className="txt solo-pv">
             <span><b>{actual}</b> / {max}{temp > 0 && <em className="vida-temp-txt"> +{temp}</em>}</span>
           </div>
         </div>

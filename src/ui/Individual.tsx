@@ -11,7 +11,7 @@ import { hoja, type Hoja } from '../domain/hoja';
 import {
   capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, MAX_SINTONIZADOS, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
 } from '../domain/reglas';
-import type { Categoria, Caracteristica, Personaje } from '../domain/tipos';
+import type { Caracteristica, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useDobleClic, useSintonia } from './Dialogos';
 import { claseCambio, desglose } from './desglose';
@@ -27,7 +27,7 @@ import { useEditorPersonaje } from './EditorPersonaje';
 import { UI, type ClaveIcono } from './iconos';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
-import { Esquinas, fmtNum, Icono, IconoObjeto, ImagenObjeto, Moneda, MONEDAS } from './piezas';
+import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas';
 import { TiroAtaque, TiroDano } from './TirarArma';
 import { BarraVida } from './Vida';
 import { AyudaAgotamiento } from './Agotamiento';
@@ -342,32 +342,17 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
 
 // ── Inventario ─────────────────────────────────────────────────────
 
-const CATEGORIAS: { t: string; cat: Categoria | null; ic: ClaveIcono | null }[] = [
-  { t: 'Todo', cat: null, ic: null },
-  { t: 'Armas', cat: 'Armas', ic: 'sword' },
-  { t: 'Armaduras', cat: 'Armaduras', ic: 'armor' },
-  { t: 'Pociones', cat: 'Pociones', ic: 'potion' },
-  { t: 'Pergaminos', cat: 'Pergaminos', ic: 'scroll' },
-  { t: 'Materiales', cat: 'Materiales', ic: 'ore' },
-  { t: 'Comida', cat: 'Comida', ic: 'bread' },
-  { t: 'Llaves/misión', cat: 'Llaves/misión', ic: 'key' },
-  { t: 'Varios', cat: 'Varios', ic: 'bag' },
-];
-
 function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
   const { estado, validar } = useCofre();
   const editor = useEditor();
   const { ordenar } = useCofre();
   const doble = useDobleClic();
   const { arrastre } = useInteraccion(busqueda, doble);
-  const [cat, setCat] = useState(0);
   const dueno = { tipo: 'personaje' as const, id: p.id };
 
   // Lo de dentro de las bolsas va en la ventana de cada bolsa
   const inventario = inventarioDe(estado, { tipo: 'personaje', id: p.id });
   const enBolsas = objetosDe(estado, { tipo: 'personaje', id: p.id }).filter((o) => o.dentroDe).length;
-  const filtro = CATEGORIAS[cat].cat;
-  const visibles = filtro ? inventario.filter((o) => o.categoria === filtro) : inventario;
 
   const peso = h.carga, max = h.cargaMax, tramo = h.tramo;
 
@@ -384,25 +369,18 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
         <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
           <Icono d={UI.ordenar} />Ordenar
         </BotonMenu>
-        <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ propietario: { tipo: 'personaje', id: p.id }, tipo: CATEGORIAS[cat].cat === 'Comida' ? 'comida' : undefined })}>
+        <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ propietario: { tipo: 'personaje', id: p.id } })}>
           <Icono d={UI.mas} />Añadir objeto
         </button>
       </header>
-      <div className="categorias" role="group" aria-label="Filtrar por categoría">
-        {CATEGORIAS.map((c, i) => (
-          <button key={c.t} type="button" className={`chip chip-i ${i === cat ? 'on' : ''}`} aria-pressed={i === cat} onClick={() => setCat(i)}>
-            {c.ic ? <IconoObjeto icono={c.ic} /> : <Icono d={UI.todo} />}{c.t}
-          </button>
-        ))}
-      </div>
       <RejillaObjetos
-        className="rejilla ind" aria-label={`Objetos de ${p.nombre}`} objetos={visibles} dueno={dueno} minimo={84} porFila={6}
-        busqueda={busqueda} onDoble={doble} porCelda={cat === 0} valido={!!v?.ok}
+        className="rejilla ind" aria-label={`Objetos de ${p.nombre}`} objetos={inventario} dueno={dueno} minimo={84} porFila={6}
+        busqueda={busqueda} onDoble={doble} porCelda valido={!!v?.ok}
       />
       {apunta && v && !v.ok && <div className="aviso error inv-aviso" role="alert">{v.motivo}</div>}
 
       <footer>
-        <div className="carga-tramos">
+        <div className="carga-tramos" title={`${fmtKg(peso)} / ${max} kg`}>
           <Icono d={UI.peso} />
           <div>
             <div className="tramos">
@@ -411,13 +389,12 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
               <div style={{ background: 'rgba(224,83,77,.12)', borderColor: '#5a2321' }} />
               <div className="relleno" style={{ width: `${Math.min(100, (peso / max) * 100)}%`, background: `linear-gradient(90deg, ${tramo.color}aa, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}80` }} />
             </div>
-            <div className="tramos-t">
-              <span style={{ color: 'var(--t-c9a65a)' }}>Normal hasta {fmtKg(max / 3)}</span>
-              <span style={{ color: '#e0883a' }}>Cargado hasta {fmtKg((max * 2) / 3)}</span>
-              <span style={{ color: '#e0534d' }}>Sobrecargado hasta {max}</span>
+            <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
+              <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
+              <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
             </div>
           </div>
-          <span className="carga-total"><b>{fmtKg(peso)}</b> / {max} kg</span>
+          <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
         </div>
         <div className="monedas-p">
           <span>Monedas personales</span>

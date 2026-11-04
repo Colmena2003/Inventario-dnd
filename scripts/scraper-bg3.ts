@@ -20,6 +20,7 @@ import {
 } from '../src/domain/compendioEfectos';
 import type { Caracteristica, DatosArmadura, PlantillaEfecto, PropiedadArma, Rareza, SalvacionHab, Tamano, TiradaHab } from '../src/domain/tipos';
 import { ARMADURAS_BASE, ARMAS_BASE, DOTES, EFECTOS_CONJURO, ESCUDOS_BASE, NO_SON_CONJUROS, POR_NIVEL, RAZAS } from './bg3/curado';
+import { conLanzamiento } from './bg3/lanzamientos';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(RAIZ, 'scripts', '.cache-bg3');
@@ -628,7 +629,7 @@ async function main() {
 
   console.log('Conjuros…');
   const $c = await pagina('/wiki/List_of_all_spells');
-  const hechizos = await recorrer('conjuros', listaConjuros($c!), (x) => conjuro(x.href, x.nombre, x.nivel));
+  const hechizos = (await recorrer('conjuros', listaConjuros($c!), (x) => conjuro(x.href, x.nombre, x.nivel))).map(conLanzamiento);
   guardar('hechizos.json', hechizos);
   resumen('Conjuros', hechizos);
   avisarFaltan('conjuros curados', [...Object.keys(EFECTOS_CONJURO), ...Object.keys(POR_NIVEL)], hechizos);

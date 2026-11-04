@@ -145,6 +145,7 @@ function ListaLineas({ lineas, todas }: { lineas: LineaChat[]; todas: LineaChat[
             <li key={l.id} style={estilo}>
               {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente ? respuestasDe(l.id) : []} />}
               {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} />}
+              {l.tipo === 'lanzamiento' && <TarjetaLanz l={l} p={p} />}
             </li>
           );
         })}
@@ -314,6 +315,51 @@ function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?
           ))}
         </div>
       )}
+    </article>
+  );
+}
+
+const NOMBRE_TIRADA: Record<string, string> = { curacion: 'Curación', dano: 'Daño', otra: 'Tirada', ataque: 'Ataque' };
+
+/** Lo que ha hecho un conjuro: sus dados, qué le ha pasado a cada objetivo y lo que queda para la mesa. */
+function TarjetaLanz({ l, p }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>; p?: Personaje }) {
+  const z = l.lanzamiento;
+  const est = estiloTipo('conjuro');
+  const nivel = z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  return (
+    <article className="tj hab lanz" style={{ '--t': est.c } as CSSProperties}>
+      <Cabecera l={l} p={p} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
+      <div className="tj-hab-nombre">
+        <span className="tj-hab-ic">{z.iconoUrl ? <img src={z.iconoUrl} alt="" /> : <Icono d={est.d} size={18} />}</span>
+        <h3>{z.nombre}{z.concentracion && <span className="conc" title="Concentración"> ◆</span>}</h3>
+      </div>
+      {z.tiradas.map((t) => (
+        <div key={t.tirada.id} className="tj-dano">
+          <span className="tj-k">{t.etiqueta && t.tipo === 'otra' ? t.etiqueta : `${NOMBRE_TIRADA[t.tipo]}${t.etiqueta ? ` ${t.etiqueta}` : ''}`}</span>
+          <Resultado t={t.tirada} pequeno />
+        </div>
+      ))}
+      {z.salvacion && (
+        <div className="tj-salv">
+          <span className="tj-salv-car">{nombreCar(z.salvacion.car).slice(0, 3).toUpperCase()}</span>
+          <div>
+            <b>Salvación de {nombreCar(z.salvacion.car)}</b>
+            <span>{z.salvacion.exito ? `Si la supera: ${z.salvacion.exito}` : 'El objetivo tira su salvación'}</span>
+          </div>
+          <span className="tj-salv-cd"><small>CD</small>{z.salvacion.cd ?? '?'}</span>
+        </div>
+      )}
+      {z.objetivos.length > 0 && (
+        <ul className="tj-objetivos">
+          {z.objetivos.map((o) => (
+            <li key={o.personajeId}><b>{o.nombre}</b><span>{o.cambios.join(' · ')}</span></li>
+          ))}
+        </ul>
+      )}
+      {z.enemigos != null && <p className="tj-nota">Hasta {z.enemigos} {z.enemigos === 1 ? 'criatura' : 'criaturas'}: lo aplica la mesa.</p>}
+      {z.efecto && !z.objetivos.length && <p className="tj-nota">{z.efecto}</p>}
+      {z.terminaConcentracion && <p className="tj-nota">Deja de concentrarse en {z.terminaConcentracion}.</p>}
+      {z.pendiente && <p className="tj-nota pendiente"><b>Para la mesa:</b> {z.pendiente}</p>}
     </article>
   );
 }

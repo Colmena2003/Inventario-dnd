@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "compendio:extraer": "tsx scripts/scraper-bg3.ts",
-    "compendio:subir": "tsx scripts/subir-assets.ts"
+    "compendio:subir": "tsx scripts/subir-assets.ts",
+    "compendio:lanzamientos": "tsx scripts/aplicar-lanzamientos.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

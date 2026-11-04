@@ -9,6 +9,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
 import { describirMod } from '../domain/describir';
 import { objetoActivo } from '../domain/efectos';
+import { tiradaDeValor } from '../domain/ataques';
+import { crearTirada, estiloDe } from '../domain/dados';
 import { hoja, type AtaqueArma, type Hoja, type Valor } from '../domain/hoja';
 import { usa } from '../domain/herramientas';
 import {
@@ -323,7 +325,10 @@ function Comparativa({ hojas }: { hojas: Hoja[] }) {
 
 // ── ¿Quién tira? ───────────────────────────────────────────────────
 
-function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: ReactNode; v: (h: Hoja) => Valor; comp?: (h: Hoja) => 0 | 1 | 2 }[] }) {
+function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: ReactNode; v: (h: Hoja) => Valor; comp?: (h: Hoja) => 0 | 1 | 2; motivo?: string }[] }) {
+  const { tirarYAnotar } = useCofre();
+  // Lo que se tira de verdad lleva sus dados (Bless, Guidance) y su ventaja
+  const tirar = (h: Hoja, v: Valor, motivo: string) => void tirarYAnotar(crearTirada({ quien: h.p.id, nombre: primerNombre(h.p.nombre), estilo: estiloDe(h.p), ...tiradaDeValor(v, motivo) }));
   return (
     <table className="est-tabla">
       <thead>
@@ -341,7 +346,10 @@ function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: Re
                 return (
                   <td key={h.p.id} className={v.total === mejor ? 'mejor' : ''} title={desglose(v)}>
                     {c > 0 && <i className={`comp ${c === 2 ? 'doble' : 'on'}`} />}
-                    <b className={`${claseCambio(v)} ${v.desv?.length ? 'desv' : ''}`}>{conSigno(v.total)}</b>
+                    {f.motivo ? (
+                      <button type="button" className={`est-tirar ${claseCambio(v)} ${v.desv?.length ? 'desv' : ''}`} aria-label={`Tirar ${f.motivo} de ${primerNombre(h.p.nombre)}`} onClick={() => tirar(h, v, f.motivo!)}>{conSigno(v.total)}</button>
+                    ) : <b className={`${claseCambio(v)} ${v.desv?.length ? 'desv' : ''}`}>{conSigno(v.total)}</b>}
+                    {v.dados?.length ? <small className="dado-extra">+{v.dados.map((x) => x.dado).join('+')}</small> : null}
                     {v.vent?.length ? <small className="vent" title={v.vent.join(', ')}>V</small> : null}
                   </td>
                 );
@@ -356,10 +364,10 @@ function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: Re
 
 function QuienTira({ hojas }: { hojas: Hoja[] }) {
   const habilidades = HABILIDADES.map(([k, n, c]) => ({
-    k, t: <>{n} <small>{ABREV_CAR[c]}</small></>, v: (h: Hoja) => h.habilidades[k],
+    k, t: <>{n} <small>{ABREV_CAR[c]}</small></>, v: (h: Hoja) => h.habilidades[k], motivo: n,
     comp: (h: Hoja) => (h.habilidades[k].pericia ? 2 : h.habilidades[k].competente ? 1 : 0) as 0 | 1 | 2,
   }));
-  const salvaciones = CARACTERISTICAS.map(([k, , n]) => ({ k, t: n, v: (h: Hoja) => h.salvaciones[k], comp: (h: Hoja) => (h.salvaciones[k].competente ? 1 : 0) as 0 | 1 }));
+  const salvaciones = CARACTERISTICAS.map(([k, , n]) => ({ k, t: n, v: (h: Hoja) => h.salvaciones[k], comp: (h: Hoja) => (h.salvaciones[k].competente ? 1 : 0) as 0 | 1, motivo: `Salvación de ${n}` }));
   const pasivas = (['percepcion', 'investigacion', 'perspicacia'] as const).map((k) => ({ k, t: `${capital(k === 'percepcion' ? 'percepción' : k === 'investigacion' ? 'investigación' : k)} pasiva`, v: (h: Hoja) => h.pasivas[k] }));
   return (
     <div className="est-quien-tira">
@@ -371,7 +379,7 @@ function QuienTira({ hojas }: { hojas: Hoja[] }) {
           <TablaBonos hojas={hojas} filas={salvaciones} />
         </Panel>
         <Panel titulo="Pasivas e iniciativa" ayuda="Lo que el DM mira sin preguntar">
-          <TablaBonos hojas={hojas} filas={[...pasivas, { k: 'ini', t: 'Iniciativa', v: (h) => h.iniciativa }]} />
+          <TablaBonos hojas={hojas} filas={[...pasivas, { k: 'ini', t: 'Iniciativa', v: (h) => h.iniciativa, motivo: 'Iniciativa' }]} />
         </Panel>
       </div>
     </div>

@@ -1,14 +1,16 @@
 // Pantalla 1 y 2 del diseño: vista grupal, con arrastre entre personajes, equipo y alijo.
 
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
+import { usa } from '../domain/herramientas';
 import { hoja, type AtaqueArma } from '../domain/hoja';
 import {
   cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre,
 } from '../domain/reglas';
 import { ORDENES } from '../domain/reglas';
-import type { Categoria, Personaje, TipoRanura } from '../domain/tipos';
+import type { Personaje, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
+import { BandejaDados } from './Dados';
 import { useDobleClic } from './Dialogos';
 import { UI, type ClaveIcono } from './iconos';
 import { ClasesConIcono } from './clases';
@@ -176,13 +178,13 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
       </div>
 
       <RejillaObjetos
-        className="rejilla inv" aria-label={`Inventario de ${p.nombre}`} objetos={inventario} dueno={dueno} minimo={porFila * 5} porFila={porFila}
+        className="rejilla inv" aria-label={`Inventario de ${p.nombre}`} objetos={inventario} dueno={dueno} minimo={porFila * 6} porFila={porFila}
         busqueda={busqueda} onDoble={onDoble} porCelda valido={!!v?.ok}
       />
 
       <footer className="pie-col">
         <VidaColumna p={p} actual={h.pvActual} max={h.pvMax.total} />
-        <div className="pie-carga">
+        <div className="pie-carga" title={`${fmtKg(peso)} / ${max} kg`}>
           <Icono d={UI.peso} />
           <div>
             <div className="barra-carga" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Number(peso.toFixed(1))} aria-label="Carga">
@@ -190,11 +192,12 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
               <span className="tic" style={{ left: '33.3%' }} />
               <span className="tic" style={{ left: '66.6%' }} />
             </div>
-            <div className="txt">
-              <span style={{ color: tramo.color, fontWeight: 500 }}>{tramo.texto}</span>
-              <span><b>{fmtKg(peso)}</b> / {max} kg</span>
+            <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
+              <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
+              <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
             </div>
           </div>
+          <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
         </div>
       </footer>
     </article>
@@ -203,24 +206,14 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
 
 // ── Alijo ──────────────────────────────────────────────────────────
 
-const FILTROS: { t: string; cats: Categoria[] | null }[] = [
-  { t: 'Todo', cats: null },
-  { t: 'Armas', cats: ['Armas', 'Armaduras'] },
-  { t: 'Pociones', cats: ['Pociones', 'Pergaminos'] },
-  { t: 'Materiales', cats: ['Materiales'] },
-];
-
 function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; porFila: number }) {
   // Tantas ranuras por fila como quepan en el ancho que le queda
   const { estado } = useCofre();
   const editor = useEditor();
   const { arrastre } = useInteraccion(busqueda);
   const onDoble = useDobleClic();
-  const [filtro, setFiltro] = useState(0);
   const todos = inventarioDe(estado, { tipo: 'alijo' });
   const total = objetosDe(estado, { tipo: 'alijo' }).length;
-  const cats = FILTROS[filtro].cats;
-  const visibles = cats ? todos.filter((o) => cats.includes(o.categoria)) : todos;
 
   const pesos = estado.personajes.map((p) => ({ p, peso: pesoPersonajeKg(estado, p) }));
   const pesoGrupo = pesos.reduce((s, x) => s + x.peso, 0);
@@ -243,37 +236,35 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
           <Icono d={UI.cofre} />
           <h2>Alijo de la party</h2>
         </div>
-        <span>Cofre común · cualquiera puede dejar o tomar</span>
+        <div className="alijo-sub">
+          <span>Cofre común · cualquiera puede dejar o tomar</span>
+          <button type="button" className="chip anadir-alijo" aria-label="Añadir objeto al alijo" title="Añadir objeto al alijo" onClick={() => editor.nuevo({ propietario: { tipo: 'alijo' } })}>
+            <Icono d={UI.mas} size={13} />
+          </button>
+        </div>
       </header>
-      <div className="filtros" role="group" aria-label="Filtrar alijo">
-        {FILTROS.map((f, i) => (
-          <button key={f.t} type="button" className={`chip ${i === filtro ? 'on' : ''}`} aria-pressed={i === filtro} onClick={() => setFiltro(i)}>{f.t}</button>
-        ))}
-        <button type="button" className="chip anadir-alijo" aria-label="Añadir objeto al alijo" title="Añadir objeto al alijo" onClick={() => editor.nuevo({ propietario: { tipo: 'alijo' } })}>
-          <Icono d={UI.mas} size={13} />
-        </button>
-      </div>
       <RejillaObjetos
-        className="rejilla alj" aria-label="Objetos del alijo" objetos={visibles} dueno={{ tipo: 'alijo' }} minimo={porFila * FILAS_ALIJO} porFila={porFila}
-        busqueda={busqueda} onDoble={onDoble} porCelda={filtro === 0} valido
+        className="rejilla alj" aria-label="Objetos del alijo" objetos={todos} dueno={{ tipo: 'alijo' }} minimo={porFila * FILAS_ALIJO} porFila={porFila}
+        busqueda={busqueda} onDoble={onDoble} porCelda valido
       />
       <footer>
-        <div><span>{total} objetos en el alijo{total > todos.length ? ` · ${total - todos.length} en bolsas` : ''}</span><span style={{ color: 'var(--texto)' }}><b>{fmtKg(pesoAlijoKg(estado))}</b> kg</span></div>
-        <div><span>Carga del grupo</span><span style={{ fontSize: 14, color: 'var(--texto)' }}><b>{fmtKg(pesoGrupo)}</b> / {maxGrupo} kg</span></div>
-        <div className="reparto" aria-hidden="true">
-          {pesos.map(({ p, peso }) => (
-            <div key={p.id} title={`${p.nombre}: ${fmtKg(peso)} kg`} style={{ width: `${(peso / maxGrupo) * 100}%`, background: p.color }} />
-          ))}
-          <div style={{ flex: 1, background: 'var(--t-1a1611)', border: '1px solid var(--t-3a2f1d)' }} />
+        <div className="alijo-pie-datos">
+          <div><span>{total} objetos en el alijo{total > todos.length ? ` · ${total - todos.length} en bolsas` : ''}</span><span style={{ color: 'var(--texto)' }}><b>{fmtKg(pesoAlijoKg(estado))}</b> kg</span></div>
+          <div><span>Carga del grupo</span><span style={{ fontSize: 14, color: 'var(--texto)' }}><b>{fmtKg(pesoGrupo)}</b> / {maxGrupo} kg</span></div>
+          <div className="reparto" aria-hidden="true">
+            {pesos.map(({ p, peso }) => (
+              <div key={p.id} title={`${p.nombre}: ${fmtKg(peso)} kg`} style={{ width: `${(peso / maxGrupo) * 100}%`, background: p.color }} />
+            ))}
+            <div style={{ flex: 1, background: 'var(--t-1a1611)', border: '1px solid var(--t-3a2f1d)' }} />
+          </div>
         </div>
+        {usa(estado, 'dados') && <div className="alijo-dados"><BandejaDados /></div>}
       </footer>
     </aside>
   );
 }
 
-// ── Pie: leyenda, ayuda de arrastre y avisos ──────────────────────
-
-const LEYENDA: [string, string][] = [['r-c', 'Común'], ['r-u', 'Poco común'], ['r-r', 'Raro'], ['r-m', 'Muy raro'], ['r-l', 'Legendario'], ['r-a', 'Artefacto']];
+// ── Pie: ayuda de arrastre y avisos ───────────────────────────────
 
 export type Aviso =
   | { id: number; tipo: 'error' | 'info'; texto: string }
@@ -283,15 +274,6 @@ export function PieGrupal({ aviso }: { aviso: Aviso | null }) {
   const { arrastre } = useArrastre();
   return (
     <div className="pie">
-      <div className="leyenda">
-        <span>Rareza</span>
-        {LEYENDA.map(([c, t]) => (
-          <span key={c} className={c} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span className="cuadro" /><span style={{ color: 'var(--rc)' }}>{t}</span>
-          </span>
-        ))}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 6 }}><span className="rombo" />Requiere sintonización</span>
-      </div>
       {arrastre ? (
         <div className="ayuda-arrastre">
           <span><span style={{ width: 12, height: 12, border: '2px solid var(--ok)' }} />Destino válido</span>

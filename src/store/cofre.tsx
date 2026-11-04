@@ -11,6 +11,7 @@ import { cambiarEstiloDados, esTirada, estiloDe, QUIEN_DM, type EstiloDados, typ
 import { esperarTirada, propias } from '../dados/espera';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
 import { gastarEspacio, gastarPacto, lanzarConjuro } from '../domain/conjuros';
+import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { aplicarDescanso, gastarDadoGolpe, prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../domain/descanso';
 import { cambiarCondiciones as cambiarCondicionesRegla } from '../domain/condiciones';
 import { cambiarEdicion as cambiarEdicionRegla, type Edicion } from '../domain/ediciones';
@@ -175,6 +176,8 @@ interface Cofre {
   descansar: (ids: string[], tipo: Descanso, gastos?: Record<string, GastoDados>) => ResultadoDescanso;
   /** Gasta (+1) o devuelve (−1) a mano un dado de golpe de esas caras. Devuelve el motivo si no se puede. */
   gastarDadoGolpe: (personajeId: string, caras: number, delta: 1 | -1) => string | null;
+  /** Lanza un conjuro: gasta el espacio, tira los dados y aplica lo que hace. `tras` acaba cuando se ha tirado todo. */
+  lanzarHechizo: (eleccion: EleccionLanzamiento) => { ok: true; texto: string; tras: Promise<void> } | { ok: false; motivo: string };
   aplicarEfecto: (ids: string[], efecto: PlantillaEfecto) => void;
   quitarEfecto: (personajeId: string, efectoId: string) => void;
   /** Pasa el tiempo de juego para toda la party; devuelve los efectos que se acaban. */
@@ -679,7 +682,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (!negar({ personajeId })) cambiar((e) => cambiarCondicionesRegla(e, personajeId, cambio));
   }, [cambiar, negar]);
 
-  const efecto = useCallback((ids: string[], ef: PlantillaEfecto) => cambiar((e) => aplicarEfecto(e, ids, ef)), [cambiar]);
+  // El id se decide una vez, para que repetir el cambio (sincronización) dé siempre lo mismo
+  const efecto = useCallback((ids: string[], ef: PlantillaEfecto) => { const conId = { ...ef, id: nuevoId('ef') }; cambiar((e) => aplicarEfecto(e, ids, conId)); }, [cambiar]);
   const quitar = useCallback((personajeId: string, efectoId: string) => cambiar((e) => quitarEfecto(e, personajeId, efectoId)), [cambiar]);
 
   const tiempo = useCallback((segundos: number) => {
@@ -819,6 +823,30 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, cambiar, sinPermiso]);
 
+  const lanzarHechizo = useCallback((el: EleccionLanzamiento) => {
+    // Basta con poder manejar a quien lanza: el conjuro sí cambia a sus objetivos, aunque sean de otro jugador
+    const sin = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : sinPermiso({ personajeId: el.lanzadorId });
+    if (sin) return { ok: false as const, motivo: sin };
+    const r = prepararLanzamiento(estado, el);
+    if (!r.ok) return r;
+    const { plan } = r;
+    const p = estado.personajes.find((x) => x.id === plan.lanzadorId)!;
+    const entrada = plan.tarjeta ? crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }) : null;
+    const aplicar: Op = (e) => {
+      const x = aplicarLanzamiento(e, plan);
+      const conTarjeta = entrada ? anotar(x, entrada) : x;
+      const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, p.id, 'rasgo', plan.nombre));
+      return { ...conTarjeta, records };
+    };
+    // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
+    plan.dados.forEach(lanzarDados);
+    const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(() => cambiar(aplicar)) : Promise.resolve(cambiar(aplicar));
+    const tras = hecho.then(async () => {
+      for (const a of plan.ataques) await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(a.siguiente ? { siguiente: a.siguiente } : {}) });
+    });
+    return { ok: true as const, texto: plan.texto, tras };
+  }, [estado, rol, sinPermiso, cambiar, lanzarDados, tirarYAnotar]);
+
   const espacio = useCallback((personajeId: string, nivel: number, delta: 1 | -1) => {
     const sin = sinPermiso({ personajeId });
     if (sin) return sin;
@@ -871,13 +899,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
-      anadirCompendio: anadirComp, lanzarConjuro: lanzar,
+      anadirCompendio: anadirComp, lanzarConjuro: lanzar, lanzarHechizo,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, edicion, condiciones, monedasCampana, datosCampana, herramientas],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, lanzarHechizo, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

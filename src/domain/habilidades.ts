@@ -3,7 +3,9 @@
 // y usos que vuelven con un descanso (uso.ts, prepararRecarga). Hasta la versión 7 los rasgos cortos iban
 // aparte (`Personaje.rasgos`); `rasgosAHabilidades` los pasa aquí.
 
-import { CASEROS, doblar, parsearFormula, type Seleccion } from './dados';
+import { conDadosDe, modoDeValor } from './ataques';
+import { CASEROS, doblar, parsearFormula, type Modo, type Seleccion } from './dados';
+import type { Valor } from './efectos';
 import { DESCRIPCION_MAX } from './registro';
 import { nuevoId } from './reglas';
 import type {
@@ -97,6 +99,7 @@ function limpiar(h: HabilidadPj): HabilidadPj {
       if (t.etiqueta?.trim()) x.etiqueta = t.etiqueta.trim().slice(0, 30);
       if (t.tipo === 'ataque' && t.bonoConjuros) x.bonoConjuros = true;
       if (t.modConjuros) x.modConjuros = true;
+      if (t.sinEscala) x.sinEscala = true;
       return x;
     });
     if (!r.tiradas.length) delete r.tiradas;
@@ -163,7 +166,7 @@ export function usarHabilidad(e: Estado, pjId: string, id: string, delta: number
 }
 
 /** Bonos del personaje que puede usar un rasgo: ataque, CD y modificador de conjuros (hoja.ts). */
-export type BonosConjuro = { ataque?: number; cd?: number; mod?: number };
+export type BonosConjuro = { ataque?: number; cd?: number; mod?: number; valorAtaque?: Valor };
 
 /** La CD de la salvación: la fija o la de conjuros del personaje. */
 export const cdDe = (h: Pick<HabilidadPj, 'salvacion'>, bonos: BonosConjuro) =>
@@ -188,16 +191,22 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
 /** Los dados de una tirada de un rasgo, listos para la mesa 3D; null si la fórmula no vale. */
 export function prepararTiradaHab(
   h: Pick<HabilidadPj, 'nombre'>, t: TiradaHab, bonos: BonosConjuro = {}, opciones: { critico?: boolean } = {},
-): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean } | null {
+): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean; modo?: Modo } | null {
   const f = parsearFormula(t.formula, CASEROS);
   if (!f) return null;
   const bono = (t.tipo === 'ataque' && t.bonoConjuros ? bonos.ataque ?? 0 : 0) + (t.modConjuros ? bonos.mod ?? 0 : 0);
   const critico = !!opciones.critico && t.tipo === 'dano';
+  // Un ataque de conjuro lleva la ventaja, la desventaja y los dados (Bless) de la hoja de quien lo lanza
+  const hojaAtaque = t.tipo === 'ataque' && t.bonoConjuros ? bonos.valorAtaque : undefined;
+  const modo = hojaAtaque ? modoDeValor(hojaAtaque) : undefined;
+  const conModo: Seleccion = modo ? { ...f.seleccion, d20: Math.max(2, f.seleccion.d20 ?? 0) } : f.seleccion;
+  const extra = hojaAtaque ? conDadosDe(conModo, hojaAtaque) : { seleccion: conModo, modificador: 0 };
   return {
-    seleccion: critico ? doblar(f.seleccion) : f.seleccion,
-    modificador: f.modificador + bono,
+    seleccion: critico ? doblar(extra.seleccion) : extra.seleccion,
+    modificador: f.modificador + bono + extra.modificador,
     motivo: `${h.nombre} · ${nombreTirada(t.tipo).toLowerCase()}${t.etiqueta ? ` ${t.etiqueta}` : ''}${critico ? ' (crítico)' : ''}`.slice(0, 120),
     ...(critico ? { danoCritico: true } : {}),
+    ...(modo ? { modo } : {}),
   };
 }
 

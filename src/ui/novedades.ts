@@ -8,6 +8,33 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04e',
+    titulo: 'Más sitio para los inventarios',
+    cambios: [
+      { tipo: 'quitado', texto: 'Fuera la leyenda de rarezas de abajo y la carga total de la barra lateral: los inventarios del grupal ganan altura.' },
+      { tipo: 'quitado', texto: 'Fuera la fila de categorías (Todo, Armas, Pociones…) del inventario y del alijo. Para filtrar, usa el embudo de la barra superior.' },
+      { tipo: 'quitado', texto: 'La barra de vida ya no dice «Magullado» o «Herido»: quedan la barra y los PV. El corazón es siempre rojo.' },
+      { tipo: 'cambio', texto: 'La hoguera de los descansos baja a la esquina inferior de la barra lateral.' },
+      { tipo: 'cambio', texto: 'La barra de carga solo dice el estado (Normal, Cargado o Sobrecargado) y los pesos donde cambia. El peso exacto sale al pasar el ratón.' },
+      { tipo: 'cambio', texto: 'El botón del dado es un 50 % más grande y, en el inventario grupal, va dentro del alijo.' },
+    ],
+  },
+  {
+    id: '2026-11-04d',
+    titulo: 'Los conjuros ya hacen lo que dicen',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Al lanzar un conjuro eliges el espacio, viendo los que te quedan de cada nivel y lo que hace a ese nivel, y a qué aliados afecta, con sus retratos. Bless a nivel 2 deja elegir a 4; Aid a nivel 3 da +10 PV.' },
+      { tipo: 'nuevo', texto: 'La app aplica el resultado sola: Healing Word cura al objetivo tras tirar los dados, Barkskin deja su CA en 16 como mínimo, Aid sube los PV máximos y actuales, Bless suma 1d4 de verdad a ataques y salvaciones, y Mage Armour o False Life funcionan solos.' },
+      { tipo: 'nuevo', texto: 'Cada lanzamiento deja una tarjeta en el registro con los dados, lo que le ha pasado a cada uno y lo que queda para la mesa. Los enemigos todavía no tienen PV en la app: de ellos, la tarjeta da el total y la CD.' },
+      { tipo: 'nuevo', texto: 'Si un conjuro de zona atrapa a un aliado, márcalo: tira su salvación con lo que lleve encima y recibe el daño con sus resistencias.' },
+      { tipo: 'nuevo', texto: 'La concentración se cumple: lanzar otro conjuro de concentración acaba con el anterior en todos sus objetivos, y el diálogo te avisa antes.' },
+      { tipo: 'nuevo', texto: 'En Estadísticas, pulsa una salvación, una habilidad o la iniciativa para tirarla con todos sus bonos, dados incluidos.' },
+      { tipo: 'nuevo', texto: 'Es una herramienta nueva, «Lanzamiento de conjuros», encendida por defecto: el DM puede apagarla en Datos de la campaña y volver a poner los PV y efectos a mano.' },
+      { tipo: 'cambio', texto: 'Los 213 conjuros del compendio usan ahora los valores del Manual de 2014: Barkskin dura 1 hora con concentración y Magic Missile lanza 3 dardos, por ejemplo. El texto de las fichas sigue en inglés y viene de Baldur\'s Gate 3, así que puede no coincidir en algún número.' },
+      { tipo: 'arreglo', texto: 'Cuando se acaba Aid, ya no te quedas con PV por encima del máximo, y los retratos de la barra lateral cuentan los PV máximos con objetos y efectos.' },
+    ],
+  },
+  {
     id: '2026-11-04c',
     titulo: 'Filtros en cada columna del compendio',
     cambios: [

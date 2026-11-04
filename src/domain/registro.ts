@@ -38,8 +38,8 @@ export const respuestas = (lista: EntradaRegistro[], id: string) => lista.filter
 /** Una línea del chat: una entrada del registro (las ocultas de este navegador llevan `local`). */
 export type LineaChat = EntradaRegistro & { local?: boolean };
 
-/** El chat solo enseña tiradas y tarjetas de habilidades; los mensajes y acciones de antes se ignoran. */
-export const seEnsena = (l: EntradaRegistro) => l.tipo === 'tirada' || l.tipo === 'habilidad';
+/** El chat enseña tiradas, tarjetas de habilidades y lanzamientos; los mensajes y acciones de antes se ignoran. */
+export const seEnsena = (l: EntradaRegistro) => l.tipo === 'tirada' || l.tipo === 'habilidad' || l.tipo === 'lanzamiento';
 
 /** Lo que enseña el chat en orden de llegada (el más viejo arriba): el registro y las tiradas ocultas de aquí. */
 export function lineasChat(e: Estado, locales: LineaChat[] = [], max = REGISTRO_MAX): LineaChat[] {

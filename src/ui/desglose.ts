@@ -5,6 +5,7 @@ import { conSigno } from '../domain/reglas';
 
 export function desglose(v: Valor): string {
   const partes = v.fuentes.map((f, i) => (f.fijado ? `${f.origen}: fija ${f.valor}` : `${f.origen} ${i === 0 ? f.valor : conSigno(f.valor)}`));
+  for (const d of v.dados ?? []) partes.push(`${d.origen} +${d.dado}`);
   if (v.vent?.length) partes.push(`Ventaja: ${v.vent.join(', ')}`);
   if (v.desv?.length) partes.push(`Desventaja: ${v.desv.join(', ')}`);
   return `${partes.join(' · ')} = ${v.total}`;

@@ -130,9 +130,9 @@ const DADOS_FORMULA = /^(\d+)d(\d+)([+-]\d+)?$/;
  * escalan multiplica por el tramo del personaje ([5e] niveles 5, 11 y 17). Lo que no sea una fórmula sencilla
  * se queda tal cual.
  */
-export function formulaLanzada(h: { conjuro?: DatosConjuro }, t: Pick<TiradaHab, 'tipo' | 'formula'>, nivelEspacio: number, nivelPersonaje: number): string {
+export function formulaLanzada(h: { conjuro?: DatosConjuro }, t: Pick<TiradaHab, 'tipo' | 'formula' | 'sinEscala'>, nivelEspacio: number, nivelPersonaje: number): string {
   const c = h.conjuro;
-  if (!c || t.tipo === 'ataque') return t.formula;
+  if (!c || t.tipo === 'ataque' || t.sinEscala) return t.formula;
   const f = t.formula.match(DADOS_FORMULA);
   if (!f) return t.formula;
   let n = Number(f[1]);
@@ -140,7 +140,7 @@ export function formulaLanzada(h: { conjuro?: DatosConjuro }, t: Pick<TiradaHab,
     if (c.escalaTruco) n *= nivelPersonaje >= 17 ? 4 : nivelPersonaje >= 11 ? 3 : nivelPersonaje >= 5 ? 2 : 1;
     return `${n}d${f[2]}${f[3] ?? ''}`;
   }
-  const veces = Math.max(0, nivelEspacio - c.nivel);
+  const veces = Math.floor(Math.max(0, nivelEspacio - c.nivel) / (c.porNivelCada ?? 1));
   const extra = c.porNivel?.match(DADOS_FORMULA);
   if (!veces || !extra) return t.formula;
   // «1d4+1» con «1d4+1» por nivel (Proyectil mágico): suben los dados y también el número fijo

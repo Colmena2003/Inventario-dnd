@@ -179,6 +179,7 @@ export const OBJETIVOS: { grupo: string; items: DefObjetivo[] }[] = [
     grupo: 'Defensa y vida',
     items: [
       { id: 'ca', nombre: 'Clase de armadura', clase: 'numero', fijable: true },
+      { id: 'caBase', nombre: 'CA base sin armadura', clase: 'numero' },
       { id: 'pvMax', nombre: 'PV máximos', clase: 'numero' },
       { id: 'pvNivel', nombre: 'PV máximos por nivel', clase: 'numero' },
       { id: 'resistencia', nombre: 'Resistencia a daño', clase: 'dano' },

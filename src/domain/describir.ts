@@ -9,6 +9,8 @@ export function describirMod(m: Modificador): string {
   const def = DEF_OBJETIVO[m.objetivo];
   if (!def) return m.objetivo;
   const t = m.texto?.trim() ?? '';
+  if (m.dado) return `+${m.dado} ${def.nombre.replace(/ \(todas\)$/, '')}`;
+  if (m.objetivo === 'caBase') return `CA base ${m.valor ?? 0}${m.sumaCar ? ` + ${ABREV_CAR[m.sumaCar]}` : ''}`;
   switch (def.clase) {
     case 'dano': return `${def.nombre.replace(' a daño', '')}: ${t || '—'}`;
     case 'condicion': return `Inmune a: ${t || '—'}`;

@@ -5,7 +5,7 @@
 import { azar, CASEROS, formula, parsearFormula, tirar as tirarDados, type TipoDado } from './dados';
 import { hoja } from './hoja';
 import { nuevoId, primerNombre } from './reglas';
-import type { Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
+import type { Duracion, EfectoTemporal, Estado, Objeto, Personaje, PlantillaEfecto } from './tipos';
 
 // ── Dados ──────────────────────────────────────────────────────────
 
@@ -227,26 +227,67 @@ export function textoDuracion(d: Duracion): string {
 
 /**
  * Aplica un efecto a esos personajes. Si ya tienen uno con el mismo nombre, se renueva en lugar de
- * acumularse [5e: los efectos de un mismo conjuro no se suman]. La concentración nueva acaba con la anterior.
+ * acumularse [5e: los efectos de un mismo conjuro no se suman]. Con un id dado, cada personaje recibe uno que
+ * sale de él, para que repetir el cambio (sincronización) dé siempre lo mismo. Aquí no se sabe quién lo lanzó:
+ * la concentración se hace cumplir al lanzar el conjuro (lanzamiento.ts).
  */
 export function aplicarEfecto(e: Estado, ids: string[], efecto: EfectoTemporal | PlantillaEfecto): Estado {
   return {
     ...e,
     personajes: e.personajes.map((p) => {
       if (!ids.includes(p.id)) return p;
-      const nuevo: EfectoTemporal = { ...efecto, id: 'id' in efecto && ids.length === 1 ? efecto.id : nuevoId('ef') };
+      const id = 'id' in efecto ? (ids.length === 1 ? efecto.id : `${efecto.id}:${p.id}`) : nuevoId('ef');
+      const nuevo: EfectoTemporal = { ...efecto, id };
       const resto = (p.efectos ?? []).filter((x) => x.nombre !== nuevo.nombre);
       return { ...p, efectos: [...resto, nuevo] };
     }),
   };
 }
 
-export function quitarEfecto(e: Estado, personajeId: string, efectoId: string): Estado {
+const subePvMax = (ef: EfectoTemporal) => ef.modificadores.some((m) => m.objetivo === 'pvMax' || m.objetivo === 'pvNivel');
+
+/**
+ * Tras perder efectos: quien perdió uno que subía los PV máximos (Aid) no se queda con los PV de más. Un máximo
+ * que baja por otra cosa (un objeto que se quita) no recorta nada: eso lo decide `cambiarPv`.
+ */
+function recortarPv(despues: Estado, antes: Estado): Estado {
   return {
-    ...e,
-    personajes: e.personajes.map((p) => (p.id === personajeId ? { ...p, efectos: (p.efectos ?? []).filter((x) => x.id !== efectoId) } : p)),
+    ...despues,
+    personajes: despues.personajes.map((p) => {
+      const previo = antes.personajes.find((x) => x.id === p.id);
+      const seVan = (previo?.efectos ?? []).filter((ef) => !(p.efectos ?? []).some((x) => x.id === ef.id));
+      if (!seVan.some(subePvMax)) return p;
+      return { ...p, pvActual: Math.min(p.pvActual, hoja(despues, p).pvMax.total) };
+    }),
   };
 }
+
+/** Quita los efectos que cumplan la condición, en todos los personajes, y recorta los PV si hace falta. */
+function quitarEfectosSi(e: Estado, si: (p: Personaje, ef: EfectoTemporal) => boolean): Estado {
+  const personajes = e.personajes.map((p) => (p.efectos?.some((ef) => si(p, ef)) ? { ...p, efectos: p.efectos.filter((ef) => !si(p, ef)) } : p));
+  return recortarPv({ ...e, personajes }, e);
+}
+
+/** Quita un efecto. Si es la concentración de un lanzamiento, se acaba también en el resto de sus objetivos. */
+export function quitarEfecto(e: Estado, personajeId: string, efectoId: string): Estado {
+  const ef = e.personajes.find((p) => p.id === personajeId)?.efectos?.find((x) => x.id === efectoId);
+  const enTodos = ef?.concentracion && ef.lanzamientoId && ef.lanzadorId === personajeId ? ef.lanzamientoId : null;
+  return quitarEfectosSi(e, (p, x) => (p.id === personajeId && x.id === efectoId) || (!!enTodos && x.lanzamientoId === enTodos));
+}
+
+/** Lo que se está concentrando ese personaje: efectos suyos en cualquiera y los antiguos que lleva encima sin lanzador. */
+const seConcentra = (lanzadorId: string) => (p: Personaje, ef: EfectoTemporal) =>
+  !!ef.concentracion && (ef.lanzadorId ?? p.id) === lanzadorId;
+
+/** El nombre del conjuro en el que se concentra, si hay alguno. */
+export function concentracionDe(e: Estado, lanzadorId: string): string | null {
+  const si = seConcentra(lanzadorId);
+  for (const p of e.personajes) for (const ef of p.efectos ?? []) if (si(p, ef)) return ef.nombre;
+  return null;
+}
+
+/** [5e] Solo se mantiene una concentración: lanzar otra (o perderla) acaba con sus efectos en todos los objetivos. */
+export const terminarConcentracion = (e: Estado, lanzadorId: string): Estado => quitarEfectosSi(e, seConcentra(lanzadorId));
 
 /** Pasa el tiempo para esos personajes: bajan las duraciones y se quitan las que acaban. Devuelve cuáles. */
 export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estado: Estado; terminados: string[] } {
@@ -261,7 +302,7 @@ export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estad
     });
     return { ...p, efectos };
   });
-  return { estado: { ...e, personajes }, terminados };
+  return { estado: recortarPv({ ...e, personajes }, e), terminados };
 }
 
 /** Un descanso corto dura 1 hora; uno largo, 8. Además acaban los efectos «hasta un descanso». */
@@ -277,7 +318,7 @@ export function descansarEfectos(e: Estado, ids: string[], descanso: Descanso): 
     });
     return { ...p, efectos };
   });
-  return { estado: { ...r.estado, personajes }, terminados };
+  return { estado: recortarPv({ ...r.estado, personajes }, r.estado), terminados };
 }
 
 // ── Efectos habituales para añadir con un clic ────────────────────
@@ -285,9 +326,9 @@ export function descansarEfectos(e: Estado, ids: string[], descanso: Descanso): 
 const min = (n: number): Duracion => ({ tipo: 'tiempo', segundos: n * MINUTO });
 const horas = (n: number): Duracion => ({ tipo: 'tiempo', segundos: n * HORA });
 
-/** [5e] Conjuros y pociones frecuentes. Los bonos con dados (Bendecir) van como nota. */
+/** [5e] Conjuros y pociones frecuentes. */
 export const EFECTOS_COMUNES: PlantillaEfecto[] = [
-  { nombre: 'Bendecir', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'nota', texto: '+1d4 a tiradas de ataque y salvaciones' }] },
+  { nombre: 'Bendecir', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'ataque', dado: '1d4' }, { objetivo: 'salv:todas', dado: '1d4' }] },
   { nombre: 'Escudo de la fe', duracion: min(10), concentracion: true, modificadores: [{ objetivo: 'ca', valor: 2 }] },
   { nombre: 'Acelerar', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'ca', valor: 2 }, { objetivo: 'vel:caminar', valor: 30 }, { objetivo: 'ventaja', texto: 'salvaciones de Destreza' }, { objetivo: 'nota', texto: 'Una acción más por turno' }] },
   { nombre: 'Agrandar', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'ventaja', texto: 'pruebas y salvaciones de Fuerza' }, { objetivo: 'danoExtra', texto: '1d4' }] },

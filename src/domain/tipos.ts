@@ -94,6 +94,10 @@ export interface EfectoTemporal {
   concentracion?: boolean;
   /** De dónde sale: el objeto usado o quién lo lanzó. */
   origen?: string;
+  /** Personaje que lo lanzó: si pierde la concentración, se acaba en todos sus objetivos. */
+  lanzadorId?: string;
+  /** Mismo lanzamiento en varios objetivos: quitar el de quien se concentra los quita todos. */
+  lanzamientoId?: string;
 }
 
 /** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
@@ -114,6 +118,34 @@ export interface TiradaHab {
   bonoConjuros?: boolean;
   /** Suma el modificador de lanzamiento del personaje (la curación de Curar heridas). */
   modConjuros?: boolean;
+  /** No sube con el espacio aunque el conjuro tenga `porNivel` (el frío de Ice Storm). */
+  sinEscala?: boolean;
+}
+
+/** Lo que sube con el espacio: «+5 por nivel», «+1 objetivo», «+1 cada 2 niveles». */
+export type Escala = { suma: number; cadaNiveles?: number };
+
+export type TipoConjuro = 'curacion' | 'mejora' | 'dano' | 'control' | 'utilidad';
+
+/**
+ * A quién afecta. `aliado`: se eligen personajes de la party. `yo`: solo quien lo lanza. `enemigo`: criaturas
+ * que no están en la party (la mesa aplica el resultado). `punto`: una zona; se pueden marcar aliados atrapados.
+ */
+export interface ObjetivosConjuro {
+  tipo: 'aliado' | 'enemigo' | 'yo' | 'punto';
+  base: number;
+  escala?: Escala;
+  /** Warding Bond: no se puede lanzar sobre uno mismo. */
+  excluyeLanzador?: boolean;
+}
+
+/** Plantilla de un efecto de conjuro: al lanzarlo se convierte en un EfectoTemporal con los números del espacio usado. */
+export interface EfectoConjuro extends Omit<PlantillaEfecto, 'modificadores'> {
+  modificadores: (Modificador & { escala?: Escala })[];
+  /** PV temporales que da al lanzarlo (False Life). `fijo` y `formula` se suman. */
+  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala };
+  /** Aid: los PV actuales suben lo mismo que el máximo. */
+  subePvActual?: boolean;
 }
 
 /** Lo que hace de un rasgo un conjuro: se lanza gastando un espacio (conjuros.ts) y escala con su nivel. */
@@ -124,10 +156,27 @@ export interface DatosConjuro {
   concentracion?: boolean;
   /** Dados que añade cada nivel por encima del suyo («1d6»). */
   porNivel?: string;
+  /** `porNivel` se suma cada tantos niveles (Spiritual Weapon: +1d8 cada 2). */
+  porNivelCada?: number;
   /** Truco cuyos dados crecen con el nivel del personaje (5, 11 y 17). */
   escalaTruco?: boolean;
-  /** Efecto que se puede poner sobre quien lo lanza al lanzarlo. */
-  efecto?: PlantillaEfecto;
+  /** Qué clase de conjuro es: sin él, se deduce de lo que tira (lanzamiento.ts). */
+  tipo?: TipoConjuro;
+  objetivos?: ObjetivosConjuro;
+  /** Efecto temporal que deja: en los objetivos elegidos o, si van a enemigos o a una zona, en quien lo lanza. */
+  efecto?: EfectoConjuro;
+  /** Cuánto se concentra quien lo lanza si no hay efecto que lo diga (Hold Person). */
+  duracion?: Duracion;
+  /** Curación sin dados: Heal cura 70; Revivify deja a 1 PV a quien está caído. */
+  curaFija?: { base: number; escala?: Escala; soloCaidos?: boolean };
+  /** Condiciones que quita al objetivo (la primera que tenga) y si baja un nivel de agotamiento. */
+  quita?: { condiciones: string[]; agotamiento?: boolean };
+  /** Varias tiradas de ataque de un solo lanzamiento: rayos de Scorching Ray, o Eldritch Blast por tramos de nivel. */
+  ataques?: { base: number; escala?: Escala; porTramo?: boolean };
+  /** Algo a elegir al lanzarlo: «{elegido}» se sustituye en sus efectos y etiquetas de daño. */
+  elige?: { titulo: string; opciones: string[] };
+  /** Lo que la app no puede resolver sola y queda en manos de la mesa: sale en la tarjeta. */
+  pendiente?: string;
 }
 
 /** La salvación que tiene que hacer el objetivo. */
@@ -255,7 +304,7 @@ export type DanoExtra = { dado: string; tipo?: string; condicion?: string };
  */
 export type ObjetivoMod =
   | `car:${Caracteristica}`
-  | 'ca' | 'iniciativa' | 'competencia' | 'pvMax' | 'pvNivel' | 'carga'
+  | 'ca' | 'caBase' | 'iniciativa' | 'competencia' | 'pvMax' | 'pvNivel' | 'carga'
   | 'ataque' | 'ataque:cac' | 'ataque:dist' | 'ataque:conjuro'
   | 'dano' | 'dano:cac' | 'dano:dist' | 'danoExtra' | 'critico'
   | 'cdConjuros'
@@ -279,6 +328,10 @@ export interface Modificador {
   aplicaA?: ObjetivoMod[];
   /** Solo los que suman: no sube el total por encima de esto («hasta un máximo de 20»). */
   hasta?: number;
+  /** Bono con dados en lugar de `valor` (Bless: +1d4): se tira junto al d20. En `pvMax` se tira al lanzarlo. */
+  dado?: string;
+  /** Solo en `caBase`: característica que se suma a la CA base (Mage Armour: 13 + DES). */
+  sumaCar?: Caracteristica;
 }
 
 /** Qué hace la tirada de un objeto al usarlo: curar a quien lo usa, daño que se anuncia o solo el número. */
@@ -491,6 +544,38 @@ export interface RefAtaque {
  */
 export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada'> & { habilidadId?: string };
 
+/** Lo que le ha pasado a un personaje en un lanzamiento: «PV 12 → 19», «CA mínima 16». */
+export interface ResultadoObjetivo {
+  personajeId: string;
+  nombre: string;
+  cambios: string[];
+}
+
+/** Copia de un lanzamiento tal como ocurrió, con sus números: la tarjeta del registro no cambia después. */
+export interface TarjetaLanzamiento {
+  habilidadId: string;
+  nombre: string;
+  iconoUrl?: string;
+  tipo: TipoConjuro;
+  /** Nivel del conjuro y del espacio gastado; 0 en los trucos. */
+  nivel: number;
+  nivelEspacio: number;
+  pacto?: boolean;
+  coste?: string;
+  concentracion?: boolean;
+  /** Dados sin salvación ni objetivo propios: la curación, el daño, los PV temporales… */
+  tiradas: { tipo: TipoTiradaHab; etiqueta?: string; tirada: Tirada }[];
+  objetivos: ResultadoObjetivo[];
+  /** Criaturas fuera de la party a las que puede afectar: la mesa aplica el resultado. */
+  enemigos?: number;
+  salvacion?: { car: Caracteristica; cd?: number; exito?: string };
+  /** Lo que deja el efecto, en una línea, con su duración. */
+  efecto?: string;
+  pendiente?: string;
+  /** El conjuro que deja de concentrar al lanzar este. */
+  terminaConcentracion?: string;
+}
+
 /** Una línea del registro de partida que ve toda la party. */
 export type EntradaRegistro = {
   id: string;
@@ -507,6 +592,7 @@ export type EntradaRegistro = {
     siguiente?: { formula: string; motivo: string };
   }
   | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
+  | { tipo: 'lanzamiento'; lanzamiento: TarjetaLanzamiento }
   | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo' }
 );
 

@@ -254,7 +254,8 @@ export default function App() {
                 }}
               />
             )}
-            {herramientas.dados && <BandejaDados />}
+            {/* En el inventario grupal va dentro del alijo */}
+            {herramientas.dados && pestana !== 'grupal' && disponible && <BandejaDados />}
             {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             <AvisosPeticiones />
             <AtajosCantidad />

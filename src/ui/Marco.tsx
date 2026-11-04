@@ -7,7 +7,8 @@ import { edicionDe } from '../domain/ediciones';
 import { herramientasDe, type IdHerramienta, type SeleccionHerramientas } from '../domain/herramientas';
 import { cuantosFiltros, RASGOS, SIN_FILTROS, type Filtros } from '../domain/filtros';
 import type { Personaje } from '../domain/tipos';
-import { capital, cargaMaxDe, CATEGORIAS, CLASE_RAREZA, estadoSaciedad, pesoPersonajeKg, RAREZAS, SACIEDAD_MAX } from '../domain/reglas';
+import { hoja } from '../domain/hoja';
+import { capital, CATEGORIAS, CLASE_RAREZA, estadoSaciedad, RAREZAS, SACIEDAD_MAX } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
 import { ChipIdentidad } from './Peticiones';
 import { AyudaAgotamiento } from './Agotamiento';
@@ -20,7 +21,7 @@ import { ICONOS, UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { BotonMenu, useCerrarFuera } from './Menu';
 import { HOGUERA, useDescanso } from './Descanso';
-import { fmt1, fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
+import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /** Pestañas de la barra, más «monedas», a la que se llega pulsando el tesoro. */
 export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'crafteo' | 'despensa' | 'monedas';
@@ -187,23 +188,24 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
   const { estado, validar } = useCofre();
   const { arrastre } = useArrastre();
   const editorPj = useEditorPersonaje();
-  const peso = estado.personajes.reduce((s, p) => s + pesoPersonajeKg(estado, p), 0);
   // Soltar un objeto sobre un retrato se lo da a ese personaje
   const marca = (id: string) => {
     if (arrastre?.objetivo?.clave !== `pj:${id}` || !arrastre.celda?.closest('.retratos')) return '';
     return validar(arrastre.objeto.id, { propietario: { tipo: 'personaje', id } }).ok ? 'drop-ok' : 'drop-no';
   };
-  const max = estado.personajes.reduce((s, p) => s + cargaMaxDe(estado, p), 0);
   const hambre = herramientasDe(estado).hambre;
   return (
     <nav className="retratos" aria-label="Personajes">
       {estado.personajes.map((p, i) => {
         const sac = estadoSaciedad(p.saciedad);
+        // Con sus objetos y efectos: Aid sube el máximo y la barra no se sale
+        const h = hoja(estado, p);
+        const pvMax = h.pvMax.total;
         return (
           <div key={p.id} className="retrato">
             <button
               type="button" className={`retrato-btn ${marca(p.id)}`} aria-pressed={p.id === activo} data-drop={`pj:${p.id}`}
-              aria-label={`${p.nombre}, ${p.pvActual} de ${p.pvMax} PV${hambre ? `, ${sac.texto}` : ''}`} onClick={() => onActivo(p.id)}
+              aria-label={`${p.nombre}, ${h.pvActual} de ${pvMax} PV${hambre ? `, ${sac.texto}` : ''}`} onClick={() => onActivo(p.id)}
               onContextMenu={(e) => { e.preventDefault(); editorPj.editar(p); }} title="Clic: ver su inventario · clic derecho: editar ficha"
             >
               <svg viewBox="0 0 80 92" width="76" height="88" aria-hidden="true" style={{ display: 'block' }}>
@@ -220,11 +222,11 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
                 <text x="40" y="40" textAnchor="middle" fontFamily="Cinzel, serif" fontSize="14" fontWeight="700" fill="#e9d6a8">{iniciales(p.nombre)}</text>
               </svg>
               {p.imagenUrl && <img src={p.imagenUrl} alt="" />}
-              <span className="retrato-pv">{p.pvActual}/{p.pvMax}</span>
+              <span className="retrato-pv">{h.pvActual}/{pvMax}</span>
               <MarcaCondiciones p={p} />
             </button>
             <div className="barra-pv" aria-hidden="true">
-              <div style={{ height: 4, width: `${Math.round((p.pvActual / p.pvMax) * 100)}%`, background: 'linear-gradient(90deg,#8e2420,#c8403a)' }} />
+              <div style={{ height: 4, width: `${Math.round((h.pvActual / pvMax) * 100)}%`, background: 'linear-gradient(90deg,#8e2420,#c8403a)' }} />
             </div>
             {hambre && (
               <div className="mini-sac" title={`Saciedad ${p.saciedad}/${SACIEDAD_MAX}: ${sac.texto}`}>
@@ -239,11 +241,6 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
         <Icono d={UI.mas} />
       </button>
       {estado.personajes.length > 0 && <BotonDescansos hambre={hambre} />}
-      <div className="carga-lat">
-        <span>Carga</span>
-        <span>{fmt1(peso)}</span>
-        <span>/ {max} kg</span>
-      </div>
     </nav>
   );
 }

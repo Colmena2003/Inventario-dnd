@@ -81,7 +81,6 @@
 .chip-i { height: 32px; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 15px; border-radius: 16px; }
 .chip-i svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .chip-i.on { background: var(--t-1d1710); box-shadow: 0 0 10px rgb(from var(--t-e2c27a) r g b / .15); }
-.categorias { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Las ranuras crecen con el ancho extra: siguen siendo 6 por fila */
 .rejilla.ind { --slot: min(52px, 42px + var(--extra) / 32); flex: 1; min-height: 0; max-height: none; grid-template-columns: repeat(6, var(--slot)); grid-auto-rows: var(--slot); justify-content: space-between; padding-right: 6px; scrollbar-gutter: stable; }
 .rejilla.ind::-webkit-scrollbar { width: 6px; }
@@ -94,8 +93,6 @@
 .tramos { position: relative; display: flex; height: 10px; gap: 2px; }
 .tramos > div { flex: 1; border: 1px solid; }
 .tramos .relleno { position: absolute; left: 0; top: 0; height: 10px; border: 0; }
-.tramos-t { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; line-height: 1.2; }
-.carga-total { font-size: 17px; color: var(--texto); white-space: nowrap; }
 .monedas-p { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .monedas-p > span { font: 15px var(--f-titulo); letter-spacing: .06em; color: var(--t-c9b88f); }
 .monedas-p > div { display: flex; flex-wrap: wrap; gap: 6px 14px; }

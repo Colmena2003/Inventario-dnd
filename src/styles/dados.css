@@ -3,13 +3,13 @@
 .dados-ancla { position: absolute; right: 14px; bottom: 4px; z-index: 26; }
 
 .dados-fab {
-  position: relative; width: 46px; height: 46px; padding: 0; display: flex; align-items: center; justify-content: center;
+  position: relative; width: 69px; height: 69px; padding: 0; display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--borde); border-radius: 50%; cursor: pointer; color: var(--oro-claro);
   background: radial-gradient(circle at 50% 35%, var(--t-1d1812), var(--t-0b0907) 75%);
   box-shadow: 0 0 0 3px var(--t-0b0907), 0 0 0 4px var(--t-33291a), 0 6px 18px rgba(0, 0, 0, .7);
   transition: transform .2s ease, box-shadow .2s ease, color .2s ease;
 }
-.dados-fab svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 1px #000); transition: transform .35s ease; }
+.dados-fab svg { width: 42px; height: 42px; filter: drop-shadow(0 1px 1px #000); transition: transform .35s ease; }
 .dados-fab:hover { color: var(--t-f1dfb0); box-shadow: 0 0 0 3px var(--t-0b0907), 0 0 0 4px var(--oro), 0 0 18px rgb(from var(--t-e2c27a) r g b / .35); }
 .dados-fab:hover svg { transform: rotate(-20deg); }
 .dados-fab.on { color: var(--dc); border-color: var(--dc); box-shadow: 0 0 0 3px var(--t-0b0907), 0 0 0 4px var(--dc), 0 0 22px rgb(from var(--dc) r g b / .45); }
@@ -21,7 +21,7 @@
 
 /* Bandeja */
 .bandeja {
-  position: absolute; right: 4px; bottom: 58px; width: 344px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px;
+  position: absolute; right: 4px; bottom: 81px; width: 344px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px;
   animation: subir .18s ease-out; transform-origin: bottom right;
 }
 @keyframes subir { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -159,3 +159,7 @@
 .tiro { padding: 1px 4px; margin: -1px -4px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; transition: background .15s, box-shadow .15s; }
 .tiro:hover, .tiro:focus-visible { background: rgb(from var(--t-e2c27a) r g b / .1); box-shadow: 0 0 0 1px rgb(from var(--t-e2c27a) r g b / .45); outline: none; }
 .tiro:hover b, .tiro:hover i, .tiro:hover span { color: var(--oro-claro); }
+
+/* En el inventario grupal, dentro del pie del alijo */
+.alijo-dados { flex: none; position: relative; }
+.alijo-dados .dados-ancla, .lienzo:has(.chat) .alijo-dados .dados-ancla { position: relative; right: auto; bottom: auto; z-index: 1; }

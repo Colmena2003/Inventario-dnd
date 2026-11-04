@@ -145,6 +145,11 @@ export function hoja(e: Estado, p: Personaje): Hoja {
     ca = sumar(valor(10, 'Sin armadura'), 'DES', mod.des);
     // [5e] La defensa sin armadura del monje no admite escudo
     if (extra && !(extra === 'sab' && escudos.length)) ca = sumar(ca, `Defensa sin armadura (${ABREV_CAR[extra]})`, mod[extra]);
+    // [5e] Otra forma de calcular la CA (Mage Armour): cuenta si sale mejor; las fórmulas de CA no se suman entre sí
+    for (const m of mods.filter((x) => x.objetivo === 'caBase' && x.valor != null)) {
+      const otra = m.sumaCar ? sumar(valor(m.valor!, m.origen), ABREV_CAR[m.sumaCar], mod[m.sumaCar]) : valor(m.valor!, m.origen);
+      if (otra.total > ca.total) ca = otra;
+    }
   }
   if (armadura && magiaActiva(armadura)) ca = sumar(ca, `${armadura.nombre} (mágica)`, armadura.bonoMagico ?? 0);
   for (const o of activos) {

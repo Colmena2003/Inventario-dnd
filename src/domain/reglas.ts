@@ -87,14 +87,14 @@ export const pesoPersonajeKg = (e: Estado, p: Personaje) =>
 
 export const pesoAlijoKg = (e: Estado) => pesoCargaKg(e, objetosDe(e, { tipo: 'alijo' }));
 
-export type TramoCarga = { id: 'normal' | 'cargado' | 'sobrecargado'; texto: string; color: string };
+export type TramoCarga = { id: 'normal' | 'cargado' | 'sobrecargado'; nombre: string; texto: string; color: string };
 
 /** [5e, regla variante] más de ⅓ del máximo es Cargado; más de ⅔, Sobrecargado. */
 export function tramoCarga(peso: number, max: number): TramoCarga {
   const p = max > 0 ? peso / max : 1;
-  if (p > 2 / 3) return { id: 'sobrecargado', texto: 'Sobrecargado · −20 pies vel.', color: '#e0534d' };
-  if (p > 1 / 3) return { id: 'cargado', texto: 'Cargado · −10 pies vel.', color: '#e0883a' };
-  return { id: 'normal', texto: 'Carga normal', color: '#c9a65a' };
+  if (p > 2 / 3) return { id: 'sobrecargado', nombre: 'Sobrecargado', texto: 'Sobrecargado · −20 pies vel.', color: '#e0534d' };
+  if (p > 1 / 3) return { id: 'cargado', nombre: 'Cargado', texto: 'Cargado · −10 pies vel.', color: '#e0883a' };
+  return { id: 'normal', nombre: 'Normal', texto: 'Carga normal', color: '#c9a65a' };
 }
 
 // ── Saciedad [casera] ──────────────────────────────────────────────

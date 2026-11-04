@@ -106,9 +106,12 @@ button.herr-carta:focus-visible { outline: 2px solid var(--hc); outline-offset: 
 .camp-herr .herr-iconos { flex-wrap: nowrap; }
 
 /* ── Descansos en la barra de retratos (sin despensa) ── */
+.retratos > .menu-ancla:has(.descanso-lat) { margin-top: auto; }
 .descanso-lat { border-style: solid; }
 .descanso-lat svg { fill: currentColor; stroke: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .herr-carta, .herr-interruptor, .herr-interruptor i, .herr-plantilla { transition: none; }
 }
+/* La hoguera va abajo del todo: su menú se abre hacia arriba */
+.retratos > .menu-ancla:has(.descanso-lat) .menu { top: auto; bottom: calc(100% + 6px); }

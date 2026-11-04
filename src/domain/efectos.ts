@@ -43,6 +43,8 @@ export interface Valor {
   fuentes: Fuente[];
   vent?: string[];
   desv?: string[];
+  /** Bonos con dados que acompañan a la tirada (Bless: +1d4). No cuentan en `total`. */
+  dados?: { dado: string; origen: string }[];
 }
 
 export const valor = (base: number, origen: string): Valor => ({ base, total: base, fuentes: base ? [{ origen, valor: base }] : [] });
@@ -65,6 +67,9 @@ export function aplicar(v: Valor, mods: ModActivo[], objetivos: ObjetivoMod[]): 
   const fijo = de.filter((x) => x.fijar).sort((a, b) => b.valor! - a.valor!)[0];
   if (fijo && fijo.valor! > r.total) {
     r = { ...r, total: fijo.valor!, fuentes: [...r.fuentes, { origen: fijo.origen, valor: fijo.valor!, fijado: true }] };
+  }
+  for (const m of mods) {
+    if (m.dado && objetivos.includes(m.objetivo)) r = { ...r, dados: [...(r.dados ?? []), { dado: m.dado, origen: m.origen }] };
   }
   // Una ventaja o desventaja que apunta a estas tiradas se marca sola
   for (const m of mods) {
