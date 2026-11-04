@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04f',
+    titulo: 'Compendio más cómodo de ordenar y filtrar',
+    cambios: [
+      { tipo: 'cambio', texto: 'Las categorías del compendio estrenan iconos: un grimorio para los conjuros, una estrella para las dotes, unas figuras para las razas, unas armas para las clases, unas espadas para las armas y una armadura para las armaduras.' },
+      { tipo: 'cambio', texto: 'Los títulos de las columnas ahora ordenan: pulsa Nivel para ver primero los de menos nivel y vuelve a pulsarlo para ver primero los de más.' },
+      { tipo: 'cambio', texto: 'Los filtros salen a la izquierda, debajo de las categorías, al elegir una. Pulsa las opciones que quieras para marcarlas o desmarcarlas.' },
+      { tipo: 'cambio', texto: 'En los conjuros ya puedes marcar varias clases a la vez.' },
+      { tipo: 'cambio', texto: 'El buscador sube a la cabecera de la lista, a la derecha.' },
+    ],
+  },
+  {
     id: '2026-11-04e',
     titulo: 'Más sitio para los inventarios',
     cambios: [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { anadirEntrada, filtrarCompendio, mejoraDeDote, opcionesColumna, SIN_DATO, modsDeEleccion, tieneEntrada, variantesDe, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaRaza } from './compendio';
+import { anadirEntrada, filtrarCompendio, mejoraDeDote, opcionesColumna, ordenarCompendio, SIN_DATO, modsDeEleccion, tieneEntrada, variantesDe, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaRaza } from './compendio';
 import { borrarHabilidad, tipoAccion } from './habilidades';
 import { espaciosDe, formulaLanzada, lanzarConjuro, opcionesLanzamiento } from './conjuros';
 import { hoja } from './hoja';
@@ -196,8 +196,8 @@ describe('búsqueda', () => {
   const lista = [dura, enana, bola, espada];
   it('filtra por edición, categoría, clase y nivel, sin tildes ni mayúsculas', () => {
     expect(filtrarCompendio(lista, { categoria: 'dote' }).map((x) => x.nombre)).toEqual(['Tough']);
-    expect(filtrarCompendio(lista, { clase: 'Mago' }).map((x) => x.nombre)).toEqual(['Fireball']);
-    expect(filtrarCompendio(lista, { clase: 'Bardo' })).toEqual([]);
+    expect(filtrarCompendio(lista, { columnas: { clases: ['Mago'] } }).map((x) => x.nombre)).toEqual(['Fireball']);
+    expect(filtrarCompendio(lista, { columnas: { clases: ['Bardo'] } })).toEqual([]);
     expect(filtrarCompendio(lista, { texto: 'FIREB' })).toEqual([bola]);
     // El buscador es por nombre: lo que diga el texto de la ficha no cuenta
     expect(filtrarCompendio(lista, { texto: 'texto' })).toEqual([]);
@@ -232,6 +232,25 @@ describe('búsqueda', () => {
     expect(opcionesColumna([uno, truco, dos], 'nivel')).toEqual(['Truco', '2', '10']);
     expect(opcionesColumna([uno, truco, dos], 'alcance')).toEqual(['1.5 m', '18 m', SIN_DATO]);
     expect(opcionesColumna([dura], 'ed')).toEqual(['2014', '2024']);
+  });
+
+  it('ordena por una columna hacia los dos lados, con los números como números', () => {
+    const uno: EntradaConjuro = { ...bola, id: 'conjuro:a', nombre: 'Uno', alcance: '18 m', conjuro: { nivel: 10 } };
+    const dos: EntradaConjuro = { ...bola, id: 'conjuro:b', nombre: 'Dos', alcance: '1.5 m', conjuro: { nivel: 2 } };
+    const nombres = (columna: string, sentido: 'asc' | 'desc') => ordenarCompendio([uno, truco, dos], { columna, sentido }).map((x) => x.nombre);
+    expect(nombres('nivel', 'asc')).toEqual([truco.nombre, 'Dos', 'Uno']);
+    expect(nombres('nivel', 'desc')).toEqual(['Uno', 'Dos', truco.nombre]);
+    expect(nombres('nombre', 'asc')).toEqual(['Dos', truco.nombre, 'Uno']);
+  });
+
+  it('lo que no tiene dato va al final en los dos sentidos, y los empates van por nombre', () => {
+    const uno: EntradaConjuro = { ...bola, id: 'conjuro:a', nombre: 'Uno', alcance: '18 m', conjuro: { nivel: 1 } };
+    const dos: EntradaConjuro = { ...bola, id: 'conjuro:b', nombre: 'Dos', alcance: '1.5 m', conjuro: { nivel: 1 } };
+    const sinAlcance: EntradaConjuro = { ...bola, id: 'conjuro:c', nombre: 'Ana', alcance: undefined, conjuro: { nivel: 1 } };
+    const lista = [sinAlcance, uno, dos];
+    expect(ordenarCompendio(lista, { columna: 'alcance', sentido: 'asc' }).map((x) => x.nombre)).toEqual(['Dos', 'Uno', 'Ana']);
+    expect(ordenarCompendio(lista, { columna: 'alcance', sentido: 'desc' }).map((x) => x.nombre)).toEqual(['Uno', 'Dos', 'Ana']);
+    expect(ordenarCompendio(lista, { columna: 'nivel', sentido: 'desc' }).map((x) => x.nombre)).toEqual(['Ana', 'Dos', 'Uno']);
   });
 
   it('una dote resume su mejora de característica', () => {

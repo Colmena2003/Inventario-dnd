@@ -114,8 +114,13 @@ export type FiltrosColumna = Record<string, string[]>;
 export interface FiltroCompendio {
   texto?: string;
   categoria?: CategoriaCompendio | null;
-  clase?: string | null;
   columnas?: FiltrosColumna;
+}
+
+/** Por qué columna va ordenada la lista; `nombre` es una columna más. */
+export interface OrdenCompendio {
+  columna: string;
+  sentido: 'asc' | 'desc';
 }
 
 const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
@@ -136,7 +141,7 @@ function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefi
     case 'conjuro': {
       const tipo = tipoAccion(x.coste);
       return {
-        nivel: [x.conjuro.nivel ? String(x.conjuro.nivel) : 'Truco'], tiempo: [tipo ? TIEMPOS[tipo] : 'Otro'], escuela: [x.conjuro.escuela],
+        nivel: [x.conjuro.nivel ? String(x.conjuro.nivel) : 'Truco'], clases: x.clases, tiempo: [tipo ? TIEMPOS[tipo] : 'Otro'], escuela: [x.conjuro.escuela],
         conc: [x.conjuro.concentracion ? 'Sí' : 'No'], alcance: [x.alcance],
       };
     }
@@ -172,17 +177,21 @@ const cumpleColumnas = (x: EntradaCompendio, columnas: FiltrosColumna) => Object
   ([id, marcadas]) => !marcadas.length || valoresDe(x, id).some((v) => marcadas.includes(v)),
 );
 
+/** Primero lo que no es número («Truco», «Self») y luego los números de menor a mayor, leyendo solo el que abre («18 m»). */
+function compararValores(a: string, b: string): number {
+  const [na, nb] = [Number.parseFloat(a), Number.parseFloat(b)];
+  if (Number.isNaN(na) !== Number.isNaN(nb)) return Number.isNaN(na) ? -1 : 1;
+  return (na - nb) || a.localeCompare(b, 'es', { numeric: true });
+}
+
+/** «Sin dato» va siempre al final, se ordene hacia donde se ordene. */
+const sinDatoAlFinal = (a: string, b: string) => Number(a === SIN_DATO) - Number(b === SIN_DATO);
+
 /** Lo que se puede marcar en el filtro de una columna: de menor a mayor los números, y «Sin dato» al final. */
 export function opcionesColumna(lista: EntradaCompendio[], columna: string): string[] {
   const vistos = new Set(columna === 'ed' ? EDICIONES.map((e) => e.id as string) : []);
   for (const x of lista) for (const v of valoresDe(x, columna)) vistos.add(v);
-  const orden = (a: string, b: string) => {
-    if (a === SIN_DATO || b === SIN_DATO) return Number(a === SIN_DATO) - Number(b === SIN_DATO);
-    const [na, nb] = [Number.parseFloat(a), Number.parseFloat(b)];
-    if (Number.isNaN(na) !== Number.isNaN(nb)) return Number.isNaN(na) ? -1 : 1;
-    return (na - nb) || a.localeCompare(b, 'es', { numeric: true });
-  };
-  return [...vistos].sort(orden);
+  return [...vistos].sort((a, b) => sinDatoAlFinal(a, b) || compararValores(a, b));
 }
 
 /** Las entradas que cumplen la búsqueda por nombre y los filtros. */
@@ -190,9 +199,18 @@ export function filtrarCompendio(lista: EntradaCompendio[], f: FiltroCompendio):
   const q = normal(f.texto?.trim() ?? '');
   return lista.filter((x) => {
     if (f.categoria && x.categoria !== f.categoria) return false;
-    if (f.clase && !(x.categoria === 'conjuro' && x.clases.includes(f.clase))) return false;
     if (!cumpleColumnas(x, f.columnas ?? {})) return false;
     return !q || buscableDe(x).includes(q);
+  });
+}
+
+/** La lista ordenada por una columna; con varios valores manda el primero, y los empates van por nombre. */
+export function ordenarCompendio(lista: EntradaCompendio[], { columna, sentido }: OrdenCompendio): EntradaCompendio[] {
+  const valor = (x: EntradaCompendio) => (columna === 'nombre' ? x.nombre : valoresDe(x, columna)[0]);
+  const signo = sentido === 'asc' ? 1 : -1;
+  return [...lista].sort((a, b) => {
+    const [va, vb] = [valor(a), valor(b)];
+    return sinDatoAlFinal(va, vb) || signo * compararValores(va, vb) || a.nombre.localeCompare(b.nombre, 'es');
   });
 }
 
