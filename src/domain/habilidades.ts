@@ -35,6 +35,17 @@ export const nombreCar = (c: Caracteristica) => CARACTERISTICAS_SALV.find((x) =>
 
 export const COSTES = ['Acción', 'Acción adicional', 'Reacción', 'Gratuita', 'Pasivo', '1 minuto', 'Ritual'];
 
+export type TipoAccion = 'accion' | 'adicional' | 'reaccion';
+
+/** Qué gasta un coste escrito a mano o de la wiki: «Acción adicional · Nivel 2». Una acción legendaria es otra cosa. */
+export function tipoAccion(coste: string | undefined): TipoAccion | null {
+  const s = coste?.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '') ?? '';
+  if (s.includes('legendaria')) return null;
+  if (/accion adicional|bonus action|\badicional\b/.test(s)) return 'adicional';
+  if (/\breaccion\b|\breaction\b/.test(s)) return 'reaccion';
+  return /\baccion\b|\baction\b/.test(s) ? 'accion' : null;
+}
+
 /** Lo que hace de verdad: la mecánica elegida o, en las antiguas, la que se deduce de su tirada. */
 export const mecanicaDe = (h: Pick<HabilidadPj, 'mecanica' | 'tiradas' | 'tirada'>): MecanicaHabilidad =>
   h.mecanica ?? (h.tiradas?.length || h.tirada ? 'tirada' : 'texto');

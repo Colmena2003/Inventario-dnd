@@ -20,6 +20,7 @@ import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
 import { ICONOS, UI } from './iconos';
 import { DADOS } from './iconosJuego';
+import { CosteConIcono } from './IconoAccion';
 import { BotonMenu } from './Menu';
 import { Icono } from './piezas';
 
@@ -244,7 +245,7 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
         <div className="hab-cuerpo">
           {(h.coste || mecanica === 'salvacion') && (
             <div className="hab-meta">
-              {h.coste && <span>{h.coste}</span>}
+              {h.coste && <span><CosteConIcono coste={h.coste} /></span>}
               {mecanica === 'salvacion' && h.salvacion && <span className="salv">Salvación de {nombreCar(h.salvacion.car)} · CD {cd ?? '?'}{h.salvacion.exito ? ` · si la supera: ${h.salvacion.exito}` : ''}</span>}
             </div>
           )}

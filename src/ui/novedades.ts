@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04b',
+    titulo: 'Compendio más claro: filas, fijados y buscador',
+    cambios: [
+      { tipo: 'cambio', texto: 'El compendio ya no enseña todo de golpe: primero eliges qué quieres ver (conjuros, dotes, razas, clases, armas o armaduras) y sale la lista en filas, con lo importante de cada tipo a la vista: tiempo, escuela, concentración y alcance en un conjuro; prerrequisito y mejora en una dote.' },
+      { tipo: 'nuevo', texto: 'Nueva categoría de clases, con su dado de golpe, característica principal, salvaciones, competencias y subclases. Al añadir una se suma a nivel 1 a las que ya tenga el personaje; sus PV máximos los sigues ajustando tú.' },
+      { tipo: 'nuevo', texto: 'Buscador por nombre dentro de cada categoría.' },
+      { tipo: 'nuevo', texto: 'Fijados: pulsa la chincheta de una ficha y se queda en un panel aparte, a mano aunque busques otra cosa. Se guardan en este navegador.' },
+      { tipo: 'nuevo', texto: 'La acción, la acción adicional y la reacción llevan ahora sus iconos de Baldur\'s Gate 3 en toda la app: compendio, habilidades de la ficha, registro de partida y bestiario.' },
+      { tipo: 'cambio', texto: 'Si juegas con un personaje, lo que añades va siempre a tu ficha, sin tener que elegir. El DM elige a quién tocando su retrato.' },
+      { tipo: 'quitado', texto: 'Las fichas ya no llevan las etiquetas «Parcial» y «Solo texto».' },
+    ],
+  },
+  {
     id: '2026-11-04',
     titulo: 'Compendio de Baldur\'s Gate 3 y emblemas de clase',
     cambios: [

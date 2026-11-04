@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../semilla';
-import { DEF_OBJETIVO } from '../../domain/catalogo';
-import { anadirEntrada, esObjeto, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
+import { datosClase, DEF_OBJETIVO } from '../../domain/catalogo';
+import { anadirEntrada, esObjeto, tieneEntrada, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
 import { CASEROS, parsearFormula } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
@@ -16,7 +16,7 @@ import dotes from './dotes.json';
 import hechizos from './hechizos.json';
 import razas from './razas.json';
 
-const todas = [...hechizos, ...dotes, ...razas, ...armas, ...armaduras] as unknown as EntradaCompendio[];
+const todas = [...hechizos, ...dotes, ...razas, ...clases, ...armas, ...armaduras] as unknown as EntradaCompendio[];
 const objetos = [...armas, ...armaduras] as unknown as EntradaObjeto[];
 
 /** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
@@ -63,7 +63,7 @@ describe('datos del compendio', () => {
   });
 
   it('todos los modificadores apuntan a algo que la hoja conoce', () => {
-    const mods = todas.flatMap((x) => (esObjeto(x) ? [] : x.categoria === 'conjuro' ? x.conjuro.efecto?.modificadores ?? [] : x.modificadores));
+    const mods = todas.flatMap((x) => (esObjeto(x) || x.categoria === 'clase' ? [] : x.categoria === 'conjuro' ? x.conjuro.efecto?.modificadores ?? [] : x.modificadores));
     expect(mods.length).toBeGreaterThan(50);
     for (const m of mods) expect(DEF_OBJETIVO[m.objetivo], m.objetivo).toBeTruthy();
   });
@@ -84,10 +84,22 @@ describe('datos del compendio', () => {
     for (const x of hechizos) expect(x.coste, x.nombre).toBeTruthy();
   });
 
+  it('cada clase trae su dado de golpe de 5e, su característica principal y dos salvaciones', () => {
+    for (const x of clases as unknown as Extract<EntradaCompendio, { categoria: 'clase' }>[]) {
+      expect(x.categoria, x.nombre).toBe('clase');
+      expect(x.dadoGolpe, x.nombre).toBe(datosClase(x.nombre)?.dadoGolpe);
+      expect(x.principal, x.nombre).toBeTruthy();
+      expect(x.salvaciones, x.nombre).toHaveLength(2);
+      expect(x.descripcion, x.nombre).toBeTruthy();
+    }
+  });
+
   it('cada ficha se puede añadir a un personaje, pasa la validación y la hoja se calcula', () => {
     const e0 = estadoInicial();
     const pj = e0.personajes[0];
     for (const x of todas) {
+      // Lo que ya trae el personaje de ejemplo no se puede añadir dos veces
+      if (tieneEntrada(e0, pj.id, x)) continue;
       const e = anadirEntrada(e0, pj.id, x, { id: 'h-prueba', actor: 'DM', ...eleccionPara(x) });
       const p = e.personajes.find((q) => q.id === pj.id)!;
       const rasgo = p.habilidades?.find((h) => h.id === 'h-prueba');

@@ -5,19 +5,20 @@
 
 import type { Automatizacion } from './compendioEfectos';
 import { registrarEnBiblioteca } from './biblioteca';
+import { ABREV_CAR, datosClase } from './catalogo';
 import { cumpleEdicion, type Edicion, type FiltroEdicion } from './ediciones';
 import { crearObjeto, validarObjeto } from './objetos';
 import { DESCRIPCION_MAX } from './registro';
 import type {
-  Caracteristica, DatosConjuro, DatosFicha, Estado, Habilidad, HabilidadPj, MecanicaHabilidad, Modificador, Objeto, Propietario, SalvacionHab, Tamano,
+  Caracteristica, DatosConjuro, DatosFicha, Estado, Habilidad, HabilidadPj, MecanicaHabilidad, Modificador, Objeto, Personaje, Propietario, SalvacionHab, Tamano,
   TiradaHab, TipoHabilidadPj,
 } from './tipos';
 
-export type CategoriaCompendio = 'arma' | 'armadura' | 'conjuro' | 'dote' | 'raza';
+export type CategoriaCompendio = 'arma' | 'armadura' | 'clase' | 'conjuro' | 'dote' | 'raza';
 
 export const CATEGORIAS_COMPENDIO: { id: CategoriaCompendio; texto: string }[] = [
-  { id: 'conjuro', texto: 'Conjuros' }, { id: 'dote', texto: 'Dotes' }, { id: 'raza', texto: 'Razas' },
-  { id: 'arma', texto: 'Armas base' }, { id: 'armadura', texto: 'Armaduras base' },
+  { id: 'conjuro', texto: 'Conjuros' }, { id: 'dote', texto: 'Dotes' }, { id: 'raza', texto: 'Razas' }, { id: 'clase', texto: 'Clases' },
+  { id: 'arma', texto: 'Armas' }, { id: 'armadura', texto: 'Armaduras' },
 ];
 
 interface BaseEntrada {
@@ -64,6 +65,8 @@ export interface EleccionCaracteristica {
 
 export interface EntradaDote extends BaseEntrada {
   categoria: 'dote';
+  /** Lo que hay que cumplir para cogerla: «DES 13». */
+  prerrequisito?: string;
   modificadores: Modificador[];
   eleccion?: EleccionCaracteristica;
   /** Cuántas habilidades a elegir da en competencia (Skilled). */
@@ -90,7 +93,17 @@ export interface EntradaRaza extends BaseEntrada {
   eligeHabilidades?: number;
 }
 
-export type EntradaCompendio = EntradaObjeto | EntradaConjuro | EntradaDote | EntradaRaza;
+export interface EntradaClase extends BaseEntrada {
+  categoria: 'clase';
+  /** Nombre en la wiki: «Wizard». `nombre` va en español, el mismo que usa la ficha. */
+  ingles: string;
+  /** Caras del dado de golpe. */
+  dadoGolpe: number;
+  principal: Caracteristica;
+  salvaciones: Caracteristica[];
+}
+
+export type EntradaCompendio = EntradaObjeto | EntradaConjuro | EntradaDote | EntradaRaza | EntradaClase;
 
 export const esObjeto = (x: EntradaCompendio): x is EntradaObjeto => x.categoria === 'arma' || x.categoria === 'armadura';
 
@@ -104,15 +117,10 @@ export interface FiltroCompendio {
 
 const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 
-/** El texto de búsqueda de cada entrada se calcula una vez: son muchas y se filtra en cada pulsación. */
-const textoBusqueda = new WeakMap<EntradaCompendio, string>();
-function buscableDe(x: EntradaCompendio): string {
-  let t = textoBusqueda.get(x);
-  if (t === undefined) { t = normal(`${x.nombre} ${x.descripcion}`); textoBusqueda.set(x, t); }
-  return t;
-}
+/** Se busca por nombre; una clase, también por el suyo en inglés («Wizard»). */
+const buscableDe = (x: EntradaCompendio) => normal(x.categoria === 'clase' ? `${x.nombre} ${x.ingles}` : x.nombre);
 
-/** Las entradas que cumplen la búsqueda (nombre y texto) y los filtros. */
+/** Las entradas que cumplen la búsqueda por nombre y los filtros. */
 export function filtrarCompendio(lista: EntradaCompendio[], f: FiltroCompendio): EntradaCompendio[] {
   const q = normal(f.texto?.trim() ?? '');
   return lista.filter((x) => {
@@ -122,6 +130,17 @@ export function filtrarCompendio(lista: EntradaCompendio[], f: FiltroCompendio):
     if (f.nivel != null && !(x.categoria === 'conjuro' && x.conjuro.nivel === f.nivel)) return false;
     return !q || buscableDe(x).includes(q);
   });
+}
+
+/** La mejora de característica de una dote, a golpe de vista: «CON +1», «FUE/DES +1», «+2 a repartir». */
+export function mejoraDeDote(x: EntradaDote): string | null {
+  if (x.eleccion) {
+    const { opciones, puntos } = x.eleccion;
+    if (opciones.length === 6) return puntos > 1 ? `+${puntos} a repartir` : `+${puntos} a elegir`;
+    return `${opciones.map((c) => ABREV_CAR[c]).join('/')} +${puntos}`;
+  }
+  const fijas = x.modificadores.filter((m) => m.objetivo.startsWith('car:') && m.valor);
+  return fijas.length ? fijas.map((m) => `${ABREV_CAR[m.objetivo.slice(4) as Caracteristica]} +${m.valor}`).join(' · ') : null;
 }
 
 /** El reparto elegido, como modificadores. Falla si no suma lo que pide la dote. */
@@ -175,9 +194,18 @@ export function rasgoDeEntrada(x: EntradaConjuro | EntradaDote | EntradaRaza, id
   };
 }
 
-/** Si ya lo tiene: un rasgo no se repite (un objeto sí se puede tener dos veces). */
-export const tieneEntrada = (e: Estado, pjId: string, id: string) =>
-  !!e.personajes.find((p) => p.id === pjId)?.habilidades?.some((h) => h.compendioId === id);
+/** Si la ficha ya lleva esa clase, escrita como sea: «Maga» cuenta como Mago. */
+const tieneClase = (p: Personaje, x: EntradaClase) => {
+  const datos = datosClase(x.nombre);
+  return p.clases.some((c) => normal(c.clase) === normal(x.nombre) || (!!datos && datosClase(c.clase) === datos));
+};
+
+/** Si ya lo tiene: un rasgo o una clase no se repiten (un objeto sí se puede tener dos veces). */
+export function tieneEntrada(e: Estado, pjId: string, x: EntradaCompendio): boolean {
+  const p = e.personajes.find((q) => q.id === pjId);
+  if (!p || esObjeto(x)) return false;
+  return x.categoria === 'clase' ? tieneClase(p, x) : !!p.habilidades?.some((h) => h.compendioId === x.id);
+}
 
 export interface OpcionesAnadir extends Eleccion {
   /** Id del rasgo nuevo: se decide fuera una vez para que repetir el cambio no lo duplique. */
@@ -187,7 +215,8 @@ export interface OpcionesAnadir extends Eleccion {
 
 /**
  * Añade una entrada a un personaje. Pura y repetible. Una raza sustituye a la anterior del compendio y deja
- * en la ficha su nombre, velocidad y tamaño; lo demás de la hoja se calcula de sus modificadores.
+ * en la ficha su nombre, velocidad y tamaño; lo demás de la hoja se calcula de sus modificadores. Una clase se
+ * suma a las que tenga, a nivel 1.
  */
 export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: OpcionesAnadir): Estado {
   const p = e.personajes.find((q) => q.id === pjId);
@@ -202,7 +231,10 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     const r = crearObjeto(e, datos, op.actor);
     return registrarEnBiblioteca(r, r.objetos[r.objetos.length - 1].id);
   }
-  if (tieneEntrada(e, pjId, x.id)) throw new Error(`${p.nombre} ya tiene ${x.nombre}`);
+  if (tieneEntrada(e, pjId, x)) throw new Error(`${p.nombre} ya tiene ${x.nombre}`);
+  if (x.categoria === 'clase') {
+    return { ...e, personajes: e.personajes.map((q) => (q.id === pjId ? { ...q, clases: [...q.clases, { clase: x.nombre, nivel: 1 }] } : q)) };
+  }
   const rasgo = rasgoDeEntrada(x, op.id, op);
   return {
     ...e,

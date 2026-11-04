@@ -210,7 +210,7 @@ export default function App() {
             ) : pestana === 'compendio' ? (
               <>
                 <Suspense fallback={<section className="pronto"><p>Abriendo el compendio…</p></section>}>
-                  <Compendio busqueda={busqueda} />
+                  <Compendio personajeActivo={activo} />
                 </Suspense>
                 {flotante()}
               </>

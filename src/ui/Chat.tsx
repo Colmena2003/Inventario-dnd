@@ -16,6 +16,7 @@ import { bonosDe, estiloTipo, ListaHabilidades, textoBoton, useTirarRasgo } from
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { BotonMenu, type OpcionMenu } from './Menu';
+import { CosteConIcono } from './IconoAccion';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 
@@ -287,7 +288,7 @@ function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?
   const cd = h.salvacion ? cdDe(h, bonos) : undefined;
   return (
     <article className="tj hab" style={{ '--t': est.c } as CSSProperties}>
-      <Cabecera l={l} p={p} titulo={<>{nombreTipo(h.tipo)}{h.coste && <small>{h.coste}</small>}</>} />
+      <Cabecera l={l} p={p} titulo={<>{nombreTipo(h.tipo)}{h.coste && <small><CosteConIcono coste={h.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
         <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>
         <h3>{h.nombre}</h3>

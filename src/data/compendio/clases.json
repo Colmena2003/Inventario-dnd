@@ -2,108 +2,216 @@
  {
   "id": "clase:barbarian",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Bárbaro",
   "ingles": "Barbarian",
   "wiki": "https://bg3.wiki/wiki/Barbarian",
+  "descripcion": "Barbarians use their martial prowess and primal rage to strengthen themselves and dominate enemies in combat.\n\nSubclasses: Berserker, Giant, Wild Magic, Wildheart.\n\nEquipment proficiencies: Simple weapons, Martial weapons, Light Armour, Medium Armour, Shields.",
+  "automatizacion": "completa",
+  "dadoGolpe": 12,
+  "principal": "fue",
+  "salvaciones": [
+   "fue",
+   "con"
+  ],
   "iconoArchivo": "clases/barbarian.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/barbarian.webp"
  },
  {
   "id": "clase:bard",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Bardo",
   "ingles": "Bard",
   "wiki": "https://bg3.wiki/wiki/Bard",
+  "descripcion": "Bards are expert storytellers, artists, and performers. Bards channel their power through song, speech, or performance to cast Spells. Bards use Charisma as their primary ability score.\n\nSubclasses: College of Glamour, College of Lore, College of Swords, College of Valour.\n\nEquipment proficiencies: Simple weapons, Hand Crossbows, Rapiers, Longswords, Shortswords, Light Armour.\n\nSkills (choose 3): History, Insight, Medicine, Persuasion, Religion, Deception, Intimidation, Performance, Acrobatics, Sleight of Hand, Stealth, Animal Handling, Arcana, Investigation, Athletics, Nature, Perception, Survival",
+  "automatizacion": "completa",
+  "dadoGolpe": 8,
+  "principal": "car",
+  "salvaciones": [
+   "des",
+   "car"
+  ],
   "iconoArchivo": "clases/bard.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/bard.webp"
  },
  {
   "id": "clase:cleric",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Clérigo",
   "ingles": "Cleric",
   "wiki": "https://bg3.wiki/wiki/Cleric",
+  "descripcion": "Clerics worship and enact their deity's will to the world, for better or worse. They channel the power of their faith to cast Spells. Clerics use Wisdom as their primary ability score.\n\nSubclasses: Death, Knowledge, Life, Light, Nature, Tempest, Trickery, War.\n\nEquipment proficiencies: Simple weapons, Flails, Morningstars, Light Armour, Medium Armour, Shields.",
+  "automatizacion": "completa",
+  "dadoGolpe": 8,
+  "principal": "sab",
+  "salvaciones": [
+   "sab",
+   "car"
+  ],
   "iconoArchivo": "clases/cleric.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/cleric.webp"
  },
  {
   "id": "clase:druid",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Druida",
   "ingles": "Druid",
   "wiki": "https://bg3.wiki/wiki/Druid",
+  "descripcion": "Druids are closely attuned with nature and the animals that live in it. They utilize the power of nature to cast Spells and have the ability to transform into various creatures. Druids use Wisdom as their primary ability score.\n\nSubclasses: Circle of the Land, Circle of the Moon, Circle of the Spores, Circle of the Stars.\n\nEquipment proficiencies: Clubs, Daggers, Javelins, Maces, Quarterstaves, Scimitars, Sickles, Spears, Light Armour, Medium Armour, Shields.\n\nSkills (choose 2): Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion, Survival",
+  "automatizacion": "completa",
+  "dadoGolpe": 8,
+  "principal": "sab",
+  "salvaciones": [
+   "int",
+   "sab"
+  ],
   "iconoArchivo": "clases/druid.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/druid.webp"
  },
  {
   "id": "clase:fighter",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Guerrero",
   "ingles": "Fighter",
   "wiki": "https://bg3.wiki/wiki/Fighter",
+  "descripcion": "Fighters use their martial expertise to fight enemies and support their allies in combat. Fighters use Strength or Dexterity as their primary ability score.\n\nSubclasses: Arcane Archer, Battle Master, Champion, Eldritch Knight.\n\nEquipment proficiencies: Simple weapons, Martial weapons, Light Armour, Medium Armour, Heavy Armour, Shields.\n\nSkills (choose 2): Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception, Survival",
+  "automatizacion": "completa",
+  "dadoGolpe": 10,
+  "principal": "fue",
+  "salvaciones": [
+   "fue",
+   "con"
+  ],
   "iconoArchivo": "clases/fighter.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/fighter.webp"
  },
  {
   "id": "clase:monk",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Monje",
   "ingles": "Monk",
   "wiki": "https://bg3.wiki/wiki/Monk",
+  "descripcion": "Monks are unarmed combatants capable of spending Ki Points to perform special abilities. Monk's key ability scores are Wisdom, Dexterity, and Constitution, and their core ability is Unarmed Strike.\n\nSubclasses: Way of the Drunken Master, Way of the Four Elements, Way of the Open Hand, Way of Shadow.\n\nEquipment proficiencies: Simple weapons, Shortswords.\n\nSkills (choose 2): History, Insight, Religion, Acrobatics, Stealth, Athletics",
+  "automatizacion": "completa",
+  "dadoGolpe": 8,
+  "principal": "sab",
+  "salvaciones": [
+   "fue",
+   "des"
+  ],
   "iconoArchivo": "clases/monk.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/monk.webp"
  },
  {
   "id": "clase:paladin",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Paladín",
   "ingles": "Paladin",
   "wiki": "https://bg3.wiki/wiki/Paladin",
+  "descripcion": "Paladins are masters of a variety of weapons and armour. They channel the power of their sacred oath to heal the sick and injured and to smite their foes. Important Ability Scores for Paladins include Strength (or Dexterity), Charisma, and Constitution.\n\nSubclasses: Oath of Devotion, Oath of the Ancients, Oath of the Crown, Oath of Vengeance, Oathbreaker.\n\nEquipment proficiencies: Simple weapons, Martial weapons, Light Armour, Medium Armour, Heavy Armour, Shields.\n\nSkills (choose 2): Athletics, Insight, Intimidation, Medicine, Persuasion, Religion",
+  "automatizacion": "completa",
+  "dadoGolpe": 10,
+  "principal": "fue",
+  "salvaciones": [
+   "sab",
+   "car"
+  ],
   "iconoArchivo": "clases/paladin.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/paladin.webp"
  },
  {
   "id": "clase:ranger",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Explorador",
   "ingles": "Ranger",
   "wiki": "https://bg3.wiki/wiki/Ranger",
+  "descripcion": "In tune with nature and their surroundings, Rangers utilize both their knowledge of the wilds and spellcasting to pursue their prey. Important Ability Scores for Rangers include Dexterity (or Strength), Constitution, and Wisdom.\n\nSubclasses: Beast Master, Gloom Stalker, Hunter, Swarmkeeper.\n\nEquipment proficiencies: Simple weapons, Martial weapons, Light Armour, Medium Armour, Shields.",
+  "automatizacion": "completa",
+  "dadoGolpe": 10,
+  "principal": "des",
+  "salvaciones": [
+   "fue",
+   "des"
+  ],
   "iconoArchivo": "clases/ranger.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/ranger.webp"
  },
  {
   "id": "clase:rogue",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Pícaro",
   "ingles": "Rogue",
   "wiki": "https://bg3.wiki/wiki/Rogue",
+  "descripcion": "Rogues are well versed in the art of stealth and rely on their resourcefulness to be in control of any challenging situation. Rogues use Dexterity as their primary ability score.\n\nSubclasses: Arcane Trickster, Assassin, Swashbuckler, Thief.\n\nEquipment proficiencies: Simple weapons, Hand Crossbows, Longswords, Rapiers, Shortswords, Light Armour.\n\nSkills (choose 4): Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, Stealth",
+  "automatizacion": "completa",
+  "dadoGolpe": 8,
+  "principal": "des",
+  "salvaciones": [
+   "des",
+   "int"
+  ],
   "iconoArchivo": "clases/rogue.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/rogue.webp"
  },
  {
   "id": "clase:sorcerer",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Hechicero",
   "ingles": "Sorcerer",
   "wiki": "https://bg3.wiki/wiki/Sorcerer",
+  "descripcion": "Sorcerers use their innate magical powers to fight enemies and aid allies in combat. Sorcerers use Charisma as their primary ability score.\n\nSubclasses: Draconic Bloodline, Shadow Magic, Storm Sorcery, Wild Magic.\n\nEquipment proficiencies: Daggers, Quarterstaves, Light Crossbows.\n\nSkills (choose 2): Arcana, Deception, Insight, Intimidation, Persuasion, Religion",
+  "automatizacion": "completa",
+  "dadoGolpe": 6,
+  "principal": "car",
+  "salvaciones": [
+   "con",
+   "car"
+  ],
   "iconoArchivo": "clases/sorcerer.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/sorcerer.webp"
  },
  {
   "id": "clase:warlock",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Brujo",
   "ingles": "Warlock",
   "wiki": "https://bg3.wiki/wiki/Warlock",
+  "descripcion": "Warlocks channel their patron's pact magic to fight enemies and aid allies in combat. Warlocks use Charisma as their primary ability score.\n\nSubclasses: The Archfey, The Fiend, The Great Old One, The Hexblade.\n\nEquipment proficiencies: Simple weapons, Light Armour.\n\nSkills (choose 2): Arcana, Deception, History, Intimidation, Investigation, Nature, Religion",
+  "automatizacion": "completa",
+  "dadoGolpe": 8,
+  "principal": "car",
+  "salvaciones": [
+   "sab",
+   "car"
+  ],
   "iconoArchivo": "clases/warlock.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/warlock.webp"
  },
  {
   "id": "clase:wizard",
   "version": "2014",
+  "categoria": "clase",
   "nombre": "Mago",
   "ingles": "Wizard",
   "wiki": "https://bg3.wiki/wiki/Wizard",
+  "descripcion": "Wizards channel magic through their extensive knowledge of the arcane to fight enemies and aid allies in combat. Wizards use Intelligence as their primary ability score.\n\nSubclasses: Abjuration, Bladesinging, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation.\n\nEquipment proficiencies: Daggers, Quarterstaves, Light Crossbows.\n\nSkills (choose 2): Arcana, History, Investigation, Insight, Medicine, Religion",
+  "automatizacion": "completa",
+  "dadoGolpe": 6,
+  "principal": "int",
+  "salvaciones": [
+   "int",
+   "sab"
+  ],
   "iconoArchivo": "clases/wizard.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/wizard.webp"
  }

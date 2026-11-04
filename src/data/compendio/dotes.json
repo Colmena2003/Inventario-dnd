@@ -130,6 +130,7 @@
    }
   ],
   "automatizacion": "parcial",
+  "prerrequisito": "DES 13",
   "iconoArchivo": "dotes/defensive-duellist.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/defensive-duellist.webp"
  },
@@ -244,6 +245,7 @@
    }
   ],
   "automatizacion": "completa",
+  "prerrequisito": "Competencia con armadura media",
   "iconoArchivo": "dotes/heavily-armoured.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/heavily-armoured.webp"
  },
@@ -266,6 +268,7 @@
    }
   ],
   "automatizacion": "parcial",
+  "prerrequisito": "Competencia con armadura pesada",
   "iconoArchivo": "dotes/heavy-armour-master.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/heavy-armour-master.webp"
  },
@@ -478,6 +481,7 @@
    }
   ],
   "automatizacion": "parcial",
+  "prerrequisito": "Competencia con armadura media",
   "iconoArchivo": "dotes/medium-armour-master.webp",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/dotes/medium-armour-master.webp"
  },
@@ -516,6 +520,7 @@
    }
   ],
   "automatizacion": "completa",
+  "prerrequisito": "Competencia con armadura ligera",
   "eleccion": {
    "opciones": [
     "fue",

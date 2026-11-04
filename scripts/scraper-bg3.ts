@@ -1,4 +1,4 @@
-// Extrae de bg3.wiki conjuros, dotes, razas, armas y armaduras base y emblemas de clase, y los deja como JSON
+// Extrae de bg3.wiki conjuros, dotes, razas, clases, armas y armaduras base, y los deja como JSON
 // estáticos en src/data/compendio/ con `version: "2014"`. Los objetos mágicos y únicos del juego NO se bajan: ni sus
 // fichas ni sus dibujos. Los iconos se guardan en scripts/.cache-bg3/iconos/ y se suben con scripts/subir-assets.ts.
 //
@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as cheerio from 'cheerio';
 import type { CheerioAPI } from 'cheerio';
-import type { EntradaConjuro, EntradaDote, EntradaObjeto, EntradaRaza } from '../src/domain/compendio';
+import type { EntradaClase, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaRaza } from '../src/domain/compendio';
 import {
   CAR_INGLES, CLASE_INGLES, costeEnEspanol, DANO_INGLES, duracionDe, ESCUELA_INGLES, nivelAutomatizacion,
 } from '../src/domain/compendioEfectos';
@@ -439,7 +439,7 @@ async function dotes(): Promise<EntradaDote[]> {
     const iconoArchivo = $d ? await bajarIcono(imagenDe($d), 'dotes', slug(d.href)) : undefined;
     r.push({
       id: `dote:${slug(d.href)}`, version: VERSION, categoria: 'dote', nombre: d.nombre, descripcion: todo, wiki: WIKI + d.href, modificadores: curada?.modificadores ?? [],
-      automatizacion: curada?.nivel ?? 'texto', ...(curada?.eleccion ? { eleccion: curada.eleccion } : {}), ...(curada?.eligeHabilidades ? { eligeHabilidades: curada.eligeHabilidades } : {}),
+      automatizacion: curada?.nivel ?? 'texto', ...(curada?.prerrequisito ? { prerrequisito: curada.prerrequisito } : {}), ...(curada?.eleccion ? { eleccion: curada.eleccion } : {}), ...(curada?.eligeHabilidades ? { eligeHabilidades: curada.eligeHabilidades } : {}),
       ...(curada?.usosMax ? { usosMax: curada.usosMax, recarga: curada.recarga } : {}), ...(iconoArchivo ? { iconoArchivo } : {}),
     });
   }
@@ -520,20 +520,51 @@ async function razas(): Promise<EntradaRaza[]> {
   return r;
 }
 
-// ── Emblemas de clase ──────────────────────────────────────────────
+// ── Clases: emblema y datos de creación ─────────────────────────────
 
-async function clases() {
+const CAR_LARGA: Record<string, Caracteristica> = { strength: 'fue', dexterity: 'des', constitution: 'con', intelligence: 'int', wisdom: 'sab', charisma: 'car' };
+
+const carsDe = (s: string) => [...s.toLowerCase().matchAll(/strength|dexterity|constitution|intelligence|wisdom|charisma/g)].map((m) => CAR_LARGA[m[0]]);
+
+async function clases(): Promise<EntradaClase[]> {
   const $ = await pagina('/wiki/Classes');
   if (!$) throw new Error('No se pudo leer la lista de clases');
   const imgs = cuerpo($).find('img').toArray().map((i) => $(i).attr('src') ?? '');
-  const r: { id: string; version: typeof VERSION; nombre: string; ingles: string; wiki: string; iconoArchivo?: string }[] = [];
+  const r: EntradaClase[] = [];
   for (const [ingles, nombre] of Object.entries(CLASE_INGLES)) {
     const titulo = ingles[0].toUpperCase() + ingles.slice(1);
     const src = imgs.find((x) => x.includes(`Class_${titulo}_Badge_Icon`));
     const m = src?.match(/^\/w\/images\/thumb\/([0-9a-f]\/[0-9a-f]{2})\/([^/]+)\//);
     const iconoArchivo = m ? await bajarIcono(`/w/images/${m[1]}/${m[2]}`, 'clases', slug(titulo), 256) : undefined;
     if (!iconoArchivo) console.warn(`  sin emblema: ${titulo}`);
-    r.push({ id: `clase:${ingles}`, version: VERSION, nombre, ingles: titulo, wiki: `${WIKI}/wiki/${titulo}`, ...(iconoArchivo ? { iconoArchivo } : {}) });
+    const $p = await pagina(`/wiki/${titulo}`);
+    if (!$p) throw new Error(`No se pudo leer la clase ${titulo}`);
+    // Los datos van en listas de definición: «Hit points», «Saving throw proficiencies»…
+    const datos: Record<string, string> = {};
+    cuerpo($p).find('dl dt').each((_, dt) => {
+      const k = texto($p(dt).text());
+      if (!(k in datos)) datos[k] = texto($p(dt).nextUntil('dt').toArray().map((d) => $p(d).text()).join(', '));
+    });
+    const seccion = (id: string) => $p(`[id="${id}"]`).closest('h2');
+    const resumen = texto(seccion('Overview').nextAll('p').first().text());
+    const subclases = [...new Set(seccion('Subclasses').nextAll('div').first().find('a').toArray().map((a) => texto($p(a).text())).filter(Boolean))].join(', ');
+    const dato = (re: RegExp) => Object.entries(datos).find(([k]) => re.test(k))?.[1] ?? '';
+    const pv = Number(dato(/^hit points/i).match(/level 1:\s*(\d+)/i)?.[1]);
+    const principal = carsDe(dato(/^key ability/i) || resumen)[0];
+    const salvaciones = carsDe(dato(/^saving throw/i));
+    if (!pv || !principal || salvaciones.length !== 2) throw new Error(`Datos incompletos de ${titulo}: ${JSON.stringify(datos)}`);
+    const equipo = dato(/^equipment/i);
+    const habilidades = dato(/^skills/i).replace(/,?\s*You receive a bonus.*$/i, '');
+    const descripcion = [
+      resumen,
+      subclases && `Subclasses: ${subclases}.`,
+      equipo && `Equipment proficiencies: ${equipo}.`,
+      habilidades && `Skills (choose ${/^skills.*?(\d)/i.exec(Object.keys(datos).find((k) => /^skills/i.test(k)) ?? '')?.[1] ?? 2}): ${habilidades}`,
+    ].filter(Boolean).join('\n\n');
+    r.push({
+      id: `clase:${ingles}`, version: VERSION, categoria: 'clase', nombre, ingles: titulo, wiki: `${WIKI}/wiki/${titulo}`, descripcion, automatizacion: 'completa',
+      dadoGolpe: pv, principal, salvaciones, ...(iconoArchivo ? { iconoArchivo } : {}),
+    });
   }
   return r;
 }

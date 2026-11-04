@@ -1,42 +1,96 @@
-// Compendio: fichas ya hechas (conjuros, dotes, razas y armas y armaduras base) que se buscan, se filtran por
-// edición, categoría, clase y nivel, y se añaden a un personaje con un clic. Lo que hace cada ficha lo calcula el
+// Compendio: fichas ya hechas (conjuros, dotes, razas, clases y armas y armaduras base). A la izquierda se elige la
+// categoría, se busca por nombre y se fija lo que se quiere tener a mano; en el centro, la lista en filas con lo
+// importante de cada tipo; a la derecha, la ficha elegida y el botón de añadirla. Lo que hace cada ficha lo calcula el
 // dominio (domain/compendio.ts); aquí solo se elige.
 
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
+import { ABREV_CAR, HABILIDADES, PROPIEDADES } from '../domain/catalogo';
 import {
-  CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
+  CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, mejoraDeDote, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
 } from '../domain/compendio';
-import { CLASE_INGLES, type Automatizacion } from '../domain/compendioEfectos';
+import { CLASE_INGLES } from '../domain/compendioEfectos';
 import { opcionesLanzamiento } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
 import type { FiltroEdicion } from '../domain/ediciones';
-import { CLASE_RAREZA, primerNombre } from '../domain/reglas';
-import { HABILIDADES } from '../domain/catalogo';
-import type { Caracteristica, Habilidad, Modificador } from '../domain/tipos';
+import { tipoAccion } from '../domain/habilidades';
+import { primerNombre } from '../domain/reglas';
+import { motivoSinPermiso } from '../domain/roles';
+import type { Caracteristica, Habilidad, Modificador, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { EtiquetaEdicion, SelectorEdicion } from './Edicion';
+import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI } from './iconos';
-import { Esquinas, Icono, IconoObjeto } from './piezas';
+import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
 
-const POR_PAGINA = 60;
 const CLASES = Object.values(CLASE_INGLES).sort((a, b) => a.localeCompare(b, 'es'));
-const NIVELES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const NOMBRE_CAR_CORTO: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
+const CLAVE_FIJADOS = 'cofre:compendio:fijados';
 
-const TEXTO_AUTOMATIZACION: Record<Automatizacion, { corto: string; largo: string }> = {
-  completa: { corto: 'Automático', largo: 'La app aplica lo que se ha podido traducir de esta ficha.' },
-  parcial: { corto: 'Parcial', largo: 'La app aplica una parte; el resto hay que leerlo y resolverlo en la mesa.' },
-  texto: { corto: 'Solo texto', largo: 'La app no puede aplicarlo: se añade para tener a mano qué hace.' },
+/** Lo fijado es de cada navegador, como quien hojea su propio libro: no viaja con la campaña. */
+function leerFijados(): string[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(CLAVE_FIJADOS) ?? '[]');
+    return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function guardarFijados(ids: string[]) {
+  try { localStorage.setItem(CLAVE_FIJADOS, JSON.stringify(ids)); } catch { /* solo esta sesión */ }
+}
+
+/** Una ficha representativa de cada categoría, para el dibujo de su botón. */
+const PORTADA: Record<CategoriaCompendio, string> = {
+  conjuro: 'conjuro:fireball', dote: 'dote:alert', raza: 'raza:human', clase: 'clase:wizard', arma: 'arma:longsword', armadura: 'armadura:plate-armour',
+};
+const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', arma: 'Arma', armadura: 'Armadura' };
+
+/** Las columnas propias de cada categoría: título y ancho (CSS grid). */
+const COLUMNAS: Record<CategoriaCompendio, { t: string; ancho: string; titulo?: string }[]> = {
+  conjuro: [{ t: 'Nv', ancho: '36px', titulo: 'Nivel (T: truco)' }, { t: 'Tiempo', ancho: '56px' }, { t: 'Escuela', ancho: '112px' }, { t: 'Conc.', ancho: '44px', titulo: 'Concentración' }, { t: 'Alcance', ancho: '70px' }],
+  dote: [{ t: 'Prerrequisito', ancho: '240px' }, { t: 'Mejora', ancho: '124px' }],
+  raza: [{ t: 'Raza base', ancho: '120px' }, { t: 'Tamaño', ancho: '84px' }, { t: 'Velocidad', ancho: '80px' }, { t: 'Visión', ancho: '60px', titulo: 'Visión en la oscuridad' }],
+  clase: [{ t: 'Dado', ancho: '60px', titulo: 'Dado de golpe' }, { t: 'Principal', ancho: '80px', titulo: 'Característica principal' }, { t: 'Salvaciones', ancho: '110px' }],
+  arma: [{ t: 'Daño', ancho: '130px' }, { t: 'Tipo', ancho: '76px' }, { t: 'Propiedades', ancho: '180px' }],
+  armadura: [{ t: 'CA', ancho: '50px' }, { t: 'Tipo', ancho: '76px' }, { t: 'Peso', ancho: '70px' }, { t: 'Valor', ancho: '70px' }],
 };
 
-/** Un conjuro «solo texto» también gasta su espacio al lanzarlo: lo que no se aplica es su efecto. */
-const explicacion = (x: EntradaCompendio) => (x.categoria === 'conjuro' && x.automatizacion === 'texto'
-  ? 'Al lanzarlo gasta su espacio y deja su tarjeta en el registro; lo que hace lo resuelve la mesa.'
-  : TEXTO_AUTOMATIZACION[x.automatizacion].largo);
+const nada = <span className="comp-nulo">—</span>;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const salvacionesDe = (cs: Caracteristica[]) => cs.map((c) => ABREV_CAR[c]).join(' · ');
 
-const modsDe = (x: EntradaCompendio): Modificador[] => (esObjeto(x) ? x.objeto.modificadores ?? [] : x.categoria === 'conjuro' ? x.conjuro.efecto?.modificadores ?? [] : x.modificadores);
+/** Las celdas de una fila, en el orden de COLUMNAS. */
+function celdas(x: EntradaCompendio): ReactNode[] {
+  switch (x.categoria) {
+    case 'conjuro': {
+      const tipo = tipoAccion(x.coste);
+      return [
+        <b key="n" className="comp-nv">{x.conjuro.nivel || 'T'}</b>, tipo ? <IconoAccion key="t" tipo={tipo} tam={24} /> : nada, x.conjuro.escuela ?? nada,
+        x.conjuro.concentracion ? <span key="c" className="comp-conc" title="Concentración">C</span> : nada, x.alcance ?? nada,
+      ];
+    }
+    case 'dote': return [x.prerrequisito ?? nada, mejoraDeDote(x) ?? nada];
+    case 'raza': {
+      const vision = x.modificadores.find((m) => m.objetivo === 'sentido:oscuridad')?.valor;
+      return [x.padre ?? nada, cap(x.tamano), `${x.velocidad} pies`, vision ? `${vision} m` : nada];
+    }
+    case 'clase': return [<b key="d" className="comp-nv">d{x.dadoGolpe}</b>, ABREV_CAR[x.principal], salvacionesDe(x.salvaciones)];
+    case 'arma': return [
+      [x.objeto.dado, x.objeto.tipoDano].filter(Boolean).join(' '), x.objeto.tipoArma ? cap(x.objeto.tipoArma) : nada,
+      x.objeto.propiedades?.length ? x.objeto.propiedades.map((p) => PROPIEDADES[p].nombre).join(', ') : nada,
+    ];
+    case 'armadura': return [
+      <b key="c" className="comp-nv">{x.objeto.armadura ? x.objeto.armadura.caBase : `+${x.objeto.bonoCa ?? 0}`}</b>, cap(x.objeto.armadura?.tipo ?? 'escudo'), `${x.objeto.pesoKg} kg`, `${x.objeto.valorPo} PO`,
+    ];
+  }
+}
+
+const modsDe = (x: EntradaCompendio): Modificador[] => {
+  if (esObjeto(x)) return x.objeto.modificadores ?? [];
+  if (x.categoria === 'conjuro') return x.conjuro.efecto?.modificadores ?? [];
+  return x.categoria === 'clase' ? [] : x.modificadores;
+};
 
 /** «Nivel 3 · Evocación», «1d8 · cortante · marcial»… */
 function subtitulo(x: EntradaCompendio): string {
@@ -46,6 +100,7 @@ function subtitulo(x: EntradaCompendio): string {
     case 'armadura': return x.objeto.armadura ? `CA ${x.objeto.armadura.caBase} · ${x.objeto.armadura.tipo}` : `Escudo · CA +${x.objeto.bonoCa ?? 0}`;
     case 'dote': return 'Dote';
     case 'raza': return [x.padre, `${x.velocidad} pies`].filter(Boolean).join(' · ');
+    case 'clase': return `Clase · dado de golpe d${x.dadoGolpe}`;
   }
 }
 
@@ -55,17 +110,29 @@ function Dibujo({ x }: { x: EntradaCompendio }) {
   return <IconoObjeto icono={esObjeto(x) ? x.objeto.icono : x.categoria === 'conjuro' ? 'scroll' : x.categoria === 'dote' ? 'book' : 'gem'} />;
 }
 
-export function Compendio({ busqueda }: { busqueda: string }) {
+function BotonFijar({ x, fijada, onFijar, conTexto }: { x: EntradaCompendio; fijada: boolean; onFijar: (id: string) => void; conTexto?: boolean }) {
+  const texto = fijada ? `Quitar ${x.nombre} de fijados` : `Fijar ${x.nombre}`;
+  return (
+    <button type="button" className={`comp-fijar ${fijada ? 'on' : ''} ${conTexto ? 'largo' : ''}`} aria-pressed={fijada} aria-label={texto} title={texto} onClick={() => onFijar(x.id)}>
+      <Icono d={UI.chincheta} size={conTexto ? 16 : 18} />{conTexto && (fijada ? 'Fijada' : 'Fijar')}
+    </button>
+  );
+}
+
+export function Compendio({ personajeActivo }: { personajeActivo: string | null }) {
   const { estado, rol } = useCofre();
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
   const [error, setError] = useState(false);
   // Empieza con las dos: con la edición de la campaña, una mesa de 2024 lo abriría vacío (de momento todo es 2014)
   const [edicion, setEdicion] = useState<FiltroEdicion>('todas');
   const [categoria, setCategoria] = useState<CategoriaCompendio | null>(null);
+  const [busqueda, setBusqueda] = useState('');
   const [clase, setClase] = useState<string | null>(null);
   const [nivel, setNivel] = useState<number | null>(null);
-  const [n, setN] = useState(POR_PAGINA);
   const [elegida, setElegida] = useState<EntradaCompendio | null>(null);
+  const [fijados, setFijados] = useState<string[]>(leerFijados);
+  // Solo lo usa el DM: un jugador añade siempre a su personaje
+  const [pjDm, setPjDm] = useState<string | null>(null);
   const texto = useDeferredValue(busqueda);
 
   useEffect(() => {
@@ -74,94 +141,159 @@ export function Compendio({ busqueda }: { busqueda: string }) {
     return () => { vivo = false; };
   }, []);
 
-  // Clase y nivel solo existen en los conjuros
-  const verConjuros = categoria === null || categoria === 'conjuro';
+  const esConjuro = categoria === 'conjuro';
   const visibles = useMemo(
-    () => filtrarCompendio(lista ?? [], { texto, edicion, categoria, clase: verConjuros ? clase : null, nivel: verConjuros ? nivel : null }),
-    [lista, texto, edicion, categoria, clase, nivel, verConjuros],
+    () => (categoria ? filtrarCompendio(lista ?? [], { texto, edicion, categoria, clase: esConjuro ? clase : null, nivel: esConjuro ? nivel : null }) : []),
+    [lista, texto, edicion, categoria, clase, nivel, esConjuro],
   );
-  useEffect(() => { setN(POR_PAGINA); }, [texto, edicion, categoria, clase, nivel]);
+  const porId = useMemo(() => new Map((lista ?? []).map((x) => [x.id, x])), [lista]);
+  const cuantas = useMemo(() => {
+    const r: Partial<Record<CategoriaCompendio, number>> = {};
+    for (const x of lista ?? []) r[x.categoria] = (r[x.categoria] ?? 0) + 1;
+    return r;
+  }, [lista]);
+  const niveles = useMemo(() => [...new Set((lista ?? []).flatMap((x) => (x.categoria === 'conjuro' ? [x.conjuro.nivel] : [])))].sort((a, b) => a - b), [lista]);
+  const entradasFijadas = fijados.flatMap((id) => porId.get(id) ?? []);
 
-  const miPj = rol?.tipo === 'jugador' ? rol.personajeId : estado.personajes[0]?.id ?? null;
+  const fijar = (id: string) => setFijados((l) => {
+    const r = l.includes(id) ? l.filter((x) => x !== id) : [id, ...l];
+    guardarFijados(r);
+    return r;
+  });
+
+  const pjId = rol?.tipo === 'jugador' ? rol.personajeId : pjDm ?? personajeActivo ?? estado.personajes[0]?.id ?? '';
+  const columnas = categoria ? COLUMNAS[categoria] : [];
+  const rejilla = { '--comp-cols': columnas.map((c) => c.ancho).join(' ') } as CSSProperties;
 
   return (
     <main className="biblioteca compendio">
-      <header className="panel bib-cab">
-        <Esquinas />
-        <div className="bib-titulo">
-          <Icono d={UI.biblioteca} />
-          <div>
-            <h1>Compendio</h1>
-            <span>{lista ? `${visibles.length} de ${lista.length} fichas` : 'Cargando…'} · añádelas a una ficha y cambian sus estadísticas solas</span>
+      <div className="comp-izq">
+        <section className="panel comp-filtro" aria-label="Filtros">
+          <Esquinas />
+          <div className="comp-cats" role="group" aria-label="Categoría">
+            {CATEGORIAS_COMPENDIO.map((c) => {
+              const portada = porId.get(PORTADA[c.id]);
+              return (
+                <button key={c.id} type="button" className={`comp-cat ${categoria === c.id ? 'on' : ''}`} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>
+                  <span className="comp-cat-ic">{portada?.iconoUrl && <img src={portada.iconoUrl} alt="" />}</span>
+                  <b>{c.texto}</b>
+                  <small>{cuantas[c.id] ?? ' '}</small>
+                </button>
+              );
+            })}
           </div>
-        </div>
-        <div className="bib-filtros"><SelectorEdicion valor={edicion} onCambio={setEdicion} todas /></div>
-        <div className="bib-cats" role="group" aria-label="Categoría">
-          <button type="button" className={`chip ${!categoria ? 'on' : ''}`} aria-pressed={!categoria} onClick={() => setCategoria(null)}>Todo</button>
-          {CATEGORIAS_COMPENDIO.map((c) => <button key={c.id} type="button" className={`chip ${categoria === c.id ? 'on' : ''}`} aria-pressed={categoria === c.id} onClick={() => setCategoria(c.id)}>{c.texto}</button>)}
-          {verConjuros && (
-            <>
-              <label className="orden">Clase
-                <select value={clase ?? ''} onChange={(e) => setClase(e.target.value || null)}>
-                  <option value="">Todas</option>
-                  {CLASES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </label>
-              <label className="orden">Nivel
-                <select value={nivel ?? ''} onChange={(e) => setNivel(e.target.value === '' ? null : Number(e.target.value))}>
-                  <option value="">Todos</option>
-                  {NIVELES.map((v) => <option key={v} value={v}>{v === 0 ? 'Trucos' : `Nivel ${v}`}</option>)}
-                </select>
-              </label>
-            </>
-          )}
-        </div>
-      </header>
+          <label className={`comp-buscar ${categoria ? '' : 'off'}`}>
+            <span className="sr-only">Buscar por nombre</span>
+            <Icono d={UI.lupa} size={18} />
+            <input type="search" disabled={!categoria} placeholder={categoria ? 'Buscar por nombre…' : 'Elige antes una categoría'} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          </label>
+          <div className="comp-subfiltros">
+            <SelectorEdicion valor={edicion} onCambio={setEdicion} todas />
+            {esConjuro && (
+              <>
+                <label className="orden">Clase
+                  <select value={clase ?? ''} onChange={(e) => setClase(e.target.value || null)}>
+                    <option value="">Todas</option>
+                    {CLASES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </label>
+                <label className="orden">Nivel
+                  <select value={nivel ?? ''} onChange={(e) => setNivel(e.target.value === '' ? null : Number(e.target.value))}>
+                    <option value="">Todos</option>
+                    {niveles.map((v) => <option key={v} value={v}>{v === 0 ? 'Trucos' : `Nivel ${v}`}</option>)}
+                  </select>
+                </label>
+              </>
+            )}
+          </div>
+        </section>
 
-      <div className="comp-cuerpo">
-        {error ? (
-          <div className="bib-vacia"><h2>No se pudo cargar</h2><p>Comprueba la conexión y vuelve a abrir esta pestaña.</p></div>
-        ) : lista && !visibles.length ? (
-          <div className="bib-vacia"><h2>Nada coincide</h2><p>Prueba con otros filtros o busca otro nombre en la barra de arriba.</p></div>
-        ) : (
-          <div className="comp-lista">
-            <ul aria-label="Fichas del compendio">
-              {visibles.slice(0, n).map((x) => (
-                <li key={x.id}>
-                  <button type="button" className={`comp-fila ${elegida?.id === x.id ? 'on' : ''} ${esObjeto(x) ? CLASE_RAREZA[x.objeto.rareza] : ''}`} aria-pressed={elegida?.id === x.id} onClick={() => setElegida(x)}>
+        <section className="panel comp-fijados" aria-label="Fijados">
+          <Esquinas />
+          <h2><Icono d={UI.chincheta} size={18} />Fijados{entradasFijadas.length > 0 && <small>{entradasFijadas.length}</small>}</h2>
+          {entradasFijadas.length ? (
+            <ul>
+              {entradasFijadas.map((x) => (
+                <li key={x.id} className={elegida?.id === x.id ? 'on' : ''}>
+                  <button type="button" className="comp-fijado" aria-pressed={elegida?.id === x.id} onClick={() => setElegida(x)}>
                     <span className="comp-ic"><Dibujo x={x} /></span>
-                    <span className="comp-txt">
-                      <b>{x.nombre}</b>
-                      <small>{subtitulo(x)} <EtiquetaEdicion edicion={x.version} /></small>
-                    </span>
-                    {x.automatizacion !== 'completa' && <span className={`comp-auto ${x.automatizacion}`} title={explicacion(x)}>{TEXTO_AUTOMATIZACION[x.automatizacion].corto}</span>}
+                    <span className="comp-fijado-txt"><b>{x.nombre}</b><small>{UNO[x.categoria]}</small></span>
                   </button>
+                  <BotonFijar x={x} fijada onFijar={fijar} />
                 </li>
               ))}
             </ul>
-            {visibles.length > n && <button type="button" className="btn sec comp-mas" onClick={() => setN((v) => v + POR_PAGINA)}>Ver {Math.min(POR_PAGINA, visibles.length - n)} más</button>}
-          </div>
-        )}
-        <aside className="panel comp-detalle" aria-label="Ficha elegida">
-          <Esquinas />
-          {elegida ? <Detalle key={elegida.id} x={elegida} miPj={miPj} /> : <p className="comp-nada">Elige una ficha para ver qué hace y añadirla a un personaje.</p>}
-        </aside>
+          ) : (
+            <p className="comp-nada">Pulsa la chincheta de una ficha y se queda aquí a mano, busques lo que busques.</p>
+          )}
+        </section>
       </div>
-      <p className="comp-credito">
-        Textos de <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a> (CC BY-NC-SA 4.0 / CC BY-SA 4.0). Iconos © Larian Studios. Son reglas de Baldur's Gate 3, que pueden diferir de las de la mesa.
-      </p>
+
+      <section className="panel comp-lista" aria-label="Fichas del compendio" style={rejilla}>
+        <Esquinas />
+        {error ? (
+          <div className="bib-vacia"><h2>No se pudo cargar</h2><p>Comprueba la conexión y vuelve a abrir esta pestaña.</p></div>
+        ) : !categoria ? (
+          <div className="bib-vacia"><h2>¿Qué estás buscando?</h2><p>Elige a la izquierda conjuros, dotes, razas, clases, armas o armaduras.</p></div>
+        ) : (
+          <>
+            <header className="comp-lista-cab">
+              <h1>{CATEGORIAS_COMPENDIO.find((c) => c.id === categoria)!.texto}<small>{lista ? visibles.length : '…'}</small></h1>
+              {esConjuro && (
+                <ul className="comp-leyenda" aria-label="Leyenda del tiempo de lanzamiento">
+                  {ACCIONES.map((a) => <li key={a.id}><IconoAccion tipo={a.id} tam={18} />{a.texto}</li>)}
+                </ul>
+              )}
+            </header>
+            <div className="comp-rejilla comp-titulos" aria-hidden="true">
+              <span /><span>Nombre</span><span>Ed.</span>
+              {columnas.map((c) => <span key={c.t} title={c.titulo}>{c.t}</span>)}
+            </div>
+            {lista && !visibles.length ? (
+              <div className="bib-vacia"><h2>Nada coincide</h2><p>Prueba con otro nombre u otros filtros.</p></div>
+            ) : (
+              <ul className="comp-filas">
+                {visibles.map((x) => (
+                  <li key={x.id} className={elegida?.id === x.id ? 'on' : ''}>
+                    <button type="button" className="comp-rejilla comp-fila" aria-pressed={elegida?.id === x.id} onClick={() => setElegida(x)}>
+                      <span className="comp-ic"><Dibujo x={x} /></span>
+                      <b className="comp-nombre">{x.nombre}</b>
+                      <span><EtiquetaEdicion edicion={x.version} /></span>
+                      {celdas(x).map((c, i) => <span key={i} className="comp-celda">{c}</span>)}
+                    </button>
+                    <BotonFijar x={x} fijada={fijados.includes(x.id)} onFijar={fijar} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </section>
+
+      <aside className="panel comp-detalle" aria-label="Ficha elegida">
+        <Esquinas />
+        {elegida
+          ? <Detalle key={elegida.id} x={elegida} pjId={pjId} onPj={setPjDm} fijada={fijados.includes(elegida.id)} onFijar={fijar} />
+          : <p className="comp-nada">Elige una ficha para ver qué hace y añadirla a un personaje.</p>}
+        <p className="comp-credito">
+          Textos de <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a> (CC BY-NC-SA 4.0 / CC BY-SA 4.0). Iconos © Larian Studios. Son reglas de Baldur's Gate 3, que pueden diferir de las de la mesa.
+        </p>
+      </aside>
     </main>
   );
 }
 
-function Detalle({ x, miPj }: { x: EntradaCompendio; miPj: string | null }) {
-  const { estado, anadirCompendio } = useCofre();
+function Retratito({ p }: { p: Personaje }) {
+  return <span className="comp-retrato" style={{ '--pj': p.color } as CSSProperties}>{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>;
+}
+
+function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId: string; onPj: (id: string) => void; fijada: boolean; onFijar: (id: string) => void }) {
+  const { estado, rol, anadirCompendio } = useCofre();
   const avisar = useAvisar();
-  const [pjId, setPjId] = useState(miPj ?? '');
   const [reparto, setReparto] = useState<Partial<Record<Caracteristica, number>>>({});
   const p = estado.personajes.find((q) => q.id === pjId);
   const mods = modsDe(x);
-  const ya = !esObjeto(x) && !!p && tieneEntrada(estado, p.id, x.id);
+  const ya = !!p && tieneEntrada(estado, p.id, x);
   const eleccion = x.categoria === 'dote' ? x.eleccion : undefined;
   const puntos = Object.values(reparto).reduce<number>((s, v) => s + (v ?? 0), 0);
   const cuantasHab = x.categoria === 'dote' || x.categoria === 'raza' ? x.eligeHabilidades ?? 0 : 0;
@@ -169,6 +301,9 @@ function Detalle({ x, miPj }: { x: EntradaCompendio; miPj: string | null }) {
   const faltaElegir = (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab;
   // Avisa (sin impedirlo) si aún no podría lanzarlo: los espacios los decide la clase y pueden llegar más tarde
   const sinEspacios = x.categoria === 'conjuro' && !!p && x.conjuro.nivel > 0 && !opcionesLanzamiento({ ...p, espaciosUsados: [], pactoUsados: 0 }, x.conjuro.nivel).length;
+  const sinPermiso = motivoSinPermiso(estado, rol);
+  const esJugador = rol?.tipo === 'jugador';
+  const destino = esObjeto(x) ? 'inventario' : 'ficha';
 
   const anadir = () => {
     if (!p) return;
@@ -182,22 +317,35 @@ function Detalle({ x, miPj }: { x: EntradaCompendio; miPj: string | null }) {
   return (
     <div className="comp-ficha">
       <header>
-        <span className={`comp-grande ${esObjeto(x) ? CLASE_RAREZA[x.objeto.rareza] : ''}`}><Dibujo x={x} /></span>
+        <span className="comp-grande"><Dibujo x={x} /></span>
         <div>
           <h2>{x.nombre}</h2>
           <span className="comp-sub">{subtitulo(x)} <EtiquetaEdicion edicion={x.version} /></span>
         </div>
+        <BotonFijar x={x} fijada={fijada} onFijar={onFijar} conTexto />
       </header>
-      <p className={`comp-nivel ${x.automatizacion}`}><b>{TEXTO_AUTOMATIZACION[x.automatizacion].corto}.</b> {explicacion(x)}</p>
 
       {x.categoria === 'conjuro' && (
         <dl className="comp-datos">
-          <div><dt>Coste</dt><dd>{x.coste}</dd></div>
+          <div><dt>Tiempo</dt><dd><CosteConIcono coste={x.coste} tam={22} /></dd></div>
           {x.alcance && <div><dt>Alcance</dt><dd>{x.alcance}</dd></div>}
           {x.tiradas?.map((t, i) => <div key={i}><dt>{t.tipo === 'curacion' ? 'Curación' : t.tipo === 'ataque' ? 'Ataque' : 'Daño'}</dt><dd>{t.tipo === 'ataque' ? 'De conjuro' : `${t.formula}${t.modConjuros ? ' + mod.' : ''} ${t.etiqueta ?? ''}`}</dd></div>)}
-          {x.salvacion && <div><dt>Salvación</dt><dd>{NOMBRE_CAR_CORTO[x.salvacion.car]}{x.salvacion.exito ? ` · ${x.salvacion.exito}` : ''}</dd></div>}
+          {x.salvacion && <div><dt>Salvación</dt><dd>{ABREV_CAR[x.salvacion.car]}{x.salvacion.exito ? ` · ${x.salvacion.exito}` : ''}</dd></div>}
           {x.conjuro.porNivel && <div><dt>Por nivel extra</dt><dd>+{x.conjuro.porNivel}</dd></div>}
           {x.clases.length > 0 && <div className="ancho"><dt>Clases</dt><dd>{x.clases.join(', ')}</dd></div>}
+        </dl>
+      )}
+      {x.categoria === 'dote' && (x.prerrequisito || mejoraDeDote(x)) && (
+        <dl className="comp-datos">
+          {x.prerrequisito && <div className="ancho"><dt>Prerrequisito</dt><dd>{x.prerrequisito}</dd></div>}
+          {mejoraDeDote(x) && <div><dt>Mejora</dt><dd>{mejoraDeDote(x)}</dd></div>}
+        </dl>
+      )}
+      {x.categoria === 'clase' && (
+        <dl className="comp-datos">
+          <div><dt>Dado de golpe</dt><dd>d{x.dadoGolpe}</dd></div>
+          <div><dt>Principal</dt><dd>{ABREV_CAR[x.principal]}</dd></div>
+          <div><dt>Salvaciones</dt><dd>{salvacionesDe(x.salvaciones)}</dd></div>
         </dl>
       )}
       {x.categoria === 'arma' && (
@@ -236,55 +384,65 @@ function Detalle({ x, miPj }: { x: EntradaCompendio; miPj: string | null }) {
         <a href={x.wiki} target="_blank" rel="noreferrer noopener">Ver en bg3.wiki</a>
       </section>
 
-      <footer className="comp-anadir">
-        {eleccion && (
-          <div className="comp-reparto" role="group" aria-label="Reparto de la dote">
-            <span className="k">Reparte {eleccion.puntos} {eleccion.puntos === 1 ? 'punto' : 'puntos'} ({puntos}/{eleccion.puntos})</span>
-            <div>
-              {eleccion.opciones.map((c) => {
-                const v = reparto[c] ?? 0;
-                return (
-                  <span key={c} className="comp-car">
-                    <button type="button" className="ibtn" aria-label={`Quitar un punto de ${NOMBRE_CAR_CORTO[c]}`} disabled={!v} onClick={() => setReparto({ ...reparto, [c]: v - 1 })}><Icono d={UI.menos} /></button>
-                    <b>{NOMBRE_CAR_CORTO[c]} {v ? `+${v}` : ''}</b>
-                    <button type="button" className="ibtn" aria-label={`Sumar un punto a ${NOMBRE_CAR_CORTO[c]}`} disabled={puntos >= eleccion.puntos} onClick={() => setReparto({ ...reparto, [c]: v + 1 })}><Icono d={UI.mas} /></button>
-                  </span>
-                );
-              })}
+      {sinPermiso ? (
+        <footer className="comp-anadir"><p className="ayuda">{sinPermiso}</p></footer>
+      ) : (
+        <footer className="comp-anadir">
+          {eleccion && (
+            <div className="comp-reparto" role="group" aria-label="Reparto de la dote">
+              <span className="k">Reparte {eleccion.puntos} {eleccion.puntos === 1 ? 'punto' : 'puntos'} ({puntos}/{eleccion.puntos})</span>
+              <div>
+                {eleccion.opciones.map((c) => {
+                  const v = reparto[c] ?? 0;
+                  return (
+                    <span key={c} className="comp-car">
+                      <button type="button" className="ibtn" aria-label={`Quitar un punto de ${ABREV_CAR[c]}`} disabled={!v} onClick={() => setReparto({ ...reparto, [c]: v - 1 })}><Icono d={UI.menos} /></button>
+                      <b>{ABREV_CAR[c]} {v ? `+${v}` : ''}</b>
+                      <button type="button" className="ibtn" aria-label={`Sumar un punto a ${ABREV_CAR[c]}`} disabled={puntos >= eleccion.puntos} onClick={() => setReparto({ ...reparto, [c]: v + 1 })}><Icono d={UI.mas} /></button>
+                    </span>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
-        {cuantasHab > 0 && (
-          <div className="comp-reparto" role="group" aria-label="Habilidades a elegir">
-            <span className="k">Elige {cuantasHab} {cuantasHab === 1 ? 'habilidad' : 'habilidades'} ({habilidades.length}/{cuantasHab})</span>
-            <div>
-              {HABILIDADES.map(([k, nombre]) => {
-                const on = habilidades.includes(k);
-                return (
-                  <button
-                    key={k} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && habilidades.length >= cuantasHab}
-                    onClick={() => setHabilidades(on ? habilidades.filter((h) => h !== k) : [...habilidades, k])}
-                  >
-                    {nombre}
-                  </button>
-                );
-              })}
+          )}
+          {cuantasHab > 0 && (
+            <div className="comp-reparto" role="group" aria-label="Habilidades a elegir">
+              <span className="k">Elige {cuantasHab} {cuantasHab === 1 ? 'habilidad' : 'habilidades'} ({habilidades.length}/{cuantasHab})</span>
+              <div>
+                {HABILIDADES.map(([k, nombre]) => {
+                  const on = habilidades.includes(k);
+                  return (
+                    <button
+                      key={k} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && habilidades.length >= cuantasHab}
+                      onClick={() => setHabilidades(on ? habilidades.filter((h) => h !== k) : [...habilidades, k])}
+                    >
+                      {nombre}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
-        {x.categoria === 'raza' && <p className="ayuda">Sustituye a la raza del compendio que tuviera y cambia su velocidad y tamaño.</p>}
-        {sinEspacios && p && <p className="aviso-comp">{primerNombre(p.nombre)} aún no tiene espacios de ese nivel: se añade, pero no podrá lanzarlo hasta tenerlos.</p>}
-        <div className="comp-accion">
-          <label className="orden">Para
-            <select value={pjId} onChange={(e) => setPjId(e.target.value)}>
-              {estado.personajes.map((q) => <option key={q.id} value={q.id}>{primerNombre(q.nombre)}</option>)}
-            </select>
-          </label>
-          <button type="button" className="btn" disabled={!p || ya || faltaElegir} onClick={anadir}>
-            {ya ? 'Ya lo tiene' : esObjeto(x) ? 'Añadir a su inventario' : 'Añadir a su ficha'}
+          )}
+          {x.categoria === 'raza' && <p className="ayuda">Sustituye a la raza del compendio que tuviera y cambia su velocidad y tamaño.</p>}
+          {x.categoria === 'clase' && <p className="ayuda">Se suma a sus clases a nivel 1. Los PV máximos no cambian solos.</p>}
+          {sinEspacios && p && <p className="aviso-comp">{esJugador ? 'Aún no tienes' : `${primerNombre(p.nombre)} aún no tiene`} espacios de ese nivel: se añade, pero no se podrá lanzar hasta tenerlos.</p>}
+          {!esJugador && (
+            <div className="comp-para" role="radiogroup" aria-label="Personaje al que se añade">
+              {estado.personajes.map((q) => (
+                <button key={q.id} type="button" role="radio" aria-checked={q.id === pjId} className={q.id === pjId ? 'on' : ''} title={q.nombre} onClick={() => onPj(q.id)}>
+                  <Retratito p={q} />{primerNombre(q.nombre)}
+                </button>
+              ))}
+            </div>
+          )}
+          <button type="button" className="comp-cta" disabled={!p || ya || faltaElegir} onClick={anadir}>
+            {esJugador && p && <Retratito p={p} />}
+            {ya ? <><Icono d={UI.check} size={18} />{esJugador ? 'Ya lo tienes' : 'Ya lo tiene'}</>
+              : esJugador ? `Añadir a mi ${destino}`
+                : `Añadir a ${destino === 'ficha' ? 'la ficha' : 'el inventario'} de ${p ? primerNombre(p.nombre) : '…'}`}
           </button>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

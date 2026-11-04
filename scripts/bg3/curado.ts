@@ -142,6 +142,8 @@ export interface DoteCurada {
   eligeHabilidades?: number;
   usosMax?: number;
   recarga?: string;
+  /** «Requires…» de las notas de la tabla de dotes de la wiki. */
+  prerrequisito?: string;
   /** Si queda algo que resolver en la mesa. Las que solo tienen texto salen como «texto». */
   nivel: Automatizacion;
 }
@@ -157,14 +159,14 @@ export const DOTES: Record<string, DoteCurada> = {
   Athlete: { modificadores: [nota('Levantarse cuesta menos movimiento; salta un 50 % más')], eleccion: { opciones: FUE_DES, puntos: 1 }, nivel: 'parcial' },
   Charger: { modificadores: [], nivel: 'texto' },
   'Crossbow Expert': { modificadores: [nota('Con ballesta cuerpo a cuerpo, sin desventaja al atacar')], nivel: 'parcial' },
-  'Defensive Duellist': { modificadores: [nota('Reacción con arma sutil: suma la competencia a la CA contra un ataque')], nivel: 'parcial' },
+  'Defensive Duellist': { prerrequisito: 'DES 13', modificadores: [nota('Reacción con arma sutil: suma la competencia a la CA contra un ataque')], nivel: 'parcial' },
   'Dual Wielder': { modificadores: [nota('+1 a la CA con un arma cuerpo a cuerpo en cada mano; dos armas aunque no sean ligeras')], nivel: 'parcial' },
   'Dungeon Delver': { modificadores: [vent('Percepción para detectar objetos ocultos y salvaciones contra trampas'), nota('Resistencia al daño de trampas')], nivel: 'parcial' },
   Durable: { modificadores: [sube('con'), nota('Recupera todos los PV en un descanso corto')], nivel: 'parcial' },
   'Elemental Adept': { modificadores: [nota('Ignora la resistencia al tipo de daño elegido; no saca 1 en sus dados')], nivel: 'parcial' },
   'Great Weapon Master': { modificadores: [nota('A dos manos, opción de −5 al ataque y +10 al daño'), nota('Crítico o baja: otro ataque como acción adicional')], nivel: 'parcial' },
-  'Heavily Armoured': { modificadores: [sube('fue'), nota('Competencia con armadura pesada')], nivel: 'completa' },
-  'Heavy Armour Master': { modificadores: [sube('fue'), nota('Con armadura pesada, −3 al daño no mágico recibido')], nivel: 'parcial' },
+  'Heavily Armoured': { prerrequisito: 'Competencia con armadura media', modificadores: [sube('fue'), nota('Competencia con armadura pesada')], nivel: 'completa' },
+  'Heavy Armour Master': { prerrequisito: 'Competencia con armadura pesada', modificadores: [sube('fue'), nota('Con armadura pesada, −3 al daño no mágico recibido')], nivel: 'parcial' },
   'Lightly Armoured': { modificadores: [nota('Competencia con armadura ligera')], eleccion: { opciones: FUE_DES, puntos: 1 }, nivel: 'completa' },
   Lucky: { modificadores: [nota('Gasta un punto de suerte: ventaja en una prueba, ataque o salvación, o el enemigo repite su ataque')], usosMax: 3, recarga: 'Descanso largo', nivel: 'parcial' },
   'Mage Slayer': { modificadores: [nota('Ventaja en salvaciones contra conjuros lanzados cuerpo a cuerpo'), nota('Reacción: ataca a quien lance cuerpo a cuerpo')], nivel: 'parcial' },
@@ -175,9 +177,9 @@ export const DOTES: Record<string, DoteCurada> = {
   'Magic Initiate: Warlock': { modificadores: [nota('Elige 2 trucos y 1 conjuro de nivel 1 de brujo (CAR)')], usosMax: 1, recarga: 'Descanso largo', nivel: 'parcial' },
   'Magic Initiate: Wizard': { modificadores: [nota('Elige 2 trucos y 1 conjuro de nivel 1 de mago (INT)')], usosMax: 1, recarga: 'Descanso largo', nivel: 'parcial' },
   'Martial Adept': { modificadores: [nota('Elige 2 maniobras de Maestro de batalla')], usosMax: 1, recarga: 'Descanso corto', nivel: 'parcial' },
-  'Medium Armour Master': { modificadores: [nota('La armadura media no da desventaja en Sigilo y suma hasta +3 de DES')], nivel: 'parcial' },
+  'Medium Armour Master': { prerrequisito: 'Competencia con armadura media', modificadores: [nota('La armadura media no da desventaja en Sigilo y suma hasta +3 de DES')], nivel: 'parcial' },
   Mobile: { modificadores: [{ objetivo: 'vel:caminar', valor: 10 }, nota('Al correr ignora el terreno difícil; tras atacar cuerpo a cuerpo no provoca ataque de oportunidad de ese objetivo')], nivel: 'parcial' },
-  'Moderately Armoured': { modificadores: [nota('Competencia con armadura media y escudos')], eleccion: { opciones: FUE_DES, puntos: 1 }, nivel: 'completa' },
+  'Moderately Armoured': { prerrequisito: 'Competencia con armadura ligera', modificadores: [nota('Competencia con armadura media y escudos')], eleccion: { opciones: FUE_DES, puntos: 1 }, nivel: 'completa' },
   Performer: { modificadores: [sube('car'), nota('Competencia con instrumentos')], nivel: 'completa' },
   'Polearm Master': { modificadores: [nota('Con guja, alabarda, pica, bastón o lanza: ataque extra como acción adicional y ataque de oportunidad al entrar en alcance')], nivel: 'parcial' },
   Resilient: { modificadores: [], eleccion: { opciones: TODAS, puntos: 1, competenciaSalv: true }, nivel: 'completa' },

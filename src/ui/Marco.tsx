@@ -94,11 +94,14 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
           <span className="sync-punto" aria-hidden="true" />
           {sync.codigo ?? 'Local'}
         </button>
-        <label className="buscar">
-          <span className="sr-only">Buscar objetos</span>
-          <Icono d={UI.lupa} />
-          <input type="search" placeholder="Buscar objetos…" value={busqueda} onChange={(e) => onBusqueda(e.target.value)} />
-        </label>
+        {/* El compendio lleva su propio buscador por nombre */}
+        {activa !== 'compendio' && (
+          <label className="buscar">
+            <span className="sr-only">Buscar objetos</span>
+            <Icono d={UI.lupa} />
+            <input type="search" placeholder="Buscar objetos…" value={busqueda} onChange={(e) => onBusqueda(e.target.value)} />
+          </label>
+        )}
         <BotonFiltros />
         <BotonConfiguracion />
       </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { anadirEntrada, filtrarCompendio, modsDeEleccion, variantesDe, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaRaza } from './compendio';
-import { borrarHabilidad } from './habilidades';
+import { anadirEntrada, filtrarCompendio, mejoraDeDote, modsDeEleccion, tieneEntrada, variantesDe, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaRaza } from './compendio';
+import { borrarHabilidad, tipoAccion } from './habilidades';
 import { espaciosDe, formulaLanzada, lanzarConjuro, opcionesLanzamiento } from './conjuros';
 import { hoja } from './hoja';
 import type { Personaje } from './tipos';
@@ -202,6 +202,36 @@ describe('búsqueda', () => {
     expect(filtrarCompendio(lista, { clase: 'Bardo' })).toEqual([]);
     expect(filtrarCompendio(lista, { nivel: 3 })).toEqual([bola]);
     expect(filtrarCompendio(lista, { texto: 'FIREB' })).toEqual([bola]);
+    // El buscador es por nombre: lo que diga el texto de la ficha no cuenta
+    expect(filtrarCompendio(lista, { texto: 'texto' })).toEqual([]);
+  });
+
+  it('una dote resume su mejora de característica', () => {
+    const dote = (d: Partial<EntradaDote>): EntradaDote => ({ ...base, id: 'dote:x', categoria: 'dote', nombre: 'X', modificadores: [], ...d });
+    expect(mejoraDeDote(dote({}))).toBeNull();
+    expect(mejoraDeDote(dote({ modificadores: [{ objetivo: 'car:con', valor: 1, hasta: 20 }] }))).toBe('CON +1');
+    expect(mejoraDeDote(dote({ eleccion: { opciones: ['fue', 'des'], puntos: 1 } }))).toBe('FUE/DES +1');
+    expect(mejoraDeDote(dote({ eleccion: { opciones: ['fue', 'des', 'con', 'int', 'sab', 'car'], puntos: 2 } }))).toBe('+2 a repartir');
+  });
+
+  it('el coste dice si gasta acción, adicional o reacción', () => {
+    expect(tipoAccion('Acción · Nivel 3')).toBe('accion');
+    expect(tipoAccion('Acción adicional · Nivel 2')).toBe('adicional');
+    expect(tipoAccion('Reacción')).toBe('reaccion');
+    expect(tipoAccion('Bonus Action')).toBe('adicional');
+    for (const c of ['Pasivo', 'Nivel 3', 'Acción legendaria', 'Interacción', '', undefined]) expect(tipoAccion(c)).toBeNull();
+  });
+
+  it('una clase se suma a nivel 1 y no se repite, aunque esté escrita de otra forma', () => {
+    const mago = { ...base, id: 'clase:wizard', categoria: 'clase', nombre: 'Mago', ingles: 'Wizard', dadoGolpe: 6, principal: 'int', salvaciones: ['int', 'sab'] } as const;
+    const e0 = estadoInicial();
+    const pj = e0.personajes[0];
+    const limpio = { ...e0, personajes: e0.personajes.map((q) => (q.id === pj.id ? { ...q, clases: [{ clase: 'Guerrera', nivel: 3 }] } : q)) };
+    const e = anadirEntrada(limpio, pj.id, mago as never, { id: 'x', actor: 'DM' });
+    expect(e.personajes.find((q) => q.id === pj.id)!.clases).toEqual([{ clase: 'Guerrera', nivel: 3 }, { clase: 'Mago', nivel: 1 }]);
+    expect(() => anadirEntrada(e, pj.id, mago as never, { id: 'y', actor: 'DM' })).toThrow();
+    const maga = { ...limpio, personajes: limpio.personajes.map((q) => (q.id === pj.id ? { ...q, clases: [{ clase: 'Maga', nivel: 2 }] } : q)) };
+    expect(tieneEntrada(maga, pj.id, mago as never)).toBe(true);
   });
 
   it('los iconos secundarios salen del principal y se buscan', () => {

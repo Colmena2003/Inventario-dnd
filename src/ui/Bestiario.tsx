@@ -19,6 +19,7 @@ import { CampoEdicion, SelectorEdicion } from './Edicion';
 import { Campo, Numero, Seccion } from './EditorObjeto';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
+import { CosteConIcono } from './IconoAccion';
 import { Esquinas, Icono, IconoObjeto, ImagenObjeto } from './piezas';
 
 type Datos = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
@@ -230,7 +231,7 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
               if (!habs.length) return null;
               return (
                 <section key={t.id} className="cr-habs">
-                  <h3 className="est-sec">{t.texto}</h3>
+                  <h3 className="est-sec"><CosteConIcono coste={t.uno} texto={t.texto} /></h3>
                   {habs.map((h) => (habilidadOculta(h) ? (
                     <div key={h.id} className="cr-hab hueco">
                       <span className="cr-interrogante">?</span>
@@ -239,7 +240,7 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
                   ) : (
                     <div key={h.id} className="cr-hab">
                       <div>
-                        <b>{h.nombre || `${t.uno} sin nombre`}.</b>{h.detalle && <span className="cr-hab-det"> {h.detalle}</span>}
+                        <b>{h.nombre || `${t.uno} sin nombre`}.</b>{h.detalle && <span className="cr-hab-det"> <CosteConIcono coste={h.detalle} /></span>}
                         {h.descripcion && <p>{h.descripcion}</p>}
                       </div>
                     </div>

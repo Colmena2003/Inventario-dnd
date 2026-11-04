@@ -9,4 +9,6 @@ Los JSON de esta carpeta (`hechizos`, `armas`, `armaduras`, `dotes`, `razas`, `c
 - **Iconos:** arte de *Baldur's Gate 3*, © Larian Studios. No están en este repositorio: se guardan en el bucket de
   Supabase de la mesa (`imagenes/compendio/`) y esta licencia **no** los cubre. Su uso aquí es de una herramienta privada y sin
   ánimo de lucro; si se publica la app para otros, hay que revisarlo.
+- **Iconos de acción** (`src/assets/accion/`): los de acción, acción adicional y reacción de bg3.wiki, también arte de
+  *Baldur's Gate 3*, © Larian Studios, y con la misma salvedad; estos sí van en el repositorio porque los usa toda la app.
 - *Dungeons & Dragons* es marca de Wizards of the Coast. Este proyecto no está afiliado a Larian, a Wizards ni a bg3.wiki.

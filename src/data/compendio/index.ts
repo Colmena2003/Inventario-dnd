@@ -10,7 +10,7 @@ const ORDEN = new Intl.Collator('es');
 /** Todas las entradas, ordenadas por nombre una sola vez por sesión (filtrar conserva el orden). */
 export function cargarCompendio(): Promise<EntradaCompendio[]> {
   cache ??= Promise.all([
-    import('./hechizos.json'), import('./armas.json'), import('./armaduras.json'), import('./dotes.json'), import('./razas.json'),
+    import('./hechizos.json'), import('./armas.json'), import('./armaduras.json'), import('./dotes.json'), import('./razas.json'), import('./clases.json'),
   ])
     .then((partes) => partes.flatMap((p) => p.default as unknown as EntradaCompendio[]).sort((a, b) => ORDEN.compare(a.nombre, b.nombre)))
     .catch((err) => { cache = null; throw err; });
