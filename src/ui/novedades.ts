@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04j',
+    titulo: 'Emblema de clase más visible',
+    cambios: [
+      { tipo: 'cambio', texto: 'En la ficha de Individual, el emblema de clase es más grande y ya no lleva el círculo morado de fondo.' },
+    ],
+  },
+  {
     id: '2026-11-04i',
     titulo: 'Ficha de personaje renovada',
     cambios: [
