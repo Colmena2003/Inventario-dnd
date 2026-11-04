@@ -389,7 +389,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/guidance.webp",
   "coste": "Acción",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Brujo",
    "Clérigo",
@@ -433,7 +433,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/light.webp",
   "coste": "Acción",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -648,7 +648,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/resistance-cantrip.webp",
   "coste": "Acción",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Clérigo",
    "Druida",
@@ -774,7 +774,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/shocking-grasp.webp",
   "coste": "Acción",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Hechicero",
    "Mago"
@@ -1512,7 +1512,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/cure-wounds.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -1661,7 +1661,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/enhance-leap.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Brujo",
    "Druida",
@@ -2017,7 +2017,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/goodberry.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Druida",
    "Explorador",
@@ -2245,7 +2245,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/heroism.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Paladín"
@@ -2425,7 +2425,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/inflict-wounds.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Clérigo",
    "Mago"
@@ -2465,7 +2465,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/longstrider.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Druida",
@@ -2510,7 +2510,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/mage-armour.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Brujo",
    "Hechicero",
@@ -2591,7 +2591,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/protection-from-evil-and-good.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Brujo",
    "Clérigo",
@@ -2992,7 +2992,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/thunderwave.webp",
   "coste": "Acción · Nivel 1",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Druida",
@@ -3166,7 +3166,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/arcane-lock.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Mago"
@@ -3194,7 +3194,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/barkskin.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Druida",
    "Explorador",
@@ -3516,7 +3516,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/darkvision-spell.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Druida",
@@ -3602,7 +3602,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/enhance-ability.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -3977,7 +3977,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/invisibility-spell.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Brujo",
@@ -4052,7 +4052,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/lesser-restoration.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -4092,7 +4092,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/magic-weapon.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Mago",
    "Paladín"
@@ -4442,7 +4442,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/protection-from-poison.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Clérigo",
    "Druida",
@@ -4852,7 +4852,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/warding-bond.webp",
   "coste": "Acción · Nivel 2",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Clérigo",
    "Mago"
@@ -5018,7 +5018,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/bestow-curse.webp",
   "coste": "Acción · Nivel 3",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Brujo",
@@ -5435,7 +5435,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/feign-death.webp",
   "coste": "Acción · Nivel 3",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -5518,7 +5518,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/gaseous-form.webp",
   "coste": "Acción · Nivel 3",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Brujo",
@@ -5622,7 +5622,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/grant-flight.webp",
   "coste": "Acción · Nivel 3",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Brujo",
@@ -5957,7 +5957,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/protection-from-energy.webp",
   "coste": "Acción · Nivel 3",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Clérigo",
    "Druida",
@@ -6014,7 +6014,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/remove-curse.webp",
   "coste": "Acción · Nivel 3",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Brujo",
@@ -6290,7 +6290,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/vampiric-touch.webp",
   "coste": "Acción · Nivel 3",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Brujo",
@@ -6565,7 +6565,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/death-ward.webp",
   "coste": "Acción · Nivel 4",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo"
@@ -6769,7 +6769,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/freedom-of-movement.webp",
   "coste": "Acción · Nivel 4",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -6847,7 +6847,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/greater-invisibility.webp",
   "coste": "Acción · Nivel 4",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Hechicero",
@@ -7142,7 +7142,7 @@
   "automatizacion": "completa",
   "iconoArchivo": "conjuros/stoneskin.webp",
   "coste": "Acción · Nivel 4",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Druida",
    "Hechicero",
@@ -7400,7 +7400,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/contagion.webp",
   "coste": "Acción · Nivel 5",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -7649,7 +7649,7 @@
   "automatizacion": "parcial",
   "iconoArchivo": "conjuros/greater-restoration.webp",
   "coste": "Acción · Nivel 5",
-  "alcance": "1.5 m",
+  "alcance": "1,5 m",
   "clases": [
    "Bardo",
    "Clérigo",

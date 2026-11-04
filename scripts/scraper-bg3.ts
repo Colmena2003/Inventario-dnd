@@ -316,7 +316,7 @@ async function conjuro(href: string, nombre: string, nivelLista: number): Promis
   const nivel = Number(coste.match(/Level (\d) Spell Slot/i)?.[1] ?? nivelLista);
   const escuela = ESCUELA_INGLES[(intro.match(/\b(abjuration|conjuration|divination|enchantment|evocation|illusion|necromancy|transmutation)\b/i)?.[1] ?? '').toLowerCase()];
   const concentracion = dds.some((d) => /^concentration$/i.test(d));
-  const alcance = dds.map((d) => d.match(/^(?:Range|Melee):\s*([\d.]+\s*m|Self)/i)?.[1]).find(Boolean)?.replace(/^self$/i, 'Personal');
+  const alcance = dds.map((d) => d.match(/^(?:Range|Melee):\s*([\d.]+\s*m|Self)/i)?.[1]).find(Boolean)?.replace(/^self$/i, 'Personal').replace('.', ',');
   const tecnico = c.text().match(/Spell flags[\s\S]{0,400}/)?.[0] ?? '';
 
   const tiradas: TiradaHab[] = [];

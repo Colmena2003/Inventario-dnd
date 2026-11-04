@@ -233,9 +233,10 @@ describe('búsqueda', () => {
 
   it('las opciones de una columna van ordenadas y la edición siempre deja elegir las dos', () => {
     const uno: EntradaConjuro = { ...bola, id: 'conjuro:a', alcance: '18 m', conjuro: { nivel: 10 } };
-    const dos: EntradaConjuro = { ...bola, id: 'conjuro:b', alcance: '1.5 m', conjuro: { nivel: 2 } };
+    const dos: EntradaConjuro = { ...bola, id: 'conjuro:b', alcance: '1,5 m', conjuro: { nivel: 2 } };
+    const corto: EntradaConjuro = { ...bola, id: 'conjuro:c', alcance: '1 m', conjuro: { nivel: 2 } };
     expect(opcionesColumna([uno, truco, dos], 'nivel')).toEqual(['Truco', '2', '10']);
-    expect(opcionesColumna([uno, truco, dos], 'alcance')).toEqual(['1.5 m', '18 m']);
+    expect(opcionesColumna([uno, dos, corto], 'alcance')).toEqual(['1 m', '1,5 m', '18 m']);
     expect(opcionesColumna([dura], 'ed')).toEqual(['2014', '2024']);
   });
 

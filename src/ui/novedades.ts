@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04h',
+    titulo: 'Alcance sin duplicados',
+    cambios: [
+      { tipo: 'arreglo', texto: 'El filtro de alcance de los conjuros tenía «1,5 m» y «1.5 m» por separado. Ahora es una sola opción y marca todos los conjuros de esa distancia.' },
+    ],
+  },
+  {
     id: '2026-11-04g',
     titulo: 'Menos filtros en el compendio',
     cambios: [

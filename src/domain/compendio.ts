@@ -177,9 +177,9 @@ const cumpleColumnas = (x: EntradaCompendio, columnas: FiltrosColumna) => Object
   ([id, marcadas]) => !marcadas.length || valoresDe(x, id).some((v) => marcadas.includes(v)),
 );
 
-/** Primero lo que no es número («Truco», «Self») y luego los números de menor a mayor, leyendo solo el que abre («18 m»). */
+/** Primero lo que no es número («Truco», «Personal») y luego los números de menor a mayor, leyendo solo el que abre («1,5 m»). */
 function compararValores(a: string, b: string): number {
-  const [na, nb] = [Number.parseFloat(a), Number.parseFloat(b)];
+  const [na, nb] = [a, b].map((s) => Number.parseFloat(s.replace(',', '.')));
   if (Number.isNaN(na) !== Number.isNaN(nb)) return Number.isNaN(na) ? -1 : 1;
   return (na - nb) || a.localeCompare(b, 'es', { numeric: true });
 }
