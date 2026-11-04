@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04g',
+    titulo: 'Menos filtros en el compendio',
+    cambios: [
+      { tipo: 'quitado', texto: 'Fuera la opción «Sin dato» de todos los filtros.' },
+      { tipo: 'quitado', texto: 'Fuera los filtros de prerrequisito en las dotes, de raza base en las razas y de dados en las armas, que siguen filtrando por tipo de daño.' },
+      { tipo: 'quitado', texto: 'Las armaduras solo se filtran por edición, 2014 o 2024. Sus columnas siguen ordenando al pulsarlas.' },
+    ],
+  },
+  {
     id: '2026-11-04f',
     titulo: 'Compendio más cómodo de ordenar y filtrar',
     cambios: [

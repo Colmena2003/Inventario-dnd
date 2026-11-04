@@ -187,11 +187,18 @@ function compararValores(a: string, b: string): number {
 /** «Sin dato» va siempre al final, se ordene hacia donde se ordene. */
 const sinDatoAlFinal = (a: string, b: string) => Number(a === SIN_DATO) - Number(b === SIN_DATO);
 
-/** Lo que se puede marcar en el filtro de una columna: de menor a mayor los números, y «Sin dato» al final. */
+/** «1d8»: en la columna de daño solo se filtra por el tipo, aunque también se ordene por el dado. */
+const esDado = (s: string) => /^\d*d\d+/.test(s);
+
+/** Lo que se puede marcar en el filtro de una columna, de menor a mayor los números. «Sin dato» no se ofrece. */
 export function opcionesColumna(lista: EntradaCompendio[], columna: string): string[] {
   const vistos = new Set(columna === 'ed' ? EDICIONES.map((e) => e.id as string) : []);
-  for (const x of lista) for (const v of valoresDe(x, columna)) vistos.add(v);
-  return [...vistos].sort((a, b) => sinDatoAlFinal(a, b) || compararValores(a, b));
+  for (const x of lista) {
+    for (const v of valoresDe(x, columna)) {
+      if (v !== SIN_DATO && !(columna === 'dano' && esDado(v))) vistos.add(v);
+    }
+  }
+  return [...vistos].sort(compararValores);
 }
 
 /** Las entradas que cumplen la búsqueda por nombre y los filtros. */

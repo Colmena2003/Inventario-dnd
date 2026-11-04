@@ -48,7 +48,8 @@ const ICONO_CATEGORIA: Record<CategoriaCompendio, string> = {
 };
 const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', arma: 'Arma', armadura: 'Armadura' };
 
-interface Columna { id: string; t: string; ancho: string; titulo?: string }
+/** `soloOrden`: la columna ordena, pero no tiene filtro a la izquierda. */
+interface Columna { id: string; t: string; ancho: string; titulo?: string; soloOrden?: boolean }
 
 /** La edición va en todas las categorías; su ancho está en la rejilla (compendio.css). */
 const COL_EDICION: Columna = { id: 'ed', t: 'Ed.', ancho: '', titulo: 'Edición' };
@@ -61,11 +62,11 @@ const ORDEN_INICIAL: OrdenCompendio = { columna: 'nombre', sentido: 'asc' };
 /** Las columnas propias de cada categoría: el id con el que filtra y ordena el dominio, título y ancho (CSS grid). */
 const COLUMNAS: Record<CategoriaCompendio, Columna[]> = {
   conjuro: [{ id: 'nivel', t: 'Nv', ancho: '52px', titulo: 'Nivel' }, { id: 'tiempo', t: 'Tiempo', ancho: '84px' }, { id: 'escuela', t: 'Escuela', ancho: '112px' }, { id: 'conc', t: 'Conc.', ancho: '70px', titulo: 'Concentración' }, { id: 'alcance', t: 'Alcance', ancho: '92px' }],
-  dote: [{ id: 'prerrequisito', t: 'Prerrequisito', ancho: '240px' }, { id: 'mejora', t: 'Mejora', ancho: '124px' }],
-  raza: [{ id: 'base', t: 'Raza base', ancho: '120px' }, { id: 'tamano', t: 'Tamaño', ancho: '92px' }, { id: 'velocidad', t: 'Velocidad', ancho: '104px' }, { id: 'vision', t: 'Visión', ancho: '80px', titulo: 'Visión en la oscuridad' }],
+  dote: [{ id: 'prerrequisito', t: 'Prerrequisito', ancho: '240px', soloOrden: true }, { id: 'mejora', t: 'Mejora', ancho: '124px' }],
+  raza: [{ id: 'base', t: 'Raza base', ancho: '120px', soloOrden: true }, { id: 'tamano', t: 'Tamaño', ancho: '92px' }, { id: 'velocidad', t: 'Velocidad', ancho: '104px' }, { id: 'vision', t: 'Visión', ancho: '80px', titulo: 'Visión en la oscuridad' }],
   clase: [{ id: 'dado', t: 'Dado', ancho: '72px', titulo: 'Dado de golpe' }, { id: 'principal', t: 'Principal', ancho: '104px', titulo: 'Característica principal' }, { id: 'salvaciones', t: 'Salvaciones', ancho: '124px' }],
   arma: [{ id: 'dano', t: 'Daño', ancho: '130px' }, { id: 'tipo', t: 'Tipo', ancho: '76px' }, { id: 'propiedades', t: 'Propiedades', ancho: '180px' }],
-  armadura: [{ id: 'ca', t: 'CA', ancho: '58px' }, { id: 'tipo', t: 'Tipo', ancho: '76px' }, { id: 'peso', t: 'Peso', ancho: '72px' }, { id: 'valor', t: 'Valor', ancho: '76px' }],
+  armadura: [{ id: 'ca', t: 'CA', ancho: '58px', soloOrden: true }, { id: 'tipo', t: 'Tipo', ancho: '76px', soloOrden: true }, { id: 'peso', t: 'Peso', ancho: '72px', soloOrden: true }, { id: 'valor', t: 'Valor', ancho: '76px', soloOrden: true }],
 };
 
 const nada = <span className="comp-nulo">—</span>;
@@ -216,7 +217,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
 
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : pjDm ?? personajeActivo ?? estado.personajes[0]?.id ?? '';
   const columnas = categoria ? COLUMNAS[categoria] : [];
-  const gruposFiltro = esConjuro ? [COL_EDICION, columnas[0], FILTRO_CLASE, ...columnas.slice(1)] : [COL_EDICION, ...columnas];
+  const gruposFiltro = (esConjuro ? [COL_EDICION, columnas[0], FILTRO_CLASE, ...columnas.slice(1)] : [COL_EDICION, ...columnas]).filter((c) => !c.soloOrden);
   const rejilla = { '--comp-cols': columnas.map((c) => c.ancho).join(' ') } as CSSProperties;
 
   return (

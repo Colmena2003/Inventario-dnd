@@ -226,11 +226,16 @@ describe('búsqueda', () => {
     expect(filtrarCompendio([atleta, dura], { columnas: { mejora: [SIN_DATO] } })).toEqual([dura]);
   });
 
+  it('las opciones no ofrecen «Sin dato» ni los dados de daño', () => {
+    expect(opcionesColumna([bola, truco], 'alcance')).not.toContain(SIN_DATO);
+    expect(opcionesColumna([espada], 'dano')).toEqual(['cortante']);
+  });
+
   it('las opciones de una columna van ordenadas y la edición siempre deja elegir las dos', () => {
     const uno: EntradaConjuro = { ...bola, id: 'conjuro:a', alcance: '18 m', conjuro: { nivel: 10 } };
     const dos: EntradaConjuro = { ...bola, id: 'conjuro:b', alcance: '1.5 m', conjuro: { nivel: 2 } };
     expect(opcionesColumna([uno, truco, dos], 'nivel')).toEqual(['Truco', '2', '10']);
-    expect(opcionesColumna([uno, truco, dos], 'alcance')).toEqual(['1.5 m', '18 m', SIN_DATO]);
+    expect(opcionesColumna([uno, truco, dos], 'alcance')).toEqual(['1.5 m', '18 m']);
     expect(opcionesColumna([dura], 'ed')).toEqual(['2014', '2024']);
   });
 
