@@ -267,7 +267,7 @@ export function rasgoDeEntrada(x: EntradaConjuro | EntradaDote | EntradaRaza, id
   if (x.categoria === 'conjuro') {
     const concentracion = x.conjuro.concentracion ? ['concentración'] : [];
     return {
-      ...h, coste: [x.coste, ...concentracion].filter(Boolean).join(' · '), mecanica: x.mecanica, conjuro: x.conjuro,
+      ...h, coste: [x.coste, ...concentracion].filter(Boolean).join(' · '), mecanica: x.mecanica, conjuro: { ...x.conjuro, ...(x.alcance ? { alcance: x.alcance } : {}) },
       ...(x.tiradas?.length ? { tiradas: x.tiradas } : {}), ...(x.salvacion ? { salvacion: x.salvacion } : {}),
     };
   }

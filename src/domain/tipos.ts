@@ -120,6 +120,8 @@ export interface TiradaHab {
   modConjuros?: boolean;
   /** No sube con el espacio aunque el conjuro tenga `porNivel` (el frío de Ice Storm). */
   sinEscala?: boolean;
+  /** En un daño: de qué paso sale, si el conjuro tiene ataque y salvación. Sin ella, se deduce (habilidades.ts, faseDano). */
+  fase?: 'ataque' | 'salvacion';
 }
 
 /** Lo que sube con el espacio: «+5 por nivel», «+1 objetivo», «+1 cada 2 niveles». */
@@ -177,6 +179,13 @@ export interface DatosConjuro {
   elige?: { titulo: string; opciones: string[] };
   /** Lo que la app no puede resolver sola y queda en manos de la mesa: sale en la tarjeta. */
   pendiente?: string;
+  /** «18 m», «Toque», «Personal». */
+  alcance?: string;
+  componentes?: { v?: boolean; s?: boolean; m?: boolean; material?: string };
+  /** Se puede lanzar como ritual: sin gastar espacio y 10 minutos más lento. */
+  ritual?: boolean;
+  /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
+  innato?: boolean;
 }
 
 /** La salvación que tiene que hacer el objetivo. */
@@ -187,6 +196,10 @@ export interface SalvacionHab {
   cdConjuros?: boolean;
   /** Qué pasa si la supera: «mitad de daño», «no le afecta». */
   exito?: string;
+  /** Qué pasa si la falla, además del daño: «queda apresado 1 minuto». */
+  alFallar?: string;
+  /** Con ataque y salvación: el objetivo solo se salva si el ataque impacta. */
+  soloSiImpacta?: boolean;
 }
 
 /**
@@ -546,7 +559,23 @@ export interface RefAtaque {
  * Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). La CD de la salvación
  * va ya calculada; `tirada` y `efectoTirada` son de las tarjetas de antes de la versión 7.
  */
-export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada'> & { habilidadId?: string };
+export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada' | 'iconoUrl'> & { habilidadId?: string };
+
+/** Una tirada de daño que espera su botón en el registro. */
+export interface ParteDano {
+  formula: string;
+  etiqueta?: string;
+  motivo: string;
+}
+
+/** El daño de un conjuro que no se tira al lanzarlo, sino con un botón de su tarjeta. */
+export interface DanoPendiente {
+  partes: ParteDano[];
+  /** Lo que hace al que supera la salvación. */
+  alSuperar?: 'mitad' | 'nada';
+  /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
+  atrapados?: { personajeId: string; supera: boolean }[];
+}
 
 /** Lo que le ha pasado a un personaje en un lanzamiento: «PV 12 → 19», «CA mínima 16». */
 export interface ResultadoObjetivo {
@@ -576,13 +605,24 @@ export interface TarjetaLanzamiento {
   objetivos: ResultadoObjetivo[];
   /** Criaturas fuera de la party a las que puede afectar: la mesa aplica el resultado. */
   enemigos?: number;
-  salvacion?: { car: Caracteristica; cd?: number; exito?: string };
+  salvacion?: { car: Caracteristica; cd?: number; exito?: string; alFallar?: string; soloSiImpacta?: boolean };
+  /** Daño que falta por tirar: la tarjeta lleva el botón. */
+  danoPendiente?: DanoPendiente;
+  /** Lo que se lee del conjuro. */
+  descripcion?: string;
+  /** Alcance, componentes y duración, en piezas cortas. */
+  detalles?: string[];
+  /** Segunda tarjeta de un conjuro con ataque y salvación: sale después del ataque. */
+  paso?: 'salvacion';
   /** Lo que deja el efecto, en una línea, con su duración. */
   efecto?: string;
   pendiente?: string;
   /** El conjuro que deja de concentrar al lanzar este. */
   terminaConcentracion?: string;
 }
+
+/** El daño que sigue a un ataque; `mas`: otros tipos que se tiran a la vez (1d10 perforante y 1d6 frío). */
+export type SiguienteDano = { formula: string; motivo: string; mas?: { formula: string; motivo: string }[] };
 
 /** Una línea del registro de partida que ve toda la party. */
 export type EntradaRegistro = {
@@ -601,7 +641,9 @@ export type EntradaRegistro = {
   | {
     tipo: 'tirada'; tirada: Tirada; ataque?: RefAtaque; respondeA?: string; nota?: string;
     /** Ataque de un rasgo: el daño que se puede tirar desde el mismo mensaje (doblado si fue crítico). */
-    siguiente?: { formula: string; motivo: string };
+    siguiente?: SiguienteDano;
+    /** Icono del conjuro o rasgo que tira, si tiene. */
+    icono?: string;
   }
   | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
   | { tipo: 'lanzamiento'; lanzamiento: TarjetaLanzamiento }

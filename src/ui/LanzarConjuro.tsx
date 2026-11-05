@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { cargarCompendio } from '../data/compendio';
-import { opcionesLanzamiento, type OpcionLanzamiento } from '../domain/conjuros';
+import { opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
 import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
 import { hechizoResuelto, motivoNoLanzar, vistaLanzamiento } from '../domain/lanzamiento';
@@ -19,7 +19,7 @@ import { UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';
 import { Esquinas, Icono, iniciales } from './piezas';
 
-const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : 'e'}${o.nivel}`;
+const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : 'e'}${o.nivel}`;
 /** Con tantos, es que vale para toda la party. */
 const SIN_LIMITE = 20;
 
@@ -39,7 +39,7 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const hechizo = useMemo(() => hechizoResuelto(h, entrada), [h, entrada]);
   const c = hechizo.conjuro!;
 
-  const opciones = opcionesLanzamiento(p, c.nivel);
+  const opciones = opcionesDe(p, hechizo);
   const [espacio, setEspacio] = useState(() => (opciones[0] ? clave(opciones[0]) : ''));
   const opcion = opciones.find((o) => clave(o) === espacio) ?? opciones[0];
   const nivel = opcion?.nivel ?? c.nivel;
@@ -61,7 +61,7 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
     return limite === 1 ? [id] : m;
   });
 
-  const eleccion = { lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, objetivos: elegibles ? marcados : [], elegido };
+  const eleccion = { lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, objetivos: elegibles ? marcados : [], elegido };
   const motivo = motivoNoLanzar(estado, eleccion);
 
   const lanzar = () => {
@@ -88,14 +88,14 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
-        {c.nivel > 0 && opcion && (
+        {(c.nivel > 0 || c.innato) && opcion && (
           <div className="lz-bloque">
-            <h3>Espacio</h3>
+            <h3>{c.innato ? 'Innato' : 'Espacio'}</h3>
             <div className="lz-espacios" role="radiogroup" aria-label="Espacio de conjuro">
               {opciones.map((o) => (
                 <button key={clave(o)} type="button" role="radio" aria-checked={clave(o) === clave(opcion)} className={clave(o) === clave(opcion) ? 'on' : ''} onClick={() => setEspacio(clave(o))}>
-                  <b>{o.nivel}</b>
-                  <small>{o.pacto ? 'Pacto · ' : ''}{o.libres} {o.libres === 1 ? 'libre' : 'libres'}</small>
+                  <b>{o.ritual ? 'Ritual' : o.innato ? '✦' : o.nivel}</b>
+                  <small>{o.ritual ? 'Sin espacio · +10 min' : o.innato ? (Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}` : 'A voluntad') : `${o.pacto ? 'Pacto · ' : ''}${o.libres} ${o.libres === 1 ? 'libre' : 'libres'}`}</small>
                 </button>
               ))}
             </div>

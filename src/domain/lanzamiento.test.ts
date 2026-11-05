@@ -6,10 +6,11 @@ import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { total } from './dados';
-import { validarHabilidad } from './habilidades';
+import { opcionesDe } from './conjuros';
+import { guardarHabilidad, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
 import {
-  aplicarLanzamiento, ataquesDe, danoRecibido, hechizoResuelto, objetivosPermitidos, prepararLanzamiento, vistaLanzamiento, type EleccionLanzamiento,
+  aplicarDanoConjuro, aplicarLanzamiento, ataquesDe, danoRecibido, hechizoResuelto, objetivosPermitidos, prepararDanoConjuro, prepararLanzamiento, vistaLanzamiento, type EleccionLanzamiento, type PlanLanzamiento,
 } from './lanzamiento';
 import { pasarTiempo, quitarEfecto } from './uso';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
@@ -35,6 +36,14 @@ function lanzar(e: Estado, lanzadorId: string, h: HabilidadPj, el: Partial<Elecc
   const r = prepararLanzamiento(conRasgo, { lanzadorId, hechizo: h, nivel: h.conjuro!.nivel, objetivos: [], ...el }, fijo(dado));
   if (!r.ok) throw new Error(r.motivo);
   return { plan: r.plan, estado: aplicarLanzamiento(conRasgo, r.plan) };
+}
+
+/** Pulsa el botón de daño de la tarjeta: tira y aplica a los aliados atrapados. */
+function tirarDano(e: Estado, plan: PlanLanzamiento, dado = 3) {
+  const d = (plan.tarjetaTras ?? plan.tarjeta)!.danoPendiente!;
+  const p = prepararDanoConjuro(e, { quien: plan.lanzadorId, nombre: 'Mago', estilo: {} as never }, d, fijo(dado));
+  const respuestas = p.tiradas.map(({ tirada }, i) => ({ id: `r${i}`, fecha: 1, autor: 'Mago', quien: plan.lanzadorId, tipo: 'tirada' as const, tirada, respondeA: 'tarjeta' }));
+  return { plan: p, estado: aplicarDanoConjuro(e, 'tarjeta', respuestas, p) };
 }
 
 describe('objetivos por nivel', () => {
@@ -172,13 +181,29 @@ describe('daño', () => {
     const { e, mago, otros } = mesa();
     const q = otros[0];
     const solo = lanzar(e, mago.id, rasgo('Fireball'), { nivel: 5 });
-    expect(solo.plan.dados[0].dados).toHaveLength(10);
+    // Al lanzarlo solo sale la CD: el daño espera a su botón
+    expect(solo.plan.dados).toHaveLength(0);
+    expect(solo.plan.tarjeta?.danoPendiente?.partes[0].formula).toBe('10d6');
     expect(solo.plan.tarjeta?.salvacion?.exito).toBe('mitad de daño');
+    expect(tirarDano(solo.estado, solo.plan).plan.tiradas[0].tirada.dados).toHaveLength(10);
     expect(pj(solo.estado, q.id).pvActual).toBe(20);
-    // Con dados a 3: 24 de daño a nivel 3; la salvación se queda lejos de la CD 16
+    // Con dados a 3: 24 de daño a nivel 3; la salvación (ya tirada al lanzar) se queda lejos de la CD 16
     const conAliado = lanzar(e, mago.id, rasgo('Fireball'), { nivel: 3, objetivos: [q.id] });
-    expect(total(conAliado.plan.dados[0])).toBe(24);
-    expect(pj(conAliado.estado, q.id).pvActual).toBe(0);
+    expect(conAliado.plan.dados).toHaveLength(1);
+    expect(pj(conAliado.estado, q.id).pvActual).toBe(20);
+    const tirado = tirarDano(conAliado.estado, conAliado.plan);
+    expect(total(tirado.plan.tiradas[0].tirada)).toBe(24);
+    expect(pj(tirado.estado, q.id).pvActual).toBe(0);
+    expect(tirado.plan.nota).toMatch(/24 de daño/);
+  });
+  it('el daño de la tarjeta no se aplica dos veces aunque lo pulsen dos personas', () => {
+    const { e, mago, otros } = mesa();
+    const q = otros[0];
+    const { plan, estado } = lanzar(e, mago.id, rasgo('Fireball'), { nivel: 3, objetivos: [q.id] }, 1);
+    const una = tirarDano(estado, plan, 1);
+    const antes = pj(una.estado, q.id).pvActual;
+    expect(antes).toBeLessThan(20);
+    expect(pj(tirarDano(una.estado, plan, 1).estado, q.id).pvActual).toBe(antes);
   });
   it('la salvación superada hace la mitad; las resistencias se aplican por tipo', () => {
     const { e, mago, otros } = mesa();
@@ -186,7 +211,7 @@ describe('daño', () => {
     const fuerte = { ...e, personajes: e.personajes.map((p) => (p.id === q.id ? { ...p, des: 30, resistencias: ['fuego'] } : p)) };
     // 48 de daño; 6 + 10 o más supera la CD 16: mitad 24, resistencia 12
     const r = lanzar(fuerte, mago.id, rasgo('Fireball'), { nivel: 3, objetivos: [q.id] }, 6);
-    expect(pj(r.estado, q.id).pvActual).toBe(8);
+    expect(pj(tirarDano(r.estado, r.plan, 6).estado, q.id).pvActual).toBe(8);
     expect(danoRecibido({ resistencias: [], inmunidades: [{ texto: 'fuego', origen: '' }], vulnerabilidades: [] }, 'fuego', 10)).toBe(0);
     expect(danoRecibido({ resistencias: [], inmunidades: [], vulnerabilidades: [{ texto: 'fuego', origen: '' }] }, 'fuego', 10)).toBe(20);
     expect(danoRecibido({ resistencias: [{ texto: 'todo el daño', origen: '' }], inmunidades: [], vulnerabilidades: [] }, 'trueno', 11)).toBe(5);
@@ -200,9 +225,11 @@ describe('daño', () => {
   });
   it('Magic Missile a nivel 2 son 4 dardos: 4d4+4', () => {
     const { e, mago } = mesa();
-    const { plan } = lanzar(e, mago.id, rasgo('Magic Missile'), { nivel: 2 });
-    expect(plan.dados[0].dados).toHaveLength(4);
-    expect(plan.dados[0].modificador).toBe(4);
+    const { plan, estado } = lanzar(e, mago.id, rasgo('Magic Missile'), { nivel: 2 });
+    expect(plan.dados).toHaveLength(0);
+    const { tirada } = tirarDano(estado, plan).plan.tiradas[0];
+    expect(tirada.dados).toHaveLength(4);
+    expect(tirada.modificador).toBe(4);
     expect(plan.tarjeta?.enemigos).toBe(4);
   });
   it('Fire Bolt escala por nivel de personaje y un truco no gasta nada', () => {
@@ -216,6 +243,80 @@ describe('daño', () => {
     const { e, mago } = mesa();
     const { plan } = lanzar(e, mago.id, rasgo('Spiritual Weapon'), { nivel: 4 });
     expect(plan.ataques[0].siguiente?.formula).toBe('2d8+4');
+  });
+});
+
+describe('ataque y salvación en el mismo hechizo', () => {
+  const cuchillo: HabilidadPj = {
+    id: 'cuchillo', nombre: 'Cuchillo de hielo', tipo: 'conjuro', mecanica: 'salvacion', iconoUrl: 'https://x/hielo.webp', descripcion: 'Un fragmento de hielo que estalla.',
+    conjuro: { nivel: 1, tipo: 'dano', objetivos: { tipo: 'enemigo', base: 1 }, porNivel: '1d6', alcance: '18 m', componentes: { s: true, m: true, material: 'gota de agua' } },
+    salvacion: { car: 'des', cdConjuros: true, exito: 'no le afecta', alFallar: 'queda derribado', soloSiImpacta: true },
+    tiradas: [
+      { tipo: 'ataque', formula: '1d20', bonoConjuros: true }, { tipo: 'dano', formula: '1d10', etiqueta: 'perforante', fase: 'ataque', sinEscala: true }, { tipo: 'dano', formula: '1d4', etiqueta: 'frío', fase: 'ataque', sinEscala: true },
+      { tipo: 'dano', formula: '2d6', etiqueta: 'frío', fase: 'salvacion' },
+    ],
+  };
+  it('primero el ataque con su daño y luego otra tarjeta con la CD y el suyo', () => {
+    const { e, mago } = mesa();
+    expect(validarHabilidad(cuchillo)).toBeNull();
+    const { plan } = lanzar(e, mago.id, cuchillo, { nivel: 2 });
+    expect(plan.ataques).toHaveLength(1);
+    // El daño del ataque, con sus dos tipos: solo el de la salvación se queda para la otra tarjeta
+    expect(plan.ataques[0].siguiente).toMatchObject({ formula: '1d10', mas: [{ formula: '1d4' }] });
+    expect(plan.tarjeta?.salvacion).toBeUndefined();
+    expect(plan.tarjeta?.danoPendiente).toBeUndefined();
+    expect(plan.tarjeta?.iconoUrl).toBe('https://x/hielo.webp');
+    expect(plan.tarjeta?.detalles).toEqual(['18 m', 'S, M (gota de agua)']);
+    expect(plan.tarjetaTras).toMatchObject({ paso: 'salvacion', salvacion: { car: 'des', alFallar: 'queda derribado', soloSiImpacta: true } });
+    expect(plan.tarjetaTras?.salvacion?.cd).toBeGreaterThan(8);
+    expect(plan.tarjetaTras?.danoPendiente?.partes.map((x) => x.formula)).toEqual(['3d6']);
+  });
+  it('sin ataque, la CD y el botón de daño van en la misma tarjeta, y sin icono no se inventa uno', () => {
+    const { e, mago } = mesa();
+    const h: HabilidadPj = { ...cuchillo, iconoUrl: undefined, tiradas: cuchillo.tiradas!.filter((t) => t.tipo !== 'ataque' && t.fase === 'salvacion') };
+    const { plan } = lanzar(e, mago.id, h, { nivel: 1 });
+    expect(plan.tarjetaTras).toBeUndefined();
+    expect(plan.dados).toHaveLength(0);
+    expect(plan.tarjeta?.salvacion?.alFallar).toBe('queda derribado');
+    expect(plan.tarjeta?.danoPendiente?.partes[0].formula).toBe('2d6');
+    expect(plan.tarjeta?.descripcion).toBe('Un fragmento de hielo que estalla.');
+    expect(plan.tarjeta?.iconoUrl).toBeUndefined();
+  });
+  it('guardarlo conserva el ataque, la salvación y de qué paso sale cada daño', () => {
+    const { e, mago } = mesa();
+    const guardado = guardarHabilidad(e, mago.id, cuchillo);
+    const h = pj(guardado, mago.id).habilidades!.find((x) => x.id === 'cuchillo')!;
+    expect(h.tiradas?.map((t) => t.fase)).toEqual([undefined, 'ataque', 'ataque', 'salvacion']);
+    expect(h.salvacion).toMatchObject({ alFallar: 'queda derribado', soloSiImpacta: true });
+  });
+  it('un truco de ataque sin nada más no lleva tarjeta, pero su ataque sí lleva el icono', () => {
+    const { e, mago } = mesa();
+    const r = lanzar(e, mago.id, rasgo('Fire Bolt'), { nivel: 0 });
+    expect(r.plan.tarjeta).toBeNull();
+    expect(r.plan.iconoUrl).toBeTruthy();
+  });
+});
+
+describe('ritual e innato', () => {
+  const ritual: HabilidadPj = { id: 'r', nombre: 'Detectar', tipo: 'conjuro', mecanica: 'texto', conjuro: { nivel: 1, tipo: 'utilidad', objetivos: { tipo: 'yo', base: 1 }, ritual: true } };
+  it('como ritual no gasta espacio, aunque no quede ninguno', () => {
+    const { e, mago } = mesa();
+    const sin = { ...e, personajes: e.personajes.map((p) => (p.id === mago.id ? { ...p, espaciosUsados: [4, 3, 3, 3, 1] } : p)) };
+    const { estado } = lanzar(sin, mago.id, ritual, { nivel: 1, ritual: true });
+    expect(pj(estado, mago.id).espaciosUsados).toEqual([4, 3, 3, 3, 1]);
+    expect(opcionesDe(pj(estado, mago.id), ritual)).toEqual([{ nivel: 1, pacto: false, libres: Infinity, ritual: true }]);
+  });
+  it('innato gasta sus usos y no sus espacios; sin usos, no se puede', () => {
+    const { e, mago } = mesa();
+    const innato: HabilidadPj = { ...ritual, id: 'i', conjuro: { ...ritual.conjuro!, ritual: undefined, innato: true }, usosMax: 1, usos: 1, recarga: 'Descanso largo' };
+    const { estado } = lanzar(e, mago.id, innato, { nivel: 1 });
+    expect(pj(estado, mago.id).espaciosUsados).toEqual([]);
+    const gastado = pj(estado, mago.id).habilidades!.find((x) => x.id === 'i')!;
+    expect(gastado.usos).toBe(0);
+    expect(opcionesDe(pj(estado, mago.id), gastado)).toEqual([]);
+    expect(prepararLanzamiento(estado, { lanzadorId: mago.id, hechizo: gastado, nivel: 1, objetivos: [] }).ok).toBe(false);
+    const aVoluntad: HabilidadPj = { ...innato, usosMax: undefined, usos: undefined };
+    expect(opcionesDe(pj(estado, mago.id), aVoluntad)[0].libres).toBe(Infinity);
   });
 });
 

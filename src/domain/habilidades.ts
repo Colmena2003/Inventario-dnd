@@ -9,7 +9,7 @@ import type { Valor } from './efectos';
 import { DESCRIPCION_MAX } from './registro';
 import { nuevoId } from './reglas';
 import type {
-  Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, Rasgo, TarjetaHabilidad, TiradaHab, TipoHabilidadPj, TipoTiradaHab,
+  Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, Rasgo, SiguienteDano, TarjetaHabilidad, TiradaHab, TipoHabilidadPj, TipoTiradaHab,
 } from './tipos';
 
 export const TIPOS_HABILIDAD: { id: TipoHabilidadPj; texto: string }[] = [
@@ -75,7 +75,6 @@ export function validarHabilidad(h: HabilidadPj): string | null {
   if (m === 'salvacion') {
     if (!h.salvacion?.car) return 'Elige contra qué característica se salva';
     if (!h.salvacion.cdConjuros && !(Number.isInteger(h.salvacion.cd) && h.salvacion.cd! >= 1 && h.salvacion.cd! <= 40)) return 'Pon la CD de la salvación (o usa tu CD de conjuros)';
-    if (tiradas.some((t) => t.tipo === 'ataque')) return 'Una salvación no lleva tirada de ataque';
   }
   if (h.usosMax != null && !(Number.isInteger(h.usosMax) && h.usosMax >= 1 && h.usosMax <= 99)) return 'Los usos tienen que ser un número entre 1 y 99';
   return null;
@@ -100,14 +99,17 @@ function limpiar(h: HabilidadPj): HabilidadPj {
       if (t.tipo === 'ataque' && t.bonoConjuros) x.bonoConjuros = true;
       if (t.modConjuros) x.modConjuros = true;
       if (t.sinEscala) x.sinEscala = true;
+      if (t.tipo === 'dano' && t.fase) x.fase = t.fase;
       return x;
     });
     if (!r.tiradas.length) delete r.tiradas;
     if (r.mecanica !== 'salvacion') delete r.salvacion;
     else if (r.salvacion) {
-      const s = { ...r.salvacion, exito: r.salvacion.exito?.trim() || undefined };
+      const s = { ...r.salvacion, exito: r.salvacion.exito?.trim() || undefined, alFallar: r.salvacion.alFallar?.trim() || undefined };
       if (s.cdConjuros) delete s.cd; else delete s.cdConjuros;
       if (!s.exito) delete s.exito;
+      if (!s.alFallar) delete s.alFallar;
+      if (!s.soloSiImpacta) delete s.soloSiImpacta;
       r.salvacion = s;
     }
   }
@@ -181,9 +183,13 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
   const t: TarjetaHabilidad = { habilidadId: h.id, nombre: h.nombre, tipo: h.tipo, coste: h.coste, descripcion: h.descripcion?.slice(0, DESCRIPCION_MAX), mecanica };
   const tiradas = tiradasDe(h);
   if (tiradas.length) t.tiradas = tiradas;
+  if (h.iconoUrl) t.iconoUrl = h.iconoUrl;
   if (mecanica === 'salvacion' && h.salvacion) {
     const cd = cdDe(h, bonos);
-    t.salvacion = { car: h.salvacion.car, ...(cd != null ? { cd } : {}), ...(h.salvacion.exito ? { exito: h.salvacion.exito } : {}) };
+    t.salvacion = {
+      car: h.salvacion.car, ...(cd != null ? { cd } : {}), ...(h.salvacion.exito ? { exito: h.salvacion.exito } : {}),
+      ...(h.salvacion.alFallar ? { alFallar: h.salvacion.alFallar } : {}), ...(h.salvacion.soloSiImpacta ? { soloSiImpacta: true } : {}),
+    };
   }
   return t;
 }
@@ -210,8 +216,38 @@ export function prepararTiradaHab(
   };
 }
 
-/** El daño que sigue a un ataque de un rasgo (para el botón del mensaje del ataque). */
-export const danoTrasAtaque = (tiradas: TiradaHab[]) => tiradas.find((t) => t.tipo === 'dano');
+export type FaseDano = 'ataque' | 'salvacion' | 'directo';
+
+/**
+ * De qué paso sale un daño: del ataque, de la salvación o de ninguno (Magic Missile siempre acierta). Lo dice su
+ * `fase`; sin ella, con ataque es del ataque y, si no, de la salvación si la hay.
+ */
+export function faseDano(t: Pick<TiradaHab, 'fase'>, h: { tiradas: TiradaHab[]; conSalvacion: boolean }): FaseDano {
+  const conAtaque = h.tiradas.some((x) => x.tipo === 'ataque');
+  if (t.fase === 'salvacion' && h.conSalvacion) return 'salvacion';
+  if (t.fase === 'ataque' && conAtaque) return 'ataque';
+  return conAtaque ? 'ataque' : h.conSalvacion ? 'salvacion' : 'directo';
+}
+
+/** Los daños de un paso, en su orden. */
+export const danosDeFase = (tiradas: TiradaHab[], conSalvacion: boolean, fase: FaseDano) =>
+  tiradas.filter((t) => t.tipo === 'dano' && faseDano(t, { tiradas, conSalvacion }) === fase);
+
+/** «1d4+3», con el modificador de lanzamiento ya sumado. */
+export function formulaConMod(t: Pick<TiradaHab, 'formula' | 'modConjuros'>, bonos: BonosConjuro): string {
+  const m = t.modConjuros ? bonos.mod ?? 0 : 0;
+  return m ? `${t.formula}${m > 0 ? '+' : '-'}${Math.abs(m)}` : t.formula;
+}
+
+/** El daño que sigue a un ataque, para el botón de su mensaje: todos sus tipos se tiran a la vez. */
+export function siguienteAtaque(h: Pick<HabilidadPj, 'nombre' | 'salvacion'>, tiradas: TiradaHab[], bonos: BonosConjuro): SiguienteDano | undefined {
+  const partes = danosDeFase(tiradas, !!h.salvacion, 'ataque').flatMap((t) => {
+    const prep = prepararTiradaHab(h, t);
+    return prep ? [{ formula: formulaConMod(t, bonos), motivo: prep.motivo }] : [];
+  });
+  const [primero, ...mas] = partes;
+  return primero && { ...primero, ...(mas.length ? { mas } : {}) };
+}
 
 // ── Migración de los rasgos antiguos (v7) ──────────────────────────
 

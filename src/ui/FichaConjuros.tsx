@@ -5,7 +5,7 @@
 
 import { useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { esConjuro, espaciosDe, formulaLanzada, nivelDeConjuro, opcionesLanzamiento, preparadosMax, type OpcionLanzamiento } from '../domain/conjuros';
+import { esConjuro, espaciosDe, formulaLanzada, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
 import { cdDe, nombreCar, tiradasDe, tipoAccion, type BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { usa } from '../domain/herramientas';
@@ -14,9 +14,9 @@ import { conSigno, nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TiradaHab } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
-import { Capa } from './Capa';
 import { EmblemasClases } from './clases';
-import { EditorHabilidad, estiloTipo, textoBoton, useAccionesRasgo, useTirarRasgo } from './Habilidades';
+import { EditorConjuro } from './EditorConjuro';
+import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from './Habilidades';
 import { ICONOS, UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';
 import { DADOS } from './iconosJuego';
@@ -24,7 +24,7 @@ import { IconoLinea, LINEA } from './iconosFicha';
 import { ALTO, useLienzo } from './lienzo';
 import { DialogoLanzar } from './LanzarConjuro';
 import { useMenuContextual, type OpcionMenu } from './Menu';
-import { Esquinas, Icono } from './piezas';
+import { Icono } from './piezas';
 
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 const ANCHO_AYUDA = 340;
@@ -72,6 +72,9 @@ function VentanaAyuda({ a, bonos, nivelPj }: { a: Ayuda; bonos: BonosConjuro; ni
       <div className="cj-pop-datos">
         {h.coste && <span><CosteConIcono coste={h.coste} tam={15} /></span>}
         {h.conjuro?.concentracion && !/concentraci/i.test(h.coste ?? '') && <span>Concentración</span>}
+        {h.conjuro?.alcance && <span>{h.conjuro.alcance}</span>}
+        {h.conjuro?.ritual && <span>Ritual</span>}
+        {h.conjuro?.innato && <span>Innato</span>}
         {h.salvacion && <span className="salv">Salvación de {nombreCar(h.salvacion.car)}{cd != null ? ` · CD ${cd}` : ''}</span>}
         {tiradas.map((t, i) => <span key={i} className="dados">{textoBoton(t, bonos)}</span>)}
       </div>
@@ -111,16 +114,14 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
   const lanzarDesde = (e: { clientX: number; clientY: number }, x: HabilidadPj) => {
     if (!x.conjuro) { acciones.enviar(x); avisar(`${x.nombre} no tiene nivel guardado: edítalo para que gaste espacios`); return; }
-    const opciones = opcionesLanzamiento(p, x.conjuro.nivel);
-    if (!opciones.length) { avisar(`${x.nombre}: no quedan espacios de nivel ${x.conjuro.nivel} o superior`, true); return; }
+    const opciones = opcionesDe(p, x);
+    if (!opciones.length) { avisar(x.conjuro.innato ? `${x.nombre}: sin usos` : `${x.nombre}: no quedan espacios de nivel ${x.conjuro.nivel} o superior`, true); return; }
     if (acciones.automatico) { setLanzando(x); return; }
     if (opciones.length === 1) { acciones.lanzar(x, opciones[0]); return; }
-    menu(e, [{ titulo: 'Lanzar con' }, ...opciones.map((o: OpcionLanzamiento) => ({
-      texto: o.pacto ? `Magia del pacto, nivel ${o.nivel} (${o.libres})` : `Espacio de nivel ${o.nivel} (${o.libres})`, icono: UI.rayo, onClick: () => acciones.lanzar(x, o),
-    }))]);
+    menu(e, [{ titulo: 'Lanzar con' }, ...opciones.map((o) => ({ texto: textoOpcion(o), icono: UI.rayo, onClick: () => acciones.lanzar(x, o) }))]);
   };
 
-  const opcionesDe = (e: MouseEvent, x: HabilidadPj): OpcionMenu[] => {
+  const menuDe = (e: MouseEvent, x: HabilidadPj): OpcionMenu[] => {
     const nivel = nivelDeConjuro(x);
     const tiradas: TiradaHab[] = tiradasDe(x).map((t) => (x.conjuro ? { ...t, formula: formulaLanzada(x, t, x.conjuro.nivel, nivelPj) } : t));
     return [
@@ -142,7 +143,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
       <button
         key={x.id} type="button" className={`cj-ic ${o.clase ?? ''} ${coincide(x) ? '' : 'apagado'}`} style={{ '--t': est.c } as CSSProperties} aria-label={`${x.nombre}: ${o.accion}`}
         onClick={(e) => { ocultar(); o.onClick(e); }}
-        onContextMenu={(e) => { if (o.conMenu === false) return; e.preventDefault(); ocultar(); menu(e, opcionesDe(e, x)); }}
+        onContextMenu={(e) => { if (o.conMenu === false) return; e.preventDefault(); ocultar(); menu(e, menuDe(e, x)); }}
         onMouseEnter={(e) => mostrar(e.currentTarget, x, o.pista)} onMouseLeave={ocultar} onFocus={(e) => mostrar(e.currentTarget, x, o.pista)} onBlur={ocultar}
       >
         {x.iconoUrl ? <img src={x.iconoUrl} alt="" loading="lazy" /> : <Icono d={est.d} size={24} />}
@@ -152,7 +153,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
     );
   };
 
-  const sinEspacio = (x: HabilidadPj) => !!x.conjuro && !opcionesLanzamiento(p, x.conjuro.nivel).length;
+  const sinEspacio = (x: HabilidadPj) => !!x.conjuro && !opcionesDe(p, x).length;
 
   const rombos = (nivel: number) => {
     const e = espacios.find((x) => x.nivel === nivel);
@@ -249,7 +250,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
           <span>{limite != null ? 'Clic para preparar o quitar' : 'Clic para lanzar'}</span>
           <div>
             {usa(estado, 'compendio') && <button type="button" className="hab-mini" onClick={onCompendio}><Icono d={UI.lupa} size={12} />Del compendio</button>}
-            <button type="button" className="hab-mini on" onClick={() => setEditando('nuevo')}><Icono d={UI.mas} size={12} />Crear conjuro</button>
+            <button type="button" className="hab-mini on" onClick={() => setEditando('nuevo')}><Icono d={UI.mas} size={12} />Crear hechizo</button>
           </div>
         </header>
         {filas.length > 0 ? (
@@ -276,18 +277,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
       {ayuda && <VentanaAyuda a={ayuda} bonos={bonos} nivelPj={nivelPj} />}
       {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
-      {editando && (
-        <Capa>
-          <div className="velo" onClick={() => setEditando(null)} />
-          <section role="dialog" aria-modal="true" aria-label={editando === 'nuevo' ? 'Crear conjuro' : `Editar ${editando.nombre}`} className="panel lz cj-dialogo">
-            <Esquinas />
-            <EditorHabilidad
-              p={p} h={editando === 'nuevo' ? undefined : editando} inicial={{ tipo: 'conjuro', conjuro: { nivel: 1 } }} onHecho={() => setEditando(null)}
-              primera={editando !== 'nuevo' && lista[0]?.id === editando.id} ultima={editando !== 'nuevo' && lista[lista.length - 1]?.id === editando.id}
-            />
-          </section>
-        </Capa>
-      )}
+      {editando && <EditorConjuro p={p} h={editando === 'nuevo' ? undefined : editando} onHecho={() => setEditando(null)} />}
     </div>
   );
 }

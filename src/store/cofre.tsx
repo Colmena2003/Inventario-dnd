@@ -13,7 +13,7 @@ import { cambiarEstiloDados, crearTirada, esTirada, estiloDe, QUIEN_DM, total, t
 import { esperarTirada, propias } from '../dados/espera';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
 import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from '../domain/conjuros';
-import { aplicarLanzamiento, bonosDeHoja, prepararLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
+import { aplicarDanoConjuro, aplicarLanzamiento, bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, type EleccionRasgo } from '../domain/rasgosAuto';
 import { hoja } from '../domain/hoja';
 import { aplicarDescanso, gastarDadoGolpe, prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../domain/descanso';
@@ -40,14 +40,14 @@ import {
   aplicarEfecto, aplicarUso, concentracionDe, editarEfecto, pasarTiempo, prepararUso, quitarEfecto, terminarConcentracion,
   type ResultadoPlan,
 } from '../domain/uso';
-import type { Criatura, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque } from '../domain/tipos';
+import type { Criatura, DanoPendiente, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { LADO_IMAGEN, reducirImagen } from '../ui/interaccion';
 import { cambiarDatosCampana, nuevaCampana, validarCampana, type DatosCampana } from '../domain/campanas';
 import { borrarLocal, crearLocal, esDmEn, esDmEnAlguna, guardarLocal, guardarRol, leerLocal, leerRol } from './campanas';
 import { borrarParty, normalizarCodigo, Sala, subirImagen, supabaseDisponible, type Conexion, type Op } from './sincro';
 
 /** Lo que acompaña a una tirada en el registro y en los récords (`objeto` o `rasgo`: lo que se usa). */
-export type ExtraTirada = { ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: { formula: string; motivo: string }; objeto?: string; rasgo?: string };
+export type ExtraTirada = { ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: SiguienteDano; icono?: string; objeto?: string; rasgo?: string };
 
 export type ResultadoDescanso = Pick<PlanDescanso, 'hechos' | 'bloqueados' | 'textos' | 'terminados'> & { tras?: Promise<void> };
 
@@ -182,6 +182,8 @@ interface Cofre {
   gastarDadoGolpe: (personajeId: string, caras: number, delta: 1 | -1) => string | null;
   /** Lanza un conjuro: gasta el espacio, tira los dados y aplica lo que hace. `tras` acaba cuando se ha tirado todo. */
   lanzarHechizo: (eleccion: EleccionLanzamiento) => { ok: true; texto: string; tras: Promise<void> } | { ok: false; motivo: string };
+  /** Tira el daño pendiente de la tarjeta de un conjuro; se anota dentro de ella. */
+  tirarDanoConjuro: (entradaId: string, personajeId: string | undefined, d: DanoPendiente) => Promise<void>;
   /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
   usarRasgo: (eleccion: EleccionRasgo) => { ok: true; texto: string; tras?: Promise<void> } | { ok: false; motivo: string };
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
@@ -234,7 +236,7 @@ interface Cofre {
   /** Añade una ficha del compendio a un personaje. Devuelve el motivo si no se puede. */
   anadirCompendio: (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => string | null;
   /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
-  lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean }) => string | null;
+  lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) => string | null;
   prepararConjuro: (personajeId: string, habilidadId: string, si: boolean) => void;
   // ── Reglas de la partida ──
   /** Cambia la edición de las reglas de la party (solo el DM). Devuelve el motivo si no se puede. */
@@ -904,7 +906,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, quien, cambiar, sinPermiso]);
 
-  const lanzar = useCallback((personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean }) => {
+  const lanzar = useCallback((personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) => {
     const sin = sinPermiso({ personajeId });
     if (sin) return sin;
     try { lanzarConjuro(estado, personajeId, habilidadId, con); } catch (err) { return (err as Error).message; }
@@ -922,7 +924,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (!r.ok) return r;
     const { plan } = r;
     const p = estado.personajes.find((x) => x.id === plan.lanzadorId)!;
-    const entrada = plan.tarjeta ? crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }) : null;
+    const autor = primerNombre(p.nombre);
+    const entrada = plan.tarjeta ? crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }) : null;
     const aplicar: Op = (e) => {
       const x = aplicarLanzamiento(e, plan);
       const conTarjeta = entrada ? anotar(x, entrada) : x;
@@ -933,10 +936,31 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     plan.dados.forEach(lanzarDados);
     const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(() => cambiar(aplicar)) : Promise.resolve(cambiar(aplicar));
     const tras = hecho.then(async () => {
-      for (const a of plan.ataques) await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(a.siguiente ? { siguiente: a.siguiente } : {}) });
+      for (const a of plan.ataques) await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}) });
+      // Con ataque y salvación, la salvación sale después del ataque
+      if (plan.tarjetaTras) {
+        const trasAtaque = crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjetaTras });
+        cambiar((e) => anotar(e, trasAtaque));
+      }
     });
     return { ok: true as const, texto: plan.texto, tras };
   }, [estado, rol, sinPermiso, cambiar, lanzarDados, tirarYAnotar]);
+
+  const tirarDanoConjuro = useCallback(async (entradaId: string, personajeId: string | undefined, d: DanoPendiente) => {
+    const m = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : sinPermiso(personajeId ? { personajeId } : {});
+    if (m) { avisarPermiso(m); return; }
+    const p = estado.personajes.find((x) => x.id === personajeId);
+    const plan = prepararDanoConjuro(estado, { quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p) }, d);
+    const entradas = plan.tiradas.map(({ tirada }, i) => crearEntrada({
+      autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, respondeA: entradaId, ...(i === plan.tiradas.length - 1 && plan.nota ? { nota: plan.nota } : {}),
+    }));
+    plan.tiradas.forEach(({ tirada }) => lanzarDados(tirada));
+    await Promise.all(plan.tiradas.map(({ tirada }) => esperarTirada(tirada.id)));
+    cambiar((e) => {
+      const r = aplicarDanoConjuro(e, entradaId, entradas, plan);
+      return r === e ? e : { ...r, records: plan.tiradas.reduce((rec, { tirada }) => sumarTirada(rec, tirada, {}), r.records) };
+    });
+  }, [estado, rol, sinPermiso, cambiar, lanzarDados]);
 
   const espacio = useCallback((personajeId: string, nivel: number, delta: 1 | -1) => {
     const sin = sinPermiso({ personajeId });
@@ -990,13 +1014,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
-      anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, lanzarHechizo, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

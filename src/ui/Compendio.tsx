@@ -26,6 +26,7 @@ import { useAvisar } from './avisos';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI } from './iconos';
+import { EditorConjuro } from './EditorConjuro';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
 
 const CLAVE_FIJADOS = 'cofre:compendio:fijados';
@@ -178,6 +179,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   const [fijados, setFijados] = useState<string[]>(leerFijados);
   // Solo lo usa el DM: un jugador añade siempre a su personaje
   const [pjDm, setPjDm] = useState<string | null>(null);
+  const [creando, setCreando] = useState(false);
   const texto = useDeferredValue(busqueda);
 
   useEffect(() => {
@@ -219,9 +221,11 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   const columnas = categoria ? COLUMNAS[categoria] : [];
   const gruposFiltro = (esConjuro ? [COL_EDICION, columnas[0], FILTRO_CLASE, ...columnas.slice(1)] : [COL_EDICION, ...columnas]).filter((c) => !c.soloOrden);
   const rejilla = { '--comp-cols': columnas.map((c) => c.ancho).join(' ') } as CSSProperties;
+  const pjCrear = estado.personajes.find((q) => q.id === pjId);
 
   return (
     <main className="biblioteca compendio">
+      {creando && pjCrear && <EditorConjuro p={pjCrear} onHecho={() => setCreando(false)} />}
       <div className="comp-izq">
         <section className="panel comp-filtro" aria-label="Filtros">
           <Esquinas />
@@ -275,6 +279,11 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
           <>
             <header className="comp-lista-cab">
               <h1>{CATEGORIAS_COMPENDIO.find((c) => c.id === categoria)!.texto}<small>{lista ? visibles.length : '…'}</small></h1>
+              {esConjuro && (
+                <button type="button" className="hab-mini on" disabled={!pjCrear} title={pjCrear ? `Crear un hechizo que no esté en el compendio para ${primerNombre(pjCrear.nombre)}` : 'Elige antes un personaje'} onClick={() => setCreando(true)}>
+                  <Icono d={UI.mas} size={12} />Crear hechizo
+                </button>
+              )}
               {esConjuro && (
                 <ul className="comp-leyenda" aria-label="Leyenda del tiempo de lanzamiento">
                   {ACCIONES.map((a) => <li key={a.id}><IconoAccion tipo={a.id} tam={18} />{a.texto}</li>)}

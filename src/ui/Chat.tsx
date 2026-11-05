@@ -7,10 +7,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CASEROS, crearTirada, criticoDe, descartados, doblar, esEstandar, ESTILO_DM, estiloDe, formulaDe, parsearFormula, QUIEN_DM, total, type DadoEstandar, type Tirada } from '../domain/dados';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/habilidades';
+import { formulaPlana } from '../domain/lanzamiento';
 import { lineasChat, MENSAJE_MAX, parsearComando, respuestas, type LineaChat } from '../domain/registro';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
 import { identidadDe, soloMirar } from '../domain/roles';
-import type { EntradaRegistro, Estado, Personaje } from '../domain/tipos';
+import type { Caracteristica, EntradaRegistro, Estado, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { CtxChat, useChat, type ApiChat, type PestanaChat } from './chatCtx';
@@ -167,7 +168,7 @@ function ListaLineas({ lineas, todas, yo, soloChat }: { lineas: LineaChat[]; tod
               {l.tipo === 'mensaje' && <TarjetaMensaje l={l} p={p} mio={!!yo && l.quien === yo} />}
               {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente ? respuestasDe(l.id) : []} />}
               {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} />}
-              {l.tipo === 'lanzamiento' && <TarjetaLanz l={l} p={p} />}
+              {l.tipo === 'lanzamiento' && <TarjetaLanz l={l} p={p} danos={l.lanzamiento.danoPendiente ? respuestasDe(l.id) : []} />}
             </li>
           );
         })}
@@ -182,7 +183,7 @@ function Retrato({ p, autor }: { p?: Personaje; autor: string }) {
   return <span className="tj-retrato">{p?.imagenUrl ? <img src={p.imagenUrl} alt="" /> : p ? iniciales(p.nombre) : autor === 'DM' ? 'DM' : iniciales(autor) || '?'}</span>;
 }
 
-function Cabecera({ l, p, titulo, extra }: { l: LineaChat; p?: Personaje; titulo: ReactNode; extra?: ReactNode }) {
+function Cabecera({ l, p, titulo, extra, icono }: { l: LineaChat; p?: Personaje; titulo: ReactNode; extra?: ReactNode; icono?: ReactNode }) {
   return (
     <header className="tj-cab">
       <Retrato p={p} autor={l.autor} />
@@ -190,6 +191,7 @@ function Cabecera({ l, p, titulo, extra }: { l: LineaChat; p?: Personaje; titulo
         <b>{l.autor}</b>
         <span className="tj-titulo">{titulo}</span>
       </div>
+      {icono}
       <div className="tj-hora">
         {extra}
         <time>{hora(l.fecha)}</time>
@@ -254,23 +256,30 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       return;
     }
     if (!l.siguiente) return;
-    const f = parsearFormula(l.siguiente.formula, CASEROS);
-    if (!f) return;
     const pj = estado.personajes.find((x) => x.id === l.quien);
-    const d = crearTirada({
-      quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj),
-      seleccion: critico ? doblar(f.seleccion) : f.seleccion, modificador: f.modificador,
-      motivo: `${l.siguiente.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
-    });
-    setTirando(true);
-    void tirarYAnotar(d, { respondeA: l.id });
+    // Todos sus tipos a la vez: 1d10 perforante y 1d6 frío
+    for (const parte of [l.siguiente, ...(l.siguiente.mas ?? [])]) {
+      const f = parsearFormula(parte.formula, CASEROS);
+      if (!f) continue;
+      const d = crearTirada({
+        quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj),
+        seleccion: critico ? doblar(f.seleccion) : f.seleccion, modificador: f.modificador,
+        motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+      });
+      setTirando(true);
+      void tirarYAnotar(d, { respondeA: l.id });
+    }
   };
   useEffect(() => { if (hecho) setTirando(false); }, [hecho]);
   useEffect(() => { if (!tirando) return; const x = setTimeout(() => setTirando(false), 16000); return () => clearTimeout(x); }, [tirando]);
 
   return (
     <article className={`tj tir ${crit ?? ''} ${l.local ? 'local' : ''}`}>
-      <Cabecera l={l} p={p} titulo={<>{titulo}{tipo && <small>{tipo}</small>}</>} extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined} />
+      <Cabecera
+        l={l} p={p} titulo={<>{titulo}{tipo && <small>{tipo}</small>}</>}
+        icono={l.icono ? <span className="tj-tir-ic"><img src={l.icono} alt="" /></span> : undefined}
+        extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
+      />
       <Resultado t={t} />
       {crit === 'exito' && <div className="tj-sello exito">¡Crítico!</div>}
       {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}
@@ -318,6 +327,23 @@ function TarjetaMensaje({ l, p, mio }: { l: Extract<LineaChat, { tipo: 'mensaje'
 
 const LARGO = 380;
 
+/** La salvación que pide un rasgo o un conjuro: contra qué, qué CD y qué pasa según salga. */
+function BloqueSalvacion({ s }: { s: { car: Caracteristica; cd?: number; exito?: string; alFallar?: string; soloSiImpacta?: boolean } }) {
+  return (
+    <div className="tj-salv">
+      <span className="tj-salv-car">{nombreCar(s.car).slice(0, 3).toUpperCase()}</span>
+      <div>
+        <b>Salvación de {nombreCar(s.car)}</b>
+        {s.soloSiImpacta && <span className="cuando">Solo si el ataque impacta</span>}
+        {s.alFallar && <span className="falla">Si la falla: {s.alFallar}</span>}
+        {s.exito && <span>Si la supera: {s.exito}</span>}
+        {!s.alFallar && !s.exito && !s.soloSiImpacta && <span>El objetivo tira su salvación</span>}
+      </div>
+      <span className="tj-salv-cd"><small>CD</small>{s.cd ?? '?'}</span>
+    </div>
+  );
+}
+
 /** La tarjeta de un rasgo enseñado con el ojo: se adapta a lo que hace (texto, salvación o tiradas). */
 function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?: Personaje }) {
   const { estado } = useCofre();
@@ -334,19 +360,10 @@ function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?
     <article className="tj hab" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nombreTipo(h.tipo)}{h.coste && <small><CosteConIcono coste={h.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>
+        {h.iconoUrl ? <span className="tj-hab-ic"><img src={h.iconoUrl} alt="" /></span> : h.tipo !== 'conjuro' && <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>}
         <h3>{h.nombre}</h3>
       </div>
-      {mecanica === 'salvacion' && h.salvacion && (
-        <div className="tj-salv">
-          <span className="tj-salv-car">{nombreCar(h.salvacion.car).slice(0, 3).toUpperCase()}</span>
-          <div>
-            <b>Salvación de {nombreCar(h.salvacion.car)}</b>
-            <span>{h.salvacion.exito ? `Si la supera: ${h.salvacion.exito}` : 'El objetivo tira su salvación'}</span>
-          </div>
-          <span className="tj-salv-cd"><small>CD</small>{cd ?? '?'}</span>
-        </div>
-      )}
+      {mecanica === 'salvacion' && h.salvacion && <BloqueSalvacion s={{ ...h.salvacion, cd }} />}
       {h.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{h.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
       {tiradas.length > 0 && (
@@ -365,33 +382,38 @@ function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?
 const NOMBRE_TIRADA: Record<string, string> = { curacion: 'Curación', dano: 'Daño', otra: 'Tirada', ataque: 'Ataque' };
 
 /** Lo que ha hecho un conjuro: sus dados, qué le ha pasado a cada objetivo y lo que queda para la mesa. */
-function TarjetaLanz({ l, p }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>; p?: Personaje }) {
+function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>; p?: Personaje; danos: EntradaRegistro[] }) {
+  const { tirarDanoConjuro } = useCofre();
   const z = l.lanzamiento;
   const est = estiloTipo(z.rasgo ? 'clase' : 'conjuro');
-  const nivel = z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const nivel = z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const [entera, setEntera] = useState(false);
+  const [tirando, setTirando] = useState(false);
+  const largo = (z.descripcion?.length ?? 0) > LARGO;
+  const d = z.danoPendiente;
+  const hecho = danos.length > 0;
+  const tirar = () => {
+    if (!d) return;
+    setTirando(true);
+    void tirarDanoConjuro(l.id, l.quien, d).finally(() => setTirando(false));
+  };
   return (
     <article className="tj hab lanz" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        <span className="tj-hab-ic">{z.iconoUrl ? <img src={z.iconoUrl} alt="" /> : <Icono d={est.d} size={18} />}</span>
+        {z.iconoUrl ? <span className="tj-hab-ic"><img src={z.iconoUrl} alt="" /></span> : z.rasgo && <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>}
         <h3>{z.nombre}{z.concentracion && <span className="conc" title="Concentración"> ◆</span>}</h3>
       </div>
+      {!!z.detalles?.length && <p className="tj-detalles">{z.detalles.join(' · ')}</p>}
       {z.tiradas.map((t) => (
         <div key={t.tirada.id} className="tj-dano">
           <span className="tj-k">{t.etiqueta && t.tipo === 'otra' ? t.etiqueta : `${NOMBRE_TIRADA[t.tipo]}${t.etiqueta ? ` ${t.etiqueta}` : ''}`}</span>
           <Resultado t={t.tirada} pequeno />
         </div>
       ))}
-      {z.salvacion && (
-        <div className="tj-salv">
-          <span className="tj-salv-car">{nombreCar(z.salvacion.car).slice(0, 3).toUpperCase()}</span>
-          <div>
-            <b>Salvación de {nombreCar(z.salvacion.car)}</b>
-            <span>{z.salvacion.exito ? `Si la supera: ${z.salvacion.exito}` : 'El objetivo tira su salvación'}</span>
-          </div>
-          <span className="tj-salv-cd"><small>CD</small>{z.salvacion.cd ?? '?'}</span>
-        </div>
-      )}
+      {z.salvacion && <BloqueSalvacion s={z.salvacion} />}
+      {z.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{z.descripcion}</p>}
+      {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
       {z.objetivos.length > 0 && (
         <ul className="tj-objetivos">
           {z.objetivos.map((o) => (
@@ -404,6 +426,21 @@ function TarjetaLanz({ l, p }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>;
       {z.efecto && !z.objetivos.length && <p className="tj-nota">{z.efecto}</p>}
       {z.terminaConcentracion && <p className="tj-nota">Deja de concentrarse en {z.terminaConcentracion}.</p>}
       {z.pendiente && <p className="tj-nota pendiente"><b>Para la mesa:</b> {z.pendiente}</p>}
+      {danos.map((x) => x.tipo === 'tirada' && (
+        <div key={x.id} className="tj-dano">
+          <span className="tj-k">Daño{x.tirada.motivo?.match(/ · daño ?(.*)$/)?.[1] ? ` ${x.tirada.motivo.match(/ · daño ?(.*)$/)![1]}` : ''}</span>
+          <Resultado t={x.tirada} pequeno />
+          {d?.alSuperar === 'mitad' && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(x.tirada) / 2)}</span>}
+          {x.nota && <p className="tj-nota varias">{x.nota}</p>}
+        </div>
+      ))}
+      {d && !hecho && (
+        <div className="tj-botones">
+          <button type="button" className="tj-boton" disabled={tirando} onClick={tirar}>
+            <Icono d={DADOS.d6} size={16} />{tirando ? 'Tirando…' : `Tirar daño · ${formulaPlana(d)}`}
+          </button>
+        </div>
+      )}
     </article>
   );
 }

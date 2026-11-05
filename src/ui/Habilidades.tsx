@@ -4,11 +4,11 @@
 // cada navegador.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { formulaLanzada, nivelDeConjuro, opcionesLanzamiento, type OpcionLanzamiento } from '../domain/conjuros';
+import { esConjuro, formulaLanzada, opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import { describirMod } from '../domain/describir';
 import {
-  CARACTERISTICAS_SALV, cdDe, COSTES, danoTrasAtaque, MECANICAS, mecanicaDe, nombreCar, nombreTipo, nombreTirada, prepararTiradaHab,
+  CARACTERISTICAS_SALV, cdDe, COSTES, MECANICAS, mecanicaDe, nombreCar, nombreTipo, nombreTirada, prepararTiradaHab, siguienteAtaque,
   tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
 } from '../domain/habilidades';
 import { usa } from '../domain/herramientas';
@@ -24,6 +24,7 @@ import { useChat } from './chatCtx';
 import { ICONOS, UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
+import { EditorConjuro } from './EditorConjuro';
 import { DialogoLanzar } from './LanzarConjuro';
 import { DialogoRasgo } from './UsarRasgo';
 import { BotonMenu } from './Menu';
@@ -79,15 +80,19 @@ function useAbiertas() {
 export function useTirarRasgo() {
   const { estado, tirarYAnotar } = useCofre();
   const avisar = useAvisar();
-  return (p: Personaje | undefined, h: Pick<TarjetaHabilidad, 'nombre' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada'>, t: TiradaHab) => {
-    const prep = prepararTiradaHab(h, t, bonosDe(estado, p));
+  return (p: Personaje | undefined, h: Pick<TarjetaHabilidad, 'nombre' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada' | 'salvacion' | 'iconoUrl'>, t: TiradaHab) => {
+    const bonos = bonosDe(estado, p);
+    const prep = prepararTiradaHab(h, t, bonos);
     if (!prep) { avisar(`${h.nombre}: la tirada «${t.formula}» no se entiende`, true); return; }
     const tirada = crearTirada({ quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p), ...prep });
-    const dano = t.tipo === 'ataque' ? danoTrasAtaque(tiradasDe(h)) : undefined;
-    const sig = dano && prepararTiradaHab(h, dano);
-    void tirarYAnotar(tirada, { rasgo: h.nombre, ...(sig ? { siguiente: { formula: dano.formula, motivo: sig.motivo } } : {}) });
+    const siguiente = t.tipo === 'ataque' ? siguienteAtaque(h, tiradasDe(h), bonos) : undefined;
+    void tirarYAnotar(tirada, { rasgo: h.nombre, ...(h.iconoUrl ? { icono: h.iconoUrl } : {}), ...(siguiente ? { siguiente } : {}) });
   };
 }
+
+/** Una forma de lanzar un conjuro, para los menús. */
+export const textoOpcion = (o: OpcionLanzamiento) => (o.ritual ? 'Como ritual, sin espacio (+10 min)' : o.innato ? `Innato${Number.isFinite(o.libres) ? ` (${o.libres})` : ', a voluntad'}`
+  : o.pacto ? `Magia del pacto, nivel ${o.nivel} (${o.libres})` : `Espacio de nivel ${o.nivel} (${o.libres})`);
 
 /** «Tirar ataque +7», «Tirar 8d6 fuego»: lo que pone el botón de una tirada. */
 export function textoBoton(t: TiradaHab, bonos: BonosConjuro) {
@@ -114,6 +119,8 @@ export function ListaHabilidades({ p, compacta = false }: { p: Personaje; compac
     .filter((h) => !texto || `${h.nombre} ${h.descripcion ?? ''} ${h.coste ?? ''}`.toLocaleLowerCase('es').includes(texto));
   const todasAbiertas = lista.length > 0 && lista.every((h) => abiertas.has(h.id));
   const tipos = TIPOS_HABILIDAD.filter((t) => lista.some((h) => (h.tipo ?? 'otro') === t.id));
+  const enEdicion = lista.find((h) => h.id === editando);
+  const enEdicionConjuro = enEdicion && esConjuro(enEdicion) ? enEdicion : undefined;
 
   return (
     <div className={`habilidades ${compacta ? 'compacta' : ''}`}>
@@ -145,8 +152,9 @@ export function ListaHabilidades({ p, compacta = false }: { p: Personaje; compac
         )}
       </div>
       {editando === 'nueva' && <EditorHabilidad p={p} onHecho={(id) => { setEditando(null); if (id) fijar([id], true); }} />}
+      {enEdicionConjuro && <EditorConjuro p={p} h={enEdicionConjuro} onHecho={() => setEditando(null)} />}
       <ul className="hab-lista">
-        {visibles.map((h) => (editando === h.id
+        {visibles.map((h) => (editando === h.id && !esConjuro(h)
           ? <li key={h.id}><EditorHabilidad p={p} h={h} onHecho={() => setEditando(null)} primera={lista[0]?.id === h.id} ultima={lista[lista.length - 1]?.id === h.id} /></li>
           : <FilaHabilidad key={h.id} p={p} h={h} bonos={bonos} abierta={abiertas.has(h.id)} onAbrir={(x) => fijar([h.id], x)} onEditar={() => { setEditando(h.id); fijar([h.id], true); }} />))}
         {!lista.length && editando !== 'nueva' && (
@@ -176,16 +184,16 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
   };
   /** Gasta el espacio y deja la tarjeta en el registro, con los dados del nivel al que se ha lanzado. */
   const lanzar = (h: HabilidadPj, o: OpcionLanzamiento) => {
-    const m = lanzarConjuro(p.id, h.id, { nivel: o.nivel, pacto: o.pacto });
+    const m = lanzarConjuro(p.id, h.id, { nivel: o.nivel, pacto: o.pacto, ritual: o.ritual });
     if (m) { avisar(m, true); return; }
     const conNivel: HabilidadPj = {
       ...h,
       tiradas: tiradasDe(h).map((t) => ({ ...t, formula: formulaLanzada(h, t, o.nivel, nivelPj) })),
-      coste: [h.coste, o.nivel && o.nivel !== h.conjuro?.nivel ? `lanzado a nivel ${o.nivel}` : '', o.pacto ? 'magia del pacto' : ''].filter(Boolean).join(' · '),
+      coste: [h.coste, o.nivel && o.nivel !== h.conjuro?.nivel ? `lanzado a nivel ${o.nivel}` : '', o.pacto ? 'magia del pacto' : '', o.ritual ? 'como ritual' : ''].filter(Boolean).join(' · '),
     };
     escribir({ tipo: 'habilidad', habilidad: tarjetaDe(conNivel, bonos), autor: primerNombre(p.nombre), quien: p.id });
     if (!chat.abierto) chat.abrir('registro');
-    avisar(o.nivel ? `${h.nombre}: gastado un espacio ${o.pacto ? 'de pacto' : `de nivel ${o.nivel}`}` : `${h.nombre}: lanzado`);
+    avisar(o.nivel && !o.ritual && !o.innato ? `${h.nombre}: gastado un espacio ${o.pacto ? 'de pacto' : `de nivel ${o.nivel}`}` : `${h.nombre}: lanzado`);
   };
   const ponerEfecto = (h: HabilidadPj) => {
     const { id: _id, ...plantilla } = efectoLanzado(h.conjuro!, { id: '', nombre: h.nombre, nivelEspacio: h.conjuro!.nivel, origen: primerNombre(p.nombre) })!;
@@ -218,7 +226,7 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
   const enviar = () => acciones.enviar(h);
   const gastar = (delta: number) => { acciones.gastar(h, delta); };
   const lanzar = (o: OpcionLanzamiento) => acciones.lanzar(h, o);
-  const opciones = h.conjuro ? opcionesLanzamiento(p, h.conjuro.nivel) : [];
+  const opciones = h.conjuro ? opcionesDe(p, h) : [];
 
   return (
     <li className={`hab ${abierta ? 'abierta' : ''}`} style={{ '--t': est.c } as CSSProperties}>
@@ -240,7 +248,7 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
             {quedan}/{h.usosMax}
           </button>
         )}
-        {h.conjuro && (h.conjuro.nivel === 0 ? (
+        {h.conjuro && (h.conjuro.nivel === 0 && opciones.length > 0 ? (
           <button type="button" className="hab-btn" title="Lanzar (un truco no gasta espacios)" aria-label={`Lanzar ${h.nombre}`} onClick={() => (automatico ? setLanzando(true) : lanzar(opciones[0]))}>
             <Icono d={UI.rayo} size={15} />
           </button>
@@ -249,14 +257,14 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
             <Icono d={UI.rayo} size={15} />
           </button>
         ) : !opciones.length ? (
-          <button type="button" className="hab-btn" aria-disabled="true" title={`Sin espacios libres de nivel ${h.conjuro.nivel} o superior`} aria-label={`Lanzar ${h.nombre}: sin espacios`} onClick={() => avisar(`${h.nombre}: no quedan espacios de nivel ${h.conjuro!.nivel} o superior`, true)}>
+          <button type="button" className="hab-btn" aria-disabled="true" title={h.conjuro.innato ? 'Sin usos' : `Sin espacios libres de nivel ${h.conjuro.nivel} o superior`} aria-label={`Lanzar ${h.nombre}: sin espacios`} onClick={() => avisar(h.conjuro!.innato ? `${h.nombre}: sin usos` : `${h.nombre}: no quedan espacios de nivel ${h.conjuro!.nivel} o superior`, true)}>
             <Icono d={UI.rayo} size={15} style={{ opacity: 0.35 }} />
           </button>
         ) : (
           <BotonMenu
             className="hab-btn" etiqueta={`Lanzar ${h.nombre}`} lado="dcha"
             opciones={[{ titulo: 'Lanzar con' }, ...opciones.map((o) => ({
-              texto: o.pacto ? `Magia del pacto, nivel ${o.nivel} (${o.libres})` : `Espacio de nivel ${o.nivel} (${o.libres})`, icono: UI.rayo, onClick: () => lanzar(o),
+              texto: textoOpcion(o), icono: UI.rayo, onClick: () => lanzar(o),
             }))]}
           >
             <Icono d={UI.rayo} size={15} />
@@ -315,11 +323,10 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
 }
 
 const RECARGAS = ['', 'Descanso corto', 'Descanso largo'];
-const NIVELES_CONJURO = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-export function EditorHabilidad({ p, h, inicial, onHecho, primera, ultima }: { p: Personaje; h?: HabilidadPj; inicial?: Partial<HabilidadPj>; onHecho: (id?: string) => void; primera?: boolean; ultima?: boolean }) {
+export function EditorHabilidad({ p, h, onHecho, primera, ultima }: { p: Personaje; h?: HabilidadPj; onHecho: (id?: string) => void; primera?: boolean; ultima?: boolean }) {
   const { estado, guardarHabilidad, borrarHabilidad, moverHabilidad } = useCofre();
-  const [b, setB] = useState<HabilidadPj>(() => (h ? { ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) } : { id: '', nombre: '', tipo: 'clase', mecanica: 'texto', ...inicial }));
+  const [b, setB] = useState<HabilidadPj>(() => (h ? { ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) } : { id: '', nombre: '', tipo: 'clase', mecanica: 'texto' }));
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const nombre = useRef<HTMLInputElement>(null);
@@ -333,15 +340,14 @@ export function EditorHabilidad({ p, h, inicial, onHecho, primera, ultima }: { p
   const elegirMecanica = (m: MecanicaHabilidad) => {
     // Al pasar a una que tira, se propone la tirada más habitual
     if (m === 'tirada' && !tiradas.length) cambiar({ mecanica: m, tiradas: [{ tipo: 'dano', formula: '' }] });
-    else if (m === 'salvacion') cambiar({ mecanica: m, salvacion: b.salvacion ?? { car: 'des', cdConjuros: bonos.cd != null, cd: bonos.cd ?? 13 }, tiradas: tiradas.filter((t) => t.tipo !== 'ataque') });
+    else if (m === 'salvacion') cambiar({ mecanica: m, salvacion: b.salvacion ?? { car: 'des', cdConjuros: bonos.cd != null, cd: bonos.cd ?? 13 } });
     else cambiar({ mecanica: m });
   };
 
   const guardar = () => {
     const limpia: HabilidadPj = { ...b, tiradas: mecanica === 'texto' ? undefined : tiradas };
-    // Solo un conjuro lleva datos de conjuro: con ellos se lanza gastando espacios y sale en su pestaña
-    if (b.tipo === 'conjuro') limpia.conjuro = b.conjuro ?? { nivel: nivelDeConjuro(b) };
-    else { delete limpia.conjuro; delete limpia.preparado; }
+    delete limpia.conjuro;
+    delete limpia.preparado;
     const motivo = validarHabilidad(limpia);
     if (motivo) { setError(motivo); return; }
     // Uno nuevo lleva su id desde aquí para poder desplegarlo al crearlo
@@ -353,7 +359,11 @@ export function EditorHabilidad({ p, h, inicial, onHecho, primera, ultima }: { p
   const campo = (label: string, hijo: ReactNode, ancho = 1) => (
     <label className="hab-campo" style={{ gridColumn: `span ${ancho}` }}><span>{label}</span>{hijo}</label>
   );
-  const tiposTirada = TIPOS_TIRADA.filter((t) => mecanica !== 'salvacion' || t.id !== 'ataque');
+
+  // Un conjuro tiene su propio creador: elegir ese tipo lo abre con lo ya escrito
+  if (b.tipo === 'conjuro') {
+    return <EditorConjuro p={p} h={b.id ? b : { ...b, conjuro: b.conjuro ?? { nivel: 1 } }} onHecho={onHecho} />;
+  }
 
   return (
     <form className="hab-editor" onSubmit={(e) => { e.preventDefault(); guardar(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onHecho(); } }}>
@@ -368,11 +378,6 @@ export function EditorHabilidad({ p, h, inicial, onHecho, primera, ultima }: { p
           ))}
         </div>
       </div>
-      {b.tipo === 'conjuro' && campo('Nivel del conjuro', (
-        <select value={b.conjuro?.nivel ?? nivelDeConjuro(b)} onChange={(e) => cambiar({ conjuro: { ...b.conjuro, nivel: Number(e.target.value) } })}>
-          {NIVELES_CONJURO.map((n) => <option key={n} value={n}>{n ? `Nivel ${n}` : 'Truco'}</option>)}
-        </select>
-      ), 2)}
       {campo('Coste o uso', <><input list="hab-costes" value={b.coste ?? ''} placeholder="Acción adicional, Nivel 3…" onChange={(e) => cambiar({ coste: e.target.value })} /><datalist id="hab-costes">{COSTES.map((c) => <option key={c} value={c} />)}</datalist></>, 2)}
       {campo('Qué hace', (
         <textarea
@@ -419,7 +424,7 @@ export function EditorHabilidad({ p, h, inicial, onHecho, primera, ultima }: { p
           {tiradas.map((t, i) => (
             <div key={i} className="hab-tirada">
               <select aria-label="Tipo de tirada" value={t.tipo} onChange={(e) => fijarTirada(i, { tipo: e.target.value as TiradaHab['tipo'] })}>
-                {tiposTirada.map((x) => <option key={x.id} value={x.id}>{x.texto}</option>)}
+                {TIPOS_TIRADA.map((x) => <option key={x.id} value={x.id}>{x.texto}</option>)}
               </select>
               <input
                 aria-label="Dados" value={t.formula} placeholder={t.tipo === 'ataque' ? '1d20+5' : t.tipo === 'curacion' ? '2d4+2' : '8d6'}

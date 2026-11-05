@@ -145,8 +145,11 @@ export function prepararConjuro(e: Estado, personajeId: string, habilidadId: str
 
 // ── Lanzar un conjuro de la ficha ──────────────────────────────────
 
-/** Con qué se puede lanzar: `pacto` gasta magia del pacto (que siempre va a su único nivel). */
-export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number };
+/**
+ * Con qué se puede lanzar: `pacto` gasta magia del pacto (que siempre va a su único nivel), `ritual` no gasta
+ * nada y `innato` gasta los usos del rasgo.
+ */
+export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number; ritual?: boolean; innato?: boolean };
 
 /**
  * [5e] Los espacios libres de su nivel o superior, y el pacto si llega a ese nivel. Un truco no gasta nada: su
@@ -162,14 +165,35 @@ export function opcionesLanzamiento(p: Personaje, nivelConjuro: number): OpcionL
   return r;
 }
 
+/** Con qué puede lanzar ESE conjuro: sus usos si es innato, y si no sus espacios y, si lo admite, como ritual. */
+export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax'>): OpcionLanzamiento[] {
+  const c = h.conjuro;
+  if (!c) return [];
+  if (c.innato) {
+    const libres = h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
+    return libres > 0 ? [{ nivel: c.nivel, pacto: false, libres, innato: true }] : [];
+  }
+  return [...opcionesLanzamiento(p, c.nivel), ...(c.ritual && c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : [])];
+}
+
 /**
  * Gasta lo que cuesta lanzar el rasgo con ese espacio. Lanza un error si no se puede; un truco devuelve el mismo
  * estado. Se apoya en gastarEspacio y gastarPacto, así que los descansos lo recuperan como cualquier otro.
  */
-export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean }): Estado {
+export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   const h = p?.habilidades?.find((x) => x.id === habilidadId);
   if (!p || !h?.conjuro) throw new Error('Ese conjuro ya no está en la ficha');
+  if (h.conjuro.innato) {
+    if (h.usosMax == null) return e;
+    const quedan = h.usos ?? h.usosMax;
+    if (quedan <= 0) throw new Error(`${h.nombre}: sin usos`);
+    return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === h.id ? { ...x, usos: quedan - 1 } : x)) }));
+  }
+  if (con.ritual) {
+    if (!h.conjuro.ritual) throw new Error(`${h.nombre} no se puede lanzar como ritual`);
+    return e;
+  }
   const nivelConjuro = h.conjuro.nivel;
   if (nivelConjuro <= 0) return e;
   if (con.nivel < nivelConjuro) throw new Error(`${h.nombre} necesita un espacio de nivel ${nivelConjuro} o superior`);

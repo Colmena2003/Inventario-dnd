@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-05c',
+    titulo: 'Crea tus propios hechizos y tira el daño cuando toca',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Creador de hechizos: en la pestaña de conjuros de la ficha o en el compendio, pulsa «Crear hechizo». Empieza por una plantilla, enciende lo que hace y mira a la derecha cómo saldrá al lanzarlo. Los números de tu personaje se ponen solos.' },
+      { tipo: 'nuevo', texto: 'Un hechizo ya puede tener ataque y salvación a la vez, cada uno con su daño: primero el ataque y luego una tarjeta con la CD.' },
+      { tipo: 'nuevo', texto: 'Los hechizos guardan alcance, componentes y duración, y pueden ser rituales (se lanzan sin gastar espacio) o innatos (van por usos, o a voluntad).' },
+      { tipo: 'cambio', texto: 'El daño ya no sale al lanzar el hechizo. El registro enseña la CD, qué pasa si se falla o se supera y un botón «Tirar daño». A los aliados atrapados en una zona se les aplica al pulsarlo, con la salvación que ya tiraron.' },
+      { tipo: 'cambio', texto: 'Editar un hechizo abre el creador nuevo, también los que vienen del compendio.' },
+      { tipo: 'cambio', texto: 'Los hechizos enseñan su icono en el registro, también en la tirada de ataque. Si no tienen, no sale ninguno.' },
+      { tipo: 'arreglo', texto: 'Los hechizos de ataque con varios tipos de daño tiran todos al pulsar el botón, no solo el primero.' },
+    ],
+  },
+  {
     id: '2026-11-05b',
     titulo: 'Más rasgos que se resuelven solos y salvaciones de muerte',
     cambios: [
