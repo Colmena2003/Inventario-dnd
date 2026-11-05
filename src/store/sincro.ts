@@ -56,7 +56,10 @@ export class Sala {
   private cerrada = false;
   private conexion: Conexion = 'sincronizado';
   private alVolver = () => { if (document.visibilityState === 'visible') void this.recargar(); };
+  /** Vuelve la red: se comprueba al momento si hay algo nuevo y se sigue enviando lo pendiente. */
+  private alConectar = () => { void (this.pendientes.length ? this.bombear() : this.recargar()); };
   private limpieza?: ReturnType<typeof setTimeout>;
+  private reintento?: ReturnType<typeof setTimeout>;
   /** Recibe las tiradas de dados de los demás jugadores (sin comprobar: lo hace quien las recibe). */
   alTirar?: (tirada: unknown) => void;
 
@@ -70,6 +73,7 @@ export class Sala {
     this.ultimaVista = version;
     this.escuchar();
     document.addEventListener('visibilitychange', this.alVolver);
+    window.addEventListener('online', this.alConectar);
     this.programarLimpieza(5000);
     this.emitirActual();
   }
@@ -108,7 +112,9 @@ export class Sala {
   cerrar() {
     this.cerrada = true;
     document.removeEventListener('visibilitychange', this.alVolver);
+    window.removeEventListener('online', this.alConectar);
     clearTimeout(this.limpieza);
+    clearTimeout(this.reintento);
     if (this.canal) void sb().removeChannel(this.canal);
   }
 
@@ -138,19 +144,33 @@ export class Sala {
       });
   }
 
-  /** Envía los cambios pendientes de uno en uno, reintentando sobre el estado nuevo si hay conflicto. */
+  /**
+   * Envía de una vez todo lo que haya pendiente (cada guardado lleva el estado entero: diez clics seguidos son un
+   * guardado o dos, no diez), reintentando sobre el estado nuevo si hay conflicto.
+   */
   private async bombear() {
     if (this.enviando) return;
     this.enviando = true;
     try {
       while (this.pendientes.length && !this.cerrada) {
-        const op = this.pendientes[0];
-        let nuevo: Estado;
-        try {
-          nuevo = op(this.base);
-        } catch {
-          this.pendientes.shift(); // ya no vale: otro jugador cambió lo que tocaba
+        let nuevo = this.base;
+        const validas: Op[] = [];
+        for (const op of this.pendientes) {
+          try {
+            nuevo = op(nuevo);
+            validas.push(op);
+          } catch { /* ya no vale: otro jugador cambió lo que tocaba */ }
+        }
+        if (validas.length < this.pendientes.length) {
+          this.pendientes = validas;
           this.emitirActual(undefined, true);
+          continue;
+        }
+        const lote = validas.length;
+        // Nada que guardar: no se gasta un viaje ni una versión
+        if (nuevo === this.base) {
+          this.pendientes = this.pendientes.slice(lote);
+          this.emitirActual();
           continue;
         }
         const { data, error } = await sb().from(TABLA)
@@ -171,7 +191,8 @@ export class Sala {
         }
         this.base = nuevo;
         this.version = data[0].version as number;
-        this.pendientes.shift();
+        // Lo que se ha añadido mientras se guardaba va detrás y sale en el siguiente lote
+        this.pendientes = this.pendientes.slice(lote);
         this.emitirActual('sincronizado');
         this.programarLimpieza();
       }
@@ -206,11 +227,16 @@ export class Sala {
   private async recargar() {
     if (this.enviando || this.cerrada) return;
     this.enviando = true;
+    clearTimeout(this.reintento);
+    let bajado = false;
     try {
-      await this.descargar();
+      bajado = await this.descargar();
     } finally {
       this.enviando = false;
     }
+    if (this.cerrada) return;
+    // Sin conexión y sin nada que enviar nadie volvería a mirar: se sigue probando hasta que vuelva
+    if (!bajado) this.reintento = setTimeout(() => void this.recargar(), 5000);
     if (this.pendientes.length) void this.bombear();
     // Llegó otro aviso de cambio mientras se bajaba: se vuelve a bajar
     else if (this.ultimaVista > this.version && !this.cerrada) void this.recargar();

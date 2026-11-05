@@ -17,6 +17,11 @@ export function actorDe(e: Estado, rol: Rol | null): string {
   return p ? primerNombre(p.nombre) : '';
 }
 
+/** Quién es en el registro: el id de su personaje o «dm» (un espectador no es nadie: no recibe privados). */
+export function identidadDe(rol: Rol | null): string | undefined {
+  return rol?.tipo === 'jugador' ? rol.personajeId : rol?.tipo === 'dm' ? 'dm' : undefined;
+}
+
 /** El rol de quien ya había elegido un nombre antes de que hubiera roles: su personaje o el DM. */
 export function rolDesdeActor(e: Estado, actor: string | null): Rol | null {
   if (!actor) return null;

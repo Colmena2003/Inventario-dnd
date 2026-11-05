@@ -173,3 +173,14 @@
 .rg-btn:disabled { opacity: .45; cursor: not-allowed; }
 .rg-detalle .hab-editor { border-color: var(--fx-borde-fuerte); }
 .rg-detalle .hab-mecanica { grid-template-columns: 1fr; }
+
+/* Rasgos que la app resuelve sola (UsarRasgo.tsx) */
+.rg-ajuste { display: flex; gap: 6px; }
+.rg-auto { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 6px 10px; border-left: 2px solid #7fd1a8; font: 13px/1.35 var(--f-datos); color: #bfe6cf; background: rgb(127 209 168 / .07); }
+.rg-auto svg { flex: none; margin-top: 2px; fill: currentColor; }
+.rz-puntos { display: flex; align-items: center; gap: 6px; }
+.rz-puntos input { width: 72px; height: 34px; text-align: center; font: 700 18px var(--f-datos); color: var(--t-f1dfb0); background: var(--t-0d0b09); border: 1px solid var(--t-4d3e25); border-radius: 3px; }
+.rz-puntos .chip { margin-left: auto; }
+.rz-veneno { display: flex; align-items: center; gap: 8px; margin-top: 8px; font: 14px var(--f-datos); color: var(--t-e3d9c4); }
+.fx-subir { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; padding: 2px 9px; border: 1px solid #7fd1a8; border-radius: 10px; background: rgb(127 209 168 / .12); color: #bfe6cf; font: 600 12px var(--f-datos); cursor: pointer; }
+.fx-subir:hover { background: rgb(127 209 168 / .24); }

@@ -1,13 +1,15 @@
-// Registro de partida: un panel que sale del borde derecho y solo guarda tiradas de dados y los rasgos que se
-// enseñan con el ojo, cada uno como una tarjeta con el color y el retrato de quien la hace y el resultado en
-// grande. El mensaje de un ataque (de un arma o de un rasgo) lleva su botón de daño, crítico si el d20 lo fue,
-// y el daño sale dentro de la misma tarjeta. La segunda pestaña tiene los rasgos de cada personaje a mano.
+// Registro de partida: un panel que sale del borde derecho con el chat de la mesa, las tiradas de dados y los
+// rasgos que se enseñan con el ojo, cada uno como una tarjeta con el color y el retrato de quien la hace. El mensaje
+// de un ataque (de un arma o de un rasgo) lleva su botón de daño, crítico si el d20 lo fue, y el daño sale dentro de
+// la misma tarjeta. La pestaña Registro lo tiene todo, la de Chat solo la conversación y la de Rasgos, los rasgos de
+// cada personaje a mano. Se escribe en la misma barra: lo que empieza por dados se tira y lo demás es un mensaje.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CASEROS, crearTirada, criticoDe, descartados, doblar, esEstandar, ESTILO_DM, estiloDe, formulaDe, parsearFormula, QUIEN_DM, total, type DadoEstandar, type Tirada } from '../domain/dados';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/habilidades';
-import { lineasChat, parsearComando, respuestas, type LineaChat } from '../domain/registro';
+import { lineasChat, MENSAJE_MAX, parsearComando, respuestas, type LineaChat } from '../domain/registro';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
+import { identidadDe, soloMirar } from '../domain/roles';
 import type { EntradaRegistro, Estado, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -48,23 +50,37 @@ function colorDe(e: Estado, quien?: string) {
 const hora = (f: number) => new Date(f).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
 export function PanelChat() {
-  const { estado, actor, registroLocal, vaciarRegistro, sync } = useCofre();
+  const { estado, actor, rol, registroLocal, vaciarRegistro, sync } = useCofre();
   const chat = useChat();
+  const avisar = useAvisar();
   const claveVisto = `${CLAVE_VISTO}:${sync.activa?.id ?? 'local'}`;
   const [visto, setVisto] = useState(() => Number(leer(claveVisto) ?? 0));
+  const yo = identidadDe(rol);
 
-  const todas = useMemo(() => lineasChat(estado, registroLocal), [estado, registroLocal]);
+  // Los privados de otros no llegan ni a contarse como nuevos
+  const todas = useMemo(() => lineasChat(estado, registroLocal, yo), [estado, registroLocal, yo]);
   // Los daños se enseñan dentro de la tarjeta de su ataque, no sueltos
   const colgadas = useMemo(() => new Set(todas.filter((l) => l.tipo === 'tirada' && l.respondeA && todas.some((x) => x.id === l.respondeA)).map((l) => l.id)), [todas]);
-  const lineas = todas.filter((l) => !colgadas.has(l.id));
+  const soloChat = chat.pestana === 'chat';
+  const lineas = todas.filter((l) => !colgadas.has(l.id) && (!soloChat || l.tipo === 'mensaje'));
   const ultima = todas[todas.length - 1]?.fecha ?? 0;
-  const yo = personajeDelJugador(estado, actor)?.id;
   const nuevas = chat.abierto ? 0 : todas.filter((l) => l.fecha > visto && l.quien !== yo && l.autor !== actor).length;
 
   // Abierto, lo último cuenta como visto
   useEffect(() => {
     if (chat.abierto && ultima > visto) { setVisto(ultima); guardar(claveVisto, String(ultima)); }
   }, [chat.abierto, ultima, visto, claveVisto]);
+
+  // Un mensaje de otro con el chat fuera de la vista sale también como aviso, para no perderlo a mitad de partida
+  const ultimoMensaje = useMemo(() => [...todas].reverse().find((l) => l.tipo === 'mensaje'), [todas]);
+  const mensajeVisto = useRef(ultimoMensaje?.id);
+  const fueraDeVista = !chat.abierto || chat.pestana === 'habilidades';
+  useEffect(() => {
+    const m = ultimoMensaje;
+    if (!m || m.tipo !== 'mensaje' || m.id === mensajeVisto.current) return;
+    mensajeVisto.current = m.id;
+    if (fueraDeVista && m.quien !== yo) avisar(`${m.autor}${m.para ? ' (privado)' : ''}: ${m.texto.slice(0, 120)}`);
+  }, [ultimoMensaje, fueraDeVista, yo, avisar]);
 
   const menu: OpcionMenu[] = [
     { texto: 'Vaciar el registro para todos', icono: UI.papelera, peligro: true, onClick: () => { if (window.confirm('¿Vaciar el registro de partida para toda la party?')) vaciarRegistro(); } },
@@ -85,18 +101,19 @@ export function PanelChat() {
           <Esquinas />
           <header className="chat-cab">
             <div className="chat-pestanas" role="tablist">
-              <button type="button" role="tab" aria-selected={chat.pestana === 'registro'} className={chat.pestana === 'registro' ? 'on' : ''} onClick={() => chat.abrir('registro')}>Tiradas</button>
+              <button type="button" role="tab" aria-selected={chat.pestana === 'registro'} className={chat.pestana === 'registro' ? 'on' : ''} onClick={() => chat.abrir('registro')}>Registro</button>
+              <button type="button" role="tab" aria-selected={soloChat} className={soloChat ? 'on' : ''} onClick={() => chat.abrir('chat')}>Chat</button>
               <button type="button" role="tab" aria-selected={chat.pestana === 'habilidades'} className={chat.pestana === 'habilidades' ? 'on' : ''} onClick={() => chat.abrir('habilidades')}>Rasgos</button>
             </div>
-            {chat.pestana === 'registro' && (
+            {chat.pestana !== 'habilidades' && rol?.tipo === 'dm' && (
               <BotonMenu className="ibtn" etiqueta="Opciones del registro" opciones={menu} lado="dcha"><Icono d={UI.menu} /></BotonMenu>
             )}
             <button type="button" className="ibtn" aria-label="Ocultar el registro" title="Ocultar" onClick={chat.cerrar}><Icono d={UI.cruz} /></button>
           </header>
-          {chat.pestana === 'registro' ? (
+          {chat.pestana !== 'habilidades' ? (
             <>
-              <ListaLineas lineas={lineas} todas={todas} />
-              <BarraTirada />
+              <ListaLineas lineas={lineas} todas={todas} yo={yo} soloChat={soloChat} />
+              <BarraEscribir soloChat={soloChat} />
             </>
           ) : (
             <PestanaHabilidades />
@@ -108,7 +125,7 @@ export function PanelChat() {
 }
 
 /** La lista, pegada abajo mientras se está abajo; si se ha subido a leer, avisa de lo nuevo sin moverla. */
-function ListaLineas({ lineas, todas }: { lineas: LineaChat[]; todas: LineaChat[] }) {
+function ListaLineas({ lineas, todas, yo, soloChat }: { lineas: LineaChat[]; todas: LineaChat[]; yo?: string; soloChat: boolean }) {
   const { estado } = useCofre();
   const caja = useRef<HTMLOListElement>(null);
   const abajo = useRef(true);
@@ -116,12 +133,16 @@ function ListaLineas({ lineas, todas }: { lineas: LineaChat[]; todas: LineaChat[
   const respuestasDe = useCallback((id: string) => respuestas(todas, id), [todas]);
 
   // Con el registro lleno cada línea nueva saca la más vieja y la longitud no cambia: se mira la última
-  const ultimaId = todas[todas.length - 1]?.id;
+  const ultimaLinea = todas[todas.length - 1];
+  const ultimaId = ultimaLinea?.id;
+  const esMia = !!yo && ultimaLinea?.quien === yo;
   useLayoutEffect(() => {
     const c = caja.current;
     if (!c) return;
-    if (abajo.current) { c.scrollTop = c.scrollHeight; setPendientes(0); } else setPendientes((x) => x + 1);
-  }, [ultimaId]);
+    // Lo que escribe uno mismo siempre se ve, aunque hubiera subido a leer
+    if (abajo.current || esMia) { c.scrollTop = c.scrollHeight; abajo.current = true; setPendientes(0); } else setPendientes((x) => x + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ultimaId, soloChat]);
   const alDesplazar = () => {
     const c = caja.current!;
     abajo.current = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
@@ -135,7 +156,7 @@ function ListaLineas({ lineas, todas }: { lineas: LineaChat[]; todas: LineaChat[
         {!lineas.length && (
           <li className="chat-vacio">
             <Icono d={DADOS.d20} size={40} />
-            Aquí saldrán las tiradas de la party y los rasgos que enseñéis con el ojo.
+            {soloChat ? 'Todavía no hay mensajes. Escribe abajo para hablar con la mesa o manda un privado.' : 'Aquí saldrán los mensajes, las tiradas de la party y los rasgos que enseñéis con el ojo.'}
           </li>
         )}
         {lineas.map((l) => {
@@ -143,6 +164,7 @@ function ListaLineas({ lineas, todas }: { lineas: LineaChat[]; todas: LineaChat[
           const estilo = { '--c': colorDe(estado, l.quien) } as CSSProperties;
           return (
             <li key={l.id} style={estilo}>
+              {l.tipo === 'mensaje' && <TarjetaMensaje l={l} p={p} mio={!!yo && l.quien === yo} />}
               {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente ? respuestasDe(l.id) : []} />}
               {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} />}
               {l.tipo === 'lanzamiento' && <TarjetaLanz l={l} p={p} />}
@@ -273,6 +295,27 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   );
 }
 
+/** A quién va un privado, para enseñarlo. */
+const nombreDe = (e: Estado, id: string) => (id === QUIEN_DM ? 'DM' : primerNombre(e.personajes.find((p) => p.id === id)?.nombre ?? '?'));
+
+/** Un mensaje de la mesa: compacto, para que una conversación no ocupe como una tirada. */
+function TarjetaMensaje({ l, p, mio }: { l: Extract<LineaChat, { tipo: 'mensaje' }>; p?: Personaje; mio: boolean }) {
+  const { estado } = useCofre();
+  return (
+    <article className={`tj-msg ${mio ? 'mio' : ''} ${l.para ? 'privado' : ''} ${l.emote ? 'emote' : ''}`}>
+      <Retrato p={p} autor={l.autor} />
+      <div className="tj-msg-cuerpo">
+        <header>
+          <b>{l.autor}</b>
+          {l.para && <span className="tj-msg-para">{mio ? `para ${nombreDe(estado, l.para)}` : 'te lo dice en privado'}</span>}
+          <time>{hora(l.fecha)}</time>
+        </header>
+        <p>{l.emote ? `${l.autor} ${l.texto}` : l.texto}</p>
+      </div>
+    </article>
+  );
+}
+
 const LARGO = 380;
 
 /** La tarjeta de un rasgo enseñado con el ojo: se adapta a lo que hace (texto, salvación o tiradas). */
@@ -324,8 +367,8 @@ const NOMBRE_TIRADA: Record<string, string> = { curacion: 'Curación', dano: 'Da
 /** Lo que ha hecho un conjuro: sus dados, qué le ha pasado a cada objetivo y lo que queda para la mesa. */
 function TarjetaLanz({ l, p }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>; p?: Personaje }) {
   const z = l.lanzamiento;
-  const est = estiloTipo('conjuro');
-  const nivel = z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const est = estiloTipo(z.rasgo ? 'clase' : 'conjuro');
+  const nivel = z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   return (
     <article className="tj hab lanz" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
@@ -356,6 +399,7 @@ function TarjetaLanz({ l, p }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>;
           ))}
         </ul>
       )}
+      {z.gasto && <p className="tj-nota">{z.gasto}.</p>}
       {z.enemigos != null && <p className="tj-nota">Hasta {z.enemigos} {z.enemigos === 1 ? 'criatura' : 'criaturas'}: lo aplica la mesa.</p>}
       {z.efecto && !z.objetivos.length && <p className="tj-nota">{z.efecto}</p>}
       {z.terminaConcentracion && <p className="tj-nota">Deja de concentrarse en {z.terminaConcentracion}.</p>}
@@ -366,14 +410,30 @@ function TarjetaLanz({ l, p }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>;
 
 const RAPIDOS: DadoEstandar[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
 
-/** Barra de tiradas: un dado con un clic o una fórmula con su motivo («2d6+3 Fuego»). */
-function BarraTirada() {
-  const { estado, actor, tirarYAnotar } = useCofre();
+const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+
+/**
+ * La barra del registro: un dado con un clic, una fórmula con su motivo («2d6+3 Fuego») o un mensaje, para toda la
+ * mesa o privado. Lo que no son dados se manda como mensaje, sin tener que elegir nada antes.
+ */
+function BarraEscribir({ soloChat }: { soloChat: boolean }) {
+  const { estado, actor, rol, tirarYAnotar, escribir } = useCofre();
   const avisar = useAvisar();
   const [texto, setTexto] = useState('');
   const [oculta, setOculta] = useState(false);
-  const pj = personajeDelJugador(estado, actor);
+  const [para, setPara] = useState('');
+  const pj = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
   const firma = pj ? primerNombre(pj.nombre) : actor === 'DM' || !actor ? 'DM' : actor;
+  const yo = identidadDe(rol);
+  const mirando = soloMirar(rol);
+  const destinos = [...(yo !== QUIEN_DM ? [{ id: QUIEN_DM, nombre: 'el DM' }] : []), ...estado.personajes.filter((p) => p.id !== yo).map((p) => ({ id: p.id, nombre: primerNombre(p.nombre) }))];
+  // Si el destinatario se ha ido de la party, se vuelve a escribir a todos
+  const paraValido = destinos.some((d) => d.id === para) ? para : '';
+  const buscarDestino = (nombre: string) => {
+    const n = normal(nombre);
+    if (n === 'dm' || n === 'master') return QUIEN_DM;
+    return estado.personajes.find((p) => normal(primerNombre(p.nombre)) === n)?.id;
+  };
 
   const lanzar = (formula: string, motivo?: string, esOculta = oculta) => {
     const f = parsearFormula(formula, CASEROS);
@@ -385,29 +445,50 @@ function BarraTirada() {
     void tirarYAnotar(t);
   };
   const enviar = () => {
-    const c = parsearComando(texto, oculta);
+    const c = parsearComando(texto, oculta, soloChat);
     if (c.tipo === 'nada') return;
     if (c.tipo === 'error') { avisar(c.motivo, true); return; }
-    lanzar(c.formula, c.motivo, c.oculta);
+    if (c.tipo === 'tirada') {
+      lanzar(c.formula, c.motivo, c.oculta);
+    } else {
+      const destino = c.a ? buscarDestino(c.a) : paraValido;
+      if (c.a && !destino) { avisar(`No hay nadie llamado ${c.a} en la party`, true); return; }
+      escribir({ tipo: 'mensaje', texto: c.texto, ...(c.emote ? { emote: true } : {}), ...(destino ? { para: destino } : {}) });
+    }
     setTexto('');
   };
 
   return (
     <div className="chat-barra" style={{ '--c': colorDe(estado, pj?.id ?? QUIEN_DM) } as CSSProperties}>
-      <div className="chat-rapidos" role="group" aria-label="Tirar un dado">
-        {RAPIDOS.map((d) => (
-          <button key={d} type="button" title={`Tirar 1${d}`} onClick={() => lanzar(`1${d}`)}>
-            <Icono d={DADOS[d === 'd100' ? 'd10' : d]} size={18} /><small>{d}</small>
-          </button>
-        ))}
-      </div>
+      {!soloChat && (
+        <div className="chat-rapidos" role="group" aria-label="Tirar un dado">
+          {RAPIDOS.map((d) => (
+            <button key={d} type="button" title={`Tirar 1${d}`} disabled={mirando} onClick={() => lanzar(`1${d}`)}>
+              <Icono d={DADOS[d === 'd100' ? 'd10' : d]} size={18} /><small>{d}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      <label className={`chat-para ${paraValido ? 'privado' : ''}`}>
+        <span>Para</span>
+        <select value={paraValido} disabled={mirando} onChange={(e) => setPara(e.target.value)} aria-label="A quién va el mensaje">
+          <option value="">Toda la mesa</option>
+          {destinos.map((d) => <option key={d.id} value={d.id}>Solo {d.nombre} (privado)</option>)}
+        </select>
+      </label>
       <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-        <span className="tj-retrato pequeno" title={`Tiras como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
-        <input value={texto} maxLength={120} onChange={(e) => setTexto(e.target.value)} aria-label="Tirada" placeholder="1d20+5 Percepción" />
-        <button type="button" className={`ibtn ${oculta ? 'on' : ''}`} aria-pressed={oculta} title={oculta ? 'Oculta: solo la ves tú' : 'Visible para toda la party'} onClick={() => setOculta((x) => !x)}>
-          <Icono d={UI.ojo} />
-        </button>
-        <button type="submit" className="ibtn" aria-label="Tirar" disabled={!texto.trim()}><Icono d={DADOS.d20} /></button>
+        <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
+        <input
+          value={texto} maxLength={MENSAJE_MAX} disabled={mirando} onChange={(e) => setTexto(e.target.value)} aria-label={soloChat ? 'Mensaje' : 'Mensaje o tirada'}
+          placeholder={mirando ? 'Modo espectador: solo puedes leer' : soloChat ? 'Escribe un mensaje…' : 'Un mensaje o 1d20+5 Percepción'}
+          title="Comandos: /r 1d20 tirar · /ro tirada oculta · /w Nombre texto privado · /me acción"
+        />
+        {!soloChat && (
+          <button type="button" className={`ibtn ${oculta ? 'on' : ''}`} aria-pressed={oculta} title={oculta ? 'Tiradas ocultas: solo las ves tú' : 'Tiradas visibles para toda la party'} onClick={() => setOculta((x) => !x)}>
+            <Icono d={UI.ojo} />
+          </button>
+        )}
+        <button type="submit" className="ibtn" aria-label="Enviar" title="Enviar" disabled={!texto.trim() || mirando}><Icono d={UI.flecha} /></button>
       </form>
     </div>
   );

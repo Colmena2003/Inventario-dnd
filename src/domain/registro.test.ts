@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { borrarHabilidad, guardarHabilidad, moverHabilidad, prepararTiradaHab, tarjetaDe, usarHabilidad, validarHabilidad } from './habilidades';
 import { migrar } from './objetos';
-import { anotar, crearEntrada, lineasChat, parsearComando, REGISTRO_MAX, respuestas } from './registro';
+import { anotar, crearEntrada, lineasChat, MENSAJE_MAX, parsearComando, REGISTRO_MAX, respuestas } from './registro';
 import { aplicarRecarga, prepararRecarga } from './uso';
 import type { Tirada } from './dados';
 
@@ -27,25 +27,45 @@ describe('registro de partida', () => {
     expect(respuestas(e.registro!, ataque.id).map((x) => x.id)).toEqual([dano.id]);
   });
 
-  it('el chat solo enseña tiradas y rasgos, con las ocultas de aquí, en orden', () => {
+  it('el chat enseña mensajes, tiradas y rasgos, con las ocultas de aquí, en orden', () => {
     const t = crearEntrada({ autor: 'A', tipo: 'tirada', tirada: tirada(5) }, 10);
     const h = crearEntrada({ autor: 'B', tipo: 'habilidad', habilidad: { nombre: 'Visión en la oscuridad' } }, 30);
-    const viejo = crearEntrada({ autor: 'C', tipo: 'mensaje', texto: 'hola' }, 15);
+    const msg = crearEntrada({ autor: 'C', tipo: 'mensaje', texto: 'hola' }, 15);
     const accion = crearEntrada({ autor: 'C', tipo: 'accion', texto: 'Aldric come' }, 16);
     const local = { ...crearEntrada({ autor: 'D', tipo: 'tirada', tirada: tirada(7) }, 20), local: true };
-    const e = [t, h, viejo, accion].reduce(anotar, base);
-    expect(lineasChat(e, [local]).map((l) => l.fecha)).toEqual([10, 20, 30]);
+    const e = [t, h, msg, accion].reduce(anotar, base);
+    expect(lineasChat(e, [local]).map((l) => l.fecha)).toEqual([10, 15, 20, 30]);
   });
 
-  it('la barra del registro solo entiende tiradas', () => {
+  it('un mensaje privado solo lo ven quien lo escribe y a quien va', () => {
+    const m = crearEntrada({ autor: 'Aldric', quien: 'aldric', tipo: 'mensaje', texto: 'secreto', para: 'dm' });
+    const e = anotar(base, m);
+    expect(lineasChat(e, [], 'aldric')).toHaveLength(1);
+    expect(lineasChat(e, [], 'dm')).toHaveLength(1);
+    expect(lineasChat(e, [], 'otro')).toHaveLength(0);
+    expect(lineasChat(e, [], undefined)).toHaveLength(0);
+  });
+
+  it('los dados se tiran y el resto es un mensaje', () => {
+    expect(parsearComando('hola a todos')).toEqual({ tipo: 'mensaje', texto: 'hola a todos' });
+    expect(parsearComando('2 orcos por la puerta')).toEqual({ tipo: 'mensaje', texto: '2 orcos por la puerta' });
+    expect(parsearComando('1d20+5', false, true)).toEqual({ tipo: 'mensaje', texto: '1d20+5' });
+    expect(parsearComando('/r 1d20+5', false, true)).toMatchObject({ tipo: 'tirada', formula: '1d20+5' });
+    expect(parsearComando('/me saluda')).toEqual({ tipo: 'mensaje', texto: 'saluda', emote: true });
+    expect(parsearComando('/w Murdok ten cuidado')).toEqual({ tipo: 'mensaje', texto: 'ten cuidado', a: 'Murdok' });
+    expect(parsearComando('/w Murdok').tipo).toBe('error');
+    expect(parsearComando('/hola').tipo).toBe('error');
+    expect(parsearComando('/r hola').tipo).toBe('error');
+    expect((parsearComando('x'.repeat(900)) as { texto: string }).texto).toHaveLength(MENSAJE_MAX);
+  });
+
+  it('la barra del registro entiende tiradas', () => {
     expect(parsearComando('1d20 + 5 Percepción')).toEqual({ tipo: 'tirada', formula: '1d20+5', motivo: 'Percepción', oculta: false });
     expect(parsearComando('/r 2d6')).toMatchObject({ tipo: 'tirada', formula: '2d6', oculta: false });
     expect(parsearComando('/ro 1d20')).toMatchObject({ tipo: 'tirada', oculta: true });
     expect(parsearComando('1d7 + 3d30 + 2 Rareza')).toEqual({ tipo: 'tirada', formula: '1d7+3d30+2', motivo: 'Rareza', oculta: false });
-    expect(parsearComando('1d1').tipo).toBe('error');
+    expect(parsearComando('/r 1d1').tipo).toBe('error');
     expect(parsearComando('1d8', true)).toMatchObject({ tipo: 'tirada', oculta: true });
-    expect(parsearComando('hola').tipo).toBe('error');
-    expect(parsearComando('/me saluda').tipo).toBe('error');
     expect(parsearComando('   ').tipo).toBe('nada');
   });
 });

@@ -100,7 +100,21 @@ function unicos(xs: Efecto[]): Efecto[] {
 /** Los bonos mágicos de un objeto que requiere sintonización solo funcionan sintonizado. */
 const magiaActiva = (o: Objeto) => !o.requiereSintonizacion || !!o.sintonizado;
 
+/**
+ * La hoja se pide muchas veces con el mismo estado (cada retrato, cada ficha, cada tarjeta del registro). El estado
+ * no se modifica nunca, solo se sustituye: con el mismo estado y el mismo personaje, el resultado es el mismo.
+ */
+const hojas = new WeakMap<Estado, WeakMap<Personaje, Hoja>>();
+
 export function hoja(e: Estado, p: Personaje): Hoja {
+  let delEstado = hojas.get(e);
+  if (!delEstado) hojas.set(e, delEstado = new WeakMap());
+  let h = delEstado.get(p);
+  if (!h) delEstado.set(p, h = calcularHoja(e, p));
+  return h;
+}
+
+function calcularHoja(e: Estado, p: Personaje): Hoja {
   const nivel = nivelTotal(p);
   const activos = activosDe(e, p.id);
   const mods = [...modsDe(activos), ...modsEfectos(p), ...modsHabilidades(p)];

@@ -8,6 +8,25 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-05',
+    titulo: 'Chat en el registro y más cosas que se hacen solas',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El registro ya tiene chat: escribe en la misma barra de las tiradas. Lo que empieza por dados se tira y lo demás es un mensaje. La pestaña Chat enseña solo la conversación.' },
+      { tipo: 'nuevo', texto: 'Mensajes privados entre jugadores y con el DM: elige a quién en «Para» o escribe /w Nombre tu mensaje. Si llega uno con el chat cerrado, sale un aviso. También hay /me para contar una acción.' },
+      { tipo: 'cambio', texto: 'Individual se abre en tu personaje. El DM y los espectadores vuelven al último que miraron.' },
+      { tipo: 'nuevo', texto: 'Imposición de manos se resuelve sola: pulsa Usar, elige a quién y cuántos puntos (sale ya el más herido y lo que le falta), y cura y gasta la reserva. También puede quitar el veneno.' },
+      { tipo: 'nuevo', texto: 'Segundo aliento y Furia también se aplican solos, igual que cualquier rasgo con una tirada de curación. Basta con que el rasgo se llame así en la ficha.' },
+      { tipo: 'nuevo', texto: 'Al caer a 0 PV se queda Inconsciente y pierde la concentración; al curarse, se levanta.' },
+      { tipo: 'nuevo', texto: 'Al recibir daño concentrado en un conjuro, se tira sola la salvación con su CD. Si falla, el conjuro acaba en todos sus objetivos.' },
+      { tipo: 'nuevo', texto: 'La ficha avisa cuando hay PX para subir de nivel, y al subir crecen las reservas que dependen del nivel.' },
+      { tipo: 'nuevo', texto: 'Todo esto es una herramienta más, «Reglas automáticas»: el DM puede apagarla en los ajustes de la campaña.' },
+      { tipo: 'cambio', texto: 'La app arranca más rápido, arrastrar objetos va más fluido y varios clics seguidos se guardan juntos. Si se corta internet, vuelve a sincronizar sola.' },
+      { tipo: 'cambio', texto: 'Solo el DM puede vaciar el registro, porque ahora también borra la conversación.' },
+      { tipo: 'arreglo', texto: 'Las tiradas ocultas ya no pasan a la siguiente campaña que abras, ni las bolsas abiertas.' },
+      { tipo: 'arreglo', texto: 'Un número de daño a medio escribir ya no se queda al cambiar de personaje, y un espectador ya no ve avisos de daño que no se han aplicado.' },
+    ],
+  },
+  {
     id: '2026-11-04k',
     titulo: 'Ficha con pestañas: Datos, Conjuros y Rasgos',
     cambios: [

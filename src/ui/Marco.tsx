@@ -226,7 +226,7 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
               <MarcaCondiciones p={p} />
             </button>
             <div className="barra-pv" aria-hidden="true">
-              <div style={{ height: 4, width: `${Math.round((h.pvActual / pvMax) * 100)}%`, background: 'linear-gradient(90deg,#8e2420,#c8403a)' }} />
+              <div style={{ height: 4, width: `${Math.min(100, Math.round((h.pvActual / pvMax) * 100))}%`, background: 'linear-gradient(90deg,#8e2420,#c8403a)' }} />
             </div>
             {hambre && (
               <div className="mini-sac" title={`Saciedad ${p.saciedad}/${SACIEDAD_MAX}: ${sac.texto}`}>

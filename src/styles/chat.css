@@ -279,3 +279,20 @@
 .est-tirar { padding: 0 2px; border: 0; border-bottom: 1px dotted var(--t-5e4c2c); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .est-tirar:hover { color: var(--t-f2e6c8); border-bottom-color: currentColor; }
 .est-tabla small.dado-extra { margin-left: 3px; color: #9cc95e; }
+
+/* Mensajes del chat: compactos, con el color de quien escribe (--c). Los privados, con borde discontinuo */
+.tj-msg { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; padding: 6px 8px; border-radius: 6px; border: 1px solid transparent; background: rgb(from var(--c) r g b / .07); animation: entrar-tarjeta .18s ease-out; }
+.tj-msg.mio { background: rgb(from var(--c) r g b / .14); }
+.tj-msg.privado { border: 1px dashed rgb(from var(--c) r g b / .6); }
+.tj-msg .tj-retrato { width: 28px; height: 28px; font-size: 10px; box-shadow: none; }
+.tj-msg-cuerpo { flex: 1; min-width: 0; }
+.tj-msg-cuerpo header { display: flex; align-items: baseline; gap: 6px; }
+.tj-msg-cuerpo b { font: 600 14px var(--f-titulo); letter-spacing: .03em; color: var(--c); }
+.tj-msg-cuerpo time { margin-left: auto; font: 11px var(--f-datos); color: var(--texto-3); }
+.tj-msg-para { font: italic 12px var(--f-datos); color: var(--t-a99d86); }
+.tj-msg-cuerpo p { margin: 1px 0 0; font: 15px/1.35 var(--f-datos); color: var(--t-e3d9c4); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tj-msg.emote p { font-style: italic; color: var(--t-a99d86); }
+
+.chat-para { display: flex; align-items: center; gap: 6px; font: 12px var(--f-datos); color: var(--texto-3); }
+.chat-para select { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--t-e3d9c4); font: 13px var(--f-datos); }
+.chat-para.privado select { border-color: var(--oro); border-style: dashed; color: var(--oro-claro); }

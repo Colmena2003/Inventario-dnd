@@ -16,6 +16,7 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   estadisticas: { d: UI.estadisticas, color: '#6fb0ff' },
   compendio: { d: ICONOS.book, color: '#c79bff' },
   lanzamientos: { d: UI.rayo, color: '#b874ff' },
+  automatizacion: { d: UI.engranaje, color: '#7fd1a8' },
   hambre: { d: UI.despensa, color: '#e39a4f' },
   tesoro: { d: UI.monedas, color: '#e2c27a' },
   biblioteca: { d: UI.biblioteca, color: '#b98cff' },

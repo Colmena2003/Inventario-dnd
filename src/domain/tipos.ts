@@ -555,6 +555,10 @@ export interface ResultadoObjetivo {
 
 /** Copia de un lanzamiento tal como ocurrió, con sus números: la tarjeta del registro no cambia después. */
 export interface TarjetaLanzamiento {
+  /** Es un rasgo de clase resuelto solo (rasgosAuto.ts), no un conjuro. */
+  rasgo?: boolean;
+  /** Lo que ha gastado de su reserva: «Gasta 7 de 25 puntos». */
+  gasto?: string;
   habilidadId: string;
   nombre: string;
   iconoUrl?: string;
@@ -587,7 +591,11 @@ export type EntradaRegistro = {
   /** Personaje que habla o tira (su color), o «dm». */
   quien?: string;
 } & (
-  | { tipo: 'mensaje'; texto: string; emote?: boolean }
+  | {
+    tipo: 'mensaje'; texto: string; emote?: boolean;
+    /** Privado: solo lo ven quien lo escribe y este personaje (o «dm»). */
+    para?: string;
+  }
   | {
     tipo: 'tirada'; tirada: Tirada; ataque?: RefAtaque; respondeA?: string; nota?: string;
     /** Ataque de un rasgo: el daño que se puede tirar desde el mismo mensaje (doblado si fue crítico). */

@@ -7,6 +7,7 @@ import {
 } from '../domain/condiciones';
 import { esConjuro } from '../domain/conjuros';
 import { nombreEdicion } from '../domain/ediciones';
+import { usa } from '../domain/herramientas';
 import { monedasActivas } from '../domain/monedas';
 import { hoja, type Hoja } from '../domain/hoja';
 import {
@@ -107,7 +108,8 @@ function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: A
         ))}
       </div>
       <div className="fx-tab-panel" id="fx-tab-panel" role="tabpanel" aria-labelledby={`fx-tab-${pestana}`}>
-        {pestana === 'datos' && <DatosFicha p={p} h={h} avisar={avisar} />}
+        {/* Con su key: una cantidad de daño a medio escribir no pasa al siguiente personaje */}
+        {pestana === 'datos' && <DatosFicha key={p.id} p={p} h={h} avisar={avisar} />}
         {pestana === 'conjuros' && <PestanaConjuros key={p.id} p={p} h={h} onCompendio={onCompendio} />}
         {pestana === 'rasgos' && <PestanaRasgos key={p.id} p={p} h={h} />}
       </div>
@@ -116,6 +118,7 @@ function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: A
 }
 
 function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
+  const { estado } = useCofre();
   const editorPj = useEditorPersonaje();
   const nivel = nivelTotal(p);
   const pxSig = pxSiguienteNivel(nivel);
@@ -138,6 +141,11 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
             <div className="fx-px" title={pxSig ? `Siguiente nivel con ${fmtNum(pxSig)} PX` : 'Nivel máximo'}>
               <div><span>PX</span><span>{fmtNum(px)}{pxSig ? ` / ${fmtNum(pxSig)}` : ''}</span></div>
               <div className="fx-px-barra"><div style={{ width: `${progreso * 100}%` }} /></div>
+              {!!pxSig && px >= pxSig && usa(estado, 'automatizacion') && (
+                <button type="button" className="fx-subir" title="Abre la ficha para subir de nivel" onClick={() => editorPj.editar(p)}>
+                  <IconoLinea d={LINEA.estrella} size={13} />¡Puede subir a nivel {nivel + 1}!
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -299,8 +307,7 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
     setCantidad('');
   };
   const ponerTemp = () => {
-    if (!n) return;
-    fijarPvTemporales(p.id, n);
+    if (!n || !fijarPvTemporales(p.id, n)) return;
     avisar(`${primerNombre(p.nombre)} tiene ${n} PV temporales`);
     setCantidad('');
   };

@@ -14,6 +14,7 @@ import {
 import { usa } from '../domain/herramientas';
 import { hoja } from '../domain/hoja';
 import { bonosDeHoja, efectoLanzado } from '../domain/lanzamiento';
+import { recetaDe } from '../domain/rasgosAuto';
 import { DESCRIPCION_MAX } from '../domain/registro';
 import { nivelTotal, primerNombre } from '../domain/reglas';
 import type { Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, TarjetaHabilidad, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -24,6 +25,7 @@ import { ICONOS, UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
 import { DialogoLanzar } from './LanzarConjuro';
+import { DialogoRasgo } from './UsarRasgo';
 import { BotonMenu } from './Menu';
 import { Icono } from './piezas';
 
@@ -197,7 +199,10 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
 function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
   p: Personaje; h: HabilidadPj; bonos: BonosConjuro; abierta: boolean; onAbrir: (abrir: boolean) => void; onEditar: () => void;
 }) {
+  const { estado } = useCofre();
   const [lanzando, setLanzando] = useState(false);
+  const [usando, setUsando] = useState(false);
+  const receta = recetaDe(estado, p, h);
   const acciones = useAccionesRasgo(p, bonos);
   const automatico = acciones.automatico;
   const avisar = useAvisar();
@@ -257,6 +262,12 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
             <Icono d={UI.rayo} size={15} />
           </BotonMenu>
         ))}
+        {receta && (
+          <button type="button" className="hab-btn" title={`Usar: ${receta.lema}`} aria-label={`Usar ${h.nombre}`} onClick={() => setUsando(true)}>
+            <Icono d={UI.rayo} size={15} />
+          </button>
+        )}
+        {usando && receta && <DialogoRasgo p={p} h={h} receta={receta} onCerrar={() => setUsando(false)} />}
         {tiradas.length > 0 && (
           <button type="button" className="hab-btn" title={`Tirar: ${textoBoton(tiradas[0], bonos)}`} aria-label={`Tirar ${h.nombre}`} onClick={() => tirar(p, h, tiradas[0])}>
             <Icono d={DADOS.d20} size={15} />

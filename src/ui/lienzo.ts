@@ -16,7 +16,8 @@ export interface Lienzo {
 }
 
 function medir(): Lienzo {
-  const w = window.innerWidth, h = window.innerHeight;
+  // Una ventana minimizada u oculta al cargar mide 0: la escala saldría NaN
+  const w = window.innerWidth || ANCHO_MIN, h = window.innerHeight || ALTO;
   const escala = Math.min(h / ALTO, w / ANCHO_MIN);
   const ancho = Math.round(Math.min(ANCHO_MAX, Math.max(ANCHO_MIN, w / escala)));
   return { escala, ancho };

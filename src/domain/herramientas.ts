@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'compendio' | 'lanzamientos' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
+export type IdHerramienta = 'estadisticas' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -51,6 +51,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     sinElla: 'Los conjuros solo gastan su espacio y dejan su tarjeta: los PV y los efectos se ponen a mano.',
   },
   {
+    id: 'automatizacion', grupo: 'personajes', porDefecto: true, nombre: 'Reglas automáticas',
+    lema: 'La app aplica sola lo que siempre hay que acordarse de hacer',
+    incluye: ['Imposición de manos, Segundo aliento, Furia y curaciones de rasgos: se eligen, se aplican y gastan solos', 'Caer a 0 PV deja inconsciente y curarse lo levanta', 'Salvación de concentración al recibir daño', 'Aviso al tener PX para subir de nivel'],
+    sinElla: 'Los rasgos solo gastan su uso y dejan su tarjeta; los PV, las condiciones y la concentración se llevan a mano.',
+  },
+  {
     id: 'hambre', grupo: 'personajes', porDefecto: true, nombre: 'Despensa y hambre',
     lema: 'Regla casera de supervivencia: hay que comer',
     incluye: ['Saciedad de 0 a 7 en cada retrato', 'Penalizaciones por hambre', 'Descansos que gastan saciedad'],
@@ -88,9 +94,9 @@ export const HERRAMIENTAS: DefHerramienta[] = [
   },
   {
     id: 'registro', grupo: 'mesa', porDefecto: true, nombre: 'Registro de partida',
-    lema: 'Lo que pasa en la mesa, mensaje a mensaje',
-    incluye: ['Tiradas de toda la party', 'Tarjetas de rasgos y ataques', 'Tirar el daño desde el ataque'],
-    sinElla: 'Se quita el panel del borde derecho. Las tiradas se siguen viendo en la mesa de dados.',
+    lema: 'Lo que pasa en la mesa, mensaje a mensaje, y el chat de la party',
+    incluye: ['Tiradas de toda la party', 'Chat entre jugadores y DM, con mensajes privados', 'Tarjetas de rasgos y ataques', 'Tirar el daño desde el ataque'],
+    sinElla: 'Se quita el panel del borde derecho y el chat. Las tiradas se siguen viendo en la mesa de dados.',
   },
 ];
 

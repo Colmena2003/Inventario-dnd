@@ -4,7 +4,7 @@
 //   "bolsa:<id>" · "bolsa:<id>#<celda>" (dentro de una bolsa; su dueño lo pone el dominio, resolverDestino)
 // Pulsar y soltar sin mover es un clic: llama a `alTocar`.
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPE } from 'react';
 import { createPortal } from 'react-dom';
 import type { Destino } from '../domain/reglas';
 import type { Objeto, TipoRanura } from '../domain/tipos';
@@ -71,6 +71,9 @@ export function ArrastreProvider({ escala, onSoltar, soloClic = false, children 
   soltarRef.current = onSoltar;
   const soloRef = useRef(soloClic);
   soloRef.current = soloClic;
+  const lado = 44 * escala;
+  const ladoRef = useRef(lado);
+  ladoRef.current = lado;
   /** Quita los escuchadores del arrastre en curso (al acabar, al cancelar o al desmontar). */
   const limpiarRef = useRef<(() => void) | null>(null);
 
@@ -88,7 +91,19 @@ export function ArrastreProvider({ escala, onSoltar, soloClic = false, children 
       if (soloRef.current) return;
       if (!activo && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
       activo = true;
-      fijar({ objeto, x: ev.clientX, y: ev.clientY, shift: ev.shiftKey, ...objetivoEn(ev.clientX, ev.clientY) });
+      const destino = objetivoEn(ev.clientX, ev.clientY);
+      const a = ref.current;
+      // Si solo se ha movido el puntero, basta con mover el fantasma: sin esto, cada píxel repintaba cada pantalla
+      if (a && a.celda === destino.celda && a.shift === ev.shiftKey && a.objetivo?.clave === destino.objetivo?.clave) {
+        ref.current = { ...a, x: ev.clientX, y: ev.clientY };
+        const fantasma = document.querySelector<HTMLElement>('.slot.dragging');
+        if (fantasma) {
+          fantasma.style.left = `${ev.clientX - ladoRef.current / 2}px`;
+          fantasma.style.top = `${ev.clientY - ladoRef.current / 2}px`;
+        }
+        return;
+      }
+      fijar({ objeto, x: ev.clientX, y: ev.clientY, shift: ev.shiftKey, ...destino });
     };
     const fin = (ev: PointerEvent) => {
       limpiar();
@@ -131,9 +146,9 @@ export function ArrastreProvider({ escala, onSoltar, soloClic = false, children 
     document.body.style.cursor = arrastre ? 'grabbing' : '';
   }, [arrastre]);
 
-  const lado = 44 * escala;
+  const valor = useMemo(() => ({ arrastre, empezar }), [arrastre, empezar]);
   return (
-    <C.Provider value={{ arrastre, empezar }}>
+    <C.Provider value={valor}>
       {children}
       {arrastre &&
         createPortal(

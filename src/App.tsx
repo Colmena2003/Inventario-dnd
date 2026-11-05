@@ -5,12 +5,9 @@ import type { Objeto } from './domain/tipos';
 import { useCofre } from './store/cofre';
 import { ArrastreProvider, type Objetivo } from './ui/arrastre';
 import { CtxAvisar } from './ui/avisos';
-import { Bestiario } from './ui/Bestiario';
-import { Biblioteca } from './ui/Biblioteca';
 import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
 import { ChatProvider, PanelChat } from './ui/Chat';
 import { BandejaDados, MesaDados } from './ui/Dados';
-import { Despensa } from './ui/Despensa';
 import { DetalleProvider } from './ui/DetalleObjeto';
 import { DescansoProvider } from './ui/Descanso';
 import { DividirPila, QuienEres, SintoniaProvider } from './ui/Dialogos';
@@ -18,12 +15,10 @@ import { EditorPersonajeProvider } from './ui/EditorPersonaje';
 import { DialogoParty } from './ui/Party';
 import { PantallaInicio } from './ui/Inicio';
 import { EditorProvider } from './ui/EditorObjeto';
-import { Estadisticas } from './ui/Estadisticas';
 import { FiltrosProvider } from './ui/filtrosCtx';
 import { AvisoActual, Grupal, PieGrupal, type Aviso } from './ui/Grupal';
 import { Individual } from './ui/Individual';
 import { MenuProvider } from './ui/Menu';
-import { PantallaMonedas } from './ui/Monedas';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ALTO, ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
 import { TooltipProvider } from './ui/Tooltip';
@@ -31,11 +26,38 @@ import { AvisosPeticiones } from './ui/Peticiones';
 import { AtajosCantidad } from './ui/Contador';
 import { primerNombre } from './domain/reglas';
 
-// El compendio y sus datos pesan: se cargan al abrir la pestaña
-const Compendio = lazy(() => import('./ui/Compendio').then((m) => ({ default: m.Compendio }), () => ({
-  // Sin conexión o tras publicar una versión nueva: se avisa aquí sin tumbar el resto de la app
-  default: () => <section className="pronto"><h2>No se pudo abrir el compendio</h2><p>Comprueba la conexión y recarga la página.</p></section>,
-})));
+/** Sin conexión o tras publicar una versión nueva: se avisa aquí sin tumbar el resto de la app. */
+const sinPantalla = (titulo: string) => () => ({
+  default: () => <section className="pronto"><h2>No se pudo abrir {titulo}</h2><p>Comprueba la conexión y recarga la página.</p><button type="button" className="btn sec" onClick={() => window.location.reload()}>Recargar</button></section>,
+});
+
+// Las pantallas que no son el inventario se cargan al abrirlas: la app arranca con menos código
+const cargarCompendio = () => import('./ui/Compendio');
+const cargarEstadisticas = () => import('./ui/Estadisticas');
+const cargarBestiario = () => import('./ui/Bestiario');
+const cargarBiblioteca = () => import('./ui/Biblioteca');
+const cargarMonedas = () => import('./ui/Monedas');
+const cargarDespensa = () => import('./ui/Despensa');
+const Compendio = lazy(() => cargarCompendio().then((m) => ({ default: m.Compendio }), sinPantalla('el compendio')));
+const Estadisticas = lazy(() => cargarEstadisticas().then((m) => ({ default: m.Estadisticas }), sinPantalla('las estadísticas')));
+const Bestiario = lazy(() => cargarBestiario().then((m) => ({ default: m.Bestiario }), sinPantalla('el bestiario')));
+const Biblioteca = lazy(() => cargarBiblioteca().then((m) => ({ default: m.Biblioteca }), sinPantalla('la biblioteca')));
+const PantallaMonedas = lazy(() => cargarMonedas().then((m) => ({ default: m.PantallaMonedas }), sinPantalla('las monedas')));
+const Despensa = lazy(() => cargarDespensa().then((m) => ({ default: m.Despensa }), sinPantalla('la despensa')));
+
+/** Con la app ya pintada y el navegador libre, se traen en segundo plano: al pulsar una pestaña, abre al momento. */
+function precargarPantallas() {
+  const traer = () => { for (const f of [cargarEstadisticas, cargarMonedas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarCompendio]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(traer, { timeout: 4000 });
+  else setTimeout(traer, 1500);
+}
+
+/** El último personaje que miró este navegador en cada campaña (el DM y los espectadores no controlan ninguno). */
+const claveActivo = (campana: string) => `cofre:activo:${campana}`;
+function leerActivo(campana: string | undefined) {
+  if (!campana) return null;
+  try { return localStorage.getItem(claveActivo(campana)); } catch { return null; }
+}
 
 export default function App() {
   const { estado, rol, mover, comer, pedir, sync } = useCofre();
@@ -56,9 +78,27 @@ export default function App() {
   // Cada campaña empieza en la vista grupal, sin nada abierto de la anterior
   const campana = sync.activa?.id;
   useEffect(() => {
-    setPestana('grupal'); setActivo(null); setBusqueda(''); setDividir(null); setParty(false); setAviso(null);
+    setPestana('grupal'); setActivo(leerActivo(campana)); setBusqueda(''); setDividir(null); setParty(false); setAviso(null);
     if (!campana) setQuien(false);
+    else precargarPantallas();
   }, [campana]);
+
+  // El personaje que controla este navegador. Un jugador vuelve siempre al suyo; quien no controla ninguno, al
+  // último que miró. Si el elegido ya no está en la party, tampoco se queda colgado.
+  const propio = rol?.tipo === 'jugador' ? rol.personajeId : null;
+  useEffect(() => { if (propio) setActivo(propio); }, [propio, campana]);
+  const personajeActivo = (activo && estado.personajes.some((p) => p.id === activo) ? activo : null) ?? propio ?? estado.personajes[0]?.id ?? null;
+  const verPersonaje = useCallback((id: string) => {
+    setActivo(id);
+    setPestana('individual');
+    if (!campana) return;
+    try { localStorage.setItem(claveActivo(campana), id); } catch { /* solo se pierde al recargar */ }
+  }, [campana]);
+  /** Al entrar en Individual desde otra pestaña, se abre el personaje de cada uno. */
+  const irAPestana = useCallback((p: Pestana) => {
+    if (p === 'individual' && pestana !== 'individual' && propio) setActivo(propio);
+    setPestana(p);
+  }, [pestana, propio]);
 
   // Cada movimiento nuevo se anuncia en el pie; los que ya había al entrar en la campaña, no
   const ultimo = estado.movimientos[0]?.id;
@@ -162,34 +202,30 @@ export default function App() {
         <div
           ref={lienzo} className="lienzo" style={estiloLienzo}
         >
-          <svg className="grano" aria-hidden="true" width={ancho} height={ALTO}>
-            <filter id="grain">
-              <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves={3} stitchTiles="stitch" />
-              <feColorMatrix values="0 0 0 0 .55  0 0 0 0 .45  0 0 0 0 .32  0 0 0 .09 0" />
-            </filter>
-            <rect width={ancho} height={ALTO} filter="url(#grain)" />
-          </svg>
+          <div className="grano" aria-hidden="true" />
           <div className="vineta" aria-hidden="true" />
 
           <TooltipProvider lienzo={lienzo} escala={escala}>
           <MenuProvider lienzo={lienzo} escala={escala}>
-            <Topbar activa={pestana} onPestana={setPestana} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
-            <ChatProvider>
+            <Topbar activa={pestana} onPestana={irAPestana} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
+            {/* Con su key: las bolsas abiertas y el chat de una campaña no pasan a la siguiente */}
+            <ChatProvider key={campana}>
             <BolsasProvider>
             <EditorPersonajeProvider onAviso={avisar}>
             <EditorProvider onAviso={avisar}>
             <SintoniaProvider onAviso={avisar}>
             <DescansoProvider>
             <DetalleProvider onAviso={avisar}>
-            <Retratos activo={activo} onActivo={(id) => { setActivo(id); setPestana('individual'); }} />
+            <Retratos activo={personajeActivo} onActivo={verPersonaje} />
+            <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {pestana === 'grupal' || !disponible ? (
               <>
-                <Grupal busqueda={busqueda} onVerFicha={(id) => { setActivo(id); setPestana('individual'); }} />
+                <Grupal busqueda={busqueda} onVerFicha={verPersonaje} />
                 <PieGrupal aviso={aviso} />
               </>
             ) : pestana === 'individual' ? (
               <>
-                <Individual personajeId={activo} busqueda={busqueda} avisar={avisar} onCompendio={() => setPestana('compendio')} />
+                <Individual personajeId={personajeActivo} busqueda={busqueda} avisar={avisar} onCompendio={() => setPestana('compendio')} />
                 {flotante('')}
               </>
             ) : pestana === 'monedas' ? (
@@ -209,9 +245,7 @@ export default function App() {
               </>
             ) : pestana === 'compendio' ? (
               <>
-                <Suspense fallback={<section className="pronto"><p>Abriendo el compendio…</p></section>}>
-                  <Compendio personajeActivo={activo} />
-                </Suspense>
+                <Compendio personajeActivo={personajeActivo} />
                 {flotante()}
               </>
             ) : pestana === 'biblioteca' ? (
@@ -231,6 +265,7 @@ export default function App() {
                 <button type="button" className="btn sec" onClick={() => setPestana('grupal')}>Volver al inventario grupal</button>
               </section>
             )}
+            </Suspense>
             {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
             {(pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}

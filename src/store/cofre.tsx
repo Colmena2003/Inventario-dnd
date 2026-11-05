@@ -7,14 +7,18 @@ import {
   crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro, type ResultadoCriatura,
 } from '../domain/bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca, type ResultadoFicha } from '../domain/biblioteca';
-import { cambiarEstiloDados, esTirada, estiloDe, QUIEN_DM, type EstiloDados, type Tirada } from '../domain/dados';
+import { tiradaDeValor } from '../domain/ataques';
+import { cdConcentracion, reaccionarPv } from '../domain/automatizacion';
+import { cambiarEstiloDados, crearTirada, esTirada, estiloDe, QUIEN_DM, total, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
 import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from '../domain/conjuros';
-import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
+import { aplicarLanzamiento, bonosDeHoja, prepararLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
+import { ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, type EleccionRasgo } from '../domain/rasgosAuto';
+import { hoja } from '../domain/hoja';
 import { aplicarDescanso, gastarDadoGolpe, prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../domain/descanso';
 import { cambiarCondiciones as cambiarCondicionesRegla } from '../domain/condiciones';
-import { cambiarEdicion as cambiarEdicionRegla, type Edicion } from '../domain/ediciones';
+import { cambiarEdicion as cambiarEdicionRegla, edicionDe, type Edicion } from '../domain/ediciones';
 import { cambiarHerramientas as cambiarHerramientasRegla, usa, type SeleccionHerramientas } from '../domain/herramientas';
 import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, type QueHacerContenido, repararContenedores, reservarPara,
@@ -33,7 +37,7 @@ import {
 } from '../domain/reglas';
 import { aplicarMonedas, cambiarMonedasCampana as cambiarMonedasCampanaRegla, type Cambio, type ClaveMoneda, type ResultadoMonedas } from '../domain/monedas';
 import {
-  aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, prepararUso, quitarEfecto,
+  aplicarEfecto, aplicarUso, concentracionDe, editarEfecto, pasarTiempo, prepararUso, quitarEfecto, terminarConcentracion,
   type ResultadoPlan,
 } from '../domain/uso';
 import type { Criatura, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque } from '../domain/tipos';
@@ -178,6 +182,8 @@ interface Cofre {
   gastarDadoGolpe: (personajeId: string, caras: number, delta: 1 | -1) => string | null;
   /** Lanza un conjuro: gasta el espacio, tira los dados y aplica lo que hace. `tras` acaba cuando se ha tirado todo. */
   lanzarHechizo: (eleccion: EleccionLanzamiento) => { ok: true; texto: string; tras: Promise<void> } | { ok: false; motivo: string };
+  /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
+  usarRasgo: (eleccion: EleccionRasgo) => { ok: true; texto: string; tras?: Promise<void> } | { ok: false; motivo: string };
   aplicarEfecto: (ids: string[], efecto: PlantillaEfecto) => void;
   editarEfecto: (personajeId: string, efectoId: string, cambios: PlantillaEfecto) => void;
   quitarEfecto: (personajeId: string, efectoId: string) => void;
@@ -187,8 +193,8 @@ interface Cofre {
   eliminarPersonaje: (id: string) => void;
   /** Daño (negativo) o curación (positivo); devuelve los PV (y los temporales) antes y después. */
   cambiarPv: (personajeId: string, delta: number) => { antes: number; despues: number; tempAntes: number; temp: number } | null;
-  /** Pone los PV temporales de un personaje; 0 los quita. */
-  fijarPvTemporales: (personajeId: string, n: number) => void;
+  /** Pone los PV temporales de un personaje; 0 los quita. Devuelve si se ha podido. */
+  fijarPvTemporales: (personajeId: string, n: number) => boolean;
   /** Gasta (+1) o recupera (−1) un espacio de conjuro; nivel 0 = magia del pacto. Devuelve el motivo si no se puede. */
   gastarEspacio: (personajeId: string, nivel: number, delta: 1 | -1) => string | null;
   /** Junta pilas y coloca el inventario de un dueño en orden. */
@@ -283,6 +289,9 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (esTirada(t)) setTiradas((l) => [t, ...l.filter((x) => x.id !== t.id)].slice(0, 30));
   }, []);
 
+  // Tiradas ocultas de este navegador: son de la campaña abierta, no pasan a la siguiente
+  const [registroLocal, setRegistroLocal] = useState<LineaChat[]>([]);
+
   /** Deja lo que hubiera abierto y abre esta campaña, con el rol que este navegador tenía en ella. */
   const activar = useCallback((c: CampanaActiva, e: Estado | null, s: Sala | null) => {
     sala.current?.cerrar();
@@ -292,6 +301,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     setActiva(c);
     setRolGuardado(leerRol(c.id));
     setTiradas([]);
+    setRegistroLocal([]);
     setErrorSync(null);
     setConexion(s ? 'sincronizado' : 'local');
     ponerCodigoEnUrl(c.local ? null : c.id);
@@ -373,6 +383,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     sala.current = null;
     setActiva(null);
     setRolGuardado(null);
+    setRegistroLocal([]);
     setConexion('local');
     setErrorSync(null);
     setEstado(estadoVacio());
@@ -425,7 +436,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (mirar) { avisarPermiso(rol ? 'Modo espectador: solo puedes mirar' : 'Elige quién eres para poder cambiar cosas'); return; }
     // Después de cada cambio, la biblioteca apunta los objetos nuevos y quién tiene cada uno
     // y ninguna bolsa queda dentro de otra ni apuntando a algo que ya no es una bolsa
-    const conBiblioteca: Op = (e) => sincronizarBiblioteca(repararContenedores(op(e)));
+    // Y caer a 0 PV o levantarse tiene sus consecuencias, venga de donde venga el cambio
+    const conBiblioteca: Op = (e) => sincronizarBiblioteca(repararContenedores(reaccionarPv(e, op(e))));
     if (sala.current) sala.current.aplicar(conBiblioteca);
     else setEstado(probar(conBiblioteca));
   }, [mirar, rol]);
@@ -433,12 +445,14 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   /** Comprueba un resultado sobre el estado actual y, si vale, repite el cambio sobre el que haya al guardar. */
   const conResultado = useCallback(<R extends { ok: true; estado: Estado } | { ok: false; motivo: string }>(f: (e: Estado) => R): SinEstado<R> => {
+    // Un espectador no recibe un «hecho» de lo que no se va a hacer
+    if (mirar) return { ok: false, motivo: rol ? 'Modo espectador: solo puedes mirar' : 'Elige quién eres para poder cambiar cosas' } as SinEstado<R>;
     const r = f(estado);
     if (!r.ok) return r as SinEstado<R>;
     cambiar((e) => { const x = f(e); if (!x.ok) throw new Error(x.motivo); return x.estado; });
     const { estado: _e, ...resto } = r;
     return resto as SinEstado<R>;
-  }, [estado, cambiar]);
+  }, [estado, cambiar, mirar, rol]);
 
   const validar = useCallback(
     (objetoId: string, destino: Destino, cantidad?: number) => validarMovimiento(estado, objetoId, destino, cantidad),
@@ -565,9 +579,10 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   /** Quién firma lo que hace este jugador: su personaje (nombre y color) o el nombre que eligió. */
   const firma = useCallback((): Pick<EntradaRegistro, 'autor' | 'quien'> => {
-    const pj = personajeDelJugador(estado, actor);
-    return pj ? { autor: primerNombre(pj.nombre), quien: pj.id } : { autor: quien, quien: actor === 'DM' ? 'dm' : undefined };
-  }, [estado, actor, quien]);
+    // Por el rol y no por el nombre: dos personajes pueden compartir el primer nombre
+    const pj = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
+    return pj ? { autor: primerNombre(pj.nombre), quien: pj.id } : { autor: quien, quien: rol?.tipo === 'dm' ? QUIEN_DM : undefined };
+  }, [estado, rol, quien]);
 
   // El registro solo guarda tiradas y tarjetas de habilidades: comer, usar, descansar o curarse no se anotan
   const comer = useCallback((personajeId: string, objetoId: string) => {
@@ -690,35 +705,31 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const quitar = useCallback((personajeId: string, efectoId: string) => cambiar((e) => quitarEfecto(e, personajeId, efectoId)), [cambiar]);
 
   const tiempo = useCallback((segundos: number) => {
+    if (mirar) { cambiar((e) => e); return []; }
     const ids = estado.personajes.map((p) => p.id);
     const { terminados } = pasarTiempo(estado, ids, segundos);
     cambiar((e) => pasarTiempo(e, e.personajes.map((p) => p.id), segundos).estado);
     return terminados;
-  }, [estado, cambiar]);
+  }, [estado, cambiar, mirar]);
 
   const guardarPj = useCallback((p: Personaje, nuevo: boolean) => {
     const sin = sinPermiso(nuevo ? {} : { personajeId: p.id });
     if (sin) return sin;
     const motivo = validarPersonaje(estado, p);
     if (motivo) return motivo;
-    cambiar((e) => guardarPersonaje(e, p, nuevo));
+    // Al subir de nivel, las reservas que dependen de él (Imposición de manos…) se ponen al día
+    cambiar((e) => { const r = guardarPersonaje(e, p, nuevo); return nuevo ? r : ajustarUsosPorNivel(r, p.id); });
     return null;
   }, [estado, cambiar, sinPermiso]);
 
   const eliminarPj = useCallback((id: string) => { if (!negar({ personajeId: id })) cambiar((e) => eliminarPersonaje(e, id)); }, [cambiar, negar]);
 
-  const pv = useCallback((personajeId: string, delta: number) => {
-    if (!estado.personajes.some((p) => p.id === personajeId)) return null;
-    const r = cambiarPv(estado, personajeId, delta);
-    cambiar((e) => cambiarPv(e, personajeId, delta).estado);
-    return { antes: r.antes, despues: r.despues, tempAntes: r.tempAntes, temp: r.temp };
-  }, [estado, cambiar]);
-
-  const pvTemp = useCallback((personajeId: string, n: number) => cambiar((e) => fijarPvTemporales(e, personajeId, n)), [cambiar]);
+  const pvTemp = useCallback((personajeId: string, n: number) => {
+    cambiar((e) => fijarPvTemporales(e, personajeId, n));
+    return !mirar;
+  }, [cambiar, mirar]);
 
   // ── Registro de partida ──
-  const [registroLocal, setRegistroLocal] = useState<LineaChat[]>([]);
-
   const escribir = useCallback((datos: EntradaSinFirma) => {
     const entrada = crearEntrada({ ...firma(), ...datos } as NuevaEntrada);
     // Enseñar un rasgo cuenta como usarlo en los récords
@@ -729,10 +740,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return entrada;
   }, [firma, cambiar]);
 
-  const tirarYAnotar = useCallback(async (t: Tirada, extra: ExtraTirada = {}) => {
-    // Cada uno tira por su personaje (el DM, por cualquiera); un espectador no tira
-    const m = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : t.quien === QUIEN_DM ? (rol?.tipo === 'dm' ? null : 'Solo el DM tira como DM') : sinPermiso({ personajeId: t.quien });
-    if (m) { avisarPermiso(m); return null; }
+  /** Lanza a la mesa y, cuando los dados se paran, lo apunta. No mira permisos: eso es de quien la llama. */
+  const anotarTirada = useCallback(async (t: Tirada, extra: ExtraTirada = {}) => {
     // Un daño fijo (el golpe desarmado sin dado) no tiene nada que lanzar a la mesa: se anota sin más
     if (t.dados.length) lanzarDados(t);
     const { objeto, rasgo, ...enRegistro } = extra;
@@ -743,7 +752,62 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (t.privada) setRegistroLocal((l) => [...l, { ...entrada, local: true }].slice(-50));
     else cambiar((e) => ({ ...anotar(e, entrada), records: sumarTirada(e.records, t, { objeto, rasgo }) }));
     return entrada;
-  }, [lanzarDados, cambiar, rol, sinPermiso]);
+  }, [lanzarDados, cambiar]);
+
+  const tirarYAnotar = useCallback(async (t: Tirada, extra: ExtraTirada = {}) => {
+    // Cada uno tira por su personaje (el DM, por cualquiera); un espectador no tira
+    const m = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : t.quien === QUIEN_DM ? (rol?.tipo === 'dm' ? null : 'Solo el DM tira como DM') : sinPermiso({ personajeId: t.quien });
+    if (m) { avisarPermiso(m); return null; }
+    return anotarTirada(t, extra);
+  }, [anotarTirada, rol, sinPermiso]);
+
+  /**
+   * Salvación de concentración al recibir daño. La tira la app, también si el daño lo apunta otro: no es una
+   * acción de quien pulsa, sino una regla. Si la falla, el conjuro acaba en todos sus objetivos.
+   */
+  const salvarConcentracion = useCallback((p: Personaje, conjuro: string, dano: number) => {
+    const cd = cdConcentracion(dano, edicionDe(estado));
+    const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(hoja(estado, p).salvaciones.con, `Concentración en ${conjuro} · salvación de CON`) });
+    const falla = total(t) < cd;
+    void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` })
+      .then(() => { if (falla) cambiar((e) => terminarConcentracion(e, p.id)); });
+  }, [estado, anotarTirada, cambiar]);
+
+  const pv = useCallback((personajeId: string, delta: number) => {
+    const p = estado.personajes.find((x) => x.id === personajeId);
+    if (!p) return null;
+    // Sin esto, un espectador veía «recibe 5 de daño» de un golpe que no se había aplicado
+    if (mirar) { cambiar((e) => e); return null; }
+    const r = cambiarPv(estado, personajeId, delta);
+    cambiar((e) => cambiarPv(e, personajeId, delta).estado);
+    // A 0 PV la concentración ya se ha perdido (reaccionarPv)
+    if (delta < 0 && r.despues > 0 && usa(estado, 'automatizacion')) {
+      const conjuro = concentracionDe(estado, personajeId);
+      if (conjuro) salvarConcentracion(p, conjuro, -delta);
+    }
+    return { antes: r.antes, despues: r.despues, tempAntes: r.tempAntes, temp: r.temp };
+  }, [estado, cambiar, mirar, salvarConcentracion]);
+
+  const usarRasgo = useCallback((el: EleccionRasgo) => {
+    const sin = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : sinPermiso({ personajeId: el.personajeId });
+    if (sin) return { ok: false as const, motivo: sin };
+    const p = estado.personajes.find((x) => x.id === el.personajeId);
+    if (!p) return { ok: false as const, motivo: 'Ese personaje ya no está' };
+    const r = prepararRasgo(estado, el, bonosDeHoja(hoja(estado, p)));
+    if (!r.ok) return r;
+    const { plan } = r;
+    const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta });
+    const aplicar: Op = (e) => {
+      const x = anotar(aplicarRasgo(e, plan), entrada);
+      const usos = sumarUso(x.records, p.id, 'rasgo', plan.nombre);
+      return { ...x, records: plan.tirada ? sumarTirada(usos, plan.tirada, { rasgo: plan.nombre }) : usos };
+    };
+    if (!plan.tirada) { cambiar(aplicar); return { ok: true as const, texto: plan.texto }; }
+    // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
+    lanzarDados(plan.tirada);
+    const tras = esperarTirada(plan.tirada.id).then(() => cambiar(aplicar));
+    return { ok: true as const, texto: plan.texto, tras };
+  }, [estado, rol, sinPermiso, cambiar, lanzarDados]);
 
   // ── Peticiones de objetos ──
   const pedir = useCallback((objetoId: string, destino: Destino, cantidad?: number) => {
@@ -787,7 +851,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     });
   }, [rol, cambiar, negar]);
 
-  const vaciarReg = useCallback(() => { cambiar(vaciarRegistro); setRegistroLocal([]); }, [cambiar]);
+  // Con el chat dentro, vaciarlo borra la conversación de todos: solo lo hace el DM
+  const vaciarReg = useCallback(() => {
+    if (rol?.tipo !== 'dm') { avisarPermiso('Solo el DM vacía el registro de toda la party'); return; }
+    cambiar(vaciarRegistro);
+    setRegistroLocal([]);
+  }, [cambiar, rol]);
 
   const guardarHab = useCallback((personajeId: string, h: HabilidadPj) => {
     const sin = sinPermiso({ personajeId });
@@ -904,13 +973,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
-      anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo,
+      anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, usarRasgo,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, lanzarHechizo, edicion, condiciones, monedasCampana, datosCampana, herramientas],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, lanzarHechizo, usarRasgo, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

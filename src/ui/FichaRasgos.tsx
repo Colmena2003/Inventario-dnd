@@ -7,7 +7,10 @@ import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe, TIPOS_HABILIDAD } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
+import { quedanDe, recetaDe } from '../domain/rasgosAuto';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
+import { useCofre } from '../store/cofre';
+import { DialogoRasgo } from './UsarRasgo';
 import { EditorHabilidad, ESTILO_TIPO, estiloTipo, textoBoton, useAccionesRasgo, useTirarRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';
@@ -104,7 +107,13 @@ export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
   );
 }
 
+/** Hasta aquí se pinta un rombo por uso; una reserva como Imposición de manos (hasta 100) va con botones. */
+const MAX_ROMBOS = 12;
+
 function Detalle({ p, x, hoja, onEditar }: { p: Personaje; x: HabilidadPj; hoja: Hoja; onEditar: () => void }) {
+  const { estado } = useCofre();
+  const [usando, setUsando] = useState(false);
+  const receta = recetaDe(estado, p, x);
   const bonos = useMemo(() => bonosDeHoja(hoja), [hoja]);
   const acciones = useAccionesRasgo(p, bonos);
   const tirar = useTirarRasgo();
@@ -130,7 +139,12 @@ function Detalle({ p, x, hoja, onEditar }: { p: Personaje; x: HabilidadPj; hoja:
             <span>{x.recarga ? `Vuelve con un ${x.recarga.toLowerCase()}` : 'No vuelve solo'}</span>
           </div>
           <span className="rg-rombos" role="group" aria-label={`Usos de ${x.nombre}: quedan ${quedan} de ${x.usosMax}`}>
-            {Array.from({ length: x.usosMax }, (_, i) => {
+            {x.usosMax > MAX_ROMBOS ? (
+              <span className="rg-ajuste">
+                <button type="button" className="ibtn" aria-label="Quitar un punto" title="Ajustar a mano: quitar un punto" disabled={quedan <= 0} onClick={() => acciones.gastar(x, -1)}><Icono d={UI.menos} /></button>
+                <button type="button" className="ibtn" aria-label="Devolver un punto" title="Ajustar a mano: devolver un punto" disabled={quedan >= x.usosMax} onClick={() => acciones.gastar(x, 1)}><Icono d={UI.mas} /></button>
+              </span>
+            ) : Array.from({ length: x.usosMax }, (_, i) => {
               const lleno = i < quedan;
               return (
                 <button
@@ -158,8 +172,16 @@ function Detalle({ p, x, hoja, onEditar }: { p: Personaje; x: HabilidadPj; hoja:
         </div>
       )}
 
+      {receta && <p className="rg-auto"><Icono d={UI.rayo} size={13} />La app lo resuelve sola: {receta.lema.charAt(0).toLowerCase()}{receta.lema.slice(1)}</p>}
+
+      {usando && receta && <DialogoRasgo p={p} h={x} receta={receta} onCerrar={() => setUsando(false)} />}
+
       <footer>
-        {x.usosMax != null && (
+        {receta ? (
+          <button type="button" className="rg-btn pri" disabled={quedanDe(x, receta) === 0} onClick={() => setUsando(true)}>
+            <Icono d={UI.rayo} size={15} />Usar
+          </button>
+        ) : x.usosMax != null && (
           <button type="button" className="rg-btn pri" disabled={quedan === 0} onClick={() => { if (acciones.gastar(x, -1)) acciones.enviar(x); }}>
             <Icono d={UI.rayo} size={15} />Usar
           </button>

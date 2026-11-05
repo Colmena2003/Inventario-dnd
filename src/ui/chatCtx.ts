@@ -3,7 +3,8 @@
 
 import { createContext, useContext } from 'react';
 
-export type PestanaChat = 'registro' | 'habilidades';
+/** `registro`: todo lo que pasa en la mesa; `chat`: solo los mensajes; `habilidades`: los rasgos a mano. */
+export type PestanaChat = 'registro' | 'chat' | 'habilidades';
 
 export type ApiChat = {
   abierto: boolean;
