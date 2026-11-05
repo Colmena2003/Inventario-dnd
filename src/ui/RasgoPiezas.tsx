@@ -1,0 +1,278 @@
+// Las piezas de un rasgo, las mismas en la pestaña de la ficha y en la del registro: la fila con sus tiradas a un clic,
+// la barra con los filtros por origen y el «+», las cajas de datos, los rombos de usos y el texto en su pergamino.
+
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { formulaLanzada, opcionesDe } from '../domain/conjuros';
+import { describirMod } from '../domain/describir';
+import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
+import { agotado, recetaDe } from '../domain/rasgosAuto';
+import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
+import { useCofre } from '../store/cofre';
+import { useAvisar } from './avisos';
+import { ESTILO_TIPO, estiloTipo, textoBoton, textoOpcion, useTirarRasgo, type AccionesRasgo } from './Habilidades';
+import { UI } from './iconos';
+import { CosteConIcono } from './IconoAccion';
+import { iconoDano, IconoLinea, LINEA } from './iconosFicha';
+import { DADOS } from './iconosJuego';
+import { DialogoLanzar } from './LanzarConjuro';
+import { BotonMenu } from './Menu';
+import type { useOrdenRasgos } from './ordenRasgos';
+import { Icono } from './piezas';
+import { DialogoRasgo } from './UsarRasgo';
+
+/** Sus tiradas tal como salen: un truco lleva los dados que le tocan por el nivel del personaje. */
+export const tiradasListas = (h: HabilidadPj, nivelPj: number): TiradaHab[] =>
+  tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
+
+const tieneSalvacion = (h: HabilidadPj) => mecanicaDe(h) === 'salvacion' && !!h.salvacion;
+
+/** Los botones de sus tiradas: un clic tira los dados 3D y deja la tarjeta en el registro. La salvación enseña su CD. */
+export function BotonesTirada({ p, h, bonos, acciones, nivelPj, grande }: {
+  p: Personaje; h: HabilidadPj; bonos: BonosConjuro; acciones: AccionesRasgo; nivelPj: number; grande?: boolean;
+}) {
+  const tirar = useTirarRasgo();
+  const tiradas = tiradasListas(h, nivelPj);
+  const salv = tieneSalvacion(h) ? h.salvacion : undefined;
+  if (!tiradas.length && !salv) return null;
+  const tam = grande ? 17 : 14;
+  return (
+    <>
+      {salv && (
+        <button
+          type="button" className="rs-tiro salvacion" title="Enseña en el registro la salvación, con su CD y los dados de su efecto"
+          onClick={() => acciones.enviar(h)}
+        >
+          <IconoLinea d={LINEA.escudo} size={tam} />{grande ? `Salvación de ${nombreCar(salv.car)}` : `Salv. ${salv.car.toUpperCase()}`} · CD {cdDe(h, bonos) ?? '?'}
+        </button>
+      )}
+      {tiradas.map((t, i) => (
+        <button key={i} type="button" className={`rs-tiro ${t.tipo}`} title={`Tirar: ${textoBoton(t, bonos)}`} onClick={() => tirar(p, h, t)}>
+          <Icono d={t.tipo === 'ataque' ? DADOS.d20 : DADOS.d6} size={tam} />{textoBoton(t, bonos, !grande)}
+        </button>
+      ))}
+    </>
+  );
+}
+
+const puedeUsarse = (h: HabilidadPj, conReceta: boolean) => !!h.conjuro || conReceta || h.usosMax != null;
+
+/** Usar o lanzar: abre el diálogo si la app lo resuelve; si no, gasta su uso o su espacio y lo enseña en el registro. */
+export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: HabilidadPj; acciones: AccionesRasgo; grande?: boolean }) {
+  const { estado } = useCofre();
+  const avisar = useAvisar();
+  const [lanzando, setLanzando] = useState(false);
+  const [usando, setUsando] = useState(false);
+  const receta = recetaDe(estado, p, h);
+  const clase = grande ? 'rs-usar grande' : 'rs-usar';
+  const dentro = (texto: string) => <><Icono d={UI.rayo} size={grande ? 17 : 15} />{grande && texto}</>;
+
+  if (h.conjuro) {
+    const opciones = opcionesDe(p, h);
+    const lanzar = (o: (typeof opciones)[number]) => acciones.lanzar(h, o);
+    let boton: ReactNode;
+    if (!opciones.length) {
+      boton = (
+        <button type="button" className={`${clase} apagado`} aria-disabled="true" title={h.conjuro.innato ? 'Sin usos' : `Sin espacios libres de nivel ${h.conjuro.nivel} o superior`} aria-label={`Lanzar ${h.nombre}: sin espacios`} onClick={() => avisar(h.conjuro!.innato ? `${h.nombre}: sin usos` : `${h.nombre}: no quedan espacios de nivel ${h.conjuro!.nivel} o superior`, true)}>
+          {dentro('Lanzar')}
+        </button>
+      );
+    } else if (acciones.automatico || h.conjuro.nivel === 0) {
+      boton = (
+        <button type="button" className={clase} title={h.conjuro.nivel === 0 ? 'Lanzar (un truco no gasta espacios)' : 'Lanzar: elige espacio y objetivos'} aria-label={`Lanzar ${h.nombre}`} onClick={() => (acciones.automatico ? setLanzando(true) : lanzar(opciones[0]))}>
+          {dentro('Lanzar')}
+        </button>
+      );
+    } else {
+      boton = (
+        <BotonMenu className={clase} etiqueta={`Lanzar ${h.nombre}`} lado="dcha" opciones={[{ titulo: 'Lanzar con' }, ...opciones.map((o) => ({ texto: textoOpcion(o), icono: UI.rayo, onClick: () => lanzar(o) }))]}>
+          {dentro('Lanzar')}
+        </BotonMenu>
+      );
+    }
+    return <>{boton}{lanzando && <DialogoLanzar p={p} h={h} onCerrar={() => setLanzando(false)} />}</>;
+  }
+  if (receta) {
+    return (
+      <>
+        <button type="button" className={clase} disabled={agotado(h, receta)} title={`Usar: ${receta.lema}`} aria-label={`Usar ${h.nombre}`} onClick={() => setUsando(true)}>{dentro('Usar')}</button>
+        {usando && <DialogoRasgo p={p} h={h} receta={receta} onCerrar={() => setUsando(false)} />}
+      </>
+    );
+  }
+  if (h.usosMax == null) return null;
+  return (
+    <button
+      type="button" className={clase} disabled={(h.usos ?? h.usosMax) === 0} title={`Gasta un uso y lo enseña en el registro${h.recarga ? ` · vuelve con un ${h.recarga.toLowerCase()}` : ''}`} aria-label={`Usar ${h.nombre}`}
+      onClick={() => { if (acciones.gastar(h, -1)) acciones.enviar(h); }}
+    >
+      {dentro('Usar')}
+    </button>
+  );
+}
+
+export function BotonOjo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo }) {
+  return (
+    <button type="button" className="rs-icono ojo" title="Enseñarlo en el registro de partida" aria-label={`Enviar ${h.nombre} al registro`} onClick={() => acciones.enviar(h)}>
+      <Icono d={UI.ojo} size={15} />
+    </button>
+  );
+}
+
+/** Una fila de la lista: se arrastra entera para ordenarla y sus tiradas salen a un clic sin abrirla. */
+export function FilaRasgo({ p, h, bonos, acciones, nivelPj, orden, activa, abierta, onActivar, ojo, children }: {
+  p: Personaje; h: HabilidadPj; bonos: BonosConjuro; acciones: AccionesRasgo; nivelPj: number; orden: ReturnType<typeof useOrdenRasgos>;
+  activa?: boolean; abierta?: boolean; onActivar: () => void; ojo?: boolean; children?: ReactNode;
+}) {
+  const est = estiloTipo(h.tipo);
+  const quedan = h.usos ?? h.usosMax;
+  const hayTiros = tiradasDe(h).length > 0 || tieneSalvacion(h);
+  return (
+    <li className={`rs-fila ${activa || abierta ? 'on' : ''}`} style={{ '--t': est.c } as CSSProperties} {...orden.fila(h.id)}>
+      <div className="rs-cab">
+        <button
+          type="button" className="rs-sel" onClick={onActivar} onKeyDown={(e) => orden.conTeclado(e, h.id)}
+          {...(abierta === undefined ? { 'aria-current': activa } : { 'aria-expanded': abierta })}
+        >
+          <span className="rs-tile" aria-hidden="true">{h.iconoUrl ? <img src={h.iconoUrl} alt="" loading="lazy" draggable={false} /> : <Icono d={est.d} size={18} />}</span>
+          <span className="rs-txt">
+            <b>{h.nombre}</b>
+            <small><span className="rs-tag">{nombreTipo(h.tipo)}</span>{h.coste && <span className="rs-coste"><CosteConIcono coste={h.coste} tam={14} /></span>}</small>
+          </span>
+        </button>
+        {h.usosMax != null && <span className={`rs-cuenta ${quedan === 0 ? 'cero' : ''}`} aria-label={`${quedan} de ${h.usosMax} usos`}>{quedan}<small>/{h.usosMax}</small></span>}
+        <span className="rs-acc" data-sin-arrastre>
+          <BotonUsar p={p} h={h} acciones={acciones} />
+          {ojo && <BotonOjo h={h} acciones={acciones} />}
+        </span>
+      </div>
+      {hayTiros && <div className="rs-tiros" data-sin-arrastre><BotonesTirada p={p} h={h} bonos={bonos} acciones={acciones} nivelPj={nivelPj} /></div>}
+      {children}
+    </li>
+  );
+}
+
+/** Arriba de la lista: un filtro por cada origen que tenga (con su color y su cuenta) y el «+» siempre a la derecha. */
+export function BarraRasgos({ lista, tipo, onTipo, onNuevo }: { lista: HabilidadPj[]; tipo: TipoHabilidadPj | null; onTipo: (t: TipoHabilidadPj | null) => void; onNuevo: () => void }) {
+  const tipos = TIPOS_HABILIDAD.filter((t) => lista.some((x) => (x.tipo ?? 'otro') === t.id));
+  return (
+    <div className="rs-barra">
+      {tipos.length > 1 && (
+        <div className="rs-filtros" role="group" aria-label="Filtrar por origen">
+          {tipos.map((t) => {
+            const n = lista.filter((x) => (x.tipo ?? 'otro') === t.id).length;
+            return (
+              <button
+                key={t.id} type="button" className={tipo === t.id ? 'on' : ''} aria-pressed={tipo === t.id} aria-label={`${t.texto}: ${n}`} title={`${t.texto} (${n})`} style={{ '--t': ESTILO_TIPO[t.id].c } as CSSProperties}
+                onClick={() => onTipo(tipo === t.id ? null : t.id)}
+              >
+                <Icono d={ESTILO_TIPO[t.id].d} size={13} /><small>{n}</small>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <button type="button" className="rs-mas" aria-label="Añadir un rasgo" title="Añadir un rasgo" onClick={onNuevo}><Icono d={UI.mas} size={14} /></button>
+    </div>
+  );
+}
+
+/** Hasta aquí se pinta un rombo por uso; una reserva como Imposición de manos (hasta 100) va con botones. */
+const MAX_ROMBOS = 12;
+
+function UsosRasgo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo }) {
+  if (h.usosMax == null) return null;
+  const quedan = h.usos ?? h.usosMax;
+  return (
+    <div className="rs-usos">
+      <div>
+        <b>{quedan}<small>/{h.usosMax}</small></b>
+        <span>{h.recarga ? `Vuelve con un ${h.recarga.toLowerCase()}` : 'No vuelve solo'}</span>
+      </div>
+      <span className="rs-rombos" role="group" aria-label={`Usos de ${h.nombre}: quedan ${quedan} de ${h.usosMax}`}>
+        {h.usosMax > MAX_ROMBOS ? (
+          <span className="rg-ajuste">
+            <button type="button" className="ibtn" aria-label="Quitar un punto" title="Ajustar a mano: quitar un punto" disabled={quedan <= 0} onClick={() => acciones.gastar(h, -1)}><Icono d={UI.menos} /></button>
+            <button type="button" className="ibtn" aria-label="Devolver un punto" title="Ajustar a mano: devolver un punto" disabled={quedan >= h.usosMax} onClick={() => acciones.gastar(h, 1)}><Icono d={UI.mas} /></button>
+          </span>
+        ) : Array.from({ length: h.usosMax }, (_, i) => {
+          const lleno = i < quedan;
+          return (
+            <button
+              key={i} type="button" className={lleno ? 'lleno' : ''} title={lleno ? 'Gastar un uso' : 'Recuperar un uso'} aria-label={lleno ? 'Gastar un uso' : 'Recuperar un uso'}
+              onClick={() => acciones.gastar(h, lleno ? -1 : 1)}
+            />
+          );
+        })}
+      </span>
+    </div>
+  );
+}
+
+/** Lo que cambia en la hoja: las resistencias con el color de su daño, como en Datos. */
+function PildoraMod({ m }: { m: Modificador }) {
+  const texto = describirMod(m);
+  if (/resistencia|inmun|vulnerab/i.test(texto)) {
+    const { d, tipo } = iconoDano(texto);
+    return <span className={`fx-chip fx-dano dano-${tipo}`}><IconoLinea d={d} className="fx-chip-ic" />{texto}</span>;
+  }
+  return <span className="fx-chip fx-efecto"><IconoLinea d={LINEA.chispa} className="fx-chip-ic" />{texto}</span>;
+}
+
+/** El detalle: datos en cajas, salvación, usos, el texto en pergamino y lo que cambia en la hoja. `zona` son las tiradas. */
+export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
+  p: Personaje; h: HabilidadPj; bonos: BonosConjuro; acciones: AccionesRasgo; zona?: boolean; nivelPj: number; pie?: ReactNode;
+}) {
+  const { estado } = useCofre();
+  const receta = recetaDe(estado, p, h);
+  const est = estiloTipo(h.tipo);
+  const tiradas = tiradasListas(h, nivelPj);
+  const salv = tieneSalvacion(h) ? h.salvacion : undefined;
+  const cd = cdDe(h, bonos);
+  const c = h.conjuro;
+  const conZona = zona && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
+  return (
+    <>
+      <div className="rs-cajas">
+        <div className="rs-caja"><small>Tipo de acción</small><b>{h.coste ? <CosteConIcono coste={h.coste} tam={19} /> : h.usosMax != null ? 'Cuando quieras' : 'Pasivo'}</b></div>
+        <div className="rs-caja origen"><small>Origen</small><b><Icono d={est.d} size={15} />{nombreTipo(h.tipo)}</b></div>
+        {c && <div className="rs-caja"><small>{c.nivel ? `Nivel ${c.nivel}` : 'Truco'}</small><b>{c.escuela ?? 'Conjuro'}</b></div>}
+        {c?.alcance && <div className="rs-caja"><small>Alcance</small><b>{c.alcance}</b></div>}
+        {salv && <div className="rs-caja salvacion"><small>Salvación de {nombreCar(salv.car)}</small><b className="cifra">CD {cd ?? '?'}</b></div>}
+        {tiradas.length > 0 && <div className="rs-caja dados"><small>Dados</small><b className="cifra">{tiradas.map((t) => t.formula).join(' · ')}</b></div>}
+      </div>
+
+      {conZona && (
+        <section className="rs-zona" aria-label="Tiradas" data-sin-arrastre>
+          <h4>Tiradas</h4>
+          <div>
+            <BotonUsar p={p} h={h} acciones={acciones} grande />
+            <BotonesTirada p={p} h={h} bonos={bonos} acciones={acciones} nivelPj={nivelPj} grande />
+          </div>
+        </section>
+      )}
+
+      <UsosRasgo h={h} acciones={acciones} />
+
+      {salv && (salv.alFallar || salv.exito) && (
+        <div className="rs-salv">
+          {salv.alFallar && <p><b>Si la falla:</b> {salv.alFallar}</p>}
+          {salv.exito && <p><b>Si la supera:</b> {salv.exito}</p>}
+        </div>
+      )}
+
+      <div className="rs-pergamino">
+        {h.descripcion ? <p>{h.descripcion}</p> : <p className="vacio">Sin descripción. Pulsa el lápiz para escribir qué hace.</p>}
+      </div>
+
+      {!!h.modificadores?.length && (
+        <div className="rs-mods">
+          <h4>Lo que cambia en la hoja</h4>
+          <div className="fx-chips">{h.modificadores.map((m, i) => <PildoraMod key={i} m={m} />)}</div>
+        </div>
+      )}
+
+      {receta && <p className="rg-auto"><Icono d={UI.rayo} size={13} />La app lo resuelve sola: {receta.lema.charAt(0).toLowerCase()}{receta.lema.slice(1)}</p>}
+      {pie}
+    </>
+  );
+}

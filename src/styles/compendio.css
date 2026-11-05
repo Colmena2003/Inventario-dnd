@@ -141,9 +141,6 @@
 .ficha-emblema svg { width: 62%; height: 62%; }
 
 /* Rasgos con icono del compendio y conjuros */
-.hab-ic img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.hab-mods { display: flex; flex-wrap: wrap; gap: 5px; font: 13px var(--f-datos); }
-.hab-mods .cond { padding: 2px 8px; }
 
 /* Selector de iconos: el principal abre sus variantes */
 .ed-imagen-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -158,4 +155,3 @@
 .sub-icono img { width: 100%; height: 100%; object-fit: contain; }
 .sub-icono svg { width: 70%; height: 70%; }
 .sub-iconos .vacio { font-size: 14px; }
-.hab-ic { overflow: hidden; }

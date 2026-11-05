@@ -171,6 +171,7 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
               const v = h.car[k].total, m = h.mod[k];
               return (
                 <div key={k} aria-label={`${t} ${v}, modificador ${conSigno(m)}`} title={desglose(h.car[k])}>
+                  <EscudeteAtributo />
                   <span>{t}</span>
                   <b className={claseCambio(h.car[k])}>{v}</b>
                   <em className={m < 0 ? 'neg' : ''}>{conSigno(m)}</em>
@@ -195,6 +196,22 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
         </div>
       </div>
     </>
+  );
+}
+
+/** El escudo de fondo de un atributo: se estira con su caja y el filo no engorda (ficha.css). */
+function EscudeteAtributo() {
+  return (
+    <svg className="fx-escudete" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="fx-relleno-escudo" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--fx-cuero-alto)" />
+          <stop offset="1" stopColor="var(--fx-foso)" />
+        </linearGradient>
+      </defs>
+      <path d="M2 4 Q26 9 50 2 Q74 9 98 4 L98 82 Q98 108 50 128 Q2 108 2 82 Z" />
+      <path d="M7 9 Q28 13 50 7 Q72 13 93 9 L93 81 Q93 103 50 122 Q7 103 7 81 Z" />
+    </svg>
   );
 }
 

@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-05d',
+    titulo: 'Rasgos renovados y una ficha de pergamino y cuero',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Ordena tus rasgos arrastrándolos con el ratón para dejar arriba los que más usas. El orden es el mismo en la ficha y en el registro, y lo ve toda la mesa. Con el teclado: Alt+↑ o Alt+↓ sobre la fila.' },
+      { tipo: 'nuevo', texto: 'Cada rasgo lleva el color de su origen en el borde, el icono y la etiqueta: verde para raza, oro para clase, naranja para subclase, azul para dote, turquesa para origen, violeta para conjuro y rosa para homebrew.' },
+      { tipo: 'nuevo', texto: 'Tira con un solo clic desde la lista, en la ficha y en el registro: ataque, daño, curación o dados especiales salen en 3D y dejan su tarjeta. Las salvaciones se enseñan en el registro con su CD y los dados de su efecto.' },
+      { tipo: 'cambio', texto: 'El detalle de un rasgo se ve de un vistazo: tipo de acción, origen, CD y dados en cajas, una zona para las tiradas, usos con rombos que se pulsan y el texto en un pergamino. En el registro, las tarjetas se despliegan al pulsarlas con esa misma estética.' },
+      { tipo: 'cambio', texto: 'Las pestañas Datos, Conjuros y Rasgos de la ficha tienen ahora aire de libro medieval: cuero y oro grabado, atributos en escudos, números en letra de libro y espacios de conjuro como gemas.' },
+      { tipo: 'cambio', texto: 'Añadir un rasgo es ahora un «+» fijo arriba a la derecha, y los filtros por origen son pequeños iconos de color con su cuenta.' },
+      { tipo: 'quitado', texto: 'Quitados el buscador y «Desplegar todo» de los rasgos, y las flechas de la izquierda de cada fila. Las flechas de subir y bajar siguen dentro del editor del rasgo, para quien juegue en pantalla táctil.' },
+    ],
+  },
+  {
     id: '2026-11-05c',
     titulo: 'Crea tus propios hechizos y tira el daño cuando toca',
     cambios: [

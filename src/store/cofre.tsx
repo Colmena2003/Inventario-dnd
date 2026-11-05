@@ -24,7 +24,7 @@ import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, type QueHacerContenido, repararContenedores, reservarPara,
   vaciarBolsa as vaciarRegla,
 } from '../domain/contenedores';
-import { borrarHabilidad, guardarHabilidad, moverHabilidad, usarHabilidad } from '../domain/habilidades';
+import { borrarHabilidad, colocarHabilidad, guardarHabilidad, usarHabilidad } from '../domain/habilidades';
 import { cancelarPeticion, pedirObjeto, resolverPeticion } from '../domain/peticiones';
 import { sumarTirada, sumarUso } from '../domain/records';
 import { actorDe, motivoSinPermiso, rolValido, soloMirar, type Rol } from '../domain/roles';
@@ -230,7 +230,7 @@ interface Cofre {
   // ── Habilidades de la ficha ──
   guardarHabilidad: (personajeId: string, h: HabilidadPj) => string | null;
   borrarHabilidad: (personajeId: string, id: string) => void;
-  moverHabilidad: (personajeId: string, id: string, delta: -1 | 1) => void;
+  colocarHabilidad: (personajeId: string, id: string, destinoId: string, lado: 'antes' | 'despues') => void;
   usarHabilidad: (personajeId: string, id: string, delta: number) => string | null;
   // ── Compendio ──
   /** Añade una ficha del compendio a un personaje. Devuelve el motivo si no se puede. */
@@ -887,7 +887,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, cambiar, sinPermiso]);
   const borrarHab = useCallback((personajeId: string, id: string) => { if (!negar({ personajeId })) cambiar((e) => borrarHabilidad(e, personajeId, id)); }, [cambiar, negar]);
-  const moverHab = useCallback((personajeId: string, id: string, delta: -1 | 1) => { if (!negar({ personajeId })) cambiar((e) => moverHabilidad(e, personajeId, id, delta)); }, [cambiar, negar]);
+  const colocarHab = useCallback((personajeId: string, id: string, destinoId: string, lado: 'antes' | 'despues') => { if (!negar({ personajeId })) cambiar((e) => colocarHabilidad(e, personajeId, id, destinoId, lado)); }, [cambiar, negar]);
   const usarHab = useCallback((personajeId: string, id: string, delta: number) => {
     const sin = sinPermiso({ personajeId });
     if (sin) return sin;
@@ -1013,14 +1013,14 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
-      guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
+      guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, colocarHabilidad: colocarHab, usarHabilidad: usarHab,
       anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, colocarHab, usarHab, anadirComp, lanzar, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { borrarHabilidad, guardarHabilidad, moverHabilidad, prepararTiradaHab, tarjetaDe, usarHabilidad, validarHabilidad } from './habilidades';
+import { borrarHabilidad, colocarHabilidad, guardarHabilidad, prepararTiradaHab, tarjetaDe, usarHabilidad, validarHabilidad } from './habilidades';
 import { migrar } from './objetos';
 import { anotar, crearEntrada, lineasChat, MENSAJE_MAX, parsearComando, REGISTRO_MAX, respuestas } from './registro';
 import { aplicarRecarga, prepararRecarga } from './uso';
@@ -98,13 +98,25 @@ describe('rasgos y habilidades', () => {
     const n = hs().length;
     expect(hs()[n - 2]).toMatchObject({ nombre: 'Bola de fuego', salvacion: { car: 'des', cd: 15 } });
     expect(hs()[n - 1].usos).toBe(1);
-    e = moverHabilidad(e, pj.id, 'h2', -1);
+    e = colocarHabilidad(e, pj.id, 'h2', 'h1', 'antes');
     expect(hs()[n - 2].id).toBe('h2');
     e = guardarHabilidad(e, pj.id, { ...hs()[n - 1], mecanica: 'texto' });
     expect(hs()[n - 1].tiradas).toBeUndefined();
     expect(hs()[n - 1].salvacion).toBeUndefined();
     e = borrarHabilidad(e, pj.id, 'h1');
     expect(hs()).toHaveLength(n - 1);
+  });
+
+  it('coloca un rasgo respecto a otro sin revolver lo que la lista no enseña', () => {
+    const conLista = (...ids: string[]) => ({ ...base, personajes: [{ ...pj, habilidades: ids.map((id) => ({ id, nombre: id })) }] });
+    const orden = (e: typeof base) => e.personajes[0].habilidades!.map((h) => h.id);
+    expect(orden(colocarHabilidad(conLista('a', 'b', 'c', 'd'), pj.id, 'd', 'a', 'antes'))).toEqual(['d', 'a', 'b', 'c']);
+    expect(orden(colocarHabilidad(conLista('a', 'b', 'c', 'd'), pj.id, 'a', 'c', 'despues'))).toEqual(['b', 'c', 'a', 'd']);
+    // La ficha no enseña el conjuro: subir «c» por encima de «a» lo deja donde estaba respecto a «a» y «b»
+    expect(orden(colocarHabilidad(conLista('a', 'conjuro', 'b', 'c'), pj.id, 'c', 'a', 'antes'))).toEqual(['c', 'a', 'conjuro', 'b']);
+    // Sobre sí mismo o sin destino, nada cambia
+    expect(orden(colocarHabilidad(conLista('a', 'b'), pj.id, 'a', 'a', 'antes'))).toEqual(['a', 'b']);
+    expect(orden(colocarHabilidad(conLista('a', 'b'), pj.id, 'a', 'x', 'antes'))).toEqual(['a', 'b']);
   });
 
   it('valida tiradas, salvación y usos', () => {

@@ -1,20 +1,16 @@
-// Rasgos y habilidades de un personaje (raza, clase, subclase, dote, origen, conjuros, homebrew) en un solo
-// apartado. Cada uno se pliega a una línea con su nombre y su tipo; el ojo lo manda al registro como tarjeta
-// (con su salvación o sus botones de tirada) y el dado tira directamente. Lo plegado o desplegado lo recuerda
-// cada navegador.
+// Lo común de los rasgos y habilidades de un personaje: el color de cada origen, tirarlos, usarlos y su editor. Las
+// listas están en FichaRasgos.tsx (la ficha) y ListaRasgos.tsx (el registro), con las piezas de RasgoPiezas.tsx.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { esConjuro, formulaLanzada, opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { formulaLanzada, type OpcionLanzamiento } from '../domain/conjuros';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
-import { describirMod } from '../domain/describir';
 import {
-  CARACTERISTICAS_SALV, cdDe, COSTES, MECANICAS, mecanicaDe, nombreCar, nombreTipo, nombreTirada, prepararTiradaHab, siguienteAtaque,
+  CARACTERISTICAS_SALV, COSTES, MECANICAS, mecanicaDe, nombreTirada, prepararTiradaHab, siguienteAtaque,
   tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
 } from '../domain/habilidades';
 import { usa } from '../domain/herramientas';
 import { hoja } from '../domain/hoja';
 import { bonosDeHoja, efectoLanzado } from '../domain/lanzamiento';
-import { recetaDe } from '../domain/rasgosAuto';
 import { DESCRIPCION_MAX } from '../domain/registro';
 import { nivelTotal, primerNombre } from '../domain/reglas';
 import type { Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, TarjetaHabilidad, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -22,23 +18,18 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
 import { ICONOS, UI } from './iconos';
-import { DADOS } from './iconosJuego';
-import { CosteConIcono } from './IconoAccion';
 import { EditorConjuro } from './EditorConjuro';
-import { DialogoLanzar } from './LanzarConjuro';
-import { DialogoRasgo } from './UsarRasgo';
-import { BotonMenu } from './Menu';
 import { Icono } from './piezas';
 
-/** Icono y color de cada tipo: se reconocen de un vistazo en la ficha y en el registro. */
+/** Icono y color de cada origen, como esmaltes de un blasón: se reconocen de un vistazo en la ficha y en el registro. */
 export const ESTILO_TIPO: Record<TipoHabilidadPj, { d: string; c: string }> = {
-  raza: { d: UI.persona, c: '#9cc95e' },
+  raza: { d: UI.persona, c: '#8fc25a' },
   clase: { d: ICONOS.sword, c: '#e2c27a' },
-  subclase: { d: UI.estrella, c: '#f0a84a' },
-  dote: { d: UI.mano, c: '#8fc3ff' },
-  origen: { d: ICONOS.book, c: '#c9b88f' },
-  conjuro: { d: UI.rayo, c: '#b874ff' },
-  homebrew: { d: UI.engranaje, c: '#d877b0' },
+  subclase: { d: UI.estrella, c: '#ea8a3e' },
+  dote: { d: UI.mano, c: '#6fa9e6' },
+  origen: { d: ICONOS.book, c: '#4fb8a8' },
+  conjuro: { d: UI.rayo, c: '#a98bf0' },
+  homebrew: { d: UI.engranaje, c: '#dd6c94' },
   otro: { d: UI.ojo, c: '#a9adb3' },
 };
 export const estiloTipo = (t?: string) => ESTILO_TIPO[(t && t in ESTILO_TIPO ? t : 'otro') as TipoHabilidadPj];
@@ -46,31 +37,6 @@ export const estiloTipo = (t?: string) => ESTILO_TIPO[(t && t in ESTILO_TIPO ? t
 /** Ataque y CD de conjuros del personaje, para las tiradas y salvaciones que los usan. */
 export function bonosDe(e: Estado, p: Personaje | undefined): BonosConjuro {
   return bonosDeHoja(p ? hoja(e, p) : null);
-}
-
-const CLAVE_ABIERTAS = 'cofre:habilidades-abiertas';
-function leerAbiertas(): Set<string> {
-  try { return new Set(JSON.parse(localStorage.getItem(CLAVE_ABIERTAS) ?? '[]') as string[]); } catch { return new Set(); }
-}
-function guardarAbiertas(s: Set<string>) {
-  try { localStorage.setItem(CLAVE_ABIERTAS, JSON.stringify([...s].slice(-300))); } catch { /* solo se pierde al recargar */ }
-}
-
-/** Plegados o desplegados, compartido por todas las listas de este navegador (ficha y panel del registro). */
-function useAbiertas() {
-  const [abiertas, setAbiertas] = useState(leerAbiertas);
-  useEffect(() => {
-    const f = () => setAbiertas(leerAbiertas());
-    window.addEventListener('cofre:habilidades', f);
-    return () => window.removeEventListener('cofre:habilidades', f);
-  }, []);
-  const fijar = useCallback((ids: string[], abrir: boolean) => {
-    const s = leerAbiertas();
-    for (const id of ids) { if (abrir) s.add(id); else s.delete(id); }
-    guardarAbiertas(s);
-    window.dispatchEvent(new Event('cofre:habilidades'));
-  }, []);
-  return { abiertas, fijar };
 }
 
 /**
@@ -94,76 +60,14 @@ export function useTirarRasgo() {
 export const textoOpcion = (o: OpcionLanzamiento) => (o.ritual ? 'Como ritual, sin espacio (+10 min)' : o.innato ? `Innato${Number.isFinite(o.libres) ? ` (${o.libres})` : ', a voluntad'}`
   : o.pacto ? `Magia del pacto, nivel ${o.nivel} (${o.libres})` : `Espacio de nivel ${o.nivel} (${o.libres})`);
 
-/** «Tirar ataque +7», «Tirar 8d6 fuego»: lo que pone el botón de una tirada. */
-export function textoBoton(t: TiradaHab, bonos: BonosConjuro) {
+/** «Ataque 1d20+7», «Daño 8d6 fuego»: lo que pone el botón de una tirada. `corto` deja el tipo de daño para la ayuda. */
+export function textoBoton(t: TiradaHab, bonos: BonosConjuro, corto = false) {
   if (t.tipo === 'ataque') {
     const extra = t.bonoConjuros && bonos.ataque != null ? ` (${bonos.ataque >= 0 ? '+' : '−'}${Math.abs(bonos.ataque)})` : '';
     return `Ataque ${t.formula}${extra}`;
   }
   const conMod = t.modConjuros ? `${t.formula}${bonos.mod != null ? `${bonos.mod >= 0 ? '+' : '−'}${Math.abs(bonos.mod)}` : '+mod.'}` : t.formula;
-  return `${t.tipo === 'otra' ? '' : `${nombreTirada(t.tipo)} `}${conMod}${t.etiqueta ? ` ${t.etiqueta}` : ''}`;
-}
-
-export function ListaHabilidades({ p, compacta = false }: { p: Personaje; compacta?: boolean }) {
-  const { estado } = useCofre();
-  // La hoja se calcula una vez por lista: con muchos conjuros, hacerlo en cada fila se nota
-  const bonos = useMemo(() => bonosDe(estado, p), [estado, p]);
-  const lista = p.habilidades ?? [];
-  const { abiertas, fijar } = useAbiertas();
-  const [editando, setEditando] = useState<string | null>(null);
-  const [q, setQ] = useState('');
-  const [tipo, setTipo] = useState<TipoHabilidadPj | null>(null);
-  const texto = q.trim().toLocaleLowerCase('es');
-  const visibles = lista
-    .filter((h) => !tipo || (h.tipo ?? 'otro') === tipo)
-    .filter((h) => !texto || `${h.nombre} ${h.descripcion ?? ''} ${h.coste ?? ''}`.toLocaleLowerCase('es').includes(texto));
-  const todasAbiertas = lista.length > 0 && lista.every((h) => abiertas.has(h.id));
-  const tipos = TIPOS_HABILIDAD.filter((t) => lista.some((h) => (h.tipo ?? 'otro') === t.id));
-  const enEdicion = lista.find((h) => h.id === editando);
-  const enEdicionConjuro = enEdicion && esConjuro(enEdicion) ? enEdicion : undefined;
-
-  return (
-    <div className={`habilidades ${compacta ? 'compacta' : ''}`}>
-      <div className="hab-cab">
-        {!compacta && <h3 className="titulo-sec">Rasgos y habilidades</h3>}
-        <div className="hab-herr">
-          {lista.length > 4 && (
-            <label className="hab-buscar">
-              <Icono d={UI.lupa} size={13} />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar rasgo o habilidad" />
-            </label>
-          )}
-          {lista.length > 1 && (
-            <button type="button" className="hab-mini" onClick={() => fijar(lista.map((h) => h.id), !todasAbiertas)}>
-              {todasAbiertas ? 'Plegar todo' : 'Desplegar todo'}
-            </button>
-          )}
-          <button type="button" className="hab-mini on" onClick={() => setEditando('nueva')}><Icono d={UI.mas} size={12} />Añadir</button>
-        </div>
-        {tipos.length > 1 && (
-          <div className="hab-tipos" role="group" aria-label="Filtrar por tipo">
-            <button type="button" className={`hab-tipo ${!tipo ? 'on' : ''}`} onClick={() => setTipo(null)}>Todos</button>
-            {tipos.map((t) => (
-              <button key={t.id} type="button" className={`hab-tipo ${tipo === t.id ? 'on' : ''}`} style={{ '--t': ESTILO_TIPO[t.id].c } as CSSProperties} onClick={() => setTipo(tipo === t.id ? null : t.id)}>
-                {t.texto}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {editando === 'nueva' && <EditorHabilidad p={p} onHecho={(id) => { setEditando(null); if (id) fijar([id], true); }} />}
-      {enEdicionConjuro && <EditorConjuro p={p} h={enEdicionConjuro} onHecho={() => setEditando(null)} />}
-      <ul className="hab-lista">
-        {visibles.map((h) => (editando === h.id && !esConjuro(h)
-          ? <li key={h.id}><EditorHabilidad p={p} h={h} onHecho={() => setEditando(null)} primera={lista[0]?.id === h.id} ultima={lista[lista.length - 1]?.id === h.id} /></li>
-          : <FilaHabilidad key={h.id} p={p} h={h} bonos={bonos} abierta={abiertas.has(h.id)} onAbrir={(x) => fijar([h.id], x)} onEditar={() => { setEditando(h.id); fijar([h.id], true); }} />))}
-        {!lista.length && editando !== 'nueva' && (
-          <li className="hab-vacia">Sin rasgos ni habilidades. Añade los de raza, clase, dotes o conjuros con su texto completo; con el ojo se enseñan en el registro.</li>
-        )}
-        {lista.length > 0 && !visibles.length && <li className="hab-vacia">Nada coincide</li>}
-      </ul>
-    </div>
-  );
+  return `${t.tipo === 'otra' ? '' : `${nombreTirada(t.tipo)} `}${conMod}${t.etiqueta && (!corto || t.tipo === 'otra') ? ` ${t.etiqueta}` : ''}`;
 }
 
 /** Lo que se puede hacer con un rasgo de ese personaje: lo comparten la lista, los conjuros y los rasgos de la ficha. */
@@ -204,128 +108,12 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
   return { enviar, gastar, lanzar, ponerEfecto, automatico: usa(estado, 'lanzamientos') };
 }
 
-function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
-  p: Personaje; h: HabilidadPj; bonos: BonosConjuro; abierta: boolean; onAbrir: (abrir: boolean) => void; onEditar: () => void;
-}) {
-  const { estado } = useCofre();
-  const [lanzando, setLanzando] = useState(false);
-  const [usando, setUsando] = useState(false);
-  const receta = recetaDe(estado, p, h);
-  const acciones = useAccionesRasgo(p, bonos);
-  const automatico = acciones.automatico;
-  const avisar = useAvisar();
-  const tirar = useTirarRasgo();
-  const quedan = h.usos ?? h.usosMax;
-  const est = estiloTipo(h.tipo);
-  // Un truco tira los dados que le tocan por el nivel del personaje, también desde la fila
-  const nivelPj = nivelTotal(p);
-  const tiradas = tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
-  const mecanica = mecanicaDe(h);
-  const cd = cdDe(h, bonos);
-
-  const enviar = () => acciones.enviar(h);
-  const gastar = (delta: number) => { acciones.gastar(h, delta); };
-  const lanzar = (o: OpcionLanzamiento) => acciones.lanzar(h, o);
-  const opciones = h.conjuro ? opcionesDe(p, h) : [];
-
-  return (
-    <li className={`hab ${abierta ? 'abierta' : ''}`} style={{ '--t': est.c } as CSSProperties}>
-      <div className="hab-fila">
-        <button type="button" className="hab-plegar" aria-expanded={abierta} aria-label={abierta ? `Plegar ${h.nombre}` : `Desplegar ${h.nombre}`} title={abierta ? 'Plegar' : 'Desplegar'} onClick={() => onAbrir(!abierta)}>
-          <Icono d={UI.flecha} size={12} />
-        </button>
-        <span className="hab-ic" aria-hidden="true">{h.iconoUrl ? <img src={h.iconoUrl} alt="" loading="lazy" /> : <Icono d={est.d} size={13} />}</span>
-        <button type="button" className="hab-nombre" onClick={() => onAbrir(!abierta)} title={h.descripcion ? h.descripcion.slice(0, 300) : h.nombre}>
-          <span>{h.nombre}</span>
-          <small className="hab-etiqueta">{nombreTipo(h.tipo)}</small>
-        </button>
-        {h.usosMax != null && (
-          <button
-            type="button" className={`hab-usos ${quedan === 0 ? 'agotado' : ''}`} onClick={() => gastar(-1)} onContextMenu={(e) => { e.preventDefault(); gastar(1); }}
-            title={`Clic: gasta un uso · clic derecho: lo devuelve${h.recarga ? ` · vuelve con un ${h.recarga.toLowerCase()}` : ''}`}
-            aria-label={`${h.nombre}: ${quedan} de ${h.usosMax} usos`}
-          >
-            {quedan}/{h.usosMax}
-          </button>
-        )}
-        {h.conjuro && (h.conjuro.nivel === 0 && opciones.length > 0 ? (
-          <button type="button" className="hab-btn" title="Lanzar (un truco no gasta espacios)" aria-label={`Lanzar ${h.nombre}`} onClick={() => (automatico ? setLanzando(true) : lanzar(opciones[0]))}>
-            <Icono d={UI.rayo} size={15} />
-          </button>
-        ) : opciones.length > 0 && automatico ? (
-          <button type="button" className="hab-btn" title="Lanzar: elige espacio y objetivos" aria-label={`Lanzar ${h.nombre}`} onClick={() => setLanzando(true)}>
-            <Icono d={UI.rayo} size={15} />
-          </button>
-        ) : !opciones.length ? (
-          <button type="button" className="hab-btn" aria-disabled="true" title={h.conjuro.innato ? 'Sin usos' : `Sin espacios libres de nivel ${h.conjuro.nivel} o superior`} aria-label={`Lanzar ${h.nombre}: sin espacios`} onClick={() => avisar(h.conjuro!.innato ? `${h.nombre}: sin usos` : `${h.nombre}: no quedan espacios de nivel ${h.conjuro!.nivel} o superior`, true)}>
-            <Icono d={UI.rayo} size={15} style={{ opacity: 0.35 }} />
-          </button>
-        ) : (
-          <BotonMenu
-            className="hab-btn" etiqueta={`Lanzar ${h.nombre}`} lado="dcha"
-            opciones={[{ titulo: 'Lanzar con' }, ...opciones.map((o) => ({
-              texto: textoOpcion(o), icono: UI.rayo, onClick: () => lanzar(o),
-            }))]}
-          >
-            <Icono d={UI.rayo} size={15} />
-          </BotonMenu>
-        ))}
-        {receta && (
-          <button type="button" className="hab-btn" title={`Usar: ${receta.lema}`} aria-label={`Usar ${h.nombre}`} onClick={() => setUsando(true)}>
-            <Icono d={UI.rayo} size={15} />
-          </button>
-        )}
-        {usando && receta && <DialogoRasgo p={p} h={h} receta={receta} onCerrar={() => setUsando(false)} />}
-        {tiradas.length > 0 && (
-          <button type="button" className="hab-btn" title={`Tirar: ${textoBoton(tiradas[0], bonos)}`} aria-label={`Tirar ${h.nombre}`} onClick={() => tirar(p, h, tiradas[0])}>
-            <Icono d={DADOS.d20} size={15} />
-          </button>
-        )}
-        <button type="button" className="hab-btn ojo" title="Enseñarlo en el registro de partida" aria-label={`Enviar ${h.nombre} al registro`} onClick={enviar}>
-          <Icono d={UI.ojo} size={15} />
-        </button>
-      </div>
-      {abierta && (
-        <div className="hab-cuerpo">
-          {(h.coste || mecanica === 'salvacion') && (
-            <div className="hab-meta">
-              {h.coste && <span><CosteConIcono coste={h.coste} /></span>}
-              {mecanica === 'salvacion' && h.salvacion && <span className="salv">Salvación de {nombreCar(h.salvacion.car)} · CD {cd ?? '?'}{h.salvacion.exito ? ` · si la supera: ${h.salvacion.exito}` : ''}</span>}
-            </div>
-          )}
-          {h.descripcion ? <p className="hab-texto">{h.descripcion}</p> : <p className="hab-texto vacio">Sin descripción.</p>}
-          {!!h.modificadores?.length && (
-            <div className="hab-mods" aria-label="Lo que cambia en la hoja">
-              {h.modificadores.map((m, i) => <span key={i} className="cond buena">{describirMod(m)}</span>)}
-            </div>
-          )}
-          <div className="hab-pie">
-            {h.conjuro?.efecto && !automatico && (
-              <button
-                type="button" className="hab-mini" title="Pone su efecto temporal sobre este personaje"
-                onClick={() => acciones.ponerEfecto(h)}
-              >
-                <Icono d={UI.estrella} size={12} />Ponerme el efecto
-              </button>
-            )}
-            {tiradas.map((t, i) => (
-              <button key={i} type="button" className="hab-mini dado" onClick={() => tirar(p, h, t)}><Icono d={DADOS.d20} size={12} />{textoBoton(t, bonos)}</button>
-            ))}
-            {h.recarga && <span>Vuelve con un {h.recarga.toLowerCase()}</span>}
-            <span style={{ flex: 1 }} />
-            <button type="button" className="hab-mini" onClick={onEditar}><Icono d={UI.lapiz} size={12} />Editar</button>
-          </div>
-        </div>
-      )}
-      {lanzando && <DialogoLanzar p={p} h={h} onCerrar={() => setLanzando(false)} />}
-    </li>
-  );
-}
+export type AccionesRasgo = ReturnType<typeof useAccionesRasgo>;
 
 const RECARGAS = ['', 'Descanso corto', 'Descanso largo'];
 
-export function EditorHabilidad({ p, h, onHecho, primera, ultima }: { p: Personaje; h?: HabilidadPj; onHecho: (id?: string) => void; primera?: boolean; ultima?: boolean }) {
-  const { estado, guardarHabilidad, borrarHabilidad, moverHabilidad } = useCofre();
+export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: HabilidadPj; onHecho: (id?: string) => void; vecinos?: { arriba?: string; abajo?: string } }) {
+  const { estado, guardarHabilidad, borrarHabilidad, colocarHabilidad } = useCofre();
   const [b, setB] = useState<HabilidadPj>(() => (h ? { ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) } : { id: '', nombre: '', tipo: 'clase', mecanica: 'texto' }));
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
@@ -468,8 +256,8 @@ export function EditorHabilidad({ p, h, onHecho, primera, ultima }: { p: Persona
         ) : (
           <>
             <button type="button" className="hab-mini peligro" onClick={() => setBorrar(true)}><Icono d={UI.papelera} size={12} />Borrar</button>
-            <button type="button" className="hab-mini" disabled={primera} title="Subir" onClick={() => moverHabilidad(p.id, h.id, -1)}>↑</button>
-            <button type="button" className="hab-mini" disabled={ultima} title="Bajar" onClick={() => moverHabilidad(p.id, h.id, 1)}>↓</button>
+            <button type="button" className="hab-mini" disabled={!vecinos?.arriba} title="Subir" onClick={() => colocarHabilidad(p.id, h.id, vecinos!.arriba!, 'antes')}>↑</button>
+            <button type="button" className="hab-mini" disabled={!vecinos?.abajo} title="Bajar" onClick={() => colocarHabilidad(p.id, h.id, vecinos!.abajo!, 'despues')}>↓</button>
           </>
         ))}
         <span style={{ flex: 1 }} />

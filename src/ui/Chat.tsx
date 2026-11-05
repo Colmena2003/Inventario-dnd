@@ -15,7 +15,8 @@ import type { Caracteristica, EntradaRegistro, Estado, Personaje } from '../doma
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { CtxChat, useChat, type ApiChat, type PestanaChat } from './chatCtx';
-import { bonosDe, estiloTipo, ListaHabilidades, textoBoton, useTirarRasgo } from './Habilidades';
+import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
+import { ListaRasgos } from './ListaRasgos';
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { BotonMenu, type OpcionMenu } from './Menu';
@@ -549,7 +550,7 @@ function PestanaHabilidades() {
           </button>
         ))}
       </div>
-      <ListaHabilidades p={elegido} compacta />
+      <ListaRasgos key={elegido.id} p={elegido} />
     </div>
   );
 }

@@ -146,14 +146,18 @@ export function borrarHabilidad(e: Estado, pjId: string, id: string): Estado {
   };
 }
 
-/** Sube (−1) o baja (+1) uno en la lista. */
-export function moverHabilidad(e: Estado, pjId: string, id: string, delta: -1 | 1): Estado {
+/**
+ * Coloca uno justo antes o después de otro. La ficha no enseña los conjuros y un filtro esconde más, así que el
+ * orden se da respecto a una fila visible: lo oculto se queda como estaba y todas las listas ven el mismo orden.
+ */
+export function colocarHabilidad(e: Estado, pjId: string, id: string, destinoId: string, lado: 'antes' | 'despues'): Estado {
   return conHabilidades(e, pjId, (l) => {
-    const i = l.findIndex((x) => x.id === id), j = i + delta;
-    if (i < 0 || j < 0 || j >= l.length) return l;
-    const r = l.slice();
-    [r[i], r[j]] = [r[j], r[i]];
-    return r;
+    const mueve = l.find((x) => x.id === id);
+    if (!mueve || id === destinoId || !l.some((x) => x.id === destinoId)) return l;
+    const resto = l.filter((x) => x.id !== id);
+    const i = resto.findIndex((x) => x.id === destinoId);
+    resto.splice(lado === 'antes' ? i : i + 1, 0, mueve);
+    return resto;
   });
 }
 

@@ -23,6 +23,7 @@ import './styles/herramientas.css';
 import './styles/compendio.css';
 import './styles/ficha.css';
 import './styles/fichaPestanas.css';
+import './styles/rasgos.css';
 import './styles/editorConjuro.css';
 
 aplicarTemaGuardado();
