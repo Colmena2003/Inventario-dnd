@@ -5,6 +5,7 @@
 // registro, con el total y la CD, y lo aplica la mesa.
 
 import { tiradaDeValor } from './ataques';
+import { recibirDano } from './automatizacion';
 import { formulaLanzada, lanzarConjuro, opcionesLanzamiento } from './conjuros';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
@@ -464,7 +465,7 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
     if (p) r = fijarPvTemporales(r, personajeId, Math.max(p.pvTemporales ?? 0, n));
   }
   for (const { personajeId, n } of plan.danos) {
-    if (r.personajes.some((x) => x.id === personajeId)) r = cambiarPv(r, personajeId, -n).estado;
+    if (r.personajes.some((x) => x.id === personajeId)) r = recibirDano(r, personajeId, n);
   }
   return r;
 }

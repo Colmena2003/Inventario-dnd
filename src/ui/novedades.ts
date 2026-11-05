@@ -8,6 +8,20 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-05b',
+    titulo: 'Más rasgos que se resuelven solos y salvaciones de muerte',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Castigo divino: pulsa Usar, elige el espacio y tira el daño según su nivel. Marca si el ataque fue crítico o si el enemigo es un muerto viviente o infernal. En 2014 tiene un tope de 5d8; en 2024 no, y una vez por descanso largo no gasta espacio.' },
+      { tipo: 'nuevo', texto: 'Inspiración bárdica: da el dado que toca por nivel a otro personaje y le queda como efecto (10 minutos en 2014, 1 hora en 2024). A nivel 5 pasa a volver con un descanso corto.' },
+      { tipo: 'nuevo', texto: 'Canalizar divinidad: elige entre sus opciones según tu clase y edición, como Expulsar muertos vivientes o Chispa divina, y la tarjeta deja los dados y la CD.' },
+      { tipo: 'nuevo', texto: 'Ataque furtivo tira los d6 de tu nivel, con dados dobles en un crítico. En 2024 puedes gastar dados en Golpe astuto.' },
+      { tipo: 'nuevo', texto: 'Puntos de ki y de hechicería: Ráfaga de golpes, Golpe aturdidor con su CD, metamagia, recuperar espacios gastados con puntos y convertir espacios en puntos. Basta con que el rasgo se llame así en la ficha.' },
+      { tipo: 'nuevo', texto: 'Salvaciones de muerte: a 0 PV, la ficha enseña los éxitos y fallos y un botón para tirar. Un 20 natural levanta con 1 PV, un 1 natural son dos fallos y se reinician al curarte.' },
+      { tipo: 'nuevo', texto: 'Recibir daño a 0 PV cuenta como un fallo, y si el golpe es enorme, la muerte es directa. Un crítico son dos fallos: márcalo a mano en los círculos.' },
+      { tipo: 'arreglo', texto: 'En 2024, Segundo aliento y Canalizar divinidad recuperan un solo uso con el descanso corto y todos con el largo. Los rasgos que ya tengas se ponen al día al guardar la ficha.' },
+    ],
+  },
+  {
     id: '2026-11-05',
     titulo: 'Chat en el registro y más cosas que se hacen solas',
     cambios: [

@@ -182,5 +182,26 @@
 .rz-puntos input { width: 72px; height: 34px; text-align: center; font: 700 18px var(--f-datos); color: var(--t-f1dfb0); background: var(--t-0d0b09); border: 1px solid var(--t-4d3e25); border-radius: 3px; }
 .rz-puntos .chip { margin-left: auto; }
 .rz-veneno { display: flex; align-items: center; gap: 8px; margin-top: 8px; font: 14px var(--f-datos); color: var(--t-e3d9c4); }
+.lz-bloque > .rz-veneno:first-child { margin-top: 0; }
+.rz-ataque .rz-menos { margin-top: 8px; font: 14px var(--f-datos); color: var(--t-e3d9c4); }
+.rz-menos span { flex: 1; }
+.rz-menos output { min-width: 22px; text-align: center; font: 700 16px var(--f-datos); color: var(--t-f1dfb0); }
+/* Salvaciones de muerte (Individual.tsx) */
+.fx-muerte { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px; border: 1px solid #5a2321; border-radius: 3px; background: rgba(142, 36, 32, .14); }
+.fx-muerte-filas { display: flex; flex-direction: column; gap: 5px; }
+.fx-muerte-fila { display: flex; align-items: center; gap: 6px; }
+.fx-muerte-fila span { width: 52px; font: 600 13px var(--f-datos); color: var(--t-e3d9c4); }
+.fx-muerte-fila button { width: 22px; height: 22px; padding: 0; cursor: pointer; border-radius: 50%; border: 2px solid var(--c-m); background: transparent; }
+.fx-muerte-fila.exitos { --c-m: #7fd1a8; }
+.fx-muerte-fila.fallos { --c-m: #e0534d; }
+.fx-muerte-fila button.on { background: var(--c-m); box-shadow: 0 0 6px var(--c-m); }
+.fx-muerte-fila button:hover { filter: brightness(1.25); }
+.fx-muerte-tirar { padding: 7px 12px; cursor: pointer; border: 1px solid #e0534d; border-radius: 3px; background: rgba(224, 83, 77, .18); color: var(--t-f1dfb0); font: 700 14px var(--f-datos); }
+.fx-muerte-tirar:hover:enabled { background: rgba(224, 83, 77, .32); }
+.fx-muerte-tirar:disabled { opacity: .5; cursor: wait; }
+.fx-muerte > b { font: 700 15px var(--f-datos); }
+.fx-muerte.estable { border-color: #3f6f57; background: rgb(127 209 168 / .1); }
+.fx-muerte.estable > b { color: #7fd1a8; }
+.fx-muerte.muerto > b { color: #e0534d; }
 .fx-subir { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; padding: 2px 9px; border: 1px solid #7fd1a8; border-radius: 10px; background: rgb(127 209 168 / .12); color: #bfe6cf; font: 600 12px var(--f-datos); cursor: pointer; }
 .fx-subir:hover { background: rgb(127 209 168 / .24); }

@@ -8,7 +8,7 @@ import {
 } from '../domain/bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca, type ResultadoFicha } from '../domain/biblioteca';
 import { tiradaDeValor } from '../domain/ataques';
-import { cdConcentracion, reaccionarPv } from '../domain/automatizacion';
+import { aplicarSalvacionMuerte, cdConcentracion, fijarSalvacionesMuerte, prepararSalvacionMuerte, reaccionarPv, recibirDano } from '../domain/automatizacion';
 import { cambiarEstiloDados, crearTirada, esTirada, estiloDe, QUIEN_DM, total, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
@@ -184,6 +184,9 @@ interface Cofre {
   lanzarHechizo: (eleccion: EleccionLanzamiento) => { ok: true; texto: string; tras: Promise<void> } | { ok: false; motivo: string };
   /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
   usarRasgo: (eleccion: EleccionRasgo) => { ok: true; texto: string; tras?: Promise<void> } | { ok: false; motivo: string };
+  /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
+  tirarSalvacionMuerte: (personajeId: string) => Promise<string | null>;
+  marcarSalvacionesMuerte: (personajeId: string, cambio: { exitos?: number; fallos?: number }) => void;
   aplicarEfecto: (ids: string[], efecto: PlantillaEfecto) => void;
   editarEfecto: (personajeId: string, efectoId: string, cambios: PlantillaEfecto) => void;
   quitarEfecto: (personajeId: string, efectoId: string) => void;
@@ -779,7 +782,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     // Sin esto, un espectador veía «recibe 5 de daño» de un golpe que no se había aplicado
     if (mirar) { cambiar((e) => e); return null; }
     const r = cambiarPv(estado, personajeId, delta);
-    cambiar((e) => cambiarPv(e, personajeId, delta).estado);
+    cambiar((e) => (delta < 0 ? recibirDano(e, personajeId, -delta) : cambiarPv(e, personajeId, delta).estado));
     // A 0 PV la concentración ya se ha perdido (reaccionarPv)
     if (delta < 0 && r.despues > 0 && usa(estado, 'automatizacion')) {
       const conjuro = concentracionDe(estado, personajeId);
@@ -808,6 +811,20 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const tras = esperarTirada(plan.tirada.id).then(() => cambiar(aplicar));
     return { ok: true as const, texto: plan.texto, tras };
   }, [estado, rol, sinPermiso, cambiar, lanzarDados]);
+
+  const tirarSalvacionMuerte = useCallback(async (personajeId: string) => {
+    const sin = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : sinPermiso({ personajeId });
+    if (sin) return sin;
+    const r = prepararSalvacionMuerte(estado, personajeId);
+    if (!r.ok) return r.motivo;
+    await anotarTirada(r.plan.tirada, { nota: r.plan.nota });
+    cambiar((e) => aplicarSalvacionMuerte(e, r.plan));
+    return null;
+  }, [estado, rol, sinPermiso, anotarTirada, cambiar]);
+
+  const marcarSalvacionesMuerte = useCallback((personajeId: string, cambio: { exitos?: number; fallos?: number }) => {
+    if (!negar({ personajeId })) cambiar((e) => fijarSalvacionesMuerte(e, personajeId, cambio));
+  }, [cambiar, negar]);
 
   // ── Peticiones de objetos ──
   const pedir = useCallback((objetoId: string, destino: Destino, cantidad?: number) => {
@@ -973,13 +990,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
-      anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, usarRasgo,
+      anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, lanzarHechizo, usarRasgo, edicion, condiciones, monedasCampana, datosCampana, herramientas],
+      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, moverHab, usarHab, anadirComp, lanzar, lanzarHechizo, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

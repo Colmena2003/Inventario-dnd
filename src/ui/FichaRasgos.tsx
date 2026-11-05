@@ -7,7 +7,7 @@ import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe, TIPOS_HABILIDAD } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
-import { quedanDe, recetaDe } from '../domain/rasgosAuto';
+import { agotado, recetaDe } from '../domain/rasgosAuto';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { DialogoRasgo } from './UsarRasgo';
@@ -178,7 +178,7 @@ function Detalle({ p, x, hoja, onEditar }: { p: Personaje; x: HabilidadPj; hoja:
 
       <footer>
         {receta ? (
-          <button type="button" className="rg-btn pri" disabled={quedanDe(x, receta) === 0} onClick={() => setUsando(true)}>
+          <button type="button" className="rg-btn pri" disabled={agotado(x, receta)} onClick={() => setUsando(true)}>
             <Icono d={UI.rayo} size={15} />Usar
           </button>
         ) : x.usosMax != null && (

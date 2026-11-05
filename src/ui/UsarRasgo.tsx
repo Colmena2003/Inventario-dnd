@@ -1,9 +1,12 @@
-// Diálogo para usar un rasgo que la app sabe resolver (domain/rasgosAuto.ts): se elige a quién y, si gasta de una
-// reserva como Imposición de manos, cuántos puntos. Sale con lo más probable ya puesto: el más herido de la party y
-// lo que le falta. Al confirmar, se gasta, se cura o se aplica el efecto y queda la tarjeta en el registro.
+// Diálogo para usar un rasgo que la app sabe resolver (domain/rasgosAuto.ts): se elige qué hacer con él, a quién, con
+// qué espacio y, si gasta de una reserva como Imposición de manos, cuántos puntos. Sale con lo más probable ya puesto:
+// el más herido de la party y lo que le falta. Al confirmar, se gasta, se cura o se aplica el efecto y queda la
+// tarjeta en el registro.
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { condicionDe } from '../domain/condiciones';
+import { opcionesLanzamiento, type OpcionLanzamiento } from '../domain/conjuros';
+import { nombreCar } from '../domain/habilidades';
 import { hoja } from '../domain/hoja';
 import { prepararRasgo, quedanDe, type RecetaRasgo } from '../domain/rasgosAuto';
 import { primerNombre } from '../domain/reglas';
@@ -27,21 +30,33 @@ function masHerido(e: Estado, p: Personaje): string {
   return heridos.reduce((a, b) => (parte(b) < parte(a) ? b : a)).id;
 }
 
+const claveEspacio = (o: OpcionLanzamiento) => `${o.nivel}${o.pacto ? 'p' : ''}`;
+
 export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void }) {
   const { estado, usarRasgo } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
   useEscape(onCerrar);
 
-  const [objetivoId, setObjetivoId] = useState(() => (receta.objetivos === 'yo' ? p.id : masHerido(estado, p)));
-  const objetivo = estado.personajes.find((q) => q.id === objetivoId) ?? p;
+  const [opcionId, setOpcionId] = useState(receta.opciones?.[0]?.id);
+  const opcion = receta.opciones?.find((o) => o.id === opcionId);
+  const alcance = opcion?.objetivos ?? receta.objetivos;
+  const [objetivoId, setObjetivoId] = useState(() => (alcance === 'aliado' ? masHerido(estado, p) : p.id));
+  const candidatos = alcance === 'otro' ? estado.personajes.filter((q) => q.id !== p.id) : estado.personajes;
+  const objetivo = candidatos.find((q) => q.id === objetivoId) ?? candidatos[0] ?? p;
   const quedan = quedanDe(h, receta);
   const falta = faltaDe(estado, objetivo);
   const [puntos, setPuntos] = useState(0);
   const [veneno, setVeneno] = useState(false);
+  const [gratis, setGratis] = useState(false);
+  const [critico, setCritico] = useState(false);
+  const [extra, setExtra] = useState(false);
+  const [menos, setMenos] = useState(0);
+  const [claveEsp, setClaveEsp] = useState<string | null>(null);
   const envenenado = objetivo.condiciones.some((c) => condicionDe(c) === 'envenenado');
   const quitaVeneno = veneno && envenenado && receta.costeVeneno != null;
-  const libres = Math.max(0, (quedan ?? 0) - (quitaVeneno ? receta.costeVeneno! : 0));
+  const libres = Math.max(0, (quedan ?? 99) - (quitaVeneno ? receta.costeVeneno! : 0));
+  const eligePuntos = !!receta.reserva || !!opcion?.libre;
 
   // Al cambiar de objetivo, se propone justo lo que le falta (sin pasarse de la reserva)
   useEffect(() => {
@@ -50,7 +65,28 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [objetivoId, quitaVeneno]);
 
-  const eleccion = { personajeId: p.id, habilidadId: h.id, objetivoId: objetivo.id, ...(receta.reserva ? { puntos } : {}), ...(quitaVeneno ? { quitarVeneno: true } : {}) };
+  // Al cambiar de opción: una que cura sale con el más herido, y una de gasto libre, con un punto
+  useEffect(() => {
+    if (opcion?.objetivos === 'aliado') setObjetivoId(masHerido(estado, p));
+    if (opcion?.libre) setPuntos(Math.min(1, libres));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opcionId]);
+
+  const gastaEspacio = (!!receta.castigo && !gratis) || opcion?.accion === 'convertir';
+  const espacios = gastaEspacio ? opcionesLanzamiento(p, 1) : [];
+  const espacio = espacios.find((o) => claveEspacio(o) === claveEsp) ?? espacios[0];
+
+  const eleccion = {
+    personajeId: p.id, habilidadId: h.id, objetivoId: objetivo.id,
+    ...(opcion ? { opcion: opcion.id } : {}),
+    ...(eligePuntos ? { puntos } : {}),
+    ...(quitaVeneno ? { quitarVeneno: true } : {}),
+    ...(espacio ? { espacio: { nivel: espacio.nivel, pacto: espacio.pacto } } : {}),
+    ...(gratis ? { gratis: true } : {}),
+    ...(critico ? { critico: true } : {}),
+    ...(extra ? { extra: true } : {}),
+    ...(menos ? { menos } : {}),
+  };
   const prueba = prepararRasgo(estado, eleccion);
   const motivo = prueba.ok ? null : prueba.motivo;
 
@@ -65,6 +101,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
   const estadoPv = (q: Personaje) => { const hq = hoja(estado, q); return `${hq.pvActual}/${hq.pvMax.total} PV`; };
   const paso = (d: number) => setPuntos((n) => Math.max(0, Math.min(libres, n + d)));
   const maximo = h.usosMax ?? receta.usos?.max;
+  const salvacion = opcion?.salvacion;
 
   return (
     <Capa>
@@ -75,32 +112,106 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
           <span className="lz-ic" aria-hidden="true">{h.iconoUrl ? <img src={h.iconoUrl} alt="" /> : <Icono d={UI.estrella} size={26} />}</span>
           <div>
             <h2 id="rz-t">{h.nombre}</h2>
-            <small>{h.coste ? <CosteConIcono coste={h.coste} /> : 'Rasgo'}{quedan != null && ` · quedan ${quedan}${maximo ? ` de ${maximo}` : ''}`}</small>
+            <small>{h.coste ? <CosteConIcono coste={h.coste} /> : 'Rasgo'}{quedan != null && !receta.sinUso && !receta.castigo && ` · quedan ${quedan}${maximo ? ` de ${maximo}` : ''}`}</small>
           </div>
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
-        <ul className="lz-hace"><li>{receta.lema}</li></ul>
-
-        <div className="lz-bloque">
-          <h3>{receta.objetivos === 'yo' ? 'Objetivo' : 'A quién'}</h3>
-          {receta.objetivos === 'yo' ? <p>{primerNombre(p.nombre)}: solo sobre sí.</p> : (
-            <div className="lz-pjs" role="radiogroup" aria-label="Personajes">
-              {estado.personajes.map((q) => (
-                <button
-                  key={q.id} type="button" role="radio" aria-checked={q.id === objetivo.id} className={q.id === objetivo.id ? 'on' : ''}
-                  style={{ '--c': q.color } as CSSProperties} onClick={() => setObjetivoId(q.id)} title={estadoPv(q)}
-                >
-                  <span className="lz-retrato">{q.imagenUrl ? <img src={q.imagenUrl} alt="" /> : iniciales(q.nombre)}</span>
-                  <b>{primerNombre(q.nombre)}</b>
-                  <small>{estadoPv(q)}</small>
+        {receta.opciones && (
+          <div className="lz-bloque">
+            <h3>Qué hace</h3>
+            <div className="chips" role="radiogroup" aria-label="Opciones del rasgo">
+              {receta.opciones.map((o) => (
+                <button key={o.id} type="button" role="radio" aria-checked={o.id === opcionId} className={`chip ${o.id === opcionId ? 'on' : ''}`} onClick={() => setOpcionId(o.id)}>
+                  {o.texto}{o.coste ? ` (${o.coste})` : ''}
                 </button>
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
-        {receta.reserva && (
+        <ul className="lz-hace">
+          <li>{opcion?.lema ?? receta.lema}</li>
+          {prueba.ok && prueba.plan.formula && <li className="efecto">Tira {prueba.plan.formula}</li>}
+          {salvacion && <li className="efecto">Salvación de {nombreCar(salvacion.car)}, CD {salvacion.cd ?? '?'}{salvacion.exito ? `; si la supera: ${salvacion.exito}` : ''}</li>}
+        </ul>
+
+        {receta.castigo?.gratis && (
+          <div className="lz-bloque">
+            <label className="rz-veneno">
+              <input type="checkbox" checked={gratis} disabled={quedan === 0} onChange={(e) => setGratis(e.target.checked)} />
+              Sin gastar espacio ({quedan ? '1 vez por descanso largo' : 'ya usado: vuelve con un descanso largo'})
+            </label>
+          </div>
+        )}
+
+        {espacios.length > 0 && espacio && (
+          <div className="lz-bloque">
+            <h3>Espacio</h3>
+            <div className="lz-espacios" role="radiogroup" aria-label="Espacio de conjuro">
+              {espacios.map((o) => {
+                const on = claveEspacio(o) === claveEspacio(espacio);
+                return (
+                  <button key={claveEspacio(o)} type="button" role="radio" aria-checked={on} className={on ? 'on' : ''} onClick={() => setClaveEsp(claveEspacio(o))}>
+                    <b>{o.nivel}</b>
+                    <small>{o.pacto ? 'Pacto · ' : ''}{o.libres} {o.libres === 1 ? 'libre' : 'libres'}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {(receta.critico || receta.extra || receta.menosDados) && (
+          <div className="lz-bloque rz-ataque">
+            {receta.critico && (
+              <label className="rz-veneno">
+                <input type="checkbox" checked={critico} onChange={(e) => setCritico(e.target.checked)} />
+                El ataque ha sido crítico (dados dobles)
+              </label>
+            )}
+            {receta.extra && (
+              <label className="rz-veneno">
+                <input type="checkbox" checked={extra} onChange={(e) => setExtra(e.target.checked)} />
+                {receta.extra.texto}
+              </label>
+            )}
+            {receta.menosDados && receta.menosDados.max > 0 && (
+              <div className="rz-puntos rz-menos">
+                <span>{receta.menosDados.texto}</span>
+                <button type="button" className="ibtn" aria-label="Un dado menos" disabled={menos <= 0} onClick={() => setMenos((n) => n - 1)}><Icono d={UI.menos} /></button>
+                <output aria-live="polite">{menos}</output>
+                <button type="button" className="ibtn" aria-label="Un dado más" disabled={menos >= receta.menosDados.max} onClick={() => setMenos((n) => n + 1)}><Icono d={UI.mas} /></button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {alcance !== 'yo' || !receta.opciones ? (
+          <div className="lz-bloque">
+            <h3>{alcance === 'yo' || alcance === 'enemigo' ? 'Objetivo' : 'A quién'}</h3>
+            {alcance === 'yo' && <p>{primerNombre(p.nombre)}: solo sobre sí.</p>}
+            {alcance === 'enemigo' && <p>Un enemigo: la tarjeta deja {salvacion ? 'la CD' : 'los dados'} y lo aplica la mesa.</p>}
+            {(alcance === 'aliado' || alcance === 'otro') && (
+              candidatos.length ? (
+                <div className="lz-pjs" role="radiogroup" aria-label="Personajes">
+                  {candidatos.map((q) => (
+                    <button
+                      key={q.id} type="button" role="radio" aria-checked={q.id === objetivo.id} className={q.id === objetivo.id ? 'on' : ''}
+                      style={{ '--c': q.color } as CSSProperties} onClick={() => setObjetivoId(q.id)} title={estadoPv(q)}
+                    >
+                      <span className="lz-retrato">{q.imagenUrl ? <img src={q.imagenUrl} alt="" /> : iniciales(q.nombre)}</span>
+                      <b>{primerNombre(q.nombre)}</b>
+                      <small>{estadoPv(q)}</small>
+                    </button>
+                  ))}
+                </div>
+              ) : <p>Hace falta otro personaje en la party.</p>
+            )}
+          </div>
+        ) : null}
+
+        {eligePuntos && (
           <div className="lz-bloque">
             <h3>Puntos que gasta</h3>
             <div className="rz-puntos">
@@ -110,7 +221,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
                 onChange={(e) => setPuntos(Math.max(0, Math.min(libres, Math.floor(Number(e.target.value) || 0))))}
               />
               <button type="button" className="ibtn" aria-label="Un punto más" disabled={puntos >= libres} onClick={() => paso(1)}><Icono d={UI.mas} /></button>
-              <button type="button" className="chip" disabled={!falta || !libres} onClick={() => setPuntos(Math.min(falta, libres))}>Lo que le falta ({falta})</button>
+              {receta.reserva && <button type="button" className="chip" disabled={!falta || !libres} onClick={() => setPuntos(Math.min(falta, libres))}>Lo que le falta ({falta})</button>}
             </div>
             {receta.costeVeneno != null && envenenado && (
               <label className="rz-veneno">

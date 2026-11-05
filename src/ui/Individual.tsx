@@ -5,6 +5,7 @@ import {
   AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION, nivelAgotamiento, reglaDe, textoAgotamiento,
   type IdCondicion,
 } from '../domain/condiciones';
+import { estadoMuerte, SALVACIONES_MUERTE } from '../domain/automatizacion';
 import { esConjuro } from '../domain/conjuros';
 import { nombreEdicion } from '../domain/ediciones';
 import { usa } from '../domain/herramientas';
@@ -287,9 +288,50 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
   );
 }
 
+/**
+ * A 0 PV: los éxitos y fallos, que se tiran desde aquí o se marcan a mano (un crítico son dos fallos, un conjuro puede
+ * estabilizar). Se reinician al curarse (automatizacion.ts).
+ */
+function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
+  const { tirarSalvacionMuerte, marcarSalvacionesMuerte } = useCofre();
+  const [tirando, setTirando] = useState(false);
+  const situacion = estadoMuerte(p);
+  const tirar = async () => {
+    setTirando(true);
+    const motivo = await tirarSalvacionMuerte(p.id);
+    setTirando(false);
+    if (motivo) avisar(motivo, true);
+  };
+  const fila = (texto: string, campo: 'exitos' | 'fallos') => {
+    const n = p.muerte?.[campo] ?? 0;
+    return (
+      <div className={`fx-muerte-fila ${campo}`} role="group" aria-label={`${texto}: ${n} de ${SALVACIONES_MUERTE}`}>
+        <span>{texto}</span>
+        {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => (
+          <button
+            key={i} type="button" className={i < n ? 'on' : ''} aria-label={`${texto}: marcar ${i + 1}`} aria-pressed={i < n} title="Marcar a mano"
+            onClick={() => marcarSalvacionesMuerte(p.id, { [campo]: n === i + 1 ? i : i + 1 })}
+          />
+        ))}
+      </div>
+    );
+  };
+  return (
+    <div className={`fx-muerte ${situacion}`} role="group" aria-label="Salvaciones de muerte">
+      <div className="fx-muerte-filas">
+        {fila('Éxitos', 'exitos')}
+        {fila('Fallos', 'fallos')}
+      </div>
+      {situacion === 'cayendo' && <button type="button" className="fx-muerte-tirar" disabled={tirando} title="Un d20 contra CD 10: con un 20 natural se levanta con 1 PV y un 1 natural son dos fallos" onClick={tirar}>Tirar salvación</button>}
+      {situacion === 'estable' && <b role="status">Estable</b>}
+      {situacion === 'muerto' && <b role="status">Sin vida</b>}
+    </div>
+  );
+}
+
 /** PV con barra y daño o curación rápidos: se escribe la cantidad y se pulsa Daño o Curar (Intro = daño). */
 function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
-  const { cambiarPv, fijarPvTemporales } = useCofre();
+  const { estado, cambiarPv, fijarPvTemporales } = useCofre();
   const descanso = useDescanso();
   const [cantidad, setCantidad] = useState('');
   const max = h.pvMax.total;
@@ -326,6 +368,7 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
         <BarraVida actual={h.pvActual} max={max} temp={temp} alto={14} etiqueta={`PV de ${p.nombre}`} />
         <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PG" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>
       </div>
+      {p.pvActual === 0 && usa(estado, 'automatizacion') && <SalvacionesMuerte p={p} avisar={avisar} />}
       <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
         <div className="fx-cantidad">
           <button type="button" aria-label="Bajar la cantidad" onClick={() => pasoCantidad(-1)}><IconoLinea d={LINEA.menos} size={16} /></button>

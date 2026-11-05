@@ -1,15 +1,27 @@
 // Reglas que la app aplica sola (herramienta «automatizacion»), sin que nadie tenga que acordarse:
-// caer a 0 PV deja inconsciente y acaba con la concentración, curarse lo levanta, y recibir daño mientras se
-// mantiene un conjuro pide una salvación de concentración. Son funciones puras: `reaccionarPv` se repite igual
-// cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
+// caer a 0 PV deja inconsciente y acaba con la concentración, curarse lo levanta y reinicia las salvaciones de muerte,
+// y recibir daño mientras se mantiene un conjuro pide una salvación de concentración. Son funciones puras:
+// `reaccionarPv` se repite igual cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
 
 import { condicionDe } from './condiciones';
+import { crearTirada, criticoDe, estiloDe, total, type Modo, type Tirada } from './dados';
 import type { Edicion } from './ediciones';
 import { usa } from './herramientas';
-import type { Estado } from './tipos';
+import { hoja } from './hoja';
+import { cambiarPv } from './personajes';
+import { primerNombre } from './reglas';
+import type { Estado, Personaje } from './tipos';
 import { terminarConcentracion } from './uso';
 
 const INCONSCIENTE = 'inconsciente';
+
+/** [5e] Con tres éxitos queda estable; con tres fallos, muere. */
+export const SALVACIONES_MUERTE = 3;
+const CD_MUERTE = 10;
+
+const fijar = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? f(p) : p)) });
+
+const sinMuerte = (p: Personaje): Personaje => { const { muerte: _m, ...resto } = p; return resto; };
 
 /**
  * Compara el antes y el después de un cambio, venga de donde venga (daño a mano, conjuro, objeto, descanso): solo
@@ -24,9 +36,14 @@ export function reaccionarPv(antes: Estado, despues: Estado): Estado {
     if (previo.pvActual > 0 && p.pvActual === 0) {
       // [5e] Inconsciente pierde la concentración
       r = terminarConcentracion(r, p.id);
-      r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id && !x.condiciones.some((c) => condicionDe(c) === INCONSCIENTE) ? { ...x, condiciones: [...x.condiciones, INCONSCIENTE] } : x)) };
+      // Las salvaciones empiezan de cero, salvo si este mismo golpe las ha cambiado (daño masivo: muerte directa)
+      r = fijar(r, p.id, (x) => {
+        const limpio = p.muerte === previo.muerte ? sinMuerte(x) : x;
+        return limpio.condiciones.some((c) => condicionDe(c) === INCONSCIENTE) ? limpio : { ...limpio, condiciones: [...limpio.condiciones, INCONSCIENTE] };
+      });
     } else if (previo.pvActual === 0 && p.pvActual > 0) {
-      r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id ? { ...x, condiciones: x.condiciones.filter((c) => condicionDe(c) !== INCONSCIENTE) } : x)) };
+      // [5e] Recuperar PV levanta y reinicia las salvaciones de muerte
+      r = fijar(r, p.id, (x) => ({ ...sinMuerte(x), condiciones: x.condiciones.filter((c) => condicionDe(c) !== INCONSCIENTE) }));
     }
   }
   return r;
@@ -36,4 +53,96 @@ export function reaccionarPv(antes: Estado, despues: Estado): Estado {
 export function cdConcentracion(dano: number, edicion: Edicion): number {
   const cd = Math.max(10, Math.floor(dano / 2));
   return edicion === '2024' ? Math.min(30, cd) : cd;
+}
+
+// ── Salvaciones de muerte ──────────────────────────────────────────
+
+export type EstadoMuerte = 'consciente' | 'cayendo' | 'estable' | 'muerto';
+
+export function estadoMuerte(p: Pick<Personaje, 'pvActual' | 'muerte'>): EstadoMuerte {
+  if ((p.muerte?.fallos ?? 0) >= SALVACIONES_MUERTE) return 'muerto';
+  if (p.pvActual > 0) return 'consciente';
+  return (p.muerte?.exitos ?? 0) >= SALVACIONES_MUERTE ? 'estable' : 'cayendo';
+}
+
+/**
+ * Daño a un personaje con lo que implica estar a 0 PV. [5e] A 0 PV, cada golpe es un fallo y acaba con la estabilidad;
+ * si lo que sobra del golpe llega a sus PV máximos, muere en el acto. Un crítico son dos fallos: esos, en la ficha.
+ */
+export function recibirDano(e: Estado, id: string, n: number): Estado {
+  const p = e.personajes.find((x) => x.id === id);
+  const r = cambiarPv(e, id, -n);
+  if (!p || r.despues > 0 || !usa(e, 'automatizacion')) return r.estado;
+  const pasa = n - (r.tempAntes - r.temp);
+  if (pasa <= 0) return r.estado;
+  if (pasa - r.antes >= hoja(e, p).pvMax.total) return fijar(r.estado, id, (x) => ({ ...x, muerte: { exitos: x.muerte?.exitos ?? 0, fallos: SALVACIONES_MUERTE } }));
+  if (r.antes > 0) return r.estado;
+  return fijar(r.estado, id, (x) => {
+    const estable = estadoMuerte(x) === 'estable';
+    return { ...x, muerte: { exitos: estable ? 0 : x.muerte?.exitos ?? 0, fallos: Math.min(SALVACIONES_MUERTE, (x.muerte?.fallos ?? 0) + 1) } };
+  });
+}
+
+export interface PlanMuerte {
+  personajeId: string;
+  tirada: Tirada;
+  resultado: 'levanta' | 'exito' | 'fallo' | 'dos-fallos';
+  /** Lo que cuenta el registro. */
+  nota: string;
+}
+
+/**
+ * Tira la salvación. [5e] Es un d20 sin modificadores contra CD 10: un 20 natural levanta con 1 PV y un 1 natural son
+ * dos fallos. Le afecta lo que afecta a cualquier salvación: el agotamiento según la edición y la ventaja de Faro de
+ * esperanza.
+ */
+export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras: number) => number): { ok: true; plan: PlanMuerte } | { ok: false; motivo: string } {
+  const p = e.personajes.find((x) => x.id === id);
+  if (!p) return { ok: false, motivo: 'Ese personaje ya no está' };
+  const quien = primerNombre(p.nombre);
+  const situacion = estadoMuerte(p);
+  if (situacion === 'consciente') return { ok: false, motivo: `${quien} no está a 0 PV` };
+  if (situacion === 'estable') return { ok: false, motivo: `${quien} está estable: no hace falta tirar` };
+  if (situacion === 'muerto') return { ok: false, motivo: `${quien} ha muerto` };
+
+  const cond = hoja(e, p).condiciones;
+  const desv = cond.desvSalv.length > 0;
+  const vent = !!p.efectos?.some((ef) => ef.modificadores.some((m) => /ventaja en salvaciones de muerte/i.test(m.texto ?? '')));
+  const modo: Modo | undefined = desv === vent ? undefined : desv ? 'desventaja' : 'ventaja';
+  const tirada = crearTirada({
+    quien: p.id, nombre: quien, estilo: estiloDe(p), seleccion: { d20: modo ? 2 : 1 }, modificador: cond.penD20 ? -cond.penD20 : 0,
+    motivo: 'Salvación de muerte', ...(modo ? { modo } : {}),
+  }, generar);
+
+  const natural = criticoDe(tirada);
+  const resultado: PlanMuerte['resultado'] = natural === 'exito' ? 'levanta' : natural === 'pifia' ? 'dos-fallos' : total(tirada) >= CD_MUERTE ? 'exito' : 'fallo';
+  const exitos = (p.muerte?.exitos ?? 0) + 1;
+  const fallos = (p.muerte?.fallos ?? 0) + (resultado === 'dos-fallos' ? 2 : 1);
+  const textoFallo = resultado === 'dos-fallos' ? '1 natural, dos fallos' : 'Fallo';
+  const nota = resultado === 'levanta' ? `¡20 natural! ${quien} se levanta con 1 PV.`
+    : resultado === 'exito' ? (exitos >= SALVACIONES_MUERTE ? `Éxito ${exitos}/3: ${quien} queda estable.` : `Éxito ${exitos}/3.`)
+    : fallos >= SALVACIONES_MUERTE ? `${textoFallo}: ${quien} ha muerto.`
+    : `${textoFallo} (${fallos}/3).`;
+  return { ok: true, plan: { personajeId: p.id, tirada, resultado, nota } };
+}
+
+/** Cuenta el resultado sobre el estado que haya al guardar; si entretanto le han curado, ya no cuenta. */
+export function aplicarSalvacionMuerte(e: Estado, plan: PlanMuerte): Estado {
+  const p = e.personajes.find((x) => x.id === plan.personajeId);
+  if (!p || estadoMuerte(p) !== 'cayendo') return e;
+  if (plan.resultado === 'levanta') return fijar(e, p.id, (x) => ({ ...sinMuerte(x), pvActual: 1 }));
+  const exitos = p.muerte?.exitos ?? 0, fallos = p.muerte?.fallos ?? 0;
+  const muerte = plan.resultado === 'exito'
+    ? { exitos: exitos + 1, fallos }
+    : { exitos, fallos: Math.min(SALVACIONES_MUERTE, fallos + (plan.resultado === 'dos-fallos' ? 2 : 1)) };
+  return fijar(e, p.id, (x) => ({ ...x, muerte }));
+}
+
+/** Los marcados a mano: un crítico a 0 PV, un conjuro que estabiliza, una decisión del DM. */
+export function fijarSalvacionesMuerte(e: Estado, id: string, cambio: { exitos?: number; fallos?: number }): Estado {
+  const acotar = (n: number) => Math.max(0, Math.min(SALVACIONES_MUERTE, Math.floor(n)));
+  return fijar(e, id, (x) => {
+    const exitos = acotar(cambio.exitos ?? x.muerte?.exitos ?? 0), fallos = acotar(cambio.fallos ?? x.muerte?.fallos ?? 0);
+    return exitos || fallos ? { ...x, muerte: { exitos, fallos } } : sinMuerte(x);
+  });
 }
