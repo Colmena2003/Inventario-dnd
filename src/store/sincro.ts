@@ -4,8 +4,13 @@
 // Cada cambio es una función pura (Estado → Estado). Se aplica al momento en pantalla y se envía con
 // «actualiza si la versión sigue siendo N». Si otro jugador guardó antes, se descarga su estado y se
 // vuelven a aplicar encima los cambios pendientes: así dos jugadores que mueven objetos a la vez no se
-// pisan, y un movimiento que ya no vale (el objeto lo cogió otro) se descarta. El tiempo real solo avisa
-// de que hay versión nueva; el estado se descarga aparte para no depender del tamaño del mensaje.
+// pisan, y un movimiento que ya no vale (el objeto lo cogió otro) se descarta.
+//
+// El estado solo viaja una vez por jugador. Quien guarda difunde únicamente el número de versión (`broadcast`)
+// y los demás bajan el estado una vez. No se escucha `postgres_changes`, que entregaría además la fila entera a
+// cada jugador. Como un aviso se puede perder, y los clientes de antes guardan sin avisar, también se mira de vez
+// en cuando la columna `version`, que apenas pesa. Esos clientes siguen enterándose de todo: la tabla sigue
+// publicada y ellos sí escuchan la fila.
 // Por el mismo canal viajan las tiradas de dados, que no se guardan: solo las ve quien está conectado.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
@@ -20,6 +25,8 @@ const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const CLAVE = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 const TABLA = 'parties';
 const BUCKET = 'imagenes';
+/** Cada cuánto se mira si hay versión nueva por si no llegó ningún aviso (solo con la pestaña a la vista). */
+const COMPROBAR_MS = 15_000;
 
 /** Hay Supabase configurado (variables VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY). */
 export const supabaseDisponible = !!(URL && CLAVE);
@@ -60,6 +67,7 @@ export class Sala {
   private alConectar = () => { void (this.pendientes.length ? this.bombear() : this.recargar()); };
   private limpieza?: ReturnType<typeof setTimeout>;
   private reintento?: ReturnType<typeof setTimeout>;
+  private comprobacion?: ReturnType<typeof setInterval>;
   /** Recibe las tiradas de dados de los demás jugadores (sin comprobar: lo hace quien las recibe). */
   alTirar?: (tirada: unknown) => void;
 
@@ -74,6 +82,7 @@ export class Sala {
     this.escuchar();
     document.addEventListener('visibilitychange', this.alVolver);
     window.addEventListener('online', this.alConectar);
+    this.comprobacion = setInterval(this.alVolver, COMPROBAR_MS);
     this.programarLimpieza(5000);
     this.emitirActual();
   }
@@ -115,6 +124,7 @@ export class Sala {
     window.removeEventListener('online', this.alConectar);
     clearTimeout(this.limpieza);
     clearTimeout(this.reintento);
+    clearInterval(this.comprobacion);
     if (this.canal) void sb().removeChannel(this.canal);
   }
 
@@ -131,9 +141,9 @@ export class Sala {
   private escuchar() {
     this.canal = sb()
       .channel(`party:${this.codigo}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: TABLA, filter: `id=eq.${this.codigo}` }, (cambio) => {
-        const v = (cambio.new as { version?: number }).version;
-        if (typeof v !== 'number' || v <= this.version) return;
+      .on('broadcast', { event: 'version' }, ({ payload }) => {
+        const v = (payload as { version?: unknown } | null)?.version;
+        if (typeof v !== 'number' || !Number.isSafeInteger(v) || v <= this.version) return;
         this.ultimaVista = Math.max(this.ultimaVista, v);
         if (!this.enviando) void this.recargar();
       })
@@ -194,6 +204,7 @@ export class Sala {
         // Lo que se ha añadido mientras se guardaba va detrás y sale en el siguiente lote
         this.pendientes = this.pendientes.slice(lote);
         this.emitirActual('sincronizado');
+        this.avisarVersion();
         this.programarLimpieza();
       }
     } finally {
@@ -202,7 +213,25 @@ export class Sala {
     if (this.ultimaVista > this.version) void this.recargar();
   }
 
+  /** Dice a los demás que hay versión nueva. Si no llega, ya la verán en la comprobación periódica. */
+  private avisarVersion() {
+    if (this.canal?.state !== 'joined') return;
+    void this.canal.send({ type: 'broadcast', event: 'version', payload: { version: this.version } }).catch(() => {});
+  }
+
+  /** ¿Hay versión nueva? Sin bajar el estado; null si no se ha podido saber. */
+  private async hayVersionNueva(): Promise<boolean | null> {
+    const { data, error } = await sb().from(TABLA).select('version').eq('id', this.codigo).maybeSingle();
+    if (error || !data) {
+      this.emitirActual('sin-conexion');
+      await esperar(3000);
+      return null;
+    }
+    return (data.version as number) > this.version;
+  }
+
   private async descargar(): Promise<boolean> {
+    const avisada = this.ultimaVista;
     const { data, error } = await sb().from(TABLA).select('estado, version').eq('id', this.codigo).maybeSingle();
     if (error || !data) {
       this.emitirActual('sin-conexion');
@@ -220,6 +249,9 @@ export class Sala {
       }
       this.version = data.version as number;
     }
+    // Manda la fila, no el aviso (lo puede enviar cualquiera): una versión avisada que no existe no hace bajar
+    // el estado una y otra vez. Si ha llegado otro aviso durante la descarga, sí se atiende.
+    if (this.ultimaVista === avisada) this.ultimaVista = this.version;
     this.emitirActual('sincronizado');
     return true;
   }
@@ -230,7 +262,13 @@ export class Sala {
     clearTimeout(this.reintento);
     let bajado = false;
     try {
-      bajado = await this.descargar();
+      const nueva = this.ultimaVista > this.version || await this.hayVersionNueva();
+      if (nueva) bajado = await this.descargar();
+      else if (nueva === false) {
+        bajado = true;
+        // Sin novedades no se avisa a la pantalla, salvo que haya vuelto la conexión
+        if (this.conexion !== 'sincronizado') this.emitirActual('sincronizado');
+      }
     } finally {
       this.enviando = false;
     }
@@ -250,21 +288,23 @@ export class Sala {
 
   /**
    * Cambiar un retrato o una imagen sube una nueva y deja la anterior sin usar, igual que subir una y cancelar
-   * el editor. Se compara con el estado recién descargado (y lo pendiente de aquí) para no borrar una que otro
-   * jugador acaba de volver a poner, y se respetan las de menos de una hora: puede tenerlas un editor abierto.
+   * el editor. Se compara con lo que hay aquí y, solo si eso deja alguna por borrar, con el estado recién
+   * descargado, para no borrar una que otro jugador acaba de volver a poner. Se respetan las de menos de una
+   * hora: puede tenerlas un editor abierto.
    */
   private async limpiarImagenes() {
     if (this.cerrada) return;
     const almacen = sb().storage.from(BUCKET);
     const { data: archivos, error } = await almacen.list(this.codigo, { limit: 1000 });
     if (error || !archivos?.length) return;
+    const aqui = JSON.stringify(this.actual());
+    const hace1h = Date.now() - 3600_000;
+    const candidatas = archivos.filter((a) => a.id && !aqui.includes(a.name) && a.created_at && new Date(a.created_at).getTime() < hace1h);
+    if (!candidatas.length) return;
     const { data: fila } = await sb().from(TABLA).select('estado').eq('id', this.codigo).maybeSingle();
     if (!fila || this.cerrada) return;
-    const usadas = JSON.stringify(fila.estado) + JSON.stringify(this.actual());
-    const hace1h = Date.now() - 3600_000;
-    const sobran = archivos
-      .filter((a) => a.id && !usadas.includes(a.name) && a.created_at && new Date(a.created_at).getTime() < hace1h)
-      .map((a) => `${this.codigo}/${a.name}`);
+    const guardado = JSON.stringify(fila.estado);
+    const sobran = candidatas.filter((a) => !guardado.includes(a.name)).map((a) => `${this.codigo}/${a.name}`);
     if (sobran.length) await almacen.remove(sobran);
   }
 }

@@ -6,8 +6,27 @@ function tablaFalsa() {
   const fila = { estado: { party: { nombre: 'x' }, personajes: [], n: 0 } as unknown as Estado, version: 1 };
   const guardados: Estado[] = [];
   let fallar = false;
+  /** Cuántas veces se ha pedido cada lista de columnas, y los bytes de estado bajados. */
+  const lecturas: Record<string, number> = {};
+  let bytesBajados = 0;
+  /** Los canales abiertos: lo que uno difunde les llega a los demás, no a él (`self: false`, como de verdad). */
+  const canales: CanalFalso[] = [];
+  const avisos: unknown[] = [];
+  const escuchas: string[] = [];
+  const archivos: { id: string; name: string; created_at: string }[] = [];
+  const borrados: string[] = [];
   const from = () => ({
-    select: () => ({ eq: () => ({ maybeSingle: async () => (fallar ? { data: null, error: { message: 'red' } } : { data: { ...fila }, error: null }) }) }),
+    select: (columnas: string) => ({
+      eq: () => ({
+        maybeSingle: async () => {
+          lecturas[columnas] = (lecturas[columnas] ?? 0) + 1;
+          if (fallar) return { data: null, error: { message: 'red' } };
+          if (columnas === 'version') return { data: { version: fila.version }, error: null };
+          bytesBajados += JSON.stringify(fila.estado).length;
+          return { data: columnas === 'estado' ? { estado: fila.estado } : { ...fila }, error: null };
+        },
+      }),
+    }),
     update: (v: { estado: Estado; version: number }) => ({
       eq: () => ({
         eq: (_c: string, version: number) => ({
@@ -21,11 +40,39 @@ function tablaFalsa() {
       }),
     }),
   });
-  const canal = { on: () => canal, subscribe: () => canal, send: async () => {} };
-  return {
-    fila, guardados, fallar: (si: boolean) => { fallar = si; },
-    cliente: { from, channel: () => canal, removeChannel: async () => {}, storage: { from: () => ({ list: async () => ({ data: [], error: null }) }) } },
+  const channel = () => {
+    const canal: CanalFalso = {
+      state: 'joined',
+      oyentes: {},
+      on(tipo, filtro, f) { escuchas.push(tipo); canal.oyentes[`${tipo}:${filtro.event}`] = f; return canal; },
+      subscribe(f) { canal.alSuscribir = f; return canal; },
+      async send(m) {
+        if (m.event === 'version') avisos.push(m.payload);
+        for (const otro of canales) if (otro !== canal) otro.oyentes[`broadcast:${m.event}`]?.({ payload: m.payload });
+      },
+    };
+    canales.push(canal);
+    return canal;
   };
+  const almacen = {
+    list: async () => ({ data: archivos, error: null }),
+    remove: async (rutas: string[]) => { borrados.push(...rutas); return { error: null }; },
+  };
+  return {
+    fila, guardados, lecturas, canales, avisos, escuchas, archivos, borrados,
+    bytesBajados: () => bytesBajados,
+    fallar: (si: boolean) => { fallar = si; },
+    cliente: { from, channel, removeChannel: async () => {}, storage: { from: () => almacen } },
+  };
+}
+
+interface CanalFalso {
+  state: string;
+  oyentes: Record<string, (m: { payload: unknown }) => void>;
+  alSuscribir?: (estado: string) => void;
+  on(tipo: string, filtro: { event: string }, f: (m: { payload: unknown }) => void): CanalFalso;
+  subscribe(f: (estado: string) => void): CanalFalso;
+  send(m: { event: string; payload: unknown }): Promise<void>;
 }
 
 const suma = (n: number) => (e: Estado) => ({ ...e, n: (e as unknown as { n: number }).n + n }) as unknown as Estado;
@@ -107,4 +154,190 @@ describe('Sala', () => {
     expect(t.guardados).toHaveLength(1);
     s.cerrar();
   }, 10_000);
+
+  describe('aviso de versión', () => {
+    const descargas = () => t.lecturas['estado, version'] ?? 0;
+    const pausa = (ms = 5) => new Promise((ok) => setTimeout(ok, ms));
+
+    it('no escucha la fila entera: solo avisos de versión y tiradas', async () => {
+      const s = await abrir();
+      expect(t.escuchas).not.toContain('postgres_changes');
+      expect(Object.keys(t.canales[0].oyentes).sort()).toEqual(['broadcast:tirada', 'broadcast:version']);
+      s.cerrar();
+    });
+
+    it('al guardar difunde solo el número de versión, sin el estado', async () => {
+      const s = await abrir();
+      s.aplicar(suma(1));
+      await esperarQue(() => t.avisos.length === 1);
+      expect(t.avisos).toEqual([{ version: 2 }]);
+      s.cerrar();
+    });
+
+    it('sin canal unido no difunde (no se cae al envío por REST), y el cambio se guarda igual', async () => {
+      const s = await abrir();
+      t.canales[0].state = 'joining';
+      s.aplicar(suma(1));
+      await esperarQue(() => t.guardados.length === 1);
+      await pausa();
+      expect(t.guardados).toHaveLength(1);
+      expect(t.avisos).toEqual([]);
+      s.cerrar();
+    });
+
+    it('cada cambio baja el estado una sola vez en los demás y ninguna en quien guarda', async () => {
+      const recibido: number[] = [];
+      const a = await abrir();
+      const b = await abrir((e) => recibido.push(n(e)));
+      const antes = descargas();
+      const bytesAntes = t.bytesBajados();
+      a.aplicar(suma(7));
+      await esperarQue(() => recibido.includes(7));
+      await pausa();
+      expect(recibido).toContain(7);
+      expect(descargas() - antes).toBe(1);
+      expect(t.bytesBajados() - bytesAntes).toBe(JSON.stringify(t.fila.estado).length);
+      a.cerrar(); b.cerrar();
+    });
+
+    it('un aviso que no es un número, o de una versión que ya se tiene, no baja nada', async () => {
+      const s = await abrir();
+      const antes = descargas();
+      const avisar = t.canales[0].oyentes['broadcast:version'];
+      for (const payload of [null, {}, { version: '9' }, { version: 1.5 }, { version: Infinity }, { version: 1 }, { version: 0 }]) avisar({ payload });
+      await pausa();
+      expect(descargas()).toBe(antes);
+      s.cerrar();
+    });
+
+    it('un aviso de una versión que no existe baja el estado una vez y no se queda repitiendo', async () => {
+      const s = await abrir();
+      const antes = descargas();
+      t.canales[0].oyentes['broadcast:version']({ payload: { version: 999 } });
+      await pausa(30);
+      expect(descargas() - antes).toBe(1);
+      s.cerrar();
+    });
+
+    it('al volver a conectar el canal mira la versión sin bajar el estado si no hay nada nuevo', async () => {
+      const s = await abrir();
+      const antes = descargas();
+      t.canales[0].alSuscribir?.('SUBSCRIBED');
+      await esperarQue(() => (t.lecturas.version ?? 0) === 1);
+      await pausa();
+      expect(t.lecturas.version).toBe(1);
+      expect(descargas()).toBe(antes);
+      s.cerrar();
+    });
+
+    it('sin novedades la pantalla no se vuelve a pintar', async () => {
+      const emitidos: unknown[] = [];
+      const s = await abrir((e) => emitidos.push(e));
+      const antes = emitidos.length;
+      t.canales[0].alSuscribir?.('SUBSCRIBED');
+      await esperarQue(() => (t.lecturas.version ?? 0) === 1);
+      await pausa();
+      expect(emitidos).toHaveLength(antes);
+      s.cerrar();
+    });
+  });
+
+  describe('comprobación periódica', () => {
+    const descargas = () => t.lecturas['estado, version'] ?? 0;
+    const CADA = 15_000;
+    /** Solo se falsea el intervalo: el resto de esperas de la sala siguen siendo de verdad. */
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('recoge lo que guarda un cliente de la versión anterior, que no avisa', async () => {
+      const recibido: number[] = [];
+      const s = await abrir((e) => recibido.push(n(e)));
+      t.fila.estado = suma(5)(t.fila.estado);
+      t.fila.version = 2;
+      vi.advanceTimersByTime(CADA);
+      await esperarQue(() => recibido.includes(5));
+      expect(recibido).toContain(5);
+      s.cerrar();
+    });
+
+    it('sin novedades solo pregunta por la versión', async () => {
+      const s = await abrir();
+      const antes = descargas();
+      for (let i = 0; i < 3; i++) {
+        vi.advanceTimersByTime(CADA);
+        await new Promise((ok) => setTimeout(ok, 2));
+      }
+      expect(t.lecturas.version).toBe(3);
+      expect(descargas()).toBe(antes);
+      s.cerrar();
+    });
+
+    it('con la pestaña oculta no pregunta', async () => {
+      vi.stubGlobal('document', { addEventListener: () => {}, removeEventListener: () => {}, visibilityState: 'hidden' });
+      const s = await abrir();
+      vi.advanceTimersByTime(CADA);
+      await new Promise((ok) => setTimeout(ok, 2));
+      expect(t.lecturas.version).toBeUndefined();
+      s.cerrar();
+    });
+
+    it('al cerrar la sala deja de preguntar', async () => {
+      const s = await abrir();
+      s.cerrar();
+      vi.advanceTimersByTime(CADA * 2);
+      await new Promise((ok) => setTimeout(ok, 2));
+      expect(t.lecturas.version).toBeUndefined();
+    });
+
+    it('si falla la red lo dice y, al volver, recupera el «sincronizado» sin bajar el estado', async () => {
+      const conexiones: string[] = [];
+      const s = await abrir((_e, c) => conexiones.push(c));
+      const antes = descargas();
+      t.fallar(true);
+      vi.advanceTimersByTime(CADA);
+      await esperarQue(() => conexiones.includes('sin-conexion'));
+      expect(conexiones).toContain('sin-conexion');
+      t.fallar(false);
+      // Lo recoge el reintento de `recargar`, tras la espera de 3 s de `hayVersionNueva` y sus 5 s
+      for (let i = 0; i < 90 && conexiones.at(-1) !== 'sincronizado'; i++) await new Promise((ok) => setTimeout(ok, 100));
+      expect(conexiones.at(-1)).toBe('sincronizado');
+      expect(descargas()).toBe(antes);
+      s.cerrar();
+    }, 15_000);
+  });
+
+  describe('limpieza de imágenes', () => {
+    type ConLimpieza = { limpiarImagenes(): Promise<void> };
+    const vieja = new Date(Date.now() - 2 * 3600_000).toISOString();
+
+    it('si todas siguen en uso no baja el estado', async () => {
+      const s = await abrir();
+      s.aplicar((e) => ({ ...e, retrato: 'en-uso.webp' }) as unknown as Estado);
+      await esperarQue(() => t.guardados.length === 1);
+      t.archivos.push({ id: '1', name: 'en-uso.webp', created_at: vieja });
+      await (s as unknown as ConLimpieza).limpiarImagenes();
+      expect(t.lecturas.estado).toBeUndefined();
+      expect(t.borrados).toEqual([]);
+      s.cerrar();
+    });
+
+    it('antes de borrar mira lo guardado: respeta la que otro acaba de volver a poner', async () => {
+      const s = await abrir();
+      t.archivos.push({ id: '1', name: 'de-otro.webp', created_at: vieja }, { id: '2', name: 'sobra.webp', created_at: vieja });
+      t.fila.estado = { ...t.fila.estado, retrato: 'de-otro.webp' } as unknown as Estado;
+      await (s as unknown as ConLimpieza).limpiarImagenes();
+      expect(t.lecturas.estado).toBe(1);
+      expect(t.borrados).toEqual(['ABC/sobra.webp']);
+      s.cerrar();
+    });
+
+    it('no toca las de menos de una hora', async () => {
+      const s = await abrir();
+      t.archivos.push({ id: '1', name: 'reciente.webp', created_at: new Date().toISOString() });
+      await (s as unknown as ConLimpieza).limpiarImagenes();
+      expect(t.lecturas.estado).toBeUndefined();
+      expect(t.borrados).toEqual([]);
+      s.cerrar();
+    });
+  });
 });
