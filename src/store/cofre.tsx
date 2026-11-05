@@ -10,7 +10,7 @@ import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca
 import { cambiarEstiloDados, esTirada, estiloDe, QUIEN_DM, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
-import { gastarEspacio, gastarPacto, lanzarConjuro } from '../domain/conjuros';
+import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from '../domain/conjuros';
 import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { aplicarDescanso, gastarDadoGolpe, prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../domain/descanso';
 import { cambiarCondiciones as cambiarCondicionesRegla } from '../domain/condiciones';
@@ -226,6 +226,7 @@ interface Cofre {
   anadirCompendio: (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => string | null;
   /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
   lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean }) => string | null;
+  prepararConjuro: (personajeId: string, habilidadId: string, si: boolean) => void;
   // ── Reglas de la partida ──
   /** Cambia la edición de las reglas de la party (solo el DM). Devuelve el motivo si no se puede. */
   cambiarEdicion: (edicion: Edicion) => string | null;
@@ -825,6 +826,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, cambiar, sinPermiso]);
 
+  const prepararConj = useCallback((personajeId: string, habilidadId: string, si: boolean) => { if (!negar({ personajeId })) cambiar((e) => prepararConjuro(e, personajeId, habilidadId, si)); }, [cambiar, negar]);
+
   const lanzarHechizo = useCallback((el: EleccionLanzamiento) => {
     // Basta con poder manejar a quien lanza: el conjuro sí cambia a sus objetivos, aunque sean de otro jugador
     const sin = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : sinPermiso({ personajeId: el.lanzadorId });
@@ -901,7 +904,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, moverHabilidad: moverHab, usarHabilidad: usarHab,
-      anadirCompendio: anadirComp, lanzarConjuro: lanzar, lanzarHechizo,
+      anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,

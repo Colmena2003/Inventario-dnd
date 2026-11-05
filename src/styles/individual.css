@@ -1,7 +1,7 @@
 /* Vista individual (diseno/Individual.dc.html) y diálogo de límite de sintonización (Estados.dc.html). */
 
 /* El marco queda fijo y lo de dentro se desplaza si no cabe todo: el contenido y sus estilos, en ficha.css */
-.ficha { position: absolute; left: 124px; top: 90px; width: calc(440px + var(--extra) / 2); height: 970px; overflow: hidden; }
+.ficha { position: absolute; left: 124px; top: 90px; width: calc(762px + var(--extra) * .75); height: 970px; overflow: hidden; display: flex; flex-direction: column; }
 .ficha-bloque { display: flex; flex-direction: column; gap: 7px; min-height: 0; }
 .titulo-sec { margin: 0; display: flex; align-items: center; justify-content: center; gap: 12px; font: 600 16px var(--f-titulo); letter-spacing: .06em; color: var(--t-d8c38f); }
 .titulo-sec::before, .titulo-sec::after { content: ""; width: 46px; height: 8px; background: linear-gradient(90deg, transparent, var(--t-6b5631)) center / 100% 1px no-repeat; }
@@ -19,15 +19,9 @@
 .rasgo-n { flex: 1; color: var(--t-e3d9c4); }
 .rasgo-u { color: var(--texto-3); font-size: 15px; }
 
-/* El equipo ocupa lo que deja el inventario: figura y ranuras van en un marco de 660 px pegado a la derecha, y a su izquierda, los rasgos y habilidades */
-.equipo { --centro: calc(100% - 330px); --marco-izq: calc(100% - 642px); --marco-dcha: 18px; position: absolute; left: calc(580px + var(--extra) / 2); top: 90px; width: calc(960px + var(--extra) / 4); height: 970px; }
+/* El equipo ocupa lo que dejan la ficha y el inventario: figura y ranuras van en un marco de 660 px pegado a la derecha */
+.equipo { --centro: calc(100% - 330px); --marco-izq: calc(100% - 642px); --marco-dcha: 18px; position: absolute; left: calc(898px + var(--extra) * .75); top: 90px; width: 642px; height: 970px; }
 .equipo-aura { position: absolute; inset: 0; background: radial-gradient(ellipse 345px 55% at var(--centro) 42%, color-mix(in srgb, var(--tinte) 25%, transparent), transparent 70%); pointer-events: none; }
-.equipo-habs { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% - 654px); box-sizing: border-box; padding: 14px 12px; display: flex; flex-direction: column; z-index: 1; }
-.equipo-habs .habilidades { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; scrollbar-color: var(--t-8a7040) rgba(0, 0, 0, .25); }
-/* Aquí el ancho se lo llevan los nombres: el tipo ya se ve por el icono y el color */
-.equipo-habs .titulo-sec { white-space: nowrap; gap: 8px; }
-.equipo-habs .titulo-sec::before, .equipo-habs .titulo-sec::after { width: 22px; }
-.equipo-habs .hab-etiqueta { display: none; }
 .equipo-fig { position: absolute; left: calc(var(--centro) - 180px); top: 70px; width: 360px; height: 720px; }
 .sintonia { position: absolute; left: var(--centro); top: 4px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 1; }
 .sintonia > span { font: 14px var(--f-titulo); letter-spacing: .1em; color: var(--t-c9b88f); white-space: nowrap; }
@@ -87,7 +81,7 @@
 .monedas-p .moneda { width: 20px; height: 20px; }
 
 /* Avisos flotantes de la vista individual */
-.avisos-flot { position: absolute; left: calc(580px + var(--extra) / 2); width: calc(960px + var(--extra) / 4); bottom: 150px; display: flex; justify-content: center; z-index: 25; pointer-events: none; }
+.avisos-flot { position: absolute; left: calc(898px + var(--extra) * .75); width: 642px; bottom: 150px; display: flex; justify-content: center; z-index: 25; pointer-events: none; }
 
 /* Retratos como destino de arrastre */
 .retrato-btn.drop-ok { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok), 0 0 18px rgba(115, 226, 129, .5); }

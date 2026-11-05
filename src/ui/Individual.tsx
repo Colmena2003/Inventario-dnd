@@ -1,10 +1,11 @@
 // Pantalla 4 del diseño: vista individual con ficha, equipo e inventario filtrable.
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
   AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION, nivelAgotamiento, reglaDe, textoAgotamiento,
   type IdCondicion,
 } from '../domain/condiciones';
+import { esConjuro } from '../domain/conjuros';
 import { nombreEdicion } from '../domain/ediciones';
 import { monedasActivas } from '../domain/monedas';
 import { hoja, type Hoja } from '../domain/hoja';
@@ -19,7 +20,8 @@ import { ClasesConIcono, EmblemasClases } from './clases';
 import { BloqueEfectos } from './Efectos';
 import { DadosGolpe } from './DadosGolpe';
 import { useDescanso } from './Descanso';
-import { ListaHabilidades } from './Habilidades';
+import { PestanaConjuros } from './FichaConjuros';
+import { PestanaRasgos } from './FichaRasgos';
 import { BotonMenu } from './Menu';
 import { useEditor } from './editorCtx';
 import { useEditorPersonaje } from './EditorPersonaje';
@@ -34,14 +36,14 @@ import { AyudaAgotamiento } from './Agotamiento';
 
 type Avisar = (texto: string, error?: boolean) => void;
 
-export function Individual({ personajeId, busqueda, avisar }: { personajeId: string | null; busqueda: string; avisar: Avisar }) {
+export function Individual({ personajeId, busqueda, avisar, onCompendio }: { personajeId: string | null; busqueda: string; avisar: Avisar; onCompendio: () => void }) {
   const { estado } = useCofre();
   const p = estado.personajes.find((x) => x.id === personajeId) ?? estado.personajes[0];
   if (!p) return null;
   const h = hoja(estado, p);
   return (
     <>
-      <Ficha p={p} h={h} avisar={avisar} />
+      <Ficha p={p} h={h} avisar={avisar} onCompendio={onCompendio} />
       <Equipo p={p} h={h} busqueda={busqueda} />
       <Inventario p={p} h={h} busqueda={busqueda} />
     </>
@@ -57,7 +59,63 @@ const ESTRELLA = UI.estrella;
 /** [5e] Condiciones que perjudican; el resto se muestran como efectos favorables. */
 const CONDICION_MALA = /agotamiento|envenenad|asustad|cegad|aturdid|paralizad|derribad|apresad|incapacitad|petrificad|ensordecid|hechizad|inconsciente|restringid|maldit/i;
 
-function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
+type PestanaFicha = 'datos' | 'conjuros' | 'rasgos';
+const PESTANAS_FICHA: { id: PestanaFicha; texto: string; d: string }[] = [
+  { id: 'datos', texto: 'Datos', d: LINEA.corazon },
+  { id: 'conjuros', texto: 'Conjuros', d: LINEA.chispas },
+  { id: 'rasgos', texto: 'Rasgos', d: LINEA.estrella },
+];
+const CLAVE_PESTANA = 'cofre:ficha-pestana';
+
+function leerPestana(): PestanaFicha {
+  try {
+    const v = localStorage.getItem(CLAVE_PESTANA);
+    return PESTANAS_FICHA.some((t) => t.id === v) ? v as PestanaFicha : 'datos';
+  } catch { return 'datos'; }
+}
+
+/** El panel izquierdo: se alterna entre los datos, los conjuros y los rasgos; cada navegador recuerda el último. */
+function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: Avisar; onCompendio: () => void }) {
+  const [pestana, setPestana] = useState(leerPestana);
+  const elegir = (t: PestanaFicha) => {
+    setPestana(t);
+    try { localStorage.setItem(CLAVE_PESTANA, t); } catch { /* solo se pierde al recargar */ }
+  };
+  const lista = p.habilidades ?? [];
+  const cuenta: Record<PestanaFicha, number | null> = { datos: null, conjuros: lista.filter(esConjuro).length, rasgos: lista.filter((x) => !esConjuro(x)).length };
+  const moverCon = (e: KeyboardEvent<HTMLDivElement>) => {
+    const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!paso) return;
+    e.preventDefault();
+    const i = PESTANAS_FICHA.findIndex((t) => t.id === pestana);
+    const sig = PESTANAS_FICHA[(i + paso + PESTANAS_FICHA.length) % PESTANAS_FICHA.length];
+    elegir(sig.id);
+    e.currentTarget.querySelector<HTMLButtonElement>(`#fx-tab-${sig.id}`)?.focus();
+  };
+
+  return (
+    <section className="panel ficha" aria-label={`Ficha de ${p.nombre}`}>
+      <Esquinas />
+      <div className="fx-tabs" role="tablist" aria-label="Apartados de la ficha" onKeyDown={moverCon}>
+        {PESTANAS_FICHA.map((t) => (
+          <button
+            key={t.id} id={`fx-tab-${t.id}`} type="button" role="tab" aria-selected={pestana === t.id} aria-controls="fx-tab-panel" tabIndex={pestana === t.id ? 0 : -1}
+            className={pestana === t.id ? 'on' : ''} onClick={() => elegir(t.id)}
+          >
+            <IconoLinea d={t.d} size={16} />{t.texto}{cuenta[t.id] != null && <small>{cuenta[t.id]}</small>}
+          </button>
+        ))}
+      </div>
+      <div className="fx-tab-panel" id="fx-tab-panel" role="tabpanel" aria-labelledby={`fx-tab-${pestana}`}>
+        {pestana === 'datos' && <DatosFicha p={p} h={h} avisar={avisar} />}
+        {pestana === 'conjuros' && <PestanaConjuros key={p.id} p={p} h={h} onCompendio={onCompendio} />}
+        {pestana === 'rasgos' && <PestanaRasgos key={p.id} p={p} h={h} />}
+      </div>
+    </section>
+  );
+}
+
+function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
   const editorPj = useEditorPersonaje();
   const nivel = nivelTotal(p);
   const pxSig = pxSiguienteNivel(nivel);
@@ -66,8 +124,7 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
   const progreso = pxSig ? Math.max(0, Math.min(1, (px - pxIni) / (pxSig - pxIni))) : 1;
 
   return (
-    <section className="panel ficha" aria-label={`Ficha de ${p.nombre}`}>
-      <Esquinas />
+    <>
       <div className="ficha-scroll">
         <button type="button" className="fx-editar" aria-label={`Editar la ficha de ${p.nombre}`} title="Editar ficha" onClick={() => editorPj.editar(p)}>
           <IconoLinea d={LINEA.lapiz} />
@@ -85,11 +142,21 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
           </div>
         </header>
 
-        <PuntosDeGolpe p={p} h={h} avisar={avisar} />
-        <DadosGolpe p={p} avisar={avisar} />
+        <div className="fx-principal">
+          <PuntosDeGolpe p={p} h={h} avisar={avisar} />
+          <div className="fx-lateral">
+            <div className="fx-derivados">
+              <div title={desglose(h.iniciativa)}><span>Iniciativa</span><b className={`verde ${h.iniciativa.desv?.length ? 'desv' : ''}`}>{conSigno(h.iniciativa.total)}</b></div>
+              <div title={desglose(h.velocidad.caminar)}><span>Velocidad</span><b className={`vel ${claseVel(h)}`}>{fmtKg(h.velocidad.caminar.total).replace(',0', '')}<small>pies</small></b></div>
+              <div title={h.conjuros ? desglose(h.conjuros.cd) : 'No lanza conjuros'}><span>CD Salv.</span><b>{h.conjuros?.cd.total ?? '—'}</b></div>
+              <div title={desglose(h.competencia)}><span>Competencia</span><b className="ambar">{conSigno(h.competencia.total)}</b></div>
+            </div>
+            <DadosGolpe p={p} avisar={avisar} />
+          </div>
+        </div>
 
         <div className="fx-seccion">
-          <h3 className="fx-titulo">Atributos y estadísticas</h3>
+          <h3 className="fx-titulo">Atributos</h3>
           <div className="fx-atributos">
             {CARACTERISTICAS.map(([k, t]) => {
               const v = h.car[k].total, m = h.mod[k];
@@ -102,16 +169,12 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
               );
             })}
           </div>
-          <div className="fx-derivados">
-            <div title={desglose(h.iniciativa)}><span>Iniciativa</span><b className={`verde ${h.iniciativa.desv?.length ? 'desv' : ''}`}>{conSigno(h.iniciativa.total)}</b></div>
-            <div title={desglose(h.velocidad.caminar)}><span>Velocidad</span><b className={`vel ${claseVel(h)}`}>{fmtKg(h.velocidad.caminar.total).replace(',0', '')} <small>pies</small></b></div>
-            <div title={h.conjuros ? desglose(h.conjuros.cd) : 'No lanza conjuros'}><span>CD Salv.</span><b>{h.conjuros?.cd.total ?? '—'}</b></div>
-            <div title={desglose(h.competencia)}><span>Competencia</span><b className="ambar">{conSigno(h.competencia.total)}</b></div>
-          </div>
         </div>
 
-        <BloqueCondiciones p={p} h={h} />
-        <BloqueEfectos p={p} avisar={avisar} />
+        <div className="fx-estados">
+          <BloqueCondiciones p={p} h={h} />
+          <BloqueEfectos p={p} avisar={avisar} />
+        </div>
         <div className="fx-seccion">
           <h3 className="fx-titulo">Resistencias</h3>
           <div className="fx-chips">
@@ -122,7 +185,7 @@ function Ficha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
           </div>
         </div>
       </div>
-    </section>
+    </>
   );
 }
 
@@ -248,8 +311,8 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
     <div className="fx-pv" title={desglose(h.pvMax)}>
       <h3 className="fx-titulo">Puntos de golpe</h3>
       <div className="fx-pv-cifras">
-        <span className="fx-pv-temp" title="PV temporales"><i />+{temp} Temp</span>
         <b className={h.pvActual === 0 ? 'cero' : pct <= 25 ? 'bajo' : ''}>{h.pvActual}<small><span>/</span>{max}</small></b>
+        {temp > 0 && <span className="fx-pv-temp" title={`${temp} PV temporales: el daño los gasta primero`}><IconoLinea d={LINEA.escudo} size={20} />+{temp}</span>}
       </div>
       <div className="fx-pv-barra">
         <button type="button" className="fx-pv-rapido menos" aria-label="Quitar 1 PV" title="Restar 1 PG" onClick={() => aplicar(-1, 1)}><IconoLinea d={LINEA.menos} /></button>
@@ -304,10 +367,6 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
   return (
     <section className={`equipo ${p.imagenUrl ? 'con-fondo' : ''}`} aria-label="Equipo" style={{ '--tinte': p.color } as CSSProperties}>
       <div className="equipo-aura" aria-hidden="true" />
-      <aside className="panel equipo-habs" aria-label={`Rasgos y habilidades de ${p.nombre}`}>
-        <Esquinas />
-        <ListaHabilidades p={p} />
-      </aside>
       {p.imagenUrl ? (
         <img className="fondo-pj" src={p.imagenUrl} alt={`Imagen de ${p.nombre}`} />
       ) : (

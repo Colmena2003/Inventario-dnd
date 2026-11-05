@@ -189,7 +189,7 @@ export default function App() {
               </>
             ) : pestana === 'individual' ? (
               <>
-                <Individual personajeId={activo} busqueda={busqueda} avisar={avisar} />
+                <Individual personajeId={activo} busqueda={busqueda} avisar={avisar} onCompendio={() => setPestana('compendio')} />
                 {flotante('')}
               </>
             ) : pestana === 'monedas' ? (

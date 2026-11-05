@@ -215,6 +215,8 @@ export interface HabilidadPj {
   modificadores?: Modificador[];
   /** Es un conjuro y se lanza gastando espacios. */
   conjuro?: DatosConjuro;
+  /** Un conjuro aprendido que tiene preparado hoy (no cuenta para quien no prepara: conjuros.ts, preparadosMax). */
+  preparado?: boolean;
   /** Entrada del compendio de la que sale. */
   compendioId?: string;
   /** Su icono en el compendio. */

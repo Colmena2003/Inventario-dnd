@@ -22,6 +22,7 @@ import './styles/inicio.css';
 import './styles/herramientas.css';
 import './styles/compendio.css';
 import './styles/ficha.css';
+import './styles/fichaPestanas.css';
 
 aplicarTemaGuardado();
 

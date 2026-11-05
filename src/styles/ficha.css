@@ -19,7 +19,8 @@
 }
 /* El scroll va aquí dentro para que las esquinas del marco no se muevan ni tapen las filas */
 .ficha > .cn { z-index: 3; pointer-events: none; }
-.ficha-scroll { position: relative; height: 100%; box-sizing: border-box; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 20px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--t-8a7040) rgba(0, 0, 0, .25); }
+.fx-tab-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ficha-scroll { position: relative; flex: 1; min-height: 0; box-sizing: border-box; padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 20px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--t-8a7040) rgba(0, 0, 0, .25); }
 .ficha-scroll > * { flex-shrink: 0; }
 .ficha button:focus-visible, .ficha input:focus-visible { outline: 1px solid var(--fx-oro); outline-offset: 1px; }
 .fx-ic { flex: none; }
@@ -73,13 +74,12 @@
 
 /* Puntos de golpe */
 .fx-pv { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 16px; border: 1px solid hsl(from #302619 calc(h + var(--tono)) calc(s * var(--sat)) l); border-radius: 12px; background: rgb(21 27 34 / .7); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .05); }
-.fx-pv-cifras { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; border-bottom: 1px solid hsl(from #241c12 calc(h + var(--tono)) calc(s * var(--sat)) l); }
-.fx-pv-temp { display: flex; align-items: center; gap: 6px; font: 600 13px var(--fx-sans); color: #34d399; }
-.fx-pv-temp i { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: fx-pulso 2s cubic-bezier(.4, 0, .6, 1) infinite; }
-@keyframes fx-pulso { 50% { opacity: .5; } }
-@media (prefers-reduced-motion: reduce) { .fx-pv-temp i { animation: none; } }
-.fx-pv-cifras b { display: flex; align-items: baseline; gap: 4px; font: 800 30px/1.1 var(--fx-mono); color: var(--fx-a100); transition: color .2s; }
-.fx-pv-cifras b small { display: flex; align-items: baseline; gap: 4px; font: 400 18px var(--fx-mono); color: #9ca3af; }
+/* Los temporales van en blanco junto a los PV, del color de su tramo de la barra */
+.fx-pv-cifras { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 2px 4px 10px; border-bottom: 1px solid hsl(from #241c12 calc(h + var(--tono)) calc(s * var(--sat)) l); }
+.fx-pv-temp { display: flex; align-items: center; gap: 6px; font: 800 28px/1 var(--fx-mono); color: #fff; text-shadow: 0 0 10px rgb(255 255 255 / .35); cursor: help; }
+.fx-pv-temp svg { fill: rgb(255 255 255 / .16); }
+.fx-pv-cifras b { display: flex; align-items: baseline; gap: 6px; font: 800 54px/1 var(--fx-mono); color: var(--fx-a100); transition: color .2s; }
+.fx-pv-cifras b small { display: flex; align-items: baseline; gap: 6px; font: 400 26px var(--fx-mono); color: #9ca3af; }
 .fx-pv-cifras b small span { color: #6b7280; }
 .fx-pv-cifras b.bajo { color: #f0a07a; }
 .fx-pv-cifras b.cero { color: #e0534d; }
@@ -130,20 +130,19 @@
 
 /* Atributos */
 .fx-atributos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-.fx-atributos > div { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; border: 1px solid var(--fx-borde); border-radius: 12px; background: #131922; box-shadow: 0 4px 6px rgba(0, 0, 0, .25); }
-.fx-atributos span { font: 800 12px var(--f-titulo); letter-spacing: .05em; color: var(--fx-a300); }
-.fx-atributos b { margin: 2px 0; font: 700 18px var(--fx-mono); color: #f3f4f6; }
-.fx-atributos em { padding: 2px 5px; border: 1px solid rgb(6 78 59 / .6); border-radius: 4px; background: rgb(2 44 34 / .4); font: 700 12px var(--fx-mono); color: #4ade80; }
+.fx-atributos > div { display: flex; flex-direction: column; align-items: center; padding: 12px 2px 14px; border: 1px solid var(--fx-borde); border-radius: 12px; background: #131922; box-shadow: 0 4px 6px rgba(0, 0, 0, .25); }
+.fx-atributos span { font: 800 14px var(--f-titulo); letter-spacing: .08em; color: var(--fx-a300); }
+.fx-atributos b { margin: 4px 0 8px; font: 700 40px/1 var(--fx-mono); color: #f3f4f6; }
+.fx-atributos em { padding: 3px 9px; border: 1px solid rgb(6 78 59 / .6); border-radius: 6px; background: rgb(2 44 34 / .4); font: 700 17px var(--fx-mono); font-style: normal; color: #4ade80; }
 .fx-atributos em.neg { border-color: rgb(154 52 18 / .6); background: rgb(67 20 7 / .4); color: #fb923c; }
-.fx-derivados { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 12px 4px; border: 1px solid hsl(from #2b2114 calc(h + var(--tono)) calc(s * var(--sat)) l); border-radius: 12px; background: #0c1015; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .05); text-align: center; }
-.fx-derivados > div { min-width: 0; padding: 0 2px; border-right: 1px solid hsl(from #2d2215 calc(h + var(--tono)) calc(s * var(--sat)) l); }
-.fx-derivados > div:last-child { border-right: 0; }
-.fx-derivados span { display: block; font: 700 11px var(--f-titulo); color: rgb(from var(--fx-a200) r g b / .9); white-space: nowrap; }
-.fx-derivados b { display: block; margin-top: 2px; font: 800 18px/28px var(--fx-mono); color: #f3f4f6; }
+.fx-derivados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.fx-derivados > div { min-width: 0; padding: 12px 4px; border: 1px solid hsl(from #2b2114 calc(h + var(--tono)) calc(s * var(--sat)) l); border-radius: 12px; background: #0c1015; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .05); }
+.fx-derivados span { display: block; font: 700 13px var(--f-titulo); color: rgb(from var(--fx-a200) r g b / .9); white-space: nowrap; }
+.fx-derivados b { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin-top: 6px; font: 800 34px/1 var(--fx-mono); color: #f3f4f6; }
 .fx-derivados b.verde { color: #34d399; }
 .fx-derivados b.ambar { color: var(--fx-a300); }
-.fx-derivados b.vel { font-size: 16px; color: var(--fx-a100); }
-.fx-derivados b small { font-size: 12px; font-weight: 700; color: rgb(from var(--fx-a300) r g b / .8); }
+.fx-derivados b.vel { color: var(--fx-a100); }
+.fx-derivados b small { font-size: 14px; font-weight: 700; color: rgb(from var(--fx-a300) r g b / .8); }
 
 /* Etiquetas */
 .fx-chips { display: flex; flex-wrap: wrap; gap: 8px; }

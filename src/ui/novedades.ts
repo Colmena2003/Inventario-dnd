@@ -8,6 +8,18 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-04k',
+    titulo: 'Ficha con pestañas: Datos, Conjuros y Rasgos',
+    cambios: [
+      { tipo: 'cambio', texto: 'En Individual, la ficha ocupa ahora un solo panel ancho que se alterna entre Datos, Conjuros y Rasgos. Recuerda la última pestaña que usaste.' },
+      { tipo: 'cambio', texto: 'Los Datos tienen los números más grandes y los puntos de golpe temporales salen en blanco junto a tus PV, solo cuando tienes.' },
+      { tipo: 'nuevo', texto: 'Pestaña de Conjuros: trucos, acciones de clase, un estante de preparados y el libro de aprendidos por nivel. Pasa el ratón por un icono para leer qué hace y usa el clic derecho para el resto de opciones.' },
+      { tipo: 'nuevo', texto: 'Ahora se preparan conjuros: un clic en el libro lo prepara o lo quita. El límite sale de tu clase y de la edición de la partida; si te pasas, el contador se pone en rojo pero te deja. Al estrenarlo, ningún conjuro está preparado todavía.' },
+      { tipo: 'cambio', texto: 'Los espacios de conjuro vuelven a la ficha: cada nivel muestra los suyos a la derecha. Un clic gasta o recupera uno. La magia del pacto sale en morado.' },
+      { tipo: 'cambio', texto: 'Pestaña de Rasgos renovada: lista agrupada por origen a la izquierda y, a la derecha, el rasgo elegido con su texto, sus usos y sus botones. Los conjuros ya no se mezclan con los rasgos.' },
+    ],
+  },
+  {
     id: '2026-11-04j',
     titulo: 'Emblema de clase más visible',
     cambios: [

@@ -77,14 +77,6 @@
 .filtros-panel .chip:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Espacios de conjuro */
-.esp-lista { display: flex; flex-direction: column; gap: 6px; }
-.esp-fila { display: flex; align-items: center; gap: 10px; font: 15px var(--f-datos); }
-.esp-nivel { width: 70px; flex: none; font: 600 14px var(--f-titulo); color: var(--t-d8c38f); }
-.esp-rombos { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; }
-.esp-rombo { width: 14px; height: 14px; padding: 0; transform: rotate(45deg); border: 1px solid #8fc3ff; background: transparent; cursor: pointer; }
-.esp-rombo.lleno { background: #55a3ff; box-shadow: 0 0 8px rgba(85, 163, 255, .55); }
-.esp-rombo:hover { border-color: var(--t-e2c27a); }
-.esp-quedan { color: var(--texto-3); font-size: 14px; }
 
 /* Formulario de criatura (estilo de los editores) */
 .editor.editor-criatura .ed-cuerpo { grid-template-columns: 1fr 420px; }

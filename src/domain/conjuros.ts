@@ -1,7 +1,8 @@
 // Espacios de conjuro [5e]: cuántos tiene cada personaje por nivel según sus clases (con las reglas de
 // multiclase), cuántos ha gastado y la magia del pacto del brujo, que va aparte y vuelve con un descanso corto.
 
-import type { DatosConjuro, Estado, Personaje, TiradaHab } from './tipos';
+import type { Edicion } from './ediciones';
+import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './tipos';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
 const TABLA: number[][] = [
@@ -83,6 +84,63 @@ export function gastarPacto(e: Estado, personajeId: string, delta: 1 | -1): Esta
     if (!pc || nuevo > pc.espacios) throw new Error('No quedan espacios de pacto');
     return { ...p, pactoUsados: Math.max(0, nuevo) };
   });
+}
+
+// ── Conjuros aprendidos y preparados ───────────────────────────────
+
+/** Los rasgos que se gestionan como conjuros: los del compendio y los escritos a mano de tipo conjuro. */
+export const esConjuro = (h: Pick<HabilidadPj, 'tipo' | 'conjuro'>) => h.tipo === 'conjuro' || !!h.conjuro;
+
+/** Su nivel; en uno escrito a mano sin datos, el que diga su coste («Nivel 3»). 0 = truco. */
+export function nivelDeConjuro(h: Pick<HabilidadPj, 'conjuro' | 'coste'>): number {
+  if (h.conjuro) return h.conjuro.nivel;
+  if (h.coste && /truco/i.test(h.coste)) return 0;
+  const m = h.coste?.match(/nivel\s*([1-9])/i);
+  return m ? Number(m[1]) : 1;
+}
+
+/** [5.5e] Conjuros preparados por nivel de clase, de las tablas de cada clase. */
+const PREPARADOS_2024: [RegExp, number[]][] = [
+  [/^(bard|cl[eé]rig|druid)/i, [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22]],
+  [/^hechicer/i, [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22]],
+  [/^mag[oa]/i, [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25]],
+  [/^(palad|explorador|guardabosque|artific)/i, [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15]],
+  [/^(brujo|bruja)/i, [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15]],
+];
+
+/** [5e] Cuánto de su nivel cuenta para preparar: el resto de lanzadores conoce sus conjuros y no los prepara. */
+const PREPARAN_2014: [RegExp, number][] = [[/^(cl[eé]rig|druid|mag[oa])/i, 1], [/^(palad|artific)/i, 0.5]];
+
+/**
+ * Cuántos conjuros puede tener preparados, sumando sus clases, o null si no prepara (un bardo de 2014: sus
+ * conjuros aprendidos están siempre listos). Es una guía: la ficha avisa al pasarse, no lo impide.
+ */
+export function preparadosMax(p: Pick<Personaje, 'clases'>, edicion: Edicion, modificador: number): number | null {
+  let total: number | null = null;
+  for (const c of p.clases) {
+    const nivel = Math.max(1, Math.min(20, c.nivel));
+    if (edicion === '2024') {
+      const tabla = PREPARADOS_2024.find(([re]) => re.test(c.clase.trim()))?.[1];
+      if (tabla) total = (total ?? 0) + tabla[nivel - 1];
+      continue;
+    }
+    const parte = PREPARAN_2014.find(([re]) => re.test(c.clase.trim()))?.[1];
+    if (parte) total = (total ?? 0) + Math.max(1, modificador + Math.floor(nivel * parte));
+  }
+  return total;
+}
+
+/** Marca o desmarca un conjuro como preparado. */
+export function prepararConjuro(e: Estado, personajeId: string, habilidadId: string, si: boolean): Estado {
+  return fijar(e, personajeId, (p) => ({
+    ...p,
+    habilidades: (p.habilidades ?? []).map((h) => {
+      if (h.id !== habilidadId) return h;
+      if (si) return { ...h, preparado: true };
+      const { preparado: _p, ...resto } = h;
+      return resto;
+    }),
+  }));
 }
 
 // ── Lanzar un conjuro de la ficha ──────────────────────────────────

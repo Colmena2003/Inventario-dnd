@@ -4,7 +4,7 @@
 // cada navegador.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { formulaLanzada, opcionesLanzamiento, type OpcionLanzamiento } from '../domain/conjuros';
+import { formulaLanzada, nivelDeConjuro, opcionesLanzamiento, type OpcionLanzamiento } from '../domain/conjuros';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import { describirMod } from '../domain/describir';
 import {
@@ -156,35 +156,24 @@ export function ListaHabilidades({ p, compacta = false }: { p: Personaje; compac
   );
 }
 
-function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
-  p: Personaje; h: HabilidadPj; bonos: BonosConjuro; abierta: boolean; onAbrir: (abrir: boolean) => void; onEditar: () => void;
-}) {
+/** Lo que se puede hacer con un rasgo de ese personaje: lo comparten la lista, los conjuros y los rasgos de la ficha. */
+export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
   const { estado, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto } = useCofre();
-  const [lanzando, setLanzando] = useState(false);
-  // Con la herramienta, lanzar abre el diálogo y la app aplica lo que hace; sin ella, solo gasta el espacio y deja la tarjeta
-  const automatico = usa(estado, 'lanzamientos');
   const avisar = useAvisar();
   const chat = useChat();
-  const tirar = useTirarRasgo();
-  const quedan = h.usos ?? h.usosMax;
-  const est = estiloTipo(h.tipo);
-  // Un truco tira los dados que le tocan por el nivel del personaje, también desde la fila
   const nivelPj = nivelTotal(p);
-  const tiradas = tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
-  const mecanica = mecanicaDe(h);
-  const cd = cdDe(h, bonos);
-
-  const enviar = () => {
+  const enviar = (h: HabilidadPj) => {
     escribir({ tipo: 'habilidad', habilidad: tarjetaDe(h, bonos), autor: primerNombre(p.nombre), quien: p.id });
     if (!chat.abierto) chat.abrir('registro');
     avisar(`${h.nombre}: enviado al registro`);
   };
-  const gastar = (delta: number) => {
+  const gastar = (h: HabilidadPj, delta: number) => {
     const m = usarHabilidad(p.id, h.id, delta);
     if (m) avisar(`${m}${h.recarga ? ` (vuelve con un ${h.recarga.toLowerCase()})` : ''}`, true);
+    return !m;
   };
   /** Gasta el espacio y deja la tarjeta en el registro, con los dados del nivel al que se ha lanzado. */
-  const lanzar = (o: OpcionLanzamiento) => {
+  const lanzar = (h: HabilidadPj, o: OpcionLanzamiento) => {
     const m = lanzarConjuro(p.id, h.id, { nivel: o.nivel, pacto: o.pacto });
     if (m) { avisar(m, true); return; }
     const conNivel: HabilidadPj = {
@@ -196,6 +185,34 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
     if (!chat.abierto) chat.abrir('registro');
     avisar(o.nivel ? `${h.nombre}: gastado un espacio ${o.pacto ? 'de pacto' : `de nivel ${o.nivel}`}` : `${h.nombre}: lanzado`);
   };
+  const ponerEfecto = (h: HabilidadPj) => {
+    const { id: _id, ...plantilla } = efectoLanzado(h.conjuro!, { id: '', nombre: h.nombre, nivelEspacio: h.conjuro!.nivel, origen: primerNombre(p.nombre) })!;
+    aplicarEfecto([p.id], plantilla);
+    avisar(`${h.nombre}: efecto puesto a ${primerNombre(p.nombre)}`);
+  };
+  /** Con la herramienta, lanzar abre el diálogo y la app aplica lo que hace; sin ella, solo gasta el espacio y deja la tarjeta. */
+  return { enviar, gastar, lanzar, ponerEfecto, automatico: usa(estado, 'lanzamientos') };
+}
+
+function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
+  p: Personaje; h: HabilidadPj; bonos: BonosConjuro; abierta: boolean; onAbrir: (abrir: boolean) => void; onEditar: () => void;
+}) {
+  const [lanzando, setLanzando] = useState(false);
+  const acciones = useAccionesRasgo(p, bonos);
+  const automatico = acciones.automatico;
+  const avisar = useAvisar();
+  const tirar = useTirarRasgo();
+  const quedan = h.usos ?? h.usosMax;
+  const est = estiloTipo(h.tipo);
+  // Un truco tira los dados que le tocan por el nivel del personaje, también desde la fila
+  const nivelPj = nivelTotal(p);
+  const tiradas = tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
+  const mecanica = mecanicaDe(h);
+  const cd = cdDe(h, bonos);
+
+  const enviar = () => acciones.enviar(h);
+  const gastar = (delta: number) => { acciones.gastar(h, delta); };
+  const lanzar = (o: OpcionLanzamiento) => acciones.lanzar(h, o);
   const opciones = h.conjuro ? opcionesLanzamiento(p, h.conjuro.nivel) : [];
 
   return (
@@ -267,11 +284,7 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
             {h.conjuro?.efecto && !automatico && (
               <button
                 type="button" className="hab-mini" title="Pone su efecto temporal sobre este personaje"
-                onClick={() => {
-                  const { id: _id, ...plantilla } = efectoLanzado(h.conjuro!, { id: '', nombre: h.nombre, nivelEspacio: h.conjuro!.nivel, origen: primerNombre(p.nombre) })!;
-                  aplicarEfecto([p.id], plantilla);
-                  avisar(`${h.nombre}: efecto puesto a ${primerNombre(p.nombre)}`);
-                }}
+                onClick={() => acciones.ponerEfecto(h)}
               >
                 <Icono d={UI.estrella} size={12} />Ponerme el efecto
               </button>
@@ -291,10 +304,11 @@ function FilaHabilidad({ p, h, bonos, abierta, onAbrir, onEditar }: {
 }
 
 const RECARGAS = ['', 'Descanso corto', 'Descanso largo'];
+const NIVELES_CONJURO = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-function EditorHabilidad({ p, h, onHecho, primera, ultima }: { p: Personaje; h?: HabilidadPj; onHecho: (id?: string) => void; primera?: boolean; ultima?: boolean }) {
+export function EditorHabilidad({ p, h, inicial, onHecho, primera, ultima }: { p: Personaje; h?: HabilidadPj; inicial?: Partial<HabilidadPj>; onHecho: (id?: string) => void; primera?: boolean; ultima?: boolean }) {
   const { estado, guardarHabilidad, borrarHabilidad, moverHabilidad } = useCofre();
-  const [b, setB] = useState<HabilidadPj>(() => (h ? { ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) } : { id: '', nombre: '', tipo: 'clase', mecanica: 'texto' }));
+  const [b, setB] = useState<HabilidadPj>(() => (h ? { ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) } : { id: '', nombre: '', tipo: 'clase', mecanica: 'texto', ...inicial }));
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const nombre = useRef<HTMLInputElement>(null);
@@ -313,7 +327,10 @@ function EditorHabilidad({ p, h, onHecho, primera, ultima }: { p: Personaje; h?:
   };
 
   const guardar = () => {
-    const limpia = { ...b, tiradas: mecanica === 'texto' ? undefined : tiradas };
+    const limpia: HabilidadPj = { ...b, tiradas: mecanica === 'texto' ? undefined : tiradas };
+    // Solo un conjuro lleva datos de conjuro: con ellos se lanza gastando espacios y sale en su pestaña
+    if (b.tipo === 'conjuro') limpia.conjuro = b.conjuro ?? { nivel: nivelDeConjuro(b) };
+    else { delete limpia.conjuro; delete limpia.preparado; }
     const motivo = validarHabilidad(limpia);
     if (motivo) { setError(motivo); return; }
     // Uno nuevo lleva su id desde aquí para poder desplegarlo al crearlo
@@ -340,6 +357,11 @@ function EditorHabilidad({ p, h, onHecho, primera, ultima }: { p: Personaje; h?:
           ))}
         </div>
       </div>
+      {b.tipo === 'conjuro' && campo('Nivel del conjuro', (
+        <select value={b.conjuro?.nivel ?? nivelDeConjuro(b)} onChange={(e) => cambiar({ conjuro: { ...b.conjuro, nivel: Number(e.target.value) } })}>
+          {NIVELES_CONJURO.map((n) => <option key={n} value={n}>{n ? `Nivel ${n}` : 'Truco'}</option>)}
+        </select>
+      ), 2)}
       {campo('Coste o uso', <><input list="hab-costes" value={b.coste ?? ''} placeholder="Acción adicional, Nivel 3…" onChange={(e) => cambiar({ coste: e.target.value })} /><datalist id="hab-costes">{COSTES.map((c) => <option key={c} value={c} />)}</datalist></>, 2)}
       {campo('Qué hace', (
         <textarea
