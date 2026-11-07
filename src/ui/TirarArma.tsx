@@ -8,6 +8,8 @@ import type { MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
 import { crearTirada, criticoDe, estiloDe, type Modo } from '../domain/dados';
 import { ID_DESARMADO } from '../domain/desarmado';
+import { efectosParaTarjeta } from '../domain/efectosAtaque';
+import { bonosDeHoja } from '../domain/lanzamiento';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
 import type { Estado, Personaje, RefAtaque } from '../domain/tipos';
@@ -39,17 +41,23 @@ export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueA
 
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
-  const { tirarYAnotar } = useCofre();
+  const { estado, tirarYAnotar } = useCofre();
   const avisar = useAvisar();
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
   return {
     atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null) => {
       const t = tirada(p, tiradaAtaque(a, modo));
       const k = clave(p, a);
-      if (criticoDe(t) === 'exito') criticos.set(k, Date.now());
-      else criticos.delete(k);
+      criticos.delete(k);
       ultimoAtaque.delete(k);
-      void tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre }).then((x) => { if (x) ultimoAtaque.set(k, { id: x.id, fecha: Date.now() }); });
+      // Los efectos van copiados en el mensaje, con la CD de conjuros ya fijada
+      const efectos = efectosParaTarjeta(a.efectos, bonosDeHoja(hoja(estado, p)));
+      void tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}) }).then((x) => {
+        if (!x || x.tipo !== 'tirada') return;
+        ultimoAtaque.set(k, { id: x.id, fecha: Date.now() });
+        // El crítico se mira en lo que de verdad se tiró (el modo elegido en el registro puede haber cambiado los d20)
+        if (criticoDe(x.tirada) === 'exito') criticos.set(k, Date.now());
+      });
     },
     /** Sin `respondeA`, se cuelga del último ataque de esa arma si es reciente. Devuelve false si no hay dados. */
     danar: (p: Personaje, a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[]; respondeA?: string } = {}) => {

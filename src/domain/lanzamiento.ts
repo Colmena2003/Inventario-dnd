@@ -10,6 +10,7 @@ import { estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE }
 import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
+import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
@@ -17,7 +18,7 @@ import { anotar, DESCRIPCION_MAX } from './registro';
 import { nivelTotal, primerNombre } from './reglas';
 import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
 import type {
-  Caracteristica, DanoPendiente, DatosConjuro, EfectoTemporal, EntradaRegistro, Escala, Estado, HabilidadPj, Modificador, ObjetivosConjuro, ParteDano, Personaje, ResultadoObjetivo,
+  Caracteristica, DanoPendiente, DatosConjuro, EfectoAtaque, EfectoTemporal, EntradaRegistro, Escala, Estado, HabilidadPj, Modificador, ObjetivosConjuro, ParteDano, Personaje, ResultadoObjetivo,
   SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro,
 } from './tipos';
 
@@ -229,8 +230,8 @@ export interface PlanLanzamiento {
   estabilizar?: string[];
   /** Dados que salen a la mesa antes de aplicar nada. */
   dados: Tirada[];
-  /** Ataques que se tiran después, cada uno con su botón de daño en el registro. */
-  ataques: { tirada: Tirada; siguiente?: SiguienteDano }[];
+  /** Ataques que se tiran después, cada uno con su botón de daño y sus efectos en el registro. */
+  ataques: { tirada: Tirada; siguiente?: SiguienteDano; efectos?: EfectoAtaque[] }[];
   /** Null en un truco de ataque sin nada más que contar: basta con el mensaje del ataque. */
   tarjeta: TarjetaLanzamiento | null;
   /** Con ataque y salvación: la tarjeta de la salvación, que sale después del ataque. */
@@ -422,11 +423,12 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     const atq = tiradas.find((t) => t.tipo === 'ataque')!;
     const prepAtq = prepararTiradaHab(h, atq, bonos);
     const siguiente = siguienteAtaque(h, tiradas, bonos);
+    const efectos = efectosParaTarjeta(h.efectosAtaque, bonos);
     const n = ataquesDe(c, nivel, nivelPj);
     for (let i = 0; prepAtq && i < n; i++) {
       plan.ataques.push({
         tirada: crearTirada({ ...quien, ...prepAtq, motivo: `${prepAtq.motivo}${n > 1 ? ` ${i + 1}/${n}` : ''}`.slice(0, 120) }, generar),
-        ...(siguiente ? { siguiente } : {}),
+        ...(siguiente ? { siguiente } : {}), ...(efectos ? { efectos } : {}),
       });
     }
   }
@@ -449,6 +451,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   const dosPasos = conAtaque && !!salv;
   if (!sinMasQueContar) {
     const detalles = detallesConjuro(c);
+    const efectosTarjeta = efectosDeTarjeta(efectosParaTarjeta(h.efectosAtaque, bonos), conAtaque);
     plan.tarjeta = {
       ...comun,
       ...(el.pacto ? { pacto: true } : {}), ...(h.coste ? { coste: h.coste } : {}), ...(c.concentracion ? { concentracion: true } : {}),
@@ -459,6 +462,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       ...(vistaEfecto ? { efecto: resumenEfecto(vistaEfecto) } : {}),
       ...(pendientes.length ? { pendiente: pendientes.join(' · ') } : {}),
       ...(termina ? { terminaConcentracion: termina } : {}),
+      ...(efectosTarjeta ? { efectosAtaque: efectosTarjeta } : {}),
     };
   }
   if (dosPasos) plan.tarjetaTras = { ...comun, tiradas: [], objetivos: [], paso: 'salvacion', ...pasoSalvacion };
@@ -505,7 +509,8 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
 
 /** Anota el daño en su tarjeta y lo aplica. Puro y repetible; si otro ya lo ha tirado, no hace nada. */
 export function aplicarDanoConjuro(e: Estado, entradaId: string, respuestas: EntradaRegistro[], plan: PlanDano): Estado {
-  if ((e.registro ?? []).some((x) => x.tipo === 'tirada' && x.respondeA === entradaId)) return e;
+  // Las tiradas de sus efectos también cuelgan de la tarjeta, pero no son su daño
+  if ((e.registro ?? []).some((x) => x.tipo === 'tirada' && x.respondeA === entradaId && !x.efectoId)) return e;
   const conDano = plan.danos.reduce((r, { personajeId, n }) => (r.personajes.some((x) => x.id === personajeId) ? recibirDano(r, personajeId, n) : r), e);
   return respuestas.reduce(anotar, conDano);
 }

@@ -1,7 +1,7 @@
 // Qué dados tira un arma equipada: el d20 de ataque con su bono y los dados de daño con sus modificadores
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
-import { CASEROS, doblar, MAX_DADOS, dadosEnMesa, parsearFormula, totalDados, type Modo, type Seleccion } from './dados';
+import { CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, totalDados, type Modo, type Seleccion } from './dados';
 import type { Valor } from './efectos';
 import type { AtaqueArma } from './hoja';
 
@@ -20,17 +20,20 @@ export function conDadosDe(seleccion: Seleccion, v: Pick<Valor, 'dados'>): { sel
   return { seleccion: junta, modificador };
 }
 
-/** Ventaja o desventaja de un valor de la hoja; si tiene las dos, se anulan [5e]. */
-export function modoDeValor(v: Pick<Valor, 'vent' | 'desv'>): Modo | undefined {
-  const a = !!v.vent?.length, d = !!v.desv?.length;
-  return a === d ? undefined : a ? 'ventaja' : 'desventaja';
+/**
+ * Ventaja o desventaja de un valor de la hoja más las que traiga la tirada (`extra`: la que lleva siempre un arma o
+ * un rasgo); con alguna de cada, se anulan y varias del mismo tipo no suman dados [5e].
+ */
+export function modoDeValor(v: Pick<Valor, 'vent' | 'desv'>, ...extra: (Modo | undefined)[]): Modo | undefined {
+  return combinarModos(v.vent?.length ? 'ventaja' : undefined, v.desv?.length ? 'desventaja' : undefined, ...extra);
 }
 
-/** Una tirada de d20 de la hoja (salvación, prueba, habilidad) con su bono, sus dados y su ventaja. */
-export function tiradaDeValor(v: Valor, motivo: string): PreparadaArma {
+/** Una tirada de d20 de la hoja (salvación, prueba, habilidad) con su bono, sus dados y su ventaja. Las salvaciones no tienen crítico. */
+export function tiradaDeValor(v: Valor, motivo: string, opciones: { salvacion?: boolean } = {}): PreparadaArma {
   const modo = modoDeValor(v);
   const { seleccion, modificador } = conDadosDe({ d20: modo ? 2 : 1 }, v);
-  return { seleccion, modificador: v.total + modificador, motivo: motivo.slice(0, 120), ...(modo ? { modo } : {}) };
+  const salvacion = opciones.salvacion ?? /^salvaci[oó]n\b|· salvaci[oó]n\b/i.test(motivo);
+  return { seleccion, modificador: v.total + modificador, motivo: motivo.slice(0, 120), ...(modo ? { modo } : {}), ...(salvacion ? { sinCritico: true } : {}) };
 }
 
 export interface PreparadaArma {
@@ -40,10 +43,11 @@ export interface PreparadaArma {
   modo?: Modo;
   critMin?: number;
   danoCritico?: boolean;
+  sinCritico?: boolean;
 }
 
-/** Ventaja o desventaja que ya trae el ataque (hambre, sobrecarga…); si tiene las dos, se anulan [5e]. */
-export const modoDe = (a: AtaqueArma): Modo | undefined => modoDeValor(a.bono);
+/** Ventaja o desventaja que ya trae el ataque (hambre, sobrecarga… y la que lleva siempre el arma); si chocan, se anulan [5e]. */
+export const modoDe = (a: AtaqueArma): Modo | undefined => modoDeValor(a.bono, a.modoBase);
 
 /** 1d20 + bono; con ventaja o desventaja, 2d20 y cuenta uno. `modo` null fuerza una tirada normal. */
 export function tiradaAtaque(a: AtaqueArma, modo?: Modo | null): PreparadaArma {
@@ -84,7 +88,8 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
   }
   const conDados = totalDados(seleccion) > 0;
   const critico = !!opciones.critico && conDados;
-  if (critico) seleccion = doblar(seleccion);
+  // [5e] El crítico dobla todos los dados del golpe (también los extra); el arma puede tener su propio crítico
+  if (critico) ({ seleccion, modificador } = dadosCriticos({ seleccion, modificador }, a.critDano));
   const tipo = a.tipo ? ` ${a.tipo}` : '';
   return {
     seleccion, modificador: conDados ? modificador : Math.max(0, modificador),

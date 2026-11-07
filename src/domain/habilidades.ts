@@ -4,7 +4,8 @@
 // aparte (`Personaje.rasgos`); `rasgosAHabilidades` los pasa aquí.
 
 import { conDadosDe, modoDeValor } from './ataques';
-import { CASEROS, doblar, parsearFormula, type Modo, type Seleccion } from './dados';
+import { CASEROS, combinarModos, conModo, critLimpio, dadosCriticos, parsearFormula, type Modo, type Seleccion } from './dados';
+import { efectosParaTarjeta, limpiarEfectos, validarEfectos } from './efectosAtaque';
 import type { Valor } from './efectos';
 import { DESCRIPCION_MAX } from './registro';
 import { nuevoId } from './reglas';
@@ -77,7 +78,11 @@ export function validarHabilidad(h: HabilidadPj): string | null {
     if (!h.salvacion.cdConjuros && !(Number.isInteger(h.salvacion.cd) && h.salvacion.cd! >= 1 && h.salvacion.cd! <= 40)) return 'Pon la CD de la salvación (o usa tu CD de conjuros)';
   }
   if (h.usosMax != null && !(Number.isInteger(h.usosMax) && h.usosMax >= 1 && h.usosMax <= 99)) return 'Los usos tienen que ser un número entre 1 y 99';
-  return null;
+  for (const t of tiradas) {
+    if (t.critMin != null && !(Number.isInteger(t.critMin) && t.critMin >= 2 && t.critMin <= 20)) return 'El crítico tiene que ser un número natural del d20 (2 a 20)';
+    if (t.critDano?.modo === 'extra' && !parsearFormula(t.critDano.formula ?? '', CASEROS)) return `Escribe los dados del crítico de ${t.formula || 'su daño'}`;
+  }
+  return validarEfectos(h.efectosAtaque);
 }
 
 function limpiar(h: HabilidadPj): HabilidadPj {
@@ -100,6 +105,11 @@ function limpiar(h: HabilidadPj): HabilidadPj {
       if (t.modConjuros) x.modConjuros = true;
       if (t.sinEscala) x.sinEscala = true;
       if (t.tipo === 'dano' && t.fase) x.fase = t.fase;
+      // Ventaja propia en lo que tira un d20; rango de crítico en el ataque; forma de crítico en el daño
+      if (t.modo && /d20/i.test(x.formula)) x.modo = t.modo;
+      if (t.tipo === 'ataque' && t.critMin && t.critMin < 20) x.critMin = t.critMin;
+      const crit = t.tipo === 'dano' ? critLimpio(t.critDano) : undefined;
+      if (crit) x.critDano = crit;
       return x;
     });
     if (!r.tiradas.length) delete r.tiradas;
@@ -114,6 +124,8 @@ function limpiar(h: HabilidadPj): HabilidadPj {
     }
   }
   if (r.usosMax == null) { delete r.usos; delete r.usosMax; delete r.recarga; } else r.usos = Math.min(r.usosMax, r.usos ?? r.usosMax);
+  const efectos = limpiarEfectos(r.efectosAtaque);
+  if (efectos) r.efectosAtaque = efectos; else delete r.efectosAtaque;
   return r;
 }
 
@@ -188,6 +200,9 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
   const tiradas = tiradasDe(h);
   if (tiradas.length) t.tiradas = tiradas;
   if (h.iconoUrl) t.iconoUrl = h.iconoUrl;
+  // Van en la copia también con ataque: el botón de ataque de la tarjeta los pasa a su mensaje (y la tarjeta no los enseña)
+  const efectos = efectosParaTarjeta(h.efectosAtaque, bonos);
+  if (efectos) t.efectosAtaque = efectos;
   if (mecanica === 'salvacion' && h.salvacion) {
     const cd = cdDe(h, bonos);
     t.salvacion = {
@@ -198,25 +213,33 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
   return t;
 }
 
-/** Los dados de una tirada de un rasgo, listos para la mesa 3D; null si la fórmula no vale. */
+/**
+ * Los dados de una tirada de un rasgo, listos para la mesa 3D; null si la fórmula no vale. La ventaja sale de la hoja
+ * (en un ataque de conjuro), de la que lleva siempre la tirada (`modo`) y de la fórmula («vt1d20+5»): si chocan, se
+ * anulan [5e]. En un ataque va su rango de crítico; en un daño crítico, su forma de crítico.
+ */
 export function prepararTiradaHab(
   h: Pick<HabilidadPj, 'nombre'>, t: TiradaHab, bonos: BonosConjuro = {}, opciones: { critico?: boolean } = {},
-): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean; modo?: Modo } | null {
+): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean; modo?: Modo; critMin?: number } | null {
   const f = parsearFormula(t.formula, CASEROS);
   if (!f) return null;
   const bono = (t.tipo === 'ataque' && t.bonoConjuros ? bonos.ataque ?? 0 : 0) + (t.modConjuros ? bonos.mod ?? 0 : 0);
   const critico = !!opciones.critico && t.tipo === 'dano';
   // Un ataque de conjuro lleva la ventaja, la desventaja y los dados (Bless) de la hoja de quien lo lanza
   const hojaAtaque = t.tipo === 'ataque' && t.bonoConjuros ? bonos.valorAtaque : undefined;
-  const modo = hojaAtaque ? modoDeValor(hojaAtaque) : undefined;
-  const conModo: Seleccion = modo ? { ...f.seleccion, d20: Math.max(2, f.seleccion.d20 ?? 0) } : f.seleccion;
-  const extra = hojaAtaque ? conDadosDe(conModo, hojaAtaque) : { seleccion: conModo, modificador: 0 };
+  // La fórmula ya trae dos d20 si lleva «vt»/«dt»: se cuenta uno de base y el modo se decide con todas las fuentes
+  const base: Seleccion = f.modo ? { ...f.seleccion, d20: 1 } : f.seleccion;
+  const modo = (base.d20 ?? 0) !== 1 ? undefined : hojaAtaque ? modoDeValor(hojaAtaque, t.modo, f.modo) : combinarModos(t.modo, f.modo);
+  const extra = hojaAtaque ? conDadosDe(conModo(base, modo), hojaAtaque) : { seleccion: conModo(base, modo), modificador: 0 };
+  const dados = critico ? dadosCriticos({ seleccion: extra.seleccion, modificador: 0 }, t.critDano) : { seleccion: extra.seleccion, modificador: 0 };
+  const critMin = t.tipo === 'ataque' && t.critMin && t.critMin < 20 ? t.critMin : undefined;
   return {
-    seleccion: critico ? doblar(extra.seleccion) : extra.seleccion,
-    modificador: f.modificador + bono + extra.modificador,
+    seleccion: dados.seleccion,
+    modificador: f.modificador + bono + extra.modificador + dados.modificador,
     motivo: `${h.nombre} · ${nombreTirada(t.tipo).toLowerCase()}${t.etiqueta ? ` ${t.etiqueta}` : ''}${critico ? ' (crítico)' : ''}`.slice(0, 120),
     ...(critico ? { danoCritico: true } : {}),
     ...(modo ? { modo } : {}),
+    ...(critMin ? { critMin } : {}),
   };
 }
 
@@ -247,7 +270,8 @@ export function formulaConMod(t: Pick<TiradaHab, 'formula' | 'modConjuros'>, bon
 export function siguienteAtaque(h: Pick<HabilidadPj, 'nombre' | 'salvacion'>, tiradas: TiradaHab[], bonos: BonosConjuro): SiguienteDano | undefined {
   const partes = danosDeFase(tiradas, !!h.salvacion, 'ataque').flatMap((t) => {
     const prep = prepararTiradaHab(h, t);
-    return prep ? [{ formula: formulaConMod(t, bonos), motivo: prep.motivo }] : [];
+    const crit = critLimpio(t.critDano);
+    return prep ? [{ formula: formulaConMod(t, bonos), motivo: prep.motivo, ...(crit ? { crit } : {}) }] : [];
   });
   const [primero, ...mas] = partes;
   return primero && { ...primero, ...(mas.length ? { mas } : {}) };

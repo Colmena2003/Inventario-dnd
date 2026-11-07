@@ -25,6 +25,7 @@ import './styles/ficha.css';
 import './styles/fichaPestanas.css';
 import './styles/rasgos.css';
 import './styles/editorConjuro.css';
+import './styles/combate.css';
 
 aplicarTemaGuardado();
 

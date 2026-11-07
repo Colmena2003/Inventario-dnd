@@ -8,6 +8,7 @@ import {
   CARACTERISTICAS_SALV, COSTES, MECANICAS, mecanicaDe, nombreTirada, prepararTiradaHab, siguienteAtaque,
   tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
 } from '../domain/habilidades';
+import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { usa } from '../domain/herramientas';
 import { hoja } from '../domain/hoja';
 import { bonosDeHoja, efectoLanzado } from '../domain/lanzamiento';
@@ -19,6 +20,7 @@ import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
 import { ICONOS, UI } from './iconos';
 import { EditorConjuro } from './EditorConjuro';
+import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import { Icono } from './piezas';
 
 /** Icono y color de cada origen, como esmaltes de un blasón: se reconocen de un vistazo en la ficha y en el registro. */
@@ -46,13 +48,15 @@ export function bonosDe(e: Estado, p: Personaje | undefined): BonosConjuro {
 export function useTirarRasgo() {
   const { estado, tirarYAnotar } = useCofre();
   const avisar = useAvisar();
-  return (p: Personaje | undefined, h: Pick<TarjetaHabilidad, 'nombre' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada' | 'salvacion' | 'iconoUrl'>, t: TiradaHab) => {
+  return (p: Personaje | undefined, h: Pick<TarjetaHabilidad, 'nombre' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada' | 'salvacion' | 'iconoUrl' | 'efectosAtaque'>, t: TiradaHab) => {
     const bonos = bonosDe(estado, p);
     const prep = prepararTiradaHab(h, t, bonos);
     if (!prep) { avisar(`${h.nombre}: la tirada «${t.formula}» no se entiende`, true); return; }
     const tirada = crearTirada({ quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p), ...prep });
     const siguiente = t.tipo === 'ataque' ? siguienteAtaque(h, tiradasDe(h), bonos) : undefined;
-    void tirarYAnotar(tirada, { rasgo: h.nombre, ...(h.iconoUrl ? { icono: h.iconoUrl } : {}), ...(siguiente ? { siguiente } : {}) });
+    // Sus efectos van en el mensaje del ataque (la tarjeta del rasgo con ataque no los lleva)
+    const efectos = t.tipo === 'ataque' ? efectosParaTarjeta(h.efectosAtaque, bonos) : undefined;
+    void tirarYAnotar(tirada, { rasgo: h.nombre, ...(h.iconoUrl ? { icono: h.iconoUrl } : {}), ...(siguiente ? { siguiente } : {}), ...(efectos ? { efectos } : {}) });
   };
 }
 
@@ -210,7 +214,8 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
         <div className="hab-bloque" style={{ gridColumn: 'span 2' }}>
           <span className="hab-sub">{mecanica === 'salvacion' ? 'Daño o efecto que se tira (opcional)' : 'Tiradas'}</span>
           {tiradas.map((t, i) => (
-            <div key={i} className="hab-tirada">
+            <div key={i} className="hab-tirada-grupo">
+            <div className="hab-tirada">
               <select aria-label="Tipo de tirada" value={t.tipo} onChange={(e) => fijarTirada(i, { tipo: e.target.value as TiradaHab['tipo'] })}>
                 {TIPOS_TIRADA.map((x) => <option key={x.id} value={x.id}>{x.texto}</option>)}
               </select>
@@ -229,6 +234,24 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
               )}
               <button type="button" className="ibtn" aria-label="Quitar tirada" onClick={() => cambiar({ tiradas: tiradas.filter((_, j) => j !== i) })}><Icono d={UI.cruz} /></button>
             </div>
+            {/* Lo de combate de cada tirada: el ataque, su rango de crítico y su ventaja; el daño, su crítico */}
+            {t.tipo === 'ataque' && (
+              <div className="hab-tirada-extra">
+                <span>Crítico con</span><SelectorRango valor={t.critMin} onCambio={(critMin) => fijarTirada(i, { critMin })} />
+                <span>Se tira</span><SelectorModoFijo valor={t.modo} etiqueta="Ataque" onCambio={(modo) => fijarTirada(i, { modo })} />
+              </div>
+            )}
+            {t.tipo === 'dano' && tiradas.some((x) => x.tipo === 'ataque') && (
+              <div className="hab-tirada-extra">
+                <span>Crítico</span><SelectorCritico valor={t.critDano} base={t.formula} onCambio={(critDano) => fijarTirada(i, { critDano })} />
+              </div>
+            )}
+            {t.tipo === 'otra' && /d20/i.test(t.formula) && (
+              <div className="hab-tirada-extra">
+                <span>Se tira</span><SelectorModoFijo valor={t.modo} onCambio={(modo) => fijarTirada(i, { modo })} />
+              </div>
+            )}
+            </div>
           ))}
           <button type="button" className="hab-mini" onClick={() => cambiar({ tiradas: [...tiradas, { tipo: tiradas.some((t) => t.tipo === 'dano') || mecanica === 'salvacion' ? 'dano' : 'ataque', formula: '' }] })}>
             <Icono d={UI.mas} size={12} />Añadir tirada
@@ -238,6 +261,14 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
           )}
         </div>
       )}
+
+      <div className="hab-bloque" style={{ gridColumn: 'span 2' }}>
+        <span className="hab-sub">Efectos{tiradas.some((t) => t.tipo === 'ataque') ? ' de su ataque' : ' al usarlo'}</span>
+        <EditorEfectos
+          lista={b.efectosAtaque} cdConjuros={bonos.cd} onCambio={(efectosAtaque) => cambiar({ efectosAtaque })}
+          ayuda={tiradas.some((t) => t.tipo === 'ataque') ? 'Salen en el mensaje de cada ataque y se tiran cuando toca: al impactar, en un crítico…' : 'Salen en la tarjeta al enseñarlo con el ojo, con su botón.'}
+        />
+      </div>
 
       {campo('Usos (opcional)', <input type="number" min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />)}
       {campo('Vuelven con', (

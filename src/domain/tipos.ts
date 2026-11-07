@@ -1,7 +1,7 @@
 // Modelo de datos (HANDOFF §5), con los campos de arma, armadura y modificadores desglosados para que
 // los objetos cambien de verdad las estadísticas del personaje (src/domain/hoja.ts).
 
-import type { EstiloDados, Tirada } from './dados';
+import type { CritDano, EstiloDados, Modo, Tirada } from './dados';
 import type { Edicion } from './ediciones';
 import type { IdHerramienta } from './herramientas';
 import type { Peticion } from './peticiones';
@@ -122,6 +122,50 @@ export interface TiradaHab {
   sinEscala?: boolean;
   /** En un daño: de qué paso sale, si el conjuro tiene ataque y salvación. Sin ella, se deduce (habilidades.ts, faseDano). */
   fase?: 'ataque' | 'salvacion';
+  /** En una tirada con d20: ventaja o desventaja que lleva siempre (se suma a las de la hoja; si chocan, se anulan). */
+  modo?: Modo;
+  /** Solo en el ataque: desde qué valor natural del d20 es crítico (19 = 19–20). Sin él, 20. */
+  critMin?: number;
+  /** Solo en el daño: cómo es su crítico. Sin él, el doble de dados [5e]. */
+  critDano?: CritDano;
+}
+
+/** Cuándo se puede usar un efecto ligado a un ataque. */
+export type DisparoEfecto = 'ataque' | 'impacto' | 'critico' | 'fallo' | 'dano' | 'uso';
+
+/** Qué hace un efecto ligado a un ataque. */
+export type TipoEfectoAtaque = 'dano' | 'curacion' | 'salvacion' | 'condicion' | 'otro';
+
+/**
+ * Un efecto que acompaña a un ataque, un conjuro o un rasgo (el veneno de una daga, el derribo de un Golpe de
+ * maniobra, el 1d6 de fuego al impactar): sale en la tarjeta del ataque en el registro y se tira desde allí, cuando
+ * se cumple su disparo. Va igual en armas (Objeto) y en rasgos y conjuros (HabilidadPj).
+ */
+export interface EfectoAtaque {
+  id: string;
+  nombre: string;
+  descripcion?: string;
+  disparo: DisparoEfecto;
+  tipo: TipoEfectoAtaque;
+  /** Dados del efecto: daño, curación u otra tirada. En `salvacion`, el daño que hace (opcional). */
+  formula?: string;
+  /** Tipo de daño o nota corta: «veneno», «fuego». */
+  etiqueta?: string;
+  /** Cómo es su daño si el ataque fue crítico; sin él, el doble de dados. */
+  critDano?: CritDano;
+  /** Salvación que tiene que hacer el objetivo (en `salvacion` y, si se quiere, en `condicion`). */
+  salvacion?: {
+    car: Caracteristica;
+    cd?: number;
+    /** Usa la CD de conjuros de quien ataca (se calcula al atacar y queda fija en la tarjeta). */
+    cdConjuros?: boolean;
+    /** Si la supera, el daño baja a la mitad (si no, no le hace nada). */
+    mitad?: boolean;
+    exito?: string;
+    alFallar?: string;
+  };
+  /** Condición que causa: «Derribado», «Envenenado». */
+  condicion?: string;
 }
 
 /** Lo que sube con el espacio: «+5 por nivel», «+1 objetivo», «+1 cada 2 niveles». */
@@ -236,6 +280,8 @@ export interface HabilidadPj {
   compendioId?: string;
   /** Su icono en el compendio. */
   iconoUrl?: string;
+  /** Efectos que acompañan a sus ataques o a su uso (efectosAtaque.ts). */
+  efectosAtaque?: EfectoAtaque[];
 }
 
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */
@@ -416,7 +462,13 @@ export interface Objeto {
   rango?: string;         // «20/60 pies» de arrojadiza o munición
   /** Rango de crítico: 19 = crítico con 19 y 20. */
   critico?: number;
+  /** Cómo es el daño de su crítico; sin él, el doble de dados [5e]. */
+  critDano?: CritDano;
+  /** Ventaja o desventaja que lleva siempre su ataque (se suma a las de la hoja; si chocan, se anulan). */
+  modoAtaque?: Modo;
   danosExtra?: DanoExtra[];
+  /** Efectos que acompañan a sus ataques: veneno al impactar, derribo en un crítico… (efectosAtaque.ts). */
+  efectosAtaque?: EfectoAtaque[];
   // Armaduras y escudos
   armadura?: DatosArmadura;
   /** CA que da un escudo (2 en uno normal). */
@@ -454,7 +506,7 @@ export interface Objeto {
 export const CAMPOS_FICHA = [
   'nombre', 'imagenUrl', 'icono', 'edicion', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
   'ranuraEquipo', 'funcionaSinEquipar', 'maldito', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
-  'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'danosExtra', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
+  'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'critDano', 'modoAtaque', 'danosExtra', 'efectosAtaque', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
   'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor',
 ] as const;
 
@@ -562,7 +614,7 @@ export interface RefAtaque {
  * Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). La CD de la salvación
  * va ya calculada; `tirada` y `efectoTirada` son de las tarjetas de antes de la versión 7.
  */
-export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada' | 'iconoUrl'> & { habilidadId?: string };
+export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada' | 'iconoUrl' | 'efectosAtaque'> & { habilidadId?: string };
 
 /** Una tirada de daño que espera su botón en el registro. */
 export interface ParteDano {
@@ -622,10 +674,15 @@ export interface TarjetaLanzamiento {
   pendiente?: string;
   /** El conjuro que deja de concentrar al lanzar este. */
   terminaConcentracion?: string;
+  /** Efectos del conjuro sin tirada de ataque (con ataque, van en el mensaje de cada ataque). CD ya calculada. */
+  efectosAtaque?: EfectoAtaque[];
 }
 
+/** Una parte del daño que sigue a un ataque, con cómo es su crítico. */
+export type ParteSiguiente = { formula: string; motivo: string; crit?: CritDano };
+
 /** El daño que sigue a un ataque; `mas`: otros tipos que se tiran a la vez (1d10 perforante y 1d6 frío). */
-export type SiguienteDano = { formula: string; motivo: string; mas?: { formula: string; motivo: string }[] };
+export type SiguienteDano = ParteSiguiente & { mas?: ParteSiguiente[] };
 
 /** Una línea del registro de partida que ve toda la party. */
 export type EntradaRegistro = {
@@ -647,7 +704,13 @@ export type EntradaRegistro = {
     siguiente?: SiguienteDano;
     /** Icono del conjuro o rasgo que tira, si tiene. */
     icono?: string;
+    /** En un ataque: sus efectos, copiados al atacar (con la CD ya calculada). */
+    efectos?: EfectoAtaque[];
+    /** Tirada de un efecto de la entrada `respondeA`; «id:salv» es la salvación del objetivo contra ese efecto. */
+    efectoId?: string;
   }
+  /** Quien ataca (o el DM) confirma si el ataque `respondeA` impacta. No sale suelta: la enseña su ataque. */
+  | { tipo: 'impacto'; respondeA: string; impacta: boolean }
   | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
   | { tipo: 'lanzamiento'; lanzamiento: TarjetaLanzamiento }
   | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo' }

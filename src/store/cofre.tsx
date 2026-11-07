@@ -9,7 +9,7 @@ import {
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca, type ResultadoFicha } from '../domain/biblioteca';
 import { tiradaDeValor } from '../domain/ataques';
 import { aplicarSalvacionMuerte, cdConcentracion, fijarSalvacionesMuerte, prepararSalvacionMuerte, reaccionarPv, recibirDano } from '../domain/automatizacion';
-import { cambiarEstiloDados, crearTirada, esTirada, estiloDe, QUIEN_DM, total, type EstiloDados, type Tirada } from '../domain/dados';
+import { cambiarEstiloDados, crearTirada, esTirada, estiloDe, forzarModo, QUIEN_DM, total, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
 import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from '../domain/conjuros';
@@ -40,14 +40,22 @@ import {
   aplicarEfecto, aplicarUso, concentracionDe, editarEfecto, pasarTiempo, prepararUso, quitarEfecto, terminarConcentracion,
   type ResultadoPlan,
 } from '../domain/uso';
-import type { Criatura, DanoPendiente, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque, SiguienteDano } from '../domain/tipos';
+import { anotarEfecto, confirmarImpacto as confirmarImpactoRegla } from '../domain/efectosAtaque';
+import { gastarModoSiguiente } from './modoSiguiente';
+import type { Criatura, DanoPendiente, EfectoAtaque, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { LADO_IMAGEN, reducirImagen } from '../ui/interaccion';
 import { cambiarDatosCampana, nuevaCampana, validarCampana, type DatosCampana } from '../domain/campanas';
 import { borrarLocal, crearLocal, esDmEn, esDmEnAlguna, guardarLocal, guardarRol, leerLocal, leerRol } from './campanas';
 import { borrarParty, normalizarCodigo, Sala, subirImagen, supabaseDisponible, type Conexion, type Op } from './sincro';
 
 /** Lo que acompaña a una tirada en el registro y en los récords (`objeto` o `rasgo`: lo que se usa). */
-export type ExtraTirada = { ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: SiguienteDano; icono?: string; objeto?: string; rasgo?: string };
+export type ExtraTirada = {
+  ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: SiguienteDano; icono?: string; objeto?: string; rasgo?: string;
+  /** Efectos del ataque, para su tarjeta. */
+  efectos?: EfectoAtaque[];
+  /** Es la tirada de un efecto del mensaje `respondeA` (o de su salvación). */
+  efectoId?: string;
+};
 
 export type ResultadoDescanso = Pick<PlanDescanso, 'hechos' | 'bloqueados' | 'textos' | 'terminados'> & { tras?: Promise<void> };
 
@@ -226,6 +234,8 @@ interface Cofre {
    * en este navegador). Con `ataque`, el mensaje tendrá su botón de daño; con `respondeA`, es ese daño.
    */
   tirarYAnotar: (t: Tirada, extra?: ExtraTirada) => Promise<EntradaRegistro | null>;
+  /** Confirma si el ataque de ese mensaje impacta o falla (quien atacó o el DM). */
+  confirmarImpacto: (entradaId: string, impacta: boolean) => void;
   vaciarRegistro: () => void;
   // ── Habilidades de la ficha ──
   guardarHabilidad: (personajeId: string, h: HabilidadPj) => string | null;
@@ -755,7 +765,9 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     // para los récords: los demás no las han visto.
     if (t.dados.length) await esperarTirada(t.id);
     if (t.privada) setRegistroLocal((l) => [...l, { ...entrada, local: true }].slice(-50));
-    else cambiar((e) => ({ ...anotar(e, entrada), records: sumarTirada(e.records, t, { objeto, rasgo }) }));
+    // Si ya estaba (el mismo efecto tirado desde otra pantalla, o el cambio repetido al sincronizar), ni se anota
+    // ni suma a los récords otra vez
+    else cambiar((e) => { const x = anotarEfecto(e, entrada); return x === e ? e : { ...x, records: sumarTirada(e.records, t, { objeto, rasgo }) }; });
     return entrada;
   }, [lanzarDados, cambiar]);
 
@@ -763,8 +775,21 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     // Cada uno tira por su personaje (el DM, por cualquiera); un espectador no tira
     const m = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : t.quien === QUIEN_DM ? (rol?.tipo === 'dm' ? null : 'Solo el DM tira como DM') : sinPermiso({ personajeId: t.quien });
     if (m) { avisarPermiso(m); return null; }
-    return anotarTirada(t, extra);
+    // El modo elegido en el registro para la siguiente tirada de d20 manda sobre el del arma o la hoja, solo esta vez
+    // (no en lo que se cuelga de otra tirada: el daño o la salvación del objetivo)
+    const elegido = !extra.respondeA && t.dados.some((d) => d.tipo === 'd20') ? gastarModoSiguiente() : null;
+    return anotarTirada(elegido ? forzarModo(t, elegido) : t, extra);
   }, [anotarTirada, rol, sinPermiso]);
+
+  /** Confirma si un ataque del registro impacta o falla. Lo hace quien atacó o el DM; el primero que lo diga, vale. */
+  const impacto = useCallback((entradaId: string, impacta: boolean) => {
+    const at = (estado.registro ?? []).find((x) => x.id === entradaId);
+    if (!at || at.tipo !== 'tirada') return;
+    const m = soloMirar(rol) ? 'Modo espectador: solo puedes mirar' : at.quien === QUIEN_DM || !at.quien ? (rol?.tipo === 'dm' ? null : 'Solo el DM decide este ataque') : sinPermiso({ personajeId: at.quien });
+    if (m) { avisarPermiso(m); return; }
+    const entrada = crearEntrada({ ...firma(), tipo: 'impacto', respondeA: entradaId, impacta } as NuevaEntrada);
+    cambiar((e) => confirmarImpactoRegla(e, entrada));
+  }, [estado, rol, sinPermiso, firma, cambiar]);
 
   /**
    * Salvación de concentración al recibir daño. La tira la app, también si el daño lo apunta otro: no es una
@@ -936,7 +961,9 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     plan.dados.forEach(lanzarDados);
     const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(() => cambiar(aplicar)) : Promise.resolve(cambiar(aplicar));
     const tras = hecho.then(async () => {
-      for (const a of plan.ataques) await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}) });
+      for (const a of plan.ataques) {
+        await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}) });
+      }
       // Con ataque y salvación, la salvación sale después del ataque
       if (plan.tarjetaTras) {
         const trasAtaque = crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjetaTras });
@@ -1012,7 +1039,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, fijarPvTemporales: pvTemp, gastarEspacio: espacio, gastarDadoGolpe: dadoGolpe, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarRegistro: vaciarReg,
+      registroLocal, escribir, tirarYAnotar, confirmarImpacto: impacto, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, colocarHabilidad: colocarHab, usarHabilidad: usarHab,
       anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
@@ -1020,7 +1047,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, vaciarReg, guardarHab, borrarHab, colocarHab, usarHab, anadirComp, lanzar, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
+      registroLocal, escribir, tirarYAnotar, impacto, vaciarReg, guardarHab, borrarHab, colocarHab, usarHab, anadirComp, lanzar, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

@@ -5,14 +5,22 @@
 // cada personaje a mano. Se escribe en la misma barra: lo que empieza por dados se tira y lo demás es un mensaje.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { CASEROS, crearTirada, criticoDe, descartados, doblar, esEstandar, ESTILO_DM, estiloDe, formulaDe, parsearFormula, QUIEN_DM, total, type DadoEstandar, type Tirada } from '../domain/dados';
+import {
+  CASEROS, crearTirada, critico, criticoDe, dadosCriticos, descartados, esEstandar, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, parsearFormula, QUIEN_DM, textoRango, total,
+  type DadoEstandar, type Tirada,
+} from '../domain/dados';
+import { tiradaDano } from '../domain/ataques';
+import {
+  claveSalvacion, estadoEfecto, resolucionDe, salvacionDeEfecto, supera, textoDisparo, textoTipoEfecto, tiradaDeEfecto, tiradasDeEfecto, type ContextoEfecto, type Resolucion,
+} from '../domain/efectosAtaque';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/habilidades';
 import { formulaPlana } from '../domain/lanzamiento';
 import { lineasChat, MENSAJE_MAX, parsearComando, respuestas, type LineaChat } from '../domain/registro';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
 import { identidadDe, soloMirar } from '../domain/roles';
-import type { Caracteristica, EntradaRegistro, Estado, Personaje } from '../domain/tipos';
+import type { Caracteristica, EfectoAtaque, EntradaRegistro, Estado, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
 import { useAvisar } from './avisos';
 import { CtxChat, useChat, type ApiChat, type PestanaChat } from './chatCtx';
 import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
@@ -167,9 +175,9 @@ function ListaLineas({ lineas, todas, yo, soloChat }: { lineas: LineaChat[]; tod
           return (
             <li key={l.id} style={estilo}>
               {l.tipo === 'mensaje' && <TarjetaMensaje l={l} p={p} mio={!!yo && l.quien === yo} />}
-              {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente ? respuestasDe(l.id) : []} />}
-              {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} />}
-              {l.tipo === 'lanzamiento' && <TarjetaLanz l={l} p={p} danos={l.lanzamiento.danoPendiente ? respuestasDe(l.id) : []} />}
+              {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente || l.efectos?.length ? respuestasDe(l.id) : []} />}
+              {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} colgadas={l.habilidad.efectosAtaque?.length ? respuestasDe(l.id) : []} />}
+              {l.tipo === 'lanzamiento' && <TarjetaLanz l={l} p={p} danos={l.lanzamiento.danoPendiente || l.lanzamiento.efectosAtaque?.length ? respuestasDe(l.id) : []} />}
             </li>
           );
         })}
@@ -201,25 +209,31 @@ function Cabecera({ l, p, titulo, extra, icono }: { l: LineaChat; p?: Personaje;
   );
 }
 
-/** Los dados de una tirada como fichas con la forma de cada dado y su número; los que no cuentan, apagados. */
+/**
+ * Los dados de una tirada como fichas con la forma de cada dado y su número; los que no cuentan, apagados. El d20 que
+ * vale se marca si es crítico (con el rango del ataque) o pifia; en una salvación, nunca.
+ */
 function Dados({ t }: { t: Tirada }) {
   const fuera = descartados(t);
   return (
     <div className="tj-dados">
-      {t.dados.map((d, i) => (
-        <span
-          key={i} className={`tj-dado ${esEstandar(d.tipo) ? d.tipo : 'casero'} ${fuera.has(i) ? 'fuera' : ''} ${d.tipo === 'd20' && d.valor === 20 ? 'nat20' : d.tipo === 'd20' && d.valor === 1 ? 'nat1' : ''}`}
-          title={`${d.tipo}${esEstandar(d.tipo) ? '' : ' casero'}: ${d.valor}${fuera.has(i) ? ' (no cuenta)' : ''}`}
-        >
-          <i>{d.valor}</i>
-        </span>
-      ))}
+      {t.dados.map((d, i) => {
+        const marca = t.sinCritico || fuera.has(i) ? null : critico(d, t.critMin);
+        return (
+          <span
+            key={i} className={`tj-dado ${esEstandar(d.tipo) ? d.tipo : 'casero'} ${fuera.has(i) ? 'fuera' : ''} ${marca === 'exito' ? 'nat20' : marca === 'pifia' ? 'nat1' : ''}`}
+            title={`${d.tipo}${esEstandar(d.tipo) ? '' : ' casero'}: ${d.valor}${fuera.has(i) ? ` (descartado por ${t.modo})` : ''}`}
+          >
+            <i>{d.valor}</i>
+          </span>
+        );
+      })}
       {t.modificador ? <span className="tj-mod">{t.modificador > 0 ? '+' : '−'}{Math.abs(t.modificador)}</span> : null}
     </div>
   );
 }
 
-/** Total en grande con sus dados al lado. */
+/** Total en grande con sus dados al lado, la ventaja o desventaja y el rango de crítico si no es el de siempre. */
 function Resultado({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
   const crit = t.dados.some((d) => d.tipo === 'd20') ? criticoDe(t) : null;
   return (
@@ -227,9 +241,145 @@ function Resultado({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
       <b className="tj-total">{total(t)}</b>
       <div className="tj-detalle">
         <Dados t={t} />
-        <span className="tj-formula">{formulaDe(t)}{t.modo ? ` · con ${t.modo}` : ''}{t.danoCritico ? ' · dados doblados' : ''}</span>
+        <span className="tj-formula">
+          {t.modo && <span className={`tj-modo ${t.modo}`} title={t.modo === 'ventaja' ? 'Dos d20: cuenta el más alto' : 'Dos d20: cuenta el más bajo'}>{t.modo === 'ventaja' ? 'Ventaja' : 'Desventaja'}</span>}
+          {formulaDe(t)}{t.critMin && t.critMin < 20 ? ` · crítico ${textoRango(t.critMin)}` : ''}{t.danoCritico ? ' · daño crítico' : ''}
+        </span>
       </div>
     </div>
+  );
+}
+
+/** «Daño 1d6 veneno»: lo que dice una tirada colgada de un ataque, sacado de su motivo. */
+const claseDano = (t: Tirada) => t.motivo?.match(/ · daño ?(.*)$/)?.[1] ?? '';
+
+/** Quien puede decidir sobre un mensaje: su jugador o el DM; un espectador, nunca. */
+function usePuedo(quien?: string) {
+  const { rol, sinPermiso } = useCofre();
+  if (soloMirar(rol)) return false;
+  if (!quien || quien === QUIEN_DM) return rol?.tipo === 'dm';
+  return !sinPermiso({ personajeId: quien });
+}
+
+/** ¿Impacta? Lo confirma quien ataca (o el DM); un crítico impacta y una pifia falla sin preguntar. */
+function FilaImpacto({ l, resol, puedo }: { l: LineaChat; resol: Resolucion; puedo: boolean }) {
+  const { confirmarImpacto } = useCofre();
+  if (resol?.como === 'critico' || resol?.como === 'pifia') return null;
+  if (resol) {
+    return (
+      <p className={`tj-impacto hecho ${resol.impacta ? 'si' : 'no'}`}>
+        <b>{resol.impacta ? 'Impacta' : 'Falla'}</b>
+        <span>{resol.como === 'dano' ? 'se ha tirado el daño' : 'confirmado'}</span>
+      </p>
+    );
+  }
+  return (
+    <div className="tj-impacto">
+      <span>¿Impacta?</span>
+      {puedo ? (
+        <>
+          <button type="button" className="si" onClick={() => confirmarImpacto(l.id, true)}>Impacta</button>
+          <button type="button" className="no" onClick={() => confirmarImpacto(l.id, false)}>Falla</button>
+        </>
+      ) : <em>Lo confirma {l.autor} o el DM</em>}
+    </div>
+  );
+}
+
+const ICONO_EFECTO: Record<EfectoAtaque['tipo'], string> = { dano: '✦', curacion: '✚', salvacion: '⛨', condicion: '◈', otro: '✧' };
+
+/**
+ * Los efectos de un ataque, un rasgo o un conjuro: cada uno en su bloque desplegable, con su disparo y su estado
+ * (espera, listo, ya no pasa o hecho), sus dados y la salvación del objetivo. Las tiradas cuelgan del mensaje.
+ */
+function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
+  l: LineaChat; efectos: EfectoAtaque[]; ctx: ContextoEfecto; colgadas: EntradaRegistro[]; puedo: boolean;
+}) {
+  const { estado, rol, tirarYAnotar } = useCofre();
+  const [pendiente, setPendiente] = useState<string | null>(null);
+  const [bonos, setBonos] = useState<Record<string, string>>({});
+  const [abierto, setAbierto] = useState(true);
+  useEffect(() => { if (!pendiente) return; const x = setTimeout(() => setPendiente(null), 16000); return () => clearTimeout(x); }, [pendiente]);
+  const pj = estado.personajes.find((x) => x.id === l.quien);
+  const base = { quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj) };
+  const critico = ctx.esAtaque && ctx.crit === 'exito';
+  const tirar = (ef: EfectoAtaque) => {
+    const prep = tiradaDeEfecto(ef, { critico });
+    if (!prep) return;
+    setPendiente(ef.id);
+    void tirarYAnotar(crearTirada({ ...base, ...prep }), { respondeA: l.id, efectoId: ef.id }).finally(() => setPendiente(null));
+  };
+  // La salvación del objetivo la suele tirar el DM: sale con sus dados y sin críticos
+  const salvar = (ef: EfectoAtaque) => {
+    const prep = salvacionDeEfecto(ef, Number(bonos[ef.id] ?? 0));
+    if (!prep) return;
+    const quien = rol?.tipo === 'dm' ? { quien: QUIEN_DM, nombre: 'DM', estilo: ESTILO_DM } : base;
+    setPendiente(claveSalvacion(ef.id));
+    void tirarYAnotar(crearTirada({ ...quien, ...prep }), { respondeA: l.id, efectoId: claveSalvacion(ef.id) }).finally(() => setPendiente(null));
+  };
+  const hechos = efectos.filter((ef) => tiradasDeEfecto(colgadas, l.id, ef.id).length).length;
+
+  return (
+    <section className="tj-efectos" aria-label="Efectos">
+      <button type="button" className="tj-efectos-cab" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
+        <span>Efectos</span><b>{efectos.length}</b>{hechos > 0 && <small>{hechos} tirado{hechos > 1 ? 's' : ''}</small>}<i>{abierto ? '▾' : '▸'}</i>
+      </button>
+      {abierto && efectos.map((ef) => {
+        const est = estadoEfecto(ef, ctx);
+        const [hecha] = tiradasDeEfecto(colgadas, l.id, ef.id);
+        const [salv] = tiradasDeEfecto(colgadas, l.id, claveSalvacion(ef.id));
+        const s = ef.salvacion;
+        const superada = salv && s ? supera(salv.tirada, s.cd) : null;
+        const clase = hecha ? 'hecho' : est.listo ? 'listo' : est.descartado ? 'fuera' : 'espera';
+        const etiqueta = hecha ? `${total(hecha.tirada)}${superada && s?.mitad ? ` · mitad ${Math.floor(total(hecha.tirada) / 2)}` : ''}` : est.motivo;
+        const formulaVista = ef.formula ? (critico && ef.tipo === 'dano' ? formulaCritica(ef.formula, ef.critDano) : ef.formula) : '';
+        return (
+          <details key={ef.id} className={`tj-ef ${clase} ${ef.tipo}`} open={est.listo && !hecha && clase !== 'fuera'}>
+            <summary>
+              <span className="tj-ef-ic" aria-hidden="true">{ICONO_EFECTO[ef.tipo]}</span>
+              <span className="tj-ef-nombre"><b>{ef.nombre}</b><small>{textoTipoEfecto(ef.tipo)} · {textoDisparo(ef.disparo)}</small></span>
+              <span className="tj-ef-estado">{etiqueta}</span>
+            </summary>
+            <div className="tj-ef-cuerpo">
+              {ef.descripcion && <p className="tj-ef-texto">{ef.descripcion}</p>}
+              {ef.condicion && <p className="tj-ef-cond">Causa <b>{ef.condicion}</b>{s ? ' si falla la salvación' : ''}</p>}
+              {s && <BloqueSalvacion s={{ ...s, exito: s.exito ?? (s.mitad ? 'mitad de daño' : undefined) }} />}
+              {s && (salv ? (
+                <div className="tj-dano">
+                  <span className="tj-k">Salvación del objetivo{superada != null && <em className={superada ? 'supera' : 'falla'}>{superada ? ' · la supera' : ' · la falla'}</em>}</span>
+                  <Resultado t={salv.tirada} pequeno />
+                </div>
+              ) : puedo && est.listo && (
+                <div className="tj-ef-salv">
+                  <label>Bono del objetivo
+                    <input type="number" min={-20} max={20} value={bonos[ef.id] ?? ''} placeholder="+0" onChange={(e) => setBonos((b) => ({ ...b, [ef.id]: e.target.value }))} />
+                  </label>
+                  <button type="button" className="tj-boton sec" disabled={pendiente === claveSalvacion(ef.id)} onClick={() => salvar(ef)}>
+                    <Icono d={DADOS.d20} size={15} />{pendiente === claveSalvacion(ef.id) ? 'Tirando…' : 'Tirar su salvación'}
+                  </button>
+                </div>
+              ))}
+              {hecha && (
+                <div className="tj-dano">
+                  <span className="tj-k">{ef.tipo === 'curacion' ? 'Curación' : ef.tipo === 'otro' ? 'Tirada' : `Daño ${claseDano(hecha.tirada)}`}</span>
+                  <Resultado t={hecha.tirada} pequeno />
+                  {s?.mitad && superada === null && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(hecha.tirada) / 2)}</span>}
+                  {s && superada === true && !s.mitad && <span className="tj-mitad">Ha superado la salvación: no le afecta</span>}
+                </div>
+              )}
+              {ef.formula && !hecha && est.listo && puedo && (
+                <div className="tj-botones">
+                  <button type="button" className={`tj-boton ${critico && ef.tipo === 'dano' ? 'critico' : ef.tipo === 'curacion' ? 'curacion' : ''}`} disabled={pendiente === ef.id} onClick={() => tirar(ef)}>
+                    <Icono d={DADOS.d6} size={15} />{pendiente === ef.id ? 'Tirando…' : `${ef.tipo === 'curacion' ? 'Curar' : 'Tirar'} ${formulaVista}${ef.etiqueta ? ` ${ef.etiqueta}` : ''}${critico && ef.tipo === 'dano' ? ' (crítico)' : ''}`}
+                  </button>
+                </div>
+              )}
+              {!est.listo && <p className="tj-ef-motivo">{est.motivo}</p>}
+            </div>
+          </details>
+        );
+      })}
+    </section>
   );
 }
 
@@ -238,16 +388,31 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const arma = useTirarArma();
   const avisar = useAvisar();
   const [tirando, setTirando] = useState(false);
+  const puedo = usePuedo(l.quien);
   const t = l.tirada;
   const esD20 = t.dados.some((d) => d.tipo === 'd20');
   const crit = esD20 ? criticoDe(t) : null;
   const puedeDanar = !!(l.ataque || l.siguiente);
-  const hecho = danos.length > 0;
+  const efectos = l.efectos ?? [];
+  // Lo que cuelga del mensaje: su daño y, aparte, las tiradas de sus efectos
+  const danoAtaque = danos.filter((d) => d.tipo === 'tirada' && !d.efectoId);
+  const hecho = danoAtaque.length > 0;
+  // Un ataque (con d20 y daño o efectos) se resuelve: impacta o falla. Las tiradas ocultas no se pueden confirmar
+  const esAtaque = esD20 && (puedeDanar || efectos.length > 0) && !l.local;
+  const resol = esAtaque ? resolucionDe(estado.registro ?? [], l.id, crit) : null;
+  const falla = !!resol && !resol.impacta;
   // Un daño fijo (golpe desarmado sin dado) no tiene dados que doblar
   const atq = l.ataque ? ataqueDeRef(estado, l.ataque)?.a : undefined;
   const sinDados = !!atq && /^\d+$/.test(atq.dado) && !atq.extras.length;
   // El motivo es «Arma · ataque»: se separa en título y tipo de tirada
   const [titulo, tipo] = (t.motivo ?? (esD20 && t.dados.length <= 2 ? 'Tirada de d20' : 'Tirada')).split(' · ');
+
+  /** «1d8+3», o «2d8+3» en un crítico: lo que pone el botón (con el crítico propio del arma o del rasgo). */
+  const formulaBoton = (critico: boolean) => {
+    if (atq) { const d = tiradaDano(atq, { critico }); return d ? formula(d.seleccion, d.modificador).replace(/\s+/g, '') : atq.dano; }
+    if (!l.siguiente) return '';
+    return [l.siguiente, ...(l.siguiente.mas ?? [])].map((x) => (critico ? formulaCritica(x.formula, x.crit) : x.formula)).join(' + ');
+  };
 
   const tirarDano = (critico: boolean) => {
     if (l.ataque) {
@@ -258,13 +423,14 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
     }
     if (!l.siguiente) return;
     const pj = estado.personajes.find((x) => x.id === l.quien);
-    // Todos sus tipos a la vez: 1d10 perforante y 1d6 frío
+    // Todos sus tipos a la vez: 1d10 perforante y 1d6 frío, cada uno con su forma de crítico
     for (const parte of [l.siguiente, ...(l.siguiente.mas ?? [])]) {
       const f = parsearFormula(parte.formula, CASEROS);
       if (!f) continue;
+      const dados = critico ? dadosCriticos(f, parte.crit) : f;
       const d = crearTirada({
         quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj),
-        seleccion: critico ? doblar(f.seleccion) : f.seleccion, modificador: f.modificador,
+        seleccion: dados.seleccion, modificador: dados.modificador,
         motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
       });
       setTirando(true);
@@ -285,22 +451,31 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       {crit === 'exito' && <div className="tj-sello exito">¡Crítico!</div>}
       {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}
       {l.nota && <p className="tj-nota">{l.nota}</p>}
-      {danos.map((d) => d.tipo === 'tirada' && (
+      {esAtaque && <FilaImpacto l={l} resol={resol} puedo={puedo} />}
+      {danoAtaque.map((d) => d.tipo === 'tirada' && (
         <div key={d.id} className="tj-dano">
-          <span className="tj-k">Daño{d.tirada.motivo?.match(/ · daño ?(.*)$/)?.[1] ? ` ${d.tirada.motivo.match(/ · daño ?(.*)$/)![1]}` : ''}</span>
+          <span className="tj-k">Daño{claseDano(d.tirada) ? ` ${claseDano(d.tirada)}` : ''}</span>
           <Resultado t={d.tirada} pequeno />
         </div>
       ))}
       {puedeDanar && !hecho && (crit === 'pifia' ? (
         <p className="tj-nota">Un 1 natural falla siempre.</p>
+      ) : falla ? (
+        <p className="tj-nota">Ha fallado: no hay daño que tirar.</p>
       ) : (
         <div className="tj-botones">
           <button type="button" className={`tj-boton ${crit === 'exito' && !sinDados ? 'critico' : ''}`} disabled={tirando} onClick={() => tirarDano(crit === 'exito')}>
-            <Icono d={DADOS.d6} size={16} />{tirando ? 'Tirando…' : crit === 'exito' && !sinDados ? 'Tirar daño crítico' : 'Tirar daño'}
+            <Icono d={DADOS.d6} size={16} />{tirando ? 'Tirando…' : `${crit === 'exito' && !sinDados ? 'Daño crítico' : 'Tirar daño'} · ${formulaBoton(crit === 'exito' && !sinDados)}`}
           </button>
-          {crit !== 'exito' && !tirando && !sinDados && <button type="button" className="tj-boton sec" title="Daño con los dados doblados" onClick={() => tirarDano(true)}>Crítico</button>}
+          {crit !== 'exito' && !tirando && !sinDados && <button type="button" className="tj-boton sec" title={`Daño de crítico: ${formulaBoton(true)}`} onClick={() => tirarDano(true)}>Crítico</button>}
         </div>
       ))}
+      {efectos.length > 0 && !l.local && (
+        <BloqueEfectos
+          l={l} efectos={efectos} colgadas={danos} puedo={puedo}
+          ctx={{ esAtaque: true, crit, resolucion: resol, danoHecho: hecho, conDano: puedeDanar }}
+        />
+      )}
     </article>
   );
 }
@@ -346,9 +521,10 @@ function BloqueSalvacion({ s }: { s: { car: Caracteristica; cd?: number; exito?:
 }
 
 /** La tarjeta de un rasgo enseñado con el ojo: se adapta a lo que hace (texto, salvación o tiradas). */
-function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?: Personaje }) {
+function TarjetaHab({ l, p, colgadas }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?: Personaje; colgadas: EntradaRegistro[] }) {
   const { estado } = useCofre();
   const tirar = useTirarRasgo();
+  const puedo = usePuedo(l.quien);
   const h = l.habilidad;
   const est = estiloTipo(h.tipo);
   const largo = (h.descripcion?.length ?? 0) > LARGO;
@@ -376,6 +552,10 @@ function TarjetaHab({ l, p }: { l: Extract<LineaChat, { tipo: 'habilidad' }>; p?
           ))}
         </div>
       )}
+      {/* Con ataque, los efectos salen en el mensaje de cada ataque */}
+      {!!h.efectosAtaque?.length && !tiradas.some((t) => t.tipo === 'ataque') && (
+        <BloqueEfectos l={l} efectos={h.efectosAtaque} colgadas={colgadas} puedo={puedo} ctx={{ esAtaque: false, crit: null, resolucion: null, danoHecho: false, conDano: false }} />
+      )}
     </article>
   );
 }
@@ -385,8 +565,12 @@ const NOMBRE_TIRADA: Record<string, string> = { curacion: 'Curación', dano: 'Da
 /** Lo que ha hecho un conjuro: sus dados, qué le ha pasado a cada objetivo y lo que queda para la mesa. */
 function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>; p?: Personaje; danos: EntradaRegistro[] }) {
   const { tirarDanoConjuro } = useCofre();
+  const puedo = usePuedo(l.quien);
   const z = l.lanzamiento;
   const est = estiloTipo(z.rasgo ? 'clase' : 'conjuro');
+  const colgadas = danos;
+  // Su daño, sin las tiradas de sus efectos
+  danos = danos.filter((x) => x.tipo === 'tirada' && !x.efectoId);
   const nivel = z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   const [entera, setEntera] = useState(false);
   const [tirando, setTirando] = useState(false);
@@ -442,6 +626,9 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
           </button>
         </div>
       )}
+      {!!z.efectosAtaque?.length && (
+        <BloqueEfectos l={l} efectos={z.efectosAtaque} colgadas={colgadas} puedo={puedo} ctx={{ esAtaque: false, crit: null, resolucion: null, danoHecho: hecho, conDano: !!d }} />
+      )}
     </article>
   );
 }
@@ -473,12 +660,13 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
     return estado.personajes.find((p) => normal(primerNombre(p.nombre)) === n)?.id;
   };
 
-  const lanzar = (formula: string, motivo?: string, esOculta = oculta) => {
-    const f = parsearFormula(formula, CASEROS);
+  // «vt1d20+5» y «dt1d20+5» traen su ventaja; el selector de modo de abajo manda sobre ellas (cofre.tsx, tirarYAnotar)
+  const lanzar = (texto: string, motivo?: string, esOculta = oculta) => {
+    const f = parsearFormula(texto, CASEROS);
     if (!f) return;
     const t = crearTirada({
       quien: pj?.id ?? QUIEN_DM, nombre: firma, estilo: estiloDe(pj), seleccion: f.seleccion, modificador: f.modificador,
-      ...(motivo ? { motivo } : {}), ...(esOculta ? { privada: true } : {}),
+      ...(f.modo ? { modo: f.modo } : {}), ...(motivo ? { motivo } : {}), ...(esOculta ? { privada: true } : {}),
     });
     void tirarYAnotar(t);
   };
@@ -507,6 +695,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
           ))}
         </div>
       )}
+      {!soloChat && <SelectorModo deshabilitado={mirando} />}
       <label className={`chat-para ${paraValido ? 'privado' : ''}`}>
         <span>Para</span>
         <select value={paraValido} disabled={mirando} onChange={(e) => setPara(e.target.value)} aria-label="A quién va el mensaje">
@@ -518,8 +707,8 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
         <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
         <input
           value={texto} maxLength={MENSAJE_MAX} disabled={mirando} onChange={(e) => setTexto(e.target.value)} aria-label={soloChat ? 'Mensaje' : 'Mensaje o tirada'}
-          placeholder={mirando ? 'Modo espectador: solo puedes leer' : soloChat ? 'Escribe un mensaje…' : 'Un mensaje o 1d20+5 Percepción'}
-          title="Comandos: /r 1d20 tirar · /ro tirada oculta · /w Nombre texto privado · /me acción"
+          placeholder={mirando ? 'Modo espectador: solo puedes leer' : soloChat ? 'Escribe un mensaje…' : 'Un mensaje o 1d20+5 Percepción (vt1d20 = ventaja)'}
+          title="Comandos: /r 1d20 tirar · /ro tirada oculta · /w Nombre texto privado · /me acción · vt1d20+5 con ventaja · dt1d20+5 con desventaja"
         />
         {!soloChat && (
           <button type="button" className={`ibtn ${oculta ? 'on' : ''}`} aria-pressed={oculta} title={oculta ? 'Tiradas ocultas: solo las ves tú' : 'Tiradas visibles para toda la party'} onClick={() => setOculta((x) => !x)}>
@@ -528,6 +717,33 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
         )}
         <button type="submit" className="ibtn" aria-label="Enviar" title="Enviar" disabled={!texto.trim() || mirando}><Icono d={UI.flecha} /></button>
       </form>
+    </div>
+  );
+}
+
+const MODOS: { id: Exclude<ModoElegido, null>; texto: string; ayuda: string }[] = [
+  { id: 'normal', texto: 'Normal', ayuda: 'Un d20, aunque el arma, el rasgo o la hoja digan otra cosa' },
+  { id: 'ventaja', texto: 'Ventaja', ayuda: 'Dos d20: cuenta el más alto' },
+  { id: 'desventaja', texto: 'Desventaja', ayuda: 'Dos d20: cuenta el más bajo' },
+];
+
+/**
+ * El modo de la siguiente tirada de d20 de este jugador (ataque, conjuro, salvación, prueba o fórmula): manda sobre lo
+ * que tenga configurado y solo vale una vez. Sin elegir, cada tirada usa el suyo.
+ */
+function SelectorModo({ deshabilitado }: { deshabilitado: boolean }) {
+  const modo = useModoSiguiente();
+  return (
+    <div className="chat-modo" role="radiogroup" aria-label="Modo de la siguiente tirada de d20">
+      <span title="Solo para la siguiente tirada de d20; después vuelve a lo que diga cada ataque">Siguiente d20</span>
+      {MODOS.map((m) => (
+        <button
+          key={m.id} type="button" role="radio" aria-checked={modo === m.id} className={`${m.id} ${modo === m.id ? 'on' : ''}`} disabled={deshabilitado}
+          title={m.ayuda} onClick={() => elegirModoSiguiente(modo === m.id ? null : m.id)}
+        >
+          {m.texto}
+        </button>
+      ))}
     </div>
   );
 }

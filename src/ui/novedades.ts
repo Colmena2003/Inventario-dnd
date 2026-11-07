@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07j',
+    titulo: 'Combate: efectos, críticos y ventaja',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Armas, rasgos y conjuros pueden llevar efectos: daño adicional, curación, una salvación con su CD o una condición. Salen en la tarjeta del ataque en el registro, plegables, y se tiran con su botón cuando toca: al atacar, al impactar, en un crítico, al fallar o después del daño.' },
+      { tipo: 'nuevo', texto: 'Atacar ya no es impactar: la tarjeta del ataque pregunta «¿Impacta?» y lo que depende del impacto espera a que quien ataca (o el DM) lo confirme. Un crítico impacta solo, una pifia falla sola y tirar el daño también cuenta como impacto.' },
+      { tipo: 'nuevo', texto: 'Cada ataque puede tener su rango de crítico (20, 19–20, 18–20… hasta 15–20) y su propio daño de crítico: el doble de dados de siempre, unos dados que se suman (2d4 con 3d4 son 5d4) o el máximo más una tirada.' },
+      { tipo: 'nuevo', texto: 'Ventaja o desventaja predeterminada en armas, rasgos y conjuros. En la barra del registro, «Siguiente d20» elige Normal, Ventaja o Desventaja solo para tu próxima tirada de d20, sin cambiar nada guardado.' },
+      { tipo: 'nuevo', texto: 'En la barra del registro, vt1d20+5 tira con ventaja y dt1d20+5 con desventaja. También valen en las tiradas de los rasgos.' },
+      { tipo: 'cambio', texto: 'Ventaja y desventaja a la vez se anulan, y varias del mismo tipo no dan más dados. El registro enseña los dos d20 con el descartado apagado y una etiqueta de Ventaja o Desventaja.' },
+      { tipo: 'cambio', texto: 'Las salvaciones ya no marcan crítico ni pifia con un 20 o un 1, y no cuentan en los récords de críticos. Los récords sí cuentan los críticos con rango ampliado.' },
+    ],
+  },
+  {
     id: '2026-11-07i',
     titulo: 'Elige la subclase en la ficha',
     cambios: [

@@ -29,6 +29,7 @@ import { UI } from './iconos';
 import { IconoLinea, LINEA } from './iconosFicha';
 import { DADOS } from './iconosJuego';
 import { Esquinas, Icono } from './piezas';
+import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 
 const NIVELES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const CARAS = [4, 6, 8, 10, 12] as const;
@@ -116,6 +117,10 @@ function FilasDano({ h, fase, bonos, onCambio }: { h: HabilidadPj; fase: FaseDan
             {t.etiqueta && t.etiqueta !== A_ELEGIR && !TIPOS_DANO.includes(t.etiqueta) && <option value={t.etiqueta}>{t.etiqueta}</option>}
           </select>
           <Interruptor on={!!t.modConjuros} onCambio={(v) => fijar(t, { modConjuros: v || undefined })} texto={`+ mod.${bonos.mod != null ? ` (${conSigno(bonos.mod)})` : ''}`} ayuda="Suma tu modificador de lanzamiento al daño" />
+          {/* Solo el daño de un ataque puede ser crítico */}
+          {fase === 'ataque' && (
+            <span className="ec-dano-crit"><small>Crítico</small><SelectorCritico valor={t.critDano} base={t.formula} onCambio={(critDano) => fijar(t, { critDano })} /></span>
+          )}
           {!!h.conjuro?.nivel && !!h.conjuro.porNivel?.trim() && <Interruptor on={!t.sinEscala} onCambio={(v) => fijar(t, { sinEscala: v ? undefined : true })} texto="Sube de nivel" ayuda="Este daño suma los dados de «A más nivel»" />}
           <button type="button" className="ibtn" aria-label="Quitar este daño" title="Quitar este daño" onClick={() => onCambio(conMecanica({ ...h, tiradas: tiradas.filter((x) => x !== t) }))}><Icono d={UI.cruz} /></button>
         </div>
@@ -259,6 +264,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
     return esNuevo ? { ...base, ...h, conjuro: { ...base.conjuro!, ...h.conjuro } } : { ...h, conjuro: h.conjuro ?? { nivel: 1 } };
   });
   const [iconos, setIconos] = useState(false);
+  const [efectosAbiertos, setEfectosAbiertos] = useState(false);
   const [borrar, setBorrar] = useState(false);
   const [mirado, setMirado] = useState(false);
   const bonos = useMemo(() => bonosDeHoja(hoja(estado, p)), [estado, p]);
@@ -376,6 +382,12 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
                     <Interruptor on={!!c.ataques?.porTramo} texto="Más a nivel 5, 11 y 17" onCambio={(v) => { const { porTramo: _t, ...r } = c.ataques ?? { base: 1 }; fijarC({ ataques: v ? { ...r, porTramo: true } : r }); }} />
                   )}
                 </Fila>
+                <Fila etiqueta="Crítico">
+                  <SelectorRango valor={ataque?.critMin} onCambio={(critMin) => fijarTirada(ataque, { critMin })} />
+                </Fila>
+                <Fila etiqueta="Se tira">
+                  <SelectorModoFijo valor={ataque?.modo} etiqueta="Ataque" onCambio={(modo) => fijarTirada(ataque, { modo })} />
+                </Fila>
                 <FilasDano h={b} fase="ataque" bonos={bonos} onCambio={setB} />
               </Paso>
 
@@ -480,6 +492,14 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
                   })}
                 </div>
                 <Interruptor on={!!c.quita?.agotamiento} texto="Baja un nivel de agotamiento" onCambio={(v) => fijarC({ quita: { condiciones: c.quita?.condiciones ?? [], agotamiento: v || undefined } })} />
+              </Paso>
+
+              <Paso
+                on={!!b.efectosAtaque?.length || efectosAbiertos} onCambio={(v) => { setEfectosAbiertos(v); if (!v) setB((a) => { const { efectosAtaque: _e, ...r } = a; return r; }); }}
+                color="#e2a14a" icono={<span className="ec-ef-glifo" aria-hidden="true">✦</span>}
+                titulo="Efectos adicionales" ayuda={ataque ? 'Veneno al impactar, derribo en un crítico… salen en el mensaje de cada ataque' : 'Salen en la tarjeta del lanzamiento, cada uno con su botón'}
+              >
+                <EditorEfectos lista={b.efectosAtaque} cdConjuros={bonos.cd} onCambio={(efectosAtaque) => setB((a) => { const { efectosAtaque: _e, ...r } = a; return efectosAtaque ? { ...r, efectosAtaque } : r; })} />
               </Paso>
             </div>
 

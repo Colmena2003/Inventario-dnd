@@ -1,0 +1,130 @@
+/* Combate: ventaja y desventaja, impacto, efectos ligados al ataque (registro) y sus campos en los editores.
+   Misma estética que las tarjetas del registro (chat.css): pergamino oscuro, oro y sellos de color. */
+
+/* ── Registro ─────────────────────────────────────────────────────── */
+
+.tj-modo { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 9px; font: 700 10px/16px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; vertical-align: 1px; }
+.tj-modo.ventaja { background: rgba(156, 201, 94, .18); border: 1px solid #7fb34a; color: #d9f5b5; }
+.tj-modo.desventaja { background: rgba(200, 64, 58, .18); border: 1px solid #c8403a; color: #ffc9c4; }
+
+/* ¿Impacta? */
+.tj-impacto { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 8px; border: 1px dashed rgb(from var(--c) r g b / .45); border-radius: 6px; background: rgba(0, 0, 0, .25); font: 13px var(--f-datos); color: var(--texto-2); }
+.tj-impacto > span { flex: 1; font: 600 12px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-c9b88f); }
+.tj-impacto em { font-style: italic; color: var(--texto-3); }
+.tj-impacto button { height: 28px; padding: 0 12px; border-radius: 14px; font: 600 13px var(--f-datos); cursor: pointer; transition: box-shadow .15s ease, background .15s ease; }
+.tj-impacto button.si { border: 1px solid #7fb34a; background: rgba(127, 179, 74, .18); color: #e8f9d2; }
+.tj-impacto button.no { border: 1px solid #c8403a; background: rgba(200, 64, 58, .16); color: #ffd6d3; }
+.tj-impacto button:hover { box-shadow: 0 0 10px currentColor; }
+.tj-impacto.hecho { border-style: solid; }
+.tj-impacto.hecho b { font: 700 13px var(--f-titulo); letter-spacing: .06em; }
+.tj-impacto.hecho.si { border-color: rgba(127, 179, 74, .6); }
+.tj-impacto.hecho.si b { color: #b9e08a; }
+.tj-impacto.hecho.no { border-color: rgba(200, 64, 58, .6); }
+.tj-impacto.hecho.no b { color: #ff9d96; }
+.tj-impacto.hecho span { flex: 1; font: 12px var(--f-datos); text-transform: none; letter-spacing: 0; color: var(--texto-3); }
+
+/* Bloque de efectos: plegable, cada efecto en su <details> */
+.tj-efectos { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid rgb(from var(--c) r g b / .25); }
+.tj-efectos-cab { display: flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; color: var(--t-c9b88f); font: 600 11px var(--f-datos); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; text-align: left; }
+.tj-efectos-cab b { min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: rgb(from var(--c) r g b / .25); color: var(--t-f6eedd); font: 700 11px var(--f-texto); letter-spacing: 0; }
+.tj-efectos-cab small { color: var(--texto-3); letter-spacing: .04em; text-transform: none; font-weight: 400; font-size: 12px; }
+.tj-efectos-cab i { margin-left: auto; font-style: normal; }
+
+.tj-ef { --e: #e2a14a; border: 1px solid rgb(from var(--e) r g b / .35); border-left: 3px solid var(--e); border-radius: 5px; background: linear-gradient(90deg, rgb(from var(--e) r g b / .1), rgba(0, 0, 0, .25) 60%); animation: entrar-tarjeta .25s ease-out; }
+.tj-ef.curacion { --e: #9cc95e; }
+.tj-ef.salvacion { --e: #e0534d; }
+.tj-ef.condicion { --e: #b874ff; }
+.tj-ef.otro { --e: #8fc3ff; }
+.tj-ef > summary { display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; list-style: none; }
+.tj-ef > summary::-webkit-details-marker { display: none; }
+.tj-ef-ic { width: 24px; height: 24px; flex: none; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: rgb(from var(--e) r g b / .3); color: var(--e); font: 13px var(--f-texto); }
+.tj-ef-nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tj-ef-nombre b { font: 600 14px var(--f-texto); color: var(--t-f6eedd); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tj-ef-nombre small { font: 11px var(--f-datos); color: var(--texto-3); }
+.tj-ef-estado { flex: none; max-width: 45%; padding: 2px 8px; border-radius: 9px; font: 600 11px var(--f-datos); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tj-ef.listo .tj-ef-estado { background: rgb(from var(--e) r g b / .22); color: var(--t-f6eedd); box-shadow: 0 0 8px rgb(from var(--e) r g b / .45); }
+.tj-ef.espera .tj-ef-estado { color: var(--texto-3); font-style: italic; }
+.tj-ef.hecho .tj-ef-estado { background: rgba(0, 0, 0, .35); color: var(--oro-claro); font: 700 15px var(--f-texto); }
+.tj-ef.fuera { opacity: .5; }
+.tj-ef.fuera .tj-ef-nombre b { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, .35); }
+.tj-ef.fuera .tj-ef-estado { color: var(--texto-3); }
+.tj-ef-cuerpo { display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; }
+.tj-ef-texto { margin: 0; font: 14px/1.4 var(--f-texto); color: var(--t-e3d9c4); white-space: pre-wrap; }
+.tj-ef-cond { margin: 0; font: 13px var(--f-datos); color: var(--texto-2); }
+.tj-ef-cond b { color: #d9b8ff; font-family: var(--f-texto); font-size: 15px; }
+.tj-ef-motivo { margin: 0; font: italic 12px var(--f-datos); color: var(--texto-3); }
+.tj-ef-salv { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.tj-ef-salv label { display: flex; flex-direction: column; gap: 3px; font: 11px var(--f-datos); color: var(--texto-3); }
+.tj-ef-salv input { width: 64px; height: 30px; padding: 0 6px; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--texto); font: 15px var(--f-texto); }
+.tj-k em { font-style: normal; text-transform: none; letter-spacing: 0; }
+.tj-k em.supera { color: #b9e08a; }
+.tj-k em.falla { color: #ff9d96; }
+
+/* Selector de la siguiente tirada de d20 (barra del registro) */
+.chat-modo { display: flex; align-items: center; gap: 4px; font: 12px var(--f-datos); color: var(--texto-3); }
+.chat-modo > span { margin-right: auto; }
+.chat-modo button { height: 24px; padding: 0 9px; border: 1px solid var(--t-2c2419); border-radius: 12px; background: var(--t-0d0b09); color: var(--texto-2); font: 600 12px var(--f-datos); cursor: pointer; }
+.chat-modo button:disabled { opacity: .5; cursor: default; }
+.chat-modo button.on.normal { border-color: var(--oro); color: var(--oro-claro); box-shadow: 0 0 8px rgb(from var(--oro) r g b / .4); }
+.chat-modo button.on.ventaja { border-color: #7fb34a; background: rgba(127, 179, 74, .2); color: #d9f5b5; box-shadow: 0 0 8px rgba(127, 179, 74, .5); }
+.chat-modo button.on.desventaja { border-color: #c8403a; background: rgba(200, 64, 58, .2); color: #ffc9c4; box-shadow: 0 0 8px rgba(200, 64, 58, .5); }
+
+/* ── Editores ─────────────────────────────────────────────────────── */
+
+.cmb-modo, .cmb-rango { display: flex; flex-wrap: wrap; gap: 4px; }
+.cmb-modo button, .cmb-rango button { height: 30px; padding: 0 11px; border: 1px solid var(--t-2c2419); border-radius: 4px; background: linear-gradient(180deg, var(--t-120f0b), var(--t-0b0907)); color: var(--texto-2); font: 600 13px var(--f-datos); cursor: pointer; }
+.cmb-rango button { font-family: var(--f-texto); font-size: 15px; min-width: 52px; }
+.cmb-modo button:hover, .cmb-rango button:hover { border-color: var(--oro); }
+.cmb-modo button.on, .cmb-rango button.on { border-color: var(--oro); background: linear-gradient(180deg, rgb(from var(--oro) r g b / .28), rgb(from var(--oro) r g b / .1)); color: var(--oro-claro); box-shadow: 0 0 8px rgb(from var(--oro) r g b / .35); }
+.cmb-modo button.on.ventaja { border-color: #7fb34a; background: rgba(127, 179, 74, .2); color: #d9f5b5; box-shadow: 0 0 8px rgba(127, 179, 74, .45); }
+.cmb-modo button.on.desventaja { border-color: #c8403a; background: rgba(200, 64, 58, .2); color: #ffc9c4; box-shadow: 0 0 8px rgba(200, 64, 58, .45); }
+
+.cmb-critico { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cmb-critico-extra { display: inline-flex; align-items: center; gap: 4px; }
+.cmb-critico-extra span { font: 700 16px var(--f-texto); color: var(--oro-claro); }
+.cmb-critico-extra input { width: 80px; height: 30px; padding: 0 8px; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--texto); font: 15px var(--f-texto); }
+.cmb-critico-extra input[aria-invalid='true'] { border-color: #e0534d; }
+.cmb-vista { padding: 3px 9px; border: 1px dashed rgba(156, 201, 94, .5); border-radius: 12px; font: 14px var(--f-texto); color: var(--texto-2); }
+.cmb-vista b { color: #d9f5b5; }
+
+.cmb-efectos { display: flex; flex-direction: column; gap: 6px; }
+.cmb-ayuda { margin: 0; font: 13px var(--f-datos); color: var(--texto-3); }
+.cmb-ef { --e: #e2a14a; border: 1px solid rgb(from var(--e) r g b / .35); border-left: 3px solid var(--e); border-radius: 5px; background: linear-gradient(90deg, rgb(from var(--e) r g b / .08), transparent 60%), var(--t-0d0b09); }
+.cmb-ef.mal { border-color: rgba(224, 83, 77, .7); }
+.cmb-ef-cab { display: flex; align-items: center; gap: 4px; padding-right: 4px; }
+.cmb-ef-plegar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.cmb-ef-plegar i { font-style: normal; color: var(--texto-3); }
+.cmb-ef-ic { width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: rgb(from var(--e) r g b / .3); color: var(--e); font: 14px var(--f-texto); }
+.cmb-ef-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cmb-ef-txt b { font: 600 15px var(--f-texto); color: var(--t-f6eedd); }
+.cmb-ef-txt small { font: 12px var(--f-datos); color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmb-ef-cuerpo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 4px 10px 10px; }
+.cmb-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cmb-campo.ancho { grid-column: 1 / -1; }
+.cmb-campo.corto input { width: 70px; }
+.cmb-campo > span { font: 600 11px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--t-a99d86); }
+.cmb-campo input, .cmb-campo textarea { min-width: 0; padding: 5px 8px; box-sizing: border-box; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0a0806); color: var(--texto); font: 14px var(--f-datos); }
+.cmb-campo input { height: 32px; }
+.cmb-campo input[type='number'] { font-family: var(--f-texto); font-size: 15px; }
+.cmb-campo input[aria-invalid='true'] { border-color: #e0534d; }
+.cmb-campo textarea { resize: vertical; font-family: var(--f-texto); font-size: 15px; }
+.cmb-check { display: inline-flex; align-items: center; gap: 6px; font: 13px var(--f-datos); color: var(--texto-2); cursor: pointer; }
+.cmb-salv { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding: 8px; border: 1px solid rgba(200, 64, 58, .4); border-radius: 5px; background: linear-gradient(90deg, rgba(200, 64, 58, .12), transparent 70%); }
+.cmb-salv .cmb-campo.ancho { flex-basis: 100%; }
+.cmb-error { margin: 0 10px 8px; font: 13px var(--f-datos); color: #ff9d96; }
+
+/* Editor de rasgos: lo de combate de cada tirada */
+.hab-tirada-grupo { grid-column: span 2; display: flex; flex-direction: column; gap: 4px; }
+.hab-tirada-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 4px 0 6px 12px; border-left: 2px solid var(--t-2c2419); }
+.hab-tirada-extra > span { font: 600 11px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); }
+.hab-tirada-extra .cmb-modo button, .hab-tirada-extra .cmb-rango button { height: 26px; padding: 0 8px; font-size: 12px; min-width: 0; }
+
+/* Creador de conjuros */
+.ec-dano-crit { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ec-dano-crit > small { font: 600 11px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); }
+.ec-dano-crit .cmb-modo button { height: 26px; padding: 0 8px; font-size: 12px; }
+.ec-ef-glifo { font: 20px var(--f-texto); color: currentColor; }
+
+@media (max-width: 600px) {
+  .cmb-ef-cuerpo { grid-template-columns: 1fr; }
+}

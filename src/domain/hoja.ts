@@ -2,6 +2,8 @@
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
 import { textoEnPies } from './distancias';
+import type { CritDano, Modo } from './dados';
+import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
@@ -41,6 +43,12 @@ export interface AtaqueArma {
   tipo?: string;
   extras: (DanoExtra & { origen: string })[];
   critico: number;
+  /** Cómo es el daño de su crítico (sin él, doble de dados). */
+  critDano?: CritDano;
+  /** Ventaja o desventaja que el arma lleva siempre (se combina con la de la hoja). */
+  modoBase?: Modo;
+  /** Efectos que acompañan a sus ataques (efectosAtaque.ts). */
+  efectos?: EfectoAtaque[];
   notas: string[];
   /** false si es la mano secundaria sin dos armas ligeras. */
   valido: boolean;
@@ -431,6 +439,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     objeto: o, ranura, indice, car, bono, dado, danoMod,
     dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
     tipo: o.tipoDano, extras, critico, notas, valido,
+    ...(o.critDano ? { critDano: o.critDano } : {}), ...(o.modoAtaque ? { modoBase: o.modoAtaque } : {}), ...(o.efectosAtaque?.length ? { efectos: o.efectosAtaque } : {}),
   };
 }
 

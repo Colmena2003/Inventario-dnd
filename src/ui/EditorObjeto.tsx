@@ -14,6 +14,8 @@ import { usa } from '../domain/herramientas';
 import { hoja, type Hoja, type Valor } from '../domain/hoja';
 import { COLORES_BOLSA, nombreReservado, puedeVerContenido, puedeVerOculto, reservarPara } from '../domain/contenedores';
 import { inferirTipo } from '../domain/objetos';
+import { bonosDeHoja } from '../domain/lanzamiento';
+import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import {
   capital, CLASE_RAREZA, conSigno, contenidoDe, mismoPropietario, moverObjeto, NOMBRE_RANURA, personajeDelJugador, primerNombre, RAREZAS, SACIEDAD_MAX,
 } from '../domain/reglas';
@@ -167,6 +169,7 @@ function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; onCerrar:
             <Identidad o={o} cambiar={cambiar} />
             <SeccionContenedor o={o} cambiar={cambiar} />
             {tipo === 'arma' && <SeccionArma o={o} cambiar={cambiar} />}
+            {tipo === 'arma' && <SeccionCombate o={o} cambiar={cambiar} />}
             {tipo === 'armadura' && <SeccionArmadura o={o} cambiar={cambiar} />}
             {tipo === 'escudo' && <SeccionEscudo o={o} cambiar={cambiar} />}
             {tipo === 'equipable' && <SeccionEquipable o={o} cambiar={cambiar} />}
@@ -448,11 +451,6 @@ function SeccionArma({ o, cambiar }: Sec) {
       <Campo label="Bono mágico" ayuda="+X al ataque y al daño"><Numero valor={o.bonoMagico} vacio="+0" onCambio={(n) => cambiar({ bonoMagico: n || undefined })} /></Campo>
       <Campo label="Solo al ataque"><Numero valor={o.bonoAtaque} vacio="+0" onCambio={(n) => cambiar({ bonoAtaque: n || undefined })} /></Campo>
       <Campo label="Solo al daño"><Numero valor={o.bonoDano} vacio="+0" onCambio={(n) => cambiar({ bonoDano: n || undefined })} /></Campo>
-      <Campo label="Crítico con">
-        <select value={o.critico ?? 20} onChange={(e) => cambiar({ critico: Number(e.target.value) === 20 ? undefined : Number(e.target.value) })}>
-          {[20, 19, 18, 17].map((n) => <option key={n} value={n}>{n === 20 ? '20' : `${n}–20`}</option>)}
-        </select>
-      </Campo>
 
       <div className="campo" style={{ gridColumn: 'span 8' }}>
         <span className="k">Propiedades</span>
@@ -474,6 +472,37 @@ function SeccionArma({ o, cambiar }: Sec) {
       </Campo>
       <DanosExtra o={o} cambiar={cambiar} />
     </Seccion>
+  );
+}
+
+/** Crítico, ventaja predeterminada y efectos del arma: lo que va al registro con cada ataque. */
+function SeccionCombate({ o, cambiar }: Sec) {
+  const { estado } = useCofre();
+  // La CD de conjuros de quien la lleva, para enseñarla (al atacar se usa la de quien ataque)
+  const dueno = o.propietario.tipo === 'personaje' ? estado.personajes.find((p) => p.id === (o.propietario as { id: string }).id) : undefined;
+  const cd = dueno ? bonosDeHoja(hoja(estado, dueno)).cd : undefined;
+  return (
+    <>
+      <Seccion titulo="Crítico y ventaja" nota="El crítico mira solo el d20 natural; un 1 natural sigue fallando. La ventaja que pongas aquí se suma a la de la hoja: si choca con una desventaja, se anulan.">
+        <div className="campo" style={{ gridColumn: 'span 3' }}>
+          <span className="k">Crítico con</span>
+          <SelectorRango valor={o.critico} onCambio={(critico) => cambiar({ critico })} />
+        </div>
+        <div className="campo" style={{ gridColumn: 'span 5' }}>
+          <span className="k">Daño del crítico</span>
+          <SelectorCritico valor={o.critDano} base={o.dado} onCambio={(critDano) => cambiar({ critDano })} />
+        </div>
+        <div className="campo" style={{ gridColumn: 'span 8' }}>
+          <span className="k">Su ataque se tira</span>
+          <SelectorModoFijo valor={o.modoAtaque} etiqueta="Ataque" onCambio={(modoAtaque) => cambiar({ modoAtaque })} />
+        </div>
+      </Seccion>
+      <Seccion titulo="Efectos al atacar" nota="Salen en la tarjeta del ataque en el registro, cada uno con su botón cuando toca: al impactar, en un crítico, al fallar…">
+        <div className="campo" style={{ gridColumn: 'span 8' }}>
+          <EditorEfectos lista={o.efectosAtaque} cdConjuros={cd} onCambio={(efectosAtaque) => cambiar({ efectosAtaque })} />
+        </div>
+      </Seccion>
+    </>
   );
 }
 

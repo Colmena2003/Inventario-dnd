@@ -61,7 +61,22 @@ export interface Tirada {
   critMin?: number;
   /** Daño de un crítico: los dados ya van doblados. */
   danoCritico?: boolean;
+  /** Salvaciones: un 20 o un 1 natural no son crítico ni pifia [5e]. */
+  sinCritico?: boolean;
 }
+
+/** Cómo es el daño de un crítico: el doble de dados [5e], unos dados propios que se suman o el máximo más la tirada. */
+export interface CritDano {
+  modo: 'doblar' | 'extra' | 'maximo';
+  /** Solo en `extra`: los dados que se añaden («3d4» hace que 2d4 pase a 5d4). */
+  formula?: string;
+}
+
+export const MODOS_CRITICO: { id: CritDano['modo']; texto: string; ayuda: string }[] = [
+  { id: 'doblar', texto: 'Doble de dados', ayuda: 'La regla de 5e: se tiran el doble de dados, no el modificador' },
+  { id: 'extra', texto: 'Dados propios', ayuda: 'Se suman los dados que escribas: 2d4 con 3d4 son 5d4' },
+  { id: 'maximo', texto: 'Máximo + tirada', ayuda: 'Casera: el máximo de los dados más una tirada normal' },
+];
 
 export const QUIEN_DM = 'dm';
 
@@ -136,18 +151,101 @@ export function total(t: Pick<Tirada, 'dados' | 'modificador' | 'modo'>) {
 export const critico = (d: { tipo: TipoDado; valor: number }, critMin = 20) =>
   (d.tipo !== 'd20' ? null : d.valor >= critMin ? 'exito' : d.valor === 1 ? 'pifia' : null);
 
-/** Crítico o pifia de la tirada, mirando solo el d20 que cuenta. */
-export function criticoDe(t: Pick<Tirada, 'dados' | 'modo' | 'critMin'>) {
+/** Crítico o pifia de la tirada, mirando solo el d20 que cuenta (natural, sin modificadores). Las salvaciones no tienen. */
+export function criticoDe(t: Pick<Tirada, 'dados' | 'modo' | 'critMin' | 'sinCritico'>) {
+  if (t.sinCritico) return null;
   const fuera = descartados(t);
   const r = t.dados.map((d, i) => (fuera.has(i) ? null : critico(d, t.critMin)));
   return r.includes('exito') ? 'exito' : r.includes('pifia') ? 'pifia' : null;
 }
 
-/** «2d6 + 1d20 + 3» a partir de los dados ya tirados. */
-export function formulaDe(t: Pick<Tirada, 'dados' | 'modificador'>) {
+/** «2d6 + 1d20 + 3» a partir de los dados ya tirados. Con ventaja o desventaja, el d20 de más no cuenta en la fórmula. */
+export function formulaDe(t: Pick<Tirada, 'dados' | 'modificador'> & { modo?: Modo }) {
   const s: Seleccion = {};
   for (const d of t.dados) s[d.tipo] = (s[d.tipo] ?? 0) + 1;
+  if (t.modo && (s.d20 ?? 0) >= 2) s.d20 = s.d20! - 1;
   return formula(s, t.modificador);
+}
+
+// ── Ventaja y desventaja ───────────────────────────────────────────
+
+/**
+ * [5e] El modo de una tirada con varias fuentes: con alguna de ventaja y alguna de desventaja se anulan, y varias
+ * del mismo tipo no dan más dados. Null y undefined son «sin fuente».
+ */
+export function combinarModos(...fuentes: (Modo | null | undefined)[]): Modo | undefined {
+  const v = fuentes.includes('ventaja'), d = fuentes.includes('desventaja');
+  return v === d ? undefined : v ? 'ventaja' : 'desventaja';
+}
+
+/** Con modo, un d20 pasa a ser dos; sin él, se queda en uno. Solo si la tirada lleva un único d20 de base. */
+export function conModo(s: Seleccion, modo: Modo | undefined): Seleccion {
+  if ((s.d20 ?? 0) !== 1 || !modo) return s;
+  return { ...s, d20: 2 };
+}
+
+/**
+ * Cambia el modo de una tirada ya hecha porque el jugador lo ha elegido para esta tirada (el selector del registro):
+ * se añade el segundo d20 o se quita el que sobra. Una tirada sin un d20 de base, o con varios d20, no cambia.
+ */
+export function forzarModo(t: Tirada, modo: Modo | 'normal', generar: (caras: number) => number = azar): Tirada {
+  const d20 = t.dados.filter((d) => d.tipo === 'd20').length;
+  const base = t.modo ? d20 - 1 : d20;
+  if (base !== 1 || (t.modo && d20 !== 2)) return t;
+  const nuevo = modo === 'normal' ? undefined : modo;
+  if (nuevo === t.modo) return t;
+  if (!nuevo) {
+    // Se queda el primer d20 y fuera el segundo
+    const i = t.dados.map((d, j) => (d.tipo === 'd20' ? j : -1)).filter((j) => j >= 0)[1];
+    const { modo: _m, ...resto } = t;
+    return { ...resto, dados: t.dados.filter((_, j) => j !== i) };
+  }
+  if (t.modo) return { ...t, modo: nuevo };
+  const i = t.dados.findIndex((d) => d.tipo === 'd20');
+  const dados = [...t.dados];
+  dados.splice(i + 1, 0, { tipo: 'd20', valor: generar(20) });
+  return { ...t, modo: nuevo, dados };
+}
+
+// ── Críticos ───────────────────────────────────────────────────────
+
+/** Rangos de crítico que se pueden elegir: «20», «19–20»… hasta «15–20». */
+export const RANGOS_CRITICO = [20, 19, 18, 17, 16, 15] as const;
+export const textoRango = (n: number) => (n >= 20 ? '20' : `${n}–20`);
+
+/**
+ * Los dados de un crítico según cómo lo hace el ataque: doblados (5e), con dados propios sumados o con el máximo de
+ * los dados como modificador. Lo que no cabe en la mesa se queda fuera.
+ */
+export function dadosCriticos(base: { seleccion: Seleccion; modificador: number }, crit?: CritDano): { seleccion: Seleccion; modificador: number } {
+  if (!totalDados(base.seleccion)) return base;
+  if (crit?.modo === 'maximo') return { seleccion: base.seleccion, modificador: base.modificador + rango(base.seleccion).max };
+  if (crit?.modo === 'extra') {
+    const f = crit.formula ? parsearFormula(crit.formula, CASEROS) : null;
+    if (!f) return { seleccion: doblar(base.seleccion), modificador: base.modificador };
+    const junta: Seleccion = { ...base.seleccion };
+    for (const [t, n] of Object.entries(f.seleccion) as [TipoDado, number][]) junta[t] = (junta[t] ?? 0) + n;
+    return dadosEnMesa(junta) > MAX_DADOS ? { seleccion: base.seleccion, modificador: base.modificador + f.modificador } : { seleccion: junta, modificador: base.modificador + f.modificador };
+  }
+  return { seleccion: doblar(base.seleccion), modificador: base.modificador };
+}
+
+/** «5d4+3»: lo que sale en un crítico, para enseñarlo antes de tirar. */
+export function formulaCritica(texto: string, crit?: CritDano): string {
+  const f = parsearFormula(texto, CASEROS);
+  if (!f) return texto;
+  const r = dadosCriticos(f, crit);
+  return formula(r.seleccion, r.modificador).replace(/\s+/g, '').replace(/−/g, '-');
+}
+
+/** Un crítico configurado que se entiende; null si no hay nada que guardar (el de siempre). */
+export function critLimpio(c: CritDano | undefined): CritDano | undefined {
+  if (!c || c.modo === 'doblar') return undefined;
+  if (c.modo === 'extra') {
+    const f = c.formula?.replace(/\s+/g, '');
+    return f && parsearFormula(f, CASEROS) ? { modo: 'extra', formula: f } : undefined;
+  }
+  return { modo: 'maximo' };
 }
 
 /** Para `parsearFormula`: las tiradas de objetos, armas y rasgos admiten dados caseros. */
@@ -156,21 +254,35 @@ export const CASEROS = { caseros: true } as const;
 /**
  * «2d6+2», «1d8 + 1d6 + 3», «d20 − 1» a dados que se pueden tirar. Null si no hay dados, si son demasiados
  * o si alguno no es de D&D (d15), salvo con `caseros`: entonces vale cualquiera de 2 a 1000 caras.
+ *
+ * «vt1d20+5» tira con ventaja y «dt1d20+5» con desventaja: dos d20 y `modo`. Solo delante de un único d20 (y sin
+ * otros d20 en la fórmula). Si aparecen las dos, se anulan [5e] y se tira un d20.
  */
-export function parsearFormula(texto: string, opciones: { caseros?: boolean } = {}): { seleccion: Seleccion; modificador: number } | null {
+export function parsearFormula(texto: string, opciones: { caseros?: boolean } = {}): { seleccion: Seleccion; modificador: number; modo?: Modo } | null {
   const limpio = texto.replace(/\s+/g, '').replace(/−/g, '-').toLowerCase();
-  if (!limpio || !/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(limpio)) return null;
+  if (!limpio || !/^[+-]?((?:vt|dt)?\d*d\d+|\d+)([+-]((?:vt|dt)?\d*d\d+|\d+))*$/.test(limpio)) return null;
   const seleccion: Seleccion = {};
   let modificador = 0;
-  for (const [, signo, n, caras, fijo] of limpio.matchAll(/([+-]?)(?:(\d*)d(\d+)|(\d+))/g)) {
+  const modos: Modo[] = [];
+  for (const [, signo, pre, n, caras, fijo] of limpio.matchAll(/([+-]?)(?:(vt|dt)?(\d*)d(\d+)|(\d+))/g)) {
     if (fijo !== undefined) { modificador += (signo === '-' ? -1 : 1) * Number(fijo); continue; }
     const tipo = `d${Number(caras)}` as TipoDado;
     const cuantos = Number(n || 1);
     if (!(opciones.caseros ? esTipoDado(tipo) : esEstandar(tipo)) || signo === '-' || !cuantos) return null;
+    if (pre) {
+      // La ventaja es de un d20: «vt2d20» o «vt1d6» no tienen sentido
+      if (tipo !== 'd20' || cuantos !== 1) return null;
+      modos.push(pre === 'vt' ? 'ventaja' : 'desventaja');
+    }
     seleccion[tipo] = (seleccion[tipo] ?? 0) + cuantos;
   }
+  if (modos.length && seleccion.d20 !== modos.length) return null;
+  // Varios «vt» del mismo d20 serían varios d20: solo vale uno por fórmula
+  if (modos.length > 1 && new Set(modos).size === 1) return null;
+  const modo = combinarModos(...modos);
+  if (modos.length) seleccion.d20 = modo ? 2 : 1;
   if (!totalDados(seleccion) || dadosEnMesa(seleccion) > MAX_DADOS || Math.abs(modificador) > MAX_MODIFICADOR) return null;
-  return { seleccion, modificador };
+  return { seleccion, modificador, ...(modo ? { modo } : {}) };
 }
 
 /** Los dados de cada tipo, el doble (daño de un crítico [5e]). */
@@ -199,6 +311,8 @@ export function esTirada(x: unknown): x is Tirada {
     && (t.motivo === undefined || (typeof t.motivo === 'string' && t.motivo.length <= 120))
     && (t.modo === undefined || t.modo === 'ventaja' || t.modo === 'desventaja')
     && (t.critMin === undefined || (Number.isInteger(t.critMin) && t.critMin >= 2 && t.critMin <= 20))
+    && (t.sinCritico === undefined || typeof t.sinCritico === 'boolean')
+    && (t.danoCritico === undefined || typeof t.danoCritico === 'boolean')
     && Array.isArray(t.dados) && t.dados.length > 0 && t.dados.length <= MAX_DADOS
     && t.dados.every((d) => esTipoDado(d?.tipo) && Number.isInteger(d.valor) && d.valor >= 1 && d.valor <= carasDe(d.tipo));
 }
