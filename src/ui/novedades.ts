@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07b',
+    titulo: 'Todo en pies y más conjuros que se resuelven solos',
+    cambios: [
+      { tipo: 'cambio', texto: 'Todas las distancias van en pies, como en el manual: alcance de los conjuros («60 pies», «Personal (cono de 15 pies)»), distancia de las armas («20/60 pies»), visión en la oscuridad y textos de reglas. Lo que ya teníais guardado en metros se pasa solo.' },
+      { tipo: 'nuevo', texto: 'Spare the Dying deja estable de verdad a un aliado que está tirando salvaciones de muerte.' },
+      { tipo: 'nuevo', texto: 'Los conjuros de utilidad de nivel 0 y 1 que duran (Detect Magic, Mage Hand, Light, Alarm, Fog Cloud…) dejan un efecto en quien los lanza: la app cuenta el tiempo y la concentración, y el efecto resume qué hacen. Los instantáneos (Mending, Identify…) lo dicen en su tarjeta.' },
+      { tipo: 'arreglo', texto: 'Las herramientas de la campaña (en Ajustes y al crear una campaña) ya no se salen de la pantalla: el título y los botones se quedan fijos y la lista se desplaza. Ningún otro diálogo puede pasar ya de la altura de la pantalla.' },
+    ],
+  },
+  {
     id: '2026-11-07',
     titulo: 'Todos los conjuros oficiales, de 2014 y de 2024',
     cambios: [

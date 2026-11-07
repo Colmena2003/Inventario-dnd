@@ -320,7 +320,7 @@
   "version": "2014",
   "categoria": "dote",
   "nombre": "Mage Slayer",
-  "descripcion": "Saving Throw Advantage When a creature casts a spell within melee range of you, you have Advantage on any saving throws against it. Mage Slayer: Attack Caster You can use a Reaction to immediately make an attack against the caster if it casts a spell within 1.5 m (5 ft) of you. Mage Slayer: Break Concentration Enemies you hit have Disadvantage when making saving throws to maintain their Concentration.",
+  "descripcion": "Saving Throw Advantage When a creature casts a spell within melee range of you, you have Advantage on any saving throws against it. Mage Slayer: Attack Caster You can use a Reaction to immediately make an attack against the caster if it casts a spell within 5 pies of you. Mage Slayer: Break Concentration Enemies you hit have Disadvantage when making saving throws to maintain their Concentration.",
   "wiki": "https://bg3.wiki/wiki/Mage_Slayer",
   "modificadores": [
    {
@@ -490,7 +490,7 @@
   "version": "2014",
   "categoria": "dote",
   "nombre": "Mobile",
-  "descripcion": "Your movement speed increases by 3 m (10 ft). Mobile: Evade Difficult Terrain When you use the Dash action, Difficult Terrain doesn't slow you down. Mobile: Evade Opportunity Attack If you move after making a melee attack, you don't provoke an Opportunity Attack from that target.",
+  "descripcion": "Your movement speed increases by 10 pies. Mobile: Evade Difficult Terrain When you use the Dash action, Difficult Terrain doesn't slow you down. Mobile: Evade Opportunity Attack If you move after making a melee attack, you don't provoke an Opportunity Attack from that target.",
   "wiki": "https://bg3.wiki/wiki/Mobile",
   "modificadores": [
    {

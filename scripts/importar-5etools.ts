@@ -16,6 +16,7 @@ import type { EntradaConjuro } from '../src/domain/compendio';
 import { cargar5etools, type Con } from './5etools/cargar';
 import { conjuroDe5e, firma, NOMBRE_BG3 } from './5etools/conjuros';
 import { LANZAMIENTOS_2024 } from './5etools/curado2024';
+import { TANDAS } from './5etools/tandas';
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
 import { LANZAMIENTOS } from './bg3/lanzamientos';
@@ -102,6 +103,8 @@ if (escribir.has('conjuros')) {
         else { revisar.push(x.name); curada = undefined; }
       }
     }
+    // Las tandas mandan sobre todo: primero la de su edición, luego la común
+    curada = TANDAS[`${x.name}@${x.edicion}`] ?? TANDAS[x.name] ?? curada;
     const previo = x.edicion === '2014' ? previos.get(clave) : undefined;
     return conjuroDe5e(x, { listas: d.listasConjuros, edicionDe, nombreFuente: (s) => d.meta.nombre[s] ?? s, curada, previo });
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));

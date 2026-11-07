@@ -204,7 +204,10 @@
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 580px; padding: 30px 36px; z-index: 31;
   display: flex; flex-direction: column; gap: 22px; background: linear-gradient(180deg, var(--t-1b1611) 0%, var(--t-100d0a) 100%);
   box-shadow: inset 0 0 0 3px var(--t-0b0907), inset 0 0 0 4px var(--t-3e321f), 0 30px 90px rgba(0, 0, 0, .9); animation: pop .2s ease-out;
+  /* Nunca más alto que el lienzo: si el contenido crece, se desplaza dentro en vez de cortarse arriba y abajo */
+  max-height: calc(100% - 48px); overflow-y: auto; overscroll-behavior: contain;
 }
+.dialogo > header, .dialogo > .acciones { flex-shrink: 0; }
 .dialogo > header { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .dialogo h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }
 .dialogo .acciones { display: flex; justify-content: flex-end; gap: 12px; padding-top: 4px; }

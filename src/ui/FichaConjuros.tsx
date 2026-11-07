@@ -3,6 +3,7 @@
 // a su derecha. Al pasar por un icono sale una ventana con lo esencial; el clic derecho, el resto de opciones.
 // Quien no prepara (preparadosMax) tiene todo lo aprendido listo: el clic en el libro lanza.
 
+import { textoEnPies } from '../domain/distancias';
 import { useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { esConjuro, espaciosDe, formulaLanzada, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
@@ -72,7 +73,7 @@ function VentanaAyuda({ a, bonos, nivelPj }: { a: Ayuda; bonos: BonosConjuro; ni
       <div className="cj-pop-datos">
         {h.coste && <span><CosteConIcono coste={h.coste} tam={15} /></span>}
         {h.conjuro?.concentracion && !/concentraci/i.test(h.coste ?? '') && <span>Concentración</span>}
-        {h.conjuro?.alcance && <span>{h.conjuro.alcance}</span>}
+        {h.conjuro?.alcance && <span>{textoEnPies(h.conjuro.alcance)}</span>}
         {h.conjuro?.ritual && <span>Ritual</span>}
         {h.conjuro?.innato && <span>Innato</span>}
         {h.salvacion && <span className="salv">Salvación de {nombreCar(h.salvacion.car)}{cd != null ? ` · CD ${cd}` : ''}</span>}

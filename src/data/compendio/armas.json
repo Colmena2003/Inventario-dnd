@@ -321,7 +321,7 @@
     "dosManos",
     "municion"
    ],
-   "rango": "18 m"
+   "rango": "60 pies"
   },
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/light-crossbows.png"
  },
@@ -352,7 +352,7 @@
     "dosManos",
     "municion"
    ],
-   "rango": "18 m"
+   "rango": "60 pies"
   },
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/shortbows.png"
  },
@@ -851,7 +851,7 @@
     "ligera",
     "municion"
    ],
-   "rango": "15 m"
+   "rango": "50 pies"
   },
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/hand-crossbows.png"
  },
@@ -882,7 +882,7 @@
     "dosManos",
     "municion"
    ],
-   "rango": "18 m"
+   "rango": "60 pies"
   },
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/heavy-crossbows.png"
  },
@@ -913,7 +913,7 @@
     "dosManos",
     "municion"
    ],
-   "rango": "18 m"
+   "rango": "60 pies"
   },
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/longbows.png"
  }

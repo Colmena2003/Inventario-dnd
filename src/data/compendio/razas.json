@@ -4,7 +4,7 @@
   "version": "2014",
   "categoria": "raza",
   "nombre": "Human",
-  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields Skills One Skill of choice. Rasgos: Human Versatility Increased Carrying Capacity by 25%.",
+  "descripcion": "Velocidad: 30 pies. Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields Skills One Skill of choice. Rasgos: Human Versatility Increased Carrying Capacity by 25%.",
   "wiki": "https://bg3.wiki/wiki/Human",
   "velocidad": 30,
   "tamano": "mediano",
@@ -25,7 +25,7 @@
   "categoria": "raza",
   "nombre": "High Elf",
   "padre": "Elf",
-  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Shortswords Longswords Shortbows Longbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: One Cantrip of choice from the Wizard spell list.",
+  "descripcion": "Velocidad: 30 pies. Competencias: Weapons Shortswords Longswords Shortbows Longbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Darkvision Can see in the dark up to 40 pies.. De la subraza: One Cantrip of choice from the Wizard spell list.",
   "wiki": "https://bg3.wiki/wiki/Elf",
   "velocidad": 30,
   "tamano": "mediano",
@@ -40,7 +40,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -62,7 +62,7 @@
   "categoria": "raza",
   "nombre": "Wood Elf",
   "padre": "Elf",
-  "descripcion": "Velocidad: 10.5 m (35 ft). Competencias: Weapons Shortswords Longswords Shortbows Longbows Skills Perception. De la subraza: Skills Stealth. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Fleet of Foot Increases base movement speed by 1.5 m (5 ft).",
+  "descripcion": "Velocidad: 35 pies. Competencias: Weapons Shortswords Longswords Shortbows Longbows Skills Perception. De la subraza: Skills Stealth. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Darkvision Can see in the dark up to 40 pies.. De la subraza: Fleet of Foot Increases base movement speed by 5 pies.",
   "wiki": "https://bg3.wiki/wiki/Elf",
   "velocidad": 35,
   "tamano": "mediano",
@@ -77,7 +77,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -99,7 +99,7 @@
   "categoria": "raza",
   "nombre": "Lolth-Sworn Drow",
   "padre": "Drow",
-  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Rapiers Shortswords Hand Crossbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Superior Darkvision Can see in the dark up to 24 m (80 ft). Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5. De la subraza: The only difference between Drow subraces lies in their available dialogue options and deity selection as clerics.",
+  "descripcion": "Velocidad: 30 pies. Competencias: Weapons Rapiers Shortswords Hand Crossbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Superior Darkvision Can see in the dark up to 80 pies. Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5. De la subraza: The only difference between Drow subraces lies in their available dialogue options and deity selection as clerics.",
   "wiki": "https://bg3.wiki/wiki/Drow",
   "velocidad": 30,
   "tamano": "mediano",
@@ -114,7 +114,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 24,
+    "valor": 80,
     "fijar": true
    },
    {
@@ -136,7 +136,7 @@
   "categoria": "raza",
   "nombre": "Seldarine Drow",
   "padre": "Drow",
-  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Rapiers Shortswords Hand Crossbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Superior Darkvision Can see in the dark up to 24 m (80 ft). Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5. De la subraza: The only difference between Drow subraces lies in their available dialogue options and deity selection as clerics.",
+  "descripcion": "Velocidad: 30 pies. Competencias: Weapons Rapiers Shortswords Hand Crossbows Skills Perception. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleep Superior Darkvision Can see in the dark up to 80 pies. Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5. De la subraza: The only difference between Drow subraces lies in their available dialogue options and deity selection as clerics.",
   "wiki": "https://bg3.wiki/wiki/Drow",
   "velocidad": 30,
   "tamano": "mediano",
@@ -151,7 +151,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 24,
+    "valor": 80,
     "fijar": true
    },
    {
@@ -173,7 +173,7 @@
   "categoria": "raza",
   "nombre": "High Half-Elf",
   "padre": "Half-Elf",
-  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: One Cantrip of choice from the Wizard spell list.",
+  "descripcion": "Velocidad: 30 pies. Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 40 pies.. De la subraza: One Cantrip of choice from the Wizard spell list.",
   "wiki": "https://bg3.wiki/wiki/Half-Elf",
   "velocidad": 30,
   "tamano": "mediano",
@@ -188,7 +188,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -206,7 +206,7 @@
   "categoria": "raza",
   "nombre": "Wood Half-Elf",
   "padre": "Half-Elf",
-  "descripcion": "Velocidad: 10.5 m (35 ft). Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. De la subraza: Skills Stealth. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Fleet of Foot Increases base movement speed by 1.5 m (5 ft).",
+  "descripcion": "Velocidad: 35 pies. Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. De la subraza: Skills Stealth. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 40 pies.. De la subraza: Fleet of Foot Increases base movement speed by 5 pies.",
   "wiki": "https://bg3.wiki/wiki/Half-Elf",
   "velocidad": 35,
   "tamano": "mediano",
@@ -221,7 +221,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -239,7 +239,7 @@
   "categoria": "raza",
   "nombre": "Drow Half-Elf",
   "padre": "Half-Elf",
-  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5.",
+  "descripcion": "Velocidad: 30 pies. Competencias: Weapons Spears Pikes Halberds Glaives Armour Light Armour Shields. Rasgos: Fey Ancestry Advantage against being Charmed Immune to magical Sleeping Darkvision Can see in the dark up to 40 pies.. De la subraza: Drow Magic Dancing Lights, Faerie Fire, and Darkness Spells at levels 1, 3, and 5.",
   "wiki": "https://bg3.wiki/wiki/Half-Elf",
   "velocidad": 30,
   "tamano": "mediano",
@@ -254,7 +254,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -271,14 +271,14 @@
   "version": "2014",
   "categoria": "raza",
   "nombre": "Half-Orc",
-  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Skills Intimidation. Rasgos: Darkvision Can see in the dark up to 12 m (40 ft). Savage Attacks Add one additional dice of damage when scoring a critical hit with a melee weapon Relentless Endurance Drop to 1 hit point instead of being downed, once per long rest.",
+  "descripcion": "Velocidad: 30 pies. Competencias: Skills Intimidation. Rasgos: Darkvision Can see in the dark up to 40 pies. Savage Attacks Add one additional dice of damage when scoring a critical hit with a melee weapon Relentless Endurance Drop to 1 hit point instead of being downed, once per long rest.",
   "wiki": "https://bg3.wiki/wiki/Half-Orc",
   "velocidad": 30,
   "tamano": "mediano",
   "modificadores": [
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -304,7 +304,7 @@
   "categoria": "raza",
   "nombre": "Lightfoot Halfling",
   "padre": "Halfling",
-  "descripcion": "Velocidad: 7.5 m (25 ft). Rasgos: Halfling Luck Single reroll on a 1 for an Attack Roll, Ability Check, or Saving Throw. Brave Advantage against being Frightened. De la subraza: Naturally Stealthy Advantage on Stealth checks.",
+  "descripcion": "Velocidad: 25 pies. Rasgos: Halfling Luck Single reroll on a 1 for an Attack Roll, Ability Check, or Saving Throw. Brave Advantage against being Frightened. De la subraza: Naturally Stealthy Advantage on Stealth checks.",
   "wiki": "https://bg3.wiki/wiki/Halfling",
   "velocidad": 25,
   "tamano": "pequeño",
@@ -335,7 +335,7 @@
   "categoria": "raza",
   "nombre": "Strongheart Halfling",
   "padre": "Halfling",
-  "descripcion": "Velocidad: 7.5 m (25 ft). Rasgos: Halfling Luck Single reroll on a 1 for an Attack Roll, Ability Check, or Saving Throw. Brave Advantage against being Frightened. De la subraza: Strongheart Resilience Advantage against being Poisoned and Resistance to Poison damage.",
+  "descripcion": "Velocidad: 25 pies. Rasgos: Halfling Luck Single reroll on a 1 for an Attack Roll, Ability Check, or Saving Throw. Brave Advantage against being Frightened. De la subraza: Strongheart Resilience Advantage against being Poisoned and Resistance to Poison damage.",
   "wiki": "https://bg3.wiki/wiki/Halfling",
   "velocidad": 25,
   "tamano": "pequeño",
@@ -367,14 +367,14 @@
   "categoria": "raza",
   "nombre": "Gold Dwarf",
   "padre": "Dwarf",
-  "descripcion": "Velocidad: 7.5 m (25 ft). Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Dwarven Toughness Maximum Hit Point increased by 1 per level.",
+  "descripcion": "Velocidad: 25 pies. Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 40 pies.. De la subraza: Dwarven Toughness Maximum Hit Point increased by 1 per level.",
   "wiki": "https://bg3.wiki/wiki/Dwarf",
   "velocidad": 25,
   "tamano": "mediano",
   "modificadores": [
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -400,14 +400,14 @@
   "categoria": "raza",
   "nombre": "Shield Dwarf",
   "padre": "Dwarf",
-  "descripcion": "Velocidad: 7.5 m (25 ft). Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. De la subraza: Armour Light Armour (Dwarven Armour Training) Medium Armour (Dwarven Armour Training). Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 12 m (40 ft)..",
+  "descripcion": "Velocidad: 25 pies. Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. De la subraza: Armour Light Armour (Dwarven Armour Training) Medium Armour (Dwarven Armour Training). Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 40 pies..",
   "wiki": "https://bg3.wiki/wiki/Dwarf",
   "velocidad": 25,
   "tamano": "mediano",
   "modificadores": [
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -433,14 +433,14 @@
   "categoria": "raza",
   "nombre": "Duergar",
   "padre": "Dwarf",
-  "descripcion": "Velocidad: 7.5 m (25 ft). Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Duergar Resilience Advantage on Saving Throws against Illusions and against being Charmed or Paralysed Superior Darkvision Can see in the dark up to 24 m (80 ft). Duergar Magic Enlarge and Invisibility spells at levels 3 and 5.",
+  "descripcion": "Velocidad: 25 pies. Competencias: Weapons Battleaxes Handaxes Light Hammers Warhammers. Rasgos: Dwarven Resilience Advantage against being Poisoned and Resistance to Poison damage Darkvision Can see in the dark up to 40 pies.. De la subraza: Duergar Resilience Advantage on Saving Throws against Illusions and against being Charmed or Paralysed Superior Darkvision Can see in the dark up to 80 pies. Duergar Magic Enlarge and Invisibility spells at levels 3 and 5.",
   "wiki": "https://bg3.wiki/wiki/Dwarf",
   "velocidad": 25,
   "tamano": "mediano",
   "modificadores": [
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 24,
+    "valor": 80,
     "fijar": true
    },
    {
@@ -470,14 +470,14 @@
   "categoria": "raza",
   "nombre": "Forest Gnome",
   "padre": "Gnome",
-  "descripcion": "Velocidad: 7.5 m (25 ft). Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Additional Spell Speak with Animals (at will).",
+  "descripcion": "Velocidad: 25 pies. Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 40 pies.. De la subraza: Additional Spell Speak with Animals (at will).",
   "wiki": "https://bg3.wiki/wiki/Gnome",
   "velocidad": 25,
   "tamano": "pequeño",
   "modificadores": [
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -504,14 +504,14 @@
   "categoria": "raza",
   "nombre": "Deep Gnome",
   "padre": "Gnome",
-  "descripcion": "Velocidad: 7.5 m (25 ft). Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Superior Darkvision Can see in the dark up to 24 m (80 ft). Stone Camouflage Advantage on Stealth checks.",
+  "descripcion": "Velocidad: 25 pies. Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 40 pies.. De la subraza: Superior Darkvision Can see in the dark up to 80 pies. Stone Camouflage Advantage on Stealth checks.",
   "wiki": "https://bg3.wiki/wiki/Gnome",
   "velocidad": 25,
   "tamano": "pequeño",
   "modificadores": [
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 24,
+    "valor": 80,
     "fijar": true
    },
    {
@@ -541,14 +541,14 @@
   "categoria": "raza",
   "nombre": "Rock Gnome",
   "padre": "Gnome",
-  "descripcion": "Velocidad: 7.5 m (25 ft). De la subraza: Skills Expertise in History (Artificer's Lore). Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 12 m (40 ft)..",
+  "descripcion": "Velocidad: 25 pies. De la subraza: Skills Expertise in History (Artificer's Lore). Rasgos: Gnome Cunning Advantage on Intelligence, Wisdom, and Charisma Saving Throws Darkvision Can see in the dark up to 40 pies..",
   "wiki": "https://bg3.wiki/wiki/Gnome",
   "velocidad": 25,
   "tamano": "pequeño",
   "modificadores": [
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -575,7 +575,7 @@
   "categoria": "raza",
   "nombre": "Asmodeus Tiefling",
   "padre": "Tiefling",
-  "descripcion": "Velocidad: 9 m (30 ft). Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Infernal Legacy Produce Flame, Hellish Rebuke, and Darkness Spells at levels 1, 3, and 5.",
+  "descripcion": "Velocidad: 30 pies. Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 40 pies.. De la subraza: Infernal Legacy Produce Flame, Hellish Rebuke, and Darkness Spells at levels 1, 3, and 5.",
   "wiki": "https://bg3.wiki/wiki/Tiefling",
   "velocidad": 30,
   "tamano": "mediano",
@@ -586,7 +586,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -604,7 +604,7 @@
   "categoria": "raza",
   "nombre": "Mephistopheles Tiefling",
   "padre": "Tiefling",
-  "descripcion": "Velocidad: 9 m (30 ft). Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Legacy of Cania Mage Hand, Burning Hands, and Flame Blade Spells at levels 1, 3, and 5.",
+  "descripcion": "Velocidad: 30 pies. Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 40 pies.. De la subraza: Legacy of Cania Mage Hand, Burning Hands, and Flame Blade Spells at levels 1, 3, and 5.",
   "wiki": "https://bg3.wiki/wiki/Tiefling",
   "velocidad": 30,
   "tamano": "mediano",
@@ -615,7 +615,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -633,7 +633,7 @@
   "categoria": "raza",
   "nombre": "Zariel Tiefling",
   "padre": "Tiefling",
-  "descripcion": "Velocidad: 9 m (30 ft). Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 12 m (40 ft).. De la subraza: Legacy of Avernus Thaumaturgy, Searing Smite, and Branding Smite Spells at levels 1, 3, and 5.",
+  "descripcion": "Velocidad: 30 pies. Rasgos: Hellish Resistance Resistance to Fire damage Darkvision Can see in the dark up to 40 pies.. De la subraza: Legacy of Avernus Thaumaturgy, Searing Smite, and Branding Smite Spells at levels 1, 3, and 5.",
   "wiki": "https://bg3.wiki/wiki/Tiefling",
   "velocidad": 30,
   "tamano": "mediano",
@@ -644,7 +644,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 12,
+    "valor": 40,
     "fijar": true
    },
    {
@@ -661,7 +661,7 @@
   "version": "2014",
   "categoria": "raza",
   "nombre": "Githyanki",
-  "descripcion": "Velocidad: 9 m (30 ft). Competencias: Weapons Shortswords Longswords Greatswords Armour Light Armour Medium Armour. Rasgos: Astral Knowledge Gain Proficiency in all Skills corresponding to a chosen Ability each Long Rest Githyanki Psionics Mage Hand, Enhance Leap, and Misty Step Spells at levels 1, 3, and 5.",
+  "descripcion": "Velocidad: 30 pies. Competencias: Weapons Shortswords Longswords Greatswords Armour Light Armour Medium Armour. Rasgos: Astral Knowledge Gain Proficiency in all Skills corresponding to a chosen Ability each Long Rest Githyanki Psionics Mage Hand, Enhance Leap, and Misty Step Spells at levels 1, 3, and 5.",
   "wiki": "https://bg3.wiki/wiki/Githyanki",
   "velocidad": 30,
   "tamano": "mediano",
@@ -685,7 +685,7 @@
   "categoria": "raza",
   "nombre": "Black Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Acid damage Acid Breath AoE: 5 m (17 ft) Line of Acid damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Acid damage Acid Breath AoE: 17 pies Line of Acid damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -724,7 +724,7 @@
   "categoria": "raza",
   "nombre": "Blue Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Lightning damage Lightning Breath AoE: 5 m (17 ft) Line of Lightning damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Lightning damage Lightning Breath AoE: 17 pies Line of Lightning damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -763,7 +763,7 @@
   "categoria": "raza",
   "nombre": "Brass Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Line) AoE: 5 m (17 ft) Line of Fire damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Line) AoE: 17 pies Line of Fire damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -802,7 +802,7 @@
   "categoria": "raza",
   "nombre": "Bronze Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Lightning damage Lightning Breath AoE: 5 m (17 ft) Line of Lightning damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Lightning damage Lightning Breath AoE: 17 pies Line of Lightning damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -841,7 +841,7 @@
   "categoria": "raza",
   "nombre": "Copper Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Acid damage Acid Breath AoE: 5 m (17 ft) Line of Acid damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Acid damage Acid Breath AoE: 17 pies Line of Acid damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -880,7 +880,7 @@
   "categoria": "raza",
   "nombre": "Gold Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Cone) AoE: 5 m (17 ft) Cone of Fire damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Cone) AoE: 17 pies Cone of Fire damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -919,7 +919,7 @@
   "categoria": "raza",
   "nombre": "Green Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Poison damage Poison Breath AoE: 5 m (17 ft) Cone of Poison damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Poison damage Poison Breath AoE: 17 pies Cone of Poison damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -958,7 +958,7 @@
   "categoria": "raza",
   "nombre": "Red Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Cone) AoE: 5 m (17 ft) Cone of Fire damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Fire damage Fire Breath (Cone) AoE: 17 pies Cone of Fire damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -997,7 +997,7 @@
   "categoria": "raza",
   "nombre": "Silver Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Cold damage Frost Breath AoE: 5 m (17 ft) Cone of Cold damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Cold damage Frost Breath AoE: 17 pies Cone of Cold damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",
@@ -1036,7 +1036,7 @@
   "categoria": "raza",
   "nombre": "White Dragonborn",
   "padre": "Dragonborn",
-  "descripcion": "Velocidad: 9 m (30 ft). De la subraza: Draconic Ancestry Resistance to Cold damage Frost Breath AoE: 5 m (17 ft) Cone of Cold damage.",
+  "descripcion": "Velocidad: 30 pies. De la subraza: Draconic Ancestry Resistance to Cold damage Frost Breath AoE: 17 pies Cone of Cold damage.",
   "wiki": "https://bg3.wiki/wiki/Dragonborn",
   "velocidad": 30,
   "tamano": "mediano",

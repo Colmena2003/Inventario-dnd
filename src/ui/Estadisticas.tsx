@@ -525,7 +525,7 @@ function Detalle({ h }: { h: Hoja }) {
         {MOVIMIENTOS.filter(([k]) => h.velocidad[k].total > 0).map(([k, n]) => (
           <div key={k} className="est-fila"><span>Velocidad · {n.toLowerCase()}</span><b className={claseCambio(h.velocidad[k])} title={desglose(h.velocidad[k])}>{m(h.velocidad[k].total)} pies</b></div>
         ))}
-        {h.sentidos.map((s) => <div key={s.nombre} className="est-fila" title={s.origen}><span>{s.nombre}</span><b>{m(s.metros)} m</b></div>)}
+        {h.sentidos.map((s) => <div key={s.nombre} className="est-fila" title={s.origen}><span>{s.nombre}</span><b>{m(s.pies)} pies</b></div>)}
         <div className="est-fila"><span>Resistencias</span><span className="txt">{h.resistencias.map((r) => r.texto).join(', ') || '—'}</span></div>
         {efectos.length > 0 && (
           <ul className="efectos">

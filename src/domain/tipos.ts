@@ -171,6 +171,8 @@ export interface DatosConjuro {
   duracion?: Duracion;
   /** Curación sin dados: Heal cura 70; Revivify deja a 1 PV a quien está caído. */
   curaFija?: { base: number; escala?: Escala; soloCaidos?: boolean };
+  /** Deja estable a un aliado a 0 PV que está tirando salvaciones de muerte (Spare the Dying). */
+  estabiliza?: boolean;
   /** Condiciones que quita al objetivo (la primera que tenga) y si baja un nivel de agotamiento. */
   quita?: { condiciones: string[]; agotamiento?: boolean };
   /** Varias tiradas de ataque de un solo lanzamiento: rayos de Scorching Ray, o Eldritch Blast por tramos de nivel. */
@@ -179,7 +181,7 @@ export interface DatosConjuro {
   elige?: { titulo: string; opciones: string[] };
   /** Lo que la app no puede resolver sola y queda en manos de la mesa: sale en la tarjeta. */
   pendiente?: string;
-  /** «18 m», «Toque», «Personal». */
+  /** «60 pies», «Toque», «Personal». */
   alcance?: string;
   componentes?: { v?: boolean; s?: boolean; m?: boolean; material?: string };
   /** Se puede lanzar como ritual: sin gastar espacio y 10 minutos más lento. */
@@ -410,7 +412,7 @@ export interface Objeto {
   propiedades?: PropiedadArma[];
   /** Propiedades caseras sin regla automática. */
   otrasPropiedades?: string[];
-  rango?: string;         // «6/18 m» de arrojadiza o munición
+  rango?: string;         // «20/60 pies» de arrojadiza o munición
   /** Rango de crítico: 19 = crítico con 19 y 20. */
   critico?: number;
   danosExtra?: DanoExtra[];

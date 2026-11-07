@@ -115,3 +115,8 @@ button.herr-carta:focus-visible { outline: 2px solid var(--hc); outline-offset: 
 }
 /* La hoguera va abajo del todo: su menú se abre hacia arriba */
 .retratos > .menu-ancla:has(.descanso-lat) .menu { top: auto; bottom: calc(100% + 6px); }
+
+/* El selector de herramientas es más alto que el lienzo en pantallas apaisadas: el título, las pestañas y los botones
+   quedan fijos y solo se desplaza la lista de herramientas. */
+.dialogo.herr-dialogo { overflow: hidden; }
+.herr-dialogo .herr { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 10px 2px 2px; margin-right: -10px; }

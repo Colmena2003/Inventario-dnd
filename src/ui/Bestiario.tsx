@@ -374,7 +374,7 @@ function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
               {texto('resistencias', 'Resistencias', 4)}
               {texto('inmunidades', 'Inmunidades', 4)}
               {texto('vulnerabilidades', 'Vulnerabilidades', 4)}
-              {texto('sentidos', 'Sentidos', 4, 'Visión en la oscuridad 18 m')}
+              {texto('sentidos', 'Sentidos', 4, 'Visión en la oscuridad 60 pies')}
               {texto('idiomas', 'Idiomas', 8)}
             </Seccion>
             <Seccion titulo="Rasgos y acciones" nota="Una habilidad sin nombre ni descripción sale como «sin descubrir»: sabéis que la tiene pero aún no la ha usado.">

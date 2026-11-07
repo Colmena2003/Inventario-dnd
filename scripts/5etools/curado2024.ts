@@ -19,7 +19,7 @@ export const LANZAMIENTOS_2024: Record<string, FichaLanzamiento | null> = {
   'Chill Touch': { tipo: 'dano', objetivos: enemigo(), pendiente: 'Si impacta, no recupera PV hasta el final de tu siguiente turno' },
   Friends: control('sab', 1, undefined, min(1), 'Hechizado; acaba si le dañas o atacas. Al acabar sabe que fuiste tú'),
   Guidance: { tipo: 'mejora', objetivos: aliado(), efecto: ef(min(1), nota('+1d4 a las pruebas de la habilidad elegida al lanzarlo')) },
-  Light: util('Un objeto da luz brillante de 6 m y tenue 6 m más durante 1 hora', ZONA),
+  Light: util('Un objeto da luz brillante de 20 pies y tenue 20 pies más durante 1 hora', ZONA),
   'Poison Spray': null,
   Resistance: {
     tipo: 'mejora', objetivos: aliado(), elige: { titulo: 'Tipo de daño', opciones: ['ácido', 'contundente', 'frío', 'fuego', 'relámpago', 'necrótico', 'perforante', 'veneno', 'radiante', 'cortante', 'trueno'] },
@@ -35,17 +35,17 @@ export const LANZAMIENTOS_2024: Record<string, FichaLanzamiento | null> = {
   // ── Nivel 1 ──
   Bane: control('car', 3, sube1, min(1), 'Los que fallan restan 1d4 a ataques y salvaciones'),
   Bless: { tipo: 'mejora', objetivos: aliado(3, sube1), efecto: ef(min(1), { objetivo: 'ataque', dado: '1d4' }, { objetivo: 'salv:todas', dado: '1d4' }) },
-  'Color Spray': { tipo: 'control', objetivos: ZONA, salvacion: salva('con', NADA), pendiente: 'Cono de 4,5 m: si falla, cegado hasta el final de tu siguiente turno' },
+  'Color Spray': { tipo: 'control', objetivos: ZONA, salvacion: salva('con', NADA), pendiente: 'Cono de 15 pies: si falla, cegado hasta el final de tu siguiente turno' },
   'Cure Wounds': { tipo: 'curacion', objetivos: aliado(), porNivel: '2d8', tiradas: [cura('2d8')] },
   'Divine Favor': { tipo: 'mejora', objetivos: YO, tiradas: [], efecto: ef(min(1), { objetivo: 'danoExtra', texto: '1d4 radiante' }) },
   'False Life': { tipo: 'mejora', objetivos: YO, efecto: { ...ef(horas(1)), pvTemporales: { formula: '2d4+4', escala: { suma: 5 } } } },
-  'Hail of Thorns': { tipo: 'dano', objetivos: ZONA, tiradas: [dano('1d10', 'perforante')], salvacion: salva('des', MITAD), pendiente: 'Tras impactar a distancia: el objetivo y los que estén a 1,5 m' },
+  'Hail of Thorns': { tipo: 'dano', objetivos: ZONA, tiradas: [dano('1d10', 'perforante')], salvacion: salva('des', MITAD), pendiente: 'Tras impactar a distancia: el objetivo y los que estén a 5 pies' },
   'Healing Word': { tipo: 'curacion', objetivos: aliado(), porNivel: '2d4', tiradas: [cura('2d4')] },
   'Inflict Wounds': null,
   'Ray of Sickness': { tipo: 'dano', objetivos: enemigo(), tiradas: [ataque, dano('2d8', 'veneno')], salvacion: null, pendiente: 'Si impacta, envenenado hasta el final de tu siguiente turno' },
   'Searing Smite': castigo('1d6', 'fuego', 'Tras impactar; arde 1d6 al empezar cada turno hasta salvar CON (el daño sube con el espacio)'),
-  Sleep: control('sab', 1, undefined, min(1), 'Esfera de 1,5 m: incapacitado y, si vuelve a fallar, inconsciente; despierta si le dañan'),
-  'Thunderous Smite': castigo('2d6', 'trueno', 'Tras impactar; salva FUE o sale despedido 3 m y cae derribado'),
+  Sleep: control('sab', 1, undefined, min(1), 'Esfera de 5 pies: incapacitado y, si vuelve a fallar, inconsciente; despierta si le dañan'),
+  'Thunderous Smite': castigo('2d6', 'trueno', 'Tras impactar; salva FUE o sale despedido 10 pies y cae derribado'),
   'Witch Bolt': { tipo: 'dano', objetivos: enemigo(), tiradas: [ataque, dano('2d12', 'relámpago')], pendiente: 'En tus turnos siguientes, como acción adicional, 1d12 de relámpago sin tirar ataque' },
   'Wrathful Smite': castigo('1d6', 'necrótico', 'Tras impactar; salva SAB o asustado, repitiéndola al final de cada turno'),
 
@@ -62,7 +62,7 @@ export const LANZAMIENTOS_2024: Record<string, FichaLanzamiento | null> = {
   'Mirror Image': { tipo: 'mejora', objetivos: YO, efecto: ef(min(1), nota('3 dobles: con cada impacto tira 1d6 por doble; con 3 o más, golpea a un doble')) },
   'Phantasmal Force': { tipo: 'control', objetivos: enemigo(), duracion: min(1), tiradas: [dano('2d8', 'psíquico')], salvacion: salva('int', NADA), pendiente: 'Ilusión que cree real; el daño se repite en cada uno de tus turnos' },
   'Ray of Enfeeblement': control('con', 1, undefined, min(1), 'Desventaja en pruebas d20 de FUE y −1d8 a su daño; repite al final de cada turno. Si la supera, desventaja en su siguiente ataque'),
-  'Spiritual Weapon': { tipo: 'dano', objetivos: enemigo(), tiradas: [ataque, dano('1d8', 'fuerza', { modConjuros: true })], porNivel: '1d8', efecto: ef(min(1), nota('Arma espiritual: se mueve 6 m y ataca de nuevo como acción adicional')) },
+  'Spiritual Weapon': { tipo: 'dano', objetivos: enemigo(), tiradas: [ataque, dano('1d8', 'fuerza', { modConjuros: true })], porNivel: '1d8', efecto: ef(min(1), nota('Arma espiritual: se mueve 20 pies y ataca de nuevo como acción adicional')) },
 
   // ── Nivel 3 ──
   'Blinding Smite': castigo('3d8', 'radiante', 'Tras impactar, queda cegado; salva CON al final de cada turno para acabar'),
@@ -81,7 +81,7 @@ export const LANZAMIENTOS_2024: Record<string, FichaLanzamiento | null> = {
   'Hunger of Hadar': { tipo: 'dano', objetivos: ZONA, tiradas: [dano('2d6', 'frío')], salvacion: null, pendiente: 'Oscuridad que ciega; 2d6 de frío al empezar el turno dentro y, al acabarlo, salva DES o 2d6 de ácido' },
   'Lightning Arrow': {
     tipo: 'dano', objetivos: enemigo(), tiradas: [dano('4d8', 'relámpago')], salvacion: null,
-    pendiente: 'Mitad si el ataque falla. Además, los que estén a 3 m salvan DES o reciben 2d8 de relámpago (mitad si la superan)',
+    pendiente: 'Mitad si el ataque falla. Además, los que estén a 10 pies salvan DES o reciben 2d8 de relámpago (mitad si la superan)',
   },
   'Mass Healing Word': { tipo: 'curacion', objetivos: aliado(6), porNivel: '1d4', tiradas: [cura('2d4')] },
   'Sleet Storm': zona(min(1), 'Muy oscurecido y terreno difícil; al entrar o empezar el turno, salva DES o derribado y pierde la concentración', salva('des', NADA)),
@@ -89,14 +89,14 @@ export const LANZAMIENTOS_2024: Record<string, FichaLanzamiento | null> = {
   'Stinking Cloud': zona(min(1), 'Muy oscurecido; al empezar el turno, salva CON o envenenado y sin acción ni acción adicional', salva('con', NADA)),
 
   // ── Nivel 4 ──
-  Confusion: control('sab', 1, undefined, min(1), 'Esfera de 3 m: sin reacciones ni acciones adicionales y tira 1d10 cada turno; repite al final de cada turno'),
+  Confusion: control('sab', 1, undefined, min(1), 'Esfera de 10 pies: sin reacciones ni acciones adicionales y tira 1d10 cada turno; repite al final de cada turno'),
   'Conjure Minor Elementals': {
     tipo: 'mejora', objetivos: YO, tiradas: [], efecto: ef(min(10), { objetivo: 'danoExtra', texto: '2d8 (ácido, frío, fuego o relámpago)' }),
-    pendiente: 'Solo contra criaturas en la emanación de 4,5 m, que además es terreno difícil para tus enemigos; +1d8 por nivel extra',
+    pendiente: 'Solo contra criaturas en la emanación de 15 pies, que además es terreno difícil para tus enemigos; +1d8 por nivel extra',
   },
   'Conjure Woodland Beings': null,
   "Evard's Black Tentacles": { tipo: 'dano', objetivos: ZONA, duracion: min(1), tiradas: [dano('3d6', 'contundente')], salvacion: salva('fue', NADA), pendiente: 'Terreno difícil; si falla, apresado. Se repite al entrar o acabar el turno dentro' },
-  'Grasping Vine': { tipo: 'dano', objetivos: enemigo(), duracion: min(1), pendiente: 'Si impacta, lo acerca 9 m y lo agarra; repite el ataque como acción adicional' },
+  'Grasping Vine': { tipo: 'dano', objetivos: enemigo(), duracion: min(1), pendiente: 'Si impacta, lo acerca 30 pies y lo agarra; repite el ataque como acción adicional' },
   'Ice Storm': { tipo: 'dano', objetivos: ZONA, tiradas: [dano('2d10', 'contundente'), dano('4d6', 'frío', { sinEscala: true })], salvacion: salva('des', MITAD), pendiente: 'Terreno difícil hasta el final de tu siguiente turno' },
   'Staggering Smite': castigo('4d6', 'psíquico', 'Tras impactar; salva SAB o aturdido hasta el final de tu siguiente turno'),
   'Phantasmal Killer': control('sab', 1, undefined, min(1), 'Desventaja en pruebas y ataques; repite al final de cada turno y, si falla, vuelve a recibir el daño'),
@@ -108,14 +108,14 @@ export const LANZAMIENTOS_2024: Record<string, FichaLanzamiento | null> = {
   'Dispel Evil and Good': { tipo: 'mejora', objetivos: YO, salvacion: null, efecto: ef(min(1), nota('Celestiales, elementales, feéricos, infernales y muertos vivientes te atacan con desventaja')), pendiente: 'Puedes acabarlo para romper un hechizo o desterrar a uno (salva CAR)' },
   'Flame Strike': null,
   'Mass Cure Wounds': { tipo: 'curacion', objetivos: aliado(6), porNivel: '1d8', tiradas: [cura('5d8')] },
-  Telekinesis: control('fue', 1, undefined, min(10), 'Lo mueves 9 m y queda apresado hasta el final de tu siguiente turno; repítelo como acción mágica'),
+  Telekinesis: control('fue', 1, undefined, min(10), 'Lo mueves 30 pies y queda apresado hasta el final de tu siguiente turno; repítelo como acción mágica'),
 
   // ── Nivel 6 ──
   Heal: { tipo: 'curacion', objetivos: aliado(), curaFija: { base: 70, escala: { suma: 10 } }, quita: { condiciones: ['cegado', 'ensordecido', 'envenenado'] } },
   "Otto's Irresistible Dance": control('sab', 1, undefined, min(1), 'Hechizado: baila, desventaja en DES y en sus ataques y le atacan con ventaja. Si la supera, baila hasta su siguiente turno'),
   'Wind Walk': {
     tipo: 'mejora', objetivos: aliado(11), salvacion: null,
-    efecto: ef(horas(8), ...FISICO.map(res), { objetivo: 'inmuneCondicion', texto: 'derribado' }, nota('Forma de nube: vuela a 90 m; solo puede Correr o volver a su forma (1 minuto aturdido)')),
+    efecto: ef(horas(8), ...FISICO.map(res), { objetivo: 'inmuneCondicion', texto: 'derribado' }, nota('Forma de nube: vuela a 300 pies; solo puede Correr o volver a su forma (1 minuto aturdido)')),
   },
 
   // ── Nivel 9 ──

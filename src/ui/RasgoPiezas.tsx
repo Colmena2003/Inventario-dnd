@@ -1,6 +1,7 @@
 // Las piezas de un rasgo, las mismas en la pestaña de la ficha y en la del registro: la fila con sus tiradas a un clic,
 // la barra con los filtros por origen y el «+», las cajas de datos, los rombos de usos y el texto en su pergamino.
 
+import { textoEnPies } from '../domain/distancias';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { formulaLanzada, opcionesDe } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
@@ -236,7 +237,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
         <div className="rs-caja"><small>Tipo de acción</small><b>{h.coste ? <CosteConIcono coste={h.coste} tam={19} /> : h.usosMax != null ? 'Cuando quieras' : 'Pasivo'}</b></div>
         <div className="rs-caja origen"><small>Origen</small><b><Icono d={est.d} size={15} />{nombreTipo(h.tipo)}</b></div>
         {c && <div className="rs-caja"><small>{c.nivel ? `Nivel ${c.nivel}` : 'Truco'}</small><b>{c.escuela ?? 'Conjuro'}</b></div>}
-        {c?.alcance && <div className="rs-caja"><small>Alcance</small><b>{c.alcance}</b></div>}
+        {c?.alcance && <div className="rs-caja"><small>Alcance</small><b>{textoEnPies(c.alcance)}</b></div>}
         {salv && <div className="rs-caja salvacion"><small>Salvación de {nombreCar(salv.car)}</small><b className="cifra">CD {cd ?? '?'}</b></div>}
         {tiradas.length > 0 && <div className="rs-caja dados"><small>Dados</small><b className="cifra">{tiradas.map((t) => t.formula).join(' · ')}</b></div>}
       </div>

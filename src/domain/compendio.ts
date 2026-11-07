@@ -154,7 +154,7 @@ function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefi
     }
     case 'raza': {
       const vision = x.modificadores.find((m) => m.objetivo === 'sentido:oscuridad')?.valor;
-      return { base: [x.padre], tamano: [cap(x.tamano)], velocidad: [`${x.velocidad} pies`], vision: [vision ? `${vision} m` : undefined] };
+      return { base: [x.padre], tamano: [cap(x.tamano)], velocidad: [`${x.velocidad} pies`], vision: [vision ? `${vision} pies` : undefined] };
     }
     case 'clase': return { dado: [`d${x.dadoGolpe}`], principal: [ABREV_CAR[x.principal]], salvaciones: x.salvaciones.map((c) => ABREV_CAR[c]) };
     case 'arma': return {

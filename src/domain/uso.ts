@@ -362,7 +362,7 @@ export const EFECTOS_COMUNES: PlantillaEfecto[] = [
   { nombre: 'Agrandar', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'ventaja', texto: 'pruebas y salvaciones de Fuerza' }, { objetivo: 'danoExtra', texto: '1d4' }] },
   { nombre: 'Ayuda', duracion: horas(8), modificadores: [{ objetivo: 'pvMax', valor: 5 }] },
   { nombre: 'Paso largo', duracion: horas(1), modificadores: [{ objetivo: 'vel:caminar', valor: 10 }] },
-  { nombre: 'Visión en la oscuridad', duracion: horas(8), modificadores: [{ objetivo: 'sentido:oscuridad', valor: 18, fijar: true }] },
+  { nombre: 'Visión en la oscuridad', duracion: horas(8), modificadores: [{ objetivo: 'sentido:oscuridad', valor: 60, fijar: true }] },
   { nombre: 'Fuerza de gigante de colina', duracion: horas(1), modificadores: [{ objetivo: 'car:fue', valor: 21, fijar: true }] },
   { nombre: 'Resistencia al fuego', duracion: horas(1), modificadores: [{ objetivo: 'resistencia', texto: 'fuego' }] },
   { nombre: 'Heroísmo', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'inmuneCondicion', texto: 'asustado' }, { objetivo: 'nota', texto: 'PV temporales igual al modificador de lanzamiento cada turno' }] },

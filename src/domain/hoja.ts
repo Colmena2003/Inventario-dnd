@@ -1,6 +1,7 @@
 // Hoja derivada: las estadísticas del personaje con todo lo que le cambian sus objetos activos, su hambre
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
+import { textoEnPies } from './distancias';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
@@ -68,7 +69,7 @@ export interface Hoja {
   cargaMax: number;
   carga: number;
   tramo: TramoCarga;
-  sentidos: { nombre: string; metros: number; origen: string }[];
+  sentidos: { nombre: string; pies: number; origen: string }[];
   resistencias: Efecto[];
   inmunidades: Efecto[];
   vulnerabilidades: Efecto[];
@@ -266,7 +267,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const sentido = (k: 'oscuridad' | 'ciega' | 'temblor' | 'verdadera', nombre: string, base = 0) => {
     const v = aplicar(valor(base, p.raza), mods, [`sentido:${k}`]);
     const origen = v.fuentes.filter((f) => f.valor).map((f) => f.origen).join(', ');
-    return v.total > 0 ? [{ nombre, metros: v.total, origen }] : [];
+    return v.total > 0 ? [{ nombre, pies: v.total, origen }] : [];
   };
   const sentidos = [
     // Una raza del compendio trae su propia visión: no se deduce además del nombre
@@ -418,8 +419,8 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const critico = Math.max(15, (magia ? o.critico ?? 20 : 20) - rebajaCritico(h));
   if (!magia && o.requiereSintonizacion) notas.push('Sin sintonizar: no suma sus bonos mágicos');
   if (lanzada) notas.push('Lanzada');
-  if (props.has('alcance')) notas.push('Alcance 3 m');
-  if (o.rango && (props.has('municion') || props.has('arrojadiza'))) notas.push(`Distancia ${o.rango}`);
+  if (props.has('alcance')) notas.push('Alcance 10 pies');
+  if (o.rango && (props.has('municion') || props.has('arrojadiza'))) notas.push(`Distancia ${textoEnPies(o.rango)}`);
   if (props.has('recarga')) notas.push(PROPIEDADES.recarga.regla);
   if (props.has('dosManos')) notas.push('A dos manos');
   if (props.has('plateada')) notas.push('Plateada');

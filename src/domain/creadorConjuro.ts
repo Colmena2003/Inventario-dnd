@@ -11,7 +11,7 @@ import type { DatosConjuro, Duracion, HabilidadPj, SalvacionHab, TiradaHab } fro
 
 export const ESCUELAS = ['Abjuración', 'Adivinación', 'Conjuración', 'Encantamiento', 'Evocación', 'Ilusión', 'Nigromancia', 'Transmutación'];
 export const TIEMPOS = ['Acción', 'Acción adicional', 'Reacción', '1 minuto', '10 minutos', '1 hora'];
-export const ALCANCES = ['Personal', 'Toque', '1,5 m', '9 m', '18 m', '36 m', '90 m'];
+export const ALCANCES = ['Personal', 'Toque', '5 pies', '30 pies', '60 pies', '120 pies', '300 pies'];
 export const DURACIONES: { texto: string; duracion?: Duracion }[] = [
   { texto: 'Instantáneo' }, { texto: '1 ronda', duracion: { tipo: 'tiempo', segundos: RONDA } }, { texto: '1 min', duracion: { tipo: 'tiempo', segundos: MINUTO } },
   { texto: '10 min', duracion: { tipo: 'tiempo', segundos: 10 * MINUTO } }, { texto: '1 h', duracion: { tipo: 'tiempo', segundos: HORA } },

@@ -467,7 +467,7 @@ function SeccionArma({ o, cambiar }: Sec) {
       </div>
       {props.has('versatil') && <Campo label="Dado a dos manos (versátil)" ancho={2}><Dado valor={o.dadoVersatil} onCambio={(v) => cambiar({ dadoVersatil: v })} /></Campo>}
       {(props.has('arrojadiza') || props.has('municion')) && (
-        <Campo label="Distancia normal / larga" ancho={2}><input value={o.rango ?? ''} placeholder="6/18 m" onChange={(e) => cambiar({ rango: e.target.value || undefined })} /></Campo>
+        <Campo label="Distancia normal / larga" ancho={2}><input value={o.rango ?? ''} placeholder="20/60 pies" onChange={(e) => cambiar({ rango: e.target.value || undefined })} /></Campo>
       )}
       <Campo label="Otras propiedades (caseras)" ancho={4} ayuda="Separadas por comas; se enseñan pero no tienen regla automática">
         <input value={(o.otrasPropiedades ?? []).join(', ')} placeholder="Foco arcano, Vampírica" onChange={(e) => cambiar({ otrasPropiedades: e.target.value.split(',').map((x) => x.trimStart()).filter((x, i, a) => x || i === a.length - 1) })} />
@@ -831,7 +831,7 @@ const ATAJOS: [string, Modificador][] = [
   ['+5 Percepción pasiva', { objetivo: 'pasiva:percepcion', valor: 5 }],
   ['+10 pies de velocidad', { objetivo: 'vel:caminar', valor: 10 }],
   ['Resistencia', { objetivo: 'resistencia', texto: 'fuego' }],
-  ['Visión en la oscuridad', { objetivo: 'sentido:oscuridad', valor: 18, fijar: true }],
+  ['Visión en la oscuridad', { objetivo: 'sentido:oscuridad', valor: 60, fijar: true }],
 ];
 
 export function EditorModificadores({ lista, onLista, ayuda }: { lista: Modificador[]; onLista: (l: Modificador[]) => void; ayuda?: string }) {
@@ -1052,7 +1052,7 @@ function cambios(a: Hoja, b: Hoja): Cambio[] {
   textos((h) => h.ventajas, 'Ventaja');
   textos((h) => h.desventajas, 'Desventaja');
   textos((h) => h.notas, 'Efecto');
-  textos((h) => h.sentidos.map((s) => ({ texto: `${s.nombre} ${fmtNum(s.metros)} m` })), 'Sentido');
+  textos((h) => h.sentidos.map((s) => ({ texto: `${s.nombre} ${fmtNum(s.pies)} pies` })), 'Sentido');
   return r;
 }
 

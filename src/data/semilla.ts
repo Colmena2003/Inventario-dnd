@@ -55,7 +55,7 @@ function obj(dueno: Propietario, nombre: string, icono: ClaveIcono, r: string, c
 }
 const mods = (...m: Modificador[]) => ({ modificadores: m });
 const escudo = { tipo: 'escudo' as const, bonoCa: 2 };
-const ballesta = { tipoArma: 'sencilla' as const, pesoKg: 2.5, dado: '1d8', tipoDano: 'perforante', propiedades: ['municion' as const, 'recarga' as const, 'dosManos' as const], rango: '24/96 m' };
+const ballesta = { tipoArma: 'sencilla' as const, pesoKg: 2.5, dado: '1d8', tipoDano: 'perforante', propiedades: ['municion' as const, 'recarga' as const, 'dosManos' as const], rango: '80/320 pies' };
 const comida = (subtipo: string, saciedad: number) => ({ categoria: 'Comida' as const, tipo: 'comida' as const, subtipo, saciedad });
 const eq = (ranura: TipoRanura, indice = 0): { equipadoEn: Equipado } => ({ equipadoEn: { ranura, indice } });
 const sint = { requiereSintonizacion: true, sintonizado: true };
@@ -72,7 +72,7 @@ function objetos(): Objeto[] {
   const A = pj('aldric'), N = pj('nerys'), B = pj('brom'), Y = pj('ysolde');
   return [
     // Aldric
-    { ...o1, tipo: 'arma', tipoArma: 'marcial', dado: '1d8', dadoVersatil: '1d10', tipoDano: 'cortante', bonoMagico: 1, propiedades: ['versatil'], danosExtra: [{ dado: '1d6', tipo: 'radiante', condicion: 'contra muertos vivientes' }], efectos: 'Destello del alba. Como acción adicional, gasta 1 carga: la hoja emite luz brillante en 6 m y los muertos vivientes dentro tienen desventaja al atacarte hasta tu siguiente turno.' },
+    { ...o1, tipo: 'arma', tipoArma: 'marcial', dado: '1d8', dadoVersatil: '1d10', tipoDano: 'cortante', bonoMagico: 1, propiedades: ['versatil'], danosExtra: [{ dado: '1d6', tipo: 'radiante', condicion: 'contra muertos vivientes' }], efectos: 'Destello del alba. Como acción adicional, gasta 1 carga: la hoja emite luz brillante en 20 pies y los muertos vivientes dentro tienen desventaja al atacarte hasta tu siguiente turno.' },
     obj(A, 'Yelmo del centinela', 'helm', 'r', 1, { ...eq('cabeza'), ...mods({ objetivo: 'pasiva:percepcion', valor: 2 }, { objetivo: 'iniciativa', valor: 1 }) }),
     obj(A, 'Capa de viaje reforzada', 'cloak', 'u', 1, eq('capa')),
     obj(A, 'Coraza de placas bruñida', 'armor', 'r', 1, { ...eq('armadura'), armadura: { tipo: 'media', caBase: 14 }, bonoMagico: 1 }),
@@ -80,7 +80,7 @@ function objetos(): Objeto[] {
     obj(A, 'Medallón del Juramento', 'amulet', 'm', 1, { ...eq('amuleto'), ...sint, ...mods({ objetivo: 'resistencia', texto: 'necrótico' }, { objetivo: 'salv:sab', valor: 1 }) }),
     obj(A, 'Anillo de protección', 'ring', 'u', 1, { ...eq('anillo'), ...sint, ...mods({ objetivo: 'ca', valor: 1 }, { objetivo: 'salv:todas', valor: 1 }) }),
     obj(A, 'Escudo de roble y hierro', 'shield', 'u', 1, { ...eq('cuerpoACuerpo', 1), ...escudo }),
-    obj(A, 'Jabalinas', 'dagger', 'c', 3, { ...eq('distancia'), tipo: 'arma', tipoArma: 'sencilla', ranuraEquipo: 'distancia', pesoKg: 1, dado: '1d6', tipoDano: 'perforante', propiedades: ['arrojadiza'], rango: '9/36 m' }),
+    obj(A, 'Jabalinas', 'dagger', 'c', 3, { ...eq('distancia'), tipo: 'arma', tipoArma: 'sencilla', ranuraEquipo: 'distancia', pesoKg: 1, dado: '1d6', tipoDano: 'perforante', propiedades: ['arrojadiza'], rango: '30/120 pies' }),
     obj(A, 'Poción de curación', 'potion', 'c', 4, { efectos: 'Recuperas 2d4+2 PV.' }),
     obj(A, 'Poción de curación mayor', 'potion', 'u', 2, { valorPo: 150, efectos: 'Recuperas 4d4+4 PV.' }),
     obj(A, 'Pergamino de Revivir', 'scroll', 'r', 1, { valorPo: 300 }),
@@ -131,7 +131,7 @@ function objetos(): Objeto[] {
     obj(B, 'Mineral de mitral', 'ore', 'r', 2, { subtipo: 'mineral', valorPo: 200 }),
     obj(B, 'Poción de resistencia', 'potion', 'u', 1, { valorPo: 300, efectos: 'Resistencia al fuego durante 1 hora.', alUsar: { nombre: 'Resistencia al fuego', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [{ objetivo: 'resistencia', texto: 'fuego' }] } }),
     obj(B, 'Herramientas de herrero', 'hammer', 'c', 1, { ...noEquipable, categoria: 'Varios', pesoKg: 4, valorPo: 20 }),
-    obj(B, 'Hacha de mano', 'axe', 'c', 2, { tipoArma: 'sencilla', dado: '1d6', tipoDano: 'cortante', propiedades: ['ligera', 'arrojadiza'], rango: '6/18 m' }),
+    obj(B, 'Hacha de mano', 'axe', 'c', 2, { tipoArma: 'sencilla', dado: '1d6', tipoDano: 'cortante', propiedades: ['ligera', 'arrojadiza'], rango: '20/60 pies' }),
     obj(B, 'Cerveza enana', 'flask', 'c', 4, comida('bebida', 1)),
     obj(B, 'Pan de piedra', 'bread', 'c', 2, comida('ración', 2)),
     obj(B, 'Pergamino de Restablecimiento', 'scroll', 'u', 1, { valorPo: 150 }),
@@ -150,8 +150,8 @@ function objetos(): Objeto[] {
     obj(Y, 'Botas de zancada', 'boots', 'r', 1, { ...eq('botas'), ...sint, ...mods({ objetivo: 'vel:caminar', valor: 30, fijar: true }), efectos: 'Tu velocidad a pie es al menos 30 pies.' }),
     obj(Y, 'Anillo del ratón', 'ring', 'u', 1, eq('anillo')),
     obj(Y, 'Estoque de Rivenhold', 'dagger', 'r', 1, { ...eq('cuerpoACuerpo'), tipoArma: 'marcial', pesoKg: 1, dado: '1d8', tipoDano: 'perforante', bonoMagico: 1, propiedades: ['sutil'] }),
-    obj(Y, 'Daga', 'dagger', 'u', 1, { ...eq('cuerpoACuerpo', 1), tipoArma: 'sencilla', dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'ligera', 'arrojadiza'], rango: '6/18 m' }),
-    obj(Y, 'Arco corto de tejo', 'bow', 'u', 1, { ...eq('distancia'), tipoArma: 'sencilla', dado: '1d6', tipoDano: 'perforante', propiedades: ['municion', 'dosManos'], rango: '24/96 m' }),
+    obj(Y, 'Daga', 'dagger', 'u', 1, { ...eq('cuerpoACuerpo', 1), tipoArma: 'sencilla', dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'ligera', 'arrojadiza'], rango: '20/60 pies' }),
+    obj(Y, 'Arco corto de tejo', 'bow', 'u', 1, { ...eq('distancia'), tipoArma: 'sencilla', dado: '1d6', tipoDano: 'perforante', propiedades: ['municion', 'dosManos'], rango: '80/320 pies' }),
     obj(Y, 'Herramientas de ladrón', 'key', 'u', 1, { categoria: 'Varios', pesoKg: 0.5, valorPo: 25 }),
     obj(Y, 'Flechas', 'dagger', 'c', 26, municion),
     obj(Y, 'Cofre de hierro cerrado', 'bag', 'c', 1, { pesoKg: 14, valorPo: 5, descripcion: 'Pesado. Nadie ha conseguido abrirlo todavía.' }),
@@ -159,13 +159,13 @@ function objetos(): Objeto[] {
     obj(Y, 'Poción de invisibilidad', 'potion', 'r', 1, { valorPo: 500, efectos: 'Invisible durante 1 hora o hasta atacar o lanzar un conjuro.', alUsar: { nombre: 'Invisible', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [{ objetivo: 'ventaja', texto: 'tiradas de ataque' }, { objetivo: 'nota', texto: 'Los ataques contra ti tienen desventaja' }] } }),
     obj(Y, 'Veneno básico', 'drop', 'u', 3, { valorPo: 100 }),
     obj(Y, 'Cuerda de seda', 'bag', 'c', 1, { pesoKg: 2.5, valorPo: 10 }),
-    obj(Y, 'Daga arrojadiza', 'dagger', 'c', 4, { ranuraEquipo: 'distancia', tipoArma: 'sencilla', dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'arrojadiza'], rango: '6/18 m' }),
+    obj(Y, 'Daga arrojadiza', 'dagger', 'c', 4, { ranuraEquipo: 'distancia', tipoArma: 'sencilla', dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'arrojadiza'], rango: '20/60 pies' }),
     obj(Y, 'Collar de perlas', 'amulet', 'u', 1, { valorPo: 250 }),
     obj(Y, 'Copa de oro', 'flask', 'u', 1, { valorPo: 75 }),
     obj(Y, 'Mapa de las alcantarillas', 'scroll', 'c', 1, { categoria: 'Llaves/misión' }),
     obj(Y, 'Lingote de plata', 'ore', 'u', 3, { pesoKg: 2, valorPo: 50, subtipo: 'mineral' }),
     obj(Y, 'Ganzúas de mithral', 'key', 'r', 1),
-    obj(Y, 'Esfera de Ébano', 'gem', 'a', 1, { ...reqSint, valorPo: 50000, descripcion: 'Absorbe la luz a su alrededor. Susurra de noche.', ...mods({ objetivo: 'sentido:oscuridad', valor: 36, fijar: true }, { objetivo: 'car:car', valor: 2 }, { objetivo: 'vulnerabilidad', texto: 'radiante' }) }),
+    obj(Y, 'Esfera de Ébano', 'gem', 'a', 1, { ...reqSint, valorPo: 50000, descripcion: 'Absorbe la luz a su alrededor. Susurra de noche.', ...mods({ objetivo: 'sentido:oscuridad', valor: 120, fijar: true }, { objetivo: 'car:car', valor: 2 }, { objetivo: 'vulnerabilidad', texto: 'radiante' }) }),
     obj(Y, 'Saco de canicas', 'bag', 'c', 1, { pesoKg: 1 }),
     obj(Y, 'Piedra de afilar', 'ore', 'c', 1, { categoria: 'Varios' }),
     obj(Y, 'Estatuilla de jade', 'gem', 'r', 1, { pesoKg: 1, valorPo: 750 }),
@@ -178,7 +178,7 @@ function objetos(): Objeto[] {
     obj(alijo, 'Poción de curación', 'potion', 'c', 6, { efectos: 'Recuperas 2d4+2 PV.' }),
     obj(alijo, 'Poción de curación superior', 'potion', 'r', 2, { valorPo: 450, efectos: 'Recuperas 8d4+8 PV.' }),
     obj(alijo, 'Espada larga', 'sword', 'c', 2, { tipoArma: 'marcial', dado: '1d8', dadoVersatil: '1d10', tipoDano: 'cortante', propiedades: ['versatil'] }),
-    obj(alijo, 'Arco largo', 'bow', 'c', 1, { tipoArma: 'marcial', valorPo: 50, dado: '1d8', tipoDano: 'perforante', propiedades: ['municion', 'pesada', 'dosManos'], rango: '45/180 m' }),
+    obj(alijo, 'Arco largo', 'bow', 'c', 1, { tipoArma: 'marcial', valorPo: 50, dado: '1d8', tipoDano: 'perforante', propiedades: ['municion', 'pesada', 'dosManos'], rango: '150/600 pies' }),
     obj(alijo, 'Hacha de batalla', 'axe', 'u', 1, { tipoArma: 'marcial', pesoKg: 2, dado: '1d8', dadoVersatil: '1d10', tipoDano: 'cortante', propiedades: ['versatil'] }),
     obj(alijo, 'Cota de escamas', 'armor', 'c', 1, { pesoKg: 20, armadura: { tipo: 'media', caBase: 14, sigiloDesventaja: true } }),
     obj(alijo, 'Escudo', 'shield', 'c', 1, escudo),
@@ -204,13 +204,13 @@ function objetos(): Objeto[] {
     obj(alijo, 'Cálices ceremoniales', 'flask', 'c', 3, { valorPo: 10 }),
     obj(alijo, 'Seta brillante', 'mushroom', 'c', 6, { subtipo: 'hierba' }),
     obj(alijo, 'Varita de proyectil mágico', 'staff', 'r', 1, { ...reqSint, tipo: 'varios', categoria: 'Varios', ranuraEquipo: null, pesoKg: 0.5, valorPo: 1500, cargas: 7, cargasMax: 7, recarga: '1d6+1 al amanecer' }),
-    obj(alijo, 'Daga de plata', 'dagger', 'u', 1, { tipoArma: 'sencilla', valorPo: 102, dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'ligera', 'arrojadiza', 'plateada'], rango: '6/18 m' }),
+    obj(alijo, 'Daga de plata', 'dagger', 'u', 1, { tipoArma: 'sencilla', valorPo: 102, dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'ligera', 'arrojadiza', 'plateada'], rango: '20/60 pies' }),
     obj(alijo, 'Amuleto roto', 'amulet', 'c', 1, { ranuraEquipo: null, valorPo: 1 }),
     obj(alijo, 'Polvo de hueso', 'drop', 'c', 3, { categoria: 'Materiales', subtipo: 'reactivo', pesoKg: 0.1 }),
     obj(alijo, 'Garra de mantícora', 'fang', 'r', 2, { subtipo: 'parte de criatura', valorPo: 150 }),
     obj(alijo, 'Pergamino de Detectar magia', 'scroll', 'c', 2),
     obj(alijo, 'Carne de jabalí cruda', 'meat', 'c', 3, { ...comida('ingrediente', 0), efectos: 'Hay que cocinarla.' }),
-    obj(alijo, 'Martillo ligero', 'hammer', 'c', 2, { tipoArma: 'sencilla', pesoKg: 1, dado: '1d4', tipoDano: 'contundente', propiedades: ['ligera', 'arrojadiza'], rango: '6/18 m' }),
+    obj(alijo, 'Martillo ligero', 'hammer', 'c', 2, { tipoArma: 'sencilla', pesoKg: 1, dado: '1d4', tipoDano: 'contundente', propiedades: ['ligera', 'arrojadiza'], rango: '20/60 pies' }),
     obj(alijo, 'Flechas', 'dagger', 'c', 40, municion),
     obj(alijo, 'Diario del cartógrafo', 'book', 'c', 1, { categoria: 'Llaves/misión' }),
     obj(alijo, 'Esmeralda en bruto', 'gem', 'u', 2, { valorPo: 250 }),

@@ -86,7 +86,7 @@ function celdas(x: EntradaCompendio): ReactNode[] {
     case 'dote': return [x.prerrequisito ?? nada, mejoraDeDote(x) ?? nada];
     case 'raza': {
       const vision = x.modificadores.find((m) => m.objetivo === 'sentido:oscuridad')?.valor;
-      return [x.padre ?? nada, cap(x.tamano), `${x.velocidad} pies`, vision ? `${vision} m` : nada];
+      return [x.padre ?? nada, cap(x.tamano), `${x.velocidad} pies`, vision ? `${vision} pies` : nada];
     }
     case 'clase': return [<b key="d" className="comp-nv">d{x.dadoGolpe}</b>, ABREV_CAR[x.principal], salvacionesDe(x.salvaciones)];
     case 'arma': return [

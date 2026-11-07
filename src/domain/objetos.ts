@@ -6,7 +6,8 @@ import { separarAgotamiento } from './condiciones';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
 import { recordsDesdeRegistro } from './records';
 import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
-import type { Estado, Modificador, Objeto, Personaje, TipoObjeto } from './tipos';
+import { piesDe, textoEnPies } from './distancias';
+import type { Estado, HabilidadPj, Modificador, Objeto, Personaje, TipoObjeto } from './tipos';
 
 /** Deduce el tipo de formulario de un objeto antiguo que no lo tiene guardado. */
 export function inferirTipo(o: Objeto): TipoObjeto {
@@ -159,6 +160,36 @@ const velocidadEnPies = (e: Estado): Estado => ({
   ...(e.biblioteca ? { biblioteca: e.biblioteca.map(conModsEnPies) } : {}),
 });
 
+/** Hasta la versión 9 los sentidos, los alcances de conjuros y las distancias de armas iban en metros. */
+const sentidosEnPies = (ms: Modificador[]) => ms.map((m) => (m.objetivo.startsWith('sentido:') && m.valor ? { ...m, valor: piesDe(m.valor) } : m));
+const objetoEnPies = <T extends { modificadores?: Modificador[]; alUsar?: Objeto['alUsar']; rango?: string }>(o: T): T => ({
+  ...o,
+  ...(o.rango ? { rango: textoEnPies(o.rango) } : {}),
+  ...(o.modificadores ? { modificadores: sentidosEnPies(o.modificadores) } : {}),
+  ...(o.alUsar ? { alUsar: { ...o.alUsar, modificadores: sentidosEnPies(o.alUsar.modificadores) } } : {}),
+});
+const habilidadEnPies = (h: HabilidadPj): HabilidadPj => ({
+  ...h,
+  ...(h.modificadores ? { modificadores: sentidosEnPies(h.modificadores) } : {}),
+  ...(h.conjuro ? {
+    conjuro: {
+      ...h.conjuro,
+      ...(h.conjuro.alcance ? { alcance: textoEnPies(h.conjuro.alcance) } : {}),
+      ...(h.conjuro.efecto ? { efecto: { ...h.conjuro.efecto, modificadores: sentidosEnPies(h.conjuro.efecto.modificadores) } } : {}),
+    },
+  } : {}),
+});
+const distanciasEnPies = (e: Estado): Estado => ({
+  ...e,
+  personajes: e.personajes.map((p) => ({
+    ...p,
+    ...(p.efectos ? { efectos: p.efectos.map((ef) => ({ ...ef, modificadores: sentidosEnPies(ef.modificadores) })) } : {}),
+    ...(p.habilidades ? { habilidades: p.habilidades.map(habilidadEnPies) } : {}),
+  })),
+  objetos: e.objetos.map(objetoEnPies),
+  ...(e.biblioteca ? { biblioteca: e.biblioteca.map(objetoEnPies) } : {}),
+});
+
 /** Hasta la versión 3 la saciedad iba de 0 a 100. */
 const saciedadDe0a7 = (e: Estado): Estado => ({
   ...e,
@@ -167,7 +198,7 @@ const saciedadDe0a7 = (e: Estado): Estado => ({
 });
 
 /** Versión del modelo de datos; al subirla, `migrar` pone al día lo guardado. */
-export const VERSION_MODELO = 9;
+export const VERSION_MODELO = 10;
 
 /** Pone al día un estado guardado con un modelo anterior; solo cambia el formato, nunca el contenido. */
 export function migrar(guardado: Estado): Estado {
@@ -183,6 +214,8 @@ export function migrar(guardado: Estado): Estado {
   if (version < 7) e = { ...e, personajes: e.personajes.map((p) => { const x = rasgosAHabilidades(p); return x.habilidades ? { ...x, habilidades: x.habilidades.map(ponerAlDiaHabilidad) } : x; }) };
   // La 9 saca el agotamiento de las condiciones de texto a un nivel de 0 a 6
   if (version < 9) e = { ...e, personajes: e.personajes.map(separarAgotamiento) };
+  // La 10 pasa a pies todas las distancias: sentidos, alcances de conjuros y distancias de armas
+  if (version < 10) e = distanciasEnPies(e);
   // La 6 añade bolsas (contenedor, dentroDe, privadaPara, ocultoPara): todo es opcional y lo anterior vale tal cual
   return repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) });
 }

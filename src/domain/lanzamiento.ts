@@ -4,8 +4,9 @@
 // nuevo sin que cambien los números. Los enemigos no tienen PV en la app: su resultado queda en la tarjeta del
 // registro, con el total y la CD, y lo aplica la mesa.
 
+import { textoEnPies } from './distancias';
 import { tiradaDeValor } from './ataques';
-import { recibirDano } from './automatizacion';
+import { estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
 import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
@@ -142,7 +143,7 @@ export function textoComponentes(c: DatosConjuro['componentes']): string {
 /** Alcance, componentes y duración de un conjuro, en piezas cortas para la tarjeta. */
 export function detallesConjuro(c: DatosConjuro): string[] {
   const dura = c.efecto?.duracion ?? c.duracion;
-  return [c.alcance ?? '', textoComponentes(c.componentes), dura ? textoDuracion(dura) : ''].filter(Boolean);
+  return [textoEnPies(c.alcance ?? ''), textoComponentes(c.componentes), dura ? textoDuracion(dura) : ''].filter(Boolean);
 }
 
 const ABREV: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
@@ -224,6 +225,8 @@ export interface PlanLanzamiento {
   temporales: { personajeId: string; n: number }[];
   efectos: { personajeId: string; efecto: EfectoTemporal; subePv?: boolean }[];
   quitar: { personajeId: string; condicion?: string; agotamiento?: boolean }[];
+  /** Aliados a 0 PV que quedan estables (Spare the Dying). */
+  estabilizar?: string[];
   /** Dados que salen a la mesa antes de aplicar nada. */
   dados: Tirada[];
   /** Ataques que se tiran después, cada uno con su botón de daño en el registro. */
@@ -382,6 +385,15 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     }
   }
 
+  // [5e] Estabilizar: quien está cayendo deja de tirar salvaciones de muerte
+  if (c.estabiliza && !fueraDeParty) {
+    for (const id of elegidos) {
+      const q = dePj(id);
+      if (estadoMuerte(q) === 'cayendo') { (plan.estabilizar ??= []).push(id); anotarCambio(id, 'Queda estable a 0 PV'); }
+      else anotarCambio(id, q.pvActual > 0 ? 'Sigue en pie: no le hace efecto' : 'Ya estaba estable');
+    }
+  }
+
   // Aliados atrapados en una zona: cada uno tira ya su salvación con lo que lleve encima; el daño llega con el botón
   const cd = salv ? (salv.cdConjuros ? bonos.cd ?? 8 + hj.competencia.total : salv.cd) : undefined;
   const atrapados: NonNullable<DanoPendiente['atrapados']> = [];
@@ -514,6 +526,10 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
       condiciones: condicion ? p.condiciones.filter((x) => normal(x) !== normal(condicion)) : p.condiciones,
       ...(agotamiento ? { agotamiento: Math.max(0, (p.agotamiento ?? 0) - 1) } : {}),
     }));
+  }
+  for (const id of plan.estabilizar ?? []) {
+    const p = r.personajes.find((x) => x.id === id);
+    if (p && estadoMuerte(p) === 'cayendo') r = fijarSalvacionesMuerte(r, id, { exitos: SALVACIONES_MUERTE });
   }
   for (const { personajeId, efecto, subePv } of plan.efectos) {
     const antes = r.personajes.find((p) => p.id === personajeId);

@@ -3,6 +3,7 @@
 // vivo lo que pasará al lanzarlo, paso a paso. Los números del personaje (CD, ataque, modificador) salen solos.
 // La lógica está en domain/creadorConjuro.ts: aquí solo se pinta y se elige.
 
+import { textoEnPies } from '../domain/distancias';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import { CONDICIONES, TIPOS_DANO } from '../domain/catalogo';
@@ -158,7 +159,7 @@ function VistaPrevia({ h, p, bonos }: { h: HabilidadPj; p: Personaje; bonos: Bon
           {[nivel ? `Nivel ${nivel}` : 'Truco', c?.escuela, tiempo].filter(Boolean).join(' · ')}{c?.ritual ? ' · ritual' : ''}{c?.innato ? ' · innato' : ''}
         </p>
         {(c?.alcance || textoComponentes(c?.componentes) || dur) && (
-          <p className="ec-sub tenue">{[c?.alcance, textoComponentes(c?.componentes), dur && textoDuracion(dur)].filter(Boolean).join(' · ')}</p>
+          <p className="ec-sub tenue">{[c?.alcance && textoEnPies(c.alcance), textoComponentes(c?.componentes), dur && textoDuracion(dur)].filter(Boolean).join(' · ')}</p>
         )}
         <ol className="ec-flujo">
           {ataque && (
@@ -526,7 +527,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
               </Fila>
               <Fila etiqueta="Alcance">
                 <Elegir etiqueta="Alcance" opciones={ALCANCES} valor={ALCANCES.includes(c.alcance ?? '') ? c.alcance : undefined} onCambio={(alcance) => fijarC({ alcance })} />
-                <input className="ec-corto" value={ALCANCES.includes(c.alcance ?? '') ? '' : c.alcance ?? ''} placeholder="Otro: 3 km…" aria-label="Otro alcance" maxLength={40} onChange={(e) => fijarC({ alcance: e.target.value })} />
+                <input className="ec-corto" value={ALCANCES.includes(c.alcance ?? '') ? '' : c.alcance ?? ''} placeholder="Otro: 2 millas…" aria-label="Otro alcance" maxLength={40} onChange={(e) => fijarC({ alcance: e.target.value })} />
               </Fila>
               <Fila etiqueta="Dura">
                 <Elegir

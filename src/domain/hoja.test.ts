@@ -172,4 +172,21 @@ describe('objetos', () => {
     expect(pj('brom', m).velocidad).toBe(25);
     expect(m.objetos[0].modificadores).toEqual([{ objetivo: 'vel:caminar', valor: 10 }]);
   });
+
+  it('pasa a pies los sentidos, los alcances y las distancias de armas guardados en metros', () => {
+    const viejo = {
+      ...e0, version: 9,
+      personajes: e0.personajes.map((p) => (p.id === 'brom' ? {
+        ...p,
+        habilidades: [{ id: 'h', nombre: 'Fire Bolt', conjuro: { nivel: 0, alcance: '36 m' }, modificadores: [{ objetivo: 'sentido:oscuridad', valor: 18 }] }],
+      } : p)),
+      objetos: [{ ...objeto('Anillo de protección'), id: 'arco', nombre: 'Arco', rango: '24/96 m', modificadores: [{ objetivo: 'sentido:ciega', valor: 3 }] }],
+    } as Estado;
+    const m = migrar(viejo);
+    const h = pj('brom', m).habilidades![0];
+    expect(h.conjuro?.alcance).toBe('120 pies');
+    expect(h.modificadores).toEqual([{ objetivo: 'sentido:oscuridad', valor: 60 }]);
+    expect(m.objetos[0].rango).toBe('80/320 pies');
+    expect(m.objetos[0].modificadores).toEqual([{ objetivo: 'sentido:ciega', valor: 10 }]);
+  });
 });

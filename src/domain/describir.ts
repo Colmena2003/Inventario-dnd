@@ -1,5 +1,6 @@
 // Textos cortos de modificadores y propiedades, para tooltips, fichas y la vista previa del formulario.
 
+import { textoEnPies } from './distancias';
 import { ABREV_CAR, DEF_OBJETIVO, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from './catalogo';
 import { conSigno } from './reglas';
 import type { Caracteristica, Habilidad, Modificador, Objeto } from './tipos';
@@ -31,6 +32,6 @@ export function describirMod(m: Modificador): string {
 export function nombrePropiedad(o: Objeto, p: keyof typeof PROPIEDADES): string {
   const n = PROPIEDADES[p].nombre;
   if (p === 'versatil' && o.dadoVersatil) return `${n} (${o.dadoVersatil})`;
-  if ((p === 'arrojadiza' || p === 'municion') && o.rango) return `${n} (${o.rango})`;
+  if ((p === 'arrojadiza' || p === 'municion') && o.rango) return `${n} (${textoEnPies(o.rango)})`;
   return n;
 }

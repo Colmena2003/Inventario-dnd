@@ -266,7 +266,7 @@ describe('ataque y salvación en el mismo hechizo', () => {
     expect(plan.tarjeta?.salvacion).toBeUndefined();
     expect(plan.tarjeta?.danoPendiente).toBeUndefined();
     expect(plan.tarjeta?.iconoUrl).toBe('https://x/hielo.webp');
-    expect(plan.tarjeta?.detalles).toEqual(['18 m', 'S, M (gota de agua)']);
+    expect(plan.tarjeta?.detalles).toEqual(['60 pies', 'S, M (gota de agua)']);
     expect(plan.tarjetaTras).toMatchObject({ paso: 'salvacion', salvacion: { car: 'des', alFallar: 'queda derribado', soloSiImpacta: true } });
     expect(plan.tarjetaTras?.salvacion?.cd).toBeGreaterThan(8);
     expect(plan.tarjetaTras?.danoPendiente?.partes.map((x) => x.formula)).toEqual(['3d6']);
@@ -352,7 +352,7 @@ describe('todo el compendio se puede lanzar', () => {
     for (const x of fichas) {
       expect(x.conjuro.tipo, x.nombre).toBeTruthy();
       expect(x.conjuro.objetivos, x.nombre).toBeTruthy();
-      const hace = x.tiradas?.length || x.salvacion || x.conjuro.efecto?.modificadores.length || x.conjuro.efecto?.pvTemporales || x.conjuro.curaFija || x.conjuro.quita;
+      const hace = x.tiradas?.length || x.salvacion || x.conjuro.efecto?.modificadores.length || x.conjuro.efecto?.pvTemporales || x.conjuro.curaFija || x.conjuro.quita || x.conjuro.estabiliza;
       if (!hace) expect(x.conjuro.pendiente, `${x.nombre}: ni hace nada ni dice qué`).toBeTruthy();
     }
   });
@@ -378,5 +378,19 @@ describe('todo el compendio se puede lanzar', () => {
         expect(JSON.stringify(pj(fin, mago.id).efectos ?? []), x.nombre).not.toMatch(/\{elegido\}/);
       }
     }
+  });
+});
+
+describe('estabilizar (Spare the Dying)', () => {
+  it('deja estable a quien está cayendo y no hace nada a quien sigue en pie', () => {
+    const { e, mago, otros } = mesa();
+    const [caido, enPie] = otros;
+    const e1: Estado = { ...e, personajes: e.personajes.map((p) => (p.id === caido.id ? { ...p, pvActual: 0, muerte: { exitos: 1, fallos: 2 } } : p)) };
+    const { plan, estado } = lanzar(e1, mago.id, rasgo('Spare the Dying'), { objetivos: [caido.id] });
+    expect(plan.estabilizar).toEqual([caido.id]);
+    expect(pj(estado, caido.id).muerte).toEqual({ exitos: 3, fallos: 2 });
+    const otra = lanzar(e1, mago.id, rasgo('Spare the Dying'), { objetivos: [enPie.id] });
+    expect(otra.plan.estabilizar).toBeUndefined();
+    expect(pj(otra.estado, enPie.id).pvActual).toBe(20);
   });
 });

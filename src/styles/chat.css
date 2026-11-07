@@ -191,7 +191,7 @@
 .hab-nota { grid-column: span 2; margin: 0; font: 12px var(--f-datos); color: var(--texto-3); }
 
 /* Lanzar un conjuro: diálogo con el espacio, lo que hace a ese nivel y los objetivos */
-.panel.lz { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 760px; z-index: 31; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; font-family: var(--f-datos); }
+.panel.lz { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 760px; max-height: calc(100% - 48px); overflow-y: auto; z-index: 31; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; font-family: var(--f-datos); }
 .lz-cab { display: flex; align-items: center; gap: 14px; }
 .lz-cab > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lz-cab h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }

@@ -37,10 +37,9 @@ export const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a
 
 // ── Piezas ────────────────────────────────────────────────────────
 
-const decimal = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
-
-/** Pies → metros como en los manuales en español: 5 pies son 1,5 m. */
-export const metros = (pies: number) => `${decimal(pies * 0.3)} m`;
+/** Las distancias van en pies, como en el manual; las largas, en millas. */
+export const distancia = (n: number, unidad: 'feet' | 'miles' | string) =>
+  (unidad === 'miles' ? `${n} ${n === 1 ? 'milla' : 'millas'}` : `${n} pies`);
 
 const FORMA: Record<string, string> = {
   emanation: 'emanación', line: 'línea', cone: 'cono', radius: 'radio', sphere: 'esfera', hemisphere: 'semiesfera', cube: 'cubo',
@@ -54,9 +53,8 @@ export function alcanceDe(r: { type: string; distance?: { type: string; amount?:
   if (d.type === 'touch') return 'Toque';
   if (d.type === 'sight') return 'Vista';
   if (d.type === 'unlimited') return 'Ilimitado';
-  const n = d.amount ?? 0;
-  const medida = d.type === 'miles' ? `${decimal(n * 1.5)} km` : metros(n);
-  // Emanaciones, conos y líneas salen de quien lanza: «Personal (cono de 4,5 m)».
+  const medida = distancia(d.amount ?? 0, d.type);
+  // Emanaciones, conos y líneas salen de quien lanza: «Personal (cono de 15 pies)».
   return r.type === 'point' ? medida : `Personal (${FORMA[r.type] ?? r.type} de ${medida})`;
 }
 
@@ -245,8 +243,10 @@ export function conjuroDe5e(x: Con, ctx: Contexto): EntradaConjuro {
     if (f?.salvacion) finales = finales.filter((t) => t.tipo !== 'ataque'); else salv = undefined;
   }
   mecanica ??= salv ? 'salvacion' : finales.length ? 'tirada' : 'texto';
-  const automatico = finales.length > 0 || !!salv || !!conjuro.efecto || !!conjuro.curaFija || !!conjuro.quita;
-  const automatizacion: Automatizacion = !automatico ? 'texto' : conjuro.pendiente ? 'parcial' : 'completa';
+  const automatico = finales.length > 0 || !!salv || !!conjuro.efecto || !!conjuro.curaFija || !!conjuro.quita || !!conjuro.estabiliza;
+  // Un conjuro de utilidad curado sin nada que aplicar: su resumen ya es todo lo que hace
+  const soloResumen = !!f && conjuro.tipo === 'utilidad' && !automatico;
+  const automatizacion: Automatizacion = soloResumen ? 'completa' : !automatico ? 'texto' : conjuro.pendiente ? 'parcial' : 'completa';
   const alcance = alcanceDe(x.range as never);
 
   return {

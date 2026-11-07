@@ -71,9 +71,9 @@ describe('añadir del compendio cambia la hoja', () => {
   });
 
   it('una raza del compendio no suma la visión deducida del nombre', () => {
-    const elfa: EntradaRaza = { ...enana, id: 'raza:high-elf', nombre: 'High Elf', modificadores: [{ objetivo: 'sentido:oscuridad', valor: 12, fijar: true }] };
+    const elfa: EntradaRaza = { ...enana, id: 'raza:high-elf', nombre: 'High Elf', modificadores: [{ objetivo: 'sentido:oscuridad', valor: 40, fijar: true }] };
     const e1 = anadirEntrada(e0, pj.id, elfa, op);
-    expect(hoja(e1, de(e1)).sentidos[0].metros).toBe(12);
+    expect(hoja(e1, de(e1)).sentidos[0].pies).toBe(40);
   });
 
   it('Resilient da además competencia en la salvación elegida', () => {
