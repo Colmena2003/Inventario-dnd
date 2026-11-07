@@ -143,6 +143,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/acid-splash.webp",
+  "iconoArchivo": "conjuros/acid-splash.webp",
   "coste": "Acción",
   "alcance": "60 pies",
   "clases": [
@@ -289,6 +291,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/aid.webp",
+  "iconoArchivo": "conjuros/aid.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -683,6 +687,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/animal-friendship.webp",
+  "iconoArchivo": "conjuros/animal-friendship.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -933,6 +939,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/animate-dead.webp",
+  "iconoArchivo": "conjuros/animate-dead.webp",
   "coste": "1 minuto · Nivel 3",
   "alcance": "10 pies",
   "clases": [
@@ -1460,6 +1468,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/arcane-gate.webp",
+  "iconoArchivo": "conjuros/arcane-gate.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "500 pies",
   "clases": [
@@ -1534,6 +1544,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/arcane-lock.webp",
+  "iconoArchivo": "conjuros/arcane-lock.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -1654,6 +1666,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/armour-of-agathys.webp",
+  "iconoArchivo": "conjuros/armour-of-agathys.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -1751,6 +1765,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/arms-of-hadar.webp",
+  "iconoArchivo": "conjuros/arms-of-hadar.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal (emanación de 10 pies)",
   "clases": [
@@ -2446,6 +2462,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bane-spell.webp",
+  "iconoArchivo": "conjuros/bane-spell.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -2538,6 +2556,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/banishing-smite.webp",
+  "iconoArchivo": "conjuros/banishing-smite.webp",
   "coste": "Acción adicional · Nivel 5",
   "alcance": "Personal",
   "clases": [
@@ -2632,6 +2652,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/banishment.webp",
+  "iconoArchivo": "conjuros/banishment.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "30 pies",
   "clases": [
@@ -2736,6 +2758,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/barkskin.webp",
+  "iconoArchivo": "conjuros/barkskin.webp",
   "coste": "Acción adicional · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -2875,6 +2899,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/beacon-of-hope.webp",
+  "iconoArchivo": "conjuros/beacon-of-hope.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -3167,6 +3193,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bestow-curse.webp",
+  "iconoArchivo": "conjuros/bestow-curse.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -3381,6 +3409,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blade-barrier.webp",
+  "iconoArchivo": "conjuros/blade-barrier.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "90 pies",
   "clases": [
@@ -3589,6 +3619,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blade-ward.webp",
+  "iconoArchivo": "conjuros/blade-ward.webp",
   "coste": "Acción",
   "alcance": "Personal",
   "clases": [
@@ -3700,6 +3732,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bless.webp",
+  "iconoArchivo": "conjuros/bless.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -3806,6 +3840,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blight.webp",
+  "iconoArchivo": "conjuros/blight.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "30 pies",
   "clases": [
@@ -3901,6 +3937,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blinding-smite.webp",
+  "iconoArchivo": "conjuros/blinding-smite.webp",
   "coste": "Acción adicional · Nivel 3",
   "alcance": "Personal",
   "clases": [
@@ -3986,6 +4024,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blindness.webp",
+  "iconoArchivo": "conjuros/blindness.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "120 pies",
   "clases": [
@@ -4078,6 +4118,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blink.webp",
+  "iconoArchivo": "conjuros/blink.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal",
   "clases": [
@@ -4174,6 +4216,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blur.webp",
+  "iconoArchivo": "conjuros/blur.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -4443,6 +4487,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/burning-hands.webp",
+  "iconoArchivo": "conjuros/burning-hands.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal (cono de 15 pies)",
   "clases": [
@@ -4593,6 +4639,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/call-lightning.webp",
+  "iconoArchivo": "conjuros/call-lightning.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "120 pies",
   "clases": [
@@ -4690,6 +4738,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/calm-emotions.webp",
+  "iconoArchivo": "conjuros/calm-emotions.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -4975,6 +5025,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/chain-lightning.webp",
+  "iconoArchivo": "conjuros/chain-lightning.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "150 pies",
   "clases": [
@@ -5208,6 +5260,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/charm-person.webp",
+  "iconoArchivo": "conjuros/charm-person.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -5303,6 +5357,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bone-chill.webp",
+  "iconoArchivo": "conjuros/bone-chill.webp",
   "coste": "Acción",
   "alcance": "Toque",
   "clases": [
@@ -5408,6 +5464,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/chromatic-orb.webp",
+  "iconoArchivo": "conjuros/chromatic-orb.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "90 pies",
   "clases": [
@@ -5514,6 +5572,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/circle-of-death.webp",
+  "iconoArchivo": "conjuros/circle-of-death.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "150 pies",
   "clases": [
@@ -5857,6 +5917,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/cloud-of-daggers.webp",
+  "iconoArchivo": "conjuros/cloud-of-daggers.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -5958,6 +6020,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/cloudkill.webp",
+  "iconoArchivo": "conjuros/cloudkill.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "120 pies",
   "clases": [
@@ -6053,6 +6117,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/colour-spray.webp",
+  "iconoArchivo": "conjuros/colour-spray.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal (cono de 15 pies)",
   "clases": [
@@ -6139,6 +6205,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/command.webp",
+  "iconoArchivo": "conjuros/command.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -6359,6 +6427,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/compelled-duel.webp",
+  "iconoArchivo": "conjuros/compelled-duel.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -6628,6 +6698,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/cone-of-cold.webp",
+  "iconoArchivo": "conjuros/cone-of-cold.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "Personal (cono de 60 pies)",
   "clases": [
@@ -6723,6 +6795,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/confusion.webp",
+  "iconoArchivo": "conjuros/confusion.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "90 pies",
   "clases": [
@@ -6902,6 +6976,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-barrage.webp",
+  "iconoArchivo": "conjuros/conjure-barrage.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (cono de 60 pies)",
   "clases": [
@@ -7123,6 +7199,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-elemental.webp",
+  "iconoArchivo": "conjuros/conjure-elemental.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "60 pies",
   "clases": [
@@ -7301,6 +7379,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-minor-elemental.webp",
+  "iconoArchivo": "conjuros/conjure-minor-elemental.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "Personal (emanación de 15 pies)",
   "clases": [
@@ -7480,6 +7560,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-woodland-being.webp",
+  "iconoArchivo": "conjuros/conjure-woodland-being.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "Personal (emanación de 10 pies)",
   "clases": [
@@ -7662,6 +7744,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/contagion.webp",
+  "iconoArchivo": "conjuros/contagion.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "Toque",
   "clases": [
@@ -8226,6 +8310,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/counterspell.webp",
+  "iconoArchivo": "conjuros/counterspell.webp",
   "coste": "Reacción · Nivel 3",
   "alcance": "60 pies",
   "clases": [
@@ -8490,6 +8576,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/create-or-destroy-water.webp",
+  "iconoArchivo": "conjuros/create-or-destroy-water.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -8595,6 +8683,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/create-undead.webp",
+  "iconoArchivo": "conjuros/create-undead.webp",
   "coste": "1 minuto · Nivel 6",
   "alcance": "10 pies",
   "clases": [
@@ -8746,6 +8836,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/crown-of-madness.webp",
+  "iconoArchivo": "conjuros/crown-of-madness.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "120 pies",
   "clases": [
@@ -8883,6 +8975,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/crusader-s-mantle.webp",
+  "iconoArchivo": "conjuros/crusader-s-mantle.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (emanación de 30 pies)",
   "clases": [
@@ -8975,6 +9069,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/cure-wounds.webp",
+  "iconoArchivo": "conjuros/cure-wounds.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Toque",
   "clases": [
@@ -9073,6 +9169,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dancing-lights.webp",
+  "iconoArchivo": "conjuros/dancing-lights.webp",
   "coste": "Acción",
   "alcance": "120 pies",
   "clases": [
@@ -9264,6 +9362,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/darkness.webp",
+  "iconoArchivo": "conjuros/darkness.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -9367,6 +9467,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/darkvision-spell.webp",
+  "iconoArchivo": "conjuros/darkvision-spell.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -9504,6 +9606,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/daylight.webp",
+  "iconoArchivo": "conjuros/daylight.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "60 pies",
   "clases": [
@@ -9626,6 +9730,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/death-ward.webp",
+  "iconoArchivo": "conjuros/death-ward.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "Toque",
   "clases": [
@@ -9933,6 +10039,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/destructive-wave.webp",
+  "iconoArchivo": "conjuros/destructive-wave.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "Personal (emanación de 30 pies)",
   "clases": [
@@ -10365,6 +10473,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/detect-thoughts.webp",
+  "iconoArchivo": "conjuros/detect-thoughts.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -10511,6 +10621,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dimension-door.webp",
+  "iconoArchivo": "conjuros/dimension-door.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "500 pies",
   "clases": [
@@ -10647,6 +10759,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/disguise-self.webp",
+  "iconoArchivo": "conjuros/disguise-self.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -10742,6 +10856,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/disintegrate.webp",
+  "iconoArchivo": "conjuros/disintegrate.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "60 pies",
   "clases": [
@@ -10849,6 +10965,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dispel-evil-and-good.webp",
+  "iconoArchivo": "conjuros/dispel-evil-and-good.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "Personal",
   "clases": [
@@ -11066,6 +11184,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dissonant-whispers.webp",
+  "iconoArchivo": "conjuros/dissonant-whispers.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -11322,6 +11442,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/divine-favour.webp",
+  "iconoArchivo": "conjuros/divine-favour.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -11521,6 +11643,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dominate-beast.webp",
+  "iconoArchivo": "conjuros/dominate-beast.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "60 pies",
   "clases": [
@@ -11697,6 +11821,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dominate-person.webp",
+  "iconoArchivo": "conjuros/dominate-person.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "60 pies",
   "clases": [
@@ -12575,6 +12701,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/eldritch-blast.webp",
+  "iconoArchivo": "conjuros/eldritch-blast.webp",
   "coste": "Acción",
   "alcance": "120 pies",
   "clases": [
@@ -12760,6 +12888,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/elemental-weapon.webp",
+  "iconoArchivo": "conjuros/elemental-weapon.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -13207,6 +13337,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enhance-ability.webp",
+  "iconoArchivo": "conjuros/enhance-ability.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -13352,6 +13484,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enlarge-reduce.webp",
+  "iconoArchivo": "conjuros/enlarge-reduce.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -13476,6 +13610,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ensnaring-strike.webp",
+  "iconoArchivo": "conjuros/ensnaring-strike.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -13568,6 +13704,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/entangle.webp",
+  "iconoArchivo": "conjuros/entangle.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "90 pies",
   "clases": [
@@ -13653,6 +13791,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enthrall.webp",
+  "iconoArchivo": "conjuros/enthrall.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -13918,6 +14058,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/evard-s-black-tentacles.webp",
+  "iconoArchivo": "conjuros/evard-s-black-tentacles.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "90 pies",
   "clases": [
@@ -14021,6 +14163,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/expeditious-retreat.webp",
+  "iconoArchivo": "conjuros/expeditious-retreat.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -14118,6 +14262,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/eyebite.webp",
+  "iconoArchivo": "conjuros/eyebite.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "Personal",
   "clases": [
@@ -14270,6 +14416,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/faerie-fire.webp",
+  "iconoArchivo": "conjuros/faerie-fire.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -14362,6 +14510,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/false-life.webp",
+  "iconoArchivo": "conjuros/false-life.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -14540,6 +14690,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fear.webp",
+  "iconoArchivo": "conjuros/fear.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (cono de 30 pies)",
   "clases": [
@@ -14635,6 +14787,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/feather-fall.webp",
+  "iconoArchivo": "conjuros/feather-fall.webp",
   "coste": "Reacción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -14781,6 +14935,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/feign-death.webp",
+  "iconoArchivo": "conjuros/feign-death.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -14917,6 +15073,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/find-familiar.webp",
+  "iconoArchivo": "conjuros/find-familiar.webp",
   "coste": "1 hora · Nivel 1",
   "alcance": "10 pies",
   "clases": [
@@ -15327,6 +15485,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fire-bolt.webp",
+  "iconoArchivo": "conjuros/fire-bolt.webp",
   "coste": "Acción",
   "alcance": "120 pies",
   "clases": [
@@ -15444,6 +15604,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fire-shield.webp",
+  "iconoArchivo": "conjuros/fire-shield.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "Personal",
   "clases": [
@@ -15650,6 +15812,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fireball.webp",
+  "iconoArchivo": "conjuros/fireball.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "150 pies",
   "clases": [
@@ -15848,6 +16012,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flame-blade.webp",
+  "iconoArchivo": "conjuros/flame-blade.webp",
   "coste": "Acción adicional · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -15966,6 +16132,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flame-strike.webp",
+  "iconoArchivo": "conjuros/flame-strike.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "60 pies",
   "clases": [
@@ -16071,6 +16239,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flaming-sphere.webp",
+  "iconoArchivo": "conjuros/flaming-sphere.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -16172,6 +16342,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flesh-to-stone.webp",
+  "iconoArchivo": "conjuros/flesh-to-stone.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "60 pies",
   "clases": [
@@ -16384,6 +16556,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fog-cloud.webp",
+  "iconoArchivo": "conjuros/fog-cloud.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "120 pies",
   "clases": [
@@ -16860,6 +17034,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/freedom-of-movement.webp",
+  "iconoArchivo": "conjuros/freedom-of-movement.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "Toque",
   "clases": [
@@ -16964,6 +17140,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/friends.webp",
+  "iconoArchivo": "conjuros/friends.webp",
   "coste": "Acción",
   "alcance": "10 pies",
   "clases": [
@@ -17162,6 +17340,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/gaseous-form.webp",
+  "iconoArchivo": "conjuros/gaseous-form.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -17740,6 +17920,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "texto",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/globe-of-invulnerability.webp",
+  "iconoArchivo": "conjuros/globe-of-invulnerability.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "Personal (emanación de 10 pies)",
   "clases": [
@@ -17840,6 +18022,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/glyph-of-warding.webp",
+  "iconoArchivo": "conjuros/glyph-of-warding.webp",
   "coste": "1 hora · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -17935,6 +18119,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/goodberry.webp",
+  "iconoArchivo": "conjuros/goodberry.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Toque",
   "clases": [
@@ -18013,6 +18199,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/grasping-vine.webp",
+  "iconoArchivo": "conjuros/grasping-vine.webp",
   "coste": "Acción adicional · Nivel 4",
   "alcance": "60 pies",
   "clases": [
@@ -18248,6 +18436,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/grease.webp",
+  "iconoArchivo": "conjuros/grease.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -18351,6 +18541,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/greater-invisibility.webp",
+  "iconoArchivo": "conjuros/greater-invisibility.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "Toque",
   "clases": [
@@ -18454,6 +18646,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/greater-restoration.webp",
+  "iconoArchivo": "conjuros/greater-restoration.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "Toque",
   "clases": [
@@ -18582,6 +18776,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/guardian-of-faith.webp",
+  "iconoArchivo": "conjuros/guardian-of-faith.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "30 pies",
   "clases": [
@@ -18785,6 +18981,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/guidance.webp",
+  "iconoArchivo": "conjuros/guidance.webp",
   "coste": "Acción",
   "alcance": "Toque",
   "clases": [
@@ -18881,6 +19079,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/guiding-bolt.webp",
+  "iconoArchivo": "conjuros/guiding-bolt.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "120 pies",
   "clases": [
@@ -19011,6 +19211,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/gust-of-wind.webp",
+  "iconoArchivo": "conjuros/gust-of-wind.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal (línea de 60 pies)",
   "clases": [
@@ -19107,6 +19309,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hail-of-thorns.webp",
+  "iconoArchivo": "conjuros/hail-of-thorns.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -19341,6 +19545,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/harm.webp",
+  "iconoArchivo": "conjuros/harm.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "60 pies",
   "clases": [
@@ -19453,6 +19659,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/haste.webp",
+  "iconoArchivo": "conjuros/haste.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -19561,6 +19769,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heal.webp",
+  "iconoArchivo": "conjuros/heal.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "60 pies",
   "clases": [
@@ -19685,6 +19895,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/healing-word.webp",
+  "iconoArchivo": "conjuros/healing-word.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -19779,6 +19991,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heat-metal.webp",
+  "iconoArchivo": "conjuros/heat-metal.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -19877,6 +20091,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hellish-rebuke.webp",
+  "iconoArchivo": "conjuros/hellish-rebuke.webp",
   "coste": "Reacción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -19989,6 +20205,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heroes-feast.webp",
+  "iconoArchivo": "conjuros/heroes-feast.webp",
   "coste": "10 minutos · Nivel 6",
   "alcance": "Personal (cubo de 10 pies)",
   "clases": [
@@ -20114,6 +20332,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heroism.webp",
+  "iconoArchivo": "conjuros/heroism.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Toque",
   "clases": [
@@ -20223,6 +20443,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hex.webp",
+  "iconoArchivo": "conjuros/hex.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "90 pies",
   "clases": [
@@ -20363,6 +20585,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hold-monster.webp",
+  "iconoArchivo": "conjuros/hold-monster.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "90 pies",
   "clases": [
@@ -20465,6 +20689,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hold-person.webp",
+  "iconoArchivo": "conjuros/hold-person.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -20781,6 +21007,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hunger-of-hadar.webp",
+  "iconoArchivo": "conjuros/hunger-of-hadar.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "150 pies",
   "clases": [
@@ -20876,6 +21104,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hunter-s-mark.webp",
+  "iconoArchivo": "conjuros/hunter-s-mark.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "90 pies",
   "clases": [
@@ -20970,6 +21200,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hypnotic-pattern.webp",
+  "iconoArchivo": "conjuros/hypnotic-pattern.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "120 pies",
   "clases": [
@@ -21070,6 +21302,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ice-knife.webp",
+  "iconoArchivo": "conjuros/ice-knife.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -21179,6 +21413,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ice-storm.webp",
+  "iconoArchivo": "conjuros/ice-storm.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "300 pies",
   "clases": [
@@ -21959,6 +22195,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/inflict-wounds.webp",
+  "iconoArchivo": "conjuros/inflict-wounds.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Toque",
   "clases": [
@@ -22057,6 +22295,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/insect-plague.webp",
+  "iconoArchivo": "conjuros/insect-plague.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "300 pies",
   "clases": [
@@ -22409,6 +22649,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/invisibility-spell.webp",
+  "iconoArchivo": "conjuros/invisibility-spell.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -22781,6 +23023,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enhance-leap.webp",
+  "iconoArchivo": "conjuros/enhance-leap.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Toque",
   "clases": [
@@ -22912,6 +23156,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/knock.webp",
+  "iconoArchivo": "conjuros/knock.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -23270,6 +23516,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/lesser-restoration.webp",
+  "iconoArchivo": "conjuros/lesser-restoration.webp",
   "coste": "Acción adicional · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -23498,6 +23746,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/light.webp",
+  "iconoArchivo": "conjuros/light.webp",
   "coste": "Acción",
   "alcance": "Toque",
   "clases": [
@@ -23602,6 +23852,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/lightning-arrow.webp",
+  "iconoArchivo": "conjuros/lightning-arrow.webp",
   "coste": "Acción adicional · Nivel 3",
   "alcance": "Personal",
   "clases": [
@@ -23689,6 +23941,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/lightning-bolt.webp",
+  "iconoArchivo": "conjuros/lightning-bolt.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (línea de 100 pies)",
   "clases": [
@@ -24161,6 +24415,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/longstrider.webp",
+  "iconoArchivo": "conjuros/longstrider.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Toque",
   "clases": [
@@ -24362,6 +24618,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mage-armour.webp",
+  "iconoArchivo": "conjuros/mage-armour.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Toque",
   "clases": [
@@ -24458,6 +24716,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mage-hand.webp",
+  "iconoArchivo": "conjuros/mage-hand.webp",
   "coste": "Acción",
   "alcance": "30 pies",
   "clases": [
@@ -24721,6 +24981,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/magic-missile.webp",
+  "iconoArchivo": "conjuros/magic-missile.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "120 pies",
   "clases": [
@@ -24960,6 +25222,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/magic-weapon.webp",
+  "iconoArchivo": "conjuros/magic-weapon.webp",
   "coste": "Acción adicional · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -25210,6 +25474,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mass-cure-wounds.webp",
+  "iconoArchivo": "conjuros/mass-cure-wounds.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "60 pies",
   "clases": [
@@ -25352,6 +25618,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mass-healing-word.webp",
+  "iconoArchivo": "conjuros/mass-healing-word.webp",
   "coste": "Acción adicional · Nivel 3",
   "alcance": "60 pies",
   "clases": [
@@ -25804,6 +26072,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/melf-s-acid-arrow.webp",
+  "iconoArchivo": "conjuros/melf-s-acid-arrow.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "90 pies",
   "clases": [
@@ -26537,6 +26807,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/minor-illusion.webp",
+  "iconoArchivo": "conjuros/minor-illusion.webp",
   "coste": "Acción",
   "alcance": "30 pies",
   "clases": [
@@ -26698,6 +26970,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mirror-image.webp",
+  "iconoArchivo": "conjuros/mirror-image.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -26852,6 +27126,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/misty-step.webp",
+  "iconoArchivo": "conjuros/misty-step.webp",
   "coste": "Acción adicional · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -27084,6 +27360,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/moonbeam.webp",
+  "iconoArchivo": "conjuros/moonbeam.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "120 pies",
   "clases": [
@@ -27967,6 +28245,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/otiluke-s-freezing-sphere.webp",
+  "iconoArchivo": "conjuros/otiluke-s-freezing-sphere.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "300 pies",
   "clases": [
@@ -28059,6 +28339,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/otiluke-s-resilient-sphere.webp",
+  "iconoArchivo": "conjuros/otiluke-s-resilient-sphere.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "30 pies",
   "clases": [
@@ -28141,6 +28423,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/otto-s-irresistible-dance.webp",
+  "iconoArchivo": "conjuros/otto-s-irresistible-dance.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "30 pies",
   "clases": [
@@ -28235,6 +28519,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/pass-without-trace.webp",
+  "iconoArchivo": "conjuros/pass-without-trace.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal (emanación de 30 pies)",
   "clases": [
@@ -28406,6 +28692,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/phantasmal-force.webp",
+  "iconoArchivo": "conjuros/phantasmal-force.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -28510,6 +28798,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/phantasmal-killer.webp",
+  "iconoArchivo": "conjuros/phantasmal-killer.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "120 pies",
   "clases": [
@@ -28657,6 +28947,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/planar-ally.webp",
+  "iconoArchivo": "conjuros/planar-ally.webp",
   "coste": "10 minutos · Nivel 6",
   "alcance": "60 pies",
   "clases": [
@@ -28736,6 +29028,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/planar-binding.webp",
+  "iconoArchivo": "conjuros/planar-binding.webp",
   "coste": "1 hora · Nivel 5",
   "alcance": "60 pies",
   "clases": [
@@ -28898,6 +29192,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/plant-growth.webp",
+  "iconoArchivo": "conjuros/plant-growth.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "150 pies",
   "clases": [
@@ -28980,6 +29276,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/poison-spray.webp",
+  "iconoArchivo": "conjuros/poison-spray.webp",
   "coste": "Acción",
   "alcance": "30 pies",
   "clases": [
@@ -29075,6 +29373,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/polymorph.webp",
+  "iconoArchivo": "conjuros/polymorph.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "60 pies",
   "clases": [
@@ -29251,6 +29551,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/power-word-kill.webp",
+  "iconoArchivo": "conjuros/power-word-kill.webp",
   "coste": "Acción · Nivel 9",
   "alcance": "60 pies",
   "clases": [
@@ -29489,6 +29791,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/prayer-of-healing.webp",
+  "iconoArchivo": "conjuros/prayer-of-healing.webp",
   "coste": "10 minutos · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -29942,6 +30246,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/produce-flame.webp",
+  "iconoArchivo": "conjuros/produce-flame.webp",
   "coste": "Acción adicional",
   "alcance": "Personal",
   "clases": [
@@ -30199,6 +30505,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/protection-from-energy.webp",
+  "iconoArchivo": "conjuros/protection-from-energy.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -30321,6 +30629,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/protection-from-evil-and-good.webp",
+  "iconoArchivo": "conjuros/protection-from-evil-and-good.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Toque",
   "clases": [
@@ -30433,6 +30743,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/protection-from-poison.webp",
+  "iconoArchivo": "conjuros/protection-from-poison.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -30965,6 +31277,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-enfeeblement.webp",
+  "iconoArchivo": "conjuros/ray-of-enfeeblement.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -31055,6 +31369,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-frost.webp",
+  "iconoArchivo": "conjuros/ray-of-frost.webp",
   "coste": "Acción",
   "alcance": "60 pies",
   "clases": [
@@ -31148,6 +31464,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-sickness.webp",
+  "iconoArchivo": "conjuros/ray-of-sickness.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -31418,6 +31736,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/remove-curse.webp",
+  "iconoArchivo": "conjuros/remove-curse.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -31507,6 +31827,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/resistance-cantrip.webp",
+  "iconoArchivo": "conjuros/resistance-cantrip.webp",
   "coste": "Acción",
   "alcance": "Toque",
   "clases": [
@@ -31774,6 +32096,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/revivify.webp",
+  "iconoArchivo": "conjuros/revivify.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -32031,6 +32355,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sacred-flame.webp",
+  "iconoArchivo": "conjuros/sacred-flame.webp",
   "coste": "Acción",
   "alcance": "60 pies",
   "clases": [
@@ -32131,6 +32457,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sanctuary.webp",
+  "iconoArchivo": "conjuros/sanctuary.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -32319,6 +32647,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/scorching-ray.webp",
+  "iconoArchivo": "conjuros/scorching-ray.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "120 pies",
   "clases": [
@@ -32511,6 +32841,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/searing-smite.webp",
+  "iconoArchivo": "conjuros/searing-smite.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -32599,6 +32931,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/see-invisibility.webp",
+  "iconoArchivo": "conjuros/see-invisibility.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -32686,6 +33020,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/seeming.webp",
+  "iconoArchivo": "conjuros/seeming.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "30 pies",
   "clases": [
@@ -33125,6 +33461,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shatter.webp",
+  "iconoArchivo": "conjuros/shatter.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -33222,6 +33560,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shield-spell.webp",
+  "iconoArchivo": "conjuros/shield-spell.webp",
   "coste": "Reacción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -33323,6 +33663,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shield-of-faith.webp",
+  "iconoArchivo": "conjuros/shield-of-faith.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -33422,6 +33764,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shillelagh.webp",
+  "iconoArchivo": "conjuros/shillelagh.webp",
   "coste": "Acción adicional",
   "alcance": "Personal",
   "clases": [
@@ -33560,6 +33904,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shocking-grasp.webp",
+  "iconoArchivo": "conjuros/shocking-grasp.webp",
   "coste": "Acción",
   "alcance": "Toque",
   "clases": [
@@ -33709,6 +34055,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/silence.webp",
+  "iconoArchivo": "conjuros/silence.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "120 pies",
   "clases": [
@@ -34118,6 +34466,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sleep.webp",
+  "iconoArchivo": "conjuros/sleep.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -34210,6 +34560,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sleet-storm.webp",
+  "iconoArchivo": "conjuros/sleet-storm.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "150 pies",
   "clases": [
@@ -34302,6 +34654,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/slow.webp",
+  "iconoArchivo": "conjuros/slow.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "120 pies",
   "clases": [
@@ -34679,6 +35033,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/speak-with-animals.webp",
+  "iconoArchivo": "conjuros/speak-with-animals.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -34763,6 +35119,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/speak-with-dead.webp",
+  "iconoArchivo": "conjuros/speak-with-dead.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "10 pies",
   "clases": [
@@ -35134,6 +35492,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/spike-growth.webp",
+  "iconoArchivo": "conjuros/spike-growth.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "150 pies",
   "clases": [
@@ -35253,6 +35613,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/spirit-guardians.webp",
+  "iconoArchivo": "conjuros/spirit-guardians.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (emanación de 15 pies)",
   "clases": [
@@ -35517,6 +35879,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/spiritual-weapon.webp",
+  "iconoArchivo": "conjuros/spiritual-weapon.webp",
   "coste": "Acción adicional · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -35677,6 +36041,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/staggering-smite.webp",
+  "iconoArchivo": "conjuros/staggering-smite.webp",
   "coste": "Acción adicional · Nivel 4",
   "alcance": "Personal",
   "clases": [
@@ -35897,6 +36263,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/stinking-cloud.webp",
+  "iconoArchivo": "conjuros/stinking-cloud.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "90 pies",
   "clases": [
@@ -36078,6 +36446,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/stoneskin.webp",
+  "iconoArchivo": "conjuros/stoneskin.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "Toque",
   "clases": [
@@ -37358,6 +37728,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sunbeam.webp",
+  "iconoArchivo": "conjuros/sunbeam.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "Personal (línea de 60 pies)",
   "clases": [
@@ -37996,6 +38368,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/tasha-s-hideous-laughter.webp",
+  "iconoArchivo": "conjuros/tasha-s-hideous-laughter.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -38171,6 +38545,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/telekinesis.webp",
+  "iconoArchivo": "conjuros/telekinesis.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "60 pies",
   "clases": [
@@ -38733,6 +39109,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thaumaturgy.webp",
+  "iconoArchivo": "conjuros/thaumaturgy.webp",
   "coste": "Acción",
   "alcance": "30 pies",
   "clases": [
@@ -38824,6 +39202,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thorn-whip.webp",
+  "iconoArchivo": "conjuros/thorn-whip.webp",
   "coste": "Acción",
   "alcance": "30 pies",
   "clases": [
@@ -39059,6 +39439,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thunderous-smite.webp",
+  "iconoArchivo": "conjuros/thunderous-smite.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -39146,6 +39528,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thunderwave.webp",
+  "iconoArchivo": "conjuros/thunderwave.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal (cubo de 15 pies)",
   "clases": [
@@ -39425,6 +39809,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/toll-the-dead.webp",
+  "iconoArchivo": "conjuros/toll-the-dead.webp",
   "coste": "Acción",
   "alcance": "60 pies",
   "clases": [
@@ -40084,6 +40470,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "texto",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/true-strike.webp",
+  "iconoArchivo": "conjuros/true-strike.webp",
   "coste": "Acción",
   "alcance": "Personal",
   "clases": [
@@ -40422,6 +40810,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/vampiric-touch.webp",
+  "iconoArchivo": "conjuros/vampiric-touch.webp",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal",
   "clases": [
@@ -40518,6 +40908,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/vicious-mockery.webp",
+  "iconoArchivo": "conjuros/vicious-mockery.webp",
   "coste": "Acción",
   "alcance": "60 pies",
   "clases": [
@@ -40846,6 +41238,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wall-of-fire.webp",
+  "iconoArchivo": "conjuros/wall-of-fire.webp",
   "coste": "Acción · Nivel 4",
   "alcance": "120 pies",
   "clases": [
@@ -41033,6 +41427,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wall-of-ice.webp",
+  "iconoArchivo": "conjuros/wall-of-ice.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "120 pies",
   "clases": [
@@ -41228,6 +41624,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wall-of-stone.webp",
+  "iconoArchivo": "conjuros/wall-of-stone.webp",
   "coste": "Acción · Nivel 5",
   "alcance": "120 pies",
   "clases": [
@@ -41332,6 +41730,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wall-of-thorns.webp",
+  "iconoArchivo": "conjuros/wall-of-thorns.webp",
   "coste": "Acción · Nivel 6",
   "alcance": "120 pies",
   "clases": [
@@ -41535,6 +41935,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/warding-bond.webp",
+  "iconoArchivo": "conjuros/warding-bond.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -42013,6 +42415,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/web.webp",
+  "iconoArchivo": "conjuros/web.webp",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -42254,6 +42658,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wind-walk.webp",
+  "iconoArchivo": "conjuros/wind-walk.webp",
   "coste": "1 minuto · Nivel 6",
   "alcance": "30 pies",
   "clases": [
@@ -42548,6 +42954,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/witch-bolt.webp",
+  "iconoArchivo": "conjuros/witch-bolt.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "60 pies",
   "clases": [
@@ -42944,6 +43352,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wrathful-smite.webp",
+  "iconoArchivo": "conjuros/wrathful-smite.webp",
   "coste": "Acción adicional · Nivel 1",
   "alcance": "Personal",
   "clases": [

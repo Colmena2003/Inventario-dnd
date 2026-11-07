@@ -105,7 +105,9 @@ if (escribir.has('conjuros')) {
     }
     // Las tandas mandan sobre todo: primero la de su edición, luego la común
     curada = TANDAS[`${x.name}@${x.edicion}`] ?? TANDAS[x.name] ?? curada;
-    const previo = x.edicion === '2014' ? previos.get(clave) : undefined;
+    // La versión de 2024 de un conjuro de 2014 lleva su mismo icono, pero su propio id
+    const bg = previos.get(clave);
+    const previo = !bg ? undefined : x.edicion === '2014' ? bg : { iconoUrl: bg.iconoUrl, iconoArchivo: bg.iconoArchivo };
     return conjuroDe5e(x, { listas: d.listasConjuros, edicionDe, nombreFuente: (s) => d.meta.nombre[s] ?? s, curada, previo });
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
 

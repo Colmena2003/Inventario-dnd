@@ -108,7 +108,7 @@ export interface Contexto {
   /** Ficha curada a mano para este conjuro, si la hay y vale para esta versión. */
   curada?: FichaLanzamiento;
   /** Lo que hereda de la ficha de bg3.wiki que sustituye: su id (para no romper las fichas) y su icono. */
-  previo?: { id: string; iconoUrl?: string; iconoArchivo?: string };
+  previo?: { id?: string; iconoUrl?: string; iconoArchivo?: string };
 }
 
 const CUANTOS = /\b(?:up to|choose) (one|two|three|four|five|six|seven|eight|nine|ten|twelve) (?:creatures|targets|willing creatures)/i;
