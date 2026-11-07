@@ -19,6 +19,8 @@ import { LANZAMIENTOS_2024 } from './5etools/curado2024';
 import { TANDAS } from './5etools/tandas';
 import { doteDe5e } from './5etools/dotes';
 import { DOTES_CURADAS } from './5etools/curadoDotes';
+import { razaDe5e, razasElegibles, type CuradaRaza } from './5etools/razas';
+import { curadaDraconido2024, curadaRaza, draconidos2014 } from './5etools/curadoRazas';
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
 import { LANZAMIENTOS } from './bg3/lanzamientos';
@@ -151,5 +153,39 @@ if (escribir.has('dotes')) {
   const ids = new Set(dotes.map((x) => x.id));
   console.log(`  Ids de bg3.wiki que se pierden: ${bg3.filter((x) => !ids.has(x.id)).map((x) => x.nombre).join(', ')}`);
   const repes = dotes.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
+  if (repes.length) throw new Error(`Ids repetidos: ${repes.join(', ')}`);
+}
+
+// ── Razas y especies ──────────────────────────────────────────────
+
+if (escribir.has('razas')) {
+  // Ids e iconos de las razas que venían de bg3.wiki
+  const BG3: Record<string, string> = {
+    'High Elf': 'Elf (High)', 'Wood Elf': 'Elf (Wood)', 'Lolth-Sworn Drow': 'Elf (Drow)', 'High Half-Elf': 'Half-Elf', 'Lightfoot Halfling': 'Halfling (Lightfoot)',
+    'Strongheart Halfling': 'Halfling (Stout)', 'Gold Dwarf': 'Dwarf (Hill)', 'Shield Dwarf': 'Dwarf (Mountain)', 'Forest Gnome': 'Gnome (Forest)', 'Rock Gnome': 'Gnome (Rock)',
+    'Asmodeus Tiefling': 'Tiefling', 'Mephistopheles Tiefling': 'Tiefling (Mephistopheles)', 'Zariel Tiefling': 'Tiefling (Zariel)',
+    ...Object.fromEntries(['Black', 'Blue', 'Brass', 'Bronze', 'Copper', 'Gold', 'Green', 'Red', 'Silver', 'White'].map((c) => [`${c} Dragonborn`, `Dragonborn (${c})`])),
+  };
+  type Previo = { id: string; nombre: string; iconoUrl?: string; iconoArchivo?: string };
+  const bg3 = JSON.parse(readFileSync(join(import.meta.dirname, 'bg3', 'razas-bg3.json'), 'utf8')) as Previo[];
+  const previos = new Map(bg3.map((x) => [BG3[x.nombre] ?? x.nombre, x]));
+  const iconos = new Map(bg3.map((x) => [(BG3[x.nombre] ?? x.nombre).replace(/\s*\(.*$/, ''), x]));
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+
+  const elegibles: { raza: Con; curada?: CuradaRaza }[] = razasElegibles(d.razas, d.subrazas).flatMap((x) => (x.name === 'Dragonborn' && x.source === 'PHB' ? draconidos2014(x) : [{ raza: x }]));
+  const razas = elegibles.map(({ raza: x, curada }) => {
+    const c = curada ?? (x.name.startsWith('Dragonborn (') && x.edicion === '2024' ? curadaDraconido2024(x) : curadaRaza(x.name, x.padre as string | undefined, x.edicion));
+    const exacto = x.edicion === '2014' && ['PHB', 'MPMM', 'MTF'].includes(x.source) ? previos.get(x.name) : undefined;
+    // Las de 2024 y las variantes llevan el icono de su raza, sin heredar su id
+    const icono = exacto ?? iconos.get(x.name.replace(/\s*\(.*$/, ''));
+    const previo = exacto ?? (icono ? { iconoUrl: icono.iconoUrl, iconoArchivo: icono.iconoArchivo } : undefined);
+    return razaDe5e(x, { curada: c, previo, nombreFuente });
+  }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'razas.json'), `${JSON.stringify(razas, null, 1)}\n`);
+  const cuenta = (a: string) => razas.filter((x) => x.automatizacion === a).length;
+  console.log(`\nRazas escritas: ${razas.length} (2014 ${razas.filter((x) => x.version === '2014').length}, 2024 ${razas.filter((x) => x.version === '2024').length}; completa ${cuenta('completa')}, parcial ${cuenta('parcial')}, texto ${cuenta('texto')})`);
+  const ids = new Set(razas.map((x) => x.id));
+  console.log(`  Ids de bg3.wiki que se pierden: ${bg3.filter((x) => !ids.has(x.id)).map((x) => x.nombre).join(', ')}`);
+  const repes = razas.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
   if (repes.length) throw new Error(`Ids repetidos: ${repes.join(', ')}`);
 }

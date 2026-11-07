@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07g',
+    titulo: 'Todas las razas y especies oficiales',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El compendio tiene 187 razas y especies de los libros oficiales: 136 de 2014 y 51 de 2024. Cada subraza de 2014 (Elf (High), Dwarf (Hill)…) y cada linaje o legado de 2024 (Elf (Drow Lineage), Tiefling (Infernal Legacy), Goliath (Fire Giant Ancestry)…) es su propia ficha, lista para elegir.' },
+      { tipo: 'nuevo', texto: 'Al añadirla se aplica lo que da: velocidad (también de vuelo, nado o trepar), tamaño, mejora de característica (fija o a repartir, como la del semielfo), visión en la oscuridad, resistencias, competencias y PV por nivel del enano.' },
+      { tipo: 'nuevo', texto: 'Los diez dracónidos de 2014 y de 2024 tiran su arma de aliento con su daño y su resistencia; el semiorco y el orco tienen Aguante incansable con su uso por descanso; elfos, gnomos y medianos llevan sus ventajas en las salvaciones.' },
+      { tipo: 'cambio', texto: 'Las razas que venían de Baldur\'s Gate 3 pasan a su versión de mesa, con el mismo icono. Las fichas que ya las tenían no cambian.' },
+    ],
+  },
+  {
     id: '2026-11-07f',
     titulo: 'Todas las dotes oficiales, de 2014 y de 2024',
     cambios: [

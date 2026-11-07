@@ -4,7 +4,7 @@
 
 export type Crudo = Record<string, unknown> & { name: string; source: string };
 
-type Mod = { mode: string; [k: string]: unknown };
+export type Mod = { mode: string; [k: string]: unknown };
 
 const nombreDe = (x: unknown) => (typeof x === 'string' ? x : (x as { name?: string } | null)?.name);
 
@@ -27,7 +27,7 @@ function reemplazarTexto(x: unknown, re: RegExp, con: string): unknown {
   return x;
 }
 
-function aplicarMod(valor: unknown, mod: Mod, campo: string, quien: string): unknown {
+export function aplicarMod(valor: unknown, mod: Mod, campo: string, quien: string): unknown {
   const items = mod.items == null ? [] : ([] as unknown[]).concat(mod.items);
   const arr = Array.isArray(valor) ? [...valor] : valor == null ? [] : [valor];
   switch (mod.mode) {

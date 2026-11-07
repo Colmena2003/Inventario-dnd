@@ -21,7 +21,7 @@ const objetos = [...armas, ...armaduras] as unknown as EntradaObjeto[];
 
 /** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
 function eleccionPara(x: EntradaCompendio) {
-  const reparto = x.categoria === 'dote' && x.eleccion ? { reparto: { [x.eleccion.opciones[0]]: x.eleccion.puntos } } : {};
+  const reparto = (x.categoria === 'dote' || x.categoria === 'raza') && x.eleccion ? { reparto: { [x.eleccion.opciones[0]]: x.eleccion.puntos } } : {};
   const habilidades = (x.categoria === 'dote' || x.categoria === 'raza') && x.eligeHabilidades
     ? { habilidades: (['sigilo', 'arcanos', 'historia', 'medicina', 'religion', 'naturaleza'] as const).slice(0, x.eligeHabilidades) as never }
     : {};
@@ -34,7 +34,7 @@ describe('datos del compendio', () => {
     expect(armaduras.length).toBe(14);
     expect(clases.length).toBe(12);
     expect(dotes.length).toBeGreaterThanOrEqual(300);
-    expect(razas.length).toBeGreaterThanOrEqual(30);
+    expect(razas.length).toBeGreaterThanOrEqual(180);
     expect(hechizos.length).toBeGreaterThan(900);
   });
 
@@ -64,6 +64,20 @@ describe('datos del compendio', () => {
     const epica = ds.find((x) => x.nombre === 'Boon of Speed')!;
     expect(epica.eleccion?.hasta).toBe(30);
     expect(ds.some((x) => x.id === 'dote:ability-improvement')).toBe(true);
+  });
+
+  it('las razas son de las dos ediciones, con los colores del dracónido y la visión en pies', () => {
+    const rs = razas as unknown as Extract<EntradaCompendio, { categoria: 'raza' }>[];
+    expect(rs.filter((x) => x.version === '2014').length).toBeGreaterThan(120);
+    expect(rs.filter((x) => x.version === '2024').length).toBeGreaterThan(45);
+    const rojo = rs.find((x) => x.nombre === 'Dragonborn (Red)' && x.version === '2014')!;
+    expect(rojo.id).toBe('raza:red-dragonborn');
+    expect(rojo.modificadores.filter((m) => m.objetivo === 'resistencia')).toEqual([{ objetivo: 'resistencia', texto: 'fuego' }]);
+    expect(rojo.tiradas?.[0].formula).toBe('2d6');
+    const elfo = rs.find((x) => x.nombre === 'Elf (High)')!;
+    expect(elfo.modificadores).toContainEqual({ objetivo: 'sentido:oscuridad', valor: 60, fijar: true });
+    expect(rs.find((x) => x.nombre === 'Half-Elf')?.eleccion?.puntos).toBe(2);
+    expect(rs.find((x) => x.nombre === 'Dwarf' && x.version === '2024')?.modificadores).toContainEqual({ objetivo: 'pvNivel', valor: 1 });
   });
 
   it('los conjuros de bg3.wiki que siguen existiendo conservan su id', () => {

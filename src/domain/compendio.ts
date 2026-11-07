@@ -101,6 +101,8 @@ export interface EntradaRaza extends BaseEntrada {
   recarga?: string;
   /** Cuántas habilidades a elegir da en competencia (humano). */
   eligeHabilidades?: number;
+  /** Mejora de característica a repartir (las de 2014 que la dejan elegir, como el semielfo o las de Mordenkainen). */
+  eleccion?: EleccionCaracteristica;
 }
 
 export interface EntradaClase extends BaseEntrada {
@@ -286,8 +288,9 @@ export function rasgoDeEntrada(x: EntradaConjuro | EntradaDote | EntradaRaza, id
     if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir los puntos de la dote');
     return { ...h, ...conUsos, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades] };
   }
+  if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir la mejora de característica');
   return {
-    ...h, ...conUsos, modificadores: [...x.modificadores, ...habilidades], ...(x.mecanica ? { mecanica: x.mecanica } : {}), ...(x.tiradas ? { tiradas: x.tiradas } : {}),
+    ...h, ...conUsos, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.mecanica ? { mecanica: x.mecanica } : {}), ...(x.tiradas ? { tiradas: x.tiradas } : {}),
     ...(x.salvacion ? { salvacion: x.salvacion } : {}),
   };
 }

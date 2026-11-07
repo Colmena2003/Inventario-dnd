@@ -33,7 +33,16 @@ export const CATEGORIA_DOTE: Record<string, string> = {
 const ARMADURA: Record<string, string> = { light: 'armadura ligera', medium: 'armadura media', heavy: 'armadura pesada', shield: 'escudos' };
 const ARMAS: Record<string, string> = { simple: 'armas sencillas', martial: 'armas marciales' };
 
-const nombreDe = (s: string) => s.split('|')[0];
+/** Las armas, en español como en el catálogo de la app. */
+const ARMA_ES: Record<string, string> = {
+  longsword: 'espada larga', shortsword: 'espada corta', shortbow: 'arco corto', longbow: 'arco largo', battleaxe: 'hacha de batalla',
+  handaxe: 'hacha de mano', 'light hammer': 'martillo ligero', warhammer: 'martillo de guerra', rapier: 'estoque', 'hand crossbow': 'ballesta de mano',
+  spear: 'lanza', trident: 'tridente', net: 'red', 'light crossbow': 'ballesta ligera', 'heavy crossbow': 'ballesta pesada', scimitar: 'cimitarra',
+  dagger: 'daga', javelin: 'jabalina', greataxe: 'gran hacha', greatsword: 'gran espada', maul: 'mazo', club: 'clava', quarterstaff: 'bastón',
+  mace: 'maza', sling: 'honda', dart: 'dardo', whip: 'látigo', pike: 'pica', halberd: 'alabarda', glaive: 'guja', lance: 'lanza de caballería',
+  morningstar: 'lucero del alba', flail: 'mangual', 'war pick': 'pico de guerra', sickle: 'hoz', greatclub: 'gran clava', blowgun: 'cerbatana',
+};
+const nombreDe = (s: string) => { const n = s.split('|')[0]; return ARMA_ES[n.toLowerCase()] ?? n; };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 type Prereq = Record<string, unknown>;
@@ -142,10 +151,10 @@ export function efectosDe(x: Con): EfectosDote {
   const competencias: string[] = [];
   for (const a of (x.armorProficiencies as Record<string, boolean>[] | undefined) ?? []) competencias.push(...Object.keys(a).map((k) => ARMADURA[k] ?? k));
   for (const w of (x.weaponProficiencies as Record<string, unknown>[] | undefined) ?? []) {
-    competencias.push(...Object.entries(w).map(([k, v]) => (ARMAS[k] ?? (k === 'choose' ? `${(v as { count?: number }).count ?? 1} armas a elegir` : nombreDe(k)))));
+    competencias.push(...Object.entries(w).map(([k, v]) => (ARMAS[k] ?? (k === 'choose' ? ((n: number) => `${n} ${n === 1 ? 'arma' : 'armas'} a elegir`)((v as { count?: number }).count ?? 1) : nombreDe(k)))));
   }
   for (const t of (x.toolProficiencies as Record<string, unknown>[] | undefined) ?? []) {
-    competencias.push(...Object.entries(t).map(([k, v]) => (k === 'any' || k === 'anyArtisansTool' || k === 'choose' ? `${typeof v === 'number' ? v : (v as { count?: number }).count ?? 1} herramientas a elegir` : nombreDe(k))));
+    competencias.push(...Object.entries(t).map(([k, v]) => (k === 'any' || k === 'anyArtisansTool' || k === 'choose' ? ((n) => `${n} ${n === 1 ? 'herramienta' : 'herramientas'} a elegir`)(typeof v === 'number' ? v : (v as { count?: number }).count ?? 1) : nombreDe(k))));
   }
   if (competencias.length) { modificadores.push({ objetivo: 'nota', texto: `Competencia con ${competencias.join(', ')}` }); hechos.push('competencias'); }
   const idiomas = ((x.languageProficiencies as Record<string, unknown>[] | undefined) ?? []).reduce((n, l) => n + (typeof l.anyStandard === 'number' ? l.anyStandard : typeof l.any === 'number' ? l.any : 0), 0);

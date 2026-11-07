@@ -338,7 +338,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
           ? <Detalle key={elegida.id} x={elegida} pjId={pjId} onPj={setPjDm} fijada={fijados.includes(elegida.id)} onFijar={fijar} />
           : <p className="comp-nada">Elige una ficha para ver qué hace y añadirla a un personaje.</p>}
         <p className="comp-credito">
-          Conjuros y dotes: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
+          Conjuros, dotes y razas: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
           El resto, de <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a> (CC BY-NC-SA 4.0 / CC BY-SA 4.0). Iconos © Larian Studios.
         </p>
       </aside>
@@ -357,7 +357,7 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
   const p = estado.personajes.find((q) => q.id === pjId);
   const mods = modsDe(x);
   const ya = !!p && tieneEntrada(estado, p.id, x);
-  const eleccion = x.categoria === 'dote' ? x.eleccion : undefined;
+  const eleccion = x.categoria === 'dote' || x.categoria === 'raza' ? x.eleccion : undefined;
   const puntos = Object.values(reparto).reduce<number>((s, v) => s + (v ?? 0), 0);
   const cuantasHab = x.categoria === 'dote' || x.categoria === 'raza' ? x.eligeHabilidades ?? 0 : 0;
   const [habilidades, setHabilidades] = useState<Habilidad[]>([]);

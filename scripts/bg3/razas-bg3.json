@@ -1,0 +1,188 @@
+[
+ {
+  "id": "raza:human",
+  "nombre": "Human",
+  "iconoArchivo": "razas/human.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/human.webp"
+ },
+ {
+  "id": "raza:high-elf",
+  "nombre": "High Elf",
+  "iconoArchivo": "razas/elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/elf.webp"
+ },
+ {
+  "id": "raza:wood-elf",
+  "nombre": "Wood Elf",
+  "iconoArchivo": "razas/elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/elf.webp"
+ },
+ {
+  "id": "raza:lolth-sworn-drow",
+  "nombre": "Lolth-Sworn Drow",
+  "iconoArchivo": "razas/drow.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/drow.webp"
+ },
+ {
+  "id": "raza:seldarine-drow",
+  "nombre": "Seldarine Drow",
+  "iconoArchivo": "razas/drow.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/drow.webp"
+ },
+ {
+  "id": "raza:high-half-elf",
+  "nombre": "High Half-Elf",
+  "iconoArchivo": "razas/half-elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/half-elf.webp"
+ },
+ {
+  "id": "raza:wood-half-elf",
+  "nombre": "Wood Half-Elf",
+  "iconoArchivo": "razas/half-elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/half-elf.webp"
+ },
+ {
+  "id": "raza:drow-half-elf",
+  "nombre": "Drow Half-Elf",
+  "iconoArchivo": "razas/half-elf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/half-elf.webp"
+ },
+ {
+  "id": "raza:half-orc",
+  "nombre": "Half-Orc",
+  "iconoArchivo": "razas/half-orc.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/half-orc.webp"
+ },
+ {
+  "id": "raza:lightfoot-halfling",
+  "nombre": "Lightfoot Halfling",
+  "iconoArchivo": "razas/halfling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/halfling.webp"
+ },
+ {
+  "id": "raza:strongheart-halfling",
+  "nombre": "Strongheart Halfling",
+  "iconoArchivo": "razas/halfling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/halfling.webp"
+ },
+ {
+  "id": "raza:gold-dwarf",
+  "nombre": "Gold Dwarf",
+  "iconoArchivo": "razas/dwarf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dwarf.webp"
+ },
+ {
+  "id": "raza:shield-dwarf",
+  "nombre": "Shield Dwarf",
+  "iconoArchivo": "razas/dwarf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dwarf.webp"
+ },
+ {
+  "id": "raza:duergar",
+  "nombre": "Duergar",
+  "iconoArchivo": "razas/dwarf.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dwarf.webp"
+ },
+ {
+  "id": "raza:forest-gnome",
+  "nombre": "Forest Gnome",
+  "iconoArchivo": "razas/gnome.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/gnome.webp"
+ },
+ {
+  "id": "raza:deep-gnome",
+  "nombre": "Deep Gnome",
+  "iconoArchivo": "razas/gnome.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/gnome.webp"
+ },
+ {
+  "id": "raza:rock-gnome",
+  "nombre": "Rock Gnome",
+  "iconoArchivo": "razas/gnome.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/gnome.webp"
+ },
+ {
+  "id": "raza:asmodeus-tiefling",
+  "nombre": "Asmodeus Tiefling",
+  "iconoArchivo": "razas/tiefling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/tiefling.webp"
+ },
+ {
+  "id": "raza:mephistopheles-tiefling",
+  "nombre": "Mephistopheles Tiefling",
+  "iconoArchivo": "razas/tiefling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/tiefling.webp"
+ },
+ {
+  "id": "raza:zariel-tiefling",
+  "nombre": "Zariel Tiefling",
+  "iconoArchivo": "razas/tiefling.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/tiefling.webp"
+ },
+ {
+  "id": "raza:githyanki",
+  "nombre": "Githyanki",
+  "iconoArchivo": "razas/githyanki.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/githyanki.webp"
+ },
+ {
+  "id": "raza:black-dragonborn",
+  "nombre": "Black Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:blue-dragonborn",
+  "nombre": "Blue Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:brass-dragonborn",
+  "nombre": "Brass Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:bronze-dragonborn",
+  "nombre": "Bronze Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:copper-dragonborn",
+  "nombre": "Copper Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:gold-dragonborn",
+  "nombre": "Gold Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:green-dragonborn",
+  "nombre": "Green Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:red-dragonborn",
+  "nombre": "Red Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:silver-dragonborn",
+  "nombre": "Silver Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ },
+ {
+  "id": "raza:white-dragonborn",
+  "nombre": "White Dragonborn",
+  "iconoArchivo": "razas/dragonborn.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/dragonborn.webp"
+ }
+]
