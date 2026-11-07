@@ -1359,7 +1359,7 @@
     "m": true,
     "material": "either a lump of alum soaked in vinegar for the antipathy effect or a drop of honey for the sympathy effect"
    },
-   "pendiente": "Puede dejar asustado: los detalles, en el texto"
+   "pendiente": "Las criaturas del tipo elegido que fallen huyen asustadas (antipatía) o se sienten atraídas y hechizadas (simpatía)"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -1390,7 +1390,7 @@
    "escuela": "Encantamiento",
    "tipo": "control",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "punto",
     "base": 1
    },
    "duracion": {
@@ -1403,7 +1403,7 @@
     "m": true,
     "material": "a mix of vinegar and honey"
    },
-   "pendiente": "Puede dejar asustado, hechizado: los detalles, en el texto"
+   "pendiente": "Las criaturas del tipo elegido que fallen huyen asustadas (antipatía) o se sienten atraídas y hechizadas (simpatía)"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -3275,7 +3275,7 @@
     "m": true,
     "material": "a key ring with no keys"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Si falla, no puede lanzar conjuros ni usar la acción Magia; repite la salvación cada 30 días"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -7512,7 +7512,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar asustado: los detalles, en el texto"
+   "pendiente": "Un espíritu feérico ataca (2d12 + mod. psíquico) y asusta al que falle SAB; se teletransporta 30 pies como acción adicional"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -11759,12 +11759,12 @@
    "tipo": "control",
    "objetivos": {
     "tipo": "enemigo",
-    "base": 1
+    "base": 99
    },
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar ensordecido, cegado, aturdido: los detalles, en el texto"
+   "pendiente": "Según sus PV: 50 o menos, ensordecido; 40 o menos, también cegado; 30 o menos, también aturdido; 20 o menos, muere. Los extraplanares vuelven a su plano"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -11794,12 +11794,12 @@
    "tipo": "control",
    "objetivos": {
     "tipo": "enemigo",
-    "base": 1
+    "base": 99
    },
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar cegado, ensordecido, aturdido: los detalles, en el texto"
+   "pendiente": "Según sus PV: 50 o menos, ensordecido; 40 o menos, también cegado; 30 o menos, también aturdido; 20 o menos, muere. Los extraplanares vuelven a su plano"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -11933,7 +11933,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   "pendiente": "Hechizado a tus órdenes; repite la salvación cada vez que recibe daño"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -11977,7 +11977,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   "pendiente": "Hechizado a tus órdenes; repite la salvación cada vez que recibe daño"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -12770,7 +12770,7 @@
    "nivel": 8,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "control",
    "objetivos": {
     "tipo": "punto",
     "base": 1
@@ -12785,7 +12785,7 @@
     "m": true,
     "material": "a pinch of dirt, a piece of rock, and a lump of clay"
    },
-   "pendiente": "Puede dejar derribado. Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Terreno difícil en un círculo de 100 pies; al empezar tu turno, los que estén en el suelo salvan DES o caen derribados, y se rompe la concentración"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -12822,7 +12822,7 @@
    "nivel": 8,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "control",
    "objetivos": {
     "tipo": "punto",
     "base": 1
@@ -12837,7 +12837,7 @@
     "m": true,
     "material": "a fractured rock"
    },
-   "pendiente": "Puede dejar derribado. Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Terreno difícil en un círculo de 100 pies; al empezar tu turno, los que estén en el suelo salvan DES o caen derribados, y se rompe la concentración"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15092,7 +15092,7 @@
     "m": true,
     "material": "a handful of clay, crystal, glass, or mineral spheres"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Si falla, su INT y su CAR pasan a 1 y no puede lanzar conjuros; repite la salvación cada 30 días"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15625,7 +15625,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un humanoide que muera por este daño se alza como zombi a tus órdenes"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15670,7 +15670,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un humanoide que muera por este daño se alza como zombi a tus órdenes"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -16875,9 +16875,9 @@
   "conjuro": {
    "nivel": 6,
    "escuela": "Abjuración",
-   "tipo": "dano",
+   "tipo": "control",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "punto",
     "base": 1
    },
    "componentes": {
@@ -16887,7 +16887,11 @@
     "material": "a sprinkling of holy water, rare incense, and powdered ruby worth at least 1,000 gp"
    },
    "ritual": true,
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Nadie se teletransporta dentro; el tipo de criatura elegido recibe 5d10 de radiante o necrótico al entrar o empezar el turno dentro",
+   "duracion": {
+    "tipo": "tiempo",
+    "segundos": 86400
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -16916,9 +16920,9 @@
   "conjuro": {
    "nivel": 6,
    "escuela": "Abjuración",
-   "tipo": "dano",
+   "tipo": "control",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "punto",
     "base": 1
    },
    "componentes": {
@@ -16928,7 +16932,11 @@
     "material": "ruby dust worth 1,000+ GP"
    },
    "ritual": true,
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Nadie se teletransporta dentro; el tipo de criatura elegido recibe 5d10 de radiante o necrótico al entrar o empezar el turno dentro",
+   "duracion": {
+    "tipo": "tiempo",
+    "segundos": 86400
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -22204,7 +22212,7 @@
     "m": true,
     "material": "a vellum depiction or a carved statuette in the likeness of the target, and a special component that varies according to the version of the spell you choose, worth at least 500 gp per Hit Die of the target"
    },
-   "pendiente": "Puede dejar apresado: los detalles, en el texto"
+   "pendiente": "Encerrado para siempre en la prisión elegida (cadenas, laberinto, gema, sueño…) hasta que se cumpla la condición que fijes"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -22246,7 +22254,7 @@
     "m": true,
     "material": "a statuette of the target worth 5,000+ GP"
    },
-   "pendiente": "Puede dejar apresado, inconsciente: los detalles, en el texto"
+   "pendiente": "Encerrado para siempre en la prisión elegida (cadenas, laberinto, gema, sueño…) hasta que se cumpla la condición que fijes"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -22289,7 +22297,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Nube muy oscurecida de 20 pies que se aleja 10 pies cada turno; el daño se repite al entrar o empezar el turno dentro"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -22339,7 +22347,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Nube muy oscurecida de 20 pies que se aleja 10 pies cada turno; el daño se repite al entrar o empezar el turno dentro"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -25271,7 +25279,7 @@
   "wiki": "https://5e.tools/spells.html#magic%20jar_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 6",
   "alcance": "Personal",
   "clases": [
@@ -25280,9 +25288,9 @@
   "conjuro": {
    "nivel": 6,
    "escuela": "Nigromancia",
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "yo",
+    "tipo": "punto",
     "base": 1
    },
    "duracion": {
@@ -25294,14 +25302,9 @@
     "m": true,
     "material": "a gem, crystal, reliquary, or some other ornamental container worth at least 500 gp"
    },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "pendiente": "Tu alma pasa a un recipiente y desde él puedes poseer a un humanoide cercano (salva CAR)"
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "car",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:magic-jar-2024",
@@ -25312,7 +25315,7 @@
   "wiki": "https://5e.tools/spells.html#magic%20jar_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 6",
   "alcance": "Personal",
   "clases": [
@@ -25321,9 +25324,9 @@
   "conjuro": {
    "nivel": 6,
    "escuela": "Nigromancia",
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "yo",
+    "tipo": "punto",
     "base": 1
    },
    "duracion": {
@@ -25335,14 +25338,9 @@
     "m": true,
     "material": "a gem, crystal, or reliquary worth 500+ GP"
    },
-   "pendiente": "Puede dejar incapacitado: los detalles, en el texto"
+   "pendiente": "Tu alma pasa a un recipiente y desde él puedes poseer a un humanoide cercano (salva CAR)"
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "car",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:magic-missile",
@@ -26159,7 +26157,7 @@
     "m": true,
     "material": "a snake's tongue and either a bit of honeycomb or a drop of sweet oil"
    },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   "pendiente": "Hechizados: cumplen una sugerencia razonable de hasta 25 palabras"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -26191,7 +26189,7 @@
    "tipo": "control",
    "objetivos": {
     "tipo": "enemigo",
-    "base": 1
+    "base": 12
    },
    "duracion": {
     "tipo": "tiempo",
@@ -26202,7 +26200,7 @@
     "m": true,
     "material": "a snake's tongue"
    },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   "pendiente": "Hechizados: cumplen una sugerencia razonable de hasta 25 palabras"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -28278,7 +28276,7 @@
     "m": true,
     "material": "a miniature platinum sword with a grip and pommel of copper and zinc, worth 250 gp"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "La espada ataca al lanzarla; en tus turnos siguientes, se mueve 30 pies y repite el ataque como acción adicional"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -28329,7 +28327,7 @@
     "m": true,
     "material": "a miniature sword worth 250+ GP"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "La espada ataca al lanzarla; en tus turnos siguientes, se mueve 30 pies y repite el ataque como acción adicional"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -30308,7 +30306,7 @@
   "wiki": "https://5e.tools/spells.html#power%20word%20stun_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "texto",
   "coste": "Acción · Nivel 8",
   "alcance": "60 pies",
   "clases": [
@@ -30328,14 +30326,9 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar aturdido: los detalles, en el texto"
+   "pendiente": "Con 150 PV o menos, queda aturdido y salva CON al final de cada turno para acabar; con más, su velocidad baja a 0 hasta tu siguiente turno"
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:power-word-stun-2024",
@@ -30346,7 +30339,7 @@
   "wiki": "https://5e.tools/spells.html#power%20word%20stun_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "texto",
   "coste": "Acción · Nivel 8",
   "alcance": "60 pies",
   "clases": [
@@ -30366,14 +30359,9 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar aturdido: los detalles, en el texto"
+   "pendiente": "Con 150 PV o menos, queda aturdido y salva CON al final de cada turno para acabar; con más, su velocidad baja a 0 hasta tu siguiente turno"
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:prayer-of-healing",
@@ -30656,7 +30644,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar apresado, petrificado, cegado: los detalles, en el texto"
+   "pendiente": "Tira 1d8 por criatura para el rayo: daños distintos, apresado y luego petrificado, cegado o desterrado"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -30706,7 +30694,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar apresado, petrificado, cegado: los detalles, en el texto"
+   "pendiente": "Tira 1d8 por criatura para el rayo: daños distintos, apresado y luego petrificado, cegado o desterrado"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -30755,7 +30743,11 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar cegado, apresado, petrificado: los detalles, en el texto"
+   "pendiente": "Muro de 7 capas: ciega a quien esté a 20 pies; cruzarlo aplica cada capa, de la roja a la violeta",
+   "duracion": {
+    "tipo": "tiempo",
+    "segundos": 600
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -30804,7 +30796,11 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar cegado, apresado, petrificado: los detalles, en el texto"
+   "pendiente": "Muro de 7 capas: ciega a quien esté a 20 pies; cruzarlo aplica cada capa, de la roja a la violeta",
+   "duracion": {
+    "tipo": "tiempo",
+    "segundos": 600
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -32723,7 +32719,7 @@
     "m": true,
     "material": "a lodestone and iron filings"
    },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "pendiente": "La gravedad se invierte en un cilindro de 50 pies: todo cae hacia arriba (salva DES para agarrarse)"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -32768,7 +32764,7 @@
     "m": true,
     "material": "a lodestone and iron filings"
    },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "pendiente": "La gravedad se invierte en un cilindro de 50 pies: todo cae hacia arriba (salva DES para agarrarse)"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -37304,7 +37300,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar ensordecido. Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Cada turno hace algo distinto: ácido, relámpagos, granizo y viento helado; ensordece y deja terreno difícil"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -37357,7 +37353,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar ensordecido. Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Cada turno hace algo distinto: ácido, relámpagos, granizo y viento helado; ensordece y deja terreno difícil"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -38577,7 +38573,7 @@
     "m": true,
     "material": "fire and a piece of sunstone"
    },
-   "pendiente": "Puede dejar cegado: los detalles, en el texto"
+   "pendiente": "Si falla, cegado 1 minuto; repite la salvación al final de cada turno"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -38625,7 +38621,7 @@
     "m": true,
     "material": "a piece of sunstone"
    },
-   "pendiente": "Puede dejar cegado: los detalles, en el texto"
+   "pendiente": "Si falla, cegado 1 minuto; repite la salvación al final de cada turno"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -38854,7 +38850,7 @@
   "conjuro": {
    "nivel": 7,
    "escuela": "Abjuración",
-   "tipo": "dano",
+   "tipo": "control",
    "objetivos": {
     "tipo": "punto",
     "base": 1
@@ -38865,7 +38861,11 @@
     "m": true,
     "material": "mercury, phosphorus, and powdered diamond and opal with a total value of at least 1,000 gp, which the spell consumes"
    },
-   "pendiente": "Puede dejar asustado, incapacitado, inconsciente, aturdido: los detalles, en el texto"
+   "pendiente": "Glifo que se activa al tocarlo o mirarlo: muerte, discordia, miedo, desesperanza, locura, dolor, sueño o aturdimiento, según el elegido",
+   "duracion": {
+    "tipo": "tiempo",
+    "segundos": 864000
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -38902,7 +38902,7 @@
   "conjuro": {
    "nivel": 7,
    "escuela": "Abjuración",
-   "tipo": "dano",
+   "tipo": "control",
    "objetivos": {
     "tipo": "punto",
     "base": 1
@@ -38913,7 +38913,11 @@
     "m": true,
     "material": "powdered diamond worth 1,000+ GP, which the spell consumes"
    },
-   "pendiente": "Puede dejar asustado, incapacitado, inconsciente, aturdido: los detalles, en el texto"
+   "pendiente": "Glifo que se activa al tocarlo o mirarlo: muerte, discordia, miedo, desesperanza, locura, dolor, sueño o aturdimiento, según el elegido",
+   "duracion": {
+    "tipo": "tiempo",
+    "segundos": 864000
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -41029,7 +41033,7 @@
   "wiki": "https://5e.tools/spells.html#true%20polymorph_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 9",
   "alcance": "30 pies",
   "clases": [
@@ -41041,9 +41045,9 @@
    "nivel": 9,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "punto",
     "base": 1
    },
    "duracion": {
@@ -41056,14 +41060,9 @@
     "m": true,
     "material": "a drop of mercury, a dollop of gum arabic, and a wisp of smoke"
    },
-   "pendiente": "Puede dejar inconsciente. Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Conviertes a una criatura en otra criatura u objeto (o un objeto en criatura); a la hora se vuelve permanente"
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "sab",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:true-polymorph-2024",
@@ -41074,7 +41073,7 @@
   "wiki": "https://5e.tools/spells.html#true%20polymorph_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 9",
   "alcance": "30 pies",
   "clases": [
@@ -41086,9 +41085,9 @@
    "nivel": 9,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "punto",
     "base": 1
    },
    "duracion": {
@@ -41101,14 +41100,9 @@
     "m": true,
     "material": "a drop of mercury, a dollop of gum arabic, and a wisp of smoke"
    },
-   "pendiente": "Convoca criaturas. Da PV temporales: los detalles, en el texto"
+   "pendiente": "Conviertes a una criatura en otra criatura u objeto (o un objeto en criatura); a la hora se vuelve permanente"
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "sab",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:true-resurrection",
@@ -41409,7 +41403,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Muro de agua de 300 pies que avanza 50 pies cada turno y arrastra a los que fallan; el daño baja 1d10 por turno"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -41462,7 +41456,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Muro de agua de 300 pies que avanza 50 pies cada turno y arrastra a los que fallan; el daño baja 1d10 por turno"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -43394,7 +43388,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar asustado: los detalles, en el texto"
+   "pendiente": "Los que fallan quedan asustados y reciben el daño al final de cada turno hasta salvar"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -43443,7 +43437,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar asustado: los detalles, en el texto"
+   "pendiente": "Los que fallan quedan asustados y reciben el daño al final de cada turno hasta salvar"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -43734,15 +43728,15 @@
   "conjuro": {
    "nivel": 9,
    "escuela": "Conjuración",
-   "tipo": "dano",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true
    },
-   "pendiente": "Da ventaja o desventaja: los detalles, en el texto"
+   "pendiente": "Duplica cualquier conjuro de nivel 8 o menos, o pide otro deseo (con riesgo de no volver a lanzarlo nunca)"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -43772,15 +43766,15 @@
   "conjuro": {
    "nivel": 9,
    "escuela": "Conjuración",
-   "tipo": "dano",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true
    },
-   "pendiente": "Da ventaja o desventaja: los detalles, en el texto"
+   "pendiente": "Duplica cualquier conjuro de nivel 8 o menos, o pide otro deseo (con riesgo de no volver a lanzarlo nunca)"
   },
   "mecanica": "tirada",
   "tiradas": [
