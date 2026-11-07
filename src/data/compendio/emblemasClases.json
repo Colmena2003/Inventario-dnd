@@ -1,0 +1,50 @@
+[
+ {
+  "nombre": "Bárbaro",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/barbarian.webp"
+ },
+ {
+  "nombre": "Bardo",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/bard.webp"
+ },
+ {
+  "nombre": "Brujo",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/warlock.webp"
+ },
+ {
+  "nombre": "Clérigo",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/cleric.webp"
+ },
+ {
+  "nombre": "Druida",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/druid.webp"
+ },
+ {
+  "nombre": "Explorador",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/ranger.webp"
+ },
+ {
+  "nombre": "Guerrero",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/fighter.webp"
+ },
+ {
+  "nombre": "Hechicero",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/sorcerer.webp"
+ },
+ {
+  "nombre": "Mago",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/wizard.webp"
+ },
+ {
+  "nombre": "Monje",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/monk.webp"
+ },
+ {
+  "nombre": "Paladín",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/paladin.webp"
+ },
+ {
+  "nombre": "Pícaro",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/rogue.webp"
+ }
+]

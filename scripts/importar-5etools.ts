@@ -206,6 +206,9 @@ if (escribir.has('clases')) {
     return claseDe5e(x, { ind, subclases, nombreFuente, previo });
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.version.localeCompare(b.version));
   writeFileSync(join(SALIDA, 'clases.json'), `${JSON.stringify(clases)}\n`);
+  // Los emblemas, aparte: los usa toda la ficha y no deben arrastrar el MB de rasgos al paquete principal
+  const emblemas = [...new Map(clases.filter((c) => c.iconoUrl).map((c) => [c.nombre, { nombre: c.nombre, iconoUrl: c.iconoUrl }])).values()];
+  writeFileSync(join(SALIDA, 'emblemasClases.json'), `${JSON.stringify(emblemas, null, 1)}\n`);
   const sinTexto = clases.flatMap((c) => [...(c.rasgos ?? []), ...(c.subclases ?? []).flatMap((s) => s.rasgos)].filter((r) => !r.descripcion && !r.deSubclase).map((r) => `${c.ingles}: ${r.nombre}`));
   console.log(`\nClases escritas: ${clases.length}, con ${clases.reduce((n, c) => n + (c.subclases?.length ?? 0), 0)} subclases`);
   for (const c of clases) console.log(`  ${c.version} ${c.nombre.padEnd(10)} d${c.dadoGolpe} subclase a nivel ${c.nivelSubclase} · ${c.subclases?.length} subclases · ${c.rasgos?.length} rasgos · columnas: ${c.columnas?.join(', ')}`);

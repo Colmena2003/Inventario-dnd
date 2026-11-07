@@ -1,7 +1,7 @@
 // Icono de cada clase de 5e, para la ficha y las columnas. Acepta femenino e inglés: «Maga», «Wizard».
 
 import { useState } from 'react';
-import EMBLEMAS from '../data/compendio/clases.json';
+import EMBLEMAS from '../data/compendio/emblemasClases.json';
 import type { Personaje } from '../domain/tipos';
 import { ICONO_CLASE } from './iconosJuego';
 import { Icono } from './piezas';
