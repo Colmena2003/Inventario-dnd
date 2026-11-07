@@ -63,7 +63,7 @@ const ORDEN_INICIAL: OrdenCompendio = { columna: 'nombre', sentido: 'asc' };
 /** Las columnas propias de cada categoría: el id con el que filtra y ordena el dominio, título y ancho (CSS grid). */
 const COLUMNAS: Record<CategoriaCompendio, Columna[]> = {
   conjuro: [{ id: 'nivel', t: 'Nv', ancho: '52px', titulo: 'Nivel' }, { id: 'tiempo', t: 'Tiempo', ancho: '84px' }, { id: 'escuela', t: 'Escuela', ancho: '112px' }, { id: 'conc', t: 'Conc.', ancho: '70px', titulo: 'Concentración' }, { id: 'alcance', t: 'Alcance', ancho: '92px' }],
-  dote: [{ id: 'prerrequisito', t: 'Prerrequisito', ancho: '240px', soloOrden: true }, { id: 'mejora', t: 'Mejora', ancho: '124px' }],
+  dote: [{ id: 'tipo', t: 'Tipo', ancho: '128px' }, { id: 'prerrequisito', t: 'Prerrequisito', ancho: '220px', soloOrden: true }, { id: 'mejora', t: 'Mejora', ancho: '124px' }],
   raza: [{ id: 'base', t: 'Raza base', ancho: '120px', soloOrden: true }, { id: 'tamano', t: 'Tamaño', ancho: '92px' }, { id: 'velocidad', t: 'Velocidad', ancho: '104px' }, { id: 'vision', t: 'Visión', ancho: '80px', titulo: 'Visión en la oscuridad' }],
   clase: [{ id: 'dado', t: 'Dado', ancho: '72px', titulo: 'Dado de golpe' }, { id: 'principal', t: 'Principal', ancho: '104px', titulo: 'Característica principal' }, { id: 'salvaciones', t: 'Salvaciones', ancho: '124px' }],
   arma: [{ id: 'dano', t: 'Daño', ancho: '130px' }, { id: 'tipo', t: 'Tipo', ancho: '76px' }, { id: 'propiedades', t: 'Propiedades', ancho: '180px' }],
@@ -83,7 +83,7 @@ function celdas(x: EntradaCompendio): ReactNode[] {
         x.conjuro.concentracion ? <span key="c" className="comp-conc" title="Concentración">C</span> : nada, x.alcance ?? nada,
       ];
     }
-    case 'dote': return [x.prerrequisito ?? nada, mejoraDeDote(x) ?? nada];
+    case 'dote': return [x.tipoDote ?? nada, x.prerrequisito ?? nada, mejoraDeDote(x) ?? nada];
     case 'raza': {
       const vision = x.modificadores.find((m) => m.objetivo === 'sentido:oscuridad')?.valor;
       return [x.padre ?? nada, cap(x.tamano), `${x.velocidad} pies`, vision ? `${vision} pies` : nada];
@@ -115,7 +115,7 @@ function subtitulo(x: EntradaCompendio): string {
     case 'conjuro': return [x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Truco', x.conjuro.escuela, x.conjuro.concentracion ? 'concentración' : ''].filter(Boolean).join(' · ');
     case 'arma': return [x.objeto.dado, x.objeto.tipoDano, x.objeto.tipoArma].filter(Boolean).join(' · ');
     case 'armadura': return x.objeto.armadura ? `CA ${x.objeto.armadura.caBase} · ${x.objeto.armadura.tipo}` : `Escudo · CA +${x.objeto.bonoCa ?? 0}`;
-    case 'dote': return 'Dote';
+    case 'dote': return [x.tipoDote ? `Dote de ${x.tipoDote.toLowerCase()}` : 'Dote', x.repetible ? 'repetible' : ''].filter(Boolean).join(' · ');
     case 'raza': return [x.padre, `${x.velocidad} pies`].filter(Boolean).join(' · ');
     case 'clase': return `Clase · dado de golpe d${x.dadoGolpe}`;
   }
@@ -338,7 +338,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
           ? <Detalle key={elegida.id} x={elegida} pjId={pjId} onPj={setPjDm} fijada={fijados.includes(elegida.id)} onFijar={fijar} />
           : <p className="comp-nada">Elige una ficha para ver qué hace y añadirla a un personaje.</p>}
         <p className="comp-credito">
-          Conjuros: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
+          Conjuros y dotes: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
           El resto, de <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a> (CC BY-NC-SA 4.0 / CC BY-SA 4.0). Iconos © Larian Studios.
         </p>
       </aside>

@@ -1,0 +1,59 @@
+// Lo que los datos de 5etools no dicen de las dotes y la hoja sí sabe aplicar: +5 a la iniciativa, +10 de
+// velocidad, PV por nivel, usos por descanso… Se suma a lo automático (scripts/5etools/dotes.ts). La clave es el
+// nombre del manual; con «@2014» o «@2024», solo para esa edición. `parcial` dice que algo queda para la mesa.
+
+import type { Modificador } from '../../src/domain/tipos';
+import type { CuradaDote } from './dotes';
+
+const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
+const vent = (texto: string, aplicaA?: Modificador['aplicaA']): Modificador => ({ objetivo: 'ventaja', texto, ...(aplicaA ? { aplicaA } : {}) });
+
+export const DOTES_CURADAS: Record<string, CuradaDote> = {
+  'Alert@2014': { modificadores: [{ objetivo: 'iniciativa', valor: 5 }, nota('No puede ser sorprendido mientras esté consciente; quien esté oculto no tiene ventaja al atacarle')] },
+  'Alert@2024': { modificadores: [nota('Suma su bonificador por competencia a la iniciativa y puede cambiarla con la de un aliado')], parcial: true },
+  'Mobile@2014': { modificadores: [{ objetivo: 'vel:caminar', valor: 10 }, nota('Al correr ignora el terreno difícil; quien ataca cuerpo a cuerpo no provoca ataques de oportunidad de ese objetivo')], parcial: true },
+  'Speedy@2024': { modificadores: [{ objetivo: 'vel:caminar', valor: 10 }, nota('Al correr ignora el terreno difícil; los ataques de oportunidad contra él tienen desventaja')], parcial: true },
+  Tough: { modificadores: [{ objetivo: 'pvNivel', valor: 2 }] },
+  'Observant@2014': { modificadores: [{ objetivo: 'pasiva:percepcion', valor: 5 }, { objetivo: 'pasiva:investigacion', valor: 5 }, nota('Lee los labios en un idioma que entienda')] },
+  'Observant@2024': { modificadores: [nota('Puede hacer la acción Buscar como acción adicional')], parcial: true },
+  'Lucky@2014': { usosMax: 3, recarga: 'Descanso largo', modificadores: [nota('Gasta un punto de suerte: tira otro d20 en un ataque, una prueba o una salvación, o en un ataque contra él')], parcial: true },
+  'Lucky@2024': { modificadores: [nota('Tantos puntos de suerte como su bonificador por competencia por descanso largo: ventaja en una tirada d20 o desventaja a un ataque contra él')], parcial: true },
+  'Martial Adept@2014': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Dado de superioridad d6; aprende 2 maniobras de Maestro de batalla')], parcial: true },
+  'Durable@2024': { modificadores: [nota('Ventaja en las salvaciones de muerte; como acción adicional, gasta un dado de golpe para curarse')], parcial: true },
+  'War Caster': { modificadores: [vent('salvaciones de CON para mantener la concentración'), nota('Lanza con las manos ocupadas; como reacción, lanza un conjuro en vez de un ataque de oportunidad')], parcial: true },
+  Archery: { modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] },
+  'Blind Fighting': { modificadores: [{ objetivo: 'sentido:ciega', valor: 10, fijar: true }] },
+  Defense: { modificadores: [nota('+1 a la CA mientras lleve armadura')], parcial: true },
+  'Boon of Fortitude': { modificadores: [{ objetivo: 'pvMax', valor: 40 }, nota('Una vez por turno, al curarse, suma su modificador de CON')], parcial: true },
+  'Boon of Speed': { modificadores: [{ objetivo: 'vel:caminar', valor: 30 }, nota('Como acción adicional, Destrabarse y terminar la condición de agarrado')], parcial: true },
+
+  // Dotes de combate que solo cuentan reglas: un recordatorio en la hoja, que la mesa aplica
+  'Charger@2014': { modificadores: [nota('Tras Correr, como acción adicional: un ataque cuerpo a cuerpo con +5 al daño o empujar 10 pies')], parcial: true },
+  'Crossbow Expert@2014': { modificadores: [nota('Ignora la recarga de las ballestas; sin desventaja a distancia con enemigos cerca; con arma de una mano, ataque con ballesta de mano como acción adicional')], parcial: true },
+  'Defensive Duelist@2014': { modificadores: [nota('Con un arma sutil, como reacción suma su competencia a la CA contra un ataque cuerpo a cuerpo')], parcial: true },
+  'Dual Wielder@2014': { modificadores: [nota('+1 a la CA con un arma cuerpo a cuerpo en cada mano; dos armas aunque no sean ligeras; saca o guarda dos a la vez')], parcial: true },
+  'Dueling@2024': { modificadores: [nota('+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma')], parcial: true },
+  'Dungeon Delver@2014': { modificadores: [vent('Percepción e Investigación para encontrar puertas secretas y salvaciones contra trampas'), nota('Resistencia al daño de trampas; busca trampas a ritmo normal')], parcial: true },
+  'Elemental Adept@2014': { modificadores: [nota('Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2')], parcial: true },
+  'Grappler@2014': { modificadores: [nota('Ventaja al atacar a quien tiene agarrado; puede intentar apresarlo')], parcial: true },
+  'Great Weapon Fighting@2024': { modificadores: [nota('Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3')], parcial: true },
+  'Great Weapon Master@2014': { modificadores: [nota('Con un crítico o al dejar a alguien a 0 PV, ataque cuerpo a cuerpo como acción adicional; con arma pesada, −5 al ataque y +10 al daño')], parcial: true },
+  'Healer@2014': { modificadores: [nota('Estabilizar con un botiquín deja a 1 PV; como acción, un uso cura 1d6 + 4 + niveles (una vez por descanso corto o largo por criatura)')], parcial: true },
+  'Healer@2024': { modificadores: [nota('Como acción adicional y con un botiquín, gasta un dado de golpe de un aliado: recupera el dado + su competencia; repite los 1 al curar')], parcial: true },
+  'Inspiring Leader@2014': { modificadores: [nota('Discurso de 10 minutos: hasta 6 criaturas ganan PV temporales iguales a su nivel + CAR (una vez por descanso)')], parcial: true },
+  'Interception@2024': { modificadores: [nota('Como reacción, reduce 1d10 + competencia el daño que recibe un aliado a 5 pies')], parcial: true },
+  'Mage Slayer@2014': { modificadores: [nota('Reacción: ataca a quien lance un conjuro a 5 pies; su daño da desventaja a la concentración; ventaja en salvaciones contra conjuros lanzados a 5 pies')], parcial: true },
+  'Medium Armor Master@2014': { modificadores: [nota('La armadura media no da desventaja en Sigilo y suma hasta +3 de DES a la CA')], parcial: true },
+  'Mounted Combatant@2014': { modificadores: [nota('Ventaja contra criaturas más pequeñas que su montura sin montura; redirige ataques a la montura; la montura evita daño con DES')], parcial: true },
+  'Polearm Master@2014': { modificadores: [nota('Con guja, alabarda, bastón o lanza: ataque con el otro extremo (1d4) como acción adicional y ataque de oportunidad al entrar en su alcance')], parcial: true },
+  'Protection@2024': { modificadores: [nota('Con escudo, como reacción da desventaja a un ataque contra un aliado a 5 pies')], parcial: true },
+  'Savage Attacker@2014': { modificadores: [nota('Una vez por turno, repite los dados de daño de un arma cuerpo a cuerpo y usa el mejor')], parcial: true },
+  'Savage Attacker@2024': { modificadores: [nota('Una vez por turno, al impactar con un arma tira dos veces los dados de daño y usa el mejor')], parcial: true },
+  'Sentinel@2014': { modificadores: [nota('Su ataque de oportunidad deja la velocidad a 0; Destrabarse no le evita; reacción contra quien ataque a otro a 5 pies')], parcial: true },
+  'Sharpshooter@2014': { modificadores: [nota('Sin desventaja a larga distancia; ignora la cobertura media y tres cuartos; −5 al ataque y +10 al daño a distancia')], parcial: true },
+  'Shield Master@2014': { modificadores: [nota('Empuja con el escudo como acción adicional tras atacar; suma el escudo a las salvaciones de DES; sin daño si supera una de DES de mitad')], parcial: true },
+  'Skulker@2014': { modificadores: [nota('Se esconde con poca cobertura; fallar un ataque a distancia no le delata; la luz tenue no le da desventaja en Percepción')], parcial: true },
+  'Thrown Weapon Fighting@2024': { modificadores: [nota('+2 al daño con armas arrojadizas; saca el arma al lanzarla')], parcial: true },
+  'Two-Weapon Fighting@2024': { modificadores: [nota('Suma su modificador al daño del ataque extra con dos armas ligeras')], parcial: true },
+  'Unarmed Fighting@2024': { modificadores: [nota('Golpe sin armas de 1d6 (1d8 sin armas ni escudo) + FUE; 1d4 a quien tenga agarrado al empezar su turno')], parcial: true },
+};

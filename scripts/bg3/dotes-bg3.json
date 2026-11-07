@@ -1,0 +1,166 @@
+[
+ {
+  "id": "dote:ability-improvement",
+  "nombre": "Ability Improvement"
+ },
+ {
+  "id": "dote:actor",
+  "nombre": "Actor"
+ },
+ {
+  "id": "dote:alert",
+  "nombre": "Alert"
+ },
+ {
+  "id": "dote:athlete",
+  "nombre": "Athlete"
+ },
+ {
+  "id": "dote:charger",
+  "nombre": "Charger"
+ },
+ {
+  "id": "dote:crossbow-expert",
+  "nombre": "Crossbow Expert"
+ },
+ {
+  "id": "dote:defensive-duellist",
+  "nombre": "Defensive Duellist"
+ },
+ {
+  "id": "dote:dual-wielder",
+  "nombre": "Dual Wielder"
+ },
+ {
+  "id": "dote:dungeon-delver",
+  "nombre": "Dungeon Delver"
+ },
+ {
+  "id": "dote:durable",
+  "nombre": "Durable"
+ },
+ {
+  "id": "dote:elemental-adept",
+  "nombre": "Elemental Adept"
+ },
+ {
+  "id": "dote:great-weapon-master",
+  "nombre": "Great Weapon Master"
+ },
+ {
+  "id": "dote:heavily-armoured",
+  "nombre": "Heavily Armoured"
+ },
+ {
+  "id": "dote:heavy-armour-master",
+  "nombre": "Heavy Armour Master"
+ },
+ {
+  "id": "dote:lightly-armoured",
+  "nombre": "Lightly Armoured"
+ },
+ {
+  "id": "dote:lucky",
+  "nombre": "Lucky"
+ },
+ {
+  "id": "dote:mage-slayer",
+  "nombre": "Mage Slayer"
+ },
+ {
+  "id": "dote:magic-initiate-bard",
+  "nombre": "Magic Initiate: Bard"
+ },
+ {
+  "id": "dote:magic-initiate-cleric",
+  "nombre": "Magic Initiate: Cleric"
+ },
+ {
+  "id": "dote:magic-initiate-druid",
+  "nombre": "Magic Initiate: Druid"
+ },
+ {
+  "id": "dote:magic-initiate-sorcerer",
+  "nombre": "Magic Initiate: Sorcerer"
+ },
+ {
+  "id": "dote:magic-initiate-warlock",
+  "nombre": "Magic Initiate: Warlock"
+ },
+ {
+  "id": "dote:magic-initiate-wizard",
+  "nombre": "Magic Initiate: Wizard"
+ },
+ {
+  "id": "dote:martial-adept",
+  "nombre": "Martial Adept"
+ },
+ {
+  "id": "dote:medium-armour-master",
+  "nombre": "Medium Armour Master"
+ },
+ {
+  "id": "dote:mobile",
+  "nombre": "Mobile"
+ },
+ {
+  "id": "dote:moderately-armoured",
+  "nombre": "Moderately Armoured"
+ },
+ {
+  "id": "dote:performer",
+  "nombre": "Performer"
+ },
+ {
+  "id": "dote:polearm-master",
+  "nombre": "Polearm Master"
+ },
+ {
+  "id": "dote:resilient",
+  "nombre": "Resilient"
+ },
+ {
+  "id": "dote:ritual-caster",
+  "nombre": "Ritual Caster"
+ },
+ {
+  "id": "dote:savage-attacker",
+  "nombre": "Savage Attacker"
+ },
+ {
+  "id": "dote:sentinel",
+  "nombre": "Sentinel"
+ },
+ {
+  "id": "dote:sharpshooter",
+  "nombre": "Sharpshooter"
+ },
+ {
+  "id": "dote:shield-master",
+  "nombre": "Shield Master"
+ },
+ {
+  "id": "dote:skilled",
+  "nombre": "Skilled"
+ },
+ {
+  "id": "dote:spell-sniper",
+  "nombre": "Spell Sniper"
+ },
+ {
+  "id": "dote:tavern-brawler",
+  "nombre": "Tavern Brawler"
+ },
+ {
+  "id": "dote:tough",
+  "nombre": "Tough"
+ },
+ {
+  "id": "dote:war-caster",
+  "nombre": "War Caster"
+ },
+ {
+  "id": "dote:weapon-master",
+  "nombre": "Weapon Master"
+ }
+]

@@ -65,12 +65,18 @@ export interface EleccionCaracteristica {
   puntos: number;
   /** Además da competencia en la salvación de lo elegido (Resilient). */
   competenciaSalv?: boolean;
+  /** Tope de la característica; sin él, 20. Los dones épicos de 2024 llegan a 30. */
+  hasta?: number;
 }
 
 export interface EntradaDote extends BaseEntrada {
   categoria: 'dote';
   /** Lo que hay que cumplir para cogerla: «DES 13». */
   prerrequisito?: string;
+  /** Categoría de 2024: «Origen», «General», «Estilo de combate», «Don épico» (o «Dracomarca»). */
+  tipoDote?: string;
+  /** Se puede coger más de una vez. */
+  repetible?: boolean;
   modificadores: Modificador[];
   eleccion?: EleccionCaracteristica;
   /** Cuántas habilidades a elegir da en competencia (Skilled). */
@@ -150,7 +156,7 @@ function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefi
     }
     case 'dote': {
       const fijas = x.modificadores.filter((m) => m.objetivo.startsWith('car:') && m.valor).map((m) => m.objetivo.slice(4) as Caracteristica);
-      return { prerrequisito: [x.prerrequisito], mejora: (x.eleccion?.opciones ?? fijas).map((c) => ABREV_CAR[c]) };
+      return { tipo: [x.tipoDote], prerrequisito: [x.prerrequisito], mejora: (x.eleccion?.opciones ?? fijas).map((c) => ABREV_CAR[c]) };
     }
     case 'raza': {
       const vision = x.modificadores.find((m) => m.objetivo === 'sentido:oscuridad')?.valor;
@@ -240,9 +246,9 @@ export function modsDeEleccion(el: EleccionCaracteristica, reparto: Partial<Reco
   const pares = Object.entries(reparto).filter(([, n]) => n) as [Caracteristica, number][];
   if (pares.some(([c, n]) => !el.opciones.includes(c) || n < 0 || !Number.isInteger(n))) throw new Error('Esa característica no se puede elegir');
   if (pares.reduce((s, [, n]) => s + n, 0) !== el.puntos) throw new Error(`Reparte ${el.puntos} ${el.puntos === 1 ? 'punto' : 'puntos'}`);
-  // [5e] Las mejoras de característica de una dote no pasan de 20
+  // [5e] Las mejoras de característica de una dote no pasan de 20 (30 con un don épico de 2024)
   return pares.flatMap(([c, n]): Modificador[] => [
-    { objetivo: `car:${c}`, valor: n, hasta: 20 },
+    { objetivo: `car:${c}`, valor: n, hasta: el.hasta ?? 20 },
     ...(el.competenciaSalv ? [{ objetivo: 'compSalv' as const, texto: c }] : []),
   ]);
 }

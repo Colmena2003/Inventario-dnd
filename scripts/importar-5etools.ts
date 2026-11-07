@@ -17,6 +17,8 @@ import { cargar5etools, type Con } from './5etools/cargar';
 import { conjuroDe5e, firma, NOMBRE_BG3 } from './5etools/conjuros';
 import { LANZAMIENTOS_2024 } from './5etools/curado2024';
 import { TANDAS } from './5etools/tandas';
+import { doteDe5e } from './5etools/dotes';
+import { DOTES_CURADAS } from './5etools/curadoDotes';
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
 import { LANZAMIENTOS } from './bg3/lanzamientos';
@@ -117,4 +119,37 @@ if (escribir.has('conjuros')) {
   console.log(`\nConjuros escritos: ${conjuros.length} (completa ${cuenta('completa')}, parcial ${cuenta('parcial')}, texto ${cuenta('texto')})`);
   console.log(`  De bg3.wiki sin pareja en el manual (se quitan): ${sinPareja.join(', ')}`);
   console.log(`  Curados de 2014 cuya versión de 2024 cambia (van con la automática): ${revisar.join(', ')}`);
+}
+
+// ── Dotes ─────────────────────────────────────────────────────────
+
+if (escribir.has('dotes')) {
+  // Ids de las dotes que venían de bg3.wiki: las fichas ya creadas las siguen reconociendo
+  const BG3: Record<string, string> = {
+    'Heavily Armoured': 'Heavily Armored', 'Heavy Armour Master': 'Heavy Armor Master', 'Lightly Armoured': 'Lightly Armored',
+    'Medium Armour Master': 'Medium Armor Master', 'Moderately Armoured': 'Moderately Armored', 'Defensive Duellist': 'Defensive Duelist',
+    'Magic Initiate: Wizard': 'Magic Initiate',
+  };
+  const bg3 = JSON.parse(readFileSync(join(import.meta.dirname, 'bg3', 'dotes-bg3.json'), 'utf8')) as { id: string; nombre: string }[];
+  const previos = new Map(bg3.map((x) => [(BG3[x.nombre] ?? x.nombre).toLowerCase(), x.id]));
+  const dotes = d.dotes.map((x) => {
+    const curada = DOTES_CURADAS[`${x.name}@${x.edicion}`] ?? DOTES_CURADAS[x.name];
+    const id = x.edicion === '2014' && x.source === 'PHB' ? previos.get(x.name.toLowerCase()) : undefined;
+    return doteDe5e(x, { curada, previo: { id }, nombreFuente: (s) => d.meta.nombre[s] ?? s });
+  });
+  // En 2014 la mejora de característica no es una dote, pero la ficha la necesita para repartir los puntos al subir de nivel
+  dotes.push({
+    id: 'dote:ability-improvement', version: '2014', categoria: 'dote', nombre: 'Ability Score Improvement',
+    descripcion: 'Increase one ability score of your choice by 2, or two ability scores of your choice by 1. You cannot increase an ability score above 20 using this feature.',
+    wiki: 'https://5e.tools/classes.html', fuente: 'PHB', libro: d.meta.nombre.PHB, automatizacion: 'completa', modificadores: [],
+    eleccion: { opciones: ['fue', 'des', 'con', 'int', 'sab', 'car'], puntos: 2 }, repetible: true,
+  });
+  dotes.sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'dotes.json'), `${JSON.stringify(dotes, null, 1)}\n`);
+  const cuenta = (a: string) => dotes.filter((x) => x.automatizacion === a).length;
+  console.log(`\nDotes escritas: ${dotes.length} (completa ${cuenta('completa')}, parcial ${cuenta('parcial')}, texto ${cuenta('texto')})`);
+  const ids = new Set(dotes.map((x) => x.id));
+  console.log(`  Ids de bg3.wiki que se pierden: ${bg3.filter((x) => !ids.has(x.id)).map((x) => x.nombre).join(', ')}`);
+  const repes = dotes.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
+  if (repes.length) throw new Error(`Ids repetidos: ${repes.join(', ')}`);
 }

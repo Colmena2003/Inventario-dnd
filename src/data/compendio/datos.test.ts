@@ -21,9 +21,11 @@ const objetos = [...armas, ...armaduras] as unknown as EntradaObjeto[];
 
 /** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
 function eleccionPara(x: EntradaCompendio) {
-  if (x.categoria === 'dote' && x.eleccion) return { reparto: { [x.eleccion.opciones[0]]: x.eleccion.puntos } };
-  if ((x.categoria === 'dote' || x.categoria === 'raza') && x.eligeHabilidades) return { habilidades: (['sigilo', 'arcanos', 'historia'] as const).slice(0, x.eligeHabilidades) as never };
-  return {};
+  const reparto = x.categoria === 'dote' && x.eleccion ? { reparto: { [x.eleccion.opciones[0]]: x.eleccion.puntos } } : {};
+  const habilidades = (x.categoria === 'dote' || x.categoria === 'raza') && x.eligeHabilidades
+    ? { habilidades: (['sigilo', 'arcanos', 'historia', 'medicina', 'religion', 'naturaleza'] as const).slice(0, x.eligeHabilidades) as never }
+    : {};
+  return { ...reparto, ...habilidades };
 }
 
 describe('datos del compendio', () => {
@@ -31,7 +33,7 @@ describe('datos del compendio', () => {
     expect(armas.length).toBe(31);
     expect(armaduras.length).toBe(14);
     expect(clases.length).toBe(12);
-    expect(dotes.length).toBeGreaterThanOrEqual(40);
+    expect(dotes.length).toBeGreaterThanOrEqual(300);
     expect(razas.length).toBeGreaterThanOrEqual(30);
     expect(hechizos.length).toBeGreaterThan(900);
   });
@@ -50,6 +52,18 @@ describe('datos del compendio', () => {
     // No hay dos conjuros con el mismo nombre en la misma edición
     const claves = conjuros.map((x) => `${x.version} ${x.nombre}`);
     expect(new Set(claves).size).toBe(claves.length);
+  });
+
+  it('las dotes son de las dos ediciones; las de 2024 del manual dicen su categoría', () => {
+    const ds = dotes as unknown as Extract<EntradaCompendio, { categoria: 'dote' }>[];
+    expect(ds.filter((x) => x.version === '2014').length).toBeGreaterThan(100);
+    expect(ds.filter((x) => x.version === '2024').length).toBeGreaterThan(190);
+    for (const x of ds.filter((y) => y.fuente === 'XPHB')) expect(x.tipoDote, x.nombre).toBeTruthy();
+    const tough = ds.find((x) => x.nombre === 'Tough' && x.version === '2024')!;
+    expect(tough.modificadores).toContainEqual({ objetivo: 'pvNivel', valor: 2 });
+    const epica = ds.find((x) => x.nombre === 'Boon of Speed')!;
+    expect(epica.eleccion?.hasta).toBe(30);
+    expect(ds.some((x) => x.id === 'dote:ability-improvement')).toBe(true);
   });
 
   it('los conjuros de bg3.wiki que siguen existiendo conservan su id', () => {
