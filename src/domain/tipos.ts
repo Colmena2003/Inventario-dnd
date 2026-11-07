@@ -246,7 +246,8 @@ export interface Personaje {
   nombre: string;
   raza: string;
   trasfondo?: string;
-  clases: { clase: string; nivel: number }[];
+  /** Cada clase con su nivel y, si ya la eligió, su subclase (nombre del manual e id del compendio). */
+  clases: { clase: string; nivel: number; subclase?: string; subclaseId?: string }[];
   px?: number;
   pvActual: number;
   /** PV temporales: el daño los gasta antes que los normales y no se suman entre sí. */

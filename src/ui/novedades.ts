@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07i',
+    titulo: 'Elige la subclase en la ficha',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Al editar un personaje, cada clase tiene su selector de subclase con las de la edición de vuestra mesa (2014 o 2024). Aparece desde el nivel en que esa clase la elige; antes dice «Subclase a nivel 3».' },
+      { tipo: 'nuevo', texto: 'Al elegirla se añaden a la pestaña Rasgos los rasgos de la subclase hasta el nivel de la clase, con su texto. Si la cambias, se quitan los de la anterior. Al subir de nivel, el botón «Añadir rasgos» pone los nuevos.' },
+      { tipo: 'cambio', texto: 'La ficha enseña la subclase junto a la clase: «Bárbaro 6 (Path of the Berserker)».' },
+    ],
+  },
+  {
     id: '2026-11-07h',
     titulo: 'Las clases, con todos sus rasgos y sus subclases',
     cambios: [

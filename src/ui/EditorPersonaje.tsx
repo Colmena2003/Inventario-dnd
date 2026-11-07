@@ -2,13 +2,17 @@
 // habilidades se escriben en la ficha (Habilidades.tsx).
 // La columna de la derecha enseña la hoja resultante (CA, PV, salvaciones…) con su equipo actual.
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { cargarCompendio } from '../data/compendio';
+import type { EntradaClase } from '../domain/compendio';
+import { edicionDe } from '../domain/ediciones';
+import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
 import { CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
 import { AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION } from '../domain/condiciones';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
-import { capital, conSigno, modificador, nivelTotal } from '../domain/reglas';
+import { capital, conSigno, modificador, nivelTotal, nuevoId } from '../domain/reglas';
 import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useEscape } from './Dialogos';
@@ -124,16 +128,55 @@ function Identidad({ p, cambiar }: Sec) {
   );
 }
 
+/** Las clases del compendio, que se cargan aparte al abrir el editor. */
+function useClasesCompendio(): EntradaClase[] {
+  const [clases, setClases] = useState<EntradaClase[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    cargarCompendio().then((l) => { if (vivo) setClases(l.filter((x): x is EntradaClase => x.categoria === 'clase')); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  return clases;
+}
+
+/** La subclase de una de las clases: las de la edición de la party, desde el nivel al que se elige. */
+function SelectorSubclase({ p, i, cambiar, clases }: Sec & { i: number; clases: EntradaClase[] }) {
+  const { estado } = useCofre();
+  const c = p.clases[i];
+  const deCompendio = claseDelCompendio(clases, c.clase, edicionDe(estado));
+  if (!deCompendio?.subclases?.length) return null;
+  const nivel = deCompendio.nivelSubclase ?? 3;
+  const elegida = deCompendio.subclases.find((s) => s.id === c.subclaseId);
+  const faltan = elegida ? rasgosQueFaltan(p, elegida, c.nivel) : [];
+  const poner = (id: string) => cambiar(conSubclase(p, i, deCompendio.subclases!.find((s) => s.id === id) ?? null, () => nuevoId('h')));
+  if (c.nivel < nivel) return <span className="sub-pronto" title={deCompendio.tituloSubclase}>Subclase a nivel {nivel}</span>;
+  return (
+    <>
+      <select className="sel-subclase" aria-label={`Subclase de ${c.clase}`} value={elegida?.id ?? ''} onChange={(e) => poner(e.target.value)}>
+        <option value="">{c.subclase && !elegida ? c.subclase : '— Elige subclase —'}</option>
+        {deCompendio.subclases.map((s) => <option key={s.id} value={s.id}>{s.nombre}{['PHB', 'XPHB'].includes(s.fuente) ? '' : ` (${s.fuente})`}</option>)}
+      </select>
+      {faltan.length > 0 && (
+        <button type="button" className="chip on chip-i" onClick={() => poner(elegida!.id)} title={faltan.map((r) => `${r.nombre} (nivel ${r.nivel})`).join(', ')}>
+          <Icono d={UI.mas} />{faltan.length === 1 ? 'Añadir 1 rasgo' : `Añadir ${faltan.length} rasgos`}
+        </button>
+      )}
+    </>
+  );
+}
+
 function Clases({ p, cambiar }: Sec) {
   const fijar = (i: number, c: Partial<Personaje['clases'][number]>) => cambiar({ clases: p.clases.map((x, j) => (j === i ? { ...x, ...c } : x)) });
   const clase = datosClase(p.clases[0]?.clase ?? '');
+  const compendio = useClasesCompendio();
   return (
-    <Seccion titulo="Clases" nota="La primera clase decide las salvaciones con competencia, la característica de conjuros y la defensa sin armadura, salvo que elijas otra cosa.">
+    <Seccion titulo="Clases" nota="La primera clase decide las salvaciones con competencia, la característica de conjuros y la defensa sin armadura, salvo que elijas otra cosa. La subclase añade sus rasgos hasta el nivel de la clase; al subir de nivel, pulsa «Añadir rasgos» para los nuevos.">
       <datalist id="clases-5e">{CLASES.map((c) => <option key={c} value={c} />)}</datalist>
       {p.clases.map((c, i) => (
-        <div key={i} className="fila-clase" style={{ gridColumn: 'span 4' }}>
+        <div key={i} className="fila-clase" style={{ gridColumn: 'span 8' }}>
           <input list="clases-5e" aria-label="Clase" value={c.clase} onChange={(e) => fijar(i, { clase: e.target.value })} />
           <Numero valor={c.nivel} min={1} max={20} onCambio={(n) => fijar(i, { nivel: n ?? 1 })} />
+          <SelectorSubclase p={p} i={i} cambiar={cambiar} clases={compendio} />
           {p.clases.length > 1 && <button type="button" className="ibtn" aria-label="Quitar clase" onClick={() => cambiar({ clases: p.clases.filter((_, j) => j !== i) })}><Icono d={UI.cruz} /></button>}
         </div>
       ))}

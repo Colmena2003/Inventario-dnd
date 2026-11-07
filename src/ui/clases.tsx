@@ -55,6 +55,7 @@ export function ClasesConIcono({ clases, tam = 15 }: { clases: Personaje['clases
         <span key={i}>
           {i > 0 && <span className="clases-sep"> / </span>}
           <IconoClase clase={c.clase} tam={tam} />{c.clase} {c.nivel}
+          {c.subclase && <span className="clases-sub"> ({c.subclase})</span>}
         </span>
       ))}
     </span>

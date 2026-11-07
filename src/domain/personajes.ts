@@ -32,7 +32,7 @@ function limpiar(p: Personaje): Personaje {
   const r: Personaje = {
     ...p,
     nombre: p.nombre.trim(), raza: p.raza.trim(), trasfondo: p.trasfondo?.trim() || undefined,
-    clases: p.clases.map((c) => ({ clase: c.clase.trim(), nivel: c.nivel })),
+    clases: p.clases.map((c) => ({ clase: c.clase.trim(), nivel: c.nivel, ...(c.subclase?.trim() ? { subclase: c.subclase.trim(), ...(c.subclaseId ? { subclaseId: c.subclaseId } : {}) } : {}) })),
     condiciones: p.condiciones.map((x) => x.trim()).filter(Boolean),
     resistencias: p.resistencias.map((x) => x.trim()).filter(Boolean),
     pvActual: Math.max(0, Math.min(p.pvActual, p.pvMax * 2)),
