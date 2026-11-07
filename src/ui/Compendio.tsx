@@ -23,6 +23,7 @@ import { motivoSinPermiso } from '../domain/roles';
 import type { Caracteristica, Habilidad, Modificador, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
+import { DetalleClase } from './DetalleClase';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI } from './iconos';
@@ -338,7 +339,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
           ? <Detalle key={elegida.id} x={elegida} pjId={pjId} onPj={setPjDm} fijada={fijados.includes(elegida.id)} onFijar={fijar} />
           : <p className="comp-nada">Elige una ficha para ver qué hace y añadirla a un personaje.</p>}
         <p className="comp-credito">
-          Conjuros, dotes y razas: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
+          Conjuros, dotes, razas y clases: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
           El resto, de <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a> (CC BY-NC-SA 4.0 / CC BY-SA 4.0). Iconos © Larian Studios.
         </p>
       </aside>
@@ -407,13 +408,13 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
           {mejoraDeDote(x) && <div><dt>Mejora</dt><dd>{mejoraDeDote(x)}</dd></div>}
         </dl>
       )}
-      {x.categoria === 'clase' && (
+      {x.categoria === 'clase' && (x.rasgos ? <DetalleClase x={x} /> : (
         <dl className="comp-datos">
           <div><dt>Dado de golpe</dt><dd>d{x.dadoGolpe}</dd></div>
           <div><dt>Principal</dt><dd>{ABREV_CAR[x.principal]}</dd></div>
           <div><dt>Salvaciones</dt><dd>{salvacionesDe(x.salvaciones)}</dd></div>
         </dl>
-      )}
+      ))}
       {x.categoria === 'arma' && (
         <dl className="comp-datos">
           <div><dt>Daño</dt><dd>{x.objeto.dado} {x.objeto.tipoDano}</dd></div>
@@ -446,7 +447,8 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
 
       <section className="comp-texto">
         <h3 className="k">{x.libro ? `${x.libro} (inglés)` : 'Texto de la wiki (inglés)'}</h3>
-        {x.descripcion ? x.descripcion.split('\n\n').map((t, i) => <p key={i}>{t}</p>) : <p className="vacio">Sin descripción.</p>}
+        {/* Una clase ya enseña sus rasgos arriba: aquí solo va el enlace */}
+        {x.categoria === 'clase' && x.rasgos ? null : x.descripcion ? x.descripcion.split('\n\n').map((t, i) => <p key={i}>{t}</p>) : <p className="vacio">Sin descripción.</p>}
         <a href={x.wiki} target="_blank" rel="noreferrer noopener">{x.fuente ? 'Ver en 5etools' : 'Ver en bg3.wiki'}</a>
       </section>
 

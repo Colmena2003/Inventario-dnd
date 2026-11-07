@@ -1,0 +1,74 @@
+[
+ {
+  "id": "clase:barbarian",
+  "ingles": "Barbarian",
+  "iconoArchivo": "clases/barbarian.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/barbarian.webp"
+ },
+ {
+  "id": "clase:bard",
+  "ingles": "Bard",
+  "iconoArchivo": "clases/bard.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/bard.webp"
+ },
+ {
+  "id": "clase:cleric",
+  "ingles": "Cleric",
+  "iconoArchivo": "clases/cleric.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/cleric.webp"
+ },
+ {
+  "id": "clase:druid",
+  "ingles": "Druid",
+  "iconoArchivo": "clases/druid.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/druid.webp"
+ },
+ {
+  "id": "clase:fighter",
+  "ingles": "Fighter",
+  "iconoArchivo": "clases/fighter.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/fighter.webp"
+ },
+ {
+  "id": "clase:monk",
+  "ingles": "Monk",
+  "iconoArchivo": "clases/monk.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/monk.webp"
+ },
+ {
+  "id": "clase:paladin",
+  "ingles": "Paladin",
+  "iconoArchivo": "clases/paladin.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/paladin.webp"
+ },
+ {
+  "id": "clase:ranger",
+  "ingles": "Ranger",
+  "iconoArchivo": "clases/ranger.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/ranger.webp"
+ },
+ {
+  "id": "clase:rogue",
+  "ingles": "Rogue",
+  "iconoArchivo": "clases/rogue.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/rogue.webp"
+ },
+ {
+  "id": "clase:sorcerer",
+  "ingles": "Sorcerer",
+  "iconoArchivo": "clases/sorcerer.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/sorcerer.webp"
+ },
+ {
+  "id": "clase:warlock",
+  "ingles": "Warlock",
+  "iconoArchivo": "clases/warlock.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/warlock.webp"
+ },
+ {
+  "id": "clase:wizard",
+  "ingles": "Wizard",
+  "iconoArchivo": "clases/wizard.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/clases/wizard.webp"
+ }
+]

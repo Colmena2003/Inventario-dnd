@@ -105,6 +105,48 @@ export interface EntradaRaza extends BaseEntrada {
   eleccion?: EleccionCaracteristica;
 }
 
+/** Un rasgo de clase o de subclase, con el nivel al que se gana y su texto. */
+export interface RasgoClase {
+  nombre: string;
+  nivel: number;
+  descripcion: string;
+  /** Aquí la clase da un rasgo de su subclase (el texto de la clase solo lo anuncia). */
+  deSubclase?: boolean;
+  /** Mejora de característica (o dote) y, en 2024, el don épico. */
+  mejora?: boolean;
+}
+
+/** Una subclase, dentro de su clase: sus rasgos por nivel. */
+export interface SubclaseCompendio {
+  id: string;
+  /** «Path of the Berserker»; `corto` es como la llama 5etools en las listas: «Berserker». */
+  nombre: string;
+  corto: string;
+  version: Edicion;
+  fuente: string;
+  libro: string;
+  rasgos: RasgoClase[];
+  /** Conjuros que da siempre preparados o a elegir, en una línea. */
+  conjuros?: string;
+}
+
+/** Lo que se elige de la clase a ciertos niveles: estilo de combate, invocaciones, maniobras… */
+export interface EleccionClase {
+  nombre: string;
+  /** Tipo de opción en 5etools («FS:F», «EI»): con él el creador de personaje buscará las opciones. */
+  tipo: string[];
+  /** Cuántas tiene en total en cada nivel en que cambia: { 1: 1 } o { 2: 2, 5: 3, … }. */
+  porNivel: Record<number, number>;
+}
+
+export interface FilaClase {
+  nivel: number;
+  competencia: number;
+  rasgos: string[];
+  /** Los valores de `columnas` de la clase a este nivel: furias, dados de ataque furtivo, espacios… */
+  valores: string[];
+}
+
 export interface EntradaClase extends BaseEntrada {
   categoria: 'clase';
   /** Nombre en la wiki: «Wizard». `nombre` va en español, el mismo que usa la ficha. */
@@ -113,6 +155,27 @@ export interface EntradaClase extends BaseEntrada {
   dadoGolpe: number;
   principal: Caracteristica;
   salvaciones: Caracteristica[];
+  competencias?: {
+    armaduras: string[];
+    armas: string[];
+    herramientas: string[];
+    /** Cuántas habilidades elige y de cuáles (de todas si la lista está vacía). */
+    habilidades: { elige: number; de: Habilidad[] };
+  };
+  /** Nivel al que se elige la subclase y cómo la llama el manual («Primal Path»). */
+  nivelSubclase?: number;
+  tituloSubclase?: string;
+  columnas?: string[];
+  tabla?: FilaClase[];
+  rasgos?: RasgoClase[];
+  subclases?: SubclaseCompendio[];
+  elecciones?: EleccionClase[];
+  /** Lanzamiento de conjuros: característica y ritmo de espacios. */
+  conjuros?: { caracteristica: Caracteristica; progresion: 'completo' | 'medio' | 'tercio' | 'pacto' | 'artifice'; trucos?: number[]; preparados?: number[]; conocidos?: number[] };
+  /** Lo que pide la multiclase: «FUE 13 o DES 13». */
+  multiclase?: string;
+  /** Equipo inicial, una opción por línea (en inglés, como el manual). */
+  equipo?: string[];
 }
 
 export type EntradaCompendio = EntradaObjeto | EntradaConjuro | EntradaDote | EntradaRaza | EntradaClase;

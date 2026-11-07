@@ -19,6 +19,7 @@ import { LANZAMIENTOS_2024 } from './5etools/curado2024';
 import { TANDAS } from './5etools/tandas';
 import { doteDe5e } from './5etools/dotes';
 import { DOTES_CURADAS } from './5etools/curadoDotes';
+import { claseDe5e, indexarRasgos } from './5etools/clases';
 import { razaDe5e, razasElegibles, type CuradaRaza } from './5etools/razas';
 import { curadaDraconido2024, curadaRaza, draconidos2014 } from './5etools/curadoRazas';
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
@@ -188,4 +189,25 @@ if (escribir.has('razas')) {
   console.log(`  Ids de bg3.wiki que se pierden: ${bg3.filter((x) => !ids.has(x.id)).map((x) => x.nombre).join(', ')}`);
   const repes = razas.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
   if (repes.length) throw new Error(`Ids repetidos: ${repes.join(', ')}`);
+}
+
+// ── Clases y subclases ────────────────────────────────────────────
+
+if (escribir.has('clases')) {
+  type Previo = { id: string; ingles: string; iconoUrl?: string; iconoArchivo?: string };
+  const bg3 = new Map((JSON.parse(readFileSync(join(import.meta.dirname, 'bg3', 'clases-bg3.json'), 'utf8')) as Previo[]).map((x) => [x.ingles, x]));
+  const ind = indexarRasgos(d.rasgosClase, d.rasgosSubclase);
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  const clases = d.clases.map((x) => {
+    const p = bg3.get(String(x.name));
+    // La de 2014 conserva el id de la de bg3.wiki; las dos llevan su icono
+    const previo = p ? (x.edicion === '2014' ? p : { iconoUrl: p.iconoUrl, iconoArchivo: p.iconoArchivo }) : undefined;
+    const subclases = d.subclases.filter((s) => s.className === x.name && s.classSource === x.source);
+    return claseDe5e(x, { ind, subclases, nombreFuente, previo });
+  }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'clases.json'), `${JSON.stringify(clases)}\n`);
+  const sinTexto = clases.flatMap((c) => [...(c.rasgos ?? []), ...(c.subclases ?? []).flatMap((s) => s.rasgos)].filter((r) => !r.descripcion && !r.deSubclase).map((r) => `${c.ingles}: ${r.nombre}`));
+  console.log(`\nClases escritas: ${clases.length}, con ${clases.reduce((n, c) => n + (c.subclases?.length ?? 0), 0)} subclases`);
+  for (const c of clases) console.log(`  ${c.version} ${c.nombre.padEnd(10)} d${c.dadoGolpe} subclase a nivel ${c.nivelSubclase} · ${c.subclases?.length} subclases · ${c.rasgos?.length} rasgos · columnas: ${c.columnas?.join(', ')}`);
+  console.log(`  Rasgos sin texto: ${sinTexto.length ? sinTexto.join(', ') : 'ninguno'}`);
 }

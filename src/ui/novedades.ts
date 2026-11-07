@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07h',
+    titulo: 'Las clases, con todos sus rasgos y sus subclases',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El compendio tiene las 13 clases de 2014 y las 13 de 2024. Cada una enseña sus competencias, las habilidades que elige, a qué nivel coge subclase, cómo lanza conjuros y lo que se elige por el camino (estilo de combate, invocaciones, metamagia…).' },
+      { tipo: 'nuevo', texto: 'Dentro de cada clase, tres apartados: Rasgos (todos los de cada nivel, se despliegan para leerlos), Tabla (nivel, competencia, rasgos y sus columnas: furias, ataque furtivo, espacios de conjuro…) y Subclases, con las 194 subclases oficiales y sus rasgos por nivel.' },
+      { tipo: 'arreglo', texto: 'El artífice escrito con tilde («Artífice») ya se reconoce como artífice: cuenta sus espacios de conjuro y su dado de golpe.' },
+    ],
+  },
+  {
     id: '2026-11-07g',
     titulo: 'Todas las razas y especies oficiales',
     cambios: [

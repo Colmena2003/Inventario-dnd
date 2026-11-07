@@ -138,7 +138,7 @@ const CLASES: [RegExp, DatosClase][] = [
   [/^monj/i, { salvaciones: ['fue', 'des'], dadoGolpe: 8, sinArmadura: 'sab' }],
   [/^palad/i, { salvaciones: ['sab', 'car'], dadoGolpe: 10, conjuros: 'car' }],
   [/^p[ií]car/i, { salvaciones: ['des', 'int'], dadoGolpe: 8 }],
-  [/^artific/i, { salvaciones: ['con', 'int'], dadoGolpe: 8, conjuros: 'int' }],
+  [/^art[ií]fic/i, { salvaciones: ['con', 'int'], dadoGolpe: 8, conjuros: 'int' }],
 ];
 
 export const datosClase = (nombre: string): DatosClase | undefined => CLASES.find(([re]) => re.test(nombre.trim()))?.[1];

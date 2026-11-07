@@ -16,7 +16,7 @@ type Lanzador = 'completo' | 'medio' | 'artifice' | 'pacto';
 const CLASES: [RegExp, Lanzador][] = [
   [/^(bard|cl[eé]rig|druid|hechicer|mag[oa])/i, 'completo'],
   [/^(palad|explorador|guardabosque)/i, 'medio'],
-  [/^artific/i, 'artifice'],
+  [/^art[ií]fic/i, 'artifice'],
   [/^(brujo|bruja)/i, 'pacto'],
 ];
 
@@ -104,12 +104,12 @@ const PREPARADOS_2024: [RegExp, number[]][] = [
   [/^(bard|cl[eé]rig|druid)/i, [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22]],
   [/^hechicer/i, [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22]],
   [/^mag[oa]/i, [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25]],
-  [/^(palad|explorador|guardabosque|artific)/i, [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15]],
+  [/^(palad|explorador|guardabosque|art[ií]fic)/i, [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15]],
   [/^(brujo|bruja)/i, [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15]],
 ];
 
 /** [5e] Cuánto de su nivel cuenta para preparar: el resto de lanzadores conoce sus conjuros y no los prepara. */
-const PREPARAN_2014: [RegExp, number][] = [[/^(cl[eé]rig|druid|mag[oa])/i, 1], [/^(palad|artific)/i, 0.5]];
+const PREPARAN_2014: [RegExp, number][] = [[/^(cl[eé]rig|druid|mag[oa])/i, 1], [/^(palad|art[ií]fic)/i, 0.5]];
 
 /**
  * Cuántos conjuros puede tener preparados, sumando sus clases, o null si no prepara (un bardo de 2014: sus

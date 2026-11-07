@@ -32,7 +32,7 @@ describe('datos del compendio', () => {
   it('tiene lo que se espera', () => {
     expect(armas.length).toBe(31);
     expect(armaduras.length).toBe(14);
-    expect(clases.length).toBe(12);
+    expect(clases.length).toBe(26);
     expect(dotes.length).toBeGreaterThanOrEqual(300);
     expect(razas.length).toBeGreaterThanOrEqual(180);
     expect(hechizos.length).toBeGreaterThan(900);
@@ -78,6 +78,28 @@ describe('datos del compendio', () => {
     expect(elfo.modificadores).toContainEqual({ objetivo: 'sentido:oscuridad', valor: 60, fijar: true });
     expect(rs.find((x) => x.nombre === 'Half-Elf')?.eleccion?.puntos).toBe(2);
     expect(rs.find((x) => x.nombre === 'Dwarf' && x.version === '2024')?.modificadores).toContainEqual({ objetivo: 'pvNivel', valor: 1 });
+  });
+
+  it('cada clase trae sus rasgos por nivel, su tabla y sus subclases dentro', () => {
+    const cs = clases as unknown as Extract<EntradaCompendio, { categoria: 'clase' }>[];
+    expect(cs.filter((x) => x.version === '2014')).toHaveLength(13);
+    expect(cs.filter((x) => x.version === '2024')).toHaveLength(13);
+    for (const x of cs) {
+      expect(x.tabla, x.nombre).toHaveLength(20);
+      expect(x.rasgos?.length, x.nombre).toBeGreaterThan(10);
+      expect(x.rasgos?.every((r) => r.descripcion), x.nombre).toBe(true);
+      expect(x.subclases?.length, x.nombre).toBeGreaterThanOrEqual(4);
+      expect(x.nivelSubclase, x.nombre).toBeTruthy();
+      expect(x.subclases?.every((s) => s.version === x.version && s.rasgos.length > 0), x.nombre).toBe(true);
+      expect(x.rasgos?.filter((r) => r.mejora).length, x.nombre).toBeGreaterThanOrEqual(5);
+    }
+    // En 2024 todas eligen subclase a nivel 3; en 2014 el clérigo, el brujo y el hechicero, a nivel 1
+    expect(cs.filter((x) => x.version === '2024').every((x) => x.nivelSubclase === 3)).toBe(true);
+    expect(cs.find((x) => x.ingles === 'Cleric' && x.version === '2014')?.nivelSubclase).toBe(1);
+    expect(cs.find((x) => x.ingles === 'Wizard' && x.version === '2014')?.nivelSubclase).toBe(2);
+    expect(cs.find((x) => x.ingles === 'Rogue' && x.version === '2014')?.competencias?.habilidades.elige).toBe(4);
+    expect(cs.find((x) => x.ingles === 'Fighter' && x.version === '2024')?.elecciones?.[0].nombre).toBe('Fighting Style');
+    expect(cs.find((x) => x.ingles === 'Barbarian' && x.version === '2014')?.id).toBe('clase:barbarian');
   });
 
   it('los conjuros de bg3.wiki que siguen existiendo conservan su id', () => {
