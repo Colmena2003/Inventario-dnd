@@ -472,7 +472,7 @@
   "wiki": "https://5e.tools/spells.html#alter%20self_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -484,9 +484,9 @@
    "nivel": 2,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -497,7 +497,19 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "efecto": {
+    "nombre": "Alter Self",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Cambias de forma: adaptación acuática (nadar y respirar bajo el agua), otro aspecto o armas naturales mágicas de 1d6"
+     }
+    ]
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -517,7 +529,7 @@
   "wiki": "https://5e.tools/spells.html#alter%20self_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -529,9 +541,9 @@
    "nivel": 2,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -542,7 +554,19 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "efecto": {
+    "nombre": "Alter Self",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Cambias de forma: adaptación acuática (nadar y respirar bajo el agua), otro aspecto o armas naturales mágicas de 1d6"
+     }
+    ]
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -705,7 +729,7 @@
   "wiki": "https://5e.tools/spells.html#animal%20messenger_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -728,7 +752,19 @@
     "material": "a morsel of food"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Animal Messenger",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 86400
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Una bestia diminuta lleva tu mensaje de hasta 25 palabras al lugar que digas"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -741,7 +777,7 @@
   "wiki": "https://5e.tools/spells.html#animal%20messenger_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -752,9 +788,9 @@
   "conjuro": {
    "nivel": 2,
    "escuela": "Encantamiento",
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "punto",
     "base": 1
    },
    "duracion": {
@@ -768,14 +804,21 @@
     "material": "a morsel of food"
    },
    "ritual": true,
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "efecto": {
+    "nombre": "Animal Messenger",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 86400
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Una bestia diminuta lleva tu mensaje de hasta 25 palabras al lugar que digas"
+     }
+    ]
+   }
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "car",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:animal-shapes",
@@ -1537,14 +1580,14 @@
    "escuela": "Abjuración",
    "tipo": "curacion",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Gasta hasta 2 dados de golpe: recuperas lo que saquen más tu modificador de lanzamiento (uno más por nivel extra)"
   },
   "mecanica": "texto"
  },
@@ -1869,7 +1912,7 @@
   "wiki": "https://5e.tools/spells.html#augury_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -1892,7 +1935,7 @@
     "material": "specially marked sticks, bones, or similar tokens worth at least 25 gp"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Un presagio sobre lo que harás en los próximos 30 minutos: bien, mal, bien y mal, o nada"
   },
   "mecanica": "texto"
  },
@@ -1905,7 +1948,7 @@
   "wiki": "https://5e.tools/spells.html#augury_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -1928,7 +1971,7 @@
     "material": "specially marked sticks, bones, cards, or other divinatory tokens worth 25+ GP"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Un presagio sobre lo que harás en los próximos 30 minutos: bien, mal, bien y mal, o nada"
   },
   "mecanica": "texto"
  },
@@ -2128,7 +2171,7 @@
   "wiki": "https://5e.tools/spells.html#aura%20of%20vitality_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (radio de 30 pies)",
   "clases": [
@@ -2152,9 +2195,28 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "En tus turnos siguientes, repite la curación de 2d6 como acción adicional",
+   "efecto": {
+    "nombre": "Aura of Vitality",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Aura de 30 pies: como acción adicional, cura 2d6 a una criatura"
+     }
+    ]
+   }
   },
-  "mecanica": "texto"
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "curacion",
+    "formula": "2d6"
+   }
+  ]
  },
  {
   "id": "conjuro:aura-of-vitality-2024",
@@ -2165,7 +2227,7 @@
   "wiki": "https://5e.tools/spells.html#aura%20of%20vitality_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (emanación de 30 pies)",
   "clases": [
@@ -2189,9 +2251,28 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "En tus turnos siguientes, repite la curación de 2d6 como acción adicional",
+   "efecto": {
+    "nombre": "Aura of Vitality",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Aura de 30 pies: como acción adicional, cura 2d6 a una criatura"
+     }
+    ]
+   }
   },
-  "mecanica": "texto"
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "curacion",
+    "formula": "2d6"
+   }
+  ]
  },
  {
   "id": "conjuro:awaken",
@@ -2887,7 +2968,7 @@
   "wiki": "https://5e.tools/spells.html#beast%20sense_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -2900,7 +2981,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -2911,7 +2992,19 @@
     "s": true
    },
    "ritual": true,
-   "pendiente": "Puede dejar cegado, ensordecido: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Beast Sense",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Ves y oyes a través de una bestia voluntaria que tocas"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -2924,7 +3017,7 @@
   "wiki": "https://5e.tools/spells.html#beast%20sense_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -2937,7 +3030,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -2948,7 +3041,19 @@
     "s": true
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Beast Sense",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Ves y oyes a través de una bestia voluntaria que tocas"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -5528,7 +5633,7 @@
   "wiki": "https://5e.tools/spells.html#clairvoyance_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "10 minutos · Nivel 3",
   "alcance": "1 milla",
   "clases": [
@@ -5543,7 +5648,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -5556,7 +5661,19 @@
     "m": true,
     "material": "a focus worth at least 100 gp, either a jeweled horn for hearing or a glass eye for seeing"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Clairvoyance",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Un sensor invisible a hasta 1 milla: ves u oyes a través de él"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -5569,7 +5686,7 @@
   "wiki": "https://5e.tools/spells.html#clairvoyance_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "10 minutos · Nivel 3",
   "alcance": "1 milla",
   "clases": [
@@ -5584,7 +5701,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -5597,7 +5714,19 @@
     "m": true,
     "material": "a focus worth 100+ GP, either a jeweled horn for hearing or a glass eye for seeing"
    },
-   "pendiente": "Puede dejar invisible: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Clairvoyance",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Un sensor invisible a hasta 1 milla: ves u oyes a través de él"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -7642,7 +7771,7 @@
   "wiki": "https://5e.tools/spells.html#continual%20flame_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -7656,7 +7785,7 @@
    "escuela": "Evocación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -7665,7 +7794,7 @@
     "m": true,
     "material": "ruby dust worth 50 gp, which the spell consumes"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Una llama permanente que alumbra como una antorcha y no quema"
   },
   "mecanica": "texto"
  },
@@ -7678,7 +7807,7 @@
   "wiki": "https://5e.tools/spells.html#continual%20flame_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -7692,7 +7821,7 @@
    "escuela": "Evocación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -7701,7 +7830,7 @@
     "m": true,
     "material": "ruby dust worth 50+ GP, which the spell consumes"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Una llama permanente que alumbra como una antorcha y no quema"
   },
   "mecanica": "texto"
  },
@@ -8185,7 +8314,7 @@
   "wiki": "https://5e.tools/spells.html#create%20food%20and%20water_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -8205,7 +8334,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Comida y agua para 15 humanoides o 5 monturas durante 24 horas"
   },
   "mecanica": "texto"
  },
@@ -8218,7 +8347,7 @@
   "wiki": "https://5e.tools/spells.html#create%20food%20and%20water_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -8238,7 +8367,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Comida y agua para 15 humanoides o 5 monturas durante 24 horas"
   },
   "mecanica": "texto"
  },
@@ -9081,7 +9210,7 @@
   "wiki": "https://5e.tools/spells.html#darkness_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/darkness.webp",
   "iconoArchivo": "conjuros/darkness.webp",
   "coste": "Acción · Nivel 2",
@@ -9095,7 +9224,7 @@
    "nivel": 2,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
     "tipo": "punto",
     "base": 1
@@ -9109,7 +9238,19 @@
     "m": true,
     "material": "bat fur and a drop of pitch or piece of coal"
    },
-   "pendiente": "Oscuridad mágica de 15 pies"
+   "efecto": {
+    "nombre": "Darkness",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Oscuridad mágica de 15 pies de radio: ni la visión en la oscuridad ve a través"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -9122,7 +9263,7 @@
   "wiki": "https://5e.tools/spells.html#darkness_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "60 pies",
   "clases": [
@@ -9134,7 +9275,7 @@
    "nivel": 2,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
     "tipo": "punto",
     "base": 1
@@ -9148,7 +9289,19 @@
     "m": true,
     "material": "bat fur and a piece of coal"
    },
-   "pendiente": "Oscuridad mágica de 15 pies"
+   "efecto": {
+    "nombre": "Darkness",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Oscuridad mágica de 15 pies de radio: ni la visión en la oscuridad ve a través"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -10747,7 +10900,7 @@
   "wiki": "https://5e.tools/spells.html#dispel%20magic_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "120 pies",
   "clases": [
@@ -10772,7 +10925,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Acaba los conjuros de nivel 3 o menos del objetivo (o del nivel del espacio usado); los mayores, prueba con CD 10 + su nivel"
   },
   "mecanica": "texto"
  },
@@ -10785,7 +10938,7 @@
   "wiki": "https://5e.tools/spells.html#dispel%20magic_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "120 pies",
   "clases": [
@@ -10811,7 +10964,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Acaba los conjuros de nivel 3 o menos del objetivo (o del nivel del espacio usado); los mayores, prueba con CD 10 + su nivel"
   },
   "mecanica": "texto"
  },
@@ -14828,7 +14981,7 @@
   "wiki": "https://5e.tools/spells.html#find%20steed_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "10 minutos · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -14846,7 +14999,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un espíritu leal toma forma de montura y te sirve; lo puedes volver a llamar"
   },
   "mecanica": "texto"
  },
@@ -14859,7 +15012,7 @@
   "wiki": "https://5e.tools/spells.html#find%20steed_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -14877,7 +15030,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar incapacitado. Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un espíritu leal toma forma de montura y te sirve; lo puedes volver a llamar"
   },
   "mecanica": "texto"
  },
@@ -14970,7 +15123,7 @@
   "wiki": "https://5e.tools/spells.html#find%20traps_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "120 pies",
   "clases": [
@@ -14983,14 +15136,14 @@
    "escuela": "Adivinación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Sientes si hay trampas a la vista a 120 pies, pero no dónde"
   },
   "mecanica": "texto"
  },
@@ -15003,7 +15156,7 @@
   "wiki": "https://5e.tools/spells.html#find%20traps_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "120 pies",
   "clases": [
@@ -15016,14 +15169,14 @@
    "escuela": "Adivinación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Sientes si hay trampas a la vista a 120 pies, pero no dónde"
   },
   "mecanica": "texto"
  },
@@ -16063,7 +16216,7 @@
   "wiki": "https://5e.tools/spells.html#fly_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -16076,10 +16229,13 @@
    "nivel": 3,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
-    "base": 1
+    "base": 1,
+    "escala": {
+     "suma": 1
+    }
    },
    "duracion": {
     "tipo": "tiempo",
@@ -16091,7 +16247,20 @@
     "m": true,
     "material": "a wing feather from any bird"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Fly",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "vel:volar",
+      "valor": 60,
+      "fijar": true
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -16104,7 +16273,7 @@
   "wiki": "https://5e.tools/spells.html#fly_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -16117,10 +16286,13 @@
    "nivel": 3,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
-    "base": 1
+    "base": 1,
+    "escala": {
+     "suma": 1
+    }
    },
    "duracion": {
     "tipo": "tiempo",
@@ -16132,7 +16304,20 @@
     "m": true,
     "material": "a feather"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Fly",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "vel:volar",
+      "valor": 60,
+      "fijar": true
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -17246,7 +17431,7 @@
   "wiki": "https://5e.tools/spells.html#gentle%20repose_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -17259,7 +17444,7 @@
    "escuela": "Nigromancia",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "punto",
     "base": 1
    },
    "componentes": {
@@ -17269,7 +17454,7 @@
     "material": "a pinch of salt and one copper piece placed on each of the corpse's eyes, which must remain there for the duration"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Un cadáver no se descompone ni puede alzarse como muerto viviente durante 10 días"
   },
   "mecanica": "texto"
  },
@@ -17282,7 +17467,7 @@
   "wiki": "https://5e.tools/spells.html#gentle%20repose_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -17295,7 +17480,7 @@
    "escuela": "Nigromancia",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "punto",
     "base": 1
    },
    "componentes": {
@@ -17305,7 +17490,7 @@
     "material": "2 Copper Pieces, which the spell consumes"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Un cadáver no se descompone ni puede alzarse como muerto viviente durante 10 días"
   },
   "mecanica": "texto"
  },
@@ -22944,7 +23129,7 @@
   "wiki": "https://5e.tools/spells.html#leomund's%20tiny%20hut_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 3",
   "alcance": "Personal (semiesfera de 10 pies)",
   "clases": [
@@ -22956,7 +23141,7 @@
    "escuela": "Evocación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -22966,7 +23151,19 @@
     "material": "a small crystal bead"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Leomund's Tiny Hut",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 28800
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Cúpula de 10 pies que no deja pasar criaturas, conjuros ni el tiempo de fuera; sales si sales tú"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -22979,7 +23176,7 @@
   "wiki": "https://5e.tools/spells.html#leomund's%20tiny%20hut_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 3",
   "alcance": "Personal (emanación de 10 pies)",
   "clases": [
@@ -22991,7 +23188,7 @@
    "escuela": "Evocación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -23001,7 +23198,19 @@
     "material": "a crystal bead"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Leomund's Tiny Hut",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 28800
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Cúpula de 10 pies que no deja pasar criaturas, conjuros ni el tiempo de fuera; sales si sales tú"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -23629,7 +23838,7 @@
   "wiki": "https://5e.tools/spells.html#locate%20animals%20or%20plants_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -23652,7 +23861,7 @@
     "material": "a bit of fur from a bloodhound"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Sabes la dirección y distancia de la bestia o planta más cercana del tipo que nombres (5 millas)"
   },
   "mecanica": "texto"
  },
@@ -23665,7 +23874,7 @@
   "wiki": "https://5e.tools/spells.html#locate%20animals%20or%20plants_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -23688,7 +23897,7 @@
     "material": "fur from a bloodhound"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Sabes la dirección y distancia de la bestia o planta más cercana del tipo que nombres (5 millas)"
   },
   "mecanica": "texto"
  },
@@ -23787,7 +23996,7 @@
   "wiki": "https://5e.tools/spells.html#locate%20object_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -23817,7 +24026,19 @@
     "m": true,
     "material": "a forked twig"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Locate Object",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Sientes la dirección de un objeto que conoces a 1.000 pies"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -23830,7 +24051,7 @@
   "wiki": "https://5e.tools/spells.html#locate%20object_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Personal",
   "clases": [
@@ -23860,7 +24081,19 @@
     "m": true,
     "material": "a forked twig"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Locate Object",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Sientes la dirección de un objeto que conoces a 1.000 pies"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -24298,7 +24531,7 @@
     "m": true,
     "material": "holy water or powdered silver and iron worth at least 100 gp, which the spell consumes"
    },
-   "pendiente": "Puede dejar hechizado, asustado: los detalles, en el texto"
+   "pendiente": "Cilindro de 10 pies: el tipo elegido (celestial, elemental, feérico, infernal o muerto viviente) no entra ni hechiza, asusta o posee a nadie dentro"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -24343,7 +24576,7 @@
     "m": true,
     "material": "salt and powdered silver worth 100+ GP, which the spell consumes"
    },
-   "pendiente": "Puede dejar hechizado, asustado: los detalles, en el texto"
+   "pendiente": "Cilindro de 10 pies: el tipo elegido (celestial, elemental, feérico, infernal o muerto viviente) no entra ni hechiza, asusta o posee a nadie dentro"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -24529,7 +24762,7 @@
   "wiki": "https://5e.tools/spells.html#magic%20mouth_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -24552,7 +24785,7 @@
     "material": "a small bit of honeycomb and jade dust worth at least 10 gp, which the spell consumes"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Un objeto repite un mensaje de hasta 25 palabras cuando se cumple la condición que fijes"
   },
   "mecanica": "texto"
  },
@@ -24565,7 +24798,7 @@
   "wiki": "https://5e.tools/spells.html#magic%20mouth_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 2",
   "alcance": "30 pies",
   "clases": [
@@ -24588,7 +24821,7 @@
     "material": "jade dust worth 10+ GP, which the spell consumes"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Un objeto repite un mensaje de hasta 25 palabras cuando se cumple la condición que fijes"
   },
   "mecanica": "texto"
  },
@@ -24828,7 +25061,7 @@
   "wiki": "https://5e.tools/spells.html#major%20image_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "120 pies",
   "clases": [
@@ -24856,7 +25089,19 @@
     "m": true,
     "material": "a bit of fleece"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Major Image",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Imagen de hasta un cubo de 20 pies con sonido, olor y temperatura; la mueves con una acción"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -24869,7 +25114,7 @@
   "wiki": "https://5e.tools/spells.html#major%20image_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "120 pies",
   "clases": [
@@ -24897,7 +25142,19 @@
     "m": true,
     "material": "a bit of fleece"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Major Image",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Imagen de hasta un cubo de 20 pies con sonido, olor y temperatura; la mueves con una acción"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -25387,7 +25644,7 @@
   "wiki": "https://5e.tools/spells.html#meld%20into%20stone_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -25398,9 +25655,9 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Transmutación",
-   "tipo": "dano",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -25408,7 +25665,19 @@
     "s": true
    },
    "ritual": true,
-   "pendiente": "Puede dejar derribado: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Meld into Stone",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 28800
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Te fundes con la piedra; si la dañan recibes 6d6 de contundente, y 50 si la destruyen"
+     }
+    ]
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -25428,7 +25697,7 @@
   "wiki": "https://5e.tools/spells.html#meld%20into%20stone_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -25439,9 +25708,9 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Transmutación",
-   "tipo": "dano",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -25449,7 +25718,19 @@
     "s": true
    },
    "ritual": true,
-   "pendiente": "Puede dejar derribado: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Meld into Stone",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 28800
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Te fundes con la piedra; si la dañan recibes 6d6 de contundente, y 50 si la destruyen"
+     }
+    ]
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -26181,7 +26462,7 @@
    "componentes": {
     "s": true
    },
-   "pendiente": "Puede dejar invisible: los detalles, en el texto"
+   "pendiente": "Mientras dure, sabes dónde está y no puede esconderse de ti"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -27453,7 +27734,7 @@
   "wiki": "https://5e.tools/spells.html#nondetection_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -27464,7 +27745,7 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Abjuración",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -27475,7 +27756,19 @@
     "m": true,
     "material": "a pinch of diamond dust worth 25 gp sprinkled over the target, which the spell consumes"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Nondetection",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 28800
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "No se le puede localizar ni ver con magia de adivinación"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -27488,7 +27781,7 @@
   "wiki": "https://5e.tools/spells.html#nondetection_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -27499,7 +27792,7 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Abjuración",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -27510,7 +27803,19 @@
     "m": true,
     "material": "a pinch of diamond dust worth 25+ GP, which the spell consumes"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Nondetection",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 28800
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "No se le puede localizar ni ver con magia de adivinación"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -27523,7 +27828,7 @@
   "wiki": "https://5e.tools/spells.html#nystul's%20magic%20aura_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -27543,7 +27848,19 @@
     "m": true,
     "material": "a small square of silk"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Nystul's Magic Aura",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 86400
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Un objeto o una criatura parece no mágico, o de otro tipo, ante la magia de adivinación"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -27556,7 +27873,7 @@
   "wiki": "https://5e.tools/spells.html#nystul's%20magic%20aura_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -27576,7 +27893,19 @@
     "m": true,
     "material": "a small square of silk"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Nystul's Magic Aura",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 86400
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Un objeto o una criatura parece no mágico, o de otro tipo, ante la magia de adivinación"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -28230,7 +28559,7 @@
   "wiki": "https://5e.tools/spells.html#phantom%20steed_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -28249,7 +28578,7 @@
     "s": true
    },
    "ritual": true,
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un caballo casi real de velocidad 100 pies, durante 1 hora"
   },
   "mecanica": "texto"
  },
@@ -28262,7 +28591,7 @@
   "wiki": "https://5e.tools/spells.html#phantom%20steed_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "1 minuto · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -28281,7 +28610,7 @@
     "s": true
    },
    "ritual": true,
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un caballo casi real de velocidad 100 pies, durante 1 hora"
   },
   "mecanica": "texto"
  },
@@ -31564,7 +31893,7 @@
   "wiki": "https://5e.tools/spells.html#rope%20trick_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -31576,7 +31905,7 @@
    "escuela": "Transmutación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -31585,7 +31914,19 @@
     "m": true,
     "material": "powdered corn extract and a twisted loop of parchment"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Rope Trick",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Un espacio extradimensional en lo alto de una cuerda: caben 8 y desde fuera no se ve"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -31598,7 +31939,7 @@
   "wiki": "https://5e.tools/spells.html#rope%20trick_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -31610,7 +31951,7 @@
    "escuela": "Transmutación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -31619,7 +31960,19 @@
     "m": true,
     "material": "a segment of rope"
    },
-   "pendiente": "Puede dejar invisible: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Rope Trick",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Un espacio extradimensional en lo alto de una cuerda: caben 8 y desde fuera no se ve"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -32369,7 +32722,7 @@
   "wiki": "https://5e.tools/spells.html#sending_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Ilimitado",
   "clases": [
@@ -32382,7 +32735,7 @@
    "escuela": "Evocación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -32391,7 +32744,7 @@
     "m": true,
     "material": "a short piece of fine copper wire"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Mandas un mensaje de 25 palabras a una criatura que conozcas, esté donde esté, y puede responderte"
   },
   "mecanica": "texto"
  },
@@ -32404,7 +32757,7 @@
   "wiki": "https://5e.tools/spells.html#sending_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Ilimitado",
   "clases": [
@@ -32417,7 +32770,7 @@
    "escuela": "Adivinación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -32426,7 +32779,7 @@
     "m": true,
     "material": "a copper wire"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Mandas un mensaje de 25 palabras a una criatura que conozcas, esté donde esté, y puede responderte"
   },
   "mecanica": "texto"
  },
@@ -33138,7 +33491,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar invisible. Da ventaja o desventaja: los detalles, en el texto"
+   "pendiente": "Tras impactar, brilla: no puede ser invisible y los ataques contra él tienen ventaja"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -33302,7 +33655,7 @@
   "wiki": "https://5e.tools/spells.html#silence_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/silence.webp",
   "iconoArchivo": "conjuros/silence.webp",
   "coste": "Acción · Nivel 2",
@@ -33316,7 +33669,7 @@
    "nivel": 2,
    "escuela": "Ilusión",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
     "tipo": "punto",
     "base": 1
@@ -33330,7 +33683,19 @@
     "s": true
    },
    "ritual": true,
-   "pendiente": "Nadie oye ni lanza conjuros con voz dentro"
+   "efecto": {
+    "nombre": "Silence",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Esfera de 20 pies sin sonido: nadie oye ni lanza conjuros con componente verbal dentro"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -33343,7 +33708,7 @@
   "wiki": "https://5e.tools/spells.html#silence_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "120 pies",
   "clases": [
@@ -33355,7 +33720,7 @@
    "nivel": 2,
    "escuela": "Ilusión",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
     "tipo": "punto",
     "base": 1
@@ -33369,7 +33734,19 @@
     "s": true
    },
    "ritual": true,
-   "pendiente": "Nadie oye ni lanza conjuros con voz dentro"
+   "efecto": {
+    "nombre": "Silence",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Esfera de 20 pies sin sonido: nadie oye ni lanza conjuros con componente verbal dentro"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -34420,7 +34797,7 @@
   "wiki": "https://5e.tools/spells.html#speak%20with%20plants_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (radio de 30 pies)",
   "clases": [
@@ -34433,14 +34810,26 @@
    "escuela": "Transmutación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar apresado: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Speak with Plants",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Hablas con las plantas de 30 pies; puedes abrir paso entre la maleza"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -34453,7 +34842,7 @@
   "wiki": "https://5e.tools/spells.html#speak%20with%20plants_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Personal (emanación de 30 pies)",
   "clases": [
@@ -34466,14 +34855,26 @@
    "escuela": "Transmutación",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
    },
-   "pendiente": "Crea terreno difícil: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Speak with Plants",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Hablas con las plantas de 30 pies; puedes abrir paso entre la maleza"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -34578,7 +34979,7 @@
   "wiki": "https://5e.tools/spells.html#spider%20climb_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -34591,7 +34992,7 @@
    "nivel": 2,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -34606,7 +35007,19 @@
     "m": true,
     "material": "a drop of bitumen and a spider"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Spider Climb",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Trepa por paredes y techos con las manos libres; velocidad de trepar igual a la de andar"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -34619,7 +35032,7 @@
   "wiki": "https://5e.tools/spells.html#spider%20climb_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "Toque",
   "clases": [
@@ -34632,7 +35045,7 @@
    "nivel": 2,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -34647,7 +35060,19 @@
     "m": true,
     "material": "a drop of bitumen and a spider"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Spider Climb",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Trepa por paredes y techos con las manos libres; velocidad de trepar igual a la de andar"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -35902,7 +36327,7 @@
     "m": true,
     "material": "a snake's tongue and either a bit of honeycomb or a drop of sweet oil"
    },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   "pendiente": "Hechizado: cumple una sugerencia razonable de hasta 25 palabras"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -35947,7 +36372,7 @@
     "m": true,
     "material": "a drop of honey"
    },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   "pendiente": "Hechizado: cumple una sugerencia razonable de hasta 25 palabras"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -36043,7 +36468,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20beast_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "90 pies",
   "clases": [
@@ -36069,7 +36494,7 @@
     "m": true,
     "material": "a feather, tuft of fur, and fish tail inside a gilded acorn worth at least 200 gp"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto"
   },
   "mecanica": "texto"
  },
@@ -36082,7 +36507,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20beast_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 2",
   "alcance": "90 pies",
   "clases": [
@@ -36108,7 +36533,7 @@
     "m": true,
     "material": "a feather, tuft of fur, and fish tail inside a gilded acorn worth 200+ GP"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto"
   },
   "mecanica": "texto"
  },
@@ -36478,7 +36903,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fey_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "90 pies",
   "clases": [
@@ -36506,7 +36931,7 @@
     "m": true,
     "material": "a gilded flower worth at least 300 gp"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto"
   },
   "mecanica": "texto"
  },
@@ -36519,7 +36944,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fey_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "90 pies",
   "clases": [
@@ -36547,7 +36972,7 @@
     "m": true,
     "material": "a gilded flower worth 300+ GP"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto"
   },
   "mecanica": "texto"
  },
@@ -36799,7 +37224,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20undead_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "90 pies",
   "clases": [
@@ -36825,7 +37250,7 @@
     "m": true,
     "material": "a gilded skull worth at least 300 gp"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto"
   },
   "mecanica": "texto"
  },
@@ -36838,7 +37263,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20undead_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "90 pies",
   "clases": [
@@ -36864,7 +37289,7 @@
     "m": true,
     "material": "a gilded skull worth 300+ GP"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto"
   },
   "mecanica": "texto"
  },
@@ -39045,7 +39470,7 @@
   "wiki": "https://5e.tools/spells.html#tongues_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -39058,7 +39483,7 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Adivinación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -39068,7 +39493,19 @@
     "m": true,
     "material": "a small clay model of a ziggurat"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Tongues",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Entiende cualquier idioma hablado y todos le entienden"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -39081,7 +39518,7 @@
   "wiki": "https://5e.tools/spells.html#tongues_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "Toque",
   "clases": [
@@ -39094,7 +39531,7 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Adivinación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -39104,7 +39541,19 @@
     "m": true,
     "material": "a miniature ziggurat"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Tongues",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Entiende cualquier idioma hablado y todos le entienden"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -41219,7 +41668,7 @@
   "wiki": "https://5e.tools/spells.html#water%20breathing_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -41232,10 +41681,10 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Transmutación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 10
    },
    "componentes": {
     "v": true,
@@ -41244,7 +41693,19 @@
     "material": "a short reed or piece of straw"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Water Breathing",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 86400
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Respira bajo el agua"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -41257,7 +41718,7 @@
   "wiki": "https://5e.tools/spells.html#water%20breathing_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -41270,10 +41731,10 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Transmutación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 10
    },
    "componentes": {
     "v": true,
@@ -41282,7 +41743,19 @@
     "material": "a short reed"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Water Breathing",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 86400
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Respira bajo el agua"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -41295,7 +41768,7 @@
   "wiki": "https://5e.tools/spells.html#water%20walk_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -41308,10 +41781,10 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Transmutación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 10
    },
    "componentes": {
     "v": true,
@@ -41320,7 +41793,19 @@
     "material": "a piece of cork"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Water Walk",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Camina sobre cualquier líquido como si fuera suelo firme"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -41333,7 +41818,7 @@
   "wiki": "https://5e.tools/spells.html#water%20walk_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "coste": "Acción · Nivel 3",
   "alcance": "30 pies",
   "clases": [
@@ -41346,10 +41831,10 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Transmutación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 10
    },
    "componentes": {
     "v": true,
@@ -41358,7 +41843,19 @@
     "material": "a piece of cork"
    },
    "ritual": true,
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Water Walk",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Camina sobre cualquier líquido como si fuera suelo firme"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -41843,7 +42340,7 @@
     "m": true,
     "material": "a tiny fan and a feather of exotic origin"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Muro de viento: frena flechas, proyectiles corrientes, gases y criaturas voladoras pequeñas"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -41894,7 +42391,7 @@
     "m": true,
     "material": "a fan and a feather"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Muro de viento: frena flechas, proyectiles corrientes, gases y criaturas voladoras pequeñas"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -42667,7 +43164,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "pendiente": "Los que fallan no pueden mentir a sabiendas dentro de la esfera de 15 pies"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -42709,7 +43206,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "pendiente": "Los que fallan no pueden mentir a sabiendas dentro de la esfera de 15 pies"
   },
   "mecanica": "salvacion",
   "salvacion": {

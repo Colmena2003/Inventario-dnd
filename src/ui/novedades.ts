@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07c',
+    titulo: 'Conjuros de nivel 2 y 3 que se resuelven solos',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Fly da velocidad de vuelo de 60 pies a quien elijas (uno más por nivel extra), y Water Breathing, Water Walk, Tongues, Spider Climb y Nondetection dejan su efecto en los objetivos.' },
+      { tipo: 'nuevo', texto: 'Darkness, Silence, Major Image, Clairvoyance, Leomund\'s Tiny Hut, Rope Trick y el resto de conjuros de utilidad de nivel 2 y 3 llevan la cuenta del tiempo y la concentración en quien los lanza. Los instantáneos (Dispel Magic, Sending, Augury…) resumen en su tarjeta lo que hacen.' },
+      { tipo: 'cambio', texto: 'Suggestion, Magic Circle, Zone of Truth, Wind Wall, Shining Smite, Mind Spike y Aura of Vitality dicen en la tarjeta exactamente lo que queda para la mesa.' },
+    ],
+  },
+  {
     id: '2026-11-07b',
     titulo: 'Todo en pies y más conjuros que se resuelven solos',
     cambios: [

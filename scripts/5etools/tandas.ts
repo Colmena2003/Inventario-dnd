@@ -8,7 +8,7 @@
 
 import { PIEZAS, type FichaLanzamiento } from '../bg3/lanzamientos';
 
-const { min, horas, aliado, YO, ZONA, nota, enemigo, ef, util } = PIEZAS;
+const { min, horas, aliado, YO, ZONA, nota, enemigo, ef, util, zona, control, salva, NADA, dano } = PIEZAS;
 
 /** Un conjuro de utilidad que dura: el efecto en quien lo lanza lleva el tiempo y la concentración. */
 const activo = (duracion: ReturnType<typeof min>, texto: string, objetivos = YO): FichaLanzamiento => ({
@@ -47,4 +47,50 @@ export const TANDAS: Record<string, FichaLanzamiento> = {
   'Speak with Animals': activo(min(10), 'Entiendes a las bestias y puedes hablar con ellas'),
   "Tenser's Floating Disk": activo(horas(1), 'Disco de 3 pies que carga hasta 500 libras y te sigue'),
   'Unseen Servant': activo(horas(1), 'Un sirviente invisible hace tareas sencillas; le das órdenes con una acción adicional'),
+
+  // ── Tanda 2: niveles 2 y 3 de los manuales ──
+  'Alter Self': activo(horas(1), 'Cambias de forma: adaptación acuática (nadar y respirar bajo el agua), otro aspecto o armas naturales mágicas de 1d6'),
+  'Animal Messenger': activo(horas(24), 'Una bestia diminuta lleva tu mensaje de hasta 25 palabras al lugar que digas', ZONA),
+  'Arcane Vigor': { tipo: 'curacion', objetivos: YO, salvacion: null, pendiente: 'Gasta hasta 2 dados de golpe: recuperas lo que saquen más tu modificador de lanzamiento (uno más por nivel extra)' },
+  Augury: util('Un presagio sobre lo que harás en los próximos 30 minutos: bien, mal, bien y mal, o nada'),
+  'Aura of Vitality': {
+    tipo: 'curacion', objetivos: aliado(), tiradas: [{ tipo: 'curacion', formula: '2d6' }], salvacion: null, efecto: ef(min(1), nota('Aura de 30 pies: como acción adicional, cura 2d6 a una criatura')),
+    pendiente: 'En tus turnos siguientes, repite la curación de 2d6 como acción adicional',
+  },
+  'Beast Sense': activo(horas(1), 'Ves y oyes a través de una bestia voluntaria que tocas'),
+  Clairvoyance: activo(min(10), 'Un sensor invisible a hasta 1 milla: ves u oyes a través de él'),
+  'Continual Flame': util('Una llama permanente que alumbra como una antorcha y no quema'),
+  'Create Food and Water': util('Comida y agua para 15 humanoides o 5 monturas durante 24 horas', ZONA),
+  Darkness: activo(min(10), 'Oscuridad mágica de 15 pies de radio: ni la visión en la oscuridad ve a través', ZONA),
+  'Dispel Magic': util('Acaba los conjuros de nivel 3 o menos del objetivo (o del nivel del espacio usado); los mayores, prueba con CD 10 + su nivel', ZONA),
+  'Find Steed': util('Un espíritu leal toma forma de montura y te sirve; lo puedes volver a llamar', ZONA),
+  'Find Traps': util('Sientes si hay trampas a la vista a 120 pies, pero no dónde'),
+  Fly: { tipo: 'mejora', objetivos: aliado(1, PIEZAS.sube1), efecto: ef(min(10), { objetivo: 'vel:volar', valor: 60, fijar: true }) },
+  'Gentle Repose': util('Un cadáver no se descompone ni puede alzarse como muerto viviente durante 10 días', ZONA),
+  "Leomund's Tiny Hut": activo(horas(8), 'Cúpula de 10 pies que no deja pasar criaturas, conjuros ni el tiempo de fuera; sales si sales tú'),
+  'Locate Animals or Plants': util('Sabes la dirección y distancia de la bestia o planta más cercana del tipo que nombres (5 millas)'),
+  'Locate Object': activo(min(10), 'Sientes la dirección de un objeto que conoces a 1.000 pies'),
+  'Magic Circle': zona(horas(1), 'Cilindro de 10 pies: el tipo elegido (celestial, elemental, feérico, infernal o muerto viviente) no entra ni hechiza, asusta o posee a nadie dentro', salva('car', NADA)),
+  'Magic Mouth': util('Un objeto repite un mensaje de hasta 25 palabras cuando se cumple la condición que fijes', ZONA),
+  'Major Image': activo(min(10), 'Imagen de hasta un cubo de 20 pies con sonido, olor y temperatura; la mueves con una acción', ZONA),
+  'Meld into Stone': activo(horas(8), 'Te fundes con la piedra; si la dañan recibes 6d6 de contundente, y 50 si la destruyen'),
+  'Mind Spike@2024': { tipo: 'dano', objetivos: enemigo(), pendiente: 'Mientras dure, sabes dónde está y no puede esconderse de ti' },
+  Nondetection: { tipo: 'mejora', objetivos: aliado(), efecto: ef(horas(8), nota('No se le puede localizar ni ver con magia de adivinación')) },
+  "Nystul's Magic Aura": activo(horas(24), 'Un objeto o una criatura parece no mágico, o de otro tipo, ante la magia de adivinación', aliado()),
+  'Phantom Steed': util('Un caballo casi real de velocidad 100 pies, durante 1 hora', ZONA),
+  'Rope Trick': activo(horas(1), 'Un espacio extradimensional en lo alto de una cuerda: caben 8 y desde fuera no se ve'),
+  Sending: util('Mandas un mensaje de 25 palabras a una criatura que conozcas, esté donde esté, y puede responderte'),
+  'Shining Smite': { tipo: 'dano', objetivos: enemigo(), tiradas: [dano('2d6', 'radiante')], salvacion: null, pendiente: 'Tras impactar, brilla: no puede ser invisible y los ataques contra él tienen ventaja' },
+  Silence: activo(min(10), 'Esfera de 20 pies sin sonido: nadie oye ni lanza conjuros con componente verbal dentro', ZONA),
+  'Speak with Plants': activo(min(10), 'Hablas con las plantas de 30 pies; puedes abrir paso entre la maleza'),
+  'Spider Climb': { tipo: 'mejora', objetivos: aliado(), efecto: ef(horas(1), nota('Trepa por paredes y techos con las manos libres; velocidad de trepar igual a la de andar')) },
+  Suggestion: control('sab', 1, undefined, horas(8), 'Hechizado: cumple una sugerencia razonable de hasta 25 palabras'),
+  'Summon Beast': util('Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto', ZONA),
+  'Summon Fey': util('Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto', ZONA),
+  'Summon Undead': util('Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto', ZONA),
+  Tongues: { tipo: 'mejora', objetivos: aliado(), efecto: ef(horas(1), nota('Entiende cualquier idioma hablado y todos le entienden')) },
+  'Water Breathing': { tipo: 'mejora', objetivos: aliado(10), efecto: ef(horas(24), nota('Respira bajo el agua')) },
+  'Water Walk': { tipo: 'mejora', objetivos: aliado(10), efecto: ef(horas(1), nota('Camina sobre cualquier líquido como si fuera suelo firme')) },
+  'Wind Wall': { tipo: 'dano', objetivos: ZONA, duracion: min(1), pendiente: 'Muro de viento: frena flechas, proyectiles corrientes, gases y criaturas voladoras pequeñas' },
+  'Zone of Truth': zona(min(10), 'Los que fallan no pueden mentir a sabiendas dentro de la esfera de 15 pies', salva('car', NADA)),
 };
