@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07e',
+    titulo: 'Conjuros de nivel 6 a 9',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Foresight, Mind Blank, Holy Aura y True Seeing dejan su efecto en la hoja (ventajas, inmunidad a hechizado, visión verdadera de 120 pies…).' },
+      { tipo: 'nuevo', texto: 'Power Word Heal, Resurrection y True Resurrection devuelven todos los PV; Regenerate cura 4d8+15 y sigue curando 1 PV por turno; Mass Heal quita condiciones y te recuerda repartir los 700 PV.' },
+      { tipo: 'nuevo', texto: 'Antimagic Field, Etherealness, Shapechange, Telepathy, Mordenkainen\'s Magnificent Mansion y los demás de utilidad llevan su tiempo; Teleport, Gate, Time Stop, Clone o Simulacrum resumen en su tarjeta lo que hacen.' },
+    ],
+  },
+  {
     id: '2026-11-07d',
     titulo: 'Textos más grandes y conjuros de nivel 4 y 5',
     cambios: [
