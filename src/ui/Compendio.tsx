@@ -13,7 +13,7 @@ import icoRaza from '../assets/compendio/raza.webp';
 import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, HABILIDADES, PROPIEDADES } from '../domain/catalogo';
 import {
-  cap, CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, mejoraDeDote, opcionesColumna, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type FiltrosColumna, type OrdenCompendio,
+  cap, CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, mejoraDeDote, opcionesColumna, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type EntradaConjuro, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
@@ -104,6 +104,10 @@ const modsDe = (x: EntradaCompendio): Modificador[] => {
   if (x.categoria === 'conjuro') return x.conjuro.efecto?.modificadores ?? [];
   return x.categoria === 'clase' ? [] : x.modificadores;
 };
+
+/** «V, S, M». */
+const componentesDe = (c: NonNullable<EntradaConjuro['conjuro']['componentes']>) =>
+  [c.v && 'V', c.s && 'S', c.m && 'M'].filter(Boolean).join(', ');
 
 /** «Nivel 3 · Evocación», «1d8 · cortante · marcial»… */
 function subtitulo(x: EntradaCompendio): string {
@@ -334,7 +338,8 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
           ? <Detalle key={elegida.id} x={elegida} pjId={pjId} onPj={setPjDm} fijada={fijados.includes(elegida.id)} onFijar={fijar} />
           : <p className="comp-nada">Elige una ficha para ver qué hace y añadirla a un personaje.</p>}
         <p className="comp-credito">
-          Textos de <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a> (CC BY-NC-SA 4.0 / CC BY-SA 4.0). Iconos © Larian Studios. Son reglas de Baldur's Gate 3, que pueden diferir de las de la mesa.
+          Conjuros: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
+          El resto, de <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a> (CC BY-NC-SA 4.0 / CC BY-SA 4.0). Iconos © Larian Studios.
         </p>
       </aside>
     </main>
@@ -390,7 +395,10 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
           {x.tiradas?.map((t, i) => <div key={i}><dt>{t.tipo === 'curacion' ? 'Curación' : t.tipo === 'ataque' ? 'Ataque' : 'Daño'}</dt><dd>{t.tipo === 'ataque' ? 'De conjuro' : `${t.formula}${t.modConjuros ? ' + mod.' : ''} ${t.etiqueta ?? ''}`}</dd></div>)}
           {x.salvacion && <div><dt>Salvación</dt><dd>{ABREV_CAR[x.salvacion.car]}{x.salvacion.exito ? ` · ${x.salvacion.exito}` : ''}</dd></div>}
           {x.conjuro.porNivel && <div><dt>Por nivel extra</dt><dd>+{x.conjuro.porNivel}</dd></div>}
+          {x.conjuro.componentes && <div><dt>Componentes</dt><dd>{componentesDe(x.conjuro.componentes)}</dd></div>}
+          {x.conjuro.ritual && <div><dt>Ritual</dt><dd>Sí</dd></div>}
           {x.clases.length > 0 && <div className="ancho"><dt>Clases</dt><dd>{x.clases.join(', ')}</dd></div>}
+          {x.conjuro.componentes?.material && <div className="ancho"><dt>Material</dt><dd>{x.conjuro.componentes.material}</dd></div>}
         </dl>
       )}
       {x.categoria === 'dote' && (x.prerrequisito || mejoraDeDote(x)) && (
@@ -437,9 +445,9 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
       )}
 
       <section className="comp-texto">
-        <h3 className="k">Texto de la wiki (inglés)</h3>
+        <h3 className="k">{x.libro ? `${x.libro} (inglés)` : 'Texto de la wiki (inglés)'}</h3>
         {x.descripcion ? x.descripcion.split('\n\n').map((t, i) => <p key={i}>{t}</p>) : <p className="vacio">Sin descripción.</p>}
-        <a href={x.wiki} target="_blank" rel="noreferrer noopener">Ver en bg3.wiki</a>
+        <a href={x.wiki} target="_blank" rel="noreferrer noopener">{x.fuente ? 'Ver en 5etools' : 'Ver en bg3.wiki'}</a>
       </section>
 
       {sinPermiso ? (

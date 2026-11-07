@@ -1,0 +1,1280 @@
+[
+ {
+  "id": "conjuro:acid-splash",
+  "nombre": "Acid Splash",
+  "iconoArchivo": "conjuros/acid-splash.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/acid-splash.webp"
+ },
+ {
+  "id": "conjuro:blade-ward",
+  "nombre": "Blade Ward",
+  "iconoArchivo": "conjuros/blade-ward.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blade-ward.webp"
+ },
+ {
+  "id": "conjuro:bone-chill",
+  "nombre": "Bone Chill",
+  "iconoArchivo": "conjuros/bone-chill.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bone-chill.webp"
+ },
+ {
+  "id": "conjuro:booming-blade",
+  "nombre": "Booming Blade",
+  "iconoArchivo": "conjuros/booming-blade.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/booming-blade.webp"
+ },
+ {
+  "id": "conjuro:bursting-sinew",
+  "nombre": "Bursting Sinew",
+  "iconoArchivo": "conjuros/bursting-sinew.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bursting-sinew.webp"
+ },
+ {
+  "id": "conjuro:dancing-lights",
+  "nombre": "Dancing Lights",
+  "iconoArchivo": "conjuros/dancing-lights.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dancing-lights.webp"
+ },
+ {
+  "id": "conjuro:eldritch-blast",
+  "nombre": "Eldritch Blast",
+  "iconoArchivo": "conjuros/eldritch-blast.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/eldritch-blast.webp"
+ },
+ {
+  "id": "conjuro:fire-bolt",
+  "nombre": "Fire Bolt",
+  "iconoArchivo": "conjuros/fire-bolt.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fire-bolt.webp"
+ },
+ {
+  "id": "conjuro:friends",
+  "nombre": "Friends",
+  "iconoArchivo": "conjuros/friends.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/friends.webp"
+ },
+ {
+  "id": "conjuro:guidance",
+  "nombre": "Guidance",
+  "iconoArchivo": "conjuros/guidance.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/guidance.webp"
+ },
+ {
+  "id": "conjuro:light",
+  "nombre": "Light",
+  "iconoArchivo": "conjuros/light.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/light.webp"
+ },
+ {
+  "id": "conjuro:mage-hand",
+  "nombre": "Mage Hand",
+  "iconoArchivo": "conjuros/mage-hand.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mage-hand.webp"
+ },
+ {
+  "id": "conjuro:minor-illusion",
+  "nombre": "Minor Illusion",
+  "iconoArchivo": "conjuros/minor-illusion.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/minor-illusion.webp"
+ },
+ {
+  "id": "conjuro:poison-spray",
+  "nombre": "Poison Spray",
+  "iconoArchivo": "conjuros/poison-spray.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/poison-spray.webp"
+ },
+ {
+  "id": "conjuro:produce-flame",
+  "nombre": "Produce Flame",
+  "iconoArchivo": "conjuros/produce-flame.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/produce-flame.webp"
+ },
+ {
+  "id": "conjuro:ray-of-frost",
+  "nombre": "Ray of Frost",
+  "iconoArchivo": "conjuros/ray-of-frost.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-frost.webp"
+ },
+ {
+  "id": "conjuro:resistance-cantrip",
+  "nombre": "Resistance (Cantrip)",
+  "iconoArchivo": "conjuros/resistance-cantrip.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/resistance-cantrip.webp"
+ },
+ {
+  "id": "conjuro:sacred-flame",
+  "nombre": "Sacred Flame",
+  "iconoArchivo": "conjuros/sacred-flame.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sacred-flame.webp"
+ },
+ {
+  "id": "conjuro:shillelagh",
+  "nombre": "Shillelagh",
+  "iconoArchivo": "conjuros/shillelagh.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shillelagh.webp"
+ },
+ {
+  "id": "conjuro:shocking-grasp",
+  "nombre": "Shocking Grasp",
+  "iconoArchivo": "conjuros/shocking-grasp.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shocking-grasp.webp"
+ },
+ {
+  "id": "conjuro:thaumaturgy",
+  "nombre": "Thaumaturgy",
+  "iconoArchivo": "conjuros/thaumaturgy.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thaumaturgy.webp"
+ },
+ {
+  "id": "conjuro:thorn-whip",
+  "nombre": "Thorn Whip",
+  "iconoArchivo": "conjuros/thorn-whip.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thorn-whip.webp"
+ },
+ {
+  "id": "conjuro:toll-the-dead",
+  "nombre": "Toll the Dead",
+  "iconoArchivo": "conjuros/toll-the-dead.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/toll-the-dead.webp"
+ },
+ {
+  "id": "conjuro:true-strike",
+  "nombre": "True Strike",
+  "iconoArchivo": "conjuros/true-strike.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/true-strike.webp"
+ },
+ {
+  "id": "conjuro:vicious-mockery",
+  "nombre": "Vicious Mockery",
+  "iconoArchivo": "conjuros/vicious-mockery.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/vicious-mockery.webp"
+ },
+ {
+  "id": "conjuro:animal-friendship",
+  "nombre": "Animal Friendship",
+  "iconoArchivo": "conjuros/animal-friendship.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/animal-friendship.webp"
+ },
+ {
+  "id": "conjuro:armour-of-agathys",
+  "nombre": "Armour of Agathys",
+  "iconoArchivo": "conjuros/armour-of-agathys.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/armour-of-agathys.webp"
+ },
+ {
+  "id": "conjuro:arms-of-hadar",
+  "nombre": "Arms of Hadar",
+  "iconoArchivo": "conjuros/arms-of-hadar.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/arms-of-hadar.webp"
+ },
+ {
+  "id": "conjuro:bane-spell",
+  "nombre": "Bane (spell)",
+  "iconoArchivo": "conjuros/bane-spell.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bane-spell.webp"
+ },
+ {
+  "id": "conjuro:bless",
+  "nombre": "Bless",
+  "iconoArchivo": "conjuros/bless.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bless.webp"
+ },
+ {
+  "id": "conjuro:burning-hands",
+  "nombre": "Burning Hands",
+  "iconoArchivo": "conjuros/burning-hands.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/burning-hands.webp"
+ },
+ {
+  "id": "conjuro:charm-person",
+  "nombre": "Charm Person",
+  "iconoArchivo": "conjuros/charm-person.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/charm-person.webp"
+ },
+ {
+  "id": "conjuro:chromatic-orb",
+  "nombre": "Chromatic Orb",
+  "iconoArchivo": "conjuros/chromatic-orb.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/chromatic-orb.webp"
+ },
+ {
+  "id": "conjuro:colour-spray",
+  "nombre": "Colour Spray",
+  "iconoArchivo": "conjuros/colour-spray.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/colour-spray.webp"
+ },
+ {
+  "id": "conjuro:command",
+  "nombre": "Command",
+  "iconoArchivo": "conjuros/command.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/command.webp"
+ },
+ {
+  "id": "conjuro:compelled-duel",
+  "nombre": "Compelled Duel",
+  "iconoArchivo": "conjuros/compelled-duel.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/compelled-duel.webp"
+ },
+ {
+  "id": "conjuro:create-or-destroy-water",
+  "nombre": "Create or Destroy Water",
+  "iconoArchivo": "conjuros/create-or-destroy-water.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/create-or-destroy-water.webp"
+ },
+ {
+  "id": "conjuro:cure-wounds",
+  "nombre": "Cure Wounds",
+  "iconoArchivo": "conjuros/cure-wounds.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/cure-wounds.webp"
+ },
+ {
+  "id": "conjuro:disguise-self",
+  "nombre": "Disguise Self",
+  "iconoArchivo": "conjuros/disguise-self.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/disguise-self.webp"
+ },
+ {
+  "id": "conjuro:dissonant-whispers",
+  "nombre": "Dissonant Whispers",
+  "iconoArchivo": "conjuros/dissonant-whispers.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dissonant-whispers.webp"
+ },
+ {
+  "id": "conjuro:divine-favour",
+  "nombre": "Divine Favour",
+  "iconoArchivo": "conjuros/divine-favour.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/divine-favour.webp"
+ },
+ {
+  "id": "conjuro:enhance-leap",
+  "nombre": "Enhance Leap",
+  "iconoArchivo": "conjuros/enhance-leap.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enhance-leap.webp"
+ },
+ {
+  "id": "conjuro:ensnaring-strike",
+  "nombre": "Ensnaring Strike",
+  "iconoArchivo": "conjuros/ensnaring-strike.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ensnaring-strike.webp"
+ },
+ {
+  "id": "conjuro:entangle",
+  "nombre": "Entangle",
+  "iconoArchivo": "conjuros/entangle.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/entangle.webp"
+ },
+ {
+  "id": "conjuro:expeditious-retreat",
+  "nombre": "Expeditious Retreat",
+  "iconoArchivo": "conjuros/expeditious-retreat.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/expeditious-retreat.webp"
+ },
+ {
+  "id": "conjuro:faerie-fire",
+  "nombre": "Faerie Fire",
+  "iconoArchivo": "conjuros/faerie-fire.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/faerie-fire.webp"
+ },
+ {
+  "id": "conjuro:false-life",
+  "nombre": "False Life",
+  "iconoArchivo": "conjuros/false-life.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/false-life.webp"
+ },
+ {
+  "id": "conjuro:feather-fall",
+  "nombre": "Feather Fall",
+  "iconoArchivo": "conjuros/feather-fall.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/feather-fall.webp"
+ },
+ {
+  "id": "conjuro:find-familiar",
+  "nombre": "Find Familiar",
+  "iconoArchivo": "conjuros/find-familiar.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/find-familiar.webp"
+ },
+ {
+  "id": "conjuro:fog-cloud",
+  "nombre": "Fog Cloud",
+  "iconoArchivo": "conjuros/fog-cloud.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fog-cloud.webp"
+ },
+ {
+  "id": "conjuro:goodberry",
+  "nombre": "Goodberry",
+  "iconoArchivo": "conjuros/goodberry.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/goodberry.webp"
+ },
+ {
+  "id": "conjuro:grease",
+  "nombre": "Grease",
+  "iconoArchivo": "conjuros/grease.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/grease.webp"
+ },
+ {
+  "id": "conjuro:guiding-bolt",
+  "nombre": "Guiding Bolt",
+  "iconoArchivo": "conjuros/guiding-bolt.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/guiding-bolt.webp"
+ },
+ {
+  "id": "conjuro:hail-of-thorns",
+  "nombre": "Hail of Thorns",
+  "iconoArchivo": "conjuros/hail-of-thorns.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hail-of-thorns.webp"
+ },
+ {
+  "id": "conjuro:healing-word",
+  "nombre": "Healing Word",
+  "iconoArchivo": "conjuros/healing-word.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/healing-word.webp"
+ },
+ {
+  "id": "conjuro:hellish-rebuke",
+  "nombre": "Hellish Rebuke",
+  "iconoArchivo": "conjuros/hellish-rebuke.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hellish-rebuke.webp"
+ },
+ {
+  "id": "conjuro:heroism",
+  "nombre": "Heroism",
+  "iconoArchivo": "conjuros/heroism.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heroism.webp"
+ },
+ {
+  "id": "conjuro:hex",
+  "nombre": "Hex",
+  "iconoArchivo": "conjuros/hex.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hex.webp"
+ },
+ {
+  "id": "conjuro:hunter-s-mark",
+  "nombre": "Hunter's Mark",
+  "iconoArchivo": "conjuros/hunter-s-mark.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hunter-s-mark.webp"
+ },
+ {
+  "id": "conjuro:ice-knife",
+  "nombre": "Ice Knife",
+  "iconoArchivo": "conjuros/ice-knife.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ice-knife.webp"
+ },
+ {
+  "id": "conjuro:inflict-wounds",
+  "nombre": "Inflict Wounds",
+  "iconoArchivo": "conjuros/inflict-wounds.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/inflict-wounds.webp"
+ },
+ {
+  "id": "conjuro:longstrider",
+  "nombre": "Longstrider",
+  "iconoArchivo": "conjuros/longstrider.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/longstrider.webp"
+ },
+ {
+  "id": "conjuro:mage-armour",
+  "nombre": "Mage Armour",
+  "iconoArchivo": "conjuros/mage-armour.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mage-armour.webp"
+ },
+ {
+  "id": "conjuro:magic-missile",
+  "nombre": "Magic Missile",
+  "iconoArchivo": "conjuros/magic-missile.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/magic-missile.webp"
+ },
+ {
+  "id": "conjuro:protection-from-evil-and-good",
+  "nombre": "Protection from Evil and Good",
+  "iconoArchivo": "conjuros/protection-from-evil-and-good.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/protection-from-evil-and-good.webp"
+ },
+ {
+  "id": "conjuro:ray-of-sickness",
+  "nombre": "Ray of Sickness",
+  "iconoArchivo": "conjuros/ray-of-sickness.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-sickness.webp"
+ },
+ {
+  "id": "conjuro:sanctuary",
+  "nombre": "Sanctuary",
+  "iconoArchivo": "conjuros/sanctuary.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sanctuary.webp"
+ },
+ {
+  "id": "conjuro:searing-smite",
+  "nombre": "Searing Smite",
+  "iconoArchivo": "conjuros/searing-smite.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/searing-smite.webp"
+ },
+ {
+  "id": "conjuro:shield-spell",
+  "nombre": "Shield (spell)",
+  "iconoArchivo": "conjuros/shield-spell.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shield-spell.webp"
+ },
+ {
+  "id": "conjuro:shield-of-faith",
+  "nombre": "Shield of Faith",
+  "iconoArchivo": "conjuros/shield-of-faith.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shield-of-faith.webp"
+ },
+ {
+  "id": "conjuro:sleep",
+  "nombre": "Sleep",
+  "iconoArchivo": "conjuros/sleep.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sleep.webp"
+ },
+ {
+  "id": "conjuro:speak-with-animals",
+  "nombre": "Speak with Animals",
+  "iconoArchivo": "conjuros/speak-with-animals.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/speak-with-animals.webp"
+ },
+ {
+  "id": "conjuro:tasha-s-hideous-laughter",
+  "nombre": "Tasha's Hideous Laughter",
+  "iconoArchivo": "conjuros/tasha-s-hideous-laughter.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/tasha-s-hideous-laughter.webp"
+ },
+ {
+  "id": "conjuro:thunderous-smite",
+  "nombre": "Thunderous Smite",
+  "iconoArchivo": "conjuros/thunderous-smite.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thunderous-smite.webp"
+ },
+ {
+  "id": "conjuro:thunderwave",
+  "nombre": "Thunderwave",
+  "iconoArchivo": "conjuros/thunderwave.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thunderwave.webp"
+ },
+ {
+  "id": "conjuro:witch-bolt",
+  "nombre": "Witch Bolt",
+  "iconoArchivo": "conjuros/witch-bolt.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/witch-bolt.webp"
+ },
+ {
+  "id": "conjuro:wrathful-smite",
+  "nombre": "Wrathful Smite",
+  "iconoArchivo": "conjuros/wrathful-smite.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wrathful-smite.webp"
+ },
+ {
+  "id": "conjuro:aid",
+  "nombre": "Aid",
+  "iconoArchivo": "conjuros/aid.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/aid.webp"
+ },
+ {
+  "id": "conjuro:arcane-lock",
+  "nombre": "Arcane Lock",
+  "iconoArchivo": "conjuros/arcane-lock.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/arcane-lock.webp"
+ },
+ {
+  "id": "conjuro:barkskin",
+  "nombre": "Barkskin",
+  "iconoArchivo": "conjuros/barkskin.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/barkskin.webp"
+ },
+ {
+  "id": "conjuro:blindness",
+  "nombre": "Blindness",
+  "iconoArchivo": "conjuros/blindness.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blindness.webp"
+ },
+ {
+  "id": "conjuro:blur",
+  "nombre": "Blur",
+  "iconoArchivo": "conjuros/blur.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blur.webp"
+ },
+ {
+  "id": "conjuro:branding-smite",
+  "nombre": "Branding Smite",
+  "iconoArchivo": "conjuros/branding-smite.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/branding-smite.webp"
+ },
+ {
+  "id": "conjuro:calm-emotions",
+  "nombre": "Calm Emotions",
+  "iconoArchivo": "conjuros/calm-emotions.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/calm-emotions.webp"
+ },
+ {
+  "id": "conjuro:cloud-of-daggers",
+  "nombre": "Cloud of Daggers",
+  "iconoArchivo": "conjuros/cloud-of-daggers.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/cloud-of-daggers.webp"
+ },
+ {
+  "id": "conjuro:crown-of-madness",
+  "nombre": "Crown of Madness",
+  "iconoArchivo": "conjuros/crown-of-madness.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/crown-of-madness.webp"
+ },
+ {
+  "id": "conjuro:darkness",
+  "nombre": "Darkness",
+  "iconoArchivo": "conjuros/darkness.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/darkness.webp"
+ },
+ {
+  "id": "conjuro:darkvision-spell",
+  "nombre": "Darkvision (spell)",
+  "iconoArchivo": "conjuros/darkvision-spell.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/darkvision-spell.webp"
+ },
+ {
+  "id": "conjuro:detect-thoughts",
+  "nombre": "Detect Thoughts",
+  "iconoArchivo": "conjuros/detect-thoughts.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/detect-thoughts.webp"
+ },
+ {
+  "id": "conjuro:enhance-ability",
+  "nombre": "Enhance Ability",
+  "iconoArchivo": "conjuros/enhance-ability.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enhance-ability.webp"
+ },
+ {
+  "id": "conjuro:enlarge-reduce",
+  "nombre": "Enlarge/Reduce",
+  "iconoArchivo": "conjuros/enlarge-reduce.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enlarge-reduce.webp"
+ },
+ {
+  "id": "conjuro:enthrall",
+  "nombre": "Enthrall",
+  "iconoArchivo": "conjuros/enthrall.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enthrall.webp"
+ },
+ {
+  "id": "conjuro:flame-blade",
+  "nombre": "Flame Blade",
+  "iconoArchivo": "conjuros/flame-blade.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flame-blade.webp"
+ },
+ {
+  "id": "conjuro:flaming-sphere",
+  "nombre": "Flaming Sphere",
+  "iconoArchivo": "conjuros/flaming-sphere.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flaming-sphere.webp"
+ },
+ {
+  "id": "conjuro:gust-of-wind",
+  "nombre": "Gust of Wind",
+  "iconoArchivo": "conjuros/gust-of-wind.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/gust-of-wind.webp"
+ },
+ {
+  "id": "conjuro:heat-metal",
+  "nombre": "Heat Metal",
+  "iconoArchivo": "conjuros/heat-metal.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heat-metal.webp"
+ },
+ {
+  "id": "conjuro:hold-person",
+  "nombre": "Hold Person",
+  "iconoArchivo": "conjuros/hold-person.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hold-person.webp"
+ },
+ {
+  "id": "conjuro:invisibility-spell",
+  "nombre": "Invisibility (spell)",
+  "iconoArchivo": "conjuros/invisibility-spell.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/invisibility-spell.webp"
+ },
+ {
+  "id": "conjuro:knock",
+  "nombre": "Knock",
+  "iconoArchivo": "conjuros/knock.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/knock.webp"
+ },
+ {
+  "id": "conjuro:lesser-restoration",
+  "nombre": "Lesser Restoration",
+  "iconoArchivo": "conjuros/lesser-restoration.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/lesser-restoration.webp"
+ },
+ {
+  "id": "conjuro:magic-weapon",
+  "nombre": "Magic Weapon",
+  "iconoArchivo": "conjuros/magic-weapon.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/magic-weapon.webp"
+ },
+ {
+  "id": "conjuro:melf-s-acid-arrow",
+  "nombre": "Melf's Acid Arrow",
+  "iconoArchivo": "conjuros/melf-s-acid-arrow.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/melf-s-acid-arrow.webp"
+ },
+ {
+  "id": "conjuro:mirror-image",
+  "nombre": "Mirror Image",
+  "iconoArchivo": "conjuros/mirror-image.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mirror-image.webp"
+ },
+ {
+  "id": "conjuro:misty-step",
+  "nombre": "Misty Step",
+  "iconoArchivo": "conjuros/misty-step.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/misty-step.webp"
+ },
+ {
+  "id": "conjuro:moonbeam",
+  "nombre": "Moonbeam",
+  "iconoArchivo": "conjuros/moonbeam.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/moonbeam.webp"
+ },
+ {
+  "id": "conjuro:pass-without-trace",
+  "nombre": "Pass Without Trace",
+  "iconoArchivo": "conjuros/pass-without-trace.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/pass-without-trace.webp"
+ },
+ {
+  "id": "conjuro:phantasmal-force",
+  "nombre": "Phantasmal Force",
+  "iconoArchivo": "conjuros/phantasmal-force.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/phantasmal-force.webp"
+ },
+ {
+  "id": "conjuro:prayer-of-healing",
+  "nombre": "Prayer of Healing",
+  "iconoArchivo": "conjuros/prayer-of-healing.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/prayer-of-healing.webp"
+ },
+ {
+  "id": "conjuro:protection-from-poison",
+  "nombre": "Protection from Poison",
+  "iconoArchivo": "conjuros/protection-from-poison.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/protection-from-poison.webp"
+ },
+ {
+  "id": "conjuro:ray-of-enfeeblement",
+  "nombre": "Ray of Enfeeblement",
+  "iconoArchivo": "conjuros/ray-of-enfeeblement.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-enfeeblement.webp"
+ },
+ {
+  "id": "conjuro:scorching-ray",
+  "nombre": "Scorching Ray",
+  "iconoArchivo": "conjuros/scorching-ray.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/scorching-ray.webp"
+ },
+ {
+  "id": "conjuro:see-invisibility",
+  "nombre": "See Invisibility",
+  "iconoArchivo": "conjuros/see-invisibility.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/see-invisibility.webp"
+ },
+ {
+  "id": "conjuro:shadow-blade",
+  "nombre": "Shadow Blade",
+  "iconoArchivo": "conjuros/shadow-blade.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shadow-blade.webp"
+ },
+ {
+  "id": "conjuro:shatter",
+  "nombre": "Shatter",
+  "iconoArchivo": "conjuros/shatter.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shatter.webp"
+ },
+ {
+  "id": "conjuro:silence",
+  "nombre": "Silence",
+  "iconoArchivo": "conjuros/silence.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/silence.webp"
+ },
+ {
+  "id": "conjuro:spike-growth",
+  "nombre": "Spike Growth",
+  "iconoArchivo": "conjuros/spike-growth.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/spike-growth.webp"
+ },
+ {
+  "id": "conjuro:spiritual-weapon",
+  "nombre": "Spiritual Weapon",
+  "iconoArchivo": "conjuros/spiritual-weapon.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/spiritual-weapon.webp"
+ },
+ {
+  "id": "conjuro:warding-bond",
+  "nombre": "Warding Bond",
+  "iconoArchivo": "conjuros/warding-bond.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/warding-bond.webp"
+ },
+ {
+  "id": "conjuro:web",
+  "nombre": "Web",
+  "iconoArchivo": "conjuros/web.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/web.webp"
+ },
+ {
+  "id": "conjuro:animate-dead",
+  "nombre": "Animate Dead",
+  "iconoArchivo": "conjuros/animate-dead.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/animate-dead.webp"
+ },
+ {
+  "id": "conjuro:beacon-of-hope",
+  "nombre": "Beacon of Hope",
+  "iconoArchivo": "conjuros/beacon-of-hope.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/beacon-of-hope.webp"
+ },
+ {
+  "id": "conjuro:bestow-curse",
+  "nombre": "Bestow Curse",
+  "iconoArchivo": "conjuros/bestow-curse.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bestow-curse.webp"
+ },
+ {
+  "id": "conjuro:blinding-smite",
+  "nombre": "Blinding Smite",
+  "iconoArchivo": "conjuros/blinding-smite.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blinding-smite.webp"
+ },
+ {
+  "id": "conjuro:blink",
+  "nombre": "Blink",
+  "iconoArchivo": "conjuros/blink.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blink.webp"
+ },
+ {
+  "id": "conjuro:call-lightning",
+  "nombre": "Call Lightning",
+  "iconoArchivo": "conjuros/call-lightning.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/call-lightning.webp"
+ },
+ {
+  "id": "conjuro:conjure-barrage",
+  "nombre": "Conjure Barrage",
+  "iconoArchivo": "conjuros/conjure-barrage.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-barrage.webp"
+ },
+ {
+  "id": "conjuro:counterspell",
+  "nombre": "Counterspell",
+  "iconoArchivo": "conjuros/counterspell.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/counterspell.webp"
+ },
+ {
+  "id": "conjuro:crusader-s-mantle",
+  "nombre": "Crusader's Mantle",
+  "iconoArchivo": "conjuros/crusader-s-mantle.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/crusader-s-mantle.webp"
+ },
+ {
+  "id": "conjuro:daylight",
+  "nombre": "Daylight",
+  "iconoArchivo": "conjuros/daylight.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/daylight.webp"
+ },
+ {
+  "id": "conjuro:elemental-weapon",
+  "nombre": "Elemental Weapon",
+  "iconoArchivo": "conjuros/elemental-weapon.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/elemental-weapon.webp"
+ },
+ {
+  "id": "conjuro:fear",
+  "nombre": "Fear",
+  "iconoArchivo": "conjuros/fear.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fear.webp"
+ },
+ {
+  "id": "conjuro:feign-death",
+  "nombre": "Feign Death",
+  "iconoArchivo": "conjuros/feign-death.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/feign-death.webp"
+ },
+ {
+  "id": "conjuro:fireball",
+  "nombre": "Fireball",
+  "iconoArchivo": "conjuros/fireball.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fireball.webp"
+ },
+ {
+  "id": "conjuro:gaseous-form",
+  "nombre": "Gaseous Form",
+  "iconoArchivo": "conjuros/gaseous-form.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/gaseous-form.webp"
+ },
+ {
+  "id": "conjuro:glyph-of-warding",
+  "nombre": "Glyph of Warding",
+  "iconoArchivo": "conjuros/glyph-of-warding.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/glyph-of-warding.webp"
+ },
+ {
+  "id": "conjuro:grant-flight",
+  "nombre": "Grant Flight",
+  "iconoArchivo": "conjuros/grant-flight.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/grant-flight.webp"
+ },
+ {
+  "id": "conjuro:haste",
+  "nombre": "Haste",
+  "iconoArchivo": "conjuros/haste.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/haste.webp"
+ },
+ {
+  "id": "conjuro:hunger-of-hadar",
+  "nombre": "Hunger of Hadar",
+  "iconoArchivo": "conjuros/hunger-of-hadar.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hunger-of-hadar.webp"
+ },
+ {
+  "id": "conjuro:hypnotic-pattern",
+  "nombre": "Hypnotic Pattern",
+  "iconoArchivo": "conjuros/hypnotic-pattern.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hypnotic-pattern.webp"
+ },
+ {
+  "id": "conjuro:lightning-arrow",
+  "nombre": "Lightning Arrow",
+  "iconoArchivo": "conjuros/lightning-arrow.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/lightning-arrow.webp"
+ },
+ {
+  "id": "conjuro:lightning-bolt",
+  "nombre": "Lightning Bolt",
+  "iconoArchivo": "conjuros/lightning-bolt.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/lightning-bolt.webp"
+ },
+ {
+  "id": "conjuro:mass-healing-word",
+  "nombre": "Mass Healing Word",
+  "iconoArchivo": "conjuros/mass-healing-word.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mass-healing-word.webp"
+ },
+ {
+  "id": "conjuro:plant-growth",
+  "nombre": "Plant Growth",
+  "iconoArchivo": "conjuros/plant-growth.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/plant-growth.webp"
+ },
+ {
+  "id": "conjuro:protection-from-energy",
+  "nombre": "Protection from Energy",
+  "iconoArchivo": "conjuros/protection-from-energy.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/protection-from-energy.webp"
+ },
+ {
+  "id": "conjuro:remove-curse",
+  "nombre": "Remove Curse",
+  "iconoArchivo": "conjuros/remove-curse.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/remove-curse.webp"
+ },
+ {
+  "id": "conjuro:revivify",
+  "nombre": "Revivify",
+  "iconoArchivo": "conjuros/revivify.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/revivify.webp"
+ },
+ {
+  "id": "conjuro:sleet-storm",
+  "nombre": "Sleet Storm",
+  "iconoArchivo": "conjuros/sleet-storm.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sleet-storm.webp"
+ },
+ {
+  "id": "conjuro:slow",
+  "nombre": "Slow",
+  "iconoArchivo": "conjuros/slow.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/slow.webp"
+ },
+ {
+  "id": "conjuro:speak-with-dead",
+  "nombre": "Speak with Dead",
+  "iconoArchivo": "conjuros/speak-with-dead.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/speak-with-dead.webp"
+ },
+ {
+  "id": "conjuro:spirit-guardians",
+  "nombre": "Spirit Guardians",
+  "iconoArchivo": "conjuros/spirit-guardians.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/spirit-guardians.webp"
+ },
+ {
+  "id": "conjuro:stinking-cloud",
+  "nombre": "Stinking Cloud",
+  "iconoArchivo": "conjuros/stinking-cloud.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/stinking-cloud.webp"
+ },
+ {
+  "id": "conjuro:vampiric-touch",
+  "nombre": "Vampiric Touch",
+  "iconoArchivo": "conjuros/vampiric-touch.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/vampiric-touch.webp"
+ },
+ {
+  "id": "conjuro:warden-of-vitality",
+  "nombre": "Warden of Vitality",
+  "iconoArchivo": "conjuros/warden-of-vitality.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/warden-of-vitality.webp"
+ },
+ {
+  "id": "conjuro:banishment",
+  "nombre": "Banishment",
+  "iconoArchivo": "conjuros/banishment.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/banishment.webp"
+ },
+ {
+  "id": "conjuro:blight",
+  "nombre": "Blight",
+  "iconoArchivo": "conjuros/blight.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blight.webp"
+ },
+ {
+  "id": "conjuro:confusion",
+  "nombre": "Confusion",
+  "iconoArchivo": "conjuros/confusion.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/confusion.webp"
+ },
+ {
+  "id": "conjuro:conjure-minor-elemental",
+  "nombre": "Conjure Minor Elemental",
+  "iconoArchivo": "conjuros/conjure-minor-elemental.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-minor-elemental.webp"
+ },
+ {
+  "id": "conjuro:conjure-woodland-being",
+  "nombre": "Conjure Woodland Being",
+  "iconoArchivo": "conjuros/conjure-woodland-being.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-woodland-being.webp"
+ },
+ {
+  "id": "conjuro:death-ward",
+  "nombre": "Death Ward",
+  "iconoArchivo": "conjuros/death-ward.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/death-ward.webp"
+ },
+ {
+  "id": "conjuro:dimension-door",
+  "nombre": "Dimension Door",
+  "iconoArchivo": "conjuros/dimension-door.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dimension-door.webp"
+ },
+ {
+  "id": "conjuro:dominate-beast",
+  "nombre": "Dominate Beast",
+  "iconoArchivo": "conjuros/dominate-beast.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dominate-beast.webp"
+ },
+ {
+  "id": "conjuro:evard-s-black-tentacles",
+  "nombre": "Evard's Black Tentacles",
+  "iconoArchivo": "conjuros/evard-s-black-tentacles.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/evard-s-black-tentacles.webp"
+ },
+ {
+  "id": "conjuro:fire-shield",
+  "nombre": "Fire Shield",
+  "iconoArchivo": "conjuros/fire-shield.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/fire-shield.webp"
+ },
+ {
+  "id": "conjuro:freedom-of-movement",
+  "nombre": "Freedom of Movement",
+  "iconoArchivo": "conjuros/freedom-of-movement.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/freedom-of-movement.webp"
+ },
+ {
+  "id": "conjuro:grasping-vine",
+  "nombre": "Grasping Vine",
+  "iconoArchivo": "conjuros/grasping-vine.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/grasping-vine.webp"
+ },
+ {
+  "id": "conjuro:greater-invisibility",
+  "nombre": "Greater Invisibility",
+  "iconoArchivo": "conjuros/greater-invisibility.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/greater-invisibility.webp"
+ },
+ {
+  "id": "conjuro:guardian-of-faith",
+  "nombre": "Guardian of Faith",
+  "iconoArchivo": "conjuros/guardian-of-faith.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/guardian-of-faith.webp"
+ },
+ {
+  "id": "conjuro:ice-storm",
+  "nombre": "Ice Storm",
+  "iconoArchivo": "conjuros/ice-storm.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ice-storm.webp"
+ },
+ {
+  "id": "conjuro:otiluke-s-resilient-sphere",
+  "nombre": "Otiluke's Resilient Sphere",
+  "iconoArchivo": "conjuros/otiluke-s-resilient-sphere.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/otiluke-s-resilient-sphere.webp"
+ },
+ {
+  "id": "conjuro:phantasmal-killer",
+  "nombre": "Phantasmal Killer",
+  "iconoArchivo": "conjuros/phantasmal-killer.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/phantasmal-killer.webp"
+ },
+ {
+  "id": "conjuro:polymorph",
+  "nombre": "Polymorph",
+  "iconoArchivo": "conjuros/polymorph.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/polymorph.webp"
+ },
+ {
+  "id": "conjuro:staggering-smite",
+  "nombre": "Staggering Smite",
+  "iconoArchivo": "conjuros/staggering-smite.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/staggering-smite.webp"
+ },
+ {
+  "id": "conjuro:stoneskin",
+  "nombre": "Stoneskin",
+  "iconoArchivo": "conjuros/stoneskin.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/stoneskin.webp"
+ },
+ {
+  "id": "conjuro:wall-of-fire",
+  "nombre": "Wall of Fire",
+  "iconoArchivo": "conjuros/wall-of-fire.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wall-of-fire.webp"
+ },
+ {
+  "id": "conjuro:banishing-smite",
+  "nombre": "Banishing Smite",
+  "iconoArchivo": "conjuros/banishing-smite.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/banishing-smite.webp"
+ },
+ {
+  "id": "conjuro:cloudkill",
+  "nombre": "Cloudkill",
+  "iconoArchivo": "conjuros/cloudkill.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/cloudkill.webp"
+ },
+ {
+  "id": "conjuro:cone-of-cold",
+  "nombre": "Cone of Cold",
+  "iconoArchivo": "conjuros/cone-of-cold.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/cone-of-cold.webp"
+ },
+ {
+  "id": "conjuro:conjure-elemental",
+  "nombre": "Conjure Elemental",
+  "iconoArchivo": "conjuros/conjure-elemental.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-elemental.webp"
+ },
+ {
+  "id": "conjuro:contagion",
+  "nombre": "Contagion",
+  "iconoArchivo": "conjuros/contagion.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/contagion.webp"
+ },
+ {
+  "id": "conjuro:destructive-wave",
+  "nombre": "Destructive Wave",
+  "iconoArchivo": "conjuros/destructive-wave.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/destructive-wave.webp"
+ },
+ {
+  "id": "conjuro:dethrone",
+  "nombre": "Dethrone",
+  "iconoArchivo": "conjuros/dethrone.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dethrone.webp"
+ },
+ {
+  "id": "conjuro:dispel-evil-and-good",
+  "nombre": "Dispel Evil And Good",
+  "iconoArchivo": "conjuros/dispel-evil-and-good.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dispel-evil-and-good.webp"
+ },
+ {
+  "id": "conjuro:dominate-person",
+  "nombre": "Dominate Person",
+  "iconoArchivo": "conjuros/dominate-person.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/dominate-person.webp"
+ },
+ {
+  "id": "conjuro:flame-strike",
+  "nombre": "Flame Strike",
+  "iconoArchivo": "conjuros/flame-strike.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flame-strike.webp"
+ },
+ {
+  "id": "conjuro:greater-restoration",
+  "nombre": "Greater Restoration",
+  "iconoArchivo": "conjuros/greater-restoration.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/greater-restoration.webp"
+ },
+ {
+  "id": "conjuro:hold-monster",
+  "nombre": "Hold Monster",
+  "iconoArchivo": "conjuros/hold-monster.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hold-monster.webp"
+ },
+ {
+  "id": "conjuro:insect-plague",
+  "nombre": "Insect Plague",
+  "iconoArchivo": "conjuros/insect-plague.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/insect-plague.webp"
+ },
+ {
+  "id": "conjuro:mass-cure-wounds",
+  "nombre": "Mass Cure Wounds",
+  "iconoArchivo": "conjuros/mass-cure-wounds.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/mass-cure-wounds.webp"
+ },
+ {
+  "id": "conjuro:planar-binding",
+  "nombre": "Planar Binding",
+  "iconoArchivo": "conjuros/planar-binding.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/planar-binding.webp"
+ },
+ {
+  "id": "conjuro:seeming",
+  "nombre": "Seeming",
+  "iconoArchivo": "conjuros/seeming.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/seeming.webp"
+ },
+ {
+  "id": "conjuro:telekinesis",
+  "nombre": "Telekinesis",
+  "iconoArchivo": "conjuros/telekinesis.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/telekinesis.webp"
+ },
+ {
+  "id": "conjuro:wall-of-stone",
+  "nombre": "Wall of Stone",
+  "iconoArchivo": "conjuros/wall-of-stone.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wall-of-stone.webp"
+ },
+ {
+  "id": "conjuro:arcane-gate",
+  "nombre": "Arcane Gate",
+  "iconoArchivo": "conjuros/arcane-gate.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/arcane-gate.webp"
+ },
+ {
+  "id": "conjuro:blade-barrier",
+  "nombre": "Blade Barrier",
+  "iconoArchivo": "conjuros/blade-barrier.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blade-barrier.webp"
+ },
+ {
+  "id": "conjuro:chain-lightning",
+  "nombre": "Chain Lightning",
+  "iconoArchivo": "conjuros/chain-lightning.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/chain-lightning.webp"
+ },
+ {
+  "id": "conjuro:circle-of-death",
+  "nombre": "Circle of Death",
+  "iconoArchivo": "conjuros/circle-of-death.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/circle-of-death.webp"
+ },
+ {
+  "id": "conjuro:create-undead",
+  "nombre": "Create Undead",
+  "iconoArchivo": "conjuros/create-undead.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/create-undead.webp"
+ },
+ {
+  "id": "conjuro:disintegrate",
+  "nombre": "Disintegrate",
+  "iconoArchivo": "conjuros/disintegrate.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/disintegrate.webp"
+ },
+ {
+  "id": "conjuro:eyebite",
+  "nombre": "Eyebite",
+  "iconoArchivo": "conjuros/eyebite.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/eyebite.webp"
+ },
+ {
+  "id": "conjuro:flesh-to-stone",
+  "nombre": "Flesh to Stone",
+  "iconoArchivo": "conjuros/flesh-to-stone.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flesh-to-stone.webp"
+ },
+ {
+  "id": "conjuro:globe-of-invulnerability",
+  "nombre": "Globe of Invulnerability",
+  "iconoArchivo": "conjuros/globe-of-invulnerability.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/globe-of-invulnerability.webp"
+ },
+ {
+  "id": "conjuro:harm",
+  "nombre": "Harm",
+  "iconoArchivo": "conjuros/harm.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/harm.webp"
+ },
+ {
+  "id": "conjuro:heal",
+  "nombre": "Heal",
+  "iconoArchivo": "conjuros/heal.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heal.webp"
+ },
+ {
+  "id": "conjuro:heroes-feast",
+  "nombre": "Heroes' Feast",
+  "iconoArchivo": "conjuros/heroes-feast.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heroes-feast.webp"
+ },
+ {
+  "id": "conjuro:otiluke-s-freezing-sphere",
+  "nombre": "Otiluke's Freezing Sphere",
+  "iconoArchivo": "conjuros/otiluke-s-freezing-sphere.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/otiluke-s-freezing-sphere.webp"
+ },
+ {
+  "id": "conjuro:otto-s-irresistible-dance",
+  "nombre": "Otto's Irresistible Dance",
+  "iconoArchivo": "conjuros/otto-s-irresistible-dance.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/otto-s-irresistible-dance.webp"
+ },
+ {
+  "id": "conjuro:planar-ally",
+  "nombre": "Planar Ally",
+  "iconoArchivo": "conjuros/planar-ally.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/planar-ally.webp"
+ },
+ {
+  "id": "conjuro:sunbeam",
+  "nombre": "Sunbeam",
+  "iconoArchivo": "conjuros/sunbeam.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sunbeam.webp"
+ },
+ {
+  "id": "conjuro:wall-of-ice",
+  "nombre": "Wall of Ice",
+  "iconoArchivo": "conjuros/wall-of-ice.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wall-of-ice.webp"
+ },
+ {
+  "id": "conjuro:wall-of-thorns",
+  "nombre": "Wall of Thorns",
+  "iconoArchivo": "conjuros/wall-of-thorns.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wall-of-thorns.webp"
+ },
+ {
+  "id": "conjuro:wind-walk",
+  "nombre": "Wind Walk",
+  "iconoArchivo": "conjuros/wind-walk.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wind-walk.webp"
+ },
+ {
+  "id": "conjuro:power-word-kill",
+  "nombre": "Power Word Kill",
+  "iconoArchivo": "conjuros/power-word-kill.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/power-word-kill.webp"
+ },
+ {
+  "id": "conjuro:divine-revelry",
+  "nombre": "Divine Revelry",
+  "iconoArchivo": "conjuros/divine-revelry.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/divine-revelry.webp"
+ }
+]

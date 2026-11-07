@@ -33,12 +33,28 @@ describe('datos del compendio', () => {
     expect(clases.length).toBe(12);
     expect(dotes.length).toBeGreaterThanOrEqual(40);
     expect(razas.length).toBeGreaterThanOrEqual(30);
-    expect(hechizos.length).toBeGreaterThan(150);
+    expect(hechizos.length).toBeGreaterThan(900);
   });
 
-  it('todo lleva versión 2014 e id único', () => {
-    expect(todas.filter((x) => x.version !== '2014')).toEqual([]);
+  it('cada ficha lleva su edición e id único; los conjuros, de las dos ediciones y con su libro', () => {
+    expect(todas.filter((x) => x.version !== '2014' && x.version !== '2024')).toEqual([]);
     expect(new Set(todas.map((x) => x.id)).size).toBe(todas.length);
+    const conjuros = hechizos as unknown as Extract<EntradaCompendio, { categoria: 'conjuro' }>[];
+    expect(conjuros.filter((x) => x.version === '2014').length).toBeGreaterThan(450);
+    expect(conjuros.filter((x) => x.version === '2024').length).toBeGreaterThan(400);
+    for (const x of conjuros) {
+      expect(x.fuente, x.nombre).toBeTruthy();
+      expect(x.wiki, x.nombre).toMatch(/^https:\/\/5e\.tools\/spells\.html#/);
+      expect(x.descripcion.length, x.nombre).toBeLessThanOrEqual(4000);
+    }
+    // No hay dos conjuros con el mismo nombre en la misma edición
+    const claves = conjuros.map((x) => `${x.version} ${x.nombre}`);
+    expect(new Set(claves).size).toBe(claves.length);
+  });
+
+  it('los conjuros de bg3.wiki que siguen existiendo conservan su id', () => {
+    const ids = new Set(hechizos.map((x) => x.id));
+    for (const id of ['conjuro:fireball', 'conjuro:shield-spell', 'conjuro:bless', 'conjuro:cure-wounds']) expect(ids, id).toContain(id);
   });
 
   it('no entra nada mágico: los objetos son comunes, sin bonos ni efectos', () => {

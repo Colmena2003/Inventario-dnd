@@ -16,7 +16,7 @@ import { pasarTiempo, quitarEfecto } from './uso';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 
 const fichas = hechizos as unknown as EntradaConjuro[];
-const ficha = (nombre: string) => fichas.find((x) => x.nombre === nombre)!;
+const ficha = (nombre: string) => fichas.find((x) => x.nombre === nombre && x.version === '2014')!;
 const rasgo = (nombre: string) => rasgoDeEntrada(ficha(nombre), `h-${nombre}`);
 
 const fijo = (n: number) => () => n;
@@ -129,12 +129,12 @@ describe('efectos sobre aliados', () => {
     expect(h.salvaciones.sab.dados?.[0].dado).toBe('1d4');
     expect(h.conjuros?.ataque.dados?.[0].dado).toBe('1d4');
     expect(tiradaAtaque(h.desarmado).seleccion).toEqual({ d20: 1, d4: 1 });
-    const sh = lanzar(e, mago.id, rasgo('Shield (spell)'), {});
+    const sh = lanzar(e, mago.id, rasgo('Shield'), {});
     expect(hoja(sh.estado, pj(sh.estado, mago.id)).ca.total).toBe(hoja(e, mago).ca.total + 5);
   });
   it('Mage Armour cambia la CA base; False Life da PV temporales que no se suman', () => {
     const { e, mago } = mesa();
-    const ma = lanzar(e, mago.id, rasgo('Mage Armour'), { objetivos: [mago.id] });
+    const ma = lanzar(e, mago.id, rasgo('Mage Armor'), { objetivos: [mago.id] });
     expect(hoja(ma.estado, pj(ma.estado, mago.id)).ca.total).toBe(13 + hoja(e, mago).mod.des);
     const fl = lanzar(e, mago.id, rasgo('False Life'), { nivel: 2 }, 2);
     expect(pj(fl.estado, mago.id).pvTemporales).toBe(2 + 4 + 5);
@@ -331,7 +331,7 @@ describe('repetible (sincronización)', () => {
   });
   it('sin espacio al aplicar, falla y el cambio se descarta', () => {
     const { e, mago } = mesa();
-    const h = rasgo('Shield (spell)');
+    const h = rasgo('Shield');
     const c = { ...e, personajes: e.personajes.map((p) => (p.id === mago.id ? { ...p, habilidades: [h] } : p)) };
     const r = prepararLanzamiento(c, { lanzadorId: mago.id, hechizo: h, nivel: 1, objetivos: [] });
     if (!r.ok) throw new Error(r.motivo);
@@ -370,7 +370,7 @@ describe('todo el compendio se puede lanzar', () => {
         if (!r.ok) throw new Error(`${x.nombre} a nivel ${nivel}: ${r.motivo}`);
         expect(r.plan.tarjeta || r.plan.ataques.length, x.nombre).toBeTruthy();
         // Todos los dados caben en la mesa; solo pasan de 20 estos dos a nivel 9, y la tarjeta dice que se tiren a mano
-        if (!(nivel === 9 && ['Colour Spray', 'Sleep'].includes(x.nombre))) expect(r.plan.tarjeta?.pendiente ?? '', x.nombre).not.toMatch(/no cabe en la mesa/);
+        if (!(nivel === 9 && ['Color Spray', 'Sleep'].includes(x.nombre) && x.version === '2014')) expect(r.plan.tarjeta?.pendiente ?? '', x.nombre).not.toMatch(/no cabe en la mesa/);
         const fin = aplicarLanzamiento(conEspacios, r.plan);
         const hj = hoja(fin, pj(fin, mago.id));
         expect(Number.isFinite(hj.ca.total) && Number.isFinite(hj.pvMax.total), x.nombre).toBe(true);

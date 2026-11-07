@@ -332,3 +332,8 @@ export function conLanzamiento<T extends EntradaBase>(x: T): T {
   if (nuevaSalv) r.salvacion = nuevaSalv; else delete r.salvacion;
   return r;
 }
+
+/** Las piezas de las fichas, para las de 2024 (scripts/5etools/curado2024.ts). */
+export const PIEZAS = {
+  rondas, min, horas, sube1, TODOS, aliado, YO, enemigo, ZONA, nota, vent, res, FISICO, ataque, dano, cura, salva, MITAD, NADA, ef, control, zona, util, golpe, ELEMENTOS,
+};

@@ -30,6 +30,9 @@ interface BaseEntrada {
   descripcion: string;
   /** Página de origen, para la atribución. */
   wiki: string;
+  /** Libro del que sale, abreviado como en 5etools («XPHB», «TCE») y con su nombre completo. */
+  fuente?: string;
+  libro?: string;
   iconoUrl?: string;
   /** Su ruta bajo compendio/ en el bucket; la pone el scraper y la usa scripts/subir-assets.ts. */
   iconoArchivo?: string;

@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07',
+    titulo: 'Todos los conjuros oficiales, de 2014 y de 2024',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El compendio tiene ahora 965 conjuros de los libros oficiales: 521 de las reglas de 2014 (Manual del Jugador, Xanathar, Tasha y el resto) y 444 de las de 2024. Filtra por edición para ver solo los de tu mesa.' },
+      { tipo: 'nuevo', texto: 'Cada conjuro dice de qué libro sale, sus componentes (y el material, si lo pide) y si es ritual.' },
+      { tipo: 'cambio', texto: 'Los conjuros que venían de Baldur\'s Gate 3 pasan a su versión de mesa: alcance, dados, objetivos y clases como en el manual. Las fichas que ya los tenían no cambian; si quieres la versión nueva, vuelve a añadirla desde el compendio.' },
+      { tipo: 'cambio', texto: 'Los de 2024 se lanzan con sus propias reglas: Curar heridas cura 2d8, Palabra curativa 2d4, los castigos se lanzan después de impactar…' },
+      { tipo: 'quitado', texto: 'Fuera los conjuros que solo existen en el videojuego: Bursting Sinew, Grant Flight, Warden of Vitality, Dethrone y Divine Revelry.' },
+    ],
+  },
+  {
     id: '2026-11-05d',
     titulo: 'Rasgos renovados y una ficha de pergamino y cuero',
     cambios: [
