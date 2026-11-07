@@ -28,7 +28,7 @@ import { useMenuContextual, type OpcionMenu } from './Menu';
 import { Icono } from './piezas';
 
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-const ANCHO_AYUDA = 340;
+const ANCHO_AYUDA = 400;
 /** Lo que se lee de la descripción en la ventana: el resto está en la tarjeta del registro y al editarlo. */
 const TEXTO_AYUDA = 260;
 const PISTA_LANZAR = 'Clic: lanzar · Clic derecho: más opciones';

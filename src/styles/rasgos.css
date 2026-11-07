@@ -114,8 +114,8 @@ body.ordenando-rasgo, body.ordenando-rasgo * { cursor: grabbing !important; }
 
 /* El texto, en un pergamino con capitular del color de su origen */
 .rs-pergamino { flex: 0 0 auto; padding: 14px 16px 15px; border: 1px solid #6b5b3c; color: var(--fx-tinta); background: linear-gradient(180deg, rgb(60 40 15 / .35), transparent 10px, transparent calc(100% - 10px), rgb(60 40 15 / .4)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E"), linear-gradient(180deg, var(--fx-perg-1), var(--fx-perg-2)); box-shadow: inset 0 0 24px rgb(60 40 15 / .55), 0 2px 8px rgb(0 0 0 / .6); }
-.rs-pergamino p { margin: 0; font: 500 15.5px/1.42 var(--f-texto); white-space: pre-wrap; overflow-wrap: anywhere; }
-.rs-pergamino p:not(.vacio)::first-letter { float: left; padding: 4px 3px 0 0; font: 700 40px/.82 var(--f-titulo); color: color-mix(in srgb, var(--t) 38%, #2a0f03); }
+.rs-pergamino p { margin: 0; font: 500 18.5px/1.45 var(--f-texto); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rs-pergamino p:not(.vacio)::first-letter { float: left; padding: 4px 3px 0 0; font: 700 46px/.82 var(--f-titulo); color: color-mix(in srgb, var(--t) 38%, #2a0f03); }
 .rs-pergamino p.vacio { font-style: italic; opacity: .7; }
 
 .rs-mods { display: flex; flex-direction: column; gap: 7px; }
@@ -125,6 +125,6 @@ body.ordenando-rasgo, body.ordenando-rasgo * { cursor: grabbing !important; }
 .rs-registro { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .rs-cuerpo { padding: 9px 8px 9px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgb(from var(--t) r g b / .25); cursor: default; user-select: text; }
 .rs-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.rs-cuerpo .rs-pergamino p { font-size: 14.5px; }
+.rs-cuerpo .rs-pergamino p { font-size: 17px; }
 .rs-cuerpo .rs-rombos { gap: 10px; }
 .rs-cuerpo .rs-rombos > button { width: 14px; height: 14px; }

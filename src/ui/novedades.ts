@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07d',
+    titulo: 'Textos más grandes y conjuros de nivel 4 y 5',
+    cambios: [
+      { tipo: 'cambio', texto: 'El texto de los conjuros y rasgos se lee mejor: más grande y en letra de libro en el compendio, en el pergamino de los rasgos, en las tarjetas del registro y en la ayuda que sale al pasar el ratón por un conjuro.' },
+      { tipo: 'cambio', texto: 'Los conjuros de 2024 llevan el mismo icono que su versión de 2014.' },
+      { tipo: 'nuevo', texto: 'Aura of Life, Aura of Purity, Circle of Power, Fount of Moonlight y Swift Quiver dejan su efecto en la hoja; Raise Dead devuelve a 1 PV a un aliado caído.' },
+      { tipo: 'nuevo', texto: 'Los conjuros de utilidad e invocación de nivel 4 y 5 (Arcane Eye, Scrying, Wall of Force, Summon…) llevan la cuenta del tiempo y la concentración o resumen en su tarjeta lo que hacen.' },
+    ],
+  },
+  {
     id: '2026-11-07c',
     titulo: 'Conjuros de nivel 2 y 3 que se resuelven solos',
     cambios: [

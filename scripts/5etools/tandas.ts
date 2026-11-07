@@ -8,7 +8,7 @@
 
 import { PIEZAS, type FichaLanzamiento } from '../bg3/lanzamientos';
 
-const { min, horas, aliado, YO, ZONA, nota, enemigo, ef, util, zona, control, salva, NADA, dano } = PIEZAS;
+const { min, horas, aliado, YO, ZONA, nota, enemigo, ef, util, zona, control, salva, NADA, dano, TODOS, res, vent } = PIEZAS;
 
 /** Un conjuro de utilidad que dura: el efecto en quien lo lanza lleva el tiempo y la concentración. */
 const activo = (duracion: ReturnType<typeof min>, texto: string, objetivos = YO): FichaLanzamiento => ({
@@ -93,4 +93,54 @@ export const TANDAS: Record<string, FichaLanzamiento> = {
   'Water Walk': { tipo: 'mejora', objetivos: aliado(10), efecto: ef(horas(1), nota('Camina sobre cualquier líquido como si fuera suelo firme')) },
   'Wind Wall': { tipo: 'dano', objetivos: ZONA, duracion: min(1), pendiente: 'Muro de viento: frena flechas, proyectiles corrientes, gases y criaturas voladoras pequeñas' },
   'Zone of Truth': zona(min(10), 'Los que fallan no pueden mentir a sabiendas dentro de la esfera de 15 pies', salva('car', NADA)),
+
+  // ── Tanda 3: niveles 4 y 5 de los manuales ──
+  'Animate Objects': activo(min(1), 'Objetos animados a tus órdenes (los mandas con una acción adicional); su ficha está en el texto', ZONA),
+  'Antilife Shell': activo(horas(1), 'Barrera de 10 pies: las criaturas que no son muertos vivientes ni constructos no pueden atravesarla'),
+  'Arcane Eye': activo(horas(1), 'Ojo invisible que ve en la oscuridad 30 pies y se mueve 30 pies por turno'),
+  'Aura of Life': { tipo: 'mejora', objetivos: aliado(TODOS), efecto: ef(min(10), res('necrótico'), nota('Su PV máximo no puede bajar; a 0 PV recupera 1 al empezar su turno')) },
+  'Aura of Purity': { tipo: 'mejora', objetivos: aliado(TODOS), salvacion: null, efecto: ef(min(10), res('veneno'), nota('Ventaja en salvaciones contra cegado, hechizado, ensordecido, asustado, paralizado, envenenado y aturdido')) },
+  Awaken: util('Una bestia o planta gana INT 10 y habla un idioma; queda hechizada por ti 30 días', ZONA),
+  "Bigby's Hand": { tipo: 'dano', objetivos: enemigo(), duracion: min(1), pendiente: 'Mano de fuerza que mueves con una acción adicional: golpea, empuja, agarra o te cubre' },
+  'Charm Monster': control('sab', 1, PIEZAS.sube1, horas(1), 'Hechizado; ventaja en la salvación si estás luchando contra él'),
+  'Circle of Power': { tipo: 'mejora', objetivos: aliado(TODOS), efecto: ef(min(10), vent('salvaciones contra conjuros y efectos mágicos'), nota('Si salvarse le dejaría a mitad de daño, no recibe nada')) },
+  Commune: util('Haces hasta 3 preguntas de sí o no a tu deidad'),
+  'Commune with Nature': util('Conoces el terreno a 3 millas (1 milla bajo tierra): agua, plantas, animales, criaturas y lugares'),
+  Compulsion: zona(min(1), 'Los que fallan se mueven en la dirección que elijas en su turno (lo mandas con una acción adicional)', salva('sab', NADA)),
+  'Contact Other Plane': util('Haces hasta 5 preguntas a una entidad de otro plano; antes salvas INT CD 15 o recibes 6d6 de psíquico y quedas incapacitado'),
+  'Control Water': activo(min(10), 'Controlas el agua de un cubo de 100 pies: inundar, abrir, redirigir o hacer un remolino', ZONA),
+  Creation: util('Creas un objeto de materia vegetal o mineral de hasta un cubo de 5 pies; dura según el material', ZONA),
+  Divination: util('Una pregunta sobre algo que pasará en los próximos 7 días: una respuesta veraz y breve'),
+  Dream: util('Hablas con alguien en sueños; si es hostil, puedes darle pesadillas (3d6 de psíquico y no descansa)'),
+  Fabricate: util('Conviertes materias primas en un producto del mismo material', ZONA),
+  'Fount of Moonlight': { tipo: 'mejora', objetivos: YO, tiradas: [], salvacion: null, efecto: ef(min(10), res('radiante'), { objetivo: 'danoExtra', texto: '2d6 radiante' }, nota('Luz brillante de 20 pies; como reacción al recibir daño, ciegas al atacante (salva CON)')) },
+  Geas: control('sab', 1, undefined, undefined, 'Hechizado 30 días: cumple tu orden o recibe 5d10 de psíquico al desobedecer (una vez al día)'),
+  'Giant Insect': util('Convierte insectos en gigantes que luchan por ti (en 2024, un espíritu insecto); su ficha está en el texto', ZONA),
+  Hallow: util('Consagra un área de hasta 60 pies hasta que se disipe, con un efecto extra a elegir', ZONA),
+  'Hallucinatory Terrain': activo(horas(24), 'Un terreno de hasta 150 pies parece otro', ZONA),
+  'Legend Lore': util('Conoces lo que cuentan las leyendas sobre una persona, un lugar o un objeto importante'),
+  "Leomund's Secret Chest": util('Escondes un cofre en el plano etéreo y lo recuperas cuando quieras'),
+  'Locate Creature': activo(horas(1), 'Sientes la dirección de una criatura que conoces a 1.000 pies'),
+  Mislead: activo(horas(1), 'Te vuelves invisible y un doble ilusorio actúa por ti; puedes ver y oír a través de él'),
+  'Modify Memory': control('sab', 1, undefined, min(1), 'Hechizado: cambias hasta 10 minutos de sus recuerdos de las últimas 24 horas'),
+  "Mordenkainen's Faithful Hound": activo(horas(8), 'Perro invisible que vigila a 30 pies y muerde (4d8 de perforante) a los hostiles', ZONA),
+  "Mordenkainen's Private Sanctum": activo(horas(24), 'Zona protegida de hasta 100 pies: sin sonido, vista, teletransporte ni adivinación, a elegir', ZONA),
+  Passwall: util('Abres un pasadizo de 5 × 8 × 20 pies en una pared durante 1 hora', ZONA),
+  'Raise Dead': { tipo: 'curacion', objetivos: aliado(), curaFija: { base: 1, soloCaidos: true }, salvacion: null, pendiente: 'Muerto hace menos de 10 días; cuesta un diamante de 500 po; −4 a sus tiradas hasta que descanse' },
+  "Rary's Telepathic Bond": activo(horas(1), 'Hasta 8 criaturas hablan por telepatía a cualquier distancia', aliado(8)),
+  Reincarnate: util('Un cuerpo nuevo, de especie al azar, para alguien muerto hace menos de 10 días', ZONA),
+  Scrying: activo(min(10), 'Ves y oyes a una criatura o un lugar a cualquier distancia (salva SAB si no quiere)'),
+  'Steel Wind Strike': { tipo: 'dano', objetivos: enemigo(5), pendiente: 'Un ataque de conjuro cuerpo a cuerpo contra cada uno; luego te teletransportas a 5 pies de uno' },
+  'Stone Shape': util('Moldeas un trozo de piedra de hasta 5 pies en la forma que quieras', ZONA),
+  'Summon Aberration': util('Un espíritu aberrante (contemplador, babeante o estelar) que actúa justo después de ti; su ficha está en el texto', ZONA),
+  'Summon Celestial': util('Un espíritu celestial (vengador o defensor) que actúa justo después de ti; su ficha está en el texto', ZONA),
+  'Summon Construct': util('Un espíritu constructo (arcilla, metal o piedra) que actúa justo después de ti; su ficha está en el texto', ZONA),
+  'Summon Dragon': util('Un espíritu dracónico que actúa justo después de ti; su ficha está en el texto', ZONA),
+  'Summon Elemental': util('Un espíritu elemental (aire, tierra, fuego o agua) que actúa justo después de ti; su ficha está en el texto', ZONA),
+  'Swift Quiver': { tipo: 'mejora', objetivos: YO, efecto: ef(min(1), nota('Como acción adicional, dos ataques con arma a distancia sin gastar munición')) },
+  'Synaptic Static': { tipo: 'dano', objetivos: ZONA, pendiente: 'Los que fallan restan 1d6 a ataques, pruebas y salvaciones de concentración durante 1 minuto' },
+  'Teleportation Circle': util('Abre un portal durante 1 asalto a un círculo de teletransporte que conozcas', ZONA),
+  'Tree Stride': activo(min(1), 'Entras en un árbol y sales por otro del mismo tipo a 500 pies'),
+  'Wall of Force': activo(min(10), 'Muro invisible de fuerza que nada atraviesa', ZONA),
+  "Yolande's Regal Presence": { tipo: 'dano', objetivos: ZONA, pendiente: 'Los que fallan caen derribados o se alejan 10 pies; se repite al entrar o empezar el turno dentro' },
 };

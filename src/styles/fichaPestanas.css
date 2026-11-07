@@ -103,7 +103,7 @@
 .cj-pop-datos > span { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--t-3e321f); font-size: 13px; color: var(--t-e3d9c4); }
 .cj-pop-datos .salv { border-color: #8e3a35; color: #ffc9c5; background: rgb(200 64 58 / .12); }
 .cj-pop-datos .dados { border-color: #6b5631; color: var(--t-f1dfb0); }
-.cj-pop p { margin: 0; font-size: 14px; line-height: 1.42; color: var(--t-ddd3c0); white-space: pre-line; }
+.cj-pop p { margin: 0; font: 16.5px/1.45 var(--f-texto); color: var(--t-e3d9c4); white-space: pre-line; }
 .cj-pop em { padding-top: 7px; border-top: 1px solid var(--t-2c2419); font-size: 12px; font-style: normal; color: var(--texto-3); }
 
 .panel.lz.cj-dialogo { max-height: 90%; overflow: hidden auto; box-sizing: border-box; }

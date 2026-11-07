@@ -109,7 +109,8 @@
 .comp-ficha h3.k { margin: 0 0 6px; font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--t-a99d86); }
 .comp-mods { display: flex; flex-wrap: wrap; gap: 6px; font: 14px var(--f-datos); }
 .comp-texto { flex: 1 0 auto; }
-.comp-texto p { margin: 0 0 8px; font: 15px/1.5 var(--f-datos); color: var(--t-e3d9c4); white-space: pre-line; }
+/* El texto del libro, en letra de libro y grande: es lo que más se lee */
+.comp-texto p { margin: 0 0 12px; font: 19px/1.55 var(--f-texto); color: var(--t-ece6da); white-space: pre-line; }
 .comp-texto a, .comp-credito a { color: var(--oro-claro); }
 
 /* Añadir a la ficha */

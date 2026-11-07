@@ -125,7 +125,7 @@
 .tj-salv > div span { font: 13px var(--f-datos); color: var(--t-ddd3c0); }
 .tj-salv-cd { display: flex; flex-direction: column; align-items: center; font: 700 26px/1 var(--f-titulo); color: #fff; text-shadow: 0 0 10px rgba(224, 83, 77, .8); }
 .tj-salv-cd small { font: 600 10px var(--f-datos); letter-spacing: .12em; color: #ffb3ad; }
-.tj-texto { margin: 0; font: 14px/1.5 var(--f-datos); color: var(--t-ddd3c0); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tj-texto { margin: 0; font: 17px/1.5 var(--f-texto); color: var(--t-e3d9c4); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tj-texto.cortado { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .tj-leer { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--t); font: 13px var(--f-datos); text-decoration: underline; cursor: pointer; }
 
