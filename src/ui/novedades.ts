@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-07f',
+    titulo: 'Todas las dotes oficiales, de 2014 y de 2024',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El compendio tiene 303 dotes de los libros oficiales: 106 de las reglas de 2014 y 197 de las de 2024. Las de 2024 dicen su categoría (Origen, General, Estilo de combate o Don épico) y se pueden filtrar por ella en la nueva columna Tipo.' },
+      { tipo: 'nuevo', texto: 'Al añadir una dote se aplica lo que da: la mejora de característica (fija o a repartir; los dones épicos suben hasta 30), competencias en habilidades y salvaciones, resistencias, visión en la oscuridad y PV por nivel (Tough). Alert suma +5 a la iniciativa en 2014, Mobile y Speedy +10 de velocidad, Archery +2 a los ataques a distancia.' },
+      { tipo: 'nuevo', texto: 'Las dotes de combate (Great Weapon Master, Sentinel, Sharpshooter, los estilos de combate…) dejan en la hoja un recordatorio de lo que hacen, y las que dan conjuros dicen cuáles para añadirlos desde el compendio.' },
+      { tipo: 'cambio', texto: 'Las dotes que venían de Baldur\'s Gate 3 pasan a su versión de mesa. Las fichas que ya las tenían no cambian.' },
+    ],
+  },
+  {
     id: '2026-11-07e',
     titulo: 'Conjuros de nivel 6 a 9',
     cambios: [
