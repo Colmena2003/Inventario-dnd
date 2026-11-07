@@ -10,3 +10,6 @@ tsconfig.tsbuildinfo
 
 # Caché del scraper del compendio (páginas e iconos de bg3.wiki)
 scripts/.cache-bg3/
+
+# Datos de 5etools para el importador del compendio (texto no SRD, no se sube)
+fuentes/5etools/
