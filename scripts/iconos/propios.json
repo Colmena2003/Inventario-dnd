@@ -1,0 +1,62 @@
+{
+ "Alarm": {
+  "iconoArchivo": "conjuros/propios/alarm-1db92e18.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/alarm-1db92e18.webp"
+ },
+ "Comprehend Languages": {
+  "iconoArchivo": "conjuros/propios/comprehend-languages-eff6f4b7.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/comprehend-languages-eff6f4b7.webp"
+ },
+ "Detect Evil and Good": {
+  "iconoArchivo": "conjuros/propios/detect-evil-and-good-7f437a1e.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-evil-and-good-7f437a1e.webp"
+ },
+ "Detect Magic": {
+  "iconoArchivo": "conjuros/propios/detect-magic-bc9df881.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-magic-bc9df881.webp"
+ },
+ "Detect Poison and Disease": {
+  "iconoArchivo": "conjuros/propios/detect-poison-and-disease-dcc97710.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-poison-and-disease-dcc97710.webp"
+ },
+ "Druidcraft": {
+  "iconoArchivo": "conjuros/propios/druidcraft-8cf75eda.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/druidcraft-8cf75eda.webp"
+ },
+ "Elementalism": {
+  "iconoArchivo": "conjuros/propios/elementalism-ded98bb3.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/elementalism-ded98bb3.webp"
+ },
+ "Mending": {
+  "iconoArchivo": "conjuros/propios/mending-97a4b351.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mending-97a4b351.webp"
+ },
+ "Message": {
+  "iconoArchivo": "conjuros/propios/message-6afff9c1.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/message-6afff9c1.webp"
+ },
+ "Mind Sliver": {
+  "iconoArchivo": "conjuros/propios/mind-sliver-692901d3.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mind-sliver-692901d3.webp"
+ },
+ "Prestidigitation": {
+  "iconoArchivo": "conjuros/propios/prestidigitation-9e93bc57.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/prestidigitation-9e93bc57.webp"
+ },
+ "Sorcerous Burst": {
+  "iconoArchivo": "conjuros/propios/sorcerous-burst-2a618694.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/sorcerous-burst-2a618694.webp"
+ },
+ "Starry Wisp": {
+  "iconoArchivo": "conjuros/propios/starry-wisp-be654b9b.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/starry-wisp-be654b9b.webp"
+ },
+ "Thunderclap": {
+  "iconoArchivo": "conjuros/propios/thunderclap-74c6285c.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/thunderclap-74c6285c.webp"
+ },
+ "Word of Radiance": {
+  "iconoArchivo": "conjuros/propios/word-of-radiance-4e13bdd2.webp",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/word-of-radiance-4e13bdd2.webp"
+ }
+}

@@ -381,6 +381,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/alarm-1db92e18.webp",
+  "iconoArchivo": "conjuros/propios/alarm-1db92e18.webp",
   "coste": "1 minuto · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -429,6 +431,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/alarm-1db92e18.webp",
+  "iconoArchivo": "conjuros/propios/alarm-1db92e18.webp",
   "coste": "1 minuto · Nivel 1",
   "alcance": "30 pies",
   "clases": [
@@ -6661,6 +6665,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/comprehend-languages-eff6f4b7.webp",
+  "iconoArchivo": "conjuros/propios/comprehend-languages-eff6f4b7.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -6710,6 +6716,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/comprehend-languages-eff6f4b7.webp",
+  "iconoArchivo": "conjuros/propios/comprehend-languages-eff6f4b7.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -10315,6 +10323,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-evil-and-good-7f437a1e.webp",
+  "iconoArchivo": "conjuros/propios/detect-evil-and-good-7f437a1e.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -10364,6 +10374,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-evil-and-good-7f437a1e.webp",
+  "iconoArchivo": "conjuros/propios/detect-evil-and-good-7f437a1e.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal (esfera de 30 pies)",
   "clases": [
@@ -10413,6 +10425,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-magic-bc9df881.webp",
+  "iconoArchivo": "conjuros/propios/detect-magic-bc9df881.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -10469,6 +10483,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-magic-bc9df881.webp",
+  "iconoArchivo": "conjuros/propios/detect-magic-bc9df881.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal (esfera de 30 pies)",
   "clases": [
@@ -10526,6 +10542,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-poison-and-disease-dcc97710.webp",
+  "iconoArchivo": "conjuros/propios/detect-poison-and-disease-dcc97710.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal",
   "clases": [
@@ -10580,6 +10598,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/detect-poison-and-disease-dcc97710.webp",
+  "iconoArchivo": "conjuros/propios/detect-poison-and-disease-dcc97710.webp",
   "coste": "Acción · Nivel 1",
   "alcance": "Personal (esfera de 30 pies)",
   "clases": [
@@ -12512,6 +12532,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/druidcraft-8cf75eda.webp",
+  "iconoArchivo": "conjuros/propios/druidcraft-8cf75eda.webp",
   "coste": "Acción",
   "alcance": "30 pies",
   "clases": [
@@ -12543,6 +12565,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/druidcraft-8cf75eda.webp",
+  "iconoArchivo": "conjuros/propios/druidcraft-8cf75eda.webp",
   "coste": "Acción",
   "alcance": "30 pies",
   "clases": [
@@ -13176,6 +13200,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/elementalism-ded98bb3.webp",
+  "iconoArchivo": "conjuros/propios/elementalism-ded98bb3.webp",
   "coste": "Acción",
   "alcance": "30 pies",
   "clases": [
@@ -26605,6 +26631,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mending-97a4b351.webp",
+  "iconoArchivo": "conjuros/propios/mending-97a4b351.webp",
   "coste": "1 minuto",
   "alcance": "Toque",
   "clases": [
@@ -26643,6 +26671,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mending-97a4b351.webp",
+  "iconoArchivo": "conjuros/propios/mending-97a4b351.webp",
   "coste": "1 minuto",
   "alcance": "Toque",
   "clases": [
@@ -26734,6 +26764,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/message-6afff9c1.webp",
+  "iconoArchivo": "conjuros/propios/message-6afff9c1.webp",
   "coste": "Acción",
   "alcance": "120 pies",
   "clases": [
@@ -26770,6 +26802,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/message-6afff9c1.webp",
+  "iconoArchivo": "conjuros/propios/message-6afff9c1.webp",
   "coste": "Acción",
   "alcance": "120 pies",
   "clases": [
@@ -27039,6 +27073,8 @@
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mind-sliver-692901d3.webp",
+  "iconoArchivo": "conjuros/propios/mind-sliver-692901d3.webp",
   "coste": "Acción",
   "alcance": "60 pies",
   "clases": [
@@ -27083,6 +27119,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mind-sliver-692901d3.webp",
+  "iconoArchivo": "conjuros/propios/mind-sliver-692901d3.webp",
   "coste": "Acción",
   "alcance": "60 pies",
   "clases": [
@@ -30453,6 +30491,8 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/prestidigitation-9e93bc57.webp",
+  "iconoArchivo": "conjuros/propios/prestidigitation-9e93bc57.webp",
   "coste": "Acción",
   "alcance": "10 pies",
   "clases": [
@@ -30500,6 +30540,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/prestidigitation-9e93bc57.webp",
+  "iconoArchivo": "conjuros/propios/prestidigitation-9e93bc57.webp",
   "coste": "Acción",
   "alcance": "10 pies",
   "clases": [
@@ -35611,6 +35653,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/sorcerous-burst-2a618694.webp",
+  "iconoArchivo": "conjuros/propios/sorcerous-burst-2a618694.webp",
   "coste": "Acción",
   "alcance": "120 pies",
   "clases": [
@@ -36849,6 +36893,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "parcial",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/starry-wisp-be654b9b.webp",
+  "iconoArchivo": "conjuros/propios/starry-wisp-be654b9b.webp",
   "coste": "Acción",
   "alcance": "60 pies",
   "clases": [
@@ -40120,6 +40166,8 @@
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/thunderclap-74c6285c.webp",
+  "iconoArchivo": "conjuros/propios/thunderclap-74c6285c.webp",
   "coste": "Acción",
   "alcance": "5 pies",
   "clases": [
@@ -40167,6 +40215,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/thunderclap-74c6285c.webp",
+  "iconoArchivo": "conjuros/propios/thunderclap-74c6285c.webp",
   "coste": "Acción",
   "alcance": "Personal (emanación de 5 pies)",
   "clases": [
@@ -43998,6 +44048,8 @@
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/word-of-radiance-4e13bdd2.webp",
+  "iconoArchivo": "conjuros/propios/word-of-radiance-4e13bdd2.webp",
   "coste": "Acción",
   "alcance": "5 pies",
   "clases": [
@@ -44042,6 +44094,8 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/word-of-radiance-4e13bdd2.webp",
+  "iconoArchivo": "conjuros/propios/word-of-radiance-4e13bdd2.webp",
   "coste": "Acción",
   "alcance": "Personal (emanación de 5 pies)",
   "clases": [

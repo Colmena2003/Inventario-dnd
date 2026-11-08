@@ -92,6 +92,7 @@ if (escribir.has('conjuros')) {
   // Ids e iconos de los conjuros que venían de bg3.wiki: las fichas ya creadas los siguen reconociendo.
   const bg3 = JSON.parse(readFileSync(join(import.meta.dirname, 'bg3', 'conjuros-bg3.json'), 'utf8')) as Previo[];
   const previos = new Map(bg3.map((x) => [n(x.nombre), x]));
+  const propios = JSON.parse(readFileSync(join(import.meta.dirname, 'iconos', 'propios.json'), 'utf8')) as Record<string, { iconoUrl: string; iconoArchivo: string }>;
   const curadas = new Map(Object.entries(LANZAMIENTOS).map(([k, f]) => [n(k), f]));
   const de2014 = new Map(d.conjuros.filter((x) => x.edicion === '2014').map((x) => [x.name.toLowerCase(), x]));
   const edicionDe = (src: string) => (fuenteAdmitida(d.meta, src) ? edicionFuente(d.meta, src) : null);
@@ -111,8 +112,11 @@ if (escribir.has('conjuros')) {
     // Las tandas mandan sobre todo: primero la de su edición, luego la común
     curada = TANDAS[`${x.name}@${x.edicion}`] ?? TANDAS[x.name] ?? curada;
     // La versión de 2024 de un conjuro de 2014 lleva su mismo icono, pero su propio id
+    // Los iconos propios (scripts/iconos/, hechos por hojas) valen para las dos ediciones y mandan sobre los de BG3
     const bg = previos.get(clave);
-    const previo = !bg ? undefined : x.edicion === '2014' ? bg : { iconoUrl: bg.iconoUrl, iconoArchivo: bg.iconoArchivo };
+    const propio = propios[x.name];
+    const icono = propio ?? (bg ? { iconoUrl: bg.iconoUrl, iconoArchivo: bg.iconoArchivo } : undefined);
+    const previo = bg && x.edicion === '2014' ? { ...bg, ...icono } : icono;
     return conjuroDe5e(x, { listas: d.listasConjuros, edicionDe, nombreFuente: (s) => d.meta.nombre[s] ?? s, curada, previo });
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
 
