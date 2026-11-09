@@ -13,7 +13,6 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { BotonFijar } from './compendioPiezas';
 import { Capa } from './Capa';
-import { Tabla } from './DetalleClase';
 import { EtiquetaEdicion } from './Edicion';
 import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { UI } from './iconos';
@@ -108,6 +107,28 @@ export function ListaClases({ clases, edicion, onElegir, onVolver, onEdicion }: 
 }
 
 // ── Paso 3: la clase ───────────────────────────────────────────────
+
+/** La tabla por nivel: competencia, rasgos y las columnas de la clase (furias, espacios…). */
+function Tabla({ x }: { x: EntradaClase }) {
+  const cols = x.columnas ?? [];
+  return (
+    <div className="cl-tabla-caja">
+      <table className="cl-tabla">
+        <thead><tr><th>Nv</th><th>Comp.</th><th className="izq">Rasgos</th>{cols.map((c) => <th key={c}>{c.replace(/^Espacios de nivel /, '')}</th>)}</tr></thead>
+        <tbody>
+          {(x.tabla ?? []).map((f) => (
+            <tr key={f.nivel}>
+              <td>{f.nivel}</td><td>+{f.competencia}</td><td className="izq">{f.rasgos.join(', ')}</td>
+              {f.valores.map((v, i) => <td key={i}>{v}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {cols.some((c) => c.startsWith('Espacios de nivel')) && <p className="cl-nota">Las columnas con un número son los espacios de conjuro de ese nivel.</p>}
+    </div>
+  );
+}
+
 
 /** Ventana con todas las opciones de una elección; cada una despliega su texto al pulsarla. */
 function VentanaOpciones({ e, clase, nivel, onCerrar }: { e: EleccionClase; clase: string; nivel?: number; onCerrar: () => void }) {

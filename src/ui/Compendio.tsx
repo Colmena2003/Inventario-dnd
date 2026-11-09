@@ -23,7 +23,6 @@ import { BarraRapida, PanelFiltros, type GrupoFiltro } from './CompendioFiltros'
 import { PortadaCompendio } from './CompendioPortada';
 import { BotonFijar, Dibujo, fmtKg, fmtValor, ICONO_CATEGORIA, UNO } from './compendioPiezas';
 import { ElegirEdicion, ListaClases, VistaClase } from './CompendioClases';
-import { DetalleClase } from './DetalleClase';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI, type ClaveIcono } from './iconos';
@@ -55,11 +54,13 @@ const COL_EDICION: Columna = { id: 'ed', t: 'Ed.', ancho: '', titulo: 'Edición'
 const ORDEN_INICIAL: OrdenCompendio = { columna: 'nombre', sentido: 'asc' };
 
 /** Las columnas propias de cada categoría: el id con el que ordena el dominio, título y ancho (CSS grid). */
-const COLUMNAS: Record<CategoriaCompendio, Columna[]> = {
+/** Los apartados con lista; las clases tienen sus propias pantallas (CompendioClases.tsx). */
+type ConLista = Exclude<CategoriaCompendio, 'clase'>;
+
+const COLUMNAS: Record<ConLista, Columna[]> = {
   conjuro: [{ id: 'nivel', t: 'Nv', ancho: '52px', titulo: 'Nivel' }, { id: 'tiempo', t: 'Tiempo', ancho: '84px' }, { id: 'escuela', t: 'Escuela', ancho: '120px' }, { id: 'conc', t: 'Conc.', ancho: '70px', titulo: 'Concentración' }, { id: 'alcance', t: 'Alcance', ancho: '110px' }],
   dote: [{ id: 'tipo', t: 'Tipo', ancho: '150px' }, { id: 'prerrequisito', t: 'Prerrequisito', ancho: '240px' }, { id: 'mejora', t: 'Mejora', ancho: '130px' }],
   raza: [{ id: 'base', t: 'Raza base', ancho: '130px' }, { id: 'tamano', t: 'Tamaño', ancho: '100px' }, { id: 'velocidad', t: 'Velocidad', ancho: '104px' }, { id: 'vision', t: 'Visión', ancho: '86px', titulo: 'Visión en la oscuridad' }],
-  clase: [{ id: 'dado', t: 'Dado', ancho: '72px', titulo: 'Dado de golpe' }, { id: 'principal', t: 'Principal', ancho: '110px', titulo: 'Característica principal' }, { id: 'salvaciones', t: 'Salvaciones', ancho: '130px' }],
   trasfondo: [{ id: 'habilidades', t: 'Habilidades', ancho: '240px' }, { id: 'dote', t: 'Dote', ancho: '170px' }, { id: 'caracteristicas', t: 'Mejora', ancho: '130px', titulo: 'Características que mejora' }],
   condicion: [{ id: 'tipo', t: 'Tipo', ancho: '130px' }],
   objeto: [{ id: 'grupo', t: 'Tipo', ancho: '200px' }, { id: 'dano', t: 'Daño / CA', ancho: '150px' }, { id: 'peso', t: 'Peso', ancho: '80px' }, { id: 'valor', t: 'Valor', ancho: '90px' }],
@@ -74,7 +75,7 @@ const ICONO_GRUPO: Record<string, ClaveIcono> = {
   Munición: 'bow', 'Equipo de aventurero': 'bag', Herramientas: 'key', 'Kit de oficio': 'hammer', Juegos: 'gem', 'Instrumentos musicales': 'gem',
   'Canalizadores mágicos': 'staff', Explosivos: 'flask', Poción: 'potion', Otros: 'bag',
 };
-const FILTROS: Record<CategoriaCompendio, GrupoFiltro[]> = {
+const FILTROS: Record<ConLista, GrupoFiltro[]> = {
   trasfondo: [
     ED, { id: 'habilidades', titulo: 'Habilidades' }, { id: 'caracteristicas', titulo: 'Características que mejora', ayuda: 'solo 2024', estilo: 'medallas' },
     { id: 'dote', titulo: 'Dote de origen', ayuda: 'solo 2024' }, { id: 'herramientas', titulo: 'Da herramientas', estilo: 'medallas' },
@@ -86,7 +87,6 @@ const FILTROS: Record<CategoriaCompendio, GrupoFiltro[]> = {
   ],
   dote: [ED, { id: 'tipo', titulo: 'Tipo de dote' }, { id: 'mejora', titulo: 'Mejora de característica', estilo: 'medallas' }],
   raza: [ED, { id: 'tamano', titulo: 'Tamaño' }, { id: 'velocidad', titulo: 'Velocidad', estilo: 'medallas' }, { id: 'vision', titulo: 'Visión en la oscuridad', estilo: 'medallas' }],
-  clase: [ED, { id: 'dado', titulo: 'Dado de golpe', estilo: 'medallas' }, { id: 'principal', titulo: 'Característica principal', estilo: 'medallas' }, { id: 'salvaciones', titulo: 'Salvaciones', estilo: 'medallas' }],
   objeto: [
     ED, { id: 'clase', titulo: 'Categoría', estilo: 'losetas', iconos: ICONO_CLASE_OBJETO }, { id: 'grupo', titulo: 'Tipo', estilo: 'losetas', iconos: ICONO_GRUPO },
     { id: 'rareza', titulo: 'Rareza' }, { id: 'arma', titulo: 'Arma', ayuda: 'sencilla o marcial' }, { id: 'dano', titulo: 'Tipo de daño' },
@@ -95,7 +95,7 @@ const FILTROS: Record<CategoriaCompendio, GrupoFiltro[]> = {
 };
 
 /** El grupo de la barra rápida de cada apartado, además de la edición. */
-const RAPIDO: Partial<Record<CategoriaCompendio, string>> = { objeto: 'clase', conjuro: 'nivel', dote: 'tipo', condicion: 'tipo' };
+const RAPIDO: Partial<Record<ConLista, string>> = { objeto: 'clase', conjuro: 'nivel', dote: 'tipo', condicion: 'tipo' };
 
 const nada = <span className="comp-nulo">—</span>;
 const salvacionesDe = (cs: Caracteristica[]) => cs.map((c) => ABREV_CAR[c]).join(' · ');
@@ -173,7 +173,7 @@ function TituloColumna({ id, texto, titulo = texto, orden, onOrden }: { id: stri
 /** Dónde se está: la portada o un apartado. «Volver» saca el último. */
 type Vista =
   | { tipo: 'portada' }
-  | { tipo: 'seccion'; categoria: CategoriaCompendio }
+  | { tipo: 'seccion'; categoria: ConLista }
   // Las clases van en pasos: edición, clase y la clase entera
   | { tipo: 'edicionClases' }
   | { tipo: 'clases'; edicion: Edicion }
@@ -374,7 +374,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
           : (
             <div className="comp-vacio">
               <img src={ICONO_CATEGORIA[categoria]} alt="" />
-              <p>Elige {categoria === 'clase' || categoria === 'raza' || categoria === 'dote' ? 'una' : 'un'} {UNO[categoria].toLowerCase()} de la lista para ver qué hace y añadirlo a un personaje.</p>
+              <p>Elige {categoria === 'raza' || categoria === 'dote' || categoria === 'condicion' ? 'una' : 'un'} {UNO[categoria].toLowerCase()} de la lista para ver qué hace y añadirlo a un personaje.</p>
             </div>
           )}
         <p className="comp-credito">
@@ -449,13 +449,6 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
           {mejoraDeDote(x) && <div><dt>Mejora</dt><dd>{mejoraDeDote(x)}</dd></div>}
         </dl>
       )}
-      {x.categoria === 'clase' && (x.rasgos ? <DetalleClase x={x} /> : (
-        <dl className="comp-datos">
-          <div><dt>Dado de golpe</dt><dd>d{x.dadoGolpe}</dd></div>
-          <div><dt>Principal</dt><dd>{ABREV_CAR[x.principal]}</dd></div>
-          <div><dt>Salvaciones</dt><dd>{salvacionesDe(x.salvaciones)}</dd></div>
-        </dl>
-      ))}
       {esObjeto(x) && <DatosObjeto x={x} />}
       {x.categoria === 'trasfondo' && (
         <dl className="comp-datos">
@@ -483,7 +476,7 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
       <section className="comp-texto">
         <h3 className="k">{x.libro ? `${x.libro} (inglés)` : 'Texto de la wiki (inglés)'}</h3>
         {/* Una clase ya enseña sus rasgos arriba: aquí solo va el enlace */}
-        {x.categoria === 'clase' && x.rasgos ? null : x.descripcion ? x.descripcion.split('\n\n').map((t, i) => <p key={i}>{t}</p>) : <p className="vacio">{esObjeto(x) ? 'El manual no añade nada más: todo está en sus datos.' : 'Sin descripción.'}</p>}
+        {x.descripcion ? x.descripcion.split('\n\n').map((t, i) => <p key={i}>{t}</p>) : <p className="vacio">{esObjeto(x) ? 'El manual no añade nada más: todo está en sus datos.' : 'Sin descripción.'}</p>}
         <a href={x.wiki} target="_blank" rel="noreferrer noopener">{x.fuente ? 'Ver en 5etools' : 'Ver en bg3.wiki'}</a>
       </section>
 
@@ -527,7 +520,6 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
             </div>
           )}
           {x.categoria === 'raza' && <p className="ayuda">Sustituye a la raza del compendio que tuviera y cambia su velocidad y tamaño.</p>}
-          {x.categoria === 'clase' && <p className="ayuda">Se suma a sus clases a nivel 1. Los PV máximos no cambian solos.</p>}
           {x.categoria === 'trasfondo' && <p className="ayuda">Pasa a ser su trasfondo y sustituye al del compendio que tuviera.{x.dote ? ` La dote ${x.dote.nombre} se añade aparte, desde Dotes.` : ''}{x.eleccion ? ' Reparte 3 puntos: +2 y +1, o +1 a cada una.' : ''}</p>}
           {x.categoria === 'condicion' && <p className="ayuda">Se pone en sus condiciones, como desde la ficha.</p>}
           {sinEspacios && p && <p className="aviso-comp">{esJugador ? 'Aún no tienes' : `${primerNombre(p.nombre)} aún no tiene`} espacios de ese nivel: se añade, pero no se podrá lanzar hasta tenerlos.</p>}
