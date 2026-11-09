@@ -1,19 +1,18 @@
 // Piezas que comparten la portada, la lista y la ficha del compendio.
 
-import icoArma from '../assets/compendio/arma.webp';
 import icoClase from '../assets/compendio/clase.webp';
 import icoConjuro from '../assets/compendio/conjuro.webp';
 import icoDote from '../assets/compendio/dote.webp';
 import icoRaza from '../assets/compendio/raza.webp';
-// Provisionales, hasta que lleguen los dibujos propios
-import icoCondicion from '../assets/compendio/condicion.svg';
-import icoTrasfondo from '../assets/compendio/trasfondo.svg';
+import icoCondicion from '../assets/compendio/condicion.webp';
+import icoObjeto from '../assets/compendio/objeto.webp';
+import icoTrasfondo from '../assets/compendio/trasfondo.webp';
 import { esObjeto, type CategoriaCompendio, type EntradaCompendio } from '../domain/compendio';
 import { UI } from './iconos';
 import { Icono, IconoObjeto } from './piezas';
 
 export const ICONO_CATEGORIA: Record<CategoriaCompendio, string> = {
-  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoArma, trasfondo: icoTrasfondo, condicion: icoCondicion,
+  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoObjeto, trasfondo: icoTrasfondo, condicion: icoCondicion,
 };
 export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', objeto: 'Objeto', trasfondo: 'Trasfondo', condicion: 'Condición' };
 
