@@ -82,6 +82,10 @@ export default function App() {
     if (!campana) setQuien(false);
     else precargarPantallas();
   }, [campana]);
+  // Nada más crear una campaña compartida se enseña su código, para invitar al resto de la mesa
+  const recien = !!campana && sync.recienCreada === campana;
+  useEffect(() => { if (recien) setParty(true); }, [recien]);
+  const cerrarParty = useCallback(() => { setParty(false); sync.yaInvitados(); }, [sync]);
 
   // El personaje que controla este navegador. Un jugador vuelve siempre al suyo; quien no controla ninguno, al
   // último que miró. Si el elegido ya no está en la party, tampoco se queda colgado.
@@ -294,7 +298,7 @@ export default function App() {
             {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             <AvisosPeticiones />
             <AtajosCantidad />
-            {party && <DialogoParty onCerrar={() => setParty(false)} avisar={avisar} />}
+            {party && <DialogoParty onCerrar={cerrarParty} avisar={avisar} nueva={recien} />}
           </MenuProvider>
           </TooltipProvider>
         </div>

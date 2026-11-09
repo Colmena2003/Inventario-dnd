@@ -1,6 +1,7 @@
 // Dónde viven las campañas. Con Supabase, cada una es una party compartida (sincro.ts); sin él, o antes de
 // compartirla, se guarda solo en este navegador. También se guarda aquí quién es este navegador en cada
-// campaña: se puede ser DM en una y jugador en otra.
+// campaña (se puede ser DM en una y jugador en otra) y en qué campañas compartidas ha entrado: la pantalla
+// de inicio enseña solo esas. Cualquiera puede crear una e invitar al resto con su código o su enlace.
 
 import { ordenarCampanas, resumenDe, type ResumenCampana } from '../domain/campanas';
 import type { Rol } from '../domain/roles';
@@ -11,6 +12,7 @@ import { listarParties, supabaseDisponible } from './sincro';
 const INDICE = 'cofre:campanas-locales';
 const PREFIJO = 'cofre:local:';
 const PREFIJO_ROL = 'cofre:rol:';
+const CONOCIDAS = 'cofre:campanas-conocidas';
 /** Antes de las campañas había un solo estado local, un solo rol y una sola party. */
 const ESTADO_VIEJO = 'cofre:estado:v2';
 const ROL_VIEJO = 'cofre:rol';
@@ -76,11 +78,57 @@ export function borrarLocal(id: string) {
   guardar(PREFIJO_ROL + id, null);
 }
 
-/** Todas las campañas: las compartidas (si hay Supabase) y las de este navegador, la más reciente primero. */
-export async function listarCampanas(): Promise<ResumenCampana[]> {
+// ── Campañas compartidas en las que ha entrado este navegador ────
+
+/** Las campañas en las que este navegador había elegido quién era. */
+function idsConRol(): string[] {
+  const l: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(PREFIJO_ROL)) l.push(k.slice(PREFIJO_ROL.length));
+    }
+  } catch { /* sin almacenamiento */ }
+  return l;
+}
+
+/** Sin repetir, sin huecos y sin las campañas de este navegador (local-…), que tienen su propio índice. */
+export function idsCompartidos(...listas: (string | null | undefined)[][]): string[] {
+  return [...new Set(listas.flat().filter((x): x is string => !!x && !x.startsWith('local-')))];
+}
+
+/**
+ * Las campañas compartidas que ha abierto este navegador. La primera vez se rellena con aquellas en las que
+ * ya había elegido quién era (y la party de antes de las campañas), para que nadie pierda las suyas.
+ */
+export function conocidas(): string[] {
+  const l = leer<string[]>(CONOCIDAS);
+  if (l) return l;
+  const ids = idsCompartidos(idsConRol(), [leer<string>(PARTY_VIEJA), leer<Rol>(ROL_VIEJO) ? PARTY_POR_DEFECTO : null]);
+  guardar(CONOCIDAS, ids);
+  return ids;
+}
+
+export function recordarConocida(id: string) {
+  const l = conocidas();
+  if (!l.includes(id)) guardar(CONOCIDAS, [...l, id]);
+}
+
+/** La quita de la pantalla de inicio de este navegador y olvida quién era en ella. Se vuelve con el código. */
+export function olvidarConocida(id: string) {
+  guardar(CONOCIDAS, conocidas().filter((x) => x !== id));
+  guardar(PREFIJO_ROL + id, null);
+}
+
+/**
+ * Las campañas de la pantalla de inicio: las compartidas en las que ha entrado este navegador (más la del
+ * enlace de invitación, si llega con uno) y las que solo están en él, la más reciente primero. Las de los
+ * demás no salen: a esas se llega con su código.
+ */
+export async function listarCampanas(invitada?: string | null): Promise<ResumenCampana[]> {
   const locales = listarLocales();
   if (!supabaseDisponible) return ordenarCampanas(locales);
-  const remotas = (await listarParties())
+  const remotas = (await listarParties(idsCompartidos(conocidas(), [invitada])))
     .filter((f) => f.party)
     .map((f) => resumenDe(f.id, false, { party: f.party!, personajes: f.personajes ?? [] }, new Date(f.actualizado).getTime()));
   return ordenarCampanas([...remotas, ...locales]);
@@ -97,17 +145,5 @@ export function leerRol(id: string): Rol | null {
 }
 
 export const guardarRol = (id: string, r: Rol) => guardar(PREFIJO_ROL + id, r);
-
-/** Ha entrado como DM en alguna campaña (o lo era antes de que hubiera campañas): puede crear otras. */
-export function esDmEnAlguna(): boolean {
-  if (leer<Rol>(ROL_VIEJO)?.tipo === 'dm') return true;
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(PREFIJO_ROL) && leer<Rol>(k)?.tipo === 'dm') return true;
-    }
-  } catch { /* sin almacenamiento */ }
-  return false;
-}
 
 export const esDmEn = (id: string) => leerRol(id)?.tipo === 'dm';

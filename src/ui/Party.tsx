@@ -7,7 +7,8 @@ import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 
-export function DialogoParty({ onCerrar, avisar }: { onCerrar: () => void; avisar: (texto: string, error?: boolean) => void }) {
+/** `nueva`: se abre solo nada más crear la campaña, para invitar al resto. */
+export function DialogoParty({ onCerrar, avisar, nueva }: { onCerrar: () => void; avisar: (texto: string, error?: boolean) => void; nueva?: boolean }) {
   const { sync, estado } = useCofre();
   const [ocupado, setOcupado] = useState(false);
   useEscape(onCerrar);
@@ -24,9 +25,19 @@ export function DialogoParty({ onCerrar, avisar }: { onCerrar: () => void; avisa
 
         {sync.codigo ? (
           <>
-            <p>Estáis jugando con la misma campaña. Cada cambio se guarda y les llega al resto al momento.</p>
+            <p>
+              {nueva ? 'Tu campaña ya está lista. ' : 'Estáis jugando con la misma campaña. '}
+              Para invitar a alguien, pásale el código (lo escribe en la pantalla de inicio, en «¿Tienes un código?») o el enlace.
+              Solo quien lo tenga puede entrar, y cada cambio les llega a todos al momento.
+            </p>
             <div className="party-codigo" aria-label={`Código ${sync.codigo}`}>{sync.codigo}</div>
             <div className="party-enlace">
+              <button
+                type="button" className="btn sec"
+                onClick={() => { void navigator.clipboard?.writeText(sync.codigo!).then(() => avisar('Código copiado')).catch(() => avisar('No se pudo copiar el código', true)); }}
+              >
+                Copiar código
+              </button>
               <input readOnly value={enlace} aria-label="Enlace para invitar" onFocus={(e) => e.target.select()} />
               <button
                 type="button" className="btn sec"
@@ -44,7 +55,7 @@ export function DialogoParty({ onCerrar, avisar }: { onCerrar: () => void; avisa
           </p>
         ) : (
           <>
-            <p>Esta campaña solo está en este navegador. Compártela para que todos veáis y mováis lo mismo: le saldrá a toda la mesa en la pantalla de inicio.</p>
+            <p>Esta campaña solo está en este navegador. Compártela para que todos veáis y mováis lo mismo: tendrá un código para invitar al resto de la mesa.</p>
             <div className="acciones">
               <button type="button" className="btn pri" disabled={ocupado} onClick={() => { setOcupado(true); void sync.crear().finally(() => setOcupado(false)); }}>Compartir campaña</button>
             </div>

@@ -117,6 +117,10 @@
 .camp-sesion.pronto { color: #9cc95e; }
 .camp-entrar { min-width: 170px; height: 52px; font-size: 18px; }
 .camp-borrar { width: 44px; height: 44px; color: #f08a84; border-color: #6b2a26; }
+.camp-olvidar { height: 44px; font-size: 14px; }
+.camp-codigo { display: flex; align-items: baseline; gap: 8px; }
+.camp-codigo b { font: 700 16px var(--f-datos); letter-spacing: .18em; color: var(--oro-claro); }
+.camp-codigo .enlace { font-size: 14px; }
 
 /* ── Portada ── */
 .portada { display: block; object-fit: cover; }

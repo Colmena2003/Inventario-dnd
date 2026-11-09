@@ -45,7 +45,7 @@ import { gastarModoSiguiente } from './modoSiguiente';
 import type { Criatura, DanoPendiente, EfectoAtaque, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { LADO_IMAGEN, reducirImagen } from '../ui/interaccion';
 import { cambiarDatosCampana, nuevaCampana, validarCampana, type DatosCampana } from '../domain/campanas';
-import { borrarLocal, crearLocal, esDmEn, esDmEnAlguna, guardarLocal, guardarRol, leerLocal, leerRol } from './campanas';
+import { borrarLocal, crearLocal, esDmEn, guardarLocal, guardarRol, leerLocal, leerRol, olvidarConocida, recordarConocida } from './campanas';
 import { borrarParty, normalizarCodigo, Sala, subirImagen, supabaseDisponible, type Conexion, type Op } from './sincro';
 
 /** Lo que acompaña a una tirada en el registro y en los récords (`objeto` o `rasgo`: lo que se usa). */
@@ -102,9 +102,6 @@ function abiertaAntes(): CampanaActiva | null {
   try { return JSON.parse(sessionStorage.getItem(CLAVE_ABIERTA) ?? 'null') as CampanaActiva | null; } catch { return null; }
 }
 
-/** Crea campañas quien es DM en alguna; si aún no hay ninguna, cualquiera (alguien tiene que empezar). */
-export const puedeCrearCampanas = (hayCampanas: boolean) => esDmEnAlguna() || !hayCampanas;
-
 export interface Sincronizacion {
   /** Hay Supabase configurado. */
   disponible: boolean;
@@ -121,8 +118,13 @@ export interface Sincronizacion {
   /** Cuántos cambios de este jugador se han descartado porque otro guardó antes algo incompatible. */
   descartes: number;
   abrir: (c: CampanaActiva) => Promise<string | null>;
-  /** Crea una campaña y entra como DM; `portada` es la imagen reducida (data URL). Devuelve el motivo si no se puede. */
-  crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, hayCampanas: boolean, herramientas: SeleccionHerramientas) => Promise<string | null>;
+  /** Crea una campaña (cualquiera puede) y entra como DM; `portada` es la imagen reducida (data URL). Devuelve el motivo si no se puede. */
+  crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, herramientas: SeleccionHerramientas) => Promise<string | null>;
+  /** Código de la campaña compartida que se acaba de crear: se enseña para invitar al resto nada más entrar. */
+  recienCreada: string | null;
+  yaInvitados: () => void;
+  /** Quita una campaña compartida de la pantalla de inicio de este navegador (sin borrarla para los demás). */
+  olvidar: (codigo: string) => void;
   /** Sube la campaña de este navegador como compartida (le da código). */
   crear: () => Promise<void>;
   unirse: (codigo: string) => Promise<void>;
@@ -319,6 +321,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     setRegistroLocal([]);
     setErrorSync(null);
     setConexion(s ? 'sincronizado' : 'local');
+    if (!c.local) recordarConocida(c.id);
     ponerCodigoEnUrl(c.local ? null : c.id);
     recordarAbierta(c);
   }, [apuntarTirada]);
@@ -350,10 +353,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     setErrorSync(await conectar(c));
   }, [conectar]);
 
-  const crearCampana = useCallback(async (datos: DatosCampana, edicion: Edicion, portada: string | undefined, hayCampanas: boolean, herramientas: SeleccionHerramientas): Promise<string | null> => {
+  const [recienCreada, setRecienCreada] = useState<string | null>(null);
+  const yaInvitados = useCallback(() => setRecienCreada(null), []);
+
+  const crearCampana = useCallback(async (datos: DatosCampana, edicion: Edicion, portada: string | undefined, herramientas: SeleccionHerramientas): Promise<string | null> => {
     const motivo = validarCampana(datos);
     if (motivo) return motivo;
-    if (!puedeCrearCampanas(hayCampanas)) return 'Solo quien es DM en alguna campaña puede crear otra';
     const nueva = nuevaCampana({ ...datos, imagenUrl: undefined }, edicion, Date.now(), herramientas);
     try {
       if (!supabaseDisponible) {
@@ -366,6 +371,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       const s = await Sala.crear(nueva, emitir, migrarGuardado);
       guardarRol(s.codigo, { tipo: 'dm' });
       activar({ id: s.codigo, local: false }, nueva, s);
+      setRecienCreada(s.codigo);
       if (portada) {
         const url = await subirImagen(s.codigo, portada).catch(() => portada);
         s.aplicar((e) => ({ ...e, party: { ...e.party, imagenUrl: url } }));
@@ -411,11 +417,16 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (activa?.id === c.id) salir();
     try {
       if (c.local) borrarLocal(c.id);
-      else await borrarParty(c.id);
+      else { await borrarParty(c.id); olvidarConocida(c.id); }
       return null;
     } catch (err) {
       return (err as Error).message;
     }
+  }, [activa, salir]);
+
+  const olvidarCampana = useCallback((c: string) => {
+    if (activa?.id === c) salir();
+    olvidarConocida(c);
   }, [activa, salir]);
 
   // Tras recargar la página, vuelve a la campaña en la que estaba esta pestaña
@@ -1028,8 +1039,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
 
   const sync = useMemo<Sincronizacion>(
-    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, abrir, crearCampana, crear: compartir, unirse, borrar, salir }),
-    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, abrir, crearCampana, compartir, unirse, borrar, salir],
+    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, abrir, crearCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir }),
+    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, abrir, crearCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir],
   );
 
   const valor = useMemo(

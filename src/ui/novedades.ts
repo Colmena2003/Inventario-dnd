@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-09',
+    titulo: 'Crea tu campaña e invita con su código',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Cualquiera puede crear una campaña desde la pantalla de inicio y entra en ella como DM. Antes solo podía quien ya era DM en otra.' },
+      { tipo: 'nuevo', texto: 'Nada más crearla sale su código con los botones Copiar código y Copiar enlace. Quien lo reciba lo escribe en «¿Tienes un código?» o abre el enlace, y entra. El código también se ve en la tarjeta de la campaña y en el sello de sincronización de la barra de arriba.' },
+      { tipo: 'cambio', texto: 'La pantalla de inicio enseña solo las campañas en las que has entrado desde este navegador (y la del enlace con el que te invitan), no las de todo el mundo. Las que ya tenías siguen ahí.' },
+      { tipo: 'nuevo', texto: 'Quien no es DM de una campaña puede quitarla de su lista con «Quitar de mi lista». No se borra para nadie: se vuelve a entrar con el código.' },
+    ],
+  },
+  {
     id: '2026-11-07j',
     titulo: 'Combate: efectos, críticos y ventaja',
     cambios: [

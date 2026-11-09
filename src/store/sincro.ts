@@ -310,11 +310,12 @@ export class Sala {
 }
 
 /**
- * Todas las parties guardadas, sin descargarlas enteras: solo los datos de la party y sus personajes, que es
- * lo que enseña la pantalla de inicio.
+ * Esas parties (por código), sin descargarlas enteras: solo los datos de la party y sus personajes, que es lo
+ * que enseña la pantalla de inicio. Las que ya no existen no salen.
  */
-export async function listarParties(): Promise<{ id: string; actualizado: string; party: Estado['party'] | null; personajes: Estado['personajes'] | null }[]> {
-  const { data, error } = await sb().from(TABLA).select('id, actualizado, party:estado->party, personajes:estado->personajes').order('actualizado', { ascending: false });
+export async function listarParties(ids: string[]): Promise<{ id: string; actualizado: string; party: Estado['party'] | null; personajes: Estado['personajes'] | null }[]> {
+  if (!ids.length) return [];
+  const { data, error } = await sb().from(TABLA).select('id, actualizado, party:estado->party, personajes:estado->personajes').in('id', ids).order('actualizado', { ascending: false });
   if (error) throw error;
   return (data ?? []) as never;
 }

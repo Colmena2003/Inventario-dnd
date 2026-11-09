@@ -1,7 +1,8 @@
 // Pantalla de inicio: primero una presentación del Cofre de la Compañía y después las campañas. Cada una se
 // ve con su portada; al pasar el ratón (o enfocarla con el teclado) el panel de la derecha enseña su premisa,
-// sus personajes y lo importante para entrar. Desde aquí se crea una campaña (quien es DM), se entra con un
-// código o se borra (solo su DM).
+// sus personajes y lo importante para entrar. Salen solo las campañas en las que ha entrado este navegador (y
+// la del enlace de invitación). Desde aquí cualquiera crea una campaña, se entra con un código, se quita una
+// de la lista o se borra (solo su DM).
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
@@ -12,7 +13,7 @@ import { cuantasActivas, cuantasDisponibles, herramientasDe, HERRAMIENTAS_DEFECT
 import { nivelTotal } from '../domain/reglas';
 import type { Personaje } from '../domain/tipos';
 import { esDmEn, listarCampanas } from '../store/campanas';
-import { puedeCrearCampanas, useCofre } from '../store/cofre';
+import { useCofre } from '../store/cofre';
 import { CamposCampana, Portada } from './Campana';
 import { useEscape } from './Dialogos';
 import { SelectorEdicion } from './Edicion';
@@ -103,12 +104,11 @@ function Campanas() {
   const [creando, setCreando] = useState(false);
   const [borrando, setBorrando] = useState<ResumenCampana | null>(null);
   const [codigo, setCodigo] = useState('');
-  const puedeCrear = useMemo(() => puedeCrearCampanas(!!lista?.length), [lista]);
 
   const cargar = useCallback(async () => {
     setError(null);
     try {
-      const l = await listarCampanas();
+      const l = await listarCampanas(sync.sugerida);
       setLista(l);
       setVista((v) => v ?? l.find((c) => c.id === sync.sugerida)?.id ?? l[0]?.id ?? null);
     } catch (err) {
@@ -129,6 +129,12 @@ function Campanas() {
     setAbriendo(codigo);
     await sync.unirse(codigo);
     setAbriendo(null);
+  };
+
+  const olvidar = (c: ResumenCampana) => {
+    sync.olvidar(c.id);
+    setLista((l) => l?.filter((x) => x.id !== c.id) ?? l);
+    setVista(null);
   };
 
   const actual = lista?.find((c) => c.id === vista) ?? null;
@@ -181,19 +187,17 @@ function Campanas() {
                   </button>
                 </li>
               ))}
-              {puedeCrear && (
-                <li>
-                  <button type="button" className="camp-carta nueva" onClick={() => setCreando(true)} disabled={!!abriendo}>
-                    <span className="camp-nueva-mas"><Icono d={UI.mas} size={34} /></span>
-                    <b>Nueva campaña</b>
-                    <small>Entrarás como DM</small>
-                  </button>
-                </li>
-              )}
+              <li>
+                <button type="button" className="camp-carta nueva" onClick={() => setCreando(true)} disabled={!!abriendo}>
+                  <span className="camp-nueva-mas"><Icono d={UI.mas} size={34} /></span>
+                  <b>Nueva campaña</b>
+                  <small>Entrarás como DM{sync.disponible ? ' y tendrás un código para invitar' : ''}</small>
+                </button>
+              </li>
             </ul>
           )}
-          {lista && !lista.length && !puedeCrear && (
-            <p className="inicio-vacio">Aún no hay campañas. Pide al DM que cree una o escribe el código que te haya pasado.</p>
+          {lista && !lista.length && (
+            <p className="inicio-vacio">Aún no estás en ninguna campaña. Crea la tuya o escribe abajo el código que te haya pasado tu DM.</p>
           )}
 
           <div className="inicio-pie">
@@ -214,14 +218,14 @@ function Campanas() {
 
         <aside id="camp-previa" className="camp-previa" aria-live="polite">
           {actual ? (
-            <Previa key={actual.id} c={actual} abriendo={abriendo === actual.id} onEntrar={() => void entrar(actual)} onBorrar={() => setBorrando(actual)} />
+            <Previa key={actual.id} c={actual} abriendo={abriendo === actual.id} onEntrar={() => void entrar(actual)} onBorrar={() => setBorrando(actual)} onOlvidar={() => olvidar(actual)} />
           ) : (
             <div className="camp-previa-vacia"><Emblema grande /><p>Pasa el ratón por una campaña para ver de qué va.</p></div>
           )}
         </aside>
       </div>
 
-      {creando && <DialogoNuevaCampana hayCampanas={!!lista?.length} onCerrar={() => setCreando(false)} />}
+      {creando && <DialogoNuevaCampana onCerrar={() => setCreando(false)} />}
       {borrando && (
         <DialogoBorrar
           c={borrando}
@@ -243,7 +247,24 @@ function Mini({ p, grande }: { p: Mini; grande?: boolean }) {
   );
 }
 
-function Previa({ c, abriendo, onEntrar, onBorrar }: { c: ResumenCampana; abriendo: boolean; onEntrar: () => void; onBorrar: () => void }) {
+/** El código de una campaña compartida, con un botón para copiarlo y pasárselo a la mesa. */
+function CodigoCampana({ codigo }: { codigo: string }) {
+  const [copiado, setCopiado] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (copiado === null) return;
+    const t = setTimeout(() => setCopiado(null), 1800);
+    return () => clearTimeout(t);
+  }, [copiado]);
+  const copiar = () => { void navigator.clipboard?.writeText(codigo).then(() => setCopiado(true)).catch(() => setCopiado(false)); };
+  return (
+    <span className="camp-codigo">
+      Código <b>{codigo}</b>
+      <button type="button" className="enlace" onClick={copiar} aria-live="polite">{copiado === true ? 'Copiado' : copiado === false ? 'No se pudo copiar' : 'Copiar'}</button>
+    </span>
+  );
+}
+
+function Previa({ c, abriendo, onEntrar, onBorrar, onOlvidar }: { c: ResumenCampana; abriendo: boolean; onEntrar: () => void; onBorrar: () => void; onOlvidar: () => void }) {
   const p = c.party;
   const dias = diasParaSesion(p.proximaSesion);
   const oro = p.tesoro?.po ?? 0;
@@ -292,10 +313,13 @@ function Previa({ c, abriendo, onEntrar, onBorrar }: { c: ResumenCampana; abrien
       <div className="camp-previa-pie">
         <span className="camp-fechas">
           {dias !== null && <span className={`camp-sesion ${dias <= 1 ? 'pronto' : ''}`}>{dias === 0 ? 'Sesión hoy' : dias === 1 ? 'Sesión mañana' : `Próxima sesión en ${dias} días`}</span>}
-          <span>Última vez {haceCuanto(c.actualizado)}{c.local ? ' · solo en este navegador' : ` · código ${c.id}`}</span>
+          <span>Última vez {haceCuanto(c.actualizado)}{c.local ? ' · solo en este navegador' : ''}</span>
+          {!c.local && <CodigoCampana codigo={c.id} />}
         </span>
-        {esDmEn(c.id) && (
+        {esDmEn(c.id) ? (
           <button type="button" className="ibtn camp-borrar" aria-label={`Borrar ${p.nombre}`} title="Borrar campaña" onClick={onBorrar}><Icono d={UI.papelera} /></button>
+        ) : !c.local && (
+          <button type="button" className="btn sec camp-olvidar" title="Deja de salir en este navegador; puedes volver con el código" onClick={onOlvidar}>Quitar de mi lista</button>
         )}
         <button type="button" className="btn pri camp-entrar" onClick={onEntrar} disabled={abriendo}>{abriendo ? 'Entrando…' : 'Entrar'}</button>
       </div>
@@ -306,7 +330,7 @@ function Previa({ c, abriendo, onEntrar, onBorrar }: { c: ResumenCampana; abrien
 // ── Crear y borrar ─────────────────────────────────────────────────
 
 /** Dos pasos: primero de qué va la campaña y con qué reglas; después qué herramientas usa. */
-function DialogoNuevaCampana({ hayCampanas, onCerrar }: { hayCampanas: boolean; onCerrar: () => void }) {
+function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
   const { sync } = useCofre();
   const [paso, setPaso] = useState<1 | 2>(1);
   const [datos, setDatos] = useState<DatosCampana>({ nombre: '' });
@@ -318,7 +342,7 @@ function DialogoNuevaCampana({ hayCampanas, onCerrar }: { hayCampanas: boolean; 
   const conNombre = !!datos.nombre.trim();
   const crear = async () => {
     setOcupado(true);
-    const m = await sync.crearCampana({ ...datos, imagenUrl: undefined }, edicion, datos.imagenUrl, hayCampanas, herramientas);
+    const m = await sync.crearCampana({ ...datos, imagenUrl: undefined }, edicion, datos.imagenUrl, herramientas);
     setOcupado(false);
     if (m) setError(m);
   };
@@ -337,7 +361,9 @@ function DialogoNuevaCampana({ hayCampanas, onCerrar }: { hayCampanas: boolean; 
         {paso === 1 ? <>
           <CamposCampana datos={datos} onCambio={(d) => { setDatos(d); setError(null); }} />
           <SelectorEdicion valor={edicion} onCambio={setEdicion} etiqueta="Reglas" />
-          <p className="camp-ayuda">Entrarás como DM. Después podrás crear los personajes y pasar el enlace al resto de la mesa{sync.disponible ? '' : ' (sin Supabase, la campaña se queda en este navegador)'}.</p>
+          <p className="camp-ayuda">{sync.disponible
+            ? 'Entrarás como DM y la campaña tendrá un código. Pásaselo a tu mesa (o el enlace): solo quien lo tenga podrá entrar.'
+            : 'Entrarás como DM. Sin Supabase, la campaña se queda en este navegador.'}</p>
         </> : (
           <SelectorHerramientas valor={herramientas} onCambio={setHerramientas} />
         )}
