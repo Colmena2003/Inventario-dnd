@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-09',
+    titulo: 'Compendio nuevo: portada, filtros y objetos',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El compendio abre con una portada: una carta grande por apartado (Clases, Razas, Dotes, Conjuros y Objetos), un buscador que busca en todo a la vez y lo que tengas fijado. Al pulsar una carta se abre ese apartado, y «Volver» te devuelve a la portada.' },
+      { tipo: 'nuevo', texto: 'Dentro de cada apartado, la lista ocupa la izquierda y la ficha elegida la derecha, más ancha. Los filtros pasan a una ventana propia, con cada opción en grande y cuántas fichas tiene. Lo marcado se ve sobre la lista y se quita con un clic.' },
+      { tipo: 'nuevo', texto: 'Objetos sustituye a Armas y Armaduras: 742 objetos no mágicos de los manuales de 2014 y 2024. Hay armas, armaduras, escudos, munición, herramientas, instrumentos, equipo de aventurero, comida, monturas y tesoro (gemas y objetos de arte).' },
+      { tipo: 'cambio', texto: 'Las armas y armaduras usan ahora los precios, pesos y propiedades del manual en lugar de los de Baldur’s Gate 3. Se añaden las que faltaban (cerbatana, dardo, honda, látigo, red, lanza de caballería) y, en 2024, la maestría de cada arma con su regla.' },
+    ],
+  },
+  {
     id: '2026-11-07j',
     titulo: 'Combate: efectos, críticos y ventaja',
     cambios: [

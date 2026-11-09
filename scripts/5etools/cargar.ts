@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Edicion } from '../../src/domain/ediciones';
 import { resolverCopias, type Crudo } from './copias';
+import { FUENTES_OBJETOS, tipoDe } from './objetos';
 import { edicionFuente, fuenteAdmitida, grupoFuente, leerMetaFuentes, type GrupoFuente, type MetaFuentes } from './fuentes';
 
 export const RAIZ_5ETOOLS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'fuentes', '5etools');
@@ -26,6 +27,10 @@ export interface Datos5e {
   dotes: Con[];
   trasfondos: Con[];
   opcionales: Con[];
+  /** Objetos no mágicos (armas, armaduras y equipo) de los libros de reglas básicos. */
+  objetos: Con[];
+  /** Las maestrías de arma de 2024 con su texto. */
+  maestrias: { name: string; source: string; entries: unknown[] }[];
   /** Qué clases tienen cada conjuro: `fuente minúsculas → nombre minúsculas → {class, classVariant, subclass}`. */
   listasConjuros: Record<string, Record<string, ListaConjuro>>;
   /** Lo que se ha quedado fuera y por qué, para el informe. */
@@ -42,7 +47,7 @@ export interface Descarte {
   categoria: string;
   nombre: string;
   fuente: string;
-  motivo: GrupoFuente | 'sidekick' | 'reimpreso' | 'sin-fecha' | 'clase-de-otra-edicion' | 'clase-excluida' | 'subclase-excluida' | 'raza-excluida' | 'raza-pnj';
+  motivo: GrupoFuente | 'sidekick' | 'reimpreso' | 'sin-fecha' | 'clase-de-otra-edicion' | 'clase-excluida' | 'subclase-excluida' | 'raza-excluida' | 'raza-pnj' | 'objeto-de-ambientacion' | 'objeto-sin-tipo';
 }
 
 // ── Claves (cómo 5etools identifica cada cosa) ────────────────────
@@ -135,8 +140,17 @@ export function cargar5etools(): Datos5e {
   const trasfondos = filtrar(meta, 'trasfondo', resolverCopias(leer<{ background: Crudo[] }>('data', 'backgrounds.json').background, claveSimple), descartes);
   const opcionales = filtrar(meta, 'opción de clase', resolverCopias(leer<{ optionalfeature: Crudo[] }>('data', 'optionalfeatures.json').optionalfeature, claveSimple), descartes);
 
+  const base = leer<{ baseitem: Crudo[]; itemMastery: Datos5e['maestrias'] }>('data', 'items-base.json');
+  const mundanos = leer<{ item: Crudo[] }>('data', 'items.json').item.filter((x) => x.rarity === 'none' || x.rarity === undefined);
+  const objetos = filtrar(meta, 'objeto', resolverCopias([...base.baseitem, ...mundanos].filter((x) => FUENTES_OBJETOS.has(x.source)), claveSimple), descartes, (x) => {
+    if (!FUENTES_OBJETOS.has(x.source)) return 'objeto-de-ambientacion';
+    if (x.age === 'modern' || x.age === 'futuristic' || x.age === 'renaissance') return 'objeto-de-ambientacion';
+    // Las Psychic Blades del Soulknife son un rasgo, no algo que se compre
+    return tipoDe(x) && x.name !== 'Psychic Blade' ? null : 'objeto-sin-tipo';
+  });
+
   return {
-    meta, conjuros, clases, subclases, rasgosClase, rasgosSubclase, razas, subrazas, dotes, trasfondos, opcionales,
+    meta, conjuros, clases, subclases, rasgosClase, rasgosSubclase, razas, subrazas, dotes, trasfondos, opcionales, objetos, maestrias: base.itemMastery,
     listasConjuros: leer('data', 'generated', 'gendata-spell-source-lookup.json'), descartes,
   };
 }

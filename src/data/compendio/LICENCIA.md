@@ -1,7 +1,9 @@
 # Licencia de los datos del compendio
 
-Los JSON de esta carpeta (`hechizos`, `armas`, `armaduras`, `dotes`, `razas`, `clases`) los genera
-`scripts/scraper-bg3.ts` a partir de [bg3.wiki](https://bg3.wiki/). Cada entrada lleva en `wiki` la página de la que sale.
+Los JSON de esta carpeta (`hechizos`, `objetos`, `dotes`, `razas`, `clases`) los genera `scripts/importar-5etools.ts` a
+partir de los datos de [5etools](https://5e.tools/), que recogen los libros oficiales de D&D (© Wizards of the Coast). Cada
+entrada lleva en `wiki` la página de 5etools de la que sale. Lo que aún viene de [bg3.wiki](https://bg3.wiki/) (los iconos y
+algunos efectos adaptados) sigue estas condiciones:
 
 - **Textos:** contribuciones de la comunidad de bg3.wiki, publicadas bajo CC BY-NC-SA 4.0 o CC BY-SA 4.0
   (según su página de [derechos de autor](https://bg3.wiki/wiki/bg3wiki:Copyrights)). Se usan sin ánimo de lucro, con

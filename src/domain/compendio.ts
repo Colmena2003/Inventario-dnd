@@ -1,6 +1,6 @@
-// Compendio: fichas ya hechas (de momento, las de bg3.wiki) que se añaden a un personaje con un clic. Una dote,
-// una raza o un conjuro se convierten en un rasgo de su ficha con sus modificadores; un arma o una armadura
-// base (los objetos mágicos del juego no entran), en un objeto normal. Todo son funciones puras sobre el Estado, como el resto del dominio, para que la
+// Compendio: fichas ya hechas (de 5etools) que se añaden a un personaje con un clic. Una dote, una raza o un
+// conjuro se convierten en un rasgo de su ficha con sus modificadores; un objeto no mágico (arma, armadura o
+// equipo), en un objeto normal de su inventario. Todo son funciones puras sobre el Estado, como el resto del dominio, para que la
 // sincronización (store/cofre.tsx y sincro.ts) pueda repetirlas sobre el último estado guardado.
 
 import type { Automatizacion } from './compendioEfectos';
@@ -15,12 +15,16 @@ import type {
   TiradaHab, TipoHabilidadPj,
 } from './tipos';
 
-export type CategoriaCompendio = 'arma' | 'armadura' | 'clase' | 'conjuro' | 'dote' | 'raza';
+export type CategoriaCompendio = 'objeto' | 'clase' | 'conjuro' | 'dote' | 'raza';
 
 export const CATEGORIAS_COMPENDIO: { id: CategoriaCompendio; texto: string }[] = [
-  { id: 'conjuro', texto: 'Conjuros' }, { id: 'dote', texto: 'Dotes' }, { id: 'raza', texto: 'Razas' }, { id: 'clase', texto: 'Clases' },
-  { id: 'arma', texto: 'Armas' }, { id: 'armadura', texto: 'Armaduras' },
+  { id: 'clase', texto: 'Clases' }, { id: 'raza', texto: 'Razas' }, { id: 'dote', texto: 'Dotes' }, { id: 'conjuro', texto: 'Conjuros' },
+  { id: 'objeto', texto: 'Objetos' },
 ];
+
+/** Lo que es un objeto del compendio, para filtrarlo: lo que se empuña, lo que se viste y todo lo demás. */
+export type ClaseObjeto = 'arma' | 'armadura' | 'equipo';
+export const NOMBRE_CLASE_OBJETO: Record<ClaseObjeto, string> = { arma: 'Armas', armadura: 'Armaduras', equipo: 'Equipo' };
 
 interface BaseEntrada {
   id: string;
@@ -41,9 +45,12 @@ interface BaseEntrada {
 }
 
 export interface EntradaObjeto extends BaseEntrada {
-  categoria: 'arma' | 'armadura';
-  /** Familia de la wiki («Longswords», «Escudo»), para agrupar. */
-  familia?: string;
+  categoria: 'objeto';
+  clase: ClaseObjeto;
+  /** «Arma cuerpo a cuerpo», «Armadura media», «Herramientas de artesano», «Equipo de aventurero»… */
+  grupo: string;
+  /** Maestría del arma (2024) con su regla. */
+  maestria?: { nombre: string; descripcion: string };
   objeto: Partial<DatosFicha> & Pick<DatosFicha, 'nombre' | 'icono' | 'categoria' | 'rareza' | 'pesoKg' | 'valorPo'>;
 }
 
@@ -180,7 +187,7 @@ export interface EntradaClase extends BaseEntrada {
 
 export type EntradaCompendio = EntradaObjeto | EntradaConjuro | EntradaDote | EntradaRaza | EntradaClase;
 
-export const esObjeto = (x: EntradaCompendio): x is EntradaObjeto => x.categoria === 'arma' || x.categoria === 'armadura';
+export const esObjeto = (x: EntradaCompendio): x is EntradaObjeto => x.categoria === 'objeto';
 
 /** Lo marcado en el filtro de cada columna de la lista, por el id de la columna. */
 export type FiltrosColumna = Record<string, string[]>;
@@ -228,14 +235,15 @@ function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefi
       return { base: [x.padre], tamano: [cap(x.tamano)], velocidad: [`${x.velocidad} pies`], vision: [vision ? `${vision} pies` : undefined] };
     }
     case 'clase': return { dado: [`d${x.dadoGolpe}`], principal: [ABREV_CAR[x.principal]], salvaciones: x.salvaciones.map((c) => ABREV_CAR[c]) };
-    case 'arma': return {
-      dano: [x.objeto.dado, x.objeto.tipoDano], tipo: [x.objeto.tipoArma && cap(x.objeto.tipoArma)],
-      propiedades: (x.objeto.propiedades ?? []).map((p) => PROPIEDADES[p].nombre),
-    };
-    case 'armadura': return {
-      ca: [x.objeto.armadura ? String(x.objeto.armadura.caBase) : `+${x.objeto.bonoCa ?? 0}`], tipo: [cap(x.objeto.armadura?.tipo ?? 'escudo')],
-      peso: [`${x.objeto.pesoKg} kg`], valor: [`${x.objeto.valorPo} PO`],
-    };
+    case 'objeto': {
+      const o = x.objeto;
+      return {
+        clase: [NOMBRE_CLASE_OBJETO[x.clase]], grupo: [x.grupo], arma: [o.tipoArma && cap(o.tipoArma)],
+        dano: [o.dado ?? (o.armadura ? `CA ${o.armadura.caBase}` : o.bonoCa ? `CA +${o.bonoCa}` : undefined), o.tipoDano],
+        propiedades: (o.propiedades ?? []).map((p) => PROPIEDADES[p].nombre), maestria: [x.maestria?.nombre],
+        peso: [o.pesoKg ? `${o.pesoKg} kg` : undefined], valor: [o.valorPo ? `${o.valorPo} PO` : undefined],
+      };
+    }
   }
 }
 
@@ -262,7 +270,7 @@ function compararValores(a: string, b: string): number {
 const sinDatoAlFinal = (a: string, b: string) => Number(a === SIN_DATO) - Number(b === SIN_DATO);
 
 /** «1d8»: en la columna de daño solo se filtra por el tipo, aunque también se ordene por el dado. */
-const esDado = (s: string) => /^\d*d\d+/.test(s);
+const esDado = (s: string) => /^\d*d\d+|^CA /.test(s);
 
 /** Lo que se puede marcar en el filtro de una columna, de menor a mayor los números. «Sin dato» no se ofrece. */
 export function opcionesColumna(lista: EntradaCompendio[], columna: string): string[] {
@@ -273,6 +281,27 @@ export function opcionesColumna(lista: EntradaCompendio[], columna: string): str
     }
   }
   return [...vistos].sort(compararValores);
+}
+
+/** Cuántas entradas tienen cada valor de una columna: lo que sale junto a cada opción del filtro. */
+export function contarOpciones(lista: EntradaCompendio[], columna: string): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const x of lista) for (const v of new Set(valoresDe(x, columna))) m.set(v, (m.get(v) ?? 0) + 1);
+  return m;
+}
+
+/** Busca por nombre en todo el compendio: primero lo que empieza por lo buscado. */
+export function buscarEnTodo(lista: EntradaCompendio[], texto: string, max = 40): EntradaCompendio[] {
+  const q = normal(texto.trim());
+  if (!q) return [];
+  const empieza: EntradaCompendio[] = [];
+  const contiene: EntradaCompendio[] = [];
+  for (const x of lista) {
+    const b = buscableDe(x);
+    if (b.startsWith(q)) empieza.push(x);
+    else if (b.includes(q)) contiene.push(x);
+  }
+  return [...empieza, ...contiene].slice(0, max);
 }
 
 /** Las entradas que cumplen la búsqueda por nombre y los filtros. */

@@ -24,6 +24,7 @@ import { razaDe5e, razasElegibles, type CuradaRaza } from './5etools/razas';
 import { curadaDraconido2024, curadaRaza, draconidos2014 } from './5etools/curadoRazas';
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
+import { objetoDe5e } from './5etools/objetos';
 import { LANZAMIENTOS } from './bg3/lanzamientos';
 
 const d = cargar5etools();
@@ -42,7 +43,7 @@ const porEdicion = (l: Con[]) => {
 const categorias: [string, Con[]][] = [
   ['Conjuros', d.conjuros], ['Clases', d.clases], ['Subclases', d.subclases], ['Rasgos de clase', d.rasgosClase],
   ['Rasgos de subclase', d.rasgosSubclase], ['Razas', d.razas], ['Subrazas', d.subrazas], ['Dotes', d.dotes],
-  ['Trasfondos', d.trasfondos], ['Opciones de clase', d.opcionales],
+  ['Trasfondos', d.trasfondos], ['Opciones de clase', d.opcionales], ['Objetos', d.objetos],
 ];
 
 console.log('\nEntradas admitidas');
@@ -217,4 +218,23 @@ if (escribir.has('clases')) {
   console.log(`\nClases escritas: ${clases.length}, con ${clases.reduce((n, c) => n + (c.subclases?.length ?? 0), 0)} subclases`);
   for (const c of clases) console.log(`  ${c.version} ${c.nombre.padEnd(10)} d${c.dadoGolpe} subclase a nivel ${c.nivelSubclase} · ${c.subclases?.length} subclases · ${c.rasgos?.length} rasgos · columnas: ${c.columnas?.join(', ')}`);
   console.log(`  Rasgos sin texto: ${sinTexto.length ? sinTexto.join(', ') : 'ninguno'}`);
+}
+
+// ── Objetos no mágicos ────────────────────────────────────────────
+
+if (escribir.has('objetos')) {
+  // Los iconos de las armas y armaduras que venían de bg3.wiki, por su nombre en el manual
+  type Previo = { nombre: string; iconoUrl?: string; iconoArchivo?: string };
+  const bg3 = new Map((JSON.parse(readFileSync(join(import.meta.dirname, 'bg3', 'objetos-bg3.json'), 'utf8')) as Previo[]).map((x) => [x.nombre.toLowerCase(), x]));
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  const vistos = new Set<string>();
+  const objetos = d.objetos.map((x) => objetoDe5e(x, { nombreFuente, maestrias: d.maestrias, icono: bg3.get(String(x.name).toLowerCase()) }))
+    // Un mismo objeto en dos libros de la misma edición (la DMG repite parte del equipo del PHB): vale el primero
+    .filter((x) => !vistos.has(x.id) && !!vistos.add(x.id))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'objetos.json'), `${JSON.stringify(objetos)}\n`);
+  const por = (f: (x: (typeof objetos)[number]) => string) => [...objetos.reduce((m, x) => m.set(f(x), (m.get(f(x)) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => `${k} ${n}`).join(', ');
+  console.log(`\nObjetos escritos: ${objetos.length} (${por((x) => x.version)}; ${por((x) => x.clase)})`);
+  console.log(`  Grupos: ${por((x) => x.grupo)}`);
+  console.log(`  Con icono de bg3.wiki: ${objetos.filter((x) => x.iconoUrl).length}. Sin pareja: ${[...bg3.keys()].filter((n) => !objetos.some((x) => x.nombre.toLowerCase() === n)).join(', ') || 'ninguno'}`);
 }

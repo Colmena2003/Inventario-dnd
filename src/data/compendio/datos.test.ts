@@ -9,15 +9,14 @@ import { CASEROS, parsearFormula } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
 import { validarObjeto } from '../../domain/objetos';
-import armas from './armas.json';
-import armaduras from './armaduras.json';
 import clases from './clases.json';
 import dotes from './dotes.json';
 import hechizos from './hechizos.json';
+import objetosJson from './objetos.json';
 import razas from './razas.json';
 
-const todas = [...hechizos, ...dotes, ...razas, ...clases, ...armas, ...armaduras] as unknown as EntradaCompendio[];
-const objetos = [...armas, ...armaduras] as unknown as EntradaObjeto[];
+const objetos = objetosJson as unknown as EntradaObjeto[];
+const todas = [...hechizos, ...dotes, ...razas, ...clases, ...objetos] as unknown as EntradaCompendio[];
 
 /** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
 function eleccionPara(x: EntradaCompendio) {
@@ -30,8 +29,9 @@ function eleccionPara(x: EntradaCompendio) {
 
 describe('datos del compendio', () => {
   it('tiene lo que se espera', () => {
-    expect(armas.length).toBe(31);
-    expect(armaduras.length).toBe(14);
+    expect(objetos.length).toBeGreaterThan(700);
+    expect(objetos.filter((x) => x.clase === 'arma' && x.version === '2024').length).toBe(38);
+    expect(objetos.filter((x) => x.clase === 'armadura' && x.version === '2014').length).toBe(13);
     expect(clases.length).toBe(26);
     expect(dotes.length).toBeGreaterThanOrEqual(300);
     expect(razas.length).toBeGreaterThanOrEqual(180);
@@ -119,12 +119,10 @@ describe('datos del compendio', () => {
   it('los objetos tienen datos utilizables', () => {
     for (const x of objetos) {
       expect(validarObjeto(estadoInicial(), { ...x.objeto, id: '', cantidad: 1, propietario: { tipo: 'alijo' }, equipadoEn: null } as never), x.nombre).toBeNull();
-      expect(x.objeto.pesoKg, x.nombre).toBeGreaterThan(0);
-      expect(x.objeto.valorPo, x.nombre).toBeGreaterThan(0);
-      if (x.categoria === 'arma') {
-        expect(parsearFormula(x.objeto.dado ?? '', CASEROS), x.nombre).not.toBeNull();
-        expect(x.iconoArchivo, x.nombre).toMatch(/^armas\/.+\.png$/);
-      }
+      expect(x.objeto.pesoKg, x.nombre).toBeGreaterThanOrEqual(0);
+      expect(x.objeto.valorPo, x.nombre).toBeGreaterThanOrEqual(0);
+      if (x.clase === 'arma' && x.objeto.dado && !/^\d+$/.test(x.objeto.dado)) expect(parsearFormula(x.objeto.dado, CASEROS), x.nombre).not.toBeNull();
+      if (x.clase !== 'equipo') expect(x.objeto.valorPo, x.nombre).toBeGreaterThan(0);
     }
   });
 
@@ -166,6 +164,8 @@ describe('datos del compendio', () => {
     for (const x of todas) {
       // Lo que ya trae el personaje de ejemplo no se puede añadir dos veces
       if (tieneEntrada(e0, pj.id, x)) continue;
+      // Un carro o un barco no caben en la mochila: la app avisa del sobrepeso, y es lo correcto
+      if (esObjeto(x) && x.objeto.pesoKg > 60) continue;
       const e = anadirEntrada(e0, pj.id, x, { id: 'h-prueba', actor: 'DM', ...eleccionPara(x) });
       const p = e.personajes.find((q) => q.id === pj.id)!;
       const rasgo = p.habilidades?.find((h) => h.id === 'h-prueba');

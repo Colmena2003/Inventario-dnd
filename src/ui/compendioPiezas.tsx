@@ -1,0 +1,40 @@
+// Piezas que comparten la portada, la lista y la ficha del compendio.
+
+import icoArma from '../assets/compendio/arma.webp';
+import icoClase from '../assets/compendio/clase.webp';
+import icoConjuro from '../assets/compendio/conjuro.webp';
+import icoDote from '../assets/compendio/dote.webp';
+import icoRaza from '../assets/compendio/raza.webp';
+import { esObjeto, type CategoriaCompendio, type EntradaCompendio } from '../domain/compendio';
+import { UI } from './iconos';
+import { Icono, IconoObjeto } from './piezas';
+
+export const ICONO_CATEGORIA: Record<CategoriaCompendio, string> = {
+  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoArma,
+};
+export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', objeto: 'Objeto' };
+
+/** El dibujo de la entrada: su icono o, si aún no está, el de la app. */
+export function Dibujo({ x }: { x: EntradaCompendio }) {
+  if (x.iconoUrl) return <img src={x.iconoUrl} alt="" loading="lazy" />;
+  return <IconoObjeto icono={esObjeto(x) ? x.objeto.icono : x.categoria === 'conjuro' ? 'scroll' : x.categoria === 'dote' ? 'book' : 'gem'} />;
+}
+
+export function BotonFijar({ x, fijada, onFijar, conTexto }: { x: EntradaCompendio; fijada: boolean; onFijar: (id: string) => void; conTexto?: boolean }) {
+  const texto = fijada ? `Quitar ${x.nombre} de fijados` : `Fijar ${x.nombre}`;
+  return (
+    <button type="button" className={`comp-fijar ${fijada ? 'on' : ''} ${conTexto ? 'largo' : ''}`} aria-pressed={fijada} aria-label={texto} title={texto} onClick={() => onFijar(x.id)}>
+      <Icono d={UI.chincheta} size={conTexto ? 16 : 18} />{conTexto && (fijada ? 'Fijada' : 'Fijar')}
+    </button>
+  );
+}
+
+/** «15 PO», «5 PP», «2 PC»: el valor en la moneda más alta que quede entera. */
+export function fmtValor(po: number): string {
+  if (!po) return '—';
+  if (po >= 1) return `${+po.toFixed(2)} PO`;
+  if (po * 10 >= 1 && Number.isInteger(+(po * 10).toFixed(4))) return `${+(po * 10).toFixed(2)} PP`;
+  return `${+(po * 100).toFixed(2)} PC`;
+}
+
+export const fmtKg = (kg: number) => (kg ? `${String(kg).replace('.', ',')} kg` : '—');
