@@ -233,3 +233,16 @@
 .dano-fisico { --c: 160 160 165; --f: 30 28 28; --c-t: 224 222 218; }
 .fx-dano.inmune { --c: 111 180 120; --f: 20 44 24; --c-t: 195 232 195; }
 .fx-dano.vulnerable { --c: 222 108 96; --f: 69 10 10; --c-t: 248 202 195; }
+
+/* Etiqueta de condición que se pulsa para ver qué hace (PopCondicion.tsx) */
+.fx-cond-abrir { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.fx-cond-abrir:focus-visible { outline: 1px solid var(--fx-a400); outline-offset: 3px; }
+.fx-cond.abierta { border-color: var(--fx-a400); }
+.fx-chip > img.fx-chip-ic, .fx-cond-abrir img.fx-chip-ic { margin: -4px 0; }
+.cond-pop { position: absolute; z-index: 60; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, var(--t-1b1611), var(--t-100d0a)); font-family: var(--f-datos); animation: rise .14s ease-out; box-shadow: 0 12px 30px rgba(0, 0, 0, .7); }
+.cond-pop.arriba { transform: translateY(-100%); animation: none; }
+.cond-pop-cab { display: flex; align-items: center; gap: 14px; }
+.cond-pop-cab > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cond-pop-cab b { font: 600 19px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }
+.cond-pop-inmune { flex-basis: 100%; font-size: 13px; color: #a9cf73; }
+.cond-pop ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--texto-2); }

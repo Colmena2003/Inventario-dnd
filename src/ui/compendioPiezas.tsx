@@ -11,6 +11,7 @@ import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { esObjeto, type CategoriaCompendio, type EntradaCompendio } from '../domain/compendio';
 import { UI } from './iconos';
 import { Icono, IconoObjeto } from './piezas';
+import { imagenCondicion } from './IconoCondicion';
 
 export const ICONO_CATEGORIA: Record<CategoriaCompendio, string> = {
   conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoObjeto, trasfondo: icoTrasfondo, condicion: icoCondicion,
@@ -21,6 +22,7 @@ export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dot
 export function Dibujo({ x }: { x: EntradaCompendio }) {
   if (x.iconoUrl) return <img src={x.iconoUrl} alt="" loading="lazy" />;
   if (x.categoria === 'clase' && EMBLEMA_LOCAL[x.nombre]) return <img src={EMBLEMA_LOCAL[x.nombre]} alt="" />;
+  if (x.categoria === 'condicion') { const img = imagenCondicion(x.nombre); if (img) return <img src={img} alt="" />; }
   if (x.categoria === 'trasfondo' || x.categoria === 'condicion') return <img src={ICONO_CATEGORIA[x.categoria]} alt="" />;
   return <IconoObjeto icono={esObjeto(x) ? x.objeto.icono : x.categoria === 'conjuro' ? 'scroll' : x.categoria === 'dote' ? 'book' : 'gem'} />;
 }
