@@ -23,8 +23,11 @@ export const CATEGORIAS_COMPENDIO: { id: CategoriaCompendio; texto: string }[] =
 ];
 
 /** Lo que es un objeto del compendio, para filtrarlo: lo que se empuña, lo que se viste y todo lo demás. */
-export type ClaseObjeto = 'arma' | 'armadura' | 'equipo';
-export const NOMBRE_CLASE_OBJETO: Record<ClaseObjeto, string> = { arma: 'Armas', armadura: 'Armaduras', equipo: 'Equipo' };
+export type ClaseObjeto = 'arma' | 'armadura' | 'equipo' | 'oficio' | 'pocion';
+export const NOMBRE_CLASE_OBJETO: Record<ClaseObjeto, string> = { arma: 'Armas', armadura: 'Armaduras', equipo: 'Equipo', oficio: 'Kits de oficio', pocion: 'Pociones' };
+
+/** Lo que lleva dentro un paquete de equipo: se crea dentro de la bolsa al añadirlo. */
+export interface ContenidoObjeto { objeto: EntradaObjeto['objeto']; cantidad: number }
 
 interface BaseEntrada {
   id: string;
@@ -49,6 +52,8 @@ export interface EntradaObjeto extends BaseEntrada {
   clase: ClaseObjeto;
   /** «Arma cuerpo a cuerpo», «Armadura media», «Herramientas de artesano», «Equipo de aventurero»… */
   grupo: string;
+  /** Solo los paquetes (Explorer's Pack…): lo que va dentro de la bolsa. */
+  contenido?: ContenidoObjeto[];
   /** Maestría del arma (2024) con su regla. */
   maestria?: { nombre: string; descripcion: string };
   objeto: Partial<DatosFicha> & Pick<DatosFicha, 'nombre' | 'icono' | 'categoria' | 'rareza' | 'pesoKg' | 'valorPo'>;
@@ -238,7 +243,7 @@ function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefi
     case 'objeto': {
       const o = x.objeto;
       return {
-        clase: [NOMBRE_CLASE_OBJETO[x.clase]], grupo: [x.grupo], arma: [o.tipoArma && cap(o.tipoArma)],
+        clase: [NOMBRE_CLASE_OBJETO[x.clase]], grupo: [x.grupo], arma: [o.tipoArma && cap(o.tipoArma)], rareza: [x.clase === 'pocion' ? cap(o.rareza) : undefined],
         dano: [o.dado ?? (o.armadura ? `CA ${o.armadura.caBase}` : o.bonoCa ? `CA +${o.bonoCa}` : undefined), o.tipoDano],
         propiedades: (o.propiedades ?? []).map((p) => PROPIEDADES[p].nombre), maestria: [x.maestria?.nombre],
         peso: [o.pesoKg ? `${o.pesoKg} kg` : undefined], valor: [o.valorPo ? `${o.valorPo} PO` : undefined],
@@ -421,8 +426,18 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     };
     const motivo = validarObjeto(e, datos);
     if (motivo) throw new Error(motivo);
-    const r = crearObjeto(e, datos, op.actor);
-    return registrarEnBiblioteca(r, r.objetos[r.objetos.length - 1].id);
+    let r = crearObjeto(e, datos, op.actor);
+    const bolsa = r.objetos[r.objetos.length - 1].id;
+    r = registrarEnBiblioteca(r, bolsa);
+    // Un paquete llega lleno: cada cosa dentro de la bolsa, con su cantidad
+    for (const c of x.contenido ?? []) {
+      const dentro: Objeto = { ...(c.objeto as Objeto), edicion: x.version, id: '', cantidad: c.cantidad, propietario, equipadoEn: null, dentroDe: bolsa };
+      const m = validarObjeto(r, dentro);
+      if (m) throw new Error(`${c.objeto.nombre}: ${m}`);
+      r = crearObjeto(r, dentro, op.actor);
+      r = registrarEnBiblioteca(r, r.objetos[r.objetos.length - 1].id);
+    }
+    return r;
   }
   if (tieneEntrada(e, pjId, x)) throw new Error(`${p.nombre} ya tiene ${x.nombre}`);
   if (x.categoria === 'clase') {

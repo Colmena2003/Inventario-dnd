@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Edicion } from '../../src/domain/ediciones';
 import { resolverCopias, type Crudo } from './copias';
-import { FUENTES_OBJETOS, tipoDe } from './objetos';
+import { FUENTES_OBJETOS, MUNICION_BASICA, tipoDe } from './objetos';
 import { edicionFuente, fuenteAdmitida, grupoFuente, leerMetaFuentes, type GrupoFuente, type MetaFuentes } from './fuentes';
 
 export const RAIZ_5ETOOLS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'fuentes', '5etools');
@@ -29,6 +29,8 @@ export interface Datos5e {
   opcionales: Con[];
   /** Objetos no mágicos (armas, armaduras y equipo) de los libros de reglas básicos. */
   objetos: Con[];
+  /** Cualquier objeto de los libros básicos por «nombre|fuente» en minúsculas, entre o no en el compendio. */
+  objetosPorRef: Map<string, Con>;
   /** Las maestrías de arma de 2024 con su texto. */
   maestrias: { name: string; source: string; entries: unknown[] }[];
   /** Qué clases tienen cada conjuro: `fuente minúsculas → nombre minúsculas → {class, classVariant, subclass}`. */
@@ -141,16 +143,21 @@ export function cargar5etools(): Datos5e {
   const opcionales = filtrar(meta, 'opción de clase', resolverCopias(leer<{ optionalfeature: Crudo[] }>('data', 'optionalfeatures.json').optionalfeature, claveSimple), descartes);
 
   const base = leer<{ baseitem: Crudo[]; itemMastery: Datos5e['maestrias'] }>('data', 'items-base.json');
-  const mundanos = leer<{ item: Crudo[] }>('data', 'items.json').item.filter((x) => x.rarity === 'none' || x.rarity === undefined);
-  const objetos = filtrar(meta, 'objeto', resolverCopias([...base.baseitem, ...mundanos].filter((x) => FUENTES_OBJETOS.has(x.source)), claveSimple), descartes, (x) => {
+  // Lo no mágico y, de lo mágico, las pociones
+  const items = leer<{ item: Crudo[] }>('data', 'items.json').item.filter((x) => x.rarity === 'none' || x.rarity === undefined || String(x.type ?? '').split('|')[0] === 'P');
+  const todosObjetos = resolverCopias([...base.baseitem, ...items].filter((x) => FUENTES_OBJETOS.has(x.source)), claveSimple);
+  // Todo, aunque no entre como ficha: lo usan los paquetes para saber qué llevan dentro
+  const objetosPorRef = new Map(todosObjetos.map((x) => [`${String(x.name).toLowerCase()}|${x.source.toLowerCase()}`, { ...x, edicion: edicionFuente(meta, x.source) } as Con]));
+  const objetos = filtrar(meta, 'objeto', todosObjetos, descartes, (x) => {
     if (!FUENTES_OBJETOS.has(x.source)) return 'objeto-de-ambientacion';
     if (x.age === 'modern' || x.age === 'futuristic' || x.age === 'renaissance') return 'objeto-de-ambientacion';
-    // Las Psychic Blades del Soulknife son un rasgo, no algo que se compre
+    // La munición, solo la básica en paquete; las Psychic Blades del Soulknife son un rasgo, no algo que se compre
+    if (String(x.type).split('|')[0] === 'A' && !MUNICION_BASICA.has(String(x.name))) return 'objeto-sin-tipo';
     return tipoDe(x) && x.name !== 'Psychic Blade' ? null : 'objeto-sin-tipo';
   });
 
   return {
-    meta, conjuros, clases, subclases, rasgosClase, rasgosSubclase, razas, subrazas, dotes, trasfondos, opcionales, objetos, maestrias: base.itemMastery,
+    meta, conjuros, clases, subclases, rasgosClase, rasgosSubclase, razas, subrazas, dotes, trasfondos, opcionales, objetos, objetosPorRef, maestrias: base.itemMastery,
     listasConjuros: leer('data', 'generated', 'gendata-spell-source-lookup.json'), descartes,
   };
 }

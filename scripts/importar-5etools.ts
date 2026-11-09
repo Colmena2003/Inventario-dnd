@@ -228,7 +228,11 @@ if (escribir.has('objetos')) {
   const bg3 = new Map((JSON.parse(readFileSync(join(import.meta.dirname, 'bg3', 'objetos-bg3.json'), 'utf8')) as Previo[]).map((x) => [x.nombre.toLowerCase(), x]));
   const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
   const vistos = new Set<string>();
-  const objetos = d.objetos.map((x) => objetoDe5e(x, { nombreFuente, maestrias: d.maestrias, icono: bg3.get(String(x.name).toLowerCase()) }))
+  const objetos = d.objetos.map((x) => objetoDe5e(x, {
+    nombreFuente, maestrias: d.maestrias, icono: bg3.get(String(x.name).toLowerCase()),
+    // «backpack|phb»; sin fuente, del PHB de 2014
+    buscar: (ref) => { const [n, f = 'phb'] = ref.toLowerCase().split('|'); return d.objetosPorRef.get(`${n}|${f}`); },
+  }))
     // Un mismo objeto en dos libros de la misma edición (la DMG repite parte del equipo del PHB): vale el primero
     .filter((x) => !vistos.has(x.id) && !!vistos.add(x.id))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));

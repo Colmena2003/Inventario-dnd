@@ -29,7 +29,9 @@ function eleccionPara(x: EntradaCompendio) {
 
 describe('datos del compendio', () => {
   it('tiene lo que se espera', () => {
-    expect(objetos.length).toBeGreaterThan(700);
+    expect(objetos.length).toBeGreaterThan(450);
+    expect(objetos.filter((x) => x.clase === 'pocion').length).toBeGreaterThan(80);
+    expect(objetos.filter((x) => x.clase === 'oficio').length).toBe(34);
     expect(objetos.filter((x) => x.clase === 'arma' && x.version === '2024').length).toBe(38);
     expect(objetos.filter((x) => x.clase === 'armadura' && x.version === '2014').length).toBe(13);
     expect(clases.length).toBe(26);
@@ -107,8 +109,9 @@ describe('datos del compendio', () => {
     for (const id of ['conjuro:fireball', 'conjuro:shield-spell', 'conjuro:bless', 'conjuro:cure-wounds']) expect(ids, id).toContain(id);
   });
 
-  it('no entra nada mágico: los objetos son comunes, sin bonos ni efectos', () => {
+  it('lo mágico son solo pociones: el resto es común, sin bonos ni efectos', () => {
     for (const x of objetos) {
+      if (x.clase === 'pocion') continue;
       expect(x.objeto.rareza, x.nombre).toBe('común');
       expect(x.objeto.bonoMagico, x.nombre).toBeUndefined();
       expect(x.objeto.modificadores, x.nombre).toBeUndefined();
@@ -122,7 +125,7 @@ describe('datos del compendio', () => {
       expect(x.objeto.pesoKg, x.nombre).toBeGreaterThanOrEqual(0);
       expect(x.objeto.valorPo, x.nombre).toBeGreaterThanOrEqual(0);
       if (x.clase === 'arma' && x.objeto.dado && !/^\d+$/.test(x.objeto.dado)) expect(parsearFormula(x.objeto.dado, CASEROS), x.nombre).not.toBeNull();
-      if (x.clase !== 'equipo') expect(x.objeto.valorPo, x.nombre).toBeGreaterThan(0);
+      if (x.clase === 'arma' || x.clase === 'armadura') expect(x.objeto.valorPo, x.nombre).toBeGreaterThan(0);
     }
   });
 
@@ -156,6 +159,18 @@ describe('datos del compendio', () => {
       expect(x.salvaciones, x.nombre).toHaveLength(2);
       expect(x.descripcion, x.nombre).toBeTruthy();
     }
+  });
+
+  it('un paquete llega como bolsa con su contenido dentro', () => {
+    const e0 = estadoInicial();
+    const pj = e0.personajes[0];
+    const pack = objetos.find((x) => x.nombre === "Explorer's Pack" && x.version === '2024')!;
+    const e = anadirEntrada(e0, pj.id, pack, { id: 'x', actor: 'DM' });
+    const bolsa = e.objetos.find((o) => o.nombre === "Explorer's Pack")!;
+    expect(bolsa.contenedor).toBeTruthy();
+    const dentro = e.objetos.filter((o) => o.dentroDe === bolsa.id);
+    expect(dentro.map((o) => o.nombre)).toContain('Rope');
+    expect(dentro.find((o) => o.nombre === 'Torch')?.cantidad).toBe(10);
   });
 
   it('cada ficha se puede añadir a un personaje, pasa la validación y la hoja se calcula', () => {

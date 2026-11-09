@@ -1,16 +1,23 @@
-// Objetos no mágicos de 5etools → entradas del compendio: armas, armaduras y escudos, y todo el equipo (aventurero,
-// herramientas, monturas, comida, tesoro…). Cada uno lleva ya su `objeto` listo para el inventario, con los números
-// del manual (peso en kg, valor en PO) y, en 2024, la maestría del arma.
+// Objetos de 5etools → entradas del compendio: armas, armaduras y escudos, la munición básica, el equipo de aventurero
+// y las herramientas, los kits de oficio y las pociones (también las mágicas). Cada uno lleva ya su `objeto` listo para
+// el inventario, con los números del manual (peso en kg, valor en PO) y, en 2024, la maestría del arma. Los paquetes
+// de equipo (Explorer's Pack…) son una bolsa con su contenido.
 
-import type { ClaseObjeto, EntradaObjeto } from '../../src/domain/compendio';
+import type { ClaseObjeto, ContenidoObjeto, EntradaObjeto } from '../../src/domain/compendio';
 import type { ClaveIcono } from '../../src/ui/iconos';
-import type { Categoria, PropiedadArma, TipoArmadura, TipoObjeto } from '../../src/domain/tipos';
+import type { Categoria, PropiedadArma, Rareza, TipoArmadura, TipoObjeto } from '../../src/domain/tipos';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
 import { aTexto, limpiar } from './texto';
 
 /** Solo los libros de reglas básicos: los de ambientación traen equipo de su mundo (naves, armas de fuego…). */
 export const FUENTES_OBJETOS = new Set(['PHB', 'DMG', 'XGE', 'TCE', 'XPHB', 'XDMG']);
+
+/** La munición que entra: los paquetes básicos. Las sueltas y las de armas de fuego, no. */
+export const MUNICION_BASICA = new Set(['Arrows (20)', 'Crossbow Bolts (20)', 'Bolts (20)', 'Sling Bullets (20)', 'Blowgun Needles (50)', 'Needles (50)']);
+
+/** Lo que se puede llenar de cosas: entra como bolsa del inventario. */
+const CONTENEDORES = new Set(['Backpack', 'Sack', 'Pouch', 'Chest', 'Basket', 'Quiver', 'Crossbow Bolt Case', 'Map or Scroll Case']);
 
 interface Tipo5e { clase: ClaseObjeto; grupo: string; tipo: TipoObjeto; categoria: Categoria; icono: ClaveIcono }
 
@@ -27,24 +34,19 @@ const TIPOS: Record<string, Tipo5e> = {
   A: eq('Munición', 'bow', 'municion', 'Armas'),
   G: eq('Equipo de aventurero', 'bag'),
   T: eq('Herramientas', 'hammer'),
-  AT: eq('Herramientas de artesano', 'hammer'),
+  AT: { clase: 'oficio', grupo: 'Kit de oficio', tipo: 'varios', categoria: 'Varios', icono: 'hammer' },
   GS: eq('Juegos', 'gem'),
   INS: eq('Instrumentos musicales', 'gem'),
   SCF: eq('Canalizadores mágicos', 'staff'),
-  FD: eq('Comida y bebida', 'bread', 'comida', 'Comida'),
   EXP: eq('Explosivos', 'flask'),
-  MNT: eq('Monturas y vehículos', 'bag'),
-  TAH: eq('Monturas y vehículos', 'bag'),
-  VEH: eq('Monturas y vehículos', 'bag'),
-  SHP: eq('Monturas y vehículos', 'bag'),
-  AIR: eq('Monturas y vehículos', 'bag'),
-  $A: eq('Tesoro', 'gem', 'varios', 'Varios'),
-  $G: eq('Tesoro', 'gem', 'material', 'Materiales'),
-  $C: eq('Tesoro', 'gem'),
-  TB: eq('Tesoro', 'ore', 'material', 'Materiales'),
-  TG: eq('Mercancías', 'ore', 'material', 'Materiales'),
+  P: { clase: 'pocion', grupo: 'Poción', tipo: 'pocion', categoria: 'Pociones', icono: 'potion' },
   OTH: eq('Otros', 'bag'),
 };
+
+/** Lo de dentro de un paquete que no entra como ficha (comida, por ejemplo) se crea igual, como equipo. */
+const TIPO_SUELTO = eq('Equipo de aventurero', 'bag');
+
+const RAREZA: Record<string, Rareza> = { common: 'común', uncommon: 'poco común', rare: 'raro', 'very rare': 'muy raro', legendary: 'legendario', artifact: 'artefacto' };
 
 /** El dibujo del objeto por su nombre, cuando su tipo no basta (una antorcha no es una bolsa). */
 const ICONO_NOMBRE: [RegExp, ClaveIcono][] = [
@@ -82,10 +84,22 @@ export interface CtxObjeto {
   maestrias: MaestriaCruda[];
   /** Icono de bg3.wiki, por nombre del manual: lo heredan las dos ediciones. */
   icono?: { iconoUrl?: string; iconoArchivo?: string };
+  /** Encuentra un objeto de 5etools por su referencia («backpack|phb»): lo que lleva dentro un paquete. */
+  buscar?: (ref: string) => Con | undefined;
+}
+
+type PiezaCruda = string | { item?: string; quantity?: number; special?: string };
+
+/** La tirada al beberla, si la poción cura: «You regain {@dice 2d4 + 2} hit points». */
+function curacionDe(x: Con): string | undefined {
+  const crudo = JSON.stringify(x.entries ?? '');
+  if (!/regain/i.test(crudo)) return undefined;
+  const m = crudo.match(/\{@dice ([^}|]+)/);
+  return m ? m[1].replace(/\s+/g, '') : undefined;
 }
 
 export function objetoDe5e(x: Con, ctx: CtxObjeto): EntradaObjeto {
-  const t = tipoDe(x)!;
+  const t = tipoDe(x) ?? TIPO_SUELTO;
   const nombre = String(x.name);
   const propsCrudas = ((x.property as (string | { uid: string })[] | undefined) ?? []).map((p) => sinFuente(typeof p === 'string' ? p : p.uid));
   const propiedades = [...new Set(propsCrudas.flatMap((p) => PROPIEDAD[p] ?? []))];
@@ -93,23 +107,45 @@ export function objetoDe5e(x: Con, ctx: CtxObjeto): EntradaObjeto {
   const m0 = (x.mastery as (string | { uid: string })[] | undefined)?.[0];
   const maestriaCruda = typeof m0 === 'string' ? m0 : m0?.uid;
   const m = maestriaCruda ? ctx.maestrias.find((q) => `${q.name}|${q.source}`.toLowerCase() === maestriaCruda.toLowerCase() || q.name === sinFuente(maestriaCruda)) : undefined;
-  const icono = ICONO_NOMBRE.find(([re]) => re.test(nombre))?.[1] ?? t.icono;
+  const icono = t.clase === 'pocion' ? 'potion' : ICONO_NOMBRE.find(([re]) => re.test(nombre))?.[1] ?? t.icono;
   const tipoCod = sinFuente(String(x.type));
 
-  const contenido = ((x.packContents as (string | { item?: string; quantity?: number; special?: string })[] | undefined) ?? []).map((c) => {
-    if (typeof c === 'string') return sinFuente(c);
-    return `${c.quantity && c.quantity > 1 ? `${c.quantity} × ` : ''}${sinFuente(c.item ?? c.special ?? '')}`;
-  });
+  const piezas = (x.packContents as PiezaCruda[] | undefined) ?? [];
   const texto = aTexto(x.entries as never);
   // El contenido de un paquete, solo si su texto no lo cuenta ya
-  const descripcion = texto || (contenido.length ? `Contains: ${contenido.join(', ')}.` : '');
+  const descripcion = texto || (piezas.length ? `Contains: ${piezas.map((c) => (typeof c === 'string' ? sinFuente(c) : `${c.quantity && c.quantity > 1 ? `${c.quantity} × ` : ''}${sinFuente(c.item ?? c.special ?? '')}`)).join(', ')}.` : '');
 
   const objeto: EntradaObjeto['objeto'] = {
-    nombre: nombre.slice(0, 80), icono, categoria: t.categoria, tipo: t.tipo, rareza: 'común', pesoKg: kg(x.weight), valorPo: (Number(x.value) || 0) / 100,
+    nombre: nombre.slice(0, 80), icono, categoria: t.categoria, tipo: t.tipo, rareza: RAREZA[String(x.rarity)] ?? 'común', pesoKg: kg(x.weight), valorPo: (Number(x.value) || 0) / 100,
     subtipo: t.grupo,
   };
-  // [casera] Lo que se come llena 1 punto de saciedad; lo que se bebe, nada
-  if (t.categoria === 'Comida') objeto.saciedad = /ration|bread|cheese|meal|meat|feast|food|feed/i.test(nombre) ? 1 : 0;
+  if (t.clase === 'pocion') {
+    const cura = curacionDe(x);
+    if (cura) objeto.tiradaUso = { formula: cura, efecto: 'curacion' };
+  }
+  if (CONTENEDORES.has(nombre)) objeto.contenedor = {};
+
+  // Un paquete es una bolsa: la mochila (o el cofre) que lo guarda pone el peso y lo demás va dentro con el suyo
+  let contenido: ContenidoObjeto[] | undefined;
+  if (piezas.length && ctx.buscar && /pack$/i.test(nombre)) {
+    const dentro = piezas.flatMap((c) => {
+      const ref = typeof c === 'string' ? c : c.item;
+      const cantidad = (typeof c === 'string' ? 1 : c.quantity) || 1;
+      // Lo que el manual nombra sin ser un objeto del equipo («alms box», «censer»): sin peso ni precio
+      const especial = typeof c === 'string' ? undefined : c.special;
+      if (especial) return [{ crudo: { name: especial.charAt(0).toUpperCase() + especial.slice(1), source: x.source, edicion: x.edicion, type: 'G' } as Con, cantidad }];
+      const crudo = ref ? ctx.buscar!(ref) : undefined;
+      if (!crudo) console.warn(`  ${nombre}: no encuentro ${ref ?? JSON.stringify(c)}`);
+      return crudo ? [{ crudo, cantidad }] : [];
+    });
+    const caja = dentro.find((d) => CONTENEDORES.has(String(d.crudo.name)));
+    contenido = dentro.filter((d) => d !== caja).map((d) => {
+      // Una bolsa no cabe en otra: lo que sería contenedor (el portamapas) va dentro como objeto normal
+      const { contenedor: _, ...suelto } = objetoDe5e(d.crudo, { ...ctx, buscar: undefined, icono: undefined }).objeto;
+      return { objeto: suelto, cantidad: d.cantidad };
+    });
+    Object.assign(objeto, { icono: 'bag', pesoKg: caja ? kg(caja.crudo.weight) : 0, contenedor: {} });
+  }
   if (t.clase === 'arma') {
     Object.assign(objeto, {
       ranuraEquipo: tipoCod === 'R' ? 'distancia' : 'cuerpoACuerpo',
@@ -133,7 +169,8 @@ export function objetoDe5e(x: Con, ctx: CtxObjeto): EntradaObjeto {
     id: `objeto:${slug(nombre)}${x.edicion === '2024' ? '-2024' : ''}`,
     version: x.edicion, categoria: 'objeto', clase: t.clase, grupo: t.grupo, nombre, descripcion,
     wiki: `https://5e.tools/items.html#${encodeURIComponent(nombre.toLowerCase())}_${x.source.toLowerCase()}`,
-    fuente: x.source, libro: ctx.nombreFuente(x.source), automatizacion: t.clase === 'equipo' ? 'texto' : 'completa',
+    fuente: x.source, libro: ctx.nombreFuente(x.source), automatizacion: t.clase === 'equipo' || t.clase === 'oficio' ? 'texto' : t.clase === 'pocion' && !objeto.tiradaUso ? 'texto' : 'completa',
+    ...(contenido?.length ? { contenido } : {}),
     ...(m ? { maestria: { nombre: m.name, descripcion: limpiar(aTexto(m.entries as never)) } } : {}),
     ...(ctx.icono?.iconoUrl ? { iconoUrl: ctx.icono.iconoUrl } : {}), ...(ctx.icono?.iconoArchivo ? { iconoArchivo: ctx.icono.iconoArchivo } : {}),
     objeto,

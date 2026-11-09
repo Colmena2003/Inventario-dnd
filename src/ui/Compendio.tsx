@@ -18,15 +18,16 @@ import { motivoSinPermiso } from '../domain/roles';
 import type { Caracteristica, Habilidad, Modificador, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
-import { VentanaFiltros, type GrupoFiltro } from './CompendioFiltros';
+import { BarraRapida, PanelFiltros, type GrupoFiltro } from './CompendioFiltros';
 import { PortadaCompendio } from './CompendioPortada';
 import { BotonFijar, Dibujo, fmtKg, fmtValor, ICONO_CATEGORIA, UNO } from './compendioPiezas';
 import { DetalleClase } from './DetalleClase';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
-import { UI } from './iconos';
+import { UI, type ClaveIcono } from './iconos';
 import { EditorConjuro } from './EditorConjuro';
-import { Esquinas, Icono, iniciales } from './piezas';
+import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
+import { CLASE_RAREZA } from '../domain/reglas';
 
 const CLAVE_FIJADOS = 'cofre:compendio:fijados';
 
@@ -60,18 +61,32 @@ const COLUMNAS: Record<CategoriaCompendio, Columna[]> = {
   objeto: [{ id: 'grupo', t: 'Tipo', ancho: '200px' }, { id: 'dano', t: 'Daño / CA', ancho: '150px' }, { id: 'peso', t: 'Peso', ancho: '80px' }, { id: 'valor', t: 'Valor', ancho: '90px' }],
 };
 
-/** Los grupos de la ventana de filtros de cada categoría, en el orden en que se enseñan. */
-const ED: GrupoFiltro = { id: 'ed', titulo: 'Edición', ayuda: 'Reglas de 2014 o de 2024' };
+/** Los grupos del panel de filtros de cada categoría, en el orden en que se enseñan. */
+const ED: GrupoFiltro = { id: 'ed', titulo: 'Edición', estilo: 'medallas' };
+const NIVEL_CORTO = { Truco: 'T' };
+const ICONO_CLASE_OBJETO: Record<string, ClaveIcono> = { Armas: 'sword', Armaduras: 'armor', Equipo: 'bag', 'Kits de oficio': 'hammer', Pociones: 'potion' };
+const ICONO_GRUPO: Record<string, ClaveIcono> = {
+  'Arma cuerpo a cuerpo': 'sword', 'Arma a distancia': 'bow', 'Armadura ligera': 'armor', 'Armadura media': 'armor', 'Armadura pesada': 'armor', Escudo: 'shield',
+  Munición: 'bow', 'Equipo de aventurero': 'bag', Herramientas: 'key', 'Kit de oficio': 'hammer', Juegos: 'gem', 'Instrumentos musicales': 'gem',
+  'Canalizadores mágicos': 'staff', Explosivos: 'flask', Poción: 'potion', Otros: 'bag',
+};
 const FILTROS: Record<CategoriaCompendio, GrupoFiltro[]> = {
-  conjuro: [ED, { id: 'nivel', titulo: 'Nivel' }, { id: 'clases', titulo: 'Clase' }, { id: 'tiempo', titulo: 'Tiempo de lanzamiento' }, { id: 'escuela', titulo: 'Escuela' }, { id: 'conc', titulo: 'Concentración' }, { id: 'alcance', titulo: 'Alcance' }],
-  dote: [ED, { id: 'tipo', titulo: 'Tipo de dote' }, { id: 'mejora', titulo: 'Mejora de característica' }],
-  raza: [ED, { id: 'tamano', titulo: 'Tamaño' }, { id: 'velocidad', titulo: 'Velocidad' }, { id: 'vision', titulo: 'Visión en la oscuridad' }],
-  clase: [ED, { id: 'dado', titulo: 'Dado de golpe' }, { id: 'principal', titulo: 'Característica principal' }, { id: 'salvaciones', titulo: 'Salvaciones' }],
+  conjuro: [
+    ED, { id: 'nivel', titulo: 'Nivel', estilo: 'medallas', corto: NIVEL_CORTO }, { id: 'clases', titulo: 'Clase' }, { id: 'tiempo', titulo: 'Tiempo de lanzamiento' },
+    { id: 'escuela', titulo: 'Escuela' }, { id: 'conc', titulo: 'Concentración', estilo: 'medallas' }, { id: 'alcance', titulo: 'Alcance' },
+  ],
+  dote: [ED, { id: 'tipo', titulo: 'Tipo de dote' }, { id: 'mejora', titulo: 'Mejora de característica', estilo: 'medallas' }],
+  raza: [ED, { id: 'tamano', titulo: 'Tamaño' }, { id: 'velocidad', titulo: 'Velocidad', estilo: 'medallas' }, { id: 'vision', titulo: 'Visión en la oscuridad', estilo: 'medallas' }],
+  clase: [ED, { id: 'dado', titulo: 'Dado de golpe', estilo: 'medallas' }, { id: 'principal', titulo: 'Característica principal', estilo: 'medallas' }, { id: 'salvaciones', titulo: 'Salvaciones', estilo: 'medallas' }],
   objeto: [
-    ED, { id: 'clase', titulo: 'Categoría' }, { id: 'grupo', titulo: 'Tipo' }, { id: 'arma', titulo: 'Arma', ayuda: 'Sencilla o marcial' },
-    { id: 'dano', titulo: 'Tipo de daño' }, { id: 'propiedades', titulo: 'Propiedades del arma' }, { id: 'maestria', titulo: 'Maestría', ayuda: 'Solo 2024' },
+    ED, { id: 'clase', titulo: 'Categoría', estilo: 'losetas', iconos: ICONO_CLASE_OBJETO }, { id: 'grupo', titulo: 'Tipo', estilo: 'losetas', iconos: ICONO_GRUPO },
+    { id: 'rareza', titulo: 'Rareza' }, { id: 'arma', titulo: 'Arma', ayuda: 'sencilla o marcial' }, { id: 'dano', titulo: 'Tipo de daño' },
+    { id: 'propiedades', titulo: 'Propiedades del arma' }, { id: 'maestria', titulo: 'Maestría', ayuda: 'solo 2024' },
   ],
 };
+
+/** El grupo de la barra rápida de cada apartado, además de la edición. */
+const RAPIDO: Partial<Record<CategoriaCompendio, string>> = { objeto: 'clase', conjuro: 'nivel', dote: 'tipo' };
 
 const nada = <span className="comp-nulo">—</span>;
 const salvacionesDe = (cs: Caracteristica[]) => cs.map((c) => ABREV_CAR[c]).join(' · ');
@@ -100,7 +115,7 @@ function celdas(x: EntradaCompendio): ReactNode[] {
       return [x.padre ?? nada, cap(x.tamano), `${x.velocidad} pies`, vision ? `${vision} pies` : nada];
     }
     case 'clase': return [<b key="d" className="comp-nv">d{x.dadoGolpe}</b>, ABREV_CAR[x.principal], salvacionesDe(x.salvaciones)];
-    case 'objeto': return [x.grupo, danoOCa(x.objeto), x.objeto.pesoKg ? fmtKg(x.objeto.pesoKg) : nada, x.objeto.valorPo ? fmtValor(x.objeto.valorPo) : nada];
+    case 'objeto': return [x.clase === 'pocion' ? <span key="r" className={`comp-rareza ${CLASE_RAREZA[x.objeto.rareza]}`}>{cap(x.objeto.rareza)}</span> : x.grupo, danoOCa(x.objeto), x.objeto.pesoKg ? fmtKg(x.objeto.pesoKg) : nada, x.objeto.valorPo ? fmtValor(x.objeto.valorPo) : nada];
   }
 }
 
@@ -168,11 +183,9 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   const vista = pila[pila.length - 1];
   const categoria = vista.tipo === 'seccion' ? vista.categoria : null;
   const deCategoria = useMemo(() => (lista ?? []).filter((x) => x.categoria === categoria), [lista, categoria]);
-  const visibles = useMemo(() => {
-    if (!categoria) return [];
-    const base = soloFijadas ? deCategoria.filter((x) => fijados.includes(x.id)) : deCategoria;
-    return ordenarCompendio(filtrarCompendio(base, { texto, columnas: filtros }), orden);
-  }, [categoria, deCategoria, soloFijadas, fijados, texto, filtros, orden]);
+  // Lo del apartado que cumple el nombre buscado y «solo fijadas»: sobre esto cuentan los filtros
+  const base = useMemo(() => filtrarCompendio(soloFijadas ? deCategoria.filter((x) => fijados.includes(x.id)) : deCategoria, { texto }), [deCategoria, soloFijadas, fijados, texto]);
+  const visibles = useMemo(() => ordenarCompendio(filtrarCompendio(base, { columnas: filtros }), orden), [base, filtros, orden]);
   const cuantosFiltros = Object.values(filtros).reduce((n, v) => n + v.length, 0);
   const porId = useMemo(() => new Map((lista ?? []).map((x) => [x.id, x])), [lista]);
   const entradasFijadas = fijados.flatMap((id) => porId.get(id) ?? []);
@@ -212,18 +225,19 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   const rejilla = { '--comp-cols': columnas.map((c) => c.ancho).join(' ') } as CSSProperties;
   const titulo = CATEGORIAS_COMPENDIO.find((c) => c.id === categoria)!.texto;
   const esConjuro = categoria === 'conjuro';
-  // Lo marcado, para enseñarlo y quitarlo de uno en uno sin abrir la ventana
-  const marcados = Object.entries(filtros).flatMap(([id, vs]) => vs.map((v) => ({ id, v, grupo: FILTROS[categoria].find((g) => g.id === id)?.titulo ?? id })));
+  const rapido = FILTROS[categoria].find((g) => g.id === RAPIDO[categoria]);
+  // Lo marcado en el panel, para verlo y quitarlo de uno en uno; lo de la barra rápida ya se ve en ella
+  const marcados = Object.entries(filtros).filter(([id]) => id !== 'ed' && id !== rapido?.id)
+    .flatMap(([id, vs]) => vs.map((v) => ({ id, v, grupo: FILTROS[categoria].find((g) => g.id === id)?.titulo ?? id })));
 
   return (
     <main className="biblioteca compendio">
       {creando && pjCrear && <EditorConjuro p={pjCrear} onHecho={() => setCreando(false)} />}
-      {verFiltros && (
-        <VentanaFiltros titulo={titulo} grupos={FILTROS[categoria]} lista={deCategoria} filtros={filtros} total={visibles.length} onCambio={setFiltros} onCerrar={() => setVerFiltros(false)} />
-      )}
-
       <section className="panel comp-lista" aria-label={`Lista de ${titulo.toLowerCase()}`} style={rejilla}>
         <Esquinas />
+        {verFiltros && (
+          <PanelFiltros grupos={FILTROS[categoria]} lista={base} filtros={filtros} total={visibles.length} onCambio={setFiltros} onCerrar={() => setVerFiltros(false)} />
+        )}
         <header className="comp-lista-cab">
           <button type="button" className="comp-volver" onClick={volver} title="Volver al compendio">
             <Icono d={UI.flecha} size={14} />Volver
@@ -235,13 +249,17 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
             <Icono d={UI.lupa} size={18} />
             <input type="search" placeholder="Buscar por nombre…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
           </label>
-          <button type="button" className={`comp-boton ${cuantosFiltros ? 'on' : ''}`} onClick={() => setVerFiltros(true)}>
-            <Icono d={UI.filtro} size={16} />Filtros{cuantosFiltros > 0 && <span className="comp-burbuja">{cuantosFiltros}</span>}
+          <button type="button" className={`comp-boton ${cuantosFiltros ? 'on' : ''}`} aria-expanded={verFiltros} onClick={() => setVerFiltros(!verFiltros)}>
+            <Icono d={UI.filtro} size={16} />Más filtros{cuantosFiltros > 0 && <span className="comp-burbuja">{cuantosFiltros}</span>}
           </button>
           <button type="button" className={`comp-boton ${soloFijadas ? 'on' : ''}`} aria-pressed={soloFijadas} title="Ver solo lo fijado" onClick={() => setSoloFijadas(!soloFijadas)}>
             <Icono d={UI.chincheta} size={16} />Fijadas
           </button>
         </header>
+        <div className="comp-rapida">
+          <BarraRapida g={{ ...ED, estilo: undefined }} todas={deCategoria} lista={base} filtros={filtros} onCambio={setFiltros} />
+          {rapido && <BarraRapida g={rapido} todas={deCategoria} lista={base} filtros={filtros} onCambio={setFiltros} />}
+        </div>
         {(marcados.length > 0 || esConjuro) && (
           <div className="comp-barra">
             {marcados.map((m) => (
@@ -249,7 +267,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
                 <small>{m.grupo}</small>{m.id === 'tiempo' ? <CosteConIcono coste={m.v} tam={16} /> : m.v}<Icono d={UI.cruz} size={12} />
               </button>
             ))}
-            {marcados.length > 1 && <button type="button" className="comp-quitar" onClick={() => setFiltros({})}>Quitar todos</button>}
+            {marcados.length > 1 && <button type="button" className="comp-quitar" onClick={() => setFiltros(Object.fromEntries(Object.entries(filtros).filter(([id]) => id === 'ed' || id === rapido?.id)))}>Quitar estos</button>}
             {esConjuro && (
               <>
                 <ul className="comp-leyenda" aria-label="Leyenda del tiempo de lanzamiento">
@@ -479,6 +497,8 @@ function DatosObjeto({ x }: { x: EntradaObjeto }) {
         {o.bonoCa != null && <div><dt>CA</dt><dd>+{o.bonoCa}</dd></div>}
         {o.armadura?.fueMin && <div><dt>Fuerza mínima</dt><dd>{o.armadura.fueMin}</dd></div>}
         {o.armadura?.sigiloDesventaja && <div><dt>Sigilo</dt><dd>Desventaja</dd></div>}
+        {x.clase === 'pocion' && <div><dt>Rareza</dt><dd className={`comp-rareza ${CLASE_RAREZA[o.rareza]}`}>{cap(o.rareza)}</dd></div>}
+        {o.tiradaUso && <div><dt>Al beberla</dt><dd>{o.tiradaUso.formula} {o.tiradaUso.efecto === 'curacion' ? 'PV' : ''}</dd></div>}
         <div><dt>Peso</dt><dd>{fmtKg(o.pesoKg)}</dd></div>
         <div><dt>Valor</dt><dd>{fmtValor(o.valorPo)}</dd></div>
       </dl>
@@ -491,6 +511,16 @@ function DatosObjeto({ x }: { x: EntradaObjeto }) {
           </ul>
         </section>
       ) : null}
+      {x.contenido && (
+        <section>
+          <h3 className="k">Lleva dentro · se añade como bolsa</h3>
+          <ul className="comp-contenido">
+            {x.contenido.map((c, i) => (
+              <li key={i}><span className="comp-ic"><IconoObjeto icono={c.objeto.icono} /></span><b>{c.objeto.nombre}</b>{c.cantidad > 1 && <small>× {c.cantidad}</small>}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {x.maestria && (
         <section className="comp-maestria">
           <h3 className="k">Maestría · {x.maestria.nombre}</h3>
