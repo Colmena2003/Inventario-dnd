@@ -18,6 +18,16 @@ export const NOVEDADES: Novedad[] = [
     ],
   },
   {
+    id: '2026-11-08',
+    titulo: 'Compendio: trasfondos y opciones de clase',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Nueva categoría Opciones de clase con lo que se elige dentro de cada clase: invocaciones sobrenaturales del brujo (2014 y 2024), dones del pacto, metamagia, maniobras, disparos arcanos, runas, infusiones del artífice, disciplinas elementales y los estilos de combate de 2014 (los de 2024 son dotes y están en Dotes). Se filtran por tipo, clase y edición, y enseñan su prerrequisito.' },
+      { tipo: 'nuevo', texto: 'Nueva categoría Trasfondos, con los 96 de 2014 y los 70 de 2024. Al añadirlo, la ficha gana sus competencias en habilidades y deja escrito el trasfondo; si ya tenía uno del compendio, lo sustituye.' },
+      { tipo: 'nuevo', texto: 'Los trasfondos de 2024 piden repartir su mejora entre sus tres características: +2 a una y +1 a otra, o +1 a las tres. También dicen qué dote de origen dan, para añadirla desde Dotes.' },
+      { tipo: 'nuevo', texto: 'Algunas opciones cambian la hoja solas, como Archery (+2 a los ataques a distancia), Devil\'s Sight (visión en la oscuridad de 120 pies) o Eldritch Mind (ventaja para mantener la concentración); el resto deja una nota con lo que hace.' },
+    ],
+  },
+  {
     id: '2026-11-07j',
     titulo: 'Combate: efectos, críticos y ventaja',
     cambios: [

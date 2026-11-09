@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { anadirEntrada, filtrarCompendio, mejoraDeDote, opcionesColumna, ordenarCompendio, SIN_DATO, modsDeEleccion, tieneEntrada, variantesDe, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaRaza } from './compendio';
+import { anadirEntrada, filtrarCompendio, mejoraDeDote, opcionesColumna, ordenarCompendio, SIN_DATO, modsDeEleccion, tieneEntrada, variantesDe, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo } from './compendio';
 import { borrarHabilidad, tipoAccion } from './habilidades';
 import { espaciosDe, formulaLanzada, lanzarConjuro, opcionesLanzamiento } from './conjuros';
 import { hoja } from './hoja';
@@ -92,6 +92,33 @@ describe('añadir del compendio cambia la hoja', () => {
     expect(() => anadirEntrada(e0, pj.id, habil, { ...op, habilidades: ['sigilo', 'sigilo'] })).toThrow(/Elige 2/);
     const e1 = anadirEntrada(e0, pj.id, habil, { ...op, habilidades: ['sigilo', 'arcanos'] });
     expect(hoja(e1, de(e1)).habilidades.arcanos.competente).toBe(true);
+  });
+
+  it('un trasfondo de 2024 reparte +2/+1 o +1/+1/+1, da sus habilidades, deja su nombre y sustituye al anterior', () => {
+    const acolito: EntradaTrasfondo = {
+      ...base, version: '2024', id: 'trasfondo:acolyte-2024', categoria: 'trasfondo', nombre: 'Acolyte', habilidades: ['religion'],
+      modificadores: [{ objetivo: 'compHab', texto: 'religion' }], eleccion: { opciones: ['int', 'sab', 'car'], puntos: 3, maxPorCar: 2 },
+    };
+    expect(() => anadirEntrada(e0, pj.id, acolito, { ...op, reparto: { sab: 3 } })).toThrow(/Como mucho \+2/);
+    const e1 = anadirEntrada(e0, pj.id, acolito, { ...op, reparto: { sab: 2, car: 1 } });
+    expect(de(e1).trasfondo).toBe('Acolyte');
+    expect(de(e1).habilidades?.find((h) => h.id === 'h1')).toMatchObject({ tipo: 'origen', compendioId: 'trasfondo:acolyte-2024' });
+    expect(hoja(e1, de(e1)).car.sab.total).toBe(hoja(e0, de(e0)).car.sab.total + 2);
+    const sabio: EntradaTrasfondo = { ...acolito, id: 'trasfondo:sage-2024', nombre: 'Sage', eleccion: undefined };
+    const e2 = anadirEntrada(e1, pj.id, sabio, { ...op, id: 'h2' });
+    expect(de(e2).trasfondo).toBe('Sage');
+    expect(de(e2).habilidades?.filter((h) => h.compendioId?.startsWith('trasfondo:')).map((h) => h.id)).toEqual(['h2']);
+    expect(mejoraDeDote(acolito)).toBe('INT/SAB/CAR +2/+1');
+  });
+
+  it('una opción de clase entra como rasgo de clase con sus modificadores', () => {
+    const arqueria: EntradaOpcion = {
+      ...base, id: 'opcion:archery', categoria: 'opcion', nombre: 'Archery', tipoOpcion: 'Estilo de combate', tipos: ['FS:F'], clases: ['Guerrero'],
+      modificadores: [{ objetivo: 'ataque:dist', valor: 2 }],
+    };
+    const e1 = anadirEntrada(e0, pj.id, arqueria, op);
+    expect(de(e1).habilidades?.find((h) => h.id === 'h1')).toMatchObject({ tipo: 'clase', modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] });
+    expect(tieneEntrada(e1, pj.id, arqueria)).toBe(true);
   });
 
   it('una dote con usos los lleva a la ficha', () => {

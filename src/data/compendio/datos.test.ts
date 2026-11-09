@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../semilla';
 import { datosClase, DEF_OBJETIVO } from '../../domain/catalogo';
-import { anadirEntrada, esObjeto, tieneEntrada, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
+import { anadirEntrada, eleccionDe, esObjeto, habilidadesAElegir, tieneEntrada, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
 import { CASEROS, parsearFormula } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
@@ -14,17 +14,20 @@ import armaduras from './armaduras.json';
 import clases from './clases.json';
 import dotes from './dotes.json';
 import hechizos from './hechizos.json';
+import opciones from './opciones.json';
 import razas from './razas.json';
+import trasfondos from './trasfondos.json';
 
-const todas = [...hechizos, ...dotes, ...razas, ...clases, ...armas, ...armaduras] as unknown as EntradaCompendio[];
+const todas = [...hechizos, ...dotes, ...razas, ...clases, ...armas, ...armaduras, ...opciones, ...trasfondos] as unknown as EntradaCompendio[];
 const objetos = [...armas, ...armaduras] as unknown as EntradaObjeto[];
 
 /** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
 function eleccionPara(x: EntradaCompendio) {
-  const reparto = (x.categoria === 'dote' || x.categoria === 'raza') && x.eleccion ? { reparto: { [x.eleccion.opciones[0]]: x.eleccion.puntos } } : {};
-  const habilidades = (x.categoria === 'dote' || x.categoria === 'raza') && x.eligeHabilidades
-    ? { habilidades: (['sigilo', 'arcanos', 'historia', 'medicina', 'religion', 'naturaleza'] as const).slice(0, x.eligeHabilidades) as never }
-    : {};
+  const el = eleccionDe(x);
+  // Con tope por característica (+2/+1 de los trasfondos), un punto en cada una hasta sumar lo que pide
+  const reparto = el ? { reparto: el.maxPorCar ? Object.fromEntries(el.opciones.slice(0, el.puntos).map((c) => [c, 1])) : { [el.opciones[0]]: el.puntos } } : {};
+  const n = habilidadesAElegir(x);
+  const habilidades = n ? { habilidades: (['sigilo', 'arcanos', 'historia', 'medicina', 'religion', 'naturaleza'] as const).slice(0, n) as never } : {};
   return { ...reparto, ...habilidades };
 }
 
@@ -100,6 +103,37 @@ describe('datos del compendio', () => {
     expect(cs.find((x) => x.ingles === 'Rogue' && x.version === '2014')?.competencias?.habilidades.elige).toBe(4);
     expect(cs.find((x) => x.ingles === 'Fighter' && x.version === '2024')?.elecciones?.[0].nombre).toBe('Fighting Style');
     expect(cs.find((x) => x.ingles === 'Barbarian' && x.version === '2014')?.id).toBe('clase:barbarian');
+  });
+
+  it('las opciones de clase: invocaciones de las dos ediciones, estilos de combate de 2014 y maniobras', () => {
+    const os = opciones as unknown as Extract<EntradaCompendio, { categoria: 'opcion' }>[];
+    const de = (tipo: string, ed: string) => os.filter((x) => x.tipoOpcion === tipo && x.version === ed).length;
+    expect(de('Invocación sobrenatural', '2014')).toBeGreaterThan(40);
+    expect(de('Invocación sobrenatural', '2024')).toBeGreaterThan(20);
+    expect(de('Estilo de combate', '2014')).toBeGreaterThan(10);
+    expect(de('Maniobra', '2024')).toBeGreaterThan(15);
+    expect(os.every((x) => x.clases.length && x.tipos.length && x.wiki.startsWith('https://5e.tools/optionalfeatures.html#')), 'clase, tipo y enlace').toBe(true);
+    expect(os.find((x) => x.nombre === 'Archery')?.modificadores).toContainEqual({ objetivo: 'ataque:dist', valor: 2 });
+    // Las clases buscan sus opciones por el código de 5etools
+    const cs = clases as unknown as Extract<EntradaCompendio, { categoria: 'clase' }>[];
+    for (const ed of ['2014', '2024']) {
+      const brujo = cs.find((x) => x.ingles === 'Warlock' && x.version === ed)!;
+      const tipo = brujo.elecciones?.find((e) => e.nombre === 'Eldritch Invocations')?.tipo[0] ?? '';
+      expect(os.filter((x) => x.version === ed && x.tipos.includes(tipo)).length, ed).toBeGreaterThan(20);
+    }
+  });
+
+  it('los trasfondos: los de 2024 reparten +2/+1 y enlazan su dote de origen', () => {
+    const ts = trasfondos as unknown as Extract<EntradaCompendio, { categoria: 'trasfondo' }>[];
+    expect(ts.filter((x) => x.version === '2014').length).toBeGreaterThan(80);
+    expect(ts.filter((x) => x.version === '2024').length).toBeGreaterThan(50);
+    const ids = new Set(dotes.map((x) => x.id));
+    for (const x of ts.filter((y) => y.fuente === 'XPHB')) {
+      expect(x.eleccion, x.nombre).toEqual(expect.objectContaining({ puntos: 3, maxPorCar: 2 }));
+      expect(x.habilidades, x.nombre).toHaveLength(2);
+      expect(ids.has(x.doteId ?? ''), x.nombre).toBe(true);
+    }
+    expect(ts.find((x) => x.nombre === 'Acolyte' && x.version === '2014')?.rasgo).toBe('Shelter of the Faithful');
   });
 
   it('los conjuros de bg3.wiki que siguen existiendo conservan su id', () => {

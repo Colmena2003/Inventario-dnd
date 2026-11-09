@@ -9,6 +9,7 @@
 //
 //   npx tsx scripts/importar-5etools.ts                       recuentos por edición, lo descartado y si queda algo sin traducir
 //   npx tsx scripts/importar-5etools.ts --escribir conjuros   además genera src/data/compendio/hechizos.json
+//   (también dotes, razas, clases, opciones y trasfondos, separados por comas; trasfondos lee dotes.json para enlazar su dote)
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,6 +25,9 @@ import { razaDe5e, razasElegibles, type CuradaRaza } from './5etools/razas';
 import { curadaDraconido2024, curadaRaza, draconidos2014 } from './5etools/curadoRazas';
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
+import { esOpcionDeClase, opcionDe5e } from './5etools/opciones';
+import { OPCIONES_CURADAS } from './5etools/curadoOpciones';
+import { trasfondoDe5e } from './5etools/trasfondos';
 import { LANZAMIENTOS } from './bg3/lanzamientos';
 
 const d = cargar5etools();
@@ -217,4 +221,42 @@ if (escribir.has('clases')) {
   console.log(`\nClases escritas: ${clases.length}, con ${clases.reduce((n, c) => n + (c.subclases?.length ?? 0), 0)} subclases`);
   for (const c of clases) console.log(`  ${c.version} ${c.nombre.padEnd(10)} d${c.dadoGolpe} subclase a nivel ${c.nivelSubclase} · ${c.subclases?.length} subclases · ${c.rasgos?.length} rasgos · columnas: ${c.columnas?.join(', ')}`);
   console.log(`  Rasgos sin texto: ${sinTexto.length ? sinTexto.join(', ') : 'ninguno'}`);
+}
+
+// ── Opciones de clase ─────────────────────────────────────────────
+
+if (escribir.has('opciones')) {
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  const fuera = d.opcionales.filter((x) => !esOpcionDeClase(x));
+  const opciones = d.opcionales.filter(esOpcionDeClase)
+    .map((x) => opcionDe5e(x, { curada: OPCIONES_CURADAS[`${x.name}@${x.edicion}`] ?? OPCIONES_CURADAS[x.name], nombreFuente }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'opciones.json'), `${JSON.stringify(opciones, null, 1)}\n`);
+  const cuenta = (a: string) => opciones.filter((x) => x.automatizacion === a).length;
+  console.log(`\nOpciones de clase escritas: ${opciones.length} (completa ${cuenta('completa')}, parcial ${cuenta('parcial')}, texto ${cuenta('texto')})`);
+  const tipos = new Map<string, number>();
+  for (const x of opciones) tipos.set(`${x.tipoOpcion} ${x.version}`, (tipos.get(`${x.tipoOpcion} ${x.version}`) ?? 0) + 1);
+  console.log(`  ${[...tipos].map(([t, n]) => `${t}: ${n}`).join(' · ')}`);
+  console.log(`  Fuera (no son de clase): ${fuera.map((x) => `${x.name} (${x.source})`).join(', ')}`);
+  const sinCurar = Object.keys(OPCIONES_CURADAS).filter((k) => !opciones.some((x) => x.nombre === k.split('@')[0]));
+  if (sinCurar.length) console.log(`  Curadas que no casan con ninguna: ${sinCurar.join(', ')}`);
+  const repes = opciones.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
+  if (repes.length) throw new Error(`Ids repetidos: ${repes.join(', ')}`);
+}
+
+// ── Trasfondos ────────────────────────────────────────────────────
+
+if (escribir.has('trasfondos')) {
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  // La dote de origen se enlaza con la del compendio ya escrito (por nombre y libro)
+  const dotes = JSON.parse(readFileSync(join(SALIDA, 'dotes.json'), 'utf8')) as { id: string; nombre: string; fuente?: string }[];
+  const idDote = (nombre: string, fuente: string) => dotes.find((x) => x.nombre.toLowerCase() === nombre && x.fuente?.toLowerCase() === fuente)?.id;
+  const trasfondos = d.trasfondos.map((x) => trasfondoDe5e(x, { nombreFuente, idDote }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'trasfondos.json'), `${JSON.stringify(trasfondos, null, 1)}\n`);
+  console.log(`\nTrasfondos escritos: ${trasfondos.length} (2014 ${trasfondos.filter((x) => x.version === '2014').length}, 2024 ${trasfondos.filter((x) => x.version === '2024').length})`);
+  console.log(`  Con dote sin enlazar: ${trasfondos.filter((x) => x.dote && !x.doteId && !x.dote.startsWith('Una ')).map((x) => `${x.nombre} → ${x.dote}`).join(', ') || 'ninguno'}`);
+  console.log(`  Sin habilidades fijas: ${trasfondos.filter((x) => !x.habilidades.length).map((x) => x.nombre).join(', ') || 'ninguno'}`);
+  const repes = trasfondos.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
+  if (repes.length) throw new Error(`Ids repetidos: ${repes.join(', ')}`);
 }

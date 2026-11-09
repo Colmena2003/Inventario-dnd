@@ -1,4 +1,4 @@
-// Compendio: fichas ya hechas (conjuros, dotes, razas, clases y armas y armaduras base). A la izquierda se elige la
+// Compendio: fichas ya hechas (conjuros, dotes, razas, trasfondos, clases y sus opciones, y armas y armaduras base). A la izquierda se elige la
 // categoría, se filtra y se fija lo que se quiere tener a mano; en el centro, la lista en filas con lo importante de
 // cada tipo, con su buscador y sus columnas para ordenar; a la derecha, la ficha elegida y el botón de añadirla. Lo que
 // hace cada ficha lo calcula el dominio (domain/compendio.ts); aquí solo se elige.
@@ -13,7 +13,7 @@ import icoRaza from '../assets/compendio/raza.webp';
 import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, HABILIDADES, PROPIEDADES } from '../domain/catalogo';
 import {
-  cap, CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, mejoraDeDote, opcionesColumna, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type EntradaConjuro, type FiltrosColumna, type OrdenCompendio,
+  cap, CATEGORIAS_COMPENDIO, eleccionDe, esObjeto, filtrarCompendio, habilidadesAElegir, mejoraDeDote, opcionesColumna, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type EntradaConjuro, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
@@ -45,10 +45,13 @@ function guardarFijados(ids: string[]) {
   try { localStorage.setItem(CLAVE_FIJADOS, JSON.stringify(ids)); } catch { /* solo esta sesión */ }
 }
 
+// Las opciones de clase y los trasfondos llevan de momento el dibujo de su pariente (clase, raza)
 const ICONO_CATEGORIA: Record<CategoriaCompendio, string> = {
-  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, arma: icoArma, armadura: icoArmadura,
+  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, trasfondo: icoRaza, clase: icoClase, opcion: icoClase, arma: icoArma, armadura: icoArmadura,
 };
-const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', arma: 'Arma', armadura: 'Armadura' };
+const UNO: Record<CategoriaCompendio, string> = {
+  conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', trasfondo: 'Trasfondo', clase: 'Clase', opcion: 'Opción de clase', arma: 'Arma', armadura: 'Armadura',
+};
 
 /** `soloOrden`: la columna ordena, pero no tiene filtro a la izquierda. */
 interface Columna { id: string; t: string; ancho: string; titulo?: string; soloOrden?: boolean }
@@ -67,12 +70,16 @@ const COLUMNAS: Record<CategoriaCompendio, Columna[]> = {
   dote: [{ id: 'tipo', t: 'Tipo', ancho: '128px' }, { id: 'prerrequisito', t: 'Prerrequisito', ancho: '220px', soloOrden: true }, { id: 'mejora', t: 'Mejora', ancho: '124px' }],
   raza: [{ id: 'base', t: 'Raza base', ancho: '120px', soloOrden: true }, { id: 'tamano', t: 'Tamaño', ancho: '92px' }, { id: 'velocidad', t: 'Velocidad', ancho: '104px' }, { id: 'vision', t: 'Visión', ancho: '80px', titulo: 'Visión en la oscuridad' }],
   clase: [{ id: 'dado', t: 'Dado', ancho: '72px', titulo: 'Dado de golpe' }, { id: 'principal', t: 'Principal', ancho: '104px', titulo: 'Característica principal' }, { id: 'salvaciones', t: 'Salvaciones', ancho: '124px' }],
+  opcion: [{ id: 'tipo', t: 'Tipo', ancho: '170px' }, { id: 'clases', t: 'Clase', ancho: '100px' }, { id: 'prerrequisito', t: 'Prerrequisito', ancho: '220px', soloOrden: true }],
+  trasfondo: [{ id: 'habilidades', t: 'Habilidades', ancho: '190px' }, { id: 'dote', t: 'Dote de origen', ancho: '190px', soloOrden: true }, { id: 'mejora', t: 'Mejora', ancho: '124px' }],
   arma: [{ id: 'dano', t: 'Daño', ancho: '130px' }, { id: 'tipo', t: 'Tipo', ancho: '76px' }, { id: 'propiedades', t: 'Propiedades', ancho: '180px' }],
   armadura: [{ id: 'ca', t: 'CA', ancho: '58px', soloOrden: true }, { id: 'tipo', t: 'Tipo', ancho: '76px', soloOrden: true }, { id: 'peso', t: 'Peso', ancho: '72px', soloOrden: true }, { id: 'valor', t: 'Valor', ancho: '76px', soloOrden: true }],
 };
 
 const nada = <span className="comp-nulo">—</span>;
 const salvacionesDe = (cs: Caracteristica[]) => cs.map((c) => ABREV_CAR[c]).join(' · ');
+const NOMBRE_HAB = new Map(HABILIDADES.map(([k, n]) => [k, n]));
+const nombreHab = (h: Habilidad) => NOMBRE_HAB.get(h) ?? h;
 
 /** Las celdas de una fila, en el orden de COLUMNAS. */
 function celdas(x: EntradaCompendio): ReactNode[] {
@@ -90,6 +97,8 @@ function celdas(x: EntradaCompendio): ReactNode[] {
       return [x.padre ?? nada, cap(x.tamano), `${x.velocidad} pies`, vision ? `${vision} pies` : nada];
     }
     case 'clase': return [<b key="d" className="comp-nv">d{x.dadoGolpe}</b>, ABREV_CAR[x.principal], salvacionesDe(x.salvaciones)];
+    case 'opcion': return [x.tipoOpcion, x.clases.join(', ') || nada, x.prerrequisito ?? nada];
+    case 'trasfondo': return [x.habilidades.length ? x.habilidades.map(nombreHab).join(', ') : nada, x.dote ?? nada, x.eleccion ? x.eleccion.opciones.map((c) => ABREV_CAR[c]).join('/') : nada];
     case 'arma': return [
       [x.objeto.dado, x.objeto.tipoDano].filter(Boolean).join(' '), x.objeto.tipoArma ? cap(x.objeto.tipoArma) : nada,
       x.objeto.propiedades?.length ? x.objeto.propiedades.map((p) => PROPIEDADES[p].nombre).join(', ') : nada,
@@ -119,13 +128,16 @@ function subtitulo(x: EntradaCompendio): string {
     case 'dote': return [x.tipoDote ? `Dote de ${x.tipoDote.toLowerCase()}` : 'Dote', x.repetible ? 'repetible' : ''].filter(Boolean).join(' · ');
     case 'raza': return [x.padre, `${x.velocidad} pies`].filter(Boolean).join(' · ');
     case 'clase': return `Clase · dado de golpe d${x.dadoGolpe}`;
+    case 'opcion': return [x.tipoOpcion, x.clases.join(', '), x.repetible ? 'repetible' : ''].filter(Boolean).join(' · ');
+    case 'trasfondo': return ['Trasfondo', x.dote ? `dote ${x.dote}` : x.rasgo].filter(Boolean).join(' · ');
   }
 }
 
 /** El dibujo de la entrada: su icono o, si aún no está, el de la app. */
 function Dibujo({ x }: { x: EntradaCompendio }) {
   if (x.iconoUrl) return <img src={x.iconoUrl} alt="" loading="lazy" />;
-  return <IconoObjeto icono={esObjeto(x) ? x.objeto.icono : x.categoria === 'conjuro' ? 'scroll' : x.categoria === 'dote' ? 'book' : 'gem'} />;
+  const icono = esObjeto(x) ? x.objeto.icono : x.categoria === 'conjuro' ? 'scroll' : x.categoria === 'dote' || x.categoria === 'opcion' || x.categoria === 'trasfondo' ? 'book' : 'gem';
+  return <IconoObjeto icono={icono} />;
 }
 
 function BotonFijar({ x, fijada, onFijar, conTexto }: { x: EntradaCompendio; fijada: boolean; onFijar: (id: string) => void; conTexto?: boolean }) {
@@ -279,7 +291,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
         {error ? (
           <div className="bib-vacia"><h2>No se pudo cargar</h2><p>Comprueba la conexión y vuelve a abrir esta pestaña.</p></div>
         ) : !categoria ? (
-          <div className="bib-vacia"><h2>¿Qué estás buscando?</h2><p>Elige a la izquierda conjuros, dotes, razas, clases, armas o armaduras.</p></div>
+          <div className="bib-vacia"><h2>¿Qué estás buscando?</h2><p>Elige a la izquierda conjuros, dotes, razas, trasfondos, clases, opciones de clase, armas o armaduras.</p></div>
         ) : (
           <>
             <header className="comp-lista-cab">
@@ -339,7 +351,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
           ? <Detalle key={elegida.id} x={elegida} pjId={pjId} onPj={setPjDm} fijada={fijados.includes(elegida.id)} onFijar={fijar} />
           : <p className="comp-nada">Elige una ficha para ver qué hace y añadirla a un personaje.</p>}
         <p className="comp-credito">
-          Conjuros, dotes, razas y clases: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
+          Conjuros, dotes, razas, trasfondos, clases y sus opciones: datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
           El resto, de <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a> (CC BY-NC-SA 4.0 / CC BY-SA 4.0). Iconos © Larian Studios.
         </p>
       </aside>
@@ -358,9 +370,9 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
   const p = estado.personajes.find((q) => q.id === pjId);
   const mods = modsDe(x);
   const ya = !!p && tieneEntrada(estado, p.id, x);
-  const eleccion = x.categoria === 'dote' || x.categoria === 'raza' ? x.eleccion : undefined;
+  const eleccion = eleccionDe(x);
   const puntos = Object.values(reparto).reduce<number>((s, v) => s + (v ?? 0), 0);
-  const cuantasHab = x.categoria === 'dote' || x.categoria === 'raza' ? x.eligeHabilidades ?? 0 : 0;
+  const cuantasHab = habilidadesAElegir(x);
   const [habilidades, setHabilidades] = useState<Habilidad[]>([]);
   const faltaElegir = (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab;
   // Avisa (sin impedirlo) si aún no podría lanzarlo: los espacios los decide la clase y pueden llegar más tarde
@@ -406,6 +418,21 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
         <dl className="comp-datos">
           {x.prerrequisito && <div className="ancho"><dt>Prerrequisito</dt><dd>{x.prerrequisito}</dd></div>}
           {mejoraDeDote(x) && <div><dt>Mejora</dt><dd>{mejoraDeDote(x)}</dd></div>}
+        </dl>
+      )}
+      {x.categoria === 'opcion' && (
+        <dl className="comp-datos">
+          <div><dt>Tipo</dt><dd>{x.tipoOpcion}</dd></div>
+          {x.clases.length > 0 && <div><dt>{x.clases.length > 1 ? 'Clases' : 'Clase'}</dt><dd>{x.clases.join(', ')}</dd></div>}
+          {x.prerrequisito && <div className="ancho"><dt>Prerrequisito</dt><dd>{x.prerrequisito}</dd></div>}
+        </dl>
+      )}
+      {x.categoria === 'trasfondo' && (
+        <dl className="comp-datos">
+          {x.habilidades.length > 0 && <div className="ancho"><dt>Habilidades</dt><dd>{x.habilidades.map(nombreHab).join(', ')}</dd></div>}
+          {mejoraDeDote(x) && <div><dt>Mejora</dt><dd>{mejoraDeDote(x)}</dd></div>}
+          {x.dote && <div><dt>Dote de origen</dt><dd>{x.dote}</dd></div>}
+          {x.rasgo && <div className="ancho"><dt>Rasgo</dt><dd>{x.rasgo}</dd></div>}
         </dl>
       )}
       {x.categoria === 'clase' && (x.rasgos ? <DetalleClase x={x} /> : (
@@ -458,7 +485,9 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
         <footer className="comp-anadir">
           {eleccion && (
             <div className="comp-reparto" role="group" aria-label="Reparto de la dote">
-              <span className="k">Reparte {eleccion.puntos} {eleccion.puntos === 1 ? 'punto' : 'puntos'} ({puntos}/{eleccion.puntos})</span>
+              <span className="k">
+                Reparte {eleccion.puntos} {eleccion.puntos === 1 ? 'punto' : 'puntos'}{eleccion.maxPorCar ? ` (+${eleccion.maxPorCar} como mucho en una)` : ''} ({puntos}/{eleccion.puntos})
+              </span>
               <div>
                 {eleccion.opciones.map((c) => {
                   const v = reparto[c] ?? 0;
@@ -466,7 +495,7 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
                     <span key={c} className="comp-car">
                       <button type="button" className="ibtn" aria-label={`Quitar un punto de ${ABREV_CAR[c]}`} disabled={!v} onClick={() => setReparto({ ...reparto, [c]: v - 1 })}><Icono d={UI.menos} /></button>
                       <b>{ABREV_CAR[c]} {v ? `+${v}` : ''}</b>
-                      <button type="button" className="ibtn" aria-label={`Sumar un punto a ${ABREV_CAR[c]}`} disabled={puntos >= eleccion.puntos} onClick={() => setReparto({ ...reparto, [c]: v + 1 })}><Icono d={UI.mas} /></button>
+                      <button type="button" className="ibtn" aria-label={`Sumar un punto a ${ABREV_CAR[c]}`} disabled={puntos >= eleccion.puntos || (!!eleccion.maxPorCar && v >= eleccion.maxPorCar)} onClick={() => setReparto({ ...reparto, [c]: v + 1 })}><Icono d={UI.mas} /></button>
                     </span>
                   );
                 })}
@@ -492,6 +521,7 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
             </div>
           )}
           {x.categoria === 'raza' && <p className="ayuda">Sustituye a la raza del compendio que tuviera y cambia su velocidad y tamaño.</p>}
+          {x.categoria === 'trasfondo' && <p className="ayuda">Sustituye al trasfondo del compendio que tuviera.{x.dote ? ' La dote de origen se añade aparte, desde Dotes.' : ''}</p>}
           {x.categoria === 'clase' && <p className="ayuda">Se suma a sus clases a nivel 1. Los PV máximos no cambian solos.</p>}
           {sinEspacios && p && <p className="aviso-comp">{esJugador ? 'Aún no tienes' : `${primerNombre(p.nombre)} aún no tiene`} espacios de ese nivel: se añade, pero no se podrá lanzar hasta tenerlos.</p>}
           {!esJugador && (

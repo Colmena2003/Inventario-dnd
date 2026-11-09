@@ -44,6 +44,8 @@ const ARMA_ES: Record<string, string> = {
 };
 const nombreDe = (s: string) => { const n = s.split('|')[0]; return ARMA_ES[n.toLowerCase()] ?? n; };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** «pact of the blade» → «Pact of the Blade», como los títulos del manual. */
+const titulo = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/(?<=.)\b(Of|The|A|An|And|To|In|On)\b/g, (m) => m.toLowerCase());
 
 type Prereq = Record<string, unknown>;
 
@@ -74,6 +76,18 @@ export function prerrequisitoDe(lista: Prereq[] | undefined): string | undefined
     if (fondo?.length) partes.push(`Trasfondo ${fondo.map((b) => cap(b.name)).join(' o ')}`);
     const campana = p.campaign as string[] | undefined;
     if (campana?.length) partes.push(`Campaña de ${campana.join(' o ')}`);
+    // Las de las opciones de clase: «Truco Eldritch Blast», «Pact of the Blade», «Objeto: A suit of armor…»
+    const conjuros = p.spell as (string | { entrySummary?: string; entry?: string })[] | undefined;
+    if (conjuros?.length) {
+      partes.push(conjuros.map((s) => (typeof s === 'string'
+        ? `${s.endsWith('#c') ? 'Truco' : 'Conjuro'} ${titulo(s.split('|')[0].replace(/#c$/, ''))}`
+        : limpiar(s.entrySummary ?? s.entry ?? ''))).join(' o '));
+    }
+    if (typeof p.pact === 'string') partes.push(`Pact of the ${p.pact}`);
+    const opciones = p.optionalfeature as string[] | undefined;
+    if (opciones?.length) partes.push(opciones.map((o) => titulo(o.split('|')[0])).join(' o '));
+    const objetos = p.item as string[] | undefined;
+    if (objetos?.length) partes.push(`Objeto: ${objetos.map(limpiar).join(' o ')}`);
     const otro = p.otherSummary as { entrySummary?: string; entry?: string } | undefined;
     if (otro) partes.push(limpiar(otro.entry ?? otro.entrySummary ?? ''));
     if (typeof p.other === 'string') partes.push(limpiar(p.other));
@@ -154,7 +168,17 @@ export function efectosDe(x: Con): EfectosDote {
     competencias.push(...Object.entries(w).map(([k, v]) => (ARMAS[k] ?? (k === 'choose' ? ((n: number) => `${n} ${n === 1 ? 'arma' : 'armas'} a elegir`)((v as { count?: number }).count ?? 1) : nombreDe(k)))));
   }
   for (const t of (x.toolProficiencies as Record<string, unknown>[] | undefined) ?? []) {
-    competencias.push(...Object.entries(t).map(([k, v]) => (k === 'any' || k === 'anyArtisansTool' || k === 'choose' ? ((n) => `${n} ${n === 1 ? 'herramienta' : 'herramientas'} a elegir`)(typeof v === 'number' ? v : (v as { count?: number }).count ?? 1) : nombreDe(k))));
+    const veces = (v: unknown) => (typeof v === 'number' ? v : (v as { count?: number }).count ?? 1);
+    const ELEGIR: Record<string, [string, string]> = {
+      any: ['herramienta', 'herramientas'], anyArtisansTool: ['herramienta de artesano', 'herramientas de artesano'], choose: ['herramienta', 'herramientas'],
+      anyGamingSet: ['juego', 'juegos'], anyMusicalInstrument: ['instrumento musical', 'instrumentos musicales'],
+    };
+    competencias.push(...Object.entries(t).map(([k, v]) => {
+      const e = ELEGIR[k];
+      if (!e) return nombreDe(k);
+      const n = veces(v);
+      return `${n} ${n === 1 ? e[0] : e[1]} a elegir`;
+    }));
   }
   if (competencias.length) { modificadores.push({ objetivo: 'nota', texto: `Competencia con ${competencias.join(', ')}` }); hechos.push('competencias'); }
   const idiomas = ((x.languageProficiencies as Record<string, unknown>[] | undefined) ?? []).reduce((n, l) => n + (typeof l.anyStandard === 'number' ? l.anyStandard : typeof l.any === 'number' ? l.any : 0), 0);

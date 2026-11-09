@@ -11,6 +11,7 @@ const ORDEN = new Intl.Collator('es');
 export function cargarCompendio(): Promise<EntradaCompendio[]> {
   cache ??= Promise.all([
     import('./hechizos.json'), import('./armas.json'), import('./armaduras.json'), import('./dotes.json'), import('./razas.json'), import('./clases.json'),
+    import('./opciones.json'), import('./trasfondos.json'),
   ])
     .then((partes) => partes.flatMap((p) => p.default as unknown as EntradaCompendio[]).sort((a, b) => ORDEN.compare(a.nombre, b.nombre)))
     .catch((err) => { cache = null; throw err; });

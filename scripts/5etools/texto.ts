@@ -70,7 +70,12 @@ type Bloque = string | { type?: string; [k: string]: unknown };
 /** Para los bloques que solo hacen referencia a otra cosa (`refClassFeature`), dice cómo se llama o su texto. */
 export type ResolverRef = (tipo: string, ref: string) => string | null;
 
-const conNombre = (nombre: unknown, cuerpo: string) => (nombre ? `${limpiar(String(nombre))}. ${cuerpo}`.trim() : cuerpo);
+// «Skill Proficiencies:» ya trae su puntuación: no se le añade otro punto
+const conNombre = (nombre: unknown, cuerpo: string) => {
+  if (!nombre) return cuerpo;
+  const n = limpiar(String(nombre));
+  return `${n}${/[.:!?]$/.test(n) ? '' : '.'} ${cuerpo}`.trim();
+};
 
 function celda(c: unknown): string {
   if (c && typeof c === 'object' && (c as { type?: string }).type === 'cell') {
