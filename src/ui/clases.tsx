@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import EMBLEMAS from '../data/compendio/emblemasClases.json';
 import type { Personaje } from '../domain/tipos';
+import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { ICONO_CLASE } from './iconosJuego';
 import { Icono } from './piezas';
 
@@ -32,7 +33,7 @@ export function IconoClase({ clase, tam = 16 }: { clase: string; tam?: number })
 function EmblemaClase({ clase }: { clase: string }) {
   const [fallo, setFallo] = useState(false);
   const c = claseDe(clase);
-  const url = c && (EMBLEMAS as { nombre: string; iconoUrl?: string }[]).find((x) => x.nombre === c)?.iconoUrl;
+  const url = c && ((EMBLEMAS as { nombre: string; iconoUrl?: string }[]).find((x) => x.nombre === c)?.iconoUrl ?? EMBLEMA_LOCAL[c]);
   return (
     <span className="ficha-emblema" title={clase}>
       {url && !fallo ? <img src={url} alt={`Emblema de ${clase}`} onError={() => setFallo(true)} /> : c ? <Icono d={ICONO_CLASE[c]} className="icono-clase" /> : null}

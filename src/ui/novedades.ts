@@ -8,6 +8,36 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-09c',
+    titulo: 'Trasfondos y condiciones en el compendio',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Trasfondos: 166, de 2014 y 2024, con sus habilidades, herramientas e idiomas y, en los de 2024, las tres características que mejora y su dote de origen. Al añadirlo pasa a ser el trasfondo del personaje, con sus competencias, y te deja repartir los 3 puntos (+2 y +1, o +1 a cada una).' },
+      { tipo: 'nuevo', texto: 'Condiciones: las 15 del manual en las dos ediciones (Cegado, Derribado, Invisible…), con su nombre en español y su texto. También los estados Concentración, Sorprendido y, en 2024, Ensangrentado. Las condiciones se pueden poner a un personaje desde aquí; el agotamiento y los estados son de consulta.' },
+    ],
+  },
+  {
+    id: '2026-11-09b',
+    titulo: 'Las clases, nivel a nivel y con todas sus opciones',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En el compendio, Clases pregunta primero con qué reglas juegas (2014 o 2024) y enseña sus clases en cartas, con su dado de golpe, característica principal y salvaciones. Volver deshace cada paso.' },
+      { tipo: 'nuevo', texto: 'Una clase se abre a pantalla completa. A la izquierda, su resumen: datos, competencias, habilidades, lo que se elige por el camino, el equipo inicial y el botón de añadirla. A la derecha, los niveles del 1 al 20, cada uno con su competencia, lo que sube en la tabla y sus rasgos, que se despliegan al pulsarlos. Una columna de números lleva a cada nivel.' },
+      { tipo: 'nuevo', texto: 'Lo que se elige (estilo de combate, invocaciones, metamagia, dones de pacto, infusiones, dones épicos) tiene su botón en el nivel en que toca. Abre una ventana con todas las opciones de esa edición, su nivel mínimo y su prerrequisito, un buscador y el filtro «hasta nivel». Cada opción despliega su texto al pulsarla.' },
+      { tipo: 'nuevo', texto: 'Las subclases tienen su pestaña, con la lista a un lado y los rasgos de la elegida por nivel al otro. También traen lo suyo que se elige: las maniobras del Battle Master, los disparos del Arcane Archer, las runas del Rune Knight y las disciplinas del monje de los Cuatro Elementos.' },
+    ],
+  },
+  {
+    id: '2026-11-09',
+    titulo: 'Compendio nuevo: portada, filtros y objetos',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El compendio abre con una portada: una carta grande por apartado (Clases, Razas, Dotes, Conjuros y Objetos), un buscador que busca en todo a la vez y lo que tengas fijado. Al pulsar una carta se abre ese apartado, y «Volver» te devuelve a la portada.' },
+      { tipo: 'nuevo', texto: 'Dentro de cada apartado, la lista ocupa la izquierda y la ficha elegida la derecha, más ancha. Sobre la lista, una barra de filtros rápidos: la edición y lo más usado de cada apartado (la categoría de un objeto, el nivel de un conjuro, el tipo de dote), de un clic.' },
+      { tipo: 'nuevo', texto: '«Más filtros» despliega un panel sobre la lista, que se sigue viendo y cambia mientras marcas. Los números van en medallas y las categorías en losetas con su icono. Cada opción dice cuántas fichas quedarían con ella, y las que dejarían la lista vacía se apagan.' },
+      { tipo: 'nuevo', texto: 'Objetos sustituye a Armas y Armaduras, con cinco categorías: Armas, Armaduras, Equipo, Kits de oficio (albañil, joyero, herrero…) y Pociones. Entran todas las pociones de las guías del DM, también las mágicas, con su rareza; las de curación traen su tirada.' },
+      { tipo: 'nuevo', texto: 'Los paquetes de equipo (de explorador, de sacerdote…) se añaden como una bolsa con todo su contenido dentro. La mochila, el saco, el cofre o el carcaj llegan ya como bolsas vacías.' },
+      { tipo: 'cambio', texto: 'Las armas y armaduras usan ahora los precios, pesos y propiedades del manual en lugar de los de Baldur’s Gate 3. Se añaden las que faltaban (cerbatana, dardo, honda, látigo, red, lanza de caballería) y, en 2024, la maestría de cada arma con su regla.' },
+    ],
+  },
+  {
     id: '2026-11-07j',
     titulo: 'Combate: efectos, críticos y ventaja',
     cambios: [
