@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-09b',
+    titulo: 'Las clases, nivel a nivel y con todas sus opciones',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En el compendio, Clases pregunta primero con qué reglas juegas (2014 o 2024) y enseña sus clases en cartas, con su dado de golpe, característica principal y salvaciones. Volver deshace cada paso.' },
+      { tipo: 'nuevo', texto: 'Una clase se abre a pantalla completa. A la izquierda, su resumen: datos, competencias, habilidades, lo que se elige por el camino, el equipo inicial y el botón de añadirla. A la derecha, los niveles del 1 al 20, cada uno con su competencia, lo que sube en la tabla y sus rasgos, que se despliegan al pulsarlos. Una columna de números lleva a cada nivel.' },
+      { tipo: 'nuevo', texto: 'Lo que se elige (estilo de combate, invocaciones, metamagia, dones de pacto, infusiones, dones épicos) tiene su botón en el nivel en que toca. Abre una ventana con todas las opciones de esa edición, su nivel mínimo y su prerrequisito, un buscador y el filtro «hasta nivel». Cada opción despliega su texto al pulsarla.' },
+      { tipo: 'nuevo', texto: 'Las subclases tienen su pestaña, con la lista a un lado y los rasgos de la elegida por nivel al otro. También traen lo suyo que se elige: las maniobras del Battle Master, los disparos del Arcane Archer, las runas del Rune Knight y las disciplinas del monje de los Cuatro Elementos.' },
+    ],
+  },
+  {
     id: '2026-11-09',
     titulo: 'Compendio nuevo: portada, filtros y objetos',
     cambios: [

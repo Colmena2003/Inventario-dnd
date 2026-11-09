@@ -8,9 +8,10 @@ import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, HABILIDADES, PROPIEDADES } from '../domain/catalogo';
 import {
   cap, CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type EntradaConjuro,
-  type EntradaObjeto, type FiltrosColumna, type OrdenCompendio,
+  type EntradaClase, type EntradaObjeto, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
+import type { Edicion } from '../domain/ediciones';
 import { describirMod } from '../domain/describir';
 import { tipoAccion } from '../domain/habilidades';
 import { primerNombre } from '../domain/reglas';
@@ -21,6 +22,7 @@ import { useAvisar } from './avisos';
 import { BarraRapida, PanelFiltros, type GrupoFiltro } from './CompendioFiltros';
 import { PortadaCompendio } from './CompendioPortada';
 import { BotonFijar, Dibujo, fmtKg, fmtValor, ICONO_CATEGORIA, UNO } from './compendioPiezas';
+import { ElegirEdicion, ListaClases, VistaClase } from './CompendioClases';
 import { DetalleClase } from './DetalleClase';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
@@ -155,7 +157,13 @@ function TituloColumna({ id, texto, titulo = texto, orden, onOrden }: { id: stri
 }
 
 /** Dónde se está: la portada o un apartado. «Volver» saca el último. */
-type Vista = { tipo: 'portada' } | { tipo: 'seccion'; categoria: CategoriaCompendio };
+type Vista =
+  | { tipo: 'portada' }
+  | { tipo: 'seccion'; categoria: CategoriaCompendio }
+  // Las clases van en pasos: edición, clase y la clase entera
+  | { tipo: 'edicionClases' }
+  | { tipo: 'clases'; edicion: Edicion }
+  | { tipo: 'clase'; id: string };
 
 export function Compendio({ personajeActivo }: { personajeActivo: string | null }) {
   const { estado, rol } = useCofre();
@@ -192,6 +200,10 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
 
   /** Entra en un apartado; los filtros son de cada uno, salvo la edición, que se conserva. */
   const abrir = (c: CategoriaCompendio, x?: EntradaCompendio) => {
+    if (c === 'clase') {
+      setPila((p) => [...p, x ? { tipo: 'clase', id: x.id } : { tipo: 'edicionClases' }]);
+      return;
+    }
     setPila((p) => [...p, { tipo: 'seccion', categoria: c }]);
     setFiltros(({ ed }): FiltrosColumna => (ed ? { ed } : {}));
     setOrden(ORDEN_INICIAL);
@@ -212,6 +224,36 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
 
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : pjDm ?? personajeActivo ?? estado.personajes[0]?.id ?? '';
   const pjCrear = estado.personajes.find((q) => q.id === pjId);
+
+  const clases = (lista ?? []).filter((x): x is EntradaClase => x.categoria === 'clase');
+  if (vista.tipo === 'edicionClases') {
+    const cuentas = { '2014': clases.filter((x) => x.version === '2014').length, '2024': clases.filter((x) => x.version === '2024').length };
+    return (
+      <main className="biblioteca compendio portada">
+        <ElegirEdicion cuentas={cuentas} onVolver={volver} onElegir={(e) => setPila((p) => [...p, { tipo: 'clases', edicion: e }])} />
+      </main>
+    );
+  }
+  if (vista.tipo === 'clases') {
+    return (
+      <main className="biblioteca compendio portada">
+        <ListaClases
+          clases={clases.filter((x) => x.version === vista.edicion)} edicion={vista.edicion} onVolver={volver}
+          onEdicion={(e) => setPila((p) => [...p.slice(0, -1), { tipo: 'clases', edicion: e }])}
+          onElegir={(x) => setPila((p) => [...p, { tipo: 'clase', id: x.id }])}
+        />
+      </main>
+    );
+  }
+  if (vista.tipo === 'clase') {
+    const x = clases.find((c) => c.id === vista.id);
+    return (
+      <main className="biblioteca compendio portada">
+        {x ? <VistaClase key={x.id} x={x} onVolver={volver} fijada={fijados.includes(x.id)} onFijar={fijar} personajeActivo={personajeActivo} />
+          : <section className="panel cp-portada"><Esquinas /><div className="bib-vacia"><h2>{lista ? 'Esa clase ya no está' : 'Cargando…'}</h2></div></section>}
+      </main>
+    );
+  }
 
   if (!categoria) {
     return (

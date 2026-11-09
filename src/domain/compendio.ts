@@ -140,11 +140,27 @@ export interface SubclaseCompendio {
   rasgos: RasgoClase[];
   /** Conjuros que da siempre preparados o a elegir, en una línea. */
   conjuros?: string;
+  /** Lo que se elige dentro de la subclase (las maniobras del Battle Master…). */
+  elecciones?: EleccionClase[];
+}
+
+/** Una de las opciones de una elección: una invocación, un estilo de combate, una maniobra… */
+export interface OpcionClase {
+  nombre: string;
+  descripcion: string;
+  /** «Nivel 5, Pact of the Blade». */
+  prerrequisito?: string;
+  /** Nivel de clase mínimo para cogerla, si lo pide. */
+  nivel?: number;
+  fuente: string;
+  libro?: string;
 }
 
 /** Lo que se elige de la clase a ciertos niveles: estilo de combate, invocaciones, maniobras… */
 export interface EleccionClase {
   nombre: string;
+  /** Todas las opciones de su edición, por nombre. */
+  opciones?: OpcionClase[];
   /** Tipo de opción en 5etools («FS:F», «EI»): con él el creador de personaje buscará las opciones. */
   tipo: string[];
   /** Cuántas tiene en total en cada nivel en que cambia: { 1: 1 } o { 2: 2, 5: 3, … }. */

@@ -208,7 +208,7 @@ if (escribir.has('clases')) {
     // La de 2014 conserva el id de la de bg3.wiki; las dos llevan su icono
     const previo = p ? (x.edicion === '2014' ? p : { iconoUrl: p.iconoUrl, iconoArchivo: p.iconoArchivo }) : undefined;
     const subclases = d.subclases.filter((s) => s.className === x.name && s.classSource === x.source);
-    return claseDe5e(x, { ind, subclases, nombreFuente, previo });
+    return claseDe5e(x, { ind, subclases, nombreFuente, previo, opciones: { opcionales: d.opcionales, dotes: d.dotes, nombreFuente } });
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.version.localeCompare(b.version));
   writeFileSync(join(SALIDA, 'clases.json'), `${JSON.stringify(clases)}\n`);
   // Los emblemas, aparte: los usa toda la ficha y no deben arrastrar el MB de rasgos al paquete principal
@@ -218,6 +218,10 @@ if (escribir.has('clases')) {
   console.log(`\nClases escritas: ${clases.length}, con ${clases.reduce((n, c) => n + (c.subclases?.length ?? 0), 0)} subclases`);
   for (const c of clases) console.log(`  ${c.version} ${c.nombre.padEnd(10)} d${c.dadoGolpe} subclase a nivel ${c.nivelSubclase} · ${c.subclases?.length} subclases · ${c.rasgos?.length} rasgos · columnas: ${c.columnas?.join(', ')}`);
   console.log(`  Rasgos sin texto: ${sinTexto.length ? sinTexto.join(', ') : 'ninguno'}`);
+  for (const c of clases) {
+    const todas = [...(c.elecciones ?? []), ...(c.subclases ?? []).flatMap((s) => (s.elecciones ?? []).map((e) => ({ ...e, nombre: `${s.corto}: ${e.nombre}` })))];
+    if (todas.length) console.log(`  ${c.version} ${c.nombre.padEnd(10)} ${todas.map((e) => `${e.nombre} (${e.opciones?.length ?? 0})`).join(' · ')}`);
+  }
 }
 
 // ── Objetos no mágicos ────────────────────────────────────────────

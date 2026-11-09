@@ -28,7 +28,7 @@ function Subclase({ s }: { s: SubclaseCompendio }) {
 }
 
 /** La tabla por nivel: competencia, rasgos y las columnas de la clase (furias, espacios…). */
-function Tabla({ x }: { x: EntradaClase }) {
+export function Tabla({ x }: { x: EntradaClase }) {
   const cols = x.columnas ?? [];
   return (
     <div className="cl-tabla-caja">
