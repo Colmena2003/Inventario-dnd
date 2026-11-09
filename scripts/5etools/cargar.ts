@@ -29,6 +29,8 @@ export interface Datos5e {
   opcionales: Con[];
   /** Objetos no mágicos (armas, armaduras y equipo) de los libros de reglas básicos. */
   objetos: Con[];
+  /** Condiciones y estados (Concentration, Surprised…), con su tipo en `_tipo`. */
+  condiciones: Con[];
   /** Cualquier objeto de los libros básicos por «nombre|fuente» en minúsculas, entre o no en el compendio. */
   objetosPorRef: Map<string, Con>;
   /** Las maestrías de arma de 2024 con su texto. */
@@ -156,8 +158,11 @@ export function cargar5etools(): Datos5e {
     return tipoDe(x) && x.name !== 'Psychic Blade' ? null : 'objeto-sin-tipo';
   });
 
+  const cd = leer<{ condition: Crudo[]; status: Crudo[] }>('data', 'conditionsdiseases.json');
+  const condiciones = filtrar(meta, 'condición', [...cd.condition.map((x) => ({ ...x, _tipo: 'Condición' })), ...cd.status.map((x) => ({ ...x, _tipo: 'Estado' }))], descartes);
+
   return {
-    meta, conjuros, clases, subclases, rasgosClase, rasgosSubclase, razas, subrazas, dotes, trasfondos, opcionales, objetos, objetosPorRef, maestrias: base.itemMastery,
+    meta, conjuros, condiciones, clases, subclases, rasgosClase, rasgosSubclase, razas, subrazas, dotes, trasfondos, opcionales, objetos, objetosPorRef, maestrias: base.itemMastery,
     listasConjuros: leer('data', 'generated', 'gendata-spell-source-lookup.json'), descartes,
   };
 }

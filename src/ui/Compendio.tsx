@@ -5,9 +5,9 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
-import { ABREV_CAR, HABILIDADES, PROPIEDADES } from '../domain/catalogo';
+import { ABREV_CAR, HABILIDADES, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
 import {
-  cap, CATEGORIAS_COMPENDIO, esObjeto, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type EntradaConjuro,
+  cap, CATEGORIAS_COMPENDIO, esObjeto, soloConsulta, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type EntradaConjuro,
   type EntradaClase, type EntradaObjeto, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
@@ -60,6 +60,8 @@ const COLUMNAS: Record<CategoriaCompendio, Columna[]> = {
   dote: [{ id: 'tipo', t: 'Tipo', ancho: '150px' }, { id: 'prerrequisito', t: 'Prerrequisito', ancho: '240px' }, { id: 'mejora', t: 'Mejora', ancho: '130px' }],
   raza: [{ id: 'base', t: 'Raza base', ancho: '130px' }, { id: 'tamano', t: 'Tamaño', ancho: '100px' }, { id: 'velocidad', t: 'Velocidad', ancho: '104px' }, { id: 'vision', t: 'Visión', ancho: '86px', titulo: 'Visión en la oscuridad' }],
   clase: [{ id: 'dado', t: 'Dado', ancho: '72px', titulo: 'Dado de golpe' }, { id: 'principal', t: 'Principal', ancho: '110px', titulo: 'Característica principal' }, { id: 'salvaciones', t: 'Salvaciones', ancho: '130px' }],
+  trasfondo: [{ id: 'habilidades', t: 'Habilidades', ancho: '240px' }, { id: 'dote', t: 'Dote', ancho: '170px' }, { id: 'caracteristicas', t: 'Mejora', ancho: '130px', titulo: 'Características que mejora' }],
+  condicion: [{ id: 'tipo', t: 'Tipo', ancho: '130px' }],
   objeto: [{ id: 'grupo', t: 'Tipo', ancho: '200px' }, { id: 'dano', t: 'Daño / CA', ancho: '150px' }, { id: 'peso', t: 'Peso', ancho: '80px' }, { id: 'valor', t: 'Valor', ancho: '90px' }],
 };
 
@@ -73,6 +75,11 @@ const ICONO_GRUPO: Record<string, ClaveIcono> = {
   'Canalizadores mágicos': 'staff', Explosivos: 'flask', Poción: 'potion', Otros: 'bag',
 };
 const FILTROS: Record<CategoriaCompendio, GrupoFiltro[]> = {
+  trasfondo: [
+    ED, { id: 'habilidades', titulo: 'Habilidades' }, { id: 'caracteristicas', titulo: 'Características que mejora', ayuda: 'solo 2024', estilo: 'medallas' },
+    { id: 'dote', titulo: 'Dote de origen', ayuda: 'solo 2024' }, { id: 'herramientas', titulo: 'Da herramientas', estilo: 'medallas' },
+  ],
+  condicion: [ED, { id: 'tipo', titulo: 'Tipo' }],
   conjuro: [
     ED, { id: 'nivel', titulo: 'Nivel', estilo: 'medallas', corto: NIVEL_CORTO }, { id: 'clases', titulo: 'Clase' }, { id: 'tiempo', titulo: 'Tiempo de lanzamiento' },
     { id: 'escuela', titulo: 'Escuela' }, { id: 'conc', titulo: 'Concentración', estilo: 'medallas' }, { id: 'alcance', titulo: 'Alcance' },
@@ -88,7 +95,7 @@ const FILTROS: Record<CategoriaCompendio, GrupoFiltro[]> = {
 };
 
 /** El grupo de la barra rápida de cada apartado, además de la edición. */
-const RAPIDO: Partial<Record<CategoriaCompendio, string>> = { objeto: 'clase', conjuro: 'nivel', dote: 'tipo' };
+const RAPIDO: Partial<Record<CategoriaCompendio, string>> = { objeto: 'clase', conjuro: 'nivel', dote: 'tipo', condicion: 'tipo' };
 
 const nada = <span className="comp-nulo">—</span>;
 const salvacionesDe = (cs: Caracteristica[]) => cs.map((c) => ABREV_CAR[c]).join(' · ');
@@ -117,6 +124,11 @@ function celdas(x: EntradaCompendio): ReactNode[] {
       return [x.padre ?? nada, cap(x.tamano), `${x.velocidad} pies`, vision ? `${vision} pies` : nada];
     }
     case 'clase': return [<b key="d" className="comp-nv">d{x.dadoGolpe}</b>, ABREV_CAR[x.principal], salvacionesDe(x.salvaciones)];
+    case 'trasfondo': return [
+      x.habilidades.length ? x.habilidades.map((h) => NOMBRE_HAB[h]).join(', ') : x.eligeHabilidades ? `${x.eligeHabilidades} a elegir` : nada,
+      x.dote?.nombre ?? nada, x.eleccion ? x.eleccion.opciones.map((c) => ABREV_CAR[c]).join(' · ') : nada,
+    ];
+    case 'condicion': return [x.tipoCondicion];
     case 'objeto': return [x.clase === 'pocion' ? <span key="r" className={`comp-rareza ${CLASE_RAREZA[x.objeto.rareza]}`}>{cap(x.objeto.rareza)}</span> : x.grupo, danoOCa(x.objeto), x.objeto.pesoKg ? fmtKg(x.objeto.pesoKg) : nada, x.objeto.valorPo ? fmtValor(x.objeto.valorPo) : nada];
   }
 }
@@ -124,7 +136,7 @@ function celdas(x: EntradaCompendio): ReactNode[] {
 const modsDe = (x: EntradaCompendio): Modificador[] => {
   if (esObjeto(x)) return x.objeto.modificadores ?? [];
   if (x.categoria === 'conjuro') return x.conjuro.efecto?.modificadores ?? [];
-  return x.categoria === 'clase' ? [] : x.modificadores;
+  return x.categoria === 'clase' || x.categoria === 'condicion' ? [] : x.modificadores;
 };
 
 /** «V, S, M». */
@@ -138,6 +150,8 @@ function subtitulo(x: EntradaCompendio): string {
     case 'objeto': return [x.grupo, x.objeto.tipoArma].filter(Boolean).join(' · ');
     case 'dote': return [x.tipoDote ? `Dote de ${x.tipoDote.toLowerCase()}` : 'Dote', x.repetible ? 'repetible' : ''].filter(Boolean).join(' · ');
     case 'raza': return [x.padre, `${x.velocidad} pies`].filter(Boolean).join(' · ');
+    case 'trasfondo': return x.dote ? `Trasfondo · dote ${x.dote.nombre}` : 'Trasfondo';
+    case 'condicion': return x.tipoCondicion === 'Estado' ? `Estado · ${x.ingles}` : `Condición · ${x.ingles}`;
     case 'clase': return `Clase · dado de golpe d${x.dadoGolpe}`;
   }
 }
@@ -383,9 +397,11 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
   const p = estado.personajes.find((q) => q.id === pjId);
   const mods = modsDe(x);
   const ya = !!p && tieneEntrada(estado, p.id, x);
-  const eleccion = x.categoria === 'dote' || x.categoria === 'raza' ? x.eleccion : undefined;
+  const eleccion = x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo' ? x.eleccion : undefined;
   const puntos = Object.values(reparto).reduce<number>((s, v) => s + (v ?? 0), 0);
-  const cuantasHab = x.categoria === 'dote' || x.categoria === 'raza' ? x.eligeHabilidades ?? 0 : 0;
+  const cuantasHab = x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo' ? x.eligeHabilidades ?? 0 : 0;
+  // Las condiciones que la ficha no lleva (agotamiento va por niveles; Concentración, Sorprendido…) son de consulta
+  const consulta = soloConsulta(x);
   const [habilidades, setHabilidades] = useState<Habilidad[]>([]);
   const faltaElegir = (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab;
   // Avisa (sin impedirlo) si aún no podría lanzarlo: los espacios los decide la clase y pueden llegar más tarde
@@ -441,6 +457,15 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
         </dl>
       ))}
       {esObjeto(x) && <DatosObjeto x={x} />}
+      {x.categoria === 'trasfondo' && (
+        <dl className="comp-datos">
+          {(x.habilidades.length > 0 || x.eligeHabilidades) && <div className="ancho"><dt>Habilidades</dt><dd>{[...x.habilidades.map((h) => NOMBRE_HAB[h]), ...(x.eligeHabilidades ? [`${x.eligeHabilidades} a elegir`] : [])].join(', ')}</dd></div>}
+          {x.herramientas && <div className="ancho"><dt>Herramientas</dt><dd>{x.herramientas.join(', ')}</dd></div>}
+          {x.idiomas && <div className="ancho"><dt>Idiomas</dt><dd>{x.idiomas.join(', ')}</dd></div>}
+          {x.eleccion && <div><dt>Mejora</dt><dd>{x.eleccion.opciones.map((c) => ABREV_CAR[c]).join(' · ')}</dd></div>}
+          {x.dote && <div><dt>Dote de origen</dt><dd>{x.dote.nombre}</dd></div>}
+        </dl>
+      )}
       {x.categoria === 'raza' && (
         <dl className="comp-datos">
           <div><dt>Velocidad</dt><dd>{x.velocidad} pies</dd></div>
@@ -462,8 +487,8 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
         <a href={x.wiki} target="_blank" rel="noreferrer noopener">{x.fuente ? 'Ver en 5etools' : 'Ver en bg3.wiki'}</a>
       </section>
 
-      {sinPermiso ? (
-        <footer className="comp-anadir"><p className="ayuda">{sinPermiso}</p></footer>
+      {sinPermiso || consulta ? (
+        <footer className="comp-anadir"><p className="ayuda">{sinPermiso || 'Solo de consulta: no se pone en la ficha.'}</p></footer>
       ) : (
         <footer className="comp-anadir">
           {eleccion && (
@@ -476,7 +501,7 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
                     <span key={c} className="comp-car">
                       <button type="button" className="ibtn" aria-label={`Quitar un punto de ${ABREV_CAR[c]}`} disabled={!v} onClick={() => setReparto({ ...reparto, [c]: v - 1 })}><Icono d={UI.menos} /></button>
                       <b>{ABREV_CAR[c]} {v ? `+${v}` : ''}</b>
-                      <button type="button" className="ibtn" aria-label={`Sumar un punto a ${ABREV_CAR[c]}`} disabled={puntos >= eleccion.puntos} onClick={() => setReparto({ ...reparto, [c]: v + 1 })}><Icono d={UI.mas} /></button>
+                      <button type="button" className="ibtn" aria-label={`Sumar un punto a ${ABREV_CAR[c]}`} disabled={puntos >= eleccion.puntos || (!!eleccion.maxCada && v >= eleccion.maxCada)} onClick={() => setReparto({ ...reparto, [c]: v + 1 })}><Icono d={UI.mas} /></button>
                     </span>
                   );
                 })}
@@ -503,6 +528,8 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
           )}
           {x.categoria === 'raza' && <p className="ayuda">Sustituye a la raza del compendio que tuviera y cambia su velocidad y tamaño.</p>}
           {x.categoria === 'clase' && <p className="ayuda">Se suma a sus clases a nivel 1. Los PV máximos no cambian solos.</p>}
+          {x.categoria === 'trasfondo' && <p className="ayuda">Pasa a ser su trasfondo y sustituye al del compendio que tuviera.{x.dote ? ` La dote ${x.dote.nombre} se añade aparte, desde Dotes.` : ''}{x.eleccion ? ' Reparte 3 puntos: +2 y +1, o +1 a cada una.' : ''}</p>}
+          {x.categoria === 'condicion' && <p className="ayuda">Se pone en sus condiciones, como desde la ficha.</p>}
           {sinEspacios && p && <p className="aviso-comp">{esJugador ? 'Aún no tienes' : `${primerNombre(p.nombre)} aún no tiene`} espacios de ese nivel: se añade, pero no se podrá lanzar hasta tenerlos.</p>}
           {!esJugador && (
             <div className="comp-para" role="radiogroup" aria-label="Personaje al que se añade">

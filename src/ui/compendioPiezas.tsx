@@ -5,18 +5,22 @@ import icoClase from '../assets/compendio/clase.webp';
 import icoConjuro from '../assets/compendio/conjuro.webp';
 import icoDote from '../assets/compendio/dote.webp';
 import icoRaza from '../assets/compendio/raza.webp';
+// Provisionales, hasta que lleguen los dibujos propios
+import icoCondicion from '../assets/compendio/condicion.svg';
+import icoTrasfondo from '../assets/compendio/trasfondo.svg';
 import { esObjeto, type CategoriaCompendio, type EntradaCompendio } from '../domain/compendio';
 import { UI } from './iconos';
 import { Icono, IconoObjeto } from './piezas';
 
 export const ICONO_CATEGORIA: Record<CategoriaCompendio, string> = {
-  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoArma,
+  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoArma, trasfondo: icoTrasfondo, condicion: icoCondicion,
 };
-export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', objeto: 'Objeto' };
+export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', objeto: 'Objeto', trasfondo: 'Trasfondo', condicion: 'Condición' };
 
 /** El dibujo de la entrada: su icono o, si aún no está, el de la app. */
 export function Dibujo({ x }: { x: EntradaCompendio }) {
   if (x.iconoUrl) return <img src={x.iconoUrl} alt="" loading="lazy" />;
+  if (x.categoria === 'trasfondo' || x.categoria === 'condicion') return <img src={ICONO_CATEGORIA[x.categoria]} alt="" />;
   return <IconoObjeto icono={esObjeto(x) ? x.objeto.icono : x.categoria === 'conjuro' ? 'scroll' : x.categoria === 'dote' ? 'book' : 'gem'} />;
 }
 

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../semilla';
 import { datosClase, DEF_OBJETIVO } from '../../domain/catalogo';
-import { anadirEntrada, esObjeto, tieneEntrada, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
+import { anadirEntrada, esObjeto, soloConsulta, tieneEntrada, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
 import { CASEROS, parsearFormula } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
@@ -13,15 +13,19 @@ import clases from './clases.json';
 import dotes from './dotes.json';
 import hechizos from './hechizos.json';
 import objetosJson from './objetos.json';
+import condiciones from './condiciones.json';
+import trasfondos from './trasfondos.json';
 import razas from './razas.json';
 
 const objetos = objetosJson as unknown as EntradaObjeto[];
-const todas = [...hechizos, ...dotes, ...razas, ...clases, ...objetos] as unknown as EntradaCompendio[];
+const todas = [...hechizos, ...dotes, ...razas, ...clases, ...objetos, ...trasfondos, ...condiciones] as unknown as EntradaCompendio[];
 
 /** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
 function eleccionPara(x: EntradaCompendio) {
-  const reparto = (x.categoria === 'dote' || x.categoria === 'raza') && x.eleccion ? { reparto: { [x.eleccion.opciones[0]]: x.eleccion.puntos } } : {};
-  const habilidades = (x.categoria === 'dote' || x.categoria === 'raza') && x.eligeHabilidades
+  const el = x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo' ? x.eleccion : undefined;
+  // Con tope por característica (trasfondo de 2024: +2 como mucho), el resto va a la siguiente
+  const reparto = el ? { reparto: el.maxCada ? { [el.opciones[0]]: el.maxCada, [el.opciones[1]]: el.puntos - el.maxCada } : { [el.opciones[0]]: el.puntos } } : {};
+  const habilidades = (x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo') && x.eligeHabilidades
     ? { habilidades: (['sigilo', 'arcanos', 'historia', 'medicina', 'religion', 'naturaleza'] as const).slice(0, x.eligeHabilidades) as never }
     : {};
   return { ...reparto, ...habilidades };
@@ -30,6 +34,8 @@ function eleccionPara(x: EntradaCompendio) {
 describe('datos del compendio', () => {
   it('tiene lo que se espera', () => {
     expect(objetos.length).toBeGreaterThan(450);
+    expect(trasfondos.filter((x) => x.version === '2024').length).toBeGreaterThan(60);
+    expect(condiciones.filter((x) => x.version === '2014').length).toBe(17);
     expect(objetos.filter((x) => x.clase === 'pocion').length).toBeGreaterThan(80);
     expect(objetos.filter((x) => x.clase === 'oficio').length).toBe(34);
     expect(objetos.filter((x) => x.clase === 'arma' && x.version === '2024').length).toBe(38);
@@ -130,7 +136,7 @@ describe('datos del compendio', () => {
   });
 
   it('todos los modificadores apuntan a algo que la hoja conoce', () => {
-    const mods = todas.flatMap((x) => (esObjeto(x) || x.categoria === 'clase' ? [] : x.categoria === 'conjuro' ? x.conjuro.efecto?.modificadores ?? [] : x.modificadores));
+    const mods = todas.flatMap((x) => (esObjeto(x) || x.categoria === 'clase' || x.categoria === 'condicion' ? [] : x.categoria === 'conjuro' ? x.conjuro.efecto?.modificadores ?? [] : x.modificadores));
     expect(mods.length).toBeGreaterThan(50);
     for (const m of mods) expect(DEF_OBJETIVO[m.objetivo], m.objetivo).toBeTruthy();
   });
@@ -178,7 +184,7 @@ describe('datos del compendio', () => {
     const pj = e0.personajes[0];
     for (const x of todas) {
       // Lo que ya trae el personaje de ejemplo no se puede añadir dos veces
-      if (tieneEntrada(e0, pj.id, x)) continue;
+      if (tieneEntrada(e0, pj.id, x) || soloConsulta(x)) continue;
       // Un carro o un barco no caben en la mochila: la app avisa del sobrepeso, y es lo correcto
       if (esObjeto(x) && x.objeto.pesoKg > 60) continue;
       const e = anadirEntrada(e0, pj.id, x, { id: 'h-prueba', actor: 'DM', ...eleccionPara(x) });

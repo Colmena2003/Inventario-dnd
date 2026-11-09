@@ -25,6 +25,7 @@ import { curadaDraconido2024, curadaRaza, draconidos2014 } from './5etools/curad
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
 import { objetoDe5e } from './5etools/objetos';
+import { condicionDe5e, trasfondoDe5e } from './5etools/trasfondos';
 import { LANZAMIENTOS } from './bg3/lanzamientos';
 
 const d = cargar5etools();
@@ -245,4 +246,30 @@ if (escribir.has('objetos')) {
   console.log(`\nObjetos escritos: ${objetos.length} (${por((x) => x.version)}; ${por((x) => x.clase)})`);
   console.log(`  Grupos: ${por((x) => x.grupo)}`);
   console.log(`  Con icono de bg3.wiki: ${objetos.filter((x) => x.iconoUrl).length}. Sin pareja: ${[...bg3.keys()].filter((n) => !objetos.some((x) => x.nombre.toLowerCase() === n)).join(', ') || 'ninguno'}`);
+}
+
+// ── Trasfondos ────────────────────────────────────────────────────
+
+if (escribir.has('trasfondos')) {
+  // La dote de origen se enlaza con su ficha: por nombre y edición
+  const dotes = JSON.parse(readFileSync(join(SALIDA, 'dotes.json'), 'utf8')) as { id: string; nombre: string; version: string }[];
+  const dote = (nombre: string, edicion: string) => dotes.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase() && x.version === edicion)?.id;
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  const trasfondos = d.trasfondos.map((x) => trasfondoDe5e(x, { nombreFuente, dote }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  const repes = trasfondos.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
+  if (repes.length) throw new Error(`Ids repetidos: ${repes.join(', ')}`);
+  writeFileSync(join(SALIDA, 'trasfondos.json'), `${JSON.stringify(trasfondos)}\n`);
+  console.log(`\nTrasfondos escritos: ${trasfondos.length} (2014 ${trasfondos.filter((x) => x.version === '2014').length}, 2024 ${trasfondos.filter((x) => x.version === '2024').length})`);
+  console.log(`  Con dote sin ficha: ${trasfondos.filter((x) => x.dote && !x.dote.id).map((x) => `${x.nombre} (${x.dote!.nombre})`).join(', ') || 'ninguno'}`);
+}
+
+// ── Condiciones ───────────────────────────────────────────────────
+
+if (escribir.has('condiciones')) {
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  const condiciones = d.condiciones.map((x) => condicionDe5e(x, x._tipo as 'Condición' | 'Estado', nombreFuente))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'condiciones.json'), `${JSON.stringify(condiciones, null, 1)}\n`);
+  console.log(`\nCondiciones escritas: ${condiciones.length}: ${condiciones.map((x) => `${x.nombre} ${x.version}`).join(', ')}`);
 }

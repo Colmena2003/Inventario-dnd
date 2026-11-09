@@ -14,14 +14,11 @@ const LEMA: Record<CategoriaCompendio, string> = {
   raza: 'Especies y linajes, con su velocidad, tamaño y rasgos',
   dote: 'Dotes de origen, generales, estilos de combate y dones épicos',
   conjuro: 'Hechizos y trucos de todas las clases',
-  objeto: 'Armas, armaduras, herramientas y equipo de aventurero',
+  objeto: 'Armas, armaduras, equipo, kits de oficio y pociones',
+  trasfondo: 'Orígenes del personaje, con sus competencias y, en 2024, su dote',
+  condicion: 'Cegado, Derribado, Invisible… y estados como Concentración',
 };
 
-/** Apartados que aún no están: se enseñan para ver dónde irán. */
-const PRONTO = [
-  { id: 'trasfondo', texto: 'Trasfondos', lema: 'Orígenes del personaje, con su dote y sus competencias' },
-  { id: 'condicion', texto: 'Condiciones', lema: 'Estados como Aturdido, Derribado o Invisible' },
-];
 
 export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
   lista: EntradaCompendio[] | null;
@@ -92,14 +89,6 @@ export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
               </button>
             );
           })}
-          {PRONTO.map((c) => (
-            <div key={c.id} className="cp-carta cp-pronto" aria-disabled="true">
-              <span className="cp-carta-ic cp-carta-vacia"><Icono d={UI.biblioteca} size={64} /></span>
-              <b>{c.texto}</b>
-              <span className="cp-lema">{c.lema}</span>
-              <span className="cp-cuenta"><small>Próximamente</small></span>
-            </div>
-          ))}
         </nav>
       )}
 

@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-09c',
+    titulo: 'Trasfondos y condiciones en el compendio',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Trasfondos: 166, de 2014 y 2024, con sus habilidades, herramientas e idiomas y, en los de 2024, las tres características que mejora y su dote de origen. Al añadirlo pasa a ser el trasfondo del personaje, con sus competencias, y te deja repartir los 3 puntos (+2 y +1, o +1 a cada una).' },
+      { tipo: 'nuevo', texto: 'Condiciones: las 15 del manual en las dos ediciones (Cegado, Derribado, Invisible…), con su nombre en español y su texto. También los estados Concentración, Sorprendido y, en 2024, Ensangrentado. Las condiciones se pueden poner a un personaje desde aquí; el agotamiento y los estados son de consulta.' },
+    ],
+  },
+  {
     id: '2026-11-09b',
     titulo: 'Las clases, nivel a nivel y con todas sus opciones',
     cambios: [

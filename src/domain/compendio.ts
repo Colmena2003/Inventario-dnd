@@ -5,7 +5,7 @@
 
 import type { Automatizacion } from './compendioEfectos';
 import { registrarEnBiblioteca } from './biblioteca';
-import { ABREV_CAR, datosClase, PROPIEDADES } from './catalogo';
+import { ABREV_CAR, CONDICIONES, datosClase, NOMBRE_HAB, PROPIEDADES } from './catalogo';
 import { EDICIONES, type Edicion } from './ediciones';
 import { tipoAccion } from './habilidades';
 import { crearObjeto, validarObjeto } from './objetos';
@@ -15,11 +15,11 @@ import type {
   TiradaHab, TipoHabilidadPj,
 } from './tipos';
 
-export type CategoriaCompendio = 'objeto' | 'clase' | 'conjuro' | 'dote' | 'raza';
+export type CategoriaCompendio = 'objeto' | 'clase' | 'conjuro' | 'dote' | 'raza' | 'trasfondo' | 'condicion';
 
 export const CATEGORIAS_COMPENDIO: { id: CategoriaCompendio; texto: string }[] = [
   { id: 'clase', texto: 'Clases' }, { id: 'raza', texto: 'Razas' }, { id: 'dote', texto: 'Dotes' }, { id: 'conjuro', texto: 'Conjuros' },
-  { id: 'objeto', texto: 'Objetos' },
+  { id: 'objeto', texto: 'Objetos' }, { id: 'trasfondo', texto: 'Trasfondos' }, { id: 'condicion', texto: 'Condiciones' },
 ];
 
 /** Lo que es un objeto del compendio, para filtrarlo: lo que se empuña, lo que se viste y todo lo demás. */
@@ -79,6 +79,8 @@ export interface EleccionCaracteristica {
   competenciaSalv?: boolean;
   /** Tope de la característica; sin él, 20. Los dones épicos de 2024 llegan a 30. */
   hasta?: number;
+  /** Lo más que se puede poner en una sola: el trasfondo de 2024 reparte 3 puntos, con +2 como mucho en una. */
+  maxCada?: number;
 }
 
 export interface EntradaDote extends BaseEntrada {
@@ -206,7 +208,29 @@ export interface EntradaClase extends BaseEntrada {
   equipo?: string[];
 }
 
-export type EntradaCompendio = EntradaObjeto | EntradaConjuro | EntradaDote | EntradaRaza | EntradaClase;
+/** Un trasfondo: competencias, idiomas y, en 2024, mejora de característica y dote de origen. */
+export interface EntradaTrasfondo extends BaseEntrada {
+  categoria: 'trasfondo';
+  /** Competencias fijas en habilidades (también van como modificadores). */
+  habilidades: Habilidad[];
+  eligeHabilidades?: number;
+  modificadores: Modificador[];
+  herramientas?: string[];
+  idiomas?: string[];
+  /** 2024: las tres características entre las que se reparten 3 puntos (+2 y +1, o +1 a cada una). */
+  eleccion?: EleccionCaracteristica;
+  /** 2024: la dote de origen; `id` apunta a su ficha del compendio si está. */
+  dote?: { nombre: string; id?: string };
+}
+
+/** Una condición (Cegado, Derribado…) o un estado (Concentración, Sorprendido…). */
+export interface EntradaCondicion extends BaseEntrada {
+  categoria: 'condicion';
+  ingles: string;
+  tipoCondicion: 'Condición' | 'Estado';
+}
+
+export type EntradaCompendio = EntradaObjeto | EntradaConjuro | EntradaDote | EntradaRaza | EntradaClase | EntradaTrasfondo | EntradaCondicion;
 
 export const esObjeto = (x: EntradaCompendio): x is EntradaObjeto => x.categoria === 'objeto';
 
@@ -256,6 +280,11 @@ function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefi
       return { base: [x.padre], tamano: [cap(x.tamano)], velocidad: [`${x.velocidad} pies`], vision: [vision ? `${vision} pies` : undefined] };
     }
     case 'clase': return { dado: [`d${x.dadoGolpe}`], principal: [ABREV_CAR[x.principal]], salvaciones: x.salvaciones.map((c) => ABREV_CAR[c]) };
+    case 'trasfondo': return {
+      habilidades: x.habilidades.map((h) => NOMBRE_HAB[h]), dote: [x.dote?.nombre.replace(/ \(.*\)$/, '')], caracteristicas: (x.eleccion?.opciones ?? []).map((c) => ABREV_CAR[c]),
+      herramientas: [x.herramientas?.length ? 'Sí' : 'No'],
+    };
+    case 'condicion': return { tipo: [x.tipoCondicion] };
     case 'objeto': {
       const o = x.objeto;
       return {
@@ -360,6 +389,7 @@ export function mejoraDeDote(x: EntradaDote): string | null {
 export function modsDeEleccion(el: EleccionCaracteristica, reparto: Partial<Record<Caracteristica, number>>): Modificador[] {
   const pares = Object.entries(reparto).filter(([, n]) => n) as [Caracteristica, number][];
   if (pares.some(([c, n]) => !el.opciones.includes(c) || n < 0 || !Number.isInteger(n))) throw new Error('Esa característica no se puede elegir');
+  if (el.maxCada && pares.some(([, n]) => n > el.maxCada!)) throw new Error(`Como mucho +${el.maxCada} en una característica`);
   if (pares.reduce((s, [, n]) => s + n, 0) !== el.puntos) throw new Error(`Reparte ${el.puntos} ${el.puntos === 1 ? 'punto' : 'puntos'}`);
   // [5e] Las mejoras de característica de una dote no pasan de 20 (30 con un don épico de 2024)
   return pares.flatMap(([c, n]): Modificador[] => [
@@ -380,10 +410,10 @@ export interface Eleccion {
   habilidades?: Habilidad[];
 }
 
-const TIPO_RASGO: Record<'conjuro' | 'dote' | 'raza', TipoHabilidadPj> = { conjuro: 'conjuro', dote: 'dote', raza: 'raza' };
+const TIPO_RASGO: Record<'conjuro' | 'dote' | 'raza' | 'trasfondo', TipoHabilidadPj> = { conjuro: 'conjuro', dote: 'dote', raza: 'raza', trasfondo: 'origen' };
 
 /** El rasgo de ficha que sale de una dote, una raza o un conjuro. */
-export function rasgoDeEntrada(x: EntradaConjuro | EntradaDote | EntradaRaza, id: string, el: Eleccion = {}): HabilidadPj {
+export function rasgoDeEntrada(x: EntradaConjuro | EntradaDote | EntradaRaza | EntradaTrasfondo, id: string, el: Eleccion = {}): HabilidadPj {
   const h: HabilidadPj = {
     id, nombre: x.nombre.slice(0, 80), tipo: TIPO_RASGO[x.categoria], compendioId: x.id, mecanica: 'texto',
     descripcion: x.descripcion.slice(0, DESCRIPCION_MAX), ...(x.iconoUrl ? { iconoUrl: x.iconoUrl } : {}),
@@ -394,6 +424,11 @@ export function rasgoDeEntrada(x: EntradaConjuro | EntradaDote | EntradaRaza, id
       ...h, coste: [x.coste, ...concentracion].filter(Boolean).join(' · '), mecanica: x.mecanica, conjuro: { ...x.conjuro, ...(x.alcance ? { alcance: x.alcance } : {}) },
       ...(x.tiradas?.length ? { tiradas: x.tiradas } : {}), ...(x.salvacion ? { salvacion: x.salvacion } : {}),
     };
+  }
+  if (x.categoria === 'trasfondo') {
+    if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir la mejora de característica');
+    const elegidas = x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades) : [];
+    return { ...h, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...elegidas] };
   }
   const conUsos = x.usosMax ? { usosMax: x.usosMax, usos: x.usosMax, ...(x.recarga ? { recarga: x.recarga } : {}) } : {};
   const habilidades = x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades) : [];
@@ -414,10 +449,14 @@ const tieneClase = (p: Personaje, x: EntradaClase) => {
   return p.clases.some((c) => normal(c.clase) === normal(x.nombre) || (!!datos && datosClase(c.clase) === datos));
 };
 
+/** Lo que solo se lee: las condiciones que la ficha no lleva (el agotamiento va por niveles; Concentración, Sorprendido…). */
+export const soloConsulta = (x: EntradaCompendio) => x.categoria === 'condicion' && (x.nombre === 'Agotamiento' || !CONDICIONES.includes(x.nombre.toLowerCase()));
+
 /** Si ya lo tiene: un rasgo o una clase no se repiten (un objeto sí se puede tener dos veces). */
 export function tieneEntrada(e: Estado, pjId: string, x: EntradaCompendio): boolean {
   const p = e.personajes.find((q) => q.id === pjId);
   if (!p || esObjeto(x)) return false;
+  if (x.categoria === 'condicion') return p.condiciones.includes(x.nombre.toLowerCase());
   return x.categoria === 'clase' ? tieneClase(p, x) : !!p.habilidades?.some((h) => h.compendioId === x.id);
 }
 
@@ -456,6 +495,11 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     return r;
   }
   if (tieneEntrada(e, pjId, x)) throw new Error(`${p.nombre} ya tiene ${x.nombre}`);
+  if (x.categoria === 'condicion') {
+    const c = x.nombre.toLowerCase();
+    if (soloConsulta(x)) throw new Error(`${x.nombre} no se pone en la ficha: es solo de consulta`);
+    return { ...e, personajes: e.personajes.map((q) => (q.id === pjId ? { ...q, condiciones: [...q.condiciones, c] } : q)) };
+  }
   if (x.categoria === 'clase') {
     return { ...e, personajes: e.personajes.map((q) => (q.id === pjId ? { ...q, clases: [...q.clases, { clase: x.nombre, nivel: 1 }] } : q)) };
   }
@@ -464,6 +508,11 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     ...e,
     personajes: e.personajes.map((q) => {
       if (q.id !== pjId) return q;
+      if (x.categoria === 'trasfondo') {
+        // Un personaje tiene un trasfondo: el nuevo sustituye al que viniera del compendio
+        const sinOtro = (q.habilidades ?? []).filter((h) => !h.compendioId?.startsWith('trasfondo:'));
+        return { ...q, trasfondo: x.nombre, habilidades: [rasgo, ...sinOtro] };
+      }
       if (x.categoria !== 'raza') return { ...q, habilidades: [...(q.habilidades ?? []), rasgo] };
       // Por su origen y no por su tipo: el tipo se puede cambiar en el editor del rasgo
       const sinOtra = (q.habilidades ?? []).filter((h) => !h.compendioId?.startsWith('raza:'));
