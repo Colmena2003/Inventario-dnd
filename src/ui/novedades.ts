@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-09d',
+    titulo: 'Iconos para las condiciones',
+    cambios: [
+      { tipo: 'cambio', texto: 'Cada condición de D&D y el agotamiento tienen su propio icono ilustrado y de color. Salen en las etiquetas de la ficha y en la lista para ponerlas o quitarlas, donde las que no están puestas aparecen apagadas.' },
+      { tipo: 'cambio', texto: 'La esquina del retrato enseña los iconos del agotamiento (con su nivel) y de las condiciones en lugar de solo cuántas hay. Caben tres; si hay más, el último dice cuántas faltan («+2») y al pasar el ratón salen todas.' },
+    ],
+  },
+  {
     id: '2026-11-09c',
     titulo: 'Trasfondos y condiciones en el compendio',
     cambios: [

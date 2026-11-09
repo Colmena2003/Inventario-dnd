@@ -12,6 +12,7 @@ import { capital, CATEGORIAS, CLASE_RAREZA, estadoSaciedad, RAREZAS, SACIEDAD_MA
 import { useCofre } from '../store/cofre';
 import { ChipIdentidad } from './Peticiones';
 import { AyudaAgotamiento } from './Agotamiento';
+import { IconoCondicion } from './IconoCondicion';
 import { useAvisar } from './avisos';
 import { useArrastre } from './arrastre';
 import { BotonConfiguracion } from './Configuracion';
@@ -169,17 +170,28 @@ function BotonFiltros() {
   );
 }
 
-/** Esquina del retrato: nivel de agotamiento («A2») y cuántas condiciones de D&D tiene, con sus nombres al pasar el ratón. */
+/** Iconos que caben en la esquina del retrato; si hay más, el último hueco dice cuántas faltan («+2»). */
+const HUECOS_RETRATO = 3;
+
+/** Esquina del retrato: los iconos del agotamiento (con su nivel) y de las condiciones de D&D, con sus nombres al pasar el ratón. */
 function MarcaCondiciones({ p }: { p: Personaje }) {
   const { estado } = useCofre();
   const nivel = nivelAgotamiento(p);
-  const conds = [...new Set(p.condiciones.map(condicionDe).filter((x): x is IdCondicion => !!x))].map((id) => defCondicion(id).nombre);
-  if (!nivel && !conds.length) return null;
-  const texto = [...(nivel ? [`Agotamiento ${nivel}`] : []), ...conds].join(', ');
+  const ids = [...new Set(p.condiciones.map(condicionDe).filter((x): x is IdCondicion => !!x))];
+  if (!nivel && !ids.length) return null;
+  const texto = [...(nivel ? [`Agotamiento ${nivel}`] : []), ...ids.map((id) => defCondicion(id).nombre)].join(', ');
+  const libres = HUECOS_RETRATO - (nivel ? 1 : 0);
+  const vistas = ids.length > libres ? ids.slice(0, libres - 1) : ids;
+  const resto = ids.length - vistas.length;
   return (
     <span className="retrato-cond" title={texto} aria-label={texto}>
-      {nivel > 0 && <AyudaAgotamiento nivel={nivel} edicion={edicionDe(estado)} sinFoco><b>A{nivel}</b></AyudaAgotamiento>}
-      {conds.length > 0 && <i>{conds.length}</i>}
+      {nivel > 0 && (
+        <AyudaAgotamiento nivel={nivel} edicion={edicionDe(estado)} sinFoco>
+          <span className="rc-ic"><IconoCondicion id="agotamiento" tam={18} /><b>{nivel}</b></span>
+        </AyudaAgotamiento>
+      )}
+      {vistas.map((id) => <span key={id} className="rc-ic"><IconoCondicion id={id} tam={18} /></span>)}
+      {resto > 0 && <i className="rc-ic">+{resto}</i>}
     </span>
   );
 }
