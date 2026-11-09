@@ -7,6 +7,7 @@ import icoRaza from '../assets/compendio/raza.webp';
 import icoCondicion from '../assets/compendio/condicion.webp';
 import icoObjeto from '../assets/compendio/objeto.webp';
 import icoTrasfondo from '../assets/compendio/trasfondo.webp';
+import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { esObjeto, type CategoriaCompendio, type EntradaCompendio } from '../domain/compendio';
 import { UI } from './iconos';
 import { Icono, IconoObjeto } from './piezas';
@@ -19,6 +20,7 @@ export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dot
 /** El dibujo de la entrada: su icono o, si aún no está, el de la app. */
 export function Dibujo({ x }: { x: EntradaCompendio }) {
   if (x.iconoUrl) return <img src={x.iconoUrl} alt="" loading="lazy" />;
+  if (x.categoria === 'clase' && EMBLEMA_LOCAL[x.nombre]) return <img src={EMBLEMA_LOCAL[x.nombre]} alt="" />;
   if (x.categoria === 'trasfondo' || x.categoria === 'condicion') return <img src={ICONO_CATEGORIA[x.categoria]} alt="" />;
   return <IconoObjeto icono={esObjeto(x) ? x.objeto.icono : x.categoria === 'conjuro' ? 'scroll' : x.categoria === 'dote' ? 'book' : 'gem'} />;
 }

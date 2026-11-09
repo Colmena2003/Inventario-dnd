@@ -15,6 +15,7 @@ import { BotonFijar } from './compendioPiezas';
 import { Capa } from './Capa';
 import { Tabla } from './DetalleClase';
 import { EtiquetaEdicion } from './Edicion';
+import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { UI } from './iconos';
 import { ICONO_CLASE } from './iconosJuego';
 import { Esquinas, Icono, iniciales } from './piezas';
@@ -27,9 +28,10 @@ const normal = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu
 export function Emblema({ x, tam }: { x: EntradaClase; tam: number }) {
   const [fallo, setFallo] = useState(false);
   const dibujo = ICONO_CLASE[x.nombre as keyof typeof ICONO_CLASE];
+  const url = x.iconoUrl ?? EMBLEMA_LOCAL[x.nombre];
   return (
     <span className="cc-emblema" style={{ width: tam, height: tam }}>
-      {x.iconoUrl && !fallo ? <img src={x.iconoUrl} alt="" onError={() => setFallo(true)} /> : dibujo ? <Icono d={dibujo} /> : null}
+      {url && !fallo ? <img src={url} alt="" onError={() => setFallo(true)} /> : dibujo ? <Icono d={dibujo} /> : null}
     </span>
   );
 }
