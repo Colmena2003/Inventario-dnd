@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-09',
+    titulo: 'Iconos para las condiciones',
+    cambios: [
+      { tipo: 'cambio', texto: 'Cada condición de D&D y el agotamiento tienen su propio icono ilustrado y de color. Salen en las etiquetas de la ficha y en la lista para ponerlas o quitarlas, donde las que no están puestas aparecen apagadas.' },
+    ],
+  },
+  {
     id: '2026-11-07j',
     titulo: 'Combate: efectos, críticos y ventaja',
     cambios: [
