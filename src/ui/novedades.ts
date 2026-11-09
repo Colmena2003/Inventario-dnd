@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-09e',
+    titulo: 'Condiciones: ventana al pulsarlas',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En la ficha, al pulsar una condición se abre una ventanita con su icono en grande y lo que hace con las reglas de vuestra edición. Se cierra al pulsar fuera, con Escape o volviendo a pulsarla.' },
+      { tipo: 'cambio', texto: 'Los iconos de las condiciones y del agotamiento se ven más grandes en las etiquetas de la ficha.' },
+      { tipo: 'cambio', texto: 'El compendio de condiciones usa los mismos iconos en la lista, la ficha y la portada. Concentración, Sorprendido y Ensangrentado, que no son condiciones, siguen con el icono del apartado.' },
+    ],
+  },
+  {
     id: '2026-11-09d',
     titulo: 'Iconos para las condiciones',
     cambios: [
