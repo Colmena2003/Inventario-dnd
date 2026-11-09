@@ -74,6 +74,15 @@ export function prerrequisitoDe(lista: Prereq[] | undefined): string | undefined
     if (fondo?.length) partes.push(`Trasfondo ${fondo.map((b) => cap(b.name)).join(' o ')}`);
     const campana = p.campaign as string[] | undefined;
     if (campana?.length) partes.push(`Campaña de ${campana.join(' o ')}`);
+    // Los de las opciones de clase (invocaciones, maniobras…)
+    if (typeof p.pact === 'string') partes.push(`Pact of the ${p.pact}`);
+    if (typeof p.patron === 'string') partes.push(`Patrón ${p.patron}`);
+    const conjuros = p.spell as (string | { entry?: string; entrySummary?: string })[] | undefined;
+    if (conjuros?.length) partes.push(`Conjuro ${conjuros.map((c) => (typeof c === 'string' ? cap(c.split('#')[0].split('|')[0]) : limpiar(c.entrySummary ?? c.entry ?? ''))).join(' o ')}`);
+    const opciones = p.optionalfeature as string[] | undefined;
+    if (opciones?.length) partes.push(opciones.map((o) => cap(o.split('|')[0])).join(' o '));
+    const objetos = p.item as string[] | undefined;
+    if (objetos?.length) partes.push(objetos.map((o) => cap(o.split('|')[0])).join(' o '));
     const otro = p.otherSummary as { entrySummary?: string; entry?: string } | undefined;
     if (otro) partes.push(limpiar(otro.entry ?? otro.entrySummary ?? ''));
     if (typeof p.other === 'string') partes.push(limpiar(p.other));

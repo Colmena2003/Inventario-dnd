@@ -1,0 +1,222 @@
+[
+ {
+  "nombre": "Club",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/clubs.png",
+  "iconoArchivo": "armas/clubs.png"
+ },
+ {
+  "nombre": "Dagger",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/daggers.png",
+  "iconoArchivo": "armas/daggers.png"
+ },
+ {
+  "nombre": "Handaxe",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/handaxes.png",
+  "iconoArchivo": "armas/handaxes.png"
+ },
+ {
+  "nombre": "Light Hammer",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/light-hammers.png",
+  "iconoArchivo": "armas/light-hammers.png"
+ },
+ {
+  "nombre": "Sickle",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/sickles.png",
+  "iconoArchivo": "armas/sickles.png"
+ },
+ {
+  "nombre": "Javelin",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/javelins.png",
+  "iconoArchivo": "armas/javelins.png"
+ },
+ {
+  "nombre": "Mace",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/maces.png",
+  "iconoArchivo": "armas/maces.png"
+ },
+ {
+  "nombre": "Quarterstaff",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/quarterstaves.png",
+  "iconoArchivo": "armas/quarterstaves.png"
+ },
+ {
+  "nombre": "Spear",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/spears.png",
+  "iconoArchivo": "armas/spears.png"
+ },
+ {
+  "nombre": "Greatclub",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/greatclubs.png",
+  "iconoArchivo": "armas/greatclubs.png"
+ },
+ {
+  "nombre": "Light Crossbow",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/light-crossbows.png",
+  "iconoArchivo": "armas/light-crossbows.png"
+ },
+ {
+  "nombre": "Shortbow",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/shortbows.png",
+  "iconoArchivo": "armas/shortbows.png"
+ },
+ {
+  "nombre": "Scimitar",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/scimitars.png",
+  "iconoArchivo": "armas/scimitars.png"
+ },
+ {
+  "nombre": "Shortsword",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/shortswords.png",
+  "iconoArchivo": "armas/shortswords.png"
+ },
+ {
+  "nombre": "Flail",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/flails.png",
+  "iconoArchivo": "armas/flails.png"
+ },
+ {
+  "nombre": "Morningstar",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/morningstars.png",
+  "iconoArchivo": "armas/morningstars.png"
+ },
+ {
+  "nombre": "Rapier",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/rapiers.png",
+  "iconoArchivo": "armas/rapiers.png"
+ },
+ {
+  "nombre": "War Pick",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/war-picks.png",
+  "iconoArchivo": "armas/war-picks.png"
+ },
+ {
+  "nombre": "Battleaxe",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/battleaxes.png",
+  "iconoArchivo": "armas/battleaxes.png"
+ },
+ {
+  "nombre": "Longsword",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/longswords.png",
+  "iconoArchivo": "armas/longswords.png"
+ },
+ {
+  "nombre": "Trident",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/tridents.png",
+  "iconoArchivo": "armas/tridents.png"
+ },
+ {
+  "nombre": "Warhammer",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/warhammers.png",
+  "iconoArchivo": "armas/warhammers.png"
+ },
+ {
+  "nombre": "Glaive",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/glaives.png",
+  "iconoArchivo": "armas/glaives.png"
+ },
+ {
+  "nombre": "Greataxe",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/greataxes.png",
+  "iconoArchivo": "armas/greataxes.png"
+ },
+ {
+  "nombre": "Greatsword",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/greatswords.png",
+  "iconoArchivo": "armas/greatswords.png"
+ },
+ {
+  "nombre": "Halberd",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/halberds.png",
+  "iconoArchivo": "armas/halberds.png"
+ },
+ {
+  "nombre": "Maul",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/mauls.png",
+  "iconoArchivo": "armas/mauls.png"
+ },
+ {
+  "nombre": "Pike",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/pikes.png",
+  "iconoArchivo": "armas/pikes.png"
+ },
+ {
+  "nombre": "Hand Crossbow",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/hand-crossbows.png",
+  "iconoArchivo": "armas/hand-crossbows.png"
+ },
+ {
+  "nombre": "Heavy Crossbow",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/heavy-crossbows.png",
+  "iconoArchivo": "armas/heavy-crossbows.png"
+ },
+ {
+  "nombre": "Longbow",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armas/longbows.png",
+  "iconoArchivo": "armas/longbows.png"
+ },
+ {
+  "nombre": "Leather Armor",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/leather-armour.webp",
+  "iconoArchivo": "armaduras/leather-armour.webp"
+ },
+ {
+  "nombre": "Padded Armor",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/padded-armour.webp",
+  "iconoArchivo": "armaduras/padded-armour.webp"
+ },
+ {
+  "nombre": "Studded Leather Armor",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/studded-leather-armour.webp",
+  "iconoArchivo": "armaduras/studded-leather-armour.webp"
+ },
+ {
+  "nombre": "Breastplate",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/breastplate.webp",
+  "iconoArchivo": "armaduras/breastplate.webp"
+ },
+ {
+  "nombre": "Chain Shirt",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/chain-shirt.webp",
+  "iconoArchivo": "armaduras/chain-shirt.webp"
+ },
+ {
+  "nombre": "Half Plate Armor",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/half-plate-armour.webp",
+  "iconoArchivo": "armaduras/half-plate-armour.webp"
+ },
+ {
+  "nombre": "Hide Armor",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/hide-armour.webp",
+  "iconoArchivo": "armaduras/hide-armour.webp"
+ },
+ {
+  "nombre": "Scale Mail",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/scale-mail.webp",
+  "iconoArchivo": "armaduras/scale-mail.webp"
+ },
+ {
+  "nombre": "Chain Mail",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/chain-mail.webp",
+  "iconoArchivo": "armaduras/chain-mail.webp"
+ },
+ {
+  "nombre": "Plate Armor",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/plate-armour.webp",
+  "iconoArchivo": "armaduras/plate-armour.webp"
+ },
+ {
+  "nombre": "Ring Mail",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/ring-mail-armour.webp",
+  "iconoArchivo": "armaduras/ring-mail-armour.webp"
+ },
+ {
+  "nombre": "Splint Armor",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/armaduras/splint-armour.webp",
+  "iconoArchivo": "armaduras/splint-armour.webp"
+ },
+ {
+  "nombre": "Shield",
+  "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/escudos/metal-shield.webp",
+  "iconoArchivo": "escudos/metal-shield.webp"
+ }
+]

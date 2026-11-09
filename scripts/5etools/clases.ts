@@ -3,7 +3,7 @@
 // rasgos de cada nivel con su texto, el nivel al que se elige subclase, lo que se elige por el camino (estilos de
 // combate, invocaciones…), el lanzamiento de conjuros y, dentro, sus subclases con sus propios rasgos.
 
-import type { EleccionClase, EntradaClase, FilaClase, RasgoClase, SubclaseCompendio } from '../../src/domain/compendio';
+import type { EleccionClase, EntradaClase, FilaClase, OpcionClase, RasgoClase, SubclaseCompendio } from '../../src/domain/compendio';
 import { CAR_INGLES, CLASE_INGLES } from '../../src/domain/compendioEfectos';
 import type { Caracteristica, Habilidad } from '../../src/domain/tipos';
 import type { Con } from './cargar';
@@ -107,7 +107,35 @@ function competenciasDe(x: Con): NonNullable<EntradaClase['competencias']> {
  * Lo que se elige al subir: opciones de clase (invocaciones, maniobras…, `featureType`) y, en 2024, dotes de una
  * categoría (el estilo de combate es una dote: su tipo va como «dote:FS»).
  */
-function eleccionesDe(x: Con): EleccionClase[] {
+/** Las opciones de clase y las dotes, para rellenar cada elección con lo que se puede coger. */
+export interface FuentesOpciones {
+  opcionales: Con[];
+  dotes: Con[];
+  nombreFuente: (src: string) => string;
+}
+
+function opcionDe(o: Con, nombreFuente: (src: string) => string): OpcionClase {
+  const pre = o.prerequisite as { level?: number | { level: number } }[] | undefined;
+  const nivel = pre?.map((p) => (typeof p.level === 'number' ? p.level : p.level?.level)).find((n) => n);
+  const prerrequisito = prerrequisitoDe(pre as never);
+  return {
+    nombre: String(o.name), descripcion: aTexto(o.entries as never), fuente: o.source, libro: nombreFuente(o.source),
+    ...(prerrequisito ? { prerrequisito } : {}), ...(nivel ? { nivel } : {}),
+  };
+}
+
+/** Lo que se puede elegir de un tipo («EI», «dote:FS»), de la edición de la clase; si en ella no hay nada, de la otra. */
+function opcionesDe(tipos: string[], edicion: string, f: FuentesOpciones): OpcionClase[] {
+  const de = (ed: string | null) => tipos.flatMap((t) => (t.startsWith('dote:')
+    ? f.dotes.filter((d) => d.category === t.slice(5) && (!ed || d.edicion === ed))
+    : f.opcionales.filter((o) => (o.featureType as string[]).includes(t) && (!ed || o.edicion === ed))));
+  const lista = de(edicion).length ? de(edicion) : de(null);
+  const vistas = new Set<string>();
+  return lista.filter((o) => !vistas.has(String(o.name)) && !!vistas.add(String(o.name)))
+    .map((o) => opcionDe(o, f.nombreFuente)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en'));
+}
+
+function eleccionesDe(x: Con, f?: FuentesOpciones): EleccionClase[] {
   type Prog = { name: string; featureType?: string[]; category?: string[]; progression: number[] | Record<string, number> };
   const opciones = (x.optionalfeatureProgression as Prog[] | undefined) ?? [];
   const dotes = ((x.featProgression as Prog[] | undefined) ?? []).map((f) => ({ ...f, featureType: (f.category ?? []).map((c) => `dote:${c}`) }));
@@ -116,7 +144,8 @@ function eleccionesDe(x: Con): EleccionClase[] {
     const porNivel: Record<number, number> = {};
     if (Array.isArray(o.progression)) o.progression.forEach((n, i) => { if (n && n !== o.progression[i - 1 as never]) porNivel[i + 1] = n; });
     else for (const [nv, n] of Object.entries(o.progression)) porNivel[Number(nv)] = n;
-    return { nombre: o.name, tipo: o.featureType, porNivel };
+    const opciones = f ? opcionesDe(o.featureType, x.edicion, f) : [];
+    return { nombre: o.name, tipo: o.featureType, porNivel, ...(opciones.length ? { opciones } : {}) };
   });
 }
 
@@ -132,17 +161,19 @@ function multiclaseDe(x: Con): string | undefined {
   return partes.filter(Boolean).join(', ') || undefined;
 }
 
-export function subclaseDe5e(s: Con, ind: IndiceRasgos, nombreFuente: (src: string) => string): SubclaseCompendio {
+export function subclaseDe5e(s: Con, ind: IndiceRasgos, nombreFuente: (src: string) => string, f?: FuentesOpciones): SubclaseCompendio {
   const rasgos = ((s.subclassFeatures as string[] | undefined) ?? []).map((ref) => {
     const p = ref.split('|');
     return rasgoDe(ind.subclase.get(claveRasgoSub(ref)), p[0], Number(p[5]), ind);
   });
   const conjuros = conjurosDe(s.additionalSpells as never);
   const otraFuente = ['PHB', 'XPHB'].includes(s.source) ? '' : `-${s.source.toLowerCase()}`;
+  const elecciones = eleccionesDe(s, f);
   return {
     id: `subclase:${slug(String(s.className))}-${slug(String(s.shortName))}${s.edicion === '2024' ? '-2024' : ''}${otraFuente}`,
     nombre: String(s.name), corto: String(s.shortName), version: s.edicion, fuente: s.source, libro: nombreFuente(s.source), rasgos,
     ...(conjuros ? { conjuros: conjuros.replace(/\. Añádelos desde el compendio$/, '') } : {}),
+    ...(elecciones.length ? { elecciones } : {}),
   };
 }
 
@@ -151,13 +182,19 @@ export interface ContextoClase {
   subclases: Con[];
   nombreFuente: (src: string) => string;
   previo?: { id?: string; iconoUrl?: string; iconoArchivo?: string };
+  opciones?: FuentesOpciones;
 }
 
 export function claseDe5e(x: Con, ctx: ContextoClase): EntradaClase {
   const { ind } = ctx;
   const ingles = String(x.name);
   const refs = (x.classFeatures as (string | { classFeature: string; gainSubclassFeature?: boolean })[] | undefined) ?? [];
-  const rasgos: RasgoClase[] = refs.map((ref) => {
+  // Fuera las referencias a rasgos de libros que no entran (5etools mete en el Ranger de 2024 uno de World of Warcraft)
+  const vivos = refs.filter((ref) => {
+    const clave = typeof ref === 'string' ? ref : ref.classFeature;
+    return !clave.split('|')[4] || ind.clase.has(claveRasgo(clave));
+  });
+  const rasgos: RasgoClase[] = vivos.map((ref) => {
     const clave = typeof ref === 'string' ? ref : ref.classFeature;
     const p = clave.split('|');
     return rasgoDe(ind.clase.get(claveRasgo(clave)), p[0], Number(p[3]), ind, typeof ref === 'object' && !!ref.gainSubclassFeature);
@@ -172,8 +209,8 @@ export function claseDe5e(x: Con, ctx: ContextoClase): EntradaClase {
   const principal = (primaria ? CAR_INGLES[Object.keys(primaria)[0]] : undefined) ?? CAR_INGLES[String(x.spellcastingAbility ?? '')] ?? salvaciones[0];
   const hd = (x.hd as { faces: number } | undefined)?.faces ?? 8;
   const progresion = PROGRESION[String(x.casterProgression ?? '')];
-  const subclases = ctx.subclases.map((s) => subclaseDe5e(s, ind, ctx.nombreFuente)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en'));
-  const elecciones = eleccionesDe(x);
+  const subclases = ctx.subclases.map((s) => subclaseDe5e(s, ind, ctx.nombreFuente, ctx.opciones)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en'));
+  const elecciones = eleccionesDe(x, ctx.opciones);
   const multiclase = multiclaseDe(x);
   const equipo = (x.startingEquipment as { default?: string[] } | undefined)?.default;
   return {

@@ -24,6 +24,8 @@ import { razaDe5e, razasElegibles, type CuradaRaza } from './5etools/razas';
 import { curadaDraconido2024, curadaRaza, draconidos2014 } from './5etools/curadoRazas';
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
+import { objetoDe5e } from './5etools/objetos';
+import { condicionDe5e, trasfondoDe5e } from './5etools/trasfondos';
 import { LANZAMIENTOS } from './bg3/lanzamientos';
 
 const d = cargar5etools();
@@ -42,7 +44,7 @@ const porEdicion = (l: Con[]) => {
 const categorias: [string, Con[]][] = [
   ['Conjuros', d.conjuros], ['Clases', d.clases], ['Subclases', d.subclases], ['Rasgos de clase', d.rasgosClase],
   ['Rasgos de subclase', d.rasgosSubclase], ['Razas', d.razas], ['Subrazas', d.subrazas], ['Dotes', d.dotes],
-  ['Trasfondos', d.trasfondos], ['Opciones de clase', d.opcionales],
+  ['Trasfondos', d.trasfondos], ['Opciones de clase', d.opcionales], ['Objetos', d.objetos],
 ];
 
 console.log('\nEntradas admitidas');
@@ -207,7 +209,7 @@ if (escribir.has('clases')) {
     // La de 2014 conserva el id de la de bg3.wiki; las dos llevan su icono
     const previo = p ? (x.edicion === '2014' ? p : { iconoUrl: p.iconoUrl, iconoArchivo: p.iconoArchivo }) : undefined;
     const subclases = d.subclases.filter((s) => s.className === x.name && s.classSource === x.source);
-    return claseDe5e(x, { ind, subclases, nombreFuente, previo });
+    return claseDe5e(x, { ind, subclases, nombreFuente, previo, opciones: { opcionales: d.opcionales, dotes: d.dotes, nombreFuente } });
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.version.localeCompare(b.version));
   writeFileSync(join(SALIDA, 'clases.json'), `${JSON.stringify(clases)}\n`);
   // Los emblemas, aparte: los usa toda la ficha y no deben arrastrar el MB de rasgos al paquete principal
@@ -217,4 +219,57 @@ if (escribir.has('clases')) {
   console.log(`\nClases escritas: ${clases.length}, con ${clases.reduce((n, c) => n + (c.subclases?.length ?? 0), 0)} subclases`);
   for (const c of clases) console.log(`  ${c.version} ${c.nombre.padEnd(10)} d${c.dadoGolpe} subclase a nivel ${c.nivelSubclase} · ${c.subclases?.length} subclases · ${c.rasgos?.length} rasgos · columnas: ${c.columnas?.join(', ')}`);
   console.log(`  Rasgos sin texto: ${sinTexto.length ? sinTexto.join(', ') : 'ninguno'}`);
+  for (const c of clases) {
+    const todas = [...(c.elecciones ?? []), ...(c.subclases ?? []).flatMap((s) => (s.elecciones ?? []).map((e) => ({ ...e, nombre: `${s.corto}: ${e.nombre}` })))];
+    if (todas.length) console.log(`  ${c.version} ${c.nombre.padEnd(10)} ${todas.map((e) => `${e.nombre} (${e.opciones?.length ?? 0})`).join(' · ')}`);
+  }
+}
+
+// ── Objetos no mágicos ────────────────────────────────────────────
+
+if (escribir.has('objetos')) {
+  // Los iconos de las armas y armaduras que venían de bg3.wiki, por su nombre en el manual
+  type Previo = { nombre: string; iconoUrl?: string; iconoArchivo?: string };
+  const bg3 = new Map((JSON.parse(readFileSync(join(import.meta.dirname, 'bg3', 'objetos-bg3.json'), 'utf8')) as Previo[]).map((x) => [x.nombre.toLowerCase(), x]));
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  const vistos = new Set<string>();
+  const objetos = d.objetos.map((x) => objetoDe5e(x, {
+    nombreFuente, maestrias: d.maestrias, icono: bg3.get(String(x.name).toLowerCase()),
+    // «backpack|phb»; sin fuente, del PHB de 2014
+    buscar: (ref) => { const [n, f = 'phb'] = ref.toLowerCase().split('|'); return d.objetosPorRef.get(`${n}|${f}`); },
+  }))
+    // Un mismo objeto en dos libros de la misma edición (la DMG repite parte del equipo del PHB): vale el primero
+    .filter((x) => !vistos.has(x.id) && !!vistos.add(x.id))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'objetos.json'), `${JSON.stringify(objetos)}\n`);
+  const por = (f: (x: (typeof objetos)[number]) => string) => [...objetos.reduce((m, x) => m.set(f(x), (m.get(f(x)) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => `${k} ${n}`).join(', ');
+  console.log(`\nObjetos escritos: ${objetos.length} (${por((x) => x.version)}; ${por((x) => x.clase)})`);
+  console.log(`  Grupos: ${por((x) => x.grupo)}`);
+  console.log(`  Con icono de bg3.wiki: ${objetos.filter((x) => x.iconoUrl).length}. Sin pareja: ${[...bg3.keys()].filter((n) => !objetos.some((x) => x.nombre.toLowerCase() === n)).join(', ') || 'ninguno'}`);
+}
+
+// ── Trasfondos ────────────────────────────────────────────────────
+
+if (escribir.has('trasfondos')) {
+  // La dote de origen se enlaza con su ficha: por nombre y edición
+  const dotes = JSON.parse(readFileSync(join(SALIDA, 'dotes.json'), 'utf8')) as { id: string; nombre: string; version: string }[];
+  const dote = (nombre: string, edicion: string) => dotes.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase() && x.version === edicion)?.id;
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  const trasfondos = d.trasfondos.map((x) => trasfondoDe5e(x, { nombreFuente, dote }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  const repes = trasfondos.map((x) => x.id).filter((id, i, a) => a.indexOf(id) !== i);
+  if (repes.length) throw new Error(`Ids repetidos: ${repes.join(', ')}`);
+  writeFileSync(join(SALIDA, 'trasfondos.json'), `${JSON.stringify(trasfondos)}\n`);
+  console.log(`\nTrasfondos escritos: ${trasfondos.length} (2014 ${trasfondos.filter((x) => x.version === '2014').length}, 2024 ${trasfondos.filter((x) => x.version === '2024').length})`);
+  console.log(`  Con dote sin ficha: ${trasfondos.filter((x) => x.dote && !x.dote.id).map((x) => `${x.nombre} (${x.dote!.nombre})`).join(', ') || 'ninguno'}`);
+}
+
+// ── Condiciones ───────────────────────────────────────────────────
+
+if (escribir.has('condiciones')) {
+  const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
+  const condiciones = d.condiciones.map((x) => condicionDe5e(x, x._tipo as 'Condición' | 'Estado', nombreFuente))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'condiciones.json'), `${JSON.stringify(condiciones, null, 1)}\n`);
+  console.log(`\nCondiciones escritas: ${condiciones.length}: ${condiciones.map((x) => `${x.nombre} ${x.version}`).join(', ')}`);
 }

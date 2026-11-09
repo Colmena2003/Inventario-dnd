@@ -19,7 +19,7 @@ const bola: EntradaConjuro = {
 };
 const truco: EntradaConjuro = { ...bola, id: 'conjuro:bolt', nombre: 'Fire Bolt', coste: 'Acción', conjuro: { nivel: 0, escalaTruco: true }, mecanica: 'tirada', salvacion: undefined, tiradas: [{ tipo: 'dano', formula: '1d10' }] };
 const espada: EntradaObjeto = {
-  ...base, id: 'arma:long', categoria: 'arma', nombre: 'Longsword', iconoUrl: 'https://x/compendio/long.webp',
+  ...base, id: 'objeto:longsword', categoria: 'objeto', clase: 'arma', grupo: 'Arma cuerpo a cuerpo', nombre: 'Longsword', iconoUrl: 'https://x/compendio/long.webp',
   objeto: { nombre: 'Longsword', icono: 'sword', categoria: 'Armas', rareza: 'común', pesoKg: 1.35, valorPo: 40, tipo: 'arma', ranuraEquipo: 'cuerpoACuerpo', dado: '1d8', dadoVersatil: '1d10', tipoDano: 'cortante', propiedades: ['versatil'] },
 };
 
