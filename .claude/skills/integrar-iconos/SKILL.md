@@ -24,6 +24,7 @@ npx tsx scripts/iconos/cortar.ts fuentes/iconos/<imagen> <tipo> [opciones]
 | `conjuros` | `--hoja N`: los 16 de `scripts/iconos/orden.json` que tocan | rejilla 4×4 | `fuentes/iconos/cortados/<slug>.webp`, 256 px sobre baldosa oscura | `npx tsx scripts/iconos/subir.ts` (sube y apunta en `propios.json`; necesita `.env`) y `npm run compendio:5etools` |
 | `condiciones` | las 14 condiciones + agotamiento | busca los iconos | `src/assets/condiciones/<slug>.webp`, 96 px transparente | nada: `IconoCondicion.tsx` los carga solos por nombre |
 
+- Los nombres de archivo salen de `slugIcono`: minúsculas, sin tildes y con guiones («Concentración» → `concentracion`).
 - `--nombres a,b,c` manda sobre los nombres por defecto (orden: izquierda a derecha, arriba abajo). Úsalo siempre que
   la hoja no sea la completa o la usuaria diga otro orden.
 - Si la hoja no es 4×4 o los iconos no están en su casilla: `--auto`. Si al buscarlos se juntan dos: `--rejilla CxF`.

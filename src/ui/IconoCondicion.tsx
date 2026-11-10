@@ -11,7 +11,7 @@ const IMAGEN: Record<string, string> = Object.fromEntries(
 );
 
 /** «Concentración» → «concentracion», como se llaman los archivos. */
-const clave = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const clave = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** El icono de una condición o estado por su nombre («Cegado», «Agotamiento», «Concentración»…), o null si no tiene. */
 export function imagenCondicion(nombre: string): string | null {

@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-10',
+    titulo: 'Iconos para Concentración, Ensangrentado y Sorprendido',
+    cambios: [
+      { tipo: 'cambio', texto: 'En el compendio de condiciones, los estados Concentración, Ensangrentado y Sorprendido estrenan su propio icono, como el resto de condiciones.' },
+    ],
+  },
+  {
     id: '2026-11-09e',
     titulo: 'Condiciones: ventana al pulsarlas',
     cambios: [

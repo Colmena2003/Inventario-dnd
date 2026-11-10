@@ -9,3 +9,11 @@ describe('iconos de condiciones', () => {
     for (const id of [...IDS_CONDICION, 'agotamiento']) expect(existsSync(join(__dirname, '..', 'assets', 'condiciones', `${id}.webp`)), id).toBe(true);
   });
 });
+
+describe('imagenCondicion', () => {
+  it('encuentra los estados por su nombre con tildes', async () => {
+    const { imagenCondicion } = await import('./IconoCondicion');
+    for (const n of ['Concentración', 'Ensangrentado', 'Sorprendido', 'Agotamiento', 'Cegado']) expect(imagenCondicion(n), n).toBeTruthy();
+    expect(imagenCondicion('Furia')).toBeNull();
+  });
+});
