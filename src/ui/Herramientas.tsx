@@ -14,6 +14,7 @@ import { Icono } from './piezas';
 /** Icono y color de cada herramienta: los mismos en las cartas, la vista previa de la campaña y los ajustes. */
 export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   estadisticas: { d: UI.estadisticas, color: '#6fb0ff' },
+  creador: { d: UI.persona, color: '#e2b86a' },
   compendio: { d: ICONOS.book, color: '#c79bff' },
   lanzamientos: { d: UI.rayo, color: '#b874ff' },
   automatizacion: { d: UI.engranaje, color: '#7fd1a8' },

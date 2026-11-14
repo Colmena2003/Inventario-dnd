@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-14f',
+    titulo: 'Creador de personajes paso a paso y subida de nivel',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Nuevo personaje se hace ahora por pestañas, como la ficha de 2024: Clase, Origen (trasfondo y raza o especie), Características, Conjuros, Equipo y Resumen. Todo sale del compendio de la edición de la campaña y a la derecha ves cómo queda la hoja mientras eliges.' },
+      { tipo: 'nuevo', texto: 'Al elegir, la ficha se rellena sola: rasgos de clase y de subclase, estilo de combate, invocaciones o metamagia, dote de origen, mejoras de característica (matriz estándar, compra por puntos o a mano), habilidades, trucos y conjuros, y el equipo con tu oro inicial.' },
+      { tipo: 'nuevo', texto: 'Botón «Subir de nivel» en la ficha: elige la clase (o una nueva, para multiclasear), los PV (valor fijo, tirar el dado o tu tirada) y lo que pida ese nivel: subclase, mejora de característica o dote, opciones de clase y conjuros nuevos.' },
+      { tipo: 'cambio', texto: 'El DM puede apagar el creador en Ajustes › Herramientas de la campaña; entonces se vuelve al formulario de siempre, que sigue disponible con «Crear a mano».' },
+    ],
+  },
+  {
     id: '2026-11-14e',
     titulo: 'Reglas más fieles al manual',
     cambios: [

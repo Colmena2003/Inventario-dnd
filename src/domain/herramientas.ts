@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -37,6 +37,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'La hoja de cada personaje calculada con su equipo',
     incluye: ['CA, ataques, salvaciones y habilidades', 'Bonos de objetos sintonizados', 'Rasgos con usos y recargas'],
     sinElla: 'Desaparece la pestaña Estadísticas; el inventario sigue igual.',
+  },
+  {
+    id: 'creador', grupo: 'personajes', porDefecto: true, nombre: 'Creador de personajes',
+    lema: 'Crear y subir de nivel paso a paso, con el compendio de la edición de la mesa',
+    incluye: ['Pestañas de clase, origen, características, conjuros y equipo', 'Rasgos, subclase, dotes y opciones de clase añadidos solos', 'Subir de nivel con PV, mejoras y conjuros nuevos'],
+    sinElla: 'Los personajes se crean y se suben de nivel a mano, con el formulario de la ficha.',
   },
   {
     id: 'compendio', grupo: 'personajes', porDefecto: true, nombre: 'Compendio',

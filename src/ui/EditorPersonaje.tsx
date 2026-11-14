@@ -15,23 +15,41 @@ import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
 import { capital, conSigno, modificador, nivelTotal, nuevoId } from '../domain/reglas';
 import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
+import { Creador } from './creador/Creador';
+import { SubirNivel } from './creador/SubirNivel';
 import { useEscape } from './Dialogos';
 import { Campo, Numero, Seccion } from './EditorObjeto';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 
-type ApiPersonaje = { nuevo: () => void; editar: (p: Personaje) => void };
-const Ctx = createContext<ApiPersonaje>({ nuevo: () => {}, editar: () => {} });
+type ApiPersonaje = { nuevo: () => void; editar: (p: Personaje) => void; subir: (p: Personaje) => void };
+const Ctx = createContext<ApiPersonaje>({ nuevo: () => {}, editar: () => {}, subir: () => {} });
 export const useEditorPersonaje = () => useContext(Ctx);
 
+type Abierto = { modo: 'editor'; p?: Personaje } | { modo: 'creador' } | { modo: 'subir'; p: Personaje };
+
+/**
+ * Alta, edición y subida de nivel. Con la herramienta del creador encendida, un personaje nuevo se hace con el
+ * asistente por pestañas (creador/Creador.tsx) y se sube de nivel con el compendio; si no, con el formulario.
+ */
 export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto: string, error?: boolean) => void; children: ReactNode }) {
-  const [abierto, setAbierto] = useState<{ p?: Personaje } | null>(null);
-  const api = useMemo<ApiPersonaje>(() => ({ nuevo: () => setAbierto({}), editar: (p) => setAbierto({ p }) }), []);
+  const { estado } = useCofre();
+  const conCreador = usa(estado, 'creador');
+  const [abierto, setAbierto] = useState<Abierto | null>(null);
+  const api = useMemo<ApiPersonaje>(() => ({
+    nuevo: () => setAbierto(conCreador ? { modo: 'creador' } : { modo: 'editor' }),
+    editar: (p) => setAbierto({ modo: 'editor', p }),
+    subir: (p) => setAbierto(conCreador ? { modo: 'subir', p } : { modo: 'editor', p }),
+  }), [conCreador]);
+  const cerrar = () => setAbierto(null);
   return (
     <Ctx.Provider value={api}>
       {children}
-      {abierto && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} onCerrar={() => setAbierto(null)} onAviso={onAviso} />}
+      {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
+      {abierto?.modo === 'creador' && <Creador onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor' })} onAviso={onAviso} />}
+      {abierto?.modo === 'subir' && <SubirNivel p={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
     </Ctx.Provider>
   );
 }

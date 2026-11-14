@@ -144,9 +144,14 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
             <div className="fx-px" title={pxSig ? `Siguiente nivel con ${fmtNum(pxSig)} PX` : 'Nivel máximo'}>
               <div><span>PX</span><span>{fmtNum(px)}{pxSig ? ` / ${fmtNum(pxSig)}` : ''}</span></div>
               <div className="fx-px-barra"><div style={{ width: `${progreso * 100}%` }} /></div>
-              {!!pxSig && px >= pxSig && usa(estado, 'automatizacion') && (
-                <button type="button" className="fx-subir" title="Abre la ficha para subir de nivel" onClick={() => editorPj.editar(p)}>
+              {!!pxSig && px >= pxSig && usa(estado, 'automatizacion') ? (
+                <button type="button" className="fx-subir" title="Subir de nivel" onClick={() => editorPj.subir(p)}>
                   <IconoLinea d={LINEA.estrella} size={13} />¡Puede subir a nivel {nivel + 1}!
+                </button>
+              ) : nivel < 20 && usa(estado, 'creador') && (
+                // Las mesas que suben por hitos, sin PX, también suben desde aquí
+                <button type="button" className="fx-subir sutil" title="Subir de nivel con el compendio" onClick={() => editorPj.subir(p)}>
+                  <IconoLinea d={LINEA.estrella} size={13} />Subir de nivel
                 </button>
               )}
             </div>

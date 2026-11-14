@@ -12,6 +12,8 @@ import { aplicarSalvacionMuerte, cdConcentracion, fijarSalvacionesMuerte, prepar
 import { cambiarEstiloDados, crearTirada, esTirada, estiloDe, forzarModo, QUIEN_DM, total, type EstiloDados, type Tirada } from '../domain/dados';
 import { esperarTirada, propias } from '../dados/espera';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
+import { crearPersonajeGuiado, type Borrador } from '../domain/creador';
+import { subirNivel, type Catalogo, type DecisionesNivel } from '../domain/progresion';
 import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from '../domain/conjuros';
 import { aplicarDanoConjuro, aplicarLanzamiento, bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, prepararRasgo, type EleccionRasgo } from '../domain/rasgosAuto';
@@ -65,6 +67,15 @@ type SinEstado<T> = T extends { estado: Estado } ? Omit<T, 'estado'> : T;
 export const avisarPermiso = (motivo: string) => window.dispatchEvent(new CustomEvent<string>('cofre:aviso', { detail: motivo }));
 
 /** Pone al día lo guardado con un modelo anterior y da ficha de biblioteca a los objetos que no la tengan. */
+/**
+ * Una tanda de ids decidida una vez: cada llamada a la función que devuelve empieza la misma secuencia, para que
+ * repetir un cambio sobre el último estado (sincronización) no cree rasgos con ids distintos.
+ */
+function idsFijos(): () => () => string {
+  const lote: string[] = [];
+  return () => { let i = 0; return () => (lote[i] ??= nuevoId('h'), lote[i++]); };
+}
+
 const migrarGuardado = (e: Estado) => sincronizarBiblioteca(repararContenedores(migrar(e)));
 
 /** Si un cambio ya no vale (lanza un error), el estado se queda como estaba. */
@@ -247,6 +258,10 @@ interface Cofre {
   // ── Compendio ──
   /** Añade una ficha del compendio a un personaje. Devuelve el motivo si no se puede. */
   anadirCompendio: (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => string | null;
+  /** Crea un personaje con el asistente guiado (creador.ts). Devuelve su id, o el motivo si no se puede. */
+  crearPersonajeGuiado: (b: Borrador, cat: Catalogo) => { ok: true; id: string } | { ok: false; motivo: string };
+  /** Sube un nivel en esa clase del compendio con lo elegido (progresion.ts). Devuelve el motivo si no se puede. */
+  subirNivel: (personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => string | null;
   /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
   lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) => string | null;
   prepararConjuro: (personajeId: string, habilidadId: string, si: boolean) => void;
@@ -942,6 +957,28 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, quien, cambiar, sinPermiso]);
 
+  const crearGuiado = useCallback((b: Borrador, cat: Catalogo) => {
+    const sin = sinPermiso({});
+    if (sin) return { ok: false as const, motivo: sin };
+    // Los ids se deciden una vez: cada repetición del cambio vuelve a sacar la misma tanda
+    const id = nuevoId('pj');
+    const lote = idsFijos();
+    const op = (e: Estado) => crearPersonajeGuiado(e, b, cat, { id, ids: lote(), actor: quien });
+    try { op(estado); } catch (err) { return { ok: false as const, motivo: (err as Error).message }; }
+    cambiar(op);
+    return { ok: true as const, id };
+  }, [estado, quien, cambiar, sinPermiso]);
+
+  const subir = useCallback((personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => {
+    const sin = sinPermiso({ personajeId });
+    if (sin) return sin;
+    const lote = idsFijos();
+    const op = (e: Estado) => subirNivel(e, personajeId, cat, claseId, d, lote());
+    try { op(estado); } catch (err) { return (err as Error).message; }
+    cambiar(op);
+    return null;
+  }, [estado, cambiar, sinPermiso]);
+
   const lanzar = useCallback((personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) => {
     const sin = sinPermiso({ personajeId });
     if (sin) return sin;
@@ -1052,13 +1089,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       registrarEncuentro: encuentro, tiradas, lanzarDados, cambiarEstiloDados: estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, confirmarImpacto: impacto, vaciarRegistro: vaciarReg,
       guardarHabilidad: guardarHab, borrarHabilidad: borrarHab, colocarHabilidad: colocarHab, usarHabilidad: usarHab,
-      anadirCompendio: anadirComp, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      anadirCompendio: anadirComp, crearPersonajeGuiado: crearGuiado, subirNivel: subir, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
     [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
-      registroLocal, escribir, tirarYAnotar, impacto, vaciarReg, guardarHab, borrarHab, colocarHab, usarHab, anadirComp, lanzar, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
+      registroLocal, escribir, tirarYAnotar, impacto, vaciarReg, guardarHab, borrarHab, colocarHab, usarHab, anadirComp, crearGuiado, subir, lanzar, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

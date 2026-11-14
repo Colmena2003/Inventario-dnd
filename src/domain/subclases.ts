@@ -9,7 +9,7 @@ import type { Edicion } from './ediciones';
 import { DESCRIPCION_MAX } from './registro';
 import type { HabilidadPj, Personaje } from './tipos';
 
-const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** La clase del compendio que corresponde a la del personaje («Maga» es Mago), en la edición de la party. */
 export function claseDelCompendio(clases: EntradaClase[], nombre: string, edicion: Edicion): EntradaClase | undefined {

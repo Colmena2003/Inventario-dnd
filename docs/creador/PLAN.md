@@ -1,0 +1,204 @@
+# Creador de personajes por pestañas + subida de nivel — PLAN DE TRABAJO (para el agente)
+
+> Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
+> Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
+
+## 0. ESTADO (actualizar siempre)
+
+| Fase | Qué | Estado |
+|---|---|---|
+| F1 | Dominio `progresion.ts` (qué da cada nivel + aplicarlo) + tests | HECHO (progresion.test.ts) |
+| F2 | Dominio `creador.ts` (borrador, validación, construir) + tests | HECHO (mismo test, 7 casos; suite 481 verde) |
+| F3 | Store: `crearPersonajeGuiado`, `subirNivel` en `cofre.tsx` | HECHO (`idsFijos()` da ids repetibles) |
+| F4 | UI asistente por pestañas (`src/ui/creador/`) + `creador.css` | HECHO (Creador.tsx, piezasCreador.tsx) |
+| F5 | UI subida de nivel (`SubirNivel.tsx`) + enganche en Individual/Editor | HECHO (`useEditorPersonaje().subir(p)`; botón sutil siempre visible) |
+| F6 | Herramienta de campaña `creador` + novedades + verificación en navegador sin nube | HECHO (novedad 2026-11-14f; probado en dev-sin-nube: guerrero 2014 creado y subido a 3 con Champion) |
+| F7 | Equipo inicial estructurado (importador 5etools) | pendiente (posterior) |
+| F8 | Crear a nivel N, multiclase con requisitos, retroceder nivel | pendiente (posterior) |
+
+Última sesión: 2026-11-14 (F1–F6 hechas, nada commiteado). Siguiente: F7 (equipo estructurado) o F8.
+Pendientes menores vistos al probar: (a) la tirada de PV de la subida usa Math.random local, no la bandeja 3D
+(`lanzarDados`); (b) rasgos de clase con «Fighting Style» quedan como texto además de la opción elegida; (c) no
+hay tests de UI. `subirNivel` ya sube pvActual lo mismo que el máximo de la hoja (CON de raza incluida).
+Histórico — antes de F4 el paso era: F4, crear `src/ui/creador/Creador.tsx` + pasos; la API real es
+`creador.ts` (`Borrador`, `PASOS`, `pendientes`, `elegidoDe`, `vistaPrevia`, `habilidadesDeClase`, `habilidadesDeOrigen`,
+`ESTANDAR`, `costePuntos`, `PUNTOS_COMPRA`, `baseDeMetodo`) y `progresion.ts` (`catalogoDe`, `gananciaDeNivel`,
+`faltaEnNivel`, `esDeDotes`, `fichaDeOpcion`, `clasesParaSubir`). Store: `crearPersonajeGuiado(b, cat)`, `subirNivel(pjId, cat, claseId, d)`.
+Nota: `subclases.ts` exporta ahora `slug`.
+
+## 1. Objetivo
+
+Sustituir el alta manual (`EditorPersonaje.tsx`, que se queda como «edición avanzada») por un asistente tipo
+ficha 2024 de Roll20: pestañas Clase → Origen (trasfondo + especie/raza) → Características → Conjuros → Equipo →
+Resumen, todo leído del compendio (5etools) y de la edición de la party. Y un menú «Subir de nivel» que usa el
+mismo motor: PV, rasgos nuevos, subclase, mejora/dote, opciones de clase, conjuros.
+
+Principio: **un solo motor** (`progresion.ts`). Crear = personaje base + `aplicarNivel(…, 1)`. Subir = `aplicarNivel(…, n+1)`.
+
+## 2. Hechos verificados del código (no volver a buscarlos)
+
+- Stack: React 18 + Vite + vitest. Dominio puro en `src/domain/*.ts` (funciones `(Estado, …) => Estado`), store en
+  `src/store/cofre.tsx` (`cambiar(op)` repite la op sobre el último estado: las ops deben ser **puras y repetibles**;
+  los ids se generan FUERA con `nuevoId('h')` de `reglas.ts`).
+- `Personaje` (`tipos.ts:290`): `clases: {clase, nivel, subclase?, subclaseId?}[]`, `fue…car` = puntuaciones BASE,
+  `pvMax` = base **con la CON base ya incluida**; `hoja.ts` solo suma `(mod.con_total − mod(p.con)) × nivel`. ⇒ las
+  mejoras de característica deben ir como `Modificador {objetivo:'car:x', valor, hasta:20}` dentro de un rasgo
+  (`HabilidadPj.modificadores`), NO tocando `p.con`; así los PV retroactivos salen solos.
+- `competencias: {salvaciones, habilidades, pericia}` en el personaje; `hoja.ts` además deduce salvaciones de
+  `datosClase(p.clases[0].clase)` (catalogo.ts, por regex del nombre en español) y lee `compHab`/`compSalv`/`pericia`
+  de los modificadores de sus rasgos.
+- Compendio: `cargarCompendio()` (`src/data/compendio/index.ts`, lazy, cacheado) → `EntradaCompendio[]`.
+  Tipos en `domain/compendio.ts`. Cuentas: clases 13+13, razas 136/51, trasfondos 96/70, dotes 106/197,
+  opciones 151/66, conjuros 521/444, objetos 254/243 (2014/2024). Texto en inglés, etiquetas en español.
+- `EntradaClase`: `nombre` (español, el que usa la ficha), `ingles`, `dadoGolpe`, `salvaciones`,
+  `competencias.habilidades {elige, de[]}` (de vacío = todas), `nivelSubclase` (2014: brujo/clérigo/hechicero 1,
+  druida/mago 2, resto 3; 2024: todos 3), `rasgos: RasgoClase[] {nombre, nivel, descripcion, deSubclase?, mejora?}`,
+  `subclases[] {id, nombre, corto, fuente, rasgos[], elecciones?, conjuros?}`,
+  `elecciones: EleccionClase[] {nombre, tipo[], porNivel{nivel: totalAcumulado}, opciones: OpcionClase[]}`,
+  `conjuros {caracteristica, progresion, trucos?[20], preparados?[20], conocidos?[20]}`, `equipo?: string[]` (solo 2014,
+  texto inglés «(a) x or (b) y»; **2024 no tiene equipo** → F7), `multiclase?` (solo 2014, texto «FUE 13 o DES 13»).
+  - `tipo` de elección: `dote:FS`, `dote:FS:R`, `dote:EB` ⇒ las opciones son DOTES (buscar `EntradaDote` por nombre+versión);
+    `EI`, `MM`, `PB`, `AI`, `FS:F`… ⇒ `EntradaOpcion` (buscar por nombre+versión). Si no aparece: rasgo de texto con `OpcionClase`.
+  - Niveles de mejora: 4,8,12,16,19 (guerrero +6,14; pícaro +10). En 2024 el 19 es «Epic Boon» (elección `dote:EB`), ojo a no duplicar con `mejora`.
+  - `conjuros`: 2024 todas con `preparados`; 2014: bardo/brujo/hechicero/explorador con `conocidos`, mago/clérigo/druida/paladín/artífice sin nada (preparan: `preparadosMax` en `conjuros.ts`; mago: libro 6 + 2/nivel).
+- `EntradaRaza`: `padre?`, `velocidad`, `tamano`, `modificadores`, `eleccion?` (reparto), `eligeHabilidades?`. 2014 PHB: las
+  razas con subraza solo existen como subraza (no hay «Elf» suelto); 2024: linajes como entradas separadas («Elf (Drow Lineage)»).
+  Conjuros de raza: solo nota de texto («Conjuros: X. Añádelos desde el compendio»).
+- `EntradaTrasfondo`: `habilidades[]`, `eligeHabilidades?`, `modificadores`, `herramientas?`, `idiomas?`,
+  2024: `eleccion {opciones:3 car, puntos:3, maxCada:2}` y `dote {nombre, id?}` (3 de 70 sin id).
+- `EntradaDote`: `tipoDote` (2024: Origen/General/Estilo de combate/Don épico/Dracomarca; 2014 sin tipo), `prerrequisito?` (texto),
+  `eleccion?`, `eligeHabilidades?`, `repetible?`. Mejora de característica: `dote:ability-improvement` (2014) y
+  `dote:ability-score-improvement-2024`.
+- `EntradaConjuro.clases`: nombres en español (`Mago`, `Clérigo`…) = `EntradaClase.nombre`.
+- Reutilizar: `rasgoDeEntrada(x, id, eleccion)` (compendio.ts:440) convierte dote/raza/trasfondo/opción/conjuro en `HabilidadPj`
+  (lanza Error si falta el reparto); `anadirEntrada` para objetos (crea objeto + biblioteca + contenido de packs);
+  `conSubclase`/`rasgosQueFaltan`/`idRasgoSubclase` (subclases.ts); `ajustarUsosPorNivel` (rasgosAuto.ts: reconoce por
+  nombre inglés «second wind», «rage», «lay on hands», «bardic inspiration», «channel divinity», «sneak attack», «ki/focus points», «sorcery points/font of magic» y pone usos);
+  `espaciosMax`/`pacto`/`preparadosMax` (conjuros.ts); `edicionDe` (ediciones.ts); `usa(e,'…')` (herramientas.ts);
+  `pxSiguienteNivel` (reglas.ts); `validarPersonaje`/`guardarPersonaje` (personajes.ts).
+- UI reutilizable: `.velo` + `section.panel.editor` (editor.css; 1920×1080 fijo), `Campo`, `Numero`, `Seccion`
+  (EditorObjeto.tsx), `Esquinas`, `Icono` (piezas.tsx), `UI` (iconos.ts), `useEscape` (Dialogos.tsx),
+  `Emblema` de clase (CompendioClases.tsx), `Dibujo` (compendioPiezas.tsx), `EtiquetaEdicion` (Edicion.tsx),
+  `IconoAccion.tsx` para acción/adicional/reacción. Entrada actual: `EditorPersonajeProvider` (App.tsx:218) con
+  `useEditorPersonaje().nuevo()/editar(p)`; lo llaman Grupal.tsx:75, Individual.tsx:125 (botón `.fx-subir` línea ~148), Marco.tsx:202.
+- Reglas del proyecto (memoria): estética medieval (tokens `--fx-*` de ficha.css, placas de esquina cortada, números en
+  Alegreya, Cinzel solo títulos); distancias en pies; toda pantalla/sistema nuevo = herramienta opcional en
+  `HERRAMIENTAS` + `ASPECTO` en ui/Herramientas.tsx; cada cambio visible = entrada arriba en `src/ui/novedades.ts`
+  (id fecha, hoy va por `2026-11-14e` → siguiente `2026-11-14f`); iconos de acción siempre `IconoAccion`.
+- Pruebas en navegador: SOLO con `preview_start {name:'dev-sin-nube'}` (puerto 5174, ya está en `.claude/launch.json`).
+  Nunca clicar en `dev` (campaña real). Campañas locales en `localStorage` `cofre:local:<id>`.
+- Git: hay cambios sin commitear ajenos a esto (auditoría de reglas en domain/*). No commitear salvo que lo pidan.
+
+## 3. Arquitectura
+
+```
+src/domain/progresion.ts   motor: gananciaDeNivel(), aplicarNivel(), planSubida(), subirNivel()
+src/domain/creador.ts      Borrador, métodos de características, pendientes(), construirPersonaje(), crearPersonajeGuiado()
+src/domain/*.test.ts       vitest con los JSON reales (como subclases.test.ts)
+src/store/cofre.tsx        crearPersonajeGuiado(b) y subirNivel(pjId, decisiones): generan ids fuera y llaman al dominio
+src/ui/creador/Creador.tsx        marco: cabecera, pestañas con estado (completa/pendiente), pie Anterior/Siguiente/Crear, panel resumen
+src/ui/creador/PasoClase.tsx      rejilla de clases (emblema), detalle: dado, salvaciones, habilidades a elegir, rasgos nivel 1, elecciones nivel 1, subclase si nivel 1
+src/ui/creador/PasoOrigen.tsx     trasfondo (reparto 2024, dote de origen) + especie/raza (agrupada por padre), habilidades a elegir
+src/ui/creador/PasoCaracteristicas.tsx  estándar / compra por puntos / manual; muestra base + bonos = total y mod
+src/ui/creador/PasoConjuros.tsx   trucos y conjuros de la lista de la clase, con contador y filtro por nivel/escuela
+src/ui/creador/PasoEquipo.tsx     líneas del manual con (a)/(b), añadir del compendio, oro inicial
+src/ui/creador/PasoResumen.tsx    hoja resultante (hoja()) + lista de pendientes; botón Crear
+src/ui/creador/piezasCreador.tsx  Tarjeta elegible, ElegirN (chips con contador), Reparto de puntos, ListaCompendio con buscador
+src/ui/creador/SubirNivel.tsx     diálogo de subida (pasos condicionales según Ganancia)
+src/styles/creador.css
+```
+
+### 3.1 `progresion.ts`
+
+```ts
+interface Catalogo { clases: EntradaClase[]; dotes: EntradaDote[]; opciones: EntradaOpcion[]; conjuros: EntradaConjuro[]; razas; trasfondos; objetos }
+catalogoDe(lista: EntradaCompendio[], edicion): Catalogo        // filtra por versión
+interface EleccionDote { doteId: string; reparto?; habilidades? }
+interface Ganancia {                // lo que da el nivel `nivel` de esa clase
+  nivel: number; pvDado: number; pvFijo: number;               // fijo = dado/2+1 (nivel 1 de personaje: dado entero)
+  rasgos: RasgoClase[];                                        // sin deSubclase ni mejora
+  eligeSubclase: boolean; subclases: SubclaseCompendio[];
+  rasgosSubclase: RasgoClase[];                                // si ya tiene subclase
+  mejora: boolean;                                             // elige dote (ASI incluida)
+  elecciones: { eleccion: EleccionClase; nuevas: number; deSubclase?: boolean }[];   // porNivel(n) − porNivel(n−1)
+  conjuros: { trucos: number; conjuros: number; nivelMax: number; modo: 'preparados'|'conocidos'|'libro'|'lista' } | null;  // cuántos NUEVOS
+}
+interface DecisionesNivel {
+  pv?: number;                         // tirada; sin él, fijo
+  subclaseId?: string;
+  mejora?: EleccionDote;
+  elecciones?: Record<string /*nombre elección*/, { nombre: string; dote?: EleccionDote }[]>;
+  conjuros?: string[];                 // ids del compendio
+  habilidades?: Habilidad[];           // solo nivel 1 de la primera clase
+}
+gananciaDeNivel(cat, clase, nivel, p?: Personaje): Ganancia
+faltaEnNivel(g: Ganancia, d: DecisionesNivel, cat): string[]          // mensajes en español; vacío = completo
+aplicarNivel(p, cat, clase, nivel, d, ids: () => string, opciones?: {primerNivelPj?: boolean}): Personaje   // puro
+```
+Ids de origen (para no duplicar y poder deshacer): rasgo de clase `clase:<slug-ingles>-<ed>:<slug-nombre>` (usar el `id` de la
+entrada + `:` + slug); subclase: `idRasgoSubclase`; opción elegida: `compendioId` de la opción/dote; mejora:
+el rasgo se llama «Mejora de característica (nivel N)» o el nombre de la dote.
+`aplicarNivel` NO sube `p.clases[i].nivel` más de uno; busca la clase por `claseDelCompendio`; si no está, la añade (multiclase).
+PV: `pvMax += pv ?? pvFijo` + `modificador(p.con)`; `pvActual += lo mismo`.
+
+### 3.2 `creador.ts`
+
+```ts
+type Metodo = 'estandar' | 'puntos' | 'manual';
+interface Borrador {
+  nombre: string; color: string; imagenUrl?: string;
+  claseId?: string; nivel1: DecisionesNivel;
+  razaId?: string; raza?: Eleccion;
+  trasfondoId?: string; trasfondo?: Eleccion; doteOrigen?: Eleccion;    // 2024: dote del trasfondo
+  metodo: Metodo; base: Record<Caracteristica, number>;
+  equipo: { compendioId: string; cantidad: number }[]; monedasPo?: number;
+}
+borradorVacio(e): Borrador
+ESTANDAR = [15,14,13,12,10,8]; costePuntos(v) (8→0 … 13→5, 14→7, 15→9), PUNTOS = 27
+type Paso = 'clase'|'origen'|'caracteristicas'|'conjuros'|'equipo'|'resumen'
+pendientes(b, cat, edicion): Record<Paso, string[]>
+construirPersonaje(e, b, cat, ids): { personaje: Personaje; objetos: EntradaObjeto[] }   // lanza Error con el primer pendiente
+crearPersonajeGuiado(e, b, cat, { id, ids, actor }): Estado      // añade personaje (id fijado fuera) + anadirEntrada de cada objeto + ajustarUsosPorNivel
+```
+Orden de construcción: `personajeVacio` → nombre/color → base → clase (clases:[{clase: nombre, nivel: 0}]) → raza
+(`rasgoDeEntrada`, fija raza/velocidad/tamaño) → trasfondo (+ dote de origen 2024 si `dote.id`) → `aplicarNivel(…,1)` →
+`competencias.salvaciones = clase.salvaciones`, `competencias.habilidades = nivel1.habilidades` → `pvActual = hoja().pvMax.total`.
+Habilidades duplicadas entre clase/raza/trasfondo: `pendientes` avisa (no bloquea en 2014: «elige otra»; sí bloquea repetir dentro de la misma lista).
+
+### 3.3 UI
+
+- `Creador.tsx`: `section.panel.editor.creador` a pantalla casi completa. Columna izquierda: pestañas verticales tipo
+  marcapáginas (placa de esquina cortada, sello ✓ dorado si completa, punto ámbar con nº de pendientes). Centro: paso.
+  Derecha (380px): «Así queda la hoja» en vivo (usar `construirPersonaje` en try/catch con versión tolerante
+  `vistaPrevia(b)` que ignora pendientes).
+- Borrador en `useState` + guardado en `sessionStorage` (`cofre:creador:<campaña>`) para no perderlo al cerrar; botón «Empezar de cero».
+- Pie: «Anterior», «Siguiente», y «Crear personaje» solo activo sin pendientes (title con el primero).
+- Entrada: `useEditorPersonaje().nuevo()` abre el Creador si `usa(estado,'creador')`; dentro, enlace «Crear a mano» → editor antiguo.
+- Subida: botón «Subir de nivel» en la cabecera de Individual (siempre, no solo con PX; con PX suficientes va destacado)
+  y en EditorPersonaje. Diálogo con pasos solo si hay algo que decidir: Clase (si multiclase o varias) → PV (fijo / tirar con
+  la bandeja `lanzarDados` / a mano) → Subclase → Mejora o dote → Opciones → Conjuros → Resumen «Ganas: …».
+
+## 4. Fases detalladas (criterio de hecho)
+
+- **F1** `progresion.ts` + `progresion.test.ts`: guerrero 2024 nivel 1 da Fighting Style(elección ×1)/Second Wind/Weapon Mastery; nivel 3
+  pide subclase; nivel 4 mejora; brujo 2014 nivel 2 da 2 invocaciones; mago 2024 nivel 1: 3 trucos + 4 conjuros nivelMax 1;
+  aplicarNivel dos veces no duplica rasgos; PV fijo correcto; mejora +2 CON sube pvMax de la hoja por nivel.
+- **F2** `creador.ts` + test: construir guerrero humano 2014 y maga elfa 2024 completos; pendientes por paso; compra por puntos.
+- **F3** store: firmas `crearPersonajeGuiado(b: Borrador): string | null`, `subirNivel(pjId, claseId, d: DecisionesNivel): string | null`
+  (permiso con `sinPermiso`, catálogo con `cargarCompendio()` ya resuelto → pasar el `Catalogo` como argumento desde la UI).
+- **F4** UI creador. `npm run build` limpio (tsc estricto) + prueba en `dev-sin-nube`.
+- **F5** UI subida.
+- **F6** `HERRAMIENTAS` += `creador` (grupo personajes, porDefecto true) + `ASPECTO`; `novedades.ts` `2026-11-14f`; captura de prueba.
+- **F7** importador: `scripts/5etools/clases.ts` exportar `equipoInicial` estructurado (5etools `startingEquipment.defaultData`,
+  también 2024) → `PasoEquipo` con opciones A/B que crean objetos de verdad. Datos crudos en `fuentes/5etools/` (gitignored; comprobar que existe).
+- **F8** crear a nivel N (encadenar `aplicarNivel` dentro del asistente), requisitos de multiclase (parsear `multiclase`),
+  competencias reducidas al multiclasear, «bajar de nivel» (quitar por compendioId), conjuros de raza/subclase siempre preparados,
+  sustituir rasgos que escalan («Extra Attack (2)» reemplaza a «Extra Attack»), idiomas y herramientas como datos (hoy son notas).
+
+## 5. Huecos de datos conocidos (decidir al llegar, no bloquear)
+
+- Equipo 2024 ausente; equipo 2014 solo texto → v1: mostrar texto + añadir del compendio a mano + oro.
+- Idiomas/herramientas/competencia con armas y armaduras: no hay modelo en `Personaje` → v1: van en el texto del rasgo «Competencias de clase».
+- Prerrequisitos de dotes: texto libre → v1: se muestran, no se validan.
+- Rasgos de clase repetidos por escalado → v1: se añaden todos.
+- Razas 2014 con subraza: agrupar en la UI por `padre`.
