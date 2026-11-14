@@ -64,6 +64,8 @@ export interface EntradaConjuro extends BaseEntrada {
   conjuro: DatosConjuro;
   coste: string;
   alcance?: string;
+  /** Como en el manual: «Instantánea», «Hasta 1 minuto» (la concentración va aparte, en `conjuro.concentracion`). */
+  duracionTexto?: string;
   /** En español: «Mago», «Hechicero». */
   clases: string[];
   mecanica: MecanicaHabilidad;

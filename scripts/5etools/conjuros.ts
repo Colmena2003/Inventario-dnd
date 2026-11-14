@@ -80,6 +80,29 @@ export function duracionDe(d: DuracionCruda[]): Duracion | undefined {
   return undefined;
 }
 
+const UNIDAD_DUR: Record<string, [string, string]> = { ...UNIDAD, day: ['día', 'días'] };
+const FIN: Record<string, string> = { dispel: 'se disipe', trigger: 'se active' };
+
+/** La duración como la pone el manual, en español: «Instantánea», «Hasta 1 minuto», «Hasta que se disipe». */
+export function duracionTextoDe(d: DuracionCruda[]): string {
+  const una = (x: DuracionCruda & { ends?: string[]; duration?: { upTo?: boolean } }): string => {
+    if (x.type === 'instant') return 'Instantánea';
+    if (x.type === 'special') return 'Especial';
+    if (x.type === 'permanent') {
+      const fines = (x.ends ?? []).map((e) => FIN[e] ?? e);
+      return fines.length ? `Hasta que ${fines.join(' o ')}` : 'Permanente';
+    }
+    if (x.type === 'timed' && x.duration) {
+      const n = x.duration.amount;
+      const u = UNIDAD_DUR[x.duration.type]?.[n === 1 ? 0 : 1] ?? x.duration.type;
+      return `${x.duration.upTo || x.concentration ? 'Hasta ' : ''}${n} ${u}`;
+    }
+    return 'Especial';
+  };
+  const partes = [...new Set(d.map(una))];
+  return partes.map((p, i) => (i ? p.charAt(0).toLowerCase() + p.slice(1) : p)).join(' o ');
+}
+
 /** Las clases que lo tienen en su lista (y en las listas ampliadas del Tasha's), de la misma edición si las hay. */
 export function clasesDe(lista: ListaConjuro | undefined, edicion: Edicion, edicionDe: (src: string) => Edicion | null): string[] {
   if (!lista) return [];
@@ -259,6 +282,7 @@ export function conjuroDe5e(x: Con, ctx: Contexto): EntradaConjuro {
     ...(ctx.previo?.iconoUrl ? { iconoUrl: ctx.previo.iconoUrl } : {}), ...(ctx.previo?.iconoArchivo ? { iconoArchivo: ctx.previo.iconoArchivo } : {}),
     coste: costeDe(x.time as Tiempo[], nivel),
     ...(alcance ? { alcance } : {}),
+    duracionTexto: duracionTextoDe(dur),
     clases: clasesDe(ctx.listas[x.source.toLowerCase()]?.[x.name.toLowerCase()], x.edicion, ctx.edicionDe),
     conjuro, mecanica,
     ...(finales.length ? { tiradas: finales } : {}),

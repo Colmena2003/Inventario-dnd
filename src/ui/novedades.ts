@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-14d',
+    titulo: 'Compendio: cabecera de conjuro como en el manual',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Todos los conjuros enseñan ahora su duración (Instantánea, 1 hora, Hasta 1 minuto, Hasta que se disipe…), justo debajo del nombre y antes del texto.' },
+      { tipo: 'cambio', texto: 'Debajo del nombre va un recuadro con cuatro casillas iguales: tiempo de lanzamiento, alcance, componentes y duración, con el material debajo. Y dos sellos que se encienden en dorado si el conjuro es de concentración o se puede lanzar como ritual (apagados si no).' },
+    ],
+  },
+  {
     id: '2026-11-14c',
     titulo: 'Compendio: opciones de clase para añadir a la ficha',
     cambios: [
