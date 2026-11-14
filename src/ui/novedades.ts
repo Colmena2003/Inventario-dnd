@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-14',
+    titulo: 'Compendio: iconos propios para los conjuros',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Los conjuros que no tenían icono estrenan uno propio, dibujado a pincel luminoso sobre negro: 355 nuevos, con lo que ya son 370. Valen para las dos ediciones.' },
+    ],
+  },
+  {
     id: '2026-11-10',
     titulo: 'Iconos para Concentración, Ensangrentado y Sorprendido',
     cambios: [
