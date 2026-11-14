@@ -1,8 +1,6 @@
 // Iconos de línea de la columna izquierda de «Individual» (viewBox 24×24), los del diseño de esa ficha.
 // Son de Lucide (lucide.dev, licencia ISC). El resto de la app sigue con los de game-icons.net (iconos.ts).
 
-import type { IdCondicion } from '../domain/condiciones';
-
 export const LINEA = {
   alerta: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01',
   biohazard: 'M14 11.9a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M6.7 3.4c-.9 2.5 0 5.2 2.2 6.7C6.5 9 3.7 9.6 2 11.6 M8.9 10.1l1.4.8 M17.3 3.4c.9 2.5 0 5.2-2.2 6.7 2.4-1.2 5.2-.6 6.9 1.5 M15.1 10.1l-1.4.8 M16.7 20.8c-2.6-.4-4.6-2.6-4.7-5.3-.2 2.6-2.1 4.8-4.7 5.2 M12 13.9v1.6 M13.5 5.4c-1-.2-2-.2-3 0 M17 16.4c.7-.7 1.2-1.6 1.5-2.5 M5.5 13.9c.3.9.8 1.8 1.5 2.5',
@@ -44,12 +42,6 @@ export function IconoLinea({ d, size = 14, className = '' }: { d: string; size?:
     </svg>
   );
 }
-
-export const ICONO_CONDICION: Record<IdCondicion, string> = {
-  agarrado: LINEA.enlace, apresado: LINEA.candado, asustado: LINEA.fantasma, aturdido: LINEA.estrella, cegado: LINEA.cerrarOjo,
-  derribado: LINEA.caer, ensordecido: LINEA.sinSonido, envenenado: LINEA.biohazard, hechizado: LINEA.corazon, incapacitado: LINEA.bloqueo,
-  inconsciente: LINEA.luna, invisible: LINEA.ojoTachado, paralizado: LINEA.escudoAlerta, petrificado: LINEA.montana,
-};
 
 /** Icono y color de la etiqueta de una resistencia, según el tipo de daño que nombre su texto. */
 const TIPOS_DANO_FICHA: [RegExp, string, string][] = [

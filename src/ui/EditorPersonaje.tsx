@@ -9,6 +9,7 @@ import { edicionDe } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
 import { CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
 import { AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION } from '../domain/condiciones';
+import { IconoCondicion } from './IconoCondicion';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
@@ -328,8 +329,8 @@ function Defensas({ p, cambiar }: Sec) {
           {IDS_CONDICION.map((id) => {
             const on = conocidas.some((c) => condicionDe(c) === id);
             return (
-              <button key={id} type="button" role="checkbox" aria-checked={on} className={`chip ${on ? 'on' : ''}`} onClick={() => cambiar({ condiciones: alternarCondicion(p, id) })}>
-                {defCondicion(id).nombre}
+              <button key={id} type="button" role="checkbox" aria-checked={on} className={`chip chip-cond ${on ? 'on' : ''}`} onClick={() => cambiar({ condiciones: alternarCondicion(p, id) })}>
+                <IconoCondicion id={id} />{defCondicion(id).nombre}
               </button>
             );
           })}

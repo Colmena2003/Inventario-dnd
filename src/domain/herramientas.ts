@@ -40,7 +40,7 @@ export const HERRAMIENTAS: DefHerramienta[] = [
   },
   {
     id: 'compendio', grupo: 'personajes', porDefecto: true, nombre: 'Compendio',
-    lema: 'Conjuros, dotes, razas, trasfondos, clases y sus opciones, armas y armaduras listos para añadir',
+    lema: 'Conjuros, dotes, razas, trasfondos, clases y sus opciones, objetos y condiciones listos para añadir',
     incluye: ['Fichas de Baldur\'s Gate 3 con filtros por edición, categoría y clase', 'Dotes y razas que cambian la hoja', 'Conjuros que gastan espacios y magia del pacto'],
     sinElla: 'Desaparece la pestaña Compendio. Lo que ya se haya añadido a las fichas se queda.',
   },

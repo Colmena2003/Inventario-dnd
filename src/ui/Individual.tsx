@@ -28,7 +28,9 @@ import { BotonMenu } from './Menu';
 import { useEditor } from './editorCtx';
 import { useEditorPersonaje } from './EditorPersonaje';
 import { UI, type ClaveIcono } from './iconos';
-import { ICONO_CONDICION, iconoDano, IconoLinea, LINEA } from './iconosFicha';
+import { iconoDano, IconoLinea, LINEA } from './iconosFicha';
+import { IconoCondicion } from './IconoCondicion';
+import { ChipCondicion } from './PopCondicion';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas';
@@ -256,19 +258,12 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
         )}
         {nivel > 0 && (
           <AyudaAgotamiento nivel={nivel} edicion={h.edicion} className="fx-chip fx-cond">
-            <IconoLinea d={LINEA.alerta} className="fx-chip-ic" />Agotamiento {nivel}{c.inmunes.some((x) => x.startsWith('Agotamiento')) ? ' (inmune)' : ''}
+            <IconoCondicion id="agotamiento" tam={26} className="fx-chip-ic" />Agotamiento {nivel}{c.inmunes.some((x) => x.startsWith('Agotamiento')) ? ' (inmune)' : ''}
           </AyudaAgotamiento>
         )}
-        {IDS_CONDICION.filter((id) => tieneDnd.has(id)).map((id) => {
-          const inmune = !c.activas.includes(id);
-          const nombre = defCondicion(id).nombre;
-          return (
-            <span key={id} className={`fx-chip fx-cond ${inmune ? 'inmune' : ''}`} title={inmune ? `${nombre}: no le afecta (inmune)` : regla(id)}>
-              <IconoLinea d={ICONO_CONDICION[id]} className="fx-chip-ic" /><span className="fx-cond-n">{nombre}{inmune ? ' (inmune)' : ''}</span>
-              <button type="button" className="fx-chip-btn" aria-label={`Quitar ${nombre}`} onClick={() => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })}><IconoLinea d={LINEA.cruz} size={12} /></button>
-            </span>
-          );
-        })}
+        {IDS_CONDICION.filter((id) => tieneDnd.has(id)).map((id) => (
+          <ChipCondicion key={id} id={id} edicion={h.edicion} inmune={!c.activas.includes(id)} onQuitar={() => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })} />
+        ))}
         {otras.map((x) => {
           const mala = CONDICION_MALA.test(x);
           return (
@@ -292,9 +287,9 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
             {IDS_CONDICION.map((id) => (
               <button
                 key={id} type="button" role="checkbox" aria-checked={tieneDnd.has(id)} title={regla(id)}
-                className={`chip ${tieneDnd.has(id) ? 'on' : ''}`} onClick={() => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })}
+                className={`chip chip-cond ${tieneDnd.has(id) ? 'on' : ''}`} onClick={() => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })}
               >
-                {defCondicion(id).nombre}
+                <IconoCondicion id={id} />{defCondicion(id).nombre}
               </button>
             ))}
           </div>

@@ -1,4 +1,4 @@
-// Sube al bucket los iconos cortados por cortar-hoja.ts (fuentes/iconos/cortados/) y apunta su URL en
+// Sube al bucket los iconos cortados por cortar.ts con el tipo conjuros (fuentes/iconos/cortados/) y apunta su URL en
 // scripts/iconos/propios.json, que el importador (scripts/importar-5etools.ts) usa para los conjuros de las dos
 // ediciones. Cada archivo lleva un trozo de su hash en el nombre: rehacer un icono sube uno nuevo en vez de chocar
 // con el anterior (el bucket no deja sobrescribir).

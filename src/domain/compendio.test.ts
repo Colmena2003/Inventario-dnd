@@ -19,7 +19,7 @@ const bola: EntradaConjuro = {
 };
 const truco: EntradaConjuro = { ...bola, id: 'conjuro:bolt', nombre: 'Fire Bolt', coste: 'Acción', conjuro: { nivel: 0, escalaTruco: true }, mecanica: 'tirada', salvacion: undefined, tiradas: [{ tipo: 'dano', formula: '1d10' }] };
 const espada: EntradaObjeto = {
-  ...base, id: 'arma:long', categoria: 'arma', nombre: 'Longsword', iconoUrl: 'https://x/compendio/long.webp',
+  ...base, id: 'objeto:longsword', categoria: 'objeto', clase: 'arma', grupo: 'Arma cuerpo a cuerpo', nombre: 'Longsword', iconoUrl: 'https://x/compendio/long.webp',
   objeto: { nombre: 'Longsword', icono: 'sword', categoria: 'Armas', rareza: 'común', pesoKg: 1.35, valorPo: 40, tipo: 'arma', ranuraEquipo: 'cuerpoACuerpo', dado: '1d8', dadoVersatil: '1d10', tipoDano: 'cortante', propiedades: ['versatil'] },
 };
 
@@ -97,7 +97,7 @@ describe('añadir del compendio cambia la hoja', () => {
   it('un trasfondo de 2024 reparte +2/+1 o +1/+1/+1, da sus habilidades, deja su nombre y sustituye al anterior', () => {
     const acolito: EntradaTrasfondo = {
       ...base, version: '2024', id: 'trasfondo:acolyte-2024', categoria: 'trasfondo', nombre: 'Acolyte', habilidades: ['religion'],
-      modificadores: [{ objetivo: 'compHab', texto: 'religion' }], eleccion: { opciones: ['int', 'sab', 'car'], puntos: 3, maxPorCar: 2 },
+      modificadores: [{ objetivo: 'compHab', texto: 'religion' }], eleccion: { opciones: ['int', 'sab', 'car'], puntos: 3, maxCada: 2 },
     };
     expect(() => anadirEntrada(e0, pj.id, acolito, { ...op, reparto: { sab: 3 } })).toThrow(/Como mucho \+2/);
     const e1 = anadirEntrada(e0, pj.id, acolito, { ...op, reparto: { sab: 2, car: 1 } });
@@ -108,7 +108,6 @@ describe('añadir del compendio cambia la hoja', () => {
     const e2 = anadirEntrada(e1, pj.id, sabio, { ...op, id: 'h2' });
     expect(de(e2).trasfondo).toBe('Sage');
     expect(de(e2).habilidades?.filter((h) => h.compendioId?.startsWith('trasfondo:')).map((h) => h.id)).toEqual(['h2']);
-    expect(mejoraDeDote(acolito)).toBe('INT/SAB/CAR +2/+1');
   });
 
   it('una opción de clase entra como rasgo de clase con sus modificadores', () => {

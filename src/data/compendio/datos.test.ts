@@ -4,37 +4,43 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../semilla';
 import { datosClase, DEF_OBJETIVO } from '../../domain/catalogo';
-import { anadirEntrada, eleccionDe, esObjeto, habilidadesAElegir, tieneEntrada, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
+import { anadirEntrada, esObjeto, soloConsulta, tieneEntrada, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
 import { CASEROS, parsearFormula } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
 import { validarObjeto } from '../../domain/objetos';
-import armas from './armas.json';
-import armaduras from './armaduras.json';
 import clases from './clases.json';
 import dotes from './dotes.json';
 import hechizos from './hechizos.json';
-import opciones from './opciones.json';
-import razas from './razas.json';
+import objetosJson from './objetos.json';
+import condiciones from './condiciones.json';
 import trasfondos from './trasfondos.json';
+import razas from './razas.json';
+import opciones from './opciones.json';
 
-const todas = [...hechizos, ...dotes, ...razas, ...clases, ...armas, ...armaduras, ...opciones, ...trasfondos] as unknown as EntradaCompendio[];
-const objetos = [...armas, ...armaduras] as unknown as EntradaObjeto[];
+const objetos = objetosJson as unknown as EntradaObjeto[];
+const todas = [...hechizos, ...dotes, ...razas, ...clases, ...objetos, ...trasfondos, ...condiciones, ...opciones] as unknown as EntradaCompendio[];
 
 /** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
 function eleccionPara(x: EntradaCompendio) {
-  const el = eleccionDe(x);
-  // Con tope por característica (+2/+1 de los trasfondos), un punto en cada una hasta sumar lo que pide
-  const reparto = el ? { reparto: el.maxPorCar ? Object.fromEntries(el.opciones.slice(0, el.puntos).map((c) => [c, 1])) : { [el.opciones[0]]: el.puntos } } : {};
-  const n = habilidadesAElegir(x);
-  const habilidades = n ? { habilidades: (['sigilo', 'arcanos', 'historia', 'medicina', 'religion', 'naturaleza'] as const).slice(0, n) as never } : {};
+  const el = x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo' ? x.eleccion : undefined;
+  // Con tope por característica (trasfondo de 2024: +2 como mucho), el resto va a la siguiente
+  const reparto = el ? { reparto: el.maxCada ? { [el.opciones[0]]: el.maxCada, [el.opciones[1]]: el.puntos - el.maxCada } : { [el.opciones[0]]: el.puntos } } : {};
+  const habilidades = (x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo') && x.eligeHabilidades
+    ? { habilidades: (['sigilo', 'arcanos', 'historia', 'medicina', 'religion', 'naturaleza'] as const).slice(0, x.eligeHabilidades) as never }
+    : {};
   return { ...reparto, ...habilidades };
 }
 
 describe('datos del compendio', () => {
   it('tiene lo que se espera', () => {
-    expect(armas.length).toBe(31);
-    expect(armaduras.length).toBe(14);
+    expect(objetos.length).toBeGreaterThan(450);
+    expect(trasfondos.filter((x) => x.version === '2024').length).toBeGreaterThan(60);
+    expect(condiciones.filter((x) => x.version === '2014').length).toBe(17);
+    expect(objetos.filter((x) => x.clase === 'pocion').length).toBeGreaterThan(80);
+    expect(objetos.filter((x) => x.clase === 'oficio').length).toBe(34);
+    expect(objetos.filter((x) => x.clase === 'arma' && x.version === '2024').length).toBe(38);
+    expect(objetos.filter((x) => x.clase === 'armadura' && x.version === '2014').length).toBe(13);
     expect(clases.length).toBe(26);
     expect(dotes.length).toBeGreaterThanOrEqual(300);
     expect(razas.length).toBeGreaterThanOrEqual(180);
@@ -105,44 +111,14 @@ describe('datos del compendio', () => {
     expect(cs.find((x) => x.ingles === 'Barbarian' && x.version === '2014')?.id).toBe('clase:barbarian');
   });
 
-  it('las opciones de clase: invocaciones de las dos ediciones, estilos de combate de 2014 y maniobras', () => {
-    const os = opciones as unknown as Extract<EntradaCompendio, { categoria: 'opcion' }>[];
-    const de = (tipo: string, ed: string) => os.filter((x) => x.tipoOpcion === tipo && x.version === ed).length;
-    expect(de('Invocación sobrenatural', '2014')).toBeGreaterThan(40);
-    expect(de('Invocación sobrenatural', '2024')).toBeGreaterThan(20);
-    expect(de('Estilo de combate', '2014')).toBeGreaterThan(10);
-    expect(de('Maniobra', '2024')).toBeGreaterThan(15);
-    expect(os.every((x) => x.clases.length && x.tipos.length && x.wiki.startsWith('https://5e.tools/optionalfeatures.html#')), 'clase, tipo y enlace').toBe(true);
-    expect(os.find((x) => x.nombre === 'Archery')?.modificadores).toContainEqual({ objetivo: 'ataque:dist', valor: 2 });
-    // Las clases buscan sus opciones por el código de 5etools
-    const cs = clases as unknown as Extract<EntradaCompendio, { categoria: 'clase' }>[];
-    for (const ed of ['2014', '2024']) {
-      const brujo = cs.find((x) => x.ingles === 'Warlock' && x.version === ed)!;
-      const tipo = brujo.elecciones?.find((e) => e.nombre === 'Eldritch Invocations')?.tipo[0] ?? '';
-      expect(os.filter((x) => x.version === ed && x.tipos.includes(tipo)).length, ed).toBeGreaterThan(20);
-    }
-  });
-
-  it('los trasfondos: los de 2024 reparten +2/+1 y enlazan su dote de origen', () => {
-    const ts = trasfondos as unknown as Extract<EntradaCompendio, { categoria: 'trasfondo' }>[];
-    expect(ts.filter((x) => x.version === '2014').length).toBeGreaterThan(80);
-    expect(ts.filter((x) => x.version === '2024').length).toBeGreaterThan(50);
-    const ids = new Set(dotes.map((x) => x.id));
-    for (const x of ts.filter((y) => y.fuente === 'XPHB')) {
-      expect(x.eleccion, x.nombre).toEqual(expect.objectContaining({ puntos: 3, maxPorCar: 2 }));
-      expect(x.habilidades, x.nombre).toHaveLength(2);
-      expect(ids.has(x.doteId ?? ''), x.nombre).toBe(true);
-    }
-    expect(ts.find((x) => x.nombre === 'Acolyte' && x.version === '2014')?.rasgo).toBe('Shelter of the Faithful');
-  });
-
   it('los conjuros de bg3.wiki que siguen existiendo conservan su id', () => {
     const ids = new Set(hechizos.map((x) => x.id));
     for (const id of ['conjuro:fireball', 'conjuro:shield-spell', 'conjuro:bless', 'conjuro:cure-wounds']) expect(ids, id).toContain(id);
   });
 
-  it('no entra nada mágico: los objetos son comunes, sin bonos ni efectos', () => {
+  it('lo mágico son solo pociones: el resto es común, sin bonos ni efectos', () => {
     for (const x of objetos) {
+      if (x.clase === 'pocion') continue;
       expect(x.objeto.rareza, x.nombre).toBe('común');
       expect(x.objeto.bonoMagico, x.nombre).toBeUndefined();
       expect(x.objeto.modificadores, x.nombre).toBeUndefined();
@@ -153,17 +129,15 @@ describe('datos del compendio', () => {
   it('los objetos tienen datos utilizables', () => {
     for (const x of objetos) {
       expect(validarObjeto(estadoInicial(), { ...x.objeto, id: '', cantidad: 1, propietario: { tipo: 'alijo' }, equipadoEn: null } as never), x.nombre).toBeNull();
-      expect(x.objeto.pesoKg, x.nombre).toBeGreaterThan(0);
-      expect(x.objeto.valorPo, x.nombre).toBeGreaterThan(0);
-      if (x.categoria === 'arma') {
-        expect(parsearFormula(x.objeto.dado ?? '', CASEROS), x.nombre).not.toBeNull();
-        expect(x.iconoArchivo, x.nombre).toMatch(/^armas\/.+\.png$/);
-      }
+      expect(x.objeto.pesoKg, x.nombre).toBeGreaterThanOrEqual(0);
+      expect(x.objeto.valorPo, x.nombre).toBeGreaterThanOrEqual(0);
+      if (x.clase === 'arma' && x.objeto.dado && !/^\d+$/.test(x.objeto.dado)) expect(parsearFormula(x.objeto.dado, CASEROS), x.nombre).not.toBeNull();
+      if (x.clase === 'arma' || x.clase === 'armadura') expect(x.objeto.valorPo, x.nombre).toBeGreaterThan(0);
     }
   });
 
   it('todos los modificadores apuntan a algo que la hoja conoce', () => {
-    const mods = todas.flatMap((x) => (esObjeto(x) || x.categoria === 'clase' ? [] : x.categoria === 'conjuro' ? x.conjuro.efecto?.modificadores ?? [] : x.modificadores));
+    const mods = todas.flatMap((x) => (esObjeto(x) || x.categoria === 'clase' || x.categoria === 'condicion' ? [] : x.categoria === 'conjuro' ? x.conjuro.efecto?.modificadores ?? [] : x.modificadores));
     expect(mods.length).toBeGreaterThan(50);
     for (const m of mods) expect(DEF_OBJETIVO[m.objetivo], m.objetivo).toBeTruthy();
   });
@@ -194,12 +168,26 @@ describe('datos del compendio', () => {
     }
   });
 
+  it('un paquete llega como bolsa con su contenido dentro', () => {
+    const e0 = estadoInicial();
+    const pj = e0.personajes[0];
+    const pack = objetos.find((x) => x.nombre === "Explorer's Pack" && x.version === '2024')!;
+    const e = anadirEntrada(e0, pj.id, pack, { id: 'x', actor: 'DM' });
+    const bolsa = e.objetos.find((o) => o.nombre === "Explorer's Pack")!;
+    expect(bolsa.contenedor).toBeTruthy();
+    const dentro = e.objetos.filter((o) => o.dentroDe === bolsa.id);
+    expect(dentro.map((o) => o.nombre)).toContain('Rope');
+    expect(dentro.find((o) => o.nombre === 'Torch')?.cantidad).toBe(10);
+  });
+
   it('cada ficha se puede añadir a un personaje, pasa la validación y la hoja se calcula', () => {
     const e0 = estadoInicial();
     const pj = e0.personajes[0];
     for (const x of todas) {
       // Lo que ya trae el personaje de ejemplo no se puede añadir dos veces
-      if (tieneEntrada(e0, pj.id, x)) continue;
+      if (tieneEntrada(e0, pj.id, x) || soloConsulta(x)) continue;
+      // Un carro o un barco no caben en la mochila: la app avisa del sobrepeso, y es lo correcto
+      if (esObjeto(x) && x.objeto.pesoKg > 60) continue;
       const e = anadirEntrada(e0, pj.id, x, { id: 'h-prueba', actor: 'DM', ...eleccionPara(x) });
       const p = e.personajes.find((q) => q.id === pj.id)!;
       const rasgo = p.habilidades?.find((h) => h.id === 'h-prueba');

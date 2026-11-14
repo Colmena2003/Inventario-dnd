@@ -8,14 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
-    id: '2026-11-14',
-    titulo: 'Compendio: iconos propios para los conjuros',
+    id: '2026-11-14c',
+    titulo: 'Compendio: opciones de clase para añadir a la ficha',
     cambios: [
-      { tipo: 'nuevo', texto: 'Los conjuros que no tenían icono estrenan uno propio, dibujado a pincel luminoso sobre negro: 355 nuevos, con lo que ya son 370. Valen para las dos ediciones.' },
+      { tipo: 'nuevo', texto: 'Nuevo apartado Opciones de clase con lo que se elige dentro de cada clase: invocaciones sobrenaturales, dones del pacto, metamagia, maniobras, disparos arcanos, runas, infusiones, disciplinas elementales y los estilos de combate de 2014 (los de 2024 son dotes y están en Dotes). Se filtran por tipo, clase y edición, enseñan su prerrequisito y se añaden a la ficha como un rasgo de clase.' },
+      { tipo: 'nuevo', texto: 'Algunas cambian la hoja solas, como Archery (+2 a los ataques a distancia), Devil\'s Sight (visión en la oscuridad de 120 pies) o Eldritch Mind (ventaja para mantener la concentración); el resto deja una nota con lo que hace.' },
     ],
   },
   {
-    id: '2026-11-09',
+    id: '2026-11-14b',
     titulo: 'Crea tu campaña e invita con su código',
     cambios: [
       { tipo: 'nuevo', texto: 'Cualquiera puede crear una campaña desde la pantalla de inicio y entra en ella como DM. Antes solo podía quien ya era DM en otra.' },
@@ -25,13 +26,64 @@ export const NOVEDADES: Novedad[] = [
     ],
   },
   {
-    id: '2026-11-08',
-    titulo: 'Compendio: trasfondos y opciones de clase',
+    id: '2026-11-14',
+    titulo: 'Compendio: iconos propios para los conjuros',
     cambios: [
-      { tipo: 'nuevo', texto: 'Nueva categoría Opciones de clase con lo que se elige dentro de cada clase: invocaciones sobrenaturales del brujo (2014 y 2024), dones del pacto, metamagia, maniobras, disparos arcanos, runas, infusiones del artífice, disciplinas elementales y los estilos de combate de 2014 (los de 2024 son dotes y están en Dotes). Se filtran por tipo, clase y edición, y enseñan su prerrequisito.' },
-      { tipo: 'nuevo', texto: 'Nueva categoría Trasfondos, con los 96 de 2014 y los 70 de 2024. Al añadirlo, la ficha gana sus competencias en habilidades y deja escrito el trasfondo; si ya tenía uno del compendio, lo sustituye.' },
-      { tipo: 'nuevo', texto: 'Los trasfondos de 2024 piden repartir su mejora entre sus tres características: +2 a una y +1 a otra, o +1 a las tres. También dicen qué dote de origen dan, para añadirla desde Dotes.' },
-      { tipo: 'nuevo', texto: 'Algunas opciones cambian la hoja solas, como Archery (+2 a los ataques a distancia), Devil\'s Sight (visión en la oscuridad de 120 pies) o Eldritch Mind (ventaja para mantener la concentración); el resto deja una nota con lo que hace.' },
+      { tipo: 'nuevo', texto: 'Los conjuros que no tenían icono estrenan uno propio, dibujado a pincel luminoso sobre negro: 355 nuevos, con lo que ya son 370. Valen para las dos ediciones.' },
+    ],
+  },
+  {
+    id: '2026-11-10',
+    titulo: 'Iconos para Concentración, Ensangrentado y Sorprendido',
+    cambios: [
+      { tipo: 'cambio', texto: 'En el compendio de condiciones, los estados Concentración, Ensangrentado y Sorprendido estrenan su propio icono, como el resto de condiciones.' },
+    ],
+  },
+  {
+    id: '2026-11-09e',
+    titulo: 'Condiciones: ventana al pulsarlas',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En la ficha, al pulsar una condición se abre una ventanita con su icono en grande y lo que hace con las reglas de vuestra edición. Se cierra al pulsar fuera, con Escape o volviendo a pulsarla.' },
+      { tipo: 'cambio', texto: 'Los iconos de las condiciones y del agotamiento se ven más grandes en las etiquetas de la ficha.' },
+      { tipo: 'cambio', texto: 'El compendio de condiciones usa los mismos iconos en la lista, la ficha y la portada. Concentración, Sorprendido y Ensangrentado, que no son condiciones, siguen con el icono del apartado.' },
+    ],
+  },
+  {
+    id: '2026-11-09d',
+    titulo: 'Iconos para las condiciones',
+    cambios: [
+      { tipo: 'cambio', texto: 'Cada condición de D&D y el agotamiento tienen su propio icono ilustrado y de color. Salen en las etiquetas de la ficha y en la lista para ponerlas o quitarlas, donde las que no están puestas aparecen apagadas.' },
+      { tipo: 'cambio', texto: 'La esquina del retrato enseña los iconos del agotamiento (con su nivel) y de las condiciones en lugar de solo cuántas hay. Caben tres; si hay más, el último dice cuántas faltan («+2») y al pasar el ratón salen todas.' },
+    ],
+  },
+  {
+    id: '2026-11-09c',
+    titulo: 'Trasfondos y condiciones en el compendio',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Trasfondos: 166, de 2014 y 2024, con sus habilidades, herramientas e idiomas y, en los de 2024, las tres características que mejora y su dote de origen. Al añadirlo pasa a ser el trasfondo del personaje, con sus competencias, y te deja repartir los 3 puntos (+2 y +1, o +1 a cada una).' },
+      { tipo: 'nuevo', texto: 'Condiciones: las 15 del manual en las dos ediciones (Cegado, Derribado, Invisible…), con su nombre en español y su texto. También los estados Concentración, Sorprendido y, en 2024, Ensangrentado. Las condiciones se pueden poner a un personaje desde aquí; el agotamiento y los estados son de consulta.' },
+    ],
+  },
+  {
+    id: '2026-11-09b',
+    titulo: 'Las clases, nivel a nivel y con todas sus opciones',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En el compendio, Clases pregunta primero con qué reglas juegas (2014 o 2024) y enseña sus clases en cartas, con su dado de golpe, característica principal y salvaciones. Volver deshace cada paso.' },
+      { tipo: 'nuevo', texto: 'Una clase se abre a pantalla completa. A la izquierda, su resumen: datos, competencias, habilidades, lo que se elige por el camino, el equipo inicial y el botón de añadirla. A la derecha, los niveles del 1 al 20, cada uno con su competencia, lo que sube en la tabla y sus rasgos, que se despliegan al pulsarlos. Una columna de números lleva a cada nivel.' },
+      { tipo: 'nuevo', texto: 'Lo que se elige (estilo de combate, invocaciones, metamagia, dones de pacto, infusiones, dones épicos) tiene su botón en el nivel en que toca. Abre una ventana con todas las opciones de esa edición, su nivel mínimo y su prerrequisito, un buscador y el filtro «hasta nivel». Cada opción despliega su texto al pulsarla.' },
+      { tipo: 'nuevo', texto: 'Las subclases tienen su pestaña, con la lista a un lado y los rasgos de la elegida por nivel al otro. También traen lo suyo que se elige: las maniobras del Battle Master, los disparos del Arcane Archer, las runas del Rune Knight y las disciplinas del monje de los Cuatro Elementos.' },
+    ],
+  },
+  {
+    id: '2026-11-09',
+    titulo: 'Compendio nuevo: portada, filtros y objetos',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El compendio abre con una portada: una carta grande por apartado (Clases, Razas, Dotes, Conjuros y Objetos), un buscador que busca en todo a la vez y lo que tengas fijado. Al pulsar una carta se abre ese apartado, y «Volver» te devuelve a la portada.' },
+      { tipo: 'nuevo', texto: 'Dentro de cada apartado, la lista ocupa la izquierda y la ficha elegida la derecha, más ancha. Sobre la lista, una barra de filtros rápidos: la edición y lo más usado de cada apartado (la categoría de un objeto, el nivel de un conjuro, el tipo de dote), de un clic.' },
+      { tipo: 'nuevo', texto: '«Más filtros» despliega un panel sobre la lista, que se sigue viendo y cambia mientras marcas. Los números van en medallas y las categorías en losetas con su icono. Cada opción dice cuántas fichas quedarían con ella, y las que dejarían la lista vacía se apagan.' },
+      { tipo: 'nuevo', texto: 'Objetos sustituye a Armas y Armaduras, con cinco categorías: Armas, Armaduras, Equipo, Kits de oficio (albañil, joyero, herrero…) y Pociones. Entran todas las pociones de las guías del DM, también las mágicas, con su rareza; las de curación traen su tirada.' },
+      { tipo: 'nuevo', texto: 'Los paquetes de equipo (de explorador, de sacerdote…) se añaden como una bolsa con todo su contenido dentro. La mochila, el saco, el cofre o el carcaj llegan ya como bolsas vacías.' },
+      { tipo: 'cambio', texto: 'Las armas y armaduras usan ahora los precios, pesos y propiedades del manual en lugar de los de Baldur’s Gate 3. Se añaden las que faltaban (cerbatana, dardo, honda, látigo, red, lanza de caballería) y, en 2024, la maestría de cada arma con su regla.' },
     ],
   },
   {

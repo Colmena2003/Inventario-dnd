@@ -1,85 +1,94 @@
-// Un trasfondo de 5etools (backgrounds.json) → una entrada del compendio. De los datos salen las habilidades (fijas o
-// a elegir), herramientas, idiomas y conjuros, como en una dote; los de 2024 añaden la mejora de característica
-// (+2/+1 o +1/+1/+1 entre las tres que marca) y su dote de origen, que se enlaza con la del compendio. El rasgo de
-// los de 2014 y el equipo quedan en el texto: la mesa los aplica.
+// Trasfondos y condiciones de 5etools → entradas del compendio.
+// - Un trasfondo trae sus competencias en habilidades y herramientas, sus idiomas y, en 2024, las tres
+//   características entre las que se reparte la mejora y la dote de origen que da (enlazada a su ficha).
+// - Una condición (Cegado, Derribado…) o un estado (Concentración, Sorprendido…) es texto de reglas; las condiciones
+//   de la app se pueden poner a un personaje desde su ficha.
 
-import type { EntradaTrasfondo } from '../../src/domain/compendio';
+import type { EntradaCondicion, EntradaTrasfondo } from '../../src/domain/compendio';
 import { CAR_INGLES } from '../../src/domain/compendioEfectos';
 import type { Caracteristica, Habilidad, Modificador } from '../../src/domain/tipos';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
-import { efectosDe, HABILIDAD_INGLES } from './dotes';
+import { HABILIDAD_INGLES } from './dotes';
 import { aTexto, limpiar } from './texto';
 
-const titulo = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/(?<=.)\b(Of|The|A|An|And|To|In|On)\b/g, (m) => m.toLowerCase());
+const cap = (s: string) => s.replace(/(^|[\s(-])\p{L}/gu, (m) => m.toUpperCase());
 
-/** «magic initiate; cleric|xphb» → nombre «Magic Initiate (Cleric)», dote «magic initiate» de «xphb». */
-export function doteDeTrasfondo(feats: Record<string, unknown>[] | undefined): { nombre: string; dote?: string; fuente?: string } | undefined {
-  const f = feats?.[0];
-  if (!f) return undefined;
-  const clave = Object.keys(f)[0];
-  if (clave === 'anyFromCategory') return { nombre: 'Una dote de origen a elegir' };
-  const [nombre, fuente] = clave.split('|');
-  const [base, variante] = nombre.split(';').map((s) => s.trim());
-  return { nombre: titulo(base.toLowerCase()) + (variante ? ` (${titulo(variante)})` : ''), dote: base.toLowerCase(), fuente: (fuente ?? 'phb').toLowerCase() };
-}
+const IDIOMA_ES: Record<string, string> = { anyStandard: 'estándar a elegir', any: 'cualquiera a elegir', anyExotic: 'exótico a elegir' };
+const HERRAMIENTA_ES: Record<string, string> = {
+  anyGamingSet: 'un juego a elegir', anyArtisansTool: 'unas herramientas de artesano a elegir', anyMusicalInstrument: 'un instrumento a elegir', any: 'una a elegir',
+};
 
-/** Las características entre las que reparte un trasfondo de 2024. */
-function mejoraDe(x: Con): Caracteristica[] | undefined {
-  const a = (x.ability as { choose?: { weighted?: { from: string[] } } }[] | undefined)?.[0]?.choose?.weighted?.from;
-  return a?.map((k) => CAR_INGLES[k]).filter(Boolean);
-}
-
-/** Idiomas que los datos de la dote no cubren: fijos («Dwarvish») o a elegir de una lista. */
-function idiomasExtra(x: Con): Modificador[] {
-  const out: Modificador[] = [];
-  for (const l of (x.languageProficiencies as Record<string, unknown>[] | undefined) ?? []) {
-    const fijos = Object.entries(l).filter(([k, v]) => v === true && !k.startsWith('any')).map(([k]) => titulo(k));
-    if (fijos.length) out.push({ objetivo: 'nota', texto: `Idioma: ${fijos.join(', ')}` });
-    const c = l.choose as { from?: string[]; count?: number } | undefined;
-    if (c) {
-      const n = c.count ?? 1;
-      out.push({ objetivo: 'nota', texto: `${n} ${n === 1 ? 'idioma' : 'idiomas'} a elegir${c.from?.length ? ` entre ${c.from.map(titulo).join(', ')}` : ''}` });
+/** «Insight, Religion»; los «elige N» van aparte. */
+function habilidadesDe(x: Con): { fijas: Habilidad[]; elige: number } {
+  const fijas: Habilidad[] = [];
+  let elige = 0;
+  for (const s of (x.skillProficiencies as Record<string, unknown>[] | undefined) ?? []) {
+    for (const [k, v] of Object.entries(s)) {
+      if (v === true && HABILIDAD_INGLES[k]) fijas.push(HABILIDAD_INGLES[k]);
+      if (k === 'any' && typeof v === 'number') elige += v;
+      if (k === 'choose') elige += (v as { count?: number }).count ?? 1;
     }
   }
-  return out;
+  return { fijas, elige };
 }
 
-export interface ContextoTrasfondo {
-  nombreFuente: (src: string) => string;
-  /** El id de una dote del compendio por su nombre y libro, los dos en minúsculas. */
-  idDote: (nombre: string, fuente: string) => string | undefined;
+const listaDe = (l: unknown, nombres: Record<string, string>): string[] => ((l as Record<string, unknown>[] | undefined) ?? []).flatMap((o) => Object.entries(o).map(([k, v]) => {
+  if (k === 'choose') return `uno de: ${((v as { from?: string[] }).from ?? []).join(', ')}`;
+  if (typeof v === 'number') return `${v > 1 ? `${v} ` : ''}${nombres[k] ?? k}`;
+  return cap(nombres[k] ?? k);
+}));
+
+/** Las tres características de 2024 (la primera opción de `ability`). */
+function caracteristicasDe(x: Con): Caracteristica[] {
+  const a = (x.ability as { choose?: { weighted?: { from: string[] } } }[] | undefined)?.[0];
+  return (a?.choose?.weighted?.from ?? []).map((c) => CAR_INGLES[c]).filter(Boolean);
 }
 
-export function trasfondoDe5e(x: Con, ctx: ContextoTrasfondo): EntradaTrasfondo {
-  // La mejora de característica de 2024 va aparte (`eleccion`): la de las dotes no sabe de repartos ponderados
-  const { ability: _a, feats: _f, ...resto } = x;
-  const e = efectosDe(resto as Con);
-  const habilidades = Object.entries(((x.skillProficiencies as Record<string, unknown>[] | undefined) ?? [])[0] ?? {})
-    .filter(([k, v]) => v === true && HABILIDAD_INGLES[k]).map(([k]) => HABILIDAD_INGLES[k]) as Habilidad[];
-  const dote = doteDeTrasfondo(x.feats as Record<string, unknown>[]);
-  const doteId = dote?.dote ? ctx.idDote(dote.dote, dote.fuente!) : undefined;
-  const mejora = mejoraDe(x);
-  const entradas = (x.entries as { name?: string; data?: { isFeature?: boolean } }[] | undefined) ?? [];
-  const rasgo = entradas.find((b) => b && typeof b === 'object' && b.data?.isFeature)?.name;
-  const modificadores: Modificador[] = [
-    ...e.modificadores, ...idiomasExtra(x),
-    ...(dote ? [{ objetivo: 'nota' as const, texto: `Dote de origen: ${dote.nombre}. Añádela desde el compendio` }] : []),
-  ];
-  const otraFuente = x.source === 'XPHB' || x.source === 'PHB' ? '' : `-${x.source.toLowerCase()}`;
+export interface CtxTrasfondo {
+  nombreFuente: (s: string) => string;
+  /** El id de la dote por su nombre en inglés y su edición. */
+  dote: (nombre: string, edicion: string) => string | undefined;
+}
+
+export function trasfondoDe5e(x: Con, ctx: CtxTrasfondo): EntradaTrasfondo {
+  const nombre = String(x.name);
+  const { fijas, elige } = habilidadesDe(x);
+  const herramientas = listaDe(x.toolProficiencies, HERRAMIENTA_ES);
+  const idiomas = listaDe(x.languageProficiencies, IDIOMA_ES);
+  const caracteristicas = caracteristicasDe(x);
+  const claveDote = Object.keys(((x.feats as Record<string, boolean>[] | undefined) ?? [])[0] ?? {})[0];
+  // «magic initiate; cleric|xphb» → «Magic Initiate (Cleric)»
+  const [base, variante] = (claveDote?.split('|')[0] ?? '').split(';').map((s) => s.trim());
+  const dote = claveDote === 'anyFromCategory' ? { nombre: 'Una dote de origen a elegir' } : claveDote ? { nombre: cap(base) + (variante ? ` (${cap(variante)})` : ''), ...(ctx.dote(base, x.edicion) ? { id: ctx.dote(base, x.edicion) } : {}) } : undefined;
+  const modificadores: Modificador[] = fijas.map((h) => ({ objetivo: 'compHab', texto: h }));
+  const otraFuente = ['PHB', 'XPHB'].includes(x.source) ? '' : `-${x.source.toLowerCase()}`;
   return {
-    id: `trasfondo:${slug(x.name)}${x.edicion === '2024' ? '-2024' : ''}${otraFuente}`,
-    version: x.edicion, categoria: 'trasfondo', nombre: x.name,
-    descripcion: aTexto(entradas as never),
-    wiki: `https://5e.tools/backgrounds.html#${encodeURIComponent(x.name.toLowerCase())}_${x.source.toLowerCase()}`,
-    fuente: x.source, libro: ctx.nombreFuente(x.source),
-    // El rasgo, el equipo y la dote los pone la mesa: ningún trasfondo es del todo automático
-    automatizacion: modificadores.length || mejora || e.eligeHabilidades ? 'parcial' : 'texto',
-    habilidades, modificadores,
-    ...(e.eligeHabilidades ? { eligeHabilidades: e.eligeHabilidades } : {}),
-    ...(mejora?.length ? { eleccion: { opciones: mejora, puntos: 3, maxPorCar: 2 } } : {}),
-    ...(dote ? { dote: dote.nombre } : {}),
-    ...(doteId ? { doteId } : {}),
-    ...(rasgo ? { rasgo: limpiar(rasgo.replace(/^Feature:\s*/, '')) } : {}),
+    id: `trasfondo:${slug(nombre)}${x.edicion === '2024' ? '-2024' : ''}${otraFuente}`,
+    version: x.edicion, categoria: 'trasfondo', nombre, descripcion: aTexto(x.entries as never).replace(/:\./g, ':'),
+    wiki: `https://5e.tools/backgrounds.html#${encodeURIComponent(nombre.toLowerCase())}_${x.source.toLowerCase()}`,
+    fuente: x.source, libro: ctx.nombreFuente(x.source), automatizacion: caracteristicas.length || fijas.length ? 'parcial' : 'texto',
+    habilidades: fijas, ...(elige ? { eligeHabilidades: elige } : {}), modificadores,
+    ...(herramientas.length ? { herramientas } : {}), ...(idiomas.length ? { idiomas } : {}),
+    ...(caracteristicas.length ? { eleccion: { opciones: caracteristicas, puntos: 3, maxCada: 2 } } : {}),
+    ...(dote ? { dote } : {}),
+  };
+}
+
+/** Los nombres de la app para las condiciones y estados del manual. */
+const CONDICION_ES: Record<string, string> = {
+  blinded: 'Cegado', charmed: 'Hechizado', deafened: 'Ensordecido', exhaustion: 'Agotamiento', frightened: 'Asustado', grappled: 'Agarrado',
+  incapacitated: 'Incapacitado', invisible: 'Invisible', paralyzed: 'Paralizado', petrified: 'Petrificado', poisoned: 'Envenenado', prone: 'Derribado',
+  restrained: 'Apresado', stunned: 'Aturdido', unconscious: 'Inconsciente', bloodied: 'Ensangrentado', concentration: 'Concentración', surprised: 'Sorprendido',
+};
+
+export function condicionDe5e(x: Con, tipo: 'Condición' | 'Estado', nombreFuente: (s: string) => string): EntradaCondicion {
+  const ingles = String(x.name);
+  const nombre = CONDICION_ES[ingles.toLowerCase()] ?? ingles;
+  return {
+    id: `condicion:${slug(ingles)}${x.edicion === '2024' ? '-2024' : ''}`,
+    version: x.edicion, categoria: 'condicion', nombre, ingles, tipoCondicion: tipo, descripcion: limpiar(aTexto(x.entries as never)),
+    wiki: `https://5e.tools/conditionsdiseases.html#${encodeURIComponent(ingles.toLowerCase())}_${x.source.toLowerCase()}`,
+    fuente: x.source, libro: nombreFuente(x.source), automatizacion: 'texto',
   };
 }
