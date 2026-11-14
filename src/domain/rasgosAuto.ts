@@ -9,11 +9,11 @@
 import { condicionDe } from './condiciones';
 import { espaciosMax, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { crearTirada, estiloDe, parsearFormula, CASEROS, total, type Tirada } from './dados';
-import { edicionDe, type Edicion } from './ediciones';
+import { cambiarEdicion, edicionDe, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { usa } from './herramientas';
-import { cambiarPv } from './personajes';
+import { cambiarPv, estaMuerto } from './personajes';
 import { nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
@@ -223,8 +223,8 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       id: 'imposicion', objetivos: 'aliado', reserva: true, unidad: 'puntos',
       lema: 'Cada punto de la reserva cura 1 PV a quien elijas',
       usos: n ? { max: 5 * n, recarga: 'Descanso largo' } : null,
-      // [5e] En 2014 quitar un veneno es parte del rasgo; en 2024 llega con Toque restaurador (nivel 14)
-      ...(ed === '2014' || n >= 14 ? { costeVeneno: 5 } : {}),
+      // [5e] Quitar Envenenado por 5 puntos es parte del rasgo en las dos ediciones (en 2024 Toque restaurador añade otras condiciones)
+      costeVeneno: 5,
     };
   }
   if (nombre.startsWith('segundo aliento') || nombre.startsWith('second wind')) {
@@ -240,7 +240,8 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
     return {
       id: 'furia', objetivos: 'yo', efecto: furia(n),
       lema: `+${danoFuria(n)} al daño cuerpo a cuerpo, resistencia a golpes físicos y ventaja en Fuerza durante 1 minuto. No se puede mantener concentración.`,
-      usos: { max: usosFuria(n, ed), recarga: 'Descanso largo' },
+      // [5e] En 2024 el descanso corto devuelve un uso
+      usos: { max: usosFuria(n, ed), recarga: ed === '2024' ? CORTO_DEVUELVE_UNO : 'Descanso largo' },
     };
   }
   if (/^(castigo divino|divine smite|castigo del? paladin|paladin'?s smite)/.test(nombre)) {
@@ -403,6 +404,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const hj = hoja(e, objetivo);
   const falta = Math.max(0, hj.pvMax.total - objetivo.pvActual);
   const cura = (!!r.reserva && puntos > 0) || curaDados;
+  if (cura && estaMuerto(objetivo)) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ha muerto: una curación normal no le hace efecto` };
   if (cura && !falta && !quiereVeneno) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ya tiene todos sus PV` };
   if (r.efecto && objetivo.efectos?.some((x) => x.nombre === r.efecto!.nombre)) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ya tiene ${r.efecto.nombre}` };
 
@@ -504,4 +506,10 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
     return { ...h, usosMax: u.max, usos: Math.max(0, Math.min(u.max, (h.usos ?? antes) + u.max - antes)), recarga: u.recarga };
   });
   return cambia ? { ...e, personajes: e.personajes.map((x) => (x.id === p.id ? { ...x, habilidades } : x)) } : e;
+}
+
+/** Cambia la edición y pone al día los usos de todos los personajes (Segundo aliento, Furia… cambian de usos y recarga). */
+export function cambiarEdicionYUsos(e: Estado, edicion: Edicion): Estado {
+  const r = cambiarEdicion(e, edicion);
+  return r.personajes.reduce((acc, p) => ajustarUsosPorNivel(acc, p.id), r);
 }

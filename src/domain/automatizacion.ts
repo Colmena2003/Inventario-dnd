@@ -3,9 +3,11 @@
 // y recibir daño mientras se mantiene un conjuro pide una salvación de concentración. Son funciones puras:
 // `reaccionarPv` se repite igual cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
 
-import { condicionDe } from './condiciones';
-import { crearTirada, criticoDe, estiloDe, total, type Modo, type Tirada } from './dados';
-import type { Edicion } from './ediciones';
+import { condicionDe, reglaDe } from './condiciones';
+import { conDadosDe, modoDeValor } from './ataques';
+import { combinarModos, crearTirada, criticoDe, estiloDe, total, type Tirada } from './dados';
+import { aplicar, valor } from './efectos';
+import { edicionDe, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import { hoja } from './hoja';
 import { cambiarPv } from './personajes';
@@ -30,8 +32,12 @@ const sinMuerte = (p: Personaje): Personaje => { const { muerte: _m, ...resto } 
 export function reaccionarPv(antes: Estado, despues: Estado): Estado {
   if (antes.personajes === despues.personajes || !usa(despues, 'automatizacion')) return despues;
   let r = despues;
+  const ed = edicionDe(despues);
+  // [5e] Quedar incapacitado (paralizado, aturdido, dormido…) acaba con la concentración
+  const incapacitado = (p: Personaje) => p.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica?.incapacitado; });
   for (const p of despues.personajes) {
     const previo = antes.personajes.find((x) => x.id === p.id);
+    if (previo && !incapacitado(previo) && incapacitado(p)) r = terminarConcentracion(r, p.id);
     if (!previo || previo.pvActual === p.pvActual) continue;
     if (previo.pvActual > 0 && p.pvActual === 0) {
       // [5e] Inconsciente pierde la concentración
@@ -105,12 +111,16 @@ export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras:
   if (situacion === 'estable') return { ok: false, motivo: `${quien} está estable: no hace falta tirar` };
   if (situacion === 'muerto') return { ok: false, motivo: `${quien} ha muerto` };
 
-  const cond = hoja(e, p).condiciones;
+  const h = hoja(e, p);
+  const cond = h.condiciones;
+  // Es una salvación: cuentan los bonos a todas las salvaciones (Bendecir, Capa de protección, Aura de protección)
+  const bonos = aplicar(valor(0, ''), h.mods, ['salv:todas']);
   const desv = cond.desvSalv.length > 0;
   const vent = !!p.efectos?.some((ef) => ef.modificadores.some((m) => /ventaja en salvaciones de muerte/i.test(m.texto ?? '')));
-  const modo: Modo | undefined = desv === vent ? undefined : desv ? 'desventaja' : 'ventaja';
+  const modo = combinarModos(vent ? 'ventaja' : undefined, desv ? 'desventaja' : undefined, modoDeValor(bonos));
+  const { seleccion, modificador } = conDadosDe({ d20: modo ? 2 : 1 }, bonos);
   const tirada = crearTirada({
-    quien: p.id, nombre: quien, estilo: estiloDe(p), seleccion: { d20: modo ? 2 : 1 }, modificador: cond.penD20 ? -cond.penD20 : 0,
+    quien: p.id, nombre: quien, estilo: estiloDe(p), seleccion, modificador: bonos.total + modificador - (cond.penD20 ?? 0),
     motivo: 'Salvación de muerte', ...(modo ? { modo } : {}),
   }, generar);
 

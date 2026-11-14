@@ -15,31 +15,34 @@ function tablaFalsa() {
   const escuchas: string[] = [];
   const archivos: { id: string; name: string; created_at: string }[] = [];
   const borrados: string[] = [];
-  const from = () => ({
-    select: (columnas: string) => ({
-      eq: () => ({
-        maybeSingle: async () => {
-          lecturas[columnas] = (lecturas[columnas] ?? 0) + 1;
-          if (fallar) return { data: null, error: { message: 'red' } };
-          if (columnas === 'version') return { data: { version: fila.version }, error: null };
-          bytesBajados += JSON.stringify(fila.estado).length;
-          return { data: columnas === 'estado' ? { estado: fila.estado } : { ...fila }, error: null };
-        },
-      }),
-    }),
-    update: (v: { estado: Estado; version: number }) => ({
-      eq: () => ({
-        eq: (_c: string, version: number) => ({
-          select: async () => {
-            if (fallar) return { data: null, error: { message: 'red' } };
-            if (version !== fila.version) return { data: [], error: null };
-            fila.estado = v.estado; fila.version = v.version; guardados.push(v.estado);
-            return { data: [{ version: v.version }], error: null };
-          },
-        }),
-      }),
-    }),
-  });
+  /** Las funciones por código de supabase/04-funciones-por-codigo.sql. */
+  const existentes = new Set<string>(['ABC']);
+  const borradas: string[] = [];
+  const clientes: unknown[][] = [];
+  const rpc = async (nombre: string, args: Record<string, unknown>) => {
+    if (fallar) return { data: null, error: { message: 'red' } };
+    switch (nombre) {
+      case 'leer_party':
+        // Se cuenta con la misma clave que antes: 'estado, version' = descargas del estado entero
+        lecturas['estado, version'] = (lecturas['estado, version'] ?? 0) + 1;
+        bytesBajados += JSON.stringify(fila.estado).length;
+        return { data: [{ ...fila }], error: null };
+      case 'version_party':
+        lecturas.version = (lecturas.version ?? 0) + 1;
+        return { data: fila.version, error: null };
+      case 'guardar_party':
+        if (args.p_version !== fila.version) return { data: null, error: null };
+        fila.estado = args.p_estado as Estado; fila.version = fila.version + 1; guardados.push(fila.estado);
+        return { data: fila.version, error: null };
+      case 'crear_party':
+        if (existentes.has(args.p_id as string)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
+        return { data: null, error: null };
+      case 'borrar_party':
+        borradas.push(args.p_id as string);
+        return { data: existentes.delete(args.p_id as string), error: null };
+    }
+    return { data: null, error: { message: 'función desconocida' } };
+  };
   const channel = () => {
     const canal: CanalFalso = {
       state: 'joined',
@@ -59,10 +62,10 @@ function tablaFalsa() {
     remove: async (rutas: string[]) => { borrados.push(...rutas); return { error: null }; },
   };
   return {
-    fila, guardados, lecturas, canales, avisos, escuchas, archivos, borrados,
+    fila, guardados, lecturas, existentes, borradas, clientes, canales, avisos, escuchas, archivos, borrados,
     bytesBajados: () => bytesBajados,
     fallar: (si: boolean) => { fallar = si; },
-    cliente: { from, channel, removeChannel: async () => {}, storage: { from: () => almacen } },
+    cliente: { rpc, channel, removeChannel: async () => {}, storage: { from: () => almacen } },
   };
 }
 
@@ -87,7 +90,7 @@ describe('Sala', () => {
     t = tablaFalsa();
     vi.stubEnv('VITE_SUPABASE_URL', 'https://falso.test');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'clave');
-    vi.doMock('@supabase/supabase-js', () => ({ createClient: () => t.cliente }));
+    vi.doMock('@supabase/supabase-js', () => ({ createClient: (...a: unknown[]) => { t.clientes.push(a); return t.cliente; } }));
     vi.stubGlobal('document', { addEventListener: () => {}, removeEventListener: () => {}, visibilityState: 'visible' });
     vi.stubGlobal('window', { addEventListener: (k: string, f: () => void) => { escuchadores[k] = f; }, removeEventListener: () => {} });
   });
@@ -154,6 +157,56 @@ describe('Sala', () => {
     expect(t.guardados).toHaveLength(1);
     s.cerrar();
   }, 10_000);
+
+  describe('acceso por código', () => {
+    it('guardar con conflicto descarga lo nuevo y no pisa (la función devuelve null)', async () => {
+      const s = await abrir();
+      t.fila.version = 9; // otro guardó antes
+      s.aplicar(suma(1));
+      await esperarQue(() => t.fila.version === 10);
+      expect(t.fila.version).toBe(10);
+      expect(t.guardados).toHaveLength(1);
+      s.cerrar();
+    });
+
+    it('crear con un código repetido (23505) prueba con otro', async () => {
+      const { Sala } = await import('./sincro');
+      let intentos = 0;
+      const original = t.cliente.rpc;
+      t.cliente.rpc = async (nombre: string, args: Record<string, unknown>) =>
+        nombre === 'crear_party' && intentos++ < 2 ? { data: null, error: { code: '23505', message: 'duplicate key' } } : original(nombre, args);
+      const s = await Sala.crear(t.fila.estado, () => {}, (e) => e);
+      expect(intentos).toBe(3);
+      expect(s.codigo).toHaveLength(6);
+      s.cerrar();
+    });
+
+    it('crear con otro error lo propaga', async () => {
+      const { Sala } = await import('./sincro');
+      t.fallar(true);
+      await expect(Sala.crear(t.fila.estado, () => {}, (e) => e)).rejects.toMatchObject({ message: 'red' });
+    });
+
+    it('abrir una campaña que no existe da null', async () => {
+      const { Sala } = await import('./sincro');
+      t.cliente.rpc = async () => ({ data: [], error: null });
+      expect(await Sala.abrir('NOEXIS', () => {}, (e) => e)).toBeNull();
+    });
+
+    it('cada party usa un cliente con su código en la cabecera x-party', async () => {
+      const s = await abrir();
+      const opciones = t.clientes.find((a) => (a[2] as { global?: { headers?: Record<string, string> } }).global?.headers?.['x-party'] === 'ABC');
+      expect(opciones).toBeTruthy();
+      s.cerrar();
+    });
+
+    it('borrarParty llama a borrar_party y falla si no borró nada', async () => {
+      const { borrarParty, SIN_PERMISO_BORRAR } = await import('./sincro');
+      await borrarParty('ABC');
+      expect(t.borradas).toEqual(['ABC']);
+      await expect(borrarParty('ABC')).rejects.toThrow(SIN_PERMISO_BORRAR);
+    });
+  });
 
   describe('aviso de versión', () => {
     const descargas = () => t.lecturas['estado, version'] ?? 0;
@@ -314,9 +367,10 @@ describe('Sala', () => {
       const s = await abrir();
       s.aplicar((e) => ({ ...e, retrato: 'en-uso.webp' }) as unknown as Estado);
       await esperarQue(() => t.guardados.length === 1);
+      const antes = t.lecturas['estado, version'];
       t.archivos.push({ id: '1', name: 'en-uso.webp', created_at: vieja });
       await (s as unknown as ConLimpieza).limpiarImagenes();
-      expect(t.lecturas.estado).toBeUndefined();
+      expect(t.lecturas['estado, version']).toBe(antes);
       expect(t.borrados).toEqual([]);
       s.cerrar();
     });
@@ -325,17 +379,19 @@ describe('Sala', () => {
       const s = await abrir();
       t.archivos.push({ id: '1', name: 'de-otro.webp', created_at: vieja }, { id: '2', name: 'sobra.webp', created_at: vieja });
       t.fila.estado = { ...t.fila.estado, retrato: 'de-otro.webp' } as unknown as Estado;
+      const antes = t.lecturas['estado, version'];
       await (s as unknown as ConLimpieza).limpiarImagenes();
-      expect(t.lecturas.estado).toBe(1);
+      expect(t.lecturas['estado, version']).toBe(antes + 1);
       expect(t.borrados).toEqual(['ABC/sobra.webp']);
       s.cerrar();
     });
 
     it('no toca las de menos de una hora', async () => {
       const s = await abrir();
+      const antes = t.lecturas['estado, version'];
       t.archivos.push({ id: '1', name: 'reciente.webp', created_at: new Date().toISOString() });
       await (s as unknown as ConLimpieza).limpiarImagenes();
-      expect(t.lecturas.estado).toBeUndefined();
+      expect(t.lecturas['estado, version']).toBe(antes);
       expect(t.borrados).toEqual([]);
       s.cerrar();
     });

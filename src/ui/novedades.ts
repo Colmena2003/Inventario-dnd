@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-14e',
+    titulo: 'Reglas más fieles al manual',
+    cambios: [
+      { tipo: 'arreglo', texto: 'La visión en la oscuridad que se deduce de la raza (elfos, enanos, tieflings…) sale ahora con 60 pies, no con 18.' },
+      { tipo: 'arreglo', texto: 'Con las reglas de 2024: Imposición de manos deja quitar Envenenado (5 puntos) desde el nivel 1, la Furia recupera un uso con el descanso corto, y la propiedad Pesada da desventaja si la FUE (cuerpo a cuerpo) o la DES (a distancia) es menor de 13, en vez de por el tamaño.' },
+      { tipo: 'arreglo', texto: 'Una curación normal (poción, Curar heridas, Imposición de manos) ya no levanta a un personaje muerto; solo conjuros como Revivir. Quedar incapacitado (paralizado, aturdido…) rompe la concentración, y la salvación de muerte suma los bonos a todas las salvaciones, como los dados de Bendecir.' },
+      { tipo: 'arreglo', texto: 'Cambiar la edición de la campaña pone al día los usos de los rasgos (Segundo aliento, Furia…); la CD de concentración de la nota de un conjuro respeta el tope de 30 de 2024; un daño tirado nunca baja de 0; y una recarga escrita «Nunca» ya no se recupera al amanecer.' },
+    ],
+  },
+  {
     id: '2026-11-14d',
     titulo: 'Compendio: cabecera de conjuro como en el manual',
     cambios: [

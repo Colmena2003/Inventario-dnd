@@ -11,8 +11,10 @@ create table if not exists public.parties (
   creado timestamptz not null default now()
 );
 
--- Sin cuentas (DECISIONES.md §2): cualquiera con la clave pública puede leer, crear y actualizar parties,
--- pero no borrarlas. El código de la party hace de contraseña: no lo publiques.
+-- Sin cuentas (DECISIONES.md §2). OJO: estas políticas abiertas son las de antes: con ellas cualquiera con la
+-- clave pública puede leer, crear y actualizar TODAS las parties. La app ya no las necesita (usa las funciones de
+-- 04-funciones-por-codigo.sql) y 05-cerrar-parties.sql las quita; después de ese, el código de la party hace de
+-- contraseña de verdad: no lo publiques. Lo mismo vale para las políticas de imágenes de más abajo.
 alter table public.parties enable row level security;
 
 drop policy if exists "leer parties" on public.parties;

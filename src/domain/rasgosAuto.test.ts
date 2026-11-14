@@ -8,7 +8,7 @@ import { cambiarEdicion, type Edicion } from './ediciones';
 import { cambiarHerramientas } from './herramientas';
 import { hoja } from './hoja';
 import { cambiarPv } from './personajes';
-import { agotado, ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, recetaDe, type EleccionRasgo } from './rasgosAuto';
+import { agotado, ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, prepararRasgo, recetaDe, type EleccionRasgo } from './rasgosAuto';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 import { aplicarRecarga, concentracionDe, prepararRecarga } from './uso';
 
@@ -580,5 +580,69 @@ describe('salvaciones de muerte', () => {
   it('apagada la herramienta, el daño no cuenta', () => {
     const e = cambiarHerramientas(caido(), { automatizacion: false });
     expect(muerte(recibirDano(e, otro.id, 1))).toBeUndefined();
+  });
+});
+
+describe('arreglos del núcleo de reglas (bloque 1)', () => {
+  const concentrado = (e: Estado) => conPj(e, otro.id, (p) => ({ ...p, condiciones: [], efectos: [{ id: 'c', nombre: 'Bendecir', concentracion: true, modificadores: [], duracion: { tipo: 'indefinida' } }] }));
+  const muerto = (e: Estado) => conPj(e, otro.id, (p) => ({ ...p, pvActual: 0, pvTemporales: undefined, condiciones: ['inconsciente'], muerte: { exitos: 0, fallos: 3 } }));
+
+  it('2024: Imposición de manos quita Envenenado desde el nivel 1', () => {
+    expect(receta(conRasgo('2024', 'Paladín', 3, 'Imposición de manos')).costeVeneno).toBe(5);
+    expect(receta(conRasgo('2014', 'Paladín', 3, 'Imposición de manos')).costeVeneno).toBe(5);
+  });
+
+  it('2024: la Furia recupera un uso con el descanso corto; en 2014, solo con el largo', () => {
+    expect(receta(conRasgo('2024', 'Bárbaro', 3, 'Furia')).usos?.recarga).toBe('Descanso corto (recupera 1)');
+    expect(receta(conRasgo('2014', 'Bárbaro', 3, 'Furia')).usos?.recarga).toBe('Descanso largo');
+  });
+
+  it('cambiar la edición pone al día los usos guardados', () => {
+    const e = conRasgo('2014', 'Guerrero', 5, 'Segundo aliento', { usosMax: 1, usos: 1, recarga: 'Descanso corto' });
+    const e24 = cambiarEdicionYUsos(e, '2024');
+    expect(rasgo(e24)).toMatchObject({ usosMax: 3, usos: 3, recarga: 'Descanso corto (recupera 1)' });
+  });
+
+  it('una curación normal no levanta a un muerto; Revivir (resucita) sí', () => {
+    const e = muerto(base);
+    expect(cambiarPv(e, otro.id, 8).estado).toBe(e);
+    expect(cambiarPv(e, otro.id, 8).despues).toBe(0);
+    const vivo = cambiarPv(e, otro.id, 8, { resucita: true });
+    expect(vivo.despues).toBe(8);
+    expect(estadoMuerte(pj(reaccionarPv(e, vivo.estado), otro.id))).toBe('consciente');
+  });
+
+  it('Imposición de manos no cura a un muerto', () => {
+    const e = muerto(conRasgo('2014', 'Paladín', 5, 'Imposición de manos'));
+    const r = prepararRasgo(e, { ...eleccion({ objetivoId: otro.id, puntos: 5 }) }, {}, () => 1);
+    expect(r.ok).toBe(false);
+  });
+
+  it('quedar incapacitado rompe la concentración', () => {
+    const e = concentrado(base);
+    for (const cond of ['paralizado', 'aturdido', 'incapacitado']) {
+      const despues = conPj(e, otro.id, (p) => ({ ...p, condiciones: [cond] }));
+      expect(concentracionDe(reaccionarPv(e, despues), otro.id)).toBeNull();
+    }
+    // Una condición que no incapacita la deja
+    const asustado = conPj(e, otro.id, (p) => ({ ...p, condiciones: ['asustado'] }));
+    expect(concentracionDe(reaccionarPv(e, asustado), otro.id)).toBe('Bendecir');
+  });
+
+  it('la salvación de muerte suma los bonos a todas las salvaciones', () => {
+    const bonus = (mods: NonNullable<Personaje['efectos']>[number]['modificadores']) => {
+      const e0 = conPj(base, otro.id, (p) => ({ ...p, condiciones: [], efectos: [{ id: 'b', nombre: 'Bono', modificadores: mods, duracion: { tipo: 'indefinida' } }], pvActual: 5, pvTemporales: undefined }));
+      const caido = reaccionarPv(e0, cambiarPv(e0, otro.id, -5).estado);
+      const r = prepararSalvacionMuerte(caido, otro.id, () => 8);
+      if (!r.ok) throw new Error(r.motivo);
+      return r.plan;
+    };
+    // Sin bono, 8 es un fallo; con +2 llega a 10
+    expect(bonus([]).resultado).toBe('fallo');
+    expect(bonus([{ objetivo: 'salv:todas', valor: 2 }]).resultado).toBe('exito');
+    // Bendecir: un d4 más
+    const conDado = bonus([{ objetivo: 'salv:todas', dado: '1d4' }]);
+    expect(conDado.tirada.dados.length).toBe(2);
+    expect(total(conDado.tirada)).toBe(16);
   });
 });

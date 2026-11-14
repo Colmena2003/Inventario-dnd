@@ -14,11 +14,11 @@ import { esperarTirada, propias } from '../dados/espera';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../domain/compendio';
 import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from '../domain/conjuros';
 import { aplicarDanoConjuro, aplicarLanzamiento, bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
-import { ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, type EleccionRasgo } from '../domain/rasgosAuto';
+import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, prepararRasgo, type EleccionRasgo } from '../domain/rasgosAuto';
 import { hoja } from '../domain/hoja';
 import { aplicarDescanso, gastarDadoGolpe, prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../domain/descanso';
 import { cambiarCondiciones as cambiarCondicionesRegla } from '../domain/condiciones';
-import { cambiarEdicion as cambiarEdicionRegla, edicionDe, type Edicion } from '../domain/ediciones';
+import { edicionDe, type Edicion } from '../domain/ediciones';
 import { cambiarHerramientas as cambiarHerramientasRegla, usa, type SeleccionHerramientas } from '../domain/herramientas';
 import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, type QueHacerContenido, repararContenedores, reservarPara,
@@ -699,7 +699,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   const edicion = useCallback((ed: Edicion) => {
     if (rol?.tipo !== 'dm') { const m = 'Solo el DM cambia las reglas de la partida'; avisarPermiso(m); return m; }
-    cambiar((e) => cambiarEdicionRegla(e, ed));
+    cambiar((e) => cambiarEdicionYUsos(e, ed));
     return null;
   }, [rol, cambiar]);
   const monedasCampana = useCallback((activas: ClaveMoneda[]) => {

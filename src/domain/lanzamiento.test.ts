@@ -6,6 +6,7 @@ import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { total } from './dados';
+import { cambiarEdicion } from './ediciones';
 import { opcionesDe } from './conjuros';
 import { guardarHabilidad, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
@@ -392,5 +393,24 @@ describe('estabilizar (Spare the Dying)', () => {
     const otra = lanzar(e1, mago.id, rasgo('Spare the Dying'), { objetivos: [enPie.id] });
     expect(otra.plan.estabilizar).toBeUndefined();
     expect(pj(otra.estado, enPie.id).pvActual).toBe(20);
+  });
+});
+
+describe('daño a aliados atrapados: mínimo 0 y CD de concentración por edición', () => {
+  const dano = (e: Estado, objetivo: string, formula: string, dado: number) =>
+    prepararDanoConjuro(e, { quien: 'x', nombre: 'Mago', estilo: {} as never }, { partes: [{ formula, motivo: 'Daño' }], atrapados: [{ personajeId: objetivo, supera: false }] } as never, fijo(dado));
+
+  it('una tirada negativa no cura ni resta a otras partes: el daño mínimo es 0', () => {
+    const { e, otros } = mesa();
+    const p = dano(e, otros[0].id, '1d4-3', 1);
+    expect(p.danos).toEqual([]);
+    expect(p.nota).toContain('sin daño');
+  });
+
+  it('2024: la CD de concentración de la nota tiene tope 30', () => {
+    const { e, otros } = mesa();
+    const concentrado = { ...e, personajes: e.personajes.map((q) => (q.id === otros[0].id ? { ...q, efectos: [{ id: 'c', nombre: 'Bendecir', concentracion: true, modificadores: [], duracion: { tipo: 'indefinida' as const } }] } : q)) };
+    expect(dano(concentrado, otros[0].id, '10d10', 7).nota).toContain('CD 35');
+    expect(dano(cambiarEdicion(concentrado, '2024'), otros[0].id, '10d10', 7).nota).toContain('CD 30');
   });
 });

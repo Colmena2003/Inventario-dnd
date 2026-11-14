@@ -4,6 +4,7 @@
 
 import { azar, CASEROS, formula, parsearFormula, tirar as tirarDados, type TipoDado } from './dados';
 import { hoja } from './hoja';
+import { estaMuerto } from './personajes';
 import { nuevoId, primerNombre } from './reglas';
 import type { Duracion, EfectoTemporal, Estado, Objeto, Personaje, PlantillaEfecto } from './tipos';
 
@@ -138,7 +139,8 @@ export function aplicarUso(e: Estado, plan: PlanUso): Estado {
   if (plan.cura) {
     const pj = r.personajes.find((x) => x.id === p.id)!;
     const max = hoja(r, pj).pvMax.total;
-    r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id ? { ...x, pvActual: Math.max(x.pvActual, Math.min(max, x.pvActual + plan.cura!)) } : x)) };
+    // [5e] Una poción no levanta a un muerto
+    r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id && !estaMuerto(x) ? { ...x, pvActual: Math.max(x.pvActual, Math.min(max, x.pvActual + plan.cura!)) } : x)) };
   }
   return r;
 }
@@ -151,6 +153,7 @@ export type Descanso = 'corto' | 'largo';
 export function descansoDeRecarga(texto?: string): Descanso | null {
   const t = texto?.trim().toLowerCase();
   if (!t) return null;
+  if (/^(nunca|no se recarga|sin recarga)|\bnunca\b/.test(t)) return null;
   if (/corto/.test(t)) return 'corto';
   return 'largo'; // «Al amanecer», «Descanso largo», «1d6+1 al alba», «Diaria»…
 }

@@ -6,14 +6,15 @@
 
 import { textoEnPies } from './distancias';
 import { tiradaDeValor } from './ataques';
-import { estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
+import { cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
 import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
+import { edicionDe } from './ediciones';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
-import { cambiarPv, fijarPvTemporales } from './personajes';
+import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { nivelTotal, primerNombre } from './reglas';
 import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
@@ -322,6 +323,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     for (const id of elegidos) {
       const q = dePj(id);
       if (c.curaFija?.soloCaidos && q.pvActual > 0) { anotarCambio(id, 'Sigue en pie: no le hace efecto'); continue; }
+      if (!c.curaFija?.soloCaidos && estaMuerto(q)) { anotarCambio(id, 'Ha muerto: una curación normal no le hace efecto'); continue; }
       plan.curas.push({ personajeId: id, n: cura, ...(c.curaFija?.soloCaidos ? { soloCaidos: true } : {}) });
       const max = hoja(e, q).pvMax.total;
       anotarCambio(id, `PV ${q.pvActual} → ${Math.max(q.pvActual, Math.min(max, q.pvActual + cura))}`);
@@ -496,12 +498,12 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     if (!q) continue;
     const hq = hoja(e, q);
     const factor = (n: number) => (!supera ? n : d.alSuperar === 'mitad' ? Math.floor(n / 2) : 0);
-    const n = tiradas.reduce((s, { parte, tirada }) => s + danoRecibido(hq, parte.etiqueta, factor(total(tirada))), 0);
+    const n = tiradas.reduce((s, { parte, tirada }) => s + danoRecibido(hq, parte.etiqueta, factor(Math.max(0, total(tirada)))), 0);
     const quienEs = primerNombre(q.nombre);
     if (n <= 0) { notas.push(`${quienEs}: sin daño`); continue; }
     danos.push({ personajeId, n });
     // [5e] Concentración: CD 10 o la mitad del daño, lo que sea mayor
-    const conc = concentracionDe(e, personajeId) ? ` · tira Constitución para no perder la concentración (CD ${Math.max(10, Math.floor(n / 2))})` : '';
+    const conc = concentracionDe(e, personajeId) ? ` · tira Constitución para no perder la concentración (CD ${cdConcentracion(n, edicionDe(e))})` : '';
     notas.push(`${quienEs}: ${n} de daño · PV ${q.pvActual} → ${Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)))}${conc}`);
   }
   return { tiradas, danos, ...(notas.length ? { nota: notas.join('\n') } : {}) };
@@ -550,7 +552,7 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   for (const { personajeId, n, soloCaidos } of plan.curas) {
     const p = r.personajes.find((x) => x.id === personajeId);
     if (!p || (soloCaidos && p.pvActual > 0)) continue;
-    r = cambiarPv(r, personajeId, n).estado;
+    r = cambiarPv(r, personajeId, n, { resucita: !!soloCaidos }).estado;
   }
   for (const { personajeId, n } of plan.temporales) {
     const p = r.personajes.find((x) => x.id === personajeId);

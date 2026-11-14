@@ -4,7 +4,7 @@ import { estadoInicial } from '../data/semilla';
 import { hoja } from './hoja';
 import { cambiarPv, eliminarPersonaje, fijarPvTemporales, guardarPersonaje, personajeVacio, validarPersonaje } from './personajes';
 import {
-  aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, editarEfecto, EFECTOS_COMUNES, HORA, pasarTiempo, prepararRecarga, prepararUso,
+  aplicarEfecto, aplicarRecarga, aplicarUso, descansarEfectos, descansoDeRecarga, editarEfecto, EFECTOS_COMUNES, HORA, pasarTiempo, prepararRecarga, prepararUso,
   quitarEfecto, RONDA, textoDuracion, tirar,
 } from './uso';
 import type { Estado } from './tipos';
@@ -207,5 +207,21 @@ describe('objetos con tirada al usar', () => {
     if (!r.ok) throw new Error(r.motivo);
     expect(r.plan.cura).toBeUndefined();
     expect(r.texto).toContain('4 de daño');
+  });
+});
+
+describe('arreglos del núcleo de reglas (bloque 1)', () => {
+  it('una recarga «nunca» o «no se recarga» no vuelve con ningún descanso', () => {
+    expect(descansoDeRecarga('Nunca')).toBeNull();
+    expect(descansoDeRecarga('No se recarga')).toBeNull();
+    expect(descansoDeRecarga('Descanso corto')).toBe('corto');
+    expect(descansoDeRecarga('Al amanecer')).toBe('largo');
+  });
+
+  it('una poción no levanta a un muerto', () => {
+    const e1: Estado = { ...e0, personajes: e0.personajes.map((p) => (p.id === 'aldric' ? { ...p, pvActual: 0, muerte: { exitos: 0, fallos: 3 } } : p)) };
+    const r = prepararUso(e1, objeto('Poción de curación', 'aldric', e1).id, undefined, alto);
+    if (!r.ok) throw new Error(r.motivo);
+    expect(pj('aldric', aplicarUso(e1, r.plan)).pvActual).toBe(0);
   });
 });

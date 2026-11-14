@@ -49,13 +49,20 @@ export function guardarPersonaje(e: Estado, p: Personaje, nuevo: boolean): Estad
   return { ...e, personajes: e.personajes.map((x) => (x.id === p.id ? limpio : x)) };
 }
 
+/** [5e] Tres fallos en las salvaciones de muerte (SALVACIONES_MUERTE, en automatizacion.ts, que importa este archivo). */
+export const estaMuerto = (p: Pick<Personaje, 'muerte'>) => (p.muerte?.fallos ?? 0) >= 3;
+
 /**
  * Daño (delta negativo) o curación (positivo). El daño gasta primero los PV temporales. Los PV no bajan de 0
  * ni la curación pasa del máximo con objetos y efectos; un máximo menor que los PV que ya tiene no se los quita.
  */
-export function cambiarPv(e: Estado, id: string, delta: number): { estado: Estado; antes: number; despues: number; tempAntes: number; temp: number } {
+export function cambiarPv(e: Estado, id: string, delta: number, opciones: { resucita?: boolean } = {}): { estado: Estado; antes: number; despues: number; tempAntes: number; temp: number } {
   const p = e.personajes.find((x) => x.id === id);
   if (!p) throw new Error('El personaje ya no existe');
+  // [5e] Una curación normal no levanta a un muerto: solo Revivir y similares (`resucita`)
+  if (delta > 0 && !opciones.resucita && estaMuerto(p)) {
+    return { estado: e, antes: p.pvActual, despues: p.pvActual, tempAntes: p.pvTemporales ?? 0, temp: p.pvTemporales ?? 0 };
+  }
   const max = hoja(e, p).pvMax.total;
   const tempAntes = p.pvTemporales ?? 0;
   const absorbe = delta < 0 ? Math.min(tempAntes, -delta) : 0;

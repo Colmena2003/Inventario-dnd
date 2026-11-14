@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
+import { cambiarEdicion } from './ediciones';
 import { hoja } from './hoja';
 import { crearObjeto, editarObjeto, migrar, VERSION_MODELO } from './objetos';
 import { comer, descansar, moverObjeto, validarMovimiento } from './reglas';
@@ -102,6 +103,24 @@ describe('propiedades de arma', () => {
   it('pesada da desventaja a una criatura Pequeña', () => {
     const e1 = equipar(e0, 'ysolde', { tipo: 'arma', ranuraEquipo: 'cuerpoACuerpo', dado: '2d6', tipoDano: 'cortante', propiedades: ['pesada', 'dosManos'] });
     expect(hoja(e1, pj('ysolde', e1)).ataques[0].bono.desv).toContain('Pesada en criatura Pequeña');
+  });
+  it('2024: pesada da desventaja por FUE menor de 13, no por el tamaño', () => {
+    const conFue = (e: Estado, id: string, fue: number) => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? { ...p, fue } : p)) });
+    const arma = { tipo: 'arma' as const, ranuraEquipo: 'cuerpoACuerpo' as const, dado: '2d6', tipoDano: 'cortante' as const, propiedades: ['pesada' as const, 'dosManos' as const] };
+    const e24 = cambiarEdicion(e0, '2024');
+    // Pequeña con FUE 16: sin desventaja
+    const peque = conFue(equipar(e24, 'ysolde', arma), 'ysolde', 16);
+    expect(hoja(peque, pj('ysolde', peque)).ataques[0].bono.desv?.join() ?? '').not.toMatch(/Pesada/);
+    // FUE 10: con desventaja, sea del tamaño que sea
+    const debil = conFue(equipar(e24, 'aldric', arma), 'aldric', 10);
+    expect(hoja(debil, pj('aldric', debil)).ataques[0].bono.desv?.join()).toMatch(/Pesada con FUE menor de 13/);
+    // En 2014 un humano con FUE 10 no la tiene
+    const antiguo = conFue(equipar(e0, 'aldric', arma), 'aldric', 10);
+    expect(hoja(antiguo, pj('aldric', antiguo)).ataques[0].bono.desv?.join() ?? '').not.toMatch(/Pesada/);
+  });
+  it('la visión en la oscuridad de una raza deducida del nombre son 60 pies', () => {
+    const e = { ...e0, personajes: e0.personajes.map((p) => (p.id === 'nerys' ? { ...p, raza: 'Elfo', habilidades: (p.habilidades ?? []).filter((x) => !x.compendioId?.startsWith('raza:')) } : p)) };
+    expect(hoja(e, pj('nerys', e)).sentidos.find((s) => s.nombre === 'Visión en la oscuridad')?.pies).toBe(60);
   });
   it('mano secundaria: sin modificador al daño y solo con dos armas ligeras', () => {
     const h = hoja(e0, pj('ysolde'));

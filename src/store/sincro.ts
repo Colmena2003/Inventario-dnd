@@ -1,5 +1,9 @@
 // Sincronización entre jugadores con Supabase. Cada party es una fila de la tabla `parties` con todo el
-// estado en JSON y un número de versión (supabase/esquema.sql).
+// estado en JSON y un número de versión (supabase/esquema.sql). La app no toca la tabla: solo llama a las
+// funciones por código de supabase/04-funciones-por-codigo.sql (leer_party, guardar_party…), de modo que
+// hace falta conocer el código de una party para leerla o cambiarla (una vez ejecutado 05-cerrar-parties.sql).
+// Las imágenes van en el bucket `imagenes`, en una carpeta con el código; cada petición de una party lleva la
+// cabecera `x-party` con su código y las políticas de almacenamiento solo dejan tocar esa carpeta.
 //
 // Cada cambio es una función pura (Estado → Estado). Se aplica al momento en pantalla y se envía con
 // «actualiza si la versión sigue siendo N». Si otro jugador guardó antes, se descarga su estado y se
@@ -9,8 +13,7 @@
 // El estado solo viaja una vez por jugador. Quien guarda difunde únicamente el número de versión (`broadcast`)
 // y los demás bajan el estado una vez. No se escucha `postgres_changes`, que entregaría además la fila entera a
 // cada jugador. Como un aviso se puede perder, y los clientes de antes guardan sin avisar, también se mira de vez
-// en cuando la columna `version`, que apenas pesa. Esos clientes siguen enterándose de todo: la tabla sigue
-// publicada y ellos sí escuchan la fila.
+// en cuando la versión (`version_party`), que apenas pesa.
 // Por el mismo canal viajan las tiradas de dados, que no se guardan: solo las ve quien está conectado.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
@@ -23,7 +26,6 @@ export type Conexion = 'local' | 'conectando' | 'sincronizado' | 'guardando' | '
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const CLAVE = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const TABLA = 'parties';
 const BUCKET = 'imagenes';
 /** Cada cuánto se mira si hay versión nueva por si no llegó ningún aviso (solo con la pestaña a la vista). */
 const COMPROBAR_MS = 15_000;
@@ -36,6 +38,21 @@ function sb(): SupabaseClient {
   if (!supabaseDisponible) throw new Error('Supabase no está configurado');
   cliente ??= createClient(URL!, CLAVE!, { auth: { persistSession: false } });
   return cliente;
+}
+
+/**
+ * Cliente de una party: igual que el general pero cada petición lleva su código en la cabecera `x-party`,
+ * que es lo que miran las políticas de las imágenes. Uno por código.
+ */
+const porCodigo = new Map<string, SupabaseClient>();
+function sbDe(codigo: string): SupabaseClient {
+  if (!supabaseDisponible) throw new Error('Supabase no está configurado');
+  let c = porCodigo.get(codigo);
+  if (!c) {
+    c = createClient(URL!, CLAVE!, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { 'x-party': codigo } } });
+    porCodigo.set(codigo, c);
+  }
+  return c;
 }
 
 /** Código corto y fácil de dictar en la mesa: sin 0/O ni 1/I/L. */
@@ -89,8 +106,9 @@ export class Sala {
 
   /** Entra en una party existente; null si ese código no existe. */
   static async abrir(codigo: string, emitir: Emitir, migrar: (e: Estado) => Estado): Promise<Sala | null> {
-    const { data, error } = await sb().from(TABLA).select('estado, version').eq('id', codigo).maybeSingle();
+    const { data: filas, error } = await sbDe(codigo).rpc('leer_party', { p_id: codigo });
     if (error) throw error;
+    const data = (filas as { estado: unknown; version: unknown }[] | null)?.[0];
     if (!data) return null;
     return new Sala(codigo, migrar(data.estado as Estado), data.version as number, emitir, migrar);
   }
@@ -99,7 +117,7 @@ export class Sala {
   static async crear(estado: Estado, emitir: Emitir, migrar: (e: Estado) => Estado): Promise<Sala> {
     for (let intento = 0; intento < 5; intento++) {
       const codigo = nuevoCodigo();
-      const { error } = await sb().from(TABLA).insert({ id: codigo, estado, version: 1 });
+      const { error } = await sbDe(codigo).rpc('crear_party', { p_id: codigo, p_estado: estado });
       if (!error) return new Sala(codigo, estado, 1, emitir, migrar);
       if (error.code !== '23505') throw error; // 23505: código repetido, se prueba otro
     }
@@ -125,7 +143,7 @@ export class Sala {
     clearTimeout(this.limpieza);
     clearTimeout(this.reintento);
     clearInterval(this.comprobacion);
-    if (this.canal) void sb().removeChannel(this.canal);
+    if (this.canal) void sbDe(this.codigo).removeChannel(this.canal);
   }
 
   /** Enseña una tirada de dados al resto de la party. */
@@ -139,7 +157,7 @@ export class Sala {
   }
 
   private escuchar() {
-    this.canal = sb()
+    this.canal = sbDe(this.codigo)
       .channel(`party:${this.codigo}`)
       .on('broadcast', { event: 'version' }, ({ payload }) => {
         const v = (payload as { version?: unknown } | null)?.version;
@@ -183,15 +201,13 @@ export class Sala {
           this.emitirActual();
           continue;
         }
-        const { data, error } = await sb().from(TABLA)
-          .update({ estado: nuevo, version: this.version + 1, actualizado: new Date().toISOString() })
-          .eq('id', this.codigo).eq('version', this.version).select('version');
+        const { data: guardada, error } = await sbDe(this.codigo).rpc('guardar_party', { p_id: this.codigo, p_version: this.version, p_estado: nuevo });
         if (error) {
           this.emitirActual('sin-conexion');
           await esperar(3000);
           continue;
         }
-        if (!data?.length) {
+        if (guardada == null) {
           // Conflicto: alguien guardó antes. Si al bajarlo no hay nada más nuevo (la fila no se deja
           // actualizar), se espera un poco en lugar de reintentar sin parar
           const antes = this.version;
@@ -200,7 +216,7 @@ export class Sala {
           continue;
         }
         this.base = nuevo;
-        this.version = data[0].version as number;
+        this.version = Number(guardada);
         // Lo que se ha añadido mientras se guardaba va detrás y sale en el siguiente lote
         this.pendientes = this.pendientes.slice(lote);
         this.emitirActual('sincronizado');
@@ -221,18 +237,19 @@ export class Sala {
 
   /** ¿Hay versión nueva? Sin bajar el estado; null si no se ha podido saber. */
   private async hayVersionNueva(): Promise<boolean | null> {
-    const { data, error } = await sb().from(TABLA).select('version').eq('id', this.codigo).maybeSingle();
-    if (error || !data) {
+    const { data, error } = await sbDe(this.codigo).rpc('version_party', { p_id: this.codigo });
+    if (error || data == null) {
       this.emitirActual('sin-conexion');
       await esperar(3000);
       return null;
     }
-    return (data.version as number) > this.version;
+    return Number(data) > this.version;
   }
 
   private async descargar(): Promise<boolean> {
     const avisada = this.ultimaVista;
-    const { data, error } = await sb().from(TABLA).select('estado, version').eq('id', this.codigo).maybeSingle();
+    const { data: filas, error } = await sbDe(this.codigo).rpc('leer_party', { p_id: this.codigo });
+    const data = (filas as { estado: unknown; version: unknown }[] | null)?.[0];
     if (error || !data) {
       this.emitirActual('sin-conexion');
       await esperar(3000);
@@ -294,14 +311,15 @@ export class Sala {
    */
   private async limpiarImagenes() {
     if (this.cerrada) return;
-    const almacen = sb().storage.from(BUCKET);
+    const almacen = sbDe(this.codigo).storage.from(BUCKET);
     const { data: archivos, error } = await almacen.list(this.codigo, { limit: 1000 });
     if (error || !archivos?.length) return;
     const aqui = JSON.stringify(this.actual());
     const hace1h = Date.now() - 3600_000;
     const candidatas = archivos.filter((a) => a.id && !aqui.includes(a.name) && a.created_at && new Date(a.created_at).getTime() < hace1h);
     if (!candidatas.length) return;
-    const { data: fila } = await sb().from(TABLA).select('estado').eq('id', this.codigo).maybeSingle();
+    const { data: filas } = await sbDe(this.codigo).rpc('leer_party', { p_id: this.codigo });
+    const fila = (filas as { estado: unknown }[] | null)?.[0];
     if (!fila || this.cerrada) return;
     const guardado = JSON.stringify(fila.estado);
     const sobran = candidatas.filter((a) => !guardado.includes(a.name)).map((a) => `${this.codigo}/${a.name}`);
@@ -315,20 +333,20 @@ export class Sala {
  */
 export async function listarParties(ids: string[]): Promise<{ id: string; actualizado: string; party: Estado['party'] | null; personajes: Estado['personajes'] | null }[]> {
   if (!ids.length) return [];
-  const { data, error } = await sb().from(TABLA).select('id, actualizado, party:estado->party, personajes:estado->personajes').in('id', ids).order('actualizado', { ascending: false });
+  const { data, error } = await sb().rpc('resumen_parties', { p_ids: ids });
   if (error) throw error;
   return (data ?? []) as never;
 }
 
-/** Falta la regla de borrar en Supabase (supabase/03-borrar-campanas.sql). */
-export const SIN_PERMISO_BORRAR = 'Supabase no deja borrar campañas todavía: ejecuta supabase/03-borrar-campanas.sql en el SQL Editor del proyecto.';
+/** La función `borrar_party` no existe o no borró nada (supabase/04-funciones-por-codigo.sql). */
+export const SIN_PERMISO_BORRAR = 'No se pudo borrar la campaña: comprueba que supabase/04-funciones-por-codigo.sql está ejecutado en el SQL Editor del proyecto.';
 
 /** Borra una party y sus imágenes para siempre. */
 export async function borrarParty(codigo: string): Promise<void> {
-  const { data, error } = await sb().from(TABLA).delete().eq('id', codigo).select('id');
+  const { data, error } = await sbDe(codigo).rpc('borrar_party', { p_id: codigo });
   if (error) throw error;
-  if (!data?.length) throw new Error(SIN_PERMISO_BORRAR);
-  const almacen = sb().storage.from(BUCKET);
+  if (!data) throw new Error(SIN_PERMISO_BORRAR);
+  const almacen = sbDe(codigo).storage.from(BUCKET);
   const { data: archivos } = await almacen.list(codigo, { limit: 1000 });
   if (archivos?.length) await almacen.remove(archivos.map((a) => `${codigo}/${a.name}`)).catch(() => {});
 }
@@ -337,7 +355,8 @@ export async function borrarParty(codigo: string): Promise<void> {
 export async function subirImagen(codigo: string, dataUrl: string): Promise<string> {
   const blob = await (await fetch(dataUrl)).blob();
   const ruta = `${codigo}/${crypto.randomUUID()}.webp`;
-  const { error } = await sb().storage.from(BUCKET).upload(ruta, blob, { contentType: blob.type || 'image/webp' });
+  const almacen = sbDe(codigo).storage.from(BUCKET);
+  const { error } = await almacen.upload(ruta, blob, { contentType: blob.type || 'image/webp' });
   if (error) throw error;
-  return sb().storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+  return almacen.getPublicUrl(ruta).data.publicUrl;
 }

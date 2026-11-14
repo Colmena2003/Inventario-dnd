@@ -279,7 +279,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   };
   const sentidos = [
     // Una raza del compendio trae su propia visión: no se deduce además del nombre
-    ...sentido('oscuridad', 'Visión en la oscuridad', RAZA_OSCURIDAD.test(p.raza) && !p.habilidades?.some((x) => x.compendioId?.startsWith('raza:')) ? 18 : 0),
+    ...sentido('oscuridad', 'Visión en la oscuridad', RAZA_OSCURIDAD.test(p.raza) && !p.habilidades?.some((x) => x.compendioId?.startsWith('raza:')) ? 60 : 0),
     ...sentido('ciega', 'Vista ciega'), ...sentido('temblor', 'Sentido de la vibración'), ...sentido('verdadera', 'Visión verdadera'),
   ];
 
@@ -400,7 +400,13 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     bono = sumar(bono, o.nombre, o.bonoAtaque ?? 0);
   }
   bono = aplicar(bono, h.mods, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac']);
-  if (props.has('pesada') && (h.tamano === 'pequeño' || h.tamano === 'diminuto')) bono = marcar(bono, 'desv', 'Pesada en criatura Pequeña');
+  if (props.has('pesada')) {
+    // [5e] 2014: desventaja a las criaturas Pequeñas; 2024: FUE < 13 (cuerpo a cuerpo) o DES < 13 (a distancia)
+    if (h.edicion === '2024') {
+      const c: Caracteristica = distancia ? 'des' : 'fue';
+      if (h.car[c].total < 13) bono = marcar(bono, 'desv', `Pesada con ${ABREV_CAR[c]} menor de 13`);
+    } else if (h.tamano === 'pequeño' || h.tamano === 'diminuto') bono = marcar(bono, 'desv', 'Pesada en criatura Pequeña');
+  }
   bono = conEstado(h, bono);
 
   // Versátil a dos manos si la otra mano está libre
