@@ -1,0 +1,41 @@
+// El retrato del personaje: un marco con su imagen que se añade, se cambia (también arrastrando un archivo encima) y se
+// quita. Lo usan el creador guiado y el editor «Crear a mano», así que la imagen se ve igual en los dos. La imagen se
+// reduce aquí y se queda como data-URL en el borrador: se sube al almacenamiento una sola vez, al guardar el personaje.
+
+import { useRef, useState, type CSSProperties } from 'react';
+import { UI } from '../iconos';
+import { LADO_IMAGEN, reducirImagen } from '../interaccion';
+import { Icono } from '../piezas';
+
+export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onError }: {
+  imagenUrl?: string; nombre: string; color: string; onCambiar: (dataUrl: string) => void; onQuitar: () => void; onError?: (texto: string) => void;
+}) {
+  const fichero = useRef<HTMLInputElement>(null);
+  const [encima, setEncima] = useState(false);
+  const poner = async (f?: File) => {
+    if (!f) return;
+    if (!f.type.startsWith('image/')) { onError?.('Eso no es una imagen'); return; }
+    try { onCambiar(await reducirImagen(f, LADO_IMAGEN)); } catch { onError?.('No se pudo leer la imagen'); }
+  };
+  return (
+    <figure
+      className={`cw-retrato ${imagenUrl ? 'con' : ''} ${encima ? 'encima' : ''}`} style={{ '--rc': color } as CSSProperties}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setEncima(true); } }}
+      onDragLeave={() => setEncima(false)}
+      onDrop={(e) => { e.preventDefault(); setEncima(false); void poner(e.dataTransfer.files[0]); }}
+    >
+      <button type="button" className="cw-retrato-marco" aria-label={imagenUrl ? 'Cambiar la imagen del personaje' : 'Añadir una imagen del personaje'} onClick={() => fichero.current?.click()}>
+        {imagenUrl
+          ? <img src={imagenUrl} alt={nombre ? `Retrato de ${nombre}` : 'Retrato del personaje'} />
+          : <span className="cw-retrato-vacio"><Icono d={UI.camara} size={44} />Añadir imagen<small>o suelta un archivo aquí</small></span>}
+      </button>
+      {imagenUrl && (
+        <figcaption>
+          <button type="button" className="pbtn" onClick={() => fichero.current?.click()}><Icono d={UI.camara} />Cambiar</button>
+          <button type="button" className="pbtn" onClick={onQuitar}><Icono d={UI.papelera} />Quitar</button>
+        </figcaption>
+      )}
+      <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void poner(f); }} />
+    </figure>
+  );
+}

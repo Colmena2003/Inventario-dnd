@@ -8,6 +8,20 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-15',
+    titulo: 'El creador de personajes, rehecho a pantalla completa',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Antes de empezar eliges las reglas del personaje, D&D 5e de 2014 o de 2024, y quedan guardadas en su ficha. Los conjuros se pueden elegir de otra edición: un personaje de 2014 puede usar los conjuros de 2024 sin que cambie su clase ni sus rasgos.' },
+      { tipo: 'nuevo', texto: 'El asistente ocupa toda la pantalla, con una barra de progreso que solo da por hechas las etapas que has decidido de verdad, y tu retrato siempre a la vista a la izquierda: puedes añadirlo, cambiarlo o quitarlo en cualquier momento.' },
+      { tipo: 'nuevo', texto: 'Origen: nombre, aspecto físico, raza y trasfondo en galerías de cartas que muestran todo lo que da cada una (competencias, velocidad, rasgos, mejoras de característica y dote de origen).' },
+      { tipo: 'nuevo', texto: 'Clase: elige el nivel con el que empiezas (del 1 al 20) y verás lo que gana tu clase nivel a nivel, como en un compendio. Cada decisión aparece en su nivel: subclase, estilo de combate, invocaciones y, cada cuatro niveles, dos cartas para elegir entre subir características o una dote.' },
+      { tipo: 'nuevo', texto: 'Características: pulsa «Te sientes con suerte» para tirar 4d6 y descartar el más bajo (seis tiradas como máximo, con la tirada también en la bandeja de dados). Reparte los resultados arrastrándolos a cada característica; sigues pudiendo usar la matriz estándar, la compra por puntos o poner los valores a mano.' },
+      { tipo: 'nuevo', texto: 'Equipo: el equipo inicial de tu clase y de tu trasfondo se elige con cartas, opción por opción, y puedes cambiarlo por oro en 2014. Después hay una tienda con categorías, buscador y filtros, que no te deja gastar más oro del que tienes. Armadura, escudo y armas salen ya puestos en su ranura.' },
+      { tipo: 'nuevo', texto: 'Resumen: tu personaje terminado como una ficha, con sus características, salvaciones, rasgos, conjuros, equipo y monedas, y un enlace a cada etapa para cambiarlo.' },
+      { tipo: 'cambio', texto: '«Crear a mano» usa ahora el mismo estilo, con el retrato siempre a la vista y un apartado para añadir, leer, modificar y quitar los rasgos del personaje. Las condiciones ya no se editan ahí (siguen en la ficha).' },
+    ],
+  },
+  {
     id: '2026-11-14f',
     titulo: 'Creador de personajes paso a paso y subida de nivel',
     cambios: [

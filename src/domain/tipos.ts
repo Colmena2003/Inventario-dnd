@@ -292,6 +292,12 @@ export interface Personaje {
   nombre: string;
   raza: string;
   trasfondo?: string;
+  /** Edición de las reglas con las que se creó; si falta, la de la party (ediciones.ts, `edicionPj`). */
+  edicion?: Edicion;
+  /** Edición del catálogo de conjuros que usa, aparte de la de las reglas; si falta, la de `edicion`. */
+  edicionConjuros?: Edicion;
+  /** Descripción física y de aspecto. */
+  descripcion?: string;
   /** Cada clase con su nivel y, si ya la eligió, su subclase (nombre del manual e id del compendio). */
   clases: { clase: string; nivel: number; subclase?: string; subclaseId?: string }[];
   px?: number;

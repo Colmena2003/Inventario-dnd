@@ -8,7 +8,8 @@ import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
-import { borradorVacio, construirPersonaje, crearPersonajeGuiado, pendientes, puntosGastados, type Borrador } from './creador';
+import { baseDeMetodo, borradorVacio, catalogoDeBorrador, conEdicion, construirPersonaje, crearPersonajeGuiado, pendientes, puntosGastados, recorrido, type Borrador } from './creador';
+import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from './equipoInicial';
 import { hoja } from './hoja';
 import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, subirNivel } from './progresion';
 import type { Personaje } from './tipos';
@@ -77,10 +78,28 @@ describe('progresión por niveles', () => {
   });
 });
 
+const estandar = (): Borrador => ({ ...borradorVacio(e0), metodo: 'estandar', base: baseDeMetodo('estandar'), equipoListo: true });
+
+/** Elige la primera opción de cada grupo de equipo y el primer objeto de cada categoría. */
+function eleccionAuto(cat: ReturnType<typeof catalogoDe>, ...ids: string[]): EleccionEquipo {
+  const e: EleccionEquipo = { opciones: {}, categorias: {} };
+  const pon = (items: ItemEq[], clave: string) => items.forEach((it, idx) => {
+    if (it.tipo === 'cat') e.categorias[`${clave}:${idx}`] = Array.from({ length: it.n }, () => objetosDeCategoria(cat, it.categoria)[0].id);
+  });
+  for (const id of ids) {
+    const d = equipoDe(id);
+    if (!d) continue;
+    pon(d.fijo, `${id}:fijo`);
+    d.grupos.forEach((g, i) => { const op = g.opciones[0]; e.opciones[`${id}:${i}`] = op.clave; pon(op.items, `${id}:${i}:${op.clave}`); });
+  }
+  return e;
+}
+
 const guerrero14: Borrador = {
-  ...borradorVacio(e0), nombre: 'Brann', claseId: 'clase:fighter', razaId: 'raza:human', trasfondoId: 'trasfondo:soldier',
-  nivel1: { habilidades: ['percepcion', 'supervivencia'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } },
-  equipo: [{ compendioId: c14.objetos.find((o) => o.nombre === 'Longsword')!.id, cantidad: 1 }], po: 10,
+  ...estandar(), edicion: '2014', nombre: 'Brann', claseId: 'clase:fighter', razaId: 'raza:human', trasfondoId: 'trasfondo:soldier',
+  niveles: [{ habilidades: ['percepcion', 'supervivencia'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }],
+  inicial: eleccionAuto(c14, 'clase:fighter', 'trasfondo:soldier'),
+  equipo: [{ compendioId: c14.objetos.find((o) => o.nombre === 'Longsword')!.id, cantidad: 1 }], po: 100,
 };
 
 describe('creador guiado', () => {
@@ -90,7 +109,14 @@ describe('creador guiado', () => {
     const p = r.personajes.find((x) => x.id === 'pj-nuevo')!;
     expect(p.raza).toBe('Human');
     expect(p.trasfondo).toBe('Soldier');
-    expect(p.monedas.po).toBe(10);
+    // 100 PO acordadas con el DM menos los 15 PO de la espada larga comprada
+    expect(p.monedas.po).toBe(85);
+    // Equipo inicial de clase y trasfondo (la cota de mallas) y lo comprado: todo en el inventario del personaje
+    expect(r.objetos.some((o) => o.propietario.tipo === 'personaje' && o.propietario.id === 'pj-nuevo' && o.nombre === 'Chain Mail')).toBe(true);
+    // ... y la armadura y el escudo quedan puestos en sus ranuras: la CA es la de la cota de mallas (16) más el escudo (+2)
+    expect(r.objetos.find((o) => o.nombre === 'Chain Mail')?.equipadoEn?.ranura).toBe('armadura');
+    expect(r.objetos.find((o) => o.nombre === 'Shield')?.equipadoEn).toBeTruthy();
+    expect(hoja(r, p).ca.total).toBe(18);
     expect(p.competencias?.salvaciones).toEqual(['fue', 'con']);
     const h = hoja(r, p);
     // Matriz estándar: CON 13 + 1 humano = 14 → 10 + 2
@@ -101,10 +127,10 @@ describe('creador guiado', () => {
   });
 
   it('avisa por pestaña: habilidad repetida con el trasfondo, nombre y compra por puntos', () => {
-    const b: Borrador = { ...guerrero14, nombre: '', nivel1: { ...guerrero14.nivel1, habilidades: ['atletismo', 'percepcion'] } };
+    const b: Borrador = { ...guerrero14, nombre: '', niveles: [{ ...guerrero14.niveles[0], habilidades: ['atletismo', 'percepcion'] }] };
     const f = pendientes(e0, b, c14);
     expect(f.clase.join()).toMatch(/Atletismo/);
-    expect(f.resumen).toEqual(['Ponle un nombre']);
+    expect(f.origen).toEqual(['Ponle un nombre']);
     expect(() => construirPersonaje(e0, b, c14, ids)).toThrow();
     const puntos: Borrador = { ...guerrero14, metodo: 'puntos', base: { fue: 15, des: 15, con: 15, int: 8, sab: 8, car: 8 } };
     expect(puntosGastados(puntos.base)).toBe(27);
@@ -115,16 +141,87 @@ describe('creador guiado', () => {
     const trucos = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0).slice(0, 3).map((x) => x.id);
     const n1 = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1).slice(0, 4).map((x) => x.id);
     const b: Borrador = {
-      ...borradorVacio(e0), nombre: 'Ilyra', claseId: 'clase:wizard-2024', razaId: 'raza:elf-high-elf-lineage-2024', raza: { habilidades: ['percepcion'] },
+      ...estandar(), edicion: '2024', nombre: 'Ilyra', claseId: 'clase:wizard-2024', razaId: 'raza:elf-high-elf-lineage-2024', raza: { habilidades: ['percepcion'] },
       trasfondoId: 'trasfondo:sage-2024', trasfondo: { reparto: { int: 2, con: 1 } },
       base: { fue: 8, des: 14, con: 13, int: 15, sab: 12, car: 10 },
-      nivel1: { habilidades: ['investigacion', 'medicina'], conjuros: [...trucos, ...n1] },
+      niveles: [{ habilidades: ['investigacion', 'medicina'], conjuros: [...trucos, ...n1] }], inicial: eleccionAuto(c24, 'clase:wizard-2024', 'trasfondo:sage-2024'),
     };
     expect(Object.values(pendientes(e0, b, c24)).flat()).toEqual([]);
     const p = { ...construirPersonaje(e0, b, c24, ids), id: 'pj-ilyra' };
     const e = { ...e0, personajes: [...e0.personajes, p] };
     expect(hoja(e, p).car.int.total).toBe(17);
     expect(p.habilidades!.filter((h) => h.conjuro?.nivel === 1).every((h) => h.preparado)).toBe(true);
-    expect(pendientes(e0, { ...b, nivel1: { ...b.nivel1, conjuros: trucos } }, c24).conjuros).toEqual(['Elige 4 conjuros']);
+    expect(pendientes(e0, { ...b, niveles: [{ ...b.niveles[0], conjuros: trucos }] }, c24).conjuros).toEqual(['Elige 4 conjuros']);
+  });
+});
+
+describe('crear a nivel superior', () => {
+  const lvl: Borrador = {
+    ...estandar(), edicion: '2024', nombre: 'Veteran', claseId: 'clase:fighter-2024', razaId: 'raza:human-2024', raza: { habilidades: ['perspicacia'] }, trasfondoId: 'trasfondo:soldier-2024',
+    trasfondo: { reparto: { fue: 2, con: 1 } }, nivel: 5, inicial: eleccionAuto(c24, 'clase:fighter-2024', 'trasfondo:soldier-2024'),
+    niveles: [{ habilidades: ['percepcion', 'supervivencia'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }],
+  };
+
+  it('pide cada decisión en su nivel: subclase en el 3, mejora o dote en el 4', () => {
+    const f = pendientes(e0, lvl, c24);
+    expect(f.clase.some((t) => t.startsWith('Nivel 3:') && /subclase/i.test(t))).toBe(true);
+    expect(f.clase.some((t) => t.startsWith('Nivel 4:'))).toBe(true);
+    expect(f.clase.some((t) => t.startsWith('Nivel 1:') || t.startsWith('Nivel 2:'))).toBe(false);
+    const pasos = recorrido(e0, lvl, c24);
+    expect(pasos).toHaveLength(5);
+    expect(pasos[2].g.eligeSubclase).toBe(true);
+    expect(pasos[3].g.mejora).toBe(true);
+    expect(pasos[0].g.eligeSubclase).toBe(false);
+  });
+
+  it('con todo decidido sale un guerrero de nivel 5 con subclase, mejora y PV de cada nivel', () => {
+    const b: Borrador = {
+      ...lvl, niveles: [
+        lvl.niveles[0], {}, { subclaseId: 'subclase:fighter-champion-2024' },
+        { mejora: { doteId: 'dote:ability-score-improvement-2024', reparto: { fue: 2 } } }, {},
+      ],
+    };
+    expect(Object.values(pendientes(e0, b, c24)).flat()).toEqual([]);
+    const p = construirPersonaje(e0, b, c24, ids);
+    expect(p.clases).toEqual([{ clase: 'Guerrero', nivel: 5, subclase: expect.any(String), subclaseId: 'subclase:fighter-champion-2024' }]);
+    expect(p.edicion).toBe('2024');
+    expect(p.habilidades!.some((h) => h.tipo === 'subclase')).toBe(true);
+    // 10 + 4 niveles de 6, más el modificador de CON base (13 → +1) en cada uno de los 5
+    expect(p.pvMax).toBe(10 + 1 + 4 * (6 + 1));
+    const e = { ...e0, personajes: [{ ...p, id: 'pj-v' }] };
+    // La hoja suma el +1 del trasfondo a la CON (14 → +2) en los 5 niveles
+    expect(hoja(e, e.personajes[0]).pvMax.total).toBe(39 + 5);
+    expect(hoja(e, e.personajes[0]).car.fue.total).toBe(15 + 2 + 2);
+  });
+
+  it('la edición de los conjuros es independiente: maga de 2014 con conjuros de 2024', () => {
+    const lista = todo;
+    const trucos = catalogoDe(lista, '2024').conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0).slice(0, 3).map((x) => x.id);
+    const n1 = catalogoDe(lista, '2024').conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1).slice(0, 6).map((x) => x.id);
+    const b: Borrador = {
+      ...estandar(), edicion: '2014', edicionConjuros: '2024', nombre: 'Mixta', claseId: 'clase:wizard', razaId: 'raza:human', trasfondoId: 'trasfondo:sage',
+      niveles: [{ habilidades: ['investigacion', 'medicina'], conjuros: [...trucos, ...n1] }], inicial: eleccionAuto(c14, 'clase:wizard', 'trasfondo:sage'),
+    };
+    const cat = catalogoDeBorrador(lista, b);
+    expect(cat.edicion).toBe('2014');
+    expect(cat.clases[0].version).toBe('2014');
+    expect(cat.conjuros.every((x) => x.version === '2024')).toBe(true);
+    // Con el catálogo de 2014 esos conjuros no existen: la independencia solo funciona con el catálogo mixto
+    expect(pendientes(e0, b, c14).conjuros.length).toBeGreaterThan(0);
+    expect(Object.values(pendientes(e0, b, cat)).flat()).toEqual([]);
+    const p = construirPersonaje(e0, b, cat, ids);
+    expect(p.edicion).toBe('2014');
+    expect(p.edicionConjuros).toBe('2024');
+    expect(p.habilidades!.filter((h) => h.conjuro).length).toBe(9);
+  });
+
+  it('cambiar la edición de las reglas vacía clase y origen pero conserva la identidad y las tiradas', () => {
+    const b = conEdicion({ ...lvl, descripcion: 'Alto', tiradas: [{ dados: [1, 2, 3, 4], descartado: 0, total: 9 }] }, '2014');
+    expect(b.edicion).toBe('2014');
+    expect(b.claseId).toBeUndefined();
+    expect(b.niveles).toEqual([]);
+    expect(b.nombre).toBe('Veteran');
+    expect(b.descripcion).toBe('Alto');
+    expect(b.tiradas).toHaveLength(1);
   });
 });

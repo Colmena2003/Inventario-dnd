@@ -7,7 +7,7 @@ import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
-import { edicionDe, type Edicion } from './ediciones';
+import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
@@ -133,7 +133,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const sac = estadoSaciedad(usa(e, 'hambre') ? p.saciedad : SACIEDAD_MAX);
   const avisos: string[] = [];
   // Condiciones y agotamiento con las reglas de la edición de la party; las inmunidades de objetos las anulan
-  const edicion = edicionDe(e);
+  const edicion = edicionPj(e, p);
   const cond = efectosCondiciones(p, edicion, textos(mods, 'inmuneCondicion').map((x) => x.texto));
   if (cond.muerto) avisos.push(`Agotamiento ${cond.agotamiento}: muere`);
   /** Las desventajas y ventajas de una lista de causas, y el −2 por nivel de agotamiento de 2024. */

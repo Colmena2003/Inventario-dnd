@@ -21,6 +21,12 @@ export const nombreEdicion = (ed: Edicion) => EDICIONES.find((x) => x.id === ed)
 /** Con qué reglas juega la party. */
 export const edicionDe = (e: Pick<Estado, 'party'>): Edicion => e.party.reglas?.edicion ?? EDICION_DEFECTO;
 
+/** La edición con la que juega un personaje: la suya si la trae del creador, y si no la de la party. */
+export const edicionPj = (e: Pick<Estado, 'party'>, p?: { edicion?: Edicion }): Edicion => p?.edicion ?? edicionDe(e);
+
+/** La edición de su catálogo de conjuros: se elige aparte de la de las reglas. */
+export const edicionConjurosPj = (e: Pick<Estado, 'party'>, p?: { edicion?: Edicion; edicionConjuros?: Edicion }): Edicion => p?.edicionConjuros ?? edicionPj(e, p);
+
 export function cambiarEdicion<E extends Pick<Estado, 'party'>>(e: E, edicion: Edicion): E {
   if (!esEdicion(edicion)) throw new Error('Edición no válida');
   return { ...e, party: { ...e.party, reglas: { ...e.party.reglas, edicion } } };

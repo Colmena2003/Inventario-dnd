@@ -175,6 +175,8 @@ interface Cofre {
   cambiarImagen: (personajeId: string, url: string) => void;
   /** Reduce una imagen subida y, con party compartida, la guarda en el almacenamiento; devuelve su URL. */
   prepararImagen: (f: File, lado?: number) => Promise<string>;
+  /** Sube al almacenamiento una imagen ya reducida (data-URL), una sola vez; sin almacenamiento, la devuelve tal cual. */
+  publicarImagen: (dataUrl: string) => Promise<string>;
   /** Crea (sin id) o guarda (con id) un objeto; devuelve el motivo si no se puede. */
   guardarObjeto: (o: Objeto, nuevo: boolean) => string | null;
   /** Borra un objeto; si es una bolsa, lo de dentro se saca a la rejilla de su dueño (por defecto) o se borra con ella. */
@@ -551,6 +553,11 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     } catch {
       return dataUrl; // sin almacenamiento configurado, la imagen va dentro del estado
     }
+  }, [codigo]);
+
+  const publicarImagen = useCallback(async (dataUrl: string) => {
+    if (!codigo || !dataUrl.startsWith('data:')) return dataUrl;
+    try { return await subirImagen(codigo, dataUrl); } catch { return dataUrl; }
   }, [codigo]);
 
   const guardarObjeto = useCallback((o: Objeto, nuevo: boolean) => {
@@ -1082,7 +1089,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   const valor = useMemo(
     () => ({
-      estado, actor, rol, setRol, sinPermiso, pedir, resolverPeticion: resolverPet, cancelarPeticion: cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto,
+      estado, actor, rol, setRol, sinPermiso, pedir, resolverPeticion: resolverPet, cancelarPeticion: cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, publicarImagen, guardarObjeto,
       eliminarObjeto: eliminar, usar, comer, cambiarSaciedad: saciedad, descansar, aplicarEfecto: efecto,
       editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, guardarPersonaje: guardarPj, eliminarPersonaje: eliminarPj, cambiarPv: pv, fijarPvTemporales: pvTemp, gastarEspacio: espacio, gastarDadoGolpe: dadoGolpe, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha: imagenFicha, guardarCriatura, eliminarCriatura: borrarCriatura,
@@ -1092,7 +1099,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       anadirCompendio: anadirComp, crearPersonajeGuiado: crearGuiado, subirNivel: subir, lanzarConjuro: lanzar, prepararConjuro: prepararConj, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
       cambiarEdicion: edicion, cambiarCondiciones: condiciones, cambiarMonedasCampana: monedasCampana, cambiarDatosCampana: datosCampana, cambiarHerramientas: herramientas,
     }),
-    [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, guardarObjeto, eliminar,
+    [estado, actor, rol, setRol, sinPermiso, pedir, resolverPet, cancelarPet, reiniciarRecords, cantidad, sync, validar, mover, sintonizar, monedas, cambiarImagen, prepararImagen, publicarImagen, guardarObjeto, eliminar,
       usar, comer, saciedad, descansar, efecto, quitar, tiempo, guardarPj, eliminarPj, pv, pvTemp, espacio, dadoGolpe, ordenar, recuperar, olvidar, imagenFicha, guardarCriatura, borrarCriatura, encuentro,
       tiradas, lanzarDados, estiloDados, vaciarBolsa, privada, ocultar,
       registroLocal, escribir, tirarYAnotar, impacto, vaciarReg, guardarHab, borrarHab, colocarHab, usarHab, anadirComp, crearGuiado, subir, lanzar, lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte, edicion, condiciones, monedasCampana, datosCampana, herramientas],

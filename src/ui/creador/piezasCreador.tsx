@@ -1,12 +1,14 @@
 // Piezas comunes del creador de personajes y de la subida de nivel: una lista del compendio con buscador y su texto,
 // el reparto de puntos de característica, las habilidades a elegir y lo que se decide en un nivel de clase.
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
 import { ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB } from '../../domain/catalogo';
-import type { Eleccion, EleccionCaracteristica, EntradaConjuro, EntradaDote, EntradaOpcion, EntradaRaza, EntradaTrasfondo } from '../../domain/compendio';
+import type { Eleccion, EleccionCaracteristica, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo } from '../../domain/compendio';
+import type { Borrador, Paso } from '../../domain/creador';
+import { describirMod } from '../../domain/describir';
 import { edicionDe } from '../../domain/ediciones';
-import { catalogoDe, esDeDotes, fichaDeOpcion, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
+import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
 import type { Caracteristica, Habilidad } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 
@@ -186,6 +188,188 @@ export function Bloque({ titulo, ok, nota, children }: { titulo: string; ok?: bo
 
 const ID_MEJORA: Record<string, string> = { '2014': 'dote:ability-improvement', '2024': 'dote:ability-score-improvement-2024' };
 
+// ── Cartas, fichas y rasgos ────────────────────────────────────────
+
+/** Lo que recibe cada etapa del asistente. */
+export interface PropsPaso {
+  b: Borrador;
+  cat: Catalogo;
+  cambiar: (c: Partial<Borrador>) => void;
+  /** Salta a otra etapa. */
+  ir: (p: Paso) => void;
+  falta: Record<Paso, string[]>;
+  /** Todo el compendio, para elegir con otro catálogo (la edición de los conjuros). */
+  lista: EntradaCompendio[];
+}
+
+export interface Carta {
+  id: string;
+  nombre: string;
+  /** Una línea bajo el nombre: velocidad y tamaño, dote del trasfondo… */
+  sub?: string;
+  icono?: string;
+  /** Para agrupar las cartas bajo una cabecera («Elf»). */
+  grupo?: string;
+  /** Una marca pequeña en la esquina: la fuente («PHB»). */
+  etiqueta?: string;
+}
+
+/**
+ * Una galería de cartas elegibles con, al lado, el detalle de la que se está mirando. Pulsar una carta la elige y la
+ * abre; con `compacta` las cartas van encima y el detalle debajo (para subclases dentro de un nivel).
+ */
+export function Galeria({ cartas, elegido, onElegir, detalle, compacta, vacio = 'No hay nada que elegir' }: {
+  cartas: Carta[]; elegido?: string; onElegir: (id: string) => void; detalle: (id: string | null) => ReactNode; compacta?: boolean; vacio?: string;
+}) {
+  const [texto, setTexto] = useState('');
+  const [mirando, setMirando] = useState<string | null>(elegido ?? null);
+  const q = normal(texto.trim());
+  const visibles = useMemo(() => (q ? cartas.filter((x) => normal(`${x.nombre} ${x.sub ?? ''} ${x.grupo ?? ''}`).includes(q)) : cartas), [cartas, q]);
+  let grupo: string | undefined;
+  return (
+    <div className={`cw-galeria ${compacta ? 'compacta' : ''}`}>
+      <div className="cw-galeria-cartas">
+        {cartas.length > 8 && <input className="cw-buscar" type="search" value={texto} placeholder="Buscar…" aria-label="Buscar" onChange={(e) => setTexto(e.target.value)} />}
+        <div className="cw-cartas" role="listbox">
+          {!visibles.length && <p className="cr-vacio">{vacio}</p>}
+          {visibles.map((x) => {
+            const cabecera = x.grupo && x.grupo !== grupo ? (grupo = x.grupo) : null;
+            const on = x.id === elegido;
+            return (
+              <Fragment key={x.id}>
+                {cabecera && <h5 className="cw-grupo">{cabecera}</h5>}
+                <button type="button" role="option" aria-selected={on} className={`cw-carta ${on ? 'on' : ''} ${mirando === x.id ? 'visto' : ''}`} onClick={() => { setMirando(x.id); onElegir(x.id); }}>
+                  {x.icono ? <img src={x.icono} alt="" /> : <span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>}
+                  <span className="cw-carta-txt"><b>{x.nombre}</b>{x.sub && <small>{x.sub}</small>}</span>
+                  {x.etiqueta && <i className="cw-carta-fuente">{x.etiqueta}</i>}
+                  {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
+                </button>
+              </Fragment>
+            );
+          })}
+        </div>
+      </div>
+      <div className="cw-galeria-detalle" aria-live="polite">
+        {detalle(mirando ?? elegido ?? null) ?? <p className="cr-texto-sub">Pulsa una carta para ver lo que da.</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Una línea con lo importante del objeto: «1d8 cortante · versátil», «CA 16», «Paquete». */
+export function lineaObjeto(o: EntradaObjeto): string {
+  const x = o.objeto;
+  return [
+    x.dado && `${x.dado} ${x.tipoDano ?? ''}`.trim(), x.armadura && `CA ${x.armadura.caBase}`, x.tipoArma && `arma ${x.tipoArma}`,
+    x.propiedades?.length ? x.propiedades.join(', ') : '', o.contenido?.length ? 'Paquete' : '',
+  ].filter(Boolean).join(' · ');
+}
+
+export const textoPeso = (kg: number) => `${Math.round(kg * 10) / 10} kg`;
+
+/** La carta de un objeto del compendio: icono, nombre, estadísticas, peso y valor. */
+export function CartaObjeto({ o, n = 1, grande, onPulsar, on }: { o: EntradaObjeto; n?: number; grande?: boolean; onPulsar?: () => void; on?: boolean }) {
+  const cuerpo = (
+    <>
+      {o.iconoUrl ? <img src={o.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{o.nombre.charAt(0)}</span>}
+      <span className="cw-carta-txt">
+        <b>{n > 1 ? `${n} × ` : ''}{o.nombre}</b>
+        <small>{lineaObjeto(o) || o.grupo}</small>
+        <span className="cw-etiquetas"><i>{o.grupo}</i>{o.objeto.pesoKg ? <i>{textoPeso(o.objeto.pesoKg)}</i> : null}{o.objeto.valorPo ? <i>{o.objeto.valorPo} PO</i> : null}</span>
+      </span>
+      {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
+    </>
+  );
+  return onPulsar
+    ? <button type="button" className={`cw-obj ${grande ? 'grande' : ''} ${on ? 'on' : ''}`} aria-pressed={on} onClick={onPulsar}>{cuerpo}</button>
+    : <div className={`cw-obj ${grande ? 'grande' : ''}`}>{cuerpo}</div>;
+}
+
+/** El texto de una entrada del compendio partido en sus rasgos: «Darkvision. Tienes…» → título y texto. */
+export function partirRasgos(texto: string): { titulo?: string; texto: string }[] {
+  return texto.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => {
+    const m = /^([A-Z][^.\n:]{1,46})\.\s+([\s\S]+)$/.exec(p);
+    return m ? { titulo: m[1], texto: m[2] } : { texto: p };
+  });
+}
+
+/** Un rasgo con su nombre, el nivel al que se gana y su texto. */
+export function Rasgo({ titulo, nivel, texto }: { titulo?: string; nivel?: number; texto: string }) {
+  return (
+    <div className="cw-rasgo">
+      {titulo && <h6>{titulo}{nivel !== undefined && <small>nivel {nivel}</small>}</h6>}
+      {texto.split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+    </div>
+  );
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Lo que da una raza, un trasfondo o una dote: datos clave, lo que suma a la ficha y sus rasgos uno a uno. */
+export function FichaEntrada({ x, hijos }: { x: EntradaRaza | EntradaTrasfondo | EntradaDote; hijos?: ReactNode }) {
+  const datos: string[] = [];
+  if (x.categoria === 'raza') datos.push(`${x.velocidad} pies`, cap(x.tamano));
+  if (x.categoria === 'trasfondo') {
+    if (x.habilidades.length) datos.push(x.habilidades.map((h) => NOMBRE_HAB[h]).join(', '));
+    if (x.eligeHabilidades) datos.push(`${x.eligeHabilidades} habilidad${x.eligeHabilidades > 1 ? 'es' : ''} a elegir`);
+    if (x.herramientas?.length) datos.push(x.herramientas.join(', '));
+    if (x.idiomas?.length) datos.push(x.idiomas.join(', '));
+  }
+  const suma = x.modificadores.filter((m) => m.objetivo !== 'nota').map(describirMod);
+  const notas = x.modificadores.filter((m) => m.objetivo === 'nota' && m.texto).map((m) => m.texto!);
+  return (
+    <article className="cw-ficha">
+      <header>
+        {x.iconoUrl && <img src={x.iconoUrl} alt="" />}
+        <div><h4>{x.nombre}</h4><p className="cw-ficha-sub">{x.libro ?? x.fuente}</p></div>
+      </header>
+      {datos.length > 0 && <div className="cw-datos">{datos.map((t) => <span key={t}>{t}</span>)}</div>}
+      {'dote' in x && x.dote && <p className="cw-dote">Dote de origen: <b>{x.dote.nombre}</b></p>}
+      {(suma.length > 0 || notas.length > 0) && (
+        <div className="cw-suma">
+          <h5>Obtienes</h5>
+          <ul>{suma.map((t) => <li key={t}>{t}</li>)}{notas.map((t) => <li key={t} className="nota">{t}</li>)}</ul>
+        </div>
+      )}
+      {hijos}
+      <div className="cw-rasgos">{partirRasgos(x.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}</div>
+    </article>
+  );
+}
+
+/** La mejora de un nivel (4, 8, 12…): dos cartas grandes, aumentar características o coger una dote. */
+function DecisionMejora({ cat, d, mejora, dote, onCambio }: { cat: Catalogo; d: DecisionesNivel; mejora: ItemLista[]; dote?: EntradaDote; onCambio: (d: DecisionesNivel) => void }) {
+  const idAsi = ID_MEJORA[cat.edicion];
+  const asi = cat.dotes.find((x) => x.id === idAsi);
+  const modo: 'asi' | 'dote' | null = !d.mejora ? null : d.mejora.doteId === idAsi ? 'asi' : 'dote';
+  const [quiere, setQuiere] = useState<'asi' | 'dote' | null>(modo);
+  const actual = quiere ?? modo;
+  const ok = !motivoDote(cat, d.mejora);
+  return (
+    <Bloque titulo="Mejora de característica o dote" ok={ok} nota="Cada cuatro niveles eliges: subir tus características o aprender una dote.">
+      <div className="cw-mejora">
+        <button type="button" aria-pressed={actual === 'asi'} className={`cw-mejora-carta ${actual === 'asi' ? 'on' : ''}`} onClick={() => { setQuiere('asi'); if (asi) onCambio({ ...d, mejora: { doteId: asi.id } }); }}>
+          <span className="cw-mejora-ic">+2</span>
+          <b>Aumento de características</b>
+          <small>Sube una característica +2 o dos +1, hasta un máximo de 20.</small>
+        </button>
+        <button type="button" aria-pressed={actual === 'dote'} className={`cw-mejora-carta ${actual === 'dote' ? 'on' : ''}`} onClick={() => { setQuiere('dote'); if (modo === 'asi') onCambio({ ...d, mejora: undefined }); }}>
+          <span className="cw-mejora-ic">★</span>
+          <b>Una dote</b>
+          <small>Cambia el aumento por una capacidad nueva. Lee su efecto antes de elegir.</small>
+        </button>
+      </div>
+      {actual === 'asi' && asi && <EleccionDeEntrada x={asi} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: asi.id } })} />}
+      {actual === 'dote' && (
+        <>
+          <Lista max={1} elegidos={modo === 'dote' ? [d.mejora!.doteId] : []} onCambio={([id]) => onCambio({ ...d, mejora: id ? { doteId: id } : undefined })} items={mejora.filter((x) => x.id !== idAsi)} />
+          {dote && modo === 'dote' && <EleccionDeEntrada x={dote} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />}
+        </>
+      )}
+    </Bloque>
+  );
+}
+
 /** Las dotes que se pueden coger en lugar de la mejora: la mejora primero, luego las generales (sin dones épicos). */
 function dotesDeMejora(cat: Catalogo): ItemLista[] {
   const mejora = cat.dotes.find((d) => d.id === ID_MEJORA[cat.edicion]);
@@ -204,18 +388,24 @@ export function DecisionesDeNivel({ cat, g, d, onCambio }: { cat: Catalogo; g: G
     <>
       {g.eligeSubclase && (
         <Bloque titulo={g.clase.tituloSubclase ?? 'Subclase'} ok={!!g.subclase}>
-          <Lista
-            max={1} elegidos={d.subclaseId ? [d.subclaseId] : []} onCambio={([id]) => onCambio({ ...d, subclaseId: id })}
-            items={g.clase.subclases!.map((s) => ({ id: s.id, nombre: s.nombre, sub: s.libro, texto: s.rasgos.filter((r) => r.nivel <= g.nivel).map((r) => `${r.nombre} (nivel ${r.nivel}). ${r.descripcion}`).join('\n') }))}
+          <Galeria
+            elegido={d.subclaseId} onElegir={(id) => onCambio({ ...d, subclaseId: id })} compacta
+            cartas={g.clase.subclases!.map((s) => ({ id: s.id, nombre: s.nombre, sub: s.corto || s.libro, etiqueta: s.fuente }))}
+            detalle={(id) => {
+              const s = g.clase.subclases!.find((x) => x.id === id);
+              return s ? (
+                <article className="cw-ficha">
+                  <h4>{s.nombre}</h4>
+                  <p className="cw-ficha-sub">{s.libro}</p>
+                  {s.rasgos.filter((r) => r.nivel <= g.nivel).map((r) => <Rasgo key={r.nombre + r.nivel} titulo={r.nombre} nivel={r.nivel} texto={r.descripcion} />)}
+                  {s.rasgos.some((r) => r.nivel > g.nivel) && <p className="cw-ficha-sub">Más adelante: {s.rasgos.filter((r) => r.nivel > g.nivel).map((r) => `${r.nombre} (${r.nivel})`).join(', ')}.</p>}
+                </article>
+              ) : null;
+            }}
           />
         </Bloque>
       )}
-      {g.mejora && (
-        <Bloque titulo="Mejora de característica o dote" ok={!!dote} nota="La mejora sube 2 puntos (o 1 y 1); una dote cambia la mejora por su rasgo.">
-          <Lista max={1} elegidos={d.mejora ? [d.mejora.doteId] : []} onCambio={([id]) => onCambio({ ...d, mejora: id ? { doteId: id } : undefined })} items={mejora} />
-          {dote && <EleccionDeEntrada x={dote} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />}
-        </Bloque>
-      )}
+      {g.mejora && <DecisionMejora cat={cat} d={d} mejora={mejora} dote={dote} onCambio={onCambio} />}
       {g.elecciones.map(({ eleccion, nuevas }) => {
         const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
         const poner = (v: OpcionElegida[]) => onCambio({ ...d, elecciones: { ...d.elecciones, [eleccion.nombre]: v } });

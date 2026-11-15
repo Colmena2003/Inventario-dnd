@@ -1,0 +1,166 @@
+// Etapa «Equipo». Primero el equipo inicial de la clase y del trasfondo, una elección cada vez y con cartas: cada opción
+// enseña sus objetos (arma, daño, CA, peso, valor), y los «cualquier arma marcial» se resuelven eligiendo el arma. En
+// 2014 se puede renunciar al equipo por oro (se tira de verdad); en 2024 el oro viene en los paquetes. Después, el
+// presupuesto de oro y la tienda. Todo son objetos del compendio, los mismos que usa el inventario.
+
+import { useState } from 'react';
+import { elegidoDe } from '../../domain/creador';
+import { azar } from '../../domain/dados';
+import { equipoDe, gastoEnPc, NOMBRE_CATEGORIA, objetosDeCategoria, pesoEnKg, resolverEquipo, saldoEnPc, SIN_ELECCION, textoDinero, type EleccionEquipo, type ItemEq } from '../../domain/equipoInicial';
+import { Numero } from '../EditorObjeto';
+import { CartaObjeto, textoPeso, type PropsPaso } from './piezasCreador';
+import { Tienda } from './Tienda';
+
+function ItemOpcion({ it, cat, claveCat, sel, onElegir, activo }: { it: ItemEq; cat: PropsPaso['cat']; claveCat: string; sel: EleccionEquipo; onElegir: (ids: string[]) => void; activo: boolean }) {
+  if (it.tipo === 'obj') { const o = cat.objetos.find((x) => x.id === it.id); return o ? <CartaObjeto o={o} n={it.n} /> : <span className="cw-texto-item">{it.nombre}</span>; }
+  if (it.tipo === 'txt') return <span className="cw-texto-item">{it.n > 1 ? `${it.n} × ` : ''}{it.texto}</span>;
+  if (it.tipo === 'oro') return <span className="cw-texto-item oro">{textoDinero(it.pc)}</span>;
+  const elegidos = sel.categorias[claveCat] ?? [];
+  const pool = objetosDeCategoria(cat, it.categoria);
+  return (
+    <div className="cw-categoria">
+      <span className="cw-texto-item">{it.n > 1 ? `${it.n} × ` : ''}{NOMBRE_CATEGORIA[it.categoria] ?? 'un objeto'} <em>({elegidos.length} / {it.n})</em></span>
+      {activo && (
+        <div className="cw-categoria-lista">
+          {pool.map((o) => {
+            const veces = elegidos.filter((x) => x === o.id).length;
+            return (
+              <CartaObjeto key={o.id} o={o} on={veces > 0} onPulsar={() => {
+                if (it.n === 1) onElegir([o.id]);
+                else if (veces && elegidos.length === it.n) onElegir(elegidos.filter((x, i) => !(x === o.id && i === elegidos.lastIndexOf(o.id))));
+                else if (elegidos.length < it.n) onElegir([...elegidos, o.id]);
+              }} />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function PasoEquipo({ b, cat, cambiar, ir }: PropsPaso) {
+  const el = elegidoDe(b, cat);
+  const sel = b.inicial ?? SIN_ELECCION;
+  const [tienda, setTienda] = useState(false);
+  const [dados, setDados] = useState<number[] | null>(null);
+  const res = resolverEquipo(cat, b.claseId, b.trasfondoId, sel);
+  const gasto = gastoEnPc(cat, b.equipo);
+  const saldo = saldoEnPc(res.oroPc, b.po, gasto);
+  const peso = pesoEnKg(cat, [...res.objetos, ...b.equipo.map((x) => ({ id: x.compendioId, cantidad: x.cantidad }))]);
+  const alt = equipoDe(b.claseId)?.oroAlternativo;
+  const poner = (s: EleccionEquipo) => cambiar({ inicial: s, equipoListo: false });
+
+  if (!el.clase || !el.trasfondo) {
+    return (
+      <div className="cw-vacio-grande">
+        El equipo inicial depende de tu clase y de tu trasfondo.{' '}
+        {!el.clase && <button type="button" className="enlace" onClick={() => ir('clase')}>Elige una clase</button>}
+        {!el.clase && !el.trasfondo && ' y '}
+        {!el.trasfondo && <button type="button" className="enlace" onClick={() => ir('origen')}>elige un trasfondo</button>}.
+      </div>
+    );
+  }
+
+  const tirarOro = () => {
+    const d = Array.from({ length: Number(alt!.dados.split('d')[0]) }, () => azar(Number(alt!.dados.split('d')[1])));
+    setDados(d);
+    poner({ ...sel, oroAlternativo: d.reduce((s, x) => s + x, 0) });
+  };
+  const conOro = alt && sel.oroAlternativo !== undefined;
+
+  const fuentes = [
+    { origen: 'Clase', id: b.claseId!, nombre: el.clase.nombre },
+    { origen: 'Trasfondo', id: b.trasfondoId!, nombre: el.trasfondo.nombre },
+  ];
+
+  return (
+    <div className="cw-equipo">
+      <div className="cw-equipo-col">
+        {alt && (
+          <section className="cw-bloque-eq">
+            <header><h3>¿Equipo o dinero?</h3></header>
+            <div className="cw-oro-alt">
+              <button type="button" aria-pressed={!conOro} className={!conOro ? 'on' : ''} onClick={() => { const { oroAlternativo: _, ...resto } = sel; setDados(null); poner(resto as EleccionEquipo); }}>
+                <b>Equipo de {el.clase.nombre} y de {el.trasfondo.nombre}</b><small>Eliges entre sus opciones, más abajo.</small>
+              </button>
+              <button type="button" aria-pressed={!!conOro} className={conOro ? 'on' : ''} onClick={() => !conOro && tirarOro()}>
+                <b>Oro en lugar del equipo</b><small>{alt.dados} × {alt.multiplicador} PO, para comprar en la tienda.</small>
+                {conOro && <span className="cw-oro-dados">{(dados ?? []).map((d, i) => <i key={i}>{d}</i>)}<em>= {sel.oroAlternativo} × {alt.multiplicador} = {sel.oroAlternativo! * alt.multiplicador} PO</em></span>}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {!conOro && fuentes.map(({ origen, id, nombre }) => {
+          const d = equipoDe(id);
+          return (
+            <section key={id} className="cw-bloque-eq">
+              <header><h3>Equipo de {origen === 'Clase' ? 'la clase' : 'el trasfondo'}: {nombre}</h3></header>
+              {!d ? <p className="cr-nota">El compendio no trae equipo inicial para {nombre}. Puedes comprar lo que necesites en la tienda.</p> : (
+                <>
+                  {d.fijo.length > 0 && (
+                    <div className="cw-fijo">
+                      <h5>Recibes siempre</h5>
+                      <div className="cw-fijo-lista">
+                        {d.fijo.map((it, idx) => <ItemOpcion key={idx} it={it} cat={cat} claveCat={`${id}:fijo:${idx}`} sel={sel} activo onElegir={(ids) => poner({ ...sel, categorias: { ...sel.categorias, [`${id}:fijo:${idx}`]: ids } })} />)}
+                      </div>
+                    </div>
+                  )}
+                  {d.grupos.map((g, i) => {
+                    const clave = sel.opciones[`${id}:${i}`];
+                    return (
+                      <div key={i} className="cw-eleccion-eq">
+                        <h5>Elección {i + 1} de {d.grupos.length}{clave ? '' : ' · por decidir'}</h5>
+                        <div className="cw-opciones">
+                          {g.opciones.map((op) => (
+                            <div key={op.clave} className={`cw-opcion ${clave === op.clave ? 'on' : ''}`}>
+                              <button type="button" className="cw-opcion-cab" aria-pressed={clave === op.clave} onClick={() => poner({ ...sel, opciones: { ...sel.opciones, [`${id}:${i}`]: op.clave } })}>
+                                <span className="cw-letra">{op.clave}</span>{clave === op.clave ? 'Elegida' : 'Elegir esta'}
+                              </button>
+                              <div className="cw-opcion-items">
+                                {op.items.map((it, idx) => {
+                                  const k = `${id}:${i}:${op.clave}:${idx}`;
+                                  return <ItemOpcion key={idx} it={it} cat={cat} claveCat={k} sel={sel} activo={clave === op.clave} onElegir={(ids) => poner({ ...sel, categorias: { ...sel.categorias, [k]: ids } })} />;
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </section>
+          );
+        })}
+      </div>
+
+      <aside className="cw-presupuesto" aria-label="Presupuesto">
+        <h3>Tu bolsa</h3>
+        <dl>
+          <div><dt>Oro del equipo</dt><dd>{textoDinero(res.oroPc)}</dd></div>
+          <div className="extra"><dt>Oro extra</dt><dd><Numero valor={b.po} min={0} vacio="0" onCambio={(po) => cambiar({ po, equipoListo: false })} /> PO</dd></div>
+          <div><dt>Gastado en la tienda</dt><dd>{textoDinero(gasto)}</dd></div>
+          <div className={`total ${saldo < 0 ? 'mal' : ''}`}><dt>Te queda</dt><dd>{textoDinero(saldo)}</dd></div>
+        </dl>
+        <button type="button" className="btn pri" onClick={() => setTienda(true)}>Abrir la tienda</button>
+        <div className="cw-lo-que-lleva">
+          <h5>Llevas {textoPeso(peso)}</h5>
+          <ul>
+            {res.objetos.map((x) => { const o = cat.objetos.find((y) => y.id === x.id); return o && <li key={x.id}>{x.cantidad > 1 ? `${x.cantidad} × ` : ''}{o.nombre}</li>; })}
+            {b.equipo.map((x) => { const o = cat.objetos.find((y) => y.id === x.compendioId); return o && <li key={x.compendioId} className="comprado">{x.cantidad > 1 ? `${x.cantidad} × ` : ''}{o.nombre}</li>; })}
+            {res.textos.map((t) => <li key={t} className="texto">{t}</li>)}
+            {!res.objetos.length && !b.equipo.length && !res.textos.length && <li className="vacio">Todavía nada</li>}
+          </ul>
+        </div>
+        {res.falta.length > 0 && <p className="cw-aviso">Falta: {res.falta[0]}{res.falta.length > 1 ? ` (y ${res.falta.length - 1} más)` : ''}</p>}
+        <button type="button" className="btn sec" disabled={res.falta.length > 0 || saldo < 0 || !!b.equipoListo} onClick={() => cambiar({ equipoListo: true })}>
+          {b.equipoListo ? 'Equipo confirmado ✓' : b.equipo.length || res.objetos.length ? 'Confirmar el equipo' : 'Empezar sin objetos'}
+        </button>
+      </aside>
+
+      {tienda && <Tienda b={b} cat={cat} cambiar={cambiar} oroEquipoPc={res.oroPc} onCerrar={() => setTienda(false)} />}
+    </div>
+  );
+}

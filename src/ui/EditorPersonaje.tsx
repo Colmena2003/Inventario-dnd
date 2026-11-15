@@ -8,8 +8,6 @@ import type { EntradaClase } from '../domain/compendio';
 import { edicionDe } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
 import { CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
-import { AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION } from '../domain/condiciones';
-import { IconoCondicion } from './IconoCondicion';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
@@ -18,6 +16,8 @@ import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tip
 import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { Creador } from './creador/Creador';
+import { PanelRasgos } from './creador/PanelRasgos';
+import { RetratoPj } from './creador/RetratoPj';
 import { SubirNivel } from './creador/SubirNivel';
 import { useEscape } from './Dialogos';
 import { Campo, Numero, Seccion } from './EditorObjeto';
@@ -59,43 +59,59 @@ const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme'
 const alternar = <T,>(lista: T[] | undefined, x: T) => (lista?.includes(x) ? lista.filter((y) => y !== x) : [...(lista ?? []), x]);
 
 function Editor({ inicial, onCerrar, onAviso }: { inicial?: Personaje; onCerrar: () => void; onAviso: (t: string, e?: boolean) => void }) {
-  const { estado, guardarPersonaje, eliminarPersonaje } = useCofre();
+  const { estado, guardarPersonaje, eliminarPersonaje, publicarImagen } = useCofre();
   const editando = !!inicial;
   const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : personajeVacio(estado)));
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   useEscape(onCerrar);
   const cambiar = useCallback((c: Partial<Personaje>) => { setError(null); setP((x) => ({ ...x, ...c })); }, []);
 
-  const guardar = () => {
-    const motivo = guardarPersonaje(p, !editando);
-    if (motivo) { setError(motivo); return; }
-    onAviso(editando ? `${p.nombre.trim()}: ficha guardada` : `${p.nombre.trim()} se une a la party`);
-    onCerrar();
+  const guardar = async () => {
+    if (guardando) return;
+    setGuardando(true);
+    try {
+      // Una imagen nueva se sube ahora, una sola vez: si se cancelaba antes, no quedaba nada en el almacenamiento
+      const imagenUrl = p.imagenUrl ? await publicarImagen(p.imagenUrl) : undefined;
+      // Los rasgos que se hayan tocado desde la ficha mientras tanto no se pisan con la copia del editor
+      const vivo = editando ? estado.personajes.find((x) => x.id === p.id) : undefined;
+      const quedaVivo = vivo && JSON.stringify(inicial?.habilidades) !== JSON.stringify(vivo.habilidades) && JSON.stringify(inicial?.habilidades) === JSON.stringify(p.habilidades);
+      const motivo = guardarPersonaje({ ...p, imagenUrl, ...(quedaVivo ? { habilidades: vivo.habilidades } : {}) }, !editando);
+      if (motivo) { setError(motivo); return; }
+      onAviso(editando ? `${p.nombre.trim()}: ficha guardada` : `${p.nombre.trim()} se une a la party`);
+      onCerrar();
+    } finally { setGuardando(false); }
   };
 
   return (
     <>
       <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="pj-t" className="panel editor editor-pj">
+      <section role="dialog" aria-modal="true" aria-labelledby="pj-t" className="panel editor editor-pj cw-mano">
         <Esquinas />
         <header className="ed-cab">
           <h2 id="pj-t">{editando ? 'Editar personaje' : 'Nuevo personaje'}</h2>
-          <span className="ed-paso">{p.nombre || 'Sin nombre'} · nivel {nivelTotal(p)}</span>
+          <span className="ed-paso">{p.nombre || 'Sin nombre'} · nivel {nivelTotal(p)}{p.edicion ? ` · reglas ${p.edicion}${p.edicionConjuros && p.edicionConjuros !== p.edicion ? ` · conjuros ${p.edicionConjuros}` : ''}` : ''}</span>
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
-        <div className="ed-cuerpo">
-          <form className="ed-form" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
+        <div className="cw-mano-cuerpo">
+          <aside className="cw-mano-lateral" aria-label="Retrato y hoja">
+            <RetratoPj imagenUrl={p.imagenUrl} nombre={p.nombre} color={p.color} onCambiar={(imagenUrl) => cambiar({ imagenUrl })} onQuitar={() => cambiar({ imagenUrl: undefined })} onError={(t) => onAviso(t, true)} />
+            <Resumen p={p} />
+          </aside>
+          <form className="ed-form" onSubmit={(e) => { e.preventDefault(); void guardar(); }}>
             <Identidad p={p} cambiar={cambiar} />
             <Clases p={p} cambiar={cambiar} />
             <Espacios p={p} cambiar={cambiar} />
             <Caracteristicas p={p} cambiar={cambiar} />
             <Competencias p={p} cambiar={cambiar} />
+            <Seccion titulo="Rasgos y habilidades" nota="Los de su raza, su clase y sus dotes: se leen, se añaden, se modifican y se quitan aquí mismo.">
+              <div style={{ gridColumn: 'span 8' }}><PanelRasgos p={p} cambiar={cambiar} /></div>
+            </Seccion>
             <Defensas p={p} cambiar={cambiar} />
             <button type="submit" hidden />
           </form>
-          <Resumen p={p} />
         </div>
 
         <footer className="ed-pie">
@@ -111,7 +127,7 @@ function Editor({ inicial, onCerrar, onAviso }: { inicial?: Personaje; onCerrar:
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" onClick={guardar}>{editando ? 'Guardar ficha' : 'Crear personaje'}</button>
+          <button type="button" className="btn pri" disabled={guardando} onClick={() => void guardar()}>{editando ? 'Guardar ficha' : 'Crear personaje'}</button>
         </footer>
       </section>
     </>
@@ -324,15 +340,11 @@ function Competencias({ p, cambiar }: Sec) {
   );
 }
 
+/** Resistencias del personaje. Las condiciones y el agotamiento ya no se tocan aquí (siguen en la ficha y en el modelo). */
 function Defensas({ p, cambiar }: Sec) {
-  const conocidas = p.condiciones.filter((c) => condicionDe(c));
-  const otras = p.condiciones.filter((c) => !condicionDe(c));
-  const [textoOtras, setTextoOtras] = useState(otras.join(', '));
-  const nivel = p.agotamiento ?? 0;
   return (
-    <Seccion titulo="Condiciones y resistencias" nota="Las resistencias de objetos y efectos se añaden solas; aquí van las del personaje (raza, clase…).">
+    <Seccion titulo="Resistencias" nota="Las resistencias de objetos y efectos se añaden solas; aquí van las del personaje (raza, clase…).">
       <div className="campo" style={{ gridColumn: 'span 8' }}>
-        <span className="k">Resistencias</span>
         <div className="chips">
           {TIPOS_DANO.map((t) => (
             <button key={t} type="button" role="checkbox" aria-checked={p.resistencias.includes(t)} className={`chip ${p.resistencias.includes(t) ? 'on' : ''}`} onClick={() => cambiar({ resistencias: alternar(p.resistencias, t) })}>
@@ -341,30 +353,6 @@ function Defensas({ p, cambiar }: Sec) {
           ))}
         </div>
       </div>
-      <div className="campo" style={{ gridColumn: 'span 8' }}>
-        <span className="k">Condiciones</span>
-        <div className="chips">
-          {IDS_CONDICION.map((id) => {
-            const on = conocidas.some((c) => condicionDe(c) === id);
-            return (
-              <button key={id} type="button" role="checkbox" aria-checked={on} className={`chip chip-cond ${on ? 'on' : ''}`} onClick={() => cambiar({ condiciones: alternarCondicion(p, id) })}>
-                <IconoCondicion id={id} />{defCondicion(id).nombre}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <Campo label="Agotamiento" ancho={2}>
-        <select value={nivel} onChange={(e) => cambiar({ agotamiento: Number(e.target.value) || undefined })}>
-          {Array.from({ length: AGOTAMIENTO_MAX + 1 }, (_, n) => <option key={n} value={n}>{n ? `Nivel ${n}` : 'Sin agotamiento'}</option>)}
-        </select>
-      </Campo>
-      <Campo label="Otras condiciones (separadas por comas)" ancho={6}>
-        <input
-          value={textoOtras} placeholder="Bendecido, Maldito…"
-          onChange={(e) => { setTextoOtras(e.target.value); cambiar({ condiciones: [...conocidas, ...e.target.value.split(',').map((x) => x.trim()).filter(Boolean)] }); }}
-        />
-      </Campo>
     </Seccion>
   );
 }

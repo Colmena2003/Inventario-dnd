@@ -3,6 +3,29 @@
 > Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
 > Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
 
+## 00. REDISEÑO VISUAL COMPLETO (2026-11-15) — LEER PRIMERO
+
+Encargo del usuario: asistente visual a pantalla casi completa con Origen · Clase · Características · Conjuros · Equipo · Resumen,
+edición 2014/2024 por personaje, clase por niveles, 4d6 «Te sientes con suerte», tienda, editor manual renovado.
+Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run build` limpio, probado en `dev-sin-nube`
+(2014: guerrero humano nivel 5 con 4d6, reparto, equipo, tienda, crear; 2014 con conjuros de 2024; 2024 con reparto de trasfondo; editor manual con retrato y rasgos).
+- Dominio: `Personaje.edicion/edicionConjuros/descripcion` (tipos.ts), `edicionPj/edicionConjurosPj` (ediciones.ts; hoja.ts usa `edicionPj`),
+  `tiradasCaracteristicas.ts`, `equipoInicial.ts` (elecciones de equipo, oro en PC, saldo, monedas) con `equipoInicial.json` generado por
+  `node scripts/5etools/equipoInicial.cjs` (53 entradas; no toca el importador), `creador.ts` (Borrador con `edicion`, `edicionConjuros`, `nivel`,
+  `niveles[]`, `tiradas/asignadas`, `inicial`, `equipo` = compras, `po` = oro extra, `equipoListo`; `recorrido`, `etapas`, `progreso`, `catalogoDeBorrador`,
+  `conEdicion`, `pasosAplicables`; `equiparLoQueSePueda` pone armadura/escudo/armas en su ranura al crear).
+- Tests: progresion.test.ts, tiradasCaracteristicas.test.ts, equipoInicial.test.ts.
+- Store: `publicarImagen(dataUrl)` (la imagen se guarda como data-URL en el borrador y se sube UNA vez al crear/guardar: sin imágenes huérfanas).
+- UI `src/ui/creador/`: Creador (marco, progreso, edición, lateral), RetratoPj (también en el editor manual), PasoOrigen/Clase/Caracteristicas/Conjuros/
+  Equipo/Resumen, Tienda, PanelRasgos (editor manual), piezasCreador (Galeria, FichaEntrada, DecisionMejora, CartaObjeto…). Estilos: `asistente.css` (`cw-*`);
+  `creador.css` solo conserva lo que usa SubirNivel.
+- Decisiones: la edición vive en el personaje (opcional; sin ella cuenta la de la party); la subclase no vuelve a pedirse en niveles posteriores al de
+  desbloqueo (el pendiente queda en ese nivel); las tiradas 4d6 también salen en la bandeja 3D como tirada privada con el dado menor como modificador
+  negativo; el equipo inicial «txt» (sin ficha, p. ej. insignia de rango) va a la descripción del personaje.
+- Pendiente / mejoras posibles: SubirNivel aún usa el catálogo de la party (no `p.edicion`); Esc dentro de la tienda cierra todo el creador (el borrador
+  se conserva); multiclase al crear y «bajar de nivel» siguen sin hacerse (F8); la tirada de PV al subir usa Math.random local.
+- Hooks: el entorno exige «hechos» antes de la primera edición/creación de cada archivo (GateGuard); no es un fallo.
+
 ## 0. ESTADO (actualizar siempre)
 
 | Fase | Qué | Estado |
