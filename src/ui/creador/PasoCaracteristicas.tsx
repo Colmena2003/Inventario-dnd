@@ -10,7 +10,7 @@ import { baseDeMetodo, costePuntos, ESTANDAR, puntosGastados, PUNTOS_COMPRA, pun
 import { estiloDe, type Tirada } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { conSigno, modificador, nuevoId } from '../../domain/reglas';
-import { asignar, MAX_TIRADAS, tirar4d6, type Tirada4d6 } from '../../domain/tiradasCaracteristicas';
+import { asignar, MAX_TIRADAS, sumaTiradas, tirar4d6, TIRADAS_INICIALES, type Tirada4d6 } from '../../domain/tiradasCaracteristicas';
 import type { Caracteristica } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { Numero } from '../EditorObjeto';
@@ -48,6 +48,7 @@ export function PasoCaracteristicas({ b, cat, cambiar }: PropsPaso) {
   const [rodando, setRodando] = useState(false);
   const [seleccion, setSeleccion] = useState<number | null>(null);
   const [verUna, setVerUna] = useState<number | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
   const temporizador = useRef<number>();
   const h = useMemo(() => { const p = vistaPrevia(estado, b, cat); return hoja({ ...estado, personajes: [...estado.personajes, p] }, p); }, [estado, b, cat]);
   const base = puntuaciones(b);
@@ -73,6 +74,10 @@ export function PasoCaracteristicas({ b, cat, cambiar }: PropsPaso) {
     temporizador.current = window.setTimeout(() => setRodando(false), 1100);
   };
 
+  const reiniciar = () => {
+    cambiar({ metodo: 'tiradas', ...TIRADAS_INICIALES });
+    setSeleccion(null); setVerUna(null); setConfirmando(false); setRodando(false);
+  };
   const darA = (k: Caracteristica, i: number | null) => { cambiar({ metodo: 'tiradas', asignadas: asignar(b.asignadas, k, i) }); setSeleccion(null); };
   const pulsarCar = (k: Caracteristica) => {
     if (seleccion !== null) darA(k, seleccion);
@@ -111,8 +116,16 @@ export function PasoCaracteristicas({ b, cat, cambiar }: PropsPaso) {
             )}
           </div>
           <div className="cw-tirada-accion">
-            <button type="button" className="cw-suerte" disabled={hechas >= MAX_TIRADAS || rodando} onClick={tirar}>Te sientes con suerte</button>
+            <button type="button" className="cw-suerte" disabled={hechas >= MAX_TIRADAS || rodando} onClick={tirar}>¿Te sientes con suerte?</button>
             <p className="cw-contador" aria-live="polite"><b>{hechas}</b> / {MAX_TIRADAS} tiradas</p>
+            <p className="cw-suma" aria-live="polite" title="Suma de los seis resultados, estén o no repartidos"><span>Suma total</span><b>{sumaTiradas(b.tiradas)}</b>{hechas > 0 && hechas < MAX_TIRADAS && <small>con {hechas} de {MAX_TIRADAS}</small>}</p>
+            {hechas > 0 && (confirmando ? (
+              <span className="cw-reinicio" role="alertdialog" aria-label="Confirmar reinicio">
+                <small>Se borran las {hechas} tiradas y su reparto.</small>
+                <button type="button" className="btn sec" onClick={reiniciar}>Sí, reiniciar</button>
+                <button type="button" className="enlace" onClick={() => setConfirmando(false)}>Cancelar</button>
+              </span>
+            ) : <button type="button" className="btn sec cw-reiniciar" disabled={rodando} onClick={() => setConfirmando(true)}>Reiniciar tiradas</button>)}
             {hechas >= MAX_TIRADAS && <small>Ya tienes las seis. Repártelas entre las características.</small>}
           </div>
           <ol className="cw-reserva" aria-label="Reserva de puntuaciones">

@@ -51,14 +51,40 @@ const TEXTO_EDICION: Record<Edicion, { titulo: string; libro: string; puntos: st
   },
 };
 
-function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onElegir: (e: Edicion) => void; onAMano: () => void }) {
+/** Segunda decisión (solo en 2014): reglas estándar o la personalización del origen de Tasha. */
+function PantallaTasha({ onElegir, onAtras }: { onElegir: (tasha: boolean) => void; onAtras: () => void }) {
+  const opciones = [
+    { tasha: false, titulo: 'Reglas estándar', texto: 'Cada raza da los bonos de característica que trae el Manual del Jugador, fijos.', puntos: ['Elfo: +2 DES', 'Enano: +2 CON', 'Humano: +1 a todas'] },
+    { tasha: true, titulo: 'Reglas opcionales de Tasha', texto: 'Personalización del origen: tú decides dónde van los bonos de tu raza. Un +2 y un +1 en dos características distintas, o un +1 en tres distintas.', puntos: ['Cualquier raza con bonos fijos', 'Las seis características a tu elección', 'Se puede cambiar en la etapa de Origen'] },
+  ];
+  return (
+    <div className="cw-edicion">
+      <h3>¿Quieres utilizar las reglas opcionales de personalización de origen de Tasha?</h3>
+      <p>Es una decisión distinta de la edición: queda guardada en el personaje. En las reglas de 2024 no hace falta, porque allí los bonos los reparte el trasfondo.</p>
+      <div className="cw-edicion-cartas">
+        {opciones.map((o) => (
+          <button key={o.titulo} type="button" className={`cw-edicion-carta ${o.tasha ? 'tasha' : ''}`} onClick={() => onElegir(o.tasha)}>
+            <b>{o.titulo}</b>
+            <small>{o.texto}</small>
+            <ul>{o.puntos.map((t) => <li key={t}>{t}</li>)}</ul>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="enlace" onClick={onAtras}>Volver a elegir la edición</button>
+    </div>
+  );
+}
+
+function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onElegir: (e: Edicion, tasha: boolean) => void; onAMano: () => void }) {
+  const [tashaPendiente, setTashaPendiente] = useState(false);
+  if (tashaPendiente) return <PantallaTasha onElegir={(t) => onElegir('2014', t)} onAtras={() => setTashaPendiente(false)} />;
   return (
     <div className="cw-edicion">
       <h3>¿Con qué reglas vas a crear a tu personaje?</h3>
       <p>La edición decide las clases, las razas, los trasfondos y la progresión. Queda guardada en el personaje. Los conjuros podrás elegirlos de otra edición más adelante.</p>
       <div className="cw-edicion-cartas">
         {EDICIONES.map((x) => (
-          <button key={x.id} type="button" className="cw-edicion-carta" onClick={() => onElegir(x.id)}>
+          <button key={x.id} type="button" className="cw-edicion-carta" onClick={() => (x.id === '2014' ? setTashaPendiente(true) : onElegir(x.id, false))}>
             <span className="cw-edicion-anio">{x.id}</span>
             <b>{TEXTO_EDICION[x.id].titulo}</b>
             <small>{TEXTO_EDICION[x.id].libro}</small>
@@ -118,7 +144,7 @@ export function Creador({ onCerrar, onAMano, onAviso }: { onCerrar: () => void; 
           <h2 id="cr-t">Nuevo personaje</h2>
           {b.edicion && (
             <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={() => { if (confirm('Cambiar la edición vacía la clase, el origen, los conjuros y el equipo elegidos. ¿Seguir?')) cambiar({ edicion: undefined }); }}>
-              Reglas {nombreEdicion(b.edicion)}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}
+              Reglas {nombreEdicion(b.edicion)}{b.tasha && b.edicion === '2014' ? ' · Tasha' : ''}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}
             </button>
           )}
           {et && (
@@ -126,10 +152,10 @@ export function Creador({ onCerrar, onAMano, onAviso }: { onCerrar: () => void; 
               <ol className="cw-progreso" aria-label="Progreso de la creación">
                 {et.map((x, n) => (
                   <li key={x.id} className={`${x.estado} ${x.id === paso ? 'actual' : ''}`}>
-                    <button type="button" aria-current={x.id === paso ? 'step' : undefined} title={x.estado === 'noAplica' ? 'No aplica a este personaje' : x.estado === 'completa' ? 'Completa' : x.falta[0] ?? 'Faltan decisiones en otras etapas'} onClick={() => setPaso(x.id)}>
-                      <span className="cw-rombo">{x.estado === 'completa' ? '✓' : x.estado === 'noAplica' ? '–' : n + 1}</span>
+                    <button type="button" aria-current={x.id === paso ? 'step' : undefined} title={x.estado === 'noAplica' ? 'No aplica a este personaje' : x.estado === 'bloqueada' ? 'Bloqueada: depende de elegir antes la clase o el trasfondo' : x.estado === 'completa' ? 'Completa' : x.falta[0] ?? 'Faltan decisiones en otras etapas'} onClick={() => setPaso(x.id)}>
+                      <span className="cw-rombo">{x.estado === 'completa' ? '✓' : x.estado === 'noAplica' ? '–' : x.estado === 'bloqueada' ? '🔒' : x.estado === 'atencion' ? '!' : n + 1}</span>
                       <span className="cw-prog-nombre">{x.nombre}</span>
-                      {x.estado === 'pendiente' && x.falta.length > 0 && <span className="cw-faltan">{x.falta.length}</span>}
+                      {(x.estado === 'pendiente' || x.estado === 'atencion') && x.falta.length > 0 && <span className="cw-faltan">{x.falta.length}</span>}
                     </button>
                   </li>
                 ))}
@@ -141,7 +167,7 @@ export function Creador({ onCerrar, onAMano, onAviso }: { onCerrar: () => void; 
         </header>
 
         {!b.edicion ? (
-          <div className="cw-cuerpo solo"><PantallaEdicion defecto={edicionDe(estado)} onElegir={(ed) => cambiar(conEdicion(b, ed))} onAMano={onAMano} /></div>
+          <div className="cw-cuerpo solo"><PantallaEdicion defecto={edicionDe(estado)} onElegir={(ed, tasha) => cambiar({ ...conEdicion(b, ed), tasha, bonosTasha: undefined })} onAMano={onAMano} /></div>
         ) : !props || !cat ? <p className="cr-cargando">Abriendo el compendio…</p> : (
           <div className="cw-cuerpo">
             <Lateral b={b} cat={cat} cambiar={cambiar} onAviso={onAviso} />

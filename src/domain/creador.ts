@@ -9,12 +9,23 @@ import { anadirEntrada, rasgoDeEntrada, type Eleccion, type EntradaClase, type E
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
-import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, type Catalogo, type DecisionesNivel, type Ganancia } from './progresion';
+import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type Ganancia } from './progresion';
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
+import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
 import { ajustarUsosPorNivel } from './rasgosAuto';
+import { conBonosTasha, motivoTasha, tashaAplica, type BonosTasha } from './tasha';
 import { modificador, moverObjeto, RANURAS } from './reglas';
+import { claseDelCompendio } from './subclases';
 import { faltaEnTiradas, puntuacionesDeTiradas, type Asignacion, type Tirada4d6 } from './tiradasCaracteristicas';
 import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje } from './tipos';
+
+/** Una clase adicional del personaje (multiclase): su nivel y lo decidido en cada uno de ellos, con su propia progresión. */
+export interface ClaseExtra {
+  claseId: string;
+  nivel: number;
+  /** `niveles[0]` es el nivel 1 de esta clase; si la multiclase da una habilidad, va en `habilidades`. */
+  niveles: DecisionesNivel[];
+}
 
 export type MetodoCaracteristicas = 'tiradas' | 'estandar' | 'puntos' | 'manual';
 
@@ -25,13 +36,20 @@ export interface Borrador {
   edicion?: Edicion;
   /** Edición del catálogo de conjuros; sin ella, la de las reglas. */
   edicionConjuros?: Edicion;
+  /** [5e 2014] Reglas opcionales de Tasha: los bonos de característica de la raza se reparten a gusto. Es aparte de la edición. */
+  tasha?: boolean;
+  bonosTasha?: BonosTasha;
   nombre: string;
   color: string;
   descripcion?: string;
   imagenUrl?: string;
   claseId?: string;
-  /** Nivel con el que empieza, de 1 a 20. */
+  /** Nivel de la clase inicial; el nivel total del personaje es este más el de las clases adicionales (de 1 a 20). */
   nivel: number;
+  /** Clases adicionales (multiclase), en el orden en que se toman. */
+  extras?: ClaseExtra[];
+  /** Regla de la casa: añadir clases sin cumplir sus requisitos de característica. */
+  sinRequisitos?: boolean;
   /** Lo decidido en cada nivel: `niveles[0]` es el nivel 1 (con las habilidades de la clase), `niveles[6]` el 7. */
   niveles: DecisionesNivel[];
   razaId?: string;
@@ -75,7 +93,7 @@ export function conEdicion(b: Borrador, edicion: Edicion): Borrador {
   if (b.edicion === edicion) return b;
   return {
     ...b, edicion, edicionConjuros: b.edicionConjuros && b.edicionConjuros !== b.edicion ? b.edicionConjuros : edicion,
-    claseId: undefined, niveles: [], razaId: undefined, raza: undefined, trasfondoId: undefined, trasfondo: undefined, doteOrigen: undefined, equipo: [], inicial: undefined, equipoListo: false,
+    claseId: undefined, niveles: [], extras: [], razaId: undefined, raza: undefined, trasfondoId: undefined, trasfondo: undefined, doteOrigen: undefined, equipo: [], inicial: undefined, equipoListo: false,
   };
 }
 
@@ -151,6 +169,13 @@ export function habilidadesDeOrigen(b: Borrador, el: Elegido): Habilidad[] {
   return [...fijas(el.raza), ...(b.raza?.habilidades ?? []), ...fijas(el.trasfondo), ...(b.trasfondo?.habilidades ?? []), ...fijas(el.dote), ...(b.doteOrigen?.habilidades ?? [])];
 }
 
+/** Si la raza elegida se personaliza con las reglas de Tasha en este borrador. */
+export const usaTasha = (b: Pick<Borrador, 'tasha' | 'edicion'>, raza: EntradaRaza | undefined) => !!b.tasha && tashaAplica(b.edicion, raza);
+
+/** La raza tal y como cuenta para la ficha: con los bonos de Tasha en lugar de los suyos si están activas. */
+export const razaEfectiva = (b: Borrador, raza: EntradaRaza | undefined): EntradaRaza | undefined =>
+  raza && usaTasha(b, raza) ? conBonosTasha(raza, b.bonosTasha ?? {}) : raza;
+
 const motivo = (f: () => unknown): string | null => { try { f(); return null; } catch (err) { return (err as Error).message; } };
 
 // ── Recorrido por los niveles ──────────────────────────────────────
@@ -163,44 +188,126 @@ export interface PasoDeNivel {
   falta: string[];
   /** Trucos y conjuros sin elegir. */
   faltaConjuros: string[];
+  /** El personaje tal y como llega a este nivel (para saber, por ejemplo, entre qué competencias puede elegir Experto). */
+  antes: Personaje;
+}
+
+/** El nivel total del personaje: el de la clase inicial más el de las adicionales. */
+export const nivelTotalBorrador = (b: Pick<Borrador, 'nivel' | 'extras'>) => b.nivel + (b.extras ?? []).reduce((t, x) => t + x.nivel, 0);
+
+/** Lo decidido en el nivel `n` de una clase adicional. */
+export const decisionesDeExtra = (x: Pick<ClaseExtra, 'niveles'>, n: number): DecisionesNivel => x.niveles[n - 1] ?? {};
+
+/** Una clase del personaje con su progresión: la inicial (índice 0) y las adicionales. */
+export interface RecorridoClase {
+  indice: number;
+  clase?: EntradaClase;
+  nivel: number;
+  pasos: PasoDeNivel[];
+}
+
+/** La entrada de clase con su nivel actualizado, sin aplicar nada: para seguir el recorrido cuando un nivel está incompleto. */
+const conNivelAproximado = (p: Personaje, clase: EntradaClase, nivel: number, subclaseId?: string): Personaje => {
+  const entrada = { clase: clase.nombre, nivel, ...(subclaseId ? { subclaseId } : {}) };
+  const existe = p.clases.some((c) => claseDelCompendio([clase], c.clase, clase.version));
+  return { ...p, clases: existe ? p.clases.map((c) => (claseDelCompendio([clase], c.clase, clase.version) ? { ...c, ...entrada } : c)) : [...p.clases, entrada] };
+};
+
+/** Recorre los niveles 1..N de una clase a partir del personaje tal y como llega (para la inicial, aún sin clases). */
+function recorrerClase(clase: EntradaClase, nivelFin: number, decide: (n: number) => DecisionesNivel, acum0: Personaje, cat: Catalogo, ids: () => string): { pasos: PasoDeNivel[]; acum: Personaje } {
+  let acum = acum0;
+  const pasos: PasoDeNivel[] = [];
+  let subclaseId: string | undefined;
+  let subclasePedida = false;
+  for (let n = 1; n <= nivelFin; n++) {
+    const d = decide(n);
+    let g = gananciaDeNivel(clase, n, acum, d.subclaseId, nivelMaxConjuro(clase, nivelFin));
+    // La subclase se decide en el nivel en que se desbloquea: si sigue sin elegir, los niveles siguientes no la vuelven a pedir
+    if (g.eligeSubclase && subclasePedida) g = { ...g, eligeSubclase: false };
+    else if (g.eligeSubclase) subclasePedida = true;
+    pasos.push({
+      nivel: n, g, antes: acum, falta: faltaEnNivel(cat, { ...g, conjuros: null }, d, acum),
+      faltaConjuros: faltaEnNivel(cat, { ...g, eligeSubclase: false, mejora: false, elecciones: [], experto: null }, { conjuros: d.conjuros }, acum),
+    });
+    subclaseId = d.subclaseId ?? subclaseId;
+    try { acum = aplicarNivel(acum, cat, clase, n, d, ids, nivelMaxConjuro(clase, nivelFin)); } catch { acum = conNivelAproximado(acum, clase, n, subclaseId); }
+  }
+  return { pasos, acum };
+}
+
+/** Lo que gana una clase adicional al entrar: solo competencias reducidas y, si las hay, una habilidad (no las del nivel 1 de personaje). */
+function entrarEnClase(p: Personaje, clase: EntradaClase, x: ClaseExtra, ids: () => string): Personaje {
+  const multi = competenciasMulticlase(clase, clase.version);
+  const habs = (decisionesDeExtra(x, 1).habilidades ?? []).slice(0, multi.elige);
+  const rasgo: HabilidadPj = { id: ids(), nombre: `Competencias de multiclase: ${clase.nombre}`, tipo: 'clase', mecanica: 'texto', descripcion: multi.texto, compendioId: `${clase.id}:competencias-multiclase` };
+  return { ...p, competencias: { ...p.competencias, habilidades: [...new Set([...(p.competencias?.habilidades ?? []), ...habs])] }, habilidades: [...(p.habilidades ?? []), rasgo] };
 }
 
 /**
- * Los niveles 1..N de la clase, cada uno con lo que da y lo que falta. Cada nivel se calcula con el personaje tal
- * y como queda tras los anteriores (la subclase elegida antes cambia lo que dan los siguientes); si un nivel está
- * incompleto, se sigue con la subclase y las opciones que ya haya puesto el jugador.
+ * Los niveles de la clase inicial y de cada clase adicional, cada uno con lo que da y lo que falta. Cada nivel se
+ * calcula con el personaje tal y como queda tras los anteriores (la subclase elegida antes cambia lo que dan los siguientes);
+ * si un nivel está incompleto, se sigue con la subclase y las opciones que ya haya puesto el jugador. Cada clase avanza
+ * con su propio nivel: las capacidades dependen del nivel de esa clase, no del total del personaje.
  */
-export function recorrido(e: Estado, b: Borrador, cat: Catalogo, el: Elegido = elegidoDe(b, cat)): PasoDeNivel[] {
+export function recorridoCompleto(e: Estado, b: Borrador, cat: Catalogo, el: Elegido = elegidoDe(b, cat)): RecorridoClase[] {
   const clase = el.clase;
   if (!clase) return [];
   let k = 0;
   const ids = () => `rec-${k++}`;
-  let acum: Personaje = { ...conClase(base(e, b, el, ids, false), clase, decisionesDe(b, 1).habilidades), clases: [] };
-  const r: PasoDeNivel[] = [];
-  let subclaseId: string | undefined;
-  let subclasePedida = false;
-  for (let n = 1; n <= b.nivel; n++) {
-    const d = decisionesDe(b, n);
-    let g = gananciaDeNivel(clase, n, acum, d.subclaseId);
-    // La subclase se decide en el nivel en que se desbloquea: si sigue sin elegir, los niveles siguientes no la vuelven a pedir
-    if (g.eligeSubclase && subclasePedida) g = { ...g, eligeSubclase: false };
-    else if (g.eligeSubclase) subclasePedida = true;
-    r.push({
-      nivel: n, g, falta: faltaEnNivel(cat, { ...g, conjuros: null }, d, acum),
-      faltaConjuros: faltaEnNivel(cat, { ...g, eligeSubclase: false, mejora: false, elecciones: [] }, { conjuros: d.conjuros }, acum),
-    });
-    subclaseId = d.subclaseId ?? subclaseId;
-    try { acum = aplicarNivel(acum, cat, clase, n, d, ids); } catch {
-      acum = { ...acum, clases: [{ clase: clase.nombre, nivel: n, ...(subclaseId ? { subclaseId } : {}) }] };
-    }
-  }
+  const primera = recorrerClase(clase, b.nivel, (n) => decisionesDe(b, n), { ...conClase(base(e, b, el, ids, false), clase, decisionesDe(b, 1).habilidades), clases: [] }, cat, ids);
+  const r: RecorridoClase[] = [{ indice: 0, clase, nivel: b.nivel, pasos: primera.pasos }];
+  let acum = primera.acum;
+  (b.extras ?? []).forEach((x, i) => {
+    const c = cat.clases.find((y) => y.id === x.claseId);
+    if (!c) { r.push({ indice: i + 1, nivel: x.nivel, pasos: [] }); return; }
+    const t = recorrerClase(c, x.nivel, (n) => decisionesDeExtra(x, n), entrarEnClase(acum, c, x, ids), cat, ids);
+    acum = t.acum;
+    r.push({ indice: i + 1, clase: c, nivel: x.nivel, pasos: t.pasos });
+  });
   return r;
 }
 
+/** Los niveles de la clase inicial (ver `recorridoCompleto` para todas las clases). */
+export const recorrido = (e: Estado, b: Borrador, cat: Catalogo, el: Elegido = elegidoDe(b, cat)): PasoDeNivel[] => recorridoCompleto(e, b, cat, el)[0]?.pasos ?? [];
+
 /** Si la etapa tiene algo que hacer con esta clase y este nivel (Conjuros no cuenta si la clase no lanza hasta ese nivel). */
 export function pasosAplicables(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, boolean> {
-  const lanza = recorrido(e, b, cat).some((x) => x.g.conjuros);
+  const lanza = recorridoCompleto(e, b, cat).some((c) => c.pasos.some((x) => x.g.conjuros));
   return { origen: true, clase: true, caracteristicas: true, conjuros: lanza, equipo: true, resumen: true };
+}
+
+/** Las puntuaciones finales de característica del borrador (con los bonos de raza, trasfondo y mejoras), que son las que cuentan para los requisitos. */
+export function puntuacionesTotales(e: Estado, b: Borrador, cat: Catalogo): Puntuaciones {
+  const p = vistaPrevia(e, b, cat);
+  const car = hoja({ ...e, personajes: [...e.personajes, p] }, p).car;
+  return Object.fromEntries(Object.entries(car).map(([k, v]) => [k, v.total])) as Puntuaciones;
+}
+
+/** Lo que no cuadra en las clases adicionales: que existan, que no se repitan, que se cumplan los requisitos y que se elija la habilidad que dan. */
+function faltaEnMulticlase(e: Estado, b: Borrador, cat: Catalogo, el: Elegido): string[] {
+  const extras = b.extras ?? [];
+  if (!extras.length || !el.clase) return [];
+  const falta: string[] = [];
+  const ya: EntradaClase[] = [el.clase];
+  const ids = new Set([el.clase.id]);
+  const todas = Object.keys(NOMBRE_HAB) as Habilidad[];
+  const total = puntuacionesTotales(e, b, cat);
+  extras.forEach((x) => {
+    const c = cat.clases.find((y) => y.id === x.claseId);
+    if (!c) { falta.push('Elige la clase adicional'); return; }
+    if (ids.has(c.id)) { falta.push(`${c.nombre} ya está entre las clases del personaje`); return; }
+    if (!(x.nivel >= 1 && Number.isInteger(x.nivel))) falta.push(`${c.nombre}: el nivel empieza en 1`);
+    if (!b.sinRequisitos) falta.push(...motivosMulticlase(c, ya, total));
+    const multi = competenciasMulticlase(c, c.version);
+    if (multi.elige) {
+      const mias = decisionesDeExtra(x, 1).habilidades ?? [];
+      const de = habilidadesMulti(c, todas);
+      if (mias.length !== multi.elige || mias.some((h) => !de.includes(h))) falta.push(`${c.nombre}: elige ${multi.elige} habilidad${multi.elige === 1 ? '' : 'es'} que da la multiclase`);
+    }
+    ya.push(c);
+    ids.add(c.id);
+  });
+  return [...new Set(falta)];
 }
 
 /** Lo que le falta a cada etapa, en frases para el jugador. Sin nada en ninguna, se puede crear. */
@@ -210,18 +317,23 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
 
   if (!el.clase || !el.ganancia) r.clase.push('Elige una clase');
   else {
-    const prefijo = (n: number, t: string) => (b.nivel > 1 ? `Nivel ${n}: ${t}` : t);
-    for (const x of recorrido(e, b, cat, el)) {
-      r.clase.push(...x.falta.map((t) => prefijo(x.nivel, t)));
-      r.conjuros.push(...x.faltaConjuros.map((t) => prefijo(x.nivel, t)));
+    const varias = (b.extras?.length ?? 0) > 0;
+    for (const c of recorridoCompleto(e, b, cat, el)) {
+      // Con varias clases, cada frase dice a cuál se refiere
+      const prefijo = (n: number, t: string) => (varias ? `${c.clase?.nombre ?? 'Clase'} nivel ${n}: ${t}` : c.nivel > 1 ? `Nivel ${n}: ${t}` : t);
+      for (const x of c.pasos) {
+        r.clase.push(...x.falta.map((t) => prefijo(x.nivel, t)));
+        r.conjuros.push(...x.faltaConjuros.map((t) => prefijo(x.nivel, t)));
+      }
     }
+    r.clase.push(...faltaEnMulticlase(e, b, cat, el));
     const { elige, de } = habilidadesDeClase(el.clase);
     const mias = decisionesDe(b, 1).habilidades ?? [];
     if (mias.length !== elige || new Set(mias).size !== elige || mias.some((h) => !de.includes(h))) r.clase.push(`Elige ${elige} ${elige === 1 ? 'habilidad' : 'habilidades'} de ${el.clase.nombre}`);
     const repetidas = mias.filter((h) => habilidadesDeOrigen(b, el).includes(h));
     if (repetidas.length) r.clase.push(`Ya tiene ${repetidas.map((h) => NOMBRE_HAB[h]).join(' y ')} por su origen: elige otra habilidad de clase`);
   }
-  if (!(b.nivel >= 1 && b.nivel <= 20 && Number.isInteger(b.nivel))) r.clase.push('El nivel va de 1 a 20');
+  if (!(b.nivel >= 1 && Number.isInteger(b.nivel)) || nivelTotalBorrador(b) > 20) r.clase.push('El nivel total va de 1 a 20');
 
   if (!el.trasfondo) r.origen.push('Elige un trasfondo');
   else {
@@ -232,7 +344,7 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
   }
   if (!el.raza) r.origen.push(cat.edicion === '2024' ? 'Elige una especie' : 'Elige una raza');
   else {
-    const m = motivo(() => rasgoDeEntrada(el.raza!, 'x', b.raza));
+    const m = usaTasha(b, el.raza) ? motivoTasha(b.bonosTasha) : motivo(() => rasgoDeEntrada(razaEfectiva(b, el.raza)!, 'x', b.raza));
     if (m) r.origen.push(`${el.raza.nombre}: ${m}`);
   }
 
@@ -251,7 +363,11 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
 
 export const cuantosPendientes = (r: Record<Paso, string[]>) => PASOS.reduce((s, p) => s + r[p.id].length, 0);
 
-export type EstadoEtapa = 'completa' | 'pendiente' | 'noAplica';
+/** completa · pendiente · atención (una decisión ya tomada dejó de valer) · bloqueada (depende de otra etapa) · no aplica. */
+export type EstadoEtapa = 'completa' | 'pendiente' | 'atencion' | 'bloqueada' | 'noAplica';
+
+/** Frases de pendientes que no son «falta elegir» sino «lo elegido ya no vale». */
+export const ESDE_ATENCION = /ya no |ya tiene|ya está|pide [A-Z]|no es una de sus|incompatible|Has gastado más/;
 
 /**
  * Cada etapa con su estado, para la barra de progreso: completa solo si lo que pide está decidido de verdad (visitarla
@@ -261,8 +377,12 @@ export type EstadoEtapa = 'completa' | 'pendiente' | 'noAplica';
 export function etapas(e: Estado, b: Borrador, cat: Catalogo): { id: Paso; nombre: string; estado: EstadoEtapa; falta: string[] }[] {
   const f = pendientes(e, b, cat);
   const ap = pasosAplicables(e, b, cat);
-  const r = PASOS.map((p) => ({ ...p, falta: f[p.id], estado: (!ap[p.id] ? 'noAplica' : f[p.id].length ? 'pendiente' : 'completa') as EstadoEtapa }));
-  const resto = r.filter((x) => x.id !== 'resumen').every((x) => x.estado !== 'pendiente');
+  const el = elegidoDe(b, cat);
+  // Lo que depende de otra decisión queda bloqueado hasta que esa se tome
+  const bloqueada: Partial<Record<Paso, boolean>> = { conjuros: !el.clase, equipo: !el.clase || !el.trasfondo };
+  const estado = (id: Paso): EstadoEtapa => (bloqueada[id] ? 'bloqueada' : !ap[id] ? 'noAplica' : f[id].some((t) => ESDE_ATENCION.test(t)) ? 'atencion' : f[id].length ? 'pendiente' : 'completa');
+  const r = PASOS.map((p) => ({ ...p, falta: bloqueada[p.id] ? [] : f[p.id], estado: estado(p.id) }));
+  const resto = r.filter((x) => x.id !== 'resumen').every((x) => x.estado === 'completa' || x.estado === 'noAplica');
   return r.map((x) => (x.id === 'resumen' ? { ...x, estado: (resto ? 'completa' : 'pendiente') as EstadoEtapa } : x));
 }
 
@@ -293,9 +413,10 @@ function base(e: Estado, b: Borrador, el: Elegido, ids: () => string, estricto: 
     ...personajeVacio(e), nombre: b.nombre.trim(), color: b.color, ...(b.imagenUrl ? { imagenUrl: b.imagenUrl } : {}), clases: [], ...puntuaciones(b),
     ...(b.descripcion?.trim() ? { descripcion: b.descripcion.trim() } : {}),
     ...(b.edicion ? { edicion: b.edicion, edicionConjuros: b.edicionConjuros ?? b.edicion } : {}),
+    ...(b.tasha && b.edicion === '2014' ? { tasha: true } : {}),
     raza: el.raza?.nombre ?? '', ...(el.raza ? { velocidad: el.raza.velocidad, tamano: el.raza.tamano } : {}),
     ...(el.trasfondo ? { trasfondo: el.trasfondo.nombre } : {}),
-    habilidades: [...rasgo(el.raza, b.raza), ...rasgo(el.trasfondo, b.trasfondo), ...rasgo(el.dote, b.doteOrigen)],
+    habilidades: [...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(el.trasfondo, b.trasfondo), ...rasgo(el.dote, b.doteOrigen)],
     monedas: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 },
   };
 }
@@ -315,7 +436,13 @@ export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: (
   const sobrante = saldoEnPc(inicial.oroPc, b.po, gastoEnPc(cat, b.equipo));
   let p: Personaje = conClase(base(e, b, el, ids, true), clase, decisionesDe(b, 1).habilidades);
   p = { ...p, monedas: monedasDe(sobrante), ...(inicial.textos.length ? { descripcion: [p.descripcion, `Equipo personal: ${inicial.textos.join(', ')}.`].filter(Boolean).join('\n\n') } : {}) };
-  for (let n = 1; n <= b.nivel; n++) p = aplicarNivel(p, cat, clase, n, decisionesDe(b, n), ids);
+  for (let n = 1; n <= b.nivel; n++) p = aplicarNivel(p, cat, clase, n, decisionesDe(b, n), ids, nivelMaxConjuro(clase, b.nivel));
+  // Cada clase adicional entra con sus competencias reducidas y avanza con su propio nivel
+  for (const x of b.extras ?? []) {
+    const c = cat.clases.find((y) => y.id === x.claseId)!;
+    p = entrarEnClase(p, c, x, ids);
+    for (let n = 1; n <= x.nivel; n++) p = aplicarNivel(p, cat, c, n, decisionesDeExtra(x, n), ids, nivelMaxConjuro(c, x.nivel));
+  }
   return competencias ? { ...p, habilidades: [...(p.habilidades ?? []), competencias] } : p;
 }
 
@@ -331,7 +458,15 @@ export function vistaPrevia(e: Estado, b: Borrador, cat: Catalogo): Personaje {
   if (!el.clase) return { ...p, clases: [{ clase: '', nivel: 1 }], pvMax: 1, pvActual: 1 };
   let acum = conClase(p, el.clase, decisionesDe(b, 1).habilidades);
   for (let lv = 1; lv <= b.nivel; lv++) {
-    try { acum = aplicarNivel(acum, cat, el.clase, lv, decisionesDe(b, lv), ids); } catch { break; }
+    try { acum = aplicarNivel(acum, cat, el.clase, lv, decisionesDe(b, lv), ids, nivelMaxConjuro(el.clase, b.nivel)); } catch { break; }
+  }
+  for (const x of b.extras ?? []) {
+    const c = cat.clases.find((y) => y.id === x.claseId);
+    if (!c || !acum.clases.length) continue;
+    acum = entrarEnClase(acum, c, x, ids);
+    for (let lv = 1; lv <= x.nivel; lv++) {
+      try { acum = aplicarNivel(acum, cat, c, lv, decisionesDeExtra(x, lv), ids, nivelMaxConjuro(c, x.nivel)); } catch { break; }
+    }
   }
   if (acum.clases.length) return acum;
   const pv = Math.max(1, el.clase.dadoGolpe + modificador(p.con));

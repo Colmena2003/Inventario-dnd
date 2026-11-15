@@ -110,7 +110,8 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
             <ul>
               {carrito.map(({ x, o }) => (
                 <li key={o.id}>
-                  <span className="cw-linea-nombre">{o.nombre}</span>
+                  {o.iconoUrl ? <img className="cw-linea-ic" src={o.iconoUrl} alt="" /> : <span className="cw-linea-ic letra" aria-hidden>{o.nombre.charAt(0)}</span>}
+                  <span className="cw-linea-nombre" title={o.nombre}>{o.nombre}</span>
                   <span className="cw-cantidad">
                     <button type="button" className="ibtn" aria-label={`Quitar una unidad de ${o.nombre}`} onClick={() => poner(o, x.cantidad - 1)}>−</button>
                     <b>{x.cantidad}</b>

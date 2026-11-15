@@ -1,0 +1,184 @@
+// Decisiones encadenadas de clase y subclase: lo que el compendio solo trae como texto de un rasgo y, sin embargo,
+// obliga a elegir (el espíritu totémico, el entorno de la tormenta, la presa del cazador) y el Experto, que depende
+// de las competencias que ya se tengan. Cada decisión recuerda qué rasgo la origina (`origen`) y a la ficha solo
+// llega la opción elegida, nunca el menú entero. Las que continúan una anterior («Alma de la tormenta» sigue al
+// entorno elegido) se resuelven solas. Puro.
+//
+// Lo que NO está aquí, porque los datos no lo estructuran y habría que inventarlo: elecciones que se hacen en cada
+// descanso o en cada uso (Rage of the Wilds, Power of the Wilds), el terreno del Círculo de la Tierra y los
+// idiomas/herramientas elegibles (la ficha no los modela).
+
+import { NOMBRE_HAB } from './catalogo';
+import type { EleccionClase, EntradaClase, OpcionClase, SubclaseCompendio } from './compendio';
+import type { Edicion } from './ediciones';
+import { slug } from './subclases';
+import type { Habilidad, HabilidadPj, Personaje } from './tipos';
+
+/** Una elección que el compendio esconde en el texto de un rasgo de subclase. */
+export interface ReglaTexto {
+  version: Edicion;
+  /** Id de la subclase. */
+  sub: string;
+  /** Nombre del rasgo (en inglés, como el compendio) y nivel de clase en que se gana. */
+  rasgo: string;
+  nivel: number;
+  /** Cómo se llama la decisión para el jugador. */
+  titulo: string;
+  /** Los nombres de las opciones tal y como abren su párrafo («Bear.»). */
+  opciones: string[];
+  /** Si la opción no se elige sino que continúa la de otro rasgo: «Raging Storm» sigue al entorno del nivel 3. */
+  sigue?: { rasgo: string; nivel: number };
+}
+
+const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
+const STORM = ['Desert', 'Sea', 'Tundra'];
+const STORM_ID = 'subclase:barbarian-storm-herald-xge';
+
+export const REGLAS_TEXTO: ReglaTexto[] = [
+  { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Path of the Totem Warrior', nivel: 3, titulo: 'Espíritu totémico', opciones: TOTEM },
+  { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Aspect of the Beast', nivel: 6, titulo: 'Aspecto de la bestia', opciones: TOTEM },
+  { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Totemic Attunement', nivel: 14, titulo: 'Vínculo totémico', opciones: TOTEM },
+  { version: '2014', sub: STORM_ID, rasgo: 'Path of the Storm Herald', nivel: 3, titulo: 'Entorno de la tormenta', opciones: STORM },
+  { version: '2014', sub: STORM_ID, rasgo: 'Storm Soul', nivel: 6, titulo: 'Alma de la tormenta', opciones: STORM, sigue: { rasgo: 'Path of the Storm Herald', nivel: 3 } },
+  { version: '2014', sub: STORM_ID, rasgo: 'Raging Storm', nivel: 14, titulo: 'Tormenta furiosa', opciones: STORM, sigue: { rasgo: 'Path of the Storm Herald', nivel: 3 } },
+  { version: '2014', sub: 'subclase:ranger-hunter', rasgo: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Giant Killer', 'Horde Breaker'] },
+  { version: '2014', sub: 'subclase:ranger-hunter', rasgo: 'Defensive Tactics', nivel: 7, titulo: 'Tácticas defensivas', opciones: ['Escape the Horde', 'Multiattack Defense', 'Steel Will'] },
+  { version: '2014', sub: 'subclase:ranger-hunter', rasgo: "Superior Hunter's Defense", nivel: 15, titulo: 'Defensa superior del cazador', opciones: ['Evasion', 'Stand Against the Tide', 'Uncanny Dodge'] },
+  { version: '2024', sub: 'subclase:barbarian-wild-heart-2024', rasgo: 'Aspect of the Wilds', nivel: 6, titulo: 'Aspecto de lo salvaje', opciones: ['Owl', 'Panther', 'Salmon'] },
+  { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Horde Breaker'] },
+  { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: 'Defensive Tactics', nivel: 7, titulo: 'Tácticas defensivas', opciones: ['Escape the Horde', 'Multiattack Defense'] },
+];
+
+/** Las reglas de texto de una subclase, de menor a mayor nivel. */
+export const reglasDe = (sub: SubclaseCompendio | null | undefined): ReglaTexto[] =>
+  sub ? REGLAS_TEXTO.filter((r) => r.sub === sub.id && r.version === sub.version).sort((a, b) => a.nivel - b.nivel) : [];
+
+const parrafos = (texto: string) => texto.split(/\n\n+/);
+const abre = (p: string, nombre: string) => p.startsWith(`${nombre}. `);
+
+/** El texto de una opción: su párrafo, sin el nombre del principio. */
+export function textoDeOpcion(descripcion: string, nombre: string): string | null {
+  const p = parrafos(descripcion).find((x) => abre(x, nombre));
+  return p ? p.slice(nombre.length + 2).trim() : null;
+}
+
+/** El rasgo sin el menú de opciones: la introducción y lo que valga para todas. */
+export function textoSinOpciones(descripcion: string, regla: ReglaTexto): string {
+  return parrafos(descripcion).filter((p) => !regla.opciones.some((o) => abre(p, o))).join('\n\n').trim();
+}
+
+const rasgoDe = (sub: SubclaseCompendio, regla: ReglaTexto) => sub.rasgos.find((r) => r.nombre === regla.rasgo && r.nivel === regla.nivel);
+
+/** El id con el que las opciones elegidas de un rasgo recuerdan su origen. */
+export const origenDeRegla = (sub: SubclaseCompendio, regla: ReglaTexto) => `${sub.id}:${slug(regla.rasgo)}`;
+
+/**
+ * Las elecciones de texto que toca decidir de esa subclase. Con `desde` (la subclase se acaba de elegir) entran todas
+ * las de niveles anteriores que aún no se tomaron; si no, solo las de ese nivel. Las que continúan otra no se eligen.
+ */
+export function eleccionesTexto(sub: SubclaseCompendio | null, nivel: number, desde = nivel): EleccionClase[] {
+  return reglasDe(sub).filter((r) => !r.sigue && r.nivel >= desde && r.nivel <= nivel).flatMap((r): EleccionClase[] => {
+    const rasgo = rasgoDe(sub!, r);
+    if (!rasgo) return [];
+    const opciones: OpcionClase[] = r.opciones.flatMap((nombre) => {
+      const texto = textoDeOpcion(rasgo.descripcion, nombre);
+      return texto ? [{ nombre, descripcion: texto, fuente: sub!.fuente, libro: sub!.libro }] : [];
+    });
+    return opciones.length ? [{ nombre: r.titulo, tipo: ['texto'], porNivel: { [r.nivel]: 1 }, opciones }] : [];
+  });
+}
+
+/** La regla que originó una elección de texto, por el título que se le dio. */
+export const reglaDeTitulo = (sub: SubclaseCompendio | null | undefined, titulo: string) => reglasDe(sub).find((r) => r.titulo === titulo);
+
+/** El rasgo de ficha de una opción de texto elegida: solo esa opción, con su origen. */
+export function rasgoDeOpcionTexto(sub: SubclaseCompendio, regla: ReglaTexto, opcion: string, id: string): HabilidadPj | null {
+  const rasgo = rasgoDe(sub, regla);
+  const texto = rasgo && textoDeOpcion(rasgo.descripcion, opcion);
+  if (!texto) return null;
+  return {
+    id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
+    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, regla),
+  };
+}
+
+/** Lo que continúa una elección anterior: la opción del mismo nombre en el rasgo posterior, o null si aún no se eligió. */
+export function rasgoQueSigue(p: Personaje, sub: SubclaseCompendio, regla: ReglaTexto, id: string): HabilidadPj | null {
+  if (!regla.sigue) return null;
+  const fuente = reglasDe(sub).find((r) => r.rasgo === regla.sigue!.rasgo && r.nivel === regla.sigue!.nivel);
+  const elegida = fuente && (p.habilidades ?? []).find((h) => h.origen === origenDeRegla(sub, fuente));
+  const rasgo = rasgoDe(sub, regla);
+  if (!fuente || !elegida || !rasgo) return null;
+  const opcion = regla.opciones.find((o) => elegida.compendioId?.endsWith(`:${slug(o)}`));
+  const texto = opcion && textoDeOpcion(rasgo.descripcion, opcion);
+  if (!opcion || !texto) return null;
+  return {
+    id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
+    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, fuente),
+  };
+}
+
+/** Quita de los rasgos de subclase de la ficha el menú de opciones: lo elegido va aparte, como su propio rasgo. */
+export function sinMenus(p: Personaje, sub: SubclaseCompendio | null | undefined): Personaje {
+  const reglas = reglasDe(sub);
+  if (!sub || !reglas.length) return p;
+  return {
+    ...p,
+    habilidades: (p.habilidades ?? []).map((h) => {
+      const r = reglas.find((x) => h.compendioId === `${sub.id}:${slug(x.rasgo)}`);
+      const f = r && rasgoDe(sub, r);
+      return r && f && h.descripcion ? { ...h, descripcion: textoSinOpciones(f.descripcion, r) || h.descripcion } : h;
+    }),
+  };
+}
+
+// ── Experto ────────────────────────────────────────────────────────
+
+/** El token de la pericia con las herramientas de ladrón en `DecisionesNivel.experto`. */
+export const HERRAMIENTAS_LADRON = 'herramientas-ladron';
+
+/** Lo que da el Experto de una clase en ese nivel: cuántas pericias y si pueden ser las herramientas de ladrón. */
+export function expertoDe(clase: EntradaClase, nivel: number): { cuantas: number; herramientas: boolean } | null {
+  const r = (clase.rasgos ?? []).find((x) => x.nombre === 'Expertise' && x.nivel === nivel);
+  if (!r) return null;
+  return { cuantas: 2, herramientas: /thieves' tools/i.test(r.descripcion) && /thieves' tools/i.test(clase.competencias?.herramientas.join(' ') ?? '') };
+}
+
+const compMods = (p: Personaje, objetivo: 'compHab' | 'pericia') =>
+  (p.habilidades ?? []).flatMap((h) => (h.modificadores ?? []).filter((m) => m.objetivo === objetivo && m.texto).map((m) => m.texto as Habilidad));
+
+/** Las habilidades en las que el personaje es competente ahora mismo (clase, raza, trasfondo, dotes). */
+export const competentesEn = (p: Personaje): Habilidad[] => [...new Set([...(p.competencias?.habilidades ?? []), ...compMods(p, 'compHab')])];
+
+/** Las que ya tienen Experto. */
+export const conPericia = (p: Personaje): Habilidad[] => [...new Set([...(p.competencias?.pericia ?? []), ...compMods(p, 'pericia')])];
+
+/** Entre qué se puede elegir Experto: solo competencias que se tengan y que aún no sean Experto. */
+export function opcionesExperto(p: Personaje, herramientas: boolean): { habilidades: Habilidad[]; herramientas: boolean } {
+  const ya = new Set(conPericia(p));
+  const tieneHerr = (p.habilidades ?? []).some((h) => h.origen?.endsWith(':expertise') && h.descripcion?.includes('herramientas de ladrón'));
+  return { habilidades: competentesEn(p).filter((h) => !ya.has(h)), herramientas: herramientas && !tieneHerr };
+}
+
+/** Por qué no vale esa elección de Experto, o null. */
+export function motivoExperto(p: Personaje | undefined, cuantas: number, herramientas: boolean, elegidas: string[] = []): string | null {
+  if (!p) return 'Experto: primero elige tus competencias';
+  const ok = opcionesExperto(p, herramientas);
+  const validas = ok.habilidades.length + (ok.herramientas ? 1 : 0);
+  if (validas < cuantas) return 'Experto: primero elige tus competencias (no tienes suficientes)';
+  if (elegidas.length !== cuantas || new Set(elegidas).size !== cuantas) return `Experto: elige ${cuantas} competencias`;
+  const mala = elegidas.find((e) => (e === HERRAMIENTAS_LADRON ? !ok.herramientas : !ok.habilidades.includes(e as Habilidad)));
+  return mala ? `Experto: ya no puedes elegir ${mala === HERRAMIENTAS_LADRON ? 'las herramientas de ladrón' : NOMBRE_HAB[mala as Habilidad] ?? mala}` : null;
+}
+
+/** El rasgo de ficha del Experto elegido: sus pericias salen en la hoja. */
+export function rasgoExperto(clase: EntradaClase, nivel: number, elegidas: string[], id: string): HabilidadPj {
+  const habs = elegidas.filter((e) => e !== HERRAMIENTAS_LADRON) as Habilidad[];
+  const nombres = elegidas.map((e) => (e === HERRAMIENTAS_LADRON ? 'herramientas de ladrón' : NOMBRE_HAB[e as Habilidad] ?? e));
+  return {
+    id, nombre: `Experto (nivel ${nivel})`, tipo: 'clase', mecanica: 'texto',
+    descripcion: `Tu bonificador de competencia se duplica en: ${nombres.join(' y ')}.`,
+    compendioId: `${clase.id}:experto:${nivel}`, origen: `${clase.id}:expertise`,
+    modificadores: habs.map((texto) => ({ objetivo: 'pericia' as const, texto })),
+  };
+}

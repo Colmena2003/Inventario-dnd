@@ -2,9 +2,11 @@
 // un bloque por nivel, del 1 al elegido, con lo que se gana solo (rasgos, PV, magia) y, en ese mismo nivel, lo que hay
 // que decidir (habilidades en el 1, subclase, mejora o dote, estilos, invocaciones…). Nada de decisiones al final.
 
-import { useMemo, useRef } from 'react';
-import { NOMBRE_CAR } from '../../domain/catalogo';
-import { decisionesDe, elegidoDe, habilidadesDeClase, habilidadesDeOrigen, recorrido, type PasoDeNivel } from '../../domain/creador';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { NOMBRE_CAR, NOMBRE_HAB } from '../../domain/catalogo';
+import { decisionesDe, decisionesDeExtra, elegidoDe, habilidadesDeClase, habilidadesDeOrigen, nivelTotalBorrador, puntuacionesTotales, recorridoCompleto, type PasoDeNivel, type RecorridoClase } from '../../domain/creador';
+import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoDe } from '../../domain/multiclase';
+import type { Habilidad } from '../../domain/tipos';
 import type { DecisionesNivel } from '../../domain/progresion';
 import { useCofre } from '../../store/cofre';
 import { Emblema } from '../CompendioClases';
@@ -12,60 +14,179 @@ import { Bloque, DecisionesDeNivel, ElegirHabilidades, Rasgo, type PropsPaso } f
 
 const NIVEL_MAX = 20;
 
+/** Qué tipos de desbloqueo trae un nivel: rasgos de clase (dorado), de subclase (azul), mejoras y dotes (verde). */
+function tiposDeNivel(p: PasoDeNivel) {
+  const sub = p.g.eligeSubclase || p.g.rasgosSubclase.length > 0 || p.g.elecciones.some((x) => x.deSubclase);
+  const mejora = p.g.mejora || p.g.elecciones.some((x) => x.eleccion.tipo.includes('dote:EB'));
+  const clase = p.g.rasgos.length > 0 || p.g.elecciones.some((x) => !x.deSubclase && !x.eleccion.tipo.includes('dote:EB')) || !!p.g.experto || !!p.g.conjuros || (!sub && !mejora);
+  return { clase, sub, mejora };
+}
+
+const COLORES = { clase: 'var(--clase)', sub: 'var(--subclase)', mejora: 'var(--mejora)' };
+
+/** El fondo de la casilla numérica: un color por tipo, partido a partes iguales si el nivel trae varios. */
+function fondoNivel(t: ReturnType<typeof tiposDeNivel>): string {
+  const c = (['clase', 'sub', 'mejora'] as const).filter((k) => t[k]).map((k) => COLORES[k]);
+  if (c.length === 1) return c[0];
+  const paso = 100 / c.length;
+  return `linear-gradient(135deg, ${c.map((x, i) => `${x} ${i * paso}% ${(i + 1) * paso}%`).join(', ')})`;
+}
+
 export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
   const { estado } = useCofre();
   const el = elegidoDe(b, cat);
-  const clase = el.clase;
-  const pasos = useMemo(() => recorrido(estado, b, cat, el), [estado, b, cat, el]);
+  const todo = useMemo(() => recorridoCompleto(estado, b, cat, el), [estado, b, cat, el]);
+  const puntos = useMemo(() => (el.clase ? puntuacionesTotales(estado, b, cat) : null), [estado, b, cat, el.clase]);
+  const [activa, setActiva] = useState(0);
+  const [anadiendo, setAnadiendo] = useState(false);
   const cuerpo = useRef<HTMLDivElement>(null);
-  const habs = clase && habilidadesDeClase(clase);
+  const extras = b.extras ?? [];
+  const idx = Math.min(activa, extras.length);
+  const total = nivelTotalBorrador(b);
+  const actual = todo[idx];
+  const clase = idx === 0 ? el.clase : actual?.clase;
+  const pasos = actual?.pasos ?? [];
+  const nivelClase = idx === 0 ? b.nivel : extras[idx - 1]?.nivel ?? 1;
+  const maxClase = Math.max(1, NIVEL_MAX - (total - nivelClase));
+  const habs = clase && idx === 0 ? habilidadesDeClase(clase) : undefined;
+  const multi = clase && idx > 0 ? competenciasMulticlase(clase, clase.version) : undefined;
+  const todas = Object.keys(NOMBRE_HAB) as Habilidad[];
+  const decide = (n: number) => (idx === 0 ? decisionesDe(b, n) : decisionesDeExtra(extras[idx - 1], n));
 
   const poner = (n: number, d: DecisionesNivel) => {
-    const l = [...b.niveles];
+    const l = [...(idx === 0 ? b.niveles : extras[idx - 1].niveles)];
     while (l.length < n) l.push({});
     l[n - 1] = d;
-    cambiar({ niveles: l });
+    if (idx === 0) cambiar({ niveles: l });
+    else cambiar({ extras: extras.map((x, i) => (i === idx - 1 ? { ...x, niveles: l } : x)) });
+  };
+  const ponerNivel = (nv: number) => {
+    const n = Math.max(1, Math.min(maxClase, nv));
+    if (idx === 0) cambiar({ nivel: n });
+    else cambiar({ extras: extras.map((x, i) => (i === idx - 1 ? { ...x, nivel: n } : x)) });
+  };
+  const elegirInicial = (id: string) => {
+    if (id === b.claseId) return;
+    // Cambiar la clase inicial vacía sus decisiones y retira la adicional que fuera la misma
+    cambiar({ claseId: id, niveles: [], extras: extras.filter((x) => x.claseId !== id) });
+  };
+  const anadir = (id: string) => {
+    cambiar({ extras: [...extras, { claseId: id, nivel: 1, niveles: [] }] });
+    setActiva(extras.length + 1);
+    setAnadiendo(false);
+  };
+  const quitar = () => {
+    cambiar({ extras: extras.filter((_, i) => i !== idx - 1) });
+    setActiva(idx - 1);
   };
   const irANivel = (n: number) => cuerpo.current?.querySelector(`#cw-nivel-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const hecho = (p: PasoDeNivel) => !p.falta.length && (p.nivel !== 1 || !habs || (decisionesDe(b, 1).habilidades?.length ?? 0) === habs.elige);
+  const habsListas = (p: PasoDeNivel) => {
+    if (p.nivel !== 1) return true;
+    if (habs) return (decisionesDe(b, 1).habilidades?.length ?? 0) === habs.elige;
+    if (multi?.elige) return (decide(1).habilidades?.length ?? 0) === multi.elige;
+    return true;
+  };
+  const hecho = (p: PasoDeNivel) => !p.falta.length && habsListas(p);
+  const clasePendiente = (c: RecorridoClase) => c.pasos.some((p) => p.falta.length) || (c.indice === 0 ? !!el.clase && !!habilidadesDeClase(el.clase) && (decisionesDe(b, 1).habilidades?.length ?? 0) !== habilidadesDeClase(el.clase).elige : false);
+  const existentes = [el.clase, ...todo.slice(1).map((c) => c.clase)].filter((c): c is NonNullable<typeof c> => !!c);
 
   return (
     <div className="cw-clase-paso">
-      <section className="cw-clases" aria-label="Clase">
-        {cat.clases.map((c) => (
-          <button key={c.id} type="button" aria-pressed={c.id === b.claseId} className={`cw-clase ${c.id === b.claseId ? 'on' : ''}`} onClick={() => c.id !== b.claseId && cambiar({ claseId: c.id, niveles: [] })}>
-            <Emblema x={c} tam={52} />
-            <b>{c.nombre}</b>
-            <small>d{c.dadoGolpe} · {NOMBRE_CAR[c.principal]}</small>
+      {el.clase && (
+        <nav className="cw-clases-tabs" aria-label="Clases del personaje">
+          {todo.map((c) => (
+            <button key={c.indice} type="button" className={`${c.indice === idx ? 'on' : ''} ${clasePendiente(c) ? 'falta' : 'ok'}`} aria-pressed={c.indice === idx} onClick={() => { setActiva(c.indice); setAnadiendo(false); }}>
+              {c.clase && <Emblema x={c.clase} tam={28} />}
+              <b>{c.clase?.nombre ?? 'Elige clase'}</b>
+              <span className="cw-clase-nv">Nivel {c.nivel}</span>
+              <i className="cw-estado" aria-label={clasePendiente(c) ? 'Faltan decisiones' : 'Decidida'}>{clasePendiente(c) ? '!' : '✓'}</i>
+            </button>
+          ))}
+          <button type="button" className="cw-anadir-clase" disabled={total >= NIVEL_MAX} title={total >= NIVEL_MAX ? 'Ya es nivel 20' : 'Multiclase: añadir otra clase'} onClick={() => setAnadiendo((v) => !v)}>
+            + Añadir clase
           </button>
-        ))}
-      </section>
+          <output className={`cw-nivel-total ${total > NIVEL_MAX ? 'mal' : ''}`} aria-live="polite">Nivel total <b>{total}</b> / {NIVEL_MAX}</output>
+        </nav>
+      )}
+
+      {anadiendo && puntos && (
+        <section className="cw-multi" aria-label="Añadir una clase">
+          <header>
+            <h4>Multiclase</h4>
+            <label className="cw-tasha-interruptor" title="Regla de la casa: ignora los requisitos de característica">
+              <input type="checkbox" checked={!!b.sinRequisitos} onChange={(e) => cambiar({ sinRequisitos: e.target.checked })} />
+              <span>Ignorar requisitos (regla de la casa)</span>
+            </label>
+          </header>
+          <div className="cw-multi-rejilla">
+            {cat.clases.filter((c) => !existentes.some((x) => x.id === c.id)).map((c) => {
+              const motivos = motivosMulticlase(c, existentes, puntos);
+              const req = requisitoDe(c, puntos);
+              const bloqueada = motivos.length > 0 && !b.sinRequisitos;
+              return (
+                <button key={c.id} type="button" className={`cw-clase ${bloqueada ? 'bloqueada' : ''}`} disabled={bloqueada} title={motivos.join('. ') || 'Cumples los requisitos'} onClick={() => anadir(c.id)}>
+                  <Emblema x={c} tam={44} />
+                  <b>{c.nombre}</b>
+                  <small className={req.cumple ? 'ok' : 'mal'}>{req.cumple ? '✓' : '✗'} {req.texto}</small>
+                  {bloqueada && motivos.length > 1 && <small className="mal">{motivos.filter((m) => !m.startsWith(c.nombre)).join('; ')}</small>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {idx === 0 && (
+        <section className="cw-clases" aria-label="Clase inicial">
+          {cat.clases.map((c) => (
+            <button key={c.id} type="button" aria-pressed={c.id === b.claseId} className={`cw-clase ${c.id === b.claseId ? 'on' : ''}`} onClick={() => elegirInicial(c.id)}>
+              <Emblema x={c} tam={52} />
+              <b>{c.nombre}</b>
+              <small>d{c.dadoGolpe} · {NOMBRE_CAR[c.principal]}</small>
+            </button>
+          ))}
+        </section>
+      )}
 
       {!clase ? <p className="cw-vacio-grande">Elige una clase para ver todo lo que gana nivel a nivel.</p> : (
         <div className="cw-clase-cuerpo">
           <aside className="cw-clase-lateral">
             <section className="cw-nivel-inicial">
-              <h5>Nivel inicial</h5>
+              <h5>{idx === 0 ? (extras.length ? 'Nivel de la clase inicial' : 'Nivel inicial') : `Nivel de ${clase.nombre}`}</h5>
               <div className="cw-nivel-ctl">
-                <button type="button" className="ibtn" aria-label="Bajar un nivel" disabled={b.nivel <= 1} onClick={() => cambiar({ nivel: b.nivel - 1 })}>−</button>
-                <output aria-live="polite">{b.nivel}</output>
-                <button type="button" className="ibtn" aria-label="Subir un nivel" disabled={b.nivel >= NIVEL_MAX} onClick={() => cambiar({ nivel: b.nivel + 1 })}>+</button>
+                <button type="button" className="ibtn" aria-label="Bajar un nivel" disabled={nivelClase <= 1} onClick={() => ponerNivel(nivelClase - 1)}>−</button>
+                <output aria-live="polite">{nivelClase}</output>
+                <button type="button" className="ibtn" aria-label="Subir un nivel" disabled={nivelClase >= maxClase} onClick={() => ponerNivel(nivelClase + 1)}>+</button>
               </div>
-              <input type="range" min={1} max={NIVEL_MAX} value={b.nivel} aria-label="Nivel inicial" onChange={(e) => cambiar({ nivel: Number(e.target.value) })} />
-              <p className="cr-nota">Verás todo lo que da la clase desde el nivel 1 hasta el {b.nivel}.</p>
+              <input type="range" min={1} max={maxClase} value={nivelClase} aria-label={`Nivel de ${clase.nombre}`} onChange={(e) => ponerNivel(Number(e.target.value))} />
+              <p className="cr-nota">
+                {extras.length ? `Nivel total ${total}: ${todo.map((c) => `${c.clase?.nombre ?? '—'} ${c.nivel}`).join(' / ')}.` : `Verás todo lo que da la clase desde el nivel 1 hasta el ${nivelClase}.`}
+                {' '}Los rasgos dependen del nivel de esta clase, no del total.
+              </p>
+              {idx > 0 && <button type="button" className="btn sec cw-quitar-clase" onClick={quitar}>Quitar {clase.nombre}</button>}
             </section>
             <section className="cw-resumen-clase">
               <h4>{clase.nombre}</h4>
               <dl>
                 <dt>Dado de golpe</dt><dd>d{clase.dadoGolpe}</dd>
-                <dt>Salvaciones</dt><dd>{clase.salvaciones.map((c) => NOMBRE_CAR[c]).join(' y ')}</dd>
-                {clase.competencias && <><dt>Armaduras</dt><dd>{clase.competencias.armaduras.join(', ') || 'Ninguna'}</dd><dt>Armas</dt><dd>{clase.competencias.armas.join(', ') || 'Ninguna'}</dd></>}
-                {!!clase.competencias?.herramientas.length && <><dt>Herramientas</dt><dd>{clase.competencias.herramientas.join(', ')}</dd></>}
+                {idx === 0 ? (
+                  <>
+                    <dt>Salvaciones</dt><dd>{clase.salvaciones.map((c) => NOMBRE_CAR[c]).join(' y ')}</dd>
+                    {clase.competencias && <><dt>Armaduras</dt><dd>{clase.competencias.armaduras.join(', ') || 'Ninguna'}</dd><dt>Armas</dt><dd>{clase.competencias.armas.join(', ') || 'Ninguna'}</dd></>}
+                    {!!clase.competencias?.herramientas.length && <><dt>Herramientas</dt><dd>{clase.competencias.herramientas.join(', ')}</dd></>}
+                  </>
+                ) : (
+                  <>
+                    <dt>Al entrar</dt><dd>{multi?.texto}</dd>
+                    <dt>Salvaciones</dt><dd>No gana competencia en salvaciones</dd>
+                  </>
+                )}
               </dl>
             </section>
+            <ul className="cw-leyenda" aria-label="Colores de los niveles"><li className="c">Clase</li><li className="s">Subclase</li><li className="m">Mejora o dote</li></ul>
             <nav className="cw-nivel-nav" aria-label="Niveles">
               {pasos.map((p) => (
-                <button key={p.nivel} type="button" className={`${hecho(p) ? 'ok' : 'falta'}`} title={hecho(p) ? `Nivel ${p.nivel}: decidido` : `Nivel ${p.nivel}: faltan decisiones`} onClick={() => irANivel(p.nivel)}>
+                <button key={p.nivel} type="button" className={`${hecho(p) ? 'ok' : 'falta'}`} style={{ '--tipo': fondoNivel(tiposDeNivel(p)) } as CSSProperties} title={`Nivel ${p.nivel}: ${hecho(p) ? 'decidido' : 'faltan decisiones'}${tiposDeNivel(p).sub ? ' · subclase' : ''}${tiposDeNivel(p).mejora ? ' · mejora o dote' : ''}`} onClick={() => irANivel(p.nivel)}>
                   {p.nivel}
                 </button>
               ))}
@@ -74,22 +195,21 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
 
           <div className="cw-linea" ref={cuerpo}>
             {pasos.map((p) => {
-              const d = decisionesDe(b, p.nivel);
+              const d = decide(p.nivel);
               const rasgos = [...p.g.rasgos, ...p.g.rasgosSubclase];
               const ok = hecho(p);
               const gc = p.g.conjuros;
               return (
                 <article key={p.nivel} id={`cw-nivel-${p.nivel}`} className={`cw-nivel ${ok ? 'ok' : 'falta'}`}>
                   <header>
-                    <span className="cw-rombo">{p.nivel}</span>
-                    <h3>Nivel {p.nivel}</h3>
+                    <span className="cw-rombo" style={{ '--tipo': fondoNivel(tiposDeNivel(p)) } as CSSProperties}>{p.nivel}</span>
+                    <h3>{extras.length ? `${clase.nombre} · nivel ${p.nivel}` : `Nivel ${p.nivel}`}</h3>
                     <span className={`cr-sello ${ok ? 'ok' : ''}`}>{ok ? 'Listo' : 'Por decidir'}</span>
                   </header>
                   <div className="cw-nivel-grid">
                     <div className="cw-gana">
                       <h5>Obtienes</h5>
                       <ul className="cw-gana-lista">
-                        <li><b>{p.g.primerNivel ? `${p.g.pvDado} PV` : `d${p.g.pvDado} PV (fijo ${p.g.pvFijo})`}</b> <span>+ Constitución</span></li>
                         {rasgos.map((r) => (
                           <li key={r.nombre + r.nivel}>
                             <details><summary>{r.nombre}{r.deSubclase ? <i> subclase</i> : null}</summary><Rasgo texto={r.descripcion} /></details>
@@ -112,8 +232,13 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                           <ElegirHabilidades cuantas={habs.elige} de={habs.de} valor={d.habilidades} yaTiene={habilidadesDeOrigen(b, el)} onCambio={(habilidades) => poner(1, { ...d, habilidades })} />
                         </Bloque>
                       )}
-                      <DecisionesDeNivel cat={cat} g={p.g} d={d} onCambio={(x) => poner(p.nivel, x)} />
-                      {!p.g.eligeSubclase && !p.g.mejora && !p.g.elecciones.length && !(p.nivel === 1 && habs?.elige) && <p className="cw-sin">Nada que decidir en este nivel.</p>}
+                      {p.nivel === 1 && multi?.elige ? (
+                        <Bloque titulo="Habilidad de multiclase" ok={(d.habilidades?.length ?? 0) === multi.elige} nota={`Al entrar como ${clase.nombre} ganas ${multi.elige} habilidad${multi.elige === 1 ? '' : 'es'} y no las competencias iniciales de la clase.`}>
+                          <ElegirHabilidades cuantas={multi.elige} de={habilidadesMulti(clase, todas)} valor={d.habilidades} yaTiene={habilidadesDeOrigen(b, el)} onCambio={(habilidades) => poner(1, { ...d, habilidades })} />
+                        </Bloque>
+                      ) : null}
+                      <DecisionesDeNivel cat={cat} g={p.g} d={d} antes={p.antes} onCambio={(x) => poner(p.nivel, x)} />
+                      {!p.g.eligeSubclase && !p.g.mejora && !p.g.experto && !p.g.elecciones.length && !(p.nivel === 1 && (habs?.elige || multi?.elige)) && <p className="cw-sin">Nada que decidir en este nivel.</p>}
                     </div>
                   </div>
                 </article>

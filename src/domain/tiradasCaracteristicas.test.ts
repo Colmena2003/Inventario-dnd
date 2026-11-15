@@ -80,3 +80,15 @@ describe('reparto de las tiradas', () => {
     expect(baseDeMetodo('manual').fue).toBe(10);
   });
 });
+
+describe('suma y reinicio de las tiradas', () => {
+  it('la suma es la de los seis resultados, repartidos o no, y el reinicio vuelve al estado inicial', async () => {
+    const { sumaTiradas, TIRADAS_INICIALES, resolver4d6 } = await import('./tiradasCaracteristicas');
+    const ts = [[6, 5, 4, 1], [3, 3, 3, 3], [6, 6, 6, 6], [1, 1, 1, 1], [2, 3, 4, 5], [6, 1, 2, 3]].map((d) => resolver4d6(d));
+    expect(ts.map((t) => t.total)).toEqual([15, 9, 18, 3, 12, 11]);
+    expect(sumaTiradas(ts)).toBe(68);
+    expect(sumaTiradas(ts.slice(0, 2))).toBe(24);
+    expect(sumaTiradas([])).toBe(0);
+    expect(TIRADAS_INICIALES).toEqual({ tiradas: [], asignadas: {} });
+  });
+});

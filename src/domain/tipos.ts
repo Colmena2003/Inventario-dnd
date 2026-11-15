@@ -278,6 +278,8 @@ export interface HabilidadPj {
   preparado?: boolean;
   /** Entrada del compendio de la que sale. */
   compendioId?: string;
+  /** El rasgo que originó esta elección (una opción de espíritu totémico viene de «Path of the Totem Warrior»). */
+  origen?: string;
   /** Su icono en el compendio. */
   iconoUrl?: string;
   /** Efectos que acompañan a sus ataques o a su uso (efectosAtaque.ts). */
@@ -296,6 +298,8 @@ export interface Personaje {
   edicion?: Edicion;
   /** Edición del catálogo de conjuros que usa, aparte de la de las reglas; si falta, la de `edicion`. */
   edicionConjuros?: Edicion;
+  /** Se creó con las reglas opcionales de Tasha (origen personalizado), que son aparte de la edición. */
+  tasha?: boolean;
   /** Descripción física y de aspecto. */
   descripcion?: string;
   /** Cada clase con su nivel y, si ya la eligió, su subclase (nombre del manual e id del compendio). */

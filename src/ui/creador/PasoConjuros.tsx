@@ -1,148 +1,262 @@
-// Etapa «Conjuros». Solo aplica si la clase lanza conjuros hasta el nivel elegido. La edición del catálogo de conjuros
-// se elige aparte de la de las reglas (un personaje de 2014 puede usar los conjuros de 2024): cambiarla solo cambia
-// las versiones de los conjuros, nunca la clase, los rasgos ni la progresión. Hay una sección por cada nivel de la
-// clase que da conjuros nuevos, con sus cupos de trucos y conjuros, y a la derecha el texto del que se está mirando.
+// Etapa «Conjuros», como un compendio de tres zonas. A la izquierda los niveles de conjuro (trucos y del 1 al 9) con su
+// estado: completo, con elecciones pendientes o aún fuera de alcance. En el centro, tarjetas con los conjuros que la
+// clase puede elegir de verdad (su lista y hasta su nivel máximo), con búsqueda y filtros, y la ficha completa al
+// abrirlos. A la derecha, arriba, los ESPACIOS de conjuro (cuántos puede lanzar al día) y, debajo, el resumen de lo
+// ELEGIDO (conocidos, preparados o libro, que son otra cosa). La edición del catálogo se elige aparte de la de las reglas.
+// Cada clase del personaje tiene su propio plan (domain/seleccionConjuros.ts).
 
 import { useMemo, useState } from 'react';
 import { NOMBRE_CAR } from '../../domain/catalogo';
 import type { EntradaConjuro } from '../../domain/compendio';
-import { decisionesDe, elegidoDe, recorrido, vistaPrevia } from '../../domain/creador';
+import { decisionesDe, decisionesDeExtra, recorridoCompleto, vistaPrevia } from '../../domain/creador';
+import { espaciosDe } from '../../domain/conjuros';
 import { EDICIONES } from '../../domain/ediciones';
 import { hoja } from '../../domain/hoja';
 import { conSigno } from '../../domain/reglas';
+import { conjurosElegibles, motivoNoAnadir, planDeConjuros, repartirConjuros, type PlanConjuros } from '../../domain/seleccionConjuros';
 import { useCofre } from '../../store/cofre';
 import type { PropsPaso } from './piezasCreador';
 import { Rasgo, partirRasgos } from './piezasCreador';
 
 const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 const nivelTexto = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
+const tiempo = (x: EntradaConjuro) => x.coste.split(' · ')[0] || '—';
+const resumen = (t: string, n = 150) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };
+const MODOS: Record<string, string> = {
+  preparados: 'Conjuros preparados: salen ya preparados en la ficha y se pueden cambiar tras un descanso.',
+  conocidos: 'Conjuros conocidos: siempre los tiene listos; solo se cambian al subir de nivel.',
+  libro: 'Libro de conjuros: los que escribe; cada día prepara algunos de ellos.',
+  lista: 'Prepara cada día de toda la lista de su clase: añade los que quieras tener a mano.',
+};
 
-function CartaConjuro({ x, on, visto, lleno, onPulsar }: { x: EntradaConjuro; on: boolean; visto: boolean; lleno: boolean; onPulsar: () => void }) {
+function componentes(x: EntradaConjuro) {
+  const c = x.conjuro.componentes;
+  return c ? [c.v && 'V', c.s && 'S', c.m && 'M'].filter(Boolean).join(', ') || '—' : '—';
+}
+
+function Tarjeta({ x, on, bloqueo, abierta, onAbrir, onAlternar }: { x: EntradaConjuro; on: boolean; bloqueo: string | null; abierta: boolean; onAbrir: () => void; onAlternar: () => void }) {
+  const tirada = x.tiradas?.[0];
   return (
-    <button type="button" role="option" aria-selected={on} disabled={lleno && !on} className={`cw-conj ${on ? 'on' : ''} ${visto ? 'visto' : ''}`} onClick={onPulsar}>
-      {x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>}
-      <span className="cw-carta-txt">
-        <b>{x.nombre}</b>
-        <small>{[x.conjuro.escuela, x.coste].filter(Boolean).join(' · ')}</small>
-        <span className="cw-etiquetas">
-          <i className={x.conjuro.nivel === 0 ? 'truco' : ''}>{nivelTexto(x.conjuro.nivel)}</i>
-          {x.conjuro.concentracion && <i>Concentración</i>}
-          {x.conjuro.ritual && <i>Ritual</i>}
-        </span>
-      </span>
-      {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
-    </button>
+    <article className={`cw-c2 ${on ? 'on' : ''} ${abierta ? 'abierta' : ''} ${bloqueo && !on ? 'cerrada' : ''}`}>
+      <button type="button" className="cw-c2-abrir" onClick={onAbrir} aria-label={`Ver ${x.nombre}`}>
+        <header>
+          {x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>}
+          <div><b>{x.nombre}</b><small>{nivelTexto(x.conjuro.nivel)} · {x.conjuro.escuela ?? '—'}</small></div>
+        </header>
+        <dl>
+          <div><dt>Lanzamiento</dt><dd>{tiempo(x)}</dd></div>
+          <div><dt>Alcance</dt><dd>{x.alcance ?? '—'}</dd></div>
+          <div><dt>Componentes</dt><dd>{componentes(x)}</dd></div>
+          <div><dt>Duración</dt><dd>{x.duracionTexto ?? '—'}</dd></div>
+        </dl>
+        <p>{resumen(x.descripcion)}</p>
+        <footer>
+          {x.conjuro.concentracion && <i className="conc">Concentración</i>}
+          {x.conjuro.ritual && <i className="rit">Ritual</i>}
+          {tirada && <i>{tirada.formula}{tirada.etiqueta ? ` ${tirada.etiqueta}` : ''}</i>}
+          {x.salvacion && <i>Salv. {x.salvacion.car.toUpperCase()}</i>}
+        </footer>
+      </button>
+      <button type="button" className={`cw-c2-accion ${on ? 'quitar' : ''}`} disabled={!on && !!bloqueo} title={bloqueo && !on ? bloqueo : undefined} onClick={onAlternar}>
+        {on ? '✓ Elegido · Quitar' : '+ Elegir'}
+      </button>
+    </article>
   );
 }
 
 export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
   const { estado } = useCofre();
-  const el = elegidoDe(b, cat);
-  const pasos = useMemo(() => recorrido(estado, b, cat, el).filter((p) => p.g.conjuros), [estado, b, cat, el]);
+  const extras = b.extras ?? [];
+  const todo = useMemo(() => recorridoCompleto(estado, b, cat), [estado, b, cat]);
+  const planes = useMemo(
+    () => todo.map((r) => planDeConjuros(cat, r, (n) => (r.indice === 0 ? decisionesDe(b, n) : decisionesDeExtra(extras[r.indice - 1], n)))).filter((p): p is PlanConjuros => !!p),
+    [todo, cat, b, extras],
+  );
+  const [claseSel, setClaseSel] = useState(0);
+  const [nivelSel, setNivelSel] = useState(0);
   const [texto, setTexto] = useState('');
-  const [filtro, setFiltro] = useState<number | 'todos'>('todos');
+  const [escuela, setEscuela] = useState('');
+  const [soloConc, setSoloConc] = useState(false);
+  const [soloRit, setSoloRit] = useState(false);
+  const [ambito, setAmbito] = useState<'todos' | 'elegidos' | 'libres'>('todos');
   const [mirando, setMirando] = useState<string | null>(null);
   const edicionConjuros = b.edicionConjuros ?? b.edicion!;
-  const h = useMemo(() => { const p = vistaPrevia(estado, b, cat); return hoja({ ...estado, personajes: [...estado.personajes, p] }, p); }, [estado, b, cat]);
+  const p = useMemo(() => vistaPrevia(estado, b, cat), [estado, b, cat]);
+  const h = useMemo(() => hoja({ ...estado, personajes: [...estado.personajes, p] }, p), [estado, p]);
+  // Los espacios dependen de los niveles que declara cada clase, estén o no resueltas ya todas sus decisiones
+  const sp = useMemo(() => espaciosDe({
+    ...p,
+    clases: todo.filter((r) => r.clase).map((r) => {
+      const ya = p.clases.find((c) => c.clase === r.clase!.nombre);
+      return { clase: r.clase!.nombre, nivel: r.nivel, ...(ya?.subclase ? { subclase: ya.subclase } : {}), ...(ya?.subclaseId ? { subclaseId: ya.subclaseId } : {}) };
+    }),
+  }), [p, todo]);
 
-  if (!el.clase) return <p className="cw-vacio-grande">Elige primero una clase.</p>;
-  if (!pasos.length) return <p className="cw-vacio-grande">{el.clase.nombre} no lanza conjuros hasta el nivel {b.nivel}. Esta etapa no aplica a tu personaje.</p>;
+  if (!todo.length) return <p className="cw-vacio-grande">Elige primero una clase.</p>;
+  if (!planes.length) return <p className="cw-vacio-grande">Ninguna de tus clases lanza conjuros todavía. Esta etapa no aplica a tu personaje.</p>;
 
-  const todosElegidos = b.niveles.flatMap((d) => d.conjuros ?? []);
+  const plan = planes[Math.min(claseSel, planes.length - 1)];
+  const otros = new Set(planes.filter((x) => x !== plan).flatMap((x) => x.ids));
   const q = normal(texto.trim());
   const visto = cat.conjuros.find((x) => x.id === mirando);
-  const poner = (nivel: number, ids: string[]) => {
-    const l = [...b.niveles];
-    while (l.length < nivel) l.push({});
-    l[nivel - 1] = { ...l[nivel - 1], conjuros: ids };
-    cambiar({ niveles: l });
+  const elegibles = conjurosElegibles(cat, plan);
+  const escuelas = [...new Set(elegibles.map((x) => x.conjuro.escuela).filter((e): e is string => !!e))].sort((a, c) => a.localeCompare(c, 'es'));
+  const lista = elegibles
+    .filter((x) => x.conjuro.nivel === nivelSel && (!escuela || x.conjuro.escuela === escuela) && (!soloConc || x.conjuro.concentracion) && (!soloRit || x.conjuro.ritual))
+    .filter((x) => (ambito === 'todos' || (ambito === 'elegidos' ? plan.ids.includes(x.id) : !plan.ids.includes(x.id))) && (!q || normal(`${x.nombre} ${x.conjuro.escuela ?? ''}`).includes(q)))
+    .sort((a, c) => a.nombre.localeCompare(c.nombre, 'es'));
+
+  const escribir = (ids: string[]) => {
+    const rep = repartirConjuros(cat, plan.huecos, ids, plan.modo);
+    const conMod = (niveles: typeof b.niveles) => {
+      const l = [...niveles];
+      for (const [nv, cs] of Object.entries(rep)) {
+        const n = Number(nv);
+        while (l.length < n) l.push({});
+        l[n - 1] = { ...l[n - 1], conjuros: cs };
+      }
+      return l;
+    };
+    if (plan.indice === 0) cambiar({ niveles: conMod(b.niveles) });
+    else cambiar({ extras: extras.map((x, i) => (i === plan.indice - 1 ? { ...x, niveles: conMod(x.niveles) } : x)) });
+  };
+  const alternar = (x: EntradaConjuro) => {
+    if (plan.ids.includes(x.id)) escribir(plan.ids.filter((id) => id !== x.id));
+    else if (!motivoNoAnadir(plan, x) && !otros.has(x.id)) escribir([...plan.ids, x.id]);
   };
   const cambiarEdicion = (ed: typeof edicionConjuros) => {
     if (ed === edicionConjuros) return;
     // Los conjuros de una edición no existen en la otra: se vacían los elegidos, y solo ellos
-    cambiar({ edicionConjuros: ed, niveles: b.niveles.map((d) => ({ ...d, conjuros: undefined })) });
+    cambiar({ edicionConjuros: ed, niveles: b.niveles.map((d) => ({ ...d, conjuros: undefined })), extras: extras.map((x) => ({ ...x, niveles: x.niveles.map((d) => ({ ...d, conjuros: undefined })) })) });
     setMirando(null);
   };
 
+  const elegidosPorNivel = Array.from({ length: 10 }, (_, n) => plan.ids.map((id) => cat.conjuros.find((x) => x.id === id)).filter((x): x is EntradaConjuro => !!x && x.conjuro.nivel === n));
+  const automaticos = (p.habilidades ?? []).filter((x) => x.conjuro && !planes.some((pl) => pl.ids.includes(x.compendioId ?? '')));
+  const bloqueoDe = (x: EntradaConjuro) => (otros.has(x.id) ? 'Ya la tienes por otra de tus clases' : motivoNoAnadir(plan, x));
+
   return (
-    <div className="cw-conjuros">
-      <section className="cw-conj-cab">
+    <div className="cw-conj2">
+      <section className="cw-conj2-cab">
         <div className="cw-conj-ed" role="radiogroup" aria-label="Edición de los conjuros">
           <span>Conjuros de</span>
           {EDICIONES.map((x) => <button key={x.id} type="button" role="radio" aria-checked={edicionConjuros === x.id} className={edicionConjuros === x.id ? 'on' : ''} onClick={() => cambiarEdicion(x.id)}>{x.id}</button>)}
-          <small>{edicionConjuros === b.edicion ? `Los mismos que las reglas del personaje (${b.edicion}).` : `El personaje usa las reglas de ${b.edicion}, pero sus conjuros son de ${edicionConjuros}.`}</small>
+          <small>{edicionConjuros === b.edicion ? `Los mismos que las reglas del personaje (${b.edicion}).` : `Reglas de ${b.edicion}, conjuros de ${edicionConjuros}.`}</small>
         </div>
+        {planes.length > 1 && (
+          <div className="cw-conj2-clases" role="tablist" aria-label="Clase lanzadora">
+            {planes.map((pl, i) => (
+              <button key={pl.indice} type="button" role="tab" aria-selected={pl === plan} className={`${pl === plan ? 'on' : ''} ${pl.completo ? 'ok' : 'falta'}`} onClick={() => { setClaseSel(i); setNivelSel(0); setMirando(null); }}>
+                {pl.clase.nombre} <i>{pl.completo ? '✓' : '!'}</i>
+              </button>
+            ))}
+          </div>
+        )}
         <dl className="cw-conj-datos">
-          <div><dt>Característica</dt><dd>{h.conjuros ? NOMBRE_CAR[h.conjuros.car] : el.clase.conjuros ? NOMBRE_CAR[el.clase.conjuros.caracteristica] : '—'}</dd></div>
+          <div><dt>Característica</dt><dd>{NOMBRE_CAR[plan.clase.conjuros?.caracteristica ?? h.conjuros?.car ?? 'int']}</dd></div>
           <div><dt>CD de salvación</dt><dd>{h.conjuros?.cd.total ?? '—'}</dd></div>
           <div><dt>Ataque de conjuro</dt><dd>{h.conjuros ? conSigno(h.conjuros.ataque.total) : '—'}</dd></div>
         </dl>
       </section>
 
-      <div className="cw-conj-filtros">
-        <input type="search" value={texto} placeholder="Buscar un conjuro…" aria-label="Buscar un conjuro" onChange={(e) => setTexto(e.target.value)} />
-        <div className="chips">
-          {(['todos', ...Array.from({ length: Math.max(...pasos.map((p) => p.g.conjuros!.nivelMax)) + 1 }, (_, n) => n)] as (number | 'todos')[]).map((n) => (
-            <button key={n} type="button" className={`chip ${filtro === n ? 'on' : ''}`} onClick={() => setFiltro(n)}>{n === 'todos' ? 'Todos' : n === 0 ? 'Trucos' : `Nivel ${n}`}</button>
+      <div className="cw-conj2-cuerpo">
+        <nav className="cw-conj2-niveles" aria-label="Niveles de conjuro">
+          {plan.niveles.map((n) => (
+            <button
+              key={n.nivel} type="button" disabled={!n.disponible} aria-pressed={nivelSel === n.nivel} className={`${n.estado} ${nivelSel === n.nivel ? 'on' : ''}`}
+              title={!n.disponible ? (n.nivel === 0 ? 'Tu clase no aprende trucos' : `Aún no alcanzas el nivel ${n.nivel}`) : n.estado === 'completo' ? 'Elecciones completas' : 'Quedan elecciones por hacer'}
+              onClick={() => { setNivelSel(n.nivel); setMirando(null); }}
+            >
+              <b>{n.nivel === 0 ? 'Trucos' : `Nivel ${n.nivel}`}</b>
+              <span className="cw-nv-estado">{!n.disponible ? '🔒' : n.estado === 'completo' ? '✓' : '!'}</span>
+              {n.disponible && <small>{n.hay} elegido{n.hay === 1 ? '' : 's'}</small>}
+            </button>
           ))}
-        </div>
-      </div>
+        </nav>
 
-      <div className="cw-conj-cuerpo">
-        <div className="cw-conj-secciones">
-          {pasos.map((p) => {
-            const gc = p.g.conjuros!;
-            const mios = decisionesDe(b, p.nivel).conjuros ?? [];
-            const otros = todosElegidos.filter((id) => !mios.includes(id));
-            const pool = cat.conjuros
-              .filter((x) => x.clases.includes(el.clase!.nombre) && x.conjuro.nivel <= gc.nivelMax && !otros.includes(x.id))
-              .filter((x) => (filtro === 'todos' || x.conjuro.nivel === filtro) && (!q || normal(`${x.nombre} ${x.conjuro.escuela ?? ''}`).includes(q)))
-              .sort((a, c) => a.conjuro.nivel - c.conjuro.nivel || a.nombre.localeCompare(c.nombre, 'es'));
-            const esTruco = (id: string) => cat.conjuros.find((x) => x.id === id)?.conjuro.nivel === 0;
-            const nTrucos = mios.filter(esTruco).length;
-            const nConj = mios.length - nTrucos;
-            const libreConj = gc.modo === 'lista';
-            const alternar = (x: EntradaConjuro) => {
-              setMirando(x.id);
-              if (mios.includes(x.id)) { poner(p.nivel, mios.filter((id) => id !== x.id)); return; }
-              if (x.conjuro.nivel === 0 ? nTrucos < gc.trucos : libreConj || nConj < gc.conjuros) poner(p.nivel, [...mios, x.id]);
-            };
-            let grupo = -1;
-            return (
-              <section key={p.nivel} className="cw-conj-seccion">
-                <header>
-                  <h3>{b.nivel > 1 ? `Nivel ${p.nivel} de ${el.clase!.nombre}` : 'Tus conjuros'}</h3>
-                  {gc.trucos > 0 && <span className={`cw-cupo ${nTrucos === gc.trucos ? 'ok' : ''}`}>Trucos {nTrucos} / {gc.trucos}</span>}
-                  {(gc.conjuros > 0 || libreConj) && <span className={`cw-cupo ${libreConj || nConj === gc.conjuros ? 'ok' : ''}`}>Conjuros {nConj}{libreConj ? '' : ` / ${gc.conjuros}`}</span>}
-                  <small>{gc.modo === 'preparados' ? 'Preparados: salen ya preparados en la ficha.' : gc.modo === 'conocidos' ? 'Conocidos: siempre los tiene listos.' : gc.modo === 'libro' ? 'Los que escribe en su libro; cada día prepara algunos.' : 'Prepara cada día de toda la lista de su clase: añade los que quieras tener a mano.'} Hasta nivel {gc.nivelMax}.</small>
-                </header>
-                {!pool.length && <p className="cr-vacio">Ningún conjuro coincide con el filtro.</p>}
-                <div className="cw-conj-rejilla" role="listbox" aria-multiselectable>
-                  {pool.map((x) => {
-                    const cab = x.conjuro.nivel !== grupo ? (grupo = x.conjuro.nivel) : null;
-                    const lleno = x.conjuro.nivel === 0 ? nTrucos >= gc.trucos : !libreConj && nConj >= gc.conjuros;
-                    return (
-                      <div key={x.id} className="cw-conj-celda">
-                        {cab !== null && <h5 className="cw-grupo">{nivelTexto(cab)}</h5>}
-                        <CartaConjuro x={x} on={mios.includes(x.id)} visto={mirando === x.id} lleno={lleno} onPulsar={() => alternar(x)} />
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-        <aside className="cw-conj-detalle" aria-live="polite">
+        <section className="cw-conj2-centro" aria-label="Compendio de conjuros">
           {visto ? (
-            <article className="cw-ficha">
-              <header>{visto.iconoUrl && <img src={visto.iconoUrl} alt="" />}<div><h4>{visto.nombre}</h4><p className="cw-ficha-sub">{nivelTexto(visto.conjuro.nivel)} · {visto.conjuro.escuela} · {visto.libro ?? visto.fuente}</p></div></header>
-              <div className="cw-datos">
-                {[visto.coste, visto.alcance, visto.duracionTexto, visto.conjuro.concentracion ? 'Concentración' : '', visto.conjuro.ritual ? 'Ritual' : ''].filter(Boolean).map((t) => <span key={t}>{t}</span>)}
-              </div>
+            <article className="cw-conj2-ficha">
+              <button type="button" className="enlace" onClick={() => setMirando(null)}>← Volver al compendio</button>
+              <header>{visto.iconoUrl && <img src={visto.iconoUrl} alt="" />}<div><h3>{visto.nombre}</h3><p className="cw-ficha-sub">{nivelTexto(visto.conjuro.nivel)} · {visto.conjuro.escuela} · {visto.libro ?? visto.fuente}</p></div></header>
+              <dl className="cw-conj2-datos">
+                <div><dt>Lanzamiento</dt><dd>{tiempo(visto)}</dd></div>
+                <div><dt>Alcance</dt><dd>{visto.alcance ?? '—'}</dd></div>
+                <div><dt>Componentes</dt><dd>{componentes(visto)}{visto.conjuro.componentes?.material ? ` (${visto.conjuro.componentes.material})` : ''}</dd></div>
+                <div><dt>Duración</dt><dd>{visto.conjuro.concentracion ? 'Concentración, ' : ''}{visto.duracionTexto ?? '—'}</dd></div>
+                {visto.conjuro.ritual && <div><dt>Ritual</dt><dd>Sí</dd></div>}
+              </dl>
               <div className="cw-rasgos">{partirRasgos(visto.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}</div>
+              <button type="button" className={`btn ${plan.ids.includes(visto.id) ? 'sec' : 'pri'}`} disabled={!plan.ids.includes(visto.id) && !!bloqueoDe(visto)} title={bloqueoDe(visto) ?? undefined} onClick={() => alternar(visto)}>
+                {plan.ids.includes(visto.id) ? 'Quitar de mi selección' : 'Añadir a mi selección'}
+              </button>
             </article>
-          ) : <p className="cr-texto-sub">Pulsa un conjuro para elegirlo y leer lo que hace.</p>}
+          ) : (
+            <>
+              <div className="cw-conj2-filtros">
+                <input type="search" value={texto} placeholder={`Buscar entre los ${nivelTexto(nivelSel).toLowerCase()}s…`} aria-label="Buscar un conjuro" onChange={(e) => setTexto(e.target.value)} />
+                <select value={escuela} aria-label="Escuela de magia" onChange={(e) => setEscuela(e.target.value)}>
+                  <option value="">Todas las escuelas</option>
+                  {escuelas.map((e) => <option key={e} value={e}>{e}</option>)}
+                </select>
+                <button type="button" className={`chip ${soloConc ? 'on' : ''}`} aria-pressed={soloConc} onClick={() => setSoloConc((v) => !v)}>Concentración</button>
+                <button type="button" className={`chip ${soloRit ? 'on' : ''}`} aria-pressed={soloRit} onClick={() => setSoloRit((v) => !v)}>Ritual</button>
+                <div className="chips" role="group" aria-label="Qué mostrar">
+                  {([['todos', 'Todos'], ['libres', 'Disponibles'], ['elegidos', 'Elegidos']] as const).map(([id, n]) => <button key={id} type="button" className={`chip ${ambito === id ? 'on' : ''}`} aria-pressed={ambito === id} onClick={() => setAmbito(id)}>{n}</button>)}
+                </div>
+              </div>
+              <p className="cw-conj2-modo">{MODOS[plan.modo]} Puedes elegir hasta el nivel {plan.nivelMax}.</p>
+              {!lista.length ? <p className="cr-vacio">Ningún conjuro de {plan.clase.nombre} coincide con estos filtros.</p> : (
+                <div className="cw-conj2-rejilla">
+                  {lista.map((x) => <Tarjeta key={x.id} x={x} on={plan.ids.includes(x.id)} bloqueo={bloqueoDe(x)} abierta={mirando === x.id} onAbrir={() => setMirando(x.id)} onAlternar={() => alternar(x)} />)}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        <aside className="cw-conj2-lado">
+          <section className="cw-conj2-espacios" aria-label="Espacios de conjuro">
+            <h4>Espacios de conjuro</h4>
+            <p className="cr-nota">Cuántos conjuros puede lanzar al día. No son los conjuros que conoce o prepara.</p>
+            {!sp.niveles.length && !sp.pacto ? <p className="cr-vacio">Aún no tiene espacios de conjuro.</p> : (
+              <ul>
+                {sp.niveles.map((n) => (
+                  <li key={n.nivel}><span>Nivel {n.nivel}</span><span className="cw-pips" aria-label={`${n.max} espacios`}>{Array.from({ length: n.max }, (_, i) => <i key={i} />)}</span><b>{n.max}</b></li>
+                ))}
+                {sp.pacto && <li className="pacto"><span>Pacto (nivel {sp.pacto.nivel})</span><span className="cw-pips">{Array.from({ length: sp.pacto.max }, (_, i) => <i key={i} />)}</span><b>{sp.pacto.max}</b></li>}
+              </ul>
+            )}
+            {sp.pacto && sp.niveles.length > 0 && <small className="cr-nota">La magia del pacto va aparte y vuelve con un descanso corto.</small>}
+          </section>
+
+          <section className="cw-conj2-resumen" aria-label="Conjuros elegidos">
+            <h4>Tu selección{planes.length > 1 ? ` · ${plan.clase.nombre}` : ''}</h4>
+            <div className="cw-conj2-cupos">
+              <span className={plan.trucos.hay === plan.trucos.cap ? 'ok' : 'falta'}>Trucos <b>{plan.trucos.hay}</b>{plan.trucos.cap ? ` / ${plan.trucos.cap}` : ''}</span>
+              <span className={plan.conjuros.cap === null || plan.conjuros.hay === plan.conjuros.cap ? 'ok' : 'falta'}>Conjuros <b>{plan.conjuros.hay}</b>{plan.conjuros.cap !== null ? ` / ${plan.conjuros.cap}` : ''}</span>
+            </div>
+            {plan.ids.length === 0 && <p className="cr-vacio">Todavía no has elegido ninguno.</p>}
+            {elegidosPorNivel.map((cs, n) => cs.length > 0 && (
+              <div key={n} className="cw-conj2-grupo">
+                <h5>{nivelTexto(n)}</h5>
+                <ul>
+                  {cs.map((x) => (
+                    <li key={x.id}>
+                      <button type="button" className="cw-sel-nombre" onClick={() => setMirando(x.id)}>{x.nombre}</button>
+                      <button type="button" className="ibtn" aria-label={`Quitar ${x.nombre}`} title="Quitar (para sustituirlo, elige otro después)" onClick={() => alternar(x)}>×</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {automaticos.length > 0 && (
+              <div className="cw-conj2-grupo auto">
+                <h5>Automáticos (raza, subclase)</h5>
+                <ul>{automaticos.map((x) => <li key={x.id}><span>{x.nombre}</span></li>)}</ul>
+              </div>
+            )}
+          </section>
         </aside>
       </div>
     </div>

@@ -11,7 +11,15 @@ const TABLA: number[][] = [
   [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ];
 
-type Lanzador = 'completo' | 'medio' | 'artifice' | 'pacto';
+type Lanzador = 'completo' | 'medio' | 'artifice' | 'pacto' | 'tercio';
+
+/** [5e] Espacios de un lanzador de un tercio (Caballero Sobrenatural, Embaucador Arcano) que lo es en una sola clase, por nivel de clase. */
+const TABLA_TERCIO: number[][] = [
+  [], [], [2], [3], [3], [3], [4, 2], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1],
+];
+
+/** Las subclases que dan magia a una clase que no lanza: el guerrero y el pícaro de un tercio. */
+const SUBCLASE_TERCIO = /eldritch|caballero (m[aá]gico|sobrenatural|arcano)|arcane trickster|embaucador arcano|truh[aá]n arcano/i;
 
 const CLASES: [RegExp, Lanzador][] = [
   [/^(bard|cl[eé]rig|druid|hechicer|mag[oa])/i, 'completo'],
@@ -20,24 +28,30 @@ const CLASES: [RegExp, Lanzador][] = [
   [/^(brujo|bruja)/i, 'pacto'],
 ];
 
-const lanzador = (clase: string) => CLASES.find(([re]) => re.test(clase.trim()))?.[1];
+const lanzador = (clase: string, subclase?: string, subclaseId?: string): Lanzador | undefined =>
+  CLASES.find(([re]) => re.test(clase.trim()))?.[1] ?? (/^(guerrero|fighter|p[ií]caro|rogue)/i.test(clase.trim()) && SUBCLASE_TERCIO.test(`${subclase ?? ''} ${subclaseId ?? ''}`) ? 'tercio' : undefined);
 
 /** Nivel de lanzador para la tabla común: completos enteros, medios la mitad (artífice redondeando hacia arriba). */
 function nivelLanzador(p: Personaje): number {
-  const lanzan = p.clases.map((c) => ({ ...c, t: lanzador(c.clase) })).filter((c) => c.t && c.t !== 'pacto');
+  const lanzan = p.clases.map((c) => ({ ...c, t: lanzador(c.clase, c.subclase, c.subclaseId) })).filter((c) => c.t && c.t !== 'pacto');
   if (lanzan.length === 1) {
     // Con una sola clase lanzadora, un paladín o explorador empieza a nivel 2
     const c = lanzan[0];
     if (c.t === 'completo') return c.nivel;
     if (c.t === 'artifice') return Math.ceil(c.nivel / 2);
+    // El tercio con una sola clase tiene su propia tabla (se resuelve en espaciosMax): aquí solo su nivel de lanzador equivalente
+    if (c.t === 'tercio') return Math.floor(c.nivel / 3);
     return c.nivel < 2 ? 0 : Math.ceil(c.nivel / 2);
   }
-  return lanzan.reduce((s, c) => s + (c.t === 'completo' ? c.nivel : c.t === 'artifice' ? Math.ceil(c.nivel / 2) : Math.floor(c.nivel / 2)), 0);
+  return lanzan.reduce((s, c) => s + (c.t === 'completo' ? c.nivel : c.t === 'artifice' ? Math.ceil(c.nivel / 2) : c.t === 'tercio' ? Math.floor(c.nivel / 3) : Math.floor(c.nivel / 2)), 0);
 }
 
 /** Espacios máximos por nivel de conjuro (índice 0 = nivel 1), sin contar el pacto. */
 export function espaciosMax(p: Personaje): number[] {
   if (p.espaciosMax?.some((n) => n > 0)) return p.espaciosMax.map((n) => Math.max(0, Math.floor(n || 0)));
+  // Un único lanzador de un tercio usa su tabla propia; si comparte magia con otras clases, suman sus niveles entre tres
+  const lanza = p.clases.filter((c) => { const t = lanzador(c.clase, c.subclase, c.subclaseId); return t && t !== 'pacto'; });
+  if (lanza.length === 1 && lanzador(lanza[0].clase, lanza[0].subclase, lanza[0].subclaseId) === 'tercio') return TABLA_TERCIO[Math.min(20, lanza[0].nivel) - 1] ?? [];
   const nivel = Math.min(20, nivelLanzador(p));
   return nivel > 0 ? TABLA[nivel - 1] : [];
 }

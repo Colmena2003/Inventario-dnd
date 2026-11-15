@@ -33,6 +33,8 @@ export interface EleccionEquipo {
   categorias: Record<string, string[]>;
   /** Oro en lugar del equipo (2014): el resultado de los dados, ya tirados. */
   oroAlternativo?: number;
+  /** Ha elegido el oro en lugar del equipo; hasta que tire los dados no hay resultado. Con él, no recibe el equipo de la clase ni del trasfondo. */
+  modoOro?: boolean;
 }
 
 export const SIN_ELECCION: EleccionEquipo = { opciones: {}, categorias: {} };
@@ -80,6 +82,7 @@ export function resolverEquipo(cat: Catalogo, claseId: string | undefined, trasf
   const alt = equipoDe(claseId)?.oroAlternativo;
 
   // [5e] El oro en lugar del equipo sustituye al de la clase y al del trasfondo
+  if (alt && sel.modoOro && sel.oroAlternativo === undefined) { r.falta.push(`Tira los dados (${alt.dados}) para conocer tu oro inicial`); return r; }
   if (alt && sel.oroAlternativo !== undefined) { r.oroPc = Math.round(sel.oroAlternativo * alt.multiplicador * 100); return r; }
 
   for (const [origen, id] of fuentes) {

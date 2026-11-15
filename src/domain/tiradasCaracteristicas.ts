@@ -53,3 +53,9 @@ export function faltaEnTiradas(tiradas: Tirada4d6[], a: Asignacion): string[] {
   if (new Set(usadas).size !== usadas.length) return ['No se puede usar dos veces la misma tirada'];
   return usadas.length < MAX_TIRADAS ? [`Reparte las tiradas: faltan ${MAX_TIRADAS - usadas.length} características`] : [];
 }
+
+/** La suma de los resultados de todas las tiradas hechas, repartidas o no: algunas mesas fijan un mínimo o un máximo para aceptar el reparto. */
+export const sumaTiradas = (tiradas: Tirada4d6[]): number => tiradas.reduce((s, t) => s + t.total, 0);
+
+/** El estado inicial de la generación: sin tiradas y sin reparto, con las seis tiradas otra vez disponibles. */
+export const TIRADAS_INICIALES: { tiradas: Tirada4d6[]; asignadas: Asignacion } = { tiradas: [], asignadas: {} };

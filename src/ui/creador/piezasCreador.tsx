@@ -9,7 +9,8 @@ import type { Borrador, Paso } from '../../domain/creador';
 import { describirMod } from '../../domain/describir';
 import { edicionDe } from '../../domain/ediciones';
 import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
-import type { Caracteristica, Habilidad } from '../../domain/tipos';
+import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
+import type { Caracteristica, Habilidad, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 
 /** El compendio de la edición de la party, que se carga aparte al abrir el creador. */
@@ -381,7 +382,48 @@ function dotesDeMejora(cat: Catalogo): ItemLista[] {
  * Lo que se decide en un nivel de clase, menos los conjuros y los PV: subclase, mejora o dote y las opciones de clase
  * (estilos de combate, invocaciones, metamagia…). Lo usan el creador (nivel 1) y la subida de nivel.
  */
-export function DecisionesDeNivel({ cat, g, d, onCambio }: { cat: Catalogo; g: Ganancia; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void }) {
+/** Experto: duplica el bonificador en competencias que ya se tienen. Hasta que no estén elegidas, queda bloqueado. */
+function BloqueExperto({ g, antes, d, onCambio }: { g: Ganancia; antes?: Personaje; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void }) {
+  const ex = g.experto!;
+  const ok = antes ? opcionesExperto(antes, ex.herramientas) : { habilidades: [] as Habilidad[], herramientas: false };
+  const elegidas = d.experto ?? [];
+  const validas = ok.habilidades.length + (ok.herramientas ? 1 : 0);
+  const motivo = motivoExperto(antes, ex.cuantas, ex.herramientas, elegidas);
+  const nombre = (k: string) => (k === HERRAMIENTAS_LADRON ? 'Herramientas de ladrón' : NOMBRE_HAB[k as Habilidad] ?? k);
+  const alternar = (k: string) => {
+    if (elegidas.includes(k)) onCambio({ ...d, experto: elegidas.filter((x) => x !== k) });
+    else if (elegidas.length < ex.cuantas) onCambio({ ...d, experto: [...elegidas, k] });
+  };
+  if (validas < ex.cuantas) {
+    return (
+      <Bloque titulo={'Experto'} nota="Primero elige las competencias de clase: el Experto solo puede recaer en algo en lo que ya seas competente.">
+        <p className="cw-bloqueada">Bloqueado hasta que elijas tus competencias</p>
+      </Bloque>
+    );
+  }
+  const todas = [...ok.habilidades, ...(ok.herramientas ? [HERRAMIENTAS_LADRON] : [])];
+  const huerfanas = elegidas.filter((k) => !todas.includes(k));
+  return (
+    <Bloque titulo="Experto" ok={!motivo} nota={`Elige ${ex.cuantas} competencias en las que ya seas competente: tu bonificador de competencia se duplica en ellas.`}>
+      <div className="cr-habs">
+        <span className={`cr-cuenta ${elegidas.length === ex.cuantas ? 'ok' : ''}`}>Elige {ex.cuantas}: {elegidas.length} / {ex.cuantas}</span>
+        <div className="chips">
+          {[...todas, ...huerfanas].map((k) => {
+            const on = elegidas.includes(k);
+            const rota = huerfanas.includes(k);
+            return (
+              <button key={k} type="button" role="checkbox" aria-checked={on} className={`chip ${on ? 'on' : ''} ${rota ? 'cr-rep-hab' : ''} ${k === HERRAMIENTAS_LADRON ? 'herr' : ''}`} title={rota ? 'Ya no eres competente en esto: quítala' : undefined} onClick={() => alternar(k)}>
+                {nombre(k)}{rota ? ' (ya no vale)' : ''}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </Bloque>
+  );
+}
+
+export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalogo; g: Ganancia; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void; antes?: Personaje }) {
   const mejora = useMemo(() => dotesDeMejora(cat), [cat]);
   const dote = cat.dotes.find((x) => x.id === d.mejora?.doteId);
   return (
@@ -405,6 +447,7 @@ export function DecisionesDeNivel({ cat, g, d, onCambio }: { cat: Catalogo; g: G
           />
         </Bloque>
       )}
+      {g.experto && <BloqueExperto g={g} antes={antes} d={d} onCambio={onCambio} />}
       {g.mejora && <DecisionMejora cat={cat} d={d} mejora={mejora} dote={dote} onCambio={onCambio} />}
       {g.elecciones.map(({ eleccion, nuevas }) => {
         const elegidas = d.elecciones?.[eleccion.nombre] ?? [];

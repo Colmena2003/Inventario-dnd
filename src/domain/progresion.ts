@@ -6,6 +6,7 @@
 import { rasgoDeEntrada, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type RasgoClase, type SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
+import { eleccionesTexto, expertoDe, motivoExperto, origenDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, textoSinOpciones } from './decisiones';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
 import { modificador, nivelTotal } from './reglas';
@@ -68,6 +69,8 @@ export interface Ganancia {
   mejora: boolean;
   elecciones: EleccionGanada[];
   conjuros: GananciaConjuros | null;
+  /** [5e] Experto: cuántas competencias se duplican y si pueden ser las herramientas de ladrón. Depende de las competencias ya elegidas. */
+  experto: { cuantas: number; herramientas: boolean } | null;
 }
 
 export interface DecisionesNivel {
@@ -81,6 +84,8 @@ export interface DecisionesNivel {
   conjuros?: string[];
   /** Solo en el primer nivel del personaje: las habilidades de la clase. */
   habilidades?: Habilidad[];
+  /** Las competencias que se duplican con Experto (habilidades, o `herramientas-ladron`). */
+  experto?: string[];
 }
 
 /** El total acumulado de una elección a ese nivel: el valor del último nivel en que cambió. */
@@ -99,11 +104,11 @@ export function nivelMaxConjuro(clase: EntradaClase, nivel: number): number {
   return Math.min(5, Math.ceil(Math.ceil(nivel / 2) / 2));
 }
 
-function conjurosDe(clase: EntradaClase, nivel: number): GananciaConjuros | null {
+function conjurosDe(clase: EntradaClase, nivel: number, nivelMaxForzado?: number): GananciaConjuros | null {
   const c = clase.conjuros;
   if (!c) return null;
   const sube = (t?: number[]) => (t ? (t[nivel - 1] ?? 0) - (nivel > 1 ? t[nivel - 2] ?? 0 : 0) : 0);
-  const nivelMax = nivelMaxConjuro(clase, nivel);
+  const nivelMax = Math.max(nivelMaxConjuro(clase, nivel), nivelMaxForzado ?? 0);
   const trucos = Math.max(0, sube(c.trucos));
   let modo: ModoConjuros = 'lista';
   let conjuros = 0;
@@ -118,7 +123,8 @@ function conjurosDe(clase: EntradaClase, nivel: number): GananciaConjuros | null
 const entradaDe = (p: Personaje | undefined, clase: EntradaClase) => p?.clases.find((c) => claseDelCompendio([clase], c.clase, clase.version));
 
 /** Qué da el nivel `nivel` de esa clase a ese personaje; `subclaseId` es la que está eligiendo ahora, si elige. */
-export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaje, subclaseId?: string): Ganancia {
+/** Al crear a nivel N, `nivelMaxForzado` es el nivel de conjuro que alcanza al final: el total de conocidos es libre hasta ese nivel (se pueden haber cambiado al subir). */
+export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaje, subclaseId?: string, nivelMaxForzado?: number): Ganancia {
   const tiene = entradaDe(p, clase);
   const primerNivel = !p || nivelTotal(p) === 0;
   const subclases = clase.subclases ?? [];
@@ -129,17 +135,23 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     .map((eleccion) => ({ eleccion, deSubclase, nuevas: totalEn(eleccion.porNivel, nivel) - totalEn(eleccion.porNivel, desde) }))
     .filter((x) => x.nuevas > 0 && (x.eleccion.opciones?.length ?? 0) > 0);
   // Una subclase recién elegida trae de golpe todo lo que daba hasta este nivel
-  const elecciones = [...ganadas(clase.elecciones, false, nivel - 1), ...ganadas(subclase?.elecciones, true, eligeSubclase ? 0 : nivel - 1)];
+  // Las elecciones que el compendio solo trae como texto (espíritu totémico…): una por rasgo, en su nivel
+  const deTexto: EleccionGanada[] = eleccionesTexto(subclase, nivel, eligeSubclase ? 1 : nivel).map((eleccion) => ({ eleccion, nuevas: 1, deSubclase: true }));
+  const elecciones = [...ganadas(clase.elecciones, false, nivel - 1), ...ganadas(subclase?.elecciones, true, eligeSubclase ? 0 : nivel - 1), ...deTexto];
   const esDon = elecciones.some((x) => x.eleccion.tipo.includes('dote:EB'));
   return {
     clase, nivel, primerNivel, pvDado: clase.dadoGolpe, pvFijo: primerNivel ? clase.dadoGolpe : clase.dadoGolpe / 2 + 1,
     rasgos: delNivel.filter((r) => !r.deSubclase && !r.mejora && r.descripcion),
     eligeSubclase, subclase,
-    rasgosSubclase: (subclase?.rasgos ?? []).filter((r) => r.descripcion && (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)),
+    rasgosSubclase: (subclase?.rasgos ?? []).filter((r) => r.descripcion && (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)).map((r) => {
+      const regla = reglasDe(subclase).find((x) => x.rasgo === r.nombre && x.nivel === r.nivel);
+      return regla ? { ...r, descripcion: textoSinOpciones(r.descripcion, regla) || r.descripcion } : r;
+    }),
     // [5.5e] En el nivel 19 la mejora es el don épico, que ya va como elección
     mejora: delNivel.some((r) => r.mejora) && !esDon,
     elecciones,
-    conjuros: conjurosDe(clase, nivel),
+    conjuros: conjurosDe(clase, nivel, nivelMaxForzado),
+    experto: expertoDe(clase, nivel),
   };
 }
 
@@ -148,6 +160,7 @@ export const esDeDotes = (e: EleccionClase) => e.tipo.some((t) => t.startsWith('
 
 /** La ficha del compendio de una opción elegida: la dote o la opción de clase con ese nombre. */
 export function fichaDeOpcion(cat: Catalogo, e: EleccionClase, nombre: string): EntradaDote | EntradaOpcion | undefined {
+  if (e.tipo.includes('texto')) return undefined;
   return esDeDotes(e) ? cat.dotes.find((d) => d.nombre === nombre) : cat.opciones.find((o) => o.nombre === nombre);
 }
 
@@ -165,6 +178,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
   if (d.pv != null && !(Number.isInteger(d.pv) && d.pv >= 1 && d.pv <= g.pvDado)) falta.push(`El dado de golpe es un d${g.pvDado}`);
   if (g.eligeSubclase && !g.subclase) falta.push('Elige subclase');
   if (g.mejora) { const m = motivoDote(cat, d.mejora); if (m) falta.push(m); }
+  if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto); if (m) falta.push(m); }
   const yaTiene = new Set((p?.habilidades ?? []).map((h) => h.nombre));
   for (const { eleccion, nuevas } of g.elecciones) {
     const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
@@ -204,11 +218,11 @@ const rasgoDeClase = (clase: EntradaClase, r: RasgoClase, id: string): Habilidad
  * Sube un nivel de esa clase (o la añade a nivel 1) con lo elegido. Lanza un error con lo primero que falte.
  * No pone al día los usos de los rasgos que dependen del nivel: eso lo hace `subirNivel` con el estado entero.
  */
-export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d: DecisionesNivel, ids: () => string): Personaje {
+export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d: DecisionesNivel, ids: () => string, nivelMaxForzado?: number): Personaje {
   const tiene = entradaDe(p0, clase);
   if ((tiene?.nivel ?? 0) !== nivel - 1) throw new Error(`${clase.nombre}: el siguiente nivel es el ${(tiene?.nivel ?? 0) + 1}`);
   if (nivelTotal(p0) >= 20) throw new Error('Ya es nivel 20');
-  const g = gananciaDeNivel(clase, nivel, p0, d.subclaseId);
+  const g = gananciaDeNivel(clase, nivel, p0, d.subclaseId, nivelMaxForzado);
   const falta = faltaEnNivel(cat, g, d, p0);
   if (falta.length) throw new Error(falta[0]);
 
@@ -219,10 +233,19 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   const i = p.clases.findIndex((c) => claseDelCompendio([clase], c.clase, clase.version));
 
   const yaTiene = new Set((p.habilidades ?? []).map((h) => h.compendioId));
-  const nuevos: HabilidadPj[] = g.rasgos.filter((r) => !yaTiene.has(idRasgoClase(clase, r.nombre))).map((r) => rasgoDeClase(clase, r, ids()));
+  // El rasgo «Expertise» no se añade como texto: a la ficha llega lo elegido, con sus pericias
+  const nuevos: HabilidadPj[] = g.rasgos.filter((r) => !yaTiene.has(idRasgoClase(clase, r.nombre)) && !(g.experto && r.nombre === 'Expertise')).map((r) => rasgoDeClase(clase, r, ids()));
+  if (g.experto) nuevos.push(rasgoExperto(clase, nivel, d.experto ?? [], ids()));
   if (g.mejora) nuevos.push(rasgoDeEntrada(cat.dotes.find((x) => x.id === d.mejora!.doteId)!, ids(), d.mejora));
   for (const { eleccion, deSubclase } of g.elecciones) {
     for (const o of d.elecciones?.[eleccion.nombre] ?? []) {
+      // Una elección de texto (espíritu totémico…): a la ficha va solo la opción elegida, con el rasgo que la origina
+      if (eleccion.tipo.includes('texto')) {
+        const regla = reglaDeTitulo(g.subclase, eleccion.nombre);
+        const rasgo = g.subclase && regla && rasgoDeOpcionTexto(g.subclase, regla, o.nombre, ids());
+        if (rasgo) nuevos.push(rasgo);
+        continue;
+      }
       const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
       if (ficha) { nuevos.push({ ...rasgoDeEntrada(ficha, ids(), o), tipo: deSubclase ? 'subclase' : ficha.categoria === 'dote' ? 'dote' : 'clase' }); continue; }
       const texto = eleccion.opciones!.find((x) => x.nombre === o.nombre)!;
@@ -240,7 +263,15 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   }
   p = { ...p, habilidades: [...(p.habilidades ?? []), ...nuevos] };
   // La subclase (la nueva o la que ya tenía) añade sus rasgos hasta el nivel de la clase
-  return g.subclase ? conSubclase(p, i, g.subclase, ids) : p;
+  if (!g.subclase) return p;
+  p = conSubclase(p, i, g.subclase, ids);
+  // Lo que continúa una elección anterior (el alma de la tormenta sigue a su entorno) se añade solo
+  for (const regla of reglasDe(g.subclase).filter((r) => r.sigue && r.nivel <= nivel)) {
+    if ((p.habilidades ?? []).some((h) => h.compendioId?.startsWith(`${origenDeRegla(g.subclase!, regla)}:`))) continue;
+    const sigue = rasgoQueSigue(p, g.subclase, regla, ids());
+    if (sigue) p = { ...p, habilidades: [...(p.habilidades ?? []), sigue] };
+  }
+  return sinMenus(p, g.subclase);
 }
 
 /** Las clases en las que ese personaje puede subir: las suyas del compendio y, como multiclase, las demás. */

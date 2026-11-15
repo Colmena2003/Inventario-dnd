@@ -3,6 +3,17 @@
 > Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
 > Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
 
+## 000. SEGUNDA ITERACIÓN (2026-11-15, tarde) — LEER PRIMERO
+Hecho y probado (`npm test` 527 verdes, build limpio, comprobado en dev-sin-nube): Tasha (`tasha.ts`, `Borrador.tasha/bonosTasha`, `Personaje.tasha`; solo 2014),
+decisiones encadenadas (`decisiones.ts`: REGLAS_TEXTO para espíritu totémico/tormenta/cazador + Experto; `HabilidadPj.origen`), multiclase al crear
+(`Borrador.extras`, `multiclase.ts`, `recorridoCompleto`, tercio de lanzador en conjuros.ts), tiradas (suma/reinicio), conjuros como compendio
+(`seleccionConjuros.ts`, nivel de conjuro máximo final al crear a nivel N), paquetes plegables, oro tirado a mano (`EleccionEquipo.modoOro`), tienda compacta,
+estados de etapa (completa/pendiente/atención/bloqueada/noAplica).
+NO se subió VERSION_MODELO: solo hay campos opcionales nuevos (tasha, origen), los personajes antiguos siguen válidos.
+Huecos de datos documentados: elecciones por uso/descanso (Rage of the Wilds), terreno del Círculo de la Tierra, idiomas y herramientas elegibles (la ficha no los modela),
+conjuros de Caballero Sobrenatural/Embaucador Arcano (solo sus espacios; no hay lista ni cupos en los datos), tablas de competencias de multiclase 2024 escritas a mano,
+requisitos de multiclase en tabla propia (2024 no los trae). Requisitos y Experto se evalúan con las puntuaciones finales. SubirNivel no usa aún los requisitos.
+
 ## 00. REDISEÑO VISUAL COMPLETO (2026-11-15) — LEER PRIMERO
 
 Encargo del usuario: asistente visual a pantalla casi completa con Origen · Clase · Características · Conjuros · Equipo · Resumen,
