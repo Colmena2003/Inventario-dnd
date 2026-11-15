@@ -6,11 +6,23 @@
 import { useMemo, useState } from 'react';
 import type { EntradaObjeto } from '../../domain/compendio';
 import type { Borrador } from '../../domain/creador';
-import { gastoEnPc, pesoEnKg, precioPc, saldoEnPc, textoDinero } from '../../domain/equipoInicial';
+import { gastoEnPc, pesoEnKg, precioPc, saldoEnPc } from '../../domain/equipoInicial';
 import type { Catalogo } from '../../domain/progresion';
+import { Precio } from '../Dinero';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { CartaObjeto, Rasgo, partirRasgos, textoPeso } from './piezasCreador';
+
+/** Cantidad con − y +: la misma en el catálogo y en la selección, siempre de la misma altura. */
+function Cantidad({ nombre, n, masOff, onMenos, onMas }: { nombre: string; n: number; masOff?: boolean; onMenos: () => void; onMas: () => void }) {
+  return (
+    <span className="cw-cant" role="group" aria-label={`Cantidad de ${nombre}`}>
+      <button type="button" aria-label={`Quitar una unidad de ${nombre}`} onClick={onMenos}>−</button>
+      <output>{n}</output>
+      <button type="button" aria-label={`Añadir una unidad de ${nombre}`} disabled={masOff} title={masOff ? 'No te llega el oro' : undefined} onClick={onMas}>+</button>
+    </span>
+  );
+}
 
 const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 
@@ -54,8 +66,8 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
     <div className="cw-tienda" role="dialog" aria-modal="true" aria-label="Tienda">
       <header className="cw-tienda-cab">
         <h3>La tienda</h3>
-        <span className="cw-oro-vivo">Oro disponible <b>{textoDinero(disponible)}</b></span>
-        <span className={`cw-oro-vivo ${saldo < 0 ? 'mal' : ''}`}>Te queda <b>{textoDinero(saldo)}</b></span>
+        <span className="cw-oro-vivo">Oro disponible <b><Precio pc={disponible} /></b></span>
+        <span className={`cw-oro-vivo ${saldo < 0 ? 'mal' : ''}`}>Te queda <b><Precio pc={saldo} /></b></span>
         <button type="button" className="btn pri" onClick={onCerrar}>Listo</button>
       </header>
       <div className="cw-tienda-cuerpo">
@@ -80,16 +92,12 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
               const puede = precioPc(o) <= saldo;
               return (
                 <article key={o.id} className={`cw-producto ${visto === o.id ? 'visto' : ''} ${n ? 'comprado' : ''} ${!puede && !n ? 'caro' : ''}`}>
-                  <button type="button" className="cw-producto-cuerpo" onClick={() => setVisto(o.id)}><CartaObjeto o={o} /></button>
+                  <button type="button" className="cw-producto-cuerpo" onClick={() => setVisto(o.id)}><CartaObjeto o={o} sinValor /></button>
                   <footer>
-                    <span className="cw-precio">{textoDinero(precioPc(o))}</span>
-                    {n > 0 ? (
-                      <span className="cw-cantidad">
-                        <button type="button" className="ibtn" aria-label={`Quitar una unidad de ${o.nombre}`} onClick={() => poner(o, n - 1)}>−</button>
-                        <b>{n}</b>
-                        <button type="button" className="ibtn" aria-label={`Añadir una unidad de ${o.nombre}`} disabled={!puede} onClick={() => poner(o, n + 1)}>+</button>
-                      </span>
-                    ) : <button type="button" className="btn sec" disabled={!puede} title={puede ? undefined : 'No te llega el oro'} onClick={() => poner(o, 1)}>Comprar</button>}
+                    <span className="cw-precio"><Precio pc={precioPc(o)} /></span>
+                    {n > 0
+                      ? <Cantidad nombre={o.nombre} n={n} masOff={!puede} onMenos={() => poner(o, n - 1)} onMas={() => poner(o, n + 1)} />
+                      : <button type="button" className="cw-comprar" disabled={!puede} title={puede ? undefined : 'No te llega el oro'} onClick={() => poner(o, 1)}>Comprar</button>}
                   </footer>
                 </article>
               );
@@ -97,7 +105,7 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
           </div>
           {objeto && (
             <aside className="cw-tienda-detalle" aria-live="polite">
-              <header>{objeto.iconoUrl && <img src={objeto.iconoUrl} alt="" />}<div><h4>{objeto.nombre}</h4><p className="cw-ficha-sub">{objeto.grupo} · {textoDinero(precioPc(objeto))}{objeto.objeto.pesoKg ? ` · ${textoPeso(objeto.objeto.pesoKg)}` : ''}</p></div></header>
+              <header>{objeto.iconoUrl && <img src={objeto.iconoUrl} alt="" />}<div><h4>{objeto.nombre}</h4><p className="cw-ficha-sub">{objeto.grupo} · <Precio pc={precioPc(objeto)} />{objeto.objeto.pesoKg ? ` · ${textoPeso(objeto.objeto.pesoKg)}` : ''}</p></div></header>
               {objeto.descripcion ? partirRasgos(objeto.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />) : <p className="cr-texto-sub">Sin descripción en el compendio.</p>}
               {!!objeto.contenido?.length && <p className="cr-texto-sub">Incluye: {objeto.contenido.map((c) => `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${c.objeto.nombre}`).join(', ')}.</p>}
             </aside>
@@ -112,23 +120,19 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
                 <li key={o.id}>
                   {o.iconoUrl ? <img className="cw-linea-ic" src={o.iconoUrl} alt="" /> : <span className="cw-linea-ic letra" aria-hidden>{o.nombre.charAt(0)}</span>}
                   <span className="cw-linea-nombre" title={o.nombre}>{o.nombre}</span>
-                  <span className="cw-cantidad">
-                    <button type="button" className="ibtn" aria-label={`Quitar una unidad de ${o.nombre}`} onClick={() => poner(o, x.cantidad - 1)}>−</button>
-                    <b>{x.cantidad}</b>
-                    <button type="button" className="ibtn" aria-label={`Añadir una unidad de ${o.nombre}`} disabled={precioPc(o) > saldo} onClick={() => poner(o, x.cantidad + 1)}>+</button>
-                  </span>
-                  <span className="cw-precio">{textoDinero(precioPc(o) * x.cantidad)}</span>
-                  <button type="button" className="ibtn" aria-label={`Quitar ${o.nombre} de la selección`} onClick={() => poner(o, 0)}><Icono d={UI.papelera} /></button>
+                  <button type="button" className="cw-linea-quitar" aria-label={`Quitar ${o.nombre} de la selección`} title="Quitar de la selección" onClick={() => poner(o, 0)}><Icono d={UI.papelera} size={15} /></button>
+                  <Cantidad nombre={o.nombre} n={x.cantidad} masOff={precioPc(o) > saldo} onMenos={() => poner(o, x.cantidad - 1)} onMas={() => poner(o, x.cantidad + 1)} />
+                  <span className="cw-precio"><Precio pc={precioPc(o) * x.cantidad} /></span>
                 </li>
               ))}
             </ul>
           )}
           <dl className="cw-carrito-total">
-            <div><dt>Total</dt><dd>{textoDinero(gasto)}</dd></div>
+            <div><dt>Total</dt><dd><Precio pc={gasto} /></dd></div>
             <div><dt>Peso comprado</dt><dd>{textoPeso(pesoEnKg(cat, b.equipo.map((x) => ({ id: x.compendioId, cantidad: x.cantidad }))))}</dd></div>
-            <div className={saldo < 0 ? 'mal' : ''}><dt>Te queda</dt><dd>{textoDinero(saldo)}</dd></div>
+            <div className={saldo < 0 ? 'mal' : ''}><dt>Te queda</dt><dd><Precio pc={saldo} /></dd></div>
           </dl>
-          {!!carrito.length && <button type="button" className="btn sec" onClick={() => cambiar({ equipo: [], equipoListo: false })}>Vaciar la selección</button>}
+          {!!carrito.length && <button type="button" className="cw-vaciar" onClick={() => cambiar({ equipo: [], equipoListo: false })}>Vaciar la selección</button>}
         </aside>
       </div>
     </div>

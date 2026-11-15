@@ -3,6 +3,13 @@
 > Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
 > Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
 
+## 0000. TERCERA ITERACIÓN (2026-11-15, noche) — LEER PRIMERO
+Hecho: aumentos de origen unificados en `domain/origenCaracteristicas.ts` (2014 fijos / 2014+Tasha reparto libre incl. razas MPMM / 2024 trasfondo entre sus 3 / 2024+Tasha entre las 6;
+las elecciones se hacen en la etapa Características, no en Origen; `origenDe(b,cat)` en creador.ts, `pendientes().caracteristicas` avisa del reparto). `Borrador.tasha` vale en las dos ediciones.
+Causa del fallo original: la vista previa descartaba el rasgo entero de raza/trasfondo si faltaba cualquier elección (`rasgoParcial` en creador.ts lo arregla).
+Tienda rehecha (`Cantidad` en Tienda.tsx, clases `cw-cant/cw-comprar/cw-linea-*`; ojo: `cw-paso` es el contenedor de cada etapa, no reutilizar). Monedas: hoja en `scripts/iconos/monedas`
+(`recortar.cjs` → `src/assets/monedas/{ppt,po,pe,pp,pc}.png`), componentes `Moneda` (piezas.tsx) y `Dinero/Precio/ValorPo/TextoConMonedas` (ui/Dinero.tsx). Electro = Luna del puerto; el Tachón de latón de la hoja no se usa.
+
 ## 000. SEGUNDA ITERACIÓN (2026-11-15, tarde) — LEER PRIMERO
 Hecho y probado (`npm test` 527 verdes, build limpio, comprobado en dev-sin-nube): Tasha (`tasha.ts`, `Borrador.tasha/bonosTasha`, `Personaje.tasha`; solo 2014),
 decisiones encadenadas (`decisiones.ts`: REGLAS_TEXTO para espíritu totémico/tormenta/cazador + Experto; `HabilidadPj.origen`), multiclase al crear

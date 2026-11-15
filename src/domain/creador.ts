@@ -13,11 +13,12 @@ import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjur
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
 import { ajustarUsosPorNivel } from './rasgosAuto';
-import { conBonosTasha, motivoTasha, tashaAplica, type BonosTasha } from './tasha';
+import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
+import { tashaAplica, type BonosTasha } from './tasha';
 import { modificador, moverObjeto, RANURAS } from './reglas';
 import { claseDelCompendio } from './subclases';
 import { faltaEnTiradas, puntuacionesDeTiradas, type Asignacion, type Tirada4d6 } from './tiradasCaracteristicas';
-import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje } from './tipos';
+import type { Caracteristica, Estado, Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
 
 /** Una clase adicional del personaje (multiclase): su nivel y lo decidido en cada uno de ellos, con su propia progresión. */
 export interface ClaseExtra {
@@ -36,7 +37,7 @@ export interface Borrador {
   edicion?: Edicion;
   /** Edición del catálogo de conjuros; sin ella, la de las reglas. */
   edicionConjuros?: Edicion;
-  /** [5e 2014] Reglas opcionales de Tasha: los bonos de característica de la raza se reparten a gusto. Es aparte de la edición. */
+  /** Reglas opcionales de Tasha: los aumentos de característica se reparten a gusto (los de la raza en 2014, los del trasfondo en 2024). Es aparte de la edición. */
   tasha?: boolean;
   bonosTasha?: BonosTasha;
   nombre: string;
@@ -92,7 +93,7 @@ export function catalogoDeBorrador(lista: EntradaCompendio[], b: Pick<Borrador, 
 export function conEdicion(b: Borrador, edicion: Edicion): Borrador {
   if (b.edicion === edicion) return b;
   return {
-    ...b, edicion, edicionConjuros: b.edicionConjuros && b.edicionConjuros !== b.edicion ? b.edicionConjuros : edicion,
+    ...b, edicion, edicionConjuros: b.edicionConjuros && b.edicionConjuros !== b.edicion ? b.edicionConjuros : edicion, bonosTasha: undefined,
     claseId: undefined, niveles: [], extras: [], razaId: undefined, raza: undefined, trasfondoId: undefined, trasfondo: undefined, doteOrigen: undefined, equipo: [], inicial: undefined, equipoListo: false,
   };
 }
@@ -173,8 +174,22 @@ export function habilidadesDeOrigen(b: Borrador, el: Elegido): Habilidad[] {
 export const usaTasha = (b: Pick<Borrador, 'tasha' | 'edicion'>, raza: EntradaRaza | undefined) => !!b.tasha && tashaAplica(b.edicion, raza);
 
 /** La raza tal y como cuenta para la ficha: con los bonos de Tasha en lugar de los suyos si están activas. */
-export const razaEfectiva = (b: Borrador, raza: EntradaRaza | undefined): EntradaRaza | undefined =>
-  raza && usaTasha(b, raza) ? conBonosTasha(raza, b.bonosTasha ?? {}) : raza;
+export const razaEfectiva = (b: Borrador, raza: EntradaRaza | undefined): EntradaRaza | undefined => razaConOrigen(b, raza);
+
+/** El trasfondo tal y como cuenta para la ficha: con Tasha en 2024 sus aumentos pueden ir a cualquiera de las seis características. */
+export const trasfondoEfectivo = (b: Borrador, t: EntradaTrasfondo | undefined): EntradaTrasfondo | undefined => trasfondoConOrigen(b, t);
+
+/** Los aumentos de característica del origen elegido: los fijos, lo que hay que repartir y de dónde viene cada uno. */
+export const origenDe = (b: Borrador, cat: Catalogo): OrigenCar => {
+  const el = elegidoDe(b, cat);
+  return origenCaracteristicas({
+    edicion: b.edicion, tasha: b.tasha, bonosTasha: b.bonosTasha, raza: el.raza, razaEleccion: b.raza, trasfondo: el.trasfondo, trasfondoEleccion: b.trasfondo,
+  });
+};
+
+/** La elección con un reparto de características válido de relleno: así se comprueba el resto (habilidades) sin que el reparto, que se hace en Características, lo tape. */
+const sinReparto = (x: { eleccion?: { puntos: number; opciones: Caracteristica[]; maxCada?: number } } | undefined, e: Eleccion | undefined): Eleccion | undefined =>
+  x?.eleccion ? { ...e, reparto: repartoRelleno(x.eleccion) } : e;
 
 const motivo = (f: () => unknown): string | null => { try { f(); return null; } catch (err) { return (err as Error).message; } };
 
@@ -337,16 +352,22 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
 
   if (!el.trasfondo) r.origen.push('Elige un trasfondo');
   else {
-    const m = motivo(() => rasgoDeEntrada(el.trasfondo!, 'x', b.trasfondo));
+    const t = trasfondoEfectivo(b, el.trasfondo)!;
+    const m = motivo(() => rasgoDeEntrada(t, 'x', sinReparto(t, b.trasfondo)));
     if (m) r.origen.push(`${el.trasfondo.nombre}: ${m}`);
     const d = el.dote && motivo(() => rasgoDeEntrada(el.dote!, 'x', b.doteOrigen));
     if (d) r.origen.push(`${el.dote!.nombre}: ${d}`);
   }
   if (!el.raza) r.origen.push(cat.edicion === '2024' ? 'Elige una especie' : 'Elige una raza');
   else {
-    const m = usaTasha(b, el.raza) ? motivoTasha(b.bonosTasha) : motivo(() => rasgoDeEntrada(razaEfectiva(b, el.raza)!, 'x', b.raza));
+    const ef = razaEfectiva(b, el.raza)!;
+    const m = motivo(() => rasgoDeEntrada(ef, 'x', sinReparto(ef, b.raza)));
     if (m) r.origen.push(`${el.raza.nombre}: ${m}`);
   }
+  // Los aumentos de característica del origen se reparten en la etapa de Características
+  const rep = origenDe(b, cat).reparto;
+  const faltaRep = rep && motivoReparto(rep);
+  if (faltaRep) r.caracteristicas.push(faltaRep);
 
   for (const x of b.equipo) if (!cat.objetos.some((o) => o.id === x.compendioId) || !(x.cantidad >= 1)) r.equipo.push('Hay un objeto que ya no está en el compendio');
   if (b.po != null && !(b.po >= 0)) r.equipo.push('El oro no puede ser negativo');
@@ -403,20 +424,34 @@ function rasgoCompetencias(clase: EntradaClase, id: string): HabilidadPj | null 
   return descripcion ? { id, nombre: `Competencias de ${clase.nombre}`, tipo: 'clase', mecanica: 'texto', descripcion, compendioId: `${clase.id}:competencias` } : null;
 }
 
+/**
+ * El rasgo de una raza, un trasfondo o una dote con lo que ya se pueda enseñar cuando aún falta alguna elección (habilidades,
+ * reparto a medias): lo fijo cuenta siempre, y del reparto, lo que ya esté puesto y quepa. Así la vista previa no pierde los
+ * aumentos de característica por una elección pendiente. Solo para la vista previa: construir el personaje exige lo completo.
+ */
+function rasgoParcial(x: EntradaRaza | EntradaTrasfondo | EntradaDote, id: string, eleccion?: Eleccion): HabilidadPj {
+  const h = rasgoDeEntrada({ ...x, eleccion: undefined, eligeHabilidades: undefined }, id);
+  const el = x.eleccion;
+  const puestos = Object.entries(eleccion?.reparto ?? {}).filter(([k, n]) => !!el && el.opciones.includes(k as Caracteristica) && n > 0 && Number.isInteger(n) && n <= (el.maxCada ?? el.puntos)) as [Caracteristica, number][];
+  const cabe = !!el && puestos.reduce((t, [, n]) => t + n, 0) <= el.puntos;
+  const propios: Modificador[] = cabe ? puestos.map(([k, n]) => ({ objetivo: `car:${k}` as Modificador['objetivo'], valor: n, hasta: el!.hasta ?? 20 })) : [];
+  return { ...h, modificadores: [...(h.modificadores ?? []), ...propios] };
+}
+
 /** El personaje sin nivel todavía: identidad, puntuaciones, raza y trasfondo con lo que se haya podido elegir. */
 function base(e: Estado, b: Borrador, el: Elegido, ids: () => string, estricto: boolean): Personaje {
   const rasgo = (x: EntradaRaza | EntradaTrasfondo | EntradaDote | undefined, eleccion?: Eleccion): HabilidadPj[] => {
     if (!x) return [];
-    try { return [rasgoDeEntrada(x, ids(), eleccion)]; } catch (err) { if (estricto) throw err; return []; }
+    try { return [rasgoDeEntrada(x, ids(), eleccion)]; } catch (err) { if (estricto) throw err; return [rasgoParcial(x, ids(), eleccion)]; }
   };
   return {
     ...personajeVacio(e), nombre: b.nombre.trim(), color: b.color, ...(b.imagenUrl ? { imagenUrl: b.imagenUrl } : {}), clases: [], ...puntuaciones(b),
     ...(b.descripcion?.trim() ? { descripcion: b.descripcion.trim() } : {}),
     ...(b.edicion ? { edicion: b.edicion, edicionConjuros: b.edicionConjuros ?? b.edicion } : {}),
-    ...(b.tasha && b.edicion === '2014' ? { tasha: true } : {}),
+    ...(b.tasha && b.edicion ? { tasha: true } : {}),
     raza: el.raza?.nombre ?? '', ...(el.raza ? { velocidad: el.raza.velocidad, tamano: el.raza.tamano } : {}),
     ...(el.trasfondo ? { trasfondo: el.trasfondo.nombre } : {}),
-    habilidades: [...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(el.trasfondo, b.trasfondo), ...rasgo(el.dote, b.doteOrigen)],
+    habilidades: [...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(trasfondoEfectivo(b, el.trasfondo), b.trasfondo), ...rasgo(el.dote, b.doteOrigen)],
     monedas: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 },
   };
 }

@@ -20,7 +20,7 @@ import { SelectorEdicion } from './Edicion';
 import { IconosHerramientas, SelectorHerramientas } from './Herramientas';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
-import { Esquinas, fmtNum, Icono, iniciales } from './piezas';
+import { Esquinas, fmtNum, Icono, iniciales, Moneda } from './piezas';
 
 /** La presentación sale una vez por pestaña: al volver de una campaña se va directo a la lista. */
 const CLAVE_INTRO = 'cofre:intro-vista';
@@ -284,7 +284,7 @@ function Previa({ c, abriendo, onEntrar, onBorrar, onOlvidar }: { c: ResumenCamp
         <span className="camp-chip" title={nombreEdicion(edicion)}><Icono d={UI.biblioteca} size={14} />D&amp;D {edicion}</span>
         {p.dirige && <span className="camp-chip"><Icono d={UI.corona} size={14} />Dirige {p.dirige}</span>}
         {c.personajes.length > 0 && <span className="camp-chip"><Icono d={UI.estrella} size={14} />Nivel {nivelMedio(c)}</span>}
-        {oro > 0 && herr.tesoro && <span className="camp-chip"><Icono d={UI.monedas} size={14} />{fmtNum(oro)} po en el tesoro</span>}
+        {oro > 0 && herr.tesoro && <span className="camp-chip"><Moneda k="po" tam={16} />{fmtNum(oro)} en el tesoro</span>}
       </div>
       <div className="camp-herr">
         <span className="k">Herramientas <b>{cuantasActivas(herr)}/{cuantasDisponibles}</b></span>

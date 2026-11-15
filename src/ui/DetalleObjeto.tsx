@@ -18,7 +18,8 @@ import { useBolsas } from './bolsasCtx';
 import { Contador } from './Contador';
 import { useEditor } from './editorCtx';
 import { claseDe, UI } from './iconos';
-import { Esquinas, fmt1, fmtNum, Icono, ImagenObjeto } from './piezas';
+import { Dinero, ValorPo } from './Dinero';
+import { Esquinas, fmt1, Icono, ImagenObjeto } from './piezas';
 
 type Abierto = { objetoId: string } | { fichaId: string };
 type Api = { verObjeto: (o: Objeto) => void; verFicha: (f: FichaObjeto) => void };
@@ -150,7 +151,7 @@ function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
   if (datos.bonoCa) filas.push(['Clase de armadura', `+${datos.bonoCa + (datos.bonoMagico ?? 0)}`]);
   if (datos.cargasMax) filas.push(['Cargas', `${objeto?.cargas ?? datos.cargasMax} / ${datos.cargasMax}`]);
   if (datos.saciedad && usa(estado, 'hambre')) filas.push(['Saciedad', `+${datos.saciedad}`]);
-  filas.push(['Peso', `${fmt1((datos.pesoKg ?? 0) * cantidad)} kg`], ['Valor', `${fmtNum((datos.valorPo ?? 0) * cantidad)} PO`]);
+  filas.push(['Peso', `${fmt1((datos.pesoKg ?? 0) * cantidad)} kg`], ['Valor', <ValorPo po={(datos.valorPo ?? 0) * cantidad} vacio={<Dinero k="po" cantidad={0} />} />]);
 
   const [titulo, ...resto] = (datos.efectos ?? '').split(/(?<=\.)\s/);
   const sint = dueno ? sintonizadosDe(estado, dueno.id).length : 0;

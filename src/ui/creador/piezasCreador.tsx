@@ -12,6 +12,7 @@ import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, type Catalogo, type D
 import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
 import type { Caracteristica, Habilidad, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
+import { ValorPo } from '../Dinero';
 
 /** El compendio de la edición de la party, que se carga aparte al abrir el creador. */
 export function useCatalogo(): Catalogo | null {
@@ -161,10 +162,12 @@ export function ElegirHabilidades({ cuantas, de, valor = [], onCambio, yaTiene =
 }
 
 /** Lo que pide elegir una raza, un trasfondo o una dote: reparto de puntos y habilidades. */
-export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene }: {
+export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto }: {
   x: EntradaRaza | EntradaTrasfondo | EntradaDote | EntradaOpcion; valor?: Eleccion; onCambio: (v: Eleccion) => void; yaTiene?: Habilidad[];
+  /** No pide el reparto de características (el origen lo hace en la etapa de Características). */
+  sinReparto?: boolean;
 }) {
-  const el = 'eleccion' in x ? x.eleccion : undefined;
+  const el = 'eleccion' in x && !sinReparto ? x.eleccion : undefined;
   const habs = 'eligeHabilidades' in x ? x.eligeHabilidades : undefined;
   if (!el && !habs) return null;
   return (
@@ -269,14 +272,14 @@ export function lineaObjeto(o: EntradaObjeto): string {
 export const textoPeso = (kg: number) => `${Math.round(kg * 10) / 10} kg`;
 
 /** La carta de un objeto del compendio: icono, nombre, estadísticas, peso y valor. */
-export function CartaObjeto({ o, n = 1, grande, onPulsar, on }: { o: EntradaObjeto; n?: number; grande?: boolean; onPulsar?: () => void; on?: boolean }) {
+export function CartaObjeto({ o, n = 1, grande, onPulsar, on, sinValor }: { o: EntradaObjeto; n?: number; grande?: boolean; onPulsar?: () => void; on?: boolean; sinValor?: boolean }) {
   const cuerpo = (
     <>
       {o.iconoUrl ? <img src={o.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{o.nombre.charAt(0)}</span>}
       <span className="cw-carta-txt">
         <b>{n > 1 ? `${n} × ` : ''}{o.nombre}</b>
         <small>{lineaObjeto(o) || o.grupo}</small>
-        <span className="cw-etiquetas"><i>{o.grupo}</i>{o.objeto.pesoKg ? <i>{textoPeso(o.objeto.pesoKg)}</i> : null}{o.objeto.valorPo ? <i>{o.objeto.valorPo} PO</i> : null}</span>
+        <span className="cw-etiquetas"><i>{o.grupo}</i>{o.objeto.pesoKg ? <i>{textoPeso(o.objeto.pesoKg)}</i> : null}{o.objeto.valorPo && !sinValor ? <i><ValorPo po={o.objeto.valorPo} /></i> : null}</span>
       </span>
       {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
     </>
@@ -317,6 +320,12 @@ export function FichaEntrada({ x, hijos }: { x: EntradaRaza | EntradaTrasfondo |
     if (x.idiomas?.length) datos.push(x.idiomas.join(', '));
   }
   const suma = x.modificadores.filter((m) => m.objetivo !== 'nota').map(describirMod);
+  // Los aumentos que se eligen (semielfo, trasfondos de 2024) no están en los modificadores fijos: se anuncian aparte
+  if (x.categoria !== 'dote' && x.eleccion) {
+    const { opciones, puntos, maxCada } = x.eleccion;
+    const entre = opciones.length === 6 ? 'cualquier característica' : opciones.map((c) => ABREV_CAR[c]).join(', ');
+    suma.push(puntos === 3 && maxCada === 2 ? `Aumento de característica: +2 y +1, o +1 en tres, entre ${entre}` : `Aumento de característica: ${puntos} ${puntos === 1 ? 'punto' : 'puntos'} entre ${entre}`);
+  }
   const notas = x.modificadores.filter((m) => m.objetivo === 'nota' && m.texto).map((m) => m.texto!);
   return (
     <article className="cw-ficha">

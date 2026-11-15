@@ -16,7 +16,8 @@ import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
 import { ALTO, useLienzo } from './lienzo';
 import { claseDe, UI } from './iconos';
-import { CANDADO, Esquinas, fmt1, fmtNum, Icono, Ranura } from './piezas';
+import { Dinero } from './Dinero';
+import { CANDADO, Esquinas, fmt1, Icono, Ranura } from './piezas';
 
 type Pos = { objeto: Objeto; left: number; top: number };
 
@@ -173,7 +174,7 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
         </span>
         <span style={{ display: 'flex', gap: 14 }}>
           <span>{fmt1(o.pesoKg * o.cantidad + (o.contenedor ? pesoContenidoCargaKg(estado, o) : 0))} kg</span>
-          <span style={{ color: '#e8c46c' }}>{fmtNum(o.valorPo * o.cantidad)} PO</span>
+          <span style={{ color: '#e8c46c' }}><Dinero k="po" cantidad={o.valorPo * o.cantidad} /></span>
         </span>
       </div>
     </div>

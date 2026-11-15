@@ -17,8 +17,12 @@ const esCar = (m: Modificador) => m.objetivo.startsWith('car:') && !!m.valor;
 /** Los bonos de característica fijos que da la raza del manual. */
 export const bonosOriginales = (raza: EntradaRaza): Modificador[] => raza.modificadores.filter(esCar);
 
-/** Si la regla cambia algo en esta raza: solo en 2014 y solo si la raza trae bonos fijos (el linaje a medida ya es libre). */
-export const tashaAplica = (edicion: Edicion | undefined, raza: EntradaRaza | undefined): boolean => edicion === '2014' && !!raza && bonosOriginales(raza).length > 0;
+/** Una raza que ya trae su propio reparto totalmente libre (humano variante, linaje a medida): Tasha no le cambia nada. */
+const yaEsLibre = (raza: EntradaRaza): boolean => !!raza.eleccion && raza.eleccion.opciones.length === 6 && bonosOriginales(raza).length === 0;
+
+/** Si la regla cambia algo en esta raza: solo en 2014 (en 2024 los aumentos los da el trasfondo). Sirve también para las razas de
+ * Monstruos del Multiverso, que no traen aumentos fijos y se apoyan en esta regla. */
+export const tashaAplica = (edicion: Edicion | undefined, raza: EntradaRaza | undefined): boolean => edicion === '2014' && !!raza && !yaEsLibre(raza);
 
 const valores = (b: BonosTasha) => Object.values(b).filter((n): n is number => !!n).sort((x, y) => y - x);
 

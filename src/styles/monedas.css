@@ -87,3 +87,7 @@
 .mon-historial span { margin-left: auto; padding-left: 16px; color: var(--t-8a7f6c); white-space: nowrap; }
 
 .avisos-flot.abajo { left: 124px; width: calc(1180px + var(--extra) * .68); bottom: 30px; }
+
+.mon-sel { display: inline-flex; align-items: center; gap: 8px; }
+.mon-total-th { display: inline-flex; align-items: center; gap: 6px; }
+.mon-cifras span { display: inline-flex; align-items: center; gap: 6px; }

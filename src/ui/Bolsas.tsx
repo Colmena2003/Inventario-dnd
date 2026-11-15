@@ -5,7 +5,7 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import { cumpleFiltros, SIN_FILTROS } from '../domain/filtros';
-import { CLASE_RAREZA, contenidoDe, fmtKg, fmtNum, nombreDe, ORDENES, pesoContenidoCargaKg, pesoContenidoKg, primerNombre } from '../domain/reglas';
+import { CLASE_RAREZA, contenidoDe, fmtKg, nombreDe, ORDENES, pesoContenidoCargaKg, pesoContenidoKg, primerNombre } from '../domain/reglas';
 import type { Objeto } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
@@ -17,6 +17,7 @@ import { UI } from './iconos';
 import { RejillaObjetos } from './interaccion';
 import { ALTO, useLienzo } from './lienzo';
 import { BotonMenu, type OpcionMenu } from './Menu';
+import { Dinero } from './Dinero';
 import { CANDADO, Esquinas, Icono, ImagenObjeto } from './piezas';
 
 const MAX_ABIERTAS = 4;
@@ -159,7 +160,7 @@ function VentanaBolsa({ bolsa: b, x, y, z, busqueda, onMover }: {
               <Icono d={UI.peso} size={14} />
               {fmtKg(real)} kg{c.magica ? <> · cuenta <b>{fmtKg(cuenta)}</b> kg</> : null}
             </span>
-            <span>{fmtNum(valor)} PO</span>
+            <span><Dinero k="po" cantidad={valor} /></span>
             {c.magica && <span className="bv-magica">Bolsa mágica</span>}
           </footer>
         </>

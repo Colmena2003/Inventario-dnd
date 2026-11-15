@@ -43,10 +43,10 @@ describe('reglas opcionales de Tasha', () => {
     const comun: Borrador = { ...base(), nombre: 'T', claseId: 'clase:fighter', razaId: tiefling.id, trasfondoId: 'trasfondo:soldier', niveles: [{ habilidades: ['acrobacias', 'percepcion'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }] };
     const tasha: Borrador = { ...comun, tasha: true };
     expect(usaTasha(tasha, tiefling)).toBe(true);
-    expect(pendientes(e0, tasha, c14).origen.some((t) => t.startsWith('Tiefling'))).toBe(true);
+    expect(pendientes(e0, tasha, c14).caracteristicas.length).toBeGreaterThan(0);
 
     const hecho: Borrador = { ...tasha, bonosTasha: { fue: 2, con: 1 } };
-    expect(pendientes(e0, hecho, c14).origen.some((t) => t.startsWith('Tiefling'))).toBe(false);
+    expect(pendientes(e0, hecho, c14).caracteristicas).toEqual([]);
     const p = vistaPrevia(e0, hecho, c14);
     expect(p.tasha).toBe(true);
     const h = hoja(e0, p);

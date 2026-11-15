@@ -11,6 +11,7 @@ import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
+import { Dinero, TextoConMonedas } from './Dinero';
 import { Esquinas, fmtNum, Icono, iniciales, Moneda, MONEDAS } from './piezas';
 
 type Avisar = (texto: string, error?: boolean) => void;
@@ -50,7 +51,7 @@ function Tesoro({ avisar, onCambiar, onHistorial }: { avisar: Avisar; onCambiar:
   const t = estado.party.tesoro;
   const activas = monedasActivas(estado);
   const ajustar = (k: ClaveMoneda, n: number) => {
-    const r = monedas([{ bolsa: 'tesoro', delta: solo(k, n) }], `${n > 0 ? 'Ingresó' : 'Retiró'} ${Math.abs(n)} ${k.toUpperCase()} ${n > 0 ? 'en' : 'del'} el tesoro común`);
+    const r = monedas([{ bolsa: 'tesoro', delta: solo(k, n) }], `${n > 0 ? 'Ingresó' : 'Retiró'} ${Math.abs(n)} ${k.toUpperCase()} ${n > 0 ? 'en el' : 'del'} tesoro común`);
     if (!r.ok) avisar(r.motivo, true);
   };
   return (
@@ -58,7 +59,7 @@ function Tesoro({ avisar, onCambiar, onHistorial }: { avisar: Avisar; onCambiar:
       <Esquinas solo="arriba" />
       <header>
         <h2 className="h">Tesoro común</h2>
-        <span className="s">Fondo de la party · equivale a <b style={{ color: '#e8c46c' }}>{fmtPo(totalEnPo(t))} PO</b></span>
+        <span className="s">Fondo de la party · equivale a <b style={{ color: '#e8c46c' }}><Dinero k="po" cantidad={fmtPo(totalEnPo(t))} tam={20} /></b></span>
       </header>
       <div>
         {activas.map((k) => (
@@ -93,8 +94,8 @@ function PorPersonaje({ onAjuste }: { onAjuste: (p: Personaje, modo: 'ingresar' 
         <thead>
           <tr>
             <th style={{ textAlign: 'left', paddingLeft: 0 }}>Personaje</th>
-            {activas.map((k) => <th key={k}>{k.toUpperCase()}</th>)}
-            <th>Total PO</th>
+            {activas.map((k) => <th key={k} title={NOMBRE_MONEDA[k]}><Moneda k={k} tam={22} titulo={false} /><span className="sr-only">{NOMBRE_MONEDA[k]}</span></th>)}
+            <th><span className="mon-total-th">Total <Moneda k="po" tam={20} titulo={false} /></span></th>
             <th style={{ width: 76 }}><span className="sr-only">Acciones</span></th>
           </tr>
         </thead>
@@ -185,7 +186,7 @@ function Botin({ avisar }: { avisar: Avisar }) {
     <section className="panel mon-botin" aria-label="Repartir botín">
       <Esquinas />
       <header>
-        <Icono d={UI.monedas} size={30} />
+        <Moneda k="po" tam={34} />
         <div>
           <h2 className="h">Repartir botín</h2>
           <span className="s">Divide a partes iguales entre quien elijas</span>
@@ -217,7 +218,7 @@ function Botin({ avisar }: { avisar: Avisar }) {
           <>
             <div className="mon-cifras">
               {(['ppt', 'po', 'pp', 'pc', 'pe'] as const).filter((k) => k === 'po' || cada[k] || (k === 'pe' && !convertir)).map((k) => (
-                <span key={k} className={`c-${k}`}>{fmtNum(cada[k])} <small>{k.toUpperCase()}</small></span>
+                <span key={k} className={`c-${k}`}>{fmtNum(cada[k])} <Moneda k={k} tam={k === 'po' ? 30 : 22} /></span>
               ))}
             </div>
             <span className="s">Resto al tesoro común: <b style={{ color: 'var(--t-ece4d2)' }}>{texto(resto)}</b></span>
@@ -350,9 +351,12 @@ function CambiarMonedas({ avisar, onCerrar }: { avisar: Avisar; onCerrar: () => 
     onCerrar();
   };
   const selector = (v: ClaveMoneda, f: (k: ClaveMoneda) => void, etiqueta: string) => (
-    <select aria-label={etiqueta} value={v} onChange={(e) => f(e.target.value as ClaveMoneda)}>
-      {activas.map((k) => <option key={k} value={k}>{NOMBRE_MONEDA[k]} ({k.toUpperCase()})</option>)}
-    </select>
+    <span className="mon-sel">
+      <Moneda k={v} tam={32} titulo={false} />
+      <select aria-label={etiqueta} value={v} onChange={(e) => f(e.target.value as ClaveMoneda)}>
+        {activas.map((k) => <option key={k} value={k}>{NOMBRE_MONEDA[k]} ({k.toUpperCase()})</option>)}
+      </select>
+    </span>
   );
   return (
     <Dialogo titulo="Cambiar monedas" onCerrar={onCerrar}>
@@ -364,7 +368,7 @@ function CambiarMonedas({ avisar, onCerrar }: { avisar: Avisar; onCerrar: () => 
         <b>{recibe ?? '—'}</b>
         {selector(a, setA, 'Moneda que recibes')}
       </div>
-      {motivo && <span className="mon-error" role="alert">{motivo}</span>}
+      {motivo && <span className="mon-error" role="alert"><TextoConMonedas texto={motivo} /></span>}
       <div className="acciones">
         <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
         <button type="button" className="btn pri" disabled={!!motivo || !n} onClick={aceptar}>Cambiar</button>
@@ -386,7 +390,7 @@ function Historial({ onCerrar }: { onCerrar: () => void }) {
       ) : (
         <ul className="mon-historial">
           {registro.map((r) => (
-            <li key={r.id}><b>{r.actor}</b> {r.texto.charAt(0).toLowerCase() + r.texto.slice(1)}<span>{hora(r.fecha)}</span></li>
+            <li key={r.id}><b>{r.actor}</b> <TextoConMonedas texto={r.texto.charAt(0).toLowerCase() + r.texto.slice(1)} /><span>{hora(r.fecha)}</span></li>
           ))}
         </ul>
       )}

@@ -21,7 +21,8 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { BarraRapida, PanelFiltros, type GrupoFiltro } from './CompendioFiltros';
 import { PortadaCompendio } from './CompendioPortada';
-import { BotonFijar, Dibujo, fmtKg, fmtValor, ICONO_CATEGORIA, UNO } from './compendioPiezas';
+import { BotonFijar, Dibujo, fmtKg, ICONO_CATEGORIA, UNO } from './compendioPiezas';
+import { ValorPo } from './Dinero';
 import { ElegirEdicion, ListaClases, VistaClase } from './CompendioClases';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
@@ -133,7 +134,7 @@ function celdas(x: EntradaCompendio): ReactNode[] {
     ];
     case 'condicion': return [x.tipoCondicion];
     case 'opcion': return [x.tipoOpcion, x.clases.join(', ') || nada, x.prerrequisito ?? nada];
-    case 'objeto': return [x.clase === 'pocion' ? <span key="r" className={`comp-rareza ${CLASE_RAREZA[x.objeto.rareza]}`}>{cap(x.objeto.rareza)}</span> : x.grupo, danoOCa(x.objeto), x.objeto.pesoKg ? fmtKg(x.objeto.pesoKg) : nada, x.objeto.valorPo ? fmtValor(x.objeto.valorPo) : nada];
+    case 'objeto': return [x.clase === 'pocion' ? <span key="r" className={`comp-rareza ${CLASE_RAREZA[x.objeto.rareza]}`}>{cap(x.objeto.rareza)}</span> : x.grupo, danoOCa(x.objeto), x.objeto.pesoKg ? fmtKg(x.objeto.pesoKg) : nada, x.objeto.valorPo ? <ValorPo key="v" po={x.objeto.valorPo} /> : nada];
   }
 }
 
@@ -615,7 +616,7 @@ function DatosObjeto({ x }: { x: EntradaObjeto }) {
         {x.clase === 'pocion' && <div><dt>Rareza</dt><dd className={`comp-rareza ${CLASE_RAREZA[o.rareza]}`}>{cap(o.rareza)}</dd></div>}
         {o.tiradaUso && <div><dt>Al beberla</dt><dd>{o.tiradaUso.formula} {o.tiradaUso.efecto === 'curacion' ? 'PV' : ''}</dd></div>}
         <div><dt>Peso</dt><dd>{fmtKg(o.pesoKg)}</dd></div>
-        <div><dt>Valor</dt><dd>{fmtValor(o.valorPo)}</dd></div>
+        <div><dt>Valor</dt><dd><ValorPo po={o.valorPo} /></dd></div>
       </dl>
       {(o.propiedades?.length || o.otrasPropiedades?.length) ? (
         <section>

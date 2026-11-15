@@ -390,7 +390,7 @@ function Identidad({ o, cambiar }: Sec) {
       </div>
       <Campo label="Cantidad"><Numero valor={o.cantidad} min={1} onCambio={(n) => cambiar({ cantidad: Math.max(1, Math.floor(n ?? 1)) })} /></Campo>
       <Campo label="Peso por unidad (kg)"><Numero valor={o.pesoKg} min={0} paso={0.05} onCambio={(n) => cambiar({ pesoKg: n ?? 0 })} /></Campo>
-      <Campo label="Valor por unidad (PO)"><Numero valor={o.valorPo} min={0} paso={0.01} onCambio={(n) => cambiar({ valorPo: n ?? 0 })} /></Campo>
+      <Campo label="Valor por unidad (piezas de oro)"><Numero valor={o.valorPo} min={0} paso={0.01} onCambio={(n) => cambiar({ valorPo: n ?? 0 })} /></Campo>
       <div className="campo" style={{ gridColumn: 'span 5' }}>
         <span className="k">Lo tiene</span>
         <div className="chips">

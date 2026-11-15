@@ -3,11 +3,10 @@
 // sentidos, rasgos, y en 2024 la mejora de características y la dote de origen del trasfondo.
 
 import { useMemo, useState } from 'react';
-import { ABREV_CAR, CARACTERISTICAS, NOMBRE_HAB } from '../../domain/catalogo';
+import { ABREV_CAR, NOMBRE_HAB } from '../../domain/catalogo';
 import type { EntradaRaza } from '../../domain/compendio';
-import { elegidoDe, razaEfectiva, usaTasha } from '../../domain/creador';
-import { bonosOriginales, motivoTasha, ponerTasha, type BonosTasha } from '../../domain/tasha';
-import type { Caracteristica } from '../../domain/tipos';
+import { elegidoDe, origenDe, razaEfectiva } from '../../domain/creador';
+import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/origenCaracteristicas';
 import { EleccionDeEntrada, FichaEntrada, Galeria, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
 
 /** La raza en la galería: las subrazas de 2014 se agrupan bajo su raza y los linajes de 2024 bajo su especie. */
@@ -16,41 +15,30 @@ const cartaRaza = (r: EntradaRaza): Carta => ({
   sub: `${r.velocidad} pies · ${r.tamano}`, etiqueta: r.fuente,
 });
 
-/** Los bonos de característica de la raza con las reglas de Tasha: se asigna un +2 y un +1 (o tres +1) a las características que se quiera. */
-function RepartoTasha({ raza, valor = {}, onCambio }: { raza: EntradaRaza; valor?: BonosTasha; onCambio: (v: BonosTasha) => void }) {
-  const originales = bonosOriginales(raza);
-  const faltan = motivoTasha(valor);
+/** Los aumentos de característica de lo elegido: los fijos, lo que queda por repartir (se hace en Características) y de dónde vienen. */
+function ResumenAumentos({ o, fuente, ir }: { o: OrigenCar; fuente: FuenteOrigen; ir: PropsPaso['ir'] }) {
+  const rep = o.reparto?.fuente === fuente ? o.reparto : undefined;
+  const fijos = o.fijos.filter((x) => x.fuente === fuente);
+  const manual = fuente === 'raza' ? o.delManual : undefined;
+  const aviso = fuente === 'raza' ? o.aviso : undefined;
+  if (!fijos.length && !rep && !aviso) return null;
+  const texto = (l: { car: keyof typeof ABREV_CAR; valor: number }[]) => l.map((x) => `+${x.valor} ${ABREV_CAR[x.car]}`).join(', ');
+  const puestos = rep ? (Object.entries(rep.valor) as [keyof typeof ABREV_CAR, number][]).filter(([, n]) => n).map(([car, valor]) => ({ car, valor })) : [];
+  const falta = rep && motivoReparto(rep);
   return (
-    <div className="cw-tasha">
-      <p className="cw-tasha-orig">
-        {raza.nombre} da en el manual: {originales.map((m) => `+${m.valor} ${ABREV_CAR[m.objetivo.slice(4) as Caracteristica]}`).join(', ')}. Con Tasha lo repartes tú.
-      </p>
-      <span className={`cr-cuenta ${faltan ? '' : 'ok'}`}>{faltan ? 'Elige +2 y +1, o tres +1' : 'Reparto completo'}</span>
-      <div className="cw-tasha-cars">
-        {CARACTERISTICAS.map(([k, a, nombre]) => (
-          <div key={k} className={`cw-tasha-car ${valor[k] ? `on v${valor[k]}` : ''}`}>
-            <b title={nombre}>{a}</b>
-            <span className="cw-tasha-bono">{valor[k] ? `+${valor[k]}` : '·'}</span>
-            <div>
-              {[2, 1, 0].map((n) => {
-                const prueba = ponerTasha(valor, k, n);
-                return (
-                  <button key={n} type="button" disabled={!prueba} aria-pressed={(valor[k] ?? 0) === n} title={prueba ? undefined : 'Ya has usado los bonos permitidos'} onClick={() => prueba && onCambio(prueba)}>
-                    {n ? `+${n}` : '0'}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-      <button type="button" className="enlace" onClick={() => onCambio({})}>Reiniciar reparto</button>
+    <div className="cw-aumentos">
+      <h5>Aumentos de característica</h5>
+      {fijos.length > 0 && <p>Se aplican solos: <b>{texto(fijos)}</b>.</p>}
+      {!!manual?.length && <p className="nota">El manual da {texto(manual)}; con las reglas de Tasha los repartes tú.</p>}
+      {rep && <p>{falta ? <>Por repartir: {rep.texto}.</> : <>Repartido: <b>{texto(puestos)}</b>.</>}{' '}<button type="button" className="enlace" onClick={() => ir('caracteristicas')}>{falta ? 'Repartir en Características' : 'Cambiar en Características'}</button></p>}
+      {aviso && <p className="nota">{aviso}</p>}
     </div>
   );
 }
 
-export function PasoOrigen({ b, cat, cambiar, falta }: PropsPaso) {
+export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
   const el = elegidoDe(b, cat);
+  const origen = origenDe(b, cat);
   const [sub, setSub] = useState<'raza' | 'trasfondo'>(() => (b.razaId && !b.trasfondoId ? 'trasfondo' : 'raza'));
   const especie = cat.edicion === '2024' ? 'Especie' : 'Raza';
   const razas = useMemo(() => [...cat.razas].sort((a, c) => cartaRaza(a).grupo!.localeCompare(cartaRaza(c).grupo!, 'en') || a.nombre.localeCompare(c.nombre, 'en')).map(cartaRaza), [cat]);
@@ -88,12 +76,10 @@ export function PasoOrigen({ b, cat, cambiar, falta }: PropsPaso) {
         </button>
       </div>
 
-      {cat.edicion === '2014' && (
-        <label className="cw-tasha-interruptor" title="Reglas opcionales de Tasha: personalización del origen">
-          <input type="checkbox" checked={!!b.tasha} onChange={(e) => cambiar({ tasha: e.target.checked, bonosTasha: undefined })} />
-          <span>Reglas de Tasha: reparto libre de los bonos de la raza</span>
-        </label>
-      )}
+      <label className="cw-tasha-interruptor" title="Reglas opcionales de Tasha: personalización del origen">
+        <input type="checkbox" checked={!!b.tasha} onChange={(e) => cambiar({ tasha: e.target.checked, bonosTasha: undefined, raza: b.raza && { ...b.raza, reparto: undefined }, trasfondo: b.trasfondo && { ...b.trasfondo, reparto: undefined } })} />
+        <span>Reglas de Tasha: {cat.edicion === '2024' ? 'los aumentos del trasfondo pueden ir a cualquier característica' : 'reparto libre de los aumentos de la raza'}</span>
+      </label>
 
       {sub === 'raza' ? (
         <Galeria
@@ -101,15 +87,15 @@ export function PasoOrigen({ b, cat, cambiar, falta }: PropsPaso) {
           detalle={(id) => {
             const r = cat.razas.find((x) => x.id === id);
             if (!r) return null;
-            const tasha = r.id === b.razaId && usaTasha(b, r);
             const efectiva = razaEfectiva(b, r) ?? r;
             return (
-              <FichaEntrada x={r} hijos={r.id === b.razaId && (tasha || r.eleccion || r.eligeHabilidades) ? (
-                <div className="cw-tu-eleccion">
-                  <h5>Tu elección</h5>
-                  {tasha && <RepartoTasha raza={r} valor={b.bonosTasha} onCambio={(bonosTasha) => cambiar({ bonosTasha })} />}
-                  <EleccionDeEntrada x={efectiva} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />
-                </div>
+              <FichaEntrada x={r} hijos={r.id === b.razaId ? (
+                <>
+                  <ResumenAumentos o={origen} fuente="raza" ir={ir} />
+                  {efectiva.eligeHabilidades && (
+                    <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
+                  )}
+                </>
               ) : null} />
             );
           }}
@@ -125,7 +111,8 @@ export function PasoOrigen({ b, cat, cambiar, falta }: PropsPaso) {
             return (
               <FichaEntrada x={t} hijos={(
                 <>
-                  {elegido && (t.eleccion || t.eligeHabilidades) && <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={t} valor={b.trasfondo} onCambio={(trasfondo) => cambiar({ trasfondo })} /></div>}
+                  {elegido && <ResumenAumentos o={origen} fuente="trasfondo" ir={ir} />}
+                  {elegido && t.eligeHabilidades && <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={t} sinReparto valor={b.trasfondo} onCambio={(trasfondo) => cambiar({ trasfondo })} /></div>}
                   {doteDe && (
                     <div className="cw-tu-eleccion">
                       <h5>Dote de origen: {doteDe.nombre}</h5>

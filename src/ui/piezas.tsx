@@ -93,21 +93,28 @@ export function Ranura({ objeto, fantasma, extra = '', etiqueta, bolsa, children
   );
 }
 
-export const MONEDAS: { k: keyof Monedas; t: string; bg: string; fg: string }[] = [
-  { k: 'ppt', t: 'PPT', bg: '#c9d3dc', fg: '#1d252c' },
-  { k: 'po', t: 'PO', bg: '#d9a83c', fg: '#2b1d05' },
-  { k: 'pe', t: 'PE', bg: '#bcb67a', fg: '#24210c' },
-  { k: 'pp', t: 'PP', bg: '#a9adb3', fg: '#1c1e21' },
-  { k: 'pc', t: 'PC', bg: '#b06d43', fg: '#24120a' },
+import platino from '../assets/monedas/ppt.png';
+import oro from '../assets/monedas/po.png';
+import electro from '../assets/monedas/pe.png';
+import plata from '../assets/monedas/pp.png';
+import cobre from '../assets/monedas/pc.png';
+
+/** Las monedas de la app: su rótulo corto y su dibujo (los únicos iconos de moneda que hay; nada de monedas pintadas aparte). */
+export const MONEDAS: { k: keyof Monedas; t: string; nombre: string; img: string }[] = [
+  { k: 'ppt', t: 'PPT', nombre: 'Platino', img: platino },
+  { k: 'po', t: 'PO', nombre: 'Oro', img: oro },
+  { k: 'pe', t: 'PE', nombre: 'Electro', img: electro },
+  { k: 'pp', t: 'PP', nombre: 'Plata', img: plata },
+  { k: 'pc', t: 'PC', nombre: 'Cobre', img: cobre },
 ];
 
-export function Moneda({ t, bg, fg, tam }: { t: string; bg: string; fg: string; tam?: number }) {
-  const grande = tam ? { width: tam, height: tam, fontSize: tam > 30 ? 11 : 9, boxShadow: 'inset 0 0 0 2px rgba(0,0,0,.3), 0 0 0 1px #000' } : {};
-  return (
-    <span className="moneda" style={{ color: fg, background: `radial-gradient(circle at 35% 30%, #fff8 0, transparent 45%), ${bg}`, ...grande }}>
-      {t}
-    </span>
-  );
+const MONEDA_DE: Record<keyof Monedas, (typeof MONEDAS)[number]> = Object.fromEntries(MONEDAS.map((m) => [m.k, m])) as never;
+
+/** El icono de una moneda. Sin `tam` mide 1,2 veces el texto que lo rodea. */
+export function Moneda({ k, tam, titulo }: { k: keyof Monedas; tam?: number; titulo?: boolean | string; [resto: string]: unknown }) {
+  const m = MONEDA_DE[k];
+  const nombre = typeof titulo === 'string' ? titulo : titulo === false ? undefined : m.nombre;
+  return <img className="moneda" src={m.img} alt={nombre ?? ''} title={nombre} draggable={false} style={tam ? { width: tam, height: tam } : { width: '1.25em', height: '1.25em' }} />;
 }
 
 export { fmtNum, fmtKg as fmt1 } from '../domain/reglas';

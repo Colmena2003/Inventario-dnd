@@ -5,8 +5,9 @@
 // la bandeja de dados 3D (solo para quien tira). La matriz estándar, la compra por puntos y la mano siguen disponibles.
 
 import { useMemo, useRef, useState } from 'react';
-import { CARACTERISTICAS, NOMBRE_CAR } from '../../domain/catalogo';
-import { baseDeMetodo, costePuntos, ESTANDAR, puntosGastados, PUNTOS_COMPRA, puntuaciones, vistaPrevia, type MetodoCaracteristicas } from '../../domain/creador';
+import { ABREV_CAR, CARACTERISTICAS, NOMBRE_CAR } from '../../domain/catalogo';
+import { baseDeMetodo, costePuntos, ESTANDAR, origenDe, puntosGastados, PUNTOS_COMPRA, puntuaciones, vistaPrevia, type MetodoCaracteristicas } from '../../domain/creador';
+import { bonosDeOrigen, guardarReparto, motivoReparto, ponerReparto, progresoReparto, valoresDeReparto, type FuenteOrigen, type Reparto } from '../../domain/origenCaracteristicas';
 import { estiloDe, type Tirada } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { conSigno, modificador, nuevoId } from '../../domain/reglas';
@@ -52,6 +53,12 @@ export function PasoCaracteristicas({ b, cat, cambiar }: PropsPaso) {
   const temporizador = useRef<number>();
   const h = useMemo(() => { const p = vistaPrevia(estado, b, cat); return hoja({ ...estado, personajes: [...estado.personajes, p] }, p); }, [estado, b, cat]);
   const base = puntuaciones(b);
+  const origen = useMemo(() => origenDe(b, cat), [b, cat]);
+  const bonos = useMemo(() => bonosDeOrigen(origen), [origen]);
+  const reparto = origen.reparto;
+  const faltaReparto = reparto ? motivoReparto(reparto) : null;
+  const etiquetaFuente = (f: FuenteOrigen) => (f === 'trasfondo' ? 'trasfondo' : cat.edicion === '2024' ? 'especie' : 'raza');
+  const repartir = (v: Reparto) => cambiar(guardarReparto(origen, b.edicion, { raza: b.raza, trasfondo: b.trasfondo }, v));
   const enTiradas = b.metodo === 'tiradas';
   const hechas = b.tiradas.length;
   const ultima: Tirada4d6 | undefined = b.tiradas[verUna ?? hechas - 1];
@@ -159,11 +166,33 @@ export function PasoCaracteristicas({ b, cat, cambiar }: PropsPaso) {
         </p>
       )}
 
+      {(origen.fijos.length > 0 || reparto || origen.aviso) && (
+        <section className="cw-aumentos-panel" aria-label="Aumentos de origen">
+          <header><b>Aumentos de origen</b>{reparto?.tasha && <i>Reglas de Tasha</i>}</header>
+          {origen.fijos.length > 0 && (
+            <p className="cw-aumentos-fijos">
+              {origen.fijos.map((x) => <span key={x.car + x.fuente} className="cw-bono" title={`${x.nombre}: ${conSigno(x.valor)} ${NOMBRE_CAR[x.car]}`}>{conSigno(x.valor)} {ABREV_CAR[x.car]}<small>{x.nombre}</small></span>)}
+              <small>Se aplican solos.</small>
+            </p>
+          )}
+          {reparto && (
+            <p className="cw-aumentos-reparto">
+              <span>{reparto.nombre}: reparte {reparto.texto}. Usa los botones de cada característica.</span>
+              <span className={`cr-cuenta ${faltaReparto ? '' : 'ok'}`}>{faltaReparto ? `${progresoReparto(reparto).usados} / ${progresoReparto(reparto).total}` : 'Reparto completo'}</span>
+              {Object.keys(reparto.valor).length > 0 && <button type="button" className="enlace" onClick={() => repartir({})}>Reiniciar reparto</button>}
+            </p>
+          )}
+          {origen.delManual && origen.delManual.length > 0 && <p className="cw-aumentos-nota">El manual da {origen.delManual.map((x) => `${conSigno(x.valor)} ${ABREV_CAR[x.car]}`).join(', ')}; con Tasha lo repartes tú.</p>}
+          {origen.aviso && <p className="cw-aumentos-nota">{origen.aviso}</p>}
+        </section>
+      )}
+
       <section className="cw-seis" aria-label="Características">
         {CARACTERISTICAS.map(([k, a, n]) => {
           const total = h.car[k].total;
           const i = b.asignadas[k];
-          const bono = total - base[k];
+          const delOrigen = bonos.filter((x) => x.car === k);
+          const otros = total - base[k] - delOrigen.reduce((t, x) => t + x.valor, 0);
           return (
             <div
               key={k} className={`cw-car ${enTiradas && i !== undefined ? 'llena' : ''} ${enTiradas && seleccion !== null ? 'destino' : ''}`}
@@ -188,11 +217,24 @@ export function PasoCaracteristicas({ b, cat, cambiar }: PropsPaso) {
               </div>
               {(!enTiradas || i !== undefined) && (
                 <footer>
-                  {bono !== 0 && <small className="cw-bono" title="Bonos de raza, trasfondo y dotes">{conSigno(bono)} origen</small>}
+                  <span className="cw-bonos">
+                    {delOrigen.map((x) => <small key={x.fuente} className="cw-bono" title={`${x.nombre}: ${conSigno(x.valor)} ${NOMBRE_CAR[k]}`}>{conSigno(x.valor)} {etiquetaFuente(x.fuente)}</small>)}
+                    {otros !== 0 && <small className="cw-bono otro" title="Mejoras de nivel, dotes y otros efectos">{conSigno(otros)} otros</small>}
+                  </span>
+                  {(delOrigen.length > 0 || otros !== 0) && <span className="cw-es" aria-hidden>=</span>}
                   <span className="cw-total"><b>{total}</b><i>{conSigno(modificador(total))}</i></span>
                 </footer>
               )}
               {enTiradas && i !== undefined && <button type="button" className="cw-quitar" aria-label={`Quitar la tirada de ${n}`} onClick={(e) => { e.stopPropagation(); darA(k, null); }}>×</button>}
+              {reparto?.opciones.includes(k) && (
+                <div className="cw-aumento" role="group" aria-label={`Aumento de ${reparto.nombre} en ${n}`} onClick={(e) => e.stopPropagation()}>
+                  <span>Aumento</span>
+                  {valoresDeReparto(reparto).map((v) => {
+                    const prueba = ponerReparto(reparto, k, v);
+                    return <button key={v} type="button" disabled={!prueba} aria-pressed={(reparto.valor[k] ?? 0) === v} title={prueba ? undefined : 'Ya has usado los aumentos permitidos'} onClick={() => prueba && repartir(prueba)}>{v ? `+${v}` : '0'}</button>;
+                  })}
+                </div>
+              )}
               <p className="cw-consecuencia">{CONSECUENCIA[k]}{k === 'con' ? `: ${conSigno(h.mod.con)} por nivel` : ''}</p>
             </div>
           );

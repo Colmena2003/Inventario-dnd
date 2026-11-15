@@ -8,7 +8,9 @@ import { elegidoDe } from '../../domain/creador';
 import { azar, estiloDe, type Tirada } from '../../domain/dados';
 import { nuevoId } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
-import { equipoDe, gastoEnPc, NOMBRE_CATEGORIA, objetosDeCategoria, pesoEnKg, resolverEquipo, saldoEnPc, SIN_ELECCION, textoDinero, type EleccionEquipo, type ItemEq } from '../../domain/equipoInicial';
+import { equipoDe, gastoEnPc, NOMBRE_CATEGORIA, objetosDeCategoria, pesoEnKg, resolverEquipo, saldoEnPc, SIN_ELECCION, type EleccionEquipo, type ItemEq } from '../../domain/equipoInicial';
+import { Dinero, Precio } from '../Dinero';
+import { Moneda } from '../piezas';
 import { Numero } from '../EditorObjeto';
 import { CartaObjeto, textoPeso, type PropsPaso } from './piezasCreador';
 import { Tienda } from './Tienda';
@@ -18,7 +20,7 @@ function ContenidoPaquete({ items, cat, abierto, onAlternar }: { items: ItemEq[]
   const lineas = items.map((it) => {
     if (it.tipo === 'obj') { const o = cat.objetos.find((x) => x.id === it.id); return { icono: o?.iconoUrl, nombre: o?.nombre ?? it.nombre, n: it.n }; }
     if (it.tipo === 'txt') return { nombre: it.texto, n: it.n };
-    if (it.tipo === 'oro') return { nombre: textoDinero(it.pc), n: 1, oro: true };
+    if (it.tipo === 'oro') return { nombre: <Precio pc={it.pc} />, n: 1, oro: true };
     return { nombre: NOMBRE_CATEGORIA[it.categoria] ?? 'un objeto a tu elección', n: it.n, eleccion: true };
   });
   return (
@@ -30,7 +32,7 @@ function ContenidoPaquete({ items, cat, abierto, onAlternar }: { items: ItemEq[]
         <ul className="cw-paquete-lista">
           {lineas.map((l, i) => (
             <li key={i} className={l.oro ? 'oro' : l.eleccion ? 'eleccion' : ''}>
-              {l.icono ? <img src={l.icono} alt="" /> : <span className="cw-carta-ic" aria-hidden>{l.oro ? '¤' : l.nombre.charAt(0)}</span>}
+              {l.icono ? <img src={l.icono} alt="" /> : <span className="cw-carta-ic" aria-hidden>{l.oro ? '¤' : typeof l.nombre === 'string' ? l.nombre.charAt(0) : '·'}</span>}
               <span>{l.nombre}</span>
               {l.n > 1 && <b>× {l.n}</b>}
             </li>
@@ -44,7 +46,7 @@ function ContenidoPaquete({ items, cat, abierto, onAlternar }: { items: ItemEq[]
 function ItemOpcion({ it, cat, claveCat, sel, onElegir, activo }: { it: ItemEq; cat: PropsPaso['cat']; claveCat: string; sel: EleccionEquipo; onElegir: (ids: string[]) => void; activo: boolean }) {
   if (it.tipo === 'obj') { const o = cat.objetos.find((x) => x.id === it.id); return o ? <CartaObjeto o={o} n={it.n} /> : <span className="cw-texto-item">{it.nombre}</span>; }
   if (it.tipo === 'txt') return <span className="cw-texto-item">{it.n > 1 ? `${it.n} × ` : ''}{it.texto}</span>;
-  if (it.tipo === 'oro') return <span className="cw-texto-item oro">{textoDinero(it.pc)}</span>;
+  if (it.tipo === 'oro') return <span className="cw-texto-item oro"><Precio pc={it.pc} /></span>;
   const elegidos = sel.categorias[claveCat] ?? [];
   const pool = objetosDeCategoria(cat, it.categoria);
   return (
@@ -122,14 +124,14 @@ export function PasoEquipo({ b, cat, cambiar, ir }: PropsPaso) {
                 <b>Equipo de {el.clase.nombre} y de {el.trasfondo.nombre}</b><small>Eliges entre sus opciones, más abajo.</small>
               </button>
               <button type="button" aria-pressed={modoOro} className={modoOro ? 'on' : ''} onClick={() => { if (!modoOro) { setDados(null); poner({ ...sel, modoOro: true, oroAlternativo: undefined }); } }}>
-                <b>Oro en lugar del equipo</b><small>{alt.dados} × {alt.multiplicador} PO, para comprar en la tienda. No recibes el equipo de la clase ni del trasfondo.</small>
+                <b>Oro en lugar del equipo</b><small>{alt.dados} × {alt.multiplicador} <Moneda k="po" tam={16} />, para comprar en la tienda. No recibes el equipo de la clase ni del trasfondo.</small>
               </button>
             </div>
           {modoOro && (
               <div className="cw-oro-tirada">
-                <p>Fórmula: <b>{alt.dados} × {alt.multiplicador} PO</b></p>
+                <p>Fórmula: <b>{alt.dados} × {alt.multiplicador} <Moneda k="po" tam={18} /></b></p>
                 {!conOro ? <button type="button" className="cw-suerte" onClick={tirarOro}>Tirar {alt.dados}</button> : (
-                  <p className="cw-oro-dados">{(dados ?? []).map((d, i) => <i key={i}>{d}</i>)}<em>= {sel.oroAlternativo} × {alt.multiplicador} = <strong>{sel.oroAlternativo! * alt.multiplicador} PO</strong></em></p>
+                  <p className="cw-oro-dados">{(dados ?? []).map((d, i) => <i key={i}>{d}</i>)}<em>= {sel.oroAlternativo} × {alt.multiplicador} = <strong><Dinero k="po" cantidad={sel.oroAlternativo! * alt.multiplicador} /></strong></em></p>
                 )}
                 {!conOro && <small>Solo se tira cuando pulsas el botón.</small>}
               </div>
@@ -186,10 +188,10 @@ export function PasoEquipo({ b, cat, cambiar, ir }: PropsPaso) {
       <aside className="cw-presupuesto" aria-label="Presupuesto">
         <h3>Tu bolsa</h3>
         <dl>
-          <div><dt>Oro del equipo</dt><dd>{textoDinero(res.oroPc)}</dd></div>
-          <div className="extra"><dt>Oro extra</dt><dd><Numero valor={b.po} min={0} vacio="0" onCambio={(po) => cambiar({ po, equipoListo: false })} /> PO</dd></div>
-          <div><dt>Gastado en la tienda</dt><dd>{textoDinero(gasto)}</dd></div>
-          <div className={`total ${saldo < 0 ? 'mal' : ''}`}><dt>Te queda</dt><dd>{textoDinero(saldo)}</dd></div>
+          <div><dt>Oro del equipo</dt><dd><Precio pc={res.oroPc} /></dd></div>
+          <div className="extra"><dt>Oro extra</dt><dd><Numero valor={b.po} min={0} vacio="0" onCambio={(po) => cambiar({ po, equipoListo: false })} /><Moneda k="po" tam={20} /></dd></div>
+          <div><dt>Gastado en la tienda</dt><dd><Precio pc={gasto} /></dd></div>
+          <div className={`total ${saldo < 0 ? 'mal' : ''}`}><dt>Te queda</dt><dd><Precio pc={saldo} /></dd></div>
         </dl>
         <button type="button" className="btn pri" onClick={() => setTienda(true)}>Abrir la tienda</button>
         <div className="cw-lo-que-lleva">

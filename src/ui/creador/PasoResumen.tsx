@@ -7,7 +7,8 @@ import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { CARACTERISTICAS, HABILIDADES, NOMBRE_CAR } from '../../domain/catalogo';
 import { crearPersonajeGuiado, PASOS, vistaPrevia, type Paso } from '../../domain/creador';
 import { nombreEdicion } from '../../domain/ediciones';
-import { resolverEquipo, textoDinero } from '../../domain/equipoInicial';
+import { resolverEquipo } from '../../domain/equipoInicial';
+import { Precio } from '../Dinero';
 import { hoja } from '../../domain/hoja';
 import { conSigno } from '../../domain/reglas';
 import type { HabilidadPj, TipoHabilidadPj } from '../../domain/tipos';
@@ -114,7 +115,7 @@ export function PasoResumen({ b, cat, ir, falta, onCrear, creando }: PropsPaso &
             {inicial.textos.map((t) => <li key={t} className="texto">{t}</li>)}
             {!llevados.length && !inicial.textos.length && <li className="vacio">Empieza sin objetos.</li>}
           </ul>
-          <p className="cw-res-monedas">Monedas: <b>{textoDinero(p.monedas.po * 100 + p.monedas.pp * 10 + p.monedas.pc)}</b></p>
+          <p className="cw-res-monedas">Monedas: <b><Precio pc={p.monedas.po * 100 + p.monedas.pp * 10 + p.monedas.pc} /></b></p>
         </Seccion>
       </div>
 

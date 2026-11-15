@@ -9,7 +9,7 @@ import {
 } from '../domain/herramientas';
 import { ICONOS, UI } from './iconos';
 import { DADOS } from './iconosJuego';
-import { Icono } from './piezas';
+import { Icono, Moneda } from './piezas';
 
 /** Icono y color de cada herramienta: los mismos en las cartas, la vista previa de la campaña y los ajustes. */
 export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
@@ -19,13 +19,18 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   lanzamientos: { d: UI.rayo, color: '#b874ff' },
   automatizacion: { d: UI.engranaje, color: '#7fd1a8' },
   hambre: { d: UI.despensa, color: '#e39a4f' },
-  tesoro: { d: UI.monedas, color: '#e2c27a' },
+  tesoro: { d: '', color: '#e2c27a' }, // su icono es la moneda de oro de la app (IconoHerr), no un dibujo de trazo
   biblioteca: { d: UI.biblioteca, color: '#b98cff' },
   bestiario: { d: UI.calavera, color: '#ec5a63' },
   crafteo: { d: UI.engranaje, color: '#a59a86' },
   dados: { d: DADOS.d20, color: '#6ad37a' },
   registro: { d: UI.menu, color: '#4fbfd2' },
 };
+
+/** El icono de una herramienta; la del tesoro lleva la moneda de oro de la app y no un dibujo suelto. */
+export function IconoHerr({ id, size, style }: { id: IdHerramienta; size: number; style?: CSSProperties }) {
+  return id === 'tesoro' ? <Moneda k="po" tam={size} titulo={false} /> : <Icono d={ASPECTO[id].d} size={size} style={style} />;
+}
 
 export function SelectorHerramientas({ valor, onCambio, soloLectura }: {
   valor: SeleccionHerramientas;
@@ -46,7 +51,7 @@ export function SelectorHerramientas({ valor, onCambio, soloLectura }: {
               <b>{p.nombre}</b>
               <small>{p.lema}</small>
               <span className="herr-plantilla-iconos" aria-hidden="true">
-                {p.activas.map((id) => <Icono key={id} d={ASPECTO[id].d} size={14} style={{ color: ASPECTO[id].color }} />)}
+                {p.activas.map((id) => <IconoHerr key={id} id={id} size={14} style={{ color: ASPECTO[id].color }} />)}
               </span>
             </button>
           ))}
@@ -103,7 +108,7 @@ function CartaHerramienta({ h, on, soloLectura, onAlternar }: { h: DefHerramient
   if (h.pronto) {
     return (
       <div className="herr-carta herr-pronto" style={estilo} title={h.sinElla}>
-        <span className="herr-medallon"><Icono d={a.d} size={26} /></span>
+        <span className="herr-medallon"><IconoHerr id={h.id} size={26} /></span>
         <span className="herr-estado">Próximamente</span>
         <b className="herr-nombre">{h.nombre}</b>
         <span className="herr-lema">{h.lema}</span>
@@ -116,7 +121,7 @@ function CartaHerramienta({ h, on, soloLectura, onAlternar }: { h: DefHerramient
       type="button" role="switch" aria-checked={on} disabled={soloLectura} className={`herr-carta ${on ? 'on' : 'off'}`} style={estilo}
       onClick={onAlternar} aria-label={`${h.nombre}: ${h.lema}`}
     >
-      <span className="herr-medallon"><Icono d={a.d} size={26} /></span>
+      <span className="herr-medallon"><IconoHerr id={h.id} size={26} /></span>
       <span className="herr-interruptor" aria-hidden="true"><i /></span>
       <b className="herr-nombre">{h.nombre}</b>
       <span className="herr-lema">{h.lema}</span>
@@ -135,7 +140,7 @@ export function IconosHerramientas({ sel, size = 16 }: { sel: SeleccionHerramien
     <span className="herr-iconos">
       {HERRAMIENTAS.filter((h) => !h.pronto).map((h) => (
         <span key={h.id} className={sel[h.id] ? 'on' : 'off'} title={`${h.nombre}${sel[h.id] ? '' : ' (apagada)'}`} style={{ '--hc': ASPECTO[h.id].color } as CSSProperties}>
-          <Icono d={ASPECTO[h.id].d} size={size} />
+          <IconoHerr id={h.id} size={size} />
         </span>
       ))}
     </span>

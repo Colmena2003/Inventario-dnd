@@ -16,7 +16,7 @@ import { UI, type ClaveIcono } from './iconos';
 import { ClasesConIcono } from './clases';
 import { useEditorPersonaje } from './EditorPersonaje';
 import { BotonMenu, type OpcionMenu } from './Menu';
-import { Esquinas, fmt1, fmtNum, Icono, IconoObjeto, Orla } from './piezas';
+import { Esquinas, fmt1, fmtNum, Icono, IconoObjeto, Moneda, Orla } from './piezas';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { desglose } from './desglose';
 import { useChat } from './chatCtx';
@@ -128,7 +128,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
       <header className="col-cab">
         <BotonMenu className="ibtn" etiqueta={`Opciones de ${p.nombre}`} opciones={opciones}><Icono d={UI.menu} /></BotonMenu>
         <h2 title={p.nombre}>{p.nombre}</h2>
-        <div className="oro" title="Piezas de oro">{fmtNum(p.monedas.po)}<Icono d={UI.monedas} size={18} /></div>
+        <div className="oro" title="Piezas de oro">{fmtNum(p.monedas.po)}<Moneda k="po" tam={20} /></div>
       </header>
       <div className="col-sub">
         <span className="col-sub-linea">{p.raza} · <ClasesConIcono clases={p.clases} /></span>

@@ -26,6 +26,7 @@ import { Records } from './Records';
 import { claseCambio, desglose, tituloAtaque } from './desglose';
 import { useEditor } from './editorCtx';
 import { UI } from './iconos';
+import { Dinero } from './Dinero';
 import { Esquinas, iniciales, Icono, ImagenObjeto } from './piezas';
 
 type Vista = 'resumen' | 'records' | 'quien' | 'equipo' | 'desglose';
@@ -433,7 +434,7 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
               <div key={d.id} className="eq-fila">
                 <span className="eq-quien"><span className="punto" style={{ background: d.color }} />{d.nombre}</span>
                 <span className="cmp-pista grande"><span style={{ width: `${(v / maxValor) * 100}%`, background: d.color }} /></span>
-                <b className="eq-valor">{fmtNum(Math.round(v))} PO</b>
+                <b className="eq-valor"><Dinero k="po" cantidad={Math.round(v)} /></b>
                 <span className="eq-rarezas" title={rarezas.map((x) => `${x.n} ${x.r}`).join(' · ')}>
                   {rarezas.map((x) => <span key={x.r} style={{ flex: x.n / total, background: COLOR_RAREZA[x.r] }} />)}
                 </span>
@@ -453,7 +454,7 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
       <div className="est-col">
         <Panel titulo="Lo más valioso" ayuda="Pulsa uno para ver su ficha">
           <ul className="influyen">
-            {valiosos.map((o) => linea(o, <>{fmtNum(o.valorPo)} PO · {o.propietario.tipo === 'alijo' ? 'Alijo' : primerNombre(estado.personajes.find((p) => p.id === (o.propietario as { id: string }).id)?.nombre ?? '')}</>))}
+            {valiosos.map((o) => linea(o, <><Dinero k="po" cantidad={o.valorPo} /> · {o.propietario.tipo === 'alijo' ? 'Alijo' : primerNombre(estado.personajes.find((p) => p.id === (o.propietario as { id: string }).id)?.nombre ?? '')}</>))}
             {!valiosos.length && <li className="vacio">No hay objetos.</li>}
           </ul>
         </Panel>

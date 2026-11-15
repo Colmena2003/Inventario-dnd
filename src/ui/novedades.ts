@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-15b',
+    titulo: 'Aumentos de característica de tu origen, tienda más cuidada y monedas nuevas',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Los aumentos de característica de la raza (2014) o del trasfondo (2024) ahora se ven y se aplican siempre, también mientras te falta elegir alguna habilidad. Antes, una elección pendiente en la raza o el trasfondo escondía todos sus aumentos.' },
+      { tipo: 'cambio', texto: 'En Características aparece un panel «Aumentos de origen» y, en cada característica, su puntuación base, el aumento con su procedencia («+2 raza», «+1 trasfondo») y el valor final. Los aumentos fijos se suman solos; los que se eligen (semielfo, trasfondos de 2024, Tasha) se reparten ahí mismo con los botones 0 / +1 / +2, con cualquier método: tiradas, matriz estándar, compra por puntos o a mano. Cambiar de método no los duplica ni los pierde.' },
+      { tipo: 'nuevo', texto: 'Las reglas opcionales de Tasha también se pueden usar con 2024: los aumentos del trasfondo (+2 y +1, o +1 en tres) pueden ir a cualquiera de las seis características. En 2014 sirven además para las razas de Monstruos del Multiverso, que no traen aumentos fijos.' },
+      { tipo: 'cambio', texto: 'Tienda del creador: botones de «Comprar», cantidades y quitar con medidas fijas y bien alineadas, y una selección más clara con nombre, cantidad y precio en su sitio. Las tarjetas ya no cambian de tamaño al comprar.' },
+      { tipo: 'cambio', texto: 'Las monedas tienen un dibujo nuevo (platino, oro, electro, plata y cobre) en toda la app, y los precios y valores de objetos, el presupuesto, el tesoro, el reparto de botín y el historial muestran su moneda al lado de la cantidad.' },
+    ],
+  },
+  {
     id: '2026-11-15',
     titulo: 'El creador de personajes, rehecho a pantalla completa',
     cambios: [
