@@ -171,10 +171,16 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Armor. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Mage Armor",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -195,10 +201,16 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Armor. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Mage Armor",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -220,10 +232,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 9 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Levitate. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Levitate",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -245,10 +263,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Levitate. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Levitate",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -370,10 +394,16 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Speak With Animals. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Speak With Animals",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -461,10 +491,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 7 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Compulsion. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Compulsion",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -485,10 +522,27 @@
   "clases": [
    "Paladín"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -564,10 +618,24 @@
    "Brujo"
   ],
   "prerrequisito": "Pact of the Tome",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "ritual"
+     }
+    ]
    }
   ]
  },
@@ -628,10 +696,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 17 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Cone Of Cold. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Cone Of Cold",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 6,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -729,10 +810,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 15 de brujo, Pact of the Chain",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Hold Monster. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Hold Monster",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -754,10 +842,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 6 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Hold Person. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Hold Person",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 3,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -1120,10 +1221,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 7 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Confusion. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Confusion",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -1144,10 +1252,27 @@
   "clases": [
    "Explorador"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -1246,10 +1371,16 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Detect Magic. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Detect Magic",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -1527,10 +1658,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 17 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Stoneskin. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Stoneskin",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 5,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -1671,10 +1815,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo, Pact of the Tome",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Sending. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Sending",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -1733,10 +1883,16 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: False Life. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "False Life",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -1758,10 +1914,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 2 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: False Life. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "False Life",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -1801,10 +1963,23 @@
   "clases": [
    "Monje"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thunderwave. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thunderwave",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 2,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -1826,10 +2001,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 11 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Fireball. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Fireball",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 4,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -1932,11 +2120,19 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Conjuros: Water Breathing. Añádelos desde el compendio"
-   },
-   {
-    "objetivo": "nota",
     "texto": "Respira bajo el agua y tiene velocidad de nado igual a la de caminar"
+   }
+  ],
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Water Breathing",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -1961,11 +2157,19 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Conjuros: Water Breathing. Añádelos desde el compendio"
-   },
-   {
-    "objetivo": "nota",
     "texto": "Respira bajo el agua y tiene velocidad de nado igual a la de caminar"
+   }
+  ],
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Water Breathing",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2085,10 +2289,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 6 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Shatter. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Shatter",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 3,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -2583,10 +2800,16 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Disguise Self. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Disguise Self",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2608,10 +2831,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 2 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Disguise Self. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Disguise Self",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2633,10 +2862,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 15 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Alter Self. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Alter Self",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2658,10 +2893,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Alter Self. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Alter Self",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2741,10 +2982,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 9 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Conjure Elemental. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Conjure Elemental",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2766,10 +3014,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Slow. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Slow",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2791,10 +3046,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 11 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Gaseous Form. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Gaseous Form",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 4,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -2815,10 +3083,16 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Silent Image. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Silent Image",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2840,10 +3114,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 2 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Silent Image. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Silent Image",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2893,11 +3173,18 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Conjuros: Invisibility. Añádelos desde el compendio"
-   },
-   {
-    "objetivo": "nota",
     "texto": "En luz tenue u oscuridad, como acción se vuelve invisible hasta moverse o actuar"
+   }
+  ],
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Invisibility",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2919,10 +3206,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 9 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Jump. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Jump",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2944,10 +3237,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 2 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Jump. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Jump",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -3006,10 +3305,19 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Find Familiar. Añádelos desde el compendio"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Find Familiar",
+      "desde": 1,
+      "uso": "ritual"
+     }
+    ]
    }
   ]
  },
@@ -3030,10 +3338,19 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Find Familiar. Añádelos desde el compendio"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Find Familiar",
+      "desde": 1,
+      "uso": "ritual"
+     }
+    ]
    }
   ]
  },
@@ -3073,10 +3390,24 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 3 a elegir. Añádelos desde el compendio"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "cuantos": 3
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -3097,10 +3428,35 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 5 a elegir. Añádelos desde el compendio"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "cuantos": 3
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "ritual": true,
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "preparado"
+     }
+    ]
    }
   ]
  },
@@ -3625,10 +3981,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 11 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Fly. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Fly",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 4,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -3688,10 +4057,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 17 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Wall Of Fire. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Wall Of Fire",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 5,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -3712,10 +4094,23 @@
   "clases": [
    "Monje"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Gust Of Wind. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Gust Of Wind",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 2,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -3737,10 +4132,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 7 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Polymorph. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Polymorph",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -3895,10 +4297,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 15 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Invisibility. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Invisibility",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -3920,10 +4328,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Bestow Curse. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Bestow Curse",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4111,10 +4526,23 @@
   "clases": [
    "Monje"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Burning Hands. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Burning Hands",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 2,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -4173,10 +4601,17 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Bane. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Bane",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4332,10 +4767,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 7 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Freedom Of Movement. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Freedom Of Movement",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4504,10 +4946,17 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Animate Dead. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Animate Dead",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4529,10 +4978,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 15 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Arcane Eye. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Arcane Eye",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -4554,10 +5009,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 9 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Arcane Eye. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Arcane Eye",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -4618,10 +5079,23 @@
    "Monje"
   ],
   "prerrequisito": "Nivel 17 de monje",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Wall Of Stone. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Wall Of Stone",
+      "desde": 1,
+      "uso": "recurso",
+      "recurso": {
+       "coste": 6,
+       "nombre": "Ki"
+      }
+     }
+    ]
    }
   ]
  },
@@ -4643,10 +5117,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 9 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Speak With Dead. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Speak With Dead",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -4668,10 +5148,16 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 7 de brujo",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Speak With Dead. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Speak With Dead",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },

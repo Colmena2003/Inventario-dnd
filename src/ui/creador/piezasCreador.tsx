@@ -1,7 +1,7 @@
 // Piezas comunes del creador de personajes y de la subida de nivel: una lista del compendio con buscador y su texto,
 // el reparto de puntos de característica, las habilidades a elegir y lo que se decide en un nivel de clase.
 
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
 import { ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
 import type { Eleccion, EleccionCaracteristica, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
@@ -12,9 +12,11 @@ import { edicionDe } from '../../domain/ediciones';
 import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, pactoQueFalta, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
 import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
 import type { Caracteristica, Habilidad, Personaje } from '../../domain/tipos';
+import { nivelTotal } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
 import { ValorPo } from '../Dinero';
 import { VentanaOpciones } from '../CompendioClases';
+import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 
@@ -396,7 +398,8 @@ export function FichaEntrada({ x, hijos }: { x: EntradaRaza | EntradaTrasfondo |
         <div><h4>{x.nombre}</h4><p className="cw-ficha-sub">{x.libro ?? x.fuente}</p></div>
       </header>
       {datos.length > 0 && <div className="cw-datos">{datos.map((t) => <span key={t}>{t}</span>)}</div>}
-      {'dote' in x && x.dote && <p className="cw-dote">Dote de origen: <b>{x.dote.nombre}</b></p>}
+      {x.categoria === 'trasfondo' && x.dote && <p className="cw-dote">Dote de origen: <b>{x.dote.nombre}</b></p>}
+      {x.categoria === 'raza' && x.dote && <p className="cw-dote">Da una dote{x.dote.tipo === 'Origen' ? ' de origen' : ''} a elegir</p>}
       {(suma.length > 0 || notas.length > 0) && (
         <div className="cw-suma">
           <h5>Obtienes</h5>
@@ -410,7 +413,7 @@ export function FichaEntrada({ x, hijos }: { x: EntradaRaza | EntradaTrasfondo |
 }
 
 /** La mejora de un nivel (4, 8, 12…): dos cartas grandes, aumentar características o coger una dote. */
-function DecisionMejora({ cat, d, mejora, dote, onCambio }: { cat: Catalogo; d: DecisionesNivel; mejora: ItemLista[]; dote?: EntradaDote; onCambio: (d: DecisionesNivel) => void }) {
+function DecisionMejora({ cat, d, mejora, dote, onCambio, nivelPj }: { cat: Catalogo; d: DecisionesNivel; mejora: ItemLista[]; dote?: EntradaDote; onCambio: (d: DecisionesNivel) => void; nivelPj: number }) {
   const idAsi = ID_MEJORA[cat.edicion];
   const asi = cat.dotes.find((x) => x.id === idAsi);
   const modo: 'asi' | 'dote' | null = !d.mejora ? null : d.mejora.doteId === idAsi ? 'asi' : 'dote';
@@ -436,6 +439,7 @@ function DecisionMejora({ cat, d, mejora, dote, onCambio }: { cat: Catalogo; d: 
         <>
           <Lista max={1} elegidos={modo === 'dote' ? [d.mejora!.doteId] : []} onCambio={([id]) => onCambio({ ...d, mejora: id ? { doteId: id } : undefined })} items={mejora.filter((x) => x.id !== idAsi)} />
           {dote && modo === 'dote' && <EleccionDeEntrada x={dote} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />}
+          {dote && modo === 'dote' && <ConjurosDeEntrada x={dote} cat={cat} nivelPj={nivelPj} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />}
         </>
       )}
     </Bloque>
@@ -497,6 +501,8 @@ function BloqueExperto({ g, antes, d, onCambio }: { g: Ganancia; antes?: Persona
 export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalogo; g: Ganancia; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void; antes?: Personaje }) {
   const mejora = useMemo(() => dotesDeMejora(cat), [cat]);
   const dote = cat.dotes.find((x) => x.id === d.mejora?.doteId);
+  // El nivel de personaje que tendrá: decide qué conjuros de una dote llegan ya
+  const nivelPj = (antes ? nivelTotal(antes) : 0) + 1;
   return (
     <>
       {g.eligeSubclase && (
@@ -519,22 +525,33 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
         </Bloque>
       )}
       {g.experto && <BloqueExperto g={g} antes={antes} d={d} onCambio={onCambio} />}
-      {g.mejora && <DecisionMejora cat={cat} d={d} mejora={mejora} dote={dote} onCambio={onCambio} />}
+      {g.mejora && <DecisionMejora cat={cat} d={d} mejora={mejora} dote={dote} onCambio={onCambio} nivelPj={nivelPj} />}
       {g.elecciones.map(({ eleccion, nuevas }) => {
         const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
         const poner = (v: OpcionElegida[]) => onCambio({ ...d, elecciones: { ...d.elecciones, [eleccion.nombre]: v } });
+        const elegir = (nombres: string[]) => poner(nombres.map((nombre) => elegidas.find((o) => o.nombre === nombre) ?? { nombre }));
+        // Las elecciones de un rasgo de subclase con pocas opciones (el dragón del linaje, el espíritu totémico) van en cartas a la vista
+        const enCartas = eleccion.tipo.includes('texto') && (eleccion.opciones?.length ?? 0) <= 12;
         return (
           <Bloque key={eleccion.nombre} titulo={eleccion.nombre} ok={elegidas.length === nuevas}>
-            <EleccionConVentana
-              eleccion={eleccion} clase={g.clase.nombre} nivel={g.nivel} max={nuevas} elegidos={elegidas.map((o) => o.nombre)}
-              bloqueado={(o) => (o.nivel && o.nivel > g.nivel ? `Pide nivel ${o.nivel}` : pactoQueFalta(o, antes, d))}
-              onCambio={(nombres) => poner(nombres.map((nombre) => elegidas.find((o) => o.nombre === nombre) ?? { nombre }))}
-            />
+            {enCartas
+              ? <EleccionEnCartas eleccion={eleccion} max={nuevas} elegidos={elegidas.map((o) => o.nombre)} onCambio={elegir} />
+              : (
+                <EleccionConVentana
+                  eleccion={eleccion} clase={g.clase.nombre} nivel={g.nivel} max={nuevas} elegidos={elegidas.map((o) => o.nombre)}
+                  bloqueado={(o) => (o.nivel && o.nivel > g.nivel ? `Pide nivel ${o.nivel}` : pactoQueFalta(o, antes, d))}
+                  onCambio={elegir}
+                />
+              )}
             {elegidas.map((o) => {
               const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
-              return ficha && (esDeDotes(eleccion) || ficha.categoria === 'opcion')
-                ? <EleccionDeEntrada key={o.nombre} x={ficha} valor={o} onCambio={(v) => poner(elegidas.map((x) => (x.nombre === o.nombre ? { ...v, nombre: o.nombre } : x)))} />
-                : null;
+              const cambiar = (v: Eleccion) => poner(elegidas.map((x) => (x.nombre === o.nombre ? { ...v, nombre: o.nombre } : x)));
+              return ficha && (esDeDotes(eleccion) || ficha.categoria === 'opcion') ? (
+                <Fragment key={o.nombre}>
+                  <EleccionDeEntrada x={ficha} valor={o} onCambio={cambiar} />
+                  <ConjurosDeEntrada x={ficha} cat={cat} nivelPj={nivelPj} valor={o} onCambio={cambiar} />
+                </Fragment>
+              ) : null;
             })}
           </Bloque>
         );
@@ -579,6 +596,39 @@ function EleccionConVentana({ eleccion, clase, nivel, max, elegidos, bloqueado, 
       )}
       {faltan > 0 && <p className="cw-falta-eleccion">{faltan === max ? `Elige ${max === 1 ? 'una' : max}` : `Te ${faltan === 1 ? 'falta una' : `faltan ${faltan}`}`} en la ventana de opciones.</p>}
       {abierta && <VentanaOpciones e={eleccion} clase={clase} nivel={nivel} onCerrar={() => setAbierta(false)} seleccion={{ elegidos, max, bloqueado, onCambio }} />}
+    </div>
+  );
+}
+
+/**
+ * Una elección corta de un rasgo (el dragón del linaje dracónico, el espíritu totémico, la afinidad elemental) como
+ * mini menú: una carta por opción, con su color si lo tiene, y debajo el texto de lo elegido.
+ */
+function EleccionEnCartas({ eleccion, max, elegidos, onCambio }: { eleccion: EleccionClase; max: number; elegidos: string[]; onCambio: (nombres: string[]) => void }) {
+  const opciones = eleccion.opciones ?? [];
+  const [mirando, setMirando] = useState<string | null>(elegidos[0] ?? null);
+  const visto = opciones.find((o) => o.nombre === mirando);
+  const alternar = (n: string) => {
+    setMirando(n);
+    if (elegidos.includes(n)) onCambio(elegidos.filter((x) => x !== n));
+    else if (max === 1) onCambio([n]);
+    else if (elegidos.length < max) onCambio([...elegidos, n]);
+  };
+  return (
+    <div className="cw-en-cartas">
+      <div className="cw-en-cartas-rejilla" role="listbox" aria-label={eleccion.nombre}>
+        {opciones.map((o) => {
+          const on = elegidos.includes(o.nombre);
+          return (
+            <button key={o.nombre} type="button" role="option" aria-selected={on} className={`cw-en-carta ${on ? 'on' : ''}`} onClick={() => alternar(o.nombre)} title={o.descripcion}>
+              <span className="cw-en-escama" style={o.color ? { '--escama': o.color } as CSSProperties : undefined} aria-hidden>{o.color ? '' : o.nombre.charAt(0)}</span>
+              <b>{o.nombre}</b>
+              {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
+            </button>
+          );
+        })}
+      </div>
+      {visto && <p className="cw-en-texto"><b>{visto.nombre}.</b> {visto.descripcion}</p>}
     </div>
   );
 }

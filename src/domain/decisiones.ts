@@ -12,7 +12,7 @@ import { NOMBRE_HAB } from './catalogo';
 import type { EleccionClase, EntradaClase, OpcionClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { slug } from './subclases';
-import type { Habilidad, HabilidadPj, Personaje } from './tipos';
+import type { Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
 
 /** Una elección que el compendio esconde en el texto de un rasgo de subclase. */
 export interface ReglaTexto {
@@ -28,7 +28,39 @@ export interface ReglaTexto {
   opciones: string[];
   /** Si la opción no se elige sino que continúa la de otro rasgo: «Raging Storm» sigue al entorno del nivel 3. */
   sigue?: { rasgo: string; nivel: number };
+  /**
+   * Opciones escritas aquí, cuando el texto del rasgo no las trae en párrafos («Black. …») sino en una tabla o una
+   * frase («Choose one of those types: Acid, Cold…»): su texto, lo que cambian en la hoja y un color para la carta.
+   * Con ellas, `opciones` son sus nombres.
+   */
+  fijas?: OpcionFija[];
 }
+
+export interface OpcionFija {
+  nombre: string;
+  descripcion: string;
+  modificadores?: Modificador[];
+  /** Color de la carta (el del dragón). */
+  color?: string;
+}
+
+/** Los cinco daños de los dragones cromáticos con su color de carta. */
+const DANOS_DRAGON: [string, string, string][] = [['Ácido', 'ácido', '#5f8a3a'], ['Frío', 'frío', '#8fb8d8'], ['Fuego', 'fuego', '#c4532d'], ['Relámpago', 'relámpago', '#4a6fc4'], ['Veneno', 'veneno', '#4f9a5b']];
+
+/** Los diez dragones del linaje dracónico de 2014: nombre, daño y color. */
+const DRAGONES: [string, string, string][] = [
+  ['Negro', 'ácido', '#2b2b2b'], ['Azul', 'relámpago', '#3c64b4'], ['Latón', 'fuego', '#c9a34a'], ['Bronce', 'relámpago', '#a8743a'], ['Cobre', 'ácido', '#b8673c'],
+  ['Oro', 'fuego', '#e2b53b'], ['Verde', 'veneno', '#3f8a4a'], ['Rojo', 'fuego', '#b8322a'], ['Plata', 'frío', '#b8bec6'], ['Blanco', 'frío', '#e8edf0'],
+];
+
+const ANTEPASADO: OpcionFija[] = DRAGONES.map(([n, d, color]) => ({
+  nombre: `Dragón ${n.toLowerCase()} (${d})`, color,
+  descripcion: `Tu antepasado es un dragón ${n.toLowerCase()}: tu daño dracónico es de ${d}. Hablas, lees y escribes dracónico, y en las pruebas de Carisma para tratar con dragones duplicas tu bonificador por competencia.`,
+}));
+const AFINIDAD_2014: OpcionFija[] = DRAGONES.map(([n, d, color]) => ({
+  nombre: `Dragón ${n.toLowerCase()} (${d})`, color,
+  descripcion: `Al lanzar un conjuro que hace daño de ${d}, sumas tu modificador de Carisma a una tirada de daño. Además, puedes gastar 1 punto de hechicería para tener resistencia al ${d} durante 1 hora.`,
+}));
 
 const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
 const STORM = ['Desert', 'Sea', 'Tundra'];
@@ -47,7 +79,28 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   { version: '2024', sub: 'subclase:barbarian-wild-heart-2024', rasgo: 'Aspect of the Wilds', nivel: 6, titulo: 'Aspecto de lo salvaje', opciones: ['Owl', 'Panther', 'Salmon'] },
   { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Horde Breaker'] },
   { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: 'Defensive Tactics', nivel: 7, titulo: 'Tácticas defensivas', opciones: ['Escape the Horde', 'Multiattack Defense'] },
+  // Linaje dracónico (2014): el color del antepasado decide el daño de la Afinidad elemental del nivel 6
+  conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Draconic Bloodline', nivel: 1, titulo: 'Antepasado dracónico' }, ANTEPASADO),
+  conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental', sigue: { rasgo: 'Draconic Bloodline', nivel: 1 } }, AFINIDAD_2014),
+  // Hechicería dracónica (2024): se elige el daño a nivel 6 y da su resistencia
+  conFijas({ version: '2024', sub: 'subclase:sorcerer-draconic-2024', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental' }, DANOS_DRAGON.map(([n, d, color]) => ({
+    nombre: n, color, modificadores: [{ objetivo: 'resistencia', texto: d }],
+    descripcion: `Tienes resistencia al ${d}. Al lanzar un conjuro que hace daño de ${d}, sumas tu modificador de Carisma a una tirada de daño.`,
+  }))),
+  // Guardián dracónico (explorador de Fizban): la esencia del draco
+  conFijas({ version: '2014', sub: 'subclase:ranger-drakewarden-ftd', rasgo: 'Drakewarden', nivel: 3, titulo: 'Esencia dracónica' }, DANOS_DRAGON.map(([n, d, color]) => ({
+    nombre: n, color, descripcion: `Tu draco es inmune al ${d} y su mordisco hace 1d6 de ${d} adicional (2d6 a partir de nivel 15).`,
+  }))),
 ];
+
+/** Una regla con sus opciones escritas aquí. */
+function conFijas(r: Omit<ReglaTexto, 'opciones' | 'fijas'>, fijas: OpcionFija[]): ReglaTexto {
+  return { ...r, opciones: fijas.map((f) => f.nombre), fijas };
+}
+
+/** El texto de una opción de la regla: el escrito aquí o su párrafo en el rasgo. */
+const textoDe = (regla: ReglaTexto, descripcion: string | undefined, opcion: string): string | null =>
+  regla.fijas ? regla.fijas.find((f) => f.nombre === opcion)?.descripcion ?? null : descripcion ? textoDeOpcion(descripcion, opcion) : null;
 
 /** Las reglas de texto de una subclase, de menor a mayor nivel. */
 export const reglasDe = (sub: SubclaseCompendio | null | undefined): ReglaTexto[] =>
@@ -81,8 +134,9 @@ export function eleccionesTexto(sub: SubclaseCompendio | null, nivel: number, de
     const rasgo = rasgoDe(sub!, r);
     if (!rasgo) return [];
     const opciones: OpcionClase[] = r.opciones.flatMap((nombre) => {
-      const texto = textoDeOpcion(rasgo.descripcion, nombre);
-      return texto ? [{ nombre, descripcion: texto, fuente: sub!.fuente, libro: sub!.libro }] : [];
+      const texto = textoDe(r, rasgo.descripcion, nombre);
+      const color = r.fijas?.find((f) => f.nombre === nombre)?.color;
+      return texto ? [{ nombre, descripcion: texto, fuente: sub!.fuente, libro: sub!.libro, ...(color ? { color } : {}) }] : [];
     });
     return opciones.length ? [{ nombre: r.titulo, tipo: ['texto'], porNivel: { [r.nivel]: 1 }, opciones }] : [];
   });
@@ -94,11 +148,12 @@ export const reglaDeTitulo = (sub: SubclaseCompendio | null | undefined, titulo:
 /** El rasgo de ficha de una opción de texto elegida: solo esa opción, con su origen. */
 export function rasgoDeOpcionTexto(sub: SubclaseCompendio, regla: ReglaTexto, opcion: string, id: string): HabilidadPj | null {
   const rasgo = rasgoDe(sub, regla);
-  const texto = rasgo && textoDeOpcion(rasgo.descripcion, opcion);
+  const texto = rasgo && textoDe(regla, rasgo.descripcion, opcion);
   if (!texto) return null;
+  const mods = regla.fijas?.find((f) => f.nombre === opcion)?.modificadores;
   return {
     id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
-    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, regla),
+    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, regla), ...(mods?.length ? { modificadores: mods } : {}),
   };
 }
 
@@ -110,11 +165,12 @@ export function rasgoQueSigue(p: Personaje, sub: SubclaseCompendio, regla: Regla
   const rasgo = rasgoDe(sub, regla);
   if (!fuente || !elegida || !rasgo) return null;
   const opcion = regla.opciones.find((o) => elegida.compendioId?.endsWith(`:${slug(o)}`));
-  const texto = opcion && textoDeOpcion(rasgo.descripcion, opcion);
+  const texto = opcion && textoDe(regla, rasgo.descripcion, opcion);
   if (!opcion || !texto) return null;
+  const mods = regla.fijas?.find((f) => f.nombre === opcion)?.modificadores;
   return {
     id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
-    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, fuente),
+    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, fuente), ...(mods?.length ? { modificadores: mods } : {}),
   };
 }
 

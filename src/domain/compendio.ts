@@ -4,6 +4,7 @@
 // sincronización (store/cofre.tsx y sincro.ts) pueda repetirlas sobre el último estado guardado.
 
 import type { Automatizacion } from './compendioEfectos';
+import type { ConjurosOtorgados, EleccionConjuros } from './conjurosOtorgados';
 import { registrarEnBiblioteca } from './biblioteca';
 import { ABREV_CAR, CONDICIONES, datosClase, NOMBRE_HAB, PROPIEDADES } from './catalogo';
 import { EDICIONES, type Edicion } from './ediciones';
@@ -99,6 +100,8 @@ export interface EntradaDote extends BaseEntrada {
   eligeHabilidades?: number;
   usosMax?: number;
   recarga?: string;
+  /** Conjuros que da (Iniciado en la magia, Tocado por los feéricos…): conjurosOtorgados.ts. */
+  conjuros?: ConjurosOtorgados[];
 }
 
 export interface EntradaRaza extends BaseEntrada {
@@ -119,6 +122,10 @@ export interface EntradaRaza extends BaseEntrada {
   eligeHabilidades?: number;
   /** Mejora de característica a repartir (las de 2014 que la dejan elegir, como el semielfo o las de Mordenkainen). */
   eleccion?: EleccionCaracteristica;
+  /** Conjuros de raza (el truco del yuan-ti, el legado del tiefling…): conjurosOtorgados.ts. */
+  conjuros?: ConjurosOtorgados[];
+  /** Da una dote a elegir (humano variante; en 2024, una de origen: `tipo` «Origen»). */
+  dote?: { tipo?: string };
 }
 
 /** Un rasgo de clase o de subclase, con el nivel al que se gana y su texto. */
@@ -158,6 +165,8 @@ export interface OpcionClase {
   nivel?: number;
   fuente: string;
   libro?: string;
+  /** Color de su carta en el menú de elección (el dragón de un linaje). */
+  color?: string;
 }
 
 /** Lo que se elige de la clase a ciertos niveles: estilo de combate, invocaciones, maniobras… */
@@ -242,6 +251,8 @@ export interface EntradaOpcion extends BaseEntrada {
   modificadores: Modificador[];
   usosMax?: number;
   recarga?: string;
+  /** Conjuros que da (Armor of Shadows, Blessed Warrior…): conjurosOtorgados.ts. */
+  conjuros?: ConjurosOtorgados[];
 }
 
 /** Una condición (Cegado, Derribado…) o un estado (Concentración, Sorprendido…). */
@@ -430,6 +441,8 @@ export function modsDeHabilidades(cuantas: number, elegidas: Habilidad[] = []): 
 export interface Eleccion {
   reparto?: Partial<Record<Caracteristica, number>>;
   habilidades?: Habilidad[];
+  /** Lista, característica y conjuros elegidos de los que da (conjurosOtorgados.ts). */
+  conjuros?: EleccionConjuros;
 }
 
 type EntradaRasgo = EntradaConjuro | EntradaDote | EntradaRaza | EntradaOpcion | EntradaTrasfondo;

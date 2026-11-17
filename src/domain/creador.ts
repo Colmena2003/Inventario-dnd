@@ -9,7 +9,8 @@ import { anadirEntrada, rasgoDeEntrada, type Eleccion, type EntradaClase, type E
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
-import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type Ganancia } from './progresion';
+import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type EleccionDote, type Ganancia } from './progresion';
+import { faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOtorgados';
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
 import { ajustarUsosPorNivel } from './rasgosAuto';
@@ -57,8 +58,10 @@ export interface Borrador {
   raza?: Eleccion;
   trasfondoId?: string;
   trasfondo?: Eleccion;
-  /** [5.5e] La dote de origen que da el trasfondo, si pide repartir algo. */
+  /** [5.5e] La dote de origen que da el trasfondo, si pide repartir algo (o los conjuros que da). */
   doteOrigen?: Eleccion;
+  /** La dote que da la raza (humano variante; humano de 2024, de origen), con lo que pida elegir. */
+  doteRaza?: EleccionDote;
   metodo: MetodoCaracteristicas;
   /** Puntuaciones base, sin los bonos de raza o trasfondo (con el método de tiradas salen de ellas). */
   base: Puntuaciones;
@@ -140,6 +143,8 @@ export interface Elegido {
   trasfondo?: EntradaTrasfondo;
   /** [5.5e] La dote de origen del trasfondo, si está en el compendio. */
   dote?: EntradaDote;
+  /** La dote elegida por la raza, si la raza da una. */
+  doteRaza?: EntradaDote;
   /** Lo que da el nivel 1 de la clase. */
   ganancia?: Ganancia;
 }
@@ -150,10 +155,44 @@ export const decisionesDe = (b: Pick<Borrador, 'niveles'>, n: number): Decisione
 export function elegidoDe(b: Borrador, cat: Catalogo): Elegido {
   const clase = cat.clases.find((c) => c.id === b.claseId);
   const trasfondo = cat.trasfondos.find((t) => t.id === b.trasfondoId);
+  const raza = cat.razas.find((r) => r.id === b.razaId);
+  const doteRaza = raza?.dote ? dotesDeRaza(cat, raza).find((d) => d.id === b.doteRaza?.doteId) : undefined;
   return {
-    clase, trasfondo, raza: cat.razas.find((r) => r.id === b.razaId), dote: cat.dotes.find((d) => !!trasfondo?.dote?.id && d.id === trasfondo.dote.id),
+    clase, trasfondo, raza, dote: cat.dotes.find((d) => !!trasfondo?.dote?.id && d.id === trasfondo.dote.id), ...(doteRaza ? { doteRaza } : {}),
     ganancia: clase && gananciaDeNivel(clase, 1, undefined, decisionesDe(b, 1).subclaseId),
   };
+}
+
+/** Las dotes entre las que elige una raza que da una: las de origen en 2024; en 2014, cualquiera menos la mejora de característica. */
+export function dotesDeRaza(cat: Catalogo, raza: EntradaRaza | undefined): EntradaDote[] {
+  if (!raza?.dote) return [];
+  const tipo = raza.dote.tipo;
+  return cat.dotes.filter((d) => (tipo ? d.tipoDote === tipo : d.id !== 'dote:ability-improvement' && d.tipoDote !== 'Don épico'))
+    .sort((a, c) => a.nombre.localeCompare(c.nombre, 'en'));
+}
+
+/**
+ * [5.5e] La lista de conjuros que fija el trasfondo en su dote de origen: el Sabio da «Magic Initiate (Wizard)», así que
+ * la lista no se elige. Devuelve su índice en la dote, o undefined si la dote deja elegirla.
+ */
+export function listaDelTrasfondo(el: Pick<Elegido, 'trasfondo' | 'dote'>): number | undefined {
+  const clase = /\((\w+)\)$/.exec(el.trasfondo?.dote?.nombre ?? '')?.[1];
+  const i = clase ? (el.dote?.conjuros ?? []).findIndex((l) => l.lista === `${clase} Spells`) : -1;
+  return i >= 0 ? i : undefined;
+}
+
+const conListaDelTrasfondo = (el: Elegido, e: Eleccion | undefined): Eleccion | undefined => {
+  const lista = listaDelTrasfondo(el);
+  return lista == null ? e : { ...e, conjuros: { ...e?.conjuros, lista } };
+};
+
+/** Lo del origen que da conjuros, con lo elegido de cada uno: la raza, la dote de origen del trasfondo y la dote de la raza. */
+export function conjurosDelOrigen(b: Borrador, el: Elegido): [ConConjuros, Eleccion | undefined][] {
+  const r: [ConConjuros, Eleccion | undefined][] = [];
+  if (el.raza?.conjuros) r.push([el.raza, b.raza]);
+  if (el.dote?.conjuros) r.push([el.dote, conListaDelTrasfondo(el, b.doteOrigen)]);
+  if (el.doteRaza?.conjuros) r.push([el.doteRaza, b.doteRaza]);
+  return r;
 }
 
 /** Las habilidades entre las que elige la clase (todas si su lista está vacía) y cuántas. */
@@ -167,7 +206,7 @@ const fijas = (x: { modificadores: { objetivo: string; texto?: string }[] } | un
 
 /** Las habilidades que ya le dan su raza y su trasfondo (fijas y elegidas): la clase no debería repetirlas. */
 export function habilidadesDeOrigen(b: Borrador, el: Elegido): Habilidad[] {
-  return [...fijas(el.raza), ...(b.raza?.habilidades ?? []), ...fijas(el.trasfondo), ...(b.trasfondo?.habilidades ?? []), ...fijas(el.dote), ...(b.doteOrigen?.habilidades ?? [])];
+  return [...fijas(el.raza), ...(b.raza?.habilidades ?? []), ...fijas(el.trasfondo), ...(b.trasfondo?.habilidades ?? []), ...fijas(el.dote), ...(b.doteOrigen?.habilidades ?? []), ...fijas(el.doteRaza), ...(b.doteRaza?.habilidades ?? [])];
 }
 
 /**
@@ -290,7 +329,7 @@ export function recorridoCompleto(e: Estado, b: Borrador, cat: Catalogo, el: Ele
   if (!clase) return [];
   let k = 0;
   const ids = () => `rec-${k++}`;
-  const primera = recorrerClase(clase, b.nivel, (n) => decisionesDe(b, n), { ...conClase(base(e, b, el, ids, false), clase, decisionesDe(b, 1).habilidades), clases: [] }, cat, ids);
+  const primera = recorrerClase(clase, b.nivel, (n) => decisionesDe(b, n), { ...conClase(base(e, b, cat, el, ids, false), clase, decisionesDe(b, 1).habilidades), clases: [] }, cat, ids);
   const r: RecorridoClase[] = [{ indice: 0, clase, nivel: b.nivel, pasos: primera.pasos }];
   let acum = primera.acum;
   (b.extras ?? []).forEach((x, i) => {
@@ -386,7 +425,17 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
     const ef = razaEfectiva(b, el.raza)!;
     const m = motivo(() => rasgoDeEntrada(ef, 'x', sinReparto(ef, b.raza)));
     if (m) r.origen.push(`${el.raza.nombre}: ${m}`);
+    // La dote que da la raza (humano variante; humano de 2024, una de origen)
+    if (el.raza.dote) {
+      if (!el.doteRaza) r.origen.push(`${el.raza.nombre}: elige ${el.raza.dote.tipo === 'Origen' ? 'una dote de origen' : 'una dote'}`);
+      else {
+        const d = motivo(() => rasgoDeEntrada(el.doteRaza!, 'x', b.doteRaza));
+        if (d) r.origen.push(`${el.doteRaza.nombre}: ${d}`);
+      }
+    }
   }
+  // Los conjuros que dan la raza y las dotes del origen: lista, característica y los que se eligen
+  for (const [x, e2] of conjurosDelOrigen(b, el)) r.origen.push(...faltaConjuros(x, e2, nivelTotalBorrador(b), cat.conjuros));
   // Los aumentos de característica del origen se reparten en la etapa de Características
   const rep = origenDe(b, cat).reparto;
   const faltaRep = rep && motivoReparto(rep);
@@ -462,7 +511,7 @@ function rasgoParcial(x: EntradaRaza | EntradaTrasfondo | EntradaDote, id: strin
 }
 
 /** El personaje sin nivel todavía: identidad, puntuaciones, raza y trasfondo con lo que se haya podido elegir. */
-function base(e: Estado, b: Borrador, el: Elegido, ids: () => string, estricto: boolean): Personaje {
+function base(e: Estado, b: Borrador, cat: Catalogo, el: Elegido, ids: () => string, estricto: boolean): Personaje {
   const rasgo = (x: EntradaRaza | EntradaTrasfondo | EntradaDote | undefined, eleccion?: Eleccion): HabilidadPj[] => {
     if (!x) return [];
     try { return [rasgoDeEntrada(x, ids(), eleccion)]; } catch (err) { if (estricto) throw err; return [rasgoParcial(x, ids(), eleccion)]; }
@@ -474,9 +523,14 @@ function base(e: Estado, b: Borrador, el: Elegido, ids: () => string, estricto: 
     ...(b.tasha && b.edicion ? { tasha: true } : {}),
     raza: el.raza?.nombre ?? '', ...(el.raza ? { velocidad: el.raza.velocidad, tamano: el.raza.tamano } : {}),
     ...(el.trasfondo ? { trasfondo: el.trasfondo.nombre } : {}),
-    habilidades: [...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(trasfondoEfectivo(b, el.trasfondo), b.trasfondo), ...rasgo(el.dote, b.doteOrigen)],
+    habilidades: conConjuros([...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(trasfondoEfectivo(b, el.trasfondo), b.trasfondo), ...rasgo(el.dote, b.doteOrigen), ...rasgo(el.doteRaza, b.doteRaza)]),
     monedas: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 },
   };
+  /** Detrás de los rasgos, los conjuros que dan la raza y las dotes del origen para el nivel final (lo que falte por elegir se salta). */
+  function conConjuros(rasgos: HabilidadPj[]): HabilidadPj[] {
+    const nivel = nivelTotalBorrador(b);
+    return conjurosDelOrigen(b, el).reduce((acc, [x, e2]) => [...acc, ...rasgosDeConjuros(x, e2, nivel, cat.conjuros, ids, acc)], rasgos);
+  }
 }
 
 const conClase = (p: Personaje, clase: EntradaClase, habilidades: Habilidad[] = []): Personaje => ({ ...p, competencias: { salvaciones: clase.salvaciones, habilidades } });
@@ -492,7 +546,7 @@ export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: (
   // El oro que queda tras elegir el equipo y comprar en la tienda; las cosas sin ficha se anotan en la descripción
   const inicial = resolverEquipo(cat, b.claseId, b.trasfondoId, b.inicial);
   const sobrante = saldoEnPc(inicial.oroPc, b.po, gastoEnPc(cat, b.equipo));
-  let p: Personaje = conClase(base(e, b, el, ids, true), clase, decisionesDe(b, 1).habilidades);
+  let p: Personaje = conClase(base(e, b, cat, el, ids, true), clase, decisionesDe(b, 1).habilidades);
   p = { ...p, monedas: monedasDe(sobrante), ...(inicial.textos.length ? { descripcion: [p.descripcion, `Equipo personal: ${inicial.textos.join(', ')}.`].filter(Boolean).join('\n\n') } : {}) };
   for (let n = 1; n <= b.nivel; n++) p = aplicarNivel(p, cat, clase, n, decisionesDe(b, n), ids, nivelMaxConjuro(clase, b.nivel));
   // Cada clase adicional entra con sus competencias reducidas y avanza con su propio nivel
@@ -518,7 +572,7 @@ export function vistaPrevia(e: Estado, b: Borrador, cat: Catalogo): Personaje {
   const el = elegidoDe(b, cat);
   let n = 0;
   const ids = () => `previa-${n++}`;
-  const p = { ...base(e, b, el, ids, false), id: '__creador' };
+  const p = { ...base(e, b, cat, el, ids, false), id: '__creador' };
   if (!el.clase) return { ...p, clases: [{ clase: '', nivel: 1 }], pvMax: 1, pvActual: 1 };
   let acum = conClase(p, el.clase, decisionesDe(b, 1).habilidades);
   for (let lv = 1; lv <= b.nivel; lv++) {

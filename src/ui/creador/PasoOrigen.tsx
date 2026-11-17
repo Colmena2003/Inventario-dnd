@@ -2,18 +2,58 @@
 // Trasfondo. Cada una es una galería de cartas con, al lado, todo lo que da lo elegido: competencias, velocidad,
 // sentidos, rasgos, y en 2024 la mejora de características y la dote de origen del trasfondo.
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../../domain/catalogo';
 import type { EntradaRaza } from '../../domain/compendio';
-import { elegidoDe, origenDe, razaEfectiva } from '../../domain/creador';
+import { dotesDeRaza, elegidoDe, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva } from '../../domain/creador';
 import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/origenCaracteristicas';
-import { EleccionDeEntrada, FichaEntrada, Galeria, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
+import { ConjurosDeEntrada } from './ConjurosOtorgados';
+import { EleccionDeEntrada, FichaEntrada, Galeria, Lista, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
 
-/** La raza en la galería: las subrazas de 2014 se agrupan bajo su raza y los linajes de 2024 bajo su especie. */
-const cartaRaza = (r: EntradaRaza): Carta => ({
-  id: r.id, nombre: r.nombre, icono: r.iconoUrl, grupo: r.padre ?? r.nombre.replace(/ \(.*\)$/, ''),
-  sub: `${r.velocidad} pies · ${r.tamano}`, etiqueta: r.fuente,
-});
+/** La raza de la que es variante: las subrazas de 2014 van bajo su raza y los linajes de 2024 bajo su especie. */
+const grupoDe = (r: EntradaRaza) => r.padre ?? r.nombre.replace(/ \(.*\)$/, '');
+
+/** La raza en la galería: una carta por raza; si tiene variantes (subrazas, linajes, colores), una sola carta para todas. */
+const cartaRaza = (r: EntradaRaza): Carta => ({ id: r.id, nombre: r.nombre, icono: r.iconoUrl, sub: `${r.velocidad} pies · ${r.tamano}`, etiqueta: r.fuente });
+const ID_GRUPO = 'grupo:';
+
+/** El color de cada dragón, para la escama de su variante. */
+const COLOR_DRAGON: Record<string, string> = {
+  Black: '#2b2b2b', Blue: '#3c64b4', Brass: '#c9a34a', Bronze: '#a8743a', Copper: '#b8673c', Gold: '#e2b53b', Green: '#3f8a4a', Red: '#b8322a',
+  Silver: '#b8bec6', White: '#e8edf0', Amethyst: '#8a5cc4', Crystal: '#cfe6f0', Emerald: '#2f9a6a', Sapphire: '#2f5fc4', Topaz: '#d89a2a',
+};
+
+/** «Dragonborn (Chromatic (Black))» → «Chromatic (Black)»: lo que distingue a la variante. */
+const nombreVariante = (r: EntradaRaza) => { const m = /^[^(]+\((.*)\)$/.exec(r.nombre); return m ? m[1] : r.nombre; };
+
+/**
+ * El mini menú de variantes de una raza (los colores del dracónido, las subrazas del elfo…): una carta por variante con
+ * su escama de color o su icono y lo que la distingue (el daño de su aliento y resistencia).
+ */
+function Variantes({ razas, elegida, onElegir }: { razas: EntradaRaza[]; elegida?: string; onElegir: (id: string) => void }) {
+  return (
+    <div className="cw-variantes">
+      <h5>Elige la variante</h5>
+      <div className="cw-en-cartas-rejilla" role="listbox" aria-label="Variantes">
+        {razas.map((r) => {
+          const on = r.id === elegida;
+          const nombre = nombreVariante(r);
+          const color = COLOR_DRAGON[/(\w+)\)*$/.exec(nombre)?.[1] ?? ''];
+          const resist = r.modificadores.filter((m) => m.objetivo === 'resistencia').map((m) => m.texto).join(', ');
+          return (
+            <button key={r.id} type="button" role="option" aria-selected={on} className={`cw-en-carta ${on ? 'on' : ''}`} onClick={() => onElegir(r.id)}>
+              {color ? <span className="cw-en-escama" style={{ '--escama': color } as CSSProperties} aria-hidden />
+                : r.iconoUrl ? <img src={r.iconoUrl} alt="" /> : <span className="cw-en-escama" aria-hidden>{nombre.charAt(0)}</span>}
+              <b>{nombre}</b>
+              <small>{[resist, r.fuente].filter(Boolean).join(' · ')}</small>
+              {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 /** Los aumentos de característica de lo elegido: los fijos, lo que queda por repartir (se hace en Características) y de dónde vienen. */
 function ResumenAumentos({ o, fuente, ir }: { o: OrigenCar; fuente: FuenteOrigen; ir: PropsPaso['ir'] }) {
@@ -41,7 +81,19 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
   const origen = origenDe(b, cat);
   const [sub, setSub] = useState<'raza' | 'trasfondo'>(() => (b.razaId && !b.trasfondoId ? 'trasfondo' : 'raza'));
   const especie = cat.edicion === '2024' ? 'Especie' : 'Raza';
-  const razas = useMemo(() => [...cat.razas].sort((a, c) => cartaRaza(a).grupo!.localeCompare(cartaRaza(c).grupo!, 'en') || a.nombre.localeCompare(c.nombre, 'en')).map(cartaRaza), [cat]);
+  // Las razas con variantes salen como una sola carta; la variante se elige en su detalle
+  const grupos = useMemo(() => {
+    const m = new Map<string, EntradaRaza[]>();
+    for (const r of [...cat.razas].sort((a, c) => a.nombre.localeCompare(c.nombre, 'en'))) m.set(grupoDe(r), [...(m.get(grupoDe(r)) ?? []), r]);
+    return m;
+  }, [cat]);
+  const razas = useMemo<Carta[]>(() => [...grupos.entries()].sort(([a], [c]) => a.localeCompare(c, 'en')).map(([g, l]) => (l.length === 1 ? cartaRaza(l[0]) : {
+    id: `${ID_GRUPO}${g}`, nombre: g, icono: l[0].iconoUrl, sub: `${l.length} variantes · ${l[0].velocidad} pies`, etiqueta: [...new Set(l.map((r) => r.fuente))].length === 1 ? l[0].fuente : undefined,
+  })), [grupos]);
+  // La carta que va marcada: la de la raza o la de su grupo
+  const cartaElegida = el.raza && (grupos.get(grupoDe(el.raza))?.length ?? 0) > 1 ? `${ID_GRUPO}${grupoDe(el.raza)}` : b.razaId;
+  const nivelPj = nivelTotalBorrador(b);
+  const doteRazaElegida = el.doteRaza;
   const trasfondos = useMemo<Carta[]>(() => [...cat.trasfondos].sort((a, c) => a.nombre.localeCompare(c.nombre, 'en')).map((t) => ({
     id: t.id, nombre: t.nombre, icono: t.iconoUrl, sub: t.dote?.nombre ?? t.habilidades.map((h) => NOMBRE_HAB[h]).join(', '), etiqueta: t.fuente,
   })), [cat]);
@@ -83,20 +135,43 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
 
       {sub === 'raza' ? (
         <Galeria
-          key="raza" cartas={razas} elegido={b.razaId} onElegir={(id) => id !== b.razaId && cambiar({ razaId: id, raza: undefined })}
+          key="raza" cartas={razas} elegido={cartaElegida}
+          onElegir={(id) => { if (!id.startsWith(ID_GRUPO) && id !== b.razaId) cambiar({ razaId: id, raza: undefined, doteRaza: undefined }); }}
           detalle={(id) => {
-            const r = cat.razas.find((x) => x.id === id);
+            const variantes = id?.startsWith(ID_GRUPO) ? grupos.get(id.slice(ID_GRUPO.length)) ?? [] : [];
+            // En una raza con variantes se ve la elegida (si es de este grupo) o la primera
+            const r = variantes.length ? variantes.find((x) => x.id === b.razaId) ?? variantes[0] : cat.razas.find((x) => x.id === id);
             if (!r) return null;
             const efectiva = razaEfectiva(b, r) ?? r;
+            const suya = r.id === b.razaId;
+            const menu = variantes.length > 0 && (
+              <Variantes razas={variantes} elegida={b.razaId} onElegir={(v) => v !== b.razaId && cambiar({ razaId: v, raza: undefined, doteRaza: undefined })} />
+            );
             return (
-              <FichaEntrada x={r} hijos={r.id === b.razaId ? (
-                <>
-                  <ResumenAumentos o={origen} fuente="raza" ir={ir} />
-                  {efectiva.eligeHabilidades && (
-                    <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
-                  )}
-                </>
-              ) : null} />
+              <>
+                {menu}
+                {variantes.length > 0 && !suya && <p className="cw-falta-eleccion">Pulsa una variante para elegirla; abajo ves la primera.</p>}
+                <FichaEntrada x={r} hijos={suya ? (
+                  <>
+                    <ResumenAumentos o={origen} fuente="raza" ir={ir} />
+                    {efectiva.eligeHabilidades && (
+                      <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
+                    )}
+                    {r.conjuros && <ConjurosDeEntrada x={r} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
+                    {r.dote && (
+                      <div className="cw-tu-eleccion">
+                        <h5>{r.dote.tipo === 'Origen' ? 'Dote de origen' : 'Dote'} de tu {especie.toLowerCase()}</h5>
+                        <Lista
+                          max={1} elegidos={b.doteRaza ? [b.doteRaza.doteId] : []} onCambio={([d]) => cambiar({ doteRaza: d ? { doteId: d } : undefined })}
+                          items={dotesDeRaza(cat, r).map((d) => ({ id: d.id, nombre: d.nombre, sub: d.prerrequisito ?? d.fuente, texto: d.descripcion, icono: d.iconoUrl }))}
+                        />
+                        {doteRazaElegida && <EleccionDeEntrada x={doteRazaElegida} valor={b.doteRaza} onCambio={(v) => cambiar({ doteRaza: { ...v, doteId: doteRazaElegida.id } })} />}
+                        {doteRazaElegida && <ConjurosDeEntrada x={doteRazaElegida} cat={cat} nivelPj={nivelPj} valor={b.doteRaza} onCambio={(v) => cambiar({ doteRaza: { ...v, doteId: doteRazaElegida.id } })} />}
+                      </div>
+                    )}
+                  </>
+                ) : null} />
+              </>
             );
           }}
         />
@@ -118,6 +193,9 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                       <h5>Dote de origen: {doteDe.nombre}</h5>
                       {partirRasgos(doteDe.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}
                       {elegido && (doteDe.eleccion || doteDe.eligeHabilidades) && <EleccionDeEntrada x={doteDe} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} />}
+                      {elegido && doteDe.conjuros && (
+                        <ConjurosDeEntrada x={doteDe} cat={cat} nivelPj={nivelPj} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} listaFija={listaDelTrasfondo({ trasfondo: t, dote: doteDe })} />
+                      )}
                     </div>
                   )}
                 </>

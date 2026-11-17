@@ -232,6 +232,8 @@ export interface DatosConjuro {
   ritual?: boolean;
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
+  /** Característica propia con la que se lanza (los conjuros de raza o de dote); sin ella, la del personaje. */
+  caracteristica?: Caracteristica;
 }
 
 /** La salvación que tiene que hacer el objetivo. */

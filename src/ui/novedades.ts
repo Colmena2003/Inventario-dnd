@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-17b',
+    titulo: 'Conjuros de raza y de dote en la ficha, colores de dracónido y elecciones de subclase en cartas',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Los conjuros que da tu raza llegan solos a la ficha: el yuan-ti tiene Poison Spray y Animal Friendship desde el principio y Suggestion al llegar a nivel 3; el tiefling, el drow, el aasimar, los linajes de elfo y gnomo de 2024… igual. Los que se lanzan sin espacio llevan sus usos por descanso, y todos usan la característica que elijas para ellos (INT, SAB o CAR), aunque tu clase no lance conjuros.' },
+      { tipo: 'nuevo', texto: 'Las dotes que dan conjuros (Iniciado en la magia, Tocado por los feéricos, Tocado por las sombras, Telepático, Lanzador de rituales…) también los ponen en la ficha, tanto en la dote de origen del trasfondo como en la mejora de nivel 4, 8… Si hay que elegir, se abre una ventanita con los conjuros posibles en cartas con su icono y su texto. El trasfondo de 2024 ya fija la lista del Iniciado en la magia (el Sabio, la de mago).' },
+      { tipo: 'nuevo', texto: 'El humano variante (2014) y el humano de 2024 piden su dote al elegir la raza, con todo lo que la dote pida elegir, en lugar de dejar una nota para añadirla a mano.' },
+      { tipo: 'cambio', texto: 'Las razas con variantes salen como una sola carta: al pulsar Dracónido, Elfo, Tiefling… eliges la variante en un mini menú. Los dracónidos llevan una escama con el color de su dragón y el daño de su aliento y su resistencia, que se aplican solos.' },
+      { tipo: 'arreglo', texto: 'Los dracónidos de Fizban (cromáticos, metálicos y de gema) ya tienen la resistencia de su color y su arma de aliento con sus dados y usos; antes decían «resistencia a elegir».' },
+      { tipo: 'nuevo', texto: 'Las elecciones cortas de una subclase se hacen en cartas a la vista: el dragón del Linaje dracónico del hechicero (y su Afinidad elemental a nivel 6 lo sigue sola), la Afinidad elemental de la Hechicería dracónica de 2024 (que da la resistencia elegida), la esencia del draco del Guardián dracónico, el espíritu totémico…' },
+      { tipo: 'arreglo', texto: 'Al subir de nivel, el Experto ya reconoce las competencias que tienes y deja elegirlas.' },
+    ],
+  },
+  {
     id: '2026-11-17',
     titulo: 'Opciones de clase con su ventana, listas de conjuros de subclase y arreglos en el creador',
     cambios: [

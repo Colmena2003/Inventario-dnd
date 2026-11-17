@@ -21,7 +21,7 @@ import { doteDe5e } from './5etools/dotes';
 import { DOTES_CURADAS } from './5etools/curadoDotes';
 import { claseDe5e, indexarRasgos } from './5etools/clases';
 import { razaDe5e, razasElegibles, type CuradaRaza } from './5etools/razas';
-import { curadaDraconido2024, curadaRaza, draconidos2014 } from './5etools/curadoRazas';
+import { conColorDraconido, curadaDraconido2024, curadaDraconidoFtd, curadaRaza, draconidos2014 } from './5etools/curadoRazas';
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
 import { objetoDe5e } from './5etools/objetos';
@@ -181,9 +181,9 @@ if (escribir.has('razas')) {
   const iconos = new Map(bg3.map((x) => [(BG3[x.nombre] ?? x.nombre).replace(/\s*\(.*$/, ''), x]));
   const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
 
-  const elegibles: { raza: Con; curada?: CuradaRaza }[] = razasElegibles(d.razas, d.subrazas).flatMap((x) => (x.name === 'Dragonborn' && x.source === 'PHB' ? draconidos2014(x) : [{ raza: x }]));
+  const elegibles: { raza: Con; curada?: CuradaRaza }[] = razasElegibles(d.razas, d.subrazas).flatMap((x) => (x.name === 'Dragonborn' && x.source === 'PHB' ? draconidos2014(x) : [{ raza: conColorDraconido(x) }]));
   const razas = elegibles.map(({ raza: x, curada }) => {
-    const c = curada ?? (x.name.startsWith('Dragonborn (') && x.edicion === '2024' ? curadaDraconido2024(x) : curadaRaza(x.name, x.padre as string | undefined, x.edicion));
+    const c = curada ?? curadaDraconidoFtd(x) ?? (x.name.startsWith('Dragonborn (') && x.edicion === '2024' ? curadaDraconido2024(x) : curadaRaza(x.name, x.padre as string | undefined, x.edicion));
     const exacto = x.edicion === '2014' && ['PHB', 'MPMM', 'MTF'].includes(x.source) ? previos.get(x.name) : undefined;
     // Las de 2024 y las variantes llevan el icono de su raza, sin heredar su id
     const icono = exacto ?? iconos.get(x.name.replace(/\s*\(.*$/, ''));

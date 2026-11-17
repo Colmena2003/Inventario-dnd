@@ -6,8 +6,10 @@
 import type { EntradaDote } from '../../src/domain/compendio';
 import { CAR_INGLES, type Automatizacion } from '../../src/domain/compendioEfectos';
 import type { Caracteristica, Habilidad, Modificador } from '../../src/domain/tipos';
+import type { ConjurosOtorgados } from '../../src/domain/conjurosOtorgados';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
+import { conjurosOtorgadosDe } from './conjurosOtorgados';
 import { aTexto, limpiar, tipoDano } from './texto';
 
 const TODAS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car'];
@@ -109,6 +111,8 @@ export interface EfectosDote {
   modificadores: Modificador[];
   eleccion?: EntradaDote['eleccion'];
   eligeHabilidades?: number;
+  /** Los conjuros que da, estructurados (el creador los añade a la ficha). */
+  conjuros?: ConjurosOtorgados[];
   /** Lo que se ha podido aplicar, para decidir hasta dónde llega la automatización. */
   hechos: string[];
 }
@@ -178,10 +182,13 @@ export function efectosDe(x: Con): EfectosDote {
   const idiomas = ((x.languageProficiencies as Record<string, unknown>[] | undefined) ?? []).reduce((n, l) => n + (typeof l.anyStandard === 'number' ? l.anyStandard : typeof l.any === 'number' ? l.any : 0), 0);
   if (idiomas) { modificadores.push({ objetivo: 'nota', texto: `Aprende ${idiomas} ${idiomas === 1 ? 'idioma' : 'idiomas'} a elegir` }); hechos.push('idiomas'); }
 
-  const conjuros = conjurosDe(x.additionalSpells as never);
-  if (conjuros) { modificadores.push({ objetivo: 'nota', texto: conjuros }); hechos.push('conjuros'); }
+  // Los conjuros van estructurados para que el creador los ponga en la ficha; solo si no se pueden, como nota
+  const otorgados = conjurosOtorgadosDe(x.additionalSpells as never);
+  const conjuros = otorgados ? undefined : conjurosDe(x.additionalSpells as never);
+  if (conjuros) modificadores.push({ objetivo: 'nota', texto: conjuros });
+  if (otorgados || conjuros) hechos.push('conjuros');
 
-  return { modificadores, ...(eleccion ? { eleccion } : {}), ...(eligeHabilidades ? { eligeHabilidades } : {}), hechos };
+  return { modificadores, ...(eleccion ? { eleccion } : {}), ...(eligeHabilidades ? { eligeHabilidades } : {}), ...(otorgados ? { conjuros: otorgados } : {}), hechos };
 }
 
 type BloqueConjuros = { name?: string; known?: Record<string, unknown>; innate?: Record<string, unknown>; prepared?: Record<string, unknown> };
@@ -240,7 +247,7 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
   const modificadores = [...e.modificadores, ...(c?.modificadores ?? [])];
   const entradas = (x.entries as unknown[] | undefined) ?? [];
   const textoLibre = textoSinCubrir(entradas).length > 0;
-  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!c?.usosMax;
+  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!c?.usosMax || !!e.conjuros;
   let automatizacion: Automatizacion = !hay ? 'texto' : textoLibre ? 'parcial' : 'completa';
   if (c) automatizacion = c.parcial ? 'parcial' : 'completa';
   const categoria = CATEGORIA_DOTE[String(x.category ?? '')];
@@ -260,5 +267,6 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
     ...(e.eleccion ? { eleccion: e.eleccion } : {}),
     ...(e.eligeHabilidades ? { eligeHabilidades: e.eligeHabilidades } : {}),
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
+    ...(e.conjuros ? { conjuros: e.conjuros } : {}),
   };
 }

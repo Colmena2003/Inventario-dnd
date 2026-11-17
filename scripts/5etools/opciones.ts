@@ -40,7 +40,7 @@ export function opcionDe5e(x: Con, ctx: ContextoOpcion): EntradaOpcion {
   const c = ctx.curada;
   const modificadores = [...e.modificadores, ...(c?.modificadores ?? [])];
   const entradas = (x.entries as unknown[] | undefined) ?? [];
-  const hay = modificadores.length > 0 || !!c?.usosMax;
+  const hay = modificadores.length > 0 || !!c?.usosMax || !!e.conjuros;
   let automatizacion: Automatizacion = !hay ? 'texto' : textoSinCubrir(entradas).length ? 'parcial' : 'completa';
   if (c) automatizacion = c.parcial ? 'parcial' : 'completa';
   const prerrequisito = prerrequisitoDe(x.prerequisite as Record<string, unknown>[]);
@@ -58,5 +58,6 @@ export function opcionDe5e(x: Con, ctx: ContextoOpcion): EntradaOpcion {
     ...(JSON.stringify(entradas).includes('"Repeatable"') ? { repetible: true } : {}),
     modificadores,
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
+    ...(e.conjuros ? { conjuros: e.conjuros } : {}),
   };
 }

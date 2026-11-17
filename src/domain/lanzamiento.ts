@@ -4,6 +4,7 @@
 // nuevo sin que cambien los números. Los enemigos no tienen PV en la app: su resultado queda en la tarjeta del
 // registro, con el total y la CD, y lo aplica la mesa.
 
+import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
 import { tiradaDeValor } from './ataques';
 import { cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
@@ -11,6 +12,7 @@ import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
 import { edicionDe } from './ediciones';
+import { sumar, valor } from './efectos';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
@@ -112,9 +114,18 @@ export function efectoLanzado(c: DatosConjuro, op: OpcionesEfecto): EfectoTempor
 /** Lo que sube el máximo un efecto, para los PV actuales de Aid. */
 const pvMaxDe = (ef: Pick<EfectoTemporal, 'modificadores'> | undefined) => (ef?.modificadores ?? []).filter((m) => m.objetivo === 'pvMax').reduce((s, m) => s + (m.valor ?? 0), 0);
 
-/** Ataque, CD y modificador de conjuros de una hoja. */
-export function bonosDeHoja(h: Hoja | null): BonosConjuro {
+/**
+ * Ataque, CD y modificador de conjuros de una hoja. Con un conjuro que tiene su propia característica (los de raza o
+ * de dote: el yuan-ti lanza con INT, SAB o CAR aunque sea guerrero), se calculan con ella.
+ */
+export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>): BonosConjuro {
   const c = h?.conjuros;
+  const propia = conjuro?.conjuro?.caracteristica;
+  if (h && propia && propia !== c?.car) {
+    const prof = h.competencia.total;
+    const mod = h.mod[propia];
+    return { ataque: prof + mod, cd: 8 + prof + mod, mod, valorAtaque: sumar(valor(prof, 'Competencia'), ABREV_CAR[propia], mod) };
+  }
   return h && c ? { ataque: c.ataque.total, cd: c.cd.total, mod: h.mod[c.car], valorAtaque: c.ataque } : {};
 }
 
@@ -171,7 +182,7 @@ export interface VistaLanzamiento {
 export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelEspacio: number, elegido?: string): VistaLanzamiento {
   const c = h.conjuro;
   const nivelPj = nivelTotal(p);
-  const bonos = bonosDeHoja(hoja(e, p));
+  const bonos = bonosDeHoja(hoja(e, p), h);
   const lineas: string[] = [];
   const n = ataquesDe(c, nivelEspacio, nivelPj);
   for (const t of tiradasDe(h)) {
@@ -276,7 +287,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   const nivel = c.nivel ? el.nivel : 0;
   const nivelPj = nivelTotal(p);
   const hj = hoja(e, p);
-  const bonos = bonosDeHoja(hj);
+  const bonos = bonosDeHoja(hj, h);
   const quien = { quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p) };
   const obj = objetivosDe(h);
   const fueraDeParty = obj.tipo === 'enemigo' || obj.tipo === 'punto';

@@ -3,6 +3,17 @@
 > Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
 > Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
 
+## 00000. CUARTA ITERACIÓN (2026-11-17) — LEER PRIMERO
+Antes de tocar nada del creador/compendio: skill `automatizar-reglas` + `npx tsx scripts/auditoria.ts`. Backlog legible en
+`docs/creador/PENDIENTE-AUTOMATIZAR.md` (492 huecos al cerrar: 98 notas «a elegir» —tamaño 41, idiomas 25—, 247 rasgos
+que piden elegir sin menú, 147 entradas solo texto). `auditoriaCompendio.test.ts` es un trinquete: lo nuevo falla, lo resuelto se tacha con `--actualizar`.
+Hecho: conjuros de raza/dote/opción de clase estructurados (`conjurosOtorgados.ts` dominio + importador, `ConjurosDeEntrada` UI con ventana de cartas;
+`Eleccion.conjuros`; `DatosConjuro.caracteristica` y `bonosDeHoja(hoja, conjuro)`; `conjurosAlDia` en `aplicarNivel`), dote de raza
+(`EntradaRaza.dote`, `Borrador.doteRaza`), lista del Iniciado fijada por el trasfondo 2024 (`listaDelTrasfondo`), razas agrupadas con mini menú
+de variantes (`Variantes` en PasoOrigen), dracónidos de Fizban con color/aliento (`conColorDraconido`, `curadaDraconidoFtd`), `REGLAS_TEXTO` con
+opciones fijas (`conFijas`: linaje dracónico 2014 + afinidad, afinidad 2024 con resistencia, esencia del guardián dracónico) pintadas con `EleccionEnCartas`.
+SubirNivel ahora pasa `antes={p}` (el Experto al subir no reconocía competencias). Siguiente lógico: «Tamaño a elegir» e idiomas/herramientas a elegir.
+
 ## 0000. TERCERA ITERACIÓN (2026-11-15, noche) — LEER PRIMERO
 Hecho: aumentos de origen unificados en `domain/origenCaracteristicas.ts` (2014 fijos / 2014+Tasha reparto libre incl. razas MPMM / 2024 trasfondo entre sus 3 / 2024+Tasha entre las 6;
 las elecciones se hacen en la etapa Características, no en Origen; `origenDe(b,cat)` en creador.ts, `pendientes().caracteristicas` avisa del reparto). `Borrador.tasha` vale en las dos ediciones.

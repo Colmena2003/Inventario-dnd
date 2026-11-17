@@ -13,13 +13,25 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Gust Of Wind. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "vel:volar",
     "valor": 30,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Gust Of Wind",
+      "desde": 3,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -45,10 +57,6 @@
     "texto": "radiante"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Light. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -63,10 +71,6 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Portador de luz: conoce Light (CAR)"
-   },
-   {
-    "objetivo": "nota",
     "texto": "Revelación celestial (nivel 3): como acción adicional, 1 minuto de alas, aura de luz o mirada aterradora, con daño extra igual a su competencia"
    }
   ],
@@ -78,7 +82,21 @@
    }
   ],
   "usosMax": 1,
-  "recarga": "Descanso largo"
+  "recarga": "Descanso largo",
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:aasimar-necrotic-shroud-mpmm",
@@ -103,10 +121,6 @@
     "texto": "radiante"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Light. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -114,6 +128,22 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -140,10 +170,6 @@
     "texto": "radiante"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Light. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -151,6 +177,22 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -177,10 +219,6 @@
     "texto": "radiante"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Light. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -188,6 +226,22 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -209,13 +263,53 @@
     "texto": "percepcion"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Dancing Lights (elige la lista: ). Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Dancing Lights",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Sacred Flame",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -383,7 +477,8 @@
     "car"
    ],
    "puntos": 2
-  }
+  },
+  "dote": {}
  },
  {
   "id": "raza:custom-lineage-skill-proficiency-tce",
@@ -419,7 +514,8 @@
    ],
    "puntos": 2
   },
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "dote": {}
  },
  {
   "id": "raza:deep-gnome",
@@ -437,13 +533,32 @@
   "tamano": "pequeño",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Disguise Self, Nondetection. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 120,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Disguise Self",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Nondetection",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -890,10 +1005,28 @@
   "tamano": "mediano",
   "modificadores": [
    {
+    "objetivo": "resistencia",
+    "texto": "ácido"
+   },
+   {
     "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, relámpago, veneno, fuego, frío"
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Protección cromática (nivel 5): como acción, inmunidad a ácido durante 1 minuto, una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "ácido"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-chromatic-blue-ftd",
@@ -912,10 +1045,28 @@
   "tamano": "mediano",
   "modificadores": [
    {
+    "objetivo": "resistencia",
+    "texto": "relámpago"
+   },
+   {
     "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, relámpago, veneno, fuego, frío"
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Protección cromática (nivel 5): como acción, inmunidad a relámpago durante 1 minuto, una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "relámpago"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-chromatic-green-ftd",
@@ -934,10 +1085,28 @@
   "tamano": "mediano",
   "modificadores": [
    {
+    "objetivo": "resistencia",
+    "texto": "veneno"
+   },
+   {
     "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, relámpago, veneno, fuego, frío"
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Protección cromática (nivel 5): como acción, inmunidad a veneno durante 1 minuto, una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "veneno"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-chromatic-red-ftd",
@@ -956,10 +1125,28 @@
   "tamano": "mediano",
   "modificadores": [
    {
+    "objetivo": "resistencia",
+    "texto": "fuego"
+   },
+   {
     "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, relámpago, veneno, fuego, frío"
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Protección cromática (nivel 5): como acción, inmunidad a fuego durante 1 minuto, una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "fuego"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-chromatic-white-ftd",
@@ -978,10 +1165,28 @@
   "tamano": "mediano",
   "modificadores": [
    {
+    "objetivo": "resistencia",
+    "texto": "frío"
+   },
+   {
     "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, relámpago, veneno, fuego, frío"
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Protección cromática (nivel 5): como acción, inmunidad a frío durante 1 minuto, una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "frío"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:copper-dragonborn",
@@ -1135,8 +1340,30 @@
    {
     "objetivo": "resistencia",
     "texto": "fuerza"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Vuelo de gema (nivel 5): como acción adicional, vuelo igual a tu velocidad durante 1 minuto, una vez por descanso largo"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Mente psiónica: telepatía a 30 pies"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "fuerza"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-gem-crystal-ftd",
@@ -1157,8 +1384,30 @@
    {
     "objetivo": "resistencia",
     "texto": "radiante"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Vuelo de gema (nivel 5): como acción adicional, vuelo igual a tu velocidad durante 1 minuto, una vez por descanso largo"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Mente psiónica: telepatía a 30 pies"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "radiante"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-gem-emerald-ftd",
@@ -1179,8 +1428,30 @@
    {
     "objetivo": "resistencia",
     "texto": "psíquico"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Vuelo de gema (nivel 5): como acción adicional, vuelo igual a tu velocidad durante 1 minuto, una vez por descanso largo"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Mente psiónica: telepatía a 30 pies"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "psíquico"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-gem-sapphire-ftd",
@@ -1201,8 +1472,30 @@
    {
     "objetivo": "resistencia",
     "texto": "trueno"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Vuelo de gema (nivel 5): como acción adicional, vuelo igual a tu velocidad durante 1 minuto, una vez por descanso largo"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Mente psiónica: telepatía a 30 pies"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "trueno"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-gem-topaz-ftd",
@@ -1223,8 +1516,30 @@
    {
     "objetivo": "resistencia",
     "texto": "necrótico"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Vuelo de gema (nivel 5): como acción adicional, vuelo igual a tu velocidad durante 1 minuto, una vez por descanso largo"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Mente psiónica: telepatía a 30 pies"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "necrótico"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:gold-dragonborn",
@@ -1427,8 +1742,26 @@
    {
     "objetivo": "resistencia",
     "texto": "fuego"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Aliento metálico (nivel 5): un segundo aliento en cono de 15 pies (enervante o repulsor), una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "fuego"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-metallic-bronze-ftd",
@@ -1449,8 +1782,26 @@
    {
     "objetivo": "resistencia",
     "texto": "relámpago"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Aliento metálico (nivel 5): un segundo aliento en cono de 15 pies (enervante o repulsor), una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "relámpago"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-metallic-copper-ftd",
@@ -1471,8 +1822,26 @@
    {
     "objetivo": "resistencia",
     "texto": "ácido"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Aliento metálico (nivel 5): un segundo aliento en cono de 15 pies (enervante o repulsor), una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "ácido"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-metallic-gold-ftd",
@@ -1493,8 +1862,26 @@
    {
     "objetivo": "resistencia",
     "texto": "fuego"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Aliento metálico (nivel 5): un segundo aliento en cono de 15 pies (enervante o repulsor), una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "fuego"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-metallic-silver-ftd",
@@ -1515,8 +1902,26 @@
    {
     "objetivo": "resistencia",
     "texto": "frío"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Aliento metálico (nivel 5): un segundo aliento en cono de 15 pies (enervante o repulsor), una vez por descanso largo"
    }
-  ]
+  ],
+  "mecanica": "tirada",
+  "tiradas": [
+   {
+    "tipo": "dano",
+    "formula": "1d10",
+    "etiqueta": "frío"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo"
  },
  {
   "id": "raza:dragonborn-ravenite-egw",
@@ -1853,13 +2258,32 @@
     "texto": "veneno"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Enlarge/Reduce, Invisibility. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 120,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Enlarge/Reduce",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Invisibility",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -1989,10 +2413,6 @@
     "texto": "Competencia con hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, 1 herramienta a elegir"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Alarm, Mage Armor. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2004,6 +2424,25 @@
    {
     "objetivo": "nota",
     "texto": "Afinidad con la piedra: competencia doble en Historia sobre el origen de obras de piedra"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Alarm",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Mage Armor",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -2097,10 +2536,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Dancing Lights, Faerie Fire, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 120,
     "fijar": true
@@ -2118,7 +2553,35 @@
     "texto": "Competencia en Perspicacia, Percepción o Supervivencia, a elegir"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Dancing Lights",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Faerie Fire",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:lolth-sworn-drow",
@@ -2155,10 +2618,6 @@
     "texto": "Competencia con estoque, espada corta, ballesta de mano"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Dancing Lights, Faerie Fire, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 120,
     "fijar": true
@@ -2170,6 +2629,32 @@
    {
     "objetivo": "nota",
     "texto": "La magia no puede dormirle; descansa con un trance de 4 horas"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Dancing Lights",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Faerie Fire",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2208,10 +2693,6 @@
     "texto": "Competencia con espada larga, espada corta, arco corto, arco largo"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Misty Step. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2223,6 +2704,21 @@
    {
     "objetivo": "nota",
     "texto": "La magia no puede dormirle; descansa con un trance de 4 horas"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Misty Step",
+      "desde": 1,
+      "uso": "corto",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2243,10 +2739,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Detect Magic, Misty Step, 1 a elegir. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2264,7 +2756,43 @@
     "texto": "Competencia en Perspicacia, Percepción o Supervivencia, a elegir"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Detect Magic",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Misty Step",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:high-elf",
@@ -2305,10 +2833,6 @@
     "texto": "Aprende 1 idioma a elegir"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2320,6 +2844,28 @@
    {
     "objetivo": "nota",
     "texto": "La magia no puede dormirle; descansa con un trance de 4 horas"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -2340,10 +2886,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Command, Silence, 1 a elegir. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2361,7 +2903,43 @@
     "texto": "Competencia en Perspicacia, Percepción o Supervivencia, a elegir"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Command",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Silence",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:elf-mark-of-shadow-erlw",
@@ -2394,10 +2972,6 @@
     "texto": "percepcion"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Minor Illusion, Invisibility. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2409,6 +2983,26 @@
    {
     "objetivo": "nota",
     "texto": "La magia no puede dormirle; descansa con un trance de 4 horas"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Minor Illusion",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Invisibility",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2443,10 +3037,6 @@
     "texto": "percepcion"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Light, Sleep, Invisibility. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2458,6 +3048,32 @@
    {
     "objetivo": "nota",
     "texto": "La magia no puede dormirle; descansa con un trance de 4 horas"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Sleep",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Invisibility",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2478,10 +3094,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Starry Wisp, Heroism, Gentle Repose. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 120,
     "fijar": true
@@ -2499,7 +3111,35 @@
     "texto": "Competencia en Perspicacia, Percepción o Supervivencia, a elegir"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Starry Wisp",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Heroism",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Gentle Repose",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:elf-wood-elf-lineage-2024",
@@ -2518,10 +3158,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Druidcraft, Longstrider, Pass Without Trace. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2539,7 +3175,35 @@
     "texto": "Competencia en Perspicacia, Percepción o Supervivencia, a elegir"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Longstrider",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Pass Without Trace",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:wood-elf",
@@ -2605,13 +3269,37 @@
   "tamano": "pequeño",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Druidcraft, Faerie Fire, Enlarge/Reduce. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "vel:volar",
     "valor": 30,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Faerie Fire",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Enlarge/Reduce",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2630,10 +3318,6 @@
   "tamano": "pequeño",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Druidcraft, Faerie Fire, Enlarge/Reduce. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 120,
     "fijar": true
@@ -2642,6 +3326,34 @@
     "objetivo": "vel:volar",
     "valor": 30,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Faerie Fire",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Enlarge/Reduce",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2659,13 +3371,37 @@
   "tamano": "pequeño",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Druidcraft, Faerie Fire, Enlarge/Reduce. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "vel:volar",
     "valor": 30,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Faerie Fire",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Enlarge/Reduce",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2681,10 +3417,26 @@
   "automatizacion": "parcial",
   "velocidad": 30,
   "tamano": "mediano",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Detect Magic, Disguise Self. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Detect Magic",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "Disguise Self",
+      "desde": 1,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2706,10 +3458,6 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Produce Flame, Burning Hands, Flame Blade. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2717,6 +3465,34 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Produce Flame",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Burning Hands",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Flame Blade",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2739,10 +3515,6 @@
     "texto": "relámpago"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Shocking Grasp, Feather Fall, Levitate. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2750,6 +3522,34 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Shocking Grasp",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Feather Fall",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Levitate",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2768,10 +3568,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Blade Ward, Pass Without Trace. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2779,6 +3575,27 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Blade Ward",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Pass Without Trace",
+      "desde": 5,
+      "uso": "voluntad"
+     }
+    ]
    }
   ]
  },
@@ -2801,10 +3618,6 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Produce Flame, Burning Hands, Flame Blade. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2812,6 +3625,34 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Produce Flame",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Burning Hands",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Flame Blade",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2834,10 +3675,6 @@
     "texto": "ácido"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Acid Splash, Create Or Destroy Water, Water Walk. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2850,6 +3687,34 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Acid Splash",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Create Or Destroy Water",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Water Walk",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2899,13 +3764,37 @@
    {
     "objetivo": "nota",
     "texto": "Competencia con 1 herramienta a elegir"
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Hand, Jump, Misty Step. Añádelos desde el compendio"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Jump",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Misty Step",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:githzerai-mpmm",
@@ -2923,10 +3812,34 @@
    {
     "objetivo": "resistencia",
     "texto": "psíquico"
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Hand, Shield, Detect Thoughts. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Shield",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Detect Thoughts",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2947,10 +3860,6 @@
   "tamano": "pequeño",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Minor Illusion, Speak With Animals. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -2962,6 +3871,28 @@
      "salv:int",
      "salv:sab",
      "salv:car"
+    ]
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Minor Illusion",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Speak With Animals",
+      "desde": 1,
+      "uso": "largo",
+      "usos": "pb"
+     }
     ]
    }
   ]
@@ -2993,10 +3924,6 @@
     "hasta": 20
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Minor Illusion. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -3004,6 +3931,20 @@
    {
     "objetivo": "ventaja",
     "texto": "salvaciones de INT, SAB y CAR contra la magia"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Minor Illusion",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -3034,10 +3975,6 @@
     "hasta": 20
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Message, Comprehend Languages, Magic Mouth. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -3045,6 +3982,32 @@
    {
     "objetivo": "ventaja",
     "texto": "salvaciones de INT, SAB y CAR contra la magia"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Message",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Comprehend Languages",
+      "desde": 1,
+      "uso": "corto",
+      "usos": 1
+     },
+     {
+      "nombre": "Magic Mouth",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -3065,10 +4028,6 @@
   "tamano": "pequeño",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mending, Prestidigitation. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -3080,6 +4039,27 @@
      "salv:int",
      "salv:sab",
      "salv:car"
+    ]
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mending",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Prestidigitation",
+      "desde": 1,
+      "uso": "conocido"
+     }
     ]
    }
   ]
@@ -3515,10 +4495,6 @@
     "texto": "Aprende 1 idioma a elegir"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Dancing Lights, Faerie Fire, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -3534,7 +4510,33 @@
    ],
    "puntos": 2
   },
-  "eligeHabilidades": 4
+  "eligeHabilidades": 4,
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Dancing Lights",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Faerie Fire",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:half-elf-variant-mark-of-detection-erlw",
@@ -3567,10 +4569,6 @@
     "texto": "Aprende 1 idioma a elegir"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Detect Magic, Detect Poison And Disease, See Invisibility. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -3586,7 +4584,32 @@
    ],
    "puntos": 1
   },
-  "eligeHabilidades": 2
+  "eligeHabilidades": 2,
+  "conjuros": [
+   {
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Detect Magic",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "Detect Poison And Disease",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "See Invisibility",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:half-elf-variant-mark-of-storm-erlw",
@@ -3623,10 +4646,6 @@
     "texto": "Aprende 1 idioma a elegir"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Gust. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -3642,7 +4661,21 @@
    ],
    "puntos": 2
   },
-  "eligeHabilidades": 2
+  "eligeHabilidades": 2,
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Gust",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:half-elf-variant-moon-elf-or-sun-elf-descent-scag",
@@ -3674,10 +4707,6 @@
     "texto": "Aprende 1 idioma a elegir"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -3693,7 +4722,29 @@
    ],
    "puntos": 2
   },
-  "eligeHabilidades": 4
+  "eligeHabilidades": 4,
+  "conjuros": [
+   {
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:half-elf-variant-wood-elf-descent-scag",
@@ -3819,13 +4870,29 @@
     "texto": "intimidacion"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Hunter'S Mark, Locate Object. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Hunter's Mark",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "Locate Object",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -3970,10 +5037,6 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Conjuros: Druidcraft, Entangle, Spike Growth. Añádelos desde el compendio"
-   },
-   {
-    "objetivo": "nota",
     "texto": "Afortunado: repite los 1 del d20 en ataques, pruebas y salvaciones"
    },
    {
@@ -3983,6 +5046,32 @@
    {
     "objetivo": "nota",
     "texto": "Puede moverse a través del espacio de criaturas más grandes"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Entangle",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Spike Growth",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4014,10 +5103,6 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Conjuros: Cure Wounds, Lesser Restoration. Añádelos desde el compendio"
-   },
-   {
-    "objetivo": "nota",
     "texto": "Afortunado: repite los 1 del d20 en ataques, pruebas y salvaciones"
    },
    {
@@ -4027,6 +5112,26 @@
    {
     "objetivo": "nota",
     "texto": "Puede moverse a través del espacio de criaturas más grandes"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Cure Wounds",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "Lesser Restoration",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4058,10 +5163,6 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Conjuros: Prestidigitation, Purify Food And Drink, Unseen Servant. Añádelos desde el compendio"
-   },
-   {
-    "objetivo": "nota",
     "texto": "Afortunado: repite los 1 del d20 en ataques, pruebas y salvaciones"
    },
    {
@@ -4071,6 +5172,30 @@
    {
     "objetivo": "nota",
     "texto": "Puede moverse a través del espacio de criaturas más grandes"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Prestidigitation",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Purify Food And Drink",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Unseen Servant",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -4155,10 +5280,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Disguise Self, Hex. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -4168,7 +5289,28 @@
     "texto": "Tamaño a elegir: pequeño o mediano"
    }
   ],
-  "eligeHabilidades": 2
+  "eligeHabilidades": 2,
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Disguise Self",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Hex",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:hexblood-2024-rhw",
@@ -4184,10 +5326,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Disguise Self, Hex. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -4195,6 +5333,29 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Disguise Self",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Hex",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4291,13 +5452,12 @@
    {
     "objetivo": "nota",
     "texto": "Ingenioso: gana Inspiración heroica al terminar un descanso largo"
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Versátil: una dote de origen a elegir; añádela desde el compendio"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "dote": {
+   "tipo": "Origen"
+  }
  },
  {
   "id": "raza:human-mark-of-handling-erlw",
@@ -4323,10 +5483,6 @@
    {
     "objetivo": "nota",
     "texto": "Aprende 1 idioma a elegir"
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Animal Friendship, Speak With Animals. Añádelos desde el compendio"
    }
   ],
   "eleccion": {
@@ -4338,7 +5494,28 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Animal Friendship",
+      "desde": 1,
+      "uso": "corto",
+      "usos": 1
+     },
+     {
+      "nombre": "Speak With Animals",
+      "desde": 1,
+      "uso": "corto",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:human-mark-of-making-erlw",
@@ -4368,10 +5545,6 @@
    {
     "objetivo": "nota",
     "texto": "Aprende 1 idioma a elegir"
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mending, Magic Weapon. Añádelos desde el compendio"
    }
   ],
   "eleccion": {
@@ -4383,7 +5556,26 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mending",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Magic Weapon",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:human-mark-of-passage-erlw",
@@ -4409,10 +5601,6 @@
    {
     "objetivo": "nota",
     "texto": "Aprende 1 idioma a elegir"
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Misty Step. Añádelos desde el compendio"
    }
   ],
   "eleccion": {
@@ -4424,7 +5612,21 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "des"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Misty Step",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:human-mark-of-sentinel-erlw",
@@ -4455,10 +5657,20 @@
    {
     "objetivo": "nota",
     "texto": "Aprende 1 idioma a elegir"
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Shield. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Shield",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -4493,13 +5705,29 @@
     "texto": "Aprende 1 idioma a elegir"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Hunter'S Mark, Locate Object. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Hunter's Mark",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "Locate Object",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4522,10 +5750,6 @@
    {
     "objetivo": "nota",
     "texto": "Aprende 1 idioma a elegir"
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Una dote a elegir: añádela desde el compendio"
    }
   ],
   "eleccion": {
@@ -4539,7 +5763,8 @@
    ],
    "puntos": 2
   },
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "dote": {}
  },
  {
   "id": "raza:kalashtar-erlw",
@@ -4642,10 +5867,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -4653,6 +5874,32 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo",
+        "Druida",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -4756,13 +6003,33 @@
   "tamano": "pequeño",
   "modificadores": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -5118,10 +6385,6 @@
     "texto": "frío"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Ray Of Frost, Ice Knife, Flame Blade. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -5129,6 +6392,34 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Ray Of Frost",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Ice Knife",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Flame Blade",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5517,7 +6808,7 @@
   "wiki": "https://5e.tools/races.html#tiefling_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/razas/tiefling.webp",
   "iconoArchivo": "razas/tiefling.webp",
   "velocidad": 30,
@@ -5538,17 +6829,36 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Hellish Rebuke#2, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Legado infernal: Thaumaturgy; Hellish Rebuke a nivel 3 y Darkness a nivel 5, una vez por descanso largo (CAR)"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Hellish Rebuke",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5573,10 +6883,6 @@
     "texto": "veneno"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Poison Spray, Ray Of Sickness, Hold Person. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 120,
     "fijar": true
@@ -5584,10 +6890,39 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Presencia de otro mundo: Thaumaturgy, con la característica de lanzamiento elegida (INT, SAB o CAR)"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Poison Spray",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Ray Of Sickness",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Hold Person",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5622,13 +6957,36 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Hellish Rebuke#2, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Hellish Rebuke",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5663,13 +7021,36 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Ray Of Sickness#2, Crown Of Madness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Ray Of Sickness",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Crown Of Madness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5694,10 +7075,6 @@
     "texto": "necrótico"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Chill Touch, False Life, Ray Of Enfeeblement. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -5705,10 +7082,39 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Presencia de otro mundo: Thaumaturgy, con la característica de lanzamiento elegida (INT, SAB o CAR)"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Chill Touch",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "False Life",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Ray Of Enfeeblement",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5748,13 +7154,35 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Disguise Self, Detect Thoughts. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Disguise Self",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Detect Thoughts",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5794,13 +7222,36 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Friends, Charm Person#2, Suggestion. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Friends",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Charm Person",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Suggestion",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5840,13 +7291,35 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Minor Illusion, Disguise Self, Invisibility. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Minor Illusion",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Disguise Self",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Invisibility",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5871,10 +7344,6 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Fire Bolt, Hellish Rebuke, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -5882,10 +7351,39 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Presencia de otro mundo: Thaumaturgy, con la característica de lanzamiento elegida (INT, SAB o CAR)"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Fire Bolt",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Hellish Rebuke",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5925,13 +7423,36 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Ray Of Frost, Armor Of Agathys#2, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Ray Of Frost",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Armor Of Agathys",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5966,13 +7487,35 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Hand, Tenser'S Floating Disk, Arcane Lock. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Tenser's Floating Disk",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Arcane Lock",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -6007,13 +7550,36 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Hand, Burning Hands#2, Flame Blade. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Burning Hands",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Flame Blade",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -6048,10 +7614,6 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Vicious Mockery, Charm Person#2, Enthrall. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -6063,7 +7625,34 @@
     "car"
    ],
    "puntos": 2
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Vicious Mockery",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Charm Person",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Enthrall",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:tiefling-variant-hellfire-scag",
@@ -6096,10 +7685,6 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Burning Hands#2, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -6111,7 +7696,34 @@
     "car"
    ],
    "puntos": 2
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Burning Hands",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:tiefling-variant-infernal-legacy-scag",
@@ -6144,10 +7756,6 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Hellish Rebuke, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -6159,7 +7767,33 @@
     "car"
    ],
    "puntos": 2
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Hellish Rebuke",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:tiefling-variant-winged-scag",
@@ -6192,10 +7826,6 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Hellish Rebuke#2, Darkness. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -6212,7 +7842,34 @@
     "car"
    ],
    "puntos": 2
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Hellish Rebuke",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Darkness",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "raza:zariel-tiefling",
@@ -6250,13 +7907,36 @@
     "texto": "fuego"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thaumaturgy, Searing Smite#2, Branding Smite. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Searing Smite",
+      "aNivel": 2,
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Branding Smite",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -6298,10 +7978,6 @@
     "texto": "frío"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Fog Cloud, Gust Of Wind, Water Walk. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -6310,6 +7986,35 @@
     "objetivo": "vel:nadar",
     "valor": 30,
     "fijar": true
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Fog Cloud",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Gust Of Wind",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Water Walk",
+      "desde": 5,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -6473,10 +8178,6 @@
     "texto": "veneno"
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Poison Spray, Animal Friendship, Suggestion. Añádelos desde el compendio"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -6484,6 +8185,33 @@
    {
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
+   }
+  ],
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Poison Spray",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Animal Friendship",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "Suggestion",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  }

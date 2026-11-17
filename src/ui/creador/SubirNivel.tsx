@@ -95,7 +95,7 @@ export function SubirNivel({ p, onCerrar, onAviso }: { p: Personaje; onCerrar: (
                     <ul className="sn-rasgos">{[...g.rasgos, ...g.rasgosSubclase].map((r) => <li key={r.nombre}><b>{r.nombre}</b> <span>{r.descripcion.slice(0, 220)}{r.descripcion.length > 220 ? '…' : ''}</span></li>)}</ul>
                   </Bloque>
                 )}
-                <DecisionesDeNivel cat={cat} g={g} d={d} onCambio={(x) => { setError(null); setD(x); }} />
+                <DecisionesDeNivel cat={cat} g={g} d={d} antes={p} onCambio={(x) => { setError(null); setD(x); }} />
                 {g.conjuros && (
                   <ElegirConjuros
                     cat={cat} clase={elegida.clase.nombre} gc={g.conjuros} valor={d.conjuros}

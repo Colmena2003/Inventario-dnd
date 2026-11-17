@@ -43,10 +43,42 @@
     "objetivo": "car:con",
     "valor": 1,
     "hasta": 20
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "con"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "corto",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -62,10 +94,41 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "con"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "corto",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -131,12 +194,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Shield, Lesser Restoration, Protection From Energy, Banishment, Mass Cure Wounds. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -144,7 +202,38 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Shield",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Lesser Restoration",
+      "desde": 3,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Protection From Energy",
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Banishment",
+      "desde": 7,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Mass Cure Wounds",
+      "desde": 9,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:actor",
@@ -195,10 +284,31 @@
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Initiate of high sorcery (nuitari)",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        2
+       ],
+       "escuelas": [
+        "Encantamiento",
+        "Nigromancia"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -213,10 +323,31 @@
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Initiate of high sorcery (lunitari)",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        2
+       ],
+       "escuelas": [
+        "Ilusión",
+        "Transmutación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -231,10 +362,31 @@
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Initiate of high sorcery (solinari)",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        2
+       ],
+       "escuelas": [
+        "Abjuración",
+        "Adivinación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -312,10 +464,21 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Minor Illusion. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Minor Illusion",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -330,10 +493,21 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Vicious Mockery. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Vicious Mockery",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -348,10 +522,21 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Friends. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Friends",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -366,10 +551,21 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Guidance. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Guidance",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -384,10 +580,21 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Fire Bolt. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Fire Bolt",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -402,10 +609,21 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Resistance. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Resistance",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -420,10 +638,33 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo",
+        "Mago"
+       ],
+       "escuelas": [
+        "Nigromancia"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -439,10 +680,29 @@
   "automatizacion": "parcial",
   "prerrequisito": "Rasgo Estilo de combate",
   "tipoDote": "Estilo de combate",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -479,10 +739,42 @@
    {
     "objetivo": "nota",
     "texto": "Competencia con 1 herramienta a elegir"
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Artífice"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Artífice"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -562,10 +854,27 @@
   "automatizacion": "completa",
   "prerrequisito": "When Gaining the Level 2 Paladin \"Fighting Style\" Feature",
   "tipoDote": "Estilo de combate",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -1067,12 +1376,7 @@
   "prerrequisito": "Nivel 19, Poder lanzar conjuros",
   "tipoDote": "Don épico",
   "repetible": true,
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir (elige la lista: Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation). Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -1081,7 +1385,313 @@
    ],
    "puntos": 1,
    "hasta": 30
-  }
+  },
+  "conjuros": [
+   {
+    "lista": "Abjuration",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Abjuración"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "escuelas": [
+        "Abjuración"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Conjuration",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Conjuración"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "escuelas": [
+        "Conjuración"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Divination",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Adivinación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "escuelas": [
+        "Adivinación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Enchantment",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Encantamiento"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "escuelas": [
+        "Encantamiento"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Evocation",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Evocación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "escuelas": [
+        "Evocación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Illusion",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Ilusión"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "escuelas": [
+        "Ilusión"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Necromancy",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Nigromancia"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "escuelas": [
+        "Nigromancia"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Transmutation",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Transmutación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "escuelas": [
+        "Transmutación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:boon-of-misty-escape-2024-abh",
@@ -1095,12 +1705,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 19",
   "tipoDote": "Don épico",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Gaseous Form. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -1109,7 +1714,19 @@
    ],
    "puntos": 1,
    "hasta": 30
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Gaseous Form",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:boon-of-poison-mastery-2024-frhof",
@@ -1180,12 +1797,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 19",
   "tipoDote": "Don épico",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Otto'S Irresistible Dance. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -1194,7 +1806,18 @@
    ],
    "puntos": 1,
    "hasta": 30
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Otto's Irresistible Dance",
+      "desde": 1,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:boon-of-siberys-2024-efa",
@@ -1208,12 +1831,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 19, Campaña de Eberron",
   "tipoDote": "Don épico",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Animal Shapes (elige la lista: Mark of Handling, Mark of Storm, Mark of Making, Mark of Hospitality, Mark of Warding, Mark of Sentinel, Mark of Passage, Mark of Shadow, Mark of Healing, Mark of Scribing, Mark of Finding, Mark of Detection, Sorcerer Spell). Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "fue",
@@ -1225,7 +1843,232 @@
    ],
    "puntos": 1,
    "hasta": 30
-  }
+  },
+  "conjuros": [
+   {
+    "lista": "Mark of Handling",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Animal Shapes",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Storm",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Control Weather",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Making",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Demiplane",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Hospitality",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Heroes' Feast",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Warding",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Maze",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Sentinel",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mind Blank",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Passage",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Plane Shift",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Shadow",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Project Image",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Healing",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Regenerate",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Scribing",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Symbol",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Finding",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Teleport",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Mark of Detection",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "True Seeing",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Sorcerer Spell",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:boon-of-skill-2024",
@@ -1614,10 +2457,16 @@
   "libro": "The Book of Many Things",
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Prestidigitation. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Prestidigitation",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -1720,10 +2569,22 @@
   "libro": "Lorwyn: First Light",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Faerie Fire. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Faerie Fire",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -1739,12 +2600,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Fog Cloud. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -1752,7 +2608,19 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Fog Cloud",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:cohort-of-chaos-sato",
@@ -1790,12 +2658,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Ray Of Frost (elige la lista: ). Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -1803,7 +2666,45 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Ray Of Frost",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:conjuration-adept-2024-au",
@@ -1817,12 +2718,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Entangle, Misty Step, Conjure Animals, Dimension Door, Conjure Elemental. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -1830,7 +2726,38 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Entangle",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Misty Step",
+      "desde": 3,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Conjure Animals",
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Dimension Door",
+      "desde": 7,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Conjure Elemental",
+      "desde": 9,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:crafter-2024",
@@ -2039,12 +2966,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Detect Evil And Good, Mind Spike, Clairvoyance, Divination, Scrying. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -2052,7 +2974,38 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Detect Evil And Good",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Mind Spike",
+      "desde": 3,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Clairvoyance",
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Divination",
+      "desde": 7,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Scrying",
+      "desde": 9,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:divinely-favored-dsotdq",
@@ -2065,10 +3018,136 @@
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Campaña de Dragonlance",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Augury, 2 a elegir (elige la lista: Evil, Good, Neutral). Añádelos desde el compendio"
+    "lista": "Evil",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Augury",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Brujo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Good",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Augury",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Neutral",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Augury",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2151,10 +3230,31 @@
   "libro": "Xanathar's Guide to Everything",
   "automatizacion": "completa",
   "prerrequisito": "Elf (drow)",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Detect Magic, Levitate, Dispel Magic. Añádelos desde el compendio"
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Detect Magic",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "Levitate",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Dispel Magic",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2170,10 +3270,27 @@
   "automatizacion": "completa",
   "prerrequisito": "When Gaining the Level 2 Ranger \"Fighting Style\" Feature",
   "tipoDote": "Estilo de combate",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -2478,10 +3595,21 @@
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Speak With Animals. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Speak With Animals",
+      "desde": 1,
+      "uso": "preparado"
+     }
+    ]
    }
   ]
  },
@@ -2497,12 +3625,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Dissonant Whispers, Enthrall, Hold Person, Dominate Beast, Modify Memory. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -2510,7 +3633,38 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Dissonant Whispers",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Enthrall",
+      "desde": 3,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Hold Person",
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Dominate Beast",
+      "desde": 7,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Modify Memory",
+      "desde": 9,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:enclave-magic-2024-frhof",
@@ -2524,12 +3678,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Emerald enclave fledgling",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Beast Sense. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -2537,7 +3686,24 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Beast Sense",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:evocation-adept-2024-au",
@@ -2551,12 +3717,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Chromatic Orb, Shatter, Fireball, Vitriolic Sphere, Wall Of Force. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -2564,7 +3725,38 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Chromatic Orb",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Shatter",
+      "desde": 3,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Fireball",
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Vitriolic Sphere",
+      "desde": 7,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Wall Of Force",
+      "desde": 9,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:fade-away-xge",
@@ -2618,10 +3810,22 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Find Familiar. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Find Familiar",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2636,19 +3840,29 @@
   "libro": "Xanathar's Guide to Everything",
   "automatizacion": "parcial",
   "prerrequisito": "Elf (high)",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Misty Step. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Misty Step",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:fey-touched-tce",
@@ -2660,12 +3874,7 @@
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
   "automatizacion": "completa",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Misty Step, 1 a elegir. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -2673,7 +3882,35 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Misty Step",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Encantamiento",
+        "Adivinación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:fey-touched-2024",
@@ -2687,12 +3924,7 @@
   "automatizacion": "completa",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Misty Step, 1 a elegir. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -2700,7 +3932,35 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Misty Step",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Encantamiento",
+        "Adivinación"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:fighting-initiate-tce",
@@ -2773,10 +4033,27 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Message, Augury. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Message",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Augury",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -2844,10 +4121,22 @@
   "fuente": "FTD",
   "libro": "Fizban's Treasury of Dragons",
   "automatizacion": "parcial",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Cure Wounds. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Cure Wounds",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -3484,12 +4773,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Silent Image, Phantasmal Force, Major Image, Hallucinatory Terrain, Seeming. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -3497,7 +4781,38 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Silent Image",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Phantasmal Force",
+      "desde": 3,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Major Image",
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Hallucinatory Terrain",
+      "desde": 7,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Seeming",
+      "desde": 9,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:infernal-constitution-xge",
@@ -3537,10 +4852,121 @@
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 1 de hechicero, Campaña de Dragonlance; o Nivel 1 de mago, Campaña de Dragonlance; o Trasfondo Mage of High Sorcery, Campaña de Dragonlance",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir (elige la lista: Nuitari, Lunitari, Solinari). Añádelos desde el compendio"
+    "lista": "Nuitari",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [],
+       "de": [
+        "Dissonant Whispers",
+        "False Life",
+        "Hex",
+        "Ray Of Sickness"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Lunitari",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [],
+       "de": [
+        "Color Spray",
+        "Disguise Self",
+        "Feather Fall",
+        "Longstrider"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Solinari",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [],
+       "de": [
+        "Comprehend Languages",
+        "Detect Evil And Good",
+        "Protection From Evil And Good",
+        "Shield"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -3743,12 +5169,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Light (elige la lista: Light, Cleric Cantrip). Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -3756,7 +5177,37 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "lista": "Light",
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "Cleric Cantrip",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:lightly-armoured",
@@ -3842,10 +5293,21 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Hand. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -3995,12 +5457,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Magic initiate",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir (elige la lista: Cleric Spells, Druid Spells, Wizard Spells). Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -4008,7 +5465,111 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "lista": "Cleric Spells",
+    "car": "heredada",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        2
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Druid Spells",
+    "car": "heredada",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        2
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Wizard Spells",
+    "car": "heredada",
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        2
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:magic-initiate-wizard",
@@ -4020,10 +5581,217 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "parcial",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 3 a elegir (elige la lista: Bard Spells, Cleric Spells, Druid Spells, Sorcerer Spells, Warlock Spells, Wizard Spells). Añádelos desde el compendio"
+    "lista": "Bard Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Bardo"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Bardo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Cleric Spells",
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Druid Spells",
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Sorcerer Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Warlock Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Brujo"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Brujo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Wizard Spells",
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4039,10 +5807,118 @@
   "automatizacion": "parcial",
   "tipoDote": "Origen",
   "repetible": true,
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 3 a elegir (elige la lista: Cleric Spells, Druid Spells, Wizard Spells). Añádelos desde el compendio"
+    "lista": "Cleric Spells",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Druid Spells",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Wizard Spells",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4058,10 +5934,28 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: See Invisibility, Detect Magic. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Detect Magic",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "See Invisibility",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4077,10 +5971,28 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Locate Object, Hunter'S Mark. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Hunter's Mark",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Locate Object",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4096,10 +6008,28 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Animal Friendship, Speak With Animals. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Animal Friendship",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Speak With Animals",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4115,10 +6045,28 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Lesser Restoration, Cure Wounds. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Cure Wounds",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Lesser Restoration",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4134,10 +6082,34 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Calm Emotions, Purify Food And Drink, Unseen Servant. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Purify Food And Drink",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Unseen Servant",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Calm Emotions",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4153,10 +6125,27 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mending, Magic Weapon. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mending",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Magic Weapon",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4172,10 +6161,22 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Misty Step. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Misty Step",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4191,10 +6192,33 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Message, Magic Mouth, Comprehend Languages. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Message",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Comprehend Languages",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Magic Mouth",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4210,10 +6234,22 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Shield. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Shield",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4229,10 +6265,27 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Minor Illusion, Invisibility. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Minor Illusion",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Invisibility",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4252,10 +6305,28 @@
    {
     "objetivo": "resistencia",
     "texto": "relámpago"
-   },
+   }
+  ],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Thunderclap, Gust Of Wind. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thunderclap",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Gust Of Wind",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4271,10 +6342,34 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Eberron",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Arcane Lock, Alarm, Mage Armor. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Alarm",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Mage Armor",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Arcane Lock",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -4552,12 +6647,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Inflict Wounds, Ray Of Enfeeblement, Vampiric Touch, Blight, Raise Dead. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -4565,7 +6655,38 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Inflict Wounds",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Ray Of Enfeeblement",
+      "desde": 3,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Vampiric Touch",
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Blight",
+      "desde": 7,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Raise Dead",
+      "desde": 9,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:observant",
@@ -4704,12 +6825,7 @@
   "libro": "Sigil and the Outlands",
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Scion of the outer planes (the outlands)",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Misty Step, Tongues. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "fue",
@@ -4720,7 +6836,25 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Misty Step",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Tongues",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:piercer-tce",
@@ -5135,10 +7269,145 @@
   "libro": "Player's Handbook (2014)",
   "automatizacion": "parcial",
   "prerrequisito": "INT 13 o SAB 13",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 2 a elegir (elige la lista: Bard Spells, Cleric Spells, Druid Spells, Sorcerer Spells, Warlock Spells, Wizard Spells). Añádelos desde el compendio"
+    "lista": "Bard Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Bardo"
+       ],
+       "ritual": true,
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Cleric Spells",
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "ritual": true,
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Druid Spells",
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "ritual": true,
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Sorcerer Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "ritual": true,
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Warlock Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Brujo"
+       ],
+       "ritual": true,
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Wizard Spells",
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "ritual": true,
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5154,12 +7423,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, INT 13; o Nivel 4, SAB 13; o Nivel 4, CAR 13",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: 6 a elegir. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -5167,7 +7431,68 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "ritual": true,
+       "cuantos": 2
+      },
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "ritual": true,
+       "cuantos": 1
+      },
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "ritual": true,
+       "cuantos": 1
+      },
+      "desde": 9,
+      "uso": "preparado"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "ritual": true,
+       "cuantos": 1
+      },
+      "desde": 13,
+      "uso": "preparado"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "ritual": true,
+       "cuantos": 1
+      },
+      "desde": 17,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:rune-shaper-bgg",
@@ -5180,10 +7505,95 @@
   "libro": "Bigby Presents: Glory of the Giants",
   "automatizacion": "parcial",
   "prerrequisito": "Poder lanzar conjuros; o Trasfondo Rune Carver",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Comprehend Languages, Fog Cloud, Inflict Wounds, Chromatic Orb, Disguise Self, Burning Hands, Speak With Animals, Armor Of Agathys, Goodberry, Longstrider, Command, Entangle, Sanctuary, Thunderwave. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Comprehend Languages",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Fog Cloud",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Inflict Wounds",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Chromatic Orb",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Disguise Self",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Burning Hands",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Speak With Animals",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Armor Of Agathys",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Goodberry",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Longstrider",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Command",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Entangle",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Sanctuary",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Thunderwave",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5237,10 +7647,83 @@
    {
     "objetivo": "nota",
     "texto": "Resistencia a un daño a elegir: veneno, necrótico, radiante, fuerza, psíquico"
+   }
+  ],
+  "conjuros": [
+   {
+    "lista": "Chaotic Outer Plane",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Minor Illusion",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    },
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Minor Illusion (elige la lista: Chaotic Outer Plane, Evil Outer Plane, Good Outer Plane, Lawful Outer Plane, The Outlands). Añádelos desde el compendio"
+    "lista": "Evil Outer Plane",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Chill Touch",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "Good Outer Plane",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Sacred Flame",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "Lawful Outer Plane",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Guidance",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "The Outlands",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -5277,10 +7760,22 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Alter Self. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Alter Self",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5332,12 +7827,7 @@
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
   "automatizacion": "completa",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Invisibility, 1 a elegir. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -5345,7 +7835,35 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Invisibility",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Ilusión",
+        "Nigromancia"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:shadow-touched-2024",
@@ -5359,12 +7877,7 @@
   "automatizacion": "completa",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Invisibility, 1 a elegir. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -5372,7 +7885,35 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Invisibility",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Ilusión",
+        "Nigromancia"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:shadowmoor-hexer-2024-lfl",
@@ -5385,10 +7926,22 @@
   "libro": "Lorwyn: First Light",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Hex. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Hex",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5773,10 +8326,139 @@
   "libro": "Player's Handbook (2014)",
   "automatizacion": "parcial",
   "prerrequisito": "Poder lanzar conjuros",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: 1 a elegir (elige la lista: Bard Spells, Cleric Spells, Druid Spells, Sorcerer Spells, Warlock Spells, Wizard Spells). Añádelos desde el compendio"
+    "lista": "Bard Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Bardo"
+       ],
+       "ataque": true,
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "Cleric Spells",
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Clérigo"
+       ],
+       "ataque": true,
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "Druid Spells",
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "ataque": true,
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "Sorcerer Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "ataque": true,
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "Warlock Spells",
+    "car": [
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Brujo"
+       ],
+       "ataque": true,
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   },
+   {
+    "lista": "Wizard Spells",
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Mago"
+       ],
+       "ataque": true,
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -5857,10 +8539,21 @@
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Sacred Flame. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Sacred Flame",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -5942,10 +8635,532 @@
   "fuente": "SCC",
   "libro": "Strixhaven: A Curriculum of Chaos",
   "automatizacion": "parcial",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Light, Sacred Flame, 1 a elegir (elige la lista: Lorehold 1, Lorehold 2, Lorehold 3, Prismari 1, Prismari 2, Prismari 3, Quandrix 1, Quandrix 2, Quandrix 3, Silverquill 1, Silverquill 2, Silverquill 3, Witherbloom 1, Witherbloom 2, Witherbloom 3). Añádelos desde el compendio"
+    "lista": "Lorehold 1",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Sacred Flame",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Clérigo",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Lorehold 2",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Light",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Clérigo",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Lorehold 3",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Sacred Flame",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Clérigo",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Prismari 1",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Fire Bolt",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Prestidigitation",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Bardo",
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Prismari 2",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Fire Bolt",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Ray Of Frost",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Bardo",
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Prismari 3",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Prestidigitation",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Ray Of Frost",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Bardo",
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Quandrix 1",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Guidance",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Quandrix 2",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Quandrix 3",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Guidance",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Silverquill 1",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Sacred Flame",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Bardo",
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Silverquill 2",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Sacred Flame",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Vicious Mockery",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Bardo",
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Silverquill 3",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Thaumaturgy",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Vicious Mockery",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Bardo",
+        "Clérigo"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Witherbloom 1",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Chill Touch",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Witherbloom 2",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Chill Touch",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Spare The Dying",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   },
+   {
+    "lista": "Witherbloom 3",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Druidcraft",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Spare The Dying",
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "clases": [
+        "Druida",
+        "Mago"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -5960,10 +9175,16 @@
   "libro": "Strixhaven: A Curriculum of Chaos",
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Strixhaven initiate",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Find Familiar. Añádelos desde el compendio"
+    "conjuros": [
+     {
+      "nombre": "Find Familiar",
+      "desde": 1,
+      "uso": "ritual"
+     }
+    ]
    }
   ]
  },
@@ -5991,10 +9212,37 @@
   "libro": "Mordenkainen's Tome of Foes",
   "automatizacion": "parcial",
   "prerrequisito": "Gnome (deep)",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Nondetection, Blindness/Deafness, Blur, Disguise Self. Añádelos desde el compendio"
+    "car": [
+     "int"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Nondetection",
+      "desde": 1,
+      "uso": "voluntad"
+     },
+     {
+      "nombre": "Blindness/Deafness",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Blur",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Disguise Self",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -6065,12 +9313,7 @@
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
   "automatizacion": "parcial",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Hand. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -6078,7 +9321,19 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:telekinetic-2024",
@@ -6092,12 +9347,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Mage Hand. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -6105,7 +9355,19 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Mage Hand",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:telepathic-tce",
@@ -6117,12 +9379,7 @@
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
   "automatizacion": "parcial",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Detect Thoughts. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -6130,7 +9387,20 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Detect Thoughts",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:telepathic-2024",
@@ -6144,12 +9414,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Detect Thoughts. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -6157,7 +9422,20 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Detect Thoughts",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:thrown-weapon-fighting-2024",
@@ -6203,10 +9481,21 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Chill Touch. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Chill Touch",
+      "desde": 1,
+      "uso": "conocido"
+     }
+    ]
    }
   ]
  },
@@ -6257,12 +9546,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Jump, Spider Climb, Slow, Polymorph, Animate Objects. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -6270,7 +9554,38 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Jump",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Spider Climb",
+      "desde": 3,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Slow",
+      "desde": 5,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Polymorph",
+      "desde": 7,
+      "uso": "preparado"
+     },
+     {
+      "nombre": "Animate Objects",
+      "desde": 9,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:transmuted-anatomy-2024-au",
@@ -6297,12 +9612,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Charm Person. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -6310,7 +9620,18 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Charm Person",
+      "desde": 1,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:two-weapon-fighting-2024",
@@ -6388,12 +9709,7 @@
   "automatizacion": "completa",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Spider Climb, 1 a elegir. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "int",
@@ -6401,7 +9717,32 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "conjuros": [
+     {
+      "nombre": "Spider Climb",
+      "desde": 1,
+      "uso": "preparado"
+     },
+     {
+      "elige": {
+       "niveles": [
+        1
+       ],
+       "escuelas": [
+        "Encantamiento",
+        "Ilusión"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "preparado"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:vampire-s-plaything-2024-abh",
@@ -6502,12 +9843,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Familiar friend",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Conjuros: Battle Familiar. Añádelos desde el compendio"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "fue",
@@ -6518,7 +9854,20 @@
     "car"
    ],
    "puntos": 1
-  }
+  },
+  "conjuros": [
+   {
+    "car": "heredada",
+    "conjuros": [
+     {
+      "nombre": "Battle Familiar",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "dote:watchers-2024-rhw",
@@ -6532,10 +9881,28 @@
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
   "tipoDote": "Dracomarca",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Beast Sense, Speak With Animals. Añádelos desde el compendio"
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "nombre": "Beast Sense",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Speak With Animals",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },
@@ -6595,10 +9962,39 @@
   "libro": "Xanathar's Guide to Everything",
   "automatizacion": "completa",
   "prerrequisito": "Elf (wood)",
-  "modificadores": [
+  "modificadores": [],
+  "conjuros": [
    {
-    "objetivo": "nota",
-    "texto": "Conjuros: Longstrider, Pass Without Trace, 1 a elegir. Añádelos desde el compendio"
+    "car": [
+     "sab"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        0
+       ],
+       "clases": [
+        "Druida"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "conocido"
+     },
+     {
+      "nombre": "Longstrider",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Pass Without Trace",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1
+     }
+    ]
    }
   ]
  },

@@ -74,6 +74,47 @@ export function curadaDraconido2024(r: Con): CuradaRaza {
   };
 }
 
+/** El daño de cada color de dragón (los cromáticos, metálicos y gemas de Fizban). */
+const DANO_COLOR: Record<string, [string, string]> = {
+  Black: ['acid', 'ácido'], Blue: ['lightning', 'relámpago'], Brass: ['fire', 'fuego'], Bronze: ['lightning', 'relámpago'], Copper: ['acid', 'ácido'],
+  Gold: ['fire', 'fuego'], Green: ['poison', 'veneno'], Red: ['fire', 'fuego'], Silver: ['cold', 'frío'], White: ['cold', 'frío'],
+  Amethyst: ['force', 'fuerza'], Crystal: ['radiant', 'radiante'], Emerald: ['psychic', 'psíquico'], Sapphire: ['thunder', 'trueno'], Topaz: ['necrotic', 'necrótico'],
+};
+
+/** El color de un dracónido por su nombre: «Dragonborn (Chromatic (Black))» → Black. */
+const colorDe = (nombre: string) => /^Dragonborn \((?:\w+ \()?(\w+)\)+$/.exec(nombre)?.[1];
+
+/**
+ * Los dracónidos de Fizban vienen ya por color, pero 5etools les deja la resistencia «a elegir»: el color la fija.
+ * Así la resistencia y el daño del aliento salen solos.
+ */
+export function conColorDraconido(r: Con): Con {
+  const dano = DANO_COLOR[colorDe(r.name) ?? ''];
+  if (!dano || !r.name.startsWith('Dragonborn (') || r.source !== 'FTD') return r;
+  return { ...r, resist: [dano[0]] };
+}
+
+/** El aliento de los dracónidos de Fizban (cromático, metálico, gema): como el de 2024, con su rasgo de nivel 5. */
+export function curadaDraconidoFtd(r: Con): CuradaRaza | undefined {
+  const color = colorDe(r.name);
+  const tipo = DANO_COLOR[color ?? ''];
+  if (!tipo || r.source !== 'FTD') return undefined;
+  const linaje = /Chromatic/.test(r.name) ? 'Chromatic' : /Metallic/.test(r.name) ? 'Metallic' : 'Gem';
+  const nivel5: Record<string, string> = {
+    Chromatic: `Protección cromática (nivel 5): como acción, inmunidad a ${tipo[1]} durante 1 minuto, una vez por descanso largo`,
+    Metallic: 'Aliento metálico (nivel 5): un segundo aliento en cono de 15 pies (enervante o repulsor), una vez por descanso largo',
+    Gem: 'Vuelo de gema (nivel 5): como acción adicional, vuelo igual a tu velocidad durante 1 minuto, una vez por descanso largo',
+  };
+  return {
+    usosMax: 2, recarga: 'Descanso largo', mecanica: 'tirada', tiradas: [dano('1d10', tipo[1])], parcial: true,
+    modificadores: [
+      nota('Arma de aliento (en lugar de un ataque): cono de 15 pies o línea de 5 × 30, salvación de DES con CD 8 + CON + competencia; mitad si la supera. 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17. Usos: tu bonificador por competencia'),
+      nota(nivel5[linaje]),
+      ...(linaje === 'Gem' ? [nota('Mente psiónica: telepatía a 30 pies')] : []),
+    ],
+  };
+}
+
 export const RAZAS_CURADAS: Record<string, CuradaRaza> = {
   'Dwarf*@2014': { modificadores: [vent('salvaciones contra veneno'), nota('Afinidad con la piedra: competencia doble en Historia sobre el origen de obras de piedra')], parcial: true },
   'Dwarf (Hill)@2014': { modificadores: [{ objetivo: 'pvNivel', valor: 1 }, vent('salvaciones contra veneno'), nota('Afinidad con la piedra: competencia doble en Historia sobre el origen de obras de piedra')], parcial: true },
@@ -90,15 +131,12 @@ export const RAZAS_CURADAS: Record<string, CuradaRaza> = {
     modificadores: [nota('Aguante incansable: a 0 PV, se queda con 1 en su lugar (una vez por descanso largo)'), nota('Arranque de adrenalina: Correr como acción adicional y PV temporales iguales a su competencia (usos: su bonificador por competencia por descanso corto)')],
   },
   'Half-Elf@2014': { modificadores: [vent('salvaciones contra quedar hechizado'), nota('La magia no puede dormirle')], parcial: true },
-  'Human (Variant)@2014': { modificadores: [nota('Una dote a elegir: añádela desde el compendio')], parcial: true },
-  'Human@2024': { modificadores: [nota('Ingenioso: gana Inspiración heroica al terminar un descanso largo'), nota('Versátil: una dote de origen a elegir; añádela desde el compendio')], parcial: true },
-  'Tiefling@2014': { modificadores: [nota('Legado infernal: Thaumaturgy; Hellish Rebuke a nivel 3 y Darkness a nivel 5, una vez por descanso largo (CAR)')], parcial: true },
-  'Tiefling*@2024': { modificadores: [nota('Presencia de otro mundo: Thaumaturgy, con la característica de lanzamiento elegida (INT, SAB o CAR)')], parcial: true },
+  // La dote del humano y los conjuros de raza (tiefling, aasimar…) van estructurados: el creador los pide y los pone en la ficha
+  'Human@2024': { modificadores: [nota('Ingenioso: gana Inspiración heroica al terminar un descanso largo')], parcial: true },
   'Aasimar@2024': {
     usosMax: 1, recarga: 'Descanso largo', mecanica: 'tirada', tiradas: [{ tipo: 'curacion', formula: '2d4' }], parcial: true,
     modificadores: [
       nota('Manos sanadoras (acción mágica): cura tantos d4 como su bonificador por competencia, una vez por descanso largo'),
-      nota('Portador de luz: conoce Light (CAR)'),
       nota('Revelación celestial (nivel 3): como acción adicional, 1 minuto de alas, aura de luz o mirada aterradora, con daño extra igual a su competencia'),
     ],
   },

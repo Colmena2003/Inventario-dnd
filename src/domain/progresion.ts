@@ -4,6 +4,7 @@
 // Todo son funciones puras; los ids de los rasgos nuevos se dan desde fuera para que repetir el cambio no los duplique.
 
 import { rasgoDeEntrada, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type RasgoClase, type SubclaseCompendio } from './compendio';
+import { conjurosAlDia, faltaConjuros, rasgosDeConjuros } from './conjurosOtorgados';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { eleccionesTexto, expertoDe, motivoExperto, origenDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, textoSinOpciones } from './decisiones';
@@ -189,7 +190,13 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
   const falta: string[] = [];
   if (d.pv != null && !(Number.isInteger(d.pv) && d.pv >= 1 && d.pv <= g.pvDado)) falta.push(`El dado de golpe es un d${g.pvDado}`);
   if (g.eligeSubclase && !g.subclase) falta.push('Elige subclase');
-  if (g.mejora) { const m = motivoDote(cat, d.mejora); if (m) falta.push(m); }
+  // El nivel de personaje que tendrá: los conjuros de una dote se eligen para él
+  const nivelPj = (p ? nivelTotal(p) : 0) + 1;
+  const conjurosDeDote = (doteId: string | undefined, el: Eleccion | undefined) => {
+    const dote = cat.dotes.find((x) => x.id === doteId);
+    return dote ? faltaConjuros(dote, el, nivelPj, cat.conjuros) : [];
+  };
+  if (g.mejora) { const m = motivoDote(cat, d.mejora); if (m) falta.push(m); else falta.push(...conjurosDeDote(d.mejora?.doteId, d.mejora)); }
   if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto); if (m) falta.push(m); }
   const yaTiene = new Set((p?.habilidades ?? []).map((h) => h.nombre));
   for (const { eleccion, nuevas } of g.elecciones) {
@@ -202,7 +209,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
       if (pacto) { falta.push(`${o.nombre}: ${pacto.charAt(0).toLowerCase()}${pacto.slice(1)}`); continue; }
       const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
       if (yaTiene.has(o.nombre) && !ficha?.repetible) { falta.push(`${eleccion.nombre}: ya tiene ${o.nombre}`); continue; }
-      if (ficha) try { rasgoDeEntrada(ficha, 'x', o); } catch (err) { falta.push(`${o.nombre}: ${(err as Error).message}`); }
+      if (ficha) try { rasgoDeEntrada(ficha, 'x', o); falta.push(...faltaConjuros(ficha, o, nivelPj, cat.conjuros)); } catch (err) { falta.push(`${o.nombre}: ${(err as Error).message}`); }
     }
   }
   if (g.conjuros) {
@@ -253,7 +260,12 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   // El rasgo «Expertise» no se añade como texto: a la ficha llega lo elegido, con sus pericias
   const nuevos: HabilidadPj[] = g.rasgos.filter((r) => !yaTiene.has(idRasgoClase(clase, r.nombre)) && !(g.experto && r.nombre === 'Expertise')).map((r) => rasgoDeClase(clase, r, ids()));
   if (g.experto) nuevos.push(rasgoExperto(clase, nivel, d.experto ?? [], ids()));
-  if (g.mejora) nuevos.push(rasgoDeEntrada(cat.dotes.find((x) => x.id === d.mejora!.doteId)!, ids(), d.mejora));
+  // Una dote u opción de clase con conjuros (Iniciado en la magia, Armor of Shadows, Blessed Warrior…) los pone en la ficha con lo elegido
+  const conDote = (dote: EntradaDote | EntradaOpcion, el: Eleccion | undefined): HabilidadPj[] => {
+    const rasgo = rasgoDeEntrada(dote, ids(), el);
+    return [rasgo, ...rasgosDeConjuros(dote, el, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos])];
+  };
+  if (g.mejora) nuevos.push(...conDote(cat.dotes.find((x) => x.id === d.mejora!.doteId)!, d.mejora));
   for (const { eleccion, deSubclase } of g.elecciones) {
     for (const o of d.elecciones?.[eleccion.nombre] ?? []) {
       // Una elección de texto (espíritu totémico…): a la ficha va solo la opción elegida, con el rasgo que la origina
@@ -264,7 +276,11 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
         continue;
       }
       const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
-      if (ficha) { nuevos.push({ ...rasgoDeEntrada(ficha, ids(), o), tipo: deSubclase ? 'subclase' : ficha.categoria === 'dote' ? 'dote' : 'clase' }); continue; }
+      if (ficha) {
+        const [rasgo, ...conjuros] = conDote(ficha, o);
+        nuevos.push({ ...rasgo, tipo: deSubclase ? 'subclase' : ficha.categoria === 'dote' ? 'dote' : 'clase' }, ...conjuros);
+        continue;
+      }
       const texto = eleccion.opciones!.find((x) => x.nombre === o.nombre)!;
       nuevos.push({
         id: ids(), nombre: texto.nombre.slice(0, 80), tipo: deSubclase ? 'subclase' : 'clase', mecanica: 'texto', descripcion: texto.descripcion.slice(0, DESCRIPCION_MAX),
@@ -279,8 +295,10 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
     nuevos.push({ ...rasgoDeEntrada(x, ids()), ...(preparado && x.conjuro.nivel > 0 ? { preparado: true } : {}) });
   }
   p = { ...p, habilidades: [...(p.habilidades ?? []), ...nuevos] };
+  // Los conjuros de la raza y las dotes que se desbloquean con el nivel de personaje (el Suggestion del yuan-ti a nivel 3)
+  const alDia = (q: Personaje) => conjurosAlDia(q, [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids);
   // La subclase (la nueva o la que ya tenía) añade sus rasgos hasta el nivel de la clase
-  if (!g.subclase) return p;
+  if (!g.subclase) return alDia(p);
   p = conSubclase(p, i, g.subclase, ids);
   // Lo que continúa una elección anterior (el alma de la tormenta sigue a su entorno) se añade solo
   for (const regla of reglasDe(g.subclase).filter((r) => r.sigue && r.nivel <= nivel)) {
@@ -288,7 +306,7 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
     const sigue = rasgoQueSigue(p, g.subclase, regla, ids());
     if (sigue) p = { ...p, habilidades: [...(p.habilidades ?? []), sigue] };
   }
-  return sinMenus(p, g.subclase);
+  return alDia(sinMenus(p, g.subclase));
 }
 
 /** Las clases en las que ese personaje puede subir: las suyas del compendio y, como multiclase, las demás. */

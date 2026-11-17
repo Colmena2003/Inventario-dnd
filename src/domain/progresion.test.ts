@@ -137,12 +137,13 @@ describe('creador guiado', () => {
     expect(pendientes(e0, puntos, c14).caracteristicas).toEqual([]);
   });
 
+    const magoN = (nivel: number, desde: number, hasta: number) => c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === nivel).slice(desde, hasta).map((x) => x.id);
   it('maga elfa sabia 2024: reparto del trasfondo y conjuros preparados', () => {
     const trucos = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0).slice(0, 3).map((x) => x.id);
     const n1 = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1).slice(0, 4).map((x) => x.id);
     const b: Borrador = {
-      ...estandar(), edicion: '2024', nombre: 'Ilyra', claseId: 'clase:wizard-2024', razaId: 'raza:elf-high-elf-lineage-2024', raza: { habilidades: ['percepcion'] },
-      trasfondoId: 'trasfondo:sage-2024', trasfondo: { reparto: { int: 2, con: 1 } },
+      ...estandar(), edicion: '2024', nombre: 'Ilyra', claseId: 'clase:wizard-2024', razaId: 'raza:elf-high-elf-lineage-2024', raza: { habilidades: ['percepcion'], conjuros: { car: 'int', elegidos: { 0: [c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0)[5].id] } } },
+      trasfondoId: 'trasfondo:sage-2024', trasfondo: { reparto: { int: 2, con: 1 } }, doteOrigen: { conjuros: { car: 'int', elegidos: { 0: magoN(0, 6, 8), 1: magoN(1, 6, 7) } } },
       base: { fue: 8, des: 14, con: 13, int: 15, sab: 12, car: 10 },
       niveles: [{ habilidades: ['investigacion', 'medicina'], conjuros: [...trucos, ...n1] }], inicial: eleccionAuto(c24, 'clase:wizard-2024', 'trasfondo:sage-2024'),
     };
@@ -150,14 +151,20 @@ describe('creador guiado', () => {
     const p = { ...construirPersonaje(e0, b, c24, ids), id: 'pj-ilyra' };
     const e = { ...e0, personajes: [...e0.personajes, p] };
     expect(hoja(e, p).car.int.total).toBe(17);
-    expect(p.habilidades!.filter((h) => h.conjuro?.nivel === 1).every((h) => h.preparado)).toBe(true);
+    expect(p.habilidades!.filter((h) => h.conjuro?.nivel === 1 && !h.origen).every((h) => h.preparado)).toBe(true);
+    // El truco de elfo alto y el Iniciado en la magia del sabio: en la ficha, con su característica y sus usos
+    const iniciado = p.habilidades!.filter((h) => h.origen === 'dote:magic-initiate-2024');
+    expect(iniciado.map((h) => h.conjuro?.nivel)).toEqual([0, 0, 1]);
+    expect(iniciado.every((h) => h.conjuro?.caracteristica === 'int')).toBe(true);
+    expect(iniciado[2]).toMatchObject({ usosMax: 1, recarga: 'Descanso largo', conjuro: { innato: true } });
+    expect(p.habilidades!.filter((h) => h.origen === 'raza:elf-high-elf-lineage-2024').map((h) => h.conjuro?.nivel)).toEqual([0]);
     expect(pendientes(e0, { ...b, niveles: [{ ...b.niveles[0], conjuros: trucos }] }, c24).conjuros).toEqual(['Elige 4 conjuros']);
   });
 });
 
 describe('crear a nivel superior', () => {
   const lvl: Borrador = {
-    ...estandar(), edicion: '2024', nombre: 'Veteran', claseId: 'clase:fighter-2024', razaId: 'raza:human-2024', raza: { habilidades: ['perspicacia'] }, trasfondoId: 'trasfondo:soldier-2024',
+    ...estandar(), edicion: '2024', nombre: 'Veteran', claseId: 'clase:fighter-2024', razaId: 'raza:human-2024', raza: { habilidades: ['perspicacia'] }, doteRaza: { doteId: 'dote:alert-2024' }, trasfondoId: 'trasfondo:soldier-2024',
     trasfondo: { reparto: { fue: 2, con: 1 } }, nivel: 5, inicial: eleccionAuto(c24, 'clase:fighter-2024', 'trasfondo:soldier-2024'),
     niveles: [{ habilidades: ['percepcion', 'supervivencia'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }],
   };
@@ -267,7 +274,9 @@ describe('vista previa con los conjuros aún sin elegir', () => {
     const p = vistaPrevia(e0, b, c14);
     expect(p.clases[0].nivel).toBe(3);
     expect(p.habilidades!.some((h) => h.nombre === 'Pact of the Chain')).toBe(true);
-    expect(p.habilidades!.some((h) => h.conjuro)).toBe(false);
+    // Ningún conjuro de clase todavía; los que dan las invocaciones y el don del pacto sí llegan (Mage Armor a voluntad)
+    expect(p.habilidades!.some((h) => h.conjuro && !h.origen)).toBe(false);
+    expect(p.habilidades!.find((h) => h.nombre === 'Mage Armor')).toMatchObject({ origen: 'opcion:armor-of-shadows', conjuro: { innato: true } });
   });
 });
 

@@ -32,7 +32,8 @@ describe('reglas de texto de subclase', () => {
       expect(sub, r.sub).toBeTruthy();
       const rasgo = sub.rasgos.find((x) => x.nombre === r.rasgo && x.nivel === r.nivel)!;
       expect(rasgo, `${r.sub} ${r.rasgo}`).toBeTruthy();
-      for (const o of r.opciones) expect(textoDeOpcion(rasgo.descripcion, o), `${r.rasgo}: ${o}`).toBeTruthy();
+      // Las opciones escritas en la regla no salen del texto del rasgo
+      if (!r.fijas) for (const o of r.opciones) expect(textoDeOpcion(rasgo.descripcion, o), `${r.rasgo}: ${o}`).toBeTruthy();
     }
   });
 });
@@ -148,5 +149,43 @@ describe('integración con el borrador', () => {
     const elegido = { ...b, niveles: [b.niveles[0], {}, { subclaseId: 'subclase:barbarian-totem-warrior', elecciones: { 'Espíritu totémico': [{ nombre: 'Wolf' }] } }] };
     expect(pendientes(e0, elegido, c14).clase).toEqual([]);
     expect(vistaPrevia(e0, elegido, c14).habilidades!.map((h) => h.nombre)).toContain('Espíritu totémico: Wolf');
+  });
+});
+
+describe('elecciones dracónicas de subclase', () => {
+  it('linaje dracónico 2014: se elige el dragón a nivel 1 y la afinidad del nivel 6 lo sigue sola', () => {
+    const hech = clase('clase:sorcerer');
+    const sub = hech.subclases!.find((s) => s.id === 'subclase:sorcerer-draconic')!;
+    const g = gananciaDeNivel(hech, 1, nadie(), sub.id);
+    const el = g.elecciones.find((x) => x.eleccion.nombre === 'Antepasado dracónico')!;
+    expect(el.eleccion.opciones!.length).toBe(10);
+    expect(el.eleccion.opciones!.every((o) => o.color)).toBe(true);
+    const rojo = 'Dragón rojo (fuego)';
+    const trucos = c14.conjuros.filter((x) => x.clases.includes('Hechicero') && x.conjuro.nivel === 0).slice(0, 4).map((x) => x.id);
+    const n1 = c14.conjuros.filter((x) => x.clases.includes('Hechicero') && x.conjuro.nivel === 1).slice(0, 2).map((x) => x.id);
+    let p = aplicarNivel(nadie(), c14, hech, 1, { subclaseId: sub.id, habilidades: [], conjuros: [...trucos, ...n1], elecciones: { 'Antepasado dracónico': [{ nombre: rojo }] } }, ids);
+    expect(p.habilidades!.map((h) => h.nombre)).toContain(`Antepasado dracónico: ${rojo}`);
+    for (let lv = 2; lv <= 6; lv++) {
+      const gl = gananciaDeNivel(hech, lv, p);
+      const nuevos = gl.conjuros ? c14.conjuros.filter((x) => x.clases.includes('Hechicero') && x.conjuro.nivel <= gl.conjuros!.nivelMax && x.conjuro.nivel > 0 && !p.habilidades!.some((h) => h.compendioId === x.id)) : [];
+      const tr = gl.conjuros?.trucos ? c14.conjuros.filter((x) => x.clases.includes('Hechicero') && x.conjuro.nivel === 0 && !p.habilidades!.some((h) => h.compendioId === x.id)).slice(0, gl.conjuros.trucos) : [];
+      const extra = lv === 4 ? { mejora: { doteId: 'dote:ability-improvement', reparto: { car: 2 } } } : {};
+      const elecciones = Object.fromEntries(gl.elecciones.map((x) => [x.eleccion.nombre, x.eleccion.opciones!.slice(0, x.nuevas).map((o) => ({ nombre: o.nombre }))]));
+      p = aplicarNivel(p, c14, hech, lv, { ...extra, elecciones, conjuros: [...tr, ...nuevos.slice(0, gl.conjuros?.conjuros ?? 0)].map((x) => x.id) }, ids);
+    }
+    expect(p.habilidades!.map((h) => h.nombre)).toContain(`Afinidad elemental: ${rojo}`);
+  });
+
+  it('hechicería dracónica 2024: la afinidad elemental elegida da su resistencia', () => {
+    const hech = clase('clase:sorcerer-2024');
+    const sub = hech.subclases!.find((s) => s.id === 'subclase:sorcerer-draconic-2024')!;
+    const p5 = { ...nadie(), clases: [{ clase: hech.nombre, nivel: 5, subclase: sub.nombre, subclaseId: sub.id }] };
+    const g = gananciaDeNivel(hech, 6, p5);
+    const el = g.elecciones.find((x) => x.eleccion.nombre === 'Afinidad elemental')!;
+    expect(el.eleccion.opciones!.map((o) => o.nombre)).toEqual(['Ácido', 'Frío', 'Fuego', 'Relámpago', 'Veneno']);
+    expect(faltaEnNivel(c24, { ...g, conjuros: null }, {}, p5).join()).toMatch(/Afinidad elemental: elige 1/);
+    const p6 = aplicarNivel(p5, c24, hech, 6, { elecciones: { 'Afinidad elemental': [{ nombre: 'Frío' }] } }, ids, undefined, true);
+    const e = { ...e0, personajes: [...e0.personajes, p6] };
+    expect(hoja(e, p6).resistencias.map((r) => r.texto)).toContain('frío');
   });
 });
