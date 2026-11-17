@@ -3,16 +3,20 @@
 
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
-import { ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB } from '../../domain/catalogo';
-import type { Eleccion, EleccionCaracteristica, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo } from '../../domain/compendio';
+import { ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
+import type { Eleccion, EleccionCaracteristica, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
 import type { Borrador, Paso } from '../../domain/creador';
+import { conjuroPorNombre, tablasDeConjuros, type TablaConjuros } from '../../domain/conjurosSubclase';
 import { describirMod } from '../../domain/describir';
 import { edicionDe } from '../../domain/ediciones';
-import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
+import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, pactoQueFalta, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
 import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
 import type { Caracteristica, Habilidad, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { ValorPo } from '../Dinero';
+import { VentanaOpciones } from '../CompendioClases';
+import { UI } from '../iconos';
+import { Icono } from '../piezas';
 
 /** El compendio de la edición de la party, que se carga aparte al abrir el creador. */
 export function useCatalogo(): Catalogo | null {
@@ -265,7 +269,7 @@ export function lineaObjeto(o: EntradaObjeto): string {
   const x = o.objeto;
   return [
     x.dado && `${x.dado} ${x.tipoDano ?? ''}`.trim(), x.armadura && `CA ${x.armadura.caBase}`, x.tipoArma && `arma ${x.tipoArma}`,
-    x.propiedades?.length ? x.propiedades.join(', ') : '', o.contenido?.length ? 'Paquete' : '',
+    x.propiedades?.length ? x.propiedades.map((k) => PROPIEDADES[k]?.nombre.toLowerCase() ?? k).join(', ') : '', o.contenido?.length ? 'Paquete' : '',
   ].filter(Boolean).join(' · ');
 }
 
@@ -278,7 +282,7 @@ export function CartaObjeto({ o, n = 1, grande, onPulsar, on, sinValor }: { o: E
       {o.iconoUrl ? <img src={o.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{o.nombre.charAt(0)}</span>}
       <span className="cw-carta-txt">
         <b>{n > 1 ? `${n} × ` : ''}{o.nombre}</b>
-        <small>{lineaObjeto(o) || o.grupo}</small>
+        {lineaObjeto(o) && <small>{lineaObjeto(o)}</small>}
         <span className="cw-etiquetas"><i>{o.grupo}</i>{o.objeto.pesoKg ? <i>{textoPeso(o.objeto.pesoKg)}</i> : null}{o.objeto.valorPo && !sinValor ? <i><ValorPo po={o.objeto.valorPo} /></i> : null}</span>
       </span>
       {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
@@ -297,13 +301,71 @@ export function partirRasgos(texto: string): { titulo?: string; texto: string }[
   });
 }
 
-/** Un rasgo con su nombre, el nivel al que se gana y su texto. */
-export function Rasgo({ titulo, nivel, texto }: { titulo?: string; nivel?: number; texto: string }) {
+/**
+ * Un rasgo con su nombre, el nivel al que se gana y su texto. Con `conjuros` (el catálogo), las tablas de conjuros
+ * de la subclase («Fiend Expanded Spells», «Life Domain Spells») se pintan con sus iconos en lugar de en texto.
+ */
+export function Rasgo({ titulo, nivel, texto, conjuros }: { titulo?: string; nivel?: number; texto: string; conjuros?: EntradaConjuro[] }) {
+  const lineas = texto.split('\n');
+  const tablas = conjuros ? tablasDeConjuros(texto) : [];
+  const piezas: ReactNode[] = [];
+  let i = 0;
+  const parrafos = (hasta: number) => lineas.slice(i, hasta).forEach((l, k) => { if (l.trim()) piezas.push(<p key={`p${i + k}`}>{l}</p>); });
+  for (const t of tablas) {
+    parrafos(t.desde);
+    piezas.push(<TablaConjurosVisual key={`t${t.desde}`} t={t} conjuros={conjuros!} />);
+    i = t.hasta + 1;
+  }
+  parrafos(lineas.length);
   return (
     <div className="cw-rasgo">
       {titulo && <h6>{titulo}{nivel !== undefined && <small>nivel {nivel}</small>}</h6>}
-      {texto.split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+      {piezas}
     </div>
+  );
+}
+
+const resumenTexto = (t: string, n: number) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };
+const capitalizar = (s: string) => s.replace(/(^|[\s/-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+
+/** Una tabla de conjuros de subclase: una fila por nivel con los conjuros como fichas con icono; al pulsar uno, su resumen. */
+export function TablaConjurosVisual({ t, conjuros }: { t: TablaConjuros; conjuros: EntradaConjuro[] }) {
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const visto = abierto ? conjuroPorNombre(conjuros, abierto) : undefined;
+  return (
+    <section className={`cw-tabla-conj ${t.ampliada ? 'ampliada' : 'siempre'}`} aria-label={t.titulo ?? 'Conjuros de la subclase'}>
+      <header>
+        <h6>{t.titulo ?? 'Conjuros de la subclase'}</h6>
+        <span className="cw-tabla-tipo">{t.ampliada ? 'Lista ampliada: se suman a los que puedes elegir' : 'Siempre preparados: no ocupan tu cupo'}</span>
+      </header>
+      <ol>
+        {t.filas.map((f) => (
+          <li key={f.nivel}>
+            <span className="cw-tabla-nv" title={t.ampliada ? `Conjuros de nivel ${f.nivel}` : `Al llegar al nivel ${f.nivel} de la clase`}>
+              <b>{f.nivel}</b><small>{t.ampliada ? 'conjuro' : 'clase'}</small>
+            </span>
+            <div className="cw-tabla-fila">
+              {f.nombres.map((n) => {
+                const x = conjuroPorNombre(conjuros, n);
+                return (
+                  <button key={n} type="button" className={`cw-conj-mini ${abierto === n ? 'on' : ''} ${x ? '' : 'sin'}`} aria-expanded={abierto === n} onClick={() => setAbierto(abierto === n ? null : n)}>
+                    {x?.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{n.charAt(0).toUpperCase()}</span>}
+                    <span><b>{x?.nombre ?? capitalizar(n)}</b><small>{x ? [x.conjuro.escuela, x.coste.split(' · ')[0], x.conjuro.concentracion ? 'Concentración' : ''].filter(Boolean).join(' · ') : 'No está en el compendio'}</small></span>
+                  </button>
+                );
+              })}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {visto && (
+        <div className="cw-tabla-detalle" aria-live="polite">
+          <b>{visto.nombre}</b>
+          <small>{[visto.conjuro.nivel ? `Nivel ${visto.conjuro.nivel}` : 'Truco', visto.conjuro.escuela, visto.alcance, visto.duracionTexto].filter(Boolean).join(' · ')}</small>
+          <p>{resumenTexto(visto.descripcion, 420)}</p>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -448,7 +510,7 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
                 <article className="cw-ficha">
                   <h4>{s.nombre}</h4>
                   <p className="cw-ficha-sub">{s.libro}</p>
-                  {s.rasgos.filter((r) => r.nivel <= g.nivel).map((r) => <Rasgo key={r.nombre + r.nivel} titulo={r.nombre} nivel={r.nivel} texto={r.descripcion} />)}
+                  {s.rasgos.filter((r) => r.nivel <= g.nivel).map((r) => <Rasgo key={r.nombre + r.nivel} titulo={r.nombre} nivel={r.nivel} texto={r.descripcion} conjuros={cat.conjuros} />)}
                   {s.rasgos.some((r) => r.nivel > g.nivel) && <p className="cw-ficha-sub">Más adelante: {s.rasgos.filter((r) => r.nivel > g.nivel).map((r) => `${r.nombre} (${r.nivel})`).join(', ')}.</p>}
                 </article>
               ) : null;
@@ -462,14 +524,11 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
         const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
         const poner = (v: OpcionElegida[]) => onCambio({ ...d, elecciones: { ...d.elecciones, [eleccion.nombre]: v } });
         return (
-          <Bloque key={eleccion.nombre} titulo={eleccion.nombre} ok={elegidas.length === nuevas} nota={nuevas > 1 ? `Elige ${nuevas}.` : undefined}>
-            <Lista
-              max={nuevas} elegidos={elegidas.map((o) => o.nombre)}
+          <Bloque key={eleccion.nombre} titulo={eleccion.nombre} ok={elegidas.length === nuevas}>
+            <EleccionConVentana
+              eleccion={eleccion} clase={g.clase.nombre} nivel={g.nivel} max={nuevas} elegidos={elegidas.map((o) => o.nombre)}
+              bloqueado={(o) => (o.nivel && o.nivel > g.nivel ? `Pide nivel ${o.nivel}` : pactoQueFalta(o, antes, d))}
               onCambio={(nombres) => poner(nombres.map((nombre) => elegidas.find((o) => o.nombre === nombre) ?? { nombre }))}
-              items={(eleccion.opciones ?? []).map((o) => ({
-                id: o.nombre, nombre: o.nombre, sub: [o.prerrequisito, o.fuente].filter(Boolean).join(' · '), texto: o.descripcion,
-                bloqueado: o.nivel && o.nivel > g.nivel ? `Pide nivel ${o.nivel}` : undefined,
-              }))}
             />
             {elegidas.map((o) => {
               const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
@@ -481,6 +540,46 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
         );
       })}
     </>
+  );
+}
+
+/**
+ * Una elección de clase (estilo de combate, invocaciones, metamagia, maniobras…) como en el compendio: el botón abre
+ * la ventana con todas las opciones, su buscador y el filtro por nivel, y debajo queda lo elegido en tarjetas.
+ */
+function EleccionConVentana({ eleccion, clase, nivel, max, elegidos, bloqueado, onCambio }: {
+  eleccion: EleccionClase; clase: string; nivel: number; max: number; elegidos: string[];
+  bloqueado: (o: OpcionClase) => string | undefined; onCambio: (nombres: string[]) => void;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  const opciones = eleccion.opciones ?? [];
+  const elegidas = elegidos.map((n) => opciones.find((o) => o.nombre === n) ?? { nombre: n, descripcion: '', fuente: '' });
+  const faltan = max - elegidos.length;
+  return (
+    <div className="cw-eleccion-clase">
+      <div className="cw-eleccion-acc">
+        <button type="button" className="cv-elige" onClick={() => setAbierta(true)}>
+          <Icono d={UI.estrella} size={16} />
+          {elegidos.length ? 'Cambiar' : 'Elegir'} entre las {opciones.length} opciones de {eleccion.nombre}
+        </button>
+        <span className={`cr-cuenta ${faltan === 0 ? 'ok' : ''}`}>{elegidos.length} / {max}</span>
+      </div>
+      {elegidas.length > 0 && (
+        <ul className="cw-elegidas">
+          {elegidas.map((o) => (
+            <li key={o.nombre}>
+              <details>
+                <summary><b>{o.nombre}</b>{(o.prerrequisito || o.fuente) && <small>{[o.prerrequisito, o.fuente].filter(Boolean).join(' · ')}</small>}</summary>
+                {o.descripcion.split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+              </details>
+              <button type="button" className="ibtn" aria-label={`Quitar ${o.nombre}`} onClick={() => onCambio(elegidos.filter((x) => x !== o.nombre))}><Icono d={UI.cruz} size={14} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {faltan > 0 && <p className="cw-falta-eleccion">{faltan === max ? `Elige ${max === 1 ? 'una' : max}` : `Te ${faltan === 1 ? 'falta una' : `faltan ${faltan}`}`} en la ventana de opciones.</p>}
+      {abierta && <VentanaOpciones e={eleccion} clase={clase} nivel={nivel} onCerrar={() => setAbierta(false)} seleccion={{ elegidos, max, bloqueado, onCambio }} />}
+    </div>
   );
 }
 

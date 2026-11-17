@@ -3,7 +3,7 @@
 // añadirla); a la derecha sus niveles del 1 al 20, cada uno con lo que da, sus subclases y su tabla. Lo que se elige
 // por el camino (estilos de combate, invocaciones, metamagia…) abre una ventana con todas sus opciones.
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../domain/catalogo';
 import { tieneEntrada, type EleccionClase, type EntradaClase, type EntradaCompendio, type OpcionClase, type RasgoClase, type SubclaseCompendio } from '../domain/compendio';
 import type { Edicion } from '../domain/ediciones';
@@ -13,6 +13,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { BotonFijar } from './compendioPiezas';
 import { Capa } from './Capa';
+import { useEscape } from './Dialogos';
 import { EtiquetaEdicion } from './Edicion';
 import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { UI } from './iconos';
@@ -130,8 +131,19 @@ function Tabla({ x }: { x: EntradaClase }) {
 }
 
 
-/** Ventana con todas las opciones de una elección; cada una despliega su texto al pulsarla. */
-function VentanaOpciones({ e, clase, nivel, onCerrar }: { e: EleccionClase; clase: string; nivel?: number; onCerrar: () => void }) {
+/** Para elegir desde la ventana (el creador de personajes): lo elegido, cuántas, por qué una no se puede coger. */
+export interface SeleccionOpciones {
+  elegidos: string[];
+  max: number;
+  bloqueado?: (o: OpcionClase) => string | undefined;
+  onCambio: (nombres: string[]) => void;
+}
+
+/**
+ * Ventana con todas las opciones de una elección; cada una despliega su texto al pulsarla. En el compendio solo se
+ * consultan; con `seleccion` (el creador) cada una lleva su botón para elegirla.
+ */
+export function VentanaOpciones({ e, clase, nivel, onCerrar, seleccion }: { e: EleccionClase; clase: string; nivel?: number; onCerrar: () => void; seleccion?: SeleccionOpciones }) {
   const [texto, setTexto] = useState('');
   const [abiertas, setAbiertas] = useState<string[]>([]);
   const [hasta, setHasta] = useState<number | null>(null);
@@ -140,12 +152,17 @@ function VentanaOpciones({ e, clase, nivel, onCerrar }: { e: EleccionClase; clas
   const q = normal(texto);
   const visibles = opciones.filter((o) => (!q || normal(`${o.nombre} ${o.descripcion}`).includes(q)) && (hasta == null || (o.nivel ?? 1) <= hasta));
   const alternar = (n: string) => setAbiertas((l) => (l.includes(n) ? l.filter((x) => x !== n) : [...l, n]));
-  useEffect(() => {
-    const tecla = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onCerrar(); };
-    window.addEventListener('keydown', tecla);
-    return () => window.removeEventListener('keydown', tecla);
-  }, [onCerrar]);
+  // Con la pila de Escape: dentro del creador, Escape cierra solo esta ventana
+  useEscape(onCerrar);
   const porNivel = Object.entries(e.porNivel);
+  const elegir = (o: OpcionClase) => {
+    if (!seleccion) return;
+    const { elegidos, max, onCambio } = seleccion;
+    if (elegidos.includes(o.nombre)) onCambio(elegidos.filter((x) => x !== o.nombre));
+    else if (seleccion.bloqueado?.(o)) return;
+    else if (max === 1) onCambio([o.nombre]);
+    else if (elegidos.length < max) onCambio([...elegidos, o.nombre]);
+  };
 
   return (
     <Capa>
@@ -162,7 +179,12 @@ function VentanaOpciones({ e, clase, nivel, onCerrar }: { e: EleccionClase; clas
               </p>
             )}
           </div>
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+          {seleccion ? (
+            <div className="co-sel">
+              <span className={`co-sel-cuenta ${seleccion.elegidos.length === seleccion.max ? 'ok' : ''}`}>Elegidas <b>{seleccion.elegidos.length} / {seleccion.max}</b></span>
+              <button type="button" className="cv-elige" onClick={onCerrar}>Listo</button>
+            </div>
+          ) : <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>}
         </header>
         <div className="co-barra">
           <label className="comp-buscar">
@@ -181,7 +203,17 @@ function VentanaOpciones({ e, clase, nivel, onCerrar }: { e: EleccionClase; clas
           <button type="button" className="comp-quitar" onClick={() => setAbiertas(abiertas.length ? [] : visibles.map((o) => o.nombre))}>{abiertas.length ? 'Plegar todas' : 'Desplegar todas'}</button>
         </div>
         <ul className="co-lista">
-          {visibles.map((o) => <Opcion key={o.nombre} o={o} abierta={abiertas.includes(o.nombre)} onClick={() => alternar(o.nombre)} />)}
+          {visibles.map((o) => (
+            <Opcion
+              key={o.nombre} o={o} abierta={abiertas.includes(o.nombre)} onClick={() => alternar(o.nombre)}
+              eleccion={seleccion && {
+                on: seleccion.elegidos.includes(o.nombre),
+                motivo: seleccion.bloqueado?.(o),
+                lleno: seleccion.max > 1 && seleccion.elegidos.length >= seleccion.max,
+                onElegir: () => elegir(o),
+              }}
+            />
+          ))}
           {!visibles.length && <li className="comp-nada">Ninguna opción coincide.</li>}
         </ul>
       </section>
@@ -189,17 +221,33 @@ function VentanaOpciones({ e, clase, nivel, onCerrar }: { e: EleccionClase; clas
   );
 }
 
-function Opcion({ o, abierta, onClick }: { o: OpcionClase; abierta: boolean; onClick: () => void }) {
+function Opcion({ o, abierta, onClick, eleccion }: {
+  o: OpcionClase; abierta: boolean; onClick: () => void;
+  eleccion?: { on: boolean; motivo?: string; lleno: boolean; onElegir: () => void };
+}) {
+  const motivo = eleccion && !eleccion.on ? eleccion.motivo : undefined;
+  const bloq = !!eleccion && !eleccion.on && (!!eleccion.motivo || eleccion.lleno);
   return (
-    <li className={`co-op ${abierta ? 'abierta' : ''}`}>
-      <button type="button" className="co-op-cab" aria-expanded={abierta} onClick={onClick}>
-        <span className="co-op-nv" title={o.nivel ? `Desde nivel ${o.nivel}` : 'Desde el principio'}>{o.nivel ?? '—'}</span>
-        <span className="co-op-txt">
-          <b>{o.nombre}</b>
-          {o.prerrequisito && <small>{o.prerrequisito}</small>}
-        </span>
-        <Icono d={UI.flecha} size={12} />
-      </button>
+    <li className={`co-op ${abierta ? 'abierta' : ''} ${eleccion?.on ? 'on' : ''} ${motivo ? 'bloq' : ''}`}>
+      <div className="co-op-fila">
+        <button type="button" className="co-op-cab" aria-expanded={abierta} onClick={onClick}>
+          <span className="co-op-nv" title={o.nivel ? `Desde nivel ${o.nivel}` : 'Desde el principio'}>{o.nivel ?? '—'}</span>
+          <span className="co-op-txt">
+            <b>{o.nombre}</b>
+            {(motivo ?? o.prerrequisito) && <small>{motivo ?? o.prerrequisito}</small>}
+          </span>
+          <Icono d={UI.flecha} size={12} />
+        </button>
+        {eleccion && (
+          <button
+            type="button" className={`co-op-elegir ${eleccion.on ? 'on' : ''}`} aria-pressed={eleccion.on} disabled={bloq}
+            title={motivo ?? (bloq ? 'Ya has elegido todas: quita una antes' : undefined)}
+            onClick={eleccion.onElegir}
+          >
+            {eleccion.on ? '✓ Elegida' : 'Elegir'}
+          </button>
+        )}
+      </div>
       {abierta && (
         <div className="co-op-cuerpo">
           {o.descripcion.split('\n\n').map((t, i) => <p key={i}>{t}</p>)}

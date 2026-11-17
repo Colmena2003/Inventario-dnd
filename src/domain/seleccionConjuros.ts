@@ -4,7 +4,8 @@
 // que siempre (cada nivel de clase aporta sus propios trucos y conjuros nuevos, hasta el nivel máximo de ese momento).
 // Las categorías no son equivalentes: conocidos, preparados y libro ocupan cupo; el modo «lista» no tiene tope. Puro.
 
-import type { EntradaClase, EntradaConjuro } from './compendio';
+import type { EntradaClase, EntradaConjuro, SubclaseCompendio } from './compendio';
+import { listaAmpliada, siemprePreparados } from './conjurosSubclase';
 import type { RecorridoClase } from './creador';
 import type { Catalogo, DecisionesNivel, ModoConjuros } from './progresion';
 
@@ -33,6 +34,10 @@ export interface PlanConjuros {
   /** Cada nivel de conjuro (0 = trucos): si se puede elegir, cuántos lleva y si está terminado. */
   niveles: { nivel: number; disponible: boolean; hay: number; estado: 'completo' | 'pendiente' | 'bloqueado' }[];
   completo: boolean;
+  /** La subclase elegida, si da conjuros: su lista ampliada (se eligen aparte) y los que tiene siempre preparados. */
+  subclase?: SubclaseCompendio;
+  ampliada: EntradaConjuro[];
+  siempre: EntradaConjuro[];
 }
 
 const unicos = <T,>(l: T[]) => [...new Set(l)];
@@ -58,7 +63,13 @@ export function planDeConjuros(cat: Catalogo, rec: RecorridoClase, decide: (nive
     const estado: 'completo' | 'pendiente' | 'bloqueado' = !disponible ? 'bloqueado' : n === 0 ? (nTrucos === capT ? 'completo' : 'pendiente') : capC === null ? 'completo' : nConj === capC ? 'completo' : 'pendiente';
     return { nivel: n, disponible, hay, estado };
   });
-  return { indice: rec.indice, clase: rec.clase, modo, huecos, trucos: { cap: capT, hay: nTrucos }, conjuros: { cap: capC, hay: nConj }, nivelMax, ids, niveles, completo };
+  const subclase = [...rec.pasos].reverse().find((p) => p.g.subclase)?.g.subclase ?? undefined;
+  const ampliada = listaAmpliada(cat.conjuros, subclase, rec.nivel, nivelMax).filter((x) => x.conjuro.nivel > 0 || capT > 0);
+  const siempre = siemprePreparados(cat.conjuros, subclase, rec.nivel);
+  return {
+    indice: rec.indice, clase: rec.clase, modo, huecos, trucos: { cap: capT, hay: nTrucos }, conjuros: { cap: capC, hay: nConj }, nivelMax, ids, niveles, completo,
+    ...(subclase ? { subclase } : {}), ampliada, siempre,
+  };
 }
 
 /**
@@ -95,7 +106,11 @@ export function motivoNoAnadir(plan: PlanConjuros, x: EntradaConjuro): string | 
   return null;
 }
 
-/** Los conjuros de la lista de esa clase que puede elegir: ni más allá de su nivel máximo ni los que no son de su lista. */
+/**
+ * Los conjuros de la lista de esa clase que puede elegir: ni más allá de su nivel máximo ni los que no son de su lista.
+ * Suma los de la lista ampliada de su subclase (el patrón del brujo, el linaje del hechicero…).
+ */
 export function conjurosElegibles(cat: Catalogo, plan: PlanConjuros): EntradaConjuro[] {
-  return cat.conjuros.filter((x) => x.clases.includes(plan.clase.nombre) && x.conjuro.nivel <= plan.nivelMax && (x.conjuro.nivel > 0 || plan.trucos.cap > 0));
+  const deClase = cat.conjuros.filter((x) => x.clases.includes(plan.clase.nombre) && x.conjuro.nivel <= plan.nivelMax && (x.conjuro.nivel > 0 || plan.trucos.cap > 0));
+  return [...deClase, ...plan.ampliada.filter((x) => !deClase.includes(x))];
 }

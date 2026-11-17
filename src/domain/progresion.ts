@@ -172,6 +172,18 @@ export function motivoDote(cat: Catalogo, el: EleccionDote | undefined): string 
   try { rasgoDeEntrada(dote, 'x', el); return null; } catch (err) { return `${dote.nombre}: ${(err as Error).message}`; }
 }
 
+/**
+ * Si la opción pide un don del pacto («Pact of the Tome») que aún no tiene ni elige en este mismo nivel, la frase del
+ * motivo. El don se gana en el nivel 3 (2014) o es otra invocación (2024), así que en nivel 2 nunca está.
+ */
+export function pactoQueFalta(o: { prerrequisito?: string }, p?: Personaje, d?: DecisionesNivel): string | undefined {
+  const pacto = o.prerrequisito?.match(/Pact of the \w+/)?.[0];
+  if (!pacto) return undefined;
+  const tiene = (p?.habilidades ?? []).some((h) => h.nombre === pacto)
+    || Object.values(d?.elecciones ?? {}).some((l) => l.some((x) => x.nombre === pacto));
+  return tiene ? undefined : `Pide ${pacto}`;
+}
+
 /** Lo que falta por decidir de ese nivel, en frases para el jugador. Vacío: se puede aplicar. */
 export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?: Personaje): string[] {
   const falta: string[] = [];
@@ -184,7 +196,10 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
     const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
     if (elegidas.length !== nuevas || new Set(elegidas.map((o) => o.nombre)).size !== nuevas) { falta.push(`${eleccion.nombre}: elige ${nuevas}`); continue; }
     for (const o of elegidas) {
-      if (!eleccion.opciones?.some((x) => x.nombre === o.nombre)) { falta.push(`${eleccion.nombre}: ${o.nombre} no es una de sus opciones`); continue; }
+      const opcion = eleccion.opciones?.find((x) => x.nombre === o.nombre);
+      if (!opcion) { falta.push(`${eleccion.nombre}: ${o.nombre} no es una de sus opciones`); continue; }
+      const pacto = pactoQueFalta(opcion, p, d);
+      if (pacto) { falta.push(`${o.nombre}: ${pacto.charAt(0).toLowerCase()}${pacto.slice(1)}`); continue; }
       const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
       if (yaTiene.has(o.nombre) && !ficha?.repetible) { falta.push(`${eleccion.nombre}: ya tiene ${o.nombre}`); continue; }
       if (ficha) try { rasgoDeEntrada(ficha, 'x', o); } catch (err) { falta.push(`${o.nombre}: ${(err as Error).message}`); }
@@ -217,13 +232,15 @@ const rasgoDeClase = (clase: EntradaClase, r: RasgoClase, id: string): Habilidad
 /**
  * Sube un nivel de esa clase (o la añade a nivel 1) con lo elegido. Lanza un error con lo primero que falte.
  * No pone al día los usos de los rasgos que dependen del nivel: eso lo hace `subirNivel` con el estado entero.
+ * Con `sinConjuros` no exige los trucos y conjuros de ese nivel ni los añade (la vista previa del creador, que los elige después).
  */
-export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d: DecisionesNivel, ids: () => string, nivelMaxForzado?: number): Personaje {
+export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d0: DecisionesNivel, ids: () => string, nivelMaxForzado?: number, sinConjuros = false): Personaje {
+  const d = sinConjuros ? { ...d0, conjuros: undefined } : d0;
   const tiene = entradaDe(p0, clase);
   if ((tiene?.nivel ?? 0) !== nivel - 1) throw new Error(`${clase.nombre}: el siguiente nivel es el ${(tiene?.nivel ?? 0) + 1}`);
   if (nivelTotal(p0) >= 20) throw new Error('Ya es nivel 20');
   const g = gananciaDeNivel(clase, nivel, p0, d.subclaseId, nivelMaxForzado);
-  const falta = faltaEnNivel(cat, g, d, p0);
+  const falta = faltaEnNivel(cat, sinConjuros ? { ...g, conjuros: null } : g, d, p0);
   if (falta.length) throw new Error(falta[0]);
 
   // [5e] PV: el dado (o su valor fijo) más el modificador de CON, como poco 1

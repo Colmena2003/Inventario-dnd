@@ -11,7 +11,7 @@ import type { EntradaCompendio } from './compendio';
 import { baseDeMetodo, borradorVacio, catalogoDeBorrador, conEdicion, construirPersonaje, crearPersonajeGuiado, pendientes, puntosGastados, recorrido, type Borrador } from './creador';
 import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from './equipoInicial';
 import { hoja } from './hoja';
-import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, subirNivel } from './progresion';
+import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, pactoQueFalta, subirNivel } from './progresion';
 import type { Personaje } from './tipos';
 
 const todo = [clases, dotes, hechizos, objetos, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
@@ -109,8 +109,8 @@ describe('creador guiado', () => {
     const p = r.personajes.find((x) => x.id === 'pj-nuevo')!;
     expect(p.raza).toBe('Human');
     expect(p.trasfondo).toBe('Soldier');
-    // 100 PO acordadas con el DM menos los 15 PO de la espada larga comprada
-    expect(p.monedas.po).toBe(85);
+    // 100 PO acordadas con el DM y los 10 PO de la bolsa del Soldier, menos los 15 PO de la espada larga comprada
+    expect(p.monedas.po).toBe(95);
     // Equipo inicial de clase y trasfondo (la cota de mallas) y lo comprado: todo en el inventario del personaje
     expect(r.objetos.some((o) => o.propietario.tipo === 'personaje' && o.propietario.id === 'pj-nuevo' && o.nombre === 'Chain Mail')).toBe(true);
     // ... y la armadura y el escudo quedan puestos en sus ranuras: la CA es la de la cota de mallas (16) más el escudo (+2)
@@ -223,5 +223,63 @@ describe('crear a nivel superior', () => {
     expect(b.nombre).toBe('Veteran');
     expect(b.descripcion).toBe('Alto');
     expect(b.tiradas).toHaveLength(1);
+  });
+});
+
+describe('pactoQueFalta', () => {
+  const tomo = { prerrequisito: 'Nivel 5 de brujo, Pact of the Tome' };
+  it('bloquea una invocación de pacto si aún no tiene ese don', () => {
+    expect(pactoQueFalta(tomo, { habilidades: [] } as unknown as Personaje)).toBe('Pide Pact of the Tome');
+    expect(pactoQueFalta({ prerrequisito: 'Pact of the Chain' }, { habilidades: [{ nombre: 'Pact of the Tome' }] } as unknown as Personaje)).toBe('Pide Pact of the Chain');
+  });
+  it('la deja si ya tiene el don o lo elige en ese mismo nivel', () => {
+    expect(pactoQueFalta(tomo, { habilidades: [{ nombre: 'Pact of the Tome' }] } as unknown as Personaje)).toBeUndefined();
+    expect(pactoQueFalta(tomo, undefined, { elecciones: { 'Eldritch Invocations': [{ nombre: 'Pact of the Tome' }] } })).toBeUndefined();
+    expect(pactoQueFalta({ prerrequisito: 'Nivel 9 de brujo' })).toBeUndefined();
+  });
+});
+
+describe('opciones elegidas en niveles aún incompletos', () => {
+  it('el don del pacto del nivel 3 cuenta en el 5 aunque falten los conjuros', () => {
+    const base: Borrador = {
+      ...estandar(), edicion: '2014', nombre: 'Brujo', claseId: 'clase:warlock', razaId: 'raza:human', trasfondoId: 'trasfondo:sage', nivel: 5,
+      inicial: eleccionAuto(c14, 'clase:warlock', 'trasfondo:sage'), niveles: [],
+    };
+    const conPacto = (pacto: string): Borrador => ({ ...base, niveles: [{}, {}, { elecciones: { 'Pact Boon': [{ nombre: pacto }] } }, {}, { elecciones: { 'Eldritch Invocations': [{ nombre: 'Eldritch Smite' }] } }] });
+    const pide = (b: Borrador) => pendientes(e0, b, c14).clase.some((t) => /Pide Pact of the Blade|pide Pact of the Blade/.test(t));
+    expect(pide(conPacto('Pact of the Blade'))).toBe(false);
+    expect(pide(conPacto('Pact of the Tome'))).toBe(true);
+  });
+});
+
+describe('vista previa con los conjuros aún sin elegir', () => {
+  it('un brujo de nivel 3 sale de nivel 3 aunque falten sus conjuros', async () => {
+    const { vistaPrevia } = await import('./creador');
+    const b: Borrador = {
+      ...estandar(), edicion: '2014', nombre: 'Brujo', claseId: 'clase:warlock', razaId: 'raza:human', trasfondoId: 'trasfondo:sage', nivel: 3,
+      inicial: eleccionAuto(c14, 'clase:warlock', 'trasfondo:sage'),
+      niveles: [
+        { habilidades: ['arcanos', 'engano'], subclaseId: c14.clases.find((c) => c.id === 'clase:warlock')!.subclases![0].id },
+        { elecciones: { 'Eldritch Invocations': [{ nombre: 'Armor of Shadows' }, { nombre: "Devil's Sight" }] } },
+        { elecciones: { 'Pact Boon': [{ nombre: 'Pact of the Chain' }] } },
+      ],
+    };
+    const p = vistaPrevia(e0, b, c14);
+    expect(p.clases[0].nivel).toBe(3);
+    expect(p.habilidades!.some((h) => h.nombre === 'Pact of the Chain')).toBe(true);
+    expect(p.habilidades!.some((h) => h.conjuro)).toBe(false);
+  });
+});
+
+describe('habilidades repetidas al entrar en otra clase', () => {
+  it('la habilidad de multiclase no puede repetir una de la clase inicial', () => {
+    const b: Borrador = {
+      ...estandar(), edicion: '2014', nombre: 'Mixto', claseId: 'clase:warlock', razaId: 'raza:human', trasfondoId: 'trasfondo:sage', nivel: 1, sinRequisitos: true,
+      inicial: eleccionAuto(c14, 'clase:warlock', 'trasfondo:sage'), niveles: [{ habilidades: ['engano', 'intimidacion'] }],
+      extras: [{ claseId: 'clase:rogue', nivel: 1, niveles: [{ habilidades: ['engano'] }] }],
+    };
+    expect(pendientes(e0, b, c14).clase.some((t) => /ya tiene Engaño/.test(t))).toBe(true);
+    const bien = { ...b, extras: [{ ...b.extras![0], niveles: [{ habilidades: ['sigilo' as const] }] }] };
+    expect(pendientes(e0, bien, c14).clase.some((t) => /ya tiene/.test(t))).toBe(false);
   });
 });

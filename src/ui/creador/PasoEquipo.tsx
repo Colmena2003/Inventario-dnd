@@ -15,6 +15,17 @@ import { Numero } from '../EditorObjeto';
 import { CartaObjeto, textoPeso, type PropsPaso } from './piezasCreador';
 import { Tienda } from './Tienda';
 
+/** Lo que trae una opción de equipo en una línea («Light Crossbow, 20 × Crossbow Bolt»): se ve sin desplegar nada. */
+function resumenOpcion(items: ItemEq[], cat: PropsPaso['cat']): string {
+  return items.map((it) => {
+    const n = 'n' in it && it.n > 1 ? `${it.n} × ` : '';
+    if (it.tipo === 'obj') return n + (cat.objetos.find((x) => x.id === it.id)?.nombre ?? it.nombre);
+    if (it.tipo === 'txt') return n + it.texto;
+    if (it.tipo === 'oro') return `${Math.round(it.pc) / 100} po`;
+    return n + (NOMBRE_CATEGORIA[it.categoria] ?? 'un objeto a tu elección');
+  }).join(', ');
+}
+
 /** Un paquete de equipo con su contenido plegable, como una carpeta: cada objeto con su icono y su cantidad. */
 function ContenidoPaquete({ items, cat, abierto, onAlternar }: { items: ItemEq[]; cat: PropsPaso['cat']; abierto: boolean; onAlternar: () => void }) {
   const lineas = items.map((it) => {
@@ -163,7 +174,8 @@ export function PasoEquipo({ b, cat, cambiar, ir }: PropsPaso) {
                           {g.opciones.map((op) => (
                             <div key={op.clave} className={`cw-opcion ${clave === op.clave ? 'on' : ''}`}>
                               <button type="button" className="cw-opcion-cab" aria-pressed={clave === op.clave} onClick={() => poner({ ...sel, opciones: { ...sel.opciones, [`${id}:${i}`]: op.clave } })}>
-                                <span className="cw-letra">{op.clave}</span>{clave === op.clave ? 'Elegida' : 'Elegir esta'}
+                                <span className="cw-letra">{op.clave}</span>
+                                <span className="cw-opcion-txt">{clave === op.clave ? 'Elegida' : 'Elegir esta'}<small>{resumenOpcion(op.items, cat)}</small></span>
                               </button>
                               <ContenidoPaquete items={op.items} cat={cat} abierto={abiertos[`${id}:${i}:${op.clave}`] ?? false} onAlternar={() => setAbiertos((a) => ({ ...a, [`${id}:${i}:${op.clave}`]: !a[`${id}:${i}:${op.clave}`] }))} />
                               <div className={`cw-opcion-items ${clave === op.clave ? '' : 'oculto'}`}>

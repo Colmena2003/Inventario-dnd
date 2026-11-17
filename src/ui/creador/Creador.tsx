@@ -143,10 +143,10 @@ export function Creador({ onCerrar, onAMano, onAviso }: { onCerrar: () => void; 
   return (
     <>
       <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="cr-t" className="panel cw" style={{ '--rc': b.color } as CSSProperties}>
+      <section role="dialog" aria-modal="true" aria-labelledby="cw-t" className="panel cw" style={{ '--rc': b.color } as CSSProperties}>
         <Esquinas />
         <header className="cw-cab">
-          <h2 id="cr-t">Nuevo personaje</h2>
+          <h2 id="cw-t">Nuevo personaje</h2>
           {b.edicion && (
             <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={() => { if (confirm('Cambiar la edición vacía la clase, el origen, los conjuros y el equipo elegidos. ¿Seguir?')) cambiar({ edicion: undefined }); }}>
               Reglas {nombreEdicion(b.edicion)}{b.tasha ? ' · Tasha' : ''}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}

@@ -46,7 +46,8 @@ function item(x, version) {
   return null;
 }
 
-const lista = (l, version) => (l ?? []).map((x) => item(x, version)).filter(Boolean);
+// «Pouch» con «containsValue»: la bolsa y, aparte, el dinero que lleva dentro (el Sage de 2014 trae 10 po)
+const lista = (l, version) => (l ?? []).flatMap((x) => [item(x, version), typeof x === 'object' && x.containsValue ? { tipo: 'oro', pc: x.containsValue } : null]).filter(Boolean);
 
 /** El `startingEquipment` de 5etools → fijo + grupos de elección. */
 function convertir(se, version) {

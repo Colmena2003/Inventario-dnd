@@ -207,7 +207,7 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
               {subtitulo(c)}
             </span>
           </header>
-          <div className="cr-bloque">
+          <div className="cr-cuerpo">
             <div className="cr-combate">
               {dato('Clase de armadura', UI.escudoCa, c.ca, c.caNota)}
               {dato('Puntos de vida', UI.corazon, c.pv, c.pvDados)}
@@ -230,7 +230,7 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
               const habs = c.habilidades.filter((h) => h.tipo === t.id);
               if (!habs.length) return null;
               return (
-                <section key={t.id} className="cr-habs">
+                <section key={t.id} className="cr-secciones">
                   <h3 className="est-sec"><CosteConIcono coste={t.uno} texto={t.texto} /></h3>
                   {habs.map((h) => (habilidadOculta(h) ? (
                     <div key={h.id} className="cr-hab hueco">

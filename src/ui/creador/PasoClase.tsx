@@ -4,7 +4,7 @@
 
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { NOMBRE_CAR, NOMBRE_HAB } from '../../domain/catalogo';
-import { decisionesDe, decisionesDeExtra, elegidoDe, habilidadesDeClase, habilidadesDeOrigen, nivelTotalBorrador, puntuacionesTotales, recorridoCompleto, type PasoDeNivel, type RecorridoClase } from '../../domain/creador';
+import { decisionesDe, decisionesDeExtra, elegidoDe, habilidadesDeClase, habilidadesPrevias, nivelTotalBorrador, puntuacionesTotales, recorridoCompleto, type PasoDeNivel, type RecorridoClase } from '../../domain/creador';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoDe } from '../../domain/multiclase';
 import type { Habilidad } from '../../domain/tipos';
 import type { DecisionesNivel } from '../../domain/progresion';
@@ -52,6 +52,11 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
   const multi = clase && idx > 0 ? competenciasMulticlase(clase, clase.version) : undefined;
   const todas = Object.keys(NOMBRE_HAB) as Habilidad[];
   const decide = (n: number) => (idx === 0 ? decisionesDe(b, n) : decisionesDeExtra(extras[idx - 1], n));
+  const deOrigen = habilidadesPrevias(b, el, idx);
+  // Las habilidades de clase no pueden repetir las que ya tiene (origen y clases anteriores): con alguna repetida el nivel 1 sigue por decidir
+  const repetidas = (hs: Habilidad[] = []) => hs.filter((h) => deOrigen.includes(h));
+  const habsOk = (hs: Habilidad[] | undefined, n: number, ya = deOrigen) => (hs?.length ?? 0) === n && !(hs ?? []).some((h) => ya.includes(h));
+  const notaRepetidas = (hs?: Habilidad[]) => (repetidas(hs).length ? `Ya tiene ${repetidas(hs).map((h) => NOMBRE_HAB[h]).join(' y ')}${idx === 0 ? ' por su origen' : ''}: cámbiala por otra.` : undefined);
 
   const poner = (n: number, d: DecisionesNivel) => {
     const l = [...(idx === 0 ? b.niveles : extras[idx - 1].niveles)];
@@ -82,12 +87,17 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
   const irANivel = (n: number) => cuerpo.current?.querySelector(`#cw-nivel-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const habsListas = (p: PasoDeNivel) => {
     if (p.nivel !== 1) return true;
-    if (habs) return (decisionesDe(b, 1).habilidades?.length ?? 0) === habs.elige;
-    if (multi?.elige) return (decide(1).habilidades?.length ?? 0) === multi.elige;
+    if (habs) return habsOk(decisionesDe(b, 1).habilidades, habs.elige);
+    if (multi?.elige) return habsOk(decide(1).habilidades, multi.elige);
     return true;
   };
   const hecho = (p: PasoDeNivel) => !p.falta.length && habsListas(p);
-  const clasePendiente = (c: RecorridoClase) => c.pasos.some((p) => p.falta.length) || (c.indice === 0 ? !!el.clase && !!habilidadesDeClase(el.clase) && (decisionesDe(b, 1).habilidades?.length ?? 0) !== habilidadesDeClase(el.clase).elige : false);
+  const clasePendiente = (c: RecorridoClase) => {
+    if (c.pasos.some((p) => p.falta.length)) return true;
+    if (c.indice === 0) return !!el.clase && !habsOk(decisionesDe(b, 1).habilidades, habilidadesDeClase(el.clase).elige, habilidadesPrevias(b, el, 0));
+    const m = c.clase && competenciasMulticlase(c.clase, c.clase.version);
+    return !!m?.elige && !habsOk(decisionesDeExtra(extras[c.indice - 1], 1).habilidades, m.elige, habilidadesPrevias(b, el, c.indice));
+  };
   const existentes = [el.clase, ...todo.slice(1).map((c) => c.clase)].filter((c): c is NonNullable<typeof c> => !!c);
 
   return (
@@ -212,7 +222,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                       <ul className="cw-gana-lista">
                         {rasgos.map((r) => (
                           <li key={r.nombre + r.nivel}>
-                            <details><summary>{r.nombre}{r.deSubclase ? <i> subclase</i> : null}</summary><Rasgo texto={r.descripcion} /></details>
+                            <details><summary>{r.nombre}{r.deSubclase ? <i> subclase</i> : null}</summary><Rasgo texto={r.descripcion} conjuros={cat.conjuros} /></details>
                           </li>
                         ))}
                         {gc && (
@@ -228,13 +238,13 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                     </div>
                     <div className="cw-decide">
                       {p.nivel === 1 && habs && (
-                        <Bloque titulo="Habilidades de clase" ok={(d.habilidades?.length ?? 0) === habs.elige}>
-                          <ElegirHabilidades cuantas={habs.elige} de={habs.de} valor={d.habilidades} yaTiene={habilidadesDeOrigen(b, el)} onCambio={(habilidades) => poner(1, { ...d, habilidades })} />
+                        <Bloque titulo="Habilidades de clase" ok={habsOk(d.habilidades, habs.elige)} nota={notaRepetidas(d.habilidades)}>
+                          <ElegirHabilidades cuantas={habs.elige} de={habs.de} valor={d.habilidades} yaTiene={deOrigen} onCambio={(habilidades) => poner(1, { ...d, habilidades })} />
                         </Bloque>
                       )}
                       {p.nivel === 1 && multi?.elige ? (
-                        <Bloque titulo="Habilidad de multiclase" ok={(d.habilidades?.length ?? 0) === multi.elige} nota={`Al entrar como ${clase.nombre} ganas ${multi.elige} habilidad${multi.elige === 1 ? '' : 'es'} y no las competencias iniciales de la clase.`}>
-                          <ElegirHabilidades cuantas={multi.elige} de={habilidadesMulti(clase, todas)} valor={d.habilidades} yaTiene={habilidadesDeOrigen(b, el)} onCambio={(habilidades) => poner(1, { ...d, habilidades })} />
+                        <Bloque titulo="Habilidad de multiclase" ok={habsOk(d.habilidades, multi.elige)} nota={notaRepetidas(d.habilidades) ?? `Al entrar como ${clase.nombre} ganas ${multi.elige} habilidad${multi.elige === 1 ? '' : 'es'} y no las competencias iniciales de la clase.`}>
+                          <ElegirHabilidades cuantas={multi.elige} de={habilidadesMulti(clase, todas)} valor={d.habilidades} yaTiene={deOrigen} onCambio={(habilidades) => poner(1, { ...d, habilidades })} />
                         </Bloque>
                       ) : null}
                       <DecisionesDeNivel cat={cat} g={p.g} d={d} antes={p.antes} onCambio={(x) => poner(p.nivel, x)} />

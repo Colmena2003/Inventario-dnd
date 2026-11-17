@@ -10,6 +10,7 @@ const opcion = (x: Record<string, unknown>) => ({ name: 'X', source: 'XPHB', edi
 describe('opciones de clase de 5etools', () => {
   it('prerrequisitos de invocaciones: truco, pacto, otra invocación y objeto', () => {
     expect(prerrequisitoDe([{ spell: ['eldritch blast#c'] }])).toBe('Truco Eldritch Blast');
+    expect(prerrequisitoDe([{ spell: ['hex/curse#X'] }])).toBe('Conjuro Hex o un rasgo que maldiga');
     expect(prerrequisitoDe([{ pact: 'Blade', level: { level: 5, class: { name: 'Warlock' } } }])).toBe('Nivel 5 de brujo, Pact of the Blade');
     expect(prerrequisitoDe([{ optionalfeature: ['pact of the blade|xphb'] }])).toBe('Pact of the Blade');
     expect(prerrequisitoDe([{ item: ['A pair of boots (requires attunement)'] }])).toBe('Objeto: A pair of boots (requires attunement)');

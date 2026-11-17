@@ -2525,7 +2525,7 @@
   "clases": [
    "Brujo"
   ],
-  "prerrequisito": "Nivel 5 de brujo, Conjuro Hex/Curse#X",
+  "prerrequisito": "Nivel 5 de brujo, Conjuro Hex o un rasgo que maldiga",
   "modificadores": []
  },
  {
@@ -3454,7 +3454,7 @@
   "clases": [
    "Brujo"
   ],
-  "prerrequisito": "Nivel 7 de brujo, Conjuro Hex/Curse#X",
+  "prerrequisito": "Nivel 7 de brujo, Conjuro Hex o un rasgo que maldiga",
   "modificadores": []
  },
  {

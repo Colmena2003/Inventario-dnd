@@ -170,6 +170,15 @@ export function habilidadesDeOrigen(b: Borrador, el: Elegido): Habilidad[] {
   return [...fijas(el.raza), ...(b.raza?.habilidades ?? []), ...fijas(el.trasfondo), ...(b.trasfondo?.habilidades ?? []), ...fijas(el.dote), ...(b.doteOrigen?.habilidades ?? [])];
 }
 
+/**
+ * Las habilidades que ya tiene al elegir las de una clase: las del origen y, para la clase `indice` (0 la inicial,
+ * 1.. las adicionales), las de las clases anteriores. Elegir una de ellas sería tirarla.
+ */
+export function habilidadesPrevias(b: Borrador, el: Elegido, indice: number): Habilidad[] {
+  const deClases = indice > 0 ? [decisionesDe(b, 1).habilidades ?? [], ...(b.extras ?? []).slice(0, indice - 1).map((x) => decisionesDeExtra(x, 1).habilidades ?? [])].flat() : [];
+  return [...new Set([...habilidadesDeOrigen(b, el), ...deClases])];
+}
+
 /** Si la raza elegida se personaliza con las reglas de Tasha en este borrador. */
 export const usaTasha = (b: Pick<Borrador, 'tasha' | 'edicion'>, raza: EntradaRaza | undefined) => !!b.tasha && tashaAplica(b.edicion, raza);
 
@@ -228,6 +237,18 @@ const conNivelAproximado = (p: Personaje, clase: EntradaClase, nivel: number, su
   return { ...p, clases: existe ? p.clases.map((c) => (claseDelCompendio([clase], c.clase, clase.version) ? { ...c, ...entrada } : c)) : [...p.clases, entrada] };
 };
 
+/**
+ * Las opciones de clase que ya eligió en un nivel incompleto (dones del pacto, invocaciones…), como rasgos de texto: así
+ * los niveles siguientes saben que las tiene aunque falten, por ejemplo, los conjuros de ese nivel.
+ */
+const conOpcionesElegidas = (p: Personaje, clase: EntradaClase, g: Ganancia, d: DecisionesNivel, ids: () => string): Personaje => {
+  const tiene = new Set((p.habilidades ?? []).map((h) => h.nombre));
+  const nuevas: HabilidadPj[] = g.elecciones.flatMap(({ eleccion, deSubclase }) => (d.elecciones?.[eleccion.nombre] ?? [])
+    .filter((o) => !tiene.has(o.nombre) && eleccion.opciones?.some((x) => x.nombre === o.nombre))
+    .map((o): HabilidadPj => ({ id: ids(), nombre: o.nombre, tipo: deSubclase ? 'subclase' : 'clase', mecanica: 'texto', descripcion: '', compendioId: `${clase.id}:opcion:${o.nombre}` })));
+  return nuevas.length ? { ...p, habilidades: [...(p.habilidades ?? []), ...nuevas] } : p;
+};
+
 /** Recorre los niveles 1..N de una clase a partir del personaje tal y como llega (para la inicial, aún sin clases). */
 function recorrerClase(clase: EntradaClase, nivelFin: number, decide: (n: number) => DecisionesNivel, acum0: Personaje, cat: Catalogo, ids: () => string): { pasos: PasoDeNivel[]; acum: Personaje } {
   let acum = acum0;
@@ -245,7 +266,7 @@ function recorrerClase(clase: EntradaClase, nivelFin: number, decide: (n: number
       faltaConjuros: faltaEnNivel(cat, { ...g, eligeSubclase: false, mejora: false, elecciones: [], experto: null }, { conjuros: d.conjuros }, acum),
     });
     subclaseId = d.subclaseId ?? subclaseId;
-    try { acum = aplicarNivel(acum, cat, clase, n, d, ids, nivelMaxConjuro(clase, nivelFin)); } catch { acum = conNivelAproximado(acum, clase, n, subclaseId); }
+    acum = previaDeNivel(acum, cat, clase, n, d, ids, nivelMaxConjuro(clase, nivelFin)) ?? conOpcionesElegidas(conNivelAproximado(acum, clase, n, subclaseId), clase, g, d, ids);
   }
   return { pasos, acum };
 }
@@ -307,7 +328,7 @@ function faltaEnMulticlase(e: Estado, b: Borrador, cat: Catalogo, el: Elegido): 
   const ids = new Set([el.clase.id]);
   const todas = Object.keys(NOMBRE_HAB) as Habilidad[];
   const total = puntuacionesTotales(e, b, cat);
-  extras.forEach((x) => {
+  extras.forEach((x, i) => {
     const c = cat.clases.find((y) => y.id === x.claseId);
     if (!c) { falta.push('Elige la clase adicional'); return; }
     if (ids.has(c.id)) { falta.push(`${c.nombre} ya está entre las clases del personaje`); return; }
@@ -318,6 +339,8 @@ function faltaEnMulticlase(e: Estado, b: Borrador, cat: Catalogo, el: Elegido): 
       const mias = decisionesDeExtra(x, 1).habilidades ?? [];
       const de = habilidadesMulti(c, todas);
       if (mias.length !== multi.elige || mias.some((h) => !de.includes(h))) falta.push(`${c.nombre}: elige ${multi.elige} habilidad${multi.elige === 1 ? '' : 'es'} que da la multiclase`);
+      const repetidas = mias.filter((h) => habilidadesPrevias(b, el, i + 1).includes(h));
+      if (repetidas.length) falta.push(`${c.nombre}: ya tiene ${repetidas.map((h) => NOMBRE_HAB[h]).join(' y ')}, elige otra habilidad`);
     }
     ya.push(c);
     ids.add(c.id);
@@ -481,6 +504,12 @@ export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: (
   return competencias ? { ...p, habilidades: [...(p.habilidades ?? []), competencias] } : p;
 }
 
+/** Un nivel para la vista previa: con sus conjuros si ya están todos; si no, sin ellos (se eligen en otra etapa). */
+function previaDeNivel(p: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d: DecisionesNivel, ids: () => string, nivelMax: number): Personaje | null {
+  try { return aplicarNivel(p, cat, clase, nivel, d, ids, nivelMax); } catch { /* sigue sin conjuros */ }
+  try { return aplicarNivel(p, cat, clase, nivel, d, ids, nivelMax, true); } catch { return null; }
+}
+
 /**
  * Lo que se puede enseñar ya de la hoja con el borrador a medias: puntuaciones, raza y trasfondo con lo elegido
  * hasta ahora y la clase con los niveles que ya estén resueltos. No lanza errores.
@@ -493,14 +522,18 @@ export function vistaPrevia(e: Estado, b: Borrador, cat: Catalogo): Personaje {
   if (!el.clase) return { ...p, clases: [{ clase: '', nivel: 1 }], pvMax: 1, pvActual: 1 };
   let acum = conClase(p, el.clase, decisionesDe(b, 1).habilidades);
   for (let lv = 1; lv <= b.nivel; lv++) {
-    try { acum = aplicarNivel(acum, cat, el.clase, lv, decisionesDe(b, lv), ids, nivelMaxConjuro(el.clase, b.nivel)); } catch { break; }
+    const sig = previaDeNivel(acum, cat, el.clase, lv, decisionesDe(b, lv), ids, nivelMaxConjuro(el.clase, b.nivel));
+    if (!sig) break;
+    acum = sig;
   }
   for (const x of b.extras ?? []) {
     const c = cat.clases.find((y) => y.id === x.claseId);
     if (!c || !acum.clases.length) continue;
     acum = entrarEnClase(acum, c, x, ids);
     for (let lv = 1; lv <= x.nivel; lv++) {
-      try { acum = aplicarNivel(acum, cat, c, lv, decisionesDeExtra(x, lv), ids, nivelMaxConjuro(c, x.nivel)); } catch { break; }
+      const sig = previaDeNivel(acum, cat, c, lv, decisionesDeExtra(x, lv), ids, nivelMaxConjuro(c, x.nivel));
+      if (!sig) break;
+      acum = sig;
     }
   }
   if (acum.clases.length) return acum;

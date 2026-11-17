@@ -8,6 +8,21 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-17',
+    titulo: 'Opciones de clase con su ventana, listas de conjuros de subclase y arreglos en el creador',
+    cambios: [
+      { tipo: 'cambio', texto: 'En la etapa Clase, todo lo que se elige de la clase (estilos de combate, invocaciones, dones del pacto, metamagia, maniobras, infusiones…) tiene el mismo botón que el compendio: abre la ventana con todas las opciones, el buscador y el filtro por nivel, y cada una lleva su botón «Elegir». Las que aún no puedes coger salen atenuadas con el motivo. Lo elegido queda debajo en tarjetas que se despliegan o se quitan.' },
+      { tipo: 'nuevo', texto: 'Las listas de conjuros de las subclases (la lista ampliada del patrón del brujo, los conjuros de dominio, juramento o círculo…) ya no son una tabla de texto: salen por niveles con el icono, la escuela y el tiempo de lanzamiento de cada conjuro, y al pulsar uno lees su resumen.' },
+      { tipo: 'nuevo', texto: 'En la etapa Conjuros, la lista ampliada de tu subclase aparece aparte, en una banda destacada encima de los conjuros de tu clase, y los niveles que la tienen llevan un rombo morado. Los que tu subclase da siempre preparados salen en tu selección, en su propio grupo, y no se pueden elegir dos veces.' },
+      { tipo: 'arreglo', texto: 'Al elegir una subclase en el nivel 1 (el patrón del brujo, por ejemplo), el recuadro de habilidades de clase ya no se estira hasta ocupar media pantalla. En el bestiario, la ficha de criatura recupera su aspecto, que el creador le estaba cambiando.' },
+      { tipo: 'arreglo', texto: 'Las invocaciones que piden un don del pacto (Pact of the Blade, of the Tome…) quedan bloqueadas hasta que lo tengas, y cuenta el don elegido en un nivel anterior aunque aún no hayas elegido sus conjuros. Hex se lee bien en los requisitos: «Conjuro Hex o un rasgo que maldiga».' },
+      { tipo: 'arreglo', texto: 'La ficha de la izquierda enseña el nivel, los PV y las mejoras de verdad aunque todavía no hayas elegido los conjuros: un brujo de nivel 5 ya no aparece como de nivel 1 hasta la etapa de Conjuros.' },
+      { tipo: 'arreglo', texto: 'Si una habilidad de clase o de multiclase repite una que ya te da el origen u otra clase, el nivel 1 avisa y se queda «Por decidir» en lugar de marcarse como listo.' },
+      { tipo: 'arreglo', texto: 'Los trasfondos de 2014 vuelven a dar el dinero de su bolsa (10 PO el Sage o el Soldier, 25 PO el Noble…).' },
+      { tipo: 'cambio', texto: 'En el equipo inicial, cada opción A / B dice lo que trae sin tener que desplegarla, y las propiedades de las armas salen en español («a dos manos», «munición», «versátil»).' },
+    ],
+  },
+  {
     id: '2026-11-15b',
     titulo: 'Aumentos de característica de tu origen, tienda más cuidada y monedas nuevas',
     cambios: [

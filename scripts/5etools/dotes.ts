@@ -82,8 +82,10 @@ export function prerrequisitoDe(lista: Prereq[] | undefined): string | undefined
     // «Truco Eldritch Blast», «Pact of the Blade», «Objeto: A suit of armor…»
     const conjuros = p.spell as (string | { entry?: string; entrySummary?: string })[] | undefined;
     if (conjuros?.length) {
+      // «hex/curse#X»: el conjuro Hex o un rasgo de brujo que maldiga
       partes.push(conjuros.map((s) => (typeof s === 'string'
-        ? `${s.endsWith('#c') ? 'Truco' : 'Conjuro'} ${titulo(s.split('|')[0].replace(/#c$/, ''))}`
+        ? /\/curse#x$/i.test(s) ? `Conjuro ${titulo(s.split('/')[0])} o un rasgo que maldiga`
+          : `${s.endsWith('#c') ? 'Truco' : 'Conjuro'} ${titulo(s.split('|')[0].replace(/#c$/, ''))}`
         : limpiar(s.entrySummary ?? s.entry ?? ''))).join(' o '));
     }
     const opciones = p.optionalfeature as string[] | undefined;
