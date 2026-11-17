@@ -45,7 +45,8 @@ function limpiar(p: Personaje): Personaje {
 
 export function guardarPersonaje(e: Estado, p: Personaje, nuevo: boolean): Estado {
   const limpio = limpiar(p);
-  if (nuevo) return { ...e, personajes: [...e.personajes, { ...limpio, id: nuevoId('pj') }] };
+  // Quien llama puede traer ya el id decidido (para repetir el cambio igual o tomar el personaje como propio)
+  if (nuevo) return { ...e, personajes: [...e.personajes, { ...limpio, id: limpio.id || nuevoId('pj') }] };
   return { ...e, personajes: e.personajes.map((x) => (x.id === p.id ? limpio : x)) };
 }
 

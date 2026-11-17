@@ -217,7 +217,8 @@ interface Cofre {
   quitarEfecto: (personajeId: string, efectoId: string) => void;
   /** Pasa el tiempo de juego para toda la party; devuelve los efectos que se acaban. */
   pasarTiempo: (segundos: number) => string[];
-  guardarPersonaje: (p: Personaje, nuevo: boolean) => string | null;
+  /** Con `propio`, quien entra en la campaña crea el suyo (aunque aún no haya dicho quién es) y pasa a llevarlo. */
+  guardarPersonaje: (p: Personaje, nuevo: boolean, o?: { propio?: boolean }) => string | null;
   eliminarPersonaje: (id: string) => void;
   /** Daño (negativo) o curación (positivo); devuelve los PV (y los temporales) antes y después. */
   cambiarPv: (personajeId: string, delta: number) => { antes: number; despues: number; tempAntes: number; temp: number } | null;
@@ -261,7 +262,7 @@ interface Cofre {
   /** Añade una ficha del compendio a un personaje. Devuelve el motivo si no se puede. */
   anadirCompendio: (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => string | null;
   /** Crea un personaje con el asistente guiado (creador.ts). Devuelve su id, o el motivo si no se puede. */
-  crearPersonajeGuiado: (b: Borrador, cat: Catalogo) => { ok: true; id: string } | { ok: false; motivo: string };
+  crearPersonajeGuiado: (b: Borrador, cat: Catalogo, o?: { propio?: boolean }) =>{ ok: true; id: string } | { ok: false; motivo: string };
   /** Sube un nivel en esa clase del compendio con lo elegido (progresion.ts). Devuelve el motivo si no se puede. */
   subirNivel: (personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => string | null;
   /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
@@ -463,6 +464,10 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     setRolGuardado(r);
     if (activa) guardarRol(activa.id, r);
   }, [activa]);
+  /** Quien crea su personaje pasa a llevarlo: el que entra sin uno y el jugador que se hace otro. El DM sigue siendo DM. */
+  const tomarNuevo = useCallback((id: string, propio: boolean) => {
+    if (propio || rol?.tipo === 'jugador') setRol({ tipo: 'jugador', personajeId: id });
+  }, [rol, setRol]);
 
   const quien = actor || 'Alguien';
   const sinPermiso = useCallback((que?: { personajeId?: string; objeto?: Objeto }) => motivoSinPermiso(estado, rol, que), [estado, rol]);
@@ -474,9 +479,9 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   }, [estado, rol]);
 
   const mirar = soloMirar(rol);
-  const cambiar = useCallback((op: Op) => {
-    // Un espectador (o quien aún no ha dicho quién es) no cambia nada
-    if (mirar) { avisarPermiso(rol ? 'Modo espectador: solo puedes mirar' : 'Elige quién eres para poder cambiar cosas'); return; }
+  const cambiar = useCallback((op: Op, propio?: boolean) => {
+    // Un espectador (o quien aún no ha dicho quién es) no cambia nada, salvo crear el personaje con el que entra
+    if (mirar && !propio) { avisarPermiso(rol ? 'Modo espectador: solo puedes mirar' : 'Elige quién eres para poder cambiar cosas'); return; }
     // Después de cada cambio, la biblioteca apunta los objetos nuevos y quién tiene cada uno
     // y ninguna bolsa queda dentro de otra ni apuntando a algo que ya no es una bolsa
     // Y caer a 0 PV o levantarse tiene sus consecuencias, venga de donde venga el cambio
@@ -760,15 +765,19 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return terminados;
   }, [estado, cambiar, mirar]);
 
-  const guardarPj = useCallback((p: Personaje, nuevo: boolean) => {
-    const sin = sinPermiso(nuevo ? {} : { personajeId: p.id });
+  const guardarPj = useCallback((dado: Personaje, nuevo: boolean, o?: { propio?: boolean }) => {
+    const propio = nuevo && !!o?.propio;
+    // El id de uno nuevo se decide aquí, una vez: cada repetición del cambio crea el mismo y el rol puede apuntarle
+    const p = nuevo && !dado.id ? { ...dado, id: nuevoId('pj') } : dado;
+    const sin = propio ? null : sinPermiso(nuevo ? {} : { personajeId: p.id });
     if (sin) return sin;
     const motivo = validarPersonaje(estado, p);
     if (motivo) return motivo;
     // Al subir de nivel, las reservas que dependen de él (Imposición de manos…) se ponen al día
-    cambiar((e) => { const r = guardarPersonaje(e, p, nuevo); return nuevo ? r : ajustarUsosPorNivel(r, p.id); });
+    cambiar((e) => { const r = guardarPersonaje(e, p, nuevo); return nuevo ? r : ajustarUsosPorNivel(r, p.id); }, propio);
+    if (nuevo) tomarNuevo(p.id, propio);
     return null;
-  }, [estado, cambiar, sinPermiso]);
+  }, [estado, cambiar, sinPermiso, tomarNuevo]);
 
   const eliminarPj = useCallback((id: string) => { if (!negar({ personajeId: id })) cambiar((e) => eliminarPersonaje(e, id)); }, [cambiar, negar]);
 
@@ -964,17 +973,19 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [estado, quien, cambiar, sinPermiso]);
 
-  const crearGuiado = useCallback((b: Borrador, cat: Catalogo) => {
-    const sin = sinPermiso({});
+  const crearGuiado = useCallback((b: Borrador, cat: Catalogo, o?: { propio?: boolean }) => {
+    const propio = !!o?.propio;
+    const sin = propio ? null : sinPermiso({});
     if (sin) return { ok: false as const, motivo: sin };
     // Los ids se deciden una vez: cada repetición del cambio vuelve a sacar la misma tanda
     const id = nuevoId('pj');
     const lote = idsFijos();
-    const op = (e: Estado) => crearPersonajeGuiado(e, b, cat, { id, ids: lote(), actor: quien });
+    const op = (e: Estado) => crearPersonajeGuiado(e, b, cat, { id, ids: lote(), actor: propio ? b.nombre.trim() || quien : quien });
     try { op(estado); } catch (err) { return { ok: false as const, motivo: (err as Error).message }; }
-    cambiar(op);
+    cambiar(op, propio);
+    tomarNuevo(id, propio);
     return { ok: true as const, id };
-  }, [estado, quien, cambiar, sinPermiso]);
+  }, [estado, quien, cambiar, sinPermiso, tomarNuevo]);
 
   const subir = useCallback((personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => {
     const sin = sinPermiso({ personajeId });

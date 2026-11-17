@@ -2,7 +2,7 @@
 // habilidades se escriben en la ficha (Habilidades.tsx).
 // La columna de la derecha enseña la hoja resultante (CA, PV, salvaciones…) con su equipo actual.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import type { EntradaClase } from '../domain/compendio';
 import { edicionDe } from '../domain/ediciones';
@@ -24,11 +24,16 @@ import { Campo, Numero, Seccion } from './EditorObjeto';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 
-type ApiPersonaje = { nuevo: () => void; editar: (p: Personaje) => void; subir: (p: Personaje) => void };
+/**
+ * `propio`: lo crea quien entra en la campaña para jugar con él (aún sin rol); al crearlo pasa a llevarlo.
+ * `alCerrar` avisa de si se llegó a crear o se canceló.
+ */
+type OpcionesNuevo = { propio?: boolean; alCerrar?: (creado: boolean) => void };
+type ApiPersonaje = { nuevo: (o?: OpcionesNuevo) => void; editar: (p: Personaje) => void; subir: (p: Personaje) => void };
 const Ctx = createContext<ApiPersonaje>({ nuevo: () => {}, editar: () => {}, subir: () => {} });
 export const useEditorPersonaje = () => useContext(Ctx);
 
-type Abierto = { modo: 'editor'; p?: Personaje } | { modo: 'creador' } | { modo: 'subir'; p: Personaje };
+type Abierto = { modo: 'editor'; p?: Personaje; propio?: boolean } | { modo: 'creador'; propio?: boolean } | { modo: 'subir'; p: Personaje };
 
 /**
  * Alta, edición y subida de nivel. Con la herramienta del creador encendida, un personaje nuevo se hace con el
@@ -38,17 +43,28 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
   const { estado } = useCofre();
   const conCreador = usa(estado, 'creador');
   const [abierto, setAbierto] = useState<Abierto | null>(null);
+  const alCerrar = useRef<OpcionesNuevo['alCerrar']>(undefined);
   const api = useMemo<ApiPersonaje>(() => ({
-    nuevo: () => setAbierto(conCreador ? { modo: 'creador' } : { modo: 'editor' }),
+    nuevo: (o) => {
+      alCerrar.current = o?.alCerrar;
+      setAbierto(conCreador ? { modo: 'creador', propio: o?.propio } : { modo: 'editor', propio: o?.propio });
+    },
     editar: (p) => setAbierto({ modo: 'editor', p }),
     subir: (p) => setAbierto(conCreador ? { modo: 'subir', p } : { modo: 'editor', p }),
   }), [conCreador]);
-  const cerrar = () => setAbierto(null);
+  // Los botones de cerrar pasan su evento: solo un `true` explícito cuenta como creado
+  const cerrar = (creado?: unknown) => {
+    setAbierto(null);
+    const f = alCerrar.current;
+    alCerrar.current = undefined;
+    f?.(creado === true);
+  };
+  const propio = abierto?.modo !== 'subir' && !!abierto?.propio;
   return (
     <Ctx.Provider value={api}>
       {children}
-      {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
-      {abierto?.modo === 'creador' && <Creador onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor' })} onAviso={onAviso} />}
+      {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} propio={propio} onCerrar={cerrar} onAviso={onAviso} />}
+      {abierto?.modo === 'creador' && <Creador propio={propio} onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor', propio })} onAviso={onAviso} />}
       {abierto?.modo === 'subir' && <SubirNivel p={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
     </Ctx.Provider>
   );
@@ -58,7 +74,7 @@ const CLASES = ['Artífice', 'Bárbaro', 'Bardo', 'Brujo', 'Clérigo', 'Druida',
 const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme'];
 const alternar = <T,>(lista: T[] | undefined, x: T) => (lista?.includes(x) ? lista.filter((y) => y !== x) : [...(lista ?? []), x]);
 
-function Editor({ inicial, onCerrar, onAviso }: { inicial?: Personaje; onCerrar: () => void; onAviso: (t: string, e?: boolean) => void }) {
+function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; propio?: boolean; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
   const { estado, guardarPersonaje, eliminarPersonaje, publicarImagen } = useCofre();
   const editando = !!inicial;
   const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : personajeVacio(estado)));
@@ -77,10 +93,10 @@ function Editor({ inicial, onCerrar, onAviso }: { inicial?: Personaje; onCerrar:
       // Los rasgos que se hayan tocado desde la ficha mientras tanto no se pisan con la copia del editor
       const vivo = editando ? estado.personajes.find((x) => x.id === p.id) : undefined;
       const quedaVivo = vivo && JSON.stringify(inicial?.habilidades) !== JSON.stringify(vivo.habilidades) && JSON.stringify(inicial?.habilidades) === JSON.stringify(p.habilidades);
-      const motivo = guardarPersonaje({ ...p, imagenUrl, ...(quedaVivo ? { habilidades: vivo.habilidades } : {}) }, !editando);
+      const motivo = guardarPersonaje({ ...p, imagenUrl, ...(quedaVivo ? { habilidades: vivo.habilidades } : {}) }, !editando, { propio });
       if (motivo) { setError(motivo); return; }
       onAviso(editando ? `${p.nombre.trim()}: ficha guardada` : `${p.nombre.trim()} se une a la party`);
-      onCerrar();
+      onCerrar(!editando);
     } finally { setGuardando(false); }
   };
 

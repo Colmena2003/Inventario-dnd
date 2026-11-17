@@ -103,7 +103,7 @@ function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onE
   );
 }
 
-export function Creador({ onCerrar, onAMano, onAviso }: { onCerrar: () => void; onAMano: () => void; onAviso: (t: string, error?: boolean) => void }) {
+export function Creador({ propio, onCerrar, onAMano, onAviso }: { propio?: boolean; onCerrar: (creado?: unknown) => void; onAMano: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, crearPersonajeGuiado, publicarImagen } = useCofre();
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
   const [b, setB] = useState<Borrador>(() => leer(estado));
@@ -130,11 +130,11 @@ export function Creador({ onCerrar, onAMano, onAviso }: { onCerrar: () => void; 
     try {
       // La imagen se sube una sola vez, ahora: si se hubiera cancelado antes, no habría quedado nada en el almacenamiento
       const imagenUrl = b.imagenUrl ? await publicarImagen(b.imagenUrl) : undefined;
-      const r = crearPersonajeGuiado({ ...b, imagenUrl }, cat);
+      const r = crearPersonajeGuiado({ ...b, imagenUrl }, cat, { propio });
       if (!r.ok) { setError(r.motivo); return; }
       guardar(null);
       onAviso(`${b.nombre.trim()} se une a la party`);
-      onCerrar();
+      onCerrar(true);
     } finally { setCreando(false); }
   };
 

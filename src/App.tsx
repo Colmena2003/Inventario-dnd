@@ -274,6 +274,8 @@ export default function App() {
             {(pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
             {herramientas.registro && <PanelChat />}
+            {/* Dentro del editor de personajes: quien llega sin personaje puede crear el suyo desde aquí */}
+            {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             </DetalleProvider>
             </DescansoProvider>
             </SintoniaProvider>
@@ -295,7 +297,6 @@ export default function App() {
             )}
             {/* En el inventario grupal va dentro del alijo */}
             {herramientas.dados && pestana !== 'grupal' && disponible && <BandejaDados />}
-            {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             <AvisosPeticiones />
             <AtajosCantidad />
             {party && <DialogoParty onCerrar={cerrarParty} avisar={avisar} nueva={recien} />}

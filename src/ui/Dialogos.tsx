@@ -7,6 +7,7 @@ import type { Objeto } from '../domain/tipos';
 import { usable } from '../domain/uso';
 import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
+import { useEditorPersonaje } from './EditorPersonaje';
 import { UI } from './iconos';
 import { Esquinas, fmt1, Icono, iniciales, Ranura } from './piezas';
 
@@ -242,10 +243,18 @@ function LimiteSintonia({ objeto, actuales, onCancelar, onSustituir }: {
  */
 export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrable?: boolean }) {
   const { estado, rol, setRol } = useCofre();
+  const editorPj = useEditorPersonaje();
   const [nombre, setNombre] = useState(rol?.tipo === 'espectador' ? rol.nombre ?? '' : '');
+  // Mientras se crea el personaje propio este diálogo se aparta; si se cancela, vuelve
+  const [creando, setCreando] = useState(false);
   const elegir = (r: Rol) => { setRol(r); onCerrar(); };
   const es = (r: Rol) => JSON.stringify(r) === JSON.stringify(rol);
-  useEscape(cerrable ? onCerrar : () => {});
+  const crearPropio = () => {
+    setCreando(true);
+    editorPj.nuevo({ propio: true, alCerrar: (creado) => (creado ? onCerrar() : setCreando(false)) });
+  };
+  useEscape(cerrable && !creando ? onCerrar : () => {});
+  if (creando) return null;
   return (
     <>
       <div className="velo" onClick={cerrable ? onCerrar : undefined} />
@@ -255,7 +264,7 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
           <h2 id="qe-t">¿Quién eres?</h2>
           <Separador />
         </header>
-        <p>Elige tu personaje: podrás gestionar su inventario, su ficha y el alijo. Lo de los demás se pide, y a su jugador le llega un aviso para aceptarlo.</p>
+        <p>Elige tu personaje, o crea uno nuevo si acabas de llegar: podrás gestionar su inventario, su ficha y el alijo. Lo de los demás se pide, y a su jugador le llega un aviso para aceptarlo.</p>
         <div className="quien-cartas">
           {estado.personajes.map((p) => {
             const r: Rol = { tipo: 'jugador', personajeId: p.id };
@@ -267,6 +276,11 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
               </button>
             );
           })}
+          <button type="button" className="quien-carta quien-nuevo" onClick={crearPropio}>
+            <span className="quien-retrato"><Icono d={UI.mas} size={26} /></span>
+            <b>Crear mi personaje</b>
+            <small>Entra con uno nuevo y pasa a ser tuyo</small>
+          </button>
         </div>
         <div className="quien-otros">
           <button type="button" className={`quien-otro ${rol?.tipo === 'dm' ? 'on' : ''}`} onClick={() => elegir({ tipo: 'dm' })}>

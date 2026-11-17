@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-17c',
+    titulo: 'Entrar en una campaña con tu propio personaje',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Quien llega nuevo a una campaña ya puede crear su personaje desde «¿Quién eres?», con la carta «Crear mi personaje», sin tener que entrar antes como otro jugador. Al crearlo pasa a ser tuyo; si cancelas, vuelves a la elección.' },
+      { tipo: 'arreglo', texto: 'Si ya llevabas un personaje y creas otro, pasas a llevar el nuevo en lugar de seguir con el primero que elegiste. El DM sigue siendo DM al crear personajes.' },
+    ],
+  },
+  {
     id: '2026-11-17b',
     titulo: 'Conjuros de raza y de dote en la ficha, colores de dracónido y elecciones de subclase en cartas',
     cambios: [
