@@ -1,12 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { tiradaAtaque, tiradaDano } from './ataques';
+import { compararAtaques, tiradaAtaque, tiradaDano } from './ataques';
 import { criticoDe, crearTirada, descartados, esTirada, parsearFormula, total, type Tirada } from './dados';
 import { hoja } from './hoja';
 
 const e0 = estadoInicial();
 const aldric = e0.personajes.find((p) => p.id === 'aldric')!;
 const espada = hoja(e0, aldric).ataques.find((a) => a.ranura === 'cuerpoACuerpo')!;
+
+describe('combate comparado', () => {
+  const desarmado = { ...hoja(e0, aldric).desarmado, dado: '1', extras: [], danoMod: { base: 0, total: 0, fuentes: [] } };
+  const precisa = { ...espada, dado: '1d4', bono: { ...espada.bono, total: 12 }, danoMod: desarmado.danoMod,
+    extras: [{ dado: '10d6', condicion: 'contra no muertos', origen: 'Consagrada' }] };
+  const potente = { ...espada, dado: '1d6+1d4+2', bono: { ...espada.bono, total: 6 }, danoMod: desarmado.danoMod,
+    extras: [{ dado: '1d8+1', origen: 'Fuego' }] };
+
+  it('elige por separado la precisión y el daño de una tirada normal', () => {
+    const secundaria = { ...potente, indice: 1, dado: '12d12', bono: { ...espada.bono, total: 20 } };
+    const invalida = { ...secundaria, indice: 0, valido: false };
+    const resultado = compararAtaques({ ataques: [precisa, potente, secundaria, invalida], desarmado });
+    expect(resultado.mejorBono).toBe(precisa);
+    expect(resultado.mejorDano?.ataque).toBe(potente);
+    expect(resultado.mejorDano?.media).toBe(13.5);
+    expect(compararAtaques({ ataques: [precisa], desarmado }).mejorDano?.media).toBe(2.5);
+  });
+
+  it('incluye el golpe desarmado aunque su daño fijo quede en cero', () => {
+    const golpe = { ...desarmado, danoMod: { ...desarmado.danoMod, total: -2 } };
+    const resultado = compararAtaques({ ataques: [], desarmado: golpe });
+    expect(resultado.mejorBono).toBe(golpe);
+    expect(resultado.mejorDano).toMatchObject({ ataque: golpe, media: 0 });
+  });
+});
 
 describe('fórmulas de dados', () => {
   it('entiende varias formas y rechaza lo que no se puede tirar en 3D', () => {
