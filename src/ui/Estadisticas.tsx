@@ -9,9 +9,9 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
 import { describirMod } from '../domain/describir';
 import { objetoActivo } from '../domain/efectos';
-import { tiradaDeValor } from '../domain/ataques';
-import { crearTirada, estiloDe } from '../domain/dados';
-import { hoja, type AtaqueArma, type Hoja, type Valor } from '../domain/hoja';
+import { compararAtaques, tiradaDeValor } from '../domain/ataques';
+import { crearTirada, estiloDe, formula } from '../domain/dados';
+import { hoja, type Hoja, type Valor } from '../domain/hoja';
 import { usa } from '../domain/herramientas';
 import {
   capital, CLASE_RAREZA, primerNombre, COLOR_RAREZA, conSigno, fmtKg, fmtNum, MAX_SINTONIZADOS, objetosDe, RAREZAS, SACIEDAD_MAX,
@@ -159,18 +159,6 @@ function Resumen({ hojas, onElegir }: { hojas: Hoja[]; onElegir: (id: string) =>
   );
 }
 
-const mejorAtaque = (h: Hoja): AtaqueArma =>
-  [...h.ataques.filter((a) => a.valido && a.indice === 0), h.desarmado].sort((a, b) => dañoMedio(b) - dañoMedio(a))[0];
-
-/** Daño medio de un golpe: media de los dados («2d6» → 7) más el modificador y los dados extra. */
-function dañoMedio(a: AtaqueArma): number {
-  const dados = (expr: string) => {
-    const r = /(\d*)d(\d+)/.exec(expr);
-    return r ? Number(r[1] || 1) * (Number(r[2]) + 1) / 2 : Number(expr) || 0;
-  };
-  return dados(a.dado) + a.danoMod.total + a.extras.reduce((s, x) => s + dados(x.dado), 0);
-}
-
 function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
   const p = h.p;
   const { estado } = useCofre();
@@ -284,20 +272,27 @@ function Hexagono({ hojas }: { hojas: Hoja[] }) {
 
 /** Barras por estadística de combate, una por personaje; la mejor, resaltada. */
 function Comparativa({ hojas }: { hojas: Hoja[] }) {
-  const filas: { t: string; v: (h: Hoja) => number | null; fmt?: (n: number) => string; titulo?: (h: Hoja) => string }[] = [
-    { t: 'Clase de armadura', v: (h) => h.ca.total, titulo: (h) => desglose(h.ca) },
-    { t: 'PV máximos', v: (h) => h.pvMax.total, titulo: (h) => desglose(h.pvMax) },
-    { t: 'Mejor ataque (bono)', v: (h) => mejorAtaque(h).bono.total, fmt: conSigno, titulo: (h) => tituloAtaque(mejorAtaque(h)) },
-    { t: 'Daño medio por golpe', v: (h) => Math.round(dañoMedio(mejorAtaque(h)) * 10) / 10, fmt: (n) => fmtNum(n), titulo: (h) => { const a = mejorAtaque(h); return `${a.objeto.nombre}: ${a.dano}`; } },
-    { t: 'Iniciativa', v: (h) => h.iniciativa.total, fmt: conSigno, titulo: (h) => desglose(h.iniciativa) },
-    { t: 'Percepción pasiva', v: (h) => h.pasivas.percepcion.total, titulo: (h) => desglose(h.pasivas.percepcion) },
-    { t: 'Velocidad', v: (h) => h.velocidad.caminar.total, fmt: (n) => `${m(n)} pies`, titulo: (h) => desglose(h.velocidad.caminar) },
-    { t: 'CD de conjuros', v: (h) => h.conjuros?.cd.total ?? null, titulo: (h) => (h.conjuros ? desglose(h.conjuros.cd) : 'No lanza conjuros') },
+  const personajes = hojas.map((h) => ({ h, ...compararAtaques(h) }));
+  type PersonajeComparado = (typeof personajes)[number];
+  const filas: { t: string; v: (p: PersonajeComparado) => number | null; fmt?: (n: number) => string; titulo: (p: PersonajeComparado) => string }[] = [
+    { t: 'Clase de armadura', v: ({ h }) => h.ca.total, titulo: ({ h }) => desglose(h.ca) },
+    { t: 'PV máximos', v: ({ h }) => h.pvMax.total, titulo: ({ h }) => desglose(h.pvMax) },
+    { t: 'Mejor ataque (bono)', v: ({ mejorBono }) => mejorBono.bono.total, fmt: conSigno, titulo: ({ mejorBono }) => tituloAtaque(mejorBono) },
+    {
+      t: 'Daño medio por golpe', v: ({ mejorDano }) => mejorDano?.media ?? null, fmt: fmtNum,
+      titulo: ({ mejorDano }) => mejorDano
+        ? `${mejorDano.ataque.objeto.nombre}: ${formula(mejorDano.tirada.seleccion, mejorDano.tirada.modificador) || '0'}`
+        : 'Sin daño calculable',
+    },
+    { t: 'Iniciativa', v: ({ h }) => h.iniciativa.total, fmt: conSigno, titulo: ({ h }) => desglose(h.iniciativa) },
+    { t: 'Percepción pasiva', v: ({ h }) => h.pasivas.percepcion.total, titulo: ({ h }) => desglose(h.pasivas.percepcion) },
+    { t: 'Velocidad', v: ({ h }) => h.velocidad.caminar.total, fmt: (n) => `${m(n)} pies`, titulo: ({ h }) => desglose(h.velocidad.caminar) },
+    { t: 'CD de conjuros', v: ({ h }) => h.conjuros?.cd.total ?? null, titulo: ({ h }) => (h.conjuros ? desglose(h.conjuros.cd) : 'No lanza conjuros') },
   ];
   return (
     <div className="est-comparativa">
       {filas.map((f) => {
-        const valores = hojas.map((h) => f.v(h));
+        const valores = personajes.map(f.v);
         const numeros = valores.filter((x): x is number => x !== null);
         if (!numeros.length) return null;
         const max = Math.max(...numeros), min = Math.min(0, ...numeros);
@@ -305,11 +300,12 @@ function Comparativa({ hojas }: { hojas: Hoja[] }) {
           <div key={f.t} className="cmp-fila">
             <span className="cmp-t">{f.t}</span>
             <div className="cmp-barras">
-              {hojas.map((h, i) => {
+              {personajes.map((personaje, i) => {
+                const { h } = personaje;
                 const v = valores[i];
                 const ancho = v === null ? 0 : max === min ? 100 : ((v - min) / (max - min)) * 88 + 12;
                 return (
-                  <div key={h.p.id} className={`cmp-barra ${v !== null && v === max ? 'mejor' : ''}`} title={`${h.p.nombre}: ${f.titulo?.(h) ?? ''}`}>
+                  <div key={h.p.id} className={`cmp-barra ${v !== null && v === max ? 'mejor' : ''}`} title={`${h.p.nombre}: ${f.titulo(personaje)}`}>
                     <span className="cmp-quien">{primerNombre(h.p.nombre)}</span>
                     <span className="cmp-pista"><span style={{ width: `${ancho}%`, background: h.p.color }} /></span>
                     <b>{v === null ? '—' : f.fmt ? f.fmt(v) : v}</b>
