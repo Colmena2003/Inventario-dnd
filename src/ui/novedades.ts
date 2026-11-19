@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-19',
+    titulo: 'Comparativa de ataques más fiel en Estadísticas',
+    cambios: [
+      { tipo: 'arreglo', texto: 'En la comparativa de Estadísticas, «Mejor ataque (bono)» y «Daño medio por golpe» se eligen por separado: el arma que más acierta y la que más daño hace pueden ser distintas. El daño medio sale de la misma tirada que lanzarías en la mesa, con todos sus dados y modificadores, y al pasar el ratón ves esa fórmula.' },
+    ],
+  },
+  {
     id: '2026-11-17c',
     titulo: 'Entrar en una campaña con tu propio personaje',
     cambios: [

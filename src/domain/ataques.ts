@@ -1,9 +1,9 @@
 // Qué dados tira un arma equipada: el d20 de ataque con su bono y los dados de daño con sus modificadores
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
-import { CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, totalDados, type Modo, type Seleccion } from './dados';
+import { CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type Seleccion } from './dados';
 import type { Valor } from './efectos';
-import type { AtaqueArma } from './hoja';
+import type { AtaqueArma, Hoja } from './hoja';
 
 /** Añade los bonos con dados de un valor (Bless: +1d4) a lo que se va a tirar; lo que ya no cabe en la mesa se queda fuera. */
 export function conDadosDe(seleccion: Seleccion, v: Pick<Valor, 'dados'>): { seleccion: Seleccion; modificador: number } {
@@ -96,4 +96,19 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
     motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}`,
     ...(critico ? { danoCritico: true } : {}),
   };
+}
+
+/** Mejores ataques de la mano principal o sin armas, por bono al impactar y por daño de un golpe normal. */
+export function compararAtaques(h: Pick<Hoja, 'ataques' | 'desarmado'>) {
+  const candidatos = [...h.ataques.filter((a) => a.valido && a.indice === 0), h.desarmado];
+  let mejorBono = candidatos[0];
+  let mejorDano: { ataque: AtaqueArma; tirada: PreparadaArma; media: number } | null = null;
+  for (const ataque of candidatos) {
+    if (ataque.bono.total > mejorBono.bono.total) mejorBono = ataque;
+    const tirada = tiradaDano(ataque);
+    if (!tirada) continue;
+    const { media } = rango(tirada.seleccion, tirada.modificador);
+    if (!mejorDano || media > mejorDano.media) mejorDano = { ataque, tirada, media };
+  }
+  return { mejorBono, mejorDano };
 }
