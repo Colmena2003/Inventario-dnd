@@ -18,6 +18,7 @@ import { useEscape } from './Dialogos';
 import { IconoCondicion } from './IconoCondicion';
 import { Iniciativa } from './Iniciativa';
 import { PanelMonstruo } from './Monstruo';
+import { Dificultad } from './Dificultad';
 import { ICONOS, UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
@@ -63,6 +64,7 @@ export function Combate() {
         </div>
         {esDm && (
           <div className="bib-filtros">
+            <Dificultad />
             {derrotadas > 0 && (
               <button type="button" className="btn sec en-btn" onClick={() => retirarDerrotadas()}>
                 <Icono d={UI.calavera} />Retirar derrotadas ({derrotadas})

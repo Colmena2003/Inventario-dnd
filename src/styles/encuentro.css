@@ -242,3 +242,20 @@ input.en-ini-n::-webkit-inner-spin-button, input.en-ini-n::-webkit-outer-spin-bu
 .mo-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mo-btn { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; }
 .mo-cd { font: 13px var(--f-datos); color: var(--oro-claro); }
+
+/* Calculadora de encuentro (ui/Dificultad.tsx, A3.8) */
+.en-dif {
+  display: inline-flex; flex-direction: column; justify-content: center; height: 40px; padding: 0 14px; cursor: help;
+  border: 1px solid var(--t-3e321f); background: var(--t-0d0b09);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
+.en-dif small { font: 600 10px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-2); }
+.en-dif b { font: 700 16px var(--f-titulo); color: var(--t-f1e3bf); }
+.en-dif.facil b, .en-dif.baja b, .en-dif.trivial b { color: #9cc95e; }
+.en-dif.media b, .en-dif.moderada b { color: #e2c27a; }
+.en-dif.dificil b, .en-dif.alta b { color: #f0a35a; }
+.en-dif.mortal b, .en-dif.por-encima b { color: #e0534d; }
+.dialogo.px-dialogo { width: 560px; overflow-x: hidden; }
+.px-total { display: flex; align-items: center; gap: 12px; font: 15px var(--f-datos); color: var(--texto-2); }
+.px-total input { width: 140px; height: 40px; padding: 0 10px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0b0907); color: var(--texto); outline: none; font: 700 22px 'Alegreya', Georgia, serif; }
+.px-tiene { font: 13px 'Alegreya', Georgia, serif; color: var(--texto-2); }

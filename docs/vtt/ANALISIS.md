@@ -378,7 +378,12 @@ las salvaciones y pruebas de la criatura, con la desventaja de sus condiciones y
 Acciones legendarias: `Instancia.legendarias` (`usadas`, `max`; 3 si su plantilla tiene alguna), acción `legendaria`
 (solo el DM) y se recuperan al empezar su turno (`alCambiarTurno`). Cuando llegue A2.3, `leerAccion` se cambia por
 los datos estructurados y el panel sigue igual.
-Siguiente: A3.8 (calculadora de encuentro).
+A3.8 hecho (2026-11-22): `domain/dificultad.ts` y `ui/Dificultad.tsx`. 2014: umbrales por nivel (Guía del DM),
+multiplicador por número de monstruos con el ajuste por tamaño de la party; 2024: presupuesto por personaje (baja,
+moderada, alta), sin multiplicador. Las tablas están escritas a mano: no hacía falta 5etools. Cuenta las criaturas en
+pie; las que no tienen desafío no cuentan y se avisa. «Repartir PX» propone los PX de todas las criaturas del combate
+y los suma a partes iguales (acción `repartir-px`, solo el DM; `Personaje.px`).
+Siguiente: A3.9 (récords de combate).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

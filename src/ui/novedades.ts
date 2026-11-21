@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22c',
+    titulo: 'Dificultad del encuentro y PX',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Para el DM, en la cabecera del Combate: la dificultad de lo que hay en pie para la party, con las reglas de la edición de la campaña (2014: fácil, media, difícil o mortal; 2024: baja, moderada o alta). Al pasar el ratón se ven los PX y los umbrales.' },
+      { tipo: 'nuevo', texto: '«Repartir PX»: suma los PX de las criaturas del combate y los reparte a partes iguales entre los personajes que elijas. Se suman en su ficha.' },
+    ],
+  },
+  {
     id: '2026-11-22b',
     titulo: 'El bloque del monstruo en combate',
     cambios: [

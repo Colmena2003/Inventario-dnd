@@ -70,7 +70,7 @@ salvo que la dueña te diga otra cosa.
 2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
    siendo millas.
 3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
-   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22b`). Escrita para jugadores,
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22c`). Escrita para jugadores,
    no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
 4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
    (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
@@ -246,7 +246,8 @@ análisis:
      `pasar_a_tablas` va en el mismo `10-turnos.sql`).
    - ✅ **A3.7, panel de monstruo en combate** (`domain/monstruo.ts`, `ui/Monstruo.tsx`): lee del texto del bestiario
      lo que se puede tirar hasta que llegue A2.3.
-   - ⬜ A3.8 y A3.9.
+   - ✅ **A3.8, calculadora de encuentro** (`domain/dificultad.ts`, `ui/Dificultad.tsx`) y reparto de PX.
+   - ⬜ A3.9.
 5. Después vienen A2.7–A2.9, A4.1 y A4.2; luego A5.1, A5.2, A5.8 y las decisiones de A.6. Solo entonces, el tablero
    (B1…).
 
@@ -259,7 +260,7 @@ análisis:
 - **Limitación conocida.** Con tablas, el jugador no recibe las criaturas escondidas. Si es él quien termina su turno,
   lo que acaba en una escondida no se toca. Una forma de arreglarlo: que el navegador del DM, al ver un cambio de turno
   hecho por un jugador, mande una acción que haga lo mismo solo con las escondidas.
-- **A3.8, calculadora de encuentro**, es lo siguiente del Listado A. Mejora posible de A3.6: desde una salvación
+- **A3.9, récords de combate**, es lo siguiente del Listado A. Mejora posible de A3.6: desde una salvación
   pedida, aplicar el daño (A3.5) a quien falla y la mitad a quien la supera con un clic.
 
 ## 8. Pendientes que son de la dueña (no los hagas tú)
