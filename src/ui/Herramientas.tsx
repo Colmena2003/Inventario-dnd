@@ -22,6 +22,7 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   tesoro: { d: '', color: '#e2c27a' }, // su icono es la moneda de oro de la app (IconoHerr), no un dibujo de trazo
   biblioteca: { d: UI.biblioteca, color: '#b98cff' },
   bestiario: { d: UI.calavera, color: '#ec5a63' },
+  combate: { d: ICONOS.sword, color: '#d9784a' },
   crafteo: { d: UI.engranaje, color: '#a59a86' },
   dados: { d: DADOS.d20, color: '#6ad37a' },
   registro: { d: UI.menu, color: '#4fbfd2' },

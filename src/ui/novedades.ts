@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-21g',
+    titulo: 'Pestaña de Combate',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Nueva pestaña Combate con la party y las criaturas del encuentro. El DM mete criaturas del bestiario («Goblin 1», «Goblin 2»…), cada una con sus propios PV, fijos o tirados con sus dados de golpe.' },
+      { tipo: 'nuevo', texto: 'Desde cada carta se aplica daño o curación. Si eliges el tipo de daño, cuentan solas las resistencias, inmunidades y vulnerabilidades de la criatura (un esqueleto recibe el doble de contundente y nada de veneno).' },
+      { tipo: 'nuevo', texto: 'Las condiciones se ponen y se quitan con su icono, a personajes y a criaturas.' },
+      { tipo: 'nuevo', texto: 'Los jugadores no ven los PV de las criaturas, solo cómo están: Ilesa, Herida, Ensangrentada o Derrotada. El DM puede esconder criaturas (una emboscada) y retirar las derrotadas, que cuentan como abatidas en el bestiario.' },
+      { tipo: 'cambio', texto: 'Si las pestañas de arriba no caben, las que no tienes abiertas se quedan solo con su icono; el nombre sale al pasar el ratón.' },
+    ],
+  },
+  {
     id: '2026-11-21f',
     titulo: 'Quién está en la mesa',
     cambios: [

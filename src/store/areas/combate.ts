@@ -3,6 +3,8 @@
 // la acción con el plan ya tirado (repetirla da lo mismo).
 
 import { useMemo } from 'react';
+import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
+import { prepararInstancias, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
 import { tiradaDeValor } from '../../domain/ataques';
 import { cdConcentracion, prepararSalvacionMuerte } from '../../domain/automatizacion';
 import { crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
@@ -50,6 +52,20 @@ export interface AreaCombate {
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
   tirarSalvacionMuerte: (personajeId: string) => Promise<string | null>;
   marcarSalvacionesMuerte: (personajeId: string, cambio: { exitos?: number; fallos?: number }) => void;
+  // ── Combate con criaturas (encuentro.ts; A3.1) ──
+  /**
+   * Daño (negativo) o curación (positivo) a un personaje o a una criatura en combate. Con `tipoDano`, el daño pasa por
+   * sus defensas. Devuelve lo que ha entrado y por qué (resistente, inmune…), o el motivo si no se ha hecho.
+   */
+  cambiarPvActor: (id: string, delta: number, tipoDano?: string) => { ok: true; dano: number; defensa: Defensa } | Fallo;
+  /** Añade y quita condiciones a un personaje o a una criatura. Devuelve el motivo si no se ha hecho. */
+  condicionesActor: (id: string, cambio: { anadir?: string[]; quitar?: string[] }) => string | null;
+  /** El DM mete criaturas del bestiario en el combate. */
+  meterCriaturas: (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => string | null;
+  editarInstancia: (id: string, campos: CamposInstancia) => string | null;
+  quitarInstancias: (ids: string[]) => string | null;
+  /** Saca del combate las que están a 0 PV y las cuenta como abatidas en el bestiario. */
+  retirarDerrotadas: () => string | null;
 }
 
 const ESPECTADOR = 'Modo espectador: solo puedes mirar';
@@ -192,7 +208,33 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       b.hacer({ tipo: 'dano-conjuro', entradaId, ...(personajeId ? { personajeId } : {}), entradas, plan }, { avisar: true });
     };
 
+    const cambiarPvActor = (id: string, delta: number, tipoDano?: string) => {
+      const a = actorDe(estado, id);
+      if (!a) return { ok: false as const, motivo: 'Ya no está en la campaña' };
+      if (delta >= 0 || !tipoDano) {
+        if (a.tipo === 'personaje') { if (!pv(id, delta)) return { ok: false as const, motivo: 'No se ha podido' }; }
+        else { const m = b.hacer({ tipo: 'cambiar-pv', personajeId: id, delta }, { avisar: true }); if (m) return { ok: false as const, motivo: m }; }
+        return { ok: true as const, dano: Math.max(0, -delta), defensa: null };
+      }
+      const { dano, defensa } = ajustarDano(a, -delta, tipoDano);
+      // En un personaje, el daño ya ajustado pasa por lo de siempre (concentración, 0 PV)
+      if (a.tipo === 'personaje') { if (dano > 0 && !pv(id, -dano)) return { ok: false as const, motivo: 'No se ha podido' }; }
+      else { const m = b.hacer({ tipo: 'cambiar-pv', personajeId: id, delta, tipoDano }, { avisar: true }); if (m) return { ok: false as const, motivo: m }; }
+      return { ok: true as const, dano, defensa };
+    };
+    const condicionesActor = (id: string, c: { anadir?: string[]; quitar?: string[] }) =>
+      b.hacer({ tipo: 'condiciones', personajeId: id, ...c, ...(c.anadir?.length ? { detalle: { desde: Date.now(), ...(b.rol?.tipo === 'jugador' ? { origen: b.rol.personajeId } : {}) } } : {}) }, { avisar: true });
+    const meterCriaturas = (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => {
+      const r = prepararInstancias(estado, criaturaId, cantidad, { ...o, idBase: crypto.randomUUID() });
+      if (!r.ok) return r.motivo;
+      return b.hacer({ tipo: 'crear-instancias', instancias: r.instancias }, { avisar: true });
+    };
+    const editarInstancia = (instanciaId: string, campos: CamposInstancia) => b.hacer({ tipo: 'editar-instancia', instanciaId, campos }, { avisar: true });
+    const quitarInstancias = (ids: string[]) => b.hacer({ tipo: 'quitar-instancias', ids }, { avisar: true });
+    const retirarDerrotadas = () => b.hacer({ tipo: 'retirar-derrotadas' }, { avisar: true });
+
     return {
+      cambiarPvActor, condicionesActor, meterCriaturas, editarInstancia, quitarInstancias, retirarDerrotadas,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };

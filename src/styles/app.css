@@ -18,7 +18,7 @@
 /* ── Barra superior ── */
 .topbar {
   position: absolute; left: 0; right: 0; top: 0; height: 72px; z-index: 3;
-  display: grid; grid-template-columns: 258px 1fr auto; column-gap: 12px; align-items: center; padding: 0 24px;
+  display: grid; grid-template-columns: 258px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 0 24px;
   background: linear-gradient(180deg, var(--t-110e0b) 0%, #0a0807 100%); border-bottom: 1px solid var(--borde-suave);
   box-shadow: 0 1px 0 var(--t-1c160e), 0 8px 28px rgba(0, 0, 0, .65); font-family: var(--f-datos);
 }
@@ -26,7 +26,10 @@
 .marca-t { display: flex; flex-direction: column; gap: 1px; }
 .marca-t b { font: 600 16px var(--f-titulo); letter-spacing: .03em; white-space: nowrap; color: var(--oro-claro); }
 .marca-t span { font-size: 12px; letter-spacing: .14em; white-space: nowrap; text-transform: uppercase; color: var(--texto-3); }
-.tabs { display: flex; justify-content: center; gap: 4px; }
+.tabs { min-width: 0; display: flex; justify-content: safe center; gap: 4px; overflow: hidden; }
+/* Si no caben todas (Topbar mide), las que no están abiertas se quedan con su icono y el nombre en el título */
+.tabs.compacta .tab:not([aria-current='page']) { padding: 0 4px; }
+.tabs.compacta .tab:not([aria-current='page']) > span:last-child { display: none; }
 .tab {
   display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 10px 0 5px; border-radius: 21px;
   font: 600 14px var(--f-titulo); letter-spacing: .04em; white-space: nowrap; cursor: pointer;

@@ -1,6 +1,6 @@
 // Piezas compartidas por todas las pantallas: barra superior y barra lateral de retratos.
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
 import { monedasActivas } from '../domain/monedas';
 import { edicionDe } from '../domain/ediciones';
@@ -25,7 +25,7 @@ import { HOGUERA, useDescanso } from './Descanso';
 import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /** Pestañas de la barra, más «monedas», a la que se llega pulsando el tesoro. */
-export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'crafteo' | 'despensa' | 'monedas';
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'combate' | 'crafteo' | 'despensa' | 'monedas';
 
 /** `herramienta`: la pestaña solo sale si la campaña la usa (domain/herramientas.ts). */
 export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string; herramienta?: IdHerramienta }[] = [
@@ -35,6 +35,7 @@ export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string;
   { id: 'compendio', label: 'Compendio', d: ICONOS.book, herramienta: 'compendio' },
   { id: 'biblioteca', label: 'Biblioteca', titulo: 'Biblioteca de objetos', d: UI.biblioteca, herramienta: 'biblioteca' },
   { id: 'bestiario', label: 'Bestiario', d: UI.calavera, herramienta: 'bestiario' },
+  { id: 'combate', label: 'Combate', d: ICONOS.sword, herramienta: 'combate' },
   // Crafteo vuelve cuando su pantalla esté hecha:
   // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, herramienta: 'crafteo' },
   { id: 'despensa', label: 'Despensa', d: UI.despensa, herramienta: 'hambre' },
@@ -59,6 +60,29 @@ function textoConexion(sync: { conexion: keyof typeof TEXTO_CONEXION; porEnviar:
   return `${TEXTO_CONEXION[sync.conexion]} · ${cambios} en este navegador; se enviarán aunque recargues la página`;
 }
 
+/**
+ * Si las pestañas no caben en la barra (muchas herramientas encendidas, un tesoro con cifras largas), se pasan a solo
+ * icono. Se mide de verdad: con nombres, cuánto ocupan; en compacto, si ya volverían a caber. `clave` cambia cuando
+ * cambian las pestañas o la abierta, y entonces se vuelve a medir con nombres.
+ */
+function useCabenPestanas(clave: string) {
+  const ref = useRef<HTMLElement>(null);
+  const [si, setSi] = useState(false);
+  const completo = useRef(0);
+  const vista = useRef(clave);
+  useLayoutEffect(() => {
+    const nav = ref.current;
+    if (!nav) return;
+    if (vista.current !== clave) { vista.current = clave; if (si) { setSi(false); return; } }
+    if (!si) {
+      if (nav.scrollWidth > nav.clientWidth + 1) { completo.current = nav.scrollWidth; setSi(true); }
+    } else if (nav.clientWidth >= completo.current) {
+      setSi(false);
+    }
+  });
+  return { ref, si };
+}
+
 export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQuien }: {
   activa: Pestana;
   onPestana: (p: Pestana) => void;
@@ -69,6 +93,8 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
 }) {
   const { estado, sync } = useCofre();
   const sel = herramientasDe(estado);
+  const visibles = PESTANAS.filter((t) => pestanaDisponible(sel, t.id));
+  const compacta = useCabenPestanas(`${visibles.map((t) => t.id).join()}|${activa}`);
   return (
     <header className="topbar">
       <div className="marca">
@@ -82,9 +108,12 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
           <span title={estado.party.nombre}>{estado.party.nombre}</span>
         </div>
       </div>
-      <nav className="tabs" aria-label="Secciones">
-        {PESTANAS.filter((t) => pestanaDisponible(sel, t.id)).map((t) => (
-          <button key={t.id} type="button" className="tab" title={t.titulo} aria-current={t.id === activa ? 'page' : undefined} onClick={() => onPestana(t.id)}>
+      <nav ref={compacta.ref} className={`tabs ${compacta.si ? 'compacta' : ''}`} aria-label="Secciones">
+        {visibles.map((t) => (
+          <button
+            key={t.id} type="button" className="tab" title={t.titulo ?? t.label} aria-label={t.label}
+            aria-current={t.id === activa ? 'page' : undefined} onClick={() => onPestana(t.id)}
+          >
             <span className="dot"><Icono d={t.d} /></span>
             <span>{t.label}</span>
           </button>

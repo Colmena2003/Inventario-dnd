@@ -313,6 +313,14 @@ A2.4: `DetalleCondicion` (origen, fuente, desde, duración, salvación con carac
 final del turno) en `detalleCondiciones` de personajes e instancias, con la clave de la condición; las condiciones
 siguen siendo texto en `condiciones`, así que nada de lo de antes cambia. Las de duración en tiempo acaban con «Pasa el
 tiempo» y las «hasta un descanso», al descansar (primer paso de A2.5; el resto, con los turnos de A3).
+A3.1 hecho (2026-11-21): herramienta `combate` (grupo «La mesa», encendida por defecto) y pestaña Combate
+(`ui/Combate.tsx`, `styles/encuentro.css`). La party y las criaturas en cartas: PV, CA, condiciones con icono, daño con
+tipo (pasa por las defensas) y curación; el DM mete criaturas del bestiario (cantidad, PV fijos o tirados, escondidas),
+las esconde o muestra, las saca y retira las derrotadas. Los jugadores ven «Ilesa / Herida / Ensangrentada / Derrotada»
+en vez de los PV de las criaturas (parte de A3.3). Store: `cambiarPvActor`, `condicionesActor`, `meterCriaturas`,
+`editarInstancia`, `quitarInstancias`, `retirarDerrotadas` (`store/areas/combate.ts`). La barra de pestañas se pasa sola
+a solo iconos si no cabe (`useCabenPestanas` en `Marco.tsx`): con todas las herramientas ya se salía del lienzo.
+Siguiente: A3.2 (iniciativa) y A3.3 (lista de turnos), que necesitan guardar el encuentro (ronda, turno, orden).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

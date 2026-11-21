@@ -1,0 +1,92 @@
+/* Combate (ui/Combate.tsx): la party y las criaturas del encuentro. Misma estética que el bestiario: pergamino oscuro,
+   bordes de latón, el rojo de las criaturas y las cifras en Alegreya. */
+
+.encuentro { position: absolute; left: 124px; right: 24px; top: 90px; height: 970px; display: flex; flex-direction: column; gap: 16px; }
+.en-btn { height: 40px !important; padding: 0 18px !important; font-size: 14px !important; border-radius: 20px !important; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.en-btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.encuentro .bib-filtros { display: flex; gap: 12px; justify-content: flex-end; }
+
+.en-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.35fr; gap: 18px; }
+.en-grupo { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.en-grupo > h2 { margin: 0 4px; font: 600 18px var(--f-titulo); letter-spacing: .08em; text-transform: uppercase; color: var(--t-c9b88f); }
+.en-lista {
+  flex: 1; min-height: 0; margin: 0; padding: 2px 8px 12px 2px; list-style: none; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); grid-auto-rows: min-content; gap: 14px;
+  scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent;
+}
+.en-vacio { margin: 4px; padding: 26px; border: 1px dashed var(--t-3e321f); text-align: center; font: 16px var(--f-datos); color: var(--texto-2); }
+
+.en-carta {
+  --act: #8fb7e0; --act-g: rgba(143, 183, 224, .2);
+  position: relative; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  background: linear-gradient(180deg, var(--t-16120e), var(--t-0d0b09));
+  border: 1px solid color-mix(in srgb, var(--act) 35%, var(--t-2b241b));
+  box-shadow: inset 0 0 0 2px var(--t-0b0907), 0 10px 26px #0009;
+}
+.en-carta.criatura { --act: #e0534d; --act-g: rgba(224, 83, 77, .26); }
+.en-carta.caido { opacity: .62; filter: saturate(.5); }
+.en-carta.oculta { border-style: dashed; }
+
+.en-cab { display: flex; align-items: center; gap: 12px; }
+.en-retrato {
+  width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--act) 55%, var(--t-2b241b)); border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, var(--act-g), transparent 70%), var(--t-0b0907);
+}
+.en-retrato img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.en-retrato svg { width: 30px; height: 30px; fill: none; stroke: var(--act); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.en-retrato b { font: 700 18px var(--f-titulo); color: var(--t-e9d6a8); }
+.en-nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.en-nombre > b { font: 700 19px/1.15 var(--f-titulo); color: var(--t-f1e3bf); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-nombre > span { display: flex; align-items: center; gap: 10px; font: 14px var(--f-datos); color: var(--texto-2); }
+.en-oculta { display: inline-flex; align-items: center; gap: 4px; font-style: normal; color: var(--oro-claro); }
+.en-oculta svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.en-ca { position: relative; width: 46px; height: 50px; flex: none; display: flex; align-items: center; justify-content: center; }
+/* El escudo es un icono relleno (fill: currentColor en línea): se oscurece con `color` y se perfila en latón */
+.en-ca svg { position: absolute; inset: 0; width: 100% !important; height: 100% !important; color: #1d1710; filter: drop-shadow(0 0 1px #b89a55) drop-shadow(0 0 1px #b89a55); }
+.en-ca b { position: relative; font: 700 20px 'Alegreya', Georgia, serif; color: var(--t-f2e6c8); }
+
+.en-vida { display: flex; align-items: center; gap: 12px; min-height: 26px; }
+.en-barra { flex: 1; height: 12px; border: 1px solid var(--t-3a2d1c); border-radius: 2px; background: var(--t-110e0b); box-shadow: inset 0 1px 3px #000c; }
+.en-barra > span { display: block; height: 100%; background: linear-gradient(90deg, #6e1a17, #c8403a); box-shadow: 0 0 8px rgba(200, 64, 58, .35); transition: width .25s ease; }
+.en-pv { flex: none; font: 15px 'Alegreya', Georgia, serif; color: var(--texto-2); }
+.en-pv b { font-size: 20px; color: var(--t-f2e6c8); }
+.en-pv i { font-style: normal; color: #8fc4e8; }
+.en-estado { padding: 2px 12px; border: 1px solid currentColor; border-radius: 12px; font: 600 14px var(--f-datos); letter-spacing: .05em; }
+.en-vida.ilesa .en-estado { color: #9cc95e; }
+.en-vida.herida .en-estado { color: #e2c27a; }
+.en-vida.ensangrentada .en-estado { color: #e0534d; }
+.en-vida.derrotada .en-estado { color: var(--t-8f846f); }
+
+.en-conds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; }
+.en-cond { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--t-3e321f); border-radius: 50%; background: var(--t-0d0b09); cursor: pointer; }
+.en-cond:hover:not(:disabled) { border-color: #e0534d; }
+.en-cond:disabled, .en-cond-txt:disabled { cursor: default; }
+.en-cond-ancla { position: relative; }
+.en-cond-panel {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: 420px; padding: 14px;
+  display: flex; flex-wrap: wrap; gap: 6px; box-shadow: 0 18px 40px #000e;
+}
+
+.en-acc { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--t-2b241b); }
+.en-acc input, .en-acc select, .en-campo select {
+  height: 34px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0b0907); color: var(--texto);
+  font: 15px var(--f-datos); outline: none;
+}
+.en-acc input { width: 70px; padding: 0 8px; font-family: 'Alegreya', Georgia, serif; font-size: 17px; }
+.en-acc select { width: 128px; padding: 0 6px; }
+.en-acc input:focus, .en-acc select:focus, .en-campo select:focus { border-color: var(--oro); }
+.en-acc .pbtn { height: 34px; }
+.en-dano { color: #f08a84 !important; }
+.en-cura { color: #9cc95e !important; }
+.en-acc .ibtn[aria-pressed='true'] { border-color: var(--oro); color: var(--oro-claro); }
+.en-acc .ibtn:first-of-type { margin-left: auto; }
+
+.dialogo.en-meter { width: 560px; }
+.en-campo { display: flex; flex-direction: column; gap: 8px; font: 15px var(--f-datos); color: var(--texto-2); }
+.en-campo select { height: 42px; padding: 0 10px; font-size: 16px; }
+.en-cuantas { display: flex; align-items: center; gap: 16px; }
+.en-cuantas b { min-width: 32px; text-align: center; font: 700 26px 'Alegreya', Georgia, serif; color: var(--t-f2e6c8); }
+.en-cuantas .ibtn { width: 38px; height: 38px; }
+.en-check { display: flex; align-items: center; gap: 10px; font: 15px var(--f-datos); color: var(--texto-2); cursor: pointer; }
+.en-check input { width: 18px; height: 18px; accent-color: var(--oro); }
