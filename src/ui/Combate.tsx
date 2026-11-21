@@ -5,10 +5,12 @@
 // la iniciativa y los turnos (Iniciativa.tsx): la carta de quien tiene el turno brilla.
 
 import { useCallback, useRef, useState } from 'react';
-import { actorDe, type Actor, type Defensa } from '../domain/actor';
+import { actorDe, claveCondicion, type Actor, type Defensa } from '../domain/actor';
+import { ABREV_CAR } from '../domain/catalogo';
 import { condicionDe, DEF_CONDICIONES, defCondicion, type IdCondicion } from '../domain/condiciones';
 import { dadosGolpe, INSTANCIAS_MAX, mediaPv, type ModoPv } from '../domain/encuentro';
-import type { Instancia } from '../domain/tipos';
+import type { Caracteristica, DetalleCondicion, Duracion, Estado, Instancia } from '../domain/tipos';
+import { RONDA, textoDuracion } from '../domain/uso';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
@@ -99,7 +101,7 @@ export function Combate() {
 }
 
 function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia; turno?: boolean }) {
-  const { rol, cambiarPvActor, condicionesActor, editarInstancia, quitarInstancias } = useCofre();
+  const { estado, rol, cambiarPvActor, condicionesActor, editarInstancia, quitarInstancias } = useCofre();
   const avisar = useAvisar();
   const esDm = rol?.tipo === 'dm';
   const puede = !!rol && rol.tipo !== 'espectador';
@@ -151,7 +153,8 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
 
       <div className="en-conds">
         {ids.map((id) => (
-          <button key={id} type="button" className="en-cond" disabled={!puede} title={`${defCondicion(id).nombre}${puede ? ' · clic: quitar' : ''}`}
+          <button key={id} type="button" className="en-cond" disabled={!puede}
+            title={`${defCondicion(id).nombre}${textoDetalle(estado, a.detalleCondiciones[claveCondicion(a.condiciones.find((c) => condicionDe(c) === id) ?? '')])}${puede ? ' · clic: quitar' : ''}`}
             onClick={() => condicionesActor(a.id, { quitar: a.condiciones.filter((c) => condicionDe(c) === id) })}>
             <IconoCondicion id={id} tam={22} />
           </button>
@@ -188,13 +191,34 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
   );
 }
 
+type DuracionCond = 'sin' | 'rondas' | 'inicio' | 'fin' | 'finDe';
+
 function ElegirCondicion({ actor }: { actor: Actor }) {
-  const { condicionesActor } = useCofre();
+  const { estado, condicionesActor } = useCofre();
   const [abierto, setAbierto] = useState(false);
+  const [dur, setDur] = useState<DuracionCond>('sin');
+  const [rondas, setRondas] = useState(10);
+  const [salva, setSalva] = useState(false);
+  const [car, setCar] = useState<Caracteristica>('sab');
+  const [cd, setCd] = useState(13);
+  const [cuando, setCuando] = useState<'inicio' | 'fin'>('fin');
   const ancla = useRef<HTMLSpanElement>(null);
   const cerrar = useCallback(() => setAbierto(false), []);
   useCerrarFuera(ancla, abierto, cerrar);
   const tiene = (id: IdCondicion) => actor.condiciones.some((c) => condicionDe(c) === id);
+  // «Hasta el final del próximo turno de» quien tiene el turno (Golpe aturdidor: el del monje)
+  const enTurno = estado.encuentro?.activo && estado.encuentro.turno !== actor.id ? estado.encuentro.turno : null;
+  const nombreTurno = enTurno ? actorDe(estado, enTurno)?.nombre : undefined;
+  const duracion = (): Duracion | undefined => {
+    if (dur === 'rondas') return { tipo: 'tiempo', segundos: Math.max(1, rondas) * RONDA };
+    if (dur === 'inicio' || dur === 'fin') return { tipo: 'turno', momento: dur };
+    if (dur === 'finDe' && enTurno) return { tipo: 'turno', momento: 'fin', de: enTurno };
+    return undefined;
+  };
+  const poner = (nombre: string) => {
+    const d = duracion();
+    condicionesActor(actor.id, { anadir: [nombre], ...(d ? { duracion: d } : {}), ...(salva ? { salvacion: { car, cd: Math.max(1, cd), cuando } } : {}) });
+  };
   return (
     <span ref={ancla} className="en-cond-ancla">
       <button type="button" className="ibtn" aria-label={`Condiciones de ${actor.nombre}`} title="Poner o quitar condiciones" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
@@ -204,14 +228,57 @@ function ElegirCondicion({ actor }: { actor: Actor }) {
         <div className="panel en-cond-panel" role="dialog" aria-label={`Condiciones de ${actor.nombre}`}>
           {DEF_CONDICIONES.map((c) => (
             <button key={c.id} type="button" className={`chip chip-cond ${tiene(c.id) ? 'on' : ''}`} aria-pressed={tiene(c.id)}
-              onClick={() => condicionesActor(actor.id, tiene(c.id) ? { quitar: actor.condiciones.filter((x) => condicionDe(x) === c.id) } : { anadir: [c.nombre] })}>
+              onClick={() => (tiene(c.id) ? condicionesActor(actor.id, { quitar: actor.condiciones.filter((x) => condicionDe(x) === c.id) }) : poner(c.nombre))}>
               <IconoCondicion id={c.id} tam={18} />{c.nombre}
             </button>
           ))}
+          <div className="en-cond-opc">
+            <label>
+              <span>Dura</span>
+              <select value={dur} onChange={(e) => setDur(e.target.value as DuracionCond)}>
+                <option value="sin">hasta quitarla</option>
+                <option value="rondas">unas rondas</option>
+                <option value="inicio">hasta el inicio de su próximo turno</option>
+                <option value="fin">hasta el final de su próximo turno</option>
+                {nombreTurno && <option value="finDe">hasta el final del próximo turno de {nombreTurno}</option>}
+              </select>
+              {dur === 'rondas' && (
+                <input type="number" min={1} max={600} value={rondas} aria-label="Rondas" onChange={(e) => setRondas(Math.floor(Number(e.target.value)) || 1)} />
+              )}
+            </label>
+            <label className="en-check">
+              <input type="checkbox" checked={salva} onChange={(e) => setSalva(e.target.checked)} />
+              Repite la salvación
+            </label>
+            {salva && (
+              <label>
+                <select value={car} aria-label="Característica" onChange={(e) => setCar(e.target.value as Caracteristica)}>
+                  {(Object.keys(ABREV_CAR) as Caracteristica[]).map((k) => <option key={k} value={k}>{ABREV_CAR[k]}</option>)}
+                </select>
+                <span>CD</span>
+                <input type="number" min={1} max={40} value={cd} aria-label="CD" onChange={(e) => setCd(Math.floor(Number(e.target.value)) || 10)} />
+                <select value={cuando} aria-label="Cuándo" onChange={(e) => setCuando(e.target.value as 'inicio' | 'fin')}>
+                  <option value="fin">al final de su turno</option>
+                  <option value="inicio">al inicio de su turno</option>
+                </select>
+              </label>
+            )}
+            <small>Se aplica a las condiciones que pongas ahora.</small>
+          </div>
         </div>
       )}
     </span>
   );
+}
+
+/** Lo que se sabe de una condición puesta: cuánto dura y qué salvación repite. */
+function textoDetalle(estado: Estado, d: DetalleCondicion | undefined): string {
+  if (!d) return '';
+  const partes = [
+    d.duracion && textoDuracion(d.duracion, (id) => actorDe(estado, id)?.nombre),
+    d.salvacion && `salvación de ${ABREV_CAR[d.salvacion.car]} CD ${d.salvacion.cd} ${d.salvacion.cuando === 'inicio' ? 'al empezar' : 'al acabar'} su turno`,
+  ].filter(Boolean);
+  return partes.length ? ` (${partes.join('; ')})` : '';
 }
 
 function MeterCriaturas({ onCerrar }: { onCerrar: () => void }) {

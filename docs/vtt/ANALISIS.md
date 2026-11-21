@@ -338,8 +338,21 @@ tirar (todos, criaturas, los que faltan, con sorprendidos) y fijar a mano. Servi
 (Postgres local), no contra Supabase; `scripts/probar-tablas.ts` lleva las comprobaciones nuevas.
 Queda de A3.2: agrupar monstruos iguales (opcional). El orden lleva los ids y las iniciativas de las criaturas
 escondidas (un jugador podría verlos mirando la red, no en la pantalla).
-Siguiente: A3.4 (al empezar y acabar cada turno: caducar efectos y condiciones con `cuando`, salvaciones de final de
-turno, aviso con sonido).
+A3.4 hecho en parte (2026-11-21): `domain/turnos.ts`. Al pasar el turno hacia delante (`cambiar-turno`,
+`terminar-turno`, `empezar-combate`) acaban los efectos y condiciones con la duración nueva `{ tipo: 'turno', momento:
+'inicio' | 'fin', de?, enTurno? }` (de quien termina y de quien empieza; `enTurno` lo apunta el reductor para que «el
+final de su próximo turno» puesto en ese mismo turno no acabe ya, comparando turnos y no horas de navegadores
+distintos) y, al dar la vuelta, pasa una ronda (6 s) para todos. `Encuentro.turnoDesde` y `avisos` (lo que ha acabado;
+sin lo de las escondidas para los jugadores). `pendientesTurno`: salvación de muerte (una por turno:
+`Personaje.muerte.enTurno`) y salvaciones que repiten las condiciones (`DetalleCondicion.salvacion`; acción
+`salvar-condicion`, ya tirada, con `salvadaEn` si falla). Pantalla: la duración y la salvación se eligen al poner la
+condición en el Combate; las duraciones de turno también en el editor de efectos; pendientes con «Tirar», avisos y
+campanada opcional en la columna de iniciativa. SQL: `10-turnos.sql` mete `terminar-turno` en `tablas_tocan_otros` y deja
+al jugador cambiar `turnoDesde` y `avisos`. Limitación con tablas: si un jugador pasa el turno, lo que acaba en una
+criatura escondida no se actualiza, porque su navegador no la tiene (en campañas de una fila, sí).
+Queda de A3.4, porque necesita datos que aún no hay: daño continuo y regeneración, recarga de acciones legendarias
+(bestiario estructurado, A2.3) y de reacciones (economía de acción, A2.6).
+Siguiente: A3.5 (aplicar desde el registro) o A2.6 (economía de acción), según prefiera la dueña.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

@@ -70,7 +70,7 @@ salvo que la dueña te diga otra cosa.
 2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
    siendo millas.
 3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
-   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-21h`). Escrita para jugadores,
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-21i`). Escrita para jugadores,
    no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
 4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
    (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
@@ -154,7 +154,8 @@ SQL; si no, el servidor la rechaza.
 **Al cambiar el SQL de tablas:** cada archivo nuevo vuelve a declarar las funciones que cambia, copiándolas del último
 que las tenía. La versión vigente es:
 
-- la del **10** (`supabase/10-turnos.sql`) para `aplicar_accion`, `estado_de_tablas` y `pasar_a_tablas`;
+- la del **10** (`supabase/10-turnos.sql`) para `aplicar_accion`, `estado_de_tablas`, `pasar_a_tablas` y
+  `tablas_tocan_otros`;
 - la del **09** para `nivel_fila`, `tablas_campos` y `tablas_nombres`;
 - la del 08 para el resto.
 
@@ -236,29 +237,23 @@ análisis:
    - ✅ **A3.2, iniciativa, y A3.3, lista de turnos** (`domain/iniciativa.ts`, `ui/Iniciativa.tsx`, `Estado.encuentro`
      en la fila `encuentro` de `e_party`). **El SQL `10-turnos.sql` está escrito y probado en PGlite, pero falta
      aplicarlo en Supabase** (ver §8). Falta, opcional, agrupar monstruos iguales en la iniciativa.
-   - ⬜ **A3.4, al empezar y acabar cada turno: es lo siguiente.** Luego, de A3.5 a A3.9.
+   - 🟡 **A3.4, al empezar y acabar cada turno** (`domain/turnos.ts`): hecho lo que acaba por turno y por ronda, las
+     salvaciones de condiciones y de muerte, los avisos y el sonido. Falta lo que necesita A2.3 y A2.6 (daño continuo,
+     regeneración, acciones legendarias, reacciones). Va en el mismo SQL `10-turnos.sql`.
+   - ⬜ De A3.5 a A3.9.
 5. Después vienen A2.7–A2.9, A4.1 y A4.2; luego A5.1, A5.2, A5.8 y las decisiones de A.6. Solo entonces, el tablero
    (B1…).
 
-### Cómo seguir con A3.4 (propuesta, no decidido)
+### Cómo seguir (propuesta, no decidido)
 
-El encuentro ya existe (`Estado.encuentro`: `activo`, `ronda`, `turno`, `orden`), y los turnos cambian con tres
-acciones: `cambiar-turno` (DM), `terminar-turno` (jugador) y `empezar-combate`.
-
-- **Dónde engancharlo.** En el reductor, tras `pasarTurno` (`domain/iniciativa.ts`): con el turno que acaba y el que
-  empieza, aplicar lo de «al final del turno de X» y «al principio del turno de Y». Como las tres acciones pasan por
-  ahí, basta con una función pura, por ejemplo `alCambiarTurno(e, acaba, empieza, ronda)`.
-- **Ojo con el servidor.** `terminar-turno` lo manda un jugador y `turnos_permitidos` (SQL 10) solo le deja cambiar
-  `turno` y `ronda` en la fila `encuentro`. Si al terminar su turno caducan efectos de otros personajes o de criaturas,
-  esas filas también cambian y el servidor lo rechazará. Hay dos salidas:
-  - que lo de inicio y final de turno lo aplique solo el DM, con una acción aparte, cuando su navegador ve el cambio;
-  - o añadir `terminar-turno` a `tablas_tocan_otros()` (para personajes e instancias) en un SQL `11-…`.
-- **Las salvaciones** con `cuando: 'inicio' | 'fin'` ya están en `DetalleCondicion.salvacion`. Siguen el patrón de
-  siempre: se tiran al preparar y la acción las lleva tiradas, así que el reductor no puede tirarlas al pasar turno.
-  Lo más limpio es que la pantalla las pida («Goblin 2 repite su salvación de SAB») y se manden como una acción más.
-- **Duraciones en rondas** de los efectos (`uso.ts`): hoy bajan con «Pasa 1 ronda». Con turnos, una ronda pasa al
-  dar la vuelta al orden (`siguienteTurno` ya devuelve la ronda nueva).
-- El aviso «¡Te toca!» ya está en la pantalla; falta el sonido opcional.
+- **Lo que queda de A3.4.** Daño continuo, regeneración y acciones legendarias necesitan saber qué criaturas los
+  tienen, así que esperan al bestiario estructurado (A2.3). Las reacciones esperan a la economía de acción (A2.6). El
+  sitio donde engancharlos ya existe: `alCambiarTurno` en `domain/turnos.ts`. Lo que se tire (la regeneración no, el
+  daño continuo sí) va como las salvaciones: se pide en la pantalla (`pendientesTurno`) y se manda ya tirado.
+- **Limitación conocida.** Con tablas, el jugador no recibe las criaturas escondidas. Si es él quien termina su turno,
+  lo que acaba en una escondida no se toca. Una forma de arreglarlo: que el navegador del DM, al ver un cambio de turno
+  hecho por un jugador, mande una acción que haga lo mismo solo con las escondidas.
+- **A3.5, aplicar desde el registro**, es lo siguiente del Listado A que los jugadores notan.
 
 ## 8. Pendientes que son de la dueña (no los hagas tú)
 

@@ -748,15 +748,16 @@ function SeccionMagia({ o, cambiar }: Sec) {
 
 const UNIDADES: [string, number][] = [['rondas', RONDA], ['minutos', MINUTO], ['horas', HORA]];
 
-/** Duración de un efecto: N rondas, minutos u horas, hasta un descanso o hasta quitarlo. */
+/** Duración de un efecto: N rondas, minutos u horas, hasta su próximo turno (en combate), un descanso o quitarlo. */
 export function CamposDuracion({ valor, onCambio }: { valor: Duracion; onCambio: (d: Duracion) => void }) {
   const unidad = valor.tipo === 'tiempo' ? ([...UNIDADES].reverse().find(([, s]) => valor.segundos % s === 0) ?? UNIDADES[0]) : UNIDADES[1];
   const cantidad = valor.tipo === 'tiempo' ? Math.max(1, Math.round(valor.segundos / unidad[1])) : 1;
-  const modo = valor.tipo === 'tiempo' ? unidad[0] : valor.tipo === 'descanso' ? `descanso-${valor.descanso}` : 'indefinida';
+  const modo = valor.tipo === 'tiempo' ? unidad[0] : valor.tipo === 'descanso' ? `descanso-${valor.descanso}` : valor.tipo === 'turno' ? `turno-${valor.momento}` : 'indefinida';
   const elegir = (m: string, n = cantidad) => {
     const u = UNIDADES.find(([k]) => k === m);
     if (u) onCambio({ tipo: 'tiempo', segundos: Math.max(1, n) * u[1] });
     else if (m === 'indefinida') onCambio({ tipo: 'indefinida' });
+    else if (m === 'turno-inicio' || m === 'turno-fin') onCambio({ tipo: 'turno', momento: m === 'turno-inicio' ? 'inicio' : 'fin' });
     else onCambio({ tipo: 'descanso', descanso: m === 'descanso-corto' ? 'corto' : 'largo' });
   };
   return (
@@ -765,6 +766,8 @@ export function CamposDuracion({ valor, onCambio }: { valor: Duracion; onCambio:
       <Campo label={valor.tipo === 'tiempo' ? 'Unidad' : 'Dura'} ancho={valor.tipo === 'tiempo' ? 2 : 4}>
         <select value={modo} onChange={(e) => elegir(e.target.value)}>
           {UNIDADES.map(([k]) => <option key={k} value={k}>{k}</option>)}
+          <option value="turno-inicio">hasta el inicio de su próximo turno</option>
+          <option value="turno-fin">hasta el final de su próximo turno</option>
           <option value="descanso-corto">hasta un descanso corto</option>
           <option value="descanso-largo">hasta un descanso largo</option>
           <option value="indefinida">hasta quitarlo</option>

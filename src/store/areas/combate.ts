@@ -19,7 +19,8 @@ import { cambiarPv } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
-import type { DanoPendiente, EntradaRegistro, Personaje, PlantillaEfecto } from '../../domain/tipos';
+import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Personaje, PlantillaEfecto } from '../../domain/tipos';
+import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { concentracionDe, pasarTiempo } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
@@ -60,8 +61,13 @@ export interface AreaCombate {
    * sus defensas. Devuelve lo que ha entrado y por qué (resistente, inmune…), o el motivo si no se ha hecho.
    */
   cambiarPvActor: (id: string, delta: number, tipoDano?: string) => { ok: true; dano: number; defensa: Defensa } | Fallo;
-  /** Añade y quita condiciones a un personaje o a una criatura. Devuelve el motivo si no se ha hecho. */
-  condicionesActor: (id: string, cambio: { anadir?: string[]; quitar?: string[] }) => string | null;
+  /**
+   * Añade y quita condiciones a un personaje o a una criatura; las que se añaden, con su duración y la salvación que
+   * repiten en cada turno, si las tienen. Devuelve el motivo si no se ha hecho.
+   */
+  condicionesActor: (id: string, cambio: { anadir?: string[]; quitar?: string[]; duracion?: Duracion; salvacion?: DetalleCondicion['salvacion'] }) => string | null;
+  /** Tira la salvación que repite una condición en su turno (turnos.ts); si la supera, se acaba. */
+  tirarSalvacionCondicion: (actorId: string, clave: string) => Promise<string | null>;
   /** El DM mete criaturas del bestiario en el combate. */
   meterCriaturas: (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => string | null;
   editarInstancia: (id: string, campos: CamposInstancia) => string | null;
@@ -239,8 +245,27 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       else { const m = b.hacer({ tipo: 'cambiar-pv', personajeId: id, delta, tipoDano }, { avisar: true }); if (m) return { ok: false as const, motivo: m }; }
       return { ok: true as const, dano, defensa };
     };
-    const condicionesActor = (id: string, c: { anadir?: string[]; quitar?: string[] }) =>
-      b.hacer({ tipo: 'condiciones', personajeId: id, ...c, ...(c.anadir?.length ? { detalle: { desde: Date.now(), ...(b.rol?.tipo === 'jugador' ? { origen: b.rol.personajeId } : {}) } } : {}) }, { avisar: true });
+    const condicionesActor = (id: string, c: { anadir?: string[]; quitar?: string[]; duracion?: Duracion; salvacion?: DetalleCondicion['salvacion'] }) => {
+      const { duracion, salvacion, ...cambio } = c;
+      const detalle = { desde: Date.now(), ...(b.rol?.tipo === 'jugador' ? { origen: b.rol.personajeId } : {}), ...(duracion ? { duracion } : {}), ...(salvacion ? { salvacion } : {}) };
+      return b.hacer({ tipo: 'condiciones', personajeId: id, ...cambio, ...(c.anadir?.length ? { detalle } : {}) }, { avisar: true });
+    };
+    const tirarSalvacionCondicion = async (actorId: string, clave: string) => {
+      if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
+      const r = prepararSalvacionCondicion(estado, actorId, clave);
+      if (!r.ok) { avisarPermiso(r.motivo); return r.motivo; }
+      const { tirada, exito, condicion } = r;
+      const cuerpo = { tipo: 'salvar-condicion' as const, actorId, clave, exito, ...(estado.encuentro?.turnoDesde !== undefined ? { turno: estado.encuentro.turnoDesde } : {}) };
+      const m = motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien });
+      if (m) { avisarPermiso(m); return m; }
+      const nota = exito ? `Supera la CD ${r.detalle.salvacion!.cd}: se acaba ${condicion}.` : `Falla la CD ${r.detalle.salvacion!.cd}: sigue ${condicion}.`;
+      // La de una criatura escondida solo la ve el DM: se anota en su navegador, no en el registro de todos
+      if (tirada.privada) { await anotarTirada(tirada, { nota }); return b.hacer(cuerpo, { avisar: true }); }
+      lanzarDados(tirada);
+      await esperarTirada(tirada.id);
+      const entrada = crearEntrada({ autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, nota });
+      return b.hacer({ ...cuerpo, entrada, tirada }, { avisar: true });
+    };
     const meterCriaturas = (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => {
       const r = prepararInstancias(estado, criaturaId, cantidad, { ...o, idBase: crypto.randomUUID() });
       if (!r.ok) return r.motivo;
@@ -273,7 +298,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
     return {
-      cambiarPvActor, condicionesActor, meterCriaturas, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, tirarSalvacionCondicion, meterCriaturas, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,

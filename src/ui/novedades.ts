@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-21i',
+    titulo: 'Lo que pasa en cada turno',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Al dar la vuelta a la iniciativa pasa una ronda para todos: los efectos y condiciones que duran unas rondas o unos minutos bajan solos, sin pulsar «Pasa 1 ronda».' },
+      { tipo: 'nuevo', texto: 'Nuevas duraciones para efectos y condiciones: «hasta el inicio de su próximo turno» y «hasta el final de su próximo turno». En el combate, también «hasta el final del próximo turno» de quien tiene el turno, como el Golpe aturdidor del monje. Acaban solas al pasar el turno.' },
+      { tipo: 'nuevo', texto: 'Al poner una condición en el combate se puede decir cuánto dura y qué salvación repite al empezar o al acabar su turno (por ejemplo, CON CD 13). Cuando le toca, la salvación sale en la columna de iniciativa con su botón «Tirar»; si la supera, la condición se acaba.' },
+      { tipo: 'nuevo', texto: 'Un personaje a 0 PV ve en su turno el botón para tirar su salvación de muerte. Al cambiar de turno se enseña lo que acaba de terminar.' },
+      { tipo: 'nuevo', texto: 'Botón «Sonido» en la columna de iniciativa: suena una campanada cuando te toca. Se guarda en tu navegador.' },
+    ],
+  },
+  {
     id: '2026-11-21h',
     titulo: 'Iniciativa y turnos',
     cambios: [

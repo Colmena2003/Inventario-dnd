@@ -3,14 +3,23 @@
 -- El combate en marcha (el orden de iniciativa, la ronda y a quién le toca; domain/iniciativa.ts) va en una fila más de
 -- e_party, con id «encuentro». No hace falta tabla nueva. La ven todos; la cambia el DM, salvo dos cosas que puede
 -- hacer un jugador (turnos_permitidos):
---   · «terminar-turno»: si le toca a uno de sus personajes, pasa el turno (solo cambian `turno` y `ronda`);
+--   · «terminar-turno»: si le toca a uno de sus personajes, pasa el turno (en el encuentro solo cambian `turno`,
+--     `ronda`, `turnoDesde` y `avisos`). Al pasar el turno acaban efectos y condiciones de otros y, al dar la vuelta,
+--     pasa una ronda para todos (domain/turnos.ts, A3.4): por eso «terminar-turno» entra en tablas_tocan_otros;
 --   · «iniciativa»: tirar o fijar la iniciativa de sus personajes (en `orden` solo cambian los puestos de ellos; si aún
 --     no hay encuentro, lo crea sin empezar).
 -- Ni crearla de otra forma, ni borrarla (terminar el combate), ni empezar ni pasar los turnos de otros.
 --
--- Solo añade turnos_permitidos y vuelve a declarar las funciones de 09 que cambian (estado_de_tablas, aplicar_accion y
--- pasar_a_tablas), copiadas de 09 con estos cambios. A partir de aquí, la versión vigente de esas tres es la de este
+-- Solo añade turnos_permitidos y vuelve a declarar las funciones que cambian: tablas_tocan_otros (de 08, con
+-- «terminar-turno»), estado_de_tablas, aplicar_accion y pasar_a_tablas (de 09), copiadas con estos cambios. A partir de aquí, la versión vigente de esas tres es la de este
 -- archivo. Se puede aplicar varias veces.
+
+-- Las acciones con las que un jugador cambia personajes de otros y criaturas del combate (la de 08 y «terminar-turno»)
+create or replace function public.tablas_tocan_otros()
+returns text[] language sql immutable
+as $$ select array['cambiar-pv', 'pv-temporales', 'aplicar-efecto', 'editar-efecto', 'quitar-efecto', 'terminar-concentracion',
+  'pasar-tiempo', 'descansar', 'lanzar-hechizo', 'dano-conjuro', 'usar-rasgo', 'usar-objeto', 'saciedad', 'monedas', 'condiciones',
+  'agotamiento', 'salvacion-muerte', 'marcar-muerte', 'comer', 'confirmar-impacto', 'terminar-turno'] $$;
 
 -- ¿Puede un jugador (no DM) hacer este cambio en la fila del encuentro? p_antes: sus datos (null si aún no existe);
 -- p_cambio: el cambio de fila que manda el navegador ({set, unset, borrar…}); p_pjs: sus personajes.
@@ -19,10 +28,10 @@ returns boolean language sql immutable
 as $$
   select case
     when p_cambio ? 'borrar' or jsonb_array_length(coalesce(p_cambio -> 'unset', '[]')) > 0 then false
-    -- Terminar su turno: le tocaba a uno de sus personajes y solo cambian el turno y la ronda
+    -- Terminar su turno: le tocaba a uno de sus personajes y solo cambian el turno, la ronda, cuándo empezó y los avisos
     when p_tipo = 'terminar-turno' then
       p_antes is not null and coalesce(p_antes ->> 'turno' = any (p_pjs), false)
-      and not exists (select 1 from jsonb_object_keys(coalesce(p_cambio -> 'set', '{}')) k where k not in ('turno', 'ronda'))
+      and not exists (select 1 from jsonb_object_keys(coalesce(p_cambio -> 'set', '{}')) k where k not in ('turno', 'ronda', 'turnoDesde', 'avisos'))
     -- Su iniciativa: en el orden solo cambian los puestos de sus personajes. Si el encuentro no existía, lo crea sin empezar
     when p_tipo = 'iniciativa' then
       case when p_antes is null
@@ -277,4 +286,5 @@ end;
 $$;
 
 revoke all on function public.turnos_permitidos(text, jsonb, jsonb, text[]) from public, anon, authenticated;
+revoke all on function public.tablas_tocan_otros() from public, anon, authenticated;
 revoke all on function public.estado_de_tablas(text) from public, anon, authenticated;

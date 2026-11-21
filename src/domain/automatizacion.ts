@@ -142,9 +142,11 @@ export function aplicarSalvacionMuerte(e: Estado, plan: PlanMuerte): Estado {
   if (!p || estadoMuerte(p) !== 'cayendo') return e;
   if (plan.resultado === 'levanta') return fijar(e, p.id, (x) => ({ ...sinMuerte(x), pvActual: 1 }));
   const exitos = p.muerte?.exitos ?? 0, fallos = p.muerte?.fallos ?? 0;
+  // En combate se apunta en qué turno la tiró: no se le vuelve a pedir en ese turno (turnos.ts)
+  const turno = e.encuentro?.activo && e.encuentro.turnoDesde !== undefined ? { enTurno: e.encuentro.turnoDesde } : {};
   const muerte = plan.resultado === 'exito'
-    ? { exitos: exitos + 1, fallos }
-    : { exitos, fallos: Math.min(SALVACIONES_MUERTE, fallos + (plan.resultado === 'dos-fallos' ? 2 : 1)) };
+    ? { exitos: exitos + 1, fallos, ...turno }
+    : { exitos, fallos: Math.min(SALVACIONES_MUERTE, fallos + (plan.resultado === 'dos-fallos' ? 2 : 1)), ...turno };
   return fijar(e, p.id, (x) => ({ ...x, muerte }));
 }
 

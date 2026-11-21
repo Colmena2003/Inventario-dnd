@@ -254,11 +254,15 @@ async function main() {
       comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
     }
     const t1 = await dm.hacer(codigo, { tipo: 'cambiar-turno', dir: 1, desde: pj1.id });
+    // En el turno del lobo, el DM lo asusta «hasta el final del próximo turno» de pj2: acabará cuando el jugador termine
+    const susto = await dm.hacer(codigo, { tipo: 'condiciones', personajeId: lobo1.id, anadir: ['Asustado'], detalle: { desde: Date.now(), duracion: { tipo: 'turno', momento: 'fin', de: pj2.id } } });
     const t2 = await dm.hacer(codigo, { tipo: 'cambiar-turno', dir: 1, desde: lobo1.id });
     await jug.bajar(codigo);
     const fin = await jug.hacer(codigo, { tipo: 'terminar-turno', actorId: pj2.id });
     await dm.bajar(codigo);
     comprobar('el jugador termina su turno y le toca al escondido (sin saltárselo)', t1.ok && t2.ok && fin.ok && dm.estado.encuentro?.turno === lobo2.id, JSON.stringify({ t1, t2, fin, turno: dm.estado.encuentro?.turno }));
+    comprobar('al terminar su turno se acaba el susto del lobo (cambia una criatura: terminar-turno toca a otros)',
+      susto.ok && !dm.estado.instancias!.find((i) => i.id === lobo1.id)!.condiciones.includes('Asustado'), JSON.stringify({ susto, conds: dm.estado.instancias!.find((i) => i.id === lobo1.id)!.condiciones }));
     const acaba = await dm.hacer(codigo, { tipo: 'terminar-combate' });
     await jug.bajar(codigo);
     comprobar('el DM termina el combate y se borra para todos', acaba.ok && !jug.estado.encuentro, JSON.stringify(acaba));

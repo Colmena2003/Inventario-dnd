@@ -83,7 +83,13 @@ export interface Rasgo {
 export type Duracion =
   | { tipo: 'tiempo'; segundos: number }
   | { tipo: 'descanso'; descanso: 'corto' | 'largo' }
-  | { tipo: 'indefinida' };
+  | { tipo: 'indefinida' }
+  /**
+   * Hasta el inicio o el final del próximo turno de `de` (sin `de`, de quien lo lleva) en el combate (turnos.ts).
+   * `enTurno`: el turno en que se puso (su `turnoDesde`; lo apunta el reductor). Un «hasta el final de su próximo
+   * turno» puesto durante ese mismo turno no acaba al terminarlo, sino en el siguiente.
+   */
+  | { tipo: 'turno'; momento: 'inicio' | 'fin'; de?: string; enTurno?: number };
 
 /** Un conjuro o una poción que cambia la hoja durante un rato: Bendecir, Fuerza de gigante… */
 export interface EfectoTemporal {
@@ -351,7 +357,8 @@ export interface Personaje {
   /** Dados de golpe gastados por caras («8»: d8). Se gastan en los descansos cortos y vuelven con los largos (descanso.ts). */
   dadosGolpeUsados?: Partial<Record<string, number>>;
   /** Salvaciones de muerte a 0 PV (automatizacion.ts). Se reinician al recuperar PV. */
-  muerte?: { exitos: number; fallos: number };
+  /** `enTurno`: el turno del combate (su `turnoDesde`) en que tiró la última salvación de muerte (turnos.ts). */
+  muerte?: { exitos: number; fallos: number; enTurno?: number };
   /** Rasgos y habilidades, en el orden en que se enseñan (desde la versión 7 incluyen los antiguos `rasgos`). */
   habilidades?: HabilidadPj[];
 }
@@ -625,6 +632,8 @@ export interface DetalleCondicion {
   duracion?: Duracion;
   /** [5e] «Repite la salvación al final de cada uno de sus turnos». */
   salvacion?: { car: Caracteristica; cd: number; cuando: 'inicio' | 'fin' };
+  /** El turno (su `turnoDesde`) en el que ya repitió la salvación y la falló: no se le vuelve a pedir en ese turno. */
+  salvadaEn?: number;
 }
 
 /**
@@ -676,6 +685,10 @@ export interface Encuentro {
   turno: string | null;
   /** De más a menos iniciativa. */
   orden: PuestoIniciativa[];
+  /** Cuándo empezó el turno actual (hora de la acción): marca qué es «su próximo turno» y qué se tiró ya en este. */
+  turnoDesde?: number;
+  /** Lo que acabó con el último cambio de turno («Bendecir (Aldric)»), con de quién es, para enseñarlo a quien lo ve. */
+  avisos?: { id: string; texto: string }[];
 }
 
 export interface Movimiento {

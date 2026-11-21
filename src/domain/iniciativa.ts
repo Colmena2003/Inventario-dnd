@@ -20,6 +20,7 @@ import { valor, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { primerNombre } from './reglas';
 import type { Encuentro, Estado, PuestoIniciativa } from './tipos';
+import { alCambiarTurno } from './turnos';
 
 export const SIN_ENCUENTRO: Encuentro = { activo: false, ronda: 0, turno: null, orden: [] };
 
@@ -144,24 +145,30 @@ export function siguienteTurno(e: Estado, enc: Encuentro, dir: 1 | -1): { turno:
   return null;
 }
 
-/** Empieza el combate: primera ronda, le toca al primero que actúa. */
-export function empezarCombate(e: Estado): { ok: true; estado: Estado } | { ok: false; motivo: string } {
+/** Empieza el combate: primera ronda, le toca al primero que actúa (y acaba lo de inicio de su turno, turnos.ts). */
+export function empezarCombate(e: Estado, ahora = Date.now()): { ok: true; estado: Estado } | { ok: false; motivo: string } {
   const enc = e.encuentro;
   if (!enc?.orden.length) return { ok: false, motivo: 'Tirad antes la iniciativa' };
   if (enc.activo) return { ok: false, motivo: 'El combate ya ha empezado' };
   const primero = siguienteTurno(e, { ...enc, ronda: 1, turno: null }, 1);
   if (!primero) return { ok: false, motivo: 'Nadie puede actuar en la primera ronda' };
-  return { ok: true, estado: { ...e, encuentro: { ...enc, activo: true, ronda: primero.ronda, turno: primero.turno } } };
+  const conEnc = { ...e, encuentro: { ...enc, activo: true, ronda: primero.ronda, turno: primero.turno } };
+  return { ok: true, estado: alCambiarTurno(conEnc, { ...enc, activo: false }, primero, ahora) };
 }
 
-/** Pasa el turno adelante o atrás. `desde` es de quién era: si ya ha cambiado (otro pulsó antes), no vale. */
-export function pasarTurno(e: Estado, dir: 1 | -1, desde: string | null): { ok: true; estado: Estado } | { ok: false; motivo: string } {
+/**
+ * Pasa el turno adelante o atrás. `desde` es de quién era: si ya ha cambiado (otro pulsó antes), no vale. Hacia
+ * delante, acaba lo que acaba al final y al inicio de cada turno y pasa la ronda (turnos.ts); hacia atrás solo se
+ * corrige el turno (lo que acabó no vuelve).
+ */
+export function pasarTurno(e: Estado, dir: 1 | -1, desde: string | null, ahora = Date.now()): { ok: true; estado: Estado } | { ok: false; motivo: string } {
   const enc = e.encuentro;
   if (!enc?.activo) return { ok: false, motivo: 'El combate no ha empezado' };
   if (enc.turno !== desde) return { ok: false, motivo: 'El turno ya ha cambiado' };
   const s = siguienteTurno(e, enc, dir);
   if (!s) return { ok: false, motivo: dir > 0 ? 'Nadie puede actuar' : 'Es el primer turno del combate' };
-  return { ok: true, estado: { ...e, encuentro: { ...enc, turno: s.turno, ronda: s.ronda } } };
+  if (dir > 0) return { ok: true, estado: alCambiarTurno(e, enc, s, ahora) };
+  return { ok: true, estado: { ...e, encuentro: { ...enc, turno: s.turno, ronda: s.ronda, turnoDesde: ahora, avisos: [] } } };
 }
 
 /** Saca a esos del orden. Si le tocaba a uno de ellos, el turno pasa al siguiente que actúa. */

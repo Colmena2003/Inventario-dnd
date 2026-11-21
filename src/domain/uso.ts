@@ -227,8 +227,12 @@ export const RONDA = 6;
 export const MINUTO = 60;
 export const HORA = 3600;
 
-export function textoDuracion(d: Duracion): string {
+export function textoDuracion(d: Duracion, nombreDe?: (id: string) => string | undefined): string {
   if (d.tipo === 'indefinida') return 'hasta quitarlo';
+  if (d.tipo === 'turno') {
+    const de = d.de ? nombreDe?.(d.de) : undefined;
+    return `hasta ${d.momento === 'inicio' ? 'el inicio' : 'el final'} ${de ? `del próximo turno de ${de}` : d.de ? 'de otro turno' : 'de su próximo turno'}`;
+  }
   if (d.tipo === 'descanso') return `hasta un descanso ${d.descanso}`;
   const s = Math.max(0, d.segundos);
   if (s < MINUTO) { const r = Math.ceil(s / RONDA); return `${r} ${r === 1 ? 'ronda' : 'rondas'}`; }
@@ -274,7 +278,7 @@ function recortarPv(despues: Estado, antes: Estado): Estado {
 }
 
 /** Quita los efectos que cumplan la condición, en todos los personajes, y recorta los PV si hace falta. */
-function quitarEfectosSi(e: Estado, si: (p: { id: string }, ef: EfectoTemporal) => boolean): Estado {
+export function quitarEfectosSi(e: Estado, si: (p: { id: string }, ef: EfectoTemporal) => boolean): Estado {
   const quitar = <T extends { id: string; efectos?: EfectoTemporal[] }>(p: T): T =>
     (p.efectos?.some((ef) => si(p, ef)) ? { ...p, efectos: p.efectos.filter((ef) => !si(p, ef)) } : p);
   return recortarPv({ ...e, personajes: e.personajes.map(quitar), ...(e.instancias ? { instancias: e.instancias.map(quitar) } : {}) }, e);

@@ -203,6 +203,14 @@ function podar(detalle: Record<string, DetalleCondicion>, condiciones: string[])
   return Object.fromEntries(Object.entries(detalle).filter(([k]) => siguen.has(k)));
 }
 
+/** Cambia el detalle de una condición de un actor (la clave es la de `claveCondicion`). */
+export function cambiarDetalleCondicion(e: Estado, id: string, clave: string, f: (d: DetalleCondicion) => DetalleCondicion): Estado {
+  return enTodos(e, (x) => {
+    const d = x.id === id ? x.detalleCondiciones?.[clave] : undefined;
+    return d ? conDetalle(x, { ...x.detalleCondiciones, [clave]: f(d) }) : x;
+  });
+}
+
 export interface CambioCondiciones {
   anadir?: string[];
   quitar?: string[];

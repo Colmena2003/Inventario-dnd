@@ -2,14 +2,17 @@
 // y a quién le toca, cómo está cada uno (PV o, para los jugadores, «Herida», «Ensangrentada»…), sus condiciones y si se
 // concentra. El DM tira la iniciativa (de todos, de las criaturas o de los que faltan, con los sorprendidos), empieza
 // el combate y pasa los turnos; cada jugador tira la de su personaje y termina su turno. Las criaturas escondidas no
-// salen en la lista de los jugadores.
+// salen en la lista de los jugadores. Al cambiar de turno (A3.4) se ve lo que ha acabado y lo que le toca tirar a quien
+// empieza (salvación de muerte, salvaciones que repiten sus condiciones), y quien quiera oye una campanada en su turno.
 
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { actorDe, type Actor } from '../domain/actor';
 import { condicionDe, defCondicion, type IdCondicion } from '../domain/condiciones';
 import { edicionDe } from '../domain/ediciones';
 import { actua, ordenVisible, sinIniciativa } from '../domain/iniciativa';
 import type { PuestoIniciativa } from '../domain/tipos';
+import { ABREV_CAR } from '../domain/catalogo';
+import { avisosVisibles, pendientesTurno, type Pendiente } from '../domain/turnos';
 import { concentracionDe } from '../domain/uso';
 import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
@@ -32,12 +35,29 @@ export function Iniciativa() {
   const miTurno = !!miPj && turno === miPj;
   const faltaLaMia = !!miPj && estado.personajes.some((p) => p.id === miPj) && !enc?.orden.some((p) => p.id === miPj);
   const nombreTurno = turno ? (actorDe(estado, turno) && orden.some((p) => p.id === turno) ? actorDe(estado, turno)!.nombre : null) : null;
+  // Lo de una criatura escondida no lo ve un jugador
+  const pendientes = nombreTurno ? pendientesTurno(estado) : [];
+  const avisos = activo ? avisosVisibles(estado, esDm) : [];
+  const [sonido, setSonido] = useSonidoTurno();
+  const turnoDesde = enc?.turnoDesde;
+  const primera = useRef(true);
+  useEffect(() => {
+    // Al abrir la pestaña no suena: solo cuando el turno pasa a ser tuyo
+    if (primera.current) { primera.current = false; return; }
+    if (miTurno && sonido) campanada();
+  }, [miTurno, turnoDesde]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="panel en-ini" aria-label="Iniciativa">
       <Esquinas />
       <header className="en-ini-cab">
         <h2>Iniciativa</h2>
+        {miPj && (
+          <button type="button" className={`chip en-sonido ${sonido ? 'on' : ''}`} aria-pressed={sonido} title="Una campanada cuando te toca"
+            onClick={() => { setSonido(!sonido); if (!sonido) campanada(); }}>
+            Sonido
+          </button>
+        )}
         {activo ? <span className="en-ronda">Ronda <b>{enc!.ronda}</b></span> : enc ? <span className="en-ronda">Sin empezar</span> : null}
       </header>
 
@@ -45,6 +65,12 @@ export function Iniciativa() {
       {activo && !miTurno && (
         <p className="en-turno-de">{nombreTurno ? <>Turno de <b>{nombreTurno}</b></> : 'Turno del DM'}</p>
       )}
+      {pendientes.length > 0 && (
+        <ul className="en-pendientes" aria-label="Lo que toca tirar en este turno">
+          {pendientes.map((p) => <PorTirar key={p.tipo === 'muerte' ? 'muerte' : p.clave} p={p} />)}
+        </ul>
+      )}
+      {avisos.length > 0 && <p className="en-avisos"><b>Acaba:</b> {avisos.join(', ')}</p>}
 
       {orden.length ? (
         <ol className="en-ini-lista">
@@ -166,6 +192,61 @@ function Puesto({ p, turno, ronda }: { p: PuestoIniciativa; turno: boolean; rond
       )}
     </li>
   );
+}
+
+/** Algo que tirar en este turno, con su botón si quien mira puede tirarlo (su personaje o, el DM, cualquiera). */
+function PorTirar({ p }: { p: Pendiente }) {
+  const { estado, rol, tirarSalvacionMuerte, tirarSalvacionCondicion } = useCofre();
+  const [tirando, setTirando] = useState(false);
+  const esCriatura = !estado.personajes.some((x) => x.id === p.actorId);
+  const puede = rol?.tipo === 'dm' || (!esCriatura && rol?.tipo === 'jugador' && rol.personajeId === p.actorId);
+  const tirar = async () => {
+    setTirando(true);
+    try { await (p.tipo === 'muerte' ? tirarSalvacionMuerte(p.actorId) : tirarSalvacionCondicion(p.actorId, p.clave)); } finally { setTirando(false); }
+  };
+  return (
+    <li className="en-pendiente">
+      <span>
+        {p.tipo === 'muerte'
+          ? <><b>A 0 PV:</b> salvación de muerte</>
+          : <><b>{p.condicion}:</b> salvación de {ABREV_CAR[p.car]} CD {p.cd} {p.cuando === 'inicio' ? 'al empezar' : 'al acabar'} su turno</>}
+      </span>
+      {puede && <button type="button" className="pbtn" disabled={tirando} onClick={() => void tirar()}><Icono d={UI.dado} size={14} />Tirar</button>}
+    </li>
+  );
+}
+
+const CLAVE_SONIDO = 'cofre:sonido-turno';
+
+/** Si quien mira quiere oír su turno (solo en este navegador). */
+function useSonidoTurno(): [boolean, (v: boolean) => void] {
+  const [v, setV] = useState(() => { try { return localStorage.getItem(CLAVE_SONIDO) === '1'; } catch { return false; } });
+  const poner = (x: boolean) => { setV(x); try { localStorage.setItem(CLAVE_SONIDO, x ? '1' : '0'); } catch { /* sin almacenamiento: solo esta vez */ } };
+  return [v, poner];
+}
+
+/** Dos notas de campana, hechas con el navegador (sin archivos de sonido). */
+function campanada() {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const t = ctx.currentTime;
+    [659.25, 987.77].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t0 = t + i * 0.2;
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
+      o.connect(g).connect(ctx.destination);
+      o.start(t0);
+      o.stop(t0 + 1.2);
+    });
+    setTimeout(() => void ctx.close(), 1800);
+  } catch { /* sin sonido */ }
 }
 
 /** Los PV (los de las criaturas, solo el DM) o cómo está. */

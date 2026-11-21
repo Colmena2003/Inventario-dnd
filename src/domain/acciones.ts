@@ -39,6 +39,7 @@ import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, 
 import {
   anadirInstancias, editarInstancia, quitarInstancias, retirarDerrotadas, validarCamposInstancia, type CamposInstancia,
 } from './encuentro';
+import { aplicarSalvacionCondicion, conTurno } from './turnos';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
@@ -140,6 +141,9 @@ export type CuerpoAccion =
   | { tipo: 'cambiar-turno'; dir: 1 | -1; desde: string | null }
   | { tipo: 'terminar-turno'; actorId: string }
   | { tipo: 'terminar-combate' }
+  // La salvación que repite una condición al inicio o al final del turno (turnos.ts), ya tirada. `turno`: el
+  // `turnoDesde` del turno en que se tira. Con `entrada` y `tirada`, se anota (la de una criatura escondida, no)
+  | { tipo: 'salvar-condicion'; actorId: string; clave: string; exito: boolean; turno?: number; entrada?: EntradaRegistro; tirada?: Tirada }
   // ── Campaña (solo el DM) ──
   | { tipo: 'edicion'; edicion: Edicion }
   | { tipo: 'monedas-campana'; activas: ClaveMoneda[] }
@@ -270,6 +274,10 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.puestos.map((p) => pj(p.id)).find(Boolean) ?? null;
     case 'terminar-turno':
       return esDm(rol) ? null : pj(a.actorId);
+    case 'salvar-condicion':
+      // Las criaturas tiran sus salvaciones con el DM; cada personaje, su jugador
+      if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Solo el DM tira por las criaturas';
+      return pj(a.actorId);
     case 'reiniciar-records':
       if (!a.de || a.de === QUIEN_DM) return esDm(rol) ? null : a.de ? 'Solo el DM limpia sus récords' : 'Solo el DM limpia los récords de toda la party';
       return pj(a.de);
@@ -324,6 +332,8 @@ export function fichaCambiada(antes: Estado, despues: Estado, personajeId: strin
   const objetos = despues.objetos.filter((o) => !ya.has(o.id));
   return { ...(a ? { campos: camposCambiados(a, d) } : { nuevo: d }), ...(objetos.length ? { objetos } : {}) };
 }
+
+const enTurnoDe = <T extends PlantillaEfecto>(ef: T, e: Estado): T => ({ ...ef, duracion: conTurno(ef.duracion, e) });
 
 /** Aplica la acción sin las comprobaciones comunes. */
 function reducir(e: Estado, a: Accion): Estado {
@@ -424,7 +434,10 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'condiciones':
       // Añadir y quitar (no la lista entera): dos que marcan a la vez condiciones distintas conservan las dos
       if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
-      return cambiarCondicionesActor(e, a.personajeId, { anadir: a.anadir, quitar: a.quitar, detalle: a.detalle && { ...a.detalle, desde: a.detalle.desde ?? a.fecha } });
+      return cambiarCondicionesActor(e, a.personajeId, {
+        anadir: a.anadir, quitar: a.quitar,
+        detalle: a.detalle && { ...a.detalle, desde: a.detalle.desde ?? a.fecha, ...(a.detalle.duracion ? { duracion: conTurno(a.detalle.duracion, e) } : {}) },
+      });
     case 'agotamiento':
       if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
       return cambiarCondicionesActor(e, a.personajeId, { agotamiento: a.nivel });
@@ -443,8 +456,9 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'pv-temporales':
       if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
       return fijarPvTemporalesActor(e, a.personajeId, a.n);
-    case 'aplicar-efecto': return aplicarEfecto(e, a.ids, a.efecto);
-    case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, a.cambios);
+    // Un «hasta su próximo turno» apunta en qué turno se puso (turnos.ts)
+    case 'aplicar-efecto': return aplicarEfecto(e, a.ids, enTurnoDe(a.efecto, e));
+    case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, enTurnoDe(a.cambios, e));
     case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
     case 'pasar-tiempo': return pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado;
@@ -523,11 +537,16 @@ function reducir(e: Estado, a: Accion): Estado {
       return ponerIniciativa(e, a.puestos);
     }
     case 'quitar-de-iniciativa': return quitarDeIniciativa(e, a.ids);
-    case 'empezar-combate': return resultado(empezarCombate(e));
-    case 'cambiar-turno': return resultado(pasarTurno(e, a.dir, a.desde));
+    case 'empezar-combate': return resultado(empezarCombate(e, a.fecha));
+    case 'cambiar-turno': return resultado(pasarTurno(e, a.dir, a.desde, a.fecha));
     case 'terminar-turno':
       if (!e.encuentro?.activo || e.encuentro.turno !== a.actorId) throw new ErrorAccion('Ya no es su turno');
-      return resultado(pasarTurno(e, 1, a.actorId));
+      return resultado(pasarTurno(e, 1, a.actorId, a.fecha));
+    case 'salvar-condicion': {
+      if (!esActor(e, a.actorId)) throw new ErrorAccion('Ya no está en el combate');
+      const x = aplicarSalvacionCondicion(e, a.actorId, a.clave, a.exito, a.turno);
+      return a.entrada ? { ...anotar(x, a.entrada), records: sumarTirada(x.records, a.tirada!, {}) } : x;
+    }
     case 'terminar-combate': return terminarCombate(e);
     case 'edicion': return cambiarEdicionYUsos(e, a.edicion);
     case 'monedas-campana': return resultado(cambiarMonedasCampana(e, a.activas, actor));
