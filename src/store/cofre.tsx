@@ -29,6 +29,7 @@ import {
 import { borrarHabilidad, colocarHabilidad, guardarHabilidad, usarHabilidad } from '../domain/habilidades';
 import { cancelarPeticion, pedirObjeto, resolverPeticion } from '../domain/peticiones';
 import { sumarTirada, sumarUso } from '../domain/records';
+import type { Propiedad } from '../domain/propiedad';
 import { actorDe, motivoSinPermiso, rolValido, soloMirar, type Rol } from '../domain/roles';
 import { anotar, crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada, vaciarRegistro } from '../domain/registro';
 import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, estadoVacio, migrar, validarObjeto } from '../domain/objetos';
@@ -47,9 +48,10 @@ import { gastarModoSiguiente } from './modoSiguiente';
 import type { Criatura, DanoPendiente, EfectoAtaque, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { LADO_IMAGEN, reducirImagen } from '../ui/interaccion';
 import { cambiarDatosCampana, nuevaCampana, validarCampana, type DatosCampana } from '../domain/campanas';
-import { borrarLocal, crearLocal, esDmEn, guardarLocal, guardarRol, leerLocal, leerRol, olvidarConocida, recordarConocida } from './campanas';
+import { borrarLocal, crearLocal, esDmEn, guardarLocal, guardarPermisoDm, guardarRol, leerLocal, leerRol, olvidarConocida, recordarConocida } from './campanas';
 import {
-  borrarParty, elegirRolServidor, leerMiRol, listarMiembros, nombrarDm, normalizarCodigo, Sala, subirImagen, supabaseDisponible,
+  asignarPersonaje, borrarParty, elegirRolServidor, leerMiRol, leerPropiedad, listarMiembros, nombrarDm, normalizarCodigo, pedirPersonaje,
+  resolverSolicitud, Sala, subirImagen, supabaseDisponible,
   type Conexion, type Miembro, type MiRol, type Op,
 } from './sincro';
 
@@ -157,6 +159,14 @@ export interface Sincronizacion {
   miembros: () => Promise<Miembro[]>;
   /** Un DM da o quita el permiso de DM a otro miembro. Devuelve el motivo si no se puede. */
   nombrarDm: (usuario: string, dm: boolean) => Promise<string | null>;
+  /** Dueños de cada personaje y solicitudes pendientes que me tocan (null sin cuentas: todos los personajes libres). */
+  propiedad: Propiedad | null;
+  /** Pide llevar un personaje que ya tiene dueño; el nombre, para que sepan quién lo pide. Devuelve el motivo si no se puede. */
+  pedirPersonaje: (personajeId: string, nombre?: string) => Promise<string | null>;
+  /** Acepta o rechaza una solicitud (su dueño o un DM), o la retira quien la hizo (aceptar = false). */
+  responderSolicitud: (id: string, aceptar: boolean) => Promise<string | null>;
+  /** Un DM hace (o deja de hacer) a un miembro dueño de un personaje; cualquiera puede dejar los suyos. */
+  asignarPersonaje: (personajeId: string, usuario: string, dueno: boolean) => Promise<string | null>;
 }
 
 interface Cofre {
@@ -348,40 +358,66 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   // Con cuentas, el rol de cada campaña lo guarda el servidor; localStorage queda como copia para abrir rápido
   const [cuentas, setCuentas] = useState<MiRol | null>(null);
   const abiertaId = useRef<string | null>(null);
+  // El permiso de DM se copia en el navegador: la pantalla de inicio lo usa para ofrecer borrar la campaña
+  useEffect(() => {
+    if (cuentas && abiertaId.current) guardarPermisoDm(abiertaId.current, cuentas.esDm);
+  }, [cuentas]);
+
+  // Dueños de los personajes y solicitudes pendientes (supabase/07-propiedad.sql); null sin cuentas
+  const [propiedad, setPropiedad] = useState<Propiedad | null>(null);
+  const traerPropiedad = useCallback(async (id: string) => {
+    const p = await leerPropiedad(id).catch(() => undefined);
+    if (abiertaId.current === id && p !== undefined) setPropiedad(p);
+  }, []);
 
   /**
    * Trae del servidor quién es este navegador en la campaña. Si nunca había entrado con sesión, le sube el rol que
    * tenía guardado en el navegador (así las campañas de antes no piden elegir otra vez). Si ese rol era DM y la
    * campaña ya tiene otro DM, no se lo da: tendrá que elegir de nuevo o pedir que le nombren.
    */
-  const traerRol = useCallback(async (id: string) => {
-    const m = await leerMiRol(id).catch(() => null);
+  const traerRol = useCallback(async (id: string, intento = 0): Promise<void> => {
+    let m: MiRol | null;
+    try {
+      m = await leerMiRol(id);
+    } catch {
+      // Un fallo de red no es «sin cuentas»: se reintenta, para no dejar elegir DM sin preguntar al servidor
+      if (intento < 5 && abiertaId.current === id) setTimeout(() => void traerRol(id, intento + 1), 3000 * (intento + 1));
+      return;
+    }
     if (abiertaId.current !== id) return;
-    if (!m) { setCuentas(null); return; }
+    if (!m) { setCuentas(null); setPropiedad(null); return; }
     if (m.rol) {
       setCuentas(m);
       setRolGuardado(m.rol);
       guardarRol(id, m.rol);
-      return;
+    } else {
+      const local = leerRol(id);
+      const r = local ? await elegirRolServidor(id, local) : null;
+      if (abiertaId.current !== id) return;
+      if (!r || 'motivo' in r) {
+        setCuentas(m);
+        // Su rol de antes ya no vale (el DM o el personaje los tiene otro): sale «¿Quién eres?» para elegir o pedir
+        if (r) { setRolGuardado(null); avisarPermiso(r.motivo); }
+      } else {
+        setCuentas({ ...m, esDm: r.esDm, hayDm: m.hayDm || r.esDm, rol: local });
+        sala.current?.avisarMiembros();
+      }
     }
-    const local = leerRol(id);
-    const r = local ? await elegirRolServidor(id, local) : null;
-    if (abiertaId.current !== id) return;
-    if (!r || 'motivo' in r) {
-      setCuentas(m);
-      if (r) { setRolGuardado(null); avisarPermiso(`${r.motivo}: elige quién eres`); }
-      return;
-    }
-    setCuentas({ esDm: r.esDm, hayDm: m.hayDm || r.esDm, rol: local });
-  }, []);
+    await traerPropiedad(id);
+  }, [traerPropiedad]);
 
   /** Deja lo que hubiera abierto y abre esta campaña, con el rol que este navegador tenía en ella. */
   const activar = useCallback((c: CampanaActiva, e: Estado | null, s: Sala | null) => {
     abiertaId.current = c.id;
     setCuentas(null);
+    setPropiedad(null);
     if (!c.local) void traerRol(c.id);
     sala.current?.cerrar();
-    if (s) s.alTirar = apuntarTirada;
+    if (s) {
+      s.alTirar = apuntarTirada;
+      // Otro ha cambiado roles, dueños o solicitudes (o ha aceptado la mía): se vuelve a leer
+      s.alCambiarMiembros = () => void traerRol(c.id);
+    }
     sala.current = s;
     if (e) setEstado(e);
     setActiva(c);
@@ -471,6 +507,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const salir = useCallback(() => {
     abiertaId.current = null;
     setCuentas(null);
+    setPropiedad(null);
     sala.current?.cerrar();
     sala.current = null;
     setActiva(null);
@@ -529,17 +566,45 @@ export function CofreProvider({ children }: { children: ReactNode }) {
         avisarPermiso(res.motivo);
         return;
       }
-      setCuentas((c) => c && { esDm: res.esDm, hayDm: c.hayDm || res.esDm, rol: r });
+      setCuentas((c) => c && { ...c, esDm: res.esDm, hayDm: c.hayDm || res.esDm, rol: r });
+      // Coger un personaje sin dueño lo hace tuyo: los demás lo ven ya ocupado
+      void traerPropiedad(id);
+      sala.current?.avisarMiembros();
     });
-  }, [activa, cuentas, rolGuardado]);
+  }, [activa, cuentas, rolGuardado, traerPropiedad]);
 
+  /** Tras cambiar algo de miembros en el servidor: se vuelve a leer y se avisa al resto para que lo lean. */
+  const trasCambioMiembros = useCallback((motivo: string | null) => {
+    if (!motivo && codigo) {
+      void traerRol(codigo);
+      sala.current?.avisarMiembros();
+    }
+    return motivo;
+  }, [codigo, traerRol]);
   const miembros = useCallback(() => (codigo && cuentas ? listarMiembros(codigo) : Promise.resolve([])), [codigo, cuentas]);
   const nombrar = useCallback(async (usuario: string, dm: boolean) => {
     if (!codigo || !cuentas?.esDm) return 'Solo un DM puede nombrar o quitar DM';
-    const motivo = await nombrarDm(codigo, usuario, dm);
-    if (!motivo) void traerRol(codigo);
-    return motivo;
-  }, [codigo, cuentas, traerRol]);
+    return trasCambioMiembros(await nombrarDm(codigo, usuario, dm));
+  }, [codigo, cuentas, trasCambioMiembros]);
+  const pedirPj = useCallback(async (personajeId: string, nombre?: string) => {
+    if (!codigo || !cuentas) return 'Esta campaña no tiene cuentas';
+    return trasCambioMiembros(await pedirPersonaje(codigo, personajeId, nombre));
+  }, [codigo, cuentas, trasCambioMiembros]);
+  const responderSolicitud = useCallback(async (id: string, aceptar: boolean) => {
+    if (!codigo) return 'No hay campaña abierta';
+    return trasCambioMiembros(await resolverSolicitud(codigo, id, aceptar));
+  }, [codigo, trasCambioMiembros]);
+  const asignarPj = useCallback(async (personajeId: string, usuario: string, dueno: boolean) => {
+    if (!codigo) return 'No hay campaña abierta';
+    return trasCambioMiembros(await asignarPersonaje(codigo, personajeId, usuario, dueno));
+  }, [codigo, trasCambioMiembros]);
+
+  // Las solicitudes llegan al momento por el canal; por si se pierde un aviso, se mira cada medio minuto
+  useEffect(() => {
+    if (!codigo || !cuentas) return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void traerRol(codigo); }, 30_000);
+    return () => clearInterval(t);
+  }, [codigo, !!cuentas, traerRol]);
   /** Quien crea su personaje pasa a llevarlo: el que entra sin uno y el jugador que se hace otro. El DM sigue siendo DM. */
   const tomarNuevo = useCallback((id: string, propio: boolean) => {
     if (propio || rol?.tipo === 'jugador') setRol({ tipo: 'jugador', personajeId: id });
@@ -1170,8 +1235,10 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
 
   const sync = useMemo<Sincronizacion>(
-    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, motivoDescarte, abrir, crearCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir, cuentas, miembros, nombrarDm: nombrar }),
-    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, motivoDescarte, abrir, crearCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir, cuentas, miembros, nombrar],
+    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, motivoDescarte, abrir, crearCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir, cuentas, miembros, nombrarDm: nombrar,
+      propiedad, pedirPersonaje: pedirPj, responderSolicitud, asignarPersonaje: asignarPj }),
+    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, motivoDescarte, abrir, crearCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir, cuentas, miembros, nombrar,
+      propiedad, pedirPj, responderSolicitud, asignarPj],
   );
 
   const valor = useMemo(

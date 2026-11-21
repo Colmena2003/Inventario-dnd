@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-21c',
+    titulo: 'Cada personaje tiene su jugador',
+    cambios: [
+      { tipo: 'cambio', texto: 'En «¿Quién eres?» cada personaje dice si es tuyo, si está libre o quién lo lleva. Uno libre se coge con un clic y pasa a ser tuyo. Uno que ya lleva otro jugador se pide con «Pedírselo»: a su jugador y al DM les llega un aviso para aceptarlo, y en cuanto aceptan pasas a llevarlo. Sirve también para entrar con tu personaje desde otro dispositivo (el móvil y el ordenador cuentan como dos).' },
+      { tipo: 'nuevo', texto: 'Arriba de «¿Quién eres?» puedes poner tu nombre en la mesa, para que sepan quién pide cada personaje.' },
+      { tipo: 'nuevo', texto: 'En Ajustes › Quién hay en la campaña se ven los personajes de cada uno. El DM puede darle un personaje a alguien o quitárselo, y cada jugador puede dejar los suyos. El DM puede llevar cualquier personaje sin quitárselo a su jugador.' },
+      { tipo: 'arreglo', texto: 'Un DM que está jugando con un personaje sigue pudiendo borrar su campaña desde la pantalla de inicio, y solo un DM puede borrarla (también en el servidor).' },
+    ],
+  },
+  {
     id: '2026-11-21b',
     titulo: 'El permiso de DM lo guarda la campaña',
     cambios: [

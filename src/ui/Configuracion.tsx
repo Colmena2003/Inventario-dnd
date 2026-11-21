@@ -8,6 +8,7 @@ import { cuantasActivas, cuantasDisponibles, herramientasDe } from '../domain/he
 import { monedasActivas, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
 import { useCofre } from '../store/cofre';
 import type { Miembro } from '../store/sincro';
+import { personajesDe } from '../domain/propiedad';
 import { DialogoDatosCampana, type PestanaDatos } from './Campana';
 import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
@@ -96,24 +97,27 @@ function MiembrosCampana() {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const esDm = !!sync.cuentas?.esDm;
-  const { miembros, nombrarDm } = sync;
+  const { miembros, nombrarDm, asignarPersonaje, propiedad } = sync;
   const cargar = useCallback(() => {
     miembros().then(setLista, (e: Error) => setError(e.message));
   }, [miembros]);
-  useEffect(cargar, [cargar]);
+  // También cuando cambian los dueños (otro acepta una solicitud, el DM asigna…)
+  useEffect(cargar, [cargar, propiedad]);
 
-  const cambiar = async (m: Miembro, dm: boolean) => {
+  const hacer = async (accion: () => Promise<string | null>) => {
     setOcupado(true);
-    const motivo = await nombrarDm(m.usuario, dm);
+    const motivo = await accion();
     setOcupado(false);
     setError(motivo);
     if (!motivo) cargar();
   };
+  const nombrePj = (id: string) => estado.personajes.find((p) => p.id === id)?.nombre ?? 'Un personaje que ya no está';
   const quien = (m: Miembro) => {
     const r = m.rol;
-    if (r.tipo === 'jugador') return estado.personajes.find((p) => p.id === r.personajeId)?.nombre ?? 'Un personaje que ya no está';
-    if (r.tipo === 'dm') return 'Haciendo de DM';
-    return r.nombre ? `${r.nombre} (espectador)` : 'Espectador';
+    const nombre = m.nombre?.trim();
+    if (r.tipo === 'jugador') return `${nombrePj(r.personajeId)}${nombre ? ` (${nombre})` : ''}`;
+    if (r.tipo === 'dm') return `Haciendo de DM${nombre ? ` (${nombre})` : ''}`;
+    return nombre ? `${nombre} (espectador)` : 'Espectador';
   };
   const hace = (iso: string) => {
     const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -123,27 +127,56 @@ function MiembrosCampana() {
   return (
     <div className="miembros-campana">
       <p>
-        Cada navegador que entra queda apuntado con lo que eligió en «¿Quién eres?». {esDm
-          ? 'Como DM, puedes dar el permiso de DM a otro (por ejemplo, a quien dirija otra sesión) o quitárselo.'
-          : 'Solo un DM puede dar o quitar el permiso de DM.'}
+        Cada navegador que entra queda apuntado con lo que eligió en «¿Quién eres?», y los personajes que son suyos. {esDm
+          ? 'Como DM, puedes dar el permiso de DM a otro (por ejemplo, a quien dirija otra sesión) o quitárselo, y dar o quitar personajes.'
+          : 'Solo un DM puede dar o quitar el permiso de DM y los personajes; tú puedes dejar los tuyos.'}
       </p>
       {lista === null && !error && <p className="ayuda">Cargando…</p>}
       {lista && (
         <ul>
-          {lista.map((m) => (
-            <li key={m.usuario} className={m.esDm ? 'es-dm' : ''}>
-              {m.esDm ? <Icono d={UI.corona} size={16} /> : <span className="mc-hueco" aria-hidden="true" />}
-              <span className="mc-quien">
-                <b>{quien(m)}{m.soyYo ? ' · tú' : ''}</b>
-                <small>{m.esDm ? 'Permiso de DM · ' : ''}{hace(m.actualizado)}</small>
-              </span>
-              {esDm && (
-                <button type="button" className="btn sec" disabled={ocupado} onClick={() => void cambiar(m, !m.esDm)}>
-                  {m.esDm ? 'Quitar DM' : 'Nombrar DM'}
-                </button>
-              )}
-            </li>
-          ))}
+          {lista.map((m) => {
+            // Los personajes borrados de la campaña no cuentan (su dueño queda apuntado en el servidor, sin efecto)
+            const suyos = personajesDe(propiedad, m.usuario).filter((id) => estado.personajes.some((p) => p.id === id));
+            const libres = estado.personajes.filter((p) => !suyos.includes(p.id));
+            return (
+              <li key={m.usuario} className={m.esDm ? 'es-dm' : ''}>
+                {m.esDm ? <Icono d={UI.corona} size={16} /> : <span className="mc-hueco" aria-hidden="true" />}
+                <span className="mc-quien">
+                  <b>{quien(m)}{m.soyYo ? ' · tú' : ''}</b>
+                  <small>{m.esDm ? 'Permiso de DM · ' : ''}{hace(m.actualizado)}</small>
+                  {(suyos.length > 0 || esDm) && (
+                    <span className="mc-pjs">
+                      {suyos.map((id) => (
+                        <span key={id} className="chip on mc-pj">
+                          {nombrePj(id)}
+                          {(esDm || m.soyYo) && (
+                            <button
+                              type="button" aria-label={m.soyYo ? `Dejar ${nombrePj(id)}` : `Quitarle ${nombrePj(id)}`} title={m.soyYo ? 'Dejar de llevarlo' : 'Quitárselo'}
+                              disabled={ocupado} onClick={() => void hacer(() => asignarPersonaje(id, m.usuario, false))}
+                            >×</button>
+                          )}
+                        </span>
+                      ))}
+                      {esDm && libres.length > 0 && (
+                        <select
+                          aria-label="Darle un personaje" value="" disabled={ocupado}
+                          onChange={(e) => { const id = e.target.value; if (id) void hacer(() => asignarPersonaje(id, m.usuario, true)); }}
+                        >
+                          <option value="">Darle un personaje…</option>
+                          {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                        </select>
+                      )}
+                    </span>
+                  )}
+                </span>
+                {esDm && (
+                  <button type="button" className="btn sec" disabled={ocupado} onClick={() => void hacer(() => nombrarDm(m.usuario, !m.esDm))}>
+                    {m.esDm ? 'Quitar DM' : 'Nombrar DM'}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {error && <p className="aviso-error" role="alert">{error}</p>}

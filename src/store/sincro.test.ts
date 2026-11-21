@@ -228,10 +228,10 @@ describe('Sala', () => {
     const descargas = () => t.lecturas['estado, version'] ?? 0;
     const pausa = (ms = 5) => new Promise((ok) => setTimeout(ok, ms));
 
-    it('no escucha la fila entera: solo avisos de versión y tiradas', async () => {
+    it('no escucha la fila entera: solo avisos de versión, tiradas y cambios de miembros', async () => {
       const s = await abrir();
       expect(t.escuchas).not.toContain('postgres_changes');
-      expect(Object.keys(t.canales[0].oyentes).sort()).toEqual(['broadcast:tirada', 'broadcast:version']);
+      expect(Object.keys(t.canales[0].oyentes).sort()).toEqual(['broadcast:miembros', 'broadcast:tirada', 'broadcast:version']);
       s.cerrar();
     });
 
@@ -480,12 +480,12 @@ describe('miembros y sesión anónima', () => {
     expect(await m.asegurarSesion()).toBe(true);
     expect(await m.asegurarSesion()).toBe(true);
     expect(s.entradas()).toBe(1);
-    expect(await m.leerMiRol('ABC')).toEqual({ esDm: false, rol: null, hayDm: true });
+    expect(await m.leerMiRol('ABC')).toEqual({ esDm: false, rol: null, hayDm: true, nombre: null });
   });
 
   it('pedir ser DM sin el permiso devuelve el motivo del servidor', async () => {
     const m = await cargar(servidor(true));
-    expect(await m.elegirRolServidor('ABC', { tipo: 'dm' })).toEqual({ motivo: 'solo un DM de la campaña puede nombrarte DM' });
+    expect(await m.elegirRolServidor('ABC', { tipo: 'dm' })).toEqual({ motivo: 'Solo un DM de la campaña puede nombrarte DM' });
     expect(await m.elegirRolServidor('ABC', { tipo: 'jugador', personajeId: 'pj1' })).toEqual({ esDm: false });
   });
 

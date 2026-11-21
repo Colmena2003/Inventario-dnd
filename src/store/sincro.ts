@@ -17,6 +17,7 @@
 // Por el mismo canal viajan las tiradas de dados, que no se guardan: solo las ve quien está conectado.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import type { Propiedad } from '../domain/propiedad';
 import type { Rol } from '../domain/roles';
 import type { Estado } from '../domain/tipos';
 
@@ -155,6 +156,8 @@ export class Sala {
   private comprobacion?: ReturnType<typeof setInterval>;
   /** Recibe las tiradas de dados de los demás jugadores (sin comprobar: lo hace quien las recibe). */
   alTirar?: (tirada: unknown) => void;
+  /** Alguien ha cambiado quién es quién (roles, dueños o solicitudes): hay que volver a leerlo del servidor. */
+  alCambiarMiembros?: () => void;
 
   private constructor(
     readonly codigo: string,
@@ -222,6 +225,11 @@ export class Sala {
     if (!this.cerrada) void this.canal?.send({ type: 'broadcast', event: 'tirada', payload: tirada });
   }
 
+  /** Avisa al resto de que ha cambiado quién es quién (lo nuevo está en el servidor; el aviso no lleva datos). */
+  avisarMiembros() {
+    if (!this.cerrada) void this.canal?.send({ type: 'broadcast', event: 'miembros', payload: {} });
+  }
+
   private emitirActual(conexion?: Conexion, descartado?: true | string) {
     if (conexion) this.conexion = conexion;
     if (!this.cerrada) this.emitir(this.actual(), this.pendientes.length && this.conexion === 'sincronizado' ? 'guardando' : this.conexion, descartado);
@@ -237,6 +245,7 @@ export class Sala {
         if (!this.enviando) void this.recargar();
       })
       .on('broadcast', { event: 'tirada' }, ({ payload }) => this.alTirar?.(payload))
+      .on('broadcast', { event: 'miembros' }, () => this.alCambiarMiembros?.())
       .subscribe((estado) => {
         // Al reconectar puede haberse perdido algún aviso: se comprueba la versión
         if (estado === 'SUBSCRIBED') void this.recargar();
@@ -455,6 +464,8 @@ export interface MiRol {
   rol: Rol | null;
   /** La campaña ya tiene algún DM. Si no, el primero que lo pida lo recibe. */
   hayDm: boolean;
+  /** El nombre que dio este navegador (al entrar de espectador o al pedir un personaje). */
+  nombre?: string | null;
 }
 
 export interface Miembro {
@@ -479,12 +490,18 @@ export async function leerMiRol(codigo: string): Promise<MiRol | null> {
   if (error) throw error;
   const f = (data as FilaRol[] | null)?.[0];
   if (!f) return null;
-  return { esDm: !!f.es_dm, rol: rolDeFila(f.rol, f.personaje_id, f.nombre), hayDm: f.hay_dm };
+  return { esDm: !!f.es_dm, rol: rolDeFila(f.rol, f.personaje_id, f.nombre), hayDm: f.hay_dm, nombre: f.nombre };
 }
 
-/** Texto para el jugador cuando el servidor no deja elegir un rol o nombrar DM. */
-const motivoMiembros = (error: { code?: string; message?: string }) =>
-  error.code === '42501' || error.code === '23514' || error.code === 'P0002' ? error.message ?? 'No se ha podido' : `No se ha podido: ${error.message ?? 'error del servidor'}`;
+/**
+ * Texto para el jugador cuando el servidor no deja elegir un rol, nombrar DM o pedir un personaje. Los motivos propios
+ * de las funciones (06 y 07) ya están escritos para el jugador; solo se les pone la mayúscula.
+ */
+const motivoMiembros = (error: { code?: string; message?: string }) => {
+  const propio = ['42501', '23514', 'P0002', '22023'].includes(error.code ?? '') && error.message;
+  if (!propio) return `No se ha podido: ${error.message ?? 'error del servidor'}`;
+  return error.message!.charAt(0).toUpperCase() + error.message!.slice(1);
+};
 
 /**
  * Le dice al servidor quién es este navegador en la campaña. Devuelve si tiene el permiso de DM, o el motivo si no
@@ -516,5 +533,48 @@ export async function listarMiembros(codigo: string): Promise<Miembro[]> {
 /** Un DM da o quita el permiso de DM a otro miembro. Devuelve el motivo si no se puede. */
 export async function nombrarDm(codigo: string, usuario: string, dm: boolean): Promise<string | null> {
   const { error } = await sbDe(codigo).rpc('nombrar_dm', { p_id: codigo, p_usuario: usuario, p_dm: dm });
+  return error ? motivoMiembros(error) : null;
+}
+
+// ── Dueños de personajes y solicitudes (supabase/07-propiedad.sql) ───────────────────
+
+type FilaPropiedad = {
+  duenos: { personaje_id: string; usuario: string; nombre: string | null; soy_yo: boolean }[];
+  solicitudes: { id: string; personaje_id: string; usuario: string; nombre: string | null; creado: string; mia: boolean; puedo_resolver: boolean }[];
+};
+
+/** Dueños de cada personaje y solicitudes pendientes que me tocan. null sin sesión (sin cuentas: no hay dueños). */
+export async function leerPropiedad(codigo: string): Promise<Propiedad | null> {
+  if (!(await asegurarSesion())) return null;
+  const { data, error } = await sbDe(codigo).rpc('propiedad_party', { p_id: codigo });
+  if (error) {
+    // Servidor sin el 07: sin dueños, como antes
+    if (error.code === 'PGRST202') return null;
+    throw error;
+  }
+  const f = (data ?? { duenos: [], solicitudes: [] }) as FilaPropiedad;
+  return {
+    duenos: f.duenos.map((d) => ({ personajeId: d.personaje_id, usuario: d.usuario, nombre: d.nombre, soyYo: d.soy_yo })),
+    solicitudes: f.solicitudes.map((s) => ({
+      id: s.id, personajeId: s.personaje_id, usuario: s.usuario, nombre: s.nombre, creado: s.creado, mia: s.mia, puedoResolver: s.puedo_resolver,
+    })),
+  };
+}
+
+/** Pide llevar un personaje que ya tiene dueño. Devuelve el motivo si no se puede. */
+export async function pedirPersonaje(codigo: string, personajeId: string, nombre?: string): Promise<string | null> {
+  const { error } = await sbDe(codigo).rpc('pedir_personaje', { p_id: codigo, p_personaje: personajeId, p_nombre: nombre?.trim() || null });
+  return error ? motivoMiembros(error) : null;
+}
+
+/** Acepta o rechaza una solicitud (su dueño o un DM), o la retira quien la hizo (aceptar = false). */
+export async function resolverSolicitud(codigo: string, id: string, aceptar: boolean): Promise<string | null> {
+  const { error } = await sbDe(codigo).rpc('resolver_solicitud', { p_id: codigo, p_solicitud: id, p_aceptar: aceptar });
+  return error ? motivoMiembros(error) : null;
+}
+
+/** Un DM hace (o deja de hacer) a un miembro dueño de un personaje; cualquiera puede dejar los suyos. */
+export async function asignarPersonaje(codigo: string, personajeId: string, usuario: string, dueno: boolean): Promise<string | null> {
+  const { error } = await sbDe(codigo).rpc('asignar_personaje', { p_id: codigo, p_personaje: personajeId, p_usuario: usuario, p_dueno: dueno });
   return error ? motivoMiembros(error) : null;
 }

@@ -257,8 +257,14 @@ siguen sirviendo. Antes de aplicarlo, las últimas 24 h de registros solo tenía
 A1.2 hecho: sesiones anónimas activadas en Supabase y `supabase/06-miembros.sql` aplicado (migración `miembros`):
 tabla `miembros` con `es_dm` (permiso) y `rol` (lo que lleva puesto), funciones `mi_rol`, `elegir_rol`,
 `miembros_party`, `nombrar_dm`; `crear_party` apunta a quien crea como DM. El cliente (`asegurarSesion` en
-`sincro.ts`) solo abre sesión si el servidor tiene el 06. Falta para A1.3/A1.4: que guardar exija ser miembro y que
-el servidor compruebe los demás permisos.
+`sincro.ts`) solo abre sesión si el servidor tiene el 06.
+A1.3 hecho en su parte de personajes: `supabase/07-propiedad.sql` aplicado (migración `propiedad`): tablas
+`propietarios` y `solicitudes_personaje`; `elegir_rol` exige ser dueño de un personaje con dueño (un DM no);
+`pedir_personaje`, `resolver_solicitud`, `asignar_personaje`, `propiedad_party`; `borrar_party` solo para DM. Cliente:
+`domain/propiedad.ts`, «¿Quién eres?» con estado de cada personaje y «Pedírselo», solicitudes en la bandeja de
+peticiones, dueños en Ajustes › Quién hay, aviso `miembros` por el canal. Los niveles ninguno/limitado/observador/dueño
+para criaturas, objetos y documentos quedan para cuando el estado se parta en tablas (A1.5): con una sola fila el
+servidor no puede ocultar partes. Falta (A1.4): que guardar exija ser miembro y que el servidor compruebe cada cambio.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

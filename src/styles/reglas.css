@@ -84,3 +84,8 @@
 .miembros-campana .mc-quien small { color: var(--texto-3); font-size: 13px; }
 .miembros-campana .btn { flex: none; }
 .miembros-campana .aviso-error { color: var(--rojo, #c0645a); }
+.miembros-campana .mc-pjs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.miembros-campana .mc-pj { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; font-size: 13px; }
+.miembros-campana .mc-pj button { border: 0; background: none; color: var(--texto-3); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
+.miembros-campana .mc-pj button:hover { color: var(--texto); }
+.miembros-campana .mc-pjs select { height: 24px; font-size: 13px; }

@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Peticion } from '../domain/peticiones';
+import { solicitudesParaMi, type SolicitudPersonaje } from '../domain/propiedad';
 import { CLASE_RAREZA, primerNombre } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -39,9 +40,12 @@ function useMias() {
 
 /** Las tarjetas flotantes de peticiones: las que me llegan, las mías pendientes y en qué han quedado. */
 export function AvisosPeticiones() {
-  const { estado, resolverPeticion, cancelarPeticion } = useCofre();
+  const { estado, resolverPeticion, cancelarPeticion, sync } = useCofre();
   const avisar = useAvisar();
   const { recibidas, enviadas } = useMias();
+  // Con cuentas, también las de llevar un personaje: las que me toca responder (soy su dueño o DM) y las mías
+  const paraMi = solicitudesParaMi(sync.propiedad);
+  const misSolicitudes = (sync.propiedad?.solicitudes ?? []).filter((s) => s.mia);
   const [plegado, setPlegado] = useState(false);
   // Avisa una vez de cada respuesta a una petición mía
   const vistas = useRef(new Set(enviadas.filter((p) => p.estado !== 'pendiente').map((p) => p.id)));
@@ -55,11 +59,18 @@ export function AvisosPeticiones() {
     }
   });
   // Una petición nueva vuelve a desplegar la bandeja
-  const n = recibidas.length;
+  const n = recibidas.length + paraMi.length;
   useEffect(() => { if (n) setPlegado(false); }, [n]);
   const nombre = (id: string) => primerNombre(estado.personajes.find((x) => x.id === id)?.nombre ?? '¿?');
   const pendientes = enviadas.filter((p) => p.estado === 'pendiente');
-  if (!recibidas.length && !pendientes.length) return null;
+  if (!recibidas.length && !pendientes.length && !paraMi.length && !misSolicitudes.length) return null;
+
+  const responderPj = async (s: SolicitudPersonaje, aceptar: boolean) => {
+    const m = await sync.responderSolicitud(s.id, aceptar);
+    const quien = s.nombre?.trim() || 'Quien lo pidió';
+    if (m) avisar(m, true);
+    else avisar(aceptar ? `${quien} ya puede llevar a ${nombre(s.personajeId)}` : `Has rechazado que ${quien.toLowerCase() === 'quien lo pidió' ? 'lo lleve' : `${quien} lleve`} a ${nombre(s.personajeId)}`);
+  };
 
   const responder = (p: Peticion, aceptar: boolean) => {
     const m = resolverPeticion(p.id, aceptar);
@@ -77,6 +88,29 @@ export function AvisosPeticiones() {
       </button>
       {!plegado && (
         <ul>
+          {paraMi.map((s) => {
+            const pj = estado.personajes.find((x) => x.id === s.personajeId);
+            return (
+              <li key={s.id} className="pet recibida pet-personaje" style={{ '--c': pj?.color ?? '#c9a65a' } as CSSProperties}>
+                <span className="pet-retrato">{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : iniciales(pj?.nombre ?? '?')}</span>
+                <p>
+                  <b className="pet-quien">{s.nombre?.trim() || 'Alguien'}</b> quiere llevar a <b>{pj?.nombre ?? 'un personaje'}</b>
+                  {' '}(otro jugador u otro dispositivo tuyo). Si aceptas, lo llevaréis los dos.
+                </p>
+                <div className="pet-botones">
+                  <button type="button" className="btn pri" onClick={() => void responderPj(s, true)}>Aceptar</button>
+                  <button type="button" className="btn sec" onClick={() => void responderPj(s, false)}>No</button>
+                </div>
+              </li>
+            );
+          })}
+          {misSolicitudes.map((s) => (
+            <li key={s.id} className="pet enviada pet-personaje">
+              <span className="pet-retrato">{iniciales(nombre(s.personajeId))}</span>
+              <p>Has pedido llevar a <b>{nombre(s.personajeId)}</b>. Esperando a que su jugador o el DM acepten…</p>
+              <button type="button" className="btn sec" onClick={() => void sync.responderSolicitud(s.id, false)}>Retirar</button>
+            </li>
+          ))}
           {recibidas.map((p) => {
             const quien = estado.personajes.find((x) => x.id === p.solicitante);
             return (

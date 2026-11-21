@@ -12,6 +12,7 @@ import { listarParties, supabaseDisponible } from './sincro';
 const INDICE = 'cofre:campanas-locales';
 const PREFIJO = 'cofre:local:';
 const PREFIJO_ROL = 'cofre:rol:';
+const PREFIJO_PERMISO_DM = 'cofre:permiso-dm:';
 const CONOCIDAS = 'cofre:campanas-conocidas';
 /** Antes de las campañas había un solo estado local, un solo rol y una sola party. */
 const ESTADO_VIEJO = 'cofre:estado:v2';
@@ -76,6 +77,7 @@ export function borrarLocal(id: string) {
   guardar(INDICE, indice().filter((x) => x !== id));
   guardar(PREFIJO + id, null);
   guardar(PREFIJO_ROL + id, null);
+  guardar(PREFIJO_PERMISO_DM + id, null);
 }
 
 // ── Campañas compartidas en las que ha entrado este navegador ────
@@ -118,6 +120,7 @@ export function recordarConocida(id: string) {
 export function olvidarConocida(id: string) {
   guardar(CONOCIDAS, conocidas().filter((x) => x !== id));
   guardar(PREFIJO_ROL + id, null);
+  guardar(PREFIJO_PERMISO_DM + id, null);
 }
 
 /**
@@ -146,4 +149,11 @@ export function leerRol(id: string): Rol | null {
 
 export const guardarRol = (id: string, r: Rol) => guardar(PREFIJO_ROL + id, r);
 
-export const esDmEn = (id: string) => leerRol(id)?.tipo === 'dm';
+/**
+ * Copia en el navegador del permiso de DM que da el servidor (supabase/06-miembros.sql). Es aparte del rol: un DM
+ * que juega con un personaje sigue pudiendo borrar la campaña. Sin cuentas no se guarda y cuenta el rol.
+ */
+export const guardarPermisoDm = (id: string, si: boolean) => guardar(PREFIJO_PERMISO_DM + id, si);
+
+/** Tiene el permiso de DM en esa campaña (para la papelera de la pantalla de inicio y para borrar). */
+export const esDmEn = (id: string) => leer<boolean>(PREFIJO_PERMISO_DM + id) ?? leerRol(id)?.tipo === 'dm';

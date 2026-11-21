@@ -2,10 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { capital, cargaMaxDe, CLASE_RAREZA, type Destino, MAX_SINTONIZADOS, personajeDelJugador, pesoPersonajeKg, primerNombre } from '../domain/reglas';
+import { estadoPersonaje, miSolicitud, quienLleva } from '../domain/propiedad';
 import type { Rol } from '../domain/roles';
 import type { Objeto } from '../domain/tipos';
 import { usable } from '../domain/uso';
-import { useCofre } from '../store/cofre';
+import { avisarPermiso, useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEditorPersonaje } from './EditorPersonaje';
 import { UI } from './iconos';
@@ -238,21 +239,44 @@ function LimiteSintonia({ objeto, actuales, onCancelar, onSustituir }: {
 }
 
 /**
- * Sin cuentas: cada navegador dice quién es. Un jugador gestiona su personaje y el alijo (lo de los demás lo
- * pide); el DM, todo; un espectador solo mira. No es una contraseña: es para ordenar la mesa.
+ * Quién eres en esta campaña. Un jugador gestiona su personaje y el alijo (lo de los demás lo pide); el DM, todo; un
+ * espectador solo mira.
+ *
+ * Sin cuentas es una elección del navegador, como antes. Con cuentas (supabase/06 y 07) lo guarda el servidor:
+ * - un personaje libre se coge con un clic y pasa a ser tuyo; uno con dueño se pide, y su jugador o el DM aceptan
+ *   (también sirve para entrar desde otro dispositivo);
+ * - «Soy el DM» pide el permiso de DM, salvo en una campaña que aún no tenga ninguno;
+ * - quien tiene el permiso de DM puede llevar cualquier personaje.
  */
 export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrable?: boolean }) {
   const { estado, rol, setRol, sync } = useCofre();
-  // Con cuentas, ser DM pide el permiso: lo tiene quien creó la campaña o a quien un DM nombró. Si la campaña aún no
-  // tiene ningún DM (las de antes de las cuentas), el primero que lo elija lo recibe
   const cuentas = sync.cuentas;
+  const prop = sync.propiedad;
   const dmCerrado = !!cuentas && !cuentas.esDm && cuentas.hayDm;
   const editorPj = useEditorPersonaje();
-  const [nombre, setNombre] = useState(rol?.tipo === 'espectador' ? rol.nombre ?? '' : '');
+  const [nombre, setNombre] = useState(rol?.tipo === 'espectador' ? rol.nombre ?? '' : cuentas?.nombre ?? '');
+  const [pidiendo, setPidiendo] = useState<string | null>(null);
   // Mientras se crea el personaje propio este diálogo se aparta; si se cancela, vuelve
   const [creando, setCreando] = useState(false);
   const elegir = (r: Rol) => { setRol(r); onCerrar(); };
   const es = (r: Rol) => JSON.stringify(r) === JSON.stringify(rol);
+
+  // Si mientras está abierto me dan el personaje que pedí (lo acepta su jugador), el diálogo ya no hace falta
+  const rolAlAbrir = useRef(JSON.stringify(rol));
+  useEffect(() => {
+    if (rol && JSON.stringify(rol) !== rolAlAbrir.current) onCerrar();
+  }, [rol, onCerrar]);
+
+  const pedir = async (personajeId: string, quien: string) => {
+    setPidiendo(personajeId);
+    const motivo = await sync.pedirPersonaje(personajeId, nombre);
+    setPidiendo(null);
+    avisarPermiso(motivo ?? `Se lo has pedido a ${quien}. En cuanto acepte, pasas a llevarlo; mientras tanto puedes mirar como espectador.`);
+  };
+  const retirar = async (solicitudId: string) => {
+    const motivo = await sync.responderSolicitud(solicitudId, false);
+    if (motivo) avisarPermiso(motivo);
+  };
   const crearPropio = () => {
     setCreando(true);
     editorPj.nuevo({ propio: true, alCerrar: (creado) => (creado ? onCerrar() : setCreando(false)) });
@@ -268,16 +292,50 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
           <h2 id="qe-t">¿Quién eres?</h2>
           <Separador />
         </header>
-        <p>Elige tu personaje, o crea uno nuevo si acabas de llegar: podrás gestionar su inventario, su ficha y el alijo. Lo de los demás se pide, y a su jugador le llega un aviso para aceptarlo.</p>
+        <p>
+          Elige tu personaje, o crea uno nuevo si acabas de llegar: podrás gestionar su inventario, su ficha y el alijo.
+          {cuentas ? ' Los que ya lleva otro jugador se piden: le llega un aviso para aceptarlo.' : ' Lo de los demás se pide, y a su jugador le llega un aviso para aceptarlo.'}
+        </p>
+        {cuentas && (
+          <label className="quien-nombre">
+            <span>Tu nombre en la mesa</span>
+            <input placeholder="Para que sepan quién eres al pedir un personaje" maxLength={30} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          </label>
+        )}
         <div className="quien-cartas">
           {estado.personajes.map((p) => {
             const r: Rol = { tipo: 'jugador', personajeId: p.id };
+            const est = cuentas ? estadoPersonaje(prop, p.id) : 'libre';
+            const quien = quienLleva(prop, p.id);
+            const comoDm = !!cuentas?.esDm && (est === 'ajeno' || est === 'pedido');
+            const mia = miSolicitud(prop, p.id);
+            // Ajeno o pedido (sin ser DM): la carta pide o enseña que ya está pedido; lo demás se elige
+            const accion = comoDm || est === 'libre' || est === 'mio'
+              ? () => elegir(r)
+              : est === 'ajeno' ? () => void pedir(p.id, quien) : undefined;
+            const etiqueta = !cuentas ? null
+              : est === 'mio' ? 'Tuyo'
+                : est === 'libre' ? 'Libre'
+                  : comoDm ? `Lo lleva ${quien} · tú, como DM`
+                    : est === 'pedido' ? 'Pedido · esperando respuesta'
+                      : `Lo lleva ${quien}`;
             return (
-              <button key={p.id} type="button" className={`quien-carta ${es(r) ? 'on' : ''}`} style={{ '--c': p.color } as React.CSSProperties} onClick={() => elegir(r)}>
-                <span className="quien-retrato">{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>
-                <b>{p.nombre}</b>
-                <small>{p.raza} · {p.clases.map((c) => `${c.clase} ${c.nivel}`).join(' / ')}</small>
-              </button>
+              <div key={p.id} className={`quien-carta-envoltura est-${est}`}>
+                <button
+                  type="button" className={`quien-carta ${es(r) ? 'on' : ''}`} style={{ '--c': p.color } as React.CSSProperties}
+                  disabled={!accion || pidiendo === p.id} onClick={accion}
+                  title={est === 'ajeno' && !comoDm ? `Pedírselo a ${quien}` : undefined}
+                >
+                  <span className="quien-retrato">{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>
+                  <b>{p.nombre}</b>
+                  <small>{p.raza} · {p.clases.map((c) => `${c.clase} ${c.nivel}`).join(' / ')}</small>
+                  {etiqueta && <span className="quien-estado">{etiqueta}</span>}
+                  {est === 'ajeno' && !comoDm && <span className="quien-pedir">{pidiendo === p.id ? 'Pidiendo…' : 'Pedírselo'}</span>}
+                </button>
+                {mia && !comoDm && (
+                  <button type="button" className="btn sec quien-retirar" onClick={() => void retirar(mia.id)}>Retirar la petición</button>
+                )}
+              </div>
             );
           })}
           <button type="button" className="quien-carta quien-nuevo" onClick={crearPropio}>
@@ -307,13 +365,13 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
           <form className={`quien-otro ${rol?.tipo === 'espectador' ? 'on' : ''}`} onSubmit={(e) => { e.preventDefault(); elegir({ tipo: 'espectador', ...(nombre.trim() ? { nombre: nombre.trim().slice(0, 30) } : {}) }); }}>
             <Icono d={UI.ojo} size={22} />
             <span><b>Espectador</b><small>Ve la partida y las tiradas, pero no puede cambiar nada</small></span>
-            <input aria-label="Tu nombre (opcional)" placeholder="Tu nombre (opcional)" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+            {!cuentas && <input aria-label="Tu nombre (opcional)" placeholder="Tu nombre (opcional)" value={nombre} onChange={(e) => setNombre(e.target.value)} />}
             <button type="submit" className="btn sec">Mirar</button>
           </form>
         </div>
         <p className="quien-nota">
           {cuentas
-            ? 'Se guarda en la campaña para este navegador: el permiso de DM solo lo da otro DM. Los demás permisos aún los comprueba solo la pantalla.'
+            ? 'Se guarda en la campaña para este navegador. El permiso de DM y los personajes con dueño los reparte el servidor; en Ajustes › Quién hay en la campaña el DM ve quién lleva cada uno.'
             : 'Se guarda en este navegador. Sin cuentas no es una contraseña: sirve para ordenar la mesa, no para proteger los datos.'}
         </p>
       </section>
