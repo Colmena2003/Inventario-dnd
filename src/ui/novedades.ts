@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22b',
+    titulo: 'El bloque del monstruo en combate',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Para el DM: pulsando el nombre de una criatura en el Combate (o la lupa) se abre su bloque, con CA, PV, velocidad, condiciones y sus acciones.' },
+      { tipo: 'nuevo', texto: 'Las acciones con números se tiran de un clic: «Atacar +5» saca el ataque al registro con su botón de daño (y de ahí se aplica a los objetivos), y las que no atacan tiran su daño. Se leen del bestiario, también en inglés («+4 to hit… Hit: 7 (1d10 + 2) piercing damage»).' },
+      { tipo: 'nuevo', texto: 'Salvaciones y pruebas de la criatura con un clic, con la desventaja de sus condiciones. Las de una criatura escondida se tiran en privado.' },
+      { tipo: 'nuevo', texto: 'Contador de acciones legendarias: se gastan con un clic y se recuperan solas al empezar su turno.' },
+    ],
+  },
+  {
     id: '2026-11-22',
     titulo: 'El DM pide tiradas',
     cambios: [

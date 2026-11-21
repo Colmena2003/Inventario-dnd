@@ -19,6 +19,7 @@ import { hoja } from './hoja';
 import { primerNombre } from './reglas';
 import type { Caracteristica, DetalleCondicion, Duracion, Encuentro, Estado } from './tipos';
 import { pasarTiempo, quitarEfectosSi, RONDA } from './uso';
+import { recuperarLegendarias } from './monstruo';
 
 type Momento = 'inicio' | 'fin';
 
@@ -93,7 +94,8 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
   }
   if (despues.turno) {
     const f = frontera(r, despues.turno, 'inicio');
-    r = f.estado; avisos.push(...f.avisos);
+    r = recuperarLegendarias(f.estado, despues.turno);
+    avisos.push(...f.avisos);
   }
   return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20) } };
 }

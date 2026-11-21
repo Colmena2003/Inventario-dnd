@@ -42,6 +42,7 @@ import {
 import { aplicarSalvacionCondicion, conTurno } from './turnos';
 import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionAplicacion } from './aplicar';
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
+import { usarLegendaria } from './monstruo';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
@@ -134,6 +135,7 @@ export type CuerpoAccion =
   | { tipo: 'quitar-instancias'; ids: string[] }
   | { tipo: 'editar-instancia'; instanciaId: string; campos: CamposInstancia }
   | { tipo: 'retirar-derrotadas' }
+  | { tipo: 'legendaria'; instanciaId: string; delta: 1 | -1 }
   // ── Iniciativa y turnos (iniciativa.ts) ──
   // Los puestos llevan la iniciativa ya tirada. Un jugador tira o fija la de sus personajes; el DM, la de cualquiera
   | { tipo: 'iniciativa'; puestos: PuestoIniciativa[] }
@@ -198,6 +200,7 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'quitar-instancias': 'Solo el DM saca criaturas del combate',
   'editar-instancia': 'Solo el DM cambia las criaturas del combate',
   'retirar-derrotadas': 'Solo el DM saca criaturas del combate',
+  legendaria: 'Solo el DM lleva las acciones legendarias',
   'quitar-de-iniciativa': 'Solo el DM cambia el orden de iniciativa',
   'empezar-combate': 'Solo el DM empieza el combate',
   'cambiar-turno': 'Solo el DM pasa los turnos de los demás',
@@ -556,6 +559,7 @@ function reducir(e: Estado, a: Accion): Estado {
       const fuera = (e.instancias ?? []).filter((i) => i.pvActual <= 0).map((i) => i.id);
       return retirarDerrotadas(quitarDeIniciativa(e, fuera), a.fecha);
     }
+    case 'legendaria': return usarLegendaria(e, a.instanciaId, a.delta);
     case 'iniciativa': {
       const motivo = validarPuestos(a.puestos);
       if (motivo) throw new ErrorAccion(motivo);

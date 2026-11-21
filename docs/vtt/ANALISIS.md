@@ -370,7 +370,15 @@ solo para el DM y el motivo), con las respuestas dentro. Acciones `pedir-tirada`
 (`privadaPara` en registro.ts): ni el chat local ni el servidor (la misma columna que los privados) se la enseñan a los
 jugadores; el 10 lo tiene en cuenta en `pasar_a_tablas`. Los jugadores no ven la CD ni si la superan. Aviso al
 jugador cuando le llega una petición. No lleva aún el enlace con A3.5 (aplicar el daño a quien falla con un clic).
-Siguiente: A3.7 (panel de monstruo en combate).
+A3.7 hecho (2026-11-22): `domain/monstruo.ts` y `ui/Monstruo.tsx`. Sin bestiario estructurado (A2.3), `leerAccion` saca
+del detalle y de la descripción de cada acción el bono de ataque, los daños con su tipo y la salvación con su CD (en
+español y en el inglés de 5etools). El panel del DM (desde el nombre de la criatura en el Combate) ataca (la tirada
+lleva `siguiente` con sus daños: se tiran desde el registro y se aplican con A3.5), tira el daño de lo que no ataca, y
+las salvaciones y pruebas de la criatura, con la desventaja de sus condiciones y en privado si está escondida.
+Acciones legendarias: `Instancia.legendarias` (`usadas`, `max`; 3 si su plantilla tiene alguna), acción `legendaria`
+(solo el DM) y se recuperan al empezar su turno (`alCambiarTurno`). Cuando llegue A2.3, `leerAccion` se cambia por
+los datos estructurados y el panel sigue igual.
+Siguiente: A3.8 (calculadora de encuentro).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

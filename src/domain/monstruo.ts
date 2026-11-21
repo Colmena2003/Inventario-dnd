@@ -1,0 +1,129 @@
+// El monstruo en combate (docs/vtt/ANALISIS.md, A3.7). Mientras no haya bestiario estructurado (A2.3), las acciones de
+// una criatura son texto: su `detalle` («+5, 2d6+3 perforante», «CD 13 DES, 4d6 fuego») y su descripción (las de
+// 5etools vienen en inglés: «+5 to hit… Hit: 7 (2d6) slashing damage… DC 13 Dexterity saving throw»). Aquí se lee de
+// ese texto lo que se puede tirar: el bono de ataque, los daños con su tipo y la salvación que pide. El panel del DM
+// (ui/Monstruo.tsx) tira con eso: el ataque sale al registro con su botón de daño (y el daño, con «Aplicar», A3.5).
+// También las salvaciones y pruebas de la criatura, y sus acciones legendarias (se recuperan al empezar su turno).
+
+import { instancia, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
+import { tiradaDeValor } from './ataques';
+import { ABREV_CAR } from './catalogo';
+import { efectosCondiciones } from './condiciones';
+import { crearTirada, ESTILO_DM, QUIEN_DM, azar, CASEROS, parsearFormula, type Tirada } from './dados';
+import { edicionDe } from './ediciones';
+import { valor, type Valor } from './efectos';
+import type { Caracteristica, Estado, HabilidadCriatura, Instancia, SiguienteDano } from './tipos';
+
+export interface DatosAccion {
+  /** Bono de ataque: «+5». */
+  ataque?: number;
+  danos: { formula: string; tipo?: string }[];
+  salvacion?: { car: Caracteristica; cd: number };
+}
+
+const CAR_DE: Record<string, Caracteristica> = {
+  fue: 'fue', fuerza: 'fue', str: 'fue', strength: 'fue', des: 'des', destreza: 'des', dex: 'des', dexterity: 'des',
+  con: 'con', constitucion: 'con', constitution: 'con', int: 'int', inteligencia: 'int', intelligence: 'int',
+  sab: 'sab', sabiduria: 'sab', wis: 'sab', wisdom: 'sab', car: 'car', carisma: 'car', cha: 'car', charisma: 'car',
+};
+const norm = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+
+/** Lo que se puede tirar de una acción, leído de su detalle y de su descripción. */
+export function leerAccion(h: Pick<HabilidadCriatura, 'detalle' | 'descripcion'>): DatosAccion {
+  const texto = norm(`${h.detalle ?? ''}\n${h.descripcion ?? ''}`).replace(/−/g, '-');
+  const r: DatosAccion = { danos: [] };
+  // Ataque: «+5 to hit», «+5 a impactar» o un «+5» al principio del detalle
+  const atq = texto.match(/([+-]\d+)\s*(?:to hit|a impactar|al ataque|para impactar)/) ?? norm(h.detalle ?? '').match(/^\s*([+-]\d+)\b(?!\s*d)/);
+  if (atq) r.ataque = Number(atq[1]);
+  // Salvación: «CD 13 DES», «DC 13 Dexterity», «salvación de Destreza CD 13»
+  const s1 = texto.match(/\b(?:cd|dc)\s*(\d+)\s*(?:de\s+)?([a-z]+)/);
+  const s2 = texto.match(/salvacion de ([a-z]+)[^\d]{0,20}(?:cd|dc)\s*(\d+)/);
+  if (s1 && CAR_DE[s1[2]]) r.salvacion = { car: CAR_DE[s1[2]], cd: Number(s1[1]) };
+  else if (s2 && CAR_DE[s2[1]]) r.salvacion = { car: CAR_DE[s2[1]], cd: Number(s2[2]) };
+  // Daños: «2d6+3 perforante», «7 (2d6) slashing», «(1d6 + 4) piercing damage»; la fórmula, sin la media de delante
+  for (const m of texto.matchAll(/\(?\s*(\d+\s*d\s*\d+(?:\s*[+-]\s*\d+)?)\s*\)?\s*(?:de\s+(?:dano\s+)?)?([a-z]+)?/g)) {
+    const formula = m[1].replace(/\s+/g, '');
+    if (!parsearFormula(formula, CASEROS)) continue;
+    const t = m[2] && !['de', 'y', 'and', 'plus', 'mas', 'o', 'or', 'damage', 'dano'].includes(m[2]) ? tipoDano(m[2]) : undefined;
+    if (!r.danos.some((d) => d.formula === formula && d.tipo === t)) r.danos.push({ formula, ...(t ? { tipo: t } : {}) });
+  }
+  return r;
+}
+
+/** ¿Tiene algo que tirar? */
+export const tieneTirada = (d: DatosAccion) => d.ataque !== undefined || d.danos.length > 0;
+
+function base(i: Instancia) {
+  return { quien: QUIEN_DM, nombre: i.nombre, estilo: ESTILO_DM, ...(i.oculta ? { privada: true } : {}) };
+}
+
+/** Las desventajas y ventajas de sus condiciones en un tipo de tirada. */
+function conCondiciones(e: Estado, i: Instancia, v: Valor, que: 'ataque' | 'salvacion' | 'prueba', car?: Caracteristica): Valor {
+  const c = efectosCondiciones(i, edicionDe(e));
+  const desv = que === 'ataque' ? c.desvAtaques : que === 'salvacion' ? [...c.desvSalv, ...(car === 'des' ? c.desvSalvDes : [])] : c.desvPruebas;
+  const vent = que === 'ataque' ? c.ventAtaques : [];
+  return { ...v, ...(desv.length ? { desv } : {}), ...(vent.length ? { vent } : {}) };
+}
+
+/**
+ * El ataque de una acción: el d20 con su bono (y la ventaja o desventaja de sus condiciones) y el daño que se tira
+ * después desde el registro. Sin bono de ataque, null.
+ */
+export function prepararAtaque(e: Estado, instanciaId: string, h: HabilidadCriatura, generar: (caras: number) => number = azar): { tirada: Tirada; siguiente?: SiguienteDano } | null {
+  const i = instancia(e, instanciaId);
+  const d = leerAccion(h);
+  if (!i || d.ataque === undefined) return null;
+  const nombre = h.nombre || 'Ataque';
+  const prep = tiradaDeValor(conCondiciones(e, i, valor(d.ataque, 'Ataque'), 'ataque'), `${nombre} · ataque`, { salvacion: false });
+  const tirada = crearTirada({ ...base(i), seleccion: prep.seleccion, modificador: prep.modificador, motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}) }, generar);
+  const partes = d.danos.map((x) => ({ formula: x.formula, motivo: `${nombre} · daño${x.tipo ? ` ${x.tipo}` : ''}` }));
+  return { tirada, ...(partes.length ? { siguiente: { ...partes[0], ...(partes.length > 1 ? { mas: partes.slice(1) } : {}) } } : {}) };
+}
+
+/** El daño de una acción sin ataque (un aliento, una explosión): una tirada por tipo de daño. */
+export function prepararDano(e: Estado, instanciaId: string, h: HabilidadCriatura, generar: (caras: number) => number = azar): Tirada[] {
+  const i = instancia(e, instanciaId);
+  if (!i) return [];
+  const nombre = h.nombre || 'Daño';
+  return leerAccion(h).danos.flatMap((x) => {
+    const f = parsearFormula(x.formula, CASEROS);
+    return f ? [crearTirada({ ...base(i), seleccion: f.seleccion, modificador: f.modificador, minimo: 0, motivo: `${nombre} · daño${x.tipo ? ` ${x.tipo}` : ''}` }, generar)] : [];
+  });
+}
+
+/** Una salvación o una prueba de característica de la criatura. */
+export function prepararTiradaCriatura(e: Estado, instanciaId: string, que: 'salvacion' | 'prueba', car: Caracteristica, generar: (caras: number) => number = azar): Tirada | null {
+  const i = instancia(e, instanciaId);
+  if (!i) return null;
+  const c = plantillaDe(e, i);
+  const bono = que === 'salvacion' ? salvacionesCriatura(c)[car] ?? 0 : c?.caracteristicas?.[car] !== undefined ? Math.floor((c.caracteristicas[car]! - 10) / 2) : 0;
+  const motivo = `${que === 'salvacion' ? 'Salvación' : 'Prueba'} de ${ABREV_CAR[car]}`;
+  const prep = tiradaDeValor(conCondiciones(e, i, valor(bono, ABREV_CAR[car]), que, car), motivo, { salvacion: que === 'salvacion' });
+  return crearTirada({ ...base(i), seleccion: prep.seleccion, modificador: prep.modificador, motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), ...(prep.sinCritico ? { sinCritico: true } : {}) }, generar);
+}
+
+// ── Acciones legendarias ───────────────────────────────────────────
+
+/** Cuántas acciones legendarias tiene por ronda: las de la instancia, o 3 si su plantilla tiene alguna [5e]. */
+export function legendariasMax(e: Estado, i: Instancia): number {
+  if (i.legendarias?.max !== undefined) return i.legendarias.max;
+  return plantillaDe(e, i)?.habilidades.some((h) => h.tipo === 'legendaria') ? 3 : 0;
+}
+
+/** Gasta (1) o devuelve (−1) una acción legendaria. */
+export function usarLegendaria(e: Estado, instanciaId: string, delta: 1 | -1): Estado {
+  const i = instancia(e, instanciaId);
+  if (!i) throw new Error('Esa criatura ya no está en el combate');
+  const max = legendariasMax(e, i);
+  const usadas = (i.legendarias?.usadas ?? 0) + delta;
+  if (usadas < 0) return e;
+  if (usadas > max) throw new Error(`Ya ha gastado sus ${max} acciones legendarias de esta ronda`);
+  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === instanciaId ? { ...x, legendarias: { ...x.legendarias, usadas } } : x)) };
+}
+
+/** [5e] Al empezar su turno recupera las acciones legendarias gastadas. */
+export function recuperarLegendarias(e: Estado, id: string): Estado {
+  const i = instancia(e, id);
+  if (!i?.legendarias?.usadas) return e;
+  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === id ? { ...x, legendarias: { ...x.legendarias, usadas: 0 } } : x)) };
+}

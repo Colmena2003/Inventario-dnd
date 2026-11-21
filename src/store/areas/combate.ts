@@ -87,6 +87,8 @@ export interface AreaCombate {
   quitarInstancias: (ids: string[]) => string | null;
   /** Saca del combate las que están a 0 PV y las cuenta como abatidas en el bestiario. */
   retirarDerrotadas: () => string | null;
+  /** Gasta (1) o devuelve (−1) una acción legendaria de la criatura (monstruo.ts). */
+  usarLegendaria: (instanciaId: string, delta: 1 | -1) => string | null;
   // ── Iniciativa y turnos (iniciativa.ts; A3.2 y A3.3) ──
   /**
    * Tira la iniciativa de esos actores (el jugador, la de sus personajes): la mesa 3D enseña los dados y, cuando se
@@ -327,6 +329,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const editarInstancia = (instanciaId: string, campos: CamposInstancia) => b.hacer({ tipo: 'editar-instancia', instanciaId, campos }, { avisar: true });
     const quitarInstancias = (ids: string[]) => b.hacer({ tipo: 'quitar-instancias', ids }, { avisar: true });
     const retirarDerrotadas = () => b.hacer({ tipo: 'retirar-derrotadas' }, { avisar: true });
+    const usarLegendaria = (instanciaId: string, delta: 1 | -1) => b.hacer({ tipo: 'legendaria', instanciaId, delta }, { avisar: true });
 
     const tirarIniciativa = async (ids: string[], o: { sorprendidos?: string[] } = {}) => {
       if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
@@ -351,7 +354,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
     return {
-      cambiarPvActor, condicionesActor, tirarSalvacionCondicion, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, usarLegendaria, tirarSalvacionCondicion, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,

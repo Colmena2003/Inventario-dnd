@@ -661,6 +661,8 @@ export interface Instancia {
   oculta?: boolean;
   /** Notas del DM sobre esta en concreto («la que lleva la llave»). Con cuentas, solo le llegan al DM. */
   notasDm?: string;
+  /** Acciones legendarias (monstruo.ts): las gastadas esta ronda y, si no son las 3 de siempre, cuántas tiene. */
+  legendarias?: { usadas?: number; max?: number };
   creada: number;
 }
 

@@ -17,6 +17,7 @@ import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { IconoCondicion } from './IconoCondicion';
 import { Iniciativa } from './Iniciativa';
+import { PanelMonstruo } from './Monstruo';
 import { ICONOS, UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
@@ -107,6 +108,7 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
   const puede = !!rol && rol.tipo !== 'espectador';
   const [n, setN] = useState('');
   const [tipo, setTipo] = useState('');
+  const [bloque, setBloque] = useState(false);
   const verPv = !instancia || esDm;
   const vida = estadoVida(a.pvActual, a.pvMax);
   const pct = Math.max(0, Math.min(100, Math.round((a.pvActual / Math.max(1, a.pvMax)) * 100)));
@@ -131,7 +133,9 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
           {a.imagenUrl ? <img src={a.imagenUrl} alt="" /> : a.tipo === 'criatura' ? <Icono d={UI.calavera} /> : <b>{iniciales(a.nombre)}</b>}
         </span>
         <div className="en-nombre">
-          <b title={a.nombre}>{a.nombre}</b>
+          {esDm && instancia ? (
+            <button type="button" className="en-nombre-btn" title="Ver su bloque de estadísticas" onClick={() => setBloque(true)}>{a.nombre}</button>
+          ) : <b title={a.nombre}>{a.nombre}</b>}
           <span>
             {a.tipo === 'criatura' ? [a.plantilla?.tipo, a.plantilla?.desafio && `VD ${a.plantilla.desafio}`].filter(Boolean).join(' · ') || 'Criatura' : 'Personaje'}
             {instancia?.oculta && <i className="en-oculta"><Icono d={UI.ojo} size={13} />Escondida</i>}
@@ -176,6 +180,9 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
           <button type="button" className="pbtn en-cura" onClick={() => aplicar(1)}>Curar</button>
           {esDm && instancia && (
             <>
+              <button type="button" className="ibtn" aria-label={`Bloque de ${a.nombre}`} title="Su bloque: atacar, salvaciones, legendarias" onClick={() => setBloque(true)}>
+                <Icono d={UI.lupa} />
+              </button>
               <button type="button" className="ibtn" aria-label={instancia.oculta ? 'Mostrar a la party' : 'Esconder de la party'} title={instancia.oculta ? 'Mostrar a la party' : 'Esconder de la party'}
                 aria-pressed={!!instancia.oculta} onClick={() => editarInstancia(instancia.id, { oculta: !instancia.oculta })}>
                 <Icono d={UI.ojo} />
@@ -187,6 +194,7 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
           )}
         </div>
       )}
+      {bloque && instancia && <PanelMonstruo instancia={instancia} onCerrar={() => setBloque(false)} />}
     </article>
   );
 }
