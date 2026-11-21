@@ -1,0 +1,132 @@
+// Tiradas pedidas por el DM (docs/vtt/ANALISIS.md, A3.6). El DM pide una salvación, una prueba o una habilidad a varios
+// personajes, con o sin CD, en grupo o solo para él. En el registro sale una tarjeta: cada jugador tira la de su
+// personaje con su botón; el DM ve los totales y quién la supera, y puede tirar por cualquiera (las ocultas, siempre
+// él). Los jugadores no ven la CD ni si la han superado: eso lo cuenta el DM.
+
+import { useState } from 'react';
+import { ABREV_CAR, HABILIDADES } from '../domain/catalogo';
+import { QUIEN_DM } from '../domain/dados';
+import { resultadoPedida, textoQue, type Pedida } from '../domain/pedidas';
+import { primerNombre } from '../domain/reglas';
+import type { Caracteristica, Habilidad, QueTirada } from '../domain/tipos';
+import { useCofre } from '../store/cofre';
+import { useAvisar } from './avisos';
+import { Capa } from './Capa';
+import { useEscape } from './Dialogos';
+import { DADOS } from './iconosJuego';
+import { Esquinas, Icono } from './piezas';
+
+const CARS = Object.keys(ABREV_CAR) as Caracteristica[];
+type TipoQue = QueTirada['tipo'];
+
+export function DialogoPedirTirada({ onCerrar }: { onCerrar: () => void }) {
+  const { estado, pedirTirada } = useCofre();
+  const avisar = useAvisar();
+  useEscape(onCerrar);
+  const [tipo, setTipo] = useState<TipoQue>('salvacion');
+  const [car, setCar] = useState<Caracteristica>('des');
+  const [hab, setHab] = useState<Habilidad>('percepcion');
+  const [conCd, setConCd] = useState(true);
+  const [cd, setCd] = useState(15);
+  const [a, setA] = useState<Set<string>>(() => new Set(estado.personajes.map((p) => p.id)));
+  const [grupo, setGrupo] = useState(false);
+  const [oculta, setOculta] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const que: QueTirada = tipo === 'habilidad' ? { tipo, habilidad: hab } : { tipo, car };
+  const conmutar = (id: string) => setA((s) => { const r = new Set(s); if (r.has(id)) r.delete(id); else r.add(id); return r; });
+
+  const pedir = () => {
+    const ids = estado.personajes.map((p) => p.id).filter((id) => a.has(id));
+    const m = pedirTirada({ que, a: ids, ...(conCd ? { cd } : {}), ...(grupo ? { grupo: true } : {}), ...(oculta ? { oculta: true } : {}), ...(motivo.trim() ? { motivo } : {}) });
+    if (m) return;
+    avisar(`Pedida: ${textoQue(que)}${conCd ? ` CD ${cd}` : ''}`);
+    onCerrar();
+  };
+
+  return (
+    <Capa>
+      <div className="velo" onClick={onCerrar} />
+      <section role="dialog" aria-modal="true" aria-labelledby="ped-t" className="panel dialogo ped-dialogo">
+        <Esquinas />
+        <header><h2 id="ped-t">Pedir una tirada</h2><p>A cada jugador le sale en el registro para tirarla con su hoja.</p></header>
+        <div className="chips" role="radiogroup" aria-label="Qué tirada">
+          {([['salvacion', 'Salvación'], ['prueba', 'Prueba de característica'], ['habilidad', 'Habilidad']] as [TipoQue, string][]).map(([k, t]) => (
+            <button key={k} type="button" role="radio" aria-checked={tipo === k} className={`chip ${tipo === k ? 'on' : ''}`} onClick={() => setTipo(k)}>{t}</button>
+          ))}
+        </div>
+        <div className="ped-campos">
+          {tipo === 'habilidad' ? (
+            <select value={hab} aria-label="Habilidad" onChange={(e) => setHab(e.target.value as Habilidad)}>
+              {[...HABILIDADES].sort((x, y) => x[1].localeCompare(y[1], 'es')).map(([k, n, c]) => <option key={k} value={k}>{n} ({ABREV_CAR[c]})</option>)}
+            </select>
+          ) : (
+            <div className="chips" role="radiogroup" aria-label="Característica">
+              {CARS.map((k) => <button key={k} type="button" role="radio" aria-checked={car === k} className={`chip ${car === k ? 'on' : ''}`} onClick={() => setCar(k)}>{ABREV_CAR[k]}</button>)}
+            </div>
+          )}
+          <label className="en-check"><input type="checkbox" checked={conCd} onChange={(e) => setConCd(e.target.checked)} />CD</label>
+          {conCd && <input type="number" className="ped-cd" min={1} max={40} value={cd} aria-label="CD" onChange={(e) => setCd(Math.max(1, Math.min(40, Math.floor(Number(e.target.value)) || 10)))} />}
+        </div>
+        <input className="ped-motivo" type="text" maxLength={80} placeholder="Para qué (opcional): trampa de foso, oír la emboscada…" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        <ul className="ped-lista">
+          {estado.personajes.map((p) => (
+            <li key={p.id}><label className="en-check"><input type="checkbox" checked={a.has(p.id)} onChange={() => conmutar(p.id)} />{p.nombre}</label></li>
+          ))}
+        </ul>
+        <label className="en-check"><input type="checkbox" checked={grupo} disabled={!conCd} onChange={(e) => setGrupo(e.target.checked)} />En grupo: la superan si la supera al menos la mitad</label>
+        <label className="en-check"><input type="checkbox" checked={oculta} onChange={(e) => setOculta(e.target.checked)} />Solo para el DM: la tiras tú por ellos y no la ven</label>
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
+          <button type="button" className="btn pri" disabled={!a.size} onClick={pedir}>Pedir a {a.size}</button>
+        </div>
+      </section>
+    </Capa>
+  );
+}
+
+/** La petición en el registro, con una fila por personaje. */
+export function TarjetaPedida({ l }: { l: Pedida }) {
+  const { estado, rol, responderTirada } = useCofre();
+  const [tirando, setTirando] = useState<Set<string>>(new Set());
+  const esDm = rol?.tipo === 'dm';
+  const r = resultadoPedida(l);
+  const tirar = (id: string) => {
+    setTirando((s) => new Set(s).add(id));
+    void responderTirada(l.id, id).finally(() => setTirando((s) => { const x = new Set(s); x.delete(id); return x; }));
+  };
+  const puede = (id: string) => esDm || (!l.oculta && rol?.tipo === 'jugador' && rol.personajeId === id);
+  const nombre = (id: string) => primerNombre(estado.personajes.find((p) => p.id === id)?.nombre ?? '¿?');
+  return (
+    <article className={`tj ped ${l.oculta ? 'local' : ''}`}>
+      <p className="ped-cab">
+        <b>{l.quien === QUIEN_DM ? 'El DM' : l.autor}</b> pide: <strong>{textoQue(l.que)}</strong>
+        {esDm && l.cd !== undefined && <span className="ped-cd-t"> · CD {l.cd}</span>}
+        {l.grupo && <em> · en grupo</em>}
+        {l.oculta && <em> · solo para el DM</em>}
+      </p>
+      {l.motivo && <p className="ped-motivo-t">{l.motivo}</p>}
+      <ul className="ped-filas">
+        {l.a.map((id) => {
+          const resp = l.respuestas?.[id];
+          const sup = r.supera[id];
+          return (
+            <li key={id} className={esDm && sup !== null ? (sup ? 'supera' : 'falla') : ''}>
+              <span>{nombre(id)}</span>
+              {resp ? (
+                <b>{resp.total}{esDm && sup !== null && <i>{sup ? ' supera' : ' falla'}</i>}</b>
+              ) : puede(id) ? (
+                <button type="button" className="apl-btn ped-tirar" disabled={tirando.has(id)} onClick={() => tirar(id)}>
+                  <Icono d={DADOS.d20} size={13} />{tirando.has(id) ? 'Tirando…' : 'Tirar'}
+                </button>
+              ) : <small>pendiente</small>}
+            </li>
+          );
+        })}
+      </ul>
+      {esDm && r.faltan.length > 1 && (
+        <button type="button" className="tj-boton sec" onClick={() => r.faltan.forEach(tirar)}>Tirar por los {r.faltan.length} que faltan</button>
+      )}
+      {esDm && r.grupo !== null && <p className={`ped-grupo ${r.grupo ? 'supera' : 'falla'}`}>El grupo {r.grupo ? 'la supera' : 'falla'}</p>}
+    </article>
+  );
+}

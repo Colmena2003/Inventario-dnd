@@ -9,7 +9,7 @@
 
 import type { Encuentro, Estado, Party } from './tipos';
 import { PETICIONES_MAX } from './peticiones';
-import { REGISTRO_MAX } from './registro';
+import { privadaPara, REGISTRO_MAX } from './registro';
 import { HISTORIAL_MAX } from './reglas';
 
 export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias';
@@ -90,7 +90,8 @@ export function repartir(e: Estado): Fila[] {
   (e.biblioteca ?? []).forEach((f, i) => filas.push({ t: 'biblioteca', id: f.id, d: limpio(f) as never, o: i, s: f.ocultaPara ?? null }));
   (e.bestiario ?? []).forEach((c, i) => filas.push({ t: 'bestiario', id: c.id, d: limpio(c) as never, o: i, acceso: c.acceso ?? 'observador' }));
   for (const r of e.registro ?? []) {
-    filas.push({ t: 'registro', id: r.id, d: limpio(r) as never, para: r.tipo === 'mensaje' ? r.para ?? null : null, quien: r.quien ?? null });
+    // Lo privado (un mensaje privado, una tirada pedida solo para el DM) lleva a quién va: el servidor no se lo da a otros
+    filas.push({ t: 'registro', id: r.id, d: limpio(r) as never, para: privadaPara(r), quien: r.quien ?? null });
   }
   for (const p of e.peticiones ?? []) filas.push({ t: 'peticiones', id: p.id, d: limpio(p) as never });
   for (const [id, r] of Object.entries(e.records ?? {})) filas.push({ t: 'records', id, d: limpio(r) as never });

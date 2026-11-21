@@ -1,0 +1,94 @@
+// Tiradas pedidas por el DM (docs/vtt/ANALISIS.md, A3.6). El DM pide a varios personajes una salvación, una prueba de
+// característica o una habilidad («Salvación de DES CD 15»), con o sin CD. A cada jugador le sale en el registro para
+// tirarla con su hoja (sus bonos, ventajas y desventajas) y el DM ve quién la supera y quién falla. Variantes:
+//   · solo para el DM (`oculta`): la tira el DM por ellos, sin que la vean (Percepción para notar una emboscada);
+//   · en grupo (`grupo`) [5e]: el grupo la supera si al menos la mitad la supera.
+// Las tiradas van dentro de la propia entrada (`respuestas`), no sueltas en el registro.
+
+import { tiradaDeValor } from './ataques';
+import { ABREV_CAR, NOMBRE_HAB } from './catalogo';
+import { crearTirada, estiloDe, total, azar, type Tirada } from './dados';
+import { hoja } from './hoja';
+import { anotar } from './registro';
+import { primerNombre } from './reglas';
+import type { EntradaRegistro, Estado, QueTirada } from './tipos';
+
+export type Pedida = Extract<EntradaRegistro, { tipo: 'pedida' }>;
+
+/** «Salvación de DES», «Prueba de FUE», «Atletismo». */
+export function textoQue(q: QueTirada): string {
+  if (q.tipo === 'salvacion') return `Salvación de ${ABREV_CAR[q.car]}`;
+  if (q.tipo === 'prueba') return `Prueba de ${ABREV_CAR[q.car]}`;
+  return NOMBRE_HAB[q.habilidad];
+}
+
+export interface DatosPedida {
+  que: QueTirada;
+  cd?: number;
+  a: string[];
+  oculta?: boolean;
+  grupo?: boolean;
+  motivo?: string;
+}
+
+export function validarPedida(e: Estado, d: DatosPedida): string | null {
+  if (!d.a.length) return 'Elige a quién se la pides';
+  if (d.a.some((id) => !e.personajes.some((p) => p.id === id))) return 'Ese personaje ya no está';
+  if (d.cd !== undefined && (!Number.isInteger(d.cd) || d.cd < 1 || d.cd > 40)) return 'La CD tiene que ser un número entre 1 y 40';
+  return null;
+}
+
+/** Anota la petición en el registro (la crea el DM). */
+export function pedir(e: Estado, base: Pick<Pedida, 'id' | 'fecha' | 'autor' | 'quien'>, d: DatosPedida): Estado {
+  return anotar(e, {
+    ...base, tipo: 'pedida', que: d.que, a: [...new Set(d.a)],
+    ...(d.cd !== undefined ? { cd: d.cd } : {}), ...(d.oculta ? { oculta: true } : {}), ...(d.grupo ? { grupo: true } : {}),
+    ...(d.motivo?.trim() ? { motivo: d.motivo.trim().slice(0, 80) } : {}),
+  } as Pedida);
+}
+
+/** Tira lo que pide la petición con la hoja del personaje. La de una petición oculta es privada (la mesa no la enseña). */
+export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, generar: (caras: number) => number = azar): Tirada | null {
+  const p = e.personajes.find((y) => y.id === personajeId);
+  if (!p) return null;
+  const h = hoja(e, p);
+  const q = x.que;
+  const v = q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : h.habilidades[q.habilidad];
+  const prep = tiradaDeValor(v, `${textoQue(q)}${x.motivo ? ` · ${x.motivo}` : ''}`, { salvacion: q.tipo === 'salvacion' });
+  return crearTirada({
+    quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,
+    motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(x.oculta ? { privada: true } : {}),
+  }, generar);
+}
+
+const buscar = (e: Estado, id: string) => (e.registro ?? []).find((y): y is Pedida => y.id === id && y.tipo === 'pedida');
+
+/** Apunta la tirada de un personaje en la petición. Cada uno responde una vez. */
+export function responder(e: Estado, entradaId: string, personajeId: string, tirada: Tirada): Estado {
+  const x = buscar(e, entradaId);
+  if (!x) throw new Error('Esa petición ya no está en el registro');
+  if (!x.a.includes(personajeId)) throw new Error('Esa tirada no se le pide a ese personaje');
+  if (x.respuestas?.[personajeId]) {
+    if (x.respuestas[personajeId].tirada.id === tirada.id) return e; // la misma, repetida
+    throw new Error('Ya la ha tirado');
+  }
+  const nueva: Pedida = { ...x, respuestas: { ...x.respuestas, [personajeId]: { tirada, total: total(tirada) } } };
+  return { ...e, registro: (e.registro ?? []).map((y) => (y.id === entradaId ? nueva : y)) };
+}
+
+/** Cómo va: quién la supera (si hay CD), cuántos faltan y, en grupo, si el grupo la supera (cuando han tirado todos). */
+export function resultadoPedida(x: Pedida): { supera: Record<string, boolean | null>; faltan: string[]; grupo: boolean | null } {
+  const supera: Record<string, boolean | null> = {};
+  for (const id of x.a) {
+    const r = x.respuestas?.[id];
+    supera[id] = r && x.cd !== undefined ? r.total >= x.cd : null;
+  }
+  const faltan = x.a.filter((id) => !x.respuestas?.[id]);
+  const exitos = Object.values(supera).filter((s) => s === true).length;
+  const grupo = x.grupo && x.cd !== undefined && !faltan.length ? exitos * 2 >= x.a.length : null;
+  return { supera, faltan, grupo };
+}
+
+/** Lo que le toca tirar a ese personaje y aún no ha tirado (para avisarle). */
+export const pendientesDe = (e: Estado, personajeId: string) =>
+  (e.registro ?? []).filter((y): y is Pedida => y.tipo === 'pedida' && !y.oculta && y.a.includes(personajeId) && !y.respuestas?.[personajeId]);

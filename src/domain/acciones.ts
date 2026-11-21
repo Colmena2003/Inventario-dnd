@@ -41,6 +41,7 @@ import {
 } from './encuentro';
 import { aplicarSalvacionCondicion, conTurno } from './turnos';
 import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionAplicacion } from './aplicar';
+import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
@@ -150,6 +151,10 @@ export type CuerpoAccion =
   | { tipo: 'proponer-aplicacion'; entradaId: string; peticion: PeticionAplicacion }
   | { tipo: 'deshacer-aplicacion'; entradaId: string }
   | { tipo: 'descartar-aplicacion'; entradaId: string }
+  // ── Tiradas pedidas por el DM (pedidas.ts) ──
+  | { tipo: 'pedir-tirada'; entradaId: string; datos: DatosPedida }
+  // La tirada ya hecha con la hoja de ese personaje
+  | { tipo: 'responder-tirada'; entradaId: string; personajeId: string; tirada: Tirada }
   | { tipo: 'salvar-condicion'; actorId: string; clave: string; exito: boolean; turno?: number; entrada?: EntradaRegistro; tirada?: Tirada }
   // ── Campaña (solo el DM) ──
   | { tipo: 'edicion'; edicion: Edicion }
@@ -198,6 +203,7 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'cambiar-turno': 'Solo el DM pasa los turnos de los demás',
   'terminar-combate': 'Solo el DM termina el combate',
   'aplicar-dano': 'Solo el DM aplica el daño: propónselo',
+  'pedir-tirada': 'Solo el DM pide tiradas a la party',
   'deshacer-aplicacion': 'Solo el DM deshace lo aplicado',
 };
 
@@ -283,6 +289,12 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.puestos.map((p) => pj(p.id)).find(Boolean) ?? null;
     case 'terminar-turno':
       return esDm(rol) ? null : pj(a.actorId);
+    case 'responder-tirada': {
+      if (esDm(rol)) return null;
+      const x = (e.registro ?? []).find((y) => y.id === a.entradaId);
+      if (x?.tipo === 'pedida' && x.oculta) return 'Esta tirada la hace el DM';
+      return pj(a.personajeId);
+    }
     case 'descartar-aplicacion': {
       if (esDm(rol)) return null;
       const ap = (e.registro ?? []).find((x) => x.id === a.entradaId);
@@ -564,6 +576,17 @@ function reducir(e: Estado, a: Accion): Estado {
       return aplicar(e, base, a.peticion);
     }
     case 'deshacer-aplicacion': return deshacer(e, a.entradaId);
+    case 'pedir-tirada': {
+      const m = validarPedida(e, a.datos);
+      if (m) throw new ErrorAccion(m);
+      return pedir(e, { id: a.entradaId, fecha: a.fecha, autor: 'DM', quien: QUIEN_DM }, a.datos);
+    }
+    case 'responder-tirada': {
+      const x = responder(e, a.entradaId, a.personajeId, a.tirada);
+      // En los récords, como cualquier tirada (las del DM a ciegas, no: el jugador no la ha visto)
+      const oculta = (e.registro ?? []).some((y) => y.id === a.entradaId && y.tipo === 'pedida' && y.oculta);
+      return x === e || oculta ? x : { ...x, records: sumarTirada(x.records, a.tirada, {}) };
+    }
     case 'descartar-aplicacion': return descartar(e, a.entradaId);
     case 'salvar-condicion': {
       if (!esActor(e, a.actorId)) throw new ErrorAccion('Ya no está en el combate');

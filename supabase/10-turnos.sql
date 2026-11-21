@@ -10,6 +10,9 @@
 --     no hay encuentro, lo crea sin empezar).
 -- Ni crearla de otra forma, ni borrarla (terminar el combate), ni empezar ni pasar los turnos de otros.
 --
+-- Además, al pasar a tablas una campaña, una tirada pedida «solo para el DM» (A3.6) queda como un mensaje privado al
+-- DM (columna `para`): no les llega a los jugadores.
+--
 -- Solo añade turnos_permitidos y vuelve a declarar las funciones que cambian: tablas_tocan_otros (de 08, con
 -- «terminar-turno»), estado_de_tablas, aplicar_accion y pasar_a_tablas (de 09), copiadas con estos cambios. A partir de aquí, la versión vigente de esas tres es la de este
 -- archivo. Se puede aplicar varias veces.
@@ -271,7 +274,8 @@ begin
       case when (x ->> 'oculta')::boolean then 'ninguno' else 'observador' end
       from jsonb_array_elements(coalesce(e -> 'instancias', '[]')) with ordinality as a(x, n) on conflict do nothing;
   insert into public.e_registro (party_id, id, datos, cambio, para, quien)
-    select p_id, x ->> 'id', x, v, case when x ->> 'tipo' = 'mensaje' then x ->> 'para' end, x ->> 'quien'
+    select p_id, x ->> 'id', x, v,
+      case when x ->> 'tipo' = 'mensaje' then x ->> 'para' when x ->> 'tipo' = 'pedida' and (x ->> 'oculta')::boolean then 'dm' end, x ->> 'quien'
       from jsonb_array_elements(coalesce(e -> 'registro', '[]')) x on conflict do nothing;
   insert into public.e_peticiones (party_id, id, datos, cambio)
     select p_id, x ->> 'id', x, v from jsonb_array_elements(coalesce(e -> 'peticiones', '[]')) x on conflict do nothing;

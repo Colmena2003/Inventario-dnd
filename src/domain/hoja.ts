@@ -72,6 +72,8 @@ export interface Hoja {
   pvActual: number;
   salvaciones: Record<Caracteristica, Valor & { competente: boolean }>;
   habilidades: Record<Habilidad, Valor & { competente: boolean; pericia: boolean; car: Caracteristica }>;
+  /** Pruebas de característica sin habilidad (FUE para empujar una puerta), con lo que suma o quita a todas. */
+  pruebas: Record<Caracteristica, Valor>;
   pasivas: Record<'percepcion' | 'investigacion' | 'perspicacia', Valor>;
   conjuros: { car: Caracteristica; cd: Valor; ataque: Valor } | null;
   cargaMax: number;
@@ -256,6 +258,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     return [k, { ...v, competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 
+  const pruebas = Object.fromEntries(CARS.map((k) => [k, desvPrueba(k, aplicar(valor(mod[k], ABREV_CAR[k]), mods, ['pruebas:todas', `prueba:${k}`]))])) as Hoja['pruebas'];
+
   // [5e] Pasiva = 10 + la habilidad; ventaja +5 y desventaja −5
   const pasiva = (k: 'percepcion' | 'investigacion' | 'perspicacia') => {
     const h = habilidades[k];
@@ -312,7 +316,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   ];
 
   const h: Omit<Hoja, 'ataques' | 'desarmado'> = {
-    p, nivel, tamano, activos, mods, car, mod, competencia, ca, armadura: datosArm ? armadura : undefined, iniciativa, velocidad,
+    p, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
     resistencias,
     inmunidades: unicos(textos(mods, 'inmunidad')),

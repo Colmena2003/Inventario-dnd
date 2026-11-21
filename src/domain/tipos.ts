@@ -818,6 +818,15 @@ export type EntradaRegistro = {
   | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
   | { tipo: 'lanzamiento'; lanzamiento: TarjetaLanzamiento }
   | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo' }
+  /**
+   * Una tirada que pide el DM a varios personajes (pedidas.ts): «Salvación de DES CD 15». Cada uno responde con su
+   * tirada. `oculta`: la tira el DM sin que la vean (con tablas, el servidor no se la manda a los jugadores). `grupo`:
+   * prueba de grupo [5e]: la superan si la supera al menos la mitad.
+   */
+  | {
+    tipo: 'pedida'; que: QueTirada; cd?: number; a: string[]; oculta?: boolean; grupo?: boolean; motivo?: string;
+    respuestas?: Record<string, { tirada: Tirada; total: number }>;
+  }
   /** Daño o curación aplicados desde el registro (aplicar.ts), o propuestos por un jugador al DM. */
   | {
     tipo: 'aplicacion';
@@ -830,6 +839,9 @@ export type EntradaRegistro = {
     objetivos: ObjetivoAplicado[];
   }
 );
+
+/** Qué tirada se pide: una salvación, una prueba de característica o una habilidad. */
+export type QueTirada = { tipo: 'salvacion'; car: Caracteristica } | { tipo: 'prueba'; car: Caracteristica } | { tipo: 'habilidad'; habilidad: Habilidad };
 
 /** A quién se aplica y, una vez hecho, qué le ha pasado (lo que hace falta para deshacerlo). */
 export interface ObjetivoAplicado {

@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22',
+    titulo: 'El DM pide tiradas',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El DM puede pedir una salvación, una prueba de característica o una habilidad a varios personajes a la vez («Salvación de DES», «Sigilo»…), con CD o sin ella. Está en la columna de iniciativa del Combate y en el menú del registro.' },
+      { tipo: 'nuevo', texto: 'A cada jugador le sale la petición en el registro con su botón «Tirar», y un aviso si llega mientras juega. Se tira con su hoja: sus bonos, ventajas y desventajas. Los jugadores no ven la CD.' },
+      { tipo: 'nuevo', texto: 'El DM ve el total de cada uno y si la supera o la falla, y puede tirar por los que falten. En las pruebas de grupo, la app dice si el grupo la supera (cuando la supera al menos la mitad).' },
+      { tipo: 'nuevo', texto: 'Tiradas solo para el DM: las tira él por los personajes y la party no las ve, ni siquiera en el registro (por ejemplo, Percepción para notar una emboscada).' },
+    ],
+  },
+  {
     id: '2026-11-21j',
     titulo: 'Aplicar el daño desde el registro',
     cambios: [

@@ -300,3 +300,32 @@
 .apl-objetivos b { font: 600 15px 'Alegreya', Georgia, serif; color: var(--t-f2e6c8); white-space: nowrap; }
 .apl-objetivos i { font-style: normal; font: 12px var(--f-datos); color: var(--oro-claro); }
 .apl-objetivos small { font-weight: 400; color: var(--texto-2); }
+
+/* Tiradas pedidas por el DM (ui/Pedidas.tsx, A3.6) */
+.dialogo.ped-dialogo { width: 620px; overflow-x: hidden; }
+.ped-campos { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ped-campos select, .ped-cd, .ped-motivo {
+  height: 38px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0b0907); color: var(--texto); outline: none; font: 15px var(--f-datos);
+}
+.ped-campos select { padding: 0 8px; }
+.ped-cd { width: 70px; padding: 0 8px; font: 700 20px 'Alegreya', Georgia, serif; }
+.ped-motivo { width: 100%; padding: 0 10px; }
+.ped-lista { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+.tj.ped { --c: #e2c27a; gap: 6px; padding: 8px 12px 10px; }
+.ped-cab { margin: 0; font: 14px var(--f-datos); color: var(--t-ddd3c0); }
+.ped-cab b { color: var(--oro-claro); font-weight: 600; }
+.ped-cab strong { color: var(--t-f6eedd); }
+.ped-cab em, .ped-cd-t { font-style: normal; color: var(--texto-2); }
+.ped-motivo-t { margin: 0; font: italic 13px var(--f-datos); color: var(--texto-2); }
+.ped-filas { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.ped-filas li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; font: 14px var(--f-datos); color: var(--texto); }
+.ped-filas b { font: 700 17px 'Alegreya', Georgia, serif; color: var(--t-f2e6c8); }
+.ped-filas i { font: italic 600 12px var(--f-datos); margin-left: 4px; }
+.ped-filas li.supera i { color: #9cc95e; }
+.ped-filas li.falla i { color: #f08a84; }
+.ped-filas small { font-size: 12px; color: var(--texto-2); }
+.ped-tirar { display: inline-flex; align-items: center; gap: 5px; border-color: rgba(226, 194, 122, .6); background: rgba(226, 194, 122, .12); }
+.ped-tirar:hover { background: rgba(226, 194, 122, .26); }
+.ped-grupo { margin: 0; font: 600 14px var(--f-datos); }
+.ped-grupo.supera { color: #9cc95e; }
+.ped-grupo.falla { color: #f08a84; }

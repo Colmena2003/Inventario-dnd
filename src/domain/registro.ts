@@ -4,7 +4,7 @@
 // que quien entra tarde lo ve todo y dos jugadores escribiendo a la vez no se pisan. Las tiradas ocultas
 // no se guardan aquí: solo las ve quien las hace (registro local de cofre.tsx).
 
-import { CASEROS, parsearFormula } from './dados';
+import { CASEROS, parsearFormula, QUIEN_DM } from './dados';
 import type { EntradaRegistro, Estado } from './tipos';
 
 /** Se guardan las últimas; el resto se olvida (el estado viaja entero en cada guardado). */
@@ -39,10 +39,14 @@ export const respuestas = (lista: EntradaRegistro[], id: string) => lista.filter
 export type LineaChat = EntradaRegistro & { local?: boolean };
 
 /** El chat enseña mensajes, tiradas, tarjetas de habilidades y lanzamientos; las acciones de antes se ignoran. */
-export const seEnsena = (l: EntradaRegistro) => l.tipo === 'mensaje' || l.tipo === 'tirada' || l.tipo === 'habilidad' || l.tipo === 'lanzamiento' || l.tipo === 'aplicacion';
+export const seEnsena = (l: EntradaRegistro) => l.tipo === 'mensaje' || l.tipo === 'tirada' || l.tipo === 'habilidad' || l.tipo === 'lanzamiento' || l.tipo === 'aplicacion' || l.tipo === 'pedida';
 
-/** Un mensaje privado solo lo ven quien lo escribe y a quien va. `yo`: el id del personaje de este navegador o «dm». */
-export const puedeVer = (l: EntradaRegistro, yo?: string) => l.tipo !== 'mensaje' || !l.para || l.para === yo || l.quien === yo;
+/** A quién va una entrada privada: un mensaje privado, o una tirada pedida solo para el DM. Null si es para todos. */
+export const privadaPara = (l: EntradaRegistro): string | null =>
+  (l.tipo === 'mensaje' ? l.para ?? null : l.tipo === 'pedida' && l.oculta ? QUIEN_DM : null);
+
+/** Lo privado solo lo ven quien lo escribe y a quien va. `yo`: el id del personaje de este navegador o «dm». */
+export const puedeVer = (l: EntradaRegistro, yo?: string) => { const para = privadaPara(l); return !para || para === yo || l.quien === yo; };
 
 /** Lo que enseña el chat en orden de llegada (el más viejo arriba): el registro y las tiradas ocultas de aquí. */
 export function lineasChat(e: Estado, locales: LineaChat[] = [], yo?: string, max = REGISTRO_MAX): LineaChat[] {

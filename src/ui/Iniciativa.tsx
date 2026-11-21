@@ -21,6 +21,7 @@ import { useEscape } from './Dialogos';
 import { IconoCondicion } from './IconoCondicion';
 import { ICONOS, UI } from './iconos';
 import { Esquinas, Icono, iniciales } from './piezas';
+import { DialogoPedirTirada } from './Pedidas';
 
 export function Iniciativa() {
   const { estado, rol, tirarIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate } = useCofre();
@@ -28,6 +29,7 @@ export function Iniciativa() {
   const miPj = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
   const [tirar, setTirar] = useState(false);
   const [confirmarFin, setConfirmarFin] = useState(false);
+  const [pedir, setPedir] = useState(false);
   const enc = estado.encuentro;
   const orden = ordenVisible(estado, esDm);
   const activo = !!enc?.activo;
@@ -116,6 +118,11 @@ export function Iniciativa() {
             )}
           </div>
         )}
+        {esDm && (
+          <button type="button" className="btn sec en-btn en-ancho" title="Una salvación o una prueba a varios personajes" onClick={() => setPedir(true)}>
+            <Icono d={UI.dado} />Pedir una tirada a la party
+          </button>
+        )}
         {esDm && enc && (
           confirmarFin ? (
             <div className="en-ini-turnos en-confirmar">
@@ -130,6 +137,7 @@ export function Iniciativa() {
       </footer>
 
       {tirar && <TirarIniciativa onCerrar={() => setTirar(false)} />}
+      {pedir && <DialogoPedirTirada onCerrar={() => setPedir(false)} />}
     </section>
   );
 }

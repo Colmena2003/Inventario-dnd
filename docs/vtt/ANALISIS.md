@@ -363,7 +363,14 @@ objetivos escondidos van marcados y no se enseñan a los jugadores. Tras aplicar
 salvación de concentración, como siempre. Sin SQL nuevo: aplicar es del DM y proponer solo toca el registro.
 No deshace lo que el golpe provocó además de los PV (la concentración perdida, por ejemplo). Sin objetivos marcados en
 el mapa: eso llega con A2.8 y el tablero.
-Siguiente: A3.6 (tiradas pedidas por el DM) o A2.6 (economía de acción), según prefiera la dueña.
+A3.6 hecho (2026-11-22): `domain/pedidas.ts` y `ui/Pedidas.tsx`. Entrada nueva del registro `tipo: 'pedida'` (qué se
+pide: salvación, prueba o habilidad, con `Hoja.pruebas` nuevo para las pruebas sin habilidad; CD, a quién, en grupo,
+solo para el DM y el motivo), con las respuestas dentro. Acciones `pedir-tirada` (solo el DM) y `responder-tirada`
+(cada uno la suya; el DM, cualquiera; las ocultas, solo el DM). Una oculta va al registro con `para: 'dm'`
+(`privadaPara` en registro.ts): ni el chat local ni el servidor (la misma columna que los privados) se la enseñan a los
+jugadores; el 10 lo tiene en cuenta en `pasar_a_tablas`. Los jugadores no ven la CD ni si la superan. Aviso al
+jugador cuando le llega una petición. No lleva aún el enlace con A3.5 (aplicar el daño a quien falla con un clic).
+Siguiente: A3.7 (panel de monstruo en combate).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

@@ -33,6 +33,8 @@ import { CosteConIcono } from './IconoAccion';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
+import { DialogoPedirTirada, TarjetaPedida } from './Pedidas';
+import { pendientesDe, textoQue } from '../domain/pedidas';
 
 const CLAVE_ABIERTO = 'cofre:chat-abierto';
 const CLAVE_VISTO = 'cofre:chat-visto';
@@ -94,7 +96,19 @@ export function PanelChat() {
     if (fueraDeVista && m.quien !== yo) avisar(`${m.autor}${m.para ? ' (privado)' : ''}: ${m.texto.slice(0, 120)}`);
   }, [ultimoMensaje, fueraDeVista, yo, avisar]);
 
+  const [pedir, setPedir] = useState(false);
+  // Cuando el DM te pide una tirada, se avisa aunque el registro esté cerrado
+  const miPj = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
+  const pedidaNueva = miPj ? pendientesDe(estado, miPj)[0] : undefined;
+  const pedidaVista = useRef<string | undefined>(pedidaNueva?.id);
+  useEffect(() => {
+    if (!pedidaNueva || pedidaNueva.id === pedidaVista.current) return;
+    pedidaVista.current = pedidaNueva.id;
+    avisar(`El DM te pide: ${textoQue(pedidaNueva.que)}. Tírala desde el registro.`);
+  }, [pedidaNueva, avisar]);
+
   const menu: OpcionMenu[] = [
+    { texto: 'Pedir una tirada a la party', icono: DADOS.d20, onClick: () => setPedir(true) },
     { texto: 'Vaciar el registro para todos', icono: UI.papelera, peligro: true, onClick: () => { if (window.confirm('¿Vaciar el registro de partida para toda la party?')) vaciarRegistro(); } },
   ];
 
@@ -133,6 +147,7 @@ export function PanelChat() {
           )}
         </aside>
       )}
+      {pedir && <DialogoPedirTirada onCerrar={() => setPedir(false)} />}
     </>
   );
 }
@@ -181,6 +196,7 @@ function ListaLineas({ lineas, todas, yo, soloChat }: { lineas: LineaChat[]; tod
               {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente || l.efectos?.length ? respuestasDe(l.id) : []} />}
               {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} colgadas={l.habilidad.efectosAtaque?.length ? respuestasDe(l.id) : []} />}
               {l.tipo === 'aplicacion' && <TarjetaAplicacion l={l} />}
+              {l.tipo === 'pedida' && <TarjetaPedida l={l} />}
               {l.tipo === 'lanzamiento' && <TarjetaLanz l={l} p={p} danos={l.lanzamiento.danoPendiente || l.lanzamiento.efectosAtaque?.length ? respuestasDe(l.id) : []} />}
             </li>
           );
