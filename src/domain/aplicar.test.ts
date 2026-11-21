@@ -100,6 +100,19 @@ describe('aplicar desde el registro (A3.5)', () => {
     expect(ap(e, 'a1').objetivos[0].oculto).toBe(true);
   });
 
+  it('cuenta en los récords de combate: daño hecho, recibido, abatidos y curado; al deshacer, se resta (A3.9)', () => {
+    let e = hacer(e0, { tipo: 'aplicar-dano', entradaId: 'a1', peticion: { de: pj2.id, objetivos: [{ id: 'e:0', cantidad: 20 }, { id: pj1.id, cantidad: 4 }] } });
+    expect(e.records![pj2.id].combate).toEqual({ hecho: 17, abatidos: 1 }); // 13 al esqueleto (le quedaban 13) y 4 a Aldric
+    expect(e.records![pj1.id].combate).toEqual({ recibido: 4 });
+    e = hacer(e, { tipo: 'deshacer-aplicacion', entradaId: 'a1' });
+    expect(e.records![pj2.id].combate).toEqual({ hecho: 0, abatidos: 0 });
+    e = hacer(e, { tipo: 'aplicar-dano', entradaId: 'a2', peticion: { de: pj2.id, cura: true, objetivos: [{ id: pj1.id, cantidad: 3 }] } });
+    expect(e.records![pj2.id].combate!.curado).toBe(3);
+    // El daño puesto a mano en el combate también cuenta como recibido
+    e = hacer(e, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -2 });
+    expect(e.records![pj1.id].combate!.recibido).toBe(2);
+  });
+
   it('rechaza peticiones raras', () => {
     expect(() => hacer(e0, { tipo: 'aplicar-dano', entradaId: 'a', peticion: { objetivos: [] } })).toThrow('Elige a quién');
     expect(() => hacer(e0, { tipo: 'aplicar-dano', entradaId: 'a', peticion: { objetivos: [{ id: 'e:0', cantidad: 2.5 }] } })).toThrow('entero');

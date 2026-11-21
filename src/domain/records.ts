@@ -33,6 +33,22 @@ export interface RecordsPj {
   objetos: Record<string, number>;
   /** Rasgos y habilidades tirados o enseñados, por nombre. */
   rasgos: Record<string, number>;
+  /**
+   * Lo que pasa en combate (A3.9), contado al aplicar el daño o la curación (aplicar.ts): el daño que ha hecho de verdad
+   * (tras resistencias), el que ha recibido, lo que ha curado y las criaturas que ha dejado a 0 PV.
+   */
+  combate?: Partial<Record<CampoCombate, number>>;
+}
+
+export type CampoCombate = 'hecho' | 'recibido' | 'curado' | 'abatidos';
+
+/** Suma (o resta, con n negativo) a uno de los récords de combate de alguien. */
+export function sumarCombate(r: Records | undefined, quien: string | undefined, campo: CampoCombate, n: number): Records {
+  const base = r ?? {};
+  if (!quien || !n) return base;
+  const x = base[quien] ?? recordsVacios();
+  const c = x.combate ?? {};
+  return { ...base, [quien]: { ...x, combate: { ...c, [campo]: Math.max(0, (c[campo] ?? 0) + n) } } };
 }
 
 /** Por personaje (id) o «dm». */

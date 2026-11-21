@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22d',
+    titulo: 'Récords de combate',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Estadísticas › Récords cuenta ahora lo que pasa en combate: el daño que cada uno ha hecho de verdad (tras resistencias), las criaturas que ha abatido, el daño que ha recibido y lo que ha curado.' },
+      { tipo: 'nuevo', texto: 'Nuevos destacados: «Más daño hecho», «Más abatidos», «El más castigado» y «Mejor sanador». Se cuentan al aplicar el daño desde el registro; si el DM lo deshace, se descuenta.' },
+    ],
+  },
+  {
     id: '2026-11-22c',
     titulo: 'Dificultad del encuentro y PX',
     cambios: [

@@ -74,7 +74,7 @@ function DialogoAplicar({ t, respondeA, modo, onCerrar }: { t: Tirada; respondeA
 
   const aplicar = () => {
     const objetivos = actores.filter((a) => elegidos.has(a.id)).map((a) => ({ id: a.id, cantidad: cuantoA(a.id) }));
-    const m = aplicarTirada({ tiradaId: t.id, ...(respondeA ? { respondeA } : {}), ...(cura ? { cura: true } : { ...(tipo ? { tipoDano: tipo } : {}) }), objetivos });
+    const m = aplicarTirada({ tiradaId: t.id, de: t.quien, ...(respondeA ? { respondeA } : {}), ...(cura ? { cura: true } : { ...(tipo ? { tipoDano: tipo } : {}) }), objetivos });
     if (m) return;
     avisar(esDm ? `${cura ? 'Curación' : 'Daño'} aplicado a ${objetivos.length === 1 ? actores.find((a) => a.id === objetivos[0].id)?.nombre : `${objetivos.length} objetivos`}` : 'Propuesto al DM: lo verá en el registro');
     onCerrar();

@@ -383,7 +383,12 @@ multiplicador por número de monstruos con el ajuste por tamaño de la party; 20
 moderada, alta), sin multiplicador. Las tablas están escritas a mano: no hacía falta 5etools. Cuenta las criaturas en
 pie; las que no tienen desafío no cuentan y se avisa. «Repartir PX» propone los PX de todas las criaturas del combate
 y los suma a partes iguales (acción `repartir-px`, solo el DM; `Personaje.px`).
-Siguiente: A3.9 (récords de combate).
+A3.9 hecho (2026-11-22): `RecordsPj.combate` (`hecho`, `recibido`, `curado`, `abatidos`; `sumarCombate`). Se cuenta al
+aplicar desde el registro (la aplicación guarda `de`, quién hizo la tirada) y se descuenta al deshacerla; el daño
+puesto a mano en el Combate a un personaje cuenta como recibido. Destacados nuevos en Estadísticas › Récords.
+Con esto, A.3 queda hecha salvo lo que espera a A2.3 y A2.6 (daño continuo, legendarias del bestiario, reacciones) y
+dos opcionales (agrupar monstruos en la iniciativa; aplicar desde una salvación pedida).
+Siguiente: A2.6 (economía de acción), que ya tiene dónde engancharse (el inicio de cada turno, A3.4).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

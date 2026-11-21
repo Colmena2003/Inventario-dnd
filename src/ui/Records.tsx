@@ -38,8 +38,14 @@ export function Records() {
   const suerte = top(mediaD20);
   const gafe = top(mediaD20, false);
   const tiradas = top((f) => f.r.tiradas);
+  // Combate (A3.9): lo que se cuenta al aplicar el daño desde el registro
+  const deTodos = (valor: (f: Fila) => number) => filas.map((f) => ({ f, v: valor(f) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v)[0];
+  const hecho = deTodos((f) => f.r.combate?.hecho ?? 0);
+  const abatidos = deTodos((f) => f.r.combate?.abatidos ?? 0);
+  const recibido = deTodos((f) => f.r.combate?.recibido ?? 0);
+  const curado = deTodos((f) => f.r.combate?.curado ?? 0);
 
-  if (!conTiradas.length && !objeto && !rasgo) {
+  if (!conTiradas.length && !objeto && !rasgo && !hecho && !recibido) {
     return (
       <div className="bib-vacia rec-vacio">
         <Icono d={DADOS.d20} size={48} />
@@ -66,6 +72,10 @@ export function Records() {
         {gafe && gafe.f.id !== suerte?.f.id && <Destacado titulo="Gafe de la mesa" f={gafe.f} valor={dec(gafe.v)} nota="media del d20 más baja" icono={UI.calavera} />}
         {pifias && <Destacado titulo="Más pifias" f={pifias.f} valor={pifias.v} nota="1 naturales en el d20" icono={UI.calavera} />}
         {tiradas && <Destacado titulo="Más tiradas" f={tiradas.f} valor={tiradas.v} nota="dados lanzados en la mesa" icono={DADOS.d6} />}
+        {hecho && <Destacado titulo="Más daño hecho" f={hecho.f} valor={fmtNum(hecho.v)} nota="aplicado a sus objetivos" icono={UI.rayo} />}
+        {abatidos && <Destacado titulo="Más abatidos" f={abatidos.f} valor={abatidos.v} nota="criaturas que dejó a 0 PV" icono={UI.calavera} />}
+        {recibido && <Destacado titulo="El más castigado" f={recibido.f} valor={fmtNum(recibido.v)} nota="daño recibido" icono={UI.escudoCa} />}
+        {curado && <Destacado titulo="Mejor sanador" f={curado.f} valor={fmtNum(curado.v)} nota="PV curados a otros y a sí mismo" icono={UI.corazon} />}
         {objeto && <Destacado titulo="Objeto estrella" f={objeto.f} valor={objeto.n} nota={objeto.nombre} icono={UI.cofre} />}
         {rasgo && <Destacado titulo="Rasgo favorito" f={rasgo.f} valor={rasgo.n} nota={rasgo.nombre} icono={UI.estrella} />}
       </section>
@@ -120,7 +130,7 @@ function TarjetaRecords({ f }: { f: Fila }) {
           </button>
         )}
       </header>
-      {r.tiradas === 0 && !obj && !ras ? <p className="rec-nada">Sin tiradas todavía.</p> : (
+      {r.tiradas === 0 && !obj && !ras && !r.combate?.recibido && !r.combate?.hecho ? <p className="rec-nada">Sin tiradas todavía.</p> : (
         <>
           <div className="rec-cifras">
             <Cifra k="Críticos" v={r.criticos} clase="bien" />
@@ -135,6 +145,10 @@ function TarjetaRecords({ f }: { f: Fila }) {
             {obj && <div><dt>Objeto más usado</dt><dd><b>{obj.n}×</b> {obj.nombre}</dd></div>}
             {ras && <div><dt>Rasgo más usado</dt><dd><b>{ras.n}×</b> {ras.nombre}</dd></div>}
             {r.curacionTotal > 0 && <div><dt>Curación total</dt><dd><b>{fmtNum(r.curacionTotal)}</b> PV</dd></div>}
+            {!!r.combate?.hecho && <div><dt>Daño hecho</dt><dd><b>{fmtNum(r.combate.hecho)}</b> aplicado</dd></div>}
+            {!!r.combate?.abatidos && <div><dt>Abatidos</dt><dd><b>{r.combate.abatidos}</b> {r.combate.abatidos === 1 ? 'criatura' : 'criaturas'}</dd></div>}
+            {!!r.combate?.recibido && <div><dt>Daño recibido</dt><dd><b>{fmtNum(r.combate.recibido)}</b></dd></div>}
+            {!!r.combate?.curado && <div><dt>Ha curado</dt><dd><b>{fmtNum(r.combate.curado)}</b> PV</dd></div>}
           </dl>
           {dados.length > 0 && (
             <table className="rec-dados">

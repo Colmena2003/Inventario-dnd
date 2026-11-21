@@ -23,7 +23,7 @@ import {
 } from './contenedores';
 import { borrarHabilidad, colocarHabilidad, guardarHabilidad, usarHabilidad } from './habilidades';
 import { cancelarPeticion, pedirObjeto, resolverPeticion } from './peticiones';
-import { sumarTirada, sumarUso } from './records';
+import { sumarCombate, sumarTirada, sumarUso } from './records';
 import { motivoSinPermiso, type Rol } from './roles';
 import { anotar, vaciarRegistro } from './registro';
 import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, validarObjeto } from './objetos';
@@ -483,9 +483,15 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'preparar-conjuro': return prepararConjuro(e, a.personajeId, a.habilidadId, a.si);
     case 'espacio': return a.nivel === 0 ? gastarPacto(e, a.personajeId, a.delta) : gastarEspacio(e, a.personajeId, a.nivel, a.delta);
     case 'dado-golpe': return gastarDadoGolpe(e, a.personajeId, a.caras, a.delta);
-    case 'cambiar-pv':
+    case 'cambiar-pv': {
       if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
-      return a.delta < 0 ? danarActor(e, a.personajeId, -a.delta, { tipo: a.tipoDano, magico: a.magico }).estado : curarActor(e, a.personajeId, a.delta);
+      if (a.delta >= 0) return curarActor(e, a.personajeId, a.delta);
+      const x = danarActor(e, a.personajeId, -a.delta, { tipo: a.tipoDano, magico: a.magico }).estado;
+      // Lo que recibe un personaje cuenta en sus récords de combate
+      const p0 = personaje(e, a.personajeId), p1 = personaje(x, a.personajeId);
+      const recibe = p0 && p1 ? (p0.pvActual + (p0.pvTemporales ?? 0)) - (p1.pvActual + (p1.pvTemporales ?? 0)) : 0;
+      return recibe > 0 ? { ...x, records: sumarCombate(x.records, a.personajeId, 'recibido', recibe) } : x;
+    }
     case 'pv-temporales':
       if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
       return fijarPvTemporalesActor(e, a.personajeId, a.n);

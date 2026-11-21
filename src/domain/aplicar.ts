@@ -7,12 +7,15 @@
 import { actorDe, ajustarDano, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
 import type { EntradaRegistro, Estado, ObjetivoAplicado } from './tipos';
 import { anotar } from './registro';
+import { sumarCombate } from './records';
 
 export type Aplicacion = Extract<EntradaRegistro, { tipo: 'aplicacion' }>;
 
 /** Lo que se pide aplicar: a quién y cuánto a cada uno (la mitad a quien supera la salvación, por ejemplo). */
 export interface PeticionAplicacion {
   tiradaId?: string;
+  /** Quién hizo la tirada: se le cuenta el daño hecho, lo curado y los abatidos (records.ts). */
+  de?: string;
   respondeA?: string;
   cura?: boolean;
   tipoDano?: string;
@@ -54,7 +57,7 @@ export function proponer(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'est
 }
 
 const sinVacios = (p: PeticionAplicacion) => ({
-  ...(p.tiradaId ? { tiradaId: p.tiradaId } : {}), ...(p.respondeA ? { respondeA: p.respondeA } : {}),
+  ...(p.tiradaId ? { tiradaId: p.tiradaId } : {}), ...(p.de ? { de: p.de } : {}), ...(p.respondeA ? { respondeA: p.respondeA } : {}),
   ...(p.cura ? { cura: true } : {}), ...(p.tipoDano ? { tipoDano: p.tipoDano } : {}),
 });
 
@@ -93,6 +96,7 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
   }
   if (!objetivos.length) throw new Error('Ninguno de esos objetivos sigue en la campaña');
   const hecha: Aplicacion = { ...(antes ?? entrada), ...sinVacios(pet), estado: 'hecha', objetivos } as Aplicacion;
+  r = { ...r, records: recordsDe(r.records, r, hecha, 1) };
   return antes ? reemplazar(r, hecha) : anotar(r, hecha);
 }
 
@@ -112,7 +116,20 @@ export function deshacer(e: Estado, id: string): Estado {
     if (a.pvActual !== o.pv[1] || a.pvTemporales !== o.temp[1]) throw new Error(`Los PV de ${o.nombre} han cambiado desde entonces: deshazlo a mano`);
     r = fijarPvActor(r, o.id, o.pv[0], o.temp[0]);
   }
-  return reemplazar(r, { ...ap, estado: 'deshecha' });
+  return reemplazar({ ...r, records: recordsDe(r.records, e, ap, -1) }, { ...ap, estado: 'deshecha' });
+}
+
+/** Los récords de combate de una aplicación (signo −1: al deshacerla). */
+function recordsDe(rec: Estado['records'], e: Estado, ap: Aplicacion, signo: 1 | -1): Estado['records'] {
+  let r = rec;
+  const suma = ap.objetivos.reduce((s, o) => s + (o.hecho ?? 0), 0);
+  r = sumarCombate(r, ap.de, ap.cura ? 'curado' : 'hecho', signo * suma);
+  if (ap.cura) return r;
+  const esPj = (id: string) => e.personajes.some((p) => p.id === id);
+  const abatidos = ap.objetivos.filter((o) => !esPj(o.id) && o.pv && o.pv[0] > 0 && o.pv[1] <= 0).length;
+  r = sumarCombate(r, ap.de, 'abatidos', signo * abatidos);
+  for (const o of ap.objetivos) if (esPj(o.id)) r = sumarCombate(r, o.id, 'recibido', signo * (o.hecho ?? 0));
+  return r;
 }
 
 /** Descarta una propuesta. */

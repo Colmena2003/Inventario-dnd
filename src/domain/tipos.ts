@@ -833,6 +833,8 @@ export type EntradaRegistro = {
   | {
     tipo: 'aplicacion';
     estado: 'propuesta' | 'hecha' | 'deshecha' | 'descartada';
+    /** Quién hizo la tirada (para los récords de combate: daño hecho y abatidos). */
+    de?: string;
     /** La tirada de la que sale (para enseñarla en su tarjeta) y la entrada que la lleva. */
     tiradaId?: string;
     respondeA?: string;
