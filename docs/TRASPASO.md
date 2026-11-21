@@ -1,0 +1,287 @@
+# Traspaso para otro agente (solo con el repositorio de GitHub)
+
+Este documento es para un agente (Claude) que sigue el proyecto **sin** la máquina de la dueña, sin su Supabase y sin la
+memoria de las sesiones anteriores: solo con el repositorio `Colmena2003/Inventario-dnd` (rama `main`). Aquí está lo que
+no se deduce del código: el estado, las reglas de la casa y qué no puedes hacer tú. Léelo entero antes de tocar nada.
+
+Fecha de este traspaso: 2026-11-21. Último commit de código al escribirlo: `ccbd143` («Pestaña de Combate…»).
+
+---
+
+## 1. Qué es el proyecto
+
+**Cofre de la Compañía**: una web en español para que una party de D&D 5e lleve su inventario compartido, que está
+creciendo hasta ser una **mesa virtual (VTT) como Roll20**. Ya tiene inventario con arrastrar y soltar, fichas
+calculadas, compendio (5etools), creador de personajes y subida de nivel, conjuros y rasgos automatizados, dados 3D,
+registro de partida con chat, bestiario, roles (DM, jugador, espectador), campañas compartidas por Supabase y la pestaña
+**Combate** con criaturas que tienen sus propios PV.
+
+- Stack: React 18 + Vite 5 + TypeScript, Supabase (Postgres + Realtime + Storage), three.js y cannon-es para los dados.
+  Sin backend propio: los permisos del servidor están en funciones SQL (`supabase/*.sql`).
+- Diseñada para un lienzo fijo de **1920×1080** que se escala (`.lienzo`); las pantallas usan posiciones absolutas.
+- La usuaria y los jugadores hablan español. **Todo lo visible y los comentarios del código, en español.**
+
+## 2. Arrancar y comprobar
+
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm test               # vitest: ~611 pruebas, deben pasar todas (1 saltada: la de red)
+npx tsc --noEmit -p .  # tipos
+npm run build          # tsc -b && vite build (el aviso de bloques > 500 kB ya estaba)
+```
+
+- **No tendrás `.env`** (está en `.gitignore`): sin `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` la app arranca en
+  modo local («Sin Supabase configurado») y las campañas viven en `localStorage` (`cofre:local:<id>`, con la forma
+  `{ estado, actualizado }`). Es justo lo que quieres para probar: **nunca** pruebes con clics contra una campaña real.
+- Campaña de prueba rápida desde la consola del navegador (en dev, Vite sirve los módulos):
+  ```js
+  const { estadoInicial } = await import('/src/data/semilla.ts');
+  const e = estadoInicial(); e.party = { ...e.party, nombre: 'Prueba' };
+  e.bestiario = [{ id: 'c-gob', nombre: 'Goblin', actitud: 'agresiva', ca: 15, pv: 7, pvDados: '2d6', velocidad: '30 pies',
+    habilidades: [], botin: [], creada: 1, actualizada: 1 }];
+  localStorage.setItem('cofre:local:prueba', JSON.stringify({ estado: e, actualizado: Date.now() }));
+  localStorage.setItem('cofre:campanas-locales', JSON.stringify(['prueba']));
+  localStorage.setItem('cofre:rol:prueba', JSON.stringify({ tipo: 'dm' }));   // o { tipo: 'jugador', personajeId: 'aldric' }
+  ```
+  Recarga y entra en «Prueba». Para ver la pantalla entera, la ventana tiene que ser de 1920×1080.
+- `scripts/probar-tablas.ts` y `PROBAR_RED=1 npx vitest run src/store/sincroTablas.red.test.ts` prueban contra el
+  Supabase real y necesitan `.env`: **tú no puedes lanzarlos**. Si cambias SQL o la sincronización, amplíalos y dilo en
+  tu entrega para que la dueña los lance.
+
+## 3. Lo que NO puedes hacer tú (y cómo dejarlo listo)
+
+| Cosa | Por qué | Qué haces |
+|---|---|---|
+| Aplicar SQL en Supabase | No tienes acceso al proyecto. | Escribe el archivo `supabase/NN-nombre.sql` siguiente (el último es `09`), idempotente (`create … if not exists`, `create or replace`), y en la entrega pide que se aplique. |
+| Lanzar pruebas contra el servidor | Sin `.env`. | Amplía `scripts/probar-tablas.ts` con las comprobaciones nuevas y pide que lo lancen. |
+| Tocar las campañas reales | Son de los jugadores. | Nada. Ver §8 (pendientes de la dueña). |
+| Importar el compendio | `fuentes/5etools/` está en `.gitignore` (texto no SRD). | Si hace falta, clona `github.com/5etools-mirror-3/5etools-src` (solo `data/`) en `fuentes/5etools/`; los datos generados sí están en `src/data/compendio`. |
+| Subir iconos al bucket | Necesita la clave del servidor. | Deja el recorte hecho y pide la subida (`.claude/skills/integrar-iconos`). |
+
+La web se publica desde `main` de GitHub: lo que llega a `main` lo ven los jugadores. Trabaja en una rama y abre un PR,
+salvo que la dueña te diga otra cosa.
+
+## 4. Reglas de la casa (no negociables: salen de peticiones de la usuaria)
+
+1. **Edición 2014 / 2024 en todo.** Cada regla o contenido nuevo funciona con las dos ediciones y, si hay que buscar o
+   filtrar, lleva selector de edición. Infraestructura: `src/domain/ediciones.ts` (`edicionDe`, `cumpleEdicion`) y
+   `src/ui/Edicion.tsx`. Condiciones y agotamiento por edición en `src/domain/condiciones.ts`.
+2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
+   siendo millas.
+3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-21g`). Escrita para jugadores,
+   no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
+4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
+   (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
+   (`src/ui/Herramientas.tsx`), y se comprueba con `usa(estado, id)`. Las que están a medias llevan `pronto: true`.
+5. **Estética de fantasía medieval, no de videojuego.** Cuero, pergamino y oro grabado; esquinas cortadas antes que
+   pastillas redondas; nada de neón ni de letras monoespaciadas. **Las cifras en Alegreya** (`'Alegreya', Georgia, serif`,
+   o `--fx-cifras` dentro de la ficha). Cinzel (`--f-titulo`) solo para títulos y etiquetas: su «1» parece una «I».
+   Textos en `--f-datos` (Alegreya Sans). Mira `src/styles/sistema.css`, `ficha.css` y `biblioteca.css` (bestiario).
+6. **Iconos.** Acción, acción adicional y reacción **siempre** con `IconoAccion` / `CosteConIcono`
+   (`src/ui/IconoAccion.tsx`). Condiciones con `IconoCondicion`. Monedas solo con `Moneda` (`ui/piezas.tsx`) y
+   `Dinero`/`Precio`/`ValorPo` (`ui/Dinero.tsx`): nunca «PO» en texto ni emojis. Los iconos de interfaz son de
+   game-icons.net (`ui/iconos.ts`, `ui/iconosJuego.ts`). Los de conjuros son propios de la usuaria (bucket
+   `compendio/conjuros/propios/`); solo falta rehacer *Spare the Dying*.
+7. **Compendio.** Solo fuentes **oficiales** de 5etools: fuera «Partnered», «Other», UA/playtest y Universes Beyond.
+   Texto de reglas en inglés, etiquetas en español. **Nada de objetos mágicos ni únicos de BG3**: de BG3 solo quedan las
+   armas, armaduras y escudos base, con la silueta de su familia como icono. Antes de añadir una categoría de objetos,
+   pregunta.
+8. **Automatizar toda la categoría.** Si la usuaria señala una regla que «sale como texto» o «no se añade a la ficha»,
+   el encargo es **todo lo de ese tipo** en todas las razas, clases, subclases, dotes y opciones. Sigue el skill
+   `.claude/skills/automatizar-reglas/SKILL.md`. Lanza `npx tsx scripts/auditoria.ts` antes de nada.
+   `src/domain/auditoriaCompendio.test.ts` es un trinquete: lo nuevo que salga como texto falla y lo arreglado se marca
+   con `--actualizar`. La lista de pendientes en lenguaje claro está en `docs/creador/PENDIENTE-AUTOMATIZAR.md`. Cada
+   elección es un menú visual (cartas o iconos), nunca un párrafo, y se aplica al crear y al subir de nivel.
+9. **Commits.** Autor `Colmena2003 <victorpetao@gmail.com>`. Mensajes en español: una primera línea corta que diga qué
+   cambia para la mesa y un cuerpo breve. Nada de secretos (`.env`, claves) en el repo.
+10. **Preguntar antes de lo irreversible**: migrar una campaña real a tablas, cerrar el camino viejo
+    (`leer_party`/`guardar_party`) o borrar columnas o tablas.
+
+Detalles prácticos:
+
+- **Finales de línea mezclados** (`core.autocrlf=true`, algunos archivos en CRLF). Si editas con scripts, conserva los
+  que ya tenga el archivo.
+- **Las reglas van en el dominio y la pantalla solo pinta.** Las reglas puras van en `src/domain/*.ts`, con su
+  `*.test.ts`. La UI llama al store (`useCofre()`) y el store manda **acciones con nombre**.
+
+## 5. Arquitectura en cinco minutos
+
+```
+src/domain/     reglas puras (tipos.ts es el modelo; hoja.ts calcula la ficha; acciones.ts es el reductor)
+src/store/      sesión, sincronización y "áreas" (inventario, ficha, combate, registro, campaña) → useCofre()
+src/ui/         pantallas y piezas React (App.tsx monta las pestañas; Marco.tsx, la barra y los retratos)
+src/styles/     un CSS por zona, importados en main.tsx
+src/data/       semilla y compendio generado (no se edita a mano: se regenera con scripts/importar-5etools.ts)
+supabase/       SQL numerado; esquema.sql es el original
+scripts/        importadores, auditoría, iconos, probar-tablas
+docs/           planes y análisis (ver §6)
+```
+
+**Acciones con nombre** (`src/domain/acciones.ts`, A1.4). Cada cambio es un objeto de datos
+`{ tipo, …, id, fecha, quien }` (unos 65 tipos en `CuerpoAccion`). Reglas de oro:
+
+- Los **dados se tiran al preparar**: los `preparar*` del dominio devuelven un plan y la acción lleva el plan ya
+  tirado. Repetirla da exactamente lo mismo.
+- Los **ids nuevos salen del id de la acción** (`conIdsDe`) o vienen ya en la acción (las instancias). Nada de
+  `Math.random` en el reductor.
+- `motivoAccion` es el permiso, el mismo para la pantalla y para el reductor. `SOLO_DM` lista lo que solo hace el DM.
+- `aplicarAccion` lanza `ErrorAccion` si la acción ya no vale sobre el estado al que se aplica.
+- Desde la UI: área del store → `b.hacer(cuerpo, { avisar: true })`, que devuelve el motivo si no se ha hecho.
+
+Para añadir una acción:
+
+1. El tipo en `CuerpoAccion`.
+2. El permiso en `motivoAccion` o en `SOLO_DM`.
+3. Su caso en `reducir`.
+4. La función en el store.
+5. Las pruebas, en `acciones.test.ts` o en el test del módulo.
+
+Si un **jugador** puede hacerla sobre lo de **otro** (daño, efectos…), añádela también a `tablas_tocan_otros()` en el
+SQL; si no, el servidor la rechaza.
+
+**Sincronización.** Hay dos caminos:
+
+1. *Campaña en una fila* (`parties.estado`, todo el JSON): el camino viejo, `store/sincro.ts`. Es el que usan **todas
+   las campañas reales hoy**.
+2. *Campaña en tablas* (A1.5, `store/sincroTablas.ts`): el estado se reparte en filas (`domain/tablas.ts`: `repartir`,
+   `juntar` y `diferencias` campo a campo). Las tablas son `e_party`, `e_personajes`, `e_objetos`, `e_biblioteca`,
+   `e_bestiario`, `e_registro`, `e_peticiones`, `e_records`, `e_movimientos` y `e_instancias`. El servidor filtra lo
+   que ve cada uno (`nivel_fila` y `fila_para`, la misma regla que `domain/acceso.ts`) y valida cada acción
+   (`aplicar_accion`). Las campañas **nuevas** se crean en tablas; las cuatro reales siguen en una fila.
+
+**Al cambiar el SQL de tablas:** `supabase/09-instancias.sql` **vuelve a declarar** `aplicar_accion`, `nivel_fila`,
+`tablas_campos`, `tablas_nombres`, `estado_de_tablas` y `pasar_a_tablas`. La versión vigente de esas funciones es la del
+**09**, no la del 08: copia de ahí. Las listas de campos (`CAMPOS_LIMITADOS` y `CAMPOS_DM`, en `acceso.ts`) tienen que
+coincidir con el SQL. Lo comprueba `tablas.test.ts`, que lee el 08 y el 09: añade tu archivo nuevo a esa lista.
+
+Una tabla nueva `e_x` necesita:
+
+- En el cliente:
+  - en `tablas.ts`: `NombreTabla` y `TABLAS` (y `CON_ORDEN` si tiene orden), y los casos en `repartir` y `juntar`;
+  - en `acceso.ts`: su caso en `nivelFila`.
+- En el SQL:
+  - la tabla, y su nombre en `tablas_nombres`;
+  - su caso en `nivel_fila`, en `estado_de_tablas` y en `pasar_a_tablas`;
+  - si hace falta, reglas en `aplicar_accion`.
+
+**Tres canales** (A1.6):
+
+1. El persistente: tablas o fila.
+2. La **presencia**: quién está, con qué rol y con qué personaje.
+3. Lo **efímero**: «escribiendo…»; el tipo `Efimero` está listo para los arrastres y punteros del futuro tablero.
+
+La presencia y lo efímero van por un canal aparte, `mesa:<código>` (`store/mesa.ts`, `domain/presencia.ts`). Sin
+Supabase no hay canal.
+
+**Roles y propiedad**:
+
+- `domain/roles.ts`: DM, jugador con su personaje y espectador.
+- `domain/propiedad.ts`: dueños de personajes y solicitudes, con el SQL 06 y 07.
+- `domain/acceso.ts`: los niveles de acceso ninguno, limitado, observador y dueño.
+
+## 6. Documentos que debes leer según la tarea
+
+| Tarea | Lee |
+|---|---|
+| Cualquier cosa de la mesa virtual o el combate | `docs/vtt/ANALISIS.md`. Sobre todo el **Listado A** (§3) y su bloque **«Estado»** del principio, con lo hecho al día. Además: §2 diagnóstico, §4 Listado B (tablero), §5 orden recomendado, §6 lo que no hay que copiar. |
+| Creador de personajes y subida de nivel | `docs/creador/PLAN.md`, empezando por las secciones `00000`…`0` (iteraciones y estado), y el skill `automatizar-reglas`. |
+| Reglas que salen como texto | `docs/creador/PENDIENTE-AUTOMATIZAR.md` + `scripts/auditoria.ts`. |
+| Diseño visual original y modelo | `HANDOFF.md` (el traspaso del diseño), `capturas/`, `diseno/`. |
+| Por qué se decidió algo | `DECISIONES.md`. |
+| Qué hay hecho, en lenguaje de usuario | `README.md` (sección Estado) y `src/ui/novedades.ts`. |
+
+## 7. Estado del plan de la mesa virtual (Listado A, `docs/vtt/ANALISIS.md`)
+
+El tablero (Listado B) no se empieza hasta acabar lo marcado ⛔ del Listado A. El orden de trabajo es el del §5 del
+análisis:
+
+1. ✅ A1.1, A1.7, A1.8, A2.10 y A2.11.
+2. Cimientos de red y permisos:
+   - ✅ A1.2 (cuentas anónimas + `miembros`), A1.4 (acciones con nombre), A1.6 (tres canales), A1.9 (ficha por campos)
+     y A1.11 (`cofre.tsx` partido en `store/areas/`).
+   - 🟡 **A1.3**, propiedad por documento: hecha en personajes. Falta en objetos y documentos, para cuando haya diario
+     (A4.1). Las criaturas ya tienen acceso propio en el bestiario y en combate.
+   - 🟡 **A1.5**, estado en tablas: fases 1 y 2 hechas. **La fase 3 depende de la dueña** (ver §8).
+   - ⬜ **A1.10**, imágenes grandes: mapas de hasta 8000 px, WebP, miniaturas, límite de tamaño y cuota.
+3. Reglas del combate:
+   - ✅ **A2.1**, actor común (`domain/actor.ts`): personaje e instancia se leen igual con `actorDe(e, id)`. Daño con
+     resistencias, inmunidades y vulnerabilidades (`ajustarDano`, `danarActor`), curación, PV temporales y condiciones
+     para los dos. Ojo: `hoja()` sigue siendo solo de personajes.
+   - ✅ **A2.2**, plantilla e instancia (`domain/encuentro.ts`, `Estado.instancias`, tabla `e_instancias`; el SQL 09 ya
+     está aplicado): PV fijos o tirados, numeración («Goblin 3») y las derrotadas suman abatidas al bestiario.
+   - ✅ **A2.4**, condiciones con detalle (`DetalleCondicion`, en `detalleCondiciones`): origen, fuente, desde,
+     duración y salvación. La clave es el nombre de la condición en minúsculas y sin tildes. Las condiciones en sí
+     siguen siendo texto en `condiciones`.
+   - 🟡 **A2.5**, duraciones: las condiciones con tiempo bajan con «Pasa el tiempo» y las «hasta un descanso» acaban al
+     descansar. Falta lo ligado al turno («hasta el final de su próximo turno»), que llega con A3.2–A3.4, y un reloj de
+     campaña único.
+   - ⬜ Pendientes:
+     - **A2.6**, economía de acción;
+     - **A2.3**, bestiario estructurado de 5etools: es grande y pasa por `automatizar-reglas`;
+     - **A2.7**, alcances y áreas con número;
+     - **A2.8**, objetivos;
+     - **A2.9**, reacciones;
+     - **A2.12**, dar prioridad a los huecos que afectan al combate.
+4. Combate sin tablero:
+   - ✅ **A3.1**, herramienta y pestaña Combate (`ui/Combate.tsx`, `styles/encuentro.css`). Operaciones del store:
+     `cambiarPvActor`, `condicionesActor`, `meterCriaturas`, `editarInstancia`, `quitarInstancias` y
+     `retirarDerrotadas`. Probada en el navegador como DM y como jugador.
+   - ⬜ **A3.2, iniciativa, y A3.3, lista de turnos: es lo siguiente.** De A3.3 ya está hecho que los jugadores vean
+     «Ilesa», «Herida», «Ensangrentada» o «Derrotada» en lugar de los PV de las criaturas.
+   - ⬜ De A3.4 a A3.9.
+5. Después vienen A2.7–A2.9, A4.1 y A4.2; luego A5.1, A5.2, A5.8 y las decisiones de A.6. Solo entonces, el tablero
+   (B1…).
+
+### Cómo seguir con A3.2 + A3.3 (propuesta, no decidido)
+
+Hay que guardar **el encuentro**: `{ ronda, turno (id del actor), orden: [{ id, iniciativa, desempate }], activo }`.
+
+- **Dónde guardarlo.** Lo más simple es una fila nueva de `e_party` con id `encuentro` y, en el estado,
+  `Estado.encuentro?`. La tabla ya existe; `repartir` y `juntar` tratan `ajustes` y `tesoro` aparte, así que hay que
+  tratar `encuentro` igual.
+- **Permisos.** Hace falta un SQL nuevo (`10-…`) solo para ellos. Por ejemplo: «solo el DM cambia la fila `encuentro`,
+  salvo la acción `terminar-turno` del jugador al que le toca». **No lo podrás aplicar tú**: déjalo escrito y pide que
+  se aplique.
+- **Iniciativa:**
+  - La del personaje sale de `hoja(e, p).iniciativa.total`.
+  - La de la criatura, de su DES: el modificador de `caracteristicas.des` (lo calcula `salvacionesCriatura`).
+  - Los empates se deshacen por DES.
+  - La sorpresa depende de la edición: en 2014 se pierde el primer turno; en 2024, desventaja en la iniciativa.
+  - Las condiciones ya dan ventaja o desventaja en la iniciativa (`efectosCondiciones` → `desvIniciativa` /
+    `ventIniciativa`).
+- **Tiradas**, con el patrón de siempre: `prepararIniciativa` tira, la mesa 3D lo enseña (`lanzarDados` +
+  `esperarTirada` en `store/areas/combate.ts`) y la acción lleva el orden ya tirado.
+- **Turnos:**
+  - «Siguiente» y «anterior» los usa el DM; «Terminar mi turno», el jugador.
+  - Se saltan los derrotados y, para los jugadores, los ocultos.
+  - Al cambiar de turno, A3.4 caducará los efectos y las condiciones con `cuando: 'inicio' | 'fin'` (ya están en
+    `DetalleCondicion.salvacion`).
+- Todo con su prueba, su novedad y la regla de las dos ediciones.
+
+## 8. Pendientes que son de la dueña (no los hagas tú)
+
+- Borrar de Supabase los usuarios anónimos que crearon las pruebas del servidor: seis, del 2026-11-21.
+- Dar permiso y momento para la **fase 3 de A1.5**:
+  - Pasar a tablas la campaña real `JZSWK8` (y `253UKZ`, `WUDZH9` y `52GC2C`) con `pasar_a_tablas`, que deja una copia
+    en `respaldos`. Solo cuando todos los navegadores tengan el cliente nuevo.
+  - Después, cerrar `leer_party`/`guardar_party` para esas campañas, mirando antes los registros de la API.
+- Aplicar en Supabase cualquier SQL nuevo que escribas.
+
+## 9. Lista de comprobación antes de entregar
+
+- [ ] `npx tsc --noEmit -p .` limpio y `npm test` en verde, con la prueba nueva de lo que hayas hecho.
+- [ ] `npm run build` compila.
+- [ ] Si se ve en pantalla, probado en el navegador con una campaña local (sin `.env`):
+      - como DM **y** como jugador, a 1920×1080;
+      - sin errores en la consola;
+      - sin que nada se salga del lienzo (la barra de pestañas ya va justa).
+- [ ] Entrada en `src/ui/novedades.ts` si lo ve un jugador.
+- [ ] Bloque «Estado» de `docs/vtt/ANALISIS.md` (o el §0 del plan que toque) al día.
+- [ ] Las dos ediciones, todo en pies, cifras en Alegreya, y los iconos de acción y las monedas con sus componentes.
+- [ ] SQL nuevo:
+      - idempotente, en `supabase/NN-*.sql`;
+      - añadido a `tablas.test.ts` si toca campos;
+      - apuntado en la entrega como «hay que aplicarlo».
+- [ ] En la entrega a la dueña: qué cambia para la mesa, qué no está hecho o probado y qué tiene que hacer ella.

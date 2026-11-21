@@ -2,6 +2,8 @@
 
 Inventario compartido para una party de D&D 5e. El diseño y el modelo están en [HANDOFF.md](HANDOFF.md); las decisiones tomadas, en [DECISIONES.md](DECISIONES.md).
 
+**Si eres un agente que retoma el proyecto, empieza por [docs/TRASPASO.md](docs/TRASPASO.md)**: estado actual, reglas de la casa y lo que no puedes hacer sin acceso a Supabase.
+
 ## Arrancar
 
 Hace falta Node 20 o superior.
