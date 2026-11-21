@@ -5,10 +5,12 @@
 // Las imágenes van en el bucket `imagenes`, en una carpeta con el código; cada petición de una party lleva la
 // cabecera `x-party` con su código y las políticas de almacenamiento solo dejan tocar esa carpeta.
 //
-// Cada cambio es una función pura (Estado → Estado). Se aplica al momento en pantalla y se envía con
-// «actualiza si la versión sigue siendo N». Si otro jugador guardó antes, se descarga su estado y se
-// vuelven a aplicar encima los cambios pendientes: así dos jugadores que mueven objetos a la vez no se
-// pisan, y un movimiento que ya no vale (el objeto lo cogió otro) se descarta.
+// Cada cambio es una acción con nombre (domain/acciones.ts): solo datos, con quién la hace y los dados ya tirados.
+// Se aplica al momento en pantalla con el reductor y se envía con «actualiza si la versión sigue siendo N». Si otro
+// jugador guardó antes, se descarga su estado y se vuelven a aplicar encima las acciones pendientes: así dos jugadores
+// que mueven objetos a la vez no se pisan, y un movimiento que ya no vale (el objeto lo cogió otro) se descarta.
+// Las acciones pendientes se guardan en el navegador (localStorage): si se recarga o se cierra la pestaña sin
+// conexión, al volver a abrir la campaña siguen ahí y se envían.
 //
 // El estado solo viaja una vez por jugador. Quien guarda difunde únicamente el número de versión (`broadcast`)
 // y los demás bajan el estado una vez. No se escucha `postgres_changes`, que entregaría además la fila entera a
@@ -17,11 +19,35 @@
 // Por el mismo canal viajan las tiradas de dados, que no se guardan: solo las ve quien está conectado.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import { aplicarAccion, ErrorAccion, esAccion, probarAccion, type Accion } from '../domain/acciones';
 import type { Propiedad } from '../domain/propiedad';
 import type { Rol } from '../domain/roles';
 import type { Estado } from '../domain/tipos';
 
-export type Op = (e: Estado) => Estado;
+// ── Cola de acciones pendientes, guardada en el navegador ────────────────
+
+const PREFIJO_COLA = 'cofre:pendientes:';
+
+/** Las acciones que este navegador no había podido enviar a esa campaña (las que no se entienden, fuera). */
+export function leerCola(codigo: string): Accion[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(PREFIJO_COLA + codigo) ?? '[]') as unknown;
+    return Array.isArray(l) ? l.filter(esAccion) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Guarda la cola (vacía: la borra). false si no cabe: siguen en memoria mientras la pestaña esté abierta. */
+export function guardarCola(codigo: string, cola: Accion[]): boolean {
+  try {
+    if (cola.length) localStorage.setItem(PREFIJO_COLA + codigo, JSON.stringify(cola));
+    else localStorage.removeItem(PREFIJO_COLA + codigo);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** local: sin Supabase o sin party; el resto, el estado de la conexión con la party. */
 export type Conexion = 'local' | 'conectando' | 'sincronizado' | 'guardando' | 'sin-conexion';
@@ -50,6 +76,13 @@ function sb(): SupabaseClient {
 async function token(): Promise<string | null> {
   const { data } = await sb().auth.getSession();
   return data.session?.access_token ?? null;
+}
+
+/** El usuario anónimo de este navegador, o null sin sesión (para firmar las acciones; el servidor mira su sesión). */
+export async function usuarioActual(): Promise<string | null> {
+  if (!(await asegurarSesion())) return null;
+  const { data } = await sb().auth.getSession();
+  return data.session?.user.id ?? null;
 }
 
 let sesion: Promise<boolean> | null = null;
@@ -83,7 +116,7 @@ export function asegurarSesion(): Promise<boolean> {
  * que es lo que miran las políticas de las imágenes. Uno por código.
  */
 const porCodigo = new Map<string, SupabaseClient>();
-function sbDe(codigo: string): SupabaseClient {
+export function sbDe(codigo: string): SupabaseClient {
   if (!supabaseDisponible) throw new Error('Supabase no está configurado');
   let c = porCodigo.get(codigo);
   if (!c) {
@@ -103,16 +136,15 @@ export function nuevoCodigo() {
 
 export const normalizarCodigo = (s: string) => s.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+export const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
-/** Aplica una operación; si ya no vale sobre ese estado, lo deja como estaba. */
-const probar = (e: Estado, op: Op) => { try { return op(e); } catch { return e; } };
 
 /**
  * `descartado`: un cambio de este jugador no se ha aplicado. `true` si ya no valía sobre lo que guardó otro; un
  * texto con el motivo si el servidor lo rechazó (no se arreglaría reintentando).
  */
-type Emitir = (estado: Estado, conexion: Conexion, descartado?: true | string) => void;
+/** `porEnviar`: cuántas acciones de este navegador esperan a guardarse (están a salvo en el navegador). */
+export type Emitir = (estado: Estado, conexion: Conexion, descartado?: true | string, porEnviar?: number) => void;
 
 /** Error de Supabase o PostgREST, lo poco que se mira de él. */
 interface ErrorGuardar { code?: string; message?: string; status?: number }
@@ -141,8 +173,28 @@ export function motivoRechazo(error: ErrorGuardar): string {
   return `El servidor ha rechazado el cambio${error.message ? `: ${error.message}` : ''}.`;
 }
 
-export class Sala {
-  private pendientes: Op[] = [];
+/**
+ * Lo que la app usa de una campaña compartida abierta, esté en una fila (Sala, la de siempre) o en tablas
+ * (SalaTablas, sincroTablas.ts).
+ */
+export interface SalaAbierta {
+  readonly codigo: string;
+  /** Las campañas en tablas: el servidor comprueba cada acción y solo manda a cada uno lo suyo. */
+  readonly enTablas: boolean;
+  readonly porEnviar: number;
+  aplicar(a: Accion): void;
+  cerrar(): void;
+  difundirTirada(tirada: unknown): void;
+  avisarMiembros(): void;
+  /** Vuelve a leerlo todo (ha cambiado quién es este navegador y, con tablas, lo que puede ver). */
+  refrescar(): void;
+  alTirar?: (tirada: unknown) => void;
+  alCambiarMiembros?: () => void;
+}
+
+export class Sala implements SalaAbierta {
+  readonly enTablas = false;
+  private pendientes: Accion[] = [];
   private enviando = false;
   private ultimaVista: number;
   private canal?: RealtimeChannel;
@@ -167,12 +219,15 @@ export class Sala {
     private migrar: (e: Estado) => Estado,
   ) {
     this.ultimaVista = version;
+    // Lo que quedó sin enviar la última vez (recarga sin conexión) se envía ahora
+    this.pendientes = leerCola(codigo);
     this.escuchar();
     document.addEventListener('visibilitychange', this.alVolver);
     window.addEventListener('online', this.alConectar);
     this.comprobacion = setInterval(this.alVolver, COMPROBAR_MS);
     this.programarLimpieza(5000);
     this.emitirActual();
+    if (this.pendientes.length) void this.bombear();
   }
 
   /** Entra en una party existente; null si ese código no existe. */
@@ -198,16 +253,29 @@ export class Sala {
     throw new Error('No se pudo crear la party');
   }
 
-  /** Lo que se ve: el último estado guardado con los cambios pendientes encima. */
+  /** Lo que se ve: el último estado guardado con las acciones pendientes encima. */
   actual(): Estado {
-    return this.pendientes.reduce(probar, this.base);
+    return this.pendientes.reduce(probarAccion, this.base);
   }
 
-  aplicar(op: Op) {
+  /** Cuántas acciones de este navegador esperan a guardarse. */
+  get porEnviar() { return this.pendientes.length; }
+
+  aplicar(a: Accion) {
     if (this.cerrada) return;
-    this.pendientes.push(op);
+    this.pendientes.push(a);
+    this.guardarPendientes();
     this.emitirActual();
     void this.bombear();
+  }
+
+  private ponerPendientes(l: Accion[]) {
+    this.pendientes = l;
+    this.guardarPendientes();
+  }
+
+  private guardarPendientes() {
+    guardarCola(this.codigo, this.pendientes);
   }
 
   cerrar() {
@@ -230,9 +298,14 @@ export class Sala {
     if (!this.cerrada) void this.canal?.send({ type: 'broadcast', event: 'miembros', payload: {} });
   }
 
+  /** Con la campaña en una fila todos lo ven todo: basta con mirar si hay algo nuevo. */
+  refrescar() {
+    void this.recargar();
+  }
+
   private emitirActual(conexion?: Conexion, descartado?: true | string) {
     if (conexion) this.conexion = conexion;
-    if (!this.cerrada) this.emitir(this.actual(), this.pendientes.length && this.conexion === 'sincronizado' ? 'guardando' : this.conexion, descartado);
+    if (!this.cerrada) this.emitir(this.actual(), this.pendientes.length && this.conexion === 'sincronizado' ? 'guardando' : this.conexion, descartado, this.pendientes.length);
   }
 
   private escuchar() {
@@ -264,23 +337,29 @@ export class Sala {
     try {
       while (this.pendientes.length && !this.cerrada) {
         let nuevo = this.base;
-        const validas: Op[] = [];
-        for (const op of deUnoEnUno ? this.pendientes.slice(0, 1) : this.pendientes) {
+        const validas: Accion[] = [];
+        // Por qué se ha descartado alguna: el permiso (se le dice al jugador) o un choque con lo que guardó otro (true)
+        let descarte: true | string | undefined;
+        for (const a of deUnoEnUno ? this.pendientes.slice(0, 1) : this.pendientes) {
           try {
-            nuevo = op(nuevo);
-            validas.push(op);
-          } catch { /* ya no vale: otro jugador cambió lo que tocaba */ }
+            nuevo = aplicarAccion(nuevo, a);
+            validas.push(a);
+          } catch (err) {
+            // Ya no vale: otro jugador cambió lo que tocaba, o quien la hizo ya no tiene permiso
+            if (err instanceof ErrorAccion && err.permiso) descarte = err.message;
+            else descarte ??= true;
+          }
         }
         const probadas = deUnoEnUno ? 1 : this.pendientes.length;
         if (validas.length < probadas) {
-          this.pendientes = [...validas, ...this.pendientes.slice(probadas)];
-          this.emitirActual(undefined, true);
+          this.ponerPendientes([...validas, ...this.pendientes.slice(probadas)]);
+          this.emitirActual(undefined, descarte ?? true);
           continue;
         }
         const lote = validas.length;
         // Nada que guardar: no se gasta un viaje ni una versión
         if (nuevo === this.base) {
-          this.pendientes = this.pendientes.slice(lote);
+          this.ponerPendientes(this.pendientes.slice(lote));
           this.emitirActual();
           continue;
         }
@@ -293,7 +372,7 @@ export class Sala {
           }
           if (lote > 1) { deUnoEnUno = true; continue; }
           // Un solo cambio y el servidor lo rechaza: se quita y se dice por qué, en lugar de reintentar sin fin
-          this.pendientes = this.pendientes.slice(1);
+          this.ponerPendientes(this.pendientes.slice(1));
           this.emitirActual('sincronizado', motivoRechazo(error));
           continue;
         }
@@ -308,7 +387,7 @@ export class Sala {
         this.base = nuevo;
         this.version = Number(guardada);
         // Lo que se ha añadido mientras se guardaba va detrás y sale en el siguiente lote
-        this.pendientes = this.pendientes.slice(lote);
+        this.ponerPendientes(this.pendientes.slice(lote));
         this.emitirActual('sincronizado');
         this.avisarVersion();
         this.programarLimpieza();
@@ -436,6 +515,7 @@ export async function borrarParty(codigo: string): Promise<void> {
   const { data, error } = await sbDe(codigo).rpc('borrar_party', { p_id: codigo });
   if (error) throw error;
   if (!data) throw new Error(SIN_PERMISO_BORRAR);
+  guardarCola(codigo, []);
   const almacen = sbDe(codigo).storage.from(BUCKET);
   const { data: archivos } = await almacen.list(codigo, { limit: 1000 });
   if (archivos?.length) await almacen.remove(archivos.map((a) => `${codigo}/${a.name}`)).catch(() => {});

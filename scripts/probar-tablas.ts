@@ -1,0 +1,217 @@
+// Prueba contra Supabase de una campaña en tablas (A1.5) con dos o tres clientes a la vez: usuarios anónimos de usar y
+// tirar y una campaña PRUEBAxxxx que se borra al acabar. No toca ninguna campaña existente.
+//   npx tsx scripts/probar-tablas.ts
+// Comprueba: que lo secreto no llega a quien no debe (mirando el JSON que devuelve el servidor, no la pantalla), que dos
+// cambios compatibles se suman, que de dos incompatibles gana uno y el otro se repite sin duplicar, los permisos de
+// jugador, espectador y quien no es miembro, y que reenviar una acción no la guarda dos veces.
+// Al final imprime los usuarios creados: hay que borrarlos de auth.users (no se puede desde la clave pública).
+
+import { readFileSync } from 'node:fs';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { estadoInicial } from '../src/data/semilla';
+import { accion, aplicarAccion, type CuerpoAccion, type Quien } from '../src/domain/acciones';
+import { sincronizarBiblioteca } from '../src/domain/biblioteca';
+import { repararContenedores } from '../src/domain/contenedores';
+import { migrar } from '../src/domain/objetos';
+import { clave, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
+import type { Estado } from '../src/domain/tipos';
+
+const env = Object.fromEntries(readFileSync(new URL('../.env', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => l.includes('='))
+  .map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
+const URL_ = env.VITE_SUPABASE_URL;
+const CLAVE = env.VITE_SUPABASE_ANON_KEY;
+const preparar = (e: Estado) => sincronizarBiblioteca(repararContenedores(migrar(e)));
+
+let fallos = 0;
+function comprobar(nombre: string, ok: boolean, detalle = '') {
+  if (!ok) fallos++;
+  console.log(`${ok ? 'OK   ' : 'FALLA'} ${nombre}${detalle && !ok ? ` — ${detalle}` : ''}`);
+}
+
+type FilaS = { t: NombreTabla; id: string; v: number; d: Record<string, unknown>; o?: number; s?: string; para?: string; quien?: string; acceso?: string };
+type Lote = { version: number; filas: FilaS[]; borradas?: { t: NombreTabla; id: string }[] };
+
+class Cliente {
+  filas = new Map<string, FilaGuardada>();
+  version = 0;
+  ultimoJson = '';
+  constructor(readonly nombre: string, readonly sb: SupabaseClient, readonly usuario: string, public quien: Quien) {}
+  get estado() { return preparar(juntar([...this.filas.values()].map((x) => x.f))); }
+  private poner(l: Lote, todo: boolean) {
+    if (todo) this.filas.clear();
+    for (const f of l.filas) this.filas.set(clave(f.t, f.id), { v: f.v, f: { t: f.t, id: f.id, d: f.d, o: f.o ?? null, s: f.s ?? null, para: f.para ?? null, quien: f.quien ?? null, acceso: f.acceso ?? null } });
+    for (const b of l.borradas ?? []) this.filas.delete(clave(b.t, b.id));
+    this.version = Math.max(todo ? 0 : this.version, l.version);
+  }
+  async leer(codigo: string) {
+    const { data, error } = await this.sb.rpc('leer_tablas', { p_id: codigo });
+    if (error) throw error;
+    this.ultimoJson = JSON.stringify(data);
+    this.poner(data as Lote, true);
+  }
+  async bajar(codigo: string) {
+    const { data, error } = await this.sb.rpc('cambios_tablas', { p_id: codigo, p_desde: this.version });
+    if (error) throw error;
+    this.poner(data as Lote, false);
+  }
+  /** Prepara la acción sobre lo que este cliente ve ahora y devuelve la llamada para mandarla. */
+  preparar(codigo: string, c: CuerpoAccion, a = accion(c, this.quien)) {
+    const nuevo = aplicarAccion(this.estado, a);
+    const cambios = diferencias(this.filas, repartir(nuevo), { borrarHistoriales: a.tipo === 'vaciar-registro' });
+    return { a, cambios, enviar: () => this.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: a.id, tipo: a.tipo }, p_cambios: cambios }) };
+  }
+  /** Como la app: manda y, si hay conflicto, baja lo nuevo y la repite encima. */
+  async hacer(codigo: string, c: CuerpoAccion, a = accion(c, this.quien)): Promise<{ ok: boolean; intentos: number; error?: string; ya?: boolean }> {
+    for (let i = 1; i <= 4; i++) {
+      const p = this.preparar(codigo, c, a);
+      const { data, error } = await p.enviar();
+      if (error) return { ok: false, intentos: i, error: `${error.code}: ${error.message}` };
+      const r = data as { ok: boolean; ya?: boolean; version: number; filas?: { t: NombreTabla; id: string; v: number }[] };
+      if (r.ok) {
+        if (!r.ya) {
+          const vs = new Map((r.filas ?? []).map((f) => [clave(f.t, f.id), f.v]));
+          for (const x of p.cambios) {
+            const k = clave(x.t, x.id);
+            const f = conCambio(this.filas.get(k)?.f, x);
+            if (f) this.filas.set(k, { f, v: vs.get(k)! }); else this.filas.delete(k);
+          }
+        }
+        await this.bajar(codigo);
+        return { ok: true, intentos: i, ya: r.ya };
+      }
+      await this.bajar(codigo);
+    }
+    return { ok: false, intentos: 4, error: 'demasiados conflictos' };
+  }
+}
+
+async function anonimo(nombre: string, quien: Quien) {
+  const sb = createClient(URL_, CLAVE, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await sb.auth.signInAnonymously();
+  if (error || !data.user) throw new Error(`No se pudo crear el usuario anónimo: ${error?.message}`);
+  return new Cliente(nombre, sb, data.user.id, quien);
+}
+
+async function main() {
+  const codigo = `PRUEBA${Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X')}`;
+  const base = preparar(estadoInicial());
+  const [pj1, pj2] = base.personajes;
+  // Lo secreto que se siembra: una bolsa privada de pj2 con algo dentro, un mensaje privado de pj1 al DM, criaturas
+  // ocultas y limitadas, y notas del DM
+  const [o1, o2] = base.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.dentroDe);
+  const estado: Estado = {
+    ...base,
+    objetos: base.objetos.map((o) => (o.id === o1.id ? { ...o, nombre: 'Zurrón', contenedor: {}, equipadoEn: null, privadaPara: pj2.id }
+      : o.id === o2.id ? { ...o, nombre: 'Carta secreta de Ysolde', dentroDe: o1.id, equipadoEn: null } : o)),
+    registro: [{ id: 'msg-dm', fecha: Date.now(), autor: pj1.nombre, quien: pj1.id, tipo: 'mensaje', texto: 'MENSAJE-SECRETO-DM', para: 'dm' }],
+    bestiario: [
+      { id: 'c-lich', nombre: 'Lich oculto', actitud: 'agresiva', habilidades: [], botin: [], acceso: 'ninguno', creada: 1, actualizada: 1 },
+      { id: 'c-gnoll', nombre: 'Gnoll', actitud: 'agresiva', habilidades: [], botin: [], ca: 15, acceso: 'limitado', notasDm: 'Es el traidor', creada: 1, actualizada: 1 },
+      { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', habilidades: [], botin: [], ca: 13, notasDm: 'Huye al 50 %', creada: 1, actualizada: 1 },
+    ],
+  };
+
+  const dm = await anonimo('DM', { rol: { tipo: 'dm' }, actor: 'DM' });
+  const jug = await anonimo('Jugador', { rol: { tipo: 'jugador', personajeId: pj2.id }, actor: pj2.nombre });
+  const fuera = await anonimo('Sin rol', { rol: null, actor: '' });
+  console.log(`Campaña ${codigo}\n`);
+  try {
+    let r = await dm.sb.rpc('crear_party', { p_id: codigo, p_estado: estado });
+    if (r.error) throw r.error;
+    r = await dm.sb.rpc('pasar_a_tablas', { p_id: codigo });
+    comprobar('el DM pasa su campaña a tablas', !r.error && r.data === true, r.error?.message);
+    r = await jug.sb.rpc('elegir_rol', { p_id: codigo, p_rol: 'jugador', p_personaje: pj2.id });
+    comprobar('el jugador coge su personaje', !r.error, r.error?.message);
+
+    // ── Lo secreto, mirando la respuesta del servidor ──
+    await dm.leer(codigo);
+    await jug.leer(codigo);
+    await fuera.leer(codigo);
+    comprobar('el jugador no recibe el mensaje privado al DM', !jug.ultimoJson.includes('MENSAJE-SECRETO-DM'));
+    comprobar('el DM sí lo recibe', dm.ultimoJson.includes('MENSAJE-SECRETO-DM'));
+    comprobar('el jugador no recibe las notas del DM', !jug.ultimoJson.includes('Es el traidor') && !jug.ultimoJson.includes('Huye al 50'));
+    comprobar('el DM sí', dm.ultimoJson.includes('Es el traidor') && dm.ultimoJson.includes('Huye al 50'));
+    comprobar('el jugador no recibe la criatura oculta', !jug.ultimoJson.includes('Lich oculto'));
+    const gnoll = jug.estado.bestiario?.find((c) => c.id === 'c-gnoll');
+    comprobar('de la limitada solo recibe nombre e imagen', !!gnoll && gnoll.ca === undefined, JSON.stringify(gnoll));
+    comprobar('el dueño de la bolsa privada ve lo de dentro', jug.ultimoJson.includes('Carta secreta de Ysolde'));
+    comprobar('el DM no (como en la pantalla)', !dm.ultimoJson.includes('Carta secreta de Ysolde'));
+    comprobar('quien no ha dicho quién es tampoco ve nada secreto', !fuera.ultimoJson.includes('Carta secreta de Ysolde') && !fuera.ultimoJson.includes('MENSAJE-SECRETO-DM'));
+
+    // ── Dos cambios compatibles a la vez: se suman ──
+    const pv = (c: Cliente, id: string) => c.estado.personajes.find((p) => p.id === id)!.pvActual;
+    const pv1 = pv(dm, pj1.id);
+    const pv2 = pv(dm, pj2.id);
+    const a1 = dm.preparar(codigo, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -3 });
+    const a2 = jug.preparar(codigo, { tipo: 'cambiar-pv', personajeId: pj2.id, delta: -2 });
+    const [x1, x2] = await Promise.all([a1.enviar(), a2.enviar()]);
+    comprobar('dos cambios en filas distintas, a la vez: se guardan los dos', !!(x1.data as { ok: boolean })?.ok && !!(x2.data as { ok: boolean })?.ok, JSON.stringify([x1.data ?? x1.error, x2.data ?? x2.error]));
+    await dm.bajar(codigo);
+    await jug.bajar(codigo);
+    comprobar('y los dos clientes ven los dos', pv(dm, pj1.id) === pv1 - 3 && pv(dm, pj2.id) === pv2 - 2 && pv(jug, pj1.id) === pv1 - 3, `${pv(dm, pj1.id)} ${pv(dm, pj2.id)} ${pv(jug, pj1.id)}`);
+
+    // ── Dos incompatibles (la misma fila, la misma versión): gana uno y el otro se repite encima ──
+    const ida = accion({ tipo: 'condiciones', personajeId: pj2.id, anadir: ['Cegado'] }, dm.quien);
+    const idb = accion({ tipo: 'condiciones', personajeId: pj2.id, anadir: ['Envenenado'] }, jug.quien);
+    const b1 = dm.preparar(codigo, ida, ida);
+    const b2 = jug.preparar(codigo, idb, idb);
+    const [y1, y2] = await Promise.all([b1.enviar(), b2.enviar()]);
+    const oks = [y1, y2].map((y) => (y.data as { ok: boolean } | null)?.ok);
+    comprobar('la misma fila a la vez: una se guarda y la otra da conflicto', oks.filter(Boolean).length === 1, JSON.stringify([y1.data ?? y1.error, y2.data ?? y2.error]));
+    const [perdedor, suya] = oks[0] ? [jug, idb] : [dm, ida];
+    await dm.bajar(codigo);
+    await jug.bajar(codigo);
+    const rep = await perdedor.hacer(codigo, suya, suya);
+    comprobar('la perdedora se repite sobre lo nuevo y entra', rep.ok, JSON.stringify(rep));
+    await dm.bajar(codigo);
+    const conds = dm.estado.personajes.find((p) => p.id === pj2.id)!.condiciones;
+    comprobar('quedan las dos condiciones, sin duplicar', conds.filter((c) => c === 'Cegado').length === 1 && conds.filter((c) => c === 'Envenenado').length === 1, JSON.stringify(conds));
+    const otra = await perdedor.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: suya.id, tipo: suya.tipo }, p_cambios: [] });
+    comprobar('reenviar la misma acción no la guarda dos veces', !!(otra.data as { ya?: boolean } | null)?.ya, JSON.stringify(otra.data ?? otra.error));
+
+    // ── Permisos en el servidor (saltándose la pantalla y el reductor) ──
+    const v = (c: Cliente, k: string) => c.filas.get(k)?.v ?? 1;
+    const malas: [string, () => PromiseLike<{ error: { code?: string; message?: string } | null }>][] = [
+      ['un jugador no cambia los ajustes de la campaña', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'edicion' }, p_cambios: [{ t: 'party', id: 'ajustes', v: v(jug, 'party:ajustes'), set: { nombre: 'Robada' } }] })],
+      ['un jugador no toca la ficha de otro con una acción que no es de combate', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'guardar-habilidad' }, p_cambios: [{ t: 'personajes', id: pj1.id, v: v(jug, `personajes:${pj1.id}`), set: { nombre: 'Robado' } }] })],
+      ['un jugador no coge un objeto de otro personaje sin pedirlo', () => {
+        const ajeno = jug.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj1.id)!;
+        return jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'mover-objeto' }, p_cambios: [{ t: 'objetos', id: ajeno.id, v: v(jug, `objetos:${ajeno.id}`), set: { propietario: { tipo: 'personaje', id: pj2.id } } }] });
+      }],
+      ['un jugador no borra el registro', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'vaciar-registro' }, p_cambios: [...dm.filas.values()].filter((x) => x.f.t === 'registro').map((x) => ({ t: 'registro', id: x.f.id, v: x.v, borrar: true })) })],
+      ['un jugador no cambia una criatura limitada', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'editar-criatura' }, p_cambios: [{ t: 'bestiario', id: 'c-gnoll', v: v(jug, 'bestiario:c-gnoll'), set: { nombre: 'X' } }] })],
+      ['quien no ha dicho quién es no cambia nada', () => fuera.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'cambiar-pv' }, p_cambios: [{ t: 'personajes', id: pj1.id, v: v(fuera, `personajes:${pj1.id}`), set: { pvActual: 1 } }] })],
+    ];
+    for (const [nombre, f] of malas) {
+      const { error } = await f();
+      comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
+    }
+    // Pero sí puede crear su propio personaje para entrar
+    const nuevo = { ...pj1, id: 'pj-nuevo-prueba', nombre: 'Recién llegada' };
+    const crea = await fuera.hacer(codigo, { tipo: 'cambiar-ficha', personajeId: nuevo.id, nuevo, propio: true });
+    comprobar('quien entra sin rol sí puede crear su propio personaje', crea.ok, JSON.stringify(crea));
+    await fuera.sb.rpc('elegir_rol', { p_id: codigo, p_rol: 'espectador' });
+    const esp = await fuera.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'anotar' }, p_cambios: [{ t: 'registro', id: 'r-esp', v: null, set: { id: 'r-esp', fecha: 1, autor: 'x', tipo: 'mensaje', texto: 'hola' } }] });
+    comprobar('un espectador no escribe', esp.error?.code === '42501', esp.error?.message ?? 'lo dejó');
+    // Lo que sí puede un jugador: escribir, mover lo suyo al alijo
+    const msg = await jug.hacer(codigo, { tipo: 'anotar', entrada: { id: crypto.randomUUID(), fecha: Date.now(), autor: pj2.nombre, quien: pj2.id, tipo: 'mensaje', texto: 'hola, mesa' } });
+    comprobar('un jugador escribe en el registro', msg.ok, JSON.stringify(msg));
+    const mio = jug.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.dentroDe && !o.contenedor)!;
+    const mov = await jug.hacer(codigo, { tipo: 'mover-objeto', objetoId: mio.id, destino: { propietario: { tipo: 'alijo' } } });
+    comprobar('un jugador deja lo suyo en el alijo', mov.ok, JSON.stringify(mov));
+
+    // Una campaña en tablas no se guarda entera por el camino viejo, pero un navegador viejo aún la puede abrir
+    const vieja = await dm.sb.rpc('guardar_party', { p_id: codigo, p_version: dm.version, p_estado: estado });
+    comprobar('guardar la campaña entera en tablas pide recargar', vieja.error?.code === 'P0001', vieja.error?.message ?? 'lo dejó');
+    const leida = await jug.sb.rpc('leer_party', { p_id: codigo });
+    comprobar('un navegador viejo aún puede leerla (montada desde las tablas)', !leida.error && (leida.data as unknown[])?.length === 1, leida.error?.message);
+  } finally {
+    const b = await dm.sb.rpc('borrar_party', { p_id: codigo });
+    comprobar('el DM borra la campaña de prueba (y sus filas con ella)', !b.error && b.data === true, b.error?.message);
+    console.log(`\nBorrar los usuarios de prueba: delete from auth.users where id in ('${dm.usuario}', '${jug.usuario}', '${fuera.usuario}');`);
+  }
+  console.log(fallos ? `\n${fallos} comprobaciones fallan` : '\nTodo bien');
+  process.exitCode = fallos ? 1 : 0;
+}
+
+void main();

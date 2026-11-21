@@ -17,6 +17,7 @@ import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/ha
 import { formulaPlana } from '../domain/lanzamiento';
 import { lineasChat, MENSAJE_MAX, parsearComando, respuestas, type LineaChat } from '../domain/registro';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
+import { anotarEfimero, REPETIR_ESCRIBIENDO_MS, textoEscribiendo, type Escribiendo } from '../domain/presencia';
 import { identidadDe, soloMirar } from '../domain/roles';
 import type { Caracteristica, EfectoAtaque, EntradaRegistro, Estado, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -123,6 +124,7 @@ export function PanelChat() {
           {chat.pestana !== 'habilidades' ? (
             <>
               <ListaLineas lineas={lineas} todas={todas} yo={yo} soloChat={soloChat} />
+              <AvisoEscribiendo />
               <BarraEscribir soloChat={soloChat} />
             </>
           ) : (
@@ -641,10 +643,42 @@ const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace
  * La barra del registro: un dado con un clic, una fórmula con su motivo («2d6+3 Fuego») o un mensaje, para toda la
  * mesa o privado. Lo que no son dados se manda como mensaje, sin tener que elegir nada antes.
  */
+/** «Nerys está escribiendo…»: lo que llega por el canal efímero (A1.6) y caduca solo a los pocos segundos. */
+function AvisoEscribiendo() {
+  const { sync } = useCofre();
+  const [lista, setLista] = useState<Escribiendo[]>([]);
+  const [ahora, setAhora] = useState(() => Date.now());
+  const { escucharEfimero } = sync;
+  useEffect(() => escucharEfimero((e) => setLista((l) => anotarEfimero(l, e, Date.now()))), [escucharEfimero]);
+  useEffect(() => {
+    if (!lista.length) return;
+    const t = setInterval(() => {
+      const n = Date.now();
+      setAhora(n);
+      setLista((l) => (l.some((x) => x.hasta <= n) ? l.filter((x) => x.hasta > n) : l));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [lista.length]);
+  return <div className="chat-escribiendo" aria-live="polite">{textoEscribiendo(lista, ahora)}</div>;
+}
+
 function BarraEscribir({ soloChat }: { soloChat: boolean }) {
-  const { estado, actor, rol, tirarYAnotar, escribir } = useCofre();
+  const { estado, actor, rol, tirarYAnotar, escribir, sync } = useCofre();
   const avisar = useAvisar();
   const [texto, setTexto] = useState('');
+  // Avisa a los demás de que se está escribiendo (no si el mensaje es privado: eso ya diría demasiado)
+  const avisado = useRef(0);
+  const cambiarTexto = (t: string) => {
+    setTexto(t);
+    const quien = rol?.tipo === 'jugador' ? rol.personajeId : QUIEN_DM;
+    if (!t.trim()) {
+      if (avisado.current) { sync.efimero({ tipo: 'dejo-de-escribir', quien }); avisado.current = 0; }
+      return;
+    }
+    if (paraValido || Date.now() - avisado.current < REPETIR_ESCRIBIENDO_MS) return;
+    avisado.current = Date.now();
+    sync.efimero({ tipo: 'escribiendo', quien, nombre: firma });
+  };
   const [oculta, setOculta] = useState(false);
   const [para, setPara] = useState('');
   const pj = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
@@ -681,7 +715,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
       if (c.a && !destino) { avisar(`No hay nadie llamado ${c.a} en la party`, true); return; }
       escribir({ tipo: 'mensaje', texto: c.texto, ...(c.emote ? { emote: true } : {}), ...(destino ? { para: destino } : {}) });
     }
-    setTexto('');
+    cambiarTexto('');
   };
 
   return (
@@ -706,7 +740,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
       <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
         <input
-          value={texto} maxLength={MENSAJE_MAX} disabled={mirando} onChange={(e) => setTexto(e.target.value)} aria-label={soloChat ? 'Mensaje' : 'Mensaje o tirada'}
+          value={texto} maxLength={MENSAJE_MAX} disabled={mirando} onChange={(e) => cambiarTexto(e.target.value)} aria-label={soloChat ? 'Mensaje' : 'Mensaje o tirada'}
           placeholder={mirando ? 'Modo espectador: solo puedes leer' : soloChat ? 'Escribe un mensaje…' : 'Un mensaje o 1d20+5 Percepción (vt1d20 = ventaja)'}
           title="Comandos: /r 1d20 tirar · /ro tirada oculta · /w Nombre texto privado · /me acción · vt1d20+5 con ventaja · dt1d20+5 con desventaja"
         />

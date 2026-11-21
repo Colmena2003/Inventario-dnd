@@ -1,0 +1,60 @@
+// Los otros dos canales de la mesa (docs/vtt/ANALISIS.md, A1.6), además del persistente (las tablas):
+//   · presencia: quién está conectado ahora, con qué rol y personaje y, cuando haya tablero, en qué escena;
+//   · efímero: avisos que no se guardan y caducan solos: «está escribiendo…» y, con el tablero, arrastres, punteros
+//     y la regla de medir.
+// Aquí están los datos y las reglas para enseñarlos; los lleva store/mesa.ts por un canal de Supabase Realtime.
+
+/** Un navegador conectado a la campaña. */
+export interface Presente {
+  /** Usuario anónimo (con cuentas) o un id de esta pestaña. */
+  usuario: string;
+  /** Con qué nombre firma: su personaje, «DM» o el del espectador. */
+  nombre: string;
+  rol: 'dm' | 'jugador' | 'espectador' | null;
+  personajeId?: string;
+  /** La escena del tablero que tiene abierta (B1); null mientras no hay tablero. */
+  escena: string | null;
+  /** Desde cuándo está conectado (ms). */
+  desde: number;
+}
+
+/** Lo que viaja por el canal efímero. Nada de esto se guarda. */
+export type Efimero =
+  | { tipo: 'escribiendo'; quien: string; nombre: string }
+  | { tipo: 'dejo-de-escribir'; quien: string };
+
+/** Cuánto dura un «está escribiendo» sin un aviso nuevo, y cada cuánto se repite el aviso mientras se escribe. */
+export const ESCRIBIENDO_MS = 4000;
+export const REPETIR_ESCRIBIENDO_MS = 2000;
+
+/** Quién escribe ahora: los avisos que no han caducado, sin quien mira (yo). */
+export interface Escribiendo { quien: string; nombre: string; hasta: number }
+
+export function anotarEfimero(lista: Escribiendo[], e: Efimero, ahora: number): Escribiendo[] {
+  const sin = lista.filter((x) => x.quien !== e.quien && x.hasta > ahora);
+  return e.tipo === 'escribiendo' ? [...sin, { quien: e.quien, nombre: e.nombre, hasta: ahora + ESCRIBIENDO_MS }] : sin;
+}
+
+/** «Nerys está escribiendo…», «Nerys y Brom están escribiendo…», «Varios están escribiendo…». */
+export function textoEscribiendo(lista: Escribiendo[], ahora: number): string {
+  const nombres = [...new Set(lista.filter((x) => x.hasta > ahora).map((x) => x.nombre))];
+  if (!nombres.length) return '';
+  if (nombres.length === 1) return `${nombres[0]} está escribiendo…`;
+  if (nombres.length === 2) return `${nombres[0]} y ${nombres[1]} están escribiendo…`;
+  return 'Varios están escribiendo…';
+}
+
+/** Lo que llega de Realtime (varias entradas por usuario si tiene dos pestañas): uno por usuario, el más antiguo. */
+export function presentesDe(estado: Record<string, unknown[]>): Presente[] {
+  const porUsuario = new Map<string, Presente>();
+  for (const lista of Object.values(estado)) {
+    for (const x of lista) {
+      const p = x as Partial<Presente>;
+      if (typeof p.usuario !== 'string' || typeof p.nombre !== 'string') continue;
+      const ya = porUsuario.get(p.usuario);
+      const este: Presente = { usuario: p.usuario, nombre: p.nombre, rol: p.rol ?? null, escena: p.escena ?? null, desde: p.desde ?? 0, ...(p.personajeId ? { personajeId: p.personajeId } : {}) };
+      if (!ya || este.desde < ya.desde) porUsuario.set(p.usuario, este);
+    }
+  }
+  return [...porUsuario.values()].sort((a, b) => a.desde - b.desde);
+}

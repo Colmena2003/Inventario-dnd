@@ -6,6 +6,7 @@ import {
   ACTITUDES, conocido, criaturaVacia, fichaDeBotin, habilidadOculta, habilidadVacia, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio,
 } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
+import { criaturaPara, NIVELES } from '../domain/acceso';
 import { puedeVerOculto } from '../domain/contenedores';
 import { cumpleEdicion, edicionDe, type FiltroEdicion } from '../domain/ediciones';
 import { CLASE_RAREZA, conSigno, modificador } from '../domain/reglas';
@@ -31,7 +32,8 @@ const textoActitud = (a: Actitud) => ACTITUDES.find((x) => x.id === a)!.texto;
 const subtitulo = (c: Datos) => [c.tamano, c.tipo, c.alineamiento].filter(Boolean).join(' · ') || 'Tipo y tamaño sin descubrir';
 
 export function Bestiario({ busqueda }: { busqueda: string }) {
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
+  const esDm = rol?.tipo === 'dm';
   const [filtro, setFiltro] = useState<Actitud | null>(null);
   const [orden, setOrden] = useState<Orden>('recientes');
   const [ver, setVer] = useState<string | null>(null);
@@ -39,7 +41,8 @@ export function Bestiario({ busqueda }: { busqueda: string }) {
   // Propone la edición de la partida; las criaturas sin edición salen siempre
   const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));
 
-  const todas = estado.bestiario ?? [];
+  // Cada uno ve lo que el DM deja ver de cada criatura (acceso.ts): con tablas ya lo filtra el servidor; sin él, aquí
+  const todas = (estado.bestiario ?? []).map((c) => criaturaPara(c, esDm)).filter((c): c is Criatura => !!c);
   const q = busqueda.trim().toLocaleLowerCase('es');
   const visibles = todas
     .filter((c) => !filtro || c.actitud === filtro)
@@ -144,7 +147,8 @@ const DETALLES: [keyof Criatura, string][] = [
 ];
 
 function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () => void; onEditar: () => void }) {
-  const { estado, registrarEncuentro, guardarCriatura, prepararImagen } = useCofre();
+  const { estado, rol, registrarEncuentro, guardarCriatura, prepararImagen } = useCofre();
+  const esDm = rol?.tipo === 'dm';
   const detalle = useDetalle();
   const avisar = useAvisar();
   const fichero = useRef<HTMLInputElement>(null);
@@ -282,10 +286,20 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
                 {c.notas && <p>{c.notas}</p>}
               </section>
             )}
+            {esDm && c.notasDm && (
+              <section className="cr-notas">
+                <h3 className="est-sec">Notas del DM</h3>
+                <p>{c.notasDm}</p>
+              </section>
+            )}
           </div>
           <footer className="vo-pie">
-            <span className="vo-dueno">{c.creadaPor ? <>Apuntada por <b>{c.creadaPor}</b></> : null}</span>
-            <button type="button" className="btn pri" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>
+            <span className="vo-dueno">
+              {c.creadaPor ? <>Apuntada por <b>{c.creadaPor}</b></> : null}
+              {esDm && c.acceso && c.acceso !== 'observador' && <> · {NIVELES.find((n) => n.id === c.acceso)?.texto}</>}
+            </span>
+            {/* Una criatura «solo de vista» la completa el DM: la party no tiene sus datos */}
+            {(esDm || (c.acceso ?? 'observador') === 'observador') && <button type="button" className="btn pri" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>}
           </footer>
         </div>
       </section>
@@ -298,7 +312,7 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
 function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
   inicial?: Criatura; onCerrar: () => void; onGuardada: (id: string) => void; onEliminada: () => void;
 }) {
-  const { estado, actor, guardarCriatura, eliminarCriatura, prepararImagen } = useCofre();
+  const { estado, actor, rol, guardarCriatura, eliminarCriatura, prepararImagen } = useCofre();
   const avisar = useAvisar();
   const [c, setC] = useState<Datos>(() => (inicial ? structuredClone(inicial) : criaturaVacia()));
   const [error, setError] = useState<string | null>(null);
@@ -430,6 +444,22 @@ function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
                 <textarea rows={3} value={c.notas ?? ''} onChange={(e) => cambiar({ notas: e.target.value })} />
               </Campo>
             </Seccion>
+            {rol?.tipo === 'dm' && (
+              <Seccion titulo="Solo para el DM">
+                <div className="campo" style={{ gridColumn: 'span 8' }}>
+                  <span className="k">Qué ve la party</span>
+                  <div className="chips" role="radiogroup" aria-label="Qué ve la party">
+                    {NIVELES.map((n) => {
+                      const on = (c.acceso ?? 'observador') === n.id;
+                      return <button key={n.id} type="button" role="radio" aria-checked={on} title={n.texto} className={`chip ${on ? 'on' : ''}`} onClick={() => cambiar({ acceso: n.id })}>{n.nombre}</button>;
+                    })}
+                  </div>
+                </div>
+                <Campo label="Notas del DM (la party no las ve)" ancho={8}>
+                  <textarea rows={3} value={c.notasDm ?? ''} onChange={(e) => cambiar({ notasDm: e.target.value || undefined })} />
+                </Campo>
+              </Seccion>
+            )}
             <button type="submit" hidden />
           </form>
           <aside className="ed-previa" aria-label="Imagen">

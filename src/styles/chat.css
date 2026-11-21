@@ -252,3 +252,6 @@
 .chat-para { display: flex; align-items: center; gap: 6px; font: 12px var(--f-datos); color: var(--texto-3); }
 .chat-para select { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--t-e3d9c4); font: 13px var(--f-datos); }
 .chat-para.privado select { border-color: var(--oro); border-style: dashed; color: var(--oro-claro); }
+
+/* «Nerys está escribiendo…» (canal efímero, A1.6): una línea discreta sobre la barra, sin saltos al aparecer */
+.chat-escribiendo { min-height: 16px; padding: 2px 4px 0; font: italic 12px var(--f-texto, inherit); color: var(--texto-3); letter-spacing: .02em; }

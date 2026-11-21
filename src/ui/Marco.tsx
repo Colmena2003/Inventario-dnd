@@ -51,6 +51,14 @@ const TEXTO_CONEXION = {
   local: 'Solo en este navegador', conectando: 'Conectando…', sincronizado: 'Sincronizado', guardando: 'Guardando…', 'sin-conexion': 'Sin conexión',
 } as const;
 
+/** El estado de la conexión y, si hay cambios sin enviar, que están a salvo en este navegador. */
+function textoConexion(sync: { conexion: keyof typeof TEXTO_CONEXION; porEnviar: number }) {
+  const n = sync.porEnviar;
+  if (!n || sync.conexion === 'local') return TEXTO_CONEXION[sync.conexion];
+  const cambios = n === 1 ? '1 cambio guardado' : `${n} cambios guardados`;
+  return `${TEXTO_CONEXION[sync.conexion]} · ${cambios} en este navegador; se enviarán aunque recargues la página`;
+}
+
 export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQuien }: {
   activa: Pestana;
   onPestana: (p: Pestana) => void;
@@ -92,7 +100,7 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
           </button>
         )}
         <ChipIdentidad onCambiar={onQuien} />
-        <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={TEXTO_CONEXION[sync.conexion]} aria-label={`Party compartida: ${TEXTO_CONEXION[sync.conexion]}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
+        <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={textoConexion(sync)} aria-label={`Party compartida: ${textoConexion(sync)}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
           <span className="sync-punto" aria-hidden="true" />
           {sync.codigo ?? 'Local'}
         </button>

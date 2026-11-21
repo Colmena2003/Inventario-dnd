@@ -1,0 +1,513 @@
+// Cambios con nombre (docs/vtt/ANALISIS.md, A1.4). Cada cosa que alguien hace en la mesa es una acción: un objeto de
+// datos con su tipo, lo que hace falta para repetirla y quién la hace. Se puede guardar en el navegador, mandar al
+// servidor y repetir sobre otro estado (si otro jugador guardó antes) con el mismo resultado:
+//   · los dados ya van tirados dentro de la acción (los planes de preparar/aplicar: uso.ts, descanso.ts, lanzamiento.ts…);
+//   · los ids nuevos salen del id de la acción (conIdsDe), así que repetirla crea los mismos objetos y rasgos;
+//   · lo que depende del compendio (crear con el asistente, subir de nivel, añadir una ficha) se calcula al hacerlo y
+//     la acción lleva el resultado (`cambiar-ficha`), no el catálogo entero.
+// `aplicarAccion` es el reductor: comprueba el permiso (`motivoAccion`) sobre el estado al que se aplica y llama a
+// las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
+
+import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
+import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
+import { aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, recibirDano, type PlanMuerte } from './automatizacion';
+import { cambiarEstiloDados, QUIEN_DM, type EstiloDados, type Tirada } from './dados';
+import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
+import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
+import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
+import { aplicarDescanso, gastarDadoGolpe, type PlanDescanso } from './descanso';
+import { cambiarCondiciones } from './condiciones';
+import type { Edicion } from './ediciones';
+import { cambiarHerramientas, usa, type SeleccionHerramientas } from './herramientas';
+import {
+  cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, repararContenedores, vaciarBolsa, type QueHacerContenido,
+} from './contenedores';
+import { borrarHabilidad, colocarHabilidad, guardarHabilidad, usarHabilidad } from './habilidades';
+import { cancelarPeticion, pedirObjeto, resolverPeticion } from './peticiones';
+import { sumarTirada, sumarUso } from './records';
+import { motivoSinPermiso, type Rol } from './roles';
+import { anotar, vaciarRegistro } from './registro';
+import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, validarObjeto } from './objetos';
+import { cambiarPv, eliminarPersonaje, fijarPvTemporales, guardarPersonaje, validarPersonaje } from './personajes';
+import {
+  alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
+} from './reglas';
+import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } from './monedas';
+import { aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
+import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
+import { cambiarDatosCampana, type DatosCampana } from './campanas';
+import type { Criatura, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario } from './tipos';
+
+/** Quién hace la acción: su rol en la mesa, el nombre con el que firma y, con cuentas, su usuario. */
+export interface Quien {
+  rol: Rol | null;
+  /** Nombre con el que firma: el del personaje, «DM» o el del espectador. */
+  actor: string;
+  /** Usuario anónimo de Supabase, si hay cuentas (el servidor no se fía de él: mira su sesión). */
+  usuario?: string;
+}
+
+/** Datos de un personaje que cambian: `null` quita el campo. */
+export type CamposPersonaje = { [K in keyof Personaje]?: Personaje[K] | null };
+
+/** Lo que cada acción lleva para poder repetirse. */
+export type CuerpoAccion =
+  // ── Inventario ──
+  | { tipo: 'mover-objeto'; objetoId: string; destino: Destino; cantidad?: number; desde?: Propietario }
+  | { tipo: 'sintonizar'; objetoId: string; sustituir?: string }
+  | { tipo: 'crear-objeto'; objeto: Objeto }
+  | { tipo: 'editar-objeto'; objeto: Objeto }
+  | { tipo: 'eliminar-objeto'; objetoId: string; contenido?: QueHacerContenido }
+  | { tipo: 'vaciar-bolsa'; bolsaId: string }
+  | { tipo: 'bolsa-privada'; bolsaId: string; para: string | null }
+  | { tipo: 'ocultar-ficha'; fichaId: string; objetoId?: string; para: string | null }
+  | { tipo: 'cantidad'; objetoId: string; cantidad: number }
+  | { tipo: 'ordenar'; propietario: Propietario; orden: OrdenInventario; dentroDe?: string }
+  | { tipo: 'usar-objeto'; plan: PlanUso; nombre: string; entrada?: EntradaRegistro; tirada?: Tirada }
+  | { tipo: 'comer'; personajeId: string; objetoId: string }
+  | { tipo: 'saciedad'; ids: string[]; delta: number }
+  | { tipo: 'recuperar-ficha'; fichaId: string; propietario: Propietario; cantidad: number }
+  | { tipo: 'olvidar-ficha'; fichaId: string }
+  | { tipo: 'imagen-ficha'; fichaId: string; url?: string }
+  // ── Peticiones ──
+  | { tipo: 'pedir-objeto'; peticion: { id: string; objetoId: string; destino: Destino; cantidad: number; solicitante: string; autor: string } }
+  | { tipo: 'resolver-peticion'; peticionId: string; aceptar: boolean }
+  | { tipo: 'cancelar-peticion'; peticionId: string }
+  // ── Monedas ──
+  | { tipo: 'monedas'; cambios: Cambio[]; descripcion: string }
+  // ── Ficha ──
+  | { tipo: 'cambiar-ficha'; personajeId: string; nuevo?: Personaje; campos?: CamposPersonaje; objetos?: Objeto[]; ajustarUsos?: boolean; propio?: boolean }
+  | { tipo: 'eliminar-personaje'; personajeId: string }
+  | { tipo: 'imagen-personaje'; personajeId: string; url: string }
+  | { tipo: 'condiciones'; personajeId: string; anadir?: string[]; quitar?: string[] }
+  | { tipo: 'agotamiento'; personajeId: string; nivel: number }
+  | { tipo: 'estilo-dados'; personajeId: string; estilo: EstiloDados }
+  | { tipo: 'guardar-habilidad'; personajeId: string; habilidad: HabilidadPj }
+  | { tipo: 'borrar-habilidad'; personajeId: string; habilidadId: string }
+  | { tipo: 'colocar-habilidad'; personajeId: string; habilidadId: string; destinoId: string; lado: 'antes' | 'despues' }
+  | { tipo: 'usar-habilidad'; personajeId: string; habilidadId: string; delta: number }
+  | { tipo: 'gastar-conjuro'; personajeId: string; habilidadId: string; con: { nivel: number; pacto?: boolean; ritual?: boolean } }
+  | { tipo: 'preparar-conjuro'; personajeId: string; habilidadId: string; si: boolean }
+  | { tipo: 'espacio'; personajeId: string; nivel: number; delta: 1 | -1 }
+  | { tipo: 'dado-golpe'; personajeId: string; caras: number; delta: 1 | -1 }
+  // ── Combate y vida ──
+  | { tipo: 'cambiar-pv'; personajeId: string; delta: number }
+  | { tipo: 'pv-temporales'; personajeId: string; n: number }
+  | { tipo: 'aplicar-efecto'; ids: string[]; efecto: PlantillaEfecto & { id: string } }
+  | { tipo: 'editar-efecto'; personajeId: string; efectoId: string; cambios: PlantillaEfecto }
+  | { tipo: 'quitar-efecto'; personajeId: string; efectoId: string }
+  | { tipo: 'terminar-concentracion'; personajeId: string }
+  | { tipo: 'pasar-tiempo'; segundos: number }
+  | { tipo: 'descansar'; plan: PlanDescanso; tiradas?: { tirada: Tirada; entrada: EntradaRegistro }[] }
+  | { tipo: 'usar-rasgo'; plan: PlanRasgo; entrada: EntradaRegistro }
+  | { tipo: 'lanzar-hechizo'; plan: PlanLanzamiento; entrada?: EntradaRegistro }
+  | { tipo: 'dano-conjuro'; entradaId: string; personajeId?: string; entradas: EntradaRegistro[]; plan: PlanDano }
+  | { tipo: 'salvacion-muerte'; plan: PlanMuerte }
+  | { tipo: 'marcar-muerte'; personajeId: string; cambio: { exitos?: number; fallos?: number } }
+  // ── Registro y récords ──
+  | { tipo: 'anotar'; entrada: EntradaRegistro }
+  // `regla`: la tira la app por una regla (la salvación de concentración del herido), no quien pulsa
+  | { tipo: 'anotar-tirada'; entrada: EntradaRegistro; tirada: Tirada; objeto?: string; rasgo?: string; regla?: boolean }
+  | { tipo: 'confirmar-impacto'; entrada: EntradaRegistro; atacante?: string }
+  | { tipo: 'vaciar-registro' }
+  | { tipo: 'reiniciar-records'; de?: string }
+  // ── Bestiario ──
+  | { tipo: 'crear-criatura'; datos: Omit<Criatura, 'id' | 'creada' | 'actualizada'> }
+  | { tipo: 'editar-criatura'; criaturaId: string; datos: Omit<Criatura, 'id' | 'creada' | 'actualizada'> }
+  | { tipo: 'eliminar-criatura'; criaturaId: string }
+  | { tipo: 'encuentro'; criaturaId: string; abatida: boolean }
+  // ── Campaña (solo el DM) ──
+  | { tipo: 'edicion'; edicion: Edicion }
+  | { tipo: 'monedas-campana'; activas: ClaveMoneda[] }
+  | { tipo: 'datos-campana'; datos: DatosCampana }
+  | { tipo: 'portada'; url?: string }
+  | { tipo: 'herramientas'; seleccion: SeleccionHerramientas };
+
+export type TipoAccion = CuerpoAccion['tipo'];
+
+/** Una acción con nombre: lo que hace, quién y cuándo. Solo datos: se puede guardar como JSON. */
+export type Accion = CuerpoAccion & { id: string; fecha: number; quien: Quien };
+
+/** Una acción que ya no vale. `permiso`: no la deja hacer el rol de quien la hizo (no es un choque con otro jugador). */
+export class ErrorAccion extends Error {
+  constructor(motivo: string, readonly permiso = false) {
+    super(motivo);
+    this.name = 'ErrorAccion';
+  }
+}
+
+/** Crea una acción con id y fecha. */
+export function accion(cuerpo: CuerpoAccion, quien: Quien, ahora = Date.now()): Accion {
+  return { ...cuerpo, id: crypto.randomUUID(), fecha: ahora, quien } as Accion;
+}
+
+// ── Permisos ──────────────────────────────────────────────────
+
+export const ESPECTADOR = 'Modo espectador: solo puedes mirar';
+export const SIN_ROL = 'Elige quién eres para poder cambiar cosas';
+
+/** Lo que solo hace el DM, con el motivo para los demás. */
+const SOLO_DM: Partial<Record<TipoAccion, string>> = {
+  edicion: 'Solo el DM cambia las reglas de la partida',
+  'monedas-campana': 'Solo el DM decide qué monedas hay en la campaña',
+  'datos-campana': 'Solo el DM cambia los datos de la campaña',
+  portada: 'Solo el DM cambia la portada de la campaña',
+  herramientas: 'Solo el DM elige las herramientas de la campaña',
+  'vaciar-registro': 'Solo el DM vacía el registro de toda la party',
+};
+
+const objeto = (e: Estado, id: string) => e.objetos.find((o) => o.id === id);
+const personaje = (e: Estado, id: string) => e.personajes.find((p) => p.id === id);
+const esDm = (rol: Rol | null) => rol?.tipo === 'dm';
+
+/** Tirar o confirmar por alguien: por su personaje (o cualquiera, el DM); como DM, solo el DM. */
+function motivoPorQuien(e: Estado, rol: Rol | null, quien: string | undefined, soloDm: string): string | null {
+  if (quien === QUIEN_DM || !quien) return esDm(rol) ? null : soloDm;
+  return motivoSinPermiso(e, rol, { personajeId: quien });
+}
+
+/**
+ * Por qué quien hace la acción no puede hacerla sobre este estado (null si puede). Es la misma regla para la pantalla
+ * (que la pregunta antes de mandar nada) y para el reductor (que la vuelve a mirar al repetirla sobre el estado nuevo).
+ */
+export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): string | null {
+  const { rol } = a.quien;
+  // Quien entra en la campaña puede crear su propio personaje aunque aún no haya dicho quién es
+  if (a.tipo === 'cambiar-ficha' && a.nuevo && a.propio) return null;
+  if (!rol) return SIN_ROL;
+  if (rol.tipo === 'espectador') return ESPECTADOR;
+  const soloDm = SOLO_DM[a.tipo];
+  if (soloDm) return esDm(rol) ? null : soloDm;
+  const pj = (personajeId: string) => motivoSinPermiso(e, rol, { personajeId });
+  const obj = (id: string) => { const o = objeto(e, id); return o ? motivoSinPermiso(e, rol, { objeto: o }) : null; };
+  switch (a.tipo) {
+    case 'mover-objeto': case 'sintonizar': case 'cantidad': case 'eliminar-objeto':
+      return obj(a.objetoId);
+    case 'vaciar-bolsa': case 'bolsa-privada':
+      return obj(a.bolsaId);
+    case 'editar-objeto':
+      return obj(a.objeto.id);
+    case 'ocultar-ficha':
+      return a.objetoId ? obj(a.objetoId) : null;
+    case 'usar-objeto':
+      return obj(a.plan.objetoId);
+    case 'comer':
+      return pj(a.personajeId) ?? obj(a.objetoId);
+    case 'ordenar':
+      return a.propietario.tipo === 'personaje' ? pj(a.propietario.id) : null;
+    case 'pedir-objeto':
+      return rol.tipo === 'jugador' ? null : 'Solo un jugador pide objetos';
+    case 'resolver-peticion': {
+      const p = (e.peticiones ?? []).find((x) => x.id === a.peticionId);
+      return p ? pj(p.dueno) : null;
+    }
+    case 'monedas': {
+      // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje
+      const quita = a.cambios.find((c) => c.bolsa !== 'tesoro' && Object.values(c.delta).some((n) => n < 0));
+      return quita && quita.bolsa !== 'tesoro' ? pj(quita.bolsa.personajeId) : null;
+    }
+    case 'cambiar-ficha':
+      // Crear un personaje (para otro jugador o para uno mismo) lo puede cualquiera que juegue
+      return a.nuevo ? null : pj(a.personajeId);
+    case 'eliminar-personaje': case 'imagen-personaje': case 'condiciones': case 'agotamiento': case 'estilo-dados':
+    case 'guardar-habilidad': case 'borrar-habilidad': case 'colocar-habilidad': case 'usar-habilidad': case 'gastar-conjuro':
+    case 'preparar-conjuro': case 'espacio': case 'dado-golpe': case 'marcar-muerte':
+      return pj(a.personajeId);
+    case 'salvacion-muerte':
+      return pj(a.plan.personajeId);
+    case 'usar-rasgo':
+      return pj(a.plan.personajeId);
+    case 'lanzar-hechizo':
+      // Basta con poder manejar a quien lanza: el conjuro sí cambia a sus objetivos, aunque sean de otro jugador
+      return pj(a.plan.lanzadorId);
+    case 'dano-conjuro':
+      return a.personajeId ? pj(a.personajeId) : null;
+    case 'descansar':
+      // Cada uno gasta solo los dados de golpe de los personajes que maneja
+      return a.plan.curas.map((c) => pj(c.personajeId)).find(Boolean) ?? null;
+    case 'anotar-tirada':
+      return a.regla ? null : motivoPorQuien(e, rol, a.tirada.quien, 'Solo el DM tira como DM');
+    case 'confirmar-impacto':
+      return motivoPorQuien(e, rol, a.atacante, 'Solo el DM decide este ataque');
+    case 'reiniciar-records':
+      if (!a.de || a.de === QUIEN_DM) return esDm(rol) ? null : a.de ? 'Solo el DM limpia sus récords' : 'Solo el DM limpia los récords de toda la party';
+      return pj(a.de);
+    default:
+      // El resto lo puede cualquiera que juegue: daño y curación, efectos, el tiempo, el chat, el bestiario…
+      return null;
+  }
+}
+
+// ── Reductor ──────────────────────────────────────────────────
+
+/** Para los resultados de las reglas que devuelven { ok, estado } o { ok: false, motivo }. */
+function resultado(r: { ok: true; estado: Estado } | { ok: false; motivo: string }): Estado {
+  if (!r.ok) throw new ErrorAccion(r.motivo);
+  return r.estado;
+}
+
+/** Junta los cambios de una ficha: los campos a `null` se quitan. */
+export function conCampos(p: Personaje, campos: CamposPersonaje): Personaje {
+  const r: Record<string, unknown> = { ...p };
+  for (const [k, v] of Object.entries(campos)) {
+    if (k === 'id') continue;
+    if (v === null || v === undefined) delete r[k];
+    else r[k] = v;
+  }
+  return r as unknown as Personaje;
+}
+
+/** Los campos que cambian de una ficha a otra (lo que guarda el editor: no pisa lo que otro haya cambiado mientras). */
+export function camposCambiados(antes: Personaje, despues: Personaje): CamposPersonaje {
+  const r: Record<string, unknown> = {};
+  const a0 = antes as unknown as Record<string, unknown>;
+  const d0 = despues as unknown as Record<string, unknown>;
+  for (const k of new Set([...Object.keys(a0), ...Object.keys(d0)])) {
+    if (k === 'id') continue;
+    if (JSON.stringify(a0[k]) !== JSON.stringify(d0[k])) r[k] = d0[k] === undefined ? null : d0[k];
+  }
+  return r as CamposPersonaje;
+}
+
+type CambioFicha = Extract<CuerpoAccion, { tipo: 'cambiar-ficha' }>;
+
+/**
+ * Lo que una regla que depende del compendio le ha hecho a un personaje (crearlo, subirlo de nivel, añadirle una ficha):
+ * sus campos cambiados (o el personaje entero, si es nuevo) y los objetos nuevos. Es lo que lleva `cambiar-ficha`.
+ */
+export function fichaCambiada(antes: Estado, despues: Estado, personajeId: string): Pick<CambioFicha, 'nuevo' | 'campos' | 'objetos'> {
+  const a = personaje(antes, personajeId);
+  const d = personaje(despues, personajeId);
+  if (!d) throw new ErrorAccion('Ese personaje ya no existe');
+  const ya = new Set(antes.objetos.map((o) => o.id));
+  const objetos = despues.objetos.filter((o) => !ya.has(o.id));
+  return { ...(a ? { campos: camposCambiados(a, d) } : { nuevo: d }), ...(objetos.length ? { objetos } : {}) };
+}
+
+/** Aplica la acción sin las comprobaciones comunes. */
+function reducir(e: Estado, a: Accion): Estado {
+  const actor = a.quien.actor;
+  switch (a.tipo) {
+    case 'mover-objeto': {
+      // Si otro jugador ya lo ha movido, el movimiento se descarta: no se le quita a quien lo cogió
+      if (a.desde && JSON.stringify(objeto(e, a.objetoId)?.propietario) !== JSON.stringify(a.desde)) throw new ErrorAccion('Otro jugador lo ha movido antes');
+      return moverObjeto(e, a.objetoId, a.destino, actor, a.cantidad);
+    }
+    case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));
+    case 'crear-objeto': case 'editar-objeto': {
+      const motivo = validarObjeto(e, a.objeto);
+      if (motivo) throw new ErrorAccion(motivo);
+      const antes = objeto(e, a.objeto.id);
+      if (a.tipo === 'crear-objeto' && antes) return e; // ya creado (la acción repetida)
+      if (a.tipo === 'editar-objeto') {
+        if (!antes) throw new ErrorAccion('El objeto ya no existe');
+        // Cualquiera puede maldecir lo suyo; levantar la maldición de algo ya equipado (atrapado) es cosa del DM
+        if (!a.objeto.maldito && atrapado(antes) && !esDm(a.quien.rol)) throw new ErrorAccion('Solo el DM puede levantar la maldición de un objeto equipado', true);
+      }
+      const r = a.tipo === 'crear-objeto' ? crearObjeto(e, a.objeto, actor, a.objeto.id) : editarObjeto(e, a.objeto, actor);
+      const conFicha = registrarEnBiblioteca(r, a.objeto.id);
+      // Marcarlo oculto o visible en el editor cambia su ficha de la biblioteca
+      const cambiaOculto = a.tipo === 'crear-objeto' ? !!a.objeto.ocultoPara : (antes?.ocultoPara ?? null) !== (a.objeto.ocultoPara ?? null);
+      const fichaId = objeto(conFicha, a.objeto.id)?.fichaId;
+      return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, a.objeto.ocultoPara ?? null) : conFicha;
+    }
+    case 'eliminar-objeto': {
+      const o = objeto(e, a.objetoId);
+      if (atrapado(o)) throw new ErrorAccion(motivoMaldito(o!));
+      return eliminarObjeto(e, a.objetoId, a.contenido);
+    }
+    case 'vaciar-bolsa': {
+      const b = objeto(e, a.bolsaId);
+      if (!b) throw new ErrorAccion('Esa bolsa ya no existe');
+      if (!puedeVerContenido(e, actor, b)) throw new ErrorAccion(`Es privada: solo ${nombreReservado(e, b.privadaPara)} puede vaciarla`, true);
+      return vaciarBolsa(e, a.bolsaId, actor);
+    }
+    case 'bolsa-privada': {
+      const b = objeto(e, a.bolsaId);
+      if (!b?.contenedor) throw new ErrorAccion('Esa bolsa ya no existe');
+      if (!puedeVerContenido(e, actor, b)) throw new ErrorAccion(`Solo ${nombreReservado(e, b.privadaPara)} puede cambiar su privacidad`, true);
+      return cambiarPrivada(e, a.bolsaId, a.para);
+    }
+    case 'ocultar-ficha': {
+      const f = (e.biblioteca ?? []).find((x) => x.id === a.fichaId);
+      if (!f) throw new ErrorAccion('Ese objeto no está en la biblioteca');
+      if (!puedeVerOculto(e, actor, f.ocultaPara)) throw new ErrorAccion(`Solo ${nombreReservado(e, f.ocultaPara)} puede volver a mostrarlo`, true);
+      return cambiarOcultaFicha(e, a.fichaId, a.para);
+    }
+    case 'cantidad': return cambiarCantidad(e, a.objetoId, a.cantidad);
+    case 'ordenar': return ordenarInventario(e, a.propietario, a.orden, a.dentroDe);
+    case 'usar-objeto': {
+      const x = aplicarUso(e, a.plan);
+      if (!a.tirada || !a.entrada) return { ...x, records: sumarUso(x.records, a.plan.personajeId, 'objeto', a.nombre) };
+      const y = anotar(x, a.entrada);
+      return { ...y, records: sumarTirada(y.records, a.tirada, { objeto: a.nombre }) };
+    }
+    case 'comer': {
+      const nombre = objeto(e, a.objetoId)?.nombre ?? '';
+      const r = resultado(comer(e, a.personajeId, a.objetoId, usa(e, 'hambre')));
+      return { ...r, records: sumarUso(r.records, a.personajeId, 'objeto', nombre) };
+    }
+    case 'saciedad': return cambiarSaciedad(e, a.ids, a.delta);
+    case 'recuperar-ficha': return resultado(recuperarFicha(e, a.fichaId, a.propietario, a.cantidad, actor));
+    case 'olvidar-ficha': return resultado(olvidarFicha(e, a.fichaId));
+    case 'imagen-ficha': return cambiarImagenFicha(e, a.fichaId, a.url);
+    case 'pedir-objeto': return pedirObjeto(e, a.peticion);
+    case 'resolver-peticion': return resolverPeticion(e, a.peticionId, a.aceptar, actor);
+    case 'cancelar-peticion': return cancelarPeticion(e, a.peticionId);
+    case 'monedas': return resultado(aplicarMonedas(e, a.cambios, actor, a.descripcion));
+    case 'cambiar-ficha': {
+      let r = e;
+      if (a.nuevo) {
+        if (personaje(e, a.nuevo.id)) return e; // ya creado (la acción repetida)
+        const motivo = validarPersonaje(e, a.nuevo);
+        if (motivo) throw new ErrorAccion(motivo);
+        r = guardarPersonaje(e, a.nuevo, true);
+      } else if (a.campos) {
+        const p = personaje(e, a.personajeId);
+        if (!p) throw new ErrorAccion('Ese personaje ya no existe');
+        const nuevo = conCampos(p, a.campos);
+        const motivo = validarPersonaje(e, nuevo);
+        if (motivo) throw new ErrorAccion(motivo);
+        r = guardarPersonaje(e, nuevo, false);
+        // Al subir de nivel, las reservas que dependen de él (Imposición de manos…) se ponen al día
+        if (a.ajustarUsos) r = ajustarUsosPorNivel(r, p.id);
+      }
+      if (a.objetos?.length) {
+        const ya = new Set(r.objetos.map((o) => o.id));
+        r = repararContenedores({ ...r, objetos: [...r.objetos, ...a.objetos.filter((o) => !ya.has(o.id))] });
+      }
+      return r;
+    }
+    case 'eliminar-personaje': return eliminarPersonaje(e, a.personajeId);
+    case 'imagen-personaje': return { ...e, personajes: e.personajes.map((p) => (p.id === a.personajeId ? { ...p, imagenUrl: a.url } : p)) };
+    case 'condiciones': {
+      // Añadir y quitar (no la lista entera): dos que marcan a la vez condiciones distintas conservan las dos
+      const p = personaje(e, a.personajeId);
+      if (!p) throw new ErrorAccion('Ese personaje ya no existe');
+      const clave = (c: string) => c.trim().toLocaleLowerCase('es');
+      const fuera = new Set((a.quitar ?? []).map(clave));
+      const lista = [...p.condiciones.filter((c) => !fuera.has(clave(c))), ...(a.anadir ?? [])];
+      return cambiarCondiciones(e, a.personajeId, { condiciones: lista });
+    }
+    case 'agotamiento': return cambiarCondiciones(e, a.personajeId, { agotamiento: a.nivel });
+    case 'estilo-dados': return cambiarEstiloDados(e, a.personajeId, a.estilo);
+    case 'guardar-habilidad': return guardarHabilidad(e, a.personajeId, a.habilidad);
+    case 'borrar-habilidad': return borrarHabilidad(e, a.personajeId, a.habilidadId);
+    case 'colocar-habilidad': return colocarHabilidad(e, a.personajeId, a.habilidadId, a.destinoId, a.lado);
+    case 'usar-habilidad': return usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
+    case 'gastar-conjuro': return lanzarConjuro(e, a.personajeId, a.habilidadId, a.con);
+    case 'preparar-conjuro': return prepararConjuro(e, a.personajeId, a.habilidadId, a.si);
+    case 'espacio': return a.nivel === 0 ? gastarPacto(e, a.personajeId, a.delta) : gastarEspacio(e, a.personajeId, a.nivel, a.delta);
+    case 'dado-golpe': return gastarDadoGolpe(e, a.personajeId, a.caras, a.delta);
+    case 'cambiar-pv':
+      if (!personaje(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
+      return a.delta < 0 ? recibirDano(e, a.personajeId, -a.delta) : cambiarPv(e, a.personajeId, a.delta).estado;
+    case 'pv-temporales': return fijarPvTemporales(e, a.personajeId, a.n);
+    case 'aplicar-efecto': return aplicarEfecto(e, a.ids, a.efecto);
+    case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, a.cambios);
+    case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
+    case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
+    case 'pasar-tiempo': return pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado;
+    case 'descansar':
+      return (a.tiradas ?? []).reduce(
+        (x, { tirada, entrada }) => ({ ...anotar(x, entrada), records: sumarTirada(x.records, tirada, { rasgo: 'Dados de golpe' }) }),
+        aplicarDescanso(e, a.plan),
+      );
+    case 'usar-rasgo': {
+      const { plan } = a;
+      const x = anotar(aplicarRasgo(e, plan), a.entrada);
+      const usos = sumarUso(x.records, plan.personajeId, 'rasgo', plan.nombre);
+      return { ...x, records: plan.tirada ? sumarTirada(usos, plan.tirada, { rasgo: plan.nombre }) : usos };
+    }
+    case 'lanzar-hechizo': {
+      const { plan } = a;
+      const x = aplicarLanzamiento(e, plan);
+      const conTarjeta = a.entrada ? anotar(x, a.entrada) : x;
+      const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
+      return { ...conTarjeta, records };
+    }
+    case 'dano-conjuro': {
+      const r = aplicarDanoConjuro(e, a.entradaId, a.entradas, a.plan);
+      return r === e ? e : { ...r, records: a.plan.tiradas.reduce((rec, { tirada }) => sumarTirada(rec, tirada, {}), r.records) };
+    }
+    case 'salvacion-muerte': return aplicarSalvacionMuerte(e, a.plan);
+    case 'marcar-muerte': return fijarSalvacionesMuerte(e, a.personajeId, a.cambio);
+    case 'anotar': {
+      const x = anotar(e, a.entrada);
+      // Enseñar un rasgo cuenta como usarlo en los récords
+      return a.entrada.tipo === 'habilidad' ? { ...x, records: sumarUso(x.records, a.entrada.quien, 'rasgo', a.entrada.habilidad.nombre) } : x;
+    }
+    case 'anotar-tirada': {
+      // Si ya estaba (el mismo efecto tirado desde otra pantalla, o la acción repetida), ni se anota ni suma otra vez
+      const x = anotarEfecto(e, a.entrada);
+      return x === e ? e : { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
+    }
+    case 'confirmar-impacto': return confirmarImpacto(e, a.entrada);
+    case 'vaciar-registro': return vaciarRegistro(e);
+    case 'reiniciar-records': {
+      if (!a.de) return { ...e, records: {} };
+      const { [a.de]: _fuera, ...resto } = e.records ?? {};
+      return { ...e, records: resto };
+    }
+    // La que apunta un jugador está a la vista y sin notas del DM
+    case 'crear-criatura': return resultado(crearCriatura(e, esDm(a.quien.rol) ? a.datos : { ...a.datos, acceso: undefined, notasDm: undefined }, actor, a.fecha));
+    case 'editar-criatura': {
+      // Lo que solo decide el DM (qué ve la party, sus notas) no lo cambia ni lo borra un jugador al editarla
+      const antes = (e.bestiario ?? []).find((c) => c.id === a.criaturaId);
+      if (!esDm(a.quien.rol) && antes && (antes.acceso ?? 'observador') !== 'observador') throw new ErrorAccion('Esa criatura solo la cambia el DM', true);
+      const datos = esDm(a.quien.rol) ? a.datos : { ...a.datos, acceso: antes?.acceso, notasDm: antes?.notasDm };
+      return resultado(editarCriatura(e, a.criaturaId, datos));
+    }
+    case 'eliminar-criatura': return eliminarCriatura(e, a.criaturaId);
+    case 'encuentro': return registrarEncuentro(e, a.criaturaId, a.abatida);
+    case 'edicion': return cambiarEdicionYUsos(e, a.edicion);
+    case 'monedas-campana': return resultado(cambiarMonedasCampana(e, a.activas, actor));
+    case 'datos-campana': return cambiarDatosCampana(e, a.datos);
+    case 'portada': return { ...e, party: { ...e.party, imagenUrl: a.url } };
+    case 'herramientas': return cambiarHerramientas(e, a.seleccion);
+  }
+}
+
+/**
+ * Ejecuta `f` con `Date.now()` parado en la hora de la acción: las reglas apuntan cuándo se creó o cambió algo con
+ * `Date.now()`, y repetir la acción no debe cambiar esas horas. Solo dura lo que `f` (que no espera a nada).
+ */
+function conHoraDe<T>(fecha: number, f: () => T): T {
+  const real = Date.now;
+  Date.now = () => fecha;
+  try { return f(); } finally { Date.now = real; }
+}
+
+/**
+ * El reductor: aplica la acción al estado. Comprueba antes el permiso de quien la hace y, después de cada cambio,
+ * la biblioteca apunta los objetos nuevos, ninguna bolsa queda dentro de otra y caer a 0 PV o levantarse tiene sus
+ * consecuencias, venga de donde venga. Lanza ErrorAccion si ya no vale (el estado no se toca).
+ */
+export function aplicarAccion(e: Estado, a: Accion): Estado {
+  const motivo = motivoAccion(e, a);
+  if (motivo) throw new ErrorAccion(motivo, true);
+  try {
+    // Todo dentro de conIdsDe y con la hora de la acción: también las fichas de biblioteca que se crean al ponerla al
+    // día. Así repetirla sobre el mismo estado da exactamente el mismo resultado
+    return conHoraDe(a.fecha, () => conIdsDe(a.id, () => {
+      const despues = reducir(e, a);
+      if (despues === e) return e;
+      return sincronizarBiblioteca(repararContenedores(reaccionarPv(e, despues)));
+    }));
+  } catch (err) {
+    if (err instanceof ErrorAccion) throw err;
+    throw new ErrorAccion((err as Error)?.message || 'La acción ya no vale');
+  }
+}
+
+/** Aplica la acción; si ya no vale, deja el estado como estaba. */
+export function probarAccion(e: Estado, a: Accion): Estado {
+  try { return aplicarAccion(e, a); } catch { return e; }
+}
+
+/** Una acción leída de fuera (la cola del navegador): tiene la forma mínima para pasar por el reductor. */
+export function esAccion(x: unknown): x is Accion {
+  const a = x as Partial<Accion> | null;
+  return !!a && typeof a === 'object' && typeof a.tipo === 'string' && typeof a.id === 'string' && typeof a.fecha === 'number'
+    && !!a.quien && typeof a.quien === 'object' && typeof a.quien.actor === 'string';
+}

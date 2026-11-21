@@ -90,10 +90,9 @@ function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; p
     try {
       // Una imagen nueva se sube ahora, una sola vez: si se cancelaba antes, no quedaba nada en el almacenamiento
       const imagenUrl = p.imagenUrl ? await publicarImagen(p.imagenUrl) : undefined;
-      // Los rasgos que se hayan tocado desde la ficha mientras tanto no se pisan con la copia del editor
-      const vivo = editando ? estado.personajes.find((x) => x.id === p.id) : undefined;
-      const quedaVivo = vivo && JSON.stringify(inicial?.habilidades) !== JSON.stringify(vivo.habilidades) && JSON.stringify(inicial?.habilidades) === JSON.stringify(p.habilidades);
-      const motivo = guardarPersonaje({ ...p, imagenUrl, ...(quedaVivo ? { habilidades: vivo.habilidades } : {}) }, !editando, { propio });
+      // Solo se guardan los campos que se han tocado en el editor (comparados con la ficha al abrirlo): los PV que
+      // quitó el DM o los rasgos gastados desde la ficha mientras tanto no se pisan con la copia del editor
+      const motivo = guardarPersonaje({ ...p, imagenUrl }, !editando, { propio, ...(inicial ? { original: inicial } : {}) });
       if (motivo) { setError(motivo); return; }
       onAviso(editando ? `${p.nombre.trim()}: ficha guardada` : `${p.nombre.trim()} se une a la party`);
       onCerrar(!editando);

@@ -1,0 +1,200 @@
+// Área de combate y vida: PV, efectos, tiempo, descansos, rasgos con receta, conjuros y salvaciones de muerte. Todo
+// sigue el patrón preparar/aplicar: los dados se tiran al preparar, la mesa 3D los enseña y, cuando se paran, se manda
+// la acción con el plan ya tirado (repetirla da lo mismo).
+
+import { useMemo } from 'react';
+import { tiradaDeValor } from '../../domain/ataques';
+import { cdConcentracion, prepararSalvacionMuerte } from '../../domain/automatizacion';
+import { crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
+import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
+import { edicionDe } from '../../domain/ediciones';
+import { usa } from '../../domain/herramientas';
+import { hoja } from '../../domain/hoja';
+import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, type EleccionLanzamiento } from '../../domain/lanzamiento';
+import { cambiarPv } from '../../domain/personajes';
+import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
+import { crearEntrada } from '../../domain/registro';
+import { nuevoId, primerNombre } from '../../domain/reglas';
+import type { DanoPendiente, EntradaRegistro, Personaje, PlantillaEfecto } from '../../domain/tipos';
+import { concentracionDe, pasarTiempo } from '../../domain/uso';
+import { esperarTirada } from '../../dados/espera';
+import { avisarPermiso, type Base, type ExtraTirada } from '../base';
+import type { AreaRegistro } from './registro';
+
+export type ResultadoDescanso = Pick<PlanDescanso, 'hechos' | 'bloqueados' | 'textos' | 'terminados'> & { tras?: Promise<void> };
+
+type Fallo = { ok: false; motivo: string };
+
+export interface AreaCombate {
+  /** Daño (negativo) o curación (positivo); devuelve los PV (y los temporales) antes y después. */
+  cambiarPv: (personajeId: string, delta: number) => { antes: number; despues: number; tempAntes: number; temp: number } | null;
+  /** Pone los PV temporales de un personaje; 0 los quita. Devuelve si se ha podido. */
+  fijarPvTemporales: (personajeId: string, n: number) => boolean;
+  aplicarEfecto: (ids: string[], efecto: PlantillaEfecto) => void;
+  editarEfecto: (personajeId: string, efectoId: string, cambios: PlantillaEfecto) => void;
+  quitarEfecto: (personajeId: string, efectoId: string) => void;
+  /** Pasa el tiempo de juego para toda la party; devuelve los efectos que se acaban. */
+  pasarTiempo: (segundos: number) => string[];
+  /**
+   * Descanso (descanso.ts): PV y dados de golpe, hambre, cargas y usos, espacios de conjuro, agotamiento y fin de
+   * los efectos que acaban. En uno corto, cada personaje gasta los dados de golpe de `gastos` (solo los suyos):
+   * salen en la mesa 3D y el descanso se aplica cuando se paran (`tras`).
+   */
+  descansar: (ids: string[], tipo: Descanso, gastos?: Record<string, GastoDados>) => ResultadoDescanso;
+  /** Lanza un conjuro: gasta el espacio, tira los dados y aplica lo que hace. `tras` acaba cuando se ha tirado todo. */
+  lanzarHechizo: (eleccion: EleccionLanzamiento) => { ok: true; texto: string; tras: Promise<void> } | Fallo;
+  /** Tira el daño pendiente de la tarjeta de un conjuro; se anota dentro de ella. */
+  tirarDanoConjuro: (entradaId: string, personajeId: string | undefined, d: DanoPendiente) => Promise<void>;
+  /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
+  usarRasgo: (eleccion: EleccionRasgo) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
+  /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
+  tirarSalvacionMuerte: (personajeId: string) => Promise<string | null>;
+  marcarSalvacionesMuerte: (personajeId: string, cambio: { exitos?: number; fallos?: number }) => void;
+}
+
+const ESPECTADOR = 'Modo espectador: solo puedes mirar';
+
+export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
+  const { lanzarDados, anotarTirada, tirarYAnotar } = reg;
+  return useMemo<AreaCombate>(() => {
+    const { estado } = b;
+    const mirando = () => (b.rol ? ESPECTADOR : 'Elige quién eres para poder cambiar cosas');
+
+    /**
+     * Salvación de concentración al recibir daño. La tira la app, también si el daño lo apunta otro: no es una
+     * acción de quien pulsa, sino una regla. Si la falla, el conjuro acaba en todos sus objetivos.
+     */
+    const salvarConcentracion = (p: Personaje, conjuro: string, dano: number) => {
+      const cd = cdConcentracion(dano, edicionDe(estado));
+      const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(hoja(estado, p).salvaciones.con, `Concentración en ${conjuro} · salvación de CON`) });
+      const falla = total(t) < cd;
+      void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
+        .then(() => { if (falla) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });
+    };
+
+    const pv = (personajeId: string, delta: number) => {
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      if (!p) return null;
+      // Sin esto, un espectador veía «recibe 5 de daño» de un golpe que no se había aplicado
+      if (b.hacer({ tipo: 'cambiar-pv', personajeId, delta }, { avisar: true })) return null;
+      const r = cambiarPv(estado, personajeId, delta);
+      // A 0 PV la concentración ya se ha perdido (reaccionarPv)
+      if (delta < 0 && r.despues > 0 && usa(estado, 'automatizacion')) {
+        const conjuro = concentracionDe(estado, personajeId);
+        if (conjuro) salvarConcentracion(p, conjuro, -delta);
+      }
+      return { antes: r.antes, despues: r.despues, tempAntes: r.tempAntes, temp: r.temp };
+    };
+
+    const pvTemp = (personajeId: string, n: number) => !b.hacer({ tipo: 'pv-temporales', personajeId, n }, { avisar: true });
+
+    // El id se decide una vez, para que repetir la acción dé siempre lo mismo
+    const efecto = (ids: string[], ef: PlantillaEfecto) => { b.hacer({ tipo: 'aplicar-efecto', ids, efecto: { ...ef, id: nuevoId('ef') } }, { avisar: true }); };
+    const editarEf = (personajeId: string, efectoId: string, cambios: PlantillaEfecto) => { b.hacer({ tipo: 'editar-efecto', personajeId, efectoId, cambios }, { avisar: true }); };
+    const quitar = (personajeId: string, efectoId: string) => { b.hacer({ tipo: 'quitar-efecto', personajeId, efectoId }, { avisar: true }); };
+
+    const tiempo = (segundos: number) => {
+      if (b.hacer({ tipo: 'pasar-tiempo', segundos }, { avisar: true })) return [];
+      return pasarTiempo(estado, estado.personajes.map((p) => p.id), segundos).terminados;
+    };
+
+    const descansar = (ids: string[], tipo: Descanso, gastos: Record<string, GastoDados> = {}): ResultadoDescanso => {
+      if (b.mirar) { avisarPermiso(mirando()); return { hechos: [], bloqueados: [], textos: [], terminados: [] }; }
+      // Cada uno gasta solo los dados de golpe de los personajes que maneja
+      const propios = Object.fromEntries(Object.entries(gastos).filter(([id]) => !b.sinPermiso({ personajeId: id })));
+      const plan = prepararDescanso(estado, ids, tipo, propios);
+      const resumen = { hechos: plan.hechos, bloqueados: plan.bloqueados, textos: plan.textos, terminados: plan.terminados };
+      if (!plan.curas.length) { b.hacer({ tipo: 'descansar', plan }, { avisar: true }); return resumen; }
+      // Los dados de golpe ya están tirados en el plan: la mesa los enseña y, al pararse, se aplica todo
+      const tiradas = plan.curas.map((c) => {
+        const p = estado.personajes.find((x) => x.id === c.personajeId)!;
+        const t: Tirada = {
+          id: crypto.randomUUID(), fecha: Date.now(), quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p),
+          dados: c.dados, modificador: c.modificador, motivo: 'Dados de golpe · descanso corto',
+        };
+        lanzarDados(t);
+        return { tirada: t, entrada: crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, nota: `Recupera ${c.cura} PV` }) };
+      });
+      const tras = Promise.all(tiradas.map(({ tirada }) => esperarTirada(tirada.id))).then(() => { b.hacer({ tipo: 'descansar', plan, tiradas }, { avisar: true }); });
+      return { ...resumen, tras };
+    };
+
+    const usarRasgo = (el: EleccionRasgo) => {
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: el.personajeId });
+      if (sin) return { ok: false as const, motivo: sin };
+      const p = estado.personajes.find((x) => x.id === el.personajeId);
+      if (!p) return { ok: false as const, motivo: 'Ese personaje ya no está' };
+      const r = prepararRasgo(estado, el, bonosDeHoja(hoja(estado, p)));
+      if (!r.ok) return r;
+      const { plan } = r;
+      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta });
+      if (!plan.tirada) {
+        const m = b.hacer({ tipo: 'usar-rasgo', plan, entrada });
+        return m ? { ok: false as const, motivo: m } : { ok: true as const, texto: plan.texto };
+      }
+      // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
+      lanzarDados(plan.tirada);
+      const tras = esperarTirada(plan.tirada.id).then(() => { b.hacer({ tipo: 'usar-rasgo', plan, entrada }, { avisar: true }); });
+      return { ok: true as const, texto: plan.texto, tras };
+    };
+
+    const tirarSalvacionMuerte = async (personajeId: string) => {
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
+      if (sin) return sin;
+      const r = prepararSalvacionMuerte(estado, personajeId);
+      if (!r.ok) return r.motivo;
+      await anotarTirada(r.plan.tirada, { nota: r.plan.nota });
+      return b.hacer({ tipo: 'salvacion-muerte', plan: r.plan });
+    };
+
+    const marcarSalvacionesMuerte = (personajeId: string, cambio: { exitos?: number; fallos?: number }) => {
+      b.hacer({ tipo: 'marcar-muerte', personajeId, cambio }, { avisar: true });
+    };
+
+    const lanzarHechizo = (el: EleccionLanzamiento) => {
+      // Basta con poder manejar a quien lanza: el conjuro sí cambia a sus objetivos, aunque sean de otro jugador
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: el.lanzadorId });
+      if (sin) return { ok: false as const, motivo: sin };
+      const r = prepararLanzamiento(estado, el);
+      if (!r.ok) return r;
+      const { plan } = r;
+      const p = estado.personajes.find((x) => x.id === plan.lanzadorId)!;
+      const autor = primerNombre(p.nombre);
+      const entrada = plan.tarjeta ? crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }) : undefined;
+      const aplicar = () => { b.hacer({ tipo: 'lanzar-hechizo', plan, ...(entrada ? { entrada } : {}) }, { avisar: true }); };
+      // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
+      plan.dados.forEach(lanzarDados);
+      const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
+      const tras = hecho.then(async () => {
+        for (const a of plan.ataques) {
+          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}) };
+          await tirarYAnotar(a.tirada, extra);
+        }
+        // Con ataque y salvación, la salvación sale después del ataque
+        if (plan.tarjetaTras) {
+          const trasAtaque: EntradaRegistro = crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjetaTras });
+          b.hacer({ tipo: 'anotar', entrada: trasAtaque });
+        }
+      });
+      return { ok: true as const, texto: plan.texto, tras };
+    };
+
+    const tirarDanoConjuro = async (entradaId: string, personajeId: string | undefined, d: DanoPendiente) => {
+      const m = b.mirar ? mirando() : b.sinPermiso(personajeId ? { personajeId } : {});
+      if (m) { avisarPermiso(m); return; }
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      const plan = prepararDanoConjuro(estado, { quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p) }, d);
+      const entradas = plan.tiradas.map(({ tirada }, i) => crearEntrada({
+        autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, respondeA: entradaId, ...(i === plan.tiradas.length - 1 && plan.nota ? { nota: plan.nota } : {}),
+      }));
+      plan.tiradas.forEach(({ tirada }) => lanzarDados(tirada));
+      await Promise.all(plan.tiradas.map(({ tirada }) => esperarTirada(tirada.id)));
+      b.hacer({ tipo: 'dano-conjuro', entradaId, ...(personajeId ? { personajeId } : {}), entradas, plan }, { avisar: true });
+    };
+
+    return {
+      cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
+      lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+    };
+  }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
+}

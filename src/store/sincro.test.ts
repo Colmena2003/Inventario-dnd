@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Accion } from '../domain/acciones';
 import type { Estado } from '../domain/tipos';
 
 /** Una tabla `parties` de mentira: guarda solo si la versión coincide, como la de verdad. */
@@ -81,7 +82,42 @@ interface CanalFalso {
 }
 
 const suma = (n: number) => (e: Estado) => ({ ...e, n: (e as unknown as { n: number }).n + n }) as unknown as Estado;
+
+/**
+ * En estas pruebas la Sala no usa el reductor de verdad (acciones.ts tiene los suyos): cada acción de prueba lleva la
+ * función que aplica, y una que lanza un error se trata como una acción que ya no vale.
+ */
+type Prueba = { id: string; tipo: 'prueba'; fecha: number; quien: { rol: null; actor: string } };
+let siguienteId = 0;
+const funciones = new Map<string, (e: Estado) => Estado>();
+const op = (f: (e: Estado) => Estado) => {
+  const id = `p${siguienteId++}`;
+  funciones.set(id, f);
+  return { id, tipo: 'prueba', fecha: 0, quien: { rol: null, actor: '' } } as unknown as Accion;
+};
+function reductorFalso() {
+  class ErrorAccion extends Error { constructor(m: string, readonly permiso = false) { super(m); } }
+  const f = (a: Prueba) => funciones.get(a.id) ?? (() => { throw new Error('acción desconocida'); });
+  const aplicarAccion = (e: Estado, a: Prueba) => {
+    try { return f(a)(e); } catch (err) { throw new ErrorAccion((err as Error).message, (err as Error).message.startsWith('permiso')); }
+  };
+  return {
+    ErrorAccion, aplicarAccion,
+    probarAccion: (e: Estado, a: Prueba) => { try { return f(a)(e); } catch { return e; } },
+    // Lo que se guarda en el navegador pierde la función: al leerlo, la prueba la recupera por su id
+    esAccion: (x: unknown) => !!x && typeof x === 'object',
+  };
+}
 const n = (e: Estado) => (e as unknown as { n: number }).n;
+
+/** localStorage de mentira (en las pruebas no hay navegador). */
+const almacenLocal = (() => {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k),
+    clear: () => m.clear(), claves: () => [...m.keys()],
+  };
+})();
 
 describe('Sala', () => {
   let t: ReturnType<typeof tablaFalsa>;
@@ -93,6 +129,9 @@ describe('Sala', () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://falso.test');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'clave');
     vi.doMock('@supabase/supabase-js', () => ({ createClient: (...a: unknown[]) => { t.clientes.push(a); return t.cliente; } }));
+    vi.doMock('../domain/acciones', reductorFalso);
+    vi.stubGlobal('localStorage', almacenLocal);
+    almacenLocal.clear();
     vi.stubGlobal('document', { addEventListener: () => {}, removeEventListener: () => {}, visibilityState: 'visible' });
     vi.stubGlobal('window', { addEventListener: (k: string, f: () => void) => { escuchadores[k] = f; }, removeEventListener: () => {} });
   });
@@ -106,7 +145,7 @@ describe('Sala', () => {
 
   it('junta en un guardado lo que se pulsa mientras otro está en camino', async () => {
     const s = await abrir();
-    for (let i = 0; i < 10; i++) s.aplicar(suma(1));
+    for (let i = 0; i < 10; i++) s.aplicar(op(suma(1)));
     await esperarQue(() => n(t.fila.estado) === 10);
     expect(n(t.fila.estado)).toBe(10);
     expect(t.guardados.length).toBeLessThanOrEqual(2);
@@ -116,21 +155,57 @@ describe('Sala', () => {
   it('un cambio que ya no vale se descarta sin perder los demás', async () => {
     const descartes: boolean[] = [];
     const s = await abrir((_e, _c, d) => { if (d) descartes.push(true); });
-    s.aplicar(suma(1));
-    s.aplicar(() => { throw new Error('ya no vale'); });
-    s.aplicar(suma(2));
+    s.aplicar(op(suma(1)));
+    s.aplicar(op(() => { throw new Error('ya no vale'); }));
+    s.aplicar(op(suma(2)));
     await esperarQue(() => n(t.fila.estado) === 3);
     expect(n(t.fila.estado)).toBe(3);
     expect(descartes.length).toBe(1);
     s.cerrar();
   });
 
+  it('una acción sin permiso se descarta diciendo por qué', async () => {
+    const motivos: (true | string)[] = [];
+    const s = await abrir((_e, _c, d) => { if (d) motivos.push(d); });
+    s.aplicar(op(suma(1)));
+    s.aplicar(op(() => { throw new Error('permiso: solo el DM'); }));
+    await esperarQue(() => n(t.fila.estado) === 1 && !s.porEnviar);
+    expect(motivos).toEqual(['permiso: solo el DM']);
+    s.cerrar();
+  });
+
+  it('las acciones pendientes se guardan en el navegador y se envían al volver a abrir la campaña', async () => {
+    t.fallar(true);
+    const s = await abrir().catch(() => null);
+    // Sin red ni siquiera se abre: se abre con red y se corta después
+    expect(s).toBeNull();
+    t.fallar(false);
+    const s1 = await abrir();
+    t.fallar(true);
+    s1.aplicar(op(suma(4)));
+    s1.aplicar(op(suma(1)));
+    await esperarQue(() => almacenLocal.claves().includes('cofre:pendientes:ABC'));
+    expect(JSON.parse(almacenLocal.getItem('cofre:pendientes:ABC')!)).toHaveLength(2);
+    // Se cierra la pestaña sin haber podido guardar
+    s1.cerrar();
+    expect(n(t.fila.estado)).toBe(0);
+    // Al volver (con red), la campaña se abre con lo pendiente encima y se guarda
+    t.fallar(false);
+    let visto = -1;
+    const s2 = await abrir((e) => { visto = n(e); });
+    expect(visto).toBe(5);
+    await esperarQue(() => n(t.fila.estado) === 5 && !s2.porEnviar);
+    expect(n(t.fila.estado)).toBe(5);
+    expect(almacenLocal.getItem('cofre:pendientes:ABC')).toBeNull();
+    s2.cerrar();
+  });
+
   it('un cambio que el servidor rechaza se descarta con su motivo, sin reintentar sin fin ni perder los demás', async () => {
     const motivos: (true | string)[] = [];
     const s = await abrir((_e, _c, d) => { if (d) motivos.push(d); });
-    s.aplicar(suma(1));
-    s.aplicar((e) => ({ ...e, malo: true }) as unknown as Estado);
-    s.aplicar(suma(2));
+    s.aplicar(op(suma(1)));
+    s.aplicar(op((e) => ({ ...e, malo: true }) as unknown as Estado));
+    s.aplicar(op(suma(2)));
     await esperarQue(() => n(t.fila.estado) === 3);
     expect(n(t.fila.estado)).toBe(3);
     expect((t.fila.estado as unknown as { malo?: boolean }).malo).toBeUndefined();
@@ -143,7 +218,7 @@ describe('Sala', () => {
     const s = await abrir();
     t.fila.estado = suma(100)(t.fila.estado);
     t.fila.version = 5;
-    s.aplicar(suma(1));
+    s.aplicar(op(suma(1)));
     await esperarQue(() => n(t.fila.estado) === 101);
     expect(n(t.fila.estado)).toBe(101);
     expect(t.fila.version).toBe(6);
@@ -152,7 +227,7 @@ describe('Sala', () => {
 
   it('un cambio que no cambia nada no gasta un guardado', async () => {
     const s = await abrir();
-    s.aplicar((e) => e);
+    s.aplicar(op((e) => e));
     await new Promise((ok) => setTimeout(ok, 5));
     expect(t.guardados).toHaveLength(0);
     expect(t.fila.version).toBe(1);
@@ -162,7 +237,7 @@ describe('Sala', () => {
   it('un cambio sin red sigue pendiente y sale una sola vez al volver', async () => {
     const s = await abrir();
     t.fallar(true);
-    s.aplicar(suma(1));
+    s.aplicar(op(suma(1)));
     await new Promise((ok) => setTimeout(ok, 5));
     expect(t.guardados).toHaveLength(0);
     t.fallar(false);
@@ -178,7 +253,7 @@ describe('Sala', () => {
     it('guardar con conflicto descarga lo nuevo y no pisa (la función devuelve null)', async () => {
       const s = await abrir();
       t.fila.version = 9; // otro guardó antes
-      s.aplicar(suma(1));
+      s.aplicar(op(suma(1)));
       await esperarQue(() => t.fila.version === 10);
       expect(t.fila.version).toBe(10);
       expect(t.guardados).toHaveLength(1);
@@ -237,7 +312,7 @@ describe('Sala', () => {
 
     it('al guardar difunde solo el número de versión, sin el estado', async () => {
       const s = await abrir();
-      s.aplicar(suma(1));
+      s.aplicar(op(suma(1)));
       await esperarQue(() => t.avisos.length === 1);
       expect(t.avisos).toEqual([{ version: 2 }]);
       s.cerrar();
@@ -246,7 +321,7 @@ describe('Sala', () => {
     it('sin canal unido no difunde (no se cae al envío por REST), y el cambio se guarda igual', async () => {
       const s = await abrir();
       t.canales[0].state = 'joining';
-      s.aplicar(suma(1));
+      s.aplicar(op(suma(1)));
       await esperarQue(() => t.guardados.length === 1);
       await pausa();
       expect(t.guardados).toHaveLength(1);
@@ -260,7 +335,7 @@ describe('Sala', () => {
       const b = await abrir((e) => recibido.push(n(e)));
       const antes = descargas();
       const bytesAntes = t.bytesBajados();
-      a.aplicar(suma(7));
+      a.aplicar(op(suma(7)));
       await esperarQue(() => recibido.includes(7));
       await pausa();
       expect(recibido).toContain(7);
@@ -381,7 +456,7 @@ describe('Sala', () => {
 
     it('si todas siguen en uso no baja el estado', async () => {
       const s = await abrir();
-      s.aplicar((e) => ({ ...e, retrato: 'en-uso.webp' }) as unknown as Estado);
+      s.aplicar(op((e) => ({ ...e, retrato: 'en-uso.webp' }) as unknown as Estado));
       await esperarQue(() => t.guardados.length === 1);
       const antes = t.lecturas['estado, version'];
       t.archivos.push({ id: '1', name: 'en-uso.webp', created_at: vieja });

@@ -1,0 +1,176 @@
+// El estado partido en tablas (docs/vtt/ANALISIS.md, A1.5). En el servidor cada campaña ya no es una fila con todo,
+// sino filas sueltas por tipo, cada una con su versión (supabase/08-tablas.sql):
+//   party (ajustes y reglas; tesoro y su historial), personajes, objetos, biblioteca, bestiario, registro, peticiones,
+//   récords y movimientos.
+// Aquí está cómo se reparte el Estado en filas (`repartir`), cómo se vuelve a juntar (`juntar`) y qué filas cambia una
+// acción (`diferencias`): solo esas viajan al servidor, campo a campo. Algunas columnas dicen quién puede leer la fila
+// (acceso.ts): `s`, el personaje para el que es secreta; `para` y `quien` en los mensajes; `acceso` en el bestiario.
+
+import type { Estado, Party } from './tipos';
+import { PETICIONES_MAX } from './peticiones';
+import { REGISTRO_MAX } from './registro';
+import { HISTORIAL_MAX } from './reglas';
+
+export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos';
+
+export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos'];
+
+/** Historiales: se añade y se recortan solos al leerlos; nadie borra una entrada al anotar otra. */
+const HISTORIALES: Partial<Record<NombreTabla, number>> = { registro: REGISTRO_MAX, peticiones: PETICIONES_MAX, movimientos: HISTORIAL_MAX };
+/** Listas con orden propio (el de la pantalla): cada fila guarda su puesto `o`. */
+const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario']);
+
+export interface Fila {
+  t: NombreTabla;
+  id: string;
+  /** Los datos de la fila (un personaje, un objeto…), tal como están en el Estado. */
+  d: Record<string, unknown>;
+  /** Puesto en su lista (solo las que tienen orden). */
+  o?: number | null;
+  /** Secreta para todos menos el jugador de este personaje (bolsa privada, ficha oculta de la biblioteca). */
+  s?: string | null;
+  /** Mensaje privado: a quién va y quién lo escribe. */
+  para?: string | null;
+  quien?: string | null;
+  /** Bestiario: qué ven los jugadores (acceso.ts). */
+  acceso?: string | null;
+}
+
+/** Una fila tal como la tiene un navegador: con la versión que le dio el servidor. */
+export interface FilaGuardada { f: Fila; v: number }
+
+/** Lo que una acción cambia en una fila: crearla (`v` null), cambiar campos sueltos o borrarla. */
+export interface CambioFila {
+  t: NombreTabla;
+  id: string;
+  /** La versión de la fila sobre la que se ha hecho el cambio; null si la fila es nueva. */
+  v: number | null;
+  set?: Record<string, unknown>;
+  unset?: string[];
+  borrar?: true;
+  o?: number | null;
+  s?: string | null;
+  para?: string | null;
+  quien?: string | null;
+  acceso?: string | null;
+}
+
+export const clave = (t: NombreTabla, id: string) => `${t}:${id}`;
+
+/**
+ * Una fila que llega limitada (acceso.ts: una criatura «solo de vista», una ficha oculta de otro) trae solo unos
+ * campos; las reglas cuentan con otros (el nombre de una ficha, las habilidades de una criatura). Se rellenan con
+ * vacíos al recibirla, y así quedan también en lo guardado del navegador: las diferencias no los mandan de vuelta.
+ */
+export function completar(f: Fila): Fila {
+  if (f.t === 'biblioteca' && !('nombre' in f.d)) return { ...f, d: { nombre: '', ...f.d } };
+  if (f.t === 'bestiario' && !('habilidades' in f.d && 'botin' in f.d)) return { ...f, d: { habilidades: [], botin: [], ...f.d } };
+  return f;
+}
+
+/** Sin `undefined` ni prototipos: lo mismo que viaja en JSON. */
+const limpio = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/** Reparte el estado en filas, en el orden de sus listas. */
+export function repartir(e: Estado): Fila[] {
+  const filas: Fila[] = [];
+  const { tesoro, ...ajustes } = e.party;
+  filas.push({ t: 'party', id: 'ajustes', d: limpio({ ...ajustes, version: e.version }) });
+  filas.push({ t: 'party', id: 'tesoro', d: limpio({ tesoro, registroMonedas: e.registroMonedas ?? [] }) });
+  e.personajes.forEach((p, i) => filas.push({ t: 'personajes', id: p.id, d: limpio(p) as never, o: i }));
+  const bolsas = new Map(e.objetos.filter((o) => o.contenedor).map((o) => [o.id, o]));
+  e.objetos.forEach((o, i) => {
+    // Lo de dentro de una bolsa privada es secreto para todos menos su jugador; la bolsa en sí se ve
+    const privada = o.dentroDe ? bolsas.get(o.dentroDe)?.privadaPara : undefined;
+    filas.push({ t: 'objetos', id: o.id, d: limpio(o) as never, o: i, s: privada ?? null });
+  });
+  (e.biblioteca ?? []).forEach((f, i) => filas.push({ t: 'biblioteca', id: f.id, d: limpio(f) as never, o: i, s: f.ocultaPara ?? null }));
+  (e.bestiario ?? []).forEach((c, i) => filas.push({ t: 'bestiario', id: c.id, d: limpio(c) as never, o: i, acceso: c.acceso ?? 'observador' }));
+  for (const r of e.registro ?? []) {
+    filas.push({ t: 'registro', id: r.id, d: limpio(r) as never, para: r.tipo === 'mensaje' ? r.para ?? null : null, quien: r.quien ?? null });
+  }
+  for (const p of e.peticiones ?? []) filas.push({ t: 'peticiones', id: p.id, d: limpio(p) as never });
+  for (const [id, r] of Object.entries(e.records ?? {})) filas.push({ t: 'records', id, d: limpio(r) as never });
+  for (const m of e.movimientos ?? []) filas.push({ t: 'movimientos', id: m.id, d: limpio(m) as never });
+  return filas;
+}
+
+const porFechaDesc = (a: Fila, b: Fila) => ((b.d.fecha as number) ?? 0) - ((a.d.fecha as number) ?? 0) || (a.id < b.id ? -1 : 1);
+const porOrden = (a: Fila, b: Fila) => (a.o ?? 0) - (b.o ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** Vuelve a juntar las filas en un Estado (las listas en su orden; los historiales, los últimos). */
+export function juntar(filas: Iterable<Fila>): Estado {
+  const de = Object.fromEntries(TABLAS.map((t) => [t, [] as Fila[]])) as Record<NombreTabla, Fila[]>;
+  for (const f of filas) de[f.t]?.push(f);
+  const ajustes = de.party.find((f) => f.id === 'ajustes')?.d ?? {};
+  const tesoro = de.party.find((f) => f.id === 'tesoro')?.d ?? {};
+  const { version, ...party } = ajustes as { version?: number } & Record<string, unknown>;
+  const lista = <T>(t: NombreTabla) => [...de[t]].sort(CON_ORDEN.has(t) ? porOrden : porFechaDesc).slice(0, HISTORIALES[t] ?? Infinity).map((f) => f.d as T);
+  return {
+    ...(version != null ? { version } : {}),
+    party: { ...(party as unknown as Omit<Party, 'tesoro'>), tesoro: (tesoro.tesoro ?? { pp: 0, po: 0, pe: 0, pa: 0, pc: 0 }) as Party['tesoro'] },
+    personajes: lista('personajes'),
+    objetos: lista('objetos'),
+    movimientos: lista('movimientos'),
+    registroMonedas: (tesoro.registroMonedas ?? []) as Estado['registroMonedas'],
+    biblioteca: lista('biblioteca'),
+    bestiario: lista('bestiario'),
+    registro: lista('registro'),
+    peticiones: lista('peticiones'),
+    records: Object.fromEntries(de.records.map((f) => [f.id, f.d])) as unknown as Estado['records'],
+  };
+}
+
+const COLUMNAS = ['s', 'para', 'quien', 'acceso'] as const;
+const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Qué filas cambian de `antes` (lo que el navegador tiene, con sus versiones) a `despues` (repartir del estado tras la
+ * acción). Las nuevas van enteras; las que cambian, solo los campos que cambian, así dos jugadores que tocan campos
+ * distintos de la misma fila no se pisan (si chocan las versiones, se repite la acción sobre lo nuevo). Una entrada
+ * que se cae de un historial al anotar otra no se borra: solo al vaciarlo (`borrarHistoriales`).
+ */
+export function diferencias(antes: Map<string, FilaGuardada>, despues: Fila[], o: { borrarHistoriales?: boolean } = {}): CambioFila[] {
+  const cambios: CambioFila[] = [];
+  const vistas = new Set<string>();
+  let siguienteOrden = Math.max(-1, ...[...antes.values()].map((x) => x.f.o ?? -1)) + 1;
+  for (const f of despues) {
+    const k = clave(f.t, f.id);
+    vistas.add(k);
+    const a = antes.get(k);
+    const columnas = Object.fromEntries(COLUMNAS.filter((c) => f[c] !== undefined).map((c) => [c, f[c] ?? null]));
+    if (!a) {
+      cambios.push({ t: f.t, id: f.id, v: null, set: f.d, ...columnas, ...(CON_ORDEN.has(f.t) ? { o: siguienteOrden++ } : {}) });
+      continue;
+    }
+    const set: Record<string, unknown> = {};
+    const unset: string[] = [];
+    for (const c of new Set([...Object.keys(a.f.d), ...Object.keys(f.d)])) {
+      if (!(c in f.d)) unset.push(c);
+      else if (!igual(a.f.d[c], f.d[c])) set[c] = f.d[c];
+    }
+    const colCambia = COLUMNAS.filter((c) => f[c] !== undefined && (a.f[c] ?? null) !== (f[c] ?? null));
+    if (!Object.keys(set).length && !unset.length && !colCambia.length) continue;
+    cambios.push({
+      t: f.t, id: f.id, v: a.v,
+      ...(Object.keys(set).length ? { set } : {}), ...(unset.length ? { unset } : {}),
+      ...Object.fromEntries(colCambia.map((c) => [c, f[c] ?? null])),
+    });
+  }
+  for (const [k, a] of antes) {
+    if (vistas.has(k)) continue;
+    if (HISTORIALES[a.f.t] && !o.borrarHistoriales) continue;
+    cambios.push({ t: a.f.t, id: a.f.id, v: a.v, borrar: true });
+  }
+  return cambios;
+}
+
+/** La fila que queda tras aplicar un cambio (para tenerla al día sin volver a leerla). */
+export function conCambio(a: Fila | undefined, c: CambioFila): Fila | null {
+  if (c.borrar) return null;
+  const d = { ...(a?.d ?? {}), ...(c.set ?? {}) };
+  for (const k of c.unset ?? []) delete d[k];
+  const f: Fila = { ...(a ?? { t: c.t, id: c.id }), d };
+  for (const col of [...COLUMNAS, 'o'] as const) if (c[col] !== undefined) (f as unknown as Record<string, unknown>)[col] = c[col];
+  return f;
+}

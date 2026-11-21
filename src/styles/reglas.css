@@ -82,6 +82,7 @@
 .miembros-campana .mc-quien { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .miembros-campana .mc-quien b { color: var(--texto); font-weight: 600; }
 .miembros-campana .mc-quien small { color: var(--texto-3); font-size: 13px; }
+.miembros-campana .mc-presente { color: var(--oro, #e2c27a); font-weight: 600; }
 .miembros-campana .btn { flex: none; }
 .miembros-campana .aviso-error { color: var(--rojo, #c0645a); }
 .miembros-campana .mc-pjs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }

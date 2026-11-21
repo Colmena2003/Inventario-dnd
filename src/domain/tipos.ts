@@ -592,6 +592,13 @@ export interface Criatura {
   botin: BotinCriatura[];
   lugar?: string;
   notas?: string;
+  /** Notas que solo ve el DM (con cuentas, el servidor no se las manda a los jugadores). */
+  notasDm?: string;
+  /**
+   * Qué ven los jugadores de ella (acceso.ts): `ninguno` (no la ven), `limitado` (nombre, imagen y actitud) u
+   * `observador` (todo lo apuntado). Si falta, `observador`, como antes. El DM la ve siempre entera.
+   */
+  acceso?: 'ninguno' | 'limitado' | 'observador';
   encuentros?: number;
   derrotadas?: number;
   creada: number;

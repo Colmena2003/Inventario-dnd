@@ -127,8 +127,8 @@ export function limpiar(o: Objeto): Objeto {
   return r;
 }
 
-export function crearObjeto(e: Estado, datos: Objeto, actor: string): Estado {
-  const o = limpiar({ ...datos, id: nuevoId('o'), equipadoEn: null, sintonizado: false, creadoPor: actor });
+export function crearObjeto(e: Estado, datos: Objeto, actor: string, id = nuevoId('o')): Estado {
+  const o = limpiar({ ...datos, id, equipadoEn: null, sintonizado: false, creadoPor: actor });
   return repararContenedores({ ...e, objetos: [...e.objetos, o] });
 }
 

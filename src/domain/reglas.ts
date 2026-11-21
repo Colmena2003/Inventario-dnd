@@ -382,7 +382,20 @@ export const apilables = (a: Objeto, b: Objeto) =>
  * Id nuevo: prefijo, hora y una parte aleatoria. La hora deja los ids en orden de creación; la parte aleatoria evita
  * que dos navegadores que crean algo en el mismo milisegundo saquen el mismo (antes era un contador por pestaña).
  */
-export const nuevoId = (prefijo: string) => `${prefijo}-${Date.now().toString(36)}-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
+export const nuevoId = (prefijo: string) => generadorIds?.(prefijo) ?? `${prefijo}-${Date.now().toString(36)}-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
+
+let generadorIds: ((prefijo: string) => string) | null = null;
+
+/**
+ * Ejecuta `f` sacando los ids nuevos de una semilla (el id de una acción, acciones.ts): repetir la misma acción sobre
+ * otro estado crea los mismos ids, como los dados ya tirados dan el mismo resultado.
+ */
+export function conIdsDe<T>(semilla: string, f: () => T): T {
+  const antes = generadorIds;
+  let n = 0;
+  generadorIds = (prefijo) => `${prefijo}-${semilla}-${(n++).toString(36)}`;
+  try { return f(); } finally { generadorIds = antes; }
+}
 
 /** Los historiales (movimientos y monedas) guardan las últimas entradas. */
 export const HISTORIAL_MAX = 200;

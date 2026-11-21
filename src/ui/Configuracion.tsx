@@ -143,7 +143,7 @@ function MiembrosCampana() {
                 {m.esDm ? <Icono d={UI.corona} size={16} /> : <span className="mc-hueco" aria-hidden="true" />}
                 <span className="mc-quien">
                   <b>{quien(m)}{m.soyYo ? ' · tú' : ''}</b>
-                  <small>{m.esDm ? 'Permiso de DM · ' : ''}{hace(m.actualizado)}</small>
+                  <small>{m.esDm ? 'Permiso de DM · ' : ''}{sync.presentes.some((p) => p.usuario === m.usuario) ? <b className="mc-presente">en la mesa ahora</b> : hace(m.actualizado)}</small>
                   {(suyos.length > 0 || esDm) && (
                     <span className="mc-pjs">
                       {suyos.map((id) => (

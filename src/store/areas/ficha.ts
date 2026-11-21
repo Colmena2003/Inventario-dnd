@@ -1,0 +1,178 @@
+// Área de la ficha: crear, editar y borrar personajes, condiciones, rasgos, conjuros preparados y gastados, espacios,
+// dados de golpe y estilo de dados. El editor guarda solo los campos que cambia (A1.9): si el DM le quita PV mientras
+// el jugador tiene la ficha abierta, al guardar no vuelven los PV de antes. Las condiciones se añaden y se quitan una
+// a una, así que dos personas que marcan a la vez condiciones distintas conservan las dos.
+
+import { useMemo } from 'react';
+import { camposCambiados, fichaCambiada, type CamposPersonaje } from '../../domain/acciones';
+import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../../domain/compendio';
+import { crearPersonajeGuiado, type Borrador } from '../../domain/creador';
+import type { EstiloDados } from '../../domain/dados';
+import { subirNivel, type Catalogo, type DecisionesNivel } from '../../domain/progresion';
+import { nuevoId } from '../../domain/reglas';
+import type { HabilidadPj, Personaje } from '../../domain/tipos';
+import { LADO_IMAGEN, reducirImagen } from '../../ui/interaccion';
+import type { Base } from '../base';
+import { subirImagen } from '../sincro';
+
+/**
+ * Una tanda de ids decidida una vez: cada llamada a la función que devuelve empieza la misma secuencia, para que
+ * repetir un cálculo (comprobarlo y luego hacerlo) no cree rasgos con ids distintos.
+ */
+function idsFijos(): () => () => string {
+  const lote: string[] = [];
+  return () => { let i = 0; return () => (lote[i] ??= nuevoId('h'), lote[i++]); };
+}
+
+const clave = (c: string) => c.trim().toLocaleLowerCase('es');
+
+export interface AreaFicha {
+  /**
+   * Crea un personaje (`nuevo`) o guarda los cambios de su ficha. `original`: la ficha tal como estaba al abrir el
+   * editor; solo se guardan los campos que difieren de ella. Sin él, los que difieren del personaje de ahora. Con
+   * `propio`, quien entra en la campaña crea el suyo (aunque aún no haya dicho quién es) y pasa a llevarlo.
+   */
+  guardarPersonaje: (p: Personaje, nuevo: boolean, o?: { propio?: boolean; original?: Personaje }) => string | null;
+  eliminarPersonaje: (id: string) => void;
+  cambiarImagen: (personajeId: string, url: string) => void;
+  /** Reduce una imagen subida y, con party compartida, la guarda en el almacenamiento; devuelve su URL. */
+  prepararImagen: (f: File, lado?: number) => Promise<string>;
+  /** Sube al almacenamiento una imagen ya reducida (data-URL), una sola vez; sin almacenamiento, la devuelve tal cual. */
+  publicarImagen: (dataUrl: string) => Promise<string>;
+  /**
+   * Pone las condiciones y el nivel de agotamiento de un personaje. La lista se compara con la de ahora y se manda
+   * como «añadir X» y «quitar Y», no como la lista entera.
+   */
+  cambiarCondiciones: (personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => void;
+  cambiarEstiloDados: (personajeId: string, estilo: EstiloDados) => void;
+  guardarHabilidad: (personajeId: string, h: HabilidadPj) => string | null;
+  borrarHabilidad: (personajeId: string, id: string) => void;
+  colocarHabilidad: (personajeId: string, id: string, destinoId: string, lado: 'antes' | 'despues') => void;
+  usarHabilidad: (personajeId: string, id: string, delta: number) => string | null;
+  /** Añade una ficha del compendio a un personaje. Devuelve el motivo si no se puede. */
+  anadirCompendio: (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => string | null;
+  /** Crea un personaje con el asistente guiado (creador.ts). Devuelve su id, o el motivo si no se puede. */
+  crearPersonajeGuiado: (b: Borrador, cat: Catalogo, o?: { propio?: boolean }) => { ok: true; id: string } | { ok: false; motivo: string };
+  /** Sube un nivel en esa clase del compendio con lo elegido (progresion.ts). Devuelve el motivo si no se puede. */
+  subirNivel: (personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => string | null;
+  /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
+  lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) => string | null;
+  prepararConjuro: (personajeId: string, habilidadId: string, si: boolean) => void;
+  /** Gasta (+1) o recupera (−1) un espacio de conjuro; nivel 0 = magia del pacto. Devuelve el motivo si no se puede. */
+  gastarEspacio: (personajeId: string, nivel: number, delta: 1 | -1) => string | null;
+  /** Gasta (+1) o devuelve (−1) a mano un dado de golpe de esas caras. Devuelve el motivo si no se puede. */
+  gastarDadoGolpe: (personajeId: string, caras: number, delta: 1 | -1) => string | null;
+}
+
+export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string, propio: boolean) => void): AreaFicha {
+  return useMemo<AreaFicha>(() => {
+    const { estado } = b;
+    const pjDe = (id: string) => estado.personajes.find((p) => p.id === id);
+
+    /** Algo calculado con el compendio: se aplica sobre lo que se ve y la acción lleva el resultado. */
+    const conCatalogo = (personajeId: string, calcular: () => ReturnType<typeof fichaCambiada> | string, extra: { propio?: boolean; ajustarUsos?: boolean } = {}) => {
+      let r: ReturnType<typeof fichaCambiada> | string;
+      try { r = calcular(); } catch (err) { return (err as Error).message; }
+      if (typeof r === 'string') return r;
+      return b.hacer({ tipo: 'cambiar-ficha', personajeId, ...r, ...extra });
+    };
+
+    const guardarPersonaje = (dado: Personaje, nuevo: boolean, o: { propio?: boolean; original?: Personaje } = {}) => {
+      if (nuevo) {
+        const propio = !!o.propio;
+        // El id de uno nuevo se decide aquí, una vez: cada repetición de la acción crea el mismo y el rol puede apuntarle
+        const p = dado.id ? dado : { ...dado, id: nuevoId('pj') };
+        const m = b.hacer({ tipo: 'cambiar-ficha', personajeId: p.id, nuevo: p, ...(propio ? { propio } : {}) });
+        if (!m) tomarNuevo(p.id, propio);
+        return m;
+      }
+      const antes = o.original ?? pjDe(dado.id);
+      if (!antes) return 'Ese personaje ya no existe';
+      const campos: CamposPersonaje = camposCambiados(antes, dado);
+      if (!Object.keys(campos).length) return null;
+      return b.hacer({ tipo: 'cambiar-ficha', personajeId: dado.id, campos, ajustarUsos: true });
+    };
+
+    const eliminarPersonaje = (id: string) => { b.hacer({ tipo: 'eliminar-personaje', personajeId: id }, { avisar: true }); };
+    const cambiarImagen = (personajeId: string, url: string) => { b.hacer({ tipo: 'imagen-personaje', personajeId, url }, { avisar: true }); };
+
+    const prepararImagen = async (f: File, lado = LADO_IMAGEN) => {
+      const dataUrl = await reducirImagen(f, lado);
+      if (!codigo) return dataUrl;
+      try {
+        return await subirImagen(codigo, dataUrl);
+      } catch {
+        return dataUrl; // sin almacenamiento configurado, la imagen va dentro del estado
+      }
+    };
+    const publicarImagen = async (dataUrl: string) => {
+      if (!codigo || !dataUrl.startsWith('data:')) return dataUrl;
+      try { return await subirImagen(codigo, dataUrl); } catch { return dataUrl; }
+    };
+
+    const cambiarCondiciones = (personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => {
+      const p = pjDe(personajeId);
+      if (!p) return;
+      if (cambio.condiciones) {
+        const ahora = new Set(p.condiciones.map(clave));
+        const luego = new Set(cambio.condiciones.map(clave));
+        const anadir = cambio.condiciones.filter((c) => !ahora.has(clave(c)));
+        const quitar = p.condiciones.filter((c) => !luego.has(clave(c)));
+        if (anadir.length || quitar.length) {
+          if (b.hacer({ tipo: 'condiciones', personajeId, ...(anadir.length ? { anadir } : {}), ...(quitar.length ? { quitar } : {}) }, { avisar: true })) return;
+        }
+      }
+      if (cambio.agotamiento !== undefined && cambio.agotamiento !== (p.agotamiento ?? 0)) {
+        b.hacer({ tipo: 'agotamiento', personajeId, nivel: cambio.agotamiento }, { avisar: true });
+      }
+    };
+
+    const cambiarEstiloDados = (personajeId: string, estilo: EstiloDados) => { b.hacer({ tipo: 'estilo-dados', personajeId, estilo }, { avisar: true }); };
+
+    // El id de una habilidad nueva se decide una vez, para que repetir la acción no la duplique
+    const guardarHabilidad = (personajeId: string, h: HabilidadPj) => b.hacer({ tipo: 'guardar-habilidad', personajeId, habilidad: { ...h, id: h.id || nuevoId('h') } });
+    const borrarHabilidad = (personajeId: string, id: string) => { b.hacer({ tipo: 'borrar-habilidad', personajeId, habilidadId: id }, { avisar: true }); };
+    const colocarHabilidad = (personajeId: string, id: string, destinoId: string, lado: 'antes' | 'despues') => {
+      b.hacer({ tipo: 'colocar-habilidad', personajeId, habilidadId: id, destinoId, lado }, { avisar: true });
+    };
+    const usarHabilidad = (personajeId: string, id: string, delta: number) => b.hacer({ tipo: 'usar-habilidad', personajeId, habilidadId: id, delta });
+
+    const anadirCompendio = (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => {
+      const sin = b.sinPermiso({ personajeId });
+      if (sin) return sin;
+      const op = { ...eleccion, id: nuevoId('h'), actor: b.quien };
+      return conCatalogo(personajeId, () => fichaCambiada(estado, anadirEntrada(estado, personajeId, entrada, op), personajeId));
+    };
+
+    const crearGuiado = (borrador: Borrador, cat: Catalogo, o: { propio?: boolean } = {}) => {
+      const propio = !!o.propio;
+      const sin = propio ? null : b.sinPermiso({});
+      if (sin) return { ok: false as const, motivo: sin };
+      const id = nuevoId('pj');
+      const lote = idsFijos();
+      const m = conCatalogo(id, () => fichaCambiada(estado, crearPersonajeGuiado(estado, borrador, cat, { id, ids: lote(), actor: propio ? borrador.nombre.trim() || b.quien : b.quien }), id), propio ? { propio } : {});
+      if (m) return { ok: false as const, motivo: m };
+      tomarNuevo(id, propio);
+      return { ok: true as const, id };
+    };
+
+    const subir = (personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => {
+      const sin = b.sinPermiso({ personajeId });
+      if (sin) return sin;
+      const lote = idsFijos();
+      return conCatalogo(personajeId, () => fichaCambiada(estado, subirNivel(estado, personajeId, cat, claseId, d, lote()), personajeId));
+    };
+
+    const lanzarConjuro = (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) =>
+      b.hacer({ tipo: 'gastar-conjuro', personajeId, habilidadId, con });
+    const prepararConjuro = (personajeId: string, habilidadId: string, si: boolean) => { b.hacer({ tipo: 'preparar-conjuro', personajeId, habilidadId, si }, { avisar: true }); };
+    const gastarEspacio = (personajeId: string, nivel: number, delta: 1 | -1) => b.hacer({ tipo: 'espacio', personajeId, nivel, delta });
+    const gastarDadoGolpe = (personajeId: string, caras: number, delta: 1 | -1) => b.hacer({ tipo: 'dado-golpe', personajeId, caras, delta });
+
+    return {
+      guardarPersonaje, eliminarPersonaje, cambiarImagen, prepararImagen, publicarImagen, cambiarCondiciones, cambiarEstiloDados,
+      guardarHabilidad, borrarHabilidad, colocarHabilidad, usarHabilidad, anadirCompendio, crearPersonajeGuiado: crearGuiado, subirNivel: subir,
+      lanzarConjuro, prepararConjuro, gastarEspacio, gastarDadoGolpe,
+    };
+  }, [b, codigo, tomarNuevo]);
+}

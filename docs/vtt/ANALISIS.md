@@ -264,7 +264,37 @@ A1.3 hecho en su parte de personajes: `supabase/07-propiedad.sql` aplicado (migr
 `domain/propiedad.ts`, «¿Quién eres?» con estado de cada personaje y «Pedírselo», solicitudes en la bandeja de
 peticiones, dueños en Ajustes › Quién hay, aviso `miembros` por el canal. Los niveles ninguno/limitado/observador/dueño
 para criaturas, objetos y documentos quedan para cuando el estado se parta en tablas (A1.5): con una sola fila el
-servidor no puede ocultar partes. Falta (A1.4): que guardar exija ser miembro y que el servidor compruebe cada cambio.
+servidor no puede ocultar partes.
+A1.4 y A1.9 hechos (2026-11-21): cada cambio es una acción con nombre (`src/domain/acciones.ts`: ~60 tipos, solo
+datos, con `quien` = rol, firma y usuario). `aplicarAccion` es el reductor puro: comprueba `motivoAccion` (los
+permisos, ahora en el dominio) sobre el estado al que se aplica y llama a las reglas de siempre; los ids nuevos salen
+del id de la acción (`conIdsDe`) y la hora es la de la acción, así que repetirla da lo mismo. Lo que depende del
+compendio (asistente, subir de nivel, añadir ficha) viaja como resultado (`cambiar-ficha`). La cola de pendientes se
+guarda en `localStorage` (`cofre:pendientes:<código>`) y se envía al volver a abrir la campaña; el botón de la campaña
+dice cuántos cambios esperan. El editor guarda solo los campos que cambia y las condiciones van con añadir/quitar.
+`cofre.tsx` partido en `store/sesion.ts`, `store/base.ts` y `store/areas/` (inventario, ficha, combate, registro,
+campaña).
+A1.5, fases 1 y 2 hechas (2026-11-21): `supabase/08-tablas.sql` aplicado (migraciones `tablas` y
+`tablas_personaje_propio_biblioteca`): tablas `e_party` (ajustes; tesoro), `e_personajes`, `e_objetos`,
+`e_biblioteca`, `e_bestiario`, `e_registro`, `e_peticiones`, `e_records`, `e_movimientos`, cada fila con su versión,
+`cambio` (para bajar solo lo nuevo), columna `dm` para lo que solo ve el DM y columnas de lectura (`secreto_para`,
+`para`/`quien`, `acceso`); `e_borrados`, `e_acciones` (una acción no se guarda dos veces) y `respaldos`. Funciones:
+`leer_tablas`, `cambios_tablas` (filtran por miembro y rol con `fila_para`), `aplicar_accion` (miembro, dueño o DM y
+versión de cada fila; las acciones de combate pueden tocar a otros), `pasar_a_tablas` (copia en `respaldos`),
+`volver_a_fila`, `imagenes_usadas`; `leer_party` monta las campañas en tablas y `guardar_party` les pide recargar.
+Dominio: `domain/tablas.ts` (repartir, juntar, diferencias campo a campo) y `domain/acceso.ts` (ninguno, limitado,
+observador, dueño; criaturas con «A la vista / Solo de vista / Oculta» y notas del DM). Cliente: `store/sincroTablas.ts`
+(`SalaTablas`); las campañas nuevas se crean ya en tablas y las de antes siguen en su fila. Probado: ensayo de la
+migración con una copia de JZSWK8 (nada perdido; 4 entradas del registro con la misma hora cambian de orden),
+`scripts/probar-tablas.ts` (30 comprobaciones con tres usuarios anónimos) y `sincroTablas.red.test.ts` (la clase real
+con dos navegadores). Falta (fase 3, pide permiso): pasar JZSWK8 y las otras campañas, y más adelante cerrar
+`leer_party`/`guardar_party` para las campañas en tablas mirando antes los registros de la API.
+A1.6 hecho (2026-11-21): tres canales. Persistente = las tablas (y el aviso de versión por `party:<código>`); presencia y
+efímero por un canal aparte, `mesa:<código>` (`store/mesa.ts`, `domain/presencia.ts`): cada navegador anuncia usuario,
+nombre, rol, personaje y escena (null hasta B1); los avisos efímeros no se guardan, caducan solos y tienen tope de
+4 por segundo y tipo. Primer uso: «está escribiendo…» en el chat y «en la mesa ahora» en Ajustes › Quién hay. El tipo
+`Efimero` está listo para añadir arrastres, punteros y regla con el tablero. Probado con dos navegadores contra
+Supabase (`sincroTablas.red.test.ts`). En las campañas de este navegador no hay canal: no hace nada.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

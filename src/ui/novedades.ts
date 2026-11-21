@@ -8,6 +8,34 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-21f',
+    titulo: 'Quién está en la mesa',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En el registro de partida sale «Nerys está escribiendo…» mientras alguien escribe un mensaje para toda la mesa (los privados no se anuncian).' },
+      { tipo: 'nuevo', texto: 'En Ajustes › Quién hay en la campaña, quien tiene la campaña abierta ahora sale como «en la mesa ahora».' },
+    ],
+  },
+  {
+    id: '2026-11-21e',
+    titulo: 'Lo secreto se queda en secreto',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Bestiario: al apuntar o editar una criatura, el DM elige qué ve la party: «A la vista» (todo lo apuntado), «Solo de vista» (el nombre y la imagen) u «Oculta» (solo el DM). También tiene sus propias notas, que la party no ve.' },
+      { tipo: 'cambio', texto: 'Las campañas nuevas se guardan por partes en el servidor: cada uno recibe solo lo que puede ver. Lo de dentro de una bolsa privada, los mensajes privados, las criaturas ocultas y las notas del DM ya no llegan al navegador de quien no debe verlos.' },
+      { tipo: 'cambio', texto: 'El servidor comprueba cada cambio: un jugador no puede tocar la ficha ni el inventario de otro personaje, ni los ajustes de la campaña, aunque lo intente saltándose la pantalla. Si dos personas tocan cosas distintas a la vez se guardan las dos.' },
+      { tipo: 'cambio', texto: 'Si alguien tiene la página abierta desde antes de este cambio en una campaña nueva, al guardar le saldrá que recargue la página.' },
+    ],
+  },
+  {
+    id: '2026-11-21d',
+    titulo: 'Tus cambios no se pierden y la ficha no pisa la de los demás',
+    cambios: [
+      { tipo: 'cambio', texto: 'Si te quedas sin conexión, lo que hagas se guarda en tu navegador aunque recargues o cierres la pestaña, y se envía en cuanto vuelvas a abrir la campaña con red. El botón de la campaña (arriba a la derecha) dice cuántos cambios esperan.' },
+      { tipo: 'arreglo', texto: 'Al guardar el editor de personaje solo se guarda lo que has tocado en él. Si el DM te quitó PV o gastaste un rasgo desde la ficha mientras lo tenías abierto, ya no vuelven los valores de antes.' },
+      { tipo: 'arreglo', texto: 'Si el DM y tú marcáis a la vez condiciones distintas en el mismo personaje (Envenenado y Cegado), se quedan las dos; antes solo se quedaba la última.' },
+      { tipo: 'cambio', texto: 'Si un cambio tuyo ya no está permitido cuando llega (por ejemplo, el objeto ya es de otro personaje), se descarta y te dice por qué.' },
+    ],
+  },
+  {
     id: '2026-11-21c',
     titulo: 'Cada personaje tiene su jugador',
     cambios: [
