@@ -71,7 +71,7 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
 }
 
 const CLASES = ['Artífice', 'Bárbaro', 'Bardo', 'Brujo', 'Clérigo', 'Druida', 'Explorador', 'Guerrero', 'Hechicero', 'Mago', 'Monje', 'Paladín', 'Pícaro'];
-const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme'];
+const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
 const alternar = <T,>(lista: T[] | undefined, x: T) => (lista?.includes(x) ? lista.filter((y) => y !== x) : [...(lista ?? []), x]);
 
 function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; propio?: boolean; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {

@@ -43,6 +43,8 @@ export interface PreparadaArma {
   modo?: Modo;
   critMin?: number;
   danoCritico?: boolean;
+  /** El total no baja de aquí (0 en el daño). */
+  minimo?: number;
   sinCritico?: boolean;
 }
 
@@ -92,7 +94,8 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
   if (critico) ({ seleccion, modificador } = dadosCriticos({ seleccion, modificador }, a.critDano));
   const tipo = a.tipo ? ` ${a.tipo}` : '';
   return {
-    seleccion, modificador: conDados ? modificador : Math.max(0, modificador),
+    // [5e] El daño no baja de 0: 1d4−3 con un 1 hace 0, no −2
+    seleccion, modificador: conDados ? modificador : Math.max(0, modificador), minimo: 0,
     motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}`,
     ...(critico ? { danoCritico: true } : {}),
   };

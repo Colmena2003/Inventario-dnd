@@ -31,6 +31,8 @@ function tablaFalsa() {
         lecturas.version = (lecturas.version ?? 0) + 1;
         return { data: fila.version, error: null };
       case 'guardar_party':
+        // Una regla de la base de datos: un estado marcado como malo se rechaza siempre (no es un fallo de red)
+        if ((args.p_estado as { malo?: boolean }).malo) return { data: null, error: { code: '23514', message: 'check violation' } };
         if (args.p_version !== fila.version) return { data: null, error: null };
         fila.estado = args.p_estado as Estado; fila.version = fila.version + 1; guardados.push(fila.estado);
         return { data: fila.version, error: null };
@@ -96,7 +98,7 @@ describe('Sala', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-  const abrir = async (emitir: (e: Estado, c: string, d?: boolean) => void = () => {}) => {
+  const abrir = async (emitir: (e: Estado, c: string, d?: true | string) => void = () => {}) => {
     const { Sala } = await import('./sincro');
     return (await Sala.abrir('ABC', emitir, (e) => e))!;
   };
@@ -120,6 +122,20 @@ describe('Sala', () => {
     await esperarQue(() => n(t.fila.estado) === 3);
     expect(n(t.fila.estado)).toBe(3);
     expect(descartes.length).toBe(1);
+    s.cerrar();
+  });
+
+  it('un cambio que el servidor rechaza se descarta con su motivo, sin reintentar sin fin ni perder los demás', async () => {
+    const motivos: (true | string)[] = [];
+    const s = await abrir((_e, _c, d) => { if (d) motivos.push(d); });
+    s.aplicar(suma(1));
+    s.aplicar((e) => ({ ...e, malo: true }) as unknown as Estado);
+    s.aplicar(suma(2));
+    await esperarQue(() => n(t.fila.estado) === 3);
+    expect(n(t.fila.estado)).toBe(3);
+    expect((t.fila.estado as unknown as { malo?: boolean }).malo).toBeUndefined();
+    expect(motivos).toHaveLength(1);
+    expect(motivos[0]).toMatch(/regla/);
     s.cerrar();
   });
 
@@ -395,5 +411,88 @@ describe('Sala', () => {
       expect(t.borrados).toEqual([]);
       s.cerrar();
     });
+  });
+});
+
+describe('errores al guardar', () => {
+  it('distingue los que no se arreglan reintentando de los de red', async () => {
+    const { esErrorPermanente } = await import('./sincro');
+    expect(esErrorPermanente({ code: '23514' })).toBe(true);
+    expect(esErrorPermanente({ code: '42501' })).toBe(true);
+    expect(esErrorPermanente({ code: '54000' })).toBe(true);
+    expect(esErrorPermanente({ code: 'PGRST202' })).toBe(true);
+    expect(esErrorPermanente({ status: 413 })).toBe(true);
+    expect(esErrorPermanente({ message: 'Failed to fetch' })).toBe(false);
+    expect(esErrorPermanente({ code: '57014' })).toBe(false);
+    expect(esErrorPermanente({ code: '40001' })).toBe(false);
+    expect(esErrorPermanente({ code: 'PGRST301' })).toBe(false);
+  });
+});
+
+describe('miembros y sesión anónima', () => {
+  /** Supabase de mentira con sesión: `con06` dice si el servidor tiene supabase/06-miembros.sql. */
+  function servidor(con06: boolean) {
+    let sesion: { access_token: string } | null = null;
+    let entradas = 0;
+    const llamadas: string[] = [];
+    const rpc = async (nombre: string, args: Record<string, unknown>) => {
+      llamadas.push(nombre);
+      switch (nombre) {
+        case 'mi_rol':
+          if (!con06) return { data: null, error: { code: 'PGRST202', message: 'no existe' } };
+          if (!sesion) return { data: null, error: { code: '42501', message: 'permission denied' } };
+          return { data: [{ es_dm: null, rol: null, personaje_id: null, nombre: null, hay_dm: true }], error: null };
+        case 'elegir_rol':
+          if (args.p_rol === 'dm') return { data: null, error: { code: '42501', message: 'solo un DM de la campaña puede nombrarte DM' } };
+          return { data: false, error: null };
+        case 'miembros_party':
+          return { data: [{ usuario: 'u1', es_dm: true, rol: 'jugador', personaje_id: 'pj1', nombre: null, actualizado: '2026-11-21T10:00:00Z', soy_yo: true }], error: null };
+      }
+      return { data: null, error: { message: 'función desconocida' } };
+    };
+    const auth = {
+      getSession: async () => ({ data: { session: sesion }, error: null }),
+      signInAnonymously: async () => { entradas++; sesion = { access_token: 'tok' }; return { data: {}, error: null }; },
+    };
+    return { cliente: { rpc, auth }, llamadas, entradas: () => entradas };
+  }
+
+  const cargar = async (s: ReturnType<typeof servidor>) => {
+    vi.resetModules();
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://falso.test');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'clave');
+    vi.doMock('@supabase/supabase-js', () => ({ createClient: () => s.cliente }));
+    return import('./sincro');
+  };
+  afterEach(() => { vi.unstubAllEnvs(); vi.doUnmock('@supabase/supabase-js'); });
+
+  it('sin las funciones de miembros en el servidor no abre sesión: todo sigue como antes', async () => {
+    const s = servidor(false);
+    const m = await cargar(s);
+    expect(await m.asegurarSesion()).toBe(false);
+    expect(s.entradas()).toBe(0);
+    expect(await m.leerMiRol('ABC')).toBeNull();
+  });
+
+  it('con ellas abre una sesión anónima una sola vez y lee el rol', async () => {
+    const s = servidor(true);
+    const m = await cargar(s);
+    expect(await m.asegurarSesion()).toBe(true);
+    expect(await m.asegurarSesion()).toBe(true);
+    expect(s.entradas()).toBe(1);
+    expect(await m.leerMiRol('ABC')).toEqual({ esDm: false, rol: null, hayDm: true });
+  });
+
+  it('pedir ser DM sin el permiso devuelve el motivo del servidor', async () => {
+    const m = await cargar(servidor(true));
+    expect(await m.elegirRolServidor('ABC', { tipo: 'dm' })).toEqual({ motivo: 'solo un DM de la campaña puede nombrarte DM' });
+    expect(await m.elegirRolServidor('ABC', { tipo: 'jugador', personajeId: 'pj1' })).toEqual({ esDm: false });
+  });
+
+  it('lista los miembros con su rol', async () => {
+    const m = await cargar(servidor(true));
+    expect(await m.listarMiembros('ABC')).toEqual([
+      { usuario: 'u1', esDm: true, rol: { tipo: 'jugador', personajeId: 'pj1' }, nombre: null, actualizado: '2026-11-21T10:00:00Z', soyYo: true },
+    ]);
   });
 });

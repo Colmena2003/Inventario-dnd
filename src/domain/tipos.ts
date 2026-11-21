@@ -36,7 +36,7 @@ export type Habilidad =
 
 export type Movimiento5e = 'caminar' | 'volar' | 'nadar' | 'trepar' | 'excavar';
 
-export type Tamano = 'diminuto' | 'pequeño' | 'mediano' | 'grande' | 'enorme';
+export type Tamano = 'diminuto' | 'pequeño' | 'mediano' | 'grande' | 'enorme' | 'gargantuesco';
 
 export interface Party {
   id: string;

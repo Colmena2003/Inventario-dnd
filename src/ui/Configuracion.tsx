@@ -2,11 +2,12 @@
 // aquí solo lo ve él. El engranaje abre un menú: color del tema (src/styles/tema.css) y registro de
 // actualizaciones (./novedades), con un aviso mientras haya alguna que no ha abierto.
 
-import { useCallback, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { edicionDe, nombreEdicion } from '../domain/ediciones';
 import { cuantasActivas, cuantasDisponibles, herramientasDe } from '../domain/herramientas';
 import { monedasActivas, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
 import { useCofre } from '../store/cofre';
+import type { Miembro } from '../store/sincro';
 import { DialogoDatosCampana, type PestanaDatos } from './Campana';
 import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
@@ -80,8 +81,75 @@ const fecha = (id: string) => FECHA.format(new Date(`${id.slice(0, 10)}T12:00:00
 
 const TIPO_CAMBIO: Record<TipoCambio, string> = { nuevo: 'Nuevo', cambio: 'Cambio', arreglo: 'Arreglo', quitado: 'Quitado' };
 
-type Vista = 'menu' | 'reglas' | 'tema' | 'novedades';
-const TITULO_VISTA: Record<Vista, string> = { menu: 'Ajustes', reglas: 'Reglas de la partida', tema: 'Cambiar tema', novedades: 'Registro de actualizaciones' };
+type Vista = 'menu' | 'reglas' | 'tema' | 'novedades' | 'miembros';
+const TITULO_VISTA: Record<Vista, string> = {
+  menu: 'Ajustes', reglas: 'Reglas de la partida', tema: 'Cambiar tema', novedades: 'Registro de actualizaciones', miembros: 'Quién hay en la campaña',
+};
+
+/**
+ * Los navegadores que han entrado en la campaña y qué son. Un DM puede dar el permiso de DM a otro o quitárselo;
+ * quien no es DM solo mira. Solo existe con cuentas (supabase/06-miembros.sql).
+ */
+function MiembrosCampana() {
+  const { estado, sync } = useCofre();
+  const [lista, setLista] = useState<Miembro[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const esDm = !!sync.cuentas?.esDm;
+  const { miembros, nombrarDm } = sync;
+  const cargar = useCallback(() => {
+    miembros().then(setLista, (e: Error) => setError(e.message));
+  }, [miembros]);
+  useEffect(cargar, [cargar]);
+
+  const cambiar = async (m: Miembro, dm: boolean) => {
+    setOcupado(true);
+    const motivo = await nombrarDm(m.usuario, dm);
+    setOcupado(false);
+    setError(motivo);
+    if (!motivo) cargar();
+  };
+  const quien = (m: Miembro) => {
+    const r = m.rol;
+    if (r.tipo === 'jugador') return estado.personajes.find((p) => p.id === r.personajeId)?.nombre ?? 'Un personaje que ya no está';
+    if (r.tipo === 'dm') return 'Haciendo de DM';
+    return r.nombre ? `${r.nombre} (espectador)` : 'Espectador';
+  };
+  const hace = (iso: string) => {
+    const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    return min < 2 ? 'ahora' : min < 60 ? `hace ${min} min` : min < 60 * 24 ? `hace ${Math.round(min / 60)} h` : `hace ${Math.round(min / 1440)} d`;
+  };
+
+  return (
+    <div className="miembros-campana">
+      <p>
+        Cada navegador que entra queda apuntado con lo que eligió en «¿Quién eres?». {esDm
+          ? 'Como DM, puedes dar el permiso de DM a otro (por ejemplo, a quien dirija otra sesión) o quitárselo.'
+          : 'Solo un DM puede dar o quitar el permiso de DM.'}
+      </p>
+      {lista === null && !error && <p className="ayuda">Cargando…</p>}
+      {lista && (
+        <ul>
+          {lista.map((m) => (
+            <li key={m.usuario} className={m.esDm ? 'es-dm' : ''}>
+              {m.esDm ? <Icono d={UI.corona} size={16} /> : <span className="mc-hueco" aria-hidden="true" />}
+              <span className="mc-quien">
+                <b>{quien(m)}{m.soyYo ? ' · tú' : ''}</b>
+                <small>{m.esDm ? 'Permiso de DM · ' : ''}{hace(m.actualizado)}</small>
+              </span>
+              {esDm && (
+                <button type="button" className="btn sec" disabled={ocupado} onClick={() => void cambiar(m, !m.esDm)}>
+                  {m.esDm ? 'Quitar DM' : 'Nombrar DM'}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="aviso-error" role="alert">{error}</p>}
+    </div>
+  );
+}
 
 /** La edición de D&D con la que juega la party: la ve toda la mesa y solo la cambia el DM. */
 function ReglasPartida() {
@@ -204,6 +272,13 @@ export function BotonConfiguracion() {
                 <span className="ajustes-op-t">Cambiar de campaña</span>
                 <span className="ajustes-flecha" aria-hidden="true">›</span>
               </button>
+              {sync.cuentas && (
+                <button type="button" className="ajustes-op" onClick={() => setVista('miembros')}>
+                  <Icono d={UI.corona} />
+                  <span className="ajustes-op-t">Quién hay en la campaña</span>
+                  <span className="ajustes-flecha" aria-hidden="true">›</span>
+                </button>
+              )}
               <button type="button" className="ajustes-op" onClick={() => setVista('reglas')}>
                 <Icono d={UI.biblioteca} />
                 <span className="ajustes-op-t">Reglas de la partida</span>
@@ -225,6 +300,7 @@ export function BotonConfiguracion() {
           )}
 
           {vista === 'reglas' && <ReglasPartida />}
+          {vista === 'miembros' && <MiembrosCampana />}
 
           {vista === 'novedades' && (
             <div className="novedades">

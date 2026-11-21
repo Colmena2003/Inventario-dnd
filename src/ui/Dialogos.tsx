@@ -242,7 +242,11 @@ function LimiteSintonia({ objeto, actuales, onCancelar, onSustituir }: {
  * pide); el DM, todo; un espectador solo mira. No es una contraseña: es para ordenar la mesa.
  */
 export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrable?: boolean }) {
-  const { estado, rol, setRol } = useCofre();
+  const { estado, rol, setRol, sync } = useCofre();
+  // Con cuentas, ser DM pide el permiso: lo tiene quien creó la campaña o a quien un DM nombró. Si la campaña aún no
+  // tiene ningún DM (las de antes de las cuentas), el primero que lo elija lo recibe
+  const cuentas = sync.cuentas;
+  const dmCerrado = !!cuentas && !cuentas.esDm && cuentas.hayDm;
   const editorPj = useEditorPersonaje();
   const [nombre, setNombre] = useState(rol?.tipo === 'espectador' ? rol.nombre ?? '' : '');
   // Mientras se crea el personaje propio este diálogo se aparta; si se cancela, vuelve
@@ -283,9 +287,22 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
           </button>
         </div>
         <div className="quien-otros">
-          <button type="button" className={`quien-otro ${rol?.tipo === 'dm' ? 'on' : ''}`} onClick={() => elegir({ tipo: 'dm' })}>
+          <button
+            type="button" className={`quien-otro ${rol?.tipo === 'dm' ? 'on' : ''}`} disabled={dmCerrado}
+            title={dmCerrado ? 'Esta campaña ya tiene DM: pídele que te nombre en Ajustes › Quién hay en la campaña' : undefined}
+            onClick={() => elegir({ tipo: 'dm' })}
+          >
             <Icono d={UI.corona} size={22} />
-            <span><b>Soy el DM</b><small>Puede gestionar a todos los personajes y responder a las peticiones</small></span>
+            <span>
+              <b>Soy el DM</b>
+              <small>
+                {dmCerrado
+                  ? 'Esta campaña ya tiene DM. Si vas a dirigir, pídele que te nombre en Ajustes'
+                  : cuentas && !cuentas.hayDm
+                    ? 'Esta campaña aún no tiene DM: si lo eliges, pasas a serlo'
+                    : 'Puede gestionar a todos los personajes y responder a las peticiones'}
+              </small>
+            </span>
           </button>
           <form className={`quien-otro ${rol?.tipo === 'espectador' ? 'on' : ''}`} onSubmit={(e) => { e.preventDefault(); elegir({ tipo: 'espectador', ...(nombre.trim() ? { nombre: nombre.trim().slice(0, 30) } : {}) }); }}>
             <Icono d={UI.ojo} size={22} />
@@ -294,7 +311,11 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
             <button type="submit" className="btn sec">Mirar</button>
           </form>
         </div>
-        <p className="quien-nota">Se guarda en este navegador. Sin cuentas no es una contraseña: sirve para ordenar la mesa, no para proteger los datos.</p>
+        <p className="quien-nota">
+          {cuentas
+            ? 'Se guarda en la campaña para este navegador: el permiso de DM solo lo da otro DM. Los demás permisos aún los comprueba solo la pantalla.'
+            : 'Se guarda en este navegador. Sin cuentas no es una contraseña: sirve para ordenar la mesa, no para proteger los datos.'}
+        </p>
       </section>
     </>
   );

@@ -430,7 +430,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       const dados = critico ? dadosCriticos(f, parte.crit) : f;
       const d = crearTirada({
         quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj),
-        seleccion: dados.seleccion, modificador: dados.modificador,
+        seleccion: dados.seleccion, modificador: dados.modificador, minimo: 0,
         motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
       });
       setTirando(true);

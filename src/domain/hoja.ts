@@ -127,7 +127,10 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const nivel = nivelTotal(p);
   const activos = activosDe(e, p.id);
   const mods = [...modsDe(activos), ...modsEfectos(p), ...modsHabilidades(p)];
+  // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
+  // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
+  const todasClases = p.clases.map((c) => datosClase(c.clase)).filter((c) => c != null);
   const tamano: Tamano = p.tamano ?? (RAZA_PEQUENA.test(p.raza) ? 'pequeño' : 'mediano');
   // Sin la regla del hambre en la campaña, nadie pasa hambre
   const sac = estadoSaciedad(usa(e, 'hambre') ? p.saciedad : SACIEDAD_MAX);
@@ -164,10 +167,15 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     ca = valor(datosArm.caBase, `${armadura.nombre} (${NOMBRE_TIPO_ARMADURA[datosArm.tipo].toLowerCase()})`);
     ca = sumar(ca, tope == null ? 'DES' : `DES (máx. ${conSigno(tope)})`, des);
   } else {
-    const extra = p.caSinArmadura !== undefined ? p.caSinArmadura : clase?.sinArmadura ?? null;
+    // [5e] La defensa sin armadura del monje no admite escudo. En multiclase (bárbaro y monje) solo cuenta una: la mejor
+    const posibles = p.caSinArmadura !== undefined
+      ? [p.caSinArmadura]
+      : [...new Set(todasClases.map((c) => c.sinArmadura ?? null))];
+    const extra = posibles
+      .filter((c): c is NonNullable<typeof c> => c != null && !(c === 'sab' && escudos.length > 0))
+      .sort((a, b) => mod[b] - mod[a])[0] ?? null;
     ca = sumar(valor(10, 'Sin armadura'), 'DES', mod.des);
-    // [5e] La defensa sin armadura del monje no admite escudo
-    if (extra && !(extra === 'sab' && escudos.length)) ca = sumar(ca, `Defensa sin armadura (${ABREV_CAR[extra]})`, mod[extra]);
+    if (extra) ca = sumar(ca, `Defensa sin armadura (${ABREV_CAR[extra]})`, mod[extra]);
     // [5e] Otra forma de calcular la CA (Mage Armour): cuenta si sale mejor; las fórmulas de CA no se suman entre sí
     for (const m of mods.filter((x) => x.objetivo === 'caBase' && x.valor != null)) {
       const otra = m.sumaCar ? sumar(valor(m.valor!, m.origen), ABREV_CAR[m.sumaCar], mod[m.sumaCar]) : valor(m.valor!, m.origen);
@@ -259,7 +267,10 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const pasivas = { percepcion: pasiva('percepcion'), investigacion: pasiva('investigacion'), perspicacia: pasiva('perspicacia') };
 
   // Conjuros
-  const carConj = p.caracteristicaConjuros !== undefined ? p.caracteristicaConjuros : clase?.conjuros ?? null;
+  // La primera clase lanzadora (Guerrero 2 / Mago 3 lanza con INT). Cada conjuro puede llevar la suya (DatosConjuro.caracteristica)
+  const carConj = p.caracteristicaConjuros !== undefined
+    ? p.caracteristicaConjuros
+    : todasClases.find((c) => c.conjuros)?.conjuros ?? null;
   let conjuros: Hoja['conjuros'] = null;
   if (carConj) {
     const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[carConj], mod[carConj]), mods, ['cdConjuros']);

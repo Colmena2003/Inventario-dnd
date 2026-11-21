@@ -209,3 +209,25 @@ describe('objetos', () => {
     expect(m.objetos[0].modificadores).toEqual([{ objetivo: 'sentido:ciega', valor: 10 }]);
   });
 });
+
+describe('multiclase', () => {
+  // Nerys sin nada encima, para que la CA y los conjuros salgan solo de sus clases
+  const sinNada: Estado = { ...e0, objetos: e0.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === 'nerys')) };
+  const con = (cambios: Partial<ReturnType<typeof pj>>) => {
+    const p = { ...pj('nerys'), caracteristicaConjuros: undefined, caSinArmadura: undefined, habilidades: [], efectos: [], ...cambios };
+    return hoja({ ...sinNada, personajes: sinNada.personajes.map((x) => (x.id === 'nerys' ? p : x)) }, p);
+  };
+
+  it('la característica de conjuros sale de la primera clase que lanza, aunque no sea la primera', () => {
+    const h = con({ clases: [{ clase: 'Guerrero', nivel: 2 }, { clase: 'Mago', nivel: 3 }], int: 16 });
+    expect(h.conjuros?.car).toBe('int');
+  });
+
+  it('bárbaro y monje: solo cuenta una defensa sin armadura, la mejor', () => {
+    const h = con({ clases: [{ clase: 'Bárbaro', nivel: 1 }, { clase: 'Monje', nivel: 1 }], des: 10, con: 12, sab: 16 });
+    // 10 + DES 0 + SAB 3; no suma también la CON
+    expect(h.ca.total).toBe(13);
+    const h2 = con({ clases: [{ clase: 'Monje', nivel: 1 }, { clase: 'Bárbaro', nivel: 1 }], des: 10, con: 18, sab: 12 });
+    expect(h2.ca.total).toBe(14);
+  });
+});

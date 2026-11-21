@@ -63,6 +63,8 @@ export interface Tirada {
   danoCritico?: boolean;
   /** Salvaciones: un 20 o un 1 natural no son crítico ni pifia [5e]. */
   sinCritico?: boolean;
+  /** El total no baja de aquí: 0 en el daño y la curación [5e] (1d4−3 con un 1 hace 0, no −2). */
+  minimo?: number;
 }
 
 /** Cómo es el daño de un crítico: el doble de dados [5e], unos dados propios que se suman o el máximo más la tirada. */
@@ -142,9 +144,10 @@ export function descartados(t: Pick<Tirada, 'dados' | 'modo'>): Set<number> {
   return new Set(d20.filter((d) => d.i !== queda.i).map((d) => d.i));
 }
 
-export function total(t: Pick<Tirada, 'dados' | 'modificador' | 'modo'>) {
+export function total(t: Pick<Tirada, 'dados' | 'modificador' | 'modo' | 'minimo'>) {
   const fuera = descartados(t);
-  return t.dados.reduce((s, d, i) => s + (fuera.has(i) ? 0 : d.valor), 0) + t.modificador;
+  const suma = t.dados.reduce((s, d, i) => s + (fuera.has(i) ? 0 : d.valor), 0) + t.modificador;
+  return t.minimo == null ? suma : Math.max(t.minimo, suma);
 }
 
 /** Natural 20 (o lo que diga el arma) o natural 1 en un d20. */
@@ -313,6 +316,7 @@ export function esTirada(x: unknown): x is Tirada {
     && (t.critMin === undefined || (Number.isInteger(t.critMin) && t.critMin >= 2 && t.critMin <= 20))
     && (t.sinCritico === undefined || typeof t.sinCritico === 'boolean')
     && (t.danoCritico === undefined || typeof t.danoCritico === 'boolean')
+    && (t.minimo === undefined || (Number.isInteger(t.minimo) && Math.abs(t.minimo) <= MAX_MODIFICADOR))
     && Array.isArray(t.dados) && t.dados.length > 0 && t.dados.length <= MAX_DADOS
     && t.dados.every((d) => esTipoDado(d?.tipo) && Number.isInteger(d.valor) && d.valor >= 1 && d.valor <= carasDe(d.tipo));
 }

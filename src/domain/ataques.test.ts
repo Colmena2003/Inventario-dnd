@@ -80,3 +80,13 @@ describe('tiradas de armas', () => {
     expect(crit.modificador).toBe(d.modificador);
   });
 });
+
+describe('daño mínimo', () => {
+  it('el daño de un arma no baja de 0 aunque el modificador sea negativo', async () => {
+    const { total } = await import('./dados');
+    const d = tiradaDano({ ...espada, dado: '1d4', extras: [], danoMod: { ...espada.danoMod, total: -3 } })!;
+    expect(d.minimo).toBe(0);
+    expect(total({ dados: [{ tipo: 'd4', valor: 1 }], modificador: d.modificador, minimo: d.minimo })).toBe(0);
+    expect(total({ dados: [{ tipo: 'd4', valor: 1 }], modificador: -3 })).toBe(-2);
+  });
+});

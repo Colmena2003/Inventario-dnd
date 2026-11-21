@@ -17,6 +17,7 @@
 // Por el mismo canal viajan las tiradas de dados, que no se guardan: solo las ve quien está conectado.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import type { Rol } from '../domain/roles';
 import type { Estado } from '../domain/tipos';
 
 export type Op = (e: Estado) => Estado;
@@ -34,10 +35,46 @@ const COMPROBAR_MS = 15_000;
 export const supabaseDisponible = !!(URL && CLAVE);
 
 let cliente: SupabaseClient | null = null;
+/**
+ * Cliente general. Lleva la sesión anónima de este navegador (asegurarSesion), guardada en localStorage para que
+ * cada navegador siga siendo el mismo usuario al recargar.
+ */
 function sb(): SupabaseClient {
   if (!supabaseDisponible) throw new Error('Supabase no está configurado');
-  cliente ??= createClient(URL!, CLAVE!, { auth: { persistSession: false } });
+  cliente ??= createClient(URL!, CLAVE!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cofre:sesion' } });
   return cliente;
+}
+
+/** El token de la sesión anónima, o null sin sesión (entonces se llama con la clave pública, como antes). */
+async function token(): Promise<string | null> {
+  const { data } = await sb().auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+let sesion: Promise<boolean> | null = null;
+
+/**
+ * Abre (o recupera) la sesión anónima de este navegador: un usuario de Supabase sin correo ni contraseña con el que
+ * el servidor sabe quién es quién en cada campaña (supabase/06-miembros.sql). Devuelve false si no hay sesión: el
+ * servidor no tiene aún las funciones de miembros o no permite sesiones anónimas. Entonces todo sigue como antes,
+ * con el rol en el navegador.
+ */
+export function asegurarSesion(): Promise<boolean> {
+  if (!supabaseDisponible) return Promise.resolve(false);
+  sesion ??= (async () => {
+    try {
+      if (await token()) return true;
+      // Sin las funciones de miembros, una sesión dejaría al navegador sin permiso para las de 04 (que eran solo
+      // de `anon`). mi_rol existe pero no es de `anon`: responde «permiso denegado» (42501) solo si ya está el 06
+      const { error: sonda } = await sb().rpc('mi_rol', { p_id: '' });
+      if (sonda?.code !== '42501') return false;
+      const { error } = await sb().auth.signInAnonymously();
+      return !error;
+    } catch {
+      return false;
+    }
+  })();
+  return sesion;
 }
 
 /**
@@ -49,7 +86,8 @@ function sbDe(codigo: string): SupabaseClient {
   if (!supabaseDisponible) throw new Error('Supabase no está configurado');
   let c = porCodigo.get(codigo);
   if (!c) {
-    c = createClient(URL!, CLAVE!, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { 'x-party': codigo } } });
+    // Usa el token de la sesión del cliente general (no abre otra sesión); sin sesión, la clave pública
+    c = createClient(URL!, CLAVE!, { accessToken: token, global: { headers: { 'x-party': codigo } } });
     porCodigo.set(codigo, c);
   }
   return c;
@@ -69,8 +107,38 @@ const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 /** Aplica una operación; si ya no vale sobre ese estado, lo deja como estaba. */
 const probar = (e: Estado, op: Op) => { try { return op(e); } catch { return e; } };
 
-/** `descartado`: un cambio de este jugador ya no valía sobre lo que guardó otro y no se ha aplicado. */
-type Emitir = (estado: Estado, conexion: Conexion, descartado?: boolean) => void;
+/**
+ * `descartado`: un cambio de este jugador no se ha aplicado. `true` si ya no valía sobre lo que guardó otro; un
+ * texto con el motivo si el servidor lo rechazó (no se arreglaría reintentando).
+ */
+type Emitir = (estado: Estado, conexion: Conexion, descartado?: true | string) => void;
+
+/** Error de Supabase o PostgREST, lo poco que se mira de él. */
+interface ErrorGuardar { code?: string; message?: string; status?: number }
+
+/**
+ * Un error que no se arregla reintentando: el servidor ha recibido el cambio y lo rechaza (datos que incumplen una
+ * regla, permiso, función que no existe, campaña demasiado grande). Los de red, tiempo agotado, conflicto de
+ * concurrencia o servidor caído sí pueden arreglarse solos y se reintentan.
+ */
+export function esErrorPermanente(error: ErrorGuardar): boolean {
+  const code = error.code ?? '';
+  if (error.status === 413) return true;
+  // Clases de SQLSTATE: 22 datos, 23 restricciones, 42 sintaxis o permiso, 54 límites, P0 excepciones propias
+  if (/^(22|23|42|54|P0)/.test(code)) return true;
+  // PostgREST: PGRST1xx petición mal formada, PGRST2xx función o tabla que no existe
+  if (/^PGRST[12]/.test(code)) return true;
+  return false;
+}
+
+/** Texto para el jugador cuando el servidor rechaza un cambio. */
+export function motivoRechazo(error: ErrorGuardar): string {
+  const code = error.code ?? '';
+  if (error.status === 413 || code.startsWith('54')) return 'La campaña ocupa demasiado para guardarla: prueba a quitar imágenes grandes o vaciar el registro.';
+  if (code === '42501') return 'El servidor no deja guardar esta campaña (permiso denegado).';
+  if (code.startsWith('23')) return 'El servidor ha rechazado el cambio porque rompe una regla de la campaña.';
+  return `El servidor ha rechazado el cambio${error.message ? `: ${error.message}` : ''}.`;
+}
 
 export class Sala {
   private pendientes: Op[] = [];
@@ -106,6 +174,7 @@ export class Sala {
 
   /** Entra en una party existente; null si ese código no existe. */
   static async abrir(codigo: string, emitir: Emitir, migrar: (e: Estado) => Estado): Promise<Sala | null> {
+    await asegurarSesion();
     const { data: filas, error } = await sbDe(codigo).rpc('leer_party', { p_id: codigo });
     if (error) throw error;
     const data = (filas as { estado: unknown; version: unknown }[] | null)?.[0];
@@ -115,6 +184,8 @@ export class Sala {
 
   /** Crea una party nueva con este estado (el que el jugador tenía en su navegador). */
   static async crear(estado: Estado, emitir: Emitir, migrar: (e: Estado) => Estado): Promise<Sala> {
+    // Con sesión, crear_party apunta a quien la crea como su DM
+    await asegurarSesion();
     for (let intento = 0; intento < 5; intento++) {
       const codigo = nuevoCodigo();
       const { error } = await sbDe(codigo).rpc('crear_party', { p_id: codigo, p_estado: estado });
@@ -151,7 +222,7 @@ export class Sala {
     if (!this.cerrada) void this.canal?.send({ type: 'broadcast', event: 'tirada', payload: tirada });
   }
 
-  private emitirActual(conexion?: Conexion, descartado = false) {
+  private emitirActual(conexion?: Conexion, descartado?: true | string) {
     if (conexion) this.conexion = conexion;
     if (!this.cerrada) this.emitir(this.actual(), this.pendientes.length && this.conexion === 'sincronizado' ? 'guardando' : this.conexion, descartado);
   }
@@ -179,18 +250,21 @@ export class Sala {
   private async bombear() {
     if (this.enviando) return;
     this.enviando = true;
+    // Tras un rechazo del servidor se guarda de uno en uno para descartar solo el cambio que falla
+    let deUnoEnUno = false;
     try {
       while (this.pendientes.length && !this.cerrada) {
         let nuevo = this.base;
         const validas: Op[] = [];
-        for (const op of this.pendientes) {
+        for (const op of deUnoEnUno ? this.pendientes.slice(0, 1) : this.pendientes) {
           try {
             nuevo = op(nuevo);
             validas.push(op);
           } catch { /* ya no vale: otro jugador cambió lo que tocaba */ }
         }
-        if (validas.length < this.pendientes.length) {
-          this.pendientes = validas;
+        const probadas = deUnoEnUno ? 1 : this.pendientes.length;
+        if (validas.length < probadas) {
+          this.pendientes = [...validas, ...this.pendientes.slice(probadas)];
           this.emitirActual(undefined, true);
           continue;
         }
@@ -203,8 +277,15 @@ export class Sala {
         }
         const { data: guardada, error } = await sbDe(this.codigo).rpc('guardar_party', { p_id: this.codigo, p_version: this.version, p_estado: nuevo });
         if (error) {
-          this.emitirActual('sin-conexion');
-          await esperar(3000);
+          if (!esErrorPermanente(error)) {
+            this.emitirActual('sin-conexion');
+            await esperar(3000);
+            continue;
+          }
+          if (lote > 1) { deUnoEnUno = true; continue; }
+          // Un solo cambio y el servidor lo rechaza: se quita y se dice por qué, en lugar de reintentar sin fin
+          this.pendientes = this.pendientes.slice(1);
+          this.emitirActual('sincronizado', motivoRechazo(error));
           continue;
         }
         if (guardada == null) {
@@ -359,4 +440,81 @@ export async function subirImagen(codigo: string, dataUrl: string): Promise<stri
   const { error } = await almacen.upload(ruta, blob, { contentType: blob.type || 'image/webp' });
   if (error) throw error;
   return almacen.getPublicUrl(ruta).data.publicUrl;
+}
+
+// ── Miembros: quién es quién en cada campaña (supabase/06-miembros.sql) ──────────────
+
+type RolServidor = 'dm' | 'jugador' | 'espectador';
+interface FilaRol { es_dm: boolean | null; rol: RolServidor | null; personaje_id: string | null; nombre: string | null; hay_dm: boolean }
+
+/** Lo que el servidor sabe de este navegador en una campaña. */
+export interface MiRol {
+  /** Tiene el permiso de DM (puede elegir «Soy el DM» y nombrar a otros). */
+  esDm: boolean;
+  /** Lo que llevaba puesto la última vez; null si nunca había entrado con sesión. */
+  rol: Rol | null;
+  /** La campaña ya tiene algún DM. Si no, el primero que lo pida lo recibe. */
+  hayDm: boolean;
+}
+
+export interface Miembro {
+  usuario: string;
+  esDm: boolean;
+  rol: Rol;
+  nombre: string | null;
+  actualizado: string;
+  soyYo: boolean;
+}
+
+const rolDeFila = (rol: RolServidor | null, personajeId: string | null, nombre: string | null): Rol | null =>
+  rol === 'dm' ? { tipo: 'dm' }
+    : rol === 'jugador' && personajeId ? { tipo: 'jugador', personajeId }
+      : rol === 'espectador' ? { tipo: 'espectador', ...(nombre ? { nombre } : {}) }
+        : null;
+
+/** Lo que este navegador es en la campaña, o null si no hay sesión (sin cuentas: el rol sigue en el navegador). */
+export async function leerMiRol(codigo: string): Promise<MiRol | null> {
+  if (!(await asegurarSesion())) return null;
+  const { data, error } = await sbDe(codigo).rpc('mi_rol', { p_id: codigo });
+  if (error) throw error;
+  const f = (data as FilaRol[] | null)?.[0];
+  if (!f) return null;
+  return { esDm: !!f.es_dm, rol: rolDeFila(f.rol, f.personaje_id, f.nombre), hayDm: f.hay_dm };
+}
+
+/** Texto para el jugador cuando el servidor no deja elegir un rol o nombrar DM. */
+const motivoMiembros = (error: { code?: string; message?: string }) =>
+  error.code === '42501' || error.code === '23514' || error.code === 'P0002' ? error.message ?? 'No se ha podido' : `No se ha podido: ${error.message ?? 'error del servidor'}`;
+
+/**
+ * Le dice al servidor quién es este navegador en la campaña. Devuelve si tiene el permiso de DM, o el motivo si no
+ * le deja (pedir ser DM sin serlo, en una campaña que ya tiene DM). Sin sesión no hace nada y devuelve null.
+ */
+export async function elegirRolServidor(codigo: string, rol: Rol): Promise<{ esDm: boolean } | { motivo: string } | null> {
+  if (!(await asegurarSesion())) return null;
+  const { data, error } = await sbDe(codigo).rpc('elegir_rol', {
+    p_id: codigo, p_rol: rol.tipo,
+    p_personaje: rol.tipo === 'jugador' ? rol.personajeId : null,
+    p_nombre: rol.tipo === 'espectador' ? rol.nombre ?? null : null,
+  });
+  if (error) return { motivo: motivoMiembros(error) };
+  return { esDm: !!data };
+}
+
+/** Quién ha entrado en la campaña con sesión, los DM primero. Vacío si este navegador no es miembro o no hay sesión. */
+export async function listarMiembros(codigo: string): Promise<Miembro[]> {
+  if (!(await asegurarSesion())) return [];
+  const { data, error } = await sbDe(codigo).rpc('miembros_party', { p_id: codigo });
+  if (error) throw error;
+  type Fila = { usuario: string; es_dm: boolean; rol: RolServidor; personaje_id: string | null; nombre: string | null; actualizado: string; soy_yo: boolean };
+  return ((data ?? []) as Fila[]).map((f) => ({
+    usuario: f.usuario, esDm: f.es_dm, rol: rolDeFila(f.rol, f.personaje_id, f.nombre) ?? { tipo: 'espectador' },
+    nombre: f.nombre, actualizado: f.actualizado, soyYo: f.soy_yo,
+  }));
+}
+
+/** Un DM da o quita el permiso de DM a otro miembro. Devuelve el motivo si no se puede. */
+export async function nombrarDm(codigo: string, usuario: string, dm: boolean): Promise<string | null> {
+  const { error } = await sbDe(codigo).rpc('nombrar_dm', { p_id: codigo, p_usuario: usuario, p_dm: dm });
+  return error ? motivoMiembros(error) : null;
 }

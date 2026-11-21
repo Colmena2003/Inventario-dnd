@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { piesDe, textoEnPies } from './distancias';
+import { casillasDe, piesDe, tamanoDe, textoEnPies } from './distancias';
 
 describe('distancias en pies', () => {
   it('pasa metros a pies como en el manual', () => {
@@ -21,5 +21,23 @@ describe('distancias en pies', () => {
     expect(textoEnPies('2 minutos')).toBe('2 minutos');
     expect(textoEnPies('2d8 radiante y 1d8 más por nivel')).toBe('2d8 radiante y 1d8 más por nivel');
     expect(textoEnPies('a 3 m, 1d8 m')).toBe('a 10 pies, 1d8 m');
+  });
+});
+
+describe('tamaño y espacio en el tablero', () => {
+  it('casillas de 5 pies por tamaño, gargantuesco incluido', () => {
+    expect(casillasDe('diminuto')).toBe(0.5);
+    expect(casillasDe('mediano')).toBe(1);
+    expect(casillasDe('grande')).toBe(2);
+    expect(casillasDe('enorme')).toBe(3);
+    expect(casillasDe('gargantuesco')).toBe(4);
+  });
+  it('lee el tamaño de textos del bestiario y de 5etools', () => {
+    expect(tamanoDe('Gargantuesco')).toBe('gargantuesco');
+    expect(tamanoDe('Huge')).toBe('enorme');
+    expect(tamanoDe('G')).toBe('gargantuesco');
+    expect(tamanoDe('Mediana o pequeña')).toBe('mediano');
+    expect(tamanoDe('dragón')).toBeNull();
+    expect(tamanoDe(undefined)).toBeNull();
   });
 });

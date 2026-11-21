@@ -358,6 +358,9 @@ Vale tal cual:
 
 ## Hoja de ruta hacia el VTT
 
+> Ampliada en [`docs/vtt/ANALISIS.md`](../vtt/ANALISIS.md) (2026-11-21): análisis de Roll20, Nivel20, Owlbear Rodeo,
+> Foundry y BG3, y los dos listados (antes del tablero y al construirlo).
+
 Cada paso deja la app funcionando. Los tamaños son S (una sesión corta), M (una o dos sesiones), L (varias).
 
 1. **Lote de arreglos de reglas** (S). Los hallazgos de tamaño S del bloque 1: visión a 60 pies, Imposición
@@ -408,6 +411,8 @@ No se pudo / queda:
 - Arreglo 5: una curación a mano desde Vida/Individual (`cofre.tsx`) sobre un muerto tampoco hace nada; para revivirlo hay que borrar sus salvaciones de muerte.
 
 ## Cierre de la base de datos
+
+> **Aplicado el 2026-11-21** (`04` y `05`, migración `cerrar_parties`) y comprobado con la clave pública: la tabla ya no se lee directamente y las imágenes van por la cabecera `x-party`, que Supabase sí expone.
 
 Paso 2 de la hoja de ruta: que el código de la campaña sea de verdad una contraseña, sin cuentas todavía. **Todo el SQL está escrito pero sin probar contra Supabase** (no se ejecutó nada); lo mismo la cabecera `x-party` de las imágenes. Lo que hay:
 

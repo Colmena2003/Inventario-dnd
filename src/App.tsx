@@ -143,8 +143,8 @@ export default function App() {
 
   // Otro jugador guardó antes algo que choca con un cambio de este: se avisa de que no se ha aplicado
   useEffect(() => {
-    if (sync.descartes) avisar('Otro jugador ha cambiado eso antes que tú: tu último cambio no se ha aplicado', true);
-  }, [sync.descartes, avisar]);
+    if (sync.descartes) avisar(sync.motivoDescarte ?? 'Otro jugador ha cambiado eso antes que tú: tu último cambio no se ha aplicado', true);
+  }, [sync.descartes, sync.motivoDescarte, avisar]);
 
   const soltar = useCallback((objeto: Objeto, objetivo: Objetivo, conMayus: boolean) => {
     // En la despensa, soltar comida sobre un personaje es dársela de comer

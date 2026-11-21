@@ -27,6 +27,7 @@
 .quien-otros { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
 .quien-otro { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--t-3e321f); border-radius: 6px; background: var(--t-0d0b09); color: var(--texto); cursor: pointer; text-align: left; flex-wrap: wrap; }
 .quien-otro.on, .quien-otro:hover { border-color: var(--oro); }
+.quien-otro:disabled { cursor: not-allowed; opacity: .55; border-color: var(--t-3e321f); }
 .quien-otro > svg { flex: none; fill: var(--oro-claro); }
 .quien-otro > span { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; }
 .quien-otro b { font: 600 15px var(--f-titulo); color: var(--t-f1dfb0); }

@@ -48,7 +48,10 @@ import type { Criatura, DanoPendiente, EfectoAtaque, EntradaRegistro, Estado, Ha
 import { LADO_IMAGEN, reducirImagen } from '../ui/interaccion';
 import { cambiarDatosCampana, nuevaCampana, validarCampana, type DatosCampana } from '../domain/campanas';
 import { borrarLocal, crearLocal, esDmEn, guardarLocal, guardarRol, leerLocal, leerRol, olvidarConocida, recordarConocida } from './campanas';
-import { borrarParty, normalizarCodigo, Sala, subirImagen, supabaseDisponible, type Conexion, type Op } from './sincro';
+import {
+  borrarParty, elegirRolServidor, leerMiRol, listarMiembros, nombrarDm, normalizarCodigo, Sala, subirImagen, supabaseDisponible,
+  type Conexion, type Miembro, type MiRol, type Op,
+} from './sincro';
 
 /** Lo que acompaña a una tirada en el registro y en los récords (`objeto` o `rasgo`: lo que se usa). */
 export type ExtraTirada = {
@@ -128,6 +131,8 @@ export interface Sincronizacion {
   error: string | null;
   /** Cuántos cambios de este jugador se han descartado porque otro guardó antes algo incompatible. */
   descartes: number;
+  /** Por qué se descartó el último cambio, si fue el servidor quien lo rechazó; null si chocó con el de otro jugador. */
+  motivoDescarte: string | null;
   abrir: (c: CampanaActiva) => Promise<string | null>;
   /** Crea una campaña (cualquiera puede) y entra como DM; `portada` es la imagen reducida (data URL). Devuelve el motivo si no se puede. */
   crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, herramientas: SeleccionHerramientas) => Promise<string | null>;
@@ -143,6 +148,15 @@ export interface Sincronizacion {
   borrar: (c: CampanaActiva) => Promise<string | null>;
   /** Cierra la campaña y vuelve a la pantalla de inicio. */
   salir: () => void;
+  /**
+   * Lo que el servidor sabe de este navegador en la campaña abierta (supabase/06-miembros.sql). null sin cuentas
+   * (campaña local, servidor sin miembros o sin sesiones anónimas): entonces cualquiera puede elegir ser DM, como antes.
+   */
+  cuentas: MiRol | null;
+  /** Quién ha entrado en la campaña con sesión (solo con cuentas). */
+  miembros: () => Promise<Miembro[]>;
+  /** Un DM da o quita el permiso de DM a otro miembro. Devuelve el motivo si no se puede. */
+  nombrarDm: (usuario: string, dm: boolean) => Promise<string | null>;
 }
 
 interface Cofre {
@@ -313,10 +327,14 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   }, [conexion]);
 
   const [descartes, setDescartes] = useState(0);
-  const emitir = useCallback((e: Estado, c: Conexion, descartado?: boolean) => {
+  const [motivoDescarte, setMotivoDescarte] = useState<string | null>(null);
+  const emitir = useCallback((e: Estado, c: Conexion, descartado?: true | string) => {
     setEstado(e);
     setConexion(c);
-    if (descartado) setDescartes((n) => n + 1);
+    if (descartado) {
+      setMotivoDescarte(typeof descartado === 'string' ? descartado : null);
+      setDescartes((n) => n + 1);
+    }
   }, []);
 
   const [tiradas, setTiradas] = useState<Tirada[]>([]);
@@ -327,8 +345,41 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   // Tiradas ocultas de este navegador: son de la campaña abierta, no pasan a la siguiente
   const [registroLocal, setRegistroLocal] = useState<LineaChat[]>([]);
 
+  // Con cuentas, el rol de cada campaña lo guarda el servidor; localStorage queda como copia para abrir rápido
+  const [cuentas, setCuentas] = useState<MiRol | null>(null);
+  const abiertaId = useRef<string | null>(null);
+
+  /**
+   * Trae del servidor quién es este navegador en la campaña. Si nunca había entrado con sesión, le sube el rol que
+   * tenía guardado en el navegador (así las campañas de antes no piden elegir otra vez). Si ese rol era DM y la
+   * campaña ya tiene otro DM, no se lo da: tendrá que elegir de nuevo o pedir que le nombren.
+   */
+  const traerRol = useCallback(async (id: string) => {
+    const m = await leerMiRol(id).catch(() => null);
+    if (abiertaId.current !== id) return;
+    if (!m) { setCuentas(null); return; }
+    if (m.rol) {
+      setCuentas(m);
+      setRolGuardado(m.rol);
+      guardarRol(id, m.rol);
+      return;
+    }
+    const local = leerRol(id);
+    const r = local ? await elegirRolServidor(id, local) : null;
+    if (abiertaId.current !== id) return;
+    if (!r || 'motivo' in r) {
+      setCuentas(m);
+      if (r) { setRolGuardado(null); avisarPermiso(`${r.motivo}: elige quién eres`); }
+      return;
+    }
+    setCuentas({ esDm: r.esDm, hayDm: m.hayDm || r.esDm, rol: local });
+  }, []);
+
   /** Deja lo que hubiera abierto y abre esta campaña, con el rol que este navegador tenía en ella. */
   const activar = useCallback((c: CampanaActiva, e: Estado | null, s: Sala | null) => {
+    abiertaId.current = c.id;
+    setCuentas(null);
+    if (!c.local) void traerRol(c.id);
     sala.current?.cerrar();
     if (s) s.alTirar = apuntarTirada;
     sala.current = s;
@@ -342,7 +393,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     if (!c.local) recordarConocida(c.id);
     ponerCodigoEnUrl(c.local ? null : c.id);
     recordarAbierta(c);
-  }, [apuntarTirada]);
+  }, [apuntarTirada, traerRol]);
 
   const conectar = useCallback(async (c: string): Promise<string | null> => {
     setConexion('conectando');
@@ -418,6 +469,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   }, [activa, estado, emitir, activar]);
 
   const salir = useCallback(() => {
+    abiertaId.current = null;
+    setCuentas(null);
     sala.current?.cerrar();
     sala.current = null;
     setActiva(null);
@@ -461,9 +514,32 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const rol: Rol | null = rolValido(estado, rolGuardado) ? rolGuardado : null;
   const actor = actorDe(estado, rol);
   const setRol = useCallback((r: Rol) => {
+    const antes = rolGuardado;
     setRolGuardado(r);
-    if (activa) guardarRol(activa.id, r);
-  }, [activa]);
+    if (!activa) return;
+    guardarRol(activa.id, r);
+    // Con cuentas lo confirma el servidor; si no lo deja (ser DM sin el permiso), se vuelve a lo de antes
+    if (activa.local || !cuentas) return;
+    const id = activa.id;
+    void elegirRolServidor(id, r).then((res) => {
+      if (!res || abiertaId.current !== id) return;
+      if ('motivo' in res) {
+        setRolGuardado(antes);
+        if (antes) guardarRol(id, antes);
+        avisarPermiso(res.motivo);
+        return;
+      }
+      setCuentas((c) => c && { esDm: res.esDm, hayDm: c.hayDm || res.esDm, rol: r });
+    });
+  }, [activa, cuentas, rolGuardado]);
+
+  const miembros = useCallback(() => (codigo && cuentas ? listarMiembros(codigo) : Promise.resolve([])), [codigo, cuentas]);
+  const nombrar = useCallback(async (usuario: string, dm: boolean) => {
+    if (!codigo || !cuentas?.esDm) return 'Solo un DM puede nombrar o quitar DM';
+    const motivo = await nombrarDm(codigo, usuario, dm);
+    if (!motivo) void traerRol(codigo);
+    return motivo;
+  }, [codigo, cuentas, traerRol]);
   /** Quien crea su personaje pasa a llevarlo: el que entra sin uno y el jugador que se hace otro. El DM sigue siendo DM. */
   const tomarNuevo = useCallback((id: string, propio: boolean) => {
     if (propio || rol?.tipo === 'jugador') setRol({ tipo: 'jugador', personajeId: id });
@@ -1094,8 +1170,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
 
   const sync = useMemo<Sincronizacion>(
-    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, abrir, crearCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir }),
-    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, abrir, crearCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir],
+    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, motivoDescarte, abrir, crearCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir, cuentas, miembros, nombrarDm: nombrar }),
+    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, motivoDescarte, abrir, crearCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir, cuentas, miembros, nombrar],
   );
 
   const valor = useMemo(

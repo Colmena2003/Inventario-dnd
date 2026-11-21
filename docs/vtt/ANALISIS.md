@@ -1,0 +1,528 @@
+# Análisis previo al tablero virtual (VTT)
+
+Fecha: 2026-11-21. Base: `main` en `930a386`.
+
+Este documento tiene tres partes:
+
+1. Análisis de los referentes: Roll20, Nivel20, Owlbear Rodeo, Foundry VTT y Baldur's Gate 3.
+2. **Listado A**: lo que le falta o hay que arreglar en la app **antes** de empezar el tablero.
+3. **Listado B**: lo que hay que ir añadiendo **al tablero** cuando se construya, por fases.
+
+Cada punto lleva entre corchetes el referente del que sale: **[R20]** Roll20, **[N20]** Nivel20,
+**[OBR]** Owlbear Rodeo, **[FVTT]** Foundry y su sistema dnd5e, **[BG3]** Baldur's Gate 3. Los tamaños son los de
+`docs/auditoria/INFORME.md`: **S** (una sesión corta), **M** (una o dos sesiones), **L** (varias).
+
+---
+
+## 0. Cómo se ha hecho y qué se ha podido leer
+
+| Referente | Qué se ha leído de verdad | Lo que va de conocimiento propio |
+|---|---|---|
+| Owlbear Rodeo | **Ingeniería inversa del SDK público** `@owlbear-rodeo/sdk@3.1.0` (los 84 archivos de tipos `.d.ts`): modelo de ítems, capas, cuadrícula, niebla, permisos, jugadores, herramientas, interacciones y canal de difusión. Además, la documentación de Imágenes y Niebla. | El aspecto visual y las extensiones de dados e iniciativa. |
+| Foundry VTT | Artículos de Muros, Iluminación, Usuarios y Combate; índice de la API v14 (tipos de documento); wiki de dnd5e 6.1: Activities y Active Effects. | Los módulos (midi-qol, Dice So Nice, Sequencer, Item Piles, Simple Calendar…): sus páginas no se leyeron. |
+| Roll20 | Portada, curso «Roll20 101», artículos de ayuda «Token Features» y «Hotkeys» (leídos en el navegador; el centro de ayuda bloquea las descargas automáticas). | Iluminación dinámica, hoja 2024, jukebox, teletransportes. |
+| Nivel20 | Portada y página del Tablero Virtual. | El detalle de sus fichas y su «registro de combate». |
+| Baldur's Gate 3 | No es una web: todo de conocimiento propio del juego. | Todo. |
+
+Antes de nada hay que tener presente la auditoría (`docs/auditoria/INFORME.md`, bloque 2 y «Hoja de ruta hacia el
+VTT»). Este análisis la confirma y la amplía; no la contradice. Sus pasos 3 a 11 siguen sin hacer: no hay cuentas,
+el estado sigue en una fila y no hay iniciativa, actor común ni alcances con número.
+
+---
+
+## 1. Análisis de los referentes
+
+### 1.1 Owlbear Rodeo: la comodidad y la estética
+
+Es el modelo para **cómo se siente** el tablero: poca interfaz, todo directo sobre el lienzo, nada que configurar
+para empezar.
+
+**Modelo de datos (sacado del SDK).** Todo lo que hay en una escena es un `Item` con los mismos campos comunes:
+
+```ts
+interface Item {
+  id; type; name; visible; locked; zIndex; layer;
+  position: {x,y}; rotation; scale: {x,y};
+  createdUserId; lastModified; lastModifiedUserId;
+  metadata: Record<string, unknown>;   // aquí guardan su estado las extensiones
+  attachedTo?: string;                 // un ítem pegado a otro (estado sobre una ficha, jinete sobre montura)
+  disableAttachmentBehavior?: ('VISIBLE'|'SCALE'|'ROTATION'|'POSITION'|'DELETE'|'LOCKED'|'COPY')[];
+  disableHit?; description?;
+}
+```
+
+- **Tipos de ítem:** `IMAGE` (mapas y fichas: imagen + `grid {dpi, offset}` + texto), `SHAPE` (rectángulo, círculo,
+  triángulo, hexágono), `CURVE`, `LINE`, `PATH` (comandos de trazo), `TEXT`, `LABEL`, `POINTER`, `RULER`
+  (inicio, fin y medida), `WALL` (puntos, `doubleSided`, `blocking`), `LIGHT` (radios, caída, ángulos, tipo
+  primario/secundario/auxiliar), `EFFECT` (sombreador con mezcla) y `BILLBOARD` (imagen que no escala con el zoom).
+- **15 capas fijas, de abajo arriba:** `MAP, GRID, DRAWING, PROP, MOUNT, CHARACTER, ATTACHMENT, NOTE, TEXT, RULER,
+  FOG, POINTER, POST_PROCESS, CONTROL, POPOVER`. El usuario no ordena capas: el **tipo de imagen** decide la capa
+  (mapa, prop, montura, personaje, adjunto, nota).
+- **Cuadrícula:** `dpi` (píxeles por casilla), tipo (`SQUARE`, `HEX_VERTICAL`, `HEX_HORIZONTAL`, `DIMETRIC`,
+  `ISOMETRIC`), estilo de línea, escala en texto («5ft») y **cuatro formas de medir**: `CHEBYSHEV` (diagonal = 5),
+  `ALTERNATING` (5-10-5), `EUCLIDEAN` y `MANHATTAN`. Funciones `snapPosition` y `getDistance`.
+- **Niebla:** formas de niebla con `filled` y «cortar» (la forma recorta la niebla infinita). Modos rectángulo,
+  polígono, círculo, pincel, triángulo, hexágono; acciones «rellenar todo», «vista previa como jugador», «unir» y
+  «recortar». **Capa única**: al dibujar una forma encima de otra, calcula sola la parte que falta, así no se solapan.
+- **Permisos por capa y verbo:** `MAP_CREATE/UPDATE/DELETE`, igual para `FOG, PROP, MOUNT, CHARACTER, ATTACHMENT,
+  NOTE, DRAWING, RULER, POINTER, TEXT`, y `CHARACTER_OWNER_ONLY` (cada jugador solo mueve sus fichas).
+- **Jugador:** `{id, connectionId, role: 'GM'|'PLAYER', selection, name, color, syncView, metadata}`. El color
+  del jugador tiñe su puntero, su selección y su regla.
+- **Red:** tres canales distintos, que es justo lo que le falta a nuestro `sincro.ts`:
+  1. `scene.items` (persistente, se guarda);
+  2. `interaction.startItemInteraction(base)` → devuelve `[actualizar, terminar]`: mientras arrastras, los demás ven
+     el movimiento **sin guardarlo**; al soltar se guarda una vez;
+  3. `broadcast.sendMessage(canal, datos, {destination: 'REMOTE'|'LOCAL'|'ALL'})` para mensajes efímeros.
+  Además `scene.local` (ítems que solo ve uno mismo), `scene.history` (deshacer y rehacer) y metadatos de sala, escena
+  y jugador.
+
+**Experiencia de uso (documentación leída):**
+- Un **dock** abajo con las imágenes por tipo; se arrastran al lienzo. Un **gestor de recursos** con importador
+  (subir o arrastrar varias a la vez, tamaño automático por DPI, columnas o filas, texto por defecto = nombre del archivo).
+- Al seleccionar algo sale un **menú pequeño debajo del objeto** (ocultar, bloquear, capa, duplicar, texto, borrar,
+  «más»). El clic derecho abre el mismo «más».
+- Los mapas se bloquean solos; lo bloqueado se selecciona con doble clic.
+- Imantado suave a la cuadrícula; **Ctrl** lo quita mientras arrastras; **Alt + arrastrar** duplica; **espacio**
+  mueve la vista mientras dibujas; Mayús para seleccionar varios.
+- Lo oculto se ve semitransparente para el DM y no existe para el jugador.
+- Barra de herramientas con **modos a la izquierda y acciones a la derecha** dentro de cada herramienta.
+- Funciona en tableta (duplicar tiene botón además del gesto).
+
+**Qué copiar:** capas fijas por tipo, menú bajo la selección, interacción efímera al arrastrar, niebla de capa
+única, permisos por capa, color por jugador, deshacer, `metadata` como cajón libre. **Qué no:** su estética es neutra y
+moderna; la nuestra tiene que ser cuero, pergamino y oro (memoria «estética de fantasía»).
+
+### 1.2 Foundry VTT + dnd5e: la automatización
+
+Es el modelo para **qué automatizar** y cómo guardar los datos.
+
+- **Documentos:** primarios (`Actor, Item, Scene, Combat, ChatMessage, JournalEntry, Playlist, RollTable, Macro,
+  Folder, User, Cards, FogExploration`) y embebidos (`Token, Wall, AmbientLight, AmbientSound, Tile, Drawing, Note,
+  Region, RegionBehavior` dentro de la escena; `ActiveEffect` dentro de actor u objeto; `Combatant` dentro del
+  combate). Una ficha (`Token`) apunta a un `Actor`; si no está vinculada, guarda sus diferencias (`ActorDelta`): así
+  cinco goblins comparten plantilla pero tienen PV propios.
+- **Permisos:** rol de usuario (Jugador, De confianza, Asistente, DM) y **propiedad por documento**: `NONE`
+  (no lo ve), `LIMITED` (ve lo básico), `OBSERVER` (ve todo, no cambia), `OWNER` (cambia).
+- **Muros:** cuatro restricciones independientes (movimiento, luz, vista, sonido), cada una ninguna / normal /
+  limitada (la primera no tapa, la segunda sí) / por proximidad. Preajustes: muro, terreno, invisible, etéreo,
+  **puerta** (abierta, cerrada, cerrada con llave), **puerta secreta**, ventana. Los jugadores no ven ni tocan
+  muros; abren puertas con un clic.
+- **Luz:** radio brillante y tenue (en unidades de cuadrícula), ángulo, color, animación (antorcha, pulso…),
+  «da visión», «la tapan los muros», fuentes de **oscuridad**, transición día/noche de la escena y niebla de
+  exploración que se recuerda.
+- **Combate:** encuentro ligado a la escena; añadir fichas, tirar iniciativa (todas o solo PNJ), comenzar, siguiente
+  turno o ronda (DM), «terminar mi turno» (jugador), saltar derrotados, enseñar un recurso (PV) en la lista.
+- **dnd5e 6.x, Actividades:** cada objeto, conjuro o rasgo tiene una o varias actividades: `Attack, Cast, Check,
+  Damage, Enchant, Forward, Heal, Save, Summon, Teleport, Transform, Utility`. Cada una lleva tiempo de activación,
+  **consumo** (usos, espacios, munición), **objetivo** (alcance, número, área) y efectos aplicables. La tarjeta del
+  chat ofrece colocar la plantilla de área y aplicar los efectos a los objetivos.
+- **Efectos activos que caducan solos:** fin de descanso largo o corto, **inicio o fin del próximo turno del
+  origen o del objetivo**. En combate se programan solos.
+- **Módulos (de memoria, no leídos):** *midi-qol* (ataque → impacto contra CA → daño → resistencias → aplicar, con
+  salvaciones y reacciones), *Dice So Nice* (dados 3D: ya los tenemos), *Sequencer / Automated Animations* (efecto
+  visual al lanzar), *Item Piles* (botín en el suelo, tiendas, cofres), *Simple Calendar* (fecha y hora de campaña),
+  *Monk's Combat Details* (aviso de turno, temporizador).
+
+**Qué copiar:** actor/ficha separados con plantilla e instancia, propiedad por documento, tipos de muro y puertas,
+duraciones ligadas a turno, actividades con consumo y objetivo. **Qué no:** la complejidad. Foundry pide instalar
+servidor, sistema y veinte módulos; aquí todo tiene que venir hecho y desactivable desde *Herramientas*.
+
+### 1.3 Roll20: lo que la gente espera encontrar
+
+- **Fichas:** pueden «representar a un personaje», heredar sus permisos y **enlazar hasta 3–4 barras** a atributos
+  de la hoja (PV…). Cada barra con «visible para jugadores» y «editable». Burbujas donde se escribe «-7» y resta.
+  **Trampa conocida:** si las barras de un monstruo repetido quedan enlazadas, al herir a un goblin se hiere a todos.
+- **Marcadores de estado** (más de 40) con número opcional, en la posición que elija cada uno.
+- **Auras:** hasta 2 por ficha, en pies, círculo, cuadrado o hexágono, rellenas o solo borde, con color y opacidad.
+- **Placa de nombre**, tinte de color, rotación, **notas del DM** por ficha, descripción para lectores de pantalla.
+- **Bloquear posición** de una ficha y **pausar el movimiento** de todos los jugadores.
+- **Capas:** mapa, fichas, DM (lo que solo ve el DM), primer plano, iluminación.
+- **Atajos** (leídos): Ctrl+O/K/M cambian de capa; **Ctrl+U añade lo seleccionado a la iniciativa**; flechas
+  mueven una casilla; E+rueda gira; en la regla, **Q añade un punto intermedio**, **Mayús la deja fija**, **X recupera
+  la última**; **Mayús+clic largo del DM centra la vista de todos** («shift-ping»); Z enseña una imagen grande y
+  Mayús+Z se la enseña a todos; Ctrl+L, **vista como jugador**.
+- **Páginas** (escenas) y la cinta de jugadores para llevar al grupo a otra página.
+- Lo demás (de memoria): iluminación dinámica con niebla de exploración, jukebox, *handouts* (documentos que se
+  comparten con quien se quiera), tablas aleatorias y mazos, macros y «acciones de ficha», plantillas de tirada con
+  botón de daño, teletransportes entre pisos.
+
+**Qué copiar:** barras enlazadas a la hoja, auras, marcadores con número, notas del DM, pausar movimiento, regla con
+puntos, ping que centra a todos, vista como jugador, documentos compartibles. **Qué no:** la interfaz densa y vieja,
+los permisos difíciles de entender y la trampa de las barras compartidas (nuestro actor común debe evitarla por diseño).
+
+### 1.4 Nivel20: el competidor en español
+
+Leído en su web:
+- Gratuito, con anuncios y **Patreon** para quitarlos; **app de Android**.
+- Juegos: D&D 2014, **D&D 2024**, Pathfinder 2, D&D 3.5, El Resurgir del Dragón y un sistema «universal» con PDF.
+- Personajes y campañas compartibles; **registro de combate** de la campaña para llevar el estado de personajes y
+  monstruos, **independiente del tablero**.
+- Tablero: mapa con **niebla de guerra por equipos** que se descubre, miniaturas de personajes y antagonistas, dados
+  compartidos visibles para todos, **botones de acción personalizables** para tirar rápido.
+- Tienen **dos tableros**: el clásico en 3D con miniaturas animadas, que van a retirar, y uno nuevo **2D, ligero y
+  apto para móviles y ordenadores poco potentes**. Lo dicen ellos: el 3D no compensaba.
+
+**Lección:** el tablero tiene que ser **2D y ligero**. Los dados 3D (three.js) ya se cargan aparte y deben seguir
+siendo una capa encima, no el motor del tablero. Y el **combate sin tablero** (registro o iniciativa) tiene valor
+por sí solo: muchas mesas juegan «en la mente».
+
+### 1.5 Baldur's Gate 3: la claridad en combate
+
+Es el modelo para **qué ve el jugador** en su turno. Nada de esto se puede leer en una web; es del juego.
+
+- **Barra de iniciativa arriba** con retratos; el activo grande; los aliados y enemigos con marco de color.
+- **Economía de acción visible:** acción, acción adicional, reacción y movimiento restante, gastados en la barra
+  (la memoria «iconos de acción» ya fija los iconos de bg3.wiki para esto).
+- **Al pasar el ratón sobre un objetivo: probabilidad de acertar en %**, con los motivos (ventaja, cobertura, alto).
+- **Ruta de movimiento dibujada** con el coste y lo que queda; aviso si el camino **provoca un ataque de oportunidad**
+  o atraviesa una superficie peligrosa.
+- **Previsualización del área**: al apuntar un conjuro se marcan las criaturas que quedarían dentro, aliados incluidos.
+- **Reacciones con ventana:** «¿Usar Escudo?», «¿Contrahechizo?», con preferencia por reacción: preguntar, siempre
+  o nunca.
+- Concentración marcada en el retrato; números de daño y curación flotando; «Ensangrentado» en lugar de los PV del
+  enemigo; acciones comunes siempre a mano (correr, retirarse, esconderse, empujar, saltar, ayudar).
+- Superficies (fuego, grasa, hielo), altura con ventaja y oscuridad que afecta a la percepción.
+- Registro de combate con cada tirada desplegable para ver de dónde sale.
+
+**Qué copiar:** la información en el momento justo (%, ruta, área, ventana de reacción). **Qué no:** que el
+ordenador decida. En la mesa el DM manda: cada automatismo necesita **«confirmar»** y **«deshacer»** y se puede
+apagar por campaña.
+
+### 1.6 Comparativa rápida
+
+| Función | R20 | N20 | OBR | FVTT | BG3 | **Cofre hoy** |
+|---|---|---|---|---|---|---|
+| Ficha automática 2014/2024 | sí | sí | — (extensiones) | sí | — | **sí, muy completa** |
+| Inventario compartido, bolsas, botín | básico | básico | — | módulo | sí | **sí, lo mejor que hay** |
+| Dados 3D compartidos | sí | sí | extensión | módulo | — | **sí** |
+| Chat con ataque → daño | sí | sí | — | sí | registro | **sí** |
+| Iniciativa y turnos | sí | sí | extensión | sí | sí | **no** |
+| Monstruos con estado (PV, condiciones) | sí | sí | — | sí | sí | **no** (bestiario de texto) |
+| Mapa, fichas, cuadrícula, regla | sí | sí | sí | sí | — | **no** |
+| Niebla manual | sí | sí | sí | sí | — | **no** |
+| Muros, luz y visión | sí | — | extensión | sí | sí | **no** |
+| Plantillas de área y objetivos | sí | — | dibujo | sí | sí | **no** |
+| Documentos compartibles y notas del DM | sí | — | notas | sí | — | **no** |
+| Cuentas y permisos en servidor | sí | sí | sí | sí | — | **no** |
+| Móvil o tableta | app | Android | sí | regular | — | **no** (solo escritorio) |
+| Herramientas activables por campaña | — | — | extensiones | módulos | — | **sí** |
+
+La app ya tiene lo que más cuesta (motor de reglas, hoja derivada con desglose, dados, inventario). Le falta todo lo
+espacial, el combate por turnos y la infraestructura de red y permisos que un tablero necesita.
+
+---
+
+## 2. Diagnóstico de la app antes del tablero
+
+**Lo que vale tal cual** (la auditoría lo confirma): `hoja.ts` con desglose, `efectos.ts`, `condiciones.ts` y
+`ediciones.ts` con reglas por edición; el patrón **preparar/aplicar** de `lanzamiento.ts`, `uso.ts`, `rasgosAuto.ts` y
+`descanso.ts`; `dados.ts` y `mesa.ts` (resultado separado de la animación); `registro.ts` con ataque → daño;
+`roles.ts` y `peticiones.ts`; `herramientas.ts`, donde el tablero entra como herramienta nueva.
+
+**Lo que bloquea el tablero** (comprobado en el código hoy):
+
+1. Toda la campaña es **una fila JSON** que viaja entera en cada guardado (`src/store/sincro.ts`). Una ficha que se
+   mueve varias veces por segundo es imposible así.
+2. **Sin cuentas ni roles en el servidor:** el rol vive en `localStorage`. Los SQL `04` y `05` que cierran la base
+   están escritos pero, según el informe, **sin probar** contra Supabase.
+3. **Lo secreto viaja a todos** (mensajes privados, bolsas privadas, objetos ocultos). Con niebla y fichas ocultas
+   del DM, cualquier jugador las vería en la pestaña de red.
+4. **No hay actor común:** las criaturas del bestiario tienen `salvaciones: string` y PV de referencia; no reciben
+   daño ni condiciones (`src/domain/tipos.ts:564`).
+5. **No hay monstruos del compendio:** el importador de 5etools no trae el bestiario, aunque los datos están en
+   `fuentes/5etools/data`.
+6. **Condiciones como textos** (`condiciones: string[]`, `tipos.ts:317`), sin origen ni duración. Duraciones en
+   segundos, sin «hasta el final de tu próximo turno».
+7. **No hay ronda, turno ni iniciativa** en el estado.
+8. **Alcances y áreas son texto** («60 pies», `tipos.ts:229`; `rango?: string`, `tipos.ts:474`).
+9. `Tamano` no tiene **gargantuesco** (`tipos.ts:39`).
+10. `nuevoId` = hora + contador por pestaña (`src/domain/reglas.ts:382`): puede repetirse entre navegadores.
+11. **Peso de la web:** trozos de 1,56 MB (conjuros), 1,42 MB (clases), 0,97 MB (principal) y 0,57 MB (dados 3D).
+    Se cargan aparte, pero un jugador en tableta lo nota.
+12. **Solo escritorio** a 1920×1080 (`DECISIONES.md` §6). Casi no hay `@media` en los estilos.
+13. `src/store/cofre.tsx` tiene 1125 líneas con todas las operaciones juntas: hay que partirlo antes de añadir las
+    del tablero.
+14. 369 huecos de automatización pendientes (`docs/creador/PENDIENTE-AUTOMATIZAR.md`); los que tocan combate
+    (rasgos con salvación, reacciones, ataques de monstruo) importan más que tamaño o idiomas.
+
+---
+
+## 3. LISTADO A — Antes del tablero
+
+**Estado (2026-11-21):** hechos A1.7 (ids aleatorios), A1.8 (rechazos del servidor), A2.10 (gargantuesco,
+`casillasDe` y `tamanoDe` en `distancias.ts`) y A2.11 (multiclase y daño mínimo con `Tirada.minimo`). A1.1 hecho: `04` y
+`05` aplicados en Supabase (migración `cerrar_parties`, 2026-11-21). Comprobado con la clave pública: la tabla devuelve
+`[]`, `version_party` responde, las imágenes solo se listan con la cabecera `x-party` de su campaña y las URL públicas
+siguen sirviendo. Antes de aplicarlo, las últimas 24 h de registros solo tenían llamadas por funciones.
+A1.2 hecho: sesiones anónimas activadas en Supabase y `supabase/06-miembros.sql` aplicado (migración `miembros`):
+tabla `miembros` con `es_dm` (permiso) y `rol` (lo que lleva puesto), funciones `mi_rol`, `elegir_rol`,
+`miembros_party`, `nombrar_dm`; `crear_party` apunta a quien crea como DM. El cliente (`asegurarSesion` en
+`sincro.ts`) solo abre sesión si el servidor tiene el 06. Falta para A1.3/A1.4: que guardar exija ser miembro y que
+el servidor compruebe los demás permisos.
+
+Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
+a la mesa desde el primer día.
+
+### A.1 Cimientos de red, datos y permisos ⛔
+
+| # | Qué | Por qué / referente | Dónde | Tamaño |
+|---|---|---|---|---|
+| A1.1 | **Ejecutar y probar** `04-funciones-por-codigo.sql` y `05-cerrar-parties.sql`, y comprobar las imágenes con la cabecera `x-party`. | Sin esto cualquiera lee todas las campañas. El informe dice que no se ha probado. | `supabase/`, `sincro.ts` | S |
+| A1.2 | **Cuentas anónimas** de Supabase por navegador y tabla `miembros (campaña, usuario, rol, personaje)`. El rol deja de estar en `localStorage`. | Sin identidad no hay «esta ficha es mía» [OBR `CHARACTER_OWNER_ONLY`, FVTT propiedad]. | `store/campanas.ts`, `domain/roles.ts`, SQL | M |
+| A1.3 | **Propiedad por documento**: ninguno / limitado / observador / dueño, para personajes, criaturas, objetos, documentos y, después, fichas del mapa. | [FVTT] Es lo que decide qué ve cada jugador en el tablero. | `roles.ts` | M |
+| A1.4 | **Cambios con nombre** (`{tipo: 'mover-objeto', …, quien}`) en lugar de funciones en memoria; cola guardada en el navegador; `motivoSinPermiso` dentro del dominio. | Se pueden validar en el servidor y no se pierden al recargar. | `sincro.ts`, `cofre.tsx`, `domain/*` | M |
+| A1.5 | **Partir el estado en tablas**: personajes, objetos, registro (solo añadir), biblioteca, bestiario, documentos; **lo del DM en tablas que los jugadores no pueden leer**. Una versión por fila. | El paso más caro; el que desbloquea el tablero. | `sincro.ts`, SQL | L |
+| A1.6 | **Tres canales** como Owlbear: persistente (tablas), **efímero** (arrastres, punteros, regla, «escribiendo…») y **presencia** (quién está conectado y en qué escena). | [OBR `startItemInteraction`, `broadcast`] | `sincro.ts` (Realtime broadcast + presence) | M |
+| A1.7 | Ids con `crypto.randomUUID()`. | Dos navegadores creando a la vez. | `reglas.ts:382` | S |
+| A1.8 | Distinguir errores permanentes al guardar (no reintentar sin fin) y decirle al jugador por qué. | Auditoría, leve. | `sincro.ts` | S |
+| A1.9 | Guardar la ficha **por campos** y las condiciones con **añadir/quitar**. | Hoy el editor abierto pisa el daño que puso el DM. | `personajes.ts`, `condiciones.ts` | M |
+| A1.10 | **Imágenes grandes**: mapas de hasta 8000 px, conversión a WebP, miniaturas, límite de tamaño, dimensiones guardadas y aviso de cuota. Medir el coste de transferencia de Supabase. | Un mapa pesa cien veces un retrato y lo bajan todos. [OBR importador] | `sincro.ts`, almacenamiento | M |
+| A1.11 | Partir `cofre.tsx` por áreas (inventario, ficha, combate, tablero) con el mismo patrón. | Ya tiene 1125 líneas. | `store/` | M |
+
+### A.2 Reglas que el combate necesita ⛔
+
+| # | Qué | Por qué / referente | Dónde | Tamaño |
+|---|---|---|---|---|
+| A2.1 | **Actor común**: personaje, criatura y PNJ comparten PV (y temporales), condiciones, efectos, salvaciones, CA, velocidades y sentidos. `hoja`, `recibirDano` y `aplicarEfecto` aceptan un actor. | [FVTT Actor] Sin él, los monstruos no se pueden herir. | `tipos.ts`, `hoja.ts`, `personajes.ts` | M |
+| A2.2 | **Plantilla e instancia**: la criatura del bestiario es la plantilla; cada encuentro crea instancias con PV propios («Goblin 1», «Goblin 2»), tirados o fijos. | [FVTT token no vinculado] Evita la trampa de las barras de [R20]. | `bestiario.ts` | M |
+| A2.3 | **Importar el bestiario de 5etools** (MM 2014 y MM 2025) con bloque estructurado: acciones con ataque/daño/salvación, multiataque, rasgos, reacciones, legendarias y de guarida, conjuros innatos, sentidos y velocidades con número, VD y PX. Con edición y licencia como el resto del compendio. Pasar por el skill `automatizar-reglas`. | Todos los referentes lo traen; sin él el DM teclea cada monstruo. | `scripts/importar-5etools.ts`, `data/compendio` | L |
+| A2.4 | **Condiciones como objetos**: `{id, origen, desde, duración, salvación al final del turno (car., CD), fuente (conjuro, rasgo)}`. Agotamiento incluido. | [FVTT efectos] Auditoría [Media]. | `condiciones.ts`, `tipos.ts:317` | M |
+| A2.5 | **Duraciones ligadas a turno**: «hasta el inicio/fin del próximo turno de X», «1 minuto = 10 rondas», y un **reloj de campaña único** (no por personaje). | [FVTT expiración dnd5e] | `uso.ts`, `efectos.ts` | M |
+| A2.6 | **Economía de acción** en el actor: acción, adicional, reacción, movimiento gastado, interacción con objeto; cada rasgo, conjuro y objeto dice qué gasta (ya hay coste en los rasgos). | [BG3] [FVTT activación] | `habilidades.ts`, `lanzamiento.ts` | M |
+| A2.7 | **Alcances y áreas con número**: alcance en pies (normal/largo para armas), toque, propio; área con forma (cono, cubo, esfera, cilindro, línea, **emanación** de 2024) y tamaño. En conjuros, armas, rasgos y monstruos. Siempre en **pies**. | [FVTT objetivo] Sin esto no hay plantillas ni «fuera de alcance». | `tipos.ts:229`, `:474`, importador | M |
+| A2.8 | **Objetivos**: un ataque o un conjuro apunta a actores; ataque contra la CA del objetivo; salvación de cada objetivo; mitad por éxito; resistencias, vulnerabilidades e inmunidades del objetivo. | [FVTT midi-qol] El registro ya tiene ataque → daño; le falta el «a quién». | `ataques.ts`, `lanzamiento.ts`, `efectosAtaque.ts` | M |
+| A2.9 | **Reacciones como datos**, con su desencadenante: ataque de oportunidad, Escudo, Contrahechizo, Represión infernal, Absorber elementos, Desviar proyectiles… | [BG3 ventana de reacción] | `habilidades.ts`, compendio | M |
+| A2.10 | Tamaño **gargantuesco** y espacio en casillas por tamaño (diminuto ½, pequeño y mediano 1, grande 2, enorme 3, gargantuesco 4). | Para el tamaño de la ficha en el mapa. | `tipos.ts:39` | S |
+| A2.11 | Arreglos pendientes de la auditoría: característica de conjuros y defensa sin armadura en **multiclase**, daño negativo en `ataques.ts:95`. | Números mal en combate. | `hoja.ts`, `ataques.ts` | S |
+| A2.12 | Priorizar en `PENDIENTE-AUTOMATIZAR.md` los huecos que afectan al combate (rasgos con salvación o daño, ataques, reacciones) frente a idiomas y tamaño. | Memoria «automatizar todo». | `docs/creador/` | M |
+
+### A.3 Combate sin tablero ★ (la primera entrega útil)
+
+Se puede jugar ya «en la mente» o con mapa físico, como el registro de combate de [N20]. Todo lo que se haga aquí
+lo reutiliza el tablero.
+
+| # | Qué | Referente | Tamaño |
+|---|---|---|---|
+| A3.1 | **Herramienta `combate`** en `herramientas.ts`: crear encuentro con PJ e instancias de monstruos (desde el bestiario, con cantidad). | [N20] [FVTT] | M |
+| A3.2 | **Tirar iniciativa**: todos, solo PNJ o uno; con los bonos de la hoja (ya calculados), ventaja, empates por DES, **sorpresa** según edición (2014: pierden el primer turno; 2024: desventaja en la iniciativa). Monstruos iguales en grupo (opcional). | [FVTT] | M |
+| A3.3 | **Lista de turnos** con retrato, PV (o «Ensangrentado» para los jugadores), condiciones con su icono, concentración; ronda actual; siguiente/anterior (DM); «terminar mi turno» (jugador); ocultos y derrotados (saltar). | [FVTT] [BG3] | M |
+| A3.4 | **Al empezar y acabar cada turno**: caducan efectos, salvaciones de final de turno, daño continuo y regeneración, tiradas de muerte, recarga de acciones legendarias y de reacción, aviso al jugador («¡Te toca!» + sonido opcional). | [FVTT] [BG3] | M |
+| A3.5 | **Aplicar desde el registro**: la tarjeta de ataque o de conjuro lleva botones «aplicar daño / mitad / doble / curar» sobre los objetivos; el DM confirma. Deshacer la última aplicación. | [R20 hoja 2024] [FVTT] | M |
+| A3.6 | **Tiradas pedidas por el DM**: «Salvación de DES CD 15» a varios personajes; a cada jugador le sale la tarjeta para tirar; el DM ve quién falla. Tiradas solo para el DM y tiradas en grupo. | [R20] [FVTT] | M |
+| A3.7 | Panel de **monstruo en combate**: bloque de estadísticas clicable (atacar, salvar, legendarias), PV, condiciones. | [FVTT] [R20] | M |
+| A3.8 | **Calculadora de encuentro**: dificultad por edición (2014 por PX ajustados; 2024 por presupuesto) y PX al acabar, repartidos. | 5etools `encountergen`/`crcalculator` (ya en `fuentes/`) | S |
+| A3.9 | Récords de combate: daño hecho y recibido, abatidos, críticos (ampliar `records.ts`). | ya existe | S |
+
+### A.4 Preparación y contenido del DM
+
+| # | Qué | Referente | Tamaño |
+|---|---|---|---|
+| A4.1 | **Diario / documentos**: textos con imágenes, carpetas, y **compartir con todos, con algunos o con nadie** (privado del DM, servido aparte). Notas del DM por personaje, criatura y, después, por ficha del mapa. | [R20 handouts] [FVTT Journal] | M |
+| A4.2 | **Biblioteca de recursos**: mapas, fichas, retratos, carpetas y etiquetas; importar varios a la vez; nombre por defecto = archivo; tamaño por DPI. Es el «dock» del futuro tablero. | [OBR gestor de recursos] | M |
+| A4.3 | **Tablas aleatorias** (botín, encuentros, nombres) con tirada al registro. 5etools trae tablas. | [R20] [FVTT RollTable] | S |
+| A4.4 | **Calendario y hora de campaña** unidos al reloj de A2.5, al hambre y a los descansos. | [FVTT Simple Calendar] | M |
+| A4.5 | **Botín en el suelo, cofres y tiendas** como «montones» que se abren con la rejilla de bolsas y se reparten. Encaja con el inventario, que es nuestro punto fuerte. | [FVTT Item Piles] [BG3] | M |
+| A4.6 | **Crafteo** (`pronto: true` en herramientas). No bloquea el tablero; terminarlo o quitarlo de la vista. | — | M |
+| A4.7 | **Exportar e importar** una campaña (JSON + imágenes) y copias de seguridad. Antes de partir el estado (A1.5) es imprescindible. | [FVTT] | S |
+
+### A.5 Experiencia, rendimiento y calidad
+
+| # | Qué | Por qué / referente | Tamaño |
+|---|---|---|---|
+| A5.1 | **Esqueleto de «mesa»**: decidir ya la distribución con el tablero a pantalla completa y paneles plegables a los lados (registro/chat, fichas, combate, diario) y una barra de herramientas. Hoy cada herramienta es una pantalla. | [R20 barra derecha] [OBR] | M |
+| A5.2 | **Peso de la web**: compendio fuera del paquete principal (servidor o IndexedDB con versión), conjuros y clases por apartados, objetivo < 500 kB al abrir. | [N20] se fue del 3D por esto. | M |
+| A5.3 | **Tableta como mínimo para jugadores**: ver la ficha, tirar, mover su ficha. Eventos táctiles (pinza para zoom, arrastre con un dedo). Revisar `DECISIONES.md` §6. | [N20 Android] [OBR] | L |
+| A5.4 | **Atajos de teclado** comunes y una ventana que los enseñe (sin pisar los ya usados: +/−, Mayús, Ctrl+clic). | [R20 Hotkeys] | S |
+| A5.5 | **Deshacer/rehacer** de las acciones propias (base para el tablero). | [OBR `history`] | M |
+| A5.6 | **Pruebas con dos clientes** en local sin nube (memoria «pruebas sin nube»): un E2E que abra DM y jugador y compruebe sincronía, permisos y que lo secreto no llega. | Auditoría | M |
+| A5.7 | **Ajustes de automatización por campaña**: para cada automatismo, «automático / pedir confirmación / apagado». | [BG3] [FVTT midi-qol] | S |
+| A5.8 | Lenguaje visual del combate dentro de la estética: marcos de ficha de latón, barras de PV como cintas de cuero, iconos de condición ya hechos, números en Alegreya. Hacer la hoja de diseño (`diseno/`) antes de programar. | Memoria «estética de fantasía» | M |
+
+### A.6 Decisiones a tomar antes de programar el tablero
+
+1. **Motor del lienzo.** Recomendación: **PixiJS** (WebGL, miles de sprites, filtros para luz y niebla). Konva es
+   más sencillo pero se queda corto con iluminación. No usar three.js para el tablero: es para los dados.
+2. **Autoridad.** Supabase Realtime para lo efímero y Postgres + funciones para lo persistente. ¿Hace falta una
+   Edge Function con autoridad (tiradas firmadas, visión servida por el servidor) o basta con confiar entre amigos?
+3. **Qué se filtra en el servidor.** Mínimo: fichas ocultas, notas y documentos del DM. ¿También la posición de
+   fichas que el jugador no ve por niebla o muros? (Foundry no lo hace; Roll20 tampoco del todo.)
+4. **Cuadrícula:** cuadrada primero; hexagonal después o nunca. **Diagonales:** 5 pies (regla del manual en las dos
+   ediciones) por defecto, 5-10-5 opcional, euclídea para lo que no va en casillas.
+5. **Reglas de plantillas de área sobre casillas** (qué casillas cubre un cono): elegir una y documentarla.
+6. **Tamaño máximo de mapa y cuota de imágenes** por campaña.
+7. **Licencias**: mapas y fichas que suban los usuarios son suyos; no meter arte de Roll20, Foundry ni BG3
+   (salvo los iconos de acción ya acordados).
+
+---
+
+## 4. LISTADO B — Al construir el tablero
+
+Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (B6.1).** La herramienta `tablero`
+(y si se quiere `niebla` y `vision` por separado) va en `herramientas.ts` como el resto.
+
+### B1. Escenas y lienzo
+
+- **Escenas** con carpetas, miniatura y orden; duplicar escena; escena preparada sin que la vean los jugadores.
+  **Escena activa del grupo** y llevar a uno o a todos a otra escena. [R20 páginas] [FVTT]
+- **Lienzo infinito**: arrastrar para mover, rueda para zoom (ajustable), botón central o espacio para mover mientras
+  se dibuja, «centrar en mi ficha», «centrar el mapa», minimapa opcional. [OBR] [R20 Inicio/Mayús+Inicio]
+- **Capas fijas por tipo** al estilo Owlbear: mapa, cuadrícula, dibujo, objetos de escena, monturas, personajes,
+  adjuntos, notas, texto, regla, niebla, puntero, controles. El usuario no ordena capas; cambia el tipo. [OBR]
+- **Capa del DM** (lo que solo ve el DM) como propiedad «oculto», semitransparente para el DM. [OBR] [R20]
+- **Cuadrícula**: tamaño en píxeles por casilla, desplazamiento, color, grosor, opacidad, línea continua o
+  discontinua; **alinear el mapa** a la cuadrícula marcando una casilla (o 3×3). Escala «5 pies». [OBR Align Image]
+- **Importar mapa** arrastrando al lienzo o desde la biblioteca de recursos (A4.2). Mapas bloqueados por defecto.
+- **Menú bajo la selección** (ocultar, bloquear, capa, duplicar, texto, borrar, más) y clic derecho = «más». [OBR]
+- Selección múltiple con caja y Mayús; filtros con modificadores; **Alt + arrastrar duplica**; Ctrl quita el imán;
+  flechas mueven una casilla; E + rueda gira. [OBR] [R20]
+- **Deshacer y rehacer** del tablero. [OBR]
+- **Puntero y ping** de color del jugador; **el DM centra la vista de todos** en un punto; **vista sincronizada**
+  opcional («seguid mi cámara»). [R20 shift-ping] [OBR `syncView`]
+- **Vista como jugador** para el DM (elegir a quién). [R20 Ctrl+L] [OBR vista previa de niebla]
+- Presencia: quién está en qué escena, con su color. [OBR]
+
+### B2. Fichas en el mapa
+
+- **Una ficha apunta a un actor** (A2.1). Los PJ, vinculados; los monstruos, instancias numeradas al soltarlos
+  («Lobo 1», «Lobo 2»), PV tirados o medios según ajuste. [FVTT] [R20]
+- Arrastrar al mapa desde: retratos de la party, ficha individual, bestiario, combate y biblioteca de recursos. [OBR dock]
+- **Tamaño por categoría** (A2.10), con ajuste manual; imagen recortada en círculo con **marco de latón** y anillo del
+  color del jugador. Retrato ≠ ficha: permitir una imagen de ficha aparte (vista cenital).
+- **Placa de nombre**: siempre, al pasar el ratón o nunca; visible para todos o solo para el DM. [R20]
+- **Barras**: PV (+ temporales) enlazadas a la hoja; quién las ve y quién las edita. Los jugadores ven
+  **«Ensangrentado»** (2024) o un color en los enemigos, no el número. Escribir «-7» o «+5» en la barra. [R20] [BG3]
+- **Iconos de condición** sobre la ficha (los propios de `src/assets/condiciones`), con número (rondas o nivel de
+  agotamiento), concentración y muerto/inconsciente (gris + calavera). [R20 marcadores]
+- **Auras** (hasta 2) en pies: Aura de protección del paladín, Espíritus guardianes, luz de antorcha; preferiblemente
+  **sacadas de los efectos de la hoja**, no a mano. [R20 auras] [FVTT]
+- Rotación y dirección, **altura/vuelo** con número en pies, notas del DM, descripción accesible. [R20] [OBR]
+- **Adjuntos** que siguen a la ficha (marcadores, efectos, jinete sobre montura) con qué heredan (posición, rotación,
+  borrar…). [OBR `attachedTo`]
+- Doble clic: abre su ficha o el bloque del monstruo; Mayús + doble clic: la biografía. [R20]
+- Bloquear una ficha; **pausar el movimiento de todos los jugadores**. [R20]
+
+### B3. Movimiento y medición
+
+- **Arrastre efímero**: mientras se arrastra, los demás ven el fantasma; se guarda **una vez al soltar**. [OBR
+  `startItemInteraction`]
+- **Regla** con puntos intermedios (Q o clic derecho), regla fija (Mayús), recuperar la última (X), en el color del
+  jugador y visible para todos. Distancia en **pies**. [R20] [OBR `RULER`]
+- **Ruta del movimiento** dibujada al arrastrar con el coste, el **movimiento que queda** en el turno, y en rojo lo
+  que se pasa. Correr (Dash) duplica. [BG3]
+- **Diagonales** según A.6.4; terreno difícil por regiones (cuesta el doble). [OBR medición] [FVTT Region]
+- **Aviso de ataque de oportunidad** al salir del alcance de un enemigo, con «hacerlo / cancelar». [BG3]
+- Los muros (B6) bloquean el movimiento de los jugadores; el DM los atraviesa.
+- Acciones comunes con botón: correr, retirarse, esquivar, esconderse, ayudar, empujar, agarrar, saltar (distancia
+  según FUE). [BG3]
+- Velocidades de la hoja (andar, volar, nadar, trepar, excavar): elegir con cuál se mueve.
+
+### B4. Combate en el tablero (sobre A.3)
+
+- **Añadir lo seleccionado al combate** (Ctrl+U) y desde el menú de la ficha. [R20]
+- **Barra de iniciativa arriba** con retratos al estilo BG3, además del panel completo. Clic en un retrato = centrar
+  y seleccionar la ficha. [BG3]
+- La ficha activa se resalta en el mapa y la cámara la sigue (opcional por jugador).
+- **Contadores de acción, adicional, reacción y movimiento** del actor activo con los iconos de acción de bg3.wiki
+  (`IconoAccion.tsx`). [BG3]
+- Al cambiar de turno, todo lo de A3.4 se ve en el mapa: efectos que caen, salvaciones que se piden, daño continuo.
+- **Temporizador de turno** opcional y aviso «¡Te toca!». [FVTT Monk's]
+- Acciones legendarias y de guarida en su momento (guarida: iniciativa 20).
+
+### B5. Objetivos, áreas y automatización
+
+- **Elegir objetivos**: clic con la tecla T o desde la ficha; varios con Mayús; los objetivos se marcan con el color
+  de quien apunta y viajan con la tirada. [FVTT]
+- **Probabilidad de acertar en %** al pasar el ratón por un objetivo con un ataque elegido, con los motivos
+  (ventaja, cobertura, distancia larga, invisibilidad, cuerpo a cuerpo adyacente). [BG3]
+- **Alcance**: el objetivo fuera de alcance se marca; a distancia larga, desventaja; a distancia con un enemigo al
+  lado, desventaja. Usa A2.7.
+- **Plantillas de área** (cono, línea, cubo, esfera, cilindro, emanación) desde el conjuro o el rasgo, ancladas a un
+  punto o a la ficha (emanación), que **marcan quién queda dentro**, aliados incluidos, antes de confirmar. [BG3]
+  [FVTT actividades] [R20 plantillas]
+- **Cobertura** media y tres cuartos calculada con muros y fichas en medio (o elegida por el DM). [BG3]
+- **Flujo completo**: tirar ataque → impacto contra la CA → daño → resistencias e inmunidades → aplicar; salvaciones:
+  a cada jugador su tarjeta, el DM tira los monstruos en bloque, mitad por éxito; condiciones con su duración. Cada
+  paso según A5.7 (automático / confirmar / apagado) y siempre con **deshacer**. [FVTT midi-qol] [BG3]
+- **Ventana de reacción**: «¿Usar Escudo?», «¿Contrahechizo?», «¿Ataque de oportunidad?», con preferencia por
+  reacción: preguntar, siempre o nunca. [BG3]
+- **Concentración**: tirada al recibir daño con su CD por edición (ya existe) y aviso en el mapa; al romperse, caen los
+  efectos de todos los objetivos (ya existe).
+- **Números flotantes** de daño y curación sobre la ficha; efecto visual sencillo al lanzar (destello del color de
+  la escuela, proyectil). Desactivable. [BG3] [FVTT Sequencer]
+- Invocaciones y formas: Convocar bestia, Forma salvaje, Familiar: soltar la ficha del actor invocado ligada a quien
+  la invoca. [FVTT Summon/Transform]
+
+### B6. Niebla, muros, visión y luz
+
+1. **Niebla manual** al estilo Owlbear, primero: rectángulo, polígono, círculo, pincel; **cortar/rellenar**;
+   **capa única**; **rellenar todo** (sin bordes visibles); unir y recortar formas; vista previa de jugador.
+   Niebla por equipos si hay grupos separados. [OBR] [N20]
+2. **Muros** con los tipos de Foundry: normal, terreno, invisible, etéreo, ventana; **puertas** abiertas, cerradas y
+   cerradas con llave; **puertas secretas**. Los jugadores abren puertas con un clic; el DM las bloquea. [FVTT]
+3. **Visión por ficha sacada de la hoja**: visión en la oscuridad (en gris), vista ciega, sentido sísmico, visión
+   verdadera, con sus pies. Visión compartida del grupo. [FVTT] Ventaja nuestra: ya están en la hoja.
+4. **Luces**: radio brillante y tenue en pies, ángulo, color y animación (antorcha, vela, magia). **Enlazadas al
+   inventario**: equipar una antorcha, lanzar *Luz* o llevar una piedra solar enciende la luz de la ficha sola.
+   Nadie más tiene esta unión entre inventario y tablero.
+5. **Oscuridad de la escena**, día y noche (enlazado con el calendario A4.4); fuentes de oscuridad (*Oscuridad*).
+6. **Niebla de exploración** que se recuerda por jugador; el DM la reinicia.
+7. Lo oculto por niebla, muros o capa del DM **no debe llegar** al jugador (decisión A.6.3).
+
+### B7. Dibujo, texto y notas en el mapa
+
+- Lápiz, línea, rectángulo, círculo, polígono, texto; color y grosor; imantado a la cuadrícula con Mayús; borrar los
+  propios; el DM borra todo. [R20] [OBR]
+- **Pines** en el mapa enlazados a documentos del diario (A4.1), visibles para quien se elija. [FVTT Note]
+- Mostrar una imagen grande a todos (retrato de PNJ, pista). [R20 Mayús+Z]
+
+### B8. Integración con el cofre (lo que nos diferencia)
+
+- **Botín en el suelo**: soltar un objeto del inventario en el mapa crea un montón; quien está al lado lo recoge
+  (con las peticiones y la carga de siempre). Cofres y cadáveres con botín abren la rejilla de bolsa. [FVTT Item Piles] [BG3]
+- **Tiendas** de PNJ en el mapa con el tesoro de la party.
+- Los **dados 3D** caen sobre el tablero y el **registro** resalta las fichas implicadas al pasar el ratón por una tarjeta.
+- Hambre, descansos y paso del tiempo desde el tablero con el reloj único.
+- **Récords** del combate en tablero (abatidos, daño, críticos).
+- Retratos de columna = fichas; color y acabado de los dados = color de la ficha.
+
+### B9. Calidad del tablero
+
+- **Rendimiento**: 60 fps con 100 fichas y un mapa de 8000 px (mosaicos y mipmaps, WebP), sin bajar el resto de la app.
+- **Tableta**: pinza para zoom, arrastrar con un dedo, menús grandes; jugador en móvil al menos ve su ficha, su
+  turno y tira. [OBR] [N20]
+- **Accesibilidad**: nombre y descripción de cada ficha (lector de pantalla), contraste, todo usable con teclado. [OBR] [R20]
+- **Modo espectador / pantalla de mesa**: vista limpia para una tele o para retransmitir.
+- **Exportar e importar escenas** (JSON + imágenes) y plantillas de escena.
+- Atajos y su ventana de ayuda (A5.4) ampliados al tablero.
+
+### B10. Más adelante u opcional
+
+- Cuadrícula hexagonal e isométrica. [OBR]
+- **Pisos** de un mismo edificio y teletransportes o escaleras entre escenas. [R20]
+- Superficies y terreno con efecto (grasa, hielo, fuego, telaraña). [BG3] [FVTT Region behaviours]
+- Clima y partículas (lluvia, niebla), sonido ambiente por escena y lista de música. [R20 jukebox] [FVTT Playlist]
+- **Botones de acción personalizables** y macros sencillas por personaje. [N20] [R20 Token Actions]
+- Generador de mapas sencillo (habitaciones y pasillos en cuadrícula). [R20 Dungeon Scrawl]
+- Voz y vídeo: **no**. Que la mesa use Discord.
+
+---
+
+## 5. Orden recomendado
+
+1. **A1.1, A1.7, A1.8, A2.10, A2.11** (cosas S, de una tarde).
+2. **A1.2 → A1.3 → A1.4 → A1.5 → A1.6** (cuentas, permisos, cambios con nombre, tablas, canales). Es el grueso y
+   no se ve, pero sin él el tablero no funciona.
+3. **A2.1 → A2.2 → A2.4 → A2.5 → A2.6** (actor, instancias, condiciones, duraciones, economía de acción) y en
+   paralelo **A2.3** (bestiario de 5etools).
+4. **A.3 entera: combate sin tablero.** Primera entrega que los jugadores notan.
+5. **A2.7, A2.8, A2.9** (alcances, objetivos, reacciones) y **A4.1, A4.2** (diario y recursos).
+6. **A5.1, A5.2, A5.8** (esqueleto de mesa, peso, diseño) y las decisiones de A.6.
+7. Tablero: **B1 → B2 → B3 → B4 → B6.1** (mínimo jugable) → **B5** → **B6.2–7** → **B7, B8** → **B9** → **B10**.
+
+## 6. Lo que no hay que copiar
+
+- De Roll20: la interfaz densa, los permisos opacos y las barras compartidas entre copias de un monstruo.
+- De Foundry: la complejidad de instalar y combinar módulos. Aquí todo viene hecho y se apaga en *Herramientas*.
+- De Nivel20: el tablero 3D pesado.
+- De BG3: que la máquina decida. En la mesa el DM manda: confirmar y deshacer siempre.
+- De todos: el aspecto de programa o de videojuego. Cuero, pergamino, oro y Alegreya para los números.

@@ -378,8 +378,11 @@ export const apilables = (a: Objeto, b: Objeto) =>
   (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null) &&
   (a.cargas ?? null) === (b.cargas ?? null) && CAMPOS_FICHA.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
 
-let contador = 0;
-export const nuevoId = (prefijo: string) => `${prefijo}-${Date.now().toString(36)}-${(contador++).toString(36)}`;
+/**
+ * Id nuevo: prefijo, hora y una parte aleatoria. La hora deja los ids en orden de creación; la parte aleatoria evita
+ * que dos navegadores que crean algo en el mismo milisegundo saquen el mismo (antes era un contador por pestaña).
+ */
+export const nuevoId = (prefijo: string) => `${prefijo}-${Date.now().toString(36)}-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
 
 /** Los historiales (movimientos y monedas) guardan las últimas entradas. */
 export const HISTORIAL_MAX = 200;

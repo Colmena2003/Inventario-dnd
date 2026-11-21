@@ -8,6 +8,25 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-21b',
+    titulo: 'El permiso de DM lo guarda la campaña',
+    cambios: [
+      { tipo: 'cambio', texto: 'Quién eres en cada campaña se guarda en el servidor para tu navegador, no solo en él. Quien crea una campaña es su DM; en las campañas que ya existían, el primero que elija «Soy el DM» pasa a serlo.' },
+      { tipo: 'cambio', texto: 'Si la campaña ya tiene DM y tú no tienes el permiso, la carta «Soy el DM» sale apagada: pídele al DM que te nombre. Un DM puede jugar con un personaje y volver a DM cuando quiera, porque el permiso no se pierde al cambiar.' },
+      { tipo: 'nuevo', texto: 'Ajustes › Quién hay en la campaña: lista de quién ha entrado y qué lleva. El DM puede nombrar a otro DM o quitarle el permiso (la campaña nunca se queda sin ninguno).' },
+    ],
+  },
+  {
+    id: '2026-11-21',
+    titulo: 'Multiclase, daño mínimo, tamaño gargantuesco y avisos al guardar',
+    cambios: [
+      { tipo: 'arreglo', texto: 'En multiclase, la ficha busca en todas tus clases: un Guerrero 2 / Mago 3 ya tiene CD y ataque de conjuros con INT aunque el guerrero vaya primero. Si eres bárbaro y monje, cuenta la defensa sin armadura que más CA te dé (solo una, como dice el manual).' },
+      { tipo: 'arreglo', texto: 'El daño ya no sale negativo: una daga con −3 que saca un 1 hace 0 de daño, no −2. Vale para las armas y para el daño que se tira desde una tarjeta del registro.' },
+      { tipo: 'nuevo', texto: 'En el editor de personaje se puede elegir el tamaño Gargantuesco.' },
+      { tipo: 'cambio', texto: 'Si el servidor rechaza un cambio (por ejemplo, porque la campaña ocupa demasiado), te dice por qué y lo descarta, en lugar de quedarse en «Sin conexión» reintentándolo para siempre. Tus demás cambios se guardan igual.' },
+    ],
+  },
+  {
     id: '2026-11-19',
     titulo: 'Comparativa de ataques más fiel en Estadísticas',
     cambios: [
