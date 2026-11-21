@@ -6,7 +6,7 @@ import { azar, CASEROS, formula, parsearFormula, tirar as tirarDados, type TipoD
 import { hoja } from './hoja';
 import { estaMuerto } from './personajes';
 import { nuevoId, primerNombre } from './reglas';
-import type { Duracion, EfectoTemporal, Estado, Objeto, Personaje, PlantillaEfecto } from './tipos';
+import type { Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
 
 // ── Dados ──────────────────────────────────────────────────────────
 
@@ -244,16 +244,15 @@ export function textoDuracion(d: Duracion): string {
  * la concentración se hace cumplir al lanzar el conjuro (lanzamiento.ts).
  */
 export function aplicarEfecto(e: Estado, ids: string[], efecto: EfectoTemporal | PlantillaEfecto): Estado {
-  return {
-    ...e,
-    personajes: e.personajes.map((p) => {
-      if (!ids.includes(p.id)) return p;
-      const id = 'id' in efecto ? (ids.length === 1 ? efecto.id : `${efecto.id}:${p.id}`) : nuevoId('ef');
-      const nuevo: EfectoTemporal = { ...efecto, id };
-      const resto = (p.efectos ?? []).filter((x) => x.nombre !== nuevo.nombre);
-      return { ...p, efectos: [...resto, nuevo] };
-    }),
+  // A personajes y a criaturas en combate por igual (actor.ts)
+  const poner = <T extends { id: string; efectos?: EfectoTemporal[] }>(p: T): T => {
+    if (!ids.includes(p.id)) return p;
+    const id = 'id' in efecto ? (ids.length === 1 ? efecto.id : `${efecto.id}:${p.id}`) : nuevoId('ef');
+    const nuevo: EfectoTemporal = { ...efecto, id };
+    const resto = (p.efectos ?? []).filter((x) => x.nombre !== nuevo.nombre);
+    return { ...p, efectos: [...resto, nuevo] };
   };
+  return { ...e, personajes: e.personajes.map(poner), ...(e.instancias ? { instancias: e.instancias.map(poner) } : {}) };
 }
 
 const subePvMax = (ef: EfectoTemporal) => ef.modificadores.some((m) => m.objetivo === 'pvMax' || m.objetivo === 'pvNivel');
@@ -275,14 +274,15 @@ function recortarPv(despues: Estado, antes: Estado): Estado {
 }
 
 /** Quita los efectos que cumplan la condición, en todos los personajes, y recorta los PV si hace falta. */
-function quitarEfectosSi(e: Estado, si: (p: Personaje, ef: EfectoTemporal) => boolean): Estado {
-  const personajes = e.personajes.map((p) => (p.efectos?.some((ef) => si(p, ef)) ? { ...p, efectos: p.efectos.filter((ef) => !si(p, ef)) } : p));
-  return recortarPv({ ...e, personajes }, e);
+function quitarEfectosSi(e: Estado, si: (p: { id: string }, ef: EfectoTemporal) => boolean): Estado {
+  const quitar = <T extends { id: string; efectos?: EfectoTemporal[] }>(p: T): T =>
+    (p.efectos?.some((ef) => si(p, ef)) ? { ...p, efectos: p.efectos.filter((ef) => !si(p, ef)) } : p);
+  return recortarPv({ ...e, personajes: e.personajes.map(quitar), ...(e.instancias ? { instancias: e.instancias.map(quitar) } : {}) }, e);
 }
 
 /** Quita un efecto. Si es la concentración de un lanzamiento, se acaba también en el resto de sus objetivos. */
 export function quitarEfecto(e: Estado, personajeId: string, efectoId: string): Estado {
-  const ef = e.personajes.find((p) => p.id === personajeId)?.efectos?.find((x) => x.id === efectoId);
+  const ef = [...e.personajes, ...(e.instancias ?? [])].find((p) => p.id === personajeId)?.efectos?.find((x) => x.id === efectoId);
   const enTodos = ef?.concentracion && ef.lanzamientoId && ef.lanzadorId === personajeId ? ef.lanzamientoId : null;
   return quitarEfectosSi(e, (p, x) => (p.id === personajeId && x.id === efectoId) || (!!enTodos && x.lanzamientoId === enTodos));
 }
@@ -307,7 +307,7 @@ export function editarEfecto(e: Estado, personajeId: string, efectoId: string, c
 }
 
 /** Lo que se está concentrando ese personaje: efectos suyos en cualquiera y los antiguos que lleva encima sin lanzador. */
-const seConcentra = (lanzadorId: string) => (p: Personaje, ef: EfectoTemporal) =>
+const seConcentra = (lanzadorId: string) => (p: { id: string }, ef: EfectoTemporal) =>
   !!ef.concentracion && (ef.lanzadorId ?? p.id) === lanzadorId;
 
 /** El nombre del conjuro en el que se concentra, si hay alguno. */
@@ -333,7 +333,18 @@ export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estad
     });
     return { ...p, efectos };
   });
-  return { estado: recortarPv({ ...e, personajes }, e), terminados };
+  // Las criaturas en combate también: sus efectos bajan con el tiempo de todos
+  const instancias = e.instancias?.map((i) => {
+    if (!i.efectos?.length) return i;
+    const efectos = i.efectos.flatMap((ef) => {
+      if (ef.duracion.tipo !== 'tiempo') return [ef];
+      const quedan = ef.duracion.segundos - segundos;
+      if (quedan <= 0) { terminados.push(`${ef.nombre} (${i.nombre})`); return []; }
+      return [{ ...ef, duracion: { tipo: 'tiempo' as const, segundos: quedan } }];
+    });
+    return { ...i, efectos };
+  });
+  return { estado: recortarPv({ ...e, personajes, ...(instancias ? { instancias } : {}) }, e), terminados };
 }
 
 /** Un descanso corto dura 1 hora; uno largo, 8. Además acaban los efectos «hasta un descanso». */

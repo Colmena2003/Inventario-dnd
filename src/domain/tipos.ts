@@ -315,6 +315,8 @@ export interface Personaje {
   fue: number; des: number; con: number; int: number; sab: number; car: number;
   /** Condiciones activas: las de D&D (CONDICIONES, en minúscula) o cualquier otra escrita a mano. El agotamiento va aparte. */
   condiciones: string[];
+  /** Quién puso cada condición, cuánto dura y cómo se quita (actor.ts), con la clave de la condición en minúscula. */
+  detalleCondiciones?: Record<string, DetalleCondicion>;
   /** Nivel de agotamiento de 0 a 6 (condiciones.ts); qué hace cada nivel depende de la edición. */
   agotamiento?: number;
   resistencias: string[];
@@ -606,6 +608,53 @@ export interface Criatura {
   creadaPor?: string;
 }
 
+// ── Combate: actores e instancias ──────────────────────────────────
+
+/**
+ * Lo que se sabe de una condición puesta (docs/vtt/ANALISIS.md, A2.4): quién o qué la puso, desde cuándo, cuánto dura
+ * y si se repite una salvación para quitársela. La condición en sí sigue en `condiciones` (su texto); esto va aparte,
+ * en `detalleCondiciones`, con la clave de la condición en minúscula.
+ */
+export interface DetalleCondicion {
+  /** Id del actor que la causó (un personaje o una instancia), si lo hay. */
+  origen?: string;
+  /** El conjuro, rasgo u objeto que la causa: «Hold Person», «Veneno de araña». */
+  fuente?: string;
+  /** Cuándo se puso (hora de la acción). */
+  desde: number;
+  duracion?: Duracion;
+  /** [5e] «Repite la salvación al final de cada uno de sus turnos». */
+  salvacion?: { car: Caracteristica; cd: number; cuando: 'inicio' | 'fin' };
+}
+
+/**
+ * Una criatura en un encuentro (A2.2): la del bestiario es la plantilla y cada una que entra en combate es una instancia
+ * con sus PV, condiciones y efectos («Goblin 1», «Goblin 2»). Lo que no cambia en combate (características,
+ * resistencias, velocidad) se lee de la plantilla; aquí solo lo propio. Sin plantilla, es un PNJ suelto.
+ */
+export interface Instancia {
+  id: string;
+  /** Criatura del bestiario de la que sale. */
+  criaturaId?: string;
+  nombre: string;
+  /** Su número entre las de la misma plantilla (el 2 de «Goblin 2»). */
+  numero?: number;
+  pvActual: number;
+  pvMax: number;
+  pvTemporales?: number;
+  /** CA propia; si falta, la de la plantilla. */
+  ca?: number;
+  condiciones: string[];
+  detalleCondiciones?: Record<string, DetalleCondicion>;
+  agotamiento?: number;
+  efectos?: EfectoTemporal[];
+  /** Oculta a los jugadores (emboscada): con cuentas, el servidor no se la manda. */
+  oculta?: boolean;
+  /** Notas del DM sobre esta en concreto («la que lleva la llave»). Con cuentas, solo le llegan al DM. */
+  notasDm?: string;
+  creada: number;
+}
+
 export interface Movimiento {
   id: string;
   objetoId: string;
@@ -744,6 +793,8 @@ export interface Estado {
   registroMonedas?: { id: string; fecha: number; actor: string; texto: string }[];
   biblioteca?: FichaObjeto[];
   bestiario?: Criatura[];
+  /** Criaturas en combate, sacadas del bestiario (encuentro.ts). */
+  instancias?: Instancia[];
   /** Registro de partida: tiradas y tarjetas de rasgos, el más reciente primero. */
   registro?: EntradaRegistro[];
   /** Peticiones de objetos entre jugadores (peticiones.ts), la más reciente primero. */

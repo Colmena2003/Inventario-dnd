@@ -34,6 +34,7 @@ export const CAMPOS_LIMITADOS = {
 export const CAMPOS_DM = {
   personajes: ['notasDm'],
   bestiario: ['notasDm'],
+  instancias: ['notasDm'],
 } as const;
 
 /** Qué nivel tiene el lector sobre una fila. */
@@ -54,6 +55,10 @@ export function nivelFila(f: Pick<Fila, 't' | 's' | 'para' | 'quien' | 'acceso'>
     case 'bestiario':
       if (l.esDm) return 'dueno';
       return f.acceso === 'ninguno' ? 'ninguno' : f.acceso === 'limitado' ? 'limitado' : 'observador';
+    case 'instancias':
+      // Una criatura en combate oculta (emboscada) solo la ve el DM; las demás, todos, pero solo el DM las maneja
+      if (l.esDm) return 'dueno';
+      return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
     default:
       return 'observador';
   }

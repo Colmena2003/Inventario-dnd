@@ -10,13 +10,12 @@
 
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
-import { aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, recibirDano, type PlanMuerte } from './automatizacion';
+import { aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
 import { cambiarEstiloDados, QUIEN_DM, type EstiloDados, type Tirada } from './dados';
 import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
 import { aplicarDescanso, gastarDadoGolpe, type PlanDescanso } from './descanso';
-import { cambiarCondiciones } from './condiciones';
 import type { Edicion } from './ediciones';
 import { cambiarHerramientas, usa, type SeleccionHerramientas } from './herramientas';
 import {
@@ -28,7 +27,7 @@ import { sumarTirada, sumarUso } from './records';
 import { motivoSinPermiso, type Rol } from './roles';
 import { anotar, vaciarRegistro } from './registro';
 import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, validarObjeto } from './objetos';
-import { cambiarPv, eliminarPersonaje, fijarPvTemporales, guardarPersonaje, validarPersonaje } from './personajes';
+import { eliminarPersonaje, guardarPersonaje, validarPersonaje } from './personajes';
 import {
   alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
 } from './reglas';
@@ -36,7 +35,13 @@ import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } 
 import { aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
-import type { Criatura, EntradaRegistro, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto, Propietario } from './tipos';
+import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, esActor, fijarPvTemporalesActor, instancia, pasarTiempoCondiciones } from './actor';
+import {
+  anadirInstancias, editarInstancia, quitarInstancias, retirarDerrotadas, validarCamposInstancia, type CamposInstancia,
+} from './encuentro';
+import type {
+  Criatura, DetalleCondicion, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario,
+} from './tipos';
 
 /** Quién hace la acción: su rol en la mesa, el nombre con el que firma y, con cuentas, su usuario. */
 export interface Quien {
@@ -79,7 +84,7 @@ export type CuerpoAccion =
   | { tipo: 'cambiar-ficha'; personajeId: string; nuevo?: Personaje; campos?: CamposPersonaje; objetos?: Objeto[]; ajustarUsos?: boolean; propio?: boolean }
   | { tipo: 'eliminar-personaje'; personajeId: string }
   | { tipo: 'imagen-personaje'; personajeId: string; url: string }
-  | { tipo: 'condiciones'; personajeId: string; anadir?: string[]; quitar?: string[] }
+  | { tipo: 'condiciones'; personajeId: string; anadir?: string[]; quitar?: string[]; detalle?: DetalleCondicion }
   | { tipo: 'agotamiento'; personajeId: string; nivel: number }
   | { tipo: 'estilo-dados'; personajeId: string; estilo: EstiloDados }
   | { tipo: 'guardar-habilidad'; personajeId: string; habilidad: HabilidadPj }
@@ -91,7 +96,9 @@ export type CuerpoAccion =
   | { tipo: 'espacio'; personajeId: string; nivel: number; delta: 1 | -1 }
   | { tipo: 'dado-golpe'; personajeId: string; caras: number; delta: 1 | -1 }
   // ── Combate y vida ──
-  | { tipo: 'cambiar-pv'; personajeId: string; delta: number }
+  // En estas y en `condiciones` y `agotamiento`, `personajeId` puede ser también una criatura en combate (actor.ts).
+  // Con `tipoDano`, el daño pasa por sus resistencias, inmunidades y vulnerabilidades
+  | { tipo: 'cambiar-pv'; personajeId: string; delta: number; tipoDano?: string; magico?: boolean }
   | { tipo: 'pv-temporales'; personajeId: string; n: number }
   | { tipo: 'aplicar-efecto'; ids: string[]; efecto: PlantillaEfecto & { id: string } }
   | { tipo: 'editar-efecto'; personajeId: string; efectoId: string; cambios: PlantillaEfecto }
@@ -116,6 +123,11 @@ export type CuerpoAccion =
   | { tipo: 'editar-criatura'; criaturaId: string; datos: Omit<Criatura, 'id' | 'creada' | 'actualizada'> }
   | { tipo: 'eliminar-criatura'; criaturaId: string }
   | { tipo: 'encuentro'; criaturaId: string; abatida: boolean }
+  // ── Criaturas en combate (encuentro.ts; solo el DM) ──
+  | { tipo: 'crear-instancias'; instancias: Instancia[] }
+  | { tipo: 'quitar-instancias'; ids: string[] }
+  | { tipo: 'editar-instancia'; instanciaId: string; campos: CamposInstancia }
+  | { tipo: 'retirar-derrotadas' }
   // ── Campaña (solo el DM) ──
   | { tipo: 'edicion'; edicion: Edicion }
   | { tipo: 'monedas-campana'; activas: ClaveMoneda[] }
@@ -154,6 +166,10 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   portada: 'Solo el DM cambia la portada de la campaña',
   herramientas: 'Solo el DM elige las herramientas de la campaña',
   'vaciar-registro': 'Solo el DM vacía el registro de toda la party',
+  'crear-instancias': 'Solo el DM mete criaturas en el combate',
+  'quitar-instancias': 'Solo el DM saca criaturas del combate',
+  'editar-instancia': 'Solo el DM cambia las criaturas del combate',
+  'retirar-derrotadas': 'Solo el DM saca criaturas del combate',
 };
 
 const objeto = (e: Estado, id: string) => e.objetos.find((o) => o.id === id);
@@ -209,7 +225,10 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
     case 'cambiar-ficha':
       // Crear un personaje (para otro jugador o para uno mismo) lo puede cualquiera que juegue
       return a.nuevo ? null : pj(a.personajeId);
-    case 'eliminar-personaje': case 'imagen-personaje': case 'condiciones': case 'agotamiento': case 'estilo-dados':
+    case 'condiciones': case 'agotamiento':
+      // A una criatura en combate se las pone cualquiera que juegue (el conjuro de un jugador la paraliza), como el daño
+      return instancia(e, a.personajeId) ? null : pj(a.personajeId);
+    case 'eliminar-personaje': case 'imagen-personaje': case 'estilo-dados':
     case 'guardar-habilidad': case 'borrar-habilidad': case 'colocar-habilidad': case 'usar-habilidad': case 'gastar-conjuro':
     case 'preparar-conjuro': case 'espacio': case 'dado-golpe': case 'marcar-muerte':
       return pj(a.personajeId);
@@ -380,16 +399,13 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'eliminar-personaje': return eliminarPersonaje(e, a.personajeId);
     case 'imagen-personaje': return { ...e, personajes: e.personajes.map((p) => (p.id === a.personajeId ? { ...p, imagenUrl: a.url } : p)) };
-    case 'condiciones': {
+    case 'condiciones':
       // Añadir y quitar (no la lista entera): dos que marcan a la vez condiciones distintas conservan las dos
-      const p = personaje(e, a.personajeId);
-      if (!p) throw new ErrorAccion('Ese personaje ya no existe');
-      const clave = (c: string) => c.trim().toLocaleLowerCase('es');
-      const fuera = new Set((a.quitar ?? []).map(clave));
-      const lista = [...p.condiciones.filter((c) => !fuera.has(clave(c))), ...(a.anadir ?? [])];
-      return cambiarCondiciones(e, a.personajeId, { condiciones: lista });
-    }
-    case 'agotamiento': return cambiarCondiciones(e, a.personajeId, { agotamiento: a.nivel });
+      if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
+      return cambiarCondicionesActor(e, a.personajeId, { anadir: a.anadir, quitar: a.quitar, detalle: a.detalle && { ...a.detalle, desde: a.detalle.desde ?? a.fecha } });
+    case 'agotamiento':
+      if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
+      return cambiarCondicionesActor(e, a.personajeId, { agotamiento: a.nivel });
     case 'estilo-dados': return cambiarEstiloDados(e, a.personajeId, a.estilo);
     case 'guardar-habilidad': return guardarHabilidad(e, a.personajeId, a.habilidad);
     case 'borrar-habilidad': return borrarHabilidad(e, a.personajeId, a.habilidadId);
@@ -400,18 +416,20 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'espacio': return a.nivel === 0 ? gastarPacto(e, a.personajeId, a.delta) : gastarEspacio(e, a.personajeId, a.nivel, a.delta);
     case 'dado-golpe': return gastarDadoGolpe(e, a.personajeId, a.caras, a.delta);
     case 'cambiar-pv':
-      if (!personaje(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
-      return a.delta < 0 ? recibirDano(e, a.personajeId, -a.delta) : cambiarPv(e, a.personajeId, a.delta).estado;
-    case 'pv-temporales': return fijarPvTemporales(e, a.personajeId, a.n);
+      if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
+      return a.delta < 0 ? danarActor(e, a.personajeId, -a.delta, { tipo: a.tipoDano, magico: a.magico }).estado : curarActor(e, a.personajeId, a.delta);
+    case 'pv-temporales':
+      if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
+      return fijarPvTemporalesActor(e, a.personajeId, a.n);
     case 'aplicar-efecto': return aplicarEfecto(e, a.ids, a.efecto);
     case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, a.cambios);
     case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
-    case 'pasar-tiempo': return pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado;
+    case 'pasar-tiempo': return pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado;
     case 'descansar':
       return (a.tiradas ?? []).reduce(
         (x, { tirada, entrada }) => ({ ...anotar(x, entrada), records: sumarTirada(x.records, tirada, { rasgo: 'Dados de golpe' }) }),
-        aplicarDescanso(e, a.plan),
+        descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo),
       );
     case 'usar-rasgo': {
       const { plan } = a;
@@ -460,6 +478,19 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'eliminar-criatura': return eliminarCriatura(e, a.criaturaId);
     case 'encuentro': return registrarEncuentro(e, a.criaturaId, a.abatida);
+    case 'crear-instancias': {
+      const sinPlantilla = a.instancias.find((i) => i.criaturaId && !(e.bestiario ?? []).some((c) => c.id === i.criaturaId));
+      if (sinPlantilla) throw new ErrorAccion('Esa criatura ya no está en el bestiario');
+      return anadirInstancias(e, a.instancias);
+    }
+    case 'quitar-instancias': return quitarInstancias(e, a.ids);
+    case 'editar-instancia': {
+      if (!instancia(e, a.instanciaId)) throw new ErrorAccion('Esa criatura ya no está en el combate');
+      const motivo = validarCamposInstancia(a.campos);
+      if (motivo) throw new ErrorAccion(motivo);
+      return editarInstancia(e, a.instanciaId, a.campos);
+    }
+    case 'retirar-derrotadas': return retirarDerrotadas(e, a.fecha);
     case 'edicion': return cambiarEdicionYUsos(e, a.edicion);
     case 'monedas-campana': return resultado(cambiarMonedasCampana(e, a.activas, actor));
     case 'datos-campana': return cambiarDatosCampana(e, a.datos);

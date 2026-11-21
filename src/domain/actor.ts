@@ -1,0 +1,283 @@
+// El actor común del combate (docs/vtt/ANALISIS.md, A2.1): un personaje y una criatura del encuentro (encuentro.ts)
+// comparten lo que el combate necesita: PV y temporales, CA, condiciones con su detalle, agotamiento, efectos,
+// salvaciones, velocidades y defensas ante el daño. `actorDe` lo lee de cualquiera de los dos (del personaje, a
+// través de su hoja; de la instancia, de ella y de su plantilla del bestiario) y las operaciones de abajo cambian
+// cualquiera de los dos por su id: dañar con resistencias, curar, PV temporales y condiciones (A2.4).
+
+import { recibirDano } from './automatizacion';
+import { AGOTAMIENTO_MAX, cambiarCondiciones } from './condiciones';
+import { hoja } from './hoja';
+import { cambiarPv, fijarPvTemporales } from './personajes';
+import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e } from './tipos';
+
+export type TipoActor = 'personaje' | 'criatura';
+
+export interface Actor {
+  tipo: TipoActor;
+  id: string;
+  nombre: string;
+  imagenUrl?: string;
+  pvActual: number;
+  pvMax: number;
+  pvTemporales: number;
+  /** Sin dato (una criatura sin CA apuntada), undefined. */
+  ca?: number;
+  condiciones: string[];
+  detalleCondiciones: Record<string, DetalleCondicion>;
+  agotamiento: number;
+  efectos: EfectoTemporal[];
+  /** Bono a cada salvación (con competencia, si la tiene). */
+  salvaciones: Partial<Record<Caracteristica, number>>;
+  /** Velocidades en pies. */
+  velocidad: Partial<Record<Movimiento5e, number>>;
+  resistencias: string[];
+  inmunidades: string[];
+  vulnerabilidades: string[];
+  /** A 0 PV: el personaje cae (salvaciones de muerte); la criatura, derrotada. */
+  caido: boolean;
+  /** La criatura del bestiario de la que sale una instancia. */
+  plantilla?: Criatura;
+}
+
+const CARS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car'];
+const norm = (s: string) => s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+
+/** Clave con la que se guarda el detalle de una condición. */
+export const claveCondicion = (c: string) => norm(c);
+
+/** «fuego, frío; contundente de ataques no mágicos» → cada parte por separado. */
+export const lista = (texto?: string): string[] => (texto ?? '').split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+
+export const instancia = (e: Estado, id: string) => (e.instancias ?? []).find((x) => x.id === id);
+export const plantillaDe = (e: Estado, i: Instancia) => (i.criaturaId ? (e.bestiario ?? []).find((c) => c.id === i.criaturaId) : undefined);
+export const esActor = (e: Estado, id: string) => e.personajes.some((p) => p.id === id) || !!instancia(e, id);
+
+const modCar = (v?: number) => (v === undefined ? 0 : Math.floor((v - 10) / 2));
+
+const NOMBRES_CAR: Record<string, Caracteristica> = {
+  fue: 'fue', fuerza: 'fue', str: 'fue', des: 'des', destreza: 'des', dex: 'des', con: 'con', constitucion: 'con',
+  int: 'int', inteligencia: 'int', sab: 'sab', sabiduria: 'sab', wis: 'sab', car: 'car', carisma: 'car', cha: 'car',
+};
+
+/** Salvaciones de una criatura: el modificador de cada característica y, encima, las de su línea «Des +5, Sab +3». */
+export function salvacionesCriatura(c?: Criatura): Partial<Record<Caracteristica, number>> {
+  const r: Partial<Record<Caracteristica, number>> = {};
+  for (const k of CARS) if (c?.caracteristicas?.[k] !== undefined) r[k] = modCar(c.caracteristicas[k]);
+  for (const m of (c?.salvaciones ?? '').matchAll(/(\p{L}+)\.?\s*([+\-−])\s*(\d+)/gu)) {
+    const k = NOMBRES_CAR[norm(m[1])];
+    if (k) r[k] = (m[2] === '+' ? 1 : -1) * Number(m[3]);
+  }
+  return r;
+}
+
+const MOVIMIENTOS: [RegExp, Movimiento5e][] = [[/vol|fly/, 'volar'], [/nad|swim/, 'nadar'], [/trep|climb/, 'trepar'], [/exc|burrow/, 'excavar']];
+
+/** «30 pies, volar 60 pies, nadar 30» → { caminar: 30, volar: 60, nadar: 30 }. */
+export function velocidadesDeTexto(texto?: string): Partial<Record<Movimiento5e, number>> {
+  const r: Partial<Record<Movimiento5e, number>> = {};
+  for (const parte of lista(texto)) {
+    const n = Number(parte.match(/\d+/)?.[0]);
+    if (!Number.isFinite(n)) continue;
+    const t = norm(parte);
+    r[MOVIMIENTOS.find(([re]) => re.test(t))?.[1] ?? 'caminar'] = n;
+  }
+  return r;
+}
+
+/** El actor de un personaje o de una instancia, o undefined si ese id no es ninguno. */
+export function actorDe(e: Estado, id: string): Actor | undefined {
+  const p = e.personajes.find((x) => x.id === id);
+  if (p) {
+    const h = hoja(e, p);
+    const velocidad: Partial<Record<Movimiento5e, number>> = {};
+    for (const [k, v] of Object.entries(h.velocidad) as [Movimiento5e, { total: number }][]) if (v.total > 0) velocidad[k] = v.total;
+    return {
+      tipo: 'personaje', id, nombre: p.nombre, imagenUrl: p.imagenUrl,
+      pvActual: p.pvActual, pvMax: h.pvMax.total, pvTemporales: p.pvTemporales ?? 0, ca: h.ca.total,
+      condiciones: p.condiciones, detalleCondiciones: p.detalleCondiciones ?? {}, agotamiento: p.agotamiento ?? 0, efectos: p.efectos ?? [],
+      salvaciones: Object.fromEntries(CARS.map((k) => [k, h.salvaciones[k].total])), velocidad,
+      resistencias: h.resistencias.map((x) => x.texto), inmunidades: h.inmunidades.map((x) => x.texto), vulnerabilidades: h.vulnerabilidades.map((x) => x.texto),
+      caido: p.pvActual <= 0,
+    };
+  }
+  const i = instancia(e, id);
+  if (!i) return undefined;
+  const c = plantillaDe(e, i);
+  return {
+    tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl,
+    pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: i.ca ?? c?.ca,
+    condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [],
+    salvaciones: salvacionesCriatura(c), velocidad: velocidadesDeTexto(c?.velocidad),
+    resistencias: lista(c?.resistencias), inmunidades: lista(c?.inmunidades), vulnerabilidades: lista(c?.vulnerabilidades),
+    caido: i.pvActual <= 0, plantilla: c,
+  };
+}
+
+// ── Daño con resistencias ─────────────────────────────────────────
+
+/** Tipos de daño [5e], con su nombre en inglés (las fichas importadas de 5etools vienen así). */
+const TIPOS_DANO: Record<string, string[]> = {
+  acido: ['acid'], contundente: ['bludgeoning'], cortante: ['slashing'], perforante: ['piercing'], fuego: ['fire'], frio: ['cold'],
+  relampago: ['lightning', 'rayo'], trueno: ['thunder'], veneno: ['poison'], necrotico: ['necrotic'], radiante: ['radiant'],
+  psiquico: ['psychic'], fuerza: ['force'],
+};
+
+/** El tipo de daño en su forma de siempre («Fire», «fuego» → «fuego»). */
+export function tipoDano(t?: string): string | undefined {
+  if (!t?.trim()) return undefined;
+  const n = norm(t);
+  return Object.entries(TIPOS_DANO).find(([es, otros]) => n.startsWith(es) || otros.some((o) => n.startsWith(o)))?.[0] ?? n;
+}
+
+/** ¿Esta línea de defensa («cortante de ataques no mágicos») cubre ese daño? */
+function cubre(linea: string, tipo: string, magico: boolean): boolean {
+  const n = norm(linea);
+  const nombres = [tipo, ...(TIPOS_DANO[tipo] ?? [])];
+  if (!nombres.some((x) => new RegExp(`(^|[^\\p{L}])${x}`, 'u').test(n))) return false;
+  // [5e] «de ataques no mágicos»: el daño mágico la atraviesa
+  return !(magico && /no magic|nonmagical|non-magical/.test(n));
+}
+
+export type Defensa = 'inmune' | 'resistente' | 'vulnerable' | null;
+
+/** El daño que de verdad recibe [5e]: inmune, 0; resistente, la mitad hacia abajo; vulnerable, el doble; las dos, se anulan. */
+export function ajustarDano(a: Pick<Actor, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, n: number, tipo?: string, magico = false): { dano: number; defensa: Defensa } {
+  const t = tipoDano(tipo);
+  const total = Math.max(0, Math.floor(n));
+  if (!t) return { dano: total, defensa: null };
+  if (a.inmunidades.some((x) => cubre(x, t, magico))) return { dano: 0, defensa: 'inmune' };
+  const res = a.resistencias.some((x) => cubre(x, t, magico));
+  const vul = a.vulnerabilidades.some((x) => cubre(x, t, magico));
+  if (res && vul) return { dano: total, defensa: null };
+  if (res) return { dano: Math.floor(total / 2), defensa: 'resistente' };
+  if (vul) return { dano: total * 2, defensa: 'vulnerable' };
+  return { dano: total, defensa: null };
+}
+
+// ── Cambiar un actor por su id ────────────────────────────────────
+
+function fijarInstancia(e: Estado, id: string, f: (i: Instancia) => Instancia): Estado {
+  return { ...e, instancias: (e.instancias ?? []).map((i) => (i.id === id ? f(i) : i)) };
+}
+
+const sinActor = () => new Error('Esa criatura o ese personaje ya no está');
+
+/** Daño a cualquier actor, con sus defensas si se sabe el tipo. Devuelve también cuánto ha entrado. */
+export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean } = {}): { estado: Estado; dano: number; defensa: Defensa } {
+  const a = actorDe(e, id);
+  if (!a) throw sinActor();
+  const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico);
+  if (dano <= 0) return { estado: e, dano: 0, defensa };
+  if (a.tipo === 'personaje') return { estado: recibirDano(e, id, dano), dano, defensa };
+  const estado = fijarInstancia(e, id, (i) => {
+    const temp = i.pvTemporales ?? 0, absorbe = Math.min(temp, dano);
+    const { pvTemporales: _t, ...resto } = i;
+    return { ...resto, ...(temp - absorbe ? { pvTemporales: temp - absorbe } : {}), pvActual: Math.max(0, i.pvActual - (dano - absorbe)) };
+  });
+  return { estado, dano, defensa };
+}
+
+/** Curación a cualquier actor (sin pasar de sus PV máximos). */
+export function curarActor(e: Estado, id: string, n: number): Estado {
+  if (e.personajes.some((p) => p.id === id)) return cambiarPv(e, id, Math.max(0, n)).estado;
+  if (!instancia(e, id)) throw sinActor();
+  return fijarInstancia(e, id, (i) => ({ ...i, pvActual: Math.min(i.pvMax, i.pvActual + Math.max(0, Math.floor(n))) }));
+}
+
+/** PV temporales a cualquier actor [5e: no se suman, se quedan los nuevos]. */
+export function fijarPvTemporalesActor(e: Estado, id: string, n: number): Estado {
+  if (e.personajes.some((p) => p.id === id)) return fijarPvTemporales(e, id, n);
+  if (!instancia(e, id)) throw sinActor();
+  const temp = Math.max(0, Math.floor(n || 0));
+  return fijarInstancia(e, id, (i) => { const { pvTemporales: _t, ...resto } = i; return temp ? { ...resto, pvTemporales: temp } : resto; });
+}
+
+function conDetalle<T extends { detalleCondiciones?: Record<string, DetalleCondicion> }>(x: T, d: Record<string, DetalleCondicion> | undefined): T {
+  const { detalleCondiciones: _d, ...resto } = x;
+  return (d && Object.keys(d).length ? { ...resto, detalleCondiciones: d } : resto) as T;
+}
+
+/** Deja en el detalle solo las condiciones que siguen puestas. */
+function podar(detalle: Record<string, DetalleCondicion>, condiciones: string[]): Record<string, DetalleCondicion> {
+  const siguen = new Set(condiciones.map(claveCondicion));
+  return Object.fromEntries(Object.entries(detalle).filter(([k]) => siguen.has(k)));
+}
+
+export interface CambioCondiciones {
+  anadir?: string[];
+  quitar?: string[];
+  /** Lo que se sabe de las que se añaden (quién, cuánto dura, salvación). */
+  detalle?: DetalleCondicion;
+  agotamiento?: number;
+}
+
+/**
+ * Añade y quita condiciones de cualquier actor (no la lista entera: dos que marcan a la vez conservan las dos) y lleva
+ * su detalle: el de las nuevas, si viene, y se borra el de las que se quitan.
+ */
+export function cambiarCondicionesActor(e: Estado, id: string, c: CambioCondiciones): Estado {
+  const a = actorDe(e, id);
+  if (!a) throw sinActor();
+  const fuera = new Set((c.quitar ?? []).map(claveCondicion));
+  const lista = [...a.condiciones.filter((x) => !fuera.has(claveCondicion(x))), ...(c.anadir ?? [])];
+  const detalle = { ...a.detalleCondiciones };
+  for (const k of fuera) delete detalle[k];
+  if (c.detalle) for (const x of c.anadir ?? []) detalle[claveCondicion(x)] = c.detalle;
+
+  if (a.tipo === 'personaje') {
+    const r = cambiarCondiciones(e, id, { condiciones: lista, ...(c.agotamiento !== undefined ? { agotamiento: c.agotamiento } : {}) });
+    return { ...r, personajes: r.personajes.map((p) => (p.id === id ? conDetalle(p, podar(detalle, p.condiciones)) : p)) };
+  }
+  return fijarInstancia(e, id, (i) => {
+    const vistas = new Set<string>();
+    const condiciones = lista.map((x) => x.trim()).filter((x) => x && !vistas.has(claveCondicion(x)) && (vistas.add(claveCondicion(x)), true));
+    const sig: Instancia = { ...i, condiciones };
+    if (c.agotamiento !== undefined) {
+      const n = Math.max(0, Math.min(AGOTAMIENTO_MAX, Math.round(c.agotamiento)));
+      if (n) sig.agotamiento = n; else delete sig.agotamiento;
+    }
+    return conDetalle(sig, podar(detalle, condiciones));
+  });
+}
+
+type ConCondiciones = { id: string; nombre: string; condiciones: string[]; detalleCondiciones?: Record<string, DetalleCondicion> };
+
+/** Aplica `f` a personajes e instancias por igual. */
+function enTodos(e: Estado, f: <T extends ConCondiciones>(x: T) => T): Estado {
+  return { ...e, personajes: e.personajes.map(f), ...(e.instancias ? { instancias: e.instancias.map(f) } : {}) };
+}
+
+/**
+ * Pasa el tiempo para las condiciones con duración de tiempo: les resta los segundos y quita las que acaban. Devuelve
+ * cuáles han acabado («Envenenado (Goblin 2)»).
+ */
+export function pasarTiempoCondiciones(e: Estado, segundos: number): { estado: Estado; terminadas: string[] } {
+  const terminadas: string[] = [];
+  const estado = enTodos(e, (x) => {
+    if (!x.detalleCondiciones) return x;
+    const acaban = new Set<string>();
+    const detalle: Record<string, DetalleCondicion> = {};
+    for (const [k, d] of Object.entries(x.detalleCondiciones)) {
+      if (d.duracion?.tipo !== 'tiempo') { detalle[k] = d; continue; }
+      const quedan = d.duracion.segundos - segundos;
+      if (quedan <= 0) acaban.add(k);
+      else detalle[k] = { ...d, duracion: { tipo: 'tiempo', segundos: quedan } };
+    }
+    if (segundos <= 0 || Object.values(x.detalleCondiciones).every((d) => d.duracion?.tipo !== 'tiempo')) return x;
+    for (const c of x.condiciones) if (acaban.has(claveCondicion(c))) terminadas.push(`${c} (${x.nombre})`);
+    return conDetalle({ ...x, condiciones: x.condiciones.filter((c) => !acaban.has(claveCondicion(c))) }, detalle);
+  });
+  return { estado, terminadas };
+}
+
+/** Un descanso acaba con las condiciones «hasta un descanso» de esos actores (corto: las de corto; largo: todas). */
+export function descansarCondiciones(e: Estado, ids: string[], descanso: 'corto' | 'largo'): Estado {
+  return enTodos(e, (x) => {
+    if (!ids.includes(x.id) || !x.detalleCondiciones) return x;
+    const acaban = new Set(Object.entries(x.detalleCondiciones)
+      .filter(([, d]) => d.duracion?.tipo === 'descanso' && (descanso === 'largo' || d.duracion.descanso === 'corto')).map(([k]) => k));
+    if (!acaban.size) return x;
+    const condiciones = x.condiciones.filter((c) => !acaban.has(claveCondicion(c)));
+    return conDetalle({ ...x, condiciones }, podar(x.detalleCondiciones, condiciones));
+  });
+}

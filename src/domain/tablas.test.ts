@@ -103,8 +103,8 @@ describe('lo secreto no llega a quien no debe', () => {
     expect(diferencias(guardadas, repartir(despues)).map((c) => c.t)).toEqual(['personajes']);
   });
 
-  it('las listas de campos del dominio son las mismas que las del servidor (08-tablas.sql)', () => {
-    const sql = readFileSync(new URL('../../supabase/08-tablas.sql', import.meta.url), 'utf8');
+  it('las listas de campos del dominio son las mismas que las del servidor (08-tablas.sql y 09-instancias.sql)', () => {
+    const sql = ['08-tablas.sql', '09-instancias.sql'].map((f) => readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8')).join('\n');
     for (const [t, campos] of Object.entries(CAMPOS_LIMITADOS)) expect(sql).toContain(`'${t}', array[${campos.map((c) => `'${c}'`).join(', ')}]`);
     for (const [t, campos] of Object.entries(CAMPOS_DM)) expect(sql).toContain(`'${t}', array[${campos.map((c) => `'${c}'`).join(', ')}]`);
   });

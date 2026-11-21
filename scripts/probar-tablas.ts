@@ -3,7 +3,8 @@
 //   npx tsx scripts/probar-tablas.ts
 // Comprueba: que lo secreto no llega a quien no debe (mirando el JSON que devuelve el servidor, no la pantalla), que dos
 // cambios compatibles se suman, que de dos incompatibles gana uno y el otro se repite sin duplicar, los permisos de
-// jugador, espectador y quien no es miembro, y que reenviar una acción no la guarda dos veces.
+// jugador, espectador y quien no es miembro, que reenviar una acción no la guarda dos veces y las criaturas en combate
+// (solo el DM las mete, cambia y saca; la escondida no le llega a nadie más).
 // Al final imprime los usuarios creados: hay que borrarlos de auth.users (no se puede desde la clave pública).
 
 import { readFileSync } from 'node:fs';
@@ -12,6 +13,7 @@ import { estadoInicial } from '../src/data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from '../src/domain/acciones';
 import { sincronizarBiblioteca } from '../src/domain/biblioteca';
 import { repararContenedores } from '../src/domain/contenedores';
+import { prepararInstancias } from '../src/domain/encuentro';
 import { migrar } from '../src/domain/objetos';
 import { clave, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
 import type { Estado } from '../src/domain/tipos';
@@ -107,7 +109,7 @@ async function main() {
     bestiario: [
       { id: 'c-lich', nombre: 'Lich oculto', actitud: 'agresiva', habilidades: [], botin: [], acceso: 'ninguno', creada: 1, actualizada: 1 },
       { id: 'c-gnoll', nombre: 'Gnoll', actitud: 'agresiva', habilidades: [], botin: [], ca: 15, acceso: 'limitado', notasDm: 'Es el traidor', creada: 1, actualizada: 1 },
-      { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', habilidades: [], botin: [], ca: 13, notasDm: 'Huye al 50 %', creada: 1, actualizada: 1 },
+      { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', habilidades: [], botin: [], ca: 13, pv: 11, pvDados: '2d8+2', notasDm: 'Huye al 50 %', creada: 1, actualizada: 1 },
     ],
   };
 
@@ -199,6 +201,32 @@ async function main() {
     const mio = jug.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.dentroDe && !o.contenedor)!;
     const mov = await jug.hacer(codigo, { tipo: 'mover-objeto', objetoId: mio.id, destino: { propietario: { tipo: 'alijo' } } });
     comprobar('un jugador deja lo suyo en el alijo', mov.ok, JSON.stringify(mov));
+
+    // ── Criaturas en combate (09-instancias.sql) ──
+    await dm.bajar(codigo);
+    const lobos = prepararInstancias(dm.estado, 'c-lobo', 2, { idBase: crypto.randomUUID() });
+    if (!lobos.ok) throw new Error(lobos.motivo);
+    const [lobo1, lobo2] = lobos.instancias;
+    const mete = await dm.hacer(codigo, { tipo: 'crear-instancias', instancias: lobos.instancias });
+    comprobar('el DM mete dos lobos en el combate', mete.ok, JSON.stringify(mete));
+    const esconde = await dm.hacer(codigo, { tipo: 'editar-instancia', instanciaId: lobo2.id, campos: { oculta: true, notasDm: 'LOBO-EMBOSCADA' } });
+    comprobar('y esconde uno, con una nota suya', esconde.ok, JSON.stringify(esconde));
+    await jug.leer(codigo);
+    comprobar('el jugador ve el lobo a la vista', !!jug.estado.instancias?.some((i) => i.id === lobo1.id));
+    comprobar('pero no el escondido ni su nota', !jug.estado.instancias?.some((i) => i.id === lobo2.id) && !jug.ultimoJson.includes('LOBO-EMBOSCADA'));
+    const muerde = await jug.hacer(codigo, { tipo: 'cambiar-pv', personajeId: lobo1.id, delta: -4, tipoDano: 'cortante' });
+    await dm.bajar(codigo);
+    comprobar('el jugador hiere al lobo y el DM lo ve', muerde.ok && dm.estado.instancias!.find((i) => i.id === lobo1.id)!.pvActual === lobo1.pvActual - 4, JSON.stringify(muerde));
+    const malasCombate: [string, () => PromiseLike<{ error: { code?: string; message?: string } | null }>][] = [
+      ['un jugador no mete criaturas en el combate', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'crear-instancias' }, p_cambios: [{ t: 'instancias', id: 'i-falsa', v: null, set: { ...lobo1, id: 'i-falsa' } }] })],
+      ['un jugador no edita una criatura del combate', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'editar-instancia' }, p_cambios: [{ t: 'instancias', id: lobo1.id, v: v(jug, `instancias:${lobo1.id}`), set: { pvMax: 999 } }] })],
+      ['un jugador no toca la criatura escondida', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'cambiar-pv' }, p_cambios: [{ t: 'instancias', id: lobo2.id, v: v(dm, `instancias:${lobo2.id}`), set: { pvActual: 0 } }] })],
+      ['un jugador no saca criaturas del combate', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'cambiar-pv' }, p_cambios: [{ t: 'instancias', id: lobo1.id, v: v(jug, `instancias:${lobo1.id}`), borrar: true }] })],
+    ];
+    for (const [nombre, f] of malasCombate) {
+      const { error } = await f();
+      comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
+    }
 
     // Una campaña en tablas no se guarda entera por el camino viejo, pero un navegador viejo aún la puede abrir
     const vieja = await dm.sb.rpc('guardar_party', { p_id: codigo, p_version: dm.version, p_estado: estado });

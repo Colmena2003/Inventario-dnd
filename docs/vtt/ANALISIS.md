@@ -295,6 +295,24 @@ nombre, rol, personaje y escena (null hasta B1); los avisos efímeros no se guar
 4 por segundo y tipo. Primer uso: «está escribiendo…» en el chat y «en la mesa ahora» en Ajustes › Quién hay. El tipo
 `Efimero` está listo para añadir arrastres, punteros y regla con el tablero. Probado con dos navegadores contra
 Supabase (`sincroTablas.red.test.ts`). En las campañas de este navegador no hay canal: no hace nada.
+A2.1, A2.2 y A2.4 hechos en el dominio y el servidor (2026-11-21), aún sin pantalla (llega con A3.1).
+A2.1: `domain/actor.ts`. `actorDe(e, id)` da lo mismo de un personaje (vía su hoja) que de una criatura en combate (ella y
+su plantilla): PV y temporales, CA, condiciones con detalle, agotamiento, efectos, salvaciones, velocidades en pies y
+defensas. `danarActor` aplica inmunidades, resistencias y vulnerabilidades (en español o en inglés de 5etools; «de
+ataques no mágicos» no frena el daño mágico); `curarActor`, `fijarPvTemporalesActor` y `cambiarCondicionesActor` valen
+para los dos. Las acciones `cambiar-pv` (ahora con `tipoDano`/`magico`), `pv-temporales`, `condiciones`, `agotamiento` y
+`aplicar-efecto` aceptan el id de una criatura; los efectos y la concentración (`uso.ts`) también llegan a ellas.
+`hoja()` sigue siendo solo de personajes: la de la criatura es su plantilla hasta el bestiario estructurado (A2.3).
+A2.2: `domain/encuentro.ts`. `prepararInstancias` numera («Lobo 3» tras dos) y pone los PV fijos o tirados con los
+dados de golpe (sin el tope de dados de la mesa: 21d20 vale); acciones `crear-instancias`, `editar-instancia`,
+`quitar-instancias` y `retirar-derrotadas` (suma abatidas al bestiario), solo del DM. `Estado.instancias`, tabla
+`e_instancias` (`supabase/09-instancias.sql`, aplicado: migración `instancias`): el DM las crea, cambia y quita;
+cualquiera que juegue les aplica daño, condiciones y efectos; la oculta y las notas del DM solo le llegan al DM.
+`scripts/probar-tablas.ts` lo comprueba con tres usuarios (39 comprobaciones).
+A2.4: `DetalleCondicion` (origen, fuente, desde, duración, salvación con característica, CD y si es al inicio o al
+final del turno) en `detalleCondiciones` de personajes e instancias, con la clave de la condición; las condiciones
+siguen siendo texto en `condiciones`, así que nada de lo de antes cambia. Las de duración en tiempo acaban con «Pasa el
+tiempo» y las «hasta un descanso», al descansar (primer paso de A2.5; el resto, con los turnos de A3).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
