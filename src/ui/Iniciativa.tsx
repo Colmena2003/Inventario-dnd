@@ -1,0 +1,245 @@
+// Iniciativa y turnos (docs/vtt/ANALISIS.md, A3.2 y A3.3), en la pestaña Combate: el orden de iniciativa con la ronda
+// y a quién le toca, cómo está cada uno (PV o, para los jugadores, «Herida», «Ensangrentada»…), sus condiciones y si se
+// concentra. El DM tira la iniciativa (de todos, de las criaturas o de los que faltan, con los sorprendidos), empieza
+// el combate y pasa los turnos; cada jugador tira la de su personaje y termina su turno. Las criaturas escondidas no
+// salen en la lista de los jugadores.
+
+import { useState, type KeyboardEvent } from 'react';
+import { actorDe, type Actor } from '../domain/actor';
+import { condicionDe, defCondicion, type IdCondicion } from '../domain/condiciones';
+import { edicionDe } from '../domain/ediciones';
+import { actua, ordenVisible, sinIniciativa } from '../domain/iniciativa';
+import type { PuestoIniciativa } from '../domain/tipos';
+import { concentracionDe } from '../domain/uso';
+import { useCofre } from '../store/cofre';
+import { Capa } from './Capa';
+import { estadoVida } from './Combate';
+import { useEscape } from './Dialogos';
+import { IconoCondicion } from './IconoCondicion';
+import { ICONOS, UI } from './iconos';
+import { Esquinas, Icono, iniciales } from './piezas';
+
+export function Iniciativa() {
+  const { estado, rol, tirarIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate } = useCofre();
+  const esDm = rol?.tipo === 'dm';
+  const miPj = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
+  const [tirar, setTirar] = useState(false);
+  const [confirmarFin, setConfirmarFin] = useState(false);
+  const enc = estado.encuentro;
+  const orden = ordenVisible(estado, esDm);
+  const activo = !!enc?.activo;
+  const turno = activo ? enc!.turno : null;
+  const miTurno = !!miPj && turno === miPj;
+  const faltaLaMia = !!miPj && estado.personajes.some((p) => p.id === miPj) && !enc?.orden.some((p) => p.id === miPj);
+  const nombreTurno = turno ? (actorDe(estado, turno) && orden.some((p) => p.id === turno) ? actorDe(estado, turno)!.nombre : null) : null;
+
+  return (
+    <section className="panel en-ini" aria-label="Iniciativa">
+      <Esquinas />
+      <header className="en-ini-cab">
+        <h2>Iniciativa</h2>
+        {activo ? <span className="en-ronda">Ronda <b>{enc!.ronda}</b></span> : enc ? <span className="en-ronda">Sin empezar</span> : null}
+      </header>
+
+      {miTurno && <p className="en-te-toca" role="status">¡Te toca!</p>}
+      {activo && !miTurno && (
+        <p className="en-turno-de">{nombreTurno ? <>Turno de <b>{nombreTurno}</b></> : 'Turno del DM'}</p>
+      )}
+
+      {orden.length ? (
+        <ol className="en-ini-lista">
+          {orden.map((p) => <Puesto key={p.id} p={p} turno={turno === p.id} ronda={activo ? enc!.ronda : 1} />)}
+        </ol>
+      ) : (
+        <p className="en-vacio en-ini-vacio">
+          {esDm ? 'Nadie ha tirado aún. Pulsa «Tirar iniciativa» para empezar el combate.' : 'Aún no hay orden de iniciativa.'}
+        </p>
+      )}
+
+      <footer className="en-ini-pie">
+        {esDm && activo && (
+          <div className="en-ini-turnos">
+            <button type="button" className="btn sec en-btn" aria-label="Turno anterior" title="Turno anterior" onClick={() => pasarTurno(-1)}>
+              <Icono d={UI.flecha} className="en-atras" />
+            </button>
+            <button type="button" className="btn pri en-btn en-sig" onClick={() => pasarTurno(1)}>
+              Siguiente turno<Icono d={UI.flecha} />
+            </button>
+          </div>
+        )}
+        {miTurno && (
+          <button type="button" className="btn pri en-btn en-ancho" onClick={() => terminarTurno(miPj!)}>
+            <Icono d={UI.check} />Terminar mi turno
+          </button>
+        )}
+        {faltaLaMia && (
+          <button type="button" className="btn sec en-btn en-ancho" onClick={() => void tirarIniciativa([miPj!])}>
+            <Icono d={UI.dado} />Tirar mi iniciativa
+          </button>
+        )}
+        {esDm && (
+          <div className="en-ini-turnos">
+            <button type="button" className="btn sec en-btn" onClick={() => setTirar(true)}>
+              <Icono d={UI.dado} />Tirar iniciativa
+            </button>
+            {!activo && (
+              <button type="button" className="btn pri en-btn" disabled={!enc?.orden.length} onClick={() => empezarCombate()}
+                title={enc?.orden.length ? undefined : 'Tirad antes la iniciativa'}>
+                <Icono d={ICONOS.sword} />Empezar
+              </button>
+            )}
+          </div>
+        )}
+        {esDm && enc && (
+          confirmarFin ? (
+            <div className="en-ini-turnos en-confirmar">
+              <span>¿Terminar el combate?</span>
+              <button type="button" className="btn sec en-btn" onClick={() => setConfirmarFin(false)}>No</button>
+              <button type="button" className="btn pri en-btn" onClick={() => { terminarCombate(); setConfirmarFin(false); }}>Sí</button>
+            </div>
+          ) : (
+            <button type="button" className="pbtn en-fin" onClick={() => setConfirmarFin(true)}>Terminar el combate</button>
+          )
+        )}
+      </footer>
+
+      {tirar && <TirarIniciativa onCerrar={() => setTirar(false)} />}
+    </section>
+  );
+}
+
+function Puesto({ p, turno, ronda }: { p: PuestoIniciativa; turno: boolean; ronda: number }) {
+  const { estado, rol, fijarIniciativa, quitarDeIniciativa } = useCofre();
+  const esDm = rol?.tipo === 'dm';
+  const [editando, setEditando] = useState<string | null>(null);
+  const a = actorDe(estado, p.id);
+  if (!a) return null;
+  const puedeFijar = esDm || (rol?.tipo === 'jugador' && rol.personajeId === p.id);
+  const sorprendido = !!p.sorprendido && edicionDe(estado) === '2014' && ronda === 1;
+  const fuera = !actua(estado, p, ronda);
+  const conc = a.tipo === 'personaje' ? concentracionDe(estado, a.id) : null;
+  const ids = [...new Set(a.condiciones.map(condicionDe).filter((x): x is IdCondicion => !!x))];
+
+  const guardar = () => {
+    const n = Math.round(Number(editando));
+    if (editando !== null && editando.trim() !== '' && Number.isFinite(n) && n !== p.iniciativa) fijarIniciativa(p.id, n);
+    setEditando(null);
+  };
+  const tecla = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') guardar();
+    if (e.key === 'Escape') { e.stopPropagation(); setEditando(null); }
+  };
+
+  return (
+    <li className={`en-ini-fila ${a.tipo} ${turno ? 'turno' : ''} ${fuera ? 'fuera' : ''}`} aria-current={turno ? 'true' : undefined}>
+      {editando !== null ? (
+        <input className="en-ini-n" type="number" autoFocus value={editando} aria-label={`Iniciativa de ${a.nombre}`}
+          onChange={(e) => setEditando(e.target.value)} onKeyDown={tecla} onBlur={guardar} />
+      ) : (
+        <button type="button" className="en-ini-n" disabled={!puedeFijar} title={puedeFijar ? 'Cambiar la iniciativa a mano' : undefined}
+          aria-label={`Iniciativa ${p.iniciativa}${puedeFijar ? ': cambiar' : ''}`} onClick={() => setEditando(String(p.iniciativa))}>
+          {p.iniciativa}
+        </button>
+      )}
+      <span className="en-ini-retrato" aria-hidden="true">
+        {a.imagenUrl ? <img src={a.imagenUrl} alt="" /> : a.tipo === 'criatura' ? <Icono d={UI.calavera} /> : <b>{iniciales(a.nombre)}</b>}
+      </span>
+      <div className="en-ini-nombre">
+        <b title={a.nombre}>{a.nombre}</b>
+        <span>
+          <Vida a={a} />
+          {sorprendido && <i className="en-ini-sorpresa">Sorprendido</i>}
+          {esDm && a.tipo === 'criatura' && estado.instancias?.find((i) => i.id === a.id)?.oculta && (
+            <i className="en-ini-oculta" title="Escondida: la party no la ve"><Icono d={UI.ojo} size={13} />Escondida</i>
+          )}
+        </span>
+      </div>
+      <span className="en-ini-conds">
+        {ids.slice(0, 4).map((id) => <span key={id} title={defCondicion(id).nombre}><IconoCondicion id={id} tam={18} /></span>)}
+        {ids.length > 4 && <span className="en-ini-mas" title={ids.slice(4).map((id) => defCondicion(id).nombre).join(', ')}>+{ids.length - 4}</span>}
+        {conc && <span className="en-ini-conc" title={`Concentrado en ${conc}`}>Conc.</span>}
+      </span>
+      {esDm && (
+        <button type="button" className="ibtn en-ini-quitar" aria-label={`Sacar a ${a.nombre} de la iniciativa`} title="Sacar de la iniciativa" onClick={() => quitarDeIniciativa([p.id])}>
+          <Icono d={UI.cruz} />
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** Los PV (los de las criaturas, solo el DM) o cómo está. */
+function Vida({ a }: { a: Actor }) {
+  const { rol } = useCofre();
+  if (a.tipo === 'criatura' && rol?.tipo !== 'dm') {
+    const v = estadoVida(a.pvActual, a.pvMax);
+    return <span className={`en-ini-vida ${v.clase}`}>{v.texto}</span>;
+  }
+  return <span className={`en-ini-pv ${a.caido ? 'caido' : ''}`}><b>{a.pvActual}</b>/{a.pvMax} PV</span>;
+}
+
+type Grupo = 'faltan' | 'criaturas' | 'todos';
+
+function TirarIniciativa({ onCerrar }: { onCerrar: () => void }) {
+  const { estado, tirarIniciativa } = useCofre();
+  useEscape(onCerrar);
+  const ed = edicionDe(estado);
+  const actores = [
+    ...estado.personajes.map((p) => actorDe(estado, p.id)!),
+    ...(estado.instancias ?? []).filter((i) => i.pvActual > 0).map((i) => actorDe(estado, i.id)!),
+  ].filter(Boolean);
+  const faltan = new Set(sinIniciativa(estado, true));
+  const de = (g: Grupo) => new Set(actores.filter((a) => g === 'todos' || (g === 'criaturas' ? a.tipo === 'criatura' : faltan.has(a.id))).map((a) => a.id));
+  const [grupo, setGrupo] = useState<Grupo>(faltan.size ? 'faltan' : 'todos');
+  const [elegidos, setElegidos] = useState<Set<string>>(() => de(faltan.size ? 'faltan' : 'todos'));
+  const [sorprendidos, setSorprendidos] = useState<Set<string>>(new Set());
+  const conmutar = (s: Set<string>, id: string) => { const r = new Set(s); if (r.has(id)) r.delete(id); else r.add(id); return r; };
+  const elegir = (g: Grupo) => { setGrupo(g); setElegidos(de(g)); };
+
+  const tirar = () => {
+    const ids = actores.map((a) => a.id).filter((id) => elegidos.has(id));
+    void tirarIniciativa(ids, { sorprendidos: ids.filter((id) => sorprendidos.has(id)) });
+    onCerrar();
+  };
+
+  return (
+    <Capa>
+      <div className="velo" onClick={onCerrar} />
+      <section role="dialog" aria-modal="true" aria-labelledby="en-tirar-t" className="panel dialogo en-tirar">
+        <Esquinas />
+        <header>
+          <h2 id="en-tirar-t">Tirar iniciativa</h2>
+          <p>
+            {ed === '2014'
+              ? 'Los sorprendidos tiran normal, pero no actúan en la primera ronda (reglas de 2014).'
+              : 'Los sorprendidos tiran con desventaja (reglas de 2024).'}
+          </p>
+        </header>
+        <div className="chips" role="radiogroup" aria-label="A quién">
+          {([['faltan', `Los que faltan (${faltan.size})`], ['criaturas', 'Solo criaturas'], ['todos', 'Todos']] as [Grupo, string][]).map(([g, t]) => (
+            <button key={g} type="button" role="radio" aria-checked={grupo === g} className={`chip ${grupo === g ? 'on' : ''}`} onClick={() => elegir(g)}>{t}</button>
+          ))}
+        </div>
+        <ul className="en-tirar-lista">
+          {actores.map((a) => (
+            <li key={a.id} className={a.tipo}>
+              <label className="en-check">
+                <input type="checkbox" checked={elegidos.has(a.id)} onChange={() => setElegidos((s) => conmutar(s, a.id))} />
+                <span className="en-tirar-nombre">{a.nombre}</span>
+                {!faltan.has(a.id) && <i className="en-tirar-ya">ya tiró</i>}
+              </label>
+              <button type="button" className={`chip ${sorprendidos.has(a.id) ? 'on' : ''}`} aria-pressed={sorprendidos.has(a.id)} disabled={!elegidos.has(a.id)}
+                onClick={() => setSorprendidos((s) => conmutar(s, a.id))}>
+                Sorprendido
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
+          <button type="button" className="btn pri" disabled={!elegidos.size} onClick={tirar}>Tirar {elegidos.size}</button>
+        </div>
+      </section>
+    </Capa>
+  );
+}

@@ -4,7 +4,8 @@
 // Comprueba: que lo secreto no llega a quien no debe (mirando el JSON que devuelve el servidor, no la pantalla), que dos
 // cambios compatibles se suman, que de dos incompatibles gana uno y el otro se repite sin duplicar, los permisos de
 // jugador, espectador y quien no es miembro, que reenviar una acción no la guarda dos veces y las criaturas en combate
-// (solo el DM las mete, cambia y saca; la escondida no le llega a nadie más).
+// (solo el DM las mete, cambia y saca; la escondida no le llega a nadie más) y la iniciativa y los turnos (el jugador
+// solo pone su iniciativa y termina su turno).
 // Al final imprime los usuarios creados: hay que borrarlos de auth.users (no se puede desde la clave pública).
 
 import { readFileSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { accion, aplicarAccion, type CuerpoAccion, type Quien } from '../src/dom
 import { sincronizarBiblioteca } from '../src/domain/biblioteca';
 import { repararContenedores } from '../src/domain/contenedores';
 import { prepararInstancias } from '../src/domain/encuentro';
+import { ordenVisible, puestoFijo } from '../src/domain/iniciativa';
 import { migrar } from '../src/domain/objetos';
 import { clave, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
 import type { Estado } from '../src/domain/tipos';
@@ -227,6 +229,39 @@ async function main() {
       const { error } = await f();
       comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
     }
+
+    // ── Iniciativa y turnos (10-turnos.sql) ──
+    await jug.bajar(codigo);
+    const miIni = await jug.hacer(codigo, { tipo: 'iniciativa', puestos: [puestoFijo(jug.estado, pj2.id, 14)!] });
+    comprobar('el jugador apunta su iniciativa (crea el encuentro sin empezar)', miIni.ok, JSON.stringify(miIni));
+    await dm.bajar(codigo);
+    const demas = [puestoFijo(dm.estado, pj1.id, 20)!, puestoFijo(dm.estado, lobo1.id, 15)!, puestoFijo(dm.estado, lobo2.id, 12)!];
+    const tira = await dm.hacer(codigo, { tipo: 'iniciativa', puestos: demas });
+    const empieza = await dm.hacer(codigo, { tipo: 'empezar-combate' });
+    comprobar('el DM pone las demás y empieza el combate', tira.ok && empieza.ok && dm.estado.encuentro?.turno === pj1.id, JSON.stringify({ tira, empieza }));
+    await jug.bajar(codigo);
+    const vistos = ordenVisible(jug.estado, false).map((p) => p.id);
+    comprobar('el jugador ve el orden sin el lobo escondido', !!jug.estado.encuentro?.activo && vistos.includes(lobo1.id) && !vistos.includes(lobo2.id), JSON.stringify(vistos));
+    const vEnc = () => v(jug, 'party:encuentro');
+    const malasTurnos: [string, () => PromiseLike<{ error: { code?: string; message?: string } | null }>][] = [
+      ['un jugador no pasa el turno de otro', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'terminar-turno' }, p_cambios: [{ t: 'party', id: 'encuentro', v: vEnc(), set: { turno: lobo1.id } }] })],
+      ['un jugador no pasa turnos como el DM', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'cambiar-turno' }, p_cambios: [{ t: 'party', id: 'encuentro', v: vEnc(), set: { turno: pj2.id } }] })],
+      ['un jugador no termina el combate', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'terminar-combate' }, p_cambios: [{ t: 'party', id: 'encuentro', v: vEnc(), borrar: true }] })],
+      ['un jugador no cambia la iniciativa de otro', () => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'iniciativa' }, p_cambios: [{ t: 'party', id: 'encuentro', v: vEnc(), set: { orden: jug.estado.encuentro!.orden.map((p) => (p.id === pj1.id ? { ...p, iniciativa: 1 } : p)) } }] })],
+    ];
+    for (const [nombre, f] of malasTurnos) {
+      const { error } = await f();
+      comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
+    }
+    const t1 = await dm.hacer(codigo, { tipo: 'cambiar-turno', dir: 1, desde: pj1.id });
+    const t2 = await dm.hacer(codigo, { tipo: 'cambiar-turno', dir: 1, desde: lobo1.id });
+    await jug.bajar(codigo);
+    const fin = await jug.hacer(codigo, { tipo: 'terminar-turno', actorId: pj2.id });
+    await dm.bajar(codigo);
+    comprobar('el jugador termina su turno y le toca al escondido (sin saltárselo)', t1.ok && t2.ok && fin.ok && dm.estado.encuentro?.turno === lobo2.id, JSON.stringify({ t1, t2, fin, turno: dm.estado.encuentro?.turno }));
+    const acaba = await dm.hacer(codigo, { tipo: 'terminar-combate' });
+    await jug.bajar(codigo);
+    comprobar('el DM termina el combate y se borra para todos', acaba.ok && !jug.estado.encuentro, JSON.stringify(acaba));
 
     // Una campaña en tablas no se guarda entera por el camino viejo, pero un navegador viejo aún la puede abrir
     const vieja = await dm.sb.rpc('guardar_party', { p_id: codigo, p_version: dm.version, p_estado: estado });

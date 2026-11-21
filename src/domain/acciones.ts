@@ -39,8 +39,11 @@ import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, 
 import {
   anadirInstancias, editarInstancia, quitarInstancias, retirarDerrotadas, validarCamposInstancia, type CamposInstancia,
 } from './encuentro';
+import {
+  empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
+} from './iniciativa';
 import type {
-  Criatura, DetalleCondicion, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario,
+  Criatura, DetalleCondicion, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
 
 /** Quién hace la acción: su rol en la mesa, el nombre con el que firma y, con cuentas, su usuario. */
@@ -128,6 +131,15 @@ export type CuerpoAccion =
   | { tipo: 'quitar-instancias'; ids: string[] }
   | { tipo: 'editar-instancia'; instanciaId: string; campos: CamposInstancia }
   | { tipo: 'retirar-derrotadas' }
+  // ── Iniciativa y turnos (iniciativa.ts) ──
+  // Los puestos llevan la iniciativa ya tirada. Un jugador tira o fija la de sus personajes; el DM, la de cualquiera
+  | { tipo: 'iniciativa'; puestos: PuestoIniciativa[] }
+  | { tipo: 'quitar-de-iniciativa'; ids: string[] }
+  | { tipo: 'empezar-combate' }
+  // `desde`: de quién era el turno, para no pasarlo dos veces si otro ya lo ha pasado
+  | { tipo: 'cambiar-turno'; dir: 1 | -1; desde: string | null }
+  | { tipo: 'terminar-turno'; actorId: string }
+  | { tipo: 'terminar-combate' }
   // ── Campaña (solo el DM) ──
   | { tipo: 'edicion'; edicion: Edicion }
   | { tipo: 'monedas-campana'; activas: ClaveMoneda[] }
@@ -170,6 +182,10 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'quitar-instancias': 'Solo el DM saca criaturas del combate',
   'editar-instancia': 'Solo el DM cambia las criaturas del combate',
   'retirar-derrotadas': 'Solo el DM saca criaturas del combate',
+  'quitar-de-iniciativa': 'Solo el DM cambia el orden de iniciativa',
+  'empezar-combate': 'Solo el DM empieza el combate',
+  'cambiar-turno': 'Solo el DM pasa los turnos de los demás',
+  'terminar-combate': 'Solo el DM termina el combate',
 };
 
 const objeto = (e: Estado, id: string) => e.objetos.find((o) => o.id === id);
@@ -248,6 +264,12 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.regla ? null : motivoPorQuien(e, rol, a.tirada.quien, 'Solo el DM tira como DM');
     case 'confirmar-impacto':
       return motivoPorQuien(e, rol, a.atacante, 'Solo el DM decide este ataque');
+    case 'iniciativa':
+      if (esDm(rol)) return null;
+      if (a.puestos.some((p) => p.tipo !== 'personaje')) return 'Solo el DM tira la iniciativa de las criaturas';
+      return a.puestos.map((p) => pj(p.id)).find(Boolean) ?? null;
+    case 'terminar-turno':
+      return esDm(rol) ? null : pj(a.actorId);
     case 'reiniciar-records':
       if (!a.de || a.de === QUIEN_DM) return esDm(rol) ? null : a.de ? 'Solo el DM limpia sus récords' : 'Solo el DM limpia los récords de toda la party';
       return pj(a.de);
@@ -483,14 +505,30 @@ function reducir(e: Estado, a: Accion): Estado {
       if (sinPlantilla) throw new ErrorAccion('Esa criatura ya no está en el bestiario');
       return anadirInstancias(e, a.instancias);
     }
-    case 'quitar-instancias': return quitarInstancias(e, a.ids);
+    case 'quitar-instancias': return quitarInstancias(quitarDeIniciativa(e, a.ids), a.ids);
     case 'editar-instancia': {
       if (!instancia(e, a.instanciaId)) throw new ErrorAccion('Esa criatura ya no está en el combate');
       const motivo = validarCamposInstancia(a.campos);
       if (motivo) throw new ErrorAccion(motivo);
       return editarInstancia(e, a.instanciaId, a.campos);
     }
-    case 'retirar-derrotadas': return retirarDerrotadas(e, a.fecha);
+    case 'retirar-derrotadas': {
+      const fuera = (e.instancias ?? []).filter((i) => i.pvActual <= 0).map((i) => i.id);
+      return retirarDerrotadas(quitarDeIniciativa(e, fuera), a.fecha);
+    }
+    case 'iniciativa': {
+      const motivo = validarPuestos(a.puestos);
+      if (motivo) throw new ErrorAccion(motivo);
+      if (a.puestos.some((p) => !esActor(e, p.id))) throw new ErrorAccion('Ya no está en el combate');
+      return ponerIniciativa(e, a.puestos);
+    }
+    case 'quitar-de-iniciativa': return quitarDeIniciativa(e, a.ids);
+    case 'empezar-combate': return resultado(empezarCombate(e));
+    case 'cambiar-turno': return resultado(pasarTurno(e, a.dir, a.desde));
+    case 'terminar-turno':
+      if (!e.encuentro?.activo || e.encuentro.turno !== a.actorId) throw new ErrorAccion('Ya no es su turno');
+      return resultado(pasarTurno(e, 1, a.actorId));
+    case 'terminar-combate': return terminarCombate(e);
     case 'edicion': return cambiarEdicionYUsos(e, a.edicion);
     case 'monedas-campana': return resultado(cambiarMonedasCampana(e, a.activas, actor));
     case 'datos-campana': return cambiarDatosCampana(e, a.datos);

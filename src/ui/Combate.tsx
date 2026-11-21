@@ -1,7 +1,8 @@
 // Combate (herramienta «combate», docs/vtt/ANALISIS.md A3.1): la party y las criaturas que el DM saca del bestiario,
 // cada una con sus PV («Goblin 1», «Goblin 2»). Desde aquí se aplica daño (con su tipo: resistencias e inmunidades
 // cuentan solas), curación y condiciones a cualquiera. El DM mete, esconde y saca criaturas; los jugadores no ven los
-// PV de las criaturas, solo cómo están (Ilesa, Herida, Ensangrentada, Derrotada), ni las escondidas.
+// PV de las criaturas, solo cómo están (Ilesa, Herida, Ensangrentada, Derrotada), ni las escondidas. A la izquierda,
+// la iniciativa y los turnos (Iniciativa.tsx): la carta de quien tiene el turno brilla.
 
 import { useCallback, useRef, useState } from 'react';
 import { actorDe, type Actor, type Defensa } from '../domain/actor';
@@ -13,6 +14,7 @@ import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { IconoCondicion } from './IconoCondicion';
+import { Iniciativa } from './Iniciativa';
 import { ICONOS, UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
@@ -43,6 +45,7 @@ export function Combate() {
   const instancias = (estado.instancias ?? []).filter((i) => esDm || !i.oculta);
   const criaturas = instancias.map((i) => ({ i, a: actorDe(estado, i.id)! })).filter((x) => x.a);
   const derrotadas = instancias.filter((i) => i.pvActual <= 0).length;
+  const turno = estado.encuentro?.activo ? estado.encuentro.turno : null;
 
   return (
     <main className="encuentro">
@@ -71,16 +74,17 @@ export function Combate() {
       </header>
 
       <div className="en-cuerpo">
+        <Iniciativa />
         <section className="en-grupo" aria-label="La party">
           <h2>La party</h2>
           {party.length ? (
-            <ul className="en-lista">{party.map((a) => <li key={a.id}><Combatiente a={a} /></li>)}</ul>
+            <ul className="en-lista">{party.map((a) => <li key={a.id}><Combatiente a={a} turno={turno === a.id} /></li>)}</ul>
           ) : <p className="en-vacio">Aún no hay personajes.</p>}
         </section>
         <section className="en-grupo" aria-label="Criaturas">
           <h2>Criaturas</h2>
           {criaturas.length ? (
-            <ul className="en-lista">{criaturas.map(({ i, a }) => <li key={i.id}><Combatiente a={a} instancia={i} /></li>)}</ul>
+            <ul className="en-lista">{criaturas.map(({ i, a }) => <li key={i.id}><Combatiente a={a} instancia={i} turno={turno === a.id} /></li>)}</ul>
           ) : (
             <p className="en-vacio">
               {esDm ? 'No hay ninguna criatura en el combate. Pulsa «Meter criaturas» para sacarlas del bestiario.' : 'No hay criaturas a la vista.'}
@@ -94,7 +98,7 @@ export function Combate() {
   );
 }
 
-function Combatiente({ a, instancia }: { a: Actor; instancia?: Instancia }) {
+function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia; turno?: boolean }) {
   const { rol, cambiarPvActor, condicionesActor, editarInstancia, quitarInstancias } = useCofre();
   const avisar = useAvisar();
   const esDm = rol?.tipo === 'dm';
@@ -119,7 +123,7 @@ function Combatiente({ a, instancia }: { a: Actor; instancia?: Instancia }) {
   };
 
   return (
-    <article className={`en-carta ${a.tipo} ${a.caido ? 'caido' : ''} ${instancia?.oculta ? 'oculta' : ''}`}>
+    <article className={`en-carta ${a.tipo} ${a.caido ? 'caido' : ''} ${instancia?.oculta ? 'oculta' : ''} ${turno ? 'turno' : ''}`} aria-current={turno ? 'true' : undefined}>
       <div className="en-cab">
         <span className="en-retrato" aria-hidden="true">
           {a.imagenUrl ? <img src={a.imagenUrl} alt="" /> : a.tipo === 'criatura' ? <Icono d={UI.calavera} /> : <b>{iniciales(a.nombre)}</b>}

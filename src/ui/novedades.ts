@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-21h',
+    titulo: 'Iniciativa y turnos',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En la pestaña Combate, a la izquierda, está el orden de iniciativa: la ronda, a quién le toca y cómo está cada uno, con sus condiciones y si se está concentrando. La carta de quien tiene el turno brilla en oro.' },
+      { tipo: 'nuevo', texto: 'El DM tira la iniciativa de todos, solo de las criaturas o de los que faltan, con los dados en la mesa. Sale de la hoja de cada personaje (con la ventaja o desventaja de sus condiciones) y de la Destreza de cada criatura; en un empate va antes quien tiene más Destreza.' },
+      { tipo: 'nuevo', texto: 'Sorpresa según la edición de la campaña: con las reglas de 2014 el sorprendido no actúa en la primera ronda; con las de 2024 tira la iniciativa con desventaja.' },
+      { tipo: 'nuevo', texto: 'Cada jugador puede tirar la iniciativa de su personaje o escribir la que ha sacado con sus dados. Cuando le toca, ve «¡Te toca!» y un botón para terminar su turno.' },
+      { tipo: 'nuevo', texto: 'El DM pasa al siguiente turno o vuelve al anterior. Los turnos se saltan a las criaturas derrotadas y nadie ve en la lista a las que están escondidas. Un personaje a 0 PV no se salta: le toca tirar sus salvaciones de muerte.' },
+    ],
+  },
+  {
     id: '2026-11-21g',
     titulo: 'Pestaña de Combate',
     cambios: [

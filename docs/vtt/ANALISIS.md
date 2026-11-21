@@ -320,7 +320,26 @@ las esconde o muestra, las saca y retira las derrotadas. Los jugadores ven «Ile
 en vez de los PV de las criaturas (parte de A3.3). Store: `cambiarPvActor`, `condicionesActor`, `meterCriaturas`,
 `editarInstancia`, `quitarInstancias`, `retirarDerrotadas` (`store/areas/combate.ts`). La barra de pestañas se pasa sola
 a solo iconos si no cabe (`useCabenPestanas` en `Marco.tsx`): con todas las herramientas ya se salía del lienzo.
-Siguiente: A3.2 (iniciativa) y A3.3 (lista de turnos), que necesitan guardar el encuentro (ronda, turno, orden).
+A3.2 y A3.3 hechos (2026-11-21): `domain/iniciativa.ts` y `Estado.encuentro` (`{ activo, ronda, turno, orden }`, con
+`PuestoIniciativa`: id, tipo, iniciativa, desempate por DES y `sorprendido`). Con tablas es una fila más de `e_party`
+(id `encuentro`), sin tabla nueva. `prepararIniciativa` tira (la del personaje, de `hoja().iniciativa`; la de la
+criatura, del modificador de DES de su plantilla, con la ventaja o desventaja de sus condiciones); sorpresa por edición
+(2014: no actúa en la ronda 1; 2024: desventaja). Acciones `iniciativa` (puestos ya tirados o puestos a mano: el
+jugador, solo los de sus personajes), `quitar-de-iniciativa`, `empezar-combate`, `cambiar-turno` (con `desde`, para no
+pasar dos veces), `terminar-turno` (el jugador al que le toca) y `terminar-combate`; `quitar-instancias` y
+`retirar-derrotadas` sacan también del orden. Los turnos se saltan a las criaturas derrotadas, a los personajes que ya
+no están y a los sorprendidos de 2014 en la ronda 1; no a un personaje a 0 PV. Las escondidas no salen en la lista de
+los jugadores, pero el turno no se las salta: un id de criatura que el jugador no conoce cuenta como escondida (con
+tablas no la recibe) y su pantalla dice «Turno del DM». Pantalla: columna «Iniciativa» en la pestaña Combate
+(`ui/Iniciativa.tsx`), con retrato, PV o «Ensangrentada», condiciones, «Conc.», ronda, «¡Te toca!», siguiente/anterior,
+tirar (todos, criaturas, los que faltan, con sorprendidos) y fijar a mano. Servidor: `supabase/10-turnos.sql`
+(**sin aplicar todavía**): `turnos_permitidos` y nuevas versiones de `aplicar_accion`, `estado_de_tablas` y
+`pasar_a_tablas`; un jugador solo puede poner la iniciativa de sus personajes y terminar su turno. Probado en PGlite
+(Postgres local), no contra Supabase; `scripts/probar-tablas.ts` lleva las comprobaciones nuevas.
+Queda de A3.2: agrupar monstruos iguales (opcional). El orden lleva los ids y las iniciativas de las criaturas
+escondidas (un jugador podría verlos mirando la red, no en la pantalla).
+Siguiente: A3.4 (al empezar y acabar cada turno: caducar efectos y condiciones con `cuando`, salvaciones de final de
+turno, aviso con sonido).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

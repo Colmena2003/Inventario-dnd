@@ -1,13 +1,13 @@
 // El estado partido en tablas (docs/vtt/ANALISIS.md, A1.5). En el servidor cada campaña ya no es una fila con todo,
 // sino filas sueltas por tipo, cada una con su versión (supabase/08-tablas.sql):
-//   party (ajustes y reglas; tesoro y su historial), personajes, objetos, biblioteca, bestiario, registro, peticiones,
+//   party (ajustes y reglas; tesoro y su historial; el encuentro: iniciativa y turnos), personajes, objetos, biblioteca, bestiario, registro, peticiones,
 //   récords, movimientos e instancias (las criaturas en combate; supabase/09-instancias.sql).
 // Aquí está cómo se reparte el Estado en filas (`repartir`), cómo se vuelve a juntar (`juntar`) y qué filas cambia una
 // acción (`diferencias`): solo esas viajan al servidor, campo a campo. Algunas columnas dicen quién puede leer la fila
 // (acceso.ts): `s`, el personaje para el que es secreta; `para` y `quien` en los mensajes; `acceso` en el bestiario y en
 // las criaturas en combate (una oculta es «ninguno»).
 
-import type { Estado, Party } from './tipos';
+import type { Encuentro, Estado, Party } from './tipos';
 import { PETICIONES_MAX } from './peticiones';
 import { REGISTRO_MAX } from './registro';
 import { HISTORIAL_MAX } from './reglas';
@@ -78,6 +78,8 @@ export function repartir(e: Estado): Fila[] {
   const { tesoro, ...ajustes } = e.party;
   filas.push({ t: 'party', id: 'ajustes', d: limpio({ ...ajustes, version: e.version }) });
   filas.push({ t: 'party', id: 'tesoro', d: limpio({ tesoro, registroMonedas: e.registroMonedas ?? [] }) });
+  // La iniciativa y los turnos del combate (iniciativa.ts; supabase/10-turnos.sql): solo mientras hay combate
+  if (e.encuentro) filas.push({ t: 'party', id: 'encuentro', d: limpio(e.encuentro) as never });
   e.personajes.forEach((p, i) => filas.push({ t: 'personajes', id: p.id, d: limpio(p) as never, o: i }));
   const bolsas = new Map(e.objetos.filter((o) => o.contenedor).map((o) => [o.id, o]));
   e.objetos.forEach((o, i) => {
@@ -106,6 +108,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
   for (const f of filas) de[f.t]?.push(f);
   const ajustes = de.party.find((f) => f.id === 'ajustes')?.d ?? {};
   const tesoro = de.party.find((f) => f.id === 'tesoro')?.d ?? {};
+  const encuentro = de.party.find((f) => f.id === 'encuentro')?.d as Encuentro | undefined;
   const { version, ...party } = ajustes as { version?: number } & Record<string, unknown>;
   const lista = <T>(t: NombreTabla) => [...de[t]].sort(CON_ORDEN.has(t) ? porOrden : porFechaDesc).slice(0, HISTORIALES[t] ?? Infinity).map((f) => f.d as T);
   return {
@@ -118,6 +121,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
     biblioteca: lista('biblioteca'),
     bestiario: lista('bestiario'),
     ...(de.instancias.length ? { instancias: lista('instancias') } : {}),
+    ...(encuentro ? { encuentro } : {}),
     registro: lista('registro'),
     peticiones: lista('peticiones'),
     records: Object.fromEntries(de.records.map((f) => [f.id, f.d])) as unknown as Estado['records'],

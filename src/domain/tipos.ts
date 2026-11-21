@@ -655,6 +655,29 @@ export interface Instancia {
   creada: number;
 }
 
+/** Un puesto en el orden de iniciativa (iniciativa.ts, A3.2). */
+export interface PuestoIniciativa {
+  /** Id del actor: un personaje o una criatura en combate. */
+  id: string;
+  tipo: 'personaje' | 'criatura';
+  iniciativa: number;
+  /** Para deshacer empates: el modificador de DES (gana el más alto). */
+  desempate: number;
+  /** [5e 2014] Sorprendido: no actúa en la primera ronda. En 2024 ya tiró con desventaja. */
+  sorprendido?: boolean;
+}
+
+/** El combate en marcha (iniciativa.ts, A3.2 y A3.3): el orden de iniciativa, la ronda y a quién le toca. */
+export interface Encuentro {
+  /** Empezado: hay ronda y turno. Antes, solo se van apuntando las iniciativas. */
+  activo: boolean;
+  ronda: number;
+  /** Id del actor al que le toca. */
+  turno: string | null;
+  /** De más a menos iniciativa. */
+  orden: PuestoIniciativa[];
+}
+
 export interface Movimiento {
   id: string;
   objetoId: string;
@@ -795,6 +818,8 @@ export interface Estado {
   bestiario?: Criatura[];
   /** Criaturas en combate, sacadas del bestiario (encuentro.ts). */
   instancias?: Instancia[];
+  /** Iniciativa, ronda y turno del combate (iniciativa.ts). */
+  encuentro?: Encuentro;
   /** Registro de partida: tiradas y tarjetas de rasgos, el más reciente primero. */
   registro?: EntradaRegistro[];
   /** Peticiones de objetos entre jugadores (peticiones.ts), la más reciente primero. */

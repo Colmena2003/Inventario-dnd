@@ -53,7 +53,7 @@ npm run build          # tsc -b && vite build (el aviso de bloques > 500 kB ya e
 
 | Cosa | Por qué | Qué haces |
 |---|---|---|
-| Aplicar SQL en Supabase | No tienes acceso al proyecto. | Escribe el archivo `supabase/NN-nombre.sql` siguiente (el último es `09`), idempotente (`create … if not exists`, `create or replace`), y en la entrega pide que se aplique. |
+| Aplicar SQL en Supabase | No tienes acceso al proyecto. | Escribe el archivo `supabase/NN-nombre.sql` siguiente (el último es `10`), idempotente (`create … if not exists`, `create or replace`), y en la entrega pide que se aplique. |
 | Lanzar pruebas contra el servidor | Sin `.env`. | Amplía `scripts/probar-tablas.ts` con las comprobaciones nuevas y pide que lo lancen. |
 | Tocar las campañas reales | Son de los jugadores. | Nada. Ver §8 (pendientes de la dueña). |
 | Importar el compendio | `fuentes/5etools/` está en `.gitignore` (texto no SRD). | Si hace falta, clona `github.com/5etools-mirror-3/5etools-src` (solo `data/`) en `fuentes/5etools/`; los datos generados sí están en `src/data/compendio`. |
@@ -70,7 +70,7 @@ salvo que la dueña te diga otra cosa.
 2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
    siendo millas.
 3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
-   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-21g`). Escrita para jugadores,
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-21h`). Escrita para jugadores,
    no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
 4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
    (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
@@ -151,9 +151,14 @@ SQL; si no, el servidor la rechaza.
    que ve cada uno (`nivel_fila` y `fila_para`, la misma regla que `domain/acceso.ts`) y valida cada acción
    (`aplicar_accion`). Las campañas **nuevas** se crean en tablas; las cuatro reales siguen en una fila.
 
-**Al cambiar el SQL de tablas:** `supabase/09-instancias.sql` **vuelve a declarar** `aplicar_accion`, `nivel_fila`,
-`tablas_campos`, `tablas_nombres`, `estado_de_tablas` y `pasar_a_tablas`. La versión vigente de esas funciones es la del
-**09**, no la del 08: copia de ahí. Las listas de campos (`CAMPOS_LIMITADOS` y `CAMPOS_DM`, en `acceso.ts`) tienen que
+**Al cambiar el SQL de tablas:** cada archivo nuevo vuelve a declarar las funciones que cambia, copiándolas del último
+que las tenía. La versión vigente es:
+
+- la del **10** (`supabase/10-turnos.sql`) para `aplicar_accion`, `estado_de_tablas` y `pasar_a_tablas`;
+- la del **09** para `nivel_fila`, `tablas_campos` y `tablas_nombres`;
+- la del 08 para el resto.
+
+Copia de ahí, no de un archivo anterior. Las listas de campos (`CAMPOS_LIMITADOS` y `CAMPOS_DM`, en `acceso.ts`) tienen que
 coincidir con el SQL. Lo comprueba `tablas.test.ts`, que lee el 08 y el 09: añade tu archivo nuevo a esa lista.
 
 Una tabla nueva `e_x` necesita:
@@ -228,37 +233,32 @@ análisis:
    - ✅ **A3.1**, herramienta y pestaña Combate (`ui/Combate.tsx`, `styles/encuentro.css`). Operaciones del store:
      `cambiarPvActor`, `condicionesActor`, `meterCriaturas`, `editarInstancia`, `quitarInstancias` y
      `retirarDerrotadas`. Probada en el navegador como DM y como jugador.
-   - ⬜ **A3.2, iniciativa, y A3.3, lista de turnos: es lo siguiente.** De A3.3 ya está hecho que los jugadores vean
-     «Ilesa», «Herida», «Ensangrentada» o «Derrotada» en lugar de los PV de las criaturas.
-   - ⬜ De A3.4 a A3.9.
+   - ✅ **A3.2, iniciativa, y A3.3, lista de turnos** (`domain/iniciativa.ts`, `ui/Iniciativa.tsx`, `Estado.encuentro`
+     en la fila `encuentro` de `e_party`). **El SQL `10-turnos.sql` está escrito y probado en PGlite, pero falta
+     aplicarlo en Supabase** (ver §8). Falta, opcional, agrupar monstruos iguales en la iniciativa.
+   - ⬜ **A3.4, al empezar y acabar cada turno: es lo siguiente.** Luego, de A3.5 a A3.9.
 5. Después vienen A2.7–A2.9, A4.1 y A4.2; luego A5.1, A5.2, A5.8 y las decisiones de A.6. Solo entonces, el tablero
    (B1…).
 
-### Cómo seguir con A3.2 + A3.3 (propuesta, no decidido)
+### Cómo seguir con A3.4 (propuesta, no decidido)
 
-Hay que guardar **el encuentro**: `{ ronda, turno (id del actor), orden: [{ id, iniciativa, desempate }], activo }`.
+El encuentro ya existe (`Estado.encuentro`: `activo`, `ronda`, `turno`, `orden`), y los turnos cambian con tres
+acciones: `cambiar-turno` (DM), `terminar-turno` (jugador) y `empezar-combate`.
 
-- **Dónde guardarlo.** Lo más simple es una fila nueva de `e_party` con id `encuentro` y, en el estado,
-  `Estado.encuentro?`. La tabla ya existe; `repartir` y `juntar` tratan `ajustes` y `tesoro` aparte, así que hay que
-  tratar `encuentro` igual.
-- **Permisos.** Hace falta un SQL nuevo (`10-…`) solo para ellos. Por ejemplo: «solo el DM cambia la fila `encuentro`,
-  salvo la acción `terminar-turno` del jugador al que le toca». **No lo podrás aplicar tú**: déjalo escrito y pide que
-  se aplique.
-- **Iniciativa:**
-  - La del personaje sale de `hoja(e, p).iniciativa.total`.
-  - La de la criatura, de su DES: el modificador de `caracteristicas.des` (lo calcula `salvacionesCriatura`).
-  - Los empates se deshacen por DES.
-  - La sorpresa depende de la edición: en 2014 se pierde el primer turno; en 2024, desventaja en la iniciativa.
-  - Las condiciones ya dan ventaja o desventaja en la iniciativa (`efectosCondiciones` → `desvIniciativa` /
-    `ventIniciativa`).
-- **Tiradas**, con el patrón de siempre: `prepararIniciativa` tira, la mesa 3D lo enseña (`lanzarDados` +
-  `esperarTirada` en `store/areas/combate.ts`) y la acción lleva el orden ya tirado.
-- **Turnos:**
-  - «Siguiente» y «anterior» los usa el DM; «Terminar mi turno», el jugador.
-  - Se saltan los derrotados y, para los jugadores, los ocultos.
-  - Al cambiar de turno, A3.4 caducará los efectos y las condiciones con `cuando: 'inicio' | 'fin'` (ya están en
-    `DetalleCondicion.salvacion`).
-- Todo con su prueba, su novedad y la regla de las dos ediciones.
+- **Dónde engancharlo.** En el reductor, tras `pasarTurno` (`domain/iniciativa.ts`): con el turno que acaba y el que
+  empieza, aplicar lo de «al final del turno de X» y «al principio del turno de Y». Como las tres acciones pasan por
+  ahí, basta con una función pura, por ejemplo `alCambiarTurno(e, acaba, empieza, ronda)`.
+- **Ojo con el servidor.** `terminar-turno` lo manda un jugador y `turnos_permitidos` (SQL 10) solo le deja cambiar
+  `turno` y `ronda` en la fila `encuentro`. Si al terminar su turno caducan efectos de otros personajes o de criaturas,
+  esas filas también cambian y el servidor lo rechazará. Hay dos salidas:
+  - que lo de inicio y final de turno lo aplique solo el DM, con una acción aparte, cuando su navegador ve el cambio;
+  - o añadir `terminar-turno` a `tablas_tocan_otros()` (para personajes e instancias) en un SQL `11-…`.
+- **Las salvaciones** con `cuando: 'inicio' | 'fin'` ya están en `DetalleCondicion.salvacion`. Siguen el patrón de
+  siempre: se tiran al preparar y la acción las lleva tiradas, así que el reductor no puede tirarlas al pasar turno.
+  Lo más limpio es que la pantalla las pida («Goblin 2 repite su salvación de SAB») y se manden como una acción más.
+- **Duraciones en rondas** de los efectos (`uso.ts`): hoy bajan con «Pasa 1 ronda». Con turnos, una ronda pasa al
+  dar la vuelta al orden (`siguienteTurno` ya devuelve la ronda nueva).
+- El aviso «¡Te toca!» ya está en la pantalla; falta el sonido opcional.
 
 ## 8. Pendientes que son de la dueña (no los hagas tú)
 
@@ -267,6 +267,9 @@ Hay que guardar **el encuentro**: `{ ronda, turno (id del actor), orden: [{ id, 
   - Pasar a tablas la campaña real `JZSWK8` (y `253UKZ`, `WUDZH9` y `52GC2C`) con `pasar_a_tablas`, que deja una copia
     en `respaldos`. Solo cuando todos los navegadores tengan el cliente nuevo.
   - Después, cerrar `leer_party`/`guardar_party` para esas campañas, mirando antes los registros de la API.
+- Aplicar en Supabase `supabase/10-turnos.sql` (iniciativa y turnos) y lanzar después `npx tsx scripts/probar-tablas.ts`,
+  que ya trae sus comprobaciones. Sin el 10 todo funciona, pero el servidor no protege la fila `encuentro`: con el 09,
+  cualquier jugador que se salte la pantalla podría cambiar el orden o pasar turnos ajenos.
 - Aplicar en Supabase cualquier SQL nuevo que escribas.
 
 ## 9. Lista de comprobación antes de entregar

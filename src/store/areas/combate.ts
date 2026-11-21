@@ -1,10 +1,12 @@
 // Área de combate y vida: PV, efectos, tiempo, descansos, rasgos con receta, conjuros y salvaciones de muerte. Todo
 // sigue el patrón preparar/aplicar: los dados se tiran al preparar, la mesa 3D los enseña y, cuando se paran, se manda
-// la acción con el plan ya tirado (repetirla da lo mismo).
+// la acción con el plan ya tirado (repetirla da lo mismo). También la iniciativa y los turnos del combate.
 
 import { useMemo } from 'react';
 import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
+import { motivoAccion } from '../../domain/acciones';
 import { prepararInstancias, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
+import { prepararIniciativa, puestoFijo } from '../../domain/iniciativa';
 import { tiradaDeValor } from '../../domain/ataques';
 import { cdConcentracion, prepararSalvacionMuerte } from '../../domain/automatizacion';
 import { crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
@@ -66,6 +68,21 @@ export interface AreaCombate {
   quitarInstancias: (ids: string[]) => string | null;
   /** Saca del combate las que están a 0 PV y las cuenta como abatidas en el bestiario. */
   retirarDerrotadas: () => string | null;
+  // ── Iniciativa y turnos (iniciativa.ts; A3.2 y A3.3) ──
+  /**
+   * Tira la iniciativa de esos actores (el jugador, la de sus personajes): la mesa 3D enseña los dados y, cuando se
+   * paran, entran en el orden. `sorprendidos`: en 2014 no actúan en la primera ronda; en 2024 tiran con desventaja.
+   */
+  tirarIniciativa: (ids: string[], o?: { sorprendidos?: string[] }) => Promise<string | null>;
+  /** Pone a mano la iniciativa de uno (la tiró con sus dados, o el DM la corrige). */
+  fijarIniciativa: (id: string, n: number) => string | null;
+  quitarDeIniciativa: (ids: string[]) => string | null;
+  empezarCombate: () => string | null;
+  /** El DM pasa al siguiente (1) o vuelve al anterior (-1). */
+  pasarTurno: (dir: 1 | -1) => string | null;
+  /** Quien juega con ese personaje termina su turno. */
+  terminarTurno: (actorId: string) => string | null;
+  terminarCombate: () => string | null;
 }
 
 const ESPECTADOR = 'Modo espectador: solo puedes mirar';
@@ -233,8 +250,31 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const quitarInstancias = (ids: string[]) => b.hacer({ tipo: 'quitar-instancias', ids }, { avisar: true });
     const retirarDerrotadas = () => b.hacer({ tipo: 'retirar-derrotadas' }, { avisar: true });
 
+    const tirarIniciativa = async (ids: string[], o: { sorprendidos?: string[] } = {}) => {
+      if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
+      const plan = prepararIniciativa(estado, ids, o);
+      if (!plan.puestos.length) { avisarPermiso('No hay a quién tirarle la iniciativa'); return 'No hay a quién tirarle la iniciativa'; }
+      // El permiso se mira antes de tirar; los puestos ya van tirados en la acción y entran cuando se paran los dados
+      const a = b.nueva({ tipo: 'iniciativa', puestos: plan.puestos });
+      const m = motivoAccion(estado, a);
+      if (m) { avisarPermiso(m); return m; }
+      await Promise.all(plan.tiradas.map((t) => anotarTirada(t)));
+      return b.hacerAccion(a, { avisar: true });
+    };
+    const fijarIniciativa = (id: string, n: number) => {
+      const p = puestoFijo(estado, id, n);
+      if (!p) return 'Ya no está en el combate';
+      return b.hacer({ tipo: 'iniciativa', puestos: [p] }, { avisar: true });
+    };
+    const quitarDeIniciativa = (ids: string[]) => b.hacer({ tipo: 'quitar-de-iniciativa', ids }, { avisar: true });
+    const empezarCombate = () => b.hacer({ tipo: 'empezar-combate' }, { avisar: true });
+    const pasarTurno = (dir: 1 | -1) => b.hacer({ tipo: 'cambiar-turno', dir, desde: estado.encuentro?.turno ?? null }, { avisar: true });
+    const terminarTurno = (actorId: string) => b.hacer({ tipo: 'terminar-turno', actorId }, { avisar: true });
+    const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
+
     return {
       cambiarPvActor, condicionesActor, meterCriaturas, editarInstancia, quitarInstancias, retirarDerrotadas,
+      tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
