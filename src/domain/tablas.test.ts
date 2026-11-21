@@ -21,10 +21,11 @@ describe('estado en tablas', () => {
 
   it('una acción solo cambia sus filas, campo a campo', () => {
     const [pj] = e0.personajes;
-    const despues = aplicarAccion(e0, accion({ tipo: 'cambiar-pv', personajeId: pj.id, delta: -2 }, dm));
+    // Curar solo toca su ficha (el daño, además, su fila de récords: el daño recibido)
+    const despues = aplicarAccion(e0, accion({ tipo: 'cambiar-pv', personajeId: pj.id, delta: 2 }, dm));
     const cambios = diferencias(guardadas(e0), repartir(despues));
     expect(cambios).toHaveLength(1);
-    expect(cambios[0]).toMatchObject({ t: 'personajes', id: pj.id, v: 1, set: { pvActual: pj.pvActual - 2 } });
+    expect(cambios[0]).toMatchObject({ t: 'personajes', id: pj.id, v: 1, set: { pvActual: pj.pvActual + 2 } });
     // Al aplicarlo sobre lo guardado sale lo mismo que el reductor
     const filas = guardadas(e0);
     const k = clave('personajes', pj.id);
@@ -100,7 +101,8 @@ describe('lo secreto no llega a quien no debe', () => {
     const visto = juntar(recibidas);
     expect(visto.bestiario?.[0]).toMatchObject({ nombre: 'Gnoll', habilidades: [], botin: [] });
     const despues = aplicarAccion(visto, accion({ tipo: 'cambiar-pv', personajeId: otro, delta: -1 }, { rol: { tipo: 'jugador', personajeId: otro }, actor: 'x' }));
-    expect(diferencias(guardadas, repartir(despues)).map((c) => c.t)).toEqual(['personajes']);
+    // Su ficha y sus récords (el daño recibido, A3.9); nada de lo que llegó limitado
+    expect(diferencias(guardadas, repartir(despues)).map((c) => c.t)).toEqual(['personajes', 'records']);
   });
 
   it('las listas de campos del dominio son las mismas que las del servidor (08-tablas.sql y 09-instancias.sql)', () => {
