@@ -1,0 +1,182 @@
+// Aplicar desde el registro (docs/vtt/ANALISIS.md, A3.5). Cada tirada de daño o de curación del registro lleva una fila
+// «Aplicar»: entera, a la mitad, al doble o como curación. Se eligen los objetivos (cada uno puede recibir la mitad, el
+// que supera la salvación) y se ve cuánto le entra con sus resistencias. El DM lo aplica; un jugador se lo propone y la
+// propuesta sale en el registro para que el DM la confirme o la descarte. La última aplicación se puede deshacer.
+
+import { useState } from 'react';
+import { actorDe } from '../domain/actor';
+import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion } from '../domain/aplicar';
+import { QUIEN_DM, total, type Tirada } from '../domain/dados';
+import { usa } from '../domain/herramientas';
+import { useCofre } from '../store/cofre';
+import { useAvisar } from './avisos';
+import { Capa } from './Capa';
+import { estadoVida, TIPOS_DANO } from './Combate';
+import { useEscape } from './Dialogos';
+import { Esquinas } from './piezas';
+
+type Modo = 'dano' | 'mitad' | 'doble' | 'cura';
+
+const TEXTO_DEFENSA = { inmune: 'inmune', resistente: 'resiste', vulnerable: 'vulnerable' } as const;
+const nombreTipo = (k?: string) => TIPOS_DANO.find(([x]) => x === k)?.[1].toLowerCase() ?? k;
+
+/** ¿Es una curación? Lo dice el motivo de la tirada («Curar heridas · curación»). */
+const esCuracion = (t: Tirada) => /·\s*curaci[oó]n/i.test(t.motivo ?? '');
+
+/** La fila «Aplicar» de una tirada de daño o de curación. */
+export function BotonesAplicar({ t, respondeA, cura }: { t: Tirada; respondeA?: string; cura?: boolean }) {
+  const { estado, rol } = useCofre();
+  const [modo, setModo] = useState<Modo | null>(null);
+  if (!rol || rol.tipo === 'espectador' || !usa(estado, 'combate')) return null;
+  const n = total(t);
+  const curacion = cura ?? esCuracion(t);
+  const hechas = aplicacionesDe(estado, t.id);
+  const aplicadas = hechas.filter((x) => x.estado === 'hecha').length;
+  const propuestas = hechas.length - aplicadas;
+  return (
+    <div className="apl-fila">
+      <span className="apl-k">Aplicar</span>
+      {curacion ? (
+        <button type="button" className="apl-btn cura" onClick={() => setModo('cura')}>Curar {n}</button>
+      ) : (
+        <>
+          <button type="button" className="apl-btn" onClick={() => setModo('dano')}>Daño {n}</button>
+          <button type="button" className="apl-btn" title={`La mitad: ${Math.floor(n / 2)}`} onClick={() => setModo('mitad')}>½</button>
+          <button type="button" className="apl-btn" title={`El doble: ${n * 2}`} onClick={() => setModo('doble')}>×2</button>
+          <button type="button" className="apl-btn cura" title="Como curación" onClick={() => setModo('cura')}>Curar</button>
+        </>
+      )}
+      {(aplicadas > 0 || propuestas > 0) && (
+        <small className="apl-hecho">{aplicadas > 0 ? `aplicado ${aplicadas === 1 ? 'una vez' : `${aplicadas} veces`}` : ''}{aplicadas && propuestas ? ' · ' : ''}{propuestas > 0 ? 'propuesto' : ''}</small>
+      )}
+      {modo && <DialogoAplicar t={t} respondeA={respondeA} modo={modo} onCerrar={() => setModo(null)} />}
+    </div>
+  );
+}
+
+function DialogoAplicar({ t, respondeA, modo, onCerrar }: { t: Tirada; respondeA?: string; modo: Modo; onCerrar: () => void }) {
+  const { estado, rol, aplicarTirada } = useCofre();
+  const avisar = useAvisar();
+  useEscape(onCerrar);
+  const esDm = rol?.tipo === 'dm';
+  const base = total(t);
+  const [cantidad, setCantidad] = useState(modo === 'mitad' ? Math.floor(base / 2) : modo === 'doble' ? base * 2 : base);
+  const cura = modo === 'cura';
+  const [tipo, setTipo] = useState(cura ? '' : tipoDanoDeMotivo(t.motivo) ?? '');
+  const [elegidos, setElegidos] = useState<Set<string>>(new Set());
+  const [mitad, setMitad] = useState<Set<string>>(new Set());
+  const actores = [
+    ...estado.personajes.map((p) => actorDe(estado, p.id)!),
+    ...(estado.instancias ?? []).filter((i) => esDm || !i.oculta).map((i) => actorDe(estado, i.id)!),
+  ].filter(Boolean);
+  const conmutar = (s: Set<string>, id: string) => { const r = new Set(s); if (r.has(id)) r.delete(id); else r.add(id); return r; };
+  const cuantoA = (id: string) => (mitad.has(id) ? Math.floor(cantidad / 2) : cantidad);
+
+  const aplicar = () => {
+    const objetivos = actores.filter((a) => elegidos.has(a.id)).map((a) => ({ id: a.id, cantidad: cuantoA(a.id) }));
+    const m = aplicarTirada({ tiradaId: t.id, ...(respondeA ? { respondeA } : {}), ...(cura ? { cura: true } : { ...(tipo ? { tipoDano: tipo } : {}) }), objetivos });
+    if (m) return;
+    avisar(esDm ? `${cura ? 'Curación' : 'Daño'} aplicado a ${objetivos.length === 1 ? actores.find((a) => a.id === objetivos[0].id)?.nombre : `${objetivos.length} objetivos`}` : 'Propuesto al DM: lo verá en el registro');
+    onCerrar();
+  };
+
+  return (
+    <Capa>
+      <div className="velo" onClick={onCerrar} />
+      <section role="dialog" aria-modal="true" aria-labelledby="apl-t" className="panel dialogo apl-dialogo">
+        <Esquinas />
+        <header>
+          <h2 id="apl-t">{cura ? 'Aplicar curación' : 'Aplicar daño'}</h2>
+          <p>{t.motivo ?? 'Tirada'}: {base}{modo === 'mitad' ? ', a la mitad' : modo === 'doble' ? ', al doble' : ''}.{!esDm && ' El DM tendrá que confirmarlo.'}</p>
+        </header>
+        <div className="apl-campos">
+          <label>
+            <span>{cura ? 'Cura' : 'Daño'}</span>
+            <input type="number" min={0} max={9999} value={cantidad} onChange={(e) => setCantidad(Math.max(0, Math.floor(Number(e.target.value)) || 0))} />
+          </label>
+          {!cura && (
+            <label>
+              <span>Tipo</span>
+              <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+                {TIPOS_DANO.map(([k, x]) => <option key={k} value={k}>{x}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+        <ul className="apl-lista">
+          {actores.map((a) => {
+            const sel = elegidos.has(a.id);
+            const p = sel ? previa(estado, a.id, cuantoA(a.id), { cura, tipoDano: tipo || undefined }) : null;
+            const verPv = esDm || a.tipo === 'personaje';
+            const tras = p ? (cura ? Math.min(a.pvMax, a.pvActual + p.hecho) : Math.max(0, a.pvActual - Math.max(0, p.hecho - a.pvTemporales))) : null;
+            return (
+              <li key={a.id} className={`${a.tipo} ${sel ? 'on' : ''}`}>
+                <label className="en-check">
+                  <input type="checkbox" checked={sel} onChange={() => setElegidos((s) => conmutar(s, a.id))} />
+                  <span className="apl-nombre">{a.nombre}</span>
+                </label>
+                {!cura && (
+                  <button type="button" className={`chip ${mitad.has(a.id) ? 'on' : ''}`} aria-pressed={mitad.has(a.id)} disabled={!sel}
+                    title="Supera la salvación: recibe la mitad" onClick={() => setMitad((s) => conmutar(s, a.id))}>½</button>
+                )}
+                <span className="apl-previa">
+                  {p && <>{cura ? `+${p.hecho}` : `−${p.hecho}`}{p.defensa && <i> ({TEXTO_DEFENSA[p.defensa]})</i>}</>}
+                  {p && tras !== null && (verPv ? <b> {a.pvActual} → {tras} PV</b> : <b> {estadoVida(tras, a.pvMax).texto}</b>)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
+          <button type="button" className="btn pri" disabled={!elegidos.size} onClick={aplicar}>{esDm ? 'Aplicar' : 'Proponer al DM'}</button>
+        </div>
+      </section>
+    </Capa>
+  );
+}
+
+/** Una aplicación en el registro: quién, qué y a quién; con sus botones según el estado. */
+export function TarjetaAplicacion({ l }: { l: Aplicacion }) {
+  const { estado, rol, confirmarAplicacion, descartarAplicacion, deshacerAplicacion } = useCofre();
+  const esDm = rol?.tipo === 'dm';
+  // A un jugador no le llega nada de las criaturas escondidas
+  const objetivos = l.objetivos.filter((o) => esDm || !o.oculto);
+  if (!objetivos.length) return null;
+  const mia = rol?.tipo === 'jugador' && l.quien === rol.personajeId;
+  const ultima = l.estado === 'hecha' && ultimaHecha(estado)?.id === l.id;
+  const que = l.cura ? 'curación' : `daño${l.tipoDano ? ` ${nombreTipo(l.tipoDano)}` : ''}`;
+  const verPv = (id: string) => esDm || estado.personajes.some((p) => p.id === id);
+  return (
+    <article className={`tj apl ${l.estado}`}>
+      <p className="apl-cab">
+        <b>{l.autor}</b> {l.estado === 'propuesta' ? 'propone' : 'aplica'} {que}
+        {l.estado !== 'propuesta' && l.quien && l.quien !== QUIEN_DM && <em>, con el visto bueno del DM</em>}
+        {l.estado === 'deshecha' && <em> · deshecho</em>}
+        {l.estado === 'descartada' && <em> · descartado</em>}
+      </p>
+      <ul className="apl-objetivos">
+        {objetivos.map((o) => (
+          <li key={o.id}>
+            <span>{o.nombre}</span>
+            {l.estado === 'propuesta' || o.hecho === undefined ? (
+              <b>{l.cura ? '+' : '−'}{o.cantidad}</b>
+            ) : (
+              <b>
+                {l.cura ? '+' : '−'}{o.hecho}{o.defensa && <i> ({TEXTO_DEFENSA[o.defensa]})</i>}
+                {o.pv && verPv(o.id) && <small> {o.pv[0]} → {o.pv[1]} PV</small>}
+              </b>
+            )}
+          </li>
+        ))}
+      </ul>
+      {(l.estado === 'propuesta' && (esDm || mia)) || (ultima && esDm) ? (
+        <div className="tj-botones">
+          {l.estado === 'propuesta' && esDm && <button type="button" className="tj-boton" onClick={() => confirmarAplicacion(l.id)}>Confirmar</button>}
+          {l.estado === 'propuesta' && <button type="button" className="tj-boton sec" onClick={() => descartarAplicacion(l.id)}>Descartar</button>}
+          {ultima && <button type="button" className="tj-boton sec" onClick={() => deshacerAplicacion(l.id)}>Deshacer</button>}
+        </div>
+      ) : null}
+    </article>
+  );
+}

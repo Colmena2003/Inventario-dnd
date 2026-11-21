@@ -21,6 +21,7 @@ import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
 import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Personaje, PlantillaEfecto } from '../../domain/tipos';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
+import { previa, type PeticionAplicacion } from '../../domain/aplicar';
 import { concentracionDe, pasarTiempo } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
@@ -66,6 +67,13 @@ export interface AreaCombate {
    * repiten en cada turno, si las tienen. Devuelve el motivo si no se ha hecho.
    */
   condicionesActor: (id: string, cambio: { anadir?: string[]; quitar?: string[]; duracion?: Duracion; salvacion?: DetalleCondicion['salvacion'] }) => string | null;
+  // ── Aplicar desde el registro (aplicar.ts; A3.5) ──
+  /** El DM aplica el daño o la curación de una tirada; un jugador se lo propone. Devuelve el motivo si no se ha hecho. */
+  aplicarTirada: (p: PeticionAplicacion) => string | null;
+  /** El DM confirma (aplica) la propuesta de un jugador. */
+  confirmarAplicacion: (entradaId: string) => string | null;
+  descartarAplicacion: (entradaId: string) => string | null;
+  deshacerAplicacion: (entradaId: string) => string | null;
   /** Tira la salvación que repite una condición en su turno (turnos.ts); si la supera, se acaba. */
   tirarSalvacionCondicion: (actorId: string, clave: string) => Promise<string | null>;
   /** El DM mete criaturas del bestiario en el combate. */
@@ -250,6 +258,32 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const detalle = { desde: Date.now(), ...(b.rol?.tipo === 'jugador' ? { origen: b.rol.personajeId } : {}), ...(duracion ? { duracion } : {}), ...(salvacion ? { salvacion } : {}) };
       return b.hacer({ tipo: 'condiciones', personajeId: id, ...cambio, ...(c.anadir?.length ? { detalle } : {}) }, { avisar: true });
     };
+    /** Tras aplicar daño a personajes que se concentran y siguen en pie, su salvación de concentración (como siempre). */
+    const concentracionTras = (p: PeticionAplicacion) => {
+      if (p.cura || !usa(estado, 'automatizacion')) return;
+      for (const o of p.objetivos) {
+        const pj = estado.personajes.find((x) => x.id === o.id);
+        const conjuro = pj && concentracionDe(estado, pj.id);
+        const dano = pj ? previa(estado, pj.id, o.cantidad, p)?.hecho ?? 0 : 0;
+        if (pj && conjuro && dano > 0 && pj.pvActual - Math.max(0, dano - (pj.pvTemporales ?? 0)) > 0) salvarConcentracion(pj, conjuro, dano);
+      }
+    };
+    const aplicarTirada = (p: PeticionAplicacion) => {
+      const entradaId = crypto.randomUUID();
+      if (b.rol?.tipo !== 'dm') return b.hacer({ tipo: 'proponer-aplicacion', entradaId, peticion: p }, { avisar: true });
+      const m = b.hacer({ tipo: 'aplicar-dano', entradaId, peticion: p }, { avisar: true });
+      if (!m) concentracionTras(p);
+      return m;
+    };
+    const confirmarAplicacion = (entradaId: string) => {
+      const ap = (estado.registro ?? []).find((x) => x.id === entradaId);
+      const m = b.hacer({ tipo: 'aplicar-dano', entradaId }, { avisar: true });
+      if (!m && ap?.tipo === 'aplicacion') concentracionTras({ ...ap, objetivos: ap.objetivos.map((o) => ({ id: o.id, cantidad: o.cantidad })) });
+      return m;
+    };
+    const descartarAplicacion = (entradaId: string) => b.hacer({ tipo: 'descartar-aplicacion', entradaId }, { avisar: true });
+    const deshacerAplicacion = (entradaId: string) => b.hacer({ tipo: 'deshacer-aplicacion', entradaId }, { avisar: true });
+
     const tirarSalvacionCondicion = async (actorId: string, clave: string) => {
       if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
       const r = prepararSalvacionCondicion(estado, actorId, clave);
@@ -298,7 +332,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
     return {
-      cambiarPvActor, condicionesActor, tirarSalvacionCondicion, meterCriaturas, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, tirarSalvacionCondicion, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,

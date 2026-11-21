@@ -22,7 +22,7 @@ import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
 
 /** [5e] Tipos de daño, con la clave que entiende actor.ts. */
-const TIPOS_DANO: [string, string][] = [
+export const TIPOS_DANO: [string, string][] = [
   ['', 'Sin tipo'], ['contundente', 'Contundente'], ['cortante', 'Cortante'], ['perforante', 'Perforante'], ['fuego', 'Fuego'],
   ['frio', 'Frío'], ['acido', 'Ácido'], ['relampago', 'Relámpago'], ['trueno', 'Trueno'], ['veneno', 'Veneno'],
   ['necrotico', 'Necrótico'], ['radiante', 'Radiante'], ['psiquico', 'Psíquico'], ['fuerza', 'Fuerza'],

@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-21j',
+    titulo: 'Aplicar el daño desde el registro',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Cada tirada de daño o de curación del registro lleva sus botones: «Daño», «½», «×2» y «Curar». Eliges a quién se aplica (cada uno puede recibir la mitad, si ha superado su salvación) y ves antes cuánto le entra con sus resistencias, inmunidades y vulnerabilidades.' },
+      { tipo: 'nuevo', texto: 'El DM lo aplica directamente. Si eres jugador, se lo propones: la propuesta sale en el registro y el DM la confirma o la descarta.' },
+      { tipo: 'nuevo', texto: 'Lo aplicado queda en el registro con los PV de antes y de después. El DM puede deshacer la última aplicación mientras nadie haya vuelto a tocar los PV de esos objetivos.' },
+    ],
+  },
+  {
     id: '2026-11-21i',
     titulo: 'Lo que pasa en cada turno',
     cambios: [

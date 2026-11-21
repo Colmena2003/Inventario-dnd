@@ -211,6 +211,18 @@ export function cambiarDetalleCondicion(e: Estado, id: string, clave: string, f:
   });
 }
 
+/** Pone los PV y los temporales tal cual (deshacer una aplicación, aplicar.ts). Las consecuencias, las de siempre. */
+export function fijarPvActor(e: Estado, id: string, pv: number, temp: number): Estado {
+  const t = Math.max(0, Math.floor(temp));
+  const poner = <T extends { pvActual: number; pvTemporales?: number }>(x: T): T => {
+    const { pvTemporales: _t, ...resto } = x;
+    return { ...resto, pvActual: Math.max(0, Math.floor(pv)), ...(t ? { pvTemporales: t } : {}) } as T;
+  };
+  if (e.personajes.some((p) => p.id === id)) return { ...e, personajes: e.personajes.map((p) => (p.id === id ? poner(p) : p)) };
+  if (!instancia(e, id)) throw sinActor();
+  return fijarInstancia(e, id, poner);
+}
+
 export interface CambioCondiciones {
   anadir?: string[];
   quitar?: string[];

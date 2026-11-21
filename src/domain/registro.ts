@@ -39,7 +39,7 @@ export const respuestas = (lista: EntradaRegistro[], id: string) => lista.filter
 export type LineaChat = EntradaRegistro & { local?: boolean };
 
 /** El chat enseña mensajes, tiradas, tarjetas de habilidades y lanzamientos; las acciones de antes se ignoran. */
-export const seEnsena = (l: EntradaRegistro) => l.tipo === 'mensaje' || l.tipo === 'tirada' || l.tipo === 'habilidad' || l.tipo === 'lanzamiento';
+export const seEnsena = (l: EntradaRegistro) => l.tipo === 'mensaje' || l.tipo === 'tirada' || l.tipo === 'habilidad' || l.tipo === 'lanzamiento' || l.tipo === 'aplicacion';
 
 /** Un mensaje privado solo lo ven quien lo escribe y a quien va. `yo`: el id del personaje de este navegador o «dm». */
 export const puedeVer = (l: EntradaRegistro, yo?: string) => l.tipo !== 'mensaje' || !l.para || l.para === yo || l.quien === yo;

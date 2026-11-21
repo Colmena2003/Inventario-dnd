@@ -40,6 +40,7 @@ import {
   anadirInstancias, editarInstancia, quitarInstancias, retirarDerrotadas, validarCamposInstancia, type CamposInstancia,
 } from './encuentro';
 import { aplicarSalvacionCondicion, conTurno } from './turnos';
+import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionAplicacion } from './aplicar';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
@@ -143,6 +144,12 @@ export type CuerpoAccion =
   | { tipo: 'terminar-combate' }
   // La salvación que repite una condición al inicio o al final del turno (turnos.ts), ya tirada. `turno`: el
   // `turnoDesde` del turno en que se tira. Con `entrada` y `tirada`, se anota (la de una criatura escondida, no)
+  // ── Aplicar desde el registro (aplicar.ts): el DM aplica y deshace; un jugador propone ──
+  // `entradaId`: la entrada del registro que la anota (la de la propuesta, si se confirma una)
+  | { tipo: 'aplicar-dano'; entradaId: string; peticion?: PeticionAplicacion }
+  | { tipo: 'proponer-aplicacion'; entradaId: string; peticion: PeticionAplicacion }
+  | { tipo: 'deshacer-aplicacion'; entradaId: string }
+  | { tipo: 'descartar-aplicacion'; entradaId: string }
   | { tipo: 'salvar-condicion'; actorId: string; clave: string; exito: boolean; turno?: number; entrada?: EntradaRegistro; tirada?: Tirada }
   // ── Campaña (solo el DM) ──
   | { tipo: 'edicion'; edicion: Edicion }
@@ -190,6 +197,8 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'empezar-combate': 'Solo el DM empieza el combate',
   'cambiar-turno': 'Solo el DM pasa los turnos de los demás',
   'terminar-combate': 'Solo el DM termina el combate',
+  'aplicar-dano': 'Solo el DM aplica el daño: propónselo',
+  'deshacer-aplicacion': 'Solo el DM deshace lo aplicado',
 };
 
 const objeto = (e: Estado, id: string) => e.objetos.find((o) => o.id === id);
@@ -274,6 +283,11 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.puestos.map((p) => pj(p.id)).find(Boolean) ?? null;
     case 'terminar-turno':
       return esDm(rol) ? null : pj(a.actorId);
+    case 'descartar-aplicacion': {
+      if (esDm(rol)) return null;
+      const ap = (e.registro ?? []).find((x) => x.id === a.entradaId);
+      return ap?.quien && ap.quien !== QUIEN_DM ? pj(ap.quien) : 'Solo el DM o quien la propuso la descarta';
+    }
     case 'salvar-condicion':
       // Las criaturas tiran sus salvaciones con el DM; cada personaje, su jugador
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Solo el DM tira por las criaturas';
@@ -542,6 +556,15 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'terminar-turno':
       if (!e.encuentro?.activo || e.encuentro.turno !== a.actorId) throw new ErrorAccion('Ya no es su turno');
       return resultado(pasarTurno(e, 1, a.actorId, a.fecha));
+    case 'aplicar-dano': case 'proponer-aplicacion': {
+      if (a.peticion) { const m = validarPeticion(a.peticion); if (m) throw new ErrorAccion(m); }
+      const rolQ = a.quien.rol;
+      const base = { id: a.entradaId, fecha: a.fecha, autor: actor, ...(rolQ?.tipo === 'dm' ? { quien: QUIEN_DM } : rolQ?.tipo === 'jugador' ? { quien: rolQ.personajeId } : {}), tipo: 'aplicacion' as const };
+      if (a.tipo === 'proponer-aplicacion') return proponer(e, base, a.peticion);
+      return aplicar(e, base, a.peticion);
+    }
+    case 'deshacer-aplicacion': return deshacer(e, a.entradaId);
+    case 'descartar-aplicacion': return descartar(e, a.entradaId);
     case 'salvar-condicion': {
       if (!esActor(e, a.actorId)) throw new ErrorAccion('Ya no está en el combate');
       const x = aplicarSalvacionCondicion(e, a.actorId, a.clave, a.exito, a.turno);

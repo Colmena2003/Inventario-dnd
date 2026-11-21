@@ -32,6 +32,7 @@ import { BotonMenu, type OpcionMenu } from './Menu';
 import { CosteConIcono } from './IconoAccion';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
+import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
 
 const CLAVE_ABIERTO = 'cofre:chat-abierto';
 const CLAVE_VISTO = 'cofre:chat-visto';
@@ -179,6 +180,7 @@ function ListaLineas({ lineas, todas, yo, soloChat }: { lineas: LineaChat[]; tod
               {l.tipo === 'mensaje' && <TarjetaMensaje l={l} p={p} mio={!!yo && l.quien === yo} />}
               {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente || l.efectos?.length ? respuestasDe(l.id) : []} />}
               {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} colgadas={l.habilidad.efectosAtaque?.length ? respuestasDe(l.id) : []} />}
+              {l.tipo === 'aplicacion' && <TarjetaAplicacion l={l} />}
               {l.tipo === 'lanzamiento' && <TarjetaLanz l={l} p={p} danos={l.lanzamiento.danoPendiente || l.lanzamiento.efectosAtaque?.length ? respuestasDe(l.id) : []} />}
             </li>
           );
@@ -367,6 +369,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
                   <Resultado t={hecha.tirada} pequeno />
                   {s?.mitad && superada === null && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(hecha.tirada) / 2)}</span>}
                   {s && superada === true && !s.mitad && <span className="tj-mitad">Ha superado la salvación: no le afecta</span>}
+                  {ef.tipo !== 'otro' && <BotonesAplicar t={hecha.tirada} respondeA={hecha.id} cura={ef.tipo === 'curacion'} />}
                 </div>
               )}
               {ef.formula && !hecha && est.listo && puedo && (
@@ -450,6 +453,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
       />
       <Resultado t={t} />
+      {!esD20 && t.dados.length > 0 && <BotonesAplicar t={t} respondeA={l.id} />}
       {crit === 'exito' && <div className="tj-sello exito">¡Crítico!</div>}
       {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}
       {l.nota && <p className="tj-nota">{l.nota}</p>}
@@ -458,6 +462,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <div key={d.id} className="tj-dano">
           <span className="tj-k">Daño{claseDano(d.tirada) ? ` ${claseDano(d.tirada)}` : ''}</span>
           <Resultado t={d.tirada} pequeno />
+          <BotonesAplicar t={d.tirada} respondeA={d.id} />
         </div>
       ))}
       {puedeDanar && !hecho && (crit === 'pifia' ? (
@@ -596,6 +601,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <div key={t.tirada.id} className="tj-dano">
           <span className="tj-k">{t.etiqueta && t.tipo === 'otra' ? t.etiqueta : `${NOMBRE_TIRADA[t.tipo]}${t.etiqueta ? ` ${t.etiqueta}` : ''}`}</span>
           <Resultado t={t.tirada} pequeno />
+          {(t.tipo === 'dano' || t.tipo === 'curacion') && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
         </div>
       ))}
       {z.salvacion && <BloqueSalvacion s={z.salvacion} />}
@@ -619,6 +625,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
           <Resultado t={x.tirada} pequeno />
           {d?.alSuperar === 'mitad' && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(x.tirada) / 2)}</span>}
           {x.nota && <p className="tj-nota varias">{x.nota}</p>}
+          <BotonesAplicar t={x.tirada} respondeA={x.id} />
         </div>
       ))}
       {d && !hecho && (

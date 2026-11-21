@@ -818,7 +818,34 @@ export type EntradaRegistro = {
   | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
   | { tipo: 'lanzamiento'; lanzamiento: TarjetaLanzamiento }
   | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo' }
+  /** Daño o curación aplicados desde el registro (aplicar.ts), o propuestos por un jugador al DM. */
+  | {
+    tipo: 'aplicacion';
+    estado: 'propuesta' | 'hecha' | 'deshecha' | 'descartada';
+    /** La tirada de la que sale (para enseñarla en su tarjeta) y la entrada que la lleva. */
+    tiradaId?: string;
+    respondeA?: string;
+    cura?: boolean;
+    tipoDano?: string;
+    objetivos: ObjetivoAplicado[];
+  }
 );
+
+/** A quién se aplica y, una vez hecho, qué le ha pasado (lo que hace falta para deshacerlo). */
+export interface ObjetivoAplicado {
+  id: string;
+  nombre: string;
+  /** Lo que se le aplica, antes de sus resistencias. */
+  cantidad: number;
+  /** Una criatura escondida: los jugadores no lo ven. */
+  oculto?: boolean;
+  /** Lo que le ha entrado de verdad y por qué. */
+  hecho?: number;
+  defensa?: 'inmune' | 'resistente' | 'vulnerable';
+  /** PV y temporales antes y después. */
+  pv?: [number, number];
+  temp?: [number, number];
+}
 
 export interface Estado {
   version?: number;

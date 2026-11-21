@@ -352,7 +352,18 @@ al jugador cambiar `turnoDesde` y `avisos`. Limitación con tablas: si un jugado
 criatura escondida no se actualiza, porque su navegador no la tiene (en campañas de una fila, sí).
 Queda de A3.4, porque necesita datos que aún no hay: daño continuo y regeneración, recarga de acciones legendarias
 (bestiario estructurado, A2.3) y de reacciones (economía de acción, A2.6).
-Siguiente: A3.5 (aplicar desde el registro) o A2.6 (economía de acción), según prefiera la dueña.
+A3.5 hecho (2026-11-21): `domain/aplicar.ts` y `ui/Aplicar.tsx`. Cada tirada de daño o de curación del registro (la
+suelta, el daño de un ataque, las tiradas y el daño de un conjuro, los efectos tirados) lleva «Daño / ½ / ×2 / Curar».
+Se eligen los objetivos (personajes y criaturas; las escondidas, solo el DM), cada uno entero o a la mitad, con vista
+previa de sus defensas (`previa`). El tipo de daño se lee del motivo (`tipoDanoDeMotivo`). Acciones `aplicar-dano`
+(solo el DM; también confirma una propuesta), `proponer-aplicacion` (jugador), `descartar-aplicacion` (el DM o quien la
+propuso) y `deshacer-aplicacion` (solo el DM, solo la última y si los PV no han cambiado: `fijarPvActor`). Se anota como
+entrada nueva del registro, `tipo: 'aplicacion'`, con los PV y temporales antes y después de cada objetivo; los
+objetivos escondidos van marcados y no se enseñan a los jugadores. Tras aplicar daño a quien se concentra, su
+salvación de concentración, como siempre. Sin SQL nuevo: aplicar es del DM y proponer solo toca el registro.
+No deshace lo que el golpe provocó además de los PV (la concentración perdida, por ejemplo). Sin objetivos marcados en
+el mapa: eso llega con A2.8 y el tablero.
+Siguiente: A3.6 (tiradas pedidas por el DM) o A2.6 (economía de acción), según prefiera la dueña.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

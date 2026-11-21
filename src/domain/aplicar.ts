@@ -1,0 +1,127 @@
+// Aplicar desde el registro (docs/vtt/ANALISIS.md, A3.5). Una tirada de daño o de curación del registro se aplica a
+// los objetivos que se elijan, entera, a la mitad o al doble, y con su tipo de daño (cuentan las resistencias,
+// inmunidades y vulnerabilidades de cada uno). Lo aplica el DM; un jugador lo propone y el DM lo confirma o lo descarta.
+// Cada aplicación queda en el registro con lo que le ha pasado a cada uno (PV antes y después), y la última se puede
+// deshacer mientras nadie haya vuelto a tocar a esos objetivos.
+
+import { actorDe, ajustarDano, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
+import type { EntradaRegistro, Estado, ObjetivoAplicado } from './tipos';
+import { anotar } from './registro';
+
+export type Aplicacion = Extract<EntradaRegistro, { tipo: 'aplicacion' }>;
+
+/** Lo que se pide aplicar: a quién y cuánto a cada uno (la mitad a quien supera la salvación, por ejemplo). */
+export interface PeticionAplicacion {
+  tiradaId?: string;
+  respondeA?: string;
+  cura?: boolean;
+  tipoDano?: string;
+  objetivos: { id: string; cantidad: number }[];
+}
+
+/** El tipo de daño que dice el motivo de una tirada («Espada larga · daño cortante», «Bola de fuego · daño fuego»). */
+export function tipoDanoDeMotivo(motivo?: string): string | undefined {
+  const m = motivo?.match(/·\s*da[ñn]o\s+([^·(]+)/i);
+  return m ? tipoDano(m[1].trim()) : undefined;
+}
+
+export const MAX_APLICAR = 9999;
+
+export function validarPeticion(p: PeticionAplicacion): string | null {
+  if (!p.objetivos.length) return 'Elige a quién se aplica';
+  if (p.objetivos.some((o) => !Number.isInteger(o.cantidad) || o.cantidad < 0 || o.cantidad > MAX_APLICAR)) return 'La cantidad tiene que ser un número entero';
+  if (new Set(p.objetivos.map((o) => o.id)).size !== p.objetivos.length) return 'Un objetivo está repetido';
+  return null;
+}
+
+/** Lo que se verá antes de aplicarlo: cuánto le entra a cada uno con sus defensas. */
+export function previa(e: Estado, id: string, cantidad: number, o: { cura?: boolean; tipoDano?: string }): { hecho: number; defensa: ObjetivoAplicado['defensa'] | null } | null {
+  const a = actorDe(e, id);
+  if (!a) return null;
+  if (o.cura) return { hecho: Math.max(0, Math.min(cantidad, a.pvMax - a.pvActual)), defensa: null };
+  const r = ajustarDano(a, cantidad, o.tipoDano);
+  return { hecho: r.dano, defensa: r.defensa };
+}
+
+const objetivosDe = (e: Estado, p: PeticionAplicacion): ObjetivoAplicado[] => p.objetivos.map((o) => {
+  const a = actorDe(e, o.id);
+  return { id: o.id, nombre: a?.nombre ?? '¿?', cantidad: o.cantidad, ...(instancia(e, o.id)?.oculta ? { oculto: true } : {}) };
+});
+
+/** La propuesta de un jugador: queda en el registro esperando al DM. */
+export function proponer(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'estado'>, p: PeticionAplicacion): Estado {
+  return anotar(e, { ...entrada, ...sinVacios(p), estado: 'propuesta', objetivos: objetivosDe(e, p) } as Aplicacion);
+}
+
+const sinVacios = (p: PeticionAplicacion) => ({
+  ...(p.tiradaId ? { tiradaId: p.tiradaId } : {}), ...(p.respondeA ? { respondeA: p.respondeA } : {}),
+  ...(p.cura ? { cura: true } : {}), ...(p.tipoDano ? { tipoDano: p.tipoDano } : {}),
+});
+
+const buscar = (e: Estado, id: string) => (e.registro ?? []).find((x): x is Aplicacion => x.id === id && x.tipo === 'aplicacion');
+
+/** Cambia una aplicación del registro sin moverla de sitio. */
+const reemplazar = (e: Estado, nueva: Aplicacion): Estado => ({ ...e, registro: (e.registro ?? []).map((x) => (x.id === nueva.id ? nueva : x)) });
+
+/**
+ * Aplica el daño o la curación y lo anota con lo que le ha pasado a cada uno. Si `entrada.id` es una propuesta, la
+ * confirma (con lo que propuso el jugador, salvo que venga otra petición); si ya está hecha, no la repite.
+ */
+export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'estado'>, p?: PeticionAplicacion): Estado {
+  const antes = buscar(e, entrada.id);
+  if (antes && antes.estado !== 'propuesta') {
+    if (antes.estado === 'hecha') return e;
+    throw new Error(antes.estado === 'descartada' ? 'Esa propuesta ya se ha descartado' : 'Esa aplicación ya se ha deshecho');
+  }
+  const pet: PeticionAplicacion = p ?? (antes ? { ...antes, objetivos: antes.objetivos.map((o) => ({ id: o.id, cantidad: o.cantidad })) } : { objetivos: [] });
+  let r = e;
+  const objetivos: ObjetivoAplicado[] = [];
+  for (const o of objetivosDe(e, pet)) {
+    const a = actorDe(r, o.id);
+    if (!a) continue; // ya no está: se salta
+    const pv0 = a.pvActual, t0 = a.pvTemporales;
+    let defensa: ObjetivoAplicado['defensa'] | null = null;
+    if (pet.cura) r = curarActor(r, o.id, o.cantidad);
+    else {
+      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano });
+      r = d.estado;
+      defensa = d.defensa;
+    }
+    const b = actorDe(r, o.id)!;
+    const hecho = pet.cura ? b.pvActual - pv0 : (pv0 + t0) - (b.pvActual + b.pvTemporales);
+    objetivos.push({ ...o, hecho: Math.max(0, hecho), ...(defensa ? { defensa } : {}), pv: [pv0, b.pvActual], temp: [t0, b.pvTemporales] });
+  }
+  if (!objetivos.length) throw new Error('Ninguno de esos objetivos sigue en la campaña');
+  const hecha: Aplicacion = { ...(antes ?? entrada), ...sinVacios(pet), estado: 'hecha', objetivos } as Aplicacion;
+  return antes ? reemplazar(r, hecha) : anotar(r, hecha);
+}
+
+/** La última aplicación hecha (la única que se puede deshacer). */
+export const ultimaHecha = (e: Estado) => (e.registro ?? []).find((x): x is Aplicacion => x.tipo === 'aplicacion' && x.estado === 'hecha');
+
+/** Deshace la última aplicación: cada objetivo vuelve a sus PV de antes, si nadie lo ha tocado desde entonces. */
+export function deshacer(e: Estado, id: string): Estado {
+  const ap = buscar(e, id);
+  if (!ap || ap.estado !== 'hecha') throw new Error('Esa aplicación ya no se puede deshacer');
+  if (ultimaHecha(e)?.id !== id) throw new Error('Solo se puede deshacer la última aplicación');
+  let r = e;
+  for (const o of ap.objetivos) {
+    if (!o.pv || !o.temp) continue;
+    const a = actorDe(r, o.id);
+    if (!a) continue;
+    if (a.pvActual !== o.pv[1] || a.pvTemporales !== o.temp[1]) throw new Error(`Los PV de ${o.nombre} han cambiado desde entonces: deshazlo a mano`);
+    r = fijarPvActor(r, o.id, o.pv[0], o.temp[0]);
+  }
+  return reemplazar(r, { ...ap, estado: 'deshecha' });
+}
+
+/** Descarta una propuesta. */
+export function descartar(e: Estado, id: string): Estado {
+  const ap = buscar(e, id);
+  if (!ap || ap.estado !== 'propuesta') throw new Error('Esa propuesta ya no está pendiente');
+  return reemplazar(e, { ...ap, estado: 'descartada' });
+}
+
+/** Las aplicaciones de una tirada (para enseñar en su tarjeta que ya se ha aplicado). */
+export const aplicacionesDe = (e: Estado, tiradaId: string) =>
+  (e.registro ?? []).filter((x): x is Aplicacion => x.tipo === 'aplicacion' && x.tiradaId === tiradaId && (x.estado === 'hecha' || x.estado === 'propuesta'));
