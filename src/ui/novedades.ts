@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22e',
+    titulo: 'Acción, adicional y reacción',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En la columna de iniciativa, quien tiene el turno ve lo que lleva gastado: acción, acción adicional, reacción, la interacción con un objeto y los pies que se ha movido. Se marcan con un clic y se recuperan solos al empezar su turno.' },
+      { tipo: 'nuevo', texto: 'Usar en combate un rasgo o un conjuro con coste («1 acción», «1 acción adicional», «1 reacción») lo gasta solo.' },
+      { tipo: 'nuevo', texto: 'Cada fila de la iniciativa enseña si esa criatura o ese personaje tiene aún su reacción.' },
+    ],
+  },
+  {
     id: '2026-11-22d',
     titulo: 'Récords de combate',
     cambios: [

@@ -388,7 +388,13 @@ aplicar desde el registro (la aplicación guarda `de`, quién hizo la tirada) y 
 puesto a mano en el Combate a un personaje cuenta como recibido. Destacados nuevos en Estadísticas › Récords.
 Con esto, A.3 queda hecha salvo lo que espera a A2.3 y A2.6 (daño continuo, legendarias del bestiario, reacciones) y
 dos opcionales (agrupar monstruos en la iniciativa; aplicar desde una salvación pedida).
-Siguiente: A2.6 (economía de acción), que ya tiene dónde engancharse (el inicio de cada turno, A3.4).
+A2.6 hecho (2026-11-22): `domain/economia.ts`. `Economia` en personajes e instancias (acción, adicional, reacción,
+objeto y pies movidos); acciones `gastar` y `moverse` (cada uno lo suyo; las criaturas, el DM). Se recupera al empezar
+su turno (`alCambiarTurno`) y se limpia al terminar el combate. En combate, `usar-rasgo` y `lanzar-hechizo` gastan lo
+que dice el coste de la habilidad (`tipoAccion`). Es un recordatorio: no impide gastar dos veces. Atacar con un arma no
+gasta nada solo (Ataque adicional hace varios por acción): se marca a mano. Pantalla: «En este turno» en la columna de
+iniciativa y la reacción en cada fila.
+Siguiente: A2.8 (objetivos): que un ataque apunte a alguien y se compare con su CA.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

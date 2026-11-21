@@ -357,6 +357,8 @@ export interface Personaje {
   /** Dados de golpe gastados por caras («8»: d8). Se gastan en los descansos cortos y vuelven con los largos (descanso.ts). */
   dadosGolpeUsados?: Partial<Record<string, number>>;
   /** Salvaciones de muerte a 0 PV (automatizacion.ts). Se reinician al recuperar PV. */
+  /** Lo que lleva gastado en el turno del combate (economia.ts). */
+  economia?: Economia;
   /** `enTurno`: el turno del combate (su `turnoDesde`) en que tiró la última salvación de muerte (turnos.ts). */
   muerte?: { exitos: number; fallos: number; enTurno?: number };
   /** Rasgos y habilidades, en el orden en que se enseñan (desde la versión 7 incluyen los antiguos `rasgos`). */
@@ -661,9 +663,21 @@ export interface Instancia {
   oculta?: boolean;
   /** Notas del DM sobre esta en concreto («la que lleva la llave»). Con cuentas, solo le llegan al DM. */
   notasDm?: string;
+  /** Lo que lleva gastado en el turno (economia.ts). */
+  economia?: Economia;
   /** Acciones legendarias (monstruo.ts): las gastadas esta ronda y, si no son las 3 de siempre, cuántas tiene. */
   legendarias?: { usadas?: number; max?: number };
   creada: number;
+}
+
+/** Lo que lleva gastado un actor en el turno (economia.ts, A2.6). Se recupera al empezar su turno. */
+export interface Economia {
+  accion?: true;
+  adicional?: true;
+  reaccion?: true;
+  objeto?: true;
+  /** Pies que lleva movidos. */
+  pies?: number;
 }
 
 /** Un puesto en el orden de iniciativa (iniciativa.ts, A3.2). */

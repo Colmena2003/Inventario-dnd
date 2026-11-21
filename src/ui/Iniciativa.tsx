@@ -13,6 +13,8 @@ import { actua, ordenVisible, sinIniciativa } from '../domain/iniciativa';
 import type { PuestoIniciativa } from '../domain/tipos';
 import { ABREV_CAR } from '../domain/catalogo';
 import { avisosVisibles, pendientesTurno, type Pendiente } from '../domain/turnos';
+import { economiaDe, RECURSOS, velocidadDe } from '../domain/economia';
+import { IconoAccion } from './IconoAccion';
 import { concentracionDe } from '../domain/uso';
 import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
@@ -67,6 +69,7 @@ export function Iniciativa() {
       {activo && !miTurno && (
         <p className="en-turno-de">{nombreTurno ? <>Turno de <b>{nombreTurno}</b></> : 'Turno del DM'}</p>
       )}
+      {nombreTurno && turno && <EnEsteTurno id={turno} />}
       {pendientes.length > 0 && (
         <ul className="en-pendientes" aria-label="Lo que toca tirar en este turno">
           {pendientes.map((p) => <PorTirar key={p.tipo === 'muerte' ? 'muerte' : p.clave} p={p} />)}
@@ -143,7 +146,7 @@ export function Iniciativa() {
 }
 
 function Puesto({ p, turno, ronda }: { p: PuestoIniciativa; turno: boolean; ronda: number }) {
-  const { estado, rol, fijarIniciativa, quitarDeIniciativa } = useCofre();
+  const { estado, rol, fijarIniciativa, quitarDeIniciativa, gastarRecurso } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const [editando, setEditando] = useState<string | null>(null);
   const a = actorDe(estado, p.id);
@@ -188,6 +191,17 @@ function Puesto({ p, turno, ronda }: { p: PuestoIniciativa; turno: boolean; rond
           )}
         </span>
       </div>
+      {(() => {
+        // La reacción se puede gastar en cualquier turno: se ve en todas las filas
+        const gastada = !!economiaDe(estado, p.id).reaccion;
+        const puede = esDm || (rol?.tipo === 'jugador' && rol.personajeId === p.id);
+        return (
+          <button type="button" className={`en-ini-reac ${gastada ? 'gastada' : ''}`} disabled={!puede} aria-pressed={gastada}
+            title={gastada ? 'Reacción gastada (vuelve al empezar su turno)' : 'Reacción disponible'} onClick={() => gastarRecurso(p.id, 'reaccion', !gastada)}>
+            <IconoAccion tipo="reaccion" tam={16} />
+          </button>
+        );
+      })()}
       <span className="en-ini-conds">
         {ids.slice(0, 4).map((id) => <span key={id} title={defCondicion(id).nombre}><IconoCondicion id={id} tam={18} /></span>)}
         {ids.length > 4 && <span className="en-ini-mas" title={ids.slice(4).map((id) => defCondicion(id).nombre).join(', ')}>+{ids.length - 4}</span>}
@@ -199,6 +213,35 @@ function Puesto({ p, turno, ronda }: { p: PuestoIniciativa; turno: boolean; rond
         </button>
       )}
     </li>
+  );
+}
+
+/** Lo que lleva gastado quien tiene el turno: acción, adicional, reacción, objeto y movimiento (economia.ts). */
+function EnEsteTurno({ id }: { id: string }) {
+  const { estado, rol, gastarRecurso, moverseActor } = useCofre();
+  const g = economiaDe(estado, id);
+  const esCriatura = !estado.personajes.some((x) => x.id === id);
+  const puede = rol?.tipo === 'dm' || (!esCriatura && rol?.tipo === 'jugador' && rol.personajeId === id);
+  const vel = velocidadDe(estado, id);
+  const pies = g.pies ?? 0;
+  return (
+    <div className="en-turno-eco" aria-label="Lo que lleva gastado en este turno">
+      {(['accion', 'adicional', 'reaccion'] as const).map((r) => (
+        <button key={r} type="button" className={`en-eco ${g[r] ? 'gastada' : ''}`} disabled={!puede} aria-pressed={!!g[r]}
+          title={`${RECURSOS.find((x) => x.id === r)!.nombre}${g[r] ? ': gastada' : ''}`} onClick={() => gastarRecurso(id, r, !g[r])}>
+          <IconoAccion tipo={r} tam={22} />
+        </button>
+      ))}
+      <button type="button" className={`en-eco en-eco-obj ${g.objeto ? 'gastada' : ''}`} disabled={!puede} aria-pressed={!!g.objeto}
+        title={`Interacción con un objeto${g.objeto ? ': gastada' : ''}`} onClick={() => gastarRecurso(id, 'objeto', !g.objeto)}>
+        <Icono d={UI.mano} size={18} />
+      </button>
+      <span className={`en-eco-pies ${pies > vel ? 'pasado' : ''}`} title="Pies movidos en este turno (correr dobla la velocidad)">
+        {puede && <button type="button" className="ibtn" aria-label="5 pies menos" disabled={!pies} onClick={() => moverseActor(id, pies - 5)}><Icono d={UI.menos} /></button>}
+        <b>{pies}</b>/{vel} pies
+        {puede && <button type="button" className="ibtn" aria-label="5 pies más" onClick={() => moverseActor(id, pies + 5)}><Icono d={UI.mas} /></button>}
+      </span>
+    </div>
   );
 }
 

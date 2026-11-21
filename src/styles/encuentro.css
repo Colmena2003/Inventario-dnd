@@ -259,3 +259,20 @@ input.en-ini-n::-webkit-inner-spin-button, input.en-ini-n::-webkit-outer-spin-bu
 .px-total { display: flex; align-items: center; gap: 12px; font: 15px var(--f-datos); color: var(--texto-2); }
 .px-total input { width: 140px; height: 40px; padding: 0 10px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0b0907); color: var(--texto); outline: none; font: 700 22px 'Alegreya', Georgia, serif; }
 .px-tiene { font: 13px 'Alegreya', Georgia, serif; color: var(--texto-2); }
+
+/* Economía de acción (A2.6): lo gastado en el turno, y la reacción en cada fila */
+.en-turno-eco { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--t-3e321f); background: var(--t-0d0b09); }
+.en-eco {
+  width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid var(--t-3e321f); background: var(--t-16120e); color: var(--oro-claro);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+}
+.en-eco:disabled { cursor: default; }
+.en-eco.gastada { opacity: .3; filter: grayscale(1); }
+.en-eco-pies { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: 14px 'Alegreya', Georgia, serif; color: var(--texto-2); }
+.en-eco-pies b { font-size: 17px; color: var(--t-f2e6c8); }
+.en-eco-pies.pasado b { color: #f0a35a; }
+.en-eco-pies .ibtn { width: 24px !important; height: 24px !important; }
+.en-ini-reac { width: 22px; height: 22px; padding: 0; flex: none; display: flex; align-items: center; justify-content: center; border: 0; background: none; cursor: pointer; }
+.en-ini-reac:disabled { cursor: default; }
+.en-ini-reac.gastada { opacity: .25; filter: grayscale(1); }

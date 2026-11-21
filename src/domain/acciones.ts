@@ -44,6 +44,7 @@ import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionA
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
+import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } from './economia';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
@@ -137,6 +138,9 @@ export type CuerpoAccion =
   | { tipo: 'editar-instancia'; instanciaId: string; campos: CamposInstancia }
   | { tipo: 'retirar-derrotadas' }
   | { tipo: 'legendaria'; instanciaId: string; delta: 1 | -1 }
+  // ── Economía de acción (economia.ts) ──
+  | { tipo: 'gastar'; actorId: string; recurso: Recurso; gastado: boolean }
+  | { tipo: 'moverse'; actorId: string; pies: number }
   // PX al acabar el encuentro (dificultad.ts): cuántos a cada uno
   | { tipo: 'repartir-px'; porPersonaje: Record<string, number> }
   // ── Iniciativa y turnos (iniciativa.ts) ──
@@ -296,6 +300,9 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.puestos.map((p) => pj(p.id)).find(Boolean) ?? null;
     case 'terminar-turno':
       return esDm(rol) ? null : pj(a.actorId);
+    case 'gastar': case 'moverse':
+      if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
+      return pj(a.actorId);
     case 'responder-tirada': {
       if (esDm(rol)) return null;
       const x = (e.registro ?? []).find((y) => y.id === a.entradaId);
@@ -508,13 +515,13 @@ function reducir(e: Estado, a: Accion): Estado {
       );
     case 'usar-rasgo': {
       const { plan } = a;
-      const x = anotar(aplicarRasgo(e, plan), a.entrada);
+      const x = anotar(gastarPorHabilidad(aplicarRasgo(e, plan), plan.personajeId, plan.habilidadId), a.entrada);
       const usos = sumarUso(x.records, plan.personajeId, 'rasgo', plan.nombre);
       return { ...x, records: plan.tirada ? sumarTirada(usos, plan.tirada, { rasgo: plan.nombre }) : usos };
     }
     case 'lanzar-hechizo': {
       const { plan } = a;
-      const x = aplicarLanzamiento(e, plan);
+      const x = gastarPorHabilidad(aplicarLanzamiento(e, plan), plan.lanzadorId, plan.habilidadId);
       const conTarjeta = a.entrada ? anotar(x, a.entrada) : x;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };
@@ -570,6 +577,8 @@ function reducir(e: Estado, a: Accion): Estado {
       return retirarDerrotadas(quitarDeIniciativa(e, fuera), a.fecha);
     }
     case 'legendaria': return usarLegendaria(e, a.instanciaId, a.delta);
+    case 'gastar': return gastar(e, a.actorId, a.recurso, a.gastado);
+    case 'moverse': return moverse(e, a.actorId, a.pies);
     case 'repartir-px': {
       const v = Object.entries(a.porPersonaje);
       if (!v.length || v.some(([id, n]) => !personaje(e, id) || !Number.isInteger(n) || n < 0 || n > 1_000_000)) throw new ErrorAccion('Reparto de PX no válido');
@@ -612,7 +621,7 @@ function reducir(e: Estado, a: Accion): Estado {
       const x = aplicarSalvacionCondicion(e, a.actorId, a.clave, a.exito, a.turno);
       return a.entrada ? { ...anotar(x, a.entrada), records: sumarTirada(x.records, a.tirada!, {}) } : x;
     }
-    case 'terminar-combate': return terminarCombate(e);
+    case 'terminar-combate': return limpiarEconomia(terminarCombate(e));
     case 'edicion': return cambiarEdicionYUsos(e, a.edicion);
     case 'monedas-campana': return resultado(cambiarMonedasCampana(e, a.activas, actor));
     case 'datos-campana': return cambiarDatosCampana(e, a.datos);
