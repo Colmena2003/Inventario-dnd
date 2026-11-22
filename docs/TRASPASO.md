@@ -249,7 +249,7 @@ análisis:
      lo que se puede tirar hasta que llegue A2.3.
    - ✅ **A3.8, calculadora de encuentro** (`domain/dificultad.ts`, `ui/Dificultad.tsx`) y reparto de PX.
    - ✅ **A3.9, récords de combate** (`RecordsPj.combate`): daño hecho y recibido, curado y abatidos.
-5. Después vienen A2.7–A2.9, A4.1 y A4.2; luego A5.1, A5.2, A5.8 y las decisiones de A.6. Solo entonces, el tablero
+5. Hechos A4.1–A4.3 y A4.7; A2.7–A2.9, en parte. Luego vienen A5.1, A5.2, A5.8 y las decisiones de A.6. Solo entonces, el tablero
    (B1…).
 
 ### Cómo seguir (propuesta, no decidido)
@@ -261,7 +261,8 @@ análisis:
 - **Limitación conocida.** Con tablas, el jugador no recibe las criaturas escondidas. Si es él quien termina su turno,
   lo que acaba en una escondida no se toca. Una forma de arreglarlo: que el navegador del DM, al ver un cambio de turno
   hecho por un jugador, mande una acción que haga lo mismo solo con las escondidas.
-- Lo siguiente según el §5 del análisis: **A4.2** (biblioteca de recursos), y lo que falta de A2.7 y A2.9. Mejora posible de A3.6: desde una salvación
+- Hecho **A4.2** (biblioteca de recursos, `domain/recursos.ts`, `ui/Recursos.tsx`). Lo siguiente: lo que falta de A2.7 y
+  A2.9, y A5.7 (modo «pedir confirmación»). Mejora posible de A3.6: desde una salvación
   pedida, aplicar el daño (A3.5) a quien falla y la mitad a quien la supera con un clic.
 
 ## 8. Pendientes que son de la dueña (no los hagas tú)

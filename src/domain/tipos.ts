@@ -687,8 +687,25 @@ export interface Documento {
   compartido: 'todos' | 'nadie' | string[];
   /** Si es una tabla aleatoria (tablasAleatorias.ts): el dado y sus filas. */
   tabla?: TablaAleatoria;
+  /** Si es un recurso de la biblioteca de recursos (recursos.ts, A4.2): un mapa, una ficha, un retrato… */
+  recurso?: Recurso;
   creado: number;
   actualizado: number;
+}
+
+export type TipoRecurso = 'mapa' | 'ficha' | 'retrato' | 'otro';
+
+/** Una imagen de la biblioteca de recursos (A4.2): qué es, su tamaño guardado y, si es un mapa, su cuadrícula. */
+export interface Recurso {
+  tipo: TipoRecurso;
+  /** Píxeles de la imagen guardada. */
+  ancho: number;
+  alto: number;
+  /** El ancho del archivo original, si se ha reducido al guardarlo (para pasar su «DPI» a la imagen guardada). */
+  anchoOriginal?: number;
+  /** Píxeles que mide una casilla de 5 pies en la imagen guardada. */
+  pxCasilla?: number;
+  etiquetas?: string[];
 }
 
 /** Una tabla aleatoria (A4.3): «1d8», y qué sale con cada resultado. */

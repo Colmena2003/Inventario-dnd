@@ -24,8 +24,9 @@ export function Diario({ busqueda }: { busqueda: string }) {
   const [ver, setVer] = useState<string | null>(null);
   const [editando, setEditando] = useState<Documento | null>(null);
   const q = busqueda.trim().toLocaleLowerCase('es');
+  // Los recursos (mapas, fichas, retratos) van en su biblioteca (Recursos.tsx)
   const docs = (estado.documentos ?? [])
-    .filter((d) => puedeVerDocumento(d, esDm, mios))
+    .filter((d) => !d.recurso && puedeVerDocumento(d, esDm, mios))
     .filter((d) => !q || d.titulo.toLocaleLowerCase('es').includes(q) || d.texto.toLocaleLowerCase('es').includes(q));
   const actual = docs.find((d) => d.id === ver) ?? (editando ? null : docs[0]);
 
@@ -153,7 +154,7 @@ function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: str
   const [dado, setDado] = useState(inicial.tabla?.dado ?? '');
   const [errTabla, setErrTabla] = useState<string | null>(null);
   const existe = (estado.documentos ?? []).some((x) => x.id === inicial.id);
-  const carpetas = [...new Set((estado.documentos ?? []).map((x) => x.carpeta).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'es'));
+  const carpetas = [...new Set((estado.documentos ?? []).filter((x) => !x.recurso).map((x) => x.carpeta).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'es'));
   const lista = Array.isArray(d.compartido) ? d.compartido.filter((id) => estado.personajes.some((p) => p.id === id)) : [];
   const poner = (c: Partial<Documento>) => setD((x) => ({ ...x, ...c }));
   const conmutar = (id: string) => {

@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'combate' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'combate' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -91,6 +91,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Los documentos del DM: lugares, PNJ, cartas y notas de la sesión',
     incluye: ['Documentos con carpeta, imagen y texto', 'Compartir con toda la party, con algunos personajes o con nadie', 'Lo que no es para ti no llega a tu navegador'],
     sinElla: 'Desaparece la pestaña Diario; los documentos se guardan para cuando vuelva.',
+  },
+  {
+    id: 'recursos', grupo: 'mundo', porDefecto: true, nombre: 'Recursos',
+    lema: 'Las imágenes de la campaña: mapas, fichas y retratos',
+    incluye: ['Importar muchas a la vez, con el nombre del archivo', 'Carpetas, etiquetas y la cuadrícula de cada mapa en pies', 'Compartir cada una con toda la party, con algunos o con nadie'],
+    sinElla: 'Desaparece la pestaña Recursos; las imágenes se guardan para cuando vuelva.',
   },
   {
     id: 'crafteo', grupo: 'mundo', porDefecto: false, pronto: true, nombre: 'Crafteo',

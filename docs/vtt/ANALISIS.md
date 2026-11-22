@@ -451,7 +451,13 @@ ataque y la de la aplicación ofrecen las que el personaje puede usar (con su re
 Usarla gasta la reacción y el espacio, y Escudo pone +5 a la CA hasta el inicio de su próximo turno (la tarjeta del
 ataque lo recalcula). Lo demás queda escrito en el registro para aplicarlo a mano. Falta: el ataque de oportunidad
 (necesita el tablero), Contrahechizo (desencadenante: alguien lanza un conjuro) y las reacciones de las criaturas.
-Siguiente: A4.2 (biblioteca de recursos).
+A4.2 hecho (2026-11-22): herramienta `recursos` y pestaña Recursos (`domain/recursos.ts`, `ui/Recursos.tsx`). Cada
+recurso es un documento del diario con `recurso` {tipo, ancho, alto, anchoOriginal, pxCasilla, etiquetas}: se comparte
+igual y, con tablas, va en `e_documentos` (sin SQL nuevo; `imagenes_usadas` ya los cuenta). Importar varias a la vez
+(botón o soltar): nombre del archivo, tipo por tamaño, mapas hasta 4096 px (1600 si se guardan dentro de la campaña).
+La cuadrícula, por casillas de ancho o por píxeles por casilla del original («DPI»), dice lo que mide en pies. El
+diario no enseña los recursos. Falta: arrastrarlos al tablero (B1) y fichas con tamaño de criatura.
+Siguiente: lo que falta de A2.7 (alcance de los rasgos de personaje) o A5.7 (modo «pedir confirmación»).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

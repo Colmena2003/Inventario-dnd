@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22r',
+    titulo: 'Biblioteca de recursos',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Nueva pestaña Recursos: las imágenes de la campaña (mapas, fichas, retratos) en una cuadrícula, por carpetas, con filtros por tipo y por etiqueta.' },
+      { tipo: 'nuevo', texto: 'El DM importa muchas a la vez con el botón o soltándolas encima: cada una toma el nombre de su archivo y el tipo según su tamaño. Luego le pone carpeta, etiquetas y con quién la comparte.' },
+      { tipo: 'nuevo', texto: 'A un mapa se le dice su cuadrícula (casillas de ancho o píxeles por casilla) y dice lo que mide en casillas y en pies. Es la base del tablero que vendrá.' },
+    ],
+  },
+  {
     id: '2026-11-22q',
     titulo: 'Reacciones desde el registro',
     cambios: [
