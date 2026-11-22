@@ -6,7 +6,7 @@
 
 import { actorDe, instancia } from './actor';
 import { tipoAccion } from './habilidades';
-import { automatico } from './automatismos';
+import { modoAutomatismo } from './automatismos';
 import type { Economia, Estado } from './tipos';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
@@ -65,11 +65,21 @@ export function costeHabilidad(e: Estado, personajeId: string, habilidadId: stri
   return tipoAccion(h?.coste);
 }
 
-/** En combate, usar una habilidad gasta lo que cuesta (fuera de combate no se lleva la cuenta). */
-export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: string): Estado {
-  if (!automatico(e, 'gastoAccion') || !e.encuentro?.activo || !e.encuentro.orden.some((p) => p.id === personajeId)) return e;
+/**
+ * En combate, usar una habilidad gasta lo que cuesta (fuera de combate no se lleva la cuenta). Con «pedir
+ * confirmación» (A5.7), solo si quien la usa ha dicho que sí (`quiere`).
+ */
+export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: string, quiere = true): Estado {
+  const modo = modoAutomatismo(e, 'gastoAccion');
+  if (modo === 'apagado' || (modo === 'confirmar' && !quiere) || !e.encuentro?.activo || !e.encuentro.orden.some((p) => p.id === personajeId)) return e;
   const r = costeHabilidad(e, personajeId, habilidadId);
   return r ? gastar(e, personajeId, r) : e;
+}
+
+/** Con «pedir confirmación» (A5.7): lo que gastaría esa habilidad ahora, para preguntarlo al usarla (si no, null). */
+export function gastoAPreguntar(e: Estado, personajeId: string, habilidadId: string): Recurso | null {
+  if (modoAutomatismo(e, 'gastoAccion') !== 'confirmar' || !e.encuentro?.activo || !e.encuentro.orden.some((p) => p.id === personajeId)) return null;
+  return costeHabilidad(e, personajeId, habilidadId);
 }
 
 /** Velocidad a pie, en pies (la que se puede gastar moviéndose). */

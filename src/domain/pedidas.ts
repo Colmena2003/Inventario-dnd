@@ -29,12 +29,15 @@ export interface DatosPedida {
   oculta?: boolean;
   grupo?: boolean;
   motivo?: string;
+  /** La salvación de concentración en ese conjuro (A5.7): si la falla, el conjuro acaba. */
+  concentracion?: string;
 }
 
 export function validarPedida(e: Estado, d: DatosPedida): string | null {
   if (!d.a.length) return 'Elige a quién se la pides';
   if (d.a.some((id) => !e.personajes.some((p) => p.id === id))) return 'Ese personaje ya no está';
   if (d.cd !== undefined && (!Number.isInteger(d.cd) || d.cd < 1 || d.cd > 40)) return 'La CD tiene que ser un número entre 1 y 40';
+  if (d.concentracion !== undefined && (d.que.tipo !== 'salvacion' || d.que.car !== 'con' || d.cd === undefined || !d.concentracion.trim() || d.concentracion.length > 120)) return 'La de concentración es una salvación de CON con su CD';
   return null;
 }
 
@@ -44,6 +47,7 @@ export function pedir(e: Estado, base: Pick<Pedida, 'id' | 'fecha' | 'autor' | '
     ...base, tipo: 'pedida', que: d.que, a: [...new Set(d.a)],
     ...(d.cd !== undefined ? { cd: d.cd } : {}), ...(d.oculta ? { oculta: true } : {}), ...(d.grupo ? { grupo: true } : {}),
     ...(d.motivo?.trim() ? { motivo: d.motivo.trim().slice(0, 80) } : {}),
+    ...(d.concentracion ? { concentracion: d.concentracion.trim() } : {}),
   } as Pedida);
 }
 
@@ -102,6 +106,12 @@ export function danoPorSalvacion(x: Pedida, dano: number, alSuperar: 'mitad' | '
     const cantidad = s ? (alSuperar === 'mitad' ? Math.floor(dano / 2) : 0) : dano;
     return cantidad > 0 ? [{ id, cantidad }] : [];
   });
+}
+
+/** ¿Esta respuesta le hace perder la concentración? (la de concentración, fallada) */
+export function pierdeConcentracion(x: Pedida, personajeId: string): boolean {
+  const r = x.respuestas?.[personajeId];
+  return !!x.concentracion && x.cd !== undefined && !!r && r.total < x.cd;
 }
 
 /** Lo que le toca tirar a ese personaje y aún no ha tirado (para avisarle). */

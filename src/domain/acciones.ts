@@ -47,7 +47,7 @@ import { sumarPx } from './dificultad';
 import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } from './economia';
 import { borrarDocumento, guardarDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
-import { cambiarAutomatismo, type IdAutomatismo } from './automatismos';
+import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { usarReaccion } from './reacciones';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
@@ -124,8 +124,9 @@ export type CuerpoAccion =
   // El DM pone el reloj de la campaña en un día y una hora (reloj.ts)
   | { tipo: 'fijar-reloj'; dia: number; hora: number; minuto?: number }
   | { tipo: 'descansar'; plan: PlanDescanso; tiradas?: { tirada: Tirada; entrada: EntradaRegistro }[] }
-  | { tipo: 'usar-rasgo'; plan: PlanRasgo; entrada: EntradaRegistro }
-  | { tipo: 'lanzar-hechizo'; plan: PlanLanzamiento; entrada?: EntradaRegistro }
+  // `sinGasto`: con «pedir confirmación» (A5.7), quien lo usa ha dicho que no gasta su acción
+  | { tipo: 'usar-rasgo'; plan: PlanRasgo; entrada: EntradaRegistro; sinGasto?: true }
+  | { tipo: 'lanzar-hechizo'; plan: PlanLanzamiento; entrada?: EntradaRegistro; sinGasto?: true }
   | { tipo: 'dano-conjuro'; entradaId: string; personajeId?: string; entradas: EntradaRegistro[]; plan: PlanDano }
   | { tipo: 'salvacion-muerte'; plan: PlanMuerte }
   | { tipo: 'marcar-muerte'; personajeId: string; cambio: { exitos?: number; fallos?: number } }
@@ -185,7 +186,7 @@ export type CuerpoAccion =
   | { tipo: 'datos-campana'; datos: DatosCampana }
   | { tipo: 'portada'; url?: string }
   | { tipo: 'herramientas'; seleccion: SeleccionHerramientas }
-  | { tipo: 'automatismo'; cual: IdAutomatismo; si: boolean };
+  | { tipo: 'automatismo'; cual: IdAutomatismo; si?: boolean; modo?: ModoAutomatismo };
 
 export type TipoAccion = CuerpoAccion['tipo'];
 
@@ -239,7 +240,6 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'cambiar-turno': 'Solo el DM pasa los turnos de los demás',
   'terminar-combate': 'Solo el DM termina el combate',
   'aplicar-dano': 'Solo el DM aplica el daño: propónselo',
-  'pedir-tirada': 'Solo el DM pide tiradas a la party',
   'deshacer-aplicacion': 'Solo el DM deshace lo aplicado',
 };
 
@@ -330,6 +330,10 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
     case 'gastar': case 'moverse':
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
       return pj(a.actorId);
+    // La salvación de concentración que se pide al jugador (A5.7): la puede pedir quien maneja a ese personaje
+    case 'pedir-tirada':
+      if (esDm(rol)) return null;
+      return a.datos.concentracion && a.datos.a.length === 1 && !a.datos.oculta ? pj(a.datos.a[0]) : 'Solo el DM pide tiradas a la party';
     case 'responder-tirada': {
       if (esDm(rol)) return null;
       const x = (e.registro ?? []).find((y) => y.id === a.entradaId);
@@ -544,13 +548,13 @@ function reducir(e: Estado, a: Accion): Estado {
       );
     case 'usar-rasgo': {
       const { plan } = a;
-      const x = anotar(gastarPorHabilidad(aplicarRasgo(e, plan), plan.personajeId, plan.habilidadId), a.entrada);
+      const x = anotar(gastarPorHabilidad(aplicarRasgo(e, plan), plan.personajeId, plan.habilidadId, !a.sinGasto), a.entrada);
       const usos = sumarUso(x.records, plan.personajeId, 'rasgo', plan.nombre);
       return { ...x, records: plan.tirada ? sumarTirada(usos, plan.tirada, { rasgo: plan.nombre }) : usos };
     }
     case 'lanzar-hechizo': {
       const { plan } = a;
-      const x = gastarPorHabilidad(aplicarLanzamiento(e, plan), plan.lanzadorId, plan.habilidadId);
+      const x = gastarPorHabilidad(aplicarLanzamiento(e, plan), plan.lanzadorId, plan.habilidadId, !a.sinGasto);
       const conTarjeta = a.entrada ? anotar(x, a.entrada) : x;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };
@@ -643,7 +647,10 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'pedir-tirada': {
       const m = validarPedida(e, a.datos);
       if (m) throw new ErrorAccion(m);
-      return pedir(e, { id: a.entradaId, fecha: a.fecha, autor: 'DM', quien: QUIEN_DM }, a.datos);
+      // La de concentración la puede pedir el propio jugador (A5.7): sale a su nombre
+      const rolQ = a.quien.rol;
+      const autor = rolQ?.tipo === 'jugador' ? { autor: actor, quien: rolQ.personajeId } : { autor: 'DM', quien: QUIEN_DM };
+      return pedir(e, { id: a.entradaId, fecha: a.fecha, ...autor }, a.datos);
     }
     case 'responder-tirada': {
       const x = responder(e, a.entradaId, a.personajeId, a.tirada);
@@ -663,7 +670,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'datos-campana': return cambiarDatosCampana(e, a.datos);
     case 'portada': return { ...e, party: { ...e.party, imagenUrl: a.url } };
     case 'herramientas': return cambiarHerramientas(e, a.seleccion);
-    case 'automatismo': return cambiarAutomatismo(e, a.cual, a.si);
+    case 'automatismo': return cambiarAutomatismo(e, a.cual, a.modo ?? a.si ?? true);
   }
 }
 

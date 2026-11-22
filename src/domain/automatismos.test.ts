@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
-import { automatico } from './automatismos';
+import { automatico, modoAutomatismo } from './automatismos';
+import { gastoAPreguntar, gastarPorHabilidad, economiaDe } from './economia';
+import { crearTirada } from './dados';
 import { migrar } from './objetos';
 import { pendientesTurno } from './turnos';
+import { pierdeConcentracion } from './pedidas';
 import type { Estado, PuestoIniciativa } from './tipos';
 
 const e0: Estado = migrar(estadoInicial());
@@ -40,5 +43,40 @@ describe('ajustes de automatización (A5.7)', () => {
     const conCond = (e: Estado) => hacer(e, { tipo: 'condiciones', personajeId: pj1.id, anadir: ['Paralizado'], detalle: { desde: 1, salvacion: { car: 'sab', cd: 15, cuando: 'fin' } } });
     expect(pendientesTurno(conCond(combate(e0)))).toHaveLength(1);
     expect(pendientesTurno(conCond(combate(hacer(e0, { tipo: 'automatismo', cual: 'pendientesTurno', si: false }))))).toHaveLength(0);
+  });
+
+  it('«pedir confirmación» solo donde se puede preguntar; vuelve a «sola» sin guardar nada', () => {
+    let e = hacer(e0, { tipo: 'automatismo', cual: 'concentracion', modo: 'confirmar' });
+    expect(modoAutomatismo(e, 'concentracion')).toBe('confirmar');
+    expect(automatico(e, 'concentracion')).toBe(false);
+    expect(() => hacer(e, { tipo: 'automatismo', cual: 'turnos', modo: 'confirmar' })).toThrow('no puede pedir confirmación');
+    e = hacer(e, { tipo: 'automatismo', cual: 'concentracion', modo: 'auto' });
+    expect(e.party.reglas?.automatismos).toEqual({});
+    expect(modoAutomatismo(hacer(e0, { tipo: 'automatismo', cual: 'gastoAccion', modo: 'apagado' }), 'gastoAccion')).toBe('apagado');
+  });
+
+  it('el gasto de la acción, preguntando: se pregunta en combate y se gasta solo si dice que sí', () => {
+    const conCoste = (e: Estado): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === pj1.id ? { ...p, habilidades: [...(p.habilidades ?? []), { id: 'h-x', nombre: 'Golpe', tipo: 'rasgo', coste: '1 acción adicional' }] } : p)) } as Estado);
+    const e = conCoste(combate(hacer(e0, { tipo: 'automatismo', cual: 'gastoAccion', modo: 'confirmar' })));
+    expect(gastoAPreguntar(e, pj1.id, 'h-x')).toBe('adicional');
+    expect(gastoAPreguntar(conCoste(combate(e0)), pj1.id, 'h-x')).toBeNull();
+    expect(economiaDe(gastarPorHabilidad(e, pj1.id, 'h-x', false), pj1.id)).toEqual({});
+    expect(economiaDe(gastarPorHabilidad(e, pj1.id, 'h-x', true), pj1.id)).toEqual({ adicional: true });
+  });
+
+  it('la salvación de concentración, preguntando: la pide su propio jugador (otra cosa, no) y se ve si la falla', () => {
+    const jug: Quien = { rol: { tipo: 'jugador', personajeId: pj1.id }, actor: 'Jugadora' };
+    const datos = { que: { tipo: 'salvacion' as const, car: 'con' as const }, cd: 12, a: [pj1.id], motivo: 'Concentración en Bendecir', concentracion: 'Bendecir' };
+    expect(motivoAccion(e0, { tipo: 'pedir-tirada', entradaId: 'p', datos, quien: jug })).toBeNull();
+    expect(motivoAccion(e0, { tipo: 'pedir-tirada', entradaId: 'p', datos: { ...datos, a: [pj2.id] }, quien: jug })).not.toBeNull();
+    expect(motivoAccion(e0, { tipo: 'pedir-tirada', entradaId: 'p', datos: { ...datos, concentracion: undefined }, quien: jug })).not.toBeNull();
+    expect(() => hacer(e0, { tipo: 'pedir-tirada', entradaId: 'p', datos: { ...datos, que: { tipo: 'salvacion', car: 'sab' } } })).toThrow('salvación de CON');
+    let e = hacer(e0, { tipo: 'pedir-tirada', entradaId: 'p', datos }, jug);
+    const x = e.registro!.find((y) => y.id === 'p')!;
+    expect(x).toMatchObject({ tipo: 'pedida', concentracion: 'Bendecir', quien: pj1.id, autor: 'Jugadora', cd: 12 });
+    const tirada = crearTirada({ quien: pj1.id, nombre: 'X', seleccion: { 20: 1 }, modificador: 0, motivo: 'Salvación de CON' } as never, () => 5);
+    e = hacer(e, { tipo: 'responder-tirada', entradaId: 'p', personajeId: pj1.id, tirada }, jug);
+    const y = e.registro!.find((z) => z.id === 'p')!;
+    expect(y.tipo === 'pedida' && pierdeConcentracion(y, pj1.id)).toBe(true);
   });
 });

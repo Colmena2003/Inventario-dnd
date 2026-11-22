@@ -22,3 +22,14 @@ export function CosteConIcono({ coste, texto = coste, tam }: { coste: string; te
   if (!tipo) return <>{texto}</>;
   return <span className="coste-accion"><IconoAccion tipo={tipo} tam={tam} />{texto}</span>;
 }
+
+/** Con «pedir confirmación» (A5.7): la casilla «Gasta su acción» de los diálogos de usar un rasgo o lanzar un conjuro. */
+export function PreguntaGasto({ recurso, si, onCambiar }: { recurso: 'accion' | 'adicional' | 'reaccion' | 'objeto'; si: boolean; onCambiar: (si: boolean) => void }) {
+  const texto = recurso === 'accion' ? 'su acción' : recurso === 'adicional' ? 'su acción adicional' : recurso === 'reaccion' ? 'su reacción' : 'su interacción con un objeto';
+  return (
+    <label className="pregunta-gasto">
+      <input type="checkbox" checked={si} onChange={(e) => onCambiar(e.target.checked)} />
+      {recurso !== 'objeto' && <IconoAccion tipo={recurso} tam={16} />}Gasta {texto}
+    </label>
+  );
+}

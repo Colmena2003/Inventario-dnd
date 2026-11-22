@@ -262,7 +262,7 @@ análisis:
   lo que acaba en una escondida no se toca. Una forma de arreglarlo: que el navegador del DM, al ver un cambio de turno
   hecho por un jugador, mande una acción que haga lo mismo solo con las escondidas.
 - Hecho **A4.2** (biblioteca de recursos, `domain/recursos.ts`, `ui/Recursos.tsx`). Lo siguiente: lo que falta de A2.7 y
-  A2.9, y A5.7 (modo «pedir confirmación»). Mejora posible de A3.6: desde una salvación
+  A2.9. Hecho también el modo «pedir confirmación» de A5.7 (concentración y gasto de acción). Mejora posible de A3.6: desde una salvación
   pedida, aplicar el daño (A3.5) a quien falla y la mitad a quien la supera con un clic.
 
 ## 8. Pendientes que son de la dueña (no los hagas tú)

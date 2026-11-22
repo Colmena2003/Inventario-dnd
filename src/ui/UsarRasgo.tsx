@@ -17,7 +17,8 @@ import { Capa } from './Capa';
 import { useChat } from './chatCtx';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
-import { CosteConIcono } from './IconoAccion';
+import { CosteConIcono, PreguntaGasto } from './IconoAccion';
+import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono, iniciales } from './piezas';
 
 const faltaDe = (e: Estado, p: Personaje) => Math.max(0, hoja(e, p).pvMax.total - p.pvActual);
@@ -52,6 +53,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
   const [critico, setCritico] = useState(false);
   const [extra, setExtra] = useState(false);
   const [menos, setMenos] = useState(0);
+  const [gastaSi, setGastaSi] = useState(true);
   const [claveEsp, setClaveEsp] = useState<string | null>(null);
   const envenenado = objetivo.condiciones.some((c) => condicionDe(c) === 'envenenado');
   const quitaVeneno = veneno && envenenado && receta.costeVeneno != null;
@@ -90,8 +92,9 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
   const prueba = prepararRasgo(estado, eleccion);
   const motivo = prueba.ok ? null : prueba.motivo;
 
+  const gasto = gastoAPreguntar(estado, p.id, h.id);
   const usar = () => {
-    const r = usarRasgo(eleccion);
+    const r = usarRasgo(eleccion, gasto && !gastaSi ? { sinGasto: true } : {});
     if (!r.ok) { avisar(r.motivo, true); return; }
     if (!chat.abierto) chat.abrir('registro');
     avisar(r.texto);
@@ -235,6 +238,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
         <footer className="ed-pie">
           {motivo && <span className="lz-falta" role="status">{motivo}</span>}
           <span style={{ flex: 1 }} />
+          {gasto && <PreguntaGasto recurso={gasto} si={gastaSi} onCambiar={setGastaSi} />}
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
           <button type="button" className="btn pri" disabled={!!motivo} onClick={usar}><Icono d={UI.rayo} size={15} />Usar</button>
         </footer>

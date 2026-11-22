@@ -119,6 +119,8 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
   const { estado, rol, responderTirada } = useCofre();
   const [tirando, setTirando] = useState<Set<string>>(new Set());
   const esDm = rol?.tipo === 'dm';
+  // La de concentración (A5.7) es una regla a la vista: su CD y su resultado los ve toda la mesa
+  const veCd = esDm || !!l.concentracion;
   const r = resultadoPedida(l);
   const tirar = (id: string) => {
     setTirando((s) => new Set(s).add(id));
@@ -130,7 +132,7 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
     <article className={`tj ped ${l.oculta ? 'local' : ''}`}>
       <p className="ped-cab">
         <b>{l.quien === QUIEN_DM ? 'El DM' : l.autor}</b> pide: <strong>{textoQue(l.que)}</strong>
-        {esDm && l.cd !== undefined && <span className="ped-cd-t"> · CD {l.cd}</span>}
+        {veCd && l.cd !== undefined && <span className="ped-cd-t"> · CD {l.cd}</span>}
         {l.grupo && <em> · en grupo</em>}
         {l.oculta && <em> · solo para el DM</em>}
       </p>
@@ -140,10 +142,10 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
           const resp = l.respuestas?.[id];
           const sup = r.supera[id];
           return (
-            <li key={id} className={esDm && sup !== null ? (sup ? 'supera' : 'falla') : ''}>
+            <li key={id} className={veCd && sup !== null ? (sup ? 'supera' : 'falla') : ''}>
               <span>{nombre(id)}</span>
               {resp ? (
-                <b>{resp.total}{esDm && sup !== null && <i>{sup ? ' supera' : ' falla'}</i>}</b>
+                <b>{resp.total}{veCd && sup !== null && <i>{sup ? ' supera' : ' falla'}</i>}</b>
               ) : puede(id) ? (
                 <button type="button" className="apl-btn ped-tirar" disabled={tirando.has(id)} onClick={() => tirar(id)}>
                   <Icono d={DADOS.d20} size={13} />{tirando.has(id) ? 'Tirando…' : 'Tirar'}
@@ -157,7 +159,10 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
         <button type="button" className="tj-boton sec" onClick={() => r.faltan.forEach(tirar)}>Tirar por los {r.faltan.length} que faltan</button>
       )}
       {esDm && r.grupo !== null && <p className={`ped-grupo ${r.grupo ? 'supera' : 'falla'}`}>El grupo {r.grupo ? 'la supera' : 'falla'}</p>}
-      {esDm && l.que.tipo === 'salvacion' && l.cd !== undefined && r.faltan.length < l.a.length && <DanoDeSalvacion l={l} />}
+      {l.concentracion && l.a.map((id) => r.supera[id] === null ? null : (
+        <p key={id} className={`ped-grupo ${r.supera[id] ? 'supera' : 'falla'}`}>{r.supera[id] ? `Mantiene ${l.concentracion}` : `Pierde la concentración en ${l.concentracion}`}</p>
+      ))}
+      {esDm && !l.concentracion && l.que.tipo === 'salvacion' && l.cd !== undefined && r.faltan.length < l.a.length && <DanoDeSalvacion l={l} />}
     </article>
   );
 }

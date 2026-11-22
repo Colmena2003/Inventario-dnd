@@ -436,8 +436,11 @@ descansos (1 h y 8 h) y las rondas (`alCambiarTurno`); `fijar-reloj` es del DM. 
 y unirlo al hambre (hoy «Pasa el tiempo» de la despensa ya lo mueve).
 A5.7 en parte (2026-11-22): `domain/automatismos.ts`. Interruptores por campaña (`party.reglas.automatismos`, solo se
 guardan los apagados; acción `automatismo`, del DM): concentración, lo que acaba en cada turno, gasto de acción al usar
-rasgos y salvaciones pedidas en el turno. Dependen además de la herramienta «Reglas automáticas». Falta el modo «pedir
-confirmación» (hoy es automático o apagado) y llevar ahí los automatismos de antes (0 PV, rasgos con receta).
+rasgos y salvaciones pedidas en el turno. Dependen además de la herramienta «Reglas automáticas». Modo «pedir
+confirmación» (`modoAutomatismo`: auto / confirmar / apagado; se guarda `false` o `'confirmar'`): la concentración se
+pide al jugador como tirada pedida con `concentracion` (puede pedirla quien maneja al personaje; si la falla, su navegador
+manda `terminar-concentracion`, sin SQL nuevo), y el gasto de acción se pregunta en los diálogos (`sinGasto` en
+`usar-rasgo` y `lanzar-hechizo`). Falta llevar ahí los automatismos de antes (0 PV, rasgos con receta).
 A2.7 en parte (2026-11-22): `domain/alcances.ts` (`leerAlcance`, `areaDeTexto`, `textoArea`). El alcance de los conjuros
 (tipo y pies) y su área (esfera, cubo, cono, línea con ancho, cilindro con alto, emanación, radio, cuadrado), del texto
 en español del alcance o de la descripción en inglés de 5etools. Probado contra los 965 conjuros: todos los alcances se
@@ -457,7 +460,7 @@ igual y, con tablas, va en `e_documentos` (sin SQL nuevo; `imagenes_usadas` ya l
 (botón o soltar): nombre del archivo, tipo por tamaño, mapas hasta 4096 px (1600 si se guardan dentro de la campaña).
 La cuadrícula, por casillas de ancho o por píxeles por casilla del original («DPI»), dice lo que mide en pies. El
 diario no enseña los recursos. Falta: arrastrarlos al tablero (B1) y fichas con tamaño de criatura.
-Siguiente: lo que falta de A2.7 (alcance de los rasgos de personaje) o A5.7 (modo «pedir confirmación»).
+Siguiente: lo que falta de A2.7 (alcance de los rasgos de personaje) o A5.5 (deshacer las acciones propias).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

@@ -62,8 +62,8 @@ export interface Party {
     monedas?: (keyof Monedas)[];
     /** Pestañas y sistemas que usa la campaña (herramientas.ts); lo que falta, su valor por defecto. */
     herramientas?: Partial<Record<IdHerramienta, boolean>>;
-    /** Automatismos apagados (automatismos.ts): solo se guardan los que están en false. */
-    automatismos?: Partial<Record<'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno', boolean>>;
+    /** Automatismos que no son automáticos (automatismos.ts): apagados (false) o que piden confirmación. */
+    automatismos?: Partial<Record<'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno', boolean | 'confirmar'>>;
   };
 }
 
@@ -889,6 +889,8 @@ export type EntradaRegistro = {
    */
   | {
     tipo: 'pedida'; que: QueTirada; cd?: number; a: string[]; oculta?: boolean; grupo?: boolean; motivo?: string;
+    /** Es la salvación de concentración en ese conjuro (A5.7, «pedir confirmación»): si la falla, el conjuro acaba. */
+    concentracion?: string;
     respuestas?: Record<string, { tirada: Tirada; total: number }>;
   }
   /** Daño o curación aplicados desde el registro (aplicar.ts), o propuestos por un jugador al DM. */

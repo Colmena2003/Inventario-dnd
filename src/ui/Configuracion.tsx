@@ -16,7 +16,7 @@ import { useCerrarFuera } from './Menu';
 import type { Novedad, TipoCambio } from './novedades';
 import { Icono, Moneda, MONEDAS } from './piezas';
 import { VentanaAtajos } from './Atajos';
-import { AUTOMATISMOS, automatico } from '../domain/automatismos';
+import { AUTOMATISMOS, modoAutomatismo, type ModoAutomatismo } from '../domain/automatismos';
 
 const CLAVE = 'cofre:tema';
 const CLAVE_VISTO = 'cofre:novedades-vistas';
@@ -209,7 +209,7 @@ function ReglasPartida() {
   );
 }
 
-/** Lo que la app hace sola (automatismos.ts): cada cosa se puede apagar por separado. */
+/** Lo que la app hace sola (automatismos.ts): cada cosa, automática, pidiendo confirmación (si se puede) o apagada. */
 function Automatismos({ esDm }: { esDm: boolean }) {
   const { estado, cambiarAutomatismo } = useCofre();
   if (!usa(estado, 'automatizacion')) return null;
@@ -217,12 +217,19 @@ function Automatismos({ esDm }: { esDm: boolean }) {
     <div className="automatismos">
       <span className="k">Lo que hace la app sola</span>
       {AUTOMATISMOS.map((a) => {
-        const on = automatico(estado, a.id);
+        const modo = modoAutomatismo(estado, a.id);
+        const modos: { id: ModoAutomatismo; texto: string }[] = [
+          { id: 'auto', texto: 'Sola' }, ...(a.confirmar ? [{ id: 'confirmar' as const, texto: 'Preguntando' }] : []), { id: 'apagado', texto: 'Nada' },
+        ];
         return (
-          <label key={a.id} className={`automatismo ${on ? 'on' : ''}`}>
-            <input type="checkbox" checked={on} disabled={!esDm} onChange={(e) => cambiarAutomatismo(a.id, e.target.checked)} />
-            <span><b>{a.nombre}</b><small>{a.texto}</small></span>
-          </label>
+          <div key={a.id} className={`automatismo ${modo}`}>
+            <span><b>{a.nombre}</b><small>{modo === 'confirmar' ? a.confirmar : a.texto}</small></span>
+            <span className="chips" role="radiogroup" aria-label={a.nombre}>
+              {modos.map((m) => (
+                <button key={m.id} type="button" role="radio" aria-checked={modo === m.id} disabled={!esDm} className={`chip ${modo === m.id ? 'on' : ''}`} onClick={() => { if (modo !== m.id) cambiarAutomatismo(a.id, m.id); }}>{m.texto}</button>
+              ))}
+            </span>
+          </div>
         );
       })}
     </div>

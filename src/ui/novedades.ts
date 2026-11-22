@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22s',
+    titulo: 'Reglas automáticas que preguntan',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En Ajustes › Reglas de la partida, cada cosa que hace la app sola tiene tres posiciones: «Sola», «Preguntando» (donde se puede) o «Nada».' },
+      { tipo: 'nuevo', texto: 'Concentración preguntando: al recibir daño, el jugador ve en el registro su salvación de CON con la CD y la tira él. Si la falla, el conjuro acaba solo.' },
+      { tipo: 'nuevo', texto: 'Gasto de la acción preguntando: al usar un rasgo o lanzar un conjuro en combate, una casilla «Gasta su acción» deja decir que no.' },
+    ],
+  },
+  {
     id: '2026-11-22r',
     titulo: 'Biblioteca de recursos',
     cambios: [

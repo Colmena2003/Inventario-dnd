@@ -16,7 +16,8 @@ import { Capa } from './Capa';
 import { useChat } from './chatCtx';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
-import { CosteConIcono } from './IconoAccion';
+import { CosteConIcono, PreguntaGasto } from './IconoAccion';
+import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono, iniciales } from './piezas';
 
 const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : 'e'}${o.nivel}`;
@@ -48,6 +49,7 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const vista = vistaLanzamiento(estado, p, hechizo, nivel, elegido);
   const { tipo: tipoObjetivo, excluyeLanzador } = vista.objetivos;
   const [marcados, setMarcados] = useState<string[]>([]);
+  const [gastaSi, setGastaSi] = useState(true);
   // Lo normal es lanzarlo sobre uno mismo: sale marcado si se puede
   useEffect(() => { if (tipoObjetivo === 'aliado' && !excluyeLanzador) setMarcados((m) => (m.length ? m : [p.id])); }, [tipoObjetivo, excluyeLanzador, p.id]);
 
@@ -64,8 +66,9 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const eleccion = { lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, objetivos: elegibles ? marcados : [], elegido };
   const motivo = motivoNoLanzar(estado, eleccion);
 
+  const gasto = gastoAPreguntar(estado, p.id, hechizo.id);
   const lanzar = () => {
-    const r = lanzarHechizo(eleccion);
+    const r = lanzarHechizo(eleccion, gasto && !gastaSi ? { sinGasto: true } : {});
     if (!r.ok) { avisar(r.motivo, true); return; }
     if (!chat.abierto) chat.abrir('registro');
     avisar(r.texto);
@@ -155,6 +158,7 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
         <footer className="ed-pie">
           {motivo && <span className="lz-falta" role="status">{motivo}</span>}
           <span style={{ flex: 1 }} />
+          {gasto && <PreguntaGasto recurso={gasto} si={gastaSi} onCambiar={setGastaSi} />}
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
           <button type="button" className="btn pri" disabled={!!motivo} onClick={lanzar}><Icono d={UI.rayo} size={15} />Lanzar</button>
         </footer>

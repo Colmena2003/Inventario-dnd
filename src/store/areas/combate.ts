@@ -21,7 +21,7 @@ import { nuevoId, primerNombre } from '../../domain/reglas';
 import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Personaje, PlantillaEfecto } from '../../domain/tipos';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { previa, type PeticionAplicacion } from '../../domain/aplicar';
-import { automatico } from '../../domain/automatismos';
+import { modoAutomatismo } from '../../domain/automatismos';
 import { prepararRespuesta, type DatosPedida } from '../../domain/pedidas';
 import type { Recurso } from '../../domain/economia';
 import { reaccionesDe } from '../../domain/reacciones';
@@ -51,11 +51,11 @@ export interface AreaCombate {
    */
   descansar: (ids: string[], tipo: Descanso, gastos?: Record<string, GastoDados>) => ResultadoDescanso;
   /** Lanza un conjuro: gasta el espacio, tira los dados y aplica lo que hace. `tras` acaba cuando se ha tirado todo. */
-  lanzarHechizo: (eleccion: EleccionLanzamiento) => { ok: true; texto: string; tras: Promise<void> } | Fallo;
+  lanzarHechizo: (eleccion: EleccionLanzamiento, opciones?: { sinGasto?: boolean }) => { ok: true; texto: string; tras: Promise<void> } | Fallo;
   /** Tira el daño pendiente de la tarjeta de un conjuro; se anota dentro de ella. */
   tirarDanoConjuro: (entradaId: string, personajeId: string | undefined, d: DanoPendiente) => Promise<void>;
   /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
-  usarRasgo: (eleccion: EleccionRasgo) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
+  usarRasgo: (eleccion: EleccionRasgo, opciones?: { sinGasto?: boolean }) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
   tirarSalvacionMuerte: (personajeId: string) => Promise<string | null>;
   marcarSalvacionesMuerte: (personajeId: string, cambio: { exitos?: number; fallos?: number }) => void;
@@ -134,6 +134,20 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
         .then(() => { if (falla) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });
     };
+    /**
+     * Tras un daño a quien se concentra: la tira la app o, con «pedir confirmación» (A5.7), se le pide en el registro
+     * para que la tire su jugador (si quien aplica el daño no puede pedirla, la tira la app como siempre).
+     */
+    const concentracionPorDano = (p: Personaje, conjuro: string, dano: number) => {
+      const modo = modoAutomatismo(estado, 'concentracion');
+      if (modo === 'apagado') return;
+      if (modo === 'confirmar') {
+        const datos: DatosPedida = { que: { tipo: 'salvacion', car: 'con' }, cd: cdConcentracion(dano, edicionDe(estado)), a: [p.id], motivo: `Concentración en ${conjuro}`, concentracion: conjuro };
+        const cuerpo = { tipo: 'pedir-tirada' as const, entradaId: crypto.randomUUID(), datos };
+        if (!motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien }) && !b.hacer(cuerpo)) return;
+      }
+      salvarConcentracion(p, conjuro, dano);
+    };
 
     const pv = (personajeId: string, delta: number) => {
       const p = estado.personajes.find((x) => x.id === personajeId);
@@ -142,9 +156,9 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (b.hacer({ tipo: 'cambiar-pv', personajeId, delta }, { avisar: true })) return null;
       const r = cambiarPv(estado, personajeId, delta);
       // A 0 PV la concentración ya se ha perdido (reaccionarPv)
-      if (delta < 0 && r.despues > 0 && automatico(estado, 'concentracion')) {
+      if (delta < 0 && r.despues > 0) {
         const conjuro = concentracionDe(estado, personajeId);
-        if (conjuro) salvarConcentracion(p, conjuro, -delta);
+        if (conjuro) concentracionPorDano(p, conjuro, -delta);
       }
       return { antes: r.antes, despues: r.despues, tempAntes: r.tempAntes, temp: r.temp };
     };
@@ -182,7 +196,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       return { ...resumen, tras };
     };
 
-    const usarRasgo = (el: EleccionRasgo) => {
+    const usarRasgo = (el: EleccionRasgo, op: { sinGasto?: boolean } = {}) => {
+      const sinGasto = op.sinGasto ? { sinGasto: true as const } : {};
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: el.personajeId });
       if (sin) return { ok: false as const, motivo: sin };
       const p = estado.personajes.find((x) => x.id === el.personajeId);
@@ -192,12 +207,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const { plan } = r;
       const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta });
       if (!plan.tirada) {
-        const m = b.hacer({ tipo: 'usar-rasgo', plan, entrada });
+        const m = b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto });
         return m ? { ok: false as const, motivo: m } : { ok: true as const, texto: plan.texto };
       }
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
       lanzarDados(plan.tirada);
-      const tras = esperarTirada(plan.tirada.id).then(() => { b.hacer({ tipo: 'usar-rasgo', plan, entrada }, { avisar: true }); });
+      const tras = esperarTirada(plan.tirada.id).then(() => { b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true }); });
       return { ok: true as const, texto: plan.texto, tras };
     };
 
@@ -214,7 +229,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       b.hacer({ tipo: 'marcar-muerte', personajeId, cambio }, { avisar: true });
     };
 
-    const lanzarHechizo = (el: EleccionLanzamiento) => {
+    const lanzarHechizo = (el: EleccionLanzamiento, op: { sinGasto?: boolean } = {}) => {
       // Basta con poder manejar a quien lanza: el conjuro sí cambia a sus objetivos, aunque sean de otro jugador
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: el.lanzadorId });
       if (sin) return { ok: false as const, motivo: sin };
@@ -224,7 +239,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const p = estado.personajes.find((x) => x.id === plan.lanzadorId)!;
       const autor = primerNombre(p.nombre);
       const entrada = plan.tarjeta ? crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }) : undefined;
-      const aplicar = () => { b.hacer({ tipo: 'lanzar-hechizo', plan, ...(entrada ? { entrada } : {}) }, { avisar: true }); };
+      const aplicar = () => { b.hacer({ tipo: 'lanzar-hechizo', plan, ...(entrada ? { entrada } : {}), ...(op.sinGasto ? { sinGasto: true as const } : {}) }, { avisar: true }); };
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
       plan.dados.forEach(lanzarDados);
       const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
@@ -276,12 +291,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     };
     /** Tras aplicar daño a personajes que se concentran y siguen en pie, su salvación de concentración (como siempre). */
     const concentracionTras = (p: PeticionAplicacion) => {
-      if (p.cura || !automatico(estado, 'concentracion')) return;
+      if (p.cura) return;
       for (const o of p.objetivos) {
         const pj = estado.personajes.find((x) => x.id === o.id);
         const conjuro = pj && concentracionDe(estado, pj.id);
         const dano = pj ? previa(estado, pj.id, o.cantidad, p)?.hecho ?? 0 : 0;
-        if (pj && conjuro && dano > 0 && pj.pvActual - Math.max(0, dano - (pj.pvTemporales ?? 0)) > 0) salvarConcentracion(pj, conjuro, dano);
+        if (pj && conjuro && dano > 0 && pj.pvActual - Math.max(0, dano - (pj.pvTemporales ?? 0)) > 0) concentracionPorDano(pj, conjuro, dano);
       }
     };
     const aplicarTirada = (p: PeticionAplicacion) => {
@@ -311,7 +326,10 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (m) { avisarPermiso(m); return m; }
       lanzarDados(tirada);
       await esperarTirada(tirada.id);
-      return b.hacer(cuerpo, { avisar: true });
+      const r = b.hacer(cuerpo, { avisar: true });
+      // La de concentración (A5.7), fallada: el conjuro acaba, como cuando la tira la app
+      if (!r && x.concentracion && x.cd !== undefined && total(tirada) < x.cd) b.hacer({ tipo: 'terminar-concentracion', personajeId }, { avisar: true });
+      return r;
     };
 
     const tirarSalvacionCondicion = async (actorId: string, clave: string) => {
