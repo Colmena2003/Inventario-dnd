@@ -444,7 +444,14 @@ en español del alcance o de la descripción en inglés de 5etools. Probado cont
 entienden y 266 traen área (trinquete). Se enseña en la ficha del conjuro del compendio. Los monstruos también:
 `leerAccion` saca el alcance cuerpo a cuerpo y a distancia («reach 5 ft.», «range 80/320 ft.»), que se ve en su bloque.
 Falta: los rasgos de los personajes y guardarlo en el compendio al importar.
-Siguiente: A4.2 (biblioteca de recursos) o A2.9 (reacciones como datos).
+A2.9 en parte (2026-11-22): `domain/reacciones.ts` (`REACCIONES`, `reaccionesDe`, `usarReaccion`; acción `usar-reaccion`,
+del propio jugador). Se reconocen por el nombre del rasgo o del conjuro (español o inglés): Escudo, Esquiva asombrosa,
+Desviar proyectiles (desencadenante: te atacan) y Represión infernal, Absorber elementos (te dañan). La tarjeta del
+ataque y la de la aplicación ofrecen las que el personaje puede usar (con su reacción libre y espacio, si es conjuro).
+Usarla gasta la reacción y el espacio, y Escudo pone +5 a la CA hasta el inicio de su próximo turno (la tarjeta del
+ataque lo recalcula). Lo demás queda escrito en el registro para aplicarlo a mano. Falta: el ataque de oportunidad
+(necesita el tablero), Contrahechizo (desencadenante: alguien lanza un conjuro) y las reacciones de las criaturas.
+Siguiente: A4.2 (biblioteca de recursos).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

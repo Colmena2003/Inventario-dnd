@@ -33,6 +33,7 @@ import { Icono, iniciales } from './piezas';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
 import { contraCa } from '../domain/objetivos';
+import { Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
@@ -213,6 +214,7 @@ function FilaImpacto({ l, resol, puedo }: { l: LineaChat; resol: Resolucion; pue
   return (
     <>
       {lineaContra}
+      {contra.length > 0 && <Reacciones ids={contra.map((c) => c.id)} disparo="te-atacan" />}
       <div className="tj-impacto">
         <span>¿Impacta?</span>
         {puedo ? (

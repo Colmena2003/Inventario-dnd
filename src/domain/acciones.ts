@@ -48,6 +48,7 @@ import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } fr
 import { borrarDocumento, guardarDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
 import { cambiarAutomatismo, type IdAutomatismo } from './automatismos';
+import { usarReaccion } from './reacciones';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
@@ -151,6 +152,8 @@ export type CuerpoAccion =
   | { tipo: 'borrar-documento'; documentoId: string }
   // ── Economía de acción (economia.ts) ──
   | { tipo: 'gastar'; actorId: string; recurso: Recurso; gastado: boolean }
+  // Una reacción del catálogo (reacciones.ts): la gasta, con su espacio y su efecto, y lo anota
+  | { tipo: 'usar-reaccion'; personajeId: string; habilidadId: string; entrada: EntradaRegistro; efectoId: string }
   | { tipo: 'moverse'; actorId: string; pies: number }
   // PX al acabar el encuentro (dificultad.ts): cuántos a cada uno
   | { tipo: 'repartir-px'; porPersonaje: Record<string, number> }
@@ -322,6 +325,8 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.puestos.map((p) => pj(p.id)).find(Boolean) ?? null;
     case 'terminar-turno':
       return esDm(rol) ? null : pj(a.actorId);
+    case 'usar-reaccion':
+      return pj(a.personajeId);
     case 'gastar': case 'moverse':
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
       return pj(a.actorId);
@@ -608,6 +613,7 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'borrar-documento': return borrarDocumento(e, a.documentoId);
     case 'gastar': return gastar(e, a.actorId, a.recurso, a.gastado);
+    case 'usar-reaccion': return usarReaccion(e, a.personajeId, a.habilidadId, a.entrada, a.efectoId);
     case 'moverse': return moverse(e, a.actorId, a.pies);
     case 'repartir-px': {
       const v = Object.entries(a.porPersonaje);

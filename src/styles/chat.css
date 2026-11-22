@@ -342,3 +342,6 @@
 .ped-dano input { width: 64px; padding: 0 6px; font: 700 15px 'Alegreya', Georgia, serif; }
 .ped-dano select { padding: 0 4px; max-width: 130px; }
 .chat-cargando { margin: 20px; text-align: center; font: 15px var(--f-datos); color: var(--texto-2); }
+.tj-reacciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.tj-reaccion { display: inline-flex; align-items: center; gap: 5px; border-color: rgba(143, 183, 224, .6); background: rgba(143, 183, 224, .12); }
+.tj-reaccion:hover { background: rgba(143, 183, 224, .26); }

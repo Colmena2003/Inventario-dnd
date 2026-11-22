@@ -24,6 +24,7 @@ import { previa, type PeticionAplicacion } from '../../domain/aplicar';
 import { automatico } from '../../domain/automatismos';
 import { prepararRespuesta, type DatosPedida } from '../../domain/pedidas';
 import type { Recurso } from '../../domain/economia';
+import { reaccionesDe } from '../../domain/reacciones';
 import { concentracionDe, pasarTiempo } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
@@ -93,6 +94,8 @@ export interface AreaCombate {
   /** Economía de acción (economia.ts): marca un recurso como gastado o no, y los pies movidos en el turno. */
   gastarRecurso: (actorId: string, recurso: Recurso, gastado: boolean) => string | null;
   moverseActor: (actorId: string, pies: number) => string | null;
+  /** Usa una reacción del catálogo (reacciones.ts) de ese personaje: la gasta, con su espacio y su efecto, y lo anota. */
+  usarReaccion: (personajeId: string, habilidadId: string) => string | null;
   /** El DM suma PX a los personajes (dificultad.ts). */
   repartirPx: (porPersonaje: Record<string, number>) => string | null;
   // ── Iniciativa y turnos (iniciativa.ts; A3.2 y A3.3) ──
@@ -338,6 +341,14 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const usarLegendaria = (instanciaId: string, delta: 1 | -1) => b.hacer({ tipo: 'legendaria', instanciaId, delta }, { avisar: true });
     const gastarRecurso = (actorId: string, recurso: Recurso, gastado: boolean) => b.hacer({ tipo: 'gastar', actorId, recurso, gastado }, { avisar: true });
     const moverseActor = (actorId: string, pies: number) => b.hacer({ tipo: 'moverse', actorId, pies }, { avisar: true });
+    const usarReaccion = (personajeId: string, habilidadId: string) => {
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      const r = reaccionesDe(estado, personajeId, 'te-atacan').concat(reaccionesDe(estado, personajeId, 'te-danan')).find((x) => x.habilidad.id === habilidadId);
+      if (!p || !r) return 'Esa reacción ya no se puede usar';
+      // Como un «/me» en el registro: «usa Escudo como reacción: +5 a la CA…»
+      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto: `usa ${r.habilidad.nombre} como reacción: ${r.def.texto}` });
+      return b.hacer({ tipo: 'usar-reaccion', personajeId, habilidadId, entrada, efectoId: nuevoId('ef') }, { avisar: true });
+    };
     const repartirPx = (porPersonaje: Record<string, number>) => b.hacer({ tipo: 'repartir-px', porPersonaje }, { avisar: true });
 
     const tirarIniciativa = async (ids: string[], o: { sorprendidos?: string[]; agrupar?: boolean } = {}) => {
@@ -363,7 +374,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
     return {
-      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, gastarRecurso, moverseActor, tirarSalvacionCondicion, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, gastarRecurso, moverseActor, tirarSalvacionCondicion, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,

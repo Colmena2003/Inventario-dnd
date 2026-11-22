@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22q',
+    titulo: 'Reacciones desde el registro',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Cuando atacan o dañan a tu personaje y tiene a mano Escudo, Esquiva asombrosa, Desviar proyectiles, Represión infernal o Absorber elementos, en la tarjeta del registro sale un botón para usarla.' },
+      { tipo: 'nuevo', texto: 'Al pulsarlo gasta tu reacción (y el espacio de conjuro, si lo es) y lo cuenta en el registro. Escudo, además, suma +5 a la CA hasta el inicio de tu próximo turno, y la tarjeta del ataque lo tiene en cuenta.' },
+    ],
+  },
+  {
     id: '2026-11-22p',
     titulo: 'Áreas de los conjuros',
     cambios: [

@@ -229,7 +229,7 @@ análisis:
      - **A2.3**, bestiario estructurado de 5etools: es grande y pasa por `automatizar-reglas`;
      - 🟡 **A2.7**, alcances y áreas con número: los conjuros (`domain/alcances.ts`);
      - 🟡 **A2.8**, objetivos: el objetivo marcado y el ataque contra su CA (`store/objetivo.ts`, `domain/objetivos.ts`);
-     - **A2.9**, reacciones;
+     - 🟡 **A2.9**, reacciones: las más comunes, de un clic desde el registro (`domain/reacciones.ts`, `ui/Reacciones.tsx`);
      - **A2.12**, dar prioridad a los huecos que afectan al combate.
 4. Combate sin tablero:
    - ✅ **A3.1**, herramienta y pestaña Combate (`ui/Combate.tsx`, `styles/encuentro.css`). Operaciones del store:
@@ -255,14 +255,13 @@ análisis:
 ### Cómo seguir (propuesta, no decidido)
 
 - **Lo que queda de A3.4.** Daño continuo, regeneración y acciones legendarias necesitan saber qué criaturas los
-  tienen, así que esperan al bestiario estructurado (A2.3). Las reacciones esperan a la economía de acción (A2.6). El
+  tienen, así que esperan al bestiario estructurado (A2.3). Las reacciones ya están (A2.9). El
   sitio donde engancharlos ya existe: `alCambiarTurno` en `domain/turnos.ts`. Lo que se tire (la regeneración no, el
   daño continuo sí) va como las salvaciones: se pide en la pantalla (`pendientesTurno`) y se manda ya tirado.
 - **Limitación conocida.** Con tablas, el jugador no recibe las criaturas escondidas. Si es él quien termina su turno,
   lo que acaba en una escondida no se toca. Una forma de arreglarlo: que el navegador del DM, al ver un cambio de turno
   hecho por un jugador, mande una acción que haga lo mismo solo con las escondidas.
-- Lo siguiente según el §5 del análisis: **A2.7** (alcances y áreas con número), **A2.9** (reacciones como datos) y
-  **A4.1–A4.2** (diario y recursos). Mejora posible de A3.6: desde una salvación
+- Lo siguiente según el §5 del análisis: **A4.2** (biblioteca de recursos), y lo que falta de A2.7 y A2.9. Mejora posible de A3.6: desde una salvación
   pedida, aplicar el daño (A3.5) a quien falla y la mitad a quien la supera con un clic.
 
 ## 8. Pendientes que son de la dueña (no los hagas tú)
