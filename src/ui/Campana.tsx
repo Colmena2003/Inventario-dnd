@@ -13,6 +13,19 @@ import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { reducirImagen } from './interaccion';
 import { Esquinas, Icono } from './piezas';
+import { exportarCampana, nombreArchivo } from '../domain/copia';
+
+/** Descarga un texto como archivo, desde el propio navegador. */
+export function descargarTexto(nombre: string, texto: string) {
+  const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
 
 /** Lado mayor de la portada: se ve grande en la pantalla de inicio. */
 export const LADO_PORTADA = 1600;
@@ -141,6 +154,14 @@ export function DialogoDatosCampana({ onCerrar, inicial = 'datos' }: { onCerrar:
           <p>Solo el DM cambia los datos de la campaña. Los ves en la pantalla de inicio al pasar el ratón por su portada.</p>
         )}
         {error && <span className="ed-error" role="alert">{error}</span>}
+        {esDm && pestana === 'datos' && (
+          <p className="camp-copia">
+            <button type="button" className="pbtn" onClick={() => descargarTexto(nombreArchivo(estado), exportarCampana(estado))}>
+              <Icono d={UI.cofre} />Descargar una copia
+            </button>
+            <span>Un archivo con toda la campaña, para guardarlo o abrirlo como campaña nueva desde la pantalla de inicio. Las imágenes van como enlaces.</span>
+          </p>
+        )}
         <div className="acciones">
           <button type="button" className="btn sec" onClick={onCerrar}>{esDm ? 'Cancelar' : 'Cerrar'}</button>
           {esDm && <button type="button" className="btn pri" onClick={guardar}>Guardar</button>}

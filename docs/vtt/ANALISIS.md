@@ -400,6 +400,11 @@ y `domain/objetivos.ts` (`contraCa`: el total contra la CA, con el 20 y el 1 nat
 va y sugiere el resultado (la CA de una criatura solo la ve el DM); quien ataca o el DM lo confirma, como antes. El
 diálogo de aplicar (A3.5) empieza con el objetivo del ataque o con el marcado. Falta: varios objetivos a la vez (un
 conjuro de área), la salvación de cada objetivo de un conjuro (hoy, con A3.6) y el tablero (señalar en el mapa).
+A4.7 hecho (2026-11-22): `domain/copia.ts` (`exportarCampana`, `leerCopia`, `nombreArchivo`) y `importarCampana` en
+`store/sesion.ts`. La copia es un JSON con `{ formato: 'cofre-campana', version, exportada, estado }`; importar crea
+siempre una campaña nueva («… (copia)», sin el combate en marcha) y entra como DM. Las imágenes van como enlaces.
+Limitación: con tablas, la copia del DM no lleva lo de dentro de las bolsas privadas de los jugadores (no le llega).
+Útil antes de la fase 3 de A1.5: descargar una copia de cada campaña real antes de pasarla a tablas.
 Siguiente: A4.1 (diario y documentos) o A2.7 (alcances y áreas con número).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor

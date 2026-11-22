@@ -85,6 +85,8 @@ export interface Sincronizacion {
   abrir: (c: CampanaActiva) => Promise<string | null>;
   /** Crea una campaña (cualquiera puede) y entra como DM; `portada` es la imagen reducida (data URL). Devuelve el motivo si no se puede. */
   crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, herramientas: SeleccionHerramientas) => Promise<string | null>;
+  /** Crea una campaña nueva con el estado de una copia (copia.ts) y entra como DM. Devuelve el motivo si no se ha podido. */
+  importarCampana: (estado: Estado) => Promise<string | null>;
   /** Código de la campaña compartida que se acaba de crear: se enseña para invitar al resto nada más entrar. */
   recienCreada: string | null;
   yaInvitados: () => void;
@@ -339,6 +341,27 @@ export function useSesion(): Sesion {
     }
   }, [emitir, activar]);
 
+  const importarCampana = useCallback(async (estado: Estado): Promise<string | null> => {
+    const nueva = migrarGuardado(estado);
+    try {
+      if (!supabaseDisponible) {
+        const id = crearLocal(nueva);
+        guardarRol(id, { tipo: 'dm' });
+        activar({ id, local: true }, migrarGuardado(leerLocal(id)!), null);
+        return null;
+      }
+      setConexion('conectando');
+      const s = await crearSala(nueva, emitir, migrarGuardado);
+      guardarRol(s.codigo, { tipo: 'dm' });
+      activar({ id: s.codigo, local: false }, nueva, s);
+      setRecienCreada(s.codigo);
+      return null;
+    } catch (err) {
+      setConexion(sala.current ? 'sincronizado' : 'local');
+      return `No se pudo importar la campaña: ${(err as Error).message}`;
+    }
+  }, [emitir, activar]);
+
   /** Sube la campaña de este navegador como compartida: a partir de ahí tiene código y la ven todos. */
   const compartir = useCallback(async () => {
     if (!activa?.local) return;
@@ -495,9 +518,9 @@ export function useSesion(): Sesion {
   }, []);
 
   const sync = useMemo<Sincronizacion>(
-    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, motivoDescarte, porEnviar, abrir, crearCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir, cuentas, miembros, nombrarDm: nombrar,
+    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, motivoDescarte, porEnviar, abrir, crearCampana, importarCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir, cuentas, miembros, nombrarDm: nombrar,
       propiedad, pedirPersonaje: pedirPj, responderSolicitud, asignarPersonaje: asignarPj, presentes, yoPresente, efimero, escucharEfimero }),
-    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, motivoDescarte, porEnviar, abrir, crearCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir, cuentas, miembros, nombrar,
+    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, motivoDescarte, porEnviar, abrir, crearCampana, importarCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir, cuentas, miembros, nombrar,
       propiedad, pedirPj, responderSolicitud, asignarPj, presentes, yoPresente, efimero, escucharEfimero],
   );
 

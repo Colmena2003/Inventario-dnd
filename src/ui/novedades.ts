@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22g',
+    titulo: 'Copias de la campaña',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El DM puede descargar una copia de la campaña entera (Ajustes › Datos de la campaña › «Descargar una copia»). Es un archivo para guardarlo como copia de seguridad.' },
+      { tipo: 'nuevo', texto: 'En la pantalla de inicio, bajo «Nueva campaña», «o abrir una copia» crea una campaña nueva con lo que haya en ese archivo y entras como DM. Nunca pisa una campaña que ya exista.' },
+    ],
+  },
+  {
     id: '2026-11-22f',
     titulo: 'Apuntar a un objetivo',
     cambios: [

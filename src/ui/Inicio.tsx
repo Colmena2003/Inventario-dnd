@@ -4,13 +4,14 @@
 // la del enlace de invitación). Desde aquí cualquiera crea una campaña, se entra con un código, se quita una
 // de la lista o se borra (solo su DM).
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   diasParaSesion, edicionDeResumen, haceCuanto, nivelMedio, type DatosCampana, type ResumenCampana,
 } from '../domain/campanas';
 import { EDICION_DEFECTO, nombreEdicion, type Edicion } from '../domain/ediciones';
 import { cuantasActivas, cuantasDisponibles, herramientasDe, HERRAMIENTAS_DEFECTO, type SeleccionHerramientas } from '../domain/herramientas';
 import { nivelTotal } from '../domain/reglas';
+import { leerCopia } from '../domain/copia';
 import type { Personaje } from '../domain/tipos';
 import { esDmEn, listarCampanas } from '../store/campanas';
 import { useCofre } from '../store/cofre';
@@ -104,6 +105,17 @@ function Campanas() {
   const [creando, setCreando] = useState(false);
   const [borrando, setBorrando] = useState<ResumenCampana | null>(null);
   const [codigo, setCodigo] = useState('');
+  const fichero = useRef<HTMLInputElement>(null);
+  // Abre una copia (copia.ts) como campaña nueva: nunca pisa una que ya exista
+  const importar = async (f: File | undefined) => {
+    if (!f) return;
+    const r = leerCopia(await f.text());
+    if (!r.ok) { setError(r.motivo); return; }
+    setAbriendo('importando');
+    const m = await sync.importarCampana(r.estado);
+    setAbriendo(null);
+    if (m) setError(m);
+  };
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -193,6 +205,10 @@ function Campanas() {
                   <b>Nueva campaña</b>
                   <small>Entrarás como DM{sync.disponible ? ' y tendrás un código para invitar' : ''}</small>
                 </button>
+                <button type="button" className="camp-importar" onClick={() => fichero.current?.click()} disabled={!!abriendo}>
+                  {abriendo === 'importando' ? 'Importando…' : 'o abrir una copia (.json)'}
+                </button>
+                <input ref={fichero} type="file" accept="application/json,.json" hidden onChange={(e) => { void importar(e.target.files?.[0]); e.target.value = ''; }} />
               </li>
             </ul>
           )}
