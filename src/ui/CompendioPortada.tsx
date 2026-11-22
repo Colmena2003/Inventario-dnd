@@ -2,7 +2,7 @@
 // aquí: se entra en un apartado y allí se filtra.
 
 import { useDeferredValue, useMemo, useState } from 'react';
-import { buscarEnTodo, CATEGORIAS_COMPENDIO, type CategoriaCompendio, type EntradaCompendio } from '../domain/compendio';
+import { buscarEnTodo, CATEGORIAS_PORTADA, enPortada, type CategoriaCompendio, type EntradaCompendio } from '../domain/compendio';
 import { EtiquetaEdicion } from './Edicion';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
@@ -31,7 +31,9 @@ export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
 }) {
   const [texto, setTexto] = useState('');
   const q = useDeferredValue(texto);
-  const resultados = useMemo(() => buscarEnTodo(lista ?? [], q), [lista, q]);
+  // Sin las opciones de clase: se buscan dentro de su clase
+  const resultados = useMemo(() => buscarEnTodo((lista ?? []).filter(enPortada), q), [lista, q]);
+  const fijadasVisibles = fijadas.filter(enPortada);
   const cuentas = useMemo(() => {
     const r = new Map<CategoriaCompendio, { total: number; '2014': number; '2024': number }>();
     for (const x of lista ?? []) {
@@ -76,7 +78,7 @@ export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
         <div className="bib-vacia"><h2>No se pudo cargar</h2><p>Comprueba la conexión y vuelve a abrir esta pestaña.</p></div>
       ) : (
         <nav className="cp-cartas" aria-label="Apartados del compendio">
-          {CATEGORIAS_COMPENDIO.map((c) => {
+          {CATEGORIAS_PORTADA.map((c) => {
             const n = cuentas.get(c.id);
             return (
               <button key={c.id} type="button" className="cp-carta" onClick={() => onAbrir(c.id)}>
@@ -94,10 +96,10 @@ export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
       )}
 
       <section className="cp-fijados" aria-label="Fijados">
-        <h2><Icono d={UI.chincheta} size={18} />Fijados{fijadas.length > 0 && <small>{fijadas.length}</small>}</h2>
-        {fijadas.length ? (
+        <h2><Icono d={UI.chincheta} size={18} />Fijados{fijadasVisibles.length > 0 && <small>{fijadasVisibles.length}</small>}</h2>
+        {fijadasVisibles.length ? (
           <ul>
-            {fijadas.map((x) => (
+            {fijadasVisibles.map((x) => (
               <li key={x.id}>
                 <button type="button" className="cp-fijado" onClick={() => onElegir(x)}>
                   <span className="comp-ic"><Dibujo x={x} /></span>

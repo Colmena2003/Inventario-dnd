@@ -23,6 +23,14 @@ export const CATEGORIAS_COMPENDIO: { id: CategoriaCompendio; texto: string }[] =
   { id: 'objeto', texto: 'Objetos' }, { id: 'trasfondo', texto: 'Trasfondos' }, { id: 'opcion', texto: 'Opciones de clase' }, { id: 'condicion', texto: 'Condiciones' },
 ];
 
+/**
+ * Los apartados con carta propia en la portada. Las opciones de clase (invocaciones, metamagia, maniobras…) no van
+ * sueltas: se ven dentro de su clase, en el nivel en que se eligen (CompendioClases.tsx). Siguen en los datos porque
+ * el creador y la subida de nivel las usan.
+ */
+export const CATEGORIAS_PORTADA = CATEGORIAS_COMPENDIO.filter((c) => c.id !== 'opcion');
+export const enPortada = (x: { categoria: CategoriaCompendio }) => x.categoria !== 'opcion';
+
 /** Lo que es un objeto del compendio, para filtrarlo: lo que se empuña, lo que se viste y todo lo demás. */
 export type ClaseObjeto = 'arma' | 'armadura' | 'equipo' | 'oficio' | 'pocion';
 export const NOMBRE_CLASE_OBJETO: Record<ClaseObjeto, string> = { arma: 'Armas', armadura: 'Armaduras', equipo: 'Equipo', oficio: 'Kits de oficio', pocion: 'Pociones' };
