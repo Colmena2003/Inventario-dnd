@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22j',
+    titulo: 'Daño desde una salvación pedida',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Cuando el DM pide una salvación con CD, en la misma tarjeta del registro puede escribir el daño y su tipo: se aplica entero a quien la ha fallado y la mitad (o nada) a quien la ha superado, con las resistencias de cada uno.' },
+    ],
+  },
+  {
     id: '2026-11-22i',
     titulo: 'Tablas aleatorias',
     cambios: [

@@ -89,6 +89,21 @@ export function resultadoPedida(x: Pedida): { supera: Record<string, boolean | n
   return { supera, faltan, grupo };
 }
 
+/**
+ * El daño de una salvación pedida (un aliento, una trampa): entero a quien la falla y la mitad (o nada) a quien la
+ * supera. Solo a los que ya han tirado; sin CD no se sabe quién la supera.
+ */
+export function danoPorSalvacion(x: Pedida, dano: number, alSuperar: 'mitad' | 'nada'): { id: string; cantidad: number }[] {
+  if (x.cd === undefined) return [];
+  const r = resultadoPedida(x);
+  return x.a.flatMap((id) => {
+    const s = r.supera[id];
+    if (s === null || s === undefined) return [];
+    const cantidad = s ? (alSuperar === 'mitad' ? Math.floor(dano / 2) : 0) : dano;
+    return cantidad > 0 ? [{ id, cantidad }] : [];
+  });
+}
+
 /** Lo que le toca tirar a ese personaje y aún no ha tirado (para avisarle). */
 export const pendientesDe = (e: Estado, personajeId: string) =>
   (e.registro ?? []).filter((y): y is Pedida => y.tipo === 'pedida' && !y.oculta && y.a.includes(personajeId) && !y.respuestas?.[personajeId]);

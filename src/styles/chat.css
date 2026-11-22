@@ -337,3 +337,7 @@
 .tj-contra em.si { color: #9cc95e; }
 .tj-contra em.no { color: #f08a84; }
 .tj-impacto button.sugerido { box-shadow: 0 0 0 2px currentColor, 0 0 12px currentColor; }
+.ped-dano { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid var(--t-2b241b); }
+.ped-dano input, .ped-dano select { height: 28px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0b0907); color: var(--texto); outline: none; font: 13px var(--f-datos); }
+.ped-dano input { width: 64px; padding: 0 6px; font: 700 15px 'Alegreya', Georgia, serif; }
+.ped-dano select { padding: 0 4px; max-width: 130px; }

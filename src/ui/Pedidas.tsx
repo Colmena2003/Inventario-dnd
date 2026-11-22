@@ -6,7 +6,8 @@
 import { useState } from 'react';
 import { ABREV_CAR, HABILIDADES } from '../domain/catalogo';
 import { QUIEN_DM } from '../domain/dados';
-import { resultadoPedida, textoQue, type Pedida } from '../domain/pedidas';
+import { danoPorSalvacion, resultadoPedida, textoQue, type Pedida } from '../domain/pedidas';
+import { TIPOS_DANO } from './Combate';
 import { primerNombre } from '../domain/reglas';
 import type { Caracteristica, Habilidad, QueTirada } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -84,6 +85,34 @@ export function DialogoPedirTirada({ onCerrar }: { onCerrar: () => void }) {
   );
 }
 
+/** Para el DM: el daño de la salvación (un aliento, una trampa), entero a quien falla y la mitad o nada a quien la supera. */
+function DanoDeSalvacion({ l }: { l: Pedida }) {
+  const { aplicarTirada } = useCofre();
+  const avisar = useAvisar();
+  const [dano, setDano] = useState('');
+  const [tipo, setTipo] = useState('');
+  const [alSuperar, setAlSuperar] = useState<'mitad' | 'nada'>('mitad');
+  const n = Math.floor(Number(dano));
+  const objetivos = n > 0 ? danoPorSalvacion(l, n, alSuperar) : [];
+  const aplicar = () => {
+    if (!objetivos.length) return;
+    if (!aplicarTirada({ objetivos, ...(tipo ? { tipoDano: tipo } : {}) })) avisar(`Daño aplicado a ${objetivos.length} ${objetivos.length === 1 ? 'personaje' : 'personajes'}`);
+  };
+  return (
+    <div className="ped-dano">
+      <input type="number" min={1} placeholder="Daño" aria-label="Daño" value={dano} onChange={(e) => setDano(e.target.value)} />
+      <select aria-label="Tipo de daño" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+        {TIPOS_DANO.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+      </select>
+      <select aria-label="Si la supera" value={alSuperar} onChange={(e) => setAlSuperar(e.target.value as 'mitad' | 'nada')}>
+        <option value="mitad">mitad si la supera</option>
+        <option value="nada">nada si la supera</option>
+      </select>
+      <button type="button" className="apl-btn" disabled={!objetivos.length} onClick={aplicar}>Aplicar</button>
+    </div>
+  );
+}
+
 /** La petición en el registro, con una fila por personaje. */
 export function TarjetaPedida({ l }: { l: Pedida }) {
   const { estado, rol, responderTirada } = useCofre();
@@ -127,6 +156,7 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
         <button type="button" className="tj-boton sec" onClick={() => r.faltan.forEach(tirar)}>Tirar por los {r.faltan.length} que faltan</button>
       )}
       {esDm && r.grupo !== null && <p className={`ped-grupo ${r.grupo ? 'supera' : 'falla'}`}>El grupo {r.grupo ? 'la supera' : 'falla'}</p>}
+      {esDm && l.que.tipo === 'salvacion' && l.cd !== undefined && r.faltan.length < l.a.length && <DanoDeSalvacion l={l} />}
     </article>
   );
 }

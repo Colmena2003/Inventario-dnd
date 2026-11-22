@@ -84,3 +84,14 @@ describe('tiradas pedidas por el DM (A3.6)', () => {
     expect(() => hacer(e0, { tipo: 'pedir-tirada', entradaId: 'z', datos: { que: { tipo: 'prueba', car: 'fue' }, cd: 99, a: [pj1.id] } })).toThrow('CD');
   });
 });
+
+describe('aplicar el daño de una salvación pedida', () => {
+  it('entero a quien falla, la mitad (o nada) a quien la supera; los que no han tirado, nada', async () => {
+    const { danoPorSalvacion } = await import('./pedidas');
+    let e = hacer(e0, { tipo: 'pedir-tirada', entradaId: 'p1', datos: { que: { tipo: 'salvacion', car: 'des' }, cd: 15, a: [pj1.id, pj2.id, pj3.id] } });
+    e = responderCon(e, 'p1', pj1.id, 20);
+    e = responderCon(e, 'p1', pj2.id, 1);
+    expect(danoPorSalvacion(pedida(e, 'p1'), 21, 'mitad')).toEqual([{ id: pj1.id, cantidad: 10 }, { id: pj2.id, cantidad: 21 }]);
+    expect(danoPorSalvacion(pedida(e, 'p1'), 21, 'nada')).toEqual([{ id: pj2.id, cantidad: 21 }]);
+  });
+});
