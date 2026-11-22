@@ -394,7 +394,13 @@ su turno (`alCambiarTurno`) y se limpia al terminar el combate. En combate, `usa
 que dice el coste de la habilidad (`tipoAccion`). Es un recordatorio: no impide gastar dos veces. Atacar con un arma no
 gasta nada solo (Ataque adicional hace varios por acción): se marca a mano. Pantalla: «En este turno» en la columna de
 iniciativa y la reacción en cada fila.
-Siguiente: A2.8 (objetivos): que un ataque apunte a alguien y se compare con su CA.
+A2.8 hecho en parte (2026-11-22): `store/objetivo.ts` (el objetivo que marca cada navegador, como la diana de
+Roll20), `EntradaRegistro.objetivos` en las tiradas de ataque (`tirarYAnotar` lo añade a las de `claseDe` «ataque»)
+y `domain/objetivos.ts` (`contraCa`: el total contra la CA, con el 20 y el 1 naturales). La tarjeta dice contra quién
+va y sugiere el resultado (la CA de una criatura solo la ve el DM); quien ataca o el DM lo confirma, como antes. El
+diálogo de aplicar (A3.5) empieza con el objetivo del ataque o con el marcado. Falta: varios objetivos a la vez (un
+conjuro de área), la salvación de cada objetivo de un conjuro (hoy, con A3.6) y el tablero (señalar en el mapa).
+Siguiente: A4.1 (diario y documentos) o A2.7 (alcances y áreas con número).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

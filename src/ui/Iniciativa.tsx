@@ -15,6 +15,7 @@ import { ABREV_CAR } from '../domain/catalogo';
 import { avisosVisibles, pendientesTurno, type Pendiente } from '../domain/turnos';
 import { economiaDe, RECURSOS, velocidadDe } from '../domain/economia';
 import { IconoAccion } from './IconoAccion';
+import { alternarObjetivo, useObjetivo } from '../store/objetivo';
 import { concentracionDe } from '../domain/uso';
 import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
@@ -147,6 +148,7 @@ export function Iniciativa() {
 
 function Puesto({ p, turno, ronda }: { p: PuestoIniciativa; turno: boolean; ronda: number }) {
   const { estado, rol, fijarIniciativa, quitarDeIniciativa, gastarRecurso } = useCofre();
+  const objetivo = useObjetivo();
   const esDm = rol?.tipo === 'dm';
   const [editando, setEditando] = useState<string | null>(null);
   const a = actorDe(estado, p.id);
@@ -168,7 +170,7 @@ function Puesto({ p, turno, ronda }: { p: PuestoIniciativa; turno: boolean; rond
   };
 
   return (
-    <li className={`en-ini-fila ${a.tipo} ${turno ? 'turno' : ''} ${fuera ? 'fuera' : ''}`} aria-current={turno ? 'true' : undefined}>
+    <li className={`en-ini-fila ${a.tipo} ${turno ? 'turno' : ''} ${fuera ? 'fuera' : ''} ${objetivo === p.id ? 'objetivo' : ''}`} aria-current={turno ? 'true' : undefined}>
       {editando !== null ? (
         <input className="en-ini-n" type="number" autoFocus value={editando} aria-label={`Iniciativa de ${a.nombre}`}
           onChange={(e) => setEditando(e.target.value)} onKeyDown={tecla} onBlur={guardar} />
@@ -207,6 +209,13 @@ function Puesto({ p, turno, ronda }: { p: PuestoIniciativa; turno: boolean; rond
         {ids.length > 4 && <span className="en-ini-mas" title={ids.slice(4).map((id) => defCondicion(id).nombre).join(', ')}>+{ids.length - 4}</span>}
         {conc && <span className="en-ini-conc" title={`Concentrado en ${conc}`}>Conc.</span>}
       </span>
+      {rol && rol.tipo !== 'espectador' && (
+        <button type="button" className={`en-diana ${objetivo === p.id ? 'on' : ''}`} aria-pressed={objetivo === p.id}
+          aria-label={objetivo === p.id ? `Dejar de apuntar a ${a.nombre}` : `Apuntar a ${a.nombre}`} title={objetivo === p.id ? 'Tu objetivo: tus ataques van contra él' : 'Marcar como tu objetivo'}
+          onClick={() => alternarObjetivo(p.id)}>
+          <Icono d={UI.radar} size={14} />
+        </button>
+      )}
       {esDm && (
         <button type="button" className="ibtn en-ini-quitar" aria-label={`Sacar a ${a.nombre} de la iniciativa`} title="Sacar de la iniciativa" onClick={() => quitarDeIniciativa([p.id])}>
           <Icono d={UI.cruz} />

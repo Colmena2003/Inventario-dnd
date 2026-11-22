@@ -33,6 +33,7 @@ import { CosteConIcono } from './IconoAccion';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
+import { contraCa } from '../domain/objetivos';
 import { DialogoPedirTirada, TarjetaPedida } from './Pedidas';
 import { pendientesDe, textoQue } from '../domain/pedidas';
 
@@ -283,26 +284,43 @@ function usePuedo(quien?: string) {
 
 /** ¿Impacta? Lo confirma quien ataca (o el DM); un crítico impacta y una pifia falla sin preguntar. */
 function FilaImpacto({ l, resol, puedo }: { l: LineaChat; resol: Resolucion; puedo: boolean }) {
-  const { confirmarImpacto } = useCofre();
-  if (resol?.como === 'critico' || resol?.como === 'pifia') return null;
+  const { estado, rol, confirmarImpacto } = useCofre();
+  // Contra quién (A2.8): la CA de una criatura solo la ve el DM; la de un personaje, todos
+  const contra = l.tipo === 'tirada' ? contraCa(estado, l.tirada, l.objetivos) : [];
+  const verCa = (id: string) => rol?.tipo === 'dm' || estado.personajes.some((p) => p.id === id);
+  const sugerido = contra.length === 1 ? contra[0].impacta : null;
+  const lineaContra = contra.length > 0 && (
+    <p className="tj-contra">
+      Contra {contra.map((c, k) => (
+        <span key={c.id}>{k > 0 && ', '}<b>{c.nombre}</b>{c.ca !== undefined && verCa(c.id) && ` (CA ${c.ca})`}{!resol && c.impacta !== null && <em className={c.impacta ? 'si' : 'no'}>{c.impacta ? ': parece que impacta' : ': parece que falla'}</em>}</span>
+      ))}
+    </p>
+  );
+  if (resol?.como === 'critico' || resol?.como === 'pifia') return lineaContra || null;
   if (resol) {
     return (
-      <p className={`tj-impacto hecho ${resol.impacta ? 'si' : 'no'}`}>
-        <b>{resol.impacta ? 'Impacta' : 'Falla'}</b>
-        <span>{resol.como === 'dano' ? 'se ha tirado el daño' : 'confirmado'}</span>
-      </p>
+      <>
+        {lineaContra}
+        <p className={`tj-impacto hecho ${resol.impacta ? 'si' : 'no'}`}>
+          <b>{resol.impacta ? 'Impacta' : 'Falla'}</b>
+          <span>{resol.como === 'dano' ? 'se ha tirado el daño' : 'confirmado'}</span>
+        </p>
+      </>
     );
   }
   return (
-    <div className="tj-impacto">
-      <span>¿Impacta?</span>
-      {puedo ? (
-        <>
-          <button type="button" className="si" onClick={() => confirmarImpacto(l.id, true)}>Impacta</button>
-          <button type="button" className="no" onClick={() => confirmarImpacto(l.id, false)}>Falla</button>
-        </>
-      ) : <em>Lo confirma {l.autor} o el DM</em>}
-    </div>
+    <>
+      {lineaContra}
+      <div className="tj-impacto">
+        <span>¿Impacta?</span>
+        {puedo ? (
+          <>
+            <button type="button" className={`si ${sugerido === true ? 'sugerido' : ''}`} onClick={() => confirmarImpacto(l.id, true)}>Impacta</button>
+            <button type="button" className={`no ${sugerido === false ? 'sugerido' : ''}`} onClick={() => confirmarImpacto(l.id, false)}>Falla</button>
+          </>
+        ) : <em>Lo confirma {l.autor} o el DM</em>}
+      </div>
+    </>
   );
 }
 
@@ -478,7 +496,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <div key={d.id} className="tj-dano">
           <span className="tj-k">Daño{claseDano(d.tirada) ? ` ${claseDano(d.tirada)}` : ''}</span>
           <Resultado t={d.tirada} pequeno />
-          <BotonesAplicar t={d.tirada} respondeA={d.id} />
+          <BotonesAplicar t={d.tirada} respondeA={d.id} objetivos={l.objetivos} />
         </div>
       ))}
       {puedeDanar && !hecho && (crit === 'pifia' ? (

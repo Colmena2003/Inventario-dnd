@@ -9,6 +9,7 @@ import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion 
 import { QUIEN_DM, total, type Tirada } from '../domain/dados';
 import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
+import { useObjetivo } from '../store/objetivo';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { estadoVida, TIPOS_DANO } from './Combate';
@@ -24,7 +25,7 @@ const nombreTipo = (k?: string) => TIPOS_DANO.find(([x]) => x === k)?.[1].toLowe
 const esCuracion = (t: Tirada) => /·\s*curaci[oó]n/i.test(t.motivo ?? '');
 
 /** La fila «Aplicar» de una tirada de daño o de curación. */
-export function BotonesAplicar({ t, respondeA, cura }: { t: Tirada; respondeA?: string; cura?: boolean }) {
+export function BotonesAplicar({ t, respondeA, cura, objetivos }: { t: Tirada; respondeA?: string; cura?: boolean; objetivos?: string[] }) {
   const { estado, rol } = useCofre();
   const [modo, setModo] = useState<Modo | null>(null);
   if (!rol || rol.tipo === 'espectador' || !usa(estado, 'combate')) return null;
@@ -49,12 +50,12 @@ export function BotonesAplicar({ t, respondeA, cura }: { t: Tirada; respondeA?: 
       {(aplicadas > 0 || propuestas > 0) && (
         <small className="apl-hecho">{aplicadas > 0 ? `aplicado ${aplicadas === 1 ? 'una vez' : `${aplicadas} veces`}` : ''}{aplicadas && propuestas ? ' · ' : ''}{propuestas > 0 ? 'propuesto' : ''}</small>
       )}
-      {modo && <DialogoAplicar t={t} respondeA={respondeA} modo={modo} onCerrar={() => setModo(null)} />}
+      {modo && <DialogoAplicar t={t} respondeA={respondeA} modo={modo} objetivos={objetivos} onCerrar={() => setModo(null)} />}
     </div>
   );
 }
 
-function DialogoAplicar({ t, respondeA, modo, onCerrar }: { t: Tirada; respondeA?: string; modo: Modo; onCerrar: () => void }) {
+function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada; respondeA?: string; modo: Modo; objetivos?: string[]; onCerrar: () => void }) {
   const { estado, rol, aplicarTirada } = useCofre();
   const avisar = useAvisar();
   useEscape(onCerrar);
@@ -63,7 +64,9 @@ function DialogoAplicar({ t, respondeA, modo, onCerrar }: { t: Tirada; respondeA
   const [cantidad, setCantidad] = useState(modo === 'mitad' ? Math.floor(base / 2) : modo === 'doble' ? base * 2 : base);
   const cura = modo === 'cura';
   const [tipo, setTipo] = useState(cura ? '' : tipoDanoDeMotivo(t.motivo) ?? '');
-  const [elegidos, setElegidos] = useState<Set<string>>(new Set());
+  // Empieza con el objetivo del ataque o, si no, con el que tiene marcado este jugador (A2.8)
+  const marcado = useObjetivo();
+  const [elegidos, setElegidos] = useState<Set<string>>(() => new Set((objetivos?.length ? objetivos : marcado ? [marcado] : [])));
   const [mitad, setMitad] = useState<Set<string>>(new Set());
   const actores = [
     ...estado.personajes.map((p) => actorDe(estado, p.id)!),

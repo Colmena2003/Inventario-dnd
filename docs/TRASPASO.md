@@ -70,7 +70,7 @@ salvo que la dueña te diga otra cosa.
 2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
    siendo millas.
 3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
-   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22e`). Escrita para jugadores,
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22f`). Escrita para jugadores,
    no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
 4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
    (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
@@ -227,7 +227,7 @@ análisis:
      - ✅ **A2.6**, economía de acción (`domain/economia.ts`);
      - **A2.3**, bestiario estructurado de 5etools: es grande y pasa por `automatizar-reglas`;
      - **A2.7**, alcances y áreas con número;
-     - **A2.8**, objetivos;
+     - 🟡 **A2.8**, objetivos: el objetivo marcado y el ataque contra su CA (`store/objetivo.ts`, `domain/objetivos.ts`);
      - **A2.9**, reacciones;
      - **A2.12**, dar prioridad a los huecos que afectan al combate.
 4. Combate sin tablero:
@@ -260,8 +260,8 @@ análisis:
 - **Limitación conocida.** Con tablas, el jugador no recibe las criaturas escondidas. Si es él quien termina su turno,
   lo que acaba en una escondida no se toca. Una forma de arreglarlo: que el navegador del DM, al ver un cambio de turno
   hecho por un jugador, mande una acción que haga lo mismo solo con las escondidas.
-- **A2.8, objetivos**, es lo siguiente: que un ataque apunte a alguien, se compare con su CA y el daño vaya a él
-  (con A3.5 ya se aplica a mano desde el registro). Mejora posible de A3.6: desde una salvación
+- Lo siguiente según el §5 del análisis: **A2.7** (alcances y áreas con número), **A2.9** (reacciones como datos) y
+  **A4.1–A4.2** (diario y recursos). Mejora posible de A3.6: desde una salvación
   pedida, aplicar el daño (A3.5) a quien falla y la mitad a quien la supera con un clic.
 
 ## 8. Pendientes que son de la dueña (no los hagas tú)

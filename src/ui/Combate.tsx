@@ -18,6 +18,7 @@ import { useEscape } from './Dialogos';
 import { IconoCondicion } from './IconoCondicion';
 import { Iniciativa } from './Iniciativa';
 import { PanelMonstruo } from './Monstruo';
+import { alternarObjetivo, useObjetivo } from '../store/objetivo';
 import { Dificultad } from './Dificultad';
 import { ICONOS, UI } from './iconos';
 import { useCerrarFuera } from './Menu';
@@ -111,6 +112,7 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
   const [n, setN] = useState('');
   const [tipo, setTipo] = useState('');
   const [bloque, setBloque] = useState(false);
+  const objetivo = useObjetivo();
   const verPv = !instancia || esDm;
   const vida = estadoVida(a.pvActual, a.pvMax);
   const pct = Math.max(0, Math.min(100, Math.round((a.pvActual / Math.max(1, a.pvMax)) * 100)));
@@ -129,7 +131,7 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
   };
 
   return (
-    <article className={`en-carta ${a.tipo} ${a.caido ? 'caido' : ''} ${instancia?.oculta ? 'oculta' : ''} ${turno ? 'turno' : ''}`} aria-current={turno ? 'true' : undefined}>
+    <article className={`en-carta ${a.tipo} ${a.caido ? 'caido' : ''} ${instancia?.oculta ? 'oculta' : ''} ${turno ? 'turno' : ''} ${objetivo === a.id ? 'objetivo' : ''}`} aria-current={turno ? 'true' : undefined}>
       <div className="en-cab">
         <span className="en-retrato" aria-hidden="true">
           {a.imagenUrl ? <img src={a.imagenUrl} alt="" /> : a.tipo === 'criatura' ? <Icono d={UI.calavera} /> : <b>{iniciales(a.nombre)}</b>}
@@ -143,6 +145,13 @@ function Combatiente({ a, instancia, turno }: { a: Actor; instancia?: Instancia;
             {instancia?.oculta && <i className="en-oculta"><Icono d={UI.ojo} size={13} />Escondida</i>}
           </span>
         </div>
+        {puede && (
+          <button type="button" className={`en-diana ${objetivo === a.id ? 'on' : ''}`} aria-pressed={objetivo === a.id}
+            aria-label={objetivo === a.id ? `Dejar de apuntar a ${a.nombre}` : `Apuntar a ${a.nombre}`} title={objetivo === a.id ? 'Tu objetivo: tus ataques van contra él' : 'Marcar como tu objetivo'}
+            onClick={() => alternarObjetivo(a.id)}>
+            <Icono d={UI.radar} size={16} />
+          </button>
+        )}
         <span className="en-ca" title="Clase de armadura"><Icono d={UI.escudoCa} size={16} /><b>{a.ca ?? '?'}</b></span>
       </div>
 

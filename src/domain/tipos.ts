@@ -828,6 +828,8 @@ export type EntradaRegistro = {
     efectos?: EfectoAtaque[];
     /** Tirada de un efecto de la entrada `respondeA`; «id:salv» es la salvación del objetivo contra ese efecto. */
     efectoId?: string;
+    /** A quién apunta (A2.8): el objetivo que tenía marcado quien tiró. */
+    objetivos?: string[];
   }
   /** Quien ataca (o el DM) confirma si el ataque `respondeA` impacta. No sale suelta: la enseña su ataque. */
   | { tipo: 'impacto'; respondeA: string; impacta: boolean }

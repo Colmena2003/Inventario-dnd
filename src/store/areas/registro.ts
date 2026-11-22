@@ -8,6 +8,9 @@ import type { EntradaRegistro } from '../../domain/tipos';
 import { esperarTirada, propias } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
 import { gastarModoSiguiente } from '../modoSiguiente';
+import { objetivoActual } from '../objetivo';
+import { claseDe } from '../../domain/records';
+import { esActor } from '../../domain/actor';
 
 export interface AreaRegistro {
   /** Apunta una tirada y, si no es privada, se la enseña al resto de la party. */
@@ -65,7 +68,10 @@ export function useRegistro(b: Base, difundir: (t: Tirada) => void, setRegistroL
       // El modo elegido en el registro para la siguiente tirada de d20 manda sobre el del arma o la hoja, solo esta vez
       // (no en lo que se cuelga de otra tirada: el daño o la salvación del objetivo)
       const elegido = !extra.respondeA && t.dados.some((d) => d.tipo === 'd20') ? gastarModoSiguiente() : null;
-      return anotarTirada(elegido ? forzarModo(t, elegido) : t, extra);
+      // Un ataque lleva el objetivo marcado (A2.8), si sigue en la campaña
+      const obj = objetivoActual();
+      const conObjetivo = !extra.objetivos && !extra.respondeA && obj && claseDe(t) === 'ataque' && esActor(b.estado, obj) ? { objetivos: [obj] } : {};
+      return anotarTirada(elegido ? forzarModo(t, elegido) : t, { ...extra, ...conObjetivo });
     };
 
     /** Lo hace quien atacó o el DM; el primero que lo diga, vale. */

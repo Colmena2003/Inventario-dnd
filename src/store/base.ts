@@ -22,6 +22,8 @@ export type ExtraTirada = {
   efectos?: EfectoAtaque[];
   /** Es la tirada de un efecto del mensaje `respondeA` (o de su salvación). */
   efectoId?: string;
+  /** A quién apunta (objetivo.ts). */
+  objetivos?: string[];
 };
 
 type Que = { personajeId?: string; objeto?: Objeto };

@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22f',
+    titulo: 'Apuntar a un objetivo',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Cada uno puede marcar su objetivo con la diana que hay en las cartas del Combate y en la columna de iniciativa. Tus ataques van contra él.' },
+      { tipo: 'nuevo', texto: 'La tarjeta del ataque dice contra quién va y si, con su CA, parece que impacta o que falla; el botón sugerido brilla. La CA de las criaturas solo la ve el DM.' },
+      { tipo: 'nuevo', texto: 'Al aplicar el daño de ese ataque, el objetivo ya viene marcado.' },
+    ],
+  },
+  {
     id: '2026-11-22e',
     titulo: 'Acción, adicional y reacción',
     cambios: [
