@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { CAMPOS_DM, CAMPOS_LIMITADOS, filasPara, nivelFila } from './acceso';
@@ -6,7 +6,7 @@ import { accion, aplicarAccion, type Quien } from './acciones';
 import { sincronizarBiblioteca } from './biblioteca';
 import { repararContenedores } from './contenedores';
 import { migrar } from './objetos';
-import { clave, completar, conCambio, diferencias, juntar, repartir, type FilaGuardada } from './tablas';
+import { clave, completar, conCambio, diferencias, juntar, repartir, TABLAS, type FilaGuardada } from './tablas';
 import type { Estado } from './tipos';
 
 const e0: Estado = sincronizarBiblioteca(repararContenedores(migrar(estadoInicial())));
@@ -103,6 +103,14 @@ describe('lo secreto no llega a quien no debe', () => {
     const despues = aplicarAccion(visto, accion({ tipo: 'cambiar-pv', personajeId: otro, delta: -1 }, { rol: { tipo: 'jugador', personajeId: otro }, actor: 'x' }));
     // Su ficha y sus récords (el daño recibido, A3.9); nada de lo que llegó limitado
     expect(diferencias(guardadas, repartir(despues)).map((c) => c.t)).toEqual(['personajes', 'records']);
+  });
+
+  it('las tablas del cliente son las del servidor (la tablas_nombres del último SQL que la declara)', () => {
+    const dir = new URL('../../supabase/', import.meta.url);
+    const archivos = readdirSync(dir).filter((f) => /^\d\d-.*\.sql$/.test(f)).sort();
+    const ultima = archivos.map((f) => readFileSync(new URL(f, dir), 'utf8')).reverse()
+      .map((t) => t.match(/function public\.tablas_nombres\(\)[\s\S]*?array\[([^\]]*)\]/)?.[1]).find(Boolean)!;
+    expect(ultima.split(',').map((x) => x.trim().replace(/'/g, ''))).toEqual(TABLAS);
   });
 
   it('las listas de campos del dominio son las mismas que las del servidor (08-tablas.sql y 09-instancias.sql)', () => {
