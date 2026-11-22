@@ -28,12 +28,12 @@ function medir(f: File): Promise<{ ancho: number; alto: number }> {
   });
 }
 
-export function Recursos({ busqueda }: { busqueda: string }) {
+export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /** La Mesa abre «Mapas» ya filtrado. */ tipoInicial?: TipoRecurso | null }) {
   const { estado, rol, guardarDocumento, prepararImagen } = useCofre();
   const avisar = useAvisar();
   const esDm = rol?.tipo === 'dm';
   const mios = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
-  const [tipo, setTipo] = useState<TipoRecurso | null>(null);
+  const [tipo, setTipo] = useState<TipoRecurso | null>(tipoInicial);
   const [etiqueta, setEtiqueta] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [importando, setImportando] = useState<{ hecho: number; total: number } | null>(null);

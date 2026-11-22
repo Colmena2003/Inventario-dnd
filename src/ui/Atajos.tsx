@@ -13,7 +13,7 @@ import { Esquinas } from './piezas';
 
 /** Lo que enseña la ventana: los atajos nuevos y los que ya había repartidos por la app. */
 const LISTA: { grupo: string; teclas: [string, string][] }[] = [
-  { grupo: 'En cualquier sitio', teclas: [['1 … 9', 'Ir a la pestaña de ese número'], ['R', 'Abrir o cerrar el registro de partida'], ['?', 'Esta ventana'], ['Esc', 'Cerrar el diálogo o el menú abierto']] },
+  { grupo: 'En cualquier sitio', teclas: [['1 … 9', 'En el cofre: ir a la sección de ese número (el que sale en el menú)'], ['R', 'Abrir o cerrar el registro de partida'], ['?', 'Esta ventana'], ['Esc', 'Cerrar el diálogo o el menú abierto']] },
   {
     grupo: 'Con los objetos',
     teclas: [['+ / −', 'Con el ratón sobre un objeto: una unidad más o menos (Mayús: 10)'], ['Mayús al soltar', 'Dividir la pila al arrastrarla'], ['Ctrl + clic', 'Sacar de la bolsa, o meter en la última bolsa abierta'], ['Doble clic', 'Usar el objeto (o sintonizarlo)']],
@@ -29,7 +29,7 @@ function ocupado(e: KeyboardEvent): boolean {
   return !!document.querySelector('[aria-modal="true"]');
 }
 
-export function Atajos({ irAPestana }: { irAPestana: (p: Pestana) => void }) {
+export function Atajos({ irAPestana, numeros = true }: { irAPestana: (p: Pestana) => void; /** En la Mesa los números no llevan a las pantallas del cofre. */ numeros?: boolean }) {
   const { estado } = useCofre();
   const chat = useChat();
   const [ayuda, setAyuda] = useState(false);
@@ -38,7 +38,7 @@ export function Atajos({ irAPestana }: { irAPestana: (p: Pestana) => void }) {
       // Una tecla mantenida repite el evento: un atajo, una sola vez
       if (e.repeat || ocupado(e)) return;
       const sel = herramientasDe(estado);
-      if (/^[1-9]$/.test(e.key)) {
+      if (numeros && /^[1-9]$/.test(e.key)) {
         const p = PESTANAS.filter((x) => pestanaDisponible(sel, x.id))[Number(e.key) - 1];
         if (p) { e.preventDefault(); irAPestana(p.id); }
         return;
@@ -48,7 +48,7 @@ export function Atajos({ irAPestana }: { irAPestana: (p: Pestana) => void }) {
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, [estado, chat, irAPestana]);
+  }, [estado, chat, irAPestana, numeros]);
   return ayuda ? <VentanaAtajos onCerrar={() => setAyuda(false)} /> : null;
 }
 

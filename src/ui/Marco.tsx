@@ -1,6 +1,6 @@
 // Piezas compartidas por todas las pantallas: barra superior y barra lateral de retratos.
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
 import { monedasActivas } from '../domain/monedas';
 import { edicionDe } from '../domain/ediciones';
@@ -25,23 +25,30 @@ import { BotonMenu, useCerrarFuera } from './Menu';
 import { HOGUERA, useDescanso } from './Descanso';
 import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
-/** Pestañas de la barra, más «monedas», a la que se llega pulsando el tesoro. */
-export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'recursos' | 'crafteo' | 'despensa' | 'monedas';
+/**
+ * Pantallas del Cofre, más «monedas», a la que se llega pulsando el tesoro. Las de la Mesa (tablero, mapas, recursos,
+ * bestiario del Máster) no están aquí: son otra web (mesa/Mesa.tsx, web.ts).
+ */
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas';
 
-/** `herramienta`: la pestaña solo sale si la campaña la usa (domain/herramientas.ts). */
-export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string; herramienta?: IdHerramienta }[] = [
-  { id: 'grupal', label: 'Grupal', titulo: 'Inventario grupal', d: UI.grupal },
-  { id: 'individual', label: 'Individual', titulo: 'Inventarios individuales', d: UI.persona },
-  { id: 'estadisticas', label: 'Estadísticas', d: UI.estadisticas, herramienta: 'estadisticas' },
-  { id: 'compendio', label: 'Compendio', d: ICONOS.book, herramienta: 'compendio' },
-  { id: 'biblioteca', label: 'Biblioteca', titulo: 'Biblioteca de objetos', d: UI.biblioteca, herramienta: 'biblioteca' },
-  { id: 'bestiario', label: 'Bestiario', d: UI.calavera, herramienta: 'bestiario' },
-  { id: 'diario', label: 'Diario', d: ICONOS.scroll, herramienta: 'diario' },
+export type GrupoPestana = 'inventario' | 'personajes' | 'mundo';
+
+export const GRUPOS_PESTANA: { id: GrupoPestana; nombre: string }[] = [
+  { id: 'inventario', nombre: 'Inventario' }, { id: 'personajes', nombre: 'Personajes y reglas' }, { id: 'mundo', nombre: 'La party y el mundo' },
+];
+
+/** `herramienta`: la pestaña solo sale si la campaña la usa (domain/herramientas.ts). En este orden (el del menú, de arriba abajo) van los atajos 1–9. */
+export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string; grupo: GrupoPestana; herramienta?: IdHerramienta }[] = [
+  { id: 'grupal', label: 'Grupal', titulo: 'Inventario grupal', d: UI.grupal, grupo: 'inventario' },
+  { id: 'individual', label: 'Individual', titulo: 'Inventarios individuales', d: UI.persona, grupo: 'inventario' },
+  { id: 'biblioteca', label: 'Biblioteca', titulo: 'Biblioteca de objetos', d: UI.biblioteca, grupo: 'inventario', herramienta: 'biblioteca' },
+  { id: 'despensa', label: 'Despensa', d: UI.despensa, grupo: 'inventario', herramienta: 'hambre' },
+  { id: 'estadisticas', label: 'Estadísticas', titulo: 'Fichas y estadísticas', d: UI.estadisticas, grupo: 'personajes', herramienta: 'estadisticas' },
+  { id: 'compendio', label: 'Compendio', d: ICONOS.book, grupo: 'personajes', herramienta: 'compendio' },
+  { id: 'bestiario', label: 'Bestiario', titulo: 'Bestiario de la party', d: UI.calavera, grupo: 'mundo', herramienta: 'bestiario' },
+  { id: 'diario', label: 'Diario', titulo: 'Diario de la party', d: ICONOS.scroll, grupo: 'mundo', herramienta: 'diario' },
   // Crafteo vuelve cuando su pantalla esté hecha:
-  // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, herramienta: 'crafteo' },
-  { id: 'despensa', label: 'Despensa', d: UI.despensa, herramienta: 'hambre' },
-  // Al final, para no mover los atajos 1–9 de las que ya estaban
-  { id: 'recursos', label: 'Recursos', titulo: 'Biblioteca de recursos', d: UI.mapa, herramienta: 'recursos' },
+  // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, grupo: 'inventario', herramienta: 'crafteo' },
 ];
 
 /** Si la campaña usa la herramienta de esa pestaña (la de monedas va con el tesoro). */
@@ -63,44 +70,30 @@ function textoConexion(sync: { conexion: keyof typeof TEXTO_CONEXION; porEnviar:
   return `${TEXTO_CONEXION[sync.conexion]} · ${cambios} en este navegador; se enviarán aunque recargues la página`;
 }
 
-/**
- * Si las pestañas no caben en la barra (muchas herramientas encendidas, un tesoro con cifras largas), se pasan a solo
- * icono. Se mide de verdad: con nombres, cuánto ocupan; en compacto, si ya volverían a caber. `clave` cambia cuando
- * cambian las pestañas o la abierta, y entonces se vuelve a medir con nombres.
- */
-function useCabenPestanas(clave: string) {
-  const ref = useRef<HTMLElement>(null);
-  const [si, setSi] = useState(false);
-  const completo = useRef(0);
-  const vista = useRef(clave);
-  useLayoutEffect(() => {
-    const nav = ref.current;
-    if (!nav) return;
-    if (vista.current !== clave) { vista.current = clave; if (si) { setSi(false); return; } }
-    if (!si) {
-      if (nav.scrollWidth > nav.clientWidth + 1) { completo.current = nav.scrollWidth; setSi(true); }
-    } else if (nav.clientWidth >= completo.current) {
-      setSi(false);
-    }
-  });
-  return { ref, si };
-}
-
-export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQuien }: {
+export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onParty, onQuien }: {
   activa: Pestana;
   onPestana: (p: Pestana) => void;
+  /** Pasa a la otra web: el tablero virtual. */
+  onMesa: () => void;
   busqueda: string;
   onBusqueda: (s: string) => void;
   onParty: () => void;
   onQuien: () => void;
 }) {
-  const { estado, sync } = useCofre();
+  const { estado } = useCofre();
   const sel = herramientasDe(estado);
-  const visibles = PESTANAS.filter((t) => pestanaDisponible(sel, t.id));
-  const compacta = useCabenPestanas(`${visibles.map((t) => t.id).join()}|${activa}`);
+  const [cajon, setCajon] = useState(false);
+  const actual = activa === 'monedas' ? { label: 'Tesoro', titulo: 'Tesoro común de la party', d: UI.estrella } : PESTANAS.find((t) => t.id === activa);
   return (
+    <>
     <header className="topbar">
       <div className="marca">
+        <button
+          type="button" className={`cajon-btn ${cajon ? 'abierto' : ''}`} aria-haspopup="menu" aria-expanded={cajon} aria-controls="cajon"
+          aria-label="Secciones del cofre" title="Secciones del cofre" onClick={() => setCajon((x) => !x)}
+        >
+          <Icono d={UI.menu} />
+        </button>
         <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true" style={{ flex: 'none' }}>
           <path d="M20 2l16 9v18l-16 9-16-9V11z" fill="#120f0b" stroke="#a88a4c" strokeWidth="1.2" />
           <path d="M20 7l11 6.3v13.4L20 33 9 26.7V13.3z" fill="none" stroke="#5e4c2b" strokeWidth="1" />
@@ -112,17 +105,10 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
           <Reloj />
         </div>
       </div>
-      <nav ref={compacta.ref} className={`tabs ${compacta.si ? 'compacta' : ''}`} aria-label="Secciones">
-        {visibles.map((t) => (
-          <button
-            key={t.id} type="button" className="tab" title={t.titulo ?? t.label} aria-label={t.label}
-            aria-current={t.id === activa ? 'page' : undefined} onClick={() => onPestana(t.id)}
-          >
-            <span className="dot"><Icono d={t.d} /></span>
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </nav>
+      <h1 className="top-seccion">
+        {actual && <span className="dot"><Icono d={actual.d} /></span>}
+        <span>{actual?.titulo ?? actual?.label ?? ''}</span>
+      </h1>
       <div className="top-dcha">
         {sel.tesoro && (
           <button type="button" className="tesoro" aria-label="Tesoro común de la party" aria-current={activa === 'monedas' ? 'page' : undefined} onClick={() => onPestana('monedas')}>
@@ -133,10 +119,7 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
           </button>
         )}
         <ChipIdentidad onCambiar={onQuien} />
-        <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={textoConexion(sync)} aria-label={`Party compartida: ${textoConexion(sync)}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
-          <span className="sync-punto" aria-hidden="true" />
-          {sync.codigo ?? 'Local'}
-        </button>
+        <BotonSync onParty={onParty} />
         {/* El compendio lleva su propio buscador por nombre */}
         {activa !== 'compendio' && (
           <label className="buscar">
@@ -154,9 +137,70 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
         <path d="M276 7l6-4M276 7l6 4M324 7l-6-4M324 7l-6 4" stroke="#b89a55" strokeWidth="1" fill="none" />
       </svg>
     </header>
+    {/* Fuera de la barra: así queda por encima de cualquier pantalla */}
+    {cajon && <Cajon activa={activa} onPestana={onPestana} onMesa={onMesa} onCerrar={() => setCajon(false)} />}
+    </>
   );
 }
 
+/** El código de la campaña con el estado de la conexión; abre la ventana para invitar a la mesa. Va en las dos webs. */
+export function BotonSync({ onParty }: { onParty: () => void }) {
+  const { sync } = useCofre();
+  return (
+    <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={textoConexion(sync)} aria-label={`Party compartida: ${textoConexion(sync)}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
+      <span className="sync-punto" aria-hidden="true" />
+      {sync.codigo ?? 'Local'}
+    </button>
+  );
+}
+
+
+/**
+ * El menú de secciones: se despliega desde la izquierda por encima de la pantalla (las pantallas tienen sus medidas y
+ * no se mueven). Las pantallas del cofre por grupos, con su atajo de teclado, y al pie la otra web: la Mesa.
+ */
+function Cajon({ activa, onPestana, onMesa, onCerrar }: { activa: Pestana; onPestana: (p: Pestana) => void; onMesa: () => void; onCerrar: () => void }) {
+  const { estado } = useCofre();
+  const sel = herramientasDe(estado);
+  const ref = useRef<HTMLElement>(null);
+  useCerrarFuera(ref, true, onCerrar);
+  useEffect(() => { ref.current?.querySelector<HTMLButtonElement>('[aria-current="page"], button')?.focus(); }, []);
+  const visibles = PESTANAS.filter((t) => pestanaDisponible(sel, t.id));
+  const ir = (p: Pestana) => { onPestana(p); onCerrar(); };
+  return (
+    <nav ref={ref} id="cajon" className="cajon" aria-label="Secciones del cofre">
+      {GRUPOS_PESTANA.map((g) => {
+        const lista = visibles.filter((t) => t.grupo === g.id);
+        if (!lista.length) return null;
+        return (
+          <section key={g.id} className="cajon-grupo">
+            <h2>{g.nombre}</h2>
+            {lista.map((t) => (
+              <button key={t.id} type="button" className="cajon-item" aria-current={t.id === activa ? 'page' : undefined} onClick={() => ir(t.id)}>
+                <span className="dot"><Icono d={t.d} /></span>
+                <span className="cajon-txt"><b>{t.label}</b>{t.titulo && t.titulo !== t.label && <small>{t.titulo}</small>}</span>
+                <kbd title="Atajo de teclado">{visibles.indexOf(t) + 1}</kbd>
+              </button>
+            ))}
+            {g.id === 'inventario' && sel.tesoro && (
+              <button type="button" className="cajon-item" aria-current={activa === 'monedas' ? 'page' : undefined} onClick={() => ir('monedas')}>
+                <span className="dot"><Moneda k="po" tam={16} titulo={false} /></span>
+                <span className="cajon-txt"><b>Tesoro</b><small>Monedas y reparto del botín</small></span>
+              </button>
+            )}
+          </section>
+        );
+      })}
+      {sel.tablero && (
+        <button type="button" className="cajon-mesa" onClick={() => { onCerrar(); onMesa(); }}>
+          <span className="dot"><Icono d={UI.tablero} /></span>
+          <span className="cajon-txt"><b>Tablero virtual</b><small>La mesa de juego: mapas, fichas y bestiario del Máster</small></span>
+          <Icono d={UI.flecha} size={16} style={{ transform: 'rotate(-90deg)' }} />
+        </button>
+      )}
+    </nav>
+  );
+}
 
 /** Embudo de la barra: filtra por rareza, categoría y rasgos. Lo que no cumple se atenúa en todas las pantallas. */
 function BotonFiltros() {

@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'tablero';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -93,16 +93,22 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     sinElla: 'Desaparece la pestaña Diario; los documentos se guardan para cuando vuelva.',
   },
   {
-    id: 'recursos', grupo: 'mundo', porDefecto: true, nombre: 'Recursos',
-    lema: 'Las imágenes de la campaña: mapas, fichas y retratos',
+    id: 'recursos', grupo: 'mesa', porDefecto: true, nombre: 'Recursos',
+    lema: 'Las imágenes de la campaña en la Mesa: mapas, fichas y retratos',
     incluye: ['Importar muchas a la vez, con el nombre del archivo', 'Carpetas, etiquetas y la cuadrícula de cada mapa en pies', 'Compartir cada una con toda la party, con algunos o con nadie'],
-    sinElla: 'Desaparece la pestaña Recursos; las imágenes se guardan para cuando vuelva.',
+    sinElla: 'Desaparecen Mapas y Recursos de la Mesa; las imágenes se guardan para cuando vuelva.',
   },
   {
     id: 'crafteo', grupo: 'mundo', porDefecto: false, pronto: true, nombre: 'Crafteo',
     lema: 'Recetas para forjar, cocinar y preparar pociones',
     incluye: ['Recetas con ingredientes', 'Pruebas de herramientas', 'Tiempo y coste de fabricación'],
     sinElla: 'Todavía no está construida: podrás encenderla cuando llegue.',
+  },
+  {
+    id: 'tablero', grupo: 'mesa', porDefecto: true, nombre: 'Tablero virtual',
+    lema: 'La Mesa: otra web, aparte del cofre, para jugar sobre el mapa',
+    incluye: ['Las herramientas del DM a la izquierda: mapas, recursos, fichas y bestiario del Máster', 'El tablero con mapas y fichas (en construcción)', 'Se abre desde el menú del cofre o en la dirección #mesa'],
+    sinElla: 'Desaparece la entrada «Tablero virtual» del menú; el cofre sigue igual.',
   },
   {
     id: 'dados', grupo: 'mesa', porDefecto: true, nombre: 'Bandeja de dados',

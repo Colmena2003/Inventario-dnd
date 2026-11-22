@@ -1,0 +1,46 @@
+/* La Mesa (ui/mesa/Mesa.tsx): la otra web, con su barra, la columna de herramientas del DM y el tablero. Usa las
+   medidas del cofre (barra de 72, columna de 104, pantallas desde 124 px) para que las pantallas de siempre quepan. */
+
+.mesa-top { border-bottom-color: var(--t-574628); }
+.mesa-top .marca { padding-left: 8px; }
+.mesa-al-cofre {
+  display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; cursor: pointer; white-space: nowrap;
+  font: 600 14px var(--f-titulo); letter-spacing: .04em; color: var(--t-c9b88f);
+  border: 1px solid var(--t-574628); border-radius: 4px; background: linear-gradient(180deg, var(--t-1a1611), var(--t-0f0c0a));
+}
+.mesa-al-cofre:hover { border-color: var(--oro); color: var(--oro-claro); }
+
+.mesa-herr {
+  position: absolute; left: 0; top: 72px; width: 104px; height: 1008px; z-index: 2; padding: 18px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: var(--f-datos);
+  background: linear-gradient(90deg, var(--t-090705) 0%, var(--t-0f0c09) 100%); border-right: 1px solid var(--t-3a2f1d); box-shadow: inset -1px 0 0 var(--t-17120c);
+}
+.mesa-herr-hueco { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mesa-herr-titulo { margin-top: 10px; padding-top: 12px; width: 76px; text-align: center; border-top: 1px solid var(--t-3a2f1d); font: 600 11px var(--f-titulo); letter-spacing: .18em; text-transform: uppercase; color: var(--texto-3); }
+.mesa-herr-btn {
+  width: 80px; height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  border: 1px solid var(--t-3c311f); border-radius: 4px; background: var(--t-0d0b09); color: var(--t-a8956a); font: 600 13px var(--f-titulo); letter-spacing: .03em;
+}
+.mesa-herr-btn:hover { border-color: var(--t-8a6f3c); color: var(--t-d8ccb3); }
+.mesa-herr-btn[aria-current='page'] {
+  color: var(--t-f6ead0); border-color: var(--t-c8a85e); background: linear-gradient(180deg, var(--pestana) 0%, var(--pestana-2) 100%);
+  box-shadow: 0 0 0 1px #0a0807, 0 0 16px rgb(from var(--p-40aabe) r g b / .25);
+}
+
+/* El tablero: de momento, el hueco con su cuadrícula y el aviso de lo que llevará */
+.mesa-tablero {
+  position: absolute; left: 124px; right: 24px; top: 90px; height: 970px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--t-3a2f1d);
+  background:
+    repeating-linear-gradient(0deg, rgb(from var(--t-c8a85e) r g b / .07) 0 1px, transparent 1px 70px),
+    repeating-linear-gradient(90deg, rgb(from var(--t-c8a85e) r g b / .07) 0 1px, transparent 1px 70px),
+    radial-gradient(ellipse at 50% 45%, var(--t-1b1611) 0%, var(--t-0b0907) 75%);
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, .8);
+}
+.mesa-tablero-aviso { width: 620px; padding: 34px 40px 30px; display: flex; flex-direction: column; gap: 12px; font-family: var(--f-datos); color: var(--texto-2); }
+.mesa-eyebrow { font: 600 12px var(--f-titulo); letter-spacing: .2em; text-transform: uppercase; color: var(--oro); }
+.mesa-tablero-aviso h2 { margin: 0; font: 600 32px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
+.mesa-tablero-aviso p { margin: 0; font-size: 17px; }
+.mesa-tablero-aviso ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; color: var(--t-d8ccb3); }
+.mesa-tablero-aviso li::marker { color: var(--oro); }
+.mesa-pista { padding-top: 10px; border-top: 1px solid var(--t-33291a); font-style: italic; color: var(--texto-3); }

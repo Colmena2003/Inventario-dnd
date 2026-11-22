@@ -22,6 +22,7 @@ import { Individual } from './ui/Individual';
 import { MenuProvider } from './ui/Menu';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ALTO, ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
+import { useWeb } from './ui/web';
 import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
 import { AtajosCantidad } from './ui/Contador';
@@ -37,7 +38,7 @@ const cargarCompendio = () => import('./ui/Compendio');
 const cargarEstadisticas = () => import('./ui/Estadisticas');
 const cargarBestiario = () => import('./ui/Bestiario');
 const cargarDiario = () => import('./ui/Diario');
-const cargarRecursos = () => import('./ui/Recursos');
+const cargarMesa = () => import('./ui/mesa/Mesa');
 const cargarBiblioteca = () => import('./ui/Biblioteca');
 const cargarMonedas = () => import('./ui/Monedas');
 const cargarDespensa = () => import('./ui/Despensa');
@@ -45,14 +46,14 @@ const Compendio = lazy(() => cargarCompendio().then((m) => ({ default: m.Compend
 const Estadisticas = lazy(() => cargarEstadisticas().then((m) => ({ default: m.Estadisticas }), sinPantalla('las estadísticas')));
 const Bestiario = lazy(() => cargarBestiario().then((m) => ({ default: m.Bestiario }), sinPantalla('el bestiario')));
 const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), sinPantalla('el diario')));
-const Recursos = lazy(() => cargarRecursos().then((m) => ({ default: m.Recursos }), sinPantalla('los recursos')));
+const Mesa = lazy(() => cargarMesa().then((m) => ({ default: m.Mesa }), sinPantalla('la mesa de juego')));
 const Biblioteca = lazy(() => cargarBiblioteca().then((m) => ({ default: m.Biblioteca }), sinPantalla('la biblioteca')));
 const PantallaMonedas = lazy(() => cargarMonedas().then((m) => ({ default: m.PantallaMonedas }), sinPantalla('las monedas')));
 const Despensa = lazy(() => cargarDespensa().then((m) => ({ default: m.Despensa }), sinPantalla('la despensa')));
 
 /** Con la app ya pintada y el navegador libre, se traen en segundo plano: al pulsar una pestaña, abre al momento. */
 function precargarPantallas() {
-  const traer = () => { for (const f of [cargarEstadisticas, cargarMonedas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarDiario, cargarRecursos, cargarCompendio]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
+  const traer = () => { for (const f of [cargarEstadisticas, cargarMonedas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarDiario, cargarMesa, cargarCompendio]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
   if ('requestIdleCallback' in window) window.requestIdleCallback(traer, { timeout: 4000 });
   else setTimeout(traer, 1500);
 }
@@ -70,6 +71,8 @@ export default function App() {
   const { escala, ancho } = medidas;
   const lienzo = useRef<HTMLDivElement>(null);
   const [pestana, setPestana] = useState<Pestana>('grupal');
+  // El cofre o la Mesa (el tablero virtual): dos webs aparte sobre la misma campaña (ui/web.ts)
+  const [web, irAWeb] = useWeb();
   const [activo, setActivo] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [dividir, setDividir] = useState<{ objeto: Objeto; destino: Destino } | null>(null);
@@ -184,6 +187,9 @@ export default function App() {
   const herramientas = herramientasDe(estado);
   const disponible = pestanaDisponible(herramientas, pestana);
   useEffect(() => { if (!disponible) setPestana('grupal'); }, [disponible]);
+  // Si la campaña no usa el tablero, la Mesa no se abre: se queda en el cofre
+  const enMesa = web === 'mesa' && herramientas.tablero;
+  useEffect(() => { if (campana && web === 'mesa' && !herramientas.tablero) irAWeb('cofre'); }, [campana, web, herramientas.tablero, irAWeb]);
 
   const titulo = PESTANAS.find((t) => t.id === pestana)?.label ?? '';
   const flotante = (clase = 'abajo') => <div className={`avisos-flot ${clase}`}><AvisoActual aviso={aviso} /></div>;
@@ -216,7 +222,6 @@ export default function App() {
 
           <TooltipProvider lienzo={lienzo} escala={escala}>
           <MenuProvider lienzo={lienzo} escala={escala}>
-            <Topbar activa={pestana} onPestana={irAPestana} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
             {/* Con su key: las bolsas abiertas y el chat de una campaña no pasan a la siguiente */}
             <ChatProvider key={campana}>
             <BolsasProvider>
@@ -225,8 +230,16 @@ export default function App() {
             <SintoniaProvider onAviso={avisar}>
             <DescansoProvider>
             <DetalleProvider onAviso={avisar}>
-            <Retratos activo={personajeActivo} onActivo={verPersonaje} />
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
+            {enMesa ? (
+              <>
+                <Mesa onCofre={() => irAWeb('cofre')} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
+                {flotante()}
+              </>
+            ) : (
+            <>
+            <Topbar activa={pestana} onPestana={irAPestana} onMesa={() => irAWeb('mesa')} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
+            <Retratos activo={personajeActivo} onActivo={verPersonaje} />
             {pestana === 'grupal' || !disponible ? (
               <>
                 <Grupal busqueda={busqueda} onVerFicha={verPersonaje} />
@@ -272,11 +285,6 @@ export default function App() {
                 <Diario busqueda={busqueda} />
                 {flotante()}
               </>
-            ) : pestana === 'recursos' ? (
-              <>
-                <Recursos busqueda={busqueda} />
-                {flotante()}
-              </>
             ) : (
               <section className="pronto">
                 <h2>{titulo}</h2>
@@ -284,13 +292,15 @@ export default function App() {
                 <button type="button" className="btn sec" onClick={() => setPestana('grupal')}>Volver al inventario grupal</button>
               </section>
             )}
+            </>
+            )}
             </Suspense>
             {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
-            {(pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
+            {!enMesa && (pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
             {herramientas.registro && <PanelChat />}
             {/* Atajos de teclado (tecla ?): necesitan el registro, por eso van dentro de su proveedor */}
-            <Atajos irAPestana={irAPestana} />
+            <Atajos irAPestana={irAPestana} numeros={!enMesa} />
             {/* Dentro del editor de personajes: quien llega sin personaje puede crear el suyo desde aquí */}
             {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             </DetalleProvider>
@@ -313,7 +323,7 @@ export default function App() {
               />
             )}
             {/* En el inventario grupal va dentro del alijo */}
-            {herramientas.dados && pestana !== 'grupal' && disponible && <BandejaDados />}
+            {herramientas.dados && (enMesa || (pestana !== 'grupal' && disponible)) && <BandejaDados />}
             <AvisosPeticiones />
             <AtajosCantidad />
             {party && <DialogoParty onCerrar={cerrarParty} avisar={avisar} nueva={recien} />}

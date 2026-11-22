@@ -29,6 +29,7 @@ import './styles/combate.css';
 import './styles/encuentro.css';
 import './styles/creador.css';
 import './styles/asistente.css';
+import './styles/mesa.css';
 
 aplicarTemaGuardado();
 

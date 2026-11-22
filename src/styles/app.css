@@ -18,7 +18,7 @@
 /* ── Barra superior ── */
 .topbar {
   position: absolute; left: 0; right: 0; top: 0; height: 72px; z-index: 3;
-  display: grid; grid-template-columns: 258px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 0 24px;
+  display: grid; grid-template-columns: 310px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 0 24px 0 16px;
   background: linear-gradient(180deg, var(--t-110e0b) 0%, #0a0807 100%); border-bottom: 1px solid var(--borde-suave);
   box-shadow: 0 1px 0 var(--t-1c160e), 0 8px 28px rgba(0, 0, 0, .65); font-family: var(--f-datos);
 }
@@ -278,3 +278,43 @@ b.desv, .desv { text-decoration: underline wavy #e0534d; text-underline-offset: 
 .rl-meses { display: flex; flex-direction: column; gap: 4px; font: 13px var(--f-datos); color: var(--texto-2); }
 .rl-meses textarea { min-height: 120px; padding: 8px 10px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0b0907); color: var(--texto); outline: none; font: 15px/1.5 var(--f-datos); resize: vertical; }
 .rl-cal-acc { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* ── Menú de secciones (Marco.tsx, Cajon): se despliega desde la izquierda por encima de la pantalla ── */
+.cajon-btn {
+  flex: none; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid var(--t-574628); border-radius: 4px; background: linear-gradient(180deg, var(--t-1a1611), var(--t-0f0c0a)); color: var(--t-c9b88f);
+}
+.cajon-btn svg { width: 20px; height: 20px; }
+.cajon-btn:hover, .cajon-btn.abierto { border-color: var(--oro); color: var(--oro-claro); }
+.top-seccion { margin: 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font: 600 22px var(--f-titulo); letter-spacing: .05em; color: var(--t-eedcb0); white-space: nowrap; text-shadow: 0 0 14px rgb(from var(--t-e2c27a) r g b / .22); }
+.top-seccion > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.top-seccion .dot { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--p-0c2328); border: 1px solid var(--t-c8a85e); color: var(--t-f1d692); }
+.top-seccion .dot svg { width: 17px; height: 17px; }
+.cajon {
+  position: absolute; left: 0; top: 72px; bottom: 0; width: 360px; z-index: 40; padding: 18px 14px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 16px; font-family: var(--f-datos);
+  background: linear-gradient(90deg, var(--t-0b0907) 0%, var(--t-110e0b) 100%); border-right: 1px solid var(--t-574628);
+  box-shadow: 18px 0 40px rgba(0, 0, 0, .75), inset -1px 0 0 var(--t-17120c); animation: cajon-entra .14s ease-out;
+}
+@keyframes cajon-entra { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cajon { animation: none; } }
+.cajon-grupo { display: flex; flex-direction: column; gap: 4px; }
+.cajon-grupo h2 { margin: 0 0 4px 8px; font: 600 12px var(--f-titulo); letter-spacing: .16em; text-transform: uppercase; color: var(--texto-3); }
+.cajon-item, .cajon-mesa {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 12px 6px 8px; cursor: pointer; text-align: left;
+  border: 1px solid transparent; border-radius: 4px; background: none; color: var(--t-d8ccb3); font: inherit;
+}
+.cajon-item:hover, .cajon-item:focus-visible { border-color: var(--t-574628); background: var(--t-15110d); outline: none; }
+.cajon-item[aria-current='page'] { border-color: var(--t-c8a85e); background: linear-gradient(90deg, var(--pestana) 0%, var(--pestana-2) 100%); color: var(--t-f6ead0); }
+.cajon-item .dot, .cajon-mesa .dot { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--t-0d0b09); border: 1px solid var(--borde-suave); color: var(--t-a8956a); }
+.cajon-item .dot svg, .cajon-mesa .dot svg { width: 17px; height: 17px; }
+.cajon-item[aria-current='page'] .dot { border-color: var(--t-c8a85e); color: var(--t-f1d692); }
+.cajon-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cajon-txt b { font: 600 16px var(--f-titulo); letter-spacing: .03em; }
+.cajon-txt small { font-size: 13px; color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cajon-item[aria-current='page'] .cajon-txt small { color: var(--t-d8ccb3); }
+.cajon kbd { flex: none; min-width: 22px; padding: 1px 6px; text-align: center; font: 600 13px Alegreya, Georgia, serif; color: var(--texto-3); border: 1px solid var(--t-3c311f); border-radius: 3px; background: var(--t-0b0907); }
+.cajon-mesa { margin-top: auto; min-height: 68px; border-color: var(--t-8a6f3c); background: linear-gradient(180deg, var(--t-1b1611), var(--t-0b0907)); }
+.cajon-mesa:hover, .cajon-mesa:focus-visible { border-color: var(--oro); outline: none; }
+.cajon-mesa .dot { color: var(--t-f1d692); border-color: var(--t-c8a85e); }
+.cajon-mesa > svg:last-child { flex: none; color: var(--oro); }

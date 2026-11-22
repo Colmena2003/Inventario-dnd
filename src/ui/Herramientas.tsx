@@ -24,6 +24,7 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   bestiario: { d: UI.calavera, color: '#ec5a63' },
   diario: { d: ICONOS.scroll, color: '#d8c38f' },
   recursos: { d: UI.mapa, color: '#8fc3a6' },
+  tablero: { d: UI.tablero, color: '#c9a45c' },
   crafteo: { d: UI.engranaje, color: '#a59a86' },
   dados: { d: DADOS.d20, color: '#6ad37a' },
   registro: { d: UI.menu, color: '#4fbfd2' },
