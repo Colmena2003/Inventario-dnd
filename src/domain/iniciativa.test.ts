@@ -88,6 +88,15 @@ describe('tirar la iniciativa (A3.2)', () => {
     expect(r.map((p) => p.id)).toEqual([pj2.id, 'g:0', pj1.id, 'g:1']);
   });
 
+  it('agrupadas: las criaturas iguales tiran una vez y comparten el resultado', () => {
+    const e = conGoblins(3);
+    const plan = prepararIniciativa(e, [pj1.id, 'g:0', 'g:1', 'g:2'], { agrupar: true, generar: () => 15 });
+    expect(plan.tiradas.map((t) => t.motivo)).toEqual(['Iniciativa', 'Iniciativa · Goblin (todas)']);
+    expect(plan.puestos.filter((p) => p.tipo === 'criatura').map((p) => p.iniciativa)).toEqual([17, 17, 17]);
+    // Sin agrupar, cada una la suya
+    expect(prepararIniciativa(e, ['g:0', 'g:1', 'g:2']).tiradas).toHaveLength(3);
+  });
+
   it('una iniciativa puesta a mano conserva el desempate', () => {
     const e = conGoblins(1);
     expect(puestoFijo(e, 'g:0', 17)).toEqual({ id: 'g:0', tipo: 'criatura', iniciativa: 17, desempate: 2 });

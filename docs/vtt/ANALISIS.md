@@ -336,7 +336,7 @@ tirar (todos, criaturas, los que faltan, con sorprendidos) y fijar a mano. Servi
 (**sin aplicar todavía**): `turnos_permitidos` y nuevas versiones de `aplicar_accion`, `estado_de_tablas` y
 `pasar_a_tablas`; un jugador solo puede poner la iniciativa de sus personajes y terminar su turno. Probado en PGlite
 (Postgres local), no contra Supabase; `scripts/probar-tablas.ts` lleva las comprobaciones nuevas.
-Queda de A3.2: agrupar monstruos iguales (opcional). El orden lleva los ids y las iniciativas de las criaturas
+Agrupar monstruos iguales (opcional de A3.2), hecho el 2026-11-22: `prepararIniciativa(…, { agrupar })`. El orden lleva los ids y las iniciativas de las criaturas
 escondidas (un jugador podría verlos mirando la red, no en la pantalla).
 A3.4 hecho en parte (2026-11-21): `domain/turnos.ts`. Al pasar el turno hacia delante (`cambiar-turno`,
 `terminar-turno`, `empezar-combate`) acaban los efectos y condiciones con la duración nueva `{ tipo: 'turno', momento:

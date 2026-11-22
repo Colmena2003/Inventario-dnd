@@ -334,12 +334,13 @@ function TirarIniciativa({ onCerrar }: { onCerrar: () => void }) {
   const [grupo, setGrupo] = useState<Grupo>(faltan.size ? 'faltan' : 'todos');
   const [elegidos, setElegidos] = useState<Set<string>>(() => de(faltan.size ? 'faltan' : 'todos'));
   const [sorprendidos, setSorprendidos] = useState<Set<string>>(new Set());
+  const [agrupar, setAgrupar] = useState(false);
   const conmutar = (s: Set<string>, id: string) => { const r = new Set(s); if (r.has(id)) r.delete(id); else r.add(id); return r; };
   const elegir = (g: Grupo) => { setGrupo(g); setElegidos(de(g)); };
 
   const tirar = () => {
     const ids = actores.map((a) => a.id).filter((id) => elegidos.has(id));
-    void tirarIniciativa(ids, { sorprendidos: ids.filter((id) => sorprendidos.has(id)) });
+    void tirarIniciativa(ids, { sorprendidos: ids.filter((id) => sorprendidos.has(id)), ...(agrupar ? { agrupar: true } : {}) });
     onCerrar();
   };
 
@@ -376,6 +377,10 @@ function TirarIniciativa({ onCerrar }: { onCerrar: () => void }) {
             </li>
           ))}
         </ul>
+        <label className="en-check">
+          <input type="checkbox" checked={agrupar} onChange={(e) => setAgrupar(e.target.checked)} />
+          Las criaturas iguales tiran juntas (una tirada para todos los goblins)
+        </label>
         <div className="acciones">
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
           <button type="button" className="btn pri" disabled={!elegidos.size} onClick={tirar}>Tirar {elegidos.size}</button>

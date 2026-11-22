@@ -70,7 +70,7 @@ salvo que la dueña te diga otra cosa.
 2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
    siendo millas.
 3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
-   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22j`). Escrita para jugadores,
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22k`). Escrita para jugadores,
    no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
 4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
    (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
@@ -237,7 +237,7 @@ análisis:
      `retirarDerrotadas`. Probada en el navegador como DM y como jugador.
    - ✅ **A3.2, iniciativa, y A3.3, lista de turnos** (`domain/iniciativa.ts`, `ui/Iniciativa.tsx`, `Estado.encuentro`
      en la fila `encuentro` de `e_party`). **El SQL `10-turnos.sql` está escrito y probado en PGlite, pero falta
-     aplicarlo en Supabase** (ver §8). Falta, opcional, agrupar monstruos iguales en la iniciativa.
+     aplicarlo en Supabase** (ver §8). También las criaturas iguales en grupo.
    - 🟡 **A3.4, al empezar y acabar cada turno** (`domain/turnos.ts`): hecho lo que acaba por turno y por ronda, las
      salvaciones de condiciones y de muerte, los avisos y el sonido. Falta lo que necesita A2.3 y A2.6 (daño continuo,
      regeneración, acciones legendarias, reacciones). Va en el mismo SQL `10-turnos.sql`.

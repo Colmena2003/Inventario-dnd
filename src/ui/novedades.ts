@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22k',
+    titulo: 'Iniciativa en grupo',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Al tirar la iniciativa, el DM puede marcar «Las criaturas iguales tiran juntas»: todos los goblins tiran una vez y actúan seguidos, cada uno en su turno.' },
+    ],
+  },
+  {
     id: '2026-11-22j',
     titulo: 'Daño desde una salvación pedida',
     cambios: [

@@ -54,16 +54,24 @@ export interface PlanIniciativa {
 
 /** Tira la iniciativa de esos actores. Los que ya no existen se saltan. */
 export function prepararIniciativa(
-  e: Estado, ids: string[], o: { sorprendidos?: string[]; generar?: (caras: number) => number } = {},
+  e: Estado, ids: string[], o: { sorprendidos?: string[]; generar?: (caras: number) => number; agrupar?: boolean } = {},
 ): PlanIniciativa {
   const ed = edicionDe(e);
   const sorprendidos = new Set(o.sorprendidos ?? []);
   const tiradas: Tirada[] = [];
   const puestos: PuestoIniciativa[] = [];
+  // Con `agrupar`, las criaturas de la misma plantilla (y la misma sorpresa) tiran una vez y comparten el resultado
+  const grupos = new Map<string, number>();
   for (const id of new Set(ids)) {
     const b = bonoIniciativa(e, id);
     if (!b) continue;
     const sorprendido = sorprendidos.has(id);
+    const plantilla = b.tipo === 'criatura' ? instancia(e, id)?.criaturaId : undefined;
+    const claveGrupo = o.agrupar && plantilla ? `${plantilla}:${sorprendido}` : null;
+    if (claveGrupo && grupos.has(claveGrupo)) {
+      puestos.push({ id, tipo: b.tipo, iniciativa: grupos.get(claveGrupo)!, desempate: b.desempate, ...(sorprendido ? { sorprendido: true } : {}) });
+      continue;
+    }
     // [5e 2024] Sorprendido: desventaja en la iniciativa
     const v = sorprendido && ed === '2024' ? { ...b.valor, desv: [...(b.valor.desv ?? []), 'Sorprendido'] } : b.valor;
     const prep = tiradaDeValor(v, `Iniciativa${sorprendido ? ' · sorprendido' : ''}`);
@@ -71,9 +79,10 @@ export function prepararIniciativa(
     const i = p ? undefined : instancia(e, id);
     const t = crearTirada({
       quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : i!.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
-      seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${i!.nombre}`,
+      seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${claveGrupo ? `${plantillaDe(e, i!)?.nombre ?? i!.nombre} (todas)` : i!.nombre}`,
       ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
     }, o.generar ?? azar);
+    if (claveGrupo) grupos.set(claveGrupo, total(t));
     tiradas.push(t);
     puestos.push({ id, tipo: b.tipo, iniciativa: total(t), desempate: b.desempate, ...(sorprendido ? { sorprendido: true } : {}) });
   }

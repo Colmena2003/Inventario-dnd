@@ -100,7 +100,7 @@ export interface AreaCombate {
    * Tira la iniciativa de esos actores (el jugador, la de sus personajes): la mesa 3D enseña los dados y, cuando se
    * paran, entran en el orden. `sorprendidos`: en 2014 no actúan en la primera ronda; en 2024 tiran con desventaja.
    */
-  tirarIniciativa: (ids: string[], o?: { sorprendidos?: string[] }) => Promise<string | null>;
+  tirarIniciativa: (ids: string[], o?: { sorprendidos?: string[]; agrupar?: boolean }) => Promise<string | null>;
   /** Pone a mano la iniciativa de uno (la tiró con sus dados, o el DM la corrige). */
   fijarIniciativa: (id: string, n: number) => string | null;
   quitarDeIniciativa: (ids: string[]) => string | null;
@@ -340,7 +340,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const moverseActor = (actorId: string, pies: number) => b.hacer({ tipo: 'moverse', actorId, pies }, { avisar: true });
     const repartirPx = (porPersonaje: Record<string, number>) => b.hacer({ tipo: 'repartir-px', porPersonaje }, { avisar: true });
 
-    const tirarIniciativa = async (ids: string[], o: { sorprendidos?: string[] } = {}) => {
+    const tirarIniciativa = async (ids: string[], o: { sorprendidos?: string[]; agrupar?: boolean } = {}) => {
       if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
       const plan = prepararIniciativa(estado, ids, o);
       if (!plan.puestos.length) { avisarPermiso('No hay a quién tirarle la iniciativa'); return 'No hay a quién tirarle la iniciativa'; }
