@@ -12,7 +12,6 @@ import { cdConcentracion, prepararSalvacionMuerte } from '../../domain/automatiz
 import { crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionDe } from '../../domain/ediciones';
-import { usa } from '../../domain/herramientas';
 import { hoja } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, type EleccionLanzamiento } from '../../domain/lanzamiento';
 import { cambiarPv } from '../../domain/personajes';
@@ -22,6 +21,7 @@ import { nuevoId, primerNombre } from '../../domain/reglas';
 import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Personaje, PlantillaEfecto } from '../../domain/tipos';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { previa, type PeticionAplicacion } from '../../domain/aplicar';
+import { automatico } from '../../domain/automatismos';
 import { prepararRespuesta, type DatosPedida } from '../../domain/pedidas';
 import type { Recurso } from '../../domain/economia';
 import { concentracionDe, pasarTiempo } from '../../domain/uso';
@@ -139,7 +139,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (b.hacer({ tipo: 'cambiar-pv', personajeId, delta }, { avisar: true })) return null;
       const r = cambiarPv(estado, personajeId, delta);
       // A 0 PV la concentración ya se ha perdido (reaccionarPv)
-      if (delta < 0 && r.despues > 0 && usa(estado, 'automatizacion')) {
+      if (delta < 0 && r.despues > 0 && automatico(estado, 'concentracion')) {
         const conjuro = concentracionDe(estado, personajeId);
         if (conjuro) salvarConcentracion(p, conjuro, -delta);
       }
@@ -273,7 +273,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     };
     /** Tras aplicar daño a personajes que se concentran y siguen en pie, su salvación de concentración (como siempre). */
     const concentracionTras = (p: PeticionAplicacion) => {
-      if (p.cura || !usa(estado, 'automatizacion')) return;
+      if (p.cura || !automatico(estado, 'concentracion')) return;
       for (const o of p.objetivos) {
         const pj = estado.personajes.find((x) => x.id === o.id);
         const conjuro = pj && concentracionDe(estado, pj.id);

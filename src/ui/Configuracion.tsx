@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { edicionDe, nombreEdicion } from '../domain/ediciones';
-import { cuantasActivas, cuantasDisponibles, herramientasDe } from '../domain/herramientas';
+import { cuantasActivas, cuantasDisponibles, herramientasDe, usa } from '../domain/herramientas';
 import { monedasActivas, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
 import { useCofre } from '../store/cofre';
 import type { Miembro } from '../store/sincro';
@@ -16,6 +16,7 @@ import { useCerrarFuera } from './Menu';
 import type { Novedad, TipoCambio } from './novedades';
 import { Icono, Moneda, MONEDAS } from './piezas';
 import { VentanaAtajos } from './Atajos';
+import { AUTOMATISMOS, automatico } from '../domain/automatismos';
 
 const CLAVE = 'cofre:tema';
 const CLAVE_VISTO = 'cofre:novedades-vistas';
@@ -202,7 +203,28 @@ function ReglasPartida() {
         <li><b>Condiciones:</b> {ed === '2014' ? 'las del Manual del jugador de 2014.' : 'las revisadas de 2024 (el incapacitado tira peor la iniciativa, el aturdido puede moverse…).'}</li>
       </ul>
       <MonedasCampana esDm={esDm} />
+      <Automatismos esDm={esDm} />
       <footer><span>{esDm ? 'Lo ve así toda la party.' : 'Solo el DM puede cambiar las reglas de la partida.'}</span></footer>
+    </div>
+  );
+}
+
+/** Lo que la app hace sola (automatismos.ts): cada cosa se puede apagar por separado. */
+function Automatismos({ esDm }: { esDm: boolean }) {
+  const { estado, cambiarAutomatismo } = useCofre();
+  if (!usa(estado, 'automatizacion')) return null;
+  return (
+    <div className="automatismos">
+      <span className="k">Lo que hace la app sola</span>
+      {AUTOMATISMOS.map((a) => {
+        const on = automatico(estado, a.id);
+        return (
+          <label key={a.id} className={`automatismo ${on ? 'on' : ''}`}>
+            <input type="checkbox" checked={on} disabled={!esDm} onChange={(e) => cambiarAutomatismo(a.id, e.target.checked)} />
+            <span><b>{a.nombre}</b><small>{a.texto}</small></span>
+          </label>
+        );
+      })}
     </div>
   );
 }

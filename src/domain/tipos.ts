@@ -62,6 +62,8 @@ export interface Party {
     monedas?: (keyof Monedas)[];
     /** Pestañas y sistemas que usa la campaña (herramientas.ts); lo que falta, su valor por defecto. */
     herramientas?: Partial<Record<IdHerramienta, boolean>>;
+    /** Automatismos apagados (automatismos.ts): solo se guardan los que están en false. */
+    automatismos?: Partial<Record<'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno', boolean>>;
   };
 }
 

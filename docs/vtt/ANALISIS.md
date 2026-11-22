@@ -434,6 +434,10 @@ en su propia fila de la party (`reloj`, la puede cambiar cualquiera que juegue).
 descansos (1 h y 8 h) y las rondas (`alCambiarTurno`); `fijar-reloj` es del DM. Se ve bajo el nombre de la campaña
 (`ui/Reloj.tsx`). El SQL 11 lo lleva a `estado_de_tablas` y `pasar_a_tablas`. Falta un calendario con meses (Harptos…)
 y unirlo al hambre (hoy «Pasa el tiempo» de la despensa ya lo mueve).
+A5.7 en parte (2026-11-22): `domain/automatismos.ts`. Interruptores por campaña (`party.reglas.automatismos`, solo se
+guardan los apagados; acción `automatismo`, del DM): concentración, lo que acaba en cada turno, gasto de acción al usar
+rasgos y salvaciones pedidas en el turno. Dependen además de la herramienta «Reglas automáticas». Falta el modo «pedir
+confirmación» (hoy es automático o apagado) y llevar ahí los automatismos de antes (0 PV, rasgos con receta).
 Siguiente: A4.2 (biblioteca de recursos) o A2.7 (alcances y áreas con número).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor

@@ -6,6 +6,7 @@
 
 import { actorDe, instancia } from './actor';
 import { tipoAccion } from './habilidades';
+import { automatico } from './automatismos';
 import type { Economia, Estado } from './tipos';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
@@ -66,7 +67,7 @@ export function costeHabilidad(e: Estado, personajeId: string, habilidadId: stri
 
 /** En combate, usar una habilidad gasta lo que cuesta (fuera de combate no se lleva la cuenta). */
 export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: string): Estado {
-  if (!e.encuentro?.activo || !e.encuentro.orden.some((p) => p.id === personajeId)) return e;
+  if (!automatico(e, 'gastoAccion') || !e.encuentro?.activo || !e.encuentro.orden.some((p) => p.id === personajeId)) return e;
   const r = costeHabilidad(e, personajeId, habilidadId);
   return r ? gastar(e, personajeId, r) : e;
 }

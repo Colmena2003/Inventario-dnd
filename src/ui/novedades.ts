@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22o',
+    titulo: 'Elegir qué hace la app sola',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En Ajustes › Reglas de la partida, el DM puede apagar por separado lo que la app hace sola: la salvación de concentración, lo que acaba al pasar el turno, gastar la acción al usar un rasgo y pedir las salvaciones del turno.' },
+    ],
+  },
+  {
     id: '2026-11-22n',
     titulo: 'El reloj de la campaña',
     cambios: [

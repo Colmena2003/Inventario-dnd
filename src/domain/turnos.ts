@@ -22,6 +22,7 @@ import { pasarTiempo, quitarEfectosSi, RONDA } from './uso';
 import { recuperarLegendarias } from './monstruo';
 import { recuperar } from './economia';
 import { avanzarReloj } from './reloj';
+import { automatico } from './automatismos';
 
 type Momento = 'inicio' | 'fin';
 
@@ -81,11 +82,14 @@ function frontera(e: Estado, actor: string, momento: Momento, turnoDesde?: numbe
 export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuentro, 'turno' | 'ronda'>, ahora: number): Estado {
   let r = e;
   const avisos: NonNullable<Encuentro['avisos']> = [];
-  if (antes.activo && antes.turno) {
+  // Si la mesa lo lleva a mano (automatismos.ts), al pasar el turno no acaba nada solo: solo avanza el reloj
+  const solo = automatico(e, 'turnos');
+  if (solo && antes.activo && antes.turno) {
     const f = frontera(r, antes.turno, 'fin', antes.turnoDesde);
     r = f.estado; avisos.push(...f.avisos);
   }
-  if (antes.activo && despues.ronda > antes.ronda) {
+  if (!solo && antes.activo && despues.ronda > antes.ronda) r = avanzarReloj(r, RONDA * (despues.ronda - antes.ronda));
+  if (solo && antes.activo && despues.ronda > antes.ronda) {
     // [5e] Una ronda son 6 segundos para todos
     const ids = r.personajes.map((p) => p.id);
     const conEfectos = pasarTiempo(r, ids, RONDA * (despues.ronda - antes.ronda));
@@ -96,7 +100,7 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     r = avanzarReloj(conCond.estado, RONDA * (despues.ronda - antes.ronda));
   }
   if (despues.turno) {
-    const f = frontera(r, despues.turno, 'inicio');
+    const f = solo ? frontera(r, despues.turno, 'inicio') : { estado: r, avisos: [] };
     r = recuperar(recuperarLegendarias(f.estado, despues.turno), despues.turno);
     avisos.push(...f.avisos);
   }
@@ -122,7 +126,7 @@ export type Pendiente =
 /** Lo que tiene que tirar quien tiene el turno y aún no ha tirado en este turno. */
 export function pendientesTurno(e: Estado): Pendiente[] {
   const enc = e.encuentro;
-  if (!enc?.activo || !enc.turno) return [];
+  if (!enc?.activo || !enc.turno || !automatico(e, 'pendientesTurno')) return [];
   const id = enc.turno;
   const r: Pendiente[] = [];
   const p = e.personajes.find((x) => x.id === id);

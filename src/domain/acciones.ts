@@ -47,6 +47,7 @@ import { sumarPx } from './dificultad';
 import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } from './economia';
 import { borrarDocumento, guardarDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
+import { cambiarAutomatismo, type IdAutomatismo } from './automatismos';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
@@ -66,7 +67,10 @@ export interface Quien {
 /** Datos de un personaje que cambian: `null` quita el campo. */
 export type CamposPersonaje = { [K in keyof Personaje]?: Personaje[K] | null };
 
-/** Lo que cada acción lleva para poder repetirse. */
+/**
+ * Lo que cada acción lleva para poder repetirse. Ojo: ningún campo puede llamarse `id`, `fecha` ni `quien`, que son
+ * los de la propia acción (se pisarían al crearla).
+ */
 export type CuerpoAccion =
   // ── Inventario ──
   | { tipo: 'mover-objeto'; objetoId: string; destino: Destino; cantidad?: number; desde?: Propietario }
@@ -177,7 +181,8 @@ export type CuerpoAccion =
   | { tipo: 'monedas-campana'; activas: ClaveMoneda[] }
   | { tipo: 'datos-campana'; datos: DatosCampana }
   | { tipo: 'portada'; url?: string }
-  | { tipo: 'herramientas'; seleccion: SeleccionHerramientas };
+  | { tipo: 'herramientas'; seleccion: SeleccionHerramientas }
+  | { tipo: 'automatismo'; cual: IdAutomatismo; si: boolean };
 
 export type TipoAccion = CuerpoAccion['tipo'];
 
@@ -209,6 +214,7 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'datos-campana': 'Solo el DM cambia los datos de la campaña',
   portada: 'Solo el DM cambia la portada de la campaña',
   herramientas: 'Solo el DM elige las herramientas de la campaña',
+  automatismo: 'Solo el DM decide qué hace la app sola',
   'vaciar-registro': 'Solo el DM vacía el registro de toda la party',
   'crear-instancias': 'Solo el DM mete criaturas en el combate',
   'quitar-instancias': 'Solo el DM saca criaturas del combate',
@@ -645,6 +651,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'datos-campana': return cambiarDatosCampana(e, a.datos);
     case 'portada': return { ...e, party: { ...e.party, imagenUrl: a.url } };
     case 'herramientas': return cambiarHerramientas(e, a.seleccion);
+    case 'automatismo': return cambiarAutomatismo(e, a.cual, a.si);
   }
 }
 
