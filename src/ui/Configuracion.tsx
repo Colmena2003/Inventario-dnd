@@ -13,7 +13,7 @@ import { DialogoDatosCampana, type PestanaDatos } from './Campana';
 import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
-import { NOVEDADES, type TipoCambio } from './novedades';
+import type { Novedad, TipoCambio } from './novedades';
 import { Icono, Moneda, MONEDAS } from './piezas';
 import { VentanaAtajos } from './Atajos';
 
@@ -253,8 +253,15 @@ export function BotonConfiguracion() {
   const cerrar = useCallback(() => setAbierto(false), []);
   useCerrarFuera(ancla, abierto, cerrar);
 
-  const ultima = NOVEDADES[0].id;
-  const hayNovedad = ultima > visto;
+  // El registro de novedades es largo: se trae en segundo plano, no con la app (A5.2, peso de la web)
+  const [NOVEDADES, setNovedades] = useState<Novedad[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    import('./novedades').then((m) => { if (vivo) setNovedades(m.NOVEDADES); }).catch(() => { /* sin aviso de novedades */ });
+    return () => { vivo = false; };
+  }, []);
+  const ultima = NOVEDADES[0]?.id ?? '';
+  const hayNovedad = !!ultima && ultima > visto;
 
   const elegir = (t: Tema) => {
     setTema(t);
@@ -265,8 +272,9 @@ export function BotonConfiguracion() {
   const abrirNovedades = () => {
     // Quien nunca lo había abierto ve resaltada solo la última, no el historial entero
     setVistoAntes(visto || (NOVEDADES[1]?.id ?? ''));
-    setVisto(ultima);
     setVista('novedades');
+    if (!ultima) return;
+    setVisto(ultima);
     try { localStorage.setItem(CLAVE_VISTO, ultima); } catch { /* vuelve a avisar al recargar */ }
   };
 

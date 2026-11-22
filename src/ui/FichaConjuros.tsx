@@ -16,7 +16,7 @@ import type { HabilidadPj, Personaje, TiradaHab } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { EmblemasClases } from './clases';
-import { EditorConjuro } from './EditorConjuro';
+import { EditorConjuro } from './EditorConjuroDiferido';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from './Habilidades';
 import { ICONOS, UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';

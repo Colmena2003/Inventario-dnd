@@ -2,7 +2,7 @@
 // habilidades se escriben en la ficha (Habilidades.tsx).
 // La columna de la derecha enseña la hoja resultante (CA, PV, salvaciones…) con su equipo actual.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import type { EntradaClase } from '../domain/compendio';
 import { edicionDe } from '../domain/ediciones';
@@ -15,14 +15,17 @@ import { capital, conSigno, modificador, nivelTotal, nuevoId } from '../domain/r
 import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
 import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
-import { Creador } from './creador/Creador';
-import { PanelRasgos } from './creador/PanelRasgos';
 import { RetratoPj } from './creador/RetratoPj';
-import { SubirNivel } from './creador/SubirNivel';
 import { useEscape } from './Dialogos';
 import { Campo, Numero, Seccion } from './EditorObjeto';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
+
+// El creador, la subida de nivel y el panel de rasgos pesan mucho (el compendio de clases): se cargan al abrirlos
+// (A5.2, peso de la web), no al entrar en la app
+const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
+const SubirNivel = lazy(() => import('./creador/SubirNivel').then((m) => ({ default: m.SubirNivel })));
+const PanelRasgos = lazy(() => import('./creador/PanelRasgos').then((m) => ({ default: m.PanelRasgos })));
 
 /**
  * `propio`: lo crea quien entra en la campaña para jugar con él (aún sin rol); al crearlo pasa a llevarlo.
@@ -64,8 +67,10 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
     <Ctx.Provider value={api}>
       {children}
       {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} propio={propio} onCerrar={cerrar} onAviso={onAviso} />}
-      {abierto?.modo === 'creador' && <Creador propio={propio} onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor', propio })} onAviso={onAviso} />}
-      {abierto?.modo === 'subir' && <SubirNivel p={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
+      <Suspense fallback={null}>
+        {abierto?.modo === 'creador' && <Creador propio={propio} onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor', propio })} onAviso={onAviso} />}
+        {abierto?.modo === 'subir' && <SubirNivel p={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
+      </Suspense>
     </Ctx.Provider>
   );
 }
@@ -122,7 +127,7 @@ function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; p
             <Caracteristicas p={p} cambiar={cambiar} />
             <Competencias p={p} cambiar={cambiar} />
             <Seccion titulo="Rasgos y habilidades" nota="Los de su raza, su clase y sus dotes: se leen, se añaden, se modifican y se quitan aquí mismo.">
-              <div style={{ gridColumn: 'span 8' }}><PanelRasgos p={p} cambiar={cambiar} /></div>
+              <div style={{ gridColumn: 'span 8' }}><Suspense fallback={null}><PanelRasgos p={p} cambiar={cambiar} /></Suspense></div>
             </Seccion>
             <Defensas p={p} cambiar={cambiar} />
             <button type="submit" hidden />

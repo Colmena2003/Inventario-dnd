@@ -24,20 +24,9 @@ import { ICONOS, UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
 
-/** [5e] Tipos de daño, con la clave que entiende actor.ts. */
-export const TIPOS_DANO: [string, string][] = [
-  ['', 'Sin tipo'], ['contundente', 'Contundente'], ['cortante', 'Cortante'], ['perforante', 'Perforante'], ['fuego', 'Fuego'],
-  ['frio', 'Frío'], ['acido', 'Ácido'], ['relampago', 'Relámpago'], ['trueno', 'Trueno'], ['veneno', 'Veneno'],
-  ['necrotico', 'Necrótico'], ['radiante', 'Radiante'], ['psiquico', 'Psíquico'], ['fuerza', 'Fuerza'],
-];
-
-/** Lo que ve un jugador de los PV de una criatura (como la «sangre» de Foundry y Roll20). */
-export function estadoVida(pv: number, max: number): { texto: string; clase: string } {
-  if (pv <= 0) return { texto: 'Derrotada', clase: 'derrotada' };
-  if (pv >= max) return { texto: 'Ilesa', clase: 'ilesa' };
-  if (pv * 2 > max) return { texto: 'Herida', clase: 'herida' };
-  return { texto: 'Ensangrentada', clase: 'ensangrentada' };
-}
+// TIPOS_DANO y estadoVida viven en vida.ts: los usa también el registro, que no debe cargar el combate entero
+export { estadoVida, TIPOS_DANO } from './vida';
+import { estadoVida, TIPOS_DANO } from './vida';
 
 const TEXTO_DEFENSA: Record<Exclude<Defensa, null>, string> = { inmune: 'es inmune', resistente: 'resiste', vulnerable: 'es vulnerable' };
 

@@ -7,7 +7,7 @@ import { esConjuro } from '../domain/conjuros';
 import { nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
-import { EditorConjuro } from './EditorConjuro';
+import { EditorConjuro } from './EditorConjuroDiferido';
 import { bonosDe, EditorHabilidad, useAccionesRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { useOrdenRasgos } from './ordenRasgos';

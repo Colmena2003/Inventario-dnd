@@ -19,7 +19,7 @@ import { alternarObjetivo, useObjetivo } from '../store/objetivo';
 import { concentracionDe } from '../domain/uso';
 import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
-import { estadoVida } from './Combate';
+import { estadoVida } from './vida';
 import { useEscape } from './Dialogos';
 import { IconoCondicion } from './IconoCondicion';
 import { ICONOS, UI } from './iconos';

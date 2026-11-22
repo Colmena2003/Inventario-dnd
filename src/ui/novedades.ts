@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22m',
+    titulo: 'La app abre antes',
+    cambios: [
+      { tipo: 'cambio', texto: 'La app pesa menos al abrirla: el creador de personajes, el editor de conjuros, el registro de partida y la lista de novedades se cargan cuando se abren por primera vez.' },
+    ],
+  },
+  {
     id: '2026-11-22l',
     titulo: 'Atajos de teclado',
     cambios: [

@@ -12,7 +12,7 @@ import { useCofre } from '../store/cofre';
 import { useObjetivo } from '../store/objetivo';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
-import { estadoVida, TIPOS_DANO } from './Combate';
+import { estadoVida, TIPOS_DANO } from './vida';
 import { useEscape } from './Dialogos';
 import { Esquinas } from './piezas';
 

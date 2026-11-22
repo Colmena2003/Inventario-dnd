@@ -6,7 +6,7 @@ import { useCofre } from './store/cofre';
 import { ArrastreProvider, type Objetivo } from './ui/arrastre';
 import { CtxAvisar } from './ui/avisos';
 import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
-import { ChatProvider, PanelChat } from './ui/Chat';
+import { ChatProvider, PanelChat } from './ui/PanelChat';
 import { Atajos } from './ui/Atajos';
 import { BandejaDados, MesaDados } from './ui/Dados';
 import { DetalleProvider } from './ui/DetalleObjeto';

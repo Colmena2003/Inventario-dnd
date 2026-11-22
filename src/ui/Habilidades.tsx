@@ -19,7 +19,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
 import { ICONOS, UI } from './iconos';
-import { EditorConjuro } from './EditorConjuro';
+import { EditorConjuro } from './EditorConjuroDiferido';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import { Icono } from './piezas';
 

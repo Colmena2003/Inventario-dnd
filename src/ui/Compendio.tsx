@@ -27,7 +27,7 @@ import { ElegirEdicion, ListaClases, VistaClase } from './CompendioClases';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI, type ClaveIcono } from './iconos';
-import { EditorConjuro } from './EditorConjuro';
+import { EditorConjuro } from './EditorConjuroDiferido';
 import { imagenCondicion } from './IconoCondicion';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
 import { CLASE_RAREZA } from '../domain/reglas';
