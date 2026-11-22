@@ -25,6 +25,12 @@ import { PasoOrigen } from './PasoOrigen';
 import { PasoResumen } from './PasoResumen';
 import type { PropsPaso } from './piezasCreador';
 import { RetratoPj } from './RetratoPj';
+import { crearPersonajeGuiado as crearGuiado } from '../../domain/creador';
+import { subirNivel as subirNivelMotor } from '../../domain/progresion';
+import { registrarMotorCreador } from '../../store/motorCreador';
+
+// El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
+registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor });
 
 const GUARDADO = 'cofre:creador';
 

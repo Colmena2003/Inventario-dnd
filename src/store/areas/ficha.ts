@@ -6,9 +6,10 @@
 import { useMemo } from 'react';
 import { camposCambiados, fichaCambiada, type CamposPersonaje } from '../../domain/acciones';
 import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../../domain/compendio';
-import { crearPersonajeGuiado, type Borrador } from '../../domain/creador';
+import type { Borrador } from '../../domain/creador';
 import type { EstiloDados } from '../../domain/dados';
-import { subirNivel, type Catalogo, type DecisionesNivel } from '../../domain/progresion';
+import type { Catalogo, DecisionesNivel } from '../../domain/progresion';
+import { motorCreador, SIN_MOTOR } from '../motorCreador';
 import { nuevoId } from '../../domain/reglas';
 import type { HabilidadPj, Personaje } from '../../domain/tipos';
 import { LADO_IMAGEN, reducirImagen } from '../../ui/interaccion';
@@ -148,9 +149,11 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
       const propio = !!o.propio;
       const sin = propio ? null : b.sinPermiso({});
       if (sin) return { ok: false as const, motivo: sin };
+      const motor = motorCreador();
+      if (!motor) return { ok: false as const, motivo: SIN_MOTOR };
       const id = nuevoId('pj');
       const lote = idsFijos();
-      const m = conCatalogo(id, () => fichaCambiada(estado, crearPersonajeGuiado(estado, borrador, cat, { id, ids: lote(), actor: propio ? borrador.nombre.trim() || b.quien : b.quien }), id), propio ? { propio } : {});
+      const m = conCatalogo(id, () => fichaCambiada(estado, motor.crearPersonajeGuiado(estado, borrador, cat, { id, ids: lote(), actor: propio ? borrador.nombre.trim() || b.quien : b.quien }), id), propio ? { propio } : {});
       if (m) return { ok: false as const, motivo: m };
       tomarNuevo(id, propio);
       return { ok: true as const, id };
@@ -159,8 +162,10 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
     const subir = (personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => {
       const sin = b.sinPermiso({ personajeId });
       if (sin) return sin;
+      const motor = motorCreador();
+      if (!motor) return SIN_MOTOR;
       const lote = idsFijos();
-      return conCatalogo(personajeId, () => fichaCambiada(estado, subirNivel(estado, personajeId, cat, claseId, d, lote()), personajeId));
+      return conCatalogo(personajeId, () => fichaCambiada(estado, motor.subirNivel(estado, personajeId, cat, claseId, d, lote()), personajeId));
     };
 
     const lanzarConjuro = (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) =>

@@ -14,6 +14,12 @@ import { Numero } from '../camposEditor';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
 import { Bloque, DecisionesDeNivel, ElegirConjuros, useCatalogo } from './piezasCreador';
+import { crearPersonajeGuiado as crearGuiado } from '../../domain/creador';
+import { subirNivel as subirNivelMotor } from '../../domain/progresion';
+import { registrarMotorCreador } from '../../store/motorCreador';
+
+// El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
+registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor });
 
 type ModoPv = 'fijo' | 'tirar' | 'mano';
 
