@@ -50,8 +50,22 @@ export function areaDeTexto(texto?: string): Area | null {
   const cil = t.match(/(\d+)-foot-radius,? (\d+)-foot-(?:high|tall) cylinder/i);
   if (cil) return { forma: 'cilindro', pies: Number(cil[1]), alto: Number(cil[2]) };
   const m = t.match(/(\d+)-foot(?:-radius)?,? (sphere|cube|cone|line|cylinder|emanation|square)\b/i) ?? t.match(/(\d+)-foot (radius)\b/i);
-  if (!m) return null;
-  return { forma: FORMAS[m[2].toLowerCase()], pies: Number(m[1]) };
+  if (m) return { forma: FORMAS[m[2].toLowerCase()], pies: Number(m[1]) };
+  return areaEnEspanol(t);
+}
+
+/**
+ * Lo mismo en español, como se escriben las fichas: «un cono de 15 pies», «una esfera de 20 pies de radio», «una línea
+ * de 30 pies de largo y 5 de ancho», «un cilindro de 10 pies de radio y 40 de alto», «en un radio de 10 pies».
+ */
+function areaEnEspanol(texto: string): Area | null {
+  const t = norm(texto);
+  const l = t.match(/linea de (\d+) pies(?: de largo)?(?: y (\d+)(?: pies)? de ancho)?/);
+  if (l) return { forma: 'linea', pies: Number(l[1]), ...(l[2] ? { ancho: Number(l[2]) } : {}) };
+  const c = t.match(/cilindro de (\d+) pies de radio(?: y (\d+)(?: pies)? de alto)?/);
+  if (c) return { forma: 'cilindro', pies: Number(c[1]), ...(c[2] ? { alto: Number(c[2]) } : {}) };
+  const m = t.match(/\b(esfera|cubo|cono|emanacion|cuadrado|radio) de (\d+) pies/);
+  return m ? { forma: FORMAS[m[1]], pies: Number(m[2]) } : null;
 }
 
 /** Lee el alcance de un conjuro («60 pies», «Personal (cono de 15 pies)», «1 milla»…), con su área si la dice. */

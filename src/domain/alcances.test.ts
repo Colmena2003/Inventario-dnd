@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
-import { leerAlcance, textoArea } from './alcances';
+import { areaDeTexto, leerAlcance, textoArea } from './alcances';
 
 type H = { nombre: string; version: string; alcance?: string; descripcion?: string };
 const lista = hechizos as unknown as H[];
@@ -21,6 +21,15 @@ describe('alcances y áreas con número (A2.7)', () => {
     expect(leerAlcance('120 pies', 'A stroke of lightning forming a line 100 feet long and 5 feet wide blasts out.')).toEqual({ tipo: 'distancia', pies: 120, area: { forma: 'linea', pies: 100, ancho: 5 } });
     expect(leerAlcance('1 milla')).toEqual({ tipo: 'distancia', pies: 5280 });
     expect(leerAlcance('Toque').tipo).toBe('toque');
+  });
+
+  it('el área escrita en español en la ficha (rasgos y conjuros de los personajes)', () => {
+    expect(areaDeTexto('Exhalas energía destructiva en un cono de 15 pies.')).toEqual({ forma: 'cono', pies: 15 });
+    expect(areaDeTexto('Una línea de 30 pies de largo y 5 de ancho')).toEqual({ forma: 'linea', pies: 30, ancho: 5 });
+    expect(areaDeTexto('un cilindro de 10 pies de radio y 40 de alto')).toEqual({ forma: 'cilindro', pies: 10, alto: 40 });
+    expect(areaDeTexto('Cada criatura en una esfera de 20 pies de radio')).toEqual({ forma: 'esfera', pies: 20 });
+    expect(areaDeTexto('Las criaturas en un radio de 10 pies')).toEqual({ forma: 'radio', pies: 10 });
+    expect(areaDeTexto('Un objetivo a 60 pies')).toBeNull();
   });
 
   it('se escribe en pies', () => {

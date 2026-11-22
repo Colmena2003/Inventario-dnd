@@ -17,6 +17,8 @@ import { useChat } from './chatCtx';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { CosteConIcono, PreguntaGasto } from './IconoAccion';
+import { leerAlcance, textoArea } from '../domain/alcances';
+import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono, iniciales } from './piezas';
 
@@ -50,6 +52,8 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const { tipo: tipoObjetivo, excluyeLanzador } = vista.objetivos;
   const [marcados, setMarcados] = useState<string[]>([]);
   const [gastaSi, setGastaSi] = useState(true);
+  // El área, si el alcance no la dice ya entre paréntesis («Personal (cono de 15 pies)»)
+  const area = hechizo.conjuro?.alcance?.includes('(') ? undefined : leerAlcance(hechizo.conjuro?.alcance, hechizo.descripcion).area;
   // Lo normal es lanzarlo sobre uno mismo: sale marcado si se puede
   useEffect(() => { if (tipoObjetivo === 'aliado' && !excluyeLanzador) setMarcados((m) => (m.length ? m : [p.id])); }, [tipoObjetivo, excluyeLanzador, p.id]);
 
@@ -86,7 +90,10 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
           <span className="lz-ic" aria-hidden="true">{hechizo.iconoUrl ? <img src={hechizo.iconoUrl} alt="" /> : <Icono d={UI.rayo} size={26} />}</span>
           <div>
             <h2 id="lz-t">{hechizo.nombre}</h2>
-            <small>{!c.nivel && 'Truco · '}{hechizo.coste ? <CosteConIcono coste={hechizo.coste} /> : c.nivel ? `Nivel ${c.nivel}` : null}</small>
+            <small>
+              {!c.nivel && 'Truco · '}{hechizo.coste ? <CosteConIcono coste={hechizo.coste} /> : c.nivel ? `Nivel ${c.nivel}` : null}
+              {c.alcance && ` · ${textoEnPies(c.alcance)}`}{area && ` · ${textoArea(area)}`}
+            </small>
           </div>
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>

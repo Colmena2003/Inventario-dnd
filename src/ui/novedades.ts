@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22t',
+    titulo: 'Áreas en la ficha',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Los conjuros y rasgos de los personajes dicen su área («cono de 15 pies», «esfera de 20 pies de radio») en su detalle y al lanzarlos, también si solo lo cuenta la descripción en español.' },
+    ],
+  },
+  {
     id: '2026-11-22s',
     titulo: 'Reglas automáticas que preguntan',
     cambios: [

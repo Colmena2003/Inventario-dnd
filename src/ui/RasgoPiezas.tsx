@@ -2,6 +2,7 @@
 // la barra con los filtros por origen y el «+», las cajas de datos, los rombos de usos y el texto en su pergamino.
 
 import { textoEnPies } from '../domain/distancias';
+import { leerAlcance, textoArea } from '../domain/alcances';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { formulaLanzada, opcionesDe } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
@@ -231,6 +232,8 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   const cd = cdDe(h, bonos);
   const c = h.conjuro;
   const conZona = zona && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
+  // El área (A2.7), de lo que dice la descripción, si el alcance no la dice ya («Personal (cono de 15 pies)»)
+  const area = c?.alcance?.includes('(') ? undefined : leerAlcance(c?.alcance, h.descripcion).area;
   return (
     <>
       <div className="rs-cajas">
@@ -238,6 +241,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
         <div className="rs-caja origen"><small>Origen</small><b><Icono d={est.d} size={15} />{nombreTipo(h.tipo)}</b></div>
         {c && <div className="rs-caja"><small>{c.nivel ? `Nivel ${c.nivel}` : 'Truco'}</small><b>{c.escuela ?? 'Conjuro'}</b></div>}
         {c?.alcance && <div className="rs-caja"><small>Alcance</small><b>{textoEnPies(c.alcance)}</b></div>}
+        {area && <div className="rs-caja"><small>Área</small><b>{textoArea(area)}</b></div>}
         {salv && <div className="rs-caja salvacion"><small>Salvación de {nombreCar(salv.car)}</small><b className="cifra">CD {cd ?? '?'}</b></div>}
         {tiradas.length > 0 && <div className="rs-caja dados"><small>Dados</small><b className="cifra">{tiradas.map((t) => t.formula).join(' · ')}</b></div>}
       </div>

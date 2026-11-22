@@ -446,7 +446,8 @@ A2.7 en parte (2026-11-22): `domain/alcances.ts` (`leerAlcance`, `areaDeTexto`, 
 en español del alcance o de la descripción en inglés de 5etools. Probado contra los 965 conjuros: todos los alcances se
 entienden y 266 traen área (trinquete). Se enseña en la ficha del conjuro del compendio. Los monstruos también:
 `leerAccion` saca el alcance cuerpo a cuerpo y a distancia («reach 5 ft.», «range 80/320 ft.»), que se ve en su bloque.
-Falta: los rasgos de los personajes y guardarlo en el compendio al importar.
+Los rasgos y conjuros de los personajes también, en su detalle y al lanzarlos; el área se lee además en español
+(«un cono de 15 pies»). Falta: guardarlo en el compendio al importar y las armas (normal/largo).
 A2.9 en parte (2026-11-22): `domain/reacciones.ts` (`REACCIONES`, `reaccionesDe`, `usarReaccion`; acción `usar-reaccion`,
 del propio jugador). Se reconocen por el nombre del rasgo o del conjuro (español o inglés): Escudo, Esquiva asombrosa,
 Desviar proyectiles (desencadenante: te atacan) y Represión infernal, Absorber elementos (te dañan). La tarjeta del
@@ -460,7 +461,7 @@ igual y, con tablas, va en `e_documentos` (sin SQL nuevo; `imagenes_usadas` ya l
 (botón o soltar): nombre del archivo, tipo por tamaño, mapas hasta 4096 px (1600 si se guardan dentro de la campaña).
 La cuadrícula, por casillas de ancho o por píxeles por casilla del original («DPI»), dice lo que mide en pies. El
 diario no enseña los recursos. Falta: arrastrarlos al tablero (B1) y fichas con tamaño de criatura.
-Siguiente: lo que falta de A2.7 (alcance de los rasgos de personaje) o A5.5 (deshacer las acciones propias).
+Siguiente: A5.5 (deshacer las acciones propias) o el alcance de las armas (A2.7).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
