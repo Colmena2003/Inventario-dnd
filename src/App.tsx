@@ -36,7 +36,6 @@ const sinPantalla = (titulo: string) => () => ({
 const cargarCompendio = () => import('./ui/Compendio');
 const cargarEstadisticas = () => import('./ui/Estadisticas');
 const cargarBestiario = () => import('./ui/Bestiario');
-const cargarCombate = () => import('./ui/Combate');
 const cargarDiario = () => import('./ui/Diario');
 const cargarRecursos = () => import('./ui/Recursos');
 const cargarBiblioteca = () => import('./ui/Biblioteca');
@@ -45,7 +44,6 @@ const cargarDespensa = () => import('./ui/Despensa');
 const Compendio = lazy(() => cargarCompendio().then((m) => ({ default: m.Compendio }), sinPantalla('el compendio')));
 const Estadisticas = lazy(() => cargarEstadisticas().then((m) => ({ default: m.Estadisticas }), sinPantalla('las estadísticas')));
 const Bestiario = lazy(() => cargarBestiario().then((m) => ({ default: m.Bestiario }), sinPantalla('el bestiario')));
-const Combate = lazy(() => cargarCombate().then((m) => ({ default: m.Combate }), sinPantalla('el combate')));
 const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), sinPantalla('el diario')));
 const Recursos = lazy(() => cargarRecursos().then((m) => ({ default: m.Recursos }), sinPantalla('los recursos')));
 const Biblioteca = lazy(() => cargarBiblioteca().then((m) => ({ default: m.Biblioteca }), sinPantalla('la biblioteca')));
@@ -54,7 +52,7 @@ const Despensa = lazy(() => cargarDespensa().then((m) => ({ default: m.Despensa 
 
 /** Con la app ya pintada y el navegador libre, se traen en segundo plano: al pulsar una pestaña, abre al momento. */
 function precargarPantallas() {
-  const traer = () => { for (const f of [cargarEstadisticas, cargarMonedas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarCombate, cargarDiario, cargarRecursos, cargarCompendio]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
+  const traer = () => { for (const f of [cargarEstadisticas, cargarMonedas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarDiario, cargarRecursos, cargarCompendio]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
   if ('requestIdleCallback' in window) window.requestIdleCallback(traer, { timeout: 4000 });
   else setTimeout(traer, 1500);
 }
@@ -277,11 +275,6 @@ export default function App() {
             ) : pestana === 'recursos' ? (
               <>
                 <Recursos busqueda={busqueda} />
-                {flotante()}
-              </>
-            ) : pestana === 'combate' ? (
-              <>
-                <Combate />
                 {flotante()}
               </>
             ) : (

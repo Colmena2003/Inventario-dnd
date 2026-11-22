@@ -14,7 +14,6 @@ import { Esquinas } from './piezas';
 /** Lo que enseña la ventana: los atajos nuevos y los que ya había repartidos por la app. */
 const LISTA: { grupo: string; teclas: [string, string][] }[] = [
   { grupo: 'En cualquier sitio', teclas: [['1 … 9', 'Ir a la pestaña de ese número'], ['R', 'Abrir o cerrar el registro de partida'], ['?', 'Esta ventana'], ['Esc', 'Cerrar el diálogo o el menú abierto']] },
-  { grupo: 'En combate', teclas: [['Espacio', 'DM: pasar al siguiente turno · Jugador: terminar tu turno']] },
   {
     grupo: 'Con los objetos',
     teclas: [['+ / −', 'Con el ratón sobre un objeto: una unidad más o menos (Mayús: 10)'], ['Mayús al soltar', 'Dividir la pila al arrastrarla'], ['Ctrl + clic', 'Sacar de la bolsa, o meter en la última bolsa abierta'], ['Doble clic', 'Usar el objeto (o sintonizarlo)']],
@@ -31,7 +30,7 @@ function ocupado(e: KeyboardEvent): boolean {
 }
 
 export function Atajos({ irAPestana }: { irAPestana: (p: Pestana) => void }) {
-  const { estado, rol, pasarTurno, terminarTurno } = useCofre();
+  const { estado } = useCofre();
   const chat = useChat();
   const [ayuda, setAyuda] = useState(false);
   useEffect(() => {
@@ -46,17 +45,10 @@ export function Atajos({ irAPestana }: { irAPestana: (p: Pestana) => void }) {
       }
       if (e.key === 'r' || e.key === 'R') { if (sel.registro) { e.preventDefault(); chat.alternar(); } return; }
       if (e.key === '?') { e.preventDefault(); setAyuda(true); return; }
-      // Espacio sobre un botón, una casilla o un enlace es suyo (pulsarlo): solo pasa el turno si no hay nada enfocado
-      const enfocado = e.target instanceof Element && e.target.closest('button, a, label, [role="button"], [role="checkbox"], [role="radio"], [role="tab"]');
-      if (e.key === ' ' && !enfocado && estado.encuentro?.activo) {
-        const turno = estado.encuentro.turno;
-        if (rol?.tipo === 'dm') { e.preventDefault(); pasarTurno(1); }
-        else if (rol?.tipo === 'jugador' && turno === rol.personajeId) { e.preventDefault(); terminarTurno(turno); }
-      }
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, [estado, rol, chat, irAPestana, pasarTurno, terminarTurno]);
+  }, [estado, chat, irAPestana]);
   return ayuda ? <VentanaAtajos onCerrar={() => setAyuda(false)} /> : null;
 }
 

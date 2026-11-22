@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'combate' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -103,12 +103,6 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Recetas para forjar, cocinar y preparar pociones',
     incluye: ['Recetas con ingredientes', 'Pruebas de herramientas', 'Tiempo y coste de fabricación'],
     sinElla: 'Todavía no está construida: podrás encenderla cuando llegue.',
-  },
-  {
-    id: 'combate', grupo: 'mesa', porDefecto: true, nombre: 'Combate',
-    lema: 'Las criaturas del bestiario entran en la pelea, cada una con sus PV',
-    incluye: ['El DM mete criaturas del bestiario («Goblin 1», «Goblin 2»…) con PV fijos o tirados', 'Daño con resistencias, curación y condiciones a personajes y criaturas', 'Criaturas escondidas que solo ve el DM'],
-    sinElla: 'Desaparece la pestaña Combate; las criaturas que estuvieran en él se guardan para cuando vuelva.',
   },
   {
     id: 'dados', grupo: 'mesa', porDefecto: true, nombre: 'Bandeja de dados',

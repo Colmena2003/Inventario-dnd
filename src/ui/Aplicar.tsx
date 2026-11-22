@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { actorDe } from '../domain/actor';
 import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion } from '../domain/aplicar';
 import { QUIEN_DM, total, type Tirada } from '../domain/dados';
-import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { useObjetivo } from '../store/objetivo';
 import { useAvisar } from './avisos';
@@ -29,7 +28,8 @@ const esCuracion = (t: Tirada) => /·\s*curaci[oó]n/i.test(t.motivo ?? '');
 export function BotonesAplicar({ t, respondeA, cura, objetivos }: { t: Tirada; respondeA?: string; cura?: boolean; objetivos?: string[] }) {
   const { estado, rol } = useCofre();
   const [modo, setModo] = useState<Modo | null>(null);
-  if (!rol || rol.tipo === 'espectador' || !usa(estado, 'combate')) return null;
+  // Va con el registro: aplicar el daño o la curación de una tirada a quien la recibe
+  if (!rol || rol.tipo === 'espectador') return null;
   const n = total(t);
   const curacion = cura ?? esCuracion(t);
   const hechas = aplicacionesDe(estado, t.id);
