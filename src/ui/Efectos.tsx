@@ -8,7 +8,7 @@ import { EFECTOS_COMUNES, HORA, MINUTO, RONDA, textoDuracion } from '../domain/u
 import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
-import { CamposDuracion, Campo, EditorModificadores, Seccion } from './EditorObjeto';
+import { CamposDuracion, Campo, EditorModificadores, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { iconoEfecto, IconoLinea, LINEA } from './iconosFicha';
 import { Esquinas, Icono } from './piezas';

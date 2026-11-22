@@ -10,7 +10,7 @@ import type { Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { Emblema } from '../CompendioClases';
 import { useEscape } from '../Dialogos';
-import { Numero } from '../EditorObjeto';
+import { Numero } from '../camposEditor';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
 import { Bloque, DecisionesDeNivel, ElegirConjuros, useCatalogo } from './piezasCreador';

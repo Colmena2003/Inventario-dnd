@@ -23,7 +23,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
-import { CamposDuracion, EditorModificadores } from './EditorObjeto';
+import { CamposDuracion, EditorModificadores } from './camposEditor';
 import { IconoAccion } from './IconoAccion';
 import { UI } from './iconos';
 import { IconoLinea, LINEA } from './iconosFicha';

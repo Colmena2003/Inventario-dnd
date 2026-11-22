@@ -17,7 +17,7 @@ import { Capa } from './Capa';
 import { useDetalle } from './DetalleObjeto';
 import { useEscape } from './Dialogos';
 import { CampoEdicion, SelectorEdicion } from './Edicion';
-import { Campo, Numero, Seccion } from './EditorObjeto';
+import { Campo, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';

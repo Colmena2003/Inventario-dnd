@@ -14,7 +14,7 @@ import { conSigno, modificador, nuevoId } from '../../domain/reglas';
 import { asignar, MAX_TIRADAS, sumaTiradas, tirar4d6, TIRADAS_INICIALES, type Tirada4d6 } from '../../domain/tiradasCaracteristicas';
 import type { Caracteristica } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
-import { Numero } from '../EditorObjeto';
+import { Numero } from '../camposEditor';
 import type { PropsPaso } from './piezasCreador';
 
 const PUNTOS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };

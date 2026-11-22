@@ -1,12 +1,12 @@
 // Alta y edición de objetos (diseno/Objeto-editar.dc.html), en dos pasos: primero qué tipo de objeto es y
 // después un formulario con lo que ese tipo necesita. La vista previa enseña cómo cambia al personaje.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cargarIconosSecundarios } from '../data/compendio';
 import { variantesDe, type IconosSecundarios } from '../domain/compendio';
 import {
-  ARMADURAS, ARMAS, CARACTERISTICAS, CONDICIONES, DADOS, DEF_OBJETIVO, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA,
-  OBJETIVOS, ORDEN_PROPIEDADES, PROPIEDADES, TIPOS_DANO, TIPOS_OBJETO,
+  ARMADURAS, ARMAS, CARACTERISTICAS, DADOS, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA,
+  ORDEN_PROPIEDADES, PROPIEDADES, TIPOS_DANO, TIPOS_OBJETO,
 } from '../domain/catalogo';
 import { CASEROS, parsearFormula, rango } from '../domain/dados';
 import { describirMod } from '../domain/describir';
@@ -19,38 +19,26 @@ import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from 
 import {
   capital, CLASE_RAREZA, conSigno, contenidoDe, mismoPropietario, moverObjeto, NOMBRE_RANURA, personajeDelJugador, primerNombre, RAREZAS, SACIEDAD_MAX,
 } from '../domain/reglas';
-import { HORA, MINUTO, RONDA, usable } from '../domain/uso';
+import { HORA, usable } from '../domain/uso';
 import type {
-  Categoria, DanoExtra, Duracion, Estado, Modificador, Objeto, ObjetivoMod, Personaje, PlantillaEfecto, PropiedadArma, Propietario,
+  Categoria, DanoExtra, Estado, Objeto, Personaje, PlantillaEfecto, PropiedadArma, Propietario,
   DatosArmadura, EfectoTirada, TiradaUso, TipoObjeto, TipoRanura,
 } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEscape } from './Dialogos';
 import { CampoEdicion } from './Edicion';
-import { CtxEditor, type ApiEditor } from './editorCtx';
 import { claseDe, ICONOS, NOMBRE_ICONO, UI, type ClaveIcono } from './iconos';
 import { Esquinas, fmtNum, Icono, IconoObjeto, Ranura } from './piezas';
 
 // ── Contexto: cualquier pantalla puede abrir el editor ─────────────
 
-type Peticion = { objeto?: Objeto; propietario?: Propietario; tipo?: TipoObjeto; dentroDe?: string; contenedor?: boolean };
+export type Peticion = { objeto?: Objeto; propietario?: Propietario; tipo?: TipoObjeto; dentroDe?: string; contenedor?: boolean };
 
 export { useEditor } from './editorCtx';
-
-export function EditorProvider({ onAviso, children }: { onAviso: (texto: string, error?: boolean) => void; children: ReactNode }) {
-  const [peticion, setPeticion] = useState<Peticion | null>(null);
-  const api = useMemo<ApiEditor>(() => ({
-    nuevo: (p) => setPeticion({ propietario: p?.propietario, tipo: p?.tipo, dentroDe: p?.dentroDe, contenedor: p?.contenedor }),
-    editar: (o) => setPeticion({ objeto: o }),
-  }), []);
-  return (
-    <CtxEditor.Provider value={api}>
-      {children}
-      {peticion && <Editor key={peticion.objeto?.id ?? 'nuevo'} peticion={peticion} onCerrar={() => setPeticion(null)} onAviso={onAviso} />}
-    </CtxEditor.Provider>
-  );
-}
+// El proveedor (quien abre el editor) está en EditorObjetoProvider.tsx: este archivo se carga al abrirlo
+export { Campo, CamposDuracion, EditorModificadores, Numero, Seccion } from './camposEditor';
+import { Campo, CamposDuracion, EditorModificadores, Numero, Seccion } from './camposEditor';
 
 // ── Valores por defecto de cada tipo ──────────────────────────────
 
@@ -90,7 +78,7 @@ const SUBTIPOS: Partial<Record<TipoObjeto, string[]>> = {
 
 // ── Editor ─────────────────────────────────────────────────────────
 
-function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; onCerrar: () => void; onAviso: (t: string, e?: boolean) => void }) {
+export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; onCerrar: () => void; onAviso: (t: string, e?: boolean) => void }) {
   const { estado, actor, guardarObjeto, eliminarObjeto, usar } = useCofre();
   const editando = !!peticion.objeto;
   const propietarioInicial = peticion.propietario ?? { tipo: 'alijo' as const };
@@ -246,25 +234,6 @@ function BotonUsar({ o, estado, actor, onUsar }: { o: Objeto; estado: Estado; ac
 
 type Sec = { o: Objeto; cambiar: (c: Partial<Objeto>) => void };
 
-export function Campo({ label, ancho, children, ayuda }: { label: string; ancho?: number | string; children: ReactNode; ayuda?: string }) {
-  return (
-    <label className="campo" style={{ gridColumn: ancho ? `span ${ancho}` : undefined }}>
-      <span className="k">{label}</span>
-      {children}
-      {ayuda && <span className="ayuda">{ayuda}</span>}
-    </label>
-  );
-}
-
-export function Numero({ valor, onCambio, min, max, paso = 1, vacio }: { valor: number | undefined; onCambio: (n: number | undefined) => void; min?: number; max?: number; paso?: number; vacio?: string }) {
-  return (
-    <input
-      type="number" inputMode="decimal" step={paso} min={min} max={max} placeholder={vacio}
-      value={valor ?? ''} onChange={(e) => onCambio(e.target.value === '' ? undefined : Number(e.target.value))}
-    />
-  );
-}
-
 function Chips<T extends string>({ opciones, valor, onCambio, nombre }: { opciones: readonly T[]; valor: T | undefined; onCambio: (v: T) => void; nombre?: (v: T) => string }) {
   return (
     <div className="chips" role="radiogroup">
@@ -274,16 +243,6 @@ function Chips<T extends string>({ opciones, valor, onCambio, nombre }: { opcion
         </button>
       ))}
     </div>
-  );
-}
-
-export function Seccion({ titulo, children, nota }: { titulo: string; children: ReactNode; nota?: string }) {
-  return (
-    <fieldset className="ed-sec">
-      <legend>{titulo}</legend>
-      {nota && <p className="ed-nota">{nota}</p>}
-      <div className="ed-rejilla">{children}</div>
-    </fieldset>
   );
 }
 
@@ -746,36 +705,6 @@ function SeccionMagia({ o, cambiar }: Sec) {
 
 // ── Al usar: efecto temporal ──────────────────────────────────────
 
-const UNIDADES: [string, number][] = [['rondas', RONDA], ['minutos', MINUTO], ['horas', HORA]];
-
-/** Duración de un efecto: N rondas, minutos u horas, hasta su próximo turno (en combate), un descanso o quitarlo. */
-export function CamposDuracion({ valor, onCambio }: { valor: Duracion; onCambio: (d: Duracion) => void }) {
-  const unidad = valor.tipo === 'tiempo' ? ([...UNIDADES].reverse().find(([, s]) => valor.segundos % s === 0) ?? UNIDADES[0]) : UNIDADES[1];
-  const cantidad = valor.tipo === 'tiempo' ? Math.max(1, Math.round(valor.segundos / unidad[1])) : 1;
-  const modo = valor.tipo === 'tiempo' ? unidad[0] : valor.tipo === 'descanso' ? `descanso-${valor.descanso}` : valor.tipo === 'turno' ? `turno-${valor.momento}` : 'indefinida';
-  const elegir = (m: string, n = cantidad) => {
-    const u = UNIDADES.find(([k]) => k === m);
-    if (u) onCambio({ tipo: 'tiempo', segundos: Math.max(1, n) * u[1] });
-    else if (m === 'indefinida') onCambio({ tipo: 'indefinida' });
-    else if (m === 'turno-inicio' || m === 'turno-fin') onCambio({ tipo: 'turno', momento: m === 'turno-inicio' ? 'inicio' : 'fin' });
-    else onCambio({ tipo: 'descanso', descanso: m === 'descanso-corto' ? 'corto' : 'largo' });
-  };
-  return (
-    <>
-      {valor.tipo === 'tiempo' && <Campo label="Dura"><Numero valor={cantidad} min={1} onCambio={(n) => elegir(modo, n ?? 1)} /></Campo>}
-      <Campo label={valor.tipo === 'tiempo' ? 'Unidad' : 'Dura'} ancho={valor.tipo === 'tiempo' ? 2 : 4}>
-        <select value={modo} onChange={(e) => elegir(e.target.value)}>
-          {UNIDADES.map(([k]) => <option key={k} value={k}>{k}</option>)}
-          <option value="turno-inicio">hasta el inicio de su próximo turno</option>
-          <option value="turno-fin">hasta el final de su próximo turno</option>
-          <option value="descanso-corto">hasta un descanso corto</option>
-          <option value="descanso-largo">hasta un descanso largo</option>
-          <option value="indefinida">hasta quitarlo</option>
-        </select>
-      </Campo>
-    </>
-  );
-}
 
 const EFECTOS_TIRADA: { id: EfectoTirada; texto: string }[] = [
   { id: 'curacion', texto: 'Cura a quien lo usa' },
@@ -850,77 +779,6 @@ function SeccionAlUsar({ o, cambiar }: Sec) {
         </>
       )}
     </Seccion>
-  );
-}
-
-const ATAJOS: [string, Modificador][] = [
-  ['+1 CA', { objetivo: 'ca', valor: 1 }],
-  ['+1 salvaciones', { objetivo: 'salv:todas', valor: 1 }],
-  ['+2 FUE', { objetivo: 'car:fue', valor: 2 }],
-  ['FUE 19', { objetivo: 'car:fue', valor: 19, fijar: true }],
-  ['+1 ataque', { objetivo: 'ataque', valor: 1 }],
-  ['+1 daño', { objetivo: 'dano', valor: 1 }],
-  ['+5 Percepción pasiva', { objetivo: 'pasiva:percepcion', valor: 5 }],
-  ['+10 pies de velocidad', { objetivo: 'vel:caminar', valor: 10 }],
-  ['Resistencia', { objetivo: 'resistencia', texto: 'fuego' }],
-  ['Visión en la oscuridad', { objetivo: 'sentido:oscuridad', valor: 60, fijar: true }],
-];
-
-export function EditorModificadores({ lista, onLista, ayuda }: { lista: Modificador[]; onLista: (l: Modificador[]) => void; ayuda?: string }) {
-  const fijar = (i: number, m: Modificador) => onLista(lista.map((x, j) => (j === i ? m : x)));
-  const anadir = (m: Modificador) => onLista([...lista, m]);
-  return (
-    <div className="campo mods" style={{ gridColumn: 'span 8' }}>
-      <span className="k">Modificadores</span>
-      {lista.length === 0 && <span className="ayuda">{ayuda ?? 'Sin modificadores. Añade los que tenga: +X a una característica, CA, ataque, daño, salvaciones, pasivas, velocidad, resistencias…'}</span>}
-      {lista.map((m, i) => <FilaMod key={i} m={m} onCambio={(x) => fijar(i, x)} onQuitar={() => onLista(lista.filter((_, j) => j !== i))} />)}
-      <div className="chips">
-        <button type="button" className="chip on anadir-fila" onClick={() => anadir({ objetivo: 'car:fue', valor: 1 })}><Icono d={UI.mas} size={13} />Añadir modificador</button>
-        {ATAJOS.map(([t, m]) => <button key={t} type="button" className="chip" onClick={() => anadir(m)}>{t}</button>)}
-      </div>
-    </div>
-  );
-}
-
-function FilaMod({ m, onCambio, onQuitar }: { m: Modificador; onCambio: (m: Modificador) => void; onQuitar: () => void }) {
-  const def = DEF_OBJETIVO[m.objetivo];
-  const cambiarObjetivo = (id: ObjetivoMod) => {
-    const d = DEF_OBJETIVO[id];
-    const defecto: Record<string, Partial<Modificador>> = {
-      numero: { valor: m.valor ?? 1 }, dano: { texto: TIPOS_DANO[5] }, condicion: { texto: CONDICIONES[7] },
-      habilidad: { texto: 'percepcion' }, caracteristica: { texto: 'con' }, texto: { texto: '' }, dado: { texto: '1d4 fuego' },
-    };
-    onCambio({ objetivo: id, ...defecto[d.clase] });
-  };
-  return (
-    <div className="fila-mod">
-      <select value={m.objetivo} onChange={(e) => cambiarObjetivo(e.target.value as ObjetivoMod)} aria-label="Qué modifica">
-        {OBJETIVOS.map((g) => (
-          <optgroup key={g.grupo} label={g.grupo}>{g.items.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}</optgroup>
-        ))}
-      </select>
-      {def.clase === 'numero' && (
-        <>
-          {def.fijable && (
-            <select value={m.fijar ? 'fijar' : 'sumar'} onChange={(e) => onCambio({ ...m, fijar: e.target.value === 'fijar' || undefined })} aria-label="Cómo">
-              <option value="sumar">Suma</option>
-              <option value="fijar">Pasa a ser al menos</option>
-            </select>
-          )}
-          <input type="number" aria-label="Valor" value={m.valor ?? 0} onChange={(e) => onCambio({ ...m, valor: Number(e.target.value) })} />
-          {def.unidad && <span className="unidad">{def.unidad}</span>}
-        </>
-      )}
-      {def.clase === 'dano' && <select value={m.texto} onChange={(e) => onCambio({ ...m, texto: e.target.value })}>{TIPOS_DANO.map((t) => <option key={t}>{t}</option>)}<option value="daño no mágico">daño no mágico</option></select>}
-      {def.clase === 'condicion' && <select value={m.texto} onChange={(e) => onCambio({ ...m, texto: e.target.value })}>{CONDICIONES.map((t) => <option key={t}>{t}</option>)}</select>}
-      {def.clase === 'habilidad' && <select value={m.texto} onChange={(e) => onCambio({ ...m, texto: e.target.value })}>{HABILIDADES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>}
-      {def.clase === 'caracteristica' && <select value={m.texto} onChange={(e) => onCambio({ ...m, texto: e.target.value })}>{CARACTERISTICAS.map(([k, , n]) => <option key={k} value={k}>{n}</option>)}</select>}
-      {(def.clase === 'texto' || def.clase === 'dado') && (
-        <input className="ancho" value={m.texto ?? ''} placeholder={def.clase === 'dado' ? '1d4 fuego' : m.objetivo === 'nota' ? 'Respiras bajo el agua' : 'tiradas de salvación contra veneno'} onChange={(e) => onCambio({ ...m, texto: e.target.value })} />
-      )}
-      <span className="mod-texto">{describirMod(m)}</span>
-      <button type="button" className="ibtn" aria-label="Quitar modificador" onClick={onQuitar}><Icono d={UI.cruz} /></button>
-    </div>
   );
 }
 

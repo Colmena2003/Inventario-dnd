@@ -422,12 +422,13 @@ DM escribe el daño y su tipo y se aplica (A3.5) entero a quien falló y la mita
 A5.4 hecho (2026-11-22): `ui/Atajos.tsx`. 1–9 (pestañas disponibles), R (registro), Espacio en combate (DM: siguiente
 turno; jugador: terminar el suyo) y ? (ventana con todos, también los de antes). Sin modificadores para no pisar los
 que había; se callan mientras se escribe o con un diálogo abierto. También en Ajustes › Atajos de teclado.
-A5.2 en parte (2026-11-22): el paquete principal baja de 1.123 kB a 814 kB (de 363 a 273 kB comprimido). Se cargan al
+A5.2 en parte (2026-11-22): el paquete principal baja de 1.123 kB a 775 kB (de 363 a 262 kB comprimido). Se cargan al
 abrirlos el creador, la subida de nivel y el panel de rasgos (EditorPersonaje), el editor de conjuros
 (`EditorConjuroDiferido.tsx`), el cuerpo del registro (`PanelChat.tsx` es el armazón; las tarjetas, en `Chat.tsx`) y
 las novedades. `ui/vida.ts` saca `TIPOS_DANO` y `estadoVida` de Combate para que el registro no arrastre el combate.
-Para seguir: el editor de objetos (65 kB de fuente; sus `Campo`/`Numero`/`Seccion` los usan otros) y los iconos
-(`iconosJuego.ts`, 92 kB de trazados). El objetivo del análisis (< 500 kB) aún no se alcanza.
+También el editor de objetos: el diálogo se carga al abrirlo (`EditorObjetoProvider.tsx`) y sus campos compartidos
+viven en `camposEditor.tsx` (EditorObjeto los vuelve a exportar). Para seguir: los iconos (`iconosJuego.ts`, 92 kB de
+trazados) y lo que el inventario no necesita al abrir. El objetivo del análisis (< 500 kB) aún no se alcanza.
 Siguiente: A4.2 (biblioteca de recursos) o A2.7 (alcances y áreas con número).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor

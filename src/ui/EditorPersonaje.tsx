@@ -17,7 +17,7 @@ import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { RetratoPj } from './creador/RetratoPj';
 import { useEscape } from './Dialogos';
-import { Campo, Numero, Seccion } from './EditorObjeto';
+import { Campo, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 

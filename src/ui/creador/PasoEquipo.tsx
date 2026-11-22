@@ -11,7 +11,7 @@ import { useCofre } from '../../store/cofre';
 import { equipoDe, gastoEnPc, NOMBRE_CATEGORIA, objetosDeCategoria, pesoEnKg, resolverEquipo, saldoEnPc, SIN_ELECCION, type EleccionEquipo, type ItemEq } from '../../domain/equipoInicial';
 import { Dinero, Precio } from '../Dinero';
 import { Moneda } from '../piezas';
-import { Numero } from '../EditorObjeto';
+import { Numero } from '../camposEditor';
 import { CartaObjeto, textoPeso, type PropsPaso } from './piezasCreador';
 import { Tienda } from './Tienda';
 

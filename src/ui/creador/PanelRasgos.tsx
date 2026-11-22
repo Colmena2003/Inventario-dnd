@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { borrarHabilidad, guardarHabilidad } from '../../domain/habilidades';
 import { estadoVacio } from '../../domain/objetos';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../../domain/tipos';
-import { Numero } from '../EditorObjeto';
+import { Numero } from '../camposEditor';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 

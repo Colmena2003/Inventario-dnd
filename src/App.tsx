@@ -15,7 +15,7 @@ import { DividirPila, QuienEres, SintoniaProvider } from './ui/Dialogos';
 import { EditorPersonajeProvider } from './ui/EditorPersonaje';
 import { DialogoParty } from './ui/Party';
 import { PantallaInicio } from './ui/Inicio';
-import { EditorProvider } from './ui/EditorObjeto';
+import { EditorProvider } from './ui/EditorObjetoProvider';
 import { FiltrosProvider } from './ui/filtrosCtx';
 import { AvisoActual, Grupal, PieGrupal, type Aviso } from './ui/Grupal';
 import { Individual } from './ui/Individual';
