@@ -441,8 +441,9 @@ confirmación» (hoy es automático o apagado) y llevar ahí los automatismos de
 A2.7 en parte (2026-11-22): `domain/alcances.ts` (`leerAlcance`, `areaDeTexto`, `textoArea`). El alcance de los conjuros
 (tipo y pies) y su área (esfera, cubo, cono, línea con ancho, cilindro con alto, emanación, radio, cuadrado), del texto
 en español del alcance o de la descripción en inglés de 5etools. Probado contra los 965 conjuros: todos los alcances se
-entienden y 266 traen área (trinquete). Se enseña en la ficha del conjuro del compendio. Falta: las armas (ya tienen
-alcance en pies), los rasgos y los monstruos («reach 5 ft., range 80/320 ft.»), y guardarlo en el compendio al importar.
+entienden y 266 traen área (trinquete). Se enseña en la ficha del conjuro del compendio. Los monstruos también:
+`leerAccion` saca el alcance cuerpo a cuerpo y a distancia («reach 5 ft.», «range 80/320 ft.»), que se ve en su bloque.
+Falta: los rasgos de los personajes y guardarlo en el compendio al importar.
 Siguiente: A4.2 (biblioteca de recursos) o A2.9 (reacciones como datos).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor

@@ -19,6 +19,8 @@ export interface DatosAccion {
   ataque?: number;
   danos: { formula: string; tipo?: string }[];
   salvacion?: { car: Caracteristica; cd: number };
+  /** Alcance en pies (A2.7): cuerpo a cuerpo («reach 10 ft.») o a distancia, normal y largo («range 80/320 ft.»). */
+  alcance?: { cuerpo?: number; distancia?: number; largo?: number };
 }
 
 const CAR_DE: Record<string, Caracteristica> = {
@@ -40,6 +42,15 @@ export function leerAccion(h: Pick<HabilidadCriatura, 'detalle' | 'descripcion'>
   const s2 = texto.match(/salvacion de ([a-z]+)[^\d]{0,20}(?:cd|dc)\s*(\d+)/);
   if (s1 && CAR_DE[s1[2]]) r.salvacion = { car: CAR_DE[s1[2]], cd: Number(s1[1]) };
   else if (s2 && CAR_DE[s2[1]]) r.salvacion = { car: CAR_DE[s2[1]], cd: Number(s2[2]) };
+  // Alcance: «reach 10 ft.», «alcance 10 pies», «range 80/320 ft.», «distancia 80/320 pies»
+  const cuerpo = texto.match(/(?:reach|alcance)\s*(\d+)\s*(?:ft|pies)/);
+  const dist = texto.match(/(?:range|distancia)\s*(\d+)(?:\s*\/\s*(\d+))?\s*(?:ft|pies)/);
+  if (cuerpo || dist) {
+    r.alcance = {
+      ...(cuerpo ? { cuerpo: Number(cuerpo[1]) } : {}),
+      ...(dist ? { distancia: Number(dist[1]), ...(dist[2] ? { largo: Number(dist[2]) } : {}) } : {}),
+    };
+  }
   // Daños: «2d6+3 perforante», «7 (2d6) slashing», «(1d6 + 4) piercing damage»; la fórmula, sin la media de delante
   for (const m of texto.matchAll(/\(?\s*(\d+\s*d\s*\d+(?:\s*[+-]\s*\d+)?)\s*\)?\s*(?:de\s+(?:dano\s+)?)?([a-z]+)?/g)) {
     const formula = m[1].replace(/\s+/g, '');

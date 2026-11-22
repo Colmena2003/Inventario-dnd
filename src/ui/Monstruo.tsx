@@ -133,6 +133,11 @@ export function PanelMonstruo({ instancia, onCerrar }: { instancia: Instancia; o
                             <button type="button" className="apl-btn mo-btn" onClick={() => danar(h)}><Icono d={DADOS.d6} size={13} />Daño {d.danos.map((x) => x.formula).join(' + ')}</button>
                           )}
                           {d.salvacion && <span className="mo-cd">Salvación de {ABREV_CAR[d.salvacion.car]} CD {d.salvacion.cd}</span>}
+                          {d.alcance && (
+                            <span className="mo-cd">
+                              {[d.alcance.cuerpo && `Alcance ${d.alcance.cuerpo} pies`, d.alcance.distancia && `Distancia ${d.alcance.distancia}${d.alcance.largo ? `/${d.alcance.largo}` : ''} pies`].filter(Boolean).join(' · ')}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>

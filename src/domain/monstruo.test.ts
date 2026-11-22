@@ -38,7 +38,9 @@ describe('leer las acciones de una criatura (A3.7)', () => {
 
   it('la descripción en inglés de 5etools, con la media delante y dos tipos de daño', () => {
     const d = leerAccion({ descripcion: 'Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 7 (1d10 + 2) piercing damage plus 3 (1d6) poison damage.' });
-    expect(d).toEqual({ ataque: 4, danos: [{ formula: '1d10+2', tipo: 'perforante' }, { formula: '1d6', tipo: 'veneno' }] });
+    expect(d).toEqual({ ataque: 4, alcance: { cuerpo: 5 }, danos: [{ formula: '1d10+2', tipo: 'perforante' }, { formula: '1d6', tipo: 'veneno' }] });
+    expect(leerAccion({ descripcion: 'Ranged Weapon Attack: +4 to hit, range 80/320 ft., one target.' }).alcance).toEqual({ distancia: 80, largo: 320 });
+    expect(leerAccion({ detalle: '+5, alcance 10 pies, 2d6 cortante' }).alcance).toEqual({ cuerpo: 10 });
     expect(leerAccion({ descripcion: 'Each creature must make a DC 13 Dexterity saving throw, taking 22 (4d10) fire damage on a failed save.' }))
       .toEqual({ salvacion: { car: 'des', cd: 13 }, danos: [{ formula: '4d10', tipo: 'fuego' }] });
   });
