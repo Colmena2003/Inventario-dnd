@@ -730,6 +730,8 @@ export interface Encuentro {
   orden: PuestoIniciativa[];
   /** Cuándo empezó el turno actual (hora de la acción): marca qué es «su próximo turno» y qué se tiró ya en este. */
   turnoDesde?: number;
+  /** El `turnoDesde` del último turno de cada uno: al volver atrás, el turno recupera el suyo (y lo ya tirado en él). */
+  inicios?: Record<string, number>;
   /** Lo que acabó con el último cambio de turno («Bendecir (Aldric)»), con de quién es, para enseñarlo a quien lo ve. */
   avisos?: { id: string; texto: string }[];
 }
@@ -904,6 +906,8 @@ export interface ObjetivoAplicado {
   /** PV y temporales antes y después. */
   pv?: [number, number];
   temp?: [number, number];
+  /** Un personaje: sus salvaciones de muerte antes y después (un golpe a 0 PV suma fallos). */
+  muerte?: [Personaje['muerte'] | null, Personaje['muerte'] | null];
 }
 
 export interface Estado {

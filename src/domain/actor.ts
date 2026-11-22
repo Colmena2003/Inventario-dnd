@@ -40,7 +40,9 @@ export interface Actor {
 }
 
 const CARS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car'];
-const norm = (s: string) => s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+/** Para comparar textos: sin espacios a los lados, en minúsculas y sin tildes («Línea » → «linea»). */
+export const normalizar = (s: string) => s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+const norm = normalizar;
 
 /** Clave con la que se guarda el detalle de una condición. */
 export const claveCondicion = (c: string) => norm(c);

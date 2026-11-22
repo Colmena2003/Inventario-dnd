@@ -7,7 +7,8 @@
 --     nivel_fila solo se la manda al DM y a quien juegue con uno de esos personajes (la misma regla que acceso.ts).
 --
 -- También el reloj de la campaña (domain/reloj.ts): va en una fila más de e_party, `reloj`, que puede cambiar cualquiera
--- que juegue (no hace falta regla nueva); aquí solo se añade a estado_de_tablas y a pasar_a_tablas.
+-- que juegue al pasar el tiempo, descansar o terminar su turno (aplicar_accion lo limita a esas acciones); también va en
+-- estado_de_tablas y en pasar_a_tablas.
 --
 -- Solo añade: la tabla nueva y las funciones que la tienen en cuenta, copiadas de las versiones vigentes con estos
 -- cambios: tablas_nombres y nivel_fila (de 09); estado_de_tablas, aplicar_accion y pasar_a_tablas (de 10). A partir de
@@ -157,12 +158,15 @@ begin
     end if;
     -- El DM puede todo; crear filas, cualquiera que juegue (salvo los ajustes de la campaña, el encuentro y las criaturas
     -- del combate)
-    continue when como_dm or (cur.version is null and not (t = 'party' and fid in ('ajustes', 'encuentro')) and t not in ('instancias', 'documentos'));
+    continue when como_dm or (cur.version is null and not (t = 'party' and fid in ('ajustes', 'encuentro', 'reloj')) and t not in ('instancias', 'documentos'));
 
     if t = 'party' and fid = 'ajustes' then
       raise exception 'Solo el DM cambia los ajustes de la campaña' using errcode = '42501';
     elsif t = 'documentos' then
       raise exception 'Solo el DM escribe el diario' using errcode = '42501';
+    elsif t = 'party' and fid = 'reloj' and (c ? 'borrar' or not tipo = any (array['pasar-tiempo', 'descansar', 'terminar-turno'])) then
+      -- El reloj lo mueven los jugadores al pasar el tiempo, descansar o dar la vuelta a la ronda; ponerlo, solo el DM
+      raise exception 'Solo el DM pone el día y la hora de la campaña' using errcode = '42501';
     elsif t = 'party' and fid = 'encuentro' then
       if not public.turnos_permitidos(tipo, case when cur.version is null then null else cur.datos end, c, l.pjs) then
         raise exception 'Solo el DM lleva la iniciativa y los turnos del combate' using errcode = '42501';

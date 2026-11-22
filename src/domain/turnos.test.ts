@@ -173,3 +173,28 @@ describe('lo que se tira en el turno (A3.4)', () => {
     expect(e.personajes.find((p) => p.id === pj2.id)!.efectos![0].duracion).toEqual({ tipo: 'tiempo', segundos: 54 });
   });
 });
+
+describe('arreglos de la revisión', () => {
+  it('volver atrás recupera el turno: lo ya tirado en él no se vuelve a pedir', () => {
+    let e = combate();
+    e = hacer(e, { tipo: 'condiciones', personajeId: pj1.id, anadir: ['Paralizado'], detalle: { desde: reloj, salvacion: { car: 'sab', cd: 15, cuando: 'fin' } } });
+    e = hacer(e, { tipo: 'salvar-condicion', actorId: pj1.id, clave: 'paralizado', exito: false, turno: e.encuentro!.turnoDesde }, jugador);
+    expect(pendientesTurno(e)).toHaveLength(0);
+    e = siguiente(e);
+    e = hacer(e, { tipo: 'cambiar-turno', dir: -1, desde: e.encuentro!.turno });
+    expect(e.encuentro!.turno).toBe(pj1.id);
+    expect(pendientesTurno(e)).toHaveLength(0);
+  });
+
+  it('si se saca del combate a quien tenía el turno, el siguiente empieza su turno de verdad', () => {
+    let e = siguiente(combate()); // turno del goblin 1
+    e = hacer(e, { tipo: 'aplicar-efecto', ids: [pj2.id], efecto: efecto('Guía', { tipo: 'turno', momento: 'inicio' }) });
+    e = hacer(e, { tipo: 'gastar', actorId: pj2.id, recurso: 'reaccion', gastado: true });
+    const antes = e.encuentro!.turnoDesde;
+    e = hacer(e, { tipo: 'quitar-instancias', ids: ['g:0'] });
+    expect(e.encuentro!.turno).toBe(pj2.id);
+    expect(e.encuentro!.turnoDesde).not.toBe(antes);
+    expect(efectos(e, pj2.id)).not.toContain('Guía');
+    expect(e.personajes.find((p) => p.id === pj2.id)!.economia).toBeUndefined();
+  });
+});

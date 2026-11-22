@@ -95,6 +95,15 @@ describe('aplicar desde el registro (A3.5)', () => {
     expect(pv(e, pj1.id)).toBe(pj1.pvActual);
   });
 
+  it('deshacer un golpe a quien ya estaba a 0 PV le quita los fallos de muerte que sumó', () => {
+    let e = hacer(e0, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -pj1.pvActual });
+    const antes = e.personajes.find((p) => p.id === pj1.id)!.muerte;
+    e = hacer(e, { tipo: 'aplicar-dano', entradaId: 'a1', peticion: { objetivos: [{ id: pj1.id, cantidad: 3 }] } });
+    expect(e.personajes.find((p) => p.id === pj1.id)!.muerte?.fallos).toBe((antes?.fallos ?? 0) + 1);
+    e = hacer(e, { tipo: 'deshacer-aplicacion', entradaId: 'a1' });
+    expect(e.personajes.find((p) => p.id === pj1.id)!.muerte ?? null).toEqual(antes ?? null);
+  });
+
   it('una criatura escondida va marcada (los jugadores no la ven en el registro)', () => {
     const e = hacer(e0, { tipo: 'aplicar-dano', entradaId: 'a1', peticion: { objetivos: [{ id: 'e:1', cantidad: 2 }] } });
     expect(ap(e, 'a1').objetivos[0].oculto).toBe(true);

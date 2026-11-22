@@ -96,7 +96,8 @@ function DanoDeSalvacion({ l }: { l: Pedida }) {
   const objetivos = n > 0 ? danoPorSalvacion(l, n, alSuperar) : [];
   const aplicar = () => {
     if (!objetivos.length) return;
-    if (!aplicarTirada({ objetivos, ...(tipo ? { tipoDano: tipo } : {}) })) avisar(`Daño aplicado a ${objetivos.length} ${objetivos.length === 1 ? 'personaje' : 'personajes'}`);
+    // El daño de una trampa o de una criatura: en los récords, a cuenta del DM
+    if (!aplicarTirada({ objetivos, de: QUIEN_DM, ...(tipo ? { tipoDano: tipo } : {}) })) avisar(`Daño aplicado a ${objetivos.length} ${objetivos.length === 1 ? 'personaje' : 'personajes'}`);
   };
   return (
     <div className="ped-dano">

@@ -3,6 +3,8 @@
 // (cono de 15 pies)»); el área de los que se lanzan a distancia está en su descripción, en inglés («20-foot-radius
 // sphere», «a line 100 feet long and 5 feet wide»). Aquí se leen las dos cosas.
 
+import { normalizar } from './actor';
+
 export type TipoAlcance = 'personal' | 'toque' | 'distancia' | 'vista' | 'ilimitado' | 'especial';
 export type FormaArea = 'esfera' | 'cubo' | 'cono' | 'linea' | 'cilindro' | 'emanacion' | 'radio' | 'cuadrado';
 
@@ -34,7 +36,7 @@ export const NOMBRE_FORMA: Record<FormaArea, string> = {
   esfera: 'esfera', cubo: 'cubo', cono: 'cono', linea: 'línea', cilindro: 'cilindro', emanacion: 'emanación', radio: 'radio', cuadrado: 'cuadrado',
 };
 
-const norm = (s: string) => s.trim().toLocaleLowerCase('es');
+const norm = normalizar;
 const distancia = (n: string, unidad: string) => Number(n.replace(',', '.')) * (/milla|mile/.test(unidad) ? PIES_MILLA : 1);
 
 /** El área que describe un texto en inglés de 5etools, o null. */

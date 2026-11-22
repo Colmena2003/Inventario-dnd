@@ -4,7 +4,7 @@
 -- e_party, con id «encuentro». No hace falta tabla nueva. La ven todos; la cambia el DM, salvo dos cosas que puede
 -- hacer un jugador (turnos_permitidos):
 --   · «terminar-turno»: si le toca a uno de sus personajes, pasa el turno (en el encuentro solo cambian `turno`,
---     `ronda`, `turnoDesde` y `avisos`). Al pasar el turno acaban efectos y condiciones de otros y, al dar la vuelta,
+--     `ronda`, `turnoDesde`, `avisos` e `inicios`). Al pasar el turno acaban efectos y condiciones de otros y, al dar la vuelta,
 --     pasa una ronda para todos (domain/turnos.ts, A3.4): por eso «terminar-turno» entra en tablas_tocan_otros;
 --   · «iniciativa»: tirar o fijar la iniciativa de sus personajes (en `orden` solo cambian los puestos de ellos; si aún
 --     no hay encuentro, lo crea sin empezar).
@@ -34,7 +34,7 @@ as $$
     -- Terminar su turno: le tocaba a uno de sus personajes y solo cambian el turno, la ronda, cuándo empezó y los avisos
     when p_tipo = 'terminar-turno' then
       p_antes is not null and coalesce(p_antes ->> 'turno' = any (p_pjs), false)
-      and not exists (select 1 from jsonb_object_keys(coalesce(p_cambio -> 'set', '{}')) k where k not in ('turno', 'ronda', 'turnoDesde', 'avisos'))
+      and not exists (select 1 from jsonb_object_keys(coalesce(p_cambio -> 'set', '{}')) k where k not in ('turno', 'ronda', 'turnoDesde', 'avisos', 'inicios'))
     -- Su iniciativa: en el orden solo cambian los puestos de sus personajes. Si el encuentro no existía, lo crea sin empezar
     when p_tipo = 'iniciativa' then
       case when p_antes is null

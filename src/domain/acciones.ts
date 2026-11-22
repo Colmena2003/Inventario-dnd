@@ -186,6 +186,12 @@ export type CuerpoAccion =
 
 export type TipoAccion = CuerpoAccion['tipo'];
 
+// Ningún cuerpo puede llevar `id`, `fecha` ni `quien`: `accion()` los pisaría con los de la acción (ya pasó una vez).
+// Si alguno los lleva, esta línea no compila.
+type ChoqueConAccion = Extract<CuerpoAccion, { id: unknown } | { fecha: unknown } | { quien: unknown }>;
+const sinChoques: [ChoqueConAccion] extends [never] ? true : never = true;
+void sinChoques;
+
 /** Una acción con nombre: lo que hace, quién y cuándo. Solo datos: se puede guardar como JSON. */
 export type Accion = CuerpoAccion & { id: string; fecha: number; quien: Quien };
 
@@ -583,7 +589,7 @@ function reducir(e: Estado, a: Accion): Estado {
       if (sinPlantilla) throw new ErrorAccion('Esa criatura ya no está en el bestiario');
       return anadirInstancias(e, a.instancias);
     }
-    case 'quitar-instancias': return quitarInstancias(quitarDeIniciativa(e, a.ids), a.ids);
+    case 'quitar-instancias': return quitarInstancias(quitarDeIniciativa(e, a.ids, a.fecha), a.ids);
     case 'editar-instancia': {
       if (!instancia(e, a.instanciaId)) throw new ErrorAccion('Esa criatura ya no está en el combate');
       const motivo = validarCamposInstancia(a.campos);
@@ -592,7 +598,7 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'retirar-derrotadas': {
       const fuera = (e.instancias ?? []).filter((i) => i.pvActual <= 0).map((i) => i.id);
-      return retirarDerrotadas(quitarDeIniciativa(e, fuera), a.fecha);
+      return retirarDerrotadas(quitarDeIniciativa(e, fuera, a.fecha), a.fecha);
     }
     case 'legendaria': return usarLegendaria(e, a.instanciaId, a.delta);
     case 'guardar-documento': {
@@ -614,7 +620,7 @@ function reducir(e: Estado, a: Accion): Estado {
       if (a.puestos.some((p) => !esActor(e, p.id))) throw new ErrorAccion('Ya no está en el combate');
       return ponerIniciativa(e, a.puestos);
     }
-    case 'quitar-de-iniciativa': return quitarDeIniciativa(e, a.ids);
+    case 'quitar-de-iniciativa': return quitarDeIniciativa(e, a.ids, a.fecha);
     case 'empezar-combate': return resultado(empezarCombate(e, a.fecha));
     case 'cambiar-turno': return resultado(pasarTurno(e, a.dir, a.desde, a.fecha));
     case 'terminar-turno':

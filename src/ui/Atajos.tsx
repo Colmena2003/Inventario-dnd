@@ -36,7 +36,8 @@ export function Atajos({ irAPestana }: { irAPestana: (p: Pestana) => void }) {
   const [ayuda, setAyuda] = useState(false);
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if (ocupado(e)) return;
+      // Una tecla mantenida repite el evento: un atajo, una sola vez
+      if (e.repeat || ocupado(e)) return;
       const sel = herramientasDe(estado);
       if (/^[1-9]$/.test(e.key)) {
         const p = PESTANAS.filter((x) => pestanaDisponible(sel, x.id))[Number(e.key) - 1];
@@ -45,7 +46,9 @@ export function Atajos({ irAPestana }: { irAPestana: (p: Pestana) => void }) {
       }
       if (e.key === 'r' || e.key === 'R') { if (sel.registro) { e.preventDefault(); chat.alternar(); } return; }
       if (e.key === '?') { e.preventDefault(); setAyuda(true); return; }
-      if (e.key === ' ' && estado.encuentro?.activo) {
+      // Espacio sobre un botón, una casilla o un enlace es suyo (pulsarlo): solo pasa el turno si no hay nada enfocado
+      const enfocado = e.target instanceof Element && e.target.closest('button, a, label, [role="button"], [role="checkbox"], [role="radio"], [role="tab"]');
+      if (e.key === ' ' && !enfocado && estado.encuentro?.activo) {
         const turno = estado.encuentro.turno;
         if (rol?.tipo === 'dm') { e.preventDefault(); pasarTurno(1); }
         else if (rol?.tipo === 'jugador' && turno === rol.personajeId) { e.preventDefault(); terminarTurno(turno); }

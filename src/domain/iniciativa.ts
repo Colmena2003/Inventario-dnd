@@ -18,13 +18,12 @@ import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, azar, type Tirada } 
 import { edicionDe, type Edicion } from './ediciones';
 import { valor, type Valor } from './efectos';
 import { hoja } from './hoja';
-import { primerNombre } from './reglas';
+import { modificador, primerNombre } from './reglas';
 import type { Encuentro, Estado, PuestoIniciativa } from './tipos';
 import { alCambiarTurno } from './turnos';
 
 export const SIN_ENCUENTRO: Encuentro = { activo: false, ronda: 0, turno: null, orden: [] };
 
-const modCar = (v?: number) => (v === undefined ? 0 : Math.floor((v - 10) / 2));
 
 /** El bono de iniciativa de un actor (con su ventaja o desventaja) y su DES para los empates; null si no existe. */
 export function bonoIniciativa(e: Estado, id: string): { tipo: PuestoIniciativa['tipo']; valor: Valor; desempate: number } | null {
@@ -36,7 +35,7 @@ export function bonoIniciativa(e: Estado, id: string): { tipo: PuestoIniciativa[
   const i = instancia(e, id);
   if (!i) return null;
   const c = plantillaDe(e, i);
-  const des = modCar(c?.caracteristicas?.des);
+  const des = c?.caracteristicas?.des !== undefined ? modificador(c.caracteristicas.des) : 0;
   const cond = efectosCondiciones(i, edicionDe(e), lista(c?.inmunidades));
   const v = valor(des, 'DES');
   return {
@@ -177,22 +176,27 @@ export function pasarTurno(e: Estado, dir: 1 | -1, desde: string | null, ahora =
   const s = siguienteTurno(e, enc, dir);
   if (!s) return { ok: false, motivo: dir > 0 ? 'Nadie puede actuar' : 'Es el primer turno del combate' };
   if (dir > 0) return { ok: true, estado: alCambiarTurno(e, enc, s, ahora) };
-  return { ok: true, estado: { ...e, encuentro: { ...enc, turno: s.turno, ronda: s.ronda, turnoDesde: ahora, avisos: [] } } };
+  // Hacia atrás, el turno al que se vuelve recupera su `turnoDesde`: lo que ya se tiró en él sigue tirado
+  return { ok: true, estado: { ...e, encuentro: { ...enc, turno: s.turno, ronda: s.ronda, turnoDesde: enc.inicios?.[s.turno] ?? ahora, avisos: [] } } };
 }
 
-/** Saca a esos del orden. Si le tocaba a uno de ellos, el turno pasa al siguiente que actúa. */
-export function quitarDeIniciativa(e: Estado, ids: string[]): Estado {
+/**
+ * Saca a esos del orden. Si le tocaba a uno de ellos, el turno pasa al siguiente que actúa, como un cambio de turno
+ * normal (recupera su acción y sus legendarias, acaba lo de «hasta el inicio de su próximo turno»…).
+ */
+export function quitarDeIniciativa(e: Estado, ids: string[], ahora = Date.now()): Estado {
   const enc = e.encuentro;
   if (!enc || !enc.orden.some((p) => ids.includes(p.id))) return e;
-  let { turno, ronda } = enc;
-  if (enc.activo && turno && ids.includes(turno)) {
+  let r = e;
+  if (enc.activo && enc.turno && ids.includes(enc.turno)) {
     // El siguiente se busca sobre el estado sin ellos (como si ya no actuaran)
     const sin = { ...e, personajes: e.personajes.filter((p) => !ids.includes(p.id)), instancias: (e.instancias ?? []).map((i) => (ids.includes(i.id) ? { ...i, pvActual: 0 } : i)) };
     const s = siguienteTurno(sin, enc, 1);
-    turno = s?.turno ?? null;
-    ronda = s?.ronda ?? ronda;
+    // Sin `turno` antes: el que se va no «termina» su turno
+    r = s ? alCambiarTurno(e, { ...enc, turno: null }, s, ahora) : { ...e, encuentro: { ...enc, turno: null } };
   }
-  return { ...e, encuentro: { ...enc, turno, ronda, orden: enc.orden.filter((p) => !ids.includes(p.id)) } };
+  const nuevo = r.encuentro!;
+  return { ...r, encuentro: { ...nuevo, orden: nuevo.orden.filter((p) => !ids.includes(p.id)) } };
 }
 
 /** Termina el combate: se olvidan la iniciativa y las rondas. */

@@ -104,7 +104,8 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     r = recuperar(recuperarLegendarias(f.estado, despues.turno), despues.turno);
     avisos.push(...f.avisos);
   }
-  return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20) } };
+  const inicios = despues.turno ? { ...antes.inicios, [despues.turno]: ahora } : antes.inicios;
+  return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20), ...(inicios ? { inicios } : {}) } };
 }
 
 /** Los avisos que puede ver quien mira: sin los de criaturas escondidas (ni las que no recibe) si no es el DM. */

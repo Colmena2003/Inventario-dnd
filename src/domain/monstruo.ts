@@ -5,7 +5,8 @@
 // (ui/Monstruo.tsx) tira con eso: el ataque sale al registro con su botón de daño (y el daño, con «Aplicar», A3.5).
 // También las salvaciones y pruebas de la criatura, y sus acciones legendarias (se recuperan al empezar su turno).
 
-import { instancia, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
+import { instancia, normalizar, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
+import { modificador } from './reglas';
 import { tiradaDeValor } from './ataques';
 import { ABREV_CAR } from './catalogo';
 import { efectosCondiciones } from './condiciones';
@@ -28,7 +29,7 @@ const CAR_DE: Record<string, Caracteristica> = {
   con: 'con', constitucion: 'con', constitution: 'con', int: 'int', inteligencia: 'int', intelligence: 'int',
   sab: 'sab', sabiduria: 'sab', wis: 'sab', wisdom: 'sab', car: 'car', carisma: 'car', cha: 'car', charisma: 'car',
 };
-const norm = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+const norm = normalizar;
 
 /** Lo que se puede tirar de una acción, leído de su detalle y de su descripción. */
 export function leerAccion(h: Pick<HabilidadCriatura, 'detalle' | 'descripcion'>): DatosAccion {
@@ -107,7 +108,7 @@ export function prepararTiradaCriatura(e: Estado, instanciaId: string, que: 'sal
   const i = instancia(e, instanciaId);
   if (!i) return null;
   const c = plantillaDe(e, i);
-  const bono = que === 'salvacion' ? salvacionesCriatura(c)[car] ?? 0 : c?.caracteristicas?.[car] !== undefined ? Math.floor((c.caracteristicas[car]! - 10) / 2) : 0;
+  const bono = que === 'salvacion' ? salvacionesCriatura(c)[car] ?? 0 : c?.caracteristicas?.[car] !== undefined ? modificador(c.caracteristicas[car]!) : 0;
   const motivo = `${que === 'salvacion' ? 'Salvación' : 'Prueba'} de ${ABREV_CAR[car]}`;
   const prep = tiradaDeValor(conCondiciones(e, i, valor(bono, ABREV_CAR[car]), que, car), motivo, { salvacion: que === 'salvacion' });
   return crearTirada({ ...base(i), seleccion: prep.seleccion, modificador: prep.modificador, motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), ...(prep.sinCritico ? { sinCritico: true } : {}) }, generar);
