@@ -429,6 +429,11 @@ las novedades. `ui/vida.ts` saca `TIPOS_DANO` y `estadoVida` de Combate para que
 También el editor de objetos: el diálogo se carga al abrirlo (`EditorObjetoProvider.tsx`) y sus campos compartidos
 viven en `camposEditor.tsx` (EditorObjeto los vuelve a exportar). Para seguir: los iconos (`iconosJuego.ts`, 92 kB de
 trazados) y lo que el inventario no necesita al abrir. El objetivo del análisis (< 500 kB) aún no se alcanza.
+Reloj de campaña (A2.5 y primer paso de A4.4, 2026-11-22): `domain/reloj.ts`, `Estado.reloj` (segundos desde el día 1)
+en su propia fila de la party (`reloj`, la puede cambiar cualquiera que juegue). Avanza con `pasar-tiempo`, los
+descansos (1 h y 8 h) y las rondas (`alCambiarTurno`); `fijar-reloj` es del DM. Se ve bajo el nombre de la campaña
+(`ui/Reloj.tsx`). El SQL 11 lo lleva a `estado_de_tablas` y `pasar_a_tablas`. Falta un calendario con meses (Harptos…)
+y unirlo al hambre (hoy «Pasa el tiempo» de la despensa ya lo mueve).
 Siguiente: A4.2 (biblioteca de recursos) o A2.7 (alcances y áreas con número).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor

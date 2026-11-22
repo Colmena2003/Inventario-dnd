@@ -6,6 +6,9 @@
 --     todos, 'ninguno' si no; y en `para`, los ids de los personajes con los que se comparte, separados por comas.
 --     nivel_fila solo se la manda al DM y a quien juegue con uno de esos personajes (la misma regla que acceso.ts).
 --
+-- También el reloj de la campaña (domain/reloj.ts): va en una fila más de e_party, `reloj`, que puede cambiar cualquiera
+-- que juegue (no hace falta regla nueva); aquí solo se añade a estado_de_tablas y a pasar_a_tablas.
+--
 -- Solo añade: la tabla nueva y las funciones que la tienen en cuenta, copiadas de las versiones vigentes con estos
 -- cambios: tablas_nombres y nivel_fila (de 09); estado_de_tablas, aplicar_accion y pasar_a_tablas (de 10). A partir de
 -- aquí, la versión vigente de esas cinco es la de este archivo. Se puede aplicar varias veces.
@@ -83,11 +86,13 @@ as $$
     'movimientos', coalesce((select jsonb_agg(y.datos order by (y.datos ->> 'fecha')::bigint desc, y.id) from (
       select x.* from public.e_movimientos x where x.party_id = p_id order by (x.datos ->> 'fecha')::bigint desc limit 200) y), '[]'),
     'records', coalesce((select jsonb_object_agg(x.id, x.datos) from public.e_records x where x.party_id = p_id), '{}')
-  ) || case when en.datos is not null then jsonb_build_object('encuentro', en.datos) else '{}'::jsonb end)
+  ) || case when en.datos is not null then jsonb_build_object('encuentro', en.datos) else '{}'::jsonb end
+    || case when re.datos is not null then jsonb_build_object('reloj', re.datos) else '{}'::jsonb end)
   from (select 1) uno
   left join public.e_party aj on aj.party_id = p_id and aj.id = 'ajustes'
   left join public.e_party te on te.party_id = p_id and te.id = 'tesoro'
   left join public.e_party en on en.party_id = p_id and en.id = 'encuentro'
+  left join public.e_party re on re.party_id = p_id and re.id = 'reloj'
 $$;
 
 create or replace function public.aplicar_accion(p_id text, p_accion jsonb, p_cambios jsonb)
@@ -270,6 +275,10 @@ begin
   -- El combate en marcha, si lo hay (iniciativa y turnos)
   if jsonb_typeof(e -> 'encuentro') = 'object' then
     insert into public.e_party (party_id, id, datos, cambio) values (p_id, 'encuentro', e -> 'encuentro', v);
+  end if;
+  -- El reloj de la campaña (domain/reloj.ts)
+  if jsonb_typeof(e -> 'reloj') = 'object' then
+    insert into public.e_party (party_id, id, datos, cambio) values (p_id, 'reloj', e -> 'reloj', v);
   end if;
   insert into public.e_personajes (party_id, id, datos, dm, cambio, orden)
     select p_id, x ->> 'id', x - 'notasDm', case when x ? 'notasDm' then jsonb_build_object('notasDm', x -> 'notasDm') end, v, n - 1

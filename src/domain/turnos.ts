@@ -21,6 +21,7 @@ import type { Caracteristica, DetalleCondicion, Duracion, Encuentro, Estado } fr
 import { pasarTiempo, quitarEfectosSi, RONDA } from './uso';
 import { recuperarLegendarias } from './monstruo';
 import { recuperar } from './economia';
+import { avanzarReloj } from './reloj';
 
 type Momento = 'inicio' | 'fin';
 
@@ -91,7 +92,8 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     for (const t of conEfectos.terminados) avisos.push({ id: '', texto: t });
     const conCond = pasarTiempoCondiciones(conEfectos.estado, RONDA * (despues.ronda - antes.ronda));
     for (const t of conCond.terminadas) avisos.push({ id: '', texto: t });
-    r = conCond.estado;
+    // Y el reloj de la campaña avanza lo mismo
+    r = avanzarReloj(conCond.estado, RONDA * (despues.ronda - antes.ronda));
   }
   if (despues.turno) {
     const f = frontera(r, despues.turno, 'inicio');

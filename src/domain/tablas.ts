@@ -82,6 +82,8 @@ export function repartir(e: Estado): Fila[] {
   filas.push({ t: 'party', id: 'tesoro', d: limpio({ tesoro, registroMonedas: e.registroMonedas ?? [] }) });
   // La iniciativa y los turnos del combate (iniciativa.ts; supabase/10-turnos.sql): solo mientras hay combate
   if (e.encuentro) filas.push({ t: 'party', id: 'encuentro', d: limpio(e.encuentro) as never });
+  // El reloj de la campaña (reloj.ts): su propia fila, que puede cambiar cualquiera que juegue (descansar, pasar el tiempo)
+  if (e.reloj) filas.push({ t: 'party', id: 'reloj', d: limpio(e.reloj) as never });
   e.personajes.forEach((p, i) => filas.push({ t: 'personajes', id: p.id, d: limpio(p) as never, o: i }));
   const bolsas = new Map(e.objetos.filter((o) => o.contenedor).map((o) => [o.id, o]));
   e.objetos.forEach((o, i) => {
@@ -114,6 +116,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
   const ajustes = de.party.find((f) => f.id === 'ajustes')?.d ?? {};
   const tesoro = de.party.find((f) => f.id === 'tesoro')?.d ?? {};
   const encuentro = de.party.find((f) => f.id === 'encuentro')?.d as Encuentro | undefined;
+  const reloj = de.party.find((f) => f.id === 'reloj')?.d as Estado['reloj'];
   const { version, ...party } = ajustes as { version?: number } & Record<string, unknown>;
   const lista = <T>(t: NombreTabla) => [...de[t]].sort(CON_ORDEN.has(t) ? porOrden : porFechaDesc).slice(0, HISTORIALES[t] ?? Infinity).map((f) => f.d as T);
   return {
@@ -128,6 +131,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
     ...(de.instancias.length ? { instancias: lista('instancias') } : {}),
     ...(de.documentos.length ? { documentos: lista('documentos') } : {}),
     ...(encuentro ? { encuentro } : {}),
+    ...(reloj ? { reloj } : {}),
     registro: lista('registro'),
     peticiones: lista('peticiones'),
     records: Object.fromEntries(de.records.map((f) => [f.id, f.d])) as unknown as Estado['records'],

@@ -70,7 +70,7 @@ salvo que la dueña te diga otra cosa.
 2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
    siendo millas.
 3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
-   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22m`). Escrita para jugadores,
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22n`). Escrita para jugadores,
    no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
 4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
    (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
@@ -274,7 +274,7 @@ análisis:
   - Pasar a tablas la campaña real `JZSWK8` (y `253UKZ`, `WUDZH9` y `52GC2C`) con `pasar_a_tablas`, que deja una copia
     en `respaldos`. Solo cuando todos los navegadores tengan el cliente nuevo.
   - Después, cerrar `leer_party`/`guardar_party` para esas campañas, mirando antes los registros de la API.
-- Aplicar en Supabase `supabase/11-documentos.sql` (el diario) **después** del 10. Sin él, en las campañas en tablas
+- Aplicar en Supabase `supabase/11-documentos.sql` (el diario; también conserva el reloj al pasar a tablas) **después** del 10. Sin él, en las campañas en tablas
   no se pueden guardar documentos.
 - Aplicar en Supabase `supabase/10-turnos.sql` (iniciativa y turnos) y lanzar después `npx tsx scripts/probar-tablas.ts`,
   que ya trae sus comprobaciones. Sin el 10 todo funciona, pero el servidor no protege la fila `encuentro`: con el 09,

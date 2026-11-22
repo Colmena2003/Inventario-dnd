@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22n',
+    titulo: 'El reloj de la campaña',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Bajo el nombre de la campaña está el día y la hora de la partida («Día 3 · 14:20»). Avanza solo: un descanso corto es 1 hora, uno largo 8, cada ronda de combate 6 segundos, y también con «Pasa el tiempo».' },
+      { tipo: 'nuevo', texto: 'El DM lo pulsa para ponerlo en el día y la hora que quiera o para hacer pasar 10 minutos, 1 hora, 4 horas o un día (y con ellos, las duraciones de los efectos).' },
+    ],
+  },
+  {
     id: '2026-11-22m',
     titulo: 'La app abre antes',
     cambios: [

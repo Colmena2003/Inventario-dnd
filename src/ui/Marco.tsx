@@ -17,6 +17,7 @@ import { useAvisar } from './avisos';
 import { useArrastre } from './arrastre';
 import { BotonConfiguracion } from './Configuracion';
 import { useEditorPersonaje } from './EditorPersonaje';
+import { Reloj } from './Reloj';
 import { useFiltros } from './filtrosCtx';
 import { ICONOS, UI } from './iconos';
 import { JUEGO } from './iconosJuego';
@@ -107,6 +108,7 @@ export function Topbar({ activa, onPestana, busqueda, onBusqueda, onParty, onQui
         <div className="marca-t">
           <b>Cofre de la Compañía</b>
           <span title={estado.party.nombre}>{estado.party.nombre}</span>
+          <Reloj />
         </div>
       </div>
       <nav ref={compacta.ref} className={`tabs ${compacta.si ? 'compacta' : ''}`} aria-label="Secciones">

@@ -917,6 +917,8 @@ export interface Estado {
   instancias?: Instancia[];
   /** El diario del DM: documentos compartidos o no (diario.ts). */
   documentos?: Documento[];
+  /** El reloj de la campaña: segundos desde el principio del día 1 (reloj.ts). */
+  reloj?: { segundos: number };
   /** Iniciativa, ronda y turno del combate (iniciativa.ts). */
   encuentro?: Encuentro;
   /** Registro de partida: tiradas y tarjetas de rasgos, el más reciente primero. */

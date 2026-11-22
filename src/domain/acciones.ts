@@ -46,6 +46,7 @@ import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
 import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } from './economia';
 import { borrarDocumento, guardarDocumento, validarDocumento } from './diario';
+import { avanzarReloj, fijarReloj } from './reloj';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
@@ -115,6 +116,8 @@ export type CuerpoAccion =
   | { tipo: 'quitar-efecto'; personajeId: string; efectoId: string }
   | { tipo: 'terminar-concentracion'; personajeId: string }
   | { tipo: 'pasar-tiempo'; segundos: number }
+  // El DM pone el reloj de la campaña en un día y una hora (reloj.ts)
+  | { tipo: 'fijar-reloj'; dia: number; hora: number; minuto?: number }
   | { tipo: 'descansar'; plan: PlanDescanso; tiradas?: { tirada: Tirada; entrada: EntradaRegistro }[] }
   | { tipo: 'usar-rasgo'; plan: PlanRasgo; entrada: EntradaRegistro }
   | { tipo: 'lanzar-hechizo'; plan: PlanLanzamiento; entrada?: EntradaRegistro }
@@ -213,6 +216,7 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'retirar-derrotadas': 'Solo el DM saca criaturas del combate',
   legendaria: 'Solo el DM lleva las acciones legendarias',
   'repartir-px': 'Solo el DM reparte los PX',
+  'fijar-reloj': 'Solo el DM cambia el día y la hora de la campaña',
   'guardar-documento': 'Solo el DM escribe el diario',
   'borrar-documento': 'Solo el DM borra documentos del diario',
   'quitar-de-iniciativa': 'Solo el DM cambia el orden de iniciativa',
@@ -513,11 +517,13 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, enTurnoDe(a.cambios, e));
     case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
-    case 'pasar-tiempo': return pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado;
+    case 'pasar-tiempo': return avanzarReloj(pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado, a.segundos);
+    case 'fijar-reloj': return fijarReloj(e, a.dia, a.hora, a.minuto ?? 0);
     case 'descansar':
       return (a.tiradas ?? []).reduce(
         (x, { tirada, entrada }) => ({ ...anotar(x, entrada), records: sumarTirada(x.records, tirada, { rasgo: 'Dados de golpe' }) }),
-        descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo),
+        // [5e] Un descanso corto dura 1 hora y uno largo, 8: el reloj de la campaña avanza
+        avanzarReloj(descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo), a.plan.tipo === 'largo' ? 8 * 3600 : 3600),
       );
     case 'usar-rasgo': {
       const { plan } = a;
