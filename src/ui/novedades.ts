@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22p',
+    titulo: 'Áreas de los conjuros',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En el compendio, los conjuros con área dicen su forma y su tamaño en pies: «esfera de 20 pies de radio», «cono de 15 pies», «línea de 100 × 5 pies»…' },
+    ],
+  },
+  {
     id: '2026-11-22o',
     titulo: 'Elegir qué hace la app sola',
     cambios: [

@@ -438,7 +438,12 @@ A5.7 en parte (2026-11-22): `domain/automatismos.ts`. Interruptores por campaña
 guardan los apagados; acción `automatismo`, del DM): concentración, lo que acaba en cada turno, gasto de acción al usar
 rasgos y salvaciones pedidas en el turno. Dependen además de la herramienta «Reglas automáticas». Falta el modo «pedir
 confirmación» (hoy es automático o apagado) y llevar ahí los automatismos de antes (0 PV, rasgos con receta).
-Siguiente: A4.2 (biblioteca de recursos) o A2.7 (alcances y áreas con número).
+A2.7 en parte (2026-11-22): `domain/alcances.ts` (`leerAlcance`, `areaDeTexto`, `textoArea`). El alcance de los conjuros
+(tipo y pies) y su área (esfera, cubo, cono, línea con ancho, cilindro con alto, emanación, radio, cuadrado), del texto
+en español del alcance o de la descripción en inglés de 5etools. Probado contra los 965 conjuros: todos los alcances se
+entienden y 266 traen área (trinquete). Se enseña en la ficha del conjuro del compendio. Falta: las armas (ya tienen
+alcance en pies), los rasgos y los monstruos («reach 5 ft., range 80/320 ft.»), y guardarlo en el compendio al importar.
+Siguiente: A4.2 (biblioteca de recursos) o A2.9 (reacciones como datos).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

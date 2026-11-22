@@ -28,6 +28,7 @@ import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI, type ClaveIcono } from './iconos';
 import { EditorConjuro } from './EditorConjuroDiferido';
+import { leerAlcance, textoArea } from '../domain/alcances';
 import { imagenCondicion } from './IconoCondicion';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
 import { CLASE_RAREZA } from '../domain/reglas';
@@ -168,6 +169,8 @@ function BloqueConjuro({ x }: { x: EntradaConjuro }) {
   const conc = !!x.conjuro.concentracion;
   const ritual = !!x.conjuro.ritual;
   const concUrl = imagenCondicion('Concentración');
+  // El área con número (A2.7): la del alcance o la de la descripción
+  const area = leerAlcance(x.alcance, x.descripcion).area;
   const celdas: [string, ReactNode][] = [
     ['Tiempo de lanzamiento', <CosteConIcono coste={x.coste.replace(/ · Nivel \d+$/, '')} tam={22} />],
     ['Alcance', x.alcance ?? '—'],
@@ -179,6 +182,7 @@ function BloqueConjuro({ x }: { x: EntradaConjuro }) {
       <dl className="conj-celdas">
         {celdas.map(([t, v]) => <div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}
       </dl>
+      {area && <p className="conj-material"><b>Área</b> {textoArea(area)}</p>}
       {c?.material && <p className="conj-material"><b>M</b> {c.material}</p>}
       <div className="conj-sellos">
         <span className={`conj-sello${conc ? ' on' : ''}`} title={conc ? 'Hay que mantener la concentración' : 'No requiere concentración'}>
