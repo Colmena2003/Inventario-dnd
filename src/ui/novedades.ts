@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22u',
+    titulo: 'Calendario de la campaña',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El DM elige el calendario al pulsar el reloj: solo días (como hasta ahora), el de Harptos de los Reinos Olvidados (con sus festivos y el Encuentro de Escudos cada 4 años) o uno propio con los meses que escriba.' },
+      { tipo: 'nuevo', texto: 'Con calendario, bajo el nombre de la campaña se lee la fecha: «3 de Mirtul de 1492 DR · 14:00». El DM la pone eligiendo día, mes y año.' },
+    ],
+  },
+  {
     id: '2026-11-22t',
     titulo: 'Áreas en la ficha',
     cambios: [

@@ -48,12 +48,13 @@ import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } fr
 import { borrarDocumento, guardarDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
+import { validarCalendario } from './calendario';
 import { usarReaccion } from './reacciones';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
 import type {
-  Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
+  Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
 
 /** Quién hace la acción: su rol en la mesa, el nombre con el que firma y, con cuentas, su usuario. */
@@ -186,7 +187,8 @@ export type CuerpoAccion =
   | { tipo: 'datos-campana'; datos: DatosCampana }
   | { tipo: 'portada'; url?: string }
   | { tipo: 'herramientas'; seleccion: SeleccionHerramientas }
-  | { tipo: 'automatismo'; cual: IdAutomatismo; si?: boolean; modo?: ModoAutomatismo };
+  | { tipo: 'automatismo'; cual: IdAutomatismo; si?: boolean; modo?: ModoAutomatismo }
+  | { tipo: 'calendario'; calendario: Calendario };
 
 export type TipoAccion = CuerpoAccion['tipo'];
 
@@ -225,6 +227,7 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   portada: 'Solo el DM cambia la portada de la campaña',
   herramientas: 'Solo el DM elige las herramientas de la campaña',
   automatismo: 'Solo el DM decide qué hace la app sola',
+  calendario: 'Solo el DM elige el calendario de la campaña',
   'vaciar-registro': 'Solo el DM vacía el registro de toda la party',
   'crear-instancias': 'Solo el DM mete criaturas en el combate',
   'quitar-instancias': 'Solo el DM saca criaturas del combate',
@@ -671,6 +674,11 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'portada': return { ...e, party: { ...e.party, imagenUrl: a.url } };
     case 'herramientas': return cambiarHerramientas(e, a.seleccion);
     case 'automatismo': return cambiarAutomatismo(e, a.cual, a.modo ?? a.si ?? true);
+    case 'calendario': {
+      const m = validarCalendario(a.calendario);
+      if (m) throw new ErrorAccion(m);
+      return { ...e, party: { ...e.party, calendario: a.calendario } };
+    }
   }
 }
 

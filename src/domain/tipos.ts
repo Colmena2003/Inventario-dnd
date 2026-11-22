@@ -55,6 +55,8 @@ export interface Party {
   /** Cuándo se creó la campaña (ms). */
   creada?: number;
   tesoro: Monedas;
+  /** El calendario de la campaña (calendario.ts, A4.4); sin él, el reloj cuenta días. */
+  calendario?: Calendario;
   /** Reglas con las que juega la mesa; las decide el DM (ediciones.ts). */
   reglas?: {
     edicion?: Edicion;
@@ -691,6 +693,27 @@ export interface Documento {
   recurso?: Recurso;
   creado: number;
   actualizado: number;
+}
+
+/** Un mes del calendario (calendario.ts, A4.4); los festivos son meses de un día. */
+export interface MesCalendario {
+  nombre: string;
+  dias: number;
+  festivo?: boolean;
+  /** Solo en los años bisiestos (el Encuentro de Escudos de Harptos). */
+  bisiesto?: boolean;
+}
+
+/** Qué fecha es cada día del reloj: el calendario y en qué fecha cae el día 1 de la campaña. */
+export interface Calendario {
+  tipo: 'dias' | 'harptos' | 'propio';
+  meses?: MesCalendario[];
+  /** El año del día 1 de la campaña. */
+  anyo?: number;
+  /** «DR», «CA»… */
+  era?: string;
+  /** El día 1 de la campaña es este día del año (0 = el primero del primer mes). */
+  inicio?: number;
 }
 
 export type TipoRecurso = 'mapa' | 'ficha' | 'retrato' | 'otro';

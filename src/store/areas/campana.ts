@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { aplicarAccion } from '../../domain/acciones';
 import { validarCriatura, type ResultadoCriatura } from '../../domain/bestiario';
 import { validarCampana, type DatosCampana } from '../../domain/campanas';
-import type { Documento } from '../../domain/tipos';
+import type { Calendario, Documento } from '../../domain/tipos';
 import type { IdAutomatismo, ModoAutomatismo } from '../../domain/automatismos';
 import type { Edicion } from '../../domain/ediciones';
 import type { SeleccionHerramientas } from '../../domain/herramientas';
@@ -30,6 +30,8 @@ export interface AreaCampana {
   borrarDocumento: (id: string) => string | null;
   /** El DM pone el reloj de la campaña en un día y una hora (reloj.ts). */
   fijarReloj: (dia: number, hora: number, minuto: number) => string | null;
+  /** El calendario de la campaña (calendario.ts, A4.4): solo el DM. */
+  cambiarCalendario: (calendario: Calendario) => string | null;
   /** El DM enciende o apaga lo que la app hace sola (automatismos.ts). */
   cambiarAutomatismo: (cual: IdAutomatismo, modo: ModoAutomatismo) => string | null;
 }
@@ -72,8 +74,9 @@ export function useCampana(b: Base): AreaCampana {
     const guardarDocumento = (documento: Documento) => b.hacer({ tipo: 'guardar-documento', documento }, { avisar: true });
     const borrarDocumento = (documentoId: string) => b.hacer({ tipo: 'borrar-documento', documentoId }, { avisar: true });
     const fijarReloj = (dia: number, hora: number, minuto: number) => b.hacer({ tipo: 'fijar-reloj', dia, hora, minuto }, { avisar: true });
+    const cambiarCalendario = (calendario: Calendario) => b.hacer({ tipo: 'calendario', calendario }, { avisar: true });
     const cambiarAutomatismo = (cual: IdAutomatismo, modo: ModoAutomatismo) => b.hacer({ tipo: 'automatismo', cual, modo }, { avisar: true });
 
-    return { cambiarEdicion, cambiarMonedasCampana, cambiarDatosCampana, cambiarHerramientas, guardarCriatura, eliminarCriatura, registrarEncuentro, guardarDocumento, borrarDocumento, fijarReloj, cambiarAutomatismo };
+    return { cambiarEdicion, cambiarMonedasCampana, cambiarDatosCampana, cambiarHerramientas, guardarCriatura, eliminarCriatura, registrarEncuentro, guardarDocumento, borrarDocumento, fijarReloj, cambiarCalendario, cambiarAutomatismo };
   }, [b]);
 }

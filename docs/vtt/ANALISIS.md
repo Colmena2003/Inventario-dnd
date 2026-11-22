@@ -461,7 +461,12 @@ igual y, con tablas, va en `e_documentos` (sin SQL nuevo; `imagenes_usadas` ya l
 (botón o soltar): nombre del archivo, tipo por tamaño, mapas hasta 4096 px (1600 si se guardan dentro de la campaña).
 La cuadrícula, por casillas de ancho o por píxeles por casilla del original («DPI»), dice lo que mide en pies. El
 diario no enseña los recursos. Falta: arrastrarlos al tablero (B1) y fichas con tamaño de criatura.
-Siguiente: A5.5 (deshacer las acciones propias) o el alcance de las armas (A2.7).
+A4.4 en parte (2026-11-22): `domain/calendario.ts` (`fechaDeDia`, `diaDeFecha`, `textoReloj`, `calendarioParaHoy`,
+`leerMeses`). `party.calendario` {tipo: dias | harptos | propio, meses, anyo, era, inicio} traduce el día del reloj a una
+fecha; acción `calendario` (del DM; va en la fila `ajustes`, sin SQL nuevo). Harptos con sus 5 festivos y el Encuentro
+de Escudos en los años múltiplos de 4. El diálogo del reloj pone la fecha con día, mes y año. Falta: días de la semana,
+fases de la luna y recordatorios en fechas (avisar al llegar).
+Siguiente: A5.5 (deshacer las acciones propias).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
