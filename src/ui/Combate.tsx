@@ -25,8 +25,8 @@ import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
 
 // TIPOS_DANO y estadoVida viven en vida.ts: los usa también el registro, que no debe cargar el combate entero
-export { estadoVida, TIPOS_DANO } from './vida';
-import { estadoVida, TIPOS_DANO } from './vida';
+export { estadoVida, TIPOS_DANO } from './vidaCombate';
+import { estadoVida, TIPOS_DANO } from './vidaCombate';
 
 const TEXTO_DEFENSA: Record<Exclude<Defensa, null>, string> = { inmune: 'es inmune', resistente: 'resiste', vulnerable: 'es vulnerable' };
 

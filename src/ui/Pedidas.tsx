@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { ABREV_CAR, HABILIDADES } from '../domain/catalogo';
 import { QUIEN_DM } from '../domain/dados';
 import { danoPorSalvacion, resultadoPedida, textoQue, type Pedida } from '../domain/pedidas';
-import { TIPOS_DANO } from './vida';
+import { TIPOS_DANO } from './vidaCombate';
 import { primerNombre } from '../domain/reglas';
 import type { Caracteristica, Habilidad, QueTirada } from '../domain/tipos';
 import { useCofre } from '../store/cofre';

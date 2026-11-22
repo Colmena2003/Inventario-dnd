@@ -425,7 +425,7 @@ que había; se callan mientras se escribe o con un diálogo abierto. También en
 A5.2 en parte (2026-11-22): el paquete principal baja de 1.123 kB a 775 kB (de 363 a 262 kB comprimido). Se cargan al
 abrirlos el creador, la subida de nivel y el panel de rasgos (EditorPersonaje), el editor de conjuros
 (`EditorConjuroDiferido.tsx`), el cuerpo del registro (`PanelChat.tsx` es el armazón; las tarjetas, en `Chat.tsx`) y
-las novedades. `ui/vida.ts` saca `TIPOS_DANO` y `estadoVida` de Combate para que el registro no arrastre el combate.
+las novedades. `ui/vidaCombate.ts` (no `vida.ts`: en Windows chocaría con `Vida.tsx`) saca `TIPOS_DANO` y `estadoVida` de Combate para que el registro no arrastre el combate.
 También el editor de objetos: el diálogo se carga al abrirlo (`EditorObjetoProvider.tsx`) y sus campos compartidos
 viven en `camposEditor.tsx` (EditorObjeto los vuelve a exportar). Para seguir: los iconos (`iconosJuego.ts`, 92 kB de
 trazados) y lo que el inventario no necesita al abrir. El objetivo del análisis (< 500 kB) aún no se alcanza.
