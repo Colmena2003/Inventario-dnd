@@ -37,11 +37,12 @@ export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string;
   { id: 'biblioteca', label: 'Biblioteca', titulo: 'Biblioteca de objetos', d: UI.biblioteca, herramienta: 'biblioteca' },
   { id: 'bestiario', label: 'Bestiario', d: UI.calavera, herramienta: 'bestiario' },
   { id: 'diario', label: 'Diario', d: ICONOS.scroll, herramienta: 'diario' },
-  { id: 'recursos', label: 'Recursos', titulo: 'Biblioteca de recursos', d: UI.mapa, herramienta: 'recursos' },
   { id: 'combate', label: 'Combate', d: ICONOS.sword, herramienta: 'combate' },
   // Crafteo vuelve cuando su pantalla esté hecha:
   // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, herramienta: 'crafteo' },
   { id: 'despensa', label: 'Despensa', d: UI.despensa, herramienta: 'hambre' },
+  // Al final, para no mover los atajos 1–9 de las que ya estaban
+  { id: 'recursos', label: 'Recursos', titulo: 'Biblioteca de recursos', d: UI.mapa, herramienta: 'recursos' },
 ];
 
 /** Si la campaña usa la herramienta de esa pestaña (la de monedas va con el tesoro). */
