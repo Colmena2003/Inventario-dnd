@@ -15,6 +15,7 @@ import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import { NOVEDADES, type TipoCambio } from './novedades';
 import { Icono, Moneda, MONEDAS } from './piezas';
+import { VentanaAtajos } from './Atajos';
 
 const CLAVE = 'cofre:tema';
 const CLAVE_VISTO = 'cofre:novedades-vistas';
@@ -242,6 +243,7 @@ export function BotonConfiguracion() {
   const { estado, sync } = useCofre();
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState<PestanaDatos | null>(null);
+  const [atajos, setAtajos] = useState(false);
   const [vista, setVista] = useState<Vista>('menu');
   const [tema, setTema] = useState(leer);
   const [visto, setVisto] = useState(leerVisto);
@@ -278,6 +280,7 @@ export function BotonConfiguracion() {
         {hayNovedad && <span className="aviso-nuevo" aria-hidden="true" />}
       </button>
       {datos && <DialogoDatosCampana inicial={datos} onCerrar={() => setDatos(null)} />}
+      {atajos && <VentanaAtajos onCerrar={() => setAtajos(false)} />}
       {abierto && (
         <div className={`panel filtros-panel config-panel vista-${vista}`} role="dialog" aria-label={TITULO_VISTA[vista]}>
           <header className="ajustes-cab">
@@ -321,6 +324,12 @@ export function BotonConfiguracion() {
               <button type="button" className="ajustes-op" onClick={() => setVista('tema')}>
                 <span className="tema-m" style={{ '--m': muestra(tema) } as CSSProperties} aria-hidden="true" />
                 <span className="ajustes-op-t">Cambiar tema</span>
+                <span className="ajustes-flecha" aria-hidden="true">›</span>
+              </button>
+              <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); setAtajos(true); }}>
+                <Icono d={UI.menu} />
+                <span className="ajustes-op-t">Atajos de teclado</span>
+                <span className="etq-edicion">?</span>
                 <span className="ajustes-flecha" aria-hidden="true">›</span>
               </button>
               <button type="button" className="ajustes-op" onClick={abrirNovedades}>

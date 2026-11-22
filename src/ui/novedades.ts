@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22l',
+    titulo: 'Atajos de teclado',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Atajos: del 1 al 9 cambian de pestaña, R abre o cierra el registro y, en combate, Espacio pasa el turno (el DM, al siguiente; el jugador, termina el suyo).' },
+      { tipo: 'nuevo', texto: 'La tecla ? (o Ajustes › Atajos de teclado) enseña todos, también los que ya había: +/− en un objeto, Mayús al soltar, Ctrl+clic, las flechas en la ficha…' },
+    ],
+  },
+  {
     id: '2026-11-22k',
     titulo: 'Iniciativa en grupo',
     cambios: [

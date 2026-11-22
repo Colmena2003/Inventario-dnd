@@ -419,6 +419,9 @@ una fila por línea, con número o rango, o sin números (se numeran solas y el 
 No trae las tablas de 5etools (no están en el repositorio): se escriben a mano.
 Unión de A3.5 y A3.6 (2026-11-22): `danoPorSalvacion` en pedidas.ts; en la tarjeta de una salvación pedida con CD, el
 DM escribe el daño y su tipo y se aplica (A3.5) entero a quien falló y la mitad o nada a quien la superó.
+A5.4 hecho (2026-11-22): `ui/Atajos.tsx`. 1–9 (pestañas disponibles), R (registro), Espacio en combate (DM: siguiente
+turno; jugador: terminar el suyo) y ? (ventana con todos, también los de antes). Sin modificadores para no pisar los
+que había; se callan mientras se escribe o con un diálogo abierto. También en Ajustes › Atajos de teclado.
 Siguiente: A4.2 (biblioteca de recursos) o A2.7 (alcances y áreas con número).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor

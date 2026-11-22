@@ -7,6 +7,7 @@ import { ArrastreProvider, type Objetivo } from './ui/arrastre';
 import { CtxAvisar } from './ui/avisos';
 import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
 import { ChatProvider, PanelChat } from './ui/Chat';
+import { Atajos } from './ui/Atajos';
 import { BandejaDados, MesaDados } from './ui/Dados';
 import { DetalleProvider } from './ui/DetalleObjeto';
 import { DescansoProvider } from './ui/Descanso';
@@ -288,6 +289,8 @@ export default function App() {
             {(pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
             {herramientas.registro && <PanelChat />}
+            {/* Atajos de teclado (tecla ?): necesitan el registro, por eso van dentro de su proveedor */}
+            <Atajos irAPestana={irAPestana} />
             {/* Dentro del editor de personajes: quien llega sin personaje puede crear el suyo desde aquí */}
             {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             </DetalleProvider>
