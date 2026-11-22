@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22i',
+    titulo: 'Tablas aleatorias',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Un documento del diario puede ser una tabla aleatoria: encuentros, botín, nombres, rumores… Se escribe una fila por línea («1-2 Patrulla de goblins») o sin números, y se numeran solas.' },
+      { tipo: 'nuevo', texto: '«Tirar» lanza el dado en la mesa y lo que sale queda en el registro y resaltado en la tabla. Si la tabla no es para toda la party, la tirada es privada.' },
+    ],
+  },
+  {
     id: '2026-11-22h',
     titulo: 'El diario',
     cambios: [

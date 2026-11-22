@@ -3,6 +3,7 @@
 // el diario de Foundry. Solo el DM los escribe; con tablas, el servidor solo le manda cada uno a quien puede verlo
 // (acceso.ts y supabase/11-documentos.sql), y sin servidor la pantalla hace lo mismo (`puedeVerDocumento`).
 
+import { CASEROS, parsearFormula } from './dados';
 import type { Documento, Estado } from './tipos';
 
 export const TITULO_MAX = 120;
@@ -17,6 +18,12 @@ export function validarDocumento(e: Estado, d: Documento): string | null {
   if ((d.carpeta?.length ?? 0) > CARPETA_MAX) return 'Nombre de carpeta demasiado largo';
   if (Array.isArray(d.compartido) && d.compartido.some((id) => !e.personajes.some((p) => p.id === id))) return 'Ese personaje ya no está';
   if (!Array.isArray(d.compartido) && d.compartido !== 'todos' && d.compartido !== 'nadie') return 'Con quién se comparte no es válido';
+  if (d.tabla) {
+    const f = d.tabla.filas;
+    if (!Array.isArray(f) || !f.length || f.length > 200) return 'La tabla necesita entre 1 y 200 filas';
+    if (f.some((x) => !Number.isInteger(x.desde) || !Number.isInteger(x.hasta) || x.desde > x.hasta || typeof x.texto !== 'string' || x.texto.length > 300)) return 'Hay una fila de la tabla que no vale';
+    if (!parsearFormula(d.tabla.dado, CASEROS)) return 'El dado de la tabla no se entiende';
+  }
   return null;
 }
 

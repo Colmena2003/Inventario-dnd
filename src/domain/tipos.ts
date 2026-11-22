@@ -683,8 +683,16 @@ export interface Documento {
   imagenUrl?: string;
   /** Además del DM, quién lo ve: todos, nadie o esos personajes. */
   compartido: 'todos' | 'nadie' | string[];
+  /** Si es una tabla aleatoria (tablasAleatorias.ts): el dado y sus filas. */
+  tabla?: TablaAleatoria;
   creado: number;
   actualizado: number;
+}
+
+/** Una tabla aleatoria (A4.3): «1d8», y qué sale con cada resultado. */
+export interface TablaAleatoria {
+  dado: string;
+  filas: { desde: number; hasta: number; texto: string }[];
 }
 
 /** Lo que lleva gastado un actor en el turno (economia.ts, A2.6). Se recupera al empezar su turno. */

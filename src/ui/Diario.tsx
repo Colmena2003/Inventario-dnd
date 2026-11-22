@@ -4,6 +4,9 @@
 
 import { useState } from 'react';
 import { porCarpetas, puedeVerDocumento, TEXTO_MAX, TITULO_MAX } from '../domain/diario';
+import { ESTILO_DM, estiloDe, QUIEN_DM, total } from '../domain/dados';
+import { leerTabla, textoDeTabla, tirarEnTabla } from '../domain/tablasAleatorias';
+import { DADOS } from './iconosJuego';
 import { primerNombre } from '../domain/reglas';
 import type { Documento } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -81,7 +84,8 @@ export function Diario({ busqueda }: { busqueda: string }) {
               </header>
               {esDm && <p className="di-para">Lo ven: {textoCompartido(actual, estado.personajes, true)}</p>}
               {actual.imagenUrl && <img className="di-imagen" src={actual.imagenUrl} alt="" />}
-              <div className="di-texto">{actual.texto || <em>Sin texto.</em>}</div>
+              {actual.tabla && <VerTabla d={actual} />}
+              {(actual.texto || !actual.tabla) && <div className="di-texto">{actual.texto || <em>Sin texto.</em>}</div>}
             </>
           ) : (
             <p className="en-vacio">Elige un documento de la lista.</p>
@@ -89,6 +93,45 @@ export function Diario({ busqueda }: { busqueda: string }) {
         </article>
       </div>
     </main>
+  );
+}
+
+/** La tabla aleatoria de un documento: sus filas y el botón para tirar (al registro; en privado si no es para todos). */
+function VerTabla({ d }: { d: Documento }) {
+  const { estado, rol, tirarYAnotar, registroLocal } = useCofre();
+  const t = d.tabla!;
+  // Lo último que ha salido en esta tabla, del registro (el de todos o, si fue en privado, el de este navegador)
+  const motivo = `${d.titulo} · tabla`.slice(0, 120);
+  const ultimaEntrada = [...(estado.registro ?? []), ...registroLocal]
+    .filter((x) => x.tipo === 'tirada' && x.tirada.motivo === motivo).sort((a, b) => b.fecha - a.fecha)[0];
+  const ultima = ultimaEntrada?.tipo === 'tirada' ? total(ultimaEntrada.tirada) : null;
+  const pj = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
+  const puede = rol?.tipo === 'dm' || !!pj;
+  const tirar = async () => {
+    const quien = pj ? { quien: pj.id, nombre: primerNombre(pj.nombre), estilo: estiloDe(pj) } : { quien: QUIEN_DM, nombre: 'DM', estilo: ESTILO_DM };
+    const r = tirarEnTabla(t, d.titulo, { ...quien, ...(d.compartido !== 'todos' ? { privada: true } : {}) });
+    if (!r) return;
+    await tirarYAnotar(r.tirada, { nota: r.texto });
+  };
+  return (
+    <div className="di-tabla">
+      <table>
+        <thead><tr><th>{t.dado}</th><th>Resultado</th></tr></thead>
+        <tbody>
+          {t.filas.map((f) => (
+            <tr key={f.desde} className={ultima !== null && ultima >= f.desde && ultima <= f.hasta ? 'salio' : ''}>
+              <td>{f.desde === f.hasta ? f.desde : `${f.desde}–${f.hasta}`}</td><td>{f.texto}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {ultima !== null && <p className="di-ultima">Lo último que ha salido: <b>{ultima}</b>{ultimaEntrada?.tipo === 'tirada' && ultimaEntrada.nota ? `, ${ultimaEntrada.nota}` : ''}</p>}
+      {puede && (
+        <button type="button" className="btn pri en-btn" onClick={() => void tirar()}>
+          <Icono d={DADOS.d20} />Tirar {t.dado}{d.compartido !== 'todos' ? ' (en privado)' : ''}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -105,6 +148,10 @@ function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: str
   const [d, setD] = useState<Documento>(inicial);
   const [subiendo, setSubiendo] = useState(false);
   const [borrar, setBorrar] = useState(false);
+  const [esTabla, setEsTabla] = useState(!!inicial.tabla);
+  const [filas, setFilas] = useState(inicial.tabla ? textoDeTabla(inicial.tabla) : '');
+  const [dado, setDado] = useState(inicial.tabla?.dado ?? '');
+  const [errTabla, setErrTabla] = useState<string | null>(null);
   const existe = (estado.documentos ?? []).some((x) => x.id === inicial.id);
   const carpetas = [...new Set((estado.documentos ?? []).map((x) => x.carpeta).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'es'));
   const lista = Array.isArray(d.compartido) ? d.compartido.filter((id) => estado.personajes.some((p) => p.id === id)) : [];
@@ -120,7 +167,14 @@ function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: str
     try { poner({ imagenUrl: await prepararImagen(f, 1600) }); } finally { setSubiendo(false); }
   };
   const guardar = () => {
-    const m = guardarDocumento({ ...d, compartido: Array.isArray(d.compartido) ? (lista.length ? lista : 'nadie') : d.compartido });
+    let tabla: Documento['tabla'];
+    if (esTabla) {
+      const t = leerTabla(filas, dado);
+      if (!t.ok) { setErrTabla(t.motivo); return; }
+      tabla = t.tabla;
+    }
+    const { tabla: _vieja, ...sinTabla } = d;
+    const m = guardarDocumento({ ...sinTabla, ...(tabla ? { tabla } : {}), compartido: Array.isArray(d.compartido) ? (lista.length ? lista : 'nadie') : d.compartido });
     if (m) return;
     avisar(`«${d.titulo.trim()}» guardado`);
     onCerrar(d.id);
@@ -161,8 +215,22 @@ function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: str
           {d.imagenUrl && <button type="button" className="pbtn" onClick={() => poner({ imagenUrl: undefined })}><Icono d={UI.papelera} />Quitar</button>}
         </div>
       </div>
+      <label className="en-check di-es-tabla">
+        <input type="checkbox" checked={esTabla} onChange={(e) => { setEsTabla(e.target.checked); setErrTabla(null); }} />
+        Es una tabla aleatoria (botín, encuentros, nombres…)
+      </label>
+      {esTabla && (
+        <div className="di-campo">
+          <span>Filas: una por línea, con su número o su rango («1-2 Goblins») o sin números (se numeran solas)</span>
+          <div className="di-tabla-ed">
+            <textarea value={filas} placeholder={'1-2 Una patrulla de goblins\n3 Un oso lechuza\n4-6 Nada'} onChange={(e) => { setFilas(e.target.value); setErrTabla(null); }} />
+            <label className="di-dado"><span>Dado</span><input type="text" value={dado} placeholder="solo" onChange={(e) => { setDado(e.target.value); setErrTabla(null); }} /></label>
+          </div>
+          {errTabla && <span className="ed-error" role="alert">{errTabla}</span>}
+        </div>
+      )}
       <label className="di-campo di-campo-texto">
-        <span>Texto <small>{d.texto.length}/{TEXTO_MAX}</small></span>
+        <span>{esTabla ? 'Notas' : 'Texto'} <small>{d.texto.length}/{TEXTO_MAX}</small></span>
         <textarea maxLength={TEXTO_MAX} value={d.texto} onChange={(e) => poner({ texto: e.target.value })} />
       </label>
       <div className="acciones">

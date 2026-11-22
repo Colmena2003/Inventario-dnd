@@ -412,6 +412,11 @@ solo manda cada documento a quien puede verlo (`nivel_fila`, misma regla en `acc
 pantalla (`puedeVerDocumento`). SQL: `supabase/11-documentos.sql` (**sin aplicar**; probado en PGlite). Sin él, en las
 campañas en tablas no se puede guardar un documento (las de una fila, sí). Falta: notas del DM por personaje y por
 criatura (ya hay `notasDm`), enlazar documentos entre sí y, con el tablero, por ficha del mapa.
+A4.3 hecho (2026-11-22): `domain/tablasAleatorias.ts` (`leerTabla`, `tirarEnTabla`, `filaDe`). Una tabla es un documento
+del diario con `tabla: { dado, filas }`: se comparte y se protege como cualquier documento, sin SQL nuevo. Se escribe
+una fila por línea, con número o rango, o sin números (se numeran solas y el dado es 1dN); admite su propio dado
+(2d6). Tirar va al registro con lo que sale (en privado si la tabla no es para todos) y la tabla resalta lo último.
+No trae las tablas de 5etools (no están en el repositorio): se escriben a mano.
 Siguiente: A4.2 (biblioteca de recursos) o A2.7 (alcances y áreas con número).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
