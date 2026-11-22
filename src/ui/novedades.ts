@@ -8,6 +8,41 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22y',
+    titulo: 'Diario de la party',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Los jugadores también escriben en el Diario: «Nueva nota» apunta una pista, un nombre o lo que os han contado, con carpeta, imagen o tabla aleatoria si hace falta.' },
+      { tipo: 'nuevo', texto: 'Cada nota es «Solo yo» o «Toda la party», y solo la cambia o la borra quien la escribió. El DM ve todo el diario.' },
+    ],
+  },
+  {
+    id: '2026-11-22x',
+    titulo: 'Bestiario del Máster y bestiario de la party',
+    cambios: [
+      { tipo: 'cambio', texto: 'Hay dos bestiarios. El de la party, en el cofre, es el vuestro: las criaturas que habéis visto y lo que sabéis de ellas, apuntado por vosotros.' },
+      { tipo: 'nuevo', texto: 'El del Máster está en la Mesa: sus criaturas con todos los datos, que la party no ve.' },
+      { tipo: 'nuevo', texto: '«Pasar a la party»: el DM pasa una criatura suya al bestiario de la party eligiendo qué se sabe (combate, características, defensas, rasgos, botín, notas). Si ya estaba, la pone al día sin borrar lo que hayáis apuntado.' },
+    ],
+  },
+  {
+    id: '2026-11-22w',
+    titulo: 'El cofre y la Mesa, por separado',
+    cambios: [
+      { tipo: 'cambio', texto: 'Las secciones ya no van en pestañas arriba: el botón de la izquierda de la barra abre un menú desplegable, por grupos y con el número de su atajo de teclado.' },
+      { tipo: 'nuevo', texto: '«Tablero virtual», al pie del menú, abre la Mesa: otra web aparte del cofre (también en la dirección #mesa), con su propia barra. «Ir al cofre» y el botón Atrás del navegador vuelven.' },
+      { tipo: 'nuevo', texto: 'En la Mesa, el DM tiene sus herramientas a la izquierda: Mapas, Recursos, Fichas y su Bestiario. El tablero aún está en construcción: de momento enseña lo que llevará.' },
+      { tipo: 'cambio', texto: 'Recursos (mapas, fichas y retratos) pasa del cofre a la Mesa.' },
+    ],
+  },
+  {
+    id: '2026-11-22v',
+    titulo: 'Menos ventanas',
+    cambios: [
+      { tipo: 'quitado', texto: 'Fuera la pestaña Combate: se jugará sobre el tablero de la Mesa. Aplicar el daño y la curación desde el registro sigue igual.' },
+      { tipo: 'cambio', texto: 'El compendio ya no tiene apartado de «Opciones de clase»: las invocaciones, la metamagia, las maniobras… se ven dentro de su clase, en el nivel en que se eligen.' },
+    ],
+  },
+  {
     id: '2026-11-22u',
     titulo: 'Calendario de la campaña',
     cambios: [

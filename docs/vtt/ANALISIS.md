@@ -2,6 +2,11 @@
 
 Fecha: 2026-11-21. Base: `main` en `930a386`.
 
+> **2026-11-22, cambio de rumbo** (detalle en `docs/TRASPASO.md`, §0): el cofre y la Mesa son dos webs aparte
+> (`#mesa`), las herramientas del Máster van en la columna izquierda de la Mesa y el tablero es de momento un boceto.
+> Se quitó la ventana de Combate (A3.1): el motor de A3 se queda para usarlo sobre el tablero. Hay bestiario del Máster
+> y bestiario de la party, y los jugadores escriben en el diario.
+
 Este documento tiene tres partes:
 
 1. Análisis de los referentes: Roll20, Nivel20, Owlbear Rodeo, Foundry VTT y Baldur's Gate 3.

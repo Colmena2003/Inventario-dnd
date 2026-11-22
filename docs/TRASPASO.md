@@ -5,16 +5,51 @@ memoria de las sesiones anteriores: solo con el repositorio `Colmena2003/Inventa
 no se deduce del código: el estado, las reglas de la casa y qué no puedes hacer tú. Léelo entero antes de tocar nada.
 
 Fecha de este traspaso: 2026-11-21. Último commit de código al escribirlo: `ccbd143` («Pestaña de Combate…»).
+Puesto al día el 2026-11-22 con el cambio de rumbo de la usuaria: **lee primero el §0**.
 
 ---
+
+## 0. Cambio de rumbo del 2026-11-22 (léelo antes que el resto)
+
+La usuaria pidió reorganizar la app. Lo que sigue manda sobre lo que diga más abajo:
+
+1. **El cofre y la Mesa son dos webs aparte** sobre la misma campaña: «el inventario con sus funciones y el VTT son cosas
+   completamente distintas». El cofre es la dirección normal; la Mesa, `#mesa` (`src/ui/web.ts`, `useWeb`). Cada una
+   tiene su barra y sus pantallas; comparten la campaña abierta, el registro y los dados. `App.tsx` elige cuál pintar.
+   - **Cofre**: inventario grupal e individual, biblioteca, despensa, tesoro, fichas, compendio, bestiario de la party y
+     diario. Sin pestañas arriba: un menú desplegable a la izquierda (`Cajon` en `src/ui/Marco.tsx`), por grupos
+     (`GRUPOS_PESTANA`). El orden de `PESTANAS` es el del menú y el de los atajos 1–9.
+   - **Mesa** (`src/ui/mesa/Mesa.tsx`, `styles/mesa.css`): el tablero virtual y, en la columna de la izquierda, las
+     herramientas del Máster (`HERRAMIENTAS_MESA`): Mapas, Recursos, Fichas y Bestiario del Máster. Los jugadores solo
+     ven el Tablero. **El tablero es un boceto** (`TableroBoceto`): el hueco con su cuadrícula y la lista de lo que
+     llevará. Es lo siguiente que hay que construir (Listado B de `docs/vtt/ANALISIS.md`). Herramienta de campaña
+     `tablero`.
+   - Una pantalla nueva va en una de las dos webs, nunca en las dos. Lo que sea para jugar o del Máster, a la Mesa.
+2. **Fuera la ventana de Combate.** «Vamos a jugar en el tablero, no con una ventana con las vidas». Se borraron
+   `ui/Combate.tsx`, `Iniciativa.tsx`, `Dificultad.tsx` y `Monstruo.tsx`, la herramienta `combate` y el Espacio
+   para pasar turno. **El motor se queda** para el tablero: `domain/encuentro.ts`, `iniciativa.ts`, `turnos.ts`,
+   `monstruo.ts`, `dificultad.ts`, `store/areas/combate.ts` y los SQL 09 y 10. No vuelvas a montar una ventana de
+   combate: la iniciativa y los PV de las criaturas irán sobre el tablero. Aplicar daño desde el registro
+   (`ui/Aplicar.tsx`) sigue y ya no depende de ninguna herramienta.
+3. **Compendio**: las opciones de clase (invocaciones, metamagia…) no tienen apartado propio; se ven dentro de su clase
+   (`CATEGORIAS_PORTADA`, `enPortada` en `domain/compendio.ts`). Siguen en los datos para el creador.
+4. **Dos bestiarios** (`domain/bestiario.ts`, «Los dos bestiarios»; `Criatura.libro` y `origen`): el del Máster en la
+   Mesa (acceso `ninguno`: con tablas, el servidor no se lo manda a los jugadores) y el de la party en el cofre (lo
+   apuntan los jugadores). El Máster pasa una criatura con las partes que elija (`datosParaParty`); si ya estaba, se
+   actualiza la copia sin perder lo que apuntó la party. Las criaturas de antes sin `libro` van por su acceso
+   (`libroDe`). Sin SQL nuevo: un jugador ya podía crear y cambiar criaturas a la vista.
+5. **Diario de la party**: los jugadores escriben notas con su personaje (`Documento.autor`), para ellos o para toda
+   la party, y solo cambian las suyas (`motivoDocumento` en `domain/diario.ts`). El DM ve todo el diario.
+   **`supabase/11-documentos.sql` se cambió para esto antes de aplicarlo** (sigue sin aplicar; ver §8).
+
 
 ## 1. Qué es el proyecto
 
 **Cofre de la Compañía**: una web en español para que una party de D&D 5e lleve su inventario compartido, que está
 creciendo hasta ser una **mesa virtual (VTT) como Roll20**. Ya tiene inventario con arrastrar y soltar, fichas
 calculadas, compendio (5etools), creador de personajes y subida de nivel, conjuros y rasgos automatizados, dados 3D,
-registro de partida con chat, bestiario, roles (DM, jugador, espectador), campañas compartidas por Supabase y la pestaña
-**Combate** con criaturas que tienen sus propios PV.
+registro de partida con chat, bestiario, diario, roles (DM, jugador, espectador) y campañas compartidas por Supabase. Aparte,
+como otra web sobre la misma campaña, la **Mesa**: el tablero virtual (aún un boceto) y las herramientas del Máster (§0).
 
 - Stack: React 18 + Vite 5 + TypeScript, Supabase (Postgres + Realtime + Storage), three.js y cannon-es para los dados.
   Sin backend propio: los permisos del servidor están en funciones SQL (`supabase/*.sql`).
@@ -70,7 +105,7 @@ salvo que la dueña te diga otra cosa.
 2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
    siendo millas.
 3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
-   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22p`). Escrita para jugadores,
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22y`). Escrita para jugadores,
    no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
 4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
    (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
@@ -98,6 +133,8 @@ salvo que la dueña te diga otra cosa.
    cambia para la mesa y un cuerpo breve. Nada de secretos (`.env`, claves) en el repo.
 10. **Preguntar antes de lo irreversible**: migrar una campaña real a tablas, cerrar el camino viejo
     (`leer_party`/`guardar_party`) o borrar columnas o tablas.
+11. **El cofre y la Mesa, separados como dos webs** (§0). Nada del tablero ni de las herramientas del Máster en el cofre,
+    y nada del inventario en la Mesa. Sin ventanas de combate: se juega sobre el tablero.
 
 Detalles prácticos:
 
@@ -231,7 +268,8 @@ análisis:
      - 🟡 **A2.8**, objetivos: el objetivo marcado y el ataque contra su CA (`store/objetivo.ts`, `domain/objetivos.ts`);
      - 🟡 **A2.9**, reacciones: las más comunes, de un clic desde el registro (`domain/reacciones.ts`, `ui/Reacciones.tsx`);
      - **A2.12**, dar prioridad a los huecos que afectan al combate.
-4. Combate sin tablero:
+4. Combate sin tablero (**la ventana de Combate se quitó el 2026-11-22, §0**; lo de abajo es el motor, que se queda
+   para el tablero):
    - ✅ **A3.1**, herramienta y pestaña Combate (`ui/Combate.tsx`, `styles/encuentro.css`). Operaciones del store:
      `cambiarPvActor`, `condicionesActor`, `meterCriaturas`, `editarInstancia`, `quitarInstancias` y
      `retirarDerrotadas`. Probada en el navegador como DM y como jugador.
@@ -275,8 +313,9 @@ análisis:
   - Pasar a tablas la campaña real `JZSWK8` (y `253UKZ`, `WUDZH9` y `52GC2C`) con `pasar_a_tablas`, que deja una copia
     en `respaldos`. Solo cuando todos los navegadores tengan el cliente nuevo.
   - Después, cerrar `leer_party`/`guardar_party` para esas campañas, mirando antes los registros de la API.
-- Aplicar en Supabase `supabase/11-documentos.sql` (el diario; también conserva el reloj al pasar a tablas) **después** del 10. Sin él, en las campañas en tablas
-  no se pueden guardar documentos.
+- Aplicar en Supabase `supabase/11-documentos.sql` (el diario, con las notas de los jugadores; también conserva el reloj al
+  pasar a tablas) **después** del 10. Sin él, en las campañas en tablas no se pueden guardar documentos ni notas.
+  `scripts/probar-tablas.ts` comprueba que un jugador escribe su nota y no toca las del DM.
 - Aplicar en Supabase `supabase/10-turnos.sql` (iniciativa y turnos) y lanzar después `npx tsx scripts/probar-tablas.ts`,
   que ya trae sus comprobaciones. Sin el 10 todo funciona, pero el servidor no protege la fila `encuentro`: con el 09,
   cualquier jugador que se salte la pantalla podría cambiar el orden o pasar turnos ajenos.
