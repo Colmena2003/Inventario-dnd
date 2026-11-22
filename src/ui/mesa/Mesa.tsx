@@ -91,7 +91,7 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
         : actual.id === 'mapas' ? <Recursos key="mapas" busqueda={busqueda} tipoInicial="mapa" />
         : actual.id === 'recursos' ? <Recursos key="recursos" busqueda={busqueda} />
         : actual.id === 'fichas' ? <Estadisticas />
-        : <Bestiario busqueda={busqueda} />}
+        : <Bestiario busqueda={busqueda} libro="dm" />}
     </>
   );
 }

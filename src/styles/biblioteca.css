@@ -269,3 +269,21 @@ button.cr-botin-item:hover{border-color:var(--t-6b5631);background:#e2c27a0d}
 .rc-num:focus{border-color:var(--oro)}
 .rc-ayuda{font:13px var(--f-datos);color:var(--texto-2)}
 .rc-soltar{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border:2px dashed var(--oro);background:rgba(13,11,9,.82);color:var(--oro-claro);font:600 22px var(--f-titulo);pointer-events:none}
+
+/* Pasar una criatura del bestiario del Máster al de la party (Bestiario.tsx, ExportarCriatura) */
+.dialogo.cr-exportar { width: 560px; padding: 26px 30px 22px; display: flex; flex-direction: column; gap: 16px; font-family: var(--f-datos); }
+.cr-exportar h2 { margin: 0; font: 600 24px var(--f-titulo); letter-spacing: .03em; color: var(--t-eedcb0); }
+.cr-exportar header p { margin: 8px 0 0; font-size: 16px; color: var(--texto-2); }
+.cr-partes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.cr-partes label { display: flex; align-items: center; gap: 12px; padding: 8px 12px; cursor: pointer; border: 1px solid var(--t-3c311f); border-radius: 4px; background: var(--t-0d0b09); }
+.cr-partes label:hover { border-color: var(--t-8a6f3c); }
+.cr-partes label:has(input:checked) { border-color: var(--t-c8a85e); background: var(--t-15110d); }
+.cr-partes input { width: 18px; height: 18px; accent-color: var(--oro); }
+.cr-partes span { display: flex; flex-direction: column; gap: 1px; }
+.cr-partes b { font: 600 15px var(--f-titulo); color: var(--t-d8ccb3); }
+.cr-partes small { font-size: 13px; color: var(--texto-3); }
+.cr-exportar-pie { display: flex; align-items: center; gap: 10px; }
+.cr-exportar-pie > span { flex: 1; font-style: italic; font-size: 14px; color: var(--texto-3); }
+/* Se abre desde la ficha de la criatura: va por encima de ella */
+.cr-exportar-velo { z-index: 32; }
+.dialogo.cr-exportar { z-index: 33; }

@@ -107,3 +107,59 @@ export function fichaDeBotin(e: Estado, b: BotinCriatura): FichaObjeto | undefin
   const n = b.nombre?.trim().toLocaleLowerCase('es');
   return n ? lista.find((f) => f.nombre.toLocaleLowerCase('es') === n) : undefined;
 }
+
+// ── Los dos bestiarios: el del Máster y el de la party ──────────────
+// El del Máster vive en la Mesa: sus criaturas con todos los datos, ocultas a la party (acceso «ninguno», así que con
+// tablas el servidor ni se las manda). El de la party vive en el cofre: lo que los jugadores han visto y saben, que
+// apuntan ellos mismos. El Máster pasa una criatura suya al de la party con las partes que ya se conocen
+// (`datosParaParty`); si ya estaba, se actualiza esa copia y lo que había apuntado la party se queda.
+
+export type Libro = 'dm' | 'party';
+
+/** En qué bestiario está. Las de antes (sin libro): las que la party veía enteras, en el suyo; las demás, en el del Máster. */
+export const libroDe = (c: Pick<Criatura, 'libro' | 'acceso'>): Libro => c.libro ?? ((c.acceso ?? 'observador') === 'observador' ? 'party' : 'dm');
+
+/** Lo que guarda cada libro sin que nadie lo elija: las del Máster, ocultas; las de la party, a la vista. */
+export const deLibro = <C extends Omit<Criatura, 'id' | 'creada' | 'actualizada'>>(c: C, libro: Libro): C =>
+  libro === 'dm' ? { ...c, libro, acceso: 'ninguno' } : { ...c, libro, acceso: undefined, notasDm: undefined };
+
+export type ParteCriatura = 'combate' | 'caracteristicas' | 'defensas' | 'habilidades' | 'botin' | 'notas';
+
+/** Lo que el Máster puede pasar a la party, además de lo básico (nombre, imagen, tipo, tamaño y actitud), que va siempre. */
+export const PARTES_CRIATURA: { id: ParteCriatura; texto: string; detalle: string }[] = [
+  { id: 'combate', texto: 'Combate', detalle: 'CA, PV, velocidad y desafío' },
+  { id: 'caracteristicas', texto: 'Características', detalle: 'FUE, DES, CON, INT, SAB y CAR' },
+  { id: 'defensas', texto: 'Defensas y sentidos', detalle: 'Salvaciones, pericias, resistencias, inmunidades, sentidos e idiomas' },
+  { id: 'habilidades', texto: 'Rasgos y acciones', detalle: 'Todos, con su descripción' },
+  { id: 'botin', texto: 'Botín', detalle: 'Lo que deja al morir' },
+  { id: 'notas', texto: 'Notas', detalle: 'Las notas de la criatura (nunca las del DM)' },
+];
+
+const CAMPOS_BASICOS = ['nombre', 'imagenUrl', 'tipo', 'tamano', 'alineamiento', 'edicion', 'actitud'] as const;
+const CAMPOS_PARTE: Record<Exclude<ParteCriatura, 'notas'>, readonly (keyof Criatura)[]> = {
+  combate: ['ca', 'caNota', 'pv', 'pvDados', 'velocidad', 'desafio', 'px'],
+  caracteristicas: ['caracteristicas'],
+  defensas: ['salvaciones', 'pericias', 'resistencias', 'inmunidades', 'vulnerabilidades', 'sentidos', 'idiomas'],
+  habilidades: ['habilidades'],
+  botin: ['botin'],
+};
+
+/** La copia en el bestiario de la party de una criatura del Máster, si ya se pasó. */
+export const copiaEnParty = (lista: Criatura[] | undefined, dmId: string) => (lista ?? []).find((c) => c.origen === dmId && libroDe(c) === 'party');
+
+/**
+ * Los datos de la criatura del Máster para el bestiario de la party, con lo básico y las partes elegidas. Si ya había
+ * una copia (`antes`), se actualizan solo esas partes y se conserva lo que apuntó la party: dónde la vio, sus notas,
+ * los encuentros y las abatidas. Nunca pasan las notas del DM.
+ */
+export function datosParaParty(dm: Criatura, partes: ParteCriatura[], antes?: Criatura): Omit<Criatura, 'id' | 'creada' | 'actualizada'> {
+  const { id: _id, creada: _c, actualizada: _a, creadaPor: _p, ...previo } = antes ?? { ...criaturaVacia(), id: '', creada: 0, actualizada: 0 };
+  const r: Record<string, unknown> = { ...previo };
+  const copiar = (k: keyof Criatura) => { r[k] = dm[k] === undefined ? undefined : structuredClone(dm[k]); };
+  CAMPOS_BASICOS.forEach(copiar);
+  for (const p of partes) if (p !== 'notas') CAMPOS_PARTE[p].forEach(copiar);
+  if (partes.includes('notas') && dm.notas?.trim() && !antes?.notas?.includes(dm.notas.trim())) {
+    r.notas = [antes?.notas?.trim(), dm.notas.trim()].filter(Boolean).join('\n\n');
+  }
+  return deLibro({ ...(r as Omit<Criatura, 'id' | 'creada' | 'actualizada'>), origen: dm.id, notasDm: undefined }, 'party');
+}

@@ -614,6 +614,13 @@ export interface Criatura {
    * `observador` (todo lo apuntado). Si falta, `observador`, como antes. El DM la ve siempre entera.
    */
   acceso?: 'ninguno' | 'limitado' | 'observador';
+  /**
+   * En qué bestiario está (bestiario.ts, `libroDe`): el del Máster (`dm`, en la Mesa; la party no lo ve) o el de la
+   * party (`party`, en el cofre; lo que los jugadores saben y apuntan). Si falta, lo dice su acceso.
+   */
+  libro?: 'dm' | 'party';
+  /** En el bestiario de la party: la criatura del Máster de la que se pasó (para actualizarla sin duplicarla). */
+  origen?: string;
   encuentros?: number;
   derrotadas?: number;
   creada: number;

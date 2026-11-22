@@ -230,16 +230,18 @@ export default function App() {
             <SintoniaProvider onAviso={avisar}>
             <DescansoProvider>
             <DetalleProvider onAviso={avisar}>
-            <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {enMesa ? (
+            <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
               <>
                 <Mesa onCofre={() => irAWeb('cofre')} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
                 {flotante()}
               </>
+            </Suspense>
             ) : (
             <>
             <Topbar activa={pestana} onPestana={irAPestana} onMesa={() => irAWeb('mesa')} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
             <Retratos activo={personajeActivo} onActivo={verPersonaje} />
+            <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {pestana === 'grupal' || !disponible ? (
               <>
                 <Grupal busqueda={busqueda} onVerFicha={verPersonaje} />
@@ -277,7 +279,7 @@ export default function App() {
               </>
             ) : pestana === 'bestiario' ? (
               <>
-                <Bestiario busqueda={busqueda} />
+                <Bestiario busqueda={busqueda} libro="party" />
                 {flotante()}
               </>
             ) : pestana === 'diario' ? (
@@ -292,9 +294,9 @@ export default function App() {
                 <button type="button" className="btn sec" onClick={() => setPestana('grupal')}>Volver al inventario grupal</button>
               </section>
             )}
+            </Suspense>
             </>
             )}
-            </Suspense>
             {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
             {!enMesa && (pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}

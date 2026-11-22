@@ -586,12 +586,13 @@ function reducir(e: Estado, a: Accion): Estado {
       return { ...e, records: resto };
     }
     // La que apunta un jugador está a la vista y sin notas del DM
-    case 'crear-criatura': return resultado(crearCriatura(e, esDm(a.quien.rol) ? a.datos : { ...a.datos, acceso: undefined, notasDm: undefined }, actor, a.fecha));
+    // Lo que apunta un jugador va siempre al bestiario de la party (bestiario.ts, `libroDe`): el del Máster es solo suyo
+    case 'crear-criatura': return resultado(crearCriatura(e, esDm(a.quien.rol) ? a.datos : { ...a.datos, acceso: undefined, notasDm: undefined, libro: 'party' }, actor, a.fecha));
     case 'editar-criatura': {
       // Lo que solo decide el DM (qué ve la party, sus notas) no lo cambia ni lo borra un jugador al editarla
       const antes = (e.bestiario ?? []).find((c) => c.id === a.criaturaId);
       if (!esDm(a.quien.rol) && antes && (antes.acceso ?? 'observador') !== 'observador') throw new ErrorAccion('Esa criatura solo la cambia el DM', true);
-      const datos = esDm(a.quien.rol) ? a.datos : { ...a.datos, acceso: antes?.acceso, notasDm: antes?.notasDm };
+      const datos = esDm(a.quien.rol) ? a.datos : { ...a.datos, acceso: antes?.acceso, notasDm: antes?.notasDm, libro: antes?.libro, origen: antes?.origen };
       return resultado(editarCriatura(e, a.criaturaId, datos));
     }
     case 'eliminar-criatura': return eliminarCriatura(e, a.criaturaId);

@@ -1,12 +1,17 @@
-// Bestiario: criaturas con las que se ha cruzado la party. Cartas con lo esencial, ficha completa al pulsar
-// y un formulario donde solo el nombre es obligatorio: lo que no se sabe sale como «sin descubrir».
+// Los dos bestiarios (bestiario.ts, «Los dos bestiarios»), con la misma pantalla:
+//   · el de la party, en el cofre: las criaturas con las que se ha cruzado, apuntadas por los jugadores;
+//   · el del Máster, en la Mesa: sus criaturas con todos los datos, que la party no ve. Desde ahí las pasa al de la
+//     party con lo que ya se sabe de ellas (ExportarCriatura).
+// Cartas con lo esencial, ficha completa al pulsar y un formulario donde solo el nombre es obligatorio: lo que no se sabe
+// sale como «sin descubrir».
 
 import { useRef, useState, type ReactNode } from 'react';
 import {
-  ACTITUDES, conocido, criaturaVacia, fichaDeBotin, habilidadOculta, habilidadVacia, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio,
+  ACTITUDES, conocido, copiaEnParty, criaturaVacia, datosParaParty, deLibro, fichaDeBotin, habilidadOculta, habilidadVacia, libroDe,
+  PARTES_CRIATURA, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio, type Libro, type ParteCriatura,
 } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
-import { criaturaPara, NIVELES } from '../domain/acceso';
+import { criaturaPara } from '../domain/acceso';
 import { puedeVerOculto } from '../domain/contenedores';
 import { cumpleEdicion, edicionDe, type FiltroEdicion } from '../domain/ediciones';
 import { CLASE_RAREZA, conSigno, modificador } from '../domain/reglas';
@@ -31,7 +36,19 @@ const ICONO_ACTITUD: Record<Actitud, string> = { agresiva: UI.garra, 'no agresiv
 const textoActitud = (a: Actitud) => ACTITUDES.find((x) => x.id === a)!.texto;
 const subtitulo = (c: Datos) => [c.tamano, c.tipo, c.alineamiento].filter(Boolean).join(' · ') || 'Tipo y tamaño sin descubrir';
 
-export function Bestiario({ busqueda }: { busqueda: string }) {
+/** Lo que dice cada libro arriba y cuando está vacío. */
+const TEXTO_LIBRO: Record<Libro, { titulo: string; lema: string; vacio: string; nueva: string }> = {
+  party: {
+    titulo: 'Bestiario de la party', lema: 'lo que no se sabe queda sin descubrir',
+    vacio: 'Apuntad la primera criatura con la que os habéis cruzado: basta con el nombre.', nueva: 'Apuntar criatura',
+  },
+  dm: {
+    titulo: 'Bestiario del Máster', lema: 'la party no las ve: pásale lo que vaya descubriendo',
+    vacio: 'Apunta aquí tus criaturas con todos sus datos. La party no las ve hasta que se las pases a su bestiario.', nueva: 'Nueva criatura',
+  },
+};
+
+export function Bestiario({ busqueda, libro }: { busqueda: string; libro: Libro }) {
   const { estado, rol } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const [filtro, setFiltro] = useState<Actitud | null>(null);
@@ -42,7 +59,8 @@ export function Bestiario({ busqueda }: { busqueda: string }) {
   const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));
 
   // Cada uno ve lo que el DM deja ver de cada criatura (acceso.ts): con tablas ya lo filtra el servidor; sin él, aquí
-  const todas = (estado.bestiario ?? []).map((c) => criaturaPara(c, esDm)).filter((c): c is Criatura => !!c);
+  const todas = (estado.bestiario ?? []).filter((c) => libroDe(c) === libro).map((c) => criaturaPara(c, esDm)).filter((c): c is Criatura => !!c);
+  const txt = TEXTO_LIBRO[libro];
   const q = busqueda.trim().toLocaleLowerCase('es');
   const visibles = todas
     .filter((c) => !filtro || c.actitud === filtro)
@@ -62,8 +80,8 @@ export function Bestiario({ busqueda }: { busqueda: string }) {
         <div className="bib-titulo">
           <Icono d={UI.calavera} />
           <div>
-            <h1>Bestiario</h1>
-            <span>{todas.length} criaturas · {cuenta('agresiva')} agresivas · {cuenta('no agresiva')} no agresivas · lo que no se sabe queda sin descubrir</span>
+            <h1>{txt.titulo}</h1>
+            <span>{todas.length} criaturas · {cuenta('agresiva')} agresivas · {cuenta('no agresiva')} no agresivas · {txt.lema}</span>
           </div>
         </div>
         <div className="bib-filtros">
@@ -81,14 +99,14 @@ export function Bestiario({ busqueda }: { busqueda: string }) {
             </select>
           </label>
           <SelectorEdicion valor={ed} onCambio={setEd} todas />
-          <button type="button" className="btn pri cr-nueva" onClick={() => setEditar({})}><Icono d={UI.mas} />Nueva criatura</button>
+          <button type="button" className="btn pri cr-nueva" onClick={() => setEditar({})}><Icono d={UI.mas} />{txt.nueva}</button>
         </div>
       </header>
 
       {visibles.length === 0 ? (
         <div className="bib-vacia">
           <h2>{todas.length ? 'Ninguna coincide' : 'Aún no hay criaturas'}</h2>
-          <p>{todas.length ? 'Prueba con otro filtro o busca otro nombre.' : 'Apunta la primera criatura con la que os habéis cruzado: basta con el nombre.'}</p>
+          <p>{todas.length ? 'Prueba con otro filtro o busca otro nombre.' : txt.vacio}</p>
         </div>
       ) : (
         <ul className="cr-rejilla" aria-label="Criaturas">
@@ -96,10 +114,10 @@ export function Bestiario({ busqueda }: { busqueda: string }) {
         </ul>
       )}
 
-      {viendo && !editar && <FichaCriatura c={viendo} onCerrar={() => setVer(null)} onEditar={() => setEditar({ id: viendo.id })} />}
+      {viendo && !editar && <FichaCriatura c={viendo} libro={libro} onCerrar={() => setVer(null)} onEditar={() => setEditar({ id: viendo.id })} />}
       {editar && (
         <EditorCriatura
-          key={editar.id ?? 'nueva'} inicial={todas.find((c) => c.id === editar.id)}
+          key={editar.id ?? 'nueva'} inicial={todas.find((c) => c.id === editar.id)} libro={libro}
           onCerrar={() => setEditar(null)}
           onGuardada={(id) => { setEditar(null); setVer(id); }}
           onEliminada={() => { setEditar(null); setVer(null); }}
@@ -146,8 +164,9 @@ const DETALLES: [keyof Criatura, string][] = [
   ['vulnerabilidades', 'Vulnerabilidades'], ['sentidos', 'Sentidos'], ['idiomas', 'Idiomas'],
 ];
 
-function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () => void; onEditar: () => void }) {
+function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: Libro; onCerrar: () => void; onEditar: () => void }) {
   const { estado, rol, registrarEncuentro, guardarCriatura, prepararImagen } = useCofre();
+  const [exportar, setExportar] = useState(false);
   const esDm = rol?.tipo === 'dm';
   const detalle = useDetalle();
   const avisar = useAvisar();
@@ -281,12 +300,12 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
             </section>
             {(c.lugar || c.notas) && (
               <section className="cr-notas">
-                <h3 className="est-sec">Notas de la party</h3>
+                <h3 className="est-sec">{libro === 'dm' ? 'Notas' : 'Notas de la party'}</h3>
                 {c.lugar && <p><b>Dónde:</b> {c.lugar}</p>}
                 {c.notas && <p>{c.notas}</p>}
               </section>
             )}
-            {esDm && c.notasDm && (
+            {esDm && libro === 'dm' && c.notasDm && (
               <section className="cr-notas">
                 <h3 className="est-sec">Notas del DM</h3>
                 <p>{c.notasDm}</p>
@@ -296,12 +315,65 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
           <footer className="vo-pie">
             <span className="vo-dueno">
               {c.creadaPor ? <>Apuntada por <b>{c.creadaPor}</b></> : null}
-              {esDm && c.acceso && c.acceso !== 'observador' && <> · {NIVELES.find((n) => n.id === c.acceso)?.texto}</>}
+              {libro === 'party' && c.origen && <>{c.creadaPor ? ' · ' : ''}Pasada por el Máster</>}
+              {libro === 'dm' && copiaEnParty(estado.bestiario, c.id) && <>{c.creadaPor ? ' · ' : ''}Ya está en el bestiario de la party</>}
             </span>
-            {/* Una criatura «solo de vista» la completa el DM: la party no tiene sus datos */}
+            {esDm && libro === 'dm' && (
+              <button type="button" className="btn sec" onClick={() => setExportar(true)} title="La party verá lo que elijas en su bestiario">
+                <Icono d={UI.flecha} size={16} style={{ transform: 'rotate(-90deg)' }} />{copiaEnParty(estado.bestiario, c.id) ? 'Actualizar en la party' : 'Pasar a la party'}
+              </button>
+            )}
             {(esDm || (c.acceso ?? 'observador') === 'observador') && <button type="button" className="btn pri" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>}
           </footer>
         </div>
+      </section>
+      {exportar && <ExportarCriatura c={c} onCerrar={() => setExportar(false)} />}
+    </Capa>
+  );
+}
+
+/** El Máster pasa una criatura suya al bestiario de la party, con las partes que la party ya conoce. */
+function ExportarCriatura({ c, onCerrar }: { c: Criatura; onCerrar: () => void }) {
+  const { estado, guardarCriatura } = useCofre();
+  const avisar = useAvisar();
+  const antes = copiaEnParty(estado.bestiario, c.id);
+  const [partes, setPartes] = useState<ParteCriatura[]>([]);
+  useEscape(onCerrar);
+  const alternar = (p: ParteCriatura) => setPartes((l) => (l.includes(p) ? l.filter((x) => x !== p) : [...l, p]));
+  const pasar = () => {
+    const r = guardarCriatura(datosParaParty(c, partes, antes), antes?.id);
+    if (!r.ok) { avisar(r.motivo, true); return; }
+    avisar(antes ? `${c.nombre}: actualizada en el bestiario de la party` : `${c.nombre} ya está en el bestiario de la party`);
+    onCerrar();
+  };
+  return (
+    <Capa>
+      <div className="velo cr-exportar-velo" onClick={onCerrar} />
+      <section role="dialog" aria-modal="true" aria-labelledby="crx-t" className="panel dialogo cr-exportar">
+        <Esquinas />
+        <header>
+          <h2 id="crx-t">{antes ? 'Actualizar' : 'Pasar'} {c.nombre} a la party</h2>
+          <p>
+            {antes
+              ? 'Ya está en su bestiario: se ponen al día las partes que marques. Lo que haya apuntado la party (dónde la vio, sus notas, los encuentros) se queda.'
+              : 'Aparecerá en el bestiario de la party con su nombre, imagen, tipo, tamaño y actitud. Marca lo que además ya sepan.'}
+          </p>
+        </header>
+        <ul className="cr-partes">
+          {PARTES_CRIATURA.map((p) => (
+            <li key={p.id}>
+              <label>
+                <input type="checkbox" checked={partes.includes(p.id)} onChange={() => alternar(p.id)} />
+                <span><b>{p.texto}</b><small>{p.detalle}</small></span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <footer className="cr-exportar-pie">
+          <span>Tus notas de DM no pasan nunca.</span>
+          <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
+          <button type="button" className="btn pri" onClick={pasar}>{antes ? 'Actualizar' : 'Pasar a la party'}</button>
+        </footer>
       </section>
     </Capa>
   );
@@ -309,8 +381,8 @@ function FichaCriatura({ c, onCerrar, onEditar }: { c: Criatura; onCerrar: () =>
 
 // ── Formulario ─────────────────────────────────────────────────────
 
-function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
-  inicial?: Criatura; onCerrar: () => void; onGuardada: (id: string) => void; onEliminada: () => void;
+function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
+  inicial?: Criatura; libro: Libro; onCerrar: () => void; onGuardada: (id: string) => void; onEliminada: () => void;
 }) {
   const { estado, actor, rol, guardarCriatura, eliminarCriatura, prepararImagen } = useCofre();
   const avisar = useAvisar();
@@ -331,9 +403,10 @@ function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
   const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara));
 
   const guardar = () => {
-    const r = guardarCriatura(c, inicial?.id);
+    // Cada libro guarda lo suyo: las del Máster, ocultas a la party; las de la party, a la vista
+    const r = guardarCriatura(deLibro(c, libro), inicial?.id);
     if (!r.ok) { setError(r.motivo); return; }
-    avisar(inicial ? `${c.nombre.trim()}: cambios guardados` : `${c.nombre.trim()} añadida al bestiario`);
+    avisar(inicial ? `${c.nombre.trim()}: cambios guardados` : `${c.nombre.trim()} añadida al ${libro === 'dm' ? 'bestiario del Máster' : 'bestiario de la party'}`);
     onGuardada(r.id);
   };
 
@@ -444,18 +517,9 @@ function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
                 <textarea rows={3} value={c.notas ?? ''} onChange={(e) => cambiar({ notas: e.target.value })} />
               </Campo>
             </Seccion>
-            {rol?.tipo === 'dm' && (
+            {rol?.tipo === 'dm' && libro === 'dm' && (
               <Seccion titulo="Solo para el DM">
-                <div className="campo" style={{ gridColumn: 'span 8' }}>
-                  <span className="k">Qué ve la party</span>
-                  <div className="chips" role="radiogroup" aria-label="Qué ve la party">
-                    {NIVELES.map((n) => {
-                      const on = (c.acceso ?? 'observador') === n.id;
-                      return <button key={n.id} type="button" role="radio" aria-checked={on} title={n.texto} className={`chip ${on ? 'on' : ''}`} onClick={() => cambiar({ acceso: n.id })}>{n.nombre}</button>;
-                    })}
-                  </div>
-                </div>
-                <Campo label="Notas del DM (la party no las ve)" ancho={8}>
+                <Campo label="Notas del DM (no pasan nunca a la party)" ancho={8}>
                   <textarea rows={3} value={c.notasDm ?? ''} onChange={(e) => cambiar({ notasDm: e.target.value || undefined })} />
                 </Campo>
               </Seccion>
@@ -476,7 +540,7 @@ function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
         <footer className="ed-pie">
           {inicial && (borrar ? (
             <span className="ed-borrar">
-              ¿Borrar {inicial.nombre} del bestiario para toda la party?
+              ¿Borrar {inicial.nombre} {libro === 'dm' ? 'de tu bestiario' : 'del bestiario para toda la party'}?
               <button type="button" className="btn peligro" onClick={() => { eliminarCriatura(inicial.id); avisar(`${inicial.nombre} borrada del bestiario`); onEliminada(); }}>Sí, borrar</button>
               <button type="button" className="btn sec" onClick={() => setBorrar(false)}>No</button>
             </span>
@@ -486,7 +550,7 @@ function EditorCriatura({ inicial, onCerrar, onGuardada, onEliminada }: {
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" onClick={guardar}>{inicial ? 'Guardar cambios' : 'Añadir al bestiario'}</button>
+          <button type="button" className="btn pri" onClick={guardar}>{inicial ? 'Guardar cambios' : libro === 'dm' ? 'Añadir a mi bestiario' : 'Añadir al bestiario'}</button>
         </footer>
       </section>
     </Capa>
