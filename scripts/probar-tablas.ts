@@ -274,7 +274,12 @@ async function main() {
     await jug.leer(codigo);
     comprobar('el jugador ve lo compartido con su personaje, no lo del DM', jug.ultimoJson.includes('DOC-PARA-PJ2') && !jug.ultimoJson.includes('DOC-SOLO-DM'));
     const docMalo = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'guardar-documento' }, p_cambios: [{ t: 'documentos', id: 'doc-j', v: null, set: { titulo: 'x' } }] });
-    comprobar('un jugador no escribe en el diario', docMalo.error?.code === '42501', docMalo.error ? `${docMalo.error.code}: ${docMalo.error.message}` : 'lo dejó');
+    comprobar('un jugador no escribe en el diario sin su personaje', docMalo.error?.code === '42501', docMalo.error ? `${docMalo.error.code}: ${docMalo.error.message}` : 'lo dejó');
+    const notaJ = await jug.hacer(codigo, { tipo: 'guardar-documento', documento: { id: 'doc-j', titulo: 'Mis pistas', texto: 'NOTA-DE-PJ2', compartido: [pj2.id], autor: pj2.id, creado: 0, actualizado: 0 } });
+    await dm.leer(codigo);
+    comprobar('un jugador escribe su nota y el DM la ve', notaJ.ok && dm.ultimoJson.includes('NOTA-DE-PJ2'), JSON.stringify(notaJ));
+    const ajena = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'guardar-documento' }, p_cambios: [{ t: 'documentos', id: 'doc-a', v: 1, set: { texto: 'cambiado', autor: pj2.id } }] });
+    comprobar('un jugador no cambia un documento del DM', ajena.error?.code === '42501', ajena.error ? `${ajena.error.code}: ${ajena.error.message}` : 'lo dejó');
 
     // Una campaña en tablas no se guarda entera por el camino viejo, pero un navegador viejo aún la puede abrir
     const vieja = await dm.sb.rpc('guardar_party', { p_id: codigo, p_version: dm.version, p_estado: estado });

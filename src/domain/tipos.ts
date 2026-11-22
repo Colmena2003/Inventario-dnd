@@ -698,6 +698,8 @@ export interface Documento {
   tabla?: TablaAleatoria;
   /** Si es un recurso de la biblioteca de recursos (recursos.ts, A4.2): un mapa, una ficha, un retrato… */
   recurso?: Recurso;
+  /** Si es una nota de un jugador (diario.ts): el personaje que la escribió. Sin él, es del DM. */
+  autor?: string;
   creado: number;
   actualizado: number;
 }

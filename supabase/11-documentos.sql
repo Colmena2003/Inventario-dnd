@@ -1,7 +1,8 @@
 -- 11 · El diario (docs/vtt/ANALISIS.md, A4.1). Requiere 08, 09 y 10.
 --
--- Los documentos del DM van en su propia tabla, e_documentos, como el resto del estado (domain/tablas.ts):
---   · solo el DM los crea, cambia y borra;
+-- Los documentos del DM y las notas de los jugadores van en su propia tabla, e_documentos, como el resto del estado (domain/tablas.ts):
+--   · el DM los crea, cambia y borra todos; un jugador, solo sus notas (`autor` en los datos: uno de sus personajes),
+--     que son para él o para toda la party y nunca recursos (domain/diario.ts, `motivoDocumento`);
 --   · cada fila dice a quién se enseña (domain/diario.ts, `columnasDocumento`): `acceso` 'observador' si es para
 --     todos, 'ninguno' si no; y en `para`, los ids de los personajes con los que se comparte, separados por comas.
 --     nivel_fila solo se la manda al DM y a quien juegue con uno de esos personajes (la misma regla que acceso.ts).
@@ -105,6 +106,7 @@ declare
   tipo text := p_accion ->> 'tipo';
   aid text := p_accion ->> 'id';
   como_dm boolean;
+  fija_acceso boolean;
   c jsonb;
   t text;
   fid text;
@@ -163,7 +165,17 @@ begin
     if t = 'party' and fid = 'ajustes' then
       raise exception 'Solo el DM cambia los ajustes de la campaña' using errcode = '42501';
     elsif t = 'documentos' then
-      raise exception 'Solo el DM escribe el diario' using errcode = '42501';
+      -- Un jugador escribe sus notas (autor: uno de sus personajes) y solo cambia o borra las suyas; los documentos del DM
+      -- y los recursos (mapas, fichas, retratos) son del DM (domain/diario.ts, motivoDocumento)
+      if cur.version is null then
+        if c ? 'borrar' or not coalesce(c -> 'set' ->> 'autor', '') = any (l.pjs) or coalesce(c -> 'set', '{}') ? 'recurso' then
+          raise exception 'Tus notas del diario van con tu personaje' using errcode = '42501';
+        end if;
+      elsif not coalesce(cur.datos ->> 'autor', '') = any (l.pjs)
+          or coalesce(c -> 'set' ->> 'autor', cur.datos ->> 'autor') <> cur.datos ->> 'autor'
+          or coalesce(c -> 'set', '{}') ? 'recurso' then
+        raise exception 'Eso del diario no es tuyo: solo lo cambia quien lo escribió' using errcode = '42501';
+      end if;
     elsif t = 'party' and fid = 'reloj' and (c ? 'borrar' or not tipo = any (array['pasar-tiempo', 'descansar', 'terminar-turno'])) then
       -- El reloj lo mueven los jugadores al pasar el tiempo, descansar o dar la vuelta a la ronda; ponerlo, solo el DM
       raise exception 'Solo el DM pone el día y la hora de la campaña' using errcode = '42501';
@@ -212,8 +224,10 @@ begin
     set_d := coalesce(c -> 'set', '{}') - campos_dm;
     set_dm := case when como_dm then (select jsonb_object_agg(k, v) from jsonb_each(coalesce(c -> 'set', '{}')) e(k, v) where k = any (campos_dm)) end;
     quita := coalesce(array(select jsonb_array_elements_text(c -> 'unset')), '{}');
-    -- El acceso de una criatura (del bestiario o en combate) lo decide el DM; la que crea un jugador está a la vista
-    acceso_nuevo := case when t not in ('bestiario', 'instancias', 'documentos') then null when como_dm then coalesce(c ->> 'acceso', 'observador') else 'observador' end;
+    -- El acceso de una criatura (del bestiario o en combate) lo decide el DM; la que crea un jugador está a la vista. El de
+    -- una nota del diario lo elige quien la escribe (ya se ha comprobado arriba que es suya)
+    fija_acceso := como_dm or t = 'documentos';
+    acceso_nuevo := case when t not in ('bestiario', 'instancias', 'documentos') then null when fija_acceso then coalesce(c ->> 'acceso', case when como_dm then 'observador' else 'ninguno' end) else 'observador' end;
     execute format($f$
       insert into public.%I as x (party_id, id, datos, dm, version, cambio, orden, secreto_para, para, quien, acceso)
       values ($1, $2, $3, $4, 1, $5, ($6 ->> 'o')::double precision, $6 ->> 's', $6 ->> 'para', $6 ->> 'quien', $9)
@@ -226,9 +240,9 @@ begin
         secreto_para = case when $6 ? 's' then $6 ->> 's' else x.secreto_para end,
         para = case when $6 ? 'para' then $6 ->> 'para' else x.para end,
         quien = case when $6 ? 'quien' then $6 ->> 'quien' else x.quien end,
-        acceso = case when $8 and $6 ? 'acceso' then $6 ->> 'acceso' else x.acceso end
+        acceso = case when $10 and $6 ? 'acceso' then $6 ->> 'acceso' else x.acceso end
       returning x.version$f$, 'e_' || t)
-      into vnueva using p_id, fid, set_d, set_dm, nueva, c, quita, como_dm, acceso_nuevo;
+      into vnueva using p_id, fid, set_d, set_dm, nueva, c, quita, como_dm, acceso_nuevo, fija_acceso;
     delete from public.e_borrados b where b.party_id = p_id and b.tabla = t and b.id = fid;
     resultado := resultado || jsonb_build_object('t', t, 'id', fid, 'v', vnueva);
   end loop;

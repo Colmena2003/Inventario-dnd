@@ -1,9 +1,10 @@
-// El diario (herramienta «diario», docs/vtt/ANALISIS.md A4.1): los documentos del DM por carpetas. A la izquierda, la
-// lista; a la derecha, el documento. El DM los escribe y decide con quién compartir cada uno (toda la party, algunos
-// personajes o nadie); los jugadores leen lo que es para ellos. Con tablas, lo que no es para un jugador no le llega.
+// El diario (herramienta «diario», docs/vtt/ANALISIS.md A4.1), en el cofre: las notas de la party y los documentos del
+// DM, por carpetas. A la izquierda, la lista; a la derecha, el documento. El DM escribe y decide con quién compartir cada
+// uno (toda la party, algunos personajes o nadie). Los jugadores leen lo que es para ellos y apuntan sus notas, para
+// ellos o para toda la party (diario.ts). Con tablas, lo que no es para un jugador no le llega.
 
 import { useState } from 'react';
-import { porCarpetas, puedeVerDocumento, TEXTO_MAX, TITULO_MAX } from '../domain/diario';
+import { COMPARTIR_NOTA, compartidoNota, notaNueva, porCarpetas, puedeEditarDocumento, puedeVerDocumento, TEXTO_MAX, TITULO_MAX } from '../domain/diario';
 import { ESTILO_DM, estiloDe, QUIEN_DM, total } from '../domain/dados';
 import { leerTabla, textoDeTabla, tirarEnTabla } from '../domain/tablasAleatorias';
 import { DADOS } from './iconosJuego';
@@ -29,6 +30,10 @@ export function Diario({ busqueda }: { busqueda: string }) {
     .filter((d) => !d.recurso && puedeVerDocumento(d, esDm, mios))
     .filter((d) => !q || d.titulo.toLocaleLowerCase('es').includes(q) || d.texto.toLocaleLowerCase('es').includes(q));
   const actual = docs.find((d) => d.id === ver) ?? (editando ? null : docs[0]);
+  const pj = rol?.tipo === 'jugador' ? rol.personajeId : null;
+  const escribe = esDm || !!pj;
+  const nuevo = () => setEditando(pj ? notaNueva(pj, crypto.randomUUID()) : nuevoDoc());
+  const autor = (d: Documento) => (d.autor ? primerNombre(estado.personajes.find((p) => p.id === d.autor)?.nombre ?? '?') : null);
 
   return (
     <main className="diario">
@@ -37,13 +42,13 @@ export function Diario({ busqueda }: { busqueda: string }) {
         <div className="bib-titulo">
           <Icono d={ICONOS.scroll} />
           <div>
-            <h1>Diario</h1>
-            <span>{docs.length} {docs.length === 1 ? 'documento' : 'documentos'}{esDm ? '' : ' compartidos contigo'}</span>
+            <h1>Diario de la party</h1>
+            <span>{docs.length} {docs.length === 1 ? 'página' : 'páginas'} · {esDm ? 'tus documentos y las notas de los jugadores' : 'tus notas, las de la party y lo que el DM comparte contigo'}</span>
           </div>
         </div>
-        {esDm && (
+        {escribe && (
           <div className="bib-filtros">
-            <button type="button" className="btn pri en-btn" onClick={() => setEditando(nuevoDoc())}><Icono d={UI.mas} />Nuevo documento</button>
+            <button type="button" className="btn pri en-btn" onClick={nuevo}><Icono d={UI.mas} />{esDm ? 'Nuevo documento' : 'Nueva nota'}</button>
           </div>
         )}
       </header>
@@ -59,31 +64,33 @@ export function Diario({ busqueda }: { busqueda: string }) {
                   <li key={d.id}>
                     <button type="button" className={`di-item ${actual?.id === d.id && !editando ? 'on' : ''}`} onClick={() => { setVer(d.id); setEditando(null); }}>
                       <span>{d.titulo}</span>
-                      {esDm && <small className={`di-comp ${Array.isArray(d.compartido) ? 'algunos' : d.compartido}`}>{textoCompartido(d, estado.personajes)}</small>}
+                      {d.autor && <small className="di-autor">{autor(d)}</small>}
+                      {(esDm || (pj && d.autor === pj)) && <small className={`di-comp ${Array.isArray(d.compartido) ? 'algunos' : d.compartido}`}>{textoCompartido(d, estado.personajes, false, !!d.autor)}</small>}
                     </button>
                   </li>
                 ))}
               </ul>
             </section>
           )) : (
-            <p className="en-vacio">{esDm ? 'Aún no hay documentos. Crea el primero: un lugar, un PNJ, una carta…' : q ? 'Nada coincide con la búsqueda.' : 'El DM aún no ha compartido nada contigo.'}</p>
+            <p className="en-vacio">{q ? 'Nada coincide con la búsqueda.' : esDm ? 'Aún no hay nada. Crea el primer documento: un lugar, un PNJ, una carta…' : 'Aún no hay nada. Apunta la primera nota: una pista, un nombre, lo que os ha contado alguien…'}</p>
           )}
         </nav>
 
         <article className="panel di-doc">
           <Esquinas />
           {editando ? (
-            <Editor inicial={editando} onCerrar={(id) => { setEditando(null); if (id) setVer(id); }} />
+            <Editor inicial={editando} pj={pj} onCerrar={(id) => { setEditando(null); if (id) setVer(id); }} />
           ) : actual ? (
             <>
               <header className="di-doc-cab">
                 <div>
                   {actual.carpeta && <small>{actual.carpeta}</small>}
                   <h2>{actual.titulo}</h2>
+                  {actual.autor && <small className="di-firma">Nota de {autor(actual)}</small>}
                 </div>
-                {esDm && <button type="button" className="pbtn" onClick={() => setEditando(actual)}><Icono d={UI.lapiz} />Editar</button>}
+                {puedeEditarDocumento(actual, rol) && <button type="button" className="pbtn" onClick={() => setEditando(actual)}><Icono d={UI.lapiz} />Editar</button>}
               </header>
-              {esDm && <p className="di-para">Lo ven: {textoCompartido(actual, estado.personajes, true)}</p>}
+              {(esDm || (pj && actual.autor === pj)) && <p className="di-para">Lo ven: {textoCompartido(actual, estado.personajes, true, !!actual.autor)}</p>}
               {actual.imagenUrl && <img className="di-imagen" src={actual.imagenUrl} alt="" />}
               {actual.tabla && <VerTabla d={actual} />}
               {(actual.texto || !actual.tabla) && <div className="di-texto">{actual.texto || <em>Sin texto.</em>}</div>}
@@ -136,14 +143,17 @@ function VerTabla({ d }: { d: Documento }) {
   );
 }
 
-function textoCompartido(d: Documento, pjs: { id: string; nombre: string }[], largo = false): string {
+function textoCompartido(d: Documento, pjs: { id: string; nombre: string }[], largo = false, nota = false): string {
   if (d.compartido === 'todos') return largo ? 'toda la party' : 'Todos';
+  // Una nota de un jugador solo para él
+  if (nota && Array.isArray(d.compartido) && d.compartido.length === 1 && d.compartido[0] === d.autor) return largo ? 'solo quien la escribió (y el DM)' : 'Privada';
   if (d.compartido === 'nadie') return largo ? 'solo tú (el DM)' : 'Solo DM';
   const nombres = d.compartido.map((id) => primerNombre(pjs.find((p) => p.id === id)?.nombre ?? '?'));
   return largo ? nombres.join(', ') : nombres.length > 2 ? `${nombres.length} personajes` : nombres.join(', ');
 }
 
-function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: string) => void }) {
+/** El formulario del DM (documentos) y de los jugadores (sus notas: `pj`). */
+function Editor({ inicial, pj, onCerrar }: { inicial: Documento; pj: string | null; onCerrar: (id?: string) => void }) {
   const { estado, guardarDocumento, borrarDocumento, prepararImagen } = useCofre();
   const avisar = useAvisar();
   const [d, setD] = useState<Documento>(inicial);
@@ -175,7 +185,9 @@ function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: str
       tabla = t.tabla;
     }
     const { tabla: _vieja, ...sinTabla } = d;
-    const m = guardarDocumento({ ...sinTabla, ...(tabla ? { tabla } : {}), compartido: Array.isArray(d.compartido) ? (lista.length ? lista : 'nadie') : d.compartido });
+    // La nota de un jugador va tal cual (para él o para todos); la lista del DM, sin personajes que ya no están
+    const compartido = pj ? d.compartido : Array.isArray(d.compartido) ? (lista.length ? lista : 'nadie') : d.compartido;
+    const m = guardarDocumento({ ...sinTabla, ...(tabla ? { tabla } : {}), compartido });
     if (m) return;
     avisar(`«${d.titulo.trim()}» guardado`);
     onCerrar(d.id);
@@ -184,13 +196,24 @@ function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: str
     <div className="di-editor">
       <label className="di-campo">
         <span>Título</span>
-        <input type="text" maxLength={TITULO_MAX} value={d.titulo} autoFocus placeholder="Phandalin, Carta de Gundren, Sesión 12…" onChange={(e) => poner({ titulo: e.target.value })} />
+        <input type="text" maxLength={TITULO_MAX} value={d.titulo} autoFocus placeholder={pj ? 'Pistas del templo, Lo que dijo el posadero…' : 'Phandalin, Carta de Gundren, Sesión 12…'} onChange={(e) => poner({ titulo: e.target.value })} />
       </label>
       <label className="di-campo">
         <span>Carpeta</span>
         <input type="text" list="di-carpetas" maxLength={60} value={d.carpeta ?? ''} placeholder="Lugares, PNJ, Cartas… (opcional)" onChange={(e) => poner({ carpeta: e.target.value })} />
         <datalist id="di-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
       </label>
+      {pj ? (
+        <div className="di-campo">
+          <span>Quién la ve <small>(el DM ve todo el diario)</small></span>
+          <div className="chips" role="radiogroup" aria-label="Quién la ve">
+            {COMPARTIR_NOTA.map((o) => {
+              const on = o.id === 'todos' ? d.compartido === 'todos' : d.compartido !== 'todos';
+              return <button key={o.id} type="button" role="radio" aria-checked={on} className={`chip ${on ? 'on' : ''}`} onClick={() => poner({ compartido: compartidoNota(pj, o.id) })}>{o.texto}</button>;
+            })}
+          </div>
+        </div>
+      ) : (
       <div className="di-campo">
         <span>Quién lo ve, además de ti</span>
         <div className="chips" role="radiogroup" aria-label="Quién lo ve">
@@ -206,6 +229,7 @@ function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: str
           </div>
         )}
       </div>
+      )}
       <div className="di-campo">
         <span>Imagen</span>
         <div className="di-img-acc">

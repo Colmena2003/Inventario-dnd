@@ -88,8 +88,8 @@ export const HERRAMIENTAS: DefHerramienta[] = [
   },
   {
     id: 'diario', grupo: 'mundo', porDefecto: true, nombre: 'Diario',
-    lema: 'Los documentos del DM: lugares, PNJ, cartas y notas de la sesión',
-    incluye: ['Documentos con carpeta, imagen y texto', 'Compartir con toda la party, con algunos personajes o con nadie', 'Lo que no es para ti no llega a tu navegador'],
+    lema: 'Las notas de la party y los documentos del DM: lugares, PNJ, cartas, pistas',
+    incluye: ['Los jugadores apuntan sus notas, para ellos o para toda la party', 'El DM comparte documentos con toda la party, con algunos o con nadie', 'Lo que no es para ti no llega a tu navegador'],
     sinElla: 'Desaparece la pestaña Diario; los documentos se guardan para cuando vuelva.',
   },
   {

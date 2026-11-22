@@ -1,10 +1,13 @@
 // El diario (docs/vtt/ANALISIS.md, A4.1): documentos del DM (lugares, PNJ, cartas, notas de la sesión) con su carpeta
 // y su imagen, que se comparten con toda la party, con algunos personajes o con nadie. Como los handouts de Roll20 o
-// el diario de Foundry. Solo el DM los escribe; con tablas, el servidor solo le manda cada uno a quien puede verlo
-// (acceso.ts y supabase/11-documentos.sql), y sin servidor la pantalla hace lo mismo (`puedeVerDocumento`).
+// el diario de Foundry. Los jugadores también escriben: sus notas llevan su personaje como `autor`, son para ellos o
+// para toda la party, y solo las cambia quien las escribió (y el DM, que ve todo el diario). Con tablas, el servidor
+// solo le manda cada uno a quien puede verlo (acceso.ts y supabase/11-documentos.sql), y sin servidor la pantalla hace
+// lo mismo (`puedeVerDocumento`).
 
 import { CASEROS, parsearFormula } from './dados';
 import { validarRecurso } from './recursos';
+import type { Rol } from './roles';
 import type { Documento, Estado } from './tipos';
 
 export const TITULO_MAX = 120;
@@ -19,6 +22,7 @@ export function validarDocumento(e: Estado, d: Documento): string | null {
   if ((d.carpeta?.length ?? 0) > CARPETA_MAX) return 'Nombre de carpeta demasiado largo';
   if (Array.isArray(d.compartido) && d.compartido.some((id) => !e.personajes.some((p) => p.id === id))) return 'Ese personaje ya no está';
   if (!Array.isArray(d.compartido) && d.compartido !== 'todos' && d.compartido !== 'nadie') return 'Con quién se comparte no es válido';
+  if (d.autor && !e.personajes.some((p) => p.id === d.autor)) return 'Ese personaje ya no está';
   const r = validarRecurso(d);
   if (r) return r;
   if (d.tabla) {
@@ -65,6 +69,39 @@ export function porCarpetas(docs: Documento[]): { carpeta: string | null; docs: 
     mapa.set(k, [...(mapa.get(k) ?? []), d]);
   }
   return [...mapa.entries()].sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b, 'es'))).map(([carpeta, docs]) => ({ carpeta, docs }));
+}
+
+// ── Las notas de los jugadores ──
+
+/** ¿Puede cambiarlo y borrarlo? El DM, todo; un jugador, solo lo que escribió con su personaje. */
+export function puedeEditarDocumento(d: Pick<Documento, 'autor'>, rol: Rol | null): boolean {
+  if (rol?.tipo === 'dm') return true;
+  return rol?.tipo === 'jugador' && !!d.autor && d.autor === rol.personajeId;
+}
+
+/** Con quién comparte un jugador su nota: solo con él (y el DM, que ve todo el diario) o con toda la party. */
+export const COMPARTIR_NOTA: { id: 'yo' | 'todos'; texto: string }[] = [{ id: 'yo', texto: 'Solo yo' }, { id: 'todos', texto: 'Toda la party' }];
+export const compartidoNota = (pj: string, con: 'yo' | 'todos'): Documento['compartido'] => (con === 'todos' ? 'todos' : [pj]);
+
+/** Una nota nueva de un jugador, para él solo hasta que la comparta. */
+export const notaNueva = (pj: string, id: string): Documento => ({ id, titulo: '', texto: '', compartido: [pj], autor: pj, creado: 0, actualizado: 0 });
+
+/** Por qué un jugador no puede guardar ese documento (null si puede). El DM, siempre. */
+export function motivoDocumento(e: Pick<Estado, 'documentos'>, rol: Rol, d: Documento): string | null {
+  if (rol.tipo === 'dm') return null;
+  if (rol.tipo !== 'jugador') return 'Modo espectador: solo puedes mirar';
+  const antes = (e.documentos ?? []).find((x) => x.id === d.id);
+  if (antes && antes.autor !== rol.personajeId) return 'Eso del diario no es tuyo: solo lo cambia quien lo escribió';
+  if (d.autor !== rol.personajeId) return 'Tus notas del diario van con tu personaje';
+  if (d.recurso) return 'Los mapas y recursos los sube el DM';
+  const ok = d.compartido === 'todos' || (Array.isArray(d.compartido) && d.compartido.length === 1 && d.compartido[0] === rol.personajeId);
+  return ok ? null : 'Tus notas son para ti o para toda la party';
+}
+
+export function motivoBorrarDocumento(e: Pick<Estado, 'documentos'>, rol: Rol, id: string): string | null {
+  const d = (e.documentos ?? []).find((x) => x.id === id);
+  if (!d || puedeEditarDocumento(d, rol)) return null;
+  return 'Eso del diario no es tuyo: solo lo borra quien lo escribió';
 }
 
 /** Columnas de su fila en tablas: `acceso` y `para` (los personajes con los que se comparte, separados por comas). */

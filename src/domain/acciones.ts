@@ -45,7 +45,7 @@ import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
 import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } from './economia';
-import { borrarDocumento, guardarDocumento, validarDocumento } from './diario';
+import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { validarCalendario } from './calendario';
@@ -236,8 +236,6 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   legendaria: 'Solo el DM lleva las acciones legendarias',
   'repartir-px': 'Solo el DM reparte los PX',
   'fijar-reloj': 'Solo el DM cambia el día y la hora de la campaña',
-  'guardar-documento': 'Solo el DM escribe el diario',
-  'borrar-documento': 'Solo el DM borra documentos del diario',
   'quitar-de-iniciativa': 'Solo el DM cambia el orden de iniciativa',
   'empezar-combate': 'Solo el DM empieza el combate',
   'cambiar-turno': 'Solo el DM pasa los turnos de los demás',
@@ -287,6 +285,11 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.propietario.tipo === 'personaje' ? pj(a.propietario.id) : null;
     case 'pedir-objeto':
       return rol.tipo === 'jugador' ? null : 'Solo un jugador pide objetos';
+    // El diario: el DM, todo; un jugador, sus notas (diario.ts)
+    case 'guardar-documento':
+      return motivoDocumento(e, rol, a.documento);
+    case 'borrar-documento':
+      return motivoBorrarDocumento(e, rol, a.documentoId);
     case 'resolver-peticion': {
       const p = (e.peticiones ?? []).find((x) => x.id === a.peticionId);
       return p ? pj(p.dueno) : null;

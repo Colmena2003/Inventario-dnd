@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { filasPara } from './acceso';
 import { accion, aplicarAccion, motivoAccion, type Quien } from './acciones';
-import { porCarpetas, puedeVerDocumento } from './diario';
+import { compartidoNota, notaNueva, porCarpetas, puedeVerDocumento } from './diario';
 import { migrar } from './objetos';
 import { juntar, repartir } from './tablas';
 import type { Documento, Estado } from './tipos';
@@ -15,10 +15,39 @@ const doc = (id: string, compartido: Documento['compartido'], extra: Partial<Doc
 const hacer = (e: Estado, d: Documento) => aplicarAccion(e, accion({ tipo: 'guardar-documento', documento: d }, dm));
 
 describe('el diario (A4.1)', () => {
-  it('solo el DM escribe y borra', () => {
+  it('un jugador no escribe ni borra los documentos del DM', () => {
     const jug: Quien = { rol: { tipo: 'jugador', personajeId: pj1.id }, actor: 'x' };
-    expect(motivoAccion(e0, { tipo: 'guardar-documento', documento: doc('a', 'todos'), quien: jug })).toBe('Solo el DM escribe el diario');
-    expect(motivoAccion(e0, { tipo: 'borrar-documento', documentoId: 'a', quien: jug })).not.toBeNull();
+    expect(motivoAccion(e0, { tipo: 'guardar-documento', documento: doc('a', 'todos'), quien: jug })).toBe('Tus notas del diario van con tu personaje');
+    const e = hacer(e0, doc('a', 'todos'));
+    expect(motivoAccion(e, { tipo: 'guardar-documento', documento: { ...doc('a', 'todos'), autor: pj1.id }, quien: jug })).toMatch('no es tuyo');
+    expect(motivoAccion(e, { tipo: 'borrar-documento', documentoId: 'a', quien: jug })).toMatch('no es tuyo');
+  });
+
+  it('un jugador apunta sus notas, para él o para toda la party, y solo cambia las suyas', () => {
+    const jug1: Quien = { rol: { tipo: 'jugador', personajeId: pj1.id }, actor: 'Uno' };
+    const jug2: Quien = { rol: { tipo: 'jugador', personajeId: pj2.id }, actor: 'Dos' };
+    const nota = notaNueva(pj1.id, 'n1');
+    expect(nota).toMatchObject({ autor: pj1.id, compartido: [pj1.id] });
+    const conTitulo = { ...nota, titulo: 'Pistas', texto: 'El posadero miente' };
+    expect(motivoAccion(e0, { tipo: 'guardar-documento', documento: conTitulo, quien: jug1 })).toBeNull();
+    let e = aplicarAccion(e0, accion({ tipo: 'guardar-documento', documento: conTitulo }, jug1));
+    // Para él solo: el otro jugador no la ve; el DM, sí
+    const lector = (pjs: string[], esDm = false) => filasPara(repartir(e).filter((f) => f.t === 'documentos'), { esDm, personajes: pjs }).map((f) => f.id);
+    expect(lector([pj1.id])).toEqual(['n1']);
+    expect(lector([pj2.id])).toEqual([]);
+    expect(lector([], true)).toEqual(['n1']);
+    // La comparte con toda la party
+    e = aplicarAccion(e, accion({ tipo: 'guardar-documento', documento: { ...e.documentos![0], compartido: compartidoNota(pj1.id, 'todos') } }, jug1));
+    expect(lector([pj2.id])).toEqual(['n1']);
+    // El otro jugador no la cambia ni la borra; tampoco se la puede quedar
+    expect(motivoAccion(e, { tipo: 'guardar-documento', documento: { ...e.documentos![0], texto: 'x' }, quien: jug2 })).toMatch('no es tuyo');
+    expect(motivoAccion(e, { tipo: 'guardar-documento', documento: { ...e.documentos![0], autor: pj2.id }, quien: jug2 })).toMatch('no es tuyo');
+    expect(motivoAccion(e, { tipo: 'borrar-documento', documentoId: 'n1', quien: jug2 })).toMatch('no es tuyo');
+    // Ni compartirla con otro personaje suelto, ni subir un recurso
+    expect(motivoAccion(e0, { tipo: 'guardar-documento', documento: { ...conTitulo, compartido: [pj2.id] }, quien: jug1 })).toMatch('para ti o para toda la party');
+    expect(motivoAccion(e0, { tipo: 'guardar-documento', documento: { ...conTitulo, recurso: { tipo: 'mapa' } as Documento['recurso'] }, quien: jug1 })).toMatch('recursos');
+    // Quien la escribió la borra
+    expect(motivoAccion(e, { tipo: 'borrar-documento', documentoId: 'n1', quien: jug1 })).toBeNull();
   });
 
   it('guardar crea y luego cambia sin perder cuándo se creó; limpia carpeta y lista vacía', () => {
