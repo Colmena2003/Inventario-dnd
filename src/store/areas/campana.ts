@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { aplicarAccion } from '../../domain/acciones';
 import { validarCriatura, type ResultadoCriatura } from '../../domain/bestiario';
 import { validarCampana, type DatosCampana } from '../../domain/campanas';
+import type { Documento } from '../../domain/tipos';
 import type { Edicion } from '../../domain/ediciones';
 import type { SeleccionHerramientas } from '../../domain/herramientas';
 import { cambiarMonedasCampana as monedasDeCampana, type ClaveMoneda } from '../../domain/monedas';
@@ -23,6 +24,9 @@ export interface AreaCampana {
   guardarCriatura: (datos: Omit<Criatura, 'id' | 'creada' | 'actualizada'>, id?: string) => SinEstado<ResultadoCriatura>;
   eliminarCriatura: (id: string) => void;
   registrarEncuentro: (id: string, abatida: boolean) => void;
+  /** El diario (diario.ts): el DM crea o cambia un documento; devuelve el motivo si no se ha podido. */
+  guardarDocumento: (d: Documento) => string | null;
+  borrarDocumento: (id: string) => string | null;
 }
 
 export function useCampana(b: Base): AreaCampana {
@@ -60,7 +64,9 @@ export function useCampana(b: Base): AreaCampana {
     };
     const eliminarCriatura = (id: string) => { b.hacer({ tipo: 'eliminar-criatura', criaturaId: id }, { avisar: true }); };
     const registrarEncuentro = (id: string, abatida: boolean) => { b.hacer({ tipo: 'encuentro', criaturaId: id, abatida }, { avisar: true }); };
+    const guardarDocumento = (documento: Documento) => b.hacer({ tipo: 'guardar-documento', documento }, { avisar: true });
+    const borrarDocumento = (documentoId: string) => b.hacer({ tipo: 'borrar-documento', documentoId }, { avisar: true });
 
-    return { cambiarEdicion, cambiarMonedasCampana, cambiarDatosCampana, cambiarHerramientas, guardarCriatura, eliminarCriatura, registrarEncuentro };
+    return { cambiarEdicion, cambiarMonedasCampana, cambiarDatosCampana, cambiarHerramientas, guardarCriatura, eliminarCriatura, registrarEncuentro, guardarDocumento, borrarDocumento };
   }, [b]);
 }

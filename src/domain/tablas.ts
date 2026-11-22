@@ -1,7 +1,8 @@
 // El estado partido en tablas (docs/vtt/ANALISIS.md, A1.5). En el servidor cada campaña ya no es una fila con todo,
 // sino filas sueltas por tipo, cada una con su versión (supabase/08-tablas.sql):
 //   party (ajustes y reglas; tesoro y su historial; el encuentro: iniciativa y turnos), personajes, objetos, biblioteca, bestiario, registro, peticiones,
-//   récords, movimientos e instancias (las criaturas en combate; supabase/09-instancias.sql).
+//   récords, movimientos, instancias (las criaturas en combate; supabase/09-instancias.sql) y documentos (el diario;
+//   supabase/11-documentos.sql).
 // Aquí está cómo se reparte el Estado en filas (`repartir`), cómo se vuelve a juntar (`juntar`) y qué filas cambia una
 // acción (`diferencias`): solo esas viajan al servidor, campo a campo. Algunas columnas dicen quién puede leer la fila
 // (acceso.ts): `s`, el personaje para el que es secreta; `para` y `quien` en los mensajes; `acceso` en el bestiario y en
@@ -10,16 +11,17 @@
 import type { Encuentro, Estado, Party } from './tipos';
 import { PETICIONES_MAX } from './peticiones';
 import { privadaPara, REGISTRO_MAX } from './registro';
+import { columnasDocumento } from './diario';
 import { HISTORIAL_MAX } from './reglas';
 
-export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias';
+export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos';
 
-export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias'];
+export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos'];
 
 /** Historiales: se añade y se recortan solos al leerlos; nadie borra una entrada al anotar otra. */
 const HISTORIALES: Partial<Record<NombreTabla, number>> = { registro: REGISTRO_MAX, peticiones: PETICIONES_MAX, movimientos: HISTORIAL_MAX };
 /** Listas con orden propio (el de la pantalla): cada fila guarda su puesto `o`. */
-const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias']);
+const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos']);
 
 export interface Fila {
   t: NombreTabla;
@@ -97,6 +99,8 @@ export function repartir(e: Estado): Fila[] {
   for (const [id, r] of Object.entries(e.records ?? {})) filas.push({ t: 'records', id, d: limpio(r) as never });
   for (const m of e.movimientos ?? []) filas.push({ t: 'movimientos', id: m.id, d: limpio(m) as never });
   (e.instancias ?? []).forEach((x, i) => filas.push({ t: 'instancias', id: x.id, d: limpio(x) as never, o: i, acceso: x.oculta ? 'ninguno' : 'observador' }));
+  // El diario (diario.ts; supabase/11-documentos.sql): a quién se enseña cada documento va en sus columnas
+  (e.documentos ?? []).forEach((x, i) => filas.push({ t: 'documentos', id: x.id, d: limpio(x) as never, o: i, ...columnasDocumento(x) }));
   return filas;
 }
 
@@ -122,6 +126,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
     biblioteca: lista('biblioteca'),
     bestiario: lista('bestiario'),
     ...(de.instancias.length ? { instancias: lista('instancias') } : {}),
+    ...(de.documentos.length ? { documentos: lista('documentos') } : {}),
     ...(encuentro ? { encuentro } : {}),
     registro: lista('registro'),
     peticiones: lista('peticiones'),

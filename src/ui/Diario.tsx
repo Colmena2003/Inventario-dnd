@@ -1,0 +1,182 @@
+// El diario (herramienta «diario», docs/vtt/ANALISIS.md A4.1): los documentos del DM por carpetas. A la izquierda, la
+// lista; a la derecha, el documento. El DM los escribe y decide con quién compartir cada uno (toda la party, algunos
+// personajes o nadie); los jugadores leen lo que es para ellos. Con tablas, lo que no es para un jugador no le llega.
+
+import { useState } from 'react';
+import { porCarpetas, puedeVerDocumento, TEXTO_MAX, TITULO_MAX } from '../domain/diario';
+import { primerNombre } from '../domain/reglas';
+import type { Documento } from '../domain/tipos';
+import { useCofre } from '../store/cofre';
+import { useAvisar } from './avisos';
+import { ICONOS } from './iconosJuego';
+import { UI } from './iconos';
+import { Esquinas, Icono } from './piezas';
+
+const nuevoDoc = (): Documento => ({ id: crypto.randomUUID(), titulo: '', texto: '', compartido: 'nadie', creado: 0, actualizado: 0 });
+
+export function Diario({ busqueda }: { busqueda: string }) {
+  const { estado, rol } = useCofre();
+  const esDm = rol?.tipo === 'dm';
+  const mios = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
+  const [ver, setVer] = useState<string | null>(null);
+  const [editando, setEditando] = useState<Documento | null>(null);
+  const q = busqueda.trim().toLocaleLowerCase('es');
+  const docs = (estado.documentos ?? [])
+    .filter((d) => puedeVerDocumento(d, esDm, mios))
+    .filter((d) => !q || d.titulo.toLocaleLowerCase('es').includes(q) || d.texto.toLocaleLowerCase('es').includes(q));
+  const actual = docs.find((d) => d.id === ver) ?? (editando ? null : docs[0]);
+
+  return (
+    <main className="diario">
+      <header className="panel bib-cab">
+        <Esquinas />
+        <div className="bib-titulo">
+          <Icono d={ICONOS.scroll} />
+          <div>
+            <h1>Diario</h1>
+            <span>{docs.length} {docs.length === 1 ? 'documento' : 'documentos'}{esDm ? '' : ' compartidos contigo'}</span>
+          </div>
+        </div>
+        {esDm && (
+          <div className="bib-filtros">
+            <button type="button" className="btn pri en-btn" onClick={() => setEditando(nuevoDoc())}><Icono d={UI.mas} />Nuevo documento</button>
+          </div>
+        )}
+      </header>
+
+      <div className="di-cuerpo">
+        <nav className="panel di-lista" aria-label="Documentos">
+          <Esquinas />
+          {docs.length ? porCarpetas(docs).map((g) => (
+            <section key={g.carpeta ?? '—'} className="di-carpeta">
+              <h2>{g.carpeta ?? 'Sin carpeta'}</h2>
+              <ul>
+                {g.docs.map((d) => (
+                  <li key={d.id}>
+                    <button type="button" className={`di-item ${actual?.id === d.id && !editando ? 'on' : ''}`} onClick={() => { setVer(d.id); setEditando(null); }}>
+                      <span>{d.titulo}</span>
+                      {esDm && <small className={`di-comp ${Array.isArray(d.compartido) ? 'algunos' : d.compartido}`}>{textoCompartido(d, estado.personajes)}</small>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )) : (
+            <p className="en-vacio">{esDm ? 'Aún no hay documentos. Crea el primero: un lugar, un PNJ, una carta…' : q ? 'Nada coincide con la búsqueda.' : 'El DM aún no ha compartido nada contigo.'}</p>
+          )}
+        </nav>
+
+        <article className="panel di-doc">
+          <Esquinas />
+          {editando ? (
+            <Editor inicial={editando} onCerrar={(id) => { setEditando(null); if (id) setVer(id); }} />
+          ) : actual ? (
+            <>
+              <header className="di-doc-cab">
+                <div>
+                  {actual.carpeta && <small>{actual.carpeta}</small>}
+                  <h2>{actual.titulo}</h2>
+                </div>
+                {esDm && <button type="button" className="pbtn" onClick={() => setEditando(actual)}><Icono d={UI.lapiz} />Editar</button>}
+              </header>
+              {esDm && <p className="di-para">Lo ven: {textoCompartido(actual, estado.personajes, true)}</p>}
+              {actual.imagenUrl && <img className="di-imagen" src={actual.imagenUrl} alt="" />}
+              <div className="di-texto">{actual.texto || <em>Sin texto.</em>}</div>
+            </>
+          ) : (
+            <p className="en-vacio">Elige un documento de la lista.</p>
+          )}
+        </article>
+      </div>
+    </main>
+  );
+}
+
+function textoCompartido(d: Documento, pjs: { id: string; nombre: string }[], largo = false): string {
+  if (d.compartido === 'todos') return largo ? 'toda la party' : 'Todos';
+  if (d.compartido === 'nadie') return largo ? 'solo tú (el DM)' : 'Solo DM';
+  const nombres = d.compartido.map((id) => primerNombre(pjs.find((p) => p.id === id)?.nombre ?? '?'));
+  return largo ? nombres.join(', ') : nombres.length > 2 ? `${nombres.length} personajes` : nombres.join(', ');
+}
+
+function Editor({ inicial, onCerrar }: { inicial: Documento; onCerrar: (id?: string) => void }) {
+  const { estado, guardarDocumento, borrarDocumento, prepararImagen } = useCofre();
+  const avisar = useAvisar();
+  const [d, setD] = useState<Documento>(inicial);
+  const [subiendo, setSubiendo] = useState(false);
+  const [borrar, setBorrar] = useState(false);
+  const existe = (estado.documentos ?? []).some((x) => x.id === inicial.id);
+  const carpetas = [...new Set((estado.documentos ?? []).map((x) => x.carpeta).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'es'));
+  const lista = Array.isArray(d.compartido) ? d.compartido.filter((id) => estado.personajes.some((p) => p.id === id)) : [];
+  const poner = (c: Partial<Documento>) => setD((x) => ({ ...x, ...c }));
+  const conmutar = (id: string) => {
+    const s = new Set(lista);
+    if (s.has(id)) s.delete(id); else s.add(id);
+    poner({ compartido: s.size ? [...s] : 'nadie' });
+  };
+  const imagen = async (f: File | undefined) => {
+    if (!f) return;
+    setSubiendo(true);
+    try { poner({ imagenUrl: await prepararImagen(f, 1600) }); } finally { setSubiendo(false); }
+  };
+  const guardar = () => {
+    const m = guardarDocumento({ ...d, compartido: Array.isArray(d.compartido) ? (lista.length ? lista : 'nadie') : d.compartido });
+    if (m) return;
+    avisar(`«${d.titulo.trim()}» guardado`);
+    onCerrar(d.id);
+  };
+  return (
+    <div className="di-editor">
+      <label className="di-campo">
+        <span>Título</span>
+        <input type="text" maxLength={TITULO_MAX} value={d.titulo} autoFocus placeholder="Phandalin, Carta de Gundren, Sesión 12…" onChange={(e) => poner({ titulo: e.target.value })} />
+      </label>
+      <label className="di-campo">
+        <span>Carpeta</span>
+        <input type="text" list="di-carpetas" maxLength={60} value={d.carpeta ?? ''} placeholder="Lugares, PNJ, Cartas… (opcional)" onChange={(e) => poner({ carpeta: e.target.value })} />
+        <datalist id="di-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
+      </label>
+      <div className="di-campo">
+        <span>Quién lo ve, además de ti</span>
+        <div className="chips" role="radiogroup" aria-label="Quién lo ve">
+          <button type="button" role="radio" aria-checked={d.compartido === 'todos'} className={`chip ${d.compartido === 'todos' ? 'on' : ''}`} onClick={() => poner({ compartido: 'todos' })}>Toda la party</button>
+          <button type="button" role="radio" aria-checked={Array.isArray(d.compartido)} className={`chip ${Array.isArray(d.compartido) ? 'on' : ''}`} onClick={() => poner({ compartido: lista.length ? lista : [] })}>Algunos</button>
+          <button type="button" role="radio" aria-checked={d.compartido === 'nadie'} className={`chip ${d.compartido === 'nadie' ? 'on' : ''}`} onClick={() => poner({ compartido: 'nadie' })}>Nadie</button>
+        </div>
+        {Array.isArray(d.compartido) && (
+          <div className="di-pjs">
+            {estado.personajes.map((p) => (
+              <label key={p.id} className="en-check"><input type="checkbox" checked={lista.includes(p.id)} onChange={() => conmutar(p.id)} />{p.nombre}</label>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="di-campo">
+        <span>Imagen</span>
+        <div className="di-img-acc">
+          {d.imagenUrl && <img src={d.imagenUrl} alt="" />}
+          <label className="pbtn"><Icono d={UI.camara} />{subiendo ? 'Subiendo…' : d.imagenUrl ? 'Cambiar' : 'Subir una imagen'}
+            <input type="file" accept="image/*" hidden onChange={(e) => { void imagen(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {d.imagenUrl && <button type="button" className="pbtn" onClick={() => poner({ imagenUrl: undefined })}><Icono d={UI.papelera} />Quitar</button>}
+        </div>
+      </div>
+      <label className="di-campo di-campo-texto">
+        <span>Texto <small>{d.texto.length}/{TEXTO_MAX}</small></span>
+        <textarea maxLength={TEXTO_MAX} value={d.texto} onChange={(e) => poner({ texto: e.target.value })} />
+      </label>
+      <div className="acciones">
+        {existe && (borrar ? (
+          <>
+            <span className="di-borrar-q">¿Borrarlo para siempre?</span>
+            <button type="button" className="btn sec" onClick={() => setBorrar(false)}>No</button>
+            <button type="button" className="btn peligro-sec" onClick={() => { if (!borrarDocumento(d.id)) onCerrar(); }}>Sí, borrar</button>
+          </>
+        ) : <button type="button" className="btn peligro-sec" onClick={() => setBorrar(true)}><Icono d={UI.papelera} size={14} />Borrar</button>)}
+        <span className="di-hueco" />
+        <button type="button" className="btn sec" onClick={() => onCerrar()}>Cancelar</button>
+        <button type="button" className="btn pri" disabled={!d.titulo.trim() || subiendo} onClick={guardar}>Guardar</button>
+      </div>
+    </div>
+  );
+}

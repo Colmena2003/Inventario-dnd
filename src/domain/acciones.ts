@@ -45,11 +45,12 @@ import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
 import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } from './economia';
+import { borrarDocumento, guardarDocumento, validarDocumento } from './diario';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
 import type {
-  Criatura, DetalleCondicion, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
+  Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
 
 /** Quién hace la acción: su rol en la mesa, el nombre con el que firma y, con cuentas, su usuario. */
@@ -138,6 +139,9 @@ export type CuerpoAccion =
   | { tipo: 'editar-instancia'; instanciaId: string; campos: CamposInstancia }
   | { tipo: 'retirar-derrotadas' }
   | { tipo: 'legendaria'; instanciaId: string; delta: 1 | -1 }
+  // ── El diario (diario.ts; solo el DM) ──
+  | { tipo: 'guardar-documento'; documento: Documento }
+  | { tipo: 'borrar-documento'; documentoId: string }
   // ── Economía de acción (economia.ts) ──
   | { tipo: 'gastar'; actorId: string; recurso: Recurso; gastado: boolean }
   | { tipo: 'moverse'; actorId: string; pies: number }
@@ -209,6 +213,8 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'retirar-derrotadas': 'Solo el DM saca criaturas del combate',
   legendaria: 'Solo el DM lleva las acciones legendarias',
   'repartir-px': 'Solo el DM reparte los PX',
+  'guardar-documento': 'Solo el DM escribe el diario',
+  'borrar-documento': 'Solo el DM borra documentos del diario',
   'quitar-de-iniciativa': 'Solo el DM cambia el orden de iniciativa',
   'empezar-combate': 'Solo el DM empieza el combate',
   'cambiar-turno': 'Solo el DM pasa los turnos de los demás',
@@ -577,6 +583,12 @@ function reducir(e: Estado, a: Accion): Estado {
       return retirarDerrotadas(quitarDeIniciativa(e, fuera), a.fecha);
     }
     case 'legendaria': return usarLegendaria(e, a.instanciaId, a.delta);
+    case 'guardar-documento': {
+      const m = validarDocumento(e, a.documento);
+      if (m) throw new ErrorAccion(m);
+      return guardarDocumento(e, a.documento, a.fecha);
+    }
+    case 'borrar-documento': return borrarDocumento(e, a.documentoId);
     case 'gastar': return gastar(e, a.actorId, a.recurso, a.gastado);
     case 'moverse': return moverse(e, a.actorId, a.pies);
     case 'repartir-px': {

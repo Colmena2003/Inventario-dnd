@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-22h',
+    titulo: 'El diario',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Nueva pestaña Diario: los documentos del DM (lugares, PNJ, cartas, notas de la sesión) ordenados por carpetas, con su imagen y su texto.' },
+      { tipo: 'nuevo', texto: 'El DM decide con quién comparte cada documento: con toda la party, con algunos personajes o con nadie. Cada jugador solo ve lo que es para él; en las campañas compartidas, lo demás ni siquiera llega a su navegador.' },
+      { tipo: 'nuevo', texto: 'Es una herramienta más de la campaña: el DM la puede apagar en Ajustes › Herramientas.' },
+    ],
+  },
+  {
     id: '2026-11-22g',
     titulo: 'Copias de la campaña',
     cambios: [

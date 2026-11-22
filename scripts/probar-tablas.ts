@@ -5,7 +5,7 @@
 // cambios compatibles se suman, que de dos incompatibles gana uno y el otro se repite sin duplicar, los permisos de
 // jugador, espectador y quien no es miembro, que reenviar una acción no la guarda dos veces y las criaturas en combate
 // (solo el DM las mete, cambia y saca; la escondida no le llega a nadie más) y la iniciativa y los turnos (el jugador
-// solo pone su iniciativa y termina su turno).
+// solo pone su iniciativa y termina su turno) y el diario (lo del DM no le llega a nadie más).
 // Al final imprime los usuarios creados: hay que borrarlos de auth.users (no se puede desde la clave pública).
 
 import { readFileSync } from 'node:fs';
@@ -266,6 +266,15 @@ async function main() {
     const acaba = await dm.hacer(codigo, { tipo: 'terminar-combate' });
     await jug.bajar(codigo);
     comprobar('el DM termina el combate y se borra para todos', acaba.ok && !jug.estado.encuentro, JSON.stringify(acaba));
+
+    // ── El diario (11-documentos.sql) ──
+    const docA = await dm.hacer(codigo, { tipo: 'guardar-documento', documento: { id: 'doc-a', titulo: 'Para pj2', texto: 'DOC-PARA-PJ2', compartido: [pj2.id], creado: 0, actualizado: 0 } });
+    const docB = await dm.hacer(codigo, { tipo: 'guardar-documento', documento: { id: 'doc-b', titulo: 'Del DM', texto: 'DOC-SOLO-DM', compartido: 'nadie', creado: 0, actualizado: 0 } });
+    comprobar('el DM escribe en el diario', docA.ok && docB.ok, JSON.stringify({ docA, docB }));
+    await jug.leer(codigo);
+    comprobar('el jugador ve lo compartido con su personaje, no lo del DM', jug.ultimoJson.includes('DOC-PARA-PJ2') && !jug.ultimoJson.includes('DOC-SOLO-DM'));
+    const docMalo = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'guardar-documento' }, p_cambios: [{ t: 'documentos', id: 'doc-j', v: null, set: { titulo: 'x' } }] });
+    comprobar('un jugador no escribe en el diario', docMalo.error?.code === '42501', docMalo.error ? `${docMalo.error.code}: ${docMalo.error.message}` : 'lo dejó');
 
     // Una campaña en tablas no se guarda entera por el camino viejo, pero un navegador viejo aún la puede abrir
     const vieja = await dm.sb.rpc('guardar_party', { p_id: codigo, p_version: dm.version, p_estado: estado });

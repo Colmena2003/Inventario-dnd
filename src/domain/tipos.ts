@@ -670,6 +670,23 @@ export interface Instancia {
   creada: number;
 }
 
+/**
+ * Un documento del diario (diario.ts, A4.1): un texto del DM con su carpeta e imagen, que comparte con toda la party,
+ * con algunos personajes o con nadie. Con tablas, el servidor solo se lo manda a quien lo puede ver.
+ */
+export interface Documento {
+  id: string;
+  titulo: string;
+  /** «Lugares», «PNJ», «Cartas»… */
+  carpeta?: string;
+  texto: string;
+  imagenUrl?: string;
+  /** Además del DM, quién lo ve: todos, nadie o esos personajes. */
+  compartido: 'todos' | 'nadie' | string[];
+  creado: number;
+  actualizado: number;
+}
+
 /** Lo que lleva gastado un actor en el turno (economia.ts, A2.6). Se recupera al empezar su turno. */
 export interface Economia {
   accion?: true;
@@ -890,6 +907,8 @@ export interface Estado {
   bestiario?: Criatura[];
   /** Criaturas en combate, sacadas del bestiario (encuentro.ts). */
   instancias?: Instancia[];
+  /** El diario del DM: documentos compartidos o no (diario.ts). */
+  documentos?: Documento[];
   /** Iniciativa, ronda y turno del combate (iniciativa.ts). */
   encuentro?: Encuentro;
   /** Registro de partida: tiradas y tarjetas de rasgos, el más reciente primero. */

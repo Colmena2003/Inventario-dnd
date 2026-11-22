@@ -55,6 +55,11 @@ export function nivelFila(f: Pick<Fila, 't' | 's' | 'para' | 'quien' | 'acceso'>
     case 'bestiario':
       if (l.esDm) return 'dueno';
       return f.acceso === 'ninguno' ? 'ninguno' : f.acceso === 'limitado' ? 'limitado' : 'observador';
+    case 'documentos':
+      // El diario: el DM lo ve todo; los demás, lo compartido con todos o con uno de sus personajes
+      if (l.esDm) return 'dueno';
+      if (f.acceso === 'observador') return 'observador';
+      return (f.para ?? '').split(',').some((id) => mio(id)) ? 'observador' : 'ninguno';
     case 'instancias':
       // Una criatura en combate oculta (emboscada) solo la ve el DM; las demás, todos, pero solo el DM las maneja
       if (l.esDm) return 'dueno';

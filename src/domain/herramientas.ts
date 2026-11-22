@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'combate' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'combate' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -85,6 +85,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Criaturas y encuentros del DM',
     incluye: ['Fichas de criaturas', 'Montar encuentros', 'Filtrar por edición y desafío'],
     sinElla: 'Desaparece la pestaña Bestiario.',
+  },
+  {
+    id: 'diario', grupo: 'mundo', porDefecto: true, nombre: 'Diario',
+    lema: 'Los documentos del DM: lugares, PNJ, cartas y notas de la sesión',
+    incluye: ['Documentos con carpeta, imagen y texto', 'Compartir con toda la party, con algunos personajes o con nadie', 'Lo que no es para ti no llega a tu navegador'],
+    sinElla: 'Desaparece la pestaña Diario; los documentos se guardan para cuando vuelva.',
   },
   {
     id: 'crafteo', grupo: 'mundo', porDefecto: false, pronto: true, nombre: 'Crafteo',

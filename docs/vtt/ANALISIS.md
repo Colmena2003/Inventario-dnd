@@ -405,7 +405,14 @@ A4.7 hecho (2026-11-22): `domain/copia.ts` (`exportarCampana`, `leerCopia`, `nom
 siempre una campaña nueva («… (copia)», sin el combate en marcha) y entra como DM. Las imágenes van como enlaces.
 Limitación: con tablas, la copia del DM no lleva lo de dentro de las bolsas privadas de los jugadores (no le llega).
 Útil antes de la fase 3 de A1.5: descargar una copia de cada campaña real antes de pasarla a tablas.
-Siguiente: A4.1 (diario y documentos) o A2.7 (alcances y áreas con número).
+A4.1 hecho (2026-11-22): herramienta `diario` y pestaña Diario (`domain/diario.ts`, `ui/Diario.tsx`). `Documento`
+(título, carpeta, texto, imagen, `compartido`: todos, nadie o una lista de personajes); acciones `guardar-documento` y
+`borrar-documento` (solo el DM). Tabla nueva `e_documentos` con `acceso` y `para` (`columnasDocumento`): el servidor
+solo manda cada documento a quien puede verlo (`nivel_fila`, misma regla en `acceso.ts`); sin servidor lo filtra la
+pantalla (`puedeVerDocumento`). SQL: `supabase/11-documentos.sql` (**sin aplicar**; probado en PGlite). Sin él, en las
+campañas en tablas no se puede guardar un documento (las de una fila, sí). Falta: notas del DM por personaje y por
+criatura (ya hay `notasDm`), enlazar documentos entre sí y, con el tablero, por ficha del mapa.
+Siguiente: A4.2 (biblioteca de recursos) o A2.7 (alcances y áreas con número).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

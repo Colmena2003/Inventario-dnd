@@ -25,7 +25,7 @@ import { HOGUERA, useDescanso } from './Descanso';
 import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /** Pestañas de la barra, más «monedas», a la que se llega pulsando el tesoro. */
-export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'combate' | 'crafteo' | 'despensa' | 'monedas';
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'combate' | 'crafteo' | 'despensa' | 'monedas';
 
 /** `herramienta`: la pestaña solo sale si la campaña la usa (domain/herramientas.ts). */
 export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string; herramienta?: IdHerramienta }[] = [
@@ -35,6 +35,7 @@ export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string;
   { id: 'compendio', label: 'Compendio', d: ICONOS.book, herramienta: 'compendio' },
   { id: 'biblioteca', label: 'Biblioteca', titulo: 'Biblioteca de objetos', d: UI.biblioteca, herramienta: 'biblioteca' },
   { id: 'bestiario', label: 'Bestiario', d: UI.calavera, herramienta: 'bestiario' },
+  { id: 'diario', label: 'Diario', d: ICONOS.scroll, herramienta: 'diario' },
   { id: 'combate', label: 'Combate', d: ICONOS.sword, herramienta: 'combate' },
   // Crafteo vuelve cuando su pantalla esté hecha:
   // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, herramienta: 'crafteo' },

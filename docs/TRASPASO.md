@@ -53,7 +53,7 @@ npm run build          # tsc -b && vite build (el aviso de bloques > 500 kB ya e
 
 | Cosa | Por qué | Qué haces |
 |---|---|---|
-| Aplicar SQL en Supabase | No tienes acceso al proyecto. | Escribe el archivo `supabase/NN-nombre.sql` siguiente (el último es `10`), idempotente (`create … if not exists`, `create or replace`), y en la entrega pide que se aplique. |
+| Aplicar SQL en Supabase | No tienes acceso al proyecto. | Escribe el archivo `supabase/NN-nombre.sql` siguiente (el último es `11`), idempotente (`create … if not exists`, `create or replace`), y en la entrega pide que se aplique. |
 | Lanzar pruebas contra el servidor | Sin `.env`. | Amplía `scripts/probar-tablas.ts` con las comprobaciones nuevas y pide que lo lancen. |
 | Tocar las campañas reales | Son de los jugadores. | Nada. Ver §8 (pendientes de la dueña). |
 | Importar el compendio | `fuentes/5etools/` está en `.gitignore` (texto no SRD). | Si hace falta, clona `github.com/5etools-mirror-3/5etools-src` (solo `data/`) en `fuentes/5etools/`; los datos generados sí están en `src/data/compendio`. |
@@ -70,7 +70,7 @@ salvo que la dueña te diga otra cosa.
 2. **Todo en pies.** Alcances, áreas, velocidades, sentidos y alcance de armas: «60 pies», nunca metros. Las millas siguen
    siendo millas.
 3. **Registro de novedades.** Cada cambio que vea un jugador añade una entrada arriba del todo en `src/ui/novedades.ts`
-   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22g`). Escrita para jugadores,
+   (id = fecha `AAAA-MM-DD`, con sufijo `b`, `c`… si hay más ese día; la última es `2026-11-22h`). Escrita para jugadores,
    no para programadores. Tipos: `nuevo`, `cambio`, `arreglo`, `quitado`.
 4. **Herramientas por campaña.** Cada pantalla o sistema nuevo es una herramienta opcional: entrada en `HERRAMIENTAS`
    (`src/domain/herramientas.ts`, con `lema`, `incluye`, `sinElla`), icono y color en `ASPECTO`
@@ -154,9 +154,10 @@ SQL; si no, el servidor la rechaza.
 **Al cambiar el SQL de tablas:** cada archivo nuevo vuelve a declarar las funciones que cambia, copiándolas del último
 que las tenía. La versión vigente es:
 
-- la del **10** (`supabase/10-turnos.sql`) para `aplicar_accion`, `estado_de_tablas`, `pasar_a_tablas` y
-  `tablas_tocan_otros`;
-- la del **09** para `nivel_fila`, `tablas_campos` y `tablas_nombres`;
+- la del **11** (`supabase/11-documentos.sql`) para `aplicar_accion`, `estado_de_tablas`, `pasar_a_tablas`,
+  `nivel_fila` y `tablas_nombres`;
+- la del **10** (`supabase/10-turnos.sql`) para `tablas_tocan_otros` y `turnos_permitidos`;
+- la del **09** para `tablas_campos`;
 - la del 08 para el resto.
 
 Copia de ahí, no de un archivo anterior. Las listas de campos (`CAMPOS_LIMITADOS` y `CAMPOS_DM`, en `acceso.ts`) tienen que
@@ -273,6 +274,8 @@ análisis:
   - Pasar a tablas la campaña real `JZSWK8` (y `253UKZ`, `WUDZH9` y `52GC2C`) con `pasar_a_tablas`, que deja una copia
     en `respaldos`. Solo cuando todos los navegadores tengan el cliente nuevo.
   - Después, cerrar `leer_party`/`guardar_party` para esas campañas, mirando antes los registros de la API.
+- Aplicar en Supabase `supabase/11-documentos.sql` (el diario) **después** del 10. Sin él, en las campañas en tablas
+  no se pueden guardar documentos.
 - Aplicar en Supabase `supabase/10-turnos.sql` (iniciativa y turnos) y lanzar después `npx tsx scripts/probar-tablas.ts`,
   que ya trae sus comprobaciones. Sin el 10 todo funciona, pero el servidor no protege la fila `encuentro`: con el 09,
   cualquier jugador que se salte la pantalla podría cambiar el orden o pasar turnos ajenos.
