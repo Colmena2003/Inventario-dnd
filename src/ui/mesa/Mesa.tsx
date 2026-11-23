@@ -17,6 +17,7 @@ import { ChipIdentidad } from '../Peticiones';
 import { Icono } from '../piezas';
 import { Recursos } from '../Recursos';
 import { Reloj } from '../Reloj';
+import { BotonesDeshacer } from '../Deshacer';
 
 export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario';
 
@@ -61,6 +62,7 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
           <button type="button" className="mesa-al-cofre" onClick={onCofre} title="Volver al inventario, las fichas y el compendio">
             <Icono d={JUEGO.cofre} size={18} />Ir al cofre
           </button>
+          <BotonesDeshacer />
           <ChipIdentidad onCambiar={onQuien} />
           <BotonSync onParty={onParty} />
           {actual.id !== 'tablero' && actual.id !== 'fichas' && (

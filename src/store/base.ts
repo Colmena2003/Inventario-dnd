@@ -58,9 +58,13 @@ export interface Base {
  * Las piezas comunes. `estado` y `rol` se leen también de una referencia para que lo que se hace al pararse los dados
  * (un rato después del clic) se compruebe contra el estado de ese momento, no el del clic.
  */
-export function useBase(estado: Estado, rol: Rol | null, actor: string, usuario: string | null, mandar: (a: Accion) => void): Base {
-  const vivo = useRef({ estado, rol, actor, usuario });
-  vivo.current = { estado, rol, actor, usuario };
+export function useBase(
+  estado: Estado, rol: Rol | null, actor: string, usuario: string | null, mandar: (a: Accion) => void,
+  /** Cada acción mandada, con el estado de antes y el que se ve después (el historial para deshacer, historial.ts). */
+  alHacer?: (a: Accion, antes: Estado, despues: Estado) => void,
+): Base {
+  const vivo = useRef({ estado, rol, actor, usuario, alHacer });
+  vivo.current = { estado, rol, actor, usuario, alHacer };
   return useMemo<Base>(() => {
     const quien = actor || 'Alguien';
     const sinPermiso = (que?: Que) => motivoSinPermiso(estado, rol, que);
@@ -77,15 +81,17 @@ export function useBase(estado: Estado, rol: Rol | null, actor: string, usuario:
     const hacerAccion = (a: Accion, o: { avisar?: boolean } = {}) => {
       const v = vivo.current;
       let motivo = motivoAccion(v.estado, a);
+      let despues = v.estado;
       // Se prueba sobre lo que se ve: lo que ya no vale (el objeto ya no existe…) se dice ahora, sin mandarlo
       if (!motivo) {
-        try { aplicarAccion(v.estado, a); } catch (err) { motivo = err instanceof ErrorAccion ? err.message : (err as Error).message; }
+        try { despues = aplicarAccion(v.estado, a); } catch (err) { motivo = err instanceof ErrorAccion ? err.message : (err as Error).message; }
       }
       if (motivo) {
         if (o.avisar) avisarPermiso(motivo);
         return motivo;
       }
       mandar(a);
+      v.alHacer?.(a, v.estado, despues);
       return null;
     };
     const hacer = (c: CuerpoAccion, o: { avisar?: boolean } = {}) => hacerAccion(nueva(c), o);

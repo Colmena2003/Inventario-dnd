@@ -279,6 +279,17 @@ b.desv, .desv { text-decoration: underline wavy #e0534d; text-underline-offset: 
 .rl-meses textarea { min-height: 120px; padding: 8px 10px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0b0907); color: var(--texto); outline: none; font: 15px/1.5 var(--f-datos); resize: vertical; }
 .rl-cal-acc { display: flex; justify-content: flex-end; gap: 10px; }
 
+/* ── Deshacer y rehacer (Deshacer.tsx): dos botones de latón juntos en la barra ── */
+.deshacer { flex: none; display: flex; }
+.deshacer-btn {
+  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid var(--t-574628); background: linear-gradient(180deg, var(--t-1a1611), var(--t-0f0c0a)); color: var(--t-c9b88f);
+}
+.deshacer-btn:first-child { border-radius: 4px 0 0 4px; }
+.deshacer-btn:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+.deshacer-btn:hover:not(:disabled) { border-color: var(--oro); color: var(--oro-claro); }
+.deshacer-btn:disabled { cursor: default; opacity: .38; }
+
 /* ── Menú de secciones (Marco.tsx, Cajon): se despliega desde la izquierda por encima de la pantalla ── */
 .cajon-btn {
   flex: none; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; cursor: pointer;

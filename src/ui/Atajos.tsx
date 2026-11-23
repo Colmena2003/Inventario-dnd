@@ -13,7 +13,7 @@ import { Esquinas } from './piezas';
 
 /** Lo que enseña la ventana: los atajos nuevos y los que ya había repartidos por la app. */
 const LISTA: { grupo: string; teclas: [string, string][] }[] = [
-  { grupo: 'En cualquier sitio', teclas: [['1 … 9', 'En el cofre: ir a la sección de ese número (el que sale en el menú)'], ['R', 'Abrir o cerrar el registro de partida'], ['?', 'Esta ventana'], ['Esc', 'Cerrar el diálogo o el menú abierto']] },
+  { grupo: 'En cualquier sitio', teclas: [['1 … 9', 'En el cofre: ir a la sección de ese número (el que sale en el menú)'], ['R', 'Abrir o cerrar el registro de partida'], ['?', 'Esta ventana'], ['Esc', 'Cerrar el diálogo o el menú abierto'], ['Ctrl + Z', 'Deshacer lo último que has hecho'], ['Ctrl + Y', 'Rehacer lo deshecho (también Ctrl + Mayús + Z)']] },
   {
     grupo: 'Con los objetos',
     teclas: [['+ / −', 'Con el ratón sobre un objeto: una unidad más o menos (Mayús: 10)'], ['Mayús al soltar', 'Dividir la pila al arrastrarla'], ['Ctrl + clic', 'Sacar de la bolsa, o meter en la última bolsa abierta'], ['Doble clic', 'Usar el objeto (o sintonizarlo)']],

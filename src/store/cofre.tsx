@@ -7,7 +7,8 @@
 //   · base.ts: mandar una acción (`hacer`), quién firma y los permisos para la pantalla;
 //   · areas/: inventario, ficha, combate, registro y campaña, cada una con sus acciones.
 
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from 'react';
+import type { Accion } from '../domain/acciones';
 import type { Tirada } from '../domain/dados';
 import type { LineaChat } from '../domain/registro';
 import type { Rol } from '../domain/roles';
@@ -18,6 +19,7 @@ import { useFicha, type AreaFicha } from './areas/ficha';
 import { useInventario, type AreaInventario } from './areas/inventario';
 import { useRegistro, type AreaRegistro } from './areas/registro';
 import { useBase } from './base';
+import { useHistorial, type AreaHistorial } from './historial';
 import { useSesion, type Sincronizacion } from './sesion';
 
 export { avisarPermiso, type ExtraTirada } from './base';
@@ -38,13 +40,20 @@ type Cofre = {
   tiradas: Tirada[];
   /** Tiradas ocultas de este navegador: salen en su chat, no en el de los demás. */
   registroLocal: LineaChat[];
+  /** Deshacer y rehacer lo propio (historial.ts). */
+  historial: AreaHistorial;
 } & AreaInventario & AreaFicha & AreaCombate & Omit<AreaRegistro, 'anotarTirada'> & AreaCampana;
 
 const Ctx = createContext<Cofre | null>(null);
 
 export function CofreProvider({ children }: { children: ReactNode }) {
   const s = useSesion();
-  const b = useBase(s.estado, s.rol, s.actor, s.usuario, s.mandar);
+  // El historial necesita `b` para deshacer, y `b` le avisa de cada acción: se unen por una referencia
+  const registrar = useRef<(a: Accion, antes: Estado, despues: Estado) => void>();
+  const alHacer = useCallback((a: Accion, antes: Estado, despues: Estado) => registrar.current?.(a, antes, despues), []);
+  const b = useBase(s.estado, s.rol, s.actor, s.usuario, s.mandar, alHacer);
+  const historial = useHistorial(b, `${s.sync.activa?.id ?? ''}|${JSON.stringify(s.rol)}`);
+  registrar.current = historial.registrar;
   const registro = useRegistro(b, s.difundir, s.setRegistroLocal);
   const inventario = useInventario(b, registro.lanzarDados);
   const ficha = useFicha(b, s.codigo, s.tomarNuevo);
@@ -55,9 +64,9 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const { anotarTirada: _interna, ...delRegistro } = registro;
     return {
       estado: s.estado, actor: s.actor, rol: s.rol, setRol: s.setRol, sinPermiso: b.sinPermiso, sync: s.sync, tiradas: s.tiradas, registroLocal: s.registroLocal,
-      ...inventario, ...ficha, ...combate, ...delRegistro, ...campana,
+      ...inventario, ...ficha, ...combate, ...delRegistro, ...campana, historial: historial.area,
     };
-  }, [s.estado, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana]);
+  }, [s.estado, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
 

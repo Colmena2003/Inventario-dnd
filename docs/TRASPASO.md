@@ -304,6 +304,10 @@ análisis:
   la campaña (A4.4, `domain/calendario.ts`). Mejora posible de A3.6: desde una salvación
   pedida, aplicar el daño (A3.5) a quien falla y la mitad a quien la supera con un clic.
 
+**2026-11-23:** hecho **A5.5** (deshacer y rehacer, `domain/deshacer.ts`; detalle en el bloque «Estado» de
+`docs/vtt/ANALISIS.md`). Las tiendas (antes A4.5), el crafteo (A4.6), el registro de PNJ, el tablero de detective y los
+mapas con notas de los jugadores pasan al **Listado C** (§4 bis de ANALISIS), para después del tablero.
+
 ## 8. Pendientes que son de la dueña (no los hagas tú)
 
 - Borrar de Supabase los usuarios anónimos que crearon las pruebas del servidor: seis, del 2026-11-21.

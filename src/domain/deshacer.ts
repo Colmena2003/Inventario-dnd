@@ -1,0 +1,279 @@
+// Deshacer y rehacer lo que hace uno mismo (docs/vtt/ANALISIS.md, A5.5).
+//
+// No se vuelve atrás en el tiempo: en la mesa hay más gente cambiando cosas a la vez. Cada acción que se puede deshacer
+// deja una huella con las filas que tocó (las mismas de domain/tablas.ts: un personaje, un objeto, el tesoro…) y, de
+// cada una, los campos que cambió, cómo estaban antes y cómo quedaron. Deshacer es otra acción más (`deshacer`) que
+// devuelve esos campos a como estaban, solo si siguen como los dejó: si alguien los ha tocado después, no se deshace
+// (nunca se pisa lo de otro). Rehacer es deshacer el deshacer: la misma huella, al revés.
+//
+// Lo que no se toca: los historiales (registro, peticiones, movimientos, el de monedas) y los récords. Lo que se tiró
+// sigue tirado y a la vista; deshacer deja además su nota en el registro, para que la mesa sepa qué se ha deshecho.
+// El permiso es el de cambiar a mano lo que se restaura (el servidor, en tablas, mira lo mismo fila a fila): un jugador
+// deshace lo que tocó en lo suyo; si su acción alcanzó a otros (pasar el tiempo, dañar a una criatura), lo deshace el DM.
+
+import type { TipoAccion } from './acciones';
+import { motivoDocumento } from './diario';
+import { motivoSinPermiso, type Rol } from './roles';
+import { repartir, type Fila, type NombreTabla } from './tablas';
+import type { Documento, Estado, Objeto } from './tipos';
+
+/** Lo que una acción cambió en una fila. `antes` null: la creó; `despues` null: la borró. */
+export interface CambioDeshacer {
+  t: NombreTabla;
+  /** El id de la fila (`fila`, no `id`: la acción ya lleva el suyo). */
+  fila: string;
+  /** Los campos que cambiaron (con las filas creadas o borradas, todos). */
+  campos: string[];
+  antes: Record<string, unknown> | null;
+  despues: Record<string, unknown> | null;
+  /** Dónde estaba en su lista (para devolver una fila borrada a su sitio). */
+  puesto?: number;
+}
+
+/** Hasta cuántas acciones se recuerdan para deshacer. */
+export const DESHACER_MAX = 50;
+
+/**
+ * Lo que se puede deshacer: lo que cambia cosas que uno maneja. No entran las tiradas sueltas ni el chat (lo tirado,
+ * tirado está), lo que ya tiene su propio deshacer (aplicar desde el registro), lo que hacen dos (pedir y dar objetos,
+ * las tiradas pedidas) ni los turnos del combate, que encadenan efectos en todos.
+ */
+export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
+  // Inventario
+  'mover-objeto', 'sintonizar', 'crear-objeto', 'editar-objeto', 'eliminar-objeto', 'vaciar-bolsa', 'bolsa-privada', 'ocultar-ficha',
+  'cantidad', 'ordenar', 'usar-objeto', 'comer', 'saciedad', 'recuperar-ficha', 'olvidar-ficha', 'imagen-ficha', 'monedas',
+  // Ficha
+  'cambiar-ficha', 'eliminar-personaje', 'imagen-personaje', 'condiciones', 'agotamiento', 'estilo-dados', 'guardar-habilidad',
+  'borrar-habilidad', 'colocar-habilidad', 'usar-habilidad', 'gastar-conjuro', 'preparar-conjuro', 'espacio', 'dado-golpe',
+  // Vida, efectos y tiempo
+  'cambiar-pv', 'pv-temporales', 'aplicar-efecto', 'editar-efecto', 'quitar-efecto', 'terminar-concentracion', 'pasar-tiempo',
+  'fijar-reloj', 'descansar', 'usar-rasgo', 'lanzar-hechizo', 'usar-reaccion', 'marcar-muerte', 'gastar', 'moverse', 'repartir-px',
+  // Bestiario, criaturas en combate y diario
+  'crear-criatura', 'editar-criatura', 'eliminar-criatura', 'encuentro', 'crear-instancias', 'quitar-instancias', 'editar-instancia',
+  'retirar-derrotadas', 'legendaria', 'guardar-documento', 'borrar-documento',
+  // Campaña
+  'edicion', 'monedas-campana', 'datos-campana', 'portada', 'herramientas', 'automatismo', 'calendario',
+]);
+
+/** Tablas que no se deshacen: historiales (solo se añade) y récords (cuentan lo que pasó). */
+const FUERA = new Set<NombreTabla>(['registro', 'peticiones', 'movimientos', 'records']);
+/** Campos de una fila que tampoco: el historial de monedas va dentro de la fila del tesoro. */
+const CAMPOS_FUERA: Partial<Record<NombreTabla, string[]>> = { party: ['registroMonedas'] };
+
+const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const clave = (t: string, id: string) => `${t}\u0000${id}`;
+
+function filasDe(e: Estado): Map<string, { f: Fila; puesto: number }> {
+  const m = new Map<string, { f: Fila; puesto: number }>();
+  const puestos: Partial<Record<NombreTabla, number>> = {};
+  for (const f of repartir(e)) {
+    if (FUERA.has(f.t)) continue;
+    const fuera = CAMPOS_FUERA[f.t];
+    const d = fuera ? Object.fromEntries(Object.entries(f.d).filter(([k]) => !fuera.includes(k))) : f.d;
+    const puesto = puestos[f.t] ?? 0;
+    puestos[f.t] = puesto + 1;
+    m.set(clave(f.t, f.id), { f: { ...f, d }, puesto });
+  }
+  return m;
+}
+
+/** Lo que cambió de un estado a otro, fila a fila y campo a campo (vacío si nada que se pueda deshacer). */
+export function huella(antes: Estado, despues: Estado): CambioDeshacer[] {
+  const a = filasDe(antes);
+  const d = filasDe(despues);
+  const cambios: CambioDeshacer[] = [];
+  for (const [k, x] of d) {
+    const y = a.get(k);
+    if (!y) {
+      cambios.push({ t: x.f.t, fila: x.f.id, campos: Object.keys(x.f.d), antes: null, despues: x.f.d, puesto: x.puesto });
+      continue;
+    }
+    const campos = [...new Set([...Object.keys(y.f.d), ...Object.keys(x.f.d)])].filter((c) => !igual(y.f.d[c], x.f.d[c]));
+    if (!campos.length) continue;
+    const solo = (r: Record<string, unknown>) => Object.fromEntries(campos.filter((c) => c in r).map((c) => [c, r[c]]));
+    cambios.push({ t: x.f.t, fila: x.f.id, campos, antes: solo(y.f.d), despues: solo(x.f.d) });
+  }
+  for (const [k, y] of a) {
+    if (!d.has(k)) cambios.push({ t: y.f.t, fila: y.f.id, campos: Object.keys(y.f.d), antes: y.f.d, despues: null, puesto: y.puesto });
+  }
+  return cambios;
+}
+
+/** La misma huella, al revés: lo que hay que hacer para rehacer lo deshecho. */
+export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios.map((c) => ({ ...c, antes: c.despues, despues: c.antes }));
+
+// ── Leer y escribir una fila del estado ────────────────────────────
+
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos']);
+
+/** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
+function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
+  const copia = (x: unknown) => (x == null ? null : JSON.parse(JSON.stringify(x)) as Record<string, unknown>);
+  if (t === 'party') {
+    if (id === 'ajustes') { const { tesoro: _t, ...resto } = e.party; return copia({ ...resto, version: e.version }); }
+    if (id === 'tesoro') return copia({ tesoro: e.party.tesoro });
+    if (id === 'encuentro') return copia(e.encuentro);
+    if (id === 'reloj') return copia(e.reloj);
+    return null;
+  }
+  if (!LISTAS.has(t)) return null;
+  return copia(((e[t as Lista] ?? []) as { id: string }[]).find((y) => y.id === id));
+}
+
+/** Pone una fila (null: la quita). `puesto`: dónde meterla si no estaba. */
+function escribirFila(e: Estado, t: NombreTabla, id: string, d: Record<string, unknown> | null, puesto?: number): Estado {
+  if (t === 'party') {
+    if (id === 'ajustes') {
+      if (!d) return e;
+      const { version, ...party } = d as { version?: number } & Record<string, unknown>;
+      const { version: _v, ...sin } = e;
+      return { ...sin, ...(version != null ? { version } : {}), party: { ...(party as unknown as Estado['party']), tesoro: e.party.tesoro } };
+    }
+    if (id === 'tesoro') return d ? { ...e, party: { ...e.party, tesoro: d.tesoro as Estado['party']['tesoro'] } } : e;
+    if (id === 'encuentro' || id === 'reloj') {
+      const { [id]: _fuera, ...sin } = e;
+      return (d ? { ...sin, [id]: d } : sin) as Estado;
+    }
+    return e;
+  }
+  if (!LISTAS.has(t)) return e;
+  const lista = [...((e[t as Lista] ?? []) as { id: string }[])];
+  const i = lista.findIndex((y) => y.id === id);
+  if (!d) { if (i >= 0) lista.splice(i, 1); }
+  else if (i >= 0) lista[i] = d as { id: string };
+  else lista.splice(Math.min(puesto ?? lista.length, lista.length), 0, d as { id: string });
+  return { ...e, [t]: lista };
+}
+
+// ── Comprobar, permisos y restaurar ───────────────────────────────
+
+export const YA_CAMBIADO = 'Alguien lo ha cambiado después: ya no se puede deshacer';
+
+/** Por qué ya no se puede deshacer (null si todo sigue como lo dejó la acción). */
+export function motivoCambiado(e: Estado, cambios: CambioDeshacer[]): string | null {
+  for (const c of cambios) {
+    const ahora = leerFila(e, c.t, c.fila);
+    if (!c.despues) { if (ahora) return YA_CAMBIADO; continue; }
+    if (!ahora) return YA_CAMBIADO;
+    for (const k of c.campos) if (!igual(ahora[k], c.despues[k])) return YA_CAMBIADO;
+  }
+  return null;
+}
+
+/**
+ * Por qué este rol no puede restaurar esas filas (null si puede). Es lo mismo que le dejaría cambiarlas a mano y lo que
+ * mira el servidor en tablas (supabase/11, `aplicar_accion`): lo de otros personajes, las criaturas del combate, el
+ * reloj y los ajustes, solo el DM.
+ */
+export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshacer[]): string | null {
+  if (!rol) return 'Elige quién eres para poder cambiar cosas';
+  if (rol.tipo === 'dm') return null;
+  for (const c of cambios) {
+    switch (c.t) {
+      case 'personajes':
+        if (motivoSinPermiso(e, rol, { personajeId: c.fila })) return 'Eso alcanzó a otros personajes: solo el DM puede deshacerlo';
+        break;
+      case 'objetos': {
+        // El objeto como está ahora y como quedará: los dos tienen que ser de alguien que maneja
+        const ahora = leerFila(e, 'objetos', c.fila);
+        const quedara = c.antes ? { ...(ahora ?? {}), ...c.antes } : null;
+        for (const o of [ahora, quedara]) {
+          if (o && motivoSinPermiso(e, rol, { objeto: o as unknown as Objeto })) return 'Eso alcanzó a cosas de otro personaje: solo el DM puede deshacerlo';
+        }
+        break;
+      }
+      case 'instancias': return 'Las criaturas del combate las cambia el DM: pídeselo';
+      case 'party':
+        if (c.fila !== 'tesoro') return 'Eso cambió la campaña para todos: solo el DM puede deshacerlo';
+        break;
+      case 'documentos': {
+        const doc = { ...(leerFila(e, 'documentos', c.fila) ?? {}), ...(c.antes ?? c.despues ?? {}) } as unknown as Documento;
+        const m = motivoDocumento(e, rol, doc);
+        if (m) return m;
+        break;
+      }
+      case 'bestiario': {
+        const ahora = leerFila(e, 'bestiario', c.fila) ?? c.antes ?? c.despues ?? {};
+        if ((ahora.acceso ?? 'observador') !== 'observador') return 'Esa criatura solo la cambia el DM';
+        break;
+      }
+      default: break;
+    }
+  }
+  return null;
+}
+
+/**
+ * ¿Toca algo que los jugadores no ven (una criatura escondida, una del bestiario del Máster, un documento sin
+ * compartir)? Entonces la nota del registro va solo al DM: decir qué se ha deshecho lo descubriría.
+ */
+export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
+  return cambios.some((c) => {
+    // Cómo está ahora, cómo estaba y cómo quedó: si en alguno está escondido, es secreto
+    const ahora = leerFila(e, c.t, c.fila) ?? {};
+    const d: Record<string, unknown> = { ...ahora, ...(c.antes ?? {}) };
+    const d2: Record<string, unknown> = { ...ahora, ...(c.despues ?? {}) };
+    if (c.t === 'instancias') return !!d.oculta || !!d2.oculta;
+    if (c.t === 'bestiario') return (d.acceso ?? 'observador') !== 'observador' || (d2.acceso ?? 'observador') !== 'observador';
+    if (c.t === 'documentos') return d.compartido !== 'todos' || d2.compartido !== 'todos';
+    return false;
+  });
+}
+
+/** Devuelve las filas a como estaban antes (no comprueba nada: antes, `motivoCambiado`). */
+export function restaurar(e: Estado, cambios: CambioDeshacer[]): Estado {
+  // Al revés de como se apuntaron: lo último que se hizo, lo primero que se deshace
+  return [...cambios].reverse().reduce((x, c) => {
+    if (!c.antes) return escribirFila(x, c.t, c.fila, null);
+    if (!c.despues) return escribirFila(x, c.t, c.fila, c.antes, c.puesto);
+    const ahora = leerFila(x, c.t, c.fila);
+    if (!ahora) return x;
+    for (const k of c.campos) {
+      if (k in c.antes) ahora[k] = c.antes[k];
+      else delete ahora[k];
+    }
+    return escribirFila(x, c.t, c.fila, ahora);
+  }, e);
+}
+
+// ── El nombre de lo que se deshace ────────────────────────────────
+
+const VERBOS: Partial<Record<TipoAccion, string>> = {
+  'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
+  'vaciar-bolsa': 'Vaciar', 'bolsa-privada': 'Privacidad de', 'ocultar-ficha': 'Ocultar o mostrar', cantidad: 'Cantidad de',
+  ordenar: 'Ordenar el inventario', 'usar-objeto': 'Usar', comer: 'Comer', saciedad: 'Cambiar el hambre', 'recuperar-ficha': 'Recuperar',
+  'olvidar-ficha': 'Olvidar', 'imagen-ficha': 'Imagen de', monedas: 'Mover monedas', 'cambiar-ficha': 'Cambios en la ficha de',
+  'eliminar-personaje': 'Eliminar a', 'imagen-personaje': 'Retrato de', condiciones: 'Condiciones de', agotamiento: 'Agotamiento de',
+  'estilo-dados': 'Dados de', 'guardar-habilidad': 'Guardar', 'borrar-habilidad': 'Borrar un rasgo de', 'colocar-habilidad': 'Mover un rasgo de',
+  'usar-habilidad': 'Usos de un rasgo de', 'gastar-conjuro': 'Lanzar un conjuro de', 'preparar-conjuro': 'Preparar un conjuro de',
+  espacio: 'Espacio de conjuro de', 'dado-golpe': 'Dado de golpe de', 'cambiar-pv': 'PV de', 'pv-temporales': 'PV temporales de',
+  'aplicar-efecto': 'Aplicar', 'editar-efecto': 'Editar un efecto de', 'quitar-efecto': 'Quitar un efecto de',
+  'terminar-concentracion': 'Concentración de', 'pasar-tiempo': 'Pasar el tiempo', 'fijar-reloj': 'Poner el reloj', descansar: 'Descansar',
+  'usar-rasgo': 'Usar', 'lanzar-hechizo': 'Lanzar', 'usar-reaccion': 'Reacción de', 'marcar-muerte': 'Salvaciones de muerte de',
+  gastar: 'Acción de', moverse: 'Movimiento de', 'repartir-px': 'Repartir PX', 'crear-criatura': 'Añadir al bestiario',
+  'editar-criatura': 'Editar en el bestiario', 'eliminar-criatura': 'Quitar del bestiario', encuentro: 'Apuntar un encuentro con',
+  'crear-instancias': 'Meter criaturas en el combate', 'quitar-instancias': 'Sacar criaturas del combate', 'editar-instancia': 'Editar a',
+  'retirar-derrotadas': 'Retirar las derrotadas', legendaria: 'Acción legendaria de', 'guardar-documento': 'Guardar',
+  'borrar-documento': 'Borrar', edicion: 'Cambiar la edición', 'monedas-campana': 'Monedas de la campaña',
+  'datos-campana': 'Datos de la campaña', portada: 'Portada de la campaña', herramientas: 'Herramientas de la campaña',
+  automatismo: 'Reglas automáticas', calendario: 'Calendario',
+};
+
+/** «Mover Espada larga», «Lanzar Bola de fuego», «PV de Aldric»: lo que sale en el botón y en el registro. */
+export function nombreDeshacer(e: Estado, a: { tipo: TipoAccion; [campo: string]: unknown }): string {
+  const x = a;
+  const verbo = VERBOS[a.tipo] ?? 'El último cambio';
+  const texto = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+  const de = (id: unknown) => (typeof id === 'string'
+    ? e.personajes.find((p) => p.id === id)?.nombre.split(' ')[0] ?? (e.instancias ?? []).find((i) => i.id === id)?.nombre
+    : undefined);
+  const obj = (id: unknown) => (typeof id === 'string' ? e.objetos.find((o) => o.id === id)?.nombre : undefined);
+  const plan = (x.plan ?? {}) as Record<string, unknown>;
+  const cual = obj(x.objetoId) ?? obj(x.bolsaId) ?? texto((x.objeto as Objeto | undefined)?.nombre)
+    ?? texto((x.efecto as { nombre?: string } | undefined)?.nombre) ?? texto((x.habilidad as { nombre?: string } | undefined)?.nombre)
+    ?? texto(x.nombre) ?? texto(plan.nombre) ?? texto((x.documento as Documento | undefined)?.titulo)
+    ?? texto((x.datos as { nombre?: string } | undefined)?.nombre) ?? texto((x.nuevo as { nombre?: string } | undefined)?.nombre)
+    ?? de(x.personajeId) ?? de(x.actorId) ?? de(x.instanciaId) ?? de(plan.personajeId) ?? de(plan.lanzadorId);
+  return cual ? `${verbo} ${cual}` : verbo;
+}

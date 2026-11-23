@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-23',
+    titulo: 'Deshacer y rehacer',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Las flechas ↶ ↷ de la barra (en el cofre y en la Mesa), o Ctrl+Z y Ctrl+Y, deshacen y rehacen lo último que has hecho tú: mover un objeto, gastar un espacio, lanzar un conjuro, cambiar unos PV… Al pasar el ratón dicen qué van a deshacer.' },
+      { tipo: 'nuevo', texto: 'Solo se deshace si nadie lo ha tocado después: nunca se pisa lo que ha hecho otro jugador. Lo que alcanzó a otros (pasar el tiempo, dañar al personaje de otro o a una criatura) lo deshace el DM.' },
+      { tipo: 'nuevo', texto: 'Las tiradas no se deshacen: lo tirado queda en el registro, y deshacer deja también su nota para que la mesa lo vea.' },
+    ],
+  },
+  {
     id: '2026-11-22y',
     titulo: 'Diario de la party',
     cambios: [

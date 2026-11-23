@@ -49,6 +49,7 @@ import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumen
 import { avanzarReloj, fijarReloj } from './reloj';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { validarCalendario } from './calendario';
+import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
 import { usarReaccion } from './reacciones';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
@@ -188,7 +189,10 @@ export type CuerpoAccion =
   | { tipo: 'portada'; url?: string }
   | { tipo: 'herramientas'; seleccion: SeleccionHerramientas }
   | { tipo: 'automatismo'; cual: IdAutomatismo; si?: boolean; modo?: ModoAutomatismo }
-  | { tipo: 'calendario'; calendario: Calendario };
+  | { tipo: 'calendario'; calendario: Calendario }
+  // ── Deshacer y rehacer lo propio (deshacer.ts, A5.5) ──
+  // `cambios`: la huella de la acción que se deshace (al revés, si se rehace); `entrada`: su nota en el registro
+  | { tipo: 'deshacer'; cambios: CambioDeshacer[]; entrada: EntradaRegistro };
 
 export type TipoAccion = CuerpoAccion['tipo'];
 
@@ -355,6 +359,9 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       // Las criaturas tiran sus salvaciones con el DM; cada personaje, su jugador
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Solo el DM tira por las criaturas';
       return pj(a.actorId);
+    // Deshacer: poder cambiar a mano todo lo que se restaura (los demás personajes, las criaturas, el reloj: el DM)
+    case 'deshacer':
+      return motivoDeshacer(e, rol, a.cambios);
     case 'reiniciar-records':
       if (!a.de || a.de === QUIEN_DM) return esDm(rol) ? null : a.de ? 'Solo el DM limpia sus récords' : 'Solo el DM limpia los récords de toda la party';
       return pj(a.de);
@@ -682,6 +689,12 @@ function reducir(e: Estado, a: Accion): Estado {
       const m = validarCalendario(a.calendario);
       if (m) throw new ErrorAccion(m);
       return { ...e, party: { ...e.party, calendario: a.calendario } };
+    }
+    case 'deshacer': {
+      // Solo si nadie ha tocado después lo que se restaura: nunca se pisa lo de otro
+      const m = motivoCambiado(e, a.cambios);
+      if (m) throw new ErrorAccion(m);
+      return anotar(restaurar(e, a.cambios), a.entrada);
     }
   }
 }

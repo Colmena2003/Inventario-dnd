@@ -18,6 +18,7 @@ import { useArrastre } from './arrastre';
 import { BotonConfiguracion } from './Configuracion';
 import { useEditorPersonaje } from './EditorPersonaje';
 import { Reloj } from './Reloj';
+import { BotonesDeshacer } from './Deshacer';
 import { useFiltros } from './filtrosCtx';
 import { ICONOS, UI } from './iconos';
 import { JUEGO } from './iconosJuego';
@@ -118,6 +119,7 @@ export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onPart
             ))}
           </button>
         )}
+        <BotonesDeshacer />
         <ChipIdentidad onCambiar={onQuien} />
         <BotonSync onParty={onParty} />
         {/* El compendio lleva su propio buscador por nombre */}

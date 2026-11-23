@@ -474,7 +474,16 @@ A4.4 en parte (2026-11-22): `domain/calendario.ts` (`fechaDeDia`, `diaDeFecha`, 
 fecha; acción `calendario` (del DM; va en la fila `ajustes`, sin SQL nuevo). Harptos con sus 5 festivos y el Encuentro
 de Escudos en los años múltiplos de 4. El diálogo del reloj pone la fecha con día, mes y año. Falta: días de la semana,
 fases de la luna y recordatorios en fechas (avisar al llegar).
-Siguiente: A5.5 (deshacer las acciones propias).
+A5.5 hecho (2026-11-23): `domain/deshacer.ts`, `store/historial.ts`, `ui/Deshacer.tsx`. Cada acción de `DESHACIBLES` deja
+una huella (`huella`): las filas de `tablas.ts` que tocó y, de cada una, los campos cambiados antes y después (sin
+historiales ni récords). Deshacer es la acción `deshacer`, que restaura esos campos solo si siguen como los dejó
+(`motivoCambiado`: nunca pisa lo de otro) y con el permiso de cambiarlos a mano (`motivoDeshacer`: lo que alcanzó a
+otros personajes, a las criaturas, al reloj o a los ajustes, solo el DM; es lo mismo que mira `aplicar_accion` en
+tablas, así que **no hace falta SQL nuevo**). Rehacer = deshacer con la huella invertida. Historial por navegador,
+campaña y rol, en memoria (50 pasos). Flechas en la barra del cofre y de la Mesa, Ctrl+Z / Ctrl+Y, y nota en el
+registro (solo al DM si toca algo escondido). Las tiradas no se deshacen. Falta: guardarlo al recargar y, con el
+tablero, deshacer los movimientos de fichas (B2/B3).
+Siguiente: A1.3 en objetos y documentos, o A5.6 (pruebas con dos clientes).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
@@ -537,8 +546,8 @@ lo reutiliza el tablero.
 | A4.2 | **Biblioteca de recursos**: mapas, fichas, retratos, carpetas y etiquetas; importar varios a la vez; nombre por defecto = archivo; tamaño por DPI. Es el «dock» del futuro tablero. | [OBR gestor de recursos] | M |
 | A4.3 | **Tablas aleatorias** (botín, encuentros, nombres) con tirada al registro. 5etools trae tablas. | [R20] [FVTT RollTable] | S |
 | A4.4 | **Calendario y hora de campaña** unidos al reloj de A2.5, al hambre y a los descansos. | [FVTT Simple Calendar] | M |
-| A4.5 | **Botín en el suelo, cofres y tiendas** como «montones» que se abren con la rejilla de bolsas y se reparten. Encaja con el inventario, que es nuestro punto fuerte. | [FVTT Item Piles] [BG3] | M |
-| A4.6 | **Crafteo** (`pronto: true` en herramientas). No bloquea el tablero; terminarlo o quitarlo de la vista. | — | M |
+| A4.5 | **Botín en el suelo y cofres** como «montones» que se abren con la rejilla de bolsas y se reparten. Encaja con el inventario, que es nuestro punto fuerte. Las **tiendas** pasan a C5 (Listado C). | [FVTT Item Piles] [BG3] | M |
+| A4.6 | ~~Crafteo~~ → movido a **C4** (Listado C, después del tablero). | — | — |
 | A4.7 | **Exportar e importar** una campaña (JSON + imágenes) y copias de seguridad. Antes de partir el estado (A1.5) es imprescindible. | [FVTT] | S |
 
 ### A.5 Experiencia, rendimiento y calidad
@@ -549,7 +558,7 @@ lo reutiliza el tablero.
 | A5.2 | **Peso de la web**: compendio fuera del paquete principal (servidor o IndexedDB con versión), conjuros y clases por apartados, objetivo < 500 kB al abrir. | [N20] se fue del 3D por esto. | M |
 | A5.3 | **Tableta como mínimo para jugadores**: ver la ficha, tirar, mover su ficha. Eventos táctiles (pinza para zoom, arrastre con un dedo). Revisar `DECISIONES.md` §6. | [N20 Android] [OBR] | L |
 | A5.4 | **Atajos de teclado** comunes y una ventana que los enseñe (sin pisar los ya usados: +/−, Mayús, Ctrl+clic). | [R20 Hotkeys] | S |
-| A5.5 | **Deshacer/rehacer** de las acciones propias (base para el tablero). | [OBR `history`] | M |
+| A5.5 | ✅ **Deshacer/rehacer** de las acciones propias (base para el tablero). | [OBR `history`] | M |
 | A5.6 | **Pruebas con dos clientes** en local sin nube (memoria «pruebas sin nube»): un E2E que abra DM y jugador y compruebe sincronía, permisos y que lo secreto no llega. | Auditoría | M |
 | A5.7 | **Ajustes de automatización por campaña**: para cada automatismo, «automático / pedir confirmación / apagado». | [BG3] [FVTT midi-qol] | S |
 | A5.8 | Lenguaje visual del combate dentro de la estética: marcos de ficha de latón, barras de PV como cintas de cuero, iconos de condición ya hechos, números en Alegreya. Hacer la hoja de diseño (`diseno/`) antes de programar. | Memoria «estética de fantasía» | M |
@@ -695,7 +704,7 @@ Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (
 
 - **Botín en el suelo**: soltar un objeto del inventario en el mapa crea un montón; quien está al lado lo recoge
   (con las peticiones y la carga de siempre). Cofres y cadáveres con botín abren la rejilla de bolsa. [FVTT Item Piles] [BG3]
-- **Tiendas** de PNJ en el mapa con el tesoro de la party.
+- **Tiendas** de PNJ en el mapa con el tesoro de la party (se construyen en C5, Listado C).
 - Los **dados 3D** caen sobre el tablero y el **registro** resalta las fichas implicadas al pasar el ratón por una tarjeta.
 - Hambre, descansos y paso del tiempo desde el tablero con el reloj único.
 - **Récords** del combate en tablero (abatidos, daño, críticos).
@@ -723,6 +732,24 @@ Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (
 
 ---
 
+## 4 bis. LISTADO C — Después del tablero (decidido el 2026-11-23)
+
+Ideas de la usuaria que son útiles pero que esperan. Para cada una se miró si convenía antes o después del tablero
+por el funcionamiento de la web, no solo por prioridad. Conclusión: **todas después**, pero por motivos distintos.
+
+| # | Qué | ¿Antes o después? Por qué | Necesita | Tamaño |
+|---|---|---|---|---|
+| C1 | **Registro de PNJ**: nombre, retrato, región, facción, parentesco y relaciones entre ellos, notas. Dos registros como los dos bestiarios: lo que sabe el Máster (en la Mesa) y lo que sabe la party (en el cofre), y el Máster pasa lo que quiera. | Es el único que **no depende del tablero**: son datos, como el bestiario o el diario. Va el primero de este listado porque C2, C4 y C5 lo usan. Un PNJ con estadísticas enlaza a su criatura del bestiario (actor común, A2.1) para ponerlo en el mapa (B2). | A1.3 en documentos (quién ve cada PNJ) y el SQL 11 aplicado. | M |
+| C2 | **Tablero de detective** de la party: tarjetas (PNJ, lugares, pistas, documentos, imágenes) que se arrastran y se unen con hilos con etiqueta. | **Después, obligatorio.** Es un lienzo con zoom, arrastre y elementos que se mueven a la vez en varios navegadores: lo mismo que el tablero (B1, B7 y el canal efímero A1.6). Hacerlo antes sería construir un segundo lienzo y tirarlo. | B1, B7, C1, A1.3. | M |
+| C3 | **Mapas del mundo con notas de los jugadores**: mapas de región o ciudad, sin cuadrícula ni combate, donde los jugadores ponen pines y dibujan; cada nota, de quien la escribe. | **Después, obligatorio.** Es una escena del tablero en «modo exploración»: reutiliza el lienzo (B1), los pines y el dibujo (B7) y los mapas grandes (A1.10). Por separado duplicaría todo eso. | B1, B7, A1.10, A1.3. | S sobre el tablero |
+| C4 | **Crafteo** (era A4.6; sigue con `pronto: true`): recetas con ingredientes, prueba de herramientas, tiempo y coste, reglas por edición. | **Da igual técnicamente**: es del cofre y no toca el tablero. Va después solo por prioridad. Pasa por `automatizar-reglas` (recetas de 5etools/XGE y DMG 2024). Puede usar PNJ artesanos (C1). | Inventario (ya está). | M |
+| C5 | **Tiendas y trueque en directo** (absorbe las tiendas de A4.5): PNJ vendedores, cada uno con su lista de objetos y precios; y **regateo en tiempo real**: el jugador ofrece objetos a un PNJ, el Máster contesta con un precio, y cuando los dos aceptan se cierra el trato y **a la vez** se mueven los objetos y el oro (en los dos sentidos: vender y comprar). | **Después, y no por el tablero sino por los cimientos.** Un trato tiene que hacerse entero o no hacerse (nunca «se fue el objeto y no llegó el oro»), y ningún navegador debe poder trucarlo: eso es una **función del servidor** sobre las tablas, así que necesita la **fase 3 de A1.5** y **A1.3 en objetos**. La negociación en directo va por el canal efímero (A1.6, ya hecho). Un trato cerrado **no se deshace** con el deshacer propio (A5.5): lo deshace el Máster o los dos. Desde el tablero, clic en el PNJ vendedor abre su tienda (B8). | A1.5 fase 3, A1.3 en objetos, C1, A5.5. | L |
+
+Orden dentro del listado: **C1 → C5 → C4**, y **C2, C3** cuando exista el lienzo (B1 + B7). Si hiciera falta
+adelantar algo, C1 es lo único que puede ir antes del tablero sin rehacer nada.
+
+---
+
 ## 5. Orden recomendado
 
 1. **A1.1, A1.7, A1.8, A2.10, A2.11** (cosas S, de una tarde).
@@ -734,6 +761,7 @@ Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (
 5. **A2.7, A2.8, A2.9** (alcances, objetivos, reacciones) y **A4.1, A4.2** (diario y recursos).
 6. **A5.1, A5.2, A5.8** (esqueleto de mesa, peso, diseño) y las decisiones de A.6.
 7. Tablero: **B1 → B2 → B3 → B4 → B6.1** (mínimo jugable) → **B5** → **B6.2–7** → **B7, B8** → **B9** → **B10**.
+8. **Listado C** (§4 bis): C1 → C5 → C4, y C2 y C3 sobre el lienzo.
 
 ## 6. Lo que no hay que copiar
 
