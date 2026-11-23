@@ -3,15 +3,18 @@
 // reduce aquí y se queda como data-URL en el borrador: se sube al almacenamiento una sola vez, al guardar el personaje.
 
 import { useRef, useState, type CSSProperties } from 'react';
+import { Capa } from '../Capa';
+import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { LADO_IMAGEN, reducirImagen } from '../interaccion';
-import { Icono } from '../piezas';
+import { Esquinas, Icono } from '../piezas';
 
 export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onError }: {
   imagenUrl?: string; nombre: string; color: string; onCambiar: (dataUrl: string) => void; onQuitar: () => void; onError?: (texto: string) => void;
 }) {
   const fichero = useRef<HTMLInputElement>(null);
   const [encima, setEncima] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
   const poner = async (f?: File) => {
     if (!f) return;
     if (!f.type.startsWith('image/')) { onError?.('Eso no es una imagen'); return; }
@@ -32,10 +35,30 @@ export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onErr
       {imagenUrl && (
         <figcaption>
           <button type="button" className="pbtn" onClick={() => fichero.current?.click()}><Icono d={UI.camara} />Cambiar</button>
-          <button type="button" className="pbtn" onClick={onQuitar}><Icono d={UI.papelera} />Quitar</button>
+          <button type="button" className="pbtn" onClick={() => setConfirmar(true)}><Icono d={UI.papelera} />Quitar</button>
         </figcaption>
       )}
       <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void poner(f); }} />
+      {confirmar && <ConfirmarQuitar onCancelar={() => setConfirmar(false)} onQuitar={() => { setConfirmar(false); onQuitar(); }} />}
     </figure>
+  );
+}
+
+/** Antes de quitar la imagen, se pregunta: quitarla por error es fácil y no se puede recuperar. */
+function ConfirmarQuitar({ onCancelar, onQuitar }: { onCancelar: () => void; onQuitar: () => void }) {
+  useEscape(onCancelar);
+  return (
+    <Capa>
+      <div className="velo" onClick={onCancelar} />
+      <section role="alertdialog" aria-modal="true" aria-labelledby="rq-t" className="panel dialogo rq-dialogo">
+        <Esquinas />
+        <header><h2 id="rq-t">Quitar la imagen</h2></header>
+        <p>¿Estás seguro de que deseas eliminar la imagen de este personaje?</p>
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={onCancelar} autoFocus>Cancelar</button>
+          <button type="button" className="btn peligro" onClick={onQuitar}>Eliminar</button>
+        </div>
+      </section>
+    </Capa>
   );
 }
