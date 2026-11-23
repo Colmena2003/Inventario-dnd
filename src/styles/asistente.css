@@ -77,6 +77,9 @@
 .cw-retrato-vacio small { font: 14px var(--f-datos); color: var(--fx-apagado); }
 .cw-retrato figcaption { display: flex; gap: 8px; }
 .cw-retrato figcaption .pbtn { flex: 1; justify-content: center; }
+/* Confirmar «Quitar» (RetratoPj.tsx): es corta y siempre cabe en el lienzo, así que no se desplaza. Si se
+   desplazara, las esquinas de adorno, que sobresalen 3 px, cuentan como desbordamiento y sacan las dos barras. */
+.dialogo.rq-dialogo { overflow: visible; }
 .cw-lateral-nombre { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-left: 3px solid var(--rc); background: var(--fx-cuero); }
 .cw-lateral-nombre b { font: 600 22px var(--f-titulo); color: var(--fx-titulo); overflow-wrap: anywhere; }
 .cw-lateral-nombre span { font: 14px var(--f-datos); color: var(--fx-apagado); }
