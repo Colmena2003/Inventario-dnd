@@ -21,6 +21,8 @@ const GRUPOS_RASGO: { tipos: (TipoHabilidadPj | undefined)[]; titulo: (esp: stri
   { tipos: ['clase'], titulo: () => 'Rasgos de clase' },
   { tipos: ['subclase'], titulo: () => 'Rasgos de subclase' },
   { tipos: ['dote'], titulo: () => 'Dotes' },
+  // El «Rasgo personalizado» de una mejora (piezasCreador.tsx, DecisionMejora)
+  { tipos: ['homebrew', 'otro'], titulo: () => 'Rasgos personalizados' },
 ];
 
 function Seccion({ titulo, paso, ir, children, ancho }: { titulo: string; paso?: Paso; ir: (p: Paso) => void; children: ReactNode; ancho?: boolean }) {

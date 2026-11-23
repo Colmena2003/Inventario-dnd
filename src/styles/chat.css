@@ -158,6 +158,10 @@
 .hab-mini.peligro { color: #f2a19c; border-color: #5a2321; }
 .hab-mini:disabled { opacity: .4; cursor: default; }
 .hab-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 10px; border: 1px solid var(--oro); border-radius: 3px; background: var(--t-120f0b); }
+/* Los modificadores del editor de objetos (camposEditor.tsx) en una columna estrecha: la fila se parte en lugar de salirse */
+.hab-mods .campo.mods { display: flex; flex-direction: column; gap: 6px; }
+.hab-mods .fila-mod { flex-wrap: wrap; }
+.hab-mods .fila-mod select:first-child, .hab-mods .fila-mod select:nth-child(2) { width: auto !important; flex: 1 1 150px; min-width: 0; }
 .hab-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hab-campo > span { font: 600 11px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a99d86); }
 .hab-campo input, .hab-campo select, .hab-campo textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--texto); font: 14px var(--f-datos); }

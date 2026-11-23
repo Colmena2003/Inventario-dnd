@@ -6,6 +6,7 @@
 import { rasgoDeEntrada, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type RasgoClase, type SubclaseCompendio } from './compendio';
 import { conjurosAlDia, faltaConjuros, rasgosDeConjuros } from './conjurosOtorgados';
 import type { Edicion } from './ediciones';
+import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
 import { eleccionesTexto, expertoDe, motivoExperto, origenDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, textoSinOpciones } from './decisiones';
 import { ajustarUsosPorNivel } from './rasgosAuto';
@@ -79,6 +80,11 @@ export interface DecisionesNivel {
   pv?: number;
   subclaseId?: string;
   mejora?: EleccionDote;
+  /**
+   * En lugar de la mejora o la dote: un rasgo escrito a mano (las «cajas» que el DM hace para cada personaje). Con él,
+   * `mejora` no cuenta.
+   */
+  rasgoPropio?: HabilidadPj;
   /** Por el nombre de la elección («Fighting Style»), las opciones nuevas. */
   elecciones?: Record<string, OpcionElegida[]>;
   /** Ids del compendio de los trucos y conjuros nuevos. */
@@ -196,7 +202,8 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
     const dote = cat.dotes.find((x) => x.id === doteId);
     return dote ? faltaConjuros(dote, el, nivelPj, cat.conjuros) : [];
   };
-  if (g.mejora) { const m = motivoDote(cat, d.mejora); if (m) falta.push(m); else falta.push(...conjurosDeDote(d.mejora?.doteId, d.mejora)); }
+  if (g.mejora && d.rasgoPropio) { const m = validarHabilidad(d.rasgoPropio); if (m) falta.push(`Rasgo personalizado: ${m.charAt(0).toLowerCase()}${m.slice(1)}`); }
+  else if (g.mejora) { const m = motivoDote(cat, d.mejora); if (m) falta.push(m); else falta.push(...conjurosDeDote(d.mejora?.doteId, d.mejora)); }
   if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto); if (m) falta.push(m); }
   const yaTiene = new Set((p?.habilidades ?? []).map((h) => h.nombre));
   for (const { eleccion, nuevas } of g.elecciones) {
@@ -265,7 +272,8 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
     const rasgo = rasgoDeEntrada(dote, ids(), el);
     return [rasgo, ...rasgosDeConjuros(dote, el, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos])];
   };
-  if (g.mejora) nuevos.push(...conDote(cat.dotes.find((x) => x.id === d.mejora!.doteId)!, d.mejora));
+  if (g.mejora && d.rasgoPropio) nuevos.push(rasgoPersonalizado(d.rasgoPropio, ids()));
+  else if (g.mejora) nuevos.push(...conDote(cat.dotes.find((x) => x.id === d.mejora!.doteId)!, d.mejora));
   for (const { eleccion, deSubclase } of g.elecciones) {
     for (const o of d.elecciones?.[eleccion.nombre] ?? []) {
       // Una elección de texto (espíritu totémico…): a la ficha va solo la opción elegida, con el rasgo que la origina

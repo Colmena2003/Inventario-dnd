@@ -85,6 +85,17 @@ export function validarHabilidad(h: HabilidadPj): string | null {
   return validarEfectos(h.efectosAtaque);
 }
 
+/**
+ * Un rasgo escrito a mano en lugar de la mejora o la dote de un nivel (las «cajas» del DM), listo para la ficha: como
+ * los del editor, sin nada de conjuro ni de compendio. Sus modificadores cuentan en la hoja como los de una dote.
+ */
+export function rasgoPersonalizado(h: HabilidadPj, id: string): HabilidadPj {
+  const r = limpiar({ ...h, id, tipo: h.tipo && h.tipo !== 'conjuro' ? h.tipo : 'homebrew' });
+  delete r.conjuro; delete r.preparado; delete r.compendioId; delete r.origen; delete r.iconoUrl;
+  if (!r.modificadores?.length) delete r.modificadores;
+  return r;
+}
+
 function limpiar(h: HabilidadPj): HabilidadPj {
   const r: HabilidadPj = { ...h, nombre: h.nombre.trim() };
   for (const k of ['coste', 'descripcion', 'recarga'] as const) {

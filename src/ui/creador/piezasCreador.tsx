@@ -1,7 +1,7 @@
 // Piezas comunes del creador de personajes y de la subida de nivel: una lista del compendio con buscador y su texto,
 // el reparto de puntos de característica, las habilidades a elegir y lo que se decide en un nivel de clase.
 
-import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
 import { ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
 import type { Eleccion, EleccionCaracteristica, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
@@ -10,6 +10,7 @@ import { conjuroPorNombre, tablasDeConjuros, type TablaConjuros } from '../../do
 import { describirMod } from '../../domain/describir';
 import { edicionDe } from '../../domain/ediciones';
 import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, pactoQueFalta, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
+import { validarHabilidad } from '../../domain/habilidades';
 import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
 import type { Caracteristica, Habilidad, Personaje } from '../../domain/tipos';
 import { nivelTotal } from '../../domain/reglas';
@@ -17,6 +18,7 @@ import { useCofre } from '../../store/cofre';
 import { ValorPo } from '../Dinero';
 import { VentanaOpciones } from '../CompendioClases';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
+import { CamposHabilidad } from '../Habilidades';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 
@@ -412,14 +414,40 @@ export function FichaEntrada({ x, hijos }: { x: EntradaRaza | EntradaTrasfondo |
   );
 }
 
-/** La mejora de un nivel (4, 8, 12…): dos cartas grandes, aumentar características o coger una dote. */
-function DecisionMejora({ cat, d, mejora, dote, onCambio, nivelPj }: { cat: Catalogo; d: DecisionesNivel; mejora: ItemLista[]; dote?: EntradaDote; onCambio: (d: DecisionesNivel) => void; nivelPj: number }) {
+/**
+ * La mejora de un nivel (4, 8, 12…): dos cartas grandes, aumentar características o coger una dote. Debajo, una barra
+ * discreta para el «Rasgo personalizado» (las «cajas» que el DM hace para cada personaje): al pulsarla ocupa el sitio de
+ * las cartas con el mismo formulario que los rasgos de la ficha, y con nombre ya vale como la elección de este nivel.
+ */
+function DecisionMejora({ cat, d, mejora, dote, onCambio, nivelPj, antes }: { cat: Catalogo; d: DecisionesNivel; mejora: ItemLista[]; dote?: EntradaDote; onCambio: (d: DecisionesNivel) => void; nivelPj: number; antes?: Personaje }) {
   const idAsi = ID_MEJORA[cat.edicion];
   const asi = cat.dotes.find((x) => x.id === idAsi);
   const modo: 'asi' | 'dote' | null = !d.mejora ? null : d.mejora.doteId === idAsi ? 'asi' : 'dote';
   const [quiere, setQuiere] = useState<'asi' | 'dote' | null>(modo);
   const actual = quiere ?? modo;
-  const ok = !motivoDote(cat, d.mejora);
+  const propio = d.rasgoPropio;
+  const motivoPropio = propio ? validarHabilidad(propio) : null;
+  const ok = propio ? !motivoPropio : !motivoDote(cat, d.mejora);
+  const nombre = useRef<HTMLInputElement>(null);
+  const abierto = !!propio;
+  useEffect(() => { if (abierto) nombre.current?.focus(); }, [abierto]);
+  if (propio) {
+    return (
+      <Bloque titulo="Mejora de característica o dote" ok={ok} nota="En lugar de la mejora o la dote, un rasgo hecho para tu personaje. Lo que pongas va a tus rasgos y sus modificadores cuentan en la ficha.">
+        <div className="cw-propio">
+          <header>
+            <span className="cw-propio-ic" aria-hidden="true"><Icono d={UI.lapiz} size={18} /></span>
+            <b>Rasgo personalizado</b>
+            <button type="button" className="hab-mini" onClick={() => onCambio({ ...d, rasgoPropio: undefined })}>← Volver a mejora o dote</button>
+          </header>
+          <div className="hab-editor">
+            <CamposHabilidad p={antes} b={propio} nombreRef={nombre} sinConjuro cambiar={(c) => onCambio({ ...d, rasgoPropio: { ...propio, ...c } })} />
+          </div>
+          {motivoPropio && <p className="cw-propio-falta" role="status">{motivoPropio}</p>}
+        </div>
+      </Bloque>
+    );
+  }
   return (
     <Bloque titulo="Mejora de característica o dote" ok={ok} nota="Cada cuatro niveles eliges: subir tus características o aprender una dote.">
       <div className="cw-mejora">
@@ -434,6 +462,9 @@ function DecisionMejora({ cat, d, mejora, dote, onCambio, nivelPj }: { cat: Cata
           <small>Cambia el aumento por una capacidad nueva. Lee su efecto antes de elegir.</small>
         </button>
       </div>
+      <button type="button" className="cw-mejora-otro" onClick={() => onCambio({ ...d, rasgoPropio: { id: '', nombre: '', tipo: 'homebrew', mecanica: 'texto' } })}>
+        <Icono d={UI.lapiz} size={13} /><b>Rasgo personalizado</b><span>una «caja» o un rasgo casero en su lugar</span>
+      </button>
       {actual === 'asi' && asi && <EleccionDeEntrada x={asi} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: asi.id } })} />}
       {actual === 'dote' && (
         <>
@@ -525,7 +556,7 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
         </Bloque>
       )}
       {g.experto && <BloqueExperto g={g} antes={antes} d={d} onCambio={onCambio} />}
-      {g.mejora && <DecisionMejora cat={cat} d={d} mejora={mejora} dote={dote} onCambio={onCambio} nivelPj={nivelPj} />}
+      {g.mejora && <DecisionMejora cat={cat} d={d} mejora={mejora} dote={dote} onCambio={onCambio} nivelPj={nivelPj} antes={antes} />}
       {g.elecciones.map(({ eleccion, nuevas }) => {
         const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
         const poner = (v: OpcionElegida[]) => onCambio({ ...d, elecciones: { ...d.elecciones, [eleccion.nombre]: v } });

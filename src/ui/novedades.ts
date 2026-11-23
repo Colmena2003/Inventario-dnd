@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-23e',
+    titulo: 'Rasgo personalizado en lugar de mejora o dote',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En los niveles en que se elige «Aumento de características» o «Una dote» (al crear el personaje o al subir de nivel) hay una tercera opción, «Rasgo personalizado», en una barra fina debajo: para las cajas que el DM prepara a cada personaje o cualquier rasgo casero.' },
+      { tipo: 'nuevo', texto: 'Al pulsarla ocupa el sitio de las dos cartas con el mismo formulario de los rasgos de la ficha: nombre, tipo (Homebrew, Dote…), texto, usos y descanso, tiradas, efectos y modificadores. Con el nombre puesto ya cuenta como la elección del nivel, y va a tus rasgos con sus modificadores sumados en la ficha.' },
+      { tipo: 'nuevo', texto: '«← Volver a mejora o dote» deshace la elección si la pulsaste sin querer.' },
+      { tipo: 'nuevo', texto: 'El editor de rasgos de la ficha también deja ya poner modificadores (+1 CA, +2 FUE, una resistencia…), que cambian la ficha mientras tengas el rasgo.' },
+    ],
+  },
+  {
     id: '2026-11-23d',
     titulo: 'Iconos de conjuros sin recuadro negro',
     cambios: [

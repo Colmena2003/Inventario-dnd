@@ -201,6 +201,17 @@
 .cw-mejora-ic { font: 700 38px/1 var(--fx-cifras); color: var(--fx-oro); }
 .cw-mejora-carta b { font: 600 18px var(--f-titulo); color: var(--fx-titulo); }
 .cw-mejora-carta small { font: 14px/1.4 var(--f-datos); color: var(--fx-apagado); }
+/* «Rasgo personalizado»: una barra fina bajo las dos cartas que, elegida, ocupa su sitio con el editor de rasgos */
+.cw-mejora-otro { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 5px 12px; cursor: pointer; text-align: left; border: 1px dashed var(--fx-borde); background: transparent; color: var(--fx-apagado); font: 13px var(--f-datos); transition: border-color .15s, color .15s; }
+.cw-mejora-otro:hover, .cw-mejora-otro:focus-visible { border-color: var(--fx-oro-tenue); color: var(--fx-marfil); }
+.cw-mejora-otro b { font-weight: 600; color: var(--fx-marfil); }
+.cw-mejora-otro span { opacity: .8; }
+.cw-propio { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--fx-oro); background: linear-gradient(180deg, rgb(from var(--fx-a400) r g b / .14), var(--fx-cuero)); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px); }
+.cw-propio > header { display: flex; align-items: center; gap: 10px; }
+.cw-propio > header b { flex: 1; font: 600 18px var(--f-titulo); color: var(--fx-titulo); }
+.cw-propio-ic { display: grid; place-items: center; color: var(--fx-oro); }
+.cw-propio .hab-editor { border: none; padding: 0; background: transparent; }
+.cw-propio-falta { margin: 0; font: italic 13px var(--f-datos); color: var(--fx-apagado); }
 
 /* Características */
 .cw-metodos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }

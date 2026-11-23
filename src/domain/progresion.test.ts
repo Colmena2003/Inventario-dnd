@@ -76,6 +76,30 @@ describe('progresión por niveles', () => {
     // Los PV actuales suben lo mismo que el máximo
     expect(q.pvActual).toBe(p.pvActual + 6 + 2 + 4);
   });
+
+  it('en lugar de la mejora o la dote, un rasgo personalizado (las cajas del DM) que va a la ficha con sus modificadores', () => {
+    const g = clase('clase:fighter');
+    let p = aplicarNivel(nadie(), c14, g, 1, { elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }, ids);
+    p = aplicarNivel(p, c14, g, 2, {}, ids);
+    p = aplicarNivel(p, c14, g, 3, { subclaseId: g.subclases!.find((s) => /champion/.test(s.id))!.id }, ids);
+    const caja = { id: '', nombre: ' Caja de Blancanieves ', tipo: 'conjuro' as const, mecanica: 'texto' as const, descripcion: 'Manzana envenenada', usosMax: 1, recarga: 'Descanso largo', modificadores: [{ objetivo: 'ca' as const, valor: 1 }], compendioId: 'x', conjuro: { nivel: 1 } };
+    const g4 = gananciaDeNivel(g, 4, p);
+    // Sin nombre no vale; con él, cuenta como la elección de ese nivel aunque no haya mejora
+    expect(faltaEnNivel(c14, g4, { rasgoPropio: { ...caja, nombre: '' } }, p)).toEqual(['Rasgo personalizado: ponle un nombre']);
+    expect(faltaEnNivel(c14, g4, { rasgoPropio: caja }, p)).toEqual([]);
+    const e = { ...e0, personajes: [p] };
+    const ca = hoja(e, p).ca.total;
+    const r = subirNivel(e, p.id, c14, g.id, { rasgoPropio: caja, mejora: { doteId: 'dote:alert' } }, ids);
+    const q = r.personajes[0];
+    const h = q.habilidades!.find((x) => x.nombre === 'Caja de Blancanieves')!;
+    expect(h).toMatchObject({ tipo: 'homebrew', descripcion: 'Manzana envenenada', usos: 1, usosMax: 1, recarga: 'Descanso largo' });
+    expect(h.id).not.toBe('');
+    expect(h.conjuro).toBeUndefined();
+    expect(h.compendioId).toBeUndefined();
+    // La dote que quedó en `mejora` no se añade
+    expect(q.habilidades!.filter((x) => x.tipo === 'dote')).toHaveLength(0);
+    expect(hoja(r, q).ca.total).toBe(ca + 1);
+  });
 });
 
 const estandar = (): Borrador => ({ ...borradorVacio(e0), metodo: 'estandar', base: baseDeMetodo('estandar'), equipoListo: true });

@@ -1,7 +1,7 @@
 // Lo común de los rasgos y habilidades de un personaje: el color de cada origen, tirarlos, usarlos y su editor. Las
 // listas están en FichaRasgos.tsx (la ficha) y ListaRasgos.tsx (el registro), con las piezas de RasgoPiezas.tsx.
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { formulaLanzada, type OpcionLanzamiento } from '../domain/conjuros';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import {
@@ -20,6 +20,7 @@ import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
 import { ICONOS, UI } from './iconos';
 import { EditorConjuro } from './EditorConjuroDiferido';
+import { EditorModificadores } from './camposEditor';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import { Icono } from './piezas';
 
@@ -116,15 +117,15 @@ export type AccionesRasgo = ReturnType<typeof useAccionesRasgo>;
 
 const RECARGAS = ['', 'Descanso corto', 'Descanso largo'];
 
-export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: HabilidadPj; onHecho: (id?: string) => void; vecinos?: { arriba?: string; abajo?: string } }) {
-  const { estado, guardarHabilidad, borrarHabilidad, colocarHabilidad } = useCofre();
-  const [b, setB] = useState<HabilidadPj>(() => (h ? { ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) } : { id: '', nombre: '', tipo: 'clase', mecanica: 'texto' }));
-  const [error, setError] = useState<string | null>(null);
-  const [borrar, setBorrar] = useState(false);
-  const nombre = useRef<HTMLInputElement>(null);
-  useEffect(() => { nombre.current?.focus(); }, []);
-  const cambiar = (c: Partial<HabilidadPj>) => { setError(null); setB((x) => ({ ...x, ...c })); };
+/**
+ * Los campos de un rasgo (nombre, tipo, uso, texto, tiradas, efectos, modificadores y usos), sin guardar nada: los usan
+ * el editor de la ficha y el «Rasgo personalizado» de una subida de nivel (piezasCreador.tsx). Van en una rejilla de dos
+ * columnas (`.hab-editor`). Con `sinConjuro`, el tipo «Conjuro» no se ofrece (tiene su propio creador).
+ */
+export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro }: { p?: Personaje; b: HabilidadPj; cambiar: (c: Partial<HabilidadPj>) => void; nombreRef?: Ref<HTMLInputElement>; sinConjuro?: boolean }) {
+  const { estado } = useCofre();
   const bonos = bonosDe(estado, p);
+  const quien = p ? primerNombre(p.nombre) : 'El personaje';
   const mecanica = b.mecanica ?? 'texto';
   const tiradas = b.tiradas ?? [];
   const fijarTirada = (i: number, c: Partial<TiradaHab>) => cambiar({ tiradas: tiradas.map((t, j) => (j === i ? { ...t, ...c } : t)) });
@@ -135,35 +136,17 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
     else if (m === 'salvacion') cambiar({ mecanica: m, salvacion: b.salvacion ?? { car: 'des', cdConjuros: bonos.cd != null, cd: bonos.cd ?? 13 } });
     else cambiar({ mecanica: m });
   };
-
-  const guardar = () => {
-    const limpia: HabilidadPj = { ...b, tiradas: mecanica === 'texto' ? undefined : tiradas };
-    delete limpia.conjuro;
-    delete limpia.preparado;
-    const motivo = validarHabilidad(limpia);
-    if (motivo) { setError(motivo); return; }
-    // Uno nuevo lleva su id desde aquí para poder desplegarlo al crearlo
-    const id = b.id || `h-${crypto.randomUUID().slice(0, 8)}`;
-    const m = guardarHabilidad(p.id, { ...limpia, id });
-    if (m) { setError(m); return; }
-    onHecho(id);
-  };
   const campo = (label: string, hijo: ReactNode, ancho = 1) => (
     <label className="hab-campo" style={{ gridColumn: `span ${ancho}` }}><span>{label}</span>{hijo}</label>
   );
 
-  // Un conjuro tiene su propio creador: elegir ese tipo lo abre con lo ya escrito
-  if (b.tipo === 'conjuro') {
-    return <EditorConjuro p={p} h={b.id ? b : { ...b, conjuro: b.conjuro ?? { nivel: 1 } }} onHecho={onHecho} />;
-  }
-
   return (
-    <form className="hab-editor" onSubmit={(e) => { e.preventDefault(); guardar(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onHecho(); } }}>
-      {campo('Nombre', <input ref={nombre} value={b.nombre} maxLength={80} placeholder="Visión en la oscuridad, Bola de fuego…" onChange={(e) => cambiar({ nombre: e.target.value })} />, 2)}
+    <>
+      {campo('Nombre', <input ref={nombreRef} value={b.nombre} maxLength={80} placeholder="Visión en la oscuridad, Bola de fuego…" onChange={(e) => cambiar({ nombre: e.target.value })} />, 2)}
       <div className="hab-campo" style={{ gridColumn: 'span 2' }}>
         <span>Tipo</span>
         <div className="hab-chips">
-          {TIPOS_HABILIDAD.map((t) => (
+          {TIPOS_HABILIDAD.filter((t) => !sinConjuro || t.id !== 'conjuro').map((t) => (
             <button key={t.id} type="button" className={`chip ${b.tipo === t.id ? 'on' : ''}`} style={{ '--t': ESTILO_TIPO[t.id].c } as CSSProperties} aria-pressed={b.tipo === t.id} onClick={() => cambiar({ tipo: t.id })}>
               <Icono d={ESTILO_TIPO[t.id].d} size={12} />{t.texto}
             </button>
@@ -200,7 +183,7 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
             <span>CD</span>
             <div className="hab-cd">
               <input type="number" min={1} max={40} disabled={!!b.salvacion?.cdConjuros} value={b.salvacion?.cdConjuros ? bonos.cd ?? '' : b.salvacion?.cd ?? ''} onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, cd: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) } })} />
-              <label className="hab-check" title={bonos.cd == null ? `${primerNombre(p.nombre)} no lanza conjuros` : undefined}>
+              <label className="hab-check" title={bonos.cd == null ? `${quien} no lanza conjuros` : undefined}>
                 <input type="checkbox" checked={!!b.salvacion?.cdConjuros} disabled={bonos.cd == null} onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, cdConjuros: e.target.checked || undefined } })} />
                 Mi CD de conjuros{bonos.cd != null ? ` (${bonos.cd})` : ''}
               </label>
@@ -225,7 +208,7 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
                 onChange={(e) => fijarTirada(i, { formula: e.target.value })}
               />
               {t.tipo === 'ataque' ? (
-                <label className="hab-check" title={bonos.ataque == null ? `${primerNombre(p.nombre)} no lanza conjuros` : undefined}>
+                <label className="hab-check" title={bonos.ataque == null ? `${quien} no lanza conjuros` : undefined}>
                   <input type="checkbox" checked={!!t.bonoConjuros} disabled={bonos.ataque == null} onChange={(e) => fijarTirada(i, { bonoConjuros: e.target.checked || undefined })} />
                   + ataque de conjuros{bonos.ataque != null ? ` (${bonos.ataque >= 0 ? '+' : ''}${bonos.ataque})` : ''}
                 </label>
@@ -270,12 +253,50 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
         />
       </div>
 
+      <div className="hab-bloque hab-mods" style={{ gridColumn: 'span 2' }}>
+        <EditorModificadores lista={b.modificadores ?? []} onLista={(modificadores) => cambiar({ modificadores })} ayuda="Lo que cambia en la ficha mientras lo tenga: +1 CA, +2 FUE, +10 pies de velocidad, una resistencia… Sin ninguno, es solo texto." />
+      </div>
       {campo('Usos (opcional)', <input type="number" min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />)}
       {campo('Vuelven con', (
         <select value={b.recarga ?? ''} disabled={b.usosMax == null} onChange={(e) => cambiar({ recarga: e.target.value || undefined })}>
           {RECARGAS.map((r) => <option key={r} value={r}>{r || 'No vuelven solos'}</option>)}
         </select>
       ))}
+    </>
+  );
+}
+
+export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: HabilidadPj; onHecho: (id?: string) => void; vecinos?: { arriba?: string; abajo?: string } }) {
+  const { guardarHabilidad, borrarHabilidad, colocarHabilidad } = useCofre();
+  const [b, setB] = useState<HabilidadPj>(() => (h ? { ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) } : { id: '', nombre: '', tipo: 'clase', mecanica: 'texto' }));
+  const [error, setError] = useState<string | null>(null);
+  const [borrar, setBorrar] = useState(false);
+  const nombre = useRef<HTMLInputElement>(null);
+  useEffect(() => { nombre.current?.focus(); }, []);
+  const cambiar = (c: Partial<HabilidadPj>) => { setError(null); setB((x) => ({ ...x, ...c })); };
+
+  const guardar = () => {
+    const limpia: HabilidadPj = { ...b, tiradas: (b.mecanica ?? 'texto') === 'texto' ? undefined : b.tiradas ?? [] };
+    delete limpia.conjuro;
+    delete limpia.preparado;
+    if (!limpia.modificadores?.length) delete limpia.modificadores;
+    const motivo = validarHabilidad(limpia);
+    if (motivo) { setError(motivo); return; }
+    // Uno nuevo lleva su id desde aquí para poder desplegarlo al crearlo
+    const id = b.id || `h-${crypto.randomUUID().slice(0, 8)}`;
+    const m = guardarHabilidad(p.id, { ...limpia, id });
+    if (m) { setError(m); return; }
+    onHecho(id);
+  };
+
+  // Un conjuro tiene su propio creador: elegir ese tipo lo abre con lo ya escrito
+  if (b.tipo === 'conjuro') {
+    return <EditorConjuro p={p} h={b.id ? b : { ...b, conjuro: b.conjuro ?? { nivel: 1 } }} onHecho={onHecho} />;
+  }
+
+  return (
+    <form className="hab-editor" onSubmit={(e) => { e.preventDefault(); guardar(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onHecho(); } }}>
+      <CamposHabilidad p={p} b={b} cambiar={cambiar} nombreRef={nombre} />
       {error && <p className="ed-error" role="alert" style={{ gridColumn: 'span 2' }}>{error}</p>}
       <div className="hab-acciones">
         {h && (borrar ? (
