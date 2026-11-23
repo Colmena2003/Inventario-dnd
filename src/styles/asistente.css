@@ -613,6 +613,26 @@ button.cw-obj { cursor: pointer; }
 .cw-sel-nombre:hover { color: var(--fx-oro-claro); }
 @media (max-width: 1100px) { .cw-conj2-cuerpo { grid-template-columns: 120px minmax(0, 1fr); } .cw-conj2-lado { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .cw-conj2-lado > * { flex: 1 1 260px; } }
 
+/* «Elegir conjuros» desde la ficha (ElegirConjurosFicha.tsx): el mismo compendio, con lo que ya tiene marcado y un pie para aplicar */
+.ecf > .cw-conj2 { flex: 1; min-height: 0; }
+.ecf-quien { font: 17px var(--f-texto); color: var(--fx-apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ecf-todos { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px dashed var(--fx-borde-fuerte); color: var(--fx-apagado); font: 600 14px var(--f-datos); cursor: pointer; }
+.ecf-todos.on { border-style: solid; border-color: var(--subclase); color: var(--subclase); }
+.ecf-todos input { accent-color: var(--fx-oro); }
+.cw-c2.ecf-tiene { box-shadow: none; border-color: var(--fx-oro-tenue); background: rgb(from var(--fx-a400) r g b / .08); }
+.cw-c2.ecf-tiene .cw-c2-accion { color: var(--fx-oro-claro); }
+.cw-c2.ecf-nuevo { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+.cw-c2.ecf-nuevo .cw-c2-accion { color: var(--ok); }
+.cw-c2.ecf-quitar { border-color: var(--atn); box-shadow: 0 0 0 1px var(--atn) inset; background: rgb(217 96 76 / .07); opacity: .8; }
+.cw-c2.ecf-quitar .cw-c2-accion { color: var(--atn); }
+.ecf .cw-pips i.gastado { border-color: var(--fx-borde-fuerte); }
+.ecf .cw-conj2-espacios li b small { font: 13px var(--f-datos); color: var(--fx-apagado); }
+.ecf-pasado { color: var(--atn); }
+.ecf .cw-conj2-grupo li small { font: 12px var(--f-datos); color: var(--ok); }
+.ecf-fuera h5 { color: var(--atn); }
+.ecf-pie { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--fx-borde); }
+.ecf-pie > span { flex: 1; font: 15px var(--f-texto); color: var(--fx-apagado); }
+
 /* Paquetes de equipo plegables, como carpetas */
 .cw-opcion-items.oculto { display: none; }
 .cw-paquete { border-top: 1px solid var(--fx-borde); }

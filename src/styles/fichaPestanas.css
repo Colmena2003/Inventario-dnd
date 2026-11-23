@@ -74,6 +74,9 @@
 .cj-libro h4 small { padding: 0 5px; border: 1px solid var(--fx-borde-fuerte); font: 700 12px var(--fx-cifras); color: var(--fx-oro); }
 .cj-libro > header > span { flex: 1; min-width: 0; font: italic 14px var(--fx-letra); color: var(--texto-3); }
 .cj-libro > header > div { flex: none; display: flex; gap: 6px; }
+/* El selector filtrado del creador: el botón principal del libro, en oro */
+.cj-libro .hab-mini.cj-elegir { border-color: var(--fx-oro); background: linear-gradient(180deg, rgb(from var(--fx-a400) r g b / .32), rgb(from var(--fx-a400) r g b / .12)); color: var(--t-f1dfb0); font-weight: 600; }
+.cj-libro .hab-mini.cj-elegir:hover { background: rgb(from var(--fx-a400) r g b / .4); }
 .cj-filas { flex: 1 0 auto; display: flex; flex-direction: column; border: 1px solid var(--fx-borde-fuerte); background: linear-gradient(180deg, var(--fx-cuero-alto), var(--fx-foso)); overflow: hidden; }
 .cj-fila { flex: 1 0 auto; display: grid; grid-template-columns: 52px minmax(0, 1fr) 82px; align-items: center; min-height: 72px; max-height: 150px; padding: 7px 0; border-top: 1px solid var(--fx-borde); }
 .cj-fila:first-child { border-top: 0; }

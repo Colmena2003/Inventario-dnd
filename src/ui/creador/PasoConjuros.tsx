@@ -18,26 +18,27 @@ import { useCofre } from '../../store/cofre';
 import type { PropsPaso } from './piezasCreador';
 import { Rasgo, partirRasgos } from './piezasCreador';
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
-const nivelTexto = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
-const tiempo = (x: EntradaConjuro) => x.coste.split(' · ')[0] || '—';
+export const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+export const nivelTexto = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
+export const tiempo = (x: EntradaConjuro) => x.coste.split(' · ')[0] || '—';
 const resumen = (t: string, n = 150) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };
-const MODOS: Record<string, string> = {
+export const MODOS: Record<string, string> = {
   preparados: 'Conjuros preparados: salen ya preparados en la ficha y se pueden cambiar tras un descanso.',
   conocidos: 'Conjuros conocidos: siempre los tiene listos; solo se cambian al subir de nivel.',
   libro: 'Libro de conjuros: los que escribe; cada día prepara algunos de ellos.',
   lista: 'Prepara cada día de toda la lista de su clase: añade los que quieras tener a mano.',
 };
 
-function componentes(x: EntradaConjuro) {
+export function componentes(x: EntradaConjuro) {
   const c = x.conjuro.componentes;
   return c ? [c.v && 'V', c.s && 'S', c.m && 'M'].filter(Boolean).join(', ') || '—' : '—';
 }
 
-function Tarjeta({ x, on, bloqueo, abierta, onAbrir, onAlternar }: { x: EntradaConjuro; on: boolean; bloqueo: string | null; abierta: boolean; onAbrir: () => void; onAlternar: () => void }) {
+/** La tarjeta de un conjuro del compendio; `accion` y `clase` cambian su botón y su aspecto (la ficha marca lo que ya tiene). */
+export function Tarjeta({ x, on, bloqueo, abierta, onAbrir, onAlternar, accion, clase }: { x: EntradaConjuro; on: boolean; bloqueo: string | null; abierta: boolean; onAbrir: () => void; onAlternar: () => void; accion?: string; clase?: string }) {
   const tirada = x.tiradas?.[0];
   return (
-    <article className={`cw-c2 ${on ? 'on' : ''} ${abierta ? 'abierta' : ''} ${bloqueo && !on ? 'cerrada' : ''}`}>
+    <article className={`cw-c2 ${on ? 'on' : ''} ${abierta ? 'abierta' : ''} ${bloqueo && !on ? 'cerrada' : ''} ${clase ?? ''}`}>
       <button type="button" className="cw-c2-abrir" onClick={onAbrir} aria-label={`Ver ${x.nombre}`}>
         <header>
           {x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>}
@@ -58,7 +59,7 @@ function Tarjeta({ x, on, bloqueo, abierta, onAbrir, onAlternar }: { x: EntradaC
         </footer>
       </button>
       <button type="button" className={`cw-c2-accion ${on ? 'quitar' : ''}`} disabled={!on && !!bloqueo} title={bloqueo && !on ? bloqueo : undefined} onClick={onAlternar}>
-        {on ? '✓ Elegido · Quitar' : '+ Elegir'}
+        {accion ?? (on ? '✓ Elegido · Quitar' : '+ Elegir')}
       </button>
     </article>
   );

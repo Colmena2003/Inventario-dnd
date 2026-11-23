@@ -44,7 +44,7 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   'cantidad', 'ordenar', 'usar-objeto', 'comer', 'saciedad', 'recuperar-ficha', 'olvidar-ficha', 'imagen-ficha', 'monedas',
   // Ficha
   'cambiar-ficha', 'eliminar-personaje', 'imagen-personaje', 'condiciones', 'agotamiento', 'estilo-dados', 'guardar-habilidad',
-  'borrar-habilidad', 'colocar-habilidad', 'usar-habilidad', 'gastar-conjuro', 'preparar-conjuro', 'espacio', 'dado-golpe',
+  'borrar-habilidad', 'colocar-habilidad', 'usar-habilidad', 'gastar-conjuro', 'preparar-conjuro', 'aprender-conjuros', 'espacio', 'dado-golpe',
   // Vida, efectos y tiempo
   'cambiar-pv', 'pv-temporales', 'aplicar-efecto', 'editar-efecto', 'quitar-efecto', 'terminar-concentracion', 'pasar-tiempo',
   'fijar-reloj', 'descansar', 'usar-rasgo', 'lanzar-hechizo', 'usar-reaccion', 'marcar-muerte', 'gastar', 'moverse', 'repartir-px',
@@ -246,7 +246,7 @@ const VERBOS: Partial<Record<TipoAccion, string>> = {
   'olvidar-ficha': 'Olvidar', 'imagen-ficha': 'Imagen de', monedas: 'Mover monedas', 'cambiar-ficha': 'Cambios en la ficha de',
   'eliminar-personaje': 'Eliminar a', 'imagen-personaje': 'Retrato de', condiciones: 'Condiciones de', agotamiento: 'Agotamiento de',
   'estilo-dados': 'Dados de', 'guardar-habilidad': 'Guardar', 'borrar-habilidad': 'Borrar un rasgo de', 'colocar-habilidad': 'Mover un rasgo de',
-  'usar-habilidad': 'Usos de un rasgo de', 'gastar-conjuro': 'Lanzar un conjuro de', 'preparar-conjuro': 'Preparar un conjuro de',
+  'usar-habilidad': 'Usos de un rasgo de', 'gastar-conjuro': 'Lanzar un conjuro de', 'preparar-conjuro': 'Preparar un conjuro de', 'aprender-conjuros': 'Elegir conjuros de',
   espacio: 'Espacio de conjuro de', 'dado-golpe': 'Dado de golpe de', 'cambiar-pv': 'PV de', 'pv-temporales': 'PV temporales de',
   'aplicar-efecto': 'Aplicar', 'editar-efecto': 'Editar un efecto de', 'quitar-efecto': 'Quitar un efecto de',
   'terminar-concentracion': 'Concentración de', 'pasar-tiempo': 'Pasar el tiempo', 'fijar-reloj': 'Poner el reloj', descansar: 'Descansar',

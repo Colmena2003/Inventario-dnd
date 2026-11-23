@@ -57,6 +57,11 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-11-23 · Elegir conjuros desde la ficha: `domain/conjurosFicha.ts` (`planesDeFicha` reconstruye el `RecorridoClase` de cada clase
+del personaje con `gananciaDeNivel` y reutiliza `planDeConjuros`; lo de la ficha cuenta como elegido salvo `origen` y siempre preparados),
+acción `aprender-conjuros` (`aprenderConjuros` en conjuros.ts: añadir+quitar en una tanda, deshacible), UI `creador/ElegirConjurosFicha.tsx`
+(carga diferida desde FichaConjuros; reutiliza `Tarjeta` de PasoConjuros; clases `.ecf-*` en asistente.css).
+
 | Fase | Qué | Estado |
 |---|---|---|
 | F1 | Dominio `progresion.ts` (qué da cada nivel + aplicarlo) + tests | HECHO (progresion.test.ts) |

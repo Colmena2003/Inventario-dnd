@@ -157,6 +157,25 @@ export function prepararConjuro(e: Estado, personajeId: string, habilidadId: str
   }));
 }
 
+const esDeConjuro = (h: HabilidadPj) => !!h.conjuro || h.tipo === 'conjuro';
+
+/**
+ * Añade y quita conjuros de la ficha de una vez (el selector de conjuros de la ficha: una sola acción para deshacer).
+ * No duplica los que ya tiene por su entrada del compendio, y solo quita conjuros.
+ */
+export function aprenderConjuros(e: Estado, personajeId: string, anadir: HabilidadPj[], quitar: string[]): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  if (!p) throw new Error('El personaje ya no existe');
+  if (anadir.some((h) => !h.conjuro)) throw new Error('Solo se pueden añadir conjuros');
+  const fuera = new Set(quitar);
+  const antes = p.habilidades ?? [];
+  const quedan = antes.filter((h) => !fuera.has(h.id) || !esDeConjuro(h));
+  const tiene = new Set(quedan.map((h) => h.compendioId).filter(Boolean));
+  const nuevos = anadir.filter((h, i) => !h.compendioId || (!tiene.has(h.compendioId) && anadir.findIndex((y) => y.compendioId === h.compendioId) === i));
+  if (!nuevos.length && quedan.length === antes.length) throw new Error('No hay cambios en los conjuros');
+  return fijar(e, personajeId, (x) => ({ ...x, habilidades: [...quedan, ...nuevos] }));
+}
+
 // ── Lanzar un conjuro de la ficha ──────────────────────────────────
 
 /**

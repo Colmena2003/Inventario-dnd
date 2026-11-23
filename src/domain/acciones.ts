@@ -12,7 +12,7 @@ import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } f
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
 import { aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
 import { cambiarEstiloDados, QUIEN_DM, type EstiloDados, type Tirada } from './dados';
-import { gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
+import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
 import { aplicarDescanso, gastarDadoGolpe, type PlanDescanso } from './descanso';
@@ -111,6 +111,7 @@ export type CuerpoAccion =
   | { tipo: 'usar-habilidad'; personajeId: string; habilidadId: string; delta: number }
   | { tipo: 'gastar-conjuro'; personajeId: string; habilidadId: string; con: { nivel: number; pacto?: boolean; ritual?: boolean } }
   | { tipo: 'preparar-conjuro'; personajeId: string; habilidadId: string; si: boolean }
+  | { tipo: 'aprender-conjuros'; personajeId: string; anadir: HabilidadPj[]; quitar: string[] }
   | { tipo: 'espacio'; personajeId: string; nivel: number; delta: 1 | -1 }
   | { tipo: 'dado-golpe'; personajeId: string; caras: number; delta: 1 | -1 }
   // ── Combate y vida ──
@@ -311,7 +312,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return instancia(e, a.personajeId) ? null : pj(a.personajeId);
     case 'eliminar-personaje': case 'imagen-personaje': case 'estilo-dados':
     case 'guardar-habilidad': case 'borrar-habilidad': case 'colocar-habilidad': case 'usar-habilidad': case 'gastar-conjuro':
-    case 'preparar-conjuro': case 'espacio': case 'dado-golpe': case 'marcar-muerte':
+    case 'preparar-conjuro': case 'aprender-conjuros': case 'espacio': case 'dado-golpe': case 'marcar-muerte':
       return pj(a.personajeId);
     case 'salvacion-muerte':
       return pj(a.plan.personajeId);
@@ -532,6 +533,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'usar-habilidad': return usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
     case 'gastar-conjuro': return lanzarConjuro(e, a.personajeId, a.habilidadId, a.con);
     case 'preparar-conjuro': return prepararConjuro(e, a.personajeId, a.habilidadId, a.si);
+    case 'aprender-conjuros': return aprenderConjuros(e, a.personajeId, a.anadir, a.quitar);
     case 'espacio': return a.nivel === 0 ? gastarPacto(e, a.personajeId, a.delta) : gastarEspacio(e, a.personajeId, a.nivel, a.delta);
     case 'dado-golpe': return gastarDadoGolpe(e, a.personajeId, a.caras, a.delta);
     case 'cambiar-pv': {

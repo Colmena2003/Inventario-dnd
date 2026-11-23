@@ -59,6 +59,8 @@ export interface AreaFicha {
   /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
   lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) => string | null;
   prepararConjuro: (personajeId: string, habilidadId: string, si: boolean) => void;
+  /** Añade y quita conjuros de la ficha en una sola tanda (el selector de conjuros de la ficha). */
+  aprenderConjuros: (personajeId: string, anadir: HabilidadPj[], quitar: string[]) => string | null;
   /** Gasta (+1) o recupera (−1) un espacio de conjuro; nivel 0 = magia del pacto. Devuelve el motivo si no se puede. */
   gastarEspacio: (personajeId: string, nivel: number, delta: 1 | -1) => string | null;
   /** Gasta (+1) o devuelve (−1) a mano un dado de golpe de esas caras. Devuelve el motivo si no se puede. */
@@ -171,13 +173,16 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
     const lanzarConjuro = (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) =>
       b.hacer({ tipo: 'gastar-conjuro', personajeId, habilidadId, con });
     const prepararConjuro = (personajeId: string, habilidadId: string, si: boolean) => { b.hacer({ tipo: 'preparar-conjuro', personajeId, habilidadId, si }, { avisar: true }); };
+    // Los ids de los conjuros nuevos se deciden aquí, una vez, para que repetir la acción no los duplique
+    const aprenderConjuros = (personajeId: string, anadir: HabilidadPj[], quitar: string[]) =>
+      b.hacer({ tipo: 'aprender-conjuros', personajeId, anadir: anadir.map((h) => ({ ...h, id: h.id || nuevoId('h') })), quitar });
     const gastarEspacio = (personajeId: string, nivel: number, delta: 1 | -1) => b.hacer({ tipo: 'espacio', personajeId, nivel, delta });
     const gastarDadoGolpe = (personajeId: string, caras: number, delta: 1 | -1) => b.hacer({ tipo: 'dado-golpe', personajeId, caras, delta });
 
     return {
       guardarPersonaje, eliminarPersonaje, cambiarImagen, prepararImagen, publicarImagen, cambiarCondiciones, cambiarEstiloDados,
       guardarHabilidad, borrarHabilidad, colocarHabilidad, usarHabilidad, anadirCompendio, crearPersonajeGuiado: crearGuiado, subirNivel: subir,
-      lanzarConjuro, prepararConjuro, gastarEspacio, gastarDadoGolpe,
+      lanzarConjuro, prepararConjuro, aprenderConjuros, gastarEspacio, gastarDadoGolpe,
     };
   }, [b, codigo, tomarNuevo]);
 }

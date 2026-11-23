@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-23b',
+    titulo: 'Elegir conjuros desde la ficha',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En la pestaña Conjuros de la ficha, «Elegir conjuros disponibles» abre el mismo catálogo que al crear el personaje, filtrado por sus clases, su subclase y su nivel de ahora: sirve si lo creaste sin elegirlos, al subir de nivel o para cambiar los preparados tras un descanso largo.' },
+      { tipo: 'nuevo', texto: 'Lo que ya tienes sale marcado en oro para no repetirlo. Marca varios para añadir (en verde) o quitar (en rojo) y aplícalos todos juntos; se deshace de una vez con ↶.' },
+      { tipo: 'nuevo', texto: 'Con varias clases, cada una tiene su pestaña con su cupo de trucos y conjuros. «Mostrar todos los conjuros» quita el filtro para los que te dé una dote, un objeto o la casa.' },
+    ],
+  },
+  {
     id: '2026-11-23',
     titulo: 'Deshacer y rehacer',
     cambios: [

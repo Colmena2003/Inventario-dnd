@@ -4,7 +4,7 @@
 // Quien no prepara (preparadosMax) tiene todo lo aprendido listo: el clic en el libro lanza.
 
 import { textoEnPies } from '../domain/distancias';
-import { useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
+import { lazy, Suspense, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { esConjuro, espaciosDe, formulaLanzada, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
 import { cdDe, nombreCar, tiradasDe, tipoAccion, type BonosConjuro } from '../domain/habilidades';
@@ -15,6 +15,7 @@ import { conSigno, nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TiradaHab } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
+import { Capa } from './Capa';
 import { EmblemasClases } from './clases';
 import { EditorConjuro } from './EditorConjuroDiferido';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from './Habilidades';
@@ -26,6 +27,9 @@ import { ALTO, useLienzo } from './lienzo';
 import { DialogoLanzar } from './LanzarConjuro';
 import { useMenuContextual, type OpcionMenu } from './Menu';
 import { Icono } from './piezas';
+
+// El selector de conjuros del creador, filtrado con el personaje de ahora: va en el paquete del creador y se carga al abrirlo
+const ElegirConjurosFicha = lazy(() => import('./creador/ElegirConjurosFicha').then((m) => ({ default: m.ElegirConjurosFicha })));
 
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 const ANCHO_AYUDA = 400;
@@ -98,6 +102,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const [editando, setEditando] = useState<HabilidadPj | 'nuevo' | null>(null);
   const [q, setQ] = useState('');
   const [buscando, setBuscando] = useState(false);
+  const [eligiendo, setEligiendo] = useState(false);
 
   const lista = p.habilidades ?? [];
   const nivelPj = nivelTotal(p);
@@ -250,6 +255,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
           <h4>{limite != null ? 'Aprendidos' : 'Conocidos'}<small>{deNivel.length}</small></h4>
           <span>{limite != null ? 'Clic para preparar o quitar' : 'Clic para lanzar'}</span>
           <div>
+            <button type="button" className="hab-mini cj-elegir" title="El catálogo del creador, filtrado por sus clases, subclase y nivel de ahora" onClick={() => setEligiendo(true)}><Icono d={ICONOS.book} size={13} />Elegir conjuros disponibles</button>
             {usa(estado, 'compendio') && <button type="button" className="hab-mini" onClick={onCompendio}><Icono d={UI.lupa} size={12} />Del compendio</button>}
             <button type="button" className="hab-mini on" onClick={() => setEditando('nuevo')}><Icono d={UI.mas} size={12} />Crear hechizo</button>
           </div>
@@ -278,6 +284,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
       {ayuda && <VentanaAyuda a={ayuda} bonos={bonos} nivelPj={nivelPj} />}
       {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
+      {eligiendo && <Capa><Suspense fallback={null}><ElegirConjurosFicha p={p} h={hoja} onCerrar={() => setEligiendo(false)} onAviso={avisar} /></Suspense></Capa>}
       {editando && <EditorConjuro p={p} h={editando === 'nuevo' ? undefined : editando} onHecho={() => setEditando(null)} />}
     </div>
   );
