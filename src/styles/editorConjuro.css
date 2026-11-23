@@ -17,7 +17,7 @@
 .ec-niveles span { margin-left: 8px; font: 14px var(--f-datos); color: var(--texto-3); }
 
 .ec-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; }
-.ec-form { min-height: 0; overflow-y: auto; padding-right: 10px; display: flex; flex-direction: column; gap: 10px; }
+.ec-form { min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 10px; display: flex; flex-direction: column; gap: 10px; }
 .ec-h { margin: 8px 0 0; display: flex; align-items: baseline; gap: 10px; font: 600 15px var(--f-titulo); letter-spacing: .08em; text-transform: uppercase; color: var(--t-d8c38f); }
 .ec-h small { font: 13px var(--f-datos); letter-spacing: 0; text-transform: none; color: var(--texto-3); }
 .ec-k { font: 600 12px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a99d86); }
@@ -105,7 +105,7 @@
 .ec-escala b { font: 600 14px var(--f-datos); color: #e8d3ff; }
 
 /* Vista previa */
-.ec-vista { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.ec-vista { min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 10px; }
 .ec-vista > h3 { margin: 0; font: 600 13px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a99d86); }
 .ec-tj { position: relative; display: flex; flex-direction: column; gap: 8px; margin-top: 0; padding: 12px; border: 1px solid; border-radius: 8px; animation: none; }
 .ec-sub { margin: 0; display: flex; align-items: center; gap: 6px; font: 14px var(--f-datos); color: var(--t-e3d9c4); }
@@ -130,7 +130,7 @@
 .ec-buscar { flex: 1; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--t-3e321f); border-radius: 16px; background: var(--t-0e0b09); color: var(--texto-3); }
 .ec-buscar svg { fill: currentColor; }
 .ec-buscar input { flex: 1; border: 0; outline: 0; background: none; color: var(--t-ece6da); font: 15px var(--f-datos); }
-.ec-iconos-lista { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, 56px); gap: 6px; }
+.ec-iconos-lista { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: repeat(auto-fill, 56px); gap: 6px; }
 .ec-iconos-lista p { grid-column: 1 / -1; margin: 0; color: var(--texto-3); }
 .ec-iconos-lista button { width: 56px; height: 56px; padding: 0; overflow: hidden; border: 1px solid var(--t-3e321f); border-radius: 8px; background: var(--t-0e0b09); cursor: pointer; }
 .ec-iconos-lista button img { width: 100%; height: 100%; object-fit: cover; }

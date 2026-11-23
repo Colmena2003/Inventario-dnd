@@ -84,7 +84,7 @@
 
 /* ¿Quién tira? */
 .est-quien-tira { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.est-tabla-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
+.est-tabla-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
 .est-tabla { width: 100%; border-collapse: collapse; font: 16px var(--f-datos); }
 .est-tabla th { padding: 6px 10px; text-align: left; font: 600 15px var(--f-titulo); color: var(--t-d8c38f); white-space: nowrap; }
 .est-tabla thead th { position: sticky; top: 0; background: var(--t-14110d); text-align: center; border-bottom: 1px solid var(--t-3a2f1d); }
@@ -97,7 +97,7 @@
 
 /* Equipo y riqueza */
 .est-equipo { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
-.eq-filas { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.eq-filas { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; }
 .eq-fila { display: grid; grid-template-columns: 200px 1fr 130px; grid-template-rows: auto auto; align-items: center; gap: 6px 14px; padding: 12px 14px; border: 1px solid var(--t-2c2419); background: rgba(0, 0, 0, .22); }
 .eq-quien { display: flex; align-items: center; gap: 10px; font: 600 17px var(--f-titulo); color: var(--t-e3d9c4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eq-valor { text-align: right; font: 700 19px var(--f-titulo); color: #e8c46c; }
@@ -109,7 +109,7 @@
 
 /* Desglose */
 .est-detalle { flex: 1; min-height: 0; padding: 20px 26px; display: grid; grid-template-columns: 1fr 1.5fr 1.15fr 1.25fr; gap: 30px; }
-.est-detalle .col { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); padding-right: 4px; }
+.est-detalle .col { min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 7px; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); padding-right: 4px; }
 .habs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; row-gap: 7px; }
 .comp { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border: 1px solid var(--t-6b5631); border-radius: 50%; vertical-align: 0; }
 .comp.on { background: var(--oro-claro); border-color: var(--oro-claro); }
@@ -121,7 +121,7 @@
 .efectos b { color: var(--t-ecd593); }
 .efectos small { color: var(--t-8a7f6c); }
 .aviso-hoja { margin: 4px 0 0; padding: 6px 10px; border: 1px solid #6b3a1f; font: 15px var(--f-datos); color: #f0b07a; }
-.influyen { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; min-height: 0; }
+.influyen { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; overflow-x: hidden; min-height: 0; }
 .influyen li { display: flex; flex-direction: column; gap: 3px; padding-bottom: 8px; border-bottom: 1px solid var(--t-221c14); font: 15px var(--f-datos); color: #b9e08a; }
 .influyen li.inactivo { color: var(--t-8a7f6c); }
 .est-panel .influyen li { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; color: var(--texto-2); }

@@ -34,6 +34,11 @@ interface Tipo {
   rejilla?: { cols: number; filas: number };
   /** «baldosa»: sobre baldosa oscura redondeada, como BG3; «transparente»: el negro (o el blanco) pasa a alfa. */
   acabado: 'baldosa' | 'transparente';
+  /**
+   * Con corte por rejilla: mira un poco más allá de la casilla, se queda solo con los trazos cuyo centro cae en ella
+   * (fuera los restos de los vecinos, dentro lo que se le salga) y encuadra el icono por su contorno real.
+   */
+  aislar?: boolean;
   /** Los nombres de la hoja si no se dan con --nombres. */
   nombres: (args: Args) => string[];
   /** Cómo se llama el archivo de cada nombre. */
@@ -48,7 +53,7 @@ const ORDEN_CONJUROS = () => JSON.parse(readFileSync(join(RAIZ, 'scripts', 'icon
 
 const TIPOS: Record<string, Tipo> = {
   conjuros: {
-    destino: 'fuentes/iconos/cortados', lado: 256, corte: 'rejilla', rejilla: { cols: 4, filas: 4 }, acabado: 'baldosa',
+    destino: 'fuentes/iconos/cortados', lado: 256, corte: 'rejilla', rejilla: { cols: 4, filas: 4 }, acabado: 'transparente', aislar: true,
     nombres: ({ hoja }) => {
       if (!hoja) throw new Error('Los conjuros necesitan --hoja N (la hoja N son los conjuros 16·(N-1)+1 a 16·N de orden.json)');
       return ORDEN_CONJUROS().slice((hoja - 1) * 16, hoja * 16);
@@ -219,6 +224,149 @@ const baldosa = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${L}
   <rect width="${L}" height="${L}" rx="${Math.round(L * 0.117)}" fill="url(#g)"/></svg>`);
 const mascara = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${L}"><rect width="${L}" height="${L}" rx="${Math.round(L * 0.117)}" fill="#fff"/></svg>`);
 
+// ---------- aislar un icono de su casilla ----------
+
+/**
+ * Recorta la casilla `c` con un margen alrededor, separa los trazos (manchas de dibujo fuerte, sin el brillo, para
+ * que dos iconos cuyo halo se toca no se junten) y deja solo los que tienen el centro dentro de la casilla. Lo que se
+ * sale por el borde del margen se corta a la casilla. Devuelve el icono en RGBA, transparente y encuadrado en un
+ * cuadrado de lado L con un respiro alrededor.
+ */
+async function aislar(c: Caja, indice: number): Promise<Buffer> {
+  const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
+  const m = Math.round(Math.max(cw, ch) * 0.14);
+  const RW = cw + 2 * m, RH = ch + 2 * m, N = RW * RH;
+  const fondoV = claro ? 255 : 0;
+  // La región, con lo que cae fuera de la hoja pintado del color del fondo
+  const reg = Buffer.alloc(N * 4);
+  for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+    const sx = c.x0 - m + x, sy = c.y0 - m + y, o = (y * RW + x) * 4;
+    if (sx < 0 || sy < 0 || sx >= W || sy >= H) { reg[o] = reg[o + 1] = reg[o + 2] = fondoV; } else {
+      const i = (sy * W + sx) * 3; reg[o] = rgb[i]; reg[o + 1] = rgb[i + 1]; reg[o + 2] = rgb[i + 2];
+    }
+    reg[o + 3] = 255;
+  }
+  const fuerte = new Uint8Array(N);
+  for (let p = 0; p < N; p++) {
+    const r = reg[p * 4], g = reg[p * 4 + 1], b = reg[p * 4 + 2];
+    fuerte[p] = claro ? (Math.min(r, g, b) < 150 ? 1 : 0) : (Math.max(r, g, b) > 90 ? 1 : 0);
+  }
+  // Manchas (8 vecinos)
+  const etiqueta = new Int32Array(N).fill(-1);
+  const manchas: { area: number; sx: number; sy: number; borde: boolean }[] = [];
+  const pila: number[] = [];
+  for (let p0 = 0; p0 < N; p0++) {
+    if (!fuerte[p0] || etiqueta[p0] >= 0) continue;
+    const id = manchas.length, mm = { area: 0, sx: 0, sy: 0, borde: false };
+    manchas.push(mm); etiqueta[p0] = id; pila.push(p0);
+    while (pila.length) {
+      const p = pila.pop()!, x = p % RW, y = (p - x) / RW;
+      mm.area++; mm.sx += x; mm.sy += y;
+      if (x === 0 || y === 0 || x === RW - 1 || y === RH - 1) mm.borde = true;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= RW || yy >= RH) continue;
+        const q = yy * RW + xx;
+        if (fuerte[q] && etiqueta[q] < 0) { etiqueta[q] = id; pila.push(q); }
+      }
+    }
+  }
+  const minimo = cw * ch * 0.0015;
+  const dentro = (x: number, y: number) => x >= m && y >= m && x < m + cw && y < m + ch;
+  // Una mancha pequeña (menos del 4 % de la mayor) en la franja exterior de la casilla es la punta de un vecino
+  const mayor = Math.max(0, ...manchas.map((k) => k.area));
+  const franja = Math.max(cw, ch) * 0.1;
+  const enFranja = (x: number, y: number) => x < m + franja || y < m + franja || x >= m + cw - franja || y >= m + ch - franja;
+  const vale = manchas.map((k) => {
+    const cx = k.sx / k.area, cy = k.sy / k.area;
+    return k.area >= minimo && dentro(cx, cy) && !(k.area < mayor * 0.04 && enFranja(cx, cy));
+  });
+  const guardar = new Uint8Array(N);
+  let alguno = false;
+  for (let p = 0; p < N; p++) {
+    const id = etiqueta[p];
+    if (id < 0 || !vale[id]) continue;
+    const x = p % RW, y = (p - x) / RW;
+    // Una mancha que llega al borde del margen está pegada a un vecino: solo cuenta lo que cae en la casilla
+    if (manchas[id].borde && !dentro(x, y)) continue;
+    guardar[p] = 1; alguno = true;
+  }
+  if (!alguno) for (let p = 0; p < N; p++) { const x = p % RW, y = (p - x) / RW; if (fuerte[p] && dentro(x, y)) guardar[p] = 1; }
+  // El brillo rodea al trazo: se ensancha la máscara y se suaviza su canto
+  const radio = Math.max(4, Math.round(Math.max(cw, ch) * 0.045));
+  const ensanchar = (src: Uint8Array, horizontal: boolean) => {
+    const out = new Uint8Array(N);
+    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+      if (!src[y * RW + x]) continue;
+      for (let d = -radio; d <= radio; d++) {
+        const xx = horizontal ? x + d : x, yy = horizontal ? y : y + d;
+        if (xx >= 0 && yy >= 0 && xx < RW && yy < RH) out[yy * RW + xx] = 1;
+      }
+    }
+    return out;
+  };
+  const ancha = ensanchar(ensanchar(guardar, true), false);
+  const suave = await sharp(Buffer.from(ancha.map((v) => v * 255)), { raw: { width: RW, height: RH, channels: 1 } }).blur(Math.max(1, radio / 3)).extractChannel(0).raw().toBuffer();
+  // Fondo a transparencia
+  let sinFondo: Buffer;
+  if (claro) sinFondo = quitarBlanco(reg, RW, RH, !centroBlanco.has(indice + 1));
+  else {
+    // Punto negro: el fondo de algunas hojas no es negro puro y dejaría una neblina
+    const muestras: number[] = [];
+    for (let p = 0; p < N; p += 7) muestras.push(Math.max(reg[p * 4], reg[p * 4 + 1], reg[p * 4 + 2]));
+    muestras.sort((a, b) => a - b);
+    const bp = Math.min(30, muestras[Math.floor(muestras.length * 0.3)]);
+    sinFondo = Buffer.alloc(N * 4);
+    for (let p = 0; p < N; p++) {
+      const [r, g, b] = [reg[p * 4], reg[p * 4 + 1], reg[p * 4 + 2]];
+      const a = Math.max(r, g, b);
+      const alfa = Math.round(((a - bp) * 255) / (255 - bp));
+      if (alfa < 4) continue;
+      sinFondo[p * 4] = Math.min(255, Math.round((r * 255) / a));
+      sinFondo[p * 4 + 1] = Math.min(255, Math.round((g * 255) / a));
+      sinFondo[p * 4 + 2] = Math.min(255, Math.round((b * 255) / a));
+      sinFondo[p * 4 + 3] = alfa;
+    }
+  }
+  for (let p = 0; p < N; p++) sinFondo[p * 4 + 3] = Math.round((sinFondo[p * 4 + 3] * suave[p]) / 255);
+  // Islas diminutas sueltas (el halo de un vecino que roza la máscara): fuera
+  const isla = new Int32Array(N).fill(-1);
+  const islas: number[][] = [];
+  let visible = 0;
+  for (let p0 = 0; p0 < N; p0++) {
+    if (sinFondo[p0 * 4 + 3] <= 10) continue;
+    visible++;
+    if (isla[p0] >= 0) continue;
+    const id = islas.length, pix: number[] = [];
+    islas.push(pix); isla[p0] = id; pila.push(p0);
+    while (pila.length) {
+      const p = pila.pop()!, x = p % RW, y = (p - x) / RW;
+      pix.push(p);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= RW || yy >= RH) continue;
+        const q = yy * RW + xx;
+        if (sinFondo[q * 4 + 3] > 10 && isla[q] < 0) { isla[q] = id; pila.push(q); }
+      }
+    }
+  }
+  for (const pix of islas) if (pix.length < visible * 0.0025) for (const p of pix) sinFondo[p * 4 + 3] = 0;
+  let x0 = RW, y0 = RH, x1 = -1, y1 = -1;
+  for (let p = 0; p < N; p++) {
+    if (sinFondo[p * 4 + 3] > 10) { const x = p % RW, y = (p - x) / RW; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) { x0 = m; y0 = m; x1 = m + cw - 1; y1 = m + ch - 1; }
+  // Cuadrado centrado en el dibujo, con un respiro del 6 %
+  const lado = Math.round(Math.max(x1 - x0 + 1, y1 - y0 + 1) * 1.06);
+  const izq = Math.round((x0 + x1 + 1) / 2 - lado / 2), arr = Math.round((y0 + y1 + 1) / 2 - lado / 2);
+  const transparente = { r: 0, g: 0, b: 0, alpha: 0 };
+  const ampliada = await sharp(sinFondo, { raw: { width: RW, height: RH, channels: 4 } })
+    .extend({ top: lado, bottom: lado, left: lado, right: lado, background: transparente }).raw().toBuffer();
+  return sharp(ampliada, { raw: { width: RW + 2 * lado, height: RH + 2 * lado, channels: 4 } })
+    .extract({ left: izq + lado, top: arr + lado, width: lado, height: lado })
+    .resize(L, L, { kernel: 'lanczos3' }).png().toBuffer();
+}
+
 // ---------- corte ----------
 
 const fondoHoja = claro ? '#ffffff' : '#000000';
@@ -227,6 +375,17 @@ mkdirSync(destino, { recursive: true });
 const hechos: { buffer: Buffer; nombre: string }[] = [];
 
 for (const [i, c] of cajas.entries()) {
+  if (tipo.aislar && corte === 'rejilla') {
+    const png = await aislar(c, i);
+    const final = tipo.acabado === 'baldosa'
+      ? await sharp(await sharp(baldosa).composite([{ input: png }]).png().toBuffer()).composite([{ input: mascara, blend: 'dest-in' }]).webp({ quality: 88 }).toBuffer()
+      : await sharp(png).webp({ quality: 90, alphaQuality: 90 }).toBuffer();
+    const archivo = tipo.archivo(nombres[i]);
+    await sharp(final).toFile(join(destino, archivo));
+    hechos.push({ buffer: final, nombre: nombres[i] });
+    console.log(`  ${String(i + 1).padStart(2)} ${nombres[i]} → ${tipo.destino}/${archivo}`);
+    continue;
+  }
   let pieza: sharp.Sharp;
   if (corte === 'auto') {
     // Cuadrado centrado en el icono, con margen para que el brillo no toque el borde. Se amplía la hoja antes (en

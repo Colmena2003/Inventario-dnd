@@ -44,7 +44,7 @@
 .despensa .filtros { display: flex; gap: 8px; }
 .despensa .filtros .chip { height: 32px; padding: 0 14px; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
 .despensa .chip-i svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.despensa-cuerpo { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 8px; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
+.despensa-cuerpo { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; padding-right: 8px; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
 .sec-despensa { margin: 0 0 10px; display: flex; align-items: center; gap: 14px; font: 600 17px var(--f-titulo); letter-spacing: .06em; color: var(--t-d8c38f); }
 .sec-despensa::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--t-4d3e25), transparent); }
 .comidas { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }

@@ -34,7 +34,7 @@
 .chat-filtro { align-self: center; border: 0; background: none; color: var(--oro); font: 13px var(--f-datos); cursor: pointer; text-decoration: underline; }
 
 .chat-cuerpo { position: relative; flex: 1; min-height: 0; display: flex; }
-.chat-lista { flex: 1; margin: 0; padding: 2px 4px 2px 0; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
+.chat-lista { flex: 1; margin: 0; padding: 2px 4px 2px 0; list-style: none; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
 .chat-vacio { margin: auto 0; padding: 20px; text-align: center; font: 15px var(--f-datos); color: var(--texto-3); }
 .chat-bajar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); padding: 4px 12px; border: 1px solid var(--oro); border-radius: 12px; background: var(--t-1a150e); color: var(--t-f1dfb0); font: 13px var(--f-datos); cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .7); }
 
@@ -191,7 +191,7 @@
 .hab-nota { grid-column: span 2; margin: 0; font: 12px var(--f-datos); color: var(--texto-3); }
 
 /* Lanzar un conjuro: diálogo con el espacio, lo que hace a ese nivel y los objetivos */
-.panel.lz { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 760px; max-height: calc(100% - 48px); overflow-y: auto; z-index: 31; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; font-family: var(--f-datos); }
+.panel.lz { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 760px; max-height: calc(100% - 48px); overflow-y: auto; overflow-x: hidden; z-index: 31; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; font-family: var(--f-datos); }
 .lz-cab { display: flex; align-items: center; gap: 14px; }
 .lz-cab > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lz-cab h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
@@ -277,7 +277,7 @@
 }
 .apl-campos input { width: 84px; padding: 0 8px; font: 700 20px 'Alegreya', Georgia, serif; }
 .apl-campos select { padding: 0 8px; }
-.apl-lista { max-height: 420px; margin: 0; padding: 0 6px 0 0; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; }
+.apl-lista { max-height: 420px; margin: 0; padding: 0 6px 0 0; list-style: none; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; }
 .apl-lista > li { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-left: 3px solid #8fb7e088; }
 .apl-lista > li.criatura { border-left-color: #e0534d88; }
 .apl-lista > li.on { background: rgba(226, 194, 122, .06); }

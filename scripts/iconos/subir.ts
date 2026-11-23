@@ -23,7 +23,8 @@ const env = Object.fromEntries(readFileSync(join(RAIZ, '.env'), 'utf8').split(/\
   const i = l.indexOf('=');
   return [l.slice(0, i), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')];
 }));
-const almacen = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY).storage.from('imagenes');
+// Las políticas del bucket (supabase/06-miembros.sql) solo dejan subir a la carpeta que nombra la cabecera x-party
+const almacen = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, { global: { headers: { 'x-party': 'compendio' } } }).storage.from('imagenes');
 
 const sin = new Set((process.argv[process.argv.indexOf('--sin') + 1] ?? '').split(',').filter(Boolean));
 const orden = JSON.parse(readFileSync(join(RAIZ, 'scripts', 'iconos', 'orden.json'), 'utf8')) as string[];

@@ -8,6 +8,23 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-23d',
+    titulo: 'Iconos de conjuros sin recuadro negro',
+    cambios: [
+      { tipo: 'cambio', texto: 'Los iconos propios de los conjuros ya no llevan el cuadro oscuro detrás: el trazo luminoso se apoya directamente en la carta, igual que los demás.' },
+      { tipo: 'arreglo', texto: 'Los iconos que salían descentrados o con un trozo del icono vecino en el borde (Control Flames, Create Bonfire…) ahora salen enteros, centrados y limpios.' },
+      { tipo: 'cambio', texto: 'Silvery Barbs estrena icono.' },
+    ],
+  },
+  {
+    id: '2026-11-23c',
+    titulo: 'Barras de desplazamiento más discretas',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Desaparecen las barras de desplazamiento horizontales que salían sin motivo en algunas ventanas, como «¿Quién eres?» o la columna de niveles al elegir conjuros.' },
+      { tipo: 'cambio', texto: 'Las barras que sí hacen falta (listas largas) son ahora finas y del color del cuero en toda la app, en lugar de las blancas del sistema.' },
+    ],
+  },
+  {
     id: '2026-11-23b',
     titulo: 'Elegir conjuros desde la ficha',
     cambios: [

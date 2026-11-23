@@ -210,7 +210,7 @@
   display: flex; flex-direction: column; gap: 22px; background: linear-gradient(180deg, var(--t-1b1611) 0%, var(--t-100d0a) 100%);
   box-shadow: inset 0 0 0 3px var(--t-0b0907), inset 0 0 0 4px var(--t-3e321f), 0 30px 90px rgba(0, 0, 0, .9); animation: pop .2s ease-out;
   /* Nunca más alto que el lienzo: si el contenido crece, se desplaza dentro en vez de cortarse arriba y abajo */
-  max-height: calc(100% - 48px); overflow-y: auto; overscroll-behavior: contain;
+  max-height: calc(100% - 48px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
 }
 .dialogo > header, .dialogo > .acciones { flex-shrink: 0; }
 .dialogo > header { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -302,7 +302,7 @@ b.desv, .desv { text-decoration: underline wavy #e0534d; text-underline-offset: 
 .top-seccion .dot { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--p-0c2328); border: 1px solid var(--t-c8a85e); color: var(--t-f1d692); }
 .top-seccion .dot svg { width: 17px; height: 17px; }
 .cajon {
-  position: absolute; left: 0; top: 72px; bottom: 0; width: 360px; z-index: 40; padding: 18px 14px; overflow-y: auto;
+  position: absolute; left: 0; top: 72px; bottom: 0; width: 360px; z-index: 40; padding: 18px 14px; overflow-y: auto; overflow-x: hidden;
   display: flex; flex-direction: column; gap: 16px; font-family: var(--f-datos);
   background: linear-gradient(90deg, var(--t-0b0907) 0%, var(--t-110e0b) 100%); border-right: 1px solid var(--t-574628);
   box-shadow: 18px 0 40px rgba(0, 0, 0, .75), inset -1px 0 0 var(--t-17120c); animation: cajon-entra .14s ease-out;

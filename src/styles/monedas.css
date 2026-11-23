@@ -81,7 +81,7 @@
 .mon-cambio .inp { width: 90px; }
 .mon-cambio select { height: 40px; padding: 0 8px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0e0b09); color: var(--texto); font: 15px var(--f-datos); }
 .mon-cambio b { min-width: 60px; text-align: right; font: 700 22px var(--f-titulo); color: var(--t-f2e6c8); }
-.mon-historial { margin: 0; padding: 0; list-style: none; max-height: 480px; overflow-y: auto; display: flex; flex-direction: column; font: 16px var(--f-datos); color: var(--t-ddd3c0); }
+.mon-historial { margin: 0; padding: 0; list-style: none; max-height: 480px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; font: 16px var(--f-datos); color: var(--t-ddd3c0); }
 .mon-historial li { display: flex; gap: 8px; padding: 10px 0; border-top: 1px solid var(--t-2c2419); }
 .mon-historial b { color: var(--oro-claro); }
 .mon-historial span { margin-left: auto; padding-left: 16px; color: var(--t-8a7f6c); white-space: nowrap; }

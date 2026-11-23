@@ -24,6 +24,9 @@
 }
 
 * { box-sizing: border-box; }
+/* Barras de desplazamiento: finas y del color del cuero en toda la app (las reglas con su propio color ganan). Las
+   cajas que solo se desplazan en vertical llevan overflow-x: hidden, para que no salga la barra horizontal del sistema. */
+* { scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
 html, body { margin: 0; height: 100%; background: #060504; color: var(--texto); }
 body { font-family: var(--f-texto); overflow: hidden; }
 button { font: inherit; }
@@ -76,6 +79,8 @@ button { font: inherit; }
 .cn.tr { right: -3px; top: -3px; transform: scaleX(-1); }
 .cn.bl { left: -3px; bottom: -3px; transform: scaleY(-1); }
 .cn.br { right: -3px; bottom: -3px; transform: scale(-1, -1); }
+/* En una caja que se desplaza (diálogos), las esquinas a -3 px desbordan y sacan la barra de scroll: van a ras */
+.dialogo > .cn.tl { left: 0; top: 0; } .dialogo > .cn.tr { right: 0; top: 0; } .dialogo > .cn.bl { left: 0; bottom: 0; } .dialogo > .cn.br { right: 0; bottom: 0; }
 
 /* Botones */
 .ibtn { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--borde-suave); border-radius: 50%; background: var(--t-0d0b09); color: var(--t-c9b88f); cursor: pointer; }

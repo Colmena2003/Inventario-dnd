@@ -21,13 +21,15 @@ npx tsx scripts/iconos/cortar.ts fuentes/iconos/<imagen> <tipo> [opciones]
 
 | Tipo | Nombres por defecto | Corte | Resultado | Después |
 |---|---|---|---|---|
-| `conjuros` | `--hoja N`: los 16 de `scripts/iconos/orden.json` que tocan | rejilla 4×4 | `fuentes/iconos/cortados/<slug>.webp`, 256 px sobre baldosa oscura | `npx tsx scripts/iconos/subir.ts` (sube y apunta en `propios.json`; necesita `.env`) y `npm run compendio:5etools` |
+| `conjuros` | `--hoja N`: los 16 de `scripts/iconos/orden.json` que tocan | rejilla 4×4, aislando cada icono de sus vecinos | `fuentes/iconos/cortados/<slug>.webp`, 256 px transparente, encuadrado por su contorno | `npx tsx scripts/iconos/subir.ts` (sube y apunta en `propios.json`; necesita `.env`) y `npx tsx scripts/importar-5etools.ts --escribir conjuros` (sin `--escribir` no guarda nada) |
 | `condiciones` | las 14 condiciones + agotamiento | busca los iconos | `src/assets/condiciones/<slug>.webp`, 96 px transparente | nada: `IconoCondicion.tsx` los carga solos por nombre |
 
 - Los nombres de archivo salen de `slugIcono`: minúsculas, sin tildes y con guiones («Concentración» → `concentracion`).
 - `--nombres a,b,c` manda sobre los nombres por defecto (orden: izquierda a derecha, arriba abajo). Úsalo siempre que
   la hoja no sea la completa o la usuaria diga otro orden.
 - Si la hoja no es 4×4 o los iconos no están en su casilla: `--auto`. Si al buscarlos se juntan dos: `--rejilla CxF`.
+- Un solo icono suelto (para cambiar uno): `--rejilla 1x1 --nombres "Silvery Barbs"`. Las hojas originales están en
+  `fuentes/iconos/hojas/` (la 24, como `hoja-24-rejilla.png`): para rehacer todas, córtalas de nuevo y sube.
 - `--centro-blanco 7,10` (solo hojas de fondo blanco): esos iconos tienen el centro blanco a propósito.
 - Un icono que falta en la hoja (la usuaria lo dice): quita su nombre con `--nombres` y apúntalo para la siguiente.
 

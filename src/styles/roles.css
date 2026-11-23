@@ -53,7 +53,7 @@
 .pet.enviada { grid-template-columns: 44px 1fr auto; border-color: var(--t-3e321f); }
 
 /* Récords */
-.records { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
+.records { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
 .rec-vacio svg { fill: var(--t-4d3e25); }
 .rec-destacados { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .rec-dest { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid rgb(from var(--c) r g b / .55); border-radius: 6px; background: radial-gradient(120% 90% at 100% 0%, rgb(from var(--c) r g b / .22), transparent 60%), linear-gradient(180deg, var(--t-17120d), var(--t-0c0a08)); min-width: 0; }

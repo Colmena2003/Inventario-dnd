@@ -29,7 +29,7 @@
 /* Paso 2: formulario + vista previa */
 /* El cuerpo nunca crece más que la ventana: el pie (Guardar, Cancelar) siempre se ve */
 .ed-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 420px; grid-template-rows: minmax(0, 1fr); gap: 28px; }
-.ed-form { min-height: 0; overflow-y: auto; padding-right: 14px; display: flex; flex-direction: column; gap: 14px; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
+.ed-form { min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 14px; display: flex; flex-direction: column; gap: 14px; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
 .ed-sec { margin: 0; padding: 14px 18px 16px; border: 1px solid var(--t-2f271b); background: rgb(from var(--t-0a0806) r g b / .5); }
 .ed-sec > legend { padding: 0 8px; font: 600 17px var(--f-titulo); letter-spacing: .06em; color: var(--t-d8c38f); }
 .ed-nota { margin: 0 0 10px; font: 15px var(--f-datos); color: var(--texto-3); }
@@ -96,7 +96,7 @@
 .saciedad-sel button:first-child.on { border-color: var(--oro); color: var(--oro-claro); background: var(--t-1a150e); box-shadow: none; }
 
 /* Vista previa */
-.ed-previa { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-left: 26px; border-left: 1px solid var(--t-2f271b); }
+.ed-previa { min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; padding-left: 26px; border-left: 1px solid var(--t-2f271b); }
 .previa-ficha { display: flex; gap: 14px; align-items: center; padding: 14px; border: 1px solid color-mix(in srgb, var(--rc) 45%, var(--t-3e321f)); background: linear-gradient(180deg, var(--t-1b1510), var(--t-110d0a)); box-shadow: 0 0 24px var(--rg); }
 .previa-ficha > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .previa-sac { font: 600 15px var(--f-datos); color: #9cc95e; }
