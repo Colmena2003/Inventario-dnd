@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-24c',
+    titulo: 'Espacios de conjuro junto a cada nivel',
+    cambios: [
+      { tipo: 'cambio', texto: 'En la pestaña Conjuros, las casillas de espacios vuelven a la derecha de cada nivel del libro, con su dibujo nuevo y los cuadraditos algo más grandes. Si aprendes muchos conjuros de un nivel, pasan a otra línea sin taparlas.' },
+      { tipo: 'cambio', texto: 'Las acciones de clase ya no salen en Conjuros (siguen en Rasgos): ese sitio es ahora solo para los trucos.' },
+    ],
+  },
+  {
     id: '2026-11-24b',
     titulo: 'Conjuros siempre preparados, conjuros de objetos y espacios más claros',
     cambios: [

@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { esConjuro, espaciosDe, formulaLanzada, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
 import { conjurosDeObjetos, deIdConjuroObjeto, espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { CasillaEspacios, ROMANO } from './EspaciosConjuro';
-import { cdDe, nombreCar, tiradasDe, tipoAccion, type BonosConjuro } from '../domain/habilidades';
+import { cdDe, nombreCar, tiradasDe, type BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { usa } from '../domain/herramientas';
 import { bonosDeHoja } from '../domain/lanzamiento';
@@ -123,7 +123,6 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const conjuros = lista.filter(esConjuro);
   const trucos = conjuros.filter((x) => nivelDeConjuro(x) === 0);
   const deNivel = conjuros.filter((x) => nivelDeConjuro(x) > 0);
-  const deClase = lista.filter((x) => !esConjuro(x) && (x.tipo === 'clase' || x.tipo === 'subclase') && (x.usosMax != null || !!tipoAccion(x.coste)));
   const car = hoja.conjuros?.car;
   const limite = preparadosMax(p, hoja.edicion, car ? hoja.mod[car] : 0);
   // En el estante, primero los que da algo (siempre preparados, sin ocupar cupo) y luego los que prepara él
@@ -181,13 +180,18 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const gratis = (x: HabilidadPj) => (x.usosGratis && x.usosMax != null ? String(x.usos ?? x.usosMax) : undefined);
   const gastar = (nivelGasto: number, lleno: boolean) => { const m = gastarEspacio(p.id, nivelGasto, lleno ? 1 : -1); if (m) avisar(m, true); };
 
-  /** Los espacios de todos los niveles en una fila de casillas: clic en un cuadradito para gastarlo o recuperarlo. */
-  const casillas = (espacios.length > 0 || pacto) && (
-    <div className="esc-fila cj-casillas" aria-label="Espacios de conjuro">
-      {espacios.map((e) => <CasillaEspacios key={e.nivel} nivel={e.nivel} max={e.max} usados={e.usados} extra={e.extra} nombre={`Nivel ${e.nivel}`} onPip={(lleno) => gastar(e.nivel, lleno)} />)}
-      {pacto && <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} onPip={(lleno) => gastar(0, lleno)} />}
-    </div>
-  );
+  /** Los espacios de un nivel, a la derecha de su fila del libro: clic en un cuadradito para gastarlo o recuperarlo. */
+  const casillas = (nivel: number) => {
+    const e = espacios.find((x) => x.nivel === nivel);
+    const pc = pacto?.nivel === nivel ? pacto : null;
+    if (!e && !pc) return <span className="cj-sin-espacios" title={`Sin espacios de nivel ${nivel}`}>—</span>;
+    return (
+      <>
+        {e && <CasillaEspacios nivel={nivel} max={e.max} usados={e.usados} extra={e.extra} nombre={`Nivel ${nivel}`} onPip={(lleno) => gastar(nivel, lleno)} />}
+        {pc && <CasillaEspacios nivel={nivel} max={pc.max} usados={pc.usados} tono="pacto" nombre={`Magia del pacto, nivel ${nivel}`} onPip={(lleno) => gastar(0, lleno)} />}
+      </>
+    );
+  };
   const pistaDe = (x: HabilidadPj) => `${textoFuente(x) ? `${textoFuente(x)} · ` : ''}${PISTA_LANZAR}`;
 
   return (
@@ -219,26 +223,13 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
         </label>
       )}
 
-      <section className="cj-uso" aria-label="Trucos y acciones de clase">
+      {/* Solo los trucos: las acciones de clase viven en la pestaña de rasgos */}
+      <section className="cj-uso" aria-label="Trucos">
         <div>
           <h4>Trucos</h4>
           <div className="cj-iconos">
             {trucos.map((x) => icono(x, { pista: PISTA_LANZAR, accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) }))}
             {!trucos.length && <span className="cj-nada">Sin trucos</span>}
-          </div>
-        </div>
-        <div>
-          <h4>Acciones de clase</h4>
-          <div className="cj-iconos">
-            {deClase.map((x) => {
-              const quedan = x.usos ?? x.usosMax;
-              return icono(x, {
-                clase: quedan === 0 ? 'sin' : '', conMenu: false, cuenta: x.usosMax != null ? String(quedan) : undefined,
-                pista: x.usosMax != null ? 'Clic: gastar un uso y enseñarlo en el registro' : 'Clic: enseñarlo en el registro', accion: 'usar',
-                onClick: () => { if (x.usosMax == null || acciones.gastar(x, -1)) acciones.enviar(x); },
-              });
-            })}
-            {!deClase.length && <span className="cj-nada">Ninguna</span>}
           </div>
         </div>
       </section>
@@ -264,7 +255,6 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
             <button type="button" className="hab-mini on" onClick={() => setEditando('nuevo')}><Icono d={UI.mas} size={12} />Crear hechizo</button>
           </div>
         </header>
-        {casillas}
         {filas.length > 0 ? (
           <div className="cj-filas">
             {filas.map((n) => (
@@ -278,6 +268,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
                     })
                     : icono(x, { clase: sinEspacio(x) ? 'sin' : 'prep', cuenta: gratis(x), pista: pistaDe(x), accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) })))}
                 </div>
+                <div className="cj-espacios" aria-label={`Espacios de nivel ${n}`}>{casillas(n)}</div>
               </div>
             ))}
           </div>
