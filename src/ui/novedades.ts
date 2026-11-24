@@ -9,13 +9,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 export const NOVEDADES: Novedad[] = [
   {
     id: '2026-11-24',
-    titulo: 'Fichas de enemigos del Máster',
+    titulo: 'PNJ del Máster, y enemigos hechos con el creador',
     cambios: [
-      { tipo: 'nuevo', texto: 'En la Mesa, entre las herramientas del Máster, está «Enemigos»: las fichas completas de los PNJ y monstruos de la campaña, solo para el Máster. A los jugadores no les llegan ni al navegador.' },
-      { tipo: 'nuevo', texto: '«Crear ficha rápida» es una hoja a mano: tipo de criatura, PG, CA, velocidad, características, salvaciones, habilidades, rasgos y ataques con su bono y su fórmula de daño.' },
-      { tipo: 'nuevo', texto: '«Crear con el asistente» abre el creador de personajes de siempre y guarda el resultado como enemigo: raza, clase, conjuros y equipo calculados igual que una ficha de jugador, sin unirse a la party.' },
-      { tipo: 'nuevo', texto: 'Cada ficha se puede volver a abrir y editar. Si dos personas la cambian a la vez, la segunda recibe un aviso en lugar de pisar la otra versión.' },
-      { tipo: 'nuevo', texto: 'Es una herramienta más de la campaña: se apaga en Ajustes › Datos de la campaña y las fichas se guardan para cuando vuelva.' },
+      { tipo: 'nuevo', texto: 'En la Mesa, entre las herramientas del Máster, está «PNJ»: la tabernera, el capitán de la guardia o el mago rival, hechos con el creador de personajes de siempre (raza, clase, rasgos, conjuros y equipo) y sin entrar en la party.' },
+      { tipo: 'nuevo', texto: 'Cada PNJ tiene su ficha como las del bestiario, con CA, PV, características, salvaciones, habilidades, ataques, rasgos, conjuros y equipo, todo calculado. Se puede volver a abrir en el asistente para cambiarlo, o borrar.' },
+      { tipo: 'nuevo', texto: 'Solo los ve el Máster: a los jugadores no les llegan ni al navegador.' },
+      { tipo: 'nuevo', texto: '«Llevar al bestiario», en la ficha de un PNJ, hace una copia como criatura del bestiario del Máster: para cuando el aliado de ayer es el enemigo de hoy.' },
+      { tipo: 'nuevo', texto: 'El bestiario del Máster tiene un botón «Con el asistente»: si el enemigo es una persona y no una bestia (un bandido, un sacerdote oscuro), se hace como un personaje y entra al bestiario con su ficha calculada y su equipo como botín.' },
+      { tipo: 'quitado', texto: 'Las «fichas de enemigos» de esta mañana se van: repetían el bestiario del Máster. Lo que hacían bien queda en PNJ y en el botón del bestiario.' },
     ],
   },
   {

@@ -5,7 +5,7 @@
 // Cartas con lo esencial, ficha completa al pulsar y un formulario donde solo el nombre es obligatorio: lo que no se sabe
 // sale como «sin descubrir».
 
-import { useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import {
   ACTITUDES, conocido, copiaEnParty, criaturaVacia, datosParaParty, deLibro, fichaDeBotin, habilidadOculta, habilidadVacia, libroDe,
   PARTES_CRIATURA, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio, type Libro, type ParteCriatura,
@@ -27,6 +27,11 @@ import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
 import { Esquinas, Icono, IconoObjeto, ImagenObjeto } from './piezas';
+import { criaturaDePersonaje, personajeDelCreador } from '../domain/pnj';
+import type { DestinoCreador } from './creador/Creador';
+
+// El creador de personajes solo se carga al pulsar «Con el asistente»
+const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
 
 type Datos = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 type Orden = 'recientes' | 'nombre' | 'desafio' | 'encuentros';
@@ -49,7 +54,22 @@ const TEXTO_LIBRO: Record<Libro, { titulo: string; lema: string; vacio: string; 
 };
 
 export function Bestiario({ busqueda, libro }: { busqueda: string; libro: Libro }) {
-  const { estado, rol } = useCofre();
+  const { estado, rol, guardarCriatura, publicarImagen } = useCofre();
+  const avisar = useAvisar();
+  const [asistente, setAsistente] = useState(false);
+  // Enemigo hecho con el creador de personajes (domain/pnj.ts): la misma ficha que un PNJ, pero como criatura
+  const enemigo: DestinoCreador = {
+    titulo: 'Nuevo enemigo', accion: 'Añadir a mi bestiario',
+    guardar: async (b, cat) => {
+      const { personaje, equipo } = personajeDelCreador(estado, b, cat, crypto.randomUUID());
+      const c = criaturaDePersonaje(estado, personaje, equipo);
+      const imagenUrl = c.imagenUrl ? await publicarImagen(c.imagenUrl) : undefined;
+      const r = guardarCriatura({ ...c, imagenUrl });
+      if (!r.ok) throw new Error(r.motivo);
+      avisar(`${c.nombre} añadido al bestiario del Máster`);
+      setVer(r.id);
+    },
+  };
   const esDm = rol?.tipo === 'dm';
   const [filtro, setFiltro] = useState<Actitud | null>(null);
   const [orden, setOrden] = useState<Orden>('recientes');
@@ -99,6 +119,11 @@ export function Bestiario({ busqueda, libro }: { busqueda: string; libro: Libro 
             </select>
           </label>
           <SelectorEdicion valor={ed} onCambio={setEd} todas />
+          {libro === 'dm' && (
+            <button type="button" className="btn sec cr-nueva" title="Un enemigo que es una persona y no una bestia: hazlo como un personaje y se apunta aquí con su ficha calculada" onClick={() => setAsistente(true)}>
+              <Icono d={UI.persona} />Con el asistente
+            </button>
+          )}
           <button type="button" className="btn pri cr-nueva" onClick={() => setEditar({})}><Icono d={UI.mas} />{txt.nueva}</button>
         </div>
       </header>
@@ -122,6 +147,11 @@ export function Bestiario({ busqueda, libro }: { busqueda: string; libro: Libro 
           onGuardada={(id) => { setEditar(null); setVer(id); }}
           onEliminada={() => { setEditar(null); setVer(null); }}
         />
+      )}
+      {asistente && (
+        <Capa><Suspense fallback={null}>
+          <Creador destino={enemigo} onCerrar={() => setAsistente(false)} onAviso={avisar} />
+        </Suspense></Capa>
       )}
     </main>
   );

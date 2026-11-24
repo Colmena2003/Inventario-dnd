@@ -109,21 +109,25 @@ function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onE
   );
 }
 
-export interface DestinoEnemigo {
+/** Crear para otro sitio (un PNJ, una criatura del bestiario) en vez de para la party: no toca el borrador guardado. */
+export interface DestinoCreador {
+  titulo: string;
+  /** El texto del botón final: «Guardar PNJ». */
+  accion: string;
   inicial?: Borrador;
   guardar: (b: Borrador, cat: NonNullable<PropsPaso['cat']>) => Promise<void>;
 }
 
-export function Creador({ propio, enemigo, onCerrar, onAMano, onAviso }: { propio?: boolean; enemigo?: DestinoEnemigo; onCerrar: (creado?: unknown) => void; onAMano?: () => void; onAviso: (t: string, error?: boolean) => void }) {
+export function Creador({ propio, destino, onCerrar, onAMano, onAviso }: { propio?: boolean; destino?: DestinoCreador; onCerrar: (creado?: unknown) => void; onAMano?: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, crearPersonajeGuiado, publicarImagen } = useCofre();
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
-  const [b, setB] = useState<Borrador>(() => enemigo ? enemigo.inicial ?? borradorVacio(estado) : leer(estado));
+  const [b, setB] = useState<Borrador>(() => destino ? destino.inicial ?? borradorVacio(estado) : leer(estado));
   const [paso, setPaso] = useState<Paso>('origen');
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   useEscape(onCerrar);
   useEffect(() => { let vivo = true; cargarCompendio().then((l) => { if (vivo) setLista(l); }).catch(() => {}); return () => { vivo = false; }; }, []);
-  useEffect(() => { if (!enemigo) guardar(b); }, [b, enemigo]);
+  useEffect(() => { if (!destino) guardar(b); }, [b, destino]);
   const cambiar = (c: Partial<Borrador>) => { setError(null); setB((x) => ({ ...x, ...c })); };
 
   const cat = useMemo(() => (lista && b.edicion ? catalogoDeBorrador(lista, b) : null), [lista, b]);
@@ -139,8 +143,8 @@ export function Creador({ propio, enemigo, onCerrar, onAMano, onAviso }: { propi
     if (!cat || creando) return;
     setCreando(true);
     try {
-      if (enemigo) {
-        await enemigo.guardar(b, cat);
+      if (destino) {
+        await destino.guardar(b, cat);
         onCerrar(true);
         return;
       }
@@ -162,7 +166,7 @@ export function Creador({ propio, enemigo, onCerrar, onAMano, onAviso }: { propi
       <section role="dialog" aria-modal="true" aria-labelledby="cw-t" className="panel cw" style={{ '--rc': b.color } as CSSProperties}>
         <Esquinas />
         <header className="cw-cab">
-          <h2 id="cw-t">{enemigo ? 'Ficha de enemigo' : 'Nuevo personaje'}</h2>
+          <h2 id="cw-t">{destino ? destino.titulo : 'Nuevo personaje'}</h2>
           {b.edicion && (
             <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={() => { if (confirm('Cambiar la edición vacía la clase, el origen, los conjuros y el equipo elegidos. ¿Seguir?')) cambiar({ edicion: undefined }); }}>
               Reglas {nombreEdicion(b.edicion)}{b.tasha ? ' · Tasha' : ''}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}
@@ -195,10 +199,10 @@ export function Creador({ propio, enemigo, onCerrar, onAMano, onAviso }: { propi
             <main className="cw-paso" key={paso}>
               {paso === 'origen' && <PasoOrigen {...props} />}
               {paso === 'clase' && <PasoClase {...props} />}
-              {paso === 'caracteristicas' && <PasoCaracteristicas {...props} mostrarDados={!enemigo} />}
+              {paso === 'caracteristicas' && <PasoCaracteristicas {...props} mostrarDados={!destino} />}
               {paso === 'conjuros' && <PasoConjuros {...props} />}
-              {paso === 'equipo' && <PasoEquipo {...props} mostrarDados={!enemigo} />}
-              {paso === 'resumen' && <PasoResumen {...props} accion={enemigo ? 'Guardar enemigo' : undefined} onCrear={crear} creando={creando} />}
+              {paso === 'equipo' && <PasoEquipo {...props} mostrarDados={!destino} />}
+              {paso === 'resumen' && <PasoResumen {...props} accion={destino?.accion} onCrear={crear} creando={creando} />}
             </main>
           </div>
         )}
@@ -212,7 +216,7 @@ export function Creador({ propio, enemigo, onCerrar, onAMano, onAviso }: { propi
           <button type="button" className="btn sec" disabled={!b.edicion || !anterior} onClick={() => anterior && setPaso(anterior.id)}>Anterior</button>
           {paso !== 'resumen'
             ? <button type="button" className="btn pri" disabled={!b.edicion || !siguiente} onClick={() => siguiente && setPaso(siguiente.id)}>Siguiente</button>
-            : <button type="button" className="btn pri" disabled={!b.edicion || faltan > 0 || creando} title={(faltan && falta ? PASOS.map((p) => falta[p.id][0]).find(Boolean) : undefined) || undefined} onClick={() => void crear()}>{enemigo ? 'Guardar enemigo' : 'Crear personaje'}</button>}
+            : <button type="button" className="btn pri" disabled={!b.edicion || faltan > 0 || creando} title={(faltan && falta ? PASOS.map((p) => falta[p.id][0]).find(Boolean) : undefined) || undefined} onClick={() => void crear()}>{destino ? destino.accion : 'Crear personaje'}</button>}
         </footer>
       </section>
     </>

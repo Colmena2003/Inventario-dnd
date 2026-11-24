@@ -1,0 +1,8 @@
+/* PNJ del Máster (ui/Pnj.tsx): usa las cartas y la ficha del bestiario (biblioteca.css); aquí solo lo propio. */
+.pnj-carta .cr-arte > svg { width: 64px; height: 64px; opacity: .35; }
+.pnj-ficha .cr-izq { gap: 16px; }
+.pnj-descripcion { margin: 0; font: italic 17px/1.5 var(--f-texto); color: var(--texto-2); }
+.pnj-acciones { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.pnj-acciones .btn { justify-content: center; }
+.pnj-texto { white-space: pre-line; }
+.pnj-ficha .cr-imagen-subir { cursor: default; }

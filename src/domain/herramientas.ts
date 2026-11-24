@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'enemigos' | 'tablero';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -93,10 +93,10 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     sinElla: 'Desaparece la pestaña Diario; los documentos se guardan para cuando vuelva.',
   },
   {
-    id: 'enemigos', grupo: 'mesa', porDefecto: true, nombre: 'Fichas de enemigos',
-    lema: 'Los PNJ y monstruos del Máster con su ficha completa, solo para él',
-    incluye: ['Ficha rápida a mano o hecha con el creador de personajes', 'Solo el Máster las ve: no llegan al navegador de los jugadores', 'En la Mesa, entre las herramientas del Máster'],
-    sinElla: 'Desaparece Enemigos de la Mesa; las fichas se guardan para cuando vuelva.',
+    id: 'pnj', grupo: 'mesa', porDefecto: true, nombre: 'PNJ',
+    lema: 'Personajes no jugadores con su ficha completa, hechos con el creador de personajes',
+    incluye: ['Raza, clase, rasgos, conjuros y equipo, como un personaje, sin entrar en la party', 'Solo el Máster los ve: no llegan al navegador de los jugadores', 'Si uno acaba siendo enemigo, pasa al bestiario con un clic'],
+    sinElla: 'Desaparece PNJ de la Mesa; las fichas se guardan para cuando vuelva.',
   },
   {
     id: 'recursos', grupo: 'mesa', porDefecto: true, nombre: 'Recursos',

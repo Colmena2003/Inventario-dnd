@@ -1,0 +1,95 @@
+// PNJ del Máster hechos con el creador de personajes: la ficha entera (raza, clase, rasgos, conjuros y equipo) sin
+// que el personaje entre en la party. Se guardan aparte (store/pnj.ts) y solo los ve el Máster.
+// Con `criaturaDePersonaje`, lo mismo que sale del creador se convierte en una criatura del bestiario del Máster:
+// para el enemigo que es una persona (un mago renegado, un capitán de bandidos) y no una bestia.
+import { CARACTERISTICAS, HABILIDADES } from './catalogo';
+import { crearPersonajeGuiado, type Borrador } from './creador';
+import { hoja } from './hoja';
+import type { Catalogo } from './progresion';
+import { conSigno } from './reglas';
+import type { Criatura, Estado, HabilidadCriatura, Objeto, Personaje } from './tipos';
+
+export interface FichaPnj {
+  /** Por ahora solo hay PNJ del creador; queda el campo por si llega otra forma de hacerlos. */
+  via: 'creador';
+  nombre: string;
+  personaje: Personaje;
+  equipo: Objeto[];
+  /** Las elecciones del creador, para volver a abrirlo con todo puesto (sin el retrato, que va en el personaje). */
+  borrador: Borrador;
+}
+
+/** El resultado del creador, sin tocar la party: el personaje y su equipo. */
+export function personajeDelCreador(estado: Estado, borrador: Borrador, cat: Catalogo, id: string): { personaje: Personaje; equipo: Objeto[] } {
+  const r = crearPersonajeGuiado(estado, borrador, cat, { id, ids: () => crypto.randomUUID(), actor: 'DM' });
+  const personaje = r.personajes.find((p) => p.id === id)!;
+  const equipo = r.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === id);
+  return { personaje, equipo };
+}
+
+export function pnjDelCreador(estado: Estado, borrador: Borrador, cat: Catalogo, id: string): FichaPnj {
+  const { personaje, equipo } = personajeDelCreador(estado, borrador, cat, id);
+  // El retrato se guarda una vez, dentro del personaje
+  const { imagenUrl: _retrato, ...decisiones } = borrador;
+  return { via: 'creador', nombre: personaje.nombre, personaje, equipo, borrador: decisiones };
+}
+
+/** Clase y nivel en una línea: «Guerrero 5 (Campeón) / Pícaro 2». */
+export const lineaClases = (p: Personaje) => p.clases.map((c) => [c.clase, c.nivel, c.subclase && `(${c.subclase})`].filter(Boolean).join(' ')).join(' / ');
+
+const lista = (xs: string[]) => (xs.length ? xs.join(', ') : undefined);
+
+/**
+ * La ficha de bestiario de un personaje: CA, PV, velocidad, características, salvaciones y habilidades en las que es
+ * competente, sentidos y defensas, sus ataques como acciones, sus rasgos y conjuros, y lo que lleva equipado como botín.
+ * Todo calculado con la hoja, como si fuera de la party. Va al bestiario del Máster, agresiva y oculta a la party.
+ */
+export function criaturaDePersonaje(estado: Estado, p: Personaje, equipo: Objeto[]): Omit<Criatura, 'id' | 'creada' | 'actualizada'> {
+  const h = hoja({ ...estado, personajes: [p], objetos: equipo }, p);
+  const conId = (i: number) => `h-${p.id}-${i}`;
+  const ataques: HabilidadCriatura[] = [...h.ataques, h.desarmado].map((a, i) => ({
+    id: conId(i), tipo: 'accion', nombre: a.objeto.nombre,
+    detalle: `${conSigno(a.bono.total)} al ataque, ${a.dano}${a.tipo ? ` ${a.tipo}` : ''}`,
+  }));
+  const rasgos = (p.habilidades ?? []).filter((r) => !r.conjuro);
+  const conjuros = (p.habilidades ?? []).filter((r) => r.conjuro);
+  const porNivel = new Map<number, string[]>();
+  for (const c of conjuros) porNivel.set(c.conjuro!.nivel, [...(porNivel.get(c.conjuro!.nivel) ?? []), c.nombre]);
+  const textoConjuros = [...porNivel.entries()].sort(([a], [b]) => a - b)
+    .map(([n, ns]) => `${n === 0 ? 'Trucos' : `Nivel ${n}`}: ${ns.join(', ')}`).join('\n');
+  const habilidades: HabilidadCriatura[] = [
+    ...rasgos.map((r, i): HabilidadCriatura => ({ id: conId(100 + i), tipo: 'rasgo', nombre: r.nombre, descripcion: r.descripcion })),
+    ...(conjuros.length ? [{
+      id: conId(99), tipo: 'rasgo' as const, nombre: 'Lanzamiento de conjuros',
+      detalle: h.conjuros ? `CD ${h.conjuros.cd.total}, ${conSigno(h.conjuros.ataque.total)} al ataque` : undefined,
+      descripcion: textoConjuros,
+    }] : []),
+    ...ataques,
+  ];
+  const otras = (['volar', 'nadar', 'trepar', 'excavar'] as const).filter((m) => h.velocidad[m].total > 0).map((m) => `${m} ${h.velocidad[m].total} pies`);
+  return {
+    nombre: p.nombre,
+    actitud: 'agresiva',
+    imagenUrl: p.imagenUrl,
+    tipo: `Humanoide (${p.raza})`,
+    tamano: h.tamano,
+    ca: h.ca.total,
+    caNota: h.armadura?.nombre.toLocaleLowerCase('es'),
+    pv: h.pvMax.total,
+    velocidad: [`${h.velocidad.caminar.total} pies`, ...otras].join(', '),
+    caracteristicas: Object.fromEntries(CARACTERISTICAS.map(([k]) => [k, h.car[k].total])),
+    salvaciones: lista(CARACTERISTICAS.filter(([k]) => h.salvaciones[k].competente).map(([k, ab]) => `${ab} ${conSigno(h.salvaciones[k].total)}`)),
+    pericias: lista(HABILIDADES.filter(([k]) => h.habilidades[k].competente).map(([k, n]) => `${n} ${conSigno(h.habilidades[k].total)}`)),
+    resistencias: lista(h.resistencias.map((e) => e.texto)),
+    inmunidades: lista([...h.inmunidades, ...h.inmuneCondiciones].map((e) => e.texto)),
+    vulnerabilidades: lista(h.vulnerabilidades.map((e) => e.texto)),
+    sentidos: [...h.sentidos.map((s) => `${s.nombre} ${s.pies} pies`), `Percepción pasiva ${h.pasivas.percepcion.total}`].join(', '),
+    habilidades,
+    edicion: p.edicion,
+    // Lo que lleva puesto o en la mano; la mochila (antorchas, raciones…) llenaría la carta de huecos
+    botin: equipo.filter((o) => o.equipadoEn).map((o) => ({ nombre: o.nombre, cantidad: String(o.cantidad) })),
+    notas: [lineaClases(p), p.trasfondo].filter(Boolean).join(' · ') || undefined,
+    libro: 'dm',
+    acceso: 'ninguno',
+  };
+}

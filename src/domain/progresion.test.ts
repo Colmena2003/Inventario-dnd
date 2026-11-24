@@ -6,7 +6,8 @@ import objetos from '../data/compendio/objetos.json';
 import opciones from '../data/compendio/opciones.json';
 import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
-import { enemigoDelCreador, fichaRapidaVacia, validarRapida } from './enemigos';
+import { criaturaDePersonaje, pnjDelCreador } from './pnj';
+import { crearCriatura } from './bestiario';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
 import { baseDeMetodo, borradorVacio, catalogoDeBorrador, conEdicion, construirPersonaje, crearPersonajeGuiado, pendientes, puntosGastados, recorrido, type Borrador } from './creador';
@@ -127,29 +128,35 @@ const guerrero14: Borrador = {
   equipo: [{ compendioId: c14.objetos.find((o) => o.nombre === 'Longsword')!.id, cantidad: 1 }], po: 100,
 };
 
-describe('fichas privadas de enemigos', () => {
+describe('PNJ del creador', () => {
   it('conserva las elecciones, los rasgos, el retrato y el equipo del creador sin añadir nada al grupo', () => {
     const antes = JSON.stringify(e0);
     const b = { ...guerrero14, imagenUrl: 'data:image/webp;base64,AQ==' };
-    const f = enemigoDelCreador(e0, b, c14, 'enemigo');
+    const f = pnjDelCreador(e0, b, c14, 'pnj');
     const copia: typeof f = JSON.parse(JSON.stringify(f));
     expect(copia.personaje).toMatchObject({ nombre: b.nombre, imagenUrl: b.imagenUrl, edicion: '2014' });
     expect(copia.personaje.habilidades?.length).toBeGreaterThan(0);
     expect(copia.equipo.some(o => o.equipadoEn)).toBe(true);
-    expect(copia.equipo.every(o => o.propietario.tipo === 'personaje' && o.propietario.id === 'enemigo')).toBe(true);
+    expect(copia.equipo.every(o => o.propietario.tipo === 'personaje' && o.propietario.id === 'pnj')).toBe(true);
     expect({ ...copia.borrador, imagenUrl: copia.personaje.imagenUrl }).toEqual(b);
     expect(JSON.stringify(e0)).toBe(antes);
   });
 
-  it('conserva los bonos negativos y varios ataques en la ficha rápida', () => {
-    const f = { ...fichaRapidaVacia(), nombre: 'Guardián', tipo: 'Constructo', salvaciones: { des: -2 },
-      habilidades: { sigilo: 4 }, rasgos: 'Visión en la oscuridad', ataques: [
-        { id: 'a', nombre: 'Garra', alcance: '5 pies', bono: 3, dano: '2d6+2' },
-        { id: 'b', nombre: 'Piedra', alcance: '30/120 pies', bono: -1, dano: '2' },
-      ] };
-    expect(validarRapida(f)).toBeNull();
-    expect(JSON.parse(JSON.stringify(f))).toEqual(f);
-    expect(validarRapida({ ...f, ataques: [{ ...f.ataques[0], dano: 'dos dados' }] })).toBeTruthy();
+  it('pasa al bestiario del Máster con la ficha calculada: CA, PV, ataques, rasgos y lo equipado como botín', () => {
+    const { personaje, equipo } = pnjDelCreador(e0, guerrero14, c14, 'pnj');
+    const c = criaturaDePersonaje(e0, personaje, equipo);
+    // Los números son los de la hoja del personaje, como si fuera de la party
+    const h = hoja({ ...e0, personajes: [personaje], objetos: equipo }, personaje);
+    expect(c).toMatchObject({ nombre: 'Brann', tipo: 'Humanoide (Human)', ca: h.ca.total, pv: h.pvMax.total, libro: 'dm', acceso: 'ninguno', actitud: 'agresiva', edicion: '2014' });
+    expect(c.ca).toBeGreaterThanOrEqual(16);
+    expect(c.caracteristicas).toEqual(Object.fromEntries(Object.entries(c.caracteristicas!).filter(([, v]) => v >= 1 && v <= 30)));
+    expect(c.salvaciones).toMatch(/FUE \+\d/);
+    expect(c.habilidades.find((h) => h.tipo === 'accion' && h.nombre === 'Battleaxe')?.detalle).toMatch(/^\+\d+ al ataque, 1d8\+\d+ cortante$/);
+    // Solo las armas equipadas son acciones; lo de la mochila va al botín
+    expect(c.habilidades.some((h) => h.nombre === 'Longsword')).toBe(false);
+    expect(c.habilidades.some((h) => h.tipo === 'rasgo' && h.nombre === 'Defense')).toBe(true);
+    expect(c.botin.map((x) => x.nombre).sort()).toEqual(['Battleaxe', 'Chain Mail', 'Light Crossbow', 'Shield']);
+    expect(crearCriatura(e0, c, 'DM').ok).toBe(true);
   });
 });
 
