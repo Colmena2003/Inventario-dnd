@@ -62,7 +62,7 @@ export function useTirarRasgo() {
 }
 
 /** Una forma de lanzar un conjuro, para los menús. */
-export const textoOpcion = (o: OpcionLanzamiento) => (o.ritual ? 'Como ritual, sin espacio (+10 min)' : o.innato ? `Innato${Number.isFinite(o.libres) ? ` (${o.libres})` : ', a voluntad'}`
+export const textoOpcion = (o: OpcionLanzamiento) => (o.ritual ? 'Como ritual, sin espacio (+10 min)' : o.gratis ? `Gratis, sin espacio (quedan ${o.libres})` : o.innato ? `Innato${Number.isFinite(o.libres) ? ` (${o.libres})` : ', a voluntad'}`
   : o.pacto ? `Magia del pacto, nivel ${o.nivel} (${o.libres})` : `Espacio de nivel ${o.nivel} (${o.libres})`);
 
 /** «Ataque 1d20+7», «Daño 8d6 fuego»: lo que pone el botón de una tirada. `corto` deja el tipo de daño para la ayuda. */
@@ -93,16 +93,16 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
   };
   /** Gasta el espacio y deja la tarjeta en el registro, con los dados del nivel al que se ha lanzado. */
   const lanzar = (h: HabilidadPj, o: OpcionLanzamiento) => {
-    const m = lanzarConjuro(p.id, h.id, { nivel: o.nivel, pacto: o.pacto, ritual: o.ritual });
+    const m = lanzarConjuro(p.id, h.id, { nivel: o.nivel, pacto: o.pacto, ritual: o.ritual, ...(o.gratis ? { gratis: true } : {}) });
     if (m) { avisar(m, true); return; }
     const conNivel: HabilidadPj = {
       ...h,
       tiradas: tiradasDe(h).map((t) => ({ ...t, formula: formulaLanzada(h, t, o.nivel, nivelPj) })),
-      coste: [h.coste, o.nivel && o.nivel !== h.conjuro?.nivel ? `lanzado a nivel ${o.nivel}` : '', o.pacto ? 'magia del pacto' : '', o.ritual ? 'como ritual' : ''].filter(Boolean).join(' · '),
+      coste: [h.coste, o.nivel && o.nivel !== h.conjuro?.nivel ? `lanzado a nivel ${o.nivel}` : '', o.pacto ? 'magia del pacto' : '', o.ritual ? 'como ritual' : '', o.gratis ? 'sin espacio' : ''].filter(Boolean).join(' · '),
     };
     escribir({ tipo: 'habilidad', habilidad: tarjetaDe(conNivel, bonos), autor: primerNombre(p.nombre), quien: p.id });
     if (!chat.abierto) chat.abrir('registro');
-    avisar(o.nivel && !o.ritual && !o.innato ? `${h.nombre}: gastado un espacio ${o.pacto ? 'de pacto' : `de nivel ${o.nivel}`}` : `${h.nombre}: lanzado`);
+    avisar(o.nivel && !o.ritual && !o.innato && !o.gratis ? `${h.nombre}: gastado un espacio ${o.pacto ? 'de pacto' : `de nivel ${o.nivel}`}` : `${h.nombre}: lanzado`);
   };
   const ponerEfecto = (h: HabilidadPj) => {
     const { id: _id, ...plantilla } = efectoLanzado(h.conjuro!, { id: '', nombre: h.nombre, nivelEspacio: h.conjuro!.nivel, origen: primerNombre(p.nombre) })!;

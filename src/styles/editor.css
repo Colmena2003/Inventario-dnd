@@ -121,3 +121,26 @@
 .ayuda.mal { color: var(--no); }
 .tirada-rango b { color: var(--oro-claro); font-weight: 700; }
 .campo input[aria-invalid="true"] { border-color: var(--no); }
+
+/* Conjuros y espacios que da un objeto (EditorConjurosObjeto.tsx) */
+.eco { gap: 6px; }
+.eco-fila { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border: 1px solid rgb(255 157 46 / .35); background: rgb(255 157 46 / .06); }
+.eco-ic { flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid #7a4d10; background: #120d08; color: #ffb340; }
+.eco-ic img { width: 100%; height: 100%; object-fit: cover; }
+.eco-nombre { flex: 1; min-width: 120px; display: flex; flex-direction: column; }
+.eco-nombre b { font: 600 15px var(--f-datos); color: var(--t-f2e6c8, #f2e6c8); }
+.eco-nombre small { font: 12px var(--f-datos); color: var(--texto-2); }
+.eco-gratis { display: flex; align-items: center; gap: 6px; font: 13px var(--f-datos); color: var(--texto-2); }
+.eco-gratis label { display: flex; align-items: center; gap: 6px; }
+.eco-gratis input { width: 56px !important; }
+.eco-buscar { position: relative; }
+.eco-buscar ul { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px; list-style: none; border: 1px solid var(--t-3e321f, #3e321f); background: var(--t-0e0b09, #0e0b09); box-shadow: 0 8px 20px rgb(0 0 0 / .6); }
+.eco-buscar li button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.eco-buscar li button:hover, .eco-buscar li button:focus-visible { background: rgb(255 157 46 / .14); }
+.eco-buscar li img { width: 24px; height: 24px; object-fit: cover; }
+.eco-buscar li b { flex: 1; font: 600 14px var(--f-datos); }
+.eco-buscar li small { font: 12px var(--f-datos); color: var(--texto-2); }
+.eco-espacios { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.eco-esp { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.eco-esp span { font: 700 13px var(--f-titulo); color: var(--t-e9d6a8, #e9d6a8); }
+.eco-esp input { width: 100% !important; min-width: 0; text-align: center; }

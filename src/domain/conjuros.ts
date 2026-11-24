@@ -1,6 +1,7 @@
 // Espacios de conjuro [5e]: cuántos tiene cada personaje por nivel según sus clases (con las reglas de
 // multiclase), cuántos ha gastado y la magia del pacto del brujo, que va aparte y vuelve con un descanso corto.
 
+import { espaciosDeObjetos, gastarGratisObjeto, rasgoDe } from './conjurosObjeto';
 import type { Edicion } from './ediciones';
 import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './tipos';
 
@@ -66,22 +67,30 @@ export function pacto(p: Personaje): { espacios: number; nivel: number } | null 
   };
 }
 
-export type EspaciosNivel = { nivel: number; max: number; usados: number };
+/** Los espacios de la clase más los que dan sus objetos (`extra`, de conjurosObjeto.ts: `espaciosDeObjetos`). */
+export function espaciosConExtra(p: Personaje, extra: readonly number[] = []): number[] {
+  const base = espaciosMax(p);
+  if (!extra.some((n) => n > 0)) return base;
+  return Array.from({ length: Math.max(base.length, extra.length) }, (_, i) => (base[i] ?? 0) + (extra[i] ?? 0));
+}
 
-/** Lo que enseña la ficha: los niveles con espacios, con los gastados. */
-export function espaciosDe(p: Personaje): { niveles: EspaciosNivel[]; pacto: (EspaciosNivel & { espacios: number }) | null } {
-  const max = espaciosMax(p);
-  const niveles = max.map((m, i) => ({ nivel: i + 1, max: m, usados: Math.min(m, p.espaciosUsados?.[i] ?? 0) })).filter((x) => x.max > 0);
+/** `extra`: cuántos de esos espacios son de objetos (se pintan aparte; se gastan igual, los últimos). */
+export type EspaciosNivel = { nivel: number; max: number; usados: number; extra?: number };
+
+/** Lo que enseña la ficha: los niveles con espacios, con los gastados y los que dan sus objetos. */
+export function espaciosDe(p: Personaje, extra: readonly number[] = []): { niveles: EspaciosNivel[]; pacto: (EspaciosNivel & { espacios: number }) | null } {
+  const max = espaciosConExtra(p, extra);
+  const niveles = max.map((m, i) => ({ nivel: i + 1, max: m, usados: Math.min(m, p.espaciosUsados?.[i] ?? 0), ...(extra[i] ? { extra: extra[i] } : {}) })).filter((x) => x.max > 0);
   const pc = pacto(p);
   return { niveles, pacto: pc ? { nivel: pc.nivel, max: pc.espacios, espacios: pc.espacios, usados: Math.min(pc.espacios, p.pactoUsados ?? 0) } : null };
 }
 
 const fijar = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? f(p) : p)) });
 
-/** Gasta (+1) o recupera (−1) un espacio de ese nivel. Lanza un error si no quedan. */
+/** Gasta (+1) o recupera (−1) un espacio de ese nivel (los de sus objetos cuentan). Lanza un error si no quedan. */
 export function gastarEspacio(e: Estado, personajeId: string, nivel: number, delta: 1 | -1): Estado {
   return fijar(e, personajeId, (p) => {
-    const max = espaciosMax(p)[nivel - 1] ?? 0;
+    const max = espaciosConExtra(p, espaciosDeObjetos(e, p))[nivel - 1] ?? 0;
     const usados = [...(p.espaciosUsados ?? [])];
     while (usados.length < nivel) usados.push(0);
     const nuevo = usados[nivel - 1] + delta;
@@ -182,15 +191,15 @@ export function aprenderConjuros(e: Estado, personajeId: string, anadir: Habilid
  * Con qué se puede lanzar: `pacto` gasta magia del pacto (que siempre va a su único nivel), `ritual` no gasta
  * nada y `innato` gasta los usos del rasgo.
  */
-export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number; ritual?: boolean; innato?: boolean };
+export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number; ritual?: boolean; innato?: boolean; gratis?: boolean };
 
 /**
- * [5e] Los espacios libres de su nivel o superior, y el pacto si llega a ese nivel. Un truco no gasta nada: su
- * única opción es el nivel 0.
+ * [5e] Los espacios libres de su nivel o superior (con los que dan sus objetos, `extra`), y el pacto si llega a ese
+ * nivel. Un truco no gasta nada: su única opción es el nivel 0.
  */
-export function opcionesLanzamiento(p: Personaje, nivelConjuro: number): OpcionLanzamiento[] {
+export function opcionesLanzamiento(p: Personaje, nivelConjuro: number, extra: readonly number[] = []): OpcionLanzamiento[] {
   if (nivelConjuro <= 0) return [{ nivel: 0, pacto: false, libres: Infinity }];
-  const { niveles, pacto: pc } = espaciosDe(p);
+  const { niveles, pacto: pc } = espaciosDe(p, extra);
   const r: OpcionLanzamiento[] = niveles
     .filter((n) => n.nivel >= nivelConjuro && n.max > n.usados)
     .map((n) => ({ nivel: n.nivel, pacto: false, libres: n.max - n.usados }));
@@ -198,25 +207,38 @@ export function opcionesLanzamiento(p: Personaje, nivelConjuro: number): OpcionL
   return r;
 }
 
-/** Con qué puede lanzar ESE conjuro: sus usos si es innato, y si no sus espacios y, si lo admite, como ritual. */
-export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax'>): OpcionLanzamiento[] {
+/**
+ * Con qué puede lanzar ESE conjuro: sus usos si es innato; si no, sus lanzamientos gratis (los de un objeto), sus
+ * espacios (con los de sus objetos, `extra`) y, si lo admite, como ritual.
+ */
+export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'>, extra: readonly number[] = []): OpcionLanzamiento[] {
   const c = h.conjuro;
   if (!c) return [];
   if (c.innato) {
     const libres = h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
     return libres > 0 ? [{ nivel: c.nivel, pacto: false, libres, innato: true }] : [];
   }
-  return [...opcionesLanzamiento(p, c.nivel), ...(c.ritual && c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : [])];
+  const gratis = h.usosGratis && h.usosMax != null ? h.usos ?? h.usosMax : 0;
+  return [
+    ...(gratis > 0 ? [{ nivel: c.nivel, pacto: false, libres: gratis, gratis: true }] : []),
+    ...opcionesLanzamiento(p, c.nivel, extra), ...(c.ritual && c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : []),
+  ];
 }
 
 /**
  * Gasta lo que cuesta lanzar el rasgo con ese espacio. Lanza un error si no se puede; un truco devuelve el mismo
- * estado. Se apoya en gastarEspacio y gastarPacto, así que los descansos lo recuperan como cualquier otro.
+ * estado. Se apoya en gastarEspacio y gastarPacto, así que los descansos lo recuperan como cualquier otro. Vale
+ * también para los conjuros que enseña un objeto (`gratis`: gasta uno de sus lanzamientos sin espacio).
  */
-export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }): Estado {
+export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
-  const h = p?.habilidades?.find((x) => x.id === habilidadId);
+  const h = p && rasgoDe(e, p, habilidadId);
   if (!p || !h?.conjuro) throw new Error('Ese conjuro ya no está en la ficha');
+  if (con.gratis && !h.conjuro.innato) {
+    if (!h.usosGratis || (h.usos ?? h.usosMax ?? 0) <= 0) throw new Error(`${h.nombre}: no quedan usos gratis`);
+    if (h.origen?.startsWith('objeto:')) return gastarGratisObjeto(e, h.id, 1);
+    return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === h.id ? { ...x, usos: (h.usos ?? h.usosMax ?? 1) - 1 } : x)) }));
+  }
   if (h.conjuro.innato) {
     if (h.usosMax == null) return e;
     const quedan = h.usos ?? h.usosMax;

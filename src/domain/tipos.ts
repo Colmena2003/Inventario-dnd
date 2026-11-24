@@ -296,6 +296,26 @@ export interface HabilidadPj {
   iconoUrl?: string;
   /** Efectos que acompañan a sus ataques o a su uso (efectosAtaque.ts). */
   efectosAtaque?: EfectoAtaque[];
+  /**
+   * Quién da el conjuro, para pintarlo aparte en la ficha: un rasgo de su clase o su subclase (siempre preparado) o un
+   * objeto (mientras haga efecto, o elegido de la lista que amplía).
+   */
+  fuente?: FuenteConjuro;
+  /** Sus usos (`usos`/`usosMax`) son lanzamientos gratis, sin espacio, además de poder lanzarlo con espacios. */
+  usosGratis?: boolean;
+}
+
+export type FuenteConjuro = { tipo: 'clase' | 'subclase' | 'objeto'; nombre: string };
+
+/**
+ * Un conjuro que da un objeto (conjurosObjeto.ts). `aprender`: lo tiene en la ficha mientras el objeto hace efecto;
+ * `lista`: se suma a los conjuros que puede elegir. Con `gratis`, además se lanza esas veces sin espacio.
+ */
+export interface ConjuroDeObjeto {
+  /** El conjuro tal cual, copiado del compendio o escrito a mano (su id no se usa). */
+  hechizo: HabilidadPj;
+  modo: 'aprender' | 'lista';
+  gratis?: { usos: number; descanso: 'largo' | 'corto' };
 }
 
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */
@@ -521,6 +541,12 @@ export interface Objeto {
   posicion?: number;
   /** Es una bolsa: guarda otros objetos. */
   contenedor?: DatosContenedor;
+  /** Conjuros que enseña o que suma a la lista de quien lo lleva, mientras haga efecto (conjurosObjeto.ts). */
+  conjuros?: ConjuroDeObjeto[];
+  /** Espacios de conjuro de más que da mientras hace efecto, por nivel (índice 0 = nivel 1). */
+  espaciosExtra?: number[];
+  /** Lanzamientos gratis gastados de cada conjuro de `conjuros`, por su índice; vuelven con su descanso. */
+  usosConjuros?: Record<string, number>;
   /** Id de la bolsa en la que está. Tiene el mismo dueño que la bolsa y nunca es otra bolsa. */
   dentroDe?: string;
   /** Bolsa privada: id del personaje cuyo jugador es el único que ve lo que hay dentro. */
@@ -534,7 +560,7 @@ export const CAMPOS_FICHA = [
   'nombre', 'imagenUrl', 'icono', 'edicion', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
   'ranuraEquipo', 'funcionaSinEquipar', 'maldito', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
   'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'critDano', 'modoAtaque', 'danosExtra', 'efectosAtaque', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
-  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor',
+  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor', 'conjuros', 'espaciosExtra',
 ] as const;
 
 export type DatosFicha = Pick<Objeto, (typeof CAMPOS_FICHA)[number]>;

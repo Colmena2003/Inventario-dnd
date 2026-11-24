@@ -9,6 +9,7 @@ import { textoEnPies } from './distancias';
 import { tiradaDeValor } from './ataques';
 import { cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
 import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
+import { espaciosDeObjetos } from './conjurosObjeto';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
 import { edicionDe } from './ediciones';
@@ -220,6 +221,8 @@ export interface EleccionLanzamiento {
   pacto?: boolean;
   /** Como ritual: no gasta espacio. */
   ritual?: boolean;
+  /** Con uno de sus lanzamientos gratis (los de un objeto): no gasta espacio. */
+  gratis?: boolean;
   /** Personajes elegidos: los objetivos o, en una zona, los aliados atrapados. */
   objetivos: string[];
   elegido?: string;
@@ -233,6 +236,7 @@ export interface PlanLanzamiento {
   nivel: number;
   pacto?: boolean;
   ritual?: boolean;
+  gratis?: boolean;
   concentracion: boolean;
   curas: { personajeId: string; n: number; soloCaidos?: boolean }[];
   temporales: { personajeId: string; n: number }[];
@@ -259,8 +263,8 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
   const h = el.hechizo;
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
-  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual)) {
-    if (h.conjuro.innato) return `${h.nombre}: sin usos`;
+  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
+    if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }
   const o = objetivosDe(h);
@@ -296,7 +300,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   const dePj = (id: string) => e.personajes.find((x) => x.id === id)!;
 
   const plan: PlanLanzamiento = {
-    id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel, ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), concentracion: !!c.concentracion,
+    id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel, ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), ...(el.gratis ? { gratis: true } : {}), concentracion: !!c.concentracion,
     curas: [], temporales: [], efectos: [], quitar: [], dados: [], ataques: [], tarjeta: null, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), texto: '',
   };
   const tiradasTarjeta: TarjetaLanzamiento['tiradas'] = [];
@@ -534,7 +538,7 @@ const conPj = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado =>
 
 /** Aplica un lanzamiento preparado. Puro y repetible; falla si ya no queda el espacio (otro cambio lo gastó antes). */
 export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
-  let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual });
+  let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual, gratis: plan.gratis });
   // [5e] Una concentración nueva acaba con la anterior, en todos sus objetivos
   if (plan.concentracion) r = terminarConcentracion(r, plan.lanzadorId);
 

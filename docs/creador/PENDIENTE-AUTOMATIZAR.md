@@ -381,3 +381,12 @@
 - [ ] **Water Whip (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Minotaur (raza)** [2014] — La app no aplica nada de esto
 
+## Rasgos con conjuros siempre preparados que no llegan a la ficha (6)
+
+- [ ] **You always have those spells prepared, and you can cast them at their lowest level without expending a spell slot. To cast either spell at a hig** (1): Spell Mastery 18
+- [ ] **You always have these spells prepared, and you can cast each of them once at level N without expending a spell slot. When you do so, you can't c** (1): Signature Spells 20
+- [ ] **You always have these spells prepared, they don't count against the number of spells you have prepared, and you can cast each of them once at Nr** (1): Signature Spells 20
+- [ ] **You always have the chosen spells prepared, and whenever you gain a Bard level, you can replace one of the spells with another spell that meets** (1): Magical Discoveries 6 (subclase:bard-lore-2024)
+- [ ] **You thereafter always have those spells prepared. Whenever you gain a Cleric level, you can replace one of these spells with another Wizard spell of the sa** (1): Magical Mastery 17 (subclase:cleric-arcana-2024-au)
+- [ ] **When you reach a Warlock level equal to a Cleric level listed on the Domain Spells table for the domain you have chosen, you thereafter always have the listed spells prepared. For example, if you chose the War Domain for this feature, when you reach Warlock level N, you would** (1): Vestige Patron 3 (subclase:warlock-vestige-2024-au)
+

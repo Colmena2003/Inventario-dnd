@@ -5,7 +5,10 @@
 //     ese nivel de clase (dominios, juramentos, círculos, subclases de 2024…).
 // Puro: el texto entra y salen las filas con los nombres, y aparte se buscan sus fichas en el catálogo.
 
-import type { EntradaConjuro, SubclaseCompendio } from './compendio';
+import { rasgoDeEntrada, type EntradaClase, type EntradaConjuro, type SubclaseCompendio } from './compendio';
+import type { Edicion } from './ediciones';
+import { claseDelCompendio } from './subclases';
+import type { FuenteConjuro, HabilidadPj, Personaje } from './tipos';
 
 export interface TablaConjuros {
   /** «Fiend Expanded Spells», «Arctic»: la línea que la encabeza, si la hay. */
@@ -81,4 +84,106 @@ export function listaAmpliada(conjuros: EntradaConjuro[], sub: SubclaseCompendio
 /** Los que la subclase da siempre preparados hasta ese nivel de clase. */
 export function siemprePreparados(conjuros: EntradaConjuro[], sub: SubclaseCompendio | undefined, nivelClase: number): EntradaConjuro[] {
   return fichas(conjuros, tablasDeSubclase(sub, nivelClase).filter((t) => !t.ampliada).flatMap((t) => t.filas.filter((f) => f.nivel <= nivelClase).flatMap((f) => f.nombres)));
+}
+
+const esDeConjuro = (h: HabilidadPj) => !!h.conjuro || h.tipo === 'conjuro';
+
+/** La ficha del compendio de un conjuro de la ficha: por su id o, si no, por su nombre. */
+const entradaDe = (conjuros: EntradaConjuro[], h: HabilidadPj) => conjuros.find((x) => x.id === h.compendioId) ?? conjuroPorNombre(conjuros, h.nombre);
+
+/** Lanzamientos gratis que da un rasgo junto a su conjuro siempre preparado. */
+export type GratisRasgo = { usos: number; descanso: 'largo' | 'corto' };
+
+const SIEMPRE = /always (?:have|has) (?:the )?([^.;]+?)(?: spells?)? prepared/gi;
+const GRATIS = /cast (?:it|the spell|this spell)(?: (once|twice))?[^.]*?without (?:expending )?a spell slot[^.]*\.([^.]*\.)?/i;
+
+/**
+ * [5.5e] Los conjuros que un rasgo dice en una frase que se tienen siempre preparados («You always have the Hunter's
+ * Mark spell prepared», «You always have Counterspell prepared», «the Power Word Heal and Power Word Kill spells»), con
+ * los lanzamientos sin espacio que da («You can cast it twice without expending a spell slot… Long Rest»). Lo que no
+ * es un nombre del catálogo («certain spells», «the listed spells», «these spells») no cuenta.
+ */
+export function conjurosDeFrase(conjuros: EntradaConjuro[], texto: string): { fichas: EntradaConjuro[]; gratis?: GratisRasgo } {
+  const fichas: EntradaConjuro[] = [];
+  let gratis: GratisRasgo | undefined;
+  for (const m of texto.matchAll(SIEMPRE)) {
+    const nombres = m[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
+    const suyas = nombres.map((n) => conjuroPorNombre(conjuros, n)).filter((x): x is EntradaConjuro => !!x);
+    if (!suyas.length) continue;
+    fichas.push(...suyas.filter((x) => !fichas.includes(x)));
+    const g = GRATIS.exec(texto.slice(m.index! + m[0].length, m.index! + m[0].length + 400));
+    if (g) gratis = { usos: g[1] === 'twice' ? 2 : 1, descanso: /short or long rest/i.test(g[0]) ? 'corto' : 'largo' };
+  }
+  return { fichas, ...(gratis ? { gratis } : {}) };
+}
+
+type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo };
+
+/** Lo que dan siempre preparado la clase y la subclase de cada clase del personaje, hasta su nivel. */
+function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje): { lista: Concesion[]; vigentes: Set<string> } {
+  const lista: Concesion[] = [];
+  const vigentes = new Set<string>();
+  const poner = (origen: string, fuente: FuenteConjuro, ficha: EntradaConjuro, gratis?: GratisRasgo) => {
+    if (!lista.some((x) => x.ficha.id === ficha.id)) lista.push({ origen, fuente, ficha, ...(gratis ? { gratis } : {}) });
+  };
+  for (const c of p.clases) {
+    const clase = claseDelCompendio(cat.clases, c.clase, cat.edicion);
+    if (!clase) continue;
+    vigentes.add(clase.id);
+    const deClase: FuenteConjuro = { tipo: 'clase', nombre: clase.nombre };
+    for (const r of (clase.rasgos ?? []).filter((x) => x.nivel <= c.nivel)) {
+      const { fichas, gratis } = conjurosDeFrase(cat.conjuros, r.descripcion);
+      fichas.forEach((x) => poner(clase.id, deClase, x, gratis));
+    }
+    const sub = c.subclaseId ? clase.subclases?.find((s) => s.id === c.subclaseId) : undefined;
+    if (!sub) continue;
+    vigentes.add(sub.id);
+    const deSub: FuenteConjuro = { tipo: 'subclase', nombre: sub.nombre };
+    siemprePreparados(cat.conjuros, sub, c.nivel).forEach((x) => poner(sub.id, deSub, x));
+    for (const r of sub.rasgos.filter((x) => x.nivel <= c.nivel)) {
+      const { fichas, gratis } = conjurosDeFrase(cat.conjuros, r.descripcion);
+      fichas.forEach((x) => poner(sub.id, deSub, x, gratis));
+    }
+  }
+  return { lista, vigentes };
+}
+
+const esDeClase = (h: HabilidadPj) => h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase';
+
+/**
+ * Pone en la ficha los conjuros que su clase y su subclase dan siempre preparados hasta su nivel: las tablas de
+ * dominios, juramentos, círculos y patrones, y las frases de los rasgos (el Hunter's Mark del explorador de 2024, el
+ * Divine Smite del paladín…), con sus lanzamientos gratis. Van marcados con su `fuente`, así que no ocupan cupo de
+ * preparados ni se pueden quitar. Si ya los tenía elegidos a mano, los marca en vez de duplicarlos; los de una clase o
+ * subclase que ya no tiene, se quitan. Devuelve el mismo personaje si no hay nada que cambiar. Puro.
+ */
+export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje, ids: () => string): Personaje {
+  const { lista, vigentes } = concesiones(cat, p);
+  let cambia = false;
+  // Lo de una clase o subclase que ya no tiene se va
+  let habilidades = (p.habilidades ?? []).filter((h) => {
+    const fuera = esDeClase(h) && !!h.origen && !vigentes.has(h.origen);
+    if (fuera) cambia = true;
+    return !fuera;
+  });
+  for (const { origen, fuente, ficha: x, gratis } of lista) {
+    const i = habilidades.findIndex((h) => esDeConjuro(h) && entradaDe(cat.conjuros, h)?.id === x.id);
+    const h = i >= 0 ? habilidades[i] : undefined;
+    // Ya lo da otra cosa (la raza, una dote, otra clase): se queda como está
+    if (h?.origen && h.origen !== origen) continue;
+    const usos = gratis && x.conjuro.nivel > 0
+      ? { usosMax: gratis.usos, usos: Math.min(gratis.usos, h?.usosMax != null ? h.usos ?? h.usosMax : gratis.usos), recarga: gratis.descanso === 'corto' ? 'Descanso corto' : 'Descanso largo', usosGratis: true }
+      : {};
+    const marca = { origen, fuente, ...(x.conjuro.nivel > 0 ? { preparado: true } : {}), ...usos };
+    if (!h) {
+      habilidades = [...habilidades, { ...rasgoDeEntrada(x, ids()), ...marca }];
+      cambia = true;
+      continue;
+    }
+    const nuevo = { ...h, ...marca };
+    if (JSON.stringify(nuevo) === JSON.stringify(h)) continue;
+    habilidades = habilidades.map((y, j) => (j === i ? nuevo : y));
+    cambia = true;
+  }
+  return cambia ? { ...p, habilidades } : p;
 }

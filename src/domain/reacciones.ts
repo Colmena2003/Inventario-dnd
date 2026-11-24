@@ -6,7 +6,8 @@
 
 import { economiaDe, gastar } from './economia';
 import { conTurno } from './turnos';
-import { espaciosMax, lanzarConjuro, pacto } from './conjuros';
+import { espaciosConExtra, lanzarConjuro, pacto } from './conjuros';
+import { espaciosDeObjetos } from './conjurosObjeto';
 import { normalizar } from './actor';
 import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
@@ -40,9 +41,9 @@ export const REACCIONES: DefReaccion[] = [
 export interface ReaccionDisponible { def: DefReaccion; habilidad: HabilidadPj }
 
 /** El espacio más bajo con el que puede lanzar un conjuro de ese nivel (o la magia del pacto), o null si no le queda. */
-export function espacioPara(p: Personaje, nivel: number): { nivel: number; pacto?: boolean } | null {
+export function espacioPara(p: Personaje, nivel: number, extra: readonly number[] = []): { nivel: number; pacto?: boolean } | null {
   if (nivel <= 0) return { nivel: 0 };
-  const max = espaciosMax(p);
+  const max = espaciosConExtra(p, extra);
   for (let n = nivel; n <= max.length; n++) if ((max[n - 1] ?? 0) - (p.espaciosUsados?.[n - 1] ?? 0) > 0) return { nivel: n };
   const pc = pacto(p);
   if (pc && pc.nivel >= nivel && (p.pactoUsados ?? 0) < pc.espacios) return { nivel: pc.nivel, pacto: true };
@@ -56,7 +57,7 @@ export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): 
   return (p.habilidades ?? []).flatMap((h) => {
     const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(normalizar(h.nombre)));
     if (!def) return [];
-    if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel)) return [];
+    if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p))) return [];
     if (h.conjuro?.innato && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
     return [{ def, habilidad: h }];
   });
@@ -71,7 +72,7 @@ export function usarReaccion(e: Estado, personajeId: string, habilidadId: string
   if (economiaDe(e, personajeId).reaccion) throw new Error(`${p.nombre} ya ha gastado su reacción`);
   let r = e;
   if (h.conjuro) {
-    const espacio = espacioPara(p, h.conjuro.nivel);
+    const espacio = espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p));
     if (!espacio && !h.conjuro.innato) throw new Error(`${p.nombre} no tiene espacio para ${h.nombre}`);
     r = lanzarConjuro(r, personajeId, habilidadId, espacio ?? { nivel: 0 });
   }

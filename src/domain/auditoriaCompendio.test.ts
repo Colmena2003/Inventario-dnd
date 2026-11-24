@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import clases from '../data/compendio/clases.json';
 import dotes from '../data/compendio/dotes.json';
+import hechizos from '../data/compendio/hechizos.json';
 import opciones from '../data/compendio/opciones.json';
 import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
@@ -13,7 +14,7 @@ import pendientes from './auditoriaCompendio.pendientes.json';
 import { huecosDeAutomatizacion } from './auditoriaCompendio';
 import type { EntradaCompendio } from './compendio';
 
-const huecos = huecosDeAutomatizacion([clases, dotes, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]));
+const huecos = huecosDeAutomatizacion([clases, dotes, opciones, razas, trasfondos, hechizos].flatMap((x) => x as unknown as EntradaCompendio[]));
 const conocidos = new Set(pendientes as string[]);
 
 describe('auditoría de automatización del compendio', () => {

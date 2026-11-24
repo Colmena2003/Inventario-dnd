@@ -10,7 +10,8 @@ import type { EntradaCompendio } from '../src/domain/compendio';
 
 const RAIZ = join(import.meta.dirname, '..');
 const leer = (f: string) => JSON.parse(readFileSync(join(RAIZ, 'src', 'data', 'compendio', `${f}.json`), 'utf8')) as EntradaCompendio[];
-const lista = ['clases', 'dotes', 'opciones', 'razas', 'trasfondos'].flatMap(leer);
+// Los conjuros, para saber si un «siempre preparado» nombra conjuros que la app encuentra
+const lista = ['clases', 'dotes', 'opciones', 'razas', 'trasfondos', 'hechizos'].flatMap(leer);
 const huecos = huecosDeAutomatizacion(lista);
 const RUTA_PENDIENTES = join(RAIZ, 'src', 'domain', 'auditoriaCompendio.pendientes.json');
 const conocidos = new Set(JSON.parse(readFileSync(RUTA_PENDIENTES, 'utf8')) as string[]);
@@ -20,6 +21,7 @@ const TITULO: Record<TipoHueco, string> = {
   'nota-a-elegir': 'Notas «a elegir» que el creador no pide',
   'rasgo-con-eleccion': 'Rasgos de clase o subclase que piden elegir sin menú',
   'solo-texto': 'Razas, dotes y opciones que la app no aplica',
+  'siempre-preparado': 'Rasgos con conjuros siempre preparados que no llegan a la ficha',
 };
 
 const nuevos = huecos.filter((h) => !conocidos.has(h.clave));

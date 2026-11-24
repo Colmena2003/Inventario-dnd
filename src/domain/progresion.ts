@@ -12,6 +12,7 @@ import { eleccionesTexto, expertoDe, motivoExperto, origenDeRegla, rasgoDeOpcion
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
 import { modificador, nivelTotal } from './reglas';
+import { conConjurosDeSubclase } from './conjurosSubclase';
 import { claseDelCompendio, conSubclase, slug } from './subclases';
 import type { Estado, Habilidad, HabilidadPj, Personaje } from './tipos';
 
@@ -304,7 +305,8 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   }
   p = { ...p, habilidades: [...(p.habilidades ?? []), ...nuevos] };
   // Los conjuros de la raza y las dotes que se desbloquean con el nivel de personaje (el Suggestion del yuan-ti a nivel 3)
-  const alDia = (q: Personaje) => conjurosAlDia(q, [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids);
+  // y los que la subclase da siempre preparados (el dominio del clérigo, el juramento del paladín…)
+  const alDia = (q: Personaje) => conConjurosDeSubclase(cat, conjurosAlDia(q, [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids), ids);
   // La subclase (la nueva o la que ya tenía) añade sus rasgos hasta el nivel de la clase
   if (!g.subclase) return alDia(p);
   p = conSubclase(p, i, g.subclase, ids);
