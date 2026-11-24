@@ -6,8 +6,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  CASEROS, crearTirada, critico, criticoDe, dadosCriticos, descartados, esEstandar, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, parsearFormula, QUIEN_DM, textoRango, total,
-  type DadoEstandar, type Tirada,
+  CASEROS, crearTirada, critico, criticoDe, dadosCriticos, dadosEnMesa, descartados, esEstandar, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, MAX_DADOS, parsearFormula, partesDe, QUIEN_DM, textoRango, total, totalDados,
+  type DadoEstandar, type ParteResuelta, type Seleccion, type Tirada,
 } from '../domain/dados';
 import { tiradaDano } from '../domain/ataques';
 import {
@@ -29,7 +29,8 @@ import { ListaRasgos } from './ListaRasgos';
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
-import { Icono, iniciales } from './piezas';
+import { Icono, ImagenObjeto, iniciales } from './piezas';
+import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
 import { contraCa } from '../domain/objetivos';
@@ -157,9 +158,44 @@ function Dados({ t }: { t: Tirada }) {
   );
 }
 
+/** Los dados de un componente como una selección, para escribir su fórmula («2d6»). */
+const seleccionDe = (dados: ParteResuelta['dados']): Seleccion => dados.reduce<Seleccion>((s, d) => ({ ...s, [d.tipo]: (s[d.tipo] ?? 0) + 1 }), {});
+
+/** Cada tipo de daño de la tirada en su fila: su nombre, sus dados, su fórmula y lo que suma. */
+function PartesDano({ t, partes }: { t: Tirada; partes: ParteResuelta[] }) {
+  return (
+    <div className="tj-partes">
+      {partes.map((x, i) => {
+        const e = estiloTipoDano(x.tipo);
+        return (
+          <div key={i} className={`tj-parte ${e.color ? `tjd tjd-${e.color}` : ''}`} title={x.origen ? `De: ${x.origen}` : undefined}>
+            <span className="tj-parte-k">{e.d && <IconoLinea d={e.d} size={12} />}{e.nombre}</span>
+            <Dados t={{ ...t, dados: x.dados, modificador: x.modificador, modo: undefined, partes: undefined }} />
+            <span className="tj-formula">{formula(seleccionDe(x.dados), x.modificador)}</span>
+            <b className="tj-parte-total">{x.total}</b>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Total en grande con sus dados al lado, la ventaja o desventaja y el rango de crítico si no es el de siempre. */
 function Resultado({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
   const crit = t.dados.some((d) => d.tipo === 'd20') ? criticoDe(t) : null;
+  // Un daño de varios tipos: cada uno en su fila y, en grande, el total
+  const partes = partesDe(t);
+  if (partes) {
+    return (
+      <div className={`tj-res ${pequeno ? 'pequeno' : ''}`}>
+        <b className="tj-total" title="Daño total">{total(t)}</b>
+        <div className="tj-detalle">
+          <PartesDano t={t} partes={partes} />
+          <span className="tj-formula">Daño total{t.danoCritico ? ' · daño crítico' : ''}</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`tj-res ${pequeno ? 'pequeno' : ''} ${crit ?? ''}`}>
       <b className="tj-total">{total(t)}</b>
@@ -176,6 +212,9 @@ function Resultado({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
 
 /** «Daño 1d6 veneno»: lo que dice una tirada colgada de un ataque, sacado de su motivo. */
 const claseDano = (t: Tirada) => t.motivo?.match(/ · daño ?(.*)$/)?.[1] ?? '';
+
+/** El tipo de daño del motivo de una parte («Rayo de escarcha · daño frío» → «frío»), sin «(crítico)». */
+const tipoDeMotivo = (motivo: string) => motivo.match(/·\s*da[ñn]o\s+([^·(]+)/i)?.[1].trim() || undefined;
 
 /** Quien puede decidir sobre un mensaje: su jugador o el DM; un espectador, nunca. */
 function usePuedo(quien?: string) {
@@ -349,10 +388,20 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const sinDados = !!atq && /^\d+$/.test(atq.dado) && !atq.extras.length;
   // El motivo es «Arma · ataque»: se separa en título y tipo de tirada
   const [titulo, tipo] = (t.motivo ?? (esD20 && t.dados.length <= 2 ? 'Tirada de d20' : 'Tirada')).split(' · ');
+  // Con varios tipos, cada uno va en su fila: el título dice solo «daño»
+  const tipoVisto = t.partes && tipo ? tipo.replace(/^daño\s+[^(]*/i, 'daño ').replace(/\s+/g, ' ').trim() : tipo;
+  // El dibujo del arma u objeto con el que se tira
+  const objeto = (l.objetoId ?? l.ataque?.objetoId) ? estado.objetos.find((o) => o.id === (l.objetoId ?? l.ataque?.objetoId)) : undefined;
 
   /** «1d8+3», o «2d8+3» en un crítico: lo que pone el botón (con el crítico propio del arma o del rasgo). */
   const formulaBoton = (critico: boolean) => {
-    if (atq) { const d = tiradaDano(atq, { critico }); return d ? formula(d.seleccion, d.modificador).replace(/\s+/g, '') : atq.dano; }
+    if (atq) {
+      const d = tiradaDano(atq, { critico });
+      if (!d) return atq.dano;
+      // Con varios tipos, cada uno con lo suyo: «1d8+5 perforante + 2d6 relámpago»
+      if (d.partes) return d.partes.map((x) => `${formula(x.seleccion, x.modificador).replace(/\s+/g, '')}${x.tipo ? ` ${x.tipo}` : ''}`).join(' + ');
+      return formula(d.seleccion, d.modificador).replace(/\s+/g, '');
+    }
     if (!l.siguiente) return '';
     return [l.siguiente, ...(l.siguiente.mas ?? [])].map((x) => (critico ? formulaCritica(x.formula, x.crit) : x.formula)).join(' + ');
   };
@@ -366,17 +415,34 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
     }
     if (!l.siguiente) return;
     const pj = estado.personajes.find((x) => x.id === l.quien);
+    const quien = { quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj) };
     // Todos sus tipos a la vez: 1d10 perforante y 1d6 frío, cada uno con su forma de crítico
-    for (const parte of [l.siguiente, ...(l.siguiente.mas ?? [])]) {
+    const partes = [l.siguiente, ...(l.siguiente.mas ?? [])].flatMap((parte) => {
       const f = parsearFormula(parte.formula, CASEROS);
-      if (!f) continue;
-      const dados = critico ? dadosCriticos(f, parte.crit) : f;
+      return f ? [{ parte, dados: critico ? dadosCriticos(f, parte.crit) : f }] : [];
+    });
+    if (!partes.length) return;
+    const juntas = partes.reduce<Seleccion>((s, x) => {
+      const r = { ...s };
+      for (const [k, n] of Object.entries(x.dados.seleccion) as [keyof Seleccion, number][]) r[k] = (r[k] ?? 0) + n;
+      return r;
+    }, {});
+    setTirando(true);
+    // Una sola tirada con un componente por tipo (y su total), si caben en la mesa; si no, una por tipo, como antes
+    if (partes.length > 1 && dadosEnMesa(juntas) <= MAX_DADOS && totalDados(juntas) > 0) {
       const d = crearTirada({
-        quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj),
-        seleccion: dados.seleccion, modificador: dados.modificador, minimo: 0,
+        ...quien, seleccion: juntas, modificador: partes.reduce((s, x) => s + x.dados.modificador, 0), minimo: 0,
+        motivo: `${partes[0].parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+        partes: partes.map((x) => ({ ...(tipoDeMotivo(x.parte.motivo) ? { tipo: tipoDeMotivo(x.parte.motivo) } : {}), seleccion: x.dados.seleccion, modificador: x.dados.modificador })),
+      });
+      void tirarYAnotar(d, { respondeA: l.id });
+      return;
+    }
+    for (const { parte, dados } of partes) {
+      const d = crearTirada({
+        ...quien, seleccion: dados.seleccion, modificador: dados.modificador, minimo: 0,
         motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
       });
-      setTirando(true);
       void tirarYAnotar(d, { respondeA: l.id });
     }
   };
@@ -386,8 +452,8 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   return (
     <article className={`tj tir ${crit ?? ''} ${l.local ? 'local' : ''}`}>
       <Cabecera
-        l={l} p={p} titulo={<>{titulo}{tipo && <small>{tipo}</small>}</>}
-        icono={l.icono ? <span className="tj-tir-ic"><img src={l.icono} alt="" /></span> : undefined}
+        l={l} p={p} titulo={<>{titulo}{tipoVisto && <small>{tipoVisto}</small>}</>}
+        icono={l.icono ? <span className="tj-tir-ic"><img src={l.icono} alt="" /></span> : objeto ? <span className="tj-tir-ic obj" title={objeto.nombre}><ImagenObjeto o={objeto} /></span> : undefined}
         extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
       />
       <Resultado t={t} />
@@ -398,7 +464,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       {esAtaque && <FilaImpacto l={l} resol={resol} puedo={puedo} />}
       {danoAtaque.map((d) => d.tipo === 'tirada' && (
         <div key={d.id} className="tj-dano">
-          <span className="tj-k">Daño{claseDano(d.tirada) ? ` ${claseDano(d.tirada)}` : ''}</span>
+          <span className="tj-k">Daño{!d.tirada.partes && claseDano(d.tirada) ? ` ${claseDano(d.tirada)}` : ''}</span>
           <Resultado t={d.tirada} pequeno />
           <BotonesAplicar t={d.tirada} respondeA={d.id} objetivos={l.objetivos} />
         </div>

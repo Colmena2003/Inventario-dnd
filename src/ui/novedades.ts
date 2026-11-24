@@ -8,6 +8,18 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-24c',
+    titulo: 'El daño de varios tipos, por separado',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Un arma con varios daños (una Morningstar de 1d8 perforante +5 y 2d6 de relámpago) ya no lo suma todo como si fuera perforante: en el registro sale cada tipo en su fila, con sus dados, su fórmula y lo que suma, y el daño total en grande. El +5 del arma solo va al perforante.' },
+      { tipo: 'nuevo', texto: 'Los daños elementales llevan el color y el icono de su resistencia en la ficha: el fuego naranja, el relámpago amarillo, el frío azul… Los físicos, el color de tus dados.' },
+      { tipo: 'arreglo', texto: 'Al aplicar el daño, cada tipo pasa por sus defensas: si el objetivo resiste el relámpago, de 10 perforante y 8 de relámpago recibe 10 + 4 = 14. La ventana de «Aplicar» enseña una fila por tipo, y el registro dice qué resistió.' },
+      { tipo: 'cambio', texto: 'En un crítico se doblan los dados de cada tipo (2d8 + 5 perforante y 4d6 relámpago), no los modificadores. Lo mismo vale para los rasgos y conjuros con ataque que hacen varios tipos de daño: ahora salen en una sola tirada con su total.' },
+      { tipo: 'nuevo', texto: 'Las tiradas de un arma llevan su dibujo en el mensaje del registro.' },
+      { tipo: 'arreglo', texto: 'Las resistencias al «relámpago» de la ficha ya salen con su color y su rayo, en lugar del gris de los daños físicos.' },
+    ],
+  },
+  {
     id: '2026-11-24b',
     titulo: 'Conjuros siempre preparados, conjuros de objetos y espacios más claros',
     cambios: [

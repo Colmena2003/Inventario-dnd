@@ -93,6 +93,27 @@
 .tj-dado.fuera { opacity: .3; filter: grayscale(.8); }
 .tj-dado.nat20 { background: linear-gradient(160deg, #d9f5b5, #7fb34a); }
 .tj-dado.nat1 { background: linear-gradient(160deg, #ffb3ad, #c8403a); }
+/* Un daño de varios tipos (Chat.tsx, PartesDano): una fila por tipo con sus dados, su fórmula y lo que suma. Los
+   elementales llevan el color de su resistencia en la ficha (ficha.css, .dano-*); los físicos, el de quien tira. */
+.tj-partes { display: flex; flex-direction: column; gap: 5px; }
+.tj-parte { display: grid; grid-template-columns: 92px auto 1fr auto; align-items: center; gap: 8px; }
+.tj-parte-k { display: inline-flex; align-items: center; gap: 4px; font: 600 11px var(--f-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--t-c9b88f); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tj-parte-total { min-width: 26px; text-align: right; font: 700 18px/1 var(--f-titulo); color: #fff8e8; }
+.tjd .tj-parte-k, .tjd .tj-parte-total { color: rgb(var(--dc-t)); }
+.tjd .tj-parte-k svg { color: rgb(var(--dc)); }
+.tjd .tj-parte-total { text-shadow: 0 0 10px rgb(var(--dc) / .7); }
+.tjd .tj-dado { background: linear-gradient(160deg, rgb(var(--dc) / .95), rgb(var(--dc) / .55)); }
+.tjd .tj-mod { color: rgb(var(--dc-t)); }
+.tjd-fuego { --dc: 224 132 62; --dc-t: 245 205 165; }
+.tjd-trueno { --dc: 129 140 220; --dc-t: 199 210 244; }
+.tjd-rayo { --dc: 226 190 60; --dc-t: 245 230 150; }
+.tjd-frio { --dc: 96 170 216; --dc-t: 190 222 240; }
+.tjd-acido { --dc: 150 196 70; --dc-t: 214 238 165; }
+.tjd-veneno { --dc: 112 180 92; --dc-t: 196 232 190; }
+.tjd-necrotico { --dc: 170 128 216; --dc-t: 226 210 245; }
+.tjd-radiante { --dc: 232 196 92; --dc-t: 248 228 150; }
+.tjd-psiquico { --dc: 216 112 164; --dc-t: 244 205 225; }
+.tjd-fuerza { --dc: 156 136 222; --dc-t: 218 212 244; }
 .tj-mod { padding: 3px 8px; border: 1px solid rgb(from var(--c) r g b / .5); border-radius: 10px; font: 700 13px var(--f-datos); color: var(--t-f1dfb0); }
 .tj-sello { position: absolute; right: -30px; top: 16px; width: 130px; padding: 3px 0; transform: rotate(35deg); text-align: center; font: 700 11px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
 .tj-sello.exito { background: #7fb34a; color: #10200a; }
@@ -284,6 +305,18 @@
 }
 .apl-campos input { width: 84px; padding: 0 8px; font: 700 20px 'Alegreya', Georgia, serif; }
 .apl-campos select { padding: 0 8px; }
+/* Un daño de varios tipos: una fila por tipo, con el color de su resistencia (.tjd-*) */
+.apl-tipos { display: flex; flex-direction: column; gap: 8px; }
+.apl-tipo { display: grid; grid-template-columns: 130px 84px 1fr; align-items: center; gap: 10px; }
+.apl-tipo-k { display: inline-flex; align-items: center; gap: 6px; font: 600 13px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; color: var(--t-c9b88f); }
+.apl-tipo.tjd .apl-tipo-k { color: rgb(var(--dc-t)); }
+.apl-tipo.tjd .apl-tipo-k svg { color: rgb(var(--dc)); }
+.apl-tipo input, .apl-tipo select { height: 38px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0b0907); color: var(--texto); outline: none; font: 15px var(--f-datos); }
+.apl-tipo input { width: 84px; padding: 0 8px; font: 700 20px 'Alegreya', Georgia, serif; }
+.apl-tipo.tjd input { color: rgb(var(--dc-t)); border-color: rgb(var(--dc) / .55); }
+.apl-tipo select { padding: 0 8px; font: 15px var(--f-datos); }
+.apl-tipos-total { margin: 0; font: 14px var(--f-datos); color: var(--texto-3); }
+.apl-tipos-total b { font: 700 18px 'Alegreya', Georgia, serif; color: var(--t-f1dfb0); }
 .apl-lista { max-height: 420px; margin: 0; padding: 0 6px 0 0; list-style: none; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; }
 .apl-lista > li { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-left: 3px solid #8fb7e088; }
 .apl-lista > li.criatura { border-left-color: #e0534d88; }

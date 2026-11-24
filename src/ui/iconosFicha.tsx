@@ -1,6 +1,9 @@
 // Iconos de línea de la columna izquierda de «Individual» (viewBox 24×24), los del diseño de esa ficha.
 // Son de Lucide (lucide.dev, licencia ISC). El resto de la app sigue con los de game-icons.net (iconos.ts).
 
+import { tipoDano } from '../domain/actor';
+import { TIPOS_DANO } from './vidaCombate';
+
 export const LINEA = {
   alerta: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01',
   biohazard: 'M14 11.9a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M6.7 3.4c-.9 2.5 0 5.2 2.2 6.7C6.5 9 3.7 9.6 2 11.6 M8.9 10.1l1.4.8 M17.3 3.4c.9 2.5 0 5.2-2.2 6.7 2.4-1.2 5.2-.6 6.9 1.5 M15.1 10.1l-1.4.8 M16.7 20.8c-2.6-.4-4.6-2.6-4.7-5.3-.2 2.6-2.1 4.8-4.7 5.2 M12 13.9v1.6 M13.5 5.4c-1-.2-2-.2-3 0 M17 16.4c.7-.7 1.2-1.6 1.5-2.5 M5.5 13.9c.3.9.8 1.8 1.5 2.5',
@@ -45,7 +48,7 @@ export function IconoLinea({ d, size = 14, className = '' }: { d: string; size?:
 
 /** Icono y color de la etiqueta de una resistencia, según el tipo de daño que nombre su texto. */
 const TIPOS_DANO_FICHA: [RegExp, string, string][] = [
-  [/fuego/i, LINEA.llama, 'fuego'], [/trueno/i, LINEA.rayo, 'trueno'], [/rayo|el[eé]ctric/i, LINEA.rayo, 'rayo'], [/fr[ií]o/i, LINEA.nieve, 'frio'],
+  [/fuego/i, LINEA.llama, 'fuego'], [/trueno/i, LINEA.rayo, 'trueno'], [/rayo|rel[aá]mpago|el[eé]ctric/i, LINEA.rayo, 'rayo'], [/fr[ií]o/i, LINEA.nieve, 'frio'],
   [/[aá]cido/i, LINEA.gota, 'acido'], [/veneno/i, LINEA.biohazard, 'veneno'], [/necr[oó]tico/i, LINEA.calavera, 'necrotico'],
   [/radiante/i, LINEA.sol, 'radiante'], [/ps[ií]quico/i, LINEA.ojo, 'psiquico'], [/fuerza/i, LINEA.chispas, 'fuerza'],
 ];
@@ -53,6 +56,17 @@ const TIPOS_DANO_FICHA: [RegExp, string, string][] = [
 export function iconoDano(texto: string): { d: string; tipo: string } {
   const t = TIPOS_DANO_FICHA.find(([re]) => re.test(texto));
   return t ? { d: t[1], tipo: t[2] } : { d: LINEA.escudo, tipo: 'fisico' };
+}
+
+/**
+ * Nombre, icono y color de un tipo de daño («relámpago», «Lightning» → Relámpago, con el color de las resistencias de
+ * la ficha). Los físicos no llevan color: el de los dados de quien tira.
+ */
+export function estiloTipoDano(tipo?: string): { nombre: string; color: string | null; d: string | null } {
+  const k = tipoDano(tipo);
+  const nombre = TIPOS_DANO.find(([x]) => x === k)?.[1] ?? (tipo ? tipo.charAt(0).toLocaleUpperCase('es') + tipo.slice(1) : 'Sin tipo');
+  const ic = iconoDano(nombre);
+  return ic.tipo === 'fisico' ? { nombre, color: null, d: null } : { nombre, color: ic.tipo, d: ic.d };
 }
 
 /** Icono de la etiqueta de un efecto: el suyo si se reconoce por el nombre; si no, la chispa del diseño. */

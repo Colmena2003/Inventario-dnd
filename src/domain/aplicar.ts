@@ -5,7 +5,8 @@
 // deshacer mientras nadie haya vuelto a tocar a esos objetivos.
 
 import { actorDe, ajustarDano, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
-import type { EntradaRegistro, Estado, ObjetivoAplicado } from './tipos';
+import { MAX_PARTES } from './dados';
+import type { EntradaRegistro, Estado, ObjetivoAplicado, ParteAplicada } from './tipos';
 import { anotar } from './registro';
 import { sumarCombate } from './records';
 
@@ -19,7 +20,8 @@ export interface PeticionAplicacion {
   respondeA?: string;
   cura?: boolean;
   tipoDano?: string;
-  objetivos: { id: string; cantidad: number }[];
+  /** Con `partes`, el daño de cada tipo por separado (su suma es `cantidad`); manda sobre `tipoDano`. */
+  objetivos: { id: string; cantidad: number; partes?: ParteAplicada[] }[];
 }
 
 /** El tipo de daño que dice el motivo de una tirada («Espada larga · daño cortante», «Bola de fuego · daño fuego»). */
@@ -34,21 +36,45 @@ export function validarPeticion(p: PeticionAplicacion): string | null {
   if (!p.objetivos.length) return 'Elige a quién se aplica';
   if (p.objetivos.some((o) => !Number.isInteger(o.cantidad) || o.cantidad < 0 || o.cantidad > MAX_APLICAR)) return 'La cantidad tiene que ser un número entero';
   if (new Set(p.objetivos.map((o) => o.id)).size !== p.objetivos.length) return 'Un objetivo está repetido';
+  for (const o of p.objetivos) {
+    if (o.partes === undefined) continue;
+    if (p.cura || !Array.isArray(o.partes) || !o.partes.length || o.partes.length > MAX_PARTES) return 'El daño por tipos no vale';
+    if (o.partes.some((x) => !Number.isInteger(x.cantidad) || x.cantidad < 0 || x.cantidad > MAX_APLICAR || (x.tipoDano !== undefined && (typeof x.tipoDano !== 'string' || x.tipoDano.length > 40)))) return 'El daño de cada tipo tiene que ser un número entero';
+    if (o.partes.reduce((s, x) => s + x.cantidad, 0) !== o.cantidad) return 'El daño de cada tipo no suma el total';
+  }
   return null;
 }
 
+/** Solo lo que se pide de cada tipo (sin lo que entró): lo que se guarda en una propuesta. */
+const partesPedidas = (ps?: ParteAplicada[]) => ps?.map((x) => ({ ...(x.tipoDano ? { tipoDano: x.tipoDano } : {}), cantidad: x.cantidad }));
+
+/**
+ * El daño de varios tipos que de verdad recibe [5e]: las defensas de cada tipo solo tocan a su parte (resistente al
+ * relámpago: 10 perforante + 8 relámpago son 10 + 4).
+ */
+export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[]): { hecho: number; partes: ParteAplicada[] } | null {
+  const a = actorDe(e, id);
+  if (!a) return null;
+  const r = partes.map((x) => {
+    const d = ajustarDano(a, x.cantidad, x.tipoDano);
+    return { ...(x.tipoDano ? { tipoDano: x.tipoDano } : {}), cantidad: x.cantidad, hecho: d.dano, ...(d.defensa ? { defensa: d.defensa } : {}) };
+  });
+  return { hecho: r.reduce((s, x) => s + x.hecho, 0), partes: r };
+}
+
 /** Lo que se verá antes de aplicarlo: cuánto le entra a cada uno con sus defensas. */
-export function previa(e: Estado, id: string, cantidad: number, o: { cura?: boolean; tipoDano?: string }): { hecho: number; defensa: ObjetivoAplicado['defensa'] | null } | null {
+export function previa(e: Estado, id: string, cantidad: number, o: { cura?: boolean; tipoDano?: string; partes?: ParteAplicada[] }): { hecho: number; defensa: ObjetivoAplicado['defensa'] | null; partes?: ParteAplicada[] } | null {
   const a = actorDe(e, id);
   if (!a) return null;
   if (o.cura) return { hecho: Math.max(0, Math.min(cantidad, a.pvMax - a.pvActual)), defensa: null };
+  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes); return x && { hecho: x.hecho, defensa: null, partes: x.partes }; }
   const r = ajustarDano(a, cantidad, o.tipoDano);
   return { hecho: r.dano, defensa: r.defensa };
 }
 
 const objetivosDe = (e: Estado, p: PeticionAplicacion): ObjetivoAplicado[] => p.objetivos.map((o) => {
   const a = actorDe(e, o.id);
-  return { id: o.id, nombre: a?.nombre ?? '¿?', cantidad: o.cantidad, ...(instancia(e, o.id)?.oculta ? { oculto: true } : {}) };
+  return { id: o.id, nombre: a?.nombre ?? '¿?', cantidad: o.cantidad, ...(o.partes?.length && !p.cura ? { partes: partesPedidas(o.partes) } : {}), ...(instancia(e, o.id)?.oculta ? { oculto: true } : {}) };
 });
 
 /** La propuesta de un jugador: queda en el registro esperando al DM. */
@@ -76,7 +102,7 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     if (antes.estado === 'hecha') return e;
     throw new Error(antes.estado === 'descartada' ? 'Esa propuesta ya se ha descartado' : 'Esa aplicación ya se ha deshecho');
   }
-  const pet: PeticionAplicacion = p ?? (antes ? { ...antes, objetivos: antes.objetivos.map((o) => ({ id: o.id, cantidad: o.cantidad })) } : { objetivos: [] });
+  const pet: PeticionAplicacion = p ?? (antes ? { ...antes, objetivos: antes.objetivos.map((o) => ({ id: o.id, cantidad: o.cantidad, ...(o.partes ? { partes: o.partes } : {}) })) } : { objetivos: [] });
   let r = e;
   const objetivos: ObjetivoAplicado[] = [];
   for (const o of objetivosDe(e, pet)) {
@@ -84,8 +110,14 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     if (!a) continue; // ya no está: se salta
     const pv0 = a.pvActual, t0 = a.pvTemporales;
     let defensa: ObjetivoAplicado['defensa'] | null = null;
+    let partes: ParteAplicada[] | undefined;
     if (pet.cura) r = curarActor(r, o.id, o.cantidad);
-    else {
+    else if (o.partes?.length) {
+      // Varios tipos: cada uno con sus defensas, y el golpe entra de una vez (una sola salvación de concentración)
+      const x = ajustarPartes(r, o.id, o.partes)!;
+      r = danarActor(r, o.id, x.hecho).estado;
+      partes = x.partes;
+    } else {
       const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano });
       r = d.estado;
       defensa = d.defensa;
@@ -94,7 +126,7 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     const hecho = pet.cura ? b.pvActual - pv0 : (pv0 + t0) - (b.pvActual + b.pvTemporales);
     const m0 = e.personajes.find((p) => p.id === o.id)?.muerte, m1 = r.personajes.find((p) => p.id === o.id)?.muerte;
     const muerte = JSON.stringify(m0 ?? null) !== JSON.stringify(m1 ?? null) ? { muerte: [m0 ?? null, m1 ?? null] as ObjetivoAplicado['muerte'] } : {};
-    objetivos.push({ ...o, hecho: Math.max(0, hecho), ...(defensa ? { defensa } : {}), pv: [pv0, b.pvActual], temp: [t0, b.pvTemporales], ...muerte });
+    objetivos.push({ ...o, hecho: Math.max(0, hecho), ...(defensa ? { defensa } : {}), ...(partes ? { partes } : {}), pv: [pv0, b.pvActual], temp: [t0, b.pvTemporales], ...muerte });
   }
   if (!objetivos.length) throw new Error('Ninguno de esos objetivos sigue en la campaña');
   const hecha: Aplicacion = { ...(antes ?? entrada), ...sinVacios(pet), estado: 'hecha', objetivos } as Aplicacion;

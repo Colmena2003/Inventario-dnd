@@ -148,6 +148,9 @@
 .tj-hab-ic img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .tj-tir-ic { width: 30px; height: 30px; flex: none; overflow: hidden; border-radius: 50%; border: 1px solid rgb(from var(--c) r g b / .7); }
 .tj-tir-ic img { width: 100%; height: 100%; object-fit: cover; }
+/* El dibujo del arma u objeto con el que se tira (su imagen o su icono) */
+.tj-tir-ic.obj { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgb(from var(--c) r g b / .25), var(--t-0d0b09)); color: var(--t-e3d9c4); }
+.tj-tir-ic.obj svg { width: 20px; height: 20px; }
 .tj-detalles { margin: 0; font: 13px var(--f-datos); color: var(--texto-3); }
 .tj-salv > div span.falla { color: #ffd6d3; }
 .tj-salv > div span.cuando { font-style: italic; color: var(--texto-3); }

@@ -1,7 +1,7 @@
 // Qué dados tira un arma equipada: el d20 de ataque con su bono y los dados de daño con sus modificadores
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
-import { CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type Seleccion } from './dados';
+import { CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
 import type { Valor } from './efectos';
 import type { AtaqueArma, Hoja } from './hoja';
 
@@ -46,6 +46,8 @@ export interface PreparadaArma {
   /** El total no baja de aquí (0 en el daño). */
   minimo?: number;
   sinCritico?: boolean;
+  /** Un daño con varios tipos: sus componentes (dados.ts, ParteTirada). */
+  partes?: ParteTirada[];
 }
 
 /** Ventaja o desventaja que ya trae el ataque (hambre, sobrecarga… y la que lleva siempre el arma); si chocan, se anulan [5e]. */
@@ -67,37 +69,58 @@ export function tiradaAtaque(a: AtaqueArma, modo?: Modo | null): PreparadaArma {
 /** Daños extra que se tiran siempre; los que tienen condición («contra no muertos») solo si se piden. */
 export const extrasCondicionales = (a: AtaqueArma) => a.extras.filter((x) => x.condicion);
 
+/** Para juntar los componentes del mismo tipo: «Relámpago» y «relampago» son el mismo. */
+const claveTipo = (t?: string) => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+const sumarSeleccion = (a: Seleccion, b: Seleccion): Seleccion => {
+  const r: Seleccion = { ...a };
+  for (const [t, n] of Object.entries(b) as [keyof Seleccion, number][]) r[t] = (r[t] ?? 0) + n;
+  return r;
+};
+
 /**
- * Dados de daño del arma más los extra sin condición (y los condicionales que se pidan). En un crítico
- * se doblan los dados, no el modificador [5e]. Un daño fijo («1» del golpe desarmado) no lleva dados: sale el
- * número tal cual, sin bajar de 0 y sin nada que doblar. Null si el dado no se entiende.
+ * Dados de daño del arma más los extra sin condición (y los condicionales que se pidan). Cada tipo de daño es un
+ * componente aparte (`partes`): el del arma lleva su modificador, y cada extra solo el suyo, para enseñarlos y
+ * aplicarlos por separado (resistencias por tipo). Los extra sin tipo, o del mismo tipo que otro, se juntan con él.
+ * En un crítico se doblan los dados de cada componente, no el modificador [5e]. Un daño fijo («1» del golpe
+ * desarmado) no lleva dados: sale el número tal cual, sin bajar de 0 y sin nada que doblar. Null si el dado no se entiende.
  */
 export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[] } = {}): PreparadaArma | null {
   const base = /^\d+$/.test(a.dado) ? { seleccion: {}, modificador: Number(a.dado) } : parsearFormula(a.dado, CASEROS);
   if (!base) return null;
-  let seleccion: Seleccion = { ...base.seleccion };
   const condicionales = extrasCondicionales(a);
   const extras = [...a.extras.filter((x) => !x.condicion), ...(opciones.condicionales ?? []).map((i) => condicionales[i]).filter(Boolean)];
-  let modificador = base.modificador + a.danoMod.total;
+  type Comp = ParteTirada & { principal?: boolean };
+  const comps: Comp[] = [{ ...(a.tipo ? { tipo: a.tipo } : {}), seleccion: { ...base.seleccion }, modificador: base.modificador + a.danoMod.total, principal: true }];
+  let enMesa: Seleccion = { ...base.seleccion };
   for (const x of extras) {
     const f = parsearFormula(x.dado, CASEROS);
     if (!f) continue;
-    const junta: Seleccion = { ...seleccion };
-    for (const [t, n] of Object.entries(f.seleccion) as [keyof Seleccion, number][]) junta[t] = (junta[t] ?? 0) + n;
-    if (dadosEnMesa(junta) > MAX_DADOS) break;
-    seleccion = junta;
-    modificador += f.modificador;
+    if (dadosEnMesa(sumarSeleccion(enMesa, f.seleccion)) > MAX_DADOS) break;
+    enMesa = sumarSeleccion(enMesa, f.seleccion);
+    const mismo = !x.tipo ? comps[0] : comps.find((c) => claveTipo(c.tipo) === claveTipo(x.tipo));
+    if (mismo) { mismo.seleccion = sumarSeleccion(mismo.seleccion, f.seleccion); mismo.modificador += f.modificador; }
+    else comps.push({ tipo: x.tipo, seleccion: { ...f.seleccion }, modificador: f.modificador, ...(x.origen ? { origen: x.origen.slice(0, 80) } : {}) });
   }
-  const conDados = totalDados(seleccion) > 0;
+  const conDados = totalDados(enMesa) > 0;
   const critico = !!opciones.critico && conDados;
-  // [5e] El crítico dobla todos los dados del golpe (también los extra); el arma puede tener su propio crítico
-  if (critico) ({ seleccion, modificador } = dadosCriticos({ seleccion, modificador }, a.critDano));
+  // [5e] El crítico dobla los dados de cada componente (también los extra); el crítico propio del arma («dados
+  // propios») solo cambia los del arma, como antes
+  const finales = comps.map((c) => {
+    if (!critico) return c;
+    const crit = c.principal ? a.critDano : a.critDano?.modo === 'extra' ? null : a.critDano;
+    return crit === null ? c : { ...c, ...dadosCriticos(c, crit) };
+  });
+  const seleccion = finales.reduce<Seleccion>((s, c) => sumarSeleccion(s, c.seleccion), {});
+  const modificador = finales.reduce((s, c) => s + c.modificador, 0);
   const tipo = a.tipo ? ` ${a.tipo}` : '';
+  const partes: ParteTirada[] = finales.map(({ principal: _p, ...c }) => c);
   return {
     // [5e] El daño no baja de 0: 1d4−3 con un 1 hace 0, no −2
     seleccion, modificador: conDados ? modificador : Math.max(0, modificador), minimo: 0,
     motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}`,
     ...(critico ? { danoCritico: true } : {}),
+    ...(partes.length > 1 && conDados ? { partes } : {}),
   };
 }
 
