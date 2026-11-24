@@ -1,5 +1,6 @@
 // La Mesa: la otra web de la app (web.ts), aparte del cofre. Aquí se juega sobre el tablero virtual y el DM tiene sus
-// herramientas en la columna de la izquierda: mapas, recursos, fichas de los personajes y el bestiario del Máster.
+// herramientas en la columna de la izquierda: mapas, recursos, fichas de los personajes, el bestiario del Máster y
+// las fichas privadas de enemigos.
 // El tablero todavía es un boceto (TableroBoceto): el hueco y la lista de lo que llevará, para rellenarlo después.
 // Las pantallas de las herramientas son las de siempre (Recursos, Estadisticas, Bestiario): miden lo mismo que en el
 // cofre (empiezan a 124 px del borde, tras la columna de 104), así que caben tal cual junto a la columna de la Mesa.
@@ -9,6 +10,7 @@ import { herramientasDe, type IdHerramienta } from '../../domain/herramientas';
 import { useCofre } from '../../store/cofre';
 import { Bestiario } from '../Bestiario';
 import { BotonConfiguracion } from '../Configuracion';
+import { Enemigos } from '../Enemigos';
 import { Estadisticas } from '../Estadisticas';
 import { UI } from '../iconos';
 import { JUEGO } from '../iconosJuego';
@@ -19,7 +21,7 @@ import { Recursos } from '../Recursos';
 import { Reloj } from '../Reloj';
 import { BotonesDeshacer } from '../Deshacer';
 
-export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario';
+export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'enemigos';
 
 /** La columna de la izquierda. `soloDm`: herramienta del Máster; `herramienta`: solo si la campaña la usa. */
 export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: string; d: string; soloDm?: boolean; herramienta?: IdHerramienta }[] = [
@@ -28,6 +30,7 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
   { id: 'recursos', label: 'Recursos', titulo: 'Biblioteca de recursos', d: UI.camara, soloDm: true, herramienta: 'recursos' },
   { id: 'fichas', label: 'Fichas', titulo: 'Fichas de los personajes', d: UI.estadisticas, soloDm: true, herramienta: 'estadisticas' },
   { id: 'bestiario', label: 'Bestiario', titulo: 'Bestiario del Máster', d: UI.calavera, soloDm: true, herramienta: 'bestiario' },
+  { id: 'enemigos', label: 'Enemigos', titulo: 'Fichas de enemigos', d: UI.garra, soloDm: true, herramienta: 'enemigos' },
 ];
 
 export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onParty: () => void; onQuien: () => void }) {
@@ -93,6 +96,7 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
         : actual.id === 'mapas' ? <Recursos key="mapas" busqueda={busqueda} tipoInicial="mapa" />
         : actual.id === 'recursos' ? <Recursos key="recursos" busqueda={busqueda} />
         : actual.id === 'fichas' ? <Estadisticas />
+        : actual.id === 'enemigos' ? <Enemigos busqueda={busqueda} />
         : <Bestiario busqueda={busqueda} libro="dm" />}
     </>
   );

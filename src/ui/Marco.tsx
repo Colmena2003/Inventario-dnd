@@ -9,7 +9,6 @@ import { cuantosFiltros, RASGOS, SIN_FILTROS, type Filtros } from '../domain/fil
 import type { Personaje } from '../domain/tipos';
 import { hoja } from '../domain/hoja';
 import { capital, CATEGORIAS, CLASE_RAREZA, estadoSaciedad, RAREZAS, SACIEDAD_MAX } from '../domain/reglas';
-import { accesoEnemigos } from './rutaEnemigos';
 import { useCofre } from '../store/cofre';
 import { ChipIdentidad } from './Peticiones';
 import { AyudaAgotamiento } from './Agotamiento';
@@ -31,7 +30,7 @@ import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
  * Pantallas del Cofre, más «monedas», a la que se llega pulsando el tesoro. Las de la Mesa (tablero, mapas, recursos,
  * bestiario del Máster) no están aquí: son otra web (mesa/Mesa.tsx, web.ts).
  */
-export type Pestana = 'enemigos' | 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas';
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas';
 
 export type GrupoPestana = 'inventario' | 'personajes' | 'mundo';
 
@@ -49,14 +48,12 @@ export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string;
   { id: 'compendio', label: 'Compendio', d: ICONOS.book, grupo: 'personajes', herramienta: 'compendio' },
   { id: 'bestiario', label: 'Bestiario', titulo: 'Bestiario de la party', d: UI.calavera, grupo: 'mundo', herramienta: 'bestiario' },
   { id: 'diario', label: 'Diario', titulo: 'Diario de la party', d: ICONOS.scroll, grupo: 'mundo', herramienta: 'diario' },
-  { id: 'enemigos', label: 'Enemigos', titulo: 'Fichas privadas del máster', d: UI.calavera, grupo: 'mundo' },
   // Crafteo vuelve cuando su pantalla esté hecha:
   // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, grupo: 'inventario', herramienta: 'crafteo' },
 ];
 
 /** Si la campaña usa la herramienta de esa pestaña (la de monedas va con el tesoro). */
-export function pestanaDisponible(sel: SeleccionHerramientas, p: Pestana, enemigos = false) {
-  if (p === 'enemigos') return enemigos;
+export function pestanaDisponible(sel: SeleccionHerramientas, p: Pestana) {
   if (p === 'monedas') return sel.tesoro;
   const h = PESTANAS.find((t) => t.id === p)?.herramienta;
   return !h || sel[h];
@@ -165,12 +162,12 @@ export function BotonSync({ onParty }: { onParty: () => void }) {
  * no se mueven). Las pantallas del cofre por grupos, con su atajo de teclado, y al pie la otra web: la Mesa.
  */
 function Cajon({ activa, onPestana, onMesa, onCerrar }: { activa: Pestana; onPestana: (p: Pestana) => void; onMesa: () => void; onCerrar: () => void }) {
-  const { estado, rol, sync } = useCofre();
+  const { estado } = useCofre();
   const sel = herramientasDe(estado);
   const ref = useRef<HTMLElement>(null);
   useCerrarFuera(ref, true, onCerrar);
   useEffect(() => { ref.current?.querySelector<HTMLButtonElement>('[aria-current="page"], button')?.focus(); }, []);
-  const visibles = PESTANAS.filter((t) => pestanaDisponible(sel, t.id, accesoEnemigos(rol, sync)));
+  const visibles = PESTANAS.filter((t) => pestanaDisponible(sel, t.id));
   const ir = (p: Pestana) => { onPestana(p); onCerrar(); };
   return (
     <nav ref={ref} id="cajon" className="cajon" aria-label="Secciones del cofre">

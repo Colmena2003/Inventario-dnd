@@ -1,7 +1,20 @@
+/* Fichas privadas de enemigos (ui/Enemigos.tsx), en la Mesa. */
 .enemigos-panel { flex: 1; min-height: 0; overflow: auto; padding: 20px 28px; }
 .enemigos-panel .acciones { display: flex; gap: 12px; margin: 12px 0 20px; }
 .enemigos-lista { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
-.enemigo-campos { border: 0; margin: 0; padding: 0; }
-.enemigo-campos:disabled input, .enemigo-campos:disabled textarea { opacity: 1; color: var(--texto); }
-.enemigo-ataque { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
+.enemigo-ficha { display: flex; flex-direction: column; gap: 14px; }
+.enemigo-ficha h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }
+.enemigo-campos { display: flex; flex-direction: column; gap: 14px; border: 0; margin: 0; padding: 0; min-width: 0; }
+/* Los campos de los editores (editor.css) solo se pintan dentro de .editor, que además coloca la ventana: aquí van aparte */
+.enemigo-ficha input, .enemigo-ficha textarea {
+  width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907);
+  color: var(--texto); font: 16px var(--f-datos); outline: none;
+}
+.enemigo-ficha textarea { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.4; }
+.enemigo-ficha input:focus, .enemigo-ficha textarea:focus { border-color: var(--oro); }
+/* Leyendo la ficha: el valor a secas, sin cajas */
+.enemigo-campos:disabled input, .enemigo-campos:disabled textarea { opacity: 1; border-color: transparent; background: none; padding-left: 0; resize: none; }
+.enemigo-campos:disabled input::placeholder { color: var(--texto-3); }
+.enemigo-ataque { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; border: 0; margin: 0; padding: 0; min-width: 0; }
+.enemigo-ataque > legend { padding: 0; font: 600 15px var(--f-titulo); color: var(--t-d8c38f); }
 .enemigo-retrato { float: right; max-width: 180px; max-height: 220px; object-fit: contain; }

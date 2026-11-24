@@ -10,8 +10,13 @@ import { Capa } from './Capa';
 import { Campo, Seccion } from './camposEditor';
 import { Esquinas, Icono } from './piezas';
 import { UI } from './iconos';
-import { irAEnemigos } from './rutaEnemigos';
+import type { CampanaActiva } from '../store/sesion';
 import '../styles/enemigos.css';
+
+// Fichas privadas de enemigos: una herramienta del Máster en la Mesa (ui/mesa/Mesa.tsx). La navegación va por estado
+// y no por la dirección, porque la Mesa ya vive en #mesa. «ruta»: '' la lista, 'rapida' o 'creador' una ficha
+// nueva, y si no el id de la ficha abierta.
+type Ir = (ruta?: string) => void;
 
 const Creador = lazy(() => import('./creador/Creador').then(m => ({ default: m.Creador })));
 const mensaje = (err: unknown) => {
@@ -22,38 +27,52 @@ const mensaje = (err: unknown) => {
   return err && typeof err === 'object' && 'message' in err ? String(err.message) : 'No se pudo conectar con la sección privada.';
 };
 
-export function Enemigos({ codigo, ruta }: { codigo: string; ruta: string }) {
+export function Enemigos({ busqueda = '' }: { busqueda?: string }) {
+  const { sync } = useCofre();
+  const activa = sync.activa;
+  const [ruta, setRuta] = useState('');
+  const ir: Ir = (r = '') => setRuta(r);
+  const clave = activa ? `${activa.local ? 'local' : 'nube'}:${activa.id}` : '';
+  // Al cambiar de campaña se vuelve a la lista
+  useEffect(() => { setRuta(''); }, [clave]);
   return <main className="bestiario enemigos"><Cabecera />
-    {ruta ? <Detalle key={ruta} codigo={codigo} ruta={ruta} /> : <Lista codigo={codigo} />}
+    {!activa ? <section className="panel enemigos-panel"><p>Abre una campaña para ver sus enemigos.</p></section>
+      : ruta ? <Detalle key={clave + ruta} campana={activa} ruta={ruta} ir={ir} />
+      : <Lista key={clave} campana={activa} ir={ir} busqueda={busqueda} />}
   </main>;
 }
 
 function Cabecera() {
-  return <header className="panel bib-cab"><Esquinas /><div className="bib-titulo"><Icono d={UI.calavera} />
+  return <header className="panel bib-cab"><Esquinas /><div className="bib-titulo"><Icono d={UI.garra} />
     <div><h1>Enemigos</h1><span>Fichas privadas del máster</span></div></div></header>;
 }
 
-function Lista({ codigo }: { codigo: string }) {
+const normal = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+function Lista({ campana, ir, busqueda }: { campana: CampanaActiva; ir: Ir; busqueda: string }) {
   const [lista, setLista] = useState<NombreEnemigo[]>();
   const [error, setError] = useState('');
   const [intento, setIntento] = useState(0);
   useEffect(() => {
     let activo = true;
     setError('');
-    listarEnemigos(codigo).then(datos => { if (activo) setLista(datos); })
+    listarEnemigos(campana).then(datos => { if (activo) setLista(datos); })
       .catch(err => { if (activo) setError(mensaje(err)); });
     return () => { activo = false; };
-  }, [codigo, intento]);
+  }, [campana, intento]);
+  const q = normal(busqueda);
+  const vistos = lista && (q ? lista.filter(x => normal(x.nombre).includes(q)) : lista);
   return <section className="panel enemigos-panel">
-    <div className="acciones"><button className="btn pri" onClick={() => irAEnemigos('creador')}>Crear con el asistente</button>
-      <button className="btn sec" onClick={() => irAEnemigos('rapida')}>Crear ficha rápida</button></div>
-    {error ? <p role="alert">{error} <button className="chip" onClick={() => setIntento(x => x + 1)}>Reintentar</button></p>
-      : !lista ? <p>Cargando fichas…</p> : lista.length === 0 ? <p>Aún no tienes enemigos en esta campaña.</p>
-      : <ul className="enemigos-lista">{lista.map(x => <li key={x.id}><a className="btn sec" href={'#enemigos/' + x.id}>{x.nombre}</a></li>)}</ul>}
+    <div className="acciones"><button type="button" className="btn pri" onClick={() => ir('creador')}>Crear con el asistente</button>
+      <button type="button" className="btn sec" onClick={() => ir('rapida')}>Crear ficha rápida</button></div>
+    {error ? <p role="alert">{error} <button type="button" className="chip" onClick={() => setIntento(x => x + 1)}>Reintentar</button></p>
+      : !lista || !vistos ? <p>Cargando fichas…</p> : lista.length === 0 ? <p>Aún no tienes enemigos en esta campaña.</p>
+      : vistos.length === 0 ? <p>Ningún enemigo se llama así.</p>
+      : <ul className="enemigos-lista">{vistos.map(x => <li key={x.id}><button type="button" className="btn sec" onClick={() => ir(x.id)}>{x.nombre}</button></li>)}</ul>}
   </section>;
 }
 
-function Detalle({ codigo, ruta }: { codigo: string; ruta: string }) {
+function Detalle({ campana, ruta, ir }: { campana: CampanaActiva; ruta: string; ir: Ir }) {
   const { estado } = useCofre();
   const avisar = useAvisar();
   const nuevo = ruta === 'rapida' || ruta === 'creador';
@@ -71,21 +90,21 @@ function Detalle({ codigo, ruta }: { codigo: string; ruta: string }) {
     if (nuevo) return;
     let vigente = true;
     setError(''); setFila(undefined);
-    leerEnemigo(codigo, id).then(datos => { if (vigente) setFila(datos); })
+    leerEnemigo(campana, id).then(datos => { if (vigente) setFila(datos); })
       .catch(err => { if (vigente) setError(mensaje(err)); });
     return () => { vigente = false; };
-  }, [codigo, id, nuevo, revision]);
+  }, [campana, id, nuevo, revision]);
   const guardar = async (f: FichaEnemigo) => {
-    await guardarEnemigo(codigo, id, f, fila?.version);
+    await guardarEnemigo(campana, id, f, fila?.version);
     if (!activo.current) return;
-    if (nuevo) irAEnemigos(id);
+    if (nuevo) ir(id);
     else { setEditando(false); setRevision(n => n + 1); }
   };
-  const cancelar = () => nuevo ? irAEnemigos() : setEditando(false);
+  const cancelar = () => nuevo ? ir() : setEditando(false);
   const ficha = fila?.ficha;
   const guiada = ficha?.via === 'creador' ? ficha : undefined;
   return <section className="panel enemigos-panel">
-    <div className="acciones"><button className="btn sec" onClick={() => irAEnemigos()}>Volver a Enemigos</button>
+    <div className="acciones"><button type="button" className="btn sec" onClick={() => ir()}>Volver a Enemigos</button>
       {fila && !editando && <button className="btn pri" onClick={() => setEditando(true)}>Editar ficha</button>}</div>
     {error ? <p role="alert">{error} <button className="chip" onClick={() => setRevision(n => n + 1)}>Reintentar</button></p>
       : !nuevo && !fila ? <p>Cargando ficha…</p>
@@ -93,7 +112,7 @@ function Detalle({ codigo, ruta }: { codigo: string; ruta: string }) {
         ? <Capa><Suspense fallback={<p>Abriendo el creador…</p>}><Creador enemigo={{
           inicial: guiada && { ...guiada.borrador, imagenUrl: guiada.personaje.imagenUrl },
           guardar: async (b, cat) => { await guardar(enemigoDelCreador(estado, b, cat, id)); },
-        }} onCerrar={creado => { if (creado !== true) cancelar(); }} onAMano={nuevo ? () => irAEnemigos('rapida') : undefined} onAviso={avisar} /></Suspense></Capa>
+        }} onCerrar={creado => { if (creado !== true) cancelar(); }} onAMano={nuevo ? () => ir('rapida') : undefined} onAviso={avisar} /></Suspense></Capa>
         : guiada && <ResumenGuiado ficha={guiada} />
       : <FichaRapida key={String(editando)} inicial={ficha?.via === 'rapida' ? ficha : undefined}
         editando={editando} guardar={guardar} cancelar={cancelar} />}
@@ -128,7 +147,7 @@ function FichaRapida({ inicial, editando, guardar, cancelar }: { inicial?: Enemi
     try { await guardar({ ...f, nombre: f.nombre.trim() }); }
     catch (err) { setError(mensaje(err)); } finally { setOcupado(false); }
   };
-  return <form onSubmit={e => { e.preventDefault(); void enviar(); }}>
+  return <form className="enemigo-ficha" onSubmit={e => { e.preventDefault(); void enviar(); }}>
     <h2>{editando ? (inicial ? 'Editar ficha rápida' : 'Nueva ficha rápida') : f.nombre}</h2>
     <fieldset className="enemigo-campos" disabled={!editando || ocupado}>
       <Seccion titulo="Ficha">

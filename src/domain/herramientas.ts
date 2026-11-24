@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'tablero';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'enemigos' | 'tablero';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -91,6 +91,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Las notas de la party y los documentos del DM: lugares, PNJ, cartas, pistas',
     incluye: ['Los jugadores apuntan sus notas, para ellos o para toda la party', 'El DM comparte documentos con toda la party, con algunos o con nadie', 'Lo que no es para ti no llega a tu navegador'],
     sinElla: 'Desaparece la pestaña Diario; los documentos se guardan para cuando vuelva.',
+  },
+  {
+    id: 'enemigos', grupo: 'mesa', porDefecto: true, nombre: 'Fichas de enemigos',
+    lema: 'Los PNJ y monstruos del Máster con su ficha completa, solo para él',
+    incluye: ['Ficha rápida a mano o hecha con el creador de personajes', 'Solo el Máster las ve: no llegan al navegador de los jugadores', 'En la Mesa, entre las herramientas del Máster'],
+    sinElla: 'Desaparece Enemigos de la Mesa; las fichas se guardan para cuando vuelva.',
   },
   {
     id: 'recursos', grupo: 'mesa', porDefecto: true, nombre: 'Recursos',
