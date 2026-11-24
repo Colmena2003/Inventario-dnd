@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { herramientasDe } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
+import { accesoEnemigos } from './rutaEnemigos';
 import { useChat } from './chatCtx';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
@@ -30,7 +31,8 @@ function ocupado(e: KeyboardEvent): boolean {
 }
 
 export function Atajos({ irAPestana, numeros = true }: { irAPestana: (p: Pestana) => void; /** En la Mesa los números no llevan a las pantallas del cofre. */ numeros?: boolean }) {
-  const { estado } = useCofre();
+  const { estado, rol, sync } = useCofre();
+  const enemigos = accesoEnemigos(rol, sync);
   const chat = useChat();
   const [ayuda, setAyuda] = useState(false);
   useEffect(() => {
@@ -39,7 +41,7 @@ export function Atajos({ irAPestana, numeros = true }: { irAPestana: (p: Pestana
       if (e.repeat || ocupado(e)) return;
       const sel = herramientasDe(estado);
       if (numeros && /^[1-9]$/.test(e.key)) {
-        const p = PESTANAS.filter((x) => pestanaDisponible(sel, x.id))[Number(e.key) - 1];
+        const p = PESTANAS.filter((x) => pestanaDisponible(sel, x.id, enemigos))[Number(e.key) - 1];
         if (p) { e.preventDefault(); irAPestana(p.id); }
         return;
       }
@@ -48,7 +50,7 @@ export function Atajos({ irAPestana, numeros = true }: { irAPestana: (p: Pestana
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, [estado, chat, irAPestana, numeros]);
+  }, [estado, chat, irAPestana, numeros, enemigos]);
   return ayuda ? <VentanaAtajos onCerrar={() => setAyuda(false)} /> : null;
 }
 
