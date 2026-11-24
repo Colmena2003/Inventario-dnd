@@ -12,7 +12,7 @@ import { NOMBRE_HAB } from './catalogo';
 import type { EleccionClase, EntradaClase, OpcionClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { slug } from './subclases';
-import type { Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
+import type { Habilidad, HabilidadPj, MecanicaRasgo, Modificador, Personaje } from './tipos';
 
 /** Una elección que el compendio esconde en el texto de un rasgo de subclase. */
 export interface ReglaTexto {
@@ -29,6 +29,11 @@ export interface ReglaTexto {
   /** Si la opción no se elige sino que continúa la de otro rasgo: «Raging Storm» sigue al entorno del nivel 3. */
   sigue?: { rasgo: string; nivel: number };
   /**
+   * El rasgo en el que venía la elección antes de que el compendio separase los rasgos de dentro (el espíritu
+   * totémico iba en «Path of the Totem Warrior»): las fichas de entonces la tienen con ese origen.
+   */
+  antes?: string;
+  /**
    * Opciones escritas aquí, cuando el texto del rasgo no las trae en párrafos («Black. …») sino en una tabla o una
    * frase («Choose one of those types: Acid, Cold…»): su texto, lo que cambian en la hoja y un color para la carta.
    * Con ellas, `opciones` son sus nombres.
@@ -42,7 +47,12 @@ export interface OpcionFija {
   modificadores?: Modificador[];
   /** Color de la carta (el del dragón). */
   color?: string;
+  /** Lo que hace sola la opción elegida (la Afinidad elemental suma CAR al daño de su tipo): mecanicasRasgo.ts. */
+  mecanicas?: MecanicaRasgo[];
 }
+
+/** Afinidad elemental: CAR a una tirada de daño de ese tipo al lanzar un conjuro. */
+const afinidad = (dano: string): MecanicaRasgo[] => [{ tipo: 'disparador', evento: 'dano-conjuro', si: { tiposDano: [dano] }, efecto: 'sumar', cantidad: { mod: 'car' } }];
 
 /** Los cinco daños de los dragones cromáticos con su color de carta. */
 const DANOS_DRAGON: [string, string, string][] = [['Ácido', 'ácido', '#5f8a3a'], ['Frío', 'frío', '#8fb8d8'], ['Fuego', 'fuego', '#c4532d'], ['Relámpago', 'relámpago', '#4a6fc4'], ['Veneno', 'veneno', '#4f9a5b']];
@@ -58,7 +68,7 @@ const ANTEPASADO: OpcionFija[] = DRAGONES.map(([n, d, color]) => ({
   descripcion: `Tu antepasado es un dragón ${n.toLowerCase()}: tu daño dracónico es de ${d}. Hablas, lees y escribes dracónico, y en las pruebas de Carisma para tratar con dragones duplicas tu bonificador por competencia.`,
 }));
 const AFINIDAD_2014: OpcionFija[] = DRAGONES.map(([n, d, color]) => ({
-  nombre: `Dragón ${n.toLowerCase()} (${d})`, color,
+  nombre: `Dragón ${n.toLowerCase()} (${d})`, color, mecanicas: afinidad(d),
   descripcion: `Al lanzar un conjuro que hace daño de ${d}, sumas tu modificador de Carisma a una tirada de daño. Además, puedes gastar 1 punto de hechicería para tener resistencia al ${d} durante 1 hora.`,
 }));
 
@@ -67,28 +77,28 @@ const STORM = ['Desert', 'Sea', 'Tundra'];
 const STORM_ID = 'subclase:barbarian-storm-herald-xge';
 
 export const REGLAS_TEXTO: ReglaTexto[] = [
-  { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Path of the Totem Warrior', nivel: 3, titulo: 'Espíritu totémico', opciones: TOTEM },
+  { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Totem Spirit', antes: 'Path of the Totem Warrior', nivel: 3, titulo: 'Espíritu totémico', opciones: TOTEM },
   { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Aspect of the Beast', nivel: 6, titulo: 'Aspecto de la bestia', opciones: TOTEM },
   { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Totemic Attunement', nivel: 14, titulo: 'Vínculo totémico', opciones: TOTEM },
-  { version: '2014', sub: STORM_ID, rasgo: 'Path of the Storm Herald', nivel: 3, titulo: 'Entorno de la tormenta', opciones: STORM },
-  { version: '2014', sub: STORM_ID, rasgo: 'Storm Soul', nivel: 6, titulo: 'Alma de la tormenta', opciones: STORM, sigue: { rasgo: 'Path of the Storm Herald', nivel: 3 } },
-  { version: '2014', sub: STORM_ID, rasgo: 'Raging Storm', nivel: 14, titulo: 'Tormenta furiosa', opciones: STORM, sigue: { rasgo: 'Path of the Storm Herald', nivel: 3 } },
-  { version: '2014', sub: 'subclase:ranger-hunter', rasgo: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Giant Killer', 'Horde Breaker'] },
+  { version: '2014', sub: STORM_ID, rasgo: 'Storm Aura', antes: 'Path of the Storm Herald', nivel: 3, titulo: 'Entorno de la tormenta', opciones: STORM },
+  { version: '2014', sub: STORM_ID, rasgo: 'Storm Soul', nivel: 6, titulo: 'Alma de la tormenta', opciones: STORM, sigue: { rasgo: 'Storm Aura', nivel: 3 } },
+  { version: '2014', sub: STORM_ID, rasgo: 'Raging Storm', nivel: 14, titulo: 'Tormenta furiosa', opciones: STORM, sigue: { rasgo: 'Storm Aura', nivel: 3 } },
+  { version: '2014', sub: 'subclase:ranger-hunter', rasgo: "Hunter's Prey", antes: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Giant Killer', 'Horde Breaker'] },
   { version: '2014', sub: 'subclase:ranger-hunter', rasgo: 'Defensive Tactics', nivel: 7, titulo: 'Tácticas defensivas', opciones: ['Escape the Horde', 'Multiattack Defense', 'Steel Will'] },
   { version: '2014', sub: 'subclase:ranger-hunter', rasgo: "Superior Hunter's Defense", nivel: 15, titulo: 'Defensa superior del cazador', opciones: ['Evasion', 'Stand Against the Tide', 'Uncanny Dodge'] },
   { version: '2024', sub: 'subclase:barbarian-wild-heart-2024', rasgo: 'Aspect of the Wilds', nivel: 6, titulo: 'Aspecto de lo salvaje', opciones: ['Owl', 'Panther', 'Salmon'] },
-  { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Horde Breaker'] },
+  { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: "Hunter's Prey", antes: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Horde Breaker'] },
   { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: 'Defensive Tactics', nivel: 7, titulo: 'Tácticas defensivas', opciones: ['Escape the Horde', 'Multiattack Defense'] },
   // Linaje dracónico (2014): el color del antepasado decide el daño de la Afinidad elemental del nivel 6
-  conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Draconic Bloodline', nivel: 1, titulo: 'Antepasado dracónico' }, ANTEPASADO),
-  conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental', sigue: { rasgo: 'Draconic Bloodline', nivel: 1 } }, AFINIDAD_2014),
+  conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Dragon Ancestor', antes: 'Draconic Bloodline', nivel: 1, titulo: 'Antepasado dracónico' }, ANTEPASADO),
+  conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental', sigue: { rasgo: 'Dragon Ancestor', nivel: 1 } }, AFINIDAD_2014),
   // Hechicería dracónica (2024): se elige el daño a nivel 6 y da su resistencia
   conFijas({ version: '2024', sub: 'subclase:sorcerer-draconic-2024', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental' }, DANOS_DRAGON.map(([n, d, color]) => ({
-    nombre: n, color, modificadores: [{ objetivo: 'resistencia', texto: d }],
+    nombre: n, color, modificadores: [{ objetivo: 'resistencia', texto: d }], mecanicas: afinidad(d),
     descripcion: `Tienes resistencia al ${d}. Al lanzar un conjuro que hace daño de ${d}, sumas tu modificador de Carisma a una tirada de daño.`,
   }))),
   // Guardián dracónico (explorador de Fizban): la esencia del draco
-  conFijas({ version: '2014', sub: 'subclase:ranger-drakewarden-ftd', rasgo: 'Drakewarden', nivel: 3, titulo: 'Esencia dracónica' }, DANOS_DRAGON.map(([n, d, color]) => ({
+  conFijas({ version: '2014', sub: 'subclase:ranger-drakewarden-ftd', rasgo: 'Drake Companion', antes: 'Drakewarden', nivel: 3, titulo: 'Esencia dracónica' }, DANOS_DRAGON.map(([n, d, color]) => ({
     nombre: n, color, descripcion: `Tu draco es inmune al ${d} y su mordisco hace 1d6 de ${d} adicional (2d6 a partir de nivel 15).`,
   }))),
 ];
@@ -125,6 +135,9 @@ const rasgoDe = (sub: SubclaseCompendio, regla: ReglaTexto) => sub.rasgos.find((
 /** El id con el que las opciones elegidas de un rasgo recuerdan su origen. */
 export const origenDeRegla = (sub: SubclaseCompendio, regla: ReglaTexto) => `${sub.id}:${slug(regla.rasgo)}`;
 
+/** Los orígenes con que una ficha puede tener ya esa elección: el de ahora y, si cambió, el de antes. */
+export const origenesDeRegla = (sub: SubclaseCompendio, regla: ReglaTexto) => [origenDeRegla(sub, regla), ...(regla.antes ? [`${sub.id}:${slug(regla.antes)}`] : [])];
+
 /**
  * Las elecciones de texto que toca decidir de esa subclase. Con `desde` (la subclase se acaba de elegir) entran todas
  * las de niveles anteriores que aún no se tomaron; si no, solo las de ese nivel. Las que continúan otra no se eligen.
@@ -145,33 +158,33 @@ export function eleccionesTexto(sub: SubclaseCompendio | null, nivel: number, de
 /** La regla que originó una elección de texto, por el título que se le dio. */
 export const reglaDeTitulo = (sub: SubclaseCompendio | null | undefined, titulo: string) => reglasDe(sub).find((r) => r.titulo === titulo);
 
+/** Lo que una opción escrita aquí lleva a la ficha además del texto: sus modificadores y sus mecánicas. */
+function rasgoDeFija(regla: ReglaTexto, opcion: string): Pick<HabilidadPj, 'modificadores' | 'mecanicas'> {
+  const f = regla.fijas?.find((x) => x.nombre === opcion);
+  return { ...(f?.modificadores?.length ? { modificadores: f.modificadores } : {}), ...(f?.mecanicas?.length ? { mecanicas: f.mecanicas } : {}) };
+}
+
 /** El rasgo de ficha de una opción de texto elegida: solo esa opción, con su origen. */
 export function rasgoDeOpcionTexto(sub: SubclaseCompendio, regla: ReglaTexto, opcion: string, id: string): HabilidadPj | null {
   const rasgo = rasgoDe(sub, regla);
   const texto = rasgo && textoDe(regla, rasgo.descripcion, opcion);
   if (!texto) return null;
-  const mods = regla.fijas?.find((f) => f.nombre === opcion)?.modificadores;
-  return {
-    id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
-    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, regla), ...(mods?.length ? { modificadores: mods } : {}),
-  };
+  return { ...rasgoDeFija(regla, opcion), id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
+    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, regla) };
 }
 
 /** Lo que continúa una elección anterior: la opción del mismo nombre en el rasgo posterior, o null si aún no se eligió. */
 export function rasgoQueSigue(p: Personaje, sub: SubclaseCompendio, regla: ReglaTexto, id: string): HabilidadPj | null {
   if (!regla.sigue) return null;
   const fuente = reglasDe(sub).find((r) => r.rasgo === regla.sigue!.rasgo && r.nivel === regla.sigue!.nivel);
-  const elegida = fuente && (p.habilidades ?? []).find((h) => h.origen === origenDeRegla(sub, fuente));
+  const elegida = fuente && (p.habilidades ?? []).find((h) => !!h.origen && origenesDeRegla(sub, fuente).includes(h.origen));
   const rasgo = rasgoDe(sub, regla);
   if (!fuente || !elegida || !rasgo) return null;
   const opcion = regla.opciones.find((o) => elegida.compendioId?.endsWith(`:${slug(o)}`));
   const texto = opcion && textoDe(regla, rasgo.descripcion, opcion);
   if (!opcion || !texto) return null;
-  const mods = regla.fijas?.find((f) => f.nombre === opcion)?.modificadores;
-  return {
-    id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
-    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, fuente), ...(mods?.length ? { modificadores: mods } : {}),
-  };
+  return { ...rasgoDeFija(regla, opcion), id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
+    compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, fuente) };
 }
 
 /** Quita de los rasgos de subclase de la ficha el menú de opciones: lo elegido va aparte, como su propio rasgo. */

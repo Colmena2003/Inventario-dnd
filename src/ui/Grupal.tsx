@@ -176,6 +176,13 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
         <TiroAtaque p={p} a={h.desarmado}><b className={h.desarmado.bono.desv?.length ? 'desv' : ''}>{conSigno(h.desarmado.bono.total)}</b></TiroAtaque>
         <TiroDano p={p} a={h.desarmado}><i>{`${h.desarmado.dano} ${h.desarmado.tipo ?? ''}`}</i></TiroDano>
       </div>
+      {h.naturales.map((a) => (
+        <div key={a.objeto.id} className="ataque-desarmado" title={a.notas.join(' · ')}>
+          <span className="lbl">{a.objeto.nombre}</span>
+          <TiroAtaque p={p} a={a}><b className={a.bono.desv?.length ? 'desv' : ''}>{conSigno(a.bono.total)}</b></TiroAtaque>
+          <TiroDano p={p} a={a}><i>{`${a.dano} ${a.tipo ?? ''}`}</i></TiroDano>
+        </div>
+      ))}
 
       <RejillaObjetos
         className="rejilla inv" aria-label={`Inventario de ${p.nombre}`} objetos={inventario} dueno={dueno} minimo={porFila * 6} porFila={porFila}

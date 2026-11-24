@@ -45,7 +45,37 @@ export function conSubclase(p: Personaje, i: number, sub: SubclaseCompendio | nu
   if (!sub) return conEstas;
   const nuevos: HabilidadPj[] = rasgosQueFaltan(conEstas, sub, c.nivel).map((r) => ({
     id: ids(), nombre: r.nombre.slice(0, 80), tipo: 'subclase', compendioId: idRasgoSubclase(sub, r.nombre), mecanica: 'texto',
-    descripcion: r.descripcion.slice(0, DESCRIPCION_MAX),
+    descripcion: r.descripcion.slice(0, DESCRIPCION_MAX), ...(r.mecanicas?.length ? { mecanicas: r.mecanicas } : {}),
   }));
   return { ...conEstas, habilidades: [...habilidades, ...nuevos] };
+}
+
+/**
+ * Pone al día los rasgos de subclase de una ficha hecha antes de que el compendio los separara: el rasgo de entrada
+ * traía pegados los de dentro («Path of the Beast» con «Form of the Beast»), así que se recorta a su texto propio
+ * (solo si empieza igual: lo que se haya reescrito a mano no se toca), cada rasgo recibe las mecánicas del compendio
+ * que aún no tenga y se añaden los que ahora van aparte. Devuelve la misma ficha si no cambia nada.
+ */
+export function conSubclasesAlDia(clases: EntradaClase[], edicion: Edicion, p: Personaje, ids: () => string): Personaje {
+  let r = p;
+  p.clases.forEach((c, i) => {
+    if (!c.subclaseId) return;
+    const sub = claseDelCompendio(clases, c.clase, edicion)?.subclases?.find((s) => s.id === c.subclaseId);
+    if (!sub) return;
+    const porId = new Map(sub.rasgos.map((x) => [idRasgoSubclase(sub, x.nombre), x]));
+    let cambia = false;
+    const habilidades = (r.habilidades ?? []).map((h) => {
+      const x = h.compendioId ? porId.get(h.compendioId) : undefined;
+      if (!x) return h;
+      const nueva = x.descripcion.slice(0, DESCRIPCION_MAX);
+      const recortar = !!x.descripcion && !!h.descripcion && h.descripcion !== nueva && h.descripcion.startsWith(nueva);
+      const mecanicas = !h.mecanicas && x.mecanicas?.length;
+      if (!recortar && !mecanicas) return h;
+      cambia = true;
+      return { ...h, ...(recortar ? { descripcion: nueva } : {}), ...(mecanicas ? { mecanicas: x.mecanicas } : {}) };
+    });
+    if (cambia) r = { ...r, habilidades };
+    if (rasgosQueFaltan(r, sub, c.nivel).length) r = conSubclase(r, i, sub, ids);
+  });
+  return r;
 }

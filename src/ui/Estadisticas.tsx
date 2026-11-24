@@ -200,6 +200,12 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
         <span>Desarmado</span>
         <span><b className={h.desarmado.bono.desv?.length ? 'desv' : ''}>{conSigno(h.desarmado.bono.total)}</b> · {h.desarmado.dano} {h.desarmado.tipo}</span>
       </div>
+      {h.naturales.map((a) => (
+        <div key={a.objeto.id} className="est-fila" title={tituloAtaque(a)}>
+          <span>{a.objeto.nombre}</span>
+          <span><b className={a.bono.desv?.length ? 'desv' : ''}>{conSigno(a.bono.total)}</b> · {a.dano} {a.tipo}</span>
+        </div>
+      ))}
       <div className="est-fila"><span>Iniciativa · Velocidad</span><span><Num v={h.iniciativa} signo /> · <b title={desglose(h.velocidad.caminar)} className={claseCambio(h.velocidad.caminar)}>{m(h.velocidad.caminar.total)} pies</b></span></div>
       {h.conjuros && <div className="est-fila"><span>Conjuros · CD / ataque</span><span><Num v={h.conjuros.cd} /> / <Num v={h.conjuros.ataque} signo /></span></div>}
       <div className="est-fila">

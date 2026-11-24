@@ -32,8 +32,6 @@ import { Icono } from './piezas';
 
 // El selector de conjuros del creador, filtrado con el personaje de ahora: va en el paquete del creador y se carga al abrirlo
 const ElegirConjurosFicha = lazy(() => import('./creador/ElegirConjurosFicha').then((m) => ({ default: m.ElegirConjurosFicha })));
-// Pone en la ficha los conjuros que su clase y subclase dan siempre preparados (necesita el compendio: va con el creador)
-const ConjurosDeClaseAlDia = lazy(() => import('./creador/ConjurosDeClaseAlDia').then((m) => ({ default: m.ConjurosDeClaseAlDia })));
 
 /** Quién da un conjuro siempre preparado, para su borde de color y su ventana. */
 export function textoFuente(h: HabilidadPj): string | null {
@@ -277,7 +275,6 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
         )}
       </section>
 
-      <Suspense fallback={null}><ConjurosDeClaseAlDia p={p} /></Suspense>
       {ayuda && <VentanaAyuda a={ayuda} bonos={bonos} nivelPj={nivelPj} />}
       {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
       {eligiendo && <Capa><Suspense fallback={null}><ElegirConjurosFicha p={p} h={hoja} onCerrar={() => setEligiendo(false)} onAviso={avisar} /></Suspense></Capa>}

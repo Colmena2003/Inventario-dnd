@@ -57,10 +57,25 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-11-24 · Rasgos de subclase separados y mecánicas de rasgo. Importador (`scripts/5etools/clases.ts`, `rasgosSubDe`): las
+`refSubclassFeature` del primer nivel del texto van como rasgos propios con su nivel (825 → 1293 rasgos de subclase); el de entrada
+sin texto propio se cae. Mecánicas: `MecanicaRasgo = ArmaRasgo | DisparadorRasgo` (tipos.ts) en `RasgoClase.mecanicas` y
+`HabilidadPj.mecanicas`; motor puro `domain/mecanicasRasgo.ts` (`armasDeRasgos`, `pasivasCuracion`, `pasivasDano`,
+`describirMecanica`). Datos curados a mano en `scripts/5etools/mecanicasRasgos.ts` (clave «id subclase|rasgo inglés», 18 rasgos) y,
+para lo que depende de una elección, en `OpcionFija.mecanicas` de `REGLAS_TEXTO` (Afinidad elemental 2014/2024). La hoja calcula
+`h.naturales` (ataques con id `natural:<habId>:<armaId>`, resueltos en TirarArma `ataqueDeRef`); `prepararLanzamiento` y
+`vistaLanzamiento` aplican los disparadores y la tarjeta lleva `pasivas`. `REGLAS_TEXTO` apuntan ya al rasgo separado (Totem Spirit,
+Storm Aura, Hunter's Prey, Dragon Ancestor, Drake Companion) con `antes` para las fichas viejas (`origenesDeRegla`). Fichas antiguas:
+`conSubclasesAlDia` (subclases.ts) recorta el bloque si empieza igual y añade lo separado; lo llama `creador/FichaAlDia.tsx` (antes
+ConjurosDeClaseAlDia), montado ahora en Individual.tsx para todas las pestañas. Auditoría: tipo nuevo `sin-mecanica` (quedan 9:
+Armorer 2014/2024 —depende del modelo elegido—, Circle of Mortality, Guided Precision, Reanimator); las claves «rasgo-con-eleccion» se
+movieron del rasgo de entrada a su rasgo separado (98 → 119, mismos huecos contados por rasgo; uno real nuevo: Draconic Gift).
+Pendiente natural: Arms of the Astral Self (dado de artes marciales), Hex Warrior, Symbiotic Entity, armas del Armorer por modelo.
+
 2026-11-24 · Siempre preparados en la ficha: `conConjurosDeSubclase` (conjurosSubclase.ts) pone las tablas no ampliadas de la subclase
 (73 subclases) y las frases «you always have the X spell prepared» de rasgos de clase y subclase (`conjurosDeFrase`, 18 rasgos, con sus
 lanzamientos gratis), marcados con `fuente` + `origen` (no cuentan para el cupo). Se llama al final de `aplicarNivel` y, para fichas
-antiguas, desde `creador/ConjurosDeClaseAlDia.tsx` (acción `cambiar-ficha` vía `ponerFichaCalculada`). Auditoría: tipo nuevo
+antiguas, desde `creador/FichaAlDia.tsx` (antes ConjurosDeClaseAlDia) (acción `cambiar-ficha` vía `ponerFichaCalculada`). Auditoría: tipo nuevo
 `siempre-preparado`; quedan 6, todos a elegir (Spell Mastery, Signature Spells, Magical Discoveries, Magical Mastery, Vestige Patron).
 Objetos: `Objeto.conjuros` / `espaciosExtra` / `usosConjuros` (conjurosObjeto.ts), derivados de los objetos activos, nunca copiados.
 

@@ -6,6 +6,7 @@ import { esConjuro } from '../domain/conjuros';
 import { nombreTipo, type BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
+import { describirMecanica } from '../domain/mecanicasRasgo';
 import { nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -80,6 +81,8 @@ function Detalle({ p, x, bonos, acciones, nivelPj, onEditar }: { p: Personaje; x
           <button type="button" className="rs-icono" aria-label={`Editar ${x.nombre}`} title="Editar" onClick={onEditar}><Icono d={UI.lapiz} size={14} /></button>
         </span>
       </header>
+      {/* Lo que hace solo: sus ataques ya están en la hoja y sus pasivas saltan al lanzar conjuros */}
+      {x.mecanicas?.length ? <ul className="rg-mecanicas">{x.mecanicas.map((m, i) => <li key={i}>{describirMecanica(m)}</li>)}</ul> : null}
       <CuerpoRasgo p={p} h={x} bonos={bonos} acciones={acciones} nivelPj={nivelPj} zona />
     </article>
   );

@@ -24,7 +24,7 @@ describe('subclases', () => {
     const berserker = c.subclases!.find((s) => s.corto === 'Berserker')!;
     const p = conSubclase(barbaro(6), 0, berserker, ids);
     expect(p.clases[0]).toMatchObject({ subclase: 'Path of the Berserker', subclaseId: berserker.id });
-    expect(p.habilidades!.map((h) => h.nombre)).toEqual(['Path of the Berserker', 'Mindless Rage']);
+    expect(p.habilidades!.map((h) => h.nombre)).toEqual(['Path of the Berserker', 'Frenzy', 'Mindless Rage']);
     expect(p.habilidades!.every((h) => h.tipo === 'subclase')).toBe(true);
 
     const otra = c.subclases!.find((s) => s.corto !== 'Berserker')!;
@@ -40,12 +40,12 @@ describe('subclases', () => {
     const c = claseDelCompendio(clases, 'Bárbaro', '2024')!;
     const berserker = c.subclases!.find((s) => s.corto === 'Berserker')!;
     const a3 = conSubclase(barbaro(3), 0, berserker, ids);
-    expect(a3.habilidades).toHaveLength(1);
+    expect(a3.habilidades).toHaveLength(2);
     const a10 = { ...a3, clases: [{ ...a3.clases[0], nivel: 10 }] };
     expect(rasgosQueFaltan(a10, berserker, 10).map((r) => r.nombre)).toEqual(['Mindless Rage', 'Retaliation']);
     const otraVez = conSubclase(a10, 0, berserker, ids);
-    expect(otraVez.habilidades).toHaveLength(3);
-    expect(conSubclase(otraVez, 0, berserker, ids).habilidades).toHaveLength(3);
+    expect(otraVez.habilidades).toHaveLength(4);
+    expect(conSubclase(otraVez, 0, berserker, ids).habilidades).toHaveLength(4);
   });
 
   it('la subclase se guarda con el personaje', () => {

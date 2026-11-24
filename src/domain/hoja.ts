@@ -7,6 +7,7 @@ import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
+import { armasDeRasgos, idArmaRasgo } from './mecanicasRasgo';
 import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import {
@@ -90,6 +91,8 @@ export interface Hoja {
   ataques: AtaqueArma[];
   /** Siempre disponible, lleve lo que lleve; no va en `ataques`, que son las armas equipadas. */
   desarmado: AtaqueArma;
+  /** Las armas que dan sus rasgos (garras de la Bestia, Cuchilla psíquica): mecanicasRasgo.ts. */
+  naturales: AtaqueArma[];
   saciedad: EstadoSaciedad;
   /** Reglas con las que se ha calculado (las de la party). */
   edicion: Edicion;
@@ -315,7 +318,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     ...textos(mods, 'desventaja'),
   ];
 
-  const h: Omit<Hoja, 'ataques' | 'desarmado'> = {
+  const h: Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'> = {
     p, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
     resistencias,
@@ -330,13 +333,13 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     condiciones: cond,
     avisos,
   };
-  return { ...h, ataques: ataquesDe(e, h), desarmado: ataqueDesarmado(e, h) };
+  return { ...h, ataques: ataquesDe(e, h), desarmado: ataqueDesarmado(e, h), naturales: ataquesNaturales(h) };
 }
 
 // ── Ataques con armas ─────────────────────────────────────────────
 
 /** Lo que los ataques necesitan de la hoja. */
-type BaseAtaque = Omit<Hoja, 'ataques' | 'desarmado'>;
+type BaseAtaque = Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'>;
 
 /** Ventaja, desventaja y penalizaciones que el estado del personaje pone a cualquier ataque. */
 function conEstado(h: BaseAtaque, v: Valor): Valor {
@@ -377,6 +380,34 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
     dano: fijo ? String(Math.max(0, Number(r.dado) + n)) : r.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
     tipo: r.tipo, extras: extrasActivos(h), critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true,
   };
+}
+
+/**
+ * [5e] Las armas que dan los rasgos: siempre con competencia (cuentan como armas sencillas para quien las tiene) y
+ * con la mejor característica de las que admiten (Fuerza si el rasgo no dice otra). Suman lo que sumen los ataques
+ * cuerpo a cuerpo o a distancia de la hoja.
+ */
+function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
+  return armasDeRasgos(h.p).map(({ rasgo, arma }, i) => {
+    const cars = arma.cars?.length ? arma.cars : (['fue'] as Caracteristica[]);
+    const car = cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
+    const dist = !!arma.distancia;
+    const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac']));
+    const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, ['dano', dist ? 'dano:dist' : 'dano:cac']);
+    const n = danoMod.total;
+    const notas = [
+      ...(arma.requisito ? [arma.requisito] : []),
+      ...(arma.alcance && arma.alcance > 5 ? [`Alcance ${arma.alcance} pies`] : []),
+      ...(arma.rango ? [`Distancia ${arma.rango}`] : []),
+      ...(arma.notas ?? []),
+      `De ${rasgo.nombre}`,
+    ];
+    return {
+      objeto: { id: idArmaRasgo(rasgo, arma), nombre: arma.nombre }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono, dado: arma.dado, danoMod,
+      dano: arma.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h),
+      critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
+    } satisfies AtaqueArma;
+  });
 }
 
 /** Bono y daño de cada arma equipada, aplicando sus propiedades [5e] y los modificadores activos. */

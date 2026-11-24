@@ -15,8 +15,10 @@ import { REGLAS_TEXTO } from './decisiones';
  * - `solo-texto`: una raza, dote u opción que la app no aplica en nada (todo queda para la mesa).
  * - `siempre-preparado`: un rasgo dice que unos conjuros se tienen siempre preparados y la app no sabe cuáles (ni en
  *   una tabla ni nombrados en la frase: conjurosSubclase.ts, `conConjurosDeSubclase`), así que no llegan a la ficha.
+ * - `sin-mecanica`: un rasgo de subclase da un arma propia o una pasiva sobre la curación o el daño de los conjuros
+ *   y no lleva sus `mecanicas` (mecanicasRasgo.ts; se curan en scripts/5etools/mecanicasRasgos.ts).
  */
-export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto' | 'siempre-preparado';
+export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto' | 'siempre-preparado' | 'sin-mecanica';
 
 export interface Hueco {
   /** Lo que lo identifica de una importación a otra: «raza:yuan-ti-mpmm|nota-a-elegir|tamaño a elegir: …». */
@@ -38,6 +40,12 @@ const ELIGE_EN_TEXTO = /\bchoose (one|two|three|a damage type|an? (option|type))
 const normal = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 const SIEMPRE = /always (?:have|has) [^.]*prepared/i;
+
+/**
+ * Frases de un rasgo que la app puede hacer sola con sus mecánicas: un arma propia («counts as a simple melee
+ * weapon», «natural weapon») o una pasiva al curar o dañar con conjuros.
+ */
+const MECANICA = /counts as a simple (?:melee|ranged) weapon|manifest a natural weapon|psychic blade[^.]*traits|regains? additional hit points|regain hit points equal to 2 +|highest number possible for each die|add your (?:intelligence|wisdom|charisma) modifier to (?:the damage|one (?:w+ or w+ )?damage roll|that spell's damage)/i;
 /** La regla general («If another Cleric feature gives you spells that you always have prepared…»), no un conjuro concreto. */
 const REGLA_GENERAL = /if another \w+ feature gives you spells|once you gain (?:a domain spell|access to)/i;
 
@@ -81,6 +89,12 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         const conMenuSub = new Set((s.elecciones ?? []).map((e) => normal(e.nombre)));
         const tablas = s.rasgos.some((f) => tablasDeConjuros(f.descripcion).some((t) => !t.ampliada));
         for (const f of s.rasgos) siempre(f, s.version ?? x.version, s.id, `${f.nombre} ${f.nivel} (${s.id})`, tablas);
+        for (const f of s.rasgos) {
+          if (f.mecanicas?.length || !MECANICA.test(f.descripcion)) continue;
+          // Las mecánicas que dependen de lo que se elige van en cada opción del menú (decisiones.ts)
+          if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel && g.fijas?.every((o) => o.mecanicas?.length))) continue;
+          r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}|mecanica`, tipo: 'sin-mecanica', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion, MECANICA) });
+        }
         for (const f of s.rasgos) {
           if (!ELIGE_EN_TEXTO.test(f.descripcion) || conMenuSub.has(normal(f.nombre))) continue;
           if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;

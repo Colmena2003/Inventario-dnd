@@ -261,6 +261,76 @@ export interface SalvacionHab {
 }
 
 /**
+ * Lo que un rasgo hace por sí solo, además de su texto (mecanicasRasgo.ts). Cada tipo tiene su motor: las armas
+ * salen como ataques en la hoja (hoja.ts, `naturales`) y los disparadores se aplican al lanzar conjuros
+ * (lanzamiento.ts). Un tipo nuevo es una variante más de esta unión y su motor; los datos viven en el rasgo.
+ */
+export type MecanicaRasgo = ArmaRasgo | DisparadorRasgo;
+
+/**
+ * Un arma que da el rasgo (las garras de la Senda de la Bestia, la Cuchilla psíquica): un ataque más en la hoja,
+ * siempre con competencia, que suma la mejor de `cars` al ataque y al daño.
+ */
+export interface ArmaRasgo {
+  tipo: 'arma';
+  /** Único dentro del rasgo: «garras». */
+  id: string;
+  /** «Garras». */
+  nombre: string;
+  /** «1d6». */
+  dado: string;
+  /** Tipo de daño en español: «cortante». */
+  dano: string;
+  /** Características entre las que elige la mejor; sin ellas, Fuerza. */
+  cars?: Caracteristica[];
+  distancia?: boolean;
+  /** «60/120 pies» en las de distancia o arrojadizas. */
+  rango?: string;
+  /** Alcance cuerpo a cuerpo en pies, si es mayor de 5. */
+  alcance?: number;
+  /** Cuándo existe: «Mientras estás en furia». Sale como nota. */
+  requisito?: string;
+  notas?: string[];
+  efectos?: EfectoAtaque[];
+}
+
+/** Cuándo salta un disparador: al curar o al dañar con un conjuro. */
+export type EventoRasgo = 'curacion-conjuro' | 'dano-conjuro';
+
+/** Una cantidad que sale de quien lo lanza: fijo + niveles del espacio + su modificador de una característica. */
+export interface CantidadRasgo {
+  fijo?: number;
+  /** Veces el nivel del espacio con que se lanza (Discípulo de la vida: 1). */
+  porNivelEspacio?: number;
+  /** Suma el modificador de esa característica (mínimo 0 en los daños: Lanzamiento potente). */
+  mod?: Caracteristica;
+}
+
+/**
+ * Una pasiva que cambia lo que hace un conjuro al lanzarlo (Discípulo de la vida: +2 + nivel a la curación). Se
+ * comprueba `si` y se aplica `efecto` a la tirada sin que el jugador haga nada; la tarjeta dice de dónde sale.
+ */
+export interface DisparadorRasgo {
+  tipo: 'disparador';
+  evento: EventoRasgo;
+  si?: {
+    /** Nivel mínimo del conjuro (1: no los trucos). */
+    nivelMin?: number;
+    /** Solo trucos (Lanzamiento potente). */
+    soloTrucos?: boolean;
+    /** Escuela, como la guarda el compendio: «Evocación». */
+    escuela?: string;
+    /** Solo si el daño es de uno de estos tipos («radiante», «fuego»). */
+    tiposDano?: string[];
+    /** Solo si cura a alguien que no es quien lo lanza (Sanador bendito). */
+    otroObjetivo?: boolean;
+  };
+  /** `sumar`: a la primera tirada que encaje. `maximizar`: sus dados dan el máximo. `curar-lanzador`: cura a quien lo lanza. */
+  efecto: 'sumar' | 'maximizar' | 'curar-lanzador';
+  cantidad?: CantidadRasgo;
+}
+
+/**
  * Un rasgo o habilidad de la ficha (raza, clase, subclase, dote, conjuro, algo casero…), con su texto
  * completo y, si hace falta, tiradas, una salvación del enemigo y usos que vuelven con un descanso.
  */
@@ -303,6 +373,8 @@ export interface HabilidadPj {
   fuente?: FuenteConjuro;
   /** Sus usos (`usos`/`usosMax`) son lanzamientos gratis, sin espacio, además de poder lanzarlo con espacios. */
   usosGratis?: boolean;
+  /** Lo que hace solo: armas que añade a la hoja y pasivas que se aplican al lanzar conjuros (mecanicasRasgo.ts). */
+  mecanicas?: MecanicaRasgo[];
 }
 
 export type FuenteConjuro = { tipo: 'clase' | 'subclase' | 'objeto'; nombre: string };
@@ -896,6 +968,8 @@ export interface TarjetaLanzamiento {
   /** Lo que deja el efecto, en una línea, con su duración. */
   efecto?: string;
   pendiente?: string;
+  /** Pasivas de quien lo lanza que han cambiado la tirada: «Discípulo de la vida: +3 a la curación». */
+  pasivas?: string[];
   /** El conjuro que deja de concentrar al lanzar este. */
   terminaConcentracion?: string;
   /** Efectos del conjuro sin tirada de ataque (con ataque, van en el mensaje de cada ataque). CD ya calculada. */

@@ -103,3 +103,8 @@
 .ls-opcion.on { border-color: var(--oro); background: rgb(from var(--t-e2c27a) r g b / .06); }
 .ls-opcion input { accent-color: var(--t-d9b05a); width: 18px; height: 18px; }
 .ls-lista .acciones { margin-top: auto; padding-top: 16px; }
+
+/* Armas de los rasgos (garras de la Bestia, Cuchilla psíquica): bajo el golpe desarmado, en filas compactas */
+.atq-naturales { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.atq-natural { display: flex; flex-direction: column; gap: 1px; }
+.atq-natural .lbl { font-size: 13px; }

@@ -1,6 +1,6 @@
 // Pantalla 4 del diseño: vista individual con ficha, equipo e inventario filtrable.
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
   AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION, nivelAgotamiento, reglaDe, textoAgotamiento,
   type IdCondicion,
@@ -37,6 +37,9 @@ import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas
 import { TiroAtaque, TiroDano } from './TirarArma';
 import { BarraVida } from './Vida';
 import { AyudaAgotamiento } from './Agotamiento';
+
+// Pone la ficha al día con el compendio (rasgos de subclase separados, conjuros siempre preparados): va con el creador
+const FichaAlDia = lazy(() => import('./creador/FichaAlDia').then((m) => ({ default: m.FichaAlDia })));
 
 type Avisar = (texto: string, error?: boolean) => void;
 
@@ -116,6 +119,8 @@ function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: A
         {pestana === 'conjuros' && <PestanaConjuros key={p.id} p={p} h={h} onCompendio={onCompendio} />}
         {pestana === 'rasgos' && <PestanaRasgos key={p.id} p={p} h={h} />}
       </div>
+      {/* Rasgos de subclase y conjuros siempre preparados al día con el compendio, sea cual sea la pestaña */}
+      <Suspense fallback={null}><FichaAlDia key={p.id} p={p} /></Suspense>
     </section>
   );
 }
@@ -476,6 +481,16 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
             <span className="lbl">Desarmado</span>
             <div className="atq"><TiroAtaque p={p} a={h.desarmado}><b className={h.desarmado.bono.desv?.length ? 'desv' : ''}>{conSigno(h.desarmado.bono.total)}</b></TiroAtaque><TiroDano p={p} a={h.desarmado}><span>{`${h.desarmado.dano} ${h.desarmado.tipo ?? ''}`}</span></TiroDano></div>
           </div>
+          {h.naturales.length > 0 && (
+            <div className="atq-naturales" aria-label="Armas de sus rasgos">
+              {h.naturales.map((a) => (
+                <div key={a.objeto.id} className="atq-natural" title={a.notas.join(' · ')}>
+                  <span className="lbl">{a.objeto.nombre}</span>
+                  <div className="atq"><TiroAtaque p={p} a={a}><b className={a.bono.desv?.length ? 'desv' : ''}>{conSigno(a.bono.total)}</b></TiroAtaque><TiroDano p={p} a={a}><span>{`${a.dano} ${a.tipo ?? ''}`}</span></TiroDano></div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         <div className="ca grande" aria-label={`Clase de armadura ${h.ca.total}`} title={desglose(h.ca)}>
           <svg viewBox="0 0 76 84" width="96" height="106" aria-hidden="true">

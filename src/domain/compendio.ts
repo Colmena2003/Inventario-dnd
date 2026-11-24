@@ -4,6 +4,7 @@
 // sincronización (store/cofre.tsx y sincro.ts) pueda repetirlas sobre el último estado guardado.
 
 import type { Automatizacion } from './compendioEfectos';
+import type { MecanicaRasgo } from './tipos';
 import type { ConjurosOtorgados, EleccionConjuros } from './conjurosOtorgados';
 import { registrarEnBiblioteca } from './biblioteca';
 import { ABREV_CAR, CONDICIONES, datosClase, NOMBRE_HAB, PROPIEDADES } from './catalogo';
@@ -145,6 +146,8 @@ export interface RasgoClase {
   deSubclase?: boolean;
   /** Mejora de característica (o dote) y, en 2024, el don épico. */
   mejora?: boolean;
+  /** Lo que hace solo (armas, pasivas al lanzar conjuros): pasa tal cual al rasgo de la ficha (mecanicasRasgo.ts). */
+  mecanicas?: MecanicaRasgo[];
 }
 
 /** Una subclase, dentro de su clase: sus rasgos por nivel. */

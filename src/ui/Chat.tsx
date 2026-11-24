@@ -621,6 +621,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       {z.gasto && <p className="tj-nota">{z.gasto}.</p>}
       {z.enemigos != null && <p className="tj-nota">Hasta {z.enemigos} {z.enemigos === 1 ? 'criatura' : 'criaturas'}: lo aplica la mesa.</p>}
       {z.efecto && !z.objetivos.length && <p className="tj-nota">{z.efecto}</p>}
+      {z.pasivas?.map((x) => <p key={x} className="tj-nota pasiva">{x}</p>)}
       {z.terminaConcentracion && <p className="tj-nota">Deja de concentrarse en {z.terminaConcentracion}.</p>}
       {z.pendiente && <p className="tj-nota pendiente"><b>Para la mesa:</b> {z.pendiente}</p>}
       {danos.map((x) => x.tipo === 'tirada' && (
