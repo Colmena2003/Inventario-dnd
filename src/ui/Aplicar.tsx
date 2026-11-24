@@ -6,13 +6,16 @@
 import { useState } from 'react';
 import { actorDe } from '../domain/actor';
 import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion } from '../domain/aplicar';
-import { QUIEN_DM, total, type Tirada } from '../domain/dados';
+import { tipoDano } from '../domain/actor';
+import { partesDe, QUIEN_DM, total, type Tirada } from '../domain/dados';
+import type { ParteAplicada } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useObjetivo } from '../store/objetivo';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { estadoVida, TIPOS_DANO } from './vidaCombate';
 import { useEscape } from './Dialogos';
+import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { Esquinas } from './piezas';
 import { Reacciones } from './Reacciones';
 
@@ -20,6 +23,12 @@ type Modo = 'dano' | 'mitad' | 'doble' | 'cura';
 
 const TEXTO_DEFENSA = { inmune: 'inmune', resistente: 'resiste', vulnerable: 'vulnerable' } as const;
 const nombreTipo = (k?: string) => TIPOS_DANO.find(([x]) => x === k)?.[1].toLowerCase() ?? k;
+
+/** Lo que entra de cada tipo, con su defensa: «relámpago: resiste». */
+const textoDefensas = (ps?: ParteAplicada[]) => (ps ?? []).filter((x) => x.defensa).map((x) => `${nombreTipo(x.tipoDano)}: ${TEXTO_DEFENSA[x.defensa!]}`).join(', ');
+
+/** La mitad de un daño: con varios tipos, la de cada uno (cada tipo redondea hacia abajo). */
+const mitadDe = (ns: number[]) => ns.map((n) => Math.floor(n / 2));
 
 /** ¿Es una curación? Lo dice el motivo de la tirada («Curar heridas · curación»). */
 const esCuracion = (t: Tirada) => /·\s*curaci[oó]n/i.test(t.motivo ?? '');
@@ -31,6 +40,8 @@ export function BotonesAplicar({ t, respondeA, cura, objetivos }: { t: Tirada; r
   // Va con el registro: aplicar el daño o la curación de una tirada a quien la recibe
   if (!rol || rol.tipo === 'espectador') return null;
   const n = total(t);
+  const porTipo = partesDe(t);
+  const mitad = porTipo ? mitadDe(porTipo.map((x) => x.total)).reduce((a, b) => a + b, 0) : Math.floor(n / 2);
   const curacion = cura ?? esCuracion(t);
   const hechas = aplicacionesDe(estado, t.id);
   const aplicadas = hechas.filter((x) => x.estado === 'hecha').length;
@@ -43,7 +54,7 @@ export function BotonesAplicar({ t, respondeA, cura, objetivos }: { t: Tirada; r
       ) : (
         <>
           <button type="button" className="apl-btn" onClick={() => setModo('dano')}>Daño {n}</button>
-          <button type="button" className="apl-btn" title={`La mitad: ${Math.floor(n / 2)}`} onClick={() => setModo('mitad')}>½</button>
+          <button type="button" className="apl-btn" title={`La mitad: ${mitad}`} onClick={() => setModo('mitad')}>½</button>
           <button type="button" className="apl-btn" title={`El doble: ${n * 2}`} onClick={() => setModo('doble')}>×2</button>
           <button type="button" className="apl-btn cura" title="Como curación" onClick={() => setModo('cura')}>Curar</button>
         </>
@@ -62,8 +73,14 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
   useEscape(onCerrar);
   const esDm = rol?.tipo === 'dm';
   const base = total(t);
-  const [cantidad, setCantidad] = useState(modo === 'mitad' ? Math.floor(base / 2) : modo === 'doble' ? base * 2 : base);
   const cura = modo === 'cura';
+  // Un daño de varios tipos se aplica por tipos: cada uno con su cantidad y sus defensas
+  const porTipo = cura ? null : partesDe(t);
+  const escalar = (n: number) => (modo === 'mitad' ? Math.floor(n / 2) : modo === 'doble' ? n * 2 : n);
+  const [cantidades, setCantidades] = useState<number[]>(() => (porTipo ?? []).map((x) => escalar(x.total)));
+  const [tipos, setTipos] = useState<string[]>(() => (porTipo ?? []).map((x) => tipoDano(x.tipo) ?? ''));
+  const [unaCantidad, setCantidad] = useState(escalar(base));
+  const cantidad = porTipo ? cantidades.reduce((a, b) => a + b, 0) : unaCantidad;
   const [tipo, setTipo] = useState(cura ? '' : tipoDanoDeMotivo(t.motivo) ?? '');
   // Empieza con el objetivo del ataque o, si no, con el que tiene marcado este jugador (A2.8)
   const marcado = useObjetivo();
@@ -74,10 +91,14 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
     ...(estado.instancias ?? []).filter((i) => esDm || !i.oculta).map((i) => actorDe(estado, i.id)!),
   ].filter(Boolean);
   const conmutar = (s: Set<string>, id: string) => { const r = new Set(s); if (r.has(id)) r.delete(id); else r.add(id); return r; };
-  const cuantoA = (id: string) => (mitad.has(id) ? Math.floor(cantidad / 2) : cantidad);
+  /** Lo que recibe cada uno de cada tipo (quien supera la salvación, la mitad de cada uno). */
+  const partesA = (id: string): ParteAplicada[] | undefined => (porTipo
+    ? (mitad.has(id) ? mitadDe(cantidades) : cantidades).map((n, i) => ({ ...(tipos[i] ? { tipoDano: tipos[i] } : {}), cantidad: n }))
+    : undefined);
+  const cuantoA = (id: string) => (porTipo ? partesA(id)!.reduce((s, x) => s + x.cantidad, 0) : mitad.has(id) ? Math.floor(cantidad / 2) : cantidad);
 
   const aplicar = () => {
-    const objetivos = actores.filter((a) => elegidos.has(a.id)).map((a) => ({ id: a.id, cantidad: cuantoA(a.id) }));
+    const objetivos = actores.filter((a) => elegidos.has(a.id)).map((a) => ({ id: a.id, cantidad: cuantoA(a.id), ...(porTipo ? { partes: partesA(a.id) } : {}) }));
     const m = aplicarTirada({ tiradaId: t.id, de: t.quien, ...(respondeA ? { respondeA } : {}), ...(cura ? { cura: true } : { ...(tipo ? { tipoDano: tipo } : {}) }), objetivos });
     if (m) return;
     avisar(esDm ? `${cura ? 'Curación' : 'Daño'} aplicado a ${objetivos.length === 1 ? actores.find((a) => a.id === objetivos[0].id)?.nombre : `${objetivos.length} objetivos`}` : 'Propuesto al DM: lo verá en el registro');
@@ -91,8 +112,26 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
         <Esquinas />
         <header>
           <h2 id="apl-t">{cura ? 'Aplicar curación' : 'Aplicar daño'}</h2>
-          <p>{t.motivo ?? 'Tirada'}: {base}{modo === 'mitad' ? ', a la mitad' : modo === 'doble' ? ', al doble' : ''}.{!esDm && ' El DM tendrá que confirmarlo.'}</p>
+          <p>{(porTipo ? t.motivo?.replace(/·\s*daño\s+[^(]*/i, '· daño ').replace(/\s+/g, ' ').trim() : t.motivo) ?? 'Tirada'}: {base}{modo === 'mitad' ? ', a la mitad' : modo === 'doble' ? ', al doble' : ''}.{!esDm && ' El DM tendrá que confirmarlo.'}</p>
         </header>
+        {porTipo ? (
+          <div className="apl-tipos">
+            {porTipo.map((x, i) => {
+              const e = estiloTipoDano(tipos[i] || x.tipo);
+              return (
+                <div key={i} className={`apl-tipo ${e.color ? `tjd tjd-${e.color}` : ''}`}>
+                  <span className="apl-tipo-k">{e.d && <IconoLinea d={e.d} size={12} />}{e.nombre}</span>
+                  <input type="number" min={0} max={9999} aria-label={`Daño ${e.nombre.toLowerCase()}`} value={cantidades[i]}
+                    onChange={(ev) => { const v = Math.max(0, Math.floor(Number(ev.target.value)) || 0); setCantidades((l) => l.map((n, j) => (j === i ? v : n))); }} />
+                  <select aria-label="Tipo" value={tipos[i]} onChange={(ev) => { const v = ev.target.value; setTipos((l) => l.map((k, j) => (j === i ? v : k))); }}>
+                    {TIPOS_DANO.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                  </select>
+                </div>
+              );
+            })}
+            <p className="apl-tipos-total">Total: <b>{cantidad}</b> · cada tipo con sus resistencias</p>
+          </div>
+        ) : (
         <div className="apl-campos">
           <label>
             <span>{cura ? 'Cura' : 'Daño'}</span>
@@ -107,10 +146,11 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
             </label>
           )}
         </div>
+        )}
         <ul className="apl-lista">
           {actores.map((a) => {
             const sel = elegidos.has(a.id);
-            const p = sel ? previa(estado, a.id, cuantoA(a.id), { cura, tipoDano: tipo || undefined }) : null;
+            const p = sel ? previa(estado, a.id, cuantoA(a.id), { cura, tipoDano: tipo || undefined, partes: partesA(a.id) }) : null;
             const verPv = esDm || a.tipo === 'personaje';
             const tras = p ? (cura ? Math.min(a.pvMax, a.pvActual + p.hecho) : Math.max(0, a.pvActual - Math.max(0, p.hecho - a.pvTemporales))) : null;
             return (
@@ -124,7 +164,7 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
                     title="Supera la salvación: recibe la mitad" onClick={() => setMitad((s) => conmutar(s, a.id))}>½</button>
                 )}
                 <span className="apl-previa">
-                  {p && <>{cura ? `+${p.hecho}` : `−${p.hecho}`}{p.defensa && <i> ({TEXTO_DEFENSA[p.defensa]})</i>}</>}
+                  {p && <>{cura ? `+${p.hecho}` : `−${p.hecho}`}{p.defensa && <i> ({TEXTO_DEFENSA[p.defensa]})</i>}{textoDefensas(p.partes) && <i> ({textoDefensas(p.partes)})</i>}</>}
                   {p && tras !== null && (verPv ? <b> {a.pvActual} → {tras} PV</b> : <b> {estadoVida(tras, a.pvMax).texto}</b>)}
                 </span>
               </li>
@@ -149,7 +189,9 @@ export function TarjetaAplicacion({ l }: { l: Aplicacion }) {
   if (!objetivos.length) return null;
   const mia = rol?.tipo === 'jugador' && l.quien === rol.personajeId;
   const ultima = l.estado === 'hecha' && ultimaHecha(estado)?.id === l.id;
-  const que = l.cura ? 'curación' : `daño${l.tipoDano ? ` ${nombreTipo(l.tipoDano)}` : ''}`;
+  // Con varios tipos, sus nombres: «daño perforante y relámpago»
+  const tiposAp = [...new Set(l.objetivos.flatMap((o) => (o.partes ?? []).map((x) => nombreTipo(x.tipoDano) || 'sin tipo')))];
+  const que = l.cura ? 'curación' : tiposAp.length ? `daño ${tiposAp.join(tiposAp.length === 2 ? ' y ' : ', ')}` : `daño${l.tipoDano ? ` ${nombreTipo(l.tipoDano)}` : ''}`;
   const verPv = (id: string) => esDm || estado.personajes.some((p) => p.id === id);
   return (
     <article className={`tj apl ${l.estado}`}>
@@ -167,7 +209,7 @@ export function TarjetaAplicacion({ l }: { l: Aplicacion }) {
               <b>{l.cura ? '+' : '−'}{o.cantidad}</b>
             ) : (
               <b>
-                {l.cura ? '+' : '−'}{o.hecho}{o.defensa && <i> ({TEXTO_DEFENSA[o.defensa]})</i>}
+                {l.cura ? '+' : '−'}{o.hecho}{o.defensa && <i> ({TEXTO_DEFENSA[o.defensa]})</i>}{textoDefensas(o.partes) && <i> ({textoDefensas(o.partes)})</i>}
                 {o.pv && verPv(o.id) && <small> {o.pv[0]} → {o.pv[1]} PV</small>}
               </b>
             )}

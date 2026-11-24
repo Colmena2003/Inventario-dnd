@@ -65,7 +65,30 @@ export interface Tirada {
   sinCritico?: boolean;
   /** El total no baja de aquí: 0 en el daño y la curación [5e] (1d4−3 con un 1 hace 0, no −2). */
   minimo?: number;
+  /**
+   * Un daño con varios tipos (1d8 perforante + 2d6 relámpago): cada componente con sus dados y su modificador, para
+   * enseñarlos y aplicarlos por separado (las resistencias van por tipo). Sin él, todo es de un solo tipo.
+   */
+  partes?: ParteTirada[];
 }
+
+/**
+ * Un componente del daño: cuántos dados de cada tipo son suyos (los primeros que queden de ese tipo en `dados`, en
+ * orden) y su modificador. Entre todos suman los dados y el modificador de la tirada.
+ */
+export interface ParteTirada {
+  /** El tipo de daño tal como viene del arma o del efecto («perforante», «relámpago»); sin él, sin tipo. */
+  tipo?: string;
+  seleccion: Seleccion;
+  modificador: number;
+  /** De dónde sale, si no es lo que tira: «Lengua de fuego», «Marca del cazador». */
+  origen?: string;
+}
+
+/** Un componente ya con sus dados y su total. */
+export interface ParteResuelta { tipo?: string; origen?: string; dados: { tipo: TipoDado; valor: number }[]; modificador: number; total: number }
+
+export const MAX_PARTES = 8;
 
 /** Cómo es el daño de un crítico: el doble de dados [5e], unos dados propios que se suman o el máximo más la tirada. */
 export interface CritDano {
@@ -144,7 +167,52 @@ export function descartados(t: Pick<Tirada, 'dados' | 'modo'>): Set<number> {
   return new Set(d20.filter((d) => d.i !== queda.i).map((d) => d.i));
 }
 
-export function total(t: Pick<Tirada, 'dados' | 'modificador' | 'modo' | 'minimo'>) {
+/**
+ * Los componentes de un daño con varios tipos, cada uno con sus dados y su total (que no baja del mínimo de la
+ * tirada: 0 en el daño). Null si la tirada es de un solo tipo.
+ */
+export function partesDe(t: Pick<Tirada, 'dados' | 'minimo' | 'partes'>): ParteResuelta[] | null {
+  if (!t.partes?.length) return null;
+  const usados = new Set<number>();
+  return t.partes.map((p) => {
+    const dados: { tipo: TipoDado; valor: number }[] = [];
+    for (const [tipo, n] of Object.entries(p.seleccion) as [TipoDado, number][]) {
+      let quedan = n;
+      t.dados.forEach((d, i) => { if (quedan > 0 && d.tipo === tipo && !usados.has(i)) { usados.add(i); dados.push(d); quedan--; } });
+    }
+    const suma = dados.reduce((s, d) => s + d.valor, 0) + p.modificador;
+    return { ...(p.tipo ? { tipo: p.tipo } : {}), ...(p.origen ? { origen: p.origen } : {}), dados, modificador: p.modificador, total: t.minimo == null ? suma : Math.max(t.minimo, suma) };
+  });
+}
+
+/** ¿Encajan los componentes con los dados y el modificador de la tirada? */
+export function partesValidas(t: Pick<Tirada, 'dados' | 'modificador' | 'partes'>): boolean {
+  const ps = t.partes;
+  if (ps === undefined) return true;
+  if (!Array.isArray(ps) || ps.length < 2 || ps.length > MAX_PARTES) return false;
+  const cuenta: Record<string, number> = {};
+  let mod = 0;
+  for (const p of ps) {
+    if (!p || typeof p !== 'object' || !p.seleccion || typeof p.seleccion !== 'object') return false;
+    if (p.tipo !== undefined && (typeof p.tipo !== 'string' || p.tipo.length > 40)) return false;
+    if (p.origen !== undefined && (typeof p.origen !== 'string' || p.origen.length > 80)) return false;
+    if (!Number.isInteger(p.modificador) || Math.abs(p.modificador) > MAX_MODIFICADOR) return false;
+    for (const [tipo, n] of Object.entries(p.seleccion)) {
+      if (!esTipoDado(tipo) || !Number.isInteger(n) || (n as number) < 0) return false;
+      cuenta[tipo] = (cuenta[tipo] ?? 0) + (n as number);
+    }
+    mod += p.modificador;
+  }
+  const enDados: Record<string, number> = {};
+  for (const d of t.dados) enDados[d.tipo] = (enDados[d.tipo] ?? 0) + 1;
+  const claves = new Set([...Object.keys(cuenta), ...Object.keys(enDados)]);
+  return mod === t.modificador && [...claves].every((k) => (cuenta[k] ?? 0) === (enDados[k] ?? 0));
+}
+
+export function total(t: Pick<Tirada, 'dados' | 'modificador' | 'modo' | 'minimo'> & Partial<Pick<Tirada, 'partes'>>) {
+  // Con varios tipos, cada componente cuenta con su mínimo (un 1d4−1 no se come el fuego de otro dado)
+  const partes = t.partes ? partesDe({ dados: t.dados, minimo: t.minimo, partes: t.partes }) : null;
+  if (partes) return partes.reduce((s, p) => s + p.total, 0);
   const fuera = descartados(t);
   const suma = t.dados.reduce((s, d, i) => s + (fuera.has(i) ? 0 : d.valor), 0) + t.modificador;
   return t.minimo == null ? suma : Math.max(t.minimo, suma);
@@ -318,7 +386,8 @@ export function esTirada(x: unknown): x is Tirada {
     && (t.danoCritico === undefined || typeof t.danoCritico === 'boolean')
     && (t.minimo === undefined || (Number.isInteger(t.minimo) && Math.abs(t.minimo) <= MAX_MODIFICADOR))
     && Array.isArray(t.dados) && t.dados.length > 0 && t.dados.length <= MAX_DADOS
-    && t.dados.every((d) => esTipoDado(d?.tipo) && Number.isInteger(d.valor) && d.valor >= 1 && d.valor <= carasDe(d.tipo));
+    && t.dados.every((d) => esTipoDado(d?.tipo) && Number.isInteger(d.valor) && d.valor >= 1 && d.valor <= carasDe(d.tipo))
+    && partesValidas(t);
 }
 
 /** Cambia el estilo de los dados de un personaje. */

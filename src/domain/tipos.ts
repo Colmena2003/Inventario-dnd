@@ -928,6 +928,8 @@ export type EntradaRegistro = {
     siguiente?: SiguienteDano;
     /** Icono del conjuro o rasgo que tira, si tiene. */
     icono?: string;
+    /** El arma u objeto con el que se tira (su dibujo sale en el mensaje); un ataque lo lleva en `ataque`. */
+    objetoId?: string;
     /** En un ataque: sus efectos, copiados al atacar (con la CD ya calculada). */
     efectos?: EfectoAtaque[];
     /** Tirada de un efecto de la entrada `respondeA`; «id:salv» es la salvación del objetivo contra ese efecto. */
@@ -969,6 +971,9 @@ export type EntradaRegistro = {
 /** Qué tirada se pide: una salvación, una prueba de característica o una habilidad. */
 export type QueTirada = { tipo: 'salvacion'; car: Caracteristica } | { tipo: 'prueba'; car: Caracteristica } | { tipo: 'habilidad'; habilidad: Habilidad };
 
+/** Lo que se aplica de un tipo de daño y, una vez hecho, lo que le entró. */
+export interface ParteAplicada { tipoDano?: string; cantidad: number; hecho?: number; defensa?: 'inmune' | 'resistente' | 'vulnerable' }
+
 /** A quién se aplica y, una vez hecho, qué le ha pasado (lo que hace falta para deshacerlo). */
 export interface ObjetivoAplicado {
   id: string;
@@ -980,6 +985,11 @@ export interface ObjetivoAplicado {
   /** Lo que le ha entrado de verdad y por qué. */
   hecho?: number;
   defensa?: 'inmune' | 'resistente' | 'vulnerable';
+  /**
+   * Un daño de varios tipos: lo que se aplica de cada uno (`cantidad` es la suma) y, una vez hecho, lo que entró de
+   * cada uno con sus defensas (la resistencia al relámpago solo parte el relámpago).
+   */
+  partes?: ParteAplicada[];
   /** PV y temporales antes y después. */
   pv?: [number, number];
   temp?: [number, number];

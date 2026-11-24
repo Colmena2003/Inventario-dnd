@@ -68,7 +68,8 @@ export function useTirarArma() {
       const respondeA = opciones.respondeA ?? (previo && Date.now() - previo.fecha < VIGENCIA_CRITICO ? previo.id : undefined);
       criticos.delete(k);
       ultimoAtaque.delete(k);
-      void tirarYAnotar(tirada(p, prep), respondeA ? { respondeA } : {});
+      // El dibujo del arma sale en el mensaje (el golpe desarmado no tiene)
+      void tirarYAnotar(tirada(p, prep), { ...(respondeA ? { respondeA } : {}), ...(a.objeto.id !== ID_DESARMADO ? { objetoId: a.objeto.id } : {}) });
       return true;
     },
   };

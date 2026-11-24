@@ -17,7 +17,7 @@ export type SinEstado<T> = T extends { estado: Estado } ? Omit<T, 'estado'> : T;
 
 /** Lo que acompaña a una tirada en el registro y en los récords (`objeto` o `rasgo`: lo que se usa). */
 export type ExtraTirada = {
-  ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: SiguienteDano; icono?: string; objeto?: string; rasgo?: string;
+  ataque?: RefAtaque; respondeA?: string; nota?: string; siguiente?: SiguienteDano; icono?: string; objetoId?: string; objeto?: string; rasgo?: string;
   /** Efectos del ataque, para su tarjeta. */
   efectos?: EfectoAtaque[];
   /** Es la tirada de un efecto del mensaje `respondeA` (o de su salvación). */
