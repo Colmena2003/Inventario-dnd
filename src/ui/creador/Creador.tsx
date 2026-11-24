@@ -86,7 +86,7 @@ function PantallaTasha({ edicion, onElegir, onAtras }: { edicion: Edicion; onEle
   );
 }
 
-function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onElegir: (e: Edicion, tasha: boolean) => void; onAMano: () => void }) {
+function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onElegir: (e: Edicion, tasha: boolean) => void; onAMano?: () => void }) {
   const [tashaPendiente, setTashaPendiente] = useState<Edicion | null>(null);
   if (tashaPendiente) return <PantallaTasha edicion={tashaPendiente} onElegir={(t) => onElegir(tashaPendiente, t)} onAtras={() => setTashaPendiente(null)} />;
   return (
@@ -104,21 +104,26 @@ function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onE
           </button>
         ))}
       </div>
-      <button type="button" className="enlace" onClick={onAMano}>Prefiero rellenar la ficha a mano</button>
+      {onAMano && <button type="button" className="enlace" onClick={onAMano}>Prefiero rellenar la ficha a mano</button>}
     </div>
   );
 }
 
-export function Creador({ propio, onCerrar, onAMano, onAviso }: { propio?: boolean; onCerrar: (creado?: unknown) => void; onAMano: () => void; onAviso: (t: string, error?: boolean) => void }) {
+export interface DestinoEnemigo {
+  inicial?: Borrador;
+  guardar: (b: Borrador, cat: NonNullable<PropsPaso['cat']>) => Promise<void>;
+}
+
+export function Creador({ propio, enemigo, onCerrar, onAMano, onAviso }: { propio?: boolean; enemigo?: DestinoEnemigo; onCerrar: (creado?: unknown) => void; onAMano?: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, crearPersonajeGuiado, publicarImagen } = useCofre();
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
-  const [b, setB] = useState<Borrador>(() => leer(estado));
+  const [b, setB] = useState<Borrador>(() => enemigo ? enemigo.inicial ?? borradorVacio(estado) : leer(estado));
   const [paso, setPaso] = useState<Paso>('origen');
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   useEscape(onCerrar);
   useEffect(() => { let vivo = true; cargarCompendio().then((l) => { if (vivo) setLista(l); }).catch(() => {}); return () => { vivo = false; }; }, []);
-  useEffect(() => { guardar(b); }, [b]);
+  useEffect(() => { if (!enemigo) guardar(b); }, [b, enemigo]);
   const cambiar = (c: Partial<Borrador>) => { setError(null); setB((x) => ({ ...x, ...c })); };
 
   const cat = useMemo(() => (lista && b.edicion ? catalogoDeBorrador(lista, b) : null), [lista, b]);
@@ -134,6 +139,11 @@ export function Creador({ propio, onCerrar, onAMano, onAviso }: { propio?: boole
     if (!cat || creando) return;
     setCreando(true);
     try {
+      if (enemigo) {
+        await enemigo.guardar(b, cat);
+        onCerrar(true);
+        return;
+      }
       // La imagen se sube una sola vez, ahora: si se hubiera cancelado antes, no habría quedado nada en el almacenamiento
       const imagenUrl = b.imagenUrl ? await publicarImagen(b.imagenUrl) : undefined;
       const r = crearPersonajeGuiado({ ...b, imagenUrl }, cat, { propio });
@@ -141,7 +151,7 @@ export function Creador({ propio, onCerrar, onAMano, onAviso }: { propio?: boole
       guardar(null);
       onAviso(`${b.nombre.trim()} se une a la party`);
       onCerrar(true);
-    } finally { setCreando(false); }
+    } catch (err) { setError(err && typeof err === 'object' && 'message' in err ? String(err.message) : 'No se pudo guardar la ficha.'); } finally { setCreando(false); }
   };
 
   const props: PropsPaso | null = cat && falta && lista ? { b, cat, cambiar, ir: setPaso, falta, lista } : null;
@@ -152,7 +162,7 @@ export function Creador({ propio, onCerrar, onAMano, onAviso }: { propio?: boole
       <section role="dialog" aria-modal="true" aria-labelledby="cw-t" className="panel cw" style={{ '--rc': b.color } as CSSProperties}>
         <Esquinas />
         <header className="cw-cab">
-          <h2 id="cw-t">Nuevo personaje</h2>
+          <h2 id="cw-t">{enemigo ? 'Ficha de enemigo' : 'Nuevo personaje'}</h2>
           {b.edicion && (
             <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={() => { if (confirm('Cambiar la edición vacía la clase, el origen, los conjuros y el equipo elegidos. ¿Seguir?')) cambiar({ edicion: undefined }); }}>
               Reglas {nombreEdicion(b.edicion)}{b.tasha ? ' · Tasha' : ''}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}
@@ -185,16 +195,16 @@ export function Creador({ propio, onCerrar, onAMano, onAviso }: { propio?: boole
             <main className="cw-paso" key={paso}>
               {paso === 'origen' && <PasoOrigen {...props} />}
               {paso === 'clase' && <PasoClase {...props} />}
-              {paso === 'caracteristicas' && <PasoCaracteristicas {...props} />}
+              {paso === 'caracteristicas' && <PasoCaracteristicas {...props} mostrarDados={!enemigo} />}
               {paso === 'conjuros' && <PasoConjuros {...props} />}
-              {paso === 'equipo' && <PasoEquipo {...props} />}
-              {paso === 'resumen' && <PasoResumen {...props} onCrear={crear} creando={creando} />}
+              {paso === 'equipo' && <PasoEquipo {...props} mostrarDados={!enemigo} />}
+              {paso === 'resumen' && <PasoResumen {...props} accion={enemigo ? 'Guardar enemigo' : undefined} onCrear={crear} creando={creando} />}
             </main>
           </div>
         )}
 
         <footer className="cw-pie">
-          <button type="button" className="btn sec" onClick={onAMano} title="El formulario avanzado, sin compendio">Crear a mano</button>
+          {onAMano && <button type="button" className="btn sec" onClick={onAMano}>Crear a mano</button>}
           <button type="button" className="btn sec" onClick={() => { if (confirm('¿Borrar todo lo elegido y empezar de cero?')) { setB(borradorVacio(estado)); setPaso('origen'); } }}>Empezar de cero</button>
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
@@ -202,7 +212,7 @@ export function Creador({ propio, onCerrar, onAMano, onAviso }: { propio?: boole
           <button type="button" className="btn sec" disabled={!b.edicion || !anterior} onClick={() => anterior && setPaso(anterior.id)}>Anterior</button>
           {paso !== 'resumen'
             ? <button type="button" className="btn pri" disabled={!b.edicion || !siguiente} onClick={() => siguiente && setPaso(siguiente.id)}>Siguiente</button>
-            : <button type="button" className="btn pri" disabled={!b.edicion || faltan > 0 || creando} title={(faltan && falta ? PASOS.map((p) => falta[p.id][0]).find(Boolean) : undefined) || undefined} onClick={() => void crear()}>Crear personaje</button>}
+            : <button type="button" className="btn pri" disabled={!b.edicion || faltan > 0 || creando} title={(faltan && falta ? PASOS.map((p) => falta[p.id][0]).find(Boolean) : undefined) || undefined} onClick={() => void crear()}>{enemigo ? 'Guardar enemigo' : 'Crear personaje'}</button>}
         </footer>
       </section>
     </>

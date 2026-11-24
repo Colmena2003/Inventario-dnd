@@ -34,7 +34,7 @@ function Seccion({ titulo, paso, ir, children, ancho }: { titulo: string; paso?:
   );
 }
 
-export function PasoResumen({ b, cat, ir, falta, onCrear, creando }: PropsPaso & { onCrear: () => void; creando: boolean }) {
+export function PasoResumen({ b, cat, ir, falta, onCrear, creando, accion = 'Crear personaje' }: PropsPaso & { accion?: string; onCrear: () => void; creando: boolean }) {
   const { estado } = useCofre();
   const inicial = useMemo(() => resolverEquipo(cat, b.claseId, b.trasfondoId, b.inicial), [cat, b.claseId, b.trasfondoId, b.inicial]);
   const sim = useMemo(() => {
@@ -127,8 +127,8 @@ export function PasoResumen({ b, cat, ir, falta, onCrear, creando }: PropsPaso &
             <h4>Antes de crear</h4>
             <ul>{pendientes.map(({ paso, t }) => <li key={paso + t}><button type="button" className="enlace" onClick={() => ir(paso)}>{PASOS.find((x) => x.id === paso)!.nombre}</button> {t}</li>)}</ul>
           </div>
-        ) : <p className="cr-nota">Todo está decidido. Revisa la ficha y pulsa «Crear personaje».</p>}
-        <button type="button" className="btn pri grande" disabled={pendientes.length > 0 || creando || !sim.completo} onClick={onCrear}>{creando ? 'Creando…' : 'Crear personaje'}</button>
+        ) : <p className="cr-nota">Todo está decidido. Revisa la ficha y pulsa «{accion}».</p>}
+        <button type="button" className="btn pri grande" disabled={pendientes.length > 0 || creando || !sim.completo} onClick={onCrear}>{creando ? 'Guardando…' : accion}</button>
       </footer>
     </div>
   );
