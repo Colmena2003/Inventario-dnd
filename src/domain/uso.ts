@@ -2,6 +2,7 @@
 // con duración. Como en reglas.ts, funciones puras; las tiradas se hacen al preparar la acción para que
 // repetirla sobre un estado más nuevo (sincronización) no cambie el resultado.
 
+import { aplicarRecargaGratis, recargaGratisObjetos } from './conjurosObjeto';
 import { azar, CASEROS, formula, parsearFormula, tirar as tirarDados, type TipoDado } from './dados';
 import { hoja } from './hoja';
 import { estaMuerto } from './personajes';
@@ -164,6 +165,8 @@ export interface PlanRecarga {
   objetos: { objetoId: string; n: number }[];
   /** Rasgos y habilidades de la ficha con usos que vuelven al máximo; con `uno`, solo vuelve uno. */
   habilidades: { personajeId: string; id: string; uno?: boolean }[];
+  /** Lanzamientos gratis de los conjuros de objetos (conjurosObjeto.ts) que vuelven. */
+  conjurosObjeto?: { objetoId: string; indices: number[] }[];
   textos: string[];
 }
 
@@ -196,10 +199,16 @@ export function prepararRecarga(e: Estado, ids: string[], descanso: Descanso, rn
       plan.textos.push(`${primerNombre(p.nombre)}: ${h.nombre}`);
     }
   }
+  const gratis = recargaGratisObjetos(e, ids, descanso);
+  if (gratis.length) {
+    plan.conjurosObjeto = gratis.map(({ objetoId, indices }) => ({ objetoId, indices }));
+    plan.textos.push(...gratis.flatMap((x) => x.textos));
+  }
   return plan;
 }
 
-export function aplicarRecarga(e: Estado, plan: PlanRecarga): Estado {
+export function aplicarRecarga(e0: Estado, plan: PlanRecarga): Estado {
+  const e = aplicarRecargaGratis(e0, plan.conjurosObjeto ?? []);
   const porObjeto = new Map(plan.objetos.map((x) => [x.objetoId, x.n]));
   return {
     ...e,

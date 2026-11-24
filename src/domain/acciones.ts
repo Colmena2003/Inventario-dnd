@@ -109,7 +109,7 @@ export type CuerpoAccion =
   | { tipo: 'borrar-habilidad'; personajeId: string; habilidadId: string }
   | { tipo: 'colocar-habilidad'; personajeId: string; habilidadId: string; destinoId: string; lado: 'antes' | 'despues' }
   | { tipo: 'usar-habilidad'; personajeId: string; habilidadId: string; delta: number }
-  | { tipo: 'gastar-conjuro'; personajeId: string; habilidadId: string; con: { nivel: number; pacto?: boolean; ritual?: boolean } }
+  | { tipo: 'gastar-conjuro'; personajeId: string; habilidadId: string; con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean } }
   | { tipo: 'preparar-conjuro'; personajeId: string; habilidadId: string; si: boolean }
   | { tipo: 'aprender-conjuros'; personajeId: string; anadir: HabilidadPj[]; quitar: string[] }
   | { tipo: 'espacio'; personajeId: string; nivel: number; delta: 1 | -1 }

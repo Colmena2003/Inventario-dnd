@@ -57,8 +57,13 @@ export interface AreaFicha {
   /** Sube un nivel en esa clase del compendio con lo elegido (progresion.ts). Devuelve el motivo si no se puede. */
   subirNivel: (personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => string | null;
   /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
-  lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) => string | null;
+  lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }) => string | null;
   prepararConjuro: (personajeId: string, habilidadId: string, si: boolean) => void;
+  /**
+   * Guarda una ficha recalculada con el compendio (los conjuros que su clase da siempre preparados): solo lo que
+   * cambia, como una acción más. Devuelve el motivo si no se puede.
+   */
+  ponerFichaCalculada: (personajeId: string, nuevo: Personaje) => string | null;
   /** Añade y quita conjuros de la ficha en una sola tanda (el selector de conjuros de la ficha). */
   aprenderConjuros: (personajeId: string, anadir: HabilidadPj[], quitar: string[]) => string | null;
   /** Gasta (+1) o recupera (−1) un espacio de conjuro; nivel 0 = magia del pacto. Devuelve el motivo si no se puede. */
@@ -170,19 +175,24 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
       return conCatalogo(personajeId, () => fichaCambiada(estado, motor.subirNivel(estado, personajeId, cat, claseId, d, lote()), personajeId));
     };
 
-    const lanzarConjuro = (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean }) =>
+    const lanzarConjuro = (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }) =>
       b.hacer({ tipo: 'gastar-conjuro', personajeId, habilidadId, con });
     const prepararConjuro = (personajeId: string, habilidadId: string, si: boolean) => { b.hacer({ tipo: 'preparar-conjuro', personajeId, habilidadId, si }, { avisar: true }); };
     // Los ids de los conjuros nuevos se deciden aquí, una vez, para que repetir la acción no los duplique
     const aprenderConjuros = (personajeId: string, anadir: HabilidadPj[], quitar: string[]) =>
       b.hacer({ tipo: 'aprender-conjuros', personajeId, anadir: anadir.map((h) => ({ ...h, id: h.id || nuevoId('h') })), quitar });
+    const ponerFichaCalculada = (personajeId: string, nuevo: Personaje) => {
+      const sin = b.sinPermiso({ personajeId });
+      if (sin) return sin;
+      return conCatalogo(personajeId, () => fichaCambiada(estado, { ...estado, personajes: estado.personajes.map((x) => (x.id === personajeId ? nuevo : x)) }, personajeId));
+    };
     const gastarEspacio = (personajeId: string, nivel: number, delta: 1 | -1) => b.hacer({ tipo: 'espacio', personajeId, nivel, delta });
     const gastarDadoGolpe = (personajeId: string, caras: number, delta: 1 | -1) => b.hacer({ tipo: 'dado-golpe', personajeId, caras, delta });
 
     return {
       guardarPersonaje, eliminarPersonaje, cambiarImagen, prepararImagen, publicarImagen, cambiarCondiciones, cambiarEstiloDados,
       guardarHabilidad, borrarHabilidad, colocarHabilidad, usarHabilidad, anadirCompendio, crearPersonajeGuiado: crearGuiado, subirNivel: subir,
-      lanzarConjuro, prepararConjuro, aprenderConjuros, gastarEspacio, gastarDadoGolpe,
+      lanzarConjuro, prepararConjuro, aprenderConjuros, ponerFichaCalculada, gastarEspacio, gastarDadoGolpe,
     };
   }, [b, codigo, tomarNuevo]);
 }

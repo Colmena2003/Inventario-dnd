@@ -39,6 +39,7 @@ export { useEditor } from './editorCtx';
 // El proveedor (quien abre el editor) está en EditorObjetoProvider.tsx: este archivo se carga al abrirlo
 export { Campo, CamposDuracion, EditorModificadores, Numero, Seccion } from './camposEditor';
 import { Campo, CamposDuracion, EditorModificadores, Numero, Seccion } from './camposEditor';
+import { SeccionConjurosObjeto } from './EditorConjurosObjeto';
 
 // ── Valores por defecto de cada tipo ──────────────────────────────
 
@@ -165,6 +166,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
             {SUBTIPOS[tipo] && tipo !== 'comida' && <SeccionSubtipo o={o} cambiar={cambiar} opciones={SUBTIPOS[tipo]!} />}
             {(tipo === 'varios' || tipo === 'mision') && <SeccionRanuraOpcional o={o} cambiar={cambiar} />}
             {CON_MAGIA.includes(tipo) && <SeccionMagia o={o} cambiar={cambiar} />}
+            {CON_MAGIA.includes(tipo) && <SeccionConjurosObjeto o={o} cambiar={cambiar} />}
             {CON_USO.includes(tipo) && <SeccionAlUsar o={o} cambiar={cambiar} />}
             <SeccionTextos o={o} cambiar={cambiar} tipo={tipo} />
             {usa(estado, 'biblioteca') && <SeccionVisibilidad o={o} cambiar={cambiar} />}

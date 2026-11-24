@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import clases from '../data/compendio/clases.json';
 import hechizos from '../data/compendio/hechizos.json';
 import type { EntradaClase, EntradaConjuro } from './compendio';
-import { conjuroPorNombre, listaAmpliada, siemprePreparados, tablasDeConjuros } from './conjurosSubclase';
+import { conConjurosDeSubclase, conjuroPorNombre, conjurosDeFrase, listaAmpliada, siemprePreparados, tablasDeConjuros } from './conjurosSubclase';
+import type { HabilidadPj, Personaje } from './tipos';
 
 const lista = clases as unknown as EntradaClase[];
 const conjuros14 = (hechizos as unknown as EntradaConjuro[]).filter((x) => x.version === '2014');
@@ -32,5 +33,52 @@ describe('tablas de conjuros de las subclases', () => {
 
   it('encuentra el conjuro sin importar mayúsculas ni barras', () => {
     expect(conjuroPorNombre(conjuros14, 'blindness/deafness')?.nombre).toBe('Blindness/Deafness');
+  });
+});
+
+describe('conConjurosDeSubclase: los siempre preparados llegan a la ficha', () => {
+  const conjuros24 = (hechizos as unknown as EntradaConjuro[]).filter((x) => x.version === '2024');
+  const cat14 = { edicion: '2014' as const, clases: lista, conjuros: conjuros14 };
+  const cat24 = { edicion: '2024' as const, clases: lista, conjuros: conjuros24 };
+  const ids = () => { let n = 0; return () => `h${++n}`; };
+  const pj = (clases: Personaje['clases'], habilidades: HabilidadPj[] = []) => ({ id: 'p', nombre: 'X', clases, habilidades } as unknown as Personaje);
+  const vida = sub('clase:cleric', /Life/);
+
+  it('[5e] el clérigo de la Vida los tiene preparados y marcados por su dominio, sin ocupar cupo', () => {
+    const p = conConjurosDeSubclase(cat14, pj([{ clase: 'Clérigo', nivel: 3, subclase: vida.nombre, subclaseId: vida.id }]), ids());
+    const bless = p.habilidades!.find((h) => h.nombre === 'Bless')!;
+    expect(bless).toMatchObject({ preparado: true, origen: vida.id, fuente: { tipo: 'subclase', nombre: vida.nombre } });
+    expect(p.habilidades!.map((h) => h.nombre)).toEqual(expect.arrayContaining(['Cure Wounds', 'Lesser Restoration', 'Spiritual Weapon']));
+    expect(p.habilidades!.some((h) => h.nombre === 'Revivify')).toBe(false);
+  });
+
+  it('si ya lo había elegido a mano, lo marca en vez de duplicarlo, y repetirlo no cambia nada', () => {
+    const elegido = { id: 'b', nombre: 'Bless', tipo: 'conjuro', compendioId: conjuroPorNombre(conjuros14, 'bless')!.id, conjuro: { nivel: 1 } } as HabilidadPj;
+    const p = conConjurosDeSubclase(cat14, pj([{ clase: 'Clérigo', nivel: 1, subclase: vida.nombre, subclaseId: vida.id }], [elegido]), ids());
+    expect(p.habilidades!.filter((h) => h.nombre === 'Bless')).toHaveLength(1);
+    expect(p.habilidades!.find((h) => h.id === 'b')).toMatchObject({ preparado: true, fuente: { tipo: 'subclase' } });
+    expect(conConjurosDeSubclase(cat14, p, ids())).toBe(p);
+  });
+
+  it('al cambiar de subclase se van los de la anterior', () => {
+    const p = conConjurosDeSubclase(cat14, pj([{ clase: 'Clérigo', nivel: 1, subclase: vida.nombre, subclaseId: vida.id }]), ids());
+    const sin = conConjurosDeSubclase(cat14, { ...p, clases: [{ clase: 'Clérigo', nivel: 1 }] }, ids());
+    expect(sin.habilidades!.some((h) => h.fuente)).toBe(false);
+  });
+
+  it('[5e] también el juramento del paladín', () => {
+    const dev = sub('clase:paladin', /Devotion/);
+    const p = conConjurosDeSubclase(cat14, pj([{ clase: 'Paladín', nivel: 3, subclase: dev.nombre, subclaseId: dev.id }]), ids());
+    expect(p.habilidades!.map((h) => h.nombre)).toEqual(expect.arrayContaining(['Protection from Evil and Good', 'Sanctuary']));
+  });
+
+  it('[5.5e] los rasgos de clase que lo dicen en una frase, con sus lanzamientos gratis', () => {
+    const p = conConjurosDeSubclase(cat24, pj([{ clase: 'Explorador', nivel: 1 }]), ids());
+    expect(p.habilidades!.find((h) => h.nombre === "Hunter's Mark")).toMatchObject({
+      preparado: true, fuente: { tipo: 'clase' }, usosGratis: true, usosMax: 2, usos: 2, recarga: 'Descanso largo',
+    });
+    const paladin = conConjurosDeSubclase(cat24, pj([{ clase: 'Paladín', nivel: 5 }]), ids());
+    expect(paladin.habilidades!.map((h) => h.nombre)).toEqual(expect.arrayContaining(['Divine Smite', 'Find Steed']));
+    expect(conjurosDeFrase(conjuros24, 'You have mastered it. You always have certain spells prepared.').fichas).toEqual([]);
   });
 });

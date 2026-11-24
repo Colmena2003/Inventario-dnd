@@ -205,11 +205,14 @@
 .lz-bloque { display: flex; flex-direction: column; gap: 8px; }
 .lz-bloque h3 { margin: 0; font: 600 15px var(--f-titulo); letter-spacing: .08em; text-transform: uppercase; color: var(--t-d8c38f); }
 .lz-bloque p { margin: 0; font: 15px var(--f-datos); color: var(--texto-2); }
-.lz-espacios { display: flex; flex-wrap: wrap; gap: 8px; }
-.lz-espacios button { min-width: 84px; padding: 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 1px solid var(--t-3e321f); border-radius: 8px; background: var(--t-0e0b09); color: var(--t-c9b88f); cursor: pointer; }
-.lz-espacios button b { font: 700 24px/1.1 var(--f-titulo); }
-.lz-espacios button small { font: 13px var(--f-datos); color: var(--texto-2); }
-.lz-espacios button.on { border-color: #b874ff; background: rgba(184, 116, 255, .18); color: #f0e2ff; box-shadow: 0 0 12px rgba(184, 116, 255, .35); }
+.lz-espacios { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.lz-espacios .esc-casilla { min-width: 52px; }
+.lz-espacios .lz-sin.gratis { border-color: #7a4d10; color: #ffd58a; }
+.lz-espacios .lz-sin.gratis.on { border-color: #ffb340; background: rgba(255, 179, 64, .16); color: #fff0c8; box-shadow: 0 0 12px rgba(255, 179, 64, .35); }
+.lz-espacios .lz-sin { min-width: 84px; padding: 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 1px solid var(--t-3e321f); border-radius: 8px; background: var(--t-0e0b09); color: var(--t-c9b88f); cursor: pointer; }
+.lz-espacios .lz-sin b { font: 700 24px/1.1 var(--f-titulo); }
+.lz-espacios .lz-sin small { font: 13px var(--f-datos); color: var(--texto-2); }
+.lz-espacios .lz-sin.on { border-color: #b874ff; background: rgba(184, 116, 255, .18); color: #f0e2ff; box-shadow: 0 0 12px rgba(184, 116, 255, .35); }
 .lz-hace { margin: 0; padding: 10px 14px; list-style: none; display: flex; flex-direction: column; gap: 4px; border-left: 3px solid #b874ff; background: rgba(184, 116, 255, .08); font: 16px var(--f-datos); color: var(--t-f2e6c8); }
 .lz-hace li.efecto { color: var(--t-ecd593); }
 .lz-pjs { display: flex; flex-wrap: wrap; gap: 8px; }

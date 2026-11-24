@@ -4,7 +4,8 @@
 // auditoriaCompendio.test.ts la compara con la de pendientes conocidos (auditoriaCompendio.pendientes.json) para que
 // ningún hueco nuevo pase sin verse y cada arreglo tache el suyo. El informe legible lo escribe scripts/auditoria.ts.
 
-import type { EntradaCompendio } from './compendio';
+import type { EntradaCompendio, EntradaConjuro, RasgoClase } from './compendio';
+import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
 
 /**
@@ -12,8 +13,10 @@ import { REGLAS_TEXTO } from './decisiones';
  * - `nota-a-elegir`: una nota que dice que algo se elige (tamaño, idioma, resistencia…) y el creador no lo pide.
  * - `rasgo-con-eleccion`: el texto de un rasgo de clase o subclase pide elegir y no hay menú para ello.
  * - `solo-texto`: una raza, dote u opción que la app no aplica en nada (todo queda para la mesa).
+ * - `siempre-preparado`: un rasgo dice que unos conjuros se tienen siempre preparados y la app no sabe cuáles (ni en
+ *   una tabla ni nombrados en la frase: conjurosSubclase.ts, `conConjurosDeSubclase`), así que no llegan a la ficha.
  */
-export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto';
+export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto' | 'siempre-preparado';
 
 export interface Hueco {
   /** Lo que lo identifica de una importación a otra: «raza:yuan-ti-mpmm|nota-a-elegir|tamaño a elegir: …». */
@@ -34,9 +37,28 @@ const ELIGE_EN_TEXTO = /\bchoose (one|two|three|a damage type|an? (option|type))
 
 const normal = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
+const SIEMPRE = /always (?:have|has) [^.]*prepared/i;
+/** La regla general («If another Cleric feature gives you spells that you always have prepared…»), no un conjuro concreto. */
+const REGLA_GENERAL = /if another \w+ feature gives you spells|once you gain (?:a domain spell|access to)/i;
+
+/** Si el rasgo da conjuros siempre preparados que la app no sabe poner en la ficha. */
+function siempreSinAplicar(f: RasgoClase, conjuros: EntradaConjuro[], tablasEnSubclase: boolean): boolean {
+  if (!SIEMPRE.test(f.descripcion) || REGLA_GENERAL.test(f.descripcion) || CON_ETAPA.test(f.nombre)) return false;
+  if (tablasDeConjuros(f.descripcion).some((t) => !t.ampliada) || (/spells table/i.test(f.descripcion) && tablasEnSubclase)) return false;
+  return !conjurosDeFrase(conjuros, f.descripcion).fichas.length;
+}
+
 /** Todos los huecos del compendio, ordenados por clave. */
 export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
   const r: Hueco[] = [];
+  const porVersion = new Map<string, EntradaConjuro[]>();
+  const conjurosDe = (v: string) => {
+    if (!porVersion.has(v)) porVersion.set(v, lista.filter((x): x is EntradaConjuro => x.categoria === 'conjuro' && x.version === v));
+    return porVersion.get(v)!;
+  };
+  const siempre = (f: RasgoClase, version: string, id: string, donde: string, tablas = false) => {
+    if (siempreSinAplicar(f, conjurosDe(version), tablas)) r.push({ clave: `${id}|${f.nivel}|${normal(f.nombre)}|siempre`, tipo: 'siempre-preparado', version, donde, detalle: frase(f.descripcion, SIEMPRE) });
+  };
   for (const x of lista) {
     if (x.categoria === 'raza' || x.categoria === 'dote' || x.categoria === 'trasfondo' || x.categoria === 'opcion') {
       const donde = `${x.nombre} (${x.categoria})`;
@@ -50,12 +72,15 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
     if (x.categoria === 'clase') {
       // Los rasgos de clase cuya elección ya es un menú (Fighting Style, Pact Boon…) no cuentan
       const conMenu = new Set((x.elecciones ?? []).map((e) => normal(e.nombre)));
+      for (const f of x.rasgos ?? []) if (!f.deSubclase) siempre(f, x.version, x.id, `${f.nombre} ${f.nivel} (${x.nombre})`);
       for (const f of x.rasgos ?? []) {
         if (f.deSubclase || f.mejora || CON_ETAPA.test(f.nombre) || conMenu.has(normal(f.nombre)) || !ELIGE_EN_TEXTO.test(f.descripcion)) continue;
         r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
       }
       for (const s of x.subclases ?? []) {
         const conMenuSub = new Set((s.elecciones ?? []).map((e) => normal(e.nombre)));
+        const tablas = s.rasgos.some((f) => tablasDeConjuros(f.descripcion).some((t) => !t.ampliada));
+        for (const f of s.rasgos) siempre(f, s.version ?? x.version, s.id, `${f.nombre} ${f.nivel} (${s.id})`, tablas);
         for (const f of s.rasgos) {
           if (!ELIGE_EN_TEXTO.test(f.descripcion) || conMenuSub.has(normal(f.nombre))) continue;
           if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
@@ -68,8 +93,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
 }
 
 /** La frase del texto que pide elegir, para el informe. */
-function frase(texto: string): string {
+function frase(texto: string, patron: RegExp = ELIGE_EN_TEXTO): string {
   const t = texto.replace(/\s+/g, ' ');
-  const i = t.search(ELIGE_EN_TEXTO);
+  const i = t.search(patron);
   return i < 0 ? t.slice(0, 160) : t.slice(Math.max(0, t.lastIndexOf('.', i) + 1), i + 140).trim();
 }

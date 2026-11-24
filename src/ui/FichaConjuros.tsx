@@ -7,6 +7,8 @@ import { textoEnPies } from '../domain/distancias';
 import { lazy, Suspense, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { esConjuro, espaciosDe, formulaLanzada, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
+import { conjurosDeObjetos, deIdConjuroObjeto, espaciosDeObjetos } from '../domain/conjurosObjeto';
+import { CasillaEspacios, ROMANO } from './EspaciosConjuro';
 import { cdDe, nombreCar, tiradasDe, tipoAccion, type BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { usa } from '../domain/herramientas';
@@ -30,8 +32,17 @@ import { Icono } from './piezas';
 
 // El selector de conjuros del creador, filtrado con el personaje de ahora: va en el paquete del creador y se carga al abrirlo
 const ElegirConjurosFicha = lazy(() => import('./creador/ElegirConjurosFicha').then((m) => ({ default: m.ElegirConjurosFicha })));
+// Pone en la ficha los conjuros que su clase y subclase dan siempre preparados (necesita el compendio: va con el creador)
+const ConjurosDeClaseAlDia = lazy(() => import('./creador/ConjurosDeClaseAlDia').then((m) => ({ default: m.ConjurosDeClaseAlDia })));
 
-const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+/** Quién da un conjuro siempre preparado, para su borde de color y su ventana. */
+export function textoFuente(h: HabilidadPj): string | null {
+  if (h.fuente?.tipo === 'objeto') return `Por ${h.fuente.nombre}`;
+  if (h.fuente) return `Siempre preparado · ${h.fuente.nombre}`;
+  return h.origen && esConjuro(h) ? 'Siempre preparado · lo da un rasgo' : null;
+}
+/** Los que no se preparan ni ocupan cupo: los de un rasgo de clase, subclase, raza, dote u objeto. */
+const siempre = (h: HabilidadPj) => !!h.origen;
 const ANCHO_AYUDA = 400;
 /** Lo que se lee de la descripción en la ventana: el resto está en la tarjeta del registro y al editarlo. */
 const TEXTO_AYUDA = 260;
@@ -71,6 +82,7 @@ function VentanaAyuda({ a, bonos, nivelPj }: { a: Ayuda; bonos: BonosConjuro; ni
         <span className="cj-pop-ic">{h.iconoUrl ? <img src={h.iconoUrl} alt="" /> : <Icono d={est.d} size={24} />}</span>
         <div>
           <b>{h.nombre}</b>
+          {textoFuente(h) && <small className={`cj-pop-fuente ${h.fuente?.tipo ?? 'rasgo'}`}>{textoFuente(h)}</small>}
           <small>{conjuro ? `${nivel ? `Nivel ${nivel}` : 'Truco'}${h.conjuro?.escuela ? ` · ${h.conjuro.escuela}` : ''}` : h.recarga ? `Vuelve con un ${h.recarga.toLowerCase()}` : 'Rasgo de clase'}</small>
         </div>
       </header>
@@ -104,7 +116,9 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const [buscando, setBuscando] = useState(false);
   const [eligiendo, setEligiendo] = useState(false);
 
-  const lista = p.habilidades ?? [];
+  const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
+  const deObjetos = useMemo(() => conjurosDeObjetos(estado, p), [estado, p]);
+  const lista = [...(p.habilidades ?? []), ...deObjetos];
   const nivelPj = nivelTotal(p);
   const conjuros = lista.filter(esConjuro);
   const trucos = conjuros.filter((x) => nivelDeConjuro(x) === 0);
@@ -112,15 +126,17 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const deClase = lista.filter((x) => !esConjuro(x) && (x.tipo === 'clase' || x.tipo === 'subclase') && (x.usosMax != null || !!tipoAccion(x.coste)));
   const car = hoja.conjuros?.car;
   const limite = preparadosMax(p, hoja.edicion, car ? hoja.mod[car] : 0);
-  const preparados = deNivel.filter((x) => x.preparado).sort((a, b) => nivelDeConjuro(a) - nivelDeConjuro(b));
-  const { niveles: espacios, pacto } = espaciosDe(p);
+  // En el estante, primero los que da algo (siempre preparados, sin ocupar cupo) y luego los que prepara él
+  const preparados = deNivel.filter((x) => x.preparado && !siempre(x)).sort((a, b) => nivelDeConjuro(a) - nivelDeConjuro(b));
+  const fijos = deNivel.filter((x) => x.preparado && siempre(x)).sort((a, b) => nivelDeConjuro(a) - nivelDeConjuro(b));
+  const { niveles: espacios, pacto } = espaciosDe(p, extra);
   const filas = [...new Set([...espacios.map((e) => e.nivel), ...(pacto ? [pacto.nivel] : []), ...deNivel.map(nivelDeConjuro)])].sort((a, b) => b - a);
   const texto = q.trim().toLocaleLowerCase('es');
   const coincide = (x: HabilidadPj) => !texto || `${x.nombre} ${x.descripcion ?? ''} ${x.conjuro?.escuela ?? ''}`.toLocaleLowerCase('es').includes(texto);
 
   const lanzarDesde = (e: { clientX: number; clientY: number }, x: HabilidadPj) => {
     if (!x.conjuro) { acciones.enviar(x); avisar(`${x.nombre} no tiene nivel guardado: edítalo para que gaste espacios`); return; }
-    const opciones = opcionesDe(p, x);
+    const opciones = opcionesDe(p, x, extra);
     if (!opciones.length) { avisar(x.conjuro.innato ? `${x.nombre}: sin usos` : `${x.nombre}: no quedan espacios de nivel ${x.conjuro.nivel} o superior`, true); return; }
     if (acciones.automatico) { setLanzando(x); return; }
     if (opciones.length === 1) { acciones.lanzar(x, opciones[0]); return; }
@@ -133,21 +149,22 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
     return [
       { titulo: x.nombre },
       { texto: 'Lanzar', icono: UI.rayo, onClick: () => lanzarDesde(e, x) },
-      ...(limite != null && nivel > 0 ? [{ texto: x.preparado ? 'Quitar de preparados' : 'Preparar', icono: ICONOS.book, onClick: () => prepararConjuro(p.id, x.id, !x.preparado) }] : []),
+      ...(limite != null && nivel > 0 && !siempre(x) ? [{ texto: x.preparado ? 'Quitar de preparados' : 'Preparar', icono: ICONOS.book, onClick: () => prepararConjuro(p.id, x.id, !x.preparado) }] : []),
       ...tiradas.map((t) => ({ texto: `Tirar ${textoBoton(t, bonos)}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
       ...(x.conjuro?.efecto && !acciones.automatico ? [{ texto: 'Ponerme el efecto', icono: UI.estrella, onClick: () => acciones.ponerEfecto(x) }] : []),
       'separador',
       { texto: 'Enseñar en el registro', icono: UI.ojo, onClick: () => acciones.enviar(x) },
-      { texto: 'Editar o borrar', icono: UI.lapiz, onClick: () => setEditando(x) },
+      ...(deIdConjuroObjeto(x.id) ? [] : [{ texto: x.origen ? 'Editar' : 'Editar o borrar', icono: UI.lapiz, onClick: () => setEditando(x) }]),
     ];
   };
 
   /** Un icono de conjuro o rasgo: su clic depende de la fila y todos comparten ventana y menú. */
   const icono = (x: HabilidadPj, o: { clase?: string; numeral?: string; cuenta?: string; pista: string; accion: string; onClick: (e: MouseEvent) => void; conMenu?: boolean }) => {
     const est = estiloTipo(x.tipo);
+    const fuente = x.fuente?.tipo ?? (siempre(x) ? 'rasgo' : '');
     return (
       <button
-        key={x.id} type="button" className={`cj-ic ${o.clase ?? ''} ${coincide(x) ? '' : 'apagado'}`} style={{ '--t': est.c } as CSSProperties} aria-label={`${x.nombre}: ${o.accion}`}
+        key={x.id} type="button" className={`cj-ic ${o.clase ?? ''} ${fuente ? `fuente ${fuente}` : ''} ${coincide(x) ? '' : 'apagado'}`} style={{ '--t': est.c } as CSSProperties} aria-label={`${x.nombre}: ${o.accion}`}
         onClick={(e) => { ocultar(); o.onClick(e); }}
         onContextMenu={(e) => { if (o.conMenu === false) return; e.preventDefault(); ocultar(); menu(e, menuDe(e, x)); }}
         onMouseEnter={(e) => mostrar(e.currentTarget, x, o.pista)} onMouseLeave={ocultar} onFocus={(e) => mostrar(e.currentTarget, x, o.pista)} onBlur={ocultar}
@@ -159,32 +176,19 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
     );
   };
 
-  const sinEspacio = (x: HabilidadPj) => !!x.conjuro && !opcionesDe(p, x).length;
+  const sinEspacio = (x: HabilidadPj) => !!x.conjuro && !opcionesDe(p, x, extra).length;
+  /** Los lanzamientos gratis que le quedan (Hunter's Mark, el conjuro de un objeto…), para el número del icono. */
+  const gratis = (x: HabilidadPj) => (x.usosGratis && x.usosMax != null ? String(x.usos ?? x.usosMax) : undefined);
+  const gastar = (nivelGasto: number, lleno: boolean) => { const m = gastarEspacio(p.id, nivelGasto, lleno ? 1 : -1); if (m) avisar(m, true); };
 
-  const rombos = (nivel: number) => {
-    const e = espacios.find((x) => x.nivel === nivel);
-    const pc = pacto?.nivel === nivel ? pacto : null;
-    if (!e && !pc) return <span className="cj-sin-espacios" title={`Sin espacios de nivel ${nivel}`}>—</span>;
-    const grupo = (max: number, usados: number, nivelGasto: number, nombre: string, clase: string) => (
-      <span className={`cj-rombos ${clase}`} role="group" aria-label={`${nombre}: quedan ${max - usados} de ${max}`}>
-        {Array.from({ length: max }, (_, i) => {
-          const lleno = i < max - usados;
-          return (
-            <button
-              key={i} type="button" className={lleno ? 'lleno' : ''} title={`${nombre} · ${lleno ? 'clic: gastar' : 'clic: recuperar'}`} aria-label={`${lleno ? 'Gastar' : 'Recuperar'} un espacio: ${nombre}`}
-              onClick={() => { const m = gastarEspacio(p.id, nivelGasto, lleno ? 1 : -1); if (m) avisar(m, true); }}
-            />
-          );
-        })}
-      </span>
-    );
-    return (
-      <>
-        {e && grupo(e.max, e.usados, nivel, `Nivel ${nivel}`, '')}
-        {pc && grupo(pc.max, pc.usados, 0, `Magia del pacto, nivel ${nivel}`, 'pacto')}
-      </>
-    );
-  };
+  /** Los espacios de todos los niveles en una fila de casillas: clic en un cuadradito para gastarlo o recuperarlo. */
+  const casillas = (espacios.length > 0 || pacto) && (
+    <div className="esc-fila cj-casillas" aria-label="Espacios de conjuro">
+      {espacios.map((e) => <CasillaEspacios key={e.nivel} nivel={e.nivel} max={e.max} usados={e.usados} extra={e.extra} nombre={`Nivel ${e.nivel}`} onPip={(lleno) => gastar(e.nivel, lleno)} />)}
+      {pacto && <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} onPip={(lleno) => gastar(0, lleno)} />}
+    </div>
+  );
+  const pistaDe = (x: HabilidadPj) => `${textoFuente(x) ? `${textoFuente(x)} · ` : ''}${PISTA_LANZAR}`;
 
   return (
     <div className="cj">
@@ -241,10 +245,10 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
       {limite != null && (
         <section className="cj-preparados" aria-label="Conjuros preparados">
-          <h4>Preparados</h4>
+          <h4>Preparados{fijos.length > 0 && <small className="cj-leyenda">Borde de color: siempre preparados por tu clase o subclase (oro) o por un objeto (ámbar); no ocupan sitio</small>}</h4>
           <div className="cj-estante">
             <Icono d={ICONOS.book} size={22} className="cj-estante-ic" />
-            {preparados.map((x) => icono(x, { clase: sinEspacio(x) ? 'sin' : '', numeral: ROMANO[nivelDeConjuro(x)], pista: PISTA_LANZAR, accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) }))}
+            {[...fijos, ...preparados].map((x) => icono(x, { clase: sinEspacio(x) ? 'sin' : '', numeral: ROMANO[nivelDeConjuro(x)], cuenta: gratis(x), pista: pistaDe(x), accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) }))}
             {Array.from({ length: Math.max(0, limite - preparados.length) }, (_, i) => <span key={i} className="cj-hueco" aria-hidden="true" />)}
           </div>
         </section>
@@ -260,20 +264,20 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
             <button type="button" className="hab-mini on" onClick={() => setEditando('nuevo')}><Icono d={UI.mas} size={12} />Crear hechizo</button>
           </div>
         </header>
+        {casillas}
         {filas.length > 0 ? (
           <div className="cj-filas">
             {filas.map((n) => (
               <div className="cj-fila" key={n}>
                 <span className="cj-nivel" aria-label={`Nivel ${n}`}>{ROMANO[n]}</span>
                 <div className="cj-iconos">
-                  {deNivel.filter((x) => nivelDeConjuro(x) === n).map((x) => (limite != null
+                  {deNivel.filter((x) => nivelDeConjuro(x) === n).map((x) => (limite != null && !siempre(x)
                     ? icono(x, {
                       clase: x.preparado ? 'prep' : '', pista: `${x.preparado ? 'Clic: quitar de preparados' : 'Clic: preparar'} · Clic derecho: más opciones`,
                       accion: x.preparado ? 'quitar de preparados' : 'preparar', onClick: () => prepararConjuro(p.id, x.id, !x.preparado),
                     })
-                    : icono(x, { clase: sinEspacio(x) ? 'sin' : 'prep', pista: PISTA_LANZAR, accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) })))}
+                    : icono(x, { clase: sinEspacio(x) ? 'sin' : 'prep', cuenta: gratis(x), pista: pistaDe(x), accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) })))}
                 </div>
-                <div className="cj-espacios"><small>{ROMANO[n]}</small>{rombos(n)}</div>
               </div>
             ))}
           </div>
@@ -282,6 +286,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
         )}
       </section>
 
+      <Suspense fallback={null}><ConjurosDeClaseAlDia p={p} /></Suspense>
       {ayuda && <VentanaAyuda a={ayuda} bonos={bonos} nivelPj={nivelPj} />}
       {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
       {eligiendo && <Capa><Suspense fallback={null}><ElegirConjurosFicha p={p} h={hoja} onCerrar={() => setEligiendo(false)} onAviso={avisar} /></Suspense></Capa>}

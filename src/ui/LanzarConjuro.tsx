@@ -4,7 +4,9 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { cargarCompendio } from '../data/compendio';
-import { opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
+import { espaciosDe, opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
+import { espaciosDeObjetos } from '../domain/conjurosObjeto';
+import { CasillaEspacios } from './EspaciosConjuro';
 import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
 import { hechizoResuelto, motivoNoLanzar, vistaLanzamiento } from '../domain/lanzamiento';
@@ -22,7 +24,7 @@ import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono, iniciales } from './piezas';
 
-const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : 'e'}${o.nivel}`;
+const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
 /** Con tantos, es que vale para toda la party. */
 const SIN_LIMITE = 20;
 
@@ -42,7 +44,9 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const hechizo = useMemo(() => hechizoResuelto(h, entrada), [h, entrada]);
   const c = hechizo.conjuro!;
 
-  const opciones = opcionesDe(p, hechizo);
+  const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
+  const opciones = opcionesDe(p, hechizo, extra);
+  const { niveles: casillas, pacto } = espaciosDe(p, extra);
   const [espacio, setEspacio] = useState(() => (opciones[0] ? clave(opciones[0]) : ''));
   const opcion = opciones.find((o) => clave(o) === espacio) ?? opciones[0];
   const nivel = opcion?.nivel ?? c.nivel;
@@ -67,7 +71,7 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
     return limite === 1 ? [id] : m;
   });
 
-  const eleccion = { lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, objetivos: elegibles ? marcados : [], elegido };
+  const eleccion = { lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}), objetivos: elegibles ? marcados : [], elegido };
   const motivo = motivoNoLanzar(estado, eleccion);
 
   const gasto = gastoAPreguntar(estado, p.id, hechizo.id);
@@ -102,12 +106,26 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
           <div className="lz-bloque">
             <h3>{c.innato ? 'Innato' : 'Espacio'}</h3>
             <div className="lz-espacios" role="radiogroup" aria-label="Espacio de conjuro">
-              {opciones.map((o) => (
-                <button key={clave(o)} type="button" role="radio" aria-checked={clave(o) === clave(opcion)} className={clave(o) === clave(opcion) ? 'on' : ''} onClick={() => setEspacio(clave(o))}>
-                  <b>{o.ritual ? 'Ritual' : o.innato ? '✦' : o.nivel}</b>
-                  <small>{o.ritual ? 'Sin espacio · +10 min' : o.innato ? (Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}` : 'A voluntad') : `${o.pacto ? 'Pacto · ' : ''}${o.libres} ${o.libres === 1 ? 'libre' : 'libres'}`}</small>
+              {opciones.filter((o) => o.ritual || o.innato || o.gratis).map((o) => (
+                <button key={clave(o)} type="button" role="radio" aria-checked={clave(o) === clave(opcion)} className={`lz-sin ${o.gratis ? 'gratis' : ''} ${clave(o) === clave(opcion) ? 'on' : ''}`} onClick={() => setEspacio(clave(o))}>
+                  <b>{o.ritual ? 'Ritual' : o.gratis ? 'Gratis' : '✦'}</b>
+                  <small>{o.ritual ? 'Sin espacio · +10 min' : Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}${o.gratis ? ' sin espacio' : ''}` : 'A voluntad'}</small>
                 </button>
               ))}
+              {/* Los espacios, como en la ficha: cada nivel que alcanza es una casilla; las agotadas no se eligen */}
+              {casillas.filter((n) => n.nivel >= c.nivel && !c.innato).map((n) => {
+                const o = opciones.find((x) => !x.pacto && !x.ritual && !x.gratis && !x.innato && x.nivel === n.nivel);
+                return (
+                  <CasillaEspacios
+                    key={`e${n.nivel}`} nivel={n.nivel} max={n.max} usados={n.usados} extra={n.extra} nombre={`Nivel ${n.nivel}`}
+                    elegida={!!o && clave(o) === clave(opcion)} onElegir={() => { if (o) setEspacio(clave(o)); }}
+                  />
+                );
+              })}
+              {pacto && pacto.nivel >= c.nivel && !c.innato && (() => {
+                const o = opciones.find((x) => x.pacto);
+                return <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} elegida={!!o && clave(o) === clave(opcion)} onElegir={() => { if (o) setEspacio(clave(o)); }} />;
+              })()}
             </div>
           </div>
         )}

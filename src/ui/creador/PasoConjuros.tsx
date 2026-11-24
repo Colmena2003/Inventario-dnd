@@ -15,6 +15,7 @@ import { hoja } from '../../domain/hoja';
 import { conSigno } from '../../domain/reglas';
 import { conjurosElegibles, motivoNoAnadir, planDeConjuros, repartirConjuros, type PlanConjuros } from '../../domain/seleccionConjuros';
 import { useCofre } from '../../store/cofre';
+import { CasillaEspacios } from '../EspaciosConjuro';
 import type { PropsPaso } from './piezasCreador';
 import { Rasgo, partirRasgos } from './piezasCreador';
 
@@ -238,12 +239,10 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
             <h4>Espacios de conjuro</h4>
             <p className="cr-nota">Cuántos conjuros puede lanzar al día. No son los conjuros que conoce o prepara.</p>
             {!sp.niveles.length && !sp.pacto ? <p className="cr-vacio">Aún no tiene espacios de conjuro.</p> : (
-              <ul>
-                {sp.niveles.map((n) => (
-                  <li key={n.nivel}><span>Nivel {n.nivel}</span><span className="cw-pips" aria-label={`${n.max} espacios`}>{Array.from({ length: n.max }, (_, i) => <i key={i} />)}</span><b>{n.max}</b></li>
-                ))}
-                {sp.pacto && <li className="pacto"><span>Pacto (nivel {sp.pacto.nivel})</span><span className="cw-pips">{Array.from({ length: sp.pacto.max }, (_, i) => <i key={i} />)}</span><b>{sp.pacto.max}</b></li>}
-              </ul>
+              <div className="esc-fila">
+                {sp.niveles.map((n) => <CasillaEspacios key={n.nivel} nivel={n.nivel} max={n.max} usados={0} nombre={`Nivel ${n.nivel}`} />)}
+                {sp.pacto && <CasillaEspacios nivel={sp.pacto.nivel} max={sp.pacto.max} usados={0} tono="pacto" nombre={`Magia del pacto, nivel ${sp.pacto.nivel}`} />}
+              </div>
             )}
             {sp.pacto && sp.niveles.length > 0 && <small className="cr-nota">La magia del pacto va aparte y vuelve con un descanso corto.</small>}
           </section>

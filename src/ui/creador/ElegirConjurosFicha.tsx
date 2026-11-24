@@ -9,6 +9,8 @@ import { cargarCompendio } from '../../data/compendio';
 import { NOMBRE_CAR } from '../../domain/catalogo';
 import type { EntradaCompendio, EntradaConjuro } from '../../domain/compendio';
 import { espaciosDe, preparadosMax } from '../../domain/conjuros';
+import { espaciosDeObjetos, listaDeObjetos } from '../../domain/conjurosObjeto';
+import { CasillaEspacios } from '../EspaciosConjuro';
 import { conjurosEnFicha, entradaDeConjuro, planesDeFicha, rasgosDeConjurosNuevos, salenPreparados } from '../../domain/conjurosFicha';
 import { catalogoDeBorrador } from '../../domain/creador';
 import { edicionPj } from '../../domain/ediciones';
@@ -56,6 +58,16 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
   useEscape(cerrar);
 
   const planes = useMemo(() => (cat ? planesDeFicha(cat, p) : []), [cat, p]);
+  // Los conjuros que sus objetos suman a su lista (conjurosObjeto.ts), con el objeto que los da
+  const deObjetos = useMemo(() => {
+    const m = new Map<string, { x: EntradaConjuro; objeto: string }>();
+    if (!cat) return m;
+    for (const { hechizo, objeto } of listaDeObjetos(estado, p)) {
+      const x = entradaDeConjuro(cat, hechizo);
+      if (x && !m.has(x.id)) m.set(x.id, { x, objeto });
+    }
+    return m;
+  }, [cat, estado, p]);
   const enFicha = useMemo(() => (cat ? conjurosEnFicha(cat, p) : new Set<string>()), [cat, p]);
   // Los rasgos de la ficha de cada conjuro del compendio (para quitarlos y para saber si los dio la raza o una dote)
   const rasgosDe = useMemo(() => {
@@ -97,7 +109,7 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
     );
   }
 
-  const sp = espaciosDe(p);
+  const sp = espaciosDe(p, espaciosDeObjetos(estado, p));
   const car = h.conjuros?.car;
   const limitePrep = preparadosMax(p, h.edicion, car ? h.mod[car] : 0);
   const base: PlanConjuros | undefined = planes[Math.min(claseSel, planes.length - 1)];
@@ -106,7 +118,10 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
   const sinFiltro = todos || !plan;
 
   // Qué se ve: la lista de la clase hasta su nivel (y la ampliada de la subclase) o, sin filtro, todo el compendio
-  const elegibles = sinFiltro ? cat.conjuros : conjurosElegibles(cat, plan);
+  const deClaseElegibles = sinFiltro ? cat.conjuros : conjurosElegibles(cat, plan);
+  // Lo que suman sus objetos entra en la lista de la clase hasta el nivel de conjuro que alcanza
+  const idsObjeto = new Set([...deObjetos.values()].filter(({ x }) => !deClaseElegibles.includes(x) && (sinFiltro || x.conjuro.nivel <= plan.nivelMax)).map(({ x }) => x.id));
+  const elegibles = [...deClaseElegibles, ...[...idsObjeto].map((id) => deObjetos.get(id)!.x)];
   const q = normal(texto.trim());
   const marcado = (id: string) => anadir.has(id) || quitar.has(id);
   const tieneAhora = (id: string) => (enFicha.has(id) && !quitar.has(id)) || anadir.has(id);
@@ -117,14 +132,16 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
     .sort((a, c) => a.nombre.localeCompare(c.nombre, 'es'));
   const idsAmpliada = new Set(plan && !sinFiltro ? plan.ampliada.filter((x) => !x.clases.includes(plan.clase.nombre)).map((x) => x.id) : []);
   const listaAmpliada = visibles.filter((x) => idsAmpliada.has(x.id));
-  const listaClase = visibles.filter((x) => !idsAmpliada.has(x.id));
+  const listaObjetos = visibles.filter((x) => idsObjeto.has(x.id));
+  const listaClase = visibles.filter((x) => !idsAmpliada.has(x.id) && !idsObjeto.has(x.id));
   const siempre = new Set(plan?.siempre.map((x) => x.id) ?? []);
 
   /** Por qué no se puede tocar ese conjuro desde aquí, o null. */
   const bloqueoDe = (x: EntradaConjuro): string | null => {
     if (enFicha.has(x.id)) {
       if (siempre.has(x.id)) return `Siempre preparado por ${plan?.subclase?.nombre ?? 'tu subclase'}`;
-      if ((rasgosDe.get(x.id) ?? []).every((r) => r.origen)) return 'Te lo da la raza, una dote u otro rasgo: se quita con ese rasgo';
+      const dado = (rasgosDe.get(x.id) ?? []).find((r) => r.origen);
+      if (dado && (rasgosDe.get(x.id) ?? []).every((r) => r.origen)) return dado.fuente ? `Te lo da ${dado.fuente.nombre}: no se quita desde aquí` : 'Te lo da la raza, una dote u otro rasgo: se quita con ese rasgo';
       return null;
     }
     if (anadir.has(x.id) || sinFiltro) return null;
@@ -154,7 +171,9 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
   const salePreparado = (x: EntradaConjuro) => { const pl = planDe(anadir.get(x.id)); return !!pl && salenPreparados(pl); };
   const aplicar = () => {
     if (!cambios) return;
-    const nuevos = rasgosDeConjurosNuevos(cat, p, [...anadir.keys()], salePreparado, () => '');
+    // Los que vienen de la lista de un objeto llevan su marca, para pintarlos aparte en la ficha
+    const nuevos = rasgosDeConjurosNuevos(cat, p, [...anadir.keys()], salePreparado, () => '')
+      .map((r) => (r.compendioId && idsObjeto.has(r.compendioId) ? { ...r, fuente: { tipo: 'objeto' as const, nombre: deObjetos.get(r.compendioId)!.objeto } } : r));
     const fuera = [...quitar].flatMap((id) => (rasgosDe.get(id) ?? []).filter((r) => !r.origen).map((r) => r.id));
     const m = aprenderConjuros(p.id, nuevos, fuera);
     if (m) { onAviso(m, true); return; }
@@ -265,6 +284,15 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
                       <div className="cw-conj2-rejilla">{listaAmpliada.map(tarjeta)}</div>
                     </section>
                   )}
+                  {listaObjetos.length > 0 && (
+                    <section className="cw-conj2-ampliada ecf-objetos" aria-label="Conjuros que suman tus objetos">
+                      <header>
+                        <h5>De tus objetos · {[...new Set(listaObjetos.map((x) => deObjetos.get(x.id)!.objeto))].join(', ')}</h5>
+                        <small>Mientras los lleves, estos objetos suman estos conjuros a tu lista: se eligen como los demás y ocupan el mismo cupo.</small>
+                      </header>
+                      <div className="cw-conj2-rejilla">{listaObjetos.map(tarjeta)}</div>
+                    </section>
+                  )}
                   {!visibles.length ? <p className="cr-vacio">Ningún conjuro coincide con estos filtros.</p> : listaClase.length > 0 && <div className="cw-conj2-rejilla">{listaClase.map(tarjeta)}</div>}
                 </>
               )}
@@ -275,12 +303,10 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
                 <h4>Espacios de conjuro</h4>
                 <p className="cr-nota">Los que le quedan hoy. Elegir conjuros no los cambia.</p>
                 {!sp.niveles.length && !sp.pacto ? <p className="cr-vacio">Aún no tiene espacios de conjuro.</p> : (
-                  <ul>
-                    {sp.niveles.map((n) => (
-                      <li key={n.nivel}><span>Nivel {n.nivel}</span><span className="cw-pips" aria-label={`Quedan ${n.max - n.usados} de ${n.max}`}>{Array.from({ length: n.max }, (_, i) => <i key={i} className={i < n.max - n.usados ? '' : 'gastado'} />)}</span><b>{n.max - n.usados}<small>/{n.max}</small></b></li>
-                    ))}
-                    {sp.pacto && <li className="pacto"><span>Pacto (nivel {sp.pacto.nivel})</span><span className="cw-pips">{Array.from({ length: sp.pacto.max }, (_, i) => <i key={i} className={i < sp.pacto!.max - sp.pacto!.usados ? '' : 'gastado'} />)}</span><b>{sp.pacto.max - sp.pacto.usados}<small>/{sp.pacto.max}</small></b></li>}
-                  </ul>
+                  <div className="esc-fila">
+                    {sp.niveles.map((n) => <CasillaEspacios key={n.nivel} nivel={n.nivel} max={n.max} usados={n.usados} extra={n.extra} nombre={`Nivel ${n.nivel}`} />)}
+                    {sp.pacto && <CasillaEspacios nivel={sp.pacto.nivel} max={sp.pacto.max} usados={sp.pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${sp.pacto.nivel}`} />}
+                  </div>
                 )}
               </section>
 

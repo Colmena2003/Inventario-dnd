@@ -8,6 +8,18 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-24b',
+    titulo: 'Conjuros siempre preparados, conjuros de objetos y espacios más claros',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Los conjuros que te da siempre preparados tu subclase (el dominio del clérigo, el juramento del paladín, el círculo del druida, el patrón del brujo…) ya llegan a la ficha y salen en «Preparados», con borde dorado. No ocupan sitio en tu cupo de preparados ni se pueden quitar. Los personajes que ya tenías se ponen al día solos al abrir su pestaña de Conjuros.' },
+      { tipo: 'arreglo', texto: 'Lo mismo con los rasgos de 2024 que lo dicen en una frase: el Hunter’s Mark del explorador (con sus 2 lanzamientos gratis por descanso largo), el Divine Smite y el Find Steed del paladín, el Speak with Animals del druida, el Contact Other Plane del brujo y otros de subclase.' },
+      { tipo: 'nuevo', texto: 'Al crear o editar un objeto mágico, en «Conjuros y espacios» puedes darle conjuros del compendio: o los aprende quien lo lleve (salen en su ficha con borde ámbar, marcados con el nombre del objeto) o se suman a su lista para elegirlos en «Elegir conjuros disponibles», en un apartado «De tus objetos».' },
+      { tipo: 'nuevo', texto: 'A un conjuro que se aprende por un objeto le puedes poner lanzamientos gratis, sin gastar espacio, que vuelven con un descanso largo o corto. Al lanzarlo sale la opción «Gratis» con los que quedan.' },
+      { tipo: 'nuevo', texto: 'Un objeto también puede dar espacios de conjuro de más, por nivel. Se suman a los de tu clase mientras lo lleves y se ven aparte, en ámbar.' },
+      { tipo: 'cambio', texto: 'Los espacios de conjuro tienen un dibujo nuevo, más compacto: una casilla por nivel con su número y un cuadradito luminoso por cada espacio (azul los de la clase, violeta la magia del pacto, ámbar los de un objeto). Clic en un cuadradito para gastarlo o recuperarlo, y al lanzar un conjuro eliges el nivel con las mismas casillas.' },
+    ],
+  },
+  {
     id: '2026-11-24',
     titulo: 'PNJ del Máster, y enemigos hechos con el creador',
     cambios: [

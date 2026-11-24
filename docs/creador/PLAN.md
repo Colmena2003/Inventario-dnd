@@ -57,6 +57,13 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-11-24 · Siempre preparados en la ficha: `conConjurosDeSubclase` (conjurosSubclase.ts) pone las tablas no ampliadas de la subclase
+(73 subclases) y las frases «you always have the X spell prepared» de rasgos de clase y subclase (`conjurosDeFrase`, 18 rasgos, con sus
+lanzamientos gratis), marcados con `fuente` + `origen` (no cuentan para el cupo). Se llama al final de `aplicarNivel` y, para fichas
+antiguas, desde `creador/ConjurosDeClaseAlDia.tsx` (acción `cambiar-ficha` vía `ponerFichaCalculada`). Auditoría: tipo nuevo
+`siempre-preparado`; quedan 6, todos a elegir (Spell Mastery, Signature Spells, Magical Discoveries, Magical Mastery, Vestige Patron).
+Objetos: `Objeto.conjuros` / `espaciosExtra` / `usosConjuros` (conjurosObjeto.ts), derivados de los objetos activos, nunca copiados.
+
 2026-11-23 · Elegir conjuros desde la ficha: `domain/conjurosFicha.ts` (`planesDeFicha` reconstruye el `RecorridoClase` de cada clase
 del personaje con `gananciaDeNivel` y reutiliza `planDeConjuros`; lo de la ficha cuenta como elegido salvo `origen` y siempre preparados),
 acción `aprender-conjuros` (`aprenderConjuros` en conjuros.ts: añadir+quitar en una tanda, deshacible), UI `creador/ElegirConjurosFicha.tsx`
