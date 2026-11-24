@@ -81,7 +81,7 @@ function ItemOpcion({ it, cat, claveCat, sel, onElegir, activo }: { it: ItemEq; 
   );
 }
 
-export function PasoEquipo({ b, cat, cambiar, ir }: PropsPaso) {
+export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPaso & { mostrarDados?: boolean }) {
   const el = elegidoDe(b, cat);
   const sel = b.inicial ?? SIN_ELECCION;
   const [tienda, setTienda] = useState(false);
@@ -114,7 +114,7 @@ export function PasoEquipo({ b, cat, cambiar, ir }: PropsPaso) {
     poner({ ...sel, modoOro: true, oroAlternativo: d.reduce((s, x) => s + x, 0) });
     // La misma tirada, en la bandeja de dados de la app (privada)
     const tr: Tirada = { id: nuevoId('t'), fecha: Date.now(), quien: 'dm', nombre: b.nombre.trim() || 'Nuevo personaje', estilo: estiloDe({ color: b.color }), dados: d.map((valor) => ({ tipo: `d${caras}` as const, valor })), modificador: 0, privada: true, motivo: `Oro inicial: ${alt!.dados} × ${alt!.multiplicador} PO` };
-    try { lanzarDados(tr); } catch { /* la bandeja es un extra */ }
+    try { if (mostrarDados) lanzarDados(tr); } catch { /* la bandeja es un extra */ }
   };
   const modoOro = !!alt && !!sel.modoOro;
   const conOro = modoOro && sel.oroAlternativo !== undefined;

@@ -44,7 +44,7 @@ const CONSECUENCIA: Record<Caracteristica, string> = {
   car: 'Engaño, Intimidación, Interpretación y Persuasión',
 };
 
-export function PasoCaracteristicas({ b, cat, cambiar }: PropsPaso) {
+export function PasoCaracteristicas({ b, cat, cambiar, mostrarDados = true }: PropsPaso & { mostrarDados?: boolean }) {
   const { estado, lanzarDados } = useCofre();
   const [rodando, setRodando] = useState(false);
   const [seleccion, setSeleccion] = useState<number | null>(null);
@@ -75,7 +75,7 @@ export function PasoCaracteristicas({ b, cat, cambiar }: PropsPaso) {
       // El dado más bajo no cuenta: va como modificador negativo para que el total de la bandeja sea el de las características
       dados: t.dados.map((valor) => ({ tipo: 'd6' as const, valor })), modificador: -t.dados[t.descartado], privada: true, motivo: `Característica ${hechas + 1} de ${MAX_TIRADAS}: 4d6, sin el más bajo`,
     };
-    try { lanzarDados(tr); } catch { /* la bandeja es un extra: la tirada ya está hecha */ }
+    try { if (mostrarDados) lanzarDados(tr); } catch { /* la bandeja es un extra: la tirada ya está hecha */ }
     setRodando(true);
     window.clearTimeout(temporizador.current);
     temporizador.current = window.setTimeout(() => setRodando(false), 1100);
