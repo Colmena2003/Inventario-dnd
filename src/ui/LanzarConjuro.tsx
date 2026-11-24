@@ -143,6 +143,7 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
           <ul className="lz-hace" aria-label="Lo que hace a este nivel">
             {vista.lineas.map((l) => <li key={l}>{l}</li>)}
             {vista.efecto && <li className="efecto">{vista.efecto}</li>}
+            {vista.pasivas?.map((x) => <li key={x} className="pasiva">{x}</li>)}
           </ul>
         )}
 

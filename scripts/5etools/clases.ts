@@ -9,6 +9,7 @@ import type { Caracteristica, Habilidad } from '../../src/domain/tipos';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
 import { conjurosDe, HABILIDAD_INGLES, prerrequisitoDe } from './dotes';
+import { MECANICAS_RASGOS } from './mecanicasRasgos';
 import { aTexto, limpiar, type ResolverRef } from './texto';
 
 const CLASE_ES: Record<string, string> = { ...CLASE_INGLES, artificer: 'Artífice' };
@@ -161,16 +162,42 @@ function multiclaseDe(x: Con): string | undefined {
   return partes.filter(Boolean).join(', ') || undefined;
 }
 
+type Entrada = string | { type?: string; subclassFeature?: string };
+
+/**
+ * Un rasgo de subclase y, por separado, los que lleva dentro: 5etools mete «Form of the Beast» o «Disciple of Life»
+ * como referencias (`refSubclassFeature`) dentro del primero, y antes salían pegados a él como un solo texto. Ahora
+ * cada uno es su propio rasgo, con su nivel, para que la ficha los tenga separados y cada uno pueda llevar sus
+ * mecánicas. Solo se separan las referencias del primer nivel del texto; las de más dentro siguen en el párrafo.
+ */
+function rasgosSubDe(ref: string, ind: IndiceRasgos, vistos = new Set<string>()): RasgoClase[] {
+  const clave = claveRasgoSub(ref);
+  if (vistos.has(clave)) return [];
+  vistos.add(clave);
+  const p = ref.split('|');
+  const r = ind.subclase.get(clave);
+  const entradas = (r?.entries as Entrada[] | undefined) ?? [];
+  const hijos = entradas.filter((x): x is { type: string; subclassFeature: string } => typeof x === 'object' && x.type === 'refSubclassFeature' && !!x.subclassFeature && ind.subclase.has(claveRasgoSub(x.subclassFeature)));
+  const propio = r ? { ...r, entries: entradas.filter((x) => !hijos.includes(x as never)) } : undefined;
+  const rasgo = rasgoDe(propio, p[0], Number(p[5]), ind);
+  return [rasgo, ...hijos.flatMap((h) => rasgosSubDe(h.subclassFeature, ind, vistos))];
+}
+
 export function subclaseDe5e(s: Con, ind: IndiceRasgos, nombreFuente: (src: string) => string, f?: FuentesOpciones): SubclaseCompendio {
-  const rasgos = ((s.subclassFeatures as string[] | undefined) ?? []).map((ref) => {
-    const p = ref.split('|');
-    return rasgoDe(ind.subclase.get(claveRasgoSub(ref)), p[0], Number(p[5]), ind);
-  });
-  const conjuros = conjurosDe(s.additionalSpells as never);
   const otraFuente = ['PHB', 'XPHB'].includes(s.source) ? '' : `-${s.source.toLowerCase()}`;
+  const id = `subclase:${slug(String(s.className))}-${slug(String(s.shortName))}${s.edicion === '2024' ? '-2024' : ''}${otraFuente}`;
+  const vistos = new Set<string>();
+  const rasgos = ((s.subclassFeatures as string[] | undefined) ?? []).flatMap((ref) => rasgosSubDe(ref, ind, vistos))
+    // Un rasgo que solo anunciaba a los de dentro se queda sin texto propio: fuera
+    .filter((r, i, xs) => r.descripcion || !xs.some((x, j) => j > i && x.nivel === r.nivel))
+    .map((r) => {
+      const mecanicas = MECANICAS_RASGOS[`${id}|${r.nombre}`];
+      return mecanicas ? { ...r, mecanicas } : r;
+    });
+  const conjuros = conjurosDe(s.additionalSpells as never);
   const elecciones = eleccionesDe(s, f);
   return {
-    id: `subclase:${slug(String(s.className))}-${slug(String(s.shortName))}${s.edicion === '2024' ? '-2024' : ''}${otraFuente}`,
+    id,
     nombre: String(s.name), corto: String(s.shortName), version: s.edicion, fuente: s.source, libro: nombreFuente(s.source), rasgos,
     ...(conjuros ? { conjuros: conjuros.replace(/\. Añádelos desde el compendio$/, '') } : {}),
     ...(elecciones.length ? { elecciones } : {}),

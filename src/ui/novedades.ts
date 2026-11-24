@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-24e',
+    titulo: 'Los rasgos de subclase, uno a uno y funcionando solos',
+    cambios: [
+      { tipo: 'cambio', texto: 'Al elegir subclase, cada rasgo llega a la ficha por separado: la Senda de la Bestia ya no es un bloque de texto con todo dentro, sino «Path of the Beast» y «Form of the Beast»; el Dominio de la Vida trae «Bonus Proficiency» y «Disciple of Life» aparte. Pasa en todas las subclases (unos 470 rasgos que antes iban pegados).' },
+      { tipo: 'nuevo', texto: 'Las armas que da tu subclase salen solas en la ficha, bajo el ataque desarmado, listas para tirar: el mordisco, las garras y la cola de la Senda de la Bestia, y las cuchillas psíquicas del Soulknife. Su bono y su daño se calculan con tu Fuerza (o la mejor característica que permitan) y tu competencia.' },
+      { tipo: 'nuevo', texto: 'Las pasivas de subclase se aplican solas al lanzar conjuros: Disciple of Life suma 2 + el nivel del espacio a tus curaciones, Blessed Healer te cura a ti al curar a otro, Supreme Healing da el máximo de los dados, y Potent Spellcasting, Empowered Evocation, Radiant Soul y la Afinidad elemental del hechicero dracónico suman su característica al daño. La ventana de lanzar y la tarjeta del registro dicen qué pasiva ha actuado y cuánto.' },
+      { tipo: 'nuevo', texto: 'En el creador, los rasgos que la app hace sola llevan la marca «automático» y una línea con lo que hacen; en la pestaña Rasgos de la ficha también.' },
+      { tipo: 'arreglo', texto: 'Los personajes que ya tenías se ponen al día solos al abrir su ficha: el rasgo largo se recorta, llegan los rasgos que ahora van aparte y sus armas aparecen en combate. Lo que hayas reescrito a mano en un rasgo no se toca.' },
+    ],
+  },
+  {
     id: '2026-11-24d',
     titulo: 'Espacios de conjuro junto a cada nivel',
     cambios: [

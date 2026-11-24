@@ -236,6 +236,8 @@
 .lz-espacios .lz-sin.on { border-color: #b874ff; background: rgba(184, 116, 255, .18); color: #f0e2ff; box-shadow: 0 0 12px rgba(184, 116, 255, .35); }
 .lz-hace { margin: 0; padding: 10px 14px; list-style: none; display: flex; flex-direction: column; gap: 4px; border-left: 3px solid #b874ff; background: rgba(184, 116, 255, .08); font: 16px var(--f-datos); color: var(--t-f2e6c8); }
 .lz-hace li.efecto { color: var(--t-ecd593); }
+/* Pasivas de quien lo lanza (Discípulo de la vida…): mecanicasRasgo.ts */
+.lz-hace li.pasiva, .tj-nota.pasiva { color: var(--t-ecd593); font-style: italic; }
 .lz-pjs { display: flex; flex-wrap: wrap; gap: 8px; }
 .lz-pjs > button[role=checkbox] { width: 158px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 1px solid var(--t-3e321f); border-radius: 8px; background: var(--t-0e0b09); color: var(--t-ece6da); cursor: pointer; }
 .lz-pjs > button[role=checkbox]:disabled { opacity: .4; cursor: not-allowed; }

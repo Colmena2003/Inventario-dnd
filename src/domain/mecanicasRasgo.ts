@@ -1,0 +1,127 @@
+// Mecánicas de los rasgos: lo que un rasgo de la ficha hace por sí solo, además de su texto. Los datos van en el
+// propio rasgo (`HabilidadPj.mecanicas`, copiados del compendio al ganarlo, o escritos a mano en uno casero) y aquí
+// está el motor de cada tipo:
+//
+// - `arma`: un ataque más en la hoja (las garras de la Bestia, la Cuchilla psíquica). La hoja lo calcula como el
+//   golpe desarmado, con competencia y la mejor característica de las que admite (hoja.ts, `naturales`).
+// - `disparador`: una pasiva que salta en un momento (al curar o dañar con un conjuro) y cambia la tirada sin que
+//   el jugador haga nada (Discípulo de la vida, Curación suprema, Lanzamiento potente…). Lo usa lanzamiento.ts.
+//
+// Para automatizar un rasgo nuevo basta con darle sus mecánicas (scripts/5etools/mecanicasRasgos.ts); para un tipo
+// de efecto nuevo, una variante en `MecanicaRasgo` (tipos.ts) y su motor aquí. Puro.
+
+import type { ArmaRasgo, CantidadRasgo, Caracteristica, DisparadorRasgo, EventoRasgo, HabilidadPj, MecanicaRasgo, Personaje, TiradaHab } from './tipos';
+
+/** El id de ataque de un arma de rasgo: no es un objeto, pero se tira y se anota igual. */
+export const PREFIJO_NATURAL = 'natural:';
+export const idArmaRasgo = (h: Pick<HabilidadPj, 'id'>, a: Pick<ArmaRasgo, 'id'>) => `${PREFIJO_NATURAL}${h.id}:${a.id}`;
+
+/** Las armas que dan los rasgos del personaje, cada una con el rasgo que la da. */
+export function armasDeRasgos(p: Pick<Personaje, 'habilidades'>): { rasgo: HabilidadPj; arma: ArmaRasgo }[] {
+  return (p.habilidades ?? []).flatMap((rasgo) => (rasgo.mecanicas ?? []).filter((m): m is ArmaRasgo => m.tipo === 'arma').map((arma) => ({ rasgo, arma })));
+}
+
+/** Los disparadores de un evento en la ficha. */
+export function disparadoresDe(p: Pick<Personaje, 'habilidades'>, evento: EventoRasgo): { rasgo: HabilidadPj; d: DisparadorRasgo }[] {
+  return (p.habilidades ?? []).flatMap((rasgo) => (rasgo.mecanicas ?? []).filter((m): m is DisparadorRasgo => m.tipo === 'disparador' && m.evento === evento).map((d) => ({ rasgo, d })));
+}
+
+/** Cuánto vale una cantidad para quien lanza con ese espacio. */
+export function cantidadDe(c: CantidadRasgo | undefined, nivelEspacio: number, mod: Partial<Record<Caracteristica, number>>): number {
+  if (!c) return 0;
+  return (c.fijo ?? 0) + (c.porNivelEspacio ?? 0) * nivelEspacio + (c.mod ? mod[c.mod] ?? 0 : 0);
+}
+
+const normal = (s: string | undefined) => (s ?? '').toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+
+/** Lo que sabe el disparador del lanzamiento para decidir si salta. */
+export interface ContextoLanzamiento {
+  lanzadorId: string;
+  /** El nivel del conjuro (0 = truco) y el del espacio con que se lanza. */
+  nivelConjuro: number;
+  nivelEspacio: number;
+  escuela?: string;
+  /** A quién cura (personajes de la party). */
+  objetivos: string[];
+  /** Modificadores de característica de quien lo lanza. */
+  mod: Partial<Record<Caracteristica, number>>;
+}
+
+function encaja(d: DisparadorRasgo, cx: ContextoLanzamiento, tipoDano?: string): boolean {
+  const si = d.si ?? {};
+  if (si.nivelMin != null && cx.nivelConjuro < si.nivelMin) return false;
+  if (si.soloTrucos && cx.nivelConjuro !== 0) return false;
+  if (si.escuela && normal(si.escuela) !== normal(cx.escuela)) return false;
+  if (si.tiposDano && !si.tiposDano.some((t) => normal(t) === normal(tipoDano))) return false;
+  if (si.otroObjetivo && !cx.objetivos.some((id) => id !== cx.lanzadorId)) return false;
+  return true;
+}
+
+/** Lo que las pasivas cambian en la curación de un conjuro. */
+export interface PasivasCuracion {
+  /** Los dados de curación dan su máximo (Curación suprema). */
+  maximizar: boolean;
+  /** Lo que se suma a la curación de cada objetivo (Discípulo de la vida). */
+  suma: number;
+  /** Lo que se cura quien lo lanza (Sanador bendito). */
+  curaLanzador: number;
+  /** «Discípulo de la vida: +3 a la curación», para la tarjeta. */
+  notas: string[];
+}
+
+/** Las pasivas de quien lanza un conjuro que cura. Quien llama decide si el conjuro cura. */
+export function pasivasCuracion(p: Pick<Personaje, 'habilidades'>, cx: ContextoLanzamiento): PasivasCuracion {
+  const r: PasivasCuracion = { maximizar: false, suma: 0, curaLanzador: 0, notas: [] };
+  for (const { rasgo, d } of disparadoresDe(p, 'curacion-conjuro')) {
+    if (!encaja(d, cx)) continue;
+    const n = cantidadDe(d.cantidad, cx.nivelEspacio, cx.mod);
+    if (d.efecto === 'maximizar') { r.maximizar = true; r.notas.push(`${rasgo.nombre}: los dados de curación dan su máximo`); }
+    else if (d.efecto === 'sumar' && n > 0) { r.suma += n; r.notas.push(`${rasgo.nombre}: +${n} a la curación`); }
+    else if (d.efecto === 'curar-lanzador' && n > 0) { r.curaLanzador += n; r.notas.push(`${rasgo.nombre}: recuperas ${n} PV`); }
+  }
+  return r;
+}
+
+/**
+ * Las pasivas de daño: cada una suma a la primera tirada de daño que encaje (por tipo de daño), una sola vez por
+ * conjuro, como dicen las reglas («to one damage roll»). Devuelve las tiradas ya cambiadas y las notas.
+ */
+export function pasivasDano(p: Pick<Personaje, 'habilidades'>, cx: ContextoLanzamiento, tiradas: TiradaHab[]): { tiradas: TiradaHab[]; notas: string[] } {
+  let r = tiradas;
+  const notas: string[] = [];
+  for (const { rasgo, d } of disparadoresDe(p, 'dano-conjuro')) {
+    if (d.efecto !== 'sumar') continue;
+    const i = r.findIndex((t) => t.tipo === 'dano' && encaja(d, cx, t.etiqueta));
+    if (i < 0) continue;
+    const n = Math.max(0, cantidadDe(d.cantidad, cx.nivelEspacio, cx.mod));
+    if (!n) continue;
+    r = r.map((t, j) => (j === i ? { ...t, formula: `${t.formula}+${n}` } : t));
+    notas.push(`${rasgo.nombre}: +${n} al daño${r[i].etiqueta ? ` ${r[i].etiqueta}` : ''}`);
+  }
+  return { tiradas: r, notas };
+}
+
+const ABREV: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
+
+function textoCantidad(c: CantidadRasgo | undefined): string {
+  const partes = [c?.fijo ? String(c.fijo) : '', c?.porNivelEspacio ? (c.porNivelEspacio === 1 ? 'nivel del espacio' : `${c.porNivelEspacio} × nivel del espacio`) : '', c?.mod ? `tu mod. de ${ABREV[c.mod]}` : ''];
+  return partes.filter(Boolean).join(' + ');
+}
+
+/** Lo que hace sola una mecánica, en una línea para el jugador: «Ataque: Garras 1d6 cortante (FUE)». */
+export function describirMecanica(m: MecanicaRasgo): string {
+  if (m.tipo === 'arma') {
+    const cars = (m.cars?.length ? m.cars : ['fue' as Caracteristica]).map((c) => ABREV[c]).join(' o ');
+    return `Ataque en tu hoja: ${m.nombre}, ${m.dado} ${m.dano} + ${cars}${m.alcance && m.alcance > 5 ? `, alcance ${m.alcance} pies` : ''}${m.rango ? `, ${m.rango}` : ''}`;
+  }
+  const si = m.si ?? {};
+  const cuando = m.evento === 'curacion-conjuro' ? 'Al curar con un conjuro' : 'Al dañar con un conjuro';
+  const filtro = [
+    si.soloTrucos ? 'truco' : si.nivelMin ? `de nivel ${si.nivelMin} o más` : '',
+    si.escuela ? `de ${si.escuela.toLowerCase()}` : '',
+    si.tiposDano?.length ? `de ${si.tiposDano.join(' o ')}` : '',
+    si.otroObjetivo ? 'a otra criatura' : '',
+  ].filter(Boolean).join(', ');
+  const que = m.efecto === 'maximizar' ? 'los dados dan su máximo' : m.efecto === 'curar-lanzador' ? `tú recuperas ${textoCantidad(m.cantidad)} PV` : `+${textoCantidad(m.cantidad)}`;
+  return `${cuando}${filtro ? ` (${filtro})` : ''}: ${que}. Automático`;
+}

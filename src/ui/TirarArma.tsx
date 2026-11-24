@@ -8,6 +8,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
 import { crearTirada, criticoDe, estiloDe, type Modo } from '../domain/dados';
 import { ID_DESARMADO } from '../domain/desarmado';
+import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
 import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
@@ -33,6 +34,11 @@ export const refDe = (p: Personaje, a: AtaqueArma): RefAtaque => ({ personajeId:
 export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueArma } | null {
   const p = e.personajes.find((x) => x.id === r.personajeId);
   if (p && r.objetoId === ID_DESARMADO) return { p, a: hoja(e, p).desarmado };
+  // Las armas de los rasgos (garras, Cuchilla psíquica) no son objetos: se buscan en la hoja por su id
+  if (p && r.objetoId.startsWith(PREFIJO_NATURAL)) {
+    const a = hoja(e, p).naturales.find((x) => x.objeto.id === r.objetoId);
+    return a ? { p, a } : null;
+  }
   const o = e.objetos.find((x) => x.id === r.objetoId);
   if (!p || !o) return null;
   const a = hoja(e, p).ataques.find((x) => x.objeto.id === o.id && x.ranura === r.ranura && x.indice === r.indice) ?? ataqueDeObjeto(e, p, o);
@@ -69,7 +75,7 @@ export function useTirarArma() {
       criticos.delete(k);
       ultimoAtaque.delete(k);
       // El dibujo del arma sale en el mensaje (el golpe desarmado no tiene)
-      void tirarYAnotar(tirada(p, prep), { ...(respondeA ? { respondeA } : {}), ...(a.objeto.id !== ID_DESARMADO ? { objetoId: a.objeto.id } : {}) });
+      void tirarYAnotar(tirada(p, prep), { ...(respondeA ? { respondeA } : {}), ...(a.objeto.id !== ID_DESARMADO && !a.objeto.id.startsWith(PREFIJO_NATURAL) ? { objetoId: a.objeto.id } : {}) });
       return true;
     },
   };

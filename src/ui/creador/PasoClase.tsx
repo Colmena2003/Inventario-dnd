@@ -222,7 +222,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                       <ul className="cw-gana-lista">
                         {rasgos.map((r) => (
                           <li key={r.nombre + r.nivel}>
-                            <details><summary>{r.nombre}{r.deSubclase ? <i> subclase</i> : null}</summary><Rasgo texto={r.descripcion} conjuros={cat.conjuros} /></details>
+                            <details><summary>{r.nombre}{r.deSubclase || p.g.rasgosSubclase.includes(r) ? <i> subclase</i> : null}{r.mecanicas?.length ? <b className="cw-auto" title="La app lo aplica sola en la ficha">automático</b> : null}</summary><Rasgo texto={r.descripcion} conjuros={cat.conjuros} mecanicas={r.mecanicas} /></details>
                           </li>
                         ))}
                         {gc && (

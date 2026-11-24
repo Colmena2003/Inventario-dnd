@@ -17,6 +17,7 @@ import { sumar, valor } from './efectos';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
+import { pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { nivelTotal, primerNombre } from './reglas';
@@ -178,6 +179,8 @@ export interface VistaLanzamiento {
   efecto?: string;
   /** Conjuro en el que dejará de concentrarse. */
   termina?: string;
+  /** Pasivas de quien lo lanza que cambian la tirada: «Disciple of Life: +4 a la curación». */
+  pasivas?: string[];
 }
 
 export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelEspacio: number, elegido?: string): VistaLanzamiento {
@@ -186,8 +189,13 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelE
   const bonos = bonosDeHoja(hoja(e, p), h);
   const lineas: string[] = [];
   const n = ataquesDe(c, nivelEspacio, nivelPj);
-  for (const t of tiradasDe(h)) {
-    const l = tiradaLanzada(h, t, nivelEspacio, nivelPj, elegido);
+  // Las mismas pasivas que al lanzarlo (sin objetivos aún: Sanador bendito se ve en la tarjeta)
+  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c?.nivel ?? 0, nivelEspacio: c?.nivel ? nivelEspacio : 0, escuela: c?.escuela, objetivos: [], mod: hoja(e, p).mod };
+  const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivelEspacio, nivelPj, elegido)));
+  const cura = tiradasDe(h).some((t) => t.tipo === 'curacion') || c?.curaFija ? pasivasCuracion(p, cx).notas : [];
+  const pasivas = [...conPasivas.notas, ...cura];
+  for (const l of conPasivas.tiradas) {
+    const t = l;
     if (t.tipo === 'ataque') {
       const b = t.bonoConjuros ? bonos.ataque ?? 0 : 0;
       lineas.push(`${n > 1 ? `${n} ataques` : 'Ataque'} ${b >= 0 ? '+' : '−'}${Math.abs(b)}`);
@@ -207,7 +215,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelE
   const termina = c?.concentracion ? concentracionDe(e, p.id) : null;
   return {
     tipo: tipoDe(h), objetivos: objetivosDe(h), maximo: objetivosPermitidos(h, nivelEspacio), lineas,
-    ...(ef?.modificadores.length ? { efecto: resumenEfecto(ef) } : {}), ...(termina ? { termina } : {}),
+    ...(ef?.modificadores.length ? { efecto: resumenEfecto(ef) } : {}), ...(termina ? { termina } : {}), ...(pasivas.length ? { pasivas } : {}),
   };
 }
 
@@ -308,7 +316,12 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   const anotarCambio = (id: string, t: string) => { if (!cambios.has(id)) cambios.set(id, []); cambios.get(id)!.push(t); };
 
   // Los dados, una sola vez. El daño no se tira aquí: lleva su botón en el registro, tras el ataque o la salvación
-  const tiradas = tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido));
+  // Las pasivas de quien lo lanza (Discípulo de la vida, Lanzamiento potente…) cambian sus tiradas: mecanicasRasgo.ts
+  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c.nivel, nivelEspacio: nivel, escuela: c.escuela, objetivos: elegidos, mod: hj.mod };
+  const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido)));
+  const tiradas = conPasivas.tiradas;
+  const pasivas = [...conPasivas.notas];
+  const curaPasiva = tiradas.some((t) => t.tipo === 'curacion') || c.curaFija ? pasivasCuracion(p, cx) : null;
   const conAtaque = tiradas.some((t) => t.tipo === 'ataque');
   const salv = h.salvacion;
   let cura = 0;
@@ -317,7 +330,9 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     if (t.tipo === 'ataque' || t.tipo === 'dano') continue;
     const prep = prepararTiradaHab(h, t, bonos);
     if (!prep) { pendientes.push(`Tira ${t.formula} a mano: no cabe en la mesa`); continue; }
-    const tirada = crearTirada({ ...quien, ...prep }, generar);
+    // Curación suprema: los dados de curación salen con su máximo
+    const maximo = t.tipo === 'curacion' && !!curaPasiva?.maximizar;
+    const tirada = crearTirada({ ...quien, ...prep }, maximo ? (caras: number) => caras : generar);
     plan.dados.push(tirada);
     tiradasTarjeta.push({ tipo: t.tipo, ...(t.etiqueta ? { etiqueta: t.etiqueta } : {}), tirada });
     if (t.tipo === 'curacion') cura += total(tirada);
@@ -334,6 +349,10 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
 
   // Curación: dados y curación fija, a cada objetivo
   if (c.curaFija) cura += conEscala(c.curaFija.base, c.curaFija.escala, nivel, c.nivel);
+  if (cura > 0 && curaPasiva) {
+    cura += curaPasiva.suma;
+    pasivas.push(...curaPasiva.notas.filter((x) => !x.includes('recuperas')));
+  }
   if (cura > 0 && !fueraDeParty) {
     for (const id of elegidos) {
       const q = dePj(id);
@@ -342,6 +361,13 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       plan.curas.push({ personajeId: id, n: cura, ...(c.curaFija?.soloCaidos ? { soloCaidos: true } : {}) });
       const max = hoja(e, q).pvMax.total;
       anotarCambio(id, `PV ${q.pvActual} → ${Math.max(q.pvActual, Math.min(max, q.pvActual + cura))}`);
+    }
+    // Sanador bendito: quien lo lanza también se cura si ha curado a otro
+    const propia = curaPasiva?.curaLanzador ?? 0;
+    if (propia > 0 && plan.curas.some((x) => x.personajeId !== p.id) && !estaMuerto(p)) {
+      plan.curas.push({ personajeId: p.id, n: propia });
+      pasivas.push(...curaPasiva!.notas.filter((x) => x.includes('recuperas')));
+      anotarCambio(p.id, `Recupera ${propia} PV`);
     }
   }
 
@@ -478,6 +504,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       ...(dosPasos ? {} : pasoSalvacion),
       ...(vistaEfecto ? { efecto: resumenEfecto(vistaEfecto) } : {}),
       ...(pendientes.length ? { pendiente: pendientes.join(' · ') } : {}),
+      ...(pasivas.length ? { pasivas } : {}),
       ...(termina ? { terminaConcentracion: termina } : {}),
       ...(efectosTarjeta ? { efectosAtaque: efectosTarjeta } : {}),
     };

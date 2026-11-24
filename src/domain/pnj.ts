@@ -5,6 +5,7 @@
 import { CARACTERISTICAS, HABILIDADES } from './catalogo';
 import { crearPersonajeGuiado, type Borrador } from './creador';
 import { hoja } from './hoja';
+import { PREFIJO_NATURAL } from './mecanicasRasgo';
 import { validarPersonaje } from './personajes';
 import type { Catalogo } from './progresion';
 import { conSigno } from './reglas';
@@ -63,9 +64,9 @@ const lista = (xs: string[]) => (xs.length ? xs.join(', ') : undefined);
 export function criaturaDePersonaje(estado: Estado, p: Personaje, equipo: Objeto[]): Omit<Criatura, 'id' | 'creada' | 'actualizada'> {
   const h = hoja({ ...estado, personajes: [p], objetos: equipo }, p);
   const conId = (i: number) => `h-${p.id}-${i}`;
-  const ataques: HabilidadCriatura[] = [...h.ataques, h.desarmado].map((a, i) => ({
+  const ataques: HabilidadCriatura[] = [...h.ataques, h.desarmado, ...h.naturales].map((a, i) => ({
     id: conId(i), tipo: 'accion', nombre: a.objeto.nombre,
-    detalle: `${conSigno(a.bono.total)} al ataque, ${a.dano}${a.tipo ? ` ${a.tipo}` : ''}`,
+    detalle: `${conSigno(a.bono.total)} al ataque, ${a.dano}${a.tipo ? ` ${a.tipo}` : ''}${a.objeto.id.startsWith(PREFIJO_NATURAL) && a.notas.length > 1 ? ` (${a.notas.slice(0, -1).join(', ')})` : ''}`,
   }));
   const rasgos = (p.habilidades ?? []).filter((r) => !r.conjuro);
   const conjuros = (p.habilidades ?? []).filter((r) => r.conjuro);

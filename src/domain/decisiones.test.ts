@@ -106,9 +106,9 @@ describe('Guerrero Totémico [2014]', () => {
     expect(nombres).toContain('Espíritu totémico: Bear');
     expect(nombres.filter((x) => /Eagle|Wolf|Elk|Tiger/.test(x))).toEqual([]);
     const oso = p3.habilidades!.find((h) => h.nombre === 'Espíritu totémico: Bear')!;
-    expect(oso.origen).toBe('subclase:barbarian-totem-warrior:path-of-the-totem-warrior');
+    expect(oso.origen).toBe('subclase:barbarian-totem-warrior:totem-spirit');
     // El rasgo general ya no trae el menú entero de espíritus
-    const general = p3.habilidades!.find((h) => h.compendioId === 'subclase:barbarian-totem-warrior:path-of-the-totem-warrior')!;
+    const general = p3.habilidades!.find((h) => h.compendioId === 'subclase:barbarian-totem-warrior:totem-spirit')!;
     expect(general.descripcion).not.toMatch(/The spirit of the eagle/);
   });
 

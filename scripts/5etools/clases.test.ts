@@ -38,6 +38,7 @@ describe('clases de 5etools', () => {
     expect(c.columnas).toEqual(['Furias']);
     expect(c.tabla?.[3]).toEqual({ nivel: 4, competencia: 2, rasgos: ['Ability Score Improvement'], valores: ['2'] });
     expect(c.rasgos?.find((r) => r.mejora)?.nivel).toBe(4);
-    expect(c.subclases?.[0].rasgos[0].descripcion).toBe('Frenzy. You frenzy.');
+    // Los rasgos de dentro (refSubclassFeature) van aparte, cada uno con su nivel; el de entrada, vacío, se va
+    expect(c.subclases?.[0].rasgos).toEqual([{ nombre: 'Frenzy', nivel: 3, descripcion: 'You frenzy.' }]);
   });
 });

@@ -22,6 +22,7 @@ const TITULO: Record<TipoHueco, string> = {
   'rasgo-con-eleccion': 'Rasgos de clase o subclase que piden elegir sin menú',
   'solo-texto': 'Razas, dotes y opciones que la app no aplica',
   'siempre-preparado': 'Rasgos con conjuros siempre preparados que no llegan a la ficha',
+  'sin-mecanica': 'Rasgos de subclase con un arma o una pasiva que la app aún no aplica',
 };
 
 const nuevos = huecos.filter((h) => !conocidos.has(h.clave));

@@ -8,7 +8,7 @@ import { conjurosAlDia, faltaConjuros, rasgosDeConjuros } from './conjurosOtorga
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
-import { eleccionesTexto, expertoDe, motivoExperto, origenDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, textoSinOpciones } from './decisiones';
+import { eleccionesTexto, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, textoSinOpciones } from './decisiones';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
 import { modificador, nivelTotal } from './reglas';
@@ -312,7 +312,7 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   p = conSubclase(p, i, g.subclase, ids);
   // Lo que continúa una elección anterior (el alma de la tormenta sigue a su entorno) se añade solo
   for (const regla of reglasDe(g.subclase).filter((r) => r.sigue && r.nivel <= nivel)) {
-    if ((p.habilidades ?? []).some((h) => h.compendioId?.startsWith(`${origenDeRegla(g.subclase!, regla)}:`))) continue;
+    if ((p.habilidades ?? []).some((h) => origenesDeRegla(g.subclase!, regla).some((o) => h.compendioId?.startsWith(`${o}:`)))) continue;
     const sigue = rasgoQueSigue(p, g.subclase, regla, ids());
     if (sigue) p = { ...p, habilidades: [...(p.habilidades ?? []), sigue] };
   }

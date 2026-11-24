@@ -12,7 +12,8 @@ import { edicionDe } from '../../domain/ediciones';
 import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, pactoQueFalta, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
 import { validarHabilidad } from '../../domain/habilidades';
 import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
-import type { Caracteristica, Habilidad, Personaje } from '../../domain/tipos';
+import { describirMecanica } from '../../domain/mecanicasRasgo';
+import type { Caracteristica, Habilidad, MecanicaRasgo, Personaje } from '../../domain/tipos';
 import { nivelTotal } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
 import { ValorPo } from '../Dinero';
@@ -309,7 +310,7 @@ export function partirRasgos(texto: string): { titulo?: string; texto: string }[
  * Un rasgo con su nombre, el nivel al que se gana y su texto. Con `conjuros` (el catálogo), las tablas de conjuros
  * de la subclase («Fiend Expanded Spells», «Life Domain Spells») se pintan con sus iconos en lugar de en texto.
  */
-export function Rasgo({ titulo, nivel, texto, conjuros }: { titulo?: string; nivel?: number; texto: string; conjuros?: EntradaConjuro[] }) {
+export function Rasgo({ titulo, nivel, texto, conjuros, mecanicas }: { titulo?: string; nivel?: number; texto: string; conjuros?: EntradaConjuro[]; mecanicas?: MecanicaRasgo[] }) {
   const lineas = texto.split('\n');
   const tablas = conjuros ? tablasDeConjuros(texto) : [];
   const piezas: ReactNode[] = [];
@@ -324,6 +325,7 @@ export function Rasgo({ titulo, nivel, texto, conjuros }: { titulo?: string; niv
   return (
     <div className="cw-rasgo">
       {titulo && <h6>{titulo}{nivel !== undefined && <small>nivel {nivel}</small>}</h6>}
+      {mecanicas?.length ? <ul className="cw-mecanicas">{mecanicas.map((m, k) => <li key={k}>{describirMecanica(m)}</li>)}</ul> : null}
       {piezas}
     </div>
   );
@@ -547,7 +549,7 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
                 <article className="cw-ficha">
                   <h4>{s.nombre}</h4>
                   <p className="cw-ficha-sub">{s.libro}</p>
-                  {s.rasgos.filter((r) => r.nivel <= g.nivel).map((r) => <Rasgo key={r.nombre + r.nivel} titulo={r.nombre} nivel={r.nivel} texto={r.descripcion} conjuros={cat.conjuros} />)}
+                  {s.rasgos.filter((r) => r.nivel <= g.nivel).map((r) => <Rasgo key={r.nombre + r.nivel} titulo={r.nombre} nivel={r.nivel} texto={r.descripcion} conjuros={cat.conjuros} mecanicas={r.mecanicas} />)}
                   {s.rasgos.some((r) => r.nivel > g.nivel) && <p className="cw-ficha-sub">Más adelante: {s.rasgos.filter((r) => r.nivel > g.nivel).map((r) => `${r.nombre} (${r.nivel})`).join(', ')}.</p>}
                 </article>
               ) : null;
