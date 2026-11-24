@@ -6,6 +6,7 @@ import objetos from '../data/compendio/objetos.json';
 import opciones from '../data/compendio/opciones.json';
 import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
+import { enemigoDelCreador, fichaRapidaVacia, validarRapida } from './enemigos';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
 import { baseDeMetodo, borradorVacio, catalogoDeBorrador, conEdicion, construirPersonaje, crearPersonajeGuiado, pendientes, puntosGastados, recorrido, type Borrador } from './creador';
@@ -125,6 +126,32 @@ const guerrero14: Borrador = {
   inicial: eleccionAuto(c14, 'clase:fighter', 'trasfondo:soldier'),
   equipo: [{ compendioId: c14.objetos.find((o) => o.nombre === 'Longsword')!.id, cantidad: 1 }], po: 100,
 };
+
+describe('fichas privadas de enemigos', () => {
+  it('conserva las elecciones, los rasgos, el retrato y el equipo del creador sin añadir nada al grupo', () => {
+    const antes = JSON.stringify(e0);
+    const b = { ...guerrero14, imagenUrl: 'data:image/webp;base64,AQ==' };
+    const f = enemigoDelCreador(e0, b, c14, 'enemigo');
+    const copia: typeof f = JSON.parse(JSON.stringify(f));
+    expect(copia.personaje).toMatchObject({ nombre: b.nombre, imagenUrl: b.imagenUrl, edicion: '2014' });
+    expect(copia.personaje.habilidades?.length).toBeGreaterThan(0);
+    expect(copia.equipo.some(o => o.equipadoEn)).toBe(true);
+    expect(copia.equipo.every(o => o.propietario.tipo === 'personaje' && o.propietario.id === 'enemigo')).toBe(true);
+    expect({ ...copia.borrador, imagenUrl: copia.personaje.imagenUrl }).toEqual(b);
+    expect(JSON.stringify(e0)).toBe(antes);
+  });
+
+  it('conserva los bonos negativos y varios ataques en la ficha rápida', () => {
+    const f = { ...fichaRapidaVacia(), nombre: 'Guardián', tipo: 'Constructo', salvaciones: { des: -2 },
+      habilidades: { sigilo: 4 }, rasgos: 'Visión en la oscuridad', ataques: [
+        { id: 'a', nombre: 'Garra', alcance: '5 pies', bono: 3, dano: '2d6+2' },
+        { id: 'b', nombre: 'Piedra', alcance: '30/120 pies', bono: -1, dano: '2' },
+      ] };
+    expect(validarRapida(f)).toBeNull();
+    expect(JSON.parse(JSON.stringify(f))).toEqual(f);
+    expect(validarRapida({ ...f, ataques: [{ ...f.ataques[0], dano: 'dos dados' }] })).toBeTruthy();
+  });
+});
 
 describe('creador guiado', () => {
   it('guerrero humano 2014: sin pendientes, con su equipo, salvaciones y PV llenos', () => {
