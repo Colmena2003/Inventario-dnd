@@ -79,7 +79,18 @@ const CLASES = ['Artífice', 'Bárbaro', 'Bardo', 'Brujo', 'Clérigo', 'Druida',
 const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
 const alternar = <T,>(lista: T[] | undefined, x: T) => (lista?.includes(x) ? lista.filter((y) => y !== x) : [...(lista ?? []), x]);
 
-function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; propio?: boolean; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
+/**
+ * Guardar la ficha en otro sitio (un PNJ del Máster) en vez de en la party: sin «Quitar personaje» y con sus textos.
+ * `guardar` devuelve el motivo si no se puede, como guardarPersonaje.
+ */
+export interface DestinoEditorPj {
+  titulo: string;
+  accion: string;
+  guardar: (p: Personaje) => Promise<string | null>;
+}
+
+/** El editor a mano de una ficha. Con `destino`, para fuera de la party (ui/Pnj.tsx); si no, lo abre EditorPersonajeProvider. */
+export function Editor({ inicial, propio, destino, onCerrar, onAviso }: { inicial?: Personaje; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
   const { estado, guardarPersonaje, eliminarPersonaje, publicarImagen } = useCofre();
   const editando = !!inicial;
   const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : personajeVacio(estado)));
@@ -93,6 +104,12 @@ function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; p
     if (guardando) return;
     setGuardando(true);
     try {
+      if (destino) {
+        const motivo = await destino.guardar(p);
+        if (motivo) { setError(motivo); return; }
+        onCerrar(true);
+        return;
+      }
       // Una imagen nueva se sube ahora, una sola vez: si se cancelaba antes, no quedaba nada en el almacenamiento
       const imagenUrl = p.imagenUrl ? await publicarImagen(p.imagenUrl) : undefined;
       // Solo se guardan los campos que se han tocado en el editor (comparados con la ficha al abrirlo): los PV que
@@ -101,6 +118,8 @@ function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; p
       if (motivo) { setError(motivo); return; }
       onAviso(editando ? `${p.nombre.trim()}: ficha guardada` : `${p.nombre.trim()} se une a la party`);
       onCerrar(!editando);
+    } catch (err) {
+      setError(err && typeof err === 'object' && 'message' in err ? String(err.message) : 'No se pudo guardar la ficha');
     } finally { setGuardando(false); }
   };
 
@@ -110,7 +129,7 @@ function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; p
       <section role="dialog" aria-modal="true" aria-labelledby="pj-t" className="panel editor editor-pj cw-mano">
         <Esquinas />
         <header className="ed-cab">
-          <h2 id="pj-t">{editando ? 'Editar personaje' : 'Nuevo personaje'}</h2>
+          <h2 id="pj-t">{destino ? destino.titulo : editando ? 'Editar personaje' : 'Nuevo personaje'}</h2>
           <span className="ed-paso">{p.nombre || 'Sin nombre'} · nivel {nivelTotal(p)}{p.edicion ? ` · reglas ${p.edicion}${p.edicionConjuros && p.edicionConjuros !== p.edicion ? ` · conjuros ${p.edicionConjuros}` : ''}` : ''}</span>
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
@@ -135,7 +154,7 @@ function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; p
         </div>
 
         <footer className="ed-pie">
-          {editando && (borrar ? (
+          {editando && !destino && (borrar ? (
             <span className="ed-borrar">
               ¿Quitar a {p.nombre} de la party? Su equipo pasa al alijo y sus monedas al tesoro.
               <button type="button" className="btn peligro" onClick={() => { eliminarPersonaje(p.id); onAviso(`${p.nombre} deja la party`); onCerrar(); }}>Sí, quitar</button>
@@ -147,7 +166,7 @@ function Editor({ inicial, propio, onCerrar, onAviso }: { inicial?: Personaje; p
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" disabled={guardando} onClick={() => void guardar()}>{editando ? 'Guardar ficha' : 'Crear personaje'}</button>
+          <button type="button" className="btn pri" disabled={guardando} onClick={() => void guardar()}>{destino ? destino.accion : editando ? 'Guardar ficha' : 'Crear personaje'}</button>
         </footer>
       </section>
     </>

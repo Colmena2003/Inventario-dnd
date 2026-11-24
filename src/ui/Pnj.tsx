@@ -1,11 +1,11 @@
-// PNJ del Máster (domain/pnj.ts): personajes no jugadores hechos con el creador de personajes, con la ficha entera y
+// PNJ del Máster (domain/pnj.ts): personajes no jugadores hechos con el creador de personajes o a mano, con la ficha y
 // sin entrar en la party. Una herramienta del Máster en la Mesa (ui/mesa/Mesa.tsx). Las cartas y la ficha usan los
 // estilos del bestiario, y los números salen de `criaturaDePersonaje`: lo mismo que se lleva al bestiario si el PNJ
 // acaba siendo un enemigo.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { TIPOS_HABILIDAD } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
-import { criaturaDePersonaje, lineaClases, pnjDelCreador } from '../domain/pnj';
+import { criaturaDePersonaje, lineaClases, pnjAMano, pnjDelCreador } from '../domain/pnj';
 import { conSigno, modificador } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
 import { borrarPnj, guardarPnj, leerPnj, listarPnj, type FilaPnj, type NombrePnj } from '../store/pnj';
@@ -13,6 +13,7 @@ import type { CampanaActiva } from '../store/sesion';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import type { DestinoCreador } from './creador/Creador';
+import type { DestinoEditorPj } from './EditorPersonaje';
 import { useEscape } from './Dialogos';
 import { CosteConIcono } from './IconoAccion';
 import { UI } from './iconos';
@@ -20,6 +21,7 @@ import { Esquinas, Icono } from './piezas';
 import '../styles/pnj.css';
 
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
+const EditorFicha = lazy(() => import('./EditorPersonaje').then((m) => ({ default: m.Editor })));
 
 export const mensajePnj = (err: unknown) => {
   if (err && typeof err === 'object' && 'code' in err) {
@@ -47,6 +49,7 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
   const [intento, setIntento] = useState(0);
   const [ver, setVer] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
+  const [aMano, setAMano] = useState(false);
   const recargar = () => setIntento((n) => n + 1);
   useEffect(() => {
     let vivo = true;
@@ -68,6 +71,19 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
       setVer(id);
     },
   };
+  const nuevoAMano: DestinoEditorPj = {
+    titulo: 'Nuevo PNJ', accion: 'Guardar PNJ',
+    guardar: async (p) => {
+      const id = crypto.randomUUID();
+      const r = pnjAMano(estado, p, id);
+      if ('motivo' in r) return r.motivo;
+      await guardarPnj(campana, id, r.ficha);
+      avisar(`${r.ficha.nombre} está entre tus PNJ`);
+      recargar();
+      setVer(id);
+      return null;
+    },
+  };
 
   return (
     <main className="bestiario pnj">
@@ -81,7 +97,12 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
           </div>
         </div>
         <div className="bib-filtros">
-          <button type="button" className="btn pri cr-nueva" onClick={() => setCreando(true)}><Icono d={UI.mas} />Crear con el asistente</button>
+          <button type="button" className="btn sec cr-nueva" title="Raza, clase, conjuros y equipo paso a paso, como un personaje de la party" onClick={() => setCreando(true)}>
+            <Icono d={UI.persona} />Con el asistente
+          </button>
+          <button type="button" className="btn pri cr-nueva" title="La ficha a mano, sin compendio: para el PNJ que no sigue las reglas de clase" onClick={() => setAMano(true)}>
+            <Icono d={UI.mas} />Nuevo PNJ
+          </button>
         </div>
       </header>
 
@@ -92,7 +113,7 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
       ) : vistos.length === 0 ? (
         <div className="bib-vacia">
           <h2>{lista.length ? 'Ninguno coincide' : 'Aún no hay PNJ'}</h2>
-          <p>{lista.length ? 'Busca otro nombre, raza o clase.' : 'La tabernera, el capitán de la guardia, el mago rival: créalos con el asistente, como un personaje, y tendrás su ficha a mano sin que entren en la party.'}</p>
+          <p>{lista.length ? 'Busca otro nombre, raza o clase.' : 'La tabernera, el capitán de la guardia, el mago rival: créalos con el asistente, como un personaje, o rellena su ficha a mano. Tendrás su ficha calculada sin que entren en la party.'}</p>
         </div>
       ) : (
         <ul className="cr-rejilla" aria-label="PNJ">
@@ -113,7 +134,12 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
           <Creador destino={nuevo} onCerrar={() => setCreando(false)} onAviso={avisar} />
         </Suspense></Capa>
       )}
-      {ver && !creando && <FichaPnjVentana key={ver} campana={campana} id={ver} onCerrar={() => setVer(null)} onCambio={recargar} />}
+      {aMano && (
+        <Capa><Suspense fallback={null}>
+          <EditorFicha destino={nuevoAMano} onCerrar={() => setAMano(false)} onAviso={avisar} />
+        </Suspense></Capa>
+      )}
+      {ver && !creando && !aMano &&<FichaPnjVentana key={ver} campana={campana} id={ver} onCerrar={() => setVer(null)} onCambio={recargar} />}
     </main>
   );
 }
@@ -134,7 +160,21 @@ function FichaPnjVentana({ campana, id, onCerrar, onCambio }: { campana: Campana
     return () => { vivo = false; };
   }, [campana, id, revision]);
 
-  if (editando && fila) {
+  if (editando && fila?.ficha.via === 'mano') {
+    const destino: DestinoEditorPj = {
+      titulo: `Editar ${fila.ficha.nombre}`, accion: 'Guardar cambios',
+      guardar: async (pj) => {
+        const r = pnjAMano(estado, pj, id);
+        if ('motivo' in r) return r.motivo;
+        await guardarPnj(campana, id, r.ficha, fila.version);
+        avisar(`${r.ficha.nombre}: cambios guardados`);
+        setEditando(false); setRevision((n) => n + 1); onCambio();
+        return null;
+      },
+    };
+    return <Capa><Suspense fallback={null}><EditorFicha inicial={fila.ficha.personaje} destino={destino} onCerrar={() => setEditando(false)} onAviso={avisar} /></Suspense></Capa>;
+  }
+  if (editando && fila?.ficha.via === 'creador') {
     const destino: DestinoCreador = {
       titulo: `Editar ${fila.ficha.nombre}`, accion: 'Guardar cambios',
       inicial: { ...fila.ficha.borrador, imagenUrl: fila.ficha.personaje.imagenUrl },
@@ -187,7 +227,7 @@ function FichaPnjVentana({ campana, id, onCerrar, onCambio }: { campana: Campana
               </div>
               {p.descripcion && <p className="pnj-descripcion">{p.descripcion}</p>}
               <div className="pnj-acciones">
-                <button type="button" className="btn pri" disabled={ocupado} onClick={() => setEditando(true)}><Icono d={UI.lapiz} size={16} /> Editar con el asistente</button>
+                <button type="button" className="btn pri" disabled={ocupado} onClick={() => setEditando(true)}><Icono d={UI.lapiz} size={16} /> {fila.ficha.via === 'creador' ? 'Editar con el asistente' : 'Editar ficha'}</button>
                 <button type="button" className="btn sec" disabled={ocupado} onClick={() => void alBestiario()} title="Hace una copia como criatura del bestiario del Máster, para cuando el PNJ acaba siendo un enemigo">
                   <Icono d={UI.calavera} size={16} /> Llevar al bestiario
                 </button>

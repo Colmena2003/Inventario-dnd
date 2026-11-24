@@ -6,7 +6,8 @@ import objetos from '../data/compendio/objetos.json';
 import opciones from '../data/compendio/opciones.json';
 import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
-import { criaturaDePersonaje, pnjDelCreador } from './pnj';
+import { criaturaDePersonaje, pnjAMano, pnjDelCreador } from './pnj';
+import { personajeVacio } from './personajes';
 import { crearCriatura } from './bestiario';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
@@ -157,6 +158,16 @@ describe('PNJ del creador', () => {
     expect(c.habilidades.some((h) => h.tipo === 'rasgo' && h.nombre === 'Defense')).toBe(true);
     expect(c.botin.map((x) => x.nombre).sort()).toEqual(['Battleaxe', 'Chain Mail', 'Light Crossbow', 'Shield']);
     expect(crearCriatura(e0, c, 'DM').ok).toBe(true);
+  });
+
+  it('a mano: con las reglas de una ficha, aunque se llame como uno de la party, y también pasa al bestiario', () => {
+    const p = { ...personajeVacio(e0), nombre: `  ${e0.personajes[0].nombre} `, raza: 'Semiorco', fue: 18 };
+    const r = pnjAMano(e0, p, 'pnj-mano');
+    expect('ficha' in r && r.ficha).toMatchObject({ via: 'mano', nombre: e0.personajes[0].nombre, equipo: [], personaje: { id: 'pnj-mano' } });
+    expect(pnjAMano(e0, { ...p, nombre: ' ' }, 'x')).toEqual({ motivo: 'Ponle un nombre' });
+    expect(pnjAMano(e0, { ...p, fue: 40 }, 'x')).toEqual({ motivo: 'Las características van de 1 a 30' });
+    const c = criaturaDePersonaje(e0, (r as { ficha: { personaje: Personaje } }).ficha.personaje, []);
+    expect(c).toMatchObject({ tipo: 'Humanoide (Semiorco)', caracteristicas: { fue: 18 }, botin: [] });
   });
 });
 

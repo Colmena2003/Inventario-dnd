@@ -1,4 +1,4 @@
--- Ejecutar en una base de pruebas tras 13-pnj.sql. Todas las filas de prueba se revierten (rollback al final).
+-- Ejecutar en una base de pruebas tras 13-pnj.sql y 14-pnj-a-mano.sql. Todas las filas de prueba se revierten (rollback al final).
 begin;
 insert into auth.users(id) values ('10000000-0000-4000-a000-000000000001'), ('10000000-0000-4000-a000-000000000002');
 insert into public.parties(id, estado) values ('TEST-PNJ-A','{}'), ('TEST-PNJ-B','{}');
@@ -10,7 +10,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-a000-000000000001',true);
 insert into public.pnj(party_id,id,ficha) values
  ('TEST-PNJ-A','20000000-0000-4000-a000-000000000001','{"via":"creador","nombre":"Tabernera","personaje":{}}'),
- ('TEST-PNJ-A','20000000-0000-4000-a000-000000000002','{"via":"creador","nombre":"Herrero","personaje":{}}');
+ ('TEST-PNJ-A','20000000-0000-4000-a000-000000000002','{"via":"mano","nombre":"Herrero","personaje":{},"equipo":[]}');
 update public.pnj set ficha = ficha || '{"nombre":"Tabernera Marta"}', version = 2
  where party_id = 'TEST-PNJ-A' and id = '20000000-0000-4000-a000-000000000001' and version = 1;
 delete from public.pnj where party_id = 'TEST-PNJ-A' and id = '20000000-0000-4000-a000-000000000002';

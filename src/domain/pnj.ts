@@ -5,18 +5,34 @@
 import { CARACTERISTICAS, HABILIDADES } from './catalogo';
 import { crearPersonajeGuiado, type Borrador } from './creador';
 import { hoja } from './hoja';
+import { validarPersonaje } from './personajes';
 import type { Catalogo } from './progresion';
 import { conSigno } from './reglas';
 import type { Criatura, Estado, HabilidadCriatura, Objeto, Personaje } from './tipos';
 
-export interface FichaPnj {
-  /** Por ahora solo hay PNJ del creador; queda el campo por si llega otra forma de hacerlos. */
+/** Un PNJ: hecho con el creador (`creador`, se vuelve a abrir en él con todo elegido) o a mano (`mano`, en el editor de fichas). */
+export type FichaPnj = {
   via: 'creador';
   nombre: string;
   personaje: Personaje;
   equipo: Objeto[];
   /** Las elecciones del creador, para volver a abrirlo con todo puesto (sin el retrato, que va en el personaje). */
   borrador: Borrador;
+} | {
+  via: 'mano';
+  nombre: string;
+  personaje: Personaje;
+  /** A mano no se elige equipo: queda vacío, pero el campo está para que las dos fichas se lean igual. */
+  equipo: Objeto[];
+};
+
+/** Un PNJ rellenado a mano en el editor de fichas, comprobado con las mismas reglas que un personaje de la party. */
+export function pnjAMano(estado: Estado, p: Personaje, id: string): { ficha: FichaPnj } | { motivo: string } {
+  const personaje: Personaje = { ...p, id, nombre: p.nombre.trim() };
+  // Sin los de la party: un PNJ puede llamarse como uno de ellos (el hermano gemelo, el impostor)
+  const motivo = validarPersonaje({ ...estado, personajes: [] }, personaje);
+  if (motivo) return { motivo };
+  return { ficha: { via: 'mano', nombre: personaje.nombre, personaje, equipo: [] } };
 }
 
 /** El resultado del creador, sin tocar la party: el personaje y su equipo. */
@@ -27,7 +43,7 @@ export function personajeDelCreador(estado: Estado, borrador: Borrador, cat: Cat
   return { personaje, equipo };
 }
 
-export function pnjDelCreador(estado: Estado, borrador: Borrador, cat: Catalogo, id: string): FichaPnj {
+export function pnjDelCreador(estado: Estado, borrador: Borrador, cat: Catalogo, id: string): Extract<FichaPnj, { via: 'creador' }> {
   const { personaje, equipo } = personajeDelCreador(estado, borrador, cat, id);
   // El retrato se guarda una vez, dentro del personaje
   const { imagenUrl: _retrato, ...decisiones } = borrador;
