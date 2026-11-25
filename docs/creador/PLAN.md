@@ -57,6 +57,16 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-11-24 (b) · Más mecánicas de subclase. `ArmaRasgo.dado = 'artes-marciales'` (dado del monje) y `dadoDesde` (por nivel de la
+clase del rasgo: `nivelDeRasgo`, que lo saca del `compendioId`). Brazos astrales en el catálogo; desarmado.ts ya no imita el arma de un
+rasgo que la trae (`sinArma`). Armorer: `REGLAS_TEXTO` «Modelo de armadura» 2014/2024 con `OpcionFija.mecanicas` y `modificadores`;
+`OpcionFija.descripcion` es opcional (si falta, el párrafo del rasgo o el rasgo aparte del mismo nombre y nivel); `esRasgoDeOpcion` evita
+que los modelos de 2024 entren todos a la ficha. Modificadores de rasgo: `RasgoClase.modificadores` (catálogo `MODIFICADORES_RASGOS`),
+copiados por `conSubclase`/`conSubclasesAlDia`; `caBase` admite `sumaCars` y `sinEscudo`; `pvNivel` de un rasgo de subclase cuenta el
+nivel de esa clase (`ModActivo.nivelClase`). Hechos: Danza (CA + golpe con dado de Inspiración), Resiliencia dracónica 2014/2024 (CA y PV),
+Genie's Splendor. Auditoría `sin-mecanica` ahora también mira CA y PV de subclase; quedan 6 (Circle Forms 2024, Circle of Mortality,
+Guided Precision, Reanimator). Sin hacer: Elemental Attunement (tipo de daño elegido al activar).
+
 2026-11-24 · Rasgos de subclase separados y mecánicas de rasgo. Importador (`scripts/5etools/clases.ts`, `rasgosSubDe`): las
 `refSubclassFeature` del primer nivel del texto van como rasgos propios con su nivel (825 → 1293 rasgos de subclase); el de entrada
 sin texto propio se cae. Mecánicas: `MecanicaRasgo = ArmaRasgo | DisparadorRasgo` (tipos.ts) en `RasgoClase.mecanicas` y

@@ -8,10 +8,13 @@ import { estadoInicial } from '../data/semilla';
 import { rasgoDeEntrada, type EntradaClase, type EntradaConjuro } from './compendio';
 import { rasgoDeOpcionTexto, reglasDe } from './decisiones';
 import { hoja } from './hoja';
+import { crearObjeto } from './objetos';
+import { moverObjeto } from './reglas';
+import { gananciaDeNivel } from './progresion';
 import { prepararLanzamiento } from './lanzamiento';
 import { armasDeRasgos, pasivasCuracion } from './mecanicasRasgo';
 import { claseDelCompendio, conSubclase, conSubclasesAlDia, idRasgoSubclase } from './subclases';
-import type { Estado, HabilidadPj, Personaje } from './tipos';
+import type { Estado, HabilidadPj, Objeto, Personaje } from './tipos';
 
 const clases = clasesJson as unknown as EntradaClase[];
 const fichas = hechizos as unknown as EntradaConjuro[];
@@ -157,5 +160,91 @@ describe('pasivas al lanzar conjuros', () => {
     const p = { ...p0, habilidades: [fuego] };
     expect(lanzar(e, p, conjuro('Fireball', '2024'), 3, []).tarjeta!.danoPendiente!.partes[0].formula).toBe('8d6+3');
     expect(lanzar(e, p, conjuro('Ray of Frost', '2024'), 0, []).tarjeta!.pasivas).toBeUndefined();
+  });
+});
+
+describe('Armorer y yo astral', () => {
+  const armorer = (ed: '2014' | '2024') => sub('Artífice', ed, 'Armorer');
+  const conModelo = (ed: '2014' | '2024', nivel: number, modelo: string) => {
+    const s = armorer(ed);
+    const regla = reglasDe(s).find((r) => r.titulo === 'Modelo de armadura')!;
+    const p0 = conSubclase(mesa('Artífice', nivel, { fue: 8, des: 14, int: 18 }).p, 0, s, ids);
+    return { s, p: { ...p0, habilidades: [...p0.habilidades!, rasgoDeOpcionTexto(s, regla, modelo, `op-${modelo}`)!] } };
+  };
+
+  it('el modelo de armadura es un menú en las dos ediciones, con el texto de cada modelo', () => {
+    for (const [ed, modelos] of [['2014', ['Guardian', 'Infiltrator']], ['2024', ['Dreadnaught', 'Guardian', 'Infiltrator']]] as const) {
+      const c = claseDelCompendio(clases, 'Artífice', ed)!;
+      const g = gananciaDeNivel(c, 3, mesa('Artífice', 2).p, armorer(ed).id);
+      const menu = g.elecciones.find((x) => x.eleccion.nombre === 'Modelo de armadura')!;
+      expect(menu.eleccion.opciones!.map((o) => o.nombre)).toEqual(modelos);
+      expect(menu.eleccion.opciones!.every((o) => o.descripcion.length > 50)).toBe(true);
+      // Los modelos de 2024 no entran todos a la ficha como rasgos: solo el elegido
+      expect(g.rasgosSubclase.map((r) => r.nombre)).not.toContain('Dreadnaught');
+    }
+  });
+
+  it('el Infiltrador (2014) da el lanzador con INT, su descarga extra y +5 pies de velocidad', () => {
+    const { p } = conModelo('2014', 3, 'Infiltrator');
+    const h = hoja(conFicha(mesa('Artífice', 3).e, p), p);
+    expect(h.naturales).toHaveLength(1);
+    expect(h.naturales[0]).toMatchObject({ car: 'int', dano: '1d6+4', tipo: 'relámpago', ranura: 'distancia' });
+    expect(h.naturales[0].efectos?.[0]).toMatchObject({ disparo: 'impacto', formula: '1d6' });
+    expect(h.velocidad.caminar.fuentes.some((f) => f.valor === 5)).toBe(true);
+  });
+
+  it('el Demoledor (2024) tiene alcance y sube a 2d6 en el nivel 15', () => {
+    const e = mesa('Artífice', 3).e;
+    const a3 = conModelo('2024', 3, 'Dreadnaught').p;
+    expect(hoja(conFicha(e, a3), a3).naturales[0]).toMatchObject({ dano: '1d10+4', tipo: 'fuerza' });
+    const a15 = conModelo('2024', 15, 'Dreadnaught').p;
+    const demoledor = hoja(conFicha(e, a15), a15).naturales[0];
+    expect(demoledor.dado).toBe('2d6');
+    expect(demoledor.notas).toContain('Alcance 10 pies');
+  });
+
+  it('los brazos astrales usan el dado de Artes marciales y la SAB', () => {
+    const { e, p: p0 } = mesa('Monje', 5, { fue: 10, des: 14, sab: 18 });
+    const p = conSubclase(p0, 0, sub('Monje', '2014', 'Astral Self'), ids);
+    const h = hoja(conFicha(e, p), p);
+    const brazos = h.naturales.find((a) => a.objeto.nombre === 'Brazos astrales')!;
+    expect(brazos).toMatchObject({ car: 'sab', dado: '1d6', dano: '1d6+4', tipo: 'fuerza' });
+    expect(brazos.notas).toContain('Alcance 10 pies');
+    // El golpe desarmado normal no se hace pasar por los brazos
+    expect(h.desarmado.tipo).not.toBe('fuerza');
+  });
+});
+
+describe('CA sin armadura y golpe desarmado de subclase', () => {
+  it('el Bardo de la Danza (2024): CA 10 + DES + CAR sin escudo, y su golpe con el dado de Inspiración', () => {
+    const { e, p: p0 } = mesa('Bardo', 5, { des: 16, car: 18 });
+    const p = conSubclase(p0, 0, sub('Bardo', '2024', 'Dance'), ids);
+    const h = hoja(conFicha(e, p), p);
+    expect(h.ca.total).toBe(10 + 3 + 4);
+    const golpe = h.naturales.find((a) => a.objeto.nombre === 'Golpe de la danza')!;
+    expect(golpe).toMatchObject({ car: 'des', dado: '1d8', dano: '1d8+3', tipo: 'contundente' });
+  });
+
+  it('con escudo, la defensa de la Danza no cuenta', () => {
+    const { e, p: p0 } = mesa('Bardo', 3, { des: 16, car: 18 });
+    const p = conSubclase(p0, 0, sub('Bardo', '2024', 'Dance'), ids);
+    const base: Objeto = { id: '', nombre: 'Escudo', icono: 'shield', categoria: 'Armaduras', rareza: 'común', cantidad: 1, pesoKg: 3, valorPo: 10, propietario: { tipo: 'personaje', id: p.id }, equipadoEn: null, tipo: 'escudo', bonoCa: 2, ranuraEquipo: 'cuerpoACuerpo' };
+    const e1 = crearObjeto(conFicha(e, p), base, 'Test');
+    const nuevo = e1.objetos[e1.objetos.length - 1];
+    const e2 = moverObjeto(e1, nuevo.id, { propietario: { tipo: 'personaje', id: p.id }, equipar: { ranura: 'cuerpoACuerpo', indice: 1 } }, 'Test');
+    const h = hoja(e2, p);
+    expect(h.ca.total).toBe(10 + 3 + 2);
+  });
+
+  it('la Resiliencia dracónica: 13 + DES en 2014, 10 + DES + CAR en 2024, y +1 PV por nivel de hechicero', () => {
+    for (const [ed, nivel, ca] of [['2014', 4, 13 + 1], ['2024', 4, 10 + 1 + 4]] as const) {
+      const { e, p: p0 } = mesa('Hechicero', nivel, { des: 12, car: 18, pvMax: 20 });
+      const multi = { ...p0, clases: [...p0.clases, { clase: 'Guerrero', nivel: 2 }] };
+      const p = conSubclase(multi, 0, sub('Hechicero', ed, 'Draconic'), ids);
+      const h = hoja(conFicha(e, p), p);
+      expect(h.ca.total).toBe(ca);
+      // Por nivel de hechicero (4), no por el total (6)
+      expect(h.pvMax.fuentes.find((f) => f.origen.startsWith('Draconic Resilience'))?.valor).toBe(4);
+    }
   });
 });

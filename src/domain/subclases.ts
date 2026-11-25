@@ -4,6 +4,7 @@
 // quitan los de la subclase anterior. Volver a elegir la misma añade los que falten tras subir de nivel. Pura.
 
 import { datosClase } from './catalogo';
+import { esRasgoDeOpcion } from './decisiones';
 import type { EntradaClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { DESCRIPCION_MAX } from './registro';
@@ -24,7 +25,8 @@ export const idRasgoSubclase = (sub: SubclaseCompendio, nombre: string) => `${su
 /** Los rasgos de la subclase que le tocan a ese nivel y aún no tiene en la ficha. */
 export function rasgosQueFaltan(p: Personaje, sub: SubclaseCompendio, nivel: number): SubclaseCompendio['rasgos'] {
   const tiene = new Set((p.habilidades ?? []).map((h) => h.compendioId));
-  return sub.rasgos.filter((r) => r.nivel <= nivel && r.descripcion && !tiene.has(idRasgoSubclase(sub, r.nombre)));
+  // Los que son una opción de un menú (los modelos del Armorer de 2024) no van: va la elegida (decisiones.ts)
+  return sub.rasgos.filter((r) => r.nivel <= nivel && r.descripcion && !tiene.has(idRasgoSubclase(sub, r.nombre)) && !esRasgoDeOpcion(sub, r));
 }
 
 /**
@@ -46,6 +48,7 @@ export function conSubclase(p: Personaje, i: number, sub: SubclaseCompendio | nu
   const nuevos: HabilidadPj[] = rasgosQueFaltan(conEstas, sub, c.nivel).map((r) => ({
     id: ids(), nombre: r.nombre.slice(0, 80), tipo: 'subclase', compendioId: idRasgoSubclase(sub, r.nombre), mecanica: 'texto',
     descripcion: r.descripcion.slice(0, DESCRIPCION_MAX), ...(r.mecanicas?.length ? { mecanicas: r.mecanicas } : {}),
+    ...(r.modificadores?.length ? { modificadores: r.modificadores } : {}),
   }));
   return { ...conEstas, habilidades: [...habilidades, ...nuevos] };
 }
@@ -70,9 +73,10 @@ export function conSubclasesAlDia(clases: EntradaClase[], edicion: Edicion, p: P
       const nueva = x.descripcion.slice(0, DESCRIPCION_MAX);
       const recortar = !!x.descripcion && !!h.descripcion && h.descripcion !== nueva && h.descripcion.startsWith(nueva);
       const mecanicas = !h.mecanicas && x.mecanicas?.length;
-      if (!recortar && !mecanicas) return h;
+      const modificadores = !h.modificadores?.length && x.modificadores?.length;
+      if (!recortar && !mecanicas && !modificadores) return h;
       cambia = true;
-      return { ...h, ...(recortar ? { descripcion: nueva } : {}), ...(mecanicas ? { mecanicas: x.mecanicas } : {}) };
+      return { ...h, ...(recortar ? { descripcion: nueva } : {}), ...(mecanicas ? { mecanicas: x.mecanicas } : {}), ...(modificadores ? { modificadores: x.modificadores } : {}) };
     });
     if (cambia) r = { ...r, habilidades };
     if (rasgosQueFaltan(r, sub, c.nivel).length) r = conSubclase(r, i, sub, ids);

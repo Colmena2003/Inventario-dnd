@@ -18,7 +18,8 @@ export function objetoActivo(o: Objeto): boolean {
 export const activosDe = (e: Estado, pjId: string) =>
   e.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pjId && objetoActivo(o));
 
-export type ModActivo = Modificador & { origen: string; objetoId: string };
+/** `nivelClase`: en el de un rasgo de subclase, el nivel de esa clase (los PV «por nivel» cuentan ese, no el total). */
+export type ModActivo = Modificador & { origen: string; objetoId: string; nivelClase?: number };
 
 export const modsDe = (activos: Objeto[]): ModActivo[] =>
   activos.flatMap((o) => (o.modificadores ?? []).map((m) => ({ ...m, origen: o.nombre, objetoId: o.id })));
@@ -29,7 +30,10 @@ export const modsEfectos = (p: Personaje): ModActivo[] =>
 
 /** Modificadores permanentes de sus rasgos (dotes, raza…); `objetoId` lleva el id del rasgo con el prefijo «habilidad:». */
 export const modsHabilidades = (p: Personaje): ModActivo[] =>
-  (p.habilidades ?? []).flatMap((h) => (h.modificadores ?? []).map((m) => ({ ...m, origen: h.nombre, objetoId: `habilidad:${h.id}` })));
+  (p.habilidades ?? []).flatMap((h) => {
+    const clase = p.clases.find((c) => c.subclaseId && h.compendioId?.startsWith(`${c.subclaseId}:`));
+    return (h.modificadores ?? []).map((m) => ({ ...m, origen: h.nombre, objetoId: `habilidad:${h.id}`, ...(clase ? { nivelClase: clase.nivel } : {}) }));
+  });
 
 /** Todo lo que cambia la hoja de un personaje: sus objetos activos, sus efectos temporales y sus rasgos. */
 export const modsPersonaje = (e: Estado, p: Personaje): ModActivo[] => [...modsDe(activosDe(e, p.id)), ...modsEfectos(p), ...modsHabilidades(p)];

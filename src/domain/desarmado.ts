@@ -84,6 +84,8 @@ function armaNatural(h: HabilidadPj): Fuente | null {
 export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarmado): Desarmado {
   const rasgos = (p.habilidades ?? []).map((h) => ({ h, n: norm(h.nombre) }));
   const tiene = (re: RegExp) => rasgos.find((x) => x.h.tipo !== 'conjuro' && re.test(x.n))?.h;
+  // Los rasgos que ya traen su arma (mecanicasRasgo.ts) salen como ataque propio en la hoja: aquí no se imitan
+  const sinArma = (h: HabilidadPj | undefined) => (h?.mecanicas?.some((m) => m.tipo === 'arma') ? undefined : h);
   // Lo que solo vale mientras dura se mira en sus efectos y condiciones: «Furia», «Brazos astrales»
   const activo = (re: RegExp) => [...(p.efectos ?? []).map((x) => x.nombre), ...p.condiciones].some((x) => re.test(norm(x)));
   const nivelMonje = p.clases.filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
@@ -98,11 +100,11 @@ export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarm
   fuentes.push(...(naturales.length ? naturales : raza ? [raza] : []));
   const natural = fuentes[0];
 
-  const bestia = tiene(FORMA_BESTIA);
+  const bestia = sinArma(tiene(FORMA_BESTIA));
   if (bestia && activo(/furia|rabia|rage/)) fuentes.push({ dado: '1d8', tipo: 'perforante', origen: `${bestia.nombre} (mordisco)` });
   else if (bestia) notas.push(`${bestia.nombre}: en furia, mordisco 1d8 perforante o garras 1d6 cortante`);
 
-  const brazos = tiene(BRAZOS_ASTRALES);
+  const brazos = sinArma(tiene(BRAZOS_ASTRALES));
   if (brazos && nivelMonje && activo(/astral/)) {
     fuentes.push({ dado: dadoMonje(nivelMonje, edicion), tipo: 'fuerza', origen: brazos.nombre });
     cars = ['fue', 'des', 'sab'];

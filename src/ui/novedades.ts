@@ -7,6 +7,23 @@ export type TipoCambio = 'nuevo' | 'cambio' | 'arreglo' | 'quitado';
 export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio; texto: string }[] };
 
 export const NOVEDADES: Novedad[] = [
+  { tipo: 'nuevo', texto: 'Bestiario: cada rasgo o acción de una criatura se escribe con el mismo formulario que los de tu ficha: coste o uso, qué hace, si tira (ataque, daño, curación) o pide una salvación con su CD, sus efectos y sus usos. Sale plegado en una línea con lo que tira; pulsa para abrirlo.' },
+      { tipo: 'nuevo', texto: 'En la ficha de una criatura, el Máster tiene los botones de sus tiradas debajo de cada habilidad, y ve la salvación con su CD. Quedan guardadas para poder usarlas en la Mesa más adelante.' },
+      { tipo: 'cambio', texto: 'PNJs y fichas «a mano»: añadir o modificar un rasgo ya no es solo nombre y descripción; tiene el formulario entero de la ficha, con tiradas, salvación, efectos, modificadores y usos.' },
+      { tipo: 'cambio', texto: 'Al pasar un PNJ al bestiario, sus rasgos llevan sus tiradas y su salvación, con su ataque y su CD de conjuros ya sumados, y los que cuestan una reacción van a Reacciones.' },
+    ],
+  },
+  {
+    id: '2026-11-24f',
+    titulo: 'Más armas de subclase y la CA sin armadura del Bardo de la Danza',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Armorer (artífice): al elegir la subclase, el creador te pide el modelo de armadura en cartas (Guardian o Infiltrator; en 2024 también Dreadnaught). El arma del modelo sale en tu hoja lista para tirar, con tu INT si es mejor que tu FUE o DES: guanteletes o pulso de trueno, lanzador de relámpagos con su descarga extra de 1d6, o demoledor de fuerza con alcance. En el nivel 15 sube el dado si tu edición lo dice, y el Infiltrator suma +5 pies de velocidad y ventaja en Sigilo.' },
+      { tipo: 'nuevo', texto: 'Camino del yo astral (monje): los brazos astrales salen como ataque en tu hoja, con tu dado de Artes marciales, daño de fuerza, tu SAB si es mejor y 10 pies de alcance.' },
+      { tipo: 'arreglo', texto: 'Bardo de la Danza (2024): la Defensa sin armadura ya cuenta en tu CA (10 + DES + CAR, sin armadura ni escudo), y su golpe desarmado sale aparte con tu dado de Inspiración bárdica + DES.' },
+      { tipo: 'arreglo', texto: 'Lo mismo con las otras CA sin armadura de subclase: la Resiliencia dracónica del hechicero (13 + DES en 2014; 10 + DES + CAR en 2024) y el esplendor del Juramento de los genios nobles. La Resiliencia dracónica también suma ya sus PV: +1 por cada nivel de hechicero.' },
+      { tipo: 'arreglo', texto: 'Los personajes que ya tenías con estas subclases se ponen al día solos al abrir su ficha.' },
+    ],
+  },
   {
     id: '2026-11-24e',
     titulo: 'Los rasgos de subclase, uno a uno y funcionando solos',

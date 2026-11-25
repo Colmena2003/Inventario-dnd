@@ -12,7 +12,7 @@ import { NOMBRE_HAB } from './catalogo';
 import type { EleccionClase, EntradaClase, OpcionClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { slug } from './subclases';
-import type { Habilidad, HabilidadPj, MecanicaRasgo, Modificador, Personaje } from './tipos';
+import type { ArmaRasgo, EfectoAtaque, Habilidad, HabilidadPj, MecanicaRasgo, Modificador, Personaje } from './tipos';
 
 /** Una elección que el compendio esconde en el texto de un rasgo de subclase. */
 export interface ReglaTexto {
@@ -43,7 +43,8 @@ export interface ReglaTexto {
 
 export interface OpcionFija {
   nombre: string;
-  descripcion: string;
+  /** Su texto; sin él, el del compendio: su párrafo en el rasgo o el rasgo del mismo nombre y nivel (Armorer 2024). */
+  descripcion?: string;
   modificadores?: Modificador[];
   /** Color de la carta (el del dragón). */
   color?: string;
@@ -72,11 +73,33 @@ const AFINIDAD_2014: OpcionFija[] = DRAGONES.map(([n, d, color]) => ({
   descripcion: `Al lanzar un conjuro que hace daño de ${d}, sumas tu modificador de Carisma a una tirada de daño. Además, puedes gastar 1 punto de hechicería para tener resistencia al ${d} durante 1 hora.`,
 }));
 
+
+// Armorer: el modelo de la armadura arcana trae su arma especial, que puede usar INT en lugar de FUE o DES. En 2014
+// las opciones son párrafos del rasgo; en 2024, rasgos aparte del mismo nivel (su texto sale de ahí)
+const EN_ARMADURA = 'Con la armadura arcana puesta';
+const PULSO: EfectoAtaque = { id: 'pulso', nombre: 'Pulso de distracción', disparo: 'impacto', tipo: 'otro', descripcion: 'El objetivo tiene desventaja en los ataques contra quien no seas tú hasta el inicio de tu próximo turno' };
+const DESCARGA: EfectoAtaque = { id: 'descarga', nombre: 'Descarga extra (una vez por turno)', disparo: 'impacto', tipo: 'dano', formula: '1d6', etiqueta: 'relámpago' };
+const SIGILOSO: Modificador[] = [{ objetivo: 'vel:caminar', valor: 5 }, { objetivo: 'ventaja', texto: 'pruebas de Sigilo', aplicaA: ['hab:sigilo'] }];
+const lanzador = (dadoDesde?: ArmaRasgo['dadoDesde']): MecanicaRasgo[] => [{
+  tipo: 'arma', id: 'lanzador', nombre: 'Lanzador de relámpagos', dado: '1d6', ...(dadoDesde ? { dadoDesde } : {}), dano: 'relámpago', cars: ['des', 'int'], distancia: true, rango: '90/300 pies', requisito: EN_ARMADURA, efectos: [DESCARGA],
+}];
+const ARMORER_2014: OpcionFija[] = [
+  { nombre: 'Guardian', mecanicas: [{ tipo: 'arma', id: 'guanteletes', nombre: 'Guanteletes de trueno', dado: '1d8', dano: 'trueno', cars: ['fue', 'int'], requisito: `${EN_ARMADURA}, con la mano vacía`, efectos: [PULSO] }] },
+  { nombre: 'Infiltrator', modificadores: SIGILOSO, mecanicas: lanzador() },
+];
+const ARMORER_2024: OpcionFija[] = [
+  { nombre: 'Dreadnaught', mecanicas: [{ tipo: 'arma', id: 'demoledor', nombre: 'Demoledor de fuerza', dado: '1d10', dadoDesde: [{ nivel: 15, dado: '2d6' }], dano: 'fuerza', cars: ['fue', 'int'], alcance: 10, requisito: EN_ARMADURA, efectos: [{ id: 'empuje', nombre: 'Empujar o atraer 10 pies', disparo: 'impacto', tipo: 'otro', descripcion: 'Si el objetivo es al menos un tamaño menor que tú, puedes empujarlo o atraerlo hasta 10 pies' }] }] },
+  { nombre: 'Guardian', mecanicas: [{ tipo: 'arma', id: 'pulso', nombre: 'Pulso de trueno', dado: '1d8', dadoDesde: [{ nivel: 15, dado: '1d10' }], dano: 'trueno', cars: ['fue', 'int'], requisito: EN_ARMADURA, efectos: [PULSO] }] },
+  { nombre: 'Infiltrator', modificadores: SIGILOSO, mecanicas: lanzador([{ nivel: 15, dado: '2d6' }]) },
+];
+
 const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
 const STORM = ['Desert', 'Sea', 'Tundra'];
 const STORM_ID = 'subclase:barbarian-storm-herald-xge';
 
 export const REGLAS_TEXTO: ReglaTexto[] = [
+  conFijas({ version: '2014', sub: 'subclase:artificer-armorer-tce', rasgo: 'Armor Model', nivel: 3, titulo: 'Modelo de armadura' }, ARMORER_2014),
+  conFijas({ version: '2024', sub: 'subclase:artificer-armorer-2024-efa', rasgo: 'Armor Model', nivel: 3, titulo: 'Modelo de armadura' }, ARMORER_2024),
   { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Totem Spirit', antes: 'Path of the Totem Warrior', nivel: 3, titulo: 'Espíritu totémico', opciones: TOTEM },
   { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Aspect of the Beast', nivel: 6, titulo: 'Aspecto de la bestia', opciones: TOTEM },
   { version: '2014', sub: 'subclase:barbarian-totem-warrior', rasgo: 'Totemic Attunement', nivel: 14, titulo: 'Vínculo totémico', opciones: TOTEM },
@@ -108,9 +131,20 @@ function conFijas(r: Omit<ReglaTexto, 'opciones' | 'fijas'>, fijas: OpcionFija[]
   return { ...r, opciones: fijas.map((f) => f.nombre), fijas };
 }
 
-/** El texto de una opción de la regla: el escrito aquí o su párrafo en el rasgo. */
-const textoDe = (regla: ReglaTexto, descripcion: string | undefined, opcion: string): string | null =>
-  regla.fijas ? regla.fijas.find((f) => f.nombre === opcion)?.descripcion ?? null : descripcion ? textoDeOpcion(descripcion, opcion) : null;
+/** El rasgo aparte que es una de las opciones (los modelos del Armorer de 2024 vienen como rasgos del mismo nivel). */
+const rasgoOpcion = (sub: SubclaseCompendio, regla: ReglaTexto, opcion: string) => sub.rasgos.find((r) => r.nombre === opcion && r.nivel === regla.nivel && r.nombre !== regla.rasgo);
+
+/** Si un rasgo de la subclase es solo una opción de un menú: no va a la ficha, va la opción elegida con su texto. */
+export const esRasgoDeOpcion = (sub: SubclaseCompendio, r: { nombre: string; nivel: number }) =>
+  reglasDe(sub).some((g) => g.nivel === r.nivel && g.rasgo !== r.nombre && g.opciones.includes(r.nombre));
+
+/** El texto de una opción de la regla: el escrito aquí, el de su rasgo aparte o su párrafo en el rasgo. */
+function textoDe(sub: SubclaseCompendio, regla: ReglaTexto, descripcion: string | undefined, opcion: string): string | null {
+  const f = regla.fijas?.find((x) => x.nombre === opcion);
+  if (regla.fijas && !f) return null;
+  if (f?.descripcion) return f.descripcion;
+  return rasgoOpcion(sub, regla, opcion)?.descripcion || (descripcion ? textoDeOpcion(descripcion, opcion) : null);
+}
 
 /** Las reglas de texto de una subclase, de menor a mayor nivel. */
 export const reglasDe = (sub: SubclaseCompendio | null | undefined): ReglaTexto[] =>
@@ -147,7 +181,7 @@ export function eleccionesTexto(sub: SubclaseCompendio | null, nivel: number, de
     const rasgo = rasgoDe(sub!, r);
     if (!rasgo) return [];
     const opciones: OpcionClase[] = r.opciones.flatMap((nombre) => {
-      const texto = textoDe(r, rasgo.descripcion, nombre);
+      const texto = textoDe(sub!, r, rasgo.descripcion, nombre);
       const color = r.fijas?.find((f) => f.nombre === nombre)?.color;
       return texto ? [{ nombre, descripcion: texto, fuente: sub!.fuente, libro: sub!.libro, ...(color ? { color } : {}) }] : [];
     });
@@ -167,7 +201,7 @@ function rasgoDeFija(regla: ReglaTexto, opcion: string): Pick<HabilidadPj, 'modi
 /** El rasgo de ficha de una opción de texto elegida: solo esa opción, con su origen. */
 export function rasgoDeOpcionTexto(sub: SubclaseCompendio, regla: ReglaTexto, opcion: string, id: string): HabilidadPj | null {
   const rasgo = rasgoDe(sub, regla);
-  const texto = rasgo && textoDe(regla, rasgo.descripcion, opcion);
+  const texto = rasgo && textoDe(sub, regla, rasgo.descripcion, opcion);
   if (!texto) return null;
   return { ...rasgoDeFija(regla, opcion), id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
     compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, regla) };
@@ -181,7 +215,7 @@ export function rasgoQueSigue(p: Personaje, sub: SubclaseCompendio, regla: Regla
   const rasgo = rasgoDe(sub, regla);
   if (!fuente || !elegida || !rasgo) return null;
   const opcion = regla.opciones.find((o) => elegida.compendioId?.endsWith(`:${slug(o)}`));
-  const texto = opcion && textoDe(regla, rasgo.descripcion, opcion);
+  const texto = opcion && textoDe(sub, regla, rasgo.descripcion, opcion);
   if (!opcion || !texto) return null;
   return { ...rasgoDeFija(regla, opcion), id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
     compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, fuente) };

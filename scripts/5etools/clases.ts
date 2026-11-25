@@ -9,7 +9,8 @@ import type { Caracteristica, Habilidad } from '../../src/domain/tipos';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
 import { conjurosDe, HABILIDAD_INGLES, prerrequisitoDe } from './dotes';
-import { MECANICAS_RASGOS } from './mecanicasRasgos';
+import { MECANICAS_RASGOS, MODIFICADORES_RASGOS } from './mecanicasRasgos';
+import { modificadoresDeTexto } from './pasivasRasgo';
 import { aTexto, limpiar, type ResolverRef } from './texto';
 
 const CLASE_ES: Record<string, string> = { ...CLASE_INGLES, artificer: 'Artífice' };
@@ -192,7 +193,10 @@ export function subclaseDe5e(s: Con, ind: IndiceRasgos, nombreFuente: (src: stri
     .filter((r, i, xs) => r.descripcion || !xs.some((x, j) => j > i && x.nivel === r.nivel))
     .map((r) => {
       const mecanicas = MECANICAS_RASGOS[`${id}|${r.nombre}`];
-      return mecanicas ? { ...r, mecanicas } : r;
+      // Los curados a mano mandan; si no, las pasivas fijas que dice el texto (pasivasRasgo.ts)
+      const deTexto = modificadoresDeTexto(r.descripcion);
+      const modificadores = MODIFICADORES_RASGOS[`${id}|${r.nombre}`] ?? (deTexto.length ? deTexto : undefined);
+      return { ...r, ...(mecanicas ? { mecanicas } : {}), ...(modificadores ? { modificadores } : {}) };
     });
   const conjuros = conjurosDe(s.additionalSpells as never);
   const elecciones = eleccionesDe(s, f);

@@ -277,8 +277,10 @@ export interface ArmaRasgo {
   id: string;
   /** «Garras». */
   nombre: string;
-  /** «1d6». */
+  /** «1d6», o `artes-marciales`: el dado de Artes marciales del monje según su nivel (los brazos del yo astral). */
   dado: string;
+  /** El dado cambia desde ese nivel de la clase del rasgo (Perfected Armor: 2d6 desde el 15). */
+  dadoDesde?: { nivel: number; dado: string }[];
   /** Tipo de daño en español: «cortante». */
   dano: string;
   /** Características entre las que elige la mejor; sin ellas, Fuerza. */
@@ -517,6 +519,10 @@ export interface Modificador {
   dado?: string;
   /** Solo en `caBase`: característica que se suma a la CA base (Mage Armour: 13 + DES). */
   sumaCar?: Caracteristica;
+  /** Solo en `caBase`: más características que se suman (Bardo de la Danza: 10 + DES + CAR). */
+  sumaCars?: Caracteristica[];
+  /** Solo en `caBase`: no vale con escudo (Dazzling Footwork). */
+  sinEscudo?: boolean;
 }
 
 /** Qué hace la tirada de un objeto al usarlo: curar a quien lo usa, daño que se anuncia o solo el número. */
