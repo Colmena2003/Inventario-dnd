@@ -4,12 +4,41 @@
 // para el enemigo que es una persona (un mago renegado, un capitán de bandidos) y no una bestia.
 import { CARACTERISTICAS, HABILIDADES } from './catalogo';
 import { crearPersonajeGuiado, type Borrador } from './creador';
+import { formulaConMod, mecanicaDe, tipoAccion, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja } from './hoja';
+import { bonosDeHoja } from './lanzamiento';
 import { PREFIJO_NATURAL } from './mecanicasRasgo';
 import { validarPersonaje } from './personajes';
 import type { Catalogo } from './progresion';
 import { conSigno } from './reglas';
-import type { Criatura, Estado, HabilidadCriatura, Objeto, Personaje } from './tipos';
+import type { Criatura, Estado, HabilidadCriatura, HabilidadPj, Objeto, Personaje, TipoHabilidad } from './tipos';
+
+const TIPO_CRIATURA: Record<NonNullable<ReturnType<typeof tipoAccion>>, TipoHabilidad> = { accion: 'accion', adicional: 'accion', reaccion: 'reaccion' };
+
+/**
+ * Un rasgo de la ficha como habilidad de criatura, con sus tiradas, su salvación y sus efectos. Lo que dependía de la
+ * hoja del personaje (su ataque, su CD y su modificador de conjuros) queda ya sumado: la criatura no tiene hoja.
+ */
+export function rasgoACriatura(r: HabilidadPj, id: string, bonos: BonosConjuro): HabilidadCriatura {
+  const mecanica = mecanicaDe(r);
+  const accion = tipoAccion(r.coste);
+  const tiradas = tiradasDe(r).map(({ bonoConjuros, modConjuros, ...t }) => {
+    let formula = formulaConMod({ formula: t.formula, modConjuros }, bonos);
+    if (bonoConjuros && bonos.ataque) formula = `${formula}${bonos.ataque > 0 ? '+' : '-'}${Math.abs(bonos.ataque)}`;
+    return { ...t, formula };
+  });
+  const salvacion = mecanica === 'salvacion' && r.salvacion
+    ? (({ cdConjuros, ...s }) => (cdConjuros ? { ...s, cd: bonos.cd ?? s.cd } : s))(r.salvacion)
+    : undefined;
+  const h: HabilidadCriatura = {
+    id, tipo: accion ? TIPO_CRIATURA[accion] : 'rasgo',
+    nombre: r.nombre, descripcion: r.descripcion, coste: r.coste,
+    ...(mecanica !== 'texto' ? { mecanica, tiradas: tiradas.length ? tiradas : undefined, salvacion } : {}),
+    ...(r.efectosAtaque?.length ? { efectosAtaque: r.efectosAtaque } : {}),
+    ...(r.usosMax ? { usosMax: r.usosMax, recarga: r.recarga } : {}),
+  };
+  return Object.fromEntries(Object.entries(h).filter(([, v]) => v !== undefined)) as HabilidadCriatura;
+}
 
 /** Un PNJ: hecho con el creador (`creador`, se vuelve a abrir en él con todo elegido) o a mano (`mano`, en el editor de fichas). */
 export type FichaPnj = {
@@ -75,7 +104,7 @@ export function criaturaDePersonaje(estado: Estado, p: Personaje, equipo: Objeto
   const textoConjuros = [...porNivel.entries()].sort(([a], [b]) => a - b)
     .map(([n, ns]) => `${n === 0 ? 'Trucos' : `Nivel ${n}`}: ${ns.join(', ')}`).join('\n');
   const habilidades: HabilidadCriatura[] = [
-    ...rasgos.map((r, i): HabilidadCriatura => ({ id: conId(100 + i), tipo: 'rasgo', nombre: r.nombre, descripcion: r.descripcion })),
+    ...rasgos.map((r, i) => rasgoACriatura(r, conId(100 + i), bonosDeHoja(h, r))),
     ...(conjuros.length ? [{
       id: conId(99), tipo: 'rasgo' as const, nombre: 'Lanzamiento de conjuros',
       detalle: h.conjuros ? `CD ${h.conjuros.cd.total}, ${conSigno(h.conjuros.ataque.total)} al ataque` : undefined,

@@ -668,6 +668,16 @@ export interface HabilidadCriatura {
   /** «+5, 2d6+3 perforante» */
   detalle?: string;
   descripcion?: string;
+  // Lo mismo que un rasgo de la ficha (HabilidadPj), para tirarlo desde el bestiario y, más adelante, desde la Mesa
+  /** «Recarga 5-6», «3/día», «Cuesta 2 acciones». */
+  coste?: string;
+  /** Sin ella, solo texto. */
+  mecanica?: MecanicaHabilidad;
+  tiradas?: TiradaHab[];
+  salvacion?: SalvacionHab;
+  efectosAtaque?: EfectoAtaque[];
+  usosMax?: number;
+  recarga?: string;
 }
 
 /** Lo que suelta: una ficha de la biblioteca o un nombre libre. */

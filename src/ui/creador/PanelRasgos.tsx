@@ -4,10 +4,10 @@
 // existe; lo que se hace se guarda con «Guardar ficha». Los conjuros se llevan en su pestaña de la ficha.
 
 import { useState } from 'react';
-import { borrarHabilidad, guardarHabilidad } from '../../domain/habilidades';
+import { borrarHabilidad, guardarHabilidad, mecanicaDe, tiradasDe } from '../../domain/habilidades';
 import { estadoVacio } from '../../domain/objetos';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../../domain/tipos';
-import { Numero } from '../camposEditor';
+import { CamposHabilidad } from '../Habilidades';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 
@@ -56,21 +56,11 @@ export function PanelRasgos({ p, cambiar }: { p: Personaje; cambiar: (c: Partial
       </div>
 
       {editando && (
-        <div className="cw-rasgo-form">
-          <label className="cw-campo"><span>Nombre</span><input value={editando.nombre} maxLength={80} placeholder="Ataque furtivo, Visión en la oscuridad…" onChange={(e) => setEditando({ ...editando, nombre: e.target.value })} /></label>
-          <label className="cw-campo"><span>Origen</span>
-            <select value={editando.tipo ?? 'otro'} onChange={(e) => setEditando({ ...editando, tipo: e.target.value as TipoHabilidadPj })}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}</select>
-          </label>
-          <label className="cw-campo"><span>Cuesta</span><input value={editando.coste ?? ''} placeholder="Acción adicional, Reacción…" onChange={(e) => setEditando({ ...editando, coste: e.target.value || undefined })} /></label>
-          <label className="cw-campo"><span>Usos</span><Numero valor={editando.usosMax} min={0} max={99} vacio="Sin límite" onCambio={(n) => setEditando({ ...editando, usosMax: n || undefined })} /></label>
-          <label className="cw-campo"><span>Se recupera con</span>
-            <select value={editando.recarga ?? ''} onChange={(e) => setEditando({ ...editando, recarga: e.target.value || undefined })}>
-              <option value="">—</option><option value="Descanso corto">Descanso corto</option><option value="Descanso largo">Descanso largo</option>
-            </select>
-          </label>
-          <label className="cw-campo ancho"><span>Descripción</span><textarea rows={4} value={editando.descripcion ?? ''} onChange={(e) => setEditando({ ...editando, descripcion: e.target.value })} /></label>
-          {(editando.tiradas?.length || editando.modificadores?.length) ? <p className="cr-nota ancho">Este rasgo tiene tiradas o efectos en la hoja: se editan en la pestaña Rasgos de la ficha.</p> : null}
-          {error && <p className="ed-error ancho" role="alert">{error}</p>}
+        <div className="cw-rasgo-form-completo">
+          <div className="hab-editor">
+            <CamposHabilidad p={p} b={editando} sinConjuro cambiar={(c) => { setError(null); setEditando((x) => (x ? { ...x, ...c } : x)); }} />
+          </div>
+          {error && <p className="ed-error" role="alert">{error}</p>}
           <div className="cw-rasgo-form-pie">
             <button type="button" className="btn sec" onClick={() => { setEditando(null); setError(null); }}>Cancelar</button>
             <button type="button" className="btn pri" onClick={guardar}>{p.habilidades?.some((h) => h.id === editando.id) ? 'Guardar rasgo' : 'Añadir'}</button>
@@ -88,7 +78,7 @@ export function PanelRasgos({ p, cambiar }: { p: Personaje; cambiar: (c: Partial
                 {(h.descripcion ?? '').split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
                 {!h.descripcion && <p className="cr-nota">Sin descripción.</p>}
                 <div className="cw-rasgo-acciones">
-                  <button type="button" className="pbtn" onClick={() => { setEditando({ ...h }); setError(null); }}><Icono d={UI.lapiz} />Modificar</button>
+                  <button type="button" className="pbtn" onClick={() => { setEditando({ ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) }); setError(null); }}><Icono d={UI.lapiz} />Modificar</button>
                   {borrando === h.id
                     ? <><button type="button" className="btn peligro" onClick={() => { aplicar((e, id) => borrarHabilidad(e, id, h.id)); setBorrando(null); }}>Sí, quitar</button><button type="button" className="btn sec" onClick={() => setBorrando(null)}>No</button></>
                     : <button type="button" className="pbtn" onClick={() => setBorrando(h.id)}><Icono d={UI.papelera} />Quitar</button>}

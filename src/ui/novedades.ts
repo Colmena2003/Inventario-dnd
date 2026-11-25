@@ -7,7 +7,11 @@ export type TipoCambio = 'nuevo' | 'cambio' | 'arreglo' | 'quitado';
 export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio; texto: string }[] };
 
 export const NOVEDADES: Novedad[] = [
-  { tipo: 'nuevo', texto: 'Bestiario: cada rasgo o acción de una criatura se escribe con el mismo formulario que los de tu ficha: coste o uso, qué hace, si tira (ataque, daño, curación) o pide una salvación con su CD, sus efectos y sus usos. Sale plegado en una línea con lo que tira; pulsa para abrirlo.' },
+  {
+    id: '2026-11-25',
+    titulo: 'Rasgos con tiradas para los PNJs y las criaturas del Máster',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Bestiario: cada rasgo o acción de una criatura se escribe con el mismo formulario que los de tu ficha: coste o uso, qué hace, si tira (ataque, daño, curación) o pide una salvación con su CD, sus efectos y sus usos. Sale plegado en una línea con lo que tira; pulsa para abrirlo.' },
       { tipo: 'nuevo', texto: 'En la ficha de una criatura, el Máster tiene los botones de sus tiradas debajo de cada habilidad, y ve la salvación con su CD. Quedan guardadas para poder usarlas en la Mesa más adelante.' },
       { tipo: 'cambio', texto: 'PNJs y fichas «a mano»: añadir o modificar un rasgo ya no es solo nombre y descripción; tiene el formulario entero de la ficha, con tiradas, salvación, efectos, modificadores y usos.' },
       { tipo: 'cambio', texto: 'Al pasar un PNJ al bestiario, sus rasgos llevan sus tiradas y su salvación, con su ataque y su CD de conjuros ya sumados, y los que cuestan una reacción van a Reacciones.' },

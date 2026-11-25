@@ -7,7 +7,7 @@
 
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import {
-  ACTITUDES, conocido, copiaEnParty, criaturaVacia, datosParaParty, deLibro, fichaDeBotin, habilidadOculta, habilidadVacia, libroDe,
+  ACTITUDES, conocido, copiaEnParty, criaturaVacia, datosParaParty, deLibro, fichaDeBotin, habilidadOculta, libroDe,
   PARTES_CRIATURA, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio, type Libro, type ParteCriatura,
 } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
@@ -15,7 +15,7 @@ import { criaturaPara } from '../domain/acceso';
 import { puedeVerOculto } from '../domain/contenedores';
 import { cumpleEdicion, edicionDe, type FiltroEdicion } from '../domain/ediciones';
 import { CLASE_RAREZA, conSigno, modificador } from '../domain/reglas';
-import type { Actitud, BotinCriatura, Caracteristica, Criatura, HabilidadCriatura, TipoHabilidad } from '../domain/tipos';
+import type { Actitud, BotinCriatura, Caracteristica, Criatura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
@@ -29,6 +29,7 @@ import { CosteConIcono } from './IconoAccion';
 import { Esquinas, Icono, IconoObjeto, ImagenObjeto } from './piezas';
 import { criaturaDePersonaje, personajeDelCreador } from '../domain/pnj';
 import type { DestinoCreador } from './creador/Creador';
+import { EditorHabilidadesCriatura, TiradasCriatura } from './HabilidadCriatura';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
@@ -295,6 +296,7 @@ function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: L
                       <div>
                         <b>{h.nombre || `${t.uno} sin nombre`}.</b>{h.detalle && <span className="cr-hab-det"> <CosteConIcono coste={h.detalle} /></span>}
                         {h.descripcion && <p>{h.descripcion}</p>}
+                        {esDm && <TiradasCriatura h={h} />}
                       </div>
                     </div>
                   )))}
@@ -428,7 +430,6 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
   const numero = (k: 'ca' | 'pv' | 'px' | 'encuentros' | 'derrotadas', label: string, ancho = 1, placeholder = '?') => (
     <Campo label={label} ancho={ancho}><Numero valor={c[k]} min={0} vacio={placeholder} onCambio={(n) => cambiar({ [k]: n } as Partial<Datos>)} /></Campo>
   );
-  const fijarHab = (i: number, h: Partial<HabilidadCriatura>) => cambiar({ habilidades: c.habilidades.map((x, j) => (j === i ? { ...x, ...h } : x)) });
   const fijarBotin = (i: number, b: Partial<BotinCriatura>) => cambiar({ botin: c.botin.map((x, j) => (j === i ? { ...x, ...b } : x)) });
   const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara));
 
@@ -495,23 +496,7 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
               {texto('idiomas', 'Idiomas', 8)}
             </Seccion>
             <Seccion titulo="Rasgos y acciones" nota="Una habilidad sin nombre ni descripción sale como «sin descubrir»: sabéis que la tiene pero aún no la ha usado.">
-              <div className="habs-crf" style={{ gridColumn: 'span 8' }}>
-                {c.habilidades.map((h, i) => (
-                  <div key={h.id} className="hab-crf">
-                    <select aria-label="Tipo" value={h.tipo} onChange={(e) => fijarHab(i, { tipo: e.target.value as TipoHabilidad })}>
-                      {TIPOS_HABILIDAD.map((t) => <option key={t.id} value={t.id}>{t.uno}</option>)}
-                    </select>
-                    <input aria-label="Nombre de la habilidad" value={h.nombre ?? ''} placeholder="Sin descubrir" onChange={(e) => fijarHab(i, { nombre: e.target.value })} />
-                    <input aria-label="Ataque y daño" value={h.detalle ?? ''} placeholder="+5, 2d6+3 perforante" onChange={(e) => fijarHab(i, { detalle: e.target.value })} />
-                    <button type="button" className="ibtn" aria-label="Quitar habilidad" onClick={() => cambiar({ habilidades: c.habilidades.filter((_, j) => j !== i) })}><Icono d={UI.cruz} /></button>
-                    <textarea aria-label="Qué hace" rows={2} value={h.descripcion ?? ''} placeholder="Qué hace (vacío si no lo sabéis)" onChange={(e) => fijarHab(i, { descripcion: e.target.value })} />
-                  </div>
-                ))}
-                <div className="chips">
-                  <button type="button" className="chip on chip-i anadir-fila" onClick={() => cambiar({ habilidades: [...c.habilidades, habilidadVacia('accion')] })}><Icono d={UI.mas} />Añadir habilidad</button>
-                  <button type="button" className="chip chip-i" title="Para una habilidad que sabéis que tiene pero aún no ha usado" onClick={() => cambiar({ habilidades: [...c.habilidades, habilidadVacia('rasgo')] })}>? Habilidad sin descubrir</button>
-                </div>
-              </div>
+              <EditorHabilidadesCriatura lista={c.habilidades} onLista={(habilidades) => cambiar({ habilidades })} />
             </Seccion>
             <Seccion titulo="Botín que deja" nota="Escribe el nombre de un objeto de la biblioteca para enlazarlo (se ve su ficha al pulsarlo) o cualquier otra cosa como texto.">
               <datalist id="biblioteca-nombres">{fichas.map((f) => <option key={f.id} value={f.nombre} />)}</datalist>

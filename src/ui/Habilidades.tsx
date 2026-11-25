@@ -122,7 +122,13 @@ const RECARGAS = ['', 'Descanso corto', 'Descanso largo'];
  * el editor de la ficha y el «Rasgo personalizado» de una subida de nivel (piezasCreador.tsx). Van en una rejilla de dos
  * columnas (`.hab-editor`). Con `sinConjuro`, el tipo «Conjuro» no se ofrece (tiene su propio creador).
  */
-export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro }: { p?: Personaje; b: HabilidadPj; cambiar: (c: Partial<HabilidadPj>) => void; nombreRef?: Ref<HTMLInputElement>; sinConjuro?: boolean }) {
+export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, criatura }: {
+  p?: Personaje; b: HabilidadPj; cambiar: (c: Partial<HabilidadPj>) => void; nombreRef?: Ref<HTMLInputElement>; sinConjuro?: boolean;
+  /** En lugar de los orígenes (raza, clase…): el selector de rasgo, acción, reacción o legendaria de una criatura. */
+  tipo?: ReactNode;
+  /** Una criatura del bestiario: sin modificadores de la hoja ni CD o ataque de conjuros de un personaje. */
+  criatura?: boolean;
+}) {
   const { estado } = useCofre();
   const bonos = bonosDe(estado, p);
   const quien = p ? primerNombre(p.nombre) : 'El personaje';
@@ -142,21 +148,21 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro }: { p?: 
 
   return (
     <>
-      {campo('Nombre', <input ref={nombreRef} value={b.nombre} maxLength={80} placeholder="Visión en la oscuridad, Bola de fuego…" onChange={(e) => cambiar({ nombre: e.target.value })} />, 2)}
+      {campo('Nombre', <input ref={nombreRef} value={b.nombre} maxLength={80} placeholder={criatura ? 'Sin descubrir (Mordisco, Aliento de fuego…)' : 'Visión en la oscuridad, Bola de fuego…'} onChange={(e) => cambiar({ nombre: e.target.value })} />, 2)}
       <div className="hab-campo" style={{ gridColumn: 'span 2' }}>
         <span>Tipo</span>
-        <div className="hab-chips">
+        {tipo ?? <div className="hab-chips">
           {TIPOS_HABILIDAD.filter((t) => !sinConjuro || t.id !== 'conjuro').map((t) => (
             <button key={t.id} type="button" className={`chip ${b.tipo === t.id ? 'on' : ''}`} style={{ '--t': ESTILO_TIPO[t.id].c } as CSSProperties} aria-pressed={b.tipo === t.id} onClick={() => cambiar({ tipo: t.id })}>
               <Icono d={ESTILO_TIPO[t.id].d} size={12} />{t.texto}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
-      {campo('Coste o uso', <><input list="hab-costes" value={b.coste ?? ''} placeholder="Acción adicional, Nivel 3…" onChange={(e) => cambiar({ coste: e.target.value })} /><datalist id="hab-costes">{COSTES.map((c) => <option key={c} value={c} />)}</datalist></>, 2)}
+      {campo('Coste o uso', <><input list="hab-costes" value={b.coste ?? ''} placeholder={criatura ? 'Recarga 5-6, 3/día, cuesta 2 acciones…' : 'Acción adicional, Nivel 3…'} onChange={(e) => cambiar({ coste: e.target.value })} /><datalist id="hab-costes">{COSTES.map((c) => <option key={c} value={c} />)}</datalist></>, 2)}
       {campo('Qué hace', (
         <textarea
-          rows={5} value={b.descripcion ?? ''} maxLength={DESCRIPCION_MAX} placeholder="El texto completo: alcance, duración, qué pasa al subir de nivel…"
+          rows={criatura ? 3 : 5} value={b.descripcion ?? ''} maxLength={DESCRIPCION_MAX} placeholder={criatura ? 'Qué hace (vacío si no lo sabéis)' : 'El texto completo: alcance, duración, qué pasa al subir de nivel…'}
           onChange={(e) => cambiar({ descripcion: e.target.value })}
         />
       ), 2)}
@@ -183,10 +189,12 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro }: { p?: 
             <span>CD</span>
             <div className="hab-cd">
               <input type="number" min={1} max={40} disabled={!!b.salvacion?.cdConjuros} value={b.salvacion?.cdConjuros ? bonos.cd ?? '' : b.salvacion?.cd ?? ''} onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, cd: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) } })} />
-              <label className="hab-check" title={bonos.cd == null ? `${quien} no lanza conjuros` : undefined}>
-                <input type="checkbox" checked={!!b.salvacion?.cdConjuros} disabled={bonos.cd == null} onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, cdConjuros: e.target.checked || undefined } })} />
-                Mi CD de conjuros{bonos.cd != null ? ` (${bonos.cd})` : ''}
-              </label>
+              {!criatura && (
+                <label className="hab-check" title={bonos.cd == null ? `${quien} no lanza conjuros` : undefined}>
+                  <input type="checkbox" checked={!!b.salvacion?.cdConjuros} disabled={bonos.cd == null} onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, cdConjuros: e.target.checked || undefined } })} />
+                  Mi CD de conjuros{bonos.cd != null ? ` (${bonos.cd})` : ''}
+                </label>
+              )}
             </div>
           </div>
           {campo('Si la supera', <input value={b.salvacion?.exito ?? ''} placeholder="Mitad de daño, no le afecta…" onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, exito: e.target.value } })} />, 2)}
@@ -207,7 +215,7 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro }: { p?: 
                 title="Dados de D&D o caseros con las caras que quieras: 1d15, 2d14…" aria-invalid={!!t.formula.trim() && !parsearFormula(t.formula, CASEROS)}
                 onChange={(e) => fijarTirada(i, { formula: e.target.value })}
               />
-              {t.tipo === 'ataque' ? (
+              {t.tipo === 'ataque' && criatura ? <span /> : t.tipo === 'ataque' ? (
                 <label className="hab-check" title={bonos.ataque == null ? `${quien} no lanza conjuros` : undefined}>
                   <input type="checkbox" checked={!!t.bonoConjuros} disabled={bonos.ataque == null} onChange={(e) => fijarTirada(i, { bonoConjuros: e.target.checked || undefined })} />
                   + ataque de conjuros{bonos.ataque != null ? ` (${bonos.ataque >= 0 ? '+' : ''}${bonos.ataque})` : ''}
@@ -248,14 +256,16 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro }: { p?: 
       <div className="hab-bloque" style={{ gridColumn: 'span 2' }}>
         <span className="hab-sub">Efectos{tiradas.some((t) => t.tipo === 'ataque') ? ' de su ataque' : ' al usarlo'}</span>
         <EditorEfectos
-          lista={b.efectosAtaque} cdConjuros={bonos.cd} onCambio={(efectosAtaque) => cambiar({ efectosAtaque })}
+          lista={b.efectosAtaque} cdConjuros={criatura ? undefined : bonos.cd} onCambio={(efectosAtaque) => cambiar({ efectosAtaque })}
           ayuda={tiradas.some((t) => t.tipo === 'ataque') ? 'Salen en el mensaje de cada ataque y se tiran cuando toca: al impactar, en un crítico…' : 'Salen en la tarjeta al enseñarlo con el ojo, con su botón.'}
         />
       </div>
 
-      <div className="hab-bloque hab-mods" style={{ gridColumn: 'span 2' }}>
-        <EditorModificadores lista={b.modificadores ?? []} onLista={(modificadores) => cambiar({ modificadores })} ayuda="Lo que cambia en la ficha mientras lo tenga: +1 CA, +2 FUE, +10 pies de velocidad, una resistencia… Sin ninguno, es solo texto." />
-      </div>
+      {!criatura && (
+        <div className="hab-bloque hab-mods" style={{ gridColumn: 'span 2' }}>
+          <EditorModificadores lista={b.modificadores ?? []} onLista={(modificadores) => cambiar({ modificadores })} ayuda="Lo que cambia en la ficha mientras lo tenga: +1 CA, +2 FUE, +10 pies de velocidad, una resistencia… Sin ninguno, es solo texto." />
+        </div>
+      )}
       {campo('Usos (opcional)', <input type="number" min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />)}
       {campo('Vuelven con', (
         <select value={b.recarga ?? ''} disabled={b.usosMax == null} onChange={(e) => cambiar({ recarga: e.target.value || undefined })}>

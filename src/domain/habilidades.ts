@@ -90,13 +90,13 @@ export function validarHabilidad(h: HabilidadPj): string | null {
  * los del editor, sin nada de conjuro ni de compendio. Sus modificadores cuentan en la hoja como los de una dote.
  */
 export function rasgoPersonalizado(h: HabilidadPj, id: string): HabilidadPj {
-  const r = limpiar({ ...h, id, tipo: h.tipo && h.tipo !== 'conjuro' ? h.tipo : 'homebrew' });
+  const r = limpiarHabilidad({ ...h, id, tipo: h.tipo && h.tipo !== 'conjuro' ? h.tipo : 'homebrew' });
   delete r.conjuro; delete r.preparado; delete r.compendioId; delete r.origen; delete r.iconoUrl;
   if (!r.modificadores?.length) delete r.modificadores;
   return r;
 }
 
-function limpiar(h: HabilidadPj): HabilidadPj {
+export function limpiarHabilidad(h: HabilidadPj): HabilidadPj {
   const r: HabilidadPj = { ...h, nombre: h.nombre.trim() };
   for (const k of ['coste', 'descripcion', 'recarga'] as const) {
     const v = r[k]?.trim();
@@ -150,7 +150,7 @@ const conHabilidades = (e: Estado, pjId: string, f: (l: HabilidadPj[], p: Person
 export function guardarHabilidad(e: Estado, pjId: string, h: HabilidadPj): Estado {
   const motivo = validarHabilidad(h);
   if (motivo) throw new Error(motivo);
-  const limpia = limpiar({ ...h, id: h.id || nuevoId('h') });
+  const limpia = limpiarHabilidad({ ...h, id: h.id || nuevoId('h') });
   return conHabilidades(e, pjId, (l) => (l.some((x) => x.id === limpia.id) ? l.map((x) => (x.id === limpia.id ? limpia : x)) : [...l, limpia]));
 }
 
