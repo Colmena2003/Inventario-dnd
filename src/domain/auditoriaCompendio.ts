@@ -7,6 +7,7 @@
 import type { EntradaCompendio, EntradaConjuro, RasgoClase } from './compendio';
 import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
+import { pasivasDelTexto } from './pasivasTexto';
 
 /**
  * - `añadir-a-mano`: una nota que manda al jugador a añadir algo él mismo. Nunca debe haber ninguna.
@@ -16,7 +17,7 @@ import { REGLAS_TEXTO } from './decisiones';
  * - `siempre-preparado`: un rasgo dice que unos conjuros se tienen siempre preparados y la app no sabe cuáles (ni en
  *   una tabla ni nombrados en la frase: conjurosSubclase.ts, `conConjurosDeSubclase`), así que no llegan a la ficha.
  * - `sin-mecanica`: un rasgo de subclase da un arma propia o una pasiva sobre la curación o el daño de los conjuros
- *   y no lleva sus `mecanicas` (mecanicasRasgo.ts; se curan en scripts/5etools/mecanicasRasgos.ts).
+ *   y no lleva sus `mecanicas`, o fija tu CA sin armadura o sube tus PV máximos y no lleva sus `modificadores` (mecanicasRasgo.ts; se curan en scripts/5etools/mecanicasRasgos.ts).
  */
 export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto' | 'siempre-preparado' | 'sin-mecanica';
 
@@ -45,7 +46,10 @@ const SIEMPRE = /always (?:have|has) [^.]*prepared/i;
  * Frases de un rasgo que la app puede hacer sola con sus mecánicas: un arma propia («counts as a simple melee
  * weapon», «natural weapon») o una pasiva al curar o dañar con conjuros.
  */
-const MECANICA = /counts as a simple (?:melee|ranged) weapon|manifest a natural weapon|psychic blade[^.]*traits|regains? additional hit points|regain hit points equal to 2 +|highest number possible for each die|add your (?:intelligence|wisdom|charisma) modifier to (?:the damage|one (?:w+ or w+ )?damage roll|that spell's damage)/i;
+/** Frases de un rasgo que cambian tu hoja mientras lo tienes: tu CA sin armadura o tus PV máximos. */
+const MODIFICA = /your (?:base )?(?:Armor Class|AC) equals|your hit point maximum increases by/i;
+
+const MECANICA = /counts as a simple (?:melee|ranged) weapon|manifest a natural weapon|unarmed strikes[^.]*damage type is w+|psychic blade[^.]*traits|regains? additional hit points|regain hit points equal to 2 +|highest number possible for each die|add your (?:intelligence|wisdom|charisma) modifier to (?:the damage|one (?:w+ or w+ )?damage roll|that spell's damage)/i;
 /** La regla general («If another Cleric feature gives you spells that you always have prepared…»), no un conjuro concreto. */
 const REGLA_GENERAL = /if another \w+ feature gives you spells|once you gain (?:a domain spell|access to)/i;
 
@@ -90,10 +94,14 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         const tablas = s.rasgos.some((f) => tablasDeConjuros(f.descripcion).some((t) => !t.ampliada));
         for (const f of s.rasgos) siempre(f, s.version ?? x.version, s.id, `${f.nombre} ${f.nivel} (${s.id})`, tablas);
         for (const f of s.rasgos) {
-          if (f.mecanicas?.length || !MECANICA.test(f.descripcion)) continue;
+          // También una pasiva fija del texto (competencias, resistencias, sentidos, velocidad: pasivasTexto.ts) sin sus modificadores
+          const falta = (MECANICA.test(f.descripcion) && !f.mecanicas?.length) || ((MODIFICA.test(f.descripcion) || pasivasDelTexto(f.descripcion).length > 0) && !f.modificadores?.length);
+          if (!falta) continue;
           // Las mecánicas que dependen de lo que se elige van en cada opción del menú (decisiones.ts)
           if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel && g.fijas?.every((o) => o.mecanicas?.length))) continue;
-          r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}|mecanica`, tipo: 'sin-mecanica', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion, MECANICA) });
+          // Un rasgo que es una opción de un menú (Dreadnaught del Armorer de 2024): su mecánica va en esa opción
+          if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.nivel === f.nivel && g.fijas?.some((o) => o.nombre === f.nombre && o.mecanicas?.length))) continue;
+          r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}|mecanica`, tipo: 'sin-mecanica', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion, MECANICA.test(f.descripcion) ? MECANICA : MODIFICA) });
         }
         for (const f of s.rasgos) {
           if (!ELIGE_EN_TEXTO.test(f.descripcion) || conMenuSub.has(normal(f.nombre))) continue;

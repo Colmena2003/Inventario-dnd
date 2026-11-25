@@ -481,6 +481,7 @@ button.cw-obj { cursor: pointer; }
 .cw-rasgo-form { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 14px 16px; border: 1px solid var(--fx-oro-tenue); background: rgb(from var(--fx-a400) r g b / .06); }
 .cw-rasgo-form .cw-campo.ancho, .cw-rasgo-form .ancho { grid-column: 1 / -1; }
 .cw-rasgo-form .cw-campo:first-child { grid-column: span 2; }
+.cw-rasgo-form-completo { display: flex; flex-direction: column; gap: 10px; }
 .cw-rasgo-form-pie { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; }
 .cw-rasgo-form-pie .btn { height: 40px; }
 .cw-rasgos-lista { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }

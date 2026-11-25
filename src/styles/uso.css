@@ -83,8 +83,20 @@
 .editor-criatura .cr-carta { height: 520px; pointer-events: none; }
 .crf-imagen { width: 100%; height: 220px; }
 .habs-crf { display: flex; flex-direction: column; gap: 10px; }
-.hab-crf { display: grid; grid-template-columns: 150px 1fr 260px 40px; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--t-2c2419); background: rgba(0, 0, 0, .2); }
-.hab-crf textarea { grid-column: 1 / -1; }
+/* Cada habilidad de la criatura: plegada en una línea; abierta, el mismo formulario que los rasgos de la ficha */
+.hab-crf-ficha { border: 1px solid var(--t-2c2419); background: rgba(0, 0, 0, .2); }
+.hab-crf-ficha.abierta { border-color: var(--t-5a4a2c); }
+.hab-crf-cab { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 0; }
+.hab-crf-plegar { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.hab-crf-plegar:hover b { color: var(--oro-claro); }
+.hab-crf-flecha { color: var(--oro); width: 12px; }
+.hab-crf-tipo { font: 700 11px/1 var(--f-titulo); letter-spacing: .08em; text-transform: uppercase; color: var(--t-9d917b); min-width: 82px; }
+.hab-crf-plegar b { color: var(--t-f2e6c8); font-style: italic; }
+.hab-crf-plegar small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 14px var(--f-datos); color: var(--t-7d725f); }
+.hab-crf-ficha .hab-editor { margin: 0 10px 10px; }
+/* Sus tiradas en la ficha de la criatura (las tira el DM) */
+.cr-hab-tiradas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.cr-hab-salv { font: italic 15px var(--f-datos); color: var(--oro-claro); }
 .botin-crf { display: grid; grid-template-columns: 44px 1fr 120px 220px 40px; gap: 8px; align-items: center; }
 .botin-crf .slot { width: 44px; height: 44px; cursor: default; }
 .botin-crf .ayuda { grid-column: 2 / -1; margin-top: -4px; }

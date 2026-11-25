@@ -17,7 +17,7 @@
 - [ ] **Competencia con N armas a elegir** (1): Weapon Master
 - [ ] **Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, N herramienta a elegir** (1): Dwarf (Mountain)
 
-## Rasgos de clase o subclase que piden elegir sin menú (268)
+## Rasgos de clase o subclase que piden elegir sin menú (266)
 
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2024] — You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1. In addition, while your Rage is active, you can channel primal power
 - [ ] **Signature Spells 20 (Mago)** [2024] — Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them o
@@ -67,9 +67,7 @@
 - [ ] **Scholar 2 (Mago)** [2024] — Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Ex
 - [ ] **Tools of the Trade 3 (subclase:artificer-alchemist-2024-efa)** [2024] — If you already have one of these proficiencies, you gain proficiency with one other type of Artisan's Tools of your choice (or with two other types if you have both). Potion Crafting. When you brew a potion using the crafting rules in the Dungeon M
 - [ ] **Tool Proficiency 3 (subclase:artificer-alchemist-tce)** [2014] — If you already have this proficiency, you gain proficiency with one other type of artisan's tools of your choice.
-- [ ] **Armor Model 3 (subclase:artificer-armorer-2024-efa)** [2024] — When you do so, choose one of the following armor models: EFA, EFA, or EFA. The model you choose gives you special benefits while you wear it. Each model in
 - [ ] **Tools of the Trade 3 (subclase:artificer-armorer-2024-efa)** [2024] — If you already have this tool proficiency, you gain proficiency with one other type of Artisan's Tools of your choice. Armor Crafting. When you craft nonmagical or magic armor, the amount of time required to craft it is halved.
-- [ ] **Armor Model 3 (subclase:artificer-armorer-tce)** [2014] — When you do so, choose one of the following armor models: Guardian or Infiltrator. The model you choose gives you special benefits while you wear it. Each m
 - [ ] **Tools of the Trade 3 (subclase:artificer-armorer-tce)** [2014] — If you already have this tool proficiency, you gain proficiency with one other type of artisan's tools of your choice.
 - [ ] **Tools of the Trade 3 (subclase:artificer-artillerist-2024-efa)** [2024] — If you already have this proficiency, you gain proficiency with one other type of Artisan's Tools of your choice. Wand Crafting. When you craft a magic Wand, the amount of time required to craft it is halved.
 - [ ] **Eldritch Cannon 3 (subclase:artificer-artillerist-tce)** [2014] — Protector | The cannon emits a burst of positive energy that grants itself and each creature of your choice within 10 feet of it a number of temporary hit points equal to 1d8 + your Intelligence modifier (minimum of +1).
@@ -411,15 +409,12 @@
 - [ ] **You thereafter always have those spells prepared. Whenever you gain a Cleric level, you can replace one of these spells with another Wizard spell of the sa** (1): Magical Mastery 17 (subclase:cleric-arcana-2024-au)
 - [ ] **When you reach a Warlock level equal to a Cleric level listed on the Domain Spells table for the domain you have chosen, you thereafter always have the listed spells prepared. For example, if you chose the War Domain for this feature, when you reach Warlock level N, you would** (1): Vestige Spells 3 (subclase:warlock-vestige-2024-au)
 
-## Rasgos de subclase con un arma o una pasiva que la app aún no aplica (9)
+## Rasgos de subclase con un arma o una pasiva que la app aún no aplica (6)
 
-- [ ] **The demolisher counts as a Simple Melee weapon with the Reach property, and it deals NdN Force damage on a hit. If you hit a creature that is at least one** (1): Dreadnaught 3 (subclase:artificer-armorer-2024-efa)
-- [ ] **The pulse counts as a Simple Melee weapon and deals NdN Thunder damage on a hit. A creature hit by the pulse has Disadvantage on attack rolls against** (1): Guardian 3 (subclase:artificer-armorer-2024-efa)
-- [ ] **The launcher counts as a Simple Ranged weapon with a normal range of N feet and a long range of N feet, and it deals NdN Lightning damage on a hit. On** (1): Infiltrator 3 (subclase:artificer-armorer-2024-efa)
-- [ ] **Each of the armor's gauntlets counts as a simple melee weapon while you aren't holding anything in it, and it deals NdN thunder damage on a hit. A creature hit by the gau** (1): Armor Model 3 (subclase:artificer-armorer-tce)
 - [ ] **Once per turn, whenever you cast a spell from your Cartographer Spells list or hit a creature affected by your Faerie Fire with an attack roll, you can add your Intelligence modifier to one damage roll of the spell or attack. In addition, taking damage can't cause you to lose Concentration o** (1): Guided Precision 5 (subclase:artificer-cartographer-2024-efa)
 - [ ] **Once per turn, when you cast an Artificer spell from the Evocation or Necromancy school and deal damage while your companion is within N feet of you, you can add your Intelligence modifier to one damage roll of that spell. Ferocity. The damage die of the companion's Dreadful Swipe increases to NdN** (1): Strange Modifications 5 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Additionally, when you would normally roll one or more dice to restore Hit Points to a creature at N Hit Points with a spell or Channel Divinity, don't roll those dice for the healing; instead, use the highest number possible for each die. For example, instead of restoring NdN Hit Points to a creature at N Hit Points with a spell, you resto** (1): Circle of Mortality 3 (subclase:cleric-grave-2024-rhw)
 - [ ] **When you would normally roll one or more dice to restore hit points with a spell to a creature at N hit points, you instead use the highest number possible for each die. In addition, you learn the spare the dying cantrip, which doesn't count against the number of cleric c** (1): Circle of Mortality 1 (subclase:cleric-grave-xge)
+- [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 

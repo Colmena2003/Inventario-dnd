@@ -3,7 +3,7 @@
 // del rasgo en inglés», tal como sale del importador. Para automatizar un rasgo nuevo basta con añadir aquí su
 // entrada y volver a importar las clases (npx tsx scripts/importar-5etools.ts --escribir clases).
 
-import type { DisparadorRasgo, MecanicaRasgo } from '../../src/domain/tipos';
+import type { DisparadorRasgo, MecanicaRasgo, Modificador } from '../../src/domain/tipos';
 
 const EN_FURIA = 'Solo en furia: eliges la forma al entrar en furia';
 
@@ -35,6 +35,15 @@ export const MECANICAS_RASGOS: Record<string, MecanicaRasgo[]> = {
     { tipo: 'arma', id: 'garras', nombre: 'Garras', dado: '1d6', dano: 'cortante', requisito: EN_FURIA, notas: ['Una vez por turno, al atacar con la acción Atacar, un ataque de garra más'] },
     { tipo: 'arma', id: 'cola', nombre: 'Cola', dado: '1d8', dano: 'perforante', alcance: 10, requisito: EN_FURIA, notas: ['Reacción: suma 1d8 a tu CA contra un ataque de alguien a 10 pies'] },
   ],
+  // Camino del yo astral: golpes desarmados con los brazos espectrales, con el dado de Artes marciales, de fuerza,
+  // SAB en lugar de FUE o DES y 5 pies más de alcance
+  'subclase:monk-astral-self-tce|Arms of the Astral Self': [
+    { tipo: 'arma', id: 'brazos', nombre: 'Brazos astrales', dado: 'artes-marciales', dano: 'fuerza', cars: ['fue', 'des', 'sab'], alcance: 10, requisito: 'Con los brazos invocados (acción adicional y 1 punto de ki, 10 minutos)', notas: ['Golpe desarmado: cuenta para Artes marciales y Ráfaga de golpes'] },
+  ],
+  // Bardo de la Danza (2024): sin armadura ni escudo, el golpe desarmado hace el dado de Inspiración + DES
+  'subclase:bard-dance-2024|Bardic Damage': [
+    { tipo: 'arma', id: 'danza', nombre: 'Golpe de la danza', dado: '1d6', dadoDesde: [{ nivel: 5, dado: '1d8' }, { nivel: 10, dado: '1d10' }, { nivel: 15, dado: '1d12' }], dano: 'contundente', cars: ['des'], requisito: 'Sin armadura ni escudo', notas: ['Golpe desarmado con tu dado de Inspiración bárdica; no lo gasta'] },
+  ],
   'subclase:rogue-soulknife-tce|Psychic Blades': CUCHILLAS_PSIQUICAS,
   'subclase:rogue-soulknife-2024|Psychic Blades': CUCHILLAS_PSIQUICAS,
 
@@ -57,4 +66,17 @@ export const MECANICAS_RASGOS: Record<string, MecanicaRasgo[]> = {
   'subclase:wizard-evoker-2024|Empowered Evocation': [EVOCACION_POTENCIADA],
   'subclase:warlock-celestial-xge|Radiant Soul': [ALMA_RADIANTE],
   'subclase:warlock-celestial-2024|Radiant Soul': [ALMA_RADIANTE],
+};
+
+// ── Modificadores: lo que el rasgo cambia en la hoja mientras lo tiene ──
+
+/** CA base sin armadura de 10 + DES + CAR (la Danza, las escamas dracónicas de 2024, el esplendor del genio). */
+const CA_DES_CAR: Modificador = { objetivo: 'caBase', valor: 10, sumaCar: 'des', sumaCars: ['car'] };
+
+export const MODIFICADORES_RASGOS: Record<string, Modificador[]> = {
+  'subclase:bard-dance-2024|Unarmored Defense': [{ ...CA_DES_CAR, sinEscudo: true }],
+  // Resiliencia dracónica: CA sin armadura y +1 PV por nivel de hechicero (en 2024, +3 en el 3, que es lo mismo)
+  'subclase:sorcerer-draconic|Draconic Resilience': [{ objetivo: 'caBase', valor: 13, sumaCar: 'des' }, { objetivo: 'pvNivel', valor: 1 }],
+  'subclase:sorcerer-draconic-2024|Draconic Resilience': [CA_DES_CAR, { objetivo: 'pvNivel', valor: 1 }],
+  'subclase:paladin-noble-genies-2024-frhof|Genie\'s Splendor': [CA_DES_CAR],
 };

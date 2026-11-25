@@ -7,7 +7,7 @@ import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
-import { armasDeRasgos, idArmaRasgo } from './mecanicasRasgo';
+import { armasDeRasgos, dadoDeArma, idArmaRasgo } from './mecanicasRasgo';
 import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import {
@@ -182,8 +182,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     ca = sumar(valor(10, 'Sin armadura'), 'DES', mod.des);
     if (extra) ca = sumar(ca, `Defensa sin armadura (${ABREV_CAR[extra]})`, mod[extra]);
     // [5e] Otra forma de calcular la CA (Mage Armour): cuenta si sale mejor; las fórmulas de CA no se suman entre sí
-    for (const m of mods.filter((x) => x.objetivo === 'caBase' && x.valor != null)) {
-      const otra = m.sumaCar ? sumar(valor(m.valor!, m.origen), ABREV_CAR[m.sumaCar], mod[m.sumaCar]) : valor(m.valor!, m.origen);
+    for (const m of mods.filter((x) => x.objetivo === 'caBase' && x.valor != null && !(x.sinEscudo && escudos.length))) {
+      const otra = [...(m.sumaCar ? [m.sumaCar] : []), ...(m.sumaCars ?? [])].reduce((v, c) => sumar(v, ABREV_CAR[c], mod[c]), valor(m.valor!, m.origen));
       if (otra.total > ca.total) ca = otra;
     }
   }
@@ -229,7 +229,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const dCon = mod.con - modificador(p.con);
   pvMax = sumar(pvMax, `CON ${conSigno(dCon)} × nivel ${nivel}`, dCon * nivel);
   pvMax = aplicar(pvMax, mods, ['pvMax']);
-  for (const m of mods.filter((x) => x.objetivo === 'pvNivel' && !x.fijar)) pvMax = sumar(pvMax, `${m.origen} (× nivel)`, (m.valor ?? 0) * nivel);
+  for (const m of mods.filter((x) => x.objetivo === 'pvNivel' && !x.fijar)) pvMax = sumar(pvMax, `${m.origen} (× nivel${m.nivelClase ? ' de clase' : ''})`, (m.valor ?? 0) * (m.nivelClase ?? nivel));
   if (sac.pvMitad) pvMax = sumar(pvMax, 'Hambre (mitad)', -Math.ceil(pvMax.total / 2));
   if (cond.pvMitad) pvMax = sumar(pvMax, `Agotamiento ${cond.agotamiento} (mitad)`, -Math.ceil(pvMax.total / 2));
   pvMax = { ...pvMax, total: Math.max(1, pvMax.total) };
@@ -395,6 +395,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac']));
     const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, ['dano', dist ? 'dano:dist' : 'dano:cac']);
     const n = danoMod.total;
+    const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
     const notas = [
       ...(arma.requisito ? [arma.requisito] : []),
       ...(arma.alcance && arma.alcance > 5 ? [`Alcance ${arma.alcance} pies`] : []),
@@ -403,8 +404,8 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
       `De ${rasgo.nombre}`,
     ];
     return {
-      objeto: { id: idArmaRasgo(rasgo, arma), nombre: arma.nombre }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono, dado: arma.dado, danoMod,
-      dano: arma.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h),
+      objeto: { id: idArmaRasgo(rasgo, arma), nombre: arma.nombre }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono, dado, danoMod,
+      dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h),
       critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
     } satisfies AtaqueArma;
   });

@@ -10,6 +10,8 @@
 // Para automatizar un rasgo nuevo basta con darle sus mecánicas (scripts/5etools/mecanicasRasgos.ts); para un tipo
 // de efecto nuevo, una variante en `MecanicaRasgo` (tipos.ts) y su motor aquí. Puro.
 
+import { dadoMonje } from './desarmado';
+import type { Edicion } from './ediciones';
 import type { ArmaRasgo, CantidadRasgo, Caracteristica, DisparadorRasgo, EventoRasgo, HabilidadPj, MecanicaRasgo, Personaje, TiradaHab } from './tipos';
 
 /** El id de ataque de un arma de rasgo: no es un objeto, pero se tira y se anota igual. */
@@ -19,6 +21,28 @@ export const idArmaRasgo = (h: Pick<HabilidadPj, 'id'>, a: Pick<ArmaRasgo, 'id'>
 /** Las armas que dan los rasgos del personaje, cada una con el rasgo que la da. */
 export function armasDeRasgos(p: Pick<Personaje, 'habilidades'>): { rasgo: HabilidadPj; arma: ArmaRasgo }[] {
   return (p.habilidades ?? []).flatMap((rasgo) => (rasgo.mecanicas ?? []).filter((m): m is ArmaRasgo => m.tipo === 'arma').map((arma) => ({ rasgo, arma })));
+}
+
+/** El valor de `ArmaRasgo.dado` que pide el dado de Artes marciales del monje. */
+export const DADO_ARTES_MARCIALES = 'artes-marciales';
+
+/**
+ * El nivel de la clase de la que sale un rasgo: la que tiene puesta su subclase (el rasgo lo recuerda en su
+ * `compendioId`, también el de una opción elegida). Si no se sabe, el nivel total.
+ */
+export function nivelDeRasgo(p: Pick<Personaje, 'clases'>, rasgo: Pick<HabilidadPj, 'compendioId'>): number {
+  const c = p.clases.find((x) => x.subclaseId && rasgo.compendioId?.startsWith(`${x.subclaseId}:`));
+  return c?.nivel ?? p.clases.reduce((s, x) => s + x.nivel, 0);
+}
+
+/** El dado que hace el arma hoy: el de Artes marciales, o el que toque por el nivel de su clase. */
+export function dadoDeArma(p: Pick<Personaje, 'clases'>, rasgo: Pick<HabilidadPj, 'compendioId'>, arma: Pick<ArmaRasgo, 'dado' | 'dadoDesde'>, edicion: Edicion): string {
+  if (arma.dado === DADO_ARTES_MARCIALES) {
+    const monje = p.clases.filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
+    return dadoMonje(Math.max(1, monje), edicion);
+  }
+  const nivel = nivelDeRasgo(p, rasgo);
+  return [...(arma.dadoDesde ?? [])].sort((a, b) => a.nivel - b.nivel).filter((x) => x.nivel <= nivel).pop()?.dado ?? arma.dado;
 }
 
 /** Los disparadores de un evento en la ficha. */
@@ -112,7 +136,9 @@ function textoCantidad(c: CantidadRasgo | undefined): string {
 export function describirMecanica(m: MecanicaRasgo): string {
   if (m.tipo === 'arma') {
     const cars = (m.cars?.length ? m.cars : ['fue' as Caracteristica]).map((c) => ABREV[c]).join(' o ');
-    return `Ataque en tu hoja: ${m.nombre}, ${m.dado} ${m.dano} + ${cars}${m.alcance && m.alcance > 5 ? `, alcance ${m.alcance} pies` : ''}${m.rango ? `, ${m.rango}` : ''}`;
+    const dado = m.dado === DADO_ARTES_MARCIALES ? 'dado de Artes marciales' : m.dado;
+    const sube = m.dadoDesde?.length ? ` (${m.dadoDesde.map((x) => `${x.dado} desde el nivel ${x.nivel}`).join(', ')})` : '';
+    return `Ataque en tu hoja: ${m.nombre}, ${dado}${sube} ${m.dano} + ${cars}${m.alcance && m.alcance > 5 ? `, alcance ${m.alcance} pies` : ''}${m.rango ? `, ${m.rango}` : ''}`;
   }
   const si = m.si ?? {};
   const cuando = m.evento === 'curacion-conjuro' ? 'Al curar con un conjuro' : 'Al dañar con un conjuro';

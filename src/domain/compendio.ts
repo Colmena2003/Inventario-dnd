@@ -148,6 +148,8 @@ export interface RasgoClase {
   mejora?: boolean;
   /** Lo que hace solo (armas, pasivas al lanzar conjuros): pasa tal cual al rasgo de la ficha (mecanicasRasgo.ts). */
   mecanicas?: MecanicaRasgo[];
+  /** Lo que cambia en la hoja mientras lo tiene (la CA sin armadura del Bardo de la Danza): pasa tal cual al rasgo. */
+  modificadores?: Modificador[];
 }
 
 /** Una subclase, dentro de su clase: sus rasgos por nivel. */

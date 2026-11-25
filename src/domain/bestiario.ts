@@ -1,8 +1,9 @@
 // Bestiario: las criaturas con las que se ha cruzado la party. Solo el nombre es obligatorio; lo que no
 // se sabe queda vacío y la interfaz lo enseña como «sin descubrir».
 
+import { limpiarHabilidad, validarHabilidad } from './habilidades';
 import { nuevoId } from './reglas';
-import type { BotinCriatura, Caracteristica, Criatura, Estado, FichaObjeto, HabilidadCriatura, TipoHabilidad } from './tipos';
+import type { BotinCriatura, Caracteristica, Criatura, Estado, FichaObjeto, HabilidadCriatura, HabilidadPj, TipoHabilidad } from './tipos';
 
 export const ACTITUDES: { id: Criatura['actitud']; texto: string }[] = [
   { id: 'agresiva', texto: 'Agresiva' }, { id: 'no agresiva', texto: 'No agresiva' }, { id: 'desconocida', texto: 'Desconocida' },
@@ -34,6 +35,30 @@ export const criaturaVacia = (): Omit<Criatura, 'id' | 'creada' | 'actualizada'>
 export const habilidadVacia = (tipo: TipoHabilidad = 'accion'): HabilidadCriatura => ({ id: nuevoId('h'), tipo });
 export const habilidadOculta = (h: HabilidadCriatura) => !h.nombre?.trim() && !h.descripcion?.trim();
 
+/** Una habilidad de criatura como rasgo de la ficha, para validarla, limpiarla y tirarla con lo mismo (habilidades.ts). */
+export const comoRasgo = (h: HabilidadCriatura): HabilidadPj => {
+  const { tipo: _t, detalle: _d, ...resto } = h;
+  return { ...resto, nombre: h.nombre ?? '' };
+};
+
+/** Si hace algo más que leerse: tiradas, una salvación, efectos o usos. */
+export const tieneMecanica = (h: HabilidadCriatura) => (h.mecanica ?? 'texto') !== 'texto' || !!h.efectosAtaque?.length || h.usosMax != null;
+
+/** Por qué no se puede guardar una habilidad (las de solo texto, incluso sin nombre, siempre se pueden). */
+export function validarHabCriatura(h: HabilidadCriatura): string | null {
+  if (!tieneMecanica(h)) return null;
+  const motivo = validarHabilidad({ ...comoRasgo(h), nombre: h.nombre?.trim() || 'Sin nombre' });
+  return motivo && `${h.nombre?.trim() || 'Una habilidad sin nombre'}: ${motivo.charAt(0).toLowerCase()}${motivo.slice(1)}`;
+}
+
+/** Recorta su texto y deja sus tiradas, salvación y efectos como los de un rasgo de la ficha. */
+function limpiarHabCriatura(h: HabilidadCriatura): HabilidadCriatura {
+  const base: HabilidadCriatura = { id: h.id, tipo: h.tipo, nombre: texto(h.nombre), detalle: texto(h.detalle), descripcion: texto(h.descripcion), coste: texto(h.coste) };
+  if (!tieneMecanica(h)) return base;
+  const l = limpiarHabilidad(comoRasgo(h));
+  return { ...base, mecanica: l.mecanica, tiradas: l.tiradas, salvacion: l.salvacion, efectosAtaque: l.efectosAtaque, usosMax: l.usosMax, recarga: l.recarga };
+}
+
 /** Cuánto se sabe de una criatura, de 0 a 1: datos de combate, características y habilidades descubiertas. */
 export function conocido(c: Criatura): number {
   const datos = [c.tipo, c.tamano, c.desafio, c.ca, c.pv, c.velocidad, c.sentidos, c.idiomas];
@@ -50,6 +75,10 @@ export function validarCriatura(c: Omit<Criatura, 'id' | 'creada' | 'actualizada
     const v = c.caracteristicas?.[k];
     if (v !== undefined && (!Number.isInteger(v) || v < 1 || v > 30)) return `${k.toUpperCase()} va de 1 a 30`;
   }
+  for (const h of c.habilidades) {
+    const motivo = validarHabCriatura(h);
+    if (motivo) return motivo;
+  }
   return null;
 }
 
@@ -61,7 +90,7 @@ function limpiar<T extends Omit<Criatura, 'id' | 'creada' | 'actualizada'>>(c: T
   const r: T = {
     ...c, nombre: c.nombre.trim(),
     caracteristicas: Object.keys(cars).length ? cars : undefined,
-    habilidades: c.habilidades.map((h) => ({ ...h, nombre: texto(h.nombre), detalle: texto(h.detalle), descripcion: texto(h.descripcion) })),
+    habilidades: c.habilidades.map(limpiarHabCriatura),
     botin: c.botin.filter((b) => b.fichaId || b.nombre?.trim()).map((b): BotinCriatura => ({ ...b, nombre: texto(b.nombre), cantidad: texto(b.cantidad), nota: texto(b.nota) })),
   };
   for (const k of ['tipo', 'tamano', 'alineamiento', 'desafio', 'caNota', 'pvDados', 'velocidad', 'salvaciones', 'pericias', 'resistencias', 'inmunidades', 'vulnerabilidades', 'sentidos', 'idiomas', 'lugar', 'notas'] as const) {

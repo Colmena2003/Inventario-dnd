@@ -8,7 +8,7 @@ import { conjurosAlDia, faltaConjuros, rasgosDeConjuros } from './conjurosOtorga
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
-import { eleccionesTexto, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, textoSinOpciones } from './decisiones';
+import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, textoSinOpciones } from './decisiones';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
 import { modificador, nivelTotal } from './reglas';
@@ -151,7 +151,7 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     clase, nivel, primerNivel, pvDado: clase.dadoGolpe, pvFijo: primerNivel ? clase.dadoGolpe : clase.dadoGolpe / 2 + 1,
     rasgos: delNivel.filter((r) => !r.deSubclase && !r.mejora && r.descripcion),
     eligeSubclase, subclase,
-    rasgosSubclase: (subclase?.rasgos ?? []).filter((r) => r.descripcion && (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)).map((r) => {
+    rasgosSubclase: (subclase?.rasgos ?? []).filter((r) => r.descripcion && !esRasgoDeOpcion(subclase!, r) && (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)).map((r) => {
       const regla = reglasDe(subclase).find((x) => x.rasgo === r.nombre && x.nivel === r.nivel);
       return regla ? { ...r, descripcion: textoSinOpciones(r.descripcion, regla) || r.descripcion } : r;
     }),
