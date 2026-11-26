@@ -89,3 +89,7 @@ Las reglas están en `src/domain/` como funciones puras (`reglas.ts`, `contenedo
 - Las salvaciones competentes y la característica de conjuros salen de la clase; la velocidad va en pies: 30, o 25 para enanos, medianos y gnomos. Las razas con visión en la oscuridad la tienen a 18 m.
 - Las armas arrojadizas en la ranura «A distancia» usan FUE; las sutiles, la mejor de FUE y DES.
 - Las dos ranuras «Cuerpo a cuerpo» son mano principal y secundaria (escudo).
+
+## Licencia
+
+El código está bajo licencia [MIT](LICENSE). Los recursos de terceros conservan su propia licencia: los iconos de game-icons.net son CC BY 3.0 (ver arriba) y los textos de reglas de D&D pertenecen a sus titulares.
