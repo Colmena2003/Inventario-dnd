@@ -50,6 +50,8 @@ export interface AtaqueArma {
   modoBase?: Modo;
   /** Efectos que acompañan a sus ataques (efectosAtaque.ts). */
   efectos?: EfectoAtaque[];
+  /** Hasta dónde llega: «5 pies», «10 pies» con la propiedad alcance o «80/320 pies» a distancia. */
+  alcance?: string;
   notas: string[];
   /** false si es la mano secundaria sin dos armas ligeras. */
   valido: boolean;
@@ -378,7 +380,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   return {
     objeto: { id: ID_DESARMADO, nombre: NOMBRE_DESARMADO }, ranura: 'cuerpoACuerpo', indice: 0, car, bono, dado: r.dado, danoMod,
     dano: fijo ? String(Math.max(0, Number(r.dado) + n)) : r.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
-    tipo: r.tipo, extras: extrasActivos(h), critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true,
+    tipo: r.tipo, extras: extrasActivos(h), critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true, alcance: '5 pies',
   };
 }
 
@@ -407,6 +409,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
       objeto: { id: idArmaRasgo(rasgo, arma), nombre: arma.nombre }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono, dado, danoMod,
       dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h),
       critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
+      ...(arma.rango ? { alcance: textoEnPies(arma.rango) } : dist ? {} : { alcance: `${Math.max(5, arma.alcance ?? 5)} pies` }),
     } satisfies AtaqueArma;
   });
 }
@@ -492,6 +495,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     objeto: o, ranura, indice, car, bono, dado, danoMod,
     dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
     tipo: o.tipoDano, extras, critico, notas, valido,
+    ...(distancia ? (o.rango ? { alcance: textoEnPies(o.rango) } : {}) : { alcance: props.has('alcance') ? '10 pies' : '5 pies' }),
     ...(o.critDano ? { critDano: o.critDano } : {}), ...(o.modoAtaque ? { modoBase: o.modoAtaque } : {}), ...(o.efectosAtaque?.length ? { efectos: o.efectosAtaque } : {}),
   };
 }

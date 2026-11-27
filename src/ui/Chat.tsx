@@ -5,9 +5,10 @@
 // cada personaje a mano. Se escribe en la misma barra: lo que empieza por dados se tira y lo demás es un mensaje.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  CASEROS, crearTirada, critico, criticoDe, dadosCriticos, dadosEnMesa, descartados, esEstandar, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, MAX_DADOS, parsearFormula, partesDe, QUIEN_DM, textoRango, total, totalDados,
-  type DadoEstandar, type ParteResuelta, type Seleccion, type Tirada,
+  carasDe, CASEROS, crearTirada, critico, criticoDe, dadosCriticos, dadosEnMesa, descartados, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, MAX_DADOS, parsearFormula, partesDe, QUIEN_DM, textoRango, total, totalDados,
+  type DadoEstandar, type ParteResuelta, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
 import { tiradaDano } from '../domain/ataques';
 import {
@@ -135,83 +136,200 @@ function Cabecera({ l, p, titulo, extra, icono }: { l: LineaChat; p?: Personaje;
 }
 
 /**
- * Los dados de una tirada como fichas con la forma de cada dado y su número; los que no cuentan, apagados. El d20 que
- * vale se marca si es crítico (con el rango del ataque) o pifia; en una salvación, nunca.
+ * Algo con su ayuda flotante al pasar el ratón (o al llegar con el teclado): la cuenta de los dados, a lo Roll20. La
+ * ayuda sale fuera del registro (en el body) para que el panel, que tiene scroll, no la corte.
  */
-function Dados({ t }: { t: Tirada }) {
-  const fuera = descartados(t);
+function ConAyuda({ ayuda, className, style, children }: { ayuda: ReactNode; className?: string; style?: CSSProperties; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const globo = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; abajo: boolean } | null>(null);
+  const abrir = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const abajo = r.top < 160;
+    setPos({ x: r.left + r.width / 2, y: abajo ? r.bottom + 10 : r.top - 10, abajo });
+  };
+  // Que no se salga por los lados de la ventana
+  useLayoutEffect(() => {
+    const g = globo.current;
+    if (!g || !pos) return;
+    const ancho = g.offsetWidth;
+    const x = Math.min(Math.max(pos.x, ancho / 2 + 8), window.innerWidth - ancho / 2 - 8);
+    g.style.left = `${x}px`;
+  }, [pos]);
   return (
-    <div className="tj-dados">
-      {t.dados.map((d, i) => {
-        const marca = t.sinCritico || fuera.has(i) ? null : critico(d, t.critMin);
-        return (
-          <span
-            key={i} className={`tj-dado ${esEstandar(d.tipo) ? d.tipo : 'casero'} ${fuera.has(i) ? 'fuera' : ''} ${marca === 'exito' ? 'nat20' : marca === 'pifia' ? 'nat1' : ''}`}
-            title={`${d.tipo}${esEstandar(d.tipo) ? '' : ' casero'}: ${d.valor}${fuera.has(i) ? ` (descartado por ${t.modo})` : ''}`}
-          >
-            <i>{d.valor}</i>
-          </span>
-        );
-      })}
-      {t.modificador ? <span className="tj-mod">{t.modificador > 0 ? '+' : '−'}{Math.abs(t.modificador)}</span> : null}
+    <div
+      ref={ref} className={`tj-con-ayuda ${className ?? ''}`} style={style} tabIndex={0}
+      onMouseEnter={abrir} onMouseLeave={() => setPos(null)} onFocus={abrir} onBlur={() => setPos(null)}
+    >
+      {children}
+      {pos && createPortal(
+        <div ref={globo} role="tooltip" className={`tj-ayuda ${pos.abajo ? 'abajo' : ''}`} style={{ left: pos.x, top: pos.y }}>{ayuda}</div>,
+        document.body,
+      )}
     </div>
+  );
+}
+
+/**
+ * «(10+1+8) + (2+3) + 6»: lo que ha sacado cada dado, agrupado por tipo de dado. El máximo de un dado sale en verde y
+ * el 1 en rojo; los d20 que no cuentan por ventaja o desventaja, tachados.
+ */
+function Cuenta({ dados, modificador, fuera }: { dados: { tipo: TipoDado; valor: number }[]; modificador: number; fuera?: Set<number> }) {
+  const grupos: { tipo: TipoDado; xs: { valor: number; i: number }[] }[] = [];
+  dados.forEach((d, i) => {
+    const g = grupos.find((x) => x.tipo === d.tipo);
+    if (g) g.xs.push({ valor: d.valor, i }); else grupos.push({ tipo: d.tipo, xs: [{ valor: d.valor, i }] });
+  });
+  return (
+    <span className="tj-cuenta">
+      {grupos.map((g, k) => (
+        <span key={g.tipo}>
+          {k > 0 && <i> + </i>}
+          {g.xs.length > 1 && <i>(</i>}
+          {g.xs.map((x, j) => (
+            <span key={x.i}>
+              {j > 0 && <i>{fuera?.has(x.i) || fuera?.has(g.xs[j - 1].i) ? ' · ' : '+'}</i>}
+              <b className={`${fuera?.has(x.i) ? 'fuera' : ''} ${x.valor === carasDe(g.tipo) ? 'max' : x.valor === 1 ? 'min' : ''}`}>{x.valor}</b>
+            </span>
+          ))}
+          {g.xs.length > 1 && <i>)</i>}
+        </span>
+      ))}
+      {modificador ? <i> {modificador > 0 ? '+' : '−'} {Math.abs(modificador)}</i> : null}
+    </span>
+  );
+}
+
+/** La ayuda de una tirada o de uno de sus tipos de daño: qué es, su fórmula y la cuenta con el resultado. */
+function AyudaTirada({ titulo, icono, formulaTxt, dados, modificador, resultado, fuera, nota }: {
+  titulo: string; icono?: string | null; formulaTxt: string; dados: { tipo: TipoDado; valor: number }[]; modificador: number; resultado: number; fuera?: Set<number>; nota?: string;
+}) {
+  return (
+    <>
+      <span className="tj-ayuda-cab">{icono && <IconoLinea d={icono} size={13} />}{titulo}<small>{formulaTxt}</small></span>
+      <span className="tj-ayuda-linea"><Cuenta dados={dados} modificador={modificador} fuera={fuera} /><i> = </i><b>{resultado}</b></span>
+      {nota && <small className="tj-ayuda-nota">{nota}</small>}
+    </>
   );
 }
 
 /** Los dados de un componente como una selección, para escribir su fórmula («2d6»). */
 const seleccionDe = (dados: ParteResuelta['dados']): Seleccion => dados.reduce<Seleccion>((s, d) => ({ ...s, [d.tipo]: (s[d.tipo] ?? 0) + 1 }), {});
 
-/** Cada tipo de daño de la tirada en su fila: su nombre, sus dados, su fórmula y lo que suma. */
-function PartesDano({ t, partes }: { t: Tirada; partes: ParteResuelta[] }) {
+/** ¿Es una tirada de un d20 (o dos, con ventaja o desventaja)? Entonces se enseña cada d20 con su total, a lo Roll20. */
+const indicesD20 = (t: Tirada) => t.dados.flatMap((d, i) => (d.tipo === 'd20' ? [i] : []));
+const esDeD20 = (t: Tirada) => { const n = indicesD20(t).length; return n === 1 || (!!t.modo && n === 2); };
+
+/** Una flecha de un lado a otro: el alcance del ataque. */
+const LINEA_ALCANCE = 'M3 12h18 M6 8l-3 4 3 4 M18 8l3 4-3 4';
+
+/**
+ * Una tirada de d20 en números grandes, a lo Roll20: con ventaja o desventaja salen los dos, el que cuenta brillante y
+ * el otro apagado. Un 20 natural (o desde el rango del arma) sale en verde y un 1 en rojo, aunque sea el d20 que no
+ * cuenta. Debajo, la fórmula y, en pequeño, el alcance del ataque. Al pasar el ratón, la cuenta.
+ */
+function ResultadoD20({ t, pequeno, alcance }: { t: Tirada; pequeno?: boolean; alcance?: string }) {
+  const fuera = descartados(t);
+  const d20 = indicesD20(t);
+  // Lo que suma todo lo que no es el d20: el modificador y otros dados (Bendición)
+  const resto = t.dados.reduce((s, d) => s + (d.tipo === 'd20' ? 0 : d.valor), 0) + t.modificador;
+  const crit = criticoDe(t);
   return (
-    <div className="tj-partes">
-      {partes.map((x, i) => {
-        const e = estiloTipoDano(x.tipo);
-        return (
-          <div key={i} className={`tj-parte ${e.color ? `tjd tjd-${e.color}` : ''}`} title={x.origen ? `De: ${x.origen}` : undefined}>
-            <span className="tj-parte-k">{e.d && <IconoLinea d={e.d} size={12} />}{e.nombre}</span>
-            <Dados t={{ ...t, dados: x.dados, modificador: x.modificador, modo: undefined, partes: undefined }} />
-            <span className="tj-formula">{formula(seleccionDe(x.dados), x.modificador)}</span>
-            <b className="tj-parte-total">{x.total}</b>
-          </div>
-        );
-      })}
+    <div className={`tj-d20 ${pequeno ? 'pequeno' : ''} ${crit ?? ''} ${d20.length > 1 ? 'doble' : ''}`}>
+      <div className="tj-tiros">
+        {d20.map((i) => {
+          const d = t.dados[i];
+          const marca = t.sinCritico ? null : critico(d, t.critMin);
+          const suyos = t.dados.filter((x, j) => x.tipo !== 'd20' || j === i);
+          const valor = t.minimo == null ? d.valor + resto : Math.max(t.minimo, d.valor + resto);
+          return (
+            <ConAyuda
+              key={i} className={`tj-tiro ${fuera.has(i) ? 'fuera' : 'cuenta'} ${marca ?? ''}`}
+              ayuda={<AyudaTirada
+                titulo={fuera.has(i) ? `No cuenta (${t.modo})` : 'Tirada'} formulaTxt={formula(seleccionDe(suyos), t.modificador)}
+                dados={suyos} modificador={t.modificador} resultado={valor}
+                nota={marca === 'exito' ? `${d.valor} natural: ¡crítico!` : marca === 'pifia' ? '1 natural: pifia' : undefined}
+              />}
+            >
+              <b>{valor}</b>
+              <small>{marca === 'exito' ? `${d.valor} natural` : marca === 'pifia' ? '1 natural' : `d20 · ${d.valor}`}</small>
+            </ConAyuda>
+          );
+        })}
+      </div>
+      <div className="tj-d20-pie">
+        {t.modo && <span className={`tj-modo ${t.modo}`} title={t.modo === 'ventaja' ? 'Dos d20: cuenta el más alto' : 'Dos d20: cuenta el más bajo'}>{t.modo === 'ventaja' ? 'Ventaja' : 'Desventaja'}</span>}
+        <span className="tj-formula">{formulaDe(t)}{t.critMin && t.critMin < 20 ? ` · crítico ${textoRango(t.critMin)}` : ''}</span>
+        {alcance && <span className="tj-alcance" title="Alcance"><IconoLinea d={LINEA_ALCANCE} size={12} />{alcance}</span>}
+      </div>
     </div>
   );
 }
 
-/** Total en grande con sus dados al lado, la ventaja o desventaja y el rango de crítico si no es el de siempre. */
-function Resultado({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
-  const crit = t.dados.some((d) => d.tipo === 'd20') ? criticoDe(t) : null;
-  // Un daño de varios tipos: cada uno en su fila y, en grande, el total
+/**
+ * Una suma de dados (el daño, la curación o una tirada cualquiera): el total en grande y, si es un daño, cada tipo en
+ * su fila con su número y una barra con lo que pesa en el total. Los dados no salen: con muchos se satura. Su cuenta
+ * sale al pasar el ratón por el total o por cada tipo.
+ */
+function ResultadoSuma({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
+  const tot = total(t);
   const partes = partesDe(t);
-  if (partes) {
-    return (
-      <div className={`tj-res ${pequeno ? 'pequeno' : ''}`}>
-        <b className="tj-total" title="Daño total">{total(t)}</b>
-        <div className="tj-detalle">
-          <PartesDano t={t} partes={partes} />
-          <span className="tj-formula">Daño total{t.danoCritico ? ' · daño crítico' : ''}</span>
-        </div>
-      </div>
-    );
-  }
+  // Un daño de un solo tipo lo dice su motivo («Espada larga · daño cortante»)
+  const tipoUnico = !partes && /·\s*da[ñn]o\b/i.test(t.motivo ?? '') ? tipoDeMotivo(t.motivo ?? '') : undefined;
+  const filas: ParteResuelta[] = partes ?? (tipoUnico ? [{ tipo: tipoUnico, dados: t.dados, modificador: t.modificador, total: tot }] : []);
   return (
-    <div className={`tj-res ${pequeno ? 'pequeno' : ''} ${crit ?? ''}`}>
-      <b className="tj-total">{total(t)}</b>
-      <div className="tj-detalle">
-        <Dados t={t} />
-        <span className="tj-formula">
-          {t.modo && <span className={`tj-modo ${t.modo}`} title={t.modo === 'ventaja' ? 'Dos d20: cuenta el más alto' : 'Dos d20: cuenta el más bajo'}>{t.modo === 'ventaja' ? 'Ventaja' : 'Desventaja'}</span>}
-          {formulaDe(t)}{t.critMin && t.critMin < 20 ? ` · crítico ${textoRango(t.critMin)}` : ''}{t.danoCritico ? ' · daño crítico' : ''}
-        </span>
-      </div>
+    <div className={`tj-suma ${pequeno ? 'pequeno' : ''} ${t.danoCritico ? 'critico' : ''}`}>
+      <ConAyuda
+        className="tj-suma-total"
+        ayuda={<AyudaTirada titulo={filas.length > 1 ? 'Daño total' : 'Tirada'} formulaTxt={formulaDe(t)} dados={t.dados} modificador={t.modificador} resultado={tot} nota={t.danoCritico ? 'Daño crítico: dados doblados' : undefined} />}
+      >
+        <b>{tot}</b>
+        <small>{t.danoCritico ? 'crítico' : filas.length > 1 ? 'total' : formulaDe(t).replace(/\s+/g, '')}</small>
+      </ConAyuda>
+      {filas.length > 0 && (
+        <ul className="tj-tipos">
+          {filas.map((x, i) => {
+            const e = estiloTipoDano(x.tipo);
+            const f = formula(seleccionDe(x.dados), x.modificador);
+            return (
+              <li key={i} className={e.color ? `tjd tjd-${e.color}` : 'tjd-fisico'} style={{ '--peso': `${tot > 0 ? Math.round((x.total / tot) * 100) : 0}%` } as CSSProperties}>
+                <ConAyuda
+                  className="tj-tipo"
+                  ayuda={<AyudaTirada titulo={e.nombre} icono={e.d} formulaTxt={f} dados={x.dados} modificador={x.modificador} resultado={x.total} nota={x.origen ? `De ${x.origen}` : undefined} />}
+                >
+                  <span className="tj-tipo-k">{e.d && <IconoLinea d={e.d} size={14} />}{e.nombre}</span>
+                  <b className="tj-tipo-n">{x.total}</b>
+                </ConAyuda>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
 
-/** «Daño 1d6 veneno»: lo que dice una tirada colgada de un ataque, sacado de su motivo. */
-const claseDano = (t: Tirada) => t.motivo?.match(/ · daño ?(.*)$/)?.[1] ?? '';
+/** Una tirada en el registro: la de d20 a lo Roll20 y las demás como una suma con sus tipos de daño. */
+function Resultado({ t, pequeno, alcance }: { t: Tirada; pequeno?: boolean; alcance?: string }) {
+  return esDeD20(t) ? <ResultadoD20 t={t} pequeno={pequeno} alcance={alcance} /> : <ResultadoSuma t={t} pequeno={pequeno} />;
+}
+
+/** El botón que tira el daño de un ataque o de un conjuro: el nombre del arma, del conjuro o del rasgo; la fórmula, al pasar el ratón. */
+function BotonDano({ nombre, formulaTxt, critico: esCritico, tirando, onClick, que = 'Daño', clase = '' }: {
+  nombre: string; formulaTxt: string; critico?: boolean; tirando?: boolean; onClick: () => void; que?: string; clase?: string;
+}) {
+  return (
+    <button
+      type="button" className={`tj-boton tj-boton-dano ${esCritico ? 'critico' : clase}`} disabled={tirando} onClick={onClick}
+      title={formulaTxt ? `${esCritico ? 'Daño crítico' : que}: ${formulaTxt}` : undefined}
+    >
+      <Icono d={DADOS.d6} size={16} />
+      {tirando ? 'Tirando…' : <><span className="tj-boton-nombre">{nombre}</span><small>{esCritico ? 'daño crítico' : que.toLowerCase()}</small></>}
+    </button>
+  );
+}
+
 
 /** El tipo de daño del motivo de una parte («Rayo de escarcha · daño frío» → «frío»), sin «(crítico)». */
 const tipoDeMotivo = (motivo: string) => motivo.match(/·\s*da[ñn]o\s+([^·(]+)/i)?.[1].trim() || undefined;
@@ -342,7 +460,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
               ))}
               {hecha && (
                 <div className="tj-dano">
-                  <span className="tj-k">{ef.tipo === 'curacion' ? 'Curación' : ef.tipo === 'otro' ? 'Tirada' : `Daño ${claseDano(hecha.tirada)}`}</span>
+                  <span className="tj-k">{ef.tipo === 'curacion' ? 'Curación' : ef.tipo === 'otro' ? 'Tirada' : 'Daño'}</span>
                   <Resultado t={hecha.tirada} pequeno />
                   {s?.mitad && superada === null && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(hecha.tirada) / 2)}</span>}
                   {s && superada === true && !s.mitad && <span className="tj-mitad">Ha superado la salvación: no le afecta</span>}
@@ -351,9 +469,10 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
               )}
               {ef.formula && !hecha && est.listo && puedo && (
                 <div className="tj-botones">
-                  <button type="button" className={`tj-boton ${critico && ef.tipo === 'dano' ? 'critico' : ef.tipo === 'curacion' ? 'curacion' : ''}`} disabled={pendiente === ef.id} onClick={() => tirar(ef)}>
-                    <Icono d={DADOS.d6} size={15} />{pendiente === ef.id ? 'Tirando…' : `${ef.tipo === 'curacion' ? 'Curar' : 'Tirar'} ${formulaVista}${ef.etiqueta ? ` ${ef.etiqueta}` : ''}${critico && ef.tipo === 'dano' ? ' (crítico)' : ''}`}
-                  </button>
+                  <BotonDano
+                    nombre={ef.nombre} formulaTxt={`${formulaVista}${ef.etiqueta ? ` ${ef.etiqueta}` : ''}`} critico={critico && ef.tipo === 'dano'} tirando={pendiente === ef.id}
+                    onClick={() => tirar(ef)} que={ef.tipo === 'curacion' ? 'Curación' : ef.tipo === 'otro' ? 'Tirada' : 'Daño'} clase={ef.tipo === 'curacion' ? 'curacion' : ''}
+                  />
                 </div>
               )}
               {!est.listo && <p className="tj-ef-motivo">{est.motivo}</p>}
@@ -403,7 +522,8 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       return formula(d.seleccion, d.modificador).replace(/\s+/g, '');
     }
     if (!l.siguiente) return '';
-    return [l.siguiente, ...(l.siguiente.mas ?? [])].map((x) => (critico ? formulaCritica(x.formula, x.crit) : x.formula)).join(' + ');
+    return [l.siguiente, ...(l.siguiente.mas ?? [])]
+      .map((x) => `${critico ? formulaCritica(x.formula, x.crit) : x.formula}${tipoDeMotivo(x.motivo) ? ` ${tipoDeMotivo(x.motivo)}` : ''}`).join(' + ');
   };
 
   const tirarDano = (critico: boolean) => {
@@ -456,7 +576,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         icono={l.icono ? <span className="tj-tir-ic"><img src={l.icono} alt="" /></span> : objeto ? <span className="tj-tir-ic obj" title={objeto.nombre}><ImagenObjeto o={objeto} /></span> : undefined}
         extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
       />
-      <Resultado t={t} />
+      <Resultado t={t} alcance={l.alcance} />
       {!esD20 && t.dados.length > 0 && <BotonesAplicar t={t} respondeA={l.id} />}
       {crit === 'exito' && <div className="tj-sello exito">¡Crítico!</div>}
       {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}
@@ -464,7 +584,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       {esAtaque && <FilaImpacto l={l} resol={resol} puedo={puedo} />}
       {danoAtaque.map((d) => d.tipo === 'tirada' && (
         <div key={d.id} className="tj-dano">
-          <span className="tj-k">Daño{!d.tirada.partes && claseDano(d.tirada) ? ` ${claseDano(d.tirada)}` : ''}</span>
+          <span className="tj-k">Daño{d.tirada.danoCritico ? ' crítico' : ''}</span>
           <Resultado t={d.tirada} pequeno />
           <BotonesAplicar t={d.tirada} respondeA={d.id} objetivos={l.objetivos} />
         </div>
@@ -475,9 +595,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <p className="tj-nota">Ha fallado: no hay daño que tirar.</p>
       ) : (
         <div className="tj-botones">
-          <button type="button" className={`tj-boton ${crit === 'exito' && !sinDados ? 'critico' : ''}`} disabled={tirando} onClick={() => tirarDano(crit === 'exito')}>
-            <Icono d={DADOS.d6} size={16} />{tirando ? 'Tirando…' : `${crit === 'exito' && !sinDados ? 'Daño crítico' : 'Tirar daño'} · ${formulaBoton(crit === 'exito' && !sinDados)}`}
-          </button>
+          <BotonDano nombre={titulo} formulaTxt={formulaBoton(crit === 'exito' && !sinDados)} critico={crit === 'exito' && !sinDados} tirando={tirando} onClick={() => tirarDano(crit === 'exito')} />
           {crit !== 'exito' && !tirando && !sinDados && <button type="button" className="tj-boton sec" title={`Daño de crítico: ${formulaBoton(true)}`} onClick={() => tirarDano(true)}>Crítico</button>}
         </div>
       ))}
@@ -626,7 +744,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       {z.pendiente && <p className="tj-nota pendiente"><b>Para la mesa:</b> {z.pendiente}</p>}
       {danos.map((x) => x.tipo === 'tirada' && (
         <div key={x.id} className="tj-dano">
-          <span className="tj-k">Daño{x.tirada.motivo?.match(/ · daño ?(.*)$/)?.[1] ? ` ${x.tirada.motivo.match(/ · daño ?(.*)$/)![1]}` : ''}</span>
+          <span className="tj-k">Daño</span>
           <Resultado t={x.tirada} pequeno />
           {d?.alSuperar === 'mitad' && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(x.tirada) / 2)}</span>}
           {x.nota && <p className="tj-nota varias">{x.nota}</p>}
@@ -635,9 +753,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       ))}
       {d && !hecho && (
         <div className="tj-botones">
-          <button type="button" className="tj-boton" disabled={tirando} onClick={tirar}>
-            <Icono d={DADOS.d6} size={16} />{tirando ? 'Tirando…' : `Tirar daño · ${formulaPlana(d)}`}
-          </button>
+          <BotonDano nombre={z.nombre} formulaTxt={formulaPlana(d)} tirando={tirando} onClick={tirar} />
         </div>
       )}
       {!!z.efectosAtaque?.length && (

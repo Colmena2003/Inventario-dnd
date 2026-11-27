@@ -8,6 +8,18 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27b',
+    titulo: 'Tiradas de ataque y de daño más claras, y animación de crítico',
+    cambios: [
+      { tipo: 'cambio', texto: 'El botón para tirar el daño de un ataque o de un conjuro ya no enseña la fórmula entera: lleva el nombre del arma, del conjuro o del rasgo. La fórmula sale al pasar el ratón por encima.' },
+      { tipo: 'cambio', texto: 'La tirada de ataque sale en números grandes, como en Roll20: con ventaja o desventaja se ven los dos resultados, el que cuenta brillante y el otro apagado. Debajo, en pequeño, el alcance del arma o del conjuro.' },
+      { tipo: 'nuevo', texto: 'Un 20 natural sale en verde y un 1 natural en rojo, aunque sea el d20 que no cuenta por ventaja o desventaja.' },
+      { tipo: 'nuevo', texto: 'Cuando alguien saca un crítico o una pifia, toda la mesa ve una animación en medio de la pantalla al pararse los dados. Se puede apagar en Ajustes → Animaciones de crítico y pifia (solo en tu navegador).' },
+      { tipo: 'cambio', texto: 'El daño ya no enseña cada dado: el total en grande y cada tipo de daño en su fila, con su color, su número y una barra de lo que pesa. Pasa el ratón por el total o por un tipo para ver lo que sacó cada dado (los máximos en verde y los 1 en rojo).' },
+      { tipo: 'cambio', texto: 'Dados 3D: un daño de varios tipos rueda cada dado con el color de su tipo (fuego naranja, frío azul, necrótico morado…) en lugar del color de tus dados. Los físicos siguen con tu color.' },
+    ],
+  },
+  {
     id: '2026-11-27',
     titulo: 'La tarjeta de la campaña ya no se desborda',
     cambios: [

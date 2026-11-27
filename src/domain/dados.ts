@@ -185,6 +185,21 @@ export function partesDe(t: Pick<Tirada, 'dados' | 'minimo' | 'partes'>): ParteR
   });
 }
 
+/**
+ * De qué componente es cada dado de la tirada (el mismo reparto que `partesDe`: los primeros que queden de su tipo),
+ * o null si no es de ninguno. Sirve para pintar cada dado con el color de su tipo de daño.
+ */
+export function parteDeCadaDado(t: Pick<Tirada, 'dados' | 'partes'>): (number | null)[] {
+  const r: (number | null)[] = t.dados.map(() => null);
+  t.partes?.forEach((p, k) => {
+    for (const [tipo, n] of Object.entries(p.seleccion) as [TipoDado, number][]) {
+      let quedan = n;
+      t.dados.forEach((d, i) => { if (quedan > 0 && d.tipo === tipo && r[i] === null) { r[i] = k; quedan--; } });
+    }
+  });
+  return r;
+}
+
 /** ¿Encajan los componentes con los dados y el modificador de la tirada? */
 export function partesValidas(t: Pick<Tirada, 'dados' | 'modificador' | 'partes'>): boolean {
   const ps = t.partes;

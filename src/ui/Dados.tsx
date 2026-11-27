@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import {
-  ACABADOS, CARAS, critico, criticoDe, dadosEnMesa, descartados, ESTILO_DM, esEstandar, estiloDe, esEstilo, formula, formulaDe, MAX_MODIFICADOR, NOMBRE_ACABADO, QUIEN_DM,
+  ACABADOS, CARAS, critico, criticoDe, dadosEnMesa, descartados, ESTILO_DM, esEstandar, estiloDe, esEstilo, formula, formulaDe, MAX_MODIFICADOR, NOMBRE_ACABADO, parteDeCadaDado, QUIEN_DM,
   tintaPara, tirar, TIPOS_DADO, total, cambiarSeleccion, type Acabado, type EstiloDados, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
@@ -15,6 +15,9 @@ import { DADOS } from './iconosJuego';
 import { ALTO, useLienzo } from './lienzo';
 import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
+import { AnimacionCritico, type Celebracion } from './Critico';
+import { COLOR_DADO_DANO, estiloTipoDano } from './iconosFicha';
+import { animacionesActivas } from './preferencias';
 
 const CLAVE_DM = 'cofre:dados-dm';
 const CLAVE_AJENAS = 'cofre:dados-ajenas';
@@ -272,6 +275,31 @@ function EditorEstilo({ estilo, nombre, compartido, onCambio, onHecho }: {
 
 // ── Mesa ───────────────────────────────────────────────────────────
 
+/**
+ * El estilo de cada dado: en un daño de varios tipos, cada uno con el color de su tipo (fuego naranja, frío azul…) y
+ * el acabado de quien tira; los físicos y los de una tirada normal, con el color de quien tira.
+ */
+export function estilosDeDados(t: Tirada): EstiloDados[] {
+  if (!t.partes?.length) return t.dados.map(() => t.estilo);
+  const de = parteDeCadaDado(t);
+  return t.dados.map((_, i) => {
+    const k = de[i];
+    const tipo = k == null ? null : estiloTipoDano(t.partes![k].tipo).color;
+    const color = tipo ? COLOR_DADO_DANO[tipo] : undefined;
+    return color ? { color, tinta: tintaPara(color), acabado: t.estilo.acabado } : t.estilo;
+  });
+}
+
+/** Crítico o pifia de una tirada, para la animación del centro de la pantalla; null si no lo es. */
+function celebracionDe(t: Tirada): Celebracion | null {
+  const crit = criticoDe(t);
+  if (!crit) return null;
+  const fuera = descartados(t);
+  const d = t.dados.find((x, i) => !fuera.has(i) && critico(x, t.critMin) === crit);
+  const [que] = (t.motivo ?? '').split(' · ');
+  return { id: t.id, tipo: crit, nombre: t.nombre, ...(que ? { motivo: que } : {}), natural: d?.valor ?? (crit === 'exito' ? 20 : 1) };
+}
+
 /** Capa encima del lienzo de la app (no recibe clics) donde ruedan los dados de cada tirada, una tras otra. */
 export function MesaDados() {
   const { escala, ancho: anchoLienzo } = useLienzo();
@@ -284,6 +312,12 @@ export function MesaDados() {
   const despertar = useRef<(() => void) | null>(null);
   const [actual, setActual] = useState<{ t: Tirada; reposo: Reposo[] | null } | null>(null);
   const [saliendo, setSaliendo] = useState(false);
+  const [celebracion, setCelebracion] = useState<Celebracion | null>(null);
+  const celebrar = useCallback((t: Tirada) => {
+    const c = animacionesActivas() ? celebracionDe(t) : null;
+    if (c) setCelebracion(c);
+  }, []);
+  const acabarCelebracion = useCallback(() => setCelebracion(null), []);
 
   const pausa = (ms: number) => new Promise<void>((ok) => {
     const t = setTimeout(ok, ms);
@@ -301,15 +335,19 @@ export function MesaDados() {
       mesa.current ??= new Mesa(caja.current);
       setSaliendo(false);
       setActual({ t, reposo: null });
-      const reposo = await mesa.current.lanzar(t.dados, t.estilo);
+      const estilos = estilosDeDados(t);
+      const reposo = await mesa.current.lanzar(t.dados.map((d, i) => (estilos[i] === t.estilo ? d : { ...d, estilo: estilos[i] })), t.estilo);
       setActual({ t, reposo });
       tiradaParada(t.id);
+      // Con los dados ya quietos, el crítico o la pifia salen en grande para toda la mesa
+      celebrar(t);
       // Se deja ver el resultado; si llega otra tirada, se acorta
       await pausa(cola.current.length ? 1800 : 5000);
       setSaliendo(true);
       await pausa(450);
     } catch {
-      // Sin WebGL: el resultado sigue en el historial de la bandeja
+      // Sin WebGL: el resultado sigue en el historial de la bandeja (y el crítico, en grande igualmente)
+      celebrar(t);
     } finally {
       tiradaParada(t.id);
       mesa.current?.limpiar();
@@ -319,7 +357,7 @@ export function MesaDados() {
       ocupada.current = false;
     }
     void siguiente();
-  }, []);
+  }, [celebrar]);
 
   useEffect(() => {
     const ajenas = leer(CLAVE_AJENAS, (x) => typeof x === 'boolean', true);
@@ -328,13 +366,15 @@ export function MesaDados() {
       vistas.current.add(t.id);
       // Con la pestaña oculta no se apilan las de los demás para soltarlas todas al volver
       if (propias.has(t.id) || (ajenas && !document.hidden)) cola.current.push(t);
+      // Sin ver caer sus dados, el crítico de otro sale igual en cuanto llega
+      else if (!document.hidden) celebrar(t);
     }
     if (nuevas.length) {
       // Una tirada propia no espera: corta la que se está mirando
       if (nuevas.some((t) => propias.has(t.id))) despertar.current?.();
       void siguiente();
     }
-  }, [tiradas, siguiente]);
+  }, [tiradas, siguiente, celebrar]);
 
   // Ocupa lo mismo que el lienzo escalado: los dados salen del botón y no caen fuera de la app
   useEffect(() => { mesa.current?.medir(); }, [escala, anchoLienzo]);
@@ -344,9 +384,12 @@ export function MesaDados() {
   const t = actual?.t, reposo = actual?.reposo;
   const fuera = t ? descartados(t) : new Set<number>();
   const crit = t && criticoDe(t);
+  const estilos = t ? estilosDeDados(t) : [];
   // El total va arriba o abajo, donde no hayan caído los dados
   const totalAbajo = !!reposo?.length && reposo.reduce((s, r) => s + r.y, 0) / reposo.length < alto / 2;
   return (
+    <>
+    {celebracion && <AnimacionCritico key={celebracion.id} c={celebracion} onFin={acabarCelebracion} />}
     <div className={`mesa-dados ${actual ? 'activa' : ''} ${saliendo ? 'saliendo' : ''}`} style={{ '--k': escala, left: (window.innerWidth - ancho) / 2, top: Math.max(0, (window.innerHeight - alto) / 2), width: ancho, height: alto } as CSSProperties} aria-live="polite">
       <div ref={caja} className="mesa-lienzo" />
       {t && reposo && (
@@ -355,7 +398,7 @@ export function MesaDados() {
             const d = t.dados[r.indice];
             const clase = fuera.has(r.indice) ? 'descartado' : critico(d, t.critMin) ?? '';
             return (
-              <span key={i} className={`dado-valor ${clase} ${r.y < 70 * escala ? 'debajo' : ''}`} style={{ left: r.x, top: r.y, '--c': t.estilo.color } as CSSProperties}>
+              <span key={i} className={`dado-valor ${clase} ${r.y < 70 * escala ? 'debajo' : ''}`} style={{ left: r.x, top: r.y, '--c': (estilos[r.indice] ?? t.estilo).color } as CSSProperties}>
                 {d.valor}
               </span>
             );
@@ -379,5 +422,6 @@ export function MesaDados() {
         </>
       )}
     </div>
+    </>
   );
 }

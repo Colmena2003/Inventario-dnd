@@ -1026,6 +1026,8 @@ export type EntradaRegistro = {
     efectoId?: string;
     /** A quién apunta (A2.8): el objetivo que tenía marcado quien tiró. */
     objetivos?: string[];
+    /** En un ataque: hasta dónde llega el arma o el conjuro («5 pies», «80/320 pies»), en pequeño en el mensaje. */
+    alcance?: string;
   }
   /** Quien ataca (o el DM) confirma si el ataque `respondeA` impacta. No sale suelta: la enseña su ataque. */
   | { tipo: 'impacto'; respondeA: string; impacta: boolean }

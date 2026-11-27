@@ -24,6 +24,8 @@ export type ExtraTirada = {
   efectoId?: string;
   /** A quién apunta (objetivo.ts). */
   objetivos?: string[];
+  /** Hasta dónde llega el ataque: sale en pequeño en su mensaje. */
+  alcance?: string;
 };
 
 type Que = { personajeId?: string; objeto?: Objeto };
