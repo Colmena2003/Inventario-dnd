@@ -14,6 +14,7 @@ import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
 import {
+  conArmaduraPesada, FURIA,
   bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
   type EstadoSaciedad, type TramoCarga,
 } from './reglas';
@@ -133,7 +134,10 @@ export function hoja(e: Estado, p: Personaje): Hoja {
 function calcularHoja(e: Estado, p: Personaje): Hoja {
   const nivel = nivelTotal(p);
   const activos = activosDe(e, p.id);
-  const mods = [...modsDe(activos), ...modsEfectos(p), ...modsHabilidades(p)];
+  // [5e] La Furia no da nada con armadura pesada (2014: sin sus beneficios; en 2024 ni siquiera se mantiene)
+  const furiaSinEfecto = conArmaduraPesada(e, p.id) && (p.efectos ?? []).some((ef) => ef.nombre === FURIA);
+  const conEfectos = furiaSinEfecto ? { ...p, efectos: (p.efectos ?? []).filter((ef) => ef.nombre !== FURIA) } : p;
+  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p)];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
@@ -146,6 +150,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const edicion = edicionPj(e, p);
   const cond = efectosCondiciones(p, edicion, textos(mods, 'inmuneCondicion').map((x) => x.texto));
   if (cond.muerto) avisos.push(`Agotamiento ${cond.agotamiento}: muere`);
+  if (furiaSinEfecto) avisos.push('Furia sin efecto: armadura pesada');
   /** Las desventajas y ventajas de una lista de causas, y el −2 por nivel de agotamiento de 2024. */
   const marcarTodas = (v: Valor, tipo: 'vent' | 'desv', causas: string[]) => causas.reduce((r, c) => marcar(r, tipo, c), v);
   const penD20 = (v: Valor) => (cond.penD20 ? sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20) : v);
@@ -210,15 +215,18 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   iniciativa = marcarTodas(marcarTodas(iniciativa, 'desv', cond.desvIniciativa), 'vent', cond.ventIniciativa);
 
   // Velocidad
-  const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) ? 25 : 30);
+  // [5e] Enanos, medianos y gnomos: 25 pies en 2014 y 30 en 2024 (si la ficha no trae la suya)
+  const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) && edicion === '2014' ? 25 : 30);
   const velocidad = Object.fromEntries(MOVS.map((m) => {
     let v = aplicar(m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
     if (v.total > 0) {
       if (m === 'caminar' && datosArm?.fueMin && car.fue.total < datosArm.fueMin) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
       if (tramo.id === 'cargado') v = sumar(v, 'Cargado', -10);
       if (sobrecargado) v = sumar(v, 'Sobrecargado', -20);
-      if (sac.velMitad) v = sumar(v, 'Hambre (mitad)', -Math.max(0, v.total) / 2);
-      for (const c of cond.velocidadMitad) v = sumar(v, `${c} (mitad)`, -Math.max(0, v.total) / 2);
+      // [5e] A la mitad, redondeando hacia abajo (round down): 25 → 12
+      const mitad = (n: number) => Math.ceil(Math.max(0, n) / 2);
+      if (sac.velMitad) v = sumar(v, 'Hambre (mitad)', -mitad(v.total));
+      for (const c of cond.velocidadMitad) v = sumar(v, `${c} (mitad)`, -mitad(v.total));
       if (cond.penVelocidad) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penVelocidad);
       if (cond.velocidadCero.length && v.total > 0) v = sumar(v, `${cond.velocidadCero.join(', ')} (velocidad 0)`, -v.total);
       v = { ...v, total: Math.max(0, v.total) };
@@ -324,7 +332,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     p, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
     resistencias,
-    inmunidades: unicos(textos(mods, 'inmunidad')),
+    inmunidades: unicos([...textos(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => ({ texto: x.tipo, origen: x.origen }))]),
     vulnerabilidades: unicos(textos(mods, 'vulnerabilidad')),
     inmuneCondiciones: unicos(textos(mods, 'inmuneCondicion')),
     ventajas: textos(mods, 'ventaja'),
@@ -360,6 +368,15 @@ const extrasActivos = (h: BaseAtaque, objetoId?: string) => h.mods.filter((x) =>
   return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen };
 });
 
+/**
+ * A qué bonos al daño responde un ataque: los de todos, los de cuerpo a cuerpo o a distancia y, si se hace con Fuerza,
+ * los que piden Fuerza (la Furia [5e]: en 2014 solo cuerpo a cuerpo, en 2024 también las armas lanzadas).
+ */
+const objetivosDano = (distancia: boolean, car: Caracteristica): ObjetivoMod[] => [
+  'dano', distancia ? 'dano:dist' : 'dano:cac',
+  ...(car === 'fue' ? ['dano:fue' as const, ...(distancia ? [] : ['dano:cac:fue' as const])] : []),
+];
+
 /** Lo que los objetos y efectos activos bajan el crítico. */
 const rebajaCritico = (h: BaseAtaque) => h.mods.filter((x) => x.objetivo === 'critico' && !x.fijar).reduce((s, x) => s + (x.valor ?? 0), 0);
 
@@ -371,7 +388,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
   const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac']));
-  const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, ['dano', 'dano:cac']);
+  const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(false, car));
   const n = danoMod.total;
   const fijo = /^\d+$/.test(r.dado);
   const notas = [...(r.origen ? [`Dado: ${r.origen}`] : []), ...r.notas];
@@ -395,7 +412,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     const car = cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
     const dist = !!arma.distancia;
     const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac']));
-    const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, ['dano', dist ? 'dano:dist' : 'dano:cac']);
+    const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
     const n = danoMod.total;
     const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
     const notas = [
@@ -473,7 +490,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     danoMod = sumar(danoMod, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     danoMod = sumar(danoMod, o.nombre, o.bonoDano ?? 0);
   }
-  danoMod = aplicar(danoMod, h.mods, ['dano', distancia ? 'dano:dist' : 'dano:cac']);
+  danoMod = aplicar(danoMod, h.mods, objetivosDano(distancia, car));
 
   const extras = [
     ...(magia ? (o.danosExtra ?? []).map((x) => ({ ...x, origen: o.nombre })) : []),

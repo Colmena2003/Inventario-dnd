@@ -8,7 +8,7 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
-    id: '2026-11-27b',
+    id: '2026-11-27m',
     titulo: 'Tiradas de ataque y de daño más claras, y animación de crítico',
     cambios: [
       { tipo: 'cambio', texto: 'El botón para tirar el daño de un ataque o de un conjuro ya no enseña la fórmula entera: lleva el nombre del arma, del conjuro o del rasgo. La fórmula sale al pasar el ratón por encima.' },
@@ -20,11 +20,94 @@ export const NOVEDADES: Novedad[] = [
     ],
   },
   {
-    id: '2026-11-27',
+    id: '2026-11-27l',
     titulo: 'La tarjeta de la campaña ya no se desborda',
     cambios: [
       { tipo: 'arreglo', texto: 'Elegir campaña: con muchas herramientas encendidas, sus iconos se salían por la derecha de la tarjeta. Ahora bajan a su propia línea, debajo del rótulo, y si aún no caben se reparten en varias.' },
       { tipo: 'arreglo', texto: 'En la misma tarjeta, un nombre, una ambientación o una premisa con palabras muy largas se parte dentro del marco en lugar de salirse.' },
+    ],
+  },
+  {
+    id: '2026-11-27k',
+    titulo: 'Barras de vida y de peso alineadas',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Inventario grupal: el corazón y la pesa quedan en la misma columna y centrados con su barra, y las dos barras empiezan a la misma altura. «Normal», «Cargado»… ya no quedan tapados por la esquina de la columna.' },
+    ],
+  },
+  {
+    id: '2026-11-27j',
+    titulo: 'Velocidades sin decimales y razas de 2024',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Enanos, medianos y gnomos de 2024 hechos a mano andan 30 pies (en 2014 siguen con 25). Si escribiste tu velocidad en la ficha, se respeta.' },
+      { tipo: 'arreglo', texto: 'La velocidad a la mitad (agotamiento de 2014, hambre) ya no da decimales: se redondea hacia abajo, como en la mesa. 25 pies a la mitad son 12.' },
+    ],
+  },
+  {
+    id: '2026-11-27i',
+    titulo: 'El daño de conjuros y armas mágicas cuenta como mágico',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Al aplicar daño desde el registro, el de un conjuro o el de un arma mágica (sintonizada, si lo pide) cuenta como mágico: una criatura que resiste el daño «de ataques no mágicos» lo recibe entero. El de un arma normal o una tirada suelta sigue contando como no mágico.' },
+    ],
+  },
+  {
+    id: '2026-11-27h',
+    titulo: 'Petrificado y el veneno, según la edición',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Petrificado de 2014: no recibe daño de veneno y la condición Envenenado no le afecta mientras esté petrificado.' },
+      { tipo: 'arreglo', texto: 'Petrificado de 2024: la condición Envenenado no le afecta; el daño de veneno se reduce a la mitad como cualquier otro. La ficha enseña ya el texto de Petrificado de 2024.' },
+    ],
+  },
+  {
+    id: '2026-11-27g',
+    titulo: 'El daño se calcula igual se aplique desde donde se aplique',
+    cambios: [
+      { tipo: 'arreglo', texto: 'El daño de un conjuro a los compañeros atrapados y el daño que se aplica desde el registro o a mano usan ahora la misma cuenta, así que el mismo golpe quita siempre los mismos PV. Por ejemplo, una resistencia apuntada como «fuego y frío» ya cuenta también con los conjuros.' },
+      { tipo: 'arreglo', texto: 'Resistencia y vulnerabilidad al mismo daño: primero se divide entre dos (hacia abajo) y luego se dobla, como dice el reglamento. 11 de fuego se quedan en 10.' },
+    ],
+  },
+  {
+    id: '2026-11-27f',
+    titulo: 'La Furia no funciona con armadura pesada',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Furia del bárbaro con armadura pesada, según la edición del personaje. En 2014 puedes entrar en Furia, pero mientras la lleves no te da ni el daño extra, ni las resistencias, ni la ventaja en Fuerza (la ficha lo avisa). En 2024 no puedes entrar en Furia con ella, y si te la pones estando en Furia, la Furia se acaba.' },
+    ],
+  },
+  {
+    id: '2026-11-27e',
+    titulo: 'Petrificado ya resiste todo el daño',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Petrificado: quien lo está recibe la mitad de cualquier daño, también del que se pone a mano sin tipo. Antes la ficha lo decía pero no se aplicaba. Si además resiste ese tipo de daño, se divide entre dos una sola vez.' },
+      { tipo: 'arreglo', texto: 'Las criaturas del Máster petrificadas también tienen esa resistencia.' },
+    ],
+  },
+  {
+    id: '2026-11-27d',
+    titulo: 'La Furia solo suma daño con Fuerza',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Furia del bárbaro: el daño extra ya no se suma a los ataques con Destreza (un estoque o una daga usados con DES). Solo cuenta con Fuerza: en 2014, en los ataques cuerpo a cuerpo; en 2024, en cualquier ataque con Fuerza, también al lanzar una jabalina o un hacha de mano.' },
+    ],
+  },
+  {
+    id: '2026-11-27c',
+    titulo: 'Los rasgos de clase siguen la edición de cada personaje',
+    cambios: [
+      { tipo: 'arreglo', texto: 'En una campaña con personajes de 2014 y de 2024, los rasgos de clase que la app calcula sola (Canalizar divinidad, Furia, Ki, Puntos de hechicería, Ataque furtivo y Golpe astuto, Imposición de manos, Castigo…) siguen ahora la edición del personaje y no la de la campaña.' },
+      { tipo: 'arreglo', texto: 'Al editar un personaje a mano, la lista de subclases es la de su edición.' },
+    ],
+  },
+  {
+    id: '2026-11-27b',
+    titulo: 'Espacios de conjuro del Paladín y el Explorador de 2024',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Paladín y Explorador de 2024: ya tienen sus 2 espacios de nivel 1 desde el nivel 1, para lanzar los conjuros que elegiste al crearlos. Los de 2014 siguen empezando a nivel 2.' },
+      { tipo: 'arreglo', texto: 'Multiclase: cada personaje cuenta sus espacios con su edición. En 2024, los niveles de Paladín y Explorador cuentan la mitad redondeando hacia arriba (en 2014, hacia abajo), así que algún multiclase de 2024 gana el espacio que le faltaba.' },
+    ],
+  },
+  {
+    id: '2026-11-27',
+    titulo: 'Editar un objeto ya no deshace lo que hizo otro mientras tanto',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Si alguien se lleva unas pociones (o la pila entera) mientras otro tiene abierto «Editar objeto», al guardar ya no vuelven a aparecer en la pila ni regresan al alijo: solo se guarda lo que has cambiado en el editor. Si cambias la cantidad o el dueño en el editor, se guarda lo que pongas.' },
     ],
   },
   {

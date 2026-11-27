@@ -494,6 +494,8 @@ export type ObjetivoMod =
   | 'ca' | 'caBase' | 'iniciativa' | 'competencia' | 'pvMax' | 'pvNivel' | 'carga'
   | 'ataque' | 'ataque:cac' | 'ataque:dist' | 'ataque:conjuro'
   | 'dano' | 'dano:cac' | 'dano:dist' | 'danoExtra' | 'critico'
+  // Solo con Fuerza (la Furia [5e]): en cualquier ataque, o solo cuerpo a cuerpo
+  | 'dano:fue' | 'dano:cac:fue'
   | 'cdConjuros'
   | 'salv:todas' | `salv:${Caracteristica}`
   | 'pruebas:todas' | `prueba:${Caracteristica}` | `hab:${Habilidad}`

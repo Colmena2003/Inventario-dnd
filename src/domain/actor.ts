@@ -5,7 +5,8 @@
 // cualquiera de los dos por su id: dañar con resistencias, curar, PV temporales y condiciones (A2.4).
 
 import { recibirDano } from './automatizacion';
-import { AGOTAMIENTO_MAX, cambiarCondiciones } from './condiciones';
+import { AGOTAMIENTO_MAX, cambiarCondiciones, efectosCondiciones } from './condiciones';
+import { edicionDe } from './ediciones';
 import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
 import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e } from './tipos';
@@ -105,12 +106,16 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
   const i = instancia(e, id);
   if (!i) return undefined;
   const c = plantillaDe(e, i);
+  const cond = efectosCondiciones(i, edicionDe(e));
   return {
     tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl,
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: i.ca ?? c?.ca,
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [],
     salvaciones: salvacionesCriatura(c), velocidad: velocidadesDeTexto(c?.velocidad),
-    resistencias: lista(c?.resistencias), inmunidades: lista(c?.inmunidades), vulnerabilidades: lista(c?.vulnerabilidades),
+    // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
+    // con la edición de la campaña
+    resistencias: [...lista(c?.resistencias), ...(cond.resistenciaTodo.length ? [TODO_EL_DANO] : [])],
+    inmunidades: [...lista(c?.inmunidades), ...cond.inmuneDano.map((x) => x.tipo)], vulnerabilidades: lista(c?.vulnerabilidades),
     caido: i.pvActual <= 0, plantilla: c,
   };
 }
@@ -142,15 +147,26 @@ function cubre(linea: string, tipo: string, magico: boolean): boolean {
 
 export type Defensa = 'inmune' | 'resistente' | 'vulnerable' | null;
 
-/** El daño que de verdad recibe [5e]: inmune, 0; resistente, la mitad hacia abajo; vulnerable, el doble; las dos, se anulan. */
+/** La resistencia a todo el daño (Petrificado [5e]), tal como la escribe la hoja. */
+export const TODO_EL_DANO = 'todo el daño';
+/** ¿Esta línea de defensa es a todo el daño, sea del tipo que sea (también sin tipo)? */
+const esTodo = (linea: string) => /(^|[^\p{L}])(todo el dano|all damage)([^\p{L}]|$)/u.test(norm(linea));
+
+/**
+ * El daño que de verdad recibe [5e]: inmune, 0; resistente, la mitad hacia abajo; vulnerable, el doble; las dos, primero
+ * la mitad y luego el doble (11 → 5 → 10: 2014, «resistance and then vulnerability»; 2024, el orden y su ejemplo en
+ * Playing the Game). Es el único cálculo: también el de los conjuros (lanzamiento.ts). La resistencia a todo el daño cubre también el daño sin tipo (el que se pone a mano), y se aplica una sola vez
+ * aunque haya otras resistencias.
+ */
 export function ajustarDano(a: Pick<Actor, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, n: number, tipo?: string, magico = false): { dano: number; defensa: Defensa } {
   const t = tipoDano(tipo);
   const total = Math.max(0, Math.floor(n));
-  if (!t) return { dano: total, defensa: null };
+  const aTodo = a.resistencias.some(esTodo);
+  if (!t) return aTodo ? { dano: Math.floor(total / 2), defensa: 'resistente' } : { dano: total, defensa: null };
   if (a.inmunidades.some((x) => cubre(x, t, magico))) return { dano: 0, defensa: 'inmune' };
-  const res = a.resistencias.some((x) => cubre(x, t, magico));
+  const res = aTodo || a.resistencias.some((x) => cubre(x, t, magico));
   const vul = a.vulnerabilidades.some((x) => cubre(x, t, magico));
-  if (res && vul) return { dano: total, defensa: null };
+  if (res && vul) return { dano: Math.floor(total / 2) * 2, defensa: null };
   if (res) return { dano: Math.floor(total / 2), defensa: 'resistente' };
   if (vul) return { dano: total * 2, defensa: 'vulnerable' };
   return { dano: total, defensa: null };

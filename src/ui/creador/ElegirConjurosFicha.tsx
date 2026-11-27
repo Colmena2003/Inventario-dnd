@@ -109,7 +109,7 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
     );
   }
 
-  const sp = espaciosDe(p, espaciosDeObjetos(estado, p));
+  const sp = espaciosDe(p, espaciosDeObjetos(estado, p), edicion);
   const car = h.conjuros?.car;
   const limitePrep = preparadosMax(p, h.edicion, car ? h.mod[car] : 0);
   const base: PlanConjuros | undefined = planes[Math.min(claseSel, planes.length - 1)];

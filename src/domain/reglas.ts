@@ -215,6 +215,12 @@ export const equipadoEn = (e: Estado, personajeId: string, ranura: TipoRanura, i
       o.equipadoEn?.ranura === ranura && o.equipadoEn.indice === indice,
   );
 
+/** El efecto que pone la Furia del bárbaro (rasgosAuto.ts). */
+export const FURIA = 'Furia';
+
+/** [5e] Lleva puesta una armadura pesada: la Furia no funciona con ella (2014) o no se puede usar ni mantener (2024). */
+export const conArmaduraPesada = (e: Estado, personajeId: string) => equipadoEn(e, personajeId, 'armadura', 0)?.armadura?.tipo === 'pesada';
+
 export const MAX_SINTONIZADOS = 3;
 
 export const sintonizadosDe = (e: Estado, personajeId: string) =>

@@ -20,6 +20,7 @@ import { UI } from './iconos';
 import { CosteConIcono, PreguntaGasto } from './IconoAccion';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono, iniciales } from './piezas';
+import { edicionPj } from '../domain/ediciones';
 
 const faltaDe = (e: Estado, p: Personaje) => Math.max(0, hoja(e, p).pvMax.total - p.pvActual);
 
@@ -75,7 +76,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
   }, [opcionId]);
 
   const gastaEspacio = (!!receta.castigo && !gratis) || opcion?.accion === 'convertir';
-  const espacios = gastaEspacio ? opcionesLanzamiento(p, 1) : [];
+  const espacios = gastaEspacio ? opcionesLanzamiento(p, 1, [], edicionPj(estado, p)) : [];
   const espacio = espacios.find((o) => claveEspacio(o) === claveEsp) ?? espacios[0];
 
   const eleccion = {

@@ -150,7 +150,7 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
         <ul className="apl-lista">
           {actores.map((a) => {
             const sel = elegidos.has(a.id);
-            const p = sel ? previa(estado, a.id, cuantoA(a.id), { cura, tipoDano: tipo || undefined, partes: partesA(a.id) }) : null;
+            const p = sel ? previa(estado, a.id, cuantoA(a.id), { cura, tipoDano: tipo || undefined, partes: partesA(a.id), respondeA }) : null;
             const verPv = esDm || a.tipo === 'personaje';
             const tras = p ? (cura ? Math.min(a.pvMax, a.pvActual + p.hecho) : Math.max(0, a.pvActual - Math.max(0, p.hecho - a.pvTemporales))) : null;
             return (

@@ -23,6 +23,7 @@ import { leerAlcance, textoArea } from '../domain/alcances';
 import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono, iniciales } from './piezas';
+import { edicionPj } from '../domain/ediciones';
 
 const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
 /** Con tantos, es que vale para toda la party. */
@@ -45,8 +46,8 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const c = hechizo.conjuro!;
 
   const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
-  const opciones = opcionesDe(p, hechizo, extra);
-  const { niveles: casillas, pacto } = espaciosDe(p, extra);
+  const opciones = opcionesDe(p, hechizo, extra, edicionPj(estado, p));
+  const { niveles: casillas, pacto } = espaciosDe(p, extra, edicionPj(estado, p));
   const [espacio, setEspacio] = useState(() => (opciones[0] ? clave(opciones[0]) : ''));
   const opcion = opciones.find((o) => clave(o) === espacio) ?? opciones[0];
   const nivel = opcion?.nivel ?? c.nivel;

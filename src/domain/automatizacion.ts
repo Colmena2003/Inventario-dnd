@@ -7,11 +7,11 @@ import { condicionDe, reglaDe } from './condiciones';
 import { conDadosDe, modoDeValor } from './ataques';
 import { combinarModos, crearTirada, criticoDe, estiloDe, total, type Tirada } from './dados';
 import { aplicar, valor } from './efectos';
-import { edicionDe, type Edicion } from './ediciones';
+import { edicionDe, edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import { hoja } from './hoja';
 import { cambiarPv } from './personajes';
-import { primerNombre } from './reglas';
+import { conArmaduraPesada, FURIA, primerNombre } from './reglas';
 import type { Estado, Personaje } from './tipos';
 import { terminarConcentracion } from './uso';
 
@@ -24,6 +24,19 @@ const CD_MUERTE = 10;
 const fijar = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? f(p) : p)) });
 
 const sinMuerte = (p: Personaje): Personaje => { const { muerte: _m, ...resto } = p; return resto; };
+
+/**
+ * [5.5e] La Furia acaba si se pone armadura pesada. Tras cualquier cambio (equiparla arrastrando, desde el editor…),
+ * quien de 2024 esté en Furia con armadura pesada deja de estarlo. En 2014 sigue en Furia, pero sin efecto (hoja.ts).
+ */
+export function acabarFuriaConPesada(e: Estado): Estado {
+  if (!usa(e, 'automatizacion')) return e;
+  const acaba = new Set(e.personajes
+    .filter((p) => p.efectos?.some((ef) => ef.nombre === FURIA) && edicionPj(e, p) === '2024' && conArmaduraPesada(e, p.id))
+    .map((p) => p.id));
+  if (!acaba.size) return e;
+  return { ...e, personajes: e.personajes.map((p) => (acaba.has(p.id) ? { ...p, efectos: (p.efectos ?? []).filter((ef) => ef.nombre !== FURIA) } : p)) };
+}
 
 /**
  * Compara el antes y el después de un cambio, venga de donde venga (daño a mano, conjuro, objeto, descanso): solo

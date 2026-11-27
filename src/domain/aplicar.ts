@@ -6,7 +6,7 @@
 
 import { actorDe, ajustarDano, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
 import { MAX_PARTES } from './dados';
-import type { EntradaRegistro, Estado, ObjetivoAplicado, ParteAplicada } from './tipos';
+import type { EntradaRegistro, Estado, Objeto, ObjetivoAplicado, ParteAplicada } from './tipos';
 import { anotar } from './registro';
 import { sumarCombate } from './records';
 
@@ -48,27 +48,48 @@ export function validarPeticion(p: PeticionAplicacion): string | null {
 /** Solo lo que se pide de cada tipo (sin lo que entró): lo que se guarda en una propuesta. */
 const partesPedidas = (ps?: ParteAplicada[]) => ps?.map((x) => ({ ...(x.tipoDano ? { tipoDano: x.tipoDano } : {}), cantidad: x.cantidad }));
 
+/** Un arma (u objeto) mágica con su magia activa: con bonos o rareza mágica, y sintonizada si lo pide. */
+const armaMagica = (o: Objeto) =>
+  (!o.requiereSintonizacion || !!o.sintonizado) && (o.rareza !== 'común' || !!o.bonoMagico || !!o.danosExtra?.length || !!o.requiereSintonizacion);
+
+/**
+ * [5e] ¿Es mágico el daño de esta entrada del registro? El de un conjuro o el de un arma mágica lo es, y atraviesa las
+ * resistencias «de ataques no mágicos». Se mira la entrada de la que sale la tirada y, si responde a otra (el daño que
+ * sigue a un ataque, el efecto de un conjuro), esa.
+ */
+export function danoMagico(e: Estado, entradaId?: string, vueltas = 0): boolean {
+  if (!entradaId || vueltas > 5) return false;
+  const x = (e.registro ?? []).find((r) => r.id === entradaId);
+  if (!x) return false;
+  if (x.tipo === 'lanzamiento') return true;
+  if (x.tipo !== 'tirada') return false;
+  const id = x.ataque?.objetoId ?? x.objetoId;
+  const o = id ? e.objetos.find((y) => y.id === id) : undefined;
+  return (!!o && armaMagica(o)) || danoMagico(e, x.respondeA, vueltas + 1);
+}
+
 /**
  * El daño de varios tipos que de verdad recibe [5e]: las defensas de cada tipo solo tocan a su parte (resistente al
  * relámpago: 10 perforante + 8 relámpago son 10 + 4).
  */
-export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[]): { hecho: number; partes: ParteAplicada[] } | null {
+export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[], magico = false): { hecho: number; partes: ParteAplicada[] } | null {
   const a = actorDe(e, id);
   if (!a) return null;
   const r = partes.map((x) => {
-    const d = ajustarDano(a, x.cantidad, x.tipoDano);
+    const d = ajustarDano(a, x.cantidad, x.tipoDano, magico);
     return { ...(x.tipoDano ? { tipoDano: x.tipoDano } : {}), cantidad: x.cantidad, hecho: d.dano, ...(d.defensa ? { defensa: d.defensa } : {}) };
   });
   return { hecho: r.reduce((s, x) => s + x.hecho, 0), partes: r };
 }
 
 /** Lo que se verá antes de aplicarlo: cuánto le entra a cada uno con sus defensas. */
-export function previa(e: Estado, id: string, cantidad: number, o: { cura?: boolean; tipoDano?: string; partes?: ParteAplicada[] }): { hecho: number; defensa: ObjetivoAplicado['defensa'] | null; partes?: ParteAplicada[] } | null {
+export function previa(e: Estado, id: string, cantidad: number, o: { cura?: boolean; tipoDano?: string; partes?: ParteAplicada[]; respondeA?: string }): { hecho: number; defensa: ObjetivoAplicado['defensa'] | null; partes?: ParteAplicada[] } | null {
   const a = actorDe(e, id);
   if (!a) return null;
   if (o.cura) return { hecho: Math.max(0, Math.min(cantidad, a.pvMax - a.pvActual)), defensa: null };
-  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes); return x && { hecho: x.hecho, defensa: null, partes: x.partes }; }
-  const r = ajustarDano(a, cantidad, o.tipoDano);
+  const magico = danoMagico(e, o.respondeA);
+  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes, magico); return x && { hecho: x.hecho, defensa: null, partes: x.partes }; }
+  const r = ajustarDano(a, cantidad, o.tipoDano, magico);
   return { hecho: r.dano, defensa: r.defensa };
 }
 
@@ -103,6 +124,8 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     throw new Error(antes.estado === 'descartada' ? 'Esa propuesta ya se ha descartado' : 'Esa aplicación ya se ha deshecho');
   }
   const pet: PeticionAplicacion = p ?? (antes ? { ...antes, objetivos: antes.objetivos.map((o) => ({ id: o.id, cantidad: o.cantidad, ...(o.partes ? { partes: o.partes } : {}) })) } : { objetivos: [] });
+  // El daño de un conjuro o de un arma mágica es mágico (se mira de qué entrada sale la tirada)
+  const magico = danoMagico(e, pet.respondeA ?? entrada.respondeA);
   let r = e;
   const objetivos: ObjetivoAplicado[] = [];
   for (const o of objetivosDe(e, pet)) {
@@ -114,11 +137,11 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     if (pet.cura) r = curarActor(r, o.id, o.cantidad);
     else if (o.partes?.length) {
       // Varios tipos: cada uno con sus defensas, y el golpe entra de una vez (una sola salvación de concentración)
-      const x = ajustarPartes(r, o.id, o.partes)!;
+      const x = ajustarPartes(r, o.id, o.partes, magico)!;
       r = danarActor(r, o.id, x.hecho).estado;
       partes = x.partes;
     } else {
-      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano });
+      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico });
       r = d.estado;
       defensa = d.defensa;
     }

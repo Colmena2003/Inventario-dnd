@@ -10,12 +10,12 @@ import { condicionDe } from './condiciones';
 import { espaciosMax, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { crearTirada, estiloDe, parsearFormula, CASEROS, total, type Tirada } from './dados';
-import { cambiarEdicion, edicionDe, type Edicion } from './ediciones';
+import { cambiarEdicion, edicionDe, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { usa } from './herramientas';
 import { cambiarPv, estaMuerto } from './personajes';
-import { nivelTotal, nuevoId, primerNombre } from './reglas';
+import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 
@@ -111,12 +111,13 @@ function usosFuria(n: number, ed: Edicion) {
 /** [5e] Daño de Furia por nivel de bárbaro. */
 const danoFuria = (n: number) => (n >= 16 ? 4 : n >= 9 ? 3 : 2);
 
-function furia(n: number): PlantillaEfecto {
+/** [5e] La Furia suma daño solo con Fuerza: en 2014, cuerpo a cuerpo; en 2024, cualquier ataque (también lanzando). */
+function furia(n: number, ed: Edicion): PlantillaEfecto {
   return {
-    nombre: 'Furia',
+    nombre: FURIA,
     duracion: { tipo: 'tiempo', segundos: 60 },
     modificadores: [
-      { objetivo: 'dano:cac', valor: danoFuria(n) },
+      { objetivo: ed === '2014' ? 'dano:cac:fue' : 'dano:fue', valor: danoFuria(n) },
       { objetivo: 'resistencia', texto: 'contundente' }, { objetivo: 'resistencia', texto: 'perforante' }, { objetivo: 'resistencia', texto: 'cortante' },
       { objetivo: 'ventaja', texto: 'pruebas y salvaciones de Fuerza' },
     ],
@@ -197,7 +198,7 @@ const COSTE_ESPACIO = [2, 3, 5, 6, 7];
 /** [5e] Puntos de hechicería: crear espacios, convertirlos en puntos y la metamagia. */
 function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
   const n = nivelDe(p, HECHICERO);
-  const niveles = espaciosMax(p);
+  const niveles = espaciosMax(p, ed);
   const opciones: OpcionRasgo[] = [
     { id: 'metamagia', texto: 'Metamagia u otro gasto', lema: 'Gasta los puntos que elijas', objetivos: 'yo', libre: true },
     ...COSTE_ESPACIO.flatMap((coste, i) => ((niveles[i] ?? 0) > 0 ? [{
@@ -216,7 +217,8 @@ function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
 /** La receta de ese rasgo para ese personaje, o null si se usa a mano (o la campaña no quiere automatización). */
 export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo | null {
   if (h.conjuro || !usa(e, 'automatizacion')) return null;
-  const ed = edicionDe(e);
+  // Los rasgos de clase son del personaje: cuentan con su edición (si no la trae, la de la campaña)
+  const ed = edicionPj(e, p);
   const nombre = norm(h.nombre);
   if (nombre.startsWith('imposicion de manos') || nombre.startsWith('lay on hands')) {
     const n = nivelDe(p, PALADIN);
@@ -239,8 +241,8 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   if (nombre === 'furia' || nombre === 'rage' || nombre.startsWith('furia ') || nombre.startsWith('rage ')) {
     const n = nivelDe(p, BARBARO) || nivelTotal(p);
     return {
-      id: 'furia', objetivos: 'yo', efecto: furia(n),
-      lema: `+${danoFuria(n)} al daño cuerpo a cuerpo, resistencia a golpes físicos y ventaja en Fuerza durante 1 minuto. No se puede mantener concentración.`,
+      id: 'furia', objetivos: 'yo', efecto: furia(n, ed),
+      lema: `+${danoFuria(n)} al daño ${ed === '2014' ? 'cuerpo a cuerpo con Fuerza' : 'con Fuerza'}, resistencia a golpes físicos y ventaja en Fuerza durante 1 minuto. No se puede mantener concentración.`,
       // [5e] En 2024 el descanso corto devuelve un uso
       usos: { max: usosFuria(n, ed), recarga: ed === '2024' ? CORTO_DEVUELVE_UNO : 'Descanso largo' },
     };
@@ -360,6 +362,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (!r) return { ok: false, motivo: `${h.nombre} se usa a mano` };
   const op = r.opciones ? r.opciones.find((o) => o.id === el.opcion) ?? (el.opcion ? null : r.opciones[0]) : undefined;
   if (op === null) return { ok: false, motivo: `${h.nombre} no tiene esa opción` };
+  // [5.5e] Con armadura pesada no se puede entrar en Furia (en 2014 sí, pero no da nada: hoja.ts)
+  if (r.id === 'furia' && edicionPj(e, p) === '2024' && conArmaduraPesada(e, p.id)) return { ok: false, motivo: 'No puedes entrar en Furia con armadura pesada' };
   const alcance = op?.objetivos ?? r.objetivos;
   const objetivo = alcance === 'yo' || alcance === 'enemigo' ? p : e.personajes.find((x) => x.id === (el.objetivoId ?? p.id));
   if (!objetivo) return { ok: false, motivo: 'Elige a quién' };
@@ -370,7 +374,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const convierte = op?.accion === 'convertir';
   let espacio: PlanRasgo['espacio'];
   if ((r.castigo && !gratis) || convierte) {
-    const libres = opcionesLanzamiento(p, 1, espaciosDeObjetos(e, p));
+    const libres = opcionesLanzamiento(p, 1, espaciosDeObjetos(e, p), edicionDe(e));
     const o = el.espacio ? libres.find((x) => x.nivel === el.espacio!.nivel && !!x.pacto === !!el.espacio!.pacto) : libres[0];
     if (!o) return { ok: false, motivo: el.espacio ? `No quedan espacios de nivel ${el.espacio.nivel}` : 'No quedan espacios de conjuro' };
     espacio = { nivel: o.nivel, ...(o.pacto ? { pacto: true } : {}) };

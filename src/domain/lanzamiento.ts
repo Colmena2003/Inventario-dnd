@@ -4,6 +4,7 @@
 // nuevo sin que cambien los números. Los enemigos no tienen PV en la app: su resultado queda en la tarjeta del
 // registro, con el total y la CD, y lo aplica la mesa.
 
+import { ajustarDano } from './actor';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
 import { tiradaDeValor } from './ataques';
@@ -135,14 +136,13 @@ export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro
 
 const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
 
-/** [5e] Lo que le llega de un daño con sus inmunidades, resistencias y vulnerabilidades. */
+/**
+ * [5e] Lo que le llega del daño de un conjuro con sus inmunidades, resistencias y vulnerabilidades. Es el mismo cálculo
+ * que el del registro o el daño a mano (actor.ts, `ajustarDano`), con el daño mágico: viene de un conjuro.
+ */
 export function danoRecibido(h: Pick<Hoja, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, tipo: string | undefined, n: number): number {
-  const es = (xs: { texto: string }[]) => xs.some((x) => { const t = normal(x.texto); return t === 'todo el dano' || (!!tipo && t === normal(tipo)); });
-  if (es(h.inmunidades)) return 0;
-  let r = n;
-  if (es(h.resistencias)) r = Math.floor(r / 2);
-  if (es(h.vulnerabilidades)) r *= 2;
-  return r;
+  const textos = (xs: { texto: string }[]) => xs.map((x) => x.texto);
+  return ajustarDano({ resistencias: textos(h.resistencias), inmunidades: textos(h.inmunidades), vulnerabilidades: textos(h.vulnerabilidades) }, n, tipo, true).dano;
 }
 
 /** [5e] Lo que hace al que supera la salvación: la mitad si lo dice el conjuro; si no, nada. */
@@ -271,7 +271,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
   const h = el.hechizo;
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
-  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
+  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionDe(e)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
     if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }

@@ -2,7 +2,7 @@
 // multiclase), cuántos ha gastado y la magia del pacto del brujo, que va aparte y vuelve con un descanso corto.
 
 import { espaciosDeObjetos, gastarGratisObjeto, rasgoDe } from './conjurosObjeto';
-import type { Edicion } from './ediciones';
+import { EDICION_DEFECTO, edicionPj, type Edicion } from './ediciones';
 import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './tipos';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
@@ -32,28 +32,39 @@ const CLASES: [RegExp, Lanzador][] = [
 const lanzador = (clase: string, subclase?: string, subclaseId?: string): Lanzador | undefined =>
   CLASES.find(([re]) => re.test(clase.trim()))?.[1] ?? (/^(guerrero|fighter|p[ií]caro|rogue)/i.test(clase.trim()) && SUBCLASE_TERCIO.test(`${subclase ?? ''} ${subclaseId ?? ''}`) ? 'tercio' : undefined);
 
-/** Nivel de lanzador para la tabla común: completos enteros, medios la mitad (artífice redondeando hacia arriba). */
-function nivelLanzador(p: Personaje): number {
+/** La edición con la que cuenta sus espacios: la suya; si no la trae, la que se pase (la de la campaña). */
+const edDe = (p: Personaje, ed?: Edicion): Edicion => p.edicion ?? ed ?? EDICION_DEFECTO;
+
+/**
+ * Nivel de lanzador para la tabla común: completos enteros, medios la mitad (artífice redondeando hacia arriba).
+ * [5e] Paladín y explorador: en 2014 empiezan a nivel 2 y en multiclase cuentan la mitad hacia abajo; en 2024 lanzan
+ * desde nivel 1 y cuentan la mitad hacia arriba, como el artífice.
+ */
+function nivelLanzador(p: Personaje, ed: Edicion): number {
+  const medio = (nivel: number) => (ed === '2024' ? Math.ceil(nivel / 2) : Math.floor(nivel / 2));
   const lanzan = p.clases.map((c) => ({ ...c, t: lanzador(c.clase, c.subclase, c.subclaseId) })).filter((c) => c.t && c.t !== 'pacto');
   if (lanzan.length === 1) {
-    // Con una sola clase lanzadora, un paladín o explorador empieza a nivel 2
+    // Con una sola clase lanzadora, un paladín o explorador de 2014 empieza a nivel 2 (el de 2024, a nivel 1)
     const c = lanzan[0];
     if (c.t === 'completo') return c.nivel;
     if (c.t === 'artifice') return Math.ceil(c.nivel / 2);
     // El tercio con una sola clase tiene su propia tabla (se resuelve en espaciosMax): aquí solo su nivel de lanzador equivalente
     if (c.t === 'tercio') return Math.floor(c.nivel / 3);
-    return c.nivel < 2 ? 0 : Math.ceil(c.nivel / 2);
+    return ed === '2014' && c.nivel < 2 ? 0 : Math.ceil(c.nivel / 2);
   }
-  return lanzan.reduce((s, c) => s + (c.t === 'completo' ? c.nivel : c.t === 'artifice' ? Math.ceil(c.nivel / 2) : c.t === 'tercio' ? Math.floor(c.nivel / 3) : Math.floor(c.nivel / 2)), 0);
+  return lanzan.reduce((s, c) => s + (c.t === 'completo' ? c.nivel : c.t === 'artifice' ? Math.ceil(c.nivel / 2) : c.t === 'tercio' ? Math.floor(c.nivel / 3) : medio(c.nivel)), 0);
 }
 
-/** Espacios máximos por nivel de conjuro (índice 0 = nivel 1), sin contar el pacto. */
-export function espaciosMax(p: Personaje): number[] {
+/**
+ * Espacios máximos por nivel de conjuro (índice 0 = nivel 1), sin contar el pacto. `ed`: la edición de la campaña, para
+ * un personaje que no trae la suya (con el estado a mano, `edicionPj(e, p)`).
+ */
+export function espaciosMax(p: Personaje, ed?: Edicion): number[] {
   if (p.espaciosMax?.some((n) => n > 0)) return p.espaciosMax.map((n) => Math.max(0, Math.floor(n || 0)));
   // Un único lanzador de un tercio usa su tabla propia; si comparte magia con otras clases, suman sus niveles entre tres
   const lanza = p.clases.filter((c) => { const t = lanzador(c.clase, c.subclase, c.subclaseId); return t && t !== 'pacto'; });
   if (lanza.length === 1 && lanzador(lanza[0].clase, lanza[0].subclase, lanza[0].subclaseId) === 'tercio') return TABLA_TERCIO[Math.min(20, lanza[0].nivel) - 1] ?? [];
-  const nivel = Math.min(20, nivelLanzador(p));
+  const nivel = Math.min(20, nivelLanzador(p, edDe(p, ed)));
   return nivel > 0 ? TABLA[nivel - 1] : [];
 }
 
@@ -68,8 +79,8 @@ export function pacto(p: Personaje): { espacios: number; nivel: number } | null 
 }
 
 /** Los espacios de la clase más los que dan sus objetos (`extra`, de conjurosObjeto.ts: `espaciosDeObjetos`). */
-export function espaciosConExtra(p: Personaje, extra: readonly number[] = []): number[] {
-  const base = espaciosMax(p);
+export function espaciosConExtra(p: Personaje, extra: readonly number[] = [], ed?: Edicion): number[] {
+  const base = espaciosMax(p, ed);
   if (!extra.some((n) => n > 0)) return base;
   return Array.from({ length: Math.max(base.length, extra.length) }, (_, i) => (base[i] ?? 0) + (extra[i] ?? 0));
 }
@@ -78,8 +89,8 @@ export function espaciosConExtra(p: Personaje, extra: readonly number[] = []): n
 export type EspaciosNivel = { nivel: number; max: number; usados: number; extra?: number };
 
 /** Lo que enseña la ficha: los niveles con espacios, con los gastados y los que dan sus objetos. */
-export function espaciosDe(p: Personaje, extra: readonly number[] = []): { niveles: EspaciosNivel[]; pacto: (EspaciosNivel & { espacios: number }) | null } {
-  const max = espaciosConExtra(p, extra);
+export function espaciosDe(p: Personaje, extra: readonly number[] = [], ed?: Edicion): { niveles: EspaciosNivel[]; pacto: (EspaciosNivel & { espacios: number }) | null } {
+  const max = espaciosConExtra(p, extra, ed);
   const niveles = max.map((m, i) => ({ nivel: i + 1, max: m, usados: Math.min(m, p.espaciosUsados?.[i] ?? 0), ...(extra[i] ? { extra: extra[i] } : {}) })).filter((x) => x.max > 0);
   const pc = pacto(p);
   return { niveles, pacto: pc ? { nivel: pc.nivel, max: pc.espacios, espacios: pc.espacios, usados: Math.min(pc.espacios, p.pactoUsados ?? 0) } : null };
@@ -90,7 +101,8 @@ const fijar = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado =>
 /** Gasta (+1) o recupera (−1) un espacio de ese nivel (los de sus objetos cuentan). Lanza un error si no quedan. */
 export function gastarEspacio(e: Estado, personajeId: string, nivel: number, delta: 1 | -1): Estado {
   return fijar(e, personajeId, (p) => {
-    const max = espaciosConExtra(p, espaciosDeObjetos(e, p))[nivel - 1] ?? 0;
+    // La edición de la campaña, por si el personaje no trae la suya (un estado de prueba puede venir sin campaña)
+    const max = espaciosConExtra(p, espaciosDeObjetos(e, p), e.party ? edicionPj(e, p) : undefined)[nivel - 1] ?? 0;
     const usados = [...(p.espaciosUsados ?? [])];
     while (usados.length < nivel) usados.push(0);
     const nuevo = usados[nivel - 1] + delta;
@@ -197,9 +209,9 @@ export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number;
  * [5e] Los espacios libres de su nivel o superior (con los que dan sus objetos, `extra`), y el pacto si llega a ese
  * nivel. Un truco no gasta nada: su única opción es el nivel 0.
  */
-export function opcionesLanzamiento(p: Personaje, nivelConjuro: number, extra: readonly number[] = []): OpcionLanzamiento[] {
+export function opcionesLanzamiento(p: Personaje, nivelConjuro: number, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
   if (nivelConjuro <= 0) return [{ nivel: 0, pacto: false, libres: Infinity }];
-  const { niveles, pacto: pc } = espaciosDe(p, extra);
+  const { niveles, pacto: pc } = espaciosDe(p, extra, ed);
   const r: OpcionLanzamiento[] = niveles
     .filter((n) => n.nivel >= nivelConjuro && n.max > n.usados)
     .map((n) => ({ nivel: n.nivel, pacto: false, libres: n.max - n.usados }));
@@ -211,7 +223,7 @@ export function opcionesLanzamiento(p: Personaje, nivelConjuro: number, extra: r
  * Con qué puede lanzar ESE conjuro: sus usos si es innato; si no, sus lanzamientos gratis (los de un objeto), sus
  * espacios (con los de sus objetos, `extra`) y, si lo admite, como ritual.
  */
-export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'>, extra: readonly number[] = []): OpcionLanzamiento[] {
+export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
   const c = h.conjuro;
   if (!c) return [];
   if (c.innato) {
@@ -221,7 +233,7 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
   const gratis = h.usosGratis && h.usosMax != null ? h.usos ?? h.usosMax : 0;
   return [
     ...(gratis > 0 ? [{ nivel: c.nivel, pacto: false, libres: gratis, gratis: true }] : []),
-    ...opcionesLanzamiento(p, c.nivel, extra), ...(c.ritual && c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : []),
+    ...opcionesLanzamiento(p, c.nivel, extra, ed), ...(c.ritual && c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : []),
   ];
 }
 
