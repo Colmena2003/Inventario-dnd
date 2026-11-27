@@ -152,8 +152,9 @@ export const TODO_EL_DANO = 'todo el daño';
 const esTodo = (linea: string) => /(^|[^\p{L}])(todo el dano|all damage)([^\p{L}]|$)/u.test(norm(linea));
 
 /**
- * El daño que de verdad recibe [5e]: inmune, 0; resistente, la mitad hacia abajo; vulnerable, el doble; las dos, se
- * anulan. La resistencia a todo el daño cubre también el daño sin tipo (el que se pone a mano), y se aplica una sola vez
+ * El daño que de verdad recibe [5e]: inmune, 0; resistente, la mitad hacia abajo; vulnerable, el doble; las dos, primero
+ * la mitad y luego el doble (11 → 5 → 10: 2014, «resistance and then vulnerability»; 2024, el orden y su ejemplo en
+ * Playing the Game). Es el único cálculo: también el de los conjuros (lanzamiento.ts). La resistencia a todo el daño cubre también el daño sin tipo (el que se pone a mano), y se aplica una sola vez
  * aunque haya otras resistencias.
  */
 export function ajustarDano(a: Pick<Actor, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, n: number, tipo?: string, magico = false): { dano: number; defensa: Defensa } {
@@ -164,7 +165,7 @@ export function ajustarDano(a: Pick<Actor, 'resistencias' | 'inmunidades' | 'vul
   if (a.inmunidades.some((x) => cubre(x, t, magico))) return { dano: 0, defensa: 'inmune' };
   const res = aTodo || a.resistencias.some((x) => cubre(x, t, magico));
   const vul = a.vulnerabilidades.some((x) => cubre(x, t, magico));
-  if (res && vul) return { dano: total, defensa: null };
+  if (res && vul) return { dano: Math.floor(total / 2) * 2, defensa: null };
   if (res) return { dano: Math.floor(total / 2), defensa: 'resistente' };
   if (vul) return { dano: total * 2, defensa: 'vulnerable' };
   return { dano: total, defensa: null };

@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27g',
+    titulo: 'El daño se calcula igual se aplique desde donde se aplique',
+    cambios: [
+      { tipo: 'arreglo', texto: 'El daño de un conjuro a los compañeros atrapados y el daño que se aplica desde el registro o a mano usan ahora la misma cuenta, así que el mismo golpe quita siempre los mismos PV. Por ejemplo, una resistencia apuntada como «fuego y frío» ya cuenta también con los conjuros.' },
+      { tipo: 'arreglo', texto: 'Resistencia y vulnerabilidad al mismo daño: primero se divide entre dos (hacia abajo) y luego se dobla, como dice el reglamento. 11 de fuego se quedan en 10.' },
+    ],
+  },
+  {
     id: '2026-11-27f',
     titulo: 'La Furia no funciona con armadura pesada',
     cambios: [
