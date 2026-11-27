@@ -100,10 +100,11 @@ button.herr-carta:focus-visible { outline: 2px solid var(--hc); outline-offset: 
 .acciones .acciones-izq { margin-right: auto; }
 
 /* ── Vista previa de la campaña en la pantalla de inicio: con el mismo margen que los chips y la premisa ── */
-.camp-herr { display: flex; align-items: center; gap: 14px; padding: 14px 28px 0; }
+.camp-herr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 28px 0; }
 .camp-herr .k { flex: none; display: flex; align-items: baseline; gap: 6px; font: 600 13px var(--f-datos); letter-spacing: .16em; text-transform: uppercase; color: var(--texto-3); }
 .camp-herr .k b { font: 700 14px var(--f-titulo); letter-spacing: .04em; color: var(--oro-claro); }
-.camp-herr .herr-iconos { flex-wrap: nowrap; }
+/* Si no caben junto al rótulo, bajan a su propia línea; y si aun así no caben, se reparten en varias. */
+.camp-herr .herr-iconos { min-width: 0; max-width: 100%; }
 
 /* ── Descansos en la barra de retratos (sin despensa) ── */
 .retratos > .menu-ancla:has(.descanso-lat) { margin-top: auto; }
