@@ -28,6 +28,10 @@ interface Mecanica {
   /** Además cae derribado (desventaja en sus ataques). */
   derribado?: boolean;
   resistenciaTodo?: boolean;
+  /** Condiciones a las que le hace inmune (Petrificado: Envenenado). */
+  inmuneCondiciones?: IdCondicion[];
+  /** Tipos de daño a los que le hace inmune (Petrificado de 2014: veneno). */
+  inmuneDano?: string[];
 }
 
 type Regla = { texto: string[]; mecanica: Mecanica };
@@ -148,9 +152,15 @@ export const DEF_CONDICIONES: DefCondicion[] = [
   {
     id: 'petrificado', nombre: 'Petrificado',
     reglas: {
+      // [5e] 2014: «immune to poison and disease» (se lee como el daño de veneno y la condición Envenenado)
       '2014': {
         texto: ['Te conviertes en piedra con lo que llevas: incapacitado, sin moverte ni hablar.', FALLA_FUE_DES, ATAQUES_CONTRA, 'Resistencia a todo el daño e inmunidad al veneno.'],
-        mecanica: { incapacitado: true, velocidadCero: true, fallaFueDes: true, resistenciaTodo: true },
+        mecanica: { incapacitado: true, velocidadCero: true, fallaFueDes: true, resistenciaTodo: true, inmuneCondiciones: ['envenenado'], inmuneDano: ['veneno'] },
+      },
+      // [5.5e] 2024: inmunidad solo a la condición Envenenado; el daño de veneno lo cubre la resistencia a todo
+      '2024': {
+        texto: ['Te conviertes en piedra con lo que llevas: incapacitado y con velocidad 0, que no puede aumentar.', FALLA_FUE_DES, ATAQUES_CONTRA, 'Resistencia a todo el daño e inmunidad a la condición Envenenado.'],
+        mecanica: { incapacitado: true, velocidadCero: true, fallaFueDes: true, resistenciaTodo: true, inmuneCondiciones: ['envenenado'] },
       },
     },
   },
@@ -220,6 +230,8 @@ export interface EfectosCondiciones {
   desvIniciativa: string[];
   ventIniciativa: string[];
   resistenciaTodo: string[];
+  /** Tipos de daño a los que le hacen inmune sus condiciones, con la que lo causa. */
+  inmuneDano: { tipo: string; origen: string }[];
   /** 2024: lo que resta el agotamiento a cada prueba d20 y a la velocidad. */
   penD20: number;
   penVelocidad: number;
@@ -235,9 +247,11 @@ export function efectosCondiciones(p: Pick<Personaje, 'condiciones' | 'agotamien
   const inmune = new Set(inmunes.map((x) => condicionDe(x) ?? norm(x)));
   const r: EfectosCondiciones = {
     activas: [], inmunes: [], agotamiento: 0, desvAtaques: [], ventAtaques: [], desvPruebas: [], desvSalv: [], desvSalvDes: [], fallaFueDes: [],
-    velocidadCero: [], velocidadMitad: [], desvIniciativa: [], ventIniciativa: [], resistenciaTodo: [], penD20: 0, penVelocidad: 0, pvMitad: false, muerto: false,
+    velocidadCero: [], velocidadMitad: [], desvIniciativa: [], ventIniciativa: [], resistenciaTodo: [], inmuneDano: [], penD20: 0, penVelocidad: 0, pvMitad: false, muerto: false,
   };
   const ids = [...new Set(p.condiciones.map(condicionDe).filter((x): x is IdCondicion => !!x))];
+  // Lo que unas condiciones hacen inmune a otras (Petrificado: Envenenado)
+  for (const id of ids) if (!inmune.has(id)) for (const x of reglaDe(id, ed).mecanica.inmuneCondiciones ?? []) inmune.add(x);
   for (const id of ids) {
     if (inmune.has(id)) { r.inmunes.push(defCondicion(id).nombre); continue; }
     r.activas.push(id);
@@ -253,6 +267,7 @@ export function efectosCondiciones(p: Pick<Personaje, 'condiciones' | 'agotamien
     if (m.ventIniciativa) r.ventIniciativa.push(n);
     if (m.desvIniciativa || (m.incapacitado && ed === '2024')) r.desvIniciativa.push(m.incapacitado && id !== 'incapacitado' ? `${n} (incapacitado)` : n);
     if (m.resistenciaTodo) r.resistenciaTodo.push(n);
+    for (const tipo of m.inmuneDano ?? []) r.inmuneDano.push({ tipo, origen: n });
   }
 
   const nivel = nivelAgotamiento(p);

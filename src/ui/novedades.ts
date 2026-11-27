@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27h',
+    titulo: 'Petrificado y el veneno, según la edición',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Petrificado de 2014: no recibe daño de veneno y la condición Envenenado no le afecta mientras esté petrificado.' },
+      { tipo: 'arreglo', texto: 'Petrificado de 2024: la condición Envenenado no le afecta; el daño de veneno se reduce a la mitad como cualquier otro. La ficha enseña ya el texto de Petrificado de 2024.' },
+    ],
+  },
+  {
     id: '2026-11-27g',
     titulo: 'El daño se calcula igual se aplique desde donde se aplique',
     cambios: [

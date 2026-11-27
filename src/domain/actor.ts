@@ -106,6 +106,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
   const i = instancia(e, id);
   if (!i) return undefined;
   const c = plantillaDe(e, i);
+  const cond = efectosCondiciones(i, edicionDe(e));
   return {
     tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl,
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: i.ca ?? c?.ca,
@@ -113,8 +114,8 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     salvaciones: salvacionesCriatura(c), velocidad: velocidadesDeTexto(c?.velocidad),
     // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
     // con la edición de la campaña
-    resistencias: [...lista(c?.resistencias), ...(efectosCondiciones(i, edicionDe(e)).resistenciaTodo.length ? [TODO_EL_DANO] : [])],
-    inmunidades: lista(c?.inmunidades), vulnerabilidades: lista(c?.vulnerabilidades),
+    resistencias: [...lista(c?.resistencias), ...(cond.resistenciaTodo.length ? [TODO_EL_DANO] : [])],
+    inmunidades: [...lista(c?.inmunidades), ...cond.inmuneDano.map((x) => x.tipo)], vulnerabilidades: lista(c?.vulnerabilidades),
     caido: i.pvActual <= 0, plantilla: c,
   };
 }

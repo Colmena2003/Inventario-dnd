@@ -327,7 +327,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     p, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
     resistencias,
-    inmunidades: unicos(textos(mods, 'inmunidad')),
+    inmunidades: unicos([...textos(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => ({ texto: x.tipo, origen: x.origen }))]),
     vulnerabilidades: unicos(textos(mods, 'vulnerabilidad')),
     inmuneCondiciones: unicos(textos(mods, 'inmuneCondicion')),
     ventajas: textos(mods, 'ventaja'),
