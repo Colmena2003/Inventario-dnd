@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27i',
+    titulo: 'El daño de conjuros y armas mágicas cuenta como mágico',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Al aplicar daño desde el registro, el de un conjuro o el de un arma mágica (sintonizada, si lo pide) cuenta como mágico: una criatura que resiste el daño «de ataques no mágicos» lo recibe entero. El de un arma normal o una tirada suelta sigue contando como no mágico.' },
+    ],
+  },
+  {
     id: '2026-11-27h',
     titulo: 'Petrificado y el veneno, según la edición',
     cambios: [
