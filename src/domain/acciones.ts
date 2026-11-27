@@ -10,7 +10,7 @@
 
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
-import { aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
+import { acabarFuriaConPesada, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
 import { cambiarEstiloDados, QUIEN_DM, type EstiloDados, type Tirada } from './dados';
 import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
@@ -729,7 +729,7 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
     return conHoraDe(a.fecha, () => conIdsDe(a.id, () => {
       const despues = reducir(e, a);
       if (despues === e) return e;
-      return sincronizarBiblioteca(repararContenedores(reaccionarPv(e, despues)));
+      return sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, despues))));
     }));
   } catch (err) {
     if (err instanceof ErrorAccion) throw err;

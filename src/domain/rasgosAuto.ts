@@ -15,7 +15,7 @@ import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './h
 import { hoja, type Hoja } from './hoja';
 import { usa } from './herramientas';
 import { cambiarPv, estaMuerto } from './personajes';
-import { nivelTotal, nuevoId, primerNombre } from './reglas';
+import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 
@@ -114,7 +114,7 @@ const danoFuria = (n: number) => (n >= 16 ? 4 : n >= 9 ? 3 : 2);
 /** [5e] La Furia suma daño solo con Fuerza: en 2014, cuerpo a cuerpo; en 2024, cualquier ataque (también lanzando). */
 function furia(n: number, ed: Edicion): PlantillaEfecto {
   return {
-    nombre: 'Furia',
+    nombre: FURIA,
     duracion: { tipo: 'tiempo', segundos: 60 },
     modificadores: [
       { objetivo: ed === '2014' ? 'dano:cac:fue' : 'dano:fue', valor: danoFuria(n) },
@@ -362,6 +362,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (!r) return { ok: false, motivo: `${h.nombre} se usa a mano` };
   const op = r.opciones ? r.opciones.find((o) => o.id === el.opcion) ?? (el.opcion ? null : r.opciones[0]) : undefined;
   if (op === null) return { ok: false, motivo: `${h.nombre} no tiene esa opción` };
+  // [5.5e] Con armadura pesada no se puede entrar en Furia (en 2014 sí, pero no da nada: hoja.ts)
+  if (r.id === 'furia' && edicionPj(e, p) === '2024' && conArmaduraPesada(e, p.id)) return { ok: false, motivo: 'No puedes entrar en Furia con armadura pesada' };
   const alcance = op?.objetivos ?? r.objetivos;
   const objetivo = alcance === 'yo' || alcance === 'enemigo' ? p : e.personajes.find((x) => x.id === (el.objetivoId ?? p.id));
   if (!objetivo) return { ok: false, motivo: 'Elige a quién' };

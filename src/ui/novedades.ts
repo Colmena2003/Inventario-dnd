@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27f',
+    titulo: 'La Furia no funciona con armadura pesada',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Furia del bárbaro con armadura pesada, según la edición del personaje. En 2014 puedes entrar en Furia, pero mientras la lleves no te da ni el daño extra, ni las resistencias, ni la ventaja en Fuerza (la ficha lo avisa). En 2024 no puedes entrar en Furia con ella, y si te la pones estando en Furia, la Furia se acaba.' },
+    ],
+  },
+  {
     id: '2026-11-27e',
     titulo: 'Petrificado ya resiste todo el daño',
     cambios: [

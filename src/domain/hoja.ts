@@ -14,6 +14,7 @@ import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
 import {
+  conArmaduraPesada, FURIA,
   bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
   type EstadoSaciedad, type TramoCarga,
 } from './reglas';
@@ -131,7 +132,10 @@ export function hoja(e: Estado, p: Personaje): Hoja {
 function calcularHoja(e: Estado, p: Personaje): Hoja {
   const nivel = nivelTotal(p);
   const activos = activosDe(e, p.id);
-  const mods = [...modsDe(activos), ...modsEfectos(p), ...modsHabilidades(p)];
+  // [5e] La Furia no da nada con armadura pesada (2014: sin sus beneficios; en 2024 ni siquiera se mantiene)
+  const furiaSinEfecto = conArmaduraPesada(e, p.id) && (p.efectos ?? []).some((ef) => ef.nombre === FURIA);
+  const conEfectos = furiaSinEfecto ? { ...p, efectos: (p.efectos ?? []).filter((ef) => ef.nombre !== FURIA) } : p;
+  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p)];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
@@ -144,6 +148,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const edicion = edicionPj(e, p);
   const cond = efectosCondiciones(p, edicion, textos(mods, 'inmuneCondicion').map((x) => x.texto));
   if (cond.muerto) avisos.push(`Agotamiento ${cond.agotamiento}: muere`);
+  if (furiaSinEfecto) avisos.push('Furia sin efecto: armadura pesada');
   /** Las desventajas y ventajas de una lista de causas, y el −2 por nivel de agotamiento de 2024. */
   const marcarTodas = (v: Valor, tipo: 'vent' | 'desv', causas: string[]) => causas.reduce((r, c) => marcar(r, tipo, c), v);
   const penD20 = (v: Valor) => (cond.penD20 ? sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20) : v);
