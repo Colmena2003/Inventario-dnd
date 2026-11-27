@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27j',
+    titulo: 'Velocidades sin decimales y razas de 2024',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Enanos, medianos y gnomos de 2024 hechos a mano andan 30 pies (en 2014 siguen con 25). Si escribiste tu velocidad en la ficha, se respeta.' },
+      { tipo: 'arreglo', texto: 'La velocidad a la mitad (agotamiento de 2014, hambre) ya no da decimales: se redondea hacia abajo, como en la mesa. 25 pies a la mitad son 12.' },
+    ],
+  },
+  {
     id: '2026-11-27i',
     titulo: 'El daño de conjuros y armas mágicas cuenta como mágico',
     cambios: [

@@ -213,15 +213,18 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   iniciativa = marcarTodas(marcarTodas(iniciativa, 'desv', cond.desvIniciativa), 'vent', cond.ventIniciativa);
 
   // Velocidad
-  const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) ? 25 : 30);
+  // [5e] Enanos, medianos y gnomos: 25 pies en 2014 y 30 en 2024 (si la ficha no trae la suya)
+  const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) && edicion === '2014' ? 25 : 30);
   const velocidad = Object.fromEntries(MOVS.map((m) => {
     let v = aplicar(m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
     if (v.total > 0) {
       if (m === 'caminar' && datosArm?.fueMin && car.fue.total < datosArm.fueMin) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
       if (tramo.id === 'cargado') v = sumar(v, 'Cargado', -10);
       if (sobrecargado) v = sumar(v, 'Sobrecargado', -20);
-      if (sac.velMitad) v = sumar(v, 'Hambre (mitad)', -Math.max(0, v.total) / 2);
-      for (const c of cond.velocidadMitad) v = sumar(v, `${c} (mitad)`, -Math.max(0, v.total) / 2);
+      // [5e] A la mitad, redondeando hacia abajo (round down): 25 → 12
+      const mitad = (n: number) => Math.ceil(Math.max(0, n) / 2);
+      if (sac.velMitad) v = sumar(v, 'Hambre (mitad)', -mitad(v.total));
+      for (const c of cond.velocidadMitad) v = sumar(v, `${c} (mitad)`, -mitad(v.total));
       if (cond.penVelocidad) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penVelocidad);
       if (cond.velocidadCero.length && v.total > 0) v = sumar(v, `${cond.velocidadCero.join(', ')} (velocidad 0)`, -v.total);
       v = { ...v, total: Math.max(0, v.total) };
