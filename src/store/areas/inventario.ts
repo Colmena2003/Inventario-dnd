@@ -8,6 +8,7 @@ import { estiloDe, type Tirada } from '../../domain/dados';
 import { nombreReservado, puedeVerContenido, reservarPara, type QueHacerContenido } from '../../domain/contenedores';
 import { usa } from '../../domain/herramientas';
 import { aplicarMonedas, type Cambio, type ResultadoMonedas } from '../../domain/monedas';
+import { cambiosObjeto } from '../../domain/objetos';
 import { crearEntrada } from '../../domain/registro';
 import {
   alternarSintonia, comer as comerRegla, nuevoId, personajeDelJugador, primerNombre, validarMovimiento,
@@ -27,8 +28,11 @@ export interface AreaInventario {
   mover: (objetoId: string, destino: Destino, cantidad?: number, desde?: Propietario) => Validacion;
   sintonizar: (objetoId: string, sustituir?: string) => SinEstado<ResultadoSintonia>;
   monedas: (cambios: Cambio[], descripcion: string) => SinEstado<ResultadoMonedas>;
-  /** Crea (sin id) o guarda (con id) un objeto; devuelve el motivo si no se puede. */
-  guardarObjeto: (o: Objeto, nuevo: boolean) => string | null;
+  /**
+   * Crea (sin id) o guarda (con id) un objeto; devuelve el motivo si no se puede. Al guardar solo cambia lo tocado desde
+   * `desde` (el objeto como estaba al abrir el editor; por defecto, como está ahora).
+   */
+  guardarObjeto: (o: Objeto, nuevo: boolean, desde?: Objeto) => string | null;
   /** Borra un objeto; si es una bolsa, lo de dentro se saca a la rejilla de su dueño (por defecto) o se borra con ella. */
   eliminarObjeto: (id: string, contenido?: QueHacerContenido) => void;
   /** Saca todo lo de una bolsa a la rejilla de su dueño; devuelve el motivo si no se puede. */
@@ -102,10 +106,12 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       return conResultado(aplicarMonedas(estado, cambios, b.quien, descripcion), () => b.hacer(c));
     };
 
-    const guardarObjeto = (o: Objeto, nuevo: boolean) => {
+    const guardarObjeto = (o: Objeto, nuevo: boolean, desde?: Objeto) => {
       // El id de uno nuevo se decide aquí, una vez: repetir la acción crea el mismo
       if (nuevo) return b.hacer({ tipo: 'crear-objeto', objeto: { ...o, id: nuevoId('o') } });
-      return b.hacer({ tipo: 'editar-objeto', objeto: o });
+      // Solo lo que se ha tocado desde `desde` (como estaba al abrir el editor; si no, como está ahora)
+      const antes = desde ?? objetoDe(o.id);
+      return b.hacer({ tipo: 'editar-objeto', objeto: o, ...(antes ? cambiosObjeto(antes, o) : {}) });
     };
 
     const eliminarObjeto = (id: string, contenido?: QueHacerContenido) => {

@@ -87,6 +87,8 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
     peticion.objeto ? { ...peticion.objeto, tipo: inferirTipo(peticion.objeto) }
       : peticion.contenedor ? borradorBolsa(propietarioInicial)
       : peticion.tipo ? borradorDe(peticion.tipo, propietarioInicial, peticion.dentroDe) : null);
+  // Cómo estaba al abrirlo: al guardar solo se manda lo que se ha tocado desde entonces
+  const inicial = useRef(o).current;
   const bolsaDestino = peticion.dentroDe ? estado.objetos.find((x) => x.id === peticion.dentroDe) : undefined;
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
@@ -132,7 +134,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
   const nDentro = editando && peticion.objeto?.contenedor ? contenidoDe(estado, o.id).length : 0;
 
   const guardar = () => {
-    const motivo = guardarObjeto(o, !editando);
+    const motivo = guardarObjeto(o, !editando, editando ? inicial ?? undefined : undefined);
     if (motivo) { setError(motivo); return; }
     onAviso(editando ? `${o.nombre.trim()}: cambios guardados` : `${o.nombre.trim()} creado`);
     onCerrar();

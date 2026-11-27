@@ -26,7 +26,7 @@ import { cancelarPeticion, pedirObjeto, resolverPeticion } from './peticiones';
 import { sumarCombate, sumarTirada, sumarUso } from './records';
 import { motivoSinPermiso, type Rol } from './roles';
 import { anotar, vaciarRegistro } from './registro';
-import { cambiarCantidad, crearObjeto, editarObjeto, eliminarObjeto, validarObjeto } from './objetos';
+import { cambiarCantidad, conCambiosObjeto, crearObjeto, editarObjeto, eliminarObjeto, validarObjeto } from './objetos';
 import { eliminarPersonaje, guardarPersonaje, validarPersonaje } from './personajes';
 import {
   alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
@@ -79,7 +79,8 @@ export type CuerpoAccion =
   | { tipo: 'mover-objeto'; objetoId: string; destino: Destino; cantidad?: number; desde?: Propietario }
   | { tipo: 'sintonizar'; objetoId: string; sustituir?: string }
   | { tipo: 'crear-objeto'; objeto: Objeto }
-  | { tipo: 'editar-objeto'; objeto: Objeto }
+  /** `campos` y `quitar`: solo lo que se ha tocado (objetos.ts, cambiosObjeto); sin ellos, `objeto` entero (las de antes). */
+  | { tipo: 'editar-objeto'; objeto: Objeto; campos?: Partial<Objeto>; quitar?: (keyof Objeto)[] }
   | { tipo: 'eliminar-objeto'; objetoId: string; contenido?: QueHacerContenido }
   | { tipo: 'vaciar-bolsa'; bolsaId: string }
   | { tipo: 'bolsa-privada'; bolsaId: string; para: string | null }
@@ -431,21 +432,24 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));
     case 'crear-objeto': case 'editar-objeto': {
-      const motivo = validarObjeto(e, a.objeto);
-      if (motivo) throw new ErrorAccion(motivo);
       const antes = objeto(e, a.objeto.id);
+      // Una edición con `campos` cambia solo eso, sobre el objeto como esté ahora: no pisa lo que otro haya hecho mientras
+      // estaba abierto el editor (llevarse unas cuantas de la pila, cambiarlo de dueño…). Sin `campos`, el objeto entero
+      const o = a.tipo === 'editar-objeto' && a.campos && antes ? conCambiosObjeto(antes, { campos: a.campos, quitar: a.quitar }) : a.objeto;
+      const motivo = validarObjeto(e, o);
+      if (motivo) throw new ErrorAccion(motivo);
       if (a.tipo === 'crear-objeto' && antes) return e; // ya creado (la acción repetida)
       if (a.tipo === 'editar-objeto') {
         if (!antes) throw new ErrorAccion('El objeto ya no existe');
         // Cualquiera puede maldecir lo suyo; levantar la maldición de algo ya equipado (atrapado) es cosa del DM
-        if (!a.objeto.maldito && atrapado(antes) && !esDm(a.quien.rol)) throw new ErrorAccion('Solo el DM puede levantar la maldición de un objeto equipado', true);
+        if (!o.maldito && atrapado(antes) && !esDm(a.quien.rol)) throw new ErrorAccion('Solo el DM puede levantar la maldición de un objeto equipado', true);
       }
-      const r = a.tipo === 'crear-objeto' ? crearObjeto(e, a.objeto, actor, a.objeto.id) : editarObjeto(e, a.objeto, actor);
-      const conFicha = registrarEnBiblioteca(r, a.objeto.id);
+      const r = a.tipo === 'crear-objeto' ? crearObjeto(e, o, actor, o.id) : editarObjeto(e, o, actor);
+      const conFicha = registrarEnBiblioteca(r, o.id);
       // Marcarlo oculto o visible en el editor cambia su ficha de la biblioteca
-      const cambiaOculto = a.tipo === 'crear-objeto' ? !!a.objeto.ocultoPara : (antes?.ocultoPara ?? null) !== (a.objeto.ocultoPara ?? null);
-      const fichaId = objeto(conFicha, a.objeto.id)?.fichaId;
-      return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, a.objeto.ocultoPara ?? null) : conFicha;
+      const cambiaOculto = a.tipo === 'crear-objeto' ? !!o.ocultoPara : (antes?.ocultoPara ?? null) !== (o.ocultoPara ?? null);
+      const fichaId = objeto(conFicha, o.id)?.fichaId;
+      return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, o.ocultoPara ?? null) : conFicha;
     }
     case 'eliminar-objeto': {
       const o = objeto(e, a.objetoId);

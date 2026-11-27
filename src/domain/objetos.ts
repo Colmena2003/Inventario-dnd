@@ -85,6 +85,33 @@ function conObjeto(e: Estado, o: Objeto): Objeto[] {
   return objetos;
 }
 
+/** Lo que cambia de un objeto a otro: los campos con valor nuevo y los que se quitan. */
+export type CambiosObjeto = { campos: Partial<Objeto>; quitar?: (keyof Objeto)[] };
+
+/**
+ * Lo que se ha tocado al editar un objeto (`antes`: como estaba al abrir el editor). Guardar solo eso no pisa lo que
+ * otro haya hecho mientras con lo demás (llevarse unas cuantas de la pila, cambiarlo de dueño…).
+ */
+export function cambiosObjeto(antes: Objeto, despues: Objeto): CambiosObjeto {
+  const campos: Record<string, unknown> = {};
+  const quitar: (keyof Objeto)[] = [];
+  const a = antes as unknown as Record<string, unknown>;
+  const d = despues as unknown as Record<string, unknown>;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(d)])) {
+    if (k === 'id' || JSON.stringify(a[k]) === JSON.stringify(d[k])) continue;
+    if (d[k] === undefined) quitar.push(k as keyof Objeto);
+    else campos[k] = d[k];
+  }
+  return { campos: campos as Partial<Objeto>, ...(quitar.length ? { quitar } : {}) };
+}
+
+/** El objeto como está ahora con esos cambios encima. */
+export function conCambiosObjeto(o: Objeto, c: CambiosObjeto): Objeto {
+  const r = { ...o, ...c.campos, id: o.id } as Record<string, unknown>;
+  for (const k of c.quitar ?? []) delete r[k];
+  return r as unknown as Objeto;
+}
+
 /** Quita lo que no aplica al tipo para no guardar restos de otro formulario. */
 export function limpiar(o: Objeto): Objeto {
   const r: Objeto = { ...o, nombre: o.nombre.trim() };

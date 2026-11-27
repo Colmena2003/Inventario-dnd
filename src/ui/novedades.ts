@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27',
+    titulo: 'Editar un objeto ya no deshace lo que hizo otro mientras tanto',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Si alguien se lleva unas pociones (o la pila entera) mientras otro tiene abierto «Editar objeto», al guardar ya no vuelven a aparecer en la pila ni regresan al alijo: solo se guarda lo que has cambiado en el editor. Si cambias la cantidad o el dueño en el editor, se guarda lo que pongas.' },
+    ],
+  },
+  {
     id: '2026-11-25',
     titulo: 'Rasgos con tiradas para los PNJs y las criaturas del Máster',
     cambios: [
