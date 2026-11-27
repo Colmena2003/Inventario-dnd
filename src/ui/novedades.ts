@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27k',
+    titulo: 'Barras de vida y de peso alineadas',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Inventario grupal: el corazón y la pesa quedan en la misma columna y centrados con su barra, y las dos barras empiezan a la misma altura. «Normal», «Cargado»… ya no quedan tapados por la esquina de la columna.' },
+    ],
+  },
+  {
     id: '2026-11-27j',
     titulo: 'Velocidades sin decimales y razas de 2024',
     cambios: [
