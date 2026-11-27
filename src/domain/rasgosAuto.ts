@@ -10,7 +10,7 @@ import { condicionDe } from './condiciones';
 import { espaciosMax, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { crearTirada, estiloDe, parsearFormula, CASEROS, total, type Tirada } from './dados';
-import { cambiarEdicion, edicionDe, type Edicion } from './ediciones';
+import { cambiarEdicion, edicionDe, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { usa } from './herramientas';
@@ -216,7 +216,8 @@ function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
 /** La receta de ese rasgo para ese personaje, o null si se usa a mano (o la campaña no quiere automatización). */
 export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo | null {
   if (h.conjuro || !usa(e, 'automatizacion')) return null;
-  const ed = edicionDe(e);
+  // Los rasgos de clase son del personaje: cuentan con su edición (si no la trae, la de la campaña)
+  const ed = edicionPj(e, p);
   const nombre = norm(h.nombre);
   if (nombre.startsWith('imposicion de manos') || nombre.startsWith('lay on hands')) {
     const n = nivelDe(p, PALADIN);

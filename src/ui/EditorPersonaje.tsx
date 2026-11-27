@@ -5,7 +5,7 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import type { EntradaClase } from '../domain/compendio';
-import { edicionDe } from '../domain/ediciones';
+import { edicionDe, edicionPj } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
 import { CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
 import { espaciosMax, pacto } from '../domain/conjuros';
@@ -213,11 +213,11 @@ function useClasesCompendio(): EntradaClase[] {
   return clases;
 }
 
-/** La subclase de una de las clases: las de la edición de la party, desde el nivel al que se elige. */
+/** La subclase de una de las clases: las de la edición del personaje (si no la trae, la de la party), desde el nivel al que se elige. */
 function SelectorSubclase({ p, i, cambiar, clases }: Sec & { i: number; clases: EntradaClase[] }) {
   const { estado } = useCofre();
   const c = p.clases[i];
-  const deCompendio = claseDelCompendio(clases, c.clase, edicionDe(estado));
+  const deCompendio = claseDelCompendio(clases, c.clase, edicionPj(estado, p));
   if (!deCompendio?.subclases?.length) return null;
   const nivel = deCompendio.nivelSubclase ?? 3;
   const elegida = deCompendio.subclases.find((s) => s.id === c.subclaseId);

@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27c',
+    titulo: 'Los rasgos de clase siguen la edición de cada personaje',
+    cambios: [
+      { tipo: 'arreglo', texto: 'En una campaña con personajes de 2014 y de 2024, los rasgos de clase que la app calcula sola (Canalizar divinidad, Furia, Ki, Puntos de hechicería, Ataque furtivo y Golpe astuto, Imposición de manos, Castigo…) siguen ahora la edición del personaje y no la de la campaña.' },
+      { tipo: 'arreglo', texto: 'Al editar un personaje a mano, la lista de subclases es la de su edición.' },
+    ],
+  },
+  {
     id: '2026-11-27b',
     titulo: 'Espacios de conjuro del Paladín y el Explorador de 2024',
     cambios: [
