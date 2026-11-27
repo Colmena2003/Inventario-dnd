@@ -21,6 +21,7 @@ import { BotonMenu } from './Menu';
 import type { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
 import { DialogoRasgo } from './UsarRasgo';
+import { edicionPj } from '../domain/ediciones';
 
 /** Sus tiradas tal como salen: un truco lleva los dados que le tocan por el nivel del personaje. */
 export const tiradasListas = (h: HabilidadPj, nivelPj: number): TiradaHab[] =>
@@ -69,7 +70,7 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
   const dentro = (texto: string) => <><Icono d={UI.rayo} size={grande ? 17 : 15} />{grande && texto}</>;
 
   if (h.conjuro) {
-    const opciones = opcionesDe(p, h);
+    const opciones = opcionesDe(p, h, [], edicionPj(estado, p));
     const lanzar = (o: (typeof opciones)[number]) => acciones.lanzar(h, o);
     let boton: ReactNode;
     if (!opciones.length) {

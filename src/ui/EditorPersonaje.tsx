@@ -287,8 +287,9 @@ function Clases({ p, cambiar }: Sec) {
 
 /** Espacios de conjuro: salen solos de las clases; se pueden poner a mano para subclases lanzadoras. */
 function Espacios({ p, cambiar }: Sec) {
+  const { estado } = useCofre();
   const aMano = !!p.espaciosMax?.some((n) => n > 0);
-  const auto = espaciosMax({ ...p, espaciosMax: undefined });
+  const auto = espaciosMax({ ...p, espaciosMax: undefined }, edicionDe(estado));
   const pc = pacto(p);
   const lista = aMano ? p.espaciosMax! : auto;
   const resumen = auto.length ? auto.map((n, i) => `${n} de nivel ${i + 1}`).join(', ') : 'ninguno';

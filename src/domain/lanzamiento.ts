@@ -271,7 +271,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
   const h = el.hechizo;
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
-  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
+  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionDe(e)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
     if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }

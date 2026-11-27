@@ -126,14 +126,14 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   // En el estante, primero los que da algo (siempre preparados, sin ocupar cupo) y luego los que prepara él
   const preparados = deNivel.filter((x) => x.preparado && !siempre(x)).sort((a, b) => nivelDeConjuro(a) - nivelDeConjuro(b));
   const fijos = deNivel.filter((x) => x.preparado && siempre(x)).sort((a, b) => nivelDeConjuro(a) - nivelDeConjuro(b));
-  const { niveles: espacios, pacto } = espaciosDe(p, extra);
+  const { niveles: espacios, pacto } = espaciosDe(p, extra, hoja.edicion);
   const filas = [...new Set([...espacios.map((e) => e.nivel), ...(pacto ? [pacto.nivel] : []), ...deNivel.map(nivelDeConjuro)])].sort((a, b) => b - a);
   const texto = q.trim().toLocaleLowerCase('es');
   const coincide = (x: HabilidadPj) => !texto || `${x.nombre} ${x.descripcion ?? ''} ${x.conjuro?.escuela ?? ''}`.toLocaleLowerCase('es').includes(texto);
 
   const lanzarDesde = (e: { clientX: number; clientY: number }, x: HabilidadPj) => {
     if (!x.conjuro) { acciones.enviar(x); avisar(`${x.nombre} no tiene nivel guardado: edítalo para que gaste espacios`); return; }
-    const opciones = opcionesDe(p, x, extra);
+    const opciones = opcionesDe(p, x, extra, hoja.edicion);
     if (!opciones.length) { avisar(x.conjuro.innato ? `${x.nombre}: sin usos` : `${x.nombre}: no quedan espacios de nivel ${x.conjuro.nivel} o superior`, true); return; }
     if (acciones.automatico) { setLanzando(x); return; }
     if (opciones.length === 1) { acciones.lanzar(x, opciones[0]); return; }
@@ -173,7 +173,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
     );
   };
 
-  const sinEspacio = (x: HabilidadPj) => !!x.conjuro && !opcionesDe(p, x, extra).length;
+  const sinEspacio = (x: HabilidadPj) => !!x.conjuro && !opcionesDe(p, x, extra, hoja.edicion).length;
   /** Los lanzamientos gratis que le quedan (Hunter's Mark, el conjuro de un objeto…), para el número del icono. */
   const gratis = (x: HabilidadPj) => (x.usosGratis && x.usosMax != null ? String(x.usos ?? x.usosMax) : undefined);
   const gastar = (nivelGasto: number, lleno: boolean) => { const m = gastarEspacio(p.id, nivelGasto, lleno ? 1 : -1); if (m) avisar(m, true); };

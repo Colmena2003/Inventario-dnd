@@ -197,7 +197,7 @@ const COSTE_ESPACIO = [2, 3, 5, 6, 7];
 /** [5e] Puntos de hechicería: crear espacios, convertirlos en puntos y la metamagia. */
 function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
   const n = nivelDe(p, HECHICERO);
-  const niveles = espaciosMax(p);
+  const niveles = espaciosMax(p, ed);
   const opciones: OpcionRasgo[] = [
     { id: 'metamagia', texto: 'Metamagia u otro gasto', lema: 'Gasta los puntos que elijas', objetivos: 'yo', libre: true },
     ...COSTE_ESPACIO.flatMap((coste, i) => ((niveles[i] ?? 0) > 0 ? [{
@@ -370,7 +370,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const convierte = op?.accion === 'convertir';
   let espacio: PlanRasgo['espacio'];
   if ((r.castigo && !gratis) || convierte) {
-    const libres = opcionesLanzamiento(p, 1, espaciosDeObjetos(e, p));
+    const libres = opcionesLanzamiento(p, 1, espaciosDeObjetos(e, p), edicionDe(e));
     const o = el.espacio ? libres.find((x) => x.nivel === el.espacio!.nivel && !!x.pacto === !!el.espacio!.pacto) : libres[0];
     if (!o) return { ok: false, motivo: el.espacio ? `No quedan espacios de nivel ${el.espacio.nivel}` : 'No quedan espacios de conjuro' };
     espacio = { nivel: o.nivel, ...(o.pacto ? { pacto: true } : {}) };

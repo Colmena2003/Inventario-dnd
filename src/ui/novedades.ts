@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27b',
+    titulo: 'Espacios de conjuro del Paladín y el Explorador de 2024',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Paladín y Explorador de 2024: ya tienen sus 2 espacios de nivel 1 desde el nivel 1, para lanzar los conjuros que elegiste al crearlos. Los de 2014 siguen empezando a nivel 2.' },
+      { tipo: 'arreglo', texto: 'Multiclase: cada personaje cuenta sus espacios con su edición. En 2024, los niveles de Paladín y Explorador cuentan la mitad redondeando hacia arriba (en 2014, hacia abajo), así que algún multiclase de 2024 gana el espacio que le faltaba.' },
+    ],
+  },
+  {
     id: '2026-11-27',
     titulo: 'Editar un objeto ya no deshace lo que hizo otro mientras tanto',
     cambios: [

@@ -92,7 +92,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
       const ya = p.clases.find((c) => c.clase === r.clase!.nombre);
       return { clase: r.clase!.nombre, nivel: r.nivel, ...(ya?.subclase ? { subclase: ya.subclase } : {}), ...(ya?.subclaseId ? { subclaseId: ya.subclaseId } : {}) };
     }),
-  }), [p, todo]);
+  }, [], b.edicion), [p, todo, b.edicion]);
 
   if (!todo.length) return <p className="cw-vacio-grande">Elige primero una clase.</p>;
   if (!planes.length) return <p className="cw-vacio-grande">Ninguna de tus clases lanza conjuros todavía. Esta etapa no aplica a tu personaje.</p>;
