@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27e',
+    titulo: 'Petrificado ya resiste todo el daño',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Petrificado: quien lo está recibe la mitad de cualquier daño, también del que se pone a mano sin tipo. Antes la ficha lo decía pero no se aplicaba. Si además resiste ese tipo de daño, se divide entre dos una sola vez.' },
+      { tipo: 'arreglo', texto: 'Las criaturas del Máster petrificadas también tienen esa resistencia.' },
+    ],
+  },
+  {
     id: '2026-11-27d',
     titulo: 'La Furia solo suma daño con Fuerza',
     cambios: [
