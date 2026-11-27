@@ -69,6 +69,15 @@ export function estiloTipoDano(tipo?: string): { nombre: string; color: string |
   return ic.tipo === 'fisico' ? { nombre, color: null, d: null } : { nombre, color: ic.tipo, d: ic.d };
 }
 
+/**
+ * Color de los dados 3D de cada tipo de daño (el mismo tono que .tjd-* en chat.css, algo más hondo para que el número
+ * se lea en la cara). Los físicos no están: ruedan con el color de quien tira.
+ */
+export const COLOR_DADO_DANO: Record<string, string> = {
+  fuego: '#c8621f', trueno: '#5560c0', rayo: '#d4a81c', frio: '#3d8fc4', acido: '#7aa830',
+  veneno: '#3f8f3a', necrotico: '#6e3fa6', radiante: '#e6c34a', psiquico: '#b8487f', fuerza: '#7a62cc',
+};
+
 /** Icono de la etiqueta de un efecto: el suyo si se reconoce por el nombre; si no, la chispa del diseño. */
 export function iconoEfecto(nombre: string): { d: string; ambar: boolean } {
   if (/resisten|protecci[oó]n contra/i.test(nombre)) return { d: LINEA.llama, ambar: true };

@@ -245,7 +245,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
       const tras = hecho.then(async () => {
         for (const a of plan.ataques) {
-          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}) };
+          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) };
           await tirarYAnotar(a.tirada, extra);
         }
         // Con ataque y salvación, la salvación sale después del ataque

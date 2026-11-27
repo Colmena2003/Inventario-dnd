@@ -117,6 +117,11 @@
 .ajustes-op .tema-m { width: 14px; height: 14px; margin: 0 2px; }
 .ajustes-op-t { flex: 1; }
 .ajustes-flecha { font-size: 20px; color: var(--texto-3); }
+/* Interruptor de un ajuste que se enciende o se apaga (las animaciones de crítico): una ranura con su gema */
+.ajustes-interruptor { position: relative; width: 38px; height: 20px; flex: none; border: 1px solid var(--borde); border-radius: 2px; background: var(--t-0d0b09); transition: border-color .15s ease; }
+.ajustes-interruptor i { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; transform: rotate(45deg); background: var(--texto-3); transition: left .18s ease, background .18s ease; }
+.ajustes-interruptor.on { border-color: var(--oro); }
+.ajustes-interruptor.on i { left: 21px; background: var(--oro-claro, var(--oro)); }
 /* Aviso de novedades sin ver: verde fijo, que no se confunda con el color del tema */
 .aviso-nuevo { position: absolute; right: -3px; top: -3px; width: 11px; height: 11px; border-radius: 50%; background: #4fd17f; border: 2px solid var(--t-0b0907); box-shadow: 0 0 8px rgba(79, 209, 127, .7); animation: latido 2.4s ease-in-out infinite; }
 @keyframes latido { 50% { box-shadow: 0 0 2px rgba(79, 209, 127, .3); } }

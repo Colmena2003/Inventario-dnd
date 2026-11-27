@@ -58,7 +58,7 @@ export function useTirarArma() {
       ultimoAtaque.delete(k);
       // Los efectos van copiados en el mensaje, con la CD de conjuros ya fijada
       const efectos = efectosParaTarjeta(a.efectos, bonosDeHoja(hoja(estado, p)));
-      void tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}) }).then((x) => {
+      void tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) }).then((x) => {
         if (!x || x.tipo !== 'tirada') return;
         ultimoAtaque.set(k, { id: x.id, fecha: Date.now() });
         // El crítico se mira en lo que de verdad se tiró (el modo elegido en el registro puede haber cambiado los d20)

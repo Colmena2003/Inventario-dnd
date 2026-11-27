@@ -255,7 +255,7 @@ export interface PlanLanzamiento {
   /** Dados que salen a la mesa antes de aplicar nada. */
   dados: Tirada[];
   /** Ataques que se tiran después, cada uno con su botón de daño y sus efectos en el registro. */
-  ataques: { tirada: Tirada; siguiente?: SiguienteDano; efectos?: EfectoAtaque[] }[];
+  ataques: { tirada: Tirada; siguiente?: SiguienteDano; efectos?: EfectoAtaque[]; alcance?: string }[];
   /** Null en un truco de ataque sin nada más que contar: basta con el mensaje del ataque. */
   tarjeta: TarjetaLanzamiento | null;
   /** Con ataque y salvación: la tarjeta de la salvación, que sale después del ataque. */
@@ -471,7 +471,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     for (let i = 0; prepAtq && i < n; i++) {
       plan.ataques.push({
         tirada: crearTirada({ ...quien, ...prepAtq, motivo: `${prepAtq.motivo}${n > 1 ? ` ${i + 1}/${n}` : ''}`.slice(0, 120) }, generar),
-        ...(siguiente ? { siguiente } : {}), ...(efectos ? { efectos } : {}),
+        ...(siguiente ? { siguiente } : {}), ...(efectos ? { efectos } : {}), ...(c.alcance ? { alcance: textoEnPies(c.alcance) } : {}),
       });
     }
   }

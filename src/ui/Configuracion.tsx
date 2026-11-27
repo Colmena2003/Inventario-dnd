@@ -16,6 +16,7 @@ import { useCerrarFuera } from './Menu';
 import type { Novedad, TipoCambio } from './novedades';
 import { Icono, Moneda, MONEDAS } from './piezas';
 import { VentanaAtajos } from './Atajos';
+import { cambiarAnimaciones, useAnimaciones } from './preferencias';
 import { AUTOMATISMOS, modoAutomatismo, type ModoAutomatismo } from '../domain/automatismos';
 
 const CLAVE = 'cofre:tema';
@@ -275,6 +276,7 @@ export function BotonConfiguracion() {
   const [atajos, setAtajos] = useState(false);
   const [vista, setVista] = useState<Vista>('menu');
   const [tema, setTema] = useState(leer);
+  const animaciones = useAnimaciones();
   const [visto, setVisto] = useState(leerVisto);
   // Lo que ya se había visto al entrar al registro, para seguir resaltando lo nuevo mientras está abierto
   const [vistoAntes, setVistoAntes] = useState(visto);
@@ -362,6 +364,11 @@ export function BotonConfiguracion() {
                 <span className="tema-m" style={{ '--m': muestra(tema) } as CSSProperties} aria-hidden="true" />
                 <span className="ajustes-op-t">Cambiar tema</span>
                 <span className="ajustes-flecha" aria-hidden="true">›</span>
+              </button>
+              <button type="button" className="ajustes-op" role="switch" aria-checked={animaciones} onClick={() => cambiarAnimaciones(!animaciones)}>
+                <Icono d={UI.estrella} />
+                <span className="ajustes-op-t">Animaciones de crítico y pifia</span>
+                <span className={`ajustes-interruptor ${animaciones ? 'on' : ''}`} aria-hidden="true"><i /></span>
               </button>
               <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); setAtajos(true); }}>
                 <Icono d={UI.menu} />

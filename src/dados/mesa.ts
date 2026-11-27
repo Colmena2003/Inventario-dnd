@@ -254,6 +254,8 @@ const GRAVEDAD = -9.82 * 5;
 export interface DadoLanzado {
   tipo: TipoDado;
   valor: number;
+  /** Su propio color (el de su tipo de daño); sin él, el de la tirada. */
+  estilo?: EstiloDados;
 }
 
 /** Dónde ha quedado cada dado al parar, en píxeles del contenedor, con su valor y su tipo. */
@@ -271,6 +273,7 @@ interface Pieza {
   arriba: number;
   indice: number;
   principal: boolean;
+  estilo?: EstiloDados;
 }
 
 const FORMAS_DADO: readonly string[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'];
@@ -288,15 +291,16 @@ function formaDe(tipo: TipoDado): Forma | null {
 /** Del valor de la tirada a los dados físicos: el d100 se parte en decenas y unidades, el 10 del d10 es el 0. */
 function piezas(dados: DadoLanzado[]): Pieza[] {
   return dados.flatMap((d, indice): Pieza[] => {
+    const estilo = d.estilo ? { estilo: d.estilo } : {};
     if (d.tipo === 'd100') {
       const v = d.valor % 100;
       return [
-        { forma: 'decenas', arriba: Math.floor(v / 10), indice, principal: true },
-        { forma: 'd10', arriba: v % 10, indice, principal: false },
+        { forma: 'decenas', arriba: Math.floor(v / 10), indice, principal: true, ...estilo },
+        { forma: 'd10', arriba: v % 10, indice, principal: false, ...estilo },
       ];
     }
     const forma = formaDe(d.tipo);
-    return forma ? [{ forma, arriba: d.tipo === 'd10' ? d.valor % 10 : d.valor, indice, principal: true }] : [];
+    return forma ? [{ forma, arriba: d.tipo === 'd10' ? d.valor % 10 : d.valor, indice, principal: true, ...estilo }] : [];
   });
 }
 
@@ -461,7 +465,9 @@ export class Mesa {
       const p = plantilla(pz.forma);
       const q = new THREE.Quaternion(final[i * 7 + 3], final[i * 7 + 4], final[i * 7 + 5], final[i * 7 + 6]);
       const numeros = forzar(p, p.numeros, deArriba(p, q), pz.arriba);
-      const mats = p.normales.map((_, c) => material(textura(p, c, numeros, estilo), estilo));
+      // Un daño de varios tipos pinta cada dado con el color de su tipo, no con el de quien tira
+      const suyo = pz.estilo ?? estilo;
+      const mats = p.normales.map((_, c) => material(textura(p, c, numeros, suyo), suyo));
       const m = new THREE.Mesh(p.geometria, mats);
       m.castShadow = true;
       this.escena.add(m);
