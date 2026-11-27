@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27d',
+    titulo: 'La Furia solo suma daño con Fuerza',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Furia del bárbaro: el daño extra ya no se suma a los ataques con Destreza (un estoque o una daga usados con DES). Solo cuenta con Fuerza: en 2014, en los ataques cuerpo a cuerpo; en 2024, en cualquier ataque con Fuerza, también al lanzar una jabalina o un hacha de mano.' },
+    ],
+  },
+  {
     id: '2026-11-27c',
     titulo: 'Los rasgos de clase siguen la edición de cada personaje',
     cambios: [

@@ -111,12 +111,13 @@ function usosFuria(n: number, ed: Edicion) {
 /** [5e] Daño de Furia por nivel de bárbaro. */
 const danoFuria = (n: number) => (n >= 16 ? 4 : n >= 9 ? 3 : 2);
 
-function furia(n: number): PlantillaEfecto {
+/** [5e] La Furia suma daño solo con Fuerza: en 2014, cuerpo a cuerpo; en 2024, cualquier ataque (también lanzando). */
+function furia(n: number, ed: Edicion): PlantillaEfecto {
   return {
     nombre: 'Furia',
     duracion: { tipo: 'tiempo', segundos: 60 },
     modificadores: [
-      { objetivo: 'dano:cac', valor: danoFuria(n) },
+      { objetivo: ed === '2014' ? 'dano:cac:fue' : 'dano:fue', valor: danoFuria(n) },
       { objetivo: 'resistencia', texto: 'contundente' }, { objetivo: 'resistencia', texto: 'perforante' }, { objetivo: 'resistencia', texto: 'cortante' },
       { objetivo: 'ventaja', texto: 'pruebas y salvaciones de Fuerza' },
     ],
@@ -240,8 +241,8 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   if (nombre === 'furia' || nombre === 'rage' || nombre.startsWith('furia ') || nombre.startsWith('rage ')) {
     const n = nivelDe(p, BARBARO) || nivelTotal(p);
     return {
-      id: 'furia', objetivos: 'yo', efecto: furia(n),
-      lema: `+${danoFuria(n)} al daño cuerpo a cuerpo, resistencia a golpes físicos y ventaja en Fuerza durante 1 minuto. No se puede mantener concentración.`,
+      id: 'furia', objetivos: 'yo', efecto: furia(n, ed),
+      lema: `+${danoFuria(n)} al daño ${ed === '2014' ? 'cuerpo a cuerpo con Fuerza' : 'con Fuerza'}, resistencia a golpes físicos y ventaja en Fuerza durante 1 minuto. No se puede mantener concentración.`,
       // [5e] En 2024 el descanso corto devuelve un uso
       usos: { max: usosFuria(n, ed), recarga: ed === '2024' ? CORTO_DEVUELVE_UNO : 'Descanso largo' },
     };

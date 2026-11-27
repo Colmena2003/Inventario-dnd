@@ -358,6 +358,15 @@ const extrasActivos = (h: BaseAtaque, objetoId?: string) => h.mods.filter((x) =>
   return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen };
 });
 
+/**
+ * A qué bonos al daño responde un ataque: los de todos, los de cuerpo a cuerpo o a distancia y, si se hace con Fuerza,
+ * los que piden Fuerza (la Furia [5e]: en 2014 solo cuerpo a cuerpo, en 2024 también las armas lanzadas).
+ */
+const objetivosDano = (distancia: boolean, car: Caracteristica): ObjetivoMod[] => [
+  'dano', distancia ? 'dano:dist' : 'dano:cac',
+  ...(car === 'fue' ? ['dano:fue' as const, ...(distancia ? [] : ['dano:cac:fue' as const])] : []),
+];
+
 /** Lo que los objetos y efectos activos bajan el crítico. */
 const rebajaCritico = (h: BaseAtaque) => h.mods.filter((x) => x.objetivo === 'critico' && !x.fijar).reduce((s, x) => s + (x.valor ?? 0), 0);
 
@@ -369,7 +378,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
   const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac']));
-  const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, ['dano', 'dano:cac']);
+  const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(false, car));
   const n = danoMod.total;
   const fijo = /^\d+$/.test(r.dado);
   const notas = [...(r.origen ? [`Dado: ${r.origen}`] : []), ...r.notas];
@@ -393,7 +402,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     const car = cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
     const dist = !!arma.distancia;
     const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac']));
-    const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, ['dano', dist ? 'dano:dist' : 'dano:cac']);
+    const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
     const n = danoMod.total;
     const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
     const notas = [
@@ -470,7 +479,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     danoMod = sumar(danoMod, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     danoMod = sumar(danoMod, o.nombre, o.bonoDano ?? 0);
   }
-  danoMod = aplicar(danoMod, h.mods, ['dano', distancia ? 'dano:dist' : 'dano:cac']);
+  danoMod = aplicar(danoMod, h.mods, objetivosDano(distancia, car));
 
   const extras = [
     ...(magia ? (o.danosExtra ?? []).map((x) => ({ ...x, origen: o.nombre })) : []),
