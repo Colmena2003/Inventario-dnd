@@ -95,12 +95,12 @@
 .camp-previa-portada .portada { width: 100%; height: 100%; }
 .camp-previa-portada::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(15, 12, 9, .98)); }
 .camp-previa-titulo { position: absolute; left: 28px; right: 28px; bottom: 14px; z-index: 1; }
-.camp-ambiente { font: 600 13px var(--f-datos); letter-spacing: .26em; text-transform: uppercase; color: var(--oro); }
-.camp-previa-titulo h2 { margin: 4px 0 0; font: 700 38px/1.1 var(--f-titulo); color: #f6e6bb; text-shadow: 0 2px 12px #000; }
+.camp-ambiente { font: 600 13px var(--f-datos); letter-spacing: .26em; text-transform: uppercase; color: var(--oro); overflow-wrap: anywhere; }
+.camp-previa-titulo h2 { margin: 4px 0 0; font: 700 38px/1.1 var(--f-titulo); color: #f6e6bb; text-shadow: 0 2px 12px #000; overflow-wrap: anywhere; }
 .camp-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 28px 0; }
-.camp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--t-3e321f); border-radius: 14px; background: rgba(0, 0, 0, .3); font: 14px var(--f-datos); color: var(--texto-2); }
+.camp-chip { max-width: 100%; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--t-3e321f); border-radius: 14px; background: rgba(0, 0, 0, .3); font: 14px var(--f-datos); color: var(--texto-2); }
 .camp-chip svg { color: var(--oro); }
-.camp-premisa { margin: 0; padding: 16px 28px 0; font: 18px/1.5 var(--f-texto); color: var(--texto); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.camp-premisa { margin: 0; padding: 16px 28px 0; overflow-wrap: anywhere; font: 18px/1.5 var(--f-texto); color: var(--texto); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .camp-premisa.vacia { font-style: italic; color: var(--texto-3); }
 .camp-pjs { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 28px 0; }
 .camp-pjs .k { font: 600 13px var(--f-datos); letter-spacing: .16em; text-transform: uppercase; color: var(--texto-3); }
@@ -112,13 +112,13 @@
 .camp-pj-nivel { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--t-5e4c2c); border-radius: 50%; font: 700 14px var(--f-datos); color: var(--oro-claro); }
 .camp-pjs-vacio { margin: 0; font: italic 16px var(--f-texto); color: var(--texto-3); }
 .camp-previa-pie { flex: none; display: flex; align-items: center; gap: 12px; padding: 18px 28px 24px; }
-.camp-fechas { flex: 1; display: flex; flex-direction: column; gap: 3px; font: 14px var(--f-datos); color: var(--texto-3); }
+.camp-fechas { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 3px; font: 14px var(--f-datos); color: var(--texto-3); }
 .camp-sesion { font-weight: 600; color: var(--texto-2); }
 .camp-sesion.pronto { color: #9cc95e; }
 .camp-entrar { min-width: 170px; height: 52px; font-size: 18px; }
 .camp-borrar { width: 44px; height: 44px; color: #f08a84; border-color: #6b2a26; }
 .camp-olvidar { height: 44px; font-size: 14px; }
-.camp-codigo { display: flex; align-items: baseline; gap: 8px; }
+.camp-codigo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .camp-codigo b { font: 700 16px var(--f-datos); letter-spacing: .18em; color: var(--oro-claro); }
 .camp-codigo .enlace { font-size: 14px; }
 

@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-27',
+    titulo: 'La tarjeta de la campaña ya no se desborda',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Elegir campaña: con muchas herramientas encendidas, sus iconos se salían por la derecha de la tarjeta. Ahora bajan a su propia línea, debajo del rótulo, y si aún no caben se reparten en varias.' },
+      { tipo: 'arreglo', texto: 'En la misma tarjeta, un nombre, una ambientación o una premisa con palabras muy largas se parte dentro del marco en lugar de salirse.' },
+    ],
+  },
+  {
     id: '2026-11-25',
     titulo: 'Rasgos con tiradas para los PNJs y las criaturas del Máster',
     cambios: [
