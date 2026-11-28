@@ -13,6 +13,7 @@ import type { Tirada } from '../domain/dados';
 import type { LineaChat } from '../domain/registro';
 import type { Rol } from '../domain/roles';
 import type { Estado, Objeto } from '../domain/tipos';
+import { vistaPara } from '../domain/visibilidad';
 import { useCampana, type AreaCampana } from './areas/campana';
 import { useCombate, type AreaCombate } from './areas/combate';
 import { useFicha, type AreaFicha } from './areas/ficha';
@@ -60,13 +61,19 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const combate = useCombate(b, registro);
   const campana = useCampana(b);
 
+  // Lo que ve quien no es DM (A1.3, visibilidad.ts): sin servidor, la pantalla esconde lo oculto y lo que es lo sin
+  // identificar; con tablas ya llega así y no cambia nada
+  const visto = useMemo(() => vistaPara(s.estado, {
+    esDm: s.rol?.tipo === 'dm', personajes: s.rol?.tipo === 'jugador' ? [s.rol.personajeId] : [],
+  }), [s.estado, s.rol]);
+
   const valor = useMemo<Cofre>(() => {
     const { anotarTirada: _interna, ...delRegistro } = registro;
     return {
-      estado: s.estado, actor: s.actor, rol: s.rol, setRol: s.setRol, sinPermiso: b.sinPermiso, sync: s.sync, tiradas: s.tiradas, registroLocal: s.registroLocal,
+      estado: visto, actor: s.actor, rol: s.rol, setRol: s.setRol, sinPermiso: b.sinPermiso, sync: s.sync, tiradas: s.tiradas, registroLocal: s.registroLocal,
       ...inventario, ...ficha, ...combate, ...delRegistro, ...campana, historial: historial.area,
     };
-  }, [s.estado, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);
+  }, [visto, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
 

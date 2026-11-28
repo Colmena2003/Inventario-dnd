@@ -506,7 +506,28 @@ recargar. **Arreglado** (2026-11-28, con permiso): la de una fila se cierra ante
 `sincroTablas.red.test.ts` (cada cambio llega al otro en menos de 3 s sin refrescar) y la última prueba del E2E. Lo
 mismo pasa aún en `npm run dev` al recargar, porque React (`StrictMode`) abre la campaña dos veces; en la web publicada
 no, y por eso la prueba usa la web construida (`.e2e-dist`). Falta: más pasos en el E2E según se hagan (objetos ocultos y sin identificar, montones de botín…).
-Siguiente: A1.3 en objetos (bloque 2).
+A1.3 en objetos hecho (2026-11-29): `domain/visibilidad.ts`. Tres casos además de las bolsas privadas, en
+`Objeto.acceso` ('ninguno' oculto, 'limitado' sin identificar, con `aspecto` {nombre, icono, imagen}) y `Objeto.loVen`
+(ids de personajes). Columnas `acceso` y `para` de `e_objetos` (`columnasObjeto`), como en los documentos; `nivelFila`
+(acceso.ts) y `nivel_fila` (SQL nuevo `supabase/15-objetos-acceso.sql`, **sin aplicar**) dan 'ninguno', 'limitado' o
+'dueno'; de lo sin identificar llegan solo `CAMPOS_LIMITADOS.objetos` (dónde está, cuántos, peso, ranura y su aspecto) y
+`completar` (tablas.ts) les pone nombre y dibujo en el navegador sin mandarlos de vuelta. Acciones `visibilidad-objeto` e
+`identificar-objeto` (solo el DM, deshacibles); un jugador no toca `acceso`, `loVen` ni `aspecto` (ni editando) y de lo sin
+identificar solo cambia lo que ve: el 15 lo exige también en `aplicar_accion` (rechaza lo uno, descarta lo otro) y no le
+deja tocar lo que no ve. Lo oculto o sin identificar no se apila. Sin servidor, `vistaPara` (en `CofreProvider`) da a la
+pantalla del jugador lo mismo que le daría el servidor. Pantalla: en el menú del objeto, el DM tiene «Identificar»,
+«Dejar a la vista», «Dejar sin identificar», «Ocultar a la party» y, en el editor, la sección «Para la party» (lo que ven
+y quién lo ve); en la rejilla, lo oculto sale atenuado, lo sin identificar con «?» y lo de solo algunos con borde de
+puntos; el jugador no ve la rareza ni el valor de lo sin identificar y no puede editarlo. **Biblioteca** (hallazgo 1 de
+A5.6, arreglado): cada ficha lleva `soloPara` (todos sus objetos en bolsas privadas de ese personaje) o `soloDm` (todos
+ocultos, sin identificar o de solo algunos), que calcula `sincronizarBiblioteca` solo con lo que ve cada navegador (el DM,
+que no ve lo de las bolsas privadas, no destapa nada) y viajan como `secreto_para` y `acceso` de `e_biblioteca`.
+Pruebas: `visibilidad.test.ts` (11), `acceso.sql.test.ts` (nivel_fila del SQL = nivelFila del dominio en 10.080
+combinaciones, con PGlite), 13 comprobaciones nuevas en `probar-tablas.ts` (67 en total, sin nube) y el E2E (siembra
+botín oculto, anillo sin identificar y carta solo para Cenicienta; el DM identifica el anillo desde su menú y a
+Blancanieves le llega al momento). Documentos con nivel limitado (que se vea el título y no el texto): no hacen falta
+para lo que hay; queda como propuesta (una «carta sellada»: `CAMPOS_LIMITADOS.documentos` = id, título, carpeta).
+Falta: aplicar el 15 (pide permiso) y, con el tablero, las fichas del mapa.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

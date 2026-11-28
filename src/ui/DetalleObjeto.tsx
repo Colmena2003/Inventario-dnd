@@ -26,6 +26,13 @@ type Api = { verObjeto: (o: Objeto) => void; verFicha: (f: FichaObjeto) => void 
 const Ctx = createContext<Api>({ verObjeto: () => {}, verFicha: () => {} });
 export const useDetalle = () => useContext(Ctx);
 
+/** A1.3: el jugador ve «sin identificar»; el DM, qué le llega a la party. */
+function textoAcceso(o: Partial<Objeto>): string {
+  if (o.acceso === 'ninguno') return 'Oculto: la party no lo ve.';
+  if (o.aspecto?.nombre === o.nombre) return 'Sin identificar: aún no sabéis lo que es.';
+  return `Sin identificar: la party ve «${o.aspecto?.nombre ?? 'Objeto desconocido'}».`;
+}
+
 export function DetalleProvider({ onAviso, children }: { onAviso: (t: string, error?: boolean) => void; children: ReactNode }) {
   const [abierto, setAbierto] = useState<Abierto | null>(null);
   const api = useMemo<Api>(() => ({ verObjeto: (o) => setAbierto({ objetoId: o.id }), verFicha: (f) => setAbierto({ fichaId: f.id }) }), []);
@@ -163,6 +170,7 @@ function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
         <span className="vo-sub">{sub.join(' · ')} · <span className="vo-rareza">{capital(datos.rareza ?? 'común')}</span></span>
       </header>
       <svg className="vo-orla" viewBox="0 0 330 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5h150M180 5h150" stroke="#4d3e25" /><path d="M165 1l4 4-4 4-4-4z" fill="#b89a55" /></svg>
+      {datos.acceso && <p className="vo-acceso">{textoAcceso(datos)}</p>}
       <dl className="vo-datos">{filas.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {(atq?.extras ?? datos.danosExtra ?? []).map((x, i) => <p key={i} className="vo-extra">+{x.dado}{x.tipo ? ` ${x.tipo}` : ''}{x.condicion ? ` ${x.condicion}` : ''}</p>)}
       {props.length > 0 && <div className="tt-chips">{props.map((p) => <span key={p}>{p}</span>)}</div>}

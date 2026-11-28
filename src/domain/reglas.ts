@@ -382,6 +382,8 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
 export const apilables = (a: Objeto, b: Objeto) =>
   a.id !== b.id && !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado && !a.contenedor && !b.contenedor &&
   (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null) &&
+  // Lo oculto, lo sin identificar y lo de solo algunos no se apila (A1.3): cada uno se descubre por su lado
+  !a.acceso && !b.acceso && !a.loVen?.length && !b.loVen?.length &&
   (a.cargas ?? null) === (b.cargas ?? null) && CAMPOS_FICHA.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
 
 /**

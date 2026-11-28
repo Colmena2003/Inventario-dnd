@@ -14,7 +14,7 @@ import {
   alternarSintonia, comer as comerRegla, nuevoId, personajeDelJugador, primerNombre, validarMovimiento,
   type Destino, type OrdenInventario, type ResultadoComer, type ResultadoSintonia, type Validacion,
 } from '../../domain/reglas';
-import type { Objeto, Propietario } from '../../domain/tipos';
+import type { AspectoObjeto, Objeto, Propietario } from '../../domain/tipos';
 import { prepararUso, type ResultadoPlan } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import type { Base, SinEstado } from '../base';
@@ -41,6 +41,8 @@ export interface AreaInventario {
   privada: (bolsaId: string, privada: boolean) => string | null;
   /** Oculta en la biblioteca la ficha de un objeto (o la ficha `fichaId`), o la vuelve a mostrar. */
   ocultar: (ref: { objetoId: string } | { fichaId: string }, oculto: boolean) => string | null;
+  /** El DM decide quién ve un objeto (A1.3): oculto, sin identificar (con su aspecto) o de solo algunos; o lo identifica. */
+  visibilidad: (objetoId: string, v: { acceso: Objeto['acceso'] | null; loVen: string[] | null; aspecto?: AspectoObjeto | null } | 'identificar') => string | null;
   /**
    * Usa un objeto. Si tira dados, salen en la mesa 3D con el color de quien lo usa y el efecto (curar,
    * gastarlo) se aplica cuando se paran: `tras` se resuelve entonces.
@@ -134,6 +136,11 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       return b.hacer({ tipo: 'bolsa-privada', bolsaId, para });
     };
 
+    const visibilidad = (objetoId: string, v: { acceso: Objeto['acceso'] | null; loVen: string[] | null; aspecto?: AspectoObjeto | null } | 'identificar') => {
+      if (!objetoDe(objetoId)) return 'Ese objeto ya no existe';
+      return v === 'identificar' ? b.hacer({ tipo: 'identificar-objeto', objetoId }) : b.hacer({ tipo: 'visibilidad-objeto', objetoId, ...v, acceso: v.acceso ?? null });
+    };
+
     const ocultar = (ref: { objetoId: string } | { fichaId: string }, oculto: boolean) => {
       const o = 'objetoId' in ref ? objetoDe(ref.objetoId) : undefined;
       const fichaId = 'fichaId' in ref ? ref.fichaId : o?.fichaId;
@@ -214,7 +221,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
     const cancelarPeticion = (id: string) => { b.hacer({ tipo: 'cancelar-peticion', peticionId: id }, { avisar: true }); };
 
     return {
-      validar, mover, sintonizar, monedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, usar, comer, cambiarSaciedad, cantidad, ordenar,
+      validar, mover, sintonizar, monedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha, pedir, resolverPeticion, cancelarPeticion,
     };
   }, [b, lanzarDados]);

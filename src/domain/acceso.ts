@@ -26,8 +26,10 @@ export interface Lector {
 /** Los campos que ve quien tiene acceso limitado, por tabla. */
 export const CAMPOS_LIMITADOS = {
   bestiario: ['id', 'nombre', 'imagenUrl', 'actitud', 'tipo', 'tamano', 'acceso', 'creada', 'actualizada'],
-  // Una ficha oculta de la biblioteca: lo justo para saber que existe (y no crear otra igual)
-  biblioteca: ['id', 'ocultaPara', 'creada', 'actualizada'],
+  // Una ficha oculta de la biblioteca: lo justo para saber que existe (y no crear otra igual) y a quién se reserva
+  biblioteca: ['id', 'ocultaPara', 'soloPara', 'soloDm', 'creada', 'actualizada'],
+  // Un objeto sin identificar (visibilidad.ts): dónde está, cuántos, lo que pesa y su aspecto; no lo que es
+  objetos: ['id', 'propietario', 'equipadoEn', 'cantidad', 'posicion', 'dentroDe', 'pesoKg', 'ranuraEquipo', 'acceso', 'loVen', 'aspecto', 'creadoPor'],
 } as const;
 
 /** Los campos que solo ve el DM (el servidor los guarda aparte). */
@@ -43,8 +45,15 @@ export function nivelFila(f: Pick<Fila, 't' | 's' | 'para' | 'quien' | 'acceso'>
   switch (f.t) {
     case 'objetos':
       // Lo que hay dentro de una bolsa privada solo lo ve el jugador de su personaje (ni el DM, como en la pantalla)
-      return !f.s || mio(f.s) ? 'dueno' : 'ninguno';
+      if (f.s && !mio(f.s)) return 'ninguno';
+      if (l.esDm) return 'dueno';
+      // A1.3 (visibilidad.ts): oculto, de solo algunos personajes o sin identificar
+      if (f.acceso === 'ninguno') return 'ninguno';
+      if (f.para && !f.para.split(',').some((id) => mio(id))) return 'ninguno';
+      return f.acceso === 'limitado' ? 'limitado' : 'dueno';
     case 'biblioteca':
+      // Reservada al DM: todos sus objetos están ocultos o sin identificar
+      if (f.acceso === 'ninguno' && !l.esDm) return 'ninguno';
       return !f.s || mio(f.s) ? 'observador' : 'limitado';
     case 'registro':
       // Un mensaje privado: quien lo escribe y a quien va («dm» es el DM)

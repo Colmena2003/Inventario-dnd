@@ -633,6 +633,23 @@ export interface Objeto {
   privadaPara?: string;
   /** Oculto en la biblioteca: id del personaje cuyo jugador es el único que lo ve allí. */
   ocultoPara?: string;
+  /**
+   * Qué ven de él los jugadores (A1.3; visibilidad.ts). Sin él, a la vista. «ninguno»: oculto, solo lo ve el DM (botín
+   * preparado que aún no han encontrado). «limitado»: sin identificar, ven su `aspecto` y no lo que es de verdad.
+   */
+  acceso?: 'ninguno' | 'limitado';
+  /** Solo lo ven (además del DM) los jugadores de estos personajes. Sin él, todos. */
+  loVen?: string[];
+  /** Lo que ven los jugadores de un objeto sin identificar: «Poción desconocida» y su dibujo. */
+  aspecto?: AspectoObjeto;
+}
+
+/** La cara de un objeto sin identificar (A1.3). */
+export interface AspectoObjeto {
+  nombre: string;
+  icono?: ClaveIcono;
+  imagenUrl?: string;
+  descripcion?: string;
 }
 
 /** Campos que describen un objeto y no dependen de quién lo tiene ni cuántos hay: lo que guarda la biblioteca. */
@@ -655,6 +672,13 @@ export interface FichaObjeto extends DatosFicha {
   ultimoDueno?: string;
   /** Oculta: solo la ve en la biblioteca el jugador de este personaje. */
   ocultaPara?: string;
+  /**
+   * Reservada (visibilidad.ts, la pone sincronizarBiblioteca): todos sus objetos están en bolsas privadas de este
+   * personaje, así que solo su jugador la ve en la biblioteca.
+   */
+  soloPara?: string;
+  /** Reservada al DM: todos sus objetos están ocultos, sin identificar o a la vista de solo algunos. */
+  soloDm?: true;
 }
 
 // ── Bestiario ──────────────────────────────────────────────────────

@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-29',
+    titulo: 'Objetos ocultos, sin identificar y solo para algunos',
+    cambios: [
+      { tipo: 'nuevo', texto: 'El DM puede esconder objetos (el botín que aún no habéis encontrado): no os llegan de ninguna forma hasta que los muestre.' },
+      { tipo: 'nuevo', texto: 'Objetos sin identificar: veis «Poción desconocida» (o lo que el DM ponga) con un interrogante en la esquina, sin su nombre ni sus propiedades. Se pueden coger, dar y guardar, pero no editar; cuando el DM los identifica, veis lo que son.' },
+      { tipo: 'nuevo', texto: 'El DM puede dejar un objeto a la vista solo de algunos personajes.' },
+      { tipo: 'arreglo', texto: 'La biblioteca de objetos ya no enseña a los demás lo que guardas en una bolsa privada, ni lo que el DM tiene escondido.' },
+    ],
+  },
+  {
     id: '2026-11-28',
     titulo: 'Al crear una campaña, los cambios llegan al momento desde el principio',
     cambios: [

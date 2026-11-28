@@ -51,10 +51,12 @@ import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './
 import { validarCalendario } from './calendario';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
 import { usarReaccion } from './reacciones';
+import { CAMPOS_OBJETO_LIMITADO, cambiarVisibilidad, tocaVisibilidad } from './visibilidad';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
 import type {
+  AspectoObjeto,
   Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
 
@@ -85,6 +87,10 @@ export type CuerpoAccion =
   | { tipo: 'vaciar-bolsa'; bolsaId: string }
   | { tipo: 'bolsa-privada'; bolsaId: string; para: string | null }
   | { tipo: 'ocultar-ficha'; fichaId: string; objetoId?: string; para: string | null }
+  /** A1.3 (visibilidad.ts): el DM oculta un objeto, lo deja sin identificar (con su aspecto) o a la vista de solo algunos. */
+  | { tipo: 'visibilidad-objeto'; objetoId: string; acceso: 'ninguno' | 'limitado' | null; loVen: string[] | null; aspecto?: AspectoObjeto | null }
+  /** El DM identifica un objeto: la party ve lo que es de verdad. */
+  | { tipo: 'identificar-objeto'; objetoId: string }
   | { tipo: 'cantidad'; objetoId: string; cantidad: number }
   | { tipo: 'ordenar'; propietario: Propietario; orden: OrdenInventario; dentroDe?: string }
   | { tipo: 'usar-objeto'; plan: PlanUso; nombre: string; entrada?: EntradaRegistro; tirada?: Tirada }
@@ -248,6 +254,8 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'terminar-combate': 'Solo el DM termina el combate',
   'aplicar-dano': 'Solo el DM aplica el daño: propónselo',
   'deshacer-aplicacion': 'Solo el DM deshace lo aplicado',
+  'visibilidad-objeto': 'Solo el DM decide quién ve un objeto',
+  'identificar-objeto': 'Solo el DM identifica los objetos',
 };
 
 const objeto = (e: Estado, id: string) => e.objetos.find((o) => o.id === id);
@@ -439,6 +447,15 @@ function reducir(e: Estado, a: Accion): Estado {
       const motivo = validarObjeto(e, o);
       if (motivo) throw new ErrorAccion(motivo);
       if (a.tipo === 'crear-objeto' && antes) return e; // ya creado (la acción repetida)
+      // Quién ve un objeto lo decide el DM (A1.3); de uno sin identificar, un jugador solo cambia lo que ve de él
+      if (!esDm(a.quien.rol)) {
+        if (tocaVisibilidad(antes, o)) throw new ErrorAccion('Solo el DM decide quién ve un objeto y si está identificado', true);
+        const campos = a.tipo === 'editar-objeto' ? a.campos : undefined;
+        const quitar = a.tipo === 'editar-objeto' ? a.quitar : undefined;
+        if (antes?.acceso === 'limitado' && (!campos || Object.keys(campos).some((k) => !CAMPOS_OBJETO_LIMITADO.includes(k)) || quitar?.length)) {
+          throw new ErrorAccion('Aún no sabéis qué es: el DM tiene que identificarlo', true);
+        }
+      }
       if (a.tipo === 'editar-objeto') {
         if (!antes) throw new ErrorAccion('El objeto ya no existe');
         // Cualquiera puede maldecir lo suyo; levantar la maldición de algo ya equipado (atrapado) es cosa del DM
@@ -473,6 +490,16 @@ function reducir(e: Estado, a: Accion): Estado {
       if (!f) throw new ErrorAccion('Ese objeto no está en la biblioteca');
       if (!puedeVerOculto(e, actor, f.ocultaPara)) throw new ErrorAccion(`Solo ${nombreReservado(e, f.ocultaPara)} puede volver a mostrarlo`, true);
       return cambiarOcultaFicha(e, a.fichaId, a.para);
+    }
+    case 'visibilidad-objeto': case 'identificar-objeto': {
+      const o = objeto(e, a.objetoId);
+      if (!o) throw new ErrorAccion('Ese objeto ya no existe');
+      if (a.tipo === 'identificar-objeto') {
+        if (o.acceso !== 'limitado') return e;
+        return cambiarVisibilidad(e, o.id, { acceso: null, loVen: o.loVen ?? null });
+      }
+      if (a.loVen?.some((id) => !personaje(e, id))) throw new ErrorAccion('Ese personaje ya no está en la party');
+      return cambiarVisibilidad(e, o.id, { acceso: a.acceso, loVen: a.loVen, aspecto: a.aspecto });
     }
     case 'cantidad': return cambiarCantidad(e, a.objetoId, a.cantidad);
     case 'ordenar': return ordenarInventario(e, a.propietario, a.orden, a.dentroDe);

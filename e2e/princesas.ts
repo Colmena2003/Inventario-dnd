@@ -6,9 +6,9 @@ import { estadoInicial } from '../src/data/semilla';
 import { exportarCampana } from '../src/domain/copia';
 import { repararContenedores } from '../src/domain/contenedores';
 import { migrar } from '../src/domain/objetos';
-import type { Estado } from '../src/domain/tipos';
+import type { Estado, Objeto } from '../src/domain/tipos';
 
-import { NOMBRE_CAMPANA, PARA_BLANCANIEVES, SECRETOS } from './marcas';
+import { ANILLO, NOMBRE_CAMPANA, PARA_BLANCANIEVES, SECRETOS } from './marcas';
 
 const PRINCESAS = ['Blancanieves', 'Cenicienta', 'Aurora', 'Ariel'];
 
@@ -19,12 +19,22 @@ export function campanaPrincesas(): Estado {
   const deCeni = base.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === ceni.id && !o.dentroDe);
   const [bolsa, dentro] = deCeni;
   const ahora = Date.now();
+  const alijo = (id: string, nombre: string, extra: Partial<Objeto>): Objeto => ({
+    id, nombre, icono: 'scroll', categoria: 'Varios', rareza: 'común', cantidad: 1, pesoKg: 0, valorPo: 0,
+    propietario: { tipo: 'alijo' }, equipadoEn: null, ...extra,
+  });
   const e: Estado = {
     ...base,
     party: { ...base.party, nombre: NOMBRE_CAMPANA },
     personajes,
-    objetos: base.objetos.map((o) => (o.id === bolsa.id ? { ...o, nombre: 'Bolsita de Cenicienta', contenedor: {}, equipadoEn: null, privadaPara: ceni.id }
-      : o.id === dentro.id ? { ...o, nombre: SECRETOS.bolsaPrivada, dentroDe: bolsa.id, equipadoEn: null } : o)),
+    // A1.3: en el alijo, un botín oculto, un anillo sin identificar y una carta solo para Cenicienta
+    objetos: [
+      ...base.objetos.map((o) => (o.id === bolsa.id ? { ...o, nombre: 'Bolsita de Cenicienta', contenedor: {}, equipadoEn: null, privadaPara: ceni.id }
+        : o.id === dentro.id ? { ...o, nombre: SECRETOS.bolsaPrivada, dentroDe: bolsa.id, equipadoEn: null } : o)),
+      alijo('o-botin', SECRETOS.botinOculto, { acceso: 'ninguno' }),
+      alijo('o-anillo', ANILLO.verdadero, { acceso: 'limitado', aspecto: { nombre: ANILLO.aspecto, icono: 'ring' }, descripcion: ANILLO.descripcion, icono: 'ring', rareza: 'raro', valorPo: 500 }),
+      alijo('o-carta', SECRETOS.cartaDeCenicienta, { loVen: [ceni.id] }),
+    ],
     bestiario: [
       { id: 'c-madrastra', nombre: SECRETOS.criaturaOculta, actitud: 'agresiva', habilidades: [], botin: [], acceso: 'ninguno', creada: 1, actualizada: 1 },
       { id: 'c-lobo', nombre: 'Lobo del bosque', actitud: 'agresiva', habilidades: [], botin: [], ca: 13, pv: 11, pvDados: '2d8+2', notasDm: SECRETOS.notaCriatura, creada: 1, actualizada: 1 },
@@ -49,4 +59,4 @@ export function campanaPrincesas(): Estado {
 /** El archivo de copia (A4.7) que abre el Máster. Se genera con tsx (la semilla importa JSON a la manera de Vite). */
 export const copiaPrincesas = () => exportarCampana(campanaPrincesas());
 
-if (process.argv.includes('--copia')) process.stdout.write(copiaPrincesas());
+if (typeof process !== 'undefined' && process.argv?.includes('--copia')) process.stdout.write(copiaPrincesas());

@@ -36,6 +36,7 @@
 .vo-detalles header{display:flex;flex-direction:column;gap:6px;padding-right:40px}
 .vo-nombre{margin:0;font:700 38px/1.1 var(--f-titulo);color:var(--rc);text-shadow:0 0 18px var(--rg);letter-spacing:.02em}
 .vo-sub{font:17px var(--f-datos);color:var(--texto-2)}
+.vo-acceso{margin:4px 0 2px;font:italic 15px var(--f-datos);color:var(--texto-2);text-align:center}
 .vo-rareza{color:var(--rc)}
 .vo-orla{width:100%;height:10px}
 .vo-datos{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}

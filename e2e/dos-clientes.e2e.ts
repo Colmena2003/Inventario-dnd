@@ -7,7 +7,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { CLAVE_LOCAL } from '../scripts/supabase-local/servidor';
-import { NOMBRE_CAMPANA, PARA_BLANCANIEVES, SECRETOS } from './marcas';
+import { ANILLO, NOMBRE_CAMPANA, PARA_BLANCANIEVES, SECRETOS } from './marcas';
 
 const SB = 'http://127.0.0.1:54329';
 const copiaPrincesas = () => execFileSync('npx', ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -25,15 +25,6 @@ function espiarRed(page: Page): Red {
     red.textos.push(typeof f.payload === 'string' ? f.payload : f.payload.toString('utf8'));
   }));
   return red;
-}
-
-/** Quita de un cuerpo las filas de una tabla (para separar lo que se sabe que aún se cuela, ver la prueba de abajo). */
-function sinTabla(texto: string, tabla: string): string {
-  try {
-    const x = JSON.parse(texto) as { filas?: { t: string }[] };
-    if (x && Array.isArray(x.filas)) return JSON.stringify({ ...x, filas: x.filas.filter((f) => f.t !== tabla) });
-  } catch { /* no es JSON */ }
-  return texto;
 }
 
 /** Llama a una función del servidor con la sesión de esta página, saltándose la pantalla (un jugador tramposo). */
@@ -101,7 +92,7 @@ async function prepararMesa(browser: Browser, { recargar = true } = {}): Promise
 
 test('Máster y jugadora: sincronía, permisos y secretos', async ({ browser }) => {
   const { dm, jug, red, codigo } = await prepararMesa(browser);
-  const recibido = () => red.textos.map((t) => sinTabla(t, 'biblioteca')).join('\n');
+  const recibido = () => red.textos.join('\n');
 
   await test.step('le llega lo suyo y nada secreto', async () => {
     // Al elegir personaje se vuelve a leer la campaña: lo compartido con Blancanieves llega entonces
@@ -109,6 +100,17 @@ test('Máster y jugadora: sincronía, permisos y secretos', async ({ browser }) 
     expect(recibido()).toContain(NOMBRE_CAMPANA);
     for (const [que, marca] of Object.entries(SECRETOS)) expect(recibido(), `le llega ${que}`).not.toContain(marca);
     for (const [que, marca] of Object.entries(SECRETOS)) await expect(jug.locator('body'), `ve ${que}`).not.toContainText(marca);
+  });
+
+  await test.step('objetos (A1.3): ve el anillo sin identificar, no el oculto ni lo de otra; el Máster lo identifica', async () => {
+    expect(recibido()).not.toContain(ANILLO.verdadero);
+    expect(recibido()).not.toContain(ANILLO.descripcion);
+    await expect(jug.getByLabel(ANILLO.aspecto, { exact: true }).first()).toBeVisible();
+    await expect(dm.getByLabel(SECRETOS.botinOculto, { exact: true }).first()).toBeVisible();
+    await dm.getByLabel(ANILLO.verdadero, { exact: true }).first().click({ button: 'right' });
+    await dm.getByRole('menuitem', { name: 'Identificar' }).click();
+    await expect(jug.getByLabel(ANILLO.verdadero, { exact: true }).first()).toBeVisible();
+    expect(recibido()).not.toContain(SECRETOS.botinOculto);
   });
 
   await test.step('lo que escribe uno le llega al otro', async () => {
@@ -167,7 +169,7 @@ test('Máster y jugadora: sincronía, permisos y secretos', async ({ browser }) 
     // Lo que sí puede: volver a leer la campaña, y sigue sin secretos
     const r = await rpcComo(jug, 'leer_tablas', { p_id: codigo });
     expect(r.estado).toBe(200);
-    for (const [que, marca] of Object.entries(SECRETOS)) expect(sinTabla(r.cuerpo, 'biblioteca'), `le llega ${que}`).not.toContain(marca);
+    for (const [que, marca] of Object.entries(SECRETOS)) expect(r.cuerpo, `le llega ${que}`).not.toContain(marca);
   });
 
   await test.step('el Máster sí lo tiene todo', async () => {
@@ -179,14 +181,12 @@ test('Máster y jugadora: sincronía, permisos y secretos', async ({ browser }) 
   });
 });
 
-// Hallazgo de A5.6 (2026-11-28), pendiente de decidir: la biblioteca de objetos es de todos y guarda una ficha de cada
-// objeto que ha existido, también de lo que hay dentro de una bolsa privada; así, el nombre de lo de dentro le llega a
-// cualquier jugador. Se marca como fallo esperado: cuando se arregle, esta prueba avisará («passed unexpectedly») y
-// hay que quitarle el test.fail.
-test('la biblioteca no enseña lo que hay en una bolsa privada ajena', async ({ browser }) => {
-  test.fail(true, 'Conocido: la biblioteca de objetos lleva el nombre de lo que hay en las bolsas privadas');
+// Hallazgo de A5.6, arreglado con A1.3 (2026-11-28): la biblioteca de objetos es de todos y guardaba la ficha de lo que
+// hay dentro de una bolsa privada, así que su nombre le llegaba a cualquiera. Ahora la ficha se reserva (visibilidad.ts).
+test('la biblioteca no enseña lo que hay en una bolsa privada ajena ni lo oculto', async ({ browser }) => {
   const { red } = await prepararMesa(browser);
-  expect(red.textos.join('\n')).not.toContain(SECRETOS.bolsaPrivada);
+  const todo = red.textos.join('\n');
+  for (const marca of [SECRETOS.bolsaPrivada, SECRETOS.botinOculto, SECRETOS.cartaDeCenicienta, ANILLO.verdadero, ANILLO.descripcion]) expect(todo).not.toContain(marca);
 });
 
 // Arreglado el 2026-11-28 (hallazgo de A5.6): crearSala cerraba la sala de una fila después de abrir la de tablas, y

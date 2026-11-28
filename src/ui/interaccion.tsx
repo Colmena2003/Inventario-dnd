@@ -27,7 +27,7 @@ const ESPERA_DOBLE = 230;
 
 /** Opciones del clic derecho en un objeto: ver, editar, usar, sintonizar, dárselo a otro o eliminarlo. */
 function useMenuObjeto() {
-  const { estado, actor, rol, mover, pedir, usar, eliminarObjeto, vaciarBolsa, privada, ocultar, guardarObjeto } = useCofre();
+  const { estado, actor, rol, mover, pedir, usar, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, guardarObjeto } = useCofre();
   const abrir = useMenuContextual();
   const editor = useEditor();
   const detalle = useDetalle();
@@ -78,10 +78,11 @@ function useMenuObjeto() {
       abrir(e, opciones);
       return;
     }
-    opciones.push(
-      { texto: 'Ver ficha', icono: UI.lupa, onClick: () => detalle.verObjeto(o) },
-      { texto: 'Editar objeto', icono: UI.lapiz, onClick: () => editor.editar(o) },
-    );
+    // Lo que aún no han identificado (A1.3) se mueve y se da, pero no se edita: no saben lo que es
+    const sinIdentificar = o.acceso === 'limitado' && rol?.tipo !== 'dm';
+    opciones.push({ texto: 'Ver ficha', icono: UI.lupa, onClick: () => detalle.verObjeto(o) });
+    if (sinIdentificar) opciones.push({ titulo: 'Sin identificar: el DM os dirá lo que es' });
+    else opciones.push({ texto: 'Editar objeto', icono: UI.lapiz, onClick: () => editor.editar(o) });
     // Sumar o quitar unidades sin abrir el editor (las bolsas son siempre una)
     if (!o.contenedor) opciones.push({ nodo: <Contador objetoId={o.id} /> });
     if (dentro) opciones.push({ texto: `Sacar de ${dentro.nombre}`, icono: UI.flecha, onClick: () => dar(dentro.propietario) });
@@ -109,7 +110,7 @@ function useMenuObjeto() {
       opciones.push({ texto: o.sintonizado ? 'Quitar sintonización' : 'Sintonizar', icono: UI.check, onClick: () => sintonia(o) });
     }
     // Maldecir lo puede cualquiera con permiso sobre el objeto; levantarla de algo equipado, solo el DM
-    if (rol?.tipo === 'dm' || !o.maldito || !o.equipadoEn) {
+    if (!sinIdentificar && (rol?.tipo === 'dm' || !o.maldito || !o.equipadoEn)) {
       opciones.push(o.maldito
         ? { texto: 'Levantar la maldición', icono: UI.calavera, onClick: () => { const m = guardarObjeto({ ...o, maldito: undefined }, false); avisar(m ?? `${o.nombre} ya no está maldito`, !!m); } }
         : { texto: 'Maldecir', icono: UI.calavera, onClick: () => { const m = guardarObjeto({ ...o, maldito: true }, false); avisar(m ?? `${o.nombre} está maldito: equipado no se podrá quitar`, !!m); } });
@@ -124,10 +125,21 @@ function useMenuObjeto() {
       opciones.push({ titulo: 'Dar a' }, ...otros.map((p) => ({ texto: nombreDe(estado, p), icono: p.tipo === 'alijo' ? UI.cofre : UI.persona, onClick: () => dar(p) })));
     }
     const ficha = (estado.biblioteca ?? []).find((f) => f.id === o.fichaId);
-    if (ficha) {
+    if (ficha && !sinIdentificar) {
       opciones.push(ficha.ocultaPara
         ? { texto: 'Mostrar en la biblioteca', icono: UI.ojo, desactivada: !puedeVerOculto(estado, actor, ficha.ocultaPara), onClick: () => resultado(ocultar({ objetoId: o.id }, false), `${o.nombre} vuelve a verse en la biblioteca`) }
         : { texto: 'Ocultar en la biblioteca', icono: UI.ojo, onClick: () => resultado(ocultar({ objetoId: o.id }, true), `${o.nombre}: oculto en la biblioteca para los demás`) });
+    }
+    // Lo que ve la party de este objeto (A1.3): solo el DM lo decide
+    if (rol?.tipo === 'dm') {
+      const poner = (v: Parameters<typeof visibilidad>[1], hecho: string) => resultado(visibilidad(o.id, v), hecho);
+      const loVen = o.loVen ?? null;
+      opciones.push({ titulo: o.acceso === 'ninguno' ? 'Oculto a la party' : o.acceso === 'limitado' ? `La party ve «${o.aspecto?.nombre ?? 'Objeto desconocido'}»` : 'Para la party' });
+      if (o.acceso === 'limitado') opciones.push({ texto: 'Identificar', icono: UI.lupa, onClick: () => poner('identificar', `${o.nombre}: la party ya sabe lo que es`) });
+      if (o.acceso) opciones.push({ texto: 'Dejar a la vista', icono: UI.ojo, onClick: () => poner({ acceso: null, loVen }, `${o.nombre}: a la vista de la party`) });
+      if (o.acceso !== 'limitado') opciones.push({ texto: 'Dejar sin identificar', icono: UI.lupa, onClick: () => poner({ acceso: 'limitado', loVen }, `${o.nombre}: la party no sabe lo que es`) });
+      if (o.acceso !== 'ninguno') opciones.push({ texto: 'Ocultar a la party', icono: UI.ojo, onClick: () => poner({ acceso: 'ninguno', loVen }, `${o.nombre}: solo lo ves tú`) });
+      opciones.push({ texto: 'Quién lo ve y cómo…', icono: UI.lapiz, onClick: () => editor.editar(o) });
     }
     const borrar = (contenido?: 'vaciar' | 'borrar') => { eliminarObjeto(o.id, contenido); bolsas.cerrar(o.id); avisar(`${o.nombre} eliminado`); };
     opciones.push('separador', {
@@ -161,7 +173,9 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
   const detalle = useDetalle();
   const menu = useMenuObjeto();
   // La maldición se ve al llevarlo equipado; el DM la ve siempre
-  const marcaMaldito = (o: Objeto) => (o.maldito ? ' maldito' : '');
+  // Y lo que la party no ve, no ha identificado o solo ven algunos (A1.3; a un jugador solo le llega lo segundo)
+  const marcaMaldito = (o: Objeto) => (o.maldito ? ' maldito' : '')
+    + (o.acceso === 'ninguno' ? ' oculto-party' : o.acceso === 'limitado' ? ' sin-identificar' : '') + (o.loVen?.length ? ' solo-algunos' : '');
   const bolsas = useBolsas();
   const avisar = useAvisar();
   const espera = useRef(0);

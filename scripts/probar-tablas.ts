@@ -18,7 +18,7 @@ import { repararContenedores } from '../src/domain/contenedores';
 import { prepararInstancias } from '../src/domain/encuentro';
 import { ordenVisible, puestoFijo } from '../src/domain/iniciativa';
 import { migrar } from '../src/domain/objetos';
-import { clave, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
+import { clave, completar, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
 import type { Estado } from '../src/domain/tipos';
 
 const LOCAL = process.argv.includes('--local');
@@ -49,7 +49,8 @@ class Cliente {
   get estado() { return preparar(juntar([...this.filas.values()].map((x) => x.f))); }
   private poner(l: Lote, todo: boolean) {
     if (todo) this.filas.clear();
-    for (const f of l.filas) this.filas.set(clave(f.t, f.id), { v: f.v, f: { t: f.t, id: f.id, d: f.d, o: f.o ?? null, s: f.s ?? null, para: f.para ?? null, quien: f.quien ?? null, acceso: f.acceso ?? null } });
+    // Como la app (guardada en sincroTablas.ts): lo que llega limitado se completa también en lo guardado
+    for (const f of l.filas) this.filas.set(clave(f.t, f.id), { v: f.v, f: completar({ t: f.t, id: f.id, d: f.d, o: f.o ?? null, s: f.s ?? null, para: f.para ?? null, quien: f.quien ?? null, acceso: f.acceso ?? null }) });
     for (const b of l.borradas ?? []) this.filas.delete(clave(b.t, b.id));
     this.version = Math.max(todo ? 0 : this.version, l.version);
   }
@@ -286,6 +287,48 @@ async function main() {
     comprobar('un jugador escribe su nota y el DM la ve', notaJ.ok && dm.ultimoJson.includes('NOTA-DE-PJ2'), JSON.stringify(notaJ));
     const ajena = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'guardar-documento' }, p_cambios: [{ t: 'documentos', id: 'doc-a', v: 1, set: { texto: 'cambiado', autor: pj2.id } }] });
     comprobar('un jugador no cambia un documento del DM', ajena.error?.code === '42501', ajena.error ? `${ajena.error.code}: ${ajena.error.message}` : 'lo dejó');
+
+    // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
+    const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
+    const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };
+    const creaObj = async (id: string, nombre: string) => dm.hacer(codigo, { tipo: 'crear-objeto', objeto: { ...molde, id, nombre, descripcion: `${nombre}-DESCRIPCION` } });
+    const creados = [await creaObj('o-oculto', 'BOTIN-OCULTO'), await creaObj('o-raro', 'ANILLO-DE-VERDAD'), await creaObj('o-pj1', 'CARTA-PARA-PJ1')];
+    const vis = [
+      await dm.hacer(codigo, { tipo: 'visibilidad-objeto', objetoId: 'o-oculto', acceso: 'ninguno', loVen: null }),
+      await dm.hacer(codigo, { tipo: 'visibilidad-objeto', objetoId: 'o-raro', acceso: 'limitado', loVen: null, aspecto: { nombre: 'Anillo sin identificar' } }),
+      await dm.hacer(codigo, { tipo: 'visibilidad-objeto', objetoId: 'o-pj1', acceso: null, loVen: [pj1.id] }),
+    ];
+    comprobar('el DM esconde, deja sin identificar y reserva objetos', [...creados, ...vis].every((x) => x.ok), JSON.stringify([...creados, ...vis]));
+    await jug.leer(codigo);
+    comprobar('el jugador no recibe el objeto oculto (ni su ficha de la biblioteca)', !jug.ultimoJson.includes('BOTIN-OCULTO'));
+    comprobar('ni lo que es el sin identificar: solo su aspecto', !jug.ultimoJson.includes('ANILLO-DE-VERDAD') && jug.ultimoJson.includes('Anillo sin identificar'));
+    comprobar('ni el que es solo para otro personaje', !jug.ultimoJson.includes('CARTA-PARA-PJ1'));
+    const anillo = jug.estado.objetos.find((o) => o.id === 'o-raro');
+    comprobar('en su pantalla, el anillo se llama por su aspecto', anillo?.nombre === 'Anillo sin identificar', JSON.stringify(anillo));
+    const mueve = await jug.hacer(codigo, { tipo: 'mover-objeto', objetoId: 'o-raro', destino: { propietario: { tipo: 'personaje', id: pj2.id } } });
+    await dm.bajar(codigo);
+    const real = dm.estado.objetos.find((o) => o.id === 'o-raro');
+    comprobar('el jugador coge el anillo sin identificar y el DM lo ve con su nombre de verdad', mueve.ok && real?.nombre === 'ANILLO-DE-VERDAD'
+      && real.propietario.tipo === 'personaje' && real.propietario.id === pj2.id, JSON.stringify({ mueve, real: real?.nombre }));
+    const vOculto = jug.filas.get(clave('objetos', 'o-raro'))?.v ?? 1;
+    const renombra = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'editar-objeto' }, p_cambios: [{ t: 'objetos', id: 'o-raro', v: vOculto, set: { nombre: 'Lo he adivinado', cantidad: 1 } }] });
+    await dm.bajar(codigo);
+    comprobar('saltándose la pantalla, el jugador no cambia lo que es (solo se guarda lo que ve)', !renombra.error && dm.estado.objetos.find((o) => o.id === 'o-raro')?.nombre === 'ANILLO-DE-VERDAD', renombra.error?.message);
+    const destapa = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'editar-objeto' }, p_cambios: [{ t: 'objetos', id: 'o-raro', v: vOculto + 1, acceso: null, set: { cantidad: 1 } }] });
+    comprobar('ni lo da por identificado', destapa.error?.code === '42501', destapa.error ? `${destapa.error.code}: ${destapa.error.message}` : 'lo dejó');
+    const toca = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'mover-objeto' }, p_cambios: [{ t: 'objetos', id: 'o-oculto', v: 2, set: { propietario: { tipo: 'personaje', id: pj2.id } } }] });
+    comprobar('ni toca el oculto', toca.error?.code === '42501', toca.error ? `${toca.error.code}: ${toca.error.message}` : 'lo dejó');
+    const nuevoOculto = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'crear-objeto' }, p_cambios: [{ t: 'objetos', id: 'o-j', v: null, acceso: 'ninguno', set: { ...molde, id: 'o-j' } }] });
+    comprobar('ni crea objetos ocultos', nuevoOculto.error?.code === '42501', nuevoOculto.error ? `${nuevoOculto.error.code}: ${nuevoOculto.error.message}` : 'lo dejó');
+    const ident = await dm.hacer(codigo, { tipo: 'identificar-objeto', objetoId: 'o-raro' });
+    await jug.bajar(codigo);
+    comprobar('el DM lo identifica y al jugador le llega lo que es', ident.ok && jug.estado.objetos.find((o) => o.id === 'o-raro')?.nombre === 'ANILLO-DE-VERDAD', JSON.stringify(ident));
+    const muestra = await dm.hacer(codigo, { tipo: 'visibilidad-objeto', objetoId: 'o-oculto', acceso: null, loVen: null });
+    await jug.bajar(codigo);
+    comprobar('y al mostrar el oculto, le llega', muestra.ok && !!jug.estado.objetos.find((o) => o.id === 'o-oculto'), JSON.stringify(muestra));
+    const reEsconde = await dm.hacer(codigo, { tipo: 'visibilidad-objeto', objetoId: 'o-oculto', acceso: 'ninguno', loVen: null });
+    await jug.bajar(codigo);
+    comprobar('y al volver a esconderlo, desaparece de su navegador', reEsconde.ok && !jug.estado.objetos.find((o) => o.id === 'o-oculto'), JSON.stringify(reEsconde));
 
     // Una campaña en tablas no se guarda entera por el camino viejo, pero un navegador viejo aún la puede abrir
     const vieja = await dm.sb.rpc('guardar_party', { p_id: codigo, p_version: dm.version, p_estado: estado });

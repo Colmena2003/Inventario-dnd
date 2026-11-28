@@ -14,6 +14,7 @@ import { usa } from '../domain/herramientas';
 import { hoja, type Hoja, type Valor } from '../domain/hoja';
 import { COLORES_BOLSA, nombreReservado, puedeVerContenido, puedeVerOculto, reservarPara } from '../domain/contenedores';
 import { inferirTipo } from '../domain/objetos';
+import { aspectoPorDefecto } from '../domain/visibilidad';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import {
@@ -80,7 +81,7 @@ const SUBTIPOS: Partial<Record<TipoObjeto, string[]>> = {
 // ── Editor ─────────────────────────────────────────────────────────
 
 export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; onCerrar: () => void; onAviso: (t: string, e?: boolean) => void }) {
-  const { estado, actor, guardarObjeto, eliminarObjeto, usar } = useCofre();
+  const { estado, actor, rol, guardarObjeto, eliminarObjeto, usar } = useCofre();
   const editando = !!peticion.objeto;
   const propietarioInicial = peticion.propietario ?? { tipo: 'alijo' as const };
   const [o, setO] = useState<Objeto | null>(() =>
@@ -172,6 +173,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
             {CON_USO.includes(tipo) && <SeccionAlUsar o={o} cambiar={cambiar} />}
             <SeccionTextos o={o} cambiar={cambiar} tipo={tipo} />
             {usa(estado, 'biblioteca') && <SeccionVisibilidad o={o} cambiar={cambiar} />}
+            {rol?.tipo === 'dm' && <SeccionParaLaParty o={o} cambiar={cambiar} />}
             <button type="submit" hidden />
           </form>
           <VistaPrevia o={o} />
@@ -885,6 +887,51 @@ function SeccionVisibilidad({ o, cambiar }: Sec) {
         Oculto: no sale en la biblioteca salvo para {o.ocultoPara ? nombreReservado(estado, o.ocultoPara) : para ? nombreReservado(estado, para) : 'su dueño'}
         {!o.ocultoPara && !para && <span className="ayuda"> · dáselo a un personaje o entra como uno de ellos</span>}
       </label>
+    </Seccion>
+  );
+}
+
+/** A1.3 (visibilidad.ts), solo el DM: si la party lo ve, si sabe lo que es (y qué ve entonces) y quién lo ve. */
+function SeccionParaLaParty({ o, cambiar }: Sec) {
+  const { estado } = useCofre();
+  const modo = o.acceso ?? 'vista';
+  const poner = (m: 'vista' | 'limitado' | 'ninguno') => cambiar({
+    acceso: m === 'vista' ? undefined : m,
+    aspecto: m === 'limitado' ? (o.aspecto ?? aspectoPorDefecto(o)) : undefined,
+  });
+  const loVen = o.loVen ?? [];
+  const conmutar = (id: string) => {
+    const nuevos = loVen.includes(id) ? loVen.filter((x) => x !== id) : [...loVen, id];
+    cambiar({ loVen: nuevos.length ? nuevos : undefined });
+  };
+  return (
+    <Seccion titulo="Para la party" nota="Solo lo ves tú, el DM. Lo oculto no les llega a los jugadores, ni mirando la red; de lo que no han identificado les llega solo su aspecto.">
+      <div className="campo" style={{ gridColumn: 'span 8' }}>
+        <span className="k">La party</span>
+        <div className="chips" role="radiogroup" aria-label="Qué ve la party">
+          {([['vista', 'Lo ve y sabe qué es'], ['limitado', 'Lo ve sin identificar'], ['ninguno', 'No lo ve (oculto)']] as const).map(([k, t]) => (
+            <button key={k} type="button" role="radio" aria-checked={modo === k} className={`chip ${modo === k ? 'on' : ''}`} onClick={() => poner(k)}>{t}</button>
+          ))}
+        </div>
+      </div>
+      {modo === 'limitado' && (
+        <Campo label="Lo que ven" ancho={5} ayuda="Hasta que lo identifiques: ni su nombre ni sus propiedades">
+          <input
+            value={o.aspecto?.nombre ?? ''} maxLength={80} placeholder="Poción desconocida"
+            onChange={(e) => cambiar({ aspecto: { ...(o.aspecto ?? aspectoPorDefecto(o)), nombre: e.target.value } })}
+          />
+        </Campo>
+      )}
+      {modo !== 'ninguno' && estado.personajes.length > 1 && (
+        <div className="campo" style={{ gridColumn: 'span 8' }}>
+          <span className="k">Quién lo ve {loVen.length ? '' : '· toda la party'}</span>
+          <div className="chips" role="group" aria-label="Quién lo ve">
+            {estado.personajes.map((p) => (
+              <button key={p.id} type="button" aria-pressed={loVen.includes(p.id)} className={`chip ${loVen.includes(p.id) ? 'on' : ''}`} onClick={() => conmutar(p.id)}>{p.nombre}</button>
+            ))}
+          </div>
+        </div>
+      )}
     </Seccion>
   );
 }

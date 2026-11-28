@@ -31,7 +31,7 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
   const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));
 
   // Lo oculto solo lo ve el jugador al que se reservó
-  const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara));
+  const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara ?? f.soloPara));
   const tienen = (f: FichaObjeto) => objetosDeFicha(estado, f.id);
   const perdidas = fichas.filter((f) => !tienen(f).length).length;
   const visibles = fichas

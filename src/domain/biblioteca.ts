@@ -4,6 +4,7 @@
 
 import { crearObjeto, validarObjeto } from './objetos';
 import { nombreDe, nuevoId } from './reglas';
+import { bolsasDe, reservaFicha } from './visibilidad';
 import { CAMPOS_FICHA, type DatosFicha, type Estado, type FichaObjeto, type Objeto, type Propietario } from './tipos';
 
 /** La parte del objeto que describe qué es (sin dueño, cantidad ni estado). */
@@ -77,12 +78,19 @@ export function sincronizarBiblioteca(e: Estado, ahora = Date.now()): Estado {
     };
   }
   let cambia = false;
+  const bolsas = bolsasDe(r.objetos);
   const biblioteca = lista.map((f) => {
-    const alguno = r.objetos.find((o) => o.fichaId === f.id);
+    const suyos = r.objetos.filter((o) => o.fichaId === f.id);
+    const alguno = suyos[0];
     const dueno = alguno ? nombreDe(r, alguno.propietario) : f.ultimoDueno;
-    if (dueno === f.ultimoDueno) return f;
+    // A quién se reserva (visibilidad.ts): lo que hay en bolsas privadas u oculto no se enseña aquí a los demás
+    const reserva = reservaFicha(suyos, bolsas);
+    const reservaCambia = !!reserva && ((reserva.soloPara ?? null) !== (f.soloPara ?? null) || !!reserva.soloDm !== !!f.soloDm);
+    if (dueno === f.ultimoDueno && !reservaCambia) return f;
     cambia = true;
-    return { ...f, ultimoDueno: dueno };
+    if (!reservaCambia) return { ...f, ultimoDueno: dueno };
+    const { soloPara: _p, soloDm: _d, ...resto } = f;
+    return { ...resto, ultimoDueno: dueno, ...reserva };
   });
   return cambia ? { ...r, biblioteca } : r;
 }

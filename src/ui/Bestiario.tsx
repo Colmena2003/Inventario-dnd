@@ -431,7 +431,7 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
     <Campo label={label} ancho={ancho}><Numero valor={c[k]} min={0} vacio={placeholder} onCambio={(n) => cambiar({ [k]: n } as Partial<Datos>)} /></Campo>
   );
   const fijarBotin = (i: number, b: Partial<BotinCriatura>) => cambiar({ botin: c.botin.map((x, j) => (j === i ? { ...x, ...b } : x)) });
-  const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara));
+  const fichas = (estado.biblioteca ?? []).filter((f) => puedeVerOculto(estado, actor, f.ocultaPara ?? f.soloPara));
 
   const guardar = () => {
     // Cada libro guarda lo suyo: las del Máster, ocultas a la party; las de la party, a la vista

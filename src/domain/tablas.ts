@@ -11,6 +11,7 @@
 import type { Encuentro, Estado, Party } from './tipos';
 import { PETICIONES_MAX } from './peticiones';
 import { privadaPara, REGISTRO_MAX } from './registro';
+import { bolsasDe, columnasFicha, columnasObjeto, completarObjeto } from './visibilidad';
 import { columnasDocumento } from './diario';
 import { HISTORIAL_MAX } from './reglas';
 
@@ -66,6 +67,7 @@ export const clave = (t: NombreTabla, id: string) => `${t}:${id}`;
  * vacíos al recibirla, y así quedan también en lo guardado del navegador: las diferencias no los mandan de vuelta.
  */
 export function completar(f: Fila): Fila {
+  if (f.t === 'objetos' && !('nombre' in f.d)) return { ...f, d: completarObjeto(f.d) };
   if (f.t === 'biblioteca' && !('nombre' in f.d)) return { ...f, d: { nombre: '', ...f.d } };
   if (f.t === 'bestiario' && !('habilidades' in f.d && 'botin' in f.d)) return { ...f, d: { habilidades: [], botin: [], ...f.d } };
   return f;
@@ -85,13 +87,11 @@ export function repartir(e: Estado): Fila[] {
   // El reloj de la campaña (reloj.ts): su propia fila, que puede cambiar cualquiera que juegue (descansar, pasar el tiempo)
   if (e.reloj) filas.push({ t: 'party', id: 'reloj', d: limpio(e.reloj) as never });
   e.personajes.forEach((p, i) => filas.push({ t: 'personajes', id: p.id, d: limpio(p) as never, o: i }));
-  const bolsas = new Map(e.objetos.filter((o) => o.contenedor).map((o) => [o.id, o]));
-  e.objetos.forEach((o, i) => {
-    // Lo de dentro de una bolsa privada es secreto para todos menos su jugador; la bolsa en sí se ve
-    const privada = o.dentroDe ? bolsas.get(o.dentroDe)?.privadaPara : undefined;
-    filas.push({ t: 'objetos', id: o.id, d: limpio(o) as never, o: i, s: privada ?? null });
-  });
-  (e.biblioteca ?? []).forEach((f, i) => filas.push({ t: 'biblioteca', id: f.id, d: limpio(f) as never, o: i, s: f.ocultaPara ?? null }));
+  const bolsas = bolsasDe(e.objetos);
+  // Lo de dentro de una bolsa privada es secreto para todos menos su jugador (la bolsa en sí se ve); y lo oculto, sin
+  // identificar o de solo algunos, según su acceso (visibilidad.ts, A1.3)
+  e.objetos.forEach((o, i) => filas.push({ t: 'objetos', id: o.id, d: limpio(o) as never, o: i, ...columnasObjeto(o, bolsas) }));
+  (e.biblioteca ?? []).forEach((f, i) => filas.push({ t: 'biblioteca', id: f.id, d: limpio(f) as never, o: i, ...columnasFicha(f) }));
   (e.bestiario ?? []).forEach((c, i) => filas.push({ t: 'bestiario', id: c.id, d: limpio(c) as never, o: i, acceso: c.acceso ?? 'observador' }));
   for (const r of e.registro ?? []) {
     // Lo privado (un mensaje privado, una tirada pedida solo para el DM) lleva a quién va: el servidor no se lo da a otros

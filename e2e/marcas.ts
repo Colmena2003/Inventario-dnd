@@ -14,4 +14,9 @@ export const SECRETOS = {
   bolsaPrivada: 'SECRETO-ZAPATITO-DE-CRISTAL',
   mensajeAlDm: 'SECRETO-MENSAJE-AL-MASTER',
   tiradaParaDm: 'SECRETO-TIRADA-PARA-EL-MASTER',
+  botinOculto: 'SECRETO-BOTIN-PREPARADO',
+  cartaDeCenicienta: 'SECRETO-CARTA-SOLO-CENICIENTA',
 } as const;
+
+/** El anillo sin identificar: lo que ve la party y lo que es (no le llega hasta que el Máster lo identifica). */
+export const ANILLO = { aspecto: 'Anillo sin identificar', verdadero: 'Anillo de la verdad', descripcion: 'LO-QUE-HACE-EL-ANILLO' } as const;

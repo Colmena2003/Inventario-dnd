@@ -113,8 +113,11 @@ describe('lo secreto no llega a quien no debe', () => {
     expect(ultima.split(',').map((x) => x.trim().replace(/'/g, ''))).toEqual(TABLAS);
   });
 
-  it('las listas de campos del dominio son las mismas que las del servidor (08-tablas.sql y 09-instancias.sql)', () => {
-    const sql = ['08-tablas.sql', '09-instancias.sql'].map((f) => readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8')).join('\n');
+  it('las listas de campos del dominio son las mismas que las del servidor (la tablas_campos del último SQL que la declara)', () => {
+    const dir = new URL('../../supabase/', import.meta.url);
+    const archivos = readdirSync(dir).filter((f) => /^\d\d-.*\.sql$/.test(f)).sort();
+    const sql = archivos.map((f) => readFileSync(new URL(f, dir), 'utf8')).reverse()
+      .map((t) => t.match(/function public\.tablas_campos\([\s\S]*?\n\$\$;/)?.[0]).find(Boolean)!;
     for (const [t, campos] of Object.entries(CAMPOS_LIMITADOS)) expect(sql).toContain(`'${t}', array[${campos.map((c) => `'${c}'`).join(', ')}]`);
     for (const [t, campos] of Object.entries(CAMPOS_DM)) expect(sql).toContain(`'${t}', array[${campos.map((c) => `'${c}'`).join(', ')}]`);
   });
