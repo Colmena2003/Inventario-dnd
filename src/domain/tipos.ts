@@ -8,6 +8,7 @@ import type { Peticion } from './peticiones';
 import type { Records } from './records';
 import type { ClaveIcono } from '../ui/iconos';
 import type { Alcance } from './alcances';
+import type { PorTurno } from './porTurno';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
 
@@ -109,6 +110,8 @@ export interface EfectoTemporal {
   lanzadorId?: string;
   /** Mismo lanzamiento en varios objetivos: quitar el de quien se concentra los quita todos. */
   lanzamientoId?: string;
+  /** Lo que hace en cada turno de quien lo lleva (porTurno.ts): «2d6 de fuego al comienzo de sus turnos». */
+  porTurno?: PorTurno;
 }
 
 /** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
@@ -462,6 +465,8 @@ export interface Personaje {
   economia?: Economia;
   /** `enTurno`: el turno del combate (su `turnoDesde`) en que tiró la última salvación de muerte (turnos.ts). */
   muerte?: { exitos: number; fallos: number; enTurno?: number };
+  /** Lo de cada turno ya resuelto en este turno (porTurno.ts): el daño continuo de un efecto, por ejemplo. */
+  turnoHecho?: Record<string, number>;
   /** Rasgos y habilidades, en el orden en que se enseñan (desde la versión 7 incluyen los antiguos `rasgos`). */
   habilidades?: HabilidadPj[];
 }
@@ -821,6 +826,12 @@ export interface Instancia {
   economia?: Economia;
   /** Acciones legendarias (monstruo.ts): las gastadas esta ronda y, si no son las 3 de siempre, cuántas tiene. */
   legendarias?: { usadas?: number; max?: number };
+  /** Lo que el DM le marca a mano en cada turno (porTurno.ts): sangra, arde… */
+  porTurno?: PorTurno[];
+  /** Acciones de su bloque que ha usado y esperan a recargarse con el d6 («Recharge 5–6»). */
+  recargando?: string[];
+  /** Lo de cada turno ya resuelto en este turno (porTurno.ts). */
+  turnoHecho?: Record<string, number>;
   creada: number;
 }
 

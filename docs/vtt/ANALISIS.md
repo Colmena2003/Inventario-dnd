@@ -585,6 +585,19 @@ dispara mover una ficha fuera del alcance). La acción `anunciar-conjuro` (el DM
 nivel N, para que le puedan contrarrestar; en 2024 salva su CON) está en el dominio y el store; **falta: tablero** para
 su botón (no hay panel de criatura desde que se quitó la ventana de Combate). Arreglado de paso: la mitad al superar una
 salvación sale solo si el texto lo dice («mitad», «half»), la misma regla en `salvaciones.ts` y `lanzamiento.ts`.
+A3.4 terminado en el dominio (2026-11-29), sin bestiario: `domain/porTurno.ts`. `porTurnoDeTexto` lee el daño al empezar o
+acabar el turno («takes 2d6 fire damage at the start of each of its turns», «recibe 1d4 de daño de fuego al comienzo de
+cada uno de sus turnos») y la regeneración («regains 10 hit points at the start of its turn»); `recargaDe`, la recarga
+(«Recharge 5–6», «Recarga 6»). `pendientesPorTurno` (dentro de `pendientesTurno`) junta, para quien tiene el turno: el
+daño o la curación de sus efectos (`EfectoTemporal.porTurno` o lo que digan sus notas), lo que el DM marca a mano en una
+criatura (acción `marcar-por-turno`, `Instancia.porTurno`), la regeneración de su plantilla y las recargas de lo que usó
+(`usar-recarga`, `Instancia.recargando`). Se resuelven con `resolver-turno` (tirada hecha en el navegador; daño con sus
+defensas, curación o d6 de recarga; o «sin efecto» cuando el DM decide que el trol no regenera), una vez por turno
+(`turnoHecho`). Cuando el texto pone la salvación y el daño en frases distintas (Castigo abrasador) no se adivina: el DM
+lo marca a mano. Sin SQL nuevo. **Falta: tablero**: la columna de turnos que los enseñaba se fue con la ventana de
+Combate; el tablero los enseñará en su lista de turnos.
+**Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
+dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

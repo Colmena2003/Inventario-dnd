@@ -19,6 +19,7 @@ import { recuperar } from './economia';
 import { avanzarReloj } from './reloj';
 import { automatico } from './automatismos';
 import { tirarSalvacion } from './salvaciones';
+import { pendientesPorTurno, type PendientePorTurno } from './porTurno';
 
 type Momento = 'inicio' | 'fin';
 
@@ -117,6 +118,7 @@ export function avisosVisibles(e: Estado, esDm: boolean): string[] {
 // ── Lo que hay que tirar en el turno ─────────────────────────────
 
 export type Pendiente =
+  | PendientePorTurno
   | { tipo: 'muerte'; actorId: string }
   | { tipo: 'salvacion'; actorId: string; clave: string; condicion: string; car: Caracteristica; cd: number; cuando: Momento };
 
@@ -138,6 +140,8 @@ export function pendientesTurno(e: Estado): Pendiente[] {
     if (!d?.salvacion || (enc.turnoDesde !== undefined && d.salvadaEn === enc.turnoDesde)) continue;
     r.push({ tipo: 'salvacion', actorId: id, clave, condicion: c, ...d.salvacion });
   }
+  // Daño continuo, regeneración y recargas (porTurno.ts)
+  r.push(...pendientesPorTurno(e, id, enc.turnoDesde));
   return r;
 }
 

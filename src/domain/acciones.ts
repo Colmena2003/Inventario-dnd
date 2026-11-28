@@ -50,6 +50,7 @@ import { avanzarReloj, fijarReloj } from './reloj';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { validarCalendario } from './calendario';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
+import { marcarPorTurno, resolverPorTurno, usarRecarga, type PorTurno } from './porTurno';
 import { usarContrahechizo, usarReaccion, usarReaccionCriatura, type PlanContrahechizo } from './reacciones';
 import { CAMPOS_OBJETO_LIMITADO, cambiarVisibilidad, tocaVisibilidad } from './visibilidad';
 import {
@@ -169,6 +170,12 @@ export type CuerpoAccion =
   | { tipo: 'contrahechizo'; personajeId: string; habilidadId: string; entradaId: string; plan: PlanContrahechizo }
   /** Una criatura en combate usa una reacción de su bloque (solo el DM). */
   | { tipo: 'reaccion-criatura'; instanciaId: string; habilidadId: string }
+  /** A3.4 (porTurno.ts): resuelve lo de su turno (daño continuo, regeneración, recarga) con la tirada ya hecha. */
+  | { tipo: 'resolver-turno'; actorId: string; clave: string; tirada: Tirada | null; aplicar: boolean }
+  /** La criatura ha usado una acción que se recarga con el d6. */
+  | { tipo: 'usar-recarga'; instanciaId: string; habilidadId: string }
+  /** El DM marca a mano lo que le pasa a una criatura en cada turno. */
+  | { tipo: 'marcar-por-turno'; instanciaId: string; lista: PorTurno[] }
   /** El DM anuncia que una criatura lanza un conjuro: sale su tarjeta y, a quien pueda, el Contrahechizo. */
   | { tipo: 'anunciar-conjuro'; instanciaId: string; nombre: string; nivel: number }
   | { tipo: 'moverse'; actorId: string; pies: number }
@@ -262,6 +269,8 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'deshacer-aplicacion': 'Solo el DM deshace lo aplicado',
   'visibilidad-objeto': 'Solo el DM decide quién ve un objeto',
   'reaccion-criatura': 'Las criaturas las lleva el DM',
+  'usar-recarga': 'Las criaturas las lleva el DM',
+  'marcar-por-turno': 'Las criaturas las lleva el DM',
   'anunciar-conjuro': 'Las criaturas las lleva el DM',
   'identificar-objeto': 'Solo el DM identifica los objetos',
 };
@@ -355,6 +364,9 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return esDm(rol) ? null : pj(a.actorId);
     case 'usar-reaccion': case 'contrahechizo':
       return pj(a.personajeId);
+    case 'resolver-turno':
+      if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
+      return pj(a.actorId);
     case 'gastar': case 'moverse':
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
       return pj(a.actorId);
@@ -674,6 +686,9 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'gastar': return gastar(e, a.actorId, a.recurso, a.gastado);
     case 'usar-reaccion': return usarReaccion(e, a.personajeId, a.habilidadId, a.entrada, a.efectoId);
     case 'contrahechizo': return usarContrahechizo(e, a.personajeId, a.habilidadId, a.entradaId, a.plan, { id: `c-${a.id}`, fecha: a.fecha, autor: a.quien.actor });
+    case 'resolver-turno': return resolverPorTurno(e, a.actorId, a.clave, a.tirada, a.aplicar, { id: `t-${a.id}`, fecha: a.fecha, autor: a.quien.actor });
+    case 'usar-recarga': return usarRecarga(e, a.instanciaId, a.habilidadId);
+    case 'marcar-por-turno': return marcarPorTurno(e, a.instanciaId, a.lista);
     case 'reaccion-criatura': return usarReaccionCriatura(e, a.instanciaId, a.habilidadId, { id: `r-${a.id}`, fecha: a.fecha, autor: 'DM' });
     case 'anunciar-conjuro': {
       const i = instancia(e, a.instanciaId);

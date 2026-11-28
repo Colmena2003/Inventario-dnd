@@ -38,6 +38,8 @@ export interface Actor {
   caido: boolean;
   /** La criatura del bestiario de la que sale una instancia. */
   plantilla?: Criatura;
+  /** Lo de cada turno ya resuelto (porTurno.ts): clave → turnoDesde en que se resolvió. */
+  turnoHecho?: Record<string, number>;
 }
 
 const CARS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car'];
@@ -97,7 +99,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     return {
       tipo: 'personaje', id, nombre: p.nombre, imagenUrl: p.imagenUrl,
       pvActual: p.pvActual, pvMax: h.pvMax.total, pvTemporales: p.pvTemporales ?? 0, ca: h.ca.total,
-      condiciones: p.condiciones, detalleCondiciones: p.detalleCondiciones ?? {}, agotamiento: p.agotamiento ?? 0, efectos: p.efectos ?? [],
+      condiciones: p.condiciones, detalleCondiciones: p.detalleCondiciones ?? {}, agotamiento: p.agotamiento ?? 0, efectos: p.efectos ?? [], ...(p.turnoHecho ? { turnoHecho: p.turnoHecho } : {}),
       salvaciones: Object.fromEntries(CARS.map((k) => [k, h.salvaciones[k].total])), velocidad,
       resistencias: h.resistencias.map((x) => x.texto), inmunidades: h.inmunidades.map((x) => x.texto), vulnerabilidades: h.vulnerabilidades.map((x) => x.texto),
       caido: p.pvActual <= 0,
@@ -110,7 +112,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
   return {
     tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl,
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: i.ca ?? c?.ca,
-    condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [],
+    condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
     salvaciones: salvacionesCriatura(c), velocidad: velocidadesDeTexto(c?.velocidad),
     // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
     // con la edición de la campaña
