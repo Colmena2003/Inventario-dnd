@@ -2,6 +2,8 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"], "port": 5173 },
-    { "name": "dev-sin-nube", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5174", "--strictPort"], "port": 5174, "env": { "VITE_SUPABASE_URL": "", "VITE_SUPABASE_ANON_KEY": "" } }
+    { "name": "dev-sin-nube", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5174", "--strictPort"], "port": 5174, "env": { "VITE_SUPABASE_URL": "", "VITE_SUPABASE_ANON_KEY": "" } },
+    { "name": "supabase-local", "runtimeExecutable": "npx", "runtimeArgs": ["tsx", "scripts/supabase-local/servidor.ts", "54321"], "port": 54321 },
+    { "name": "dev-local", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5175", "--strictPort"], "port": 5175, "env": { "VITE_SUPABASE_URL": "http://127.0.0.1:54321", "VITE_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWxvY2FsIn0.local" } }
   ]
 }

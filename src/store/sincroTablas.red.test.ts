@@ -1,9 +1,11 @@
-// Prueba de SalaTablas (la clase de verdad) contra Supabase, con dos navegadores a la vez (dos sesiones anónimas).
-// Solo se ejecuta si se pide, porque usa la red y crea una campaña PRUEBAxxxx (que borra al acabar):
+// Prueba de SalaTablas (la clase de verdad) con dos navegadores a la vez (dos sesiones anónimas).
+// Siempre se ejecuta contra el Supabase de mentira de este PC (scripts/supabase-local: PGlite con los SQL de supabase/),
+// sin nube. Contra el Supabase de verdad solo si se pide, porque crea una campaña PRUEBAxxxx (que borra al acabar):
 //   PROBAR_RED=1 npx vitest run src/store/sincroTablas.red.test.ts
-// Al acabar imprime los usuarios anónimos creados para borrarlos de auth.users.
+// Con PROBAR_RED, al acabar imprime los usuarios anónimos creados para borrarlos de auth.users.
 
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { arrancarSupabaseLocal, type SupabaseLocal } from '../../scripts/supabase-local/servidor';
 import { estadoInicial } from '../data/semilla';
 import { accion, type CuerpoAccion, type Quien } from '../domain/acciones';
 import type { Estado } from '../domain/tipos';
@@ -35,14 +37,28 @@ const esperarQue = async (si: () => boolean, ms = 15_000) => {
   return si();
 };
 
-describe.skipIf(!RED)('SalaTablas contra Supabase, dos navegadores', () => {
-  vi.stubGlobal('document', { addEventListener: () => {}, removeEventListener: () => {}, visibilityState: 'visible' });
-  vi.stubGlobal('window', { addEventListener: () => {}, removeEventListener: () => {} });
+describe(`SalaTablas contra ${RED ? 'Supabase' : 'el Supabase de este PC'}, dos navegadores`, () => {
+  const fingirNavegador = () => {
+    vi.stubGlobal('document', { addEventListener: () => {}, removeEventListener: () => {}, visibilityState: 'visible' });
+    vi.stubGlobal('window', { addEventListener: () => {}, removeEventListener: () => {} });
+  };
   const usuarios: string[] = [];
   let borrar: (() => Promise<void>) | null = null;
+  let local: SupabaseLocal | null = null;
+
+  beforeAll(async () => {
+    // Primero el servidor: PGlite se cree en un navegador si ya hay `window`
+    if (!RED) {
+      local = await arrancarSupabaseLocal();
+      vi.stubEnv('VITE_SUPABASE_URL', local.url);
+      vi.stubEnv('VITE_SUPABASE_ANON_KEY', local.clave);
+    }
+    fingirNavegador();
+  }, 60_000);
 
   afterAll(async () => {
     await borrar?.();
+    if (local) { vi.unstubAllEnvs(); vi.unstubAllGlobals(); await local.parar(); return; }
     console.log(`Borrar los usuarios de prueba: delete from auth.users where id in (${usuarios.map((u) => `'${u}'`).join(', ')});`);
   });
 

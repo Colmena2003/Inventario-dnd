@@ -16,3 +16,8 @@ fuentes/5etools/
 fuentes/iconos/
 fuentes/capturas/
 scripts/iconos/encargo/encargo.html
+
+# Pruebas de punta a punta (Playwright)
+test-results/
+playwright-report/
+.e2e-dist/

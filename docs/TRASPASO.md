@@ -61,7 +61,9 @@ como otra web sobre la misma campaña, la **Mesa**: el tablero virtual (aún un 
 ```bash
 npm install
 npm run dev            # http://localhost:5173
-npm test               # vitest: ~611 pruebas, deben pasar todas (1 saltada: la de red)
+npm test               # vitest: ~858 pruebas, deben pasar todas (la de dos navegadores va contra el Supabase local)
+npm run test:e2e       # Playwright: Máster y jugadora en dos navegadores, sin nube (~40 s; construye la web antes)
+npm run probar:tablas  # scripts/probar-tablas.ts contra el Supabase local: permisos y secretos con 3 usuarios
 npx tsc --noEmit -p .  # tipos
 npm run build          # tsc -b && vite build (el aviso de bloques > 500 kB ya estaba)
 ```
@@ -80,16 +82,26 @@ npm run build          # tsc -b && vite build (el aviso de bloques > 500 kB ya e
   localStorage.setItem('cofre:rol:prueba', JSON.stringify({ tipo: 'dm' }));   // o { tipo: 'jugador', personajeId: 'aldric' }
   ```
   Recarga y entra en «Prueba». Para ver la pantalla entera, la ventana tiene que ser de 1920×1080.
-- `scripts/probar-tablas.ts` y `PROBAR_RED=1 npx vitest run src/store/sincroTablas.red.test.ts` prueban contra el
-  Supabase real y necesitan `.env`: **tú no puedes lanzarlos**. Si cambias SQL o la sincronización, amplíalos y dilo en
-  tu entrega para que la dueña los lance.
+- **Supabase de mentira en este PC** (`scripts/supabase-local/`, A5.6): PGlite (Postgres dentro de Node) con los SQL de
+  `supabase/` cargados en orden y lo justo de Supabase encima (sesiones anónimas, funciones, la tabla `pnj`, imágenes en
+  memoria y tiempo real con difusión y presencia). Los permisos son los de verdad: cada petición entra como
+  `authenticated` con su usuario. `npm run supabase:local` lo arranca en el puerto 54321; en `.claude/launch.json` (de
+  la carpeta de arriba) están `supabase-local` y `dev-local` (la web apuntando a él, puerto 5175). Un SQL nuevo se
+  prueba aquí antes de pedir que se aplique: si no carga, falla `npm run probar:tablas`.
+- `npm run probar:tablas` y `sincroTablas.red.test.ts` van contra ese servidor local. Contra el Supabase real solo con
+  `.env` (`npx tsx scripts/probar-tablas.ts` y `PROBAR_RED=1 npx vitest run src/store/sincroTablas.red.test.ts`):
+  **tú no puedes lanzarlos**; pide que los lancen si hace falta.
+- `e2e/dos-clientes.e2e.ts` (Playwright): el Máster abre una copia de la campaña «Prueba Blancanieves» con secretos
+  sembrados (`e2e/princesas.ts`, marcas en `e2e/marcas.ts`) y Blancanieves entra con el código. Mira la sincronía, los
+  permisos (también saltándose la pantalla) y que ninguna marca `SECRETO-…` le llegue, ni en pantalla ni en la red.
+  Si añades algo secreto, siémbralo ahí con su marca. Las pruebas con `test.fail` son fallos conocidos sin arreglar.
 
 ## 3. Lo que NO puedes hacer tú (y cómo dejarlo listo)
 
 | Cosa | Por qué | Qué haces |
 |---|---|---|
 | Aplicar SQL en Supabase | No tienes acceso al proyecto. | Escribe el archivo `supabase/NN-nombre.sql` siguiente (el último es `11`), idempotente (`create … if not exists`, `create or replace`), y en la entrega pide que se aplique. |
-| Lanzar pruebas contra el servidor | Sin `.env`. | Amplía `scripts/probar-tablas.ts` con las comprobaciones nuevas y pide que lo lancen. |
+| Lanzar pruebas contra el servidor real | Sin `.env`. | Amplía `scripts/probar-tablas.ts`, pásalo en local (`npm run probar:tablas`) y, si hace falta el real, pide que lo lancen. |
 | Tocar las campañas reales | Son de los jugadores. | Nada. Ver §8 (pendientes de la dueña). |
 | Importar el compendio | `fuentes/5etools/` está en `.gitignore` (texto no SRD). | Si hace falta, clona `github.com/5etools-mirror-3/5etools-src` (solo `data/`) en `fuentes/5etools/`; los datos generados sí están en `src/data/compendio`. |
 | Subir iconos al bucket | Necesita la clave del servidor. | Deja el recorte hecho y pide la subida (`.claude/skills/integrar-iconos`). |

@@ -7,8 +7,9 @@
 // (solo el DM las mete, cambia y saca; la escondida no le llega a nadie más) y la iniciativa y los turnos (el jugador
 // solo pone su iniciativa y termina su turno) y el diario (lo del DM no le llega a nadie más).
 // Al final imprime los usuarios creados: hay que borrarlos de auth.users (no se puede desde la clave pública).
+//   npx tsx scripts/probar-tablas.ts --local   → lo mismo sin nube, contra scripts/supabase-local (PGlite en este PC).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { estadoInicial } from '../src/data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from '../src/domain/acciones';
@@ -20,10 +21,15 @@ import { migrar } from '../src/domain/objetos';
 import { clave, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
 import type { Estado } from '../src/domain/tipos';
 
-const env = Object.fromEntries(readFileSync(new URL('../.env', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => l.includes('='))
-  .map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
+const LOCAL = process.argv.includes('--local');
+const local = LOCAL ? await (await import('./supabase-local/servidor')).arrancarSupabaseLocal() : null;
+const archivoEnv = new URL('../.env', import.meta.url);
+const env: Record<string, string> = local ? { VITE_SUPABASE_URL: local.url, VITE_SUPABASE_ANON_KEY: local.clave }
+  : existsSync(archivoEnv) ? Object.fromEntries(readFileSync(archivoEnv, 'utf8').split(/\r?\n/).filter((l) => l.includes('='))
+    .map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()])) : {};
 const URL_ = env.VITE_SUPABASE_URL;
 const CLAVE = env.VITE_SUPABASE_ANON_KEY;
+if (!URL_ || !CLAVE) throw new Error('Sin .env: usa --local para probar contra el servidor de este PC.');
 const preparar = (e: Estado) => sincronizarBiblioteca(repararContenedores(migrar(e)));
 
 let fallos = 0;
@@ -289,10 +295,11 @@ async function main() {
   } finally {
     const b = await dm.sb.rpc('borrar_party', { p_id: codigo });
     comprobar('el DM borra la campaña de prueba (y sus filas con ella)', !b.error && b.data === true, b.error?.message);
-    console.log(`\nBorrar los usuarios de prueba: delete from auth.users where id in ('${dm.usuario}', '${jug.usuario}', '${fuera.usuario}');`);
+    if (!local) console.log(`\nBorrar los usuarios de prueba: delete from auth.users where id in ('${dm.usuario}', '${jug.usuario}', '${fuera.usuario}');`);
   }
   console.log(fallos ? `\n${fallos} comprobaciones fallan` : '\nTodo bien');
   process.exitCode = fallos ? 1 : 0;
 }
 
-void main();
+await main();
+await local?.parar();

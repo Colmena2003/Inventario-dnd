@@ -1,0 +1,205 @@
+// A5.6: dos navegadores a la vez, el Máster y una jugadora, contra el Supabase de mentira de este PC (sin nube).
+// Comprueba la sincronía (lo que escribe uno le llega al otro), los permisos (lo que la jugadora no puede hacer, ni
+// saltándose la pantalla) y que lo secreto no llega a su navegador: ni en pantalla ni en la red (respuestas del
+// servidor y mensajes del canal de tiempo real).
+//   npx playwright test
+
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { CLAVE_LOCAL } from '../scripts/supabase-local/servidor';
+import { NOMBRE_CAMPANA, PARA_BLANCANIEVES, SECRETOS } from './marcas';
+
+const SB = 'http://127.0.0.1:54329';
+const copiaPrincesas = () => execFileSync('npx', ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+
+/** Lo que le llega a una página desde el servidor: cuerpos de respuesta y mensajes del canal de tiempo real. */
+interface Red { textos: string[] }
+
+function espiarRed(page: Page): Red {
+  const red: Red = { textos: [] };
+  page.on('response', async (r) => {
+    if (!r.url().startsWith(SB)) return;
+    try { red.textos.push(await r.text()); } catch { /* sin cuerpo */ }
+  });
+  page.on('websocket', (ws) => ws.on('framereceived', (f) => {
+    red.textos.push(typeof f.payload === 'string' ? f.payload : f.payload.toString('utf8'));
+  }));
+  return red;
+}
+
+/** Quita de un cuerpo las filas de una tabla (para separar lo que se sabe que aún se cuela, ver la prueba de abajo). */
+function sinTabla(texto: string, tabla: string): string {
+  try {
+    const x = JSON.parse(texto) as { filas?: { t: string }[] };
+    if (x && Array.isArray(x.filas)) return JSON.stringify({ ...x, filas: x.filas.filter((f) => f.t !== tabla) });
+  } catch { /* no es JSON */ }
+  return texto;
+}
+
+/** Llama a una función del servidor con la sesión de esta página, saltándose la pantalla (un jugador tramposo). */
+async function rpcComo(page: Page, fn: string, args: Record<string, unknown>) {
+  return page.evaluate(async ({ sb, clave, fn, args }) => {
+    const sesion = JSON.parse(localStorage.getItem('cofre:sesion') ?? 'null') as { access_token?: string } | null;
+    const r = await fetch(`${sb}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: clave, authorization: `Bearer ${sesion?.access_token ?? clave}`, 'x-party': String(args.p_id ?? '') },
+      body: JSON.stringify(args),
+    });
+    return { estado: r.status, cuerpo: await r.text() };
+  }, { sb: SB, clave: CLAVE_LOCAL, fn, args });
+}
+
+const registroDe = (p: Page) => p.getByRole('complementary', { name: 'Registro de partida' });
+
+const abrirRegistro = async (p: Page) => {
+  const b = p.getByRole('button', { name: 'Abrir el registro de partida' });
+  if (await b.isVisible()) await b.click();
+  await expect(registroDe(p)).toBeVisible();
+};
+
+const escribir = async (p: Page, texto: string, para?: string) => {
+  const registro = registroDe(p);
+  if (para) await registro.getByLabel('A quién va el mensaje').selectOption({ label: `Solo ${para} (privado)` });
+  const caja = registro.getByLabel(/^Mensaje/);
+  await caja.fill(texto);
+  await caja.press('Enter');
+  if (para) await registro.getByLabel('A quién va el mensaje').selectOption({ index: 0 });
+};
+
+interface Mesa { dm: Page; jug: Page; red: Red; codigo: string }
+
+/** El Máster abre la copia de princesas (se crea compartida y en tablas) y Blancanieves entra con el código. */
+async function prepararMesa(browser: Browser, { recargar = true } = {}): Promise<Mesa> {
+  const dm = await (await browser.newContext()).newPage();
+  const jug = await (await browser.newContext()).newPage();
+  const red = espiarRed(jug);
+
+  await dm.goto('/');
+  const elegir = dm.waitForEvent('filechooser');
+  await dm.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
+  await (await elegir).setFiles({ name: 'prueba-blancanieves.json', mimeType: 'application/json', buffer: Buffer.from(copiaPrincesas()) });
+  await expect(dm).toHaveURL(/party=/);
+  const codigo = new URL(dm.url()).searchParams.get('party')!;
+  expect(codigo).toMatch(/^[A-Z0-9]+$/);
+  // El aviso con el código para invitar
+  await dm.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
+  // Recién creada, el navegador del Máster se queda sin canal de avisos hasta recargar (ver la última prueba)
+  if (recargar) {
+    await dm.reload();
+    await expect(dm.getByRole('heading', { name: '¿Quién eres?' })).toBeHidden();
+    await expect(dm.getByRole('button', { name: 'Abrir el registro de partida' })).toBeVisible();
+  }
+
+  await jug.goto(`/?party=${codigo}`);
+  await jug.getByRole('complementary').getByRole('button', { name: 'Entrar' }).click();
+  await expect(jug.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible();
+  await jug.getByRole('dialog').getByRole('button', { name: /Blancanieves/ }).click();
+  await expect(jug.getByRole('heading', { name: '¿Quién eres?' })).toBeHidden();
+  return { dm, jug, red, codigo };
+}
+
+test('Máster y jugadora: sincronía, permisos y secretos', async ({ browser }) => {
+  const { dm, jug, red, codigo } = await prepararMesa(browser);
+  const recibido = () => red.textos.map((t) => sinTabla(t, 'biblioteca')).join('\n');
+
+  await test.step('le llega lo suyo y nada secreto', async () => {
+    // Al elegir personaje se vuelve a leer la campaña: lo compartido con Blancanieves llega entonces
+    await expect.poll(recibido).toContain(PARA_BLANCANIEVES);
+    expect(recibido()).toContain(NOMBRE_CAMPANA);
+    for (const [que, marca] of Object.entries(SECRETOS)) expect(recibido(), `le llega ${que}`).not.toContain(marca);
+    for (const [que, marca] of Object.entries(SECRETOS)) await expect(jug.locator('body'), `ve ${que}`).not.toContainText(marca);
+  });
+
+  await test.step('lo que escribe uno le llega al otro', async () => {
+    await abrirRegistro(dm);
+    await abrirRegistro(jug);
+    await escribir(dm, 'Espejito, espejito: empieza la partida');
+    await expect(registroDe(jug).getByText('Espejito, espejito: empieza la partida')).toBeVisible();
+    await escribir(jug, 'Blancanieves muerde la manzana');
+    await expect(registroDe(dm).getByText('Blancanieves muerde la manzana')).toBeVisible();
+  });
+
+  await test.step('un mensaje privado del Máster a Cenicienta no le llega a Blancanieves', async () => {
+    await escribir(dm, 'SECRETO-EN-VIVO-PARA-CENICIENTA', 'Cenicienta');
+    await escribir(dm, 'Ya sigo con la partida');
+    await expect(registroDe(jug).getByText('Ya sigo con la partida')).toBeVisible();
+    expect(recibido()).not.toContain('SECRETO-EN-VIVO-PARA-CENICIENTA');
+    await expect(jug.locator('body')).not.toContainText('SECRETO-EN-VIVO-PARA-CENICIENTA');
+  });
+
+  await test.step('una tirada solo para el Máster no le llega', async () => {
+    const registro = registroDe(dm);
+    await registro.getByRole('button', { name: 'Opciones del registro' }).click();
+    await dm.getByRole('menuitem', { name: 'Pedir una tirada a la party' }).click();
+    const dialogo = dm.getByRole('dialog', { name: 'Pedir una tirada' });
+    await dialogo.getByPlaceholder(/Para qué/).fill('SECRETO-TIRADA-EN-VIVO');
+    await dialogo.getByLabel('Blancanieves').check();
+    for (const otra of ['Cenicienta', 'Aurora', 'Ariel']) await dialogo.getByLabel(otra).uncheck();
+    await dialogo.getByLabel(/Solo para el DM/).check();
+    await dialogo.getByRole('button', { name: 'Pedir a 1' }).click();
+    const tarjeta = registro.locator('article').filter({ hasText: 'SECRETO-TIRADA-EN-VIVO' });
+    await expect(tarjeta).toBeVisible();
+    await tarjeta.getByRole('button', { name: 'Tirar', exact: true }).click();
+    await expect(tarjeta.getByRole('button', { name: 'Tirar', exact: true })).toHaveCount(0);
+    await escribir(dm, 'Ya está tirada');
+    await expect(registroDe(jug).getByText('Ya está tirada')).toBeVisible();
+    expect(recibido()).not.toContain('SECRETO-TIRADA-EN-VIVO');
+    await expect(jug.locator('body')).not.toContainText('SECRETO-TIRADA-EN-VIVO');
+  });
+
+  await test.step('la jugadora no puede saltarse los permisos', async () => {
+    // Las opciones del Máster no salen en su pantalla
+    await expect(jug.getByRole('button', { name: 'Opciones del registro' })).toHaveCount(0);
+    const cambio = (tipo: string, t: string, id: string, set: Record<string, unknown>) =>
+      rpcComo(jug, 'aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t, id, v: 1, set }] });
+    const intentos: [string, () => Promise<{ estado: number; cuerpo: string }>][] = [
+      ['cambiar los ajustes de la campaña', () => cambio('edicion', 'party', 'ajustes', { nombre: 'Robada' })],
+      ['destapar al lobo escondido', () => cambio('editar-instancia', 'instancias', 'i-lobo-2', { oculta: false })],
+      ['cambiar un documento del Máster', () => cambio('guardar-documento', 'documentos', 'd-dm', { compartido: 'todos' })],
+      ['tocar la ficha de Cenicienta', () => cambio('edicion', 'personajes', 'nerys', { nombre: 'Robada' })],
+      ['hacerse Máster', () => rpcComo(jug, 'elegir_rol', { p_id: codigo, p_rol: 'dm', p_personaje: null })],
+    ];
+    for (const [que, intento] of intentos) {
+      const r = await intento();
+      expect(r.estado, `ha podido ${que}: ${r.cuerpo}`).toBeGreaterThanOrEqual(400);
+    }
+    // Lo que sí puede: volver a leer la campaña, y sigue sin secretos
+    const r = await rpcComo(jug, 'leer_tablas', { p_id: codigo });
+    expect(r.estado).toBe(200);
+    for (const [que, marca] of Object.entries(SECRETOS)) expect(sinTabla(r.cuerpo, 'biblioteca'), `le llega ${que}`).not.toContain(marca);
+  });
+
+  await test.step('el Máster sí lo tiene todo', async () => {
+    const r = await rpcComo(dm, 'leer_tablas', { p_id: codigo });
+    for (const marca of [SECRETOS.criaturaOculta, SECRETOS.instanciaOculta, SECRETOS.notaInstancia, SECRETOS.documentoDm,
+      SECRETOS.mensajeAlDm, SECRETOS.tiradaParaDm, 'SECRETO-TIRADA-EN-VIVO', 'SECRETO-EN-VIVO-PARA-CENICIENTA']) {
+      expect(r.cuerpo, `al Máster no le llega ${marca}`).toContain(marca);
+    }
+  });
+});
+
+// Hallazgo de A5.6 (2026-11-28), pendiente de decidir: la biblioteca de objetos es de todos y guarda una ficha de cada
+// objeto que ha existido, también de lo que hay dentro de una bolsa privada; así, el nombre de lo de dentro le llega a
+// cualquier jugador. Se marca como fallo esperado: cuando se arregle, esta prueba avisará («passed unexpectedly») y
+// hay que quitarle el test.fail.
+test('la biblioteca no enseña lo que hay en una bolsa privada ajena', async ({ browser }) => {
+  test.fail(true, 'Conocido: la biblioteca de objetos lleva el nombre de lo que hay en las bolsas privadas');
+  const { red } = await prepararMesa(browser);
+  expect(red.textos.join('\n')).not.toContain(SECRETOS.bolsaPrivada);
+});
+
+// Hallazgo de A5.6 (2026-11-28), pendiente de decidir: al crear o importar una campaña compartida, crearSala
+// (store/sincroTablas.ts) abre la sala en tablas y luego cierra la de una fila; las dos usan el mismo canal
+// `party:<código>` (realtime-js lo reutiliza por nombre), así que al cerrar la vieja se va también el de la nueva. Hasta
+// que el Máster recarga, sus cambios no se avisan al momento (llegan con la comprobación de cada 15 s) y él tampoco
+// recibe los avisos de los demás. Fallo esperado: cuando se arregle, avisará y hay que quitarle el test.fail.
+test('recién creada la campaña, los cambios del Máster se avisan al momento', async ({ browser }) => {
+  test.fail(true, 'Conocido: el navegador que crea la campaña se queda sin canal de avisos hasta recargar');
+  const { dm, jug, red } = await prepararMesa(browser, { recargar: false });
+  await abrirRegistro(dm);
+  const antes = red.textos.length;
+  await escribir(dm, 'Espejito, ¿llega al momento?');
+  await jug.waitForTimeout(3000);
+  const avisos = red.textos.slice(antes).filter((t) => t.includes('"broadcast"') && t.includes('"version"'));
+  expect(avisos.length, 'no le ha llegado ningún aviso de versión nueva').toBeGreaterThan(0);
+});

@@ -483,7 +483,29 @@ tablas, así que **no hace falta SQL nuevo**). Rehacer = deshacer con la huella 
 campaña y rol, en memoria (50 pasos). Flechas en la barra del cofre y de la Mesa, Ctrl+Z / Ctrl+Y, y nota en el
 registro (solo al DM si toca algo escondido). Las tiradas no se deshacen. Falta: guardarlo al recargar y, con el
 tablero, deshacer los movimientos de fichas (B2/B3).
-Siguiente: A1.3 en objetos y documentos, o A5.6 (pruebas con dos clientes).
+A5.6 hecho (2026-11-28): pruebas con dos clientes sin nube. `scripts/supabase-local/` es un Supabase de mentira en este
+PC: PGlite (Postgres en Node, `@electric-sql/pglite`) con `base.sql` (roles `anon`/`authenticated`, `auth.uid()`,
+`storage.objects`) y todos los SQL de `supabase/` en orden (cargan los 14, del esquema al 14, también el 10 y el 11),
+servido por HTTP como Supabase: sesiones anónimas, funciones (`/rest/v1/rpc`, entrando como `authenticated` con su
+usuario y la cabecera `x-party`, así que los permisos son los del SQL), la tabla `pnj`, imágenes en memoria y tiempo
+real (protocolo Phoenix: canales, difusión binaria y presencia). Con él: `scripts/probar-tablas.ts --local`
+(`npm run probar:tablas`: las 54 comprobaciones con tres usuarios, sin nube), `sincroTablas.red.test.ts` (la clase
+`SalaTablas` con dos «navegadores») entra en `npm test`, y `e2e/dos-clientes.e2e.ts` (Playwright, `npm run test:e2e`)
+abre la web construida en dos navegadores de verdad: el Máster abre una copia de «Prueba Blancanieves» con secretos
+sembrados (`e2e/princesas.ts`) y Blancanieves entra con el código. Comprueba que los mensajes llegan en los dos
+sentidos y al momento; que no le llegan, ni en pantalla ni en la red (respuestas y mensajes del tiempo real), la
+criatura oculta, la escondida en combate y sus notas, el documento del DM y el de otra, la bolsa privada de otra, el
+mensaje privado al DM, uno privado en vivo a Cenicienta ni una tirada «solo para el DM» pedida en vivo; y que,
+saltándose la pantalla con su sesión, no puede cambiar los ajustes, destapar al lobo escondido, tocar un documento del
+DM o la ficha de otra, ni hacerse DM. Dos hallazgos, sin arreglar (pendientes de decidir), como pruebas `test.fail`
+que avisarán cuando se arreglen: (1) la **biblioteca de objetos** es de todos y guarda la ficha de lo que hay dentro de
+una bolsa privada, así que su nombre le llega a cualquiera (se arregla con A1.3 en objetos); (2) al **crear o importar**
+una campaña compartida, `crearSala` abre la sala en tablas y cierra la de una fila, que comparten el canal
+`party:<código>` (realtime-js lo reutiliza por nombre): el navegador del Máster se queda sin avisos al momento hasta
+recargar (sus cambios llegan con la comprobación de cada 15 s). Lo mismo pasa en `npm run dev` al recargar, porque
+React (`StrictMode`) abre la campaña dos veces; en la web publicada no, y por eso la prueba usa la web construida
+(`.e2e-dist`). Falta: más pasos en el E2E según se hagan (objetos ocultos y sin identificar, montones de botín…).
+Siguiente: A1.3 en objetos (bloque 2).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
@@ -559,7 +581,7 @@ lo reutiliza el tablero.
 | A5.3 | **Tableta como mínimo para jugadores**: ver la ficha, tirar, mover su ficha. Eventos táctiles (pinza para zoom, arrastre con un dedo). Revisar `DECISIONES.md` §6. | [N20 Android] [OBR] | L |
 | A5.4 | **Atajos de teclado** comunes y una ventana que los enseñe (sin pisar los ya usados: +/−, Mayús, Ctrl+clic). | [R20 Hotkeys] | S |
 | A5.5 | ✅ **Deshacer/rehacer** de las acciones propias (base para el tablero). | [OBR `history`] | M |
-| A5.6 | **Pruebas con dos clientes** en local sin nube (memoria «pruebas sin nube»): un E2E que abra DM y jugador y compruebe sincronía, permisos y que lo secreto no llega. | Auditoría | M |
+| A5.6 | ✅ **Pruebas con dos clientes** en local sin nube (memoria «pruebas sin nube»): un E2E que abra DM y jugador y compruebe sincronía, permisos y que lo secreto no llega. | Auditoría | M |
 | A5.7 | **Ajustes de automatización por campaña**: para cada automatismo, «automático / pedir confirmación / apagado». | [BG3] [FVTT midi-qol] | S |
 | A5.8 | Lenguaje visual del combate dentro de la estética: marcos de ficha de latón, barras de PV como cintas de cuero, iconos de condición ya hechos, números en Alegreya. Hacer la hoja de diseño (`diseno/`) antes de programar. | Memoria «estética de fantasía» | M |
 

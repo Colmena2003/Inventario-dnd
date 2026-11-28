@@ -1,0 +1,4 @@
+{
+  "extends": "../scripts/tsconfig.json",
+  "include": [".", "../playwright.config.ts", "../scripts/supabase-local"]
+}
