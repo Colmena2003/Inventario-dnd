@@ -546,6 +546,12 @@ liso) a 5,3 MB (mucho detalle), y su miniatura de 3 a 30 kB. Una sesión con el 
 nuevos baja unos 5 × 3 × 3,5 ≈ 50 MB (el navegador y la CDN guardan lo ya visto); cuatro sesiones al mes, ~200 MB: el
 2 % de la salida. Lo que aprieta es el almacenamiento: 1 GB para todas las campañas, así que con 200 MB por campaña
 caben unas cinco llenas. Antes, abrir Recursos bajaba cada mapa entero (hasta 4096 px) para la lista; ahora, 30 kB cada uno.
+SQL pendiente y A1.5 fase 3, preparados (2026-11-29), **esperan permiso**: `docs/vtt/FASE3-TABLAS.md` con la lista de
+pasos. Desde aquí no se puede ver qué hay aplicado en Supabase (lo mira la dueña en *Migrations*): según este documento
+faltan el 10 y el 11, de los 12–14 no hay dato y el 15 es nuevo; los quince cargan en orden y pasan las 67
+comprobaciones en local. Nuevo `scripts/ensayo-tablas.ts`: el ensayo de la fase 3 con las copias descargadas, entero en
+este PC (pasa cada una a tablas en PGlite, la compara campo a campo y la lee como DM y como cada jugador); limpio con la
+campaña de princesas.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
