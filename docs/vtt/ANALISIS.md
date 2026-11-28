@@ -569,6 +569,22 @@ CD). Solo el DM tira las de todos (conoce las de las criaturas); si la mesa pref
 la tirada pedida (A3.6) con su «aplicar a quien falla». Los aliados atrapados al lanzar ya tiraban la suya
 (`danoRecibido`). Probado en el navegador: Cenicienta lanza Bola de fuego y el DM la aplica a dos lobos con sus
 salvaciones. Falta: los objetivos dentro de una plantilla del mapa (B5).
+A2.9 terminado (2026-11-29), salvo lo que pide el tablero. Contrahechizo (`reacciones.ts`, disparo nuevo
+`lanzan-conjuro`; texto oficial de 2014 y 2024 en `hechizos.json`): `prepararContrahechizo` según la edición del
+personaje que lo usa (2014: falla solo si es de nivel ≤ el espacio; si no, prueba de su característica de conjuros, sin
+competencia, contra CD 10 + nivel; 2024: quien lo lanzó salva CON contra su CD) y la acción `contrahechizo` (gasta su
+reacción y su espacio, marca `TarjetaLanzamiento.contrarrestado`, quita los efectos que dejó el conjuro, que ahora lleva
+su `lanzamientoId`, y en 2024 devuelve el espacio a quien lo lanzó). Pantalla: en la tarjeta del conjuro, el botón a
+quien puede (y en 2014, otro con el espacio que lo anula sin prueba) y el sello «X lo contrarresta». SQL: el 15 añade
+`contrahechizo` a `tablas_tocan_otros` (comprobado en `probar-tablas.ts`). Reacciones de las criaturas, leídas de su
+bloque: `disparoDeTexto` (te atacan, te dañan, lanzan un conjuro, sale de su alcance; en español y en inglés),
+`reaccionesCriatura` y la acción `reaccion-criatura` (solo el DM: gasta la reacción de la instancia y lo anota; en privado
+si está escondida). Al DM le salen en las tarjetas de ataque, de daño aplicado y de conjuro. Ataque de oportunidad:
+`ATAQUE_OPORTUNIDAD` y `puedeAtaqueOportunidad` (en pie, con reacción, sin nada que incapacite); **falta: tablero** (lo
+dispara mover una ficha fuera del alcance). La acción `anunciar-conjuro` (el DM dice que una criatura lanza un conjuro de
+nivel N, para que le puedan contrarrestar; en 2024 salva su CON) está en el dominio y el store; **falta: tablero** para
+su botón (no hay panel de criatura desde que se quitó la ventana de Combate). Arreglado de paso: la mitad al superar una
+salvación sale solo si el texto lo dice («mitad», «half»), la misma regla en `salvaciones.ts` y `lanzamiento.ts`.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

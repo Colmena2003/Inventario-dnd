@@ -16,11 +16,12 @@ import type { Caracteristica, Estado } from './tipos';
 /** Lo que dice una salvación de un conjuro o rasgo al superarla: la mitad del daño o nada. */
 export type AlSuperar = 'mitad' | 'nada';
 
-/** «mitad de daño», «half as much damage» → mitad; «ningún daño», «no damage», «sin daño» → nada. Mitad si no lo dice. */
+/**
+ * «mitad de daño», «half as much damage» → mitad; cualquier otra cosa (o nada dicho) → nada, como en los conjuros sin
+ * mitad (Llama sagrada: «no effect»). La misma regla que usa lanzamiento.ts con los aliados atrapados.
+ */
 export function alSuperarDe(exito?: string): AlSuperar {
-  const t = (exito ?? '').toLocaleLowerCase('es');
-  if (/ning[uú]n da[nñ]o|sin da[nñ]o|no (?:takes? )?damage|no sufre|nada/.test(t)) return 'nada';
-  return 'mitad';
+  return /mitad|half/i.test(exito ?? '') ? 'mitad' : 'nada';
 }
 
 /**

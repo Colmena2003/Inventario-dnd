@@ -48,7 +48,7 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   'borrar-habilidad', 'colocar-habilidad', 'usar-habilidad', 'gastar-conjuro', 'preparar-conjuro', 'aprender-conjuros', 'espacio', 'dado-golpe',
   // Vida, efectos y tiempo
   'cambiar-pv', 'pv-temporales', 'aplicar-efecto', 'editar-efecto', 'quitar-efecto', 'terminar-concentracion', 'pasar-tiempo',
-  'fijar-reloj', 'descansar', 'usar-rasgo', 'lanzar-hechizo', 'usar-reaccion', 'marcar-muerte', 'gastar', 'moverse', 'repartir-px',
+  'fijar-reloj', 'descansar', 'usar-rasgo', 'lanzar-hechizo', 'usar-reaccion', 'contrahechizo', 'reaccion-criatura', 'marcar-muerte', 'gastar', 'moverse', 'repartir-px',
   // Bestiario, criaturas en combate y diario
   'crear-criatura', 'editar-criatura', 'eliminar-criatura', 'encuentro', 'crear-instancias', 'quitar-instancias', 'editar-instancia',
   'retirar-derrotadas', 'legendaria', 'guardar-documento', 'borrar-documento',

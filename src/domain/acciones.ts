@@ -50,7 +50,7 @@ import { avanzarReloj, fijarReloj } from './reloj';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { validarCalendario } from './calendario';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
-import { usarReaccion } from './reacciones';
+import { usarContrahechizo, usarReaccion, usarReaccionCriatura, type PlanContrahechizo } from './reacciones';
 import { CAMPOS_OBJETO_LIMITADO, cambiarVisibilidad, tocaVisibilidad } from './visibilidad';
 import {
   empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
@@ -165,6 +165,12 @@ export type CuerpoAccion =
   | { tipo: 'gastar'; actorId: string; recurso: Recurso; gastado: boolean }
   // Una reacción del catálogo (reacciones.ts): la gasta, con su espacio y su efecto, y lo anota
   | { tipo: 'usar-reaccion'; personajeId: string; habilidadId: string; entrada: EntradaRegistro; efectoId: string }
+  /** A2.9: Contrahechizo contra el conjuro de la entrada `entradaId`, ya resuelto (reacciones.ts, prepararContrahechizo). */
+  | { tipo: 'contrahechizo'; personajeId: string; habilidadId: string; entradaId: string; plan: PlanContrahechizo }
+  /** Una criatura en combate usa una reacción de su bloque (solo el DM). */
+  | { tipo: 'reaccion-criatura'; instanciaId: string; habilidadId: string }
+  /** El DM anuncia que una criatura lanza un conjuro: sale su tarjeta y, a quien pueda, el Contrahechizo. */
+  | { tipo: 'anunciar-conjuro'; instanciaId: string; nombre: string; nivel: number }
   | { tipo: 'moverse'; actorId: string; pies: number }
   // PX al acabar el encuentro (dificultad.ts): cuántos a cada uno
   | { tipo: 'repartir-px'; porPersonaje: Record<string, number> }
@@ -255,6 +261,8 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'aplicar-dano': 'Solo el DM aplica el daño: propónselo',
   'deshacer-aplicacion': 'Solo el DM deshace lo aplicado',
   'visibilidad-objeto': 'Solo el DM decide quién ve un objeto',
+  'reaccion-criatura': 'Las criaturas las lleva el DM',
+  'anunciar-conjuro': 'Las criaturas las lleva el DM',
   'identificar-objeto': 'Solo el DM identifica los objetos',
 };
 
@@ -345,7 +353,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.puestos.map((p) => pj(p.id)).find(Boolean) ?? null;
     case 'terminar-turno':
       return esDm(rol) ? null : pj(a.actorId);
-    case 'usar-reaccion':
+    case 'usar-reaccion': case 'contrahechizo':
       return pj(a.personajeId);
     case 'gastar': case 'moverse':
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
@@ -665,6 +673,18 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'borrar-documento': return borrarDocumento(e, a.documentoId);
     case 'gastar': return gastar(e, a.actorId, a.recurso, a.gastado);
     case 'usar-reaccion': return usarReaccion(e, a.personajeId, a.habilidadId, a.entrada, a.efectoId);
+    case 'contrahechizo': return usarContrahechizo(e, a.personajeId, a.habilidadId, a.entradaId, a.plan, { id: `c-${a.id}`, fecha: a.fecha, autor: a.quien.actor });
+    case 'reaccion-criatura': return usarReaccionCriatura(e, a.instanciaId, a.habilidadId, { id: `r-${a.id}`, fecha: a.fecha, autor: 'DM' });
+    case 'anunciar-conjuro': {
+      const i = instancia(e, a.instanciaId);
+      if (!i) throw new ErrorAccion('Esa criatura ya no está en el combate');
+      const nombre = a.nombre.trim().slice(0, 80);
+      if (!nombre || !Number.isInteger(a.nivel) || a.nivel < 0 || a.nivel > 9) throw new ErrorAccion('Di qué conjuro y de qué nivel');
+      return anotar(e, {
+        id: `l-${a.id}`, fecha: a.fecha, autor: i.nombre, quien: QUIEN_DM, tipo: 'lanzamiento',
+        lanzamiento: { habilidadId: '', nombre, tipo: 'utilidad', nivel: a.nivel, nivelEspacio: a.nivel, tiradas: [], objetivos: [], criatura: i.id },
+      });
+    }
     case 'moverse': return moverse(e, a.actorId, a.pies);
     case 'repartir-px': {
       const v = Object.entries(a.porPersonaje);

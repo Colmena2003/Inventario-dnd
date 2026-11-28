@@ -24,7 +24,7 @@ import { previa, type PeticionAplicacion } from '../../domain/aplicar';
 import { modoAutomatismo } from '../../domain/automatismos';
 import { prepararRespuesta, type DatosPedida } from '../../domain/pedidas';
 import type { Recurso } from '../../domain/economia';
-import { reaccionesDe } from '../../domain/reacciones';
+import { prepararContrahechizo, reaccionesDe } from '../../domain/reacciones';
 import { concentracionDe, pasarTiempo } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
@@ -96,6 +96,12 @@ export interface AreaCombate {
   moverseActor: (actorId: string, pies: number) => string | null;
   /** Usa una reacción del catálogo (reacciones.ts) de ese personaje: la gasta, con su espacio y su efecto, y lo anota. */
   usarReaccion: (personajeId: string, habilidadId: string) => string | null;
+  /** A2.9: Contrahechizo contra el conjuro de esa entrada (con un espacio de ese nivel o el más bajo que le quede). */
+  contrahechizo: (personajeId: string, habilidadId: string, entradaId: string, nivelEspacio?: number) => string | null;
+  /** El DM usa una reacción del bloque de una criatura en combate. */
+  reaccionCriatura: (instanciaId: string, habilidadId: string) => string | null;
+  /** El DM anuncia el conjuro que lanza una criatura (sale su tarjeta y, a quien pueda, el Contrahechizo). */
+  anunciarConjuro: (instanciaId: string, nombre: string, nivel: number) => string | null;
   /** El DM suma PX a los personajes (dificultad.ts). */
   repartirPx: (porPersonaje: Record<string, number>) => string | null;
   // ── Iniciativa y turnos (iniciativa.ts; A3.2 y A3.3) ──
@@ -367,6 +373,13 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto: `usa ${r.habilidad.nombre} como reacción: ${r.def.texto}` });
       return b.hacer({ tipo: 'usar-reaccion', personajeId, habilidadId, entrada, efectoId: nuevoId('ef') }, { avisar: true });
     };
+    const contrahechizo = (personajeId: string, habilidadId: string, entradaId: string, nivelEspacio?: number) => {
+      const r = prepararContrahechizo(estado, personajeId, habilidadId, entradaId, { nivelEspacio });
+      if (!r.ok) { avisarPermiso(r.motivo); return r.motivo; }
+      return b.hacer({ tipo: 'contrahechizo', personajeId, habilidadId, entradaId, plan: r.plan }, { avisar: true });
+    };
+    const reaccionCriatura = (instanciaId: string, habilidadId: string) => b.hacer({ tipo: 'reaccion-criatura', instanciaId, habilidadId }, { avisar: true });
+    const anunciarConjuro = (instanciaId: string, nombre: string, nivel: number) => b.hacer({ tipo: 'anunciar-conjuro', instanciaId, nombre, nivel }, { avisar: true });
     const repartirPx = (porPersonaje: Record<string, number>) => b.hacer({ tipo: 'repartir-px', porPersonaje }, { avisar: true });
 
     const tirarIniciativa = async (ids: string[], o: { sorprendidos?: string[]; agrupar?: boolean } = {}) => {
@@ -392,7 +405,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
     return {
-      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, gastarRecurso, moverseActor, tirarSalvacionCondicion, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,

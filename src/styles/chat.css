@@ -482,3 +482,9 @@
 .apl-salvo { min-width: 42px; text-align: center; font: 700 14px var(--f-datos); }
 .apl-salvo.supera { color: #9fd49a; }
 .apl-salvo.falla { color: #f2a19c; }
+
+/* A2.9: Contrahechizo en la tarjeta de un conjuro, y reacciones de las criaturas (solo el DM) */
+.tj-contra { margin: 6px 0; padding: 4px 10px; border-left: 3px solid #8e3bbf; background: rgba(142, 59, 191, .12); font: italic 14px var(--f-datos); color: #e3c2ff; }
+.tj-contra.sigue { border-left-color: var(--t-4d3e25); color: var(--texto-2); background: rgba(0, 0, 0, .15); }
+.tj-contra-btns { display: inline-flex; gap: 4px; align-items: center; }
+.tj-reaccion.criatura { border-color: #8e3b36; }

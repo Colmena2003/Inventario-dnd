@@ -35,7 +35,7 @@ import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
 import { contraCa } from '../domain/objetivos';
-import { Reacciones } from './Reacciones';
+import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
@@ -727,6 +727,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         </div>
       ))}
       {z.salvacion && <BloqueSalvacion s={z.salvacion} />}
+      <Contrahechizos l={l} />
       {z.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{z.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
       {z.objetivos.length > 0 && (

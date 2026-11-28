@@ -22,7 +22,7 @@ describe('salvaciones de varios objetivos (A2.8)', () => {
     expect(alSuperarDe('mitad de daño')).toBe('mitad');
     expect(alSuperarDe('half as much damage')).toBe('mitad');
     expect(alSuperarDe('ningún daño')).toBe('nada');
-    expect(alSuperarDe(undefined)).toBe('mitad');
+    expect(alSuperarDe(undefined)).toBe('nada');
   });
 
   it('la mitad redondea hacia abajo; nada es 0', () => {

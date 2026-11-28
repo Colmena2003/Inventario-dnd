@@ -13,8 +13,12 @@
 -- jugador se reserva a él (`soloPara`, en `secreto_para`) y la de objetos todos ocultos o sin identificar, al DM
 -- (`soloDm`, acceso 'ninguno'). Lo calcula la app al mover objetos (sincronizarBiblioteca) y lo manda en sus columnas.
 --
+-- Además (A2.9), Contrahechizo puede tocar la ficha de otro: en 2024, a quien lanzó el conjuro contrarrestado se le
+-- devuelve el espacio. Se añade 'contrahechizo' a tablas_tocan_otros.
+--
 -- Solo cambia funciones, copiadas de las versiones vigentes con estos cambios: tablas_campos (de 09); nivel_fila,
--- aplicar_accion y pasar_a_tablas (de 11). A partir de aquí, la versión vigente de esas cuatro es la de este archivo.
+-- aplicar_accion y pasar_a_tablas (de 11); tablas_tocan_otros (de 10). A partir de aquí, la versión vigente de esas
+-- cinco es la de este archivo.
 -- Sin tablas nuevas ni datos que mover. Se puede aplicar varias veces.
 
 create or replace function public.tablas_campos(p_tipo text, p_tabla text)
@@ -341,5 +345,12 @@ begin
 end;
 $$;
 
+create or replace function public.tablas_tocan_otros()
+returns text[] language sql immutable
+as $$ select array['cambiar-pv', 'pv-temporales', 'aplicar-efecto', 'editar-efecto', 'quitar-efecto', 'terminar-concentracion',
+  'pasar-tiempo', 'descansar', 'lanzar-hechizo', 'dano-conjuro', 'usar-rasgo', 'usar-objeto', 'saciedad', 'monedas', 'condiciones',
+  'agotamiento', 'salvacion-muerte', 'marcar-muerte', 'comer', 'confirmar-impacto', 'terminar-turno', 'contrahechizo'] $$;
+
+revoke all on function public.tablas_tocan_otros() from public, anon, authenticated;
 revoke all on function public.tablas_campos(text, text) from public, anon, authenticated;
 revoke all on function public.nivel_fila(text, text, text, text, text, boolean, text[]) from public, anon, authenticated;

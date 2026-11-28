@@ -6,15 +6,21 @@
 
 import { economiaDe, gastar } from './economia';
 import { conTurno } from './turnos';
-import { espaciosConExtra, lanzarConjuro, pacto } from './conjuros';
+import { espaciosConExtra, gastarEspacio, gastarPacto, lanzarConjuro, pacto } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
-import { normalizar } from './actor';
+import { actorDe, instancia, normalizar } from './actor';
 import { anotar } from './registro';
-import type { EntradaRegistro, Estado, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
-import { aplicarEfecto } from './uso';
-import { edicionDe, type Edicion } from './ediciones';
+import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
+import { aplicarEfecto, quitarEfectosSi } from './uso';
+import { edicionDe, edicionPj, type Edicion } from './ediciones';
+import { azar, crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
+import { bonosDeHoja } from './lanzamiento';
+import { hoja } from './hoja';
+import { primerNombre } from './reglas';
+import { tirarSalvacion } from './salvaciones';
+import { condicionDe, reglaDe } from './condiciones';
 
-export type Disparo = 'te-atacan' | 'te-danan';
+export type Disparo = 'te-atacan' | 'te-danan' | 'lanzan-conjuro';
 
 export interface DefReaccion {
   id: string;
@@ -36,6 +42,10 @@ export const REACCIONES: DefReaccion[] = [
   { id: 'esquiva', nombre: 'Esquiva asombrosa', nombres: /^(esquiva asombrosa|uncanny dodge)$/, disparo: 'te-atacan', texto: 'Recibe la mitad del daño de este ataque.' },
   { id: 'desviar', nombre: 'Desviar proyectiles', nombres: /^(desviar proyectiles|deflect missiles|deflect attacks|desviar ataques)$/, disparo: 'te-atacan', texto: 'Reduce el daño del ataque (1d10 + DES + nivel de monje).' },
   { id: 'represion', nombre: 'Represión infernal', nombres: /^(represion infernal|hellish rebuke)$/, disparo: 'te-danan', texto: 'Quien le ha dañado hace una salvación de DES o recibe fuego (2d10 a nivel 1).' },
+  {
+    id: 'contrahechizo', nombre: 'Contrahechizo', nombres: /^(contrahechizo|counterspell)$/, disparo: 'lanzan-conjuro',
+    texto: 'Interrumpe el conjuro. 2014: falla si es de nivel igual o menor que tu espacio; si no, prueba con CD 10 + su nivel. 2024: quien lo lanza salva CON contra tu CD; si falla, se pierde y no gasta el espacio.',
+  },
   { id: 'absorber', nombre: 'Absorber elementos', nombres: /^(absorber elementos|absorb elements)$/, disparo: 'te-danan', texto: 'Resistencia a ese tipo de daño (ácido, frío, fuego, relámpago o trueno) hasta el inicio de su próximo turno.' },
 ];
 
@@ -82,4 +92,144 @@ export function usarReaccion(e: Estado, personajeId: string, habilidadId: string
   // «Hasta el inicio de su próximo turno» apunta en qué turno se puso (turnos.ts)
   if (def.efecto) r = aplicarEfecto(r, [personajeId], { ...def.efecto, duracion: conTurno(def.efecto.duracion, e), id: efectoId });
   return anotar(r, entrada);
+}
+
+// ── Contrahechizo (desencadenante: alguien lanza un conjuro) ─────────────────────
+
+/**
+ * Contrahechizo según la edición de quien lo lanza (cada personaje usa la suya):
+ *   · 2014: si el conjuro es de nivel igual o menor que el espacio usado, falla solo; si no, prueba de su característica
+ *     de conjuros (sin competencia) contra CD 10 + el nivel del conjuro;
+ *   · 2024: quien lanza el conjuro hace una salvación de CON contra su CD de conjuros; si la falla, el conjuro se
+ *     pierde y, si gastó un espacio, no lo gasta.
+ * La tirada sale aquí (azar del navegador); la acción lleva el resultado.
+ */
+export interface PlanContrahechizo {
+  espacio: { nivel: number; pacto?: boolean };
+  edicion: Edicion;
+  /** El conjuro contrarrestado falla. */
+  exito: boolean;
+  /** Lo que se ha tirado (prueba en 2014, salvación del otro en 2024), si hizo falta. */
+  tirada?: Tirada;
+  /** Para el registro: «Fireball (nivel 3) falla: espacio de nivel 3». */
+  texto: string;
+}
+
+export const esContrahechizo = (h: Pick<HabilidadPj, 'nombre'>) => /^(contrahechizo|counterspell)$/.test(normalizar(h.nombre));
+
+export function prepararContrahechizo(e: Estado, personajeId: string, habilidadId: string, entradaId: string,
+  o: { nivelEspacio?: number; generar?: (caras: number) => number } = {}): { ok: true; plan: PlanContrahechizo } | { ok: false; motivo: string } {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  const h = p?.habilidades?.find((x) => x.id === habilidadId);
+  const x = (e.registro ?? []).find((y) => y.id === entradaId);
+  if (!p || !h?.conjuro || !esContrahechizo(h)) return { ok: false, motivo: 'No tiene Contrahechizo' };
+  if (x?.tipo !== 'lanzamiento' || x.lanzamiento.rasgo) return { ok: false, motivo: 'Eso no es un conjuro' };
+  if (x.quien === personajeId) return { ok: false, motivo: 'No puede contrarrestar su propio conjuro' };
+  if (x.lanzamiento.contrarrestado) return { ok: false, motivo: 'Ese conjuro ya se ha contrarrestado' };
+  if (economiaDe(e, personajeId).reaccion) return { ok: false, motivo: `${p.nombre} ya ha gastado su reacción` };
+  const extra = espaciosDeObjetos(e, p);
+  const ed = edicionPj(e, p);
+  const espacio = espacioPara(p, Math.max(h.conjuro.nivel, o.nivelEspacio ?? 0), extra, ed);
+  if (!espacio) return { ok: false, motivo: `${p.nombre} no tiene espacio para Contrahechizo` };
+  const nivel = x.lanzamiento.nivel;
+  const nombre = `${x.lanzamiento.nombre} (nivel ${nivel})`;
+  const bonos = bonosDeHoja(hoja(e, p), h);
+  const generar = o.generar ?? azar;
+  if (ed === '2014') {
+    if (nivel <= espacio.nivel) return { ok: true, plan: { espacio, edicion: ed, exito: true, texto: `${nombre} falla: el espacio de nivel ${espacio.nivel} lo anula` } };
+    const cd = 10 + nivel;
+    const tirada = crearTirada({
+      quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: { d20: 1 },
+      modificador: bonos.mod ?? 0, motivo: `Contrahechizo · prueba de característica de conjuros (CD ${cd})`, sinCritico: true,
+    }, generar);
+    const exito = total(tirada) >= cd;
+    return { ok: true, plan: { espacio, edicion: ed, exito, tirada, texto: `${nombre} ${exito ? 'falla' : 'sigue: no supera la prueba'}` } };
+  }
+  // 2024: salva quien lo lanza (personaje o criatura) contra la CD de conjuros de quien contrarresta
+  const cd = bonos.cd ?? 10;
+  const lanzador = x.lanzamiento.criatura ?? x.quien;
+  const s = lanzador ? tirarSalvacion(e, lanzador, 'con', cd, `Salvación de CON · Contrahechizo (CD ${cd})`, generar) : null;
+  if (!s) return { ok: false, motivo: 'Quien lanzó el conjuro ya no está' };
+  return { ok: true, plan: { espacio, edicion: ed, exito: !s.supera, tirada: s.tirada, texto: `${nombre} ${s.supera ? 'sigue: supera la salvación' : 'se pierde'}` } };
+}
+
+/** Usa Contrahechizo: gasta su reacción y su espacio, marca el conjuro y, en 2024, devuelve el espacio a quien lo lanzó. */
+export function usarContrahechizo(e: Estado, personajeId: string, habilidadId: string, entradaId: string, plan: PlanContrahechizo, base: Pick<EntradaRegistro, 'id' | 'fecha' | 'autor'>): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  const h = p?.habilidades?.find((x) => x.id === habilidadId);
+  const x = (e.registro ?? []).find((y) => y.id === entradaId);
+  if (!p || !h || !esContrahechizo(h)) throw new Error('Esa reacción ya no está en la ficha');
+  if (x?.tipo !== 'lanzamiento') throw new Error('Ese conjuro ya no está en el registro');
+  if (x.lanzamiento.contrarrestado) throw new Error('Ese conjuro ya se ha contrarrestado');
+  if (economiaDe(e, personajeId).reaccion) throw new Error(`${p.nombre} ya ha gastado su reacción`);
+  if (!Number.isInteger(plan.espacio.nivel) || plan.espacio.nivel < 3) throw new Error('Contrahechizo es de nivel 3');
+  let r = lanzarConjuro(e, personajeId, habilidadId, plan.espacio);
+  r = gastar(r, personajeId, 'reaccion');
+  // El conjuro contrarrestado: su tarjeta lo dice; en 2024 no gasta el espacio (si era de un personaje)
+  r = { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'lanzamiento'
+    ? { ...y, lanzamiento: { ...y.lanzamiento, contrarrestado: { por: primerNombre(p.nombre), exito: plan.exito } } } : y)) };
+  const l = x.lanzamiento;
+  // El conjuro no tiene efecto: fuera lo que ya dejó (sus efectos y la concentración en él)
+  if (plan.exito && l.lanzamientoId) r = quitarEfectosSi(r, (_p, ef) => ef.lanzamientoId === l.lanzamientoId);
+  const dueno = x.quien && r.personajes.some((q) => q.id === x.quien) ? x.quien : null;
+  if (plan.exito && plan.edicion === '2024' && dueno && l.nivelEspacio > 0 && !l.criatura) {
+    try { r = l.pacto ? gastarPacto(r, dueno, -1) : gastarEspacio(r, dueno, l.nivelEspacio, -1); } catch { /* ya no tenía gastado */ }
+  }
+  const nota = `Contrahechizo (espacio ${plan.espacio.nivel}${plan.espacio.pacto ? ', de pacto' : ''}): ${plan.texto}`;
+  return anotar(r, plan.tirada
+    ? { ...base, quien: personajeId, tipo: 'tirada', tirada: plan.tirada, nota, respondeA: entradaId } as EntradaRegistro
+    : { ...base, quien: personajeId, tipo: 'mensaje', texto: nota } as EntradaRegistro);
+}
+
+// ── Ataque de oportunidad (falta: tablero) ─────────────────────────────
+
+/**
+ * [5e, las dos ediciones] Cuando una criatura hostil que ves sale de tu alcance, puedes usar tu reacción para hacerle un
+ * ataque cuerpo a cuerpo. El dominio está listo: quién puede (`puedeAtaqueOportunidad`) y su definición. **Falta:
+ * tablero** (B3/B4): lo desencadena mover una ficha fuera del alcance de otra; entonces la tarjeta ofrecerá el ataque.
+ */
+export const ATAQUE_OPORTUNIDAD = {
+  id: 'oportunidad', nombre: 'Ataque de oportunidad', disparo: 'sale-de-alcance' as const,
+  texto: 'Una criatura hostil que ves sale de tu alcance: un ataque cuerpo a cuerpo contra ella.',
+};
+
+/** Puede hacer un ataque de oportunidad: está en pie, le queda la reacción y nada le incapacita. */
+export function puedeAtaqueOportunidad(e: Estado, actorId: string): boolean {
+  const a = actorDe(e, actorId);
+  if (!a || a.pvActual <= 0 || economiaDe(e, actorId).reaccion) return false;
+  const ed = edicionDe(e);
+  return !a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
+}
+
+// ── Reacciones de las criaturas, leídas de su bloque ─────────────────────────────
+
+/** Lo que desencadena una reacción de criatura, por lo que dice su texto (en español o en el inglés de 5etools). */
+export function disparoDeTexto(texto: string): Disparo | 'sale-de-alcance' | 'lanzan-conjuro' | null {
+  const t = normalizar(texto);
+  if (/casts? a spell|lanza un conjuro|counterspell|contrahechizo/.test(t)) return 'lanzan-conjuro';
+  if (/takes? damage|is damaged|recibe dano|sufre dano/.test(t)) return 'te-danan';
+  if (/attack (?:that )?would hit|hits? (?:it|him|her|them) with|makes? an? (?:melee |ranged )?attack (?:roll )?against|is targeted by an attack|te ataca|le ataca|ataque contra/.test(t)) return 'te-atacan';
+  if (/moves? (?:out of|within)|leaves? (?:its|his|her) reach|sale de su alcance|se mueve/.test(t)) return 'sale-de-alcance';
+  return null;
+}
+
+export interface ReaccionCriatura { habilidad: HabilidadCriatura; disparo: ReturnType<typeof disparoDeTexto>; texto: string }
+
+/** Las reacciones del bloque de una criatura en combate que puede usar ahora (le queda la reacción y está en pie). */
+export function reaccionesCriatura(e: Estado, instanciaId: string, disparo?: string): ReaccionCriatura[] {
+  const i = instancia(e, instanciaId);
+  if (!i || i.pvActual <= 0 || economiaDe(e, instanciaId).reaccion) return [];
+  const c = (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
+  return (c?.habilidades ?? []).filter((h) => h.tipo === 'reaccion' && h.nombre)
+    .map((h) => { const texto = `${h.detalle ?? ''} ${h.descripcion ?? ''}`.trim(); return { habilidad: h, disparo: disparoDeTexto(`${h.nombre} ${texto}`), texto }; })
+    .filter((r) => !disparo || r.disparo === disparo);
+}
+
+/** La criatura usa una reacción de su bloque: gasta su reacción y queda en el registro (solo para el DM si está escondida). */
+export function usarReaccionCriatura(e: Estado, instanciaId: string, habilidadId: string, base: Pick<EntradaRegistro, 'id' | 'fecha' | 'autor'>): Estado {
+  const i = instancia(e, instanciaId);
+  const r = i && reaccionesCriatura(e, instanciaId).find((x) => x.habilidad.id === habilidadId);
+  if (!i || !r) throw new Error('Esa criatura no puede usar esa reacción ahora');
+  const texto = `${i.nombre} usa ${r.habilidad.nombre}${r.texto ? `: ${r.texto}` : ''}`.slice(0, 500);
+  return anotar(gastar(e, instanciaId, 'reaccion'), { ...base, quien: QUIEN_DM, tipo: 'mensaje', texto, ...(i.oculta ? { para: QUIEN_DM } : {}) } as EntradaRegistro);
 }

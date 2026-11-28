@@ -335,6 +335,22 @@ async function main() {
     await jug.bajar(codigo);
     comprobar('y al volver a esconderlo, desaparece de su navegador', reEsconde.ok && !jug.estado.objetos.find((o) => o.id === 'o-oculto'), JSON.stringify(reEsconde));
 
+    // ── Contrahechizo de 2024 (A2.9): devuelve el espacio a quien lanzó, que es otro personaje ──
+    const contra = { id: 'h-contra', nombre: 'Counterspell', tipo: 'conjuro' as const, coste: '1 reacción', conjuro: { nivel: 3 } };
+    const prepCh = await dm.hacer(codigo, { tipo: 'cambiar-ficha', personajeId: pj2.id, campos: { edicion: '2024', habilidades: [...(dm.estado.personajes.find((p) => p.id === pj2.id)!.habilidades ?? []), contra] } });
+    const prepLanza = await dm.hacer(codigo, { tipo: 'cambiar-ficha', personajeId: pj1.id, campos: { espaciosUsados: [1] } });
+    const lanzada = { id: 'l-pj1', fecha: Date.now(), autor: pj1.nombre, quien: pj1.id, tipo: 'lanzamiento' as const,
+      lanzamiento: { habilidadId: 'x', nombre: 'Bless', tipo: 'utilidad' as const, nivel: 1, nivelEspacio: 1, tiradas: [], objetivos: [] } };
+    const anota = await dm.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'escribir' }, p_cambios: [{ t: 'registro', id: lanzada.id, v: null, set: lanzada, quien: pj1.id }] });
+    await jug.bajar(codigo);
+    const { prepararContrahechizo } = await import('../src/domain/reacciones');
+    const plan = prepararContrahechizo(jug.estado, pj2.id, 'h-contra', 'l-pj1', { generar: () => 1 });
+    const ch = plan.ok ? await jug.hacer(codigo, { tipo: 'contrahechizo', personajeId: pj2.id, habilidadId: 'h-contra', entradaId: 'l-pj1', plan: plan.plan }) : { ok: false, error: plan.motivo };
+    await dm.bajar(codigo);
+    comprobar('Contrahechizo de 2024: el servidor deja devolver el espacio a quien lanzó (otro personaje)',
+      prepCh.ok && prepLanza.ok && !anota.error && ch.ok && (dm.estado.personajes.find((p) => p.id === pj1.id)!.espaciosUsados?.[0] ?? 0) === 0,
+      JSON.stringify({ prepCh, prepLanza, anota: anota.error?.message, ch }));
+
     // Una campaña en tablas no se guarda entera por el camino viejo, pero un navegador viejo aún la puede abrir
     const vieja = await dm.sb.rpc('guardar_party', { p_id: codigo, p_version: dm.version, p_estado: estado });
     comprobar('guardar la campaña entera en tablas pide recargar', vieja.error?.code === 'P0001', vieja.error?.message ?? 'lo dejó');

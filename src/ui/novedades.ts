@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-29d',
+    titulo: 'Contrahechizo',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Cuando alguien lanza un conjuro, a quien tiene Contrahechizo, su reacción y un espacio de nivel 3 le sale el botón en la tarjeta del conjuro. Con las reglas de su edición: en 2014 anula el conjuro de nivel igual o menor que el espacio (si no, prueba con CD 10 + su nivel); en 2024, quien lo lanzó hace una salvación de Constitución y, si la falla, el conjuro se pierde y no gasta el espacio.' },
+      { tipo: 'nuevo', texto: 'Si el conjuro falla, se quita lo que ya había dejado (sus efectos y la concentración), y la tarjeta lo dice.' },
+    ],
+  },
+  {
     id: '2026-11-29c',
     titulo: 'Conjuros de área: las salvaciones de todos de una vez',
     cambios: [

@@ -1023,6 +1023,12 @@ export interface TarjetaLanzamiento {
   terminaConcentracion?: string;
   /** Efectos del conjuro sin tirada de ataque (con ataque, van en el mensaje de cada ataque). CD ya calculada. */
   efectosAtaque?: EfectoAtaque[];
+  /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
+  criatura?: string;
+  /** El id del lanzamiento: lo llevan los efectos que deja (EfectoTemporal.lanzamientoId), para quitarlos si se contrarresta. */
+  lanzamientoId?: string;
+  /** Alguien lo ha contrarrestado (Contrahechizo, reacciones.ts): quién y si el conjuro falla. */
+  contrarrestado?: { por: string; exito: boolean };
 }
 
 /** Una parte del daño que sigue a un ataque, con cómo es su crítico. */

@@ -4,6 +4,7 @@
 // nuevo sin que cambien los números. Los enemigos no tienen PV en la app: su resultado queda en la tarjeta del
 // registro, con el total y la CD, y lo aplica la mesa.
 
+import { alSuperarDe } from './salvaciones';
 import { ajustarDano } from './actor';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
@@ -146,7 +147,6 @@ export function danoRecibido(h: Pick<Hoja, 'resistencias' | 'inmunidades' | 'vul
 }
 
 /** [5e] Lo que hace al que supera la salvación: la mitad si lo dice el conjuro; si no, nada. */
-const alSuperarDe = (exito: string | undefined): 'mitad' | 'nada' => (/mitad/i.test(exito ?? '') ? 'mitad' : 'nada');
 
 /** «V, S, M (polvo de rubí)». */
 export function textoComponentes(c: DatosConjuro['componentes']): string {
@@ -481,6 +481,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   const sinMasQueContar = conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
   const comun = {
     habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel,
+    lanzamientoId,
   };
   const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente'> = {
     ...(salv ? { salvacion: {
