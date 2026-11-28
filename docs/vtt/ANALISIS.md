@@ -558,6 +558,17 @@ lo ha puesto en el compendio ya importado), pasan a `DatosConjuro.alcancePies` a
 `alcanceDe` (si falta, del texto). Armas: `alcanceArma` da cuerpo a cuerpo (5, o 10 con alcance) y normal/largo de
 arrojadiza y munición en pies (también de «6/18 m»), y cada ataque de la hoja lleva `alcancePies`. Probado con todas las
 armas arrojadizas o de munición del compendio y del catálogo. Sin pantalla nueva: lo usará el tablero (B3, B5).
+A2.8 terminado sin tablero (2026-11-29): `domain/salvaciones.ts`. `tirarSalvacion` (la de cualquier actor contra una CD:
+el personaje con su hoja, la criatura con su plantilla y la desventaja de sus condiciones; la usa también
+`prepararSalvacionCondicion`) y `tirarSalvaciones` (varios a la vez). `salvacionDe` saca de la tarjeta del conjuro o del
+rasgo (siguiendo el daño tirado desde ella) la característica, la CD y qué pasa al superarla (`alSuperarDe`: mitad o
+nada). En el diálogo de aplicar (A3.5), si el daño sale de algo con salvación, el DM marca a todos los de la zona y pulsa
+«Tirar las salvaciones»: cada fila enseña lo que sacó (✓/✗) y recibe entero, la mitad o nada (`segunSalvacion`, también
+por tipos de daño). `ObjetivoAplicado.salvacion` lo deja en el registro (validado: el resultado tiene que cuadrar con la
+CD). Solo el DM tira las de todos (conoce las de las criaturas); si la mesa prefiere que cada jugador tire la suya, sigue
+la tirada pedida (A3.6) con su «aplicar a quien falla». Los aliados atrapados al lanzar ya tiraban la suya
+(`danoRecibido`). Probado en el navegador: Cenicienta lanza Bola de fuego y el DM la aplica a dos lobos con sus
+salvaciones. Falta: los objetivos dentro de una plantilla del mapa (B5).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

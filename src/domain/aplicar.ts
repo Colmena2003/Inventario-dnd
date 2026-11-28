@@ -4,6 +4,7 @@
 // Cada aplicación queda en el registro con lo que le ha pasado a cada uno (PV antes y después), y la última se puede
 // deshacer mientras nadie haya vuelto a tocar a esos objetivos.
 
+import type { SalvacionObjetivo } from './salvaciones';
 import { actorDe, ajustarDano, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
 import { MAX_PARTES } from './dados';
 import type { EntradaRegistro, Estado, Objeto, ObjetivoAplicado, ParteAplicada } from './tipos';
@@ -21,7 +22,7 @@ export interface PeticionAplicacion {
   cura?: boolean;
   tipoDano?: string;
   /** Con `partes`, el daño de cada tipo por separado (su suma es `cantidad`); manda sobre `tipoDano`. */
-  objetivos: { id: string; cantidad: number; partes?: ParteAplicada[] }[];
+  objetivos: { id: string; cantidad: number; partes?: ParteAplicada[]; salvacion?: SalvacionObjetivo }[];
 }
 
 /** El tipo de daño que dice el motivo de una tirada («Espada larga · daño cortante», «Bola de fuego · daño fuego»). */
@@ -37,6 +38,9 @@ export function validarPeticion(p: PeticionAplicacion): string | null {
   if (p.objetivos.some((o) => !Number.isInteger(o.cantidad) || o.cantidad < 0 || o.cantidad > MAX_APLICAR)) return 'La cantidad tiene que ser un número entero';
   if (new Set(p.objetivos.map((o) => o.id)).size !== p.objetivos.length) return 'Un objetivo está repetido';
   for (const o of p.objetivos) {
+    const s = o.salvacion;
+    if (s !== undefined && (!s || typeof s !== 'object' || !['fue', 'des', 'con', 'int', 'sab', 'car'].includes(s.car) || !Number.isInteger(s.cd)
+      || !Number.isInteger(s.total) || typeof s.supera !== 'boolean' || s.supera !== s.total >= s.cd)) return 'La salvación no vale';
     if (o.partes === undefined) continue;
     if (p.cura || !Array.isArray(o.partes) || !o.partes.length || o.partes.length > MAX_PARTES) return 'El daño por tipos no vale';
     if (o.partes.some((x) => !Number.isInteger(x.cantidad) || x.cantidad < 0 || x.cantidad > MAX_APLICAR || (x.tipoDano !== undefined && (typeof x.tipoDano !== 'string' || x.tipoDano.length > 40)))) return 'El daño de cada tipo tiene que ser un número entero';
@@ -95,7 +99,7 @@ export function previa(e: Estado, id: string, cantidad: number, o: { cura?: bool
 
 const objetivosDe = (e: Estado, p: PeticionAplicacion): ObjetivoAplicado[] => p.objetivos.map((o) => {
   const a = actorDe(e, o.id);
-  return { id: o.id, nombre: a?.nombre ?? '¿?', cantidad: o.cantidad, ...(o.partes?.length && !p.cura ? { partes: partesPedidas(o.partes) } : {}), ...(instancia(e, o.id)?.oculta ? { oculto: true } : {}) };
+  return { id: o.id, nombre: a?.nombre ?? '¿?', cantidad: o.cantidad, ...(o.partes?.length && !p.cura ? { partes: partesPedidas(o.partes) } : {}), ...(o.salvacion && !p.cura ? { salvacion: o.salvacion } : {}), ...(instancia(e, o.id)?.oculta ? { oculto: true } : {}) };
 });
 
 /** La propuesta de un jugador: queda en el registro esperando al DM. */
@@ -123,7 +127,7 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     if (antes.estado === 'hecha') return e;
     throw new Error(antes.estado === 'descartada' ? 'Esa propuesta ya se ha descartado' : 'Esa aplicación ya se ha deshecho');
   }
-  const pet: PeticionAplicacion = p ?? (antes ? { ...antes, objetivos: antes.objetivos.map((o) => ({ id: o.id, cantidad: o.cantidad, ...(o.partes ? { partes: o.partes } : {}) })) } : { objetivos: [] });
+  const pet: PeticionAplicacion = p ?? (antes ? { ...antes, objetivos: antes.objetivos.map((o) => ({ id: o.id, cantidad: o.cantidad, ...(o.partes ? { partes: o.partes } : {}), ...(o.salvacion ? { salvacion: o.salvacion } : {}) })) } : { objetivos: [] });
   // El daño de un conjuro o de un arma mágica es mágico (se mira de qué entrada sale la tirada)
   const magico = danoMagico(e, pet.respondeA ?? entrada.respondeA);
   let r = e;

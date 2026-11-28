@@ -9,6 +9,8 @@ import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion 
 import { tipoDano } from '../domain/actor';
 import { partesDe, QUIEN_DM, total, type Tirada } from '../domain/dados';
 import type { ParteAplicada } from '../domain/tipos';
+import { ABREV_CAR } from '../domain/catalogo';
+import { salvacionDe, segunSalvacion, tirarSalvaciones, type SalvacionObjetivo } from '../domain/salvaciones';
 import { useCofre } from '../store/cofre';
 import { useObjetivo } from '../store/objetivo';
 import { useAvisar } from './avisos';
@@ -86,19 +88,28 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
   const marcado = useObjetivo();
   const [elegidos, setElegidos] = useState<Set<string>>(() => new Set((objetivos?.length ? objetivos : marcado ? [marcado] : [])));
   const [mitad, setMitad] = useState<Set<string>>(new Set());
+  // A2.8: la salvación de cada objetivo, de una vez (la del conjuro o rasgo del que sale el daño); solo el DM, que sabe
+  // las salvaciones de las criaturas
+  const salv = !cura && modo !== 'doble' && esDm ? salvacionDe(estado, respondeA) : null;
+  const [salvaciones, setSalvaciones] = useState<Record<string, SalvacionObjetivo>>({});
+  const tirarTodas = () => setSalvaciones((s) => ({ ...s, ...tirarSalvaciones(estado, [...elegidos].filter((id) => !s[id]), salv!.car, salv!.cd, salv!.nombre) }));
   const actores = [
     ...estado.personajes.map((p) => actorDe(estado, p.id)!),
     ...(estado.instancias ?? []).filter((i) => esDm || !i.oculta).map((i) => actorDe(estado, i.id)!),
   ].filter(Boolean);
   const conmutar = (s: Set<string>, id: string) => { const r = new Set(s); if (r.has(id)) r.delete(id); else r.add(id); return r; };
   /** Lo que recibe cada uno de cada tipo (quien supera la salvación, la mitad de cada uno). */
+  /** Con su salvación tirada, lo que le toca por ella; si no, el ½ a mano. */
+  const ajustar = (id: string, n: number) => (salvaciones[id] && salv ? segunSalvacion(n, salvaciones[id], salv.alSuperar) : mitad.has(id) ? Math.floor(n / 2) : n);
   const partesA = (id: string): ParteAplicada[] | undefined => (porTipo
-    ? (mitad.has(id) ? mitadDe(cantidades) : cantidades).map((n, i) => ({ ...(tipos[i] ? { tipoDano: tipos[i] } : {}), cantidad: n }))
+    ? cantidades.map((n, i) => ({ ...(tipos[i] ? { tipoDano: tipos[i] } : {}), cantidad: ajustar(id, n) }))
     : undefined);
-  const cuantoA = (id: string) => (porTipo ? partesA(id)!.reduce((s, x) => s + x.cantidad, 0) : mitad.has(id) ? Math.floor(cantidad / 2) : cantidad);
+  const cuantoA = (id: string) => (porTipo ? partesA(id)!.reduce((s, x) => s + x.cantidad, 0) : ajustar(id, cantidad));
 
   const aplicar = () => {
-    const objetivos = actores.filter((a) => elegidos.has(a.id)).map((a) => ({ id: a.id, cantidad: cuantoA(a.id), ...(porTipo ? { partes: partesA(a.id) } : {}) }));
+    const objetivos = actores.filter((a) => elegidos.has(a.id)).map((a) => ({
+      id: a.id, cantidad: cuantoA(a.id), ...(porTipo ? { partes: partesA(a.id) } : {}), ...(salvaciones[a.id] ? { salvacion: salvaciones[a.id] } : {}),
+    }));
     const m = aplicarTirada({ tiradaId: t.id, de: t.quien, ...(respondeA ? { respondeA } : {}), ...(cura ? { cura: true } : { ...(tipo ? { tipoDano: tipo } : {}) }), objetivos });
     if (m) return;
     avisar(esDm ? `${cura ? 'Curación' : 'Daño'} aplicado a ${objetivos.length === 1 ? actores.find((a) => a.id === objetivos[0].id)?.nombre : `${objetivos.length} objetivos`}` : 'Propuesto al DM: lo verá en el registro');
@@ -147,6 +158,14 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
           )}
         </div>
         )}
+        {salv && (
+          <div className="apl-salv">
+            <span>Salvación de <b>{ABREV_CAR[salv.car]}</b> CD <b>{salv.cd}</b> · al superarla, {salv.alSuperar === 'nada' ? 'nada' : 'la mitad'}</span>
+            <button type="button" className="tj-boton" disabled={![...elegidos].some((id) => !salvaciones[id])} onClick={tirarTodas}>
+              {Object.keys(salvaciones).length ? 'Tirar las que faltan' : 'Tirar las salvaciones'}
+            </button>
+          </div>
+        )}
         <ul className="apl-lista">
           {actores.map((a) => {
             const sel = elegidos.has(a.id);
@@ -159,7 +178,11 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
                   <input type="checkbox" checked={sel} onChange={() => setElegidos((s) => conmutar(s, a.id))} />
                   <span className="apl-nombre">{a.nombre}</span>
                 </label>
-                {!cura && (
+                {!cura && sel && salvaciones[a.id] ? (
+                  <span className={`apl-salvo ${salvaciones[a.id].supera ? 'supera' : 'falla'}`} title={salvaciones[a.id].supera ? 'Supera la salvación' : 'Falla la salvación'}>
+                    {salvaciones[a.id].total} {salvaciones[a.id].supera ? '✓' : '✗'}
+                  </span>
+                ) : !cura && (
                   <button type="button" className={`chip ${mitad.has(a.id) ? 'on' : ''}`} aria-pressed={mitad.has(a.id)} disabled={!sel}
                     title="Supera la salvación: recibe la mitad" onClick={() => setMitad((s) => conmutar(s, a.id))}>½</button>
                 )}
@@ -204,7 +227,7 @@ export function TarjetaAplicacion({ l }: { l: Aplicacion }) {
       <ul className="apl-objetivos">
         {objetivos.map((o) => (
           <li key={o.id}>
-            <span>{o.nombre}</span>
+            <span>{o.nombre}{o.salvacion && <small className={`apl-salvo ${o.salvacion.supera ? 'supera' : 'falla'}`}> {ABREV_CAR[o.salvacion.car]} {o.salvacion.total} {o.salvacion.supera ? '✓' : '✗'}</small>}</span>
             {l.estado === 'propuesta' || o.hecho === undefined ? (
               <b>{l.cura ? '+' : '−'}{o.cantidad}</b>
             ) : (

@@ -475,3 +475,10 @@
 .tj-reacciones { display: flex; flex-wrap: wrap; gap: 6px; }
 .tj-reaccion { display: inline-flex; align-items: center; gap: 5px; border-color: rgba(143, 183, 224, .6); background: rgba(143, 183, 224, .12); }
 .tj-reaccion:hover { background: rgba(143, 183, 224, .26); }
+
+/* A2.8: salvaciones de todos los objetivos de un conjuro de área, de una vez */
+.apl-salv { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--t-4d3e25); background: rgba(0, 0, 0, .2); font: 14px var(--f-datos); color: var(--texto-2); }
+.apl-salv b { color: var(--oro-claro); font-weight: 700; }
+.apl-salvo { min-width: 42px; text-align: center; font: 700 14px var(--f-datos); }
+.apl-salvo.supera { color: #9fd49a; }
+.apl-salvo.falla { color: #f2a19c; }

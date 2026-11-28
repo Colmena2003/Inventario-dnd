@@ -8,14 +8,9 @@
 // Lo que acaba se apunta en el encuentro (`avisos`) para que todos lo vean.
 
 import { actorDe, cambiarCondicionesActor, cambiarDetalleCondicion, claveCondicion, instancia, pasarTiempoCondiciones } from './actor';
-import { tiradaDeValor } from './ataques';
 import { estadoMuerte } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
-import { efectosCondiciones } from './condiciones';
-import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, azar, type Tirada } from './dados';
-import { edicionDe } from './ediciones';
-import { valor } from './efectos';
-import { hoja } from './hoja';
+import { total, azar, type Tirada } from './dados';
 import { primerNombre } from './reglas';
 import type { Caracteristica, DetalleCondicion, Duracion, Encuentro, Estado } from './tipos';
 import { pasarTiempo, quitarEfectosSi, RONDA } from './uso';
@@ -23,6 +18,7 @@ import { recuperarLegendarias } from './monstruo';
 import { recuperar } from './economia';
 import { avanzarReloj } from './reloj';
 import { automatico } from './automatismos';
+import { tirarSalvacion } from './salvaciones';
 
 type Momento = 'inicio' | 'fin';
 
@@ -154,23 +150,8 @@ export function prepararSalvacionCondicion(
   const condicion = a?.condiciones.find((c) => claveCondicion(c) === clave);
   if (!a || !d?.salvacion || !condicion) return { ok: false, motivo: 'Esa condición ya no está' };
   const { car, cd } = d.salvacion;
-  const motivo = `Salvación de ${ABREV_CAR[car]} · ${condicion} (CD ${cd})`;
-  const p = e.personajes.find((x) => x.id === actorId);
-  let prep;
-  if (p) prep = tiradaDeValor(hoja(e, p).salvaciones[car], motivo, { salvacion: true });
-  else {
-    const i = instancia(e, actorId)!;
-    const cond = efectosCondiciones(i, edicionDe(e));
-    const desv = [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : [])];
-    prep = tiradaDeValor({ ...valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), ...(desv.length ? { desv } : {}) }, motivo, { salvacion: true });
-  }
-  const i = p ? undefined : instancia(e, actorId);
-  const tirada = crearTirada({
-    quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : a.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
-    seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${a.nombre}`,
-    ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
-  }, generar);
-  // Fallar automáticamente las de FUE y DES (paralizado, aturdido…) ya lo cuenta la hoja con su desventaja; aquí basta la CD
+  const s = tirarSalvacion(e, actorId, car, cd, `Salvación de ${ABREV_CAR[car]} · ${condicion} (CD ${cd})`, generar)!;
+  const tirada = s.tirada;
   return { ok: true, tirada, exito: total(tirada) >= cd, condicion, detalle: d };
 }
 

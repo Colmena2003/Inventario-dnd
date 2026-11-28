@@ -1,0 +1,84 @@
+// Salvaciones de cualquier actor (personaje o criatura en combate) contra una CD, y las de varios objetivos a la vez
+// (docs/vtt/ANALISIS.md, A2.8): un conjuro de área, cada objetivo tira la suya y quien la supera recibe la mitad (o
+// nada). La tirada sale aquí, con el azar del navegador; lo que viaja en la acción es su resultado (acciones puras).
+
+import { actorDe, instancia } from './actor';
+import { tiradaDeValor } from './ataques';
+import { ABREV_CAR } from './catalogo';
+import { efectosCondiciones } from './condiciones';
+import { azar, crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
+import { edicionDe } from './ediciones';
+import { valor } from './efectos';
+import { hoja } from './hoja';
+import { primerNombre } from './reglas';
+import type { Caracteristica, Estado } from './tipos';
+
+/** Lo que dice una salvación de un conjuro o rasgo al superarla: la mitad del daño o nada. */
+export type AlSuperar = 'mitad' | 'nada';
+
+/** «mitad de daño», «half as much damage» → mitad; «ningún daño», «no damage», «sin daño» → nada. Mitad si no lo dice. */
+export function alSuperarDe(exito?: string): AlSuperar {
+  const t = (exito ?? '').toLocaleLowerCase('es');
+  if (/ning[uú]n da[nñ]o|sin da[nñ]o|no (?:takes? )?damage|no sufre|nada/.test(t)) return 'nada';
+  return 'mitad';
+}
+
+/**
+ * La salvación de un actor contra una CD: la de su hoja si es un personaje; si es una criatura, la de su plantilla con la
+ * desventaja de sus condiciones. null si el actor ya no está.
+ */
+export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, cd: number, motivo: string,
+  generar: (caras: number) => number = azar): { tirada: Tirada; total: number; supera: boolean } | null {
+  const a = actorDe(e, actorId);
+  if (!a) return null;
+  const p = e.personajes.find((x) => x.id === actorId);
+  let prep;
+  if (p) prep = tiradaDeValor(hoja(e, p).salvaciones[car], motivo, { salvacion: true });
+  else {
+    const i = instancia(e, actorId)!;
+    const cond = efectosCondiciones(i, edicionDe(e));
+    const desv = [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : [])];
+    prep = tiradaDeValor({ ...valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), ...(desv.length ? { desv } : {}) }, motivo, { salvacion: true });
+  }
+  const i = p ? undefined : instancia(e, actorId);
+  const tirada = crearTirada({
+    quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : a.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
+    seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${a.nombre}`,
+    ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
+  }, generar);
+  const t = total(tirada);
+  return { tirada, total: t, supera: t >= cd };
+}
+
+/** El resultado de la salvación de un objetivo, tal como queda apuntado en la aplicación del registro. */
+export interface SalvacionObjetivo { car: Caracteristica; cd: number; total: number; supera: boolean }
+
+/** Las salvaciones de varios objetivos a la vez contra la misma CD. */
+export function tirarSalvaciones(e: Estado, ids: string[], car: Caracteristica, cd: number, motivo: string,
+  generar: (caras: number) => number = azar): Record<string, SalvacionObjetivo> {
+  const r: Record<string, SalvacionObjetivo> = {};
+  for (const id of ids) {
+    const s = tirarSalvacion(e, id, car, cd, `Salvación de ${ABREV_CAR[car]} · ${motivo} (CD ${cd})`, generar);
+    if (s) r[id] = { car, cd, total: s.total, supera: s.supera };
+  }
+  return r;
+}
+
+/** Lo que recibe un objetivo según su salvación: entero si falla; si la supera, la mitad (redondeando hacia abajo) o nada. */
+export const segunSalvacion = (cantidad: number, s: SalvacionObjetivo | undefined, alSuperar: AlSuperar) =>
+  (!s || !s.supera ? cantidad : alSuperar === 'nada' ? 0 : Math.floor(cantidad / 2));
+
+/**
+ * La salvación que pide la entrada del registro de la que sale un daño (la tarjeta de un conjuro o de un rasgo de
+ * clase): característica, CD y qué pasa al superarla. null si no pide ninguna, no dice la CD o solo cuenta si impacta.
+ */
+export function salvacionDe(e: Estado, entradaId?: string, vueltas = 0): { car: Caracteristica; cd: number; alSuperar: AlSuperar; nombre: string } | null {
+  if (!entradaId) return null;
+  const x = (e.registro ?? []).find((y) => y.id === entradaId);
+  // El daño tirado desde la tarjeta responde a ella: se sigue hasta el conjuro o rasgo (como danoMagico)
+  if (x?.tipo === 'tirada' && x.respondeA && vueltas < 3) return salvacionDe(e, x.respondeA, vueltas + 1);
+  if (x?.tipo !== 'lanzamiento') return null;
+  const s = x.lanzamiento.salvacion;
+  if (!s?.cd || s.soloSiImpacta) return null;
+  return { car: s.car, cd: s.cd, alSuperar: alSuperarDe(s.exito), nombre: x.lanzamiento.nombre };
+}

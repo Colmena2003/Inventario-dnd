@@ -1117,6 +1117,8 @@ export interface ObjetivoAplicado {
   partes?: ParteAplicada[];
   /** PV y temporales antes y después. */
   pv?: [number, number];
+  /** Su salvación, si la tiró (A2.8, salvaciones.ts): lo que sacó y si la superó (entonces la cantidad ya es la mitad o 0). */
+  salvacion?: { car: Caracteristica; cd: number; total: number; supera: boolean };
   temp?: [number, number];
   /** Un personaje: sus salvaciones de muerte antes y después (un golpe a 0 PV suma fallos). */
   muerte?: [Personaje['muerte'] | null, Personaje['muerte'] | null];

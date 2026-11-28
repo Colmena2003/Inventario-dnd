@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-29c',
+    titulo: 'Conjuros de área: las salvaciones de todos de una vez',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Al aplicar el daño de un conjuro o rasgo con salvación (una Bola de fuego), el DM marca a todos los que están en la zona y pulsa «Tirar las salvaciones»: cada uno tira la suya con su bono, y quien la supera recibe la mitad (o nada, si el conjuro lo dice). En el registro queda lo que sacó cada uno.' },
+    ],
+  },
+  {
     id: '2026-11-29b',
     titulo: 'Mapas más grandes y la biblioteca de recursos más ligera',
     cambios: [
