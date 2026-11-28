@@ -106,10 +106,11 @@ async function anonimo(nombre: string, quien: Quien) {
 async function main() {
   const codigo = `PRUEBA${Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X')}`;
   // Pruebas en el servidor: siempre con nombres de princesas Disney (CLAUDE.md), nunca los de la semilla
-  const semilla = preparar(estadoInicial());
+  // (antes de preparar: la biblioteca apunta el nombre del último dueño de cada objeto)
+  const semilla = estadoInicial();
   const princesas = ['Rapunzel', 'Mulán', 'Bella', 'Jasmine'];
-  const base: Estado = { ...semilla, party: { ...semilla.party, nombre: 'Prueba Rapunzel' },
-    personajes: semilla.personajes.map((p, i) => ({ ...p, nombre: princesas[i] ?? `Princesa ${i + 1}` })) };
+  const base: Estado = preparar({ ...semilla, party: { ...semilla.party, nombre: 'Prueba Rapunzel' },
+    personajes: semilla.personajes.map((p, i) => ({ ...p, nombre: princesas[i] ?? `Princesa ${i + 1}` })) });
   const [pj1, pj2] = base.personajes;
   // Lo secreto que se siembra: una bolsa privada de pj2 con algo dentro, un mensaje privado de pj1 al DM, criaturas
   // ocultas y limitadas, y notas del DM
