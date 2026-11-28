@@ -4,10 +4,11 @@
 // edita: nombre, tipo, carpeta, etiquetas, con quién se comparte y, si es un mapa, su cuadrícula (lo que mide en pies).
 // Los jugadores ven las que se han compartido con ellos. Cada recurso es un documento del diario (domain/recursos.ts).
 
-import { useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
+import { estadoCuota, motivoArchivo } from '../domain/imagenes';
 import { porCarpetas, puedeVerDocumento } from '../domain/diario';
 import {
-  esRecurso, etiquetasDe, filtrarRecursos, LADO_MAPA, LADO_MAPA_LOCAL, leerEtiquetas, nuevoRecurso, PIES_CASILLA, pxCasillaDe, tamanoGuardado,
+  esRecurso, etiquetasDe, filtrarRecursos, leerEtiquetas, nuevoRecurso, PIES_CASILLA, pxCasillaDe,
   textoMedidas, tipoSugerido, TIPOS_RECURSO, type DocRecurso,
 } from '../domain/recursos';
 import { primerNombre } from '../domain/reglas';
@@ -15,7 +16,6 @@ import type { TipoRecurso } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { UI } from './iconos';
-import { LADO_IMAGEN } from './interaccion';
 import { Esquinas, Icono } from './piezas';
 
 /** El tamaño de la imagen tal como viene en el archivo. */
@@ -29,7 +29,7 @@ function medir(f: File): Promise<{ ancho: number; alto: number }> {
 }
 
 export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /** La Mesa abre «Mapas» ya filtrado. */ tipoInicial?: TipoRecurso | null }) {
-  const { estado, rol, guardarDocumento, prepararImagen } = useCofre();
+  const { estado, rol, guardarDocumento, prepararRecurso, usoImagenes } = useCofre();
   const avisar = useAvisar();
   const esDm = rol?.tipo === 'dm';
   const mios = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
@@ -46,20 +46,28 @@ export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /
   const actual = todos.find((d) => d.id === abierto) ?? null;
   const local = todos.some((d) => d.imagenUrl.startsWith('data:'));
 
+  // Lo que ocupan las imágenes de la campaña (A1.10): se mira al abrir y tras importar
+  const [uso, setUso] = useState<number | null>(null);
+  const mirarUso = useCallback(() => { if (esDm) void usoImagenes().then(setUso); }, [esDm, usoImagenes]);
+  useEffect(mirarUso, [mirarUso]);
+  const cuota = uso === null ? null : estadoCuota(uso);
+
   const importar = async (files: File[]) => {
     const imgs = files.filter((f) => f.type.startsWith('image/'));
     if (!imgs.length) { avisar('Eso no son imágenes'); return; }
+    if (cuota?.nivel === 'lleno') avisar(cuota.texto);
     setImportando({ hecho: 0, total: imgs.length });
     let bien = 0;
     for (const [k, f] of imgs.entries()) {
+      const motivo = motivoArchivo(f.size, f.type);
+      if (motivo) { avisar(`«${f.name}»: ${motivo}`); setImportando({ hecho: k + 1, total: imgs.length }); continue; }
       try {
         const orig = await medir(f);
         const esMapa = tipoSugerido(orig.ancho, orig.alto) === 'mapa';
-        let lado = esMapa ? LADO_MAPA : LADO_IMAGEN;
-        let url = await prepararImagen(f, lado);
-        // Sin servidor, la imagen va dentro de la campaña: un mapa grande no cabría en el navegador
-        if (esMapa && url.startsWith('data:')) { lado = LADO_MAPA_LOCAL; url = await prepararImagen(f, lado); }
-        const doc = nuevoRecurso(crypto.randomUUID(), f.name, url, orig, tamanoGuardado(orig.ancho, orig.alto, lado), etiqueta ? { etiquetas: [etiqueta] } : {});
+        // A WebP en el navegador, con su miniatura; sin servidor, más pequeño y dentro de la campaña
+        const r = await prepararRecurso(f, esMapa);
+        const doc = nuevoRecurso(crypto.randomUUID(), f.name, r.url, orig, { ancho: r.ancho, alto: r.alto },
+          { ...(etiqueta ? { etiquetas: [etiqueta] } : {}), ...(r.miniatura ? { miniatura: r.miniatura } : {}), bytes: r.bytes });
         if (tipo) doc.recurso.tipo = tipo;
         if (!guardarDocumento(doc)) bien++;
       } catch {
@@ -68,6 +76,7 @@ export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /
       setImportando({ hecho: k + 1, total: imgs.length });
     }
     setImportando(null);
+    mirarUso();
     if (bien) avisar(bien === 1 ? 'Imagen importada' : `${bien} imágenes importadas`);
   };
 
@@ -122,6 +131,7 @@ export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /
       <div className={`rc-cuerpo ${actual ? 'con-detalle' : ''}`}>
         <section className="panel rc-lista" aria-label="Imágenes">
           <Esquinas />
+          {cuota && <p className={`rc-cuota ${cuota.nivel}`} title={`${cuota.pct} %`}><span style={{ width: `${Math.min(100, cuota.pct)}%` }} />{cuota.texto}</p>}
           {esDm && local && <p className="rc-aviso">Sin servidor, las imágenes se guardan dentro de la campaña, en este navegador: caben pocas. Los mapas se guardan más pequeños.</p>}
           {lista.length ? porCarpetas(lista).map((g) => (
             <section key={g.carpeta ?? '—'} className="rc-carpeta">
@@ -130,7 +140,7 @@ export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /
                 {(g.docs as DocRecurso[]).map((d) => (
                   <li key={d.id}>
                     <button type="button" className={`rc-carta ${abierto === d.id ? 'on' : ''}`} onClick={() => setAbierto(abierto === d.id ? null : d.id)}>
-                      <img src={d.imagenUrl} alt="" loading="lazy" />
+                      <img src={d.recurso.miniatura ?? d.imagenUrl} alt="" loading="lazy" />
                       <span className="rc-nombre">{d.titulo}</span>
                       <small>{TIPOS_RECURSO.find((t) => t.id === d.recurso.tipo)?.texto}{esDm ? ` · ${textoCompartido(d, estado.personajes)}` : ''}</small>
                     </button>

@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-29b',
+    titulo: 'Mapas más grandes y la biblioteca de recursos más ligera',
+    cambios: [
+      { tipo: 'cambio', texto: 'Recursos: los mapas se guardan mucho más grandes (hasta 8000 píxeles de lado; en un iPad o un iPhone caben algo menos, así que los muy anchos y altos a la vez se reducen un poco para que se vean en todos los aparatos).' },
+      { tipo: 'cambio', texto: 'La lista de recursos enseña una miniatura de cada imagen: carga al momento y solo se baja el mapa entero al abrirlo.' },
+      { tipo: 'nuevo', texto: 'El DM ve cuánto espacio ocupan las imágenes de la campaña, con aviso cuando queda poco. Las imágenes de más de 40 MB no se aceptan.' },
+    ],
+  },
+  {
     id: '2026-11-29',
     titulo: 'Objetos ocultos, sin identificar y solo para algunos',
     cambios: [

@@ -528,6 +528,24 @@ botín oculto, anillo sin identificar y carta solo para Cenicienta; el DM identi
 Blancanieves le llega al momento). Documentos con nivel limitado (que se vea el título y no el texto): no hacen falta
 para lo que hay; queda como propuesta (una «carta sellada»: `CAMPOS_LIMITADOS.documentos` = id, título, carpeta).
 Falta: aplicar el 15 (pide permiso) y, con el tablero, las fichas del mapa.
+A1.10 hecho (2026-11-29): `domain/imagenes.ts`. Mapas hasta `LADO_MAPA` = 8000 px de lado, pero sin pasar de
+`PIXELES_MAX` = 16,7 Mpx (Safari en iPad e iPhone deja en blanco los lienzos más grandes): `tamanoSeguro` da el tamaño
+de guardado (un 8000×5000 se queda en 5181×3238; un 8000×2000, entero). Se convierten a WebP en el navegador
+(`convertirImagen` en `ui/interaccion.tsx`, con `toBlob`; calidad 0,8 los mapas y 0,85 lo demás) y se suben sin pasar
+por texto (`subirBlob`). Cada recurso guarda `miniatura` (320 px, la que usa la lista: ya no baja el mapa entero para
+enseñarlo pequeño), `ancho`/`alto` reales y `bytes` (`prepararRecurso` en `store/areas/ficha.ts`). Límite de archivo:
+40 MB (`motivoArchivo`). Cuota: `usoImagenes` suma lo que hay en la carpeta de la campaña del almacenamiento; en
+Recursos el DM ve «Imágenes de la campaña: X MB de 200 MB», con aviso al 80 % y al pasar del 100 % (de momento solo
+avisa: la cuota es provisional, `CUOTA_CAMPANA_MB`, y la decide la pregunta 6 de A.6). Sin servidor, como antes: 1600 px
+dentro de la campaña y sin barra. El Supabase local (`scripts/supabase-local`) ya guarda bien las subidas (storage-js
+las manda como formulario). Probado: `imagenes.test.ts`, y en el navegador un mapa de 8000×5000 importado contra el
+servidor local (lista con miniatura de 320×200, detalle de 5181×3238, cuota 2,2 MB) y sin nube (1600×1000).
+**Coste** (`scripts/medir-imagenes.ts`; plan gratuito de Supabase consultado el 2026-11-29: 1 GB de almacenamiento y
+5 GB de salida sin caché + 5 GB con caché al mes, sin pago por exceso): un mapa grande en WebP pesa de 1,5 MB (pintado,
+liso) a 5,3 MB (mucho detalle), y su miniatura de 3 a 30 kB. Una sesión con el DM y cuatro jugadores que ven tres mapas
+nuevos baja unos 5 × 3 × 3,5 ≈ 50 MB (el navegador y la CDN guardan lo ya visto); cuatro sesiones al mes, ~200 MB: el
+2 % de la salida. Lo que aprieta es el almacenamiento: 1 GB para todas las campañas, así que con 200 MB por campaña
+caben unas cinco llenas. Antes, abrir Recursos bajaba cada mapa entero (hasta 4096 px) para la lista; ahora, 30 kB cada uno.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

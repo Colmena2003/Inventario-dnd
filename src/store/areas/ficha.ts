@@ -12,9 +12,10 @@ import type { Catalogo, DecisionesNivel } from '../../domain/progresion';
 import { motorCreador, SIN_MOTOR } from '../motorCreador';
 import { nuevoId } from '../../domain/reglas';
 import type { HabilidadPj, Personaje } from '../../domain/tipos';
-import { LADO_IMAGEN, reducirImagen } from '../../ui/interaccion';
+import { CALIDAD_MAPA, LADO_MAPA, LADO_MAPA_LOCAL, LADO_MINIATURA } from '../../domain/imagenes';
+import { convertirImagen, LADO_IMAGEN, reducirImagen } from '../../ui/interaccion';
 import type { Base } from '../base';
-import { subirImagen } from '../sincro';
+import { subirBlob, subirImagen, usoImagenes } from '../sincro';
 
 /**
  * Una tanda de ids decidida una vez: cada llamada a la función que devuelve empieza la misma secuencia, para que
@@ -38,6 +39,13 @@ export interface AreaFicha {
   cambiarImagen: (personajeId: string, url: string) => void;
   /** Reduce una imagen subida y, con party compartida, la guarda en el almacenamiento; devuelve su URL. */
   prepararImagen: (f: File, lado?: number) => Promise<string>;
+  /**
+   * Una imagen de la biblioteca de recursos (A1.10): convertida a WebP en el navegador, con su miniatura y lo que mide y
+   * pesa. Un mapa, hasta LADO_MAPA (sin servidor, LADO_MAPA_LOCAL: va dentro de la campaña).
+   */
+  prepararRecurso: (f: File, mapa: boolean) => Promise<{ url: string; miniatura?: string; ancho: number; alto: number; bytes: number }>;
+  /** Lo que ocupan las imágenes de la campaña compartida (null en las de este navegador o si no se sabe). */
+  usoImagenes: () => Promise<number | null>;
   /** Sube al almacenamiento una imagen ya reducida (data-URL), una sola vez; sin almacenamiento, la devuelve tal cual. */
   publicarImagen: (dataUrl: string) => Promise<string>;
   /**
@@ -113,6 +121,24 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
         return dataUrl; // sin almacenamiento configurado, la imagen va dentro del estado
       }
     };
+    const prepararRecurso = async (f: File, mapa: boolean) => {
+      const lado = mapa ? LADO_MAPA : LADO_IMAGEN;
+      const calidad = mapa ? CALIDAD_MAPA : undefined;
+      if (codigo) {
+        try {
+          const img = await convertirImagen(f, lado, calidad);
+          const mini = await convertirImagen(f, LADO_MINIATURA);
+          const [url, miniatura] = await Promise.all([subirBlob(codigo, img.blob), subirBlob(codigo, mini.blob)]);
+          return { url, miniatura, ancho: img.ancho, alto: img.alto, bytes: img.blob.size };
+        } catch { /* sin almacenamiento: dentro de la campaña, como abajo */ }
+      }
+      const pequeno = mapa ? LADO_MAPA_LOCAL : lado;
+      const img = await convertirImagen(f, pequeno, calidad);
+      const url = await reducirImagen(f, pequeno, calidad);
+      return { url, ancho: img.ancho, alto: img.alto, bytes: img.blob.size };
+    };
+    const usoDeImagenes = async () => (codigo ? usoImagenes(codigo).catch(() => null) : null);
+
     const publicarImagen = async (dataUrl: string) => {
       if (!codigo || !dataUrl.startsWith('data:')) return dataUrl;
       try { return await subirImagen(codigo, dataUrl); } catch { return dataUrl; }
@@ -190,7 +216,7 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
     const gastarDadoGolpe = (personajeId: string, caras: number, delta: 1 | -1) => b.hacer({ tipo: 'dado-golpe', personajeId, caras, delta });
 
     return {
-      guardarPersonaje, eliminarPersonaje, cambiarImagen, prepararImagen, publicarImagen, cambiarCondiciones, cambiarEstiloDados,
+      guardarPersonaje, eliminarPersonaje, cambiarImagen, prepararImagen, prepararRecurso, usoImagenes: usoDeImagenes, publicarImagen, cambiarCondiciones, cambiarEstiloDados,
       guardarHabilidad, borrarHabilidad, colocarHabilidad, usarHabilidad, anadirCompendio, crearPersonajeGuiado: crearGuiado, subirNivel: subir,
       lanzarConjuro, prepararConjuro, aprenderConjuros, ponerFichaCalculada, gastarEspacio, gastarDadoGolpe,
     };

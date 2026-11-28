@@ -218,6 +218,9 @@ export async function arrancarSupabaseLocal(opciones: { puerto?: number; hasta?:
       const [, bucket, nombre] = obj;
       if ((metodo === 'POST' || metodo === 'PUT') && nombre) {
         const n = decodeURIComponent(nombre);
+        // storage-js manda los Blob como formulario (multipart): se guarda solo el archivo
+        const parte = tipo.startsWith('multipart/form-data') ? primeraParte(cuerpo, tipo) : null;
+        if (parte) { cuerpo = parte.datos; tipo = parte.tipo; }
         await comoUsuario(claims, cab, (tx) => tx.query(
           `insert into storage.objects (bucket_id, name, owner, metadata) values ($1, $2, $3, $4)
            on conflict (bucket_id, name) do update set updated_at = now(), metadata = excluded.metadata`,
@@ -342,6 +345,25 @@ export async function arrancarSupabaseLocal(opciones: { puerto?: number; hasta?:
       await db.close();
     },
   };
+}
+
+/** El archivo de un cuerpo multipart/form-data (lo que manda storage-js al subir un Blob, tras «cacheControl»). */
+function primeraParte(cuerpo: Buffer, tipo: string): { datos: Buffer; tipo: string } | null {
+  const limite = /boundary=(?:"([^"]+)"|([^;]+))/.exec(tipo);
+  if (!limite) return null;
+  const sep = Buffer.from(`--${limite[1] ?? limite[2]}`);
+  let ini = cuerpo.indexOf(sep);
+  while (ini >= 0) {
+    const finCab = cuerpo.indexOf('\r\n\r\n', ini);
+    const fin = finCab < 0 ? -1 : cuerpo.indexOf(sep, finCab);
+    if (fin < 0) return null;
+    const cab = cuerpo.subarray(ini, finCab).toString('utf8');
+    if (/filename=/i.test(cab)) {
+      return { datos: cuerpo.subarray(finCab + 4, fin - 2), tipo: /content-type:\s*([^\r\n]+)/i.exec(cab)?.[1]?.trim() ?? 'application/octet-stream' };
+    }
+    ini = fin;
+  }
+  return null;
 }
 
 // ── Tiempo real: lo justo del protocolo Phoenix de Supabase Realtime (vsn 2.0.0): unirse, latido, difusión y presencia.

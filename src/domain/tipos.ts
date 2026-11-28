@@ -878,6 +878,10 @@ export interface Recurso {
   /** Píxeles que mide una casilla de 5 pies en la imagen guardada. */
   pxCasilla?: number;
   etiquetas?: string[];
+  /** Miniatura para las listas (A1.10): así no se baja el mapa entero para verlo en pequeño. */
+  miniatura?: string;
+  /** Lo que ocupa la imagen guardada, en bytes. */
+  bytes?: number;
 }
 
 /** Una tabla aleatoria (A4.3): «1d8», y qué sale con cada resultado. */

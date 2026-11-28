@@ -4,6 +4,7 @@
 // tablas, va en e_documentos sin SQL nuevo. Se importan varias a la vez: el nombre sale del archivo y el tipo, de su
 // tamaño. Un mapa lleva su cuadrícula: cuántos píxeles mide una casilla de 5 pies en la imagen guardada.
 
+import { tamanoSeguro } from './imagenes';
 import type { Documento, Recurso, TipoRecurso } from './tipos';
 
 export const TIPOS_RECURSO: { id: TipoRecurso; texto: string; plural: string }[] = [
@@ -17,10 +18,9 @@ export const TIPOS_RECURSO: { id: TipoRecurso; texto: string; plural: string }[]
 export const PIES_CASILLA = 5;
 export const ETIQUETAS_MAX = 20;
 export const ETIQUETA_MAX = 30;
-/** Lado mayor con el que se guarda un mapa (los demás, como cualquier imagen: LADO_IMAGEN). */
-export const LADO_MAPA = 4096;
-/** Si no se puede subir y se guarda dentro de la campaña, más pequeño: el navegador no tiene sitio para más. */
-export const LADO_MAPA_LOCAL = 1600;
+// Lado mayor con el que se guarda un mapa (los demás, como cualquier imagen: LADO_IMAGEN) y, sin servidor, el más pequeño
+// con el que cabe en el navegador: imagenes.ts (A1.10)
+export { LADO_MAPA, LADO_MAPA_LOCAL } from './imagenes';
 
 export type DocRecurso = Documento & { recurso: Recurso; imagenUrl: string };
 
@@ -41,11 +41,8 @@ export function tipoSugerido(ancho: number, alto: number): TipoRecurso {
   return 'retrato';
 }
 
-/** El tamaño con el que se guarda una imagen de ese tamaño si su lado mayor no puede pasar de `lado` (como reducirImagen). */
-export function tamanoGuardado(ancho: number, alto: number, lado: number): { ancho: number; alto: number } {
-  const k = Math.min(1, lado / Math.max(ancho, alto, 1));
-  return { ancho: Math.max(1, Math.round(ancho * k)), alto: Math.max(1, Math.round(alto * k)) };
-}
+/** El tamaño con el que se guarda una imagen de ese tamaño si su lado mayor no puede pasar de `lado` (como convertirImagen). */
+export const tamanoGuardado = (ancho: number, alto: number, lado: number) => tamanoSeguro(ancho, alto, lado);
 
 /** Las etiquetas escritas separadas por comas: sin espacios de más, sin vacías ni repetidas. */
 export function leerEtiquetas(texto: string): string[] {
@@ -101,7 +98,7 @@ export function validarRecurso(d: Documento): string | null {
 }
 
 /** Un recurso nuevo con lo que se sabe del archivo; se comparte con nadie hasta que el DM diga otra cosa. */
-export function nuevoRecurso(id: string, archivo: string, url: string, original: { ancho: number; alto: number }, guardada: { ancho: number; alto: number }, extra: { carpeta?: string; etiquetas?: string[] } = {}): DocRecurso {
+export function nuevoRecurso(id: string, archivo: string, url: string, original: { ancho: number; alto: number }, guardada: { ancho: number; alto: number }, extra: { carpeta?: string; etiquetas?: string[]; miniatura?: string; bytes?: number } = {}): DocRecurso {
   return {
     id, titulo: nombreDeArchivo(archivo), texto: '', imagenUrl: url, compartido: 'nadie', creado: 0, actualizado: 0,
     ...(extra.carpeta?.trim() ? { carpeta: extra.carpeta.trim() } : {}),
@@ -109,6 +106,8 @@ export function nuevoRecurso(id: string, archivo: string, url: string, original:
       tipo: tipoSugerido(original.ancho, original.alto), ancho: guardada.ancho, alto: guardada.alto,
       ...(original.ancho !== guardada.ancho ? { anchoOriginal: original.ancho } : {}),
       ...(extra.etiquetas?.length ? { etiquetas: extra.etiquetas } : {}),
+      ...(extra.miniatura ? { miniatura: extra.miniatura } : {}),
+      ...(extra.bytes ? { bytes: extra.bytes } : {}),
     },
   };
 }

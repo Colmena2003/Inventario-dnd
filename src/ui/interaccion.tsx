@@ -9,6 +9,7 @@ import { contenidoDe, equipadoEn, mismoPropietario, nombreDe, personajeDelJugado
 import { usable } from '../domain/uso';
 import type { Objeto, Personaje, Propietario, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { CALIDAD_IMAGEN, tamanoSeguro } from '../domain/imagenes';
 import { baseDe, celdaDe, useArrastre } from './arrastre';
 import { avisarUso, useAvisar } from './avisos';
 import { useDetalle } from './DetalleObjeto';
@@ -375,22 +376,35 @@ export function Silueta({ tinte, id, arma, className, aura = true }: { tinte: st
 /** Lado mayor de cualquier imagen subida (retratos, objetos, criaturas): la misma calidad se suba desde donde se suba, porque todas se ven en grande en su ficha. */
 export const LADO_IMAGEN = 900;
 
-/** Reduce la imagen subida para que quepa en el almacenamiento local. */
-export function reducirImagen(f: File, lado: number): Promise<string> {
+/** Dibuja la imagen del archivo a su tamaño de guardado (tamanoSeguro: lado mayor y tope de píxeles) en un lienzo. */
+function lienzoDe(f: File, lado: number): Promise<HTMLCanvasElement> {
   return new Promise((ok, mal) => {
     const img = new Image();
     img.onload = () => {
-      const k = Math.min(1, lado / Math.max(img.width, img.height));
+      const t = tamanoSeguro(img.naturalWidth, img.naturalHeight, lado);
       const c = document.createElement('canvas');
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
+      c.width = t.ancho;
+      c.height = t.alto;
       const ctx = c.getContext('2d')!;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(img.src);
-      ok(c.toDataURL('image/webp', 0.85));
+      ok(c);
     };
-    img.onerror = mal;
+    img.onerror = () => { URL.revokeObjectURL(img.src); mal(new Error('No es una imagen')); };
     img.src = URL.createObjectURL(f);
   });
+}
+
+/** Reduce la imagen subida para que quepa en el almacenamiento local (WebP, como texto). */
+export async function reducirImagen(f: File, lado: number, calidad = CALIDAD_IMAGEN): Promise<string> {
+  return (await lienzoDe(f, lado)).toDataURL('image/webp', calidad);
+}
+
+/** La imagen convertida a WebP en el navegador (A1.10), lista para subir, con lo que mide de verdad. */
+export async function convertirImagen(f: File, lado: number, calidad = CALIDAD_IMAGEN): Promise<{ blob: Blob; ancho: number; alto: number }> {
+  const c = await lienzoDe(f, lado);
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/webp', calidad));
+  if (!blob) throw new Error('El navegador no ha podido convertir la imagen');
+  return { blob, ancho: c.width, alto: c.height };
 }

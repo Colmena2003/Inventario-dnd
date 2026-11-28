@@ -523,12 +523,23 @@ export async function borrarParty(codigo: string): Promise<void> {
 
 /** Sube una imagen al almacenamiento de la party y devuelve su URL pública. */
 export async function subirImagen(codigo: string, dataUrl: string): Promise<string> {
-  const blob = await (await fetch(dataUrl)).blob();
+  return subirBlob(codigo, await (await fetch(dataUrl)).blob());
+}
+
+/** Lo mismo con la imagen ya convertida (A1.10: los mapas grandes no pasan por texto). */
+export async function subirBlob(codigo: string, blob: Blob): Promise<string> {
   const ruta = `${codigo}/${crypto.randomUUID()}.webp`;
   const almacen = sbDe(codigo).storage.from(BUCKET);
   const { error } = await almacen.upload(ruta, blob, { contentType: blob.type || 'image/webp' });
   if (error) throw error;
   return almacen.getPublicUrl(ruta).data.publicUrl;
+}
+
+/** Lo que ocupan las imágenes de la campaña en el almacenamiento, en bytes (A1.10). null si no se puede saber. */
+export async function usoImagenes(codigo: string): Promise<number | null> {
+  const { data, error } = await sbDe(codigo).storage.from(BUCKET).list(codigo, { limit: 1000 });
+  if (error || !data) return null;
+  return data.reduce((n, a) => n + (Number((a.metadata as { size?: number } | null)?.size) || 0), 0);
 }
 
 // ── Miembros: quién es quién en cada campaña (supabase/06-miembros.sql) ──────────────
