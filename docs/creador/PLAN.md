@@ -57,6 +57,12 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-11-29 · Alcances guardados (A2.7 de docs/vtt/ANALISIS.md). `EntradaConjuro.alcancePies` y `DatosConjuro.alcancePies`
+(`Alcance` de `domain/alcances.ts`): el importador (`scripts/5etools/conjuros.ts`) lo calcula con `leerAlcance` y
+`scripts/5etools/alcancesConjuros.ts` lo ha puesto en los 965 de `hechizos.json` (266 con área; trinquete en
+`alcances.test.ts`). Las pantallas usan `alcanceDe` (lo guardado o, en conjuros hechos a mano, el texto). Armas:
+`alcanceArma` (cuerpo, normal y largo en pies) y `AtaqueArma.alcancePies` en la hoja. Auditoría sin cambios (523).
+
 2026-11-24 (b) · Más mecánicas de subclase. `ArmaRasgo.dado = 'artes-marciales'` (dado del monje) y `dadoDesde` (por nivel de la
 clase del rasgo: `nivelDeRasgo`, que lo saca del `compendioId`). Brazos astrales en el catálogo; desarmado.ts ya no imita el arma de un
 rasgo que la trae (`sinArma`). Armorer: `REGLAS_TEXTO` «Modelo de armadura» 2014/2024 con `OpcionFija.mecanicas` y `modificadores`;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
-import { areaDeTexto, leerAlcance, textoArea } from './alcances';
+import objetos from '../data/compendio/objetos.json';
+import { alcanceArma, alcanceDe, areaDeTexto, leerAlcance, textoArea } from './alcances';
+import { ARMAS } from './catalogo';
 
 type H = { nombre: string; version: string; alcance?: string; descripcion?: string };
 const lista = hechizos as unknown as H[];
@@ -46,5 +48,34 @@ describe('alcances y áreas con número (A2.7)', () => {
     expect(leidos.filter(({ a }) => a.tipo === 'distancia').every(({ a }) => (a.pies ?? 0) > 0)).toBe(true);
     // Trinquete: no debe bajar (hoy, 266 con área)
     expect(leidos.filter(({ a }) => a.area).length).toBeGreaterThanOrEqual(266);
+  });
+});
+
+describe('guardado al importar y armas (A2.7)', () => {
+  it('cada conjuro del compendio lleva su alcance guardado, igual que si se leyera del texto (trinquete)', () => {
+    const lista = hechizos as { alcance?: string; descripcion: string; alcancePies?: unknown }[];
+    expect(lista.every((c) => c.alcancePies)).toBe(true);
+    const distintos = lista.filter((c) => JSON.stringify(c.alcancePies) !== JSON.stringify(leerAlcance(c.alcance, c.descripcion)));
+    expect(distintos.length).toBe(0);
+    expect(lista.filter((c) => (c.alcancePies as { area?: unknown }).area).length).toBeGreaterThanOrEqual(266);
+    // Uno hecho a mano o aprendido antes, sin guardar: se lee del texto
+    expect(alcanceDe({ alcance: '60 pies' }, 'a 20-foot-radius sphere')).toEqual({ tipo: 'distancia', pies: 60, area: { forma: 'esfera', pies: 20 } });
+  });
+
+  it('armas: cuerpo a cuerpo, alcance y a distancia normal/largo, en pies', () => {
+    expect(alcanceArma({ propiedades: ['sutil'] })).toEqual({ cuerpo: 5 });
+    expect(alcanceArma({ propiedades: ['alcance', 'pesada'] })).toEqual({ cuerpo: 10 });
+    expect(alcanceArma({ rango: '20/60', propiedades: ['arrojadiza', 'ligera'] })).toEqual({ cuerpo: 5, normal: 20, largo: 60 });
+    expect(alcanceArma({ rango: '150/600', propiedades: ['municion', 'dosManos'], distancia: true })).toEqual({ normal: 150, largo: 600 });
+    expect(alcanceArma({ rango: '6/18 m', propiedades: ['arrojadiza'] })).toEqual({ cuerpo: 5, normal: 20, largo: 60 });
+  });
+
+  it('todas las armas arrojadizas o de munición del compendio y del catálogo tienen normal y largo', () => {
+    const delCompendio = (objetos as { objeto?: { propiedades?: string[]; rango?: string; ranuraEquipo?: string } }[])
+      .map((x) => x.objeto).filter((o) => o?.propiedades?.some((p) => p === 'arrojadiza' || p === 'municion'));
+    const todas = [...delCompendio, ...ARMAS.filter((a) => a.propiedades?.some((p) => p === 'arrojadiza' || p === 'municion'))];
+    expect(todas.length).toBeGreaterThan(20);
+    const sin = todas.filter((o) => { const r = alcanceArma({ ...o!, distancia: o!.propiedades!.includes('municion') }); return !(r.normal && r.largo && r.largo > r.normal); });
+    expect(sin.map((o) => o!.rango)).toEqual([]);
   });
 });

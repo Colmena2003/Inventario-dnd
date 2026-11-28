@@ -4,6 +4,7 @@
 // (scripts/bg3/lanzamientos.ts, con los valores del PHB de 2014): en 2014 siempre, y en 2024 solo si la versión
 // nueva tira lo mismo que la antigua (`firma`); si no, queda la automática y sale en el informe para revisarla.
 
+import { leerAlcance } from '../../src/domain/alcances';
 import type { EntradaConjuro } from '../../src/domain/compendio';
 import { CAR_INGLES, CLASE_INGLES, ESCUELA_INGLES, type Automatizacion } from '../../src/domain/compendioEfectos';
 import { CASEROS, parsearFormula } from '../../src/domain/dados';
@@ -271,17 +272,21 @@ export function conjuroDe5e(x: Con, ctx: Contexto): EntradaConjuro {
   const soloResumen = !!f && conjuro.tipo === 'utilidad' && !automatico;
   const automatizacion: Automatizacion = soloResumen ? 'completa' : !automatico ? 'texto' : conjuro.pendiente ? 'parcial' : 'completa';
   const alcance = alcanceDe(x.range as never);
+  const descripcion = [texto, superior].filter(Boolean).join('\n\n');
+  // El alcance y el área con número (A2.7): se guardan ya leídos
+  const alcancePies = leerAlcance(alcance, descripcion);
 
   return {
     id: ctx.previo?.id ?? `conjuro:${slug(x.name)}${x.edicion === '2024' ? '-2024' : ''}`,
     version: x.edicion, categoria: 'conjuro', nombre: x.name,
-    descripcion: [texto, superior].filter(Boolean).join('\n\n'),
+    descripcion,
     wiki: `https://5e.tools/spells.html#${encodeURIComponent(x.name.toLowerCase())}_${x.source.toLowerCase()}`,
     fuente: x.source, libro: ctx.nombreFuente(x.source),
     automatizacion,
     ...(ctx.previo?.iconoUrl ? { iconoUrl: ctx.previo.iconoUrl } : {}), ...(ctx.previo?.iconoArchivo ? { iconoArchivo: ctx.previo.iconoArchivo } : {}),
     coste: costeDe(x.time as Tiempo[], nivel),
     ...(alcance ? { alcance } : {}),
+    alcancePies,
     duracionTexto: duracionTextoDe(dur),
     clases: clasesDe(ctx.listas[x.source.toLowerCase()]?.[x.name.toLowerCase()], x.edicion, ctx.edicionDe),
     conjuro, mecanica,

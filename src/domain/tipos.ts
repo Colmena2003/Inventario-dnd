@@ -7,6 +7,7 @@ import type { IdHerramienta } from './herramientas';
 import type { Peticion } from './peticiones';
 import type { Records } from './records';
 import type { ClaveIcono } from '../ui/iconos';
+import type { Alcance } from './alcances';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
 
@@ -237,6 +238,8 @@ export interface DatosConjuro {
   pendiente?: string;
   /** «60 pies», «Toque», «Personal». */
   alcance?: string;
+  /** Con número (A2.7): lo copia del compendio al aprenderlo; si falta, se lee del texto (alcanceDe en alcances.ts). */
+  alcancePies?: Alcance;
   componentes?: { v?: boolean; s?: boolean; m?: boolean; material?: string };
   /** Se puede lanzar como ritual: sin gastar espacio y 10 minutos más lento. */
   ritual?: boolean;

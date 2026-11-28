@@ -2,7 +2,7 @@
 // la barra con los filtros por origen y el «+», las cajas de datos, los rombos de usos y el texto en su pergamino.
 
 import { textoEnPies } from '../domain/distancias';
-import { leerAlcance, textoArea } from '../domain/alcances';
+import { alcanceDe, textoArea } from '../domain/alcances';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { formulaLanzada, opcionesDe } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
@@ -234,7 +234,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   const c = h.conjuro;
   const conZona = zona && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
   // El área (A2.7), de lo que dice la descripción, si el alcance no la dice ya («Personal (cono de 15 pies)»)
-  const area = c?.alcance?.includes('(') ? undefined : leerAlcance(c?.alcance, h.descripcion).area;
+  const area = c?.alcance?.includes('(') ? undefined : alcanceDe(c, h.descripcion).area;
   return (
     <>
       <div className="rs-cajas">

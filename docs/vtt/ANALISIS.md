@@ -552,6 +552,12 @@ faltan el 10 y el 11, de los 12–14 no hay dato y el 15 es nuevo; los quince ca
 comprobaciones en local. Nuevo `scripts/ensayo-tablas.ts`: el ensayo de la fase 3 con las copias descargadas, entero en
 este PC (pasa cada una a tablas en PGlite, la compara campo a campo y la lee como DM y como cada jugador); limpio con la
 campaña de princesas.
+A2.7 terminado (2026-11-29): el alcance y el área de los conjuros se guardan al importar (`alcancePies` en
+`hechizos.json`: los 965, 266 con área; el importador lo calcula con `leerAlcance` y `scripts/5etools/alcancesConjuros.ts`
+lo ha puesto en el compendio ya importado), pasan a `DatosConjuro.alcancePies` al aprenderlos y la pantalla los lee con
+`alcanceDe` (si falta, del texto). Armas: `alcanceArma` da cuerpo a cuerpo (5, o 10 con alcance) y normal/largo de
+arrojadiza y munición en pies (también de «6/18 m»), y cada ataque de la hoja lleva `alcancePies`. Probado con todas las
+armas arrojadizas o de munición del compendio y del catálogo. Sin pantalla nueva: lo usará el tablero (B3, B5).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

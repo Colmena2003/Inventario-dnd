@@ -4,6 +4,7 @@
 // sphere», «a line 100 feet long and 5 feet wide»). Aquí se leen las dos cosas.
 
 import { normalizar } from './actor';
+import { textoEnPies } from './distancias';
 
 export type TipoAlcance = 'personal' | 'toque' | 'distancia' | 'vista' | 'ilimitado' | 'especial';
 export type FormaArea = 'esfera' | 'cubo' | 'cono' | 'linea' | 'cilindro' | 'emanacion' | 'radio' | 'cuadrado';
@@ -98,3 +99,33 @@ export function textoArea(a: Area): string {
   if (a.forma === 'esfera' || a.forma === 'radio') return `${NOMBRE_FORMA[a.forma]} de ${n(a.pies)}${a.forma === 'esfera' ? ' de radio' : ''}`;
   return `${NOMBRE_FORMA[a.forma]} de ${n(a.pies)}`;
 }
+
+/** El alcance de un ataque con arma, en pies: cuerpo a cuerpo (5, o 10 con la propiedad alcance) y, si se lanza o dispara, normal y largo. */
+export interface AlcanceArma {
+  /** Cuerpo a cuerpo: hasta dónde golpea. */
+  cuerpo?: number;
+  /** A distancia (munición) o lanzada (arrojadiza): sin desventaja hasta `normal`; con desventaja hasta `largo`. */
+  normal?: number;
+  largo?: number;
+}
+
+/**
+ * El alcance con número de un arma (A2.7), del texto que ya lleva («20/60 pies», o «6/18 m» de algún libro en español:
+ * se pasa a pies) y de sus propiedades. A distancia, solo la parte a distancia; arrojadiza, las dos.
+ */
+export function alcanceArma(o: { rango?: string; propiedades?: readonly string[]; distancia?: boolean; alcance?: number }): AlcanceArma {
+  const props = new Set(o.propiedades ?? []);
+  const r: AlcanceArma = {};
+  const aDistancia = o.distancia || props.has('municion');
+  if (!aDistancia) r.cuerpo = Math.max(5, o.alcance ?? (props.has('alcance') ? 10 : 5));
+  if (o.rango && (aDistancia || props.has('arrojadiza') || o.distancia === undefined)) {
+    const t = textoEnPies(o.rango).replace(/\./g, '');
+    const m = t.match(/(\d+)\s*\/\s*(\d+)/) ?? t.match(/(\d+)/);
+    if (m) { r.normal = Number(m[1]); if (m[2]) r.largo = Number(m[2]); }
+  }
+  return r;
+}
+
+/** El alcance de un conjuro: el guardado al importarlo (A2.7) o, si es de antes o hecho a mano, leído de su texto. */
+export const alcanceDe = (c: { alcance?: string; alcancePies?: Alcance } | undefined, descripcion?: string): Alcance =>
+  c?.alcancePies ?? leerAlcance(c?.alcance, descripcion);

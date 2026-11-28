@@ -28,7 +28,7 @@ import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI, type ClaveIcono } from './iconos';
 import { EditorConjuro } from './EditorConjuroDiferido';
-import { leerAlcance, textoArea } from '../domain/alcances';
+import { alcanceDe, textoArea } from '../domain/alcances';
 import { imagenCondicion } from './IconoCondicion';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
 import { CLASE_RAREZA } from '../domain/reglas';
@@ -170,7 +170,7 @@ function BloqueConjuro({ x }: { x: EntradaConjuro }) {
   const ritual = !!x.conjuro.ritual;
   const concUrl = imagenCondicion('Concentración');
   // El área con número (A2.7): la del alcance o la de la descripción
-  const area = leerAlcance(x.alcance, x.descripcion).area;
+  const area = alcanceDe(x, x.descripcion).area;
   const celdas: [string, ReactNode][] = [
     ['Tiempo de lanzamiento', <CosteConIcono coste={x.coste.replace(/ · Nivel \d+$/, '')} tam={22} />],
     ['Alcance', x.alcance ?? '—'],

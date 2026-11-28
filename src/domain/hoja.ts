@@ -2,6 +2,7 @@
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
 import { textoEnPies } from './distancias';
+import { alcanceArma, type AlcanceArma } from './alcances';
 import type { CritDano, Modo } from './dados';
 import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
@@ -53,6 +54,8 @@ export interface AtaqueArma {
   efectos?: EfectoAtaque[];
   /** Hasta dónde llega: «5 pies», «10 pies» con la propiedad alcance o «80/320 pies» a distancia. */
   alcance?: string;
+  /** Lo mismo con número (alcances.ts, A2.7), para el tablero: cuerpo a cuerpo, y normal y largo si se lanza o dispara. */
+  alcancePies?: AlcanceArma;
   notas: string[];
   /** false si es la mano secundaria sin dos armas ligeras. */
   valido: boolean;
@@ -427,6 +430,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
       dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h),
       critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
       ...(arma.rango ? { alcance: textoEnPies(arma.rango) } : dist ? {} : { alcance: `${Math.max(5, arma.alcance ?? 5)} pies` }),
+      alcancePies: alcanceArma({ rango: arma.rango, distancia: dist, alcance: arma.alcance }),
     } satisfies AtaqueArma;
   });
 }
@@ -513,6 +517,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
     tipo: o.tipoDano, extras, critico, notas, valido,
     ...(distancia ? (o.rango ? { alcance: textoEnPies(o.rango) } : {}) : { alcance: props.has('alcance') ? '10 pies' : '5 pies' }),
+    alcancePies: alcanceArma({ rango: o.rango, propiedades: o.propiedades, distancia: !!distancia }),
     ...(o.critDano ? { critDano: o.critDano } : {}), ...(o.modoAtaque ? { modoBase: o.modoAtaque } : {}), ...(o.efectosAtaque?.length ? { efectos: o.efectosAtaque } : {}),
   };
 }

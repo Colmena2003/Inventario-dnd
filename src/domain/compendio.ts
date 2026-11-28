@@ -3,6 +3,7 @@
 // equipo), en un objeto normal de su inventario. Todo son funciones puras sobre el Estado, como el resto del dominio, para que la
 // sincronización (store/cofre.tsx y sincro.ts) pueda repetirlas sobre el último estado guardado.
 
+import type { Alcance } from './alcances';
 import type { Automatizacion } from './compendioEfectos';
 import type { MecanicaRasgo } from './tipos';
 import type { ConjurosOtorgados, EleccionConjuros } from './conjurosOtorgados';
@@ -74,6 +75,8 @@ export interface EntradaConjuro extends BaseEntrada {
   conjuro: DatosConjuro;
   coste: string;
   alcance?: string;
+  /** El alcance y el área con número (alcances.ts, A2.7), calculados al importar: no se leen del texto cada vez. */
+  alcancePies?: Alcance;
   /** Como en el manual: «Instantánea», «Hasta 1 minuto» (la concentración va aparte, en `conjuro.concentracion`). */
   duracionTexto?: string;
   /** En español: «Mago», «Hechicero». */
@@ -471,7 +474,7 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
   if (x.categoria === 'conjuro') {
     const concentracion = x.conjuro.concentracion ? ['concentración'] : [];
     return {
-      ...h, coste: [x.coste, ...concentracion].filter(Boolean).join(' · '), mecanica: x.mecanica, conjuro: { ...x.conjuro, ...(x.alcance ? { alcance: x.alcance } : {}) },
+      ...h, coste: [x.coste, ...concentracion].filter(Boolean).join(' · '), mecanica: x.mecanica, conjuro: { ...x.conjuro, ...(x.alcance ? { alcance: x.alcance } : {}), ...(x.alcancePies ? { alcancePies: x.alcancePies } : {}) },
       ...(x.tiradas?.length ? { tiradas: x.tiradas } : {}), ...(x.salvacion ? { salvacion: x.salvacion } : {}),
     };
   }
