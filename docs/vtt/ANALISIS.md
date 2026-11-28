@@ -596,6 +596,12 @@ defensas, curación o d6 de recarga; o «sin efecto» cuando el DM decide que el
 (`turnoHecho`). Cuando el texto pone la salvación y el daño en frases distintas (Castigo abrasador) no se adivina: el DM
 lo marca a mano. Sin SQL nuevo. **Falta: tablero**: la columna de turnos que los enseñaba se fue con la ventana de
 Combate; el tablero los enseñará en su lista de turnos.
+A2.12 en parte (2026-11-29): la auditoría marca lo que afecta al combate (`esDeCombate` en
+`auditoriaCompendio.ts`: salvaciones, daño, ataques, reacciones, CA, PV, resistencias, armas; las entradas «solo texto»
+se juzgan por su descripción) y `docs/creador/PENDIENTE-AUTOMATIZAR.md` lo pone primero: **222 de 523** huecos (8 notas
+a elegir, 98 rasgos de clase que piden elegir, 110 razas/dotes/opciones que la app no aplica, 6 mecánicas de subclase);
+después, lo demás (301: idiomas, tamaño, herramientas…). Falta: cerrarlos, por bloques y con la skill
+`automatizar-reglas` (no entra en este bloque: es trabajo del creador, no de la mesa).
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
 

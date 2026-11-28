@@ -31,3 +31,14 @@ describe('auditoría de automatización del compendio', () => {
     expect([...conocidos].filter((c) => !ahora.has(c))).toEqual([]);
   });
 });
+
+describe('prioridad de combate (A2.12)', () => {
+  it('va primero lo que toca salvaciones, daño, ataques, reacciones, CA o resistencias', async () => {
+    const { esDeCombate } = await import('./auditoriaCompendio');
+    expect(esDeCombate({ detalle: 'Resistencia a un daño a elegir' })).toBe(true);
+    expect(esDeCombate({ detalle: 'You can use your reaction to halve the damage' })).toBe(true);
+    expect(esDeCombate({ detalle: 'La app no aplica nada de esto', texto: 'You gain a +1 bonus to AC.' })).toBe(true);
+    expect(esDeCombate({ detalle: 'Aprende 1 idioma a elegir' })).toBe(false);
+    expect(esDeCombate({ detalle: 'Tamaño a elegir' })).toBe(false);
+  });
+});

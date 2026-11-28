@@ -29,7 +29,16 @@ export interface Hueco {
   /** «Yuan-Ti (raza)», «Draconic Bloodline 1 (subclase:sorcerer-draconic)». */
   donde: string;
   detalle: string;
+  /** El texto entero de la entrada, para clasificarla (solo en `solo-texto`, cuyo detalle no dice nada). */
+  texto?: string;
 }
+
+/**
+ * ¿Afecta al combate? (A2.12) Salvaciones, daño, ataques, reacciones, CA, PV, resistencias, ventaja en ataques o
+ * armas: eso va primero en PENDIENTE-AUTOMATIZAR.md, antes que idiomas, tamaño o herramientas.
+ */
+const COMBATE = /saving throw|salvaci[oó]n|\bdamage\b|\bda[nñ]o\b|attack roll|tirada de ataque|\battack\b|\bataque\b|\breaction\b|reacci[oó]n|hit points|puntos de golpe|armor class|\bAC\b|\bCA\b|resistance|resistencia|weapon|\barma\b|critical hit|cr[ií]tico/i;
+export const esDeCombate = (h: Pick<Hueco, 'detalle' | 'texto'>) => COMBATE.test(`${h.detalle} ${h.texto ?? ''}`);
 
 const A_MANO = /desde el compendio|añádel[oa]s?\b/i;
 /** Rasgos de clase cuya elección ya tiene su propia etapa o bloque: los trucos y conjuros (etapa Conjuros) y el Experto. */
@@ -79,7 +88,7 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         const tipo: TipoHueco | null = A_MANO.test(m.texto) ? 'añadir-a-mano' : A_ELEGIR.test(m.texto) ? 'nota-a-elegir' : null;
         if (tipo) r.push({ clave: `${x.id}|${tipo}|${normal(m.texto)}`, tipo, version: x.version, donde, detalle: m.texto });
       }
-      if (x.categoria !== 'trasfondo' && x.automatizacion === 'texto') r.push({ clave: `${x.id}|solo-texto`, tipo: 'solo-texto', version: x.version, donde, detalle: 'La app no aplica nada de esto' });
+      if (x.categoria !== 'trasfondo' && x.automatizacion === 'texto') r.push({ clave: `${x.id}|solo-texto`, tipo: 'solo-texto', version: x.version, donde, detalle: 'La app no aplica nada de esto', texto: x.descripcion });
     }
     if (x.categoria === 'clase') {
       // Los rasgos de clase cuya elección ya es un menú (Fighting Style, Pact Boon…) no cuentan
