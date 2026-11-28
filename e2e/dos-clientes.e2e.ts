@@ -66,13 +66,14 @@ const escribir = async (p: Page, texto: string, para?: string) => {
   if (para) await registro.getByLabel('A quién va el mensaje').selectOption({ index: 0 });
 };
 
-interface Mesa { dm: Page; jug: Page; red: Red; codigo: string }
+interface Mesa { dm: Page; jug: Page; red: Red; redDm: Red; codigo: string }
 
 /** El Máster abre la copia de princesas (se crea compartida y en tablas) y Blancanieves entra con el código. */
 async function prepararMesa(browser: Browser, { recargar = true } = {}): Promise<Mesa> {
   const dm = await (await browser.newContext()).newPage();
   const jug = await (await browser.newContext()).newPage();
   const red = espiarRed(jug);
+  const redDm = espiarRed(dm);
 
   await dm.goto('/');
   const elegir = dm.waitForEvent('filechooser');
@@ -83,7 +84,7 @@ async function prepararMesa(browser: Browser, { recargar = true } = {}): Promise
   expect(codigo).toMatch(/^[A-Z0-9]+$/);
   // El aviso con el código para invitar
   await dm.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
-  // Recién creada, el navegador del Máster se queda sin canal de avisos hasta recargar (ver la última prueba)
+  // Como en una sesión normal, el Máster vuelve a abrir la página (la última prueba mira el caso sin recargar)
   if (recargar) {
     await dm.reload();
     await expect(dm.getByRole('heading', { name: '¿Quién eres?' })).toBeHidden();
@@ -95,7 +96,7 @@ async function prepararMesa(browser: Browser, { recargar = true } = {}): Promise
   await expect(jug.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible();
   await jug.getByRole('dialog').getByRole('button', { name: /Blancanieves/ }).click();
   await expect(jug.getByRole('heading', { name: '¿Quién eres?' })).toBeHidden();
-  return { dm, jug, red, codigo };
+  return { dm, jug, red, redDm, codigo };
 }
 
 test('Máster y jugadora: sincronía, permisos y secretos', async ({ browser }) => {
@@ -188,18 +189,19 @@ test('la biblioteca no enseña lo que hay en una bolsa privada ajena', async ({ 
   expect(red.textos.join('\n')).not.toContain(SECRETOS.bolsaPrivada);
 });
 
-// Hallazgo de A5.6 (2026-11-28), pendiente de decidir: al crear o importar una campaña compartida, crearSala
-// (store/sincroTablas.ts) abre la sala en tablas y luego cierra la de una fila; las dos usan el mismo canal
-// `party:<código>` (realtime-js lo reutiliza por nombre), así que al cerrar la vieja se va también el de la nueva. Hasta
-// que el Máster recarga, sus cambios no se avisan al momento (llegan con la comprobación de cada 15 s) y él tampoco
-// recibe los avisos de los demás. Fallo esperado: cuando se arregle, avisará y hay que quitarle el test.fail.
-test('recién creada la campaña, los cambios del Máster se avisan al momento', async ({ browser }) => {
-  test.fail(true, 'Conocido: el navegador que crea la campaña se queda sin canal de avisos hasta recargar');
-  const { dm, jug, red } = await prepararMesa(browser, { recargar: false });
+// Arreglado el 2026-11-28 (hallazgo de A5.6): crearSala cerraba la sala de una fila después de abrir la de tablas, y
+// como las dos comparten el canal `party:<código>`, el Máster se quedaba sin avisos al momento hasta recargar.
+test('recién creada la campaña, los cambios se avisan al momento en los dos sentidos', async ({ browser }) => {
+  const { dm, jug, red, redDm } = await prepararMesa(browser, { recargar: false });
   await abrirRegistro(dm);
+  await abrirRegistro(jug);
   const antes = red.textos.length;
   await escribir(dm, 'Espejito, ¿llega al momento?');
-  await jug.waitForTimeout(3000);
+  await expect(registroDe(jug).getByText('Espejito, ¿llega al momento?')).toBeVisible({ timeout: 4000 });
   const avisos = red.textos.slice(antes).filter((t) => t.includes('"broadcast"') && t.includes('"version"'));
   expect(avisos.length, 'no le ha llegado ningún aviso de versión nueva').toBeGreaterThan(0);
+  const antesDm = redDm.textos.length;
+  await escribir(jug, 'Y la respuesta, también');
+  await expect(registroDe(dm).getByText('Y la respuesta, también')).toBeVisible({ timeout: 4000 });
+  expect(redDm.textos.slice(antesDm).some((t) => t.includes('"broadcast"') && t.includes('"version"')), 'al Máster no le llegan avisos').toBe(true);
 });

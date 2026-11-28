@@ -110,6 +110,13 @@ describe(`SalaTablas contra ${RED ? 'Supabase' : 'el Supabase de este PC'}, dos 
       && pj(e, pj2.id)?.condiciones.filter((c) => c === 'Cegado' || c === 'Envenenado').length === 2;
     expect(await esperarQue(() => igual(A.visto.e) && igual(B.visto.e))).toBe(true);
 
+    // Recién creada, la sala de A no ha perdido su canal (crearSala): cada cambio le llega al otro al momento, sin
+    // refrescar (la comprobación de respaldo es cada 15 s)
+    hacer(salaA, qa, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -1 });
+    expect(await esperarQue(() => pj(B.visto.e, pj1.id)?.pvActual === pv1 - 4, 3000)).toBe(true);
+    hacer(salaB, qb, { tipo: 'cambiar-pv', personajeId: pj2.id, delta: -1 });
+    expect(await esperarQue(() => pj(A.visto.e, pj2.id)?.pvActual === pv2 - 3, 3000)).toBe(true);
+
     // Un jugador que intenta lo del DM: la sala la descarta y dice por qué (el reductor ya no la deja)
     hacer(salaB, qb, { tipo: 'edicion', edicion: '2024' });
     expect(await esperarQue(() => typeof B.visto.d === 'string')).toBe(true);

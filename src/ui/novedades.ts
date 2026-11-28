@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-28',
+    titulo: 'Al crear una campaña, los cambios llegan al momento desde el principio',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Quien creaba o abría una copia de una campaña compartida se quedaba sin los avisos al momento hasta recargar la página: lo que hacía tardaba hasta 15 segundos en llegar a los demás, y lo de los demás en llegarle a él. Ahora todo llega al momento desde que se crea.' },
+    ],
+  },
+  {
     id: '2026-11-27m',
     titulo: 'Tiradas de ataque y de daño más claras, y animación de crítico',
     cambios: [

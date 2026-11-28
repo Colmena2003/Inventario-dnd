@@ -32,8 +32,15 @@ export async function abrirSala(codigo: string, emitir: Emitir, migrar: (e: Esta
 export async function crearSala(estado: Estado, emitir: Emitir, migrar: (e: Estado) => Estado): Promise<SalaAbierta> {
   const s = await Sala.crear(estado, emitir, migrar);
   if (await asegurarSesion() && await pasarATablas(s.codigo)) {
+    // La de una fila se cierra ANTES de abrir la de tablas: las dos escuchan el canal `party:<código>` y realtime-js
+    // devuelve el mismo canal a quien lo pide por nombre, así que cerrarla después se llevaba también el de la nueva
+    // (y el Máster se quedaba sin avisos al momento hasta recargar).
+    s.cerrar();
     const t = await SalaTablas.abrir(s.codigo, emitir, migrar).catch(() => null);
-    if (t) { s.cerrar(); return t; }
+    if (t) return t;
+    const vieja = await Sala.abrir(s.codigo, emitir, migrar);
+    if (!vieja) throw new Error(`No se encuentra la campaña ${s.codigo} recién creada`);
+    return vieja;
   }
   return s;
 }

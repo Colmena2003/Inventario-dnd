@@ -497,14 +497,15 @@ sentidos y al momento; que no le llegan, ni en pantalla ni en la red (respuestas
 criatura oculta, la escondida en combate y sus notas, el documento del DM y el de otra, la bolsa privada de otra, el
 mensaje privado al DM, uno privado en vivo a Cenicienta ni una tirada «solo para el DM» pedida en vivo; y que,
 saltándose la pantalla con su sesión, no puede cambiar los ajustes, destapar al lobo escondido, tocar un documento del
-DM o la ficha de otra, ni hacerse DM. Dos hallazgos, sin arreglar (pendientes de decidir), como pruebas `test.fail`
-que avisarán cuando se arreglen: (1) la **biblioteca de objetos** es de todos y guarda la ficha de lo que hay dentro de
+DM o la ficha de otra, ni hacerse DM. Dos hallazgos: (1) pendiente de decidir, como prueba `test.fail` que avisará
+cuando se arregle: la **biblioteca de objetos** es de todos y guarda la ficha de lo que hay dentro de
 una bolsa privada, así que su nombre le llega a cualquiera (se arregla con A1.3 en objetos); (2) al **crear o importar**
-una campaña compartida, `crearSala` abre la sala en tablas y cierra la de una fila, que comparten el canal
-`party:<código>` (realtime-js lo reutiliza por nombre): el navegador del Máster se queda sin avisos al momento hasta
-recargar (sus cambios llegan con la comprobación de cada 15 s). Lo mismo pasa en `npm run dev` al recargar, porque
-React (`StrictMode`) abre la campaña dos veces; en la web publicada no, y por eso la prueba usa la web construida
-(`.e2e-dist`). Falta: más pasos en el E2E según se hagan (objetos ocultos y sin identificar, montones de botín…).
+una campaña compartida, `crearSala` abría la sala en tablas y luego cerraba la de una fila, que comparten el canal
+`party:<código>` (realtime-js lo reutiliza por nombre): el navegador del Máster se quedaba sin avisos al momento hasta
+recargar. **Arreglado** (2026-11-28, con permiso): la de una fila se cierra antes de abrir la de tablas; lo comprueban
+`sincroTablas.red.test.ts` (cada cambio llega al otro en menos de 3 s sin refrescar) y la última prueba del E2E. Lo
+mismo pasa aún en `npm run dev` al recargar, porque React (`StrictMode`) abre la campaña dos veces; en la web publicada
+no, y por eso la prueba usa la web construida (`.e2e-dist`). Falta: más pasos en el E2E según se hagan (objetos ocultos y sin identificar, montones de botín…).
 Siguiente: A1.3 en objetos (bloque 2).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
