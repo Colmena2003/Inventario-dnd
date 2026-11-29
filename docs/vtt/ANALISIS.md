@@ -607,6 +607,14 @@ Falta: «Resistencia a un daño a elegir» (8, pide un menú en el creador), 98 
 sueltas (infusiones, runas, disciplinas elementales, dotes).
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
+A.6 decidido (2026-11-30): `docs/vtt/DECISIONES-TABLERO.md`. Motor **PixiJS 8** (prueba en la rama `prueba/pixi-lienzo`,
+`/prueba-pixi.html`: 240 fps con 500 fichas y 185 con 1000 en un mapa de 8000×5000 en mosaicos de 2048 px, en una RTX
+2060; falta medirlo en una tableta de verdad); **confiar entre amigos** (sin servidor con autoridad); el servidor filtra
+**lo mínimo más la capa del Máster** (la niebla tapa en pantalla); cuadrícula cuadrada; mapas de **8000 px y 200 MB por
+campaña con bloqueo** (falta cambiar el aviso de A1.10 por el bloqueo); licencias en `DECISIONES.md` §7. Diagonales y
+plantillas de área pasan a ser **reglas de mesa**: el Máster las elige al crear la campaña, con preguntas visuales y
+ejemplos animados de cada opción, y las cambia en Ajustes (lista de candidatas en el documento). Va con B1, pero el paso
+del asistente se puede hacer antes.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.

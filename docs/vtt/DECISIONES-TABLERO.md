@@ -2,7 +2,7 @@
 
 Las 7 preguntas de la sección A.6 de `ANALISIS.md`, con las opciones que hay para **este** proyecto (Supabase, una
 mesa de amigos, la estética medieval y lo ya hecho en el Listado A), y una recomendación para cada una. La dueña decide;
-lo que elija se apunta en «Decisión» y pasa a ser la regla para el Listado B.
+lo que elija se apunta en «Decisión» y pasa a ser la regla para el Listado B. **Todas decididas el 2026-11-30.**
 
 Escrito el 2026-11-30. Prueba del motor: rama `prueba/pixi-lienzo` (`/prueba-pixi.html`).
 
@@ -38,7 +38,7 @@ muchas tabletas se quedan en 4096 u 8192: por eso los **mosaicos de 2048 px** so
 **Recomendación: PixiJS 8**, con el mapa en mosaicos de 2048 px, cargado solo al abrir el tablero y envuelto en un
 componente propio (sin `@pixi/react`). Konva solo valdría si nunca fuera a haber luz ni visión, y B6 las pide.
 
-**Decisión:** pendiente.
+**Decisión (2026-11-30): PixiJS 8**, como se recomienda. Falta medir en una tableta de verdad antes de cerrar B1.
 
 ---
 
@@ -53,7 +53,7 @@ componente propio (sin `@pixi/react`). Konva solo valdría si nunca fuera a habe
 **Recomendación: confiar entre amigos** como ahora, y dejar las tiradas firmadas en el Listado B10 por si alguna mesa
 las pide. Es una mesa de amigos: el riesgo es bajo y el coste de la otra opción, muy alto.
 
-**Decisión:** pendiente.
+**Decisión (2026-11-30): confiar entre amigos**, como ahora. Tiradas firmadas, si acaso, en B10.
 
 ---
 
@@ -72,7 +72,7 @@ pantalla, sí.
 que estar escondido, como la emboscada. La niebla tapa en pantalla. Si un día hace falta, la segunda opción se puede
 añadir sin rehacer nada.
 
-**Decisión:** pendiente.
+**Decisión (2026-11-30): el mínimo más la capa del Máster.** La niebla tapa solo en pantalla.
 
 ---
 
@@ -90,7 +90,7 @@ añadir sin rehacer nada.
 Reglas de la partida), y euclídea solo para lo que no va por casillas (fichas sin imán, alcances de luz y visión). Todo en
 pies, como siempre.
 
-**Decisión:** pendiente.
+**Decisión (2026-11-30): regla de mesa que elige el Máster** (ver «Reglas de mesa» abajo). Cuadrícula cuadrada; 5 pies por defecto y 5-10-5 como opción; euclídea solo para lo que no va por casillas.
 
 ---
 
@@ -111,7 +111,7 @@ conjuro. Una criatura grande está dentro si **alguna** de sus casillas lo está
 **Recomendación: el centro de la casilla**, con esas reglas de origen, y que el Máster pueda añadir o quitar a mano a
 alguien de la lista antes de confirmar (B5 ya lo pide).
 
-**Decisión:** pendiente.
+**Decisión (2026-11-30): regla de mesa que elige el Máster** (ver «Reglas de mesa» abajo): centro, al menos la mitad o cualquier parte, con el centro por defecto. Las reglas de origen de arriba valen para las tres, y el Máster puede añadir o quitar a alguien a mano antes de confirmar.
 
 ---
 
@@ -132,7 +132,7 @@ con tres mapas nuevos baja unos 50 MB.
 **Recomendación: 8000 px y 200 MB con bloqueo**, y un botón en Recursos para ver qué mapas pesan más y borrarlos. Si las
 campañas crecen, plantear el plan de pago entonces.
 
-**Decisión:** pendiente.
+**Decisión (2026-11-30): 8000 px y 200 MB por campaña con bloqueo**, y en Recursos la lista de los mapas que más pesan para borrarlos.
 
 ---
 
@@ -151,4 +151,27 @@ campañas crecen, plantear el plan de pago entonces.
 **Recomendación:** escribir esto tal cual en `DECISIONES.md` y en Ajustes una línea para el que sube imágenes («Lo que
 subes es tuyo y solo lo ve tu campaña»).
 
-**Decisión:** pendiente.
+**Decisión (2026-11-30): así**, como se propone. Va a `DECISIONES.md`; la línea de Ajustes para quien sube imágenes, con A5.1.
+
+---
+
+## Reglas de mesa: lo que depende del gusto del Máster
+
+Decidido por la dueña el 2026-11-30 al contestar las preguntas 4 y 5: **toda regla que dependa más del gusto del Máster
+que del manual no se fija en la app, se pregunta.**
+
+- **Al crear la campaña**, el asistente tiene un paso «Reglas de la mesa» que pregunta cada una.
+- **Después**, el Máster las cambia en Ajustes › Reglas de la partida.
+- **Las preguntas son visuales**: cada opción con un ejemplo animado que enseña la diferencia. Por ejemplo, un personaje
+  que cruza la cuadrícula en diagonal con «5 pies» y con «5-10-5», y el contador de pies de cada uno; o el cono de un
+  enemigo sobre la cuadrícula con las casillas que caen dentro según «centro», «al menos la mitad» o «cualquier parte».
+- Cada regla tiene una opción por defecto (la del manual o la más común), para quien no quiera pensarlo.
+
+Primeras reglas de mesa: **diagonales** (pregunta 4) y **plantillas de área** (pregunta 5). Otras que encajan y hay que
+revisar antes de hacer el paso del asistente (algunas ya existen como ajuste suelto y pasarían aquí): flanqueo (regla
+opcional de la Guía del Máster), PV de los monstruos tirados o medios, iniciativa por grupos, cómo se calcula el
+crítico, la carga (normal o variante), descansos (normales, heroicos o realistas) y los automatismos de A5.7. Las que ya
+dependen de la edición (2014/2024) siguen yendo con la edición, no aquí.
+
+Va en el tablero (B1, junto a la cuadrícula), pero el paso del asistente y los ejemplos animados se pueden hacer antes,
+porque no necesitan el lienzo.
