@@ -5,6 +5,7 @@
 
 import { claveCondicion } from './actor';
 import { azar } from './dados';
+import { espacioDeTexto } from './distancias';
 import type { Criatura, Estado, Instancia } from './tipos';
 
 export const INSTANCIAS_MAX = 20;
@@ -76,10 +77,11 @@ export const quitarInstancias = (e: Estado, ids: string[]): Estado =>
   ({ ...e, instancias: (e.instancias ?? []).filter((i) => !ids.includes(i.id)) });
 
 /** Lo que el DM puede cambiar de una instancia a mano. `null` quita el campo. */
-export type CamposInstancia = Partial<Record<'nombre' | 'pvMax' | 'ca' | 'oculta' | 'notasDm', string | number | boolean | null>>;
+export type CamposInstancia = Partial<Record<'nombre' | 'pvMax' | 'ca' | 'oculta' | 'notasDm' | 'espacio', string | number | boolean | null>>;
 
 export function validarCamposInstancia(c: CamposInstancia): string | null {
   if (c.nombre !== undefined && !String(c.nombre ?? '').trim()) return 'Ponle un nombre';
+  if (typeof c.espacio === 'string' && c.espacio.trim() && !espacioDeTexto(c.espacio)) return 'El espacio va en pies: «30» o «20 × 40»';
   for (const k of ['pvMax', 'ca'] as const) {
     const v = c[k];
     if (v !== undefined && v !== null && (!Number.isInteger(v) || (v as number) < (k === 'pvMax' ? 1 : 0))) return `${k === 'pvMax' ? 'Los PV máximos' : 'La CA'} tiene que ser un número entero`;

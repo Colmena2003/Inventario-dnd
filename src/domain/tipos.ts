@@ -444,6 +444,11 @@ export interface Personaje {
   /** Velocidad a pie en pies. */
   velocidad?: number;
   tamano?: Tamano;
+  /**
+   * Espacio propio en pies («15», «20 × 40»), si no es el de su tamaño (Agrandar, una forma salvaje grande): manda
+   * sobre `tamano` en el tablero (distancias.ts, `espacioDeTexto`).
+   */
+  espacio?: string;
   /** Característica de lanzamiento de conjuros; null si no lanza. */
   caracteristicaConjuros?: Caracteristica | null;
   /** Defensa sin armadura del bárbaro (con) o del monje (sab): 10 + DES + esa característica. */
@@ -731,6 +736,12 @@ export interface Criatura {
   imagenUrl?: string;
   tipo?: string;
   tamano?: string;
+  /**
+   * Espacio en pies si no es el de su tamaño: «30» (6×6 casillas), «20 × 40». El gargantuesco es «20 pies o más»: la
+   * Tarasca o el Kraken ocupan más. Si falta, se busca en sus rasgos («occupies a 30-by-30-foot space») y si no, el
+   * de su tamaño (distancias.ts).
+   */
+  espacio?: string;
   alineamiento?: string;
   /** Valor de desafío: «1/2», «3». */
   desafio?: string;
@@ -814,6 +825,8 @@ export interface Instancia {
   pvTemporales?: number;
   /** CA propia; si falta, la de la plantilla. */
   ca?: number;
+  /** Espacio propio en pies (Agrandar, una de más tamaño que las demás); si falta, el de la plantilla. */
+  espacio?: string;
   condiciones: string[];
   detalleCondiciones?: Record<string, DetalleCondicion>;
   agotamiento?: number;

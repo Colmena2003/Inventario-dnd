@@ -188,6 +188,9 @@ function Identidad({ p, cambiar }: Sec) {
           {TAMANOS.map((t) => <option key={t} value={t}>{capital(t)}</option>)}
         </select>
       </Campo>
+      <Campo label="Espacio (pies)" ayuda="Solo si no es el de su tamaño (Agrandar, una forma grande): «10» son 2×2 casillas; «20 × 40», un rectángulo">
+        <input value={p.espacio ?? ''} placeholder="Por su tamaño" onChange={(e) => cambiar({ espacio: e.target.value.trim() ? e.target.value : undefined })} />
+      </Campo>
       <Campo label="Velocidad (pies)" ayuda="Vacío: 30 pies, o 25 para enanos, medianos y gnomos">
         <Numero valor={p.velocidad} min={0} paso={5} vacio="Auto" onCambio={(n) => cambiar({ velocidad: n })} />
       </Campo>

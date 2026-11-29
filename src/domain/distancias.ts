@@ -29,8 +29,60 @@ export function textoEnPies(s: string): string {
 /** Espacio que ocupa una criatura según su tamaño, en pies de lado (manual del jugador, las dos ediciones). */
 export const ESPACIO_PIES: Record<Tamano, number> = { diminuto: 2.5, pequeño: 5, mediano: 5, grande: 10, enorme: 15, gargantuesco: 20 };
 
-/** Casillas de 5 pies de lado que ocupa en el tablero: ½ diminuto, 1 pequeño y mediano, 2 grande, 3 enorme, 4 gargantuesco. */
+/**
+ * Casillas de 5 pies de lado que ocupa en el tablero por su tamaño: ½ diminuto, 1 pequeño y mediano, 2 grande,
+ * 3 enorme, 4 gargantuesco (como mínimo: una criatura con espacio propio ocupa más, ver `espacioDe`).
+ */
 export const casillasDe = (t: Tamano) => ESPACIO_PIES[t] / 5;
+
+/** Lo que ocupa una criatura en el suelo, en pies: ancho × largo (cuadrado si son iguales). */
+export interface Espacio {
+  ancho: number;
+  largo: number;
+}
+
+/** Lado máximo que se acepta (una milla): más allá es un error de tecleo, no una criatura. */
+const LADO_MAX = 5280;
+const UNIDAD = String.raw`(?:pies|pie|ft\.?|feet|foot)`;
+const N = String.raw`(\d+(?:\.\d+)?)`;
+const DOBLE = new RegExp(String.raw`${N}\s*-?\s*${UNIDAD}?\s*(?:×|x|\*|-?by-?|por)\s*${N}`);
+const SOLO = new RegExp(String.raw`^\s*${N}\s*${UNIDAD}?\s*$`);
+const OCUPA = new RegExp(String.raw`(?:espacio|space|ocupa|occupies)[^.\d]{0,30}${N}\s*-?\s*${UNIDAD}`);
+
+/**
+ * El espacio escrito en un texto: «30» o «30 pies» (30 × 30), «20 × 40 pies», «30 por 30 pies», «occupies a
+ * 30-by-30-foot space», «ocupa un espacio de 30 pies». El gargantuesco del manual es «20 por 20 pies **o más**»: hay
+ * criaturas (la Tarasca, el Kraken, barcos) que ocupan más, y esto lo recoge. null si el texto no dice ningún espacio.
+ */
+export function espacioDeTexto(texto: string | undefined): Espacio | null {
+  const t = (texto ?? '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2');
+  const vale = (v: number) => Number.isFinite(v) && v > 0 && v <= LADO_MAX;
+  const doble = DOBLE.exec(t);
+  if (doble) {
+    const [a, b] = [Number(doble[1]), Number(doble[2])];
+    if (vale(a) && vale(b)) return { ancho: Math.min(a, b), largo: Math.max(a, b) };
+  }
+  const solo = SOLO.exec(t) ?? OCUPA.exec(t);
+  const a = Number(solo?.[1]);
+  return solo && vale(a) ? { ancho: a, largo: a } : null;
+}
+
+/**
+ * El espacio de una criatura: el suyo propio si lo tiene (manda sobre el tamaño) o el de su tamaño. Sin ninguno de
+ * los dos, el de una mediana (5 pies).
+ */
+export function espacioDe(tamano: Tamano | null | undefined, propio?: Espacio | null): Espacio {
+  if (propio) return propio;
+  const lado = ESPACIO_PIES[tamano ?? 'mediano'];
+  return { ancho: lado, largo: lado };
+}
+
+/** Casillas de 5 pies que ocupa un espacio (½ para lo diminuto). */
+export const casillasEspacio = (e: Espacio) => ({ ancho: e.ancho / 5, largo: e.largo / 5 });
+
+const pies = (n: number) => String(n).replace('.', ',');
+/** «20 pies», «20 × 40 pies». */
+export const textoEspacio = (e: Espacio) => (e.ancho === e.largo ? `${pies(e.ancho)} pies` : `${pies(e.ancho)} × ${pies(e.largo)} pies`);
 
 const TAMANO_DE: Record<string, Tamano> = {
   t: 'diminuto', tiny: 'diminuto', diminuto: 'diminuto', diminuta: 'diminuto',

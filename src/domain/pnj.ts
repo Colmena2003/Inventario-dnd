@@ -119,6 +119,7 @@ export function criaturaDePersonaje(estado: Estado, p: Personaje, equipo: Objeto
     imagenUrl: p.imagenUrl,
     tipo: `Humanoide (${p.raza})`,
     tamano: h.tamano,
+    ...(p.espacio ? { espacio: p.espacio } : {}),
     ca: h.ca.total,
     caNota: h.armadura?.nombre.toLocaleLowerCase('es'),
     pv: h.pvMax.total,

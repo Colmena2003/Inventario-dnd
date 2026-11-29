@@ -8,6 +8,13 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-30',
+    titulo: 'Espacio de las criaturas grandes',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Las criaturas y los personajes tienen un campo «Espacio (pies)» para cuando no ocupan lo de su tamaño: gargantuesco es 20 × 20 pies o más, y la Tarasca o el Kraken ocupan 30 (6 × 6 casillas). También vale un rectángulo, como «20 × 60» para un barco, y un personaje con Agrandar puede poner 10. Si una criatura dice en sus rasgos que «occupies a 30-by-30-foot space», se lee solo.' },
+    ],
+  },
+  {
     id: '2026-11-29e',
     titulo: 'Maniobras, Disparo arcano y metamagia, desde la ficha',
     cambios: [

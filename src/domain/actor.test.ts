@@ -159,3 +159,40 @@ describe('instancias en tablas', () => {
     expect(delDm.d.notasDm).toBe('lleva la llave');
   });
 });
+
+describe('espacio de criaturas y personajes (A2.10 bis)', () => {
+  const kraken: Criatura = {
+    id: 'c-kra', nombre: 'Kraken', actitud: 'agresiva', tamano: 'Gargantuesco', ca: 18, pv: 472, pvDados: '27d20+189', velocidad: '20 pies, nadar 60 pies',
+    habilidades: [{ id: 'h1', tipo: 'rasgo', nombre: 'Siege Monster', descripcion: 'The kraken occupies a 30-by-30-foot space and deals double damage to objects.' }],
+    botin: [], creada: 1, actualizada: 1,
+  };
+  const con = (c: Criatura, campos: Partial<Criatura> = {}) => {
+    const plantilla = { ...c, ...campos };
+    const e0 = { ...base, bestiario: [plantilla] };
+    const r = prepararInstancias(e0, plantilla.id, 1, { idBase: 'k', ahora: 1 });
+    if (!r.ok) throw new Error(r.motivo);
+    return anadirInstancias(e0, r.instancias);
+  };
+
+  it('una gargantuesca sin más ocupa 20 × 20; la del rasgo «occupies», más', () => {
+    const sin = con({ ...kraken, habilidades: [] });
+    expect(actorDe(sin, sin.instancias![0].id)!.espacio).toEqual({ ancho: 20, largo: 20 });
+    const e = con(kraken);
+    expect(actorDe(e, e.instancias![0].id)!.espacio).toEqual({ ancho: 30, largo: 30 });
+  });
+
+  it('el espacio apuntado manda sobre el rasgo y el de la instancia sobre la plantilla', () => {
+    const e = con(kraken, { espacio: '40' });
+    const id = e.instancias![0].id;
+    expect(actorDe(e, id)!.espacio).toEqual({ ancho: 40, largo: 40 });
+    const otra = hacer(e, { tipo: 'editar-instancia', instanciaId: id, campos: { espacio: '20 × 60' } });
+    expect(actorDe(otra, id)!.espacio).toEqual({ ancho: 20, largo: 60 });
+    expect(() => hacer(e, { tipo: 'editar-instancia', instanciaId: id, campos: { espacio: 'enorme' } })).toThrow(/pies/);
+  });
+
+  it('un personaje ocupa lo de su tamaño o su espacio propio', () => {
+    expect(actorDe(base, pj1.id)!.espacio.ancho).toBeLessThanOrEqual(5);
+    const e = { ...base, personajes: base.personajes.map((p) => (p.id === pj1.id ? { ...p, espacio: '10' } : p)) };
+    expect(actorDe(e, pj1.id)!.espacio).toEqual({ ancho: 10, largo: 10 });
+  });
+});

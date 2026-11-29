@@ -9,7 +9,8 @@ import { AGOTAMIENTO_MAX, cambiarCondiciones, efectosCondiciones } from './condi
 import { edicionDe } from './ediciones';
 import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
-import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e } from './tipos';
+import { espacioDe, espacioDeTexto, tamanoDe, type Espacio } from './distancias';
+import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e, Tamano } from './tipos';
 
 export type TipoActor = 'personaje' | 'criatura';
 
@@ -31,6 +32,10 @@ export interface Actor {
   salvaciones: Partial<Record<Caracteristica, number>>;
   /** Velocidades en pies. */
   velocidad: Partial<Record<Movimiento5e, number>>;
+  /** Su tamaño, si se sabe. */
+  tamano: Tamano | null;
+  /** Lo que ocupa en el suelo, en pies (el propio, que puede pasar del 20 × 20 del gargantuesco, o el de su tamaño). */
+  espacio: Espacio;
   resistencias: string[];
   inmunidades: string[];
   vulnerabilidades: string[];
@@ -89,6 +94,23 @@ export function velocidadesDeTexto(texto?: string): Partial<Record<Movimiento5e,
   return r;
 }
 
+/**
+ * El espacio de una criatura del bestiario: el apuntado en su campo o, si no, el que diga uno de sus rasgos
+ * («occupies a 30-by-30-foot space»). null si ninguno lo dice (entonces manda su tamaño).
+ */
+export function espacioCriatura(c?: Pick<Criatura, 'espacio' | 'habilidades'>): Espacio | null {
+  const propio = espacioDeTexto(c?.espacio);
+  if (propio) return propio;
+  for (const h of c?.habilidades ?? []) {
+    const t = `${h.detalle ?? ''} ${h.descripcion ?? ''}`;
+    if (/\b(?:occupies|ocupa)\b/i.test(t)) {
+      const e = espacioDeTexto(t);
+      if (e) return e;
+    }
+  }
+  return null;
+}
+
 /** El actor de un personaje o de una instancia, o undefined si ese id no es ninguno. */
 export function actorDe(e: Estado, id: string): Actor | undefined {
   const p = e.personajes.find((x) => x.id === id);
@@ -101,6 +123,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
       pvActual: p.pvActual, pvMax: h.pvMax.total, pvTemporales: p.pvTemporales ?? 0, ca: h.ca.total,
       condiciones: p.condiciones, detalleCondiciones: p.detalleCondiciones ?? {}, agotamiento: p.agotamiento ?? 0, efectos: p.efectos ?? [], ...(p.turnoHecho ? { turnoHecho: p.turnoHecho } : {}),
       salvaciones: Object.fromEntries(CARS.map((k) => [k, h.salvaciones[k].total])), velocidad,
+      tamano: h.tamano, espacio: espacioDe(h.tamano, espacioDeTexto(p.espacio)),
       resistencias: h.resistencias.map((x) => x.texto), inmunidades: h.inmunidades.map((x) => x.texto), vulnerabilidades: h.vulnerabilidades.map((x) => x.texto),
       caido: p.pvActual <= 0,
     };
@@ -114,6 +137,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: i.ca ?? c?.ca,
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
     salvaciones: salvacionesCriatura(c), velocidad: velocidadesDeTexto(c?.velocidad),
+    tamano: tamanoDe(c?.tamano), espacio: espacioDe(tamanoDe(c?.tamano), espacioDeTexto(i.espacio) ?? espacioCriatura(c)),
     // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
     // con la edición de la campaña
     resistencias: [...lista(c?.resistencias), ...(cond.resistenciaTodo.length ? [TODO_EL_DANO] : [])],

@@ -11,6 +11,7 @@ import {
   PARTES_CRIATURA, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio, type Libro, type ParteCriatura,
 } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
+import { espacioDe, tamanoDe, textoEspacio } from '../domain/distancias';
 import { criaturaPara } from '../domain/acceso';
 import { puedeVerOculto } from '../domain/contenedores';
 import { cumpleEdicion, edicionDe, type FiltroEdicion } from '../domain/ediciones';
@@ -40,7 +41,7 @@ type Orden = 'recientes' | 'nombre' | 'desafio' | 'encuentros';
 const claseActitud = (a: Actitud) => a.replace(' ', '-');
 const ICONO_ACTITUD: Record<Actitud, string> = { agresiva: UI.garra, 'no agresiva': JUEGO.mano, desconocida: JUEGO.desconocida };
 const textoActitud = (a: Actitud) => ACTITUDES.find((x) => x.id === a)!.texto;
-const subtitulo = (c: Datos) => [c.tamano, c.tipo, c.alineamiento].filter(Boolean).join(' · ') || 'Tipo y tamaño sin descubrir';
+const subtitulo = (c: Datos) => [c.espacio?.trim() ? `${c.tamano ?? 'Espacio'} (${c.espacio.trim()}${/\d$/.test(c.espacio.trim()) ? ' pies' : ''})` : c.tamano, c.tipo, c.alineamiento].filter(Boolean).join(' · ') || 'Tipo y tamaño sin descubrir';
 
 /** Lo que dice cada libro arriba y cuando está vacío. */
 const TEXTO_LIBRO: Record<Libro, { titulo: string; lema: string; vacio: string; nueva: string }> = {
@@ -457,6 +458,9 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
               {texto('nombre', 'Nombre', 4, 'Huargo, Bicho del pantano…')}
               {texto('tipo', 'Tipo', 2, 'Bestia, No muerto…')}
               {texto('tamano', 'Tamaño', 2, 'Mediano, Grande…')}
+              <Campo label="Espacio (pies)" ancho={2} ayuda="Solo si no es el de su tamaño: la Tarasca ocupa 30 (6×6 casillas); un barco, 20 × 60">
+                <input value={c.espacio ?? ''} placeholder={`${textoEspacio(espacioDe(tamanoDe(c.tamano)))} (por su tamaño)`} onChange={(e) => cambiar({ espacio: e.target.value })} />
+              </Campo>
               <CampoEdicion valor={c.edicion} onCambio={(v) => cambiar({ edicion: v })} />
               <div className="campo" style={{ gridColumn: 'span 8' }}>
                 <span className="k">Actitud</span>
