@@ -1,6 +1,7 @@
 // Bestiario: las criaturas con las que se ha cruzado la party. Solo el nombre es obligatorio; lo que no
 // se sabe queda vacío y la interfaz lo enseña como «sin descubrir».
 
+import { espacioDeTexto } from './distancias';
 import { limpiarHabilidad, validarHabilidad } from './habilidades';
 import { nuevoId } from './reglas';
 import type { BotinCriatura, Caracteristica, Criatura, Estado, FichaObjeto, HabilidadCriatura, HabilidadPj, TipoHabilidad } from './tipos';
@@ -71,6 +72,7 @@ export function validarCriatura(c: Omit<Criatura, 'id' | 'creada' | 'actualizada
   if (!c.nombre.trim()) return 'Ponle un nombre a la criatura (aunque sea «Bicho del pantano»)';
   const enteros: [number | undefined, string][] = [[c.ca, 'La CA tiene'], [c.pv, 'Los PV tienen'], [c.px, 'Los PX tienen'], [c.encuentros, 'Los encuentros tienen'], [c.derrotadas, 'Las veces abatida tienen']];
   for (const [v, t] of enteros) if (v !== undefined && (!Number.isInteger(v) || v < 0)) return `${t} que ser un número entero sin signo`;
+  if (c.espacio?.trim() && !espacioDeTexto(c.espacio)) return 'El espacio va en pies: «30» (6×6 casillas) o «20 × 40»';
   for (const k of CARS) {
     const v = c.caracteristicas?.[k];
     if (v !== undefined && (!Number.isInteger(v) || v < 1 || v > 30)) return `${k.toUpperCase()} va de 1 a 30`;
@@ -93,7 +95,7 @@ function limpiar<T extends Omit<Criatura, 'id' | 'creada' | 'actualizada'>>(c: T
     habilidades: c.habilidades.map(limpiarHabCriatura),
     botin: c.botin.filter((b) => b.fichaId || b.nombre?.trim()).map((b): BotinCriatura => ({ ...b, nombre: texto(b.nombre), cantidad: texto(b.cantidad), nota: texto(b.nota) })),
   };
-  for (const k of ['tipo', 'tamano', 'alineamiento', 'desafio', 'caNota', 'pvDados', 'velocidad', 'salvaciones', 'pericias', 'resistencias', 'inmunidades', 'vulnerabilidades', 'sentidos', 'idiomas', 'lugar', 'notas'] as const) {
+  for (const k of ['tipo', 'tamano', 'espacio', 'alineamiento', 'desafio', 'caNota', 'pvDados', 'velocidad', 'salvaciones', 'pericias', 'resistencias', 'inmunidades', 'vulnerabilidades', 'sentidos', 'idiomas', 'lugar', 'notas'] as const) {
     (r as Record<string, unknown>)[k] = texto(c[k]);
   }
   return r;
