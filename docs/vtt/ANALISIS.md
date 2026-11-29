@@ -607,6 +607,13 @@ Falta: «Resistencia a un daño a elegir» (8, pide un menú en el creador), 98 
 sueltas (infusiones, runas, disciplinas elementales, dotes).
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
+A5.8 hecho (2026-11-30): `diseno/Combate.dc.html`, hoja de diseño del combate con el formato de las demás: barra de
+mano a lo BG3 (A5.9, nueva, idea de la dueña), fichas sobre el mapa (aro de latón y color del jugador, turno,
+selección, objetivo, oculta, caída, grande, altura en pies, medallones de condición), cintas de cuero de PV (llena,
+ensangrentado, al límite, temporales en acero, 0 PV con tiradas de muerte, y lo que ve un jugador de un enemigo), barra
+de iniciativa, economía de acción, tarjetas del registro (ataque, área con salvaciones, reacción), las 18 condiciones,
+la vista de tableta con la barra en un cajón, y letra y color. Usa los iconos de la app (`src/assets`, `iconosJuego.ts`
+y los de conjuros propios). Se ve con `npm run dev` en `/diseno/Combate.dc.html`. Pendiente del visto bueno de la dueña.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
@@ -684,7 +691,8 @@ lo reutiliza el tablero.
 | A5.5 | ✅ **Deshacer/rehacer** de las acciones propias (base para el tablero). | [OBR `history`] | M |
 | A5.6 | ✅ **Pruebas con dos clientes** en local sin nube (memoria «pruebas sin nube»): un E2E que abra DM y jugador y compruebe sincronía, permisos y que lo secreto no llega. | Auditoría | M |
 | A5.7 | **Ajustes de automatización por campaña**: para cada automatismo, «automático / pedir confirmación / apagado». | [BG3] [FVTT midi-qol] | S |
-| A5.8 | Lenguaje visual del combate dentro de la estética: marcos de ficha de latón, barras de PV como cintas de cuero, iconos de condición ya hechos, números en Alegreya. Hacer la hoja de diseño (`diseno/`) antes de programar. | Memoria «estética de fantasía» | M |
+| A5.8 | ✅ Lenguaje visual del combate dentro de la estética: marcos de ficha de latón, barras de PV como cintas de cuero, iconos de condición ya hechos, números en Alegreya. Hacer la hoja de diseño (`diseno/`) antes de programar. | Memoria «estética de fantasía» | M |
+| A5.9 | **Barra de mano** abajo de la Mesa, con la distribución de la de Baldur's Gate 3 (retrato y PV, armas, rejilla de acciones y conjuros, recursos, pestañas, fin de turno) y nuestros iconos (conjuros propios, siluetas del cofre, condiciones, iconos de acción). Cada casilla sale de la ficha. Idea de la dueña (2026-11-30); diseño en `diseno/Combate.dc.html` §0. | [BG3] | M |
 
 ### A.6 Decisiones a tomar antes de programar el tablero
 
