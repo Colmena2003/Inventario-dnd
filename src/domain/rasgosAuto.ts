@@ -6,6 +6,9 @@
 // sobre el estado que haya al guardar. Lo que cae sobre enemigos (Castigo divino, Ataque furtivo) deja los dados y la
 // CD en la tarjeta y lo aplica la mesa.
 
+import { ABREV_CAR } from './catalogo';
+import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
+import { dadoSuperioridad, dadosSuperioridad, esManiobra, esSuperioridad, leerManiobra } from './maniobras';
 import { condicionDe } from './condiciones';
 import { espaciosMax, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
@@ -19,7 +22,7 @@ import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './r
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 
-export type IdReceta = 'imposicion' | 'segundo-aliento' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria';
+export type IdReceta = 'imposicion' | 'segundo-aliento' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -35,7 +38,8 @@ export interface OpcionRasgo {
   libre?: boolean;
   objetivos?: AlcanceRasgo;
   dados?: string;
-  tipoDados?: 'curacion' | 'dano';
+  /** `otra`: un dado que no cura ni daña (se suma al ataque, a la CA, a una prueba: maniobras). */
+  tipoDados?: 'curacion' | 'dano' | 'otra';
   etiqueta?: string;
   salvacion?: { car: Caracteristica; cd?: number; exito?: string };
   pendiente?: string;
@@ -192,6 +196,53 @@ function recetaKi(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
   };
 }
 
+/**
+ * [5e, las dos ediciones] Superioridad en combate del Maestro de batalla: los dados de superioridad como reserva y cada
+ * maniobra que tiene como opción, leída de su texto (maniobras.ts). CD de las maniobras: 8 + competencia + FUE o DES.
+ */
+function recetaSuperioridad(e: Estado, p: Personaje): RecetaRasgo {
+  const n = nivelDe(p, GUERRERO);
+  const dado = dadoSuperioridad(n);
+  const hj = hoja(e, p);
+  const cd = Math.max(cdCar(hj, 'fue'), cdCar(hj, 'des'));
+  const opciones: OpcionRasgo[] = (p.habilidades ?? []).filter(esManiobra).map((m) => {
+    const l = leerManiobra(m.descripcion ?? '');
+    const salv = l.salvacion ? { salvacion: { car: l.salvacion, cd, exito: 'no le afecta' }, ...(l.alFallar ? { pendiente: `si falla: ${l.alFallar}` } : {}) } : {};
+    return {
+      id: m.id, texto: m.nombre, objetivos: l.objetivos, dados: dado, tipoDados: l.dado,
+      lema: `${l.dado === 'dano' ? `Suma ${dado} al daño` : `Tira ${dado} y súmalo donde dice la maniobra`}${l.salvacion ? `; salvación de ${ABREV_CAR[l.salvacion]} CD ${cd}` : ''}`,
+      ...salv,
+    };
+  });
+  opciones.push({ id: 'otra', texto: 'Otra maniobra', lema: `Gasta un dado de superioridad (${dado})`, objetivos: 'yo', dados: dado, tipoDados: 'otra' });
+  return {
+    id: 'superioridad', objetivos: 'enemigo', unidad: 'dados', opciones,
+    lema: `Dados de superioridad de ${dado.slice(1)}; CD de las maniobras ${cd}`,
+    usos: n >= 3 ? { max: dadosSuperioridad(n), recarga: 'Descanso corto' } : null,
+  };
+}
+
+/** Disparo arcano del Arquero arcano (disparosArcanos.ts): sus usos por edición y cada opción que tiene, con su daño y su salvación. */
+function recetaDisparo(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
+  const n = nivelDe(p, GUERRERO);
+  const hj = hoja(e, p);
+  const cd = cdCar(hj, 'int');
+  const opciones: OpcionRasgo[] = (p.habilidades ?? []).filter(esOpcionDisparo).map((o) => {
+    const l = leerDisparo(o.descripcion ?? '', ed, n);
+    return {
+      id: o.id, texto: o.nombre, objetivos: 'enemigo' as const,
+      ...(l.dados ? { dados: l.dados, tipoDados: 'dano' as const, ...(l.tipoDano ? { etiqueta: l.tipoDano } : {}) } : {}),
+      ...(l.salvacion ? { salvacion: { car: l.salvacion, cd, exito: l.mitad ? 'mitad de daño' : 'no le afecta' }, ...(l.alFallar ? { pendiente: `si falla: ${l.alFallar}` } : {}) } : {}),
+      lema: [l.dados ? `${l.dados}${l.tipoDano ? ` ${l.tipoDano}` : ''} de más` : '', l.salvacion ? `salvación de ${ABREV_CAR[l.salvacion]} CD ${cd}` : ''].filter(Boolean).join('; ') || 'Lo que dice la opción',
+    };
+  });
+  return {
+    id: 'disparo-arcano', objetivos: 'enemigo', unidad: 'usos', opciones,
+    lema: `Una vez por turno, al acertar con un arco${ed === '2024' ? ` (dado de disparo ${dadoDisparo2024(n)})` : ''}; CD ${cd}`,
+    usos: n >= 3 ? { max: usosDisparo(ed, hj.mod.int), recarga: 'Descanso corto' } : null,
+  };
+}
+
 /** [5e] Coste en puntos de crear un espacio de nivel 1 a 5; es igual en las dos ediciones. */
 const COSTE_ESPACIO = [2, 3, 5, 6, 7];
 
@@ -200,6 +251,12 @@ function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
   const n = nivelDe(p, HECHICERO);
   const niveles = espaciosMax(p, ed);
   const opciones: OpcionRasgo[] = [
+    // Cada metamagia que conoce, con lo que cuesta (disparosArcanos.ts, costeMetamagia); lo que hace al conjuro, la mesa
+    ...(p.habilidades ?? []).filter(esMetamagia).map((m): OpcionRasgo => {
+      const coste = costeMetamagia(m.descripcion ?? '');
+      return coste ? { id: m.id, texto: m.nombre, lema: `Gasta ${coste} ${coste === 1 ? 'punto' : 'puntos'}`, objetivos: 'yo', coste }
+        : { id: m.id, texto: m.nombre, lema: 'Gasta tantos puntos como el nivel del conjuro (1 un truco)', objetivos: 'yo', libre: true };
+    }),
     { id: 'metamagia', texto: 'Metamagia u otro gasto', lema: 'Gasta los puntos que elijas', objetivos: 'yo', libre: true },
     ...COSTE_ESPACIO.flatMap((coste, i) => ((niveles[i] ?? 0) > 0 ? [{
       id: `crear-${i + 1}`, texto: `Crear espacio ${i + 1}`, lema: `Acción adicional: ${coste} puntos devuelven un espacio de nivel ${i + 1} gastado`,
@@ -286,6 +343,8 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   // «Concentración» o «Foco» a secas pueden ser otra cosa: solo se reconocen como «Puntos de…»
   if (/^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?)$/.test(nombre)) return recetaKi(e, p, ed);
   if (/^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/.test(nombre)) return recetaHechiceria(p, ed);
+  if (esSuperioridad(h.nombre)) return recetaSuperioridad(e, p);
+  if (esDisparoArcanoRasgo(h.nombre)) return recetaDisparo(e, p, ed);
   const tiradas = tiradasDe(h);
   if (mecanicaDe(h) === 'tirada' && tiradas.length === 1 && tiradas[0].tipo === 'curacion' && parsearFormula(tiradas[0].formula, CASEROS)) {
     return { id: 'curacion', objetivos: 'aliado', dados: tiradas[0].formula, lema: `Cura ${tiradas[0].formula} a quien elijas`, usos: null };
@@ -451,7 +510,9 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       ...(espacio ? { espacio } : {}), ...(recuperaEspacio ? { recuperaEspacio } : {}),
       ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ' (crítico: dados dobles)' : ''}` } : {}),
       tarjeta: {
-        rasgo: true, habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
+        // Si la opción es un rasgo suyo (una maniobra, un disparo arcano, una metamagia), la tarjeta dice cuál
+        rasgo: true, habilidadId: h.id, nombre: op && p.habilidades?.some((x) => x.id === op.id) ? `${op.texto} (${h.nombre})` : h.nombre,
+        ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
         tipo: efecto ? 'mejora' : cura ? 'curacion' : formula ? 'dano' : 'utilidad', nivel: 0, nivelEspacio: espacio?.nivel ?? 0,
         ...(espacio?.pacto ? { pacto: true } : {}),
         ...(h.coste ? { coste: h.coste } : {}), ...(gastos.length ? { gasto: gastos.join(' · ') } : {}),

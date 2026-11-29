@@ -57,6 +57,15 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-11-29 (b) · Huecos de combate (A2.12): opciones de clase con receta en `rasgosAuto.ts`. Maniobras
+(`domain/maniobras.ts`: `leerManiobra` del texto, receta `superioridad` con dados por nivel y CD 8 + comp + FUE/DES),
+Disparo arcano (`domain/disparosArcanos.ts`: `leerDisparo` por edición y nivel, receta `disparo-arcano`, CD de INT) y
+metamagia (`costeMetamagia`, opciones con coste en la receta `hechiceria`). Las opciones salen de los rasgos que tiene
+el personaje (`esManiobra`, `esOpcionDisparo`, `esMetamagia`). El compendio las marca `parcial` con
+`automatizacionOpcionReceta` (importador `scripts/5etools/opciones.ts` y `scripts/5etools/opcionesConReceta.ts` para lo ya
+importado). Auditoría: 523 → 444 (79 resueltos); de combate, 222 → 158. Quedan: «Resistencia a un daño a elegir» (8,
+pide menú en el creador), 98 rasgos de clase con elección, infusiones, runas, disciplinas y dotes sueltas.
+
 2026-11-29 · Alcances guardados (A2.7 de docs/vtt/ANALISIS.md). `EntradaConjuro.alcancePies` y `DatosConjuro.alcancePies`
 (`Alcance` de `domain/alcances.ts`): el importador (`scripts/5etools/conjuros.ts`) lo calcula con `leerAlcance` y
 `scripts/5etools/alcancesConjuros.ts` lo ha puesto en los 965 de `hechizos.json` (266 con área; trinquete en

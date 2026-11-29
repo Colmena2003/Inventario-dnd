@@ -59,7 +59,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#ambush_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -78,7 +78,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#ambush_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -310,7 +310,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#bait%20and%20switch_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -329,7 +329,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#bait%20and%20switch_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -348,7 +348,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#banishing%20arrow_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -367,7 +367,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#banishing%20shot_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -416,7 +416,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#beguiling%20arrow_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -463,7 +463,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#beguiling%20shot_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -668,7 +668,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#brace_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -725,7 +725,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#bursting%20arrow_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -744,7 +744,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#bursting%20shot_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -763,7 +763,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#careful%20spell_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -782,7 +782,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#careful%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -910,7 +910,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#commander's%20strike_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -929,7 +929,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#commander's%20strike_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -948,7 +948,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#commanding%20presence_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -967,7 +967,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#commanding%20presence_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -1098,7 +1098,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#disarming%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -1117,7 +1117,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#disarming%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -1136,7 +1136,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#distant%20spell_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -1155,7 +1155,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#distant%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -1174,7 +1174,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#distracting%20strike_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -1193,7 +1193,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#distracting%20strike_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -1513,7 +1513,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#empowered%20spell_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -1532,7 +1532,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#empowered%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -1551,7 +1551,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#enfeebling%20arrow_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -1570,7 +1570,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#enfeebling%20shot_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -1687,7 +1687,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#evasive%20footwork_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -1706,7 +1706,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#evasive%20footwork_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -1725,7 +1725,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#extended%20spell_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -1744,7 +1744,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#extended%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -1837,7 +1837,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#feinting%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -1856,7 +1856,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#feinting%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2242,7 +2242,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#goading%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2261,7 +2261,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#goading%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2318,7 +2318,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#grappling%20strike_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2357,7 +2357,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#grasping%20arrow_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -2376,7 +2376,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#grasping%20shot_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -2421,7 +2421,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#heightened%20spell_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -2440,7 +2440,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#heightened%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -2696,7 +2696,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#lunging%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2715,7 +2715,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#lunging%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2754,7 +2754,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#maneuvering%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2773,7 +2773,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#maneuvering%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2915,7 +2915,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#menacing%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -2934,7 +2934,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#menacing%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3469,7 +3469,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#parry_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3488,7 +3488,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#parry_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3507,7 +3507,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#piercing%20arrow_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -3526,7 +3526,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#piercing%20shot_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -3545,7 +3545,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#precision%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3564,7 +3564,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#precision%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3629,7 +3629,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#pushing%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3648,7 +3648,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#pushing%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3667,7 +3667,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#quick%20toss_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3686,7 +3686,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#quickened%20spell_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -3705,7 +3705,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#quickened%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -3744,7 +3744,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#rally_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -3763,7 +3763,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#rally_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4010,7 +4010,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#riposte_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4029,7 +4029,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#riposte_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4155,7 +4155,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#seeking%20arrow_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -4174,7 +4174,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#seeking%20shot_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -4193,7 +4193,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#seeking%20spell_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -4212,7 +4212,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#seeking%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -4231,7 +4231,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#shadow%20arrow_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -4250,7 +4250,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#shadow%20shot_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disparo arcano",
   "tipos": [
    "AS"
@@ -4416,7 +4416,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#subtle%20spell_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -4435,7 +4435,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#subtle%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -4480,7 +4480,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#sweeping%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4499,7 +4499,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#sweeping%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4555,7 +4555,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#tactical%20assessment_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4574,7 +4574,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#tactical%20assessment_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4720,7 +4720,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#transmuted%20spell_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -4739,7 +4739,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#transmuted%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -4790,7 +4790,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#trip%20attack_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4809,7 +4809,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#trip%20attack_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Maniobra",
   "tipos": [
    "MV:B"
@@ -4828,7 +4828,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#twinned%20spell_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"
@@ -4847,7 +4847,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#twinned%20spell_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Metamagia",
   "tipos": [
    "MM"

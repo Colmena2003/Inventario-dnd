@@ -4,7 +4,7 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (222)
+## Primero: lo que afecta al combate (158)
 
 ### Notas «a elegir» que el creador no pide (8)
 
@@ -111,33 +111,11 @@
 - [ ] **Transmuter's Stone 3 (subclase:wizard-transmuter-2024-au)** [2024] — A creature with the stone in its possession gains proficiency in Constitution saving throws and one of the following benefits, which you choose when you create the stone. You can change the stone's benefit when you cast a Transmutation
 - [ ] **Deflecting Shroud 14 (subclase:wizard-war-xge)** [2014] — Up to three creatures of your choice that you can see within 60 feet of you each take force damage equal to half your wizard level.
 
-### Razas, dotes y opciones que la app no aplica (110)
+### Razas, dotes y opciones que la app no aplica (46)
 
-- [ ] **Bait and Switch (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Careful Spell (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Commander's Strike (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Disarming Attack (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Distracting Strike (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Empowered Spell (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Evasive Footwork (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Feinting Attack (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Gift of the Protectors (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Goading Attack (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Heightened Spell (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Investment of the Chain Master (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Lunging Attack (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Maneuvering Attack (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Menacing Attack (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Pact of the Blade (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Parry (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Precision Attack (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Pushing Attack (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Rally (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Riposte (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Seeking Spell (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Sweeping Attack (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Transmuted Spell (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Trip Attack (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Bountiful Luck (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Gift of the Chromatic Dragon (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Lords' Alliance Agent (dote)** [2024] — La app no aplica nada de esto
@@ -152,47 +130,27 @@
 - [ ] **Zhentarim Ruffian (dote)** [2024] — La app no aplica nada de esto
 - [ ] **Arcane Propulsion Armor (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Armor of Magical Strength (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Banishing Arrow (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Banishing Shot (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Beguiling Arrow (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Beguiling Shot (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Brace (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Bursting Arrow (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Bursting Shot (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Cloak of Flies (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Cloud Rune (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Enfeebling Arrow (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Enfeebling Shot (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Enhanced Arcane Focus (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Enhanced Defense (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Enhanced Weapon (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Extended Spell (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Fangs of the Fire Snake (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Fire Rune (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Frost Rune (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Gift of the Ever-Living Ones (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Grappling Strike (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Grasping Arrow (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Grasping Shot (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Hill Rune (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Homunculus Servant (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Improved Pact Weapon (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Maddening Hex (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Mind Sharpener (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Piercing Arrow (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Piercing Shot (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Protection of the Talisman (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Quick Toss (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Radiant Weapon (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Rebuke of the Talisman (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Repeating Shot (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Repulsion Shield (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Resistant Armor (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Returning Weapon (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Seeking Arrow (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Seeking Shot (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Shadow Arrow (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Shadow Shot (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Storm Rune (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Tomb of Levistus (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Unbroken Air (opcion)** [2014] — La app no aplica nada de esto
@@ -208,7 +166,7 @@
 - [ ] **When you would normally roll one or more dice to restore hit points with a spell to a creature at N hit points, you instead use the highest number possible for each die. In addition, you learn the spare the dying cantrip, which doesn't count against the number of cleric c** (1): Circle of Mortality 1 (subclase:cleric-grave-xge)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (301)
+## Después: lo demás (286)
 
 ### Notas «a elegir» que el creador no pide (90)
 
@@ -392,16 +350,9 @@
 - [ ] **Master Transmuter 14 (subclase:wizard-transmuter-2024-au)** [2024] — While you carry your Transmuter's Stone, you can take a Magic action to consume the reserve of transmutation magic stored inside and choose one of the following benefits. After you use the stone in this way, it crumbles to dust. You can prevent the stone from crumbling by
 - [ ] **Transmutation Savant 3 (subclase:wizard-transmuter-2024-au)** [2024] — Choose two Wizard spells from the Transmutation school, each of which must be no higher than level 2, and add them to your spellbook for fre
 
-### Razas, dotes y opciones que la app no aplica (37)
+### Razas, dotes y opciones que la app no aplica (22)
 
-- [ ] **Ambush (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Commanding Presence (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Distant Spell (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Gaze of Two Minds (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Quickened Spell (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Subtle Spell (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Tactical Assessment (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Twinned Spell (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Eldritch Adept (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Fighting Initiate (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Metamagic Adept (dote)** [2014] — La app no aplica nada de esto
@@ -411,7 +362,6 @@
 - [ ] **Bond of the Talisman (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Boots of the Winding Path (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Elemental Attunement (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Extended Spell (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Ghostly Gaze (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Grasp of Hadar (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Helm of Awareness (opcion)** [2014] — La app no aplica nada de esto

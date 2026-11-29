@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-29e',
+    titulo: 'Maniobras, Disparo arcano y metamagia, desde la ficha',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Maestro de batalla: «Superioridad en combate» cuenta tus dados de superioridad (4, 5 a nivel 7 y 6 a nivel 15; d8, d10 a nivel 10 y d12 a nivel 18) y te deja elegir la maniobra que conoces. Gasta un dado, lo tira y, si la maniobra pide salvación, la tarjeta pone su CD (8 + competencia + Fuerza o Destreza).' },
+      { tipo: 'nuevo', texto: 'Arquero arcano: «Disparo arcano» cuenta sus usos y tira el daño de la opción que elijas, con la salvación y su CD de Inteligencia, según tu edición (en 2024, con el dado de disparo arcano).' },
+      { tipo: 'nuevo', texto: 'Hechicero: en los puntos de hechicería salen las metamagias que conoces, cada una con lo que cuesta.' },
+    ],
+  },
+  {
     id: '2026-11-29d',
     titulo: 'Contrahechizo',
     cambios: [

@@ -3,6 +3,7 @@
 // automatiza como una dote (scripts/5etools/dotes.ts): prerrequisito, conjuros y sentidos de los datos, y encima la
 // ficha curada (curadoOpciones.ts).
 
+import { automatizacionOpcionReceta } from '../../src/domain/maniobras';
 import type { EntradaOpcion } from '../../src/domain/compendio';
 import type { Automatizacion } from '../../src/domain/compendioEfectos';
 import type { Con } from './cargar';
@@ -43,6 +44,9 @@ export function opcionDe5e(x: Con, ctx: ContextoOpcion): EntradaOpcion {
   const hay = modificadores.length > 0 || !!c?.usosMax || !!e.conjuros;
   let automatizacion: Automatizacion = !hay ? 'texto' : textoSinCubrir(entradas).length ? 'parcial' : 'completa';
   if (c) automatizacion = c.parcial ? 'parcial' : 'completa';
+  // Las maniobras y los Disparos arcanos los aplica su receta (rasgosAuto.ts): dado, daño y salvación; lo demás
+  // (empujar, derribar, desterrar) lo hace la mesa
+  automatizacion = automatizacionOpcionReceta(TIPO_OPCION[tipos[0]].texto, x.name, aTexto(entradas as never), automatizacion);
   const prerrequisito = prerrequisitoDe(x.prerequisite as Record<string, unknown>[]);
   const otraFuente = x.source === 'XPHB' || x.source === 'PHB' ? '' : `-${x.source.toLowerCase()}`;
   return {

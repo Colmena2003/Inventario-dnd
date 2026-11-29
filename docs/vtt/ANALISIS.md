@@ -600,8 +600,11 @@ A2.12 en parte (2026-11-29): la auditoría marca lo que afecta al combate (`esDe
 `auditoriaCompendio.ts`: salvaciones, daño, ataques, reacciones, CA, PV, resistencias, armas; las entradas «solo texto»
 se juzgan por su descripción) y `docs/creador/PENDIENTE-AUTOMATIZAR.md` lo pone primero: **222 de 523** huecos (8 notas
 a elegir, 98 rasgos de clase que piden elegir, 110 razas/dotes/opciones que la app no aplica, 6 mecánicas de subclase);
-después, lo demás (301: idiomas, tamaño, herramientas…). Falta: cerrarlos, por bloques y con la skill
-`automatizar-reglas` (no entra en este bloque: es trabajo del creador, no de la mesa).
+después, lo demás (301: idiomas, tamaño, herramientas…). Cerrados después (2026-11-29, rama `funcion/a-huecos-combate`,
+con la skill `automatizar-reglas`): las 43 maniobras (receta «Superioridad en combate»), las 16 opciones de Disparo arcano
+y las 20 metamagias (su coste en puntos de hechicería), en las dos ediciones; auditoría 523 → 444 y de combate 222 → 158.
+Falta: «Resistencia a un daño a elegir» (8, pide un menú en el creador), 98 rasgos de clase que piden elegir, y entradas
+sueltas (infusiones, runas, disciplinas elementales, dotes).
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
 
