@@ -1,6 +1,7 @@
 // Alta, edición y baja de personajes desde el editor de la interfaz.
 
 import { hoja } from './hoja';
+import { validarEspacio } from './distancias';
 import { nuevoId } from './reglas';
 import type { Estado, Personaje } from './tipos';
 
@@ -24,7 +25,7 @@ export function validarPersonaje(e: Estado, p: Personaje): string | null {
   if (p.clases.reduce((s, c) => s + c.nivel, 0) > 20) return 'El nivel total no puede pasar de 20';
   for (const k of ['fue', 'des', 'con', 'int', 'sab', 'car'] as const) if (!(p[k] >= 1 && p[k] <= 30)) return 'Las características van de 1 a 30';
   if (!(p.pvMax >= 1)) return 'Los PV máximos tienen que ser 1 o más';
-  return null;
+  return validarEspacio(p.espacio);
 }
 
 /** Quita espacios y listas vacías para no guardar restos del formulario. */

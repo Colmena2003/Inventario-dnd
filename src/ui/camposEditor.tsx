@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { CARACTERISTICAS, CONDICIONES, DEF_OBJETIVO, HABILIDADES, OBJETIVOS, TIPOS_DANO } from '../domain/catalogo';
 import { describirMod } from '../domain/describir';
-import type { Duracion, Modificador, ObjetivoMod } from '../domain/tipos';
+import type { Duracion, Espacio, Modificador, ObjetivoMod } from '../domain/tipos';
 import { HORA, MINUTO, RONDA } from '../domain/uso';
 import { UI } from './iconos';
 import { Icono } from './piezas';
@@ -35,6 +35,28 @@ export function Seccion({ titulo, children, nota }: { titulo: string; children: 
       {nota && <p className="ed-nota">{nota}</p>}
       <div className="ed-rejilla">{children}</div>
     </fieldset>
+  );
+}
+
+const cifra = (n: number) => String(n).replace('.', ',');
+
+/**
+ * Espacio propio en pies, ancho × largo (A2.10 bis). Vacío, el automático (`auto`, que se ve de fondo); al escribir un
+ * lado, el otro sale del automático. Las cuentas (múltiplos de 5, 2,5 lo diminuto) las comprueba el dominio al guardar.
+ */
+export function CampoEspacio({ valor, auto, onCambio, ancho = 2 }: { valor?: Espacio; auto: Espacio; onCambio: (e: Espacio | undefined) => void; ancho?: number }) {
+  const fijar = (lado: keyof Espacio, n: number | undefined) => {
+    const otro: keyof Espacio = lado === 'ancho' ? 'largo' : 'ancho';
+    if (n === undefined && (!valor || valor[otro] === auto[otro])) { onCambio(undefined); return; }
+    onCambio({ ...(valor ?? auto), [lado]: n ?? auto[lado] });
+  };
+  return (
+    <Campo label="Espacio (pies)" ancho={ancho} ayuda={valor ? 'Vacío los dos: el de su tamaño' : `Automático: ${cifra(auto.ancho)} × ${cifra(auto.largo)}`}>
+      <span className="par-num" aria-label="Ancho por largo">
+        <Numero valor={valor?.ancho} min={2.5} max={300} paso={2.5} vacio={cifra(auto.ancho)} onCambio={(n) => fijar('ancho', n)} />
+        <Numero valor={valor?.largo} min={2.5} max={300} paso={2.5} vacio={cifra(auto.largo)} onCambio={(n) => fijar('largo', n)} />
+      </span>
+    </Campo>
   );
 }
 

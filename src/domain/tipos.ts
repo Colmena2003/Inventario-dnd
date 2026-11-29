@@ -40,6 +40,12 @@ export type Movimiento5e = 'caminar' | 'volar' | 'nadar' | 'trepar' | 'excavar';
 
 export type Tamano = 'diminuto' | 'pequeño' | 'mediano' | 'grande' | 'enorme' | 'gargantuesco';
 
+/**
+ * Espacio que ocupa en el tablero, en pies (distancias.ts): ancho y largo en múltiplos de 5 (2,5 lo diminuto). Solo se
+ * guarda cuando no es el de su tamaño: el kraken de 30 × 30, el barco de 10 × 20.
+ */
+export interface Espacio { ancho: number; largo: number }
+
 export interface Party {
   id: string;
   /** Nombre de la campaña: lo que sale en la pantalla de inicio. */
@@ -444,6 +450,8 @@ export interface Personaje {
   /** Velocidad a pie en pies. */
   velocidad?: number;
   tamano?: Tamano;
+  /** Espacio propio en pies; si falta, el de su tamaño. */
+  espacio?: Espacio;
   /** Característica de lanzamiento de conjuros; null si no lanza. */
   caracteristicaConjuros?: Caracteristica | null;
   /** Defensa sin armadura del bárbaro (con) o del monje (sab): 10 + DES + esa característica. */
@@ -731,6 +739,8 @@ export interface Criatura {
   imagenUrl?: string;
   tipo?: string;
   tamano?: string;
+  /** Espacio propio en pies; si falta, el que digan sus rasgos («occupies a 30-by-30-foot space») o su tamaño. */
+  espacio?: Espacio;
   alineamiento?: string;
   /** Valor de desafío: «1/2», «3». */
   desafio?: string;

@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    // Sufijo «r» (reglas): la otra línea de trabajo de este día usa las letras desde la «b»; así no chocan al juntarlas
+    id: '2026-11-30r',
+    titulo: 'Criaturas más grandes que un gargantuesco',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Cada criatura, enemigo y personaje puede tener su propio espacio en pies, cuadrado o alargado: el kraken de 30 × 30, una galera de 20 × 40 o un jinete en su montura de 10 × 10. Se escribe en «Espacio (pies)», junto al tamaño; vacío, es el de su tamaño (de 2,5 el diminuto a 20 el gargantuesco).' },
+      { tipo: 'nuevo', texto: 'Si en sus rasgos o en su tamaño pone cuánto ocupa («occupies a 30-by-30-foot space», «ocupa un espacio de 40 por 40 pies»), se coge de ahí solo.' },
+      { tipo: 'nuevo', texto: 'Va en múltiplos de 5 pies (2,5 para lo diminuto): si no, la ficha avisa al guardar. Lo usará el tablero para el tamaño de cada ficha en el mapa.' },
+    ],
+  },
+  {
     id: '2026-11-29e',
     titulo: 'Maniobras, Disparo arcano y metamagia, desde la ficha',
     cambios: [

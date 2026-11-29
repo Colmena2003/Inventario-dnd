@@ -2,6 +2,7 @@
 // se sabe queda vacío y la interfaz lo enseña como «sin descubrir».
 
 import { limpiarHabilidad, validarHabilidad } from './habilidades';
+import { validarEspacio } from './distancias';
 import { nuevoId } from './reglas';
 import type { BotinCriatura, Caracteristica, Criatura, Estado, FichaObjeto, HabilidadCriatura, HabilidadPj, TipoHabilidad } from './tipos';
 
@@ -75,6 +76,8 @@ export function validarCriatura(c: Omit<Criatura, 'id' | 'creada' | 'actualizada
     const v = c.caracteristicas?.[k];
     if (v !== undefined && (!Number.isInteger(v) || v < 1 || v > 30)) return `${k.toUpperCase()} va de 1 a 30`;
   }
+  const motivoEspacio = validarEspacio(c.espacio);
+  if (motivoEspacio) return motivoEspacio;
   for (const h of c.habilidades) {
     const motivo = validarHabCriatura(h);
     if (motivo) return motivo;
@@ -164,7 +167,7 @@ export const PARTES_CRIATURA: { id: ParteCriatura; texto: string; detalle: strin
   { id: 'notas', texto: 'Notas', detalle: 'Las notas de la criatura (nunca las del DM)' },
 ];
 
-const CAMPOS_BASICOS = ['nombre', 'imagenUrl', 'tipo', 'tamano', 'alineamiento', 'edicion', 'actitud'] as const;
+const CAMPOS_BASICOS = ['nombre', 'imagenUrl', 'tipo', 'tamano', 'espacio', 'alineamiento', 'edicion', 'actitud'] as const;
 const CAMPOS_PARTE: Record<Exclude<ParteCriatura, 'notas'>, readonly (keyof Criatura)[]> = {
   combate: ['ca', 'caNota', 'pv', 'pvDados', 'velocidad', 'desafio', 'px'],
   caracteristicas: ['caracteristicas'],

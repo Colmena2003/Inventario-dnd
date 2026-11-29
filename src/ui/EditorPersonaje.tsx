@@ -9,7 +9,8 @@ import { edicionDe, edicionPj } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
 import { CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
 import { espaciosMax, pacto } from '../domain/conjuros';
-import { hoja } from '../domain/hoja';
+import { espacioDeTamano } from '../domain/distancias';
+import { hoja, tamanoPj } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
 import { capital, conSigno, modificador, nivelTotal, nuevoId } from '../domain/reglas';
 import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
@@ -17,7 +18,7 @@ import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { RetratoPj } from './creador/RetratoPj';
 import { useEscape } from './Dialogos';
-import { Campo, Numero, Seccion } from './camposEditor';
+import { Campo, CampoEspacio, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 
@@ -188,6 +189,7 @@ function Identidad({ p, cambiar }: Sec) {
           {TAMANOS.map((t) => <option key={t} value={t}>{capital(t)}</option>)}
         </select>
       </Campo>
+      <CampoEspacio valor={p.espacio} auto={espacioDeTamano(tamanoPj(p))} onCambio={(e) => cambiar({ espacio: e })} />
       <Campo label="Velocidad (pies)" ayuda="Vacío: 30 pies, o 25 para enanos, medianos y gnomos">
         <Numero valor={p.velocidad} min={0} paso={5} vacio="Auto" onCambio={(n) => cambiar({ velocidad: n })} />
       </Campo>

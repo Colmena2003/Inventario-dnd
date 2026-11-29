@@ -605,6 +605,21 @@ con la skill `automatizar-reglas`): las 43 maniobras (receta «Superioridad en c
 y las 20 metamagias (su coste en puntos de hechicería), en las dos ediciones; auditoría 523 → 444 y de combate 222 → 158.
 Falta: «Resistencia a un daño a elegir» (8, pide un menú en el creador), 98 rasgos de clase que piden elegir, y entradas
 sueltas (infusiones, runas, disciplinas elementales, dotes).
+A2.10 bis terminado (2026-11-30, rama `funcion/espacio-criaturas`): espacio propio más allá del 4 × 4 del
+gargantuesco. `Espacio` (`{ ancho, largo }` en pies, `tipos.ts`) en `Personaje.espacio` y `Criatura.espacio` (solo si
+no es el de su tamaño); `validarEspacio` (múltiplos de 5, 2,5 lo diminuto, hasta 300) en `validarPersonaje` y
+`validarCriatura`. `espacioDeTexto` lee «occupies a 30-by-30-foot space», «20 by 20 ft. or larger», «ocupa un espacio de
+40 por 40 pies» (también en metros), sin confundirlo con áreas («5 by 30 ft. line»). `espacioDeCriatura`: el puesto a
+mano, luego su tamaño o sus rasgos y notas, luego su tamaño. `casillasDe` acepta un tamaño o un espacio y da
+`{ ancho, largo }` en casillas; `Actor.espacio` lo lleva para personajes e instancias. El PNJ pasa su espacio al
+bestiario (`criaturaDePersonaje`) y la copia de la party lo recibe con lo básico. Campo «Espacio (pies)» (`CampoEspacio`
+en `camposEditor.tsx`) en el editor de criaturas y en el de personajes y PNJ. Sin acción ni SQL nuevos (va dentro de
+`guardar-personaje` y las acciones del bestiario); a un jugador con acceso «limitado» a una criatura no le llega su
+espacio propio (`acceso.ts` no lo lista), y verá el de su tamaño. **Falta: tablero** (que dibuje la ficha con
+`casillasDe(actor.espacio)`). El texto de la tabla de tamaños no está en el compendio local: la cifra de 2014 y 2024
+(«20 by 20 ft. or larger») es la del Manual del Jugador, sin cita local. Probado en «Pocahontas» sin nube: kraken
+30 × 30 y PNJ 10 × 15 como Máster; Nakoma 10 × 10 como jugadora; 12 pies, rechazado con su aviso.
+
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
 

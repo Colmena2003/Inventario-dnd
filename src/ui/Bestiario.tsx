@@ -21,8 +21,9 @@ import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useDetalle } from './DetalleObjeto';
 import { useEscape } from './Dialogos';
+import { espacioDeCriatura } from '../domain/distancias';
 import { CampoEdicion, SelectorEdicion } from './Edicion';
-import { Campo, Numero, Seccion } from './camposEditor';
+import { Campo, CampoEspacio, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
@@ -457,6 +458,7 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
               {texto('nombre', 'Nombre', 4, 'Huargo, Bicho del pantano…')}
               {texto('tipo', 'Tipo', 2, 'Bestia, No muerto…')}
               {texto('tamano', 'Tamaño', 2, 'Mediano, Grande…')}
+              <CampoEspacio valor={c.espacio} auto={espacioDeCriatura({ ...c, espacio: undefined })} onCambio={(e) => cambiar({ espacio: e })} />
               <CampoEdicion valor={c.edicion} onCambio={(v) => cambiar({ edicion: v })} />
               <div className="campo" style={{ gridColumn: 'span 8' }}>
                 <span className="k">Actitud</span>

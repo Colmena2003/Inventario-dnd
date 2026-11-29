@@ -6,10 +6,11 @@
 
 import { recibirDano } from './automatizacion';
 import { AGOTAMIENTO_MAX, cambiarCondiciones, efectosCondiciones } from './condiciones';
+import { espacioDeCriatura, espacioDeTamano } from './distancias';
 import { edicionDe } from './ediciones';
 import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
-import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e } from './tipos';
+import type { Caracteristica, Criatura, DetalleCondicion, Espacio, EfectoTemporal, Estado, Instancia, Movimiento5e } from './tipos';
 
 export type TipoActor = 'personaje' | 'criatura';
 
@@ -34,6 +35,8 @@ export interface Actor {
   resistencias: string[];
   inmunidades: string[];
   vulnerabilidades: string[];
+  /** Espacio que ocupa en pies (A2.10 bis): el suyo propio o el de su tamaño. Lo usará el tablero con `casillasDe`. */
+  espacio: Espacio;
   /** A 0 PV: el personaje cae (salvaciones de muerte); la criatura, derrotada. */
   caido: boolean;
   /** La criatura del bestiario de la que sale una instancia. */
@@ -102,6 +105,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
       condiciones: p.condiciones, detalleCondiciones: p.detalleCondiciones ?? {}, agotamiento: p.agotamiento ?? 0, efectos: p.efectos ?? [], ...(p.turnoHecho ? { turnoHecho: p.turnoHecho } : {}),
       salvaciones: Object.fromEntries(CARS.map((k) => [k, h.salvaciones[k].total])), velocidad,
       resistencias: h.resistencias.map((x) => x.texto), inmunidades: h.inmunidades.map((x) => x.texto), vulnerabilidades: h.vulnerabilidades.map((x) => x.texto),
+      espacio: p.espacio ?? espacioDeTamano(h.tamano),
       caido: p.pvActual <= 0,
     };
   }
@@ -118,6 +122,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     // con la edición de la campaña
     resistencias: [...lista(c?.resistencias), ...(cond.resistenciaTodo.length ? [TODO_EL_DANO] : [])],
     inmunidades: [...lista(c?.inmunidades), ...cond.inmuneDano.map((x) => x.tipo)], vulnerabilidades: lista(c?.vulnerabilidades),
+    espacio: espacioDeCriatura(c),
     caido: i.pvActual <= 0, plantilla: c,
   };
 }

@@ -26,11 +26,12 @@ describe('distancias en pies', () => {
 
 describe('tamaño y espacio en el tablero', () => {
   it('casillas de 5 pies por tamaño, gargantuesco incluido', () => {
-    expect(casillasDe('diminuto')).toBe(0.5);
-    expect(casillasDe('mediano')).toBe(1);
-    expect(casillasDe('grande')).toBe(2);
-    expect(casillasDe('enorme')).toBe(3);
-    expect(casillasDe('gargantuesco')).toBe(4);
+    const lado = (t: Parameters<typeof casillasDe>[0]) => casillasDe(t).ancho;
+    expect(lado('diminuto')).toBe(0.5);
+    expect(lado('mediano')).toBe(1);
+    expect(lado('grande')).toBe(2);
+    expect(lado('enorme')).toBe(3);
+    expect(casillasDe('gargantuesco')).toEqual({ ancho: 4, largo: 4 });
   });
   it('lee el tamaño de textos del bestiario y de 5etools', () => {
     expect(tamanoDe('Gargantuesco')).toBe('gargantuesco');

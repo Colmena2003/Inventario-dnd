@@ -126,6 +126,9 @@ const magiaActiva = (o: Objeto) => !o.requiereSintonizacion || !!o.sintonizado;
  */
 const hojas = new WeakMap<Estado, WeakMap<Personaje, Hoja>>();
 
+/** Tamaño de un personaje: el puesto a mano o, si no, Pequeño para las razas pequeñas y Mediano para las demás. */
+export const tamanoPj = (p: Pick<Personaje, 'tamano' | 'raza'>): Tamano => p.tamano ?? (RAZA_PEQUENA.test(p.raza) ? 'pequeño' : 'mediano');
+
 export function hoja(e: Estado, p: Personaje): Hoja {
   let delEstado = hojas.get(e);
   if (!delEstado) hojas.set(e, delEstado = new WeakMap());
@@ -145,7 +148,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
   const todasClases = p.clases.map((c) => datosClase(c.clase)).filter((c) => c != null);
-  const tamano: Tamano = p.tamano ?? (RAZA_PEQUENA.test(p.raza) ? 'pequeño' : 'mediano');
+  const tamano = tamanoPj(p);
   // Sin la regla del hambre en la campaña, nadie pasa hambre
   const sac = estadoSaciedad(usa(e, 'hambre') ? p.saciedad : SACIEDAD_MAX);
   const avisos: string[] = [];
