@@ -48,6 +48,7 @@ export const NOVEDADES: Novedad[] = [
       { tipo: 'nuevo', texto: 'Objetos sin identificar: veis «Poción desconocida» (o lo que el DM ponga) con un interrogante en la esquina, sin su nombre ni sus propiedades. Se pueden coger, dar y guardar, pero no editar; cuando el DM los identifica, veis lo que son.' },
       { tipo: 'nuevo', texto: 'El DM puede dejar un objeto a la vista solo de algunos personajes.' },
       { tipo: 'arreglo', texto: 'La biblioteca de objetos ya no enseña a los demás lo que guardas en una bolsa privada, ni lo que el DM tiene escondido.' },
+      { tipo: 'cambio', texto: 'Ojo: hasta que el servidor se ponga al día (lo hará la dueña), lo oculto y lo sin identificar solo se esconde en la pantalla de los jugadores, no en lo que les llega por la red. Y en las campañas de 2024, Contrahechizo aún no puede devolver el espacio a quien lanzó el conjuro.' },
     ],
   },
   {
