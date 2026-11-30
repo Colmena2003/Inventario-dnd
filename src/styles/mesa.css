@@ -203,56 +203,8 @@
   border-top: 1px solid #a88a4c; box-shadow: 0 -1px 0 #0b0907, inset 0 1px 0 #3a2f1d, inset 0 2px 0 #0b0907;
 }
 .mesa-tv-barra::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: linear-gradient(90deg, transparent, rgb(from #8f774e r g b / .55) 20%, rgb(from #8f774e r g b / .55) 80%, transparent); }
-.mesa-tv-asa {
-  position: absolute; left: 50%; top: -21px; transform: translateX(-50%); height: 21px; display: flex; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer;
-  border: 1px solid #a88a4c; border-bottom: 0; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #221a11, #1a140e);
-  font: 600 10px var(--f-titulo); letter-spacing: .16em; text-transform: uppercase; color: var(--t-a8956a);
-}
-.mesa-tv-asa:hover, .mesa-tv-asa:focus-visible { color: var(--oro-claro); }
-.mesa-tv-asa[aria-expanded="true"] .mesa-flecha { transform: rotate(180deg); }
-.mesa-tv-barra-cuerpo { height: 100%; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 6px 110px 6px 24px; }
-.mesa-tv-barra-cuerpo.plegada { justify-content: flex-end; padding-top: 0; padding-bottom: 0; }
 
-/* Quién: el token asoma por encima del borde; a su lado, la velocidad y las condiciones, en pequeño */
-.mb-quien { flex: none; display: flex; align-items: flex-end; gap: 12px; align-self: stretch; }
-.mb-quien .token { margin-top: -26px; align-self: flex-start; }
-.mb-estado { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; min-width: 64px; }
-.mb-vel { font: 12px var(--f-datos); color: var(--t-a99d86); white-space: nowrap; }
-.mb-vel b { font: 700 16px var(--f-texto); color: #f6e7c0; }
-.mb-estado .mesa-conds { flex-direction: row; max-height: none; flex-wrap: wrap; max-width: 92px; }
-.mb-sin { max-width: 240px; font-size: 14px; }
 
-/* La mano: acción/adicional/reacción en una columna estrecha y los huecos en dos filas, por grupos con su raya */
-.mb-mano {
-  flex: none; display: flex; align-items: stretch; gap: 0; padding: 4px; background: #0b0907; border: 1px solid #3a2f1d;
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, .8), 0 0 0 1px #0b0907;
-}
-.mb-eco { display: flex; flex-direction: column; justify-content: space-between; padding: 2px 6px 2px 2px; margin-right: 4px; border-right: 1px solid #3a2f1d; }
-.mb-eco img { display: block; }
-.mb-grupo { display: grid; grid-template-columns: repeat(var(--cols, 2), 42px); grid-auto-rows: 42px; gap: 3px; padding: 0 6px; }
-.mb-grupo + .mb-grupo { border-left: 1px solid #3a2f1d; }
-.mb-hueco { border: 1px solid #2c2418; background: linear-gradient(180deg, #120e0a, #080605); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9); }
-
-/* Los espacios de conjuro: las casillas de la pestaña de Conjuros, un poco más juntas */
-.mb-espacios { flex: none; display: flex; align-items: stretch; gap: 4px; }
-
-/* Pasar turno (el de siempre a mano, redondo y mediano) y el cofre, más pequeño */
-.mb-mando { flex: none; display: flex; align-items: center; gap: 10px; }
-.mb-pasar, .mb-cofre {
-  display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; border: 0; border-radius: 50%;
-  color: var(--t-e2c27a); background: radial-gradient(circle at 50% 35%, #2e2215, #0c0907 75%);
-  box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #8f774e;
-}
-.mb-pasar { width: 58px; height: 58px; }
-.mb-cofre { width: 40px; height: 40px; }
-.mb-pasar:hover:not(:disabled), .mb-cofre:hover, .mb-pasar:focus-visible, .mb-cofre:focus-visible { color: var(--oro-claro); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #e2c27a; }
-.mb-pasar:disabled { cursor: not-allowed; color: var(--t-6b5e48); }
-.mb-pasar.brilla { color: #1a1206; background: radial-gradient(circle at 50% 35%, #f6e2a8, #c49a45 70%, #8f6a2a); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #f6e2a8, 0 0 20px rgba(240, 211, 138, .5); }
-.mesa-reloj-arena { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.mesa-tv-barra-cuerpo.plegada .mb-pasar { width: 26px; height: 26px; }
-.mesa-tv-barra-cuerpo.plegada .mb-pasar svg { width: 16px; height: 16px; }
-.mesa-tv-barra-cuerpo.plegada .mb-cofre { width: 26px; height: 26px; }
-.mesa-tv-barra-cuerpo.plegada .mb-cofre svg { width: 15px; height: 15px; }
 
 /* Tableta y móvil (A5.3): el tablero sobre el lienzo compacto (ui/lienzo.ts). Tokens más pequeños, la barra en filas
    sin los huecos, y asas y botones de 44-48 px para el dedo. El Cofre no tiene modo compacto. */
@@ -273,16 +225,5 @@
 .mesa-tv.compacta .mesa-tv-ini { max-width: calc(100% - 150px); top: 6px; padding: 4px 14px 8px; gap: 8px; }
 .mesa-tv.compacta .mesa-ronda { width: 44px; height: 44px; }
 .mesa-tv.compacta .mesa-ronda b { font-size: 18px; }
-.mesa-tv.compacta .mesa-tv-asa { height: 30px; top: -30px; font-size: 11px; }
-.mesa-tv.compacta .mesa-tv-barra-cuerpo { flex-wrap: wrap; align-content: center; gap: 8px 14px; padding: 8px 84px 8px 12px; justify-content: flex-start; }
-.mesa-tv.compacta .mesa-tv-barra-cuerpo.plegada { justify-content: flex-end; padding-top: 0; padding-bottom: 0; }
-.mesa-tv.compacta .mb-quien { flex: 1 1 0; min-width: 180px; align-self: auto; align-items: center; }
-.mesa-tv.compacta .mb-quien .token { margin-top: 0; align-self: auto; }
-.mesa-tv.compacta .mb-mando { order: 1; }
-.mesa-tv.compacta .mb-mano, .mesa-tv.compacta .mb-espacios { order: 2; }
-.mesa-tv.compacta .mb-eco { flex-direction: row; gap: 6px; border-right: 0; margin: 0; padding: 2px; }
-.mesa-tv.compacta .mb-pasar { width: 50px; height: 50px; }
-.mesa-tv.compacta .mb-cofre { width: 44px; height: 44px; }
-.mesa-tv.compacta .mesa-tv-barra-cuerpo.plegada .mb-pasar, .mesa-tv.compacta .mesa-tv-barra-cuerpo.plegada .mb-cofre { width: 34px; height: 34px; }
 .lienzo.compacto .chat { width: min(398px, calc(100% - 24px)); }
 .lienzo.compacto .chat-pestana.on { right: min(404px, calc(100% - 18px)); }

@@ -1,0 +1,190 @@
+/* La barra de mano (ui/mesa/BarraMano.tsx), con la composición de la de Baldur's Gate 3 y nuestra materia: cuero
+   oscuro, latón y bronce. Casillas de 44 con 4 entre ellas (domain/mesaPaneles.ts, altoBarra). Números en Alegreya. */
+
+.bm {
+  --laton: #b8954f; --laton-claro: #f0d38a; --laton-osc: #5c4a2d; --bronce: #2a1f14; --cuero: #120d09; --carmesi: #6e1a14;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(226, 194, 122, .07), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #1c150e 0%, #110d09 40%, #080605 100%);
+  border-top: 1px solid var(--laton);
+  box-shadow: 0 -1px 0 #0b0907, 0 -6px 18px rgba(0, 0, 0, .55), inset 0 1px 0 #3a2f1d, inset 0 2px 0 #0b0907;
+}
+.bm::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: linear-gradient(90deg, transparent, rgb(from #8f774e r g b / .5) 15%, rgb(from #8f774e r g b / .5) 85%, transparent); }
+
+/* El asa para plegarla, en la esquina de arriba a la izquierda */
+.bm-asa {
+  position: absolute; left: 16px; top: -21px; width: 40px; height: 21px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid var(--laton); border-bottom: 0; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #241b12, #1a140e); color: var(--t-a8956a);
+}
+.bm-asa:hover, .bm-asa:focus-visible { color: var(--oro-claro); }
+.bm-asa[aria-expanded="true"] .mesa-flecha { transform: rotate(180deg); }
+
+.bm-cuerpo { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 14px; padding: 0 112px 5px 22px; }
+.bm-cuerpo.plegada { align-items: center; justify-content: flex-end; padding-bottom: 0; }
+
+/* Marco común de los bloques: bandeja hundida con filete de latón y esquinas remachadas */
+.bm-armas, .bm-bandeja {
+  position: relative; padding: 5px; background: linear-gradient(180deg, #0e0b08, #060504);
+  border: 1px solid #6b5530;
+  box-shadow: 0 0 0 1px #0b0907, 0 0 0 3px #231a11, 0 0 0 4px rgb(from #8f774e r g b / .45), 0 4px 10px rgba(0, 0, 0, .7), inset 0 0 16px rgba(0, 0, 0, .9);
+}
+.bm-armas::before, .bm-armas::after, .bm-bandeja::before, .bm-bandeja::after {
+  content: ""; position: absolute; top: -6px; width: 9px; height: 9px; transform: rotate(45deg); z-index: 1;
+  background: radial-gradient(circle at 35% 35%, #f6e2a8, #b8954f 55%, #5c4a2d); box-shadow: 0 0 0 1px #0b0907;
+}
+.bm-armas::before, .bm-bandeja::before { left: -6px; }
+.bm-armas::after, .bm-bandeja::after { right: -6px; }
+
+/* Las casillas: hundidas, con un grabado tenue cuando están vacías para que no parezcan huecos sueltos */
+.bm-casilla {
+  position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; overflow: hidden;
+  border: 1px solid #2e2519; background: radial-gradient(circle at 50% 40%, #1d1711, #0a0806 75%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .8), inset 0 2px 5px rgba(0, 0, 0, .9), inset 0 -1px 0 rgba(226, 194, 122, .07);
+}
+.bm-casilla.vacia {
+  background:
+    linear-gradient(45deg, transparent 46%, rgba(184, 149, 79, .07) 47% 53%, transparent 54%) center / 16px 16px no-repeat,
+    linear-gradient(-45deg, transparent 46%, rgba(184, 149, 79, .07) 47% 53%, transparent 54%) center / 16px 16px no-repeat,
+    radial-gradient(circle at 50% 40%, #16110c, #080605 75%);
+}
+/* Una casilla con icono: el icono llena la casilla, con un velo del color de su origen debajo */
+.bm-ic { border-color: var(--laton-osc); background: radial-gradient(circle at 50% 45%, rgb(from var(--t, #b8954f) r g b / .28), #0b0806 70%); }
+.bm-ic-btn, .bm-ic.arma {
+  width: 100%; height: 100%; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: none; color: var(--t, #e2c27a); position: relative;
+}
+.bm-ic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bm-ic svg { filter: drop-shadow(0 1px 2px #000); }
+.bm-ic::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 0 8px rgba(0, 0, 0, .55); }
+.bm-ic:hover, .bm-ic:focus-within { border-color: var(--laton-claro); box-shadow: 0 0 0 1px #0b0907, 0 0 10px rgb(from var(--laton-claro) r g b / .45); z-index: 1; }
+.bm-ic:hover img, .bm-ic:hover svg { filter: brightness(1.2); }
+.bm-ic.agotado img, .bm-ic.agotado svg { filter: grayscale(1) brightness(.45); }
+.bm-numeral { position: absolute; right: 2px; top: 0; font: 700 italic 10px/1.2 var(--f-texto); color: var(--laton-claro); text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
+.bm-cuenta { position: absolute; right: 2px; bottom: 0; font: 700 11px/1.2 var(--f-texto); color: #fff5dc; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
+
+/* Izquierda: el token, que asoma por encima del borde, y las armas equipadas */
+.bm-izq { display: flex; align-items: flex-end; gap: 16px; }
+.bm-quien { position: relative; align-self: flex-end; margin-bottom: 1px; }
+.bm-quien .token { margin-top: -30px; }
+.bm-vel {
+  position: absolute; left: -10px; bottom: -2px; padding: 1px 7px; white-space: nowrap; font: 11px var(--f-datos); color: var(--t-a99d86);
+  background: linear-gradient(180deg, #241b12, #120d09); border: 1px solid var(--laton-osc); box-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+}
+.bm-vel b { font: 700 13px var(--f-texto); color: #f6e7c0; }
+.bm-sin { max-width: 230px; font-size: 14px; align-self: center; }
+.bm-armas { display: grid; grid-template-rows: repeat(2, 44px); grid-auto-flow: column; grid-auto-columns: 44px; gap: 4px; }
+.bm-ic.arma { border: 1px solid var(--laton-osc); --t: #d8c38f; }
+
+/* Centro: la bandeja de la rejilla, por grupos con su separador carmesí, y la cresta encima */
+.bm-centro { position: relative; }
+.bm-bandeja { display: flex; align-items: flex-start; gap: 18px; }
+.bm-grupo { position: relative; display: grid; grid-template-rows: repeat(var(--filas, 2), 44px); grid-auto-flow: column; grid-auto-columns: 44px; gap: 4px; }
+.bm-grupo + .bm-grupo::before {
+  content: ""; position: absolute; left: -13px; top: -1px; bottom: -1px; width: 8px;
+  background:
+    linear-gradient(180deg, transparent calc(50% - 7px), #e2c27a calc(50% - 7px) calc(50% - 5px), transparent calc(50% - 5px) calc(50% + 5px), #e2c27a calc(50% + 5px) calc(50% + 7px), transparent calc(50% + 7px)),
+    linear-gradient(90deg, #3a0d0a, #8a2418 50%, #3a0d0a);
+  box-shadow: 0 0 0 1px #0b0907, -1px 0 0 1px rgb(from #8f774e r g b / .5), 1px 0 0 1px rgb(from #8f774e r g b / .5);
+}
+.bm-cresta {
+  position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); z-index: 2;
+  display: flex; align-items: center; gap: 12px; padding: 5px 20px 4px; white-space: nowrap;
+  background: linear-gradient(180deg, #2c2116, #140f0a); border: 1px solid var(--laton);
+  clip-path: polygon(0 100%, 12px 0, calc(100% - 12px) 0, 100% 100%);
+  box-shadow: inset 0 1px 0 rgba(246, 226, 168, .25);
+}
+.bm-eco { display: flex; align-items: center; gap: 6px; padding-right: 12px; border-right: 1px solid var(--laton-osc); }
+.bm-espacios { display: flex; align-items: stretch; gap: 5px; }
+/* Las casillas de espacios de la pestaña de Conjuros, un poco más bajas para la cresta */
+.bm-espacios .esc-casilla { min-width: 34px; gap: 3px; padding-bottom: 4px; }
+.bm-espacios .esc-num { padding: 0 4px; font-size: 11px; }
+.bm-espacios .esc-pips { grid-template-columns: repeat(var(--cols, 2), 10px); gap: 3px; padding: 0 4px; }
+.bm-espacios .esc-pip { width: 10px; height: 10px; }
+
+/* Derecha: la cápsula de colocar la barra (candado, más y menos filas), Pasar turno y el cofre */
+.bm-controles {
+  align-self: flex-end; display: flex; flex-direction: column; gap: 4px; padding: 5px 4px; margin-bottom: 2px;
+  background: linear-gradient(180deg, #1c150e, #0b0806); border: 1px solid #6b5530; border-radius: 16px;
+  box-shadow: 0 0 0 1px #0b0907, inset 0 0 8px rgba(0, 0, 0, .8);
+}
+.bm-ctl {
+  width: 28px; height: 28px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  color: var(--t-e2c27a); background: radial-gradient(circle at 50% 35%, #2e2215, #0c0907 80%); border: 1px solid var(--laton-osc);
+}
+.bm-ctl svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.bm-ctl:hover:not(:disabled), .bm-ctl:focus-visible { color: var(--oro-claro); border-color: var(--laton-claro); }
+.bm-ctl.on { color: #1a1206; background: radial-gradient(circle at 50% 35%, #f6e2a8, #c49a45 75%); border-color: #f6e2a8; }
+.bm-ctl:disabled { opacity: .35; cursor: default; }
+
+.bm-mando { align-self: flex-end; display: flex; align-items: flex-end; gap: 10px; margin-bottom: 2px; }
+.bm-pasar {
+  width: 80px; height: 80px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  background:
+    repeating-conic-gradient(from 0deg, rgba(246, 226, 168, .55) 0 1.5deg, transparent 1.5deg 15deg),
+    radial-gradient(circle, #3a2c1a 0 62%, #1a130c 63% 100%);
+  box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px var(--laton), 0 0 0 5px #3a2f1d, 0 6px 14px rgba(0, 0, 0, .7);
+}
+.bm-pasar-esfera {
+  width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--t-e2c27a);
+  background: radial-gradient(circle at 45% 35%, #3a2c1d, #0c0907 75%); box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px var(--laton-osc), inset 0 2px 6px rgba(0, 0, 0, .8);
+}
+.bm-pasar svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.bm-pasar:hover:not(:disabled) .bm-pasar-esfera, .bm-pasar:focus-visible .bm-pasar-esfera { color: var(--oro-claro); box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px var(--laton-claro), inset 0 2px 6px rgba(0, 0, 0, .8); }
+.bm-pasar:disabled { cursor: not-allowed; }
+.bm-pasar:disabled .bm-pasar-esfera { color: var(--t-6b5e48); }
+.bm-pasar.brilla .bm-pasar-esfera { color: #1a1206; background: radial-gradient(circle at 45% 35%, #f6e2a8, #c49a45 70%, #8f6a2a); }
+.bm-pasar.brilla { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #f6e2a8, 0 0 0 5px #3a2f1d, 0 0 24px rgba(240, 211, 138, .5); }
+.bm-cofre {
+  width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--oro-claro); background: radial-gradient(circle at 50% 35%, #2e2215, #0c0907 75%); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--laton), 0 4px 10px rgba(0, 0, 0, .6);
+}
+.bm-cofre:hover, .bm-cofre:focus-visible { box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--laton-claro), 0 0 12px rgba(240, 211, 138, .35); }
+.bm-cuerpo.plegada .bm-mando { align-self: center; margin: 0; }
+.bm-cuerpo.plegada .bm-pasar { width: 26px; height: 26px; background: radial-gradient(circle, #2e2215, #0c0907); box-shadow: 0 0 0 1px var(--laton); }
+.bm-cuerpo.plegada .bm-pasar-esfera { width: 22px; height: 22px; box-shadow: none; background: none; }
+.bm-cuerpo.plegada .bm-pasar svg { width: 16px; height: 16px; }
+.bm-cuerpo.plegada .bm-cofre { width: 26px; height: 26px; box-shadow: 0 0 0 1px var(--laton); }
+.bm-cuerpo.plegada .bm-cofre svg { width: 15px; height: 15px; }
+
+/* Lo que le afecta: una franja flotante encima de la barra, a la derecha, aparte de lo que puede hacer */
+.bm-efectos {
+  position: absolute; right: 112px; bottom: calc(100% + 12px); z-index: 2; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none;
+}
+.bm-efectos li {
+  position: relative; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #241b12, #0b0806 80%); border: 1px solid #6b5530;
+  box-shadow: 0 0 0 1px #0b0907, 0 3px 8px rgba(0, 0, 0, .7);
+}
+.bm-efectos img { width: 30px; height: 30px; }
+.bm-runa { font: 700 13px var(--f-titulo); color: var(--t-e2c27a); text-transform: uppercase; }
+.bm-conc { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 9px/1 var(--f-texto); font-style: normal; color: #1a1206; background: #c9d8ec; box-shadow: 0 0 0 1px #0b0907; }
+
+/* Desbloqueada: los iconos se arrastran dentro de su grupo y se quitan o se devuelven */
+.bm.editando .bm-bandeja { box-shadow: 0 0 0 1px #0b0907, 0 0 0 3px #231a11, 0 0 0 4px rgb(from #f0d38a r g b / .7), 0 0 16px rgba(240, 211, 138, .25), inset 0 0 16px rgba(0, 0, 0, .9); }
+.bm.editando .bm-ic { cursor: grab; outline: 1px dashed rgb(from #f0d38a r g b / .55); outline-offset: -3px; }
+.bm.editando .bm-ic-btn:disabled { cursor: grab; }
+.bm-ic.fuera { opacity: .35; outline-style: dotted; }
+.bm-quitar {
+  position: absolute; right: 1px; top: 1px; z-index: 2; width: 15px; height: 15px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  font: 700 12px/1 var(--f-texto); color: #fff; background: #8e2a22; border: 1px solid #0b0907;
+}
+.bm-quitar.devolver { background: #4f7a2e; }
+.bm-ic.fuera .bm-quitar { opacity: 1; }
+
+/* Tableta y móvil (A5.3): arriba el token, las armas, la cápsula y los botones; debajo, la bandeja con desplazamiento */
+.mesa-tv.compacta .bm-cuerpo { flex-wrap: wrap; align-content: flex-end; justify-content: flex-start; gap: 8px 12px; padding: 8px 80px 6px 12px; }
+.mesa-tv.compacta .bm-cuerpo.plegada { flex-wrap: nowrap; justify-content: flex-end; padding-top: 0; padding-bottom: 0; }
+.mesa-tv.compacta .bm-quien .token { margin-top: 0; }
+/* Arriba: token, cápsula y botones; abajo: las armas y la bandeja (que se desplaza) */
+.mesa-tv.compacta .bm-cuerpo:not(.plegada)::before { content: ""; order: 1; flex-basis: 100%; height: 0; }
+.mesa-tv.compacta .bm-izq { display: contents; }
+.mesa-tv.compacta .bm-quien { flex: 1 1 auto; align-self: center; margin: 0; }
+.mesa-tv.compacta .bm-armas { order: 2; grid-template-rows: repeat(2, 44px); align-self: flex-start; margin-top: 6px; }
+.mesa-tv.compacta .bm-controles { flex-direction: row; border-radius: 16px; align-self: center; }
+.mesa-tv.compacta .bm-mando { align-self: center; }
+.mesa-tv.compacta .bm-pasar { width: 58px; height: 58px; }
+.mesa-tv.compacta .bm-pasar-esfera { width: 40px; height: 40px; }
+.mesa-tv.compacta .bm-centro { order: 2; position: static; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding: 6px; }
+.mesa-tv.compacta .bm-bandeja { width: max-content; }
+.mesa-tv.compacta .bm-efectos { right: auto; left: 70px; }
