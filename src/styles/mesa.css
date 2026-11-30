@@ -45,16 +45,18 @@
   transition: bottom .2s ease;
   background: radial-gradient(ellipse at 50% 45%, var(--t-1b1611) 0%, var(--t-0b0907) 78%);
 }
-.mesa-tv-mapa.con-cuadricula {
-  background:
-    repeating-linear-gradient(0deg, rgb(from var(--t-c8a85e) r g b / .07) 0 1px, transparent 1px 70px),
-    repeating-linear-gradient(90deg, rgb(from var(--t-c8a85e) r g b / .07) 0 1px, transparent 1px 70px),
-    radial-gradient(ellipse at 50% 45%, var(--t-1b1611) 0%, var(--t-0b0907) 78%);
-}
+/* El lienzo de PixiJS (B1, tablero/Lienzo.ts) llena el hueco; la cuadrícula la pinta él */
+.mesa-tv-lienzo { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.mesa-tv-lienzo > canvas { display: block; cursor: grab; }
 .mesa-tv-mapa::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 160px rgba(0, 0, 0, .85); }
 .mesa-tv-aviso {
-  width: min(520px, 70%); padding: 26px 32px 22px; display: flex; flex-direction: column; gap: 10px; font-family: var(--f-datos); color: var(--texto-2);
+  position: relative; width: min(520px, 70%); padding: 26px 32px 22px; display: flex; flex-direction: column; gap: 10px; font-family: var(--f-datos); color: var(--texto-2);
   background: rgba(12, 10, 8, .62); border: 1px solid rgb(from var(--t-5e4c2c) r g b / .6);
+}
+/* Sin mapa: un letrero pequeño abajo, que no tapa el tablero ni recoge el ratón */
+.mesa-tv-aviso.chico {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); width: auto; max-width: 70%; margin: 0; padding: 8px 18px;
+  font-size: 15px; font-style: italic; text-align: center; pointer-events: none;
 }
 .mesa-tv-aviso h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
 .mesa-tv-aviso ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 5px; font-size: 15px; color: var(--t-d8ccb3); }
