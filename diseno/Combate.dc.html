@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lenguaje visual del combate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#060504}
+.hoja{width:1920px;box-sizing:border-box;padding:40px 48px 56px;display:grid;grid-template-columns:repeat(12,1fr);gap:28px;font-family:'Alegreya Sans',sans-serif;color:#e8dfcc}
+.panel{position:relative;box-sizing:border-box;padding:24px 26px 26px;background:linear-gradient(180deg,#16120e 0%,#0f0c0a 55%,#0c0a08 100%);border:1px solid #5e4c2c;box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 14px 40px rgba(0,0,0,.7)}
+.cn{position:absolute;width:30px;height:30px;fill:none;stroke:#b89a55;stroke-width:1.2;pointer-events:none}
+.cn.tl{left:-3px;top:-3px}.cn.tr{right:-3px;top:-3px;transform:scaleX(-1)}.cn.bl{left:-3px;bottom:-3px;transform:scaleY(-1)}.cn.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+.cap{font:600 12px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.h{margin:4px 0 6px;font-family:'Cinzel',serif;font-weight:600;letter-spacing:.04em;color:#eedcb0}
+.h1{font-size:34px}.h2{font-size:21px}.h3{font-size:15px}
+.p{margin:0;font-size:15px;line-height:1.45;color:#cfc3aa}
+.nota{margin:10px 0 0;font-size:13px;line-height:1.4;color:#9d917b}
+.n{font-family:'Alegreya',Georgia,serif;font-weight:700;font-variant-numeric:lining-nums}
+.fila{display:flex;align-items:flex-end;gap:30px;flex-wrap:wrap}
+.btn{height:40px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:20px;font:600 13px 'Cinzel',serif;letter-spacing:.05em;cursor:pointer}
+.btn.pri{color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border:1px solid #f6e2a8}
+.btn.sec{color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.btn.peq{height:30px;padding:0 12px;font-size:12px;border-radius:15px}
+
+/* 0. La barra de mano */
+.barra{position:relative;display:flex;align-items:flex-end;gap:14px;margin-top:18px;padding:0 10px}
+.b-ret{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 40px 0 36px}
+.b-ret .foto{width:112px;height:112px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 34px 'Cinzel',serif;color:#f1e3c0;text-shadow:0 2px 4px #000;background:radial-gradient(circle at 50% 32%,#6f8fb8 0,#1a120a 78%);box-shadow:0 0 0 3px #0b0907,0 0 0 7px #a88a4c,0 0 0 8px #e2c27a,0 0 0 11px #0b0907,0 0 0 13px #6f8fb8,0 10px 22px rgba(0,0,0,.7)}
+.b-ret .meds-ret{position:absolute;left:-30px;top:0;display:flex;flex-direction:column;gap:4px}
+.b-ret .escudo{position:absolute;right:-40px;top:52px}
+.b-armas{display:grid;grid-template-columns:50px 50px;gap:6px;padding:8px;background:#0e0a06;border:1px solid #4a3c26}
+.b-armas .sl{width:50px;height:50px}
+.b-armas .juego{grid-column:1 / -1;display:flex;justify-content:space-between;font-size:11px;color:#a7987c}
+.b-centro{display:flex;flex-direction:column;align-items:center}
+.b-eco{display:flex;align-items:center;gap:14px;margin-bottom:8px;padding:4px 16px;background:#0e0a06;border:1px solid #4a3c26;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 100%,0 100%)}
+.b-eco img{width:26px;height:26px}
+.b-eco img.off{filter:grayscale(1);opacity:.3}
+.b-marco{display:flex;gap:0;padding:8px;background:linear-gradient(180deg,#1a120a,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #33291a,0 10px 24px rgba(0,0,0,.7)}
+.rej{display:grid;grid-template-columns:repeat(7,50px);grid-auto-rows:50px;gap:4px}
+.costura{width:10px;margin:0 8px;background:repeating-linear-gradient(180deg,#5c4a2d 0 6px,transparent 6px 10px),linear-gradient(90deg,#2a1d10,#1a120a);border-left:1px solid #0b0907;border-right:1px solid #0b0907}
+.sl{position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#18140f,#0b0907);border:1px solid #2b241b;box-shadow:inset 0 1px 0 rgba(255,232,180,.05),inset 0 -3px 6px rgba(0,0,0,.65)}
+.sl:hover{border-color:#a88a4c}
+.sl img{width:42px;height:42px}
+.sl svg{width:30px;height:30px;fill:#d9c79e}
+.sl.vacio{background:#0b0907;border-style:dashed;border-color:#2b241b}
+.sl.agotado img,.sl.agotado svg{filter:grayscale(1);opacity:.3}
+.sl .coste{position:absolute;left:2px;top:2px;width:13px;height:13px}
+.sl .tecla{position:absolute;left:3px;bottom:1px;font:700 10px 'Alegreya',serif;color:#a7987c}
+.sl .cant{position:absolute;right:3px;bottom:1px;font:700 12px 'Alegreya',serif;color:#f6e7c0;text-shadow:0 0 3px #000}
+.sl .nivel{position:absolute;right:2px;top:1px;font:700 10px 'Alegreya',serif;color:#e0ba62}
+.b-pest{display:flex;gap:4px;margin-top:-1px}
+.pest{padding:6px 18px 7px;font:600 12px 'Cinzel',serif;letter-spacing:.04em;color:#a7987c;background:#0e0a06;border:1px solid #4a3c26;border-top:0;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,8px 100%)}
+.pest.act{color:#1a1206;background:linear-gradient(180deg,#e0ba62,#8f774e)}
+.b-rec{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:#0e0a06;border:1px solid #4a3c26;min-width:170px}
+.rec{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#cfc3aa}
+.rec .pips{display:flex;gap:4px}
+.rec .pips i{width:10px;height:10px;transform:rotate(45deg);border:1px solid #8f774e;background:#e0ba62}
+.rec .pips i.no{background:#0b0907}
+.rec b{font:700 13px 'Alegreya',serif;color:#f6e7c0}
+.b-fin{display:flex;flex-direction:column;align-items:center;gap:10px}
+.reloj{width:104px;height:104px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:radial-gradient(circle,#2a1d10,#0e0a06 72%);box-shadow:0 0 0 3px #0b0907,0 0 0 7px #a88a4c,0 0 0 8px #e2c27a,0 10px 22px rgba(0,0,0,.7);cursor:pointer}
+.reloj svg{width:40px;height:40px;fill:none;stroke:#e2c27a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.reloj span{font:600 11px 'Cinzel',serif;letter-spacing:.06em;color:#eedcb0}
+.hoguera{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#0e0a06;box-shadow:0 0 0 2px #0b0907,0 0 0 4px #8f774e}
+.hoguera svg{width:28px;height:28px;fill:#e0883a}
+.leyenda{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 26px;margin-top:22px}
+.leyenda div{font-size:13px;line-height:1.4;color:#cfc3aa}
+.leyenda b{display:block;font:600 13px 'Cinzel',serif;color:#eedcb0;margin-bottom:2px}
+
+/* El mapa: cuadrícula de 5 pies (56 px por casilla en esta hoja) */
+.mapa{position:relative;height:392px;margin-top:14px;border:1px solid #33291a;background-color:#3d3222;background-image:linear-gradient(rgba(14,10,6,.38) 1px,transparent 1px),linear-gradient(90deg,rgba(14,10,6,.38) 1px,transparent 1px),radial-gradient(circle at 30% 40%,#5b4a32 0,transparent 55%),radial-gradient(circle at 80% 70%,#4a3c28 0,transparent 50%);background-size:56px 56px,56px 56px,100% 100%,100% 100%;overflow:hidden}
+.pos{position:absolute;display:flex;flex-direction:column;align-items:center}
+.tk{--jug:#6f8fb8;--tint:#6f8fb8;position:relative;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 15px 'Cinzel',serif;color:#f1e3c0;text-shadow:0 1px 2px #000;background:radial-gradient(circle at 50% 35%,var(--tint) 0,#1a120a 78%);box-shadow:0 0 0 2px #0b0907,0 0 0 5px #a88a4c,0 0 0 6px #e2c27a,0 0 0 8px #0b0907,0 0 0 10px var(--jug),0 6px 12px rgba(0,0,0,.6)}
+.tk.enem{--jug:#7a2018;--tint:#7a2e22}
+.tk.g2{width:104px;height:104px;font-size:24px}
+.tk.turno{box-shadow:0 0 0 2px #0b0907,0 0 0 6px #e2c27a,0 0 0 7px #f6e7c0,0 0 0 9px #0b0907,0 0 0 11px var(--jug),0 0 22px rgba(226,194,122,.35),0 6px 12px rgba(0,0,0,.6)}
+.tk.oculto{opacity:.5;outline:2px dashed #b89a55;outline-offset:13px}
+.tk.caido{filter:grayscale(1) brightness(.75)}
+.tachon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.tachon svg{width:30px;height:30px;fill:#efe4cb;stroke:#0b0907;stroke-width:1}
+.sel{position:absolute;inset:-18px;pointer-events:none}
+.sel i{position:absolute;width:12px;height:12px;border:2px solid #e2c27a}
+.sel i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.sel i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}.sel i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.sel i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.obj{position:absolute;inset:-22px;pointer-events:none}
+.obj b{position:absolute;width:0;height:0;border:7px solid transparent}
+.obj b:nth-child(1){left:50%;top:0;margin-left:-7px;border-top-color:var(--quien,#6f8fb8)}
+.obj b:nth-child(2){left:50%;bottom:0;margin-left:-7px;border-bottom-color:var(--quien,#6f8fb8)}
+.obj b:nth-child(3){top:50%;left:0;margin-top:-7px;border-left-color:var(--quien,#6f8fb8)}
+.obj b:nth-child(4){top:50%;right:0;margin-top:-7px;border-right-color:var(--quien,#6f8fb8)}
+.meds{position:absolute;right:-26px;top:-12px;display:flex;flex-direction:column;gap:2px}
+.med{position:relative;width:22px;height:22px;border-radius:50%;background:#0e0a06 center/18px no-repeat;box-shadow:0 0 0 1px #0b0907,0 0 0 2px #a88a4c}
+.med .num{position:absolute;right:-5px;bottom:-4px;min-width:12px;height:12px;padding:0 2px;border-radius:6px;background:#0b0907;border:1px solid #a88a4c;font:700 10px/12px 'Alegreya',serif;text-align:center;color:#f6e7c0}
+.placa{margin-top:14px;padding:2px 10px 3px;font:600 12px 'Cinzel',serif;letter-spacing:.03em;color:#efe4cb;background:#1a120a;border:1px solid #5c4a2d;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%);white-space:nowrap}
+.placa.dm{color:#cbb279;font-style:italic}
+.alto{position:absolute;left:-46px;top:12px;padding:1px 5px;font:700 12px 'Alegreya',serif;color:#f6e7c0;background:#0e0a06;border:1px solid #8f774e}
+
+/* Cintas de cuero de los PV */
+.cinta{position:relative;width:300px;height:22px;box-sizing:border-box;padding:3px 9px;background:linear-gradient(180deg,#2a1d10,#1a120a);border:1px solid #0b0907;box-shadow:inset 0 1px 0 rgba(255,232,180,.06),0 0 0 1px #5c4a2d}
+.cinta::before,.cinta::after{content:'';position:absolute;top:-3px;bottom:-3px;width:7px;background:linear-gradient(180deg,#e0ba62,#8f774e);border:1px solid #0b0907}
+.cinta::before{left:-5px}.cinta::after{right:-5px}
+.cinta .tira{position:relative;height:100%;display:flex;outline:1px dashed rgba(239,228,203,.22);outline-offset:-3px}
+.cinta .pv{height:100%;background:linear-gradient(180deg,#b8463a,#8e2a22 60%,#6b1f19)}
+.cinta .pv.media{background:linear-gradient(180deg,#b97a35,#8b5a24 60%,#6a431a)}
+.cinta .pv.baja{background:linear-gradient(180deg,#8e2a22,#5e1a14)}
+.cinta .tmp{height:100%;background:repeating-linear-gradient(45deg,#7d8ea3 0 4px,#66778c 4px 8px)}
+.cinta .cifra{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 14px 'Alegreya',serif;color:#f6e7c0;text-shadow:0 1px 2px #000}
+.cinta.mini{width:64px;height:9px;padding:2px 3px}
+.cinta.mini::before,.cinta.mini::after{width:4px;top:-2px;bottom:-2px}
+.cinta.mini .tira{outline:0}
+.ejcinta{display:grid;grid-template-columns:150px 320px 1fr;align-items:center;gap:14px 18px;margin-top:16px}
+.ejcinta .et{font-size:13px;color:#cfc3aa}
+.ejcinta .ex{font-size:13px;color:#9d917b}
+.estado{font:600 13px 'Cinzel',serif;letter-spacing:.04em}
+.salv{display:flex;gap:4px;align-items:center}
+.salv i{width:12px;height:12px;transform:rotate(45deg);border:1px solid #8f774e;background:#0e0a06}
+.salv i.ok{background:#6f9a3f}.salv i.ko{background:#8e2a22}
+
+/* Barra de iniciativa */
+.ini{display:flex;align-items:flex-end;gap:12px;margin-top:16px;padding:14px 16px;background:linear-gradient(180deg,#0f0c09,#0a0806);border:1px solid #3a2f1d}
+.ronda{display:flex;flex-direction:column;align-items:center;justify-content:center;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,#2a1d10,#0e0a06);box-shadow:0 0 0 2px #0b0907,0 0 0 4px #a88a4c,0 0 0 5px #e2c27a}
+.ronda span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#a7987c}
+.ronda b{font:700 26px/1 'Alegreya',serif;color:#f6e7c0}
+.ret{position:relative;width:64px;height:76px;display:flex;align-items:center;justify-content:center;font:700 16px 'Cinzel',serif;color:#f1e3c0;background:radial-gradient(circle at 50% 35%,var(--tint,#6f8fb8) 0,#0d0b09 80%);border:2px solid #4a3c24;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%,0 8px)}
+.ret.act{width:80px;height:94px;font-size:20px;border-color:#e2c27a;box-shadow:inset 0 0 0 1px #f6e7c0}
+.ret.enem{--tint:#7a2e22}
+.ret.velo{opacity:.45}
+.ret .ord{position:absolute;left:3px;bottom:3px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px 'Alegreya',serif;color:#1a1206;background:radial-gradient(circle at 40% 35%,#f3e3ba,#cbb279 60%,#8f774e)}
+.ret .cnt{position:absolute;right:3px;top:3px;font:700 12px 'Alegreya',serif;color:#f6e7c0;background:#0b0907;border:1px solid #8f774e;padding:0 4px}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.col small{font-size:12px;color:#a7987c;max-width:84px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Tarjetas del registro */
+.tarj{position:relative;padding:14px 16px 16px;background:linear-gradient(180deg,#1a140e,#120e0a);border:1px solid #4a3c26;border-left:4px solid var(--borde,#a88a4c);margin-top:14px}
+.tarj .quien{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfc3aa}
+.tarj .quien b{font-family:'Cinzel',serif;color:#eedcb0;font-weight:600}
+.dado{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:14px;color:#cfc3aa}
+.d20{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font:700 16px 'Alegreya',serif;color:#f6e7c0;background:#2a1d10;border:1px solid #a88a4c;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.total{font:700 22px 'Alegreya',serif;color:#f6e7c0}
+.sello{display:inline-block;margin-left:10px;padding:2px 10px;font:600 12px 'Cinzel',serif;letter-spacing:.06em;transform:rotate(-3deg);border:2px solid currentColor}
+.sello.si{color:#9cc95e}
+.dano{display:flex;align-items:baseline;gap:8px;margin-top:10px;font-size:14px;color:#cfc3aa}
+.tipo{font-size:12px;padding:1px 7px;border:1px solid #5c4a2d;color:#e0ba62}
+.botones{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.objs{width:100%;margin-top:10px;border-collapse:collapse;font-size:13px}
+.objs td{padding:6px 6px;border-top:1px solid #2a2218;color:#cfc3aa}
+.objs td.n{text-align:right}
+.objs .fal{color:#e0534d;font-family:'Cinzel',serif;font-size:12px}
+.objs .sup{color:#9cc95e;font-family:'Cinzel',serif;font-size:12px}
+.objs .pen{color:#a7987c;font-style:italic}
+.plazo{height:4px;margin-top:12px;background:#17130f;border:1px solid #332a1c}
+.plazo div{height:100%;width:62%;background:linear-gradient(90deg,#8f774e,#e0ba62)}
+
+/* Condiciones */
+.conds{display:grid;grid-template-columns:repeat(9,1fr);gap:18px 10px;margin-top:16px}
+.cond{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#cfc3aa;text-align:center}
+.cond .med{width:46px;height:46px;background-size:38px;box-shadow:0 0 0 2px #0b0907,0 0 0 4px #a88a4c,0 0 0 5px #e2c27a}
+.cond .med .num{min-width:16px;height:16px;font-size:12px;line-height:16px;border-radius:8px;right:-6px;bottom:-5px}
+
+/* Tableta */
+.tablet{position:relative;width:384px;height:512px;margin:16px auto 0;box-sizing:border-box;border:10px solid #17130f;border-radius:22px;box-shadow:0 0 0 1px #3a2f1d,0 14px 40px rgba(0,0,0,.7);overflow:hidden;background:#3d3222}
+.tablet .mapa{position:absolute;inset:0;height:auto;margin:0;border:0;background-size:32px 32px,32px 32px,100% 100%,100% 100%}
+.tablet .tira-ini{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;padding:6px 8px;background:rgba(10,8,6,.92);border-bottom:1px solid #3a2f1d}
+.tablet .tira-ini .ret{width:36px;height:42px;font-size:11px}
+.tablet .tira-ini .ret.act{width:44px;height:52px;font-size:13px}
+.cajon{position:absolute;left:0;right:0;bottom:0;padding:10px 12px 12px;background:linear-gradient(180deg,#16120e,#0c0a08);border-top:1px solid #5e4c2c;box-shadow:0 -10px 24px rgba(0,0,0,.6)}
+.asa{width:48px;height:5px;margin:0 auto 8px;border-radius:3px;background:#5c4a2d}
+.cajon .cab{display:flex;align-items:center;justify-content:space-between}
+.ca{display:flex;flex-direction:column;align-items:center;width:46px;height:52px;justify-content:center;background:#1a120a;border:1px solid #8f774e;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%)}
+.ca span{font-size:9px;letter-spacing:.12em;color:#a7987c}
+.ca b{font:700 18px/1 'Alegreya',serif;color:#f6e7c0}
+.cajon .rej{grid-template-columns:repeat(6,48px);grid-auto-rows:48px;gap:6px;margin-top:10px;justify-content:center}
+.cajon .b-pest{justify-content:center;margin-top:8px}
+.cajon .pest{padding:5px 10px 6px;font-size:11px}
+
+.muestra{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.sw{width:118px;font-size:12px;color:#cfc3aa}
+.sw i{display:block;height:44px;border:1px solid #0b0907;box-shadow:0 0 0 1px #3a2f1d;margin-bottom:6px}
+.sw code{font-size:11px;color:#9d917b}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.reglas{margin:12px 0 0;padding-left:18px;font-size:14px;line-height:1.6;color:#cfc3aa}
+.reglas b{color:#eedcb0}
+</style>
+</helmet>
+
+<main class="hoja">
+
+  <header style="grid-column: 1 / -1">
+    <div class="cap">Mesa de juego · A5.8</div>
+    <h1 class="h h1">Lenguaje visual del combate</h1>
+    <p class="p" style="max-width: 1100px">Cómo se ven las fichas, la vida, los turnos, las acciones y las tarjetas del registro cuando se juega sobre el tablero. Latón, cuero y pergamino: ni brillos de neón ni cápsulas de videojuego. Los nombres y los títulos en Cinzel; <b>todos los números en Alegreya</b>. Las distancias, en pies.</p>
+  </header>
+
+  <!-- 0. Barra de mano del personaje -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn tr" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn bl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">0 · Barra de mano, abajo del tablero</div>
+    <h2 class="h h2">Todo lo que el personaje puede hacer, a un clic</h2>
+    <p class="p" style="max-width: 1200px">La distribución de la barra inferior de Baldur's Gate 3 (retrato, armas, rejilla de acciones y conjuros, recursos y fin de turno), hecha con nuestro latón y cuero y con <b>nuestros iconos</b>: los de conjuros propios, las siluetas de armas y objetos del cofre, las condiciones y los de acción. Cada casilla sale de la ficha: rasgos con receta, conjuros preparados, armas equipadas y objetos de la bolsa.</p>
+
+    <div class="barra">
+      <!-- Retrato, vida y CA -->
+      <div class="b-ret">
+        <div class="meds-ret">
+          <div class="med" style="background-image: url(../src/assets/condiciones/concentracion.webp)"></div>
+          <div class="med" style="background-image: url(../src/assets/condiciones/envenenado.webp)"><span class="num">3</span></div>
+        </div>
+        <div class="foto">AV</div>
+        <div class="ca escudo"><span>CA</span><b>18</b></div>
+        <div class="cinta" style="width: 140px"><div class="tira"><div class="pv" style="width: 85%"></div></div><div class="cifra">44 / 52</div></div>
+      </div>
+
+      <!-- Armas: dos juegos (cuerpo a cuerpo y a distancia) -->
+      <div class="b-armas">
+        <div class="sl" title="Espada larga (cuerpo a cuerpo)"><svg viewBox="0 0 512 512"><path d="M491.844 22.533l-83.42 14.865L196.572 249.25c3.262 4.815 5.37 10.72 5.37 16.932 0 5.863-1.71 11.35-4.643 15.996-5.065-1.606-10.448-2.477-16.027-2.477-15.724 0-29.904 6.89-39.69 17.796l-9.112-9.113 17.237-17.237c-4.515-5.772-8.907-11.645-13.19-17.6l-19.443 19.44-13.215-13.215 21.828-21.827c-4.403-6.59-8.67-13.278-12.792-20.068l-40.802 40.803 58.314 58.314c-1.613 5.075-2.49 10.47-2.49 16.063 0 7.666 1.65 14.96 4.592 21.564l-72.14 72.14-14.56-14.56L21.013 437l14.558 14.56-8.607 8.608 27.246 27.246 8.606-8.61 14.56 14.56 24.798-24.8-14.557-14.556 72.158-72.16c6.586 2.922 13.858 4.562 21.498 4.562 5.593 0 10.988-.877 16.063-2.49l58.363 58.363L296.5 401.48c-6.797-4.127-13.486-8.395-20.068-12.793l-21.83 21.83L241.39 397.3l19.442-19.44c-5.962-4.29-11.835-8.683-17.603-13.194l-17.238 17.238-9.16-9.16c10.905-9.785 17.795-23.965 17.795-39.69 0-5.346-.806-10.51-2.285-15.39 4.703-3.04 10.288-4.817 16.265-4.816 6.21 0 11.776 1.77 16.52 4.955L476.98 105.95l14.864-83.417zm-66.227 53.012l13.215 13.215-191.684 191.68-13.214-13.213L425.617 75.545zM181.273 298.39c19.257 0 34.665 15.41 34.665 34.665 0 19.256-15.408 34.666-34.665 34.666-19.256 0-34.666-15.41-34.666-34.665s15.41-34.666 34.666-34.666z"/></svg><img class="coste" src="../src/assets/accion/accion.png" alt=""></div>
+        <div class="sl" title="Escudo"><svg viewBox="0 0 512 512"><path d="M460.406 22.125l-10.47 1.25c-132.005 15.758-263.716 19.22-395.248.03L54 23.282H44v9.345c0 103.06 10.502 205.848 41.25 289.22 30.748 83.37 82.665 147.96 164.344 170.405l2.22.594 2.217-.47c89.592-19.1 142.168-83.93 171-168.155 28.835-84.225 35.376-188.492 35.376-291.595v-10.5zm-18.78 20.906c-.265 56.583-2.753 113.052-9.813 165.595l-97.282 41.28L417.22 285c-2.957 11.405-6.22 22.478-9.876 33.156-22.214 64.89-57.017 114.956-112.97 141.188l-41.843-98.375-40.75 95.842c-50.813-28.117-85.577-77.93-109-141.437-3.886-10.54-7.41-21.46-10.655-32.688l77.188-32.78-93.657-41.376c-8.595-52.263-12.39-108.494-12.812-165.186 49.124 6.71 98.217 10.326 147.28 11.406l42.595 100.188 42.843-100.782c48.718-1.684 97.41-5.558 146.062-11.125zM86.218 66.78c0 43.91 2.32 87.696 7.968 129.157l122.937 54.313-101.344 43.03c18.374 55.7 46.708 101.438 88.75 129.033l48.19-113.375 49.468 116.375c46.042-26.184 74.48-72.526 91.75-129.563l-107.22-45.5 126.313-53.625c4.576-41.822 6.064-85.915 6.064-129.844-36.633 4.374-73.274 7.63-109.906 9.44l-56.47 132.874L196.5 76.874c-36.768-1.483-73.514-4.73-110.28-10.093z"/></svg></div>
+        <div class="sl agotado" title="Arco largo (a distancia)"><svg viewBox="0 0 512 512"><path d="M77.85 11.848l9.535 70.648-69.418-11.174 41.508 56.07-11.127 322.715c-11.712 13.235-20.716 28.85-25.823 47.914 74.198-55.834 152.88-71.602 223.606-101.383l-35.913-35.914c-53.122 25.232-105.774 42.49-142.547 71.347l9.674-280.54 8.06 10.888 2.2 4.47h71.304L358.723 394.03c15.618-13.627 29.605-28.41 42.66-44.645l-229.877-193.78V84.226l-11.86-9.165 273.594-10.66c-29.99 36.36-46.84 89.07-71.39 142.416l36.558 36.56c29.22-70.24 45.014-148.09 100.262-221.507-18.54 4.97-33.69 13.015-46.604 23.603l-.02-.506-315.437 12.29-58.76-45.41zm24.613 42.638l50.355 38.916v54.795H99.236l-.607-.146-38.357-50.988 49 7.89-6.81-50.466zm248.103 167.48c-8.162 13.275-17.044 25.835-26.586 37.727l30.727 25.903c11.16-8.75 22.568-17.176 34.06-25.432l-38.2-38.2zm100.006 89.74C414.826 368.52 375.184 412.43 315.88 447.67c59.143 20.683 118.488 37.302 178.8 43.98-8.706-60.66-23.977-120.562-44.108-179.94zm-184.08 5.774c-13.42 10.98-27.58 21.186-42.414 30.674l37.47 37.47c8.748-14.57 18.62-27.954 29.327-40.43l-24.383-27.714z"/></svg></div>
+        <div class="sl vacio" title="Mano libre"></div>
+        <div class="juego"><span>Cuerpo a cuerpo</span><span>· distancia</span></div>
+      </div>
+
+      <!-- Centro: lo que queda del turno, la rejilla y las pestañas -->
+      <div class="b-centro">
+        <div class="b-eco">
+          <img src="../src/assets/accion/accion.png" alt="Acción: libre">
+          <img class="off" src="../src/assets/accion/adicional.png" alt="Acción adicional: gastada">
+          <img src="../src/assets/accion/reaccion.png" alt="Reacción: libre">
+          <div class="cinta" style="width: 150px; height: 16px; padding: 2px 6px"><div class="tira"><div class="pv media" style="width: 66%"></div></div><div class="cifra" style="font-size: 12px">20 / 30 pies</div></div>
+        </div>
+        <div class="b-marco">
+          <!-- Mitad izquierda: acciones comunes y de clase -->
+          <div class="rej">
+            <div class="sl" title="Atacar"><svg viewBox="0 0 512 512"><path d="M491.844 22.533l-83.42 14.865L196.572 249.25c3.262 4.815 5.37 10.72 5.37 16.932 0 5.863-1.71 11.35-4.643 15.996-5.065-1.606-10.448-2.477-16.027-2.477-15.724 0-29.904 6.89-39.69 17.796l-9.112-9.113 17.237-17.237c-4.515-5.772-8.907-11.645-13.19-17.6l-19.443 19.44-13.215-13.215 21.828-21.827c-4.403-6.59-8.67-13.278-12.792-20.068l-40.802 40.803 58.314 58.314c-1.613 5.075-2.49 10.47-2.49 16.063 0 7.666 1.65 14.96 4.592 21.564l-72.14 72.14-14.56-14.56L21.013 437l14.558 14.56-8.607 8.608 27.246 27.246 8.606-8.61 14.56 14.56 24.798-24.8-14.557-14.556 72.158-72.16c6.586 2.922 13.858 4.562 21.498 4.562 5.593 0 10.988-.877 16.063-2.49l58.363 58.363L296.5 401.48c-6.797-4.127-13.486-8.395-20.068-12.793l-21.83 21.83L241.39 397.3l19.442-19.44c-5.962-4.29-11.835-8.683-17.603-13.194l-17.238 17.238-9.16-9.16c10.905-9.785 17.795-23.965 17.795-39.69 0-5.346-.806-10.51-2.285-15.39 4.703-3.04 10.288-4.817 16.265-4.816 6.21 0 11.776 1.77 16.52 4.955L476.98 105.95l14.864-83.417zm-66.227 53.012l13.215 13.215-191.684 191.68-13.214-13.213L425.617 75.545zM181.273 298.39c19.257 0 34.665 15.41 34.665 34.665 0 19.256-15.408 34.666-34.665 34.666-19.256 0-34.666-15.41-34.666-34.665s15.41-34.666 34.666-34.666z"/></svg><img class="coste" src="../src/assets/accion/accion.png" alt=""><span class="tecla">1</span></div>
+            <div class="sl" title="Correr"><svg viewBox="0 0 512 512"><path d="M334.5 85.22c-31.403.523-69.44 13.372-100.563 42.81l17.594 215.407-6.468 77.657h58.125l15.282-37.72 21.124 37.72h151.53c7.896-58.587-44.23-130.167-74.53-130.375l-16.53 1.124c-36.103 7.265-49.647 27.03-66.314 49.78l-4.28 5.845-6.72-2.69-13.03-5.25-14.283 36.595-17.406-6.78 14.376-36.783-11.906-4.78-8.563-3.438 3.313-8.594c7.98-20.727 20.735-40.35 38.906-54.156 14.907-11.326 33.593-18.483 55.156-18.688 1.438-.013 2.88.014 4.344.063 1.917.063 3.856.167 5.813.343l2.5-18.157c-26.083-16.097-67.526-14.873-103.72-.72l-6.78-17.405c20.11-7.864 41.785-12.5 62.655-12.56 17.98-.054 35.357 3.307 50.563 10.874l5.593-40.656c-31.286-27.418-77.42-24.612-119.374-.594l-9.28-16.22c23.566-13.49 49.485-21.265 74.312-21.31 20.46-.04 40.183 5.176 57.28 16.78l2.188-15.844c.354-1.526.61-3.013.78-4.47.002-.02 0-.04.002-.06.357-10.548-4.066-18.356-12.938-25-9.483-7.103-24.383-11.937-42.03-12.657-2.207-.09-4.44-.132-6.72-.094zm-194.406 77.31c-.838.01-1.678.03-2.5.064-13.162.537-24.16 4.175-30.938 9.25-6.776 5.075-9.702 10.64-8.937 18.844l-.595.062c.132 1.234.324 2.514.625 3.813l2.313 16.718c10.807-7.494 23.1-11.163 35.53-11.093 17.786.102 35.61 7.284 51.782 19.25l-11.094 15c-13.73-10.16-28.064-15.49-40.81-15.562-11.988-.068-22.776 4.042-32.407 14.344l4.406 31.843c8.974-4.182 18.787-6.078 28.843-6.063 14.792.022 30.092 4.157 44 11.188l-8.438 16.687c-21.797-11.02-45.487-12.505-61.688-2l2.032 14.72c.837-.03 1.677-.058 2.5-.064 14.633-.1 27.16 4.06 37.343 11.25 14.48 10.227 24.226 25.514 32.625 41.595l4.28 8.25-8.218 4.344-8.47 4.467L186 394.875l-16.438 8.875-13.812-25.594-9.156 4.844-6.344 3.344-4.875-5.25c-16.32-17.62-29.136-32.608-60.406-35.188l-9-.75c-32.087 15.312-47.556 38.284-42.44 76.25h190.44l-5.095-59.687-.03-.064 13.593-162.625c-24.97-26.094-56.98-36.796-82.344-36.5zm229.344 99.032c-17.593.075-31.926 5.756-43.97 14.907-12.36 9.39-22.03 22.778-29 37.592l26.657 10.72c14.056-18.898 30.816-38.795 61.813-48.344l-8.032-14.47c-1.3-.105-2.638-.295-3.906-.343-1.202-.045-2.39-.067-3.563-.063zM116.594 318c-4.288-.028-9.038.543-14.28 1.625l-9 10.656c23.388 6.11 38.254 19.727 50.75 32.94l10.655-5.626 8.843-4.688c-6.628-11.382-13.846-20.917-22.282-26.875-6.494-4.586-13.685-7.535-22.874-7.967-.593-.028-1.2-.06-1.812-.063z"/></svg><img class="coste" src="../src/assets/accion/accion.png" alt=""><span class="tecla">2</span></div>
+            <div class="sl" title="Esquivar"><svg viewBox="0 0 512 512"><path d="M460.406 22.125l-10.47 1.25c-132.005 15.758-263.716 19.22-395.248.03L54 23.282H44v9.345c0 103.06 10.502 205.848 41.25 289.22 30.748 83.37 82.665 147.96 164.344 170.405l2.22.594 2.217-.47c89.592-19.1 142.168-83.93 171-168.155 28.835-84.225 35.376-188.492 35.376-291.595v-10.5zm-18.78 20.906c-.265 56.583-2.753 113.052-9.813 165.595l-97.282 41.28L417.22 285c-2.957 11.405-6.22 22.478-9.876 33.156-22.214 64.89-57.017 114.956-112.97 141.188l-41.843-98.375-40.75 95.842c-50.813-28.117-85.577-77.93-109-141.437-3.886-10.54-7.41-21.46-10.655-32.688l77.188-32.78-93.657-41.376c-8.595-52.263-12.39-108.494-12.812-165.186 49.124 6.71 98.217 10.326 147.28 11.406l42.595 100.188 42.843-100.782c48.718-1.684 97.41-5.558 146.062-11.125zM86.218 66.78c0 43.91 2.32 87.696 7.968 129.157l122.937 54.313-101.344 43.03c18.374 55.7 46.708 101.438 88.75 129.033l48.19-113.375 49.468 116.375c46.042-26.184 74.48-72.526 91.75-129.563l-107.22-45.5 126.313-53.625c4.576-41.822 6.064-85.915 6.064-129.844-36.633 4.374-73.274 7.63-109.906 9.44l-56.47 132.874L196.5 76.874c-36.768-1.483-73.514-4.73-110.28-10.093z"/></svg><img class="coste" src="../src/assets/accion/accion.png" alt=""><span class="tecla">3</span></div>
+            <div class="sl" title="Retirarse"><svg viewBox="0 0 512 512"><path d="M257.1 18.46c-17 19.58-32.7 35.31-55.1 42.98 41.5 68.46 139.9 119.76 241.2 62.36 18-14.1 26.7-31.45 34.9-47.34-98.9-5.45-164.8-19.81-221-58zM225 111.1c-18.9 38.3-41 72.2-65.1 100.2-40.8 47.5-87.03 78.7-132.67 85.3 6.47 19.8 10.43 59.2 25.84 72.6 45.63 18.5 132.83-9.1 164.63-38.7 16.1-16.4 24-36.6 34.2-60.9-2 35.2-13.3 56.6-27.7 72.4-18.5 18.2-36.6 30.8-59 37.8 11.9 22.3 16.8 49.7 27.7 67.8 4.4 6.7 8 9.5 14.6 9.4 42-10.9 74.4-45.9 110.9-60.5 55.3-29.3 65.3-74 67-85.5-1.1 28.7-12.7 67.5-31.7 83.6 33.8 12.4 47.5 67.3 52.3 90.2 15.2-14 33.2-35.4 48.1-60.1C473 393.5 487 357.2 487 324.2c-.3-38.8-17-76.4-26.5-118.2-5-21.7-7.7-44.7-4.6-69.3-131.7 55.7-190.9 9.4-230.9-25.6z"/></svg><img class="coste" src="../src/assets/accion/accion.png" alt=""><span class="tecla">4</span></div>
+            <div class="sl" title="Ayudar"><svg viewBox="0 0 512 512"><path d="M309.752 35.514c-3.784.046-7.807.454-12.004 1.082-27.198 61.067-49.85 122.007-65.45 182.775-9.293-4.313-18.634-8.57-27.962-12.845-3.95-53.137 1.876-103.13 5.33-153.757-6.696-5.06-17.54-8.82-28.596-8.98-11.573-.166-22.304 3.33-28.537 9.513-5.44 70.22-5.258 147.354 1.133 217.475 21.926 29.733 45.877 59.903 52.305 103.64l-18.49 2.716c-4.24-28.837-17.583-51.34-33.238-73.51l-7.582-10.55c-5.01-6.862-10.134-13.79-15.185-20.945-21.397-28.51-44.094-51.49-62.155-59.22-9.81-4.196-17.273-4.385-24.632-.442-6.486 3.474-13.52 11.49-20.043 25.387 53.41 51.674 70.576 104.044 82.718 138.664 5.79 16.507 11.08 31.523 21.274 47.025 15.614 23.746 49.446 42.91 84.066 49.51 34.62 6.598 68.69.712 86.87-19.833 14.36-16.227 41.232-41.87 56.195-57.787 24.524-26.085 59.485-54.964 88.597-77.248 14.556-11.142 27.62-20.598 37.197-27.178 4.79-3.29 8.68-5.848 11.612-7.625.197-.12.34-.182.527-.294 1.31-9.873-.448-20.663-4.804-29.375-4.358-8.718-10.787-14.658-17.763-17.015-35.707 21.283-70.62 44.438-103.877 75.438-5.745-7.274-11.933-14.06-18.5-20.424 30.747-58.815 69.992-107.75 114.28-150.41-1.56-9.55-7.76-19.814-16.114-27.32-8.4-7.55-18.526-11.7-25.852-11.623-45.615 46.382-85.864 96.907-117.5 154.463-6.918-4.36-14.023-8.513-21.27-12.51 18.893-64.715 42.99-126.426 73.5-184.392-12.757-15.245-25.477-23.335-42.347-24.324-1.205-.07-2.44-.096-3.7-.08z"/></svg><img class="coste" src="../src/assets/accion/accion.png" alt=""><span class="tecla">5</span></div>
+            <div class="sl" title="Esconderse"><svg viewBox="0 0 512 512"><path d="M257.1 18.46c-17 19.58-32.7 35.31-55.1 42.98 41.5 68.46 139.9 119.76 241.2 62.36 18-14.1 26.7-31.45 34.9-47.34-98.9-5.45-164.8-19.81-221-58zM225 111.1c-18.9 38.3-41 72.2-65.1 100.2-40.8 47.5-87.03 78.7-132.67 85.3 6.47 19.8 10.43 59.2 25.84 72.6 45.63 18.5 132.83-9.1 164.63-38.7 16.1-16.4 24-36.6 34.2-60.9-2 35.2-13.3 56.6-27.7 72.4-18.5 18.2-36.6 30.8-59 37.8 11.9 22.3 16.8 49.7 27.7 67.8 4.4 6.7 8 9.5 14.6 9.4 42-10.9 74.4-45.9 110.9-60.5 55.3-29.3 65.3-74 67-85.5-1.1 28.7-12.7 67.5-31.7 83.6 33.8 12.4 47.5 67.3 52.3 90.2 15.2-14 33.2-35.4 48.1-60.1C473 393.5 487 357.2 487 324.2c-.3-38.8-17-76.4-26.5-118.2-5-21.7-7.7-44.7-4.6-69.3-131.7 55.7-190.9 9.4-230.9-25.6z"/></svg><img class="coste" src="../src/assets/accion/accion.png" alt=""><span class="tecla">6</span></div>
+            <div class="sl" title="Lanzar un objeto"><svg viewBox="0 0 512 512"><path d="M43.53 15.75c-15.73 0-28.31 12.583-28.31 28.313 0 14.086 10.092 25.644 23.5 27.906L42.687 68 68.81 41.906l2.626-2.625C69.188 25.86 57.63 15.75 43.53 15.75zm33.72 44.125l-17 17c15.885 39.37 43.45 66.684 78.75 87.406 8.167-8.585 16.65-16.898 25.438-24.936-22.488-35.103-51.535-62.294-87.188-79.47zM322.594 79.03l-51.25 4.314c-79.356 48.134-143.878 108.1-186.72 186.53l-4.31 51.47 44.155-18.656-2.94-34.094-.25-3.063 1.626-2.624c35.94-58.47 79.93-109.41 141.5-141.25l2.406-1.25 2.688.25 34.125 2.906 18.97-44.53zm-62.438 66.376c-10.008 5.886-19.5 12.338-28.562 19.313 46.688 47.93 87.208 108.588 114.72 166.5l11.248 23.717-23.718-11.28c-57.995-27.554-117.918-67.57-165.688-113.907-7.155 9.404-14.028 19.174-20.625 29.28 101.918 94.91 227.05 177.304 347.845 234.69-57.063-120.125-140.038-246.18-235.22-348.314zm-43.03 31.22c-13.37 11.703-25.72 24.58-37.282 38.436 39.36 38.452 88.085 72.83 136.687 98.844-26.054-48.633-60.754-97.847-99.405-137.28z"/></svg><img class="coste" src="../src/assets/accion/accion.png" alt=""><span class="tecla">7</span></div>
+            <div class="sl" title="Segundo aliento (1/descanso)"><svg viewBox="0 0 512 512"><path d="M263.844 40.344C234.1 213.202 145.594 248.03 145.594 369.22c0 60.804 60.106 105.5 118.25 105.5 59.45 0 115.937-41.803 115.937-99.533 0-116.332-85.2-162.312-115.936-334.843zm-58.28 217.094c-27.963 75.53-5.105 154.567 54.25 179.375 15.185 6.348 31.724 7.714 47.905 6.28-116.134 49.787-185.836-79.816-102.158-185.656z"/></svg><img class="coste" src="../src/assets/accion/adicional.png" alt=""><span class="cant">1</span></div>
+            <div class="sl agotado" title="Oleada de acción (gastada)"><svg viewBox="0 0 512 512"><path d="M351.4 31.4l-55.9 27.75 54 34.62 1.9-62.37zM143.2 67.33l20 33.47L182 71.5l-38.8-4.17zm57 9.16l-7.6 11.82 100.2 64.19-9.7 15.1-100.2-64.1-24.8 38.7 100.2 64.1-9.7 15.2-100.2-64.1-7.5 11.7 150 96.1 37.9-7.6 44.8-70L200.2 76.49zm93.2 2.73l-16.2 25.28 38.7 24.7 16.2-25.2-38.7-24.78zM108.7 121.2l20 33.5 18.8-29.3-38.8-4.2zm280.1 76.1L346.7 263l11.8 7.5 42.1-65.7-11.8-7.5zm-224.1 8.5l.6 36 72.8 46.6 33-14.5-106.4-68.1zm250.4 9.9l-33.2 51.8c11.7 2.8 24 7.3 36.5 12.3 19.3 7.6 39.1 16.7 56.6 24-9.5-27.2-22.2-57.9-59.9-88.1zm-242.5 52.1L27.77 494h54.61L211.4 292.6l-38.8-24.8z"/></svg><span class="cant">0</span></div>
+            <div class="sl" title="Superioridad en combate: Ataque de precisión"><svg viewBox="0 0 512 512"><path d="M240.094 19.594c-56.69.364-110.882 29.054-151.594 72.344-53.428 56.81-81.948 137.907-61.03 210.093 16.33-8.797 32.757-15.987 48.936-21.374-6.327-123.16 89.247-210.922 200.03-210.344 4.255-13.365 10.268-27.308 18.127-41.874-16.323-5.43-32.736-8.36-48.97-8.782-1.833-.047-3.67-.074-5.5-.062zM271.28 88.97C173.724 90.715 91.367 166.07 94.907 275.28c10.986-2.73 21.788-4.582 32.28-5.436 14.59-1.187 28.69-.463 41.783 2.437L278.312 162.94c-5.26-12.1-8.473-25.024-9.344-38.75-.716-11.256.14-22.983 2.592-35.22-.093.002-.187 0-.28 0zm60.845 60.718l-16.875 16.875L345.75 197l16.813-16.813-30.438-30.5zm-37.125 23L175.625 292.063l44.625 44.562 119.313-119.313L295 172.688zm189.875 46.093c-14.466 7.808-28.318 13.807-41.594 18.064.75 111.013-87.243 206.8-210.686 200.28-5.39 16.104-12.552 32.462-21.313 48.72 72.19 20.922 153.313-7.6 210.126-61.03 57.045-53.65 88.516-130.72 63.47-206.033zm-136 15.657L240.687 342.625c3.23 13.563 4.086 28.245 2.844 43.47-.862 10.58-2.752 21.476-5.53 32.56 109.585 3.718 185.128-79.008 186.594-176.905-12.342 2.506-24.16 3.403-35.5 2.688-14.287-.9-27.698-4.347-40.22-10zM169.5 312.313L20.094 461.72V494H48.75l151.188-151.188-30.438-30.5z"/></svg><span class="cant">4</span></div>
+            <div class="sl" title="Ataque de oportunidad (reacción)"><svg viewBox="0 0 512 512"><path d="M491.844 22.533l-83.42 14.865L196.572 249.25c3.262 4.815 5.37 10.72 5.37 16.932 0 5.863-1.71 11.35-4.643 15.996-5.065-1.606-10.448-2.477-16.027-2.477-15.724 0-29.904 6.89-39.69 17.796l-9.112-9.113 17.237-17.237c-4.515-5.772-8.907-11.645-13.19-17.6l-19.443 19.44-13.215-13.215 21.828-21.827c-4.403-6.59-8.67-13.278-12.792-20.068l-40.802 40.803 58.314 58.314c-1.613 5.075-2.49 10.47-2.49 16.063 0 7.666 1.65 14.96 4.592 21.564l-72.14 72.14-14.56-14.56L21.013 437l14.558 14.56-8.607 8.608 27.246 27.246 8.606-8.61 14.56 14.56 24.798-24.8-14.557-14.556 72.158-72.16c6.586 2.922 13.858 4.562 21.498 4.562 5.593 0 10.988-.877 16.063-2.49l58.363 58.363L296.5 401.48c-6.797-4.127-13.486-8.395-20.068-12.793l-21.83 21.83L241.39 397.3l19.442-19.44c-5.962-4.29-11.835-8.683-17.603-13.194l-17.238 17.238-9.16-9.16c10.905-9.785 17.795-23.965 17.795-39.69 0-5.346-.806-10.51-2.285-15.39 4.703-3.04 10.288-4.817 16.265-4.816 6.21 0 11.776 1.77 16.52 4.955L476.98 105.95l14.864-83.417zm-66.227 53.012l13.215 13.215-191.684 191.68-13.214-13.213L425.617 75.545zM181.273 298.39c19.257 0 34.665 15.41 34.665 34.665 0 19.256-15.408 34.666-34.665 34.666-19.256 0-34.666-15.41-34.666-34.665s15.41-34.666 34.666-34.666z"/></svg><img class="coste" src="../src/assets/accion/reaccion.png" alt=""></div>
+            <div class="sl" title="Antorcha"><svg viewBox="0 0 512 512"><path d="M476.72 51.375c-5.28 30.185-124.992 107.9-82.47 16.875-80.216 45.38-107.557 23.42-78.53-5.656-54.825 2.8-62.753 88.173-55.345 112.406l17.438 19.125c-2.14-31.218.404-48.445 19.5-71.47 13.764 20.614 18.495 33.702 52.062 6.97-9.393 53.52 54.61 18.747 88.75 10.938-15.248 14.048-35.153 32.723-38.875 55.468-1.24 7.587 6.208 17.925 14.125 25.626-9.443 2.236-41.474 8.91-38.563 26.22 2.912 17.31 12.14 11.885 3.5 15.28-12.403 2.766-21.156 5.58-39.593-2.187l18.874 20.717c28.39 14.79 73.904 7.306 83.594-14.875-14.778-1.22-27.125-4.674-33-11.53 44.022-8.34 66.764-39.243 85.78-75.032-33.638 18.95-42.158 17.784-56 16.313 35.514-14.365 46.876-108.943 38.75-145.188zM246.874 186.063l-56.78 70.125 79.186 86.906 75.095-50-97.5-107.03zm-62.344 90.125L21.657 467.625l21.438 23.53 205.75-144.374-64.313-70.592z"/></svg></div>
+            <div class="sl vacio"></div><div class="sl vacio"></div>
+            <div class="sl" title="Poción de curación"><svg viewBox="0 0 512 512"><path d="M186.22 21.25c1.304 7.696 2.775 14.91 4.436 21.625h-24.999l10.53 14.78s13.66 19.322 21.75 43.814c4.047 12.245 6.576 25.603 5.595 38-.98 12.394-5.132 23.72-15.093 33.718-20.252 20.325-47.89 40.234-70.968 64.406-23.08 24.17-41.844 53.534-41.845 91.656 0 2.038.002 39.462-.03 76.813-.018 18.675-.04 37.337-.064 51.593-.01 7.13-.017 13.167-.03 17.53-.013 4.366-.07 7.62-.063 7.345l-.28 9.564 9.562.062 312.53 2.28 9.75.064-.344-9.75c.007.21-.043-3.14-.062-7.594-.02-4.454-.046-10.56-.063-17.78-.033-14.443-.068-33.324-.092-52.188-.05-37.73-.063-75.526-.063-77.938 0-38.97-19.523-68.73-43.53-93.03-24.01-24.302-52.733-44.122-73.75-64.407-9.965-9.617-13.824-20.463-14.408-32.563-.583-12.1 2.526-25.324 7.188-37.5 9.003-23.515 23.025-42.038 24-43.313l15.53-15.562h-32.53c1.647-6.712 3.142-13.924 4.438-21.625H186.22zM217 99.78c14.52 15.522 31.15 15.58 45.656.064-4.346 12.522-7.3 26.29-6.625 40.312.764 15.827 6.586 32.085 20.064 45.094v.03c22.692 21.903 51.186 41.51 73.47 64.064 22.28 22.555 38.123 47.073 38.123 79.906 0 2.55.014 40.232.063 77.97.024 18.867.06 37.73.094 52.186.016 6.595.045 11.937.062 16.28l-293.719-2.155c.013-4.24.02-9.396.032-15.842.023-14.266.044-32.948.06-51.625.035-37.356.032-74.663.032-76.813 0-32.095 15.238-56.318 36.657-78.75 21.417-22.432 48.81-42.17 70.686-64.125 13.238-13.287 19.274-29.548 20.53-45.438 1.135-14.317-1.343-28.396-5.186-41.156zm34.47 98.782c-17.31 0-31.532 14.224-31.532 31.532 0 17.307 14.223 31.53 31.53 31.53 17.308 0 31.532-14.223 31.532-31.53 0-17.308-14.224-31.53-31.53-31.53zm0 18.688c7.206 0 12.843 5.636 12.843 12.844 0 7.207-5.637 12.844-12.844 12.844-7.21 0-12.845-5.637-12.845-12.844 0-7.208 5.636-12.844 12.844-12.844zM131.5 277.625c-10.615 14.95-18.094 31.583-18.094 52 0 5.323-.142 119.566-.344 124.72l256.094 3.81c-.304-6.364-.53-121.892-.53-128.53 0-20.39-7.51-37.15-18.126-52h-37c3.193 5.568 5.03 12.007 5.03 18.844 0 20.968-17.215 38.186-38.186 38.186-20.97 0-38.156-17.217-38.156-38.187 0-6.838 1.842-13.277 5.03-18.845H131.5zm144 0c-8.475 2.115-14.625 9.648-14.625 18.844 0 10.87 8.597 19.5 19.47 19.5 10.87 0 19.5-8.632 19.5-19.5 0-9.197-6.175-16.73-14.658-18.845H275.5zM211.344 319.5c18.92 0 34.437 15.518 34.437 34.438 0 18.918-15.516 34.468-34.436 34.468s-34.47-15.55-34.47-34.47c0-18.918 15.55-34.436 34.47-34.436zm0 18.688c-8.82 0-15.78 6.93-15.78 15.75s6.96 15.78 15.78 15.78 15.75-6.96 15.75-15.78-6.93-15.75-15.75-15.75zm92.97 10.125c25.53 0 46.436 20.905 46.436 46.437 0 25.53-20.905 46.438-46.438 46.438-25.532 0-46.437-20.906-46.437-46.438 0-25.532 20.905-46.438 46.438-46.438zM304.31 367c-15.433 0-27.75 12.317-27.75 27.75s12.317 27.75 27.75 27.75 27.75-12.32 27.75-27.75c0-15.433-12.316-27.75-27.75-27.75z"/></svg><img class="coste" src="../src/assets/accion/adicional.png" alt=""><span class="cant">3</span></div>
+            <div class="sl" title="Pergamino"><svg viewBox="0 0 512 512"><path d="M103.432 17.844c-1.118.005-2.234.032-3.348.08-2.547.11-5.083.334-7.604.678-20.167 2.747-39.158 13.667-52.324 33.67-24.613 37.4 2.194 98.025 56.625 98.025.536 0 1.058-.012 1.583-.022v.704h60.565c-10.758 31.994-30.298 66.596-52.448 101.43-2.162 3.4-4.254 6.878-6.29 10.406l34.878 35.733-56.263 9.423c-32.728 85.966-27.42 182.074 48.277 182.074v-.002l9.31.066c23.83-.57 46.732-4.298 61.325-12.887 4.174-2.458 7.63-5.237 10.467-8.42h-32.446c-20.33 5.95-40.8-6.94-47.396-25.922-8.956-25.77 7.52-52.36 31.867-60.452 5.803-1.93 11.723-2.834 17.565-2.834v-.406h178.33c-.57-44.403 16.35-90.125 49.184-126 23.955-26.176 42.03-60.624 51.3-94.846l-41.225-24.932 38.272-6.906-43.37-25.807h-.005l.002-.002.002.002 52.127-8.85c-5.232-39.134-28.84-68.113-77.37-68.113C341.14 32.26 222.11 35.29 149.34 28.496c-14.888-6.763-30.547-10.723-45.908-10.652zm.464 18.703c13.137.043 27.407 3.804 41.247 10.63l.033-.07c4.667 4.735 8.542 9.737 11.68 14.985H82.92l10.574 14.78c10.608 14.83 19.803 31.99 21.09 42.024.643 5.017-.11 7.167-1.814 8.836-1.705 1.67-6.228 3.875-15.99 3.875-40.587 0-56.878-44.952-41.012-69.06C66.238 46.64 79.582 39.22 95.002 37.12c2.89-.395 5.863-.583 8.894-.573zM118.5 80.78h46.28c4.275 15.734 3.656 33.07-.544 51.51H131.52c1.9-5.027 2.268-10.574 1.6-15.77-1.527-11.913-7.405-24.065-14.62-35.74zm101.553 317.095c6.44 6.84 11.192 15.31 13.37 24.914 3.797 16.736 3.092 31.208-1.767 43.204-4.526 11.175-12.576 19.79-22.29 26h237.19c14.448 0 24.887-5.678 32.2-14.318 7.312-8.64 11.2-20.514 10.705-32.352-.186-4.473-.978-8.913-2.407-13.18l-69.91-8.205 42.017-20.528c-8.32-3.442-18.64-5.537-31.375-5.537H220.053zm-42.668.506c-1.152-.003-2.306.048-3.457.153-2.633.242-5.256.775-7.824 1.63-15.11 5.02-25.338 21.54-20.11 36.583 3.673 10.57 15.347 17.71 25.654 13.938l1.555-.57h43.354c.946-6.36.754-13.882-1.358-23.192-3.71-16.358-20.543-28.483-37.815-28.54z"/></svg><span class="cant">1</span></div>
+            <div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div>
+          </div>
+          <div class="costura"></div>
+          <!-- Mitad derecha: conjuros (iconos propios) -->
+          <div class="rej">
+            <div class="sl" title="Hoja de llama verde (truco)"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/green-flame-blade-dd42ecaa.webp" alt=""><span class="nivel">T</span></div>
+            <div class="sl" title="Astilla mental (truco)"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mind-sliver-0658034d.webp" alt=""><span class="nivel">T</span></div>
+            <div class="sl" title="Señuelo relampagueante (truco)"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/lightning-lure-ab205a8c.webp" alt=""><span class="nivel">T</span></div>
+            <div class="sl" title="Palabra radiante (truco)"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/word-of-radiance-a020e0e5.webp" alt=""><span class="nivel">T</span></div>
+            <div class="sl" title="Púas plateadas (reacción)"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/silvery-barbs-431b17e2.webp" alt=""><img class="coste" src="../src/assets/accion/reaccion.png" alt=""><span class="nivel">1</span></div>
+            <div class="sl" title="Absorber elementos (reacción)"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/absorb-elements-74397251.webp" alt=""><img class="coste" src="../src/assets/accion/reaccion.png" alt=""><span class="nivel">1</span></div>
+            <div class="sl" title="Golpe de céfiro"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/zephyr-strike-a3f867eb.webp" alt=""><img class="coste" src="../src/assets/accion/adicional.png" alt=""><span class="nivel">1</span></div>
+            <div class="sl" title="Espíritu sanador"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/healing-spirit-d58a67dd.webp" alt=""><img class="coste" src="../src/assets/accion/adicional.png" alt=""><span class="nivel">2</span></div>
+            <div class="sl agotado" title="Paso atronador (sin espacios de nivel 3)"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/thunder-step-fc54b7c0.webp" alt=""><span class="nivel">3</span></div>
+            <div class="sl agotado" title="Mortaja espiritual (sin espacios de nivel 3)"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/spirit-shroud-b2ebcc82.webp" alt=""><span class="nivel">3</span></div>
+            <div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div>
+            <div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div><div class="sl vacio"></div>
+          </div>
+        </div>
+        <div class="b-pest">
+          <span class="pest act">Comunes</span><span class="pest">Guerrero</span><span class="pest">Conjuros</span><span class="pest">Objetos</span><span class="pest">Pasivas</span><span class="pest">Propia</span>
+        </div>
+      </div>
+
+      <!-- Recursos -->
+      <div class="b-rec">
+        <div class="cap" style="font-size: 10px">Recursos</div>
+        <div class="rec">Nivel 1<span class="pips"><i></i><i></i><i class="no"></i><i class="no"></i></span></div>
+        <div class="rec">Nivel 2<span class="pips"><i></i><i class="no"></i></span></div>
+        <div class="rec">Nivel 3<span class="pips"><i class="no"></i></span></div>
+        <div class="rec">Dados de superioridad<b>4 / 5</b></div>
+        <div class="rec">Segundo aliento<b>1 / 1</b></div>
+        <div class="rec">Dados de golpe<b>5 / 7</b></div>
+      </div>
+
+      <!-- Fin de turno y descanso -->
+      <div class="b-fin">
+        <div class="reloj" title="Terminar el turno"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 10 7 10 9s-10 4-10 9M17 3c0 5-10 7-10 9s10 4 10 9"/></svg><span>Terminar</span></div>
+        <div class="hoguera" title="Descansar (fuera de combate)"><svg viewBox="0 0 512 512"><path d="M476.72 51.375c-5.28 30.185-124.992 107.9-82.47 16.875-80.216 45.38-107.557 23.42-78.53-5.656-54.825 2.8-62.753 88.173-55.345 112.406l17.438 19.125c-2.14-31.218.404-48.445 19.5-71.47 13.764 20.614 18.495 33.702 52.062 6.97-9.393 53.52 54.61 18.747 88.75 10.938-15.248 14.048-35.153 32.723-38.875 55.468-1.24 7.587 6.208 17.925 14.125 25.626-9.443 2.236-41.474 8.91-38.563 26.22 2.912 17.31 12.14 11.885 3.5 15.28-12.403 2.766-21.156 5.58-39.593-2.187l18.874 20.717c28.39 14.79 73.904 7.306 83.594-14.875-14.778-1.22-27.125-4.674-33-11.53 44.022-8.34 66.764-39.243 85.78-75.032-33.638 18.95-42.158 17.784-56 16.313 35.514-14.365 46.876-108.943 38.75-145.188zM246.874 186.063l-56.78 70.125 79.186 86.906 75.095-50-97.5-107.03zm-62.344 90.125L21.657 467.625l21.438 23.53 205.75-144.374-64.313-70.592z"/></svg></div>
+      </div>
+    </div>
+
+    <div class="leyenda">
+      <div><b>Casillas</b>Cada una, un rasgo, conjuro, arma u objeto. Arriba a la izquierda, lo que gasta (acción, adicional o reacción); abajo a la derecha, los usos que quedan; en los conjuros, su nivel (T = truco).</div>
+      <div><b>Gastado o sin recursos</b>La casilla se apaga, pero no desaparece. Al pasar el ratón dice por qué: «Sin espacios de nivel 3», «Ya has usado tu acción adicional».</div>
+      <div><b>Pestañas</b>Comunes, la clase (una por clase si es multiclase), conjuros, objetos, pasivas (solo para leer) y una propia que el jugador ordena arrastrando.</div>
+      <div><b>Recursos</b>Espacios de conjuro en rombos de latón, y los demás (superioridad, ki, canalizar divinidad, furia…) con su número. El reloj de arena termina el turno; la hoguera abre el descanso.</div>
+    </div>
+    <p class="nota">Va en la Mesa, abajo, a todo lo ancho, y solo para el personaje que llevas (el Máster ve la de la criatura cuyo turno es). Clic en una casilla: elegir objetivo en el mapa y tirar. En tableta, la rejilla pasa al cajón de abajo (sección 6).</p>
+  </section>
+
+  <!-- 1. Fichas sobre el mapa -->
+  <section class="panel" style="grid-column: 1 / 9">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1 · Fichas sobre el mapa</div>
+    <h2 class="h h2">Retrato con aro de latón y el color del jugador</h2>
+    <p class="p">Cada casilla son 5 pies. El aro de fuera es el color de quien la lleva (rojo hierro para los enemigos). La de turno lleva el aro claro y un halo cálido; la seleccionada, las esquinas grabadas; el objetivo, las puntas del color de quien apunta.</p>
+    <div class="mapa">
+      <div class="pos" style="left: 60px; top: 60px">
+        <div class="tk turno" style="--jug: #6f8fb8; --tint: #6f8fb8">AV
+          <div class="meds">
+            <div class="med" style="background-image: url(../src/assets/condiciones/concentracion.webp)"></div>
+            <div class="med" style="background-image: url(../src/assets/condiciones/envenenado.webp)"><span class="num">3</span></div>
+          </div>
+        </div>
+        <div class="placa">Aldric · su turno</div>
+      </div>
+      <div class="pos" style="left: 228px; top: 116px">
+        <div class="tk" style="--jug: #9a78d0; --tint: #9a78d0">NV
+          <div class="sel"><i></i><i></i><i></i><i></i></div>
+          <span class="alto">↑ 30 pies</span>
+        </div>
+        <div class="placa">Nerys · seleccionada</div>
+      </div>
+      <div class="pos" style="left: 452px; top: 60px">
+        <div class="tk enem" style="--quien: #6f8fb8">G2
+          <div class="obj"><b></b><b></b><b></b><b></b></div>
+          <div class="meds"><div class="med" style="background-image: url(../src/assets/condiciones/derribado.webp)"></div></div>
+        </div>
+        <div class="placa">Goblin 2 · Ensangrentado</div>
+      </div>
+      <div class="pos" style="left: 620px; top: 172px">
+        <div class="tk enem g2">OG
+          <div class="meds" style="right: -14px"><div class="med" style="background-image: url(../src/assets/condiciones/asustado.webp)"></div></div>
+        </div>
+        <div class="placa">Ogro · grande, 10 pies</div>
+      </div>
+      <div class="pos" style="left: 452px; top: 284px">
+        <div class="tk enem oculto">B</div>
+        <div class="placa dm">Bandido · solo el Máster</div>
+      </div>
+      <div class="pos" style="left: 116px; top: 284px">
+        <div class="tk caido" style="--jug: #4fa07f; --tint: #4fa07f">YM
+          <div class="tachon"><svg viewBox="0 0 24 24"><path d="M12 2c-5 0-8.5 3.4-8.5 8 0 2.8 1.3 4.6 3 5.7V20h2.5v-2h2v2h2v-2h2v2H17v-4.3c1.7-1.1 3-2.9 3-5.7C20 5.4 17 2 12 2zM8.5 13a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm7 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/></svg></div>
+        </div>
+        <div class="placa">Ysolde · inconsciente</div>
+      </div>
+    </div>
+    <p class="nota">Medallones de condición arriba a la derecha, con su número (rondas que quedan o nivel de agotamiento). Altura y vuelo en una plaquita a la izquierda, siempre en pies. Lo oculto se ve a medias y con borde discontinuo solo en el navegador del Máster.</p>
+  </section>
+
+  <!-- 2. Iniciativa -->
+  <section class="panel" style="grid-column: 9 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2 · Iniciativa</div>
+    <h2 class="h h2">La barra de turnos, arriba del tablero</h2>
+    <p class="p">Retratos con esquinas cortadas, el orden en una moneda de latón y la vida en una cinta pequeña. El del turno, más grande y con el marco claro. Clic en un retrato: centra el mapa en su ficha.</p>
+    <div class="ini">
+      <div class="ronda"><span>Ronda</span><b>3</b></div>
+      <div class="col"><div class="ret act" style="--tint: #6f8fb8">AV<span class="ord">21</span></div><div class="cinta mini"><div class="tira"><div class="pv" style="width: 85%"></div></div></div><small>Aldric</small></div>
+      <div class="col"><div class="ret enem">G<span class="ord">17</span><span class="cnt">×3</span></div><div class="cinta mini"><div class="tira"><div class="pv media" style="width: 50%"></div></div></div><small>Goblins</small></div>
+      <div class="col"><div class="ret" style="--tint: #9a78d0">NV<span class="ord">15</span></div><div class="cinta mini"><div class="tira"><div class="pv" style="width: 80%"></div></div></div><small>Nerys</small></div>
+      <div class="col"><div class="ret enem velo">B<span class="ord">12</span></div><div class="cinta mini"><div class="tira"><div class="pv" style="width: 100%"></div></div></div><small>Bandido · oculto</small></div>
+    </div>
+    <p class="nota">Los monstruos iguales pueden ir agrupados (×3). Lo oculto solo lo ve el Máster, velado. «¡Te toca!»: el retrato del jugador sube y suena una campanilla, si la tiene puesta.</p>
+  </section>
+
+  <!-- 3. Cintas de PV -->
+  <section class="panel" style="grid-column: 1 / 8">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">3 · Puntos de vida</div>
+    <h2 class="h h2">Cintas de cuero con hebillas de latón</h2>
+    <p class="p">La vida es cuero teñido: rojo sangre lleno, ocre a la mitad, granate oscuro al final. Los temporales, una tira de acero azulado cosida detrás. Costura discontinua clara por dentro.</p>
+    <div class="ejcinta">
+      <span class="et">Llena o casi</span>
+      <div class="cinta"><div class="tira"><div class="pv" style="width: 85%"></div></div><div class="cifra">44 / 52</div></div>
+      <span class="ex">Más de la mitad: rojo sangre.</span>
+      <span class="et">Ensangrentado</span>
+      <div class="cinta"><div class="tira"><div class="pv media" style="width: 42%"></div></div><div class="cifra">13 / 31</div></div>
+      <span class="ex">La mitad o menos.</span>
+      <span class="et">Al límite</span>
+      <div class="cinta"><div class="tira"><div class="pv baja" style="width: 14%"></div></div><div class="cifra">5 / 36</div></div>
+      <span class="ex">Una cuarta parte o menos.</span>
+      <span class="et">Con temporales</span>
+      <div class="cinta"><div class="tira"><div class="pv" style="width: 70%"></div><div class="tmp" style="width: 18%"></div></div><div class="cifra">31 / 45 <span style="color: #c8d3e0; margin-left: 6px">+8</span></div></div>
+      <span class="ex">Los temporales se gastan primero y se ven aparte.</span>
+      <span class="et">A 0 PV</span>
+      <div style="display: flex; align-items: center; gap: 14px">
+        <div class="cinta" style="width: 150px"><div class="tira"></div><div class="cifra">0 / 36</div></div>
+        <div>
+          <div class="salv"><i class="ok"></i><i class="ok"></i><i></i><span style="font-size: 12px; color: #a7987c; margin-left: 4px">éxitos</span></div>
+          <div class="salv" style="margin-top: 4px"><i class="ko"></i><i></i><i></i><span style="font-size: 12px; color: #a7987c; margin-left: 4px">fallos</span></div>
+        </div>
+      </div>
+      <span class="ex">Cinta vacía y las tiradas de muerte en rombos.</span>
+    </div>
+    <div style="margin-top: 20px">
+      <div class="cap">Lo que ve un jugador de un enemigo</div>
+      <div class="fila" style="margin-top: 10px; gap: 22px">
+        <div><div class="cinta" style="width: 150px"><div class="tira"><div class="pv" style="width: 100%"></div></div></div><div class="estado" style="margin-top: 6px; color: #9cc95e">Ileso</div></div>
+        <div><div class="cinta" style="width: 150px"><div class="tira"><div class="pv" style="width: 70%"></div></div></div><div class="estado" style="margin-top: 6px; color: #e0ba62">Herido</div></div>
+        <div><div class="cinta" style="width: 150px"><div class="tira"><div class="pv media" style="width: 40%"></div></div></div><div class="estado" style="margin-top: 6px; color: #e0883a">Ensangrentado</div></div>
+        <div><div class="cinta" style="width: 150px"><div class="tira"><div class="pv baja" style="width: 12%"></div></div></div><div class="estado" style="margin-top: 6px; color: #e0534d">A las puertas</div></div>
+      </div>
+      <p class="nota">Sin números: solo el largo de la cinta (a tramos de un cuarto) y la palabra. El Máster ve los números.</p>
+    </div>
+  </section>
+
+  <!-- 4. Tarjetas del registro -->
+  <section class="panel" style="grid-column: 8 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">4 · Registro</div>
+    <h2 class="h h2">Tarjetas de ataque, de área y de reacción</h2>
+    <div class="tarj" style="--borde: #6f8fb8">
+      <div class="quien"><img src="../src/assets/accion/accion.png" alt="Acción" width="18" height="18"><b>Aldric</b> ataca a <b>Goblin 2</b> con su espada larga</div>
+      <div class="dado"><span class="d20">17</span> + 5 = <span class="total">22</span> contra CA <span class="n">15</span><span class="sello si">Impacta</span></div>
+      <div class="dano"><span class="n" style="font-size: 18px; color: #f6e7c0">9</span> de daño <span class="tipo">cortante</span> <span style="color: #9d917b">(1d8 + 3: 6 + 3)</span></div>
+      <div class="botones"><span class="btn pri peq">Aplicar</span><span class="btn sec peq">Mitad</span><span class="btn sec peq">Doble</span><span class="btn sec peq">Deshacer</span></div>
+    </div>
+    <div class="tarj" style="--borde: #9a78d0">
+      <div class="quien"><img src="../src/assets/accion/accion.png" alt="Acción" width="18" height="18"><b>Nerys</b> lanza <b>Bola de fuego</b> · nivel 3</div>
+      <div class="dano">Salvación de <b style="color: #eedcb0">DES</b> CD <span class="n" style="color: #f6e7c0">15</span> · <span class="n" style="color: #f6e7c0">28</span> <span class="tipo">fuego</span> · mitad si la supera</div>
+      <table class="objs">
+        <tr><td>Goblin 1</td><td class="n">8</td><td class="fal">Falla</td><td class="n">28</td></tr>
+        <tr><td>Goblin 2</td><td class="n">17</td><td class="sup">Supera</td><td class="n">14</td></tr>
+        <tr><td>Ogro</td><td class="n">15</td><td class="sup">Supera</td><td class="n">14</td></tr>
+        <tr><td>Aldric (aliado)</td><td class="pen" colspan="3">Tira desde su ficha…</td></tr>
+      </table>
+      <div class="botones"><span class="btn sec peq">Tirar las criaturas</span><span class="btn pri peq">Aplicar a todos</span></div>
+    </div>
+    <div class="tarj" style="--borde: #9a78d0">
+      <div class="quien"><img src="../src/assets/accion/reaccion.png" alt="Reacción" width="18" height="18"><b>Nerys</b> puede reaccionar</div>
+      <p class="p" style="margin-top: 8px">El Ogro lanza <i>Inmovilizar persona</i>. ¿Usas <b>Contrahechizo</b> (espacio de nivel 3)?</p>
+      <div class="botones"><span class="btn pri peq">Contrahechizo</span><span class="btn sec peq">Dejarlo pasar</span></div>
+      <div class="plazo"><div></div></div>
+    </div>
+  </section>
+
+  <!-- 5. Condiciones -->
+  <section class="panel" style="grid-column: 1 / 9">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">5 · Condiciones</div>
+    <h2 class="h h2">Los iconos que ya hay, en medallones de latón</h2>
+    <div class="conds">
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/agarrado.webp)"></div>Agarrado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/agotamiento.webp)"><span class="num">2</span></div>Agotamiento</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/apresado.webp)"></div>Apresado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/asustado.webp)"></div>Asustado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/aturdido.webp)"><span class="num">1</span></div>Aturdido</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/cegado.webp)"></div>Cegado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/concentracion.webp)"></div>Concentración</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/derribado.webp)"></div>Derribado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/ensangrentado.webp)"></div>Ensangrentado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/ensordecido.webp)"></div>Ensordecido</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/envenenado.webp)"><span class="num">3</span></div>Envenenado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/hechizado.webp)"></div>Hechizado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/incapacitado.webp)"></div>Incapacitado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/inconsciente.webp)"></div>Inconsciente</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/invisible.webp)"></div>Invisible</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/paralizado.webp)"></div>Paralizado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/petrificado.webp)"></div>Petrificado</div>
+      <div class="cond"><div class="med" style="background-image: url(../src/assets/condiciones/sorprendido.webp)"></div>Sorprendido</div>
+    </div>
+    <p class="nota">El número es lo que queda: rondas de la condición o nivel de agotamiento. Sobre la ficha, como mucho tres medallones y un «+2» con el resto al pasar el ratón.</p>
+  </section>
+
+  <!-- 6. Tableta -->
+  <section class="panel" style="grid-column: 9 / -1; grid-row: span 2">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">6 · Tableta (768 px, a la mitad)</div>
+    <h2 class="h h2">El jugador en tableta</h2>
+    <p class="p">El mapa ocupa todo; los turnos, en una tira arriba; la barra de mano, en un cajón que sube desde abajo, con casillas de 48 px.</p>
+    <div class="tablet">
+      <div class="mapa">
+        <div class="pos" style="left: 140px; top: 120px"><div class="tk turno" style="--jug: #6f8fb8; --tint: #6f8fb8; transform: scale(.7)">AV</div></div>
+        <div class="pos" style="left: 236px; top: 90px"><div class="tk enem" style="transform: scale(.7)">G2</div></div>
+      </div>
+      <div class="tira-ini">
+        <div class="ret act" style="--tint: #6f8fb8">AV</div>
+        <div class="ret enem">G</div>
+        <div class="ret" style="--tint: #9a78d0">NV</div>
+      </div>
+      <div class="cajon">
+        <div class="asa"></div>
+        <div class="cab">
+          <div>
+            <div class="h h3" style="margin: 0">Aldric · su turno</div>
+            <div class="cinta" style="width: 190px; margin-top: 6px"><div class="tira"><div class="pv" style="width: 85%"></div></div><div class="cifra">44 / 52</div></div>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center">
+            <img src="../src/assets/accion/accion.png" alt="Acción" width="22" height="22">
+            <img src="../src/assets/accion/adicional.png" alt="Adicional gastada" width="22" height="22" style="filter: grayscale(1); opacity: .3">
+            <img src="../src/assets/accion/reaccion.png" alt="Reacción" width="22" height="22">
+            <div class="ca"><span>CA</span><b>18</b></div>
+          </div>
+        </div>
+        <div class="rej">
+          <div class="sl"><svg viewBox="0 0 512 512"><path d="M491.844 22.533l-83.42 14.865L196.572 249.25c3.262 4.815 5.37 10.72 5.37 16.932 0 5.863-1.71 11.35-4.643 15.996-5.065-1.606-10.448-2.477-16.027-2.477-15.724 0-29.904 6.89-39.69 17.796l-9.112-9.113 17.237-17.237c-4.515-5.772-8.907-11.645-13.19-17.6l-19.443 19.44-13.215-13.215 21.828-21.827c-4.403-6.59-8.67-13.278-12.792-20.068l-40.802 40.803 58.314 58.314c-1.613 5.075-2.49 10.47-2.49 16.063 0 7.666 1.65 14.96 4.592 21.564l-72.14 72.14-14.56-14.56L21.013 437l14.558 14.56-8.607 8.608 27.246 27.246 8.606-8.61 14.56 14.56 24.798-24.8-14.557-14.556 72.158-72.16c6.586 2.922 13.858 4.562 21.498 4.562 5.593 0 10.988-.877 16.063-2.49l58.363 58.363L296.5 401.48c-6.797-4.127-13.486-8.395-20.068-12.793l-21.83 21.83L241.39 397.3l19.442-19.44c-5.962-4.29-11.835-8.683-17.603-13.194l-17.238 17.238-9.16-9.16c10.905-9.785 17.795-23.965 17.795-39.69 0-5.346-.806-10.51-2.285-15.39 4.703-3.04 10.288-4.817 16.265-4.816 6.21 0 11.776 1.77 16.52 4.955L476.98 105.95l14.864-83.417zm-66.227 53.012l13.215 13.215-191.684 191.68-13.214-13.213L425.617 75.545zM181.273 298.39c19.257 0 34.665 15.41 34.665 34.665 0 19.256-15.408 34.666-34.665 34.666-19.256 0-34.666-15.41-34.666-34.665s15.41-34.666 34.666-34.666z"/></svg></div>
+          <div class="sl"><svg viewBox="0 0 512 512"><path d="M334.5 85.22c-31.403.523-69.44 13.372-100.563 42.81l17.594 215.407-6.468 77.657h58.125l15.282-37.72 21.124 37.72h151.53c7.896-58.587-44.23-130.167-74.53-130.375l-16.53 1.124c-36.103 7.265-49.647 27.03-66.314 49.78l-4.28 5.845-6.72-2.69-13.03-5.25-14.283 36.595-17.406-6.78 14.376-36.783-11.906-4.78-8.563-3.438 3.313-8.594c7.98-20.727 20.735-40.35 38.906-54.156 14.907-11.326 33.593-18.483 55.156-18.688 1.438-.013 2.88.014 4.344.063 1.917.063 3.856.167 5.813.343l2.5-18.157c-26.083-16.097-67.526-14.873-103.72-.72l-6.78-17.405c20.11-7.864 41.785-12.5 62.655-12.56 17.98-.054 35.357 3.307 50.563 10.874l5.593-40.656c-31.286-27.418-77.42-24.612-119.374-.594l-9.28-16.22c23.566-13.49 49.485-21.265 74.312-21.31 20.46-.04 40.183 5.176 57.28 16.78l2.188-15.844c.354-1.526.61-3.013.78-4.47.002-.02 0-.04.002-.06.357-10.548-4.066-18.356-12.938-25-9.483-7.103-24.383-11.937-42.03-12.657-2.207-.09-4.44-.132-6.72-.094zm-194.406 77.31c-.838.01-1.678.03-2.5.064-13.162.537-24.16 4.175-30.938 9.25-6.776 5.075-9.702 10.64-8.937 18.844l-.595.062c.132 1.234.324 2.514.625 3.813l2.313 16.718c10.807-7.494 23.1-11.163 35.53-11.093 17.786.102 35.61 7.284 51.782 19.25l-11.094 15c-13.73-10.16-28.064-15.49-40.81-15.562-11.988-.068-22.776 4.042-32.407 14.344l4.406 31.843c8.974-4.182 18.787-6.078 28.843-6.063 14.792.022 30.092 4.157 44 11.188l-8.438 16.687c-21.797-11.02-45.487-12.505-61.688-2l2.032 14.72c.837-.03 1.677-.058 2.5-.064 14.633-.1 27.16 4.06 37.343 11.25 14.48 10.227 24.226 25.514 32.625 41.595l4.28 8.25-8.218 4.344-8.47 4.467L186 394.875l-16.438 8.875-13.812-25.594-9.156 4.844-6.344 3.344-4.875-5.25c-16.32-17.62-29.136-32.608-60.406-35.188l-9-.75c-32.087 15.312-47.556 38.284-42.44 76.25h190.44l-5.095-59.687-.03-.064 13.593-162.625c-24.97-26.094-56.98-36.796-82.344-36.5zm229.344 99.032c-17.593.075-31.926 5.756-43.97 14.907-12.36 9.39-22.03 22.778-29 37.592l26.657 10.72c14.056-18.898 30.816-38.795 61.813-48.344l-8.032-14.47c-1.3-.105-2.638-.295-3.906-.343-1.202-.045-2.39-.067-3.563-.063zM116.594 318c-4.288-.028-9.038.543-14.28 1.625l-9 10.656c23.388 6.11 38.254 19.727 50.75 32.94l10.655-5.626 8.843-4.688c-6.628-11.382-13.846-20.917-22.282-26.875-6.494-4.586-13.685-7.535-22.874-7.967-.593-.028-1.2-.06-1.812-.063z"/></svg></div>
+          <div class="sl"><svg viewBox="0 0 512 512"><path d="M460.406 22.125l-10.47 1.25c-132.005 15.758-263.716 19.22-395.248.03L54 23.282H44v9.345c0 103.06 10.502 205.848 41.25 289.22 30.748 83.37 82.665 147.96 164.344 170.405l2.22.594 2.217-.47c89.592-19.1 142.168-83.93 171-168.155 28.835-84.225 35.376-188.492 35.376-291.595v-10.5zm-18.78 20.906c-.265 56.583-2.753 113.052-9.813 165.595l-97.282 41.28L417.22 285c-2.957 11.405-6.22 22.478-9.876 33.156-22.214 64.89-57.017 114.956-112.97 141.188l-41.843-98.375-40.75 95.842c-50.813-28.117-85.577-77.93-109-141.437-3.886-10.54-7.41-21.46-10.655-32.688l77.188-32.78-93.657-41.376c-8.595-52.263-12.39-108.494-12.812-165.186 49.124 6.71 98.217 10.326 147.28 11.406l42.595 100.188 42.843-100.782c48.718-1.684 97.41-5.558 146.062-11.125zM86.218 66.78c0 43.91 2.32 87.696 7.968 129.157l122.937 54.313-101.344 43.03c18.374 55.7 46.708 101.438 88.75 129.033l48.19-113.375 49.468 116.375c46.042-26.184 74.48-72.526 91.75-129.563l-107.22-45.5 126.313-53.625c4.576-41.822 6.064-85.915 6.064-129.844-36.633 4.374-73.274 7.63-109.906 9.44l-56.47 132.874L196.5 76.874c-36.768-1.483-73.514-4.73-110.28-10.093z"/></svg></div>
+          <div class="sl"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/green-flame-blade-dd42ecaa.webp" alt=""></div>
+          <div class="sl"><img src="https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/zephyr-strike-a3f867eb.webp" alt=""></div>
+          <div class="sl"><svg viewBox="0 0 512 512"><path d="M186.22 21.25c1.304 7.696 2.775 14.91 4.436 21.625h-24.999l10.53 14.78s13.66 19.322 21.75 43.814c4.047 12.245 6.576 25.603 5.595 38-.98 12.394-5.132 23.72-15.093 33.718-20.252 20.325-47.89 40.234-70.968 64.406-23.08 24.17-41.844 53.534-41.845 91.656 0 2.038.002 39.462-.03 76.813-.018 18.675-.04 37.337-.064 51.593-.01 7.13-.017 13.167-.03 17.53-.013 4.366-.07 7.62-.063 7.345l-.28 9.564 9.562.062 312.53 2.28 9.75.064-.344-9.75c.007.21-.043-3.14-.062-7.594-.02-4.454-.046-10.56-.063-17.78-.033-14.443-.068-33.324-.092-52.188-.05-37.73-.063-75.526-.063-77.938 0-38.97-19.523-68.73-43.53-93.03-24.01-24.302-52.733-44.122-73.75-64.407-9.965-9.617-13.824-20.463-14.408-32.563-.583-12.1 2.526-25.324 7.188-37.5 9.003-23.515 23.025-42.038 24-43.313l15.53-15.562h-32.53c1.647-6.712 3.142-13.924 4.438-21.625H186.22zM217 99.78c14.52 15.522 31.15 15.58 45.656.064-4.346 12.522-7.3 26.29-6.625 40.312.764 15.827 6.586 32.085 20.064 45.094v.03c22.692 21.903 51.186 41.51 73.47 64.064 22.28 22.555 38.123 47.073 38.123 79.906 0 2.55.014 40.232.063 77.97.024 18.867.06 37.73.094 52.186.016 6.595.045 11.937.062 16.28l-293.719-2.155c.013-4.24.02-9.396.032-15.842.023-14.266.044-32.948.06-51.625.035-37.356.032-74.663.032-76.813 0-32.095 15.238-56.318 36.657-78.75 21.417-22.432 48.81-42.17 70.686-64.125 13.238-13.287 19.274-29.548 20.53-45.438 1.135-14.317-1.343-28.396-5.186-41.156zm34.47 98.782c-17.31 0-31.532 14.224-31.532 31.532 0 17.307 14.223 31.53 31.53 31.53 17.308 0 31.532-14.223 31.532-31.53 0-17.308-14.224-31.53-31.53-31.53zm0 18.688c7.206 0 12.843 5.636 12.843 12.844 0 7.207-5.637 12.844-12.844 12.844-7.21 0-12.845-5.637-12.845-12.844 0-7.208 5.636-12.844 12.844-12.844zM131.5 277.625c-10.615 14.95-18.094 31.583-18.094 52 0 5.323-.142 119.566-.344 124.72l256.094 3.81c-.304-6.364-.53-121.892-.53-128.53 0-20.39-7.51-37.15-18.126-52h-37c3.193 5.568 5.03 12.007 5.03 18.844 0 20.968-17.215 38.186-38.186 38.186-20.97 0-38.156-17.217-38.156-38.187 0-6.838 1.842-13.277 5.03-18.845H131.5zm144 0c-8.475 2.115-14.625 9.648-14.625 18.844 0 10.87 8.597 19.5 19.47 19.5 10.87 0 19.5-8.632 19.5-19.5 0-9.197-6.175-16.73-14.658-18.845H275.5zM211.344 319.5c18.92 0 34.437 15.518 34.437 34.438 0 18.918-15.516 34.468-34.436 34.468s-34.47-15.55-34.47-34.47c0-18.918 15.55-34.436 34.47-34.436zm0 18.688c-8.82 0-15.78 6.93-15.78 15.75s6.96 15.78 15.78 15.78 15.75-6.96 15.75-15.78-6.93-15.75-15.75-15.75zm92.97 10.125c25.53 0 46.436 20.905 46.436 46.437 0 25.53-20.905 46.438-46.438 46.438-25.532 0-46.437-20.906-46.437-46.438 0-25.532 20.905-46.438 46.438-46.438zM304.31 367c-15.433 0-27.75 12.317-27.75 27.75s12.317 27.75 27.75 27.75 27.75-12.32 27.75-27.75c0-15.433-12.316-27.75-27.75-27.75z"/></svg><span class="cant">3</span></div>
+        </div>
+        <div class="b-pest"><span class="pest act">Comunes</span><span class="pest">Clase</span><span class="pest">Conjuros</span><span class="pest">Objetos</span></div>
+        <div style="display: flex; justify-content: center; margin-top: 10px"><span class="btn pri" style="height: 48px; border-radius: 24px; width: 100%">Terminar el turno</span></div>
+      </div>
+    </div>
+    <p class="nota">Pellizco para el zoom y un dedo para arrastrar. Tocar una ficha la selecciona; mantenerla, abre su menú grande.</p>
+  </section>
+
+  <!-- 7. Letra y color -->
+  <section class="panel" style="grid-column: 1 / 9">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">7 · Letra y color</div>
+    <h2 class="h h2">Los mismos tonos que la ficha</h2>
+    <div class="muestra">
+      <div class="sw"><i style="background: linear-gradient(180deg, #e0ba62, #8f774e)"></i>Latón<br><code>--fx-a300 / --fx-oro-tenue</code></div>
+      <div class="sw"><i style="background: linear-gradient(180deg, #2a1d10, #1a120a)"></i>Cuero<br><code>--fx-cuero-alto / --fx-cuero</code></div>
+      <div class="sw"><i style="background: linear-gradient(180deg, #dccdaa, #b9a780)"></i>Pergamino<br><code>--fx-perg-1 / -2</code></div>
+      <div class="sw"><i style="background: linear-gradient(180deg, #b8463a, #8e2a22)"></i>Sangre<br><code>--fx-sangre / --fx-gules</code></div>
+      <div class="sw"><i style="background: #6f9a3f"></i>Sinople<br><code>--fx-sinople</code></div>
+      <div class="sw"><i style="background: repeating-linear-gradient(45deg, #7d8ea3 0 4px, #66778c 4px 8px)"></i>Acero (temporales)<br><code>nuevo</code></div>
+    </div>
+    <div class="tipos">
+      <div><div class="cap">Títulos y nombres</div><div style="font: 600 22px 'Cinzel', serif; color: #eedcb0; margin-top: 6px">Goblin 2</div></div>
+      <div><div class="cap">Números</div><div style="font: 700 22px 'Alegreya', serif; color: #f6e7c0; margin-top: 6px">17 · 22 · 2d6 + 3 · 30 pies</div></div>
+    </div>
+    <ul class="reglas">
+      <li><b>Nunca Cinzel para números</b>: su 1 parece una I y «2d6» sale «2D6».</li>
+      <li>Esquinas cortadas y tachones, no cápsulas redondeadas ni brillos de neón.</li>
+      <li>Acción, adicional y reacción, siempre con sus iconos.</li>
+      <li>El color de cada jugador solo en el aro de fuera, las puntas de objetivo, la regla y el ping.</li>
+    </ul>
+  </section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2950}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

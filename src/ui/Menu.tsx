@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { Icono } from './piezas';
-import { ALTO, useLienzo } from './lienzo';
+import { useLienzo } from './lienzo';
 
 export type OpcionMenu =
   | { texto: string; icono?: string; onClick: () => void; peligro?: boolean; desactivada?: boolean }
@@ -70,15 +70,15 @@ const ANCHO = 260;
 
 export function MenuProvider({ lienzo, escala, children }: { lienzo: RefObject<HTMLDivElement>; escala: number; children: ReactNode }) {
   const [abierto, setAbierto] = useState<Abierto | null>(null);
-  const anchoLienzo = useLienzo().ancho;
+  const { ancho: anchoLienzo, alto: altoLienzo } = useLienzo();
   const abrir = useCallback((e: { clientX: number; clientY: number }, opciones: OpcionMenu[]) => {
     const base = lienzo.current?.getBoundingClientRect();
     if (!base) return;
     const x = (e.clientX - base.left) / escala, y = (e.clientY - base.top) / escala;
     // Que no se salga del lienzo
     const alto = opciones.reduce((s, o) => s + (o === 'separador' ? 11 : 'titulo' in (o as object) ? 30 : 36), 12);
-    setAbierto({ opciones, left: Math.min(x, anchoLienzo - ANCHO - 8), top: Math.min(y, ALTO - alto - 8) });
-  }, [lienzo, escala, anchoLienzo]);
+    setAbierto({ opciones, left: Math.min(x, anchoLienzo - ANCHO - 8), top: Math.min(y, altoLienzo - alto - 8) });
+  }, [lienzo, escala, anchoLienzo, altoLienzo]);
   const cerrar = useCallback(() => setAbierto(null), []);
   return (
     <Ctx.Provider value={abrir}>

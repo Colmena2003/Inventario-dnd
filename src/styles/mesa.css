@@ -44,3 +44,151 @@
 .mesa-tablero-aviso ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; color: var(--t-d8ccb3); }
 .mesa-tablero-aviso li::marker { color: var(--oro); }
 .mesa-pista { padding-top: 10px; border-top: 1px solid var(--t-33291a); font-style: italic; color: var(--texto-3); }
+
+/* El esqueleto de la Mesa (A5.1, EsqueletoMesa.tsx): el lienzo en medio y paneles plegables alrededor, con el latón y el
+   cuero de la hoja de diseño del combate (diseno/Combate.dc.html). Números en Alegreya (--f-texto), nunca en Cinzel. */
+.mesa-escena { position: absolute; left: 124px; right: 40px; top: 90px; height: 970px; }
+.mesa-lienzo {
+  position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border: 1px solid var(--t-3a2f1d);
+  background:
+    repeating-linear-gradient(0deg, rgb(from var(--t-c8a85e) r g b / .07) 0 1px, transparent 1px 70px),
+    repeating-linear-gradient(90deg, rgb(from var(--t-c8a85e) r g b / .07) 0 1px, transparent 1px 70px),
+    radial-gradient(ellipse at 50% 45%, var(--t-1b1611) 0%, var(--t-0b0907) 75%);
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, .8);
+}
+.mesa-lienzo .mesa-tablero-aviso { width: min(620px, 90%); }
+
+.mesa-panel {
+  position: absolute; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  background: linear-gradient(180deg, var(--t-16120e) 0%, var(--t-0f0c0a) 55%, var(--t-0c0a08) 100%);
+  border: 1px solid var(--t-5e4c2c); box-shadow: inset 0 0 0 2px var(--t-0b0907), inset 0 0 0 3px var(--t-33291a), 0 8px 24px rgba(0, 0, 0, .55);
+}
+.mesa-panel.apilado { position: relative; flex: none; }
+.mesa-panel.apilado.abierto { flex: 1; }
+.mesa-panel-cuerpo { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px 10px; }
+.mesa-asa {
+  flex: none; height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; cursor: pointer;
+  border: 0; border-bottom: 1px solid var(--t-33291a); background: transparent; color: var(--t-a8956a);
+  font: 600 12px var(--f-titulo); letter-spacing: .12em; text-transform: uppercase;
+}
+.mesa-asa:hover, .mesa-asa:focus-visible { color: var(--oro-claro); }
+.mesa-asa-flecha { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.mesa-asa[aria-expanded="false"] .mesa-asa-flecha { transform: rotate(-90deg); }
+.mesa-panel.abajo .mesa-asa[aria-expanded="true"] .mesa-asa-flecha { transform: rotate(180deg); }
+.mesa-panel.plegado .mesa-asa { height: 100%; border-bottom: 0; }
+.mesa-asa.v { flex-direction: column; justify-content: center; height: 100%; width: 100%; padding: 10px 0; }
+.mesa-asa.v span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.mesa-derecha { position: absolute; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.mesa-asas-v { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.mesa-asas-v .mesa-asa { flex: 1; border: 1px solid var(--t-5e4c2c); background: linear-gradient(90deg, var(--t-16120e), var(--t-0c0a08)); }
+.mesa-vacio { margin: 6px 0; font: italic 15px var(--f-texto); color: var(--texto-3); }
+
+/* Cinta de cuero de los PV, con hebillas de latón */
+.mesa-cinta { position: relative; height: 16px; padding: 2px 6px; box-sizing: border-box; background: linear-gradient(180deg, #2a1d10, #1a120a); border: 1px solid #0b0907; box-shadow: 0 0 0 1px #5c4a2d; }
+.mesa-cinta::before, .mesa-cinta::after { content: ""; position: absolute; top: -3px; bottom: -3px; width: 5px; background: linear-gradient(180deg, #e0ba62, #8f774e); border: 1px solid #0b0907; }
+.mesa-cinta::before { left: -4px; }
+.mesa-cinta::after { right: -4px; }
+.mesa-cinta .tira { height: 100%; display: flex; outline: 1px dashed rgba(239, 228, 203, .2); outline-offset: -2px; }
+.mesa-cinta .pv { height: 100%; background: linear-gradient(180deg, #b8463a, #8e2a22 60%, #6b1f19); }
+.mesa-cinta .pv.media { background: linear-gradient(180deg, #b97a35, #8b5a24 60%, #6a431a); }
+.mesa-cinta .pv.baja { background: linear-gradient(180deg, #8e2a22, #5e1a14); }
+.mesa-cinta .tmp { height: 100%; background: repeating-linear-gradient(45deg, #7d8ea3 0 4px, #66778c 4px 8px); }
+.mesa-cinta .cifra { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 12px var(--f-texto); color: #f6e7c0; text-shadow: 0 1px 2px #000; }
+.mesa-cinta .cifra em { font-style: normal; color: #c8d3e0; margin-left: 4px; }
+
+/* Retrato redondo con aro de latón y el color de quien lo lleva */
+.mesa-ret {
+  --tint: #6f8fb8; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 14px var(--f-titulo); color: #f1e3c0; text-shadow: 0 1px 2px #000;
+  background: radial-gradient(circle at 50% 35%, var(--tint) 0, #1a120a 78%);
+  box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #a88a4c, 0 0 0 5px #e2c27a;
+}
+.mesa-ret img { width: 100%; height: 100%; object-fit: cover; }
+.mesa-ret.grande { width: 64px; height: 64px; font-size: 20px; }
+
+/* Iniciativa */
+.mesa-ini { display: flex; align-items: center; gap: 16px; height: 100%; }
+.mesa-ronda { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, #2a1d10, #0e0a06); box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #a88a4c, 0 0 0 5px #e2c27a; }
+.mesa-ronda span { font: 600 9px var(--f-datos); letter-spacing: .14em; text-transform: uppercase; color: var(--t-a99d86); }
+.mesa-ronda b { font: 700 22px/1 var(--f-texto); color: #f6e7c0; }
+.mesa-ini-lista { display: flex; gap: 14px; margin: 0; padding: 4px 4px 0; list-style: none; overflow-x: auto; }
+.mesa-ini-lista li { flex: none; width: 74px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mesa-ini-lista li.turno .mesa-ret { box-shadow: 0 0 0 2px #0b0907, 0 0 0 5px #e2c27a, 0 0 0 6px #f6e7c0, 0 0 16px rgba(226, 194, 122, .35); }
+.mesa-ini-lista li.caido { filter: grayscale(1); opacity: .7; }
+.mesa-ini-lista li.oculta { opacity: .5; }
+.mesa-ini-lista .mesa-cinta { width: 64px; height: 9px; padding: 1px 3px; }
+.mesa-ini-lista small { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px var(--f-datos); color: var(--t-a99d86); }
+.mesa-ini-ret { position: relative; }
+.mesa-ini-ret .ord { position: absolute; left: -8px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 12px var(--f-texto); color: #1a1206; background: radial-gradient(circle at 40% 35%, #f3e3ba, #cbb279 60%, #8f774e); }
+
+/* Herramientas del lienzo */
+.mesa-herr-lienzo { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 4px; }
+.mesa-panel.izquierda .mesa-panel-cuerpo { padding: 6px 0; }
+.mesa-panel.izquierda .mesa-asa:not(.v) span { display: none; }
+.mesa-panel.izquierda .mesa-asa:not(.v) { justify-content: center; }
+.mesa-boton { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid var(--t-3c311f); border-radius: 3px; background: linear-gradient(180deg, #18140f, #0b0907); color: var(--t-d8c38f); }
+.mesa-boton:hover:not(:disabled), .mesa-boton.on { border-color: var(--t-c8a85e); color: var(--oro-claro); }
+.mesa-boton:disabled { cursor: not-allowed; opacity: .4; }
+
+/* Grupo y diario */
+.mesa-grupo { display: flex; flex-direction: column; gap: 14px; margin: 6px 0 0; padding: 0 4px; list-style: none; }
+.mesa-grupo li { display: flex; align-items: center; gap: 12px; }
+.mesa-grupo li.caido { filter: grayscale(1); opacity: .7; }
+.mesa-grupo-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.mesa-grupo-datos b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px var(--f-titulo); color: var(--t-eedcb0); }
+.mesa-ca { flex: none; width: 36px; height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1a120a; border: 1px solid #8f774e; clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
+.mesa-ca small { font: 600 8px var(--f-datos); letter-spacing: .12em; color: var(--t-a99d86); }
+.mesa-ca b { font: 700 15px/1 var(--f-texto); color: #f6e7c0; }
+.mesa-diario { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.mesa-diario li { border-bottom: 1px solid var(--t-2a2218); }
+.mesa-diario button { width: 100%; padding: 8px 2px; text-align: left; cursor: pointer; border: 0; background: transparent; font: 600 14px var(--f-titulo); color: var(--t-d8ccb3); }
+.mesa-diario button:hover, .mesa-diario button[aria-expanded="true"] { color: var(--oro-claro); }
+.mesa-diario p { margin: 0 0 10px; white-space: pre-wrap; font: 15px/1.45 var(--f-texto); color: var(--texto-2); }
+
+/* El sitio de la barra de mano (A5.9) */
+.mesa-barra { display: flex; align-items: center; gap: 28px; height: 100%; }
+.mesa-barra-pj { display: flex; align-items: center; gap: 16px; }
+.mesa-barra-pj .mesa-grupo-datos { width: 200px; }
+.mesa-barra-eco { display: flex; gap: 10px; padding: 6px 12px; background: #0e0a06; border: 1px solid #4a3c26; }
+.mesa-barra .mesa-vacio { max-width: 620px; }
+.mesa-te-toca { font-style: normal; color: var(--oro-claro); }
+.mesa-vel { flex: none; font: 13px var(--f-datos); color: var(--t-a99d86); }
+.mesa-vel b { font: 700 16px var(--f-texto); color: #f6e7c0; }
+.mesa-ini-mando { margin-left: auto; display: flex; gap: 8px; padding-right: 4px; }
+.mesa-boton-txt {
+  height: 36px; padding: 0 16px; cursor: pointer; border-radius: 18px; white-space: nowrap;
+  font: 600 13px var(--f-titulo); letter-spacing: .05em; color: var(--t-d8ccb3); background: var(--t-0f0c0a); border: 1px solid var(--t-5e4c2c);
+}
+.mesa-boton-txt:hover { border-color: var(--t-c8a85e); color: var(--oro-claro); }
+.mesa-boton-txt.pri { color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border-color: #f6e2a8; }
+.mesa-boton-txt.grande { height: 48px; border-radius: 24px; padding: 0 22px; font-size: 14px; }
+
+/* Tableta y móvil (A5.3): la Mesa sobre el lienzo compacto (ui/lienzo.ts), a la medida de la pantalla. Asas y botones
+   de 40-48 px para el dedo; la columna de la derecha se abre por encima del mapa; el Cofre no tiene modo compacto. */
+.lienzo.compacto .mesa-top { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 8px; column-gap: 8px; }
+.lienzo.compacto .mesa-top .marca-t, .lienzo.compacto .mesa-top .top-seccion { display: none; }
+.lienzo.compacto .mesa-al-cofre { padding: 0 10px; font-size: 0; gap: 0; }
+.lienzo.compacto .mesa-al-cofre svg { width: 22px; height: 22px; }
+.lienzo.compacto .mesa-herr { width: 64px; height: auto; bottom: 0; padding: 10px 6px; gap: 8px; }
+.lienzo.compacto .mesa-herr.solo-uno { display: none; }
+.lienzo.compacto .mesa-herr-btn { width: 52px; height: 52px; }
+.lienzo.compacto .mesa-herr-btn span, .lienzo.compacto .mesa-herr-titulo { display: none; }
+/* A la derecha, sitio para la pestaña del registro, que va pegada al borde */
+.lienzo.compacto .mesa-escena { left: 72px; right: 42px; top: 80px; bottom: 8px; height: auto; }
+.lienzo.compacto .mesa-herr.solo-uno ~ .mesa-escena { left: 8px; }
+.mesa-escena.compacta .mesa-asa { height: 40px; font-size: 13px; }
+.mesa-escena.compacta .mesa-panel.plegado .mesa-asa { height: 100%; }
+.mesa-escena.compacta .mesa-boton { width: 48px; height: 48px; }
+.mesa-escena.compacta .mesa-boton-txt { height: 44px; border-radius: 22px; }
+.mesa-escena.compacta .mesa-derecha.encima { z-index: 4; box-shadow: -12px 0 30px rgba(0, 0, 0, .7); }
+.mesa-escena.compacta .mesa-lienzo .mesa-tablero-aviso { padding: 22px 24px; }
+.mesa-escena.compacta .mesa-tablero-aviso h2 { font-size: 24px; }
+.mesa-escena.compacta .mesa-barra { flex-wrap: wrap; gap: 8px 16px; align-content: center; }
+.mesa-escena.compacta .mesa-barra-pj { flex-wrap: wrap; gap: 10px 14px; }
+.mesa-escena.compacta .mesa-barra-pj .mesa-grupo-datos { width: auto; flex: 1 0 150px; }
+.mesa-escena.compacta .mesa-barra-pj .mesa-grupo-datos b { white-space: normal; }
+.mesa-escena.compacta .mesa-barra .mesa-vacio { font-size: 13px; }
+.mesa-escena.compacta .mesa-ini-mando { flex-direction: column; gap: 6px; }
+.lienzo.compacto .chat { width: min(398px, calc(100% - 24px)); }
+.lienzo.compacto .chat-pestana.on { right: min(404px, calc(100% - 18px)); }
