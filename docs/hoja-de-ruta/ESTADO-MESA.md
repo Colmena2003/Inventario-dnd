@@ -4,9 +4,37 @@ Lo escribe **solo el PC 1** (`PC1-MESA.md`). El PC 2 lo lee para saber qué hay 
 Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si hay SQL esperando permiso.
 
 ## Pide al Cofre
-(Lo que la Mesa necesita que cambie el PC 2. Nada por ahora.)
+(Lo que la Mesa necesita que cambie el PC 2.)
+- **Aplicar dos reglas de mesa** (elegidas por la dueña el 2026-11-30; `domain/reglasMesa.ts`, en `party.reglas.mesa`):
+  - `descansos` (normal, heroico o realista): en `acciones.ts`, acción `descansar`, el tiempo que avanza el reloj
+    (`8 * 3600 : 3600` hoy) tiene que salir de `segundosDescanso(reglasMesaDe(e).descansos, tipo)`.
+  - `critico` (doblar o máximo + tirada): donde se tira el daño de un crítico (`dados.ts` / `ataques.ts`), usar
+    `danoCritico(reglasMesaDe(e).critico, caras, primera, segunda)`.
+  Cuando estén, quitar las dos de `REGLAS_SIN_APLICAR` en `reglasMesa.ts` (la pantalla deja de avisar).
 
 ## Diario
+
+**2026-11-30 · M-1b, M-1c y M-1f con pantalla** (misma rama `mesa/b1-escenas`; la dueña aprobó la hoja
+`diseno/Tablero.dc.html` y eligió las reglas candidatas: entran **crítico y descansos**; flanqueo, PV de monstruos,
+iniciativa por grupos y carga variante, no).
+- **Cajón de escenas** (`ui/mesa/CajonEscenas.tsx`): tercera pestaña del borde, solo para el Máster. Carpetas, orden
+  arrastrando por el asa, la del grupo en latón, las preparadas en cursiva, caras de quién está en cada una; menú
+  (llevar al grupo, llevar a algunos, cambiar, duplicar, esconder o poner a la vista, borrar con confirmación) y
+  diálogo de escena nueva con el mapa de Recursos. El Máster abre una escena solo para él (cinta «Estás viendo…»);
+  el jugador llevado a otra ve un letrero; en la columna del grupo, sello con la escena de quien no está con el grupo.
+  Las caras salen de `estado.mesa` (no de la presencia: no ha hecho falta tocar `store/sesion.ts` para eso).
+- **Cuadrícula en el engranaje** (`ui/mesa/AjustesCuadricula.tsx`): casilla, desplazamiento, grosor, opacidad y color
+  con vista previa al momento y guardado medio segundo después; «Alinear con el mapa» (rectángulo en el lienzo,
+  flechas, Intro); soltar una imagen sobre el tablero la guarda en Recursos y abre «Escena nueva». Soltar no se ha
+  podido probar a mano (el navegador de pruebas no arrastra archivos del disco).
+- **Reglas de la mesa** (`ui/ReglasMesa.tsx`): tercer paso del asistente de campaña y sección en Ajustes › Reglas de la
+  partida, con ejemplos animados. Crítico y descansos: ver «Pide al Cofre».
+- Fuera de la Mesa, lo justo: `hacerMesa` en `store/cofre.tsx`, un parámetro opcional `reglasMesa` en `crearCampana`
+  (`store/sesion.ts`), el paso nuevo en `ui/Inicio.tsx` y la sección en `ui/Configuracion.tsx`.
+- **Pruebas de dos navegadores**: Playwright descargado (con permiso); arreglado que en Windows no lanzaban `npx`.
+  Pasan las 4 (`dos-clientes` y `mesa-tablero`). 1024 pruebas y build en verde; paquete principal 723 kB.
+- **Falta de B1**: M-1d (selección; con las fichas, M-2) y M-1g (medir en tableta de verdad). Y el PR: este ordenador
+  no tiene `gh`; las ramas `mesa/b1-lienzo` y `mesa/b1-escenas` están solo aquí. **SQL 16 sin aplicar** (va con el PR).
 
 **2026-11-30 · M-1b, M-1c, M-1e y M-1f: todo lo que no espera a la hoja de diseño** (rama `mesa/b1-escenas`, que
 sale de `mesa/b1-lienzo`; sin PR: falta `gh`). **SQL `16-escenas.sql` escrito, sin aplicar** (pide permiso).

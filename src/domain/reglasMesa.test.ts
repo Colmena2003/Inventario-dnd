@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type Quien } from './acciones';
 import { migrar } from './objetos';
-import { casillasEnArea, OPCIONES_REGLAS_MESA, piesEntreCasillas, REGLAS_MESA_DEFECTO, reglasMesaDe } from './reglasMesa';
+import { casillasEnArea, danoCritico, OPCIONES_REGLAS_MESA, piesEntreCasillas, REGLAS_MESA_DEFECTO, reglasMesaDe, segundosDescanso } from './reglasMesa';
 import type { Estado } from './tipos';
 
 const e0: Estado = migrar(estadoInicial());
@@ -11,7 +11,7 @@ const jug: Quien = { rol: { tipo: 'jugador', personajeId: e0.personajes[0].id },
 
 describe('reglas de mesa (M-1f)', () => {
   it('por defecto, las del Manual: diagonales de 5 pies y el centro de la casilla', () => {
-    expect(reglasMesaDe(e0)).toEqual({ diagonales: '5', plantillas: 'centro' });
+    expect(reglasMesaDe(e0)).toEqual({ diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal' });
     // La opción de por defecto es la primera de cada lista (la que se enseña marcada)
     for (const k of Object.keys(REGLAS_MESA_DEFECTO) as (keyof typeof REGLAS_MESA_DEFECTO)[]) {
       expect(OPCIONES_REGLAS_MESA[k][0].id).toBe(REGLAS_MESA_DEFECTO[k]);
@@ -22,10 +22,18 @@ describe('reglas de mesa (M-1f)', () => {
     expect(motivoAccion(e0, { tipo: 'reglas-mesa', reglas: { diagonales: '5-10-5' }, quien: jug })).toMatch('Máster');
     let e = aplicarAccion(e0, accion({ tipo: 'reglas-mesa', reglas: { diagonales: '5-10-5' } }, dm));
     e = aplicarAccion(e, accion({ tipo: 'reglas-mesa', reglas: { plantillas: 'mitad' } }, dm));
-    expect(reglasMesaDe(e)).toEqual({ diagonales: '5-10-5', plantillas: 'mitad' });
+    expect(reglasMesaDe(e)).toMatchObject({ diagonales: '5-10-5', plantillas: 'mitad' });
     // Lo demás de las reglas de la partida, intacto
     expect(e.party.reglas?.edicion).toBe(e0.party.reglas?.edicion);
     expect(() => aplicarAccion(e, accion({ tipo: 'reglas-mesa', reglas: { plantillas: 'todo' as never } }, dm))).toThrow('no existe');
+  });
+
+  it('descansos y críticos según la regla', () => {
+    expect(segundosDescanso('normal', 'largo')).toBe(8 * 3600);
+    expect(segundosDescanso('heroico', 'corto')).toBe(300);
+    expect(segundosDescanso('realista', 'largo')).toBe(7 * 24 * 3600);
+    expect(danoCritico('doblar', 6, [2, 3], [1, 4])).toBe(10);
+    expect(danoCritico('maximo', 6, [2, 3], [1, 4])).toBe(17);
   });
 
   it('diagonales: siempre 5 pies o 5-10-5', () => {

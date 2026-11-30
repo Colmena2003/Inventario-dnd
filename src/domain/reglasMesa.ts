@@ -1,8 +1,10 @@
 // Las reglas de mesa del tablero (B1, M-1f): lo que depende del gusto del Máster y no de la edición. Se eligen en el
 // asistente de campaña (paso «Reglas de la mesa») y en Ajustes › Reglas de la partida, cada opción con un ejemplo
 // animado (diseno/Tablero.dc.html §3). Se guardan en party.reglas.mesa; lo que falte vale lo de por defecto.
-// Las primeras: diagonales y plantillas de área. Las candidatas (flanqueo, PV de monstruos, iniciativa por grupos,
-// crítico, carga variante, descansos) esperan a que la dueña diga cuáles entran. Puro.
+// Las del tablero: diagonales y plantillas de área. Además, elegidas por la dueña el 2026-11-30: golpes críticos y
+// descansos (Guía del Máster). Estas dos las aplica el motor de reglas del Cofre (acciones.ts y los dados), que es del
+// otro ordenador: hasta que las use, la pantalla avisa (`aplicada: false`). Flanqueo, PV de monstruos, iniciativa por
+// grupos y carga variante: no entran. Puro.
 
 import type { Estado } from './tipos';
 
@@ -10,13 +12,22 @@ import type { Estado } from './tipos';
 export type ReglaDiagonal = '5' | '5-10-5';
 /** Qué casillas toca un área: las de centro cubierto, las cubiertas al menos a medias o cualquiera que toque. */
 export type ReglaPlantilla = 'centro' | 'mitad' | 'cualquiera';
+/** El daño de un golpe crítico: los dados dos veces (Manual del jugador) o el máximo de los dados más una tirada. */
+export type ReglaCritico = 'doblar' | 'maximo';
+/** Cuánto duran los descansos (Guía del Máster): normales, heroicos (más cortos) o realistas (más largos). */
+export type ReglaDescanso = 'normal' | 'heroico' | 'realista';
 
 export interface ReglasMesa {
   diagonales?: ReglaDiagonal;
   plantillas?: ReglaPlantilla;
+  critico?: ReglaCritico;
+  descansos?: ReglaDescanso;
 }
 
-export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro' };
+export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal' };
+
+/** Las reglas que aún no aplica la app (las del Cofre: «pide al Cofre» en docs/hoja-de-ruta/ESTADO-MESA.md). */
+export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>(['critico', 'descansos']);
 
 /** Las opciones de cada regla, en el orden en que se enseñan (la primera, la de por defecto). */
 export const OPCIONES_REGLAS_MESA = {
@@ -28,6 +39,15 @@ export const OPCIONES_REGLAS_MESA = {
     { id: 'centro', nombre: 'El centro de la casilla', texto: 'Cuenta si el área cubre su centro.' },
     { id: 'mitad', nombre: 'Al menos la mitad', texto: 'Cuenta si el área cubre media casilla o más.' },
     { id: 'cualquiera', nombre: 'Cualquier parte', texto: 'Basta con que el área toque la casilla.' },
+  ],
+  critico: [
+    { id: 'doblar', nombre: 'Doblar los dados', texto: 'Como en el Manual del jugador: se tiran los dados de daño dos veces.' },
+    { id: 'maximo', nombre: 'Máximo + tirada', texto: 'Una tanda de dados vale su máximo y la otra se tira: los críticos pegan más.' },
+  ],
+  descansos: [
+    { id: 'normal', nombre: 'Normales', texto: 'Descanso corto de 1 hora y largo de 8 horas.' },
+    { id: 'heroico', nombre: 'Heroicos', texto: 'Corto de 5 minutos y largo de 1 hora: para campañas de mucha acción.' },
+    { id: 'realista', nombre: 'Realistas', texto: 'Corto de 8 horas y largo de 7 días: el viaje y el descanso pesan.' },
   ],
 } as const satisfies { [K in keyof ReglasMesa]-?: readonly { id: NonNullable<ReglasMesa[K]>; nombre: string; texto: string }[] };
 
@@ -41,6 +61,22 @@ export function motivoReglasMesa(r: ReglasMesa): string | null {
     if (r[k] !== undefined && !opciones.some((o) => o.id === r[k])) return 'Esa opción de la regla de mesa no existe';
   }
   return null;
+}
+
+// ── Críticos y descansos (los aplicará el Cofre) ──────────────────
+
+/** Lo que dura un descanso según la regla, en segundos. */
+export function segundosDescanso(regla: ReglaDescanso, tipo: 'corto' | 'largo'): number {
+  const h = 3600;
+  if (regla === 'heroico') return tipo === 'corto' ? 5 * 60 : h;
+  if (regla === 'realista') return tipo === 'corto' ? 8 * h : 7 * 24 * h;
+  return tipo === 'corto' ? h : 8 * h;
+}
+
+/** El daño de los dados de un crítico: `tiradas` son los dados tirados de la primera tanda y `segunda` los de la otra. */
+export function danoCritico(regla: ReglaCritico, caras: number, tiradas: number[], segunda: number[]): number {
+  const suma = (l: number[]) => l.reduce((a, b) => a + b, 0);
+  return regla === 'maximo' ? tiradas.length * caras + suma(segunda) : suma(tiradas) + suma(segunda);
 }
 
 // ── Distancias en la cuadrícula ───────────────────────────────────

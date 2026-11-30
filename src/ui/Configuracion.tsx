@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { edicionDe, nombreEdicion } from '../domain/ediciones';
 import { cuantasActivas, cuantasDisponibles, herramientasDe, usa } from '../domain/herramientas';
 import { monedasActivas, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
+import { ElegirReglasMesa } from './ReglasMesa';
 import { useCofre } from '../store/cofre';
 import type { Miembro } from '../store/sincro';
 import { personajesDe } from '../domain/propiedad';
@@ -204,8 +205,26 @@ function ReglasPartida() {
         <li><b>Condiciones:</b> {ed === '2014' ? 'las del Manual del jugador de 2014.' : 'las revisadas de 2024 (el incapacitado tira peor la iniciativa, el aturdido puede moverse…).'}</li>
       </ul>
       <MonedasCampana esDm={esDm} />
+      <ReglasDeMesa esDm={esDm} />
       <Automatismos esDm={esDm} />
       <footer><span>{esDm ? 'Lo ve así toda la party.' : 'Solo el DM puede cambiar las reglas de la partida.'}</span></footer>
+    </div>
+  );
+}
+
+/** Las reglas de la mesa (reglasMesa.ts, M-1f): las mismas del asistente de campaña, con su ejemplo animado. */
+function ReglasDeMesa({ esDm }: { esDm: boolean }) {
+  const { estado, hacerMesa } = useCofre();
+  const valor = estado.party.reglas?.mesa ?? {};
+  return (
+    <div className={`reglas-mesa ${esDm ? '' : 'solo-ver'}`}>
+      <span className="k">Reglas de la mesa</span>
+      <ElegirReglasMesa valor={valor} conTablero={usa(estado, 'tablero')}
+        onCambio={(r) => {
+          if (!esDm) return;
+          const cambio = Object.fromEntries(Object.entries(r).filter(([k, v]) => valor[k as keyof typeof valor] !== v));
+          if (Object.keys(cambio).length) hacerMesa({ tipo: 'reglas-mesa', reglas: cambio });
+        }} />
     </div>
   );
 }
