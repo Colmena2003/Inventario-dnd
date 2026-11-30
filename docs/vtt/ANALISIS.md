@@ -725,6 +725,9 @@ lo reutiliza el tablero.
 
 ### A.6 Decisiones a tomar antes de programar el tablero
 
+✅ **Decididas el 2026-11-30**: lo elegido y por qué, en `docs/vtt/DECISIONES-TABLERO.md`. Abajo, las preguntas tal como
+se plantearon.
+
 1. **Motor del lienzo.** Recomendación: **PixiJS** (WebGL, miles de sprites, filtros para luz y niebla). Konva es
    más sencillo pero se queda corto con iluminación. No usar three.js para el tablero: es para los dados.
 2. **Autoridad.** Supabase Realtime para lo efímero y Postgres + funciones para lo persistente. ¿Hace falta una
