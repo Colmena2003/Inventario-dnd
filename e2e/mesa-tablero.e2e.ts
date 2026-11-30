@@ -7,12 +7,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 
+/** En Windows, npx es un .cmd: hay que lanzarlo con la consola. */
+const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
 const SB = 'http://127.0.0.1:54329';
 const ESCENA_SECRETA = 'ESCENA-PREPARADA-SECRETA';
 
 /** La copia de princesas con dos escenas: «Prado del castillo» (la del grupo, casillas de 50 px) y la preparada. */
 function copiaConEscenas(): string {
-  const copia = JSON.parse(execFileSync('npx', ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20 }));
+  const copia = JSON.parse(execFileSync(NPX, ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20, shell: process.platform === 'win32' }));
   copia.estado.escenas = [
     { id: 'esc-prado', nombre: 'Prado del castillo', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 },
     { id: 'esc-secreta', nombre: ESCENA_SECRETA, carpeta: 'Capítulo 2', creada: 1, actualizada: 1 },

@@ -9,6 +9,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from 'react';
 import type { Accion } from '../domain/acciones';
+import type { CuerpoAccionMesa } from '../domain/accionesMesa';
 import type { Tirada } from '../domain/dados';
 import type { LineaChat } from '../domain/registro';
 import type { Rol } from '../domain/roles';
@@ -43,6 +44,8 @@ type Cofre = {
   registroLocal: LineaChat[];
   /** Deshacer y rehacer lo propio (historial.ts). */
   historial: AreaHistorial;
+  /** Las acciones del tablero (domain/accionesMesa.ts): devuelve el motivo si no se puede. */
+  hacerMesa: (c: CuerpoAccionMesa) => string | null;
 } & AreaInventario & AreaFicha & AreaCombate & Omit<AreaRegistro, 'anotarTirada'> & AreaCampana;
 
 const Ctx = createContext<Cofre | null>(null);
@@ -72,6 +75,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     return {
       estado: visto, actor: s.actor, rol: s.rol, setRol: s.setRol, sinPermiso: b.sinPermiso, sync: s.sync, tiradas: s.tiradas, registroLocal: s.registroLocal,
       ...inventario, ...ficha, ...combate, ...delRegistro, ...campana, historial: historial.area,
+      hacerMesa: (c: CuerpoAccionMesa) => b.hacer(c, { avisar: true }),
     };
   }, [visto, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;

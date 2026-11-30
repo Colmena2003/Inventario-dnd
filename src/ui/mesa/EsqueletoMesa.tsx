@@ -25,13 +25,15 @@ import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 import { useTablero } from './usoTablero';
+import { escena } from '../../domain/escenas';
+import { CajonEscenas } from './CajonEscenas';
 
 const CLAVE = 'cofre:mesa-paneles';
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
 const guardar = (v: Paneles) => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch { /* solo esta sesión */ } };
 
 
-type Cajon = 'navegacion' | 'herramientas' | null;
+type Cajon = 'navegacion' | 'herramientas' | 'escenas' | null;
 
 interface Props {
   esDm: boolean;
@@ -82,11 +84,18 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
             <h2>No se pudo abrir el tablero</h2>
             <p className="mesa-pista">Este navegador no ha podido dibujar el mapa ({fallo}). Prueba con otro navegador o actualiza el que tienes.</p>
           </div>
-        ) : !vista.mapa && (
+        ) : !tablero.escena && (
           <p className="mesa-tv-aviso chico">
-            {esDm ? 'Aún no hay ningún mapa en el tablero: las escenas llegan pronto.' : 'Cuando el Máster monte el tablero, la partida se verá aquí.'}
+            {esDm ? 'Aún no hay ninguna escena: créala en la pestaña de escenas, a la izquierda.' : 'Cuando el Máster monte el tablero, la partida se verá aquí.'}
           </p>
         )}
+        {esDm && tablero.escena && tablero.escena.id !== tablero.delGrupo?.id && (
+          <div className="mesa-tv-cinta" role="status">
+            Estás viendo <b>{tablero.escena.nombre}</b>{tablero.delGrupo ? <> · el grupo está en <b>{tablero.delGrupo.nombre}</b></> : ' · los jugadores no la ven'}
+            <button type="button" className="btn sec peq" onClick={() => tablero.ver(null)}>{tablero.delGrupo ? 'Volver con el grupo' : 'Cerrar'}</button>
+          </div>
+        )}
+        {tablero.letrero && <p className="mesa-tv-letrero" role="status">El Máster os lleva a <b>{tablero.letrero}</b></p>}
         <AjustesMapa esDm={esDm} paneles={paneles} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
           onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()}
           opcionesDm={esDm && !fallo ? [
@@ -108,10 +117,21 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
           title={cajon === 'herramientas' ? 'Cerrar las herramientas del mapa' : 'Herramientas del mapa'} onClick={() => alternarCajon('herramientas')}>
           <Icono d={UI.lapiz} size={20} />
         </button>
+        {esDm && (
+          <button type="button" className={`mesa-tv-pestana ${cajon === 'escenas' ? 'on' : ''}`} aria-expanded={cajon === 'escenas'} aria-controls="mesa-cajon-esc"
+            title={cajon === 'escenas' ? 'Cerrar las escenas' : 'Escenas'} onClick={() => alternarCajon('escenas')}>
+            <Icono d={UI.mapa} size={20} />
+          </button>
+        )}
       </div>
       {cajon === 'navegacion' && (
         <div id="mesa-cajon-nav" className="mesa-tv-cajon nav" role="dialog" aria-label="Navegación de la Mesa">
           {navegacion}
+        </div>
+      )}
+      {cajon === 'escenas' && esDm && (
+        <div id="mesa-cajon-esc" className="mesa-tv-cajon esc" role="dialog" aria-label="Escenas">
+          <CajonEscenas viendo={tablero.escena?.id ?? null} onVer={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)} />
         </div>
       )}
       {cajon === 'herramientas' && (
@@ -281,6 +301,11 @@ function ColumnaGrupo({ esDm, onVerFicha }: { esDm: boolean; onVerFicha: (id: st
                 modoVida={modoVidaPorDefecto({ esDm, esPersonaje: true })} ca={a.ca} turno={turno === p.id} caido={a.caido} />
             </button>
             <Condiciones a={a} max={compacto ? 2 : 4} tam={compacto ? 16 : 20} />
+            {/* Llevado por el Máster a otra escena que la del grupo (B1) */}
+            {(() => {
+              const otra = escena(estado, estado.mesa?.jugadores?.[p.id]);
+              return otra ? <span className="mesa-tv-otra" title={`${p.nombre} está en «${otra.nombre}»`}>{otra.nombre}</span> : null;
+            })()}
           </li>
         );
       })}

@@ -3,7 +3,7 @@
 // Lo usa EsqueletoMesa; el lienzo en sí es TableroLienzo.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { escenaDe, mapaDe } from '../../domain/escenas';
+import { escena as escenaPorId, escenaDe, mapaDe } from '../../domain/escenas';
 import { anotarPuntero, COLOR_MASTER, colorValido, type Efimero, type PunteroAjeno } from '../../domain/presencia';
 import { useCofre } from '../../store/cofre';
 import type { OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
@@ -17,7 +17,10 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   const { estado, rol, actor, sync } = useCofre();
   const { efimero, escucharEfimero, yoPresente, presentes } = sync;
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : null;
-  const escena = escenaDe(estado, pjId);
+  // El Máster puede abrir otra escena solo para él (para prepararla); los jugadores, la suya
+  const [propia, setPropia] = useState<string | null>(null);
+  const delGrupo = escenaDe(estado, pjId);
+  const escena = (esDm ? escenaPorId(estado, propia) : undefined) ?? delGrupo;
   const mapa = mapaDe(estado, escena);
   const vista = useMemo(() => vistaDeEscena(escena, mapa), [escena, mapa]);
   const escenaId = escena?.id ?? null;
@@ -73,8 +76,24 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
     } : {}),
   }), [efimero, yoPresente, nombre, color, escenaId, esDm, seguidme, control]);
 
+  // El jugador al que el Máster lleva a otra escena: fundido y un letrero que se va solo
+  const [letrero, setLetrero] = useState<string | null>(null);
+  const antes = useRef(escenaId);
+  useEffect(() => {
+    if (antes.current === escenaId) return;
+    const habia = antes.current;
+    antes.current = escenaId;
+    if (esDm || !habia || !escena) return;
+    setLetrero(escena.nombre);
+    const t = setTimeout(() => setLetrero(null), 3000);
+    return () => clearTimeout(t);
+  }, [escenaId, escena, esDm]);
+
   const alternarComoJugador = useCallback(() => setComoJugador((v) => !v), []);
   const alternarSeguidme = useCallback(() => setSeguidme((v) => !v), []);
 
-  return { vista, escena, punteros: vistos, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme };
+  const ver = useCallback((id: string | null) => setPropia(id), []);
+  return {
+    vista, escena, delGrupo, ver, letrero, punteros: vistos, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
+  };
 }

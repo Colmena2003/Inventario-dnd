@@ -6,11 +6,14 @@
 
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+
+/** En Windows, npx es un .cmd: hay que lanzarlo con la consola. */
+const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 import { CLAVE_LOCAL } from '../scripts/supabase-local/servidor';
 import { ANILLO, NOMBRE_CAMPANA, PARA_BLANCANIEVES, SECRETOS } from './marcas';
 
 const SB = 'http://127.0.0.1:54329';
-const copiaPrincesas = () => execFileSync('npx', ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+const copiaPrincesas = () => execFileSync(NPX, ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20, shell: process.platform === 'win32' });
 
 /** Lo que le llega a una página desde el servidor: cuerpos de respuesta y mensajes del canal de tiempo real. */
 interface Red { textos: string[] }
