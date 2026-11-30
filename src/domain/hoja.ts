@@ -9,6 +9,7 @@ import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
+import { armaDeMonje, mediaDado } from './armasMonje';
 import { armasDeRasgos, dadoDeArma, idArmaRasgo } from './mecanicasRasgo';
 import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
@@ -481,6 +482,9 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const distancia = armaDist || ranura === 'distancia';
   let car: Caracteristica = armaDist ? 'des' : 'fue';
   if (props.has('sutil')) car = h.mod.fue >= h.mod.des ? 'fue' : 'des';
+  // [5e] Arma de monje (o kensei) sin armadura ni escudo: puede usar DES y el dado de Artes marciales (armasMonje.ts)
+  const monje = o.dado ? armaDeMonje(h.p, o, o.dado, h.edicion, { conArmadura: !!h.armadura, conEscudo: h.activos.some((x) => x.tipo === 'escudo') }) : null;
+  if (monje && h.mod.des > h.mod[car]) car = 'des';
   const m = h.mod[car];
   const magia = magiaActiva(o);
   const notas: string[] = [];
@@ -516,6 +520,8 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   } else if (props.has('versatil') && o.dadoVersatil) {
     notas.push(`Versátil ${o.dadoVersatil} con la otra mano libre`);
   }
+  if (monje && mediaDado(monje.dado) > mediaDado(dado)) { dado = monje.dado; notas.push(`Dado de Artes marciales (${dado})`); }
+  if (monje) notas.push(...monje.notas);
 
   let danoMod = secundaria && m > 0 ? valor(0, '') : valor(m, ABREV_CAR[car]);
   if (magia) {
@@ -542,7 +548,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   // [2024] Maestría con armas: su efecto en la tarjeta si ha elegido este tipo de arma (maestrias.ts)
   const prop = competente ? maestriaDeArma(h.p, o) : null;
   const efMaestria = prop ? efectoMaestria(prop, { mod: m, competencia: h.competencia.total, tipoDano: o.tipoDano }) : null;
-  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : [])];
+  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? [])];
   if (prop) notas.push(`Maestría: ${prop}`);
 
   const n = danoMod.total;

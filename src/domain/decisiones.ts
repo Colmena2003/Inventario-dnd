@@ -8,7 +8,7 @@
 // descanso o en cada uso (Rage of the Wilds, Power of the Wilds), el terreno del Círculo de la Tierra y los
 // idiomas/herramientas elegibles (la ficha no los modela).
 
-import { NOMBRE_HAB } from './catalogo';
+import { ARMAS, NOMBRE_HAB } from './catalogo';
 import type { EleccionClase, EntradaClase, OpcionClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { slug } from './subclases';
@@ -99,6 +99,54 @@ const ARMORER_2024: OpcionFija[] = [
 const POTENTE: MecanicaRasgo[] = [{ tipo: 'disparador', evento: 'dano-conjuro', si: { soloTrucos: true }, efecto: 'sumar', cantidad: { mod: 'sab' } }];
 const conPotente = (otra: string): OpcionFija[] => [{ nombre: otra }, { nombre: 'Potent Spellcasting', mecanicas: POTENTE }];
 
+// C-3.2: competencias con armas y herramientas que se eligen. Cada opción lleva su nota «Competencia con …», que es lo
+// que lee la hoja (competenciasEquipo.ts)
+type Arma = (typeof ARMAS)[number];
+const compCon = (nombre: string): Modificador => ({ objetivo: 'nota', texto: `Competencia con ${nombre.toLowerCase()}` });
+const opcionArma = (texto: (a: Arma) => string, extra: Modificador[] = []) => (a: Arma): OpcionFija =>
+  ({ nombre: a.nombre, descripcion: texto(a), modificadores: [compCon(a.nombre), ...extra] });
+const props = (a: Arma) => new Set<string>(a.propiedades);
+
+// Kensei (XGE): armas sencillas o marciales sin las propiedades pesada ni especial (y el arco largo); a nivel 3, una
+// cuerpo a cuerpo y otra a distancia; a 6, 11 y 17, otra de cualquiera de los dos tipos
+const valeKensei = (a: Arma) => !props(a).has('especial') && (!props(a).has('pesada') || a.ingles === 'Longbow');
+const textoKensei = (a: Arma) => `${a.nombre} (${a.ingles}) es un arma kensei: tienes competencia con ella y para ti es un arma de monje.`;
+const KENSEI_CAC = ARMAS.filter((a) => !a.distancia && valeKensei(a)).map(opcionArma(textoKensei));
+const KENSEI_DIST = ARMAS.filter((a) => a.distancia && valeKensei(a)).map(opcionArma(textoKensei));
+// Su prefijo de `compendioId` (ORIGEN_KENSEI) lo leen las armas de monje (armasMonje.ts)
+const KENSEI_ID = 'subclase:monk-kensei-xge';
+
+// Bladesinging (2014): un tipo de arma cuerpo a cuerpo a una mano; con él, también Interpretación
+const HOJA_2014 = ARMAS.filter((a) => !a.distancia && !props(a).has('dosManos'))
+  .map(opcionArma((a) => `Tienes competencia con ${a.nombre.toLowerCase()} (${a.ingles}), armadura ligera e Interpretación.`, [{ objetivo: 'compHab', texto: 'interpretacion' }]));
+// Bladesinger (2024): una habilidad de cuatro
+const HOJA_2024: OpcionFija[] = (['acrobacias', 'atletismo', 'interpretacion', 'persuasion'] as Habilidad[])
+  .map((h) => ({ nombre: NOMBRE_HAB[h], descripcion: `Ganas competencia en ${NOMBRE_HAB[h]}.`, modificadores: [{ objetivo: 'compHab', texto: h }] }));
+
+/** [5e] Las 17 herramientas de artesano del manual, en inglés y en español. */
+export const HERRAMIENTAS_ARTESANO: [string, string][] = [
+  ["Alchemist's Supplies", 'Útiles de alquimista'], ["Brewer's Supplies", 'Útiles de cervecero'], ["Calligrapher's Supplies", 'Útiles de calígrafo'],
+  ["Carpenter's Tools", 'Herramientas de carpintero'], ["Cartographer's Tools", 'Herramientas de cartógrafo'], ["Cobbler's Tools", 'Herramientas de zapatero'],
+  ["Cook's Utensils", 'Utensilios de cocinero'], ["Glassblower's Tools", 'Herramientas de soplador de vidrio'], ["Jeweler's Tools", 'Herramientas de joyero'],
+  ["Leatherworker's Tools", 'Herramientas de peletero'], ["Mason's Tools", 'Herramientas de albañil'], ["Painter's Supplies", 'Útiles de pintor'],
+  ["Potter's Tools", 'Herramientas de alfarero'], ["Smith's Tools", 'Herramientas de herrero'], ["Tinker's Tools", 'Herramientas de manitas'],
+  ["Weaver's Tools", 'Herramientas de tejedor'], ["Woodcarver's Tools", 'Herramientas de tallador'],
+];
+/** Opción de los artífices para cuando no tenían ya la herramienta que da la subclase: no ganan otra. */
+export const SIN_OTRA = 'No la tenía';
+/**
+ * Artífices: dan unas herramientas fijas y, solo si ya se tenían, otras de artesano a elegir. La primera carta es para
+ * cuando no se tenían. (Alquimista y Cartógrafo de 2024 dan dos si ya se tenían las dos: se elige una y la otra, a mano.)
+ */
+const artesano = (fijas: string): OpcionFija[] => [
+  { nombre: SIN_OTRA, descripcion: `No tenías ya competencia con ${fijas}: no ganas ninguna otra.` },
+  ...HERRAMIENTAS_ARTESANO.map(([en, es]) => ({ nombre: es, descripcion: `Ya tenías competencia con ${fijas}: en su lugar ganas competencia con ${es.toLowerCase()} (${en}).`, modificadores: [compCon(es)] })),
+];
+const TITULO_ARTESANO = 'Herramientas de artesano extra';
+// Way of the Brush (Kensei): útiles de calígrafo o de pintor
+const PINCEL: OpcionFija[] = [["Calligrapher's Supplies", 'Útiles de calígrafo'], ["Painter's Supplies", 'Útiles de pintor']]
+  .map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con ${es.toLowerCase()} (${en}).`, modificadores: [compCon(es)] }));
+
 const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
 const STORM = ['Desert', 'Sea', 'Tundra'];
 const STORM_ID = 'subclase:barbarian-storm-herald-xge';
@@ -119,6 +167,25 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   { version: '2024', sub: 'subclase:barbarian-wild-heart-2024', rasgo: 'Aspect of the Wilds', nivel: 6, titulo: 'Aspecto de lo salvaje', opciones: ['Owl', 'Panther', 'Salmon'] },
   { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: "Hunter's Prey", antes: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Horde Breaker'] },
   { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: 'Defensive Tactics', nivel: 7, titulo: 'Tácticas defensivas', opciones: ['Escape the Horde', 'Multiattack Defense'] },
+  // C-3.2: armas kensei, el arma del Hojacantante y las herramientas de los artífices
+  conFijas({ version: '2014', sub: KENSEI_ID, rasgo: 'Path of the Kensei', nivel: 3, titulo: 'Arma kensei cuerpo a cuerpo' }, KENSEI_CAC),
+  conFijas({ version: '2014', sub: KENSEI_ID, rasgo: 'Path of the Kensei', nivel: 3, titulo: 'Arma kensei a distancia' }, KENSEI_DIST),
+  conFijas({ version: '2014', sub: KENSEI_ID, rasgo: 'Path of the Kensei', nivel: 3, titulo: 'Camino del pincel' }, PINCEL),
+  conFijas({ version: '2014', sub: KENSEI_ID, rasgo: 'One with the Blade', nivel: 6, titulo: 'Otra arma kensei (nivel 6)' }, [...KENSEI_CAC, ...KENSEI_DIST]),
+  conFijas({ version: '2014', sub: KENSEI_ID, rasgo: 'Sharpen the Blade', nivel: 11, titulo: 'Otra arma kensei (nivel 11)' }, [...KENSEI_CAC, ...KENSEI_DIST]),
+  conFijas({ version: '2014', sub: KENSEI_ID, rasgo: 'Unerring Accuracy', nivel: 17, titulo: 'Otra arma kensei (nivel 17)' }, [...KENSEI_CAC, ...KENSEI_DIST]),
+  conFijas({ version: '2014', sub: 'subclase:wizard-bladesinging-tce', rasgo: 'Training in War and Song (Bladesinging)', nivel: 2, titulo: 'Arma del Hojacantante' }, HOJA_2014),
+  conFijas({ version: '2024', sub: 'subclase:wizard-bladesinger-2024-frhof', rasgo: 'Training in War and Song', nivel: 3, titulo: 'Habilidad del Hojacantante' }, HOJA_2024),
+  conFijas({ version: '2014', sub: 'subclase:artificer-alchemist-tce', rasgo: 'Tool Proficiency', nivel: 3, titulo: TITULO_ARTESANO }, artesano('útiles de alquimista')),
+  conFijas({ version: '2014', sub: 'subclase:artificer-armorer-tce', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('herramientas de herrero')),
+  conFijas({ version: '2014', sub: 'subclase:artificer-artillerist-tce', rasgo: 'Tool Proficiency', nivel: 3, titulo: TITULO_ARTESANO }, artesano('herramientas de tallador')),
+  conFijas({ version: '2014', sub: 'subclase:artificer-battle-smith-tce', rasgo: 'Tool Proficiency', nivel: 3, titulo: TITULO_ARTESANO }, artesano('herramientas de herrero')),
+  conFijas({ version: '2024', sub: 'subclase:artificer-alchemist-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('útiles de alquimista y útiles de herborista')),
+  conFijas({ version: '2024', sub: 'subclase:artificer-armorer-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('herramientas de herrero')),
+  conFijas({ version: '2024', sub: 'subclase:artificer-artillerist-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('herramientas de tallador')),
+  conFijas({ version: '2024', sub: 'subclase:artificer-battle-smith-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('herramientas de herrero')),
+  conFijas({ version: '2024', sub: 'subclase:artificer-reanimator-2024-rhw', rasgo: "Reanimator's Skill Set", nivel: 3, titulo: TITULO_ARTESANO }, artesano('útiles de alquimista')),
+  conFijas({ version: '2024', sub: 'subclase:artificer-cartographer-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('útiles de calígrafo y herramientas de cartógrafo')),
   // Linaje dracónico (2014): el color del antepasado decide el daño de la Afinidad elemental del nivel 6
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Dragon Ancestor', antes: 'Draconic Bloodline', nivel: 1, titulo: 'Antepasado dracónico' }, ANTEPASADO),
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental', sigue: { rasgo: 'Dragon Ancestor', nivel: 1 } }, AFINIDAD_2014),

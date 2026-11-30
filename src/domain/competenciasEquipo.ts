@@ -76,7 +76,7 @@ export const nombreHerramienta = (h: string): string => {
   return HERRAMIENTAS_ES[k] ?? k;
 };
 
-const ES_HERRAMIENTA = /tools?\b|kit\b|supplies|utensils|instrument|set\b|herramienta|util(es|aje)|juego de|vehicles?/i;
+const ES_HERRAMIENTA = /tools?\b|kit\b|supplies|utensils|instrument|set\b|herramienta|[uú]til(es|aje)|utensilios|juego de|vehicles?/i;
 const ES_ELECCION = /^\s*(?:gaming sets?|musical instruments?)\s*$|chosen|those|these|choice|choose|elegir|elige|any\b|anyMusical|one type|one other|two other|three\b|\d+ herramientas?|un instrumento|una herramienta/i;
 
 type Contexto = 'armadura' | 'armas' | 'herramientas' | null;
@@ -185,7 +185,7 @@ export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' |
 }
 
 /** Qué arma del catálogo es un objeto (por `armaBase` o su nombre), para saber su categoría y propiedades. */
-function armaDeObjeto(o: Pick<Objeto, 'nombre' | 'armaBase'>): string | null {
+export function armaDeObjeto(o: Pick<Objeto, 'nombre' | 'armaBase'>): string | null {
   if (o.armaBase) return armaPorNombre(o.armaBase) ?? clave(o.armaBase);
   const n = clave(o.nombre);
   const cand = ARMAS.flatMap((a) => [[clave(a.ingles), clave(a.ingles)], [clave(a.nombre), clave(a.ingles)]] as const)

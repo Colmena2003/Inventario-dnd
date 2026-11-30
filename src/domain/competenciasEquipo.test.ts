@@ -9,7 +9,7 @@ import trasfondos from '../data/compendio/trasfondos.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaClase, EntradaCompendio } from './compendio';
 import { competenciasEquipo, competenteConArma, competenteConArmadura, leerCompetencias } from './competenciasEquipo';
-import { baseDeMetodo, borradorVacio, construirPersonaje, type Borrador } from './creador';
+import { baseDeMetodo, borradorVacio, construirPersonaje, pendientes, type Borrador } from './creador';
 import { HERRAMIENTAS_LADRON } from './decisiones';
 import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from './equipoInicial';
 import { cambiarEdicion, type Edicion } from './ediciones';
@@ -101,6 +101,25 @@ describe('competencias de cada personaje', () => {
     expect(c.armaduras?.sort()).toEqual(['escudos', 'ligera', 'media']);
     expect(c.armas).toEqual(expect.arrayContaining(['sencillas', 'marciales', 'rapier']));
     expect(c.herramientas).toContain('herramientas de ladrón');
+  });
+
+  it('monje kensei 2014 de nivel 6 creado con el creador: pide sus armas y su útil, y los tiene', () => {
+    const monk = c14.clases.find((x) => x.id === 'clase:monk')!;
+    const kensei = monk.subclases!.find((s) => s.id === 'subclase:monk-kensei-xge')!;
+    const b: Borrador = {
+      ...borradorVacio(e0), edicion: '2014', metodo: 'estandar', base: baseDeMetodo('estandar'), equipoListo: true, nombre: 'Kensei',
+      claseId: 'clase:monk', razaId: 'raza:human', trasfondoId: 'trasfondo:soldier', nivel: 6, inicial: eleccionAuto('clase:monk', 'trasfondo:soldier'),
+      niveles: [{ habilidades: ['acrobacias', 'sigilo'] }, {}, { subclaseId: kensei.id }, { mejora: { doteId: 'dote:ability-improvement', reparto: { des: 2 } } }, {}, {}],
+    };
+    const falta = Object.values(pendientes(e0, b, c14)).flat().join(' · ');
+    for (const t of ['Arma kensei cuerpo a cuerpo', 'Arma kensei a distancia', 'Camino del pincel', 'Otra arma kensei (nivel 6)']) expect(falta).toContain(t);
+    b.niveles[2] = { subclaseId: kensei.id, elecciones: { 'Arma kensei cuerpo a cuerpo': [{ nombre: 'Espada larga' }], 'Arma kensei a distancia': [{ nombre: 'Arco largo' }], 'Camino del pincel': [{ nombre: 'Útiles de calígrafo' }] } };
+    b.niveles[5] = { elecciones: { 'Otra arma kensei (nivel 6)': [{ nombre: 'Cimitarra' }] } };
+    expect(Object.values(pendientes(e0, b, c14)).flat()).toEqual([]);
+    const c = competenciasEquipo(construirPersonaje(e0, b, c14, ids));
+    for (const a of ['Longsword', 'Longbow', 'Scimitar']) expect(competenteConArma(c, arma(a))).toBe(true);
+    expect(competenteConArma(c, arma('Rapier'))).toBe(false);
+    expect(c.herramientas).toContain('útiles de calígrafo');
   });
 
   it('enano de las colinas (nota de la raza) y dote Heavily Armored', () => {
