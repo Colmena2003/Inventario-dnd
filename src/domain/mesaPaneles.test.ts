@@ -24,12 +24,14 @@ describe('composición del tablero (A5.1)', () => {
     expect(new Set(PANELES.map((x) => x.id)).size).toBe(PANELES.length);
   });
 
-  it('plegar la barra le da su sitio al mapa; en tableta es más alta', () => {
-    expect(altoBarra(PANELES_INICIALES)).toBe(ALTO_BARRA.abierta);
-    expect(altoBarra({ ...PANELES_INICIALES, barra: false })).toBe(ALTO_BARRA.plegada);
-    expect(ALTO_BARRA.plegada).toBeLessThan(ALTO_BARRA.abierta);
-    expect(altoBarra(PANELES_INICIALES, true)).toBe(ALTO_BARRA_COMPACTO.abierta);
-    expect(ALTO_BARRA_COMPACTO.abierta).toBeGreaterThan(ALTO_BARRA.abierta);
+  it('plegar la barra le da su sitio al mapa; crece con las filas; en tableta es más alta', () => {
+    expect(altoBarra(PANELES_INICIALES)).toBe(24 + 2 * 44 + 4);
+    expect(altoBarra({ ...PANELES_INICIALES, barra: false }, false, 5)).toBe(ALTO_BARRA.plegada);
+    expect(altoBarra(PANELES_INICIALES, false, 1)).toBeLessThan(altoBarra(PANELES_INICIALES, false, 2));
+    expect(altoBarra(PANELES_INICIALES, false, 5)).toBe(24 + 5 * 44 + 4 * 4);
+    expect(altoBarra(PANELES_INICIALES, false, 9)).toBe(altoBarra(PANELES_INICIALES, false, 5));
+    expect(altoBarra(PANELES_INICIALES, true)).toBeGreaterThan(altoBarra(PANELES_INICIALES));
+    expect(altoBarra({ ...PANELES_INICIALES, barra: false }, true)).toBe(ALTO_BARRA_COMPACTO.plegada);
   });
 });
 

@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    // Sufijo «y»: tiene que quedar por encima de la «s» de la otra línea para que salga el punto de novedades
+    id: '2026-11-30y',
+    titulo: 'La barra de mano, a lo Baldur’s Gate 3',
+    cambios: [
+      { tipo: 'nuevo', texto: 'La barra de mano de la Mesa ya se llena sola con tu ficha: tus rasgos de combate (los que tiran, tienen usos o cuestan una acción), tus trucos y conjuros preparados de menor a mayor nivel, y los objetos que llevas y se pueden usar, cada grupo con su separador. Un clic lanza el conjuro (con su ventana de siempre), usa el objeto o abre lo que puedes hacer con el rasgo.' },
+      { tipo: 'nuevo', texto: 'Junto a tu ficha redonda están las armas que llevas equipadas (y el ataque desarmado): un clic tira el ataque y el clic derecho, con ventaja o desventaja.' },
+      { tipo: 'cambio', texto: 'Los espacios de conjuro (I, II, III…) van ahora en la cresta de encima de la rejilla, junto a la acción, la acción adicional y la reacción, con los mismos cuadrados azules de la pestaña de Conjuros.' },
+      { tipo: 'nuevo', texto: 'Encima de la barra, a la derecha, flota la franja de lo que te afecta: condiciones, agotamiento y efectos con su duración (los de concentración, marcados).' },
+      { tipo: 'nuevo', texto: 'A la derecha tienes el candado y los botones + y −: con la barra desbloqueada arrastras los iconos para cambiarlos de sitio dentro de su grupo, los quitas con la × y los devuelves con el +; con + y − pones de 1 a 5 filas. Se guarda en tu navegador para cada personaje.' },
+      { tipo: 'cambio', texto: 'Más acabado: bandejas hundidas con filete de latón y remaches, casillas con relieve, separadores carmesí entre grupos y Pasar turno como una esfera con su reloj de arena.' },
+    ],
+  },
+  {
     // Sufijo «s» (reglas, segundo del día): la otra línea de trabajo usa las letras desde la «b»; así no chocan
     id: '2026-11-30s',
     titulo: 'Más cosas automáticas que el Máster puede apagar',

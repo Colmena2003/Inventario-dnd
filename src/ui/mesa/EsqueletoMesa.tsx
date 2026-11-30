@@ -8,26 +8,20 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { actorDe, type Actor } from '../../domain/actor';
-import { espaciosDe } from '../../domain/conjuros';
-import { espaciosDeObjetos } from '../../domain/conjurosObjeto';
 import { puedeVerDocumento } from '../../domain/diario';
-import { edicionPj } from '../../domain/ediciones';
 import { herramientasDe } from '../../domain/herramientas';
 import { ordenVisible } from '../../domain/iniciativa';
 import { altoBarra, alternarPanel, leerPaneles, ordenDesdeTurno, type Paneles } from '../../domain/mesaPaneles';
-import type { Personaje } from '../../domain/tipos';
 import { modoVidaPorDefecto } from '../../domain/vidaToken';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
-import { CasillaEspacios } from '../EspaciosConjuro';
 import { imagenCondicion } from '../IconoCondicion';
-import { IconoAccion } from '../IconoAccion';
 import { ICONOS, UI } from '../iconos';
-import { JUEGO } from '../iconosJuego';
 import { useLienzo } from '../lienzo';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
+import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 
 const CLAVE = 'cofre:mesa-paneles';
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -59,7 +53,9 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   useEffect(() => guardar(paneles), [paneles]);
   const [cajon, setCajon] = useState<Cajon>(null);
   const { compacto } = useLienzo();
-  const barra = altoBarra(paneles, compacto);
+  const quien = useQuienBarra(esDm);
+  const [disposicion, setDisposicion] = useDisposicionBarra(quien.pj?.id);
+  const barra = altoBarra(paneles, compacto, disposicion.filas);
   const alternarCajon = (c: Exclude<Cajon, null>) => setCajon((x) => (x === c ? null : c));
 
   // Escape cierra la pestaña abierta (si no hay un diálogo encima que lo use antes)
@@ -107,7 +103,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         </div>
       )}
 
-      <BarraDeMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))} onCofre={onCofre} />
+      <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))} onCofre={onCofre}
+        disposicion={disposicion} onDisposicion={setDisposicion} />
     </section>
   );
 }
@@ -319,99 +316,3 @@ export function BotonDiario({ esDm }: { esDm: boolean }) {
   );
 }
 
-/** Los espacios de conjuro de un personaje, en casillas como las de su pestaña de Conjuros (solo para mirar). */
-function Espacios({ p }: { p: Personaje }) {
-  const { estado } = useCofre();
-  const { niveles, pacto } = espaciosDe(p, espaciosDeObjetos(estado, p), edicionPj(estado, p));
-  if (!niveles.length && !pacto) return null;
-  return (
-    <div className="mb-espacios" role="group" aria-label="Espacios de conjuro">
-      {niveles.map((e) => <CasillaEspacios key={e.nivel} nivel={e.nivel} max={e.max} usados={e.usados} extra={e.extra} nombre={`Nivel ${e.nivel}`} />)}
-      {pacto && <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} />}
-    </div>
-  );
-}
-
-/** Los grupos de huecos de la mano, de dos filas: se llenarán con armas, acciones, conjuros y objetos (A5.9). */
-const GRUPOS_HUECOS: { t: string; cols: number }[] = [
-  { t: 'Armas', cols: 1 },
-  { t: 'Acciones', cols: 3 },
-  { t: 'Conjuros', cols: 5 },
-  { t: 'Objetos', cols: 2 },
-];
-
-/**
- * La barra de mano (A5.9), incrustada en el borde de abajo, a lo BG3: el token (vida y CA dentro) asomando por encima,
- * sus condiciones y su velocidad, acción/adicional/reacción en columna, la mano en dos filas de huecos por grupos, los
- * espacios de conjuro y, a la derecha, Pasar turno y el cofre. Al Máster le enseña a quien le toca. Plegada, queda una
- * franja con el asa y los dos botones.
- */
-function BarraDeMano({ esDm, abierta, compacto, onAlternar, onCofre }: { esDm: boolean; abierta: boolean; compacto: boolean; onAlternar: () => void; onCofre: () => void }) {
-  const { estado, rol, terminarTurno, pasarTurno } = useCofre();
-  const avisar = useAvisar();
-  const enc = estado.encuentro;
-  const turno = enc?.activo ? enc.turno : null;
-  const propio = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
-  // El Máster ve a quien le toca; un jugador, a su personaje
-  const id = propio?.id ?? (esDm ? turno : null);
-  const a = id ? actorDe(estado, id) : undefined;
-  const pj = id ? estado.personajes.find((p) => p.id === id) : undefined;
-  const teToca = !!propio && turno === propio.id;
-  const puedePasar = esDm ? !!enc?.activo : teToca;
-  const pasar = () => {
-    const error = esDm ? pasarTurno(1) : propio ? terminarTurno(propio.id) : null;
-    if (error) avisar(error, true);
-  };
-  const tituloPasar = !enc?.activo ? 'Pasar turno (sin combate)' : puedePasar ? (esDm ? 'Pasar al siguiente turno' : 'Terminar mi turno') : 'Pasar turno (aún no es tu turno)';
-  const andar = a?.velocidad.caminar;
-
-  const botones = (
-    <div className="mb-mando">
-      <button type="button" className={`mb-pasar ${teToca ? 'brilla' : ''}`} disabled={!puedePasar} onClick={pasar} title={tituloPasar} aria-label={esDm ? 'Pasar turno' : 'Terminar mi turno'}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="mesa-reloj-arena"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" /></svg>
-      </button>
-      <button type="button" className="mb-cofre" onClick={onCofre} title="Ir al cofre" aria-label="Ir al cofre">
-        <Icono d={JUEGO.cofre} size={20} />
-      </button>
-    </div>
-  );
-
-  return (
-    <div className={`mesa-tv-barra ${abierta ? 'abierta' : 'plegada'} ${teToca ? 'te-toca' : ''}`} role="region" aria-label="Barra de mano">
-      <button type="button" className="mesa-tv-asa" aria-expanded={abierta} title={abierta ? 'Plegar la barra de mano' : 'Abrir la barra de mano'} onClick={onAlternar}>
-        <span>Barra de mano</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="mesa-flecha"><path d="M6 15l6-6 6 6" /></svg>
-      </button>
-      {abierta ? (
-        <div className="mesa-tv-barra-cuerpo">
-          {a ? (
-            <div className="mb-quien" title={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
-              <Token nombre={a.nombre} imagen={a.imagenUrl} color={pj?.color} tam={compacto ? 68 : 96} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                modoVida={modoVidaPorDefecto({ esDm, esPersonaje: !!pj })} ca={a.ca} bando={pj ? 'aliado' : 'enemigo'} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
-              <div className="mb-estado">
-                {andar !== undefined && <span className="mb-vel" title="Velocidad"><b>{andar}</b> pies</span>}
-                <Condiciones a={a} max={4} tam={20} />
-              </div>
-            </div>
-          ) : (
-            <p className="mesa-vacio mb-sin">{esDm ? 'Cuando empiece el combate, aquí verás a quien le toque.' : 'Elige tu personaje para tener su barra de mano.'}</p>
-          )}
-          <div className="mb-mano">
-            <span className="mb-eco" aria-label="Acción, acción adicional y reacción">
-              <IconoAccion tipo="accion" tam={22} /><IconoAccion tipo="adicional" tam={22} /><IconoAccion tipo="reaccion" tam={22} />
-            </span>
-            {!compacto && GRUPOS_HUECOS.map((g) => (
-              <span key={g.t} className="mb-grupo" title={`${g.t}: llega pronto`} style={{ '--cols': g.cols } as CSSProperties}>
-                {Array.from({ length: g.cols * 2 }, (_, i) => <span key={i} className="mb-hueco" aria-hidden="true" />)}
-              </span>
-            ))}
-          </div>
-          {pj && <Espacios p={pj} />}
-          {botones}
-        </div>
-      ) : (
-        <div className="mesa-tv-barra-cuerpo plegada">{botones}</div>
-      )}
-    </div>
-  );
-}

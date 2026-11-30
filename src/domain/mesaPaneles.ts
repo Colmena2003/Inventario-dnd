@@ -32,15 +32,19 @@ export function leerPaneles(texto: string | null | undefined): Paneles {
 
 export const alternarPanel = (p: Paneles, id: PanelMesa): Paneles => ({ ...p, [id]: !p[id] });
 
-/** Alto de la barra de mano en píxeles de diseño (pantalla de 1080 de alto). Plegada queda una franja con su asa. */
-export const ALTO_BARRA = { abierta: 104, plegada: 34 } as const;
-/** En tableta y móvil (A5.3): más alta, porque se parte en dos filas, y el asa de 44 para el dedo. */
-export const ALTO_BARRA_COMPACTO = { abierta: 176, plegada: 44 } as const;
+/**
+ * Alto de la barra de mano en píxeles de diseño (pantalla de 1080 de alto): crece con las filas de su rejilla (1 a 5,
+ * domain/barraMano.ts), casillas de 44 con 4 entre ellas. Plegada queda una franja con su asa.
+ */
+export const ALTO_BARRA = { borde: 24, casilla: 44, hueco: 4, plegada: 34 } as const;
+/** En tableta y móvil (A5.3): una fila más arriba para el token y los botones, y el asa de 44 para el dedo. */
+export const ALTO_BARRA_COMPACTO = { borde: 128, casilla: 44, hueco: 4, plegada: 44 } as const;
 
 /** Lo que ocupa la barra de mano en el borde de abajo; el mapa llega hasta ella. */
-export function altoBarra(p: Paneles, compacto = false): number {
+export function altoBarra(p: Paneles, compacto = false, filas = 2): number {
   const m = compacto ? ALTO_BARRA_COMPACTO : ALTO_BARRA;
-  return p.barra ? m.abierta : m.plegada;
+  const n = Math.max(1, Math.min(5, Math.round(filas)));
+  return p.barra ? m.borde + n * m.casilla + (n - 1) * m.hueco : m.plegada;
 }
 
 /**
