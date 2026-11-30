@@ -613,13 +613,16 @@ La auditoría reconoce los rasgos cuyo menú se llama distinto (`conMenuDe`: man
 disciplinas, infusiones, estilo extra del campeón de 2024). Las reglas de texto valen para rasgos de clase
 (`subDeClase`): orden divina y primigenia, golpes benditos y furia elemental de 2024 (con su mejora como `sigue`, y
 Lanzamiento potente con su mecánica) y el ataque múltiple del cazador de 2014. Auditoría 444 → 413; de combate 158 → 144.
-**Quedan 144 de combate** (413 en total): 92 rasgos que piden elegir, de ellos 57 eligen **objetivos al usarlo** («each
-creature of your choice»: se eligen en la mesa con el diálogo de aplicar de A2.8, no hay nada que elegir al crear), 5 se
-**cambian al descansar o en cada turno** (Fiendish Resilience, Elemental Epitome, Aura of Elemental Shielding, Dread
-Allegiance, Transmuter's Stone: piden un selector en la ficha) y unos 30 eligen **opción cada vez que se usan** (Rage
-of the Wilds, Open Hand Technique, Cunning Strike, Combat Inspiration…: hoy se leen en la tarjeta del rasgo); 46 fichas
-que la app no aplica (33 opciones de clase —infusiones, runas, disciplinas, invocaciones—, 12 dotes y 1 raza); 6
-mecánicas de subclase. Sin SQL nuevo.
+**Quedan 99 de combate** (351 en total). Aparte, sin contar como huecos (decidido por la dueña el 2026-11-30), 62
+rasgos que solo piden elegir **a quién afectan al usarlos** («each creature of your choice», «choose one creature you
+can see»): no hay nada que elegir al crear, se marca en la mesa con el diálogo de aplicar (A2.8). Los separa
+`soloEligeObjetivos` (tipo `objetivos-al-usar`, `esHueco`); siguen en el trinquete y en su propia sección de
+`PENDIENTE-AUTOMATIZAR.md`, y si además piden otra cosa cada vez (Heart of the Storm, Eldritch Cannon) siguen contando.
+De los 99: 47 rasgos que piden elegir —5 se **cambian al descansar o en cada turno** (Fiendish Resilience, Elemental
+Epitome, Aura of Elemental Shielding, Dread Allegiance, Transmuter's Stone: piden un selector en la ficha) y el resto
+eligen **opción cada vez que se usan** (Rage of the Wilds, Open Hand Technique, Cunning Strike, Combat Inspiration…:
+hoy se leen en la tarjeta del rasgo)—; 46 fichas que la app no aplica (33 opciones de clase —infusiones, runas,
+disciplinas, invocaciones—, 12 dotes y 1 raza); 6 mecánicas de subclase. Sin SQL nuevo.
 
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.

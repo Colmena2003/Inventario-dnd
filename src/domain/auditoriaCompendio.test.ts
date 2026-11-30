@@ -11,7 +11,7 @@ import opciones from '../data/compendio/opciones.json';
 import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
 import pendientes from './auditoriaCompendio.pendientes.json';
-import { huecosDeAutomatizacion } from './auditoriaCompendio';
+import { esHueco, huecosDeAutomatizacion, soloEligeObjetivos } from './auditoriaCompendio';
 import type { EntradaCompendio } from './compendio';
 
 const huecos = huecosDeAutomatizacion([clases, dotes, opciones, razas, trasfondos, hechizos].flatMap((x) => x as unknown as EntradaCompendio[]));
@@ -25,6 +25,21 @@ describe('auditoría de automatización del compendio', () => {
       'subclase:monk-four-elements|3|disciple of the elements', 'clase:artificer|2|infuse item']) expect(claves.has(c)).toBe(false);
     // Un rasgo que habla de elegir pero cuyo menú es de otro nivel sí sigue contando
     expect(claves.has('subclase:fighter-battle-master|7|know your enemy')).toBe(true);
+  });
+
+  it('lo que solo pide elegir a quién afecta al usarlo va aparte y no cuenta como hueco (decidido el 2026-11-30)', () => {
+    expect(soloEligeObjetivos('Each creature of your choice within 30 feet of you takes radiant damage.')).toBe(true);
+    expect(soloEligeObjetivos('As a bonus action, choose one creature you can see within 30 feet of you.')).toBe(true);
+    expect(soloEligeObjetivos('Then one ally of your choice within 30 feet of you can also move.')).toBe(true);
+    // Una elección de verdad (opciones, tipo de daño) o una segunda elección cada vez: sigue siendo hueco
+    expect(soloEligeObjetivos('You gain one of the following options of your choice. Bear. …')).toBe(false);
+    expect(soloEligeObjetivos('Creatures of your choice take lightning or thunder damage (choose each time this ability activates).')).toBe(false);
+    expect(soloEligeObjetivos('Each creature of your choice … You can also choose one of the following.')).toBe(false);
+    const aparte = huecos.filter((h) => !esHueco(h));
+    expect(aparte.length).toBeGreaterThan(50);
+    expect(aparte.every((h) => h.tipo === 'objetivos-al-usar')).toBe(true);
+    expect(aparte.some((h) => h.clave === 'subclase:warlock-celestial-xge|14|searing vengeance')).toBe(true);
+    expect(aparte.some((h) => h.clave === 'subclase:sorcerer-storm-xge|6|heart of the storm')).toBe(false);
   });
 
   it('ninguna ficha manda al jugador a añadir algo a mano', () => {
