@@ -12,6 +12,7 @@
 // deshace lo que tocó en lo suyo; si su acción alcanzó a otros (pasar el tiempo, dañar a una criatura), lo deshace el DM.
 
 import type { TipoAccion } from './acciones';
+import { DESHACIBLES_MESA } from './accionesMesa';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
@@ -54,6 +55,8 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   'retirar-derrotadas', 'legendaria', 'guardar-documento', 'borrar-documento',
   // Campaña
   'edicion', 'monedas-campana', 'datos-campana', 'portada', 'herramientas', 'automatismo', 'calendario',
+  // El tablero, desde su propio archivo (accionesMesa.ts)
+  ...DESHACIBLES_MESA,
 ]);
 
 /** Tablas que no se deshacen: historiales (solo se añade) y récords (cuentan lo que pasó). */
