@@ -1200,4 +1200,8 @@ export interface Estado {
   peticiones?: Peticion[];
   /** Récords de cada personaje (records.ts). */
   records?: Records;
+  /** Las escenas del tablero, en su orden (escenas.ts, B1). */
+  escenas?: import('./escenas').Escena[];
+  /** Qué escena ve cada uno: la del grupo y a quién ha llevado el Máster a otra (escenas.ts). */
+  mesa?: import('./escenas').MesaEscenas;
 }

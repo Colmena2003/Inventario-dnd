@@ -15,14 +15,14 @@ import { bolsasDe, columnasFicha, columnasObjeto, completarObjeto } from './visi
 import { columnasDocumento } from './diario';
 import { HISTORIAL_MAX } from './reglas';
 
-export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos';
+export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas';
 
-export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos'];
+export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas'];
 
 /** Historiales: se añade y se recortan solos al leerlos; nadie borra una entrada al anotar otra. */
 const HISTORIALES: Partial<Record<NombreTabla, number>> = { registro: REGISTRO_MAX, peticiones: PETICIONES_MAX, movimientos: HISTORIAL_MAX };
 /** Listas con orden propio (el de la pantalla): cada fila guarda su puesto `o`. */
-const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos']);
+const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas']);
 
 export interface Fila {
   t: NombreTabla;
@@ -103,6 +103,9 @@ export function repartir(e: Estado): Fila[] {
   (e.instancias ?? []).forEach((x, i) => filas.push({ t: 'instancias', id: x.id, d: limpio(x) as never, o: i, acceso: x.oculta ? 'ninguno' : 'observador' }));
   // El diario (diario.ts; supabase/11-documentos.sql): a quién se enseña cada documento va en sus columnas
   (e.documentos ?? []).forEach((x, i) => filas.push({ t: 'documentos', id: x.id, d: limpio(x) as never, o: i, ...columnasDocumento(x) }));
+  // El tablero (escenas.ts; supabase/16-escenas.sql): las escenas preparadas solo las ve el DM; la escena activa, en su fila
+  (e.escenas ?? []).forEach((x, i) => filas.push({ t: 'escenas', id: x.id, d: limpio(x) as never, o: i, acceso: x.visible ? 'observador' : 'ninguno' }));
+  if (e.mesa) filas.push({ t: 'party', id: 'mesa', d: limpio(e.mesa) as never });
   return filas;
 }
 
@@ -117,6 +120,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
   const tesoro = de.party.find((f) => f.id === 'tesoro')?.d ?? {};
   const encuentro = de.party.find((f) => f.id === 'encuentro')?.d as Encuentro | undefined;
   const reloj = de.party.find((f) => f.id === 'reloj')?.d as Estado['reloj'];
+  const mesa = de.party.find((f) => f.id === 'mesa')?.d as Estado['mesa'];
   const { version, ...party } = ajustes as { version?: number } & Record<string, unknown>;
   const lista = <T>(t: NombreTabla) => [...de[t]].sort(CON_ORDEN.has(t) ? porOrden : porFechaDesc).slice(0, HISTORIALES[t] ?? Infinity).map((f) => f.d as T);
   return {
@@ -135,6 +139,8 @@ export function juntar(filas: Iterable<Fila>): Estado {
     registro: lista('registro'),
     peticiones: lista('peticiones'),
     records: Object.fromEntries(de.records.map((f) => [f.id, f.d])) as unknown as Estado['records'],
+    ...(de.escenas.length ? { escenas: lista('escenas') } : {}),
+    ...(mesa ? { mesa } : {}),
   };
 }
 

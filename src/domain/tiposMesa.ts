@@ -1,0 +1,18 @@
+// Los nombres de las acciones del tablero, sin nada más, para que deshacer.ts los importe sin dar la vuelta por
+// acciones.ts (accionesMesa.ts → acciones.ts → deshacer.ts → accionesMesa.ts era un ciclo: si accionesMesa.ts se cargaba
+// el primero, deshacer.ts leía DESHACIBLES_MESA antes de que existiera). accionesMesa.ts comprueba que esta lista y sus
+// cuerpos coinciden. Sin imports.
+
+export const TIPOS_ACCION_MESA = [
+  'crear-escena', 'editar-escena', 'duplicar-escena', 'borrar-escena', 'ordenar-escenas', 'activar-escena',
+] as const;
+
+export type NombreAccionMesa = (typeof TIPOS_ACCION_MESA)[number];
+
+/** Los tipos de acción del tablero, para reconocerlas en acciones.ts. */
+export const TIPOS_MESA: ReadonlySet<string> = new Set<string>(TIPOS_ACCION_MESA);
+
+/** Las acciones del tablero que se pueden deshacer (deshacer.ts). */
+export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
+  'crear-escena', 'editar-escena', 'duplicar-escena', 'borrar-escena', 'ordenar-escenas', 'activar-escena',
+];
