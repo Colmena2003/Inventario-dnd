@@ -10,7 +10,7 @@
 // PixiJS ya pasa las coordenadas del ratón a píxeles de diseño (divide por el tamaño en pantalla del canvas).
 
 import { Application, Container, Graphics, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
-import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto } from './camara';
+import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
 import { mosaicos } from './mosaicos';
 import { lineasCuadricula, type VistaEscena } from './vista';
@@ -71,6 +71,8 @@ export class LienzoTablero {
   private vistos: PunteroVisto[] = [];
   private pings: { g: Graphics; desde: number; color: number }[] = [];
   private alTick = () => this.animarPings();
+  /** «Alinear con el mapa» (M-1c): arrastrar marca un rectángulo en vez de mover la cámara. */
+  private alinear: { rect: Rect | null; desde: Punto | null; velo: Graphics; avisar: (r: Rect | null) => void } | null = null;
 
   private constructor(app: Application, opciones: OpcionesLienzo) {
     this.app = app;
@@ -123,7 +125,7 @@ export class LienzoTablero {
     this.mundo.position.set(c.x, c.y);
     this.mundo.scale.set(c.zoom);
     // Los punteros y los pings miden lo mismo en pantalla a cualquier zoom
-    for (const h of this.capas.get('puntero')?.children ?? []) h.scale.set(1 / c.zoom);
+    for (const h of this.capas.get('puntero')?.children ?? []) if (h.label !== 'alinear') h.scale.set(1 / c.zoom);
     if (avisar && this.oyentes.camara) {
       const m = aMundo(c, { x: this.app.screen.width / 2, y: this.app.screen.height / 2 });
       this.oyentes.camara({ x: m.x, y: m.y, zoom: c.zoom });
@@ -148,6 +150,13 @@ export class LienzoTablero {
 
   private bajar(e: FederatedPointerEvent) {
     if (e.button === 2) return;
+    if (this.alinear && e.button === 0) {
+      const p = this.mundo.toLocal(e.global);
+      this.alinear.desde = { x: p.x, y: p.y };
+      this.alinear.rect = { x: p.x, y: p.y, ancho: 0, alto: 0 };
+      this.pintarAlineacion();
+      return;
+    }
     // Alt + clic: ping (con Mayús, centra a todos), sin mover la cámara
     if (e.altKey && e.button === 0) {
       this.oyentes.ping?.(this.mundo.toLocal(e.global), e.shiftKey);
@@ -176,6 +185,12 @@ export class LienzoTablero {
   }
 
   private mover(e: FederatedPointerEvent) {
+    if (this.alinear?.desde) {
+      const p = this.mundo.toLocal(e.global), d = this.alinear.desde;
+      this.alinear.rect = { x: d.x, y: d.y, ancho: p.x - d.x, alto: p.y - d.y };
+      this.pintarAlineacion();
+      return;
+    }
     if (e.pointerType === 'mouse') this.oyentes.puntero?.(this.mundo.toLocal(e.global));
     if (this.pulsacion && Math.hypot(e.global.x - this.pulsacion.desde.x, e.global.y - this.pulsacion.desde.y) > 8) this.cancelarPulsacion();
     if (!this.punteros.has(e.pointerId)) return;
@@ -195,6 +210,11 @@ export class LienzoTablero {
   }
 
   private subir(e: FederatedPointerEvent) {
+    if (this.alinear?.desde) {
+      this.alinear.desde = null;
+      this.alinear.avisar(this.alinear.rect);
+      return;
+    }
     this.cancelarPulsacion();
     this.punteros.delete(e.pointerId);
     if (this.punteros.size < 2) this.pinza = null;
@@ -280,6 +300,45 @@ export class LienzoTablero {
     capa.addChild(g);
     // El borde del mundo va siempre, aunque se oculte la cuadrícula: dice dónde acaba el mapa
     this.marco.clear().rect(0, 0, v.ancho, v.alto).stroke({ color: BORDE, alpha: 0.5, width: 1, pixelLine: true });
+  }
+
+  // ---- Alinear la cuadrícula con el mapa (M-1c) ----
+
+  /** Empieza a marcar una casilla del mapa: oscurece el tablero y cada arrastre dibuja el rectángulo. */
+  empezarAlinear(avisar: (r: Rect | null) => void) {
+    this.acabarAlinear();
+    const velo = new Graphics({ label: 'alinear' });
+    this.capas.get('puntero')!.addChild(velo);
+    this.alinear = { rect: null, desde: null, velo, avisar };
+    this.app.canvas.style.cursor = 'crosshair';
+    this.pintarAlineacion();
+  }
+
+  /** Mueve el rectángulo marcado (las flechas), en píxeles del mapa. */
+  moverAlineacion(dx: number, dy: number) {
+    const a = this.alinear;
+    if (!a?.rect) return;
+    a.rect = { ...a.rect, x: a.rect.x + dx, y: a.rect.y + dy };
+    this.pintarAlineacion();
+    a.avisar(a.rect);
+  }
+
+  acabarAlinear() {
+    this.alinear?.velo.destroy();
+    this.alinear = null;
+    this.app.canvas.style.cursor = '';
+  }
+
+  private pintarAlineacion() {
+    const a = this.alinear, v = this.vista;
+    if (!a || !v) return;
+    a.velo.clear().rect(0, 0, v.ancho, v.alto).fill({ color: 0x000000, alpha: 0.35 });
+    const r = a.rect;
+    if (!r) return;
+    const x = Math.min(r.x, r.x + r.ancho), y = Math.min(r.y, r.y + r.alto);
+    a.velo.rect(x, y, Math.abs(r.ancho), Math.abs(r.alto)).fill({ color: 0xe0ba62, alpha: 0.12 }).stroke({ color: 0xe0ba62, width: 2, pixelLine: true });
+    // El velo no se escala como los punteros: va en píxeles del mapa
+    a.velo.scale.set(1);
   }
 
   // ---- Punteros y pings de los demás (M-1e) ----

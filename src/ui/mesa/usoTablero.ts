@@ -3,7 +3,7 @@
 // Lo usa EsqueletoMesa; el lienzo en sí es TableroLienzo.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { escena as escenaPorId, escenaDe, mapaDe } from '../../domain/escenas';
+import { conCambios, escena as escenaPorId, escenaDe, mapaDe, type CambiosCuadricula } from '../../domain/escenas';
 import { anotarPuntero, COLOR_MASTER, colorValido, type Efimero, type PunteroAjeno } from '../../domain/presencia';
 import { useCofre } from '../../store/cofre';
 import type { OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
@@ -14,7 +14,7 @@ import type { ControlTablero } from './TableroLienzo';
 const CAMARA_FINAL_MS = 300;
 
 export function useTablero(esDm: boolean, control: MutableRefObject<ControlTablero | null>) {
-  const { estado, rol, actor, sync } = useCofre();
+  const { estado, rol, actor, sync, hacerMesa } = useCofre();
   const { efimero, escucharEfimero, yoPresente, presentes } = sync;
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : null;
   // El Máster puede abrir otra escena solo para él (para prepararla); los jugadores, la suya
@@ -22,7 +22,31 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   const delGrupo = escenaDe(estado, pjId);
   const escena = (esDm ? escenaPorId(estado, propia) : undefined) ?? delGrupo;
   const mapa = mapaDe(estado, escena);
-  const vista = useMemo(() => vistaDeEscena(escena, mapa), [escena, mapa]);
+  // La cuadrícula que el Máster está ajustando (M-1c): se ve al momento y se guarda al dejar de tocarla
+  const [borrador, setBorrador] = useState<CambiosCuadricula | null>(null);
+  const borradorVivo = useRef<{ escenaId: string; c: CambiosCuadricula } | null>(null);
+  const guardarTras = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const guardarBorrador = useCallback(() => {
+    if (guardarTras.current) clearTimeout(guardarTras.current);
+    guardarTras.current = null;
+    const b = borradorVivo.current;
+    borradorVivo.current = null;
+    if (b) hacerMesa({ tipo: 'editar-escena', escenaId: b.escenaId, cambios: { cuadricula: b.c } });
+    setBorrador(null);
+  }, [hacerMesa]);
+  const cambiarCuadricula = useCallback((c: CambiosCuadricula, ya = false) => {
+    if (!escena) return;
+    if (borradorVivo.current && borradorVivo.current.escenaId !== escena.id) guardarBorrador();
+    const junto = { ...(borradorVivo.current?.c ?? {}), ...c };
+    borradorVivo.current = { escenaId: escena.id, c: junto };
+    setBorrador(junto);
+    if (guardarTras.current) clearTimeout(guardarTras.current);
+    if (ya) guardarBorrador();
+    else guardarTras.current = setTimeout(guardarBorrador, 500);
+  }, [escena, guardarBorrador]);
+  useEffect(() => () => { if (guardarTras.current) clearTimeout(guardarTras.current); }, []);
+  const conBorrador = useMemo(() => (escena && borrador ? conCambios(escena, { cuadricula: borrador }, escena.actualizada) : escena), [escena, borrador]);
+  const vista = useMemo(() => vistaDeEscena(conBorrador, mapa), [conBorrador, mapa]);
   const escenaId = escena?.id ?? null;
   const color = colorValido(estado.personajes.find((p) => p.id === pjId)?.color ?? COLOR_MASTER);
   const nombre = actor || (esDm ? 'Máster' : 'Alguien');
@@ -94,6 +118,6 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
 
   const ver = useCallback((id: string | null) => setPropia(id), []);
   return {
-    vista, escena, delGrupo, ver, letrero, punteros: vistos, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
+    vista, escena: conBorrador, mapa, delGrupo, ver, letrero, cambiarCuadricula, punteros: vistos, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
   };
 }

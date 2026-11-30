@@ -299,3 +299,28 @@
 .mesa-tv-otra { max-width: 120px; padding: 1px 6px; font: 600 10px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; color: var(--t-d8ccb3); background: rgb(12 10 8 / .85); border: 1px solid var(--t-5e4c2c); }
 .mesa-tv.compacta .mesa-tv-cajon.esc { width: min(320px, calc(100% - 60px)); }
+
+/* ── Cuadrícula de la escena en el engranaje (M-1c; diseno/Tablero.dc.html §2) ── */
+.mesa-tv-menu.ancho { width: 330px; max-height: min(720px, 75vh); overflow-y: auto; }
+.cua { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--t-33291a); }
+.cua .mesa-eyebrow { padding: 0 6px 2px; font-size: 11px; }
+.cua-fila { display: flex; align-items: center; gap: 10px; padding: 0 6px; font: 14px var(--f-datos); color: var(--t-d8ccb3); }
+.cua-fila > span:first-child { width: 72px; flex: none; }
+.cua-fila input[type=range] { flex: 1; min-width: 0; accent-color: #c49a45; }
+.cua-fila output { min-width: 50px; text-align: right; font: 700 15px var(--f-texto); color: #f6e2a8; }
+.cua-opc { display: flex; flex: 1; }
+.cua-opc button { flex: 1; height: 28px; cursor: pointer; font: 700 14px var(--f-texto); color: #a7987c; background: #0b0907; border: 1px solid #4a3c26; }
+.cua-opc button + button { border-left: 0; }
+.cua-opc button.on { color: #1a1206; background: linear-gradient(180deg, #e0ba62, #8f774e); border-color: #f6e2a8; }
+.cua-colores { display: flex; gap: 8px; }
+.cua-colores button { width: 22px; height: 22px; padding: 0; cursor: pointer; border: 1px solid #0b0907; box-shadow: 0 0 0 1px #4a3c26; }
+.cua-colores button.on { box-shadow: 0 0 0 2px #e0ba62; }
+.mesa-tv-menu .cua-alinear { margin: 4px 6px 0; height: 30px; justify-content: center; }
+.cua-nota { margin: 0; padding: 0 6px; font: 12px var(--f-datos); color: var(--texto-3); }
+.cua-nota b { color: var(--t-d8ccb3); }
+/* Soltar un mapa sobre el tablero */
+.mesa-tv-mapa.soltando::before { content: ""; position: absolute; inset: 16px; z-index: 5; pointer-events: none; border: 2px dashed #8f774e; background: rgb(224 186 98 / .06); }
+.mesa-tv-soltar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; margin: 0; padding: 12px 26px; pointer-events: none;
+  font: italic 20px var(--f-texto); color: var(--t-eedcb0); background: rgb(12 10 8 / .88); border: 1px solid var(--t-5e4c2c); }
+.mesa-tv.compacta .mesa-tv-menu.ancho { max-height: calc(100vh - 330px); }
+.mesa-tv.compacta .mesa-tv-cinta { max-width: calc(100% - 140px); white-space: normal; flex-wrap: wrap; justify-content: center; font-size: 14px; }

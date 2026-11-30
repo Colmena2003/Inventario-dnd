@@ -14,6 +14,10 @@ export interface ControlTablero {
   ping: (x: number, y: number, color: string) => void;
   /** Llevar la vista a este punto del mapa (y este zoom). */
   mirar: (x: number, y: number, zoom?: number) => void;
+  /** «Alinear con el mapa» (M-1c): marcar una casilla arrastrando; `avisar` recibe el rectángulo en píxeles del mapa. */
+  empezarAlinear: (avisar: (r: { x: number; y: number; ancho: number; alto: number } | null) => void) => void;
+  moverAlineacion: (dx: number, dy: number) => void;
+  acabarAlinear: () => void;
 }
 
 interface Props {
@@ -77,6 +81,9 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oye
       encuadrar: () => lienzo.encuadrar(),
       ping: (x, y, color) => lienzo.ping(x, y, color),
       mirar: (x, y, zoom) => lienzo.mirar(x, y, zoom),
+      empezarAlinear: (avisar) => lienzo.empezarAlinear(avisar),
+      moverAlineacion: (dx, dy) => lienzo.moverAlineacion(dx, dy),
+      acabarAlinear: () => lienzo.acabarAlinear(),
     } : null;
     return () => { control.current = null; };
   }, [lienzo, control]);
