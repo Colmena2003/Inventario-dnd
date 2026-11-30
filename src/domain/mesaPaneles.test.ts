@@ -1,47 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { alternarPanel, leerPaneles, margenesLienzo, MEDIDAS, MEDIDAS_COMPACTO, PANELES, PANELES_INICIALES } from './mesaPaneles';
+import { ALTO_BARRA, ALTO_BARRA_COMPACTO, alternarPanel, altoBarra, leerPaneles, ordenDesdeTurno, PANELES, PANELES_INICIALES } from './mesaPaneles';
 
-describe('paneles de la Mesa (A5.1)', () => {
-  it('la primera vez, todo abierto menos el diario', () => {
+describe('composición del tablero (A5.1)', () => {
+  it('la primera vez, la barra abierta y la cuadrícula a la vista', () => {
     expect(leerPaneles(null)).toEqual(PANELES_INICIALES);
-    expect(PANELES_INICIALES.diario).toBe(false);
+    expect(PANELES_INICIALES).toEqual({ barra: true, cuadricula: true });
   });
 
-  it('lee lo guardado y rellena lo que falte o esté mal', () => {
-    expect(leerPaneles(JSON.stringify({ iniciativa: false, diario: true }))).toEqual({ ...PANELES_INICIALES, iniciativa: false, diario: true });
-    expect(leerPaneles(JSON.stringify({ grupo: 'si', barra: 0, otro: true }))).toEqual(PANELES_INICIALES);
+  it('lee lo guardado y rellena lo que falte o esté mal (también lo de la versión de paneles)', () => {
+    expect(leerPaneles(JSON.stringify({ barra: false }))).toEqual({ ...PANELES_INICIALES, barra: false });
+    expect(leerPaneles(JSON.stringify({ iniciativa: false, grupo: true, diario: true, barra: false }))).toEqual({ barra: false, cuadricula: true });
+    expect(leerPaneles(JSON.stringify({ cuadricula: 'no', barra: 0 }))).toEqual(PANELES_INICIALES);
     expect(leerPaneles('{roto')).toEqual(PANELES_INICIALES);
     expect(leerPaneles('[true]')).toEqual(PANELES_INICIALES);
   });
 
-  it('alternar cambia solo ese panel y no toca el original', () => {
+  it('alternar cambia solo ese y no toca el original', () => {
     const p = { ...PANELES_INICIALES };
     const q = alternarPanel(p, 'barra');
-    expect(q.barra).toBe(false);
+    expect(q).toEqual({ barra: false, cuadricula: true });
     expect(p.barra).toBe(true);
     expect(alternarPanel(q, 'barra')).toEqual(p);
-  });
-
-  it('cada panel tiene su lado', () => {
     expect(new Set(PANELES.map((x) => x.id)).size).toBe(PANELES.length);
-    expect(PANELES.find((x) => x.id === 'iniciativa')?.lado).toBe('arriba');
-    expect(PANELES.find((x) => x.id === 'barra')?.lado).toBe('abajo');
   });
 
-  it('el lienzo crece al plegar; la derecha solo se pliega con grupo y diario cerrados', () => {
-    const abierto = margenesLienzo(PANELES_INICIALES);
-    expect(abierto).toEqual({ arriba: MEDIDAS.iniciativa.abierto, izquierda: MEDIDAS.herramientas.abierto, derecha: MEDIDAS.derecha.abierto, abajo: MEDIDAS.barra.abierto });
-    const cerrado = margenesLienzo({ iniciativa: false, herramientas: false, grupo: false, diario: false, barra: false });
-    expect(cerrado).toEqual({ arriba: 30, izquierda: 30, derecha: 30, abajo: 30 });
-    expect(margenesLienzo({ ...PANELES_INICIALES, grupo: false, diario: true }).derecha).toBe(MEDIDAS.derecha.abierto);
+  it('plegar la barra le da su sitio al mapa; en tableta es más alta', () => {
+    expect(altoBarra(PANELES_INICIALES)).toBe(ALTO_BARRA.abierta);
+    expect(altoBarra({ ...PANELES_INICIALES, barra: false })).toBe(ALTO_BARRA.plegada);
+    expect(ALTO_BARRA.plegada).toBeLessThan(ALTO_BARRA.abierta);
+    expect(altoBarra(PANELES_INICIALES, true)).toBe(ALTO_BARRA_COMPACTO.abierta);
+    expect(ALTO_BARRA_COMPACTO.abierta).toBeGreaterThan(ALTO_BARRA.abierta);
+  });
+});
+
+describe('la cinta de iniciativa avanza con el turno', () => {
+  const orden = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  const ids = (r: { item: { id: string }; vuelta: boolean }[]) => r.map((x) => `${x.item.id}${x.vuelta ? '*' : ''}`).join(' ');
+
+  it('empieza por quien actúa; los que ya actuaron, tras la ronda siguiente', () => {
+    expect(ids(ordenDesdeTurno(orden, 'c'))).toBe('c d a* b*');
+    expect(ids(ordenDesdeTurno(orden, 'd'))).toBe('d a* b* c*');
   });
 
-  it('en tableta la derecha no quita sitio al lienzo y la barra es más alta', () => {
-    const c = margenesLienzo(PANELES_INICIALES, true);
-    expect(c.derecha).toBe(MEDIDAS_COMPACTO.derecha.abierto);
-    expect(c.derecha).toBeLessThan(MEDIDAS.derecha.abierto);
-    expect(c.abajo).toBe(MEDIDAS_COMPACTO.barra.abierto);
-    expect(c.abajo).toBeGreaterThan(MEDIDAS.barra.abierto);
-    expect(margenesLienzo(PANELES_INICIALES, false)).toEqual(margenesLienzo(PANELES_INICIALES));
+  it('con el primero, sin turno o con un turno desconocido, el orden tal cual', () => {
+    expect(ids(ordenDesdeTurno(orden, 'a'))).toBe('a b c d');
+    expect(ids(ordenDesdeTurno(orden, null))).toBe('a b c d');
+    expect(ids(ordenDesdeTurno(orden, 'x'))).toBe('a b c d');
+    expect(ordenDesdeTurno([], 'a')).toEqual([]);
   });
 });

@@ -1,21 +1,20 @@
-// El esqueleto de la Mesa (docs/vtt/ANALISIS.md, A5.1): el lienzo del tablero en medio y, alrededor, paneles que se
-// pliegan: la iniciativa arriba, las herramientas del tablero a la izquierda, el grupo y el diario a la derecha y la
-// barra de mano abajo (A5.9). Cada navegador recuerda cuáles tiene abiertos; no es de la campaña ni viaja a nadie.
-// Aquí solo lo puro: qué hay, cómo se lee lo guardado y cuánto sitio le queda al lienzo.
+// La composición del tablero virtual (docs/vtt/ANALISIS.md, A5.1, rehecha a lo Baldur's Gate 3): el mapa ocupa toda
+// la pantalla y lo demás va en sus bordes. La iniciativa solo aparece con combate; el grupo, en una columna a la
+// izquierda, encima del mapa; la barra de mano, incrustada en el borde de abajo (se puede plegar); la navegación y las
+// herramientas del mapa, en dos pestañas retráctiles que empiezan cerradas.
+// Cada navegador recuerda lo suyo (la barra plegada, la cuadrícula); no es de la campaña ni viaja a nadie.
+// Aquí solo lo puro: qué se guarda, cómo se lee y cuánto mide la barra.
 
-export type PanelMesa = 'iniciativa' | 'herramientas' | 'grupo' | 'diario' | 'barra';
+export type PanelMesa = 'barra' | 'cuadricula';
 export type Paneles = Record<PanelMesa, boolean>;
 
-export const PANELES: { id: PanelMesa; titulo: string; lado: 'arriba' | 'izquierda' | 'derecha' | 'abajo' }[] = [
-  { id: 'iniciativa', titulo: 'Iniciativa', lado: 'arriba' },
-  { id: 'herramientas', titulo: 'Herramientas', lado: 'izquierda' },
-  { id: 'grupo', titulo: 'Grupo', lado: 'derecha' },
-  { id: 'diario', titulo: 'Diario', lado: 'derecha' },
-  { id: 'barra', titulo: 'Barra de mano', lado: 'abajo' },
+export const PANELES: { id: PanelMesa; titulo: string }[] = [
+  { id: 'barra', titulo: 'Barra de mano' },
+  { id: 'cuadricula', titulo: 'Cuadrícula' },
 ];
 
-/** La primera vez: todo abierto menos el diario, que es para leer con calma. */
-export const PANELES_INICIALES: Paneles = { iniciativa: true, herramientas: true, grupo: true, diario: false, barra: true };
+/** La primera vez: la barra abierta y la cuadrícula a la vista. */
+export const PANELES_INICIALES: Paneles = { barra: true, cuadricula: true };
 
 /** Lo guardado en el navegador; si falta, está roto o es de otra versión, lo de por defecto campo a campo. */
 export function leerPaneles(texto: string | null | undefined): Paneles {
@@ -33,39 +32,24 @@ export function leerPaneles(texto: string | null | undefined): Paneles {
 
 export const alternarPanel = (p: Paneles, id: PanelMesa): Paneles => ({ ...p, [id]: !p[id] });
 
-/** Medidas en píxeles de la Mesa (pantalla de 1920 × 1080, como el resto de la app). Plegado, cada panel deja su asa. */
-export const MEDIDAS = {
-  iniciativa: { abierto: 112, plegado: 30 },
-  herramientas: { abierto: 64, plegado: 30 },
-  derecha: { abierto: 300, plegado: 30 },
-  barra: { abierto: 132, plegado: 30 },
-} as const;
+/** Alto de la barra de mano en píxeles de diseño (pantalla de 1080 de alto). Plegada queda una franja con su asa. */
+export const ALTO_BARRA = { abierta: 150, plegada: 34 } as const;
+/** En tableta y móvil (A5.3): más alta, porque se parte en dos filas, y el asa de 44 para el dedo. */
+export const ALTO_BARRA_COMPACTO = { abierta: 212, plegada: 44 } as const;
+
+/** Lo que ocupa la barra de mano en el borde de abajo; el mapa llega hasta ella. */
+export function altoBarra(p: Paneles, compacto = false): number {
+  const m = compacto ? ALTO_BARRA_COMPACTO : ALTO_BARRA;
+  return p.barra ? m.abierta : m.plegada;
+}
 
 /**
- * En tableta y móvil (A5.3, lienzo compacto): la iniciativa más baja, la barra más alta (botones de 48 px y la ficha
- * corta) y la columna de la derecha se abre por encima del lienzo en vez de quitarle sitio: solo reserva su asa.
+ * El orden de la iniciativa visto desde el turno actual, como en la cinta de arriba: primero quien actúa y luego los
+ * que vienen; los que ya actuaron esta ronda pasan al final, tras la marca de la ronda siguiente (`vuelta`).
+ * Sin turno (aún no empezó) o con un turno que no está en la lista, el orden tal cual.
  */
-export const MEDIDAS_COMPACTO = {
-  // Las asas, de 40: que se puedan tocar con el dedo
-  iniciativa: { abierto: 128, plegado: 40 },
-  herramientas: { abierto: 64, plegado: 40 },
-  derecha: { abierto: 40, plegado: 40 },
-  barra: { abierto: 184, plegado: 40 },
-} as const;
-/** Lo que ocupa la columna de la derecha, abierta por encima del lienzo, en compacto. */
-export const ANCHO_DERECHA_COMPACTO = 300;
-
-/**
- * Lo que ocupa cada lado alrededor del lienzo. La columna de la derecha (grupo y diario) solo se pliega del todo si
- * los dos están cerrados.
- */
-export function margenesLienzo(p: Paneles, compacto = false): { arriba: number; izquierda: number; derecha: number; abajo: number } {
-  const md = compacto ? MEDIDAS_COMPACTO : MEDIDAS;
-  const m = (abierto: boolean, x: { abierto: number; plegado: number }) => (abierto ? x.abierto : x.plegado);
-  return {
-    arriba: m(p.iniciativa, md.iniciativa),
-    izquierda: m(p.herramientas, md.herramientas),
-    derecha: m(p.grupo || p.diario, md.derecha),
-    abajo: m(p.barra, md.barra),
-  };
+export function ordenDesdeTurno<T extends { id: string }>(orden: readonly T[], turno: string | null | undefined): { item: T; vuelta: boolean }[] {
+  const i = turno ? orden.findIndex((x) => x.id === turno) : -1;
+  if (i <= 0) return orden.map((item) => ({ item, vuelta: false }));
+  return [...orden.slice(i).map((item) => ({ item, vuelta: false })), ...orden.slice(0, i).map((item) => ({ item, vuelta: true }))];
 }
