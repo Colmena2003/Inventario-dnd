@@ -8,6 +8,35 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-11-30 · M-1b, M-1c, M-1e y M-1f: todo lo que no espera a la hoja de diseño** (rama `mesa/b1-escenas`, que
+sale de `mesa/b1-lienzo`; sin PR: falta `gh`). **SQL `16-escenas.sql` escrito, sin aplicar** (pide permiso).
+- **Escenas (M-1b)**: `domain/escenas.ts` (carpetas, orden, preparadas o a la vista, escena del grupo y jugadores
+  llevados a otra) y sus acciones en `accionesMesa.ts`: crear, editar, duplicar, borrar, ordenar y activar; todas del
+  Máster y deshacibles. Tabla `escenas` y fila `party/mesa` en `tablas.ts`, `acceso.ts` y `deshacer.ts`. Los nombres de
+  las acciones del tablero pasan a `tiposMesa.ts` (rompía un ciclo de imports con `deshacer.ts`).
+  `supabase/16-escenas.sql`: `e_escenas` y `tablas_nombres`, `nivel_fila`, `estado_de_tablas`, `aplicar_accion` y
+  `pasar_a_tablas` rehechas desde su última versión (las preparadas no salen del servidor; solo el DM toca escenas y
+  la fila `mesa`). Probado con `scripts/probar-tablas.ts --local` (5 comprobaciones nuevas) y `escenas.test.ts`.
+  En la Mesa, cada uno ya ve su escena (`ui/mesa/usoTablero.ts`); **falta la pantalla**: el cajón de escenas y el
+  diálogo, a la espera del visto bueno de `diseno/Tablero.dc.html` §1. Tampoco va aún la escena de cada uno en la
+  presencia (`store/sesion.ts` la manda a null): llega con el cajón, que la necesita para las caras.
+- **Cuadrícula (M-1c)**: cada escena guarda casilla, desplazamiento, grosor, opacidad y color (`cuadriculaDe`), y
+  `alinearCon` saca la casilla de un rectángulo marcado; el lienzo la dibuja. **Falta la pantalla** (§2) e importar
+  arrastrando (§2c).
+- **Puntero y ping (M-1e)**: avisos `puntero`, `ping` y `camara` en el canal efímero (`domain/presencia.ts`); el lienzo
+  dibuja los punteros ajenos y anima los pings (Alt + clic o dedo quieto; Mayús + Alt + clic del Máster centra a
+  todos). En el engranaje del Máster: «Seguid mi cámara» y «Ver como jugador». Arreglado de paso que un aviso del
+  tablero borraba el «está escribiendo…» del chat.
+- **Reglas de mesa (M-1f)**: `domain/reglasMesa.ts` (diagonales 5 o 5-10-5; plantillas centro, mitad o cualquiera),
+  coste de diagonales y casillas de un círculo según la regla, acción `reglas-mesa` en `party.reglas.mesa`. **Falta la
+  pantalla** (§3) y que la dueña diga qué candidatas entran.
+- **Selección (M-1d)**: sin hacer; no hay nada que seleccionar hasta las fichas (M-2). Se hará con ellas.
+- `e2e/mesa-tablero.e2e.ts`: Máster y jugadora (escena del grupo, la preparada no llega, puntero, ping y cámara).
+  **No se ha podido ejecutar**: falta descargar el navegador de Playwright (`npx playwright install chromium`, pide
+  permiso). De paso, arreglado `scripts/supabase-local/servidor.ts`, que en Windows no arrancaba desde la línea de
+  órdenes (la ruta con `\`).
+- 1023 pruebas y build en verde; paquete principal 717 kB, lienzo aparte 303 kB.
+
 **2026-11-30 · M-1a hecho: el lienzo** (rama `mesa/b1-lienzo`, sin PR todavía: falta `gh` en este ordenador). Sin SQL.
 - **PixiJS 8.23** en `package.json`. Se carga aparte (`import()` diferido desde `ui/mesa/TableroLienzo.tsx`): trozo
   `Lienzo-*.js` de 255 kB; el paquete principal sigue en 710 kB. La prueba de `prueba/pixi-lienzo` no se ha traído:

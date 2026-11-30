@@ -3,19 +3,28 @@
 // con su aviso.
 
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import type { LienzoTablero } from '../../tablero/Lienzo';
+import type { LienzoTablero, OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
 
-/** Lo que la Mesa puede pedirle al lienzo desde sus botones. */
+/** Lo que la Mesa puede pedirle al lienzo desde sus botones y desde el canal efímero. */
 export interface ControlTablero {
   encuadrar: () => void;
+  /** Un ping en este punto del mapa, del color dado. */
+  ping: (x: number, y: number, color: string) => void;
+  /** Llevar la vista a este punto del mapa (y este zoom). */
+  mirar: (x: number, y: number, zoom?: number) => void;
 }
 
 interface Props {
   vista: VistaEscena;
+  /** La escena que se pinta (null: el tablero vacío). */
+  escenaId?: string | null;
   esDm: boolean;
   cuadricula: boolean;
+  /** Los punteros de los demás en esta escena. */
+  punteros?: PunteroVisto[];
+  oyentes?: OyentesLienzo;
   control?: MutableRefObject<ControlTablero | null>;
   /** Si no se pudo crear (sin WebGL, o falló la carga): la Mesa enseña su aviso. */
   onFallo?: (motivo: string) => void;
@@ -23,7 +32,7 @@ interface Props {
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
 
-export function TableroLienzo({ vista, esDm, cuadricula, control, onFallo }: Props) {
+export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oyentes, control, onFallo }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [lienzo, setLienzo] = useState<LienzoTablero | null>(null);
   const { escala } = useLienzo();
@@ -59,12 +68,19 @@ export function TableroLienzo({ vista, esDm, cuadricula, control, onFallo }: Pro
 
   useEffect(() => { lienzo?.ponerOpciones({ esDm, cuadricula }); }, [lienzo, esDm, cuadricula]);
   useEffect(() => { lienzo?.ponerOpciones({ resolucion: resolucion(escala) }); }, [lienzo, escala]);
+  useEffect(() => { lienzo?.ponerOyentes(oyentes ?? {}); }, [lienzo, oyentes]);
+  useEffect(() => { lienzo?.ponerPunteros(punteros ?? []); }, [lienzo, punteros]);
 
   useEffect(() => {
     if (!control) return;
-    control.current = lienzo ? { encuadrar: () => lienzo.encuadrar() } : null;
+    control.current = lienzo ? {
+      encuadrar: () => lienzo.encuadrar(),
+      ping: (x, y, color) => lienzo.ping(x, y, color),
+      mirar: (x, y, zoom) => lienzo.mirar(x, y, zoom),
+    } : null;
     return () => { control.current = null; };
   }, [lienzo, control]);
 
-  return <div ref={host} className="mesa-tv-lienzo" />;
+  // data-escena: qué escena se está viendo (las pruebas de punta a punta lo miran; el lienzo en sí es un canvas)
+  return <div ref={host} className="mesa-tv-lienzo" data-escena={escenaId ?? ""} data-casilla={vista.pxCasilla} />;
 }

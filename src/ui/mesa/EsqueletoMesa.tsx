@@ -24,7 +24,7 @@ import { Token } from '../Token';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
-import { VISTA_VACIA } from '../../tablero/vista';
+import { useTablero } from './usoTablero';
 
 const CLAVE = 'cofre:mesa-paneles';
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -55,10 +55,11 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const alternarCajon = (c: Exclude<Cajon, null>) => setCajon((x) => (x === c ? null : c));
   // Mayús + Z del Máster: enseñar en grande el token apuntado a los jugadores
   useEnsenarToken(esDm);
-  // El lienzo (B1). Hasta que haya escenas (M-1b) enseña el tablero vacío con su cuadrícula
+  // El lienzo (B1): la escena de cada uno (sin escena, el tablero vacío), punteros, pings y la cámara del Máster
   const control = useRef<ControlTablero | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
-  const vista = VISTA_VACIA;
+  const tablero = useTablero(esDm, control);
+  const { vista } = tablero;
 
   // Escape cierra la pestaña abierta (si no hay un diálogo encima que lo use antes)
   useEffect(() => {
@@ -71,7 +72,10 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   return (
     <section className={`mesa-tv ${compacto ? 'compacta' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
       <div className="mesa-tv-mapa">
-        {!fallo && <TableroLienzo vista={vista} esDm={esDm} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo} />}
+        {!fallo && (
+          <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
+            punteros={tablero.punteros} oyentes={tablero.oyentes} escenaId={tablero.escena?.id ?? null} />
+        )}
         {fallo ? (
           <div className="mesa-tv-aviso" role="alert">
             <span className="mesa-eyebrow">Tablero</span>
@@ -84,7 +88,11 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
           </p>
         )}
         <AjustesMapa esDm={esDm} paneles={paneles} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
-          onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()} />
+          onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()}
+          opcionesDm={esDm && !fallo ? [
+            { id: 'seguidme', texto: 'Seguid mi cámara', titulo: 'Los jugadores ven lo mismo que tú mientras esté marcado', si: tablero.seguidme, alternar: tablero.alternarSeguidme },
+            { id: 'jugador', texto: 'Ver como jugador', titulo: 'Esconde la capa del Máster en tu pantalla', si: tablero.comoJugador, alternar: tablero.alternarComoJugador },
+          ] : undefined} />
       </div>
 
       <CintaIniciativa esDm={esDm} />
@@ -125,7 +133,12 @@ export function ItemIcono({ tip, children, className = '' }: { tip: string; chil
 }
 
 /** El botón de los ajustes del mapa, en su esquina de arriba a la derecha, con su desplegable. */
-function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar }: { esDm: boolean; paneles: Paneles; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void }) {
+/** Una casilla del menú de ajustes que solo ve el Máster (M-1e). */
+interface OpcionDm { id: string; texto: string; titulo: string; si: boolean; alternar: () => void }
+
+function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opcionesDm }: {
+  esDm: boolean; paneles: Paneles; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void; opcionesDm?: OpcionDm[];
+}) {
   const [abierto, setAbierto] = useState(false);
   const ancla = useRef<HTMLDivElement>(null);
   const [completa, setCompleta] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
@@ -160,6 +173,11 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar }: { esDm
           <button type="button" role="menuitemcheckbox" aria-checked={completa} onClick={pantallaCompleta}>
             <span className={`mesa-tv-check ${completa ? 'on' : ''}`} aria-hidden="true" />Pantalla completa
           </button>
+          {opcionesDm?.map((o) => (
+            <button key={o.id} type="button" role="menuitemcheckbox" aria-checked={o.si} aria-description={o.titulo} onClick={o.alternar}>
+              <span className={`mesa-tv-check ${o.si ? 'on' : ''}`} aria-hidden="true" />{o.texto}
+            </button>
+          ))}
           {onEncuadrar && (
             <button type="button" role="menuitem" onClick={() => { setAbierto(false); onEncuadrar(); }}>
               <Icono d={UI.radar} size={16} />Ver el mapa entero
