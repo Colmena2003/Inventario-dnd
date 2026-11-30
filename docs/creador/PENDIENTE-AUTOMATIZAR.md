@@ -4,16 +4,11 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (18)
+## Primero: lo que afecta al combate (13)
 
-### Rasgos de clase o subclase que piden elegir sin menú (14)
+### Rasgos de clase o subclase que piden elegir sin menú (9)
 
 - [ ] **Rage 1 (Bárbaro)** [2024] — If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following: • Make an attack roll against an enemy. • Force an enemy to make a saving throw. • Take a Bonus Action to extend your
-- [ ] **Weapon Mastery 1 (Bárbaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weap
-- [ ] **Weapon Mastery 1 (Guerrero)** [2024] — Your training with weapons allows you to use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices. When you reach certa
-- [ ] **Weapon Mastery 1 (Paladín)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longswords and Javelins. Whenever you finish a Long Rest, you can change the kinds o
-- [ ] **Weapon Mastery 1 (Explorador)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longbows and Shortswords. Whenever you finish a Long Rest, you can change the kinds
-- [ ] **Weapon Mastery 1 (Pícaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows. Whenever you finish a Long Rest, you can change the kinds of
 - [ ] **Tools of the Trade 3 (subclase:artificer-battle-smith-2024-efa)** [2024] — If you already have this proficiency, you gain proficiency with one other type of Artisan's Tools of your choice. Weapon Crafting. When you craft a nonmagical or magic weapon, the amount of time required to craft it is halved.
 - [ ] **Reanimator's Skill Set 3 (subclase:artificer-reanimator-2024-rhw)** [2024] — The target regains a number of Hit Points equal to your Artificer level, and each creature of your choice in a 10-foot Emanation originating from the target makes a Dexterity saving throw against your spell save DC, taking 2d4 Ligh
 - [ ] **Spell Breaker 6 (subclase:cleric-arcana-scag)** [2014] — Starting at 6th level, when you restore hit points to an ally with a spell of 1st level or higher, you can also end one spell of your choice on that creature. The level of the spell you end must be equal to or lower than the level of the spell slot you use to cast t

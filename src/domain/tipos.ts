@@ -687,6 +687,11 @@ export interface Objeto {
   loVen?: string[];
   /** Lo que ven los jugadores de un objeto sin identificar: «Poción desconocida» y su dibujo. */
   aspecto?: AspectoObjeto;
+  /**
+   * [2024] Qué tipo de arma es, en inglés como en el compendio («Longsword»), para la maestría con armas (maestrias.ts).
+   * Lo pone el compendio al crearla; sin él, se mira el nombre.
+   */
+  armaBase?: string;
 }
 
 /** La cara de un objeto sin identificar (A1.3). */
@@ -702,7 +707,7 @@ export const CAMPOS_FICHA = [
   'nombre', 'imagenUrl', 'icono', 'edicion', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
   'ranuraEquipo', 'funcionaSinEquipar', 'maldito', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
   'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'critDano', 'modoAtaque', 'danosExtra', 'efectosAtaque', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
-  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor', 'conjuros', 'espaciosExtra',
+  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor', 'conjuros', 'espaciosExtra', 'armaBase',
 ] as const;
 
 export type DatosFicha = Pick<Objeto, (typeof CAMPOS_FICHA)[number]>;

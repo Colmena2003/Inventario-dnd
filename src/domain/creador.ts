@@ -4,6 +4,7 @@
 // decisiones). La edición de los conjuros se elige aparte de la de las reglas. Puro; los ids se dan desde fuera.
 // (creadorConjuro.ts es otra cosa: el editor de conjuros caseros.)
 
+import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
 import { anadirEntrada, rasgoDeEntrada, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
 import type { Edicion } from './ediciones';
@@ -286,7 +287,8 @@ const conOpcionesElegidas = (p: Personaje, clase: EntradaClase, g: Ganancia, d: 
   const tiene = new Set((p.habilidades ?? []).map((h) => h.nombre));
   const nuevas: HabilidadPj[] = g.elecciones.flatMap(({ eleccion, deSubclase }) => (d.elecciones?.[eleccion.nombre] ?? [])
     .filter((o) => !tiene.has(o.nombre) && eleccion.opciones?.some((x) => x.nombre === o.nombre))
-    .map((o): HabilidadPj => ({ id: ids(), nombre: o.nombre, tipo: deSubclase ? 'subclase' : 'clase', mecanica: 'texto', descripcion: '', compendioId: `${clase.id}:opcion:${o.nombre}` })));
+    .map((o): HabilidadPj => ({ id: ids(), nombre: o.nombre, tipo: deSubclase ? 'subclase' : 'clase', mecanica: 'texto', descripcion: '',
+      compendioId: idMaestria(eleccion.opciones!.find((x) => x.nombre === o.nombre)!) ?? `${clase.id}:opcion:${o.nombre}` })));
   return nuevas.length ? { ...p, habilidades: [...(p.habilidades ?? []), ...nuevas] } : p;
 };
 

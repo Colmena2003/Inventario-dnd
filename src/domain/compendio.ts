@@ -209,6 +209,8 @@ export interface OpcionClase {
   libro?: string;
   /** Color de su carta en el menú de elección (el dragón de un linaje). */
   color?: string;
+  /** Maestría con armas (2024): el tipo de arma de la carta, en inglés como en el compendio («Longsword»). */
+  arma?: string;
 }
 
 /** Lo que se elige de la clase a ciertos niveles: estilo de combate, invocaciones, maniobras… */
@@ -584,6 +586,8 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     const propietario: Propietario = { tipo: 'personaje', id: pjId };
     const datos: Objeto = {
       ...(x.objeto as Objeto), edicion: x.version, imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl, id: '', cantidad: 1, propietario, equipadoEn: null,
+      // El tipo de arma, para la maestría (2024): aunque luego le cambien el nombre
+      ...(x.maestria && x.objeto.tipoArma ? { armaBase: x.nombre } : {}),
     };
     const motivo = validarObjeto(e, datos);
     if (motivo) throw new Error(motivo);
