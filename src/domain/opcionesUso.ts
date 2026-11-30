@@ -108,15 +108,15 @@ export const REGLAS_USO: ReglaUso[] = [
     (t) => `Salvación de DES del atacante: 2d10 + CAR de ${t}, la mitad si la supera.`).map((o) => ({ ...o, tiradas: [dano('2d10', o.nombre.toLowerCase())] })) },
   // ── Explorador ──
   { version: '2024', id: 'subclase:ranger-gloom-stalker-2024', rasgo: "Stalker's Flurry", nivel: 11, opciones: parrafos('Sudden Strike', 'Mass Fear') },
-  // ── Pícaro (2024): Golpe astuto y los de Golpes taimados; cada uno cuesta dados del Ataque furtivo ──
+  // ── Pícaro (2024): Golpe astuto y los de Golpes taimados; cada uno cuesta dados del Ataque furtivo. La CD, 8 + DES + competencia ──
   { version: '2024', id: 'clase:rogue-2024', rasgo: 'Cunning Strike', nivel: 5, opciones: [
-    { nombre: 'Poison (1d6)', texto: `Salvación de CON (${SALV_PICARO}) o queda envenenado 1 minuto; repite al final de cada turno suyo. Hace falta un kit de envenenador.` },
-    { nombre: 'Trip (1d6)', texto: `Si es Grande o menor, salvación de DES (${SALV_PICARO}) o queda derribado.` },
+    { nombre: 'Poison (1d6)', texto: `Salvación de CON (${SALV_PICARO}) o queda envenenado 1 minuto; repite al final de cada turno suyo. Hace falta un kit de envenenador.`, salvacion: { car: 'con', alFallar: 'queda envenenado 1 minuto (repite al final de cada turno suyo)' }, cdDe: ['des'] },
+    { nombre: 'Trip (1d6)', texto: `Si es Grande o menor, salvación de DES (${SALV_PICARO}) o queda derribado.`, salvacion: { car: 'des', alFallar: 'queda derribado' }, cdDe: ['des'] },
     { nombre: 'Withdraw (1d6)', texto: 'Justo después del ataque, te mueves hasta la mitad de tu velocidad sin provocar ataques de oportunidad.' }] },
   { version: '2024', id: 'clase:rogue-2024', rasgo: 'Devious Strikes', nivel: 14, opciones: [
-    { nombre: 'Daze (2d6)', texto: `Salvación de CON (${SALV_PICARO}) o en su siguiente turno solo puede moverse, o una acción, o una acción adicional.` },
-    { nombre: 'Knock Out (6d6)', texto: `Salvación de CON (${SALV_PICARO}) o queda inconsciente 1 minuto o hasta recibir daño; repite al final de cada turno suyo.` },
-    { nombre: 'Obscure (3d6)', texto: `Salvación de DES (${SALV_PICARO}) o queda cegado hasta el final de su siguiente turno.` }] },
+    { nombre: 'Daze (2d6)', texto: `Salvación de CON (${SALV_PICARO}) o en su siguiente turno solo puede moverse, o una acción, o una acción adicional.`, salvacion: { car: 'con', alFallar: 'en su siguiente turno solo puede moverse, o una acción, o una acción adicional' }, cdDe: ['des'] },
+    { nombre: 'Knock Out (6d6)', texto: `Salvación de CON (${SALV_PICARO}) o queda inconsciente 1 minuto o hasta recibir daño; repite al final de cada turno suyo.`, salvacion: { car: 'con', alFallar: 'queda inconsciente 1 minuto o hasta recibir daño' }, cdDe: ['des'] },
+    { nombre: 'Obscure (3d6)', texto: `Salvación de DES (${SALV_PICARO}) o queda cegado hasta el final de su siguiente turno.`, salvacion: { car: 'des', alFallar: 'queda cegado hasta el final de su siguiente turno' }, cdDe: ['des'] }] },
   { version: '2014', id: 'subclase:ranger-swarmkeeper-tce', rasgo: 'Gathered Swarm', nivel: 3, opciones: [
     { nombre: 'Picaduras', texto: 'El objetivo del ataque recibe 1d6 de daño perforante del enjambre.', tiradas: [dano('1d6', 'perforante')] },
     { nombre: 'Arrastrarlo', texto: 'Salvación de FUE con tu CD de conjuros o el enjambre lo mueve hasta 15 pies en horizontal, hacia donde elijas.' },

@@ -95,4 +95,19 @@ describe('opciones al usar un rasgo', () => {
     expect(regla('Spell Bombardment').opciones.map((o) => o.tiradas![0].formula)).toEqual(['1d4', '1d6', '1d8', '1d10', '1d12']);
     expect(regla('Guardian Coil').opciones.map((o) => o.tiradas![0].formula)).toEqual(['1d8', '2d8']);
   });
+
+  it('Golpe astuto y Golpes taimados (2024): la salvación con su CD de 8 + DES + competencia', () => {
+    const h: HabilidadPj = { id: 'h', nombre: 'Cunning Strike', tipo: 'clase', mecanica: 'texto' };
+    const golpe = REGLAS_USO.find((x) => x.rasgo === 'Cunning Strike')!;
+    const [veneno, zancadilla, retirada] = golpe.opciones;
+    // Pícaro de nivel 5: competencia +3 y DES +4 → CD 15
+    expect(cdOpcion(veneno, 3, { des: 4, fue: 5 })).toBe(15);
+    expect(conOpcion(h, veneno, 15)).toMatchObject({ mecanica: 'salvacion', salvacion: { car: 'con', cd: 15 } });
+    expect(conOpcion(h, zancadilla, 15).salvacion).toMatchObject({ car: 'des', cd: 15, alFallar: 'queda derribado' });
+    // Withdraw no pide salvación
+    expect(cdOpcion(retirada, 3, { des: 4 })).toBeUndefined();
+    expect(conOpcion(h, retirada)).toMatchObject({ mecanica: 'texto', salvacion: undefined });
+    const taimados = REGLAS_USO.find((x) => x.rasgo === 'Devious Strikes')!.opciones;
+    expect(taimados.map((o) => o.salvacion?.car)).toEqual(['con', 'con', 'des']);
+  });
 });

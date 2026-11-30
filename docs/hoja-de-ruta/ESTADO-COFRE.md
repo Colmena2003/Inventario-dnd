@@ -17,7 +17,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 (Thief) hecho con el creador. Como Máster y como jugadora, la tarjeta de Cunning Strike ofrece Poison, Trip y
 Withdraw y cada botón deja en el registro la opción con su texto; sin errores en la consola. También probado Strike of
 the Giants (campaña «Ariel», 2014): menú al añadir la dote desde el compendio y tarjeta con salvación de CON CD 14 y
-1d6 de frío. Visto al probar: las opciones del pícaro dan la CD como texto («CD 8 + DES + competencia»), no el número.
+1d6 de frío. Visto al probar: las opciones del pícaro daban la CD solo como texto; arreglado con el sí de la dueña: Golpe
+astuto y Golpes taimados llevan su salvación con la CD calculada (8 + DES + competencia; Rapunzel, CD 15).
 
 **2026-11-30 · C-3 empezada: huecos de combate 24 → 18** (rama `cofre/huecos-combate-4`, sin subir; un commit por
 paso). Hecho, en las dos ediciones donde aplica:
