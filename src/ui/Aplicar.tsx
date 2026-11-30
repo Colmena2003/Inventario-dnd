@@ -3,6 +3,7 @@
 // que supera la salvación) y se ve cuánto le entra con sus resistencias. El DM lo aplica; un jugador se lo propone y la
 // propuesta sale en el registro para que el DM la confirme o la descarte. La última aplicación se puede deshacer.
 
+import { automatico } from '../domain/automatismos';
 import { useState } from 'react';
 import { actorDe } from '../domain/actor';
 import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion } from '../domain/aplicar';
@@ -90,7 +91,7 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
   const [mitad, setMitad] = useState<Set<string>>(new Set());
   // A2.8: la salvación de cada objetivo, de una vez (la del conjuro o rasgo del que sale el daño); solo el DM, que sabe
   // las salvaciones de las criaturas
-  const salv = !cura && modo !== 'doble' && esDm ? salvacionDe(estado, respondeA) : null;
+  const salv = !cura && modo !== 'doble' && esDm && automatico(estado, 'salvacionesArea') ? salvacionDe(estado, respondeA) : null;
   const [salvaciones, setSalvaciones] = useState<Record<string, SalvacionObjetivo>>({});
   const tirarTodas = () => setSalvaciones((s) => ({ ...s, ...tirarSalvaciones(estado, [...elegidos].filter((id) => !s[id]), salv!.car, salv!.cd, salv!.nombre) }));
   const actores = [

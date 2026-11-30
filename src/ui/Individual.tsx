@@ -1,5 +1,6 @@
 // Pantalla 4 del diseño: vista individual con ficha, equipo e inventario filtrable.
 
+import { automatico } from '../domain/automatismos';
 import { lazy, Suspense, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
   AGOTAMIENTO_MAX, alternarCondicion, condicionDe, defCondicion, IDS_CONDICION, nivelAgotamiento, reglaDe, textoAgotamiento,
@@ -149,7 +150,7 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
             <div className="fx-px" title={pxSig ? `Siguiente nivel con ${fmtNum(pxSig)} PX` : 'Nivel máximo'}>
               <div><span>PX</span><span>{fmtNum(px)}{pxSig ? ` / ${fmtNum(pxSig)}` : ''}</span></div>
               <div className="fx-px-barra"><div style={{ width: `${progreso * 100}%` }} /></div>
-              {!!pxSig && px >= pxSig && usa(estado, 'automatizacion') ? (
+              {!!pxSig && px >= pxSig && automatico(estado, 'avisoNivel') ? (
                 <button type="button" className="fx-subir" title="Subir de nivel" onClick={() => editorPj.subir(p)}>
                   <IconoLinea d={LINEA.estrella} size={13} />¡Puede subir a nivel {nivel + 1}!
                 </button>
@@ -390,7 +391,7 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
         <BarraVida actual={h.pvActual} max={max} temp={temp} alto={14} etiqueta={`PV de ${p.nombre}`} />
         <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PG" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>
       </div>
-      {p.pvActual === 0 && usa(estado, 'automatizacion') && <SalvacionesMuerte p={p} avisar={avisar} />}
+      {p.pvActual === 0 && automatico(estado, 'ceroPv') && <SalvacionesMuerte p={p} avisar={avisar} />}
       <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
         <div className="fx-cantidad">
           <button type="button" aria-label="Bajar la cantidad" onClick={() => pasoCantidad(-1)}><IconoLinea d={LINEA.menos} size={16} /></button>

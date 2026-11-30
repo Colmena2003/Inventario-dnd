@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    // Sufijo «s» (reglas, segundo del día): la otra línea de trabajo usa las letras desde la «b»; así no chocan
+    id: '2026-11-30s',
+    titulo: 'Más cosas automáticas que el Máster puede apagar',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En Ajustes › Reglas de la partida, el Máster puede apagar una a una más cosas que la app hace sola: caer a 0 PV y las tiradas de muerte, los rasgos que se aplican solos (Segundo aliento, Furia, maniobras, metamagia…), las salvaciones de todos en un área, las reacciones y el Contrahechizo, el daño continuo con la regeneración y la recarga, y el aviso para subir de nivel. Apagado, eso se lleva a mano en la mesa.' },
+      { tipo: 'cambio', texto: '«Pedir las salvaciones del turno» ya solo trata las condiciones que se repiten; la tirada de muerte va con «Caer a 0 PV» y el daño continuo con el suyo.' },
+    ],
+  },
+  {
     id: '2026-11-30e',
     titulo: 'Retratos con la vida dentro y una barra más compacta',
     cambios: [

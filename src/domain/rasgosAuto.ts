@@ -6,6 +6,7 @@
 // sobre el estado que haya al guardar. Lo que cae sobre enemigos (Castigo divino, Ataque furtivo) deja los dados y la
 // CD en la tarjeta y lo aplica la mesa.
 
+import { automatico } from './automatismos';
 import { ABREV_CAR } from './catalogo';
 import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
 import { dadoSuperioridad, dadosSuperioridad, esManiobra, esSuperioridad, leerManiobra } from './maniobras';
@@ -16,7 +17,6 @@ import { crearTirada, estiloDe, parsearFormula, CASEROS, total, type Tirada } fr
 import { cambiarEdicion, edicionDe, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
-import { usa } from './herramientas';
 import { cambiarPv, estaMuerto } from './personajes';
 import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
@@ -273,7 +273,7 @@ function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
 
 /** La receta de ese rasgo para ese personaje, o null si se usa a mano (o la campaña no quiere automatización). */
 export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo | null {
-  if (h.conjuro || !usa(e, 'automatizacion')) return null;
+  if (h.conjuro || !automatico(e, 'recetas')) return null;
   // Los rasgos de clase son del personaje: cuentan con su edición (si no la trae, la de la campaña)
   const ed = edicionPj(e, p);
   const nombre = norm(h.nombre);
