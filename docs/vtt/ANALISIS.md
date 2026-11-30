@@ -605,6 +605,22 @@ con la skill `automatizar-reglas`): las 43 maniobras (receta «Superioridad en c
 y las 20 metamagias (su coste en puntos de hechicería), en las dos ediciones; auditoría 523 → 444 y de combate 222 → 158.
 Falta: «Resistencia a un daño a elegir» (8, pide un menú en el creador), 98 rasgos de clase que piden elegir, y entradas
 sueltas (infusiones, runas, disciplinas elementales, dotes).
+A2.12 sigue (2026-11-30, rama `funcion/a-huecos-combate-2`, skill `automatizar-reglas`). Cerrado: «Resistencia a un
+daño a elegir» (`EleccionResistencia` en razas y dotes, `modsDeResistencia`, menú `ElegirResistencias` en el creador, la
+subida de nivel y el compendio; Scion of the Outer Planes con `segunLista`; Draconblood y Ravenite no tenían resistencia,
+`sinResistenciaHeredada` en el importador; `scripts/5etools/resistenciasAElegir.ts` lo pasa al compendio ya importado).
+La auditoría reconoce los rasgos cuyo menú se llama distinto (`conMenuDe`: maniobras, disparos arcanos, runas,
+disciplinas, infusiones, estilo extra del campeón de 2024). Las reglas de texto valen para rasgos de clase
+(`subDeClase`): orden divina y primigenia, golpes benditos y furia elemental de 2024 (con su mejora como `sigue`, y
+Lanzamiento potente con su mecánica) y el ataque múltiple del cazador de 2014. Auditoría 444 → 413; de combate 158 → 144.
+**Quedan 144 de combate** (413 en total): 92 rasgos que piden elegir, de ellos 57 eligen **objetivos al usarlo** («each
+creature of your choice»: se eligen en la mesa con el diálogo de aplicar de A2.8, no hay nada que elegir al crear), 5 se
+**cambian al descansar o en cada turno** (Fiendish Resilience, Elemental Epitome, Aura of Elemental Shielding, Dread
+Allegiance, Transmuter's Stone: piden un selector en la ficha) y unos 30 eligen **opción cada vez que se usan** (Rage
+of the Wilds, Open Hand Technique, Cunning Strike, Combat Inspiration…: hoy se leen en la tarjeta del rasgo); 46 fichas
+que la app no aplica (33 opciones de clase —infusiones, runas, disciplinas, invocaciones—, 12 dotes y 1 raza); 6
+mecánicas de subclase. Sin SQL nuevo.
+
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
 

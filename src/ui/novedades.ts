@@ -8,6 +8,17 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    // Sufijo «r» (reglas): la otra línea de trabajo de este día usa las letras desde la «b»; así no chocan al juntarlas
+    id: '2026-11-30r',
+    titulo: 'Más elecciones con su menú al crear y al subir de nivel',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Las razas y dotes que dan resistencia a un tipo de daño «a elegir» (Reborn, Boon of Energy Resistance, Dragonscarred, Portal Jumper, Spell Resistant) la piden con un botón por tipo de daño, también al añadirlas desde el compendio. En Scion of the Outer Planes la decide el plano que eliges para su truco.' },
+      { tipo: 'nuevo', texto: 'Clérigo y druida de 2024: la orden divina o primigenia (nivel 1) y los golpes benditos o la furia elemental (nivel 7) se eligen con cartas; su mejora de los niveles 14 y 15 llega sola con lo que elegiste. Lanzamiento potente suma tu Sabiduría al daño de tus trucos.' },
+      { tipo: 'nuevo', texto: 'Cazador de 2014: el ataque múltiple del nivel 11 (Volea o Ataque en torbellino) también se elige con cartas.' },
+      { tipo: 'arreglo', texto: 'Los dracónidos Draconblood y Ravenite ya no dicen «resistencia a elegir»: su libro no les da ninguna.' },
+    ],
+  },
+  {
     id: '2026-11-30',
     titulo: 'Espacio de las criaturas grandes',
     cambios: [
