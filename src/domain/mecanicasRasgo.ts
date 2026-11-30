@@ -85,6 +85,8 @@ function encaja(d: DisparadorRasgo, cx: ContextoLanzamiento, tipoDano?: string):
 export interface PasivasCuracion {
   /** Los dados de curación dan su máximo (Curación suprema). */
   maximizar: boolean;
+  /** Los dan solo para quien está a 0 PV (Círculo de mortalidad). */
+  maximizarCaidos: boolean;
   /** Lo que se suma a la curación de cada objetivo (Discípulo de la vida). */
   suma: number;
   /** Lo que se cura quien lo lanza (Sanador bendito). */
@@ -95,11 +97,12 @@ export interface PasivasCuracion {
 
 /** Las pasivas de quien lanza un conjuro que cura. Quien llama decide si el conjuro cura. */
 export function pasivasCuracion(p: Pick<Personaje, 'habilidades'>, cx: ContextoLanzamiento): PasivasCuracion {
-  const r: PasivasCuracion = { maximizar: false, suma: 0, curaLanzador: 0, notas: [] };
+  const r: PasivasCuracion = { maximizar: false, maximizarCaidos: false, suma: 0, curaLanzador: 0, notas: [] };
   for (const { rasgo, d } of disparadoresDe(p, 'curacion-conjuro')) {
     if (!encaja(d, cx)) continue;
     const n = cantidadDe(d.cantidad, cx.nivelEspacio, cx.mod);
-    if (d.efecto === 'maximizar') { r.maximizar = true; r.notas.push(`${rasgo.nombre}: los dados de curación dan su máximo`); }
+    if (d.efecto === 'maximizar' && d.si?.objetivoA0) { r.maximizarCaidos = true; r.notas.push(`${rasgo.nombre}: a quien estaba a 0 PV, los dados de curación le dan su máximo`); }
+    else if (d.efecto === 'maximizar') { r.maximizar = true; r.notas.push(`${rasgo.nombre}: los dados de curación dan su máximo`); }
     else if (d.efecto === 'sumar' && n > 0) { r.suma += n; r.notas.push(`${rasgo.nombre}: +${n} a la curación`); }
     else if (d.efecto === 'curar-lanzador' && n > 0) { r.curaLanzador += n; r.notas.push(`${rasgo.nombre}: recuperas ${n} PV`); }
   }
@@ -147,6 +150,7 @@ export function describirMecanica(m: MecanicaRasgo): string {
     si.escuela ? `de ${si.escuela.toLowerCase()}` : '',
     si.tiposDano?.length ? `de ${si.tiposDano.join(' o ')}` : '',
     si.otroObjetivo ? 'a otra criatura' : '',
+    si.objetivoA0 ? 'a quien está a 0 PV' : '',
   ].filter(Boolean).join(', ');
   const que = m.efecto === 'maximizar' ? 'los dados dan su máximo' : m.efecto === 'curar-lanzador' ? `tú recuperas ${textoCantidad(m.cantidad)} PV` : `+${textoCantidad(m.cantidad)}`;
   return `${cuando}${filtro ? ` (${filtro})` : ''}: ${que}. Automático`;

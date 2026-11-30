@@ -9,7 +9,7 @@ import type { Caracteristica, Habilidad } from '../../src/domain/tipos';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
 import { conjurosDe, HABILIDAD_INGLES, prerrequisitoDe } from './dotes';
-import { MECANICAS_RASGOS, MODIFICADORES_RASGOS } from './mecanicasRasgos';
+import { MECANICAS_RASGOS, MODIFICADORES_RASGOS, RESISTENCIAS_RASGOS } from './mecanicasRasgos';
 import { modificadoresDeTexto } from './pasivasRasgo';
 import { aTexto, limpiar, type ResolverRef } from './texto';
 
@@ -196,7 +196,8 @@ export function subclaseDe5e(s: Con, ind: IndiceRasgos, nombreFuente: (src: stri
       // Los curados a mano mandan; si no, las pasivas fijas que dice el texto (pasivasRasgo.ts)
       const deTexto = modificadoresDeTexto(r.descripcion);
       const modificadores = MODIFICADORES_RASGOS[`${id}|${r.nombre}`] ?? (deTexto.length ? deTexto : undefined);
-      return { ...r, ...(mecanicas ? { mecanicas } : {}), ...(modificadores ? { modificadores } : {}) };
+      const resistenciaVariable = RESISTENCIAS_RASGOS[`${id}|${r.nombre}`];
+      return { ...r, ...(mecanicas ? { mecanicas } : {}), ...(modificadores ? { modificadores } : {}), ...(resistenciaVariable ? { resistenciaVariable } : {}) };
     });
   const conjuros = conjurosDe(s.additionalSpells as never);
   const elecciones = eleccionesDe(s, f);

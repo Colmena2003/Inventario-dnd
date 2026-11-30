@@ -16,6 +16,7 @@ import { DESCRIPCION_MAX } from '../domain/registro';
 import { nivelTotal, primerNombre } from '../domain/reglas';
 import type { Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, TarjetaHabilidad, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { elegirResistencia } from '../domain/resistenciaVariable';
 import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
 import { ICONOS, UI } from './iconos';
@@ -77,7 +78,7 @@ export function textoBoton(t: TiradaHab, bonos: BonosConjuro, corto = false) {
 
 /** Lo que se puede hacer con un rasgo de ese personaje: lo comparten la lista, los conjuros y los rasgos de la ficha. */
 export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
-  const { estado, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto } = useCofre();
+  const { estado, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto, guardarHabilidad } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
   const nivelPj = nivelTotal(p);
@@ -109,8 +110,15 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
     aplicarEfecto([p.id], plantilla);
     avisar(`${h.nombre}: efecto puesto a ${primerNombre(p.nombre)}`);
   };
+  /** Cambia la resistencia elegida de un rasgo que la deja cambiar (Fiendish Resilience…): A2.12. */
+  const cambiarResistencia = (h: HabilidadPj, tipo: string | undefined) => {
+    let m: string | null;
+    try { m = guardarHabilidad(p.id, elegirResistencia(h, tipo)); } catch (err) { m = (err as Error).message; }
+    if (m) { avisar(m, true); return; }
+    avisar(tipo ? `${h.nombre}: resistencia a ${tipo}` : `${h.nombre}: sin resistencia elegida`);
+  };
   /** Con la herramienta, lanzar abre el diálogo y la app aplica lo que hace; sin ella, solo gasta el espacio y deja la tarjeta. */
-  return { enviar, gastar, lanzar, ponerEfecto, automatico: usa(estado, 'lanzamientos') };
+  return { enviar, gastar, lanzar, ponerEfecto, cambiarResistencia, automatico: usa(estado, 'lanzamientos') };
 }
 
 export type AccionesRasgo = ReturnType<typeof useAccionesRasgo>;

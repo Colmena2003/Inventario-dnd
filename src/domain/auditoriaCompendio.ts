@@ -4,7 +4,7 @@
 // auditoriaCompendio.test.ts la compara con la de pendientes conocidos (auditoriaCompendio.pendientes.json) para que
 // ningún hueco nuevo pase sin verse y cada arreglo tache el suyo. El informe legible lo escribe scripts/auditoria.ts.
 
-import type { EntradaCompendio, EntradaConjuro, RasgoClase } from './compendio';
+import type { EleccionClase, EntradaCompendio, EntradaConjuro, RasgoClase } from './compendio';
 import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
 import { pasivasDelTexto } from './pasivasTexto';
@@ -18,8 +18,14 @@ import { pasivasDelTexto } from './pasivasTexto';
  *   una tabla ni nombrados en la frase: conjurosSubclase.ts, `conConjurosDeSubclase`), así que no llegan a la ficha.
  * - `sin-mecanica`: un rasgo de subclase da un arma propia o una pasiva sobre la curación o el daño de los conjuros
  *   y no lleva sus `mecanicas`, o fija tu CA sin armadura o sube tus PV máximos y no lleva sus `modificadores` (mecanicasRasgo.ts; se curan en scripts/5etools/mecanicasRasgos.ts).
+ * - `objetivos-al-usar`: el rasgo solo pide elegir A QUIÉN afecta al usarlo («each creature of your choice»). No hay nada
+ *   que elegir al crear el personaje: se marca en la mesa (el diálogo de aplicar de A2.8). No cuenta como hueco
+ *   (decidido por la dueña el 2026-11-30), pero se apunta aparte para no perderlo de vista.
  */
-export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto' | 'siempre-preparado' | 'sin-mecanica';
+export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto' | 'siempre-preparado' | 'sin-mecanica' | 'objetivos-al-usar';
+
+/** Lo que cuenta como hueco: todo menos lo que se elige en la mesa al usarlo. */
+export const esHueco = (h: Pick<Hueco, 'tipo'>) => h.tipo !== 'objetivos-al-usar';
 
 export interface Hueco {
   /** Lo que lo identifica de una importación a otra: «raza:yuan-ti-mpmm|nota-a-elegir|tamaño a elegir: …». */
@@ -48,6 +54,44 @@ const A_ELEGIR = /\ba elegir\b|\belige\b/i;
 const ELIGE_EN_TEXTO = /\bchoose (one|two|three|a damage type|an? (option|type))\b|\bone of the following\b|\bof your choice\b/i;
 
 const normal = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+// A quién afecta: «each creature of your choice», «one ally of your choice», «choose one creature you can see»
+const SER = String.raw`(?:creatures?|ally|allies|targets?|enemy|enemies|undead|humanoids?|beings?)`;
+const OBJETIVO_ANTES = new RegExp(`\\b${SER}(?: (?:that|who) you can see)?\\s*$`, 'i');
+const OBJETIVO_DESPUES = new RegExp(`^\\s+${SER}\\b`, 'i');
+
+const OTRA_ELECCION = /choose each time|decide which/i;
+
+/**
+ * Si todo lo que el texto pide elegir es a quién afecta al usarlo: cada «of your choice» va tras una criatura, un
+ * aliado o un objetivo, y cada «choose one» va delante de uno. Con «one of the following», un tipo de daño o algo más
+ * que se decide cada vez, no.
+ */
+export function soloEligeObjetivos(texto: string): boolean {
+  const t = texto.replace(/\s+/g, ' ');
+  // Además de a quién, otra cosa cada vez: el tipo de daño (Heart of the Storm) o el de cañón (Eldritch Cannon)
+  if (OTRA_ELECCION.test(t)) return false;
+  const todas = [...t.matchAll(new RegExp(ELIGE_EN_TEXTO.source, 'gi'))];
+  return todas.length > 0 && todas.every((m) => {
+    const frase = m[0].toLowerCase();
+    if (frase === 'of your choice') return OBJETIVO_ANTES.test(t.slice(Math.max(0, m.index! - 60), m.index));
+    if (/^choose (one|two|three)$/.test(frase)) return OBJETIVO_DESPUES.test(t.slice(m.index! + m[0].length, m.index! + m[0].length + 30));
+    return false;
+  });
+}
+
+/**
+ * Si la elección de un rasgo ya es un menú del creador: el de su mismo nombre («Metamagic») o uno que cambia en el
+ * nivel del rasgo y del que habla su texto («Combat Superiority» y «Additional Maneuvers» son el menú «Maneuvers»;
+ * «Arcane Shot», el de «Arcane Shots»).
+ */
+function conMenuDe(f: RasgoClase, elecciones: EleccionClase[] = []): boolean {
+  return elecciones.some((e) => {
+    if (normal(e.nombre) === normal(f.nombre)) return true;
+    const singular = normal(e.nombre).replace(/s$/, '');
+    return f.nivel in e.porNivel && normal(f.descripcion).includes(singular);
+  });
+}
 
 const SIEMPRE = /always (?:have|has) [^.]*prepared/i;
 
@@ -92,14 +136,14 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
     }
     if (x.categoria === 'clase') {
       // Los rasgos de clase cuya elección ya es un menú (Fighting Style, Pact Boon…) no cuentan
-      const conMenu = new Set((x.elecciones ?? []).map((e) => normal(e.nombre)));
       for (const f of x.rasgos ?? []) if (!f.deSubclase) siempre(f, x.version, x.id, `${f.nombre} ${f.nivel} (${x.nombre})`);
       for (const f of x.rasgos ?? []) {
-        if (f.deSubclase || f.mejora || CON_ETAPA.test(f.nombre) || conMenu.has(normal(f.nombre)) || !ELIGE_EN_TEXTO.test(f.descripcion)) continue;
-        r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
+        if (f.deSubclase || f.mejora || CON_ETAPA.test(f.nombre) || conMenuDe(f, x.elecciones) || !ELIGE_EN_TEXTO.test(f.descripcion)) continue;
+        // Las elecciones de clase escritas como reglas de texto (orden divina de 2024…: decisiones.ts, subDeClase)
+        if (REGLAS_TEXTO.some((g) => g.sub === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
+        r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
       }
       for (const s of x.subclases ?? []) {
-        const conMenuSub = new Set((s.elecciones ?? []).map((e) => normal(e.nombre)));
         const tablas = s.rasgos.some((f) => tablasDeConjuros(f.descripcion).some((t) => !t.ampliada));
         for (const f of s.rasgos) siempre(f, s.version ?? x.version, s.id, `${f.nombre} ${f.nivel} (${s.id})`, tablas);
         for (const f of s.rasgos) {
@@ -113,9 +157,11 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
           r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}|mecanica`, tipo: 'sin-mecanica', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion, MECANICA.test(f.descripcion) ? MECANICA : MODIFICA) });
         }
         for (const f of s.rasgos) {
-          if (!ELIGE_EN_TEXTO.test(f.descripcion) || conMenuSub.has(normal(f.nombre))) continue;
+          if (!ELIGE_EN_TEXTO.test(f.descripcion) || conMenuDe(f, s.elecciones)) continue;
           if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
-          r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}`, tipo: 'rasgo-con-eleccion', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion) });
+          // La resistencia que se elige y se cambia va en un selector de la ficha (resistenciaVariable.ts)
+          if (f.resistenciaVariable) continue;
+          r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}`, tipo: soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion) });
         }
       }
     }

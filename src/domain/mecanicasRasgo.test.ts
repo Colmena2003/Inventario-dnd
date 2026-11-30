@@ -132,6 +132,23 @@ describe('pasivas al lanzar conjuros', () => {
     expect(plan.tarjeta!.pasivas).toEqual(expect.arrayContaining(['Supreme Healing: los dados de curación dan su máximo', 'Blessed Healer: recuperas 3 PV']));
   });
 
+  it('Círculo de mortalidad (tumba, 2014 y 2024): el máximo de los dados solo a quien estaba a 0 PV', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const { e: e0, p: p0, otro: o0 } = mesa('Clérigo', 5);
+      const tercero = e0.personajes[2];
+      const caido = { ...o0, pvActual: 0 };
+      const enPie = { ...tercero, pvMax: 40, pvActual: 5, efectos: [], condiciones: [] };
+      const e = { ...e0, personajes: e0.personajes.map((x) => (x.id === caido.id ? caido : x.id === enPie.id ? enPie : x)) };
+      const p = conSubclase(p0, 0, sub('Clérigo', ed, 'Grave'), ids);
+      // Palabra curativa en masa: 1d4 en 2014 y 2d4 en 2024 (cada dado sale 1) + SAB 3; al caído, los dados a 4
+      const dados = ed === '2014' ? 1 : 2;
+      const plan = lanzar(e, p, conjuro('Mass Healing Word', ed), 3, [caido.id, enPie.id], 1);
+      expect(plan.curas.find((c) => c.personajeId === enPie.id)!.n, ed).toBe(dados + 3);
+      expect(plan.curas.find((c) => c.personajeId === caido.id)!.n, ed).toBe(dados * 4 + 3);
+      expect(plan.tarjeta!.pasivas, ed).toEqual(['Circle of Mortality: a quien estaba a 0 PV, los dados de curación le dan su máximo']);
+    }
+  });
+
   it('Sanador bendito no salta si solo se cura a sí mismo', () => {
     const vida = sub('Clérigo', '2014', 'Life');
     const p = conSubclase(mesa('Clérigo', 6).p, 0, vida, ids);

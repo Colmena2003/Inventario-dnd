@@ -8,7 +8,7 @@ import { conjurosAlDia, faltaConjuros, rasgosDeConjuros } from './conjurosOtorga
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
-import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, textoSinOpciones } from './decisiones';
+import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones } from './decisiones';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
 import { modificador, nivelTotal } from './reglas';
@@ -144,12 +144,21 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     .filter((x) => x.nuevas > 0 && (x.eleccion.opciones?.length ?? 0) > 0);
   // Una subclase recién elegida trae de golpe todo lo que daba hasta este nivel
   // Las elecciones que el compendio solo trae como texto (espíritu totémico…): una por rasgo, en su nivel
-  const deTexto: EleccionGanada[] = eleccionesTexto(subclase, nivel, eligeSubclase ? 1 : nivel).map((eleccion) => ({ eleccion, nuevas: 1, deSubclase: true }));
+  const deTexto: EleccionGanada[] = [
+    ...eleccionesTexto(subclase, nivel, eligeSubclase ? 1 : nivel).map((eleccion) => ({ eleccion, nuevas: 1, deSubclase: true })),
+    // Y las de la propia clase (orden divina, furia elemental de 2024: A2.12)
+    ...eleccionesTexto(subDeClase(clase), nivel).map((eleccion) => ({ eleccion, nuevas: 1, deSubclase: false })),
+  ];
+  const reglasClase = reglasDe(subDeClase(clase));
   const elecciones = [...ganadas(clase.elecciones, false, nivel - 1), ...ganadas(subclase?.elecciones, true, eligeSubclase ? 0 : nivel - 1), ...deTexto];
   const esDon = elecciones.some((x) => x.eleccion.tipo.includes('dote:EB'));
   return {
     clase, nivel, primerNivel, pvDado: clase.dadoGolpe, pvFijo: primerNivel ? clase.dadoGolpe : clase.dadoGolpe / 2 + 1,
-    rasgos: delNivel.filter((r) => !r.deSubclase && !r.mejora && r.descripcion),
+    // El rasgo de clase con menú va sin las opciones: la elegida va aparte, como su propio rasgo
+    rasgos: delNivel.filter((r) => !r.deSubclase && !r.mejora && r.descripcion).map((r) => {
+      const regla = reglasClase.find((x) => x.rasgo === r.nombre && x.nivel === r.nivel);
+      return regla ? { ...r, descripcion: textoSinOpciones(r.descripcion, regla) || r.descripcion } : r;
+    }),
     eligeSubclase, subclase,
     rasgosSubclase: (subclase?.rasgos ?? []).filter((r) => r.descripcion && !esRasgoDeOpcion(subclase!, r) && (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)).map((r) => {
       const regla = reglasDe(subclase).find((x) => x.rasgo === r.nombre && x.nivel === r.nivel);
@@ -279,9 +288,10 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
     for (const o of d.elecciones?.[eleccion.nombre] ?? []) {
       // Una elección de texto (espíritu totémico…): a la ficha va solo la opción elegida, con el rasgo que la origina
       if (eleccion.tipo.includes('texto')) {
-        const regla = reglaDeTitulo(g.subclase, eleccion.nombre);
-        const rasgo = g.subclase && regla && rasgoDeOpcionTexto(g.subclase, regla, o.nombre, ids());
-        if (rasgo) nuevos.push(rasgo);
+        const fuente = deSubclase ? g.subclase : subDeClase(clase);
+        const regla = reglaDeTitulo(fuente, eleccion.nombre);
+        const rasgo = fuente && regla && rasgoDeOpcionTexto(fuente, regla, o.nombre, ids());
+        if (rasgo) nuevos.push(deSubclase ? rasgo : { ...rasgo, tipo: 'clase' });
         continue;
       }
       const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
@@ -307,6 +317,12 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   // Los conjuros de la raza y las dotes que se desbloquean con el nivel de personaje (el Suggestion del yuan-ti a nivel 3)
   // y los que la subclase da siempre preparados (el dominio del clérigo, el juramento del paladín…)
   const alDia = (q: Personaje) => conConjurosDeSubclase(cat, conjurosAlDia(q, [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids), ids);
+  // Lo que continúa una elección de la clase (los golpes benditos mejorados siguen a los del nivel 7)
+  const comoSub = subDeClase(clase);
+  for (const regla of reglasDe(comoSub).filter((r) => r.sigue && r.nivel === nivel)) {
+    const sigue = rasgoQueSigue(p, comoSub, regla, ids());
+    if (sigue) p = { ...p, habilidades: [...(p.habilidades ?? []), { ...sigue, tipo: 'clase' }] };
+  }
   // La subclase (la nueva o la que ya tenía) añade sus rasgos hasta el nivel de la clase
   if (!g.subclase) return alDia(p);
   p = conSubclase(p, i, g.subclase, ids);

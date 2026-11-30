@@ -49,6 +49,7 @@ export function conSubclase(p: Personaje, i: number, sub: SubclaseCompendio | nu
     id: ids(), nombre: r.nombre.slice(0, 80), tipo: 'subclase', compendioId: idRasgoSubclase(sub, r.nombre), mecanica: 'texto',
     descripcion: r.descripcion.slice(0, DESCRIPCION_MAX), ...(r.mecanicas?.length ? { mecanicas: r.mecanicas } : {}),
     ...(r.modificadores?.length ? { modificadores: r.modificadores } : {}),
+    ...(r.resistenciaVariable ? { resistenciaVariable: r.resistenciaVariable } : {}),
   }));
   return { ...conEstas, habilidades: [...habilidades, ...nuevos] };
 }
@@ -74,9 +75,10 @@ export function conSubclasesAlDia(clases: EntradaClase[], edicion: Edicion, p: P
       const recortar = !!x.descripcion && !!h.descripcion && h.descripcion !== nueva && h.descripcion.startsWith(nueva);
       const mecanicas = !h.mecanicas && x.mecanicas?.length;
       const modificadores = !h.modificadores?.length && x.modificadores?.length;
-      if (!recortar && !mecanicas && !modificadores) return h;
+      const resistencia = !h.resistenciaVariable && x.resistenciaVariable;
+      if (!recortar && !mecanicas && !modificadores && !resistencia) return h;
       cambia = true;
-      return { ...h, ...(recortar ? { descripcion: nueva } : {}), ...(mecanicas ? { mecanicas: x.mecanicas } : {}), ...(modificadores ? { modificadores: x.modificadores } : {}) };
+      return { ...h, ...(recortar ? { descripcion: nueva } : {}), ...(mecanicas ? { mecanicas: x.mecanicas } : {}), ...(modificadores ? { modificadores: x.modificadores } : {}), ...(resistencia ? { resistenciaVariable: x.resistenciaVariable } : {}) };
     });
     if (cambia) r = { ...r, habilidades };
     if (rasgosQueFaltan(r, sub, c.nivel).length) r = conSubclase(r, i, sub, ids);

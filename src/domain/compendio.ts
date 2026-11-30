@@ -5,7 +5,7 @@
 
 import type { Alcance } from './alcances';
 import type { Automatizacion } from './compendioEfectos';
-import type { MecanicaRasgo } from './tipos';
+import type { MecanicaRasgo, ResistenciaVariable } from './tipos';
 import type { ConjurosOtorgados, EleccionConjuros } from './conjurosOtorgados';
 import { registrarEnBiblioteca } from './biblioteca';
 import { ABREV_CAR, CONDICIONES, datosClase, NOMBRE_HAB, PROPIEDADES } from './catalogo';
@@ -98,6 +98,17 @@ export interface EleccionCaracteristica {
   maxCada?: number;
 }
 
+/**
+ * Resistencias que se eligen al coger la raza o la dote (A2.12): `cuantas` de los tipos de `de` (en español, como
+ * TIPOS_DANO). Con `segunLista`, no hay menú: la da la lista de conjuros elegida (Scion of the Outer Planes: el plano
+ * fija a la vez el truco y la resistencia), por el índice de la lista.
+ */
+export interface EleccionResistencia {
+  de: string[];
+  cuantas: number;
+  segunLista?: string[];
+}
+
 export interface EntradaDote extends BaseEntrada {
   categoria: 'dote';
   /** Lo que hay que cumplir para cogerla: «DES 13». */
@@ -110,6 +121,9 @@ export interface EntradaDote extends BaseEntrada {
   eleccion?: EleccionCaracteristica;
   /** Cuántas habilidades a elegir da en competencia (Skilled). */
   eligeHabilidades?: number;
+  eligeResistencia?: EleccionResistencia;
+  /** Resistencia que se elige en la ficha y se cambia al descansar (Planar Wanderer). */
+  resistenciaVariable?: ResistenciaVariable;
   usosMax?: number;
   recarga?: string;
   /** Conjuros que da (Iniciado en la magia, Tocado por los feéricos…): conjurosOtorgados.ts. */
@@ -134,6 +148,7 @@ export interface EntradaRaza extends BaseEntrada {
   eligeHabilidades?: number;
   /** Mejora de característica a repartir (las de 2014 que la dejan elegir, como el semielfo o las de Mordenkainen). */
   eleccion?: EleccionCaracteristica;
+  eligeResistencia?: EleccionResistencia;
   /** Conjuros de raza (el truco del yuan-ti, el legado del tiefling…): conjurosOtorgados.ts. */
   conjuros?: ConjurosOtorgados[];
   /** Da una dote a elegir (humano variante; en 2024, una de origen: `tipo` «Origen»). */
@@ -153,6 +168,8 @@ export interface RasgoClase {
   mecanicas?: MecanicaRasgo[];
   /** Lo que cambia en la hoja mientras lo tiene (la CA sin armadura del Bardo de la Danza): pasa tal cual al rasgo. */
   modificadores?: Modificador[];
+  /** Una resistencia que se elige en la ficha y se cambia al descansar o en el turno: pasa tal cual al rasgo. */
+  resistenciaVariable?: ResistenciaVariable;
 }
 
 /** Una subclase, dentro de su clase: sus rasgos por nivel. */
@@ -453,10 +470,30 @@ export function modsDeHabilidades(cuantas: number, elegidas: Habilidad[] = []): 
   return elegidas.map((texto) => ({ objetivo: 'compHab', texto }));
 }
 
+/**
+ * Las resistencias elegidas, como modificadores. Con `segunLista`, la de la lista de conjuros elegida. Falla si falta,
+ * sobra, se repite o no es de las que da.
+ */
+export function modsDeResistencia(r: EleccionResistencia, el: Eleccion = {}): Modificador[] {
+  if (r.segunLista) {
+    const tipo = el.conjuros?.lista === undefined ? undefined : r.segunLista[el.conjuros.lista];
+    if (!tipo) throw new Error('Elige de dónde viene (la lista de conjuros) para saber tu resistencia');
+    return [{ objetivo: 'resistencia', texto: tipo }];
+  }
+  const elegidas = el.resistencias ?? [];
+  const n = r.cuantas;
+  if (elegidas.length !== n || new Set(elegidas).size !== n || elegidas.some((t) => !r.de.includes(t))) {
+    throw new Error(`Elige ${n === 1 ? 'una resistencia' : `${n} resistencias`} a un tipo de daño`);
+  }
+  return elegidas.map((texto) => ({ objetivo: 'resistencia', texto }));
+}
+
 /** Lo que el jugador elige al añadir una ficha. */
 export interface Eleccion {
   reparto?: Partial<Record<Caracteristica, number>>;
   habilidades?: Habilidad[];
+  /** Tipos de daño elegidos para la resistencia que da (EleccionResistencia). */
+  resistencias?: string[];
   /** Lista, característica y conjuros elegidos de los que da (conjurosOtorgados.ts). */
   conjuros?: EleccionConjuros;
 }
@@ -485,10 +522,13 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
   }
   const conUsos = x.usosMax ? { usosMax: x.usosMax, usos: x.usosMax, ...(x.recarga ? { recarga: x.recarga } : {}) } : {};
   if (x.categoria === 'opcion') return { ...h, ...conUsos, modificadores: x.modificadores };
-  const habilidades = x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades) : [];
+  const habilidades = [
+    ...(x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades) : []),
+    ...(x.eligeResistencia ? modsDeResistencia(x.eligeResistencia, el) : []),
+  ];
   if (x.categoria === 'dote') {
     if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir los puntos de la dote');
-    return { ...h, ...conUsos, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades] };
+    return { ...h, ...conUsos, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
   }
   if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir la mejora de característica');
   return {

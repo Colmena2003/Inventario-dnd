@@ -2,6 +2,7 @@
 // (reglas.ts) y la hoja derivada (hoja.ts).
 
 import type { Caracteristica, Estado, Modificador, Objeto, ObjetivoMod, Personaje } from './tipos';
+import { resistenciaActiva } from './resistenciaVariable';
 
 /**
  * [5e] Un objeto mágico hace efecto si está sintonizado (cuando lo requiere) y equipado (cuando tiene
@@ -32,7 +33,10 @@ export const modsEfectos = (p: Personaje): ModActivo[] =>
 export const modsHabilidades = (p: Personaje): ModActivo[] =>
   (p.habilidades ?? []).flatMap((h) => {
     const clase = p.clases.find((c) => c.subclaseId && h.compendioId?.startsWith(`${c.subclaseId}:`));
-    return (h.modificadores ?? []).map((m) => ({ ...m, origen: h.nombre, objetoId: `habilidad:${h.id}`, ...(clase ? { nivelClase: clase.nivel } : {}) }));
+    // La resistencia que se elige y se cambia (Fiendish Resilience…), si hay una elegida
+    const elegida = resistenciaActiva(h);
+    const mods: Modificador[] = [...(h.modificadores ?? []), ...(elegida ? [{ objetivo: 'resistencia' as const, texto: elegida }] : [])];
+    return mods.map((m) => ({ ...m, origen: h.nombre, objetoId: `habilidad:${h.id}`, ...(clase ? { nivelClase: clase.nivel } : {}) }));
   });
 
 /** Todo lo que cambia la hoja de un personaje: sus objetos activos, sus efectos temporales y sus rasgos. */

@@ -605,6 +605,38 @@ con la skill `automatizar-reglas`): las 43 maniobras (receta «Superioridad en c
 y las 20 metamagias (su coste en puntos de hechicería), en las dos ediciones; auditoría 523 → 444 y de combate 222 → 158.
 Falta: «Resistencia a un daño a elegir» (8, pide un menú en el creador), 98 rasgos de clase que piden elegir, y entradas
 sueltas (infusiones, runas, disciplinas elementales, dotes).
+A2.12 sigue (2026-11-30, rama `funcion/a-huecos-combate-2`, skill `automatizar-reglas`). Cerrado: «Resistencia a un
+daño a elegir» (`EleccionResistencia` en razas y dotes, `modsDeResistencia`, menú `ElegirResistencias` en el creador, la
+subida de nivel y el compendio; Scion of the Outer Planes con `segunLista`; Draconblood y Ravenite no tenían resistencia,
+`sinResistenciaHeredada` en el importador; `scripts/5etools/resistenciasAElegir.ts` lo pasa al compendio ya importado).
+La auditoría reconoce los rasgos cuyo menú se llama distinto (`conMenuDe`: maniobras, disparos arcanos, runas,
+disciplinas, infusiones, estilo extra del campeón de 2024). Las reglas de texto valen para rasgos de clase
+(`subDeClase`): orden divina y primigenia, golpes benditos y furia elemental de 2024 (con su mejora como `sigue`, y
+Lanzamiento potente con su mecánica) y el ataque múltiple del cazador de 2014. Auditoría 444 → 413; de combate 158 → 144.
+Después (mismo día): las 33 opciones de clase de combate que se quedaban en texto (runas con su ventaja o
+resistencia y su invocación por descanso; invocaciones con sus usos; disciplinas y lo demás como recordatorio; las
+infusiones avisan de que van en el objeto) con `curadoOpciones.ts` y `scripts/5etools/opcionesCuradas.ts`; diez dotes y
+el minotauro con `curadoDotes.ts`, `curadoRazas.ts` y `scripts/5etools/dotesYRazasCuradas.ts`; y el Círculo de
+mortalidad de la tumba (2014 y 2024) con la condición `objetivoA0` de los disparadores.
+Selector de resistencia en la ficha (con el sí de la dueña, 2026-11-30): `ResistenciaVariable` (de qué tipos y cuándo
+se cambia) en `RasgoClase`, `EntradaDote` y `HabilidadPj`, con `resistenciaElegida`; `domain/resistenciaVariable.ts`
+(`resistenciaActiva`, `elegirResistencia`, `motivoResistencia` en `validarHabilidad`); `modsHabilidades` aplica la
+elegida; `conSubclase` y `conSubclasesAlDia` la pasan a las fichas. Se guarda con la acción de siempre
+(`guardar-habilidad`, sin permiso ni SQL nuevos). Datos: `RESISTENCIAS_RASGOS` en `mecanicasRasgos.ts` (Fiendish
+Resilience 2014 y 2024, Elemental Epitome, Aura of Elemental Shielding, Dread Allegiance) y Planar Wanderer en
+`curadoDotes.ts`; `scripts/5etools/resistenciasVariables.ts` los pone en el compendio ya importado. Pantalla:
+`SelectorResistencia` en la tarjeta del rasgo (`RasgoPiezas.tsx`). La app recuerda cuándo se cambia, no lo impide.
+Transmuter's Stone queda fuera: su beneficio va a quien lleve la piedra y puede no ser una resistencia.
+**Quedan 47 de combate** (299 en total). Aparte, sin contar como huecos (decidido por la dueña el 2026-11-30), 62
+rasgos que solo piden elegir **a quién afectan al usarlos** («each creature of your choice»): no hay nada que elegir
+al crear, se marca en la mesa con el diálogo de aplicar (A2.8). Los separa `soloEligeObjetivos` (tipo
+`objetivos-al-usar`, `esHueco`); siguen en el trinquete y en su propia sección de `PENDIENTE-AUTOMATIZAR.md`, y si
+además piden otra cosa cada vez (Heart of the Storm, Eldritch Cannon) siguen contando. De los 47: la **maestría con
+armas** de 2024 (5 clases: hace falta el sistema de maestrías), Transmuter's Stone (2014 y 2024), unos 35 rasgos que
+eligen **opción cada vez que se usan** (Rage of the Wilds, Open Hand Technique, Cunning Strike…: hoy se leen en la
+tarjeta), Strike of the Giants (su golpe, sin menú) y 4 mecánicas de subclase que dependen del compañero o de la forma
+salvaje (Guided Precision, las modificaciones del Reanimator, Circle Forms). Sin SQL nuevo.
+
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
 A5.8 hecho (2026-11-30): `diseno/Combate.dc.html`, hoja de diseño del combate con el formato de las demás: barra de

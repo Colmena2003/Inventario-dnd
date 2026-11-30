@@ -3,7 +3,7 @@
 // del rasgo en inglés», tal como sale del importador. Para automatizar un rasgo nuevo basta con añadir aquí su
 // entrada y volver a importar las clases (npx tsx scripts/importar-5etools.ts --escribir clases).
 
-import type { DisparadorRasgo, MecanicaRasgo, Modificador } from '../../src/domain/tipos';
+import type { DisparadorRasgo, MecanicaRasgo, Modificador, ResistenciaVariable } from '../../src/domain/tipos';
 
 const EN_FURIA = 'Solo en furia: eliges la forma al entrar en furia';
 
@@ -15,6 +15,8 @@ const DISCIPULO_VIDA: DisparadorRasgo = { tipo: 'disparador', evento: 'curacion-
 const SANADOR_BENDITO: DisparadorRasgo = { tipo: 'disparador', evento: 'curacion-conjuro', si: { nivelMin: 1, otroObjetivo: true }, efecto: 'curar-lanzador', cantidad: { fijo: 2, porNivelEspacio: 1 } };
 /** Curación suprema: los dados de curación de un conjuro dan su máximo. */
 const CURACION_SUPREMA: DisparadorRasgo = { tipo: 'disparador', evento: 'curacion-conjuro', efecto: 'maximizar' };
+/** Círculo de mortalidad (dominio de la tumba, 2014 y 2024): a quien está a 0 PV, los dados de curación dan su máximo. */
+const CIRCULO_MORTALIDAD: DisparadorRasgo = { tipo: 'disparador', evento: 'curacion-conjuro', si: { objetivoA0: true }, efecto: 'maximizar' };
 /** Lanzamiento potente: SAB al daño de los trucos de clérigo. */
 const LANZAMIENTO_POTENTE: DisparadorRasgo = { tipo: 'disparador', evento: 'dano-conjuro', si: { soloTrucos: true }, efecto: 'sumar', cantidad: { mod: 'sab' } };
 /** Evocación potenciada: INT a una tirada de daño de un conjuro de evocación. */
@@ -51,6 +53,8 @@ export const MECANICAS_RASGOS: Record<string, MecanicaRasgo[]> = {
   'subclase:cleric-life|Disciple of Life': [DISCIPULO_VIDA],
   'subclase:cleric-life|Blessed Healer': [SANADOR_BENDITO],
   'subclase:cleric-life|Supreme Healing': [CURACION_SUPREMA],
+  'subclase:cleric-grave-xge|Circle of Mortality': [CIRCULO_MORTALIDAD],
+  'subclase:cleric-grave-2024-rhw|Circle of Mortality': [CIRCULO_MORTALIDAD],
   'subclase:cleric-life-2024|Disciple of Life': [DISCIPULO_VIDA],
   'subclase:cleric-life-2024|Blessed Healer': [SANADOR_BENDITO],
   'subclase:cleric-life-2024|Supreme Healing': [CURACION_SUPREMA],
@@ -79,4 +83,20 @@ export const MODIFICADORES_RASGOS: Record<string, Modificador[]> = {
   'subclase:sorcerer-draconic|Draconic Resilience': [{ objetivo: 'caBase', valor: 13, sumaCar: 'des' }, { objetivo: 'pvNivel', valor: 1 }],
   'subclase:sorcerer-draconic-2024|Draconic Resilience': [CA_DES_CAR, { objetivo: 'pvNivel', valor: 1 }],
   'subclase:paladin-noble-genies-2024-frhof|Genie\'s Splendor': [CA_DES_CAR],
+};
+
+// ── Resistencias que se eligen en la ficha y se cambian (A2.12, resistenciaVariable.ts) ──────────
+
+const TODOS = ['ácido', 'contundente', 'cortante', 'perforante', 'frío', 'fuego', 'fuerza', 'necrótico', 'psíquico', 'radiante', 'relámpago', 'trueno', 'veneno'];
+const ELEMENTOS = ['ácido', 'frío', 'fuego', 'relámpago', 'trueno'];
+
+export const RESISTENCIAS_RASGOS: Record<string, ResistenciaVariable> = {
+  // 2014: cualquier tipo; el daño de armas mágicas o de plata la ignora
+  'subclase:warlock-fiend|Fiendish Resilience': { de: TODOS, cambia: 'descanso', nota: 'El daño de armas mágicas o de plata la ignora' },
+  // 2024: cualquiera menos fuerza
+  'subclase:warlock-fiend-2024|Fiendish Resilience': { de: TODOS.filter((t) => t !== 'fuerza'), cambia: 'descanso' },
+  'subclase:monk-elements-2024|Elemental Epitome': { de: ELEMENTOS, cambia: 'turno', nota: 'Solo mientras dure tu Sintonía elemental: quítala al acabar' },
+  'subclase:paladin-noble-genies-2024-frhof|Aura of Elemental Shielding': { de: ELEMENTOS, cambia: 'turno', nota: 'También la tienen tus aliados dentro de tu Aura de protección' },
+  // El dios elegido da también su truco: Minor Illusion (psíquico), Blade Ward (veneno) o Chill Touch (necrótico)
+  'subclase:rogue-scion-of-the-three-2024-frhof|Dread Allegiance': { de: ['psíquico', 'veneno', 'necrótico'], cambia: 'descanso-largo', nota: 'Con su truco: Minor Illusion (psíquico), Blade Ward (veneno) o Chill Touch (necrótico)' },
 };

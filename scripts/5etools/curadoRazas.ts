@@ -94,6 +94,16 @@ export function conColorDraconido(r: Con): Con {
   return { ...r, resist: [dano[0]] };
 }
 
+/**
+ * Draconblood y Ravenite (Explorer's Guide to Wildemount) cambian la resistencia del dracónido por otro rasgo (Forceful
+ * Presence, Vengeful Assault): su texto no da ninguna, pero al fusionar la subraza heredan la «a elegir» del padre.
+ */
+export function sinResistenciaHeredada(r: Con): Con {
+  if (r.source !== 'EGW' || !/^Dragonborn \((Draconblood|Ravenite)\)$/.test(r.name)) return r;
+  const { resist: _r, ...resto } = r;
+  return resto as Con;
+}
+
 /** El aliento de los dracónidos de Fizban (cromático, metálico, gema): como el de 2024, con su rasgo de nivel 5. */
 export function curadaDraconidoFtd(r: Con): CuradaRaza | undefined {
   const color = colorDe(r.name);
@@ -140,6 +150,9 @@ export const RAZAS_CURADAS: Record<string, CuradaRaza> = {
       nota('Revelación celestial (nivel 3): como acción adicional, 1 minuto de alas, aura de luz o mirada aterradora, con daño extra igual a su competencia'),
     ],
   },
+
+  // Minotauro (Monstruos del Multiverso): los cuernos ya salen solos como ataque desarmado (desarmado.ts, por la raza)
+  'Minotaur@2014': { modificadores: [nota('Cuernos: golpe sin armas de 1d6 + FUE perforante'), nota('Embestida: tras Correr 20 pies o más, ataque con los cuernos como acción adicional'), nota('Cuernos martilleantes: tras impactar cuerpo a cuerpo al Atacar, acción adicional para empujar 10 pies (salvación de FUE, CD 8 + competencia + FUE)'), vent('pruebas de Supervivencia para orientarse o rastrear'), nota('Siempre sabe dónde está el norte')], parcial: true },
 };
 
 /** La ficha curada de una raza: la suya, o la de su raza para esa edición. */

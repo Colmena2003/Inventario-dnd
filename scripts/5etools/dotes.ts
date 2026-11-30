@@ -107,10 +107,21 @@ export function prerrequisitoDe(lista: Prereq[] | undefined): string | undefined
 
 type Elige = { choose?: { from: string[]; amount?: number; count?: number }; max?: number; hidden?: boolean } & Record<string, unknown>;
 
+/**
+ * Dotes cuya resistencia la fija lo que se elige en sus conjuros (por el orden de sus listas), no un menú aparte:
+ * Scion of the Outer Planes, el plano (caótico: veneno; malvado: necrótico; bueno: radiante; legal: fuerza; las Tierras
+ * Exteriores: psíquico), que da también el truco.
+ */
+export const RESISTENCIA_SEGUN_LISTA: Record<string, string[]> = {
+  'Scion of the Outer Planes': ['veneno', 'necrótico', 'radiante', 'fuerza', 'psíquico'],
+};
+
 export interface EfectosDote {
   modificadores: Modificador[];
   eleccion?: EntradaDote['eleccion'];
   eligeHabilidades?: number;
+  /** Resistencia a un tipo de daño a elegir (A2.12): un menú en el creador, no una nota. */
+  eligeResistencia?: EntradaDote['eligeResistencia'];
   /** Los conjuros que da, estructurados (el creador los añade a la ficha). */
   conjuros?: ConjurosOtorgados[];
   /** Lo que se ha podido aplicar, para decidir hasta dónde llega la automatización. */
@@ -122,6 +133,7 @@ export function efectosDe(x: Con): EfectosDote {
   const hechos: string[] = [];
   let eleccion: EntradaDote['eleccion'];
   let eligeHabilidades: number | undefined;
+  let eligeResistencia: EntradaDote['eligeResistencia'];
 
   const habilidad = ((x.ability as Elige[] | undefined) ?? [])[0];
   if (habilidad) {
@@ -161,7 +173,10 @@ export function efectosDe(x: Con): EfectosDote {
 
   for (const r of (x.resist as (string | Elige)[] | undefined) ?? []) {
     if (typeof r === 'string' && tipoDano(r)) modificadores.push({ objetivo: 'resistencia', texto: tipoDano(r) });
-    else if (typeof r === 'object' && r.choose) modificadores.push({ objetivo: 'nota', texto: `Resistencia a un daño a elegir: ${r.choose.from.map((t) => tipoDano(t) ?? t).join(', ')}` });
+    else if (typeof r === 'object' && r.choose) {
+      const de = r.choose.from.map((t) => tipoDano(t) ?? t);
+      eligeResistencia = { de, cuantas: r.choose.count ?? r.choose.amount ?? 1, ...(RESISTENCIA_SEGUN_LISTA[x.name] ? { segunLista: RESISTENCIA_SEGUN_LISTA[x.name] } : {}) };
+    }
     hechos.push('resistencia');
   }
   for (const i of (x.immune as string[] | undefined) ?? []) if (tipoDano(i)) { modificadores.push({ objetivo: 'inmunidad', texto: tipoDano(i) }); hechos.push('inmunidad'); }
@@ -188,7 +203,7 @@ export function efectosDe(x: Con): EfectosDote {
   if (conjuros) modificadores.push({ objetivo: 'nota', texto: conjuros });
   if (otorgados || conjuros) hechos.push('conjuros');
 
-  return { modificadores, ...(eleccion ? { eleccion } : {}), ...(eligeHabilidades ? { eligeHabilidades } : {}), ...(otorgados ? { conjuros: otorgados } : {}), hechos };
+  return { modificadores, ...(eleccion ? { eleccion } : {}), ...(eligeHabilidades ? { eligeHabilidades } : {}), ...(eligeResistencia ? { eligeResistencia } : {}), ...(otorgados ? { conjuros: otorgados } : {}), hechos };
 }
 
 type BloqueConjuros = { name?: string; known?: Record<string, unknown>; innate?: Record<string, unknown>; prepared?: Record<string, unknown> };
@@ -229,6 +244,8 @@ export function textoSinCubrir(entradas: unknown): string[] {
 
 export interface CuradaDote {
   modificadores?: Modificador[];
+  /** Una resistencia que se elige en la ficha y se cambia al descansar (Planar Wanderer): resistenciaVariable.ts. */
+  resistenciaVariable?: EntradaDote['resistenciaVariable'];
   usosMax?: number;
   recarga?: string;
   /** Lo que la app no puede hacer y queda para la mesa; sin él, la dote es completa. */
@@ -247,7 +264,7 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
   const modificadores = [...e.modificadores, ...(c?.modificadores ?? [])];
   const entradas = (x.entries as unknown[] | undefined) ?? [];
   const textoLibre = textoSinCubrir(entradas).length > 0;
-  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!c?.usosMax || !!e.conjuros;
+  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!c?.usosMax || !!c?.resistenciaVariable || !!e.conjuros;
   let automatizacion: Automatizacion = !hay ? 'texto' : textoLibre ? 'parcial' : 'completa';
   if (c) automatizacion = c.parcial ? 'parcial' : 'completa';
   const categoria = CATEGORIA_DOTE[String(x.category ?? '')];
@@ -266,6 +283,8 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
     modificadores,
     ...(e.eleccion ? { eleccion: e.eleccion } : {}),
     ...(e.eligeHabilidades ? { eligeHabilidades: e.eligeHabilidades } : {}),
+    ...(e.eligeResistencia ? { eligeResistencia: e.eligeResistencia } : {}),
+    ...(c?.resistenciaVariable ? { resistenciaVariable: c.resistenciaVariable } : {}),
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
     ...(e.conjuros ? { conjuros: e.conjuros } : {}),
   };

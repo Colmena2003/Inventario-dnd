@@ -502,7 +502,7 @@ function rasgoCompetencias(clase: EntradaClase, id: string): HabilidadPj | null 
  * aumentos de característica por una elección pendiente. Solo para la vista previa: construir el personaje exige lo completo.
  */
 function rasgoParcial(x: EntradaRaza | EntradaTrasfondo | EntradaDote, id: string, eleccion?: Eleccion): HabilidadPj {
-  const h = rasgoDeEntrada({ ...x, eleccion: undefined, eligeHabilidades: undefined }, id);
+  const h = rasgoDeEntrada({ ...x, eleccion: undefined, eligeHabilidades: undefined, ...('eligeResistencia' in x ? { eligeResistencia: undefined } : {}) } as typeof x, id);
   const el = x.eleccion;
   const puestos = Object.entries(eleccion?.reparto ?? {}).filter(([k, n]) => !!el && el.opciones.includes(k as Caracteristica) && n > 0 && Number.isInteger(n) && n <= (el.maxCada ?? el.puntos)) as [Caracteristica, number][];
   const cabe = !!el && puestos.reduce((t, [, n]) => t + n, 0) <= el.puntos;
