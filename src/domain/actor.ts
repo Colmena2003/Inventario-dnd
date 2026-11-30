@@ -105,8 +105,9 @@ export function espacioCriatura(c?: Pick<Criatura, 'espacio' | 'habilidades'>): 
   if (propio) return propio;
   for (const h of c?.habilidades ?? []) {
     const t = `${h.detalle ?? ''} ${h.descripcion ?? ''}`;
-    if (/\b(?:occupies|ocupa)\b/i.test(t)) {
-      const e = espacioDeTexto(t);
+    // La medida pegada a «occupies/ocupa», no otra anterior del texto («5 by 30 ft. line… occupies a 20-by-20…»).
+    for (const m of t.matchAll(/\b(?:occupies|ocupa)\b[^.]*/gi)) {
+      const e = espacioDeTexto(m[0]);
       if (e) return e;
     }
   }

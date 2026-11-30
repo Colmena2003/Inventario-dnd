@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    // «zs»: después de la «zr» de hoy
+    id: '2026-11-30zs',
+    titulo: 'El espacio de las criaturas grandes, bien leído',
+    cambios: [
+      { tipo: 'arreglo', texto: 'Si un rasgo de una criatura dice cuánto ocupa («occupies a 20-by-20-foot space», «ocupa un espacio de 15 pies»), se coge esa medida y no otra que salga antes en el texto, como la línea de su aliento.' },
+    ],
+  },
+  {
     // «zr»: la otra línea de trabajo ha llegado hoy hasta la «z»; así va después y sale como nueva
     id: '2026-11-30zr',
     titulo: 'Elegir la opción al usar un rasgo',
