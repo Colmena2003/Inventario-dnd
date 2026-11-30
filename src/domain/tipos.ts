@@ -351,9 +351,19 @@ export interface DisparadorRasgo {
 export interface ResistenciaVariable {
   /** Los tipos que se pueden elegir, en español (TIPOS_DANO). */
   de: string[];
-  cambia: 'descanso-largo' | 'descanso' | 'turno';
+  cambia: 'descanso-largo' | 'descanso' | 'turno' | 'conjuro-transmutacion';
   /** Lo que hay que recordar: «Solo mientras dure tu Sintonía elemental». */
   nota?: string;
+  /** Además de las resistencias, otros beneficios a elegir (Transmuter's Stone: visión en la oscuridad, velocidad…). */
+  beneficios?: BeneficioVariable[];
+  /** Lo que se gana siempre que haya algo elegido (Transmuter's Stone de 2024: competencia en salvaciones de CON). */
+  comun?: Modificador[];
+}
+
+/** Un beneficio a elegir que no es una resistencia: su nombre y lo que cambia en la hoja. */
+export interface BeneficioVariable {
+  nombre: string;
+  mods: Modificador[];
 }
 
 export interface HabilidadPj {

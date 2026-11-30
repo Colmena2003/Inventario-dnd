@@ -20,7 +20,7 @@ import { BotonMenu } from './Menu';
 import type { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
 import { edicionPj } from '../domain/ediciones';
-import { CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
+import { beneficioActivo, CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
 import { cdOpcion, conOpcion, reglaUsoDe, type OpcionUso } from '../domain/opcionesUso';
 import { hoja } from '../domain/hoja';
 
@@ -225,11 +225,12 @@ const capital = (s: string) => s.charAt(0).toLocaleUpperCase('es') + s.slice(1);
 function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo }) {
   const v = h.resistenciaVariable;
   if (!v) return null;
-  const actual = resistenciaActiva(h);
+  const actual = resistenciaActiva(h) ?? beneficioActivo(h)?.nombre;
+  const titulo = v.beneficios?.length ? 'Beneficio elegido' : 'Resistencia elegida';
   return (
     <div className="rs-mods rs-resistencia" data-sin-arrastre>
-      <h4>Resistencia elegida</h4>
-      <div className="chips" role="radiogroup" aria-label={`Resistencia de ${h.nombre}`}>
+      <h4>{titulo}</h4>
+      <div className="chips" role="radiogroup" aria-label={`${titulo} de ${h.nombre}`}>
         <button type="button" role="radio" aria-checked={!actual} className={`chip ${!actual ? 'on' : ''}`} onClick={() => actual && acciones.cambiarResistencia(h, undefined)}>Ninguna</button>
         {v.de.map((t) => {
           const { d, tipo } = iconoDano(t);
@@ -240,7 +241,16 @@ function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: Accion
             </button>
           );
         })}
+        {v.beneficios?.map((b) => {
+          const on = actual === b.nombre;
+          return (
+            <button key={b.nombre} type="button" role="radio" aria-checked={on} className={`chip ${on ? 'on' : ''}`} onClick={() => !on && acciones.cambiarResistencia(h, b.nombre)}>
+              <IconoLinea d={LINEA.chispa} /> {capital(b.nombre)}
+            </button>
+          );
+        })}
       </div>
+      {!!v.comun?.length && <p className="ayuda">Con cualquiera, además: {v.comun.map((m) => describirMod(m)).join(', ')}.</p>}
       <p className="ayuda">{CUANDO_CAMBIA[v.cambia]}{v.nota ? `. ${v.nota}` : ''}.</p>
     </div>
   );

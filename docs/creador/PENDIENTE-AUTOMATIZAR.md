@@ -4,9 +4,9 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (23)
+## Primero: lo que afecta al combate (22)
 
-### Rasgos de clase o subclase que piden elegir sin menú (19)
+### Rasgos de clase o subclase que piden elegir sin menú (18)
 
 - [ ] **Rage 1 (Bárbaro)** [2024] — If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following: • Make an attack roll against an enemy. • Force an enemy to make a saving throw. • Take a Bonus Action to extend your
 - [ ] **Weapon Mastery 1 (Bárbaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weap
@@ -26,7 +26,6 @@
 - [ ] **Training in War and Song (Bladesinging) 2 (subclase:wizard-bladesinging-tce)** [2014] — When you adopt this tradition at 2nd level, you gain proficiency with light armor, and you gain proficiency with one type of one-handed melee weapon of your choice. You also gain proficiency in the Performance skill if you don't already have it.
 - [ ] **Splintered Summons 14 (subclase:wizard-conjurer-2024-au)** [2024] — Each creature is of the same kind, uses the stat block and rules denoted by the spell, and manifests in a different unoccupied space of your choice within the spell's range, but the summoned creatures' Hit Point maximums and current Hit Points are halved. If you lose Conce
 - [ ] **Gravity Well 6 (subclase:wizard-graviturgy-egw)** [2014] — 6th-level Graviturgy Magic feature You've learned how to manipulate gravity around a living being: whenever you cast a spell on a creature, you can move the target 5 feet to an unoccupied space of your choice if the target is willing to move, the spell hits it with an attack, or it fails a saving throw against the spell.
-- [ ] **Transmuter's Stone 3 (subclase:wizard-transmuter-2024-au)** [2024] — A creature with the stone in its possession gains proficiency in Constitution saving throws and one of the following benefits, which you choose when you create the stone. You can change the stone's benefit when you cast a Transmutation
 
 ### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (4)
 
@@ -35,7 +34,7 @@
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (252)
+## Después: lo demás (251)
 
 ### Notas «a elegir» que el creador no pide (90)
 
@@ -50,7 +49,7 @@
 - [ ] **Competencia con N armas a elegir** (1): Weapon Master
 - [ ] **Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, N herramienta a elegir** (1): Dwarf (Mountain)
 
-### Rasgos de clase o subclase que piden elegir sin menú (134)
+### Rasgos de clase o subclase que piden elegir sin menú (133)
 
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2024] — You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1. In addition, while your Rage is active, you can channel primal power
 - [ ] **Signature Spells 20 (Mago)** [2024] — Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them o
@@ -181,7 +180,6 @@
 - [ ] **Wizardly Quill 2 (subclase:wizard-scribes-tce)** [2014] — When you write with it, it produces ink in a color of your choice on the writing surface. • The time you must spend to copy a spell into your spellbook equals 2 minutes per spell level if you
 - [ ] **Manifest Mind 6 (subclase:wizard-scribes-tce)** [2014] — As a bonus action while the book is on your person, you can cause the mind to manifest as a Tiny spectral object, hovering in an unoccupied space of your choice within 60 feet of you. The spectral mind is intangible and doesn't occupy its space, and it sheds dim light in a 10-foot radi
 - [ ] **Master Transmuter 14 (subclase:wizard-transmutation)** [2014] — When you do so, choose one of the following effects. Your transmuter's stone is destroyed and can't be remade until you finish a long rest. Major Transforma
-- [ ] **Transmuter's Stone 6 (subclase:wizard-transmutation)** [2014] — A creature gains a benefit of your choice as long as the stone is in the creature's possession. When you create the stone, choose the benefit from the following option
 - [ ] **Master Transmuter 14 (subclase:wizard-transmuter-2024-au)** [2024] — While you carry your Transmuter's Stone, you can take a Magic action to consume the reserve of transmutation magic stored inside and choose one of the following benefits. After you use the stone in this way, it crumbles to dust. You can prevent the stone from crumbling by
 - [ ] **Transmutation Savant 3 (subclase:wizard-transmuter-2024-au)** [2024] — Choose two Wizard spells from the Transmutation school, each of which must be no higher than level 2, and add them to your spellbook for fre
 

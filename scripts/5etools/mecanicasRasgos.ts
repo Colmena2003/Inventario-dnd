@@ -90,6 +90,10 @@ export const MODIFICADORES_RASGOS: Record<string, Modificador[]> = {
 const TODOS = ['ácido', 'contundente', 'cortante', 'perforante', 'frío', 'fuego', 'fuerza', 'necrótico', 'psíquico', 'radiante', 'relámpago', 'trueno', 'veneno'];
 const ELEMENTOS = ['ácido', 'frío', 'fuego', 'relámpago', 'trueno'];
 
+const PIEDRA = 'Va a quien lleve la piedra: si se la das a otro, elige «Ninguna» aquí y apúntaselo en su ficha';
+// 2014: visión de 60 pies (fijar: como mínimo 60); 2024: la da o la alarga 60 pies (se suma)
+const OSCURIDAD_60 = (fijar: boolean) => ({ nombre: 'visión en la oscuridad 60 pies', mods: [{ objetivo: 'sentido:oscuridad' as const, valor: 60, ...(fijar ? { fijar: true } : {}) }] });
+
 export const RESISTENCIAS_RASGOS: Record<string, ResistenciaVariable> = {
   // 2014: cualquier tipo; el daño de armas mágicas o de plata la ignora
   'subclase:warlock-fiend|Fiendish Resilience': { de: TODOS, cambia: 'descanso', nota: 'El daño de armas mágicas o de plata la ignora' },
@@ -98,5 +102,16 @@ export const RESISTENCIAS_RASGOS: Record<string, ResistenciaVariable> = {
   'subclase:monk-elements-2024|Elemental Epitome': { de: ELEMENTOS, cambia: 'turno', nota: 'Solo mientras dure tu Sintonía elemental: quítala al acabar' },
   'subclase:paladin-noble-genies-2024-frhof|Aura of Elemental Shielding': { de: ELEMENTOS, cambia: 'turno', nota: 'También la tienen tus aliados dentro de tu Aura de protección' },
   // El dios elegido da también su truco: Minor Illusion (psíquico), Blade Ward (veneno) o Chill Touch (necrótico)
+  // La piedra da su beneficio a quien la lleve: en la ficha del mago, solo mientras la lleve él
+  'subclase:wizard-transmutation|Transmuter\'s Stone': {
+    de: ELEMENTOS, cambia: 'conjuro-transmutacion', nota: PIEDRA,
+    beneficios: [OSCURIDAD_60(true), { nombre: 'velocidad +10 pies', mods: [{ objetivo: 'vel:caminar', valor: 10 }] }, { nombre: 'salvaciones de CON', mods: [{ objetivo: 'compSalv', texto: 'con' }] }],
+  },
+  // 2024: además del beneficio, siempre competencia en salvaciones de CON; la visión se suma a la que tenga
+  'subclase:wizard-transmuter-2024-au|Transmuter\'s Stone': {
+    de: [...ELEMENTOS, 'veneno'], cambia: 'conjuro-transmutacion', nota: `${PIEDRA}. Al acabar un descanso largo puedes crear otra`,
+    beneficios: [OSCURIDAD_60(false), { nombre: 'velocidad +10 pies', mods: [{ objetivo: 'vel:caminar', valor: 10 }] }],
+    comun: [{ objetivo: 'compSalv', texto: 'con' }],
+  },
   'subclase:rogue-scion-of-the-three-2024-frhof|Dread Allegiance': { de: ['psíquico', 'veneno', 'necrótico'], cambia: 'descanso-largo', nota: 'Con su truco: Minor Illusion (psíquico), Blade Ward (veneno) o Chill Touch (necrótico)' },
 };
