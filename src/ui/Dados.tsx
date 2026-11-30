@@ -12,7 +12,7 @@ import { propias, tiradaParada } from '../dados/espera';
 import type { Mesa, Reposo } from '../dados/mesa';
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
-import { ALTO, useLienzo } from './lienzo';
+import { useLienzo } from './lienzo';
 import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { AnimacionCritico, type Celebracion } from './Critico';
@@ -302,7 +302,7 @@ function celebracionDe(t: Tirada): Celebracion | null {
 
 /** Capa encima del lienzo de la app (no recibe clics) donde ruedan los dados de cada tirada, una tras otra. */
 export function MesaDados() {
-  const { escala, ancho: anchoLienzo } = useLienzo();
+  const { escala, ancho: anchoLienzo, alto: altoLienzo } = useLienzo();
   const { tiradas } = useCofre();
   const caja = useRef<HTMLDivElement>(null);
   const mesa = useRef<Mesa | null>(null);
@@ -377,9 +377,9 @@ export function MesaDados() {
   }, [tiradas, siguiente, celebrar]);
 
   // Ocupa lo mismo que el lienzo escalado: los dados salen del botón y no caen fuera de la app
-  useEffect(() => { mesa.current?.medir(); }, [escala, anchoLienzo]);
+  useEffect(() => { mesa.current?.medir(); }, [escala, anchoLienzo, altoLienzo]);
   useEffect(() => () => { mesa.current?.destruir(); mesa.current = null; }, []);
-  const ancho = anchoLienzo * escala, alto = ALTO * escala;
+  const ancho = anchoLienzo * escala, alto = altoLienzo * escala;
 
   const t = actual?.t, reposo = actual?.reposo;
   const fuera = t ? descartados(t) : new Set<number>();

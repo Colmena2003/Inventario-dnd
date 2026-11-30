@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alternarPanel, leerPaneles, margenesLienzo, MEDIDAS, PANELES, PANELES_INICIALES } from './mesaPaneles';
+import { alternarPanel, leerPaneles, margenesLienzo, MEDIDAS, MEDIDAS_COMPACTO, PANELES, PANELES_INICIALES } from './mesaPaneles';
 
 describe('paneles de la Mesa (A5.1)', () => {
   it('la primera vez, todo abierto menos el diario', () => {
@@ -34,5 +34,14 @@ describe('paneles de la Mesa (A5.1)', () => {
     const cerrado = margenesLienzo({ iniciativa: false, herramientas: false, grupo: false, diario: false, barra: false });
     expect(cerrado).toEqual({ arriba: 30, izquierda: 30, derecha: 30, abajo: 30 });
     expect(margenesLienzo({ ...PANELES_INICIALES, grupo: false, diario: true }).derecha).toBe(MEDIDAS.derecha.abierto);
+  });
+
+  it('en tableta la derecha no quita sitio al lienzo y la barra es más alta', () => {
+    const c = margenesLienzo(PANELES_INICIALES, true);
+    expect(c.derecha).toBe(MEDIDAS_COMPACTO.derecha.abierto);
+    expect(c.derecha).toBeLessThan(MEDIDAS.derecha.abierto);
+    expect(c.abajo).toBe(MEDIDAS_COMPACTO.barra.abierto);
+    expect(c.abajo).toBeGreaterThan(MEDIDAS.barra.abierto);
+    expect(margenesLienzo(PANELES_INICIALES, false)).toEqual(margenesLienzo(PANELES_INICIALES));
   });
 });

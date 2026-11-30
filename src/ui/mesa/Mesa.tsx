@@ -80,7 +80,8 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
         </div>
       </header>
 
-      <nav className="mesa-herr" aria-label="Herramientas de la mesa">
+      {/* Con una sola herramienta (un jugador: el tablero), en tableta la columna sobra y se esconde (mesa.css) */}
+      <nav className={`mesa-herr ${visibles.length <= 1 ? 'solo-uno' : ''}`} aria-label="Herramientas de la mesa">
         {visibles.map((h, i) => (
           <span key={h.id} className="mesa-herr-hueco">
             {/* Lo del Máster va aparte del tablero, con su título */}

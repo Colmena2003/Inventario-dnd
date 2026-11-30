@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { ALTO, ANCHO_MAX, ANCHO_MIN, COMPACTO, esPantallaCompacta, medirLienzo } from './lienzo';
+
+describe('medidas del lienzo', () => {
+  it('en escritorio, como siempre: 1080 de alto y al menos 1920 de ancho', () => {
+    expect(medirLienzo(1920, 1080, false)).toEqual({ escala: 1, ancho: 1920, alto: ALTO, compacto: false });
+    expect(medirLienzo(2560, 1080, false).ancho).toBe(ANCHO_MAX);
+    expect(medirLienzo(1024, 768, false).escala).toBeCloseTo(1024 / ANCHO_MIN);
+  });
+
+  it('una ventana a cero no da NaN', () => {
+    expect(Number.isFinite(medirLienzo(0, 0, true).escala)).toBe(true);
+  });
+
+  it('tableta apaisada (1024 × 768): la letra sale a su tamaño, no a la mitad', () => {
+    const m = medirLienzo(1024, 768, true);
+    expect(m.compacto).toBe(true);
+    expect(m.escala).toBeGreaterThan(1);
+    expect(m.alto).toBe(COMPACTO.alto);
+    expect(m.ancho * m.escala).toBeLessThanOrEqual(1024);
+  });
+
+  it('tableta en vertical y móvil: el lienzo toma la forma de la pantalla', () => {
+    const t = medirLienzo(768, 1024, true);
+    expect(t.ancho).toBeGreaterThanOrEqual(COMPACTO.ancho);
+    expect(t.alto * t.escala).toBeLessThanOrEqual(1024 + 1);
+    const m = medirLienzo(375, 812, true);
+    expect(m.ancho).toBe(COMPACTO.ancho);
+    expect(m.alto).toBeGreaterThan(COMPACTO.alto);
+    expect(m.escala).toBeCloseTo(375 / COMPACTO.ancho);
+  });
+
+  it('cuándo pasa a compacto', () => {
+    expect(esPantallaCompacta(1920, false)).toBe(false);
+    expect(esPantallaCompacta(1366, false)).toBe(false);
+    expect(esPantallaCompacta(1366, true)).toBe(true);
+    expect(esPantallaCompacta(1024, false)).toBe(true);
+    expect(esPantallaCompacta(390, true)).toBe(true);
+  });
+});

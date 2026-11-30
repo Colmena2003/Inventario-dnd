@@ -9,10 +9,12 @@ import { actorDe } from '../../domain/actor';
 import { puedeVerDocumento } from '../../domain/diario';
 import { herramientasDe } from '../../domain/herramientas';
 import { ordenVisible } from '../../domain/iniciativa';
-import { alternarPanel, leerPaneles, margenesLienzo, type PanelMesa, type Paneles } from '../../domain/mesaPaneles';
+import { alternarPanel, ANCHO_DERECHA_COMPACTO, leerPaneles, margenesLienzo, type PanelMesa, type Paneles } from '../../domain/mesaPaneles';
 import { primerNombre } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
+import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
+import { useLienzo } from '../lienzo';
 import { IconoAccion } from '../IconoAccion';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
@@ -35,11 +37,15 @@ export function EsqueletoMesa({ esDm }: { esDm: boolean }) {
   const [paneles, setPaneles] = useState<Paneles>(() => leerPaneles(leer()));
   useEffect(() => guardar(paneles), [paneles]);
   const alternar = (id: PanelMesa) => setPaneles((p) => alternarPanel(p, id));
-  const m = margenesLienzo(paneles);
+  // En tableta y móvil (A5.3) la columna de la derecha se abre por encima del lienzo y la barra lleva la ficha corta
+  const { compacto } = useLienzo();
+  const m = margenesLienzo(paneles, compacto);
   const centro = { top: m.arriba + HUECO, bottom: m.abajo + HUECO };
+  const derechaAbierta = paneles.grupo || paneles.diario;
+  const anchoDerecha = compacto && derechaAbierta ? ANCHO_DERECHA_COMPACTO : m.derecha;
 
   return (
-    <section className="mesa-escena" aria-label="Mesa de juego">
+    <section className={`mesa-escena ${compacto ? 'compacta' : ''}`} aria-label="Mesa de juego">
       <Panel id="iniciativa" titulo="Iniciativa" lado="arriba" abierto={paneles.iniciativa} onAlternar={alternar} style={{ left: 0, right: 0, top: 0, height: m.arriba }}>
         <Iniciativa esDm={esDm} />
       </Panel>
@@ -48,8 +54,8 @@ export function EsqueletoMesa({ esDm }: { esDm: boolean }) {
         <Herramientas esDm={esDm} />
       </Panel>
 
-      <div className="mesa-derecha" style={{ right: 0, width: m.derecha, ...centro }}>
-        {paneles.grupo || paneles.diario ? (
+      <div className={`mesa-derecha ${compacto && derechaAbierta ? 'encima' : ''}`} style={{ right: 0, width: anchoDerecha, ...centro }}>
+        {derechaAbierta ? (
           <>
             <Panel id="grupo" titulo="Grupo" lado="derecha" abierto={paneles.grupo} onAlternar={alternar} apilado>
               <Grupo />
@@ -79,8 +85,8 @@ export function EsqueletoMesa({ esDm }: { esDm: boolean }) {
       </div>
 
       {/* A la derecha deja sitio al botón de los dados, que flota en la esquina */}
-      <Panel id="barra" titulo="Barra de mano" lado="abajo" abierto={paneles.barra} onAlternar={alternar} style={{ left: 0, right: 84, bottom: 0, height: m.abajo }}>
-        <BarraDeMano esDm={esDm} />
+      <Panel id="barra" titulo="Barra de mano" lado="abajo" abierto={paneles.barra} onAlternar={alternar} style={{ left: 0, right: compacto ? 76 : 84, bottom: 0, height: m.abajo }}>
+        <BarraDeMano esDm={esDm} compacto={compacto} />
       </Panel>
     </section>
   );
@@ -131,8 +137,10 @@ function Retrato({ nombre, imagen, color, clase = '' }: { nombre: string; imagen
 }
 
 function Iniciativa({ esDm }: { esDm: boolean }) {
-  const { estado } = useCofre();
+  const { estado, pasarTurno } = useCofre();
+  const avisar = useAvisar();
   const enc = estado.encuentro;
+  const pasar = (dir: 1 | -1) => { const error = pasarTurno(dir); if (error) avisar(error, true); };
   const orden = ordenVisible(estado, esDm);
   if (!enc || orden.length === 0) {
     return <p className="mesa-vacio">Sin combate. Cuando el Máster tire la iniciativa, el orden de los turnos saldrá aquí.</p>;
@@ -161,6 +169,12 @@ function Iniciativa({ esDm }: { esDm: boolean }) {
           );
         })}
       </ol>
+      {esDm && enc.activo && (
+        <div className="mesa-ini-mando">
+          <button type="button" className="mesa-boton-txt" onClick={() => pasar(-1)} title="Volver al turno anterior">Anterior</button>
+          <button type="button" className="mesa-boton-txt pri" onClick={() => pasar(1)} title="Pasar al siguiente turno">Siguiente</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -235,23 +249,34 @@ function DiarioCorto({ esDm }: { esDm: boolean }) {
   );
 }
 
-/** El sitio de la barra de mano (A5.9): de momento, quién eres, tu vida y lo que te queda en el turno. */
-function BarraDeMano({ esDm }: { esDm: boolean }) {
-  const { estado, rol } = useCofre();
+/**
+ * El sitio de la barra de mano (A5.9): de momento, quién eres, tu vida, lo que te queda en el turno y, cuando te toca,
+ * el aviso y el botón de terminarlo. En tableta (compacto) lleva además la CA y la velocidad: la ficha corta.
+ */
+function BarraDeMano({ esDm, compacto }: { esDm: boolean; compacto: boolean }) {
+  const { estado, rol, terminarTurno } = useCofre();
+  const avisar = useAvisar();
   const pj = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
   const a = pj ? actorDe(estado, pj.id) : undefined;
+  const enc = estado.encuentro;
+  const teToca = !!pj && !!enc?.activo && enc.turno === pj.id;
+  const terminar = () => { if (!pj) return; const error = terminarTurno(pj.id); if (error) avisar(error, true); };
+  const andar = a?.velocidad.caminar;
   return (
-    <div className="mesa-barra">
+    <div className={`mesa-barra ${teToca ? 'te-toca' : ''}`}>
       {pj && a && (
         <div className="mesa-barra-pj">
           <Retrato nombre={pj.nombre} imagen={pj.imagenUrl} color={pj.color} clase="grande" />
           <div className="mesa-grupo-datos">
-            <b>{pj.nombre}</b>
+            <b>{pj.nombre}{teToca && <em className="mesa-te-toca"> · ¡Te toca!</em>}</b>
             <Cinta pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales} cifras />
           </div>
+          {compacto && a.ca !== undefined && <span className="mesa-ca" title="Clase de armadura"><small>CA</small><b>{a.ca}</b></span>}
+          {compacto && andar !== undefined && <span className="mesa-vel" title="Velocidad"><b>{andar}</b> pies</span>}
           <span className="mesa-barra-eco" aria-label="Acción, acción adicional y reacción">
             <IconoAccion tipo="accion" tam={28} /><IconoAccion tipo="adicional" tam={28} /><IconoAccion tipo="reaccion" tam={28} />
           </span>
+          {teToca && <button type="button" className="mesa-boton-txt pri grande" onClick={terminar}>Terminar mi turno</button>}
         </div>
       )}
       <p className="mesa-vacio">

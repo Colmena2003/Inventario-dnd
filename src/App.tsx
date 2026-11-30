@@ -21,7 +21,7 @@ import { AvisoActual, Grupal, PieGrupal, type Aviso } from './ui/Grupal';
 import { Individual } from './ui/Individual';
 import { MenuProvider } from './ui/Menu';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
-import { ALTO, ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
+import { ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
 import { useWeb } from './ui/web';
 import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
@@ -67,8 +67,6 @@ function leerActivo(campana: string | undefined) {
 
 export default function App() {
   const { estado, rol, mover, comer, pedir, sync } = useCofre();
-  const medidas = useMedidasLienzo();
-  const { escala, ancho } = medidas;
   const lienzo = useRef<HTMLDivElement>(null);
   const [pestana, setPestana] = useState<Pestana>('grupal');
   // El cofre o la Mesa (el tablero virtual): dos webs aparte sobre la misma campaña (ui/web.ts)
@@ -189,11 +187,14 @@ export default function App() {
   useEffect(() => { if (!disponible) setPestana('grupal'); }, [disponible]);
   // Si la campaña no usa el tablero, la Mesa no se abre: se queda en el cofre
   const enMesa = web === 'mesa' && herramientas.tablero;
+  // La Mesa sabe ponerse en modo compacto en una pantalla pequeña (A5.3, tableta); el cofre, no
+  const medidas = useMedidasLienzo(enMesa);
+  const { escala, ancho, alto, compacto } = medidas;
   useEffect(() => { if (campana && web === 'mesa' && !herramientas.tablero) irAWeb('cofre'); }, [campana, web, herramientas.tablero, irAWeb]);
 
   const titulo = PESTANAS.find((t) => t.id === pestana)?.label ?? '';
   const flotante = (clase = 'abajo') => <div className={`avisos-flot ${clase}`}><AvisoActual aviso={aviso} /></div>;
-  const estiloLienzo = { transform: `scale(${escala})`, left: (window.innerWidth - ancho * escala) / 2, top: Math.max(0, (window.innerHeight - ALTO * escala) / 2), width: ancho, '--extra': `${ancho - ANCHO_MIN}px` } as CSSProperties;
+  const estiloLienzo = { transform: `scale(${escala})`, left: Math.max(0, (window.innerWidth - ancho * escala) / 2), top: Math.max(0, (window.innerHeight - alto * escala) / 2), width: ancho, height: alto, '--extra': `${compacto ? 0 : ancho - ANCHO_MIN}px` } as CSSProperties;
 
   // Sin campaña abierta: la presentación y la lista de campañas
   if (!sync.activa) {
@@ -215,7 +216,7 @@ export default function App() {
       <FiltrosProvider>
       <ArrastreProvider escala={escala} onSoltar={soltar} soloClic={!rol || rol.tipo === 'espectador'}>
         <div
-          ref={lienzo} className="lienzo" style={estiloLienzo}
+          ref={lienzo} className={`lienzo ${compacto ? 'compacto' : ''}`} style={estiloLienzo}
         >
           <div className="grano" aria-hidden="true" />
           <div className="vineta" aria-hidden="true" />

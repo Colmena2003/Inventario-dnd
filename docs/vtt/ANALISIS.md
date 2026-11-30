@@ -621,8 +621,20 @@ herramientas a la izquierda (seleccionar, medir, dibujar, señalar y niebla del 
 registro sí abre), grupo (retrato, cinta de PV con temporales y CA) y diario (lo que cada uno puede ver) a la derecha, y
 abajo el sitio de la barra de mano (A5.9), que deja libre el botón de los dados. `domain/mesaPaneles.ts` (puro, con
 pruebas): qué hay, `leerPaneles` (lo guardado en `cofre:mesa-paneles`, campo a campo) y `margenesLienzo`. Solo la Mesa:
-el Cofre no cambia. Probado sin nube como Máster y como jugador, abierto y plegado. Falta: A5.3 (tableta) y que el
-panel de iniciativa deje al Máster tirarla y pasar turno (el motor está; la pantalla, con B4).
+el Cofre no cambia. Probado sin nube como Máster y como jugador, abierto y plegado. Falta: que el panel de iniciativa
+deje al Máster tirarla (el motor está; la pantalla, con B4).
+A5.3 hecho (2026-11-30): la Mesa en tableta y móvil. `ui/lienzo.ts`: modo compacto (`medirLienzo`, `esPantallaCompacta`,
+con pruebas): por debajo de 1280 px de ventana (1400 con pantalla táctil) y **solo en la Mesa**, el diseño pasa a ser de
+al menos 480 × 720 y el lienzo toma la forma de la pantalla, así que en una tableta de 1024 × 768 se ve a 1,07 en vez
+de a 0,53 (la letra, a su tamaño); el Cofre sigue en escritorio (`DECISIONES.md` §6). El lienzo lleva su `alto` y lo usan
+los dados 3D, los menús y las fichas emergentes. En compacto (`mesa.css`, `MEDIDAS_COMPACTO`): asas de 40 px y botones de
+44-48, el grupo y el diario se abren por encima del mapa, la columna de herramientas del Máster solo con iconos (la de un
+jugador, que solo tiene el tablero, se esconde) y la barra de mano es la ficha corta: retrato, PV, CA, velocidad y lo que
+le queda en el turno. Nuevo en los dos tamaños: «¡Te toca!» y «Terminar mi turno» para el jugador (`terminarTurno`) y
+«Anterior / Siguiente» para el Máster en la iniciativa (`pasarTurno`). Probado sin nube a 1024 × 768, 768 × 1024 y
+375 × 812, como jugador y como Máster, y en escritorio sigue igual. Falta: gestos táctiles (pinza y arrastre con un dedo)
+cuando haya lienzo (B1: hoy la Mesa no tiene arrastres); las pantallas del Máster (mapas, recursos, bestiario) no se han
+repasado en compacto; y medir PixiJS en una tableta de verdad (A.6).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
@@ -695,7 +707,7 @@ lo reutiliza el tablero.
 |---|---|---|---|
 | A5.1 | ✅ **Esqueleto de «mesa»**: decidir ya la distribución con el tablero a pantalla completa y paneles plegables a los lados (registro/chat, fichas, combate, diario) y una barra de herramientas. Hoy cada herramienta es una pantalla. | [R20 barra derecha] [OBR] | M |
 | A5.2 | **Peso de la web**: compendio fuera del paquete principal (servidor o IndexedDB con versión), conjuros y clases por apartados, objetivo < 500 kB al abrir. | [N20] se fue del 3D por esto. | M |
-| A5.3 | **Tableta como mínimo para jugadores**: ver la ficha, tirar, mover su ficha. Eventos táctiles (pinza para zoom, arrastre con un dedo). Revisar `DECISIONES.md` §6. | [N20 Android] [OBR] | L |
+| A5.3 | ✅ **Tableta como mínimo para jugadores**: ver la ficha, tirar, mover su ficha. Eventos táctiles (pinza para zoom, arrastre con un dedo). Revisar `DECISIONES.md` §6. | [N20 Android] [OBR] | L |
 | A5.4 | **Atajos de teclado** comunes y una ventana que los enseñe (sin pisar los ya usados: +/−, Mayús, Ctrl+clic). | [R20 Hotkeys] | S |
 | A5.5 | ✅ **Deshacer/rehacer** de las acciones propias (base para el tablero). | [OBR `history`] | M |
 | A5.6 | ✅ **Pruebas con dos clientes** en local sin nube (memoria «pruebas sin nube»): un E2E que abra DM y jugador y compruebe sincronía, permisos y que lo secreto no llega. | Auditoría | M |

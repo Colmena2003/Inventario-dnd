@@ -42,15 +42,30 @@ export const MEDIDAS = {
 } as const;
 
 /**
+ * En tableta y móvil (A5.3, lienzo compacto): la iniciativa más baja, la barra más alta (botones de 48 px y la ficha
+ * corta) y la columna de la derecha se abre por encima del lienzo en vez de quitarle sitio: solo reserva su asa.
+ */
+export const MEDIDAS_COMPACTO = {
+  // Las asas, de 40: que se puedan tocar con el dedo
+  iniciativa: { abierto: 128, plegado: 40 },
+  herramientas: { abierto: 64, plegado: 40 },
+  derecha: { abierto: 40, plegado: 40 },
+  barra: { abierto: 184, plegado: 40 },
+} as const;
+/** Lo que ocupa la columna de la derecha, abierta por encima del lienzo, en compacto. */
+export const ANCHO_DERECHA_COMPACTO = 300;
+
+/**
  * Lo que ocupa cada lado alrededor del lienzo. La columna de la derecha (grupo y diario) solo se pliega del todo si
  * los dos están cerrados.
  */
-export function margenesLienzo(p: Paneles): { arriba: number; izquierda: number; derecha: number; abajo: number } {
+export function margenesLienzo(p: Paneles, compacto = false): { arriba: number; izquierda: number; derecha: number; abajo: number } {
+  const md = compacto ? MEDIDAS_COMPACTO : MEDIDAS;
   const m = (abierto: boolean, x: { abierto: number; plegado: number }) => (abierto ? x.abierto : x.plegado);
   return {
-    arriba: m(p.iniciativa, MEDIDAS.iniciativa),
-    izquierda: m(p.herramientas, MEDIDAS.herramientas),
-    derecha: m(p.grupo || p.diario, MEDIDAS.derecha),
-    abajo: m(p.barra, MEDIDAS.barra),
+    arriba: m(p.iniciativa, md.iniciativa),
+    izquierda: m(p.herramientas, md.herramientas),
+    derecha: m(p.grupo || p.diario, md.derecha),
+    abajo: m(p.barra, md.barra),
   };
 }

@@ -152,3 +152,43 @@
 .mesa-barra-pj .mesa-grupo-datos { width: 200px; }
 .mesa-barra-eco { display: flex; gap: 10px; padding: 6px 12px; background: #0e0a06; border: 1px solid #4a3c26; }
 .mesa-barra .mesa-vacio { max-width: 620px; }
+.mesa-te-toca { font-style: normal; color: var(--oro-claro); }
+.mesa-vel { flex: none; font: 13px var(--f-datos); color: var(--t-a99d86); }
+.mesa-vel b { font: 700 16px var(--f-texto); color: #f6e7c0; }
+.mesa-ini-mando { margin-left: auto; display: flex; gap: 8px; padding-right: 4px; }
+.mesa-boton-txt {
+  height: 36px; padding: 0 16px; cursor: pointer; border-radius: 18px; white-space: nowrap;
+  font: 600 13px var(--f-titulo); letter-spacing: .05em; color: var(--t-d8ccb3); background: var(--t-0f0c0a); border: 1px solid var(--t-5e4c2c);
+}
+.mesa-boton-txt:hover { border-color: var(--t-c8a85e); color: var(--oro-claro); }
+.mesa-boton-txt.pri { color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border-color: #f6e2a8; }
+.mesa-boton-txt.grande { height: 48px; border-radius: 24px; padding: 0 22px; font-size: 14px; }
+
+/* Tableta y móvil (A5.3): la Mesa sobre el lienzo compacto (ui/lienzo.ts), a la medida de la pantalla. Asas y botones
+   de 40-48 px para el dedo; la columna de la derecha se abre por encima del mapa; el Cofre no tiene modo compacto. */
+.lienzo.compacto .mesa-top { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 8px; column-gap: 8px; }
+.lienzo.compacto .mesa-top .marca-t, .lienzo.compacto .mesa-top .top-seccion { display: none; }
+.lienzo.compacto .mesa-al-cofre { padding: 0 10px; font-size: 0; gap: 0; }
+.lienzo.compacto .mesa-al-cofre svg { width: 22px; height: 22px; }
+.lienzo.compacto .mesa-herr { width: 64px; height: auto; bottom: 0; padding: 10px 6px; gap: 8px; }
+.lienzo.compacto .mesa-herr.solo-uno { display: none; }
+.lienzo.compacto .mesa-herr-btn { width: 52px; height: 52px; }
+.lienzo.compacto .mesa-herr-btn span, .lienzo.compacto .mesa-herr-titulo { display: none; }
+/* A la derecha, sitio para la pestaña del registro, que va pegada al borde */
+.lienzo.compacto .mesa-escena { left: 72px; right: 42px; top: 80px; bottom: 8px; height: auto; }
+.lienzo.compacto .mesa-herr.solo-uno ~ .mesa-escena { left: 8px; }
+.mesa-escena.compacta .mesa-asa { height: 40px; font-size: 13px; }
+.mesa-escena.compacta .mesa-panel.plegado .mesa-asa { height: 100%; }
+.mesa-escena.compacta .mesa-boton { width: 48px; height: 48px; }
+.mesa-escena.compacta .mesa-boton-txt { height: 44px; border-radius: 22px; }
+.mesa-escena.compacta .mesa-derecha.encima { z-index: 4; box-shadow: -12px 0 30px rgba(0, 0, 0, .7); }
+.mesa-escena.compacta .mesa-lienzo .mesa-tablero-aviso { padding: 22px 24px; }
+.mesa-escena.compacta .mesa-tablero-aviso h2 { font-size: 24px; }
+.mesa-escena.compacta .mesa-barra { flex-wrap: wrap; gap: 8px 16px; align-content: center; }
+.mesa-escena.compacta .mesa-barra-pj { flex-wrap: wrap; gap: 10px 14px; }
+.mesa-escena.compacta .mesa-barra-pj .mesa-grupo-datos { width: auto; flex: 1 0 150px; }
+.mesa-escena.compacta .mesa-barra-pj .mesa-grupo-datos b { white-space: normal; }
+.mesa-escena.compacta .mesa-barra .mesa-vacio { font-size: 13px; }
+.mesa-escena.compacta .mesa-ini-mando { flex-direction: column; gap: 6px; }
+.lienzo.compacto .chat { width: min(398px, calc(100% - 24px)); }
+.lienzo.compacto .chat-pestana.on { right: min(404px, calc(100% - 18px)); }

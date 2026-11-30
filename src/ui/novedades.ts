@@ -8,6 +8,14 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-30c',
+    titulo: 'La Mesa en tableta y en el móvil',
+    cambios: [
+      { tipo: 'nuevo', texto: 'La Mesa se adapta a la tableta y al móvil: la letra y los botones salen a su tamaño, el grupo y el diario se abren por encima del mapa y abajo tienes tu ficha corta, con tu vida, tu CA, tu velocidad y lo que te queda en el turno. El inventario y las fichas siguen pensados para el ordenador.' },
+      { tipo: 'nuevo', texto: 'Cuando te toca en combate, tu barra lo dice («¡Te toca!») y tiene el botón «Terminar mi turno». El Máster pasa los turnos desde la iniciativa con «Anterior» y «Siguiente».' },
+    ],
+  },
+  {
     id: '2026-11-30b',
     titulo: 'La Mesa se prepara para el tablero',
     cambios: [
