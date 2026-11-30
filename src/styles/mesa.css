@@ -1,6 +1,7 @@
 /* La Mesa (ui/mesa/Mesa.tsx): la otra web. El tablero ocupa toda la pantalla (EsqueletoMesa.tsx); las demás
    herramientas del Máster (mapas, recursos, fichas, bestiario, PNJ) conservan la barra de arriba y la columna, con
-   las medidas del cofre (barra de 72, columna de 104, pantallas desde 124 px) para que sus pantallas quepan tal cual. */
+   las medidas del cofre (barra de 72, columna de 104, pantallas desde 124 px) para que sus pantallas quepan tal cual.
+   Los retratos son siempre el token (ui/Token.tsx, styles/token.css). */
 
 .mesa-top { border-bottom-color: var(--t-574628); }
 .mesa-top .marca { padding-left: 8px; }
@@ -84,59 +85,37 @@
 .mesa-tv-check { flex: none; width: 16px; height: 16px; border: 1px solid #8f774e; background: #0b0907; }
 .mesa-tv-check.on { background: radial-gradient(circle, #f0d38a 0 35%, #8f774e 36% 45%, #0b0907 46%); }
 
-/* La cinta de iniciativa: solo con combate, arriba y en medio, sin caja */
+/* La cinta de iniciativa: solo con combate, arriba y en medio, sin caja; cada uno es su token */
 .mesa-tv-ini {
-  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: calc(100% - 720px);
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: calc(100% - 420px);
   display: flex; align-items: center; gap: 14px; padding: 6px 34px 10px;
-  background: radial-gradient(ellipse at 50% 30%, rgba(7, 6, 5, .82) 0%, rgba(7, 6, 5, .55) 55%, rgba(7, 6, 5, 0) 75%);
+  background: radial-gradient(ellipse at 50% 30%, rgba(7, 6, 5, .8) 0%, rgba(7, 6, 5, .5) 55%, rgba(7, 6, 5, 0) 75%);
   animation: mesa-aparece .25s ease-out;
 }
-.mesa-tv-ini-lista { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 6px 4px 2px; list-style: none; overflow-x: auto; scrollbar-width: thin; }
-.mesa-tv-ini-lista li { flex: none; display: flex; align-items: flex-start; gap: 10px; transition: opacity .2s; }
-.mesa-tv-ini-ficha { position: relative; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.mesa-tv-ini-ficha .mesa-ret { width: 50px; height: 50px; }
-.mesa-tv-ini-lista li.enemigo .mesa-ret { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #7a2a20, 0 0 0 5px #b8463a; }
-.mesa-tv-ini-lista li.turno .mesa-tv-ini-ficha { width: 80px; }
-.mesa-tv-ini-lista li.turno .mesa-ret { width: 64px; height: 64px; box-shadow: 0 0 0 2px #0b0907, 0 0 0 5px #e2c27a, 0 0 0 6px #f6e7c0, 0 0 18px rgba(226, 194, 122, .45); }
-.mesa-tv-ini-lista li.caido { filter: grayscale(1); opacity: .6; }
+.mesa-tv-ini-lista { display: flex; align-items: center; gap: 18px; margin: 0; padding: 8px 14px 6px 10px; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.mesa-tv-ini-lista li { flex: none; display: flex; align-items: center; gap: 18px; transition: opacity .2s; }
 .mesa-tv-ini-lista li.oculta { opacity: .5; }
-.mesa-tv-ini-ficha .mesa-cinta { width: 58px; height: 9px; padding: 1px 3px; }
-.mesa-tv-ini-ficha small { max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px var(--f-datos); color: var(--t-c9b88f); text-shadow: 0 1px 3px #000; }
-.mesa-tv-ini-ficha .ord { position: absolute; left: 0; top: 34px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 12px var(--f-texto); color: #1a1206; background: radial-gradient(circle at 40% 35%, #f3e3ba, #cbb279 60%, #8f774e); }
-.mesa-tv-ini-lista li.turno .ord { top: 46px; }
 /* La marca de la ronda siguiente: un rombo de latón con el número */
 .mesa-tv-ini-ronda {
-  flex: none; align-self: center; margin: -14px 4px 0; width: 26px; height: 26px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center;
-  border: 1px solid #8f774e; background: #120e09;
+  flex: none; width: 24px; height: 24px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center;
+  border: 1px solid #8f774e; background: #120e09; font-size: 0;
 }
-.mesa-tv-ini-ronda { font-size: 0; }
-.mesa-tv-ini-ronda::after { content: attr(data-n); transform: rotate(-45deg); font: 700 13px var(--f-texto); white-space: nowrap; color: var(--t-c9b88f); }
+.mesa-tv-ini-ronda::after { content: attr(data-n); transform: rotate(-45deg); font: 700 13px var(--f-texto); color: var(--t-c9b88f); }
 .mesa-ronda { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, #2a1d10, #0e0a06); box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #a88a4c, 0 0 0 5px #e2c27a; }
 .mesa-ronda span { font: 600 9px var(--f-datos); letter-spacing: .14em; text-transform: uppercase; color: var(--t-a99d86); }
 .mesa-ronda b { font: 700 22px/1 var(--f-texto); color: #f6e7c0; }
 
-/* El grupo: columna a la izquierda, encima del mapa y sin marco; se funde con él hacia la derecha */
+/* El grupo: una columna de tokens a la izquierda, encima del mapa, con sus condiciones al lado */
 .mesa-tv-grupo {
-  position: absolute; left: 50px; top: 18px; bottom: calc(var(--barra) + 18px); z-index: 3; width: 300px;
-  display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: none;
+  position: absolute; left: 54px; top: 22px; bottom: calc(var(--barra) + 18px); z-index: 3;
+  display: flex; flex-direction: column; gap: 18px; margin: 0; padding: 6px 4px; list-style: none; overflow-y: auto; scrollbar-width: none;
 }
-.mesa-tv-grupo button {
-  width: 100%; display: flex; align-items: center; gap: 14px; padding: 7px 12px 7px 8px; cursor: pointer; text-align: left; color: inherit;
-  border: 0; border-left: 2px solid transparent;
-  background: linear-gradient(90deg, rgba(9, 7, 5, .82) 0%, rgba(9, 7, 5, .55) 65%, rgba(9, 7, 5, 0) 100%);
-  transition: border-color .15s, background .15s;
-}
-.mesa-tv-grupo button:hover, .mesa-tv-grupo button:focus-visible { border-left-color: var(--t-c8a85e); background: linear-gradient(90deg, rgba(30, 23, 14, .9) 0%, rgba(20, 15, 10, .6) 65%, rgba(9, 7, 5, 0) 100%); }
-.mesa-tv-grupo li.turno button { border-left-color: var(--t-e2c27a); }
-.mesa-tv-grupo li.turno .mesa-ret { box-shadow: 0 0 0 2px #0b0907, 0 0 0 5px #e2c27a, 0 0 0 6px #f6e7c0, 0 0 16px rgba(226, 194, 122, .4); }
-.mesa-tv-grupo li.caido { filter: grayscale(1); opacity: .7; }
-.mesa-tv-grupo-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.mesa-tv-grupo-datos .fila, .mesa-tv-quien-datos .fila { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.mesa-tv-grupo-datos .fila > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px var(--f-titulo); color: var(--t-eedcb0); text-shadow: 0 1px 3px #000; }
-.mesa-tv-grupo .mesa-ca { width: 30px; height: 34px; }
-.mesa-conds { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 0; }
-.mesa-conds img { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px #000); }
-.mesa-cond-txt { padding: 1px 6px; font: 11px var(--f-datos); color: var(--t-d8ccb3); background: #1a120a; border: 1px solid #5c4a2d; white-space: nowrap; }
+.mesa-tv-grupo li { display: flex; align-items: center; gap: 16px; }
+.mesa-tv-grupo button { flex: none; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; transition: transform .15s; }
+.mesa-tv-grupo button:hover, .mesa-tv-grupo button:focus-visible { transform: scale(1.06); }
+.mesa-conds { --ic: 20px; display: flex; flex-direction: column; flex-wrap: wrap; max-height: calc(var(--ic) * 2 + 4px); gap: 3px; }
+.mesa-conds img { width: var(--ic); height: var(--ic); filter: drop-shadow(0 1px 2px #000); }
+.mesa-cond-txt { min-width: var(--ic); height: var(--ic); padding: 0 3px; display: flex; align-items: center; justify-content: center; font: 700 10px var(--f-datos); color: var(--t-d8ccb3); background: #1a120a; border: 1px solid #5c4a2d; white-space: nowrap; }
 
 /* Las dos pestañas retráctiles del borde izquierdo y lo que abren */
 .mesa-tv-pestanas { position: absolute; left: 0; top: 18px; z-index: 8; display: flex; flex-direction: column; gap: 8px; }
@@ -148,42 +127,74 @@
 .mesa-tv-pestana:hover, .mesa-tv-pestana:focus-visible { color: var(--oro-claro); border-color: var(--t-8a6f3c); }
 .mesa-tv-pestana.on { color: var(--oro-claro); border-color: var(--t-c8a85e); background: linear-gradient(90deg, #1a140e, #2a1f14); }
 .mesa-tv-cajon {
-  position: absolute; left: 36px; z-index: 7; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+  position: absolute; left: 36px; z-index: 7; padding: 8px;
   background: linear-gradient(180deg, var(--t-16120e) 0%, var(--t-0f0c0a) 55%, var(--t-0c0a08) 100%);
   border: 1px solid var(--t-5e4c2c); box-shadow: inset 0 0 0 2px var(--t-0b0907), inset 0 0 0 3px var(--t-33291a), 10px 0 30px rgba(0, 0, 0, .7);
   animation: mesa-cajon .18s ease-out;
 }
 @keyframes mesa-cajon { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
-.mesa-tv-cajon.nav { top: 12px; width: 330px; max-height: calc(100% - var(--barra) - 30px); padding: 18px 18px 16px; }
-.mesa-tv-cajon.herr { top: 76px; padding: 10px; }
-.mesa-herr-lienzo { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.mesa-boton { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid var(--t-3c311f); border-radius: 3px; background: linear-gradient(180deg, #18140f, #0b0907); color: var(--t-d8c38f); }
+.mesa-tv-cajon.nav { top: 12px; }
+.mesa-tv-cajon.herr { top: 76px; }
+.mesa-herr-lienzo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mesa-boton { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid var(--t-3c311f); border-radius: 3px; background: linear-gradient(180deg, #18140f, #0b0907); color: var(--t-d8c38f); }
 .mesa-boton:hover:not(:disabled), .mesa-boton.on { border-color: var(--t-c8a85e); color: var(--oro-claro); }
 .mesa-boton:disabled { cursor: not-allowed; opacity: .4; }
 
-.mesa-nav-cab { display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--t-33291a); font-family: var(--f-datos); }
-.mesa-nav-cab b { font: 600 18px var(--f-titulo); letter-spacing: .06em; color: var(--oro-claro); }
-.mesa-nav-cab > span { font: 13px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a99d86); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mesa-nav-herr { display: flex; flex-direction: column; gap: 6px; }
-.mesa-nav-hueco { display: flex; flex-direction: column; gap: 6px; }
-.mesa-nav-hueco > .mesa-eyebrow { margin-top: 8px; font-size: 11px; color: var(--texto-3); }
-.mesa-nav-btn {
-  display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; cursor: pointer; text-align: left;
-  border: 1px solid var(--t-3c311f); border-radius: 3px; background: var(--t-0d0b09); color: var(--t-a8956a); font: 600 14px var(--f-titulo); letter-spacing: .03em;
+/* La navegación: una tira de iconos, sin textos; el nombre sale en un letrero al pasar el ratón */
+.mesa-nav { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mesa-ic-item { position: relative; display: flex; justify-content: center; }
+.mesa-ic-item.tras-raya { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--t-3a2f1d); }
+.mesa-ic-item[data-tip]:hover::after, .mesa-ic-item[data-tip]:focus-within:not(.con-flotante)::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%); z-index: 30; pointer-events: none;
+  padding: 5px 10px; white-space: nowrap; font: 600 13px var(--f-titulo); letter-spacing: .03em; color: var(--t-eedcb0);
+  background: #0c0a08; border: 1px solid #8f774e; box-shadow: 0 4px 12px rgba(0, 0, 0, .7);
 }
-.mesa-nav-btn:hover, .mesa-nav-btn:focus-visible { border-color: var(--t-8a6f3c); color: var(--t-d8ccb3); }
-.mesa-nav-btn[aria-current='page'] { color: var(--t-f6ead0); border-color: var(--t-c8a85e); background: linear-gradient(180deg, var(--pestana) 0%, var(--pestana-2) 100%); }
-.mesa-nav-partida { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--t-33291a); }
-.mesa-nav-partida .mesa-al-cofre { justify-content: center; }
-.mesa-nav-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.mesa-tv-seccion { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--t-33291a); }
+.mesa-ic-item.tras-raya[data-tip]:hover::after { top: calc(50% + 6px); }
+.mesa-ic-item.con-flotante::after, .mesa-ic-item:has(.filtros-panel)::after { display: none; }
+.mesa-nav-ic {
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  border: 1px solid var(--t-3c311f); border-radius: 3px; background: linear-gradient(180deg, #18140f, #0b0907); color: var(--t-a8956a);
+}
+.mesa-nav-ic:hover, .mesa-nav-ic:focus-visible { border-color: var(--t-8a6f3c); color: var(--t-eedcb0); }
+.mesa-nav-ic.on { color: var(--t-f6ead0); border-color: var(--t-c8a85e); background: linear-gradient(180deg, var(--pestana) 0%, var(--pestana-2) 100%); }
+.mesa-nav-ic.cofre { color: var(--oro-claro); border-color: #8f774e; background: radial-gradient(circle at 50% 35%, #2e2215, #0c0907 80%); }
+/* Los controles de siempre, en icono: deshacer en columna, el reloj, quién eres, la campaña y los ajustes */
+.mesa-nav .deshacer { flex-direction: column; }
+.mesa-nav .deshacer-btn { width: 44px; height: 30px; }
+.mesa-nav .deshacer-btn:first-child { border-radius: 3px 3px 0 0; }
+.mesa-nav .deshacer-btn:last-child { border-radius: 0 0 3px 3px; border-left: 1px solid; border-top: none; }
+.mesa-nav .marca-reloj, .mesa-nav .sync {
+  position: relative; width: 44px; height: 44px; padding: 0; justify-content: center; align-self: auto; display: flex; align-items: center; font-size: 0; gap: 0;
+  border: 1px solid var(--t-3c311f); border-radius: 3px; background: linear-gradient(180deg, #18140f, #0b0907); color: var(--t-a8956a);
+}
+.mesa-nav .marca-reloj::before, .mesa-nav .sync::before {
+  content: ""; width: 22px; height: 22px; background: currentColor;
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
+}
+.mesa-nav .marca-reloj { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); }
+.mesa-nav .marca-reloj.noche, .mesa-nav .marca-reloj.madrugada { color: #8fb7e0; }
+.mesa-nav .sync { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='3'/%3E%3Ccircle cx='5' cy='17' r='2.5'/%3E%3Ccircle cx='19' cy='17' r='2.5'/%3E%3Cpath d='M10 10.5L6.5 15M14 10.5l3.5 4.5'/%3E%3C/svg%3E"); }
+.mesa-nav .sync .sync-punto { position: absolute; right: 4px; top: 4px; }
+.mesa-nav .marca-reloj:hover:not(:disabled), .mesa-nav .sync:hover { border-color: var(--t-8a6f3c); color: var(--t-eedcb0); }
+.mesa-nav .identidad { width: 44px; height: 44px; max-width: none; padding: 0; justify-content: center; border-radius: 50%; }
+.mesa-nav .identidad-t { display: none; }
+.mesa-nav .identidad-ic { width: 38px; height: 38px; }
+.mesa-nav .ajustes .rbtn { width: 44px; height: 44px; }
+/* El menú de ajustes y el diario se abren a la derecha de la tira */
+.mesa-nav .ajustes .filtros-panel { left: calc(100% + 14px); right: auto; top: auto; bottom: -8px; }
+.mesa-nav-flotante {
+  position: absolute; left: calc(100% + 14px); top: -8px; z-index: 30; width: 320px; max-height: 520px; overflow-y: auto; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 6px;
+  background: linear-gradient(180deg, var(--t-16120e), var(--t-0c0a08)); border: 1px solid var(--t-5e4c2c);
+  box-shadow: inset 0 0 0 2px var(--t-0b0907), inset 0 0 0 3px var(--t-33291a), 10px 0 30px rgba(0, 0, 0, .7);
+}
 .mesa-diario { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .mesa-diario li { border-bottom: 1px solid var(--t-2a2218); }
 .mesa-diario button { width: 100%; padding: 8px 2px; text-align: left; cursor: pointer; border: 0; background: transparent; font: 600 14px var(--f-titulo); color: var(--t-d8ccb3); }
 .mesa-diario button:hover, .mesa-diario button[aria-expanded="true"] { color: var(--oro-claro); }
 .mesa-diario p { margin: 0 0 10px; white-space: pre-wrap; font: 15px/1.45 var(--f-texto); color: var(--texto-2); }
 
-/* La barra de mano: incrustada en el borde de abajo, como parte del marco del tablero (no flota sobre el mapa) */
+/* La barra de mano, a lo BG3: incrustada en el borde de abajo, baja y aprovechada. El token asoma por encima. */
 .mesa-tv-barra {
   position: absolute; left: 0; right: 0; bottom: 0; height: var(--barra); z-index: 5; transition: height .2s ease;
   background:
@@ -193,75 +204,58 @@
 }
 .mesa-tv-barra::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: linear-gradient(90deg, transparent, rgb(from #8f774e r g b / .55) 20%, rgb(from #8f774e r g b / .55) 80%, transparent); }
 .mesa-tv-asa {
-  position: absolute; left: 50%; top: -23px; transform: translateX(-50%); height: 23px; display: flex; align-items: center; gap: 8px; padding: 0 16px; cursor: pointer;
+  position: absolute; left: 50%; top: -21px; transform: translateX(-50%); height: 21px; display: flex; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer;
   border: 1px solid #a88a4c; border-bottom: 0; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #221a11, #1a140e);
-  font: 600 11px var(--f-titulo); letter-spacing: .16em; text-transform: uppercase; color: var(--t-a8956a);
+  font: 600 10px var(--f-titulo); letter-spacing: .16em; text-transform: uppercase; color: var(--t-a8956a);
 }
 .mesa-tv-asa:hover, .mesa-tv-asa:focus-visible { color: var(--oro-claro); }
 .mesa-tv-asa[aria-expanded="true"] .mesa-flecha { transform: rotate(180deg); }
-.mesa-tv-barra-cuerpo { height: 100%; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 8px 120px 8px 28px; }
+.mesa-tv-barra-cuerpo { height: 100%; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 6px 110px 6px 24px; }
 .mesa-tv-barra-cuerpo.plegada { justify-content: flex-end; padding-top: 0; padding-bottom: 0; }
-.mesa-tv-quien { flex: none; display: flex; align-items: center; gap: 16px; }
-.mesa-tv-quien-datos { width: 290px; display: flex; flex-direction: column; gap: 6px; }
-.mesa-tv-quien-datos > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px var(--f-titulo); color: var(--t-eedcb0); }
-.mesa-tv-quien .mesa-ca { width: 30px; height: 34px; }
-.mesa-tv-sin { max-width: 260px; }
-.mesa-barra-eco { flex: none; display: flex; gap: 10px; padding: 8px 12px; background: #0e0a06; border: 1px solid #4a3c26; }
-.mesa-te-toca { font-style: normal; color: var(--oro-claro); }
-.mesa-vel { flex: none; font: 13px var(--f-datos); color: var(--t-a99d86); }
-.mesa-vel b { font: 700 16px var(--f-texto); color: #f6e7c0; }
-.mesa-tv-huecos { display: flex; align-items: flex-end; gap: 14px; padding: 6px 12px 8px; background: #0b0907; border: 1px solid #3a2f1d; box-shadow: inset 0 0 12px rgba(0, 0, 0, .8); }
-.mesa-tv-hgrupo { flex: none; display: flex; flex-direction: column; gap: 4px; }
-.mesa-tv-hgrupo small { white-space: nowrap; font: 600 10px var(--f-titulo); letter-spacing: .14em; text-transform: uppercase; color: var(--texto-3); }
-.mesa-tv-hrejilla { display: grid; grid-template-columns: repeat(var(--n, 2), 42px); gap: 4px; }
-.mesa-tv-hueco { width: 42px; height: 42px; border: 1px solid #2c2418; background: linear-gradient(180deg, #120e0a, #080605); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9); }
-.mesa-tv-espacios { flex: none; display: flex; align-items: flex-end; gap: 6px; }
-.mesa-tv-mando { flex: none; display: flex; align-items: center; gap: 12px; margin-left: 6px; }
-.mesa-tv-gordo {
-  width: 74px; height: 74px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0;
-  color: var(--t-e2c27a); background: radial-gradient(circle at 50% 35%, #2e2215, #0c0907 75%); border: 0;
-  box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #8f774e, 0 0 0 5px #3a2f1d;
-  font: 600 10px var(--f-titulo); letter-spacing: .06em; text-transform: uppercase;
+
+/* Quién: el token asoma por encima del borde; a su lado, la velocidad y las condiciones, en pequeño */
+.mb-quien { flex: none; display: flex; align-items: flex-end; gap: 12px; align-self: stretch; }
+.mb-quien .token { margin-top: -26px; align-self: flex-start; }
+.mb-estado { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; min-width: 64px; }
+.mb-vel { font: 12px var(--f-datos); color: var(--t-a99d86); white-space: nowrap; }
+.mb-vel b { font: 700 16px var(--f-texto); color: #f6e7c0; }
+.mb-estado .mesa-conds { flex-direction: row; max-height: none; flex-wrap: wrap; max-width: 92px; }
+.mb-sin { max-width: 240px; font-size: 14px; }
+
+/* La mano: acción/adicional/reacción en una columna estrecha y los huecos en dos filas, por grupos con su raya */
+.mb-mano {
+  flex: none; display: flex; align-items: stretch; gap: 0; padding: 4px; background: #0b0907; border: 1px solid #3a2f1d;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, .8), 0 0 0 1px #0b0907;
 }
-.mesa-tv-gordo span { max-width: 62px; text-align: center; line-height: 1.1; }
-.mesa-tv-gordo:hover:not(:disabled), .mesa-tv-gordo:focus-visible { color: var(--oro-claro); box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #e2c27a, 0 0 0 5px #3a2f1d; }
-.mesa-tv-gordo:disabled { cursor: not-allowed; color: var(--t-6b5e48); }
-.mesa-tv-gordo.brilla { color: #1a1206; background: radial-gradient(circle at 50% 35%, #f6e2a8, #c49a45 70%, #8f6a2a); box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #f6e2a8, 0 0 22px rgba(240, 211, 138, .5); }
+.mb-eco { display: flex; flex-direction: column; justify-content: space-between; padding: 2px 6px 2px 2px; margin-right: 4px; border-right: 1px solid #3a2f1d; }
+.mb-eco img { display: block; }
+.mb-grupo { display: grid; grid-template-columns: repeat(var(--cols, 2), 42px); grid-auto-rows: 42px; gap: 3px; padding: 0 6px; }
+.mb-grupo + .mb-grupo { border-left: 1px solid #3a2f1d; }
+.mb-hueco { border: 1px solid #2c2418; background: linear-gradient(180deg, #120e0a, #080605); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9); }
+
+/* Los espacios de conjuro: las casillas de la pestaña de Conjuros, un poco más juntas */
+.mb-espacios { flex: none; display: flex; align-items: stretch; gap: 4px; }
+
+/* Pasar turno (el de siempre a mano, redondo y mediano) y el cofre, más pequeño */
+.mb-mando { flex: none; display: flex; align-items: center; gap: 10px; }
+.mb-pasar, .mb-cofre {
+  display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; border: 0; border-radius: 50%;
+  color: var(--t-e2c27a); background: radial-gradient(circle at 50% 35%, #2e2215, #0c0907 75%);
+  box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #8f774e;
+}
+.mb-pasar { width: 58px; height: 58px; }
+.mb-cofre { width: 40px; height: 40px; }
+.mb-pasar:hover:not(:disabled), .mb-cofre:hover, .mb-pasar:focus-visible, .mb-cofre:focus-visible { color: var(--oro-claro); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #e2c27a; }
+.mb-pasar:disabled { cursor: not-allowed; color: var(--t-6b5e48); }
+.mb-pasar.brilla { color: #1a1206; background: radial-gradient(circle at 50% 35%, #f6e2a8, #c49a45 70%, #8f6a2a); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #f6e2a8, 0 0 20px rgba(240, 211, 138, .5); }
 .mesa-reloj-arena { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-/* Plegada: los dos botones, en pequeño, a la derecha de la franja */
-.mesa-tv-barra-cuerpo.plegada .mesa-tv-gordo { width: auto; height: 24px; flex-direction: row; gap: 6px; padding: 0 12px; border-radius: 12px; box-shadow: 0 0 0 1px #8f774e; }
-.mesa-tv-barra-cuerpo.plegada .mesa-tv-gordo svg { width: 16px; height: 16px; }
-.mesa-tv-barra-cuerpo.plegada .mesa-tv-gordo span { max-width: none; }
+.mesa-tv-barra-cuerpo.plegada .mb-pasar { width: 26px; height: 26px; }
+.mesa-tv-barra-cuerpo.plegada .mb-pasar svg { width: 16px; height: 16px; }
+.mesa-tv-barra-cuerpo.plegada .mb-cofre { width: 26px; height: 26px; }
+.mesa-tv-barra-cuerpo.plegada .mb-cofre svg { width: 15px; height: 15px; }
 
-/* Cinta de cuero de los PV, con hebillas de latón */
-.mesa-cinta { position: relative; height: 16px; padding: 2px 6px; box-sizing: border-box; background: linear-gradient(180deg, #2a1d10, #1a120a); border: 1px solid #0b0907; box-shadow: 0 0 0 1px #5c4a2d; }
-.mesa-cinta::before, .mesa-cinta::after { content: ""; position: absolute; top: -3px; bottom: -3px; width: 5px; background: linear-gradient(180deg, #e0ba62, #8f774e); border: 1px solid #0b0907; }
-.mesa-cinta::before { left: -4px; }
-.mesa-cinta::after { right: -4px; }
-.mesa-cinta .tira { height: 100%; display: flex; outline: 1px dashed rgba(239, 228, 203, .2); outline-offset: -2px; }
-.mesa-cinta .pv { height: 100%; background: linear-gradient(180deg, #b8463a, #8e2a22 60%, #6b1f19); }
-.mesa-cinta .pv.media { background: linear-gradient(180deg, #b97a35, #8b5a24 60%, #6a431a); }
-.mesa-cinta .pv.baja { background: linear-gradient(180deg, #8e2a22, #5e1a14); }
-.mesa-cinta .tmp { height: 100%; background: repeating-linear-gradient(45deg, #7d8ea3 0 4px, #66778c 4px 8px); }
-.mesa-cinta .cifra { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 12px var(--f-texto); color: #f6e7c0; text-shadow: 0 1px 2px #000; }
-.mesa-cinta .cifra em { font-style: normal; color: #c8d3e0; margin-left: 4px; }
-
-/* Retrato redondo con aro de latón y el color de quien lo lleva */
-.mesa-ret {
-  --tint: #6f8fb8; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center;
-  font: 700 14px var(--f-titulo); color: #f1e3c0; text-shadow: 0 1px 2px #000;
-  background: radial-gradient(circle at 50% 35%, var(--tint) 0, #1a120a 78%);
-  box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #a88a4c, 0 0 0 5px #e2c27a;
-}
-.mesa-ret img { width: 100%; height: 100%; object-fit: cover; }
-.mesa-ret.medio { width: 58px; height: 58px; font-size: 18px; }
-.mesa-ret.grande { width: 76px; height: 76px; font-size: 22px; }
-.mesa-ca { flex: none; width: 36px; height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1a120a; border: 1px solid #8f774e; clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
-.mesa-ca small { font: 600 8px var(--f-datos); letter-spacing: .12em; color: var(--t-a99d86); }
-.mesa-ca b { font: 700 15px/1 var(--f-texto); color: #f6e7c0; }
-
-/* Tableta y móvil (A5.3): el tablero sobre el lienzo compacto (ui/lienzo.ts). El grupo queda en retratos con su cinta,
-   la barra se parte en filas, y asas y botones son de 44-48 px para el dedo. El Cofre no tiene modo compacto. */
+/* Tableta y móvil (A5.3): el tablero sobre el lienzo compacto (ui/lienzo.ts). Tokens más pequeños, la barra en filas
+   sin los huecos, y asas y botones de 44-48 px para el dedo. El Cofre no tiene modo compacto. */
 .lienzo.compacto .mesa-top { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 8px; column-gap: 8px; }
 .lienzo.compacto .mesa-top .marca-t, .lienzo.compacto .mesa-top .top-seccion { display: none; }
 .lienzo.compacto .mesa-top .mesa-al-cofre { padding: 0 10px; font-size: 0; gap: 0; }
@@ -270,40 +264,25 @@
 .lienzo.compacto .mesa-herr-btn { width: 52px; height: 52px; }
 .lienzo.compacto .mesa-herr-btn span, .lienzo.compacto .mesa-herr-titulo { display: none; }
 .mesa-tv.compacta .mesa-tv-pestana { width: 44px; height: 52px; }
-.mesa-tv.compacta .mesa-tv-cajon { left: 44px; }
-.mesa-tv.compacta .mesa-tv-cajon.nav { width: min(330px, calc(100% - 60px)); }
+.mesa-tv.compacta .mesa-tv-cajon { left: 44px; max-height: calc(100% - var(--barra) - 30px); overflow-y: auto; }
 .mesa-tv.compacta .mesa-tv-cajon.herr { top: 78px; }
-.mesa-tv.compacta .mesa-boton { width: 48px; height: 48px; }
-.mesa-tv.compacta .mesa-tv-grupo { left: 54px; width: 76px; top: 140px; gap: 10px; }
-.mesa-tv.compacta .mesa-tv-grupo button { flex-direction: column; gap: 8px; padding: 6px 4px; background: rgba(9, 7, 5, .55); }
-.mesa-tv.compacta .mesa-tv-grupo .fila, .mesa-tv.compacta .mesa-tv-grupo .mesa-conds { display: none; }
-.mesa-tv.compacta .mesa-tv-grupo .mesa-ret.medio { width: 48px; height: 48px; font-size: 16px; }
-.mesa-tv.compacta .mesa-tv-grupo-datos { width: 100%; }
-.mesa-tv.compacta .mesa-tv-grupo .mesa-cinta { height: 10px; padding: 1px 3px; }
-.mesa-tv.compacta .mesa-tv-grupo .mesa-cinta .cifra { display: none; }
+.mesa-tv.compacta .mesa-boton, .mesa-tv.compacta .mesa-nav-ic { width: 46px; height: 46px; }
+.mesa-tv.compacta .mesa-nav-flotante { width: min(300px, 60vw); }
+.mesa-tv.compacta .mesa-tv-grupo { left: 58px; top: 150px; gap: 14px; }
+.mesa-tv.compacta .mesa-tv-grupo li { gap: 10px; }
 .mesa-tv.compacta .mesa-tv-ini { max-width: calc(100% - 150px); top: 6px; padding: 4px 14px 8px; gap: 8px; }
 .mesa-tv.compacta .mesa-ronda { width: 44px; height: 44px; }
 .mesa-tv.compacta .mesa-ronda b { font-size: 18px; }
-.mesa-tv.compacta .mesa-tv-ini-ficha { width: 54px; }
-.mesa-tv.compacta .mesa-tv-ini-ficha .mesa-ret { width: 40px; height: 40px; }
-.mesa-tv.compacta .mesa-tv-ini-lista li.turno .mesa-tv-ini-ficha { width: 60px; }
-.mesa-tv.compacta .mesa-tv-ini-lista li.turno .mesa-ret { width: 50px; height: 50px; }
-.mesa-tv.compacta .mesa-tv-ini-ficha .ord { top: 26px; }
-.mesa-tv.compacta .mesa-tv-ini-lista li.turno .ord { top: 34px; }
-.mesa-tv.compacta .mesa-tv-ini-ficha .mesa-cinta { width: 46px; }
-.mesa-tv.compacta .mesa-tv-asa { height: 32px; top: -32px; font-size: 12px; }
-.mesa-tv.compacta .mesa-tv-barra-cuerpo { flex-wrap: wrap; align-content: center; gap: 10px 16px; padding: 10px 84px 10px 12px; justify-content: flex-start; }
+.mesa-tv.compacta .mesa-tv-asa { height: 30px; top: -30px; font-size: 11px; }
+.mesa-tv.compacta .mesa-tv-barra-cuerpo { flex-wrap: wrap; align-content: center; gap: 8px 14px; padding: 8px 84px 8px 12px; justify-content: flex-start; }
 .mesa-tv.compacta .mesa-tv-barra-cuerpo.plegada { justify-content: flex-end; padding-top: 0; padding-bottom: 0; }
-/* Primera fila: quién y los dos botones; segunda: acción/adicional/reacción y los espacios */
-.mesa-tv.compacta .mesa-tv-quien { flex: 1 1 0; min-width: 200px; }
-.mesa-tv.compacta .mesa-tv-mando { order: 1; margin-left: 0; }
-.mesa-tv.compacta .mesa-barra-eco, .mesa-tv.compacta .mesa-tv-espacios { order: 2; }
-.mesa-tv.compacta .mesa-barra-eco { padding: 6px 10px; }
-.mesa-tv.compacta .mesa-barra-eco img { width: 24px; height: 24px; }
-.mesa-tv.compacta .mesa-tv-quien-datos { width: auto; flex: 1; min-width: 0; }
-.mesa-tv.compacta .mesa-ret.grande { width: 56px; height: 56px; font-size: 18px; }
-.mesa-tv.compacta .mesa-tv-gordo { width: 58px; height: 58px; }
-.mesa-tv.compacta .mesa-tv-gordo span { font-size: 9px; }
-.mesa-tv.compacta .mesa-tv-barra-cuerpo.plegada .mesa-tv-gordo { height: 34px; width: auto; }
+.mesa-tv.compacta .mb-quien { flex: 1 1 0; min-width: 180px; align-self: auto; align-items: center; }
+.mesa-tv.compacta .mb-quien .token { margin-top: 0; align-self: auto; }
+.mesa-tv.compacta .mb-mando { order: 1; }
+.mesa-tv.compacta .mb-mano, .mesa-tv.compacta .mb-espacios { order: 2; }
+.mesa-tv.compacta .mb-eco { flex-direction: row; gap: 6px; border-right: 0; margin: 0; padding: 2px; }
+.mesa-tv.compacta .mb-pasar { width: 50px; height: 50px; }
+.mesa-tv.compacta .mb-cofre { width: 44px; height: 44px; }
+.mesa-tv.compacta .mesa-tv-barra-cuerpo.plegada .mb-pasar, .mesa-tv.compacta .mesa-tv-barra-cuerpo.plegada .mb-cofre { width: 34px; height: 34px; }
 .lienzo.compacto .chat { width: min(398px, calc(100% - 24px)); }
 .lienzo.compacto .chat-pestana.on { right: min(404px, calc(100% - 18px)); }

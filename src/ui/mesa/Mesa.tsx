@@ -21,7 +21,9 @@ import { Icono } from '../piezas';
 import { Recursos } from '../Recursos';
 import { Reloj } from '../Reloj';
 import { BotonesDeshacer } from '../Deshacer';
-import { EsqueletoMesa } from './EsqueletoMesa';
+import { textoReloj } from '../../domain/calendario';
+import { segundosDe } from '../../domain/reloj';
+import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
 
 export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'pnj';
 
@@ -36,7 +38,7 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
 ];
 
 export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void }) {
-  const { estado, rol } = useCofre();
+  const { estado, rol, actor, sync } = useCofre();
   const sel = herramientasDe(estado);
   const esDm = rol?.tipo === 'dm';
   const [herr, setHerr] = useState<HerramientaMesa>('tablero');
@@ -48,37 +50,29 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
   // En el tablero no hay barra de arriba ni columna: el mapa ocupa la pantalla y todo eso va en la pestaña retráctil
   // de navegación (EsqueletoMesa). Las demás herramientas del Máster son pantallas de gestión y siguen con su marco.
   if (actual.id === 'tablero') {
+    // Solo iconos, a lo BG3: el nombre de cada uno sale en un letrero al pasar el ratón
+    const tipo = rol?.tipo === 'dm' ? 'Máster' : rol?.tipo === 'espectador' ? 'Espectador' : rol ? 'Jugador' : '';
     const navegacion = (
-      <>
-        <div className="mesa-nav-cab">
-          <b>Mesa de juego</b>
-          <span title={estado.party.nombre}>{estado.party.nombre}</span>
-          <Reloj />
-        </div>
-        <nav className="mesa-nav-herr" aria-label="Herramientas de la mesa">
-          {visibles.map((h, i) => (
-            <span key={h.id} className="mesa-nav-hueco">
-              {h.soloDm && !visibles[i - 1]?.soloDm && <span className="mesa-eyebrow">Máster</span>}
-              <button type="button" className="mesa-nav-btn" aria-current={h.id === actual.id ? 'page' : undefined} title={h.titulo} onClick={() => elegir(h.id)}>
-                <Icono d={h.d} size={20} /><span>{h.label}</span>
-              </button>
-            </span>
-          ))}
-        </nav>
-        <div className="mesa-nav-partida">
-          <button type="button" className="mesa-al-cofre" onClick={onCofre} title="Volver al inventario, las fichas y el compendio">
-            <Icono d={JUEGO.cofre} size={18} />Ir al cofre
+      <nav className="mesa-nav" aria-label="Navegación de la Mesa">
+        {visibles.map((h, i) => (
+          <ItemIcono key={h.id} tip={h.titulo} className={h.soloDm && !visibles[i - 1]?.soloDm ? 'tras-raya' : ''}>
+            <button type="button" className={`mesa-nav-ic ${h.id === actual.id ? 'on' : ''}`} aria-current={h.id === actual.id ? 'page' : undefined} aria-label={h.titulo} onClick={() => elegir(h.id)}>
+              <Icono d={h.d} size={22} />
+            </button>
+          </ItemIcono>
+        ))}
+        <BotonDiario esDm={esDm} />
+        <ItemIcono tip="Ir al cofre" className="tras-raya">
+          <button type="button" className="mesa-nav-ic cofre" aria-label="Ir al cofre" onClick={onCofre}>
+            <Icono d={JUEGO.cofre} size={22} />
           </button>
-          <div className="mesa-nav-fila">
-            <BotonesDeshacer />
-            <BotonConfiguracion />
-          </div>
-          <div className="mesa-nav-fila">
-            <ChipIdentidad onCambiar={onQuien} />
-            <BotonSync onParty={onParty} />
-          </div>
-        </div>
-      </>
+        </ItemIcono>
+        <ItemIcono tip="Deshacer · rehacer"><BotonesDeshacer /></ItemIcono>
+        <ItemIcono tip={`${textoReloj(estado.party.calendario, segundosDe(estado))}${esDm ? ' · cambiar' : ''}`}><Reloj /></ItemIcono>
+        <ItemIcono tip={rol ? `${actor} · ${tipo}` : '¿Quién eres?'} className="tras-raya"><ChipIdentidad onCambiar={onQuien} /></ItemIcono>
+        <ItemIcono tip={`${estado.party.nombre} · ${sync.codigo ?? 'Local'}`}><BotonSync onParty={onParty} /></ItemIcono>
+        <ItemIcono tip="Ajustes" className="ajustes"><BotonConfiguracion /></ItemIcono>
+      </nav>
     );
     const conMapas = visibles.some((h) => h.id === 'mapas');
     return <EsqueletoMesa esDm={esDm} navegacion={navegacion} onCofre={onCofre} onVerFicha={onVerFicha} onMapas={conMapas ? () => elegir('mapas') : undefined} />;

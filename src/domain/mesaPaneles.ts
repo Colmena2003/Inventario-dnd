@@ -33,9 +33,9 @@ export function leerPaneles(texto: string | null | undefined): Paneles {
 export const alternarPanel = (p: Paneles, id: PanelMesa): Paneles => ({ ...p, [id]: !p[id] });
 
 /** Alto de la barra de mano en píxeles de diseño (pantalla de 1080 de alto). Plegada queda una franja con su asa. */
-export const ALTO_BARRA = { abierta: 150, plegada: 34 } as const;
+export const ALTO_BARRA = { abierta: 104, plegada: 34 } as const;
 /** En tableta y móvil (A5.3): más alta, porque se parte en dos filas, y el asa de 44 para el dedo. */
-export const ALTO_BARRA_COMPACTO = { abierta: 212, plegada: 44 } as const;
+export const ALTO_BARRA_COMPACTO = { abierta: 176, plegada: 44 } as const;
 
 /** Lo que ocupa la barra de mano en el borde de abajo; el mapa llega hasta ella. */
 export function altoBarra(p: Paneles, compacto = false): number {

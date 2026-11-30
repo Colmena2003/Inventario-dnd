@@ -8,6 +8,16 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-30e',
+    titulo: 'Retratos con la vida dentro y una barra más compacta',
+    cambios: [
+      { tipo: 'cambio', texto: 'Los retratos de la Mesa (el grupo, la iniciativa y tu barra) son ahora fichas redondas con la vida dentro: una capa roja que sube desde abajo hasta la vida que queda, con los puntos de vida escritos encima (y los temporales entre paréntesis). La CA va en un escudo de acero engarzado en el borde.' },
+      { tipo: 'cambio', texto: 'De los enemigos sigues viendo solo cuánto les queda, a cuartos, sin números.' },
+      { tipo: 'cambio', texto: 'La navegación de la Mesa es una tira de iconos: el nombre de cada uno sale al pasar el ratón. Están todas las secciones, el diario, Ir al cofre, deshacer, el reloj, quién eres, la campaña y los ajustes.' },
+      { tipo: 'cambio', texto: 'La barra de mano es más baja y aprovecha mejor el sitio: tu ficha redonda asoma por encima, la acción, la acción adicional y la reacción van en una columna estrecha, la mano en dos filas de huecos por grupos, tus espacios de conjuro como en la pestaña de Conjuros, y Pasar turno e Ir al cofre como botones redondos a la derecha.' },
+    ],
+  },
+  {
     id: '2026-11-30d',
     titulo: 'El tablero, a pantalla completa',
     cambios: [
