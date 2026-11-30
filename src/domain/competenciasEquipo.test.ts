@@ -8,7 +8,7 @@ import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaClase, EntradaCompendio } from './compendio';
-import { competenciasEquipo, competenteConArma, competenteConArmadura, leerCompetencias } from './competenciasEquipo';
+import { CLASES_EQUIPO, competenciasEquipo, competenteConArma, competenteConArmadura, leerCompetencias } from './competenciasEquipo';
 import { baseDeMetodo, borradorVacio, construirPersonaje, pendientes, type Borrador } from './creador';
 import { HERRAMIENTAS_LADRON } from './decisiones';
 import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from './equipoInicial';
@@ -64,7 +64,7 @@ describe('leer competencias', () => {
 
 describe('competencias de cada personaje', () => {
   it('mago 2014: solo sus cinco armas y sin armadura', () => {
-    const c = competenciasEquipo(pj('Mago', [rasgoClase(clase('clase:wizard'))]));
+    const c = competenciasEquipo(pj('Mago', [rasgoClase(clase('clase:wizard'))]), '2014');
     expect(c.armas).toEqual(['dagger', 'dart', 'sling', 'quarterstaff', 'light-crossbow']);
     expect(c.armaduras).toEqual([]);
     expect(competenteConArma(c, arma('Daga'))).toBe(true);
@@ -73,7 +73,7 @@ describe('competencias de cada personaje', () => {
   });
 
   it('clérigo de la Vida 2014: armadura pesada por su dominio; Hojacantante 2024: marciales de una mano', () => {
-    const vida = competenciasEquipo(pj('Clérigo', [rasgoClase(clase('clase:cleric')), rasgoSub('clase:cleric', /^Life Domain/, 'Bonus Proficiency')]));
+    const vida = competenciasEquipo(pj('Clérigo', [rasgoClase(clase('clase:cleric')), rasgoSub('clase:cleric', /^Life Domain/, 'Bonus Proficiency')]), '2014');
     expect(vida.armaduras).toEqual(['ligera', 'media', 'escudos', 'pesada']);
     const hoja24 = competenciasEquipo(pj('Mago', [rasgoClase(clase('clase:wizard-2024')), rasgoSub('clase:wizard-2024', /^Bladesinger/, 'Training in War and Song')]));
     expect(competenteConArma(hoja24, arma('Rapier'))).toBe(true);
@@ -130,15 +130,40 @@ describe('competencias de cada personaje', () => {
     expect(c.armaduras).toEqual(['pesada']);
   });
 
-  it('sin el rasgo de competencias de su clase no se sabe: competente con todo, como antes', () => {
-    const c = competenciasEquipo(pj('Mago', []));
+  it('una ficha sin el rasgo de competencias (hecha antes o a mano) las saca de su clase; la multiclase, reducidas', () => {
+    expect(competenciasEquipo(pj('Mago', []), '2014').armas).toEqual(['dagger', 'dart', 'sling', 'quarterstaff', 'light-crossbow']);
+    const m = competenciasEquipo(pj('Mago', [], { clases: [{ clase: 'Mago', nivel: 3 }, { clase: 'Guerrero', nivel: 1 }] }), '2024');
+    expect(m.armas).toEqual(['sencillas', 'marciales']);
+    expect(m.armaduras).toEqual(['ligera', 'media', 'escudos']);
+  });
+
+  it('fichas a mano: la raza (2014) y la subclase escritas cuentan, solo en su clase', () => {
+    const brom = competenciasEquipo(pj('Clérigo', [], { raza: 'Enano de las montañas', edicion: '2014', clases: [{ clase: 'Clérigo', nivel: 5, subclase: 'Dominio de la Vida' }] }));
+    expect(brom.armaduras).toEqual(['ligera', 'media', 'escudos', 'pesada']);
+    expect(brom.armas).toEqual(expect.arrayContaining(['warhammer']));
+    const mago = competenciasEquipo(pj('Mago', [], { edicion: '2014', clases: [{ clase: 'Mago', nivel: 5, subclase: 'Magia de guerra' }] }));
+    expect(mago.armaduras).toEqual([]);
+  });
+
+  it('la tabla de clases dice lo mismo que el compendio (armaduras y armas, las dos ediciones)', () => {
+    for (const c of clases as unknown as EntradaClase[]) {
+      const t = CLASES_EQUIPO.find((x) => x.re.test(c.nombre))!;
+      const ed = c.version === '2024' ? '2024' : '2014';
+      const deTabla = leerCompetencias(t[ed]);
+      const delCompendio = { armaduras: leerCompetencias(c.competencias!.armaduras.join(', '), 'armadura').armaduras, armas: leerCompetencias(c.competencias!.armas.join(', '), 'armas').armas.filter((x) => x !== 'armas-de-fuego') };
+      expect([c.nombre, ed, deTabla.armaduras.sort(), deTabla.armas.sort()]).toEqual([c.nombre, ed, delCompendio.armaduras.sort(), delCompendio.armas.sort()]);
+    }
+  });
+
+  it('sin ninguna clase conocida no se sabe: competente con todo, como antes', () => {
+    const c = competenciasEquipo(pj('Mago', [], { clases: [{ clase: 'Cazador de dragones', nivel: 3 }] }));
     expect(c.armas).toBeNull();
     expect(competenteConArma(c, arma('Greatsword'))).toBe(true);
     expect(competenteConArmadura(c, 'pesada')).toBe(true);
   });
 
   it('lo añadido a mano en la ficha cuenta', () => {
-    const c = competenciasEquipo(pj('Mago', [rasgoClase(clase('clase:wizard'))], { competencias: { armas: ['longsword'], armaduras: ['ligera'], herramientas: ["Thieves' Tools"] } }));
+    const c = competenciasEquipo(pj('Mago', [rasgoClase(clase('clase:wizard'))], { edicion: '2014', competencias: { armas: ['longsword'], armaduras: ['ligera'], herramientas: ["Thieves' Tools"] } }));
     expect(competenteConArma(c, arma('Espada larga'))).toBe(true);
     expect(competenteConArmadura(c, 'ligera')).toBe(true);
     expect(c.herramientas).toEqual(['herramientas de ladrón']);

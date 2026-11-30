@@ -13,6 +13,25 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-11-30 · C-3.2: competencias con armas, armaduras y herramientas** (rama `cofre/huecos-combate-4`, sin subir lo
+nuevo; la dueña eligió hacerlo completo). `domain/competenciasEquipo.ts`: salen de la clase (la primera entera,
+`CLASES_EQUIPO`, comprobada contra el compendio; las demás, la multiclase de `multiclase.ts`), del rasgo «Competencias
+de…» del creador, de las notas «Competencia con…» de razas, dotes y opciones, de las frases «gain proficiency/training
+with…» de los rasgos de clase y subclase, del nombre de la raza (2014) y la subclase escritos a mano, y de lo añadido a
+mano (`Personaje.competencias.armas/armaduras/herramientas`). Sin clase conocida, competente con todo (como antes). En
+la hoja: arma sin competencia no suma el bonificador ni su maestría; armadura sin competencia, desventaja en FUE y DES y
+aviso de que no lanza conjuros; escudo sin entrenamiento en 2024 no suma a la CA (en 2014, armadura sin competencia).
+El creador guarda las herramientas fijas del trasfondo. Menús (`REGLAS_TEXTO`): armas kensei (3, 6, 11, 17) y Camino
+del pincel, arma (2014) o habilidad (2024) del Hojacantante, herramientas extra de los artífices (8) y del Reanimador.
+Armas de monje (`domain/armasMonje.ts`, 2014 y 2024): DES y dado de Artes marciales sin armadura ni escudo; las kensei,
+con Parada ágil, Disparo kensei y Golpe certero. Editor: chips «fija» y añadir a mano; Desglose: «Competencias de
+equipo». Probado sin nube (campaña «Ariel», maga enana «Jasmine» hecha a mano) como Máster y como jugadora.
+Auditoría 264 → 251, combate 13 → 9. **Ojo al publicar:** los personajes que ya existen pasan a usar estas reglas; un
+personaje hecho a mano sin subclase escrita puede salir «sin competencia» (el Brom de ejemplo, clérigo con cota de
+mallas): se arregla escribiendo su subclase o marcándolo en el editor. **Falta:** Jolt to Life del Reanimador (curación
+y salvación, sigue en texto), Sharpen the Blade (a mano), la dote Weapon Master de 2014 (4 armas a elegir: a mano en el
+editor), y las herramientas e idiomas a elegir de clases, razas y trasfondos (C-6).
+
 **2026-11-30 · C-3.1: maestría con armas de 2024** (rama `cofre/huecos-combate-4`, sin subir lo nuevo). Elección
 «Weapon Mastery» con menú en las 5 clases (`scripts/5etools/maestrias.ts`, también en el importador): cuántas por nivel
 de la columna de la tabla (bárbaro 2/3/4, guerrero 3/4/5/6, los demás 2) y qué armas (bárbaro cuerpo a cuerpo, pícaro

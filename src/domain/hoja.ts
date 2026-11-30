@@ -186,7 +186,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const escudos = activos.filter((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
   // [5e] Armadura sin competencia (2014 y 2024: desventaja en lo de FUE y DES y sin conjuros). El escudo sin competencia:
   // en 2014 es una armadura más; en 2024 solo pierde su bonificador a la CA
-  const compEquipo = competenciasEquipo(p);
+  const compEquipo = competenciasEquipo(p, edicion);
   const escudoAjeno = escudos.find((o) => o.tipo === 'escudo' && !competenteConArmadura(compEquipo, 'escudo'));
   const armaduraSinComp = (datosArm && !competenteConArmadura(compEquipo, datosArm.tipo) ? armadura!.nombre : null)
     ?? (escudoAjeno && edicion === '2014' ? escudoAjeno.nombre : null);

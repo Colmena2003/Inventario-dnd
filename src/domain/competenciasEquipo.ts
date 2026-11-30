@@ -6,10 +6,15 @@
 //   · Los rasgos de clase y subclase que dicen «you gain proficiency with …» o «training with … armor» (dominios del
 //     clérigo, Colegio del Valor, Hexblade, Orden divina Protector…). Lo que es «of your choice» no cuenta: se elige.
 //   · Lo que el jugador o el Máster añadan a mano en la ficha (`Personaje.competencias.armas/armaduras/herramientas`).
-// Si un personaje no tiene ninguna de las dos primeras (fichas hechas a mano, compañeros, criaturas), no se sabe con
-// qué armas o armaduras es competente y cuenta como competente con todas, como antes de C-3.2.
+//   · Y, para las fichas que no traen esos rasgos (hechas antes o a mano), lo que da su clase según el manual
+//     (CLASES_EQUIPO y la multiclase de multiclase.ts), y por los nombres de su raza y su subclase (RAZAS_EQUIPO,
+//     SUBCLASES_EQUIPO).
+// Si un personaje no tiene ninguna clase conocida (compañeros, criaturas, clases caseras), no se sabe con qué armas o
+// armaduras es competente y cuenta como competente con todas, como antes de C-3.2.
 
 import { ARMAS } from './catalogo';
+import type { Edicion } from './ediciones';
+import { competenciasMulticlase } from './multiclase';
 import type { HabilidadPj, Modificador, Objeto, Personaje, TipoArmadura } from './tipos';
 
 /** Armaduras: las tres categorías y los escudos. */
@@ -69,6 +74,9 @@ const HERRAMIENTAS_ES: Record<string, string> = {
   "poisoner's kit": 'útiles de envenenador', "thieves' tools": 'herramientas de ladrón',
   'vehicles (land)': 'vehículos terrestres', 'vehicles (water)': 'vehículos acuáticos', 'vehicles (air)': 'vehículos aéreos', 'vehicles (space)': 'vehículos espaciales',
 };
+
+/** Las herramientas del manual, en español, para elegirlas a mano. */
+export const HERRAMIENTAS_CONOCIDAS = Object.values(HERRAMIENTAS_ES).sort((a, b) => a.localeCompare(b, 'es'));
 
 /** El nombre de una herramienta en español, en minúscula; si no es del manual, tal cual. */
 export const nombreHerramienta = (h: string): string => {
@@ -130,6 +138,49 @@ export function leerCompetencias(texto: string, pista: Contexto = null): Omit<Co
   return r;
 }
 
+/**
+ * [5e] Lo que da cada clase con armaduras y armas (PHB 2014 y 2024; el artífice, de Tasha y del EFA), por su nombre en
+ * la ficha. La primera clase da esto entero; las demás, lo de multiclase (multiclase.ts). Lo comprueba un test contra
+ * el compendio.
+ */
+export const CLASES_EQUIPO: { re: RegExp; ingles: string; '2014': string; '2024': string }[] = [
+  { re: /^b[aá]rbar/i, ingles: 'Barbarian', '2014': 'armadura ligera y media, escudos, armas sencillas y marciales', '2024': 'armadura ligera y media, escudos, armas sencillas y marciales' },
+  { re: /^bard/i, ingles: 'Bard', '2014': 'armadura ligera, armas sencillas, hand crossbows, longswords, rapiers, shortswords', '2024': 'armadura ligera, armas sencillas' },
+  { re: /^cl[eé]rig/i, ingles: 'Cleric', '2014': 'armadura ligera y media, escudos, armas sencillas', '2024': 'armadura ligera y media, escudos, armas sencillas' },
+  { re: /^druid/i, ingles: 'Druid', '2014': 'armadura ligera y media, escudos, clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears', '2024': 'armadura ligera, escudos, armas sencillas' },
+  { re: /^explorador|^guardabosque/i, ingles: 'Ranger', '2014': 'armadura ligera y media, escudos, armas sencillas y marciales', '2024': 'armadura ligera y media, escudos, armas sencillas y marciales' },
+  { re: /^guerrer/i, ingles: 'Fighter', '2014': 'armadura ligera, media y pesada, escudos, armas sencillas y marciales', '2024': 'armadura ligera, media y pesada, escudos, armas sencillas y marciales' },
+  { re: /^brujo|^bruja/i, ingles: 'Warlock', '2014': 'armadura ligera, armas sencillas', '2024': 'armadura ligera, armas sencillas' },
+  { re: /^hechicer/i, ingles: 'Sorcerer', '2014': 'daggers, darts, slings, quarterstaffs, light crossbows', '2024': 'armas sencillas' },
+  { re: /^mag[oa]/i, ingles: 'Wizard', '2014': 'daggers, darts, slings, quarterstaffs, light crossbows', '2024': 'armas sencillas' },
+  { re: /^monj/i, ingles: 'Monk', '2014': 'armas sencillas, shortswords', '2024': 'armas sencillas, Martial weapons that have the Light property' },
+  { re: /^palad/i, ingles: 'Paladin', '2014': 'armadura ligera, media y pesada, escudos, armas sencillas y marciales', '2024': 'armadura ligera, media y pesada, escudos, armas sencillas y marciales' },
+  { re: /^p[ií]car/i, ingles: 'Rogue', '2014': 'armadura ligera, armas sencillas, hand crossbows, longswords, rapiers, shortswords', '2024': 'armadura ligera, armas sencillas, Martial weapons that have the Finesse or Light property' },
+  { re: /^art[ií]fic/i, ingles: 'Artificer', '2014': 'armadura ligera y media, escudos, armas sencillas', '2024': 'armadura ligera y media, escudos, armas sencillas' },
+];
+
+/**
+ * [5e] Para las fichas hechas a mano, por el nombre de la raza (2014: en 2024 las especies no dan armas ni armaduras) y
+ * de la subclase escrita en la clase. Las creadas con el creador ya lo traen en sus rasgos.
+ */
+const RAZAS_EQUIPO: { re: RegExp; texto: string }[] = [
+  { re: /enan[oa]|dwarf/i, texto: 'battleaxe, handaxe, light hammer, warhammer' },
+  { re: /^(?=.*(enan[oa]|dwarf))(?=.*(monta|mountain))/i, texto: 'armadura ligera y media' },
+  { re: /drow|elf[oa] oscur/i, texto: 'rapiers, shortswords, hand crossbows' },
+  { re: /^(alto |high )?(elf[oa]|elf|eladrin)(?!.*(drow|oscur|marin|sea|shadar|astral))/i, texto: 'longsword, shortsword, shortbow, longbow' },
+  { re: /githyanki/i, texto: 'armadura ligera y media, shortswords, longswords, greatswords' },
+];
+const SUBCLASES_EQUIPO: { clase: RegExp; re: RegExp; texto: string }[] = [
+  { clase: /^cl[eé]rig/i, re: /\b(vida|life|naturaleza|nature|orden|order)\b/i, texto: 'armadura pesada' },
+  { clase: /^cl[eé]rig/i, re: /\b(forja|forge)\b/i, texto: "armadura pesada, smith's tools" },
+  { clase: /^cl[eé]rig/i, re: /\b(tempestad|tempest|guerra|war|crep[uú]sculo|twilight)\b/i, texto: 'armadura pesada, armas marciales' },
+  { clase: /^bard/i, re: /\bvalor\b/i, texto: 'armadura media, escudos, armas marciales' },
+  { clase: /^bard/i, re: /\b(espadas|swords)\b/i, texto: 'armadura media, scimitar' },
+  { clase: /^brujo|^bruja/i, re: /hexblade|hoja maldita|filo maldito/i, texto: 'armadura media, escudos, armas marciales' },
+  { clase: /^art[ií]fic/i, re: /battle ?smith|herrero de batalla|forjador de batalla/i, texto: 'armas marciales' },
+  { clase: /^art[ií]fic/i, re: /armorer|armero/i, texto: 'armadura pesada' },
+]
+
 /** Las frases de un rasgo que dan competencias fijas: «you gain proficiency with heavy armor and smith's tools». */
 export function frasesDeRasgo(texto: string): string[] {
   const r: string[] = [];
@@ -151,7 +202,7 @@ const PREFIJO_NOTA = /^Competencia con\s+/i;
 const unir = <T>(a: T[], b: T[]) => [...new Set([...a, ...b])];
 
 /** Las competencias con armas, armaduras y herramientas del personaje (ver arriba de dónde salen). */
-export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' | 'competencias'>): CompetenciasEquipo {
+export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' | 'competencias' | 'edicion'> & { raza?: string }, edicion: Edicion = p.edicion ?? '2024'): CompetenciasEquipo {
   const habs = (p.habilidades ?? []) as HabilidadPj[];
   let armas: string[] = [];
   let armaduras: CompArmadura[] = [];
@@ -159,11 +210,19 @@ export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' |
   const sumarLista = (l: ReturnType<typeof leerCompetencias>) => {
     armas = unir(armas, l.armas); armaduras = unir(armaduras, l.armaduras); herramientas = unir(herramientas, l.herramientas);
   };
+  // Las de sus clases: la primera entera, las demás las de multiclase
   let conocidas = false;
+  p.clases.forEach((c, i) => {
+    const t = CLASES_EQUIPO.find((x) => x.re.test(c.clase.trim()));
+    if (!t) return;
+    conocidas = true;
+    sumarLista(leerCompetencias(i === 0 ? t[edicion] : competenciasMulticlase({ ingles: t.ingles }, edicion).texto));
+  });
+  for (const c of p.clases) for (const x of SUBCLASES_EQUIPO) if (c.subclase && x.clase.test(c.clase.trim()) && x.re.test(c.subclase)) sumarLista(leerCompetencias(x.texto));
+  if (edicion === '2014') for (const x of RAZAS_EQUIPO) if (x.re.test(p.raza ?? '')) sumarLista(leerCompetencias(x.texto));
   for (const h of habs) {
     const id = h.compendioId ?? '';
     if (/:competencias(-multiclase)?$/.test(id) || /^Competencias de /.test(h.nombre)) {
-      conocidas = true;
       // «Armaduras: ligera, media\nArmas: sencillas, marciales»: cada línea con su contexto
       for (const linea of (h.descripcion ?? '').split('\n')) {
         const [, cab, resto] = /^(Armaduras|Armas|Herramientas):\s*(.*)$/.exec(linea) ?? [];
@@ -178,9 +237,8 @@ export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' |
   }
   const c = p.competencias;
   herramientas = unir(herramientas, (c?.herramientas ?? []).map(nombreHerramienta));
-  const aMano = (c?.armas?.length ?? 0) + (c?.armaduras?.length ?? 0) > 0;
-  // Sin clase o sin el rasgo de competencias de su clase, no se sabe: competente con todo
-  if (!p.clases.length || (!conocidas && !aMano)) return { armas: null, armaduras: null, herramientas };
+  // Sin ninguna clase conocida (compañeros, criaturas, clases caseras), no se sabe: competente con todo
+  if (!conocidas) return { armas: null, armaduras: null, herramientas };
   return { armas: unir(armas, c?.armas ?? []), armaduras: unir(armaduras, (c?.armaduras ?? []) as CompArmadura[]), herramientas };
 }
 
@@ -216,6 +274,16 @@ export function competenteConArma(c: CompetenciasEquipo, o: Pick<Objeto, 'nombre
 export function competenteConArmadura(c: CompetenciasEquipo, tipo: TipoArmadura | 'escudo'): boolean {
   if (!c.armaduras || tipo === 'ropa') return true;
   return c.armaduras.includes(tipo === 'escudo' ? 'escudos' : tipo);
+}
+
+/** Lo que tiene, en frases cortas para la hoja: «Ligera, media, escudos». null = con todas (no se sabe). */
+export function textosCompetencias(c: CompetenciasEquipo): { armaduras: string | null; armas: string | null; herramientas: string } {
+  const lista = (xs: string[]) => (xs.length ? xs.join(', ') : '—');
+  return {
+    armaduras: c.armaduras ? lista(c.armaduras.map((k) => NOMBRE_ARMADURA_COMP[k])) : null,
+    armas: c.armas ? lista(c.armas.map(nombreArmaComp)) : null,
+    herramientas: lista(c.herramientas.map((h) => h[0].toUpperCase() + h.slice(1))),
+  };
 }
 
 /** El nombre para enseñar de una competencia con armas («Armas marciales», «Espada larga»). */
