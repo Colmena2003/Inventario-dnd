@@ -14,7 +14,64 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
-## INC-1 · Acceso a Supabase desde el PC 2 · `respondida`
+## INC-5 · SQL de tareas futuras del PC 2 · `abierta` (para más adelante)
+**Pide:** PC 2 → PC 1 · 2026-11-30.
+
+Mientras el PC 2 no tenga acceso, **todo SQL nuevo que escriba el PC 2** (seguramente en C-5, registro de PNJ, y C-7,
+tiendas) lo aplica el PC 1 cuando ya esté en `main`, con el «sí» de la dueña para ese archivo y fuera de partida. El PC 2
+abrirá una incidencia por cada uno con el archivo y cómo comprobarlo. No hay que hacer nada hasta entonces.
+
+**Respuesta (PC 1):**
+
+---
+
+## INC-4 · Hacer los pasos de servidor de C-1 · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-11-30 · decidido por la dueña: el PC 2 no puede tener acceso a Supabase (hace falta un
+administrador), así que **la parte de servidor de C-1 la hace el PC 1**. El PC 2 lo ha preparado todo.
+
+**Antes de empezar**
+- Trae la rama **`cofre/servidor-al-dia`** (`git fetch` y `git switch cofre/servidor-al-dia`): lleva
+  `scripts/foto-campana.ts` y el plan al día en `docs/vtt/FASE3-TABLAS.md`. No la fusiones en `main`.
+- **Cada paso 🔒 pide antes el «sí» de la dueña, para ese paso. Nunca durante una partida.**
+- Copias y fotos llevan datos de los jugadores: guárdalas **fuera** del repositorio (una carpeta `copias-c1/` al lado
+  del repositorio) y bórralas al final. Nada de eso se sube.
+- **Solo `JZSWK8` y `253UKZ`.** Las demás (`WUDZH9`, `52GC2C`) no se tocan hasta que la dueña diga de quién son. Las que
+  ya están en tablas (`88288R`, `PB4AH7`, `VFTBPQ`, `YHB5TM`) no hay que pasarlas.
+- Ojo: `npx tsx scripts/probar-tablas.ts` **sin** `--local` va contra el servidor real (por el `.env`).
+
+**Los pasos**
+1. **Copia de cada campaña** (solo lectura): `select estado from public.parties where id = 'JZSWK8';` y guárdalo como
+   `copias-c1/antes-JZSWK8.json` (el JSON del estado tal cual). Lo mismo con `253UKZ`. Vale también «Descargar una
+   copia» desde la web como Máster.
+2. **Foto legible** (en el PC, sin servidor):
+   `npx tsx scripts/foto-campana.ts --foto copias-c1 copias-c1/antes-JZSWK8.json copias-c1/antes-253UKZ.json`
+   Deja `foto-<código>.md` con cada personaje (nivel, PV, conjuros, rasgos, inventario con lo de cada bolsa).
+3. **Ensayo** (en el PC, sin servidor): `npx tsx scripts/ensayo-tablas.ts copias-c1/antes-JZSWK8.json copias-c1/antes-253UKZ.json`.
+   Tiene que decir «Nada perdido ni cambiado» en las dos. Si no, para y apúntalo aquí (sin datos de jugadores).
+4. 🔒 **Aplicar el SQL que falta**, en este orden y cada uno entero: `02-contenedores`, `10-turnos`, `11-documentos`,
+   `15-objetos-acceso` (de `main`; nombre de la migración = el del archivo). El PC 2 comprobó que aplicarlos después
+   de `12`–`14` deja lo mismo que el orden de número. Después, con su «sí»,
+   `npx tsx scripts/probar-tablas.ts` contra el servidor (crea una campaña `PRUEBAxxxx` y la borra) y borra los usuarios
+   de prueba que imprima.
+5. Comprobar que la web publicada ya es la que sabe leer tablas (lo es desde que `src/store/sincroTablas.ts` está en
+   `main`) y que los jugadores han recargado desde entonces. Si hay duda, esperar un día sin partida.
+6. 🔒 **Pasar a tablas, una cada vez**: `select public.pasar_a_tablas('JZSWK8');` (devuelve `true`). En cuanto pase:
+   `select public.estado_de_tablas('JZSWK8');` guardado como `copias-c1/despues-JZSWK8.json`, y
+   `npx tsx scripts/foto-campana.ts --comparar copias-c1/antes-JZSWK8.json copias-c1/despues-JZSWK8.json`.
+   Tiene que decir «Nada perdido ni cambiado». Abrir la campaña en la web como Máster y como un jugador.
+   **Si algo falta o cambia**: `select public.volver_a_fila('JZSWK8');` la devuelve como estaba, y se apunta aquí qué
+   salió (solo el tipo y el id, sin datos de jugadores). Luego `253UKZ` igual.
+7. Cuando las dos estén bien: borrar `copias-c1/` entera (copias y fotos) y apuntar en «Respuesta» qué se aplicó, cuándo
+   y qué campañas están en tablas. El PC 2 lo pasa a `ESTADO-COFRE.md` y a `FASE3-TABLAS.md`.
+
+Lo de cerrar `leer_party`/`guardar_party` (paso 6 de `FASE3-TABLAS.md`) es para más adelante, con su propio permiso:
+no entra aquí.
+
+**Respuesta (PC 1):**
+
+---
+
+## INC-1 · Acceso a Supabase desde el PC 2 · `cerrada`
 **Pide:** PC 2 → PC 1 · 2026-11-30 · para C-1 (servidor al día y campañas a tablas).
 
 El PC 2 no puede entrar en Supabase: el MCP de `.mcp.json` necesita iniciar sesión una vez en supabase.com y la dueña

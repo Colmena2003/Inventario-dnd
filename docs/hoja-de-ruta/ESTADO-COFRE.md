@@ -10,7 +10,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide a la Mesa
 (Lo que el Cofre necesita que cambie el PC 1.) Incidencias abiertas en `INCIDENCIAS.md` (rama `cofre/incidencias`):
-INC-1 acceso a Supabase desde el PC 2, INC-2 qué SQL hay aplicado, INC-3 qué campañas hay. Son para C-1.
+INC-4: el PC 1 hace los pasos de servidor de C-1 (el PC 2 no puede tener acceso a Supabase). INC-5: el SQL de
+tareas futuras (C-5, C-7) lo aplica también el PC 1.
 
 ## Diario
 
