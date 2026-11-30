@@ -17,15 +17,10 @@ import { migrar } from '../src/domain/objetos';
 import { juntar } from '../src/domain/tablas';
 import type { Estado } from '../src/domain/tipos';
 import { arrancarSupabaseLocal } from './supabase-local/servidor';
+import { compararEstados } from './comparar-estados';
 
 const preparar = (e: Estado) => sincronizarBiblioteca(repararContenedores(migrar(e)));
 const limpio = <T>(x: T): T => JSON.parse(JSON.stringify(x));
-/** Igual sin mirar el orden de las claves. */
-const canon = (x: unknown): unknown => Array.isArray(x) ? x.map(canon)
-  : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon((x as Record<string, unknown>)[k])])) : x;
-const igual = (a: unknown, b: unknown) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
-
-const COLECCIONES = ['personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'movimientos', 'instancias', 'documentos'] as const;
 
 async function copias(): Promise<{ nombre: string; estado: Estado }[]> {
   if (process.argv.includes('--princesas')) {
@@ -57,22 +52,8 @@ try {
     const despues = limpio(preparar(montado));
 
     console.log(`\n${c.nombre} — «${original.party.nombre}»`);
-    const problemas: string[] = [];
-    for (const k of COLECCIONES) {
-      const a = (original[k] ?? []) as { id: string }[];
-      const b = (despues[k] ?? []) as { id: string }[];
-      const porId = new Map(b.map((x) => [x.id, x]));
-      const faltan = a.filter((x) => !porId.has(x.id));
-      const cambian = a.filter((x) => porId.has(x.id) && !igual(x, porId.get(x.id)));
-      console.log(`  ${k.padEnd(12)} ${String(a.length).padStart(4)} → ${String(b.length).padStart(4)}${faltan.length ? ` · faltan ${faltan.length}` : ''}${cambian.length ? ` · cambian ${cambian.length}` : ''}`);
-      if (faltan.length) problemas.push(`${k}: faltan ${faltan.slice(0, 3).map((x) => x.id).join(', ')}`);
-      // El registro se guarda por fecha: el orden de dos entradas con la misma hora puede cambiar, nada más
-      if (cambian.length) problemas.push(`${k}: cambian ${cambian.slice(0, 3).map((x) => x.id).join(', ')}`);
-    }
-    for (const k of ['party', 'records', 'registroMonedas', 'reloj', 'encuentro'] as const) {
-      const vacio = k === 'records' ? {} : k === 'registroMonedas' ? [] : null;
-      if (!igual(original[k] ?? vacio, despues[k] ?? vacio)) problemas.push(`${k} no es igual: ${JSON.stringify(original[k]).slice(0, 80)} → ${JSON.stringify(despues[k]).slice(0, 80)}`);
-    }
+    const { resumen, problemas } = compararEstados(original, despues);
+    for (const l of resumen) console.log(`  ${l}`);
     // Lo que recibe cada uno
     const visto = async (quien: string, rol: string, personaje: string | null) => {
       const cl = createClient(local.url, local.clave, { auth: { persistSession: false } });
