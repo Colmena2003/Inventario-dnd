@@ -613,16 +613,23 @@ La auditoría reconoce los rasgos cuyo menú se llama distinto (`conMenuDe`: man
 disciplinas, infusiones, estilo extra del campeón de 2024). Las reglas de texto valen para rasgos de clase
 (`subDeClase`): orden divina y primigenia, golpes benditos y furia elemental de 2024 (con su mejora como `sigue`, y
 Lanzamiento potente con su mecánica) y el ataque múltiple del cazador de 2014. Auditoría 444 → 413; de combate 158 → 144.
-**Quedan 99 de combate** (351 en total). Aparte, sin contar como huecos (decidido por la dueña el 2026-11-30), 62
-rasgos que solo piden elegir **a quién afectan al usarlos** («each creature of your choice», «choose one creature you
-can see»): no hay nada que elegir al crear, se marca en la mesa con el diálogo de aplicar (A2.8). Los separa
-`soloEligeObjetivos` (tipo `objetivos-al-usar`, `esHueco`); siguen en el trinquete y en su propia sección de
-`PENDIENTE-AUTOMATIZAR.md`, y si además piden otra cosa cada vez (Heart of the Storm, Eldritch Cannon) siguen contando.
-De los 99: 47 rasgos que piden elegir —5 se **cambian al descansar o en cada turno** (Fiendish Resilience, Elemental
-Epitome, Aura of Elemental Shielding, Dread Allegiance, Transmuter's Stone: piden un selector en la ficha) y el resto
-eligen **opción cada vez que se usan** (Rage of the Wilds, Open Hand Technique, Cunning Strike, Combat Inspiration…:
-hoy se leen en la tarjeta del rasgo)—; 46 fichas que la app no aplica (33 opciones de clase —infusiones, runas,
-disciplinas, invocaciones—, 12 dotes y 1 raza); 6 mecánicas de subclase. Sin SQL nuevo.
+Después (mismo día): las 33 opciones de clase de combate que se quedaban en texto (runas con su ventaja o
+resistencia y su invocación por descanso; invocaciones con sus usos; disciplinas y lo demás como recordatorio; las
+infusiones avisan de que van en el objeto) con `curadoOpciones.ts` y `scripts/5etools/opcionesCuradas.ts`; diez dotes y
+el minotauro con `curadoDotes.ts`, `curadoRazas.ts` y `scripts/5etools/dotesYRazasCuradas.ts`; y el Círculo de
+mortalidad de la tumba (2014 y 2024) con la condición `objetivoA0` de los disparadores.
+**Quedan 53 de combate** (305 en total). Aparte, sin contar como huecos (decidido por la dueña el 2026-11-30), 62
+rasgos que solo piden elegir **a quién afectan al usarlos** («each creature of your choice»): no hay nada que elegir
+al crear, se marca en la mesa con el diálogo de aplicar (A2.8). Los separa `soloEligeObjetivos` (tipo
+`objetivos-al-usar`, `esHueco`); siguen en el trinquete y en su propia sección de `PENDIENTE-AUTOMATIZAR.md`, y si
+además piden otra cosa cada vez (Heart of the Storm, Eldritch Cannon) siguen contando. De los 53: 47 rasgos que piden
+elegir —la **maestría con armas** de 2024 (5 clases: hace falta el sistema de maestrías, que la app no tiene), 5 que
+se **cambian al descansar o en cada turno** (Fiendish Resilience, Elemental Epitome, Aura of Elemental Shielding, Dread
+Allegiance, Transmuter's Stone: piden un selector en la ficha) y el resto eligen **opción cada vez que se usan** (Rage
+of the Wilds, Open Hand Technique, Cunning Strike, Combat Inspiration…: hoy se leen en la tarjeta del rasgo)—; 2 dotes
+que piden elegir sin menú (Planar Wanderer, al descansar; Strike of the Giants, su golpe); 4 mecánicas de subclase que
+dependen del compañero o de la forma salvaje (Guided Precision, las modificaciones del Reanimator, Circle Forms).
+Sin SQL nuevo.
 
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
