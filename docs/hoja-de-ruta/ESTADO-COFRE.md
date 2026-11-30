@@ -9,7 +9,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - Campañas en tablas: ninguna de las reales (JZSWK8, 253UKZ, WUDZH9, 52GC2C siguen en su fila).
 
 ## Pide a la Mesa
-(Lo que el Cofre necesita que cambie el PC 1. Nada por ahora.)
+(Lo que el Cofre necesita que cambie el PC 1.) Incidencias abiertas en `INCIDENCIAS.md` (rama `cofre/incidencias`):
+INC-1 acceso a Supabase desde el PC 2, INC-2 qué SQL hay aplicado, INC-3 qué campañas hay. Son para C-1.
 
 ## Diario
 
