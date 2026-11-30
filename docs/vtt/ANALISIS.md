@@ -614,6 +614,15 @@ ensangrentado, al límite, temporales en acero, 0 PV con tiradas de muerte, y lo
 de iniciativa, economía de acción, tarjetas del registro (ataque, área con salvaciones, reacción), las 18 condiciones,
 la vista de tableta con la barra en un cajón, y letra y color. Usa los iconos de la app (`src/assets`, `iconosJuego.ts`
 y los de conjuros propios). Se ve con `npm run dev` en `/diseno/Combate.dc.html`. Pendiente del visto bueno de la dueña.
+A5.1 hecho (2026-11-30): esqueleto de la Mesa. `ui/mesa/EsqueletoMesa.tsx` sustituye a `TableroBoceto`: el hueco del
+lienzo en medio y paneles plegables con el aspecto de `diseno/Combate.dc.html`: iniciativa arriba (`ordenVisible`, ronda,
+a quién le toca, retratos con aro de latón, orden en moneda y cinta de PV; de los enemigos, sin números y a cuartos),
+herramientas a la izquierda (seleccionar, medir, dibujar, señalar y niebla del Máster, desactivadas hasta B1; el
+registro sí abre), grupo (retrato, cinta de PV con temporales y CA) y diario (lo que cada uno puede ver) a la derecha, y
+abajo el sitio de la barra de mano (A5.9), que deja libre el botón de los dados. `domain/mesaPaneles.ts` (puro, con
+pruebas): qué hay, `leerPaneles` (lo guardado en `cofre:mesa-paneles`, campo a campo) y `margenesLienzo`. Solo la Mesa:
+el Cofre no cambia. Probado sin nube como Máster y como jugador, abierto y plegado. Falta: A5.3 (tableta) y que el
+panel de iniciativa deje al Máster tirarla y pasar turno (el motor está; la pantalla, con B4).
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
@@ -684,7 +693,7 @@ lo reutiliza el tablero.
 
 | # | Qué | Por qué / referente | Tamaño |
 |---|---|---|---|
-| A5.1 | **Esqueleto de «mesa»**: decidir ya la distribución con el tablero a pantalla completa y paneles plegables a los lados (registro/chat, fichas, combate, diario) y una barra de herramientas. Hoy cada herramienta es una pantalla. | [R20 barra derecha] [OBR] | M |
+| A5.1 | ✅ **Esqueleto de «mesa»**: decidir ya la distribución con el tablero a pantalla completa y paneles plegables a los lados (registro/chat, fichas, combate, diario) y una barra de herramientas. Hoy cada herramienta es una pantalla. | [R20 barra derecha] [OBR] | M |
 | A5.2 | **Peso de la web**: compendio fuera del paquete principal (servidor o IndexedDB con versión), conjuros y clases por apartados, objetivo < 500 kB al abrir. | [N20] se fue del 3D por esto. | M |
 | A5.3 | **Tableta como mínimo para jugadores**: ver la ficha, tirar, mover su ficha. Eventos táctiles (pinza para zoom, arrastre con un dedo). Revisar `DECISIONES.md` §6. | [N20 Android] [OBR] | L |
 | A5.4 | **Atajos de teclado** comunes y una ventana que los enseñe (sin pisar los ya usados: +/−, Mayús, Ctrl+clic). | [R20 Hotkeys] | S |

@@ -1,7 +1,7 @@
 // La Mesa: la otra web de la app (web.ts), aparte del cofre. Aquí se juega sobre el tablero virtual y el DM tiene sus
 // herramientas en la columna de la izquierda: mapas, recursos, fichas de los personajes, el bestiario del Máster y
 // los PNJ.
-// El tablero todavía es un boceto (TableroBoceto): el hueco y la lista de lo que llevará, para rellenarlo después.
+// El tablero es de momento su esqueleto (EsqueletoMesa, A5.1): el hueco del lienzo con los paneles plegables alrededor.
 // Las pantallas de las herramientas son las de siempre (Recursos, Estadisticas, Bestiario): miden lo mismo que en el
 // cofre (empiezan a 124 px del borde, tras la columna de 104), así que caben tal cual junto a la columna de la Mesa.
 
@@ -20,6 +20,7 @@ import { Icono } from '../piezas';
 import { Recursos } from '../Recursos';
 import { Reloj } from '../Reloj';
 import { BotonesDeshacer } from '../Deshacer';
+import { EsqueletoMesa } from './EsqueletoMesa';
 
 export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'pnj';
 
@@ -92,38 +93,12 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
         ))}
       </nav>
 
-      {actual.id === 'tablero' ? <TableroBoceto esDm={esDm} />
+      {actual.id === 'tablero' ? <EsqueletoMesa esDm={esDm} />
         : actual.id === 'mapas' ? <Recursos key="mapas" busqueda={busqueda} tipoInicial="mapa" />
         : actual.id === 'recursos' ? <Recursos key="recursos" busqueda={busqueda} />
         : actual.id === 'fichas' ? <Estadisticas />
         : actual.id === 'pnj' ? <Pnj busqueda={busqueda} />
         : <Bestiario busqueda={busqueda} libro="dm" />}
     </>
-  );
-}
-
-/** Lo que llevará el tablero cuando se construya. */
-const PLAN_TABLERO = [
-  'El mapa de fondo, elegido de «Mapas», con su cuadrícula en pies',
-  'Fichas de personajes y criaturas que se mueven casilla a casilla',
-  'Niebla de guerra: cada uno ve lo que ve su personaje',
-  'Iniciativa y turnos sobre el propio tablero',
-  'Medir distancias y plantillas de área de los conjuros',
-];
-
-/** Boceto del tablero: el hueco con su cuadrícula y lo que falta, para rellenarlo después. */
-function TableroBoceto({ esDm }: { esDm: boolean }) {
-  return (
-    <section className="mesa-tablero" aria-label="Tablero virtual" data-boceto="true">
-      <div className="mesa-tablero-aviso panel">
-        <span className="mesa-eyebrow">En construcción</span>
-        <h2>Tablero virtual</h2>
-        <p>Aquí irá la mesa de juego. Por ahora es el hueco reservado; esto es lo que llevará:</p>
-        <ul>{PLAN_TABLERO.map((t) => <li key={t}>{t}</li>)}</ul>
-        <p className="mesa-pista">
-          {esDm ? 'Tus herramientas de Máster ya están a la izquierda: mapas, recursos, fichas y el bestiario.' : 'Cuando el DM monte el tablero, la partida se verá aquí.'}
-        </p>
-      </div>
-    </section>
   );
 }
