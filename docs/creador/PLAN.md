@@ -57,6 +57,13 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-11-30 · Huecos de combate (C-3, rama `cofre/huecos-combate-4`): dote con opción que se elige al cogerla
+(`EntradaDote.eligeOpcion`, `Eleccion.opcion`, `HabilidadPj.opcionElegida`; menú `ElegirOpcionDote` en creador,
+subida y compendio) para Strike of the Giants, cuyo golpe sale en «Al usarlo, elige» con dados y salvación
+(`OpcionUso.salvacion`, `cdDe`, `cdOpcion`). `ResistenciaVariable` admite `beneficios` y `comun` (Transmuter's Stone
+de 2014 y 2024, `modsVariables`). REGLAS_USO: Wild Surge, Arcane Abjuration, Spell Bombardment, Guardian Coil.
+Combate 24 → 18.
+
 2026-11-29 (b) · Huecos de combate (A2.12): opciones de clase con receta en `rasgosAuto.ts`. Maniobras
 (`domain/maniobras.ts`: `leerManiobra` del texto, receta `superioridad` con dados por nivel y CD 8 + comp + FUE/DES),
 Disparo arcano (`domain/disparosArcanos.ts`: `leerDisparo` por edición y nivel, receta `disparo-arcano`, CD de INT) y
