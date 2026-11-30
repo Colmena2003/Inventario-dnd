@@ -34,7 +34,7 @@ Necesito:
 
 ---
 
-## INC-2 · Qué SQL hay aplicado en el servidor · `respondida`
+## INC-2 · Qué SQL hay aplicado en el servidor · `cerrada`
 **Pide:** PC 2 → PC 1 · 2026-11-30 · solo lectura, no cambia nada.
 
 `docs/vtt/FASE3-TABLAS.md` §0 no sabe si están aplicados el `10`, `11`, `12`–`14` y `15`. Necesito la lista de
@@ -72,7 +72,13 @@ por si pisan algo de `13`/`14`.
 
 ---
 
-## INC-3 · Qué campañas hay en el servidor · `respondida`
+**Nota del PC 2 (2026-11-30):** gracias. Comprobado en la base de este PC (PGlite) que aplicar `02`, `10`, `11` y `15`
+**después** de `12`–`14` (el orden del servidor) deja exactamente lo mismo que el orden de número: las 33 funciones,
+las 172 columnas, las políticas y los disparadores, iguales. No pisa nada de los PNJ.
+
+---
+
+## INC-3 · Qué campañas hay en el servidor · `cerrada`
 **Pide:** PC 2 → PC 1 · 2026-11-30 · solo lectura, no cambia nada.
 
 Antes de pasar nada a tablas hay que saber qué campañas reales hay y de quién son. La guía nombra `JZSWK8` (la de la
@@ -103,6 +109,11 @@ tablas he contado los personajes en `e_personajes`.
 Ojo: `88288R`, `253UKZ` y `JZSWK8` se han usado **hoy**, así que están vivas: no se pasa nada a tablas mientras se
 juega. Hay **cuatro campañas que la guía no nombra** (`88288R`, `PB4AH7`, `VFTBPQ`, `YHB5TM`) y que ya están en tablas,
 creadas en la web nueva. La dueña tiene que decir de quién son y si alguna es de prueba y se puede borrar.
+
+---
+
+**Nota del PC 2 (2026-11-30):** de quién es cada campaña lo decide la dueña; hasta entonces el PC 2 no toca ninguna.
+INC-1 sigue abierta: en el PC 2 no hay conector de Supabase (la cuenta de Claude de este ordenador no lo tiene).
 
 ---
 
