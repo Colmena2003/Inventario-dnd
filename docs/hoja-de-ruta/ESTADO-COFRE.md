@@ -26,7 +26,8 @@ del pincel, arma (2014) o habilidad (2024) del Hojacantante, herramientas extra 
 Armas de monje (`domain/armasMonje.ts`, 2014 y 2024): DES y dado de Artes marciales sin armadura ni escudo; las kensei,
 con Parada ágil, Disparo kensei y Golpe certero. Editor: chips «fija» y añadir a mano; Desglose: «Competencias de
 equipo». Probado sin nube (campaña «Ariel», maga enana «Jasmine» hecha a mano) como Máster y como jugadora.
-Auditoría 264 → 251, combate 13 → 9. **Ojo al publicar:** los personajes que ya existen pasan a usar estas reglas; un
+Reglas comprobadas en D&D Beyond (reglas básicas 2014 «Equipment»: Armor/Weapon Proficiency; 2024 «Rules Glossary»: Armor
+Training). Auditoría 264 → 251, combate 13 → 9. **Ojo al publicar:** los personajes que ya existen pasan a usar estas reglas; un
 personaje hecho a mano sin subclase escrita puede salir «sin competencia» (el Brom de ejemplo, clérigo con cota de
 mallas): se arregla escribiendo su subclase o marcándolo en el editor. **Falta:** Jolt to Life del Reanimador (curación
 y salvación, sigue en texto), Sharpen the Blade (a mano), la dote Weapon Master de 2014 (4 armas a elegir: a mano en el
