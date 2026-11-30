@@ -8,6 +8,15 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-30b',
+    titulo: 'La Mesa se prepara para el tablero',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En la Mesa, el hueco del tablero queda en medio y alrededor salen paneles que se pliegan con un clic: la iniciativa arriba (con la ronda y a quién le toca), las herramientas a la izquierda, el grupo con su vida y su CA y el diario a la derecha, y abajo el sitio de tu barra de mano. Cada uno recuerda en tu navegador qué paneles tienes abiertos.' },
+      { tipo: 'nuevo', texto: 'La vida va en cintas de cuero: rojas, ocres cuando el personaje está ensangrentado y granates al final. De los enemigos solo ves si están heridos, no sus puntos de vida.' },
+      { tipo: 'cambio', texto: 'Las herramientas del mapa (medir, dibujar, señalar…) ya tienen su sitio, pero se activarán cuando llegue el tablero. El registro se abre también desde ahí.' },
+    ],
+  },
+  {
     id: '2026-11-30',
     titulo: 'Espacio de las criaturas grandes',
     cambios: [
