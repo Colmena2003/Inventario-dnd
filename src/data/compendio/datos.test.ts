@@ -32,7 +32,9 @@ function eleccionPara(x: EntradaCompendio) {
   // Resistencia a elegir (A2.12): las primeras de su lista o, si la fija la lista de conjuros, la primera lista
   const r = (x.categoria === 'dote' || x.categoria === 'raza') ? x.eligeResistencia : undefined;
   const resistencias = r ? (r.segunLista ? { conjuros: { lista: 0 } } : { resistencias: r.de.slice(0, r.cuantas) }) : {};
-  return { ...reparto, ...habilidades, ...resistencias };
+  // La opción que se elige al coger la dote (Strike of the Giants): la primera
+  const opcion = x.categoria === 'dote' && x.eligeOpcion ? { opcion: x.eligeOpcion.opciones[0] } : {};
+  return { ...reparto, ...habilidades, ...resistencias, ...opcion };
 }
 
 describe('datos del compendio', () => {

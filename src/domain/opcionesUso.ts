@@ -5,7 +5,7 @@
 // cada edición; las que van en párrafos «Nombre. texto» toman de ahí su texto.
 
 import type { Edicion } from './ediciones';
-import type { HabilidadPj, TiradaHab } from './tipos';
+import type { Caracteristica, HabilidadPj, SalvacionHab, TiradaHab } from './tipos';
 
 // Copias pequeñas de `slug` (subclases.ts) y `textoDeOpcion` (decisiones.ts): importarlas arrastraría al paquete
 // principal el creador entero (A5.2, peso de la web). El test comprueba que dan lo mismo.
@@ -21,13 +21,17 @@ export interface OpcionUso {
   texto?: string;
   /** Dados que tira esa opción (los del daño extra, la curación…). */
   tiradas?: TiradaHab[];
+  /** La salvación que pide al objetivo. Sin `cd`, la calcula `cdDe` (8 + competencia + la mejor de `cdDe`). */
+  salvacion?: SalvacionHab;
+  /** De qué características sale la CD (la mejor): Strike of the Giants, FUE o CON. */
+  cdDe?: Caracteristica[];
 }
 
 export interface ReglaUso {
   version: Edicion;
-  /** Id de la clase o la subclase del compendio. */
+  /** Id de la clase, la subclase o la dote del compendio. */
   id: string;
-  /** Nombre del rasgo en inglés, como el compendio. */
+  /** Nombre del rasgo en inglés, como el compendio. En una dote, vacío: el rasgo es la dote. */
   rasgo: string;
   nivel: number;
   opciones: OpcionUso[];
@@ -104,17 +108,47 @@ export const REGLAS_USO: ReglaUso[] = [
     { nombre: 'Luna llena', texto: 'Las criaturas que elijas a 30 pies salvan CON con tu CD o quedan cegadas hasta el final de su siguiente turno; una criatura que elijas recupera 3d8 PV.', tiradas: [cura('3d8')] },
     { nombre: 'Luna nueva', texto: 'Las criaturas que elijas a 30 pies salvan DES con tu CD o reciben 3d10 necrótico y su velocidad baja a 0 hasta el final de su siguiente turno; tú te vuelves invisible hasta el final de tu siguiente turno o hasta atacar o lanzar un conjuro.', tiradas: [dano('3d10', 'necrótico')] },
     { nombre: 'Luna creciente', texto: 'Te teletransportas a un espacio que veas a 60 pies, con una criatura voluntaria a 5 pies de ti, y ganáis resistencia a todo el daño hasta el principio de tu siguiente turno.' }] },
+  // ── Dotes ── Strike of the Giants: el golpe se elige al cogerla (`opcionElegida`); aquí, su efecto
+  { version: '2014', id: 'dote:strike-of-the-giants-bgg', rasgo: '', nivel: 1, opciones: [
+    { nombre: 'Cloud Strike', texto: 'El objetivo recibe 1d4 de daño de trueno extra. Si es una criatura, salvación de SAB o te vuelves invisible para ella hasta el principio de tu siguiente turno o hasta que ataques o lances un conjuro.',
+      tiradas: [dano('1d4', 'trueno')], salvacion: { car: 'sab', alFallar: 'eres invisible para ella hasta el principio de tu siguiente turno' }, cdDe: ['fue', 'con'] },
+    { nombre: 'Fire Strike', texto: 'El objetivo recibe 1d10 de daño de fuego extra.', tiradas: [dano('1d10', 'fuego')] },
+    { nombre: 'Frost Strike', texto: 'El objetivo recibe 1d6 de daño de frío extra. Si es una criatura, salvación de CON o su velocidad baja a 0 hasta el principio de tu siguiente turno.',
+      tiradas: [dano('1d6', 'frío')], salvacion: { car: 'con', alFallar: 'su velocidad baja a 0 hasta el principio de tu siguiente turno' }, cdDe: ['fue', 'con'] },
+    { nombre: 'Hill Strike', texto: 'El objetivo recibe 1d6 de daño extra del tipo del arma. Si es una criatura, salvación de FUE o queda derribado.',
+      tiradas: [dano('1d6', 'del arma')], salvacion: { car: 'fue', alFallar: 'queda derribado' }, cdDe: ['fue', 'con'] },
+    { nombre: 'Stone Strike', texto: 'El objetivo recibe 1d6 de daño de fuerza extra. Si es una criatura, salvación de FUE o lo empujas 10 pies en línea recta.',
+      tiradas: [dano('1d6', 'fuerza')], salvacion: { car: 'fue', alFallar: 'lo empujas 10 pies en línea recta' }, cdDe: ['fue', 'con'] },
+    { nombre: 'Storm Strike', texto: 'El objetivo recibe 1d6 de daño de relámpago extra. Si es una criatura, salvación de CON o tiene desventaja en sus ataques hasta el principio de tu siguiente turno.',
+      tiradas: [dano('1d6', 'relámpago')], salvacion: { car: 'con', alFallar: 'tiene desventaja en sus ataques hasta el principio de tu siguiente turno' }, cdDe: ['fue', 'con'] }] },
   { version: '2014', id: 'subclase:sorcerer-storm-xge', rasgo: 'Heart of the Storm', nivel: 6, opciones: tipos(['relámpago', 'trueno'],
     (t) => `Las criaturas que elijas a 10 pies reciben la mitad de tu nivel de hechicero en daño de ${t}.`) },
 ];
 
-/** La regla del rasgo de esa ficha, por su id del compendio. */
-export const reglaUsoDe = (h: Pick<HabilidadPj, 'compendioId'>): ReglaUso | undefined =>
-  REGLAS_USO.find((r) => h.compendioId === `${r.id}:${slugUso(r.rasgo)}`);
+/**
+ * La regla del rasgo de esa ficha, por su id del compendio (en una dote, el de la dote). Si al coger la dote se eligió
+ * una opción (`opcionElegida`), solo esa.
+ */
+export function reglaUsoDe(h: Pick<HabilidadPj, 'compendioId' | 'opcionElegida'>): ReglaUso | undefined {
+  const r = REGLAS_USO.find((x) => h.compendioId === (x.rasgo ? `${x.id}:${slugUso(x.rasgo)}` : x.id));
+  if (!r || !h.opcionElegida) return r;
+  const solo = r.opciones.filter((o) => o.nombre === h.opcionElegida);
+  return solo.length ? { ...r, opciones: solo } : r;
+}
 
-/** El rasgo con la opción elegida, para la tarjeta del registro: su nombre, su texto y sus dados. */
-export function conOpcion(h: HabilidadPj, op: OpcionUso): HabilidadPj {
+/** La CD de la salvación de una opción: la suya, o 8 + competencia + la mejor de sus características. */
+export function cdOpcion(op: OpcionUso, competencia: number, mod: Partial<Record<Caracteristica, number>>): number | undefined {
+  if (op.salvacion?.cd !== undefined) return op.salvacion.cd;
+  if (!op.cdDe?.length) return undefined;
+  return 8 + competencia + Math.max(...op.cdDe.map((k) => mod[k] ?? 0));
+}
+
+/** El rasgo con la opción elegida, para la tarjeta del registro: su nombre, su texto, sus dados y su salvación. */
+export function conOpcion(h: HabilidadPj, op: OpcionUso, cd?: number): HabilidadPj {
   const texto = op.texto ?? (h.descripcion ? textoDeOpcion(h.descripcion, op.nombre) : null) ?? '';
   const tiradas = [...(op.tiradas ?? [])];
-  return { ...h, nombre: `${h.nombre}: ${op.nombre}`.slice(0, 80), descripcion: texto, mecanica: tiradas.length ? 'tirada' : 'texto', ...(tiradas.length ? { tiradas } : { tiradas: undefined }), salvacion: undefined };
+  const salvacion: SalvacionHab | undefined = op.salvacion ? { ...op.salvacion, ...(cd !== undefined && !op.salvacion.cdConjuros ? { cd } : {}) } : undefined;
+  // Con salvación, la tarjeta enseña su CD y además los dados del daño
+  const mecanica = salvacion ? 'salvacion' : tiradas.length ? 'tirada' : 'texto';
+  return { ...h, nombre: `${h.nombre}: ${op.nombre}`.slice(0, 80), descripcion: texto, mecanica, ...(tiradas.length ? { tiradas } : { tiradas: undefined }), salvacion };
 }

@@ -401,6 +401,8 @@ export interface HabilidadPj {
   resistenciaVariable?: ResistenciaVariable;
   /** El tipo elegido ahora (de `resistenciaVariable.de`); sin él, ninguna. */
   resistenciaElegida?: string;
+  /** La opción elegida al coger la dote (Strike of the Giants: «Fire Strike»); limita su «Al usarlo, elige». */
+  opcionElegida?: string;
 }
 
 export type FuenteConjuro = { tipo: 'clase' | 'subclase' | 'objeto'; nombre: string };
