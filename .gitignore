@@ -1,8 +1,7 @@
 node_modules/
 dist/
-.env
+# .env SÍ se sube: solo lleva los valores públicos de Supabase. Los secretos, en .env.local (ignorado).
 .env.*
-!.env.example
 *.log
 .DS_Store
 Thumbs.db
