@@ -108,6 +108,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
       for (const f of x.rasgos ?? []) if (!f.deSubclase) siempre(f, x.version, x.id, `${f.nombre} ${f.nivel} (${x.nombre})`);
       for (const f of x.rasgos ?? []) {
         if (f.deSubclase || f.mejora || CON_ETAPA.test(f.nombre) || conMenuDe(f, x.elecciones) || !ELIGE_EN_TEXTO.test(f.descripcion)) continue;
+        // Las elecciones de clase escritas como reglas de texto (orden divina de 2024…: decisiones.ts, subDeClase)
+        if (REGLAS_TEXTO.some((g) => g.sub === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
         r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
       }
       for (const s of x.subclases ?? []) {

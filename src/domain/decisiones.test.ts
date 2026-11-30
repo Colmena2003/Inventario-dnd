@@ -9,7 +9,7 @@ import trasfondos from '../data/compendio/trasfondos.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
 import { baseDeMetodo, borradorVacio, pendientes, recorrido, vistaPrevia, type Borrador } from './creador';
-import { HERRAMIENTAS_LADRON, REGLAS_TEXTO, textoDeOpcion } from './decisiones';
+import { HERRAMIENTAS_LADRON, REGLAS_TEXTO, textoDeOpcion, subDeClase } from './decisiones';
 import { hoja } from './hoja';
 import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel } from './progresion';
 import type { Personaje } from './tipos';
@@ -28,7 +28,9 @@ describe('reglas de texto de subclase', () => {
   it('cada opción registrada existe en el texto del compendio', () => {
     for (const r of REGLAS_TEXTO) {
       const cat = r.version === '2014' ? c14 : c24;
-      const sub = cat.clases.flatMap((c) => c.subclases ?? []).find((s) => s.id === r.sub)!;
+      // Una regla de clase lleva el id de la clase (subDeClase)
+      const deClase = cat.clases.find((c) => c.id === r.sub);
+      const sub = deClase ? subDeClase(deClase) : cat.clases.flatMap((c) => c.subclases ?? []).find((s) => s.id === r.sub)!;
       expect(sub, r.sub).toBeTruthy();
       const rasgo = sub.rasgos.find((x) => x.nombre === r.rasgo && x.nivel === r.nivel)!;
       expect(rasgo, `${r.sub} ${r.rasgo}`).toBeTruthy();

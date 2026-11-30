@@ -4,16 +4,14 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (147)
+## Primero: lo que afecta al combate (144)
 
-### Rasgos de clase o subclase que piden elegir sin menú (95)
+### Rasgos de clase o subclase que piden elegir sin menú (92)
 
 - [ ] **Rage 1 (Bárbaro)** [2024] — If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following: • Make an attack roll against an enemy. • Force an enemy to make a saving throw. • Take a Bonus Action to extend your
 - [ ] **Weapon Mastery 1 (Bárbaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weap
 - [ ] **Brutal Strike 9 (Bárbaro)** [2024] — If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn. The chosen attack roll mustn't have Disadvantage. If the chosen attack roll hits, the target takes an extra 1d1
-- [ ] **Divine Order 1 (Clérigo)** [2024] — You have dedicated yourself to one of the following sacred roles of your choice. Protector. Trained for battle, you gain proficiency with Martial weapons and training with
 - [ ] **Channel Divinity 2 (Clérigo)** [2024] — Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitate
-- [ ] **Elemental Fury 7 (Druida)** [2024] — You gain one of the following options of your choice. Potent Spellcasting. Add your Wisdom modifier to the damage you deal with any Druid cantrip. Pr
 - [ ] **Weapon Mastery 1 (Guerrero)** [2024] — Your training with weapons allows you to use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices. When you reach certa
 - [ ] **Weapon Mastery 1 (Paladín)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longswords and Javelins. Whenever you finish a Long Rest, you can change the kinds o
 - [ ] **Weapon Mastery 1 (Explorador)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longbows and Shortswords. Whenever you finish a Long Rest, you can change the kinds
@@ -78,7 +76,6 @@
 - [ ] **Stalker's Flurry 11 (subclase:ranger-gloom-stalker-2024)** [2024] — In addition, when you use the Dreadful Strike effect of your Dread Ambusher feature, you can cause one of the following additional effects. Sudden Strike. You can make another attack with the same weapon against a different creature that i
 - [ ] **Wrath of the Wild 3 (subclase:ranger-hollow-warden-2024-rhw)** [2024] — When you transform and at the start of each of your subsequent turns, each creature of your choice in a 10-foot Emanation originating from you makes a Wisdom saving throw against your spell save DC. On a failed save, a creat
 - [ ] **Planar Warrior 3 (subclase:ranger-horizon-walker-xge)** [2014] — As a bonus action, choose one creature you can see within 30 feet of you. The next time you hit that creature on this turn with a weapon attack, all damage dea
-- [ ] **Multiattack 11 (subclase:ranger-hunter)** [2014] — At 11th level, you gain one of the following features of your choice. Volley. You can use your action to make a ranged attack against any number of creatures within
 - [ ] **Hunter's Sense 3 (subclase:ranger-monster-slayer-xge)** [2014] — As an action, choose one creature you can see within 60 feet of you. You immediately learn whether the creature has any damage immunities, resistances, or
 - [ ] **Gathered Swarm 3 (subclase:ranger-swarmkeeper-tce)** [2014] — Swarm Appearance d4 | Appearance 1 | Swarming insects 2 | Miniature twig blights 3 | Fluttering birds 4 | Playful pixies Once on each of your turns, you can cause the swarm to assist you in one of the following ways, immediately after you hit a creature with an attack: • The attack's target takes 1d6 piercing damage from the swa
 - [ ] **Frozen Haunt 15 (subclase:ranger-winter-walker-2024-frhof)** [2024] — When you first adopt this form and at the start of each of your subsequent turns, each creature of your choice in a 15-foot Emanation originating from you takes 2d4 Cold damage. Partially Incorporeal. You have Immunity to the Grappled,
@@ -159,7 +156,7 @@
 - [ ] **When you would normally roll one or more dice to restore hit points with a spell to a creature at N hit points, you instead use the highest number possible for each die. In addition, you learn the spare the dying cantrip, which doesn't count against the number of cleric c** (1): Circle of Mortality 1 (subclase:cleric-grave-xge)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (271)
+## Después: lo demás (269)
 
 ### Notas «a elegir» que el creador no pide (90)
 
@@ -174,7 +171,7 @@
 - [ ] **Competencia con N armas a elegir** (1): Weapon Master
 - [ ] **Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, N herramienta a elegir** (1): Dwarf (Mountain)
 
-### Rasgos de clase o subclase que piden elegir sin menú (153)
+### Rasgos de clase o subclase que piden elegir sin menú (151)
 
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2024] — You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1. In addition, while your Rage is active, you can channel primal power
 - [ ] **Signature Spells 20 (Mago)** [2024] — Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them o
@@ -185,8 +182,6 @@
 - [ ] **Magical Secrets 14 (Bardo)** [2014] — At 14th level, choose two additional spells from any classes, including this one. A spell you choose must be of a level you can cast, as shown on the Bard
 - [ ] **Magical Secrets 18 (Bardo)** [2014] — At 18th level, choose two additional spells from any class, including this one. A spell you choose must be of a level you can cast, as shown on the Bard ta
 - [ ] **Bardic Versatility 4 (Bardo)** [2014] — 4th-level bard optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change in focus as you use your skills and magic: • Replace one of the skills you chose for the Experti
-- [ ] **Blessed Strikes 7 (Clérigo)** [2024] — You gain one of the following options of your choice (if you get either option from a Cleric subclass in an older book, use only the option you choos
-- [ ] **Primal Order 1 (Druida)** [2024] — You have dedicated yourself to one of the following sacred roles of your choice. Magician. You know one extra cantrip from the Druid spell list. In addition, your mystical
 - [ ] **Martial Versatility 4 (Guerrero)** [2014] — 4th-level fighter optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, as you shift the focus of your martial practice: • Replace a fighting style you know with another fighting style avail
 - [ ] **Self-Restoration 10 (Monje)** [2024] — Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food
 - [ ] **Abjure Foes 9 (Paladín)** [2024] — While Frightened in this way, a target can do only one of the following on its turns: move, take an action, or take a Bonus Action.

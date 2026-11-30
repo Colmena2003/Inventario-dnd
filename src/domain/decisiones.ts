@@ -93,6 +93,12 @@ const ARMORER_2024: OpcionFija[] = [
   { nombre: 'Infiltrator', modificadores: SIGILOSO, mecanicas: lanzador([{ nivel: 15, dado: '2d6' }]) },
 ];
 
+// Rasgos de CLASE de 2024 que se eligen una vez (A2.12): la regla va con el id de la clase en `sub` (`subDeClase`).
+// Lanzamiento potente suma SAB al daño de los trucos de la clase, como el de las subclases de 2014; lo demás va en texto
+// (la app no distingue armas por competencia: Protector y Guardián solo lo dicen)
+const POTENTE: MecanicaRasgo[] = [{ tipo: 'disparador', evento: 'dano-conjuro', si: { soloTrucos: true }, efecto: 'sumar', cantidad: { mod: 'sab' } }];
+const conPotente = (otra: string): OpcionFija[] => [{ nombre: otra }, { nombre: 'Potent Spellcasting', mecanicas: POTENTE }];
+
 const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
 const STORM = ['Desert', 'Sea', 'Tundra'];
 const STORM_ID = 'subclase:barbarian-storm-herald-xge';
@@ -108,6 +114,7 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   { version: '2014', sub: STORM_ID, rasgo: 'Raging Storm', nivel: 14, titulo: 'Tormenta furiosa', opciones: STORM, sigue: { rasgo: 'Storm Aura', nivel: 3 } },
   { version: '2014', sub: 'subclase:ranger-hunter', rasgo: "Hunter's Prey", antes: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Giant Killer', 'Horde Breaker'] },
   { version: '2014', sub: 'subclase:ranger-hunter', rasgo: 'Defensive Tactics', nivel: 7, titulo: 'Tácticas defensivas', opciones: ['Escape the Horde', 'Multiattack Defense', 'Steel Will'] },
+  { version: '2014', sub: 'subclase:ranger-hunter', rasgo: 'Multiattack', nivel: 11, titulo: 'Ataque múltiple', opciones: ['Volley', 'Whirlwind Attack'] },
   { version: '2014', sub: 'subclase:ranger-hunter', rasgo: "Superior Hunter's Defense", nivel: 15, titulo: 'Defensa superior del cazador', opciones: ['Evasion', 'Stand Against the Tide', 'Uncanny Dodge'] },
   { version: '2024', sub: 'subclase:barbarian-wild-heart-2024', rasgo: 'Aspect of the Wilds', nivel: 6, titulo: 'Aspecto de lo salvaje', opciones: ['Owl', 'Panther', 'Salmon'] },
   { version: '2024', sub: 'subclase:ranger-hunter-2024', rasgo: "Hunter's Prey", antes: 'Hunter', nivel: 3, titulo: 'Presa del cazador', opciones: ['Colossus Slayer', 'Horde Breaker'] },
@@ -124,7 +131,23 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   conFijas({ version: '2014', sub: 'subclase:ranger-drakewarden-ftd', rasgo: 'Drake Companion', antes: 'Drakewarden', nivel: 3, titulo: 'Esencia dracónica' }, DANOS_DRAGON.map(([n, d, color]) => ({
     nombre: n, color, descripcion: `Tu draco es inmune al ${d} y su mordisco hace 1d6 de ${d} adicional (2d6 a partir de nivel 15).`,
   }))),
+  // De clase (2024): orden divina y primigenia a nivel 1; golpes benditos y furia elemental a nivel 7, que mejoran a nivel 14 o 15
+  { version: '2024', sub: 'clase:cleric-2024', rasgo: 'Divine Order', nivel: 1, titulo: 'Orden divina', opciones: ['Protector', 'Thaumaturge'] },
+  conFijas({ version: '2024', sub: 'clase:cleric-2024', rasgo: 'Blessed Strikes', nivel: 7, titulo: 'Golpes benditos' }, conPotente('Divine Strike')),
+  { version: '2024', sub: 'clase:cleric-2024', rasgo: 'Improved Blessed Strikes', nivel: 14, titulo: 'Golpes benditos mejorados', opciones: ['Divine Strike', 'Potent Spellcasting'], sigue: { rasgo: 'Blessed Strikes', nivel: 7 } },
+  { version: '2024', sub: 'clase:druid-2024', rasgo: 'Primal Order', nivel: 1, titulo: 'Orden primigenia', opciones: ['Magician', 'Warden'] },
+  conFijas({ version: '2024', sub: 'clase:druid-2024', rasgo: 'Elemental Fury', nivel: 7, titulo: 'Furia elemental' }, conPotente('Primal Strike')),
+  { version: '2024', sub: 'clase:druid-2024', rasgo: 'Improved Elemental Fury', nivel: 15, titulo: 'Furia elemental mejorada', opciones: ['Potent Spellcasting', 'Primal Strike'], sigue: { rasgo: 'Elemental Fury', nivel: 7 } },
 ];
+
+/**
+ * Los rasgos de una clase vistos como una subclase, para usar con ellos las mismas reglas de texto (las que llevan el
+ * id de la clase en `sub`): solo los propios de la clase, no los que anuncian la subclase.
+ */
+export const subDeClase = (c: EntradaClase): SubclaseCompendio => ({
+  id: c.id, nombre: c.nombre, corto: c.nombre, version: c.version, fuente: c.fuente ?? '', libro: c.libro ?? '',
+  rasgos: (c.rasgos ?? []).filter((r) => !r.deSubclase && !r.mejora),
+});
 
 /** Una regla con sus opciones escritas aquí. */
 function conFijas(r: Omit<ReglaTexto, 'opciones' | 'fijas'>, fijas: OpcionFija[]): ReglaTexto {
