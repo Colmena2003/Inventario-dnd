@@ -6,7 +6,7 @@ import { cargarIconosSecundarios } from '../data/compendio';
 import { variantesDe, type IconosSecundarios } from '../domain/compendio';
 import {
   ARMADURAS, ARMAS, CARACTERISTICAS, DADOS, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA,
-  ORDEN_PROPIEDADES, PROPIEDADES, TIPOS_DANO, TIPOS_OBJETO,
+  ORDEN_PROPIEDADES, OTRAS_ARMAS_MAESTRIA, PROPIEDADES, TIPOS_DANO, TIPOS_OBJETO,
 } from '../domain/catalogo';
 import { CASEROS, parsearFormula, rango } from '../domain/dados';
 import { describirMod } from '../domain/describir';
@@ -389,7 +389,7 @@ function SeccionArma({ o, cambiar }: Sec) {
     const a = ARMAS.find((x) => x.nombre === nombre);
     if (!a) return;
     cambiar({
-      nombre: o.nombre.trim() ? o.nombre : a.nombre, tipoArma: a.tipoArma, dado: a.dado, tipoDano: a.tipoDano, pesoKg: a.pesoKg, valorPo: a.valorPo,
+      nombre: o.nombre.trim() ? o.nombre : a.nombre, armaBase: a.ingles, tipoArma: a.tipoArma, dado: a.dado, tipoDano: a.tipoDano, pesoKg: a.pesoKg, valorPo: a.valorPo,
       propiedades: a.propiedades, dadoVersatil: a.dadoVersatil, rango: a.rango, ranuraEquipo: a.distancia ? 'distancia' : 'cuerpoACuerpo',
       icono: a.distancia ? 'bow' : /hacha/i.test(a.nombre) ? 'axe' : /martillo|maza|mazo|clava|lucero/i.test(a.nombre) ? 'hammer' : /bast[oó]n/i.test(a.nombre) ? 'staff' : /daga|dardo/i.test(a.nombre) ? 'dagger' : 'sword',
     });
@@ -407,6 +407,13 @@ function SeccionArma({ o, cambiar }: Sec) {
         <span className="k">Tipo</span>
         <Chips opciones={['sencilla', 'marcial'] as const} valor={o.tipoArma} onCambio={(v) => cambiar({ tipoArma: v })} />
       </div>
+      <Campo label="Arma del manual (maestría 2024)" ancho={3} ayuda="Qué arma es, para usar su maestría aunque tenga otro nombre">
+        <select value={o.armaBase ?? ''} onChange={(e) => cambiar({ armaBase: e.target.value || undefined })}>
+          <option value="">Según su nombre</option>
+          {ARMAS.map((a) => <option key={a.ingles} value={a.ingles}>{a.nombre} ({a.ingles})</option>)}
+          {OTRAS_ARMAS_MAESTRIA.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </Campo>
       <div className="campo" style={{ gridColumn: 'span 3' }}>
         <span className="k">Se equipa en</span>
         <Chips opciones={['cuerpoACuerpo', 'distancia'] as const} valor={o.ranuraEquipo as 'cuerpoACuerpo' | 'distancia'} nombre={(v) => NOMBRE_RANURA[v]} onCambio={(v) => cambiar({ ranuraEquipo: v })} />

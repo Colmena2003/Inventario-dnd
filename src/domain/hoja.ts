@@ -1,6 +1,7 @@
 // Hoja derivada: las estadísticas del personaje con todo lo que le cambian sus objetos activos, su hambre
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
+import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
 import { alcanceArma, type AlcanceArma } from './alcances';
 import type { CritDano, Modo } from './dados';
@@ -511,6 +512,12 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (props.has('plateada')) notas.push('Plateada');
   if (props.has('adamantina')) notas.push('Adamantina');
 
+  // [2024] Maestría con armas: su efecto en la tarjeta si ha elegido este tipo de arma (maestrias.ts)
+  const prop = maestriaDeArma(h.p, o);
+  const efMaestria = prop ? efectoMaestria(prop, { mod: m, competencia: h.competencia.total, tipoDano: o.tipoDano }) : null;
+  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : [])];
+  if (prop) notas.push(`Maestría: ${prop}`);
+
   const n = danoMod.total;
   return {
     objeto: o, ranura, indice, car, bono, dado, danoMod,
@@ -518,7 +525,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     tipo: o.tipoDano, extras, critico, notas, valido,
     ...(distancia ? (o.rango ? { alcance: textoEnPies(o.rango) } : {}) : { alcance: props.has('alcance') ? '10 pies' : '5 pies' }),
     alcancePies: alcanceArma({ rango: o.rango, propiedades: o.propiedades, distancia: !!distancia }),
-    ...(o.critDano ? { critDano: o.critDano } : {}), ...(o.modoAtaque ? { modoBase: o.modoAtaque } : {}), ...(o.efectosAtaque?.length ? { efectos: o.efectosAtaque } : {}),
+    ...(o.critDano ? { critDano: o.critDano } : {}), ...(o.modoAtaque ? { modoBase: o.modoAtaque } : {}), ...(efectos.length ? { efectos } : {}),
   };
 }
 
