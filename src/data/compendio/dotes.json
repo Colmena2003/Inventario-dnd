@@ -2451,9 +2451,14 @@
   "wiki": "https://5e.tools/feats.html#bountiful%20luck_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "prerrequisito": "Halfling",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Reacción: un aliado a 30 pies que saque un 1 en el d20 de un ataque, una prueba o una salvación repite la tirada (y él no puede usar Suerte hasta el final de su siguiente turno)"
+   }
+  ]
  },
  {
   "id": "dote:cartomancer-bmt",
@@ -4102,8 +4107,19 @@
   "wiki": "https://5e.tools/feats.html#gift%20of%20the%20chromatic%20dragon_ftd",
   "fuente": "FTD",
   "libro": "Fizban's Treasury of Dragons",
-  "automatizacion": "texto",
-  "modificadores": []
+  "automatizacion": "parcial",
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Los usos son los de la infusión cromática (acción adicional: un arma hace 1d4 extra de ácido, frío, fuego, relámpago o veneno durante 1 minuto)"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Resistencia reactiva: como reacción, resistencia a un daño de ácido, frío, fuego, relámpago o veneno; tantas veces como su competencia por descanso largo"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso largo"
  },
  {
   "id": "dote:gift-of-the-gem-dragon-ftd",
@@ -5355,9 +5371,18 @@
   "wiki": "https://5e.tools/feats.html#lords'%20alliance%20agent_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Al sacar un crítico (una vez por turno), un aliado a 30 pies sin Inspiración heroica la gana"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Si un enemigo daña a un aliado a 5 pies de él, ventaja en su siguiente ataque contra ese enemigo"
+   }
+  ]
  },
  {
   "id": "dote:love-bites-2024-abh",
@@ -6493,10 +6518,19 @@
   "wiki": "https://5e.tools/feats.html#mist%20walker_rhw",
   "fuente": "RHW",
   "libro": "Ravenloft: The Horrors Within",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
   "tipoDote": "Dracomarca",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Reacción al recibir daño o fallar una salvación contra Agarrado o Apresado: se teletransporta hasta 15 pies; tantas veces como su competencia por descanso largo"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Tras un descanso largo, si descansa poco en esa zona salva CON (CD 13 + competencia) o no saca nada del descanso corto"
+   }
+  ]
  },
  {
   "id": "dote:mobile",
@@ -8620,9 +8654,18 @@
   "wiki": "https://5e.tools/feats.html#squire%20of%20solamnia_dsotdq",
   "fuente": "DSotDQ",
   "libro": "Dragonlance: Shadow of the Dragon Queen",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "prerrequisito": "Nivel 1 de guerrero, Campaña de Dragonlance; o Nivel 1 de paladín, Campaña de Dragonlance; o Trasfondo Knight of Solamnia, Campaña de Dragonlance",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Montar o desmontar le cuesta 5 pies"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Golpe preciso (una vez por turno): ventaja en un ataque con arma y, si impacta, +1d8 al daño; tantos usos como su competencia por descanso largo, solo se gastan si impacta"
+   }
+  ]
  },
  {
   "id": "dote:street-justice-2024-frhof",
@@ -9230,9 +9273,20 @@
   "wiki": "https://5e.tools/feats.html#survivor_rhw",
   "fuente": "RHW",
   "libro": "Ravenloft: The Horrors Within",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Hipervigilancia: repite el d20 de la iniciativa si saca 9 o menos"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "El uso es el de Templarse: como reacción, suma su competencia a una salvación fallida contra Hechizado o Asustado"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso largo"
  },
  {
   "id": "dote:svirfneblin-magic-mtf",
@@ -9629,9 +9683,22 @@
   "wiki": "https://5e.tools/feats.html#transmuted%20anatomy_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "vel:caminar",
+    "valor": 5
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra cambiar de forma a la fuerza"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Reacción al fallar una salvación de CON: suma 1d4; tantas veces como su competencia por descanso largo"
+   }
+  ]
  },
  {
   "id": "dote:treacherous-allure-2024-abh",
@@ -9694,9 +9761,18 @@
   "wiki": "https://5e.tools/feats.html#tyro%20of%20the%20gauntlet_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Reacción: impide que empujen o arrastren a un aliado a 5 pies que no esté incapacitado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al Preparar una acción, el siguiente ataque contra él tiene desventaja"
+   }
+  ]
  },
  {
   "id": "dote:unarmed-fighting-2024",
@@ -9726,9 +9802,20 @@
   "wiki": "https://5e.tools/feats.html#vampire%20hunter_abh",
   "fuente": "ABH",
   "libro": "Astarion's Book of Hungers",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "pruebas para escapar de ataduras no mágicas o de un agarre"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Reacción al recibir daño necrótico: tira tantos d6 como su competencia y resta el total"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "dote:vampire-touched-2024-abh",
@@ -10040,9 +10127,18 @@
   "wiki": "https://5e.tools/feats.html#zhentarim%20ruffian_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En un ataque de oportunidad, tira dos veces los dados de daño y se queda con la tirada que quiera"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Con Inspiración heroica al tirar iniciativa, la gasta para darse ventaja a sí y a sus aliados"
+   }
+  ]
  },
  {
   "id": "dote:zhentarim-tactics-2024-frhof",

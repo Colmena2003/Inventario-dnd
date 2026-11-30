@@ -6161,10 +6161,31 @@
   "wiki": "https://5e.tools/races.html#minotaur_mpmm",
   "fuente": "MPMM",
   "libro": "Mordenkainen Presents: Monsters of the Multiverse",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "velocidad": 30,
   "tamano": "mediano",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Cuernos: golpe sin armas de 1d6 + FUE perforante"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Embestida: tras Correr 20 pies o más, ataque con los cuernos como acción adicional"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Cuernos martilleantes: tras impactar cuerpo a cuerpo al Atacar, acción adicional para empujar 10 pies (salvación de FUE, CD 8 + competencia + FUE)"
+   },
+   {
+    "objetivo": "ventaja",
+    "texto": "pruebas de Supervivencia para orientarse o rastrear"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Siempre sabe dónde está el norte"
+   }
+  ]
  },
  {
   "id": "raza:orc-egw",

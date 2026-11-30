@@ -150,6 +150,9 @@ export const RAZAS_CURADAS: Record<string, CuradaRaza> = {
       nota('Revelación celestial (nivel 3): como acción adicional, 1 minuto de alas, aura de luz o mirada aterradora, con daño extra igual a su competencia'),
     ],
   },
+
+  // Minotauro (Monstruos del Multiverso): los cuernos ya salen solos como ataque desarmado (desarmado.ts, por la raza)
+  'Minotaur@2014': { modificadores: [nota('Cuernos: golpe sin armas de 1d6 + FUE perforante'), nota('Embestida: tras Correr 20 pies o más, ataque con los cuernos como acción adicional'), nota('Cuernos martilleantes: tras impactar cuerpo a cuerpo al Atacar, acción adicional para empujar 10 pies (salvación de FUE, CD 8 + competencia + FUE)'), vent('pruebas de Supervivencia para orientarse o rastrear'), nota('Siempre sabe dónde está el norte')], parcial: true },
 };
 
 /** La ficha curada de una raza: la suya, o la de su raza para esa edición. */

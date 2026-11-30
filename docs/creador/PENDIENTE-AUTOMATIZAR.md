@@ -4,7 +4,7 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (66)
+## Primero: lo que afecta al combate (55)
 
 ### Rasgos de clase o subclase que piden elegir sin menú (47)
 
@@ -56,21 +56,10 @@
 - [ ] **Gravity Well 6 (subclase:wizard-graviturgy-egw)** [2014] — 6th-level Graviturgy Magic feature You've learned how to manipulate gravity around a living being: whenever you cast a spell on a creature, you can move the target 5 feet to an unoccupied space of your choice if the target is willing to move, the spell hits it with an attack, or it fails a saving throw against the spell.
 - [ ] **Transmuter's Stone 3 (subclase:wizard-transmuter-2024-au)** [2024] — A creature with the stone in its possession gains proficiency in Constitution saving throws and one of the following benefits, which you choose when you create the stone. You can change the stone's benefit when you cast a Transmutation
 
-### Razas, dotes y opciones que la app no aplica (13)
+### Razas, dotes y opciones que la app no aplica (2)
 
-- [ ] **Bountiful Luck (dote)** [2014] — La app no aplica nada de esto
-- [ ] **Gift of the Chromatic Dragon (dote)** [2014] — La app no aplica nada de esto
-- [ ] **Lords' Alliance Agent (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Mist Walker (dote)** [2024] — La app no aplica nada de esto
 - [ ] **Planar Wanderer (dote)** [2014] — La app no aplica nada de esto
-- [ ] **Squire of Solamnia (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Strike of the Giants (dote)** [2014] — La app no aplica nada de esto
-- [ ] **Survivor (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Transmuted Anatomy (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Tyro of the Gauntlet (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Vampire Hunter (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Zhentarim Ruffian (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Minotaur (raza)** [2014] — La app no aplica nada de esto
 
 ### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (6)
 
