@@ -75,4 +75,24 @@ describe('opciones al usar un rasgo', () => {
     expect(conOpcion(h, todas[1])).toMatchObject({ mecanica: 'tirada', salvacion: undefined });
     expect(cdOpcion(todas[1], 3, { fue: 5 })).toBeUndefined();
   });
+
+  it('rasgos con dados o tabla: Wild Surge, Arcane Abjuration, Spell Bombardment y Guardian Coil', () => {
+    const regla = (rasgo: string) => REGLAS_USO.find((x) => x.rasgo === rasgo)!;
+    // La tabla de magia salvaje: la tirada del d8 y sus 8 efectos, con la CD de CON
+    const ws = regla('Wild Surge');
+    expect(ws.opciones).toHaveLength(9);
+    const f = rasgoDe(ws.id, ws.rasgo, ws.nivel)!;
+    for (let i = 1; i <= 8; i++) expect(f.descripcion).toMatch(new RegExp(`\\n${i} \\| `));
+    const zarcillos = ws.opciones[1];
+    expect(cdOpcion(zarcillos, 2, { con: 3, fue: 5 })).toBe(13);
+    const h: HabilidadPj = { id: 'h', nombre: 'Wild Surge', tipo: 'subclase', mecanica: 'texto' };
+    expect(conOpcion(h, zarcillos, 13)).toMatchObject({ mecanica: 'salvacion', salvacion: { car: 'con', cd: 13 } });
+    // Arcane Abjuration: salvación de SAB con la CD de conjuros (la pone la tarjeta), sin CD propia
+    const aa = regla('Channel Divinity: Arcane Abjuration').opciones[0];
+    expect(cdOpcion(aa, 3, {})).toBeUndefined();
+    expect(conOpcion(h, aa).salvacion).toMatchObject({ car: 'sab', cdConjuros: true });
+    // Spell Bombardment: un dado de cada tamaño; Guardian Coil: 1d8 y 2d8
+    expect(regla('Spell Bombardment').opciones.map((o) => o.tiradas![0].formula)).toEqual(['1d4', '1d6', '1d8', '1d10', '1d12']);
+    expect(regla('Guardian Coil').opciones.map((o) => o.tiradas![0].formula)).toEqual(['1d8', '2d8']);
+  });
 });

@@ -4,9 +4,9 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (22)
+## Primero: lo que afecta al combate (18)
 
-### Rasgos de clase o subclase que piden elegir sin menú (18)
+### Rasgos de clase o subclase que piden elegir sin menú (14)
 
 - [ ] **Rage 1 (Bárbaro)** [2024] — If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following: • Make an attack roll against an enemy. • Force an enemy to make a saving throw. • Take a Bonus Action to extend your
 - [ ] **Weapon Mastery 1 (Bárbaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weap
@@ -16,13 +16,9 @@
 - [ ] **Weapon Mastery 1 (Pícaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows. Whenever you finish a Long Rest, you can change the kinds of
 - [ ] **Tools of the Trade 3 (subclase:artificer-battle-smith-2024-efa)** [2024] — If you already have this proficiency, you gain proficiency with one other type of Artisan's Tools of your choice. Weapon Crafting. When you craft a nonmagical or magic weapon, the amount of time required to craft it is halved.
 - [ ] **Reanimator's Skill Set 3 (subclase:artificer-reanimator-2024-rhw)** [2024] — The target regains a number of Hit Points equal to your Artificer level, and each creature of your choice in a 10-foot Emanation originating from the target makes a Dexterity saving throw against your spell save DC, taking 2d4 Ligh
-- [ ] **Wild Surge 3 (subclase:barbarian-wild-magic-tce)** [2014] — Each creature of your choice that you can see within 30 feet of you must succeed on a Constitution saving throw or take 1d12 necrotic damage. You also gai
-- [ ] **Channel Divinity: Arcane Abjuration 2 (subclase:cleric-arcana-scag)** [2014] — As an action, you present your holy symbol, and one celestial, elemental, fey, or fiend of your choice that is within 30 feet of you must make a Wisdom saving throw, provided that the creature can see or hear you. If the creatur
 - [ ] **Spell Breaker 6 (subclase:cleric-arcana-scag)** [2014] — Starting at 6th level, when you restore hit points to an ally with a spell of 1st level or higher, you can also end one spell of your choice on that creature. The level of the spell you end must be equal to or lower than the level of the spell slot you use to cast t
 - [ ] **Know Your Enemy 7 (subclase:fighter-battle-master)** [2014] — The DM tells you if the creature is your equal, superior, or inferior in regard to two of the following characteristics of your choice: • Strength score • Dexterity score • Constitution score • Armor Class • Current hit points • Total class levels (if any) • F
 - [ ] **Path of the Kensei 3 (subclase:monk-kensei-xge)** [2014] — Choose two types of weapons to be your kensei weapons: one melee weapon and one ranged weapon. Each of these weapons can be any simple or ma
-- [ ] **Spell Bombardment 18 (subclase:sorcerer-wild)** [2014] — When you roll damage for a spell and roll the highest number possible on any of the dice, choose one of those dice, roll it again and add that roll to the damage. You can use the feature only once per turn.
-- [ ] **Guardian Coil 6 (subclase:warlock-fathomless-tce)** [2014] — When you or a creature you can see takes damage while within 10 feet of the tentacle, you can use your reaction to choose one of those creatures and reduce the damage to that creature by 1d8. When you reach 10th level in this class, the damage reduced by
 - [ ] **Training in War and Song (Bladesinging) 2 (subclase:wizard-bladesinging-tce)** [2014] — When you adopt this tradition at 2nd level, you gain proficiency with light armor, and you gain proficiency with one type of one-handed melee weapon of your choice. You also gain proficiency in the Performance skill if you don't already have it.
 - [ ] **Splintered Summons 14 (subclase:wizard-conjurer-2024-au)** [2024] — Each creature is of the same kind, uses the stat block and rules denoted by the spell, and manifests in a different unoccupied space of your choice within the spell's range, but the summoned creatures' Hit Point maximums and current Hit Points are halved. If you lose Conce
 - [ ] **Gravity Well 6 (subclase:wizard-graviturgy-egw)** [2014] — 6th-level Graviturgy Magic feature You've learned how to manipulate gravity around a living being: whenever you cast a spell on a creature, you can move the target 5 feet to an unoccupied space of your choice if the target is willing to move, the spell hits it with an attack, or it fails a saving throw against the spell.

@@ -55,6 +55,20 @@ export const REGLAS_USO: ReglaUso[] = [
   { version: '2014', id: 'subclase:barbarian-beast-tce', rasgo: 'Infectious Fury', nivel: 10, opciones: [
     { nombre: 'Ataque forzado', texto: 'Si falla la salvación de SAB (CD 8 + CON + competencia), usa su reacción para atacar cuerpo a cuerpo a otra criatura que elijas.' },
     { nombre: 'Daño psíquico', texto: 'Si falla la salvación de SAB (CD 8 + CON + competencia), recibe 2d12 de daño psíquico.', tiradas: [dano('2d12', 'psíquico')] }] },
+  // Tabla de magia salvaje (d8) al entrar en furia; las salvaciones, CD 8 + competencia + CON
+  { version: '2014', id: 'subclase:barbarian-wild-magic-tce', rasgo: 'Wild Surge', nivel: 3, opciones: [
+    { nombre: 'Tirar en la tabla (d8)', texto: 'Al entrar en furia, tira 1d8 y elige abajo el efecto que salga.', tiradas: [{ tipo: 'otra', formula: '1d8', etiqueta: 'magia salvaje' }] },
+    { nombre: '1 · Zarcillos de sombra', texto: 'Cada criatura que elijas a 30 pies salva CON o recibe 1d12 de daño necrótico. Tú ganas 1d12 PV temporales.',
+      tiradas: [dano('1d12', 'necrótico'), { tipo: 'otra', formula: '1d12', etiqueta: 'PV temporales' }], salvacion: { car: 'con', alFallar: 'recibe el daño necrótico' }, cdDe: ['con'] },
+    { nombre: '2 · Teletransporte', texto: 'Te teletransportas hasta 30 pies a un espacio libre que veas. Hasta que acabe la furia, puedes repetirlo en cada turno como acción adicional.' },
+    { nombre: '3 · Espíritu que estalla', texto: 'Un espíritu aparece a 5 pies de una criatura que elijas a 30 pies; al final del turno estalla y cada criatura a 5 pies de él salva DES o recibe 1d6 de fuerza. Puedes repetirlo en cada turno como acción adicional.',
+      tiradas: [dano('1d6', 'fuerza')], salvacion: { car: 'des', alFallar: 'recibe el daño de fuerza' }, cdDe: ['con'] },
+    { nombre: '4 · Arma de fuerza', texto: 'Un arma que empuñes hace daño de fuerza y gana ligera y arrojadiza (20/60 pies) hasta que acabe la furia; si sale de tu mano, vuelve al final del turno.' },
+    { nombre: '5 · Represalia', texto: 'Hasta que acabe la furia, quien te impacte con un ataque recibe 1d6 de daño de fuerza.', tiradas: [dano('1d6', 'fuerza')] },
+    { nombre: '6 · Luces protectoras', texto: 'Hasta que acabe la furia, +1 a la CA para ti y para tus aliados a 10 pies de ti.' },
+    { nombre: '7 · Flores y enredaderas', texto: 'Hasta que acabe la furia, el suelo a 15 pies de ti es terreno difícil para tus enemigos.' },
+    { nombre: '8 · Rayo de luz', texto: 'Otra criatura que elijas a 30 pies salva CON o recibe 1d6 de daño radiante y queda cegada hasta el principio de tu siguiente turno. Puedes repetirlo en cada turno como acción adicional.',
+      tiradas: [dano('1d6', 'radiante')], salvacion: { car: 'con', alFallar: 'recibe el daño radiante y queda cegada hasta el principio de tu siguiente turno' }, cdDe: ['con'] }] },
   { version: '2014', id: 'subclase:barbarian-wild-magic-tce', rasgo: 'Bolstering Magic', nivel: 6, opciones: [
     { nombre: 'd3 a las tiradas', texto: 'Durante 10 minutos, la criatura suma 1d3 a sus tiradas de ataque y pruebas de característica.', tiradas: [{ tipo: 'otra', formula: '1d3' }] },
     { nombre: 'Recuperar un espacio', texto: 'Tira 1d3: la criatura recupera un espacio de conjuro gastado de ese nivel o menos (una vez por descanso largo).', tiradas: [{ tipo: 'otra', formula: '1d3' }] }] },
@@ -72,6 +86,10 @@ export const REGLAS_USO: ReglaUso[] = [
     { nombre: 'Flamethrower', texto: 'Cono de 15 pies: salvación de DES con tu CD de conjuros; 2d8 de fuego, la mitad si la supera (3d8 desde el nivel 9).', tiradas: [dano('2d8', 'fuego')] },
     { nombre: 'Force Ballista', texto: 'Ataque de conjuro a distancia a 120 pies: 2d8 de fuerza y lo empuja 5 pies (3d8 desde el nivel 9).', tiradas: [{ tipo: 'ataque', formula: '1d20', bonoConjuros: true }, dano('2d8', 'fuerza')] },
     { nombre: 'Protector', texto: 'El cañón y las criaturas que elijas a 10 pies de él ganan 1d8 + tu INT (mínimo +1) PV temporales (2d8 desde el nivel 9).', tiradas: [{ tipo: 'otra', formula: '1d8', etiqueta: 'PV temporales + INT' }] }] },
+  // ── Clérigo ──
+  { version: '2014', id: 'subclase:cleric-arcana-scag', rasgo: 'Channel Divinity: Arcane Abjuration', nivel: 2, opciones: [
+    { nombre: 'Expulsar', texto: 'Un celestial, elemental, feérico o infernal a 30 pies que te vea u oiga salva SAB o queda expulsado 1 minuto o hasta recibir daño. Desde el nivel 5, si no está en su plano de origen y su VD es como mucho el de la tabla (nivel 5: 1/2; 8: 1; 11: 2; 14: 3; 17: 4), queda desterrado 1 minuto (como el conjuro, sin concentración).',
+      salvacion: { car: 'sab', cdConjuros: true, alFallar: 'queda expulsado 1 minuto o hasta recibir daño (o desterrado, según su VD)' } }] },
   // ── Guerrero ──
   { version: '2024', id: 'subclase:fighter-arcane-archer-2024-au', rasgo: 'Magical Ammunition', nivel: 7, opciones: parrafos('Darkening Ammunition', 'Unlocking Ammunition', 'Vine Ammunition') },
   { version: '2024', id: 'subclase:fighter-banneret-2024-frhof', rasgo: 'Rallying Surge', nivel: 10, opciones: parrafos('Attack', 'Move') },
@@ -121,6 +139,13 @@ export const REGLAS_USO: ReglaUso[] = [
       tiradas: [dano('1d6', 'fuerza')], salvacion: { car: 'fue', alFallar: 'lo empujas 10 pies en línea recta' }, cdDe: ['fue', 'con'] },
     { nombre: 'Storm Strike', texto: 'El objetivo recibe 1d6 de daño de relámpago extra. Si es una criatura, salvación de CON o tiene desventaja en sus ataques hasta el principio de tu siguiente turno.',
       tiradas: [dano('1d6', 'relámpago')], salvacion: { car: 'con', alFallar: 'tiene desventaja en sus ataques hasta el principio de tu siguiente turno' }, cdDe: ['fue', 'con'] }] },
+  // Una vez por turno, al sacar el máximo en un dado de daño de un conjuro: se vuelve a tirar uno de esos dados y se suma
+  { version: '2014', id: 'subclase:sorcerer-wild', rasgo: 'Spell Bombardment', nivel: 18, opciones: ['d4', 'd6', 'd8', 'd10', 'd12'].map((d) => ({
+    nombre: `Repetir un ${d}`, texto: `Sacaste el máximo en un ${d} de daño del conjuro: lo vuelves a tirar y sumas el resultado al daño. Una vez por turno.`, tiradas: [dano(`1${d}`, 'del conjuro')] })) },
+  // ── Brujo ── La reacción del tentáculo: 1d8 menos de daño (2d8 desde el nivel 10 de brujo)
+  { version: '2014', id: 'subclase:warlock-fathomless-tce', rasgo: 'Guardian Coil', nivel: 6, opciones: [
+    { nombre: 'Reducir 1d8', texto: 'Una criatura a 10 pies del tentáculo que recibe daño: se lo reduces en 1d8 (niveles 6 a 9 de brujo).', tiradas: [{ tipo: 'otra', formula: '1d8', etiqueta: 'daño evitado' }] },
+    { nombre: 'Reducir 2d8 (nivel 10+)', texto: 'Una criatura a 10 pies del tentáculo que recibe daño: se lo reduces en 2d8 (desde el nivel 10 de brujo).', tiradas: [{ tipo: 'otra', formula: '2d8', etiqueta: 'daño evitado' }] }] },
   { version: '2014', id: 'subclase:sorcerer-storm-xge', rasgo: 'Heart of the Storm', nivel: 6, opciones: tipos(['relámpago', 'trueno'],
     (t) => `Las criaturas que elijas a 10 pies reciben la mitad de tu nivel de hechicero en daño de ${t}.`) },
 ];
