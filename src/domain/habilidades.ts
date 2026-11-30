@@ -9,6 +9,7 @@ import { efectosParaTarjeta, limpiarEfectos, validarEfectos } from './efectosAta
 import type { Valor } from './efectos';
 import { DESCRIPCION_MAX } from './registro';
 import { nuevoId } from './reglas';
+import { motivoResistencia } from './resistenciaVariable';
 import type {
   Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, Rasgo, SiguienteDano, TarjetaHabilidad, TiradaHab, TipoHabilidadPj, TipoTiradaHab,
 } from './tipos';
@@ -64,6 +65,8 @@ export function tiradasDe(h: Pick<HabilidadPj, 'mecanica' | 'tiradas' | 'tirada'
 /** Por qué no se puede guardar (o null). */
 export function validarHabilidad(h: HabilidadPj): string | null {
   if (!h.nombre.trim()) return 'Ponle un nombre';
+  const res = motivoResistencia(h);
+  if (res) return res;
   if (h.nombre.length > 80) return 'El nombre es demasiado largo';
   if ((h.descripcion ?? '').length > DESCRIPCION_MAX) return `La descripción no puede pasar de ${DESCRIPCION_MAX} letras`;
   const m = mecanicaDe(h);

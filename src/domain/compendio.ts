@@ -5,7 +5,7 @@
 
 import type { Alcance } from './alcances';
 import type { Automatizacion } from './compendioEfectos';
-import type { MecanicaRasgo } from './tipos';
+import type { MecanicaRasgo, ResistenciaVariable } from './tipos';
 import type { ConjurosOtorgados, EleccionConjuros } from './conjurosOtorgados';
 import { registrarEnBiblioteca } from './biblioteca';
 import { ABREV_CAR, CONDICIONES, datosClase, NOMBRE_HAB, PROPIEDADES } from './catalogo';
@@ -122,6 +122,8 @@ export interface EntradaDote extends BaseEntrada {
   /** Cuántas habilidades a elegir da en competencia (Skilled). */
   eligeHabilidades?: number;
   eligeResistencia?: EleccionResistencia;
+  /** Resistencia que se elige en la ficha y se cambia al descansar (Planar Wanderer). */
+  resistenciaVariable?: ResistenciaVariable;
   usosMax?: number;
   recarga?: string;
   /** Conjuros que da (Iniciado en la magia, Tocado por los feéricos…): conjurosOtorgados.ts. */
@@ -166,6 +168,8 @@ export interface RasgoClase {
   mecanicas?: MecanicaRasgo[];
   /** Lo que cambia en la hoja mientras lo tiene (la CA sin armadura del Bardo de la Danza): pasa tal cual al rasgo. */
   modificadores?: Modificador[];
+  /** Una resistencia que se elige en la ficha y se cambia al descansar o en el turno: pasa tal cual al rasgo. */
+  resistenciaVariable?: ResistenciaVariable;
 }
 
 /** Una subclase, dentro de su clase: sus rasgos por nivel. */
@@ -524,7 +528,7 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
   ];
   if (x.categoria === 'dote') {
     if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir los puntos de la dote');
-    return { ...h, ...conUsos, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades] };
+    return { ...h, ...conUsos, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
   }
   if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir la mejora de característica');
   return {

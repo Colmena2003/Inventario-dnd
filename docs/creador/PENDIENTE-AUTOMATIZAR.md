@@ -4,9 +4,9 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (53)
+## Primero: lo que afecta al combate (47)
 
-### Rasgos de clase o subclase que piden elegir sin menú (47)
+### Rasgos de clase o subclase que piden elegir sin menú (42)
 
 - [ ] **Rage 1 (Bárbaro)** [2024] — If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following: • Make an attack roll against an enemy. • Force an enemy to make a saving throw. • Take a Bonus Action to extend your
 - [ ] **Weapon Mastery 1 (Bárbaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weap
@@ -35,30 +35,24 @@
 - [ ] **Rallying Surge 10 (subclase:fighter-banneret-2024-frhof)** [2024] — Each of those allies can immediately take a Reaction to use one of the following options. Attack. The ally makes one attack with a weapon or an Unarmed Strike. Move. The ally moves up to half its Spee
 - [ ] **Know Your Enemy 7 (subclase:fighter-battle-master)** [2014] — The DM tells you if the creature is your equal, superior, or inferior in regard to two of the following characteristics of your choice: • Strength score • Dexterity score • Constitution score • Armor Class • Current hit points • Total class levels (if any) • F
 - [ ] **Breath of the Dragon 3 (subclase:monk-ascendant-dragon-ftd)** [2014] — Choose a damage type: acid, cold, fire, lightning, or poison. Each creature in that area must make a Dexterity saving throw against your ki
-- [ ] **Elemental Epitome 17 (subclase:monk-elements-2024)** [2024] — You gain Resistance to one of the following damage types of your choice: Acid, Cold, Fire, Lightning, or Thunder. At the start of each of your turns, you can chang
 - [ ] **Elemental Burst 6 (subclase:monk-elements-2024)** [2024] — Choose a damage type: Acid, Cold, Fire, Lightning, or Thunder. Each creature in the Sphere must make a Dexterity saving throw. On a failed s
 - [ ] **Path of the Kensei 3 (subclase:monk-kensei-xge)** [2014] — Choose two types of weapons to be your kensei weapons: one melee weapon and one ranged weapon. Each of these weapons can be any simple or ma
 - [ ] **Open Hand Technique 3 (subclase:monk-open-hand-2024)** [2024] — Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target. Addle. The target can't make Opportunity Attacks until the start of its next turn. Push. The ta
 - [ ] **Open Hand Technique 3 (subclase:monk-open-hand)** [2014] — Whenever you hit a creature with one of the attacks granted by your Flurry of Blows, you can impose one of the following effects on that target. • It must succeed on a Dexterity saving throw or be knocked prone. • It must make a Strength sa
 - [ ] **Elemental Rebuke 15 (subclase:paladin-noble-genies-2024-frhof)** [2024] — On a failed save, the attacker takes damage equal to 2d10 plus your Charisma modifier of one of the following types (your choice): Acid, Cold, Fire, Lightning, or Thunder. On a successful save, the attacker takes half as much dam
-- [ ] **Aura of Elemental Shielding 7 (subclase:paladin-noble-genies-2024-frhof)** [2024] — Choose one of the following damage types: Acid, Cold, Fire, Lightning, or Thunder. You and your allies have Resistance to that damage type w
 - [ ] **Stalker's Flurry 11 (subclase:ranger-gloom-stalker-2024)** [2024] — In addition, when you use the Dreadful Strike effect of your Dread Ambusher feature, you can cause one of the following additional effects. Sudden Strike. You can make another attack with the same weapon against a different creature that i
 - [ ] **Gathered Swarm 3 (subclase:ranger-swarmkeeper-tce)** [2014] — Swarm Appearance d4 | Appearance 1 | Swarming insects 2 | Miniature twig blights 3 | Fluttering birds 4 | Playful pixies Once on each of your turns, you can cause the swarm to assist you in one of the following ways, immediately after you hit a creature with an attack: • The attack's target takes 1d6 piercing damage from the swa
-- [ ] **Dread Allegiance 3 (subclase:rogue-scion-of-the-three-2024-frhof)** [2024] — Choose one of the Dead Three: FRHoF, FRHoF, or FRHoF. You gain Resistance to one type of damage and the ability to cast a cantrip, as detail
 - [ ] **Lunar Phenomenon 18 (subclase:sorcerer-lunar-dsotdq)** [2014] — Each creature of your choice within 30 feet of you must succeed on a Constitution saving throw against your spell save DC or be blinded until the end of i
 - [ ] **Heart of the Storm 6 (subclase:sorcerer-storm-xge)** [2014] — This eruption causes creatures of your choice that you can see within 10 feet of you to take lightning or thunder damage (choose each time this ability activates) equal to
 - [ ] **Spell Bombardment 18 (subclase:sorcerer-wild)** [2014] — When you roll damage for a spell and roll the highest number possible on any of the dice, choose one of those dice, roll it again and add that roll to the damage. You can use the feature only once per turn.
 - [ ] **Guardian Coil 6 (subclase:warlock-fathomless-tce)** [2014] — When you or a creature you can see takes damage while within 10 feet of the tentacle, you can use your reaction to choose one of those creatures and reduce the damage to that creature by 1d8. When you reach 10th level in this class, the damage reduced by
-- [ ] **Fiendish Resilience 10 (subclase:warlock-fiend-2024)** [2024] — Choose one damage type, other than Force, whenever you finish a Short or Long Rest. You have Resistance to that damage type until you choose
-- [ ] **Fiendish Resilience 10 (subclase:warlock-fiend)** [2014] — Starting at 10th level, you can choose one damage type when you finish a short or long rest. You gain resistance to that damage type until you choose a different one with t
 - [ ] **Training in War and Song (Bladesinging) 2 (subclase:wizard-bladesinging-tce)** [2014] — When you adopt this tradition at 2nd level, you gain proficiency with light armor, and you gain proficiency with one type of one-handed melee weapon of your choice. You also gain proficiency in the Performance skill if you don't already have it.
 - [ ] **Splintered Summons 14 (subclase:wizard-conjurer-2024-au)** [2024] — Each creature is of the same kind, uses the stat block and rules denoted by the spell, and manifests in a different unoccupied space of your choice within the spell's range, but the summoned creatures' Hit Point maximums and current Hit Points are halved. If you lose Conce
 - [ ] **Gravity Well 6 (subclase:wizard-graviturgy-egw)** [2014] — 6th-level Graviturgy Magic feature You've learned how to manipulate gravity around a living being: whenever you cast a spell on a creature, you can move the target 5 feet to an unoccupied space of your choice if the target is willing to move, the spell hits it with an attack, or it fails a saving throw against the spell.
 - [ ] **Transmuter's Stone 3 (subclase:wizard-transmuter-2024-au)** [2024] — A creature with the stone in its possession gains proficiency in Constitution saving throws and one of the following benefits, which you choose when you create the stone. You can change the stone's benefit when you cast a Transmutation
 
-### Razas, dotes y opciones que la app no aplica (2)
+### Razas, dotes y opciones que la app no aplica (1)
 
-- [ ] **Planar Wanderer (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Strike of the Giants (dote)** [2014] — La app no aplica nada de esto
 
 ### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (4)

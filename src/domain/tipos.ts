@@ -344,6 +344,18 @@ export interface DisparadorRasgo {
  * Un rasgo o habilidad de la ficha (raza, clase, subclase, dote, conjuro, algo casero…), con su texto
  * completo y, si hace falta, tiradas, una salvación del enemigo y usos que vuelven con un descanso.
  */
+/**
+ * Una resistencia a un tipo de daño que el personaje elige y puede cambiar (A2.12): al descansar (Fiendish Resilience,
+ * Planar Wanderer) o al empezar su turno (Elemental Epitome). Se elige en la ficha; la hoja aplica la elegida.
+ */
+export interface ResistenciaVariable {
+  /** Los tipos que se pueden elegir, en español (TIPOS_DANO). */
+  de: string[];
+  cambia: 'descanso-largo' | 'descanso' | 'turno';
+  /** Lo que hay que recordar: «Solo mientras dure tu Sintonía elemental». */
+  nota?: string;
+}
+
 export interface HabilidadPj {
   id: string;
   nombre: string;
@@ -385,6 +397,10 @@ export interface HabilidadPj {
   usosGratis?: boolean;
   /** Lo que hace solo: armas que añade a la hoja y pasivas que se aplican al lanzar conjuros (mecanicasRasgo.ts). */
   mecanicas?: MecanicaRasgo[];
+  /** Una resistencia que se elige y se puede cambiar (Fiendish Resilience, A2.12): de qué tipos y cuándo se cambia. */
+  resistenciaVariable?: ResistenciaVariable;
+  /** El tipo elegido ahora (de `resistenciaVariable.de`); sin él, ninguna. */
+  resistenciaElegida?: string;
 }
 
 export type FuenteConjuro = { tipo: 'clase' | 'subclase' | 'objeto'; nombre: string };

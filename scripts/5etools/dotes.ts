@@ -244,6 +244,8 @@ export function textoSinCubrir(entradas: unknown): string[] {
 
 export interface CuradaDote {
   modificadores?: Modificador[];
+  /** Una resistencia que se elige en la ficha y se cambia al descansar (Planar Wanderer): resistenciaVariable.ts. */
+  resistenciaVariable?: EntradaDote['resistenciaVariable'];
   usosMax?: number;
   recarga?: string;
   /** Lo que la app no puede hacer y queda para la mesa; sin él, la dote es completa. */
@@ -262,7 +264,7 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
   const modificadores = [...e.modificadores, ...(c?.modificadores ?? [])];
   const entradas = (x.entries as unknown[] | undefined) ?? [];
   const textoLibre = textoSinCubrir(entradas).length > 0;
-  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!c?.usosMax || !!e.conjuros;
+  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!c?.usosMax || !!c?.resistenciaVariable || !!e.conjuros;
   let automatizacion: Automatizacion = !hay ? 'texto' : textoLibre ? 'parcial' : 'completa';
   if (c) automatizacion = c.parcial ? 'parcial' : 'completa';
   const categoria = CATEGORIA_DOTE[String(x.category ?? '')];
@@ -282,6 +284,7 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
     ...(e.eleccion ? { eleccion: e.eleccion } : {}),
     ...(e.eligeHabilidades ? { eligeHabilidades: e.eligeHabilidades } : {}),
     ...(e.eligeResistencia ? { eligeResistencia: e.eligeResistencia } : {}),
+    ...(c?.resistenciaVariable ? { resistenciaVariable: c.resistenciaVariable } : {}),
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
     ...(e.conjuros ? { conjuros: e.conjuros } : {}),
   };

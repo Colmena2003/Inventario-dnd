@@ -7,7 +7,7 @@ import { DOTES_CURADAS } from './curadoDotes';
 import { curadaRaza } from './curadoRazas';
 
 type Ficha = { nombre: string; version: string; padre?: string; automatizacion: string; modificadores: Modificador[] } & Record<string, unknown>;
-type Curada = { modificadores?: Modificador[]; usosMax?: number; recarga?: string; parcial?: boolean };
+type Curada = { modificadores?: Modificador[]; usosMax?: number; recarga?: string; parcial?: boolean; resistenciaVariable?: unknown };
 
 function aplicar(archivo: string, curadaDe: (x: Ficha) => Curada | undefined) {
   const ruta = new URL(`../../src/data/compendio/${archivo}.json`, import.meta.url);
@@ -20,6 +20,7 @@ function aplicar(archivo: string, curadaDe: (x: Ficha) => Curada | undefined) {
     const r: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(x)) {
       r[k] = k === 'automatizacion' ? (c.parcial ? 'parcial' : 'completa') : k === 'modificadores' ? [...x.modificadores, ...(c.modificadores ?? [])] : v;
+      if (k === 'modificadores' && c.resistenciaVariable) r.resistenciaVariable = c.resistenciaVariable;
       if (k === 'modificadores' && c.usosMax) { r.usosMax = c.usosMax; if (c.recarga) r.recarga = c.recarga; }
     }
     return r;

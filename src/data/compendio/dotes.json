@@ -6953,9 +6953,22 @@
   "wiki": "https://5e.tools/feats.html#planar%20wanderer_sato",
   "fuente": "SatO",
   "libro": "Sigil and the Outlands",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Scion of the outer planes",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Abre portales sin llave con una prueba de Arcanos CD 20 (si falla, 3d8 de daño psíquico)"
+   }
+  ],
+  "resistenciaVariable": {
+   "de": [
+    "ácido",
+    "frío",
+    "fuego"
+   ],
+   "cambia": "descanso-largo"
+  }
  },
  {
   "id": "dote:poisoner-tce",

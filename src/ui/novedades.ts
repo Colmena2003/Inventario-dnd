@@ -18,6 +18,7 @@ export const NOVEDADES: Novedad[] = [
       { tipo: 'nuevo', texto: 'Caballero rúnico: cada runa da su ventaja o su resistencia en la hoja (la de la colina, resistencia al veneno) y cuenta su invocación por descanso corto. Tumba de Levistus, Manto de moscas y otras invocaciones cuentan sus usos; las disciplinas elementales y lo demás salen como recordatorio en la ficha. Las infusiones del artífice recuerdan que el bono va en el objeto infundido, no en él.' },
       { tipo: 'nuevo', texto: 'Diez dotes más y el minotauro aplican lo que pueden: Transmuted Anatomy suma 5 pies de velocidad, Vampire Hunter y Survivor cuentan su reacción por descanso, y lo demás sale como recordatorio en la ficha.' },
       { tipo: 'nuevo', texto: 'Dominio de la tumba: el Círculo de mortalidad da el máximo de los dados de curación de tus conjuros a quien estaba a 0 PV (a los demás, la tirada normal). La tarjeta lo dice.' },
+      { tipo: 'nuevo', texto: 'Las resistencias que se eligen y se cambian (Resiliencia infernal del brujo del Infernal, Epítome elemental del monje, Aura de protección elemental del paladín de los genios nobles, Lealtad temible del vástago de los Tres y la dote Planar Wanderer) tienen un selector en su tarjeta de rasgos: pulsa el tipo de daño y la ficha lo aplica; «Ninguna» la quita. Debajo pone cuándo se puede cambiar.' },
       { tipo: 'arreglo', texto: 'Los dracónidos Draconblood y Ravenite ya no dicen «resistencia a elegir»: su libro no les da ninguna.' },
     ],
   },

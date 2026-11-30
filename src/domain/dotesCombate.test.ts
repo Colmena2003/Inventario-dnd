@@ -17,8 +17,8 @@ describe('dotes y razas de combate (A2.12)', () => {
       expect(dote(id).automatizacion, id).toBe('parcial');
     }
     expect(raza('raza:minotaur-mpmm').automatizacion).toBe('parcial');
-    // Elegir la resistencia en cada descanso largo pide un selector en la ficha; elegir el golpe, un menú: siguen pendientes
-    expect(dote('dote:planar-wanderer-sato').automatizacion).toBe('texto');
+    // Planar Wanderer elige su resistencia en la ficha (resistenciaVariable.ts); elegir el golpe pide un menú: sigue pendiente
+    expect(dote('dote:planar-wanderer-sato').automatizacion).toBe('parcial');
     expect(dote('dote:strike-of-the-giants-bgg').automatizacion).toBe('texto');
   });
 

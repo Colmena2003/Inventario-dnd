@@ -159,6 +159,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         for (const f of s.rasgos) {
           if (!ELIGE_EN_TEXTO.test(f.descripcion) || conMenuDe(f, s.elecciones)) continue;
           if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
+          // La resistencia que se elige y se cambia va en un selector de la ficha (resistenciaVariable.ts)
+          if (f.resistenciaVariable) continue;
           r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}`, tipo: soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion) });
         }
       }

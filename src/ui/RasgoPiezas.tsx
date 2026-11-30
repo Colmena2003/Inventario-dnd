@@ -22,6 +22,7 @@ import type { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
 import { DialogoRasgo } from './UsarRasgo';
 import { edicionPj } from '../domain/ediciones';
+import { CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
 
 /** Sus tiradas tal como salen: un truco lleva los dados que le tocan por el nivel del personaje. */
 export const tiradasListas = (h: HabilidadPj, nivelPj: number): TiradaHab[] =>
@@ -211,6 +212,36 @@ function UsosRasgo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo })
   );
 }
 
+const capital = (s: string) => s.charAt(0).toLocaleUpperCase('es') + s.slice(1);
+
+/**
+ * La resistencia que el rasgo deja elegir y cambiar (A2.12): un botón por tipo de daño, con su icono y color, y
+ * «Ninguna». La hoja aplica la elegida; cuándo se puede cambiar lo recuerda, no lo impide.
+ */
+function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo }) {
+  const v = h.resistenciaVariable;
+  if (!v) return null;
+  const actual = resistenciaActiva(h);
+  return (
+    <div className="rs-mods rs-resistencia" data-sin-arrastre>
+      <h4>Resistencia elegida</h4>
+      <div className="chips" role="radiogroup" aria-label={`Resistencia de ${h.nombre}`}>
+        <button type="button" role="radio" aria-checked={!actual} className={`chip ${!actual ? 'on' : ''}`} onClick={() => actual && acciones.cambiarResistencia(h, undefined)}>Ninguna</button>
+        {v.de.map((t) => {
+          const { d, tipo } = iconoDano(t);
+          const on = actual === t;
+          return (
+            <button key={t} type="button" role="radio" aria-checked={on} className={`chip fx-dano dano-${tipo} ${on ? 'on' : ''}`} onClick={() => !on && acciones.cambiarResistencia(h, t)}>
+              <IconoLinea d={d} /> {capital(t)}
+            </button>
+          );
+        })}
+      </div>
+      <p className="ayuda">{CUANDO_CAMBIA[v.cambia]}{v.nota ? `. ${v.nota}` : ''}.</p>
+    </div>
+  );
+}
+
 /** Lo que cambia en la hoja: las resistencias con el color de su daño, como en Datos. */
 function PildoraMod({ m }: { m: Modificador }) {
   const texto = describirMod(m);
@@ -269,6 +300,8 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       <div className="rs-pergamino">
         {h.descripcion ? <p>{h.descripcion}</p> : <p className="vacio">Sin descripción. Pulsa el lápiz para escribir qué hace.</p>}
       </div>
+
+      <SelectorResistencia h={h} acciones={acciones} />
 
       {!!h.modificadores?.length && (
         <div className="rs-mods">
