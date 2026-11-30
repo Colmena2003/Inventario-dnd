@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aMundo, aPantalla, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, ZOOM_MAX, ZOOM_MIN } from './camara';
 import { CAPAS, visibilidadCapa } from './capas';
 import { LADO_MOSAICO, mosaicos } from './mosaicos';
-import { lineasCuadricula, PX_CASILLA, VISTA_VACIA, vistaDeMapa } from './vista';
+import { lineasCuadricula, PX_CASILLA, VISTA_VACIA, vistaDeEscena, vistaDeMapa } from './vista';
 
 describe('cámara del tablero', () => {
   it('pasa de la pantalla al mundo y vuelve', () => {
@@ -114,9 +114,25 @@ describe('vista de la escena', () => {
     expect(vistaDeMapa({ imagenUrl: 'u', recurso: { tipo: 'mapa', ancho: 0, alto: 10 } })).toBeNull();
   });
 
-  it('las líneas de la cuadrícula cubren el mapa, con el borde aunque la última casilla no esté entera', () => {
+  it('las líneas de la cuadrícula cubren el mapa y se mueven con el desplazamiento', () => {
     expect(lineasCuadricula(210, 70)).toEqual([0, 70, 140, 210]);
-    expect(lineasCuadricula(250, 70)).toEqual([0, 70, 140, 210, 250]);
+    expect(lineasCuadricula(250, 70)).toEqual([0, 70, 140, 210]);
+    expect(lineasCuadricula(250, 70, 30)).toEqual([30, 100, 170, 240]);
+    // Un desplazamiento negativo o de más de una casilla es el mismo que su resto
+    expect(lineasCuadricula(250, 70, -40)).toEqual([30, 100, 170, 240]);
+    expect(lineasCuadricula(250, 70, 100)).toEqual([30, 100, 170, 240]);
     expect(lineasCuadricula(250, 0)).toEqual([]);
+  });
+
+  it('la vista de una escena lleva su mapa y su cuadrícula; sin mapa, el tablero vacío', () => {
+    const mapaDoc = { id: 'm', titulo: '', texto: '', compartido: 'nadie' as const, creado: 0, actualizado: 0, imagenUrl: 'u', recurso: { tipo: 'mapa' as const, ancho: 3000, alto: 2000, pxCasilla: 100 } };
+    const x = { id: 'e', nombre: 'E', creada: 0, actualizada: 0, mapaId: 'm', cuadricula: { dx: 20, color: 'rojo' as const } };
+    const v = vistaDeEscena(x, mapaDoc);
+    expect(v).toMatchObject({ ancho: 3000, alto: 2000, pxCasilla: 100, mapa: { url: 'u' } });
+    expect(v.rejilla).toEqual({ dx: 20, dy: 0, color: 0x7a2e22, grosor: 1, opacidad: 0.45 });
+    const vacia = vistaDeEscena({ id: 'v', nombre: 'V', creada: 0, actualizada: 0, cuadricula: { px: 50 } }, undefined);
+    expect(vacia.mapa).toBeUndefined();
+    expect(vacia).toMatchObject({ ancho: 40 * 50, alto: 30 * 50, pxCasilla: 50 });
+    expect(vistaDeEscena(undefined, undefined).pxCasilla).toBe(PX_CASILLA);
   });
 });

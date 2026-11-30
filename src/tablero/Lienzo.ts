@@ -162,7 +162,7 @@ export class LienzoTablero {
   async ponerEscena(v: VistaEscena) {
     const antes = this.vista;
     this.vista = v;
-    const mismoMundo = !!antes && antes.ancho === v.ancho && antes.alto === v.alto;
+    const mismoMundo = !!antes && antes.ancho === v.ancho && antes.alto === v.alto && antes.mapa?.url === v.mapa?.url;
     this.pintarCuadricula();
     if (!mismoMundo) this.encuadrar();
     if (antes?.mapa?.url === v.mapa?.url && antes?.ancho === v.ancho) return;
@@ -214,10 +214,12 @@ export class LienzoTablero {
     const v = this.vista;
     if (!v) return;
     const g = new Graphics();
-    for (const x of lineasCuadricula(v.ancho, v.pxCasilla)) g.moveTo(x, 0).lineTo(x, v.alto);
-    for (const y of lineasCuadricula(v.alto, v.pxCasilla)) g.moveTo(0, y).lineTo(v.ancho, y);
-    // pixelLine: un píxel de pantalla a cualquier zoom
-    g.stroke({ ...(v.mapa ? REJILLA_MAPA : REJILLA_VACIA), width: 1, pixelLine: true });
+    const r = v.rejilla ?? { dx: 0, dy: 0, grosor: 1, ...(v.mapa ? REJILLA_MAPA : REJILLA_VACIA) };
+    for (const x of lineasCuadricula(v.ancho, v.pxCasilla, r.dx)) g.moveTo(x, 0).lineTo(x, v.alto);
+    for (const y of lineasCuadricula(v.alto, v.pxCasilla, r.dy)) g.moveTo(0, y).lineTo(v.ancho, y);
+    // Grosor 1: pixelLine, un píxel de pantalla a cualquier zoom. Más gruesa, se escala con el mapa (como el dibujo)
+    const alpha = 'opacidad' in r ? r.opacidad : r.alpha;
+    g.stroke(r.grosor === 1 ? { color: r.color, alpha, width: 1, pixelLine: true } : { color: r.color, alpha, width: r.grosor * (v.pxCasilla / 70) });
     capa.addChild(g);
     // El borde del mundo va siempre, aunque se oculte la cuadrícula: dice dónde acaba el mapa
     this.marco.clear().rect(0, 0, v.ancho, v.alto).stroke({ color: BORDE, alpha: 0.5, width: 1, pixelLine: true });

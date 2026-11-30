@@ -3,7 +3,7 @@ import { estadoInicial } from '../data/semilla';
 import { filasPara } from './acceso';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES, huella } from './deshacer';
-import { escenaDe, mapaDe, nombreCopia, porCarpetas } from './escenas';
+import { alinearCon, cuadriculaDe, escenaDe, mapaDe, motivoCuadricula, nombreCopia, porCarpetas } from './escenas';
 import { migrar } from './objetos';
 import { juntar, repartir } from './tablas';
 import type { Documento, Estado } from './tipos';
@@ -113,6 +113,33 @@ describe('escenas del tablero (B1)', () => {
     const h = huella(e1, e2);
     expect(h.some((c) => c.t === 'party' && c.fila === 'mesa')).toBe(true);
     expect(h.some((c) => c.t === 'escenas')).toBe(false);
+  });
+});
+
+describe('cuadrícula de la escena (M-1c)', () => {
+  it('se cambia campo a campo; el desplazamiento queda dentro de una casilla', () => {
+    let e = hacer(conMapa, { tipo: 'crear-escena', escenaId: 'a', nombre: 'Cripta', mapaId: 'm1' });
+    expect(cuadriculaDe(e.escenas![0], mapa)).toEqual({ px: 100, dx: 0, dy: 0, grosor: 1, opacidad: 0.45, color: 'negro' });
+    e = hacer(e, { tipo: 'editar-escena', escenaId: 'a', cambios: { cuadricula: { px: 64, dx: 150, dy: -10 } } });
+    expect(e.escenas![0].cuadricula).toEqual({ px: 64, dx: 22, dy: 54 });
+    e = hacer(e, { tipo: 'editar-escena', escenaId: 'a', cambios: { cuadricula: { color: 'laton', grosor: 2 } } });
+    expect(e.escenas![0].cuadricula).toEqual({ px: 64, dx: 22, dy: 54, color: 'laton', grosor: 2 });
+    // Volver a lo de siempre: quitar el tamaño propio
+    e = hacer(e, { tipo: 'editar-escena', escenaId: 'a', cambios: { cuadricula: { px: null } } });
+    expect(cuadriculaDe(e.escenas![0], mapa).px).toBe(100);
+    expect(() => hacer(e, { tipo: 'editar-escena', escenaId: 'a', cambios: { cuadricula: { px: 3 } } })).toThrow('entre');
+    expect(() => hacer(e, { tipo: 'editar-escena', escenaId: 'a', cambios: { cuadricula: { opacidad: 2 } } })).toThrow('opacidad');
+    expect(motivoCuadricula({ color: 'verde' as never })).toMatch('color');
+  });
+
+  it('sin mapa, de latón y suave', () => {
+    expect(cuadriculaDe(undefined)).toMatchObject({ px: 70, color: 'laton', opacidad: 0.16 });
+  });
+
+  it('alinear con una casilla marcada en el mapa (en cualquier sentido)', () => {
+    expect(alinearCon({ x: 210, y: 150, ancho: 64, alto: 66 })).toEqual({ px: 65, dx: 15, dy: 20 });
+    expect(alinearCon({ x: 274, y: 216, ancho: -64, alto: -66 })).toEqual({ px: 65, dx: 15, dy: 20 });
+    expect(alinearCon({ x: 0, y: 0, ancho: 2, alto: 2 })).toBeNull();
   });
 });
 

@@ -11,7 +11,7 @@
 
 import { ErrorAccion } from './acciones';
 import {
-  conCambios, escena, escenasDe, limpiarMesa, motivoNombreEscena, nombreCopia, type CambiosEscena, type Escena, type MesaEscenas,
+  conCambios, escena, escenasDe, limpiarMesa, motivoCuadricula, motivoNombreEscena, nombreCopia, type CambiosEscena, type Escena, type MesaEscenas,
 } from './escenas';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
@@ -103,6 +103,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const m = motivoNombreEscena(a.cambios.nombre, a.cambios.carpeta);
       if (m) throw new ErrorAccion(m);
       if (a.cambios.mapaId) comprobarMapa(e, a.cambios.mapaId);
+      const mg = motivoCuadricula(a.cambios.cuadricula);
+      if (mg) throw new ErrorAccion(mg);
       // La escena en la que está alguien no puede volver a quedar preparada: los jugadores dejarían de verla
       const m2 = e.mesa ?? {};
       if (a.cambios.visible === false && (m2.activa === x.id || Object.values(m2.jugadores ?? {}).includes(x.id))) {

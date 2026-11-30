@@ -17,9 +17,31 @@ export interface Escena {
   mapaId?: string;
   /** Lista para jugar: los jugadores la ven. Sin ella, está preparada y solo la ve el Máster. */
   visible?: true;
+  /** Cómo se dibuja la cuadrícula (M-1c). Lo que falte, de `cuadriculaDe`. */
+  cuadricula?: Cuadricula;
   creada: number;
   actualizada: number;
 }
+
+/** La cuadrícula de una escena: casillas de 5 pies de `px` píxeles del mapa, movidas `dx`, `dy`. */
+export interface Cuadricula {
+  px?: number;
+  dx?: number;
+  dy?: number;
+  /** Grosor de la línea en píxeles de pantalla. */
+  grosor?: 1 | 2 | 3;
+  /** De 0 a 1. */
+  opacidad?: number;
+  color?: ColorCuadricula;
+}
+
+export type ColorCuadricula = 'negro' | 'laton' | 'blanco' | 'rojo';
+export const COLORES_CUADRICULA: Record<ColorCuadricula, number> = { negro: 0x0b0907, laton: 0xc8a85e, blanco: 0xe8dfcc, rojo: 0x7a2e22 };
+
+/** Lo que mide una casilla de 5 pies si ni la escena ni su mapa dicen otra cosa (la cuadrícula de siempre). */
+export const PX_CASILLA_DEFECTO = 70;
+export const PX_CASILLA_MIN = 10;
+export const PX_CASILLA_MAX = 400;
 
 /** Qué escena ve cada uno (la fila `mesa` de e_party). */
 export interface MesaEscenas {
@@ -29,8 +51,9 @@ export interface MesaEscenas {
   jugadores?: Record<string, string>;
 }
 
-/** Lo que el Máster puede cambiar de una escena. */
-export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'>> & { visible?: boolean };
+/** Lo que el Máster puede cambiar de una escena. La cuadrícula, campo a campo; null vuelve a lo de siempre. */
+export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'>> & { visible?: boolean; cuadricula?: CambiosCuadricula };
+export type CambiosCuadricula = { [K in keyof Cuadricula]?: Cuadricula[K] | null };
 
 export const NOMBRE_ESCENA_MAX = 80;
 export const CARPETA_MAX = 40;
@@ -90,18 +113,79 @@ export function nombreCopia(nombre: string, nombres: string[]): string {
 
 /** Aplica unos cambios a una escena (carpeta '' o mapaId '' los quitan; visible false la deja preparada). */
 export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
-  const { carpeta: _c, mapaId: _m, visible: _v, ...base } = x;
+  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, ...base } = x;
   const carpeta = c.carpeta !== undefined ? c.carpeta.trim() : x.carpeta;
   const mapaId = c.mapaId !== undefined ? c.mapaId : x.mapaId;
   const visible = c.visible !== undefined ? c.visible : !!x.visible;
+  const cuadricula = c.cuadricula ? limpiarCuadricula({ ...x.cuadricula, ...c.cuadricula }) : x.cuadricula;
   return {
     ...base,
     ...(c.nombre !== undefined ? { nombre: c.nombre.trim() } : {}),
     ...(carpeta ? { carpeta } : {}),
     ...(mapaId ? { mapaId } : {}),
     ...(visible ? { visible: true as const } : {}),
+    ...(cuadricula && Object.keys(cuadricula).length ? { cuadricula } : {}),
     actualizada: ahora,
   };
+}
+
+// ── Cuadrícula (M-1c) ─────────────────────────────────────────────
+
+/** Por qué no vale esta cuadrícula (null si vale). */
+export function motivoCuadricula(g: CambiosCuadricula | undefined): string | null {
+  if (!g) return null;
+  if (g.px != null && !(g.px >= PX_CASILLA_MIN && g.px <= PX_CASILLA_MAX)) return `Una casilla tiene que medir entre ${PX_CASILLA_MIN} y ${PX_CASILLA_MAX} píxeles`;
+  if (g.grosor != null && ![1, 2, 3].includes(g.grosor)) return 'El grosor de la cuadrícula va de 1 a 3';
+  if (g.opacidad != null && !(g.opacidad >= 0 && g.opacidad <= 1)) return 'La opacidad va de 0 a 1';
+  if (g.color != null && !(g.color in COLORES_CUADRICULA)) return 'Ese color de cuadrícula no existe';
+  for (const k of ['dx', 'dy'] as const) if (g[k] != null && !Number.isFinite(g[k])) return 'El desplazamiento de la cuadrícula no es un número';
+  return null;
+}
+
+/** Sin campos vacíos y con el desplazamiento dentro de una casilla (mover 70 px una cuadrícula de 70 es no moverla). */
+function limpiarCuadricula(g: CambiosCuadricula): Cuadricula {
+  const r: Cuadricula = {};
+  if (g.px != null) r.px = Math.round(g.px * 100) / 100;
+  const px = r.px;
+  for (const k of ['dx', 'dy'] as const) {
+    const v = g[k];
+    if (v == null) continue;
+    const m = px ? ((v % px) + px) % px : v;
+    if (Math.abs(m) > 1e-9) r[k] = Math.round(m * 100) / 100;
+  }
+  if (g.grosor != null) r.grosor = g.grosor;
+  if (g.opacidad != null) r.opacidad = Math.round(g.opacidad * 100) / 100;
+  if (g.color != null) r.color = g.color;
+  return r;
+}
+
+/** La cuadrícula entera de una escena: la suya, la medida del mapa (Recursos) o la de siempre. */
+export function cuadriculaDe(x: Escena | undefined, mapa?: Pick<Documento, 'recurso'>): Required<Cuadricula> {
+  const g = x?.cuadricula ?? {};
+  const conMapa = !!mapa?.recurso;
+  return {
+    px: g.px ?? mapa?.recurso?.pxCasilla ?? PX_CASILLA_DEFECTO,
+    dx: g.dx ?? 0,
+    dy: g.dy ?? 0,
+    grosor: g.grosor ?? 1,
+    // Sobre un mapa, oscura y algo marcada; sobre el tablero vacío, de latón y suave
+    opacidad: g.opacidad ?? (conMapa ? 0.45 : 0.16),
+    color: g.color ?? (conMapa ? 'negro' : 'laton'),
+  };
+}
+
+/**
+ * «Alinear con el mapa»: el Máster marca, en píxeles del mapa, un rectángulo sobre una casilla del propio dibujo. Sale
+ * el tamaño de la casilla (la media de los dos lados: nadie marca un cuadrado perfecto) y el desplazamiento para que
+ * una línea pase por su esquina.
+ */
+export function alinearCon(r: { x: number; y: number; ancho: number; alto: number }): Pick<Cuadricula, 'px' | 'dx' | 'dy'> | null {
+  const ancho = Math.abs(r.ancho), alto = Math.abs(r.alto);
+  const x = r.ancho < 0 ? r.x + r.ancho : r.x, y = r.alto < 0 ? r.y + r.alto : r.y;
+  const px = Math.round(((ancho + alto) / 2) * 100) / 100;
+  if (!(px >= PX_CASILLA_MIN && px <= PX_CASILLA_MAX)) return null;
+  const mod = (v: number) => Math.round((((v % px) + px) % px) * 100) / 100;
+  return { px, dx: mod(x), dy: mod(y) };
 }
 
 /** La mesa sin referencias a escenas que ya no existen (al borrar una). */
