@@ -45,6 +45,8 @@ export interface Borrador {
   color: string;
   descripcion?: string;
   imagenUrl?: string;
+  /** La imagen del token, aparte del retrato. */
+  tokenUrl?: string;
   claseId?: string;
   /** Nivel de la clase inicial; el nivel total del personaje es este más el de las clases adicionales (de 1 a 20). */
   nivel: number;
@@ -517,7 +519,7 @@ function base(e: Estado, b: Borrador, cat: Catalogo, el: Elegido, ids: () => str
     try { return [rasgoDeEntrada(x, ids(), eleccion)]; } catch (err) { if (estricto) throw err; return [rasgoParcial(x, ids(), eleccion)]; }
   };
   return {
-    ...personajeVacio(e), nombre: b.nombre.trim(), color: b.color, ...(b.imagenUrl ? { imagenUrl: b.imagenUrl } : {}), clases: [], ...puntuaciones(b),
+    ...personajeVacio(e), nombre: b.nombre.trim(), color: b.color, ...(b.imagenUrl ? { imagenUrl: b.imagenUrl } : {}), ...(b.tokenUrl ? { tokenUrl: b.tokenUrl } : {}), clases: [], ...puntuaciones(b),
     ...(b.descripcion?.trim() ? { descripcion: b.descripcion.trim() } : {}),
     ...(b.edicion ? { edicion: b.edicion, edicionConjuros: b.edicionConjuros ?? b.edicion } : {}),
     ...(b.tasha && b.edicion ? { tasha: true } : {}),

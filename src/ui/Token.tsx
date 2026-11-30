@@ -1,8 +1,9 @@
-// El token de un personaje o una criatura, el mismo en todas partes (el grupo, la iniciativa, la barra de mano y, cuando
-// llegue, el tablero): un retrato redondo con aro de latón donde va integrada la vida (una capa roja translúcida que sube
-// desde abajo hasta la parte de vida que queda, con la cifra dentro) y la CA en un escudo engarzado en el borde.
-// Solo cambia el tamaño (`tam`) y lo que se enseña: qué se ve de la vida lo decide `modoVida` (domain/vidaToken.ts,
-// preparado para que el Máster lo elija en los ajustes de la mesa) y la CA, si se pasa o no.
+// El token de un personaje o una criatura, el mismo en todas partes (el grupo, la iniciativa, la barra de mano, el
+// tablero y la vista ampliada): la imagen de SU TOKEN, la que trae el jugador con su propio marco (no es el retrato),
+// entera y sin deformar, a la medida de cada sitio. Encima, el velo rojo de la vida que le falta (recortado a la forma
+// de la imagen), la cifra y la CA en un escudo. Sin imagen de token, un disco de latón con sus iniciales.
+// Qué se ve de la vida lo decide `modoVida` (domain/vidaToken.ts, preparado para el ajuste del Máster) y la CA, si se
+// pasa o no.
 
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { vidaDelToken, type ModoVida } from '../domain/vidaToken';
@@ -10,10 +11,11 @@ import { estadoVida } from './vidaCombate';
 
 export interface PropsToken {
   nombre: string;
-  imagen?: string;
-  /** El color de quien lo lleva (el del personaje): tiñe el fondo cuando no hay retrato. */
+  /** La imagen del token (`tokenUrl`), nunca el retrato. */
+  token?: string;
+  /** El color de quien lo lleva: tiñe el disco cuando no hay imagen de token. */
   color?: string;
-  /** Diámetro en píxeles de diseño. */
+  /** Lado en píxeles de diseño. */
   tam?: number;
   pv: number;
   max: number;
@@ -22,9 +24,13 @@ export interface PropsToken {
   /** Sin dato o sin permiso para verla, no se pasa y no sale el escudo. */
   ca?: number;
   bando?: 'aliado' | 'enemigo';
-  /** Le toca: el aro se enciende. */
+  /** Le toca: se ilumina. */
   turno?: boolean;
   caido?: boolean;
+  /** Elegido (el Máster, para enseñarlo con Mayús + Z). */
+  seleccionado?: boolean;
+  /** Para encontrarlo (Mayús + Z enseña el que está debajo del ratón). */
+  actorId?: string;
   /** Una moneda pequeña arriba a la izquierda (en la iniciativa, su tirada). */
   marca?: ReactNode;
   className?: string;
@@ -32,18 +38,18 @@ export interface PropsToken {
 
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
-export function Token({ nombre, imagen, color, tam = 64, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, marca, className = '' }: PropsToken) {
+export function Token({ nombre, token, color, tam = 64, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, seleccionado, actorId, marca, className = '' }: PropsToken) {
   const v = vidaDelToken(modoVida, pv, max, temp);
   const id = useId();
   const vida = modoVida === 'cifras' ? `${Math.max(0, pv)} de ${max} PV${v.extra ? `, ${v.extra} temporales` : ''}` : modoVida === 'barra' ? estadoVida(pv, max).texto : '';
   const etiqueta = [nombre, vida, ca !== undefined ? `CA ${ca}` : ''].filter(Boolean).join(' · ');
-  const estilo = { '--t': `${tam}px`, '--tint': color ?? '#6a3a2a' } as CSSProperties;
+  const estilo = { '--t': `${tam}px`, '--tint': color ?? '#6a3a2a', ...(token ? { '--img': `url("${token}")` } : {}) } as CSSProperties;
+  const clases = ['token', bando, token ? 'con-imagen' : 'disco', turno ? 'turno' : '', caido ? 'caido' : '', seleccionado ? 'sel' : '', v.tono ?? '', className].filter(Boolean).join(' ');
   return (
-    <span className={`token ${bando} ${turno ? 'turno' : ''} ${caido ? 'caido' : ''} ${v.tono ?? ''} ${className}`} style={estilo} role="img" aria-label={etiqueta}>
-      <span className="token-disco">
-        {imagen ? <img src={imagen} alt="" draggable={false} /> : <span className="token-ini">{iniciales(nombre)}</span>}
-        {v.capa !== null && <span className="token-capa" style={{ height: `${v.capa * 100}%` }} />}
-        {v.temporales > 0 && <span className="token-temp" style={{ bottom: `${(v.capa ?? 0) * 100}%`, height: `${v.temporales * 100}%` }} />}
+    <span className={clases} style={estilo} role="img" aria-label={etiqueta} data-actor={actorId}>
+      <span className="token-cuerpo">
+        {token ? <img className="token-img" src={token} alt="" draggable={false} /> : <span className="token-ini">{iniciales(nombre)}</span>}
+        {v.perdida !== null && v.perdida > 0 && <span className="token-velo" style={{ "--p": v.perdida } as CSSProperties} />}
         {v.cifra && <span className="token-cifra">{v.cifra}{v.extra > 0 && <small>({v.extra})</small>}</span>}
       </span>
       {ca !== undefined && (

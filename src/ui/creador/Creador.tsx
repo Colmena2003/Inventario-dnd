@@ -150,7 +150,8 @@ export function Creador({ propio, destino, onCerrar, onAMano, onAviso }: { propi
       }
       // La imagen se sube una sola vez, ahora: si se hubiera cancelado antes, no habría quedado nada en el almacenamiento
       const imagenUrl = b.imagenUrl ? await publicarImagen(b.imagenUrl) : undefined;
-      const r = crearPersonajeGuiado({ ...b, imagenUrl }, cat, { propio });
+      const tokenUrl = b.tokenUrl ? await publicarImagen(b.tokenUrl) : undefined;
+      const r = crearPersonajeGuiado({ ...b, imagenUrl, tokenUrl }, cat, { propio });
       if (!r.ok) { setError(r.motivo); return; }
       guardar(null);
       onAviso(`${b.nombre.trim()} se une a la party`);
@@ -232,6 +233,7 @@ function Lateral({ b, cat, cambiar, onAviso }: { b: Borrador; cat: NonNullable<P
   return (
     <aside className="cw-lateral" aria-label="Tu personaje">
       <RetratoPj imagenUrl={b.imagenUrl} nombre={b.nombre} color={b.color} onCambiar={(imagenUrl) => cambiar({ imagenUrl })} onQuitar={() => cambiar({ imagenUrl: undefined })} onError={(t) => onAviso(t, true)} />
+      <RetratoPj tipo="token" imagenUrl={b.tokenUrl} nombre={b.nombre} color={b.color} onCambiar={(tokenUrl) => cambiar({ tokenUrl })} onQuitar={() => cambiar({ tokenUrl: undefined })} onError={(t) => onAviso(t, true)} />
       <div className="cw-lateral-nombre">
         <b>{b.nombre || 'Sin nombre'}</b>
         <span>{[p.raza, clase, p.trasfondo].filter(Boolean).join(' · ') || 'Elige origen y clase…'}</span>

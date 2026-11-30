@@ -9,28 +9,38 @@ import { UI } from '../iconos';
 import { LADO_IMAGEN, reducirImagen } from '../interaccion';
 import { Esquinas, Icono } from '../piezas';
 
-export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onError }: {
+/** El token se ve, como mucho, a unos 400 px (ampliado con Mayús + Z): con 600 de lado sobra y pesa poco. */
+const LADO_TOKEN = 600;
+
+/**
+ * `tipo: 'token'`: la misma pieza para la imagen del token de la Mesa, que es otra imagen aparte del retrato (con su
+ * propio marco, que trae el jugador): se enseña entera, sin recortar, y se guarda con la transparencia.
+ */
+export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onError, tipo = 'retrato' }: {
   imagenUrl?: string; nombre: string; color: string; onCambiar: (dataUrl: string) => void; onQuitar: () => void; onError?: (texto: string) => void;
+  tipo?: 'retrato' | 'token';
 }) {
+  const token = tipo === 'token';
   const fichero = useRef<HTMLInputElement>(null);
   const [encima, setEncima] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
   const poner = async (f?: File) => {
     if (!f) return;
     if (!f.type.startsWith('image/')) { onError?.('Eso no es una imagen'); return; }
-    try { onCambiar(await reducirImagen(f, LADO_IMAGEN)); } catch { onError?.('No se pudo leer la imagen'); }
+    try { onCambiar(await reducirImagen(f, token ? LADO_TOKEN : LADO_IMAGEN)); } catch { onError?.('No se pudo leer la imagen'); }
   };
   return (
     <figure
-      className={`cw-retrato ${imagenUrl ? 'con' : ''} ${encima ? 'encima' : ''}`} style={{ '--rc': color } as CSSProperties}
+      className={`cw-retrato ${token ? 'cw-token' : ''} ${imagenUrl ? 'con' : ''} ${encima ? 'encima' : ''}`} style={{ '--rc': color } as CSSProperties}
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setEncima(true); } }}
       onDragLeave={() => setEncima(false)}
       onDrop={(e) => { e.preventDefault(); setEncima(false); void poner(e.dataTransfer.files[0]); }}
     >
-      <button type="button" className="cw-retrato-marco" aria-label={imagenUrl ? 'Cambiar la imagen del personaje' : 'Añadir una imagen del personaje'} onClick={() => fichero.current?.click()}>
+      {token && <span className="cw-retrato-rotulo">Token de la Mesa</span>}
+      <button type="button" className="cw-retrato-marco" aria-label={token ? (imagenUrl ? 'Cambiar la imagen del token' : 'Añadir la imagen del token') : imagenUrl ? 'Cambiar la imagen del personaje' : 'Añadir una imagen del personaje'} onClick={() => fichero.current?.click()}>
         {imagenUrl
-          ? <img src={imagenUrl} alt={nombre ? `Retrato de ${nombre}` : 'Retrato del personaje'} />
-          : <span className="cw-retrato-vacio"><Icono d={UI.camara} size={44} />Añadir imagen<small>o suelta un archivo aquí</small></span>}
+          ? <img src={imagenUrl} alt={token ? `Token de ${nombre || 'tu personaje'}` : nombre ? `Retrato de ${nombre}` : 'Retrato del personaje'} />
+          : <span className="cw-retrato-vacio"><Icono d={UI.camara} size={token ? 30 : 44} />{token ? 'Añadir token' : 'Añadir imagen'}<small>{token ? 'con su marco; se verá entero' : 'o suelta un archivo aquí'}</small></span>}
       </button>
       {imagenUrl && (
         <figcaption>

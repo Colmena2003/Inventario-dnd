@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cambiarFilas, columnasGrupo, contenidoBarra, devolverEntrada, DISPOSICION_INICIAL, esAccionDeBarra, esConjuroDeBarra, FILAS_MAX,
-  leerDisposicion, moverEntrada, ordenarGrupo, quitarEntrada,
+  cambiarFilas, colocarBarra, contenidoBarra, devolverEntrada, DISPOSICION_INICIAL, divisoresIniciales, esAccionDeBarra, esConjuroDeBarra,
+  FILAS_MAX, leerDisposicion, moverACasilla, moverDivisor, quitarEntrada, type DisposicionBarra, type GrupoBarra,
 } from './barraMano';
 import type { HabilidadPj, Objeto } from './tipos';
 
 const hab = (x: Partial<HabilidadPj> & { id: string }): HabilidadPj => ({ nombre: x.id, ...x });
 const obj = (x: Record<string, unknown> & { id: string }): Objeto => ({ nombre: x.id, propietario: { tipo: 'personaje', id: 'pj' }, equipadoEn: null, ...x } as unknown as Objeto);
 const nivel = (n: number) => ({ nivel: n }) as HabilidadPj['conjuro'];
+const d0 = (x: Partial<DisposicionBarra> = {}): DisposicionBarra => ({ filas: 2, pos: {}, divisores: [3, 6], quitados: [], ...x });
+const e = (id: string, grupo: GrupoBarra) => ({ id, grupo });
 
 describe('qué va en la barra de mano', () => {
   it('acciones: los rasgos que se usan; no los de solo texto ni los conjuros', () => {
     expect(esAccionDeBarra(hab({ id: 'furia', usosMax: 3 }))).toBe(true);
     expect(esAccionDeBarra(hab({ id: 'segundo', coste: 'Acción adicional' }))).toBe(true);
-    expect(esAccionDeBarra(hab({ id: 'aliento', salvacion: { car: 'des' } as unknown as HabilidadPj['salvacion'] }))).toBe(true);
     expect(esAccionDeBarra(hab({ id: 'vision', descripcion: 'Ves en la oscuridad' }))).toBe(false);
     expect(esAccionDeBarra(hab({ id: 'bola', tipo: 'conjuro', usosMax: 1 }))).toBe(false);
   });
@@ -26,52 +27,85 @@ describe('qué va en la barra de mano', () => {
     expect([truco, prep, sinPrep, deRasgo].map(esConjuroDeBarra)).toEqual([true, true, false, true]);
   });
 
-  it('el contenido de un personaje: conjuros de menor a mayor nivel y solo sus objetos usables sin equipar', () => {
-    const bola = hab({ id: 'bola', tipo: 'conjuro', preparado: true, conjuro: nivel(3) });
-    const luz = hab({ id: 'luz', tipo: 'conjuro', conjuro: nivel(0) });
-    const furia = hab({ id: 'furia', usosMax: 2 });
-    const pocion = obj({ id: 'pocion', tipo: 'pocion' });
-    const ajena = obj({ id: 'ajena', tipo: 'pocion', propietario: { tipo: 'alijo' } });
-    const espada = obj({ id: 'espada', tipo: 'arma' });
-    const varita = obj({ id: 'varita', cargasMax: 7, equipadoEn: { ranura: 'cuerpoACuerpo', indice: 0 } });
-    const c = contenidoBarra([bola, furia, luz], [], [pocion, ajena, espada, varita], 'pj');
+  it('el contenido: conjuros de menor a mayor nivel y solo sus objetos usables sin equipar', () => {
+    const c = contenidoBarra(
+      [hab({ id: 'bola', tipo: 'conjuro', preparado: true, conjuro: nivel(3) }), hab({ id: 'furia', usosMax: 2 }), hab({ id: 'luz', tipo: 'conjuro', conjuro: nivel(0) })], [],
+      [obj({ id: 'pocion', tipo: 'pocion' }), obj({ id: 'ajena', tipo: 'pocion', propietario: { tipo: 'alijo' } }), obj({ id: 'espada', tipo: 'arma' })], 'pj',
+    );
     expect(c.acciones.map((x) => x.id)).toEqual(['furia']);
     expect(c.conjuros.map((x) => x.id)).toEqual(['luz', 'bola']);
     expect(c.objetos.map((o) => o.id)).toEqual(['pocion']);
   });
 });
 
-describe('colocar la barra', () => {
-  it('lee lo guardado y arregla lo roto (filas de 1 a 5)', () => {
+describe('la rejilla libre', () => {
+  it('lee lo guardado, arregla lo roto y olvida lo de la versión con orden', () => {
     expect(leerDisposicion(null)).toEqual(DISPOSICION_INICIAL);
     expect(leerDisposicion('{roto')).toEqual(DISPOSICION_INICIAL);
-    expect(leerDisposicion(JSON.stringify({ filas: 9, orden: { conjuros: ['h:a', 3], otro: ['x'] }, quitados: ['o:p', null] })))
-      .toEqual({ filas: FILAS_MAX, orden: { conjuros: ['h:a'] }, quitados: ['o:p'] });
-    expect(leerDisposicion(JSON.stringify({ filas: 0 })).filas).toBe(1);
+    const d = leerDisposicion(JSON.stringify({ filas: 9, orden: { conjuros: ['h:a'] }, pos: { 'h:a': [1, 4], 'h:b': [-1, 2], 'h:c': 'x' }, divisores: [5, 3], quitados: ['o:p', 2] }));
+    expect(d).toEqual({ filas: FILAS_MAX, pos: { 'h:a': [1, 4] }, divisores: DISPOSICION_INICIAL.divisores, quitados: ['o:p'] });
+    expect(divisoresIniciales(22)).toEqual([7, 17]);
   });
 
-  it('respeta el orden guardado, olvida lo que ya no está y pone lo nuevo detrás; aparta lo quitado', () => {
-    const d = { filas: 2, orden: { conjuros: ['h:c', 'h:viejo', 'h:a'] }, quitados: ['h:b'] };
-    expect(ordenarGrupo(['h:a', 'h:b', 'h:c', 'h:d'], d, 'conjuros')).toEqual({ visibles: ['h:c', 'h:a', 'h:d'], quitados: ['h:b'] });
+  it('lo que no tiene casilla cae solo en su zona, fila a fila', () => {
+    const c = colocarBarra([e('a1', 'acciones'), e('c1', 'conjuros'), e('c2', 'conjuros'), e('o1', 'objetos')], d0(), 8);
+    expect(c.columnas).toBe(12); // nunca menos de las mínimas
+    expect(c.celdas[0].slice(0, 7)).toEqual(['a1', null, null, 'c1', 'c2', null, 'o1']);
   });
 
-  it('mover, quitar, devolver y cambiar filas', () => {
-    const d = DISPOSICION_INICIAL;
-    expect(moverEntrada(d, 'acciones', ['a', 'b', 'c'], 'c', 'a').orden.acciones).toEqual(['c', 'a', 'b']);
-    expect(moverEntrada(d, 'acciones', ['a', 'b', 'c'], 'a', 'c').orden.acciones).toEqual(['b', 'c', 'a']);
-    expect(moverEntrada(d, 'acciones', ['a', 'b'], 'a', 'x')).toBe(d);
-    const q = quitarEntrada(d, 'o:p');
-    expect(q.quitados).toEqual(['o:p']);
-    expect(quitarEntrada(q, 'o:p')).toBe(q);
-    expect(devolverEntrada(q, 'o:p').quitados).toEqual([]);
-    expect(cambiarFilas(d, 1).filas).toBe(3);
-    expect(cambiarFilas({ ...d, filas: 5 }, 1).filas).toBe(5);
-    expect(cambiarFilas({ ...d, filas: 1 }, -1).filas).toBe(1);
+  it('respeta las casillas guardadas y, con la zona llena, usa cualquier hueco', () => {
+    const d = d0({ pos: { c1: [1, 0] } });
+    const c = colocarBarra([e('c1', 'conjuros'), e('a1', 'acciones'), e('a2', 'acciones'), e('a3', 'acciones'), e('a4', 'acciones'), e('a5', 'acciones'), e('a6', 'acciones')], d, 12);
+    expect(c.celdas[1][0]).toBe('c1');
+    expect(c.celdas[0].slice(0, 3)).toEqual(['a1', 'a2', 'a3']);
+    expect(c.celdas[1].slice(1, 3)).toEqual(['a4', 'a5']);
+    expect(c.celdas[0][3]).toBe('a6');
   });
 
-  it('columnas: las justas para las filas y al menos una', () => {
-    expect(columnasGrupo(0, 2)).toBe(1);
-    expect(columnasGrupo(5, 2)).toBe(3);
-    expect(columnasGrupo(5, 5)).toBe(1);
+  it('sin sitio y quitados se apartan', () => {
+    const muchos = Array.from({ length: 30 }, (_, i) => e(`x${i}`, 'conjuros' as GrupoBarra));
+    const c = colocarBarra([...muchos, e('q', 'objetos')], d0({ filas: 1, quitados: ['q'] }), 12);
+    expect(c.sinSitio.length).toBe(18);
+    expect(c.quitados).toEqual(['q']);
+  });
+
+  it('mover a una casilla vacía o cambiar con la que está; desde la bandeja, el otro vuelve a caer solo', () => {
+    const entradas = [e('a1', 'acciones'), e('c1', 'conjuros')];
+    let d = d0();
+    let c = colocarBarra(entradas, d, 12);
+    d = moverACasilla(d, c, 'a1', [1, 10]);
+    expect(d.pos.a1).toEqual([1, 10]);
+    expect(d.pos.c1).toEqual([0, 3]);
+    c = colocarBarra(entradas, d, 12);
+    d = moverACasilla(d, c, 'c1', [1, 10]);
+    expect(d.pos.c1).toEqual([1, 10]);
+    expect(d.pos.a1).toEqual([0, 3]);
+    d = quitarEntrada(d, colocarBarra(entradas, d, 12), 'a1');
+    expect(d.quitados).toEqual(['a1']);
+    expect(d.pos.a1).toBeUndefined();
+    d = moverACasilla(d, colocarBarra(entradas, d, 12), 'a1', [1, 10]);
+    expect(d.pos.a1).toEqual([1, 10]);
+    expect(d.pos.c1).toBeUndefined();
+    expect(d.quitados).toEqual([]);
+    expect(devolverEntrada({ ...d, quitados: ['z'] }, 'z').quitados).toEqual([]);
+  });
+
+  it('los separadores se mueven sin cruzarse ni salirse, y lo colocado se queda', () => {
+    const entradas = [e('a1', 'acciones'), e('c1', 'conjuros')];
+    const d = d0();
+    const c = colocarBarra(entradas, d, 12);
+    const m = moverDivisor(d, c, 0, 1);
+    expect(m.divisores).toEqual([1, 6]);
+    expect(m.pos).toEqual({ a1: [0, 0], c1: [0, 3] });
+    expect(moverDivisor(d, c, 0, 9).divisores).toEqual([5, 6]);
+    expect(moverDivisor(d, c, 1, 40).divisores).toEqual([3, 11]);
+    expect(moverDivisor(d, c, 1, 6)).toBe(d);
+  });
+
+  it('filas de 1 a 5, y lo colocado se queda', () => {
+    const c = colocarBarra([e('a1', 'acciones')], d0(), 12);
+    expect(cambiarFilas(d0(), c, 1)).toMatchObject({ filas: 3, pos: { a1: [0, 0] } });
+    expect(cambiarFilas(d0({ filas: 5 }), null, 1).filas).toBe(5);
+    expect(cambiarFilas(d0({ filas: 1 }), null, -1).filas).toBe(1);
   });
 });

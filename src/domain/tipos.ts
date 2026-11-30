@@ -451,6 +451,8 @@ export interface Personaje {
   /** Antes de la versión 7: rasgos cortos con usos. Al migrar pasan a `habilidades`. */
   rasgos?: Rasgo[];
   imagenUrl?: string;
+  /** Su token para la Mesa (A5.1): otra imagen, aparte del retrato, que trae el jugador con su propio marco. */
+  tokenUrl?: string;
   monedas: Monedas;
   /** [casera] Saciedad de 0 a 7 (SACIEDAD_MAX). */
   saciedad: number;
@@ -752,6 +754,8 @@ export interface Criatura {
   nombre: string;
   actitud: Actitud;
   imagenUrl?: string;
+  /** Su token para la Mesa, aparte de la imagen: con su propio marco. */
+  tokenUrl?: string;
   tipo?: string;
   tamano?: string;
   /**
@@ -1114,7 +1118,8 @@ export type EntradaRegistro = {
   | { tipo: 'impacto'; respondeA: string; impacta: boolean }
   | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
   | { tipo: 'lanzamiento'; lanzamiento: TarjetaLanzamiento }
-  | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo' }
+  /** `token`: el Máster enseña ese token en grande a los jugadores (Mayús + Z, ui/mesa/TokenAmpliado.tsx). */
+  | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo'; token?: string }
   /**
    * Una tirada que pide el DM a varios personajes (pedidas.ts): «Salvación de DES CD 15». Cada uno responde con su
    * tirada. `oculta`: la tira el DM sin que la vean (con tablas, el servidor no se la manda a los jugadores). `grupo`:
