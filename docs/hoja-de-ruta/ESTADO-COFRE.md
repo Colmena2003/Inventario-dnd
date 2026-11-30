@@ -20,7 +20,7 @@ the Giants (campaña «Ariel», 2014): menú al añadir la dote desde el compend
 1d6 de frío. Visto al probar: las opciones del pícaro daban la CD solo como texto; arreglado con el sí de la dueña: Golpe
 astuto y Golpes taimados llevan su salvación con la CD calculada (8 + DES + competencia; Rapunzel, CD 15).
 
-**2026-11-30 · C-3 empezada: huecos de combate 24 → 18** (rama `cofre/huecos-combate-4`, sin subir; un commit por
+**2026-11-30 · C-3 empezada: huecos de combate 24 → 18** (rama `cofre/huecos-combate-4`, subida a GitHub, sin fusionar en main; un commit por
 paso). Hecho, en las dos ediciones donde aplica:
 - **Strike of the Giants**: al coger la dote (creador, subida de nivel o compendio) se elige el golpe (menú de 6); la
   tarjeta ofrece en «Al usarlo, elige» solo ese, con sus dados y su salvación (CD 8 + competencia + FUE o CON).
