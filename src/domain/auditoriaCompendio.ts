@@ -4,7 +4,7 @@
 // auditoriaCompendio.test.ts la compara con la de pendientes conocidos (auditoriaCompendio.pendientes.json) para que
 // ningún hueco nuevo pase sin verse y cada arreglo tache el suyo. El informe legible lo escribe scripts/auditoria.ts.
 
-import type { EntradaCompendio, EntradaConjuro, RasgoClase } from './compendio';
+import type { EleccionClase, EntradaCompendio, EntradaConjuro, RasgoClase } from './compendio';
 import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
 import { pasivasDelTexto } from './pasivasTexto';
@@ -49,6 +49,19 @@ const ELIGE_EN_TEXTO = /\bchoose (one|two|three|a damage type|an? (option|type))
 
 const normal = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
+/**
+ * Si la elección de un rasgo ya es un menú del creador: el de su mismo nombre («Metamagic») o uno que cambia en el
+ * nivel del rasgo y del que habla su texto («Combat Superiority» y «Additional Maneuvers» son el menú «Maneuvers»;
+ * «Arcane Shot», el de «Arcane Shots»).
+ */
+function conMenuDe(f: RasgoClase, elecciones: EleccionClase[] = []): boolean {
+  return elecciones.some((e) => {
+    if (normal(e.nombre) === normal(f.nombre)) return true;
+    const singular = normal(e.nombre).replace(/s$/, '');
+    return f.nivel in e.porNivel && normal(f.descripcion).includes(singular);
+  });
+}
+
 const SIEMPRE = /always (?:have|has) [^.]*prepared/i;
 
 /**
@@ -92,14 +105,12 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
     }
     if (x.categoria === 'clase') {
       // Los rasgos de clase cuya elección ya es un menú (Fighting Style, Pact Boon…) no cuentan
-      const conMenu = new Set((x.elecciones ?? []).map((e) => normal(e.nombre)));
       for (const f of x.rasgos ?? []) if (!f.deSubclase) siempre(f, x.version, x.id, `${f.nombre} ${f.nivel} (${x.nombre})`);
       for (const f of x.rasgos ?? []) {
-        if (f.deSubclase || f.mejora || CON_ETAPA.test(f.nombre) || conMenu.has(normal(f.nombre)) || !ELIGE_EN_TEXTO.test(f.descripcion)) continue;
+        if (f.deSubclase || f.mejora || CON_ETAPA.test(f.nombre) || conMenuDe(f, x.elecciones) || !ELIGE_EN_TEXTO.test(f.descripcion)) continue;
         r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
       }
       for (const s of x.subclases ?? []) {
-        const conMenuSub = new Set((s.elecciones ?? []).map((e) => normal(e.nombre)));
         const tablas = s.rasgos.some((f) => tablasDeConjuros(f.descripcion).some((t) => !t.ampliada));
         for (const f of s.rasgos) siempre(f, s.version ?? x.version, s.id, `${f.nombre} ${f.nivel} (${s.id})`, tablas);
         for (const f of s.rasgos) {
@@ -113,7 +124,7 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
           r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}|mecanica`, tipo: 'sin-mecanica', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion, MECANICA.test(f.descripcion) ? MECANICA : MODIFICA) });
         }
         for (const f of s.rasgos) {
-          if (!ELIGE_EN_TEXTO.test(f.descripcion) || conMenuSub.has(normal(f.nombre))) continue;
+          if (!ELIGE_EN_TEXTO.test(f.descripcion) || conMenuDe(f, s.elecciones)) continue;
           if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
           r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}`, tipo: 'rasgo-con-eleccion', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion) });
         }

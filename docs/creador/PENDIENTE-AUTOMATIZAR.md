@@ -4,9 +4,9 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (150)
+## Primero: lo que afecta al combate (147)
 
-### Rasgos de clase o subclase que piden elegir sin menú (98)
+### Rasgos de clase o subclase que piden elegir sin menú (95)
 
 - [ ] **Rage 1 (Bárbaro)** [2024] — If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following: • Make an attack roll against an enemy. • Force an enemy to make a saving throw. • Take a Bonus Action to extend your
 - [ ] **Weapon Mastery 1 (Bárbaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weap
@@ -53,10 +53,7 @@
 - [ ] **Land's Aid 3 (subclase:druid-land-2024)** [2024] — Each creature of your choice in the Sphere must make a Constitution saving throw against your spell save DC, taking 2d6 Necrotic damage on a failed save o
 - [ ] **Spirit Totem 2 (subclase:druid-shepherd-xge)** [2014] — Each creature of your choice in the aura when the spirit appears gains temporary hit points equal to 5 + your druid level. In addition, you and your allie
 - [ ] **Magical Ammunition 7 (subclase:fighter-arcane-archer-2024-au)** [2024] — As a Magic action, you can imbue a piece of nonmagical ammunition with one of the following magical properties and fire it at a solid surface you can see within the weapon's range. When the ammunition hits the s
-- [ ] **Arcane Shot 3 (subclase:fighter-arcane-archer-xge)** [2014] — When you gain this feature, you learn two Arcane Shot options of your choice (see "Arcane Shot Options" below). Once per turn when you fire an arrow from a shortbow or longbow as part of the Attack acti
 - [ ] **Rallying Surge 10 (subclase:fighter-banneret-2024-frhof)** [2024] — Each of those allies can immediately take a Reaction to use one of the following options. Attack. The ally makes one attack with a weapon or an Unarmed Strike. Move. The ally moves up to half its Spee
-- [ ] **Combat Superiority 3 (subclase:fighter-battle-master-2024)** [2024] — You learn three maneuvers of your choice from the "Maneuver Options" section later in this subclass's description. Many maneuvers enhance an attack in some way. You c
-- [ ] **Combat Superiority 3 (subclase:fighter-battle-master)** [2014] — You learn three maneuvers of your choice, which are listed under "Maneuvers" below. Many maneuvers enhance an attack in some way. You can use only one maneuver per at
 - [ ] **Know Your Enemy 7 (subclase:fighter-battle-master)** [2014] — The DM tells you if the creature is your equal, superior, or inferior in regard to two of the following characteristics of your choice: • Strength score • Dexterity score • Constitution score • Armor Class • Current hit points • Total class levels (if any) • F
 - [ ] **Inspiring Surge 10 (subclase:fighter-purple-dragon-knight-banneret-scag)** [2014] — Starting at 10th level, when you use your Action Surge feature, you can choose one creature within 60 feet of you that is allied with you. That creature can make one melee or ranged weapon attack with its reactio
 - [ ] **Bulwark 15 (subclase:fighter-purple-dragon-knight-banneret-scag)** [2014] — When you decide to use Indomitable to reroll an Intelligence, a Wisdom, or a Charisma saving throw and you aren't incapacitated, you can choose one ally within 60 feet of you that also failed its saving throw against the same effect. If that creature can see or hear you, it ca
@@ -162,7 +159,7 @@
 - [ ] **When you would normally roll one or more dice to restore hit points with a spell to a creature at N hit points, you instead use the highest number possible for each die. In addition, you learn the spare the dying cantrip, which doesn't count against the number of cleric c** (1): Circle of Mortality 1 (subclase:cleric-grave-xge)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (286)
+## Después: lo demás (271)
 
 ### Notas «a elegir» que el creador no pide (90)
 
@@ -177,13 +174,12 @@
 - [ ] **Competencia con N armas a elegir** (1): Weapon Master
 - [ ] **Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, N herramienta a elegir** (1): Dwarf (Mountain)
 
-### Rasgos de clase o subclase que piden elegir sin menú (168)
+### Rasgos de clase o subclase que piden elegir sin menú (153)
 
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2024] — You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1. In addition, while your Rage is active, you can channel primal power
 - [ ] **Signature Spells 20 (Mago)** [2024] — Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them o
 - [ ] **Replicate Magic Item 2 (Artífice)** [2024] — You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose
 - [ ] **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
-- [ ] **Infuse Item 2 (Artífice)** [2014] — You learn additional infusions of your choice when you reach certain levels in this class, as shown in the Infusions Known column of the Artificer table. Whenever you gain
 - [ ] **Bardic Inspiration 1 (Bardo)** [2014] — To do so, you use a bonus action on your turn to choose one creature other than yourself within 60 feet of you who can hear you. That creature gains one Bardic Inspiration die, a d6. Once w
 - [ ] **Magical Secrets 10 (Bardo)** [2014] — Choose two spells from any classes, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a
 - [ ] **Magical Secrets 14 (Bardo)** [2014] — At 14th level, choose two additional spells from any classes, including this one. A spell you choose must be of a level you can cast, as shown on the Bard
@@ -258,33 +254,19 @@
 - [ ] **Faithful Summons 14 (subclase:druid-shepherd-xge)** [2014] — It summons four beasts of your choice that are challenge rating 2 or lower. The conjured beasts appear within 20 feet of you. If they receive no commands from you,
 - [ ] **Summon Wildfire Spirit 2 (subclase:druid-wildfire-tce)** [2014] — The spirit appears in an unoccupied space of your choice that you can see within 30 feet of you. Each creature within 10 feet of the spirit (other than you) when it appears must succ
 - [ ] **Arcane Archer Lore 3 (subclase:fighter-arcane-archer-2024-au)** [2024] — If you already have one of these proficiencies, you instead gain proficiency in a different skill of your choice from the skills available to Fighters at level 1 (or in two skills available to Fighters at level 1 if you have both).
-- [ ] **Arcane Shot 3 (subclase:fighter-arcane-archer-2024-au)** [2024] — You learn two Arcane Shot options of your choice. You learn an additional Arcane Shot option of your choice when you reach Fighter levels 7, 10, 15, and 18. Each time you lea
-- [ ] **Additional Arcane Shot Option 10 (subclase:fighter-arcane-archer-xge)** [2014] — You gain an additional Arcane Shot option of your choice when you reach 10th level.
-- [ ] **Additional Arcane Shot Option 15 (subclase:fighter-arcane-archer-xge)** [2014] — You gain an additional Arcane Shot option of your choice when you reach 15th level.
-- [ ] **Additional Arcane Shot Option 18 (subclase:fighter-arcane-archer-xge)** [2014] — You gain an additional Arcane Shot option of your choice when you reach 18th level. Each option also improves when you become an 18th-level fighter.
-- [ ] **Additional Arcane Shot Option 7 (subclase:fighter-arcane-archer-xge)** [2014] — You gain an additional Arcane Shot option of your choice when you reach 7th level.
 - [ ] **Knightly Envoy 3 (subclase:fighter-banneret-2024-frhof)** [2024] — You gain proficiency in one of the following skills of your choice: Insight, Intimidation, Persuasion, or Performance.
 - [ ] **Student of War 3 (subclase:fighter-battle-master-2024)** [2024] — You gain proficiency with one type of Artisan's Tools of your choice, and you gain proficiency in one skill of your choice from the skills available to Fighters at level 1.
-- [ ] **Additional Maneuvers 10 (subclase:fighter-battle-master)** [2014] — At 10th level, you learn two additional maneuvers of your choice.
-- [ ] **Additional Maneuvers 15 (subclase:fighter-battle-master)** [2014] — At 15th level, you learn two additional maneuvers of your choice.
 - [ ] **Student of War 3 (subclase:fighter-battle-master)** [2014] — At 3rd level, you gain proficiency with one type of artisan's tools of your choice.
-- [ ] **Additional Maneuvers 7 (subclase:fighter-battle-master)** [2014] — At 7th level, you learn two additional maneuvers of your choice.
 - [ ] **Bonus Proficiency 3 (subclase:fighter-cavalier-xge)** [2014] — When you choose this archetype at 3rd level, you gain proficiency in one of the following skills of your choice: Animal Handling, History, Insight, Performance, or Persuasion. Alternatively, you learn one lang
-- [ ] **Additional Fighting Style 7 (subclase:fighter-champion-2024)** [2024] — You gain another Fighting Style feat of your choice.
 - [ ] **Spellcasting 3 (subclase:fighter-eldritch-knight-2024)** [2024] — You know two cantrips of your choice from the Wizard spell list (see that class's section for its list). Ray of Frost and Shocking Grasp are recommended. Whenever
 - [ ] **Spellcasting 3 (subclase:fighter-eldritch-knight)** [2014] — You learn two cantrips of your choice from the wizard spell list. You learn an additional wizard cantrip of your choice at 10th level. Spell Slots. The Eldritch Kn
 - [ ] **Telekinetic Movement 3 (subclase:fighter-psi-warrior-2024)** [2024] — As a Magic action, choose one target you can see within 30 feet of yourself; the target must be a loose object that is Large or smaller or one willing creature
 - [ ] **Inspiring Surge 18 (subclase:fighter-purple-dragon-knight-banneret-scag)** [2014] — Starting at 18th level, you can choose two allies within 60 feet of you, rather than one.
 - [ ] **Royal Envoy 7 (subclase:fighter-purple-dragon-knight-banneret-scag)** [2014] — If you are already proficient in it, you gain proficiency in one of the following skills of your choice: Animal Handling, Insight, Intimidation, or Performance. Your proficiency bonus is doubled for an
-- [ ] **Rune Carver 3 (subclase:fighter-rune-knight-tce)** [2014] — You learn two runes of your choice, from among the runes described below, and each time you gain a level in this class, you can replace one rune you know with a
 - [ ] **Bonus Proficiency 3 (subclase:fighter-samurai-xge)** [2014] — When you choose this archetype at 3rd level, you gain proficiency in one of the following skills of your choice: History, Insight, Performance, or Persuasion. Alternatively, you learn one language of your choi
 - [ ] **Aspect of the Wyrm 11 (subclase:monk-ascendant-dragon-ftd)** [2014] — For the duration, you gain one of the following effects of your choice: • Frightful Presence. When you create this aura, and as a bonus action on subsequent turns, you
 - [ ] **Draconic Disciple 3 (subclase:monk-ascendant-dragon-ftd)** [2014] — You learn to speak, read, and write Draconic or one other language of your choice.
 - [ ] **Visage of the Astral Self 6 (subclase:monk-astral-self-tce)** [2014] — When you speak, you can direct your words to a creature of your choice that you can see within 60 feet of you, making it so only that creature can hear you. Alternatively, you can amplify your voi
-- [ ] **Extra Elemental Discipline 11 (subclase:monk-four-elements)** [2014] — You learn one additional elemental discipline of your choice. You should know 3 elemental disciplines, as well as Elemental Attunement. Whenever you learn a new elemental discipline, you
-- [ ] **Extra Elemental Discipline 17 (subclase:monk-four-elements)** [2014] — You learn one additional elemental discipline of your choice. You should know 4 elemental disciplines, as well as Elemental Attunement. Whenever you learn a new elemental discipline, you
-- [ ] **Disciple of the Elements 3 (subclase:monk-four-elements)** [2014] — You know the Elemental Attunement discipline and one other elemental discipline of your choice. You learn one additional elemental discipline of your choice at 6th, 11th, and 17th level. Whenever you learn a new elementa
-- [ ] **Extra Elemental Discipline 6 (subclase:monk-four-elements)** [2014] — You learn one additional elemental discipline of your choice. You should know 2 elemental disciplines, as well as Elemental Attunement. Whenever you learn a new elemental discipline, you
 - [ ] **Physician's Touch 6 (subclase:monk-mercy-2024)** [2024] — When you use Hand of Healing, you can also end one of the following conditions on the creature you heal: Blinded, Deafened, Paralyzed, Poisoned, or Stunned.
 - [ ] **Physician's Touch 6 (subclase:monk-mercy-tce)** [2014] — When you use Hand of Healing on a creature, you can also end one disease or one of the following conditions affecting the creature: blinded, deafened, paralyzed, poisoned, or stunned. When you use Hand of Harm on a c
 - [ ] **Spellcasting 3 (subclase:monk-mystic-arts-2024-au)** [2024] — You know two cantrips of your choice from the Sorcerer spell list. Blade Ward and Thunderclap are recommended. Whenever you gain a Monk level, you can replace one

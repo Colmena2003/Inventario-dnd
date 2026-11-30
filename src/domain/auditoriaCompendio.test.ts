@@ -18,6 +18,15 @@ const huecos = huecosDeAutomatizacion([clases, dotes, opciones, razas, trasfondo
 const conocidos = new Set(pendientes as string[]);
 
 describe('auditoría de automatización del compendio', () => {
+  it('un rasgo cuya elección ya es un menú del creador, aunque se llame distinto, no cuenta (A2.12)', () => {
+    const claves = new Set(huecos.map((h) => h.clave));
+    for (const c of ['subclase:fighter-battle-master|3|combat superiority', 'subclase:fighter-battle-master|7|additional maneuvers',
+      'subclase:fighter-arcane-archer-xge|3|arcane shot', 'subclase:fighter-rune-knight-tce|3|rune carver',
+      'subclase:monk-four-elements|3|disciple of the elements', 'clase:artificer|2|infuse item']) expect(claves.has(c)).toBe(false);
+    // Un rasgo que habla de elegir pero cuyo menú es de otro nivel sí sigue contando
+    expect(claves.has('subclase:fighter-battle-master|7|know your enemy')).toBe(true);
+  });
+
   it('ninguna ficha manda al jugador a añadir algo a mano', () => {
     expect(huecos.filter((h) => h.tipo === 'añadir-a-mano').map((h) => `${h.donde}: ${h.detalle}`)).toEqual([]);
   });
