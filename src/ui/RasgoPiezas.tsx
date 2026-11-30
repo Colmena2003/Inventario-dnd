@@ -21,6 +21,7 @@ import type { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
 import { edicionPj } from '../domain/ediciones';
 import { CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
+import { conOpcion, reglaUsoDe } from '../domain/opcionesUso';
 
 // Los diálogos de lanzar y de usar se cargan al abrirlos (A5.2, peso de la web)
 const DialogoLanzar = lazy(() => import('./LanzarConjuro').then((m) => ({ default: m.DialogoLanzar })));
@@ -244,6 +245,25 @@ function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: Accion
   );
 }
 
+/**
+ * Lo que se elige cada vez que se usa (A2.12, opcionesUso.ts): un botón por opción; al pulsarlo, al registro va el rasgo
+ * con la opción elegida, su texto y sus dados, para que la mesa vea qué se ha hecho.
+ */
+function OpcionesAlUsar({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo }) {
+  const regla = reglaUsoDe(h);
+  if (!regla) return null;
+  return (
+    <div className="rs-mods rs-opciones-uso" data-sin-arrastre>
+      <h4>Al usarlo, elige</h4>
+      <div className="chips">
+        {regla.opciones.map((op) => (
+          <button key={op.nombre} type="button" className="chip" title="Lo manda al registro con su texto y sus dados" onClick={() => acciones.enviar(conOpcion(h, op))}>{op.nombre}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Lo que cambia en la hoja: las resistencias con el color de su daño, como en Datos. */
 function PildoraMod({ m }: { m: Modificador }) {
   const texto = describirMod(m);
@@ -304,6 +324,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       </div>
 
       <SelectorResistencia h={h} acciones={acciones} />
+      <OpcionesAlUsar h={h} acciones={acciones} />
 
       {!!h.modificadores?.length && (
         <div className="rs-mods">

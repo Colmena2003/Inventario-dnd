@@ -19,6 +19,14 @@ export const ordenarNovedades = (lista: Novedad[]): Novedad[] =>
 /** Las entradas de antes del 2026-11-30, congeladas. */
 const ANTERIORES: Novedad[] = [
   {
+    // «zr»: la otra línea de trabajo ha llegado hoy hasta la «z»; así va después y sale como nueva
+    id: '2026-11-30zr',
+    titulo: 'Elegir la opción al usar un rasgo',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Los rasgos en los que se elige algo cada vez que se usan tienen en su tarjeta «Al usarlo, elige», con un botón por opción: Golpe astuto y Golpes taimados del pícaro, Golpe brutal y Furia salvaje del bárbaro, la técnica de la mano abierta, los floreos del bardo de las espadas, el cañón del artillero, la descarga arcana del herrero de batalla, el enjambre del guardián de enjambres, las fases lunares, el tipo de daño del aliento o la ráfaga elemental, y más. Al pulsar, al registro va lo elegido con su texto y, si los tiene, sus dados para tirar.' },
+    ],
+  },
+  {
     // Sufijo «z»: por encima de la «y» anterior, para que salga el punto de novedades
     id: '2026-11-30z',
     titulo: 'Tu propio token y una barra de mano que se coloca a tu gusto',
