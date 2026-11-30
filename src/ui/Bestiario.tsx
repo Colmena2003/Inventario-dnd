@@ -20,7 +20,7 @@ import type { Actitud, BotinCriatura, Caracteristica, Criatura } from '../domain
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
-import { useDetalle } from './DetalleObjeto';
+import { useDetalle } from './detalleCtx';
 import { useEscape } from './Dialogos';
 import { CampoEdicion, SelectorEdicion } from './Edicion';
 import { Campo, Numero, Seccion } from './camposEditor';

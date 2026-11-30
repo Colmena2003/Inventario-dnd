@@ -16,14 +16,14 @@ import { IconoCondicion } from './IconoCondicion';
 import { useAvisar } from './avisos';
 import { useArrastre } from './arrastre';
 import { BotonConfiguracion } from './Configuracion';
-import { useEditorPersonaje } from './EditorPersonaje';
+import { useEditorPersonaje } from './editorPersonajeCtx';
 import { Reloj } from './Reloj';
 import { BotonesDeshacer } from './Deshacer';
 import { useFiltros } from './filtrosCtx';
 import { ICONOS, UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { BotonMenu, useCerrarFuera } from './Menu';
-import { HOGUERA, useDescanso } from './Descanso';
+import { HOGUERA, useDescanso } from './descansoCtx';
 import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /**

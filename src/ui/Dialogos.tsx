@@ -8,7 +8,7 @@ import type { Objeto } from '../domain/tipos';
 import { usable } from '../domain/uso';
 import { avisarPermiso, useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
-import { useEditorPersonaje } from './EditorPersonaje';
+import { useEditorPersonaje } from './editorPersonajeCtx';
 import { UI } from './iconos';
 import { Esquinas, fmt1, Icono, iniciales, Ranura } from './piezas';
 

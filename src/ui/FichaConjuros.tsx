@@ -26,11 +26,12 @@ import { CosteConIcono } from './IconoAccion';
 import { DADOS } from './iconosJuego';
 import { IconoLinea, LINEA } from './iconosFicha';
 import { ALTO, useLienzo } from './lienzo';
-import { DialogoLanzar } from './LanzarConjuro';
 import { useMenuContextual, type OpcionMenu } from './Menu';
 import { Icono } from './piezas';
 
 // El selector de conjuros del creador, filtrado con el personaje de ahora: va en el paquete del creador y se carga al abrirlo
+// Se carga al lanzar (A5.2, peso de la web)
+const DialogoLanzar = lazy(() => import('./LanzarConjuro').then((m) => ({ default: m.DialogoLanzar })));
 const ElegirConjurosFicha = lazy(() => import('./creador/ElegirConjurosFicha').then((m) => ({ default: m.ElegirConjurosFicha })));
 
 /** Quién da un conjuro siempre preparado, para su borde de color y su ventana. */
@@ -276,7 +277,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
       </section>
 
       {ayuda && <VentanaAyuda a={ayuda} bonos={bonos} nivelPj={nivelPj} />}
-      {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
+      <Suspense fallback={null}>{lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}</Suspense>
       {eligiendo && <Capa><Suspense fallback={null}><ElegirConjurosFicha p={p} h={hoja} onCerrar={() => setEligiendo(false)} onAviso={avisar} /></Suspense></Capa>}
       {editando && <EditorConjuro p={p} h={editando === 'nuevo' ? undefined : editando} onHecho={() => setEditando(null)} />}
     </div>
