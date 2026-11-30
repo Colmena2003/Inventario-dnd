@@ -7,6 +7,7 @@
 import type { EleccionClase, EntradaCompendio, EntradaConjuro, RasgoClase } from './compendio';
 import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
+import { REGLAS_USO } from './opcionesUso';
 import { pasivasDelTexto } from './pasivasTexto';
 
 /**
@@ -141,6 +142,7 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         if (f.deSubclase || f.mejora || CON_ETAPA.test(f.nombre) || conMenuDe(f, x.elecciones) || !ELIGE_EN_TEXTO.test(f.descripcion)) continue;
         // Las elecciones de clase escritas como reglas de texto (orden divina de 2024…: decisiones.ts, subDeClase)
         if (REGLAS_TEXTO.some((g) => g.sub === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
+        if (REGLAS_USO.some((g) => g.id === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
         r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
       }
       for (const s of x.subclases ?? []) {
@@ -161,6 +163,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
           if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
           // La resistencia que se elige y se cambia va en un selector de la ficha (resistenciaVariable.ts)
           if (f.resistenciaVariable) continue;
+          // Lo que se elige cada vez que se usa, en la tarjeta del rasgo (opcionesUso.ts)
+          if (REGLAS_USO.some((g) => g.id === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
           r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}`, tipo: soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion) });
         }
       }
