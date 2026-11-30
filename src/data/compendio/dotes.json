@@ -1137,12 +1137,7 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 19",
   "tipoDote": "Don épico",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, frío, fuego, relámpago, necrótico, veneno, psíquico, radiante, trueno"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "fue",
@@ -1154,6 +1149,20 @@
    ],
    "puntos": 1,
    "hasta": 30
+  },
+  "eligeResistencia": {
+   "de": [
+    "ácido",
+    "frío",
+    "fuego",
+    "relámpago",
+    "necrótico",
+    "veneno",
+    "psíquico",
+    "radiante",
+    "trueno"
+   ],
+   "cuantas": 2
   }
  },
  {
@@ -3205,18 +3214,23 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4, Dote Cult of the dragon initiate",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, frío, fuego, relámpago, veneno"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "con",
     "car"
    ],
    "puntos": 1
+  },
+  "eligeResistencia": {
+   "de": [
+    "ácido",
+    "frío",
+    "fuego",
+    "relámpago",
+    "veneno"
+   ],
+   "cuantas": 1
   }
  },
  {
@@ -7001,12 +7015,15 @@
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: necrótico, psíquico, radiante"
-   }
-  ]
+  "modificadores": [],
+  "eligeResistencia": {
+   "de": [
+    "necrótico",
+    "psíquico",
+    "radiante"
+   ],
+   "cuantas": 1
+  }
  },
  {
   "id": "dote:potent-dragonmark-2024-efa",
@@ -7643,12 +7660,24 @@
   "libro": "Sigil and the Outlands",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Planescape",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: veneno, necrótico, radiante, fuerza, psíquico"
-   }
-  ],
+  "modificadores": [],
+  "eligeResistencia": {
+   "de": [
+    "veneno",
+    "necrótico",
+    "radiante",
+    "fuerza",
+    "psíquico"
+   ],
+   "cuantas": 1,
+   "segunLista": [
+    "veneno",
+    "necrótico",
+    "radiante",
+    "fuerza",
+    "psíquico"
+   ]
+  },
   "conjuros": [
    {
     "lista": "Chaotic Outer Plane",
@@ -8301,18 +8330,22 @@
   "automatizacion": "parcial",
   "prerrequisito": "Nivel 4",
   "tipoDote": "General",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: necrótico, psíquico, radiante, trueno"
-   }
-  ],
+  "modificadores": [],
   "eleccion": {
    "opciones": [
     "des",
     "con"
    ],
    "puntos": 1
+  },
+  "eligeResistencia": {
+   "de": [
+    "necrótico",
+    "psíquico",
+    "radiante",
+    "trueno"
+   ],
+   "cuantas": 1
   }
  },
  {

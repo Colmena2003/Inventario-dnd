@@ -94,6 +94,16 @@ export function conColorDraconido(r: Con): Con {
   return { ...r, resist: [dano[0]] };
 }
 
+/**
+ * Draconblood y Ravenite (Explorer's Guide to Wildemount) cambian la resistencia del dracónido por otro rasgo (Forceful
+ * Presence, Vengeful Assault): su texto no da ninguna, pero al fusionar la subraza heredan la «a elegir» del padre.
+ */
+export function sinResistenciaHeredada(r: Con): Con {
+  if (r.source !== 'EGW' || !/^Dragonborn \((Draconblood|Ravenite)\)$/.test(r.name)) return r;
+  const { resist: _r, ...resto } = r;
+  return resto as Con;
+}
+
 /** El aliento de los dracónidos de Fizban (cromático, metálico, gema): como el de 2024, con su rasgo de nivel 5. */
 export function curadaDraconidoFtd(r: Con): CuradaRaza | undefined {
   const color = colorDe(r.name);

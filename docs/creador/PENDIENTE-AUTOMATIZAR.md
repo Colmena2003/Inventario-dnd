@@ -4,11 +4,7 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (158)
-
-### Notas «a elegir» que el creador no pide (8)
-
-- [ ] **Resistencia a un daño a elegir** (8): Boon of Energy Resistance, Dragonscarred, Portal Jumper, Scion of the Outer Planes, Spell Resistant, Dragonborn (Draconblood), Dragonborn (Ravenite), Reborn
+## Primero: lo que afecta al combate (150)
 
 ### Rasgos de clase o subclase que piden elegir sin menú (98)
 

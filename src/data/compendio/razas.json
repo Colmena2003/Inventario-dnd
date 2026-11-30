@@ -1311,10 +1311,6 @@
     "hasta": 20
    },
    {
-    "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, frío, fuego, relámpago, veneno"
-   },
-   {
     "objetivo": "sentido:oscuridad",
     "valor": 60,
     "fijar": true
@@ -1953,10 +1949,6 @@
     "objetivo": "car:con",
     "valor": 1,
     "hasta": 20
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: ácido, frío, fuego, relámpago, veneno"
    },
    {
     "objetivo": "sentido:oscuridad",
@@ -6358,14 +6350,18 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Resistencia a un daño a elegir: frío, necrótico, veneno"
-   },
-   {
-    "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 1,
+  "eligeResistencia": {
+   "de": [
+    "frío",
+    "necrótico",
+    "veneno"
+   ],
+   "cuantas": 1
+  }
  },
  {
   "id": "raza:rimekin-2024-lfl",

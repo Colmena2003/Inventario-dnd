@@ -29,7 +29,10 @@ function eleccionPara(x: EntradaCompendio) {
   const habilidades = (x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo') && x.eligeHabilidades
     ? { habilidades: (['sigilo', 'arcanos', 'historia', 'medicina', 'religion', 'naturaleza'] as const).slice(0, x.eligeHabilidades) as never }
     : {};
-  return { ...reparto, ...habilidades };
+  // Resistencia a elegir (A2.12): las primeras de su lista o, si la fija la lista de conjuros, la primera lista
+  const r = (x.categoria === 'dote' || x.categoria === 'raza') ? x.eligeResistencia : undefined;
+  const resistencias = r ? (r.segunLista ? { conjuros: { lista: 0 } } : { resistencias: r.de.slice(0, r.cuantas) }) : {};
+  return { ...reparto, ...habilidades, ...resistencias };
 }
 
 describe('datos del compendio', () => {

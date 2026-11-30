@@ -8,7 +8,7 @@ import type { EntradaRaza } from '../../domain/compendio';
 import { dotesDeRaza, elegidoDe, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva } from '../../domain/creador';
 import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/origenCaracteristicas';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
-import { EleccionDeEntrada, FichaEntrada, Galeria, Lista, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
+import { EleccionDeEntrada, FichaEntrada, pideResistencia, Galeria, Lista, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
 
 /** La raza de la que es variante: las subrazas de 2014 van bajo su raza y los linajes de 2024 bajo su especie. */
 const grupoDe = (r: EntradaRaza) => r.padre ?? r.nombre.replace(/ \(.*\)$/, '');
@@ -154,7 +154,7 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                 <FichaEntrada x={r} hijos={suya ? (
                   <>
                     <ResumenAumentos o={origen} fuente="raza" ir={ir} />
-                    {efectiva.eligeHabilidades && (
+                    {(efectiva.eligeHabilidades || pideResistencia(efectiva)) && (
                       <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
                     )}
                     {r.conjuros && <ConjurosDeEntrada x={r} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
@@ -192,7 +192,7 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                     <div className="cw-tu-eleccion">
                       <h5>Dote de origen: {doteDe.nombre}</h5>
                       {partirRasgos(doteDe.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}
-                      {elegido && (doteDe.eleccion || doteDe.eligeHabilidades) && <EleccionDeEntrada x={doteDe} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} />}
+                      {elegido && (doteDe.eleccion || doteDe.eligeHabilidades || pideResistencia(doteDe)) && <EleccionDeEntrada x={doteDe} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} />}
                       {elegido && doteDe.conjuros && (
                         <ConjurosDeEntrada x={doteDe} cat={cat} nivelPj={nivelPj} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} listaFija={listaDelTrasfondo({ trasfondo: t, dote: doteDe })} />
                       )}

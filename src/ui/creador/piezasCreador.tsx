@@ -22,6 +22,7 @@ import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { CamposHabilidad } from '../Habilidades';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
+import { ElegirResistencias, pideResistencia } from '../ElegirResistencias';
 
 /** El compendio de la edición de la party, que se carga aparte al abrir el creador. */
 export function useCatalogo(): Catalogo | null {
@@ -171,6 +172,8 @@ export function ElegirHabilidades({ cuantas, de, valor = [], onCambio, yaTiene =
 }
 
 /** Lo que pide elegir una raza, un trasfondo o una dote: reparto de puntos y habilidades. */
+export { pideResistencia };
+
 export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto }: {
   x: EntradaRaza | EntradaTrasfondo | EntradaDote | EntradaOpcion; valor?: Eleccion; onCambio: (v: Eleccion) => void; yaTiene?: Habilidad[];
   /** No pide el reparto de características (el origen lo hace en la etapa de Características). */
@@ -178,12 +181,14 @@ export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto
 }) {
   const el = 'eleccion' in x && !sinReparto ? x.eleccion : undefined;
   const habs = 'eligeHabilidades' in x ? x.eligeHabilidades : undefined;
-  if (!el && !habs) return null;
+  const res = pideResistencia(x);
+  if (!el && !habs && !res) return null;
   return (
     <div className="cr-eleccion">
       <span className="k">{x.nombre}</span>
       {el && <Reparto el={el} valor={valor.reparto} onCambio={(reparto) => onCambio({ ...valor, reparto })} />}
       {!!habs && <ElegirHabilidades cuantas={habs} de={Object.keys(NOMBRE_HAB) as Habilidad[]} valor={valor.habilidades} yaTiene={yaTiene} onCambio={(habilidades) => onCambio({ ...valor, habilidades })} />}
+      {res && <ElegirResistencias r={res} valor={valor.resistencias} onCambio={(resistencias) => onCambio({ ...valor, resistencias })} />}
     </div>
   );
 }

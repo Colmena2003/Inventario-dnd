@@ -127,7 +127,7 @@ export function razaDe5e(x: Con, ctx: ContextoRaza): EntradaRaza {
 
   const rasgos = ((x.entries as Bloque[] | undefined) ?? []).filter((b) => b && typeof b === 'object' && b.name);
   const sinCubrir = rasgos.filter((b) => !CUBIERTO.test(String(b.name)));
-  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.conjuros;
+  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!e.conjuros;
   // Una dote a elegir (humano variante; el humano de 2024, una de origen)
   const feats = (x.feats as { any?: number; anyFromCategory?: { category: string[] } }[] | undefined)?.[0];
   const dote = feats ? (feats.anyFromCategory?.category.includes('O') ? { tipo: 'Origen' } : {}) : undefined;
@@ -150,6 +150,7 @@ export function razaDe5e(x: Con, ctx: ContextoRaza): EntradaRaza {
     modificadores,
     ...(e.eleccion ? { eleccion: e.eleccion } : {}),
     ...(e.eligeHabilidades ? { eligeHabilidades: e.eligeHabilidades } : {}),
+    ...(e.eligeResistencia ? { eligeResistencia: e.eligeResistencia } : {}),
     ...(c?.mecanica ? { mecanica: c.mecanica } : {}), ...(c?.tiradas ? { tiradas: c.tiradas } : {}), ...(c?.salvacion ? { salvacion: c.salvacion } : {}),
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
     ...(e.conjuros ? { conjuros: e.conjuros } : {}),
