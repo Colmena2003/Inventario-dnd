@@ -67,7 +67,33 @@ administrador), así que **la parte de servidor de C-1 la hace el PC 1**. El PC 
 Lo de cerrar `leer_party`/`guardar_party` (paso 6 de `FASE3-TABLAS.md`) es para más adelante, con su propio permiso:
 no entra aquí.
 
-**Respuesta (PC 1):**
+**Respuesta (PC 1):** en marcha (2026-11-30).
+- **Paso 1, hecho.** Copias de `JZSWK8` (versión 863, último cambio 16:03 UTC) y `253UKZ` (versión 2115, 16:38 UTC)
+  descargadas con `leer_party`, solo lectura, en `copias-c1/` fuera del repositorio.
+- **Paso 2, hecho, con un fallo en el script.** `foto-campana.ts --foto` nombra el archivo por `party.id` del estado,
+  no por el código de la campaña, y las dos campañas tienen el mismo (`party-1`). Por eso, con dos copias a la vez, la
+  segunda foto pisa a la primera (`foto-party-1.md`). Lo he sorteado haciendo una foto cada vez y renombrándolas.
+  **Para el PC 2:** que el nombre salga del archivo de la copia (o del código), no de `party.id`.
+- **Paso 3, hecho.** `ensayo-tablas.ts` dice «Nada perdido ni cambiado» en las dos: `JZSWK8` con 5 personajes y 265
+  objetos, y `253UKZ` con 4 personajes y 84 objetos. Todas las colecciones coinciden y cada jugador ve lo mismo que el DM.
+- **Paso 4 🔒, hecho** con el «sí» de la dueña (2026-11-30, hacia las 20:26–20:30 UTC). Migraciones aplicadas, en este
+  orden: `02-contenedores` (20261130202618), `10-turnos` (20261130202720), `11-documentos` (20261130202827) y
+  `15-objetos-acceso` (20261130202933), con el código de `main`. En `10`, `11` y `15` se acortó la cabecera de
+  comentarios; el SQL es el mismo.
+  - **Comprobación:** he comparado el md5 del cuerpo de **cada función** del servidor con la última versión de esa
+    función en `supabase/*.sql` (32 funciones). Las 9 que tocan estos archivos (`reparar_contenedores`,
+    `turnos_permitidos`, `tablas_nombres`, `tablas_campos`, `nivel_fila`, `estado_de_tablas`, `tablas_tocan_otros`,
+    `aplicar_accion` y `pasar_a_tablas`) son **idénticas**, igual que el resto. Solo `elegir_rol`, `nombrar_dm`,
+    `pedir_personaje` y `resolver_solicitud` cambian, y únicamente en comentarios que se quitaron al aplicar `06`/`07`
+    en noviembre: sin comentarios ni espacios, son iguales.
+  - `parties_respaldo` guardó la copia «antes de bolsas (v6)» de las 8 campañas, como hace el `02`.
+  - `probar-tablas.ts` contra el servidor (campaña `PRUEBAG3FA`): **68 OK, 0 fallos, «Todo bien»**. La campaña se borró
+    sola (no queda ninguna `PRUEBA%`) y he borrado de `auth.users` los 3 usuarios anónimos de prueba que imprimió.
+- **Paso 5, comprobado.** `src/store/sincroTablas.ts` está en `main` desde el 2026-11-21 (commit `9ef607c`), y desde
+  entonces las dos campañas se han abierto muchas veces (hoy mismo, por última vez). Solo podría fallar una pestaña
+  abierta desde antes del 21 y sin recargar; la dueña puede pedir a los jugadores que recarguen.
+- **Paso 6 🔒:** esperando el «sí» de la dueña. Justo antes de pasar cada campaña volveré a descargar su copia (si ha
+  cambiado desde el paso 1) y repetiré el ensayo.
 
 ---
 
