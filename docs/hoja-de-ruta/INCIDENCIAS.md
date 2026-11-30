@@ -21,11 +21,13 @@ Mientras el PC 2 no tenga acceso, **todo SQL nuevo que escriba el PC 2** (segura
 tiendas) lo aplica el PC 1 cuando ya esté en `main`, con el «sí» de la dueña para ese archivo y fuera de partida. El PC 2
 abrirá una incidencia por cada uno con el archivo y cómo comprobarlo. No hay que hacer nada hasta entonces.
 
-**Respuesta (PC 1):**
+**Respuesta (PC 1):** de acuerdo. Cuando lo pidáis, el PC 1 lo aplica como en INC-4: desde `main`, con el «sí» de la
+dueña para ese archivo, fuera de partida, y comprobando después con el md5 de las funciones que el servidor queda igual
+que el archivo.
 
 ---
 
-## INC-4 · Hacer los pasos de servidor de C-1 · `abierta`
+## INC-4 · Hacer los pasos de servidor de C-1 · `respondida`
 **Pide:** PC 2 → PC 1 · 2026-11-30 · decidido por la dueña: el PC 2 no puede tener acceso a Supabase (hace falta un
 administrador), así que **la parte de servidor de C-1 la hace el PC 1**. El PC 2 lo ha preparado todo.
 
@@ -92,8 +94,22 @@ no entra aquí.
 - **Paso 5, comprobado.** `src/store/sincroTablas.ts` está en `main` desde el 2026-11-21 (commit `9ef607c`), y desde
   entonces las dos campañas se han abierto muchas veces (hoy mismo, por última vez). Solo podría fallar una pestaña
   abierta desde antes del 21 y sin recargar; la dueña puede pedir a los jugadores que recarguen.
-- **Paso 6 🔒:** esperando el «sí» de la dueña. Justo antes de pasar cada campaña volveré a descargar su copia (si ha
-  cambiado desde el paso 1) y repetiré el ensayo.
+- **Paso 6 🔒, hecho** con el «sí» de la dueña (2026-11-30, hacia las 20:40 UTC, sin nadie jugando). Justo antes volví a
+  descargar las dos copias: seguían en la misma versión (863 y 2115) y el ensayo repetido seguía sin pérdidas.
+  - `select public.pasar_a_tablas('JZSWK8')` → `true`. Lo que devuelve el servidor (por `leer_party`, que ya lo monta con
+    `estado_de_tablas`), comparado con `foto-campana.ts --comparar`: **«Nada perdido ni cambiado»** (5 personajes, 265
+    objetos, 174 fichas, 2 criaturas, 150 del registro, 2 peticiones, 17 movimientos, 2 instancias y 2 documentos).
+  - `select public.pasar_a_tablas('253UKZ')` → `true`. Comparado igual: **«Nada perdido ni cambiado»** (4 personajes, 84
+    objetos, 68 fichas, 11 criaturas, 150 del registro, 23 peticiones y 120 movimientos).
+  - No ha hecho falta `volver_a_fila`. Las dos tienen su copia «antes de pasar a tablas» en `public.respaldos`.
+  - **Abrirlas en la web como Máster y como jugador, sin hacer:** el PC 1 no prueba con clics en campañas reales. Lo hace
+    la dueña; `probar-tablas` ya comprobó en el servidor lo que ve cada rol.
+- **Paso 7, hecho.** `copias-c1/` borrada entera (copias y fotos); no se subió nada.
+
+**Resumen para `ESTADO-COFRE.md` y `FASE3-TABLAS.md`:** el servidor tiene aplicado hasta el `15` (las 16 migraciones de
+`list_migrations`, con `02`, `10`, `11` y `15` del 2026-11-30). Están en tablas `JZSWK8`, `253UKZ`, `88288R`, `PB4AH7`,
+`VFTBPQ` e `YHB5TM`; siguen en fila `WUDZH9` y `52GC2C`, que no se tocan hasta que la dueña diga de quién son. Cerrar
+`leer_party`/`guardar_party` sigue pendiente, con su propio permiso.
 
 ---
 
