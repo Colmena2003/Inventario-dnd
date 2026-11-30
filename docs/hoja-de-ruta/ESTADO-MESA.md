@@ -14,6 +14,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-11-30 · B1 subido para su PR, y el servidor de C-1 hecho por el PC 1** (INC-4 en `cofre/incidencias`).
+- `mesa/b1-escenas` (con `mesa/b1-lienzo` dentro) al día con `main`: 1024 pruebas y build en verde. Subida a GitHub
+  con permiso de la dueña para abrir el PR; **sin fusionar**.
+- **Servidor:** aplicados `02`, `10`, `11` y `15` y pasadas a tablas `JZSWK8` y `253UKZ` (detalle en INC-4). El
+  tablero ya se puede probar con la campaña real en tablas, **pero solo cuando esté el `16-escenas.sql`**. Va después
+  de fusionar el PR, con permiso. Hasta entonces, crear escenas en una campaña en tablas falla en el servidor
+  («fila no válida»).
+- Sigue faltando de B1: M-1d (con las fichas, M-2) y M-1g (medir en una tableta de verdad).
+
 **2026-11-30 · M-1b, M-1c y M-1f con pantalla** (misma rama `mesa/b1-escenas`; la dueña aprobó la hoja
 `diseno/Tablero.dc.html` y eligió las reglas candidatas: entran **crítico y descansos**; flanqueo, PV de monstruos,
 iniciativa por grupos y carga variante, no).
