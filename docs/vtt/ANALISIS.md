@@ -437,6 +437,18 @@ trazados) y lo que el inventario no necesita al abrir. El objetivo del análisis
 Después (A2.6–A4.4) el paquete volvió a 801 kB; el motor del creador y de la subida de nivel (`creador.ts`,
 `progresion.ts`, `decisiones.ts` y lo que arrastran) sale de él con `store/motorCreador.ts`: lo registran sus pantallas
 al cargarse y el store lo usa desde ahí. Queda en 756 kB (256 kB comprimido).
+A5.2, iconos (2026-11-30, rama `funcion/a-peso`): los iconos de objeto (`iconosObjeto.ts`, 48 kB) y de clase
+(`iconosClase.ts`, 26 kB) salen del paquete principal; `cargarIconos` (iconosJuego.ts) los trae justo después de abrir y
+App.tsx vuelve a pintar. Al abrir quedan los básicos (libro, pergamino, espada, bolsa) y los dados. Medido con
+`npm run build`: el paquete principal pasa de 842 kB (285 comprimido) a 774 kB (257 comprimido). El compendio ya iba
+aparte, en un archivo por categoría con su huella en el nombre (el navegador los guarda y solo baja los que cambian).
+Después, los diálogos que se abren con un clic (decidido por la dueña: solo diálogos, el motor de reglas no): el
+descanso, el detalle de objeto y el editor de personaje dejan su contexto en `descansoCtx.tsx`, `detalleCtx.tsx` y
+`editorPersonajeCtx.tsx` (lo que la app necesita siempre) y su ventana se carga al abrirla; también los diálogos de usar
+un rasgo y de lanzar un conjuro (RasgoPiezas.tsx, FichaConjuros.tsx) y la pantalla de elegir campaña (App.tsx). El
+paquete principal queda en **700 kB (235 comprimido)**. Sigue por encima de 500: lo que queda es el motor de reglas
+(`acciones.ts` y lo que arrastra, ~300 kB) y las pantallas del cofre que se ven al abrir; cargar el motor por partes es
+un cambio grande, aplazado. La configuración (13 kB) se queda: su botón y su panel van juntos.
 Reloj de campaña (A2.5 y primer paso de A4.4, 2026-11-22): `domain/reloj.ts`, `Estado.reloj` (segundos desde el día 1)
 en su propia fila de la party (`reloj`, la puede cambiar cualquiera que juegue). Avanza con `pasar-tiempo`, los
 descansos (1 h y 8 h) y las rondas (`alCambiarTurno`); `fijar-reloj` es del DM. Se ve bajo el nombre de la campaña

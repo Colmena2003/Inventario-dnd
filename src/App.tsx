@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { cargarIconos } from './ui/iconosJuego';
 import { herramientasDe } from './domain/herramientas';
 import type { Destino } from './domain/reglas';
 import type { Objeto } from './domain/tipos';
@@ -9,12 +10,11 @@ import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
 import { ChatProvider, PanelChat } from './ui/PanelChat';
 import { Atajos } from './ui/Atajos';
 import { BandejaDados, MesaDados } from './ui/Dados';
-import { DetalleProvider } from './ui/DetalleObjeto';
-import { DescansoProvider } from './ui/Descanso';
+import { DetalleProvider } from './ui/detalleCtx';
+import { DescansoProvider } from './ui/descansoCtx';
 import { DividirPila, QuienEres, SintoniaProvider } from './ui/Dialogos';
-import { EditorPersonajeProvider } from './ui/EditorPersonaje';
+import { EditorPersonajeProvider } from './ui/editorPersonajeCtx';
 import { DialogoParty } from './ui/Party';
-import { PantallaInicio } from './ui/Inicio';
 import { EditorProvider } from './ui/EditorObjetoProvider';
 import { FiltrosProvider } from './ui/filtrosCtx';
 import { AvisoActual, Grupal, PieGrupal, type Aviso } from './ui/Grupal';
@@ -42,6 +42,8 @@ const cargarMesa = () => import('./ui/mesa/Mesa');
 const cargarBiblioteca = () => import('./ui/Biblioteca');
 const cargarMonedas = () => import('./ui/Monedas');
 const cargarDespensa = () => import('./ui/Despensa');
+// La pantalla de elegir campaña solo se ve sin campaña abierta (A5.2, peso de la web)
+const PantallaInicio = lazy(() => import('./ui/Inicio').then((m) => ({ default: m.PantallaInicio })));
 const Compendio = lazy(() => cargarCompendio().then((m) => ({ default: m.Compendio }), sinPantalla('el compendio')));
 const Estadisticas = lazy(() => cargarEstadisticas().then((m) => ({ default: m.Estadisticas }), sinPantalla('las estadísticas')));
 const Bestiario = lazy(() => cargarBestiario().then((m) => ({ default: m.Bestiario }), sinPantalla('el bestiario')));
@@ -76,6 +78,9 @@ export default function App() {
   const [dividir, setDividir] = useState<{ objeto: Objeto; destino: Destino } | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [quien, setQuien] = useState(false);
+  // Los iconos de objeto y de clase llegan justo después de abrir (A5.2, peso): al tenerlos, se vuelve a pintar
+  const [, setIconos] = useState(false);
+  useEffect(() => { void cargarIconos().then(() => setIconos(true)); }, []);
   // Quien aún no ha dicho quién es lo elige en cuanto se sabe qué personajes hay (al entrar en la campaña)
   const listo = !!sync.activa && sync.conexion !== 'conectando';
   useEffect(() => { if (listo && !rol) setQuien(true); }, [listo, rol]);
@@ -202,7 +207,7 @@ export default function App() {
       <div className="visor">
         <CtxLienzo.Provider value={medidas}>
           <div ref={lienzo} className="lienzo" style={estiloLienzo}>
-            <PantallaInicio />
+            <Suspense fallback={null}><PantallaInicio /></Suspense>
           </div>
         </CtxLienzo.Provider>
       </div>

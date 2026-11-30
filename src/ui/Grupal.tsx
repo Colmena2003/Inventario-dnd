@@ -14,7 +14,7 @@ import { BandejaDados } from './Dados';
 import { useDobleClic } from './Dialogos';
 import { UI, type ClaveIcono } from './iconos';
 import { ClasesConIcono } from './clases';
-import { useEditorPersonaje } from './EditorPersonaje';
+import { useEditorPersonaje } from './editorPersonajeCtx';
 import { BotonMenu, type OpcionMenu } from './Menu';
 import { Esquinas, fmt1, fmtNum, Icono, IconoObjeto, Moneda, Orla } from './piezas';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
