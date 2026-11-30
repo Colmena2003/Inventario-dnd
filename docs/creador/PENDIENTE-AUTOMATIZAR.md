@@ -4,7 +4,7 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (99)
+## Primero: lo que afecta al combate (66)
 
 ### Rasgos de clase o subclase que piden elegir sin menú (47)
 
@@ -56,11 +56,8 @@
 - [ ] **Gravity Well 6 (subclase:wizard-graviturgy-egw)** [2014] — 6th-level Graviturgy Magic feature You've learned how to manipulate gravity around a living being: whenever you cast a spell on a creature, you can move the target 5 feet to an unoccupied space of your choice if the target is willing to move, the spell hits it with an attack, or it fails a saving throw against the spell.
 - [ ] **Transmuter's Stone 3 (subclase:wizard-transmuter-2024-au)** [2024] — A creature with the stone in its possession gains proficiency in Constitution saving throws and one of the following benefits, which you choose when you create the stone. You can change the stone's benefit when you cast a Transmutation
 
-### Razas, dotes y opciones que la app no aplica (46)
+### Razas, dotes y opciones que la app no aplica (13)
 
-- [ ] **Gift of the Protectors (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Investment of the Chain Master (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Pact of the Blade (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Bountiful Luck (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Gift of the Chromatic Dragon (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Lords' Alliance Agent (dote)** [2024] — La app no aplica nada de esto
@@ -73,33 +70,6 @@
 - [ ] **Tyro of the Gauntlet (dote)** [2024] — La app no aplica nada de esto
 - [ ] **Vampire Hunter (dote)** [2024] — La app no aplica nada de esto
 - [ ] **Zhentarim Ruffian (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Arcane Propulsion Armor (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Armor of Magical Strength (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Cloak of Flies (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Cloud Rune (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Enhanced Arcane Focus (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Enhanced Defense (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Enhanced Weapon (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Fangs of the Fire Snake (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Fire Rune (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Frost Rune (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Gift of the Ever-Living Ones (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Hill Rune (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Homunculus Servant (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Improved Pact Weapon (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Maddening Hex (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Mind Sharpener (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Protection of the Talisman (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Radiant Weapon (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Rebuke of the Talisman (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Repeating Shot (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Repulsion Shield (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Resistant Armor (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Returning Weapon (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Storm Rune (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Tomb of Levistus (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Unbroken Air (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Water Whip (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Minotaur (raza)** [2014] — La app no aplica nada de esto
 
 ### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (6)

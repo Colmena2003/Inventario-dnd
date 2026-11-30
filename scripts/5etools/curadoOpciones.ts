@@ -8,6 +8,11 @@ import type { CuradaDote } from './dotes';
 const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
 const vent = (texto: string): Modificador => ({ objetivo: 'ventaja', texto });
 const recuerda = (texto: string): CuradaDote => ({ modificadores: [nota(texto)], parcial: true });
+const ventEn = (texto: string, aplicaA: Modificador['aplicaA']): Modificador => ({ objetivo: 'ventaja', texto, aplicaA });
+/** Una runa del Caballero rúnico: su pasiva y una invocación por descanso corto o largo (TCE). */
+const runa = (pasiva: Modificador[], invocar: string): CuradaDote => ({ usosMax: 1, recarga: 'Descanso corto', modificadores: [...pasiva, nota(`Al invocarla: ${invocar}`)], parcial: true });
+/** Una infusión del artífice: se aplica al objeto que infunde, no a él. */
+const infusion = (texto: string): CuradaDote => recuerda(`En el objeto infundido (ponlo en el editor del objeto): ${texto}`);
 
 export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   // ── Estilos de combate de 2014 ──
@@ -38,4 +43,42 @@ export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   'Eldritch Smite': recuerda('Al impactar con el arma del pacto, gasta un espacio de pacto para 1d8 de fuerza más por nivel y derribar'),
   'One with Shadows': recuerda('En luz tenue u oscuridad, como acción se vuelve invisible hasta moverse o actuar'),
   'Witch Sight': recuerda('Ve la forma verdadera de cambiaformas y lo transmutado o ilusorio a 30 pies'),
+  // ── Huecos de combate (A2.12, 2026-11-30) ──
+  // Runas del Caballero rúnico (2014): la pasiva va en la hoja; la invocación, una vez por descanso corto o largo
+  'Cloud Rune': runa([ventEn('pruebas de Juego de manos y Engaño', ['hab:juegoDeManos', 'hab:engano'])], 'reacción cuando impactan a ti o a alguien a 30 pies: el ataque pasa a otra criatura a 30 pies, con la misma tirada'),
+  'Fire Rune': runa([nota('Duplica su competencia en las pruebas con herramientas')], 'al impactar con un arma, 2d6 de fuego extra y salvación de FUE o queda apresado 1 minuto'),
+  'Frost Rune': runa([ventEn('pruebas de Trato con animales e Intimidación', ['hab:tratoConAnimales', 'hab:intimidacion'])], 'acción adicional: +2 a las pruebas y salvaciones de FUE y CON durante 10 minutos'),
+  'Hill Rune': runa([{ objetivo: 'ventaja', texto: 'salvaciones contra quedar envenenado' }, { objetivo: 'resistencia', texto: 'veneno' }], 'acción adicional: resistencia a contundente, perforante y cortante durante 1 minuto'),
+  'Storm Rune': runa([ventEn('pruebas de Arcanos', ['hab:arcanos']), nota('No puede ser sorprendido mientras no esté incapacitado')], 'acción adicional, 1 minuto: como reacción da ventaja o desventaja a un ataque, una salvación o una prueba a 60 pies'),
+  // Invocaciones
+  'Cloak of Flies': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Aura de 5 pies (acción adicional): ventaja en Intimidación y desventaja en otras pruebas de CAR; quien empiece su turno en ella recibe su CAR de daño de veneno')], parcial: true },
+  'Tomb of Levistus': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Reacción al recibir daño: 10 PV temporales por nivel de brujo; después, vulnerable al fuego, velocidad 0 e incapacitado hasta el final de su siguiente turno')], parcial: true },
+  'Gift of the Protectors@2024': { usosMax: 1, recarga: 'Descanso largo', modificadores: [nota('Quien escriba su nombre en el libro y caiga a 0 PV sin morir se queda a 1 PV (una vez para todos)')], parcial: true },
+  'Gift of the Protectors@2014': { usosMax: 1, recarga: 'Descanso largo', modificadores: [nota('Quien escriba su nombre en el libro y caiga a 0 PV sin morir se queda a 1 PV (una vez para todos)')], parcial: true },
+  'Investment of the Chain Master@2014': recuerda('Su familiar: vuela o nada 40 pies, ataca con su acción adicional, sus ataques cuentan como mágicos, usa su CD y, como reacción, le da resistencia a un daño'),
+  'Pact of the Blade@2014': recuerda('Acción: crea su arma del pacto cuerpo a cuerpo, con competencia; cuenta como mágica contra resistencias'),
+  'Gift of the Ever-Living Ones': recuerda('Con su familiar a 100 pies, los dados de curación que recibe dan el máximo'),
+  'Improved Pact Weapon': recuerda('Su arma del pacto: +1 al ataque y al daño (si no es mágica con bonificador), sirve de canalizador y puede ser un arco o una ballesta'),
+  'Investment of the Chain Master@2024': recuerda('Su familiar: vuela o nada 40 pies, ataca con su acción adicional, hace daño necrótico o radiante y usa su CD'),
+  'Maddening Hex': recuerda('Acción adicional: su CAR de daño psíquico (mín. 1) al objetivo maldito y a quien elija a 5 pies de él'),
+  'Pact of the Blade@2024': recuerda('Acción adicional: invoca su arma del pacto; tiene competencia con ella y usa CAR para atacar y dañar'),
+  'Protection of the Talisman': recuerda('Quien lleva su talismán suma 1d4 a una salvación fallida; tantas veces como su competencia por descanso largo'),
+  'Rebuke of the Talisman': recuerda('Reacción cuando impactan a quien lleva su talismán (a 30 pies): su competencia de daño psíquico al atacante, que se aleja 10 pies'),
+  // Disciplinas elementales del monje de los Cuatro Elementos (2014)
+  'Fangs of the Fire Snake': recuerda('1 ki al Atacar: alcance +10 pies y golpes sin armas de fuego; 1 ki más al impactar: +1d10 de fuego'),
+  'Unbroken Air': recuerda('2 ki (acción): salvación de FUE a 30 pies; 3d10 contundente +1d10 por ki extra, lo empuja 20 pies y lo derriba; mitad si salva'),
+  'Water Whip': recuerda('2 ki (acción): salvación de DES a 30 pies; 3d10 contundente +1d10 por ki extra, lo derriba o lo atrae 25 pies; mitad si salva'),
+  // Infusiones del artífice (2014): van en el objeto, no en quien las conoce
+  'Enhanced Defense': infusion('+1 a la CA con esa armadura o escudo (+2 a nivel 10 de artífice)'),
+  'Enhanced Weapon': infusion('+1 al ataque y al daño con esa arma (+2 a nivel 10 de artífice)'),
+  'Enhanced Arcane Focus': infusion('+1 a los ataques de conjuro (+2 a nivel 10 de artífice) e ignora la cobertura media'),
+  'Returning Weapon': infusion('+1 al ataque y al daño, y vuelve a la mano al lanzarla'),
+  'Repeating Shot': infusion('+1 al ataque y al daño a distancia, ignora «recarga» y crea su munición'),
+  'Radiant Weapon': infusion('+1 al ataque y al daño; da luz; 4 cargas para cegar como reacción a quien le impacte (salvación de CON)'),
+  'Repulsion Shield': infusion('+1 a la CA; 4 cargas para empujar 15 pies como reacción a quien le impacte cuerpo a cuerpo'),
+  'Resistant Armor': infusion('resistencia a un tipo de daño elegido al infundirla'),
+  'Arcane Propulsion Armor': infusion('+5 pies de velocidad y guanteletes de 1d8 de fuerza arrojadizos (20/60 pies)'),
+  'Armor of Magical Strength': infusion('6 cargas: suma INT a una prueba o salvación de FUE, o evita quedar derribado como reacción'),
+  'Mind Sharpener': infusion('4 cargas: como reacción, convierte en éxito una salvación de concentración fallida'),
+  'Homunculus Servant': infusion('crea un homúnculo servidor con su propio bloque de estadísticas'),
 };

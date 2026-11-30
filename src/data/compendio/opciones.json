@@ -97,7 +97,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#arcane%20propulsion%20armor_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -106,7 +106,12 @@
    "Artífice"
   ],
   "prerrequisito": "Nivel 14 de artífice, Objeto: A suit of armor (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): +5 pies de velocidad y guanteletes de 1d8 de fuerza arrojadizos (20/60 pies)"
+   }
+  ]
  },
  {
   "id": "opcion:archery",
@@ -143,7 +148,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#armor%20of%20magical%20strength_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -152,7 +157,12 @@
    "Artífice"
   ],
   "prerrequisito": "Objeto: A suit of armor (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): 6 cargas: suma INT a una prueba o salvación de FUE, o evita quedar derribado como reacción"
+   }
+  ]
  },
  {
   "id": "opcion:armor-of-shadows",
@@ -871,7 +881,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#cloak%20of%20flies_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -880,7 +890,14 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Aura de 5 pies (acción adicional): ventaja en Intimidación y desventaja en otras pruebas de CAR; quien empiece su turno en ella recibe su CAR de daño de veneno"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "opcion:cloud-rune-tce",
@@ -891,7 +908,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#cloud%20rune_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Runa",
   "tipos": [
    "RN"
@@ -899,7 +916,22 @@
   "clases": [
    "Guerrero"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "pruebas de Juego de manos y Engaño",
+    "aplicaA": [
+     "hab:juegoDeManos",
+     "hab:engano"
+    ]
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al invocarla: reacción cuando impactan a ti o a alguien a 30 pies: el ataque pasa a otra criatura a 30 pies, con la misma tirada"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "opcion:commander-s-strike",
@@ -1589,7 +1621,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#enhanced%20arcane%20focus_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -1598,7 +1630,12 @@
    "Artífice"
   ],
   "prerrequisito": "Objeto: A rod, staff, or wand (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 a los ataques de conjuro (+2 a nivel 10 de artífice) e ignora la cobertura media"
+   }
+  ]
  },
  {
   "id": "opcion:enhanced-defense-tce",
@@ -1609,7 +1646,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#enhanced%20defense_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -1618,7 +1655,12 @@
    "Artífice"
   ],
   "prerrequisito": "Objeto: A suit of armor or a shield",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 a la CA con esa armadura o escudo (+2 a nivel 10 de artífice)"
+   }
+  ]
  },
  {
   "id": "opcion:enhanced-weapon-tce",
@@ -1629,7 +1671,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#enhanced%20weapon_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -1638,7 +1680,12 @@
    "Artífice"
   ],
   "prerrequisito": "Objeto: A simple or martial weapon",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 al ataque y al daño con esa arma (+2 a nivel 10 de artífice)"
+   }
+  ]
  },
  {
   "id": "opcion:eternal-mountain-defense",
@@ -1787,7 +1834,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#fangs%20of%20the%20fire%20snake_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disciplina elemental",
   "tipos": [
    "ED"
@@ -1795,7 +1842,12 @@
   "clases": [
    "Monje"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "1 ki al Atacar: alcance +10 pies y golpes sin armas de fuego; 1 ki más al impactar: +1d10 de fuego"
+   }
+  ]
  },
  {
   "id": "opcion:far-scribe-tce",
@@ -1936,7 +1988,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#fire%20rune_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Runa",
   "tipos": [
    "RN"
@@ -1944,7 +1996,18 @@
   "clases": [
    "Guerrero"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Duplica su competencia en las pruebas con herramientas"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al invocarla: al impactar con un arma, 2d6 de fuego extra y salvación de FUE o queda apresado 1 minuto"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "opcion:fist-of-four-thunders",
@@ -2030,7 +2093,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#frost%20rune_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Runa",
   "tipos": [
    "RN"
@@ -2038,7 +2101,22 @@
   "clases": [
    "Guerrero"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "pruebas de Trato con animales e Intimidación",
+    "aplicaA": [
+     "hab:tratoConAnimales",
+     "hab:intimidacion"
+    ]
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al invocarla: acción adicional: +2 a las pruebas y salvaciones de FUE y CON durante 10 minutos"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "opcion:gaze-of-two-minds",
@@ -2182,7 +2260,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#gift%20of%20the%20ever-living%20ones_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2191,7 +2269,12 @@
    "Brujo"
   ],
   "prerrequisito": "Pact of the Chain",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Con su familiar a 100 pies, los dados de curación que recibe dan el máximo"
+   }
+  ]
  },
  {
   "id": "opcion:gift-of-the-protectors-tce",
@@ -2202,7 +2285,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#gift%20of%20the%20protectors_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2211,7 +2294,14 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 9 de brujo, Pact of the Tome",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Quien escriba su nombre en el libro y caiga a 0 PV sin morir se queda a 1 PV (una vez para todos)"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso largo"
  },
  {
   "id": "opcion:gift-of-the-protectors-2024",
@@ -2222,7 +2312,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#gift%20of%20the%20protectors_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2231,7 +2321,14 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 9 de brujo, Pact of the Tome",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Quien escriba su nombre en el libro y caiga a 0 PV sin morir se queda a 1 PV (una vez para todos)"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso largo"
  },
  {
   "id": "opcion:goading-attack",
@@ -2479,7 +2576,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#hill%20rune_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Runa",
   "tipos": [
    "RN"
@@ -2488,7 +2585,22 @@
    "Guerrero"
   ],
   "prerrequisito": "Nivel 7 de guerrero",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "salvaciones contra quedar envenenado"
+   },
+   {
+    "objetivo": "resistencia",
+    "texto": "veneno"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al invocarla: acción adicional: resistencia a contundente, perforante y cortante durante 1 minuto"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "opcion:homunculus-servant-tce",
@@ -2499,7 +2611,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#homunculus%20servant_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -2508,7 +2620,12 @@
    "Artífice"
   ],
   "prerrequisito": "Objeto: A gem or crystal worth at least 100 gp",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): crea un homúnculo servidor con su propio bloque de estadísticas"
+   }
+  ]
  },
  {
   "id": "opcion:improved-pact-weapon-xge",
@@ -2519,7 +2636,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#improved%20pact%20weapon_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2528,7 +2645,12 @@
    "Brujo"
   ],
   "prerrequisito": "Pact of the Blade",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Su arma del pacto: +1 al ataque y al daño (si no es mágica con bonificador), sirve de canalizador y puede ser un arco o una ballesta"
+   }
+  ]
  },
  {
   "id": "opcion:interception-tce",
@@ -2565,7 +2687,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#investment%20of%20the%20chain%20master_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2574,7 +2696,12 @@
    "Brujo"
   ],
   "prerrequisito": "Pact of the Chain",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Su familiar: vuela o nada 40 pies, ataca con su acción adicional, sus ataques cuentan como mágicos, usa su CD y, como reacción, le da resistencia a un daño"
+   }
+  ]
  },
  {
   "id": "opcion:investment-of-the-chain-master-2024",
@@ -2585,7 +2712,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#investment%20of%20the%20chain%20master_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2594,7 +2721,12 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo, Pact of the Chain",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Su familiar: vuela o nada 40 pies, ataca con su acción adicional, hace daño necrótico o radiante y usa su CD"
+   }
+  ]
  },
  {
   "id": "opcion:lance-of-lethargy-xge",
@@ -2734,7 +2866,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#maddening%20hex_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2743,7 +2875,12 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo, Conjuro Hex o un rasgo que maldiga",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Acción adicional: su CAR de daño psíquico (mín. 1) al objetivo maldito y a quien elija a 5 pies de él"
+   }
+  ]
  },
  {
   "id": "opcion:maneuvering-attack",
@@ -2953,7 +3090,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#mind%20sharpener_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -2962,7 +3099,12 @@
    "Artífice"
   ],
   "prerrequisito": "Objeto: A suit of armor or robes",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): 4 cargas: como reacción, convierte en éxito una salvación de concentración fallida"
+   }
+  ]
  },
  {
   "id": "opcion:minions-of-chaos",
@@ -3259,7 +3401,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#pact%20of%20the%20blade_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Don del pacto",
   "tipos": [
    "PB"
@@ -3267,7 +3409,12 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Acción: crea su arma del pacto cuerpo a cuerpo, con competencia; cuenta como mágica contra resistencias"
+   }
+  ]
  },
  {
   "id": "opcion:pact-of-the-blade-2024",
@@ -3278,7 +3425,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#pact%20of%20the%20blade_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -3286,7 +3433,12 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Acción adicional: invoca su arma del pacto; tiene competencia con ella y usa CAR para atacar y dañar"
+   }
+  ]
  },
  {
   "id": "opcion:pact-of-the-chain",
@@ -3609,7 +3761,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#protection%20of%20the%20talisman_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -3618,7 +3770,12 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 7 de brujo, Pact of the Talisman",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Quien lleva su talismán suma 1d4 a una salvación fallida; tantas veces como su competencia por descanso largo"
+   }
+  ]
  },
  {
   "id": "opcion:pushing-attack",
@@ -3724,7 +3881,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#radiant%20weapon_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -3733,7 +3890,12 @@
    "Artífice"
   ],
   "prerrequisito": "Nivel 6 de artífice, Objeto: A simple or martial weapon (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 al ataque y al daño; da luz; 4 cargas para cegar como reacción a quien le impacte (salvación de CON)"
+   }
+  ]
  },
  {
   "id": "opcion:rally",
@@ -3782,7 +3944,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#rebuke%20of%20the%20talisman_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -3791,7 +3953,12 @@
    "Brujo"
   ],
   "prerrequisito": "Pact of the Talisman",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Reacción cuando impactan a quien lleva su talismán (a 30 pies): su competencia de daño psíquico al atacante, que se aleja 10 pies"
+   }
+  ]
  },
  {
   "id": "opcion:relentless-hex-xge",
@@ -3822,7 +3989,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#repeating%20shot_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -3831,7 +3998,12 @@
    "Artífice"
   ],
   "prerrequisito": "Objeto: A simple or martial weapon with the ammunition property (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 al ataque y al daño a distancia, ignora «recarga» y crea su munición"
+   }
+  ]
  },
  {
   "id": "opcion:repelling-blast",
@@ -3912,7 +4084,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#repulsion%20shield_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -3921,7 +4093,12 @@
    "Artífice"
   ],
   "prerrequisito": "Nivel 6 de artífice, Objeto: A shield (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 a la CA; 4 cargas para empujar 15 pies como reacción a quien le impacte cuerpo a cuerpo"
+   }
+  ]
  },
  {
   "id": "opcion:resistant-armor-tce",
@@ -3932,7 +4109,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#resistant%20armor_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -3941,7 +4118,12 @@
    "Artífice"
   ],
   "prerrequisito": "Nivel 6 de artífice, Objeto: A suit of armor (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): resistencia a un tipo de daño elegido al infundirla"
+   }
+  ]
  },
  {
   "id": "opcion:returning-weapon-tce",
@@ -3952,7 +4134,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#returning%20weapon_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -3961,7 +4143,12 @@
    "Artífice"
   ],
   "prerrequisito": "Objeto: A simple or martial weapon with the thrown property",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 al ataque y al daño, y vuelve a la mano al lanzarla"
+   }
+  ]
  },
  {
   "id": "opcion:ride-the-wind",
@@ -4396,7 +4583,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#storm%20rune_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Runa",
   "tipos": [
    "RN"
@@ -4405,7 +4592,25 @@
    "Guerrero"
   ],
   "prerrequisito": "Nivel 7 de guerrero",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "ventaja",
+    "texto": "pruebas de Arcanos",
+    "aplicaA": [
+     "hab:arcanos"
+    ]
+   },
+   {
+    "objetivo": "nota",
+    "texto": "No puede ser sorprendido mientras no esté incapacitado"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al invocarla: acción adicional, 1 minuto: como reacción da ventaja o desventaja a un ataque, una salvación o una prueba a 60 pies"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "opcion:subtle-spell",
@@ -4700,7 +4905,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#tomb%20of%20levistus_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -4709,7 +4914,14 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Reacción al recibir daño: 10 PV temporales por nivel de brujo; después, vulnerable al fuego, velocidad 0 e incapacitado hasta el final de su siguiente turno"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "opcion:transmuted-spell-tce",
@@ -4918,7 +5130,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#unbroken%20air_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disciplina elemental",
   "tipos": [
    "ED"
@@ -4926,7 +5138,12 @@
   "clases": [
    "Monje"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "2 ki (acción): salvación de FUE a 30 pies; 3d10 contundente +1d10 por ki extra, lo empuja 20 pies y lo derriba; mitad si salva"
+   }
+  ]
  },
  {
   "id": "opcion:undying-servitude-tce",
@@ -5051,7 +5268,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#water%20whip_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disciplina elemental",
   "tipos": [
    "ED"
@@ -5059,7 +5276,12 @@
   "clases": [
    "Monje"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "2 ki (acción): salvación de DES a 30 pies; 3d10 contundente +1d10 por ki extra, lo derriba o lo atrae 25 pies; mitad si salva"
+   }
+  ]
  },
  {
   "id": "opcion:wave-of-rolling-earth",
