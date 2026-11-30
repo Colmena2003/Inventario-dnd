@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { cargarIconos } from './ui/iconosJuego';
 import { herramientasDe } from './domain/herramientas';
 import type { Destino } from './domain/reglas';
 import type { Objeto } from './domain/tipos';
@@ -76,6 +77,9 @@ export default function App() {
   const [dividir, setDividir] = useState<{ objeto: Objeto; destino: Destino } | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [quien, setQuien] = useState(false);
+  // Los iconos de objeto y de clase llegan justo después de abrir (A5.2, peso): al tenerlos, se vuelve a pintar
+  const [, setIconos] = useState(false);
+  useEffect(() => { void cargarIconos().then(() => setIconos(true)); }, []);
   // Quien aún no ha dicho quién es lo elige en cuanto se sabe qué personajes hay (al entrar en la campaña)
   const listo = !!sync.activa && sync.conexion !== 'conectando';
   useEffect(() => { if (listo && !rol) setQuien(true); }, [listo, rol]);
