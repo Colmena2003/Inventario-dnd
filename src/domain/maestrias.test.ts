@@ -3,6 +3,7 @@ import objetos from '../data/compendio/objetos.json';
 import { estadoInicial } from '../data/semilla';
 import { ARMAS, OTRAS_ARMAS_MAESTRIA } from './catalogo';
 import type { EntradaObjeto } from './compendio';
+import { tiradaDeEfecto } from './efectosAtaque';
 import { hoja } from './hoja';
 import { efectoMaestria, idMaestria, maestriasDe, tipoDeArma } from './maestrias';
 
@@ -59,7 +60,10 @@ describe('maestría en la tarjeta del ataque', () => {
 
   it('Graze: al fallar, el modificador del ataque como daño del tipo del arma', () => {
     const { h, a } = con('Graze');
-    expect(a.efectos!.find((x) => x.id === 'maestria-graze')).toMatchObject({ disparo: 'fallo', tipo: 'dano', formula: String(h.mod[a.car]) });
+    const ef = a.efectos!.find((x) => x.id === 'maestria-graze')!;
+    expect(ef).toMatchObject({ disparo: 'fallo', tipo: 'dano', formula: String(h.mod[a.car]) });
+    // Se tira aunque no lleve dados: es un número fijo
+    expect(tiradaDeEfecto(ef)).toMatchObject({ seleccion: {}, modificador: h.mod[a.car] });
   });
 
   it('sin la maestría de ese tipo de arma, nada', () => {

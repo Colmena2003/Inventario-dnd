@@ -13,6 +13,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-11-30 · C-3.1: maestría con armas de 2024** (rama `cofre/huecos-combate-4`, sin subir lo nuevo). Elección
+«Weapon Mastery» con menú en las 5 clases (`scripts/5etools/maestrias.ts`, también en el importador): cuántas por nivel
+de la columna de la tabla (bárbaro 2/3/4, guerrero 3/4/5/6, los demás 2) y qué armas (bárbaro cuerpo a cuerpo, pícaro
+sencillas + marciales sutiles o ligeras). Cada maestría es un rasgo `maestria:<arma>`; `Objeto.armaBase` dice qué arma
+es (lo pone el compendio y la plantilla del editor; si falta, el nombre en inglés o en español del manual). En la
+tarjeta de ataque (`domain/maestrias.ts`, `hoja.ts`): Topple con salvación de CON y CD, Graze con su daño al fallar,
+Vex/Sap/Slow/Push/Cleave/Nick como texto en su momento. De paso: los efectos de ataque ya tiran un daño fijo sin dados.
+Probado sin nube (campaña «Mulán», guerrera orca 2024 hecha en el creador) como Máster y como jugadora.
+**Falta:** cambiar maestrías tras un descanso largo (hoy, a mano), la dote Weapon Master y Tactical Master del guerrero
+(nivel 9), y **falta: tablero** para Push y Cleave. Auditoría: combate 18 → 13.
+
 **2026-11-30 · Probado a mano «Al usarlo, elige»** (sin nube, campaña local «Rapunzel», 2024): pícaro 2024 de nivel 5
 (Thief) hecho con el creador. Como Máster y como jugadora, la tarjeta de Cunning Strike ofrece Poison, Trip y
 Withdraw y cada botón deja en el registro la opción con su texto; sin errores en la consola. También probado Strike of
