@@ -21,7 +21,7 @@ import type { Caracteristica, Objeto, Personaje } from '../domain/tipos';
 import { useAvisar } from './avisos';
 import { useCofre } from '../store/cofre';
 import { ClasesConIcono } from './clases';
-import { useDetalle } from './DetalleObjeto';
+import { useDetalle } from './detalleCtx';
 import { Records } from './Records';
 import { claseCambio, desglose, tituloAtaque } from './desglose';
 import { useEditor } from './editorCtx';

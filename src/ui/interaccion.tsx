@@ -12,7 +12,7 @@ import { useCofre } from '../store/cofre';
 import { CALIDAD_IMAGEN, tamanoSeguro } from '../domain/imagenes';
 import { baseDe, celdaDe, useArrastre } from './arrastre';
 import { avisarUso, useAvisar } from './avisos';
-import { useDetalle } from './DetalleObjeto';
+import { useDetalle } from './detalleCtx';
 import { useSintonia } from './Dialogos';
 import { useEditor } from './editorCtx';
 import { useFiltros } from './filtrosCtx';

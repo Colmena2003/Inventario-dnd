@@ -9,7 +9,7 @@ import { cumpleFiltros } from '../domain/filtros';
 import { CATEGORIAS, CLASE_RAREZA, nombreDe, primerNombre } from '../domain/reglas';
 import type { Categoria, FichaObjeto, Objeto, Rareza } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
-import { useDetalle } from './DetalleObjeto';
+import { useDetalle } from './detalleCtx';
 import { EtiquetaEdicion, SelectorEdicion } from './Edicion';
 import { useFiltros } from './filtrosCtx';
 import { claseDe, UI } from './iconos';

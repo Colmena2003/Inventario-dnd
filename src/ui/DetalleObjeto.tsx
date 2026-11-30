@@ -1,7 +1,7 @@
 // Ficha grande de un objeto (clic en su ranura) o de una entrada de la biblioteca (clic en su carta):
 // imagen, datos, habilidades, descripción y acciones (usar, sintonizar, editar o recuperar).
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { DES_MAX_POR_TIPO, NOMBRE_TIPO_ARMADURA } from '../domain/catalogo';
 import { describirMod, nombrePropiedad } from '../domain/describir';
 import { objetosDeFicha } from '../domain/biblioteca';
@@ -22,9 +22,6 @@ import { Dinero, ValorPo } from './Dinero';
 import { Esquinas, fmt1, Icono, ImagenObjeto } from './piezas';
 
 type Abierto = { objetoId: string } | { fichaId: string };
-type Api = { verObjeto: (o: Objeto) => void; verFicha: (f: FichaObjeto) => void };
-const Ctx = createContext<Api>({ verObjeto: () => {}, verFicha: () => {} });
-export const useDetalle = () => useContext(Ctx);
 
 /** A1.3: el jugador ve «sin identificar»; el DM, qué le llega a la party. */
 function textoAcceso(o: Partial<Objeto>): string {
@@ -33,20 +30,7 @@ function textoAcceso(o: Partial<Objeto>): string {
   return `Sin identificar: la party ve «${o.aspecto?.nombre ?? 'Objeto desconocido'}».`;
 }
 
-export function DetalleProvider({ onAviso, children }: { onAviso: (t: string, error?: boolean) => void; children: ReactNode }) {
-  const [abierto, setAbierto] = useState<Abierto | null>(null);
-  const api = useMemo<Api>(() => ({ verObjeto: (o) => setAbierto({ objetoId: o.id }), verFicha: (f) => setAbierto({ fichaId: f.id }) }), []);
-  const cerrar = useCallback(() => setAbierto(null), []);
-  return (
-    <Ctx.Provider value={api}>
-      {children}
-      {abierto && <Detalle abierto={abierto} onCerrar={cerrar} onAviso={onAviso} />}
-    </Ctx.Provider>
-  );
-}
-
-
-function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
+export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, actor, guardarObjeto, cambiarImagenFicha, prepararImagen, usar, mover, ocultar, sinPermiso } = useCofre();
   const bolsas = useBolsas();
   const sintonia = useSintonia();

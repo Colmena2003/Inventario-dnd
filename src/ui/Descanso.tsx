@@ -2,7 +2,7 @@
 // con las reglas de la edición de la party (descanso.ts) y, en uno corto, deja elegir cuántos dados de golpe
 // gasta cada personaje. Se abre desde la ficha, la hoguera de la barra de retratos y la despensa.
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { dadosGolpeDe, MIN_POR_DADO, prepararDescanso, type Caras, type Descanso, type GastoDados } from '../domain/descanso';
 import { edicionDe, nombreEdicion } from '../domain/ediciones';
 import { usa } from '../domain/herramientas';
@@ -13,29 +13,8 @@ import { useAvisar } from './avisos';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
+import { HOGUERA } from './descansoCtx';
 import { BarraVida } from './Vida';
-
-type Abrir = (opciones?: { tipo?: Descanso; ids?: string[] }) => void;
-
-const Ctx = createContext<Abrir>(() => {});
-
-/** Abre el diálogo de descanso; sin `ids`, para toda la party. */
-export const useDescanso = () => useContext(Ctx);
-
-/** Hoguera (llama sobre dos troncos cruzados): descansar. */
-export const HOGUERA = 'M256 24c30 68 116 112 116 222 0 66-52 114-116 114s-116-48-116-114c0-60 36-96 58-126 6 40 20 62 38 72-6-64 4-120 20-168zm6 146c-14 44-52 66-52 114 0 30 22 50 48 50s46-20 46-48c0-42-30-66-42-116zM104.8 378.5l312 70-9.6 43-312-70zM416.8 421.5l-312 70-9.6-43 312-70z';
-
-export function DescansoProvider({ children }: { children: ReactNode }) {
-  const [abierto, setAbierto] = useState<{ tipo: Descanso; ids?: string[] } | null>(null);
-  const abrir = useCallback<Abrir>((o = {}) => setAbierto({ tipo: o.tipo ?? 'corto', ids: o.ids }), []);
-  const cerrar = useCallback(() => setAbierto(null), []);
-  return (
-    <Ctx.Provider value={abrir}>
-      {children}
-      {abierto && <DialogoDescanso inicial={abierto} onCerrar={cerrar} />}
-    </Ctx.Provider>
-  );
-}
 
 /** Aviso con lo que ha pasado; con dados de golpe, cuando se paran (antes destriparía el número). */
 export function avisarDescanso(avisar: (t: string, error?: boolean) => void, tipo: Descanso, r: ResultadoDescanso, nombre: (id: string) => string) {
@@ -61,7 +40,7 @@ const AYUDA: Record<Descanso, Record<'2014' | '2024', string>> = {
   },
 };
 
-function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descanso; ids?: string[] }; onCerrar: () => void }) {
+export function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descanso; ids?: string[] }; onCerrar: () => void }) {
   const { estado, descansar, sinPermiso } = useCofre();
   const avisar = useAvisar();
   const [tipo, setTipo] = useState<Descanso>(inicial.tipo);

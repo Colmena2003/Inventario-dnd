@@ -2,7 +2,7 @@
 // habilidades se escriben en la ficha (Habilidades.tsx).
 // La columna de la derecha enseña la hoja resultante (CA, PV, salvaciones…) con su equipo actual.
 
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import type { EntradaClase } from '../domain/compendio';
 import { edicionDe, edicionPj } from '../domain/ediciones';
@@ -13,7 +13,6 @@ import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
 import { capital, conSigno, modificador, nivelTotal, nuevoId } from '../domain/reglas';
 import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
-import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { RetratoPj } from './creador/RetratoPj';
 import { useEscape } from './Dialogos';
@@ -23,57 +22,7 @@ import { Esquinas, Icono } from './piezas';
 
 // El creador, la subida de nivel y el panel de rasgos pesan mucho (el compendio de clases): se cargan al abrirlos
 // (A5.2, peso de la web), no al entrar en la app
-const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
-const SubirNivel = lazy(() => import('./creador/SubirNivel').then((m) => ({ default: m.SubirNivel })));
 const PanelRasgos = lazy(() => import('./creador/PanelRasgos').then((m) => ({ default: m.PanelRasgos })));
-
-/**
- * `propio`: lo crea quien entra en la campaña para jugar con él (aún sin rol); al crearlo pasa a llevarlo.
- * `alCerrar` avisa de si se llegó a crear o se canceló.
- */
-type OpcionesNuevo = { propio?: boolean; alCerrar?: (creado: boolean) => void };
-type ApiPersonaje = { nuevo: (o?: OpcionesNuevo) => void; editar: (p: Personaje) => void; subir: (p: Personaje) => void };
-const Ctx = createContext<ApiPersonaje>({ nuevo: () => {}, editar: () => {}, subir: () => {} });
-export const useEditorPersonaje = () => useContext(Ctx);
-
-type Abierto = { modo: 'editor'; p?: Personaje; propio?: boolean } | { modo: 'creador'; propio?: boolean } | { modo: 'subir'; p: Personaje };
-
-/**
- * Alta, edición y subida de nivel. Con la herramienta del creador encendida, un personaje nuevo se hace con el
- * asistente por pestañas (creador/Creador.tsx) y se sube de nivel con el compendio; si no, con el formulario.
- */
-export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto: string, error?: boolean) => void; children: ReactNode }) {
-  const { estado } = useCofre();
-  const conCreador = usa(estado, 'creador');
-  const [abierto, setAbierto] = useState<Abierto | null>(null);
-  const alCerrar = useRef<OpcionesNuevo['alCerrar']>(undefined);
-  const api = useMemo<ApiPersonaje>(() => ({
-    nuevo: (o) => {
-      alCerrar.current = o?.alCerrar;
-      setAbierto(conCreador ? { modo: 'creador', propio: o?.propio } : { modo: 'editor', propio: o?.propio });
-    },
-    editar: (p) => setAbierto({ modo: 'editor', p }),
-    subir: (p) => setAbierto(conCreador ? { modo: 'subir', p } : { modo: 'editor', p }),
-  }), [conCreador]);
-  // Los botones de cerrar pasan su evento: solo un `true` explícito cuenta como creado
-  const cerrar = (creado?: unknown) => {
-    setAbierto(null);
-    const f = alCerrar.current;
-    alCerrar.current = undefined;
-    f?.(creado === true);
-  };
-  const propio = abierto?.modo !== 'subir' && !!abierto?.propio;
-  return (
-    <Ctx.Provider value={api}>
-      {children}
-      {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} propio={propio} onCerrar={cerrar} onAviso={onAviso} />}
-      <Suspense fallback={null}>
-        {abierto?.modo === 'creador' && <Creador propio={propio} onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor', propio })} onAviso={onAviso} />}
-        {abierto?.modo === 'subir' && <SubirNivel p={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
-      </Suspense>
-    </Ctx.Provider>
-  );
-}
 
 const CLASES = ['Artífice', 'Bárbaro', 'Bardo', 'Brujo', 'Clérigo', 'Druida', 'Explorador', 'Guerrero', 'Hechicero', 'Mago', 'Monje', 'Paladín', 'Pícaro'];
 const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];

@@ -14,7 +14,7 @@ import { useEditor } from './editorCtx';
 import { UI } from './iconos';
 import { useInteraccion } from './interaccion';
 import { Esquinas, iniciales, Icono, Ranura } from './piezas';
-import { useDescanso } from './Descanso';
+import { useDescanso } from './descansoCtx';
 
 const GRUPOS: { id: string; titulo: string; subtipos: string[] }[] = [
   { id: 'racion', titulo: 'Raciones', subtipos: ['ración'] },

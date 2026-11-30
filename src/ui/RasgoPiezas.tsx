@@ -3,7 +3,7 @@
 
 import { textoEnPies } from '../domain/distancias';
 import { alcanceDe, textoArea } from '../domain/alcances';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
 import { formulaLanzada, opcionesDe } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
@@ -16,13 +16,15 @@ import { UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';
 import { iconoDano, IconoLinea, LINEA } from './iconosFicha';
 import { DADOS } from './iconosJuego';
-import { DialogoLanzar } from './LanzarConjuro';
 import { BotonMenu } from './Menu';
 import type { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
-import { DialogoRasgo } from './UsarRasgo';
 import { edicionPj } from '../domain/ediciones';
 import { CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
+
+// Los diálogos de lanzar y de usar se cargan al abrirlos (A5.2, peso de la web)
+const DialogoLanzar = lazy(() => import('./LanzarConjuro').then((m) => ({ default: m.DialogoLanzar })));
+const DialogoRasgo = lazy(() => import('./UsarRasgo').then((m) => ({ default: m.DialogoRasgo })));
 
 /** Sus tiradas tal como salen: un truco lleva los dados que le tocan por el nivel del personaje. */
 export const tiradasListas = (h: HabilidadPj, nivelPj: number): TiradaHab[] =>
@@ -93,13 +95,13 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
         </BotonMenu>
       );
     }
-    return <>{boton}{lanzando && <DialogoLanzar p={p} h={h} onCerrar={() => setLanzando(false)} />}</>;
+    return <>{boton}<Suspense fallback={null}>{lanzando && <DialogoLanzar p={p} h={h} onCerrar={() => setLanzando(false)} />}</Suspense></>;
   }
   if (receta) {
     return (
       <>
         <button type="button" className={clase} disabled={agotado(h, receta)} title={`Usar: ${receta.lema}`} aria-label={`Usar ${h.nombre}`} onClick={() => setUsando(true)}>{dentro('Usar')}</button>
-        {usando && <DialogoRasgo p={p} h={h} receta={receta} onCerrar={() => setUsando(false)} />}
+        <Suspense fallback={null}>{usando && <DialogoRasgo p={p} h={h} receta={receta} onCerrar={() => setUsando(false)} />}</Suspense>
       </>
     );
   }
