@@ -254,6 +254,11 @@ espacial, el combate por turnos y la infraestructura de red y permisos que un ta
 
 ## 3. LISTADO A — Antes del tablero
 
+> **Desde el 2026-11-30 se trabaja desde dos ordenadores a la vez** (`docs/hoja-de-ruta/`: `PC1-MESA.md` para el
+> tablero y `PC2-COFRE.md` para reglas, compendio, servidor y Listado C). Este párrafo Estado queda **congelado** a esa
+> fecha: lo nuevo se apunta en `docs/hoja-de-ruta/ESTADO-MESA.md` y `ESTADO-COFRE.md`. En las tablas de abajo solo se
+> marca ✅.
+
 **Estado (2026-11-21):** hechos A1.7 (ids aleatorios), A1.8 (rechazos del servidor), A2.10 (gargantuesco,
 `casillasDe` y `tamanoDe` en `distancias.ts`) y A2.11 (multiclase y daño mínimo con `Tirada.minimo`). A1.1 hecho: `04` y
 `05` aplicados en Supabase (migración `cerrar_parties`, 2026-11-21). Comprobado con la clave pública: la tabla devuelve
