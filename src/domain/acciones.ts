@@ -50,6 +50,7 @@ import { avanzarReloj, fijarReloj } from './reloj';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { validarCalendario } from './calendario';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
+import { esAccionMesa, motivoAccionMesa, reducirMesa, type CuerpoAccionMesa } from './accionesMesa';
 import { marcarPorTurno, resolverPorTurno, usarRecarga, type PorTurno } from './porTurno';
 import { usarContrahechizo, usarReaccion, usarReaccionCriatura, type PlanContrahechizo } from './reacciones';
 import { CAMPOS_OBJETO_LIMITADO, cambiarVisibilidad, tocaVisibilidad } from './visibilidad';
@@ -213,7 +214,9 @@ export type CuerpoAccion =
   | { tipo: 'calendario'; calendario: Calendario }
   // ── Deshacer y rehacer lo propio (deshacer.ts, A5.5) ──
   // `cambios`: la huella de la acción que se deshace (al revés, si se rehace); `entrada`: su nota en el registro
-  | { tipo: 'deshacer'; cambios: CambioDeshacer[]; entrada: EntradaRegistro };
+  | { tipo: 'deshacer'; cambios: CambioDeshacer[]; entrada: EntradaRegistro }
+  // ── El tablero (Listado B): en su propio archivo, accionesMesa.ts ──
+  | CuerpoAccionMesa;
 
 export type TipoAccion = CuerpoAccion['tipo'];
 
@@ -295,6 +298,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
   if (a.tipo === 'cambiar-ficha' && a.nuevo && a.propio) return null;
   if (!rol) return SIN_ROL;
   if (rol.tipo === 'espectador') return ESPECTADOR;
+  if (esAccionMesa(a)) return motivoAccionMesa(e, a, rol);
   const soloDm = SOLO_DM[a.tipo];
   if (soloDm) return esDm(rol) ? null : soloDm;
   const pj = (personajeId: string) => motivoSinPermiso(e, rol, { personajeId });
@@ -451,6 +455,7 @@ const enTurnoDe = <T extends PlantillaEfecto>(ef: T, e: Estado): T => ({ ...ef, 
 
 /** Aplica la acción sin las comprobaciones comunes. */
 function reducir(e: Estado, a: Accion): Estado {
+  if (esAccionMesa(a)) return reducirMesa(e, a);
   const actor = a.quien.actor;
   switch (a.tipo) {
     case 'mover-objeto': {

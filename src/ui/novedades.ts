@@ -1,12 +1,23 @@
-// Registro de actualizaciones que ven los jugadores en Ajustes. Cada cambio visible de la app añade aquí
-// una entrada arriba del todo, contada para quien la usa (qué puede hacer ahora), no para quien la programa.
-// El id es la fecha (AAAA-MM-DD); si un día hay dos entradas, la segunda lleva sufijo: 2026-11-02b.
+// Registro de actualizaciones que ven los jugadores en Ajustes, contado para quien la usa (qué puede hacer ahora), no
+// para quien la programa.
+//
+// Desde el 2026-11-30 cada entrada nueva va en SU PROPIO ARCHIVO dentro de `src/ui/novedades/` (lee allí LEEME.md):
+// así dos ordenadores pueden añadir novedades a la vez sin chocar al fusionar. No añadas nada a ANTERIORES.
+// Las de antes siguen aquí, con su id de fecha y sufijo (2026-11-02b).
 
 export type TipoCambio = 'nuevo' | 'cambio' | 'arreglo' | 'quitado';
 
 export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio; texto: string }[] };
 
-export const NOVEDADES: Novedad[] = [
+/** Las entradas sueltas de `src/ui/novedades/`, un archivo cada una (`export default { id, titulo, cambios }`). */
+const SUELTAS: Novedad[] = Object.values(import.meta.glob<Novedad>('./novedades/*.ts', { eager: true, import: 'default' }));
+
+/** Todas, de la más nueva a la más vieja: el orden es el del id, que Ajustes usa para el punto de novedades. */
+export const ordenarNovedades = (lista: Novedad[]): Novedad[] =>
+  [...lista].sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+
+/** Las entradas de antes del 2026-11-30, congeladas. */
+const ANTERIORES: Novedad[] = [
   {
     // Sufijo «z»: por encima de la «y» anterior, para que salga el punto de novedades
     id: '2026-11-30z',
@@ -1331,3 +1342,8 @@ export const NOVEDADES: Novedad[] = [
     ],
   },
 ];
+
+export const NOVEDADES: Novedad[] = ordenarNovedades([...SUELTAS, ...ANTERIORES]);
+
+/** Para las pruebas: las sueltas por separado. */
+export const NOVEDADES_SUELTAS = SUELTAS;
