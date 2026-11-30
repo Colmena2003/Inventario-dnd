@@ -22,6 +22,7 @@ import { useLienzo } from '../lienzo';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
+import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 
 const CLAVE = 'cofre:mesa-paneles';
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -57,6 +58,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const [disposicion, setDisposicion] = useDisposicionBarra(quien.pj?.id);
   const barra = altoBarra(paneles, compacto, disposicion.filas);
   const alternarCajon = (c: Exclude<Cajon, null>) => setCajon((x) => (x === c ? null : c));
+  // Mayús + Z del Máster: enseñar en grande el token apuntado a los jugadores
+  useEnsenarToken(esDm);
 
   // Escape cierra la pestaña abierta (si no hay un diálogo encima que lo use antes)
   useEffect(() => {
@@ -105,6 +108,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
 
       <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))} onCofre={onCofre}
         disposicion={disposicion} onDisposicion={setDisposicion} />
+      <TokenAmpliado esDm={esDm} />
     </section>
   );
 }
@@ -188,6 +192,8 @@ function CintaIniciativa({ esDm }: { esDm: boolean }) {
   const avisar = useAvisar();
   const { compacto } = useLienzo();
   const enc = estado.encuentro;
+  // El Máster elige un token con un clic para enseñarlo con Mayús + Z (también vale dejar el ratón encima)
+  const [sel, setSel] = useState<string | null>(null);
   const orden = ordenVisible(estado, esDm);
   if (!enc || orden.length === 0) return null;
   const turno = enc.activo ? enc.turno : null;
@@ -213,9 +219,10 @@ function CintaIniciativa({ esDm }: { esDm: boolean }) {
           const marca = vuelta && !cinta[i - 1]?.vuelta;
           const tam = compacto ? (actua ? 52 : 42) : (actua ? 70 : 54);
           return (
-            <li key={p.id} className={`${actua ? 'turno' : ''} ${oculta ? 'oculta' : ''}`} aria-current={actua ? 'step' : undefined} title={`${a.nombre}${oculta ? ' · oculta' : ''}`}>
+            <li key={p.id} className={`${actua ? 'turno' : ''} ${oculta ? 'oculta' : ''}`} aria-current={actua ? 'step' : undefined}
+              title={`${a.nombre}${oculta ? ' · oculta' : ''}${esDm ? ' · clic: elegir; Mayús + Z: enseñarlo a los jugadores' : ''}`} onClick={esDm ? () => setSel((x) => (x === p.id ? null : p.id)) : undefined}>
               {marca && <span className="mesa-tv-ini-ronda" title={`Ronda ${enc.ronda + 1}`} data-n={enc.ronda + 1}>{enc.ronda + 1}</span>}
-              <Token nombre={a.nombre} imagen={a.imagenUrl} color={pj?.color} tam={tam} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
+              <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} seleccionado={esDm && sel === p.id} color={pj?.color} tam={tam} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                 modoVida={modoVidaPorDefecto({ esDm, esPersonaje: !!pj })} ca={pj || esDm ? a.ca : undefined}
                 bando={pj ? 'aliado' : 'enemigo'} turno={actua} caido={a.caido} marca={p.iniciativa} />
             </li>
@@ -241,7 +248,7 @@ function ColumnaGrupo({ esDm, onVerFicha }: { esDm: boolean; onVerFicha: (id: st
         return (
           <li key={p.id}>
             <button type="button" onClick={() => onVerFicha(p.id)} title={`${p.nombre} · abrir su ficha`}>
-              <Token nombre={p.nombre} imagen={p.imagenUrl} color={p.color} tam={compacto ? 52 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
+              <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 52 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                 modoVida={modoVidaPorDefecto({ esDm, esPersonaje: true })} ca={a.ca} turno={turno === p.id} caido={a.caido} />
             </button>
             <Condiciones a={a} max={compacto ? 2 : 4} tam={compacto ? 16 : 20} />

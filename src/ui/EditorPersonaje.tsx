@@ -63,7 +63,8 @@ export function Editor({ inicial, propio, destino, onCerrar, onAviso }: { inicia
       const imagenUrl = p.imagenUrl ? await publicarImagen(p.imagenUrl) : undefined;
       // Solo se guardan los campos que se han tocado en el editor (comparados con la ficha al abrirlo): los PV que
       // quitó el DM o los rasgos gastados desde la ficha mientras tanto no se pisan con la copia del editor
-      const motivo = guardarPersonaje({ ...p, imagenUrl }, !editando, { propio, ...(inicial ? { original: inicial } : {}) });
+      const tokenUrl = p.tokenUrl ? await publicarImagen(p.tokenUrl) : undefined;
+      const motivo = guardarPersonaje({ ...p, imagenUrl, tokenUrl }, !editando, { propio, ...(inicial ? { original: inicial } : {}) });
       if (motivo) { setError(motivo); return; }
       onAviso(editando ? `${p.nombre.trim()}: ficha guardada` : `${p.nombre.trim()} se une a la party`);
       onCerrar(!editando);
@@ -86,6 +87,7 @@ export function Editor({ inicial, propio, destino, onCerrar, onAviso }: { inicia
         <div className="cw-mano-cuerpo">
           <aside className="cw-mano-lateral" aria-label="Retrato y hoja">
             <RetratoPj imagenUrl={p.imagenUrl} nombre={p.nombre} color={p.color} onCambiar={(imagenUrl) => cambiar({ imagenUrl })} onQuitar={() => cambiar({ imagenUrl: undefined })} onError={(t) => onAviso(t, true)} />
+            <RetratoPj tipo="token" imagenUrl={p.tokenUrl} nombre={p.nombre} color={p.color} onCambiar={(tokenUrl) => cambiar({ tokenUrl })} onQuitar={() => cambiar({ tokenUrl: undefined })} onError={(t) => onAviso(t, true)} />
             <Resumen p={p} />
           </aside>
           <form className="ed-form" onSubmit={(e) => { e.preventDefault(); void guardar(); }}>

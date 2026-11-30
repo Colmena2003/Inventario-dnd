@@ -8,6 +8,19 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    // Sufijo «z»: por encima de la «y» anterior, para que salga el punto de novedades
+    id: '2026-11-30z',
+    titulo: 'Tu propio token y una barra de mano que se coloca a tu gusto',
+    cambios: [
+      { tipo: 'nuevo', texto: 'Al crear o editar tu personaje puedes subir la imagen de su token, aparte del retrato. Se usa tal cual, con su marco y su transparencia, en el grupo, la iniciativa, tu barra y el tablero: se ve entera, sin deformarla ni recortarla, a la medida de cada sitio. Sin token, sale un disco con tus iniciales (nunca el retrato).' },
+      { tipo: 'arreglo', texto: 'El velo rojo de la vida estaba al revés: ahora tapa la vida que te falta. Con toda la vida no hay velo, a 40 de 50 cubre una quinta parte y a 0 cubre el token entero.' },
+      { tipo: 'cambio', texto: 'El escudo de la CA es más grande y su número, también, con la misma letra que la CA del grupo.' },
+      { tipo: 'nuevo', texto: 'El Máster puede enseñar un token en grande a todos: deja el ratón encima (o lo elige con un clic en la iniciativa) y pulsa Mayús + Z. A cada jugador le sale en su pantalla y lo cierra con un clic.' },
+      { tipo: 'cambio', texto: 'La barra de mano tiene muchas más columnas y se coloca como el inventario: con el candado abierto, arrastras cualquier icono a cualquier casilla (encima de otro, se cambian), mueves los separadores entre columnas, y con la × lo apartas a una bandeja de la que lo devuelves arrastrándolo a una casilla o con su +.' },
+      { tipo: 'cambio', texto: 'Más como en Baldur’s Gate 3: la cresta con la acción, la adicional, la reacción y los espacios de conjuro va sobre el principio de la rejilla, y lo que te afecta flota sobre su final, junto al candado y las filas.' },
+    ],
+  },
+  {
     // Sufijo «y»: tiene que quedar por encima de la «s» de la otra línea para que salga el punto de novedades
     id: '2026-11-30y',
     titulo: 'La barra de mano, a lo Baldur’s Gate 3',

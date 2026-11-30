@@ -1,43 +1,60 @@
-/* El token (ui/Token.tsx): uno solo para el grupo, la iniciativa, la barra de mano y el tablero. Todo se mide con
-   --t (el diámetro), así que cambiar aquí el diseño cambia todas sus apariciones. Números en Alegreya, nunca en Cinzel. */
+/* El token (ui/Token.tsx): uno solo para el grupo, la iniciativa, la barra de mano, el tablero y la vista ampliada.
+   Con imagen de token, esa imagen entera y sin deformar (trae su propio marco); sin ella, un disco de latón con las
+   iniciales. Todo se mide con --t (el lado), así que cambiar aquí el diseño cambia todas sus apariciones. */
 
 .token { --t: 64px; --aro: #a88a4c; --aro-claro: #e2c27a; position: relative; flex: none; display: inline-block; width: var(--t); height: var(--t); }
 .token.enemigo { --aro: #7a2a20; --aro-claro: #c0503f; }
-.token-disco {
-  position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+.token-cuerpo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+/* Con imagen: la del jugador, tal cual, encajada en el cuadrado sin recortar */
+.token-img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .6)); }
+
+/* Sin imagen: el disco de latón con las iniciales */
+.token.disco .token-cuerpo {
+  border-radius: 50%; overflow: hidden;
   background: radial-gradient(circle at 50% 35%, var(--tint) 0, #1a120a 78%);
   box-shadow: 0 0 0 calc(var(--t) * .03 + 1px) #0b0907, 0 0 0 calc(var(--t) * .06 + 1px) var(--aro), 0 0 0 calc(var(--t) * .06 + 2px) var(--aro-claro), 0 3px 10px rgba(0, 0, 0, .6);
 }
-.token-disco > img { width: 100%; height: 100%; object-fit: cover; }
 .token-ini { font: 700 calc(var(--t) * .3) var(--f-titulo); color: #f1e3c0; text-shadow: 0 1px 3px #000; transform: translateY(-8%); }
 
-/* La vida: capa roja translúcida que sube desde abajo; el retrato se sigue viendo a través */
-.token-capa {
-  position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; transition: height .35s ease;
-  background: linear-gradient(180deg, rgba(214, 64, 48, .5) 0%, rgba(150, 28, 22, .5) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 140, 120, .75);
+/* La vida que falta: un velo rojo desde abajo (--p, de 0 a 1). Con imagen, recortado a la forma del token (su
+   transparencia), para que no pinte fuera de su marco; el token se sigue viendo a través. */
+.token-velo {
+  position: absolute; inset: 0; pointer-events: none; transition: clip-path .35s ease;
+  clip-path: inset(calc((1 - var(--p, 0)) * 100%) 0 0 0);
+  background: linear-gradient(180deg, rgba(196, 40, 30, .55) 0%, rgba(120, 12, 8, .62) 100%);
+  box-shadow: inset 0 0 0 0 transparent;
 }
-.token.herido .token-capa { background: linear-gradient(180deg, rgba(206, 112, 40, .5), rgba(140, 66, 20, .5)); box-shadow: inset 0 1px 0 rgba(255, 190, 120, .75); }
-.token.grave .token-capa { background: linear-gradient(180deg, rgba(150, 24, 20, .62), rgba(90, 10, 8, .62)); }
-.token-temp { position: absolute; left: 0; right: 0; pointer-events: none; background: rgba(110, 150, 210, .45); box-shadow: inset 0 1px 0 rgba(200, 225, 255, .7); transition: height .35s ease, bottom .35s ease; }
+.token.con-imagen .token-velo {
+  -webkit-mask: var(--img) center / contain no-repeat; mask: var(--img) center / contain no-repeat;
+}
+.token.caido .token-velo { background: rgba(110, 10, 6, .7); }
 .token-cifra {
-  position: absolute; left: 0; right: 0; bottom: 9%; display: flex; align-items: baseline; justify-content: center; gap: 2px; pointer-events: none;
+  position: absolute; left: 0; right: 0; bottom: 8%; display: flex; align-items: baseline; justify-content: center; gap: 2px; pointer-events: none;
   font: 700 calc(var(--t) * .2)/1 var(--f-texto); color: #fff5dc; white-space: nowrap;
-  text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .8);
+  text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .9);
 }
 .token-cifra small { font-size: .72em; color: #cfe0f5; }
 
-/* Le toca: el aro se enciende */
-.token.turno .token-disco { box-shadow: 0 0 0 calc(var(--t) * .03 + 1px) #0b0907, 0 0 0 calc(var(--t) * .06 + 2px) #f0d38a, 0 0 0 calc(var(--t) * .06 + 3px) #fff1c8, 0 0 calc(var(--t) * .3) rgba(240, 211, 138, .55); }
-.token.caido .token-disco > img, .token.caido .token-ini { filter: grayscale(1) brightness(.6); }
+/* Le toca: se ilumina (el disco, su aro; la imagen, un halo dorado alrededor de su forma) */
+.token.disco.turno .token-cuerpo { box-shadow: 0 0 0 calc(var(--t) * .03 + 1px) #0b0907, 0 0 0 calc(var(--t) * .06 + 2px) #f0d38a, 0 0 0 calc(var(--t) * .06 + 3px) #fff1c8, 0 0 calc(var(--t) * .3) rgba(240, 211, 138, .55); }
+.token.con-imagen.turno .token-img { filter: drop-shadow(0 0 calc(var(--t) * .06) rgba(240, 211, 138, .95)) drop-shadow(0 0 calc(var(--t) * .12) rgba(240, 211, 138, .5)); }
+.token.caido .token-img, .token.caido .token-ini { filter: grayscale(1) brightness(.6); }
+/* Elegido por el Máster (para enseñarlo con Mayús + Z) */
+.token.sel::after { content: ""; position: absolute; inset: calc(var(--t) * -.08); border-radius: 50%; border: 2px dashed #9cc6f0; pointer-events: none; animation: token-sel 6s linear infinite; }
+@keyframes token-sel { to { transform: rotate(360deg); } }
 
-/* La CA: un escudo de acero con ribete de latón, engarzado en el borde derecho del aro */
+/* La CA: un escudo de acero con ribete de latón, engarzado en el borde derecho; la cifra con la letra de la CA del
+   grupo (Cinzel), grande y legible también en los tokens pequeños */
 .token-ca {
-  position: absolute; right: calc(var(--t) * -.13); top: calc(var(--t) * .2); width: calc(var(--t) * .34); height: calc(var(--t) * .39);
-  display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .9));
+  position: absolute; right: calc(var(--t) * -.16); top: calc(var(--t) * .16); width: calc(var(--t) * .41); height: calc(var(--t) * .47);
+  min-width: 18px; min-height: 21px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .9));
 }
 .token-ca svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.token-ca b { position: relative; margin-top: -8%; font: 700 max(10px, calc(var(--t) * .15))/1 var(--f-texto); color: #f6ead0; text-shadow: 0 1px 2px #000; }
+.token-ca b {
+  position: relative; margin-top: -10%; font: 700 max(11px, calc(var(--t) * .21))/1 var(--f-titulo); color: var(--t-f2e6c8, #f2e6c8);
+  text-shadow: 0 1px 2px #000, 0 0 8px rgb(from #e2c27a r g b / .35);
+}
 
 /* La marca (la tirada de iniciativa): una moneda arriba a la izquierda */
 .token-marca {
@@ -46,3 +63,12 @@
   font: 700 max(10px, calc(var(--t) * .17)) var(--f-texto); color: #1a1206;
   background: radial-gradient(circle at 40% 35%, #f3e3ba, #cbb279 60%, #8f774e); box-shadow: 0 0 0 1px #0b0907, 0 1px 3px rgba(0, 0, 0, .7);
 }
+
+/* La vista ampliada de un token (Mayús + Z del Máster): encima de todo; se cierra con un clic */
+.token-ampliado {
+  position: absolute; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; cursor: pointer;
+  background: radial-gradient(ellipse at 50% 45%, rgba(20, 15, 10, .82), rgba(5, 4, 3, .92)); animation: token-ampliado .25s ease-out;
+}
+.token-ampliado h2 { margin: 0; font: 600 34px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0, #eedcb0); text-shadow: 0 2px 8px #000; }
+.token-ampliado p { margin: 0; font: italic 15px var(--f-texto); color: var(--texto-3, #8f846f); }
+@keyframes token-ampliado { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }

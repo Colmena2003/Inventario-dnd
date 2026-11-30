@@ -1,14 +1,18 @@
-// La barra de mano de la Mesa (A5.9), con la composición de la de Baldur's Gate 3: a la izquierda el token (vida y CA
-// dentro) y las armas que lleva equipadas; en medio la rejilla de acciones, conjuros y objetos, por grupos, con una
-// cresta encima con la acción, la adicional, la reacción y los espacios de conjuro por nivel; a la derecha el candado
-// de edición, más y menos filas (1 a 5), Pasar turno y el cofre; y, flotando encima, la franja de los efectos que le
-// afectan. Todo sale de la ficha (domain/barraMano.ts); cómo la ha colocado cada uno se guarda en su navegador.
+// La barra de mano de la Mesa (A5.9), con la composición de la de Baldur's Gate 3: a la izquierda el token (su imagen de
+// token, con la vida y la CA) y las armas que lleva equipadas; en medio la rejilla libre de acciones, conjuros y objetos,
+// con la cresta encima (acción, adicional, reacción y los espacios de conjuro por nivel) y la franja de lo que le afecta
+// flotando sobre su extremo derecho; a la derecha el candado de edición y más y menos filas (1 a 5), Pasar turno y el
+// cofre. Todo sale de la ficha (domain/barraMano.ts); cómo la ha colocado cada uno se guarda en su navegador.
+//
+// Con el candado abierto la rejilla se edita como el inventario: cada icono se arrastra a cualquier casilla (encima de
+// otro, se cambian), los separadores se arrastran entre columnas, la × aparta el icono a la bandeja de quitados y desde
+// ella se devuelve arrastrándolo a una casilla (o con su +).
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { actorDe, type Actor } from '../../domain/actor';
 import {
-  cambiarFilas, columnasGrupo, contenidoBarra, devolverEntrada, FILAS_MAX, FILAS_MIN, GRUPOS_BARRA, idHab, idObj, leerDisposicion,
-  moverEntrada, ordenarGrupo, quitarEntrada, type DisposicionBarra, type GrupoBarra,
+  cambiarFilas, colocarBarra, columnasValidas, contenidoBarra, devolverEntrada, FILAS_MAX, FILAS_MIN, idHab, idObj,
+  leerDisposicion, moverACasilla, moverDivisor, quitarEntrada, type Casilla, type Colocacion, type DisposicionBarra, type GrupoBarra,
 } from '../../domain/barraMano';
 import { espaciosDe, nivelDeConjuro, opcionesDe } from '../../domain/conjuros';
 import { conjurosDeObjetos, espaciosDeObjetos } from '../../domain/conjurosObjeto';
@@ -27,12 +31,16 @@ import { imagenCondicion } from '../IconoCondicion';
 import { UI } from '../iconos';
 import { DADOS, JUEGO } from '../iconosJuego';
 import { DialogoLanzar } from '../LanzarConjuro';
+import { useLienzo } from '../lienzo';
 import { useMenuContextual } from '../Menu';
 import { Icono, IconoObjeto } from '../piezas';
 import { TiroAtaque } from '../TirarArma';
 import { Token } from '../Token';
 
 const clave = (pjId: string) => `cofre:barra-mano:${pjId}`;
+/** Lo que ocupa todo lo que no es la rejilla en una pantalla de 1920 (token, armas, cápsula, botones y márgenes). */
+const RESTO_ANCHO = 860;
+const PASO = 48;
 
 /** A quién enseña la barra: un jugador, a su personaje; el Máster, a quien le toca. */
 export function useQuienBarra(esDm: boolean) {
@@ -49,7 +57,7 @@ export function useQuienBarra(esDm: boolean) {
   };
 }
 
-/** Cómo ha colocado la barra este navegador para ese personaje (filas, orden y lo quitado). */
+/** Cómo ha colocado la barra este navegador para ese personaje. */
 export function useDisposicionBarra(pjId: string | null | undefined) {
   const leer = () => { try { return leerDisposicion(pjId ? localStorage.getItem(clave(pjId)) : null); } catch { return leerDisposicion(null); } };
   const [d, setD] = useState<DisposicionBarra>(leer);
@@ -57,10 +65,16 @@ export function useDisposicionBarra(pjId: string | null | undefined) {
   useEffect(() => { setD(leer()); }, [pjId]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambiar = (f: (d: DisposicionBarra) => DisposicionBarra) => setD((x) => {
     const n = f(x);
-    if (pjId) { try { localStorage.setItem(clave(pjId), JSON.stringify(n)); } catch { /* solo esta sesión */ } }
+    if (n !== x && pjId) { try { localStorage.setItem(clave(pjId), JSON.stringify(n)); } catch { /* solo esta sesión */ } }
     return n;
   });
   return [d, cambiar] as const;
+}
+
+/** Las columnas de la rejilla que caben en este lienzo (en tableta, las mínimas, y se desplaza). */
+export function useColumnasBarra() {
+  const { ancho, compacto } = useLienzo();
+  return columnasValidas(compacto ? 0 : (ancho - RESTO_ANCHO) / PASO);
 }
 
 interface Props {
@@ -105,11 +119,10 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, dispos
       </button>
       {!abierta ? <div className="bm-cuerpo plegada">{mando}</div> : (
         <div className="bm-cuerpo" style={{ '--filas': disposicion.filas } as CSSProperties}>
-          {a && <Efectos a={a} />}
           <div className="bm-izq">
             {a ? (
               <div className="bm-quien" title={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
-                <Token nombre={a.nombre} imagen={a.imagenUrl} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
+                <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={modoVidaPorDefecto({ esDm, esPersonaje: !!pj })} ca={a.ca} bando={pj ? 'aliado' : 'enemigo'} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
                 {a.velocidad.caminar !== undefined && <span className="bm-vel" title="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
@@ -118,19 +131,9 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, dispos
             )}
             {pj && <Armas p={pj} />}
           </div>
-          {pj ? <Centro p={pj} d={disposicion} onD={onDisposicion} editando={editando} /> : <CentroVacio filas={disposicion.filas} />}
-          <div className="bm-controles" role="group" aria-label="Colocar la barra">
-            <button type="button" className={`bm-ctl ${editando ? 'on' : ''}`} aria-pressed={editando} onClick={() => setEditando((v) => !v)} disabled={!pj}
-              title={editando ? 'Bloquear la barra' : 'Desbloquear la barra: mover y quitar iconos'}>
-              <Candado abierto={editando} />
-            </button>
-            <button type="button" className="bm-ctl" onClick={() => onDisposicion((d) => cambiarFilas(d, 1))} disabled={disposicion.filas >= FILAS_MAX} title="Una fila más">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
-            </button>
-            <button type="button" className="bm-ctl" onClick={() => onDisposicion((d) => cambiarFilas(d, -1))} disabled={disposicion.filas <= FILAS_MIN} title="Una fila menos">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
-            </button>
-          </div>
+          {pj
+            ? <Centro p={pj} a={a} d={disposicion} onD={onDisposicion} editando={editando} onEditar={() => setEditando((v) => !v)} />
+            : <CentroVacio a={a} d={disposicion} onD={onDisposicion} />}
           {mando}
         </div>
       )}
@@ -145,6 +148,24 @@ function Candado({ abierto }: { abierto: boolean }) {
       <rect x="5.5" y="10" width="13" height="10" rx="1.5" />
       <path d="M12 14v2.5" />
     </svg>
+  );
+}
+
+/** La cápsula de la derecha: el candado de edición y una fila más o menos. */
+function Controles({ editando, onEditar, filas, onFilas }: { editando?: boolean; onEditar?: () => void; filas: number; onFilas: (delta: number) => void }) {
+  return (
+    <div className="bm-controles" role="group" aria-label="Colocar la barra">
+      <button type="button" className={`bm-ctl ${editando ? 'on' : ''}`} aria-pressed={!!editando} onClick={onEditar} disabled={!onEditar}
+        title={editando ? 'Bloquear la barra' : 'Desbloquear la barra: mover iconos y separadores, quitar y devolver'}>
+        <Candado abierto={!!editando} />
+      </button>
+      <button type="button" className="bm-ctl" onClick={() => onFilas(1)} disabled={filas >= FILAS_MAX} title={`Una fila más (${filas} de ${FILAS_MAX})`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
+      </button>
+      <button type="button" className="bm-ctl" onClick={() => onFilas(-1)} disabled={filas <= FILAS_MIN} title={`Una fila menos (${filas} de ${FILAS_MAX})`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
+      </button>
+    </div>
   );
 }
 
@@ -200,20 +221,6 @@ function Efectos({ a }: { a: Actor }) {
   );
 }
 
-/** Sin personaje (una criatura en su turno, o nadie): la misma bandeja, vacía. */
-function CentroVacio({ filas }: { filas: number }) {
-  return (
-    <div className="bm-centro">
-      <div className="bm-cresta"><Economia /></div>
-      <div className="bm-bandeja">
-        {GRUPOS_BARRA.map((g) => (
-          <Grupo key={g.id} cols={1} filas={filas} titulo={g.nombre}>{null}</Grupo>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Acción, acción adicional y reacción: los iconos de siempre. */
 const Economia = () => (
   <span className="bm-eco" aria-label="Acción, acción adicional y reacción">
@@ -221,31 +228,61 @@ const Economia = () => (
   </span>
 );
 
-function Grupo({ cols, filas, titulo, children, relleno = 0 }: { cols: number; filas: number; titulo: string; children: ReactNode; relleno?: number }) {
-  const vacias = Math.max(0, cols * filas - relleno);
+/** Las pistas de la rejilla: una de 44 por columna y una estrecha delante de cada separador. */
+function pistas(c: Colocacion) {
+  const tpl: string[] = [];
+  const pistaDe: number[] = [];
+  const divisorEn: number[] = [];
+  for (let col = 0; col < c.columnas; col++) {
+    if (c.divisores.includes(col)) { divisorEn.push(tpl.length + 1); tpl.push('12px'); }
+    pistaDe.push(tpl.length + 1);
+    tpl.push('44px');
+  }
+  return { plantilla: tpl.join(' '), pistaDe, divisorEn };
+}
+
+/** La bandeja vacía (una criatura en su turno, o nadie): la misma rejilla, sin iconos. */
+function CentroVacio({ a, d, onD }: { a?: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void }) {
+  const columnas = useColumnasBarra();
+  const c = useMemo(() => colocarBarra([], d, columnas), [d, columnas]);
+  const { plantilla, pistaDe, divisorEn } = pistas(c);
   return (
-    <div className="bm-grupo" role="group" aria-label={titulo} style={{ '--cols': cols } as CSSProperties}>
-      {children}
-      {Array.from({ length: vacias }, (_, i) => <span key={`v${i}`} className="bm-casilla vacia" aria-hidden="true" />)}
-    </div>
+    <>
+      <div className="bm-centro">
+        <div className="bm-cresta"><Economia /></div>
+        {a && <Efectos a={a} />}
+        <div className="bm-bandeja" style={{ gridTemplateColumns: plantilla } as CSSProperties}>
+          {c.celdas.map((fila, f) => fila.map((_, col) => <span key={`${f}-${col}`} className="bm-casilla vacia" style={{ gridRow: f + 1, gridColumn: pistaDe[col] }} />))}
+          {divisorEn.map((p, i) => <span key={i} className="bm-divisor" style={{ gridColumn: p }} />)}
+        </div>
+      </div>
+      <Controles filas={d.filas} onFilas={(n) => onD((x) => cambiarFilas(x, c, n))} />
+    </>
   );
 }
 
-/** La bandeja de la rejilla con la cresta encima, para un personaje. */
-function Centro({ p, d, onD, editando }: { p: Personaje; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void; editando: boolean }) {
+type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; numeral?: string; cuenta?: string; tinte?: string; accion: (e: MouseEvent) => void };
+
+/** La rejilla libre de un personaje, con la cresta y los efectos encima y la cápsula de controles a su derecha. */
+function Centro({ p, a, d, onD, editando, onEditar }: {
+  p: Personaje; a?: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void; editando: boolean; onEditar: () => void;
+}) {
   const { estado, usar } = useCofre();
   const avisar = useAvisar();
   const menu = useMenuContextual();
   const tirar = useTirarRasgo();
+  const columnas = useColumnasBarra();
   const h = useMemo(() => hojaDe(estado, p), [estado, p]);
   const bonos = useMemo(() => bonosDeHoja(h), [h]);
   const acciones = useAccionesRasgo(p, bonos);
   const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
   const deObjetos = useMemo(() => conjurosDeObjetos(estado, p), [estado, p]);
-  const c = useMemo(() => contenidoBarra(p.habilidades ?? [], deObjetos, estado.objetos, p.id), [p.habilidades, deObjetos, estado.objetos, p.id]);
+  const cont = useMemo(() => contenidoBarra(p.habilidades ?? [], deObjetos, estado.objetos, p.id), [p.habilidades, deObjetos, estado.objetos, p.id]);
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
-  const arrastrado = useRef<{ id: string; grupo: GrupoBarra } | null>(null);
+  const [sobre, setSobre] = useState<string | null>(null);
+  const arrastrado = useRef<string | null>(null);
+  const rejilla = useRef<HTMLDivElement>(null);
 
   const lanzar = (e: MouseEvent, x: HabilidadPj) => {
     if (!x.conjuro) { acciones.enviar(x); return; }
@@ -268,7 +305,6 @@ function Centro({ p, d, onD, editando }: { p: Personaje; d: DisposicionBarra; on
     if (r.ok) avisar(r.texto); else avisar(r.motivo, true);
   };
 
-  type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; numeral?: string; cuenta?: string; tinte?: string; accion: (e: MouseEvent) => void };
   const celdaHab = (x: HabilidadPj, conjuro: boolean): Celda => {
     const est = estiloTipo(x.tipo);
     const nivel = conjuro ? nivelDeConjuro(x) : 0;
@@ -290,64 +326,118 @@ function Centro({ p, d, onD, editando }: { p: Personaje; d: DisposicionBarra; on
     cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
     accion: () => usarObjeto(o),
   });
-  const celdas: Record<GrupoBarra, Celda[]> = {
-    acciones: c.acciones.map((x) => celdaHab(x, false)),
-    conjuros: c.conjuros.map((x) => celdaHab(x, true)),
-    objetos: c.objetos.map(celdaObj),
+  const todas: { celda: Celda; grupo: GrupoBarra }[] = [
+    ...cont.acciones.map((x) => ({ celda: celdaHab(x, false), grupo: 'acciones' as const })),
+    ...cont.conjuros.map((x) => ({ celda: celdaHab(x, true), grupo: 'conjuros' as const })),
+    ...cont.objetos.map((o) => ({ celda: celdaObj(o), grupo: 'objetos' as const })),
+  ];
+  const porId = new Map(todas.map((x) => [x.celda.id, x.celda]));
+  const c = colocarBarra(todas.map((x) => ({ id: x.celda.id, grupo: x.grupo })), d, columnas);
+  const { plantilla, pistaDe, divisorEn } = pistas(c);
+  const apartados = [...c.quitados, ...c.sinSitio];
+
+  // Arrastrar iconos (desde una casilla o desde la bandeja) a cualquier casilla
+  const empezar = (e: DragEvent, id: string) => {
+    arrastrado.current = id;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', id);
+  };
+  const soltarEn = (e: DragEvent, casilla: Casilla) => {
+    e.preventDefault();
+    setSobre(null);
+    const id = arrastrado.current;
+    arrastrado.current = null;
+    if (id) onD((x) => moverACasilla(x, c, id, casilla));
+  };
+  const soltarEnBandeja = (e: DragEvent) => {
+    e.preventDefault();
+    const id = arrastrado.current;
+    arrastrado.current = null;
+    if (id && !c.quitados.includes(id)) onD((x) => quitarEntrada(x, c, id));
   };
 
-  const soltar = (e: DragEvent, grupo: GrupoBarra, visibles: string[], sobre: string) => {
+  // Arrastrar un separador: cae en el borde de columna más cercano al puntero
+  const arrastrarDivisor = (e: PointerEvent, cual: 0 | 1) => {
+    if (!editando) return;
     e.preventDefault();
-    const a = arrastrado.current;
-    arrastrado.current = null;
-    if (a && a.grupo === grupo) onD((x) => moverEntrada(x, grupo, visibles, a.id, sobre));
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    const mover = (ev: globalThis.PointerEvent) => {
+      const celdas = [...(rejilla.current?.querySelectorAll<HTMLElement>('[data-fila="0"]') ?? [])];
+      const borde = celdas.filter((x) => { const r = x.getBoundingClientRect(); return r.left + r.width / 2 < ev.clientX; }).length;
+      onD((x) => moverDivisor(x, c, cual, borde));
+    };
+    const fin = () => { el.removeEventListener('pointermove', mover); el.removeEventListener('pointerup', fin); el.removeEventListener('pointercancel', fin); };
+    el.addEventListener('pointermove', mover);
+    el.addEventListener('pointerup', fin);
+    el.addEventListener('pointercancel', fin);
   };
 
   return (
-    <div className="bm-centro">
-      <div className="bm-cresta">
-        <Economia />
-        {(niveles.length > 0 || pacto) && (
-          <span className="bm-espacios" role="group" aria-label="Espacios de conjuro">
-            {niveles.map((e) => <CasillaEspacios key={e.nivel} nivel={e.nivel} max={e.max} usados={e.usados} extra={e.extra} nombre={`Nivel ${e.nivel}`} />)}
-            {pacto && <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} />}
-          </span>
+    <>
+      <div className="bm-centro">
+        <div className="bm-cresta">
+          <Economia />
+          {(niveles.length > 0 || pacto) && (
+            <span className="bm-espacios" role="group" aria-label="Espacios de conjuro">
+              {niveles.map((x) => <CasillaEspacios key={x.nivel} nivel={x.nivel} max={x.max} usados={x.usados} extra={x.extra} nombre={`Nivel ${x.nivel}`} />)}
+              {pacto && <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} />}
+            </span>
+          )}
+        </div>
+        {a && <Efectos a={a} />}
+        {editando && (
+          <div className="bm-apartados" onDragOver={(e) => { if (arrastrado.current) e.preventDefault(); }} onDrop={soltarEnBandeja} aria-label="Fuera de la barra">
+            <span className="bm-apartados-t">{apartados.length ? 'Fuera de la barra' : 'Suelta aquí para quitar'}</span>
+            {apartados.map((idE) => {
+              const x = porId.get(idE)!;
+              return (
+                <span key={idE} className="bm-casilla bm-ic fuera" draggable onDragStart={(e) => empezar(e, idE)} style={x.tinte ? { '--t': x.tinte } as CSSProperties : undefined} title={`${x.pista} · arrástralo a una casilla`}>
+                  {x.icono}
+                  {c.quitados.includes(idE) && (
+                    <button type="button" className="bm-quitar devolver" title={`Devolver ${x.nombre} a la barra`} aria-label={`Devolver ${x.nombre} a la barra`} onClick={() => onD((dd) => devolverEntrada(dd, idE))}>+</button>
+                  )}
+                </span>
+              );
+            })}
+          </div>
         )}
+        <div ref={rejilla} className="bm-bandeja" style={{ gridTemplateColumns: plantilla } as CSSProperties}>
+          {c.celdas.map((fila, f) => fila.map((idE, col) => {
+            const k = `${f}-${col}`;
+            const estilo = { gridRow: f + 1, gridColumn: pistaDe[col] } as CSSProperties;
+            const destino = {
+              'data-fila': f,
+              onDragOver: (e: DragEvent) => { if (arrastrado.current) { e.preventDefault(); setSobre(k); } },
+              onDragLeave: () => setSobre((s) => (s === k ? null : s)),
+              onDrop: (e: DragEvent) => soltarEn(e, [f, col]),
+            };
+            if (!idE) return <span key={k} className={`bm-casilla vacia ${sobre === k ? 'sobre' : ''}`} style={estilo} {...destino} />;
+            const x = porId.get(idE)!;
+            return (
+              <span key={k} className={`bm-casilla bm-ic ${x.agotado ? 'agotado' : ''} ${sobre === k ? 'sobre' : ''}`} style={{ ...estilo, ...(x.tinte ? { '--t': x.tinte } : {}) } as CSSProperties}
+                draggable={editando} onDragStart={(e) => empezar(e, idE)} onDragEnd={() => { arrastrado.current = null; setSobre(null); }} {...destino}>
+                <button type="button" className="bm-ic-btn" title={editando ? `${x.nombre} · arrástralo a otra casilla` : x.pista} aria-label={x.pista} tabIndex={editando ? -1 : undefined}
+                  onClick={(e) => { if (!editando) x.accion(e); }} onContextMenu={(e) => { e.preventDefault(); if (!editando) x.accion(e); }}>
+                  {x.icono}
+                  {x.numeral && <i className="bm-numeral">{x.numeral}</i>}
+                  {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
+                </button>
+                {editando && (
+                  <button type="button" className="bm-quitar" title={`Quitar ${x.nombre} de la barra`} aria-label={`Quitar ${x.nombre} de la barra`} onClick={() => onD((dd) => quitarEntrada(dd, c, idE))}>×</button>
+                )}
+              </span>
+            );
+          }))}
+          {divisorEn.map((pista, i) => (
+            <span key={i} className={`bm-divisor ${editando ? 'movil' : ''}`} style={{ gridColumn: pista }} role={editando ? 'separator' : undefined}
+              aria-label={editando ? `Separador ${i === 0 ? 'de acciones y conjuros' : 'de conjuros y objetos'}: arrástralo` : undefined}
+              title={editando ? 'Arrástralo a otra columna' : undefined} onPointerDown={(e) => arrastrarDivisor(e, i as 0 | 1)} />
+          ))}
+        </div>
+        {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
       </div>
-      <div className="bm-bandeja">
-        {GRUPOS_BARRA.map((g) => {
-          const porId = new Map(celdas[g.id].map((x) => [x.id, x]));
-          const { visibles, quitados } = ordenarGrupo(celdas[g.id].map((x) => x.id), d, g.id);
-          const enRejilla = editando ? [...visibles, ...quitados] : visibles;
-          const cols = columnasGrupo(enRejilla.length, d.filas);
-          return (
-            <Grupo key={g.id} cols={cols} filas={d.filas} titulo={g.nombre} relleno={enRejilla.length}>
-              {enRejilla.map((idE) => {
-                const x = porId.get(idE)!;
-                const fuera = quitados.includes(idE);
-                return (
-                  <span key={idE} className={`bm-casilla bm-ic ${x.agotado ? 'agotado' : ''} ${fuera ? 'fuera' : ''}`} style={x.tinte ? { '--t': x.tinte } as CSSProperties : undefined}
-                    draggable={editando && !fuera}
-                    onDragStart={() => { arrastrado.current = { id: idE, grupo: g.id }; }}
-                    onDragOver={(e) => { if (arrastrado.current?.grupo === g.id && !fuera) e.preventDefault(); }}
-                    onDrop={(e) => soltar(e, g.id, visibles, idE)}>
-                    <button type="button" className="bm-ic-btn" title={x.pista} aria-label={x.pista} disabled={editando}
-                      onClick={(e) => x.accion(e)} onContextMenu={(e) => { e.preventDefault(); x.accion(e); }}>
-                      {x.icono}
-                      {x.numeral && <i className="bm-numeral">{x.numeral}</i>}
-                      {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
-                    </button>
-                    {editando && (fuera
-                      ? <button type="button" className="bm-quitar devolver" title={`Devolver ${x.nombre} a la barra`} aria-label={`Devolver ${x.nombre} a la barra`} onClick={() => onD((dd) => devolverEntrada(dd, idE))}>+</button>
-                      : <button type="button" className="bm-quitar" title={`Quitar ${x.nombre} de la barra`} aria-label={`Quitar ${x.nombre} de la barra`} onClick={() => onD((dd) => quitarEntrada(dd, idE))}>×</button>)}
-                  </span>
-                );
-              })}
-            </Grupo>
-          );
-        })}
-      </div>
-      {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
-    </div>
+      <Controles editando={editando} onEditar={onEditar} filas={d.filas} onFilas={(n) => onD((x) => cambiarFilas(x, c, n))} />
+    </>
   );
 }

@@ -19,6 +19,8 @@ export interface Actor {
   id: string;
   nombre: string;
   imagenUrl?: string;
+  /** La imagen de su token (aparte del retrato); sin ella, el token lleva sus iniciales. */
+  tokenUrl?: string;
   pvActual: number;
   pvMax: number;
   pvTemporales: number;
@@ -119,7 +121,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     const velocidad: Partial<Record<Movimiento5e, number>> = {};
     for (const [k, v] of Object.entries(h.velocidad) as [Movimiento5e, { total: number }][]) if (v.total > 0) velocidad[k] = v.total;
     return {
-      tipo: 'personaje', id, nombre: p.nombre, imagenUrl: p.imagenUrl,
+      tipo: 'personaje', id, nombre: p.nombre, imagenUrl: p.imagenUrl, tokenUrl: p.tokenUrl,
       pvActual: p.pvActual, pvMax: h.pvMax.total, pvTemporales: p.pvTemporales ?? 0, ca: h.ca.total,
       condiciones: p.condiciones, detalleCondiciones: p.detalleCondiciones ?? {}, agotamiento: p.agotamiento ?? 0, efectos: p.efectos ?? [], ...(p.turnoHecho ? { turnoHecho: p.turnoHecho } : {}),
       salvaciones: Object.fromEntries(CARS.map((k) => [k, h.salvaciones[k].total])), velocidad,
@@ -133,7 +135,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
   const c = plantillaDe(e, i);
   const cond = efectosCondiciones(i, edicionDe(e));
   return {
-    tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl,
+    tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl, tokenUrl: c?.tokenUrl,
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: i.ca ?? c?.ca,
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
     salvaciones: salvacionesCriatura(c), velocidad: velocidadesDeTexto(c?.velocidad),
