@@ -125,23 +125,23 @@ export type Pendiente =
 /** Lo que tiene que tirar quien tiene el turno y aún no ha tirado en este turno. */
 export function pendientesTurno(e: Estado): Pendiente[] {
   const enc = e.encuentro;
-  if (!enc?.activo || !enc.turno || !automatico(e, 'pendientesTurno')) return [];
+  if (!enc?.activo || !enc.turno) return [];
   const id = enc.turno;
   const r: Pendiente[] = [];
   const p = e.personajes.find((x) => x.id === id);
-  if (p && estadoMuerte(p) === 'cayendo') {
+  if (p && estadoMuerte(p) === 'cayendo' && automatico(e, 'ceroPv')) {
     // ¿Ya la ha tirado en este turno? (lo apunta aplicarSalvacionMuerte)
     if (p.muerte?.enTurno === undefined || p.muerte.enTurno !== enc.turnoDesde) r.push({ tipo: 'muerte', actorId: id });
   }
   const a = actorDe(e, id);
-  for (const c of a?.condiciones ?? []) {
+  for (const c of automatico(e, 'pendientesTurno') ? a?.condiciones ?? [] : []) {
     const clave = claveCondicion(c);
     const d = a!.detalleCondiciones[clave];
     if (!d?.salvacion || (enc.turnoDesde !== undefined && d.salvadaEn === enc.turnoDesde)) continue;
     r.push({ tipo: 'salvacion', actorId: id, clave, condicion: c, ...d.salvacion });
   }
   // Daño continuo, regeneración y recargas (porTurno.ts)
-  r.push(...pendientesPorTurno(e, id, enc.turnoDesde));
+  if (automatico(e, 'porTurno')) r.push(...pendientesPorTurno(e, id, enc.turnoDesde));
   return r;
 }
 

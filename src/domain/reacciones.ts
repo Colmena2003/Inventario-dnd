@@ -4,6 +4,7 @@
 // inicio de su próximo turno). Lo demás (la mitad del daño de Esquiva asombrosa, el fuego de Represión infernal) queda
 // dicho en el registro para aplicarlo con lo de siempre (A3.5). Se reconocen por el nombre, en español o en inglés.
 
+import { automatico } from './automatismos';
 import { economiaDe, gastar } from './economia';
 import { conTurno } from './turnos';
 import { espaciosConExtra, gastarEspacio, gastarPacto, lanzarConjuro, pacto } from './conjuros';
@@ -64,7 +65,7 @@ export function espacioPara(p: Personaje, nivel: number, extra: readonly number[
 /** Las reacciones que ese personaje puede usar ahora ante ese disparo: tiene el rasgo o el conjuro, su reacción y, si hace falta, espacio. */
 export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): ReaccionDisponible[] {
   const p = e.personajes.find((x) => x.id === personajeId);
-  if (!p || economiaDe(e, personajeId).reaccion || p.pvActual <= 0) return [];
+  if (!p || economiaDe(e, personajeId).reaccion || p.pvActual <= 0 || !automatico(e, 'reacciones')) return [];
   return (p.habilidades ?? []).flatMap((h) => {
     const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(normalizar(h.nombre)));
     if (!def) return [];
@@ -218,7 +219,7 @@ export interface ReaccionCriatura { habilidad: HabilidadCriatura; disparo: Retur
 /** Las reacciones del bloque de una criatura en combate que puede usar ahora (le queda la reacción y está en pie). */
 export function reaccionesCriatura(e: Estado, instanciaId: string, disparo?: string): ReaccionCriatura[] {
   const i = instancia(e, instanciaId);
-  if (!i || i.pvActual <= 0 || economiaDe(e, instanciaId).reaccion) return [];
+  if (!i || i.pvActual <= 0 || economiaDe(e, instanciaId).reaccion || !automatico(e, 'reacciones')) return [];
   const c = (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
   return (c?.habilidades ?? []).filter((h) => h.tipo === 'reaccion' && h.nombre)
     .map((h) => { const texto = `${h.detalle ?? ''} ${h.descripcion ?? ''}`.trim(); return { habilidad: h, disparo: disparoDeTexto(`${h.nombre} ${texto}`), texto }; })

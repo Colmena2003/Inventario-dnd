@@ -449,6 +449,17 @@ confirmación» (`modoAutomatismo`: auto / confirmar / apagado; se guarda `false
 pide al jugador como tirada pedida con `concentracion` (puede pedirla quien maneja al personaje; si la falla, su navegador
 manda `terminar-concentracion`, sin SQL nuevo), y el gasto de acción se pregunta en los diálogos (`sinGasto` en
 `usar-rasgo` y `lanzar-hechizo`). Falta llevar ahí los automatismos de antes (0 PV, rasgos con receta).
+A5.7 terminado (2026-11-30, rama `funcion/a-automatismos`): seis interruptores más en `AUTOMATISMOS`, cada uno
+encendido o apagado (sin «pedir confirmación»: o ya piden un clic —aplicar, reaccionar, resolver el turno— o pasan
+dentro de otro cambio). `ceroPv`: caer a 0 PV (inconsciente, adiós a la concentración, levantarse al curar en
+`reaccionarPv`), fallos y daño masivo (`recibirDano`), la tirada de muerte del turno y el panel de la ficha. `recetas`:
+`recetaDe` (Imposición de manos, Segundo aliento, Furia, maniobras, Disparo arcano, metamagia…) y
+`acabarFuriaConPesada`. `salvacionesArea`: el «Tirar las salvaciones» del diálogo de aplicar (A2.8). `reacciones`:
+`reaccionesDe` (Escudo, Contrahechizo…) y `reaccionesCriatura` (A2.9). `porTurno`: daño continuo, regeneración y recarga
+en `pendientesTurno` (A3.4), que ya no depende entero de `pendientesTurno`: este queda para las condiciones que se
+repiten. `avisoNivel`: «¡Puede subir de nivel!». `cambiarAutomatismo` rechaza un id que no existe; el tipo guardado es
+`IdAutomatismo`. La acción `automatismo` ya existía (solo el DM): sin SQL nuevo. Probado en «Mérida» sin nube: con
+«Caer a 0 PV» apagado, Elinor queda a 0 PV sin quedar inconsciente; encendido, sí.
 A2.7 en parte (2026-11-22): `domain/alcances.ts` (`leerAlcance`, `areaDeTexto`, `textoArea`). El alcance de los conjuros
 (tipo y pies) y su área (esfera, cubo, cono, línea con ancho, cilindro con alto, emanación, radio, cuadrado), del texto
 en español del alcance o de la descripción en inglés de 5etools. Probado contra los 965 conjuros: todos los alcances se

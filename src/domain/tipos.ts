@@ -67,7 +67,7 @@ export interface Party {
     /** Pestañas y sistemas que usa la campaña (herramientas.ts); lo que falta, su valor por defecto. */
     herramientas?: Partial<Record<IdHerramienta, boolean>>;
     /** Automatismos que no son automáticos (automatismos.ts): apagados (false) o que piden confirmación. */
-    automatismos?: Partial<Record<'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno', boolean | 'confirmar'>>;
+    automatismos?: Partial<Record<import('./automatismos').IdAutomatismo, boolean | 'confirmar'>>;
   };
 }
 

@@ -3,6 +3,7 @@
 // y recibir daño mientras se mantiene un conjuro pide una salvación de concentración. Son funciones puras:
 // `reaccionarPv` se repite igual cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
 
+import { automatico } from './automatismos';
 import { condicionDe, reglaDe } from './condiciones';
 import { conDadosDe, modoDeValor } from './ataques';
 import { combinarModos, crearTirada, criticoDe, estiloDe, total, type Tirada } from './dados';
@@ -30,7 +31,7 @@ const sinMuerte = (p: Personaje): Personaje => { const { muerte: _m, ...resto } 
  * quien de 2024 esté en Furia con armadura pesada deja de estarlo. En 2014 sigue en Furia, pero sin efecto (hoja.ts).
  */
 export function acabarFuriaConPesada(e: Estado): Estado {
-  if (!usa(e, 'automatizacion')) return e;
+  if (!automatico(e, 'recetas')) return e;
   const acaba = new Set(e.personajes
     .filter((p) => p.efectos?.some((ef) => ef.nombre === FURIA) && edicionPj(e, p) === '2024' && conArmaduraPesada(e, p.id))
     .map((p) => p.id));
@@ -51,7 +52,7 @@ export function reaccionarPv(antes: Estado, despues: Estado): Estado {
   for (const p of despues.personajes) {
     const previo = antes.personajes.find((x) => x.id === p.id);
     if (previo && !incapacitado(previo) && incapacitado(p)) r = terminarConcentracion(r, p.id);
-    if (!previo || previo.pvActual === p.pvActual) continue;
+    if (!previo || previo.pvActual === p.pvActual || !automatico(despues, 'ceroPv')) continue;
     if (previo.pvActual > 0 && p.pvActual === 0) {
       // [5e] Inconsciente pierde la concentración
       r = terminarConcentracion(r, p.id);
@@ -91,7 +92,7 @@ export function estadoMuerte(p: Pick<Personaje, 'pvActual' | 'muerte'>): EstadoM
 export function recibirDano(e: Estado, id: string, n: number): Estado {
   const p = e.personajes.find((x) => x.id === id);
   const r = cambiarPv(e, id, -n);
-  if (!p || r.despues > 0 || !usa(e, 'automatizacion')) return r.estado;
+  if (!p || r.despues > 0 || !automatico(e, 'ceroPv')) return r.estado;
   const pasa = n - (r.tempAntes - r.temp);
   if (pasa <= 0) return r.estado;
   if (pasa - r.antes >= hoja(e, p).pvMax.total) return fijar(r.estado, id, (x) => ({ ...x, muerte: { exitos: x.muerte?.exitos ?? 0, fallos: SALVACIONES_MUERTE } }));
