@@ -4,7 +4,7 @@
 // «maestria:<arma>». Qué tipo de arma es un objeto: su `armaBase` o, si no la tiene, su nombre («Longsword +1»).
 
 import { ARMAS } from './catalogo';
-import type { OpcionClase } from './compendio';
+import type { EleccionClase, EntradaClase, OpcionClase } from './compendio';
 import type { EfectoAtaque, HabilidadPj, Objeto, Personaje } from './tipos';
 
 export const PREFIJO_MAESTRIA = 'maestria:';
@@ -85,4 +85,30 @@ export function efectoMaestria(prop: PropiedadMaestria, c: { mod: number; compet
     case 'Nick':
       return { ...base, disparo: 'ataque', tipo: 'otro', descripcion: 'El ataque extra de la propiedad Ligera puedes hacerlo dentro de la acción de Atacar en vez de como acción adicional, una vez por turno.' };
   }
+}
+
+/** Las clases que cambian una sola maestría tras un descanso largo; las demás (paladín, explorador, pícaro), todas. */
+const CAMBIAN_UNA = new Set(['clase:barbarian-2024', 'clase:fighter-2024']);
+
+/**
+ * Para cambiar de arma una maestría tras un descanso largo: las opciones de todas sus clases con maestría (sin
+ * repetir) y cuántas puede cambiar cada vez («una» si todas sus clases son bárbaro o guerrero). null si no tiene.
+ */
+export function cambioDeMaestrias(clases: (EntradaClase | undefined)[]): { eleccion: EleccionClase; cambia: 'una' | 'todas' } | null {
+  const con = clases.filter((c): c is EntradaClase => !!c?.elecciones?.some((e) => e.tipo.includes('maestria')));
+  if (!con.length) return null;
+  const vistas = new Set<string>();
+  const opciones = con.flatMap((c) => c.elecciones!.find((e) => e.tipo.includes('maestria'))!.opciones ?? [])
+    .filter((o) => !vistas.has(o.nombre) && !!vistas.add(o.nombre)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en'));
+  return {
+    eleccion: { nombre: 'Weapon Mastery', tipo: ['maestria'], porNivel: {}, opciones },
+    cambia: con.every((c) => CAMBIAN_UNA.has(c.id)) ? 'una' : 'todas',
+  };
+}
+
+/** El rasgo de maestría con otra arma: el mismo rasgo (mismo id y sitio en la ficha) con el nombre, texto e id nuevos. */
+export function cambiarMaestria(h: HabilidadPj, o: OpcionClase): HabilidadPj {
+  const id = idMaestria(o);
+  if (!id || !h.compendioId?.startsWith(PREFIJO_MAESTRIA)) throw new Error('Eso no es una maestría con armas');
+  return { ...h, nombre: o.nombre.slice(0, 80), descripcion: o.descripcion.slice(0, 4000), compendioId: id };
 }

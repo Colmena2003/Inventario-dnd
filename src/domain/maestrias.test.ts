@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import objetos from '../data/compendio/objetos.json';
 import { estadoInicial } from '../data/semilla';
 import { ARMAS, OTRAS_ARMAS_MAESTRIA } from './catalogo';
-import type { EntradaObjeto } from './compendio';
+import type { EntradaClase, EntradaObjeto } from './compendio';
 import { tiradaDeEfecto } from './efectosAtaque';
 import { hoja } from './hoja';
-import { efectoMaestria, idMaestria, maestriasDe, tipoDeArma } from './maestrias';
+import clasesJson from '../data/compendio/clases.json';
+import { cambiarMaestria, cambioDeMaestrias, efectoMaestria, idMaestria, maestriasDe, tipoDeArma } from './maestrias';
 
 describe('maestría con armas (2024)', () => {
   it('cada maestría elegida es un rasgo que dice de qué arma es', () => {
@@ -70,5 +71,24 @@ describe('maestría en la tarjeta del ataque', () => {
     expect(hoja(e0, pj).ataques.find((x) => x.objeto.id === arma.id)!.efectos?.some((x) => x.id.startsWith('maestria-')) ?? false).toBe(false);
     expect(efectoMaestria('Graze', { mod: 0, competencia: 2 })).toBeNull();
     expect(efectoMaestria('Vex', { mod: 3, competencia: 2 })).toMatchObject({ disparo: 'dano', tipo: 'otro' });
+  });
+});
+
+describe('cambiar de arma tras un descanso largo', () => {
+  const clases = (ids: string[]) => ids.map((id) => (clasesJson as unknown as EntradaClase[]).find((c) => c.id === id));
+  it('el bárbaro y el guerrero cambian una; el paladín, el explorador y el pícaro, todas', () => {
+    expect(cambioDeMaestrias(clases(['clase:fighter-2024']))?.cambia).toBe('una');
+    expect(cambioDeMaestrias(clases(['clase:barbarian-2024', 'clase:fighter-2024']))?.cambia).toBe('una');
+    expect(cambioDeMaestrias(clases(['clase:rogue-2024']))?.cambia).toBe('todas');
+    expect(cambioDeMaestrias(clases(['clase:fighter-2024', 'clase:rogue-2024']))?.eleccion.opciones).toHaveLength(38);
+    expect(cambioDeMaestrias(clases(['clase:barbarian-2024']))?.eleccion.opciones).toHaveLength(28);
+    expect(cambioDeMaestrias(clases(['clase:wizard-2024', 'clase:fighter']))).toBeNull();
+  });
+
+  it('el rasgo sigue siendo el mismo, con la otra arma', () => {
+    const h = { id: 'h1', nombre: 'Longsword (Sap)', tipo: 'clase' as const, mecanica: 'texto' as const, descripcion: 'x', compendioId: 'maestria:longsword' };
+    const o = cambioDeMaestrias(clases(['clase:fighter-2024']))!.eleccion.opciones!.find((x) => x.arma === 'Maul')!;
+    expect(cambiarMaestria(h, o)).toMatchObject({ id: 'h1', nombre: 'Maul (Topple)', compendioId: 'maestria:maul', tipo: 'clase' });
+    expect(() => cambiarMaestria({ ...h, compendioId: 'clase:fighter-2024:x' }, o)).toThrow(/no es una maestría/);
   });
 });

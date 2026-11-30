@@ -21,8 +21,10 @@ es (lo pone el compendio y la plantilla del editor; si falta, el nombre en ingl�
 tarjeta de ataque (`domain/maestrias.ts`, `hoja.ts`): Topple con salvación de CON y CD, Graze con su daño al fallar,
 Vex/Sap/Slow/Push/Cleave/Nick como texto en su momento. De paso: los efectos de ataque ya tiran un daño fijo sin dados.
 Probado sin nube (campaña «Mulán», guerrera orca 2024 hecha en el creador) como Máster y como jugadora.
-**Falta:** cambiar maestrías tras un descanso largo (hoy, a mano), la dote Weapon Master y Tactical Master del guerrero
-(nivel 9), y **falta: tablero** para Push y Cleave. Auditoría: combate 18 → 13.
+Cambiar de arma tras un descanso largo: botón «Cambiar de arma» en el rasgo (`ui/CambiarMaestria.tsx`, carga aparte;
+`cambioDeMaestrias`/`cambiarMaestria`), con el menú del creador; bárbaro y guerrero «una», los demás «todas» (la app no
+cuenta los descansos). Probado como Máster y como jugadora. **Falta:** la dote Weapon Master y Tactical Master del
+guerrero (nivel 9), y **falta: tablero** para Push y Cleave. Auditoría: combate 18 → 13.
 
 **2026-11-30 · Probado a mano «Al usarlo, elige»** (sin nube, campaña local «Rapunzel», 2024): pícaro 2024 de nivel 5
 (Thief) hecho con el creador. Como Máster y como jugadora, la tarjeta de Cunning Strike ofrece Poison, Trip y
