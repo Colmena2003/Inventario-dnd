@@ -68,9 +68,11 @@ npx tsc --noEmit -p .  # tipos
 npm run build          # tsc -b && vite build (el aviso de bloques > 500 kB ya estaba)
 ```
 
-- **No tendrás `.env`** (está en `.gitignore`): sin `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` la app arranca en
-  modo local («Sin Supabase configurado») y las campañas viven en `localStorage` (`cofre:local:<id>`, con la forma
-  `{ estado, actualizado }`). Es justo lo que quieres para probar: **nunca** pruebes con clics contra una campaña real.
+- **El `.env` viene en el repositorio** (solo la URL y la clave pública), así que `npm run dev` a secas se conecta a las
+  campañas reales. Para probar usa `.claude/launch.json` › `dev-sin-nube`, que vacía `VITE_SUPABASE_URL` y
+  `VITE_SUPABASE_ANON_KEY`: la app arranca en modo local («Sin Supabase configurado») y las campañas viven en
+  `localStorage` (`cofre:local:<id>`, con la forma `{ estado, actualizado }`). **Nunca** pruebes con clics contra una
+  campaña real.
 - Campaña de prueba rápida desde la consola del navegador (en dev, Vite sirve los módulos):
   ```js
   const { estadoInicial } = await import('/src/data/semilla.ts');

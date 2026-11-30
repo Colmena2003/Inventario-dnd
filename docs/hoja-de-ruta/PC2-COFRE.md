@@ -43,11 +43,14 @@ Hazlo en orden. Lo que dice **(la dueña)** lo hace la persona, no Claude.
    (el 2026-11-30: 276 huecos, 24 de combate) y `npm test` pasar el trinquete. Si no cuadran, la versión de 5etools no
    es la buena: no sigas.
    **No actualices 5etools** (`pull`) sin hablarlo: cambiaría el compendio de los dos ordenadores.
-5. `.env`: copia `.env.example` a `.env` y pon los dos valores públicos de Supabase (*Project Settings › API*; son los
-   mismos que en el PC 1). Nunca la contraseña de la base de datos.
-6. Supabase desde Claude: `.mcp.json` ya apunta al proyecto `bdbdfjjblbpxsnweetcu`. **(la dueña)** autoriza el MCP con
-   `/mcp` usando una cuenta de Supabase con acceso a ese proyecto (si la segunda cuenta no lo tiene: Supabase ›
-   *Organization* › *Members* › invitar).
+5. `.env`: **ya viene en el repositorio** (los dos valores públicos de Supabase), no hay que copiar nada. Si antes
+   habías creado uno a mano y `git pull` se queja de que «would be overwritten», bórralo y vuelve a hacer `pull`.
+   Nunca metas secretos en `.env` (contraseña de la base de datos, `service_role`): irían en `.env.local`, ignorado.
+6. Supabase desde Claude (solo para aplicar SQL o ver migraciones; la web no lo necesita): `.mcp.json` ya apunta al
+   proyecto `bdbdfjjblbpxsnweetcu`. Es lo único que no puede ir en git: cada ordenador inicia sesión una vez.
+   **(la dueña)** escribe `/mcp` en Claude Code, elige `supabase` y entra en el navegador con **la misma cuenta de
+   supabase.com que usa en el PC 1** (o con otra invitada en Supabase › *Organization* › *Members*). La app no tiene
+   usuario ni contraseña propios: no usa cuentas.
 7. Comprobar que todo va: `npm test` (todo en verde), `npm run build` (sin errores) y `npm run dev` con
    `.claude/launch.json` › `dev-sin-nube` (dice «Sin Supabase configurado»).
 8. Apunta en `ESTADO-COFRE.md` que el ordenador está listo, haz commit en una rama `cofre/preparacion` y su PR (sección 3).
@@ -134,7 +137,7 @@ Este ordenador **no tiene la memoria de Claude del PC 1**. Estas reglas la susti
 - PR: `git push -u origin cofre/<tarea>` y `gh pr create --base main` con un resumen (qué cambia, cómo se ha probado,
   SQL si lo hay). Fusionar con *merge commit* (`gh pr merge --merge`) **solo con el «sí» de la dueña**.
 - PR pequeños y frecuentes: una tarea (o una parte que funcione sola) por PR. Cuanto más tiempo vive una rama, más choca.
-- Nunca `push --force` a `main`, nunca subir `.env`, `fuentes/` ni copias de campañas.
+- Nunca `push --force` a `main`, nunca subir secretos (`.env.local`), `fuentes/` ni copias de campañas.
 
 ---
 
