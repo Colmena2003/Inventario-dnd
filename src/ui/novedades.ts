@@ -23,6 +23,35 @@ export const NOVEDADES: Novedad[] = [
     ],
   },
   {
+    id: '2026-11-30d',
+    titulo: 'El tablero, a pantalla completa',
+    cambios: [
+      { tipo: 'cambio', texto: 'El tablero virtual ocupa ahora toda la pantalla: el mapa es lo principal y lo demás va en sus bordes, sin ventanas. Ya no hay barra de arriba ni columna a la izquierda.' },
+      { tipo: 'nuevo', texto: 'En el borde izquierdo hay dos pestañas pequeñas: la de las tres rayas abre la navegación (Mapas, Recursos, Fichas, Bestiario y PNJ del Máster, Ir al cofre, deshacer, quién eres, la campaña, los ajustes y el diario) y la del lápiz, las herramientas del mapa y el registro. Empiezan cerradas.' },
+      { tipo: 'nuevo', texto: 'La iniciativa sale arriba, con los retratos en orden, solo mientras hay combate. Empieza por quien actúa y avanza con cada turno; los que ya actuaron pasan al final, tras la marca de la ronda siguiente. Sin combate desaparece del todo.' },
+      { tipo: 'cambio', texto: 'El grupo pasa a una columna a la izquierda, encima del mapa: retrato, nombre, vida, CA y los iconos de sus condiciones. Un clic en un personaje abre su ficha.' },
+      { tipo: 'cambio', texto: 'La barra de mano va incrustada en el borde de abajo y se pliega con su asa. Lleva tus espacios de conjuro con los mismos cuadrados azules de la pestaña de Conjuros y, a la derecha, «Pasar turno» y «Cofre», que siguen a mano aunque la pliegues.' },
+      { tipo: 'nuevo', texto: 'El engranaje de la esquina de arriba a la derecha del mapa tiene sus ajustes: la cuadrícula, la pantalla completa y, para el Máster, elegir el mapa.' },
+    ],
+  },
+  {
+    id: '2026-11-30c',
+    titulo: 'La Mesa en tableta y en el móvil',
+    cambios: [
+      { tipo: 'nuevo', texto: 'La Mesa se adapta a la tableta y al móvil: la letra y los botones salen a su tamaño, el grupo y el diario se abren por encima del mapa y abajo tienes tu ficha corta, con tu vida, tu CA, tu velocidad y lo que te queda en el turno. El inventario y las fichas siguen pensados para el ordenador.' },
+      { tipo: 'nuevo', texto: 'Cuando te toca en combate, tu barra lo dice («¡Te toca!») y tiene el botón «Terminar mi turno». El Máster pasa los turnos desde la iniciativa con «Anterior» y «Siguiente».' },
+    ],
+  },
+  {
+    id: '2026-11-30b',
+    titulo: 'La Mesa se prepara para el tablero',
+    cambios: [
+      { tipo: 'nuevo', texto: 'En la Mesa, el hueco del tablero queda en medio y alrededor salen paneles que se pliegan con un clic: la iniciativa arriba (con la ronda y a quién le toca), las herramientas a la izquierda, el grupo con su vida y su CA y el diario a la derecha, y abajo el sitio de tu barra de mano. Cada uno recuerda en tu navegador qué paneles tienes abiertos.' },
+      { tipo: 'nuevo', texto: 'La vida va en cintas de cuero: rojas, ocres cuando el personaje está ensangrentado y granates al final. De los enemigos solo ves si están heridos, no sus puntos de vida.' },
+      { tipo: 'cambio', texto: 'Las herramientas del mapa (medir, dibujar, señalar…) ya tienen su sitio, pero se activarán cuando llegue el tablero. El registro se abre también desde ahí.' },
+    ],
+  },
+  {
     id: '2026-11-30',
     titulo: 'Espacio de las criaturas grandes',
     cambios: [

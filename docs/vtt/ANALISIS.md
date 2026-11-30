@@ -639,6 +639,42 @@ salvaje (Guided Precision, las modificaciones del Reanimator, Circle Forms). Sin
 
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
+A5.8 hecho (2026-11-30): `diseno/Combate.dc.html`, hoja de diseño del combate con el formato de las demás: barra de
+mano a lo BG3 (A5.9, nueva, idea de la dueña), fichas sobre el mapa (aro de latón y color del jugador, turno,
+selección, objetivo, oculta, caída, grande, altura en pies, medallones de condición), cintas de cuero de PV (llena,
+ensangrentado, al límite, temporales en acero, 0 PV con tiradas de muerte, y lo que ve un jugador de un enemigo), barra
+de iniciativa, economía de acción, tarjetas del registro (ataque, área con salvaciones, reacción), las 18 condiciones,
+la vista de tableta con la barra en un cajón, y letra y color. Usa los iconos de la app (`src/assets`, `iconosJuego.ts`
+y los de conjuros propios). Se ve con `npm run dev` en `/diseno/Combate.dc.html`. Pendiente del visto bueno de la dueña.
+A5.1 hecho (2026-11-30): esqueleto de la Mesa. `ui/mesa/EsqueletoMesa.tsx` sustituye a `TableroBoceto`: el hueco del
+lienzo en medio y paneles plegables con el aspecto de `diseno/Combate.dc.html`: iniciativa arriba (`ordenVisible`, ronda,
+a quién le toca, retratos con aro de latón, orden en moneda y cinta de PV; de los enemigos, sin números y a cuartos),
+herramientas a la izquierda (seleccionar, medir, dibujar, señalar y niebla del Máster, desactivadas hasta B1; el
+registro sí abre), grupo (retrato, cinta de PV con temporales y CA) y diario (lo que cada uno puede ver) a la derecha, y
+abajo el sitio de la barra de mano (A5.9), que deja libre el botón de los dados. `domain/mesaPaneles.ts` (puro, con
+pruebas): qué hay, `leerPaneles` (lo guardado en `cofre:mesa-paneles`, campo a campo) y `margenesLienzo`. Solo la Mesa:
+el Cofre no cambia. Probado sin nube como Máster y como jugador, abierto y plegado. Falta: que el panel de iniciativa
+deje al Máster tirarla (el motor está; la pantalla, con B4).
+A5.3 hecho (2026-11-30): la Mesa en tableta y móvil. `ui/lienzo.ts`: modo compacto (`medirLienzo`, `esPantallaCompacta`,
+con pruebas): por debajo de 1280 px de ventana (1400 con pantalla táctil) y **solo en la Mesa**, el diseño pasa a ser de
+al menos 480 × 720 y el lienzo toma la forma de la pantalla, así que en una tableta de 1024 × 768 se ve a 1,07 en vez
+de a 0,53 (la letra, a su tamaño); el Cofre sigue en escritorio (`DECISIONES.md` §6). El lienzo lleva su `alto` y lo usan
+los dados 3D, los menús y las fichas emergentes. En compacto (`mesa.css`, `MEDIDAS_COMPACTO`): asas de 40 px y botones de
+44-48, el grupo y el diario se abren por encima del mapa, la columna de herramientas del Máster solo con iconos (la de un
+jugador, que solo tiene el tablero, se esconde) y la barra de mano es la ficha corta: retrato, PV, CA, velocidad y lo que
+le queda en el turno. Nuevo en los dos tamaños: «¡Te toca!» y «Terminar mi turno» para el jugador (`terminarTurno`) y
+«Anterior / Siguiente» para el Máster en la iniciativa (`pasarTurno`). Probado sin nube a 1024 × 768, 768 × 1024 y
+375 × 812, como jugador y como Máster, y en escritorio sigue igual. Falta: gestos táctiles (pinza y arrastre con un dedo)
+cuando haya lienzo (B1: hoy la Mesa no tiene arrastres); las pantallas del Máster (mapas, recursos, bestiario) no se han
+repasado en compacto; y medir PixiJS en una tableta de verdad (A.6).
+A.6 decidido (2026-11-30): `docs/vtt/DECISIONES-TABLERO.md`. Motor **PixiJS 8** (prueba en la rama `prueba/pixi-lienzo`,
+`/prueba-pixi.html`: 240 fps con 500 fichas y 185 con 1000 en un mapa de 8000×5000 en mosaicos de 2048 px, en una RTX
+2060; falta medirlo en una tableta de verdad); **confiar entre amigos** (sin servidor con autoridad); el servidor filtra
+**lo mínimo más la capa del Máster** (la niebla tapa en pantalla); cuadrícula cuadrada; mapas de **8000 px y 200 MB por
+campaña con bloqueo** (falta cambiar el aviso de A1.10 por el bloqueo); licencias en `DECISIONES.md` §7. Diagonales y
+plantillas de área pasan a ser **reglas de mesa**: el Máster las elige al crear la campaña, con preguntas visuales y
+ejemplos animados de cada opción, y las cambia en Ajustes (lista de candidatas en el documento). Va con B1, pero el paso
+del asistente se puede hacer antes.
 
 Ordenado por dependencia. Lo marcado ⛔ **bloquea** el tablero; lo marcado ★ se puede usar ya sin tablero y da valor
 a la mesa desde el primer día.
@@ -709,16 +745,20 @@ lo reutiliza el tablero.
 
 | # | Qué | Por qué / referente | Tamaño |
 |---|---|---|---|
-| A5.1 | **Esqueleto de «mesa»**: decidir ya la distribución con el tablero a pantalla completa y paneles plegables a los lados (registro/chat, fichas, combate, diario) y una barra de herramientas. Hoy cada herramienta es una pantalla. | [R20 barra derecha] [OBR] | M |
+| A5.1 | ✅ **Esqueleto de «mesa»**: decidir ya la distribución con el tablero a pantalla completa y paneles plegables a los lados (registro/chat, fichas, combate, diario) y una barra de herramientas. Hoy cada herramienta es una pantalla. | [R20 barra derecha] [OBR] | M |
 | A5.2 | **Peso de la web**: compendio fuera del paquete principal (servidor o IndexedDB con versión), conjuros y clases por apartados, objetivo < 500 kB al abrir. | [N20] se fue del 3D por esto. | M |
-| A5.3 | **Tableta como mínimo para jugadores**: ver la ficha, tirar, mover su ficha. Eventos táctiles (pinza para zoom, arrastre con un dedo). Revisar `DECISIONES.md` §6. | [N20 Android] [OBR] | L |
+| A5.3 | ✅ **Tableta como mínimo para jugadores**: ver la ficha, tirar, mover su ficha. Eventos táctiles (pinza para zoom, arrastre con un dedo). Revisar `DECISIONES.md` §6. | [N20 Android] [OBR] | L |
 | A5.4 | **Atajos de teclado** comunes y una ventana que los enseñe (sin pisar los ya usados: +/−, Mayús, Ctrl+clic). | [R20 Hotkeys] | S |
 | A5.5 | ✅ **Deshacer/rehacer** de las acciones propias (base para el tablero). | [OBR `history`] | M |
 | A5.6 | ✅ **Pruebas con dos clientes** en local sin nube (memoria «pruebas sin nube»): un E2E que abra DM y jugador y compruebe sincronía, permisos y que lo secreto no llega. | Auditoría | M |
 | A5.7 | **Ajustes de automatización por campaña**: para cada automatismo, «automático / pedir confirmación / apagado». | [BG3] [FVTT midi-qol] | S |
-| A5.8 | Lenguaje visual del combate dentro de la estética: marcos de ficha de latón, barras de PV como cintas de cuero, iconos de condición ya hechos, números en Alegreya. Hacer la hoja de diseño (`diseno/`) antes de programar. | Memoria «estética de fantasía» | M |
+| A5.8 | ✅ Lenguaje visual del combate dentro de la estética: marcos de ficha de latón, barras de PV como cintas de cuero, iconos de condición ya hechos, números en Alegreya. Hacer la hoja de diseño (`diseno/`) antes de programar. | Memoria «estética de fantasía» | M |
+| A5.9 | **Barra de mano** abajo de la Mesa, con la distribución de la de Baldur's Gate 3 (retrato y PV, armas, rejilla de acciones y conjuros, recursos, pestañas, fin de turno) y nuestros iconos (conjuros propios, siluetas del cofre, condiciones, iconos de acción). Cada casilla sale de la ficha. Idea de la dueña (2026-11-30); diseño en `diseno/Combate.dc.html` §0. | [BG3] | M |
 
 ### A.6 Decisiones a tomar antes de programar el tablero
+
+✅ **Decididas el 2026-11-30**: lo elegido y por qué, en `docs/vtt/DECISIONES-TABLERO.md`. Abajo, las preguntas tal como
+se plantearon.
 
 1. **Motor del lienzo.** Recomendación: **PixiJS** (WebGL, miles de sprites, filtros para luz y niebla). Konva es
    más sencillo pero se queda corto con iluminación. No usar three.js para el tablero: es para los dados.

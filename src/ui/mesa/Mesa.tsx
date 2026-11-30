@@ -1,7 +1,8 @@
 // La Mesa: la otra web de la app (web.ts), aparte del cofre. Aquí se juega sobre el tablero virtual y el DM tiene sus
 // herramientas en la columna de la izquierda: mapas, recursos, fichas de los personajes, el bestiario del Máster y
 // los PNJ.
-// El tablero todavía es un boceto (TableroBoceto): el hueco y la lista de lo que llevará, para rellenarlo después.
+// El tablero (EsqueletoMesa, A5.1) ocupa toda la pantalla, sin barra de arriba ni columna: la navegación va en una
+// pestaña retráctil. Las demás herramientas del Máster conservan la barra y la columna de siempre.
 // Las pantallas de las herramientas son las de siempre (Recursos, Estadisticas, Bestiario): miden lo mismo que en el
 // cofre (empiezan a 124 px del borde, tras la columna de 104), así que caben tal cual junto a la columna de la Mesa.
 
@@ -20,6 +21,7 @@ import { Icono } from '../piezas';
 import { Recursos } from '../Recursos';
 import { Reloj } from '../Reloj';
 import { BotonesDeshacer } from '../Deshacer';
+import { EsqueletoMesa } from './EsqueletoMesa';
 
 export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'pnj';
 
@@ -33,7 +35,7 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
   { id: 'pnj', label: 'PNJ', titulo: 'Personajes no jugadores', d: UI.persona, soloDm: true, herramienta: 'pnj' },
 ];
 
-export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onParty: () => void; onQuien: () => void }) {
+export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void }) {
   const { estado, rol } = useCofre();
   const sel = herramientasDe(estado);
   const esDm = rol?.tipo === 'dm';
@@ -42,6 +44,46 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
   const visibles = HERRAMIENTAS_MESA.filter((h) => (!h.soloDm || esDm) && (!h.herramienta || sel[h.herramienta]));
   const actual = visibles.find((h) => h.id === herr) ?? visibles[0];
   const elegir = (h: HerramientaMesa) => { setHerr(h); setBusqueda(''); };
+
+  // En el tablero no hay barra de arriba ni columna: el mapa ocupa la pantalla y todo eso va en la pestaña retráctil
+  // de navegación (EsqueletoMesa). Las demás herramientas del Máster son pantallas de gestión y siguen con su marco.
+  if (actual.id === 'tablero') {
+    const navegacion = (
+      <>
+        <div className="mesa-nav-cab">
+          <b>Mesa de juego</b>
+          <span title={estado.party.nombre}>{estado.party.nombre}</span>
+          <Reloj />
+        </div>
+        <nav className="mesa-nav-herr" aria-label="Herramientas de la mesa">
+          {visibles.map((h, i) => (
+            <span key={h.id} className="mesa-nav-hueco">
+              {h.soloDm && !visibles[i - 1]?.soloDm && <span className="mesa-eyebrow">Máster</span>}
+              <button type="button" className="mesa-nav-btn" aria-current={h.id === actual.id ? 'page' : undefined} title={h.titulo} onClick={() => elegir(h.id)}>
+                <Icono d={h.d} size={20} /><span>{h.label}</span>
+              </button>
+            </span>
+          ))}
+        </nav>
+        <div className="mesa-nav-partida">
+          <button type="button" className="mesa-al-cofre" onClick={onCofre} title="Volver al inventario, las fichas y el compendio">
+            <Icono d={JUEGO.cofre} size={18} />Ir al cofre
+          </button>
+          <div className="mesa-nav-fila">
+            <BotonesDeshacer />
+            <BotonConfiguracion />
+          </div>
+          <div className="mesa-nav-fila">
+            <ChipIdentidad onCambiar={onQuien} />
+            <BotonSync onParty={onParty} />
+          </div>
+        </div>
+      </>
+    );
+    const conMapas = visibles.some((h) => h.id === 'mapas');
+    return <EsqueletoMesa esDm={esDm} navegacion={navegacion} onCofre={onCofre} onVerFicha={onVerFicha} onMapas={conMapas ? () => elegir('mapas') : undefined} />;
+  }
+
   return (
     <>
       <header className="topbar mesa-top">
@@ -68,7 +110,7 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
           <BotonesDeshacer />
           <ChipIdentidad onCambiar={onQuien} />
           <BotonSync onParty={onParty} />
-          {actual.id !== 'tablero' && actual.id !== 'fichas' && (
+          {actual.id !== 'fichas' && (
             <label className="buscar">
               <span className="sr-only">Buscar</span>
               <Icono d={UI.lupa} />
@@ -79,7 +121,8 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
         </div>
       </header>
 
-      <nav className="mesa-herr" aria-label="Herramientas de la mesa">
+      {/* Con una sola herramienta (un jugador: el tablero), en tableta la columna sobra y se esconde (mesa.css) */}
+      <nav className={`mesa-herr ${visibles.length <= 1 ? 'solo-uno' : ''}`} aria-label="Herramientas de la mesa">
         {visibles.map((h, i) => (
           <span key={h.id} className="mesa-herr-hueco">
             {/* Lo del Máster va aparte del tablero, con su título */}
@@ -92,38 +135,11 @@ export function Mesa({ onCofre, onParty, onQuien }: { onCofre: () => void; onPar
         ))}
       </nav>
 
-      {actual.id === 'tablero' ? <TableroBoceto esDm={esDm} />
-        : actual.id === 'mapas' ? <Recursos key="mapas" busqueda={busqueda} tipoInicial="mapa" />
+      {actual.id === 'mapas' ? <Recursos key="mapas" busqueda={busqueda} tipoInicial="mapa" />
         : actual.id === 'recursos' ? <Recursos key="recursos" busqueda={busqueda} />
         : actual.id === 'fichas' ? <Estadisticas />
         : actual.id === 'pnj' ? <Pnj busqueda={busqueda} />
         : <Bestiario busqueda={busqueda} libro="dm" />}
     </>
-  );
-}
-
-/** Lo que llevará el tablero cuando se construya. */
-const PLAN_TABLERO = [
-  'El mapa de fondo, elegido de «Mapas», con su cuadrícula en pies',
-  'Fichas de personajes y criaturas que se mueven casilla a casilla',
-  'Niebla de guerra: cada uno ve lo que ve su personaje',
-  'Iniciativa y turnos sobre el propio tablero',
-  'Medir distancias y plantillas de área de los conjuros',
-];
-
-/** Boceto del tablero: el hueco con su cuadrícula y lo que falta, para rellenarlo después. */
-function TableroBoceto({ esDm }: { esDm: boolean }) {
-  return (
-    <section className="mesa-tablero" aria-label="Tablero virtual" data-boceto="true">
-      <div className="mesa-tablero-aviso panel">
-        <span className="mesa-eyebrow">En construcción</span>
-        <h2>Tablero virtual</h2>
-        <p>Aquí irá la mesa de juego. Por ahora es el hueco reservado; esto es lo que llevará:</p>
-        <ul>{PLAN_TABLERO.map((t) => <li key={t}>{t}</li>)}</ul>
-        <p className="mesa-pista">
-          {esDm ? 'Tus herramientas de Máster ya están a la izquierda: mapas, recursos, fichas y el bestiario.' : 'Cuando el DM monte el tablero, la partida se verá aquí.'}
-        </p>
-      </div>
-    </section>
   );
 }
