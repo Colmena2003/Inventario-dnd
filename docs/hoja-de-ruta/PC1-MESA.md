@@ -13,8 +13,8 @@
 
 ## 0. Dónde estamos (2026-11-30)
 
-- **Listado A** de `docs/vtt/ANALISIS.md`: hecho o descartado. 985 pruebas en verde, build limpio, paquete principal de
-  700 kB. Lo que dejó pendiente para el tablero está marcado «falta: tablero» en el párrafo Estado.
+- **Listado A** de `docs/vtt/ANALISIS.md`: hecho o descartado. 988 pruebas en verde, build limpio, paquete principal de
+  709 kB. Lo que dejó pendiente para el tablero está marcado «falta: tablero» en el párrafo Estado.
 - **A.6 decidido** (`docs/vtt/DECISIONES-TABLERO.md`): PixiJS 8 (prueba en la rama `prueba/pixi-lienzo`), confiar
   entre amigos, el servidor filtra lo mínimo más la capa del Máster, cuadrícula cuadrada, mapas de 8000 px y 200 MB por
   campaña con bloqueo; diagonales y plantillas de área son **reglas de mesa** que elige el Máster.

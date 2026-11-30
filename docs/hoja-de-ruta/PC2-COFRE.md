@@ -40,7 +40,8 @@ Hazlo en orden. Lo que dice **(la dueña)** lo hace la persona, no Claude.
    git -C fuentes/5etools checkout 87471edde497ae786404282fdeabcea168752670
    ```
    Comprobación: `npx tsx scripts/auditoria.ts` tiene que dar los mismos números que `docs/creador/PENDIENTE-AUTOMATIZAR.md`
-   (299 huecos, 47 de combate). Si salen otros, la versión de 5etools no es la buena: no sigas.
+   (el 2026-11-30: 276 huecos, 24 de combate) y `npm test` pasar el trinquete. Si no cuadran, la versión de 5etools no
+   es la buena: no sigas.
    **No actualices 5etools** (`pull`) sin hablarlo: cambiaría el compendio de los dos ordenadores.
 5. `.env`: copia `.env.example` a `.env` y pon los dos valores públicos de Supabase (*Project Settings › API*; son los
    mismos que en el PC 1). Nunca la contraseña de la base de datos.
@@ -162,9 +163,10 @@ permiso, la rama o el PR) y **espera a que diga «sigue»**.
 
 ### Lo que ya está hecho (no lo repitas)
 El prompt anterior de «reglas y dominio» está **terminado**: A2.10 bis (espacio propio de las criaturas), A2.12 (de 222
-huecos de combate a 47), A5.7 (interruptores de los automatismos) y A5.2 hasta donde la dueña decidió (700 kB; cargar
-el motor de reglas por partes quedó aplazado). Todo el Listado A está hecho o descartado; los detalles, en el párrafo
-Estado de `docs/vtt/ANALISIS.md` §3. Lo que sigue es nuevo.
+huecos de combate a 24, con las 23 opciones «al usar» de la rama `funcion/a-huecos-combate-3`), A5.7 (interruptores de
+los automatismos) y A5.2 hasta donde la dueña decidió (709 kB; cargar el motor de reglas por partes quedó aplazado).
+Todo el Listado A está hecho o descartado; los detalles, en el párrafo Estado de `docs/vtt/ANALISIS.md` §3 (lo último,
+al final del párrafo). Lo que sigue es nuevo.
 
 ### C-1. Poner el servidor al día y pasar las campañas a tablas (A1.5 fase 3) 🔒
 **Va primero porque el tablero del PC 1 lo necesita**: mientras una campaña está en una sola fila, el servidor no puede
@@ -185,17 +187,21 @@ Rama de otra persona (rauul-07, 18-nov, sin fusionar): compara el bono de ataque
 panel de estadísticas (`ataques.ts`, `Estadisticas.tsx`). Mira si sigue valiendo sobre el `main` de hoy; si sí, tráela
 en una rama `cofre/comparativa-ataques` con pruebas y su novedad; si no, explica por qué y pregunta antes de borrarla.
 
-### C-3. Los 47 huecos de combate que quedan (skill `automatizar-reglas`)
-Rama `cofre/huecos-combate-3`, un commit por categoría, en las dos ediciones, con la auditoría y el trinquete bajando.
+### C-3. Los 24 huecos de combate que quedan (skill `automatizar-reglas`)
+Rama `cofre/huecos-combate-4`, un commit por categoría, en las dos ediciones, con la auditoría y el trinquete bajando.
+Las opciones que se eligen cada vez que se usan **ya están** (`domain/opcionesUso.ts`, 23 rasgos): si queda alguna de
+ese tipo, se añade a `REGLAS_USO`, no se hace otro sistema.
 1. **Maestría con armas de 2024** como sistema: las 8 propiedades (Cleave, Graze, Nick, Push, Sap, Slow, Topple, Vex),
    cuántas maestrías elige cada una de las 5 clases y en qué niveles (menú visual al crear y al subir de nivel), y su
    efecto en la tarjeta de ataque del registro (Graze con su daño al fallar, Topple con su salvación, Vex con su
    ventaja…). Lo que dependa de la posición (Push, Cleave) se ofrece en la tarjeta y se apunta «falta: tablero».
-2. **Opciones que se eligen cada vez que se usan** (unos 35: Rage of the Wilds, Open Hand Technique, Cunning Strike…):
-   un menú al usarlas en la tarjeta del rasgo, no solo el texto.
-3. Strike of the Giants (su golpe), Transmuter's Stone y las 4 mecánicas que dependen del compañero o de la forma
-   salvaje (Guided Precision, Reanimator, Circle Forms): automatiza lo que se pueda y lo demás, a mano en la tarjeta,
-   diciéndolo.
+2. **Elecciones de armas o herramientas que la app no sigue** (Path of the Kensei, Training in War and Song, Tools of
+   the Trade, Reanimator's Skill Set): que la ficha las guarde y las use. Va de la mano con los idiomas y herramientas
+   de C-6: si conviene, haz primero el modelo de la ficha de C-6.
+3. La extensión de la Furia de 2024, Strike of the Giants (su golpe), Transmuter's Stone, los rasgos cuyo «elegir» no
+   es un menú (Know Your Enemy, Spell Breaker, Arcane Abjuration, Wild Surge, Spell Bombardment, Guardian Coil,
+   Splintered Summons, Gravity Well) y las 4 mecánicas de compañero o forma salvaje: automatiza lo que se pueda y lo
+   demás, a mano en la tarjeta, diciéndolo.
 4. Al acabar: cuántos quedan y por qué, en `ESTADO-COFRE.md` y en `PENDIENTE-AUTOMATIZAR.md`.
 
 ### C-4. Restos de la auditoría (`docs/auditoria/INFORME.md`)
@@ -211,7 +217,7 @@ que sabe el Máster (en la Mesa) y lo que sabe la party (en el cofre), con el M�
 criatura (actor común) para que el tablero lo pueda poner en el mapa. Rama `cofre/pnj-registro`. Antes de programar,
 enséñale a la dueña cómo se verá.
 
-### C-6. Huecos que no son de combate (252)
+### C-6. Huecos que no son de combate (252 el 2026-11-30)
 Rama por categoría (`cofre/huecos-<categoria>`), skill `automatizar-reglas`. Primero lo que la ficha aún no modela:
 **idiomas y herramientas elegibles** (la ficha necesita guardarlos), **tamaño a elegir**, y después el resto de
 `PENDIENTE-AUTOMATIZAR.md` por número de casos.
@@ -230,7 +236,7 @@ consulta: no la cambies). Recetas con ingredientes, prueba de herramientas, tiem
 DMG 2024), skill `automatizar-reglas`. Puede usar PNJ artesanos (C-5). Rama `cofre/crafteo`.
 
 ### C-9. (Solo si la dueña lo pide) El paquete principal por debajo de 500 kB
-Hoy 700 kB (235 comprimido). Lo que queda es el motor de reglas (`acciones.ts` y lo que arrastra). Cambia importaciones
+Hoy 709 kB. Lo que queda es el motor de reglas (`acciones.ts` y lo que arrastra). Cambia importaciones
 en muchos archivos, también del PC 1: **antes de empezar, pregunta si el PC 1 tiene PR abiertos** y hazlo cuando no.
 
 ---
