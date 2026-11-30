@@ -234,7 +234,7 @@ export default function App() {
             {enMesa ? (
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
               <>
-                <Mesa onCofre={() => irAWeb('cofre')} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
+                <Mesa onCofre={() => irAWeb('cofre')} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={(id) => { verPersonaje(id); irAWeb('cofre'); }} />
                 {flotante()}
               </>
             </Suspense>

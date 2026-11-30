@@ -8,6 +8,18 @@ export type Novedad = { id: string; titulo: string; cambios: { tipo: TipoCambio;
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-11-30d',
+    titulo: 'El tablero, a pantalla completa',
+    cambios: [
+      { tipo: 'cambio', texto: 'El tablero virtual ocupa ahora toda la pantalla: el mapa es lo principal y lo demás va en sus bordes, sin ventanas. Ya no hay barra de arriba ni columna a la izquierda.' },
+      { tipo: 'nuevo', texto: 'En el borde izquierdo hay dos pestañas pequeñas: la de las tres rayas abre la navegación (Mapas, Recursos, Fichas, Bestiario y PNJ del Máster, Ir al cofre, deshacer, quién eres, la campaña, los ajustes y el diario) y la del lápiz, las herramientas del mapa y el registro. Empiezan cerradas.' },
+      { tipo: 'nuevo', texto: 'La iniciativa sale arriba, con los retratos en orden, solo mientras hay combate. Empieza por quien actúa y avanza con cada turno; los que ya actuaron pasan al final, tras la marca de la ronda siguiente. Sin combate desaparece del todo.' },
+      { tipo: 'cambio', texto: 'El grupo pasa a una columna a la izquierda, encima del mapa: retrato, nombre, vida, CA y los iconos de sus condiciones. Un clic en un personaje abre su ficha.' },
+      { tipo: 'cambio', texto: 'La barra de mano va incrustada en el borde de abajo y se pliega con su asa. Lleva tus espacios de conjuro con los mismos cuadrados azules de la pestaña de Conjuros y, a la derecha, «Pasar turno» y «Cofre», que siguen a mano aunque la pliegues.' },
+      { tipo: 'nuevo', texto: 'El engranaje de la esquina de arriba a la derecha del mapa tiene sus ajustes: la cuadrícula, la pantalla completa y, para el Máster, elegir el mapa.' },
+    ],
+  },
+  {
     id: '2026-11-30c',
     titulo: 'La Mesa en tableta y en el móvil',
     cambios: [
