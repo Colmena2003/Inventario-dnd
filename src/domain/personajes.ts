@@ -39,7 +39,7 @@ function limpiar(p: Personaje): Personaje {
   };
   // Los rasgos van con las habilidades (versión 7)
   delete r.rasgos;
-  if (r.competencias && !r.competencias.salvaciones?.length && !r.competencias.habilidades?.length && !r.competencias.pericia?.length) delete r.competencias;
+  if (r.competencias && (['salvaciones', 'habilidades', 'pericia', 'armas', 'armaduras', 'herramientas'] as const).every((k) => !r.competencias?.[k]?.length)) delete r.competencias;
   return r;
 }
 

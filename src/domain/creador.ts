@@ -15,6 +15,7 @@ import { faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOto
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
 import { ajustarUsosPorNivel } from './rasgosAuto';
+import { leerCompetencias } from './competenciasEquipo';
 import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
 import { tashaAplica, type BonosTasha } from './tasha';
 import { modificador, moverObjeto, RANURAS } from './reglas';
@@ -551,6 +552,9 @@ export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: (
   const inicial = resolverEquipo(cat, b.claseId, b.trasfondoId, b.inicial);
   const sobrante = saldoEnPc(inicial.oroPc, b.po, gastoEnPc(cat, b.equipo));
   let p: Personaje = conClase(base(e, b, cat, el, ids, true), clase, decisionesDe(b, 1).habilidades);
+  // [5e] Las herramientas fijas del trasfondo (las de elegir, con C-6): la ficha no guarda el trasfondo del compendio
+  const herrTrasfondo = (el.trasfondo?.herramientas ?? []).flatMap((x) => leerCompetencias(x).herramientas);
+  if (herrTrasfondo.length) p = { ...p, competencias: { ...p.competencias, herramientas: herrTrasfondo } };
   p = { ...p, monedas: monedasDe(sobrante), ...(inicial.textos.length ? { descripcion: [p.descripcion, `Equipo personal: ${inicial.textos.join(', ')}.`].filter(Boolean).join('\n\n') } : {}) };
   for (let n = 1; n <= b.nivel; n++) p = aplicarNivel(p, cat, clase, n, decisionesDe(b, n), ids, nivelMaxConjuro(clase, b.nivel));
   // Cada clase adicional entra con sus competencias reducidas y avanza con su propio nivel

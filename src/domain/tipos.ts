@@ -472,7 +472,11 @@ export interface Personaje {
   /** Cómo son sus dados en las tiradas; si falta, salen de su color (dados.ts). */
   dados?: EstiloDados;
   // Datos de la ficha que las reglas necesitan; si faltan, se deducen de la clase y la raza (hoja.ts)
-  competencias?: { salvaciones?: Caracteristica[]; habilidades?: Habilidad[]; pericia?: Habilidad[] };
+  competencias?: {
+    salvaciones?: Caracteristica[]; habilidades?: Habilidad[]; pericia?: Habilidad[];
+    /** Competencias con armas, armaduras y herramientas añadidas a mano o elegidas; el resto sale de sus rasgos (competenciasEquipo.ts). */
+    armas?: string[]; armaduras?: ('ligera' | 'media' | 'pesada' | 'escudos')[]; herramientas?: string[];
+  };
   /** Velocidad a pie en pies. */
   velocidad?: number;
   tamano?: Tamano;
