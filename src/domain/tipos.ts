@@ -68,6 +68,8 @@ export interface Party {
     herramientas?: Partial<Record<IdHerramienta, boolean>>;
     /** Automatismos que no son automáticos (automatismos.ts): apagados (false) o que piden confirmación. */
     automatismos?: Partial<Record<import('./automatismos').IdAutomatismo, boolean | 'confirmar'>>;
+    /** Reglas de mesa del tablero que dependen del gusto del Máster (reglasMesa.ts); lo que falta, por defecto. */
+    mesa?: import('./reglasMesa').ReglasMesa;
   };
 }
 

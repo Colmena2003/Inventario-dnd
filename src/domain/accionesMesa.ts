@@ -13,6 +13,7 @@ import { ErrorAccion } from './acciones';
 import {
   conCambios, escena, escenasDe, limpiarMesa, motivoCuadricula, motivoNombreEscena, nombreCopia, type CambiosEscena, type Escena, type MesaEscenas,
 } from './escenas';
+import { motivoReglasMesa, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
 import type { Estado } from './tipos';
@@ -30,7 +31,9 @@ export type CuerpoAccionMesa =
    * Lleva al grupo a una escena (sin `personajes`: a todos, y nadie se queda en otra) o solo a esos personajes. Con
    * `escenaId` null y personajes, los devuelve a la escena del grupo. Una escena preparada pasa a estar a la vista.
    */
-  | { tipo: 'activar-escena'; escenaId: string | null; personajes?: string[] };
+  | { tipo: 'activar-escena'; escenaId: string | null; personajes?: string[] }
+  // ── Reglas de mesa (reglasMesa.ts, M-1f): las que se pasen; las demás se quedan como estaban ──
+  | { tipo: 'reglas-mesa'; reglas: ReglasMesa };
 
 export type TipoAccionMesa = CuerpoAccionMesa['tipo'];
 
@@ -48,6 +51,7 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'borrar-escena': 'Solo el Máster prepara las escenas',
   'ordenar-escenas': 'Solo el Máster prepara las escenas',
   'activar-escena': 'Solo el Máster lleva al grupo a otra escena',
+  'reglas-mesa': 'Solo el Máster elige las reglas de la mesa',
 };
 
 export function esAccionMesa<A extends { tipo: string }>(a: A): a is Extract<A, CuerpoAccionMesa> {
@@ -148,6 +152,12 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         else jugadores[pj] = destino.id;
       }
       return conMesa(conVista, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) });
+    }
+    case 'reglas-mesa': {
+      const m = motivoReglasMesa(a.reglas);
+      if (m) throw new ErrorAccion(m);
+      const reglas = e.party.reglas ?? {};
+      return { ...e, party: { ...e.party, reglas: { ...reglas, mesa: { ...(reglas.mesa ?? {}), ...a.reglas } } } };
     }
   }
 }
