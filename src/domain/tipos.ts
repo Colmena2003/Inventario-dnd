@@ -332,6 +332,8 @@ export interface DisparadorRasgo {
     tiposDano?: string[];
     /** Solo si cura a alguien que no es quien lo lanza (Sanador bendito). */
     otroObjetivo?: boolean;
+    /** Solo con los objetivos que están a 0 PV (Círculo de mortalidad): a los demás, la curación normal. */
+    objetivoA0?: boolean;
   };
   /** `sumar`: a la primera tirada que encaje. `maximizar`: sus dados dan el máximo. `curar-lanzador`: cura a quien lo lanza. */
   efecto: 'sumar' | 'maximizar' | 'curar-lanzador';

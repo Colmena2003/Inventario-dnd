@@ -325,6 +325,8 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   const conAtaque = tiradas.some((t) => t.tipo === 'ataque');
   const salv = h.salvacion;
   let cura = 0;
+  // Círculo de mortalidad: lo que curarían los dados con su máximo, para quien esté a 0 PV
+  let curaMaxima = 0;
   const pendientes: string[] = c.pendiente ? [c.pendiente] : [];
   for (const t of tiradas) {
     if (t.tipo === 'ataque' || t.tipo === 'dano') continue;
@@ -335,7 +337,10 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     const tirada = crearTirada({ ...quien, ...prep }, maximo ? (caras: number) => caras : generar);
     plan.dados.push(tirada);
     tiradasTarjeta.push({ tipo: t.tipo, ...(t.etiqueta ? { etiqueta: t.etiqueta } : {}), tirada });
-    if (t.tipo === 'curacion') cura += total(tirada);
+    if (t.tipo === 'curacion') {
+      cura += total(tirada);
+      curaMaxima += maximo || !curaPasiva?.maximizarCaidos ? total(tirada) : total(crearTirada({ ...quien, ...prep }, (caras: number) => caras));
+    }
   }
 
   // El daño que tira la tarjeta (no el del ataque, que va en su mensaje): el de la salvación o el que siempre acierta
@@ -348,9 +353,10 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   }
 
   // Curación: dados y curación fija, a cada objetivo
-  if (c.curaFija) cura += conEscala(c.curaFija.base, c.curaFija.escala, nivel, c.nivel);
+  if (c.curaFija) { const fija = conEscala(c.curaFija.base, c.curaFija.escala, nivel, c.nivel); cura += fija; curaMaxima += fija; }
   if (cura > 0 && curaPasiva) {
     cura += curaPasiva.suma;
+    curaMaxima += curaPasiva.suma;
     pasivas.push(...curaPasiva.notas.filter((x) => !x.includes('recuperas')));
   }
   if (cura > 0 && !fueraDeParty) {
@@ -358,9 +364,10 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       const q = dePj(id);
       if (c.curaFija?.soloCaidos && q.pvActual > 0) { anotarCambio(id, 'Sigue en pie: no le hace efecto'); continue; }
       if (!c.curaFija?.soloCaidos && estaMuerto(q)) { anotarCambio(id, 'Ha muerto: una curación normal no le hace efecto'); continue; }
-      plan.curas.push({ personajeId: id, n: cura, ...(c.curaFija?.soloCaidos ? { soloCaidos: true } : {}) });
+      const n = curaPasiva?.maximizarCaidos && q.pvActual <= 0 ? curaMaxima : cura;
+      plan.curas.push({ personajeId: id, n, ...(c.curaFija?.soloCaidos ? { soloCaidos: true } : {}) });
       const max = hoja(e, q).pvMax.total;
-      anotarCambio(id, `PV ${q.pvActual} → ${Math.max(q.pvActual, Math.min(max, q.pvActual + cura))}`);
+      anotarCambio(id, `PV ${q.pvActual} → ${Math.max(q.pvActual, Math.min(max, q.pvActual + n))}`);
     }
     // Sanador bendito: quien lo lanza también se cura si ha curado a otro
     const propia = curaPasiva?.curaLanzador ?? 0;

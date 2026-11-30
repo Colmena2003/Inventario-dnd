@@ -4,7 +4,7 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (55)
+## Primero: lo que afecta al combate (53)
 
 ### Rasgos de clase o subclase que piden elegir sin menú (47)
 
@@ -61,13 +61,11 @@
 - [ ] **Planar Wanderer (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Strike of the Giants (dote)** [2014] — La app no aplica nada de esto
 
-### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (6)
+### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (4)
 
 - [ ] **Once per turn, whenever you cast a spell from your Cartographer Spells list or hit a creature affected by your Faerie Fire with an attack roll, you can add your Intelligence modifier to one damage roll of the spell or attack. In addition, taking damage can't cause you to lose Concentration o** (1): Guided Precision 5 (subclase:artificer-cartographer-2024-efa)
 - [ ] **Once per turn, when you cast an Artificer spell from the Evocation or Necromancy school and deal damage while your companion is within N feet of you, you can add your Intelligence modifier to one damage roll of that spell. Ferocity. The damage die of the companion's Dreadful Swipe increases to NdN** (1): Strange Modifications 5 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
-- [ ] **Additionally, when you would normally roll one or more dice to restore Hit Points to a creature at N Hit Points with a spell or Channel Divinity, don't roll those dice for the healing; instead, use the highest number possible for each die. For example, instead of restoring NdN Hit Points to a creature at N Hit Points with a spell, you resto** (1): Circle of Mortality 3 (subclase:cleric-grave-2024-rhw)
-- [ ] **When you would normally roll one or more dice to restore hit points with a spell to a creature at N hit points, you instead use the highest number possible for each die. In addition, you learn the spare the dying cantrip, which doesn't count against the number of cleric c** (1): Circle of Mortality 1 (subclase:cleric-grave-xge)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
 ## Después: lo demás (252)

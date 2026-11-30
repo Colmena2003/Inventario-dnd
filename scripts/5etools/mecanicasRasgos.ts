@@ -15,6 +15,8 @@ const DISCIPULO_VIDA: DisparadorRasgo = { tipo: 'disparador', evento: 'curacion-
 const SANADOR_BENDITO: DisparadorRasgo = { tipo: 'disparador', evento: 'curacion-conjuro', si: { nivelMin: 1, otroObjetivo: true }, efecto: 'curar-lanzador', cantidad: { fijo: 2, porNivelEspacio: 1 } };
 /** Curación suprema: los dados de curación de un conjuro dan su máximo. */
 const CURACION_SUPREMA: DisparadorRasgo = { tipo: 'disparador', evento: 'curacion-conjuro', efecto: 'maximizar' };
+/** Círculo de mortalidad (dominio de la tumba, 2014 y 2024): a quien está a 0 PV, los dados de curación dan su máximo. */
+const CIRCULO_MORTALIDAD: DisparadorRasgo = { tipo: 'disparador', evento: 'curacion-conjuro', si: { objetivoA0: true }, efecto: 'maximizar' };
 /** Lanzamiento potente: SAB al daño de los trucos de clérigo. */
 const LANZAMIENTO_POTENTE: DisparadorRasgo = { tipo: 'disparador', evento: 'dano-conjuro', si: { soloTrucos: true }, efecto: 'sumar', cantidad: { mod: 'sab' } };
 /** Evocación potenciada: INT a una tirada de daño de un conjuro de evocación. */
@@ -51,6 +53,8 @@ export const MECANICAS_RASGOS: Record<string, MecanicaRasgo[]> = {
   'subclase:cleric-life|Disciple of Life': [DISCIPULO_VIDA],
   'subclase:cleric-life|Blessed Healer': [SANADOR_BENDITO],
   'subclase:cleric-life|Supreme Healing': [CURACION_SUPREMA],
+  'subclase:cleric-grave-xge|Circle of Mortality': [CIRCULO_MORTALIDAD],
+  'subclase:cleric-grave-2024-rhw|Circle of Mortality': [CIRCULO_MORTALIDAD],
   'subclase:cleric-life-2024|Disciple of Life': [DISCIPULO_VIDA],
   'subclase:cleric-life-2024|Blessed Healer': [SANADOR_BENDITO],
   'subclase:cleric-life-2024|Supreme Healing': [CURACION_SUPREMA],
