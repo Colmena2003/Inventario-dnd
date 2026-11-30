@@ -660,6 +660,20 @@ eligen **opción cada vez que se usan** (Rage of the Wilds, Open Hand Technique,
 tarjeta), Strike of the Giants (su golpe, sin menú) y 4 mecánicas de subclase que dependen del compañero o de la forma
 salvaje (Guided Precision, las modificaciones del Reanimator, Circle Forms). Sin SQL nuevo.
 
+A2.12, opciones al usar (rama `funcion/a-huecos-combate-3`): `domain/opcionesUso.ts` (`REGLAS_USO`, `reglaUsoDe` por el
+`compendioId` del rasgo, `conOpcion`) con 23 rasgos de las dos ediciones en los que se elige algo cada vez (Golpe
+astuto y Golpes taimados, Golpe brutal, Furia salvaje, mano abierta 2014 y 2024, floreos, cañón sobrenatural, descarga
+arcana, enjambre, fases lunares, munición mágica, Rallying Surge, Stalker's Flurry, Combat Inspiration, Bolstering
+Magic, Infectious Fury y los tipos de daño de Elemental Cleaver, Breath of the Dragon, Elemental Burst, Elemental Rebuke
+y Heart of the Storm). En la tarjeta del rasgo, «Al usarlo, elige» (`OpcionesAlUsar` en RasgoPiezas.tsx) manda al
+registro la opción con su texto y sus dados. Sin acción ni SQL nuevos (usa el envío de siempre). La auditoría los
+reconoce. Huecos 299 → 276; de combate 47 → 24. Quedan 24 de combate: la maestría con armas de 2024 (5 clases, sistema
+nuevo), elecciones de armas o herramientas que la app no sigue (Path of the Kensei, Training in War and Song, Tools of
+the Trade, Reanimator's Skill Set), Transmuter's Stone (va a quien lleve la piedra), Strike of the Giants, la extensión
+de la Furia de 2024 y rasgos cuyo «elegir» no es un menú (Know Your Enemy, Spell Breaker, Arcane Abjuration, Wild Surge,
+Spell Bombardment, Guardian Coil, Splintered Summons, Gravity Well), y 4 mecánicas de compañero o forma salvaje.
+El paquete principal sube 9 kB (709 kB) por los textos de las opciones.
+
 **Bloque 4 (A4.1 notas y enlaces, A4.4 semana/lunas/recordatorios, A4.5 montones de botín) quitado de la lista por la
 dueña el 2026-11-29**: no se hace. Lo ya hecho de A4 (diario, recursos, tablas, calendario, copias) sigue igual.
 A5.8 hecho (2026-11-30): `diseno/Combate.dc.html`, hoja de diseño del combate con el formato de las demás: barra de
