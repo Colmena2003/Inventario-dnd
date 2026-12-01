@@ -90,6 +90,13 @@ sin SQL). Cosas que la dueña encontró después:
     la vida y la CA no. «Volver a su tamaño» y «Quitar el giro» quedan en el clic derecho. Sin SQL.
 20. **La barrita bajo la ficha tapaba su nombre** con casillas pequeñas: ahora baja 26 px de pantalla.
 
+21. **Alinear la cuadrícula era confuso** (había que contar y escribir cuántas casillas abarcaba el rectángulo) **y no
+    se podía deshacer un mal clic.** Hecho en `mesa/arreglos-fichas` (`ad05f57`, sin publicar): cada referencia es un
+    bloque fijo de 3 × 3 casillas, cuadrado, que dibuja sus nueve casillas; varias por zonas como antes; clic derecho
+    borra la que se marca; mientras se alinea, flecha del ratón (antes la mano de arrastrar) y las fichas no se
+    interponen. **Para el PC 2:** era vuestro código de INC-6 (`alineacion.ts`, `AjustesCuadricula.tsx`, `Lienzo.ts`);
+    el cálculo con mínimos cuadrados no cambia.
+
 **Arreglado antes, ya en `main`** (2026-12-01):
 
 6. **Los jugadores veían vacías las escenas.** 22 de 23 mapas de la campaña real estaban como «Nadie» en Recursos y
