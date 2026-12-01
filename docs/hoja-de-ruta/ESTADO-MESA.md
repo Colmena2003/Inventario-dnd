@@ -14,6 +14,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · Arreglos en `main` y SQL 17 aplicado.**
+- `mesa/arreglos-mapa` fusionada en `main` (`c6c3e3e`) con el sí de la dueña.
+- **Servidor:** `17-fichas.sql` aplicado (migración `17-fichas`), también con su sí.
+- Nota del archivo: lleva `nivel_fila` dos veces, por un fallo del script que lo generó. La segunda versión (con
+  `fichas`) es la que vale y la única que se aplicó. Quitar la primera en el próximo SQL que la redefina.
+
 **2026-12-01 · M-2 fusionado; mapas, espectador y rasgos desde la barra** (rama `mesa/arreglos-mapa`).
 - `mesa/b2-fichas` fusionada en `main` (`32b5254`) con el sí de la dueña. **El `17-fichas.sql` sigue sin aplicar**:
   hasta entonces el servidor rechaza poner fichas en las campañas en tablas.
