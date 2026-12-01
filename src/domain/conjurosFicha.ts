@@ -11,8 +11,8 @@ import { gananciaDeNivel, nivelMaxConjuro } from './progresion';
 import { conjurosElegibles, planDeConjuros, type PlanConjuros } from './seleccionConjuros';
 import { claseDelCompendio } from './subclases';
 import type { HabilidadPj, Personaje } from './tipos';
+import { norm as normal } from './texto';
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
 const esDeConjuro = (h: HabilidadPj) => !!h.conjuro || h.tipo === 'conjuro';
 
 /** La ficha del compendio de un conjuro de la ficha: por su id y, si se escribió a mano o es de otra edición, por su nombre. */

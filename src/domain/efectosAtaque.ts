@@ -9,7 +9,8 @@
 
 import { CASEROS, critLimpio, dadosCriticos, parsearFormula, total, type Seleccion, type Tirada } from './dados';
 import { anotar } from './registro';
-import type { Caracteristica, DisparoEfecto, EfectoAtaque, EntradaRegistro, Estado, TipoEfectoAtaque } from './tipos';
+import type { DisparoEfecto, EfectoAtaque, EntradaRegistro, Estado, TipoEfectoAtaque } from './tipos';
+import { ABREV_CAR as ABREV } from './catalogo';
 
 export const DISPAROS: { id: DisparoEfecto; texto: string; ayuda: string }[] = [
   { id: 'impacto', texto: 'Al impactar', ayuda: 'Cuando se confirma que el ataque da (o si es crítico)' },
@@ -188,7 +189,6 @@ export function tiradaDeEfecto(ef: EfectoAtaque, opciones: { critico?: boolean }
   };
 }
 
-const ABREV: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
 
 /** La salvación del objetivo contra un efecto: 1d20 + su bono, sin críticos [5e]. */
 export function salvacionDeEfecto(ef: EfectoAtaque, bono: number): { seleccion: Seleccion; modificador: number; motivo: string; sinCritico: true } | null {

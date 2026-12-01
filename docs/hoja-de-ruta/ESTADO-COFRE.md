@@ -5,13 +5,29 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Servidor (Supabase)
 (Lo pone al día la tarea C-1. El PC 1 lo mira antes de probar el tablero con la campaña real.)
-- SQL aplicado: según `ANALISIS.md`, del `04` al `09`. Sin comprobar: `10`, `11`, `12`–`14`, `15`.
-- Campañas en tablas: ninguna de las reales (JZSWK8, 253UKZ, WUDZH9, 52GC2C siguen en su fila).
+- SQL aplicado (lo hace el PC 1): hasta el `16` (INC-4 e INC-6, 2026-12-01).
+- Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
 
 ## Pide a la Mesa
 (Lo que el Cofre necesita que cambie el PC 1. Nada por ahora.)
 
 ## Diario
+
+**2026-12-01 · C-4: restos de la auditoría** (rama `cofre/restos-auditoria`, publicada el 2026-12-01). Revisado cuáles seguían:
+- **Daño negativo** (`Chat.tsx`, `TirarArma.tsx`): ya no pasa. `tiradaDano` lleva `minimo: 0` y `total` lo aplica
+  por parte (prueba en `ataques.test.ts`). Nada que hacer.
+- **Dos generadores de azar:** arreglado. `uso.ts` y `descanso.ts` ya no usan `Math.random` por defecto; tiran con
+  `azar` (el de la mesa) salvo que una prueba pase su generador. El tipo de `uso.ts` pasa a `TiradaUso`. Prueba nueva
+  `unMotorDeDados.test.ts`.
+- **Lógica duplicada:** arreglado. `domain/texto.ts` (`sinAcentos`, `norm`) sustituye 16 copias idénticas;
+  abreviaturas desde `ABREV_CAR` (4 copias fuera); `domain/conPersonaje.ts` (4 copias fuera). Las variantes que
+  hacen otra cosa (slugs, claves) se quedan.
+- **Reglas colgadas de textos:** sin tocar, a propuesta de la dueña. `tiradaDeValor` ya acepta `salvacion`
+  explícito (la expresión regular solo es el respaldo); la curación de pociones sale del texto «Recuperas…» porque
+  los objetos del compendio no traen ese dato aparte (hace falta un campo en los datos); la ventaja de la salvación
+  de muerte por texto y los rasgos reconocidos por nombre necesitan lo mismo. `ClaveIcono` sigue importado de
+  `ui/` (solo es un tipo, no pesa nada en la web).
+1082 pruebas en verde y build bien. Sin cambios visibles: sin novedad.
 
 **2026-12-01 · Encargo de la dueña: mapas, escenas y cuadrícula** (rama `cofre/mapas-escenas`, sin subir). **Es
 código de la Mesa (del PC 1)**: la dueña pidió el 2026-12-01 que lo hiciera el PC 2. Hecho: cajón de escenas sin la
@@ -28,6 +44,8 @@ no se esconde, sin carpeta). Sin SQL nuevo (todo va en los datos de la escena y 
 unitarias, las 4 de dos navegadores (la del tablero comprueba ahora que la principal pasa por el servidor de mentira),
 y a mano en la campaña local «Tiana». **Al publicar**: la primera vez que el Máster abra la Mesa de cada campaña real
 se creará su escena principal (una escritura en la campaña).
+
+**2026-12-01 · C-3 publicada:** `cofre/huecos-combate-4` unida a main con el sí de la dueña (PR #18, 1445d1c), Vercel correcto. Al traer main chocaron dos novedades con id `2026-11-30-1900`: la del Cofre pasa a `2026-11-30-1905`.
 
 **2026-12-01 · C-3 punto 3: los huecos de combate que quedan** (rama `cofre/huecos-combate-4`, sin subir). Con
 «Al usarlo, elige» (`opcionesUso.ts`): la extensión de la Furia de 2024 (tres formas), Know Your Enemy (siete, se pulsan
@@ -94,5 +112,17 @@ Quedan 18: sin dados, propuestos a la dueña para reclasificar (extensión de la
 Breaker, Splintered Summons, Gravity Well); maestría con armas 2024 (5), competencias de armas y herramientas (4, con
 C-6) y 4 de compañero o forma salvaje: propuestos, sin hacer. **Falta: tablero** para Stone Strike y Gravity Well
 (empujar). Sin SQL.
+
+**2026-11-30 · Espacio de criaturas con «occupies»** (rama `cofre/espacio-ocupa`, subida a GitHub, sin fusionar en main). `espacioCriatura`
+(`domain/actor.ts`) toma la medida pegada a «occupies/ocupa» y no la primera «A by B» del texto («5 by 30 ft. line…
+occupies a 20-by-20-foot space» → 20 × 20), con su prueba en `actor.test.ts`. Novedad `2026-12-01-2100` (al publicar; era `2026-11-30-1800`).
+**Falta: tablero**: redondear al múltiplo de 5 los espacios que no lo son. Sin SQL.
+
+**2026-11-30 · C-1 empezada: foto de las campañas antes de pasarlas a tablas** (rama `cofre/servidor-al-dia`).
+`scripts/foto-campana.ts`: de cada copia descargada saca un `.md` legible (personajes con nivel, PV, monedas, conjuros,
+rasgos e inventario con lo que hay en cada bolsa; alijo) y compara antes/después objeto a objeto (todo, no solo lo del
+`.md`). La comparación es la misma del ensayo (`scripts/comparar-estados.ts`). Probado con la campaña de princesas.
+Las copias y las fotos van FUERA del repositorio y se borran al acabar C-1. Esperando a la dueña: acceso al servidor
+(Supabase) desde este PC, las copias descargadas y de quién son 253UKZ, WUDZH9 y 52GC2C. Sin SQL aplicado.
 
 **2026-11-30 · Hoja de ruta creada.** El ordenador aún no está preparado: empieza por `PC2-COFRE.md` §0.

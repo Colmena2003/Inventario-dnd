@@ -11,6 +11,7 @@ import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
 import { espacioDe, espacioDeTexto, tamanoDe, type Espacio } from './distancias';
 import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e, Tamano } from './tipos';
+import { norm as normTexto } from './texto';
 
 export type TipoActor = 'personaje' | 'criatura';
 
@@ -51,7 +52,7 @@ export interface Actor {
 
 const CARS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car'];
 /** Para comparar textos: sin espacios a los lados, en minúsculas y sin tildes («Línea » → «linea»). */
-export const normalizar = (s: string) => s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+export const normalizar = normTexto;
 const norm = normalizar;
 
 /** Clave con la que se guarda el detalle de una condición. */
@@ -105,8 +106,9 @@ export function espacioCriatura(c?: Pick<Criatura, 'espacio' | 'habilidades'>): 
   if (propio) return propio;
   for (const h of c?.habilidades ?? []) {
     const t = `${h.detalle ?? ''} ${h.descripcion ?? ''}`;
-    if (/\b(?:occupies|ocupa)\b/i.test(t)) {
-      const e = espacioDeTexto(t);
+    // La medida pegada a «occupies/ocupa», no otra anterior del texto («5 by 30 ft. line… occupies a 20-by-20…»).
+    for (const m of t.matchAll(/\b(?:occupies|ocupa)\b[^.]*/gi)) {
+      const e = espacioDeTexto(m[0]);
       if (e) return e;
     }
   }

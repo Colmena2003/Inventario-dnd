@@ -11,33 +11,40 @@ solo manda a cada uno lo suyo. Las campañas nuevas ya se crean en tablas; las d
 
 ## 0. Antes de nada: qué SQL hay aplicado en el servidor
 
-Desde esta sesión no se puede mirar el servidor. Lo mira la dueña en Supabase › *Database* › *Migrations*:
+Mirado por el PC 1 el 2026-11-30 con `list_migrations` y consultas de solo lectura (`docs/hoja-de-ruta/INCIDENCIAS.md`,
+INC-2 e INC-3; rama `cofre/incidencias`):
 
-| Archivo | Migración esperada | Estado según ANALISIS.md |
-|---|---|---|
-| `04`, `05` | `cerrar_parties` | aplicado (2026-11-21) |
-| `06` | `miembros` | aplicado |
-| `07` | `propiedad` | aplicado |
-| `08` | `tablas`, `tablas_personaje_propio_biblioteca` | aplicado |
-| `09` | `instancias` | aplicado |
-| `10-turnos.sql` | — | **sin aplicar** |
-| `11-documentos.sql` | — | **sin aplicar** (requiere el 10) |
-| `12`, `13`, `14` (enemigos y PNJ del Máster) | — | sin dato: de otra rama (2026-11-24) |
-| `15-objetos-acceso.sql` | — | **nuevo** (requiere el 11) |
+| Archivo | En el servidor |
+|---|---|
+| `esquema.sql`, `03`–`09` | aplicados (`cofre_parties`, `borrar_imagenes`, `funciones_por_codigo`, `cerrar_parties`, `miembros`, `propiedad`, `tablas` + su arreglo, `instancias`) |
+| `12`, `13`, `14` | aplicados el 2026-11-24 (`enemigos`, `pnj`, `pnj_a_mano`), **antes** que el 10 y el 11 |
+| `02-contenedores.sql` | **falta** (no hay `parties_respaldo`: el paso 5 lo necesita para guardar la copia) |
+| `10-turnos.sql`, `11-documentos.sql`, `15-objetos-acceso.sql` | **faltan** |
 
-Los 15 archivos cargan en orden y pasan las 67 comprobaciones de `npm run probar:tablas` en la base de este PC.
+Comprobado en la base de este PC: aplicar `02`, `10`, `11` y `15` después de `12`–`14` deja lo mismo que el orden de
+número (33 funciones, 172 columnas, políticas y disparadores iguales). Todos se pueden aplicar dos veces.
+
+Campañas en el servidor (8): en una fila `JZSWK8` (la de la dueña), `253UKZ` (la party importada del primer Cofre),
+`WUDZH9` y `52GC2C`; ya en tablas `88288R`, `PB4AH7`, `VFTBPQ` (vacía) e `YHB5TM`. Solo se pasan las que la dueña
+confirme.
+
+**Ojo:** desde que `.env` va en git, `npx tsx scripts/probar-tablas.ts` sin `--local` va contra el servidor real.
 
 ## 1. 🔒 Aplicar el SQL que falte
 
-En este orden, cada uno en el *SQL Editor*, entero: `10`, `11`, los de `12`–`14` que falten, `15`. Todos se pueden
+En este orden, cada uno entero (con el MCP de Supabase, `apply_migration`, o en el *SQL Editor*): `02`, `10`, `11`, `15`. Todos se pueden
 aplicar dos veces sin romper nada. Después, lanzar contra el servidor (con `.env`) `npx tsx scripts/probar-tablas.ts`:
 crea una campaña `PRUEBAxxxx` con usuarios de usar y tirar, la comprueba y la borra.
 
-## 2. Copias de seguridad (lo hace la dueña)
+## 2. Copias de seguridad y foto de cada campaña
 
 En cada campaña real que la dueña confirme (`JZSWK8`; la guía de traspaso nombra también `253UKZ`, `WUDZH9` y `52GC2C`, que hay que confirmar de quién son): Ajustes › Datos de la
-campaña › «Descargar una copia». Mientras siguen en una fila, la copia del DM lo lleva todo. Guardar los archivos fuera
-del repositorio (llevan datos de los jugadores).
+campaña › «Descargar una copia» (o, con el MCP, `select estado from parties where id = '…'` guardado en un archivo).
+Mientras siguen en una fila, la copia lo lleva todo. Guardar los archivos FUERA del repositorio (llevan datos de los
+jugadores): `/home/eva/VICTOR MAES/copias-c1/` en el PC 2. Después:
+`npx tsx scripts/foto-campana.ts --foto <carpeta> copia-*.json` saca un `.md` legible de cada una (cada personaje con
+nivel, PV, conjuros, inventario…). Tras pasar a tablas, `--comparar antes.json despues.json` (el «después» puede ser el
+JSON de `select public.estado_de_tablas('<código>')`) dice si falta o cambia algo. Al acabar se borran copias y fotos.
 
 ## 3. Ensayo en este PC, sin servidor
 

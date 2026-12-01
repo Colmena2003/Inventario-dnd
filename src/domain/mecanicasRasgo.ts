@@ -13,6 +13,8 @@
 import { dadoMonje } from './desarmado';
 import type { Edicion } from './ediciones';
 import type { ArmaRasgo, CantidadRasgo, Caracteristica, DisparadorRasgo, EventoRasgo, HabilidadPj, MecanicaRasgo, Personaje, TiradaHab } from './tipos';
+import { norm } from './texto';
+import { ABREV_CAR as ABREV } from './catalogo';
 
 /** El id de ataque de un arma de rasgo: no es un objeto, pero se tira y se anota igual. */
 export const PREFIJO_NATURAL = 'natural:';
@@ -56,7 +58,7 @@ export function cantidadDe(c: CantidadRasgo | undefined, nivelEspacio: number, m
   return (c.fijo ?? 0) + (c.porNivelEspacio ?? 0) * nivelEspacio + (c.mod ? mod[c.mod] ?? 0 : 0);
 }
 
-const normal = (s: string | undefined) => (s ?? '').toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+const normal = (s: string | undefined) => norm(s ?? '');
 
 /** Lo que sabe el disparador del lanzamiento para decidir si salta. */
 export interface ContextoLanzamiento {
@@ -132,7 +134,6 @@ export function pasivasDano(p: Pick<Personaje, 'habilidades'>, cx: ContextoLanza
   return { tiradas: r, notas };
 }
 
-const ABREV: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
 
 function textoCantidad(c: CantidadRasgo | undefined): string {
   const partes = [c?.fijo ? String(c.fijo) : '', c?.porNivelEspacio ? (c.porNivelEspacio === 1 ? 'nivel del espacio' : `${c.porNivelEspacio} × nivel del espacio`) : '', c?.mod ? `tu mod. de ${ABREV[c.mod]}` : ''];

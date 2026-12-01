@@ -12,6 +12,7 @@ import { Precio } from '../Dinero';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { CartaObjeto, Rasgo, partirRasgos, textoPeso } from './piezasCreador';
+import { sinAcentos as normal } from '../../domain/texto';
 
 /** Cantidad con − y +: la misma en el catálogo y en la selección, siempre de la misma altura. */
 function Cantidad({ nombre, n, masOff, onMenos, onMas }: { nombre: string; n: number; masOff?: boolean; onMenos: () => void; onMas: () => void }) {
@@ -24,7 +25,6 @@ function Cantidad({ nombre, n, masOff, onMenos, onMas }: { nombre: string; n: nu
   );
 }
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 
 type Orden = 'nombre' | 'precio-asc' | 'precio-desc';
 

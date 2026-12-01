@@ -15,6 +15,7 @@ import { cambiarPv } from './personajes';
 import { conArmaduraPesada, FURIA, primerNombre } from './reglas';
 import type { Estado, Personaje } from './tipos';
 import { terminarConcentracion } from './uso';
+import { conPersonaje as fijar } from './conPersonaje';
 
 const INCONSCIENTE = 'inconsciente';
 
@@ -22,7 +23,6 @@ const INCONSCIENTE = 'inconsciente';
 export const SALVACIONES_MUERTE = 3;
 const CD_MUERTE = 10;
 
-const fijar = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? f(p) : p)) });
 
 const sinMuerte = (p: Personaje): Personaje => { const { muerte: _m, ...resto } = p; return resto; };
 
