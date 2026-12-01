@@ -6,10 +6,12 @@
 import { useMemo, useState } from 'react';
 import { actorDe, normalizar } from '../../domain/actor';
 import { fichasDeEscena } from '../../domain/fichas';
+import { tiradasDe } from '../../domain/habilidades';
 import { herramientasDe } from '../../domain/herramientas';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
+import { TiradasCriatura } from '../HabilidadCriatura';
 import { BotonMostrarEnRegistro } from '../piezas';
 import { Token } from '../Token';
 import { propsArrastrar } from './CapaFichas';
@@ -92,10 +94,14 @@ export function PanelCriatura({ instanciaId, onCerrar }: { instanciaId: string; 
             const nombre = h.nombre?.trim() || (descripcion ? 'Habilidad sin nombre' : 'Sin descubrir');
             return (
               <li key={h.id}>
-                <span><b>{nombre}.</b> {descripcion}</span>
+                <div className="mesa-cri-habilidad">
+                  <b>{nombre}.</b> {descripcion}
+                  {publicar && <TiradasCriatura h={h} origen={a} />}
+                </div>
                 {publicar && (h.nombre?.trim() || descripcion) && (
                   <BotonMostrarEnRegistro nombre={nombre} onMostrar={() => {
-                    escribir({ tipo: 'habilidad', autor: a.nombre, quien: a.id, soloMostrar: true, habilidad: { nombre, descripcion, mecanica: 'texto' } });
+                    const habilidadId = tiradasDe(h).length ? h.id : undefined;
+                    escribir({ tipo: 'habilidad', autor: a.nombre, quien: a.id, soloMostrar: true, habilidad: { nombre, descripcion, mecanica: 'texto', habilidadId } });
                     chat.abrir('registro');
                     avisar(`${nombre}: enviado al registro`);
                   }} />
