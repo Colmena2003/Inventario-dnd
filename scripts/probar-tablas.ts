@@ -293,6 +293,22 @@ async function main() {
     const ajena = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'guardar-documento' }, p_cambios: [{ t: 'documentos', id: 'doc-a', v: 1, set: { texto: 'cambiado', autor: pj2.id } }] });
     comprobar('un jugador no cambia un documento del DM', ajena.error?.code === '42501', ajena.error ? `${ajena.error.code}: ${ajena.error.message}` : 'lo dejó');
 
+    // ── Las escenas del tablero (16-escenas.sql, B1) ──
+    const escA = await dm.hacer(codigo, { tipo: 'crear-escena', escenaId: 'esc-prep', nombre: 'ESCENA-PREPARADA' });
+    const escB = await dm.hacer(codigo, { tipo: 'crear-escena', escenaId: 'esc-vista', nombre: 'ESCENA-A-LA-VISTA', visible: true });
+    const escAct = await dm.hacer(codigo, { tipo: 'activar-escena', escenaId: 'esc-vista' });
+    comprobar('el DM prepara escenas y lleva al grupo a una', escA.ok && escB.ok && escAct.ok, JSON.stringify({ escA, escB, escAct }));
+    await jug.leer(codigo);
+    comprobar('el jugador recibe la escena a la vista y la del grupo, no la preparada',
+      jug.ultimoJson.includes('ESCENA-A-LA-VISTA') && !jug.ultimoJson.includes('ESCENA-PREPARADA') && jug.estado.mesa?.activa === 'esc-vista');
+    const escMala = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'crear-escena' }, p_cambios: [{ t: 'escenas', id: 'esc-j', v: null, set: { id: 'esc-j', nombre: 'x', creada: 0, actualizada: 0 }, acceso: 'observador' }] });
+    comprobar('un jugador no crea escenas saltándose la pantalla', escMala.error?.code === '42501', escMala.error ? `${escMala.error.code}: ${escMala.error.message}` : 'lo dejó');
+    const mesaMala = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'activar-escena' }, p_cambios: [{ t: 'party', id: 'mesa', v: 1, set: { activa: 'esc-prep' } }] });
+    comprobar('ni cambia la escena del grupo', mesaMala.error?.code === '42501', mesaMala.error ? `${mesaMala.error.code}: ${mesaMala.error.message}` : 'lo dejó');
+    const solo = await dm.hacer(codigo, { tipo: 'activar-escena', escenaId: 'esc-prep', personajes: [pj2.id] });
+    await jug.leer(codigo);
+    comprobar('llevar a un jugador a la preparada se la enseña', solo.ok && jug.ultimoJson.includes('ESCENA-PREPARADA') && jug.estado.mesa?.jugadores?.[pj2.id] === 'esc-prep', JSON.stringify(solo));
+
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
     const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };

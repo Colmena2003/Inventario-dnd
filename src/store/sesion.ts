@@ -25,6 +25,7 @@ import {
   type Conexion, type Miembro, type MiRol, type SalaAbierta,
 } from './sincro';
 import { abrirSala, crearSala } from './sincroTablas';
+import type { ReglasMesa } from '../domain/reglasMesa';
 import { CanalMesa } from './mesa';
 
 
@@ -84,7 +85,7 @@ export interface Sincronizacion {
   porEnviar: number;
   abrir: (c: CampanaActiva) => Promise<string | null>;
   /** Crea una campaña (cualquiera puede) y entra como DM; `portada` es la imagen reducida (data URL). Devuelve el motivo si no se puede. */
-  crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, herramientas: SeleccionHerramientas) => Promise<string | null>;
+  crearCampana: (datos: DatosCampana, edicion: Edicion, portada: string | undefined, herramientas: SeleccionHerramientas, reglasMesa?: ReglasMesa) => Promise<string | null>;
   /** Crea una campaña nueva con el estado de una copia (copia.ts) y entra como DM. Devuelve el motivo si no se ha podido. */
   importarCampana: (estado: Estado) => Promise<string | null>;
   /** Código de la campaña compartida que se acaba de crear: se enseña para invitar al resto nada más entrar. */
@@ -314,10 +315,12 @@ export function useSesion(): Sesion {
   const [recienCreada, setRecienCreada] = useState<string | null>(null);
   const yaInvitados = useCallback(() => setRecienCreada(null), []);
 
-  const crearCampana = useCallback(async (datos: DatosCampana, edicion: Edicion, portada: string | undefined, herramientas: SeleccionHerramientas): Promise<string | null> => {
+  const crearCampana = useCallback(async (datos: DatosCampana, edicion: Edicion, portada: string | undefined, herramientas: SeleccionHerramientas, reglasMesa?: ReglasMesa): Promise<string | null> => {
     const motivo = validarCampana(datos);
     if (motivo) return motivo;
-    const nueva = nuevaCampana({ ...datos, imagenUrl: undefined }, edicion, Date.now(), herramientas);
+    const base = nuevaCampana({ ...datos, imagenUrl: undefined }, edicion, Date.now(), herramientas);
+    // Las reglas de mesa del asistente (reglasMesa.ts, M-1f), si el Máster tocó alguna
+    const nueva = reglasMesa && Object.keys(reglasMesa).length ? { ...base, party: { ...base.party, reglas: { ...base.party.reglas, mesa: reglasMesa } } } : base;
     try {
       if (!supabaseDisponible) {
         const id = crearLocal({ ...nueva, party: { ...nueva.party, imagenUrl: portada } });

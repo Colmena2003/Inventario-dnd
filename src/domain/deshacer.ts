@@ -12,7 +12,7 @@
 // deshace lo que tocó en lo suyo; si su acción alcanzó a otros (pasar el tiempo, dañar a una criatura), lo deshace el DM.
 
 import type { TipoAccion } from './acciones';
-import { DESHACIBLES_MESA } from './accionesMesa';
+import { DESHACIBLES_MESA } from './tiposMesa';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
@@ -108,8 +108,8 @@ export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios
 
 // ── Leer y escribir una fila del estado ────────────────────────────
 
-type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos';
-const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos']);
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas']);
 
 /** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
 function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
@@ -119,6 +119,7 @@ function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown
     if (id === 'tesoro') return copia({ tesoro: e.party.tesoro });
     if (id === 'encuentro') return copia(e.encuentro);
     if (id === 'reloj') return copia(e.reloj);
+    if (id === 'mesa') return copia(e.mesa);
     return null;
   }
   if (!LISTAS.has(t)) return null;
@@ -135,7 +136,7 @@ function escribirFila(e: Estado, t: NombreTabla, id: string, d: Record<string, u
       return { ...sin, ...(version != null ? { version } : {}), party: { ...(party as unknown as Estado['party']), tesoro: e.party.tesoro } };
     }
     if (id === 'tesoro') return d ? { ...e, party: { ...e.party, tesoro: d.tesoro as Estado['party']['tesoro'] } } : e;
-    if (id === 'encuentro' || id === 'reloj') {
+    if (id === 'encuentro' || id === 'reloj' || id === 'mesa') {
       const { [id]: _fuera, ...sin } = e;
       return (d ? { ...sin, [id]: d } : sin) as Estado;
     }
@@ -188,6 +189,7 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
         break;
       }
       case 'instancias': return 'Las criaturas del combate las cambia el DM: pídeselo';
+      case 'escenas': return 'Las escenas del tablero las prepara el Máster';
       case 'party':
         if (c.fila !== 'tesoro') return 'Eso cambió la campaña para todos: solo el DM puede deshacerlo';
         break;
@@ -221,6 +223,7 @@ export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
     if (c.t === 'instancias') return !!d.oculta || !!d2.oculta;
     if (c.t === 'bestiario') return (d.acceso ?? 'observador') !== 'observador' || (d2.acceso ?? 'observador') !== 'observador';
     if (c.t === 'documentos') return d.compartido !== 'todos' || d2.compartido !== 'todos';
+    if (c.t === 'escenas') return !d.visible || !d2.visible;
     return false;
   });
 }
