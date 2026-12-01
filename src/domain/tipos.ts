@@ -1143,7 +1143,7 @@ export type EntradaRegistro = {
   }
   /** Quien ataca (o el DM) confirma si el ataque `respondeA` impacta. No sale suelta: la enseña su ataque. */
   | { tipo: 'impacto'; respondeA: string; impacta: boolean }
-  | { tipo: 'habilidad'; habilidad: TarjetaHabilidad }
+  | { tipo: 'habilidad'; habilidad: TarjetaHabilidad; soloMostrar?: true }
   | { tipo: 'lanzamiento'; lanzamiento: TarjetaLanzamiento }
   /** `token`: el Máster enseña ese token en grande a los jugadores (Mayús + Z, ui/mesa/TokenAmpliado.tsx). */
   | { tipo: 'accion'; texto: string; icono?: 'pv' | 'cura' | 'uso' | 'comer' | 'descanso' | 'efecto' | 'tiempo'; token?: string }
