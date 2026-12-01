@@ -4,6 +4,7 @@
 import { espaciosDeObjetos, gastarGratisObjeto, rasgoDe } from './conjurosObjeto';
 import { EDICION_DEFECTO, edicionPj, type Edicion } from './ediciones';
 import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './tipos';
+import { conPersonaje as fijar } from './conPersonaje';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
 const TABLA: number[][] = [
@@ -96,7 +97,6 @@ export function espaciosDe(p: Personaje, extra: readonly number[] = [], ed?: Edi
   return { niveles, pacto: pc ? { nivel: pc.nivel, max: pc.espacios, espacios: pc.espacios, usados: Math.min(pc.espacios, p.pactoUsados ?? 0) } : null };
 }
 
-const fijar = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? f(p) : p)) });
 
 /** Gasta (+1) o recupera (−1) un espacio de ese nivel (los de sus objetos cuentan). Lanza un error si no quedan. */
 export function gastarEspacio(e: Estado, personajeId: string, nivel: number, delta: 1 | -1): Estado {

@@ -6,6 +6,7 @@
 
 import type { Edicion } from './ediciones';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
+import { sinAcentos as norm } from './texto';
 
 export const ID_DESARMADO = 'desarmado';
 export const NOMBRE_DESARMADO = 'Ataque desarmado';
@@ -31,7 +32,6 @@ export interface Desarmado {
 
 type Fuente = { dado: string; tipo?: string; origen: string };
 
-const norm = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 const mediaDado = (d: string) => { const r = /^(\d*)d(\d+)$/.exec(d); return r ? Number(r[1] || 1) * (Number(r[2]) + 1) / 2 : Number(d) || 0; };
 
 /** [5e] Dado de Artes marciales según el nivel de monje: en 2024 empieza un escalón más arriba. */

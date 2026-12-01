@@ -5,6 +5,7 @@
 
 import type { Edicion } from './ediciones';
 import type { Estado, Personaje } from './tipos';
+import { norm } from './texto';
 
 export const AGOTAMIENTO_MAX = 6;
 
@@ -168,7 +169,6 @@ export const DEF_CONDICIONES: DefCondicion[] = [
 
 export const IDS_CONDICION = DEF_CONDICIONES.map((c) => c.id);
 
-const norm = (s: string) => s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 
 /** Nombres con los que también se escriben a mano. */
 const ALIAS: Record<string, IdCondicion> = { restringido: 'apresado', neutralizado: 'apresado', hechizada: 'hechizado' };

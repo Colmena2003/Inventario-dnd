@@ -23,6 +23,7 @@ import { CamposHabilidad } from '../Habilidades';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { ElegirOpcionDote, ElegirResistencias, pideOpcion, pideResistencia } from '../ElegirResistencias';
+import { sinAcentos as normal } from '../../domain/texto';
 
 /** El compendio de la edición de la party, que se carga aparte al abrir el creador. */
 export function useCatalogo(): Catalogo | null {
@@ -37,7 +38,6 @@ export function useCatalogo(): Catalogo | null {
   return cat;
 }
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 
 export interface ItemLista {
   id: string;

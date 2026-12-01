@@ -6,6 +6,7 @@
 import type { EntradaClase } from './compendio';
 import type { Edicion } from './ediciones';
 import type { Caracteristica, Habilidad } from './tipos';
+import { ABREV_CAR as ABREV } from './catalogo';
 
 type Puntuaciones = Record<Caracteristica, number>;
 
@@ -33,7 +34,6 @@ const REQUISITOS: Record<string, Requisito> = {
 };
 
 const MINIMO = 13;
-const ABREV: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
 
 export interface EstadoRequisito {
   cumple: boolean;

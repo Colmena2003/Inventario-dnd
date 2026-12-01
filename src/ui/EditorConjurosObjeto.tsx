@@ -11,10 +11,10 @@ import { Numero, Seccion } from './camposEditor';
 import { ROMANO } from './EspaciosConjuro';
 import { UI } from './iconos';
 import { Icono } from './piezas';
+import { sinAcentos as normal } from '../domain/texto';
 
 type Sec = { o: Objeto; cambiar: (c: Partial<Objeto>) => void };
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 const nivelTexto = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
 
 /** Buscar un conjuro del compendio por su nombre: los 8 primeros que coinciden. */

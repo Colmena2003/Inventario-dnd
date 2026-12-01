@@ -25,6 +25,7 @@ import {
 import type {
   Caracteristica, DanoExtra, Estado, Habilidad, Movimiento5e, Objeto, ObjetivoMod, Personaje, Tamano,
 } from './tipos';
+import { sinAcentos } from './texto';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -122,7 +123,7 @@ const textos = (mods: ModActivo[], objetivo: ObjetivoMod): Efecto[] =>
 
 /** Sin duplicados por texto (sin mayúsculas ni tildes). */
 function unicos(xs: Efecto[]): Efecto[] {
-  const norm = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+  const norm = sinAcentos;
   const vistos = new Set<string>();
   return xs.filter((x) => (vistos.has(norm(x.texto)) ? false : (vistos.add(norm(x.texto)), true)));
 }

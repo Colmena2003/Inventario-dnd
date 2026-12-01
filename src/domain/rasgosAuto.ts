@@ -21,6 +21,7 @@ import { cambiarPv, estaMuerto } from './personajes';
 import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
+import { norm } from './texto';
 
 export type IdReceta = 'imposicion' | 'segundo-aliento' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano';
 
@@ -82,7 +83,6 @@ export interface RecetaRasgo {
   opciones?: OpcionRasgo[];
 }
 
-const norm = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
 const nivelDe = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
 const PALADIN = /paladin/;

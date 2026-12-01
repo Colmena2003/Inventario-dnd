@@ -18,8 +18,9 @@ import { useCofre } from '../../store/cofre';
 import { CasillaEspacios } from '../EspaciosConjuro';
 import type { PropsPaso } from './piezasCreador';
 import { Rasgo, partirRasgos } from './piezasCreador';
+import { sinAcentos } from '../../domain/texto';
 
-export const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+export const normal = sinAcentos;
 export const nivelTexto = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
 export const tiempo = (x: EntradaConjuro) => x.coste.split(' · ')[0] || '—';
 const resumen = (t: string, n = 150) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };

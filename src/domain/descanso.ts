@@ -14,6 +14,7 @@ import { cambiarPv } from './personajes';
 import { descansar as descansarHambre, primerNombre } from './reglas';
 import type { Estado, Personaje } from './tipos';
 import { aplicarRecarga, descansarEfectos, prepararRecarga, type Descanso, type PlanRecarga } from './uso';
+import { conPersonaje as fijar } from './conPersonaje';
 
 export type { Descanso };
 
@@ -45,7 +46,6 @@ const usadosDe = (grupos: GrupoDados[]) => {
   return Object.keys(r).length ? r : undefined;
 };
 
-const fijar = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? f(p) : p)) });
 
 /** Gasta (+1) o devuelve (−1) a mano un dado de golpe de ese tipo. Lanza un error si no quedan. */
 export function gastarDadoGolpe(e: Estado, personajeId: string, caras: number, delta: 1 | -1): Estado {
