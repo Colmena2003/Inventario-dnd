@@ -4,8 +4,8 @@
 // grupo va en el menú de cada escena. Se reordenan arrastrando por el asa (y una escena se suelta en otra carpeta).
 // Las acciones, en domain/accionesMesa.ts.
 
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { escenaDe, escenasDe, mapaDe, nombreCopia, porCarpetas, type Escena } from '../../domain/escenas';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { escenaDe, escenaDelGrupo, escenasDe, leerPlegadas, mapaDe, nombreCopia, porCarpetas, type Escena } from '../../domain/escenas';
 import { esRecurso, textoMedidas } from '../../domain/recursos';
 import type { Documento } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -15,14 +15,21 @@ import { UI } from '../iconos';
 import { useLienzo } from '../lienzo';
 import { Esquinas, Icono } from '../piezas';
 
+const leerLocal = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const guardarLocal = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* solo esta sesión */ } };
+
 interface Props {
   /** La escena que el Máster tiene abierta (puede no ser la del grupo). */
   viendo: string | null;
   onVer: (id: string) => void;
+  /** La escena cuyo panel «Cuadrícula de la escena» está abierto (null: ninguno). */
+  ajustando: string | null;
+  /** El engranaje de una escena: la abre y abre su «Cuadrícula de la escena». */
+  onAjustes: (id: string) => void;
 }
 
-export function CajonEscenas({ viendo, onVer }: Props) {
-  const { estado, hacerMesa } = useCofre();
+export function CajonEscenas({ viendo, onVer, ajustando, onAjustes }: Props) {
+  const { estado, hacerMesa, sync } = useCofre();
   const escenas = escenasDe(estado);
   const [dialogo, setDialogo] = useState<{ escena?: Escena; carpeta?: string } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -30,9 +37,19 @@ export function CajonEscenas({ viendo, onVer }: Props) {
   // Carpetas recién creadas que aún no tienen escenas (solo en este navegador hasta que se meta una)
   const [nuevas, setNuevas] = useState<string[]>([]);
   const [arrastrada, setArrastrada] = useState<string | null>(null);
+  // Las carpetas plegadas: cada navegador recuerda las suyas, por campaña (no viaja a nadie)
+  const clave = `cofre:mesa:carpetas-plegadas:${sync.codigo ?? estado.party.nombre}`;
+  const [plegadas, setPlegadas] = useState<Set<string>>(() => leerPlegadas(leerLocal(clave)));
+  const plegar = (carpetas: string[], plegada: boolean) => setPlegadas((p) => {
+    const n = new Set(p);
+    for (const c of carpetas) { if (plegada) n.add(c); else n.delete(c); }
+    guardarLocal(clave, JSON.stringify([...n]));
+    return n;
+  });
   const grupos = porCarpetas(escenas);
   for (const c of nuevas) if (!grupos.some((g) => g.carpeta === c)) grupos.push({ carpeta: c, escenas: [] });
-  const activa = estado.mesa?.activa;
+  // La del grupo: la activa o, si no hay, la principal
+  const activa = escenaDelGrupo(estado)?.id;
 
   const soltarEn = (destino: { carpeta: string; antesDe?: string }) => (ev: DragEvent) => {
     ev.preventDefault();
@@ -57,26 +74,50 @@ export function CajonEscenas({ viendo, onVer }: Props) {
     <div className="esc-cajon">
       <header className="esc-cab">
         <b>Escenas</b>
+        {/* Arriba y fuera de la lista: con muchas escenas, siempre a mano */}
         <button type="button" className="btn sec peq" onClick={nuevaCarpeta}>+ Carpeta</button>
+        <button type="button" className="btn pri esc-nueva" onClick={() => setDialogo({})}><Icono d={UI.mas} size={14} />Escena nueva</button>
       </header>
+      {grupos.filter((g) => g.carpeta).length > 1 && (
+        <div className="esc-plegar">
+          <button type="button" onClick={() => plegar(grupos.map((g) => g.carpeta).filter(Boolean), true)}>Plegar todas</button>
+          <button type="button" onClick={() => plegar(grupos.map((g) => g.carpeta).filter(Boolean), false)}>Desplegar todas</button>
+        </div>
+      )}
       <div className="esc-lista">
         {escenas.length === 0 && nuevas.length === 0 && <p className="mesa-vacio">Aún no hay escenas. Crea la primera con un mapa de Recursos.</p>}
         {grupos.map((g) => (
           <section key={g.carpeta || '·'} className="esc-grupo" onDragOver={(e) => e.preventDefault()} onDrop={soltarEn({ carpeta: g.carpeta })}>
-            {g.carpeta && <h3 className="esc-carpeta">{g.carpeta}</h3>}
+            {g.carpeta && (() => {
+              const plegada = plegadas.has(g.carpeta);
+              // Plegada, la carpeta avisa de si dentro está el grupo o la escena que tienes abierta
+              const conGrupo = g.escenas.some((x) => x.id === activa), conAbierta = g.escenas.some((x) => x.id === viendo);
+              return (
+                <h3 className="esc-carpeta">
+                  <button type="button" aria-expanded={!plegada} onClick={() => plegar([g.carpeta], !plegada)}
+                    title={plegada ? 'Desplegar la carpeta' : 'Plegar la carpeta'}>
+                    <span className="esc-flecha" aria-hidden="true">{plegada ? '▸' : '▾'}</span>
+                    <span className="esc-carpeta-nom">{g.carpeta}</span>
+                    <span className="esc-cuenta n">{g.escenas.length}</span>
+                    {plegada && conGrupo && <span className="esc-sello grupo">Grupo</span>}
+                    {plegada && conAbierta && !conGrupo && <span className="esc-sello prep">Abierta</span>}
+                  </button>
+                </h3>
+              );
+            })()}
+            {g.carpeta && plegadas.has(g.carpeta) ? null : <>
             {g.escenas.length === 0 && <p className="esc-hueco">Arrastra aquí una escena</p>}
             {g.escenas.map((x) => (
               <FilaEscena key={x.id} x={x} grupo={x.id === activa} abierta={x.id === viendo} menu={menu === x.id}
+                ajustando={ajustando === x.id} onAjustes={() => onAjustes(x.id)}
                 onVer={() => onVer(x.id)} onMenu={() => setMenu((m) => (m === x.id ? null : x.id))} onCerrarMenu={() => setMenu(null)}
                 onEditar={() => { setMenu(null); setDialogo({ escena: x }); }} onBorrar={() => { setMenu(null); setBorrar(x); }}
                 onArrastrar={() => setArrastrada(x.id)} onSoltar={soltarEn({ carpeta: g.carpeta, antesDe: x.id })} />
             ))}
+            </>}
           </section>
         ))}
       </div>
-      <footer className="esc-pie">
-        <button type="button" className="btn pri" onClick={() => setDialogo({})}><Icono d={UI.mas} size={14} />Escena nueva</button>
-      </footer>
       {dialogo && (
         <DialogoEscena escena={dialogo.escena} carpetas={grupos.map((g) => g.carpeta).filter(Boolean)}
           onCerrar={(creada) => { setDialogo(null); if (creada) onVer(creada); }} />
@@ -87,7 +128,7 @@ export function CajonEscenas({ viendo, onVer }: Props) {
           <section role="dialog" aria-modal="true" aria-labelledby="esc-b-t" className="panel dialogo">
             <Esquinas />
             <header><h2 id="esc-b-t">¿Borrar «{borrar.nombre}»?</h2></header>
-            <p>Si hay alguien en ella, vuelve al tablero vacío. Se puede deshacer con Ctrl + Z.</p>
+            <p>Si hay alguien en ella, vuelve con el grupo (o a la escena principal). Se puede deshacer con Ctrl + Z.</p>
             <div className="acciones">
               <button type="button" className="btn sec" onClick={() => setBorrar(null)}>No</button>
               <button type="button" className="btn peligro-sec" onClick={() => { hacerMesa({ tipo: 'borrar-escena', escenaId: borrar.id }); setBorrar(null); }}>Sí, borrar</button>
@@ -100,12 +141,12 @@ export function CajonEscenas({ viendo, onVer }: Props) {
 }
 
 interface PropsFila {
-  x: Escena; grupo: boolean; abierta: boolean; menu: boolean;
+  x: Escena; grupo: boolean; abierta: boolean; menu: boolean; ajustando: boolean; onAjustes: () => void;
   onVer: () => void; onMenu: () => void; onCerrarMenu: () => void; onEditar: () => void; onBorrar: () => void;
   onArrastrar: () => void; onSoltar: (e: DragEvent) => void;
 }
 
-function FilaEscena({ x, grupo, abierta, menu, onVer, onMenu, onCerrarMenu, onEditar, onBorrar, onArrastrar, onSoltar }: PropsFila) {
+function FilaEscena({ x, grupo, abierta, menu, ajustando, onAjustes, onVer, onMenu, onCerrarMenu, onEditar, onBorrar, onArrastrar, onSoltar }: PropsFila) {
   const { estado, hacerMesa } = useCofre();
   const mapa = mapaDe(estado, x);
   const aqui = estado.personajes.filter((p) => escenaDe(estado, p.id)?.id === x.id);
@@ -121,18 +162,19 @@ function FilaEscena({ x, grupo, abierta, menu, onVer, onMenu, onCerrarMenu, onEd
     onMenu();
   };
   return (
-    <div className={`esc ${grupo ? 'grupo' : ''} ${x.visible ? '' : 'prep'} ${abierta ? 'abierta' : ''}`}
-      draggable onDragStart={(e) => { e.dataTransfer.setData('text/escena', x.id); onArrastrar(); }}
+    <div className={`esc ${grupo ? 'grupo' : ''} ${x.visible ? '' : 'prep'} ${abierta ? 'abierta' : ''} ${x.principal ? 'principal' : ''}`}
+      draggable={!x.principal} onDragStart={(e) => { e.dataTransfer.setData('text/escena', x.id); onArrastrar(); }}
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.stopPropagation(); onSoltar(e); }}>
-      <span className="esc-asa" aria-hidden="true" />
+      <span className="esc-asa" aria-hidden="true" style={x.principal ? { visibility: 'hidden' } : undefined} />
       <button type="button" className="esc-abrir" onClick={onVer} aria-current={abierta ? 'true' : undefined}
         title={abierta ? 'La tienes abierta' : 'Abrirla solo para ti (los jugadores no se mueven)'}>
         <span className="esc-mini" style={mapa ? { backgroundImage: `url(${mapa.recurso?.miniatura ?? mapa.imagenUrl})` } : undefined} />
         <span className="esc-tx">
           <span className="esc-nom">{x.nombre}</span>
           <span className="esc-est">
+            {x.principal && <span className="esc-sello principal" title="Adonde vuelven los jugadores que no están en otra escena. No se puede borrar.">Principal</span>}
             {grupo ? <span className="esc-sello grupo">Aquí está el grupo</span>
-              : x.visible ? <>A la vista{medidas ? ` · ${medidas}` : ''}</> : <span className="esc-sello prep">Preparada</span>}
+              : x.visible ? <>{x.principal ? '' : 'A la vista'}{medidas ? `${x.principal ? '' : ' · '}${medidas}` : ''}</> : <span className="esc-sello prep">Preparada</span>}
           </span>
           {aqui.length > 0 && (
             <span className="esc-caras" aria-label={`Aquí: ${aqui.map((p) => p.nombre).join(', ')}`}>
@@ -140,6 +182,10 @@ function FilaEscena({ x, grupo, abierta, menu, onVer, onMenu, onCerrarMenu, onEd
             </span>
           )}
         </span>
+      </button>
+      <button type="button" className={`esc-mas esc-engranaje ${ajustando ? 'on' : ''}`} aria-label={`Cuadrícula de la escena: ${x.nombre}`} aria-pressed={ajustando}
+        title="Cuadrícula de la escena: casillas, lienzo, colores y alinear con el mapa" onClick={onAjustes}>
+        <Icono d={UI.engranaje} size={14} />
       </button>
       <button ref={boton} type="button" className="esc-mas" aria-label={`Opciones de ${x.nombre}`} aria-expanded={menu} onClick={abrirMenu}>⋯</button>
       {menu && <MenuEscena x={x} grupo={grupo} pos={pos} onCerrar={onCerrarMenu} onEditar={onEditar} onBorrar={onBorrar}
@@ -164,9 +210,24 @@ function MenuEscena({ x, grupo, pos, onCerrar, onEditar, onBorrar, onDuplicar }:
   }, [onCerrar]);
   const hacer = (f: () => void) => () => { f(); onCerrar(); };
   const estaAqui = (pj: string) => escenaDe(estado, pj)?.id === x.id;
+  const aqui = estado.personajes.filter((p) => estaAqui(p.id));
+  const [retirar, setRetirar] = useState(false);
+  // El menú tiene que caber en la pantalla: si se sale por abajo (una escena del final de la lista, o al desplegar
+  // «Llevar a…»), sube; si ni así cabe, se desplaza por dentro
+  const { escala } = useLienzo();
+  const [ajuste, setAjuste] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    const el = ancla.current, lienzo = document.querySelector('.lienzo')?.getBoundingClientRect();
+    if (!el || !lienzo) return;
+    const margen = 12, alto = lienzo.height / escala, arriba = typeof pos.top === 'number' ? pos.top : 0;
+    const h = el.scrollHeight;
+    const top = Math.max(margen, Math.min(arriba, alto - margen - h));
+    const r: CSSProperties = { top, maxHeight: alto - 2 * margen, overflowY: 'auto' };
+    setAjuste((a) => (a.top === r.top && a.maxHeight === r.maxHeight ? a : r));
+  }, [pos.top, escala, llevar, retirar, aqui.length, estado.personajes.length]);
   return (
     <Capa>
-    <div ref={ancla} className="esc-menu mesa-tv-menu" role="menu" aria-label={`Opciones de ${x.nombre}`} style={pos}>
+    <div ref={ancla} className="esc-menu mesa-tv-menu" role="menu" aria-label={`Opciones de ${x.nombre}`} style={{ ...pos, ...ajuste }}>
       {!grupo && <button type="button" role="menuitem" className="pri" onClick={hacer(() => hacerMesa({ tipo: 'activar-escena', escenaId: x.id }))}>Llevar al grupo aquí</button>}
       <button type="button" role="menuitem" aria-expanded={llevar} onClick={() => setLlevar((v) => !v)}>Llevar a…<span className="esc-flecha">{llevar ? '▾' : '▸'}</span></button>
       {llevar && (
@@ -181,14 +242,37 @@ function MenuEscena({ x, grupo, pos, onCerrar, onEditar, onBorrar, onDuplicar }:
             onClick={hacer(() => hacerMesa({ tipo: 'activar-escena', escenaId: x.id, personajes: marcados }))}>Llevar a los marcados</button>
         </div>
       )}
+      {/* Retirar de aquí: vuelven a la escena principal (sin tener que llevarlos a otra) */}
+      {!x.principal && aqui.length > 0 && (
+        <>
+          <button type="button" role="menuitem" aria-expanded={retirar} onClick={() => setRetirar((v) => !v)}>Retirar de aquí…<span className="esc-flecha">{retirar ? '▾' : '▸'}</span></button>
+          {retirar && (
+            <div className="esc-llevar">
+              {aqui.map((p) => (
+                <button key={p.id} type="button" role="menuitem" title="Vuelve a la escena principal"
+                  onClick={hacer(() => hacerMesa({ tipo: 'retirar-de-escena', personajes: [p.id] }))}>{p.nombre}</button>
+              ))}
+              {aqui.length > 1 && (
+                <button type="button" role="menuitem" className="pri" onClick={hacer(() => hacerMesa({ tipo: 'retirar-de-escena', personajes: aqui.map((p) => p.id) }))}>
+                  Retirar a todos
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
       <hr />
-      <button type="button" role="menuitem" onClick={onEditar}>Cambiar nombre, carpeta o mapa…</button>
+      <button type="button" role="menuitem" onClick={onEditar}>{x.principal ? 'Cambiar nombre o mapa…' : 'Cambiar nombre, carpeta o mapa…'}</button>
       <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar</button>
-      <button type="button" role="menuitem" onClick={hacer(() => hacerMesa({ tipo: 'editar-escena', escenaId: x.id, cambios: { visible: !x.visible } }))}>
-        {x.visible ? 'Dejarla preparada (esconder)' : 'Ponerla a la vista'}
-      </button>
-      <hr />
-      <button type="button" role="menuitem" className="peligro" onClick={onBorrar}>Borrar la escena…</button>
+      {!x.principal && (
+        <button type="button" role="menuitem" onClick={hacer(() => hacerMesa({ tipo: 'editar-escena', escenaId: x.id, cambios: { visible: !x.visible } }))}>
+          {x.visible ? 'Dejarla preparada (esconder)' : 'Ponerla a la vista'}
+        </button>
+      )}
+      {!x.principal && <>
+        <hr />
+        <button type="button" role="menuitem" className="peligro" onClick={onBorrar}>Borrar la escena…</button>
+      </>}
     </div>
     </Capa>
   );
@@ -209,7 +293,7 @@ export function DialogoEscena({ escena, carpetas, mapaInicial, onCerrar }: {
   useEscape(() => onCerrar());
   const guardar = () => {
     if (escena) {
-      const m = hacerMesa({ tipo: 'editar-escena', escenaId: escena.id, cambios: { nombre, carpeta, mapaId, visible } });
+      const m = hacerMesa({ tipo: 'editar-escena', escenaId: escena.id, cambios: escena.principal ? { nombre, mapaId } : { nombre, carpeta, mapaId, visible } });
       if (m) setError(m); else onCerrar();
       return;
     }
@@ -228,11 +312,11 @@ export function DialogoEscena({ escena, carpetas, mapaInicial, onCerrar }: {
           <span>Nombre</span>
           <input autoFocus value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} placeholder="Cámara del nigromante" />
         </label>
-        <label className="esc-campo">
+        {!escena?.principal && <label className="esc-campo">
           <span>Carpeta</span>
           <input value={carpeta} maxLength={40} list="esc-carpetas" onChange={(e) => setCarpeta(e.target.value)} placeholder="Sin carpeta" />
           <datalist id="esc-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
-        </label>
+        </label>}
         <div className="esc-campo">
           <span>Mapa</span>
           <div className="esc-mapas" role="radiogroup" aria-label="Mapa de la escena">
@@ -249,13 +333,13 @@ export function DialogoEscena({ escena, carpetas, mapaInicial, onCerrar }: {
           </div>
           {mapas.length === 0 && <p className="esc-nota">Aún no hay mapas en Recursos. Puedes soltar uno sobre el tablero.</p>}
         </div>
-        <div className="esc-campo">
+        {escena?.principal ? <p className="esc-nota">La escena principal está siempre a la vista: es adonde vuelven los jugadores.</p> : <div className="esc-campo">
           <span>Quién la ve</span>
           <div className="esc-opc" role="radiogroup" aria-label="Quién ve la escena">
             <button type="button" role="radio" aria-checked={!visible} className={!visible ? 'on' : ''} onClick={() => setVisible(false)}>Preparada · solo yo</button>
             <button type="button" role="radio" aria-checked={visible} className={visible ? 'on' : ''} onClick={() => setVisible(true)}>A la vista de todos</button>
           </div>
-        </div>
+        </div>}
         {error && <p className="esc-error" role="alert">{error}</p>}
         <div className="acciones">
           <button type="button" className="btn sec" onClick={() => onCerrar()}>Cancelar</button>

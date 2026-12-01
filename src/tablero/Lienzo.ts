@@ -31,6 +31,9 @@ export interface OyentesLienzo {
   camara?: (c: { x: number; y: number; zoom: number }) => void;
 }
 
+/** Una referencia ya marcada al alinear: su rectángulo (en píxeles del mapa) y las casillas que abarca. */
+export interface MarcaAlinear extends Rect { nx: number; ny: number }
+
 /** Un puntero de otro jugador, para dibujarlo. */
 export interface PunteroVisto { quien: string; nombre: string; color: string; x: number; y: number }
 
@@ -53,6 +56,9 @@ export class LienzoTablero {
   /** Dentro de la capa del mapa: la imagen (o el paño del tablero vacío) y, encima, el borde del mundo. */
   private imagen = new Container({ label: 'imagen' });
   private marco = new Graphics({ label: 'marco' });
+  /** El paño del fondo, debajo del mapa, y la máscara que corta el mapa en el borde del lienzo. */
+  private pano = new Graphics({ label: 'fondo' });
+  private recorte = new Graphics({ label: 'recorte' });
   private camara: Camara = { x: 0, y: 0, zoom: 1 };
   private vista: VistaEscena | null = null;
   private texturas: Texture[] = [];
@@ -71,8 +77,14 @@ export class LienzoTablero {
   private vistos: PunteroVisto[] = [];
   private pings: { g: Graphics; desde: number; color: number }[] = [];
   private alTick = () => this.animarPings();
-  /** «Alinear con el mapa» (M-1c): arrastrar marca un rectángulo en vez de mover la cámara. */
-  private alinear: { rect: Rect | null; desde: Punto | null; velo: Graphics; avisar: (r: Rect | null) => void } | null = null;
+  /**
+   * «Alinear con el mapa» (M-1c): arrastrar marca un rectángulo en vez de mover la cámara. `n`: cuántas casillas
+   * abarca el que se está marcando; `marcas`: las referencias ya añadidas (domain/alineacion.ts).
+   */
+  private alinear: {
+    rect: Rect | null; desde: Punto | null; velo: Graphics; avisar: (r: Rect | null) => void;
+    n: { nx: number; ny: number } | null; marcas: MarcaAlinear[];
+  } | null = null;
 
   private constructor(app: Application, opciones: OpcionesLienzo) {
     this.app = app;
@@ -101,7 +113,8 @@ export class LienzoTablero {
       this.capas.set(c.id, capa);
       this.mundo.addChild(capa);
     }
-    this.capas.get('mapa')!.addChild(this.imagen, this.marco);
+    this.capas.get('mapa')!.addChild(this.pano, this.imagen, this.recorte, this.marco);
+    this.imagen.mask = this.recorte;
     this.aplicarCapas();
 
     // El fondo entero recibe el ratón: arrastrar mueve la cámara (lo que se ponga encima, como las fichas, para el evento)
@@ -241,9 +254,24 @@ export class LienzoTablero {
     this.vista = v;
     const mismoMundo = !!antes && antes.ancho === v.ancho && antes.alto === v.alto && antes.mapa?.url === v.mapa?.url;
     this.pintarCuadricula();
+    this.pintarFondo();
     if (!mismoMundo) this.encuadrar();
-    if (antes?.mapa?.url === v.mapa?.url && antes?.ancho === v.ancho) return;
+    if (antes?.mapa?.url === v.mapa?.url && antes?.mapa?.ancho === v.mapa?.ancho && antes?.mapa?.alto === v.mapa?.alto) return;
     await this.cargarMapa(v);
+  }
+
+  /**
+   * El fondo del tablero: el paño de debajo del mapa (lo que el mapa no tapa, si el lienzo es más grande) y lo de
+   * alrededor del mundo. Sin color elegido, el de siempre: el paño semitransparente y alrededor, la Mesa.
+   */
+  private pintarFondo() {
+    const v = this.vista;
+    if (!v) return;
+    this.pano.clear().rect(0, 0, v.ancho, v.alto).fill(v.fondo != null ? { color: v.fondo, alpha: 1 } : { color: FONDO_VACIO, alpha: v.mapa ? 0 : 0.7 });
+    this.app.renderer.background.color = v.fondo ?? 0x000000;
+    this.app.renderer.background.alpha = v.fondo != null ? 1 : 0;
+    // Si el lienzo es más pequeño que el mapa, el mapa se corta en el borde
+    this.recorte.clear().rect(0, 0, v.ancho, v.alto).fill({ color: 0xffffff });
   }
 
   private async cargarMapa(v: VistaEscena) {
@@ -257,8 +285,6 @@ export class LienzoTablero {
     if (!v.mapa) {
       limpiar();
       this.texturas = [];
-      const fondo = new Graphics().rect(0, 0, v.ancho, v.alto).fill({ color: FONDO_VACIO, alpha: 0.7 });
-      capa.addChild(fondo);
       return;
     }
     // Se baja la imagen una vez y se corta en trozos que cualquier tarjeta gráfica acepta
@@ -273,8 +299,8 @@ export class LienzoTablero {
     entera.close();
     if (n !== this.carga || this.destruido) { for (const t of trozos) t.img.close(); return; }
     limpiar();
-    // Si la imagen guardada no mide lo que dice el recurso, se estira al mundo de la escena
-    const fx = v.ancho / w, fy = v.alto / h;
+    // Si la imagen guardada no mide lo que dice el recurso, se lleva a lo que dice (el lienzo puede ser más grande)
+    const fx = v.mapa.ancho / w, fy = v.mapa.alto / h;
     this.texturas = trozos.map(({ r, img }) => {
       const t = Texture.from(img);
       const s = new Sprite(t);
@@ -309,18 +335,28 @@ export class LienzoTablero {
     this.acabarAlinear();
     const velo = new Graphics({ label: 'alinear' });
     this.capas.get('puntero')!.addChild(velo);
-    this.alinear = { rect: null, desde: null, velo, avisar };
+    this.alinear = { rect: null, desde: null, velo, avisar, n: null, marcas: [] };
     this.app.canvas.style.cursor = 'crosshair';
     this.pintarAlineacion();
   }
 
-  /** Mueve el rectángulo marcado (las flechas), en píxeles del mapa. */
-  moverAlineacion(dx: number, dy: number) {
+  /** Mueve el rectángulo marcado (las flechas) o, con `tamano`, lo agranda o encoge; en píxeles del mapa. */
+  moverAlineacion(dx: number, dy: number, tamano = false) {
     const a = this.alinear;
     if (!a?.rect) return;
-    a.rect = { ...a.rect, x: a.rect.x + dx, y: a.rect.y + dy };
+    a.rect = tamano ? { ...a.rect, ancho: a.rect.ancho + dx, alto: a.rect.alto + dy } : { ...a.rect, x: a.rect.x + dx, y: a.rect.y + dy };
     this.pintarAlineacion();
     a.avisar(a.rect);
+  }
+
+  /** Las referencias ya añadidas y cuántas casillas abarca el rectángulo de ahora (null: no se sabe), para dibujarlas. */
+  ponerMarcasAlinear(marcas: MarcaAlinear[], n: { nx: number; ny: number } | null, quitarActual = false) {
+    const a = this.alinear;
+    if (!a) return;
+    a.marcas = marcas;
+    a.n = n;
+    if (quitarActual) a.rect = null;
+    this.pintarAlineacion();
   }
 
   acabarAlinear() {
@@ -333,10 +369,19 @@ export class LienzoTablero {
     const a = this.alinear, v = this.vista;
     if (!a || !v) return;
     a.velo.clear().rect(0, 0, v.ancho, v.alto).fill({ color: 0x000000, alpha: 0.35 });
-    const r = a.rect;
-    if (!r) return;
-    const x = Math.min(r.x, r.x + r.ancho), y = Math.min(r.y, r.y + r.alto);
-    a.velo.rect(x, y, Math.abs(r.ancho), Math.abs(r.alto)).fill({ color: 0xe0ba62, alpha: 0.12 }).stroke({ color: 0xe0ba62, width: 2, pixelLine: true });
+    // Cada rectángulo, con sus casillas dibujadas dentro: si no casan con las del mapa, se ve al momento
+    const pintar = (r: Rect, n: { nx: number; ny: number } | null, color: number, relleno: number) => {
+      const x = Math.min(r.x, r.x + r.ancho), y = Math.min(r.y, r.y + r.alto), w = Math.abs(r.ancho), h = Math.abs(r.alto);
+      a.velo.rect(x, y, w, h).fill({ color, alpha: relleno });
+      if (n && n.nx <= 60 && n.ny <= 60) {
+        for (let i = 1; i < n.nx; i++) a.velo.moveTo(x + (w * i) / n.nx, y).lineTo(x + (w * i) / n.nx, y + h);
+        for (let j = 1; j < n.ny; j++) a.velo.moveTo(x, y + (h * j) / n.ny).lineTo(x + w, y + (h * j) / n.ny);
+        a.velo.stroke({ color, width: 1, alpha: 0.8, pixelLine: true });
+      }
+      a.velo.rect(x, y, w, h).stroke({ color, width: 2, pixelLine: true });
+    };
+    for (const m of a.marcas) pintar(m, m, 0x8fd18a, 0.08);
+    if (a.rect) pintar(a.rect, a.n, 0xe0ba62, 0.12);
     // El velo no se escala como los punteros: va en píxeles del mapa
     a.velo.scale.set(1);
   }

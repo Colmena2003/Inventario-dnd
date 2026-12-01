@@ -45,7 +45,13 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
     else guardarTras.current = setTimeout(guardarBorrador, 500);
   }, [escena, guardarBorrador]);
   useEffect(() => () => { if (guardarTras.current) clearTimeout(guardarTras.current); }, []);
-  const conBorrador = useMemo(() => (escena && borrador ? conCambios(escena, { cuadricula: borrador }, escena.actualizada) : escena), [escena, borrador]);
+  // Una cuadrícula de prueba que no se guarda (la de «Alinear con el mapa» mientras se marcan referencias)
+  const [prueba, setPrueba] = useState<CambiosCuadricula | null>(null);
+  useEffect(() => { setPrueba(null); }, [escena?.id]);
+  const conBorrador = useMemo(() => {
+    const c = borrador || prueba ? { ...(borrador ?? {}), ...(prueba ?? {}) } : null;
+    return escena && c ? conCambios(escena, { cuadricula: c }, escena.actualizada) : escena;
+  }, [escena, borrador, prueba]);
   const vista = useMemo(() => vistaDeEscena(conBorrador, mapa), [conBorrador, mapa]);
   const escenaId = escena?.id ?? null;
   const color = colorValido(estado.personajes.find((p) => p.id === pjId)?.color ?? COLOR_MASTER);
@@ -118,6 +124,6 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
 
   const ver = useCallback((id: string | null) => setPropia(id), []);
   return {
-    vista, escena: conBorrador, mapa, delGrupo, ver, letrero, cambiarCuadricula, punteros: vistos, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
+    vista, escena: conBorrador, mapa, delGrupo, ver, letrero, cambiarCuadricula, probarCuadricula: setPrueba, punteros: vistos, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
   };
 }

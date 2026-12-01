@@ -1,13 +1,13 @@
 // Lo que el lienzo necesita saber de una escena para pintarla (B1): el tamaño del mundo, el mapa de fondo y la
 // cuadrícula. Sale de una escena (domain/escenas.ts) con `vistaDeEscena`; sin escena, el tablero vacío. Puro.
 
-import { COLORES_CUADRICULA, cuadriculaDe, PX_CASILLA_DEFECTO, type Escena } from '../domain/escenas';
+import { CASILLAS_DEFECTO, colorHex, cuadriculaDe, hexANumero, PX_CASILLA_DEFECTO, tableroDe, type Escena } from '../domain/escenas';
 import type { Documento } from '../domain/tipos';
 
 /** Píxeles de una casilla de 5 pies cuando el mapa no dice otra cosa (el mismo que usaba la cuadrícula del boceto). */
 export const PX_CASILLA = PX_CASILLA_DEFECTO;
 /** La escena vacía: un tablero de 40 × 30 casillas (200 × 150 pies). */
-export const CASILLAS_VACIA = { ancho: 40, alto: 30 } as const;
+export const CASILLAS_VACIA = CASILLAS_DEFECTO;
 
 /** La cuadrícula ya resuelta, lista para dibujar. */
 export interface RejillaVista {
@@ -28,6 +28,8 @@ export interface VistaEscena {
   mapa?: { url: string; ancho: number; alto: number };
   /** Cómo se dibuja la cuadrícula; sin ella, la de siempre. */
   rejilla?: RejillaVista;
+  /** El color de fondo que ha elegido el Máster (fuera del mapa y alrededor); sin él, el paño oscuro de siempre. */
+  fondo?: number;
 }
 
 export const VISTA_VACIA: VistaEscena = {
@@ -45,10 +47,14 @@ export function vistaDeMapa(d: Pick<Documento, 'imagenUrl' | 'recurso'>): VistaE
 /** La vista de una escena con su mapa (si lo tiene y sigue en Recursos) y su cuadrícula. */
 export function vistaDeEscena(x: Escena | undefined, mapa: Documento | undefined): VistaEscena {
   const g = cuadriculaDe(x, mapa);
-  const base = (mapa && vistaDeMapa(mapa)) || { ...VISTA_VACIA, ancho: CASILLAS_VACIA.ancho * g.px, alto: CASILLAS_VACIA.alto * g.px };
+  const conMapa = mapa ? vistaDeMapa(mapa) : null;
+  // El tamaño del mundo: el que eligió el Máster (en casillas enteras) o el del mapa; el mapa va a su tamaño, sin estirarse
+  const t = tableroDe(x, conMapa ? mapa : undefined);
   return {
-    ...base, pxCasilla: g.px,
-    rejilla: { dx: g.dx, dy: g.dy, color: COLORES_CUADRICULA[g.color], grosor: g.grosor, opacidad: g.opacidad },
+    ancho: t.ancho, alto: t.alto, pxCasilla: g.px,
+    ...(conMapa?.mapa ? { mapa: conMapa.mapa } : {}),
+    rejilla: { dx: g.dx, dy: g.dy, color: hexANumero(colorHex(g.color)), grosor: g.grosor, opacidad: g.opacidad },
+    ...(x?.cuadricula?.fondo ? { fondo: hexANumero(t.fondo) } : {}),
   };
 }
 

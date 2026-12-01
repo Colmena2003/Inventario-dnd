@@ -2,6 +2,7 @@
 // guardan (store/campanas.ts): los datos de la portada, crear una vacía y el resumen de la pantalla de inicio.
 
 import { estadoVacio } from './objetos';
+import { ID_PRINCIPAL, NOMBRE_PRINCIPAL } from './escenas';
 import { EDICION_DEFECTO, edicionDe, type Edicion } from './ediciones';
 import { cambiarHerramientas, HERRAMIENTAS_DEFECTO, type SeleccionHerramientas } from './herramientas';
 import { nivelTotal } from './reglas';
@@ -30,7 +31,9 @@ function limpiar(d: DatosCampana): DatosCampana {
 /** Una campaña nueva, sin personajes ni objetos, con las reglas de la edición y las herramientas elegidas. */
 export function nuevaCampana(d: DatosCampana, edicion: Edicion = EDICION_DEFECTO, ahora = Date.now(), herramientas: SeleccionHerramientas = HERRAMIENTAS_DEFECTO): Estado {
   const e = estadoVacio();
-  return cambiarHerramientas({ ...e, party: { ...e.party, ...limpiar(d), creada: ahora, reglas: { edicion } } }, herramientas);
+  // Nace con su escena principal (domain/escenas.ts): adonde van los jugadores que no están en otra
+  const principal = { id: ID_PRINCIPAL, nombre: NOMBRE_PRINCIPAL, visible: true as const, principal: true as const, creada: ahora, actualizada: ahora };
+  return cambiarHerramientas({ ...e, escenas: [principal], party: { ...e.party, ...limpiar(d), creada: ahora, reglas: { edicion } } }, herramientas);
 }
 
 export function cambiarDatosCampana(e: Estado, d: DatosCampana): Estado {
