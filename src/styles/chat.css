@@ -367,6 +367,8 @@
 .tj-msg-cuerpo p { margin: 1px 0 0; font: 15px/1.35 var(--f-datos); color: var(--t-e3d9c4); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tj-msg.emote p { font-style: italic; color: var(--t-a99d86); }
 
+.chat-prueba { display: flex; align-items: center; gap: 6px; }
+.chat-prueba label { flex: 1; min-width: 0; }
 .chat-para { display: flex; align-items: center; gap: 6px; font: 12px var(--f-datos); color: var(--texto-3); }
 .chat-para select { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border: 1px solid var(--t-2c2419); border-radius: 3px; background: var(--t-0d0b09); color: var(--t-e3d9c4); font: 13px var(--f-datos); }
 .chat-para.privado select { border-color: var(--oro); border-style: dashed; color: var(--oro-claro); }

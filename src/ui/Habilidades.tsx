@@ -14,7 +14,7 @@ import { hoja } from '../domain/hoja';
 import { bonosDeHoja, efectoLanzado } from '../domain/lanzamiento';
 import { DESCRIPCION_MAX } from '../domain/registro';
 import { nivelTotal, primerNombre } from '../domain/reglas';
-import type { Caracteristica, Estado, HabilidadPj, MecanicaHabilidad, Personaje, TarjetaHabilidad, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
+import type { Caracteristica, Estado, HabilidadPj, Instancia, MecanicaHabilidad, Personaje, TarjetaHabilidad, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { elegirResistencia } from '../domain/resistenciaVariable';
 import { useAvisar } from './avisos';
@@ -48,13 +48,19 @@ export function bonosDe(e: Estado, p: Personaje | undefined): BonosConjuro {
  * botón del daño del mismo rasgo (doblado si sale crítico).
  */
 export function useTirarRasgo() {
-  const { estado, tirarYAnotar } = useCofre();
+  const { estado, rol, tirarYAnotar } = useCofre();
   const avisar = useAvisar();
-  return (p: Personaje | undefined, h: Pick<TarjetaHabilidad, 'nombre' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada' | 'salvacion' | 'iconoUrl' | 'efectosAtaque'>, t: TiradaHab) => {
+  return (p: Personaje | undefined, h: Pick<TarjetaHabilidad, 'nombre' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada' | 'salvacion' | 'iconoUrl' | 'efectosAtaque'>, t: TiradaHab, criatura?: Pick<Instancia, 'id' | 'nombre'>) => {
+    if (criatura && rol?.tipo !== 'dm') return;
     const bonos = bonosDe(estado, p);
     const prep = prepararTiradaHab(h, t, bonos);
     if (!prep) { avisar(`${h.nombre}: la tirada «${t.formula}» no se entiende`, true); return; }
-    const tirada = crearTirada({ quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p), ...prep });
+    const tirada = crearTirada({ quien: criatura?.id ?? p?.id ?? QUIEN_DM, nombre: criatura?.nombre ?? (p ? primerNombre(p.nombre) : 'DM'), estilo: estiloDe(p), ...prep });
+    if (criatura) {
+      // En el bloque y en la tarjeta cada botón tira por separado. Solo sale de la ficha el resultado elegido.
+      void tirarYAnotar(tirada, { rasgo: h.nombre });
+      return;
+    }
     const siguiente = t.tipo === 'ataque' ? siguienteAtaque(h, tiradasDe(h), bonos) : undefined;
     // Sus efectos van en el mensaje del ataque (la tarjeta del rasgo con ataque no los lleva)
     const efectos = t.tipo === 'ataque' ? efectosParaTarjeta(h.efectosAtaque, bonos) : undefined;

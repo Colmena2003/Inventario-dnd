@@ -23,6 +23,12 @@ function copiaConFichas(): string {
   e.mesa = { activa: 'esc-prado' };
   e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo-mapa', acceso: 'ninguno', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [
     { id: 'h-aullido', tipo: 'accion', nombre: 'Aullido', detalle: 'Su eco atraviesa el bosque.', usosMax: 1 },
+    { id: 'h-mordisco', tipo: 'accion', nombre: 'Mordisco preciso', detalle: '+3, 3d6 fuerza', descripcion: 'Muerde a un objetivo.', mecanica: 'tirada', tiradas: [
+      { tipo: 'ataque', formula: '1d20+5' }, { tipo: 'dano', formula: '3d6+5', etiqueta: 'veneno' },
+    ] },
+    { id: 'h-alarido', tipo: 'accion', nombre: 'Alarido', descripcion: 'Su voz resuena.', mecanica: 'salvacion', salvacion: { car: 'des', cd: 14 }, tiradas: [
+      { tipo: 'dano', formula: '2d8', etiqueta: 'fuerza' }, { tipo: 'otra', formula: '1d20+7', etiqueta: 'Fuerza enfrentada' },
+    ] },
     { id: 'h-olfato', tipo: 'rasgo', nombre: 'OLFATO-RESERVADO' },
   ], botin: [], creada: 1, actualizada: 1 }];
   e.instancias = [
@@ -185,3 +191,58 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     await mostrarHabilidad(dm, jug, dm.locator('[data-ficha][aria-label^="Mantícora 2"]'), 'Mantícora 2', 'Rugido de piedra', 'Los muros tiemblan.');
   });
 });
+
+const tiradasDelLobo = [
+  { habilidad: 'Mordisco preciso', boton: 'Ataque 1d20+5', dados: ['d20'], modificador: 5, motivo: 'ataque' },
+  { habilidad: 'Mordisco preciso', boton: 'Daño 3d6+5 veneno', dados: ['d6', 'd6', 'd6'], modificador: 5, motivo: 'daño veneno' },
+  { habilidad: 'Alarido', boton: 'Daño 2d8 fuerza', dados: ['d8', 'd8'], modificador: 0, motivo: 'daño fuerza' },
+  { habilidad: 'Alarido', boton: '1d20+7 Fuerza enfrentada', dados: ['d20'], modificador: 7, motivo: 'otra Fuerza enfrentada' },
+];
+
+for (const desde of ['el bloque', 'la tarjeta'] as const) {
+  test(`el máster tira por su lobo desde ${desde} y la jugadora ve cada resultado una vez`, async ({ browser }) => {
+    test.slow(); // Dos sesiones y cuatro animaciones de dados completas.
+    const { dm, jug, red } = await abrirDosSesiones(browser);
+    const registro = (p: Page) => p.getByRole('complementary', { name: 'Registro de partida' });
+    const tarjeta = (p: Page, nombre: string) => registro(p).getByRole('article').filter({ has: p.getByRole('heading', { name: nombre, exact: true }) });
+    const bloque = dm.getByRole('dialog', { name: 'Bloque de la criatura' });
+    const abrirBloque = async (id: string) => {
+      await dm.locator(`[data-ficha="${id}"]`).click({ button: 'right' });
+      await dm.getByRole('menuitem', { name: /Abrir su bloque/ }).click();
+    };
+    for (const p of [dm, jug]) await p.getByRole('button', { name: 'Abrir el registro de partida' }).click();
+    await abrirBloque('ficha-lobo');
+    if (desde === 'la tarjeta') {
+      for (const habilidad of ['Mordisco preciso', 'Alarido']) {
+        await bloque.getByRole('button', { name: `Enviar ${habilidad} al registro` }).click();
+        for (const p of [dm, jug]) await expect(tarjeta(p, habilidad)).toHaveCount(1);
+        await expect(tarjeta(jug, habilidad).getByRole('button')).toHaveCount(0);
+      }
+      expect(red.join(' ')).not.toContain('Fuerza enfrentada');
+      await bloque.getByRole('button', { name: 'Cerrar' }).click();
+      await abrirBloque(LOBO_ESCONDIDO);
+      await expect(bloque.getByText('Lobo 2', { exact: true })).toBeVisible();
+    }
+    for (const p of [dm, jug]) await expect(registro(p).locator('article.tir')).toHaveCount(0);
+
+    for (const [i, caso] of tiradasDelLobo.entries()) {
+      await test.step(caso.boton, async () => {
+        const origen = desde === 'el bloque' ? bloque : tarjeta(dm, caso.habilidad);
+        const guardado = dm.waitForRequest(r => r.url().endsWith('/rpc/aplicar_accion') && r.postDataJSON()?.p_accion?.tipo === 'anotar-tirada');
+        await origen.getByRole('button', { name: caso.boton, exact: true }).click();
+        const filas = (await guardado).postDataJSON().p_cambios.filter((c: { t: string }) => c.t === 'registro');
+        expect(filas).toHaveLength(1);
+        const { tirada } = filas[0].set;
+        expect(tirada).toMatchObject({ quien: 'lobo-1', nombre: 'Lobo 1', modificador: caso.modificador, motivo: `${caso.habilidad} · ${caso.motivo}` });
+        expect(tirada.dados.map((d: { tipo: string }) => d.tipo)).toEqual(caso.dados);
+        for (const p of [dm, jug]) {
+          const resultados = registro(p).locator('article.tir');
+          await expect(resultados).toHaveCount(i + 1);
+          await expect(resultados.last().getByText('Lobo 1', { exact: true })).toBeVisible();
+        }
+      });
+    }
+    expect(red.join(' ')).not.toContain('NOTA-PRIVADA-DEL-LOBO');
+    expect(red.join(' ')).not.toContain('OLFATO-RESERVADO');
+  });
+}
