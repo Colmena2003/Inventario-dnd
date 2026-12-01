@@ -37,6 +37,8 @@ export interface Ficha {
    * Sin él, lo que dice el espacio de su criatura o personaje. Ancho y alto pueden ser distintos: la imagen se estira.
    */
   tam?: { ancho: number; alto: number };
+  /** Grados que el Máster la ha girado (asa de arriba a la derecha, como en Roll20). Gira la imagen, no la vida ni la CA. */
+  giro?: number;
   creada: number;
   actualizada: number;
 }
@@ -66,7 +68,19 @@ export interface CambiosFichas {
   altura?: number | null;
   /** En casillas; null: vuelve a su tamaño (el del espacio de su criatura o personaje). */
   tam?: { ancho: number; alto: number } | null;
+  /** Grados; null o 0: derecha. */
+  giro?: number | null;
+  /** Al estirarla desde un asa de la izquierda o de arriba, la esquina se mueve: su sitio nuevo (casillas). */
+  x?: number;
+  y?: number;
 }
+
+/** El giro guardado: de 0 a 359, en grados enteros; 0 no se guarda. */
+export const giroNormal = (g: number | null | undefined): number | undefined => {
+  if (g == null || !Number.isFinite(g)) return undefined;
+  const n = ((Math.round(g) % 360) + 360) % 360;
+  return n || undefined;
+};
 
 /** Lo más grande que el Máster puede hacer una ficha, en casillas por lado (100 pies). */
 export const TAM_MAX = 20;

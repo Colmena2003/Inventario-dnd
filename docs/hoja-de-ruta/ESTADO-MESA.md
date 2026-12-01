@@ -14,6 +14,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · Asas de Roll20 y publicación** (rama `mesa/arreglos-fichas`). Fusionada en `main` (`0eb9ed1`) con el sí
+de la dueña, tras juntar los PR 19 y 22 del PC 2 (traen `18-tiradas-criatura.sql`, **sin aplicar**: pide su sí). Después,
+a petición suya («deja de añadir ventanas innecesarias»): fuera el cuadro «Tamaño»; al elegir una sola ficha, el Máster
+ve un marco con ocho asas para estirarla (medias casillas; la esquina contraria fija; la medida en pies encima) y un
+asa de giro arriba a la derecha (Mayús: 45°; doble clic: derecha). `Ficha.giro` (0 a 359, `giroNormal`) y
+`editar-fichas` con `x`/`y` (solo con una ficha) para estirar desde la izquierda o arriba en una sola acción. `Token`
+gira solo `.token-cuerpo`; la cifra sale de él y no gira. La barrita baja 26 px de pantalla para no tapar la placa.
+
 **2026-12-01 · Segunda tanda de M-2: tamaño de fichas, pociones a caídos y HUD** (rama `mesa/arreglos-fichas`, al día
 con `main` tras el PR 21 del PC 2; sin SQL). Detalle en `INCIDENCIAS.md` (INC-7, puntos 11 a 18).
 - **Tamaño de ficha (Máster):** `Ficha.tam` en casillas (de 0,5 a `TAM_MAX` = 20, en medias casillas; `motivoTam`),

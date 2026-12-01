@@ -500,7 +500,9 @@
 /* Lo que sale junto a las fichas: la barrita bajo lo elegido, el menú del clic derecho y los cuadritos */
 .mf-flotante { position: absolute; z-index: 5; scale: var(--iz); transform-origin: 0 0; pointer-events: auto;
   background: linear-gradient(180deg, #1a140e, #0e0a06); border: 1px solid #8f774e; box-shadow: inset 0 0 0 2px #0b0907, 0 10px 24px rgb(0 0 0 / .7); color: var(--t-d8ccb3); }
-.mf-flotante.mf-barrita { display: flex; align-items: center; gap: 2px; padding: 4px; }
+/* La barrita va bajo la ficha y bajo su placa con el nombre (que mide 20 px de pantalla): se baja en px propios, que ya
+   van escalados con 1 / zoom, así nunca la tapa */
+.mf-flotante.mf-barrita { display: flex; align-items: center; gap: 2px; padding: 4px; transform: translateY(26px); }
 .mf-flotante.mf-barrita .mf-cuenta { padding: 0 8px; font: 600 13px var(--f-texto); color: #cfc3aa; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .mf-flotante.mf-barrita button { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #e2c27a; background: none; border: 1px solid transparent; }
 .mf-flotante.mf-barrita button:hover, .mf-flotante.mf-barrita button:focus-visible { border-color: #8f774e; background: rgb(224 186 98 / .12); color: #f6e2a8; }
@@ -524,13 +526,25 @@
 .mf-flotante .mf-contador span { font-size: 13px; color: #9d917b; }
 .mf-flotante .mf-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: #d8ccb3; cursor: pointer; }
 .mf-flotante .mf-pies { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-.mf-flotante.mf-alt .mf-pies, .mf-flotante.mf-tam .mf-pies { justify-content: space-between; }
-.mf-flotante.mf-tam .mf-contador + .mf-contador { margin-top: 8px; }
-.mf-flotante .mf-lado { width: 44px; font: 600 13px var(--f-texto); color: #cfc3aa; }
-.mf-flotante .mf-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
-.mf-flotante .mf-presets button { padding: 4px 0; cursor: pointer; font: 600 13px var(--f-datos); color: #d8ccb3; background: #0b0907; border: 1px solid #4a3c26; }
-.mf-flotante .mf-presets button[aria-pressed="true"], .mf-flotante .mf-presets button:hover { color: #f6e2a8; border-color: #b8954f; background: rgb(224 186 98 / .12); }
-.mf-flotante .mf-nota { margin: 8px 0 0; font: italic 12px var(--f-texto); color: #9d917b; white-space: normal; max-width: 230px; }
+.mf-flotante.mf-alt .mf-pies { justify-content: space-between; }
+
+/* Las asas de la ficha elegida (el Máster, como en Roll20): un marco fino con ocho cuadraditos para estirarla y,
+   arriba a la derecha, el de girarla. Miden lo mismo en pantalla a cualquier zoom (--iz) */
+.mf-asas { --a: calc(10px * var(--iz)); position: absolute; z-index: 4; box-sizing: border-box; pointer-events: none;
+  border: calc(1.5px * var(--iz)) solid #6fa8e8; box-shadow: 0 0 0 calc(1px * var(--iz)) rgb(11 9 7 / .6); }
+.mf-asa { position: absolute; width: var(--a); height: var(--a); box-sizing: border-box; pointer-events: auto; touch-action: none;
+  background: #6fa8e8; border: calc(1px * var(--iz)) solid #0b0907; translate: -50% -50%; }
+.mf-asa.nw { left: 0; top: 0; cursor: nwse-resize; } .mf-asa.n { left: 50%; top: 0; cursor: ns-resize; }
+.mf-asa.ne { left: 100%; top: 0; cursor: nesw-resize; } .mf-asa.e { left: 100%; top: 50%; cursor: ew-resize; }
+.mf-asa.se { left: 100%; top: 100%; cursor: nwse-resize; } .mf-asa.s { left: 50%; top: 100%; cursor: ns-resize; }
+.mf-asa.sw { left: 0; top: 100%; cursor: nesw-resize; } .mf-asa.w { left: 0; top: 50%; cursor: ew-resize; }
+.mf-asa-giro { position: absolute; left: 100%; top: 0; width: calc(var(--a) * 2.2); height: calc(var(--a) * 2.2); translate: 40% -140%;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; pointer-events: auto; touch-action: none; cursor: grab;
+  color: #0b0907; background: #6fa8e8; border: calc(1px * var(--iz)) solid #0b0907; box-shadow: 0 1px 3px rgb(0 0 0 / .6); }
+.mf-asa-giro .mf-ic { width: 70%; height: 70%; }
+.mf-asa-giro:active { cursor: grabbing; }
+.mf-asa-medida { position: absolute; left: 50%; top: 0; translate: -50% -130%; scale: var(--iz); transform-origin: 50% 100%; padding: 1px 7px; white-space: nowrap;
+  font: 700 12px/18px var(--f-datos); color: #0b0907; background: #6fa8e8; border-radius: 3px; pointer-events: none; }
 
 /* «Parar el movimiento»: una cinta arriba para todos */
 .mesa-tv-pausa { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 6; margin: 0; padding: 7px 24px; pointer-events: none; white-space: nowrap;
