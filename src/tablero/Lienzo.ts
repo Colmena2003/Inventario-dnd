@@ -29,6 +29,12 @@ export interface OyentesLienzo {
   ping?: (p: Punto, centrar: boolean) => void;
   /** La cámara ha cambiado: el centro de la vista y el zoom. */
   camara?: (c: { x: number; y: number; zoom: number }) => void;
+  /**
+   * Con él, arrastrar con el botón izquierdo del ratón sobre el mapa dibuja una caja de selección (M-1d) y el mapa se
+   * mueve con el botón de en medio, con la barra espaciadora pulsada o con el dedo. `r` en píxeles del mapa; null: un
+   * clic sin arrastrar (soltar la selección). `mas`: con Mayús (añadir a la selección).
+   */
+  caja?: (r: Rect | null, mas: boolean) => void;
 }
 
 /** Un puntero de otro jugador, para dibujarlo. */
@@ -73,6 +79,20 @@ export class LienzoTablero {
   private alTick = () => this.animarPings();
   /** «Alinear con el mapa» (M-1c): arrastrar marca un rectángulo en vez de mover la cámara. */
   private alinear: { rect: Rect | null; desde: Punto | null; velo: Graphics; avisar: (r: Rect | null) => void } | null = null;
+  /** La caja de selección que se está dibujando (M-1d): desde dónde (mapa y pantalla) y con Mayús o no. */
+  private caja: { desde: Punto; pantalla: Punto; rect: Rect; mas: boolean; g: Graphics } | null = null;
+  /** La barra espaciadora pulsada: arrastrar con el botón izquierdo mueve el mapa aunque haya caja de selección. */
+  private espacio = false;
+  private alTecla = (e: KeyboardEvent) => {
+    if (e.code !== 'Space') return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    this.espacio = e.type === 'keydown';
+    if (this.espacio && !this.arrastre) this.app.canvas.style.cursor = 'grab';
+    else if (!this.espacio && !this.arrastre) this.app.canvas.style.cursor = '';
+  };
+  /** Quienes siguen la cámara tal cual (la capa de fichas, que va en HTML por encima del lienzo). */
+  private observadores = new Set<(c: Camara) => void>();
 
   private constructor(app: Application, opciones: OpcionesLienzo) {
     this.app = app;
@@ -113,6 +133,8 @@ export class LienzoTablero {
     app.stage.on('pointerupoutside', (e) => this.subir(e));
     app.canvas.addEventListener('wheel', this.alRueda, { passive: false });
     app.canvas.addEventListener('pointerleave', this.alSalir);
+    window.addEventListener('keydown', this.alTecla);
+    window.addEventListener('keyup', this.alTecla);
     app.ticker.add(this.alTick);
     // El menú del navegador estorba al arrastrar con el botón derecho; el menú propio llega con la selección (M-1d)
     app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -125,7 +147,8 @@ export class LienzoTablero {
     this.mundo.position.set(c.x, c.y);
     this.mundo.scale.set(c.zoom);
     // Los punteros y los pings miden lo mismo en pantalla a cualquier zoom
-    for (const h of this.capas.get('puntero')?.children ?? []) if (h.label !== 'alinear') h.scale.set(1 / c.zoom);
+    for (const h of this.capas.get('puntero')?.children ?? []) if (h.label !== 'alinear' && h.label !== 'caja') h.scale.set(1 / c.zoom);
+    for (const f of this.observadores) f(c);
     if (avisar && this.oyentes.camara) {
       const m = aMundo(c, { x: this.app.screen.width / 2, y: this.app.screen.height / 2 });
       this.oyentes.camara({ x: m.x, y: m.y, zoom: c.zoom });
@@ -140,6 +163,35 @@ export class LienzoTablero {
 
   private tamano() {
     return { ancho: this.app.screen.width, alto: this.app.screen.height };
+  }
+
+  /** Avisa de cada cambio de la cámara (y ahora mismo, con la de ahora). Devuelve cómo dejar de seguirla. */
+  observarCamara(f: (c: Camara) => void): () => void {
+    this.observadores.add(f);
+    f(this.camara);
+    return () => { this.observadores.delete(f); };
+  }
+
+  /** Un punto de la pantalla (clientX, clientY de un evento) en píxeles del mapa. */
+  aMundoCliente(clientX: number, clientY: number): Punto {
+    const p = { x: 0, y: 0 };
+    this.app.renderer.events.mapPositionToPoint(p, clientX, clientY);
+    return aMundo(this.camara, p);
+  }
+
+  /** La rueda sobre algo que está encima del lienzo (una ficha): hace zoom igual que sobre el mapa. */
+  ruedaDesde(e: WheelEvent) {
+    this.rueda(e);
+  }
+
+  // ---- Caja de selección (M-1d) ----
+
+  private pintarCaja() {
+    const k = this.caja;
+    if (!k) return;
+    const r = k.rect;
+    const x = Math.min(r.x, r.x + r.ancho), y = Math.min(r.y, r.y + r.alto);
+    k.g.clear().rect(x, y, Math.abs(r.ancho), Math.abs(r.alto)).fill({ color: 0xf0d38a, alpha: 0.07 }).stroke({ color: 0xf0d38a, width: 1.5, pixelLine: true });
   }
 
   /** Enseña la escena entera, centrada. */
@@ -160,6 +212,14 @@ export class LienzoTablero {
     // Alt + clic: ping (con Mayús, centra a todos), sin mover la cámara
     if (e.altKey && e.button === 0) {
       this.oyentes.ping?.(this.mundo.toLocal(e.global), e.shiftKey);
+      return;
+    }
+    // Con el ratón, el botón izquierdo dibuja la caja de selección (si la hay); el mapa, con el de en medio o Espacio
+    if (e.pointerType === 'mouse' && e.button === 0 && !this.espacio && this.oyentes.caja) {
+      const p = this.mundo.toLocal(e.global);
+      const g = new Graphics({ label: 'caja' });
+      this.capas.get('puntero')!.addChild(g);
+      this.caja = { desde: { x: p.x, y: p.y }, pantalla: { x: e.global.x, y: e.global.y }, rect: { x: p.x, y: p.y, ancho: 0, alto: 0 }, mas: e.shiftKey, g };
       return;
     }
     this.punteros.set(e.pointerId, { x: e.global.x, y: e.global.y });
@@ -192,6 +252,12 @@ export class LienzoTablero {
       return;
     }
     if (e.pointerType === 'mouse') this.oyentes.puntero?.(this.mundo.toLocal(e.global));
+    if (this.caja) {
+      const p = this.mundo.toLocal(e.global), d = this.caja.desde;
+      this.caja.rect = { x: d.x, y: d.y, ancho: p.x - d.x, alto: p.y - d.y };
+      this.pintarCaja();
+      return;
+    }
     if (this.pulsacion && Math.hypot(e.global.x - this.pulsacion.desde.x, e.global.y - this.pulsacion.desde.y) > 8) this.cancelarPulsacion();
     if (!this.punteros.has(e.pointerId)) return;
     this.punteros.set(e.pointerId, { x: e.global.x, y: e.global.y });
@@ -213,6 +279,16 @@ export class LienzoTablero {
     if (this.alinear?.desde) {
       this.alinear.desde = null;
       this.alinear.avisar(this.alinear.rect);
+      return;
+    }
+    if (this.caja) {
+      const k = this.caja;
+      this.caja = null;
+      k.g.destroy();
+      // Menos de 4 píxeles de pantalla es un clic, no una caja
+      const clic = Math.hypot(e.global.x - k.pantalla.x, e.global.y - k.pantalla.y) < 4;
+      const r = k.rect;
+      this.oyentes.caja?.(clic ? null : { x: Math.min(r.x, r.x + r.ancho), y: Math.min(r.y, r.y + r.alto), ancho: Math.abs(r.ancho), alto: Math.abs(r.alto) }, k.mas);
       return;
     }
     this.cancelarPulsacion();
@@ -429,6 +505,9 @@ export class LienzoTablero {
     this.carga++;
     this.app.canvas.removeEventListener('wheel', this.alRueda);
     this.app.canvas.removeEventListener('pointerleave', this.alSalir);
+    window.removeEventListener('keydown', this.alTecla);
+    window.removeEventListener('keyup', this.alTecla);
+    this.observadores.clear();
     this.cancelarPulsacion();
     for (const t of this.texturas) t.destroy(true);
     this.app.destroy({ removeView: true }, { children: true });

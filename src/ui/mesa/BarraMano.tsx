@@ -21,7 +21,8 @@ import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { textoDuracion } from '../../domain/uso';
-import { modoVidaPorDefecto } from '../../domain/vidaToken';
+import { modoVida } from '../../domain/vidaToken';
+import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
@@ -88,7 +89,7 @@ interface Props {
 }
 
 export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, disposicion, onDisposicion }: Props) {
-  const { pasarTurno, terminarTurno } = useCofre();
+  const { estado, pasarTurno, terminarTurno } = useCofre();
   const avisar = useAvisar();
   const { a, pj, propio, teToca, turno, enc, id } = useQuienBarra(esDm);
   const [editando, setEditando] = useState(false);
@@ -123,7 +124,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, dispos
             {a ? (
               <div className="bm-quien" title={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                  modoVida={modoVidaPorDefecto({ esDm, esPersonaje: !!pj })} ca={a.ca} bando={pj ? 'aliado' : 'enemigo'} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
+                  modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={pj ? 'aliado' : 'enemigo'} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
                 {a.velocidad.caminar !== undefined && <span className="bm-vel" title="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
             ) : (

@@ -11,7 +11,7 @@ const jug: Quien = { rol: { tipo: 'jugador', personajeId: e0.personajes[0].id },
 
 describe('reglas de mesa (M-1f)', () => {
   it('por defecto, las del Manual: diagonales de 5 pies y el centro de la casilla', () => {
-    expect(reglasMesaDe(e0)).toEqual({ diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal' });
+    expect(reglasMesaDe(e0)).toEqual({ diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra' });
     // La opción de por defecto es la primera de cada lista (la que se enseña marcada)
     for (const k of Object.keys(REGLAS_MESA_DEFECTO) as (keyof typeof REGLAS_MESA_DEFECTO)[]) {
       expect(OPCIONES_REGLAS_MESA[k][0].id).toBe(REGLAS_MESA_DEFECTO[k]);

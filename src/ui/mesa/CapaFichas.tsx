@@ -1,0 +1,458 @@
+// Las fichas sobre el mapa (M-2 y la selección de M-1d; diseno/Fichas.dc.html). Cada ficha es el token de siempre
+// (Token.tsx) del tamaño de lo que ocupa, con su placa, sus condiciones, la concentración, la altura y el candado. Va en
+// HTML encima del lienzo, en la capa que sigue la cámara (TableroLienzo, `capa`): se pinta en píxeles del mapa, y lo
+// que debe medir lo mismo en pantalla (placa, menús) se escala con 1 / zoom (`--z`).
+//
+// Aquí vive todo lo de las fichas en la pantalla: arrastrarlas (Alt: duplicar), elegirlas (clic, Mayús, la caja que
+// dibuja el lienzo), la barrita bajo lo elegido, el menú del clic derecho, la altura, los atajos y soltar en el mapa a
+// los personajes (columna del grupo) y las criaturas (pestaña «Criaturas»). Lo que se hace va por las acciones de
+// accionesMesa.ts; los permisos los mira el dominio (y el servidor).
+
+import {
+  useCallback, useEffect, useMemo, useRef, useState,
+  type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
+} from 'react';
+import { prepararInstancias } from '../../domain/encuentro';
+import { casillasDe, colocarCerca, fichaDeActor, FICHAS_DE_GOLPE, motivoMover } from '../../domain/fichas';
+import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
+import { nuevoId } from '../../domain/reglas';
+import { useCofre } from '../../store/cofre';
+import type { VistaEscena } from '../../tablero/vista';
+import { useAvisar } from '../avisos';
+import { imagenCondicion } from '../IconoCondicion';
+import { UI } from '../iconos';
+import { Icono } from '../piezas';
+import { Token } from '../Token';
+import type { ControlTablero } from './TableroLienzo';
+
+/** Lo que se arrastra desde la columna del grupo o la pestaña de criaturas hasta el mapa. */
+export const MIME_FICHA = 'application/x-mesa-ficha';
+export type SoltarFicha = { personaje: string } | { criatura: string };
+
+/** Lo que ocupa el token dentro de su hueco (el resto, aire entre fichas vecinas). */
+const LLENO = 0.92;
+/** Arrastrar menos de esto (en casillas) es un clic, no un movimiento. */
+const UMBRAL = 0.2;
+const CRIATURAS_MAX = 20;
+
+const Ic24 = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="mf-ic" aria-hidden="true"><path d={d} /></svg>;
+const D = {
+  candado: 'M6 10V7a6 6 0 0 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V7a4 4 0 0 0-8 0z',
+  esconder: 'M2 5.3 3.3 4 20 20.7 18.7 22l-3.1-3.1A11 11 0 0 1 12 19.5C6 19.5 2 12 2 12a19 19 0 0 1 4.3-5.3zM12 4.5c6 0 10 7.5 10 7.5a19 19 0 0 1-3 4l-3.3-3.3A4 4 0 0 0 11 8.3L8.6 5.9A10 10 0 0 1 12 4.5z',
+  ensenar: 'M12 4.5C6 4.5 2 12 2 12s4 7.5 10 7.5S22 12 22 12s-4-7.5-10-7.5zm0 12a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z',
+  altura: 'M12 3l6 6h-4v6h-4V9H6zm-7 15h14v2H5z',
+  duplicar: 'M8 8h12v12H8zM4 4h12v2H6v10H4z',
+};
+
+interface Arrastre {
+  ids: string[];
+  desde: { x: number; y: number };
+  dx: number;
+  dy: number;
+  copiar: boolean;
+  puntero: number;
+}
+
+type Punto = { x: number; y: number };
+type Pendiente = { criaturaId: string; x: number; y: number; cuantas: number; escondidas: boolean } | null;
+
+interface Opciones {
+  esDm: boolean;
+  escenaId: string | undefined;
+  vista: VistaEscena;
+  control: MutableRefObject<ControlTablero | null>;
+  onVerFicha: (id: string) => void;
+  /** Doble clic en una criatura (el Máster): su bloque. */
+  onBloque: (instanciaId: string) => void;
+}
+
+/** Las fichas de la escena con todo lo de alrededor. Devuelve la capa para el lienzo y lo que el resto necesita. */
+export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, onBloque }: Opciones) {
+  const { estado, rol, hacerMesa } = useCofre();
+  const avisar = useAvisar();
+  const personajes = useMemo(() => (rol?.tipo === 'jugador' ? [rol.personajeId] : []), [rol]);
+  const vistas = useMemo(() => fichasParaVer(estado, escenaId, { esDm, personajes }), [estado, escenaId, esDm, personajes]);
+  const porId = useMemo(() => new Map(vistas.map((v) => [v.ficha.id, v])), [vistas]);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [arrastre, setArrastre] = useState<Arrastre | null>(null);
+  const [menu, setMenu] = useState<Punto | null>(null);
+  const [altura, setAltura] = useState<(Punto & { valor: number }) | null>(null);
+  const [pendiente, setPendiente] = useState<Pendiente>(null);
+  const px = vista.pxCasilla;
+  const ox = vista.rejilla?.dx ?? 0, oy = vista.rejilla?.dy ?? 0;
+  const aCasilla = useCallback((p: Punto) => ({ x: (p.x - ox) / px, y: (p.y - oy) / px }), [ox, oy, px]);
+  const turno = estado.encuentro?.activo ? estado.encuentro.turno : null;
+
+  // Lo elegido que ya no está (otra escena, una ficha quitada) se suelta
+  useEffect(() => {
+    setSel((s) => {
+      const quedan = [...s].filter((id) => porId.has(id));
+      return quedan.length === s.size ? s : new Set(quedan);
+    });
+  }, [porId]);
+  useEffect(() => { setSel(new Set()); setMenu(null); setAltura(null); setPendiente(null); }, [escenaId]);
+
+  const elegidas = useMemo(() => [...sel].map((id) => porId.get(id)).filter((v): v is FichaVista => !!v), [sel, porId]);
+
+  // ---- Hacer ----
+  const mover = useCallback((movs: { fichaId: string; x: number; y: number; altura?: number | null }[]) => {
+    if (movs.length) hacerMesa({ tipo: 'mover-fichas', movs: movs.slice(0, FICHAS_DE_GOLPE) });
+  }, [hacerMesa]);
+  const editar = useCallback((ids: string[], cambios: { oculta?: boolean; bloqueada?: boolean; altura?: number | null }) => {
+    if (ids.length) hacerMesa({ tipo: 'editar-fichas', fichaIds: ids, cambios });
+  }, [hacerMesa]);
+  const quitar = useCallback((ids: string[]) => {
+    if (!ids.length) return;
+    if (!hacerMesa({ tipo: 'quitar-fichas', fichaIds: ids })) setSel(new Set());
+  }, [hacerMesa]);
+  /** Copias de las criaturas elegidas, donde se suelten (o cada una a su derecha). */
+  const duplicar = useCallback((lista: { v: FichaVista; x: number; y: number }[]) => {
+    const copias = lista.filter(({ v }) => !v.esPersonaje).map(({ v, x, y }) => ({ fichaId: v.ficha.id, copiaId: nuevoId('ficha'), x, y }));
+    if (copias.length) hacerMesa({ tipo: 'duplicar-fichas', copias });
+  }, [hacerMesa]);
+  const flechas = useCallback((dx: number, dy: number) => {
+    mover(elegidas.filter((v) => v.movible).map((v) => ({ fichaId: v.ficha.id, x: v.ficha.x + dx, y: v.ficha.y + dy })));
+  }, [elegidas, mover]);
+
+  // ---- Arrastrar fichas ----
+  /** Dónde cae una ficha arrastrada: en su casilla (media casilla si es diminuta). */
+  const caeEn = (v: FichaVista, dx: number, dy: number) => {
+    const paso = v.ancho < 1 || v.alto < 1 ? 0.5 : 1;
+    return { x: Math.round((v.ficha.x + dx) / paso) * paso, y: Math.round((v.ficha.y + dy) / paso) * paso };
+  };
+  const bajar = (v: FichaVista) => (e: PE<HTMLDivElement>) => {
+    if (e.button !== 0 || !control.current) return;
+    e.stopPropagation();
+    setMenu(null);
+    setAltura(null);
+    const id = v.ficha.id;
+    if (e.shiftKey) {
+      setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+      return;
+    }
+    const ids = sel.has(id) ? [...sel] : [id];
+    if (!sel.has(id)) setSel(new Set([id]));
+    const copiar = esDm && e.altKey;
+    const validas = ids.filter((x) => { const w = porId.get(x); return w && (copiar ? !w.esPersonaje : w.movible); });
+    if (!validas.length) {
+      // Por qué no se mueve (bloqueada, el movimiento parado, la de otro): solo al intentarlo con la suya o siendo Máster
+      const motivo = motivoMover(estado, v.ficha, { esDm, personajes });
+      if (motivo && !copiar && (esDm || personajes.includes(v.ficha.actorId))) avisar(motivo);
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setArrastre({ ids: validas, desde: aCasilla(control.current.aMundo(e.clientX, e.clientY)), dx: 0, dy: 0, copiar, puntero: e.pointerId });
+  };
+  const moverPuntero = (e: PE<HTMLDivElement>) => {
+    if (!arrastre || e.pointerId !== arrastre.puntero || !control.current) return;
+    const p = aCasilla(control.current.aMundo(e.clientX, e.clientY));
+    setArrastre({ ...arrastre, dx: p.x - arrastre.desde.x, dy: p.y - arrastre.desde.y });
+  };
+  const subir = (e: PE<HTMLDivElement>) => {
+    if (!arrastre || e.pointerId !== arrastre.puntero) return;
+    const a = arrastre;
+    setArrastre(null);
+    if (Math.hypot(a.dx, a.dy) < UMBRAL) return;
+    const lista = a.ids.map((id) => porId.get(id)).filter((v): v is FichaVista => !!v).map((v) => ({ v, ...caeEn(v, a.dx, a.dy) }));
+    if (a.copiar) duplicar(lista);
+    else mover(lista.filter(({ v, x, y }) => x !== v.ficha.x || y !== v.ficha.y).map(({ v, x, y }) => ({ fichaId: v.ficha.id, x, y })));
+  };
+
+  // ---- La caja de selección (la dibuja el lienzo) ----
+  const caja = useCallback((r: { x: number; y: number; ancho: number; alto: number } | null, mas: boolean) => {
+    setMenu(null);
+    setAltura(null);
+    if (!r) { if (!mas) setSel(new Set()); return; }
+    const a = aCasilla(r), b = aCasilla({ x: r.x + r.ancho, y: r.y + r.alto });
+    // Un jugador solo elige la suya
+    const ids = fichasEnCaja(vistas, { x: a.x, y: a.y, ancho: b.x - a.x, alto: b.y - a.y }).filter((id) => esDm || porId.get(id)?.movible);
+    setSel((s) => new Set(mas ? [...s, ...ids] : ids));
+  }, [aCasilla, vistas, esDm, porId]);
+
+  // ---- Atajos ----
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.defaultPrevented || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && vistas.length) {
+        e.preventDefault();
+        setSel(new Set(vistas.filter((v) => esDm || v.movible).map((v) => v.ficha.id)));
+        return;
+      }
+      if (!elegidas.length) return;
+      const paso = e.shiftKey ? 5 : 1;
+      const dir: Record<string, [number, number]> = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] };
+      if (dir[e.key]) { e.preventDefault(); flechas(...dir[e.key]); return; }
+      if (e.key === 'Escape') { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); return; }
+      if (!esDm) return;
+      if (e.key === 'Delete') { e.preventDefault(); quitar(elegidas.map((v) => v.ficha.id)); return; }
+      if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        editar(elegidas.map((v) => v.ficha.id), { oculta: !elegidas.every((v) => v.ficha.oculta) });
+      }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [elegidas, vistas, esDm, flechas, quitar, editar]);
+
+  // ---- Soltar en el mapa ----
+  const soltarEn = useCallback((d: SoltarFicha, mundo: Punto) => {
+    if (!esDm || !escenaId) return;
+    const c = aCasilla(mundo);
+    if ('criatura' in d) {
+      setPendiente({ criaturaId: d.criatura, x: c.x, y: c.y, cuantas: 1, escondidas: false });
+      return;
+    }
+    const tam = casillasDe(estado, { actorId: d.personaje });
+    const x = Math.round(c.x - tam.ancho / 2), y = Math.round(c.y - tam.alto / 2);
+    const ya = fichaDeActor(estado, escenaId, d.personaje);
+    if (ya) mover([{ fichaId: ya.id, x, y }]);
+    else hacerMesa({ tipo: 'poner-fichas', escenaId, fichas: [{ fichaId: nuevoId('ficha'), actorId: d.personaje, x, y }] });
+  }, [esDm, escenaId, aCasilla, estado, mover, hacerMesa]);
+
+  const ponerCriaturas = () => {
+    const p = pendiente;
+    if (!p || !escenaId) return;
+    const prep = prepararInstancias(estado, p.criaturaId, p.cuantas, { idBase: nuevoId('inst'), ahora: Date.now(), oculta: p.escondidas });
+    if (!prep.ok) { avisar(prep.motivo, true); return; }
+    const conNuevas = { ...estado, instancias: [...(estado.instancias ?? []), ...prep.instancias] };
+    const ocupadas = vistas.map((v) => ({ x: v.ficha.x, y: v.ficha.y, ancho: v.ancho, alto: v.alto }));
+    const fichas = prep.instancias.map((i) => {
+      const tam = casillasDe(conNuevas, { actorId: i.id });
+      // En su casilla: las de una casilla o más, en casillas enteras; las diminutas, en media
+      const paso = tam.ancho < 1 || tam.alto < 1 ? 0.5 : 1;
+      const encaja = (v: number) => Math.round(v / paso) * paso;
+      const sitio = colocarCerca(ocupadas, encaja(p.x - tam.ancho / 2), encaja(p.y - tam.alto / 2), tam);
+      ocupadas.push({ ...sitio, ...tam });
+      return { fichaId: nuevoId('ficha'), actorId: i.id, x: sitio.x, y: sitio.y };
+    });
+    if (!hacerMesa({ tipo: 'poner-fichas', escenaId, instancias: prep.instancias, fichas })) setPendiente(null);
+  };
+
+  const soltar = {
+    acepta: (e: DragEvent) => esDm && !!escenaId && [...e.dataTransfer.types].includes(MIME_FICHA),
+    /** true si era una ficha (y se ha puesto). */
+    onDrop: (e: DragEvent): boolean => {
+      let d: SoltarFicha | null = null;
+      try { d = JSON.parse(e.dataTransfer.getData(MIME_FICHA)) as SoltarFicha; } catch { d = null; }
+      if (!d || !control.current || !('personaje' in d || 'criatura' in d)) return false;
+      e.preventDefault();
+      soltarEn(d, control.current.aMundo(e.clientX, e.clientY));
+      return true;
+    },
+  };
+
+  // ---- Pintar ----
+  const mundo = (x: number, y: number) => ({ left: ox + x * px, top: oy + y * px });
+  const nombreCriatura = pendiente ? (estado.bestiario ?? []).find((c) => c.id === pendiente.criaturaId)?.nombre ?? 'Criatura' : '';
+  const bajoSel = elegidas.length ? { x: Math.min(...elegidas.map((v) => v.ficha.x)), y: Math.max(...elegidas.map((v) => v.ficha.y + v.alto)) } : null;
+  const todasOcultas = elegidas.length > 0 && elegidas.every((v) => v.ficha.oculta);
+  const todasBloqueadas = elegidas.length > 0 && elegidas.every((v) => v.ficha.bloqueada);
+  const hayCriaturas = elegidas.some((v) => !v.esPersonaje);
+  const abrirAltura = () => {
+    const v = elegidas[0];
+    if (!v) return;
+    setMenu(null);
+    setAltura({ x: v.ficha.x + v.ancho, y: v.ficha.y, valor: v.ficha.altura ?? 0 });
+  };
+  const ponerAltura = (valor: number | null) => {
+    if (esDm) editar(elegidas.map((v) => v.ficha.id), { altura: valor });
+    else mover(elegidas.filter((v) => v.movible).map((v) => ({ fichaId: v.ficha.id, x: v.ficha.x, y: v.ficha.y, altura: valor })));
+    setAltura(null);
+  };
+  const abrir = (v: FichaVista) => {
+    if (v.esPersonaje) onVerFicha(v.ficha.actorId);
+    else if (esDm) onBloque(v.ficha.actorId);
+  };
+  const aLaDerecha = () => elegidas.map((v) => ({ v, x: v.ficha.x + v.ancho, y: v.ficha.y }));
+
+  const capa: ReactNode = (
+    <>
+      {vistas.map((v) => {
+        const f = v.ficha;
+        const mueve = !!arrastre && !arrastre.copiar && arrastre.ids.includes(f.id);
+        const dx = mueve ? arrastre.dx : 0, dy = mueve ? arrastre.dy : 0;
+        return (
+          <FichaMapa key={f.id} v={v} pos={mundo(f.x + dx, f.y + dy)} px={px} esDm={esDm} sel={sel.has(f.id)} turno={turno === f.actorId}
+            arrastrando={mueve}
+            onPointerDown={bajar(v)} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={() => setArrastre(null)}
+            onDoubleClick={() => abrir(v)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!esDm && !v.movible) return;
+              if (!sel.has(f.id)) setSel(new Set([f.id]));
+              setAltura(null);
+              setMenu(control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : { x: f.x, y: f.y });
+            }} />
+        );
+      })}
+      {/* Alt + arrastrar: el fantasma de las copias donde van a caer */}
+      {arrastre?.copiar && arrastre.ids.map((id) => {
+        const v = porId.get(id);
+        if (!v) return null;
+        const c = caeEn(v, arrastre.dx, arrastre.dy);
+        return <FichaMapa key={`copia-${id}`} v={v} pos={mundo(c.x, c.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />;
+      })}
+      {bajoSel && !arrastre && !menu && !altura && (esDm || elegidas.some((v) => v.movible)) && (
+        <div className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y + 0.4)} role="toolbar" aria-label="Fichas elegidas"
+          onPointerDown={(e) => e.stopPropagation()}>
+          <span className="mf-cuenta">{elegidas.length === 1 ? elegidas[0].nombre : `${elegidas.length} elegidas`}</span>
+          {esDm && <>
+            <button type="button" title={todasOcultas ? 'Enseñar a los jugadores (H)' : 'Esconder a los jugadores (H)'}
+              aria-label={todasOcultas ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'} aria-pressed={todasOcultas}
+              onClick={() => editar([...sel], { oculta: !todasOcultas })}><Ic24 d={todasOcultas ? D.ensenar : D.esconder} /></button>
+            <button type="button" title={todasBloqueadas ? 'Desbloquear' : 'Bloquear'} aria-label={todasBloqueadas ? 'Desbloquear' : 'Bloquear'}
+              aria-pressed={todasBloqueadas} onClick={() => editar([...sel], { bloqueada: !todasBloqueadas })}><Ic24 d={D.candado} /></button>
+          </>}
+          <button type="button" title="Altura" aria-label="Altura" onClick={abrirAltura}><Ic24 d={D.altura} /></button>
+          {esDm && hayCriaturas && (
+            <button type="button" title="Duplicar (Alt + arrastrar)" aria-label="Duplicar" onClick={() => duplicar(aLaDerecha())}><Ic24 d={D.duplicar} /></button>
+          )}
+          {esDm && (
+            <button type="button" className="mf-peligro" title="Quitar del mapa (Supr)" aria-label="Quitar del mapa" onClick={() => quitar([...sel])}>
+              <Icono d={UI.papelera} size={18} />
+            </button>
+          )}
+        </div>
+      )}
+      {menu && elegidas.length > 0 && (
+        <MenuFicha pos={mundo(menu.x, menu.y)} esDm={esDm} elegidas={elegidas} todasOcultas={todasOcultas} todasBloqueadas={todasBloqueadas}
+          onCerrar={() => setMenu(null)} onAbrir={() => { setMenu(null); abrir(elegidas[0]); }}
+          onEsconder={() => { setMenu(null); editar([...sel], { oculta: !todasOcultas }); }}
+          onBloquear={() => { setMenu(null); editar([...sel], { bloqueada: !todasBloqueadas }); }}
+          onAltura={abrirAltura}
+          onDuplicar={() => { setMenu(null); duplicar(aLaDerecha()); }}
+          onQuitar={() => { setMenu(null); quitar([...sel]); }} />
+      )}
+      {altura && <ElegirAltura pos={mundo(altura.x, altura.y)} inicial={altura.valor} onCancelar={() => setAltura(null)} onPoner={ponerAltura} />}
+      {pendiente && (
+        <div className="mf-flotante mf-pop" style={mundo(pendiente.x, pendiente.y)} role="dialog" aria-label={`${nombreCriatura} al mapa`}
+          onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setPendiente(null); } }}>
+          <h4>{nombreCriatura} al mapa</h4>
+          <div className="mf-contador">
+            <button type="button" aria-label="Una menos" disabled={pendiente.cuantas <= 1} onClick={() => setPendiente({ ...pendiente, cuantas: pendiente.cuantas - 1 })}>−</button>
+            <b aria-live="polite">{pendiente.cuantas}</b>
+            <button type="button" aria-label="Una más" disabled={pendiente.cuantas >= CRIATURAS_MAX} onClick={() => setPendiente({ ...pendiente, cuantas: pendiente.cuantas + 1 })}>+</button>
+          </div>
+          <label className="mf-check">
+            <input type="checkbox" checked={pendiente.escondidas} onChange={(e) => setPendiente({ ...pendiente, escondidas: e.target.checked })} />
+            Entran escondidas (solo las ves tú)
+          </label>
+          <div className="mf-pies">
+            <button type="button" className="btn sec peq" onClick={() => setPendiente(null)}>Cancelar</button>
+            <button type="button" className="btn pri peq" autoFocus onClick={ponerCriaturas}>{pendiente.cuantas === 1 ? 'Ponerla' : 'Ponerlas'}</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  return { capa, caja, soltar, soltarEn, vistas, elegidas };
+}
+
+/** Una ficha en el mapa. */
+function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eventos }: {
+  v: FichaVista; pos: { left: number; top: number }; px: number; esDm: boolean; sel: boolean; turno: boolean; arrastrando?: boolean; fantasma?: boolean;
+  onPointerDown?: (e: PE<HTMLDivElement>) => void; onPointerMove?: (e: PE<HTMLDivElement>) => void; onPointerUp?: (e: PE<HTMLDivElement>) => void;
+  onPointerCancel?: () => void; onDoubleClick?: () => void; onContextMenu?: (e: ME<HTMLDivElement>) => void;
+}) {
+  const f = v.ficha;
+  const ancho = v.ancho * px, alto = v.alto * px;
+  const tam = Math.min(ancho, alto) * LLENO;
+  const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
+    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : ''].filter(Boolean).join(' ');
+  const conds = v.condiciones.slice(0, 4);
+  return (
+    <div className={clases} data-ficha={f.id} data-actor={f.actorId} style={{ ...pos, width: ancho, height: alto } as CSSProperties}
+      aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}`}
+      {...eventos}>
+      {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
+      <span className="mf-token">
+        <Token nombre={v.nombre} token={v.token} color={v.color} tam={tam} pv={v.pv} max={v.max} temp={v.temp} modoVida={v.modoVida} ca={v.ca}
+          bando={v.esPersonaje ? 'aliado' : 'enemigo'} turno={turno} caido={v.caido} />
+      </span>
+      {v.concentra && <i className="mf-conc" title={`Se concentra en ${v.concentra}`} aria-hidden="true" />}
+      {conds.length > 0 && (
+        <span className="mf-conds" aria-label={`Condiciones: ${v.condiciones.join(', ')}`}>
+          {conds.map((c) => {
+            const img = imagenCondicion(c);
+            return img ? <img key={c} src={img} alt="" title={c} draggable={false} /> : <b key={c} title={c}>{c.slice(0, 2)}</b>;
+          })}
+          {v.condiciones.length > conds.length && <b title={v.condiciones.slice(conds.length).join(', ')}>+{v.condiciones.length - conds.length}</b>}
+        </span>
+      )}
+      {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
+      {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
+      {!fantasma && <span className="mf-placa">{v.nombre}</span>}
+    </div>
+  );
+}
+
+function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onDuplicar, onQuitar }: {
+  pos: { left: number; top: number }; esDm: boolean; elegidas: FichaVista[]; todasOcultas: boolean; todasBloqueadas: boolean;
+  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onDuplicar: () => void; onQuitar: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const cerrar = useRef(onCerrar);
+  cerrar.current = onCerrar;
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    const fuera = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) cerrar.current(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); cerrar.current(); } };
+    window.addEventListener('pointerdown', fuera);
+    window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', fuera); window.removeEventListener('keydown', esc); };
+  }, []);
+  const una = elegidas.length === 1 ? elegidas[0] : null;
+  const abrir = una ? (una.esPersonaje ? 'Abrir su hoja' : esDm ? 'Abrir su bloque' : null) : null;
+  return (
+    <div ref={ref} className="mf-flotante mf-menu" style={pos} role="menu" aria-label={una ? una.nombre : `${elegidas.length} fichas`} onPointerDown={(e) => e.stopPropagation()}>
+      {abrir && <button type="button" role="menuitem" className="mf-pri" onClick={onAbrir}>{abrir}<small>doble clic</small></button>}
+      {abrir && <hr />}
+      {esDm && <button type="button" role="menuitem" onClick={onEsconder}>{todasOcultas ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'}<small>H</small></button>}
+      {esDm && <button type="button" role="menuitem" onClick={onBloquear}>{todasBloqueadas ? 'Desbloquear' : 'Bloquear'}</button>}
+      <button type="button" role="menuitem" onClick={onAltura}>Altura…<small>pies</small></button>
+      {esDm && elegidas.some((v) => !v.esPersonaje) && <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar<small>Alt + arrastrar</small></button>}
+      {esDm && <button type="button" role="menuitem" disabled>Al combate<small>llega en M-4</small></button>}
+      {esDm && <hr />}
+      {esDm && <button type="button" role="menuitem" className="mf-peligro" onClick={onQuitar}>Quitar del mapa<small>Supr</small></button>}
+    </div>
+  );
+}
+
+function ElegirAltura({ pos, inicial, onCancelar, onPoner }: {
+  pos: { left: number; top: number }; inicial: number; onCancelar: () => void; onPoner: (v: number | null) => void;
+}) {
+  const [valor, setValor] = useState(inicial);
+  const cambiar = (d: number) => setValor((v) => Math.max(0, Math.min(10000, v + d)));
+  return (
+    <div className="mf-flotante mf-pop mf-alt" style={pos} role="dialog" aria-label="Altura" onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancelar(); } }}>
+      <h4>Altura</h4>
+      <div className="mf-contador">
+        <button type="button" aria-label="5 pies menos" disabled={valor <= 0} onClick={() => cambiar(-5)}>−</button>
+        <input type="number" min={0} max={10000} step={5} value={valor} aria-label="Pies de altura" autoFocus
+          onChange={(e) => setValor(Math.max(0, Math.min(10000, Number(e.target.value) || 0)))}
+          onKeyDown={(e) => { if (e.key === 'Enter') onPoner(valor > 0 ? valor : null); }} />
+        <button type="button" aria-label="5 pies más" onClick={() => cambiar(5)}>+</button>
+        <span>pies</span>
+      </div>
+      <div className="mf-pies">
+        <button type="button" className="btn sec peq" onClick={() => onPoner(null)}>Al suelo</button>
+        <button type="button" className="btn pri peq" onClick={() => onPoner(valor > 0 ? valor : null)}>Hecho</button>
+      </div>
+    </div>
+  );
+}
+
+/** Para arrastrar al mapa un personaje o una criatura (columna del grupo, pestaña de criaturas). */
+export function propsArrastrar(d: SoltarFicha) {
+  return {
+    draggable: true,
+    onDragStart: (e: DragEvent) => {
+      e.dataTransfer.setData(MIME_FICHA, JSON.stringify(d));
+      e.dataTransfer.effectAllowed = 'copyMove';
+    },
+  };
+}
