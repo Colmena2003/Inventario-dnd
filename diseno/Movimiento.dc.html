@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El tablero · movimiento y medición</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#060504}
+.hoja{width:1920px;box-sizing:border-box;padding:40px 48px 56px;display:grid;grid-template-columns:repeat(12,1fr);gap:28px;font-family:'Alegreya Sans',sans-serif;color:#e8dfcc}
+.panel{position:relative;box-sizing:border-box;padding:24px 26px 26px;background:linear-gradient(180deg,#16120e 0%,#0f0c0a 55%,#0c0a08 100%);border:1px solid #5e4c2c;box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 14px 40px rgba(0,0,0,.7)}
+.cn{position:absolute;width:30px;height:30px;fill:none;stroke:#b89a55;stroke-width:1.2;pointer-events:none}
+.cn.tl{left:-3px;top:-3px}.cn.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+.cap{font:600 12px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.h{margin:4px 0 6px;font-family:'Cinzel',serif;font-weight:600;letter-spacing:.04em;color:#eedcb0}
+.h1{font-size:34px}.h2{font-size:21px}
+.p{margin:0;font-size:15px;line-height:1.45;color:#cfc3aa}
+.nota{margin:10px 0 0;font-size:13px;line-height:1.4;color:#9d917b}
+.kbd{display:inline-block;min-width:18px;padding:1px 6px;margin:0 2px;text-align:center;font:600 11px 'Alegreya Sans',sans-serif;color:#eedcb0;background:#0b0907;border:1px solid #5e4c2c;border-bottom-width:2px;border-radius:3px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+
+/* Mapa con casillas de 50 px (5 pies) */
+.mapa{position:relative;overflow:hidden;border:1px solid #2b241b;background:
+  repeating-linear-gradient(0deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),
+  radial-gradient(circle at 35% 40%,#6d5a3a 0,#4a3d28 45%,#2f3a2c 100%)}
+.mapa::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.75)}
+.mapa svg.capa{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* Fichas (el Token.tsx de siempre, aquí como disco con iniciales) */
+.f{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;z-index:1}
+.tk{--t:44px;--aro:#a88a4c;--aro2:#e2c27a;position:relative;flex:none;width:var(--t);height:var(--t);border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 35%,var(--tint,#6a3a2a) 0,#1a120a 78%);
+  box-shadow:0 0 0 2px #0b0907,0 0 0 4px var(--aro),0 0 0 5px var(--aro2),0 3px 10px rgba(0,0,0,.6);
+  font:700 calc(var(--t)*.3) 'Cinzel',serif;color:#f1e3c0;text-shadow:0 1px 3px #000}
+.tk.enemigo{--aro:#7a2a20;--aro2:#c0503f}
+.placa{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);padding:0 7px;white-space:nowrap;font:600 12px/18px 'Alegreya',serif;color:#eedcb0;background:linear-gradient(180deg,rgba(26,20,14,.92),rgba(12,10,8,.92));border:1px solid #5e4c2c;border-radius:2px}
+.fantasma{opacity:.55}
+.origen{opacity:.35;filter:grayscale(.6)}
+
+/* Ruta y regla */
+.etq{position:absolute;z-index:2;transform:translate(-50%,-100%);padding:2px 9px;white-space:nowrap;font:700 15px/20px 'Alegreya',serif;color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border:1px solid #f6e2a8;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.6)}
+.etq small{font:600 11px 'Alegreya Sans',sans-serif;color:#4a3410;margin-left:4px}
+.etq.rojo{color:#fff1e8;background:linear-gradient(180deg,#c0503f,#7a2a20);border-color:#e08a7a}
+.etq.rojo small{color:#f3c9bf}
+.etq.azul{color:#eaf3ff;background:linear-gradient(180deg,#4d7499,#284563);border-color:#9cc6f0}
+.etq.azul small{color:#cfe0f5}
+.ao{position:absolute;z-index:2;transform:translate(-50%,0);padding:2px 8px;white-space:nowrap;font:600 12px/18px 'Alegreya',serif;color:#fff1e8;background:rgba(122,42,32,.95);border:1px solid #e08a7a;border-radius:2px}
+@keyframes latir{0%,100%{opacity:.35}50%{opacity:.85}}
+.latir{animation:latir 1.4s ease-in-out infinite}
+
+/* Terreno difícil */
+.dificil{position:absolute;background:repeating-linear-gradient(135deg,rgba(156,120,60,.0) 0 7px,rgba(214,176,98,.28) 7px 9px);border:1px dashed rgba(224,186,98,.45)}
+
+/* Barra de mano: el trozo nuevo de movimiento */
+.bm{position:relative;display:flex;align-items:stretch;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #33291a,0 14px 30px rgba(0,0,0,.75)}
+.bm-quien{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px;border-right:1px solid #33291a}
+.bm-quien .tk{--t:58px}
+.bm-quien b{font:600 14px 'Alegreya',serif;color:#eedcb0}
+.mov{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px 18px;min-width:310px;border-right:1px solid #33291a}
+.mov-cab{display:flex;align-items:baseline;justify-content:space-between}
+.mov-cab .num{font:700 26px 'Alegreya',serif;color:#f6e2a8}
+.mov-cab .num small{font:500 14px 'Alegreya',serif;color:#a7987c}
+.velos{display:flex;gap:4px}
+.velo-op{padding:2px 9px;font:600 12px 'Alegreya',serif;color:#a7987c;border:1px solid #4a3c26;border-radius:11px}
+.velo-op.on{color:#1a1206;background:#c49a45;border-color:#f0d38a}
+.tira{position:relative;height:12px;background:#0b0907;border:1px solid #5e4c2c}
+.tira i{position:absolute;top:1px;bottom:1px;left:1px}
+.tira .gastado{background:#3a2c1a}
+.tira .queda{background:linear-gradient(180deg,#f0d38a,#a88a4c)}
+.tira .doble{background:repeating-linear-gradient(90deg,#c49a45 0 6px,#8f774e 6px 8px)}
+.tira .marca{position:absolute;top:-4px;bottom:-4px;width:2px;background:#eedcb0}
+.comunes{display:grid;grid-template-columns:repeat(4,auto);gap:6px;padding:12px 16px;align-content:center}
+.com{position:relative;display:flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 6px;font:600 13px 'Alegreya',serif;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.com.hov{border-color:#e0ba62;color:#f6e2a8;background:rgba(224,186,98,.1)}
+.com.on{border-color:#e0ba62;color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45)}
+.coste{width:20px;height:20px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 9px 'Alegreya Sans',sans-serif;font-style:normal;color:#fff}
+.coste.acc{background:radial-gradient(circle,#4f8a3a,#22401a);box-shadow:0 0 0 1px #9fd07f}
+.coste.adi{background:radial-gradient(circle,#c4862f,#5a3a10);box-shadow:0 0 0 1px #f0c070}
+.leyenda{display:flex;gap:8px;margin-top:10px;font-size:13px;color:#9d917b;align-items:center}
+.atajos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 22px;margin-top:16px;font-size:14px;color:#cfc3aa}
+
+/* Herramientas de mapa (la pestaña retráctil que ya existe) */
+.herr{position:absolute;right:0;top:20px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.herr .b{width:42px;height:42px;display:flex;align-items:center;justify-content:center;color:#e2c27a;background:linear-gradient(270deg,#120e0a,#1d1610);border:1px solid #5e4c2c;border-right:0;border-radius:8px 0 0 8px}
+.herr .b.on{color:#f6e2a8;background:linear-gradient(270deg,#2a1f14,#3a2c1a);box-shadow:inset 2px 0 0 #e0ba62}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.cinta{position:absolute;left:50%;transform:translateX(-50%);z-index:3;padding:6px 20px;font:italic 13px 'Alegreya',serif;color:#eedcb0;background:rgba(12,10,8,.92);border:1px solid #8f774e;white-space:nowrap}
+</style>
+</helmet>
+
+<main class="hoja">
+
+  <header style="grid-column: 1 / -1">
+    <div class="cap">Mesa de juego · B3 (M-3)</div>
+    <h1 class="h h1">Mover y medir</h1>
+    <p class="p" style="max-width: 1300px">Mover una ficha enseña <b>la ruta, lo que cuesta y lo que te queda</b> mientras la arrastras; los demás ven el fantasma y la ruta con tu color, y solo se guarda al soltar. Todo en pies y en Alegreya. Nada de ventanas nuevas: el movimiento que queda y las acciones comunes van en la <b>barra de mano</b>, y la regla y el terreno difícil en la pestaña de herramientas de mapa que ya está. Es un recordatorio, no una barrera: pasarte sale en rojo, pero se puede soltar.</p>
+  </header>
+
+  <!-- 1. Arrastrar con la ruta -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1 · Arrastrar una ficha</div>
+    <h2 class="h h2">La ruta por casillas, con su coste y puntos intermedios</h2>
+    <p class="p" style="max-width: 1550px">Al arrastrar, la ficha se queda medio borrada donde estaba y el <b>fantasma</b> sigue al ratón. La ruta va por el centro de las casillas, con un punto en cada paso. Mientras arrastras, <span class="kbd">Clic derecho</span> o <span class="kbd">P</span> deja un <b>punto intermedio</b> (para rodear una columna) y <span class="kbd">Retroceso</span> quita el último. La etiqueta dice <b>«30 de 30 pies»</b>: lo que cuesta y lo que te quedaba. Lo que se pasa de tu movimiento sale <b>en rojo</b>, con sus pasos en rojo. Las diagonales cuentan según la regla de la mesa (aquí, 5-10-5). <span class="kbd">Esc</span> cancela. Fuera de combate solo se ven los pies, sin «de 30».</p>
+    <div class="dos">
+      <div>
+        <div class="cap">Dentro de lo que le queda (30 pies)</div>
+        <div class="mapa" style="height:400px">
+          <div style="position:absolute;left:150px;top:50px;width:100px;height:50px;background:rgba(20,16,12,.85);border:1px solid #2b241b"></div>
+          <div style="position:absolute;left:162px;top:64px;font:italic 12px 'Alegreya',serif;color:#8f846f">columna</div>
+          <div class="f origen" style="left:50px;top:300px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+          <svg class="capa">
+            <polyline points="75,325 125,275 175,225 175,175 225,125 275,125" fill="none" stroke="#e0ba62" stroke-width="4" stroke-linejoin="round" opacity=".9"/>
+            <g fill="#e0ba62"><circle cx="125" cy="275" r="5"/><circle cx="175" cy="225" r="5"/><circle cx="175" cy="175" r="5"/><circle cx="225" cy="125" r="5"/></g>
+            <circle cx="175" cy="225" r="11" fill="none" stroke="#f6e2a8" stroke-width="2.5"/>
+          </svg>
+          <div class="f fantasma" style="left:250px;top:100px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+          <div class="etq" style="left:275px;top:92px">30 <small>de 30 pies</small></div>
+        </div>
+        <p class="nota">El anillo claro es el punto intermedio que ha dejado para rodear la columna. Con 5-10-5: 5 + 10 (la segunda diagonal) + 5 + 5 + 5 = 30, justo lo que le quedaba.</p>
+      </div>
+      <div>
+        <div class="cap">Se pasa: lo de más, en rojo</div>
+        <div class="mapa" style="height:400px">
+          <div class="f origen" style="left:50px;top:175px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+          <svg class="capa">
+            <polyline points="75,200 375,200" fill="none" stroke="#e0ba62" stroke-width="4"/>
+            <polyline points="375,200 525,200" fill="none" stroke="#c0503f" stroke-width="4" stroke-dasharray="10 6"/>
+            <g fill="#e0ba62"><circle cx="125" cy="200" r="5"/><circle cx="175" cy="200" r="5"/><circle cx="225" cy="200" r="5"/><circle cx="275" cy="200" r="5"/><circle cx="325" cy="200" r="5"/><circle cx="375" cy="200" r="5"/></g>
+            <g fill="#c0503f"><circle cx="425" cy="200" r="5"/><circle cx="475" cy="200" r="5"/></g>
+            <line x1="375" y1="170" x2="375" y2="230" stroke="#eedcb0" stroke-width="2"/>
+          </svg>
+          <div class="f fantasma" style="left:500px;top:175px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+          <div class="etq rojo" style="left:525px;top:167px">45 <small>de 30 pies · te pasas 15</small></div>
+          <div style="position:absolute;left:375px;top:238px;transform:translateX(-50%);font:600 11px 'Alegreya Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#eedcb0">hasta aquí</div>
+        </div>
+        <p class="nota">Se puede soltar igual (el Máster decide); en la barra, «Correr» lo arreglaría (§4).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Ataque de oportunidad -->
+  <section class="panel" style="grid-column: 1 / 7">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2 · Aviso de ataque de oportunidad</div>
+    <h2 class="h h2">Al salir del alcance de un enemigo</h2>
+    <p class="p">Si la ruta sale del alcance de un enemigo en pie y <b>con la reacción libre</b>, su alcance se dibuja en rojo latiendo, el paso donde sale lleva una <b>✕</b> y junto a su alcance se lee «Ataque de oportunidad: Lobo 1». El alcance sale de sus armas o de su bloque («alcance 10 pies»). Con <b>Retirarse</b> encendido no avisa. Al soltar, el registro apunta «Aria sale del alcance de Lobo 1» para que el Máster tire (la ventana de reacción con su botón de atacar llega en M-6). Un enemigo escondido solo avisa al Máster.</p>
+    <div class="mapa" style="height:360px;margin-top:16px">
+      <div class="latir" style="position:absolute;left:200px;top:100px;width:150px;height:150px;background:rgba(192,80,63,.16);border:2px solid #c0503f"></div>
+      <div class="f" style="left:250px;top:150px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><div class="placa">Lobo 1</div></div>
+      <div class="f origen" style="left:300px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+      <svg class="capa">
+        <polyline points="325,175 375,125 425,125 475,125" fill="none" stroke="#e0ba62" stroke-width="4"/>
+        <g fill="#e0ba62"><circle cx="425" cy="125" r="5"/><circle cx="475" cy="125" r="5"/></g>
+        <g stroke="#e08a7a" stroke-width="3.5"><line x1="367" y1="117" x2="383" y2="133"/><line x1="383" y1="117" x2="367" y2="133"/></g>
+      </svg>
+      <div class="f fantasma" style="left:450px;top:100px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+      <div class="etq" style="left:475px;top:92px">15 <small>de 30 pies</small></div>
+      <div class="ao" style="left:375px;top:258px">⚔ Ataque de oportunidad: Lobo 1</div>
+    </div>
+  </section>
+
+  <!-- 3. Terreno difícil -->
+  <section class="panel" style="grid-column: 7 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">3 · Terreno difícil (lo pinta el Máster)</div>
+    <h2 class="h h2">Cuesta el doble, y se ve</h2>
+    <p class="p">Herramienta nueva en la pestaña de mapa del Máster: <b>pincel de terreno difícil</b>, arrastrando sobre casillas (con <span class="kbd">Mayús</span>, borra). Todos lo ven con un rayado de latón tenue encima del barro o los escombros del mapa. Cada paso que lo pisa cuesta 10 pies y su punto sale más grande; la etiqueta lo dice.</p>
+    <div class="mapa" style="height:360px;margin-top:16px">
+      <div class="dificil" style="left:200px;top:50px;width:150px;height:250px"></div>
+      <div class="herr"><span class="b"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20l6-6M14 4l6 6-8 8-6-6z"/></svg></span><span class="b on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 17l4-10 4 6 3-4 3 8"/></svg></span><span class="b"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21H3z"/></svg></span></div>
+      <div class="f origen" style="left:50px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#2f5d3a"><span>BR</span></div></div>
+      <svg class="capa">
+        <polyline points="75,175 475,175" fill="none" stroke="#e0ba62" stroke-width="4"/>
+        <g fill="#e0ba62"><circle cx="125" cy="175" r="5"/><circle cx="175" cy="175" r="5"/><circle cx="225" cy="175" r="8"/><circle cx="275" cy="175" r="8"/><circle cx="325" cy="175" r="8"/><circle cx="375" cy="175" r="5"/><circle cx="425" cy="175" r="5"/><circle cx="475" cy="175" r="5"/></g>
+      </svg>
+      <div class="f fantasma" style="left:450px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#2f5d3a"><span>BR</span></div></div>
+      <div class="etq" style="left:475px;top:142px">55 <small>de 60 pies · 15 de terreno difícil</small></div>
+    </div>
+  </section>
+
+  <!-- 4. La barra de mano -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">4 · En la barra de mano, junto al retrato</div>
+    <h2 class="h h2">Lo que te queda, con qué te mueves y las acciones de siempre</h2>
+    <p class="p" style="max-width: 1550px">Donde hoy pone «30 pies» va el <b>movimiento que te queda</b> («45 de 60 pies») con una tira de latón que se vacía al moverte; al empezar tu turno se llena sola. Si tienes otra velocidad, unas píldoras para elegir con cuál te mueves (Andar, Volar, Nadar…): la ruta cuenta con esa. Al lado, las <b>acciones comunes</b> con su coste (los iconos de acción de siempre, <i>IconoAccion</i>): pulsarlas gasta la acción y lo apunta en el registro. <b>Correr</b> suma otra vez tu velocidad (la tira se alarga a rayas); <b>Retirarse</b> se queda encendido hasta el fin del turno y quita los avisos de ataque de oportunidad; <b>Esquivar</b> pone su efecto hasta tu próximo turno. Ayudar, Esconderse, Empujar y Agarrar apuntan la acción y abren la tirada que toque (Sigilo, Atletismo).</p>
+    <div class="bm" style="margin-top:18px;width:1240px">
+      <div class="bm-quien"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><b>Aria</b></div>
+      <div class="mov">
+        <div class="mov-cab"><span class="cap">Movimiento</span><span class="num">45 <small>de 60 pies</small></span></div>
+        <div class="tira"><i class="gastado" style="width:24%"></i><i class="queda" style="left:24%;width:25%"></i><i class="doble" style="left:49%;width:50%"></i><i class="marca" style="left:49.5%"></i></div>
+        <div class="velos"><span class="velo-op on">Andar 30</span><span class="velo-op">Volar 30</span><span class="velo-op">Nadar 15</span></div>
+      </div>
+      <div class="comunes">
+        <span class="com on"><i class="coste acc">A</i>Correr</span>
+        <span class="com hov"><i class="coste acc">A</i>Retirarse</span>
+        <span class="com"><i class="coste acc">A</i>Esquivar</span>
+        <span class="com"><i class="coste acc">A</i>Esconderse</span>
+        <span class="com"><i class="coste acc">A</i>Ayudar</span>
+        <span class="com"><i class="coste acc">A</i>Empujar</span>
+        <span class="com"><i class="coste acc">A</i>Agarrar</span>
+        <span class="com"><i class="coste adi">B</i>Correr <small style="font-size:10px;color:#8f846f">(Acción astuta)</small></span>
+      </div>
+    </div>
+    <div class="leyenda"><i class="coste acc">A</i> acción · <i class="coste adi">B</i> acción adicional, solo si un rasgo lo da (Acción astuta del pícaro, Paso del viento del monje…). En la app van los iconos de bg3.wiki de siempre, no estas letras.</div>
+    <p class="nota">Fuera de combate, la tira y las acciones no salen: solo la velocidad, como hoy. El Máster ve lo mismo para la criatura a la que le toca.</p>
+  </section>
+
+  <!-- 5. Medir sin mover -->
+  <section class="panel" style="grid-column: 1 / 7">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">5 · La regla (medir sin mover)</div>
+    <h2 class="h h2">Para todos, con tu color</h2>
+    <p class="p">Botón de regla en la pestaña de herramientas, o <span class="kbd">M</span>. Arrastras desde una casilla y mide por la cuadrícula con la regla de diagonales; <span class="kbd">Clic derecho</span> o <span class="kbd">P</span> deja un punto intermedio. Los demás la ven mientras mides (con tu color y tu nombre) y desaparece al soltar. No cuenta terreno difícil ni gasta nada: es solo «¿llego?».</p>
+    <div class="mapa" style="height:300px;margin-top:16px">
+      <svg class="capa">
+        <polyline points="125,225 275,75 525,75" fill="none" stroke="#6fa8dc" stroke-width="4"/>
+        <g fill="#6fa8dc"><circle cx="125" cy="225" r="6"/><circle cx="275" cy="75" r="7"/><circle cx="525" cy="75" r="6"/></g>
+      </svg>
+      <div class="etq azul" style="left:525px;top:65px">40 pies <small>Lía</small></div>
+    </div>
+  </section>
+
+  <!-- 6. Los demás -->
+  <section class="panel" style="grid-column: 7 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">6 · Lo que ven los demás mientras arrastras</div>
+    <h2 class="h h2">El fantasma, en directo; se guarda al soltar</h2>
+    <p class="p">Mientras arrastras, los demás ven tu ficha medio borrada en su sitio, el fantasma y la ruta con tu color (sin la etiqueta de lo que te queda, que es tuya). Va por el canal efímero, unas diez veces por segundo; la partida solo se guarda una vez, al soltar, con los pies gastados. Si se te va la conexión a medio arrastre, el fantasma se borra solo a los tres segundos.</p>
+    <div class="mapa" style="height:300px;margin-top:16px">
+      <div class="f origen" style="left:100px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#2f5d3a"><span>BR</span></div><div class="placa">Bran</div></div>
+      <svg class="capa">
+        <polyline points="125,175 175,125 325,125" fill="none" stroke="#7fbf7a" stroke-width="4" opacity=".8"/>
+        <g fill="#7fbf7a"><circle cx="175" cy="125" r="5"/><circle cx="225" cy="125" r="5"/><circle cx="275" cy="125" r="5"/></g>
+      </svg>
+      <div class="f fantasma" style="left:300px;top:100px;width:50px;height:50px"><div class="tk" style="--tint:#2f5d3a"><span>BR</span></div></div>
+    </div>
+  </section>
+
+  <!-- 7. Atajos -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">7 · Atajos nuevos (van también a la ventana de ayuda)</div>
+    <div class="atajos">
+      <div><span class="kbd">Clic derecho</span> / <span class="kbd">P</span> al arrastrar: punto intermedio</div>
+      <div><span class="kbd">Retroceso</span> al arrastrar: quitar el último punto</div>
+      <div><span class="kbd">Esc</span> al arrastrar: dejarla donde estaba</div>
+      <div><span class="kbd">M</span>: la regla</div>
+      <div><span class="kbd">Mayús</span> con el pincel de terreno: borrar</div>
+      <div>En tableta: un segundo dedo quieto deja el punto intermedio</div>
+    </div>
+  </section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

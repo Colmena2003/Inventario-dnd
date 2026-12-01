@@ -24,9 +24,14 @@ export interface Escena {
   principal?: true;
   /** Cómo se dibuja la cuadrícula (M-1c). Lo que falte, de `cuadriculaDe`. */
   cuadricula?: Cuadricula;
+  /** Terreno difícil que ha pintado el Máster (M-3): cuesta el doble moverse por él. */
+  dificil?: ZonaDificil[];
   creada: number;
   actualizada: number;
 }
+
+/** Un rectángulo de terreno difícil, en casillas desde el origen de la cuadrícula. */
+export interface ZonaDificil { x: number; y: number; ancho: number; alto: number }
 
 /** La cuadrícula de una escena: casillas de 5 pies de `px` píxeles del mapa, movidas `dx`, `dy`. */
 export interface Cuadricula {

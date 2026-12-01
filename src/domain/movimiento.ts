@@ -1,0 +1,217 @@
+// Movimiento y medición en el tablero (M-3, B3 de docs/vtt/ANALISIS.md). Todo puro: la ruta de una ficha por la
+// cuadrícula, lo que cuesta en pies según la regla de diagonales de la mesa y el terreno difícil, lo que le queda de
+// movimiento y a quién deja atrás con la reacción libre (aviso de ataque de oportunidad). La pantalla dibuja esto; nada
+// de aquí impide jugar: el coste se pasa en rojo y el aviso es un aviso.
+
+import { actorDe, instancia } from './actor';
+import { economiaDe } from './economia';
+import type { ZonaDificil } from './escenas';
+import { casillasDe, ficha, fichaALaVista, fichasDeEscena } from './fichas';
+import { hoja } from './hoja';
+import { puedeAtaqueOportunidad } from './reacciones';
+import { piesEntreCasillas, reglasMesaDe, type ReglaDiagonal } from './reglasMesa';
+import type { Estado, Movimiento5e } from './tipos';
+
+/** Una posición de ficha en casillas (la esquina de arriba a la izquierda; múltiplos de media casilla). */
+export interface Punto { x: number; y: number }
+
+export type { ZonaDificil };
+
+/** Un paso de la ruta: una casilla (o media) a un lado, en diagonal o recto. */
+export interface Paso extends Punto {
+  /** Lo que cuesta este paso, en pies (5, 10 con la diagonal par en 5-10-5, y el doble en terreno difícil). */
+  pies: number;
+  /** Los pies que lleva al llegar aquí. */
+  total: number;
+  diagonal: boolean;
+  dificil: boolean;
+}
+
+export interface Ruta {
+  pasos: Paso[];
+  pies: number;
+  /** Los puntos por los que pasa (el origen, los intermedios y el final), como los marcó quien mueve. */
+  puntos: Punto[];
+}
+
+const signo = (n: number) => (n > 0 ? 1 : n < 0 ? -1 : 0);
+const entero = (n: number) => Math.abs(n - Math.round(n)) < 1e-9;
+
+/** ¿La huella de la ficha en (x, y) pisa algo de terreno difícil? */
+export function pisaDificil(x: number, y: number, tam: { ancho: number; alto: number }, zonas: readonly ZonaDificil[]): boolean {
+  const eps = 1e-9;
+  return zonas.some((z) => x < z.x + z.ancho - eps && x + tam.ancho > z.x + eps && y < z.y + z.alto - eps && y + tam.alto > z.y + eps);
+}
+
+/**
+ * La ruta de una ficha que pasa por `puntos` (el primero, donde está). Entre dos puntos va por la cuadrícula como lo
+ * cuenta `piesEntreCasillas`: las diagonales primero y luego recto. Cada paso que entra en terreno difícil cuesta el
+ * doble ([5e] 1 pie más por cada pie). Con '5-10-5', la cuenta de diagonales sigue entre tramos. Las fichas en media
+ * casilla (las diminutas) dan pasos de media casilla, que cuestan lo mismo que uno entero.
+ */
+export function rutaPor(puntos: readonly Punto[], o: { regla: ReglaDiagonal; tam?: { ancho: number; alto: number }; dificil?: readonly ZonaDificil[] }): Ruta {
+  const tam = o.tam ?? { ancho: 1, alto: 1 }, zonas = o.dificil ?? [];
+  const pasos: Paso[] = [];
+  let total = 0, diagonales = 0;
+  for (let i = 1; i < puntos.length; i++) {
+    let { x, y } = puntos[i - 1];
+    const fin = puntos[i];
+    const d = entero(x) && entero(y) && entero(fin.x) && entero(fin.y) ? 1 : 0.5;
+    const fx = Math.round(fin.x / d) * d, fy = Math.round(fin.y / d) * d;
+    let guarda = 0;
+    while ((Math.abs(fx - x) > 1e-9 || Math.abs(fy - y) > 1e-9) && guarda++ < 4000) {
+      const sx = signo(Math.round((fx - x) / d)), sy = signo(Math.round((fy - y) / d));
+      const diagonal = sx !== 0 && sy !== 0;
+      x += sx * d; y += sy * d;
+      let pies = diagonal ? piesEntreCasillas(1, 1, o.regla, diagonales) : 5;
+      if (diagonal) diagonales++;
+      const dificil = pisaDificil(x, y, tam, zonas);
+      if (dificil) pies *= 2;
+      total += pies;
+      pasos.push({ x, y, pies, total, diagonal, dificil });
+    }
+  }
+  return { pasos, pies: total, puntos: [...puntos] };
+}
+
+/** El terreno difícil de una escena (lo pinta el Máster). */
+export const dificilDe = (e: Estado, escenaId: string | undefined): ZonaDificil[] =>
+  (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
+
+/** La ruta de una ficha de la campaña hasta `destino`, por `intermedios`, con la regla de la mesa y su escena. */
+export function rutaDeFicha(e: Estado, fichaId: string, intermedios: readonly Punto[], destino: Punto): Ruta | null {
+  const f = ficha(e, fichaId);
+  if (!f) return null;
+  return rutaPor([{ x: f.x, y: f.y }, ...intermedios, destino], {
+    regla: reglasMesaDe(e).diagonales, tam: casillasDe(e, f), dificil: dificilDe(e, f.escenaId),
+  });
+}
+
+// ── Lo que le queda ───────────────────────────────────────────────
+
+export const NOMBRE_VELOCIDAD: Record<Movimiento5e, string> = {
+  caminar: 'Andar', volar: 'Volar', nadar: 'Nadar', trepar: 'Trepar', excavar: 'Excavar',
+};
+
+const ORDEN_VELOCIDADES: Movimiento5e[] = ['caminar', 'volar', 'nadar', 'trepar', 'excavar'];
+
+/** Las velocidades que tiene (andar siempre), en el orden de siempre. */
+export function velocidadesDe(e: Estado, actorId: string): { modo: Movimiento5e; pies: number }[] {
+  const v = actorDe(e, actorId)?.velocidad ?? {};
+  return ORDEN_VELOCIDADES.filter((m) => m === 'caminar' || (v[m] ?? 0) > 0)
+    .map((m) => ({ modo: m, pies: v[m] ?? (m === 'caminar' ? 30 : 0) }));
+}
+
+export interface Restante {
+  /** Lo que tiene en este turno: su velocidad, una vez más por cada vez que ha corrido. */
+  velocidad: number;
+  /** Lo que lleva gastado. */
+  gastado: number;
+  /** Lo que le queda (no baja de 0). */
+  queda: number;
+}
+
+/**
+ * [5e] Lo que le queda de movimiento en este turno con una velocidad: la velocidad (por cada vez que ha corrido,
+ * otra más) menos los pies que ya lleva (`economia.pies`, que se recupera al empezar su turno). Cambiar de velocidad
+ * a media ruta resta lo ya movido de la nueva, como dice el manual.
+ */
+export function restanteDe(e: Estado, actorId: string, modo: Movimiento5e = 'caminar', carreras = 0): Restante {
+  const base = velocidadesDe(e, actorId).find((v) => v.modo === modo)?.pies ?? 0;
+  const velocidad = base * (1 + Math.max(0, carreras));
+  const gastado = economiaDe(e, actorId).pies ?? 0;
+  return { velocidad, gastado, queda: Math.max(0, velocidad - gastado) };
+}
+
+/** Hasta qué paso llega con `queda` pies: lo de después va en rojo. -1 si no llega ni al primero. */
+export function ultimoPasoAlcanzable(r: Ruta, queda: number): number {
+  let i = -1;
+  for (const p of r.pasos) { if (p.total > queda) break; i++; }
+  return i;
+}
+
+// ── Ataques de oportunidad ────────────────────────────────────────
+
+/** Alcance cuerpo a cuerpo en pies de lo que diga un texto de bloque («reach 10 ft.», «alcance 10 pies», «alcance 3 m»). */
+export function alcanceDeTexto(t: string): number | null {
+  const s = t.toLowerCase();
+  const pies = s.match(/(?:reach|alcance)\s*(?:de\s*)?(\d+)\s*(?:ft|pies|feet)/);
+  if (pies) return Number(pies[1]);
+  const m = s.match(/alcance\s*(?:de\s*)?(\d+(?:[.,]\d+)?)\s*m\b/);
+  if (m) return Math.round(Number(m[1].replace(',', '.')) / 1.5) * 5;
+  return null;
+}
+
+/** [5e] Hasta dónde golpea cuerpo a cuerpo: lo más largo de sus armas o ataques (5 pies como poco). */
+export function alcanceCuerpo(e: Estado, actorId: string): number {
+  const p = e.personajes.find((x) => x.id === actorId);
+  if (p) {
+    const h = hoja(e, p);
+    return Math.max(5, ...[...h.ataques, h.desarmado].map((a) => a.alcancePies?.cuerpo ?? 0));
+  }
+  const i = instancia(e, actorId);
+  const c = i && (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
+  const alcances = (c?.habilidades ?? []).filter((h) => h.tipo === 'accion' || h.tipo === 'legendaria')
+    .map((h) => alcanceDeTexto(`${h.detalle ?? ''} ${h.descripcion ?? ''}`) ?? 0);
+  return Math.max(5, ...alcances);
+}
+
+type Huella = Punto & { ancho: number; alto: number };
+
+/**
+ * La distancia en pies entre dos huellas de la cuadrícula, como se mide el alcance: 5 si se tocan (también en
+ * diagonal), y 5 más por cada casilla que las separa, con la regla de diagonales. Una encima de otra: 0.
+ */
+export function distanciaEntre(a: Huella, b: Huella, regla: ReglaDiagonal): number {
+  const solapan = a.x < b.x + b.ancho && b.x < a.x + a.ancho && a.y < b.y + b.alto && b.y < a.y + a.alto;
+  if (solapan) return 0;
+  const gx = Math.max(0, b.x - (a.x + a.ancho), a.x - (b.x + b.ancho));
+  const gy = Math.max(0, b.y - (a.y + a.alto), a.y - (b.y + b.alto));
+  return 5 + piesEntreCasillas(Math.ceil(gx - 1e-9), Math.ceil(gy - 1e-9), regla);
+}
+
+/** ¿Son enemigos? La campaña no tiene bandos: los personajes contra las criaturas del combate. */
+export const hostiles = (e: Estado, a: string, b: string) =>
+  e.personajes.some((p) => p.id === a) !== e.personajes.some((p) => p.id === b);
+
+export interface AvisoOportunidad {
+  /** Quien podría atacar. */
+  fichaId: string;
+  actorId: string;
+  nombre: string;
+  /** El paso de la ruta en que sale de su alcance (índice en `ruta.pasos`). */
+  paso: number;
+  alcance: number;
+  /** Escondida: el aviso es solo para el Máster. */
+  oculta: boolean;
+}
+
+/**
+ * [5e, las dos ediciones] A quién deja atrás: cada enemigo en pie, con la reacción libre, de cuyo alcance sale en algún
+ * paso de la ruta (estaba dentro y deja de estarlo). Retirarse (Destrabarse) los quita todos. Para un jugador, las
+ * fichas escondidas no avisan (no sabe que están).
+ */
+export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { retirado?: boolean; esDm?: boolean } = {}): AvisoOportunidad[] {
+  const f = ficha(e, fichaId);
+  if (!f || o.retirado || !ruta.pasos.length) return [];
+  const regla = reglasMesaDe(e).diagonales, tam = casillasDe(e, f);
+  const res: AvisoOportunidad[] = [];
+  for (const otra of fichasDeEscena(e, f.escenaId)) {
+    if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId)) continue;
+    if (!o.esDm && !fichaALaVista(e, otra)) continue;
+    if (!puedeAtaqueOportunidad(e, otra.actorId)) continue;
+    const alcance = alcanceCuerpo(e, otra.actorId);
+    const suya = { x: otra.x, y: otra.y, ...casillasDe(e, otra) };
+    const dentro = (p: Punto) => distanciaEntre({ x: p.x, y: p.y, ...tam }, suya, regla) <= alcance;
+    let antes = dentro(f);
+    for (let i = 0; i < ruta.pasos.length; i++) {
+      const ahora = dentro(ruta.pasos[i]);
+      if (antes && !ahora) {
+        res.push({ fichaId: otra.id, actorId: otra.actorId, nombre: actorDe(e, otra.actorId)?.nombre ?? '¿?', paso: i, alcance, oculta: !!otra.oculta });
+        break;
+      }
+      antes = ahora;
+    }
+  }
+  return res.sort((a, b) => a.paso - b.paso);
+}
