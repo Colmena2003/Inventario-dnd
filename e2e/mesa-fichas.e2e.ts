@@ -4,7 +4,7 @@
 // Máster lo ve), no puede coger la de otra y, con el movimiento parado por el Máster, tampoco la suya.
 //   npx playwright test e2e/mesa-fichas.e2e.ts
 
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 
 const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
@@ -21,10 +21,13 @@ function copiaConFichas(): string {
   const e = copia.estado;
   e.escenas = [{ id: 'esc-prado', nombre: 'Prado del castillo', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 }];
   e.mesa = { activa: 'esc-prado' };
-  e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [], botin: [], creada: 1, actualizada: 1 }];
+  e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo-mapa', acceso: 'ninguno', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [
+    { id: 'h-aullido', tipo: 'accion', nombre: 'Aullido', detalle: 'Su eco atraviesa el bosque.', usosMax: 1 },
+    { id: 'h-olfato', tipo: 'rasgo', nombre: 'OLFATO-RESERVADO' },
+  ], botin: [], creada: 1, actualizada: 1 }];
   e.instancias = [
-    { id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
-    { id: 'lobo-2', criaturaId: 'c-lobo', nombre: 'Lobo 2', numero: 2, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
+    { id: 'lobo-1', criaturaId: 'c-lobo-mapa', nombre: 'Lobo 1', notasDm: 'NOTA-PRIVADA-DEL-LOBO', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
+    { id: 'lobo-2', criaturaId: 'c-lobo-mapa', nombre: 'Lobo 2', numero: 2, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
   ];
   const f = (id: string, actorId: string, x: number, y: number, extra = {}) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1, ...extra });
   e.fichas = [f('ficha-blanca', blanca, 4, 4), f('ficha-otra', otra, 5, 4), f('ficha-lobo', 'lobo-1', 9, 6), f(LOBO_ESCONDIDO, 'lobo-2', 11, 6, { oculta: true })];
@@ -57,7 +60,32 @@ async function arrastrar(p: Page, ficha: Locator, dx: number, dy: number) {
 const izquierda = (l: Locator) => l.evaluate((el) => (el as HTMLElement).style.left);
 const arriba = (l: Locator) => l.evaluate((el) => (el as HTMLElement).style.top);
 
-test('las fichas: lo escondido no llega, cada jugadora mueve la suya y el Máster para el movimiento', async ({ browser }) => {
+async function mostrarHabilidad(dm: Page, jug: Page, token: Locator, criatura: string, habilidad: string, descripcion: string) {
+  await token.click({ button: 'right' });
+  await dm.getByRole('menuitem', { name: /Abrir su bloque/ }).click();
+  const bloque = dm.getByRole('dialog', { name: 'Bloque de la criatura' });
+  await expect(bloque.getByText(criatura, { exact: true })).toBeVisible();
+  const guardado = dm.waitForRequest(r => r.url().endsWith('/rpc/aplicar_accion') && r.postDataJSON()?.p_accion?.tipo === 'anotar');
+  await bloque.getByRole('button', { name: `Enviar ${habilidad} al registro` }).click();
+  const { p_cambios } = (await guardado).postDataJSON();
+  // Una fila de registro. No se toca la criatura, sus usos, sus récords ni la economía de la instancia.
+  expect(p_cambios).toHaveLength(1);
+  expect(p_cambios[0]).toMatchObject({ t: 'registro', set: { tipo: 'habilidad', quien: await token.getAttribute('data-actor') } });
+  expect(p_cambios[0].set.habilidad).toEqual({ nombre: habilidad, descripcion, mecanica: 'texto' });
+  for (const p of [dm, jug]) {
+    const registro = p.getByRole('complementary', { name: 'Registro de partida' });
+    if (p === jug && !await registro.isVisible()) await p.getByRole('button', { name: 'Abrir el registro de partida' }).click();
+    const tarjeta = registro.getByRole('article').filter({ has: p.getByRole('heading', { name: habilidad, exact: true }) });
+    await expect(tarjeta).toHaveCount(1);
+    await expect(tarjeta.getByText(criatura, { exact: true })).toBeVisible();
+    await expect(tarjeta.getByText(descripcion, { exact: true })).toBeVisible();
+    await expect(registro.locator('article.tir')).toHaveCount(0);
+    await registro.getByRole('button', { name: 'Ocultar el registro', exact: true }).click();
+  }
+  await bloque.getByRole('button', { name: 'Cerrar' }).click();
+}
+
+async function abrirDosSesiones(browser: Browser) {
   const dm = await (await browser.newContext()).newPage();
   const jug = await (await browser.newContext()).newPage();
   const red = espiarRed(jug);
@@ -84,6 +112,11 @@ test('las fichas: lo escondido no llega, cada jugadora mueve la suya y el Máste
     }
   });
 
+  return { dm, jug, red };
+}
+
+test('las fichas: lo escondido no llega, cada jugadora mueve la suya y el Máster para el movimiento', async ({ browser }) => {
+  const { dm, jug, red } = await abrirDosSesiones(browser);
   await test.step('el Máster ve las cuatro; la jugadora, tres, y el lobo escondido ni le llega', async () => {
     await expect(dm.locator('[data-ficha]')).toHaveCount(4);
     await expect(jug.locator('[data-ficha]')).toHaveCount(3);
@@ -121,5 +154,34 @@ test('las fichas: lo escondido no llega, cada jugadora mueve la suya y el Máste
     await jug.waitForTimeout(800);
     expect(await arriba(suya)).toBe(antes);
     expect(await arriba(dm.locator('[data-ficha="ficha-blanca"]'))).toBe(antes);
+  });
+});
+
+test('el máster muestra una habilidad del token en el registro de ambos navegadores', async ({ browser }) => {
+  const { dm, jug, red } = await abrirDosSesiones(browser);
+  await test.step('enseñar una habilidad guardada con el formato antiguo comparte solo esa tarjeta', async () => {
+    await mostrarHabilidad(dm, jug, dm.locator('[data-ficha="ficha-lobo"]'), 'Lobo 1', 'Aullido', 'Su eco atraviesa el bosque.');
+    expect(red.join('\n')).not.toContain('OLFATO-RESERVADO');
+    expect(red.join('\n')).not.toContain('NOTA-PRIVADA-DEL-LOBO');
+  });
+
+  await test.step('crear una habilidad en el bestiario, poner dos fichas y publicar desde la segunda', async () => {
+    await dm.getByTitle('Navegación', { exact: true }).click();
+    await dm.getByRole('button', { name: 'Bestiario del Máster' }).click();
+    await dm.getByRole('button', { name: 'Nueva criatura', exact: true }).click();
+    const editor = dm.getByRole('dialog', { name: 'Nueva criatura' });
+    await editor.getByPlaceholder('Huargo, Bicho del pantano…').fill('Mantícora');
+    await editor.getByRole('button', { name: 'Añadir habilidad' }).click();
+    await editor.getByPlaceholder('Sin descubrir (Mordisco, Aliento de fuego…)').fill('Rugido de piedra');
+    await editor.getByPlaceholder('Qué hace (vacío si no lo sabéis)').fill('Los muros tiemblan.');
+    await editor.getByRole('button', { name: 'Añadir a mi bestiario' }).click();
+    await dm.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await dm.getByRole('button', { name: 'Tablero', exact: true }).click();
+    await dm.getByTitle('Criaturas', { exact: true }).click();
+    await dm.getByRole('button', { name: 'Poner Mantícora en el centro del mapa' }).click();
+    const colocar = dm.getByRole('dialog', { name: 'Mantícora al mapa' });
+    await colocar.getByRole('button', { name: 'Una más' }).click();
+    await colocar.getByRole('button', { name: 'Ponerlas' }).click();
+    await mostrarHabilidad(dm, jug, dm.locator('[data-ficha][aria-label^="Mantícora 2"]'), 'Mantícora 2', 'Rugido de piedra', 'Los muros tiemblan.');
   });
 });
