@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObjec
 import { conCambios, escena as escenaPorId, escenaDe, escenaDelEspectador, mapaDe, type CambiosCuadricula } from '../../domain/escenas';
 import { anotarPuntero, COLOR_MASTER, colorValido, type Efimero, type PunteroAjeno } from '../../domain/presencia';
 import { useCofre } from '../../store/cofre';
-import type { OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
+import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { vistaDeEscena } from '../../tablero/vista';
 import type { ControlTablero } from './TableroLienzo';
 
@@ -62,16 +62,33 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   const [comoJugador, setComoJugador] = useState(false);
   const [seguidme, setSeguidme] = useState(false);
 
-  // Los punteros de los demás en mi escena
-  const [punteros, setPunteros] = useState<PunteroAjeno[]>([]);
+  // Los punteros de los demás en mi escena. No pasan por React: llegan hasta 4 veces por segundo por jugador y cada
+  // repintado de la Mesa entera costaba más que el puntero; van directos al lienzo.
+  const punteros = useRef<PunteroAjeno[]>([]);
+  const caducar = useRef<ReturnType<typeof setInterval> | null>(null);
+  const ponerPunteros = useCallback((l: PunteroAjeno[]) => {
+    punteros.current = l;
+    control.current?.punteros(l.map(({ hasta: _h, ...p }) => p));
+    // Los que dejan de dar noticias se van solos: se mira cada segundo mientras quede alguno
+    if (!l.length && caducar.current) {
+      clearInterval(caducar.current);
+      caducar.current = null;
+    } else if (l.length && !caducar.current) {
+      caducar.current = setInterval(() => {
+        const ahora = Date.now();
+        if (punteros.current.some((p) => p.hasta <= ahora)) ponerPunteros(punteros.current.filter((p) => p.hasta > ahora));
+      }, 1000);
+    }
+  }, [control]);
+  useEffect(() => () => { if (caducar.current) clearInterval(caducar.current); }, []);
   const escenaVivo = useRef(escenaId);
   escenaVivo.current = escenaId;
   const esDmUsuario = useRef((u: string) => presentes.some((p) => p.usuario === u && p.rol === 'dm'));
   esDmUsuario.current = (u: string) => presentes.some((p) => p.usuario === u && p.rol === 'dm');
-  useEffect(() => { setPunteros([]); }, [escenaId]);
+  useEffect(() => { ponerPunteros([]); }, [escenaId, ponerPunteros]);
   useEffect(() => escucharEfimero((e: Efimero) => {
     if (e.quien === yoPresente) return;
-    if (e.tipo === 'puntero') setPunteros((l) => anotarPuntero(l, e, escenaVivo.current, Date.now()));
+    if (e.tipo === 'puntero') ponerPunteros(anotarPuntero(punteros.current, e, escenaVivo.current, Date.now()));
     else if (e.tipo === 'ping' && e.escena === escenaVivo.current && Number.isFinite(e.x) && Number.isFinite(e.y)) {
       control.current?.ping(e.x, e.y, colorValido(e.color));
       if (e.centrar && esDmUsuario.current(e.quien)) control.current?.mirar(e.x, e.y);
@@ -79,14 +96,7 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
         && [e.x, e.y, e.zoom].every(Number.isFinite)) {
       control.current?.mirar(e.x, e.y, e.zoom);
     }
-  }), [escucharEfimero, yoPresente, esDm, control]);
-  // Los que dejan de dar noticias se van solos
-  useEffect(() => {
-    if (!punteros.length) return;
-    const t = setInterval(() => setPunteros((l) => (l.some((p) => p.hasta <= Date.now()) ? l.filter((p) => p.hasta > Date.now()) : l)), 1000);
-    return () => clearInterval(t);
-  }, [punteros.length]);
-  const vistos = useMemo<PunteroVisto[]>(() => punteros.map(({ hasta: _h, ...p }) => p), [punteros]);
+  }), [escucharEfimero, yoPresente, esDm, control, ponerPunteros]);
 
   const camaraFinal = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (camaraFinal.current) clearTimeout(camaraFinal.current); }, []);
@@ -125,6 +135,6 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
 
   const ver = useCallback((id: string | null) => setPropia(id), []);
   return {
-    vista, escena: conBorrador, mapa, delGrupo, ver, letrero, cambiarCuadricula, probarCuadricula: setPrueba, punteros: vistos, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
+    vista, escena: conBorrador, mapa, delGrupo, ver, letrero, cambiarCuadricula, probarCuadricula: setPrueba, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
   };
 }

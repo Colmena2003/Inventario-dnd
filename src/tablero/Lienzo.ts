@@ -81,6 +81,8 @@ export class LienzoTablero {
   /** Mantener el dedo: el temporizador del ping táctil y dónde empezó. */
   private pulsacion: { t: ReturnType<typeof setTimeout>; desde: Punto } | null = null;
   private vistos: PunteroVisto[] = [];
+  /** El dibujo de cada puntero ajeno, por quién: se mueve de sitio en vez de rehacerlo (rehacer el nombre cuesta). */
+  private marcasPuntero = new Map<string, { c: Container; nombre: string; color: string }>();
   private pings: { g: Graphics; desde: number; color: number }[] = [];
   /**
    * El lienzo se dibuja solo cuando algo cambia (cámara, escena, punteros, pings…), no a cada fotograma: con el mapa
@@ -501,17 +503,31 @@ export class LienzoTablero {
     });
     if (igual) return;
     this.vistos = lista;
-    for (const h of capa.children.filter((h) => h.label === 'puntero')) h.destroy({ children: true });
+    const quedan = new Set(lista.map((p) => p.quien));
+    for (const [quien, m] of this.marcasPuntero) {
+      if (quedan.has(quien)) continue;
+      m.c.destroy({ children: true });
+      this.marcasPuntero.delete(quien);
+    }
     for (const p of lista) {
-      const c = new Container({ label: 'puntero' });
-      const color = colorNum(p.color);
-      c.addChild(new Graphics().poly([0, 0, 0, 18, 5, 14, 9, 22, 12, 21, 8, 13, 14, 13]).fill({ color }).stroke({ color: 0x0b0907, width: 1.5 }));
-      const t = new Text({ text: p.nombre, style: { fontFamily: 'Alegreya, Georgia, serif', fontSize: 13, fill: '#f1e3c0', stroke: { color: '#0b0907', width: 3 } } });
-      t.position.set(14, 16);
-      c.addChild(t);
-      c.position.set(p.x, p.y);
-      c.scale.set(1 / this.camara.zoom);
-      capa.addChild(c);
+      let m = this.marcasPuntero.get(p.quien);
+      if (m && (m.nombre !== p.nombre || m.color !== p.color)) {
+        m.c.destroy({ children: true });
+        m = undefined;
+      }
+      if (!m) {
+        const c = new Container({ label: 'puntero' });
+        const color = colorNum(p.color);
+        c.addChild(new Graphics().poly([0, 0, 0, 18, 5, 14, 9, 22, 12, 21, 8, 13, 14, 13]).fill({ color }).stroke({ color: 0x0b0907, width: 1.5 }));
+        const t = new Text({ text: p.nombre, style: { fontFamily: 'Alegreya, Georgia, serif', fontSize: 13, fill: '#f1e3c0', stroke: { color: '#0b0907', width: 3 } } });
+        t.position.set(14, 16);
+        c.addChild(t);
+        capa.addChild(c);
+        m = { c, nombre: p.nombre, color: p.color };
+        this.marcasPuntero.set(p.quien, m);
+      }
+      m.c.position.set(p.x, p.y);
+      m.c.scale.set(1 / this.camara.zoom);
     }
     this.pintar();
   }

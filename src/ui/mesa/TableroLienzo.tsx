@@ -12,6 +12,8 @@ export interface ControlTablero {
   encuadrar: () => void;
   /** Un ping en este punto del mapa, del color dado. */
   ping: (x: number, y: number, color: string) => void;
+  /** Los punteros de los demás en esta escena (van directos al lienzo, sin repintar la Mesa). */
+  punteros: (lista: PunteroVisto[]) => void;
   /** Llevar la vista a este punto del mapa (y este zoom). */
   mirar: (x: number, y: number, zoom?: number) => void;
   /** «Alinear con el mapa» (M-1c): marcar una casilla arrastrando; `avisar` recibe el rectángulo en píxeles del mapa. */
@@ -33,8 +35,6 @@ interface Props {
   escenaId?: string | null;
   esDm: boolean;
   cuadricula: boolean;
-  /** Los punteros de los demás en esta escena. */
-  punteros?: PunteroVisto[];
   oyentes?: OyentesLienzo;
   control?: MutableRefObject<ControlTablero | null>;
   /** Si no se pudo crear (sin WebGL, o falló la carga): la Mesa enseña su aviso. */
@@ -48,7 +48,7 @@ interface Props {
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
 
-export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oyentes, control, onFallo, capa }: Props) {
+export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, capa }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const capaRef = useRef<HTMLDivElement>(null);
   const [lienzo, setLienzo] = useState<LienzoTablero | null>(null);
@@ -86,13 +86,13 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oye
   useEffect(() => { lienzo?.ponerOpciones({ esDm, cuadricula }); }, [lienzo, esDm, cuadricula]);
   useEffect(() => { lienzo?.ponerOpciones({ resolucion: resolucion(escala) }); }, [lienzo, escala]);
   useEffect(() => { lienzo?.ponerOyentes(oyentes ?? {}); }, [lienzo, oyentes]);
-  useEffect(() => { lienzo?.ponerPunteros(punteros ?? []); }, [lienzo, punteros]);
 
   useEffect(() => {
     if (!control) return;
     control.current = lienzo ? {
       encuadrar: () => lienzo.encuadrar(),
       ping: (x, y, color) => lienzo.ping(x, y, color),
+      punteros: (lista) => lienzo.ponerPunteros(lista),
       mirar: (x, y, zoom) => lienzo.mirar(x, y, zoom),
       empezarAlinear: (avisar) => lienzo.empezarAlinear(avisar),
       moverAlineacion: (dx, dy, tamano) => lienzo.moverAlineacion(dx, dy, tamano),

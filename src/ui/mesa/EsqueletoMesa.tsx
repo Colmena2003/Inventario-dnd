@@ -152,7 +152,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
-            punteros={tablero.punteros} oyentes={oyentes} escenaId={tablero.escena?.id ?? null} capa={fichas.capa} />
+            oyentes={oyentes} escenaId={tablero.escena?.id ?? null} capa={fichas.capa} />
         )}
         {fallo ? (
           <div className="mesa-tv-aviso" role="alert">
