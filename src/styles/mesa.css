@@ -523,6 +523,7 @@
 .mesa-cri-datos dt { flex: none; width: 130px; color: #9d917b; }
 .mesa-cri-datos dd { margin: 0; color: #e8dfcc; }
 .mesa-cri-habs { margin: 6px 14px 14px; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: #cfc3aa; }
-.mesa-cri-habs li { margin-bottom: 6px; }
+.mesa-cri-habs li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.mesa-cri-habs li > span { min-width: 0; overflow-wrap: anywhere; }
 .mesa-cri-habs b { color: var(--t-eedcb0); }
 .mesa-tv-grupo button[draggable="true"] { cursor: grab; }

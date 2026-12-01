@@ -6,7 +6,11 @@
 import { useMemo, useState } from 'react';
 import { actorDe, normalizar } from '../../domain/actor';
 import { fichasDeEscena } from '../../domain/fichas';
+import { herramientasDe } from '../../domain/herramientas';
 import { useCofre } from '../../store/cofre';
+import { useAvisar } from '../avisos';
+import { useChat } from '../chatCtx';
+import { BotonMostrarEnRegistro } from '../piezas';
 import { Token } from '../Token';
 import { propsArrastrar } from './CapaFichas';
 
@@ -56,7 +60,10 @@ export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undef
 
 /** El bloque de una criatura del mapa (doble clic en su ficha, el Máster). */
 export function PanelCriatura({ instanciaId, onCerrar }: { instanciaId: string; onCerrar: () => void }) {
-  const { estado } = useCofre();
+  const { estado, rol, escribir } = useCofre();
+  const chat = useChat();
+  const avisar = useAvisar();
+  const publicar = rol?.tipo === 'dm' && herramientasDe(estado).registro;
   const a = actorDe(estado, instanciaId);
   const i = (estado.instancias ?? []).find((x) => x.id === instanciaId);
   if (!a || !i) return <div className="mesa-cri"><p className="mesa-vacio">Esa criatura ya no está.</p><button type="button" className="btn sec peq" onClick={onCerrar}>Cerrar</button></div>;
@@ -78,9 +85,24 @@ export function PanelCriatura({ instanciaId, onCerrar }: { instanciaId: string; 
         {fila('Desafío', c?.desafio)}
         {fila('Notas', i.notasDm)}
       </dl>
-      {(c?.habilidades ?? []).length > 0 && (
+      {!!c?.habilidades?.length && (
         <ul className="mesa-cri-habs">
-          {c!.habilidades.map((h, k) => <li key={k}><b>{h.nombre}.</b> {h.descripcion ?? h.detalle ?? ''}</li>)}
+          {c.habilidades.map((h) => {
+            const descripcion = h.descripcion?.trim() || h.detalle?.trim();
+            const nombre = h.nombre?.trim() || (descripcion ? 'Habilidad sin nombre' : 'Sin descubrir');
+            return (
+              <li key={h.id}>
+                <span><b>{nombre}.</b> {descripcion}</span>
+                {publicar && (h.nombre?.trim() || descripcion) && (
+                  <BotonMostrarEnRegistro nombre={nombre} onMostrar={() => {
+                    escribir({ tipo: 'habilidad', autor: a.nombre, quien: a.id, soloMostrar: true, habilidad: { nombre, descripcion, mecanica: 'texto' } });
+                    chat.abrir('registro');
+                    avisar(`${nombre}: enviado al registro`);
+                  }} />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

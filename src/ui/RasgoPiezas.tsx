@@ -18,7 +18,7 @@ import { iconoDano, IconoLinea, LINEA } from './iconosFicha';
 import { DADOS } from './iconosJuego';
 import { BotonMenu } from './Menu';
 import type { useOrdenRasgos } from './ordenRasgos';
-import { Icono } from './piezas';
+import { BotonMostrarEnRegistro, Icono } from './piezas';
 import { edicionPj } from '../domain/ediciones';
 import { beneficioActivo, CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
 import { cdOpcion, conOpcion, reglaUsoDe, type OpcionUso } from '../domain/opcionesUso';
@@ -119,11 +119,7 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
 }
 
 export function BotonOjo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo }) {
-  return (
-    <button type="button" className="rs-icono ojo" title="Enseñarlo en el registro de partida" aria-label={`Enviar ${h.nombre} al registro`} onClick={() => acciones.enviar(h)}>
-      <Icono d={UI.ojo} size={15} />
-    </button>
-  );
+  return <BotonMostrarEnRegistro nombre={h.nombre} onMostrar={() => acciones.enviar(h)} />;
 }
 
 /** Una fila de la lista: se arrastra entera para ordenarla y sus tiradas salen a un clic sin abrirla. */

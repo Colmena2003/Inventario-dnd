@@ -638,8 +638,8 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'marcar-muerte': return fijarSalvacionesMuerte(e, a.personajeId, a.cambio);
     case 'anotar': {
       const x = anotar(e, a.entrada);
-      // Enseñar un rasgo cuenta como usarlo en los récords
-      return a.entrada.tipo === 'habilidad' ? { ...x, records: sumarUso(x.records, a.entrada.quien, 'rasgo', a.entrada.habilidad.nombre) } : x;
+      // Los rasgos de personaje cuentan en sus récords. Mostrar una descripción desde el tablero solo crea la tarjeta.
+      return a.entrada.tipo === 'habilidad' && !a.entrada.soloMostrar ? { ...x, records: sumarUso(x.records, a.entrada.quien, 'rasgo', a.entrada.habilidad.nombre) } : x;
     }
     case 'anotar-tirada': {
       // Si ya estaba (el mismo efecto tirado desde otra pantalla, o la acción repetida), ni se anota ni suma otra vez
