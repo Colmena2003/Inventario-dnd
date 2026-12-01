@@ -39,6 +39,9 @@ const guardar = (v: Paneles) => { try { localStorage.setItem(CLAVE, JSON.stringi
 
 type Cajon = 'navegacion' | 'herramientas' | 'escenas' | null;
 
+/** Las campañas en las que ya se ha intentado crear la escena principal en esta sesión (hasta recargar la página). */
+const PRINCIPAL_INTENTADA = new Set<string>();
+
 interface Props {
   esDm: boolean;
   /** La tira de iconos de la pestaña de navegación: las secciones de la Mesa, el cofre, la campaña y los ajustes. */
@@ -93,11 +96,15 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   // La escena principal (domain/escenas.ts): las campañas de antes no la tienen; la crea el Máster al abrir la Mesa,
   // cuando la campaña ya ha cargado (el id es fijo: dos pestañas no la duplican)
   const { estado: estadoCampana, sync, hacerMesa } = useCofre();
+  // Se intenta una sola vez por campaña y sesión: si el servidor la rechaza (sin el SQL 16), no se insiste en bucle
   const cargada = !!sync.activa && !sync.recuperando && sync.conexion !== 'conectando';
+  const campanaId = sync.activa?.id ?? null;
   const sinPrincipal = !principalDe(estadoCampana);
   useEffect(() => {
-    if (esDm && cargada && sinPrincipal) hacerMesa({ tipo: 'asegurar-principal' });
-  }, [esDm, cargada, sinPrincipal, hacerMesa]);
+    if (!esDm || !cargada || !sinPrincipal || !campanaId || PRINCIPAL_INTENTADA.has(campanaId)) return;
+    PRINCIPAL_INTENTADA.add(campanaId);
+    hacerMesa({ tipo: 'asegurar-principal' });
+  }, [esDm, cargada, sinPrincipal, campanaId, hacerMesa]);
   // Soltar un mapa sobre el tablero: se guarda en Recursos y se abre «Escena nueva» con él (M-1c)
   const [mapaSoltado, setMapaSoltado] = useState<string | null>(null);
   const soltar = useSoltarMapa(esDm, setMapaSoltado);
