@@ -2,7 +2,7 @@
 // aparte (import diferido): PixiJS no engorda el paquete principal. Si el navegador no tiene WebGL, se queda el hueco
 // con su aviso.
 
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { LienzoTablero, MarcaAlinear, OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
@@ -21,6 +21,10 @@ export interface ControlTablero {
   /** Dibuja las referencias ya añadidas y las casillas del rectángulo de ahora; `quitarActual` lo borra. */
   marcasAlinear: (marcas: MarcaAlinear[], n: { nx: number; ny: number } | null, quitarActual?: boolean) => void;
   acabarAlinear: () => void;
+  /** Un punto de la pantalla (clientX, clientY) en píxeles del mapa (soltar, arrastrar fichas). */
+  aMundo: (clientX: number, clientY: number) => { x: number; y: number };
+  /** El centro de lo que se ve ahora, en píxeles del mapa. */
+  centro: () => { x: number; y: number };
 }
 
 interface Props {
@@ -35,12 +39,18 @@ interface Props {
   control?: MutableRefObject<ControlTablero | null>;
   /** Si no se pudo crear (sin WebGL, o falló la carga): la Mesa enseña su aviso. */
   onFallo?: (motivo: string) => void;
+  /**
+   * Lo que va en HTML encima del mapa y se mueve con él (las fichas, M-2): se pinta en píxeles del mapa y esta capa
+   * sigue la cámara (`--z` es el zoom, para lo que debe medir lo mismo en pantalla a cualquier zoom).
+   */
+  capa?: ReactNode;
 }
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
 
-export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oyentes, control, onFallo }: Props) {
+export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oyentes, control, onFallo, capa }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const capaRef = useRef<HTMLDivElement>(null);
   const [lienzo, setLienzo] = useState<LienzoTablero | null>(null);
   const { escala } = useLienzo();
   // Lo de la primera vez; los cambios llegan por los efectos de abajo
@@ -88,10 +98,40 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oye
       moverAlineacion: (dx, dy, tamano) => lienzo.moverAlineacion(dx, dy, tamano),
       marcasAlinear: (marcas, n, quitar) => lienzo.ponerMarcasAlinear(marcas, n, quitar),
       acabarAlinear: () => lienzo.acabarAlinear(),
+      aMundo: (cx, cy) => lienzo.aMundoCliente(cx, cy),
+      centro: () => {
+        const r = host.current?.getBoundingClientRect();
+        return r ? lienzo.aMundoCliente(r.left + r.width / 2, r.top + r.height / 2) : { x: 0, y: 0 };
+      },
     } : null;
     return () => { control.current = null; };
   }, [lienzo, control]);
 
+  // La capa de HTML sigue la cámara sin pasar por React (se mueve a cada fotograma al arrastrar el mapa)
+  useEffect(() => {
+    const el = capaRef.current;
+    if (!lienzo || !el) return;
+    return lienzo.observarCamara((c) => {
+      el.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.zoom})`;
+      el.style.setProperty('--z', String(c.zoom));
+    });
+  }, [lienzo]);
+  // La rueda encima de una ficha hace zoom como sobre el mapa
+  useEffect(() => {
+    const el = capaRef.current;
+    if (!lienzo || !el) return;
+    const f = (e: WheelEvent) => lienzo.ruedaDesde(e);
+    el.addEventListener('wheel', f, { passive: false });
+    return () => el.removeEventListener('wheel', f);
+  }, [lienzo]);
+
   // data-escena: qué escena se está viendo (las pruebas de punta a punta lo miran; el lienzo en sí es un canvas)
-  return <div ref={host} className="mesa-tv-lienzo" data-escena={escenaId ?? ""} data-casilla={vista.pxCasilla} />;
+  return (
+    <>
+      <div ref={host} className="mesa-tv-lienzo" data-escena={escenaId ?? ""} data-casilla={vista.pxCasilla} />
+      <div className="mesa-tv-capa-marco">
+        <div ref={capaRef} className="mesa-tv-capa" style={{ visibility: lienzo ? 'visible' : 'hidden' }}>{capa}</div>
+      </div>
+    </>
+  );
 }

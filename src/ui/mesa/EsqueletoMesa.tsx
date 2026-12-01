@@ -8,13 +8,14 @@
 // Todos los retratos son el mismo componente, el token (ui/Token.tsx): la vida y la CA van dentro de él.
 // Lo que recuerda cada navegador (barra plegada, cuadrícula) está en domain/mesaPaneles.ts.
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { actorDe, type Actor } from '../../domain/actor';
 import { puedeVerDocumento } from '../../domain/diario';
 import { herramientasDe } from '../../domain/herramientas';
 import { ordenVisible } from '../../domain/iniciativa';
 import { altoBarra, alternarPanel, leerPaneles, ordenDesdeTurno, type Paneles } from '../../domain/mesaPaneles';
-import { modoVidaPorDefecto } from '../../domain/vidaToken';
+import { modoVida } from '../../domain/vidaToken';
+import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
@@ -30,6 +31,10 @@ import { useTablero } from './usoTablero';
 import { escena, escenasDe, porCarpetas, principalDe } from '../../domain/escenas';
 import { ZONAS } from '../../domain/alineacion';
 import { CajonEscenas, DialogoEscena } from './CajonEscenas';
+import { propsArrastrar, useFichasTablero } from './CapaFichas';
+import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
+import type { DragEvent as DE } from 'react';
+import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { casillasDe, PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
 
 const CLAVE = 'cofre:mesa-paneles';
@@ -37,7 +42,7 @@ const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return 
 const guardar = (v: Paneles) => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch { /* solo esta sesión */ } };
 
 
-type Cajon = 'navegacion' | 'herramientas' | 'escenas' | null;
+type Cajon = 'navegacion' | 'herramientas' | 'escenas' | 'criaturas' | null;
 
 /** Las campañas en las que ya se ha intentado crear la escena principal en esta sesión (hasta recargar la página). */
 const PRINCIPAL_INTENTADA = new Set<string>();
@@ -109,6 +114,21 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const [mapaSoltado, setMapaSoltado] = useState<string | null>(null);
   const soltar = useSoltarMapa(esDm, setMapaSoltado);
   const estadoMesa = estadoCampana;
+  // Las fichas del mapa (M-2): la capa encima del lienzo, la caja de selección y soltar personajes y criaturas
+  const [bloque, setBloque] = useState<string | null>(null);
+  const fichas = useFichasTablero({
+    esDm: esDm && !tablero.comoJugador, escenaId: tablero.escena?.id, vista, control, onVerFicha,
+    onBloque: (id) => { setCajon(null); setBloque(id); },
+  });
+  const oyentes = useMemo<OyentesLienzo>(() => ({ ...tablero.oyentes, caja: fichas.caja }), [tablero.oyentes, fichas.caja]);
+  type Soltar = Partial<Record<'onDragOver' | 'onDragLeave' | 'onDrop', (e: DE) => void>>;
+  const sp = soltar.props as Soltar;
+  const propsSoltar: Soltar = {
+    ...sp,
+    onDragOver: (e) => { if (fichas.soltar.acepta(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; return; } sp.onDragOver?.(e); },
+    onDrop: (e) => { if (fichas.soltar.onDrop(e)) return; sp.onDrop?.(e); },
+  };
+  const pausa = !!estadoMesa.mesa?.pausa;
 
   // Escape cierra la pestaña abierta (si no hay un diálogo encima que lo use antes)
   useEffect(() => {
@@ -120,10 +140,10 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
 
   return (
     <section className={`mesa-tv ${compacto ? 'compacta' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
-      <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''}`} {...soltar.props}>
+      <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
-            punteros={tablero.punteros} oyentes={tablero.oyentes} escenaId={tablero.escena?.id ?? null} />
+            punteros={tablero.punteros} oyentes={oyentes} escenaId={tablero.escena?.id ?? null} capa={fichas.capa} />
         )}
         {fallo ? (
           <div className="mesa-tv-aviso" role="alert">
@@ -143,7 +163,9 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
           </div>
         )}
         {tablero.letrero && <p className="mesa-tv-letrero" role="status">El Máster os lleva a <b>{tablero.letrero}</b></p>}
-
+        {pausa && tablero.escena && (
+          <p className="mesa-tv-pausa" role="status">⌛ {esDm ? 'Has parado el movimiento de los jugadores' : 'El Máster ha parado el movimiento'}</p>
+        )}
         {(soltar.encima || soltar.guardando) && (
           <p className="mesa-tv-soltar" aria-live="polite">{soltar.guardando ? 'Guardando el mapa en Recursos…' : 'Suelta el mapa para crear una escena'}</p>
         )}
@@ -152,6 +174,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
           opcionesDm={esDm && !fallo ? [
             { id: 'seguidme', texto: 'Seguid mi cámara', titulo: 'Los jugadores ven lo mismo que tú mientras esté marcado', si: tablero.seguidme, alternar: tablero.alternarSeguidme },
             { id: 'jugador', texto: 'Ver como jugador', titulo: 'Esconde la capa del Máster en tu pantalla', si: tablero.comoJugador, alternar: tablero.alternarComoJugador },
+            { id: 'pausa', texto: 'Parar el movimiento', titulo: 'Los jugadores no pueden mover sus fichas mientras esté marcado', si: pausa, alternar: () => hacerMesa({ tipo: 'pausar-mesa', pausa: !pausa }) },
           ] : undefined} />
         {mapaSoltado && (
           <DialogoEscena mapaInicial={mapaSoltado} carpetas={porCarpetas(escenasDe(estadoMesa)).map((g) => g.carpeta).filter(Boolean)}
@@ -160,7 +183,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       </div>
 
       <CintaIniciativa esDm={esDm} />
-      <ColumnaGrupo esDm={esDm} onVerFicha={onVerFicha} />
+      <ColumnaGrupo esDm={esDm} onVerFicha={onVerFicha} arrastrable={esDm && !!tablero.escena} />
 
       {/* Las dos pestañas retráctiles del borde izquierdo: la navegación y las herramientas del mapa */}
       <div className="mesa-tv-pestanas">
@@ -178,7 +201,23 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
             <Icono d={UI.mapa} size={20} />
           </button>
         )}
+        {esDm && (
+          <button type="button" className={`mesa-tv-pestana ${cajon === 'criaturas' ? 'on' : ''}`} aria-expanded={cajon === 'criaturas'} aria-controls="mesa-cajon-cri"
+            title={cajon === 'criaturas' ? 'Cerrar las criaturas' : 'Criaturas'} onClick={() => { setBloque(null); alternarCajon('criaturas'); }}>
+            <Icono d={UI.calavera} size={20} />
+          </button>
+        )}
       </div>
+      {cajon === 'criaturas' && esDm && (
+        <div id="mesa-cajon-cri" className="mesa-tv-cajon cri" role="dialog" aria-label="Criaturas">
+          <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }} />
+        </div>
+      )}
+      {bloque && esDm && !cajon && (
+        <div className="mesa-tv-cajon cri" role="dialog" aria-label="Bloque de la criatura">
+          <PanelCriatura instanciaId={bloque} onCerrar={() => setBloque(null)} />
+        </div>
+      )}
       {cajon === 'navegacion' && (
         <div id="mesa-cajon-nav" className="mesa-tv-cajon nav" role="dialog" aria-label="Navegación de la Mesa">
           {navegacion}
@@ -356,7 +395,7 @@ function CintaIniciativa({ esDm }: { esDm: boolean }) {
               title={`${a.nombre}${oculta ? ' · oculta' : ''}${esDm ? ' · clic: elegir; Mayús + Z: enseñarlo a los jugadores' : ''}`} onClick={esDm ? () => setSel((x) => (x === p.id ? null : p.id)) : undefined}>
               {marca && <span className="mesa-tv-ini-ronda" title={`Ronda ${enc.ronda + 1}`} data-n={enc.ronda + 1}>{enc.ronda + 1}</span>}
               <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} seleccionado={esDm && sel === p.id} color={pj?.color} tam={tam} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                modoVida={modoVidaPorDefecto({ esDm, esPersonaje: !!pj })} ca={pj || esDm ? a.ca : undefined}
+                modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={pj || esDm ? a.ca : undefined}
                 bando={pj ? 'aliado' : 'enemigo'} turno={actua} caido={a.caido} marca={p.iniciativa} />
             </li>
           );
@@ -367,7 +406,7 @@ function CintaIniciativa({ esDm }: { esDm: boolean }) {
 }
 
 /** El grupo, en columna de tokens a la izquierda y encima del mapa, con sus condiciones al lado. Cada uno lleva a su ficha. */
-function ColumnaGrupo({ esDm, onVerFicha }: { esDm: boolean; onVerFicha: (id: string) => void }) {
+function ColumnaGrupo({ esDm, onVerFicha, arrastrable }: { esDm: boolean; onVerFicha: (id: string) => void; arrastrable?: boolean }) {
   const { estado } = useCofre();
   const { compacto } = useLienzo();
   if (estado.personajes.length === 0) return null;
@@ -380,9 +419,10 @@ function ColumnaGrupo({ esDm, onVerFicha }: { esDm: boolean; onVerFicha: (id: st
         if (!a) return null;
         return (
           <li key={p.id}>
-            <button type="button" onClick={() => onVerFicha(p.id)} title={`${p.nombre} · abrir su ficha`}>
+            <button type="button" onClick={() => onVerFicha(p.id)} title={`${p.nombre} · abrir su ficha${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
+              {...(arrastrable ? propsArrastrar({ personaje: p.id }) : {})}>
               <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 52 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                modoVida={modoVidaPorDefecto({ esDm, esPersonaje: true })} ca={a.ca} turno={turno === p.id} caido={a.caido} />
+                modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: true })} ca={a.ca} turno={turno === p.id} caido={a.caido} />
             </button>
             <Condiciones a={a} max={compacto ? 2 : 4} tam={compacto ? 16 : 20} />
             {/* Llevado por el Máster a otra escena que la del grupo (B1) */}

@@ -108,8 +108,8 @@ export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios
 
 // ── Leer y escribir una fila del estado ────────────────────────────
 
-type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas';
-const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas']);
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas']);
 
 /** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
 function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
@@ -190,6 +190,16 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
       }
       case 'instancias': return 'Las criaturas del combate las cambia el DM: pídeselo';
       case 'escenas': return 'Las escenas del tablero las prepara el Máster';
+      case 'fichas': {
+        // Un jugador deshace lo que movió de su ficha (no ponerla ni quitarla), si sigue pudiendo moverla
+        if (!c.antes || !c.despues || rol.tipo !== 'jugador') return 'Las fichas del mapa las pone el Máster';
+        const ahora = leerFila(e, 'fichas', c.fila) ?? c.despues;
+        if (ahora.actorId !== rol.personajeId) return 'Solo mueves la ficha de tu personaje';
+        if (ahora.bloqueada) return 'Esa ficha está bloqueada';
+        if (e.mesa?.pausa) return 'El Máster ha parado el movimiento';
+        if (c.campos.some((k) => !['x', 'y', 'altura', 'actualizada'].includes(k))) return 'Eso de la ficha lo cambia el Máster';
+        break;
+      }
       case 'party':
         if (c.fila !== 'tesoro') return 'Eso cambió la campaña para todos: solo el DM puede deshacerlo';
         break;
@@ -224,6 +234,12 @@ export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
     if (c.t === 'bestiario') return (d.acceso ?? 'observador') !== 'observador' || (d2.acceso ?? 'observador') !== 'observador';
     if (c.t === 'documentos') return d.compartido !== 'todos' || d2.compartido !== 'todos';
     if (c.t === 'escenas') return !d.visible || !d2.visible;
+    if (c.t === 'fichas') {
+      // Escondida, en una escena preparada o de una criatura oculta
+      const oculta = (f: Record<string, unknown>) => !!f.oculta || !(e.escenas ?? []).find((x) => x.id === f.escenaId)?.visible
+        || !!(e.instancias ?? []).find((x) => x.id === f.actorId)?.oculta;
+      return oculta(d) || oculta(d2);
+    }
     return false;
   });
 }

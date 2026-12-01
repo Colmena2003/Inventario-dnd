@@ -15,14 +15,14 @@ import { bolsasDe, columnasFicha, columnasObjeto, completarObjeto } from './visi
 import { columnasDocumento } from './diario';
 import { HISTORIAL_MAX } from './reglas';
 
-export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas';
+export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas' | 'fichas';
 
-export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas'];
+export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas', 'fichas'];
 
 /** Historiales: se añade y se recortan solos al leerlos; nadie borra una entrada al anotar otra. */
 const HISTORIALES: Partial<Record<NombreTabla, number>> = { registro: REGISTRO_MAX, peticiones: PETICIONES_MAX, movimientos: HISTORIAL_MAX };
 /** Listas con orden propio (el de la pantalla): cada fila guarda su puesto `o`. */
-const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas']);
+const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas']);
 
 export interface Fila {
   t: NombreTabla;
@@ -106,6 +106,14 @@ export function repartir(e: Estado): Fila[] {
   // El tablero (escenas.ts; supabase/16-escenas.sql): las escenas preparadas solo las ve el DM; la escena activa, en su fila
   (e.escenas ?? []).forEach((x, i) => filas.push({ t: 'escenas', id: x.id, d: limpio(x) as never, o: i, acceso: x.visible ? 'observador' : 'ninguno' }));
   if (e.mesa) filas.push({ t: 'party', id: 'mesa', d: limpio(e.mesa) as never });
+  // Las fichas del tablero (fichas.ts; supabase/17-fichas.sql): la escondida, la de una escena preparada o la de una
+  // criatura oculta solo la ve el DM (la misma regla que fichaALaVista)
+  const aLaVista = new Set((e.escenas ?? []).filter((x) => x.visible).map((x) => x.id));
+  const ocultas = new Set((e.instancias ?? []).filter((x) => x.oculta).map((x) => x.id));
+  (e.fichas ?? []).forEach((x, i) => filas.push({
+    t: 'fichas', id: x.id, d: limpio(x) as never, o: i,
+    acceso: !x.oculta && aLaVista.has(x.escenaId) && !ocultas.has(x.actorId) ? 'observador' : 'ninguno',
+  }));
   return filas;
 }
 
@@ -141,6 +149,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
     records: Object.fromEntries(de.records.map((f) => [f.id, f.d])) as unknown as Estado['records'],
     ...(de.escenas.length ? { escenas: lista('escenas') } : {}),
     ...(mesa ? { mesa } : {}),
+    ...(de.fichas.length ? { fichas: lista('fichas') } : {}),
   };
 }
 

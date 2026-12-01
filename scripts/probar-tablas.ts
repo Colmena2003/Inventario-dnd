@@ -122,7 +122,7 @@ async function main() {
     registro: [{ id: 'msg-dm', fecha: Date.now(), autor: pj1.nombre, quien: pj1.id, tipo: 'mensaje', texto: 'MENSAJE-SECRETO-DM', para: 'dm' }],
     bestiario: [
       { id: 'c-lich', nombre: 'Lich oculto', actitud: 'agresiva', habilidades: [], botin: [], acceso: 'ninguno', creada: 1, actualizada: 1 },
-      { id: 'c-gnoll', nombre: 'Gnoll', actitud: 'agresiva', habilidades: [], botin: [], ca: 15, acceso: 'limitado', notasDm: 'Es el traidor', creada: 1, actualizada: 1 },
+      { id: 'c-gnoll', nombre: 'Gnoll', actitud: 'agresiva', habilidades: [], botin: [], ca: 15, acceso: 'limitado', notasDm: 'Es el traidor', tokenUrl: 'https://x/gnoll-token.webp', espacio: '10', creada: 1, actualizada: 1 },
       { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', habilidades: [], botin: [], ca: 13, pv: 11, pvDados: '2d8+2', notasDm: 'Huye al 50 %', creada: 1, actualizada: 1 },
     ],
   };
@@ -308,6 +308,35 @@ async function main() {
     const solo = await dm.hacer(codigo, { tipo: 'activar-escena', escenaId: 'esc-prep', personajes: [pj2.id] });
     await jug.leer(codigo);
     comprobar('llevar a un jugador a la preparada se la enseña', solo.ok && jug.ultimoJson.includes('ESCENA-PREPARADA') && jug.estado.mesa?.jugadores?.[pj2.id] === 'esc-prep', JSON.stringify(solo));
+
+    // ── Las fichas del tablero (17-fichas.sql, M-2) ──
+    const fic = await dm.hacer(codigo, { tipo: 'poner-fichas', escenaId: 'esc-vista', fichas: [
+      { fichaId: 'fi-pj1', actorId: pj1.id, x: 1, y: 1 }, { fichaId: 'fi-pj2', actorId: pj2.id, x: 2, y: 1 },
+    ] });
+    const ficOculta = await dm.hacer(codigo, { tipo: 'poner-fichas', escenaId: 'esc-prep', fichas: [{ fichaId: 'fi-oculta', actorId: pj1.id, x: 0, y: 0, oculta: true }] });
+    comprobar('el DM pone fichas, también escondidas', fic.ok && ficOculta.ok, JSON.stringify({ fic, ficOculta }));
+    await jug.leer(codigo);
+    const idsFichas = (jug.estado.fichas ?? []).map((f) => f.id).sort().join(',');
+    comprobar('el jugador recibe las fichas a la vista, no la escondida', idsFichas === 'fi-pj1,fi-pj2', idsFichas);
+    const muevo = await jug.hacer(codigo, { tipo: 'mover-fichas', movs: [{ fichaId: 'fi-pj2', x: 5, y: 6, altura: 10 }] });
+    await dm.bajar(codigo);
+    const movida = dm.estado.fichas?.find((f) => f.id === 'fi-pj2');
+    comprobar('el jugador mueve la ficha de su personaje y el DM la ve', muevo.ok && movida?.x === 5 && movida.y === 6 && movida.altura === 10, JSON.stringify({ muevo, movida }));
+    const vf = (id: string) => jug.filas.get(clave('fichas', id))?.v ?? 1;
+    const ajenaF = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'mover-fichas' }, p_cambios: [{ t: 'fichas', id: 'fi-pj1', v: vf('fi-pj1'), set: { x: 9 } }] });
+    comprobar('saltándose la pantalla, no mueve la de otro', ajenaF.error?.code === '42501', ajenaF.error ? `${ajenaF.error.code}: ${ajenaF.error.message}` : 'lo dejó');
+    await jug.leer(codigo);
+    const escondeF = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'mover-fichas' }, p_cambios: [{ t: 'fichas', id: 'fi-pj2', v: vf('fi-pj2'), set: { oculta: true } }] });
+    comprobar('ni esconde ni bloquea la suya', escondeF.error?.code === '42501', escondeF.error ? `${escondeF.error.code}: ${escondeF.error.message}` : 'lo dejó');
+    const pone = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'mover-fichas' }, p_cambios: [{ t: 'fichas', id: 'fi-j', v: null, set: { id: 'fi-j', escenaId: 'esc-vista', actorId: pj2.id, x: 0, y: 0 } }] });
+    comprobar('ni pone fichas', pone.error?.code === '42501', pone.error ? `${pone.error.code}: ${pone.error.message}` : 'lo dejó');
+    const pausa = await dm.hacer(codigo, { tipo: 'pausar-mesa', pausa: true });
+    await jug.leer(codigo);
+    const parado = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'mover-fichas' }, p_cambios: [{ t: 'fichas', id: 'fi-pj2', v: vf('fi-pj2'), set: { x: 7 } }] });
+    comprobar('con el movimiento parado, el jugador no mueve', pausa.ok && parado.error?.code === '42501', parado.error ? `${parado.error.code}: ${parado.error.message}` : 'lo dejó');
+    const sigue = await dm.hacer(codigo, { tipo: 'pausar-mesa', pausa: false });
+    const gnollT = jug.estado.bestiario?.find((c) => c.id === 'c-gnoll');
+    comprobar('de la criatura limitada recibe su token y su espacio (para su ficha)', sigue.ok && gnollT?.tokenUrl === 'https://x/gnoll-token.webp' && gnollT.espacio === '10', JSON.stringify(gnollT));
 
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;

@@ -17,14 +17,18 @@ export type ReglaCritico = 'doblar' | 'maximo';
 /** Cuánto duran los descansos (Guía del Máster): normales, heroicos (más cortos) o realistas (más largos). */
 export type ReglaDescanso = 'normal' | 'heroico' | 'realista';
 
+/** Qué ven los jugadores de la vida de los monstruos (vidaToken.ts, ModoVida): el velo a cuartos, todo o nada (M-2). */
+export type ReglaVidaMonstruos = 'barra' | 'cifras' | 'oculta';
+
 export interface ReglasMesa {
   diagonales?: ReglaDiagonal;
   plantillas?: ReglaPlantilla;
   critico?: ReglaCritico;
   descansos?: ReglaDescanso;
+  vidaMonstruos?: ReglaVidaMonstruos;
 }
 
-export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal' };
+export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra' };
 
 /** Las reglas que aún no aplica la app (las del Cofre: «pide al Cofre» en docs/hoja-de-ruta/ESTADO-MESA.md). */
 export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>(['critico', 'descansos']);
@@ -48,6 +52,11 @@ export const OPCIONES_REGLAS_MESA = {
     { id: 'normal', nombre: 'Normales', texto: 'Descanso corto de 1 hora y largo de 8 horas.' },
     { id: 'heroico', nombre: 'Heroicos', texto: 'Corto de 5 minutos y largo de 1 hora: para campañas de mucha acción.' },
     { id: 'realista', nombre: 'Realistas', texto: 'Corto de 8 horas y largo de 7 días: el viaje y el descanso pesan.' },
+  ],
+  vidaMonstruos: [
+    { id: 'barra', nombre: 'Solo la barra', texto: 'El velo a cuartos, sin cifras: se ve si está herido o casi muerto, no cuánto.' },
+    { id: 'cifras', nombre: 'La barra y los puntos de vida', texto: 'El velo exacto y las cifras: se sabe lo que le queda.' },
+    { id: 'oculta', nombre: 'Nada', texto: 'Ni velo ni cifras: el Máster lo cuenta. Caído sí se ve.' },
   ],
 } as const satisfies { [K in keyof ReglasMesa]-?: readonly { id: NonNullable<ReglasMesa[K]>; nombre: string; texto: string }[] };
 
