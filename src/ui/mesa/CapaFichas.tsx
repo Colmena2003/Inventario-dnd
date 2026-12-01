@@ -9,11 +9,11 @@
 // accionesMesa.ts; los permisos los mira el dominio (y el servidor).
 
 import {
-  useCallback, useEffect, useMemo, useRef, useState,
+  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject,
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
 } from 'react';
 import { prepararInstancias } from '../../domain/encuentro';
-import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover } from '../../domain/fichas';
+import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, type CambiosFichas } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { nuevoId } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
@@ -50,6 +50,7 @@ const D = {
   ensenar: 'M12 4.5C6 4.5 2 12 2 12s4 7.5 10 7.5S22 12 22 12s-4-7.5-10-7.5zm0 12a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z',
   altura: 'M12 3l6 6h-4v6h-4V9H6zm-7 15h14v2H5z',
   duplicar: 'M8 8h12v12H8zM4 4h12v2H6v10H4z',
+  tamano: 'M3 3h7v2H6.4l4.3 4.3-1.4 1.4L5 6.4V10H3zm18 18h-7v-2h3.6l-4.3-4.3 1.4-1.4 4.3 4.3V14h2z',
 };
 
 interface Arrastre {
@@ -74,6 +75,29 @@ interface Opciones {
   onBloque: (instanciaId: string) => void;
 }
 
+/**
+ * Lo que sale junto a una ficha (la barrita, el menú, los cuadros de altura, tamaño o criaturas) se queda siempre dentro
+ * del mapa, como en Roll20 o Foundry: si se iba a salir por un borde, se corre lo justo hacia dentro. Va en píxeles de
+ * pantalla, así que se pasa a los del mapa con lo que mide el cuadro de verdad (zoom de la cámara, 1 / zoom y lienzo).
+ */
+function useDentroDelMapa(ref: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const marco = el?.closest('.mesa-tv-mapa')?.getBoundingClientRect();
+    if (!el || !marco) return;
+    el.style.translate = '';
+    const r = el.getBoundingClientRect();
+    if (!r.width || !el.offsetWidth) return;
+    const MARGEN = 8;
+    const dx = r.right > marco.right - MARGEN ? marco.right - MARGEN - r.right : r.left < marco.left + MARGEN ? marco.left + MARGEN - r.left : 0;
+    const dy = r.bottom > marco.bottom - MARGEN ? marco.bottom - MARGEN - r.bottom : r.top < marco.top + MARGEN ? marco.top + MARGEN - r.top : 0;
+    if (!dx && !dy) return;
+    const propia = Number.parseFloat(getComputedStyle(el).scale) || 1;
+    const k = (el.offsetWidth * propia) / r.width;
+    el.style.translate = `${dx * k}px ${dy * k}px`;
+  });
+}
+
 /** Las fichas de la escena con todo lo de alrededor. Devuelve la capa para el lienzo y lo que el resto necesita. */
 export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, onBloque }: Opciones) {
   const { estado, rol, hacerMesa } = useCofre();
@@ -85,7 +109,13 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
   const [menu, setMenu] = useState<Punto | null>(null);
   const [altura, setAltura] = useState<(Punto & { valor: number }) | null>(null);
+  // El tamaño que elige el Máster (en pies): dónde sale el cuadro y lo que mide ahora la primera elegida
+  const [tamano, setTamano] = useState<(Punto & { ancho: number; alto: number }) | null>(null);
   const [pendiente, setPendiente] = useState<Pendiente>(null);
+  const refBarrita = useRef<HTMLDivElement>(null);
+  const refPendiente = useRef<HTMLDivElement>(null);
+  useDentroDelMapa(refBarrita);
+  useDentroDelMapa(refPendiente);
   const px = vista.pxCasilla;
   const ox = vista.rejilla?.dx ?? 0, oy = vista.rejilla?.dy ?? 0;
   const aCasilla = useCallback((p: Punto) => ({ x: (p.x - ox) / px, y: (p.y - oy) / px }), [ox, oy, px]);
@@ -102,7 +132,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       return quedan.length === s.size ? s : new Set(quedan);
     });
   }, [porId]);
-  useEffect(() => { setSel(new Set()); setMenu(null); setAltura(null); setPendiente(null); }, [escenaId]);
+  useEffect(() => { setSel(new Set()); setMenu(null); setAltura(null); setTamano(null); setPendiente(null); }, [escenaId]);
 
   const elegidas = useMemo(() => [...sel].map((id) => porId.get(id)).filter((v): v is FichaVista => !!v), [sel, porId]);
 
@@ -115,7 +145,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     }).filter((m) => { const v = porId.get(m.fichaId); return !v || m.x !== v.ficha.x || m.y !== v.ficha.y || m.altura !== undefined; });
     if (dentro.length) hacerMesa({ tipo: 'mover-fichas', movs: dentro.slice(0, FICHAS_DE_GOLPE) });
   }, [hacerMesa, porId, meter]);
-  const editar = useCallback((ids: string[], cambios: { oculta?: boolean; bloqueada?: boolean; altura?: number | null }) => {
+  const editar = useCallback((ids: string[], cambios: CambiosFichas) => {
     if (ids.length) hacerMesa({ tipo: 'editar-fichas', fichaIds: ids, cambios });
   }, [hacerMesa]);
   const quitar = useCallback((ids: string[]) => {
@@ -142,6 +172,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     e.stopPropagation();
     setMenu(null);
     setAltura(null);
+    setTamano(null);
     const id = v.ficha.id;
     if (e.shiftKey) {
       setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -179,6 +210,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const caja = useCallback((r: { x: number; y: number; ancho: number; alto: number } | null, mas: boolean) => {
     setMenu(null);
     setAltura(null);
+    setTamano(null);
     if (!r) { if (!mas) setSel(new Set()); return; }
     const a = aCasilla(r), b = aCasilla({ x: r.x + r.ancho, y: r.y + r.alto });
     // Un jugador solo elige la suya
@@ -200,7 +232,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       const paso = e.shiftKey ? 5 : 1;
       const dir: Record<string, [number, number]> = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] };
       if (dir[e.key]) { e.preventDefault(); flechas(...dir[e.key]); return; }
-      if (e.key === 'Escape') { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); return; }
+      if (e.key === 'Escape') { setSel(new Set()); setMenu(null); setAltura(null); setTamano(null); e.preventDefault(); return; }
       if (!esDm) return;
       if (e.key === 'Delete') { e.preventDefault(); quitar(elegidas.map((v) => v.ficha.id)); return; }
       if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -268,16 +300,29 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const todasOcultas = elegidas.length > 0 && elegidas.every((v) => v.ficha.oculta);
   const todasBloqueadas = elegidas.length > 0 && elegidas.every((v) => v.ficha.bloqueada);
   const hayCriaturas = elegidas.some((v) => !v.esPersonaje);
+  const abrirTamano = () => {
+    const v = elegidas[0];
+    if (!v) return;
+    setMenu(null);
+    setAltura(null);
+    setTamano({ x: v.ficha.x + v.ancho, y: v.ficha.y, ancho: v.ancho * PIES_CASILLA, alto: v.alto * PIES_CASILLA });
+  };
+  const ponerTamano = (pies: { ancho: number; alto: number } | null) => {
+    editar(elegidas.map((v) => v.ficha.id), { tam: pies && { ancho: pies.ancho / PIES_CASILLA, alto: pies.alto / PIES_CASILLA } });
+    setTamano(null);
+  };
   const abrirAltura = () => {
     const v = elegidas[0];
     if (!v) return;
     setMenu(null);
+    setTamano(null);
     setAltura({ x: v.ficha.x + v.ancho, y: v.ficha.y, valor: v.ficha.altura ?? 0 });
   };
   const ponerAltura = (valor: number | null) => {
     if (esDm) editar(elegidas.map((v) => v.ficha.id), { altura: valor });
     else mover(elegidas.filter((v) => v.movible).map((v) => ({ fichaId: v.ficha.id, x: v.ficha.x, y: v.ficha.y, altura: valor })));
     setAltura(null);
+    setTamano(null);
   };
   const abrir = (v: FichaVista) => {
     if (v.esPersonaje) onVerFicha(v.ficha.actorId);
@@ -313,8 +358,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         const c = caeEn(v, arrastre.dx, arrastre.dy);
         return <FichaMapa key={`copia-${id}`} v={v} pos={mundo(c.x, c.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />;
       })}
-      {bajoSel && !arrastre && !menu && !altura && (esDm || elegidas.some((v) => v.movible)) && (
-        <div className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y + 0.4)} role="toolbar" aria-label="Fichas elegidas"
+      {bajoSel && !arrastre && !menu && !altura && !tamano && (esDm || elegidas.some((v) => v.movible)) && (
+        <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y + 0.4)} role="toolbar" aria-label="Fichas elegidas"
           onPointerDown={(e) => e.stopPropagation()}>
           <span className="mf-cuenta">{elegidas.length === 1 ? elegidas[0].nombre : `${elegidas.length} elegidas`}</span>
           {esDm && <>
@@ -325,6 +370,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
               aria-pressed={todasBloqueadas} onClick={() => editar([...sel], { bloqueada: !todasBloqueadas })}><Ic24 d={D.candado} /></button>
           </>}
           <button type="button" title="Altura" aria-label="Altura" onClick={abrirAltura}><Ic24 d={D.altura} /></button>
+          {esDm && <button type="button" title="Tamaño" aria-label="Tamaño" onClick={abrirTamano}><Ic24 d={D.tamano} /></button>}
           {esDm && hayCriaturas && (
             <button type="button" title="Duplicar (Alt + arrastrar)" aria-label="Duplicar" onClick={() => duplicar(aLaDerecha())}><Ic24 d={D.duplicar} /></button>
           )}
@@ -340,13 +386,14 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onCerrar={() => setMenu(null)} onAbrir={() => { setMenu(null); abrir(elegidas[0]); }}
           onEsconder={() => { setMenu(null); editar([...sel], { oculta: !todasOcultas }); }}
           onBloquear={() => { setMenu(null); editar([...sel], { bloqueada: !todasBloqueadas }); }}
-          onAltura={abrirAltura}
+          onAltura={abrirAltura} onTamano={abrirTamano}
           onDuplicar={() => { setMenu(null); duplicar(aLaDerecha()); }}
           onQuitar={() => { setMenu(null); quitar([...sel]); }} />
       )}
+      {tamano && <ElegirTamano pos={mundo(tamano.x, tamano.y)} inicial={tamano} onCancelar={() => setTamano(null)} onPoner={ponerTamano} />}
       {altura && <ElegirAltura pos={mundo(altura.x, altura.y)} inicial={altura.valor} onCancelar={() => setAltura(null)} onPoner={ponerAltura} />}
       {pendiente && (
-        <div className="mf-flotante mf-pop" style={mundo(pendiente.x, pendiente.y)} role="dialog" aria-label={`${nombreCriatura} al mapa`}
+        <div ref={refPendiente} className="mf-flotante mf-pop" style={mundo(pendiente.x, pendiente.y)} role="dialog" aria-label={`${nombreCriatura} al mapa`}
           onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setPendiente(null); } }}>
           <h4>{nombreCriatura} al mapa</h4>
           <div className="mf-contador">
@@ -378,7 +425,12 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
 }) {
   const f = v.ficha;
   const ancho = v.ancho * px, alto = v.alto * px;
-  const tam = Math.min(ancho, alto) * LLENO;
+  // Lo que ocupa el token: todo su hueco con imagen (como el aro del disco, que sobresale), algo menos sin ella. Ancho y
+  // alto pueden ser distintos (el Máster cambia el tamaño): el token se pinta a LADO_TOKEN en el lado corto y se escala
+  // entero, así la CA y la cifra nunca se deforman ni cambian de proporción; solo la imagen se estira.
+  const lleno = v.token ? 1 : LLENO;
+  const tw = ancho * lleno, th = alto * lleno, lado = Math.min(tw, th);
+  const k = lado / LADO_TOKEN;
   const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
     fantasma ? 'fantasma' : '', f.altura ? 'vuela' : ''].filter(Boolean).join(' ');
   // Como mucho tres insignias sobre el token: si no caben todas, dos y un «+N»
@@ -388,20 +440,21 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
-      <span className="mf-token" style={{ width: tam, height: tam }}>
-        <span className="mf-escala" style={{ width: LADO_TOKEN, height: LADO_TOKEN, scale: String(tam / LADO_TOKEN) }}>
-          <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} pv={v.pv} max={v.max} temp={v.temp} modoVida={v.modoVida} ca={v.ca}
-            bando={v.esPersonaje ? 'aliado' : 'enemigo'} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
-          {conds.length > 0 && (
-            <span className="mf-conds" aria-label={`Condiciones: ${v.condiciones.join(', ')}`}>
-              {conds.map((c) => {
-                const img = imagenCondicion(c);
-                return img ? <img key={c} src={img} alt="" title={c} draggable={false} /> : <b key={c} title={c}>{c.slice(0, 2)}</b>;
-              })}
-              {v.condiciones.length > conds.length && <b title={v.condiciones.slice(conds.length).join(', ')}>+{v.condiciones.length - conds.length}</b>}
-            </span>
-          )}
+      <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px` } as CSSProperties}>
+        <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
+          <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena pv={v.pv} max={v.max} temp={v.temp}
+            modoVida={v.modoVida} ca={v.ca} bando={v.esPersonaje ? 'aliado' : 'enemigo'} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
         </span>
+        {/* Las condiciones, fuera del escalado: miden lo mismo en pantalla a cualquier zoom (mesa.css, --c) */}
+        {conds.length > 0 && (
+          <span className="mf-conds" aria-label={`Condiciones: ${v.condiciones.join(', ')}`}>
+            {conds.map((c) => {
+              const img = imagenCondicion(c);
+              return img ? <img key={c} src={img} alt="" title={c} draggable={false} /> : <b key={c} title={c}>{c.slice(0, 2)}</b>;
+            })}
+            {v.condiciones.length > conds.length && <b title={v.condiciones.slice(conds.length).join(', ')}>+{v.condiciones.length - conds.length}</b>}
+          </span>
+        )}
       </span>
       {v.concentra && <i className="mf-conc" title={`Se concentra en ${v.concentra}`} aria-hidden="true" />}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
@@ -411,9 +464,9 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   );
 }
 
-function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onDuplicar, onQuitar }: {
+function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onTamano, onDuplicar, onQuitar }: {
   pos: { left: number; top: number }; esDm: boolean; elegidas: FichaVista[]; todasOcultas: boolean; todasBloqueadas: boolean;
-  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onDuplicar: () => void; onQuitar: () => void;
+  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onTamano: () => void; onDuplicar: () => void; onQuitar: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const cerrar = useRef(onCerrar);
@@ -426,6 +479,7 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
     window.addEventListener('keydown', esc);
     return () => { window.removeEventListener('pointerdown', fuera); window.removeEventListener('keydown', esc); };
   }, []);
+  useDentroDelMapa(ref);
   const una = elegidas.length === 1 ? elegidas[0] : null;
   const abrir = una ? (una.esPersonaje ? 'Abrir su hoja' : esDm ? 'Abrir su bloque' : null) : null;
   return (
@@ -435,6 +489,7 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
       {esDm && <button type="button" role="menuitem" onClick={onEsconder}>{todasOcultas ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'}<small>H</small></button>}
       {esDm && <button type="button" role="menuitem" onClick={onBloquear}>{todasBloqueadas ? 'Desbloquear' : 'Bloquear'}</button>}
       <button type="button" role="menuitem" onClick={onAltura}>Altura…<small>pies</small></button>
+      {esDm && <button type="button" role="menuitem" onClick={onTamano}>Tamaño…<small>ancho × alto</small></button>}
       {esDm && elegidas.some((v) => !v.esPersonaje) && <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar<small>Alt + arrastrar</small></button>}
       {esDm && <button type="button" role="menuitem" disabled>Al combate<small>llega en M-4</small></button>}
       {esDm && <hr />}
@@ -443,13 +498,58 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
   );
 }
 
+/** Pies por lado: de 2,5 a 100; por debajo de 5, media casilla. */
+const TAM_PIES_MAX = 100;
+const subirPies = (p: number) => Math.min(TAM_PIES_MAX, p < 5 ? 5 : p + 5);
+const bajarPies = (p: number) => (p <= 5 ? 2.5 : p - 5);
+const textoPies = (p: number) => String(p).replace('.', ',');
+const PRESETS_TAM: [number, number][] = [[5, 5], [10, 10], [15, 15], [20, 20], [5, 10], [10, 20]];
+
+/** El tamaño de las fichas elegidas (el Máster): ancho y alto en pies, cuadrados o no; «Su tamaño» lo devuelve al de su espacio. */
+function ElegirTamano({ pos, inicial, onCancelar, onPoner }: {
+  pos: { left: number; top: number }; inicial: { ancho: number; alto: number }; onCancelar: () => void; onPoner: (v: { ancho: number; alto: number } | null) => void;
+}) {
+  const [t, setT] = useState({ ancho: inicial.ancho, alto: inicial.alto });
+  const ref = useRef<HTMLDivElement>(null);
+  useDentroDelMapa(ref);
+  const fila = (lado: 'ancho' | 'alto', nombre: string) => (
+    <div className="mf-contador">
+      <span className="mf-lado">{nombre}</span>
+      <button type="button" aria-label={`${nombre}: menos`} disabled={t[lado] <= 2.5} onClick={() => setT({ ...t, [lado]: bajarPies(t[lado]) })}>−</button>
+      <b aria-live="polite">{textoPies(t[lado])}</b>
+      <button type="button" aria-label={`${nombre}: más`} disabled={t[lado] >= TAM_PIES_MAX} onClick={() => setT({ ...t, [lado]: subirPies(t[lado]) })}>+</button>
+      <span>pies</span>
+    </div>
+  );
+  return (
+    <div ref={ref} className="mf-flotante mf-pop mf-tam" style={pos} role="dialog" aria-label="Tamaño de la ficha" onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancelar(); } if (e.key === 'Enter') onPoner(t); }}>
+      <h4>Tamaño</h4>
+      {fila('ancho', 'Ancho')}
+      {fila('alto', 'Alto')}
+      <div className="mf-presets" role="group" aria-label="Tamaños rápidos">
+        {PRESETS_TAM.map(([a, b]) => (
+          <button key={`${a}x${b}`} type="button" aria-pressed={t.ancho === a && t.alto === b} onClick={() => setT({ ancho: a, alto: b })}>{a}×{b}</button>
+        ))}
+      </div>
+      {t.ancho !== t.alto && <p className="mf-nota">No es cuadrada: la imagen se estira para llenarla.</p>}
+      <div className="mf-pies">
+        <button type="button" className="btn sec peq" onClick={() => onPoner(null)}>Su tamaño</button>
+        <button type="button" className="btn pri peq" autoFocus onClick={() => onPoner(t)}>Hecho</button>
+      </div>
+    </div>
+  );
+}
+
 function ElegirAltura({ pos, inicial, onCancelar, onPoner }: {
   pos: { left: number; top: number }; inicial: number; onCancelar: () => void; onPoner: (v: number | null) => void;
 }) {
   const [valor, setValor] = useState(inicial);
+  const ref = useRef<HTMLDivElement>(null);
+  useDentroDelMapa(ref);
   const cambiar = (d: number) => setValor((v) => Math.max(0, Math.min(10000, v + d)));
   return (
-    <div className="mf-flotante mf-pop mf-alt" style={pos} role="dialog" aria-label="Altura" onPointerDown={(e) => e.stopPropagation()}
+    <div ref={ref} className="mf-flotante mf-pop mf-alt" style={pos} role="dialog" aria-label="Altura" onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancelar(); } }}>
       <h4>Altura</h4>
       <div className="mf-contador">

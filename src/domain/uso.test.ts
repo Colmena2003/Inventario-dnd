@@ -218,10 +218,23 @@ describe('arreglos del núcleo de reglas (bloque 1)', () => {
     expect(descansoDeRecarga('Al amanecer')).toBe('largo');
   });
 
-  it('una poción no levanta a un muerto', () => {
+  it('una poción no levanta a un muerto: avisa y no se gasta', () => {
     const e1: Estado = { ...e0, personajes: e0.personajes.map((p) => (p.id === 'aldric' ? { ...p, pvActual: 0, muerte: { exitos: 0, fallos: 3 } } : p)) };
     const r = prepararUso(e1, objeto('Poción de curación', 'aldric', e1).id, undefined, alto);
+    expect(r).toMatchObject({ ok: false });
+    if (!r.ok) expect(r.motivo).toContain('ha muerto');
+  });
+
+  it('una poción se le puede dar a un compañero caído: lo cura y lo levanta', () => {
+    const e1: Estado = { ...e0, personajes: e0.personajes.map((p) => (p.id === 'brom' ? { ...p, pvActual: 0, muerte: { exitos: 1, fallos: 1 } } : p)) };
+    const pocion = objeto('Poción de curación', 'aldric', e1);
+    const r = prepararUso(e1, pocion.id, undefined, alto, 'brom');
     if (!r.ok) throw new Error(r.motivo);
-    expect(pj('aldric', aplicarUso(e1, r.plan)).pvActual).toBe(0);
+    expect(r.plan.objetivoId).toBe('brom');
+    expect(r.texto).toMatch(/le da Poción de curación a Brom.*se levanta/);
+    const e2 = aplicarUso(e1, r.plan);
+    expect(pj('brom', e2).pvActual).toBe(10);
+    expect(pj('aldric', e2).pvActual).toBe(pj('aldric', e1).pvActual);
+    expect(objeto('Poción de curación', 'aldric', e2).cantidad).toBe(pocion.cantidad - 1);
   });
 });

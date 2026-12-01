@@ -15,8 +15,16 @@ export interface PropsToken {
   token?: string;
   /** El color de quien lo lleva: tiñe el disco cuando no hay imagen de token. */
   color?: string;
-  /** Lado en píxeles de diseño. */
+  /** Lado en píxeles de diseño (el del lado más corto si se dan `ancho` y `alto`): mide la CA, la cifra y el aro. */
   tam?: number;
+  /**
+   * Ancho y alto en píxeles, si no es cuadrado (una ficha de 5 × 10 pies en el mapa). La imagen se estira para
+   * llenarlo y el disco se hace óvalo; la CA y la cifra siguen midiéndose con `tam`, así no se deforman.
+   */
+  ancho?: number;
+  alto?: number;
+  /** La imagen llena todo su hueco (en el mapa), en vez de encajarse entera dentro. */
+  llena?: boolean;
   pv: number;
   max: number;
   temp?: number;
@@ -38,13 +46,16 @@ export interface PropsToken {
 
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
-export function Token({ nombre, token, color, tam = 64, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, seleccionado, actorId, marca, className = '' }: PropsToken) {
+export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, seleccionado, actorId, marca, className = '' }: PropsToken) {
   const v = vidaDelToken(modoVida, pv, max, temp);
   const id = useId();
   const vida = modoVida === 'cifras' ? `${Math.max(0, pv)} de ${max} PV${v.extra ? `, ${v.extra} temporales` : ''}` : modoVida === 'barra' ? estadoVida(pv, max).texto : '';
   const etiqueta = [nombre, vida, ca !== undefined ? `CA ${ca}` : ''].filter(Boolean).join(' · ');
-  const estilo = { '--t': `${tam}px`, '--tint': color ?? '#6a3a2a', ...(token ? { '--img': `url("${token}")` } : {}) } as CSSProperties;
-  const clases = ['token', bando, token ? 'con-imagen' : 'disco', turno ? 'turno' : '', caido ? 'caido' : '', seleccionado ? 'sel' : '', v.tono ?? '', className].filter(Boolean).join(' ');
+  const estilo = {
+    '--t': `${tam}px`, '--tint': color ?? '#6a3a2a', ...(token ? { '--img': `url("${token}")` } : {}),
+    ...(ancho ? { '--tw': `${ancho}px` } : {}), ...(alto ? { '--th': `${alto}px` } : {}),
+  } as CSSProperties;
+  const clases = ['token', bando, token ? 'con-imagen' : 'disco', llena ? 'llena' : '', turno ? 'turno' : '', caido ? 'caido' : '', seleccionado ? 'sel' : '', v.tono ?? '', className].filter(Boolean).join(' ');
   return (
     <span className={clases} style={estilo} role="img" aria-label={etiqueta} data-actor={actorId}>
       <span className="token-cuerpo">

@@ -22,7 +22,8 @@ import { bonosDeHoja } from '../../domain/lanzamiento';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { agotado, recetaDe } from '../../domain/rasgosAuto';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
-import { textoDuracion } from '../../domain/uso';
+import { objetoCura, textoDuracion } from '../../domain/uso';
+import { primerNombre } from '../../domain/reglas';
 import { modoVida } from '../../domain/vidaToken';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
@@ -318,9 +319,19 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
       { texto: 'Enseñar en el registro', icono: UI.ojo, onClick: () => acciones.enviar(x) },
     ]);
   };
-  const usarObjeto = (o: Objeto) => {
-    const r = usar(o.id, p.id);
-    if (r.ok) avisar(r.texto); else avisar(r.motivo, true);
+  const usarObjeto = (e: MouseEvent, o: Objeto) => {
+    const hacer = (objetivo?: string) => { const r = usar(o.id, p.id, objetivo); if (r.ok) avisar(r.texto); else avisar(r.motivo, true); };
+    // Lo que cura se puede dar a un compañero (a uno caído, sobre todo): como en BG3, se elige a quién
+    const otros = estado.personajes.filter((x) => x.id !== p.id);
+    if (!objetoCura(o) || !otros.length) { hacer(); return; }
+    menu(e, [
+      { titulo: o.nombre },
+      { texto: p.pvActual <= 0 ? 'Usarla tú (estás caído)' : 'Bebértela tú', icono: UI.mas, onClick: () => hacer() },
+      ...otros.map((x) => ({
+        texto: `Dársela a ${primerNombre(x.nombre)} · ${Math.max(0, x.pvActual)} PV${x.pvActual <= 0 ? ' · caído' : ''}`,
+        icono: UI.mas, onClick: () => hacer(x.id),
+      })),
+    ]);
   };
 
   const celdaHab = (x: HabilidadPj, conjuro: boolean): Celda => {
@@ -342,7 +353,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
     icono: o.imagenUrl ? <img src={o.imagenUrl} alt="" draggable={false} /> : <IconoObjeto icono={o.icono} size={28} />,
     pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : ''].filter(Boolean).join(' · '),
     cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
-    accion: () => usarObjeto(o),
+    accion: (e) => usarObjeto(e, o),
   });
   const todas: { celda: Celda; grupo: GrupoBarra }[] = [
     ...cont.acciones.map((x) => ({ celda: celdaHab(x, false), grupo: 'acciones' as const })),

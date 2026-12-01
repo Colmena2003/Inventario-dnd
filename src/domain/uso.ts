@@ -59,6 +59,11 @@ export interface PlanUso {
   dados?: { dados: { tipo: TipoDado; valor: number }[]; modificador: number };
   /** PV que recupera, ya tirados. */
   cura?: number;
+  /**
+   * Quien recibe la curación o el efecto, si no es quien usa el objeto: una poción que se le da a un compañero (caído o
+   * no). [5e] Dar una poción a otro es una acción, como bebérsela.
+   */
+  objetivoId?: string;
   efecto?: EfectoTemporal;
 }
 
@@ -69,7 +74,12 @@ export type ResultadoPlan = { ok: true; plan: PlanUso; texto: string } | { ok: f
  * Prepara el uso: comprueba que quede algo que gastar, tira los dados del efecto y decide qué cambia.
  * Lo usa el dueño; un objeto del alijo lo usa `personajeId`.
  */
-export function prepararUso(e: Estado, objetoId: string, personajeId?: string, rng?: () => number): ResultadoPlan {
+/** Si el objeto cura (por sus dados o por el texto de sus efectos): entonces se le puede dar a otro. */
+export function objetoCura(o: Pick<Objeto, 'tiradaUso' | 'efectos'>): boolean {
+  return o.tiradaUso ? o.tiradaUso.efecto === 'curacion' : RE_CURA.test(o.efectos?.trim() ?? '');
+}
+
+export function prepararUso(e: Estado, objetoId: string, personajeId?: string, rng?: () => number, objetivoId?: string): ResultadoPlan {
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!o) return { ok: false, motivo: 'El objeto ya no existe' };
   if (!usable(o)) return { ok: false, motivo: `${o.nombre} no se usa: no tiene cargas ni se gasta` };
@@ -84,7 +94,11 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
   }
   if (gasta === 'unidad' && o.cantidad < 1) return { ok: false, motivo: `No queda ${o.nombre.toLowerCase()}` };
 
-  const plan: PlanUso = { objetoId: o.id, personajeId: p.id, gasta };
+  // A quién se le da: por defecto, a quien lo usa
+  const q = objetivoId && objetivoId !== p.id ? e.personajes.find((x) => x.id === objetivoId) : p;
+  if (!q) return { ok: false, motivo: 'Ese personaje ya no está' };
+  if (q !== p && !objetoCura(o) && !o.alUsar) return { ok: false, motivo: `${o.nombre} no se le da a otro: úsalo tú` };
+  const plan: PlanUso = { objetoId: o.id, personajeId: p.id, gasta, ...(q !== p ? { objetivoId: q.id } : {}) };
   const partes: string[] = [];
   const texto = o.efectos?.trim() ?? '';
   // Los dados del objeto, o los que diga el texto de sus efectos
@@ -93,10 +107,12 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
   const t = tirarExpr(o.tiradaUso?.formula ?? curaTexto?.[1] ?? texto, rng);
   if (t) { plan.tirada = t.tirada; if (t.dados) plan.dados = t.dados; }
   if (cura) {
+    // [5e] Una poción no levanta a un muerto (tres fallos o daño masivo): se avisa en vez de gastarla en balde
+    if (estaMuerto(q)) return { ok: false, motivo: `${primerNombre(q.nombre)} ha muerto: una curación normal no le hace efecto (si fue un error, quítale los fallos de muerte en su ficha)` };
     plan.cura = t ? t.tirada.total : Number(curaTexto?.[1]) || 0;
-    const max = hoja(e, p).pvMax.total;
-    const despues = Math.min(max, p.pvActual + plan.cura);
-    partes.push(`recupera ${plan.cura} PV${t ? ` (${t.tirada.expr}: ${t.tirada.detalle})` : ''} · PV ${p.pvActual} → ${despues}`);
+    const max = hoja(e, q).pvMax.total;
+    const despues = Math.min(max, q.pvActual + plan.cura);
+    partes.push(`${q !== p ? `${primerNombre(q.nombre)} ` : ''}recupera ${plan.cura} PV${t ? ` (${t.tirada.expr}: ${t.tirada.detalle})` : ''} · PV ${q.pvActual} → ${despues}${q.pvActual === 0 && despues > 0 ? ' · ¡se levanta!' : ''}`);
   } else {
     if (t) partes.push(`${t.tirada.expr} = ${t.tirada.total}${o.tiradaUso?.efecto === 'dano' ? ' de daño' : ''} ${t.tirada.detalle}`);
     if (texto) partes.unshift(texto.split(/(?<=\.)\s/)[0].replace(/\.$/, ''));
@@ -108,7 +124,8 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
   if (gasta === 'carga') partes.push(`quedan ${(o.cargas ?? 0) - 1}/${o.cargasMax} cargas`);
   else if (o.cantidad > 1) partes.push(`quedan ${o.cantidad - 1}`);
 
-  return { ok: true, plan, texto: `${primerNombre(p.nombre)} usa ${o.nombre}${partes.length ? `: ${partes.join(' · ')}` : ''}` };
+  const verbo = q !== p ? `le da ${o.nombre} a ${primerNombre(q.nombre)}` : `usa ${o.nombre}`;
+  return { ok: true, plan, texto: `${primerNombre(p.nombre)} ${verbo}${partes.length ? `: ${partes.join(' · ')}` : ''}` };
 }
 
 /**
@@ -144,12 +161,15 @@ export function aplicarUso(e: Estado, plan: PlanUso): Estado {
     objetos = o.cantidad > 1 ? e.objetos.map((x) => (x.id === o.id ? { ...x, cantidad: x.cantidad - 1 } : x)) : e.objetos.filter((x) => x.id !== o.id);
   }
   let r: Estado = { ...e, objetos };
-  if (plan.efecto) r = aplicarEfecto(r, [p.id], plan.efecto);
+  // Quien la recibe: el mismo, o el compañero al que se la da
+  const destino = plan.objetivoId ? r.personajes.find((x) => x.id === plan.objetivoId) : p;
+  if (!destino) throw new Error('Ese personaje ya no está');
+  if (plan.efecto) r = aplicarEfecto(r, [destino.id], plan.efecto);
   if (plan.cura) {
-    const pj = r.personajes.find((x) => x.id === p.id)!;
+    const pj = r.personajes.find((x) => x.id === destino.id)!;
     const max = hoja(r, pj).pvMax.total;
     // [5e] Una poción no levanta a un muerto
-    r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id && !estaMuerto(x) ? { ...x, pvActual: Math.max(x.pvActual, Math.min(max, x.pvActual + plan.cura!)) } : x)) };
+    r = { ...r, personajes: r.personajes.map((x) => (x.id === destino.id && !estaMuerto(x) ? { ...x, pvActual: Math.max(x.pvActual, Math.min(max, x.pvActual + plan.cura!)) } : x)) };
   }
   return r;
 }

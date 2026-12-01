@@ -15,6 +15,8 @@ import { herramientasDe } from '../../domain/herramientas';
 import { ordenVisible } from '../../domain/iniciativa';
 import { altoBarra, alternarPanel, leerPaneles, ordenDesdeTurno, type Paneles } from '../../domain/mesaPaneles';
 import { modoVida } from '../../domain/vidaToken';
+import { estadoMuerte, SALVACIONES_MUERTE } from '../../domain/automatizacion';
+import type { Personaje } from '../../domain/tipos';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
@@ -375,6 +377,28 @@ function Condiciones({ a, max = 6, tam = 22 }: { a: Actor; max?: number; tam?: n
 }
 
 /**
+ * Junto al retrato de un personaje caído (como en BG3): sus salvaciones de muerte, tres éxitos y tres fallos, o si ya
+ * está estable o ha muerto. Sin esto, la columna solo decía «0/46».
+ */
+function MuerteEnColumna({ p }: { p: Personaje }) {
+  const est = estadoMuerte(p);
+  if (est === 'consciente') return null;
+  const ex = p.muerte?.exitos ?? 0, fa = p.muerte?.fallos ?? 0;
+  const texto = est === 'muerto' ? 'Muerto' : est === 'estable' ? 'Estable' : 'Cayendo';
+  return (
+    <span className={`mesa-tv-muerte ${est}`} role="status" aria-label={`${texto}: ${ex} éxitos y ${fa} fallos en las salvaciones de muerte`}>
+      <b>{texto}</b>
+      {est === 'cayendo' && (
+        <span className="mesa-tv-muerte-pips" aria-hidden="true">
+          {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => <i key={`e${i}`} className={i < ex ? 'exito on' : 'exito'} />)}
+          {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => <i key={`f${i}`} className={i < fa ? 'fallo on' : 'fallo'} />)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
  * La cinta de iniciativa, arriba y en medio, sobre el mapa. Solo existe mientras hay combate: sin él no queda ni el
  * hueco. Empieza por quien actúa; los que ya actuaron esta ronda van al final, tras la marca de la ronda siguiente.
  */
@@ -440,10 +464,10 @@ function ColumnaGrupo({ esDm, onVerFicha, arrastrable }: { esDm: boolean; onVerF
           <li key={p.id}>
             <button type="button" onClick={() => onVerFicha(p.id)} title={`${p.nombre} · abrir su ficha${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
               {...(arrastrable ? propsArrastrar({ personaje: p.id }) : {})}>
-              <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 52 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
+              <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 56 : 74} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                 modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: true })} ca={a.ca} turno={turno === p.id} caido={a.caido} />
             </button>
-            <Condiciones a={a} max={compacto ? 2 : 4} tam={compacto ? 16 : 20} />
+            {a.caido ? <MuerteEnColumna p={p} /> : <Condiciones a={a} max={compacto ? 2 : 4} tam={compacto ? 16 : 20} />}
             {/* Llevado por el Máster a otra escena que la del grupo (B1) */}
             {(() => {
               const otra = escena(estado, estado.mesa?.jugadores?.[p.id]);
