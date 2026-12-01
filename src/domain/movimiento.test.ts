@@ -156,3 +156,34 @@ describe('aviso de ataque de oportunidad', () => {
     expect(avisosOportunidad(e, 'f1', r, { esDm: true }).map((a) => a.fichaId)).toEqual(['lobo1']);
   });
 });
+
+describe('pintar el terreno difícil', () => {
+  it('junta casillas en rectángulos y borra', async () => {
+    const { pintarDificil, zonasDeCeldas } = await import('./movimiento');
+    const z = pintarDificil([], [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }, { x: 3, y: 0 }]);
+    expect(z).toEqual([{ x: 0, y: 0, ancho: 2, alto: 2 }, { x: 3, y: 0, ancho: 1, alto: 1 }]);
+    expect(pintarDificil(z, [{ x: 0.5, y: 0.2 }], true)).toEqual([{ x: 1, y: 0, ancho: 1, alto: 1 }, { x: 3, y: 0, ancho: 1, alto: 1 }, { x: 0, y: 1, ancho: 2, alto: 1 }]);
+    expect(zonasDeCeldas([])).toEqual([]);
+  });
+});
+
+describe('acciones comunes', () => {
+  it('correr gasta la acción y suma la velocidad; retirarse y esquivar se apuntan; fuera de combate solo el registro', async () => {
+    const { hacerAccionComun } = await import('./accionesComunes');
+    const { crearEntrada } = await import('./registro');
+    const { economiaDe } = await import('./economia');
+    const ent = () => crearEntrada({ autor: 'x', quien: pj1.id, tipo: 'mensaje', texto: 'corre' } as never);
+    let e = preparada();
+    const fuera = hacerAccionComun(e, pj1.id, 'correr', false, ent());
+    expect(economiaDe(fuera, pj1.id)).toEqual({});
+    expect(fuera.registro?.length).toBe((e.registro?.length ?? 0) + 1);
+    e = { ...e, encuentro: { ...(e.encuentro ?? {}), activo: true, orden: [{ id: pj1.id, iniciativa: 10 }], turno: pj1.id } as never };
+    const v = restanteDe(e, pj1.id).velocidad;
+    e = hacerAccionComun(e, pj1.id, 'correr', false, ent());
+    expect(economiaDe(e, pj1.id)).toMatchObject({ accion: true, carreras: 1 });
+    expect(restanteDe(e, pj1.id).velocidad).toBe(v * 2);
+    e = hacerAccionComun(e, pj1.id, 'retirarse', true, ent());
+    expect(economiaDe(e, pj1.id)).toMatchObject({ adicional: true, retirado: true });
+    expect(() => hacerAccionComun(e, pj1.id, 'ayudar', true, ent())).toThrow(/adicional/);
+  });
+});

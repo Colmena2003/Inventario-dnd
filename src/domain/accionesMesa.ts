@@ -11,7 +11,7 @@
 
 import { ErrorAccion } from './acciones';
 import {
-  conCambios, escena, escenasDe, ID_PRINCIPAL, limpiarMesa, motivoCuadricula, motivoNombreEscena, nombreCopia, NOMBRE_PRINCIPAL, principalDe,
+  conCambios, escena, escenasDe, ID_PRINCIPAL, limpiarMesa, motivoCuadricula, motivoDificil, motivoNombreEscena, nombreCopia, NOMBRE_PRINCIPAL, principalDe,
   type CambiosEscena, type Escena, type MesaEscenas,
 } from './escenas';
 import { actorDe } from './actor';
@@ -24,7 +24,8 @@ import {
 import { motivoReglasMesa, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
-import type { Estado, Instancia } from './tipos';
+import type { EntradaRegistro, Estado, Instancia } from './tipos';
+import { accionComun, hacerAccionComun, type IdComun } from './accionesComunes';
 
 /** Lo que lleva cada acción del tablero. */
 export type CuerpoAccionMesa =
@@ -61,7 +62,10 @@ export type CuerpoAccionMesa =
   /** Alt + arrastrar: copias de criaturas del bestiario, cada una con su instancia nueva («Lobo 4»). */
   | { tipo: 'duplicar-fichas'; copias: { fichaId: string; copiaId: string; x: number; y: number }[] }
   /** Para el movimiento de los jugadores (o lo vuelve a dejar). */
-  | { tipo: 'pausar-mesa'; pausa: boolean };
+  | { tipo: 'pausar-mesa'; pausa: boolean }
+  // ── Movimiento (B3, movimiento.ts y accionesComunes.ts) ──
+  /** Correr, retirarse, esquivar…: gasta la acción (o la adicional) y queda en el registro. */
+  | { tipo: 'accion-comun'; actorId: string; comun: IdComun; adicional?: boolean; entrada: EntradaRegistro };
 
 export type TipoAccionMesa = CuerpoAccionMesa['tipo'];
 
@@ -101,6 +105,12 @@ export function esAccionMesa<A extends { tipo: string }>(a: A): a is Extract<A, 
 export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): string | null {
   const soloDm = SOLO_DM_MESA[a.tipo];
   if (soloDm && rol.tipo !== 'dm') return soloDm;
+  if (a.tipo === 'accion-comun') {
+    if (!accionComun(a.comun)) return 'Esa acción no existe';
+    if (rol.tipo === 'dm') return null;
+    if (!e.personajes.some((p) => p.id === a.actorId)) return 'Las criaturas las lleva el Máster';
+    return rol.tipo === 'jugador' && rol.personajeId === a.actorId ? null : 'Solo haces las acciones de tu personaje';
+  }
   if (a.tipo === 'mover-fichas') {
     const quien = { esDm: rol.tipo === 'dm', personajes: rol.tipo === 'jugador' ? [rol.personajeId] : [] };
     for (const m of a.movs) {
@@ -186,7 +196,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const m = motivoNombreEscena(a.cambios.nombre, a.cambios.carpeta);
       if (m) throw new ErrorAccion(m);
       if (a.cambios.mapaId) comprobarMapa(e, a.cambios.mapaId);
-      const mg = motivoCuadricula(a.cambios.cuadricula);
+      const mg = motivoCuadricula(a.cambios.cuadricula) ?? motivoDificil(a.cambios.dificil);
       if (mg) throw new ErrorAccion(mg);
       // La escena en la que está alguien no puede volver a quedar preparada: los jugadores dejarían de verla
       const m2 = e.mesa ?? {};
@@ -364,6 +374,13 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       }
       for (const [esc, n] of porEscena) comprobarCabenEn(e, esc, n);
       return ponerFichas(x, fichas);
+    }
+    case 'accion-comun': {
+      try {
+        return hacerAccionComun(e, a.actorId, a.comun, !!a.adicional, a.entrada);
+      } catch (err) {
+        throw new ErrorAccion((err as Error).message);
+      }
     }
     case 'pausar-mesa': {
       const m = e.mesa ?? {};

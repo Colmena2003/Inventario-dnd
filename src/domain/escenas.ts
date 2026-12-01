@@ -99,7 +99,18 @@ export interface MesaEscenas {
 }
 
 /** Lo que el Máster puede cambiar de una escena. La cuadrícula, campo a campo; null vuelve a lo de siempre. */
-export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'>> & { visible?: boolean; cuadricula?: CambiosCuadricula };
+export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'>> & { visible?: boolean; cuadricula?: CambiosCuadricula; dificil?: ZonaDificil[] | null };
+
+/** Trozos de terreno difícil que aguanta una escena. */
+export const DIFICIL_MAX = 2000;
+
+/** Por qué no vale un terreno difícil (null si vale). */
+export function motivoDificil(z: ZonaDificil[] | null | undefined): string | null {
+  if (!z) return null;
+  if (!Array.isArray(z) || z.length > DIFICIL_MAX) return `Como mucho ${DIFICIL_MAX} trozos de terreno difícil`;
+  const ok = (n: unknown, min: number) => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= 1000 && Number.isInteger(n * 2);
+  return z.every((x) => x && ok(x.x, -1000) && ok(x.y, -1000) && ok(x.ancho, 0.5) && ok(x.alto, 0.5)) ? null : 'Ese terreno difícil no es válido';
+}
 export type CambiosCuadricula = { [K in keyof Cuadricula]?: Cuadricula[K] | null };
 
 export const NOMBRE_ESCENA_MAX = 80;
@@ -188,7 +199,8 @@ export function nombreCopia(nombre: string, nombres: string[]): string {
 
 /** Aplica unos cambios a una escena (carpeta '' o mapaId '' los quitan; visible false la deja preparada). */
 export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
-  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, ...base } = x;
+  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, dificil: _d, ...base } = x;
+  const dificil = c.dificil !== undefined ? c.dificil : x.dificil;
   const carpeta = c.carpeta !== undefined ? c.carpeta.trim() : x.carpeta;
   const mapaId = c.mapaId !== undefined ? c.mapaId : x.mapaId;
   const visible = c.visible !== undefined ? c.visible : !!x.visible;
@@ -200,6 +212,7 @@ export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
     ...(mapaId ? { mapaId } : {}),
     ...(visible ? { visible: true as const } : {}),
     ...(cuadricula && Object.keys(cuadricula).length ? { cuadricula } : {}),
+    ...(dificil?.length ? { dificil } : {}),
     actualizada: ahora,
   };
 }

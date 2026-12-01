@@ -116,7 +116,7 @@ export interface Restante {
  * otra más) menos los pies que ya lleva (`economia.pies`, que se recupera al empezar su turno). Cambiar de velocidad
  * a media ruta resta lo ya movido de la nueva, como dice el manual.
  */
-export function restanteDe(e: Estado, actorId: string, modo: Movimiento5e = 'caminar', carreras = 0): Restante {
+export function restanteDe(e: Estado, actorId: string, modo: Movimiento5e = 'caminar', carreras = economiaDe(e, actorId).carreras ?? 0): Restante {
   const base = velocidadesDe(e, actorId).find((v) => v.modo === modo)?.pies ?? 0;
   const velocidad = base * (1 + Math.max(0, carreras));
   const gastado = economiaDe(e, actorId).pies ?? 0;
@@ -214,4 +214,60 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
     }
   }
   return res.sort((a, b) => a.paso - b.paso);
+}
+
+/** ¿Se ha retirado este turno? (Entonces su movimiento no provoca ataques de oportunidad.) */
+export const retirado = (e: Estado, actorId: string) => !!economiaDe(e, actorId).retirado;
+
+// ── Pintar el terreno difícil ─────────────────────────────────────
+
+const claveCelda = (x: number, y: number) => `${x},${y}`;
+
+/** Las casillas enteras que tocan unas zonas. */
+export function celdasDe(zonas: readonly ZonaDificil[]): Set<string> {
+  const s = new Set<string>();
+  for (const z of zonas) {
+    for (let y = Math.floor(z.y); y < Math.ceil(z.y + z.alto); y++) {
+      for (let x = Math.floor(z.x); x < Math.ceil(z.x + z.ancho); x++) s.add(claveCelda(x, y));
+    }
+  }
+  return s;
+}
+
+/** Junta casillas sueltas en rectángulos: tiras por fila y, las tiras iguales de filas seguidas, en uno. */
+export function zonasDeCeldas(celdas: Iterable<string>): ZonaDificil[] {
+  const filas = new Map<number, number[]>();
+  for (const k of celdas) {
+    const [x, y] = k.split(',').map(Number);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    (filas.get(y) ?? filas.set(y, []).get(y)!).push(x);
+  }
+  const tiras: ZonaDificil[] = [];
+  for (const y of [...filas.keys()].sort((a, b) => a - b)) {
+    const xs = [...new Set(filas.get(y)!)].sort((a, b) => a - b);
+    let ini = xs[0], fin = xs[0];
+    for (let i = 1; i <= xs.length; i++) {
+      if (i < xs.length && xs[i] === fin + 1) { fin = xs[i]; continue; }
+      tiras.push({ x: ini, y, ancho: fin - ini + 1, alto: 1 });
+      ini = fin = xs[i];
+    }
+  }
+  // Tiras iguales una debajo de otra: un rectángulo
+  const res: ZonaDificil[] = [];
+  for (const t of tiras) {
+    const arriba = res.find((r) => r.x === t.x && r.ancho === t.ancho && r.y + r.alto === t.y);
+    if (arriba) arriba.alto++;
+    else res.push({ ...t });
+  }
+  return res;
+}
+
+/** El terreno con unas casillas más (o menos, si `borrar`). */
+export function pintarDificil(zonas: readonly ZonaDificil[], celdas: readonly Punto[], borrar = false): ZonaDificil[] {
+  const s = celdasDe(zonas);
+  for (const c of celdas) {
+    const k = claveCelda(Math.floor(c.x), Math.floor(c.y));
+    if (borrar) s.delete(k); else s.add(k);
+  }
+  return zonasDeCeldas(s);
 }

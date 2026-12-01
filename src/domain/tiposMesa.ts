@@ -7,6 +7,7 @@ export const TIPOS_ACCION_MESA = [
   'crear-escena', 'editar-escena', 'duplicar-escena', 'borrar-escena', 'ordenar-escenas', 'activar-escena',
   'asegurar-principal', 'ensenar-mapas', 'retirar-de-escena', 'reglas-mesa',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
+  'accion-comun',
 ] as const;
 
 export type NombreAccionMesa = (typeof TIPOS_ACCION_MESA)[number];
