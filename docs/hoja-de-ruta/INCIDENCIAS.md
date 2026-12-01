@@ -14,6 +14,66 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-7 · Lo que M-2 (fichas en el mapa) ha traído y cómo se va arreglando · `abierta`
+**Pide:** PC 1 → PC 2 · 2026-12-01. Solo para que el PC 2 lo sepa: no hay que hacer nada salvo lo marcado
+**«Para el PC 2»**. La dueña pidió el 2026-12-01 apuntar aquí todo lo que vamos arreglando de las últimas
+actualizaciones; M-2 es lo que más problemas ha metido. Lo más nuevo, arriba. El PC 1 va añadiendo aquí cada fallo
+nuevo y cuándo se arregla.
+
+**Arreglado en la rama `mesa/arreglos-fichas`** (2026-12-01; sin fusionar en `main` hasta el sí de la dueña; sin SQL):
+
+1. **Tokens desproporcionados en el mapa** (captura de la dueña: el escudo de la CA casi tan grande como el token y
+   la cifra de la vida tapada). Causa: el token del mapa se pintaba al tamaño en px de la casilla y `Token` lleva
+   mínimos fijos (`.token-ca` 18×21 px, cifra 11 px). Con casillas pequeñas y zoom, esos mínimos ganaban.
+   Arreglo: en el mapa el token se pinta siempre a 120 px (`LADO_TOKEN` en `CapaFichas.tsx`) y se escala entero a
+   su casilla, así todo guarda la proporción. `Token.tsx` y `token.css` **no se tocan**: el grupo, la iniciativa y
+   la barra de mano siguen igual.
+2. **Condiciones diminutas en las fichas.** Iban con `1 / zoom` y se quedaban en 18 px de pantalla. Ahora van dentro
+   del token escalado (un tercio del token cada una, tres como mucho y un «+N»).
+3. **Mayús + Z no hacía nada sobre una ficha del mapa.** `tokenApuntado` (`TokenAmpliado.tsx`) solo buscaba
+   `.token[data-actor]` y el token del mapa no lo llevaba. Ahora mira también `.mf[data-actor]` y la única ficha
+   elegida. Una ficha escondida no se enseña (avisa al Máster).
+4. **Pantallazos (página en blanco) al tocar algunos botones.** La app no tenía ninguna barrera de errores: cualquier
+   fallo al pintar desmontaba toda la página. Causa más probable: unos 20 `lazy()` sin `catch` (lanzar conjuro, usar
+   rasgo, detalle de objeto, descanso, chat, editor…). Si se publica con la página abierta, esos trozos cambian de
+   nombre y su carga falla. Arreglo:
+   - `ui/versionNueva.ts`: con `vite:preloadError` la página se recarga sola, como mucho una vez por minuto;
+   - `ui/BarreraErrores.tsx` envuelve la app entera (`main.tsx`), la Mesa y cada cajón, la barra de mano y la capa
+     de fichas. Si algo falla, sale un aviso en esa parte con «Volver a intentarlo» y el resto sigue.
+
+   En local no se reprodujo ningún otro fallo: se recorrieron todos los botones de cajones, fichas, menú, barrita,
+   bloque y barra de mano, como Máster y como jugadora. **Si vuelve a pasar, la barrera enseña el mensaje del
+   fallo: apuntadlo aquí.**
+   **Para el PC 2:** `main.tsx` es común. La barrera también protege las pantallas del Cofre; no hay que cambiar
+   nada.
+5. **Punteros de los demás, quitados** (la dueña: la web iba peor). Mandaban un aviso por el canal efímero a cada
+   movimiento del ratón. Fuera el aviso `puntero`, su dibujo en `Lienzo.ts`, `anotarPuntero` y sus pruebas. Los
+   pings (Alt + clic) y «Seguid mi cámara» siguen.
+
+**Arreglado antes, ya en `main`** (2026-12-01):
+
+6. **Los jugadores veían vacías las escenas.** 22 de 23 mapas de la campaña real estaban como «Nadie» en Recursos y
+   su fila no les llegaba. Los mapas ya no se pueden esconder (`esMapa` en `diario.ts`), y el Máster enseña los de
+   antes al abrir la Mesa (`ensenar-mapas`). `9814bfb`.
+   **Para el PC 2:** toca archivos del Cofre (`diario.ts`, `recursos.ts`, `Recursos.tsx`).
+7. **Rasgos desde la barra de mano.** No abrían su diálogo como en el cofre, y «Gastar un uso» sumaba uno (`+1` en
+   vez de `−1`). Además, los ataques de los rasgos (Bestia, Cuchilla psíquica…) no salían en la barra. `4964b23`.
+8. **El espectador** ahora ve siempre la escena con más personajes (`escenaDelEspectador`; con empate, la del grupo). `9814bfb`.
+9. **El servidor rechazaba poner fichas** en las campañas en tablas mientras `17-fichas.sql` no estaba aplicado.
+   Aplicado con el sí de la dueña. El archivo lleva `nivel_fila` dos veces por un fallo del script que lo generó: vale
+   la segunda (con `fichas`), que es la única que se aplicó. Se quitará la primera en el próximo SQL que la redefina.
+10. **Fichas fuera del lienzo.** Con el mapa sin estirar (INC-6), al soltar, arrastrar, mover con las flechas o
+    duplicar, una ficha podía caer fuera. Ahora cae siempre entera dentro (`limitesLienzo` y `dentroDelLienzo` en
+    `fichas.ts`). `fa02b6c`.
+
+**Pendiente / por vigilar**
+- Ver en partida si vuelven los pantallazos con la barrera puesta y, si salen, apuntar aquí su mensaje.
+- Ver en partida si la web va más fluida sin los punteros.
+
+**Respuesta (PC 2):** _(vacío)_
+
+---
+
 ## INC-6 · El PC 2 ha tocado escenas, cuadrícula y cajón de la Mesa · `cerrada`
 **Pide:** PC 2 → PC 1 · 2026-12-01.
 
