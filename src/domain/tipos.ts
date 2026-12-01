@@ -1231,4 +1231,6 @@ export interface Estado {
   escenas?: import('./escenas').Escena[];
   /** Qué escena ve cada uno: la del grupo y a quién ha llevado el Máster a otra (escenas.ts). */
   mesa?: import('./escenas').MesaEscenas;
+  /** Las fichas puestas en las escenas, de abajo arriba (fichas.ts, B2). */
+  fichas?: import('./fichas').Ficha[];
 }

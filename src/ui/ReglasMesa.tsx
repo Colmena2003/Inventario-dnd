@@ -10,7 +10,26 @@ const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = 
   plantillas: { titulo: 'Plantillas de área', pregunta: '¿Qué casillas toca una bola de fuego?' },
   critico: { titulo: 'Golpes críticos', pregunta: '¿Cuánto daño hace un crítico?' },
   descansos: { titulo: 'Descansos', pregunta: '¿Cuánto duran los descansos?' },
+  vidaMonstruos: { titulo: 'Vida de los monstruos', pregunta: '¿Qué ven los jugadores de la vida de los monstruos?' },
 };
+
+/** Un lobo que va recibiendo golpes: el velo rojo sube (a cuartos, exacto o nada) y, con cifras, bajan sus PV. */
+function EjemploVida({ opcion }: { opcion: string }) {
+  return (
+    <svg className={`rm-anim rm-vida ${opcion}`} viewBox="0 0 150 100" aria-hidden="true">
+      <defs><clipPath id={`rm-vida-${opcion}`}><circle cx="75" cy="48" r="32" /></clipPath></defs>
+      <circle cx="75" cy="48" r="32" className="rm-lobo" />
+      {opcion !== 'oculta' && <rect className="rm-velo" x="43" y="16" width="64" height="64" clipPath={`url(#rm-vida-${opcion})`} />}
+      <circle cx="75" cy="48" r="32" className="rm-aro" />
+      <text className="rm-ini" x="75" y="54" textAnchor="middle">LO</text>
+      {opcion === 'cifras' && <>
+        <text className="rm-cuenta rm-v1" x="75" y="74" textAnchor="middle">11/11</text>
+        <text className="rm-cuenta rm-v2" x="75" y="74" textAnchor="middle">6/11</text>
+        <text className="rm-cuenta rm-v3" x="75" y="74" textAnchor="middle">2/11</text>
+      </>}
+    </svg>
+  );
+}
 
 const REJILLA = 'M0 0v100M25 0v100M50 0v100M75 0v100M100 0v100M125 0v100M150 0v100M0 0h150M0 25h150M0 50h150M0 75h150M0 100h150';
 
@@ -41,6 +60,7 @@ function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string })
       </svg>
     );
   }
+  if (regla === 'vidaMonstruos') return <EjemploVida opcion={opcion} />;
   if (regla === 'critico') {
     return (
       <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">

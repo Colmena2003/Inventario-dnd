@@ -14,6 +14,69 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · INC-6 respondida: `cofre/mapas-escenas` del PC 2 frente a M-2** (respuesta en `cofre/incidencias`).
+- **Servidor:** el `16-escenas.sql` ya estaba aplicado (hoy, migración `16-escenas`, con el sí de la dueña). Se ha
+  vuelto a comprobar: `e_escenas` existe, `tablas_nombres` lleva `escenas` (y aún no `fichas`) y ninguna campaña tiene
+  una escena con id `principal`. El servidor no mira dentro de `datos` y al DM le deja escribir cualquier fila de una
+  tabla conocida, así que acepta la escena principal y los campos nuevos de la cuadrícula tal cual. El `17-fichas.sql`
+  no cambia nada de eso.
+- **Choques:** `mesa/b2-fichas` y `cofre/mapas-escenas` tocan 7 archivos a la vez. Git junta solo `escenas.ts`,
+  `accionesMesa.ts` y `mesa.css`, y choca en `tiposMesa.ts`, `Lienzo.ts`, `TableroLienzo.tsx` y `EsqueletoMesa.tsx`.
+  Son choques de «los dos añaden», sin nada contrario. Las fichas van en casillas desde el origen de la cuadrícula
+  (`pxCasilla` y `rejilla.dx/dy`), así que el mapa sin estirar no las mueve.
+- **Hecho, con el sí de la dueña:**
+  - `cofre/mapas-escenas` fusionada en `main` (`de60e37`). Antes pasaron 1080 pruebas y el build.
+  - `mesa/b2-fichas` puesta al día. Los 4 choques se resolvieron juntando los dos lados.
+  - Las fichas caen siempre dentro del lienzo de la escena (`limitesLienzo` y `dentroDelLienzo` en `fichas.ts`).
+  - El tope de seguridad de `fichas.ts` ahora se llama `POSICION_MAX`.
+  - Resultado: 1099 pruebas, build, `mesa-fichas` y `mesa-tablero` (e2e) y `probar-tablas --local`, todo en verde.
+- Falta: subir `mesa/b2-fichas`, el PR de M-2 y, tras fusionarlo, el `17-fichas.sql` (con permiso).
+
+**2026-12-01 · M-2 hecho: fichas en el mapa, y la selección de M-1d** (rama `mesa/b2-fichas`, sin subir). **SQL
+`17-fichas.sql` escrito, sin aplicar** (va con el PR, con permiso).
+- **Fichas** (`domain/fichas.ts`): un personaje o una instancia puesto en una escena, en casillas (media casilla para
+  las diminutas), con altura, escondida (capa del Máster) y bloqueada; un actor, una vez por escena. Lo demás sale del
+  actor (`actor.ts`), así que la vida, las condiciones y el tamaño van solos.
+- **Acciones** en `accionesMesa.ts`: `poner-fichas` (las criaturas del bestiario entran numeradas y con sus PV en la
+  misma acción), `mover-fichas`, `editar-fichas`, `quitar-fichas`, `duplicar-fichas` (Alt + arrastrar: otra instancia,
+  «Lobo 3») y `pausar-mesa` (`pausa` en la fila `mesa`). Todo del Máster menos mover: un jugador solo la de su
+  personaje, sin bloqueo ni pausa; también deshace lo que movió. Borrar una escena se lleva sus fichas; duplicar una
+  escena todavía no copia sus fichas.
+- **Tablas**: `e_fichas` en `tablas.ts`, `acceso.ts` y `deshacer.ts`; la escondida, la de una escena preparada o la
+  de una criatura oculta no se manda a los jugadores. De una criatura «solo de vista» los jugadores reciben ahora
+  `tokenUrl` y `espacio` (lo pedía la hoja de ruta). Probado con `fichas.test.ts` (13) y
+  `scripts/probar-tablas.ts --local` (8 comprobaciones nuevas, todo bien).
+- **Hoja de diseño** `diseno/Fichas.dc.html`, aprobada por la dueña el mismo día.
+- **Pantalla** (M-2 y la selección de M-1d), según la hoja:
+  - `ui/mesa/CapaFichas.tsx`: las fichas van en HTML encima del lienzo, en una capa que sigue la cámara
+    (`TableroLienzo`, prop `capa`; `Lienzo.observarCamara`), con el mismo `Token.tsx`, del tamaño de lo que ocupan, con
+    placa, condiciones (sus iconos), anillo de concentración, altura con sombra, candado (solo el Máster) y escondidas a
+    media opacidad y rayadas. Arrastrar cae en la casilla (media para las diminutas); Alt + arrastrar duplica
+    criaturas. Elegir: clic, Mayús + clic y la caja, que dibuja el lienzo (`OyentesLienzo.caja`: con el ratón, el botón
+    izquierdo hace caja y el mapa se mueve con el de en medio, la barra espaciadora o el dedo). Barrita bajo lo elegido
+    (esconder, bloquear, altura, duplicar, quitar), menú del clic derecho, cuadrito de altura y atajos (flechas, Supr,
+    H, Esc, Ctrl + A). Doble clic: la hoja del personaje (`onVerFicha`) o el bloque de la criatura.
+  - `ui/mesa/CajonCriaturas.tsx`: cuarta pestaña del borde, «Criaturas» (solo el Máster), con buscador; se arrastran
+    al mapa o «Al mapa» las pone en el centro de la vista; al soltar, cuántas y si entran escondidas (la instancia
+    oculta). Y `PanelCriatura`, el bloque del doble clic. Los personajes se arrastran desde la columna del grupo.
+  - «Parar el movimiento» en el engranaje del Máster y una cinta para todos.
+  - Lo que se pinta de cada ficha, puro y probado: `domain/fichasVista.ts` (`fichasVista.test.ts`).
+- **Regla de mesa nueva** `vidaMonstruos` (barra por defecto, cifras o nada) en `reglasMesa.ts`, con su ejemplo
+  animado; `modoVida` (`vidaToken.ts`) la aplica en las fichas, la iniciativa, la barra de mano y el token ampliado.
+- Probado sin nube (`dev-sin-nube`): poner lobos y personajes, mover, caja, barrita, menú, bloque, altura, duplicar,
+  esconder y la pausa; como jugador, sin lo escondido, la vida a cuartos, mueve la suya y no la de otra ni parado.
+  `e2e/mesa-fichas.e2e.ts` (Máster y jugadora contra el Supabase local) y las otras cuatro pasan. 1040 pruebas y build
+  en verde; paquete principal 731 kB.
+- **No probado**: Alt + arrastrar con el ratón de verdad (la herramienta del navegador no manda Alt al arrastrar; el
+  botón «Duplicar» sí) y en una tableta de verdad (M-1g sigue pendiente).
+- Falta: el PR (con el permiso de la dueña para subir) y, tras fusionarlo, aplicar `17-fichas.sql` (con permiso).
+
+**2026-12-01 · B1 fusionado y SQL 16 aplicado.** PR #17 (`mesa/b1-escenas`) fusionado en `main` con el «sí» de la dueña
+(commit `9c7b550`). `16-escenas.sql` aplicado en el servidor con permiso (migración `16-escenas`); comprobado: tabla
+`e_escenas` con RLS, las cinco funciones nuevas, una escena preparada no le llega a un jugador y
+`estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Ya se pueden crear escenas en las campañas en tablas.
+- Falta de B1: M-1d (con M-2) y M-1g (tableta de verdad, la dueña). Siguiente: M-2 en `mesa/b2-fichas`.
+
 **2026-11-30 · B1 subido para su PR, y el servidor de C-1 hecho por el PC 1** (INC-4 en `cofre/incidencias`).
 - `mesa/b1-escenas` (con `mesa/b1-lienzo` dentro) al día con `main`: 1024 pruebas y build en verde. Subida a GitHub
   con permiso de la dueña para abrir el PR; **sin fusionar**.

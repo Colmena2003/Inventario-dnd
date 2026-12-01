@@ -1,0 +1,85 @@
+// Lo que se pinta de cada ficha del tablero (M-2, diseno/Fichas.dc.html §1): su token (Token.tsx) del tamaño de lo
+// que ocupa, la placa con el nombre, sus condiciones, el anillo de concentración, la altura, el candado y si está
+// escondida. Sale de la ficha (fichas.ts) y de su actor (actor.ts), según quién mira: el Máster lo ve todo; un jugador,
+// lo que le deja la regla de mesa de la vida de los monstruos y sin lo escondido (que en tablas ni le llega). Puro.
+
+import { actorDe } from './actor';
+import { casillasDe, fichaALaVista, fichasVivas, motivoMover, type Ficha } from './fichas';
+import { reglasMesaDe } from './reglasMesa';
+import type { Estado } from './tipos';
+import { concentracionDe } from './uso';
+import { modoVida, type ModoVida } from './vidaToken';
+
+export interface FichaVista {
+  ficha: Ficha;
+  nombre: string;
+  /** La imagen de su token (nunca el retrato). */
+  token?: string;
+  /** El color del jugador (tiñe el disco sin imagen). */
+  color?: string;
+  esPersonaje: boolean;
+  /** En casillas. */
+  ancho: number;
+  alto: number;
+  pv: number;
+  max: number;
+  temp: number;
+  modoVida: ModoVida;
+  /** Solo si quien mira la puede ver (el Máster, o la de un personaje). */
+  ca?: number;
+  caido: boolean;
+  condiciones: string[];
+  /** Se está concentrando en un conjuro (su nombre). */
+  concentra?: string;
+  /** Escondida para los jugadores (el Máster la ve a media opacidad). */
+  escondida: boolean;
+  /** Quien mira la puede mover ahora mismo. */
+  movible: boolean;
+}
+
+export interface Quien {
+  esDm: boolean;
+  /** Los personajes de quien mira (un jugador, el suyo). */
+  personajes: readonly string[];
+}
+
+/** El conjuro en el que se concentra un actor: un personaje, por lo que lanzó; una criatura, por sus efectos. */
+function concentraDe(e: Estado, id: string, esPersonaje: boolean): string | undefined {
+  if (esPersonaje) return concentracionDe(e, id) ?? undefined;
+  return (e.instancias ?? []).find((x) => x.id === id)?.efectos?.find((ef) => ef.concentracion)?.nombre;
+}
+
+/** Las fichas de la escena tal como las ve quien mira, de abajo arriba. */
+export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Quien): FichaVista[] {
+  const regla = reglasMesaDe(e).vidaMonstruos;
+  const vistas: FichaVista[] = [];
+  for (const f of fichasVivas(e, escenaId)) {
+    const escondida = !fichaALaVista(e, f);
+    // Sin tablas (campaña de este navegador), lo escondido también está en su estado: no se pinta para un jugador
+    if (escondida && !quien.esDm) continue;
+    const a = actorDe(e, f.actorId)!;
+    const pj = e.personajes.find((p) => p.id === f.actorId);
+    const esPersonaje = !!pj;
+    const { ancho, alto } = casillasDe(e, f);
+    const concentra = concentraDe(e, f.actorId, esPersonaje);
+    vistas.push({
+      ficha: f, nombre: a.nombre, token: a.tokenUrl, color: pj?.color, esPersonaje, ancho, alto,
+      pv: a.pvActual, max: a.pvMax, temp: a.pvTemporales,
+      modoVida: modoVida(regla, { esDm: quien.esDm, esPersonaje }),
+      ...(quien.esDm || esPersonaje ? { ca: a.ca } : {}),
+      caido: a.caido,
+      condiciones: [...a.condiciones, ...(a.agotamiento > 0 ? [`Agotamiento ${a.agotamiento}`] : [])],
+      ...(concentra ? { concentra } : {}),
+      escondida,
+      movible: !motivoMover(e, f, quien),
+    });
+  }
+  return vistas;
+}
+
+/** Las fichas que caen (aunque sea en parte) dentro de un rectángulo en casillas: la caja de selección. */
+export function fichasEnCaja(vistas: FichaVista[], r: { x: number; y: number; ancho: number; alto: number }): string[] {
+  return vistas
+    .filter((v) => v.ficha.x < r.x + r.ancho && r.x < v.ficha.x + v.ancho && v.ficha.y < r.y + r.alto && r.y < v.ficha.y + v.alto)
+    .map((v) => v.ficha.id);
+}

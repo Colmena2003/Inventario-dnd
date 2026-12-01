@@ -25,7 +25,8 @@ export interface Lector {
 
 /** Los campos que ve quien tiene acceso limitado, por tabla. */
 export const CAMPOS_LIMITADOS = {
-  bestiario: ['id', 'nombre', 'imagenUrl', 'actitud', 'tipo', 'tamano', 'acceso', 'creada', 'actualizada'],
+  // El token y lo que ocupa también: los jugadores ven la ficha de la criatura en el mapa (M-2)
+  bestiario: ['id', 'nombre', 'imagenUrl', 'tokenUrl', 'actitud', 'tipo', 'tamano', 'espacio', 'acceso', 'creada', 'actualizada'],
   // Una ficha oculta de la biblioteca: lo justo para saber que existe (y no crear otra igual) y a quién se reserva
   biblioteca: ['id', 'ocultaPara', 'soloPara', 'soloDm', 'creada', 'actualizada'],
   // Un objeto sin identificar (visibilidad.ts): dónde está, cuántos, lo que pesa y su aspecto; no lo que es
@@ -75,6 +76,11 @@ export function nivelFila(f: Pick<Fila, 't' | 's' | 'para' | 'quien' | 'acceso'>
       return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
     case 'escenas':
       // Una escena preparada (aún no a la vista) solo la ve el DM, que es el único que las cambia (escenas.ts)
+      if (l.esDm) return 'dueno';
+      return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
+    case 'fichas':
+      // Una ficha escondida, de una escena preparada o de una criatura oculta solo la ve el DM (fichas.ts); las demás,
+      // todos. Mover la suya lo deja el servidor aparte (aplicar_accion), no el nivel
       if (l.esDm) return 'dueno';
       return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
     default:

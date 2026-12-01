@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El tablero · fichas en el mapa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#060504}
+.hoja{width:1920px;box-sizing:border-box;padding:40px 48px 56px;display:grid;grid-template-columns:repeat(12,1fr);gap:28px;font-family:'Alegreya Sans',sans-serif;color:#e8dfcc}
+.panel{position:relative;box-sizing:border-box;padding:24px 26px 26px;background:linear-gradient(180deg,#16120e 0%,#0f0c0a 55%,#0c0a08 100%);border:1px solid #5e4c2c;box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 14px 40px rgba(0,0,0,.7)}
+.cn{position:absolute;width:30px;height:30px;fill:none;stroke:#b89a55;stroke-width:1.2;pointer-events:none}
+.cn.tl{left:-3px;top:-3px}.cn.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+.cap{font:600 12px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.h{margin:4px 0 6px;font-family:'Cinzel',serif;font-weight:600;letter-spacing:.04em;color:#eedcb0}
+.h1{font-size:34px}.h2{font-size:21px}.h3{font-size:15px}
+.p{margin:0;font-size:15px;line-height:1.45;color:#cfc3aa}
+.nota{margin:10px 0 0;font-size:13px;line-height:1.4;color:#9d917b}
+.btn{height:36px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:18px;font:600 12px 'Cinzel',serif;letter-spacing:.05em;box-sizing:border-box}
+.btn.pri{color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border:1px solid #f6e2a8}
+.btn.sec{color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.btn.peq{height:28px;padding:0 11px;font-size:11px;border-radius:14px}
+.kbd{display:inline-block;min-width:18px;padding:1px 6px;margin:0 2px;text-align:center;font:600 11px 'Alegreya Sans',sans-serif;color:#eedcb0;background:#0b0907;border:1px solid #5e4c2c;border-bottom-width:2px;border-radius:3px}
+
+/* El mapa de fondo, con casillas de 50 px (5 pies) */
+.mapa{position:relative;overflow:hidden;border:1px solid #2b241b;background:
+  repeating-linear-gradient(0deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),
+  radial-gradient(circle at 35% 40%,#6d5a3a 0,#4a3d28 45%,#2f3a2c 100%)}
+.mapa::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.75)}
+
+/* La ficha: el mismo Token.tsx (aquí, el disco con iniciales), del tamaño de lo que ocupa */
+.f{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.tk{--t:44px;--aro:#a88a4c;--aro2:#e2c27a;position:relative;flex:none;width:var(--t);height:var(--t);border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 35%,var(--tint,#6a3a2a) 0,#1a120a 78%);
+  box-shadow:0 0 0 2px #0b0907,0 0 0 4px var(--aro),0 0 0 5px var(--aro2),0 3px 10px rgba(0,0,0,.6);
+  font:700 calc(var(--t)*.3) 'Cinzel',serif;color:#f1e3c0;text-shadow:0 1px 3px #000}
+.tk.enemigo{--aro:#7a2a20;--aro2:#c0503f}
+.tk .velo{position:absolute;inset:0;clip-path:inset(calc((1 - var(--p,0))*100%) 0 0 0);background:linear-gradient(180deg,rgba(196,40,30,.55),rgba(120,12,8,.62))}
+.tk .cifra{position:absolute;left:0;right:0;bottom:9%;text-align:center;font:700 calc(var(--t)*.2)/1 'Alegreya',serif;color:#fff5dc;text-shadow:0 0 3px #000,0 1px 2px #000}
+.tk span{position:relative;transform:translateY(-8%)}
+.tk.caido{filter:grayscale(1) brightness(.6)}
+
+/* Lo de alrededor */
+.placa{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);padding:0 7px;white-space:nowrap;font:600 12px/18px 'Alegreya',serif;color:#eedcb0;background:linear-gradient(180deg,rgba(26,20,14,.92),rgba(12,10,8,.92));border:1px solid #5e4c2c;border-radius:2px}
+.conds{position:absolute;left:-6px;top:-8px;display:flex;gap:2px}
+.cond{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 9px 'Alegreya Sans',sans-serif;font-style:normal;color:#f6e2a8;background:#2a1f14;box-shadow:0 0 0 1px #0b0907,0 0 0 2px #8f774e}
+.conc{position:absolute;inset:-7px;border-radius:50%;border:2px solid rgba(156,198,240,.75);box-shadow:0 0 10px rgba(156,198,240,.45)}
+.alto{position:absolute;right:-14px;bottom:-4px;padding:0 5px;font:700 11px/16px 'Alegreya',serif;color:#cfe0f5;background:#10202e;border:1px solid #4d7499;border-radius:8px;white-space:nowrap}
+.sombra{position:absolute;left:50%;bottom:-6px;width:70%;height:10px;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.45);filter:blur(3px)}
+.candado{position:absolute;left:-8px;bottom:-6px;width:16px;height:16px;fill:#e2c27a;filter:drop-shadow(0 1px 1px #000)}
+.oculta{opacity:.5}
+.oculta::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:repeating-linear-gradient(45deg,transparent 0 5px,rgba(156,198,240,.3) 5px 7px)}
+
+/* Selección */
+.sel .tk{box-shadow:0 0 0 2px #0b0907,0 0 0 4px #f0d38a,0 0 0 5px #fff1c8,0 0 18px rgba(240,211,138,.6)}
+.caja{position:absolute;border:1.5px dashed #f0d38a;background:rgba(240,211,138,.07)}
+.fantasma{opacity:.45}
+
+/* Comparar Máster y jugador */
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+.vista .cap{margin-bottom:8px}
+
+/* Pestañas y paneles del borde */
+.pestanas{position:absolute;left:0;top:30px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.pestana{width:40px;height:44px;display:flex;align-items:center;justify-content:center;color:#e2c27a;background:linear-gradient(90deg,#120e0a,#1d1610);border:1px solid #5e4c2c;border-left:0;border-radius:0 8px 8px 0}
+.pestana.on{background:linear-gradient(90deg,#2a1f14,#3a2c1a);color:#f6e2a8;box-shadow:inset -2px 0 0 #e0ba62}
+.ic{width:18px;height:18px;fill:currentColor;flex:none}
+.cajon{position:absolute;left:40px;top:10px;bottom:10px;width:280px;z-index:2;display:flex;flex-direction:column;background:linear-gradient(180deg,#16120e,#0c0a08);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #33291a,10px 0 30px rgba(0,0,0,.6)}
+.cajon-cab{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid #33291a}
+.cajon-cab b{font:600 15px 'Cinzel',serif;letter-spacing:.06em;color:#eedcb0}
+.buscar{margin:10px 12px 6px;height:32px;padding:0 10px;display:flex;align-items:center;font:italic 14px 'Alegreya',serif;color:#8f846f;background:#0b0907;border:1px solid #4a3c26}
+.cri{display:flex;align-items:center;gap:10px;margin:2px 8px;padding:6px;border:1px solid transparent}
+.cri.hov{border-color:#5e4c2c;background:rgba(42,31,20,.5)}
+.cri .tk{--t:34px}
+.cri .tx{flex:1;display:flex;flex-direction:column}
+.cri .tx b{font:600 14px 'Alegreya',serif;color:#eedcb0}
+.cri .tx span{font-size:11px;color:#9d917b}
+.cri .ya{font:600 10px 'Alegreya Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a7987c;border:1px solid #4a3c26;padding:1px 6px;white-space:nowrap}
+.columna{position:absolute;right:0;top:20px;width:74px;display:flex;flex-direction:column;gap:14px;align-items:center;padding:12px 0;background:linear-gradient(270deg,rgba(12,10,8,.92),rgba(12,10,8,.6));border-left:1px solid #33291a;z-index:2}
+.columna .tk{--t:46px}
+.pop{position:absolute;z-index:3;width:250px;padding:14px 16px;background:linear-gradient(180deg,#1a140e,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,0 14px 30px rgba(0,0,0,.75)}
+.pop h4{margin:0 0 10px;font:600 14px 'Cinzel',serif;color:#eedcb0}
+.contador{display:flex;align-items:center;gap:10px}
+.contador i{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font:700 16px 'Alegreya',serif;font-style:normal;color:#eedcb0;border:1px solid #5e4c2c;border-radius:50%}
+.contador b{font:700 24px 'Alegreya',serif;color:#f6e2a8;min-width:30px;text-align:center}
+.check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#d8ccb3}
+.check i{width:14px;height:14px;border:1px solid #8f774e;background:#0b0907;display:inline-flex;align-items:center;justify-content:center}
+
+/* Menús */
+.barra-sel{position:absolute;z-index:3;display:flex;gap:2px;padding:4px;background:linear-gradient(180deg,#1a140e,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,0 10px 24px rgba(0,0,0,.7)}
+.barra-sel .b{width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:#e2c27a;border:1px solid transparent}
+.barra-sel .b.hov{border-color:#8f774e;background:rgba(224,186,98,.12);color:#f6e2a8}
+.barra-sel .b.peligro{color:#e08a7a}
+.barra-sel .sep{width:1px;margin:4px 2px;background:#33291a}
+.barra-sel .cuenta{display:flex;align-items:center;padding:0 8px;font:600 13px 'Alegreya',serif;color:#cfc3aa}
+.menu{position:absolute;z-index:3;width:250px;padding:6px;background:linear-gradient(180deg,#1a140e,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,0 14px 30px rgba(0,0,0,.75)}
+.menu .it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;font-size:14px;color:#d8ccb3}
+.menu .it small{font-size:11px;color:#8f846f}
+.menu .it.hov{background:rgba(224,186,98,.12);color:#f6e2a8}
+.menu .it.pri{color:#f0d38a;font-weight:700}
+.menu .it.peligro{color:#e08a7a}
+.menu .it.apagado{color:#6d6458}
+.menu hr{border:0;height:1px;margin:4px 6px;background:#33291a}
+.atajos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 22px;margin-top:16px;font-size:14px;color:#cfc3aa}
+
+/* Pausa */
+.cinta{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:12px;padding:7px 24px;font:italic 16px 'Alegreya',serif;color:#eedcb0;background:rgba(12,10,8,.9);border:1px solid #8f774e;white-space:nowrap}
+.ajustes{width:300px;flex:none;padding:12px 14px 14px;background:linear-gradient(180deg,#1a140e,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,0 14px 30px rgba(0,0,0,.75)}
+.aj-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:14px;color:#d8ccb3}
+.interr{width:38px;height:20px;border-radius:10px;background:#33291a;border:1px solid #5e4c2c;position:relative;box-sizing:border-box}
+.interr::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#8f846f}
+.interr.on{background:#6b5226;border-color:#e0ba62}
+.interr.on::after{left:20px;background:#f6e2a8}
+
+/* Regla de mesa */
+.ops{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+.op{padding:14px;border:1px solid #33291a;background:#0e0a06}
+.op.on{border-color:#e0ba62;background:linear-gradient(180deg,rgba(224,186,98,.1),transparent)}
+.op h3{margin:10px 0 2px;font:600 15px 'Alegreya',serif;color:#eedcb0}
+.op p{margin:0;font-size:13px;color:#9d917b}
+.op .def{display:inline-block;margin-top:6px;padding:0 6px;font:600 10px 'Alegreya Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#1a1206;background:#c49a45}
+.escena-op{position:relative;height:120px;display:flex;align-items:center;justify-content:center;background:#1b1611;border:1px solid #2b241b}
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+@keyframes herir{0%,15%{--p:0}40%,55%{--p:.45}80%,100%{--p:.8}}
+.herido{animation:herir 5s ease-in-out infinite}
+@keyframes cuartos{0%,15%{--p:0}40%,55%{--p:.5}80%,100%{--p:.75}}
+.cuartos{animation:cuartos 5s steps(1,end) infinite}
+@keyframes cif1{0%,39%{opacity:1}40%,100%{opacity:0}}
+@keyframes cif2{0%,39%{opacity:0}40%,79%{opacity:1}80%,100%{opacity:0}}
+@keyframes cif3{0%,79%{opacity:0}80%,100%{opacity:1}}
+.cif1{animation:cif1 5s infinite}.cif2{animation:cif2 5s infinite}.cif3{animation:cif3 5s infinite}
+</style>
+</helmet>
+
+<main class="hoja">
+
+  <header style="grid-column: 1 / -1">
+    <div class="cap">Mesa de juego · B2 (M-2) y la selección de B1 (M-1d)</div>
+    <h1 class="h h1">Las fichas en el mapa</h1>
+    <p class="p" style="max-width: 1250px">Cada ficha es <b>el mismo token de siempre</b> (<i>Token.tsx</i>: su imagen de token o el disco con iniciales, el velo rojo de la vida y la CA), puesto sobre el mapa al tamaño de lo que ocupa. Nada de un segundo tipo de token. Todo lo demás va pegado a la ficha o en las pestañas del borde; ninguna ventana flotando. Distancias y altura en pies; números en Alegreya.</p>
+  </header>
+
+  <!-- 1. La ficha -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1 · La ficha</div>
+    <h2 class="h h2">El token, del tamaño de lo que ocupa, y lo justo alrededor</h2>
+    <p class="p" style="max-width: 1500px">Una casilla para un mediano, cuatro para un grande, nueve para un enorme, y lo que diga su espacio si es especial (rectangulares incluidos); las diminutas, en media casilla. Debajo, la <b>placa con el nombre</b> («Lobo 2»). Arriba a la izquierda, las <b>condiciones</b> con sus iconos; un <b>anillo azul</b> si se concentra; abajo a la derecha, la <b>altura</b> si vuela, con su sombra en el suelo; un <b>candado</b> si el Máster la ha bloqueado. Caída: en gris y con el velo entero. A la izquierda lo que ve el Máster; a la derecha, lo mismo visto por un jugador.</p>
+
+    <div class="dos">
+      <div class="vista">
+        <div class="cap">Lo ve el Máster</div>
+        <div class="mapa" style="height:420px">
+          <div class="f" style="left:100px;top:150px;width:50px;height:50px">
+            <div class="tk" style="--tint:#2c4a6b;--p:.25"><i class="velo"></i><span>AV</span><b class="cifra">30/40</b></div>
+            <div class="conds"><i class="cond">Ce</i></div><i class="conc"></i>
+            <div class="placa">Aria</div>
+          </div>
+          <div class="f" style="left:150px;top:250px;width:50px;height:50px">
+            <div class="tk" style="--tint:#2f5d3a"><span>BR</span><b class="cifra">52/52</b></div>
+            <div class="placa">Bran</div>
+          </div>
+          <div class="f" style="left:350px;top:100px;width:100px;height:100px">
+            <div class="tk enemigo" style="--t:88px;--tint:#5a2a1c;--p:.6"><i class="velo"></i><span>OG</span><b class="cifra">24/59</b></div>
+            <div class="conds"><i class="cond">De</i><i class="cond">At</i></div>
+            <div class="placa">Ogro</div>
+          </div>
+          <div class="f" style="left:300px;top:250px;width:50px;height:50px">
+            <div class="tk enemigo caido" style="--tint:#4a3d2e;--p:1"><i class="velo"></i><span>LO</span><b class="cifra">0/11</b></div>
+            <div class="placa">Lobo 1</div>
+          </div>
+          <div class="f oculta" style="left:500px;top:250px;width:50px;height:50px">
+            <div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span><b class="cifra">11/11</b></div>
+            <div class="placa">Lobo 2</div>
+          </div>
+          <div class="f" style="left:250px;top:50px;width:50px;height:50px">
+            <i class="sombra"></i>
+            <div class="tk enemigo" style="--t:30px;--tint:#3a2a3a;transform:translateY(-8px)"><span>MU</span></div>
+            <b class="alto">↑ 20 pies</b>
+          </div>
+          <div class="f" style="left:450px;top:350px;width:50px;height:50px">
+            <div class="tk" style="--tint:#4b4b4b;--aro:#6d6a64;--aro2:#9d917b"><span>ES</span></div>
+            <svg class="candado" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V7a4 4 0 0 0-8 0z"/></svg>
+            <div class="placa">Estatua</div>
+          </div>
+        </div>
+      </div>
+      <div class="vista">
+        <div class="cap">Lo ve un jugador (con la regla «Solo la barra», la de por defecto)</div>
+        <div class="mapa" style="height:420px">
+          <div class="f" style="left:100px;top:150px;width:50px;height:50px">
+            <div class="tk" style="--tint:#2c4a6b;--p:.25"><i class="velo"></i><span>AV</span><b class="cifra">30/40</b></div>
+            <div class="conds"><i class="cond">Ce</i></div><i class="conc"></i>
+            <div class="placa">Aria</div>
+          </div>
+          <div class="f" style="left:150px;top:250px;width:50px;height:50px">
+            <div class="tk" style="--tint:#2f5d3a"><span>BR</span><b class="cifra">52/52</b></div>
+            <div class="placa">Bran</div>
+          </div>
+          <div class="f" style="left:350px;top:100px;width:100px;height:100px">
+            <div class="tk enemigo" style="--t:88px;--tint:#5a2a1c;--p:.5"><i class="velo"></i><span>OG</span></div>
+            <div class="conds"><i class="cond">De</i><i class="cond">At</i></div>
+            <div class="placa">Ogro</div>
+          </div>
+          <div class="f" style="left:300px;top:250px;width:50px;height:50px">
+            <div class="tk enemigo caido" style="--tint:#4a3d2e;--p:1"><i class="velo"></i><span>LO</span></div>
+            <div class="placa">Lobo 1</div>
+          </div>
+          <div class="f" style="left:250px;top:50px;width:50px;height:50px">
+            <i class="sombra"></i>
+            <div class="tk enemigo" style="--t:30px;--tint:#3a2a3a;transform:translateY(-8px)"><span>MU</span></div>
+            <b class="alto">↑ 20 pies</b>
+          </div>
+          <div class="f" style="left:450px;top:350px;width:50px;height:50px">
+            <div class="tk" style="--tint:#4b4b4b;--aro:#6d6a64;--aro2:#9d917b"><span>ES</span></div>
+            <div class="placa">Estatua</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="nota">El jugador no recibe el Lobo 2: está escondido (capa del Máster), y al Máster le sale a media opacidad y rayado. De los monstruos ve el velo a cuartos y sin cifras; de los personajes, todo. El candado solo lo ve el Máster. Las letras de las condiciones son de la maqueta: en la app, los iconos de condición que ya tenemos. La CA en su escudo sale como en el resto de la Mesa (no la pinto aquí para no recargar).</p>
+  </section>
+
+  <!-- 2. Ponerlas -->
+  <section class="panel" style="grid-column: 1 / 8">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2 · Ponerlas (el Máster)</div>
+    <h2 class="h h2">Arrastrar al mapa desde el grupo o desde las criaturas</h2>
+    <p class="p">Los <b>personajes</b> se arrastran desde la columna del grupo (la de la derecha). Las <b>criaturas</b>, desde una cuarta pestaña del borde, «Criaturas», con el bestiario de la campaña y un buscador. Al soltar una criatura sale un cuadrito: cuántas y si entran escondidas (emboscada). Entran como «Lobo 3», «Lobo 4»… con los PV medios y sin pisarse. Un personaje que ya está en la escena no se repite: arrastrarlo otra vez lo lleva a su sitio nuevo.</p>
+    <div class="mapa" style="height:470px;margin-top:16px">
+      <div class="pestanas">
+        <div class="pestana"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></div>
+        <div class="pestana"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg></div>
+        <div class="pestana"><svg class="ic" viewBox="0 0 512 512"><path d="M32 112l136-48v352L32 464zm156-48l136 48v352l-136-48zm156 48l136-48v352l-136 48z"/></svg></div>
+        <div class="pestana on"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2c2 2 5 3 8 3-1 6-3 12-8 17C7 17 5 11 4 5c3 0 6-1 8-3z"/></svg></div>
+      </div>
+      <div class="cajon">
+        <div class="cajon-cab"><b>Criaturas</b><span class="btn sec peq">Bestiario</span></div>
+        <div class="buscar">Buscar en el bestiario…</div>
+        <div class="cri hov"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><div class="tx"><b>Lobo</b><span>Mediano · VD 1/4 · CA 13</span></div><span class="ya">2 en el mapa</span></div>
+        <div class="cri"><div class="tk enemigo" style="--tint:#5a2a1c"><span>OG</span></div><div class="tx"><b>Ogro</b><span>Grande · VD 2 · CA 11</span></div></div>
+        <div class="cri"><div class="tk enemigo" style="--tint:#3a2a3a"><span>MU</span></div><div class="tx"><b>Murciélago</b><span>Diminuto · VD 0 · CA 12</span></div></div>
+        <div class="cri"><div class="tk" style="--tint:#6a5a2a"><span>PO</span></div><div class="tx"><b>Posadero</b><span>Mediano · no agresivo</span></div></div>
+      </div>
+      <div class="f fantasma" style="left:450px;top:200px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div></div>
+      <div class="f fantasma" style="left:500px;top:200px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div></div>
+      <div class="pop" style="left:560px;top:180px">
+        <h4>Lobo al mapa</h4>
+        <div class="contador"><i>−</i><b>2</b><i>+</i><span style="font-size:13px;color:#9d917b">Lobo 3 y Lobo 4</span></div>
+        <div class="check"><i></i>Entran escondidos (solo los ves tú)</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><span class="btn sec peq">Cancelar</span><span class="btn pri peq">Ponerlos</span></div>
+      </div>
+      <div class="columna">
+        <div class="tk" style="--tint:#2c4a6b"><span>AV</span></div>
+        <div class="tk" style="--tint:#2f5d3a"><span>BR</span></div>
+        <div class="tk" style="--tint:#7a2e22"><span>NE</span></div>
+      </div>
+    </div>
+    <p class="nota">Los jugadores no ven esta pestaña. Una criatura puesta en el mapa ya está en la lista de criaturas de la campaña (la misma que usa el combate): herirla allí o aquí es lo mismo.</p>
+  </section>
+
+  <!-- 3. Moverlas y parar -->
+  <section class="panel" style="grid-column: 8 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">3 · Moverlas</div>
+    <h2 class="h h2">Cada jugador, la suya; el Máster, cualquiera</h2>
+    <p class="p">Se arrastra y cae en su casilla. Hasta que se suelta, los demás no ven nada (verla deslizarse y medir la ruta llega con M-3). Un jugador no puede coger la ficha de otro.</p>
+    <p class="p" style="margin-top:10px">En el engranaje del Máster, <b>«Parar el movimiento»</b>: para explicar algo, resolver una emboscada o hacer una pausa. Los jugadores ven una cinta arriba.</p>
+    <div style="display:flex;gap:16px;margin-top:16px;align-items:flex-start">
+      <div class="ajustes">
+        <div class="cap">Engranaje · Máster</div>
+        <div class="aj-fila">Seguid mi cámara<span class="interr"></span></div>
+        <div class="aj-fila">Ver como jugador<span class="interr"></span></div>
+        <div class="aj-fila" style="color:#f6e2a8">Parar el movimiento<span class="interr on"></span></div>
+        <div class="aj-fila">Cuadrícula…<span style="color:#8f846f">›</span></div>
+      </div>
+      <div class="mapa" style="flex:1;height:220px">
+        <div class="cinta">⌛ El Máster ha parado el movimiento</div>
+        <div class="f" style="left:60px;top:100px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><div class="placa">Aria</div></div>
+      </div>
+    </div>
+    <p class="nota">El Máster sigue moviendo lo que quiera con el movimiento parado. Una ficha bloqueada no la mueve nadie (tampoco el Máster sin desbloquearla): para estatuas, trampas o el decorado.</p>
+  </section>
+
+  <!-- 4. Selección y menús -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">4 · Elegir y hacer cosas con ellas (M-1d)</div>
+    <h2 class="h h2">Una caja para elegir varias, una barrita debajo y el clic derecho</h2>
+    <p class="p" style="max-width: 1500px">Un clic en una ficha la elige (aro de latón encendido); <b>Mayús + clic</b> añade o quita; arrastrar con el botón izquierdo sobre el mapa vacío dibuja una <b>caja</b> (el mapa se sigue arrastrando con el botón de en medio, la barra espaciadora o dos dedos). Debajo de lo elegido sale una <b>barrita</b> con lo de siempre; el <b>clic derecho</b> sobre una ficha abre el menú entero. <b>Doble clic</b> abre su hoja (un personaje) o su bloque (una criatura) en el panel del borde. Un jugador solo elige la suya y su menú solo tiene «Abrir su hoja» y «Altura».</p>
+    <div class="mapa" style="height:400px;margin-top:16px">
+      <div class="caja" style="left:330px;top:80px;width:250px;height:180px"></div>
+      <div class="f sel" style="left:350px;top:100px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><div class="placa">Lobo 3</div></div>
+      <div class="f sel" style="left:500px;top:100px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><div class="placa">Lobo 4</div></div>
+      <div class="f sel" style="left:400px;top:150px;width:100px;height:100px"><div class="tk enemigo" style="--t:88px;--tint:#5a2a1c"><span>OG</span></div><div class="placa">Ogro</div></div>
+      <div class="f" style="left:150px;top:250px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><div class="placa">Aria</div></div>
+      <div class="barra-sel" style="left:330px;top:290px">
+        <span class="cuenta">3 elegidas</span><i class="sep"></i>
+        <span class="b hov" title="Esconder"><svg class="ic" viewBox="0 0 24 24"><path d="M2 5.3 3.3 4 20 20.7 18.7 22l-3.1-3.1A11 11 0 0 1 12 19.5C6 19.5 2 12 2 12a19 19 0 0 1 4.3-5.3zM12 4.5c6 0 10 7.5 10 7.5a19 19 0 0 1-3 4l-3.3-3.3A4 4 0 0 0 11 8.3L8.6 5.9A10 10 0 0 1 12 4.5z"/></svg></span>
+        <span class="b" title="Bloquear"><svg class="ic" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V7a4 4 0 0 0-8 0z"/></svg></span>
+        <span class="b" title="Altura"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l6 6h-4v6h-4V9H6zm-7 15h14v2H5z"/></svg></span>
+        <span class="b" title="Duplicar"><svg class="ic" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 4h12v2H6v10H4z"/></svg></span>
+        <i class="sep"></i>
+        <span class="b peligro" title="Quitar del mapa"><svg class="ic" viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-1 12H7z"/></svg></span>
+      </div>
+      <div class="menu" style="left:700px;top:40px">
+        <div class="it pri">Abrir su bloque <small>doble clic</small></div>
+        <hr>
+        <div class="it">Esconder a los jugadores <small>H</small></div>
+        <div class="it hov">Bloquear</div>
+        <div class="it">Altura… <small>pies</small></div>
+        <div class="it">Duplicar <small>Alt + arrastrar</small></div>
+        <div class="it">Traer al frente</div>
+        <div class="it apagado">Al combate <small>llega en M-4</small></div>
+        <hr>
+        <div class="it peligro">Quitar del mapa <small>Supr</small></div>
+      </div>
+      <div class="pop" style="left:980px;top:140px;width:220px">
+        <h4>Altura</h4>
+        <div class="contador"><i>−</i><b>20</b><i>+</i><span style="font-size:13px;color:#9d917b">pies</span></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><span class="btn sec peq">Al suelo</span><span class="btn pri peq">Hecho</span></div>
+      </div>
+    </div>
+    <div class="atajos">
+      <div><span class="kbd">Mayús</span> + clic · añadir o quitar de la selección</div>
+      <div><span class="kbd">←</span><span class="kbd">→</span><span class="kbd">↑</span><span class="kbd">↓</span> · mover una casilla (con <span class="kbd">Mayús</span>, cinco)</div>
+      <div><span class="kbd">Alt</span> + arrastrar · duplicar (criaturas)</div>
+      <div><span class="kbd">Supr</span> · quitar del mapa</div>
+      <div><span class="kbd">H</span> · esconder o enseñar</div>
+      <div><span class="kbd">Ctrl</span> + <span class="kbd">Z</span> · deshacer (también mover)</div>
+      <div><span class="kbd">Esc</span> · soltar la selección</div>
+      <div><span class="kbd">Ctrl</span> + <span class="kbd">A</span> · elegir todas las de la escena</div>
+      <div>Doble clic · abrir su hoja o su bloque</div>
+    </div>
+  </section>
+
+  <!-- 5. Regla de mesa nueva -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">5 · Una regla de mesa más (al crear la campaña y en Ajustes › Reglas de la partida)</div>
+    <h2 class="h h2">¿Qué ven los jugadores de la vida de los monstruos?</h2>
+    <p class="p" style="max-width: 1400px">Hoy sale siempre «Solo la barra». Pasa a ser una regla de mesa, como las diagonales, con su ejemplo animado (el lobo va recibiendo golpes). De los personajes, todos ven todo; el Máster, siempre todo.</p>
+    <div class="ops">
+      <div class="op">
+        <div class="escena-op"><div class="tk enemigo herido" style="--t:72px;--tint:#4a3d2e"><i class="velo"></i><span>LO</span><b class="cifra"><i class="cif1" style="position:absolute;left:0;right:0;font-style:normal">11/11</i><i class="cif2" style="position:absolute;left:0;right:0;font-style:normal">6/11</i><i class="cif3" style="font-style:normal">2/11</i></b></div></div>
+        <h3>La barra y los puntos de vida</h3><p>El velo exacto y las cifras: se sabe lo que le queda.</p>
+      </div>
+      <div class="op on">
+        <div class="escena-op"><div class="tk enemigo cuartos" style="--t:72px;--tint:#4a3d2e"><i class="velo"></i><span>LO</span></div></div>
+        <h3>Solo la barra</h3><p>El velo a cuartos, sin cifras: se ve si está herido o casi muerto, no cuánto.</p><span class="def">Por defecto</span>
+      </div>
+      <div class="op">
+        <div class="escena-op"><div class="tk enemigo" style="--t:72px;--tint:#4a3d2e"><span>LO</span></div></div>
+        <h3>Nada</h3><p>Ni velo ni cifras: el Máster lo cuenta («parece tambalearse»). Caído sí se ve.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2700}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

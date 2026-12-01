@@ -22,6 +22,14 @@ export function modoVidaPorDefecto({ esDm, esPersonaje }: { esDm: boolean; esPer
   return esDm || esPersonaje ? 'cifras' : 'barra';
 }
 
+/**
+ * Lo que se ve con la regla de mesa `vidaMonstruos` (reglasMesa.ts): el Máster y los personajes, todo; de una
+ * criatura, un jugador ve lo que diga la regla (por defecto, solo la barra).
+ */
+export function modoVida(regla: ModoVida | undefined, { esDm, esPersonaje }: { esDm: boolean; esPersonaje: boolean }): ModoVida {
+  return esDm || esPersonaje ? 'cifras' : regla ?? 'barra';
+}
+
 export type TonoVida = 'sano' | 'herido' | 'grave' | 'caido';
 
 export interface VidaToken {
