@@ -5,7 +5,7 @@
 
 export const TIPOS_ACCION_MESA = [
   'crear-escena', 'editar-escena', 'duplicar-escena', 'borrar-escena', 'ordenar-escenas', 'activar-escena',
-  'reglas-mesa',
+  'asegurar-principal', 'retirar-de-escena', 'reglas-mesa',
 ] as const;
 
 export type NombreAccionMesa = (typeof TIPOS_ACCION_MESA)[number];
@@ -16,5 +16,5 @@ export const TIPOS_MESA: ReadonlySet<string> = new Set<string>(TIPOS_ACCION_MESA
 /** Las acciones del tablero que se pueden deshacer (deshacer.ts). */
 export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
   'crear-escena', 'editar-escena', 'duplicar-escena', 'borrar-escena', 'ordenar-escenas', 'activar-escena',
-  'reglas-mesa',
+  'retirar-de-escena', 'reglas-mesa',
 ];

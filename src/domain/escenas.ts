@@ -17,6 +17,11 @@ export interface Escena {
   mapaId?: string;
   /** Lista para jugar: los jugadores la ven. Sin ella, está preparada y solo la ve el Máster. */
   visible?: true;
+  /**
+   * La escena principal de la campaña: la que ven los jugadores cuando no están en ninguna otra y adonde vuelven al
+   * retirarlos de un mapa. Hay una siempre (`conPrincipal`), está siempre a la vista y no se puede borrar.
+   */
+  principal?: true;
   /** Cómo se dibuja la cuadrícula (M-1c). Lo que falte, de `cuadriculaDe`. */
   cuadricula?: Cuadricula;
   creada: number;
@@ -32,11 +37,46 @@ export interface Cuadricula {
   grosor?: 1 | 2 | 3;
   /** De 0 a 1. */
   opacidad?: number;
-  color?: ColorCuadricula;
+  /** Uno de los colores de siempre (las escenas de antes) o cualquiera en «#rrggbb». */
+  color?: ColorCuadricula | string;
+  /** El fondo del tablero, «#rrggbb»: lo que queda fuera del mapa o alrededor. Sin él, el paño oscuro de siempre. */
+  fondo?: string;
+  /**
+   * El lienzo, en casillas enteras (así las casillas siguen cuadradas). Sin ellas, lo que mida el mapa o, sin mapa,
+   * 40 × 30. El mapa no se estira: va arriba a la izquierda, a su tamaño, y lo que sobre es fondo.
+   */
+  ancho?: number;
+  alto?: number;
 }
 
 export type ColorCuadricula = 'negro' | 'laton' | 'blanco' | 'rojo';
 export const COLORES_CUADRICULA: Record<ColorCuadricula, number> = { negro: 0x0b0907, laton: 0xc8a85e, blanco: 0xe8dfcc, rojo: 0x7a2e22 };
+/** El paño del tablero vacío: el fondo cuando la escena no elige otro. */
+export const FONDO_DEFECTO = '#1b1611';
+/** El lienzo sin mapa: 40 × 30 casillas (200 × 150 pies). */
+export const CASILLAS_DEFECTO = { ancho: 40, alto: 30 } as const;
+export const CASILLAS_MIN = 1;
+export const CASILLAS_MAX = 300;
+
+const RE_HEX = /^#[0-9a-f]{6}$/i;
+/** «#RRGGBB» o «#rgb» en minúsculas y con seis cifras; null si no es un color. */
+export function normalizarHex(c: string): string | null {
+  const t = c.trim().toLowerCase();
+  const corto = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(t);
+  if (corto) return `#${corto[1]}${corto[1]}${corto[2]}${corto[2]}${corto[3]}${corto[3]}`;
+  const largo = /^#?([0-9a-f]{6})$/.exec(t);
+  return largo ? `#${largo[1]}` : null;
+}
+/** El color de la cuadrícula en «#rrggbb» (los de siempre, por su nombre). */
+export function colorHex(c: ColorCuadricula | string): string {
+  if (c in COLORES_CUADRICULA) return `#${COLORES_CUADRICULA[c as ColorCuadricula].toString(16).padStart(6, '0')}`;
+  return normalizarHex(c) ?? '#0b0907';
+}
+export const hexANumero = (h: string): number => Number.parseInt(h.slice(1), 16);
+/** De «#rrggbb» a sus tres valores de 0 a 255, y al revés. */
+export const hexARgb = (h: string): [number, number, number] => [0, 2, 4].map((i) => Number.parseInt(h.slice(1 + i, 3 + i), 16)) as [number, number, number];
+export const rgbAHex = (r: number, g: number, b: number): string =>
+  `#${[r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v) || 0)).toString(16).padStart(2, '0')).join('')}`;
 
 /** Lo que mide una casilla de 5 pies si ni la escena ni su mapa dicen otra cosa (la cuadrícula de siempre). */
 export const PX_CASILLA_DEFECTO = 70;
@@ -68,7 +108,7 @@ export const escena = (e: Estado, id: string | null | undefined): Escena | undef
 export function escenaDe(e: Estado, personajeId?: string | null): Escena | undefined {
   const m = e.mesa ?? {};
   const propia = personajeId ? m.jugadores?.[personajeId] : undefined;
-  return escena(e, propia) ?? escena(e, m.activa);
+  return escena(e, propia) ?? escena(e, m.activa) ?? principalDe(e);
 }
 
 /** El mapa (recurso) de una escena, si lo tiene y sigue en la biblioteca. */
@@ -82,11 +122,12 @@ export function mapaDe(e: Estado, x: Escena | undefined): Documento | undefined 
 export function porCarpetas(escenas: Escena[]): { carpeta: string; escenas: Escena[] }[] {
   const grupos = new Map<string, Escena[]>();
   for (const x of escenas) {
-    const c = x.carpeta ?? '';
+    const c = x.principal ? '' : (x.carpeta ?? '');
     if (!grupos.has(c)) grupos.set(c, []);
     grupos.get(c)!.push(x);
   }
-  const sueltas = grupos.get('');
+  // La principal, siempre la primera de todas
+  const sueltas = grupos.get('')?.sort((x, y) => Number(!!y.principal) - Number(!!x.principal));
   grupos.delete('');
   return [...(sueltas ? [{ carpeta: '', escenas: sueltas }] : []), ...[...grupos].map(([carpeta, escenas]) => ({ carpeta, escenas }))];
 }
@@ -147,7 +188,12 @@ export function motivoCuadricula(g: CambiosCuadricula | undefined): string | nul
   if (g.px != null && !(g.px >= PX_CASILLA_MIN && g.px <= PX_CASILLA_MAX)) return `Una casilla tiene que medir entre ${PX_CASILLA_MIN} y ${PX_CASILLA_MAX} píxeles`;
   if (g.grosor != null && ![1, 2, 3].includes(g.grosor)) return 'El grosor de la cuadrícula va de 1 a 3';
   if (g.opacidad != null && !(g.opacidad >= 0 && g.opacidad <= 1)) return 'La opacidad va de 0 a 1';
-  if (g.color != null && !(g.color in COLORES_CUADRICULA)) return 'Ese color de cuadrícula no existe';
+  if (g.color != null && !(g.color in COLORES_CUADRICULA) && !RE_HEX.test(g.color)) return 'Ese color de cuadrícula no existe';
+  if (g.fondo != null && !RE_HEX.test(g.fondo)) return 'Ese color de fondo no existe';
+  for (const k of ['ancho', 'alto'] as const) {
+    const v = g[k];
+    if (v != null && !(Number.isInteger(v) && v >= CASILLAS_MIN && v <= CASILLAS_MAX)) return `El lienzo tiene que medir entre ${CASILLAS_MIN} y ${CASILLAS_MAX} casillas enteras`;
+  }
   for (const k of ['dx', 'dy'] as const) if (g[k] != null && !Number.isFinite(g[k])) return 'El desplazamiento de la cuadrícula no es un número';
   return null;
 }
@@ -165,12 +211,18 @@ function limpiarCuadricula(g: CambiosCuadricula): Cuadricula {
   }
   if (g.grosor != null) r.grosor = g.grosor;
   if (g.opacidad != null) r.opacidad = Math.round(g.opacidad * 100) / 100;
-  if (g.color != null) r.color = g.color;
+  if (g.color != null) r.color = g.color in COLORES_CUADRICULA ? g.color : (normalizarHex(g.color) ?? g.color);
+  if (g.fondo != null) r.fondo = normalizarHex(g.fondo) ?? g.fondo;
+  if (g.ancho != null) r.ancho = g.ancho;
+  if (g.alto != null) r.alto = g.alto;
   return r;
 }
 
+/** La cuadrícula ya resuelta (sin el lienzo ni el fondo: esos, en `tableroDe`). */
+export type CuadriculaResuelta = Required<Pick<Cuadricula, 'px' | 'dx' | 'dy' | 'grosor' | 'opacidad' | 'color'>>;
+
 /** La cuadrícula entera de una escena: la suya, la medida del mapa (Recursos) o la de siempre. */
-export function cuadriculaDe(x: Escena | undefined, mapa?: Pick<Documento, 'recurso'>): Required<Cuadricula> {
+export function cuadriculaDe(x: Escena | undefined, mapa?: Pick<Documento, 'recurso'>): CuadriculaResuelta {
   const g = x?.cuadricula ?? {};
   const conMapa = !!mapa?.recurso;
   return {
@@ -183,6 +235,48 @@ export function cuadriculaDe(x: Escena | undefined, mapa?: Pick<Documento, 'recu
     color: g.color ?? (conMapa ? 'negro' : 'laton'),
   };
 }
+
+/** El tablero de una escena: cuánto mide (en casillas y en píxeles), su fondo y si eligió el tamaño o sale del mapa. */
+export interface TableroResuelto {
+  casillas: { ancho: number; alto: number };
+  ancho: number;
+  alto: number;
+  fondo: string;
+  /** El Máster ha puesto el tamaño a mano (si no, sale del mapa o de los 40 × 30 de siempre). */
+  aMano: boolean;
+  /** El mapa no cabe entero en el lienzo elegido: se corta por la derecha o por abajo. */
+  mapaCortado: boolean;
+}
+
+export function tableroDe(x: Escena | undefined, mapa?: Pick<Documento, 'recurso'>): TableroResuelto {
+  const g = x?.cuadricula ?? {};
+  const px = cuadriculaDe(x, mapa).px;
+  const r = mapa?.recurso;
+  const deMapa = r && r.ancho > 0 && r.alto > 0 ? { ancho: r.ancho / px, alto: r.alto / px } : null;
+  // Sin tamaño a mano, el del mapa (en píxeles exactos) o el de siempre
+  const casillas = {
+    ancho: g.ancho ?? (deMapa ? Math.round(deMapa.ancho * 100) / 100 : CASILLAS_DEFECTO.ancho),
+    alto: g.alto ?? (deMapa ? Math.round(deMapa.alto * 100) / 100 : CASILLAS_DEFECTO.alto),
+  };
+  const ancho = g.ancho != null ? g.ancho * px : r && deMapa ? r.ancho : casillas.ancho * px;
+  const alto = g.alto != null ? g.alto * px : r && deMapa ? r.alto : casillas.alto * px;
+  return {
+    casillas, ancho, alto, fondo: g.fondo ?? FONDO_DEFECTO, aMano: g.ancho != null || g.alto != null,
+    mapaCortado: !!(r && deMapa && (r.ancho > ancho + 0.5 || r.alto > alto + 0.5)),
+  };
+}
+
+// ── La escena principal ───────────────────────────────────────────
+
+export const NOMBRE_PRINCIPAL = 'Escena principal';
+/** Su id es siempre este: así nunca hay dos. */
+export const ID_PRINCIPAL = 'principal';
+export const principalDe = (e: Estado): Escena | undefined => escenasDe(e).find((x) => x.principal);
+
+/**
+ * La escena que ve cada uno cuando el Máster no le ha llevado a otra: la del grupo y, si no hay, la principal.
+ */
+export const escenaDelGrupo = (e: Estado): Escena | undefined => escena(e, e.mesa?.activa) ?? principalDe(e);
 
 /**
  * «Alinear con el mapa»: el Máster marca, en píxeles del mapa, un rectángulo sobre una casilla del propio dibujo. Sale
