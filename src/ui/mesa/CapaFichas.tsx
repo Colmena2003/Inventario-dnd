@@ -16,7 +16,16 @@ import { prepararInstancias } from '../../domain/encuentro';
 import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { nuevoId } from '../../domain/reglas';
+import { enCombate } from '../../domain/accionesComunes';
+import { QUIEN_DM } from '../../domain/dados';
+import { economiaDe } from '../../domain/economia';
+import {
+  avisosOportunidad, dificilDe, pintarDificil, restanteDe, retirado, rutaPor, ultimoPasoAlcanzable, type Punto as PuntoCasilla, type Ruta, type ZonaDificil,
+} from '../../domain/movimiento';
+import { COLOR_MASTER, colorValido, type Efimero } from '../../domain/presencia';
+import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
+import { centroEn, DibujoDificil, DibujoRegla, DibujoRuta, Etiqueta, modoDe, type Rejilla } from './Trazos';
 import type { VistaEscena } from '../../tablero/vista';
 import { useAvisar } from '../avisos';
 import { imagenCondicion } from '../IconoCondicion';
@@ -106,7 +115,8 @@ function useDentroDelMapa(ref: RefObject<HTMLElement | null>) {
 
 /** Las fichas de la escena con todo lo de alrededor. Devuelve la capa para el lienzo y lo que el resto necesita. */
 export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, onBloque }: Opciones) {
-  const { estado, rol, hacerMesa } = useCofre();
+  const { estado, rol, hacerMesa, escribir, moverseActor, sync, actor } = useCofre();
+  const { efimero, escucharEfimero, yoPresente } = sync;
   const avisar = useAvisar();
   const personajes = useMemo(() => (rol?.tipo === 'jugador' ? [rol.personajeId] : []), [rol]);
   const vistas = useMemo(() => fichasParaVer(estado, escenaId, { esDm, personajes }), [estado, escenaId, esDm, personajes]);
@@ -138,6 +148,68 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     dentroDelLienzo(x, y, tam, lim, tam.ancho < 1 || tam.alto < 1 ? 0.5 : 1), [lim]);
   const turno = estado.encuentro?.activo ? estado.encuentro.turno : null;
 
+  // ---- Mover y medir (M-3, diseno/Movimiento.dc.html) ----
+  const g: Rejilla = useMemo(() => ({ px, ox, oy }), [px, ox, oy]);
+  const regla = reglasMesaDe(estado).diagonales;
+  const dificil = useMemo(() => dificilDe(estado, escenaId), [estado, escenaId]);
+  const miColor = colorValido(estado.personajes.find((p) => p.id === personajes[0])?.color ?? COLOR_MASTER);
+  const nombreYo = actor || (esDm ? 'Máster' : 'Alguien');
+  /** La ruta de la ficha que arrastro (solo cuando arrastro una): los puntos intermedios y adónde cae ahora. */
+  const [ruta, setRuta] = useState<{ fichaId: string; intermedios: PuntoCasilla[]; destino: PuntoCasilla } | null>(null);
+  const rutaViva = useRef(ruta);
+  rutaViva.current = ruta;
+  /** La regla o el pincel de terreno difícil, si están encendidos. */
+  const [herramienta, setHerramienta] = useState<'regla' | 'dificil' | null>(null);
+  const [medida, setMedida] = useState<{ puntos: PuntoCasilla[]; puntero: number } | null>(null);
+  const medidaViva = useRef(medida);
+  medidaViva.current = medida;
+  const [pintando, setPintando] = useState<{ zonas: ZonaDificil[]; borrar: boolean; puntero: number } | null>(null);
+  /** Lo que arrastran o miden los demás (canal efímero), con cuándo llegó (se borra a los 3 s sin noticias). */
+  const [ajenos, setAjenos] = useState<Record<string, Efimero & { llegada: number }>>({});
+  useEffect(() => escucharEfimero((e: Efimero) => {
+    if (e.quien === yoPresente) return;
+    if (e.tipo === 'fin-trazo') { setAjenos((a) => { if (!a[e.quien]) return a; const { [e.quien]: _f, ...r } = a; return r; }); return; }
+    if ((e.tipo === 'arrastre' || e.tipo === 'regla') && e.escena === escenaId && Array.isArray(e.puntos) && e.puntos.length <= 50) {
+      setAjenos((a) => ({ ...a, [e.quien]: { ...e, llegada: Date.now() } }));
+    }
+  }), [escucharEfimero, yoPresente, escenaId]);
+  const hayAjenos = Object.keys(ajenos).length > 0;
+  useEffect(() => {
+    if (!hayAjenos) return;
+    const t = setInterval(() => setAjenos((a) => {
+      const ahora = Date.now();
+      const quedan = Object.entries(a).filter(([, x]) => ahora - x.llegada < 3000);
+      return quedan.length === Object.keys(a).length ? a : Object.fromEntries(quedan);
+    }), 1000);
+    return () => clearInterval(t);
+  }, [hayAjenos]);
+  useEffect(() => { setHerramienta(null); setMedida(null); setPintando(null); }, [escenaId]);
+  /** Avisa a los demás de mi arrastre (o de mi regla) y lo repite cada segundo mientras dure. */
+  const mandarTrazo = useCallback((e: Efimero | null) => { efimero(e ?? { tipo: 'fin-trazo', quien: yoPresente }); }, [efimero, yoPresente]);
+  const trazoActual = useRef<Efimero | null>(null);
+  useEffect(() => {
+    const t = setInterval(() => { if (trazoActual.current) mandarTrazo(trazoActual.current); }, 1000);
+    return () => clearInterval(t);
+  }, [mandarTrazo]);
+  const avisarArrastre = useCallback((r: { fichaId: string; intermedios: PuntoCasilla[]; destino: PuntoCasilla } | null) => {
+    trazoActual.current = r ? { tipo: 'arrastre', quien: yoPresente, color: miColor, escena: escenaId ?? null, fichaId: r.fichaId, puntos: r.intermedios, destino: r.destino } : null;
+    mandarTrazo(trazoActual.current);
+  }, [yoPresente, miColor, escenaId, mandarTrazo]);
+
+  /** La ruta calculada de una ficha por unos puntos. */
+  const rutaDe = useCallback((v: FichaVista, intermedios: PuntoCasilla[], destino: PuntoCasilla): Ruta =>
+    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil }), [regla, dificil]);
+  /** Lo de mi arrastre que se dibuja: la ruta, hasta dónde llega, los avisos de ataque de oportunidad. */
+  const miRuta = useMemo(() => {
+    const v = ruta && porId.get(ruta.fichaId);
+    if (!ruta || !v) return null;
+    const r = rutaDe(v, ruta.intermedios, ruta.destino);
+    const combate = enCombate(estado, v.ficha.actorId);
+    const resto = combate ? restanteDe(estado, v.ficha.actorId, modoDe(v.ficha.actorId)) : null;
+    const avisos = combate ? avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, v.ficha.actorId), esDm }) : [];
+    return { v, r, resto, avisos, alcanzable: resto ? ultimoPasoAlcanzable(r, resto.queda) : undefined };
+  }, [ruta, porId, rutaDe, estado, esDm]);
+
   // Lo elegido que ya no está (otra escena, una ficha quitada) se suelta
   useEffect(() => {
     setSel((s) => {
@@ -156,7 +228,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       const v = porId.get(m.fichaId);
       return v ? { ...m, ...meter(m.x, m.y, v) } : m;
     }).filter((m) => { const v = porId.get(m.fichaId); return !v || m.x !== v.ficha.x || m.y !== v.ficha.y || m.altura !== undefined; });
-    if (dentro.length) hacerMesa({ tipo: 'mover-fichas', movs: dentro.slice(0, FICHAS_DE_GOLPE) });
+    // El motivo si no se ha podido (null: hecho; 'nada' si no había nada que mover)
+    return dentro.length ? hacerMesa({ tipo: 'mover-fichas', movs: dentro.slice(0, FICHAS_DE_GOLPE) }) : 'nada';
   }, [hacerMesa, porId, meter]);
   const editar = useCallback((ids: string[], cambios: CambiosFichas) => {
     if (ids.length) hacerMesa({ tipo: 'editar-fichas', fichaIds: ids, cambios });
@@ -207,7 +280,40 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       .filter((el): el is HTMLElement => !!el);
     arrastreVivo.current = { dx: 0, dy: 0, els };
     setArrastre({ ids: validas, desde: aCasilla(control.current.aMundo(e.clientX, e.clientY)), dx: 0, dy: 0, copiar, puntero: e.pointerId });
+    // Una sola ficha: con su ruta, su coste y lo que ven los demás
+    if (!copiar && validas.length === 1) {
+      const w = porId.get(validas[0])!;
+      setRuta({ fichaId: w.ficha.id, intermedios: [], destino: { x: w.ficha.x, y: w.ficha.y } });
+    }
   };
+  /** Mientras arrastro una ficha: clic derecho o P dejan un punto intermedio, Retroceso lo quita, Esc lo deja todo. */
+  const hayRuta = !!ruta;
+  useEffect(() => {
+    if (!hayRuta) return;
+    const intermedio = () => setRuta((r) => {
+      if (!r) return r;
+      const ult = r.intermedios[r.intermedios.length - 1];
+      const v = porId.get(r.fichaId);
+      if ((ult && ult.x === r.destino.x && ult.y === r.destino.y) || (v && v.ficha.x === r.destino.x && v.ficha.y === r.destino.y)) return r;
+      const n = { ...r, intermedios: [...r.intermedios, r.destino].slice(0, 30) };
+      avisarArrastre(n);
+      return n;
+    });
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); acabarArrastre(); return; }
+      if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); intermedio(); return; }
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        setRuta((r) => { if (!r || !r.intermedios.length) return r; const n = { ...r, intermedios: r.intermedios.slice(0, -1) }; avisarArrastre(n); return n; });
+      }
+    };
+    const menuCtx = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); intermedio(); };
+    window.addEventListener('keydown', tecla, true);
+    window.addEventListener('contextmenu', menuCtx, true);
+    return () => { window.removeEventListener('keydown', tecla, true); window.removeEventListener('contextmenu', menuCtx, true); };
+  // acabarArrastre cambia en cada pintado y solo lee referencias
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hayRuta, porId, avisarArrastre]);
   const moverPuntero = (e: PE<HTMLDivElement>) => {
     const vivo = arrastreVivo.current;
     if (!arrastre || !vivo || e.pointerId !== arrastre.puntero || !control.current) return;
@@ -217,6 +323,17 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     vivo.dy = dy;
     if (!arrastre.copiar) {
       for (const el of vivo.els) el.style.translate = `${dx * px}px ${dy * px}px`;
+      // La ruta solo cambia (y se repinta, y se avisa a los demás) cuando cambia la casilla de destino
+      const r = rutaViva.current, v = r && porId.get(r.fichaId);
+      if (r && v) {
+        const c = caeEn(v, dx, dy);
+        if (c.x !== r.destino.x || c.y !== r.destino.y) {
+          const n = { ...r, destino: c };
+          rutaViva.current = n;
+          setRuta(n);
+          avisarArrastre(n);
+        }
+      }
       return;
     }
     // Con Alt, el fantasma de las copias va de casilla en casilla: solo se repinta cuando cambia de casilla
@@ -234,14 +351,37 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     arrastreVivo.current = null;
     for (const el of vivo?.els ?? []) el.style.translate = '';
     setArrastre(null);
+    if (rutaViva.current) { rutaViva.current = null; setRuta(null); avisarArrastre(null); }
     return vivo;
+  };
+  /** Al soltar una ficha por su ruta: en combate, lo movido se gasta de su movimiento y los ataques de oportunidad van al registro. */
+  const apuntarRuta = (v: FichaVista, r: Ruta) => {
+    const id = v.ficha.actorId;
+    if (!enCombate(estado, id) || !r.pasos.length) return;
+    moverseActor(id, (economiaDe(estado, id).pies ?? 0) + r.pies);
+    for (const a of avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, id), esDm })) {
+      escribir({ tipo: 'mensaje', texto: `${v.nombre} sale del alcance de ${a.nombre}: puede hacerle un ataque de oportunidad.`, ...(a.oculta ? { para: QUIEN_DM } : {}) });
+    }
   };
   const subir = (e: PE<HTMLDivElement>) => {
     if (!arrastre || e.pointerId !== arrastre.puntero) return;
     const a = arrastre;
+    const conRuta = rutaViva.current;
     const vivo = acabarArrastre();
     const dx = vivo?.dx ?? a.dx, dy = vivo?.dy ?? a.dy;
     if (Math.hypot(dx, dy) < UMBRAL) return;
+    // Una ficha con su ruta: va adonde cae, por sus puntos intermedios
+    const w = conRuta && porId.get(conRuta.fichaId);
+    if (conRuta && w) {
+      const destino = caeEn(w, dx, dy);
+      if (destino.x === w.ficha.x && destino.y === w.ficha.y) return;
+      const r = rutaDe(w, conRuta.intermedios, destino);
+      // Contra el borde del lienzo la ficha se queda dentro: entonces no se cuenta la ruta (no es la que ha hecho)
+      const dentro = meter(destino.x, destino.y, w);
+      const hecho = mover([{ fichaId: w.ficha.id, ...destino }]) === null;
+      if (hecho && dentro.x === destino.x && dentro.y === destino.y) apuntarRuta(w, r);
+      return;
+    }
     const lista = a.ids.map((id) => porId.get(id)).filter((v): v is FichaVista => !!v).map((v) => ({ v, ...caeEn(v, dx, dy) }));
     if (a.copiar) duplicar(lista);
     else mover(lista.filter(({ v, x, y }) => x !== v.ficha.x || y !== v.ficha.y).map(({ v, x, y }) => ({ fichaId: v.ficha.id, x, y })));
@@ -283,6 +423,74 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
   }, [elegidas, vistas, esDm, flechas, quitar, editar]);
+
+  // ---- La regla y el pincel de terreno difícil ----
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      // Esc apaga la regla o el pincel aunque otro atajo (soltar lo elegido) lo haya usado ya
+      if (e.key === 'Escape' && herramienta) { setHerramienta(null); setMedida(null); setPintando(null); return; }
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      if (e.key.toLowerCase() === 'm' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'regla' ? null : 'regla')); return; }
+      if (e.key.toLowerCase() === 'p' && medidaViva.current) {
+        e.preventDefault();
+        const m = medidaViva.current;
+        setMedida({ ...m, puntos: [...m.puntos, m.puntos[m.puntos.length - 1]].slice(0, 30) });
+      }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [herramienta]);
+  const casillaEn = (e: { clientX: number; clientY: number }): PuntoCasilla | null => {
+    if (!control.current) return null;
+    const c = aCasilla(control.current.aMundo(e.clientX, e.clientY));
+    return { x: Math.floor(c.x), y: Math.floor(c.y) };
+  };
+  const piesRegla = (puntos: PuntoCasilla[]) => rutaPor(puntos, { regla }).pies;
+  const avisarRegla = (puntos: PuntoCasilla[] | null) => {
+    trazoActual.current = puntos ? { tipo: 'regla', quien: yoPresente, nombre: nombreYo, color: miColor, escena: escenaId ?? null, puntos, pies: piesRegla(puntos) } : null;
+    mandarTrazo(trazoActual.current);
+  };
+  const bajarHerramienta = (e: PE<HTMLDivElement>) => {
+    const c = casillaEn(e);
+    if (!c) return;
+    e.stopPropagation();
+    if (herramienta === 'regla') {
+      // El clic derecho a media medida deja un punto intermedio
+      if (e.button === 2 && medida) { setMedida({ ...medida, puntos: [...medida.puntos, medida.puntos[medida.puntos.length - 1]].slice(0, 30) }); return; }
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setMedida({ puntos: [c, c], puntero: e.pointerId });
+      return;
+    }
+    if (herramienta === 'dificil' && e.button === 0) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setPintando({ zonas: pintarDificil(dificil, [c], e.shiftKey), borrar: e.shiftKey, puntero: e.pointerId });
+    }
+  };
+  const moverHerramienta = (e: PE<HTMLDivElement>) => {
+    const c = casillaEn(e);
+    if (!c) return;
+    if (medida && e.pointerId === medida.puntero) {
+      const ult = medida.puntos[medida.puntos.length - 1];
+      if (ult.x === c.x && ult.y === c.y) return;
+      const puntos = [...medida.puntos.slice(0, -1), c];
+      setMedida({ ...medida, puntos });
+      avisarRegla(puntos);
+    } else if (pintando && e.pointerId === pintando.puntero) {
+      const z = pintarDificil(pintando.zonas, [c], pintando.borrar);
+      if (JSON.stringify(z) !== JSON.stringify(pintando.zonas)) setPintando({ ...pintando, zonas: z });
+    }
+  };
+  const subirHerramienta = (e: PE<HTMLDivElement>) => {
+    if (medida && e.pointerId === medida.puntero) { setMedida(null); avisarRegla(null); return; }
+    if (pintando && e.pointerId === pintando.puntero) {
+      setPintando(null);
+      if (escenaId && JSON.stringify(pintando.zonas) !== JSON.stringify(dificil)) {
+        hacerMesa({ tipo: 'editar-escena', escenaId, cambios: { dificil: pintando.zonas.length ? pintando.zonas : null } });
+      }
+    }
+  };
 
   // ---- Soltar en el mapa ----
   const soltarEn = useCallback((d: SoltarFicha, mundo: Punto) => {
@@ -407,8 +615,81 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   };
   const aLaDerecha = () => elegidas.map((v) => ({ v, x: v.ficha.x + v.ancho, y: v.ficha.y }));
 
+  // Lo de mover y medir que se pinta
+  const etiquetaRuta = (() => {
+    if (!miRuta || !miRuta.r.pasos.length) return null;
+    const { v, r, resto } = miRuta;
+    const c = centroEn(g, r.pasos[r.pasos.length - 1], v);
+    const extra = r.pasos.filter((p) => p.dificil).reduce((s, p) => s + p.pies / 2, 0);
+    const pasa = resto ? r.pies - resto.queda : 0;
+    return (
+      <Etiqueta x={c.x} y={c.y - (v.alto * px) / 2} tono={pasa > 0 ? 'rojo' : undefined}>
+        {r.pies}{resto ? <small> de {resto.queda} pies{pasa > 0 ? ` · te pasas ${pasa}` : ''}</small> : <small> pies</small>}
+        {extra > 0 && <small> · {extra} de terreno difícil</small>}
+      </Etiqueta>
+    );
+  })();
+  const trazos = (
+    <>
+      {miRuta && (
+        <>
+          <FichaMapa v={miRuta.v} pos={mundo(miRuta.v.ficha.x, miRuta.v.ficha.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />
+          <DibujoRuta g={g} ruta={miRuta.r} tam={miRuta.v} alcanzable={miRuta.alcanzable} intermedios={ruta?.intermedios}
+            avisos={miRuta.avisos}
+            alcances={miRuta.avisos.map((a) => { const w = porId.get(a.fichaId); return w ? { x: w.ficha.x, y: w.ficha.y, ancho: w.ancho, alto: w.alto, pies: a.alcance } : null; })
+              .filter((x): x is NonNullable<typeof x> => !!x)} />
+          {etiquetaRuta}
+          {miRuta.avisos.map((a) => {
+            const p = miRuta.r.pasos[a.paso];
+            if (!p) return null;
+            const c = centroEn(g, p, miRuta.v);
+            return <Etiqueta key={a.fichaId} x={c.x} y={c.y + (miRuta.v.alto * px) / 2} tono="ao" abajo>⚔ Ataque de oportunidad: {a.nombre}{a.oculta ? ' (escondido)' : ''}</Etiqueta>;
+          })}
+        </>
+      )}
+      {Object.values(ajenos).map((x) => {
+        if (x.tipo === 'regla') {
+          const ult = x.puntos[x.puntos.length - 1];
+          if (!ult) return null;
+          return (
+            <span key={x.quien}>
+              <DibujoRegla g={g} puntos={x.puntos} color={colorValido(x.color)} />
+              <Etiqueta x={ox + (ult.x + 0.5) * px} y={oy + ult.y * px} tono="azul">{x.pies} pies <small>{x.nombre}</small></Etiqueta>
+            </span>
+          );
+        }
+        if (x.tipo !== 'arrastre') return null;
+        const v = porId.get(x.fichaId);
+        if (!v || ruta?.fichaId === v.ficha.id) return null;
+        const r = rutaDe(v, x.puntos, x.destino);
+        return (
+          <span key={x.quien}>
+            <DibujoRuta g={g} ruta={r} tam={v} color={colorValido(x.color)} />
+            <FichaMapa v={v} pos={mundo(x.destino.x, x.destino.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />
+          </span>
+        );
+      })}
+      {medida && (() => {
+        const ult = medida.puntos[medida.puntos.length - 1];
+        return (
+          <>
+            <DibujoRegla g={g} puntos={medida.puntos} color={miColor} />
+            <Etiqueta x={ox + (ult.x + 0.5) * px} y={oy + ult.y * px} tono="azul">{piesRegla(medida.puntos)} pies</Etiqueta>
+          </>
+        );
+      })()}
+    </>
+  );
+
   const capa: ReactNode = (
     <>
+      <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} />
+      {herramienta && (
+        <div className={`mt-captura ${herramienta}`} style={{ ...mundo(lim.x0, lim.y0), width: (lim.x1 - lim.x0) * px, height: (lim.y1 - lim.y0) * px }}
+          onPointerDown={bajarHerramienta} onPointerMove={moverHerramienta} onPointerUp={subirHerramienta}
+          onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); }}
+          onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} />
+      )}
       {vistas.map((v0) => {
         // Mientras se estira o gira con las asas, se ve ya con su forma nueva
         const fo = forma?.fichaId === v0.ficha.id ? forma : null;
@@ -438,6 +719,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         const c = caeEn(v, arrastre.dx, arrastre.dy);
         return <FichaMapa key={`copia-${id}`} v={v} pos={mundo(c.x, c.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />;
       })}
+      {trazos}
       {bajoSel && !arrastre && !menu && !altura && !forma && (esDm || elegidas.some((v) => v.movible)) && (
         <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y)} role="toolbar" aria-label="Fichas elegidas"
           onPointerDown={(e) => e.stopPropagation()}>
@@ -514,7 +796,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     </>
   );
 
-  return { capa, caja, soltar, soltarEn, vistas, elegidas };
+  return { capa, caja, soltar, soltarEn, vistas, elegidas, herramienta, setHerramienta };
 }
 
 /** Una ficha en el mapa. */

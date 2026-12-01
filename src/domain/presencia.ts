@@ -26,7 +26,14 @@ export type Efimero =
   /** Un ping (Alt + clic, o mantener el dedo). `centrar`: el Máster lleva ahí la vista de todos. */
   | { tipo: 'ping'; quien: string; nombre: string; color: string; escena: string | null; x: number; y: number; centrar?: boolean }
   /** «Seguid mi cámara»: lo que el Máster está mirando (el centro de su vista y su zoom). */
-  | { tipo: 'camara'; quien: string; escena: string | null; x: number; y: number; zoom: number };
+  | { tipo: 'camara'; quien: string; escena: string | null; x: number; y: number; zoom: number }
+  // ── Mover y medir (M-3). Aquí las coordenadas van en casillas (las de las fichas) ──
+  /** Arrastra una ficha: los demás ven el fantasma en `destino` y la ruta por `puntos` (sin el origen). */
+  | { tipo: 'arrastre'; quien: string; color: string; escena: string | null; fichaId: string; puntos: { x: number; y: number }[]; destino: { x: number; y: number } }
+  /** Mide con la regla: los puntos (casillas, centro incluido) y los pies. */
+  | { tipo: 'regla'; quien: string; nombre: string; color: string; escena: string | null; puntos: { x: number; y: number }[]; pies: number }
+  /** Ha soltado la ficha o la regla (o lo ha dejado). */
+  | { tipo: 'fin-trazo'; quien: string };
 
 /** El color de los avisos del tablero: el del jugador si es un #rrggbb; si no, latón. */
 export const COLOR_MASTER = '#e0ba62';

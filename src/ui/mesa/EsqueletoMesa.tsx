@@ -287,7 +287,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       )}
       {cajon === 'herramientas' && (
         <div id="mesa-cajon-herr" className="mesa-tv-cajon herr" role="dialog" aria-label="Herramientas del mapa">
-          <BarreraErrores donde="las herramientas del mapa" compacta><HerramientasMapa esDm={esDm} /></BarreraErrores>
+          <BarreraErrores donde="las herramientas del mapa" compacta><HerramientasMapa esDm={esDm} herramienta={fichas.herramienta} onHerramienta={fichas.setHerramienta} hayEscena={!!tablero.escena} /></BarreraErrores>
         </div>
       )}
 
@@ -490,13 +490,14 @@ function ColumnaGrupo({ esDm, onVerFicha, arrastrable }: { esDm: boolean; onVerF
 }
 
 /** Las herramientas del mapa: llegan con el tablero (B1). El registro sí funciona ya. */
-function HerramientasMapa({ esDm }: { esDm: boolean }) {
+function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena }: {
+  esDm: boolean; herramienta: 'regla' | 'dificil' | null; onHerramienta: (h: 'regla' | 'dificil' | null) => void; hayEscena: boolean;
+}) {
   const { estado } = useCofre();
   const chat = useChat();
   const usaRegistro = herramientasDe(estado).registro;
   const futuras: { t: string; d: string; dm?: boolean }[] = [
     { t: 'Seleccionar', d: UI.mano },
-    { t: 'Medir', d: UI.radar },
     { t: 'Dibujar', d: UI.lapiz },
     { t: 'Señalar', d: UI.chincheta },
     { t: 'Niebla', d: UI.ojo, dm: true },
@@ -510,6 +511,22 @@ function HerramientasMapa({ esDm }: { esDm: boolean }) {
           </button>
         </ItemIcono>
       ))}
+      {hayEscena && (
+        <ItemIcono tip="Medir (M): arrastra por el mapa; clic derecho o P, un punto intermedio">
+          <button type="button" className={`mesa-boton ${herramienta === 'regla' ? 'on' : ''}`} aria-label="Medir" aria-pressed={herramienta === 'regla'}
+            onClick={() => onHerramienta(herramienta === 'regla' ? null : 'regla')}>
+            <Icono d={UI.radar} size={22} />
+          </button>
+        </ItemIcono>
+      )}
+      {hayEscena && esDm && (
+        <ItemIcono tip="Terreno difícil: pinta casillas arrastrando (Mayús: borra)">
+          <button type="button" className={`mesa-boton ${herramienta === 'dificil' ? 'on' : ''}`} aria-label="Terreno difícil" aria-pressed={herramienta === 'dificil'}
+            onClick={() => onHerramienta(herramienta === 'dificil' ? null : 'dificil')}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 20h18M4 17l4.5-9 4 6 3-4 4.5 7" /></svg>
+          </button>
+        </ItemIcono>
+      )}
       {usaRegistro && (
         <ItemIcono tip="Registro y chat">
           <button type="button" className={`mesa-boton ${chat.abierto ? 'on' : ''}`} aria-label="Registro y chat" aria-pressed={chat.abierto} onClick={chat.alternar}>
