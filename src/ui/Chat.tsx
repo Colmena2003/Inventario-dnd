@@ -28,6 +28,7 @@ import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../stor
 import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
 import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
+import { TiradasCriaturaPublicada } from './HabilidadCriatura';
 import { ListaRasgos } from './ListaRasgos';
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
@@ -675,7 +676,8 @@ function TarjetaHab({ l, p, colgadas }: { l: Extract<LineaChat, { tipo: 'habilid
       {mecanica === 'salvacion' && h.salvacion && <BloqueSalvacion s={{ ...h.salvacion, cd }} />}
       {h.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{h.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
-      {tiradas.length > 0 && (
+      {l.soloMostrar && l.quien && <TiradasCriaturaPublicada quien={l.quien} habilidad={h} />}
+      {!l.soloMostrar && tiradas.length > 0 && (
         <div className="tj-botones">
           {tiradas.map((t, i) => (
             <button key={i} type="button" className={`tj-boton ${t.tipo}`} onClick={() => tirar(p, h, t)}>
