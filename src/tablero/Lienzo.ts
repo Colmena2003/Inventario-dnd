@@ -142,7 +142,7 @@ export class LienzoTablero {
     window.addEventListener('keyup', this.alTecla);
     app.ticker.add(this.alTick);
     // El menú del navegador estorba al arrastrar con el botón derecho; el menú propio llega con la selección (M-1d)
-    app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    app.canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); this.cancelarReferencia(); });
   }
 
   // ---- Cámara ----
@@ -252,7 +252,9 @@ export class LienzoTablero {
   private mover(e: FederatedPointerEvent) {
     if (this.alinear?.desde) {
       const p = this.mundo.toLocal(e.global), d = this.alinear.desde;
-      this.alinear.rect = { x: d.x, y: d.y, ancho: p.x - d.x, alto: p.y - d.y };
+      // Cuadrado: la referencia es un bloque de 3 × 3 casillas, que en el dibujo es cuadrado
+      const lado = Math.max(Math.abs(p.x - d.x), Math.abs(p.y - d.y));
+      this.alinear.rect = { x: d.x, y: d.y, ancho: Math.sign(p.x - d.x || 1) * lado, alto: Math.sign(p.y - d.y || 1) * lado };
       this.pintarAlineacion();
       return;
     }
@@ -403,7 +405,6 @@ export class LienzoTablero {
     const velo = new Graphics({ label: 'alinear' });
     this.capas.get('puntero')!.addChild(velo);
     this.alinear = { rect: null, desde: null, velo, avisar, n: null, marcas: [] };
-    this.app.canvas.style.cursor = 'crosshair';
     this.pintarAlineacion();
   }
 
@@ -411,7 +412,9 @@ export class LienzoTablero {
   moverAlineacion(dx: number, dy: number, tamano = false) {
     const a = this.alinear;
     if (!a?.rect) return;
-    a.rect = tamano ? { ...a.rect, ancho: a.rect.ancho + dx, alto: a.rect.alto + dy } : { ...a.rect, x: a.rect.x + dx, y: a.rect.y + dy };
+    // El tamaño cambia igual en los dos lados: sigue cuadrado
+    const d = dx || dy;
+    a.rect = tamano ? { ...a.rect, ancho: a.rect.ancho + Math.sign(a.rect.ancho || 1) * d, alto: a.rect.alto + Math.sign(a.rect.alto || 1) * d } : { ...a.rect, x: a.rect.x + dx, y: a.rect.y + dy };
     this.pintarAlineacion();
     a.avisar(a.rect);
   }
@@ -424,6 +427,16 @@ export class LienzoTablero {
     a.n = n;
     if (quitarActual) a.rect = null;
     this.pintarAlineacion();
+  }
+
+  /** Clic derecho al alinear: borra la referencia que se está marcando (también a medio arrastrar). */
+  private cancelarReferencia() {
+    const a = this.alinear;
+    if (!a || (!a.rect && !a.desde)) return;
+    a.desde = null;
+    a.rect = null;
+    this.pintarAlineacion();
+    a.avisar(null);
   }
 
   acabarAlinear() {

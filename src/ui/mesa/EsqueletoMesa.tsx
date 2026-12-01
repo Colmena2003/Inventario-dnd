@@ -32,13 +32,13 @@ import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 import { BarreraErrores } from '../BarreraErrores';
 import { useTablero } from './usoTablero';
 import { escena, escenasDe, porCarpetas, principalDe } from '../../domain/escenas';
-import { ZONAS } from '../../domain/alineacion';
+import { CASILLAS_REFERENCIA, ZONAS } from '../../domain/alineacion';
 import { CajonEscenas, DialogoEscena } from './CajonEscenas';
 import { propsArrastrar, useFichasTablero } from './CapaFichas';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
 import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
-import { casillasDe, PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
+import { PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
 
 const CLAVE = 'cofre:mesa-paneles';
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -89,8 +89,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     setAlineando({ rect: null, n: null, refs: [] });
     control.current?.empezarAlinear((rect) => setAlineando((a) => a && ({
       ...a, rect,
-      // Al marcar uno nuevo se proponen las casillas que abarca con la casilla de ahora; al moverlo, se quedan
-      n: rect && (!a.rect || a.rect.ancho !== rect.ancho || a.rect.alto !== rect.alto) ? casillasDe(rect, pxAhora.current) : a.n,
+      // Siempre un bloque de 3 × 3 (domain/alineacion.ts); null: el clic derecho lo ha borrado
+      n: rect ? { nx: CASILLAS_REFERENCIA, ny: CASILLAS_REFERENCIA } : null,
     })));
   };
   const acabarAlinear = () => { control.current?.acabarAlinear(); setAlineando(null); tablero.probarCuadricula(null); };
@@ -162,7 +162,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
 
   return (
     <section className={`mesa-tv ${compacto ? 'compacta' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
-      <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''}`} {...propsSoltar}>
+      <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
             oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
@@ -268,7 +268,6 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         <div className={`mesa-tv-cajon cuadricula ${cajon === 'escenas' ? 'junto' : ''}`} role="dialog" aria-label="Cuadrícula de la escena">
           {alineando ? (
             <PanelAlinear al={alineando} mapa={tamanoMapa}
-              onCasillas={(n) => setAlineando((a) => a && { ...a, n })}
               onMover={(dx, dy, tam) => control.current?.moverAlineacion(dx, dy, tam)}
               onAnadir={() => setAlineando((a) => {
                 if (!a?.rect || !a.n) return a;

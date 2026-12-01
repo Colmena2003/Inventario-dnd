@@ -8,7 +8,7 @@
 // para crear una escena con él (§2c).
 
 import { useEffect, useState, type DragEvent } from 'react';
-import { calibrar, casillasQueAbarca, motivoReferencia, normalizar, ZONAS, type Calibracion, type Referencia, type Zona } from '../../domain/alineacion';
+import { calibrar, zonaDe, motivoReferencia, normalizar, ZONAS, type Calibracion, type Referencia, type Zona } from '../../domain/alineacion';
 import {
   CASILLAS_MAX, CASILLAS_MIN, COLORES_CUADRICULA, colorHex, cuadriculaDe, FONDO_DEFECTO, hexARgb, normalizarHex, PX_CASILLA_MAX, PX_CASILLA_MIN, rgbAHex,
   tableroDe, type CambiosCuadricula, type ColorCuadricula, type Escena,
@@ -185,9 +185,9 @@ function SelectorColor({ etiqueta, valor, presets, onCambiar, onQuitar }: {
  * «Alinear con el mapa» con varias referencias: el Máster marca un rectángulo de línea a línea que abarque varias
  * casillas, dice cuántas son y lo añade; repite en el centro y las esquinas. Se ve al momento la cuadrícula que sale.
  */
-export function PanelAlinear({ al, mapa, onCasillas, onAnadir, onQuitar, onIr, onUsar, onCancelar, onMover, onProbar }: {
+export function PanelAlinear({ al, mapa, onAnadir, onQuitar, onIr, onUsar, onCancelar, onMover, onProbar }: {
   al: Alineando; mapa: { ancho: number; alto: number };
-  onCasillas: (n: { nx: number; ny: number }) => void; onAnadir: () => void; onQuitar: (i: number) => void;
+  onAnadir: () => void; onQuitar: (i: number) => void;
   onIr: (z: Zona) => void; onUsar: (c: Calibracion) => void; onCancelar: () => void;
   onMover: (dx: number, dy: number, tamano: boolean) => void;
   /** La cuadrícula que sale, para verla sobre el mapa sin guardarla (null: la de antes). */
@@ -215,27 +215,27 @@ export function PanelAlinear({ al, mapa, onCasillas, onAnadir, onQuitar, onIr, o
     <section className="cua-alin" aria-label="Alinear con el mapa">
       <span className="mesa-eyebrow">Alinear con el mapa</span>
       <ol className="cua-pasos">
-        <li>Arrastra sobre el mapa un rectángulo <b>de línea a línea</b> que abarque <b>varias casillas</b> enteras (cuantas más, mejor).</li>
-        <li>Di cuántas casillas abarca: verás sus casillas dibujadas dentro para comprobarlo.</li>
-        <li>Añádelo y repite en el <b>centro</b> y en las <b>cuatro esquinas</b>.</li>
+        <li>Busca en el dibujo del mapa un bloque de <b>3 × 3 casillas</b> (nueve) que se vea bien.</li>
+        <li>Pincha en la <b>esquina de arriba a la izquierda</b> del bloque, justo sobre el cruce de líneas, y arrastra hasta la
+          <b> esquina de abajo a la derecha</b>. El recuadro sale cuadrado y dibuja dentro sus nueve casillas: tienen que caer
+          encima de las del mapa.</li>
+        <li>¿Te has equivocado? <b>Clic derecho</b> lo borra y vuelves a marcarlo. Para afinarlo: flechas (moverlo) y
+          Alt + flechas (tamaño); con Mayús, de 10 en 10.</li>
+        <li>Pulsa <b>Añadir referencia</b> (o Intro) y repite en otras zonas: el <b>centro</b> y las <b>cuatro esquinas</b>. Con
+          cada una la cuadrícula casa mejor en todo el mapa.</li>
       </ol>
-      <p className="cua-nota">Flechas: mover el rectángulo · Alt + flechas: cambiar su tamaño · Mayús: de 10 en 10 · Intro: añadirlo.</p>
       {al.rect ? (
         <div className="cua-ref-actual">
-          <span>Abarca</span>
-          <input type="number" min={1} max={200} aria-label="Casillas de ancho" value={al.n?.nx ?? 1} onChange={(e) => onCasillas({ nx: Math.max(1, Math.round(Number(e.target.value)) || 1), ny: al.n?.ny ?? 1 })} />
-          <span>×</span>
-          <input type="number" min={1} max={200} aria-label="Casillas de alto" value={al.n?.ny ?? 1} onChange={(e) => onCasillas({ nx: al.n?.nx ?? 1, ny: Math.max(1, Math.round(Number(e.target.value)) || 1) })} />
-          <span>casillas</span>
+          <span>Bloque de <b className="n">3 × 3</b> casillas marcado</span>
           <button type="button" className="btn pri peq" disabled={!!motivo} onClick={onAnadir}>Añadir referencia</button>
           {motivo && <p className="cua-aviso">{motivo}</p>}
         </div>
-      ) : <p className="cua-nota"><i>Marca un rectángulo sobre el mapa.</i></p>}
+      ) : <p className="cua-nota"><i>{al.refs.length ? 'Marca otro bloque de 3 × 3 en otra zona del mapa.' : 'Marca sobre el mapa un bloque de 3 × 3 casillas.'}</i></p>}
       {al.refs.length > 0 && (
         <ul className="cua-refs">
           {al.refs.map((r, i) => (
             <li key={i}>
-              <span>Referencia {i + 1}: <b className="n">{r.nx} × {r.ny}</b> casillas</span>
+              <span>Referencia {i + 1} <small>({ZONAS.find((z) => z.id === zonaDe(r.x + r.ancho / 2, r.y + r.alto / 2, mapa.ancho, mapa.alto))?.nombre.toLowerCase() ?? 'entre zonas'})</small></span>
               <button type="button" onClick={() => onQuitar(i)} aria-label={`Quitar la referencia ${i + 1}`}>Quitar</button>
             </li>
           ))}
@@ -268,8 +268,6 @@ export function PanelAlinear({ al, mapa, onCasillas, onAnadir, onQuitar, onIr, o
   );
 }
 
-/** Lo que propone el panel para el rectángulo recién marcado: las casillas que abarca con la casilla de ahora. */
-export const casillasDe = (r: Rect, px: number) => casillasQueAbarca(r, px);
 
 function medir(f: File): Promise<{ ancho: number; alto: number }> {
   return new Promise((ok, mal) => {
