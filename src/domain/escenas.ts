@@ -91,6 +91,16 @@ export function porCarpetas(escenas: Escena[]): { carpeta: string; escenas: Esce
   return [...(sueltas ? [{ carpeta: '', escenas: sueltas }] : []), ...[...grupos].map(([carpeta, escenas]) => ({ carpeta, escenas }))];
 }
 
+/** Las carpetas plegadas que recuerda el navegador (una lista de nombres); si falta o está roto, ninguna. */
+export function leerPlegadas(texto: string | null | undefined): Set<string> {
+  try {
+    const v: unknown = texto ? JSON.parse(texto) : [];
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
 /** Por qué no vale este nombre o carpeta (null si vale). */
 export function motivoNombreEscena(nombre: string | undefined, carpeta?: string): string | null {
   if (nombre !== undefined) {

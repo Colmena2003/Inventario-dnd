@@ -154,7 +154,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         </div>
       )}
       {cajon === 'escenas' && esDm && (
-        <div id="mesa-cajon-esc" className="mesa-tv-cajon esc" role="dialog" aria-label="Escenas">
+        <div id="mesa-cajon-esc" className="mesa-tv-cajon escenas" role="dialog" aria-label="Escenas">
           <CajonEscenas viendo={tablero.escena?.id ?? null} onVer={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)} />
         </div>
       )}

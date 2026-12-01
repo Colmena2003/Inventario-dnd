@@ -5,7 +5,7 @@
 // Las acciones, en domain/accionesMesa.ts.
 
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { escenaDe, escenasDe, mapaDe, nombreCopia, porCarpetas, type Escena } from '../../domain/escenas';
+import { escenaDe, escenasDe, leerPlegadas, mapaDe, nombreCopia, porCarpetas, type Escena } from '../../domain/escenas';
 import { esRecurso, textoMedidas } from '../../domain/recursos';
 import type { Documento } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -15,6 +15,9 @@ import { UI } from '../iconos';
 import { useLienzo } from '../lienzo';
 import { Esquinas, Icono } from '../piezas';
 
+const leerLocal = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const guardarLocal = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* solo esta sesión */ } };
+
 interface Props {
   /** La escena que el Máster tiene abierta (puede no ser la del grupo). */
   viendo: string | null;
@@ -22,7 +25,7 @@ interface Props {
 }
 
 export function CajonEscenas({ viendo, onVer }: Props) {
-  const { estado, hacerMesa } = useCofre();
+  const { estado, hacerMesa, sync } = useCofre();
   const escenas = escenasDe(estado);
   const [dialogo, setDialogo] = useState<{ escena?: Escena; carpeta?: string } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -30,6 +33,15 @@ export function CajonEscenas({ viendo, onVer }: Props) {
   // Carpetas recién creadas que aún no tienen escenas (solo en este navegador hasta que se meta una)
   const [nuevas, setNuevas] = useState<string[]>([]);
   const [arrastrada, setArrastrada] = useState<string | null>(null);
+  // Las carpetas plegadas: cada navegador recuerda las suyas, por campaña (no viaja a nadie)
+  const clave = `cofre:mesa:carpetas-plegadas:${sync.codigo ?? estado.party.nombre}`;
+  const [plegadas, setPlegadas] = useState<Set<string>>(() => leerPlegadas(leerLocal(clave)));
+  const plegar = (carpetas: string[], plegada: boolean) => setPlegadas((p) => {
+    const n = new Set(p);
+    for (const c of carpetas) { if (plegada) n.add(c); else n.delete(c); }
+    guardarLocal(clave, JSON.stringify([...n]));
+    return n;
+  });
   const grupos = porCarpetas(escenas);
   for (const c of nuevas) if (!grupos.some((g) => g.carpeta === c)) grupos.push({ carpeta: c, escenas: [] });
   const activa = estado.mesa?.activa;
@@ -57,13 +69,38 @@ export function CajonEscenas({ viendo, onVer }: Props) {
     <div className="esc-cajon">
       <header className="esc-cab">
         <b>Escenas</b>
+        {/* Arriba y fuera de la lista: con muchas escenas, siempre a mano */}
         <button type="button" className="btn sec peq" onClick={nuevaCarpeta}>+ Carpeta</button>
+        <button type="button" className="btn pri esc-nueva" onClick={() => setDialogo({})}><Icono d={UI.mas} size={14} />Escena nueva</button>
       </header>
+      {grupos.filter((g) => g.carpeta).length > 1 && (
+        <div className="esc-plegar">
+          <button type="button" onClick={() => plegar(grupos.map((g) => g.carpeta).filter(Boolean), true)}>Plegar todas</button>
+          <button type="button" onClick={() => plegar(grupos.map((g) => g.carpeta).filter(Boolean), false)}>Desplegar todas</button>
+        </div>
+      )}
       <div className="esc-lista">
         {escenas.length === 0 && nuevas.length === 0 && <p className="mesa-vacio">Aún no hay escenas. Crea la primera con un mapa de Recursos.</p>}
         {grupos.map((g) => (
           <section key={g.carpeta || '·'} className="esc-grupo" onDragOver={(e) => e.preventDefault()} onDrop={soltarEn({ carpeta: g.carpeta })}>
-            {g.carpeta && <h3 className="esc-carpeta">{g.carpeta}</h3>}
+            {g.carpeta && (() => {
+              const plegada = plegadas.has(g.carpeta);
+              // Plegada, la carpeta avisa de si dentro está el grupo o la escena que tienes abierta
+              const conGrupo = g.escenas.some((x) => x.id === activa), conAbierta = g.escenas.some((x) => x.id === viendo);
+              return (
+                <h3 className="esc-carpeta">
+                  <button type="button" aria-expanded={!plegada} onClick={() => plegar([g.carpeta], !plegada)}
+                    title={plegada ? 'Desplegar la carpeta' : 'Plegar la carpeta'}>
+                    <span className="esc-flecha" aria-hidden="true">{plegada ? '▸' : '▾'}</span>
+                    <span className="esc-carpeta-nom">{g.carpeta}</span>
+                    <span className="esc-cuenta n">{g.escenas.length}</span>
+                    {plegada && conGrupo && <span className="esc-sello grupo">Grupo</span>}
+                    {plegada && conAbierta && !conGrupo && <span className="esc-sello prep">Abierta</span>}
+                  </button>
+                </h3>
+              );
+            })()}
+            {g.carpeta && plegadas.has(g.carpeta) ? null : <>
             {g.escenas.length === 0 && <p className="esc-hueco">Arrastra aquí una escena</p>}
             {g.escenas.map((x) => (
               <FilaEscena key={x.id} x={x} grupo={x.id === activa} abierta={x.id === viendo} menu={menu === x.id}
@@ -71,12 +108,10 @@ export function CajonEscenas({ viendo, onVer }: Props) {
                 onEditar={() => { setMenu(null); setDialogo({ escena: x }); }} onBorrar={() => { setMenu(null); setBorrar(x); }}
                 onArrastrar={() => setArrastrada(x.id)} onSoltar={soltarEn({ carpeta: g.carpeta, antesDe: x.id })} />
             ))}
+            </>}
           </section>
         ))}
       </div>
-      <footer className="esc-pie">
-        <button type="button" className="btn pri" onClick={() => setDialogo({})}><Icono d={UI.mas} size={14} />Escena nueva</button>
-      </footer>
       {dialogo && (
         <DialogoEscena escena={dialogo.escena} carpetas={grupos.map((g) => g.carpeta).filter(Boolean)}
           onCerrar={(creada) => { setDialogo(null); if (creada) onVer(creada); }} />
