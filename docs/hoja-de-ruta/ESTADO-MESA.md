@@ -14,6 +14,21 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · M-3 empezado: el dominio del movimiento y su hoja de diseño** (rama `mesa/b3-movimiento`, desde
+`main`, sin subir; sin SQL: el terreno difícil va dentro de la escena, que el servidor no mira).
+- `domain/movimiento.ts` (puro, `movimiento.test.ts` con 13 pruebas): `rutaPor`/`rutaDeFicha` (paso a paso por la
+  cuadrícula, puntos intermedios, diagonales con la regla de la mesa y su cuenta entre tramos, medias casillas para
+  las diminutas, terreno difícil al doble según lo que pisa la huella), `restanteDe` (velocidad × carreras menos
+  `economia.pies`), `velocidadesDe`, `ultimoPasoAlcanzable` y el **aviso de ataque de oportunidad**
+  (`avisosOportunidad`: enemigos en pie con la reacción libre de cuyo alcance sale; `alcanceCuerpo` de las armas de
+  la hoja o del texto del bloque, «reach 10 ft.» o «alcance 10 pies»; Retirarse los quita; los escondidos, solo al
+  Máster). Sin bandos en la campaña: personajes contra criaturas (`hostiles`).
+- `Escena.dificil` (rectángulos en casillas) en `escenas.ts`.
+- **Hoja `diseno/Movimiento.dc.html`, esperando el visto bueno de la dueña**: ruta con coste y lo que queda, rojo al
+  pasarse, puntos intermedios (clic derecho o P), aviso de AO, pincel de terreno difícil, movimiento y acciones
+  comunes en la barra de mano, regla (M) para todos y el fantasma en directo para los demás.
+- 1127 pruebas en verde. Falta toda la pantalla (tras el visto bueno).
+
 **2026-12-02 · Alinear con bloques de 3 × 3** (rama `mesa/arreglos-fichas`; sin SQL). A petición de la dueña: cada
 referencia es un bloque fijo de 3 × 3 casillas (`CASILLAS_REFERENCIA` en `alineacion.ts`; el cálculo con varias
 referencias no cambia), el recuadro sale cuadrado al arrastrar y con Alt + flechas, y fuera los campos de casillas.
