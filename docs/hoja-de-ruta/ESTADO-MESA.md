@@ -14,6 +14,28 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · M-2 fusionado; mapas, espectador y rasgos desde la barra** (rama `mesa/arreglos-mapa`).
+- `mesa/b2-fichas` fusionada en `main` (`32b5254`) con el sí de la dueña. **El `17-fichas.sql` sigue sin aplicar**:
+  hasta entonces el servidor rechaza poner fichas en las campañas en tablas.
+- **Mapas vacíos para los jugadores:** 22 de 23 mapas de la campaña real estaban como «Nadie» en Recursos, así que
+  su fila no llegaba a los jugadores. La dueña pidió quitar la opción entera:
+  - un recurso de tipo «mapa» lo ve siempre toda la party (`esMapa` en `diario.ts`, al guardar, al importar y en
+    las columnas de la tabla);
+  - el editor de Recursos ya no ofrece esconderlo;
+  - el Máster enseña los de antes al abrir la Mesa (acción `ensenar-mapas`, una vez por sesión).
+
+  **Toca archivos del Cofre** (`diario.ts`, `recursos.ts`, `Recursos.tsx`): avisar al PC 2.
+- **Espectador:** ve siempre la escena con más personajes (`escenaDelEspectador` en `escenas.ts`; con empate, la del
+  grupo).
+- **Rasgos desde la barra de mano:**
+  - los que tienen receta (`recetaDe`) abren su diálogo, como en el cofre, y gastan el uso y ponen su efecto;
+  - «Gastar un uso» sumaba en vez de restar (pasaba `+1`);
+  - las armas de los rasgos (`hoja.naturales`: Bestia, Cuchilla psíquica…) salen junto a las armas.
+
+  Probado en el navegador sin nube con un bárbaro de la Bestia: Furia de 3 a 2 usos, efecto puesto, +2 al daño y
+  mordisco, garras y cola en la barra.
+- Pruebas: 1106, build y e2e `mesa-fichas` y `mesa-tablero`.
+
 **2026-12-01 · INC-6 respondida: `cofre/mapas-escenas` del PC 2 frente a M-2** (respuesta en `cofre/incidencias`).
 - **Servidor:** el `16-escenas.sql` ya estaba aplicado (hoy, migración `16-escenas`, con el sí de la dueña). Se ha
   vuelto a comprobar: `e_escenas` existe, `tablas_nombres` lleva `escenas` (y aún no `fichas`) y ninguna campaña tiene

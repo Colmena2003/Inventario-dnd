@@ -19,6 +19,8 @@ import { conjurosDeObjetos, espaciosDeObjetos } from '../../domain/conjurosObjet
 import { tiradasDe } from '../../domain/habilidades';
 import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
+import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
+import { agotado, recetaDe } from '../../domain/rasgosAuto';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { textoDuracion } from '../../domain/uso';
 import { modoVida } from '../../domain/vidaToken';
@@ -37,6 +39,7 @@ import { useMenuContextual } from '../Menu';
 import { Icono, IconoObjeto } from '../piezas';
 import { TiroAtaque } from '../TirarArma';
 import { Token } from '../Token';
+import { DialogoRasgo } from '../UsarRasgo';
 
 const clave = (pjId: string) => `cofre:barra-mano:${pjId}`;
 /** Lo que ocupa todo lo que no es la rejilla en una pantalla de 1920 (token, armas, cápsula, botones y márgenes). */
@@ -170,16 +173,21 @@ function Controles({ editando, onEditar, filas, onFilas }: { editando?: boolean;
   );
 }
 
-/** Las armas que lleva equipadas, junto al token: cuerpo a cuerpo arriba, a distancia y desarmado abajo. */
+/**
+ * Las armas que lleva equipadas, junto al token: cuerpo a cuerpo arriba, a distancia y desarmado abajo. Detrás, las que
+ * le dan sus rasgos (el mordisco, las garras y la cola de la Bestia, la Cuchilla psíquica…): mecanicasRasgo.ts.
+ */
 function Armas({ p }: { p: Personaje }) {
   const { estado } = useCofre();
   const h = useMemo(() => hojaDe(estado, p), [estado, p]);
+  const natural = (x: AtaqueArma) => x.objeto.id.startsWith(PREFIJO_NATURAL);
   const de = (r: AtaqueArma['ranura'], i: number) => h.ataques.find((x) => x.ranura === r && x.indice === i);
   const casillas: { a?: AtaqueArma; vacia: string }[] = [
     { a: de('cuerpoACuerpo', 0), vacia: 'Mano principal: sin arma' },
     { a: de('cuerpoACuerpo', 1), vacia: 'Mano secundaria: sin arma' },
     { a: de('distancia', 0), vacia: 'A distancia: sin arma' },
     { a: h.desarmado, vacia: '' },
+    ...h.naturales.map((a) => ({ a, vacia: '' })),
   ];
   return (
     <div className="bm-armas" role="group" aria-label="Armas equipadas">
@@ -188,7 +196,7 @@ function Armas({ p }: { p: Personaje }) {
         const o = estado.objetos.find((x) => x.id === a.objeto.id);
         return (
           <TiroAtaque key={i} p={p} a={a} className="bm-casilla bm-ic arma">
-            {o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : o ? <IconoObjeto icono={o.icono} size={28} /> : <Icono d={UI.mano} size={26} />}
+            {o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : o ? <IconoObjeto icono={o.icono} size={28} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={26} />}
           </TiroAtaque>
         );
       })}
@@ -281,6 +289,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
   const cont = useMemo(() => contenidoBarra(p.habilidades ?? [], deObjetos, estado.objetos, p.id), [p.habilidades, deObjetos, estado.objetos, p.id]);
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
+  const [usando, setUsando] = useState<HabilidadPj | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   const arrastrado = useRef<string | null>(null);
   const rejilla = useRef<HTMLDivElement>(null);
@@ -294,10 +303,18 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
     menu(e, [{ titulo: 'Lanzar con' }, ...opciones.map((o) => ({ texto: textoOpcion(o), icono: UI.rayo, onClick: () => acciones.lanzar(x, o) }))]);
   };
   const usarRasgo = (e: MouseEvent, x: HabilidadPj) => {
+    // Lo que la app resuelve sola (la Furia, Segundo aliento, Imposición de manos, maniobras…): su diálogo, como en el
+    // cofre, que gasta el uso y pone su efecto
+    const receta = recetaDe(estado, p, x);
+    if (receta) {
+      if (agotado(x, receta)) { avisar(`${x.nombre}: sin usos${x.recarga ? ` (vuelve con un ${x.recarga.toLowerCase()})` : ''}`, true); return; }
+      setUsando(x);
+      return;
+    }
     menu(e, [
       { titulo: x.nombre },
       ...tiradasDe(x).map((t) => ({ texto: `Tirar ${textoBoton(t, bonos)}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
-      ...(x.usosMax != null ? [{ texto: `Gastar un uso (quedan ${x.usos ?? x.usosMax})`, icono: UI.menos, onClick: () => { if (acciones.gastar(x, 1)) acciones.enviar(x); } }] : []),
+      ...(x.usosMax != null ? [{ texto: `Gastar un uso (quedan ${x.usos ?? x.usosMax})`, icono: UI.menos, onClick: () => { if (acciones.gastar(x, -1)) acciones.enviar(x); } }] : []),
       { texto: 'Enseñar en el registro', icono: UI.ojo, onClick: () => acciones.enviar(x) },
     ]);
   };
@@ -437,6 +454,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
           ))}
         </div>
         {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
+        {usando && recetaDe(estado, p, usando) && <DialogoRasgo p={p} h={usando} receta={recetaDe(estado, p, usando)!} onCerrar={() => setUsando(null)} />}
       </div>
       <Controles editando={editando} onEditar={onEditar} filas={d.filas} onFilas={(n) => onD((x) => cambiarFilas(x, c, n))} />
     </>
