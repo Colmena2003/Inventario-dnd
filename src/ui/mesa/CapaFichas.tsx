@@ -13,7 +13,7 @@ import {
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
 } from 'react';
 import { prepararInstancias } from '../../domain/encuentro';
-import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, type CambiosFichas } from '../../domain/fichas';
+import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { nuevoId } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
@@ -50,7 +50,7 @@ const D = {
   ensenar: 'M12 4.5C6 4.5 2 12 2 12s4 7.5 10 7.5S22 12 22 12s-4-7.5-10-7.5zm0 12a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z',
   altura: 'M12 3l6 6h-4v6h-4V9H6zm-7 15h14v2H5z',
   duplicar: 'M8 8h12v12H8zM4 4h12v2H6v10H4z',
-  tamano: 'M3 3h7v2H6.4l4.3 4.3-1.4 1.4L5 6.4V10H3zm18 18h-7v-2h3.6l-4.3-4.3 1.4-1.4 4.3 4.3V14h2z',
+  girar: 'M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z',
 };
 
 interface Arrastre {
@@ -63,6 +63,12 @@ interface Arrastre {
 }
 
 type Punto = { x: number; y: number };
+/** Las asas de estirar (puntos cardinales, como en Roll20) y la de girar. */
+type Asa = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'giro';
+const ASAS: Exclude<Asa, 'giro'>[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+/** Lo que se ve mientras se estira o gira una ficha (casillas y grados). */
+type Forma = { fichaId: string; x: number; y: number; ancho: number; alto: number; giro: number };
+const textoPies = (p: number) => String(p).replace('.', ',');
 type Pendiente = { criaturaId: string; x: number; y: number; cuantas: number; escondidas: boolean } | null;
 
 interface Opciones {
@@ -109,8 +115,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
   const [menu, setMenu] = useState<Punto | null>(null);
   const [altura, setAltura] = useState<(Punto & { valor: number }) | null>(null);
-  // El tamaño que elige el Máster (en pies): dónde sale el cuadro y lo que mide ahora la primera elegida
-  const [tamano, setTamano] = useState<(Punto & { ancho: number; alto: number }) | null>(null);
+  // Estirar o girar con las asas (el Máster, una ficha, como en Roll20): la forma que se ve mientras se arrastra
+  const [forma, setForma] = useState<Forma | null>(null);
+  const asaViva = useRef<{ v: FichaVista; asa: Asa; puntero: number; angulo0: number } | null>(null);
   const [pendiente, setPendiente] = useState<Pendiente>(null);
   const refBarrita = useRef<HTMLDivElement>(null);
   const refPendiente = useRef<HTMLDivElement>(null);
@@ -132,7 +139,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       return quedan.length === s.size ? s : new Set(quedan);
     });
   }, [porId]);
-  useEffect(() => { setSel(new Set()); setMenu(null); setAltura(null); setTamano(null); setPendiente(null); }, [escenaId]);
+  useEffect(() => { setSel(new Set()); setMenu(null); setAltura(null); setPendiente(null); }, [escenaId]);
 
   const elegidas = useMemo(() => [...sel].map((id) => porId.get(id)).filter((v): v is FichaVista => !!v), [sel, porId]);
 
@@ -172,7 +179,6 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     e.stopPropagation();
     setMenu(null);
     setAltura(null);
-    setTamano(null);
     const id = v.ficha.id;
     if (e.shiftKey) {
       setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -210,7 +216,6 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const caja = useCallback((r: { x: number; y: number; ancho: number; alto: number } | null, mas: boolean) => {
     setMenu(null);
     setAltura(null);
-    setTamano(null);
     if (!r) { if (!mas) setSel(new Set()); return; }
     const a = aCasilla(r), b = aCasilla({ x: r.x + r.ancho, y: r.y + r.alto });
     // Un jugador solo elige la suya
@@ -232,7 +237,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       const paso = e.shiftKey ? 5 : 1;
       const dir: Record<string, [number, number]> = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] };
       if (dir[e.key]) { e.preventDefault(); flechas(...dir[e.key]); return; }
-      if (e.key === 'Escape') { setSel(new Set()); setMenu(null); setAltura(null); setTamano(null); e.preventDefault(); return; }
+      if (e.key === 'Escape') { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); return; }
       if (!esDm) return;
       if (e.key === 'Delete') { e.preventDefault(); quitar(elegidas.map((v) => v.ficha.id)); return; }
       if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -300,29 +305,66 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const todasOcultas = elegidas.length > 0 && elegidas.every((v) => v.ficha.oculta);
   const todasBloqueadas = elegidas.length > 0 && elegidas.every((v) => v.ficha.bloqueada);
   const hayCriaturas = elegidas.some((v) => !v.esPersonaje);
-  const abrirTamano = () => {
-    const v = elegidas[0];
-    if (!v) return;
+  // ---- Las asas (Roll20): esquinas y lados estiran; la de arriba a la derecha gira ----
+  const centroDe = (v: FichaVista) => ({ x: v.ficha.x + v.ancho / 2, y: v.ficha.y + v.alto / 2 });
+  const angulo = (v: FichaVista, m: Punto) => { const c = centroDe(v); return (Math.atan2(m.y - c.y, m.x - c.x) * 180) / Math.PI; };
+  const empezarAsa = (v: FichaVista, asa: Asa) => (e: PE<HTMLElement>) => {
+    if (e.button !== 0 || !control.current) return;
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     setMenu(null);
     setAltura(null);
-    setTamano({ x: v.ficha.x + v.ancho, y: v.ficha.y, ancho: v.ancho * PIES_CASILLA, alto: v.alto * PIES_CASILLA });
+    const m = aCasilla(control.current.aMundo(e.clientX, e.clientY));
+    asaViva.current = { v, asa, puntero: e.pointerId, angulo0: angulo(v, m) };
+    setForma({ fichaId: v.ficha.id, x: v.ficha.x, y: v.ficha.y, ancho: v.ancho, alto: v.alto, giro: v.ficha.giro ?? 0 });
   };
-  const ponerTamano = (pies: { ancho: number; alto: number } | null) => {
-    editar(elegidas.map((v) => v.ficha.id), { tam: pies && { ancho: pies.ancho / PIES_CASILLA, alto: pies.alto / PIES_CASILLA } });
-    setTamano(null);
+  const moverAsa = (e: PE<HTMLElement>) => {
+    const a = asaViva.current;
+    if (!a || e.pointerId !== a.puntero || !control.current) return;
+    const m = aCasilla(control.current.aMundo(e.clientX, e.clientY));
+    const f = a.v.ficha;
+    if (a.asa === 'giro') {
+      const libre = (f.giro ?? 0) + angulo(a.v, m) - a.angulo0;
+      // Libre; con Mayús, de 45 en 45
+      const giro = e.shiftKey ? Math.round(libre / 45) * 45 : Math.round(libre);
+      setForma((x) => x && { ...x, giro });
+      return;
+    }
+    // Las de los lados estiran su lado; las esquinas, los dos. La esquina contraria no se mueve. En medias casillas
+    let izq = f.x, arr = f.y, der = f.x + a.v.ancho, abj = f.y + a.v.alto;
+    const mx = aMedia(m.x), my = aMedia(m.y);
+    if (a.asa.includes('e')) der = Math.min(izq + TAM_MAX, Math.max(izq + 0.5, mx));
+    if (a.asa.includes('w')) izq = Math.max(der - TAM_MAX, Math.min(der - 0.5, mx));
+    if (a.asa.includes('s')) abj = Math.min(arr + TAM_MAX, Math.max(arr + 0.5, my));
+    if (a.asa.includes('n')) arr = Math.max(abj - TAM_MAX, Math.min(abj - 0.5, my));
+    setForma((x) => x && { ...x, x: izq, y: arr, ancho: der - izq, alto: abj - arr });
+  };
+  const soltarAsa = (e: PE<HTMLElement>) => {
+    const a = asaViva.current;
+    if (!a || e.pointerId !== a.puntero) return;
+    asaViva.current = null;
+    const fo = forma;
+    setForma(null);
+    if (!fo) return;
+    const f = a.v.ficha;
+    const cambios: CambiosFichas = {};
+    if (fo.ancho !== a.v.ancho || fo.alto !== a.v.alto) cambios.tam = { ancho: fo.ancho, alto: fo.alto };
+    if (fo.x !== f.x) cambios.x = fo.x;
+    if (fo.y !== f.y) cambios.y = fo.y;
+    if ((giroNormal(fo.giro) ?? 0) !== (f.giro ?? 0)) cambios.giro = fo.giro;
+    if (Object.keys(cambios).length) editar([f.id], cambios);
   };
   const abrirAltura = () => {
     const v = elegidas[0];
     if (!v) return;
     setMenu(null);
-    setTamano(null);
     setAltura({ x: v.ficha.x + v.ancho, y: v.ficha.y, valor: v.ficha.altura ?? 0 });
   };
   const ponerAltura = (valor: number | null) => {
     if (esDm) editar(elegidas.map((v) => v.ficha.id), { altura: valor });
     else mover(elegidas.filter((v) => v.movible).map((v) => ({ fichaId: v.ficha.id, x: v.ficha.x, y: v.ficha.y, altura: valor })));
     setAltura(null);
-    setTamano(null);
   };
   const abrir = (v: FichaVista) => {
     if (v.esPersonaje) onVerFicha(v.ficha.actorId);
@@ -332,7 +374,10 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   const capa: ReactNode = (
     <>
-      {vistas.map((v) => {
+      {vistas.map((v0) => {
+        // Mientras se estira o gira con las asas, se ve ya con su forma nueva
+        const fo = forma?.fichaId === v0.ficha.id ? forma : null;
+        const v = fo ? { ...v0, ancho: fo.ancho, alto: fo.alto, ficha: { ...v0.ficha, x: fo.x, y: fo.y, giro: fo.giro } } : v0;
         const f = v.ficha;
         const mueve = !!arrastre && !arrastre.copiar && arrastre.ids.includes(f.id);
         const dx = mueve ? arrastre.dx : 0, dy = mueve ? arrastre.dy : 0;
@@ -358,8 +403,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         const c = caeEn(v, arrastre.dx, arrastre.dy);
         return <FichaMapa key={`copia-${id}`} v={v} pos={mundo(c.x, c.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />;
       })}
-      {bajoSel && !arrastre && !menu && !altura && !tamano && (esDm || elegidas.some((v) => v.movible)) && (
-        <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y + 0.4)} role="toolbar" aria-label="Fichas elegidas"
+      {bajoSel && !arrastre && !menu && !altura && !forma && (esDm || elegidas.some((v) => v.movible)) && (
+        <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y)} role="toolbar" aria-label="Fichas elegidas"
           onPointerDown={(e) => e.stopPropagation()}>
           <span className="mf-cuenta">{elegidas.length === 1 ? elegidas[0].nombre : `${elegidas.length} elegidas`}</span>
           {esDm && <>
@@ -370,7 +415,6 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
               aria-pressed={todasBloqueadas} onClick={() => editar([...sel], { bloqueada: !todasBloqueadas })}><Ic24 d={D.candado} /></button>
           </>}
           <button type="button" title="Altura" aria-label="Altura" onClick={abrirAltura}><Ic24 d={D.altura} /></button>
-          {esDm && <button type="button" title="Tamaño" aria-label="Tamaño" onClick={abrirTamano}><Ic24 d={D.tamano} /></button>}
           {esDm && hayCriaturas && (
             <button type="button" title="Duplicar (Alt + arrastrar)" aria-label="Duplicar" onClick={() => duplicar(aLaDerecha())}><Ic24 d={D.duplicar} /></button>
           )}
@@ -386,11 +430,32 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onCerrar={() => setMenu(null)} onAbrir={() => { setMenu(null); abrir(elegidas[0]); }}
           onEsconder={() => { setMenu(null); editar([...sel], { oculta: !todasOcultas }); }}
           onBloquear={() => { setMenu(null); editar([...sel], { bloqueada: !todasBloqueadas }); }}
-          onAltura={abrirAltura} onTamano={abrirTamano}
+          onAltura={abrirAltura}
+          onSuTamano={elegidas.some((v) => v.ficha.tam) ? () => { setMenu(null); editar([...sel], { tam: null }); } : undefined}
+          onEnderezar={elegidas.some((v) => v.ficha.giro) ? () => { setMenu(null); editar([...sel], { giro: null }); } : undefined}
           onDuplicar={() => { setMenu(null); duplicar(aLaDerecha()); }}
           onQuitar={() => { setMenu(null); quitar([...sel]); }} />
       )}
-      {tamano && <ElegirTamano pos={mundo(tamano.x, tamano.y)} inicial={tamano} onCancelar={() => setTamano(null)} onPoner={ponerTamano} />}
+      {/* Las asas: el Máster, con una sola ficha elegida y sin bloquear */}
+      {esDm && elegidas.length === 1 && !arrastre && !menu && !elegidas[0].ficha.bloqueada && (() => {
+        const v = elegidas[0];
+        const fo = forma?.fichaId === v.ficha.id ? forma : null;
+        const r = fo ?? { x: v.ficha.x, y: v.ficha.y, ancho: v.ancho, alto: v.alto };
+        return (
+          <div className="mf-asas" style={{ ...mundo(r.x, r.y), width: r.ancho * px, height: r.alto * px }} aria-hidden="true">
+            {ASAS.map((asa) => (
+              <i key={asa} className={`mf-asa ${asa}`} onPointerDown={empezarAsa(v, asa)} onPointerMove={moverAsa} onPointerUp={soltarAsa}
+                onPointerCancel={() => { asaViva.current = null; setForma(null); }} />
+            ))}
+            <i className="mf-asa-giro" title="Girar (Mayús: de 45 en 45; doble clic: derecha)" onPointerDown={empezarAsa(v, 'giro')} onPointerMove={moverAsa}
+              onPointerUp={soltarAsa} onPointerCancel={() => { asaViva.current = null; setForma(null); }}
+              onDoubleClick={(e) => { e.stopPropagation(); if (v.ficha.giro) editar([v.ficha.id], { giro: null }); }}>
+              <Ic24 d={D.girar} />
+            </i>
+            {fo && <b className="mf-asa-medida">{fo.giro !== (v.ficha.giro ?? 0) ? `${giroNormal(fo.giro) ?? 0}°` : `${textoPies(fo.ancho * PIES_CASILLA)} × ${textoPies(fo.alto * PIES_CASILLA)} pies`}</b>}
+          </div>
+        );
+      })()}
       {altura && <ElegirAltura pos={mundo(altura.x, altura.y)} inicial={altura.valor} onCancelar={() => setAltura(null)} onPoner={ponerAltura} />}
       {pendiente && (
         <div ref={refPendiente} className="mf-flotante mf-pop" style={mundo(pendiente.x, pendiente.y)} role="dialog" aria-label={`${nombreCriatura} al mapa`}
@@ -442,7 +507,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
       <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px` } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
-          <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena pv={v.pv} max={v.max} temp={v.temp}
+          <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
             modoVida={v.modoVida} ca={v.ca} bando={v.esPersonaje ? 'aliado' : 'enemigo'} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
         </span>
         {/* Las condiciones, fuera del escalado: miden lo mismo en pantalla a cualquier zoom (mesa.css, --c) */}
@@ -464,9 +529,9 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   );
 }
 
-function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onTamano, onDuplicar, onQuitar }: {
+function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onQuitar }: {
   pos: { left: number; top: number }; esDm: boolean; elegidas: FichaVista[]; todasOcultas: boolean; todasBloqueadas: boolean;
-  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onTamano: () => void; onDuplicar: () => void; onQuitar: () => void;
+  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onQuitar: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const cerrar = useRef(onCerrar);
@@ -489,54 +554,12 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
       {esDm && <button type="button" role="menuitem" onClick={onEsconder}>{todasOcultas ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'}<small>H</small></button>}
       {esDm && <button type="button" role="menuitem" onClick={onBloquear}>{todasBloqueadas ? 'Desbloquear' : 'Bloquear'}</button>}
       <button type="button" role="menuitem" onClick={onAltura}>Altura…<small>pies</small></button>
-      {esDm && <button type="button" role="menuitem" onClick={onTamano}>Tamaño…<small>ancho × alto</small></button>}
+      {esDm && onSuTamano && <button type="button" role="menuitem" onClick={onSuTamano}>Volver a su tamaño</button>}
+      {esDm && onEnderezar && <button type="button" role="menuitem" onClick={onEnderezar}>Quitar el giro</button>}
       {esDm && elegidas.some((v) => !v.esPersonaje) && <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar<small>Alt + arrastrar</small></button>}
       {esDm && <button type="button" role="menuitem" disabled>Al combate<small>llega en M-4</small></button>}
       {esDm && <hr />}
       {esDm && <button type="button" role="menuitem" className="mf-peligro" onClick={onQuitar}>Quitar del mapa<small>Supr</small></button>}
-    </div>
-  );
-}
-
-/** Pies por lado: de 2,5 a 100; por debajo de 5, media casilla. */
-const TAM_PIES_MAX = 100;
-const subirPies = (p: number) => Math.min(TAM_PIES_MAX, p < 5 ? 5 : p + 5);
-const bajarPies = (p: number) => (p <= 5 ? 2.5 : p - 5);
-const textoPies = (p: number) => String(p).replace('.', ',');
-const PRESETS_TAM: [number, number][] = [[5, 5], [10, 10], [15, 15], [20, 20], [5, 10], [10, 20]];
-
-/** El tamaño de las fichas elegidas (el Máster): ancho y alto en pies, cuadrados o no; «Su tamaño» lo devuelve al de su espacio. */
-function ElegirTamano({ pos, inicial, onCancelar, onPoner }: {
-  pos: { left: number; top: number }; inicial: { ancho: number; alto: number }; onCancelar: () => void; onPoner: (v: { ancho: number; alto: number } | null) => void;
-}) {
-  const [t, setT] = useState({ ancho: inicial.ancho, alto: inicial.alto });
-  const ref = useRef<HTMLDivElement>(null);
-  useDentroDelMapa(ref);
-  const fila = (lado: 'ancho' | 'alto', nombre: string) => (
-    <div className="mf-contador">
-      <span className="mf-lado">{nombre}</span>
-      <button type="button" aria-label={`${nombre}: menos`} disabled={t[lado] <= 2.5} onClick={() => setT({ ...t, [lado]: bajarPies(t[lado]) })}>−</button>
-      <b aria-live="polite">{textoPies(t[lado])}</b>
-      <button type="button" aria-label={`${nombre}: más`} disabled={t[lado] >= TAM_PIES_MAX} onClick={() => setT({ ...t, [lado]: subirPies(t[lado]) })}>+</button>
-      <span>pies</span>
-    </div>
-  );
-  return (
-    <div ref={ref} className="mf-flotante mf-pop mf-tam" style={pos} role="dialog" aria-label="Tamaño de la ficha" onPointerDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancelar(); } if (e.key === 'Enter') onPoner(t); }}>
-      <h4>Tamaño</h4>
-      {fila('ancho', 'Ancho')}
-      {fila('alto', 'Alto')}
-      <div className="mf-presets" role="group" aria-label="Tamaños rápidos">
-        {PRESETS_TAM.map(([a, b]) => (
-          <button key={`${a}x${b}`} type="button" aria-pressed={t.ancho === a && t.alto === b} onClick={() => setT({ ancho: a, alto: b })}>{a}×{b}</button>
-        ))}
-      </div>
-      {t.ancho !== t.alto && <p className="mf-nota">No es cuadrada: la imagen se estira para llenarla.</p>}
-      <div className="mf-pies">
-        <button type="button" className="btn sec peq" onClick={() => onPoner(null)}>Su tamaño</button>
-        <button type="button" className="btn pri peq" autoFocus onClick={() => onPoner(t)}>Hecho</button>
-      </div>
     </div>
   );
 }

@@ -25,6 +25,8 @@ export interface PropsToken {
   alto?: number;
   /** La imagen llena todo su hueco (en el mapa), en vez de encajarse entera dentro. */
   llena?: boolean;
+  /** Grados que gira la imagen (o el disco); la cifra de la vida y la CA no giran. */
+  giro?: number;
   pv: number;
   max: number;
   temp?: number;
@@ -46,13 +48,14 @@ export interface PropsToken {
 
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
-export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, seleccionado, actorId, marca, className = '' }: PropsToken) {
+export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, seleccionado, actorId, marca, className = '' }: PropsToken) {
   const v = vidaDelToken(modoVida, pv, max, temp);
   const id = useId();
   const vida = modoVida === 'cifras' ? `${Math.max(0, pv)} de ${max} PV${v.extra ? `, ${v.extra} temporales` : ''}` : modoVida === 'barra' ? estadoVida(pv, max).texto : '';
   const etiqueta = [nombre, vida, ca !== undefined ? `CA ${ca}` : ''].filter(Boolean).join(' · ');
   const estilo = {
     '--t': `${tam}px`, '--tint': color ?? '#6a3a2a', ...(token ? { '--img': `url("${token}")` } : {}),
+    ...(giro ? { '--giro': `${giro}deg` } : {}),
     ...(ancho ? { '--tw': `${ancho}px` } : {}), ...(alto ? { '--th': `${alto}px` } : {}),
   } as CSSProperties;
   const clases = ['token', bando, token ? 'con-imagen' : 'disco', llena ? 'llena' : '', turno ? 'turno' : '', caido ? 'caido' : '', seleccionado ? 'sel' : '', v.tono ?? '', className].filter(Boolean).join(' ');
@@ -61,8 +64,9 @@ export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, pv, 
       <span className="token-cuerpo">
         {token ? <img className="token-img" src={token} alt="" draggable={false} /> : <span className="token-ini">{iniciales(nombre)}</span>}
         {v.perdida !== null && v.perdida > 0 && <span className="token-velo" style={{ "--p": v.perdida } as CSSProperties} />}
-        {v.cifra && <span className="token-cifra">{v.cifra}{v.extra > 0 && <small>({v.extra})</small>}</span>}
       </span>
+      {/* Fuera del cuerpo, que es lo que gira: la cifra se queda siempre derecha */}
+      {v.cifra && <span className="token-cifra">{v.cifra}{v.extra > 0 && <small>({v.extra})</small>}</span>}
       {ca !== undefined && (
         <span className="token-ca" aria-hidden="true">
           <svg viewBox="0 0 40 46">

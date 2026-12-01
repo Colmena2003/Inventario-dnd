@@ -107,6 +107,12 @@ describe('fichas en el mapa (M-2)', () => {
     expect(e.fichas![2].tam).toBeUndefined();
     expect(() => hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { tam: { ancho: 0.3, alto: 1 } } })).toThrow('tamaño');
     expect(() => hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { tam: { ancho: 21, alto: 1 } } })).toThrow('tamaño');
+    // Estirar desde la izquierda o arriba mueve la esquina en la misma acción; el giro se guarda de 0 a 359
+    e = hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { tam: { ancho: 2, alto: 2 }, x: 9, y: 3.5, giro: -90 } });
+    expect(e.fichas![2]).toMatchObject({ x: 9, y: 3.5, tam: { ancho: 2, alto: 2 }, giro: 270 });
+    e = hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { giro: 360 } });
+    expect(e.fichas![2].giro).toBeUndefined();
+    expect(() => hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1', 'f1'], cambios: { x: 1 } })).toThrow('una en una');
     // Un jugador no lo cambia
     expect(() => hacer(e, { tipo: 'editar-fichas', fichaIds: ['f1'], cambios: { tam: { ancho: 2, alto: 2 } } }, jug)).toThrow();
   });
