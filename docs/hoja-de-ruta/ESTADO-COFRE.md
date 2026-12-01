@@ -13,6 +13,23 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · Encargo de la dueña: fluidez del tablero** (rama `cofre/fluidez-tablero`, sin publicar). **Es código de
+la Mesa (del PC 1)**: la dueña pidió el 2026-12-01 que lo hiciera el PC 2, empezando por el PC. Cuatro pasos, un commit
+cada uno:
+- **Mapa a demanda** (`tablero/Lienzo.ts`): PixiJS sin reloj continuo (`autoStart: false`); cada cambio llama a
+  `pintar()`, que junta los de un fotograma; con pings se sigue dibujando para animarlos.
+- **Punteros ajenos fuera de React** (`usoTablero.ts`, `TableroLienzo.tsx`): van en una referencia y llegan al lienzo
+  por `control.punteros`; el lienzo reutiliza el dibujo de cada uno (`marcasPuntero`) en vez de rehacer su texto.
+- **Relectura de 30 s** (`store/sesion.ts`, `siCambia`): si rol, cuentas o propiedad no cambian, se deja el valor de
+  antes; ya no se repinta todo ni se reenvía la presencia.
+- **Arrastrar fichas** (`CapaFichas.tsx`): durante el arrastre las fichas se mueven con `style.translate`
+  (`arrastreVivo`); React solo se entera al empezar y al soltar (con Alt, al cambiar de casilla el fantasma).
+Medido en Chromium sin pantalla, 21 fichas: con la Mesa quieta, 0 dibujos del mapa (antes ≈160/s) y 0 repintados en
+35 s (antes 3); arrastrar 60 pasos, 5 repintados y 1,0 s (antes 65 y 6,1 s). 1109 pruebas, build y e2e de la Mesa
+(`mesa-tablero`, `mesa-fichas`, `dos-clientes`) en verde. Falta: medir en tableta y móvil de verdad; quedan propuestos
+(sin autorizar) los demás hallazgos del análisis de fluidez (punteros a saltos, tamaño del lienzo con la barra, sombras
+de las fichas, gestos táctiles sobre fichas, mapas grandes, botones pequeños en móvil).
+
 **2026-12-01 · C-4: restos de la auditoría** (rama `cofre/restos-auditoria`, publicada el 2026-12-01). Revisado cuáles seguían:
 - **Daño negativo** (`Chat.tsx`, `TirarArma.tsx`): ya no pasa. `tiradaDano` lleva `minimo: 0` y `total` lo aplica
   por parte (prueba en `ataques.test.ts`). Nada que hacer.
