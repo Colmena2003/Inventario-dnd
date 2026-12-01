@@ -26,7 +26,7 @@ export const modsDe = (activos: Objeto[]): ModActivo[] =>
   activos.flatMap((o) => (o.modificadores ?? []).map((m) => ({ ...m, origen: o.nombre, objetoId: o.id })));
 
 /** Modificadores de los efectos temporales; `objetoId` lleva el id del efecto con el prefijo «efecto:». */
-export const modsEfectos = (p: Personaje): ModActivo[] =>
+export const modsEfectos = (p: Pick<Personaje, 'efectos'>): ModActivo[] =>
   (p.efectos ?? []).flatMap((ef) => ef.modificadores.map((m) => ({ ...m, origen: ef.nombre, objetoId: `efecto:${ef.id}` })));
 
 /** Modificadores permanentes de sus rasgos (dotes, raza…); `objetoId` lleva el id del rasgo con el prefijo «habilidad:». */

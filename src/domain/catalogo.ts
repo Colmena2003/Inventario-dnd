@@ -20,6 +20,12 @@ export const HABILIDADES: [Habilidad, string, Caracteristica][] = [
   ['perspicacia', 'Perspicacia', 'sab'], ['persuasion', 'Persuasión', 'car'], ['religion', 'Religión', 'int'],
   ['sigilo', 'Sigilo', 'des'], ['supervivencia', 'Supervivencia', 'sab'], ['tratoConAnimales', 'Trato con animales', 'sab'],
 ];
+export const HABILIDAD_INGLES: Record<string, Habilidad> = {
+  acrobatics: 'acrobacias', arcana: 'arcanos', athletics: 'atletismo', deception: 'engano', history: 'historia', performance: 'interpretacion',
+  intimidation: 'intimidacion', investigation: 'investigacion', 'sleight of hand': 'juegoDeManos', medicine: 'medicina', nature: 'naturaleza',
+  perception: 'percepcion', insight: 'perspicacia', persuasion: 'persuasion', religion: 'religion', stealth: 'sigilo', survival: 'supervivencia',
+  'animal handling': 'tratoConAnimales',
+};
 export const NOMBRE_HAB = Object.fromEntries(HABILIDADES.map(([k, n]) => [k, n])) as Record<Habilidad, string>;
 
 export const MOVIMIENTOS: [Movimiento5e, string][] = [
