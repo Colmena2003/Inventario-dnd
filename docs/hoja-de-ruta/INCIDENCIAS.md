@@ -81,6 +81,15 @@ sin SQL). Cosas que la dueña encontró después:
 18. **Los menús flotantes de toda la app se salían por la derecha** con textos largos (`Menu.tsx`, `ListaMenu`).
     Ahora se miden ya pintados y se corren. **Para el PC 2:** es la pieza de menús común, también la del Cofre.
 
+**Publicado:** las dos tandas están en `main` desde el 2026-12-01 (`0eb9ed1`), con el sí de la dueña. El `18-tiradas-criatura.sql` del PC 2 sigue **sin aplicar**.
+
+19. **El tamaño se cambiaba con un cuadro aparte** (punto 14) y la dueña lo quiere como en Roll20, sin ventanas: al
+    elegir una ficha, asas en esquinas y lados para estirarla por donde quiera, y arriba a la derecha un botón para
+    girarla. Hecho en `mesa/arreglos-fichas` (sin publicar aún): fuera el cuadro; `Ficha.giro`; `editar-fichas` acepta
+    `x`/`y` (solo con una ficha) para estirar desde la izquierda o arriba en una acción. Solo gira la imagen o el disco:
+    la vida y la CA no. «Volver a su tamaño» y «Quitar el giro» quedan en el clic derecho. Sin SQL.
+20. **La barrita bajo la ficha tapaba su nombre** con casillas pequeñas: ahora baja 26 px de pantalla.
+
 **Arreglado antes, ya en `main`** (2026-12-01):
 
 6. **Los jugadores veían vacías las escenas.** 22 de 23 mapas de la campaña real estaban como «Nadie» en Recursos y
