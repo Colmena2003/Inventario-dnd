@@ -97,10 +97,10 @@ export function validarRecurso(d: Documento): string | null {
   return null;
 }
 
-/** Un recurso nuevo con lo que se sabe del archivo; se comparte con nadie hasta que el DM diga otra cosa. */
+/** Un recurso nuevo con lo que se sabe del archivo; se comparte con nadie hasta que el DM diga otra cosa (un mapa, con todos). */
 export function nuevoRecurso(id: string, archivo: string, url: string, original: { ancho: number; alto: number }, guardada: { ancho: number; alto: number }, extra: { carpeta?: string; etiquetas?: string[]; miniatura?: string; bytes?: number } = {}): DocRecurso {
   return {
-    id, titulo: nombreDeArchivo(archivo), texto: '', imagenUrl: url, compartido: 'nadie', creado: 0, actualizado: 0,
+    id, titulo: nombreDeArchivo(archivo), texto: '', imagenUrl: url, compartido: tipoSugerido(original.ancho, original.alto) === 'mapa' ? 'todos' : 'nadie', creado: 0, actualizado: 0,
     ...(extra.carpeta?.trim() ? { carpeta: extra.carpeta.trim() } : {}),
     recurso: {
       tipo: tipoSugerido(original.ancho, original.alto), ancho: guardada.ancho, alto: guardada.alto,

@@ -34,13 +34,19 @@ export function validarDocumento(e: Estado, d: Documento): string | null {
   return null;
 }
 
-/** Lo deja limpio: sin espacios de más, sin carpeta vacía y sin repetir personajes. */
+/**
+ * Un mapa (recurso de tipo «mapa») lo ve siempre toda la party: es el fondo de las escenas del tablero y, escondido, los
+ * jugadores veían la escena vacía. La dueña quitó la opción de esconderlos el 2026-12-01.
+ */
+export const esMapa = (d: Pick<Documento, 'recurso'>): boolean => d.recurso?.tipo === 'mapa';
+
+/** Lo deja limpio: sin espacios de más, sin carpeta vacía y sin repetir personajes (y un mapa, para todos). */
 export function limpiarDocumento(d: Documento): Documento {
   const { carpeta, imagenUrl, ...resto } = d;
   const c = carpeta?.trim();
   const lista = Array.isArray(d.compartido) ? [...new Set(d.compartido)] : d.compartido;
   return {
-    ...resto, titulo: d.titulo.trim(), compartido: Array.isArray(lista) && !lista.length ? 'nadie' : lista,
+    ...resto, titulo: d.titulo.trim(), compartido: esMapa(d) ? 'todos' : Array.isArray(lista) && !lista.length ? 'nadie' : lista,
     ...(c ? { carpeta: c } : {}), ...(imagenUrl ? { imagenUrl } : {}),
   };
 }
@@ -56,8 +62,8 @@ export function guardarDocumento(e: Estado, d: Documento, ahora = Date.now()): E
 export const borrarDocumento = (e: Estado, id: string): Estado => ({ ...e, documentos: (e.documentos ?? []).filter((x) => x.id !== id) });
 
 /** ¿Lo ve quien juega con esos personajes? (el DM, siempre). */
-export function puedeVerDocumento(d: Pick<Documento, 'compartido'>, esDm: boolean, personajes: string[]): boolean {
-  if (esDm || d.compartido === 'todos') return true;
+export function puedeVerDocumento(d: Pick<Documento, 'compartido' | 'recurso'>, esDm: boolean, personajes: string[]): boolean {
+  if (esDm || d.compartido === 'todos' || esMapa(d)) return true;
   return Array.isArray(d.compartido) && d.compartido.some((id) => personajes.includes(id));
 }
 
@@ -105,7 +111,7 @@ export function motivoBorrarDocumento(e: Pick<Estado, 'documentos'>, rol: Rol, i
 }
 
 /** Columnas de su fila en tablas: `acceso` y `para` (los personajes con los que se comparte, separados por comas). */
-export function columnasDocumento(d: Pick<Documento, 'compartido'>): { acceso: string; para: string | null } {
-  if (d.compartido === 'todos') return { acceso: 'observador', para: null };
+export function columnasDocumento(d: Pick<Documento, 'compartido' | 'recurso'>): { acceso: string; para: string | null } {
+  if (d.compartido === 'todos' || esMapa(d)) return { acceso: 'observador', para: null };
   return { acceso: 'ninguno', para: Array.isArray(d.compartido) && d.compartido.length ? d.compartido.join(',') : null };
 }

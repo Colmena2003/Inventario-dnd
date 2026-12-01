@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { estadoCuota, motivoArchivo } from '../domain/imagenes';
-import { porCarpetas, puedeVerDocumento } from '../domain/diario';
+import { esMapa, porCarpetas, puedeVerDocumento } from '../domain/diario';
 import {
   esRecurso, etiquetasDe, filtrarRecursos, leerEtiquetas, nuevoRecurso, PIES_CASILLA, pxCasillaDe,
   textoMedidas, tipoSugerido, TIPOS_RECURSO, type DocRecurso,
@@ -63,9 +63,9 @@ export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /
       if (motivo) { avisar(`«${f.name}»: ${motivo}`); setImportando({ hecho: k + 1, total: imgs.length }); continue; }
       try {
         const orig = await medir(f);
-        const esMapa = tipoSugerido(orig.ancho, orig.alto) === 'mapa';
+        const esPlano = tipoSugerido(orig.ancho, orig.alto) === 'mapa';
         // A WebP en el navegador, con su miniatura; sin servidor, más pequeño y dentro de la campaña
-        const r = await prepararRecurso(f, esMapa);
+        const r = await prepararRecurso(f, esPlano);
         const doc = nuevoRecurso(crypto.randomUUID(), f.name, r.url, orig, { ancho: r.ancho, alto: r.alto },
           { ...(etiqueta ? { etiquetas: [etiqueta] } : {}), ...(r.miniatura ? { miniatura: r.miniatura } : {}), bytes: r.bytes });
         if (tipo) doc.recurso.tipo = tipo;
@@ -164,7 +164,7 @@ export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /
 }
 
 function textoCompartido(d: DocRecurso, pjs: { id: string; nombre: string }[]): string {
-  if (d.compartido === 'todos') return 'todos';
+  if (d.compartido === 'todos' || esMapa(d)) return 'todos';
   if (d.compartido === 'nadie') return 'solo DM';
   const n = d.compartido.map((id) => primerNombre(pjs.find((p) => p.id === id)?.nombre ?? '?'));
   return n.length > 2 ? `${n.length} personajes` : n.join(', ');
@@ -239,6 +239,9 @@ function Detalle({ d, onCerrar }: { d: DocRecurso; onCerrar: () => void }) {
             <datalist id="rc-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
           </label>
           <label className="di-campo"><span>Etiquetas, separadas por comas</span><input type="text" value={etiquetas} placeholder="bosque, noche, interior…" onChange={(e) => setEtiquetas(e.target.value)} /></label>
+          {tipo === 'mapa' ? (
+            <p className="di-campo rc-nota">Los mapas los ve siempre toda la party: son el fondo de las escenas del tablero.</p>
+          ) : (
           <div className="di-campo">
             <span>Quién la ve, además de ti</span>
             <div className="chips" role="radiogroup" aria-label="Quién la ve">
@@ -256,6 +259,7 @@ function Detalle({ d, onCerrar }: { d: DocRecurso; onCerrar: () => void }) {
               </div>
             )}
           </div>
+          )}
           <div className="acciones">
             {borrar ? (
               <>

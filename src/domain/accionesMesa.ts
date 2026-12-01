@@ -15,6 +15,7 @@ import {
   type CambiosEscena, type Escena, type MesaEscenas,
 } from './escenas';
 import { actorDe } from './actor';
+import { esMapa } from './diario';
 import { anadirInstancias, prepararInstancias } from './encuentro';
 import {
   aMedia, ficha, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoPosicion,
@@ -41,6 +42,8 @@ export type CuerpoAccionMesa =
   | { tipo: 'activar-escena'; escenaId: string | null; personajes?: string[] }
   /** Crea la escena principal si la campaña aún no la tiene (las de antes; las nuevas ya nacen con ella). */
   | { tipo: 'asegurar-principal' }
+  /** Enseña a toda la party los mapas que estaban escondidos (de antes de quitar esa opción: diario.ts, esMapa). */
+  | { tipo: 'ensenar-mapas' }
   /** Retira a esos personajes de la escena en la que estén: vuelven a la escena principal. */
   | { tipo: 'retirar-de-escena'; personajes: string[] }
   // ── Reglas de mesa (reglasMesa.ts, M-1f): las que se pasen; las demás se quedan como estaban ──
@@ -77,6 +80,7 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'ordenar-escenas': 'Solo el Máster prepara las escenas',
   'activar-escena': 'Solo el Máster lleva al grupo a otra escena',
   'asegurar-principal': 'Solo el Máster prepara las escenas',
+  'ensenar-mapas': 'Solo el Máster comparte los mapas',
   'retirar-de-escena': 'Solo el Máster lleva al grupo a otra escena',
   'reglas-mesa': 'Solo el Máster elige las reglas de la mesa',
   'poner-fichas': 'Solo el Máster pone fichas en el mapa',
@@ -229,6 +233,11 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         else jugadores[pj] = destino.id;
       }
       return conMesa(conVista, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) });
+    }
+    case 'ensenar-mapas': {
+      const docs = e.documentos ?? [];
+      if (!docs.some((d) => esMapa(d) && d.compartido !== 'todos')) return e;
+      return { ...e, documentos: docs.map((d) => (esMapa(d) && d.compartido !== 'todos' ? { ...d, compartido: 'todos' } : d)) };
     }
     case 'asegurar-principal':
       return principalDe(e) ? e : poner([conPrincipal(a.fecha), ...lista]);

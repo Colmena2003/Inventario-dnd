@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { actorDe, type Actor } from '../../domain/actor';
-import { puedeVerDocumento } from '../../domain/diario';
+import { esMapa, puedeVerDocumento } from '../../domain/diario';
 import { herramientasDe } from '../../domain/herramientas';
 import { ordenVisible } from '../../domain/iniciativa';
 import { altoBarra, alternarPanel, leerPaneles, ordenDesdeTurno, type Paneles } from '../../domain/mesaPaneles';
@@ -46,6 +46,8 @@ type Cajon = 'navegacion' | 'herramientas' | 'escenas' | 'criaturas' | null;
 
 /** Las campañas en las que ya se ha intentado crear la escena principal en esta sesión (hasta recargar la página). */
 const PRINCIPAL_INTENTADA = new Set<string>();
+/** Lo mismo con los mapas escondidos de antes: se enseñan una vez por campaña y sesión. */
+const MAPAS_INTENTADOS = new Set<string>();
 
 interface Props {
   esDm: boolean;
@@ -110,6 +112,13 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     PRINCIPAL_INTENTADA.add(campanaId);
     hacerMesa({ tipo: 'asegurar-principal' });
   }, [esDm, cargada, sinPrincipal, campanaId, hacerMesa]);
+  // Los mapas que se escondieron antes de quitar esa opción: el Máster los enseña al abrir la Mesa (una vez por sesión)
+  const mapasEscondidos = (estadoCampana.documentos ?? []).some((d) => esMapa(d) && d.compartido !== 'todos');
+  useEffect(() => {
+    if (!esDm || !cargada || !mapasEscondidos || !campanaId || MAPAS_INTENTADOS.has(campanaId)) return;
+    MAPAS_INTENTADOS.add(campanaId);
+    hacerMesa({ tipo: 'ensenar-mapas' });
+  }, [esDm, cargada, mapasEscondidos, campanaId, hacerMesa]);
   // Soltar un mapa sobre el tablero: se guarda en Recursos y se abre «Escena nueva» con él (M-1c)
   const [mapaSoltado, setMapaSoltado] = useState<string | null>(null);
   const soltar = useSoltarMapa(esDm, setMapaSoltado);
