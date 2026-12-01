@@ -3,7 +3,7 @@
 // con su aviso.
 
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import type { LienzoTablero, MarcaAlinear, OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
+import type { LienzoTablero, MarcaAlinear, OyentesLienzo } from '../../tablero/Lienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
 
@@ -12,8 +12,6 @@ export interface ControlTablero {
   encuadrar: () => void;
   /** Un ping en este punto del mapa, del color dado. */
   ping: (x: number, y: number, color: string) => void;
-  /** Los punteros de los demás en esta escena (van directos al lienzo, sin repintar la Mesa). */
-  punteros: (lista: PunteroVisto[]) => void;
   /** Llevar la vista a este punto del mapa (y este zoom). */
   mirar: (x: number, y: number, zoom?: number) => void;
   /** «Alinear con el mapa» (M-1c): marcar una casilla arrastrando; `avisar` recibe el rectángulo en píxeles del mapa. */
@@ -92,7 +90,6 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
     control.current = lienzo ? {
       encuadrar: () => lienzo.encuadrar(),
       ping: (x, y, color) => lienzo.ping(x, y, color),
-      punteros: (lista) => lienzo.ponerPunteros(lista),
       mirar: (x, y, zoom) => lienzo.mirar(x, y, zoom),
       empezarAlinear: (avisar) => lienzo.empezarAlinear(avisar),
       moverAlineacion: (dx, dy, tamano) => lienzo.moverAlineacion(dx, dy, tamano),

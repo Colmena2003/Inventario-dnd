@@ -94,6 +94,29 @@ describe('fichas en el mapa (M-2)', () => {
     expect(() => hacer(e, { tipo: 'mover-fichas', movs: [{ fichaId: 'f1', x: Number.NaN, y: 3 }] })).toThrow('número');
   });
 
+  it('tamaño: el Máster lo cambia (también irregular), vale para todo y null lo devuelve al de su espacio', () => {
+    let e = preparada();
+    expect(casillasDe(e, e.fichas![2])).toEqual({ ancho: 1, alto: 1 });
+    e = hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { tam: { ancho: 1, alto: 2 } } });
+    expect(e.fichas![2].tam).toEqual({ ancho: 1, alto: 2 });
+    expect(casillasDe(e, e.fichas![2])).toEqual({ ancho: 1, alto: 2 });
+    // Moverla, esconderla o duplicarla no le quita el tamaño
+    e = hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { oculta: true } });
+    expect(e.fichas![2].tam).toEqual({ ancho: 1, alto: 2 });
+    e = hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { tam: null } });
+    expect(e.fichas![2].tam).toBeUndefined();
+    expect(() => hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { tam: { ancho: 0.3, alto: 1 } } })).toThrow('tamaño');
+    expect(() => hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { tam: { ancho: 21, alto: 1 } } })).toThrow('tamaño');
+    // Estirar desde la izquierda o arriba mueve la esquina en la misma acción; el giro se guarda de 0 a 359
+    e = hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { tam: { ancho: 2, alto: 2 }, x: 9, y: 3.5, giro: -90 } });
+    expect(e.fichas![2]).toMatchObject({ x: 9, y: 3.5, tam: { ancho: 2, alto: 2 }, giro: 270 });
+    e = hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1'], cambios: { giro: 360 } });
+    expect(e.fichas![2].giro).toBeUndefined();
+    expect(() => hacer(e, { tipo: 'editar-fichas', fichaIds: ['l1', 'f1'], cambios: { x: 1 } })).toThrow('una en una');
+    // Un jugador no lo cambia
+    expect(() => hacer(e, { tipo: 'editar-fichas', fichaIds: ['f1'], cambios: { tam: { ancho: 2, alto: 2 } } }, jug)).toThrow();
+  });
+
   it('duplicar una criatura crea otra instancia; un personaje no se duplica', () => {
     const e = hacer(preparada(), { tipo: 'duplicar-fichas', copias: [{ fichaId: 'l2', copiaId: 'l3', x: 12, y: 4 }] });
     const copia = e.fichas!.find((f) => f.id === 'l3')!;

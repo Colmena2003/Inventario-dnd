@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { BarreraErrores } from './ui/BarreraErrores';
+import { vigilarVersionNueva } from './ui/versionNueva';
 import { CofreProvider } from './store/cofre';
 import { aplicarTemaGuardado } from './ui/Configuracion';
 import './styles/tema.css';
@@ -35,11 +37,14 @@ import './styles/token.css';
 import './styles/barraMano.css';
 
 aplicarTemaGuardado();
+vigilarVersionNueva();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <CofreProvider>
-      <App />
+      <BarreraErrores donde="la aplicación">
+        <App />
+      </BarreraErrores>
     </CofreProvider>
   </StrictMode>,
 );

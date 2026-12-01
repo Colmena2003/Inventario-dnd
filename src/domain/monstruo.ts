@@ -8,12 +8,12 @@
 import { instancia, normalizar, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
 import { modificador } from './reglas';
 import { tiradaDeValor } from './ataques';
-import { ABREV_CAR } from './catalogo';
+import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, HABILIDAD_INGLES } from './catalogo';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, QUIEN_DM, azar, CASEROS, parsearFormula, type Tirada } from './dados';
 import { edicionDe } from './ediciones';
-import { valor, type Valor } from './efectos';
-import type { Caracteristica, Estado, HabilidadCriatura, Instancia, SiguienteDano } from './tipos';
+import { aplicar, modsEfectos, sumar, valor, type Valor } from './efectos';
+import type { Caracteristica, Estado, Habilidad, HabilidadCriatura, Instancia, ObjetivoMod, SiguienteDano } from './tipos';
 
 export interface DatosAccion {
   /** Bono de ataque: «+5». */
@@ -112,6 +112,47 @@ export function prepararTiradaCriatura(e: Estado, instanciaId: string, que: 'sal
   const motivo = `${que === 'salvacion' ? 'Salvación' : 'Prueba'} de ${ABREV_CAR[car]}`;
   const prep = tiradaDeValor(conCondiciones(e, i, valor(bono, ABREV_CAR[car]), que, car), motivo, { salvacion: que === 'salvacion' });
   return crearTirada({ ...base(i), seleccion: prep.seleccion, modificador: prep.modificador, motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), ...(prep.sinCritico ? { sinCritico: true } : {}) }, generar);
+}
+
+const clavePericia = (s: string) => normalizar(s).replace(/\s+/g, '');
+const nombresPericias = new Map<string, Habilidad>([
+  ...HABILIDADES.map(([id, nombre]): [string, Habilidad] => [clavePericia(nombre), id]),
+  ...Object.entries(HABILIDAD_INGLES).map(([nombre, id]): [string, Habilidad] => [clavePericia(nombre), id]),
+]);
+
+/** Los números que escribió el máster son bonos totales, también cuando valen cero. */
+function leerPericias(texto = '') {
+  const bonos: Partial<Record<Habilidad, number>> = {};
+  for (const m of texto.matchAll(/([\p{L}]+(?:[ \t]+[\p{L}]+)*)\s*[:.]?\s*([+−-])\s*(\d+)/gu)) {
+    const id = nombresPericias.get(clavePericia(m[1]));
+    if (id) bonos[id] = (m[2] === '+' ? 1 : -1) * Number(m[3]);
+  }
+  return bonos;
+}
+
+/** El selector y el dado usan el mismo valor, con los efectos y las condiciones de esa instancia. */
+export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'salvacion') {
+  const c = plantillaDe(e, i);
+  const efectos = modsEfectos(i);
+  const cond = efectosCondiciones(i, edicionDe(e));
+  const conBono = (car: Caracteristica, id: Habilidad | Caracteristica, nombre: string, explicito: number | undefined, objetivos: ObjetivoMod[]) => {
+    const base = c?.caracteristicas?.[car] ?? 10;
+    const ajustada = aplicar(valor(base, car), efectos, [`car:${car}`]);
+    const mod = modificador(Math.min(30, ajustada.total));
+    // Un bono guardado ya incluye su característica original.
+    const bono = (explicito ?? modificador(base)) + mod - modificador(base);
+    let v = aplicar(valor(bono, nombre), efectos, objetivos);
+    const desv = tipo === 'habilidad' ? cond.desvPruebas : [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : [])];
+    if (desv.length) v = { ...v, desv: [...(v.desv ?? []), ...desv] };
+    v = sumar(v, 'Agotamiento', -cond.penD20);
+    return { id, nombre, valor: v };
+  };
+  if (tipo === 'salvacion') {
+    const bonos = salvacionesCriatura(c);
+    return CARACTERISTICAS.map(([car, , nombre]) => conBono(car, car, nombre, bonos[car], ['salv:todas', `salv:${car}`]));
+  }
+  const bonos = leerPericias(c?.pericias);
+  return HABILIDADES.map(([id, nombre, car]) => conBono(car, id, nombre, bonos[id], ['pruebas:todas', `prueba:${car}`, `hab:${id}`]));
 }
 
 // ── Acciones legendarias ───────────────────────────────────────────

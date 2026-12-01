@@ -1,7 +1,7 @@
 // B1 (docs/hoja-de-ruta/PC1-MESA.md, M-1b y M-1e): el tablero con dos navegadores a la vez, el Máster y una jugadora,
 // contra el Supabase de mentira de este PC (sin nube). La campaña de princesas lleva dos escenas: una a la vista, que es
-// la del grupo, y una preparada, que a la jugadora no le llega ni por la red. Comprueba también que el puntero, el
-// ping y la cámara del Máster viajan por el canal efímero.
+// la del grupo, y una preparada, que a la jugadora no le llega ni por la red. Comprueba también que el ping y la
+// cámara del Máster viajan por el canal efímero (y que el puntero ya no).
 //   npx playwright test e2e/mesa-tablero.e2e.ts
 
 import { expect, test, type Page } from '@playwright/test';
@@ -38,7 +38,7 @@ function espiarRed(page: Page): string[] {
 
 const lienzoDe = (p: Page) => p.locator('.mesa-tv-lienzo');
 
-test('el tablero: escena del grupo, la preparada no llega y punteros, pings y cámara viajan', async ({ browser }) => {
+test('el tablero: escena del grupo, la preparada no llega y pings y cámara viajan', async ({ browser }) => {
   const dm = await (await browser.newContext()).newPage();
   const jug = await (await browser.newContext()).newPage();
   const red = espiarRed(jug);
@@ -81,16 +81,17 @@ test('el tablero: escena del grupo, la preparada no llega y punteros, pings y c�
     expect(red.join('\n')).not.toContain(ESCENA_SECRETA);
   });
 
-  await test.step('el puntero y el ping del Máster le llegan por el canal efímero', async () => {
+  await test.step('el ping del Máster le llega por el canal efímero y el puntero ya no viaja', async () => {
     const caja = (await lienzoDe(dm).boundingBox())!;
     const cx = caja.x + caja.width / 2, cy = caja.y + caja.height / 2;
     await dm.mouse.move(cx, cy);
     await dm.mouse.move(cx + 40, cy + 30, { steps: 5 });
-    await expect.poll(() => red.join('\n')).toContain('"tipo":"puntero"');
     await dm.keyboard.down('Alt');
     await dm.mouse.click(cx, cy);
     await dm.keyboard.up('Alt');
     await expect.poll(() => red.join('\n')).toContain('"tipo":"ping"');
+    // Los punteros de los demás se quitaron (2026-12-01): mover el ratón no manda nada
+    expect(red.join('\n')).not.toContain('"tipo":"puntero"');
   });
 
   await test.step('«Seguid mi cámara» manda la vista del Máster', async () => {

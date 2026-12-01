@@ -3,9 +3,11 @@
 // criatura y la Mesa podrá usarlas igual que las de un personaje.
 
 import { useState } from 'react';
+import { instancia, plantillaDe } from '../domain/actor';
+import { useCofre } from '../store/cofre';
 import { comoRasgo, habilidadOculta, TIPOS_HABILIDAD, tieneMecanica } from '../domain/bestiario';
 import { cdDe, mecanicaDe, nombreCar, tiradasDe } from '../domain/habilidades';
-import type { HabilidadCriatura, HabilidadPj, TipoHabilidad } from '../domain/tipos';
+import type { HabilidadCriatura, HabilidadPj, Instancia, TarjetaHabilidad, TipoHabilidad } from '../domain/tipos';
 import { CamposHabilidad, textoBoton, useTirarRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { Icono } from './piezas';
@@ -79,7 +81,7 @@ export function EditorHabilidadesCriatura({ lista, onLista }: { lista: Habilidad
 }
 
 /** Los botones de sus tiradas y su salvación en la ficha de la criatura: tira el DM, con el nombre de la habilidad. */
-export function TiradasCriatura({ h }: { h: HabilidadCriatura }) {
+export function TiradasCriatura({ h, origen }: { h: HabilidadCriatura; origen?: Pick<Instancia, 'id' | 'nombre'> }) {
   const tirar = useTirarRasgo();
   const r = comoRasgo(h);
   // El ataque primero, como se tira en la mesa
@@ -90,8 +92,20 @@ export function TiradasCriatura({ h }: { h: HabilidadCriatura }) {
     <div className="cr-hab-tiradas">
       {salv && <span className="cr-hab-salv">Salvación de {nombreCar(salv.car)} CD {cdDe(r, {}) ?? '?'}{salv.exito ? ` · si la supera: ${salv.exito}` : ''}</span>}
       {tiradas.map((t, i) => (
-        <button key={i} type="button" className="pbtn" onClick={() => tirar(undefined, r, t)}>{textoBoton(t, {})}</button>
+        <button key={i} type="button" className="pbtn" onClick={() => tirar(undefined, r, t, origen)}>{textoBoton(t, {})}</button>
       ))}
     </div>
   );
+}
+
+/** Los dados de una tarjeta de la Mesa se leen de la plantilla privada del token que la publicó. */
+export function TiradasCriaturaPublicada({ quien, habilidad }: { quien: string; habilidad: TarjetaHabilidad }) {
+  const { estado, rol } = useCofre();
+  if (rol?.tipo !== 'dm') return null;
+  const origen = instancia(estado, quien);
+  if (!origen) return null;
+  const habilidades = plantillaDe(estado, origen)?.habilidades ?? [];
+  // Las tarjetas antiguas guardaban solo texto. Si el nombre se repite, no se puede identificar con certeza.
+  const candidatas = habilidades.filter((h) => habilidad.habilidadId ? h.id === habilidad.habilidadId : h.nombre?.trim() === habilidad.nombre);
+  return candidatas.length === 1 ? <TiradasCriatura h={candidatas[0]} origen={origen} /> : null;
 }

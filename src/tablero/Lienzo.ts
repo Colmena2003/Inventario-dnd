@@ -9,7 +9,7 @@
 // diseño y su resolución es `escala × devicePixelRatio`, así cada píxel de la textura cae en uno de la pantalla.
 // PixiJS ya pasa las coordenadas del ratón a píxeles de diseño (divide por el tamaño en pantalla del canvas).
 
-import { Application, Container, Graphics, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
 import { mosaicos } from './mosaicos';
@@ -23,8 +23,6 @@ export interface OpcionesLienzo {
 
 /** Lo que el lienzo cuenta hacia fuera (M-1e). Los puntos, en píxeles del mapa. */
 export interface OyentesLienzo {
-  /** El ratón se mueve sobre el tablero (null: ha salido). */
-  puntero?: (p: Punto | null) => void;
   /** Alt + clic, o mantener el dedo quieto: un ping. `centrar`: con Mayús (el Máster lleva ahí a todos). */
   ping?: (p: Punto, centrar: boolean) => void;
   /** La cámara ha cambiado: el centro de la vista y el zoom. */
@@ -39,9 +37,6 @@ export interface OyentesLienzo {
 
 /** Una referencia ya marcada al alinear: su rectángulo (en píxeles del mapa) y las casillas que abarca. */
 export interface MarcaAlinear extends Rect { nx: number; ny: number }
-
-/** Un puntero de otro jugador, para dibujarlo. */
-export interface PunteroVisto { quien: string; nombre: string; color: string; x: number; y: number }
 
 /** Mantener el dedo quieto este tiempo hace un ping (en tableta no hay Alt). */
 const PING_TACTIL_MS = 600;
@@ -76,13 +71,9 @@ export class LienzoTablero {
   private pinza: { distancia: number; centro: Punto } | null = null;
   private destruido = false;
   private alRueda = (e: WheelEvent) => this.rueda(e);
-  private alSalir = () => this.oyentes.puntero?.(null);
   private oyentes: OyentesLienzo = {};
   /** Mantener el dedo: el temporizador del ping táctil y dónde empezó. */
   private pulsacion: { t: ReturnType<typeof setTimeout>; desde: Punto } | null = null;
-  private vistos: PunteroVisto[] = [];
-  /** El dibujo de cada puntero ajeno, por quién: se mueve de sitio en vez de rehacerlo (rehacer el nombre cuesta). */
-  private marcasPuntero = new Map<string, { c: Container; nombre: string; color: string }>();
   private pings: { g: Graphics; desde: number; color: number }[] = [];
   /**
    * El lienzo se dibuja solo cuando algo cambia (cámara, escena, punteros, pings…), no a cada fotograma: con el mapa
@@ -164,7 +155,6 @@ export class LienzoTablero {
     app.stage.on('pointerup', (e) => this.subir(e));
     app.stage.on('pointerupoutside', (e) => this.subir(e));
     app.canvas.addEventListener('wheel', this.alRueda, { passive: false });
-    app.canvas.addEventListener('pointerleave', this.alSalir);
     window.addEventListener('keydown', this.alTecla);
     window.addEventListener('keyup', this.alTecla);
     // El menú del navegador estorba al arrastrar con el botón derecho; el menú propio llega con la selección (M-1d)
@@ -284,7 +274,6 @@ export class LienzoTablero {
       this.pintarAlineacion();
       return;
     }
-    if (e.pointerType === 'mouse') this.oyentes.puntero?.(this.mundo.toLocal(e.global));
     if (this.caja) {
       const p = this.mundo.toLocal(e.global), d = this.caja.desde;
       this.caja.rect = { x: d.x, y: d.y, ancho: p.x - d.x, alto: p.y - d.y };
@@ -488,48 +477,10 @@ export class LienzoTablero {
     this.pintar();
   }
 
-  // ---- Punteros y pings de los demás (M-1e) ----
+  // ---- Pings de los demás (M-1e; los punteros de los demás se quitaron el 2026-12-01) ----
 
   ponerOyentes(o: OyentesLienzo) {
     this.oyentes = o;
-  }
-
-  /** Dibuja los punteros de los demás: una punta de flecha de su color con su nombre. */
-  ponerPunteros(lista: PunteroVisto[]) {
-    const capa = this.capas.get('puntero')!;
-    const igual = lista.length === this.vistos.length && lista.every((p, i) => {
-      const v = this.vistos[i];
-      return v.quien === p.quien && v.x === p.x && v.y === p.y;
-    });
-    if (igual) return;
-    this.vistos = lista;
-    const quedan = new Set(lista.map((p) => p.quien));
-    for (const [quien, m] of this.marcasPuntero) {
-      if (quedan.has(quien)) continue;
-      m.c.destroy({ children: true });
-      this.marcasPuntero.delete(quien);
-    }
-    for (const p of lista) {
-      let m = this.marcasPuntero.get(p.quien);
-      if (m && (m.nombre !== p.nombre || m.color !== p.color)) {
-        m.c.destroy({ children: true });
-        m = undefined;
-      }
-      if (!m) {
-        const c = new Container({ label: 'puntero' });
-        const color = colorNum(p.color);
-        c.addChild(new Graphics().poly([0, 0, 0, 18, 5, 14, 9, 22, 12, 21, 8, 13, 14, 13]).fill({ color }).stroke({ color: 0x0b0907, width: 1.5 }));
-        const t = new Text({ text: p.nombre, style: { fontFamily: 'Alegreya, Georgia, serif', fontSize: 13, fill: '#f1e3c0', stroke: { color: '#0b0907', width: 3 } } });
-        t.position.set(14, 16);
-        c.addChild(t);
-        capa.addChild(c);
-        m = { c, nombre: p.nombre, color: p.color };
-        this.marcasPuntero.set(p.quien, m);
-      }
-      m.c.position.set(p.x, p.y);
-      m.c.scale.set(1 / this.camara.zoom);
-    }
-    this.pintar();
   }
 
   /** Un ping en este punto del mapa: tres aros que se abren, del color de quien lo hace. */
@@ -593,7 +544,6 @@ export class LienzoTablero {
     this.carga++;
     cancelAnimationFrame(this.fotograma);
     this.app.canvas.removeEventListener('wheel', this.alRueda);
-    this.app.canvas.removeEventListener('pointerleave', this.alSalir);
     window.removeEventListener('keydown', this.alTecla);
     window.removeEventListener('keyup', this.alTecla);
     this.observadores.clear();

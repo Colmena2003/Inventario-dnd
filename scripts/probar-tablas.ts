@@ -242,6 +242,15 @@ async function main() {
       comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
     }
 
+    const idTirada = crypto.randomUUID();
+    const tiradaAjena = await jug.sb.rpc('aplicar_accion', {
+      p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'anotar-tirada' },
+      p_cambios: [{ t: 'registro', id: idTirada, v: null, quien: lobo1.id, set: {
+        id: idTirada, tipo: 'tirada', autor: lobo1.nombre, quien: lobo1.id, tirada: { quien: lobo1.id },
+      } }],
+    });
+    comprobar('solo el máster puede firmar la tirada de una criatura en el servidor', tiradaAjena.error?.code === '42501');
+
     // ── Iniciativa y turnos (10-turnos.sql) ──
     await jug.bajar(codigo);
     const miIni = await jug.hacer(codigo, { tipo: 'iniciativa', puestos: [puestoFijo(jug.estado, pj2.id, 14)!] });

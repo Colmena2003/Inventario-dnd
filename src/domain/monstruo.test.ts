@@ -3,7 +3,7 @@ import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { total } from './dados';
 import { anadirInstancias, prepararInstancias } from './encuentro';
-import { leerAccion, legendariasMax, prepararAtaque, prepararDano, prepararTiradaCriatura, tieneTirada } from './monstruo';
+import { leerAccion, legendariasMax, prepararAtaque, prepararDano, prepararTiradaCriatura, pruebasDelToken, tieneTirada } from './monstruo';
 import { migrar } from './objetos';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
 
@@ -67,6 +67,29 @@ describe('tirar con la criatura (A3.7)', () => {
     expect(total(prepararTiradaCriatura(e0, 'd:0', 'salvacion', 'des', () => 10)!)).toBe(13);
     expect(total(prepararTiradaCriatura(e0, 'd:0', 'prueba', 'fue', () => 10)!)).toBe(14);
     expect(prepararTiradaCriatura(e0, 'd:0', 'salvacion', 'des')!.sinCritico).toBe(true);
+  });
+
+  it('usa la pericia guardada, también con signos, nombres compuestos, ceros y fichas en inglés', () => {
+    const e = { ...e0, bestiario: [{ ...dragon, pericias: 'Atletismo+6, Juego de manos −2, Insight +0' }] };
+    const opciones = pruebasDelToken(e, e.instancias![0], 'habilidad');
+    const bonos = Object.fromEntries(opciones.map(p => [p.id, p.valor.total]));
+    expect(opciones).toHaveLength(18);
+    expect(bonos).toMatchObject({ atletismo: 6, juegoDeManos: -2, perspicacia: 0, intimidacion: 2 });
+  });
+
+  it('aplica las condiciones y efectos solo al token que los tiene', () => {
+    const e = { ...e0, bestiario: [{ ...dragon, salvaciones: 'Des +0', pericias: 'Atletismo +6' }] };
+    const i = e.instancias![0];
+    const afectada = { ...i, condiciones: ['Envenenado'], efectos: [{
+      id: 'fuerza', nombre: 'Fuerza aumentada', duracion: { tipo: 'indefinida' as const },
+      modificadores: [{ objetivo: 'car:fue' as const, valor: 2 }, { objetivo: 'hab:atletismo' as const, valor: 1 }],
+    }] };
+    const atletismo = (actor: typeof i) => pruebasDelToken(e, actor, 'habilidad').find(p => p.id === 'atletismo')!.valor;
+    expect(atletismo(afectada)).toMatchObject({ total: 8, desv: ['Envenenado'] });
+    expect(atletismo(i).total).toBe(6);
+    const salvaciones = pruebasDelToken(e, afectada, 'salvacion');
+    expect(salvaciones.find(p => p.id === 'des')!.valor.total).toBe(0);
+    expect(salvaciones.find(p => p.id === 'fue')!.valor.total).toBe(5);
   });
 
   it('una escondida tira en privado', () => {

@@ -1,10 +1,11 @@
 // Lo que une el lienzo del tablero con la campaña (B1): qué escena ve cada uno (domain/escenas.ts) y, por el canal
-// efímero (A1.6, M-1e), los punteros y los pings de los demás y la cámara del Máster cuando pide «seguid mi cámara».
+// efímero (A1.6, M-1e), los pings de los demás y la cámara del Máster cuando pide «seguid mi cámara». Los punteros de
+// los demás se quitaron el 2026-12-01: mandaban un aviso a cada movimiento del ratón y la web iba peor.
 // Lo usa EsqueletoMesa; el lienzo en sí es TableroLienzo.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { conCambios, escena as escenaPorId, escenaDe, escenaDelEspectador, mapaDe, type CambiosCuadricula } from '../../domain/escenas';
-import { anotarPuntero, COLOR_MASTER, colorValido, type Efimero, type PunteroAjeno } from '../../domain/presencia';
+import { COLOR_MASTER, colorValido, type Efimero } from '../../domain/presencia';
 import { useCofre } from '../../store/cofre';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { vistaDeEscena } from '../../tablero/vista';
@@ -62,46 +63,25 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   const [comoJugador, setComoJugador] = useState(false);
   const [seguidme, setSeguidme] = useState(false);
 
-  // Los punteros de los demás en mi escena. No pasan por React: llegan hasta 4 veces por segundo por jugador y cada
-  // repintado de la Mesa entera costaba más que el puntero; van directos al lienzo.
-  const punteros = useRef<PunteroAjeno[]>([]);
-  const caducar = useRef<ReturnType<typeof setInterval> | null>(null);
-  const ponerPunteros = useCallback((l: PunteroAjeno[]) => {
-    punteros.current = l;
-    control.current?.punteros(l.map(({ hasta: _h, ...p }) => p));
-    // Los que dejan de dar noticias se van solos: se mira cada segundo mientras quede alguno
-    if (!l.length && caducar.current) {
-      clearInterval(caducar.current);
-      caducar.current = null;
-    } else if (l.length && !caducar.current) {
-      caducar.current = setInterval(() => {
-        const ahora = Date.now();
-        if (punteros.current.some((p) => p.hasta <= ahora)) ponerPunteros(punteros.current.filter((p) => p.hasta > ahora));
-      }, 1000);
-    }
-  }, [control]);
-  useEffect(() => () => { if (caducar.current) clearInterval(caducar.current); }, []);
+  // Los pings y la cámara de los demás, solo los de mi escena
   const escenaVivo = useRef(escenaId);
   escenaVivo.current = escenaId;
   const esDmUsuario = useRef((u: string) => presentes.some((p) => p.usuario === u && p.rol === 'dm'));
   esDmUsuario.current = (u: string) => presentes.some((p) => p.usuario === u && p.rol === 'dm');
-  useEffect(() => { ponerPunteros([]); }, [escenaId, ponerPunteros]);
   useEffect(() => escucharEfimero((e: Efimero) => {
     if (e.quien === yoPresente) return;
-    if (e.tipo === 'puntero') ponerPunteros(anotarPuntero(punteros.current, e, escenaVivo.current, Date.now()));
-    else if (e.tipo === 'ping' && e.escena === escenaVivo.current && Number.isFinite(e.x) && Number.isFinite(e.y)) {
+    if (e.tipo === 'ping' && e.escena === escenaVivo.current && Number.isFinite(e.x) && Number.isFinite(e.y)) {
       control.current?.ping(e.x, e.y, colorValido(e.color));
       if (e.centrar && esDmUsuario.current(e.quien)) control.current?.mirar(e.x, e.y);
     } else if (e.tipo === 'camara' && !esDm && e.escena === escenaVivo.current && esDmUsuario.current(e.quien)
         && [e.x, e.y, e.zoom].every(Number.isFinite)) {
       control.current?.mirar(e.x, e.y, e.zoom);
     }
-  }), [escucharEfimero, yoPresente, esDm, control, ponerPunteros]);
+  }), [escucharEfimero, yoPresente, esDm, control]);
 
   const camaraFinal = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (camaraFinal.current) clearTimeout(camaraFinal.current); }, []);
   const oyentes = useMemo<OyentesLienzo>(() => ({
-    puntero: (p) => efimero({ tipo: 'puntero', quien: yoPresente, nombre, color, escena: escenaId, x: p ? Math.round(p.x) : null, y: p ? Math.round(p.y) : null }),
     ping: (p, centrar) => {
       const x = Math.round(p.x), y = Math.round(p.y);
       control.current?.ping(x, y, color);
