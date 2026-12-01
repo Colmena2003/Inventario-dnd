@@ -48,6 +48,10 @@
 /* El lienzo de PixiJS (B1, tablero/Lienzo.ts) llena el hueco; la cuadrícula la pinta él */
 .mesa-tv-lienzo { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .mesa-tv-lienzo > canvas { display: block; cursor: grab; }
+/* Alineando la cuadrícula: la flecha del ratón (no la mano de arrastrar) para ver dónde se pincha, y las fichas no se
+   interponen al marcar */
+.mesa-tv-mapa.alineando .mesa-tv-lienzo > canvas { cursor: default !important; }
+.mesa-tv-mapa.alineando .mesa-tv-capa, .mesa-tv-mapa.alineando .mesa-tv-capa * { pointer-events: none !important; }
 .mesa-tv-mapa::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 160px rgba(0, 0, 0, .85); }
 .mesa-tv-aviso {
   position: relative; width: min(520px, 70%); padding: 26px 32px 22px; display: flex; flex-direction: column; gap: 10px; font-family: var(--f-datos); color: var(--texto-2);

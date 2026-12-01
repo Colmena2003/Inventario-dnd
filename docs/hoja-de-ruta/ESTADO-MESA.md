@@ -14,6 +14,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · Alinear con bloques de 3 × 3** (rama `mesa/arreglos-fichas`; sin SQL). A petición de la dueña: cada
+referencia es un bloque fijo de 3 × 3 casillas (`CASILLAS_REFERENCIA` en `alineacion.ts`; el cálculo con varias
+referencias no cambia), el recuadro sale cuadrado al arrastrar y con Alt + flechas, y fuera los campos de casillas.
+Clic derecho (`contextmenu` del lienzo, `cancelarReferencia`) borra la que se está marcando, también a medio arrastrar.
+Con la clase `alineando` en `.mesa-tv-mapa`, el lienzo lleva la flecha del ratón y la capa de fichas no recibe clics.
+Pasos del panel reescritos.
+
 **2026-12-01 · Asas de Roll20 y publicación** (rama `mesa/arreglos-fichas`). Fusionada en `main` (`0eb9ed1`) con el sí
 de la dueña, tras juntar los PR 19 y 22 del PC 2 (traen `18-tiradas-criatura.sql`, **sin aplicar**: pide su sí). Después,
 a petición suya («deja de añadir ventanas innecesarias»): fuera el cuadro «Tamaño»; al elegir una sola ficha, el Máster

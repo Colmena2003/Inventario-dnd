@@ -8,6 +8,12 @@
 
 import { PX_CASILLA_MAX, PX_CASILLA_MIN, type Cuadricula } from './escenas';
 
+/**
+ * Cada referencia abarca siempre un bloque de 3 × 3 casillas (decisión de la dueña, 2026-12-01): no hay que contar ni
+ * escribir nada, basta con recuadrar nueve casillas del dibujo de línea a línea. Varias, por el mapa, afinan el cálculo.
+ */
+export const CASILLAS_REFERENCIA = 3;
+
 /** Un rectángulo marcado sobre el mapa (en píxeles del mapa), de línea a línea, que abarca `nx` × `ny` casillas. */
 export interface Referencia {
   x: number;
