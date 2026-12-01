@@ -4,7 +4,7 @@
 // grupo va en el menú de cada escena. Se reordenan arrastrando por el asa (y una escena se suelta en otra carpeta).
 // Las acciones, en domain/accionesMesa.ts.
 
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { escenaDe, escenaDelGrupo, escenasDe, leerPlegadas, mapaDe, nombreCopia, porCarpetas, type Escena } from '../../domain/escenas';
 import { esRecurso, textoMedidas } from '../../domain/recursos';
 import type { Documento } from '../../domain/tipos';
@@ -212,9 +212,22 @@ function MenuEscena({ x, grupo, pos, onCerrar, onEditar, onBorrar, onDuplicar }:
   const estaAqui = (pj: string) => escenaDe(estado, pj)?.id === x.id;
   const aqui = estado.personajes.filter((p) => estaAqui(p.id));
   const [retirar, setRetirar] = useState(false);
+  // El menú tiene que caber en la pantalla: si se sale por abajo (una escena del final de la lista, o al desplegar
+  // «Llevar a…»), sube; si ni así cabe, se desplaza por dentro
+  const { escala } = useLienzo();
+  const [ajuste, setAjuste] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    const el = ancla.current, lienzo = document.querySelector('.lienzo')?.getBoundingClientRect();
+    if (!el || !lienzo) return;
+    const margen = 12, alto = lienzo.height / escala, arriba = typeof pos.top === 'number' ? pos.top : 0;
+    const h = el.scrollHeight;
+    const top = Math.max(margen, Math.min(arriba, alto - margen - h));
+    const r: CSSProperties = { top, maxHeight: alto - 2 * margen, overflowY: 'auto' };
+    setAjuste((a) => (a.top === r.top && a.maxHeight === r.maxHeight ? a : r));
+  }, [pos.top, escala, llevar, retirar, aqui.length, estado.personajes.length]);
   return (
     <Capa>
-    <div ref={ancla} className="esc-menu mesa-tv-menu" role="menu" aria-label={`Opciones de ${x.nombre}`} style={pos}>
+    <div ref={ancla} className="esc-menu mesa-tv-menu" role="menu" aria-label={`Opciones de ${x.nombre}`} style={{ ...pos, ...ajuste }}>
       {!grupo && <button type="button" role="menuitem" className="pri" onClick={hacer(() => hacerMesa({ tipo: 'activar-escena', escenaId: x.id }))}>Llevar al grupo aquí</button>}
       <button type="button" role="menuitem" aria-expanded={llevar} onClick={() => setLlevar((v) => !v)}>Llevar a…<span className="esc-flecha">{llevar ? '▾' : '▸'}</span></button>
       {llevar && (

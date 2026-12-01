@@ -9,5 +9,6 @@ export default {
     { tipo: 'cambio', texto: '«Alinear con el mapa» ya no se fía de una sola casilla: marcas varios rectángulos de varias casillas (en el centro y en las esquinas) y calcula la cuadrícula que mejor casa con todos. Te dice qué zonas faltan por comprobar y avisa si el dibujo del mapa no es regular y no puede casar perfecto.' },
     { tipo: 'nuevo', texto: 'Las carpetas de escenas se pliegan y despliegan (y hay «Plegar todas»); cada navegador recuerda cuáles dejaste cerradas.' },
     { tipo: 'arreglo', texto: 'El cajón de escenas ya no se vuelve transparente al pasar el ratón, y «Escena nueva» está arriba, siempre a mano aunque haya muchas escenas.' },
+    { tipo: 'arreglo', texto: 'El menú «⋯» de las escenas del final de la lista ya no se sale de la pantalla: sube para caber (también al desplegar «Llevar a…»).' },
   ],
 } satisfies Novedad;
