@@ -14,6 +14,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · B1 fusionado y SQL 16 aplicado.** PR #17 (`mesa/b1-escenas`) fusionado en `main` con el «sí» de la dueña
+(commit `9c7b550`). `16-escenas.sql` aplicado en el servidor con permiso (migración `16-escenas`); comprobado: tabla
+`e_escenas` con RLS, las cinco funciones nuevas, una escena preparada no le llega a un jugador y
+`estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Ya se pueden crear escenas en las campañas en tablas.
+- Falta de B1: M-1d (con M-2) y M-1g (tableta de verdad, la dueña). Siguiente: M-2 en `mesa/b2-fichas`.
+
 **2026-11-30 · B1 subido para su PR, y el servidor de C-1 hecho por el PC 1** (INC-4 en `cofre/incidencias`).
 - `mesa/b1-escenas` (con `mesa/b1-lienzo` dentro) al día con `main`: 1024 pruebas y build en verde. Subida a GitHub
   con permiso de la dueña para abrir el PR; **sin fusionar**.
