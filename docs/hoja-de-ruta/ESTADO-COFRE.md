@@ -13,6 +13,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · C-3 publicada:** `cofre/huecos-combate-4` unida a main con el sí de la dueña (PR #18, 1445d1c), Vercel correcto. Al traer main chocaron dos novedades con id `2026-11-30-1900`: la del Cofre pasa a `2026-11-30-1905`.
+
 **2026-12-01 · C-3 punto 3: los huecos de combate que quedan** (rama `cofre/huecos-combate-4`, sin subir). Con
 «Al usarlo, elige» (`opcionesUso.ts`): la extensión de la Furia de 2024 (tres formas), Know Your Enemy (siete, se pulsan
 dos), Spell Breaker, Splintered Summons y Gravity Well (**falta: tablero** para mover 5 pies). Las pasivas de daño
