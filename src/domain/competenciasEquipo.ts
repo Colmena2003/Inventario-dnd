@@ -105,6 +105,11 @@ export function leerCompetencias(texto: string, pista: Contexto = null): Omit<Co
     [/martial weapons? that (?:have|has) the light property/gi, 'marciales:ligeras'],
     [/(?:all )?melee martial weapons? that (?:don't|do not) have the two-handed or heavy property/gi, 'marciales:cac-una-mano'],
     [/martial ranged weapons?/gi, 'marciales:distancia'],
+    // Las mismas, como las escribe en español la nota de los rasgos (scripts/5etools/pasivasRasgo.ts)
+    [/armas marciales cuerpo a cuerpo que no sean a dos manos ni pesadas/gi, 'marciales:cac-una-mano'],
+    [/armas marciales a distancia/gi, 'marciales:distancia'],
+    [/armas marciales (?:sutiles o ligeras|con la propiedad sutil o ligera)/gi, 'marciales:sutiles-o-ligeras'],
+    [/armas marciales (?:ligeras|con la propiedad ligera)/gi, 'marciales:ligeras'],
   ];
   for (const [re, k] of conCondicion) if (re.test(t)) { r.armas.push(k); t = t.replace(re, ' , '); }
   // Lo que sea a elegir se queda fuera entero (con sus «or»): lo pide su propio menú

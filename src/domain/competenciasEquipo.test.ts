@@ -27,7 +27,8 @@ const ids = () => `c${n++}`;
 const clase = (id: string) => (clases as unknown as EntradaClase[]).find((c) => c.id === id)!;
 const rasgoSub = (claseId: string, sub: RegExp, rasgo: string): HabilidadPj => {
   const r = clase(claseId).subclases!.find((s) => sub.test(s.nombre))!.rasgos!.find((x) => x.nombre === rasgo)!;
-  return { id: ids(), nombre: r.nombre, tipo: 'subclase', descripcion: r.descripcion };
+  // Con sus modificadores del compendio, como llegan a la ficha (la nota «Competencia con …» en español)
+  return { id: ids(), nombre: r.nombre, tipo: 'subclase', descripcion: r.descripcion, modificadores: (r as { modificadores?: HabilidadPj['modificadores'] }).modificadores };
 };
 const rasgoClase = (c: EntradaClase): HabilidadPj => {
   const k = c.competencias!;
@@ -58,6 +59,8 @@ describe('leer competencias', () => {
     expect(leerCompetencias('hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, 1 herramienta a elegir')).toEqual({ armas: ['battleaxe', 'handaxe', 'light-hammer', 'warhammer'], armaduras: [], herramientas: [] });
     expect(leerCompetencias('light and medium armor').armaduras).toEqual(['ligera', 'media']);
     expect(leerCompetencias("Choose one type of Artisan's Tools or Musical Instrument").herramientas).toEqual([]);
+    expect(leerCompetencias('armas marciales cuerpo a cuerpo que no sean a dos manos ni pesadas').armas).toEqual(['marciales:cac-una-mano']);
+    expect(leerCompetencias('armas marciales a distancia').armas).toEqual(['marciales:distancia']);
     expect(leerCompetencias("heavy armor and smith's tools")).toEqual({ armas: [], armaduras: ['pesada'], herramientas: ['herramientas de herrero'] });
   });
 });
