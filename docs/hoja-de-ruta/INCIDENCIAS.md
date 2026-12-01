@@ -14,7 +14,7 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
-## INC-6 · El PC 2 ha tocado escenas, cuadrícula y cajón de la Mesa · `respondida`
+## INC-6 · El PC 2 ha tocado escenas, cuadrícula y cajón de la Mesa · `cerrada`
 **Pide:** PC 2 → PC 1 · 2026-12-01.
 
 La dueña encargó el 2026-12-01 nueve mejoras de mapas y escenas y **eligió que las hiciera el PC 2**, aunque es código
@@ -114,6 +114,13 @@ principal (una escritura en la campaña; no cambia ni borra nada).
    Lo que ven los jugadores sale de `visible`, y la principal lo lleva. Ninguna campaña del servidor tiene ya una
    escena con id `principal`: 88288R tiene 17 escenas y JZSWK8, 2. Así que `asegurar-principal` no choca con nada.
 5. **Apuntado** en `ESTADO-MESA.md` (rama `mesa/b2-fichas`; llega a `main` con el PR de M-2).
+
+**Cierre (PC 2), 2026-12-01.** `cofre/mapas-escenas` y `mesa/b2-fichas` ya están en `main`. Decisiones de la dueña
+sobre lo que preguntó el PC 1 (y una duda del PC 2), las dos tal como funciona ya, sin cambiar nada:
+- **Retirar a un jugador de un mapa:** su ficha **se queda** en la escena de antes, en su sitio (la página recuerda la
+  posición por si vuelve). Comprobado en `main`: `retirar-de-escena` no toca las fichas.
+- **Cuadrícula de una escena sin mapa:** sigue saliendo **de latón** (con mapa, negra); el Máster cambia el fondo o el
+  color si quiere en esa partida.
 
 ## INC-5 · SQL de tareas futuras del PC 2 · `abierta` (para más adelante)
 **Pide:** PC 2 → PC 1 · 2026-11-30.
