@@ -14,6 +14,26 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · M-2 empezado: dominio, SQL y hoja de diseño** (rama `mesa/b2-fichas`, sin subir). **SQL
+`17-fichas.sql` escrito, sin aplicar** (va con el PR, con permiso).
+- **Fichas** (`domain/fichas.ts`): un personaje o una instancia puesto en una escena, en casillas (media casilla para
+  las diminutas), con altura, escondida (capa del Máster) y bloqueada; un actor, una vez por escena. Lo demás sale del
+  actor (`actor.ts`), así que la vida, las condiciones y el tamaño van solos.
+- **Acciones** en `accionesMesa.ts`: `poner-fichas` (las criaturas del bestiario entran numeradas y con sus PV en la
+  misma acción), `mover-fichas`, `editar-fichas`, `quitar-fichas`, `duplicar-fichas` (Alt + arrastrar: otra instancia,
+  «Lobo 3») y `pausar-mesa` (`pausa` en la fila `mesa`). Todo del Máster menos mover: un jugador solo la de su
+  personaje, sin bloqueo ni pausa; también deshace lo que movió. Borrar una escena se lleva sus fichas; duplicar una
+  escena todavía no copia sus fichas.
+- **Tablas**: `e_fichas` en `tablas.ts`, `acceso.ts` y `deshacer.ts`; la escondida, la de una escena preparada o la
+  de una criatura oculta no se manda a los jugadores. De una criatura «solo de vista» los jugadores reciben ahora
+  `tokenUrl` y `espacio` (lo pedía la hoja de ruta). Probado con `fichas.test.ts` (13) y
+  `scripts/probar-tablas.ts --local` (8 comprobaciones nuevas, todo bien).
+- **Hoja de diseño** `diseno/Fichas.dc.html`, **esperando el visto bueno**: la ficha y lo de alrededor (placa,
+  condiciones, concentración, altura, candado, caída, escondida), ponerlas (pestaña «Criaturas» y columna del grupo),
+  moverlas y «Parar el movimiento», selección (caja, barrita, clic derecho, atajos) y una regla de mesa nueva: qué ven
+  los jugadores de la vida de los monstruos (por defecto, solo la barra).
+- Falta: la pantalla (todo M-2 y M-1d), novedad, pruebas de dos navegadores y el PR.
+
 **2026-12-01 · B1 fusionado y SQL 16 aplicado.** PR #17 (`mesa/b1-escenas`) fusionado en `main` con el «sí» de la dueña
 (commit `9c7b550`). `16-escenas.sql` aplicado en el servidor con permiso (migración `16-escenas`); comprobado: tabla
 `e_escenas` con RLS, las cinco funciones nuevas, una escena preparada no le llega a un jugador y
