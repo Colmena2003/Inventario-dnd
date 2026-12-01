@@ -75,6 +75,12 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const porId = useMemo(() => new Map(vistas.map((v) => [v.ficha.id, v])), [vistas]);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
+  /**
+   * Lo que cambia a cada movimiento del arrastre. No va en el estado: la capa de fichas vive dentro de la Mesa entera y
+   * repintarla 60 veces por segundo hacía que arrastrar fuera a saltos. Las fichas que se mueven se desplazan tocando
+   * su estilo (`translate`) y React solo se entera al empezar y al soltar (con Alt, cuando el fantasma cambia de casilla).
+   */
+  const arrastreVivo = useRef<{ dx: number; dy: number; els: HTMLElement[] } | null>(null);
   const [menu, setMenu] = useState<Punto | null>(null);
   const [altura, setAltura] = useState<(Punto & { valor: number }) | null>(null);
   const [pendiente, setPendiente] = useState<Pendiente>(null);
@@ -150,19 +156,48 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
+    const capaEl = e.currentTarget.parentElement;
+    const els = copiar || !capaEl ? [] : validas
+      .map((x) => capaEl.querySelector<HTMLElement>(`[data-ficha="${CSS.escape(x)}"]`))
+      .filter((el): el is HTMLElement => !!el);
+    arrastreVivo.current = { dx: 0, dy: 0, els };
     setArrastre({ ids: validas, desde: aCasilla(control.current.aMundo(e.clientX, e.clientY)), dx: 0, dy: 0, copiar, puntero: e.pointerId });
   };
   const moverPuntero = (e: PE<HTMLDivElement>) => {
-    if (!arrastre || e.pointerId !== arrastre.puntero || !control.current) return;
+    const vivo = arrastreVivo.current;
+    if (!arrastre || !vivo || e.pointerId !== arrastre.puntero || !control.current) return;
     const p = aCasilla(control.current.aMundo(e.clientX, e.clientY));
-    setArrastre({ ...arrastre, dx: p.x - arrastre.desde.x, dy: p.y - arrastre.desde.y });
+    const dx = p.x - arrastre.desde.x, dy = p.y - arrastre.desde.y;
+    vivo.dx = dx;
+    vivo.dy = dy;
+    if (!arrastre.copiar) {
+      for (const el of vivo.els) el.style.translate = `${dx * px}px ${dy * px}px`;
+      return;
+    }
+    // Con Alt, el fantasma de las copias va de casilla en casilla: solo se repinta cuando cambia de casilla
+    const cambia = arrastre.ids.some((id) => {
+      const v = porId.get(id);
+      if (!v) return false;
+      const a = caeEn(v, arrastre.dx, arrastre.dy), b = caeEn(v, dx, dy);
+      return a.x !== b.x || a.y !== b.y;
+    });
+    if (cambia) setArrastre({ ...arrastre, dx, dy });
+  };
+  /** Acaba el arrastre: las fichas vuelven a su sitio de React. Devuelve cuánto se arrastró (null: no había). */
+  const acabarArrastre = () => {
+    const vivo = arrastreVivo.current;
+    arrastreVivo.current = null;
+    for (const el of vivo?.els ?? []) el.style.translate = '';
+    setArrastre(null);
+    return vivo;
   };
   const subir = (e: PE<HTMLDivElement>) => {
     if (!arrastre || e.pointerId !== arrastre.puntero) return;
     const a = arrastre;
-    setArrastre(null);
-    if (Math.hypot(a.dx, a.dy) < UMBRAL) return;
-    const lista = a.ids.map((id) => porId.get(id)).filter((v): v is FichaVista => !!v).map((v) => ({ v, ...caeEn(v, a.dx, a.dy) }));
+    const vivo = acabarArrastre();
+    const dx = vivo?.dx ?? a.dx, dy = vivo?.dy ?? a.dy;
+    if (Math.hypot(dx, dy) < UMBRAL) return;
+    const lista = a.ids.map((id) => porId.get(id)).filter((v): v is FichaVista => !!v).map((v) => ({ v, ...caeEn(v, dx, dy) }));
     if (a.copiar) duplicar(lista);
     else mover(lista.filter(({ v, x, y }) => x !== v.ficha.x || y !== v.ficha.y).map(({ v, x, y }) => ({ fichaId: v.ficha.id, x, y })));
   };
@@ -281,12 +316,12 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     <>
       {vistas.map((v) => {
         const f = v.ficha;
+        // La que se arrastra no cambia de sitio aquí: la desplaza moverPuntero (arrastreVivo) hasta soltarla
         const mueve = !!arrastre && !arrastre.copiar && arrastre.ids.includes(f.id);
-        const dx = mueve ? arrastre.dx : 0, dy = mueve ? arrastre.dy : 0;
         return (
-          <FichaMapa key={f.id} v={v} pos={mundo(f.x + dx, f.y + dy)} px={px} esDm={esDm} sel={sel.has(f.id)} turno={turno === f.actorId}
+          <FichaMapa key={f.id} v={v} pos={mundo(f.x, f.y)} px={px} esDm={esDm} sel={sel.has(f.id)} turno={turno === f.actorId}
             arrastrando={mueve}
-            onPointerDown={bajar(v)} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={() => setArrastre(null)}
+            onPointerDown={bajar(v)} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={acabarArrastre}
             onDoubleClick={() => abrir(v)}
             onContextMenu={(e) => {
               e.preventDefault();
