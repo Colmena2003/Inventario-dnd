@@ -49,6 +49,8 @@ export interface MesaEscenas {
   activa?: string;
   /** Los jugadores que el Máster ha llevado a otra escena: id del personaje → id de la escena. */
   jugadores?: Record<string, string>;
+  /** El Máster ha parado el movimiento: los jugadores no mueven sus fichas (fichas.ts). */
+  pausa?: true;
 }
 
 /** Lo que el Máster puede cambiar de una escena. La cuadrícula, campo a campo; null vuelve a lo de siempre. */
@@ -193,6 +195,6 @@ export function limpiarMesa(m: MesaEscenas | undefined, quedan: Set<string>): Me
   if (!m) return m;
   const jugadores = Object.fromEntries(Object.entries(m.jugadores ?? {}).filter(([, id]) => quedan.has(id)));
   const activa = m.activa && quedan.has(m.activa) ? m.activa : undefined;
-  const r: MesaEscenas = { ...(activa ? { activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) };
+  const r: MesaEscenas = { ...(activa ? { activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}), ...(m.pausa ? { pausa: true as const } : {}) };
   return Object.keys(r).length ? r : undefined;
 }

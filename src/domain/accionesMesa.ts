@@ -13,10 +13,16 @@ import { ErrorAccion } from './acciones';
 import {
   conCambios, escena, escenasDe, limpiarMesa, motivoCuadricula, motivoNombreEscena, nombreCopia, type CambiosEscena, type Escena, type MesaEscenas,
 } from './escenas';
+import { actorDe } from './actor';
+import { anadirInstancias, prepararInstancias } from './encuentro';
+import {
+  aMedia, ficha, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoPosicion,
+  nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
+} from './fichas';
 import { motivoReglasMesa, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
-import type { Estado } from './tipos';
+import type { Estado, Instancia } from './tipos';
 
 /** Lo que lleva cada acción del tablero. */
 export type CuerpoAccionMesa =
@@ -33,7 +39,21 @@ export type CuerpoAccionMesa =
    */
   | { tipo: 'activar-escena'; escenaId: string | null; personajes?: string[] }
   // ── Reglas de mesa (reglasMesa.ts, M-1f): las que se pasen; las demás se quedan como estaban ──
-  | { tipo: 'reglas-mesa'; reglas: ReglasMesa };
+  | { tipo: 'reglas-mesa'; reglas: ReglasMesa }
+  // ── Fichas (B2, fichas.ts) ──
+  /**
+   * Pone fichas en una escena. Las criaturas del bestiario se sueltan con sus instancias ya preparadas (encuentro.ts,
+   * prepararInstancias: numeradas y con sus PV), que entran en la campaña con la misma acción.
+   */
+  | { tipo: 'poner-fichas'; escenaId: string; fichas: NuevaFicha[]; instancias?: Instancia[] }
+  | { tipo: 'mover-fichas'; movs: MovimientoFicha[] }
+  | { tipo: 'editar-fichas'; fichaIds: string[]; cambios: CambiosFichas }
+  /** Quita las fichas del mapa; las criaturas siguen en la campaña (se retiran desde el combate). */
+  | { tipo: 'quitar-fichas'; fichaIds: string[] }
+  /** Alt + arrastrar: copias de criaturas del bestiario, cada una con su instancia nueva («Lobo 4»). */
+  | { tipo: 'duplicar-fichas'; copias: { fichaId: string; copiaId: string; x: number; y: number }[] }
+  /** Para el movimiento de los jugadores (o lo vuelve a dejar). */
+  | { tipo: 'pausar-mesa'; pausa: boolean };
 
 export type TipoAccionMesa = CuerpoAccionMesa['tipo'];
 
@@ -52,6 +72,11 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'ordenar-escenas': 'Solo el Máster prepara las escenas',
   'activar-escena': 'Solo el Máster lleva al grupo a otra escena',
   'reglas-mesa': 'Solo el Máster elige las reglas de la mesa',
+  'poner-fichas': 'Solo el Máster pone fichas en el mapa',
+  'editar-fichas': 'Solo el Máster esconde y bloquea fichas',
+  'quitar-fichas': 'Solo el Máster quita fichas del mapa',
+  'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
+  'pausar-mesa': 'Solo el Máster para el movimiento',
 };
 
 export function esAccionMesa<A extends { tipo: string }>(a: A): a is Extract<A, CuerpoAccionMesa> {
@@ -62,10 +87,47 @@ export function esAccionMesa<A extends { tipo: string }>(a: A): a is Extract<A, 
  * Por qué este rol no puede hacer la acción del tablero (null si puede). acciones.ts ya ha descartado al espectador y a
  * quien no ha elegido rol.
  */
-export function motivoAccionMesa(_e: Estado, a: CuerpoAccionMesa, rol: Rol): string | null {
+export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): string | null {
   const soloDm = SOLO_DM_MESA[a.tipo];
   if (soloDm && rol.tipo !== 'dm') return soloDm;
+  if (a.tipo === 'mover-fichas') {
+    const quien = { esDm: rol.tipo === 'dm', personajes: rol.tipo === 'jugador' ? [rol.personajeId] : [] };
+    for (const m of a.movs) {
+      const f = ficha(e, m.fichaId);
+      if (!f) continue; // ya no está: lo dice el reductor
+      const motivo = motivoMover(e, f, quien);
+      if (motivo) return motivo;
+    }
+  }
   return null;
+}
+
+const fichaQueExiste = (e: Estado, id: string): Ficha => {
+  const f = ficha(e, id);
+  if (!f) throw new ErrorAccion('Esa ficha ya no está en el mapa');
+  return f;
+};
+
+const ponerFichas = (e: Estado, fichas: Ficha[]): Estado => {
+  const { fichas: _fuera, ...sin } = e;
+  return fichas.length ? { ...sin, fichas } : sin;
+};
+
+function comprobarPosicion(x: number, y: number) {
+  const m = motivoPosicion(x, y);
+  if (m) throw new ErrorAccion(m);
+}
+
+function comprobarCuantas(n: number) {
+  if (n < 1) throw new ErrorAccion('No hay ninguna ficha');
+  if (n > FICHAS_DE_GOLPE) throw new ErrorAccion(`Como mucho ${FICHAS_DE_GOLPE} fichas de golpe`);
+}
+
+/** Fichas en una escena nueva o con más: que no se pase del máximo. */
+function comprobarCabenEn(e: Estado, escenaId: string, mas: number) {
+  if (fichasDeEscena(e, escenaId).length + mas > FICHAS_POR_ESCENA) {
+    throw new ErrorAccion(`Una escena aguanta ${FICHAS_POR_ESCENA} fichas: quita alguna antes`);
+  }
 }
 
 const existe = (e: Estado, id: string): Escena => {
@@ -128,7 +190,9 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'borrar-escena': {
       existe(e, a.escenaId);
       const quedan = lista.filter((y) => y.id !== a.escenaId);
-      return conMesa(poner(quedan), limpiarMesa(e.mesa, new Set(quedan.map((y) => y.id))));
+      // Sus fichas se van con ella (los personajes y las criaturas siguen en la campaña)
+      const sinEscena = ponerFichas(poner(quedan), fichasDe(e).filter((f) => f.escenaId !== a.escenaId));
+      return conMesa(sinEscena, limpiarMesa(e.mesa, new Set(quedan.map((y) => y.id))));
     }
     case 'ordenar-escenas': {
       const pos = new Map(a.orden.map((id, i) => [id, i]));
@@ -158,6 +222,105 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       if (m) throw new ErrorAccion(m);
       const reglas = e.party.reglas ?? {};
       return { ...e, party: { ...e.party, reglas: { ...reglas, mesa: { ...(reglas.mesa ?? {}), ...a.reglas } } } };
+    }
+    case 'poner-fichas': {
+      existe(e, a.escenaId);
+      comprobarCuantas(a.fichas.length);
+      comprobarCabenEn(e, a.escenaId, a.fichas.length);
+      // Las criaturas nuevas, de una plantilla del bestiario que siga ahí
+      const nuevas = a.instancias ?? [];
+      for (const i of nuevas) {
+        if (!i.criaturaId || !(e.bestiario ?? []).some((c) => c.id === i.criaturaId)) throw new ErrorAccion('Esa criatura ya no está en el bestiario');
+      }
+      const conCriaturas = nuevas.length ? anadirInstancias(e, nuevas) : e;
+      const fichas = [...fichasDe(conCriaturas)];
+      const ids = new Set(fichas.map((f) => f.id));
+      for (const n of a.fichas) {
+        if (ids.has(n.fichaId)) throw new ErrorAccion('Esa ficha ya existe');
+        if (!actorDe(conCriaturas, n.actorId)) throw new ErrorAccion('Ese personaje o criatura ya no está en la campaña');
+        comprobarPosicion(n.x, n.y);
+        if (fichas.some((f) => f.escenaId === a.escenaId && f.actorId === n.actorId)) {
+          throw new ErrorAccion(`${nombreFicha(conCriaturas, n)} ya está en esta escena`);
+        }
+        ids.add(n.fichaId);
+        fichas.push({
+          id: n.fichaId, escenaId: a.escenaId, actorId: n.actorId, x: aMedia(n.x), y: aMedia(n.y),
+          ...(n.oculta ? { oculta: true as const } : {}), creada: a.fecha, actualizada: a.fecha,
+        });
+      }
+      return ponerFichas(conCriaturas, fichas);
+    }
+    case 'mover-fichas': {
+      comprobarCuantas(a.movs.length);
+      const porId = new Map(a.movs.map((m) => [m.fichaId, m]));
+      for (const m of a.movs) {
+        const f = fichaQueExiste(e, m.fichaId);
+        if (f.bloqueada) throw new ErrorAccion(`${nombreFicha(e, f)} está bloqueada`);
+        comprobarPosicion(m.x, m.y);
+        const ma = motivoAltura(m.altura);
+        if (ma) throw new ErrorAccion(ma);
+      }
+      return ponerFichas(e, fichasDe(e).map((f) => {
+        const m = porId.get(f.id);
+        if (!m) return f;
+        const { altura: _a, ...resto } = f;
+        const altura = m.altura === undefined ? f.altura : m.altura ?? undefined;
+        return { ...resto, x: aMedia(m.x), y: aMedia(m.y), ...(altura ? { altura } : {}), actualizada: a.fecha };
+      }));
+    }
+    case 'editar-fichas': {
+      comprobarCuantas(a.fichaIds.length);
+      for (const id of a.fichaIds) fichaQueExiste(e, id);
+      const ma = motivoAltura(a.cambios.altura);
+      if (ma) throw new ErrorAccion(ma);
+      const sel = new Set(a.fichaIds);
+      const c = a.cambios;
+      return ponerFichas(e, fichasDe(e).map((f) => {
+        if (!sel.has(f.id)) return f;
+        const { oculta: _o, bloqueada: _b, altura: _a, ...resto } = f;
+        const oculta = c.oculta === undefined ? !!f.oculta : c.oculta;
+        const bloqueada = c.bloqueada === undefined ? !!f.bloqueada : c.bloqueada;
+        const altura = c.altura === undefined ? f.altura : c.altura ?? undefined;
+        return {
+          ...resto, ...(altura ? { altura } : {}), ...(oculta ? { oculta: true as const } : {}), ...(bloqueada ? { bloqueada: true as const } : {}),
+          actualizada: a.fecha,
+        };
+      }));
+    }
+    case 'quitar-fichas': {
+      comprobarCuantas(a.fichaIds.length);
+      for (const id of a.fichaIds) fichaQueExiste(e, id);
+      const fuera = new Set(a.fichaIds);
+      return ponerFichas(e, fichasDe(e).filter((f) => !fuera.has(f.id)));
+    }
+    case 'duplicar-fichas': {
+      comprobarCuantas(a.copias.length);
+      let x = e;
+      const fichas = [...fichasDe(e)];
+      for (const c of a.copias) {
+        const f = fichaQueExiste(e, c.fichaId);
+        if (fichas.some((y) => y.id === c.copiaId)) throw new ErrorAccion('Esa ficha ya existe');
+        comprobarPosicion(c.x, c.y);
+        const original = (x.instancias ?? []).find((i) => i.id === f.actorId);
+        if (!original?.criaturaId) throw new ErrorAccion(`${nombreFicha(e, f)} no se puede duplicar: solo las criaturas del bestiario`);
+        const p = prepararInstancias(x, original.criaturaId, 1, { idBase: c.copiaId, ahora: a.fecha, oculta: !!original.oculta });
+        if (!p.ok) throw new ErrorAccion(p.motivo);
+        x = anadirInstancias(x, p.instancias);
+        const { bloqueada: _b, ...resto } = f;
+        fichas.push({ ...resto, id: c.copiaId, actorId: p.instancias[0].id, x: aMedia(c.x), y: aMedia(c.y), creada: a.fecha, actualizada: a.fecha });
+      }
+      const porEscena = new Map<string, number>();
+      for (const c of a.copias) {
+        const esc = fichaQueExiste(e, c.fichaId).escenaId;
+        porEscena.set(esc, (porEscena.get(esc) ?? 0) + 1);
+      }
+      for (const [esc, n] of porEscena) comprobarCabenEn(e, esc, n);
+      return ponerFichas(x, fichas);
+    }
+    case 'pausar-mesa': {
+      const m = e.mesa ?? {};
+      const { pausa: _p, ...resto } = m;
+      return conMesa(e, a.pausa ? { ...resto, pausa: true } : resto);
     }
   }
 }
