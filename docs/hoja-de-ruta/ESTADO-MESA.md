@@ -24,8 +24,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `accionesMesa.ts` y `mesa.css`, y choca en `tiposMesa.ts`, `Lienzo.ts`, `TableroLienzo.tsx` y `EsqueletoMesa.tsx`.
   Son choques de «los dos añaden», sin nada contrario. Las fichas van en casillas desde el origen de la cuadrícula
   (`pxCasilla` y `rejilla.dx/dy`), así que el mapa sin estirar no las mueve.
-- Orden propuesto: fusionar primero `cofre/mapas-escenas`; después el PC 1 pone `mesa/b2-fichas` al día con `main`
-  (resuelve los 4 choques y limita las fichas al lienzo con `tableroDe`) y abre el PR de M-2.
+- **Hecho, con el sí de la dueña:**
+  - `cofre/mapas-escenas` fusionada en `main` (`de60e37`). Antes pasaron 1080 pruebas y el build.
+  - `mesa/b2-fichas` puesta al día. Los 4 choques se resolvieron juntando los dos lados.
+  - Las fichas caen siempre dentro del lienzo de la escena (`limitesLienzo` y `dentroDelLienzo` en `fichas.ts`).
+  - El tope de seguridad de `fichas.ts` ahora se llama `POSICION_MAX`.
+  - Resultado: 1099 pruebas, build, `mesa-fichas` y `mesa-tablero` (e2e) y `probar-tablas --local`, todo en verde.
+- Falta: subir `mesa/b2-fichas`, el PR de M-2 y, tras fusionarlo, el `17-fichas.sql` (con permiso).
 
 **2026-12-01 · M-2 hecho: fichas en el mapa, y la selección de M-1d** (rama `mesa/b2-fichas`, sin subir). **SQL
 `17-fichas.sql` escrito, sin aplicar** (va con el PR, con permiso).

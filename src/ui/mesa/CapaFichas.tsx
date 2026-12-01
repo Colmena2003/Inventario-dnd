@@ -13,7 +13,7 @@ import {
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
 } from 'react';
 import { prepararInstancias } from '../../domain/encuentro';
-import { casillasDe, colocarCerca, fichaDeActor, FICHAS_DE_GOLPE, motivoMover } from '../../domain/fichas';
+import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { nuevoId } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
@@ -81,6 +81,10 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const px = vista.pxCasilla;
   const ox = vista.rejilla?.dx ?? 0, oy = vista.rejilla?.dy ?? 0;
   const aCasilla = useCallback((p: Punto) => ({ x: (p.x - ox) / px, y: (p.y - oy) / px }), [ox, oy, px]);
+  // Las fichas caen siempre dentro del lienzo de la escena (el mapa ya no se estira: domain/escenas.ts, tableroDe)
+  const lim = useMemo(() => limitesLienzo({ ancho: vista.ancho, alto: vista.alto, pxCasilla: px, dx: ox, dy: oy }), [vista.ancho, vista.alto, px, ox, oy]);
+  const meter = useCallback((x: number, y: number, tam: { ancho: number; alto: number }) =>
+    dentroDelLienzo(x, y, tam, lim, tam.ancho < 1 || tam.alto < 1 ? 0.5 : 1), [lim]);
   const turno = estado.encuentro?.activo ? estado.encuentro.turno : null;
 
   // Lo elegido que ya no está (otra escena, una ficha quitada) se suelta
@@ -96,8 +100,13 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   // ---- Hacer ----
   const mover = useCallback((movs: { fichaId: string; x: number; y: number; altura?: number | null }[]) => {
-    if (movs.length) hacerMesa({ tipo: 'mover-fichas', movs: movs.slice(0, FICHAS_DE_GOLPE) });
-  }, [hacerMesa]);
+    // Dentro del lienzo; lo que así ya no se mueve (empujado contra el borde), fuera
+    const dentro = movs.map((m) => {
+      const v = porId.get(m.fichaId);
+      return v ? { ...m, ...meter(m.x, m.y, v) } : m;
+    }).filter((m) => { const v = porId.get(m.fichaId); return !v || m.x !== v.ficha.x || m.y !== v.ficha.y || m.altura !== undefined; });
+    if (dentro.length) hacerMesa({ tipo: 'mover-fichas', movs: dentro.slice(0, FICHAS_DE_GOLPE) });
+  }, [hacerMesa, porId, meter]);
   const editar = useCallback((ids: string[], cambios: { oculta?: boolean; bloqueada?: boolean; altura?: number | null }) => {
     if (ids.length) hacerMesa({ tipo: 'editar-fichas', fichaIds: ids, cambios });
   }, [hacerMesa]);
@@ -107,9 +116,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   }, [hacerMesa]);
   /** Copias de las criaturas elegidas, donde se suelten (o cada una a su derecha). */
   const duplicar = useCallback((lista: { v: FichaVista; x: number; y: number }[]) => {
-    const copias = lista.filter(({ v }) => !v.esPersonaje).map(({ v, x, y }) => ({ fichaId: v.ficha.id, copiaId: nuevoId('ficha'), x, y }));
+    const copias = lista.filter(({ v }) => !v.esPersonaje).map(({ v, x, y }) => ({ fichaId: v.ficha.id, copiaId: nuevoId('ficha'), ...meter(x, y, v) }));
     if (copias.length) hacerMesa({ tipo: 'duplicar-fichas', copias });
-  }, [hacerMesa]);
+  }, [hacerMesa, meter]);
   const flechas = useCallback((dx: number, dy: number) => {
     mover(elegidas.filter((v) => v.movible).map((v) => ({ fichaId: v.ficha.id, x: v.ficha.x + dx, y: v.ficha.y + dy })));
   }, [elegidas, mover]);
@@ -204,11 +213,11 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       return;
     }
     const tam = casillasDe(estado, { actorId: d.personaje });
-    const x = Math.round(c.x - tam.ancho / 2), y = Math.round(c.y - tam.alto / 2);
+    const { x, y } = meter(Math.round(c.x - tam.ancho / 2), Math.round(c.y - tam.alto / 2), tam);
     const ya = fichaDeActor(estado, escenaId, d.personaje);
     if (ya) mover([{ fichaId: ya.id, x, y }]);
     else hacerMesa({ tipo: 'poner-fichas', escenaId, fichas: [{ fichaId: nuevoId('ficha'), actorId: d.personaje, x, y }] });
-  }, [esDm, escenaId, aCasilla, estado, mover, hacerMesa]);
+  }, [esDm, escenaId, aCasilla, estado, mover, hacerMesa, meter]);
 
   const ponerCriaturas = () => {
     const p = pendiente;
@@ -222,7 +231,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       // En su casilla: las de una casilla o más, en casillas enteras; las diminutas, en media
       const paso = tam.ancho < 1 || tam.alto < 1 ? 0.5 : 1;
       const encaja = (v: number) => Math.round(v / paso) * paso;
-      const sitio = colocarCerca(ocupadas, encaja(p.x - tam.ancho / 2), encaja(p.y - tam.alto / 2), tam);
+      const desde = meter(encaja(p.x - tam.ancho / 2), encaja(p.y - tam.alto / 2), tam);
+      const cerca = colocarCerca(ocupadas, desde.x, desde.y, tam);
+      const sitio = meter(cerca.x, cerca.y, tam);
       ocupadas.push({ ...sitio, ...tam });
       return { fichaId: nuevoId('ficha'), actorId: i.id, x: sitio.x, y: sitio.y };
     });

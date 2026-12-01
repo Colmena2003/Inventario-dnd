@@ -4,7 +4,7 @@ import { filasPara } from './acceso';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES, huella, motivoDeshacer } from './deshacer';
 import { prepararInstancias } from './encuentro';
-import { casillasDe, colocarCerca, fichaALaVista, fichasVivas, motivoMover } from './fichas';
+import { casillasDe, colocarCerca, dentroDelLienzo, fichaALaVista, fichasVivas, limitesLienzo, motivoMover } from './fichas';
 import { migrar } from './objetos';
 import { juntar, repartir } from './tablas';
 import type { Criatura, Estado } from './tipos';
@@ -170,5 +170,25 @@ describe('ayudas de las fichas', () => {
     const f2 = e.fichas![1];
     expect(motivoMover(e, f2, { esDm: false, personajes: [pj1.id] })).toMatch('tu personaje');
     expect(motivoMover(e, f2, { esDm: false, personajes: [pj2.id] })).toBeNull();
+  });
+});
+
+describe('las fichas caen dentro del lienzo de la escena (INC-6: el mapa ya no se estira)', () => {
+  // 10 × 8 casillas de 50 px, con la rejilla corrida 25 px a la derecha: la casilla 0 empieza en x = 25
+  const l = limitesLienzo({ ancho: 500, alto: 400, pxCasilla: 50, dx: 25, dy: 0 });
+  it('los bordes salen en casillas desde el origen de la cuadrícula', () => {
+    expect(l).toEqual({ x0: -0.5, y0: 0, x1: 9.5, y1: 8 });
+  });
+  it('lo que se sale se lleva a la casilla entera más cercana de dentro; lo de dentro no se toca', () => {
+    const uno = { ancho: 1, alto: 1 };
+    expect(dentroDelLienzo(3, 4, uno, l)).toEqual({ x: 3, y: 4 });
+    expect(dentroDelLienzo(-5, -2, uno, l)).toEqual({ x: 0, y: 0 });
+    expect(dentroDelLienzo(20, 20, uno, l)).toEqual({ x: 8, y: 7 });
+    expect(dentroDelLienzo(20, 20, { ancho: 2, alto: 2 }, l)).toEqual({ x: 7, y: 6 });
+  });
+  it('las diminutas van de media en media casilla y una ficha que no cabe se queda arriba a la izquierda', () => {
+    expect(dentroDelLienzo(-3, 20, { ancho: 0.5, alto: 0.5 }, l, 0.5)).toEqual({ x: -0.5, y: 7.5 });
+    const chico = limitesLienzo({ ancho: 100, alto: 100, pxCasilla: 50 });
+    expect(dentroDelLienzo(5, 5, { ancho: 4, alto: 4 }, chico)).toEqual({ x: 0, y: 0 });
   });
 });

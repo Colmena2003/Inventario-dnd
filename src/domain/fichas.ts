@@ -63,8 +63,11 @@ export interface CambiosFichas {
 
 /** Pies de una casilla. */
 export const PIES_CASILLA = 5;
-/** Lo más lejos que se puede poner una ficha del mapa (en casillas): un mapa de 8000 px a 10 px por casilla. */
-export const CASILLAS_MAX = 1000;
+/**
+ * Lo más lejos que se puede poner una ficha (en casillas): un mapa de 8000 px a 10 px por casilla. Es solo el tope de
+ * seguridad; al soltarlas, la pantalla las deja dentro del lienzo de la escena (`dentroDelLienzo`).
+ */
+export const POSICION_MAX = 1000;
 export const ALTURA_MAX = 10000;
 /** Fichas de una vez (soltar un grupo, mover una selección). */
 export const FICHAS_DE_GOLPE = 100;
@@ -84,8 +87,31 @@ export const aMedia = (v: number) => Math.round(v * 2) / 2;
 /** Por qué no vale esa posición (null si vale). */
 export function motivoPosicion(x: number, y: number): string | null {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return 'Esa posición no es un número';
-  if (Math.abs(x) > CASILLAS_MAX || Math.abs(y) > CASILLAS_MAX) return 'Esa posición se sale del tablero';
+  if (Math.abs(x) > POSICION_MAX || Math.abs(y) > POSICION_MAX) return 'Esa posición se sale del tablero';
   return null;
+}
+
+/** Los bordes del lienzo en casillas, contadas desde el origen de la cuadrícula (donde está la casilla 0, 0). */
+export interface LimitesLienzo { x0: number; y0: number; x1: number; y1: number }
+
+/** Los bordes del lienzo de una escena (su tamaño en píxeles, lo que mide una casilla y el desplazamiento de la rejilla). */
+export function limitesLienzo(v: { ancho: number; alto: number; pxCasilla: number; dx?: number; dy?: number }): LimitesLienzo {
+  const dx = v.dx ?? 0, dy = v.dy ?? 0;
+  // (+ 0: sin desplazamiento, 0 y no -0)
+  return { x0: -dx / v.pxCasilla + 0, y0: -dy / v.pxCasilla + 0, x1: (v.ancho - dx) / v.pxCasilla, y1: (v.alto - dy) / v.pxCasilla };
+}
+
+/**
+ * La posición más cercana con la ficha entera dentro del lienzo, en su paso (1 casilla, o 0,5 las diminutas). Si la
+ * ficha no cabe, se queda pegada arriba a la izquierda.
+ */
+export function dentroDelLienzo(x: number, y: number, tam: { ancho: number; alto: number }, l: LimitesLienzo, paso = 1): { x: number; y: number } {
+  const eje = (v: number, desde: number, hasta: number, lado: number) => {
+    const min = Math.ceil(desde / paso - 1e-9) * paso;
+    const max = Math.max(min, Math.floor((hasta - lado) / paso + 1e-9) * paso);
+    return Math.min(max, Math.max(min, v)) + 0;
+  };
+  return { x: eje(x, l.x0, l.x1, tam.ancho), y: eje(y, l.y0, l.y1, tam.alto) };
 }
 
 export function motivoAltura(a: number | null | undefined): string | null {
