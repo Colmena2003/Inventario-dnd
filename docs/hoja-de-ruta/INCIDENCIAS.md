@@ -91,7 +91,7 @@ sin SQL). Cosas que la dueña encontró después:
 20. **La barrita bajo la ficha tapaba su nombre** con casillas pequeñas: ahora baja 26 px de pantalla.
 
 21. **Alinear la cuadrícula era confuso** (había que contar y escribir cuántas casillas abarcaba el rectángulo) **y no
-    se podía deshacer un mal clic.** Hecho en `mesa/arreglos-fichas` (`ad05f57`, sin publicar): cada referencia es un
+    se podía deshacer un mal clic.** Hecho en `mesa/arreglos-fichas` (`ad05f57`; publicado en `main` el 2026-12-02, `e09b10f`, junto con la fluidez del tablero del PC 2): cada referencia es un
     bloque fijo de 3 × 3 casillas, cuadrado, que dibuja sus nueve casillas; varias por zonas como antes; clic derecho
     borra la que se marca; mientras se alinea, flecha del ratón (antes la mano de arrastrar) y las fichas no se
     interponen. **Para el PC 2:** era vuestro código de INC-6 (`alineacion.ts`, `AjustesCuadricula.tsx`, `Lienzo.ts`);
