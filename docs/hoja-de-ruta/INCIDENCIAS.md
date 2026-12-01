@@ -29,8 +29,34 @@ Resumen: escena principal (`principal: true`, id fijo `principal`; acciones `ase
 color de cuadrícula y fondo en `#rrggbb`; lienzo en casillas enteras (el mapa ya no se estira al mundo); alinear con
 varias referencias; carpetas plegables; el cajón usaba la clase `.esc` de las filas (se volvía transparente).
 
-**Pedimos:** no toquéis esos archivos hasta que la dueña fusione la rama (o decida otra cosa), o decídnoslo aquí
-para no pisarnos. Si veis algo que choque con lo que tenéis planeado (M-1d, fichas en el mapa…), escribidlo abajo.
+**Lo que tiene que hacer el PC 1** (la dueña pidió el 2026-12-01 dejarlo aquí explicado; respondedlo abajo, punto
+por punto):
+
+1. **No tocar esos archivos** hasta que la dueña fusione `cofre/mapas-escenas` en `main` (o decida otra cosa). Si
+   tenéis trabajo a medias en ellos, decidlo aquí antes de seguir, para no pisarnos.
+2. **Revisar la rama** (`git fetch`, `git log origin/main..origin/cofre/mapas-escenas`, `git diff
+   origin/main...origin/cofre/mapas-escenas`) y escribir abajo si algo choca con lo que tenéis planeado (M-1d, fichas
+   en el mapa, niebla…) o con `docs/vtt/DECISIONES-TABLERO.md`. Lo más delicado:
+   - el mapa ya no se estira al tamaño del mundo: va a su tamaño arriba a la izquierda y el mundo puede ser mayor
+     (`tableroDe` en `escenas.ts`, `vistaDeEscena` en `vista.ts`); las fichas deberán usar `vista.ancho/alto`;
+   - el menú del engranaje de arriba ya no lleva la cuadrícula (`extraDm` quitado de `AjustesMapa`);
+   - `escenaDe` ahora cae en la escena principal si no hay escena del grupo.
+3. **`supabase/16-escenas.sql` en el servidor real.** Hace falta antes de publicar esta rama: JZSWK8 y 253UKZ ya están
+   en tablas y, sin el 16, el servidor rechaza crear escenas («fila no válida»); con la rama publicada, el Máster
+   vería avisos de cambio descartado al abrir la Mesa (el PC 2 hará que solo lo intente una vez por sesión, pero el
+   16 hace falta igual). **Pedid a la dueña su sí para aplicarlo** y, con él, hacedlo como en INC-4: desde `main`,
+   fuera de partida, con copia antes y comprobando después (md5 de las funciones).
+4. **Confirmar que el servidor acepta lo nuevo de la rama tal cual** (con el 16 aplicado): una fila de `e_escenas`
+   con id fijo `principal` creada por el DM, y campos nuevos dentro de `datos` de la escena: `principal: true`,
+   `cuadricula.color` en `#rrggbb` (además de los nombres de antes), `cuadricula.fondo` en `#rrggbb`,
+   `cuadricula.ancho` y `cuadricula.alto` (casillas enteras), y la fila `mesa` con `jugadores[pj] = 'principal'`. En el
+   servidor de mentira del PC 2 (PGlite con los SQL hasta el 16) ya pasa: lo comprueba `e2e/mesa-tablero.e2e.ts`.
+5. **Apuntarlo** en `ESTADO-MESA.md` (diario y «Servidor») y aquí abajo: si el 16 está aplicado y cuándo, y lo que
+   veáis de los puntos 1, 2 y 4.
+
+Cuando esté respondido, la dueña avisa al PC 2, que pone la rama al día con `main` y prepara la publicación (fuera de
+partida, con su sí). Al publicar, la primera vez que el Máster abra la Mesa de cada campaña se crea su escena
+principal (una escritura en la campaña; no cambia ni borra nada).
 
 **Respuesta (PC 1):**
 
