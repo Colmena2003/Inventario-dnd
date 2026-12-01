@@ -13,7 +13,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
-**2026-12-01 · C-4: restos de la auditoría** (rama `cofre/restos-auditoria`, sin subir). Revisado cuáles seguían:
+**2026-12-01 · C-4: restos de la auditoría** (rama `cofre/restos-auditoria`, publicada el 2026-12-01). Revisado cuáles seguían:
 - **Daño negativo** (`Chat.tsx`, `TirarArma.tsx`): ya no pasa. `tiradaDano` lleva `minimo: 0` y `total` lo aplica
   por parte (prueba en `ataques.test.ts`). Nada que hacer.
 - **Dos generadores de azar:** arreglado. `uso.ts` y `descanso.ts` ya no usan `Math.random` por defecto; tiran con
@@ -115,7 +115,7 @@ C-6) y 4 de compañero o forma salvaje: propuestos, sin hacer. **Falta: tablero*
 
 **2026-11-30 · Espacio de criaturas con «occupies»** (rama `cofre/espacio-ocupa`, subida a GitHub, sin fusionar en main). `espacioCriatura`
 (`domain/actor.ts`) toma la medida pegada a «occupies/ocupa» y no la primera «A by B» del texto («5 by 30 ft. line…
-occupies a 20-by-20-foot space» → 20 × 20), con su prueba en `actor.test.ts`. Novedad `2026-11-30-1800`.
+occupies a 20-by-20-foot space» → 20 × 20), con su prueba en `actor.test.ts`. Novedad `2026-12-01-2100` (al publicar; era `2026-11-30-1800`).
 **Falta: tablero**: redondear al múltiplo de 5 los espacios que no lo son. Sin SQL.
 
 **2026-11-30 · C-1 empezada: foto de las campañas antes de pasarlas a tablas** (rama `cofre/servidor-al-dia`).
