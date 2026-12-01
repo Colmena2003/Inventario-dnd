@@ -17,6 +17,7 @@ import type {
   Caracteristica, DatosConjuro, DatosFicha, Estado, Habilidad, HabilidadPj, MecanicaHabilidad, Modificador, Objeto, Personaje, Propietario, SalvacionHab, Tamano,
   TiradaHab, TipoHabilidadPj,
 } from './tipos';
+import { sinAcentos as normal } from './texto';
 
 export type CategoriaCompendio = 'objeto' | 'clase' | 'opcion' | 'conjuro' | 'dote' | 'raza' | 'trasfondo' | 'condicion';
 
@@ -325,7 +326,6 @@ export interface OrdenCompendio {
   sentido: 'asc' | 'desc';
 }
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 
 /** Se busca por nombre; una clase, también por el suyo en inglés («Wizard»). */
 const buscableDe = (x: EntradaCompendio) => normal(x.categoria === 'clase' ? `${x.nombre} ${x.ingles}` : x.nombre);

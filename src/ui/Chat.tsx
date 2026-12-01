@@ -37,6 +37,7 @@ import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
+import { sinAcentos as normal } from '../domain/texto';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
 function colorDe(e: Estado, quien?: string) {
@@ -766,7 +767,6 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
 
 const RAPIDOS: DadoEstandar[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 
 /**
  * La barra del registro: un dado con un clic, una fórmula con su motivo («2d6+3 Fuego») o un mensaje, para toda la

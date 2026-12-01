@@ -11,18 +11,26 @@ import type { Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from '
 
 // ── Dados ──────────────────────────────────────────────────────────
 
-export type Tirada = { expr: string; total: number; detalle: string };
+/** Una tirada de texto ya hecha («2d4+2» → 7). No es la `Tirada` de la mesa de dados (dados.ts). */
+export type TiradaUso = { expr: string; total: number; detalle: string };
+
+/**
+ * Un dado de `caras`: el de la mesa (`azar`, criptográfico y sin sesgo) o, en las pruebas, el generador que se pase.
+ * Así toda la app tira con un solo motor de dados.
+ */
+const dadoCon = (rng?: () => number) => (rng ? (caras: number) => 1 + Math.floor(rng() * caras) : azar);
 
 // Con \b delante y detrás: «edad 10» no son dados
 const RE_DADOS = /\b(\d*)\s*d\s*(\d+)\b(?:\s*([+\-−])\s*(\d+))?/i;
 
 /** Tira «2d4+2», «1d6 + 1» o «d20». Devuelve null si el texto no tiene dados. */
-export function tirar(texto: string, rng: () => number = Math.random): Tirada | null {
+export function tirar(texto: string, rng?: () => number): TiradaUso | null {
   const m = RE_DADOS.exec(texto);
   if (!m) return null;
   const n = Math.min(100, Number(m[1] || 1)), caras = Number(m[2]);
   if (!n || !caras) return null;
-  const dados = Array.from({ length: n }, () => 1 + Math.floor(rng() * caras));
+  const dado = dadoCon(rng);
+  const dados = Array.from({ length: n }, () => dado(caras));
   const extra = m[4] ? (m[3] === '+' ? 1 : -1) * Number(m[4]) : 0;
   const total = Math.max(0, dados.reduce((s, d) => s + d, 0) + extra);
   const expr = `${n}d${caras}${extra ? (extra > 0 ? '+' : '−') + Math.abs(extra) : ''}`;
@@ -46,7 +54,7 @@ export interface PlanUso {
   objetoId: string;
   personajeId: string;
   gasta: 'carga' | 'unidad';
-  tirada?: Tirada;
+  tirada?: TiradaUso;
   /** Los dados uno a uno, para verlos caer en la mesa 3D antes de aplicar el efecto. */
   dados?: { dados: { tipo: TipoDado; valor: number }[]; modificador: number };
   /** PV que recupera, ya tirados. */
@@ -61,7 +69,7 @@ export type ResultadoPlan = { ok: true; plan: PlanUso; texto: string } | { ok: f
  * Prepara el uso: comprueba que quede algo que gastar, tira los dados del efecto y decide qué cambia.
  * Lo usa el dueño; un objeto del alijo lo usa `personajeId`.
  */
-export function prepararUso(e: Estado, objetoId: string, personajeId?: string, rng: () => number = Math.random): ResultadoPlan {
+export function prepararUso(e: Estado, objetoId: string, personajeId?: string, rng?: () => number): ResultadoPlan {
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!o) return { ok: false, motivo: 'El objeto ya no existe' };
   if (!usable(o)) return { ok: false, motivo: `${o.nombre} no se usa: no tiene cargas ni se gasta` };
@@ -107,10 +115,10 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
  * Tira la expresión con los dados de la mesa 3D si se puede («2d4+2», «1d6 + 1d4»); si no (un d3), con
  * la tirada de texto de siempre, que no se anima.
  */
-function tirarExpr(expr: string, rng?: () => number): { tirada: Tirada; dados?: PlanUso['dados'] } | null {
+function tirarExpr(expr: string, rng?: () => number): { tirada: TiradaUso; dados?: PlanUso['dados'] } | null {
   const f = parsearFormula(expr, CASEROS) ?? parsearFormula(RE_DADOS.exec(expr)?.[0] ?? '', CASEROS);
   if (!f) { const t = tirar(expr, rng); return t && { tirada: t }; }
-  const dados = tirarDados(f.seleccion, rng ? (caras) => 1 + Math.floor(rng() * caras) : azar);
+  const dados = tirarDados(f.seleccion, dadoCon(rng));
   const m = f.modificador;
   return {
     tirada: {
@@ -175,7 +183,7 @@ export interface PlanRecarga {
  * alijo, que también ven amanecer) recuperan lo que diga su «Recarga»: los dados que ponga, «N cargas» o
  * todas. Los rasgos y habilidades con usos vuelven al máximo.
  */
-export function prepararRecarga(e: Estado, ids: string[], descanso: Descanso, rng: () => number = Math.random): PlanRecarga {
+export function prepararRecarga(e: Estado, ids: string[], descanso: Descanso, rng?: () => number): PlanRecarga {
   const plan: PlanRecarga = { objetos: [], habilidades: [], textos: [] };
   for (const o of e.objetos) {
     const deQuien = o.propietario.tipo === 'personaje' ? ids.includes(o.propietario.id) : descanso === 'largo';

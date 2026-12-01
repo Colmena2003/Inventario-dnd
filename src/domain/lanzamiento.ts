@@ -25,9 +25,11 @@ import { anotar, DESCRIPCION_MAX } from './registro';
 import { nivelTotal, primerNombre } from './reglas';
 import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
 import type {
-  Caracteristica, DanoPendiente, DatosConjuro, EfectoAtaque, EfectoTemporal, EntradaRegistro, Escala, Estado, HabilidadPj, Modificador, ObjetivosConjuro, ParteDano, Personaje, ResultadoObjetivo,
+  DanoPendiente, DatosConjuro, EfectoAtaque, EfectoTemporal, EntradaRegistro, Escala, Estado, HabilidadPj, Modificador, ObjetivosConjuro, ParteDano, Personaje, ResultadoObjetivo,
   SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro,
 } from './tipos';
+import { conPersonaje as conPj } from './conPersonaje';
+import { norm as normal } from './texto';
 
 type ConTiradas = Pick<HabilidadPj, 'conjuro' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada'>;
 
@@ -135,7 +137,6 @@ export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro
 
 // ── Resistencias y salvaciones de los aliados atrapados ────────────
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
 
 /**
  * [5e] Lo que le llega del daño de un conjuro con sus inmunidades, resistencias y vulnerabilidades. Es el mismo cálculo
@@ -161,7 +162,6 @@ export function detallesConjuro(c: DatosConjuro): string[] {
   return [textoEnPies(c.alcance ?? ''), textoComponentes(c.componentes), dura ? textoDuracion(dura) : ''].filter(Boolean);
 }
 
-const ABREV: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
 
 export const resumenEfecto = (ef: Pick<EfectoTemporal, 'modificadores' | 'duracion'>) =>
   [ef.modificadores.map(describirMod).join(' · '), textoDuracion(ef.duracion)].filter(Boolean).join(' · ');
@@ -209,7 +209,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelE
   }
   if (h.salvacion) {
     const cd = h.salvacion.cdConjuros ? bonos.cd : h.salvacion.cd;
-    lineas.push(`Salvación de ${ABREV[h.salvacion.car]} · CD ${cd ?? '?'}${h.salvacion.alFallar ? ` · si la falla: ${h.salvacion.alFallar}` : ''}${h.salvacion.exito ? ` · si la supera: ${h.salvacion.exito}` : ''}`);
+    lineas.push(`Salvación de ${ABREV_CAR[h.salvacion.car]} · CD ${cd ?? '?'}${h.salvacion.alFallar ? ` · si la falla: ${h.salvacion.alFallar}` : ''}${h.salvacion.exito ? ` · si la supera: ${h.salvacion.exito}` : ''}`);
   }
   const ef = c ? efectoLanzado(c, { id: 'vista', nombre: h.nombre, nivelEspacio, elegido, generar: null }) : null;
   const termina = c?.concentracion ? concentracionDe(e, p.id) : null;
@@ -455,13 +455,13 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       let supera = false;
       if (salv && cd != null) {
         const falla = (salv.car === 'fue' || salv.car === 'des') && hq.condiciones.fallaFueDes.length > 0;
-        if (falla) anotarCambio(id, `Falla sin tirar la salvación de ${ABREV[salv.car]}`);
+        if (falla) anotarCambio(id, `Falla sin tirar la salvación de ${ABREV_CAR[salv.car]}`);
         else {
-          const tirada = crearTirada({ quien: q.id, nombre: primerNombre(q.nombre), estilo: estiloDe(q), ...tiradaDeValor(hq.salvaciones[salv.car], `Salvación de ${ABREV[salv.car]} · ${h.nombre}`) }, generar);
+          const tirada = crearTirada({ quien: q.id, nombre: primerNombre(q.nombre), estilo: estiloDe(q), ...tiradaDeValor(hq.salvaciones[salv.car], `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre}`) }, generar);
           plan.dados.push(tirada);
           const sacado = total(tirada);
           supera = sacado >= cd;
-          anotarCambio(id, `Salvación de ${ABREV[salv.car]}: ${sacado} contra CD ${cd}, ${supera ? 'la supera' : 'la falla'}`);
+          anotarCambio(id, `Salvación de ${ABREV_CAR[salv.car]}: ${sacado} contra CD ${cd}, ${supera ? 'la supera' : 'la falla'}`);
         }
       }
       atrapados.push({ personajeId: id, supera });
@@ -569,7 +569,6 @@ export function aplicarDanoConjuro(e: Estado, entradaId: string, respuestas: Ent
 
 // ── Aplicar ────────────────────────────────────────────────────────
 
-const conPj = (e: Estado, id: string, f: (p: Personaje) => Personaje): Estado => ({ ...e, personajes: e.personajes.map((p) => (p.id === id ? f(p) : p)) });
 
 /** Aplica un lanzamiento preparado. Puro y repetible; falla si ya no queda el espacio (otro cambio lo gastó antes). */
 export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {

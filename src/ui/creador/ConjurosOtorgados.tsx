@@ -12,8 +12,8 @@ import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
+import { sinAcentos as normal } from '../../domain/texto';
 
-const normal = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
 const nivelTxt = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
 const resumen = (t: string, n = 180) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };
 

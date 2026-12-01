@@ -13,6 +13,22 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · C-4: restos de la auditoría** (rama `cofre/restos-auditoria`, sin subir). Revisado cuáles seguían:
+- **Daño negativo** (`Chat.tsx`, `TirarArma.tsx`): ya no pasa. `tiradaDano` lleva `minimo: 0` y `total` lo aplica
+  por parte (prueba en `ataques.test.ts`). Nada que hacer.
+- **Dos generadores de azar:** arreglado. `uso.ts` y `descanso.ts` ya no usan `Math.random` por defecto; tiran con
+  `azar` (el de la mesa) salvo que una prueba pase su generador. El tipo de `uso.ts` pasa a `TiradaUso`. Prueba nueva
+  `unMotorDeDados.test.ts`.
+- **Lógica duplicada:** arreglado. `domain/texto.ts` (`sinAcentos`, `norm`) sustituye 16 copias idénticas;
+  abreviaturas desde `ABREV_CAR` (4 copias fuera); `domain/conPersonaje.ts` (4 copias fuera). Las variantes que
+  hacen otra cosa (slugs, claves) se quedan.
+- **Reglas colgadas de textos:** sin tocar, a propuesta de la dueña. `tiradaDeValor` ya acepta `salvacion`
+  explícito (la expresión regular solo es el respaldo); la curación de pociones sale del texto «Recuperas…» porque
+  los objetos del compendio no traen ese dato aparte (hace falta un campo en los datos); la ventaja de la salvación
+  de muerte por texto y los rasgos reconocidos por nombre necesitan lo mismo. `ClaveIcono` sigue importado de
+  `ui/` (solo es un tipo, no pesa nada en la web).
+1082 pruebas en verde y build bien. Sin cambios visibles: sin novedad.
+
 **2026-12-01 · Encargo de la dueña: mapas, escenas y cuadrícula** (rama `cofre/mapas-escenas`, sin subir). **Es
 código de la Mesa (del PC 1)**: la dueña pidió el 2026-12-01 que lo hiciera el PC 2. Hecho: cajón de escenas sin la
 clase `.esc` (era la de cada fila: se volvía semitransparente y crecía sin tope, y «Escena nueva» quedaba fuera),
