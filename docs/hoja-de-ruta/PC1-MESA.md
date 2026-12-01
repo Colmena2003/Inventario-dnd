@@ -95,7 +95,7 @@ Rama `mesa/b1-lienzo` (y las que hagan falta, `mesa/b1-…`).
 4. **Cuadrícula**: tamaño por casilla, desplazamiento, color, grosor, opacidad; **alinear el mapa** marcando una casilla;
    escala de 5 pies. **Importar mapa** desde Recursos (A1.10 ya da WebP, miniaturas y medidas) o arrastrándolo.
 5. Selección (caja, Mayús), menú bajo la selección, clic derecho, Alt+arrastrar duplica, flechas, deshacer.
-6. **Puntero y ping** del color del jugador, el Máster centra la vista de todos, «seguid mi cámara», vista como jugador.
+6. **Ping** del color del jugador (los punteros de los demás se quitaron el 2026-12-01: la web iba peor), el Máster centra la vista de todos, «seguid mi cámara», vista como jugador.
 7. **Reglas de mesa** (`domain/reglasMesa.ts`): el paso «Reglas de la mesa» del asistente de campaña (`ui/Inicio.tsx`)
    y Ajustes › Reglas de la partida, con un ejemplo animado por opción. Primeras: **diagonales** (5 pies por defecto,
    5-10-5) y **plantillas de área** (centro por defecto, al menos la mitad, cualquier parte). Revisar las candidatas de

@@ -3,7 +3,7 @@
 // con su aviso.
 
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import type { LienzoTablero, MarcaAlinear, OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
+import type { LienzoTablero, MarcaAlinear, OyentesLienzo } from '../../tablero/Lienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
 
@@ -33,8 +33,6 @@ interface Props {
   escenaId?: string | null;
   esDm: boolean;
   cuadricula: boolean;
-  /** Los punteros de los demás en esta escena. */
-  punteros?: PunteroVisto[];
   oyentes?: OyentesLienzo;
   control?: MutableRefObject<ControlTablero | null>;
   /** Si no se pudo crear (sin WebGL, o falló la carga): la Mesa enseña su aviso. */
@@ -48,7 +46,7 @@ interface Props {
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
 
-export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oyentes, control, onFallo, capa }: Props) {
+export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, capa }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const capaRef = useRef<HTMLDivElement>(null);
   const [lienzo, setLienzo] = useState<LienzoTablero | null>(null);
@@ -86,7 +84,6 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oye
   useEffect(() => { lienzo?.ponerOpciones({ esDm, cuadricula }); }, [lienzo, esDm, cuadricula]);
   useEffect(() => { lienzo?.ponerOpciones({ resolucion: resolucion(escala) }); }, [lienzo, escala]);
   useEffect(() => { lienzo?.ponerOyentes(oyentes ?? {}); }, [lienzo, oyentes]);
-  useEffect(() => { lienzo?.ponerPunteros(punteros ?? []); }, [lienzo, punteros]);
 
   useEffect(() => {
     if (!control) return;

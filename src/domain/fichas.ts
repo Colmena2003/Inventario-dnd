@@ -32,6 +32,11 @@ export interface Ficha {
   oculta?: true;
   /** Nadie la mueve sin quitarle el bloqueo (ni el Máster por descuido). */
   bloqueada?: true;
+  /**
+   * Lo que ocupa, en casillas, si el Máster lo ha cambiado (un ogro de 10 × 10 pies a 15 × 15, una carreta de 5 × 10…).
+   * Sin él, lo que dice el espacio de su criatura o personaje. Ancho y alto pueden ser distintos: la imagen se estira.
+   */
+  tam?: { ancho: number; alto: number };
   creada: number;
   actualizada: number;
 }
@@ -59,6 +64,18 @@ export interface CambiosFichas {
   bloqueada?: boolean;
   /** null: al suelo. */
   altura?: number | null;
+  /** En casillas; null: vuelve a su tamaño (el del espacio de su criatura o personaje). */
+  tam?: { ancho: number; alto: number } | null;
+}
+
+/** Lo más grande que el Máster puede hacer una ficha, en casillas por lado (100 pies). */
+export const TAM_MAX = 20;
+
+/** Por qué no vale ese tamaño (null si vale): de media casilla a TAM_MAX, en medias casillas. */
+export function motivoTam(t: { ancho: number; alto: number } | null | undefined): string | null {
+  if (t == null) return null;
+  const bien = (n: number) => Number.isFinite(n) && n >= 0.5 && n <= TAM_MAX && Number.isInteger(n * 2);
+  return bien(t.ancho) && bien(t.alto) ? null : `El tamaño va de 2,5 a ${TAM_MAX * PIES_CASILLA} pies por lado, de 2,5 en 2,5`;
 }
 
 /** Pies de una casilla. */
@@ -144,7 +161,9 @@ export function motivoMover(e: Estado, f: Ficha, quien: { esDm: boolean; persona
  * Lo que ocupa una ficha en casillas (ancho y alto): su espacio en pies entre 5, como mínimo media casilla (las
  * diminutas comparten casilla).
  */
-export function casillasDe(e: Estado, f: Pick<Ficha, 'actorId'>): { ancho: number; alto: number } {
+export function casillasDe(e: Estado, f: Pick<Ficha, 'actorId'> & { tam?: Ficha['tam'] }): { ancho: number; alto: number } {
+  // El que ha puesto el Máster manda sobre el de su espacio
+  if (f.tam && !motivoTam(f.tam)) return { ancho: f.tam.ancho, alto: f.tam.alto };
   const esp = actorDe(e, f.actorId)?.espacio;
   const lado = (pies?: number) => Math.max(0.5, aMedia((pies ?? PIES_CASILLA) / PIES_CASILLA));
   return { ancho: lado(esp?.ancho), alto: lado(esp?.largo) };

@@ -1,7 +1,7 @@
 // Los otros dos canales de la mesa (docs/vtt/ANALISIS.md, A1.6), además del persistente (las tablas):
 //   · presencia: quién está conectado ahora, con qué rol y personaje y, cuando haya tablero, en qué escena;
 //   · efímero: avisos que no se guardan y caducan solos: «está escribiendo…» y, con el tablero, arrastres, punteros
-//     y la regla de medir.
+//     y la regla de medir. Los punteros de los demás se quitaron el 2026-12-01 (la web iba peor).
 // Aquí están los datos y las reglas para enseñarlos; los lleva store/mesa.ts por un canal de Supabase Realtime.
 
 /** Un navegador conectado a la campaña. */
@@ -23,26 +23,10 @@ export type Efimero =
   | { tipo: 'escribiendo'; quien: string; nombre: string }
   | { tipo: 'dejo-de-escribir'; quien: string }
   // ── El tablero (M-1e). Las coordenadas, en píxeles del mapa de esa escena; `color`, el del jugador (#rrggbb) ──
-  /** Dónde tiene el ratón; x null: ha salido del tablero. */
-  | { tipo: 'puntero'; quien: string; nombre: string; color: string; escena: string | null; x: number | null; y: number | null }
   /** Un ping (Alt + clic, o mantener el dedo). `centrar`: el Máster lleva ahí la vista de todos. */
   | { tipo: 'ping'; quien: string; nombre: string; color: string; escena: string | null; x: number; y: number; centrar?: boolean }
   /** «Seguid mi cámara»: lo que el Máster está mirando (el centro de su vista y su zoom). */
   | { tipo: 'camara'; quien: string; escena: string | null; x: number; y: number; zoom: number };
-
-// ── Punteros de los demás en el tablero ─────────────────────────────
-
-/** Un puntero sin noticias en este tiempo desaparece (el canal manda como mucho 4 por segundo). */
-export const PUNTERO_MS = 3000;
-
-export interface PunteroAjeno { quien: string; nombre: string; color: string; x: number; y: number; hasta: number }
-
-/** Anota un aviso de puntero (de otro) si es de la escena que miro; quita los caducados y los que salen. */
-export function anotarPuntero(lista: PunteroAjeno[], e: Extract<Efimero, { tipo: 'puntero' }>, escena: string | null, ahora: number): PunteroAjeno[] {
-  const sin = lista.filter((p) => p.quien !== e.quien && p.hasta > ahora);
-  if (e.escena !== escena || e.x == null || e.y == null || !Number.isFinite(e.x) || !Number.isFinite(e.y)) return sin;
-  return [...sin, { quien: e.quien, nombre: e.nombre, color: colorValido(e.color), x: e.x, y: e.y, hasta: ahora + PUNTERO_MS }];
-}
 
 /** El color de los avisos del tablero: el del jugador si es un #rrggbb; si no, latón. */
 export const COLOR_MASTER = '#e0ba62';
@@ -56,7 +40,7 @@ export const REPETIR_ESCRIBIENDO_MS = 2000;
 export interface Escribiendo { quien: string; nombre: string; hasta: number }
 
 export function anotarEfimero(lista: Escribiendo[], e: Efimero, ahora: number): Escribiendo[] {
-  // Los avisos del tablero (puntero, ping, cámara) no dicen nada de quién escribe
+  // Los avisos del tablero (ping, cámara) no dicen nada de quién escribe
   if (e.tipo !== 'escribiendo' && e.tipo !== 'dejo-de-escribir') return lista;
   const sin = lista.filter((x) => x.quien !== e.quien && x.hasta > ahora);
   return e.tipo === 'escribiendo' ? [...sin, { quien: e.quien, nombre: e.nombre, hasta: ahora + ESCRIBIENDO_MS }] : sin;

@@ -2,7 +2,10 @@
    Con imagen de token, esa imagen entera y sin deformar (trae su propio marco); sin ella, un disco de latón con las
    iniciales. Todo se mide con --t (el lado), así que cambiar aquí el diseño cambia todas sus apariciones. */
 
-.token { --t: 64px; --aro: #a88a4c; --aro-claro: #e2c27a; position: relative; flex: none; display: inline-block; width: var(--t); height: var(--t); }
+.token { --t: 64px; --aro: #a88a4c; --aro-claro: #e2c27a; position: relative; flex: none; display: inline-block; width: var(--tw, var(--t)); height: var(--th, var(--t)); }
+/* En el mapa la imagen llena su hueco (estirada si la ficha no es cuadrada), como el disco llena el suyo */
+.token.llena .token-img { object-fit: fill; }
+.token.llena.con-imagen .token-velo { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .token.enemigo { --aro: #7a2a20; --aro-claro: #c0503f; }
 .token-cuerpo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 

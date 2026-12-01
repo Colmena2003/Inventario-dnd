@@ -18,7 +18,7 @@ import { actorDe } from './actor';
 import { esMapa } from './diario';
 import { anadirInstancias, prepararInstancias } from './encuentro';
 import {
-  aMedia, ficha, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoPosicion,
+  aMedia, ficha, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, motivoPosicion,
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
 } from './fichas';
 import { motivoReglasMesa, type ReglasMesa } from './reglasMesa';
@@ -84,7 +84,7 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'retirar-de-escena': 'Solo el Máster lleva al grupo a otra escena',
   'reglas-mesa': 'Solo el Máster elige las reglas de la mesa',
   'poner-fichas': 'Solo el Máster pone fichas en el mapa',
-  'editar-fichas': 'Solo el Máster esconde y bloquea fichas',
+  'editar-fichas': 'Solo el Máster esconde, bloquea y cambia el tamaño de las fichas',
   'quitar-fichas': 'Solo el Máster quita fichas del mapa',
   'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
   'pausar-mesa': 'Solo el Máster para el movimiento',
@@ -312,18 +312,19 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'editar-fichas': {
       comprobarCuantas(a.fichaIds.length);
       for (const id of a.fichaIds) fichaQueExiste(e, id);
-      const ma = motivoAltura(a.cambios.altura);
+      const ma = motivoAltura(a.cambios.altura) ?? motivoTam(a.cambios.tam);
       if (ma) throw new ErrorAccion(ma);
       const sel = new Set(a.fichaIds);
       const c = a.cambios;
       return ponerFichas(e, fichasDe(e).map((f) => {
         if (!sel.has(f.id)) return f;
-        const { oculta: _o, bloqueada: _b, altura: _a, ...resto } = f;
+        const { oculta: _o, bloqueada: _b, altura: _a, tam: _t, ...resto } = f;
+        const tam = c.tam === undefined ? f.tam : c.tam ?? undefined;
         const oculta = c.oculta === undefined ? !!f.oculta : c.oculta;
         const bloqueada = c.bloqueada === undefined ? !!f.bloqueada : c.bloqueada;
         const altura = c.altura === undefined ? f.altura : c.altura ?? undefined;
         return {
-          ...resto, ...(altura ? { altura } : {}), ...(oculta ? { oculta: true as const } : {}), ...(bloqueada ? { bloqueada: true as const } : {}),
+          ...resto, ...(altura ? { altura } : {}), ...(tam ? { tam: { ancho: tam.ancho, alto: tam.alto } } : {}), ...(oculta ? { oculta: true as const } : {}), ...(bloqueada ? { bloqueada: true as const } : {}),
           actualizada: a.fecha,
         };
       }));

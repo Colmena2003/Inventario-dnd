@@ -15,6 +15,8 @@ import { herramientasDe } from '../../domain/herramientas';
 import { ordenVisible } from '../../domain/iniciativa';
 import { altoBarra, alternarPanel, leerPaneles, ordenDesdeTurno, type Paneles } from '../../domain/mesaPaneles';
 import { modoVida } from '../../domain/vidaToken';
+import { estadoMuerte, SALVACIONES_MUERTE } from '../../domain/automatizacion';
+import type { Personaje } from '../../domain/tipos';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
@@ -27,6 +29,7 @@ import { Token } from '../Token';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
+import { BarreraErrores } from '../BarreraErrores';
 import { useTablero } from './usoTablero';
 import { escena, escenasDe, porCarpetas, principalDe } from '../../domain/escenas';
 import { ZONAS } from '../../domain/alineacion';
@@ -152,7 +155,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
-            punteros={tablero.punteros} oyentes={oyentes} escenaId={tablero.escena?.id ?? null} capa={fichas.capa} />
+            oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
+            capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{fichas.capa}</BarreraErrores>} />
         )}
         {fallo ? (
           <div className="mesa-tv-aviso" role="alert">
@@ -219,21 +223,26 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       </div>
       {cajon === 'criaturas' && esDm && (
         <div id="mesa-cajon-cri" className="mesa-tv-cajon cri" role="dialog" aria-label="Criaturas">
-          <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }} />
+          <BarreraErrores donde="las criaturas" compacta>
+            <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }} />
+          </BarreraErrores>
         </div>
       )}
       {bloque && esDm && !cajon && (
         <div className="mesa-tv-cajon cri" role="dialog" aria-label="Bloque de la criatura">
-          <PanelCriatura instanciaId={bloque} onCerrar={() => setBloque(null)} />
+          <BarreraErrores donde="el bloque de la criatura" clave={bloque} compacta>
+            <PanelCriatura instanciaId={bloque} onCerrar={() => setBloque(null)} />
+          </BarreraErrores>
         </div>
       )}
       {cajon === 'navegacion' && (
         <div id="mesa-cajon-nav" className="mesa-tv-cajon nav" role="dialog" aria-label="Navegación de la Mesa">
-          {navegacion}
+          <BarreraErrores donde="la navegación" compacta>{navegacion}</BarreraErrores>
         </div>
       )}
       {cajon === 'escenas' && esDm && (
         <div id="mesa-cajon-esc" className="mesa-tv-cajon escenas" role="dialog" aria-label="Escenas">
+          <BarreraErrores donde="las escenas" compacta>
           <CajonEscenas viendo={tablero.escena?.id ?? null} onVer={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)}
             ajustando={ajustando ? tablero.escena?.id ?? null : null}
             onAjustes={(id) => {
@@ -242,6 +251,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
               // En tableta no caben los dos uno junto a otro: el cajón se recoge
               if (compacto) setCajon(null);
             }} />
+          </BarreraErrores>
         </div>
       )}
       {esDm && ajustando && tablero.escena && !fallo && (
@@ -268,12 +278,14 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       )}
       {cajon === 'herramientas' && (
         <div id="mesa-cajon-herr" className="mesa-tv-cajon herr" role="dialog" aria-label="Herramientas del mapa">
-          <HerramientasMapa esDm={esDm} />
+          <BarreraErrores donde="las herramientas del mapa" compacta><HerramientasMapa esDm={esDm} /></BarreraErrores>
         </div>
       )}
 
-      <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))} onCofre={onCofre}
-        disposicion={disposicion} onDisposicion={setDisposicion} />
+      <BarreraErrores donde="la barra de mano" compacta>
+        <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))} onCofre={onCofre}
+          disposicion={disposicion} onDisposicion={setDisposicion} />
+      </BarreraErrores>
       <TokenAmpliado esDm={esDm} />
     </section>
   );
@@ -365,6 +377,28 @@ function Condiciones({ a, max = 6, tam = 22 }: { a: Actor; max?: number; tam?: n
 }
 
 /**
+ * Junto al retrato de un personaje caído (como en BG3): sus salvaciones de muerte, tres éxitos y tres fallos, o si ya
+ * está estable o ha muerto. Sin esto, la columna solo decía «0/46».
+ */
+function MuerteEnColumna({ p }: { p: Personaje }) {
+  const est = estadoMuerte(p);
+  if (est === 'consciente') return null;
+  const ex = p.muerte?.exitos ?? 0, fa = p.muerte?.fallos ?? 0;
+  const texto = est === 'muerto' ? 'Muerto' : est === 'estable' ? 'Estable' : 'Cayendo';
+  return (
+    <span className={`mesa-tv-muerte ${est}`} role="status" aria-label={`${texto}: ${ex} éxitos y ${fa} fallos en las salvaciones de muerte`}>
+      <b>{texto}</b>
+      {est === 'cayendo' && (
+        <span className="mesa-tv-muerte-pips" aria-hidden="true">
+          {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => <i key={`e${i}`} className={i < ex ? 'exito on' : 'exito'} />)}
+          {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => <i key={`f${i}`} className={i < fa ? 'fallo on' : 'fallo'} />)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
  * La cinta de iniciativa, arriba y en medio, sobre el mapa. Solo existe mientras hay combate: sin él no queda ni el
  * hueco. Empieza por quien actúa; los que ya actuaron esta ronda van al final, tras la marca de la ronda siguiente.
  */
@@ -430,10 +464,10 @@ function ColumnaGrupo({ esDm, onVerFicha, arrastrable }: { esDm: boolean; onVerF
           <li key={p.id}>
             <button type="button" onClick={() => onVerFicha(p.id)} title={`${p.nombre} · abrir su ficha${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
               {...(arrastrable ? propsArrastrar({ personaje: p.id }) : {})}>
-              <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 52 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
+              <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 56 : 74} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                 modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: true })} ca={a.ca} turno={turno === p.id} caido={a.caido} />
             </button>
-            <Condiciones a={a} max={compacto ? 2 : 4} tam={compacto ? 16 : 20} />
+            {a.caido ? <MuerteEnColumna p={p} /> : <Condiciones a={a} max={compacto ? 2 : 4} tam={compacto ? 16 : 20} />}
             {/* Llevado por el Máster a otra escena que la del grupo (B1) */}
             {(() => {
               const otra = escena(estado, estado.mesa?.jugadores?.[p.id]);

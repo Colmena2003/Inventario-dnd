@@ -47,7 +47,7 @@ export interface AreaInventario {
    * Usa un objeto. Si tira dados, salen en la mesa 3D con el color de quien lo usa y el efecto (curar,
    * gastarlo) se aplica cuando se paran: `tras` se resuelve entonces.
    */
-  usar: (objetoId: string, personajeId?: string) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
+  usar: (objetoId: string, personajeId?: string, objetivoId?: string) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
   comer: (personajeId: string, objetoId: string) => SinEstado<ResultadoComer>;
   cambiarSaciedad: (ids: string[], delta: number) => void;
   /** Cambia cuántas unidades hay de un objeto (mínimo 1). Devuelve el motivo si no se puede. */
@@ -157,7 +157,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       return conResultado(comerRegla(estado, personajeId, objetoId, usa(estado, 'hambre')), () => b.hacer({ tipo: 'comer', personajeId, objetoId }));
     };
 
-    const usar = (objetoId: string, personajeId?: string) => {
+    const usar = (objetoId: string, personajeId?: string, objetivoId?: string) => {
       const o = objetoDe(objetoId);
       const sin = o ? b.sinPermiso({ objeto: o }) : null;
       if (sin) return fallo(sin);
@@ -169,7 +169,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
         const r = comer(p.id, o.id);
         return r.ok ? { ok: true as const, texto: r.texto } : r;
       }
-      const r: ResultadoPlan = prepararUso(estado, objetoId, personajeId);
+      const r: ResultadoPlan = prepararUso(estado, objetoId, personajeId, undefined, objetivoId);
       if (!r.ok) return r;
       const p = estado.personajes.find((x) => x.id === r.plan.personajeId);
       if (!r.plan.dados || !p || !o) {

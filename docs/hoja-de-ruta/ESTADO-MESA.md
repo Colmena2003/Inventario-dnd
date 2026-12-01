@@ -14,6 +14,49 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · Segunda tanda de M-2: tamaño de fichas, pociones a caídos y HUD** (rama `mesa/arreglos-fichas`, al día
+con `main` tras el PR 21 del PC 2; sin SQL). Detalle en `INCIDENCIAS.md` (INC-7, puntos 11 a 18).
+- **Tamaño de ficha (Máster):** `Ficha.tam` en casillas (de 0,5 a `TAM_MAX` = 20, en medias casillas; `motivoTam`),
+  editable con `editar-fichas` (`cambios.tam`, null lo quita) y usado por `casillasDe`, así que mover, la caja,
+  colocar y el lienzo ya lo respetan. El servidor no cambia: el DM escribe cualquier campo y el jugador solo x, y y
+  altura. Cuadro «Tamaño» (`ElegirTamano` en `CapaFichas.tsx`) en la barrita y el clic derecho.
+- **Escalado sin repetir los fallos:** el token se pinta a `LADO_TOKEN` en el lado corto y con `ancho`/`alto`
+  propios (`Token`: `--tw`/`--th`, clase `llena` con `object-fit: fill`), y se escala entero. La CA y la cifra se
+  miden siempre con el lado corto: no se deforman. Con imagen llena el hueco (antes al 92 % y encajada).
+- **Condiciones de las fichas:** fuera del escalado, a `min(24px · 1/zoom, lado/3)`: lo mismo en pantalla a
+  cualquier zoom, sin comerse el token.
+- **Curar a 0 PV:** el dominio cura bien a 0 PV. Lo que fallaba: una poción solo curaba a quien la llevaba (no se
+  podía dar a un caído), y curar a un muerto (3 fallos o daño masivo) no hacía nada sin avisar. `PlanUso.objetivoId`
+  y `prepararUso(…, objetivoId)` en `uso.ts`; en la barra, menú «Bebértela tú / Dársela a…». Con un muerto avisa y no
+  gasta la poción; la ficha (`Individual.tsx`) avisa también. **Toca código del Cofre:** `uso.ts`,
+  `store/areas/inventario.ts`, `Individual.tsx`, `Menu.tsx`.
+- **HUD:** columna del grupo más grande (74 px), con relleno para el escudo, el aro y el brillo, y libre de la tira
+  de efectos de la barra; salvaciones de muerte junto al retrato de un caído (`MuerteEnColumna`); los cuadros junto a
+  las fichas (`useDentroDelMapa`) y los menús flotantes (`ListaMenu`) se corren para no salirse de la pantalla.
+
+**2026-12-01 · Arreglos de M-2: fichas, Shift+Z, pantallazos y fuera los punteros** (rama `mesa/arreglos-fichas`,
+desde `main` con este diario; sin SQL). Detalle de cada fallo en `INCIDENCIAS.md` (INC-7, rama `cofre/incidencias`).
+- **Fichas del mapa:** el token se pinta siempre a 120 px (`LADO_TOKEN` en `CapaFichas.tsx`) y se escala entero a su
+  casilla. Antes `Token` llevaba mínimos en px (`.token-ca` 18×21, cifra 11 px) que, con casillas pequeñas y zoom,
+  hacían el escudo casi tan grande como el token. Las condiciones van dentro del token escalado (40 px de 120, tres
+  como mucho y un «+N»); antes iban con `1 / zoom` y se quedaban en 18 px de pantalla.
+- **Mayús + Z:** `tokenApuntado` (`TokenAmpliado.tsx`) solo buscaba `.token[data-actor]` y el token del mapa no lo
+  llevaba. Ahora mira también `.mf[data-actor]` y la única ficha elegida; una escondida no se enseña.
+- **Pantallazos:** no había ninguna barrera de errores, así que cualquier fallo al pintar dejaba la página en blanco.
+  Causa más probable: ~20 `lazy()` sin `catch` (lanzar conjuro, usar rasgo, detalle, descanso, chat…) que fallan si
+  se publica con la página abierta (los trozos cambian de nombre). Ahora `ui/versionNueva.ts` recarga sola la página
+  con `vite:preloadError` (una vez por minuto como mucho) y `ui/BarreraErrores.tsx` envuelve la app, la Mesa, cada
+  cajón, la barra de mano y la capa de fichas. En local no se reprodujo ningún otro fallo (recorridos todos los
+  botones de cajones, fichas, menú, barrita, bloque y barra de mano, como Máster y como jugadora).
+- **Punteros de los demás, quitados** (la dueña: la web iba peor). Fuera el aviso `puntero` del canal efímero, su
+  dibujo en `Lienzo.ts`, `anotarPuntero` y sus pruebas. Los pings y «Seguid mi cámara» siguen.
+
+**2026-12-01 · Arreglos en `main` y SQL 17 aplicado.**
+- `mesa/arreglos-mapa` fusionada en `main` (`c6c3e3e`) con el sí de la dueña.
+- **Servidor:** `17-fichas.sql` aplicado (migración `17-fichas`), también con su sí.
+- Nota del archivo: lleva `nivel_fila` dos veces, por un fallo del script que lo generó. La segunda versión (con
+  `fichas`) es la que vale y la única que se aplicó. Quitar la primera en el próximo SQL que la redefina.
+
 **2026-12-01 · M-2 fusionado; mapas, espectador y rasgos desde la barra** (rama `mesa/arreglos-mapa`).
 - `mesa/b2-fichas` fusionada en `main` (`32b5254`) con el sí de la dueña. **El `17-fichas.sql` sigue sin aplicar**:
   hasta entonces el servidor rechaza poner fichas en las campañas en tablas.
