@@ -4,23 +4,25 @@
 // la misma tarjeta. La pestaña Registro lo tiene todo, la de Chat solo la conversación y la de Rasgos, los rasgos de
 // cada personaje a mano. Se escribe en la misma barra: lo que empieza por dados se tira y lo demás es un mensaje.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   carasDe, CASEROS, crearTirada, critico, criticoDe, dadosCriticos, dadosEnMesa, descartados, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, MAX_DADOS, parsearFormula, partesDe, QUIEN_DM, textoRango, total, totalDados,
   type DadoEstandar, type ParteResuelta, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
-import { tiradaDano } from '../domain/ataques';
+import { tiradaDano, tiradaDeValor } from '../domain/ataques';
+import { HABILIDADES, NOMBRE_HAB } from '../domain/catalogo';
+import { hoja } from '../domain/hoja';
 import {
   claveSalvacion, estadoEfecto, resolucionDe, salvacionDeEfecto, supera, textoDisparo, textoTipoEfecto, tiradaDeEfecto, tiradasDeEfecto, type ContextoEfecto, type Resolucion,
 } from '../domain/efectosAtaque';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/habilidades';
 import { formulaPlana } from '../domain/lanzamiento';
 import { MENSAJE_MAX, parsearComando, respuestas, type LineaChat } from '../domain/registro';
-import { personajeDelJugador, primerNombre } from '../domain/reglas';
+import { conSigno, personajeDelJugador, primerNombre } from '../domain/reglas';
 import { anotarEfimero, REPETIR_ESCRIBIENDO_MS, textoEscribiendo, type Escribiendo } from '../domain/presencia';
 import { identidadDe, soloMirar } from '../domain/roles';
-import type { Caracteristica, EfectoAtaque, EntradaRegistro, Estado, Personaje } from '../domain/tipos';
+import type { Caracteristica, EfectoAtaque, EntradaRegistro, Estado, Habilidad, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
 import { useAvisar } from './avisos';
@@ -858,6 +860,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
           ))}
         </div>
       )}
+      {!soloChat && pj && <PruebaHabilidad key={pj.id} p={pj} oculta={oculta} />}
       {!soloChat && <SelectorModo deshabilitado={mirando} />}
       <label className={`chat-para ${paraValido ? 'privado' : ''}`}>
         <span>Para</span>
@@ -881,6 +884,40 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
         <button type="submit" className="ibtn" aria-label="Enviar" title="Enviar" disabled={!texto.trim() || mirando}><Icono d={UI.flecha} /></button>
       </form>
     </div>
+  );
+}
+
+function PruebaHabilidad({ p, oculta }: { p: Personaje; oculta: boolean }) {
+  const { estado, tirarYAnotar } = useCofre();
+  const habilidades = useMemo(() => hoja(estado, p).habilidades, [estado, p]);
+  const [elegida, setElegida] = useState<Habilidad | ''>('');
+  const [tirando, setTirando] = useState(false);
+
+  const tirar = async () => {
+    if (!elegida || tirando) return;
+    setTirando(true);
+    try {
+      await tirarYAnotar(crearTirada({
+        quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p),
+        ...tiradaDeValor(habilidades[elegida], NOMBRE_HAB[elegida]),
+        sinCritico: true, privada: oculta,
+      }));
+    } finally { setTirando(false); }
+  };
+
+  return (
+    <form className="chat-prueba" onSubmit={(e) => { e.preventDefault(); void tirar(); }}>
+      <label className="chat-para">
+        <span>Prueba de habilidad</span>
+        <select value={elegida} onChange={(e) => setElegida(e.target.value as Habilidad | '')}>
+          <option value="">Elige habilidad</option>
+          {HABILIDADES.map(([id, nombre]) => (
+            <option key={id} value={id}>{nombre} ({conSigno(habilidades[id].total)})</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" className="hab-mini" disabled={!elegida || tirando}>{tirando ? 'Tirando…' : 'Tirar'}</button>
+    </form>
   );
 }
 
