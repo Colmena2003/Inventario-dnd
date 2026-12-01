@@ -148,6 +148,14 @@ export interface Sesion {
   setRegistroLocal: (f: (l: LineaChat[]) => LineaChat[]) => void;
 }
 
+/**
+ * Para un setState: deja el valor de antes si el nuevo dice lo mismo. Lo que se relee del servidor cada medio minuto
+ * (rol, cuentas, propiedad) llega como objeto nuevo aunque no haya cambiado nada; sin esto se repintaba toda la
+ * pantalla y se reenviaba la presencia a todos cada 30 s. Las dos copias vienen de la misma función del servidor,
+ * así que sus claves salen en el mismo orden.
+ */
+const siCambia = <T,>(nuevo: T) => (antes: T): T => (JSON.stringify(antes) === JSON.stringify(nuevo) ? antes : nuevo);
+
 export function useSesion(): Sesion {
   // Hasta que se elige una campaña en la pantalla de inicio no hay nada abierto
   const [estado, setEstado] = useState<Estado>(estadoVacio);
@@ -220,7 +228,7 @@ export function useSesion(): Sesion {
   const [propiedad, setPropiedad] = useState<Propiedad | null>(null);
   const traerPropiedad = useCallback(async (id: string) => {
     const p = await leerPropiedad(id).catch(() => undefined);
-    if (abiertaId.current === id && p !== undefined) setPropiedad(p);
+    if (abiertaId.current === id && p !== undefined) setPropiedad(siCambia(p));
   }, []);
 
   /**
@@ -240,15 +248,15 @@ export function useSesion(): Sesion {
     if (abiertaId.current !== id) return;
     if (!m) { setCuentas(null); setPropiedad(null); return; }
     if (m.rol) {
-      setCuentas(m);
-      setRolGuardado(m.rol);
+      setCuentas(siCambia<MiRol | null>(m));
+      setRolGuardado(siCambia<Rol | null>(m.rol));
       guardarRol(id, m.rol);
     } else {
       const local = leerRol(id);
       const r = local ? await elegirRolServidor(id, local) : null;
       if (abiertaId.current !== id) return;
       if (!r || 'motivo' in r) {
-        setCuentas(m);
+        setCuentas(siCambia<MiRol | null>(m));
         // Su rol de antes ya no vale (el DM o el personaje los tiene otro): sale «¿Quién eres?» para elegir o pedir
         if (r) { setRolGuardado(null); avisarPermiso(r.motivo); }
       } else {

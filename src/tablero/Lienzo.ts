@@ -75,7 +75,22 @@ export class LienzoTablero {
   /** Mantener el dedo: el temporizador del ping táctil y dónde empezó. */
   private pulsacion: { t: ReturnType<typeof setTimeout>; desde: Punto } | null = null;
   private pings: { g: Graphics; desde: number; color: number }[] = [];
-  private alTick = () => this.animarPings();
+  /**
+   * El lienzo se dibuja solo cuando algo cambia (cámara, escena, punteros, pings…), no a cada fotograma: con el mapa
+   * quieto la tarjeta gráfica descansa (batería y calor en tabletas y portátiles). Cada cambio llama a `pintar()`, que
+   * junta todos los de un mismo fotograma en un solo dibujo. Mientras haya pings, se sigue dibujando para animarlos.
+   */
+  private fotograma = 0;
+  private pintar() {
+    if (this.destruido || this.fotograma) return;
+    this.fotograma = requestAnimationFrame(() => {
+      this.fotograma = 0;
+      if (this.destruido) return;
+      this.animarPings();
+      this.app.render();
+      if (this.pings.length) this.pintar();
+    });
+  }
   /**
    * «Alinear con el mapa» (M-1c): arrastrar marca un rectángulo en vez de mover la cámara. `n`: cuántas casillas
    * abarca el que se está marcando; `marcas`: las referencias ya añadidas (domain/alineacion.ts).
@@ -110,6 +125,8 @@ export class LienzoTablero {
     await app.init({
       resizeTo: host, backgroundAlpha: 0, antialias: true, preference: 'webgl',
       resolution: opciones.resolucion, autoDensity: true,
+      // Sin reloj de dibujo continuo: se dibuja con pintar() (al cambiar el tamaño, PixiJS ya dibuja él solo)
+      autoStart: false,
     });
     const l = new LienzoTablero(app, opciones);
     l.montar(host);
@@ -140,7 +157,6 @@ export class LienzoTablero {
     app.canvas.addEventListener('wheel', this.alRueda, { passive: false });
     window.addEventListener('keydown', this.alTecla);
     window.addEventListener('keyup', this.alTecla);
-    app.ticker.add(this.alTick);
     // El menú del navegador estorba al arrastrar con el botón derecho; el menú propio llega con la selección (M-1d)
     app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -154,6 +170,7 @@ export class LienzoTablero {
     // Los punteros y los pings miden lo mismo en pantalla a cualquier zoom
     for (const h of this.capas.get('puntero')?.children ?? []) if (h.label !== 'alinear' && h.label !== 'caja') h.scale.set(1 / c.zoom);
     for (const f of this.observadores) f(c);
+    this.pintar();
     if (avisar && this.oyentes.camara) {
       const m = aMundo(c, { x: this.app.screen.width / 2, y: this.app.screen.height / 2 });
       this.oyentes.camara({ x: m.x, y: m.y, zoom: c.zoom });
@@ -197,6 +214,7 @@ export class LienzoTablero {
     const r = k.rect;
     const x = Math.min(r.x, r.x + r.ancho), y = Math.min(r.y, r.y + r.alto);
     k.g.clear().rect(x, y, Math.abs(r.ancho), Math.abs(r.alto)).fill({ color: 0xf0d38a, alpha: 0.07 }).stroke({ color: 0xf0d38a, width: 1.5, pixelLine: true });
+    this.pintar();
   }
 
   /** Enseña la escena entera, centrada. */
@@ -289,6 +307,7 @@ export class LienzoTablero {
       const k = this.caja;
       this.caja = null;
       k.g.destroy();
+      this.pintar();
       // Menos de 4 píxeles de pantalla es un clic, no una caja
       const clic = Math.hypot(e.global.x - k.pantalla.x, e.global.y - k.pantalla.y) < 4;
       const r = k.rect;
@@ -322,6 +341,7 @@ export class LienzoTablero {
     const mismoMundo = !!antes && antes.ancho === v.ancho && antes.alto === v.alto && antes.mapa?.url === v.mapa?.url;
     this.pintarCuadricula();
     this.pintarFondo();
+    this.pintar();
     if (!mismoMundo) this.encuadrar();
     if (antes?.mapa?.url === v.mapa?.url && antes?.mapa?.ancho === v.mapa?.ancho && antes?.mapa?.alto === v.mapa?.alto) return;
     await this.cargarMapa(v);
@@ -348,6 +368,7 @@ export class LienzoTablero {
     const limpiar = () => {
       for (const h of capa.removeChildren()) h.destroy();
       for (const t of viejas) t.destroy(true);
+      this.pintar();
     };
     if (!v.mapa) {
       limpiar();
@@ -376,6 +397,7 @@ export class LienzoTablero {
       capa.addChild(s);
       return t;
     });
+    this.pintar();
   }
 
   private pintarCuadricula() {
@@ -430,6 +452,7 @@ export class LienzoTablero {
     this.alinear?.velo.destroy();
     this.alinear = null;
     this.app.canvas.style.cursor = '';
+    this.pintar();
   }
 
   private pintarAlineacion() {
@@ -451,6 +474,7 @@ export class LienzoTablero {
     if (a.rect) pintar(a.rect, a.n, 0xe0ba62, 0.12);
     // El velo no se escala como los punteros: va en píxeles del mapa
     a.velo.scale.set(1);
+    this.pintar();
   }
 
   // ---- Pings de los demás (M-1e; los punteros de los demás se quitaron el 2026-12-01) ----
@@ -466,6 +490,7 @@ export class LienzoTablero {
     g.scale.set(1 / this.camara.zoom);
     this.capas.get('puntero')!.addChild(g);
     this.pings.push({ g, desde: performance.now(), color: colorNum(color) });
+    this.pintar();
   }
 
   private animarPings() {
@@ -494,6 +519,7 @@ export class LienzoTablero {
       capa.visible = v.visible;
       capa.alpha = v.alfa;
     }
+    this.pintar();
   }
 
   ponerOpciones(o: Partial<OpcionesLienzo>) {
@@ -516,6 +542,7 @@ export class LienzoTablero {
     if (this.destruido) return;
     this.destruido = true;
     this.carga++;
+    cancelAnimationFrame(this.fotograma);
     this.app.canvas.removeEventListener('wheel', this.alRueda);
     window.removeEventListener('keydown', this.alTecla);
     window.removeEventListener('keyup', this.alTecla);
