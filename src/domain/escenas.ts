@@ -113,6 +113,23 @@ export function escenaDe(e: Estado, personajeId?: string | null): Escena | undef
   return escena(e, propia) ?? escena(e, m.activa) ?? principalDe(e);
 }
 
+/**
+ * La escena que ve un espectador: siempre la que tiene más personajes en ese momento (la dueña, 2026-12-01). Si hay
+ * empate, la del grupo; si no está entre las empatadas, la primera de la lista. Solo cuentan las escenas a la vista.
+ */
+export function escenaDelEspectador(e: Estado): Escena | undefined {
+  const grupo = escenaDe(e);
+  const cuantos = new Map<string, number>();
+  for (const p of e.personajes) {
+    const x = escenaDe(e, p.id);
+    if (x?.visible) cuantos.set(x.id, (cuantos.get(x.id) ?? 0) + 1);
+  }
+  if (!cuantos.size) return grupo;
+  const max = Math.max(...cuantos.values());
+  const empatadas = escenasDe(e).filter((x) => cuantos.get(x.id) === max);
+  return empatadas.find((x) => x.id === grupo?.id) ?? empatadas[0] ?? grupo;
+}
+
 /** El mapa (recurso) de una escena, si lo tiene y sigue en la biblioteca. */
 export function mapaDe(e: Estado, x: Escena | undefined): Documento | undefined {
   if (!x?.mapaId) return undefined;

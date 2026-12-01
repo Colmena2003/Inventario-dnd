@@ -29,7 +29,7 @@ describe('importar recursos (A4.2)', () => {
     expect(tamanoGuardado(8192, 4096, 4096)).toEqual({ ancho: 4096, alto: 2048 });
     expect(tamanoGuardado(300, 200, 900)).toEqual({ ancho: 300, alto: 200 });
     const r = nuevoRecurso('r1', 'cripta.jpg', 'https://x/a.webp', { ancho: 8192, alto: 4096 }, { ancho: 4096, alto: 2048 }, { carpeta: ' Mazmorras ', etiquetas: ['interior'] });
-    expect(r).toMatchObject({ titulo: 'Cripta', compartido: 'nadie', carpeta: 'Mazmorras', recurso: { tipo: 'mapa', ancho: 4096, alto: 2048, anchoOriginal: 8192, etiquetas: ['interior'] } });
+    expect(r).toMatchObject({ titulo: 'Cripta', compartido: 'todos', carpeta: 'Mazmorras', recurso: { tipo: 'mapa', ancho: 4096, alto: 2048, anchoOriginal: 8192, etiquetas: ['interior'] } });
     expect(nuevoRecurso('r2', 'a.png', 'u', { ancho: 50, alto: 50 }, { ancho: 50, alto: 50 }).recurso.anchoOriginal).toBeUndefined();
   });
 
@@ -80,7 +80,9 @@ describe('validar, filtrar y compartir (A4.2)', () => {
   it('se guarda con la acción del diario (solo el DM), se comparte igual y viaja en la tabla documentos', () => {
     let e: Estado = migrar(estadoInicial());
     const pj = e.personajes[0].id;
-    e = aplicarAccion(e, accion({ tipo: 'guardar-documento', documento: { ...base, compartido: [pj] } }, dm));
+    // Un retrato (un mapa lo ve siempre toda la party: mapasYEspectador.test.ts)
+    const cara = { ...base, recurso: { ...base.recurso, tipo: 'retrato' as const } };
+    e = aplicarAccion(e, accion({ tipo: 'guardar-documento', documento: { ...cara, compartido: [pj] } }, dm));
     const d = e.documentos![0];
     expect(esRecurso(d)).toBe(true);
     expect(puedeVerDocumento(d, false, [pj])).toBe(true);

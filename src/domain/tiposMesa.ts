@@ -5,7 +5,7 @@
 
 export const TIPOS_ACCION_MESA = [
   'crear-escena', 'editar-escena', 'duplicar-escena', 'borrar-escena', 'ordenar-escenas', 'activar-escena',
-  'asegurar-principal', 'retirar-de-escena', 'reglas-mesa',
+  'asegurar-principal', 'ensenar-mapas', 'retirar-de-escena', 'reglas-mesa',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
 ] as const;
 

@@ -3,7 +3,7 @@
 // Lo usa EsqueletoMesa; el lienzo en sí es TableroLienzo.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { conCambios, escena as escenaPorId, escenaDe, mapaDe, type CambiosCuadricula } from '../../domain/escenas';
+import { conCambios, escena as escenaPorId, escenaDe, escenaDelEspectador, mapaDe, type CambiosCuadricula } from '../../domain/escenas';
 import { anotarPuntero, COLOR_MASTER, colorValido, type Efimero, type PunteroAjeno } from '../../domain/presencia';
 import { useCofre } from '../../store/cofre';
 import type { OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
@@ -19,7 +19,8 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : null;
   // El Máster puede abrir otra escena solo para él (para prepararla); los jugadores, la suya
   const [propia, setPropia] = useState<string | null>(null);
-  const delGrupo = escenaDe(estado, pjId);
+  // Un espectador va solo adonde estén más personajes
+  const delGrupo = rol?.tipo === 'espectador' ? escenaDelEspectador(estado) : escenaDe(estado, pjId);
   const escena = (esDm ? escenaPorId(estado, propia) : undefined) ?? delGrupo;
   const mapa = mapaDe(estado, escena);
   // La cuadrícula que el Máster está ajustando (M-1c): se ve al momento y se guarda al dejar de tocarla
