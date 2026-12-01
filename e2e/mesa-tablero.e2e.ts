@@ -70,6 +70,12 @@ test('el tablero: escena del grupo, la preparada no llega y punteros, pings y c�
     }
   });
 
+  await test.step('al abrir la Mesa, el Máster crea la escena principal (campaña de antes) y le llega a la jugadora', async () => {
+    await expect.poll(() => red.join('\n')).toContain('Escena principal');
+    // La jugadora sigue en la escena del grupo: la principal es solo adonde vuelve si la retiran
+    await expect(lienzoDe(jug)).toHaveAttribute('data-escena', 'esc-prado');
+  });
+
   await test.step('la escena preparada no le llega a la jugadora', async () => {
     expect(red.join('\n')).toContain('Prado del castillo');
     expect(red.join('\n')).not.toContain(ESCENA_SECRETA);

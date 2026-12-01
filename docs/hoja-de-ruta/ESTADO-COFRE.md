@@ -13,4 +13,86 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · Encargo de la dueña: mapas, escenas y cuadrícula** (rama `cofre/mapas-escenas`, sin subir). **Es
+código de la Mesa (del PC 1)**: la dueña pidió el 2026-12-01 que lo hiciera el PC 2. Hecho: cajón de escenas sin la
+clase `.esc` (era la de cada fila: se volvía semitransparente y crecía sin tope, y «Escena nueva» quedaba fuera),
+«Escena nueva» arriba, carpetas plegables (`leerPlegadas`, en `localStorage` por campaña); «Cuadrícula de la escena»
+sale del engranaje del mapa a un panel propio (`PanelEscena` en `ui/mesa/AjustesCuadricula.tsx`) que se abre con un
+engranaje junto a los «⋯» de cada escena; color de cuadrícula y fondo en `#rrggbb` (`Cuadricula.color`, `fondo`;
+los nombres de antes siguen valiendo), lienzo en casillas enteras (`Cuadricula.ancho`/`alto`, `tableroDe`; el mapa ya
+no se estira al mundo: va a su tamaño arriba a la izquierda y se corta con una máscara si el lienzo es menor);
+alinear con varias referencias (`domain/alineacion.ts`: mínimos cuadrados, zonas centro y esquinas, avisos de casillas
+no cuadradas o dibujo irregular); escena principal (`Escena.principal`, id fijo `principal`; `nuevaCampana` nace con
+ella y el Máster la crea al abrir la Mesa en las de antes con `asegurar-principal`; `retirar-de-escena`; no se borra,
+no se esconde, sin carpeta). Sin SQL nuevo (todo va en los datos de la escena y en la fila `mesa`). Pruebas: 1080
+unitarias, las 4 de dos navegadores (la del tablero comprueba ahora que la principal pasa por el servidor de mentira),
+y a mano en la campaña local «Tiana». **Al publicar**: la primera vez que el Máster abra la Mesa de cada campaña real
+se creará su escena principal (una escritura en la campaña).
+
+**2026-12-01 · C-3 punto 3: los huecos de combate que quedan** (rama `cofre/huecos-combate-4`, sin subir). Con
+«Al usarlo, elige» (`opcionesUso.ts`): la extensión de la Furia de 2024 (tres formas), Know Your Enemy (siete, se pulsan
+dos), Spell Breaker, Splintered Summons y Gravity Well (**falta: tablero** para mover 5 pies). Las pasivas de daño
+admiten varias escuelas o una lista de conjuros (`si.escuelas`, `si.conjuros`; el lanzamiento pasa el nombre del
+conjuro): Guided Precision del Cartógrafo con su lista, y las modificaciones del compañero del Reanimador como menú
+(`REGLAS_TEXTO`, niveles 5 y 9; Arcane Conduit da INT a evocación y nigromancia). Script nuevo
+`scripts/5etools/mecanicasCuradas.ts` para poner `MECANICAS_RASGOS` en clases.json sin 5etools. De paso: las notas
+«Competencia con armas marciales cuerpo a cuerpo que no sean…» y «…a distancia» se leían como todas las marciales
+(arreglado, con prueba). Probado sin nube (campaña «Mulán» 2024, bárbara hecha con el creador) como Máster y jugadora:
+la Furia enseña las tres opciones y la elegida llega al registro. Auditoría 251 → 244, combate 9 → 3. **Quedan 3, y
+por qué:** Strange Modifications y Macabre Modifications (Reanimador: lo del compañero) y Circle Forms (Luna 2024: CA y
+PV temporales en forma salvaje) necesitan que la app modele compañeros y forma salvaje; está por proponer.
+
+**2026-11-30 · C-3.2: competencias con armas, armaduras y herramientas** (rama `cofre/huecos-combate-4`, sin subir lo
+nuevo; la dueña eligió hacerlo completo). `domain/competenciasEquipo.ts`: salen de la clase (la primera entera,
+`CLASES_EQUIPO`, comprobada contra el compendio; las demás, la multiclase de `multiclase.ts`), del rasgo «Competencias
+de…» del creador, de las notas «Competencia con…» de razas, dotes y opciones, de las frases «gain proficiency/training
+with…» de los rasgos de clase y subclase, del nombre de la raza (2014) y la subclase escritos a mano, y de lo añadido a
+mano (`Personaje.competencias.armas/armaduras/herramientas`). Sin clase conocida, competente con todo (como antes). En
+la hoja: arma sin competencia no suma el bonificador ni su maestría; armadura sin competencia, desventaja en FUE y DES y
+aviso de que no lanza conjuros; escudo sin entrenamiento en 2024 no suma a la CA (en 2014, armadura sin competencia).
+El creador guarda las herramientas fijas del trasfondo. Menús (`REGLAS_TEXTO`): armas kensei (3, 6, 11, 17) y Camino
+del pincel, arma (2014) o habilidad (2024) del Hojacantante, herramientas extra de los artífices (8) y del Reanimador.
+Armas de monje (`domain/armasMonje.ts`, 2014 y 2024): DES y dado de Artes marciales sin armadura ni escudo; las kensei,
+con Parada ágil, Disparo kensei y Golpe certero. Editor: chips «fija» y añadir a mano; Desglose: «Competencias de
+equipo». Probado sin nube (campaña «Ariel», maga enana «Jasmine» hecha a mano) como Máster y como jugadora.
+Reglas comprobadas en D&D Beyond (reglas básicas 2014 «Equipment»: Armor/Weapon Proficiency; 2024 «Rules Glossary»: Armor
+Training). Auditoría 264 → 251, combate 13 → 9. **Ojo al publicar:** los personajes que ya existen pasan a usar estas reglas; un
+personaje hecho a mano sin subclase escrita puede salir «sin competencia» (el Brom de ejemplo, clérigo con cota de
+mallas): se arregla escribiendo su subclase o marcándolo en el editor. **Falta:** Jolt to Life del Reanimador (curación
+y salvación, sigue en texto), Sharpen the Blade (a mano), la dote Weapon Master de 2014 (4 armas a elegir: a mano en el
+editor), y las herramientas e idiomas a elegir de clases, razas y trasfondos (C-6).
+
+**2026-11-30 · C-3.1: maestría con armas de 2024** (rama `cofre/huecos-combate-4`, sin subir lo nuevo). Elección
+«Weapon Mastery» con menú en las 5 clases (`scripts/5etools/maestrias.ts`, también en el importador): cuántas por nivel
+de la columna de la tabla (bárbaro 2/3/4, guerrero 3/4/5/6, los demás 2) y qué armas (bárbaro cuerpo a cuerpo, pícaro
+sencillas + marciales sutiles o ligeras). Cada maestría es un rasgo `maestria:<arma>`; `Objeto.armaBase` dice qué arma
+es (lo pone el compendio y la plantilla del editor; si falta, el nombre en inglés o en español del manual). En la
+tarjeta de ataque (`domain/maestrias.ts`, `hoja.ts`): Topple con salvación de CON y CD, Graze con su daño al fallar,
+Vex/Sap/Slow/Push/Cleave/Nick como texto en su momento. De paso: los efectos de ataque ya tiran un daño fijo sin dados.
+Probado sin nube (campaña «Mulán», guerrera orca 2024 hecha en el creador) como Máster y como jugadora.
+Cambiar de arma tras un descanso largo: botón «Cambiar de arma» en el rasgo (`ui/CambiarMaestria.tsx`, carga aparte;
+`cambioDeMaestrias`/`cambiarMaestria`), con el menú del creador; bárbaro y guerrero «una», los demás «todas» (la app no
+cuenta los descansos). Probado como Máster y como jugadora. **Falta:** la dote Weapon Master y Tactical Master del
+guerrero (nivel 9), y **falta: tablero** para Push y Cleave. Auditoría: combate 18 → 13.
+
+**2026-11-30 · Probado a mano «Al usarlo, elige»** (sin nube, campaña local «Rapunzel», 2024): pícaro 2024 de nivel 5
+(Thief) hecho con el creador. Como Máster y como jugadora, la tarjeta de Cunning Strike ofrece Poison, Trip y
+Withdraw y cada botón deja en el registro la opción con su texto; sin errores en la consola. También probado Strike of
+the Giants (campaña «Ariel», 2014): menú al añadir la dote desde el compendio y tarjeta con salvación de CON CD 14 y
+1d6 de frío. Visto al probar: las opciones del pícaro daban la CD solo como texto; arreglado con el sí de la dueña: Golpe
+astuto y Golpes taimados llevan su salvación con la CD calculada (8 + DES + competencia; Rapunzel, CD 15).
+
+**2026-11-30 · C-3 empezada: huecos de combate 24 → 18** (rama `cofre/huecos-combate-4`, subida a GitHub, sin fusionar en main; un commit por
+paso). Hecho, en las dos ediciones donde aplica:
+- **Strike of the Giants**: al coger la dote (creador, subida de nivel o compendio) se elige el golpe (menú de 6); la
+  tarjeta ofrece en «Al usarlo, elige» solo ese, con sus dados y su salvación (CD 8 + competencia + FUE o CON).
+- **Transmuter's Stone** (2014 y 2024): selector en la ficha con los beneficios de su edición (resistencias, visión,
+  velocidad, salvaciones de CON; en 2024 las de CON van siempre). Avisa de que va a quien lleve la piedra.
+- **Con dados o tabla**, en `REGLAS_USO`: Wild Surge (tabla d8), Arcane Abjuration (SAB y tabla de VD), Spell
+  Bombardment (el dado que se repite) y Guardian Coil (1d8/2d8).
+Quedan 18: sin dados, propuestos a la dueña para reclasificar (extensión de la Furia 2024, Know Your Enemy, Spell
+Breaker, Splintered Summons, Gravity Well); maestría con armas 2024 (5), competencias de armas y herramientas (4, con
+C-6) y 4 de compañero o forma salvaje: propuestos, sin hacer. **Falta: tablero** para Stone Strike y Gravity Well
+(empujar). Sin SQL.
+
 **2026-11-30 · Hoja de ruta creada.** El ordenador aún no está preparado: empieza por `PC2-COFRE.md` §0.

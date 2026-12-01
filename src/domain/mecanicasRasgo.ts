@@ -65,6 +65,8 @@ export interface ContextoLanzamiento {
   nivelConjuro: number;
   nivelEspacio: number;
   escuela?: string;
+  /** Su nombre (en la ficha, el del compendio en inglés). */
+  conjuro?: string;
   /** A quién cura (personajes de la party). */
   objetivos: string[];
   /** Modificadores de característica de quien lo lanza. */
@@ -76,6 +78,8 @@ function encaja(d: DisparadorRasgo, cx: ContextoLanzamiento, tipoDano?: string):
   if (si.nivelMin != null && cx.nivelConjuro < si.nivelMin) return false;
   if (si.soloTrucos && cx.nivelConjuro !== 0) return false;
   if (si.escuela && normal(si.escuela) !== normal(cx.escuela)) return false;
+  if (si.escuelas && !si.escuelas.some((x) => normal(x) === normal(cx.escuela))) return false;
+  if (si.conjuros && !si.conjuros.some((x) => normal(x) === normal(cx.conjuro))) return false;
   if (si.tiposDano && !si.tiposDano.some((t) => normal(t) === normal(tipoDano))) return false;
   if (si.otroObjetivo && !cx.objetivos.some((id) => id !== cx.lanzadorId)) return false;
   return true;
@@ -148,6 +152,8 @@ export function describirMecanica(m: MecanicaRasgo): string {
   const filtro = [
     si.soloTrucos ? 'truco' : si.nivelMin ? `de nivel ${si.nivelMin} o más` : '',
     si.escuela ? `de ${si.escuela.toLowerCase()}` : '',
+    si.escuelas?.length ? `de ${si.escuelas.map((x) => x.toLowerCase()).join(' o ')}` : '',
+    si.conjuros?.length ? `de tu lista (${si.conjuros.join(', ')})` : '',
     si.tiposDano?.length ? `de ${si.tiposDano.join(' o ')}` : '',
     si.otroObjetivo ? 'a otra criatura' : '',
     si.objetivoA0 ? 'a quien está a 0 PV' : '',

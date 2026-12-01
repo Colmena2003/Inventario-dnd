@@ -17,9 +17,9 @@ describe('dotes y razas de combate (A2.12)', () => {
       expect(dote(id).automatizacion, id).toBe('parcial');
     }
     expect(raza('raza:minotaur-mpmm').automatizacion).toBe('parcial');
-    // Planar Wanderer elige su resistencia en la ficha (resistenciaVariable.ts); elegir el golpe pide un menú: sigue pendiente
+    // Planar Wanderer elige su resistencia en la ficha (resistenciaVariable.ts); Strike of the Giants, su golpe al cogerla
     expect(dote('dote:planar-wanderer-sato').automatizacion).toBe('parcial');
-    expect(dote('dote:strike-of-the-giants-bgg').automatizacion).toBe('texto');
+    expect(dote('dote:strike-of-the-giants-bgg').automatizacion).toBe('parcial');
   });
 
   it('Transmuted Anatomy (2024) suma 5 pies de velocidad', () => {

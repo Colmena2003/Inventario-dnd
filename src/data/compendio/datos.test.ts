@@ -32,7 +32,9 @@ function eleccionPara(x: EntradaCompendio) {
   // Resistencia a elegir (A2.12): las primeras de su lista o, si la fija la lista de conjuros, la primera lista
   const r = (x.categoria === 'dote' || x.categoria === 'raza') ? x.eligeResistencia : undefined;
   const resistencias = r ? (r.segunLista ? { conjuros: { lista: 0 } } : { resistencias: r.de.slice(0, r.cuantas) }) : {};
-  return { ...reparto, ...habilidades, ...resistencias };
+  // La opción que se elige al coger la dote (Strike of the Giants): la primera
+  const opcion = x.categoria === 'dote' && x.eligeOpcion ? { opcion: x.eligeOpcion.opciones[0] } : {};
+  return { ...reparto, ...habilidades, ...resistencias, ...opcion };
 }
 
 describe('datos del compendio', () => {
@@ -110,7 +112,17 @@ describe('datos del compendio', () => {
     expect(cs.find((x) => x.ingles === 'Cleric' && x.version === '2014')?.nivelSubclase).toBe(1);
     expect(cs.find((x) => x.ingles === 'Wizard' && x.version === '2014')?.nivelSubclase).toBe(2);
     expect(cs.find((x) => x.ingles === 'Rogue' && x.version === '2014')?.competencias?.habilidades.elige).toBe(4);
-    expect(cs.find((x) => x.ingles === 'Fighter' && x.version === '2024')?.elecciones?.[0].nombre).toBe('Fighting Style');
+    expect(cs.find((x) => x.ingles === 'Fighter' && x.version === '2024')?.elecciones?.map((e) => e.nombre)).toEqual(['Weapon Mastery', 'Fighting Style', 'Epic Boon']);
+    // Maestría con armas de 2024 (PHB 2024, Weapon Mastery): cuántas por nivel y qué armas admite cada clase
+    const maestria = (ingles: string) => cs.find((x) => x.ingles === ingles && x.version === '2024')?.elecciones?.find((e) => e.nombre === 'Weapon Mastery');
+    expect(maestria('Fighter')?.porNivel).toEqual({ 1: 3, 4: 4, 10: 5, 16: 6 });
+    expect(maestria('Barbarian')?.porNivel).toEqual({ 1: 2, 4: 3, 10: 4 });
+    expect(maestria('Rogue')?.porNivel).toEqual({ 1: 2 });
+    expect(maestria('Barbarian')?.opciones?.some((o) => o.arma === 'Longbow')).toBe(false);
+    expect(maestria('Rogue')?.opciones?.map((o) => o.arma)).toEqual(expect.arrayContaining(['Rapier', 'Hand Crossbow', 'Shortbow']));
+    expect(maestria('Rogue')?.opciones?.some((o) => o.arma === 'Longsword')).toBe(false);
+    expect(maestria('Fighter')?.opciones).toHaveLength(38);
+    expect(cs.find((x) => x.ingles === 'Fighter' && x.version === '2014')?.elecciones?.some((e) => e.nombre === 'Weapon Mastery')).toBe(false);
     expect(cs.find((x) => x.ingles === 'Barbarian' && x.version === '2014')?.id).toBe('clase:barbarian');
   });
 

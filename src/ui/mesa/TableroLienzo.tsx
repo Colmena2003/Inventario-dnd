@@ -3,7 +3,7 @@
 // con su aviso.
 
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import type { LienzoTablero, OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
+import type { LienzoTablero, MarcaAlinear, OyentesLienzo, PunteroVisto } from '../../tablero/Lienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
 
@@ -16,7 +16,10 @@ export interface ControlTablero {
   mirar: (x: number, y: number, zoom?: number) => void;
   /** «Alinear con el mapa» (M-1c): marcar una casilla arrastrando; `avisar` recibe el rectángulo en píxeles del mapa. */
   empezarAlinear: (avisar: (r: { x: number; y: number; ancho: number; alto: number } | null) => void) => void;
-  moverAlineacion: (dx: number, dy: number) => void;
+  /** Mueve el rectángulo o, con `tamano`, lo agranda o encoge. */
+  moverAlineacion: (dx: number, dy: number, tamano?: boolean) => void;
+  /** Dibuja las referencias ya añadidas y las casillas del rectángulo de ahora; `quitarActual` lo borra. */
+  marcasAlinear: (marcas: MarcaAlinear[], n: { nx: number; ny: number } | null, quitarActual?: boolean) => void;
   acabarAlinear: () => void;
   /** Un punto de la pantalla (clientX, clientY) en píxeles del mapa (soltar, arrastrar fichas). */
   aMundo: (clientX: number, clientY: number) => { x: number; y: number };
@@ -92,7 +95,8 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, punteros, oye
       ping: (x, y, color) => lienzo.ping(x, y, color),
       mirar: (x, y, zoom) => lienzo.mirar(x, y, zoom),
       empezarAlinear: (avisar) => lienzo.empezarAlinear(avisar),
-      moverAlineacion: (dx, dy) => lienzo.moverAlineacion(dx, dy),
+      moverAlineacion: (dx, dy, tamano) => lienzo.moverAlineacion(dx, dy, tamano),
+      marcasAlinear: (marcas, n, quitar) => lienzo.ponerMarcasAlinear(marcas, n, quitar),
       acabarAlinear: () => lienzo.acabarAlinear(),
       aMundo: (cx, cy) => lienzo.aMundoCliente(cx, cy),
       centro: () => {

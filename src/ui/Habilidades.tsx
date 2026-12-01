@@ -115,7 +115,7 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
     let m: string | null;
     try { m = guardarHabilidad(p.id, elegirResistencia(h, tipo)); } catch (err) { m = (err as Error).message; }
     if (m) { avisar(m, true); return; }
-    avisar(tipo ? `${h.nombre}: resistencia a ${tipo}` : `${h.nombre}: sin resistencia elegida`);
+    avisar(tipo ? `${h.nombre}: ${h.resistenciaVariable?.de.includes(tipo) ? `resistencia a ${tipo}` : tipo}` : `${h.nombre}: nada elegido`);
   };
   /** Con la herramienta, lanzar abre el diálogo y la app aplica lo que hace; sin ella, solo gasta el espacio y deja la tarjeta. */
   return { enviar, gastar, lanzar, ponerEfecto, cambiarResistencia, automatico: usa(estado, 'lanzamientos') };

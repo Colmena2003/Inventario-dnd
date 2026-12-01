@@ -2,7 +2,9 @@
 // sus bordes, sin ventanas. Arriba, la cinta de iniciativa, que solo aparece mientras hay combate; a la izquierda, el
 // grupo en columna de tokens, encima del mapa, y un clic lleva a la ficha; abajo, la barra de mano incrustada en el
 // borde (se pliega). La navegación de la Mesa (solo iconos) y las herramientas del mapa van en dos pestañas retráctiles
-// del borde izquierdo, cerradas de entrada. Los ajustes del mapa, en su esquina de arriba.
+// del borde izquierdo, cerradas de entrada. Los ajustes del mapa, en su esquina de arriba: solo lo que se usa jugando.
+// La preparación de cada escena (cuadrícula, lienzo, colores, alinear) va en «Cuadrícula de la escena», que se abre
+// con el engranaje de cada escena en el cajón de escenas.
 // Todos los retratos son el mismo componente, el token (ui/Token.tsx): la vida y la CA van dentro de él.
 // Lo que recuerda cada navegador (barra plegada, cuadrícula) está en domain/mesaPaneles.ts.
 
@@ -26,14 +28,14 @@ import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 import { useTablero } from './usoTablero';
-import { escena } from '../../domain/escenas';
+import { escena, escenasDe, porCarpetas, principalDe } from '../../domain/escenas';
+import { ZONAS } from '../../domain/alineacion';
 import { CajonEscenas, DialogoEscena } from './CajonEscenas';
-import { AjustesCuadricula, BarraAlinear, useSoltarMapa } from './AjustesCuadricula';
-import { escenasDe, porCarpetas } from '../../domain/escenas';
 import { propsArrastrar, useFichasTablero } from './CapaFichas';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
 import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
+import { casillasDe, PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
 
 const CLAVE = 'cofre:mesa-paneles';
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -41,6 +43,9 @@ const guardar = (v: Paneles) => { try { localStorage.setItem(CLAVE, JSON.stringi
 
 
 type Cajon = 'navegacion' | 'herramientas' | 'escenas' | 'criaturas' | null;
+
+/** Las campañas en las que ya se ha intentado crear la escena principal en esta sesión (hasta recargar la página). */
+const PRINCIPAL_INTENTADA = new Set<string>();
 
 interface Props {
   esDm: boolean;
@@ -69,14 +74,46 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const [fallo, setFallo] = useState<string | null>(null);
   const tablero = useTablero(esDm, control);
   const { vista } = tablero;
-  // «Alinear con el mapa» (M-1c): el rectángulo que marca el Máster, en píxeles del mapa
-  const [alineando, setAlineando] = useState<{ rect: { x: number; y: number; ancho: number; alto: number } | null } | null>(null);
-  const empezarAlinear = () => { setAlineando({ rect: null }); control.current?.empezarAlinear((rect) => setAlineando({ rect })); };
-  const acabarAlinear = () => { control.current?.acabarAlinear(); setAlineando(null); };
+  // «Cuadrícula de la escena»: el panel de preparación de la escena abierta (solo el Máster)
+  const [ajustando, setAjustando] = useState(false);
+  // «Alinear con el mapa» (M-1c, con varias referencias: domain/alineacion.ts): lo marcado, en píxeles del mapa
+  const [alineando, setAlineando] = useState<Alineando | null>(null);
+  const pxAhora = useRef(tablero.vista.pxCasilla);
+  pxAhora.current = tablero.vista.pxCasilla;
+  const empezarAlinear = () => {
+    setAlineando({ rect: null, n: null, refs: [] });
+    control.current?.empezarAlinear((rect) => setAlineando((a) => a && ({
+      ...a, rect,
+      // Al marcar uno nuevo se proponen las casillas que abarca con la casilla de ahora; al moverlo, se quedan
+      n: rect && (!a.rect || a.rect.ancho !== rect.ancho || a.rect.alto !== rect.alto) ? casillasDe(rect, pxAhora.current) : a.n,
+    })));
+  };
+  const acabarAlinear = () => { control.current?.acabarAlinear(); setAlineando(null); tablero.probarCuadricula(null); };
+  // Lo marcado se dibuja en el lienzo y la cuadrícula que sale se ve al momento, sin guardarla hasta «Usar»
+  useEffect(() => {
+    if (!alineando) return;
+    control.current?.marcasAlinear(alineando.refs, alineando.n);
+  }, [alineando]);
+  const tamanoMapa = { ancho: tablero.vista.mapa?.ancho ?? tablero.vista.ancho, alto: tablero.vista.mapa?.alto ?? tablero.vista.alto };
+  // Si se cambia de escena, se acaba la alineación (era de otro mapa)
+  const escenaAbierta = tablero.escena?.id;
+  useEffect(() => { if (alineando) acabarAlinear(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [escenaAbierta]);
+  // La escena principal (domain/escenas.ts): las campañas de antes no la tienen; la crea el Máster al abrir la Mesa,
+  // cuando la campaña ya ha cargado (el id es fijo: dos pestañas no la duplican)
+  const { estado: estadoCampana, sync, hacerMesa } = useCofre();
+  // Se intenta una sola vez por campaña y sesión: si el servidor la rechaza (sin el SQL 16), no se insiste en bucle
+  const cargada = !!sync.activa && !sync.recuperando && sync.conexion !== 'conectando';
+  const campanaId = sync.activa?.id ?? null;
+  const sinPrincipal = !principalDe(estadoCampana);
+  useEffect(() => {
+    if (!esDm || !cargada || !sinPrincipal || !campanaId || PRINCIPAL_INTENTADA.has(campanaId)) return;
+    PRINCIPAL_INTENTADA.add(campanaId);
+    hacerMesa({ tipo: 'asegurar-principal' });
+  }, [esDm, cargada, sinPrincipal, campanaId, hacerMesa]);
   // Soltar un mapa sobre el tablero: se guarda en Recursos y se abre «Escena nueva» con él (M-1c)
   const [mapaSoltado, setMapaSoltado] = useState<string | null>(null);
   const soltar = useSoltarMapa(esDm, setMapaSoltado);
-  const { estado: estadoMesa, hacerMesa } = useCofre();
+  const estadoMesa = estadoCampana;
   // Las fichas del mapa (M-2): la capa encima del lienzo, la caja de selección y soltar personajes y criaturas
   const [bloque, setBloque] = useState<string | null>(null);
   const fichas = useFichasTablero({
@@ -129,10 +166,6 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         {pausa && tablero.escena && (
           <p className="mesa-tv-pausa" role="status">⌛ {esDm ? 'Has parado el movimiento de los jugadores' : 'El Máster ha parado el movimiento'}</p>
         )}
-        {alineando && (
-          <BarraAlinear rect={alineando.rect} onMover={(dx, dy) => control.current?.moverAlineacion(dx, dy)} onCancelar={acabarAlinear}
-            onUsar={(g) => { tablero.cambiarCuadricula(g, true); acabarAlinear(); }} />
-        )}
         {(soltar.encima || soltar.guardando) && (
           <p className="mesa-tv-soltar" aria-live="polite">{soltar.guardando ? 'Guardando el mapa en Recursos…' : 'Suelta el mapa para crear una escena'}</p>
         )}
@@ -142,10 +175,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
             { id: 'seguidme', texto: 'Seguid mi cámara', titulo: 'Los jugadores ven lo mismo que tú mientras esté marcado', si: tablero.seguidme, alternar: tablero.alternarSeguidme },
             { id: 'jugador', texto: 'Ver como jugador', titulo: 'Esconde la capa del Máster en tu pantalla', si: tablero.comoJugador, alternar: tablero.alternarComoJugador },
             { id: 'pausa', texto: 'Parar el movimiento', titulo: 'Los jugadores no pueden mover sus fichas mientras esté marcado', si: pausa, alternar: () => hacerMesa({ tipo: 'pausar-mesa', pausa: !pausa }) },
-          ] : undefined}
-          extraDm={esDm && !fallo && tablero.escena ? (
-            <AjustesCuadricula escena={tablero.escena} mapa={tablero.mapa} onCambiar={(c) => tablero.cambiarCuadricula(c)} onAlinear={empezarAlinear} />
-          ) : undefined} />
+          ] : undefined} />
         {mapaSoltado && (
           <DialogoEscena mapaInicial={mapaSoltado} carpetas={porCarpetas(escenasDe(estadoMesa)).map((g) => g.carpeta).filter(Boolean)}
             onCerrar={(creada) => { setMapaSoltado(null); if (creada) tablero.ver(creada); }} />
@@ -194,8 +224,37 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         </div>
       )}
       {cajon === 'escenas' && esDm && (
-        <div id="mesa-cajon-esc" className="mesa-tv-cajon esc" role="dialog" aria-label="Escenas">
-          <CajonEscenas viendo={tablero.escena?.id ?? null} onVer={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)} />
+        <div id="mesa-cajon-esc" className="mesa-tv-cajon escenas" role="dialog" aria-label="Escenas">
+          <CajonEscenas viendo={tablero.escena?.id ?? null} onVer={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)}
+            ajustando={ajustando ? tablero.escena?.id ?? null : null}
+            onAjustes={(id) => {
+              tablero.ver(id === tablero.delGrupo?.id ? null : id);
+              setAjustando(true);
+              // En tableta no caben los dos uno junto a otro: el cajón se recoge
+              if (compacto) setCajon(null);
+            }} />
+        </div>
+      )}
+      {esDm && ajustando && tablero.escena && !fallo && (
+        <div className={`mesa-tv-cajon cuadricula ${cajon === 'escenas' ? 'junto' : ''}`} role="dialog" aria-label="Cuadrícula de la escena">
+          {alineando ? (
+            <PanelAlinear al={alineando} mapa={tamanoMapa}
+              onCasillas={(n) => setAlineando((a) => a && { ...a, n })}
+              onMover={(dx, dy, tam) => control.current?.moverAlineacion(dx, dy, tam)}
+              onAnadir={() => setAlineando((a) => {
+                if (!a?.rect || !a.n) return a;
+                const r = a.rect, refs = [...a.refs, { x: Math.min(r.x, r.x + r.ancho), y: Math.min(r.y, r.y + r.alto), ancho: Math.abs(r.ancho), alto: Math.abs(r.alto), ...a.n }];
+                control.current?.marcasAlinear(refs, null, true);
+                return { refs, rect: null, n: null };
+              })}
+              onQuitar={(i) => setAlineando((a) => a && { ...a, refs: a.refs.filter((_, j) => j !== i) })}
+              onIr={(z) => { const d = ZONAS.find((x) => x.id === z)!; control.current?.mirar(tamanoMapa.ancho * d.fx, tamanoMapa.alto * d.fy, 1.5); }}
+              onCancelar={acabarAlinear} onProbar={tablero.probarCuadricula}
+              onUsar={(c) => { tablero.cambiarCuadricula(c.cuadricula, true); acabarAlinear(); }} />
+          ) : (
+            <PanelEscena escena={tablero.escena} mapa={tablero.mapa} alineando={false}
+              onCambiar={(c) => tablero.cambiarCuadricula(c)} onAlinear={empezarAlinear} onCerrar={() => setAjustando(false)} />
+          )}
         </div>
       )}
       {cajon === 'herramientas' && (
@@ -220,10 +279,8 @@ export function ItemIcono({ tip, children, className = '' }: { tip: string; chil
 /** Una casilla del menú de ajustes que solo ve el Máster (M-1e). */
 interface OpcionDm { id: string; texto: string; titulo: string; si: boolean; alternar: () => void }
 
-function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opcionesDm, extraDm }: {
+function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opcionesDm }: {
   esDm: boolean; paneles: Paneles; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void; opcionesDm?: OpcionDm[];
-  /** Lo del Máster debajo de lo de siempre: la cuadrícula de la escena (M-1c). */
-  extraDm?: ReactNode;
 }) {
   const [abierto, setAbierto] = useState(false);
   const ancla = useRef<HTMLDivElement>(null);
@@ -251,7 +308,7 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
         <Icono d={UI.engranaje} size={20} />
       </button>
       {abierto && (
-        <div className={`mesa-tv-menu ${extraDm ? 'ancho' : ''}`} role="menu" aria-label="Ajustes del mapa">
+        <div className="mesa-tv-menu" role="menu" aria-label="Ajustes del mapa">
           <span className="mesa-eyebrow">Ajustes del mapa</span>
           <button type="button" role="menuitemcheckbox" aria-checked={paneles.cuadricula} onClick={() => onAlternar('cuadricula')}>
             <span className={`mesa-tv-check ${paneles.cuadricula ? 'on' : ''}`} aria-hidden="true" />Cuadrícula
@@ -274,7 +331,6 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
               <Icono d={UI.mapa} size={16} />Elegir el mapa…
             </button>
           )}
-          {extraDm}
         </div>
       )}
     </div>

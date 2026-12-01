@@ -250,6 +250,8 @@ export interface CuradaDote {
   recarga?: string;
   /** Lo que la app no puede hacer y queda para la mesa; sin él, la dote es completa. */
   parcial?: boolean;
+  /** Una opción que se elige al cogerla (Strike of the Giants). */
+  eligeOpcion?: EntradaDote['eligeOpcion'];
 }
 
 export interface ContextoDote {
@@ -264,7 +266,7 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
   const modificadores = [...e.modificadores, ...(c?.modificadores ?? [])];
   const entradas = (x.entries as unknown[] | undefined) ?? [];
   const textoLibre = textoSinCubrir(entradas).length > 0;
-  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!c?.usosMax || !!c?.resistenciaVariable || !!e.conjuros;
+  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!c?.usosMax || !!c?.resistenciaVariable || !!c?.eligeOpcion || !!e.conjuros;
   let automatizacion: Automatizacion = !hay ? 'texto' : textoLibre ? 'parcial' : 'completa';
   if (c) automatizacion = c.parcial ? 'parcial' : 'completa';
   const categoria = CATEGORIA_DOTE[String(x.category ?? '')];
@@ -287,5 +289,6 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
     ...(c?.resistenciaVariable ? { resistenciaVariable: c.resistenciaVariable } : {}),
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
     ...(e.conjuros ? { conjuros: e.conjuros } : {}),
+    ...(c?.eligeOpcion ? { eligeOpcion: c.eligeOpcion } : {}),
   };
 }

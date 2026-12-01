@@ -190,7 +190,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelE
   const lineas: string[] = [];
   const n = ataquesDe(c, nivelEspacio, nivelPj);
   // Las mismas pasivas que al lanzarlo (sin objetivos aún: Sanador bendito se ve en la tarjeta)
-  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c?.nivel ?? 0, nivelEspacio: c?.nivel ? nivelEspacio : 0, escuela: c?.escuela, objetivos: [], mod: hoja(e, p).mod };
+  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c?.nivel ?? 0, nivelEspacio: c?.nivel ? nivelEspacio : 0, escuela: c?.escuela, conjuro: h.nombre, objetivos: [], mod: hoja(e, p).mod };
   const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivelEspacio, nivelPj, elegido)));
   const cura = tiradasDe(h).some((t) => t.tipo === 'curacion') || c?.curaFija ? pasivasCuracion(p, cx).notas : [];
   const pasivas = [...conPasivas.notas, ...cura];
@@ -317,7 +317,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
 
   // Los dados, una sola vez. El daño no se tira aquí: lleva su botón en el registro, tras el ataque o la salvación
   // Las pasivas de quien lo lanza (Discípulo de la vida, Lanzamiento potente…) cambian sus tiradas: mecanicasRasgo.ts
-  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c.nivel, nivelEspacio: nivel, escuela: c.escuela, objetivos: elegidos, mod: hj.mod };
+  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c.nivel, nivelEspacio: nivel, escuela: c.escuela, conjuro: h.nombre, objetivos: elegidos, mod: hj.mod };
   const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido)));
   const tiradas = conPasivas.tiradas;
   const pasivas = [...conPasivas.notas];

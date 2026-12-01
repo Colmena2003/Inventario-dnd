@@ -4,6 +4,7 @@
 // decisiones). La edición de los conjuros se elige aparte de la de las reglas. Puro; los ids se dan desde fuera.
 // (creadorConjuro.ts es otra cosa: el editor de conjuros caseros.)
 
+import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
 import { anadirEntrada, rasgoDeEntrada, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
 import type { Edicion } from './ediciones';
@@ -14,6 +15,7 @@ import { faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOto
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
 import { ajustarUsosPorNivel } from './rasgosAuto';
+import { leerCompetencias } from './competenciasEquipo';
 import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
 import { tashaAplica, type BonosTasha } from './tasha';
 import { modificador, moverObjeto, RANURAS } from './reglas';
@@ -286,7 +288,8 @@ const conOpcionesElegidas = (p: Personaje, clase: EntradaClase, g: Ganancia, d: 
   const tiene = new Set((p.habilidades ?? []).map((h) => h.nombre));
   const nuevas: HabilidadPj[] = g.elecciones.flatMap(({ eleccion, deSubclase }) => (d.elecciones?.[eleccion.nombre] ?? [])
     .filter((o) => !tiene.has(o.nombre) && eleccion.opciones?.some((x) => x.nombre === o.nombre))
-    .map((o): HabilidadPj => ({ id: ids(), nombre: o.nombre, tipo: deSubclase ? 'subclase' : 'clase', mecanica: 'texto', descripcion: '', compendioId: `${clase.id}:opcion:${o.nombre}` })));
+    .map((o): HabilidadPj => ({ id: ids(), nombre: o.nombre, tipo: deSubclase ? 'subclase' : 'clase', mecanica: 'texto', descripcion: '',
+      compendioId: idMaestria(eleccion.opciones!.find((x) => x.nombre === o.nombre)!) ?? `${clase.id}:opcion:${o.nombre}` })));
   return nuevas.length ? { ...p, habilidades: [...(p.habilidades ?? []), ...nuevas] } : p;
 };
 
@@ -504,7 +507,7 @@ function rasgoCompetencias(clase: EntradaClase, id: string): HabilidadPj | null 
  * aumentos de característica por una elección pendiente. Solo para la vista previa: construir el personaje exige lo completo.
  */
 function rasgoParcial(x: EntradaRaza | EntradaTrasfondo | EntradaDote, id: string, eleccion?: Eleccion): HabilidadPj {
-  const h = rasgoDeEntrada({ ...x, eleccion: undefined, eligeHabilidades: undefined, ...('eligeResistencia' in x ? { eligeResistencia: undefined } : {}) } as typeof x, id);
+  const h = rasgoDeEntrada({ ...x, eleccion: undefined, eligeHabilidades: undefined, ...('eligeResistencia' in x ? { eligeResistencia: undefined } : {}), ...('eligeOpcion' in x ? { eligeOpcion: undefined } : {}) } as typeof x, id);
   const el = x.eleccion;
   const puestos = Object.entries(eleccion?.reparto ?? {}).filter(([k, n]) => !!el && el.opciones.includes(k as Caracteristica) && n > 0 && Number.isInteger(n) && n <= (el.maxCada ?? el.puntos)) as [Caracteristica, number][];
   const cabe = !!el && puestos.reduce((t, [, n]) => t + n, 0) <= el.puntos;
@@ -549,6 +552,9 @@ export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: (
   const inicial = resolverEquipo(cat, b.claseId, b.trasfondoId, b.inicial);
   const sobrante = saldoEnPc(inicial.oroPc, b.po, gastoEnPc(cat, b.equipo));
   let p: Personaje = conClase(base(e, b, cat, el, ids, true), clase, decisionesDe(b, 1).habilidades);
+  // [5e] Las herramientas fijas del trasfondo (las de elegir, con C-6): la ficha no guarda el trasfondo del compendio
+  const herrTrasfondo = (el.trasfondo?.herramientas ?? []).flatMap((x) => leerCompetencias(x).herramientas);
+  if (herrTrasfondo.length) p = { ...p, competencias: { ...p.competencias, herramientas: herrTrasfondo } };
   p = { ...p, monedas: monedasDe(sobrante), ...(inicial.textos.length ? { descripcion: [p.descripcion, `Equipo personal: ${inicial.textos.join(', ')}.`].filter(Boolean).join('\n\n') } : {}) };
   for (let n = 1; n <= b.nivel; n++) p = aplicarNivel(p, cat, clase, n, decisionesDe(b, n), ids, nivelMaxConjuro(clase, b.nivel));
   // Cada clase adicional entra con sus competencias reducidas y avanza con su propio nivel

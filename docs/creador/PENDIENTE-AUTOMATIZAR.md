@@ -4,42 +4,15 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (24)
+## Primero: lo que afecta al combate (3)
 
-### Rasgos de clase o subclase que piden elegir sin menú (19)
+### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (3)
 
-- [ ] **Rage 1 (Bárbaro)** [2024] — If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following: • Make an attack roll against an enemy. • Force an enemy to make a saving throw. • Take a Bonus Action to extend your
-- [ ] **Weapon Mastery 1 (Bárbaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weap
-- [ ] **Weapon Mastery 1 (Guerrero)** [2024] — Your training with weapons allows you to use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices. When you reach certa
-- [ ] **Weapon Mastery 1 (Paladín)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longswords and Javelins. Whenever you finish a Long Rest, you can change the kinds o
-- [ ] **Weapon Mastery 1 (Explorador)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longbows and Shortswords. Whenever you finish a Long Rest, you can change the kinds
-- [ ] **Weapon Mastery 1 (Pícaro)** [2024] — Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows. Whenever you finish a Long Rest, you can change the kinds of
-- [ ] **Tools of the Trade 3 (subclase:artificer-battle-smith-2024-efa)** [2024] — If you already have this proficiency, you gain proficiency with one other type of Artisan's Tools of your choice. Weapon Crafting. When you craft a nonmagical or magic weapon, the amount of time required to craft it is halved.
-- [ ] **Reanimator's Skill Set 3 (subclase:artificer-reanimator-2024-rhw)** [2024] — The target regains a number of Hit Points equal to your Artificer level, and each creature of your choice in a 10-foot Emanation originating from the target makes a Dexterity saving throw against your spell save DC, taking 2d4 Ligh
-- [ ] **Wild Surge 3 (subclase:barbarian-wild-magic-tce)** [2014] — Each creature of your choice that you can see within 30 feet of you must succeed on a Constitution saving throw or take 1d12 necrotic damage. You also gai
-- [ ] **Channel Divinity: Arcane Abjuration 2 (subclase:cleric-arcana-scag)** [2014] — As an action, you present your holy symbol, and one celestial, elemental, fey, or fiend of your choice that is within 30 feet of you must make a Wisdom saving throw, provided that the creature can see or hear you. If the creatur
-- [ ] **Spell Breaker 6 (subclase:cleric-arcana-scag)** [2014] — Starting at 6th level, when you restore hit points to an ally with a spell of 1st level or higher, you can also end one spell of your choice on that creature. The level of the spell you end must be equal to or lower than the level of the spell slot you use to cast t
-- [ ] **Know Your Enemy 7 (subclase:fighter-battle-master)** [2014] — The DM tells you if the creature is your equal, superior, or inferior in regard to two of the following characteristics of your choice: • Strength score • Dexterity score • Constitution score • Armor Class • Current hit points • Total class levels (if any) • F
-- [ ] **Path of the Kensei 3 (subclase:monk-kensei-xge)** [2014] — Choose two types of weapons to be your kensei weapons: one melee weapon and one ranged weapon. Each of these weapons can be any simple or ma
-- [ ] **Spell Bombardment 18 (subclase:sorcerer-wild)** [2014] — When you roll damage for a spell and roll the highest number possible on any of the dice, choose one of those dice, roll it again and add that roll to the damage. You can use the feature only once per turn.
-- [ ] **Guardian Coil 6 (subclase:warlock-fathomless-tce)** [2014] — When you or a creature you can see takes damage while within 10 feet of the tentacle, you can use your reaction to choose one of those creatures and reduce the damage to that creature by 1d8. When you reach 10th level in this class, the damage reduced by
-- [ ] **Training in War and Song (Bladesinging) 2 (subclase:wizard-bladesinging-tce)** [2014] — When you adopt this tradition at 2nd level, you gain proficiency with light armor, and you gain proficiency with one type of one-handed melee weapon of your choice. You also gain proficiency in the Performance skill if you don't already have it.
-- [ ] **Splintered Summons 14 (subclase:wizard-conjurer-2024-au)** [2024] — Each creature is of the same kind, uses the stat block and rules denoted by the spell, and manifests in a different unoccupied space of your choice within the spell's range, but the summoned creatures' Hit Point maximums and current Hit Points are halved. If you lose Conce
-- [ ] **Gravity Well 6 (subclase:wizard-graviturgy-egw)** [2014] — 6th-level Graviturgy Magic feature You've learned how to manipulate gravity around a living being: whenever you cast a spell on a creature, you can move the target 5 feet to an unoccupied space of your choice if the target is willing to move, the spell hits it with an attack, or it fails a saving throw against the spell.
-- [ ] **Transmuter's Stone 3 (subclase:wizard-transmuter-2024-au)** [2024] — A creature with the stone in its possession gains proficiency in Constitution saving throws and one of the following benefits, which you choose when you create the stone. You can change the stone's benefit when you cast a Transmutation
-
-### Razas, dotes y opciones que la app no aplica (1)
-
-- [ ] **Strike of the Giants (dote)** [2014] — La app no aplica nada de esto
-
-### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (4)
-
-- [ ] **Once per turn, whenever you cast a spell from your Cartographer Spells list or hit a creature affected by your Faerie Fire with an attack roll, you can add your Intelligence modifier to one damage roll of the spell or attack. In addition, taking damage can't cause you to lose Concentration o** (1): Guided Precision 5 (subclase:artificer-cartographer-2024-efa)
 - [ ] **Once per turn, when you cast an Artificer spell from the Evocation or Necromancy school and deal damage while your companion is within N feet of you, you can add your Intelligence modifier to one damage roll of that spell. Ferocity. The damage die of the companion's Dreadful Swipe increases to NdN** (1): Strange Modifications 5 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (252)
+## Después: lo demás (241)
 
 ### Notas «a elegir» que el creador no pide (90)
 
@@ -54,7 +27,7 @@
 - [ ] **Competencia con N armas a elegir** (1): Weapon Master
 - [ ] **Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, N herramienta a elegir** (1): Dwarf (Mountain)
 
-### Rasgos de clase o subclase que piden elegir sin menú (134)
+### Rasgos de clase o subclase que piden elegir sin menú (123)
 
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2024] — You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1. In addition, while your Rage is active, you can channel primal power
 - [ ] **Signature Spells 20 (Mago)** [2024] — Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them o
@@ -86,15 +59,6 @@
 - [ ] **Mystic Arcanum (9th level) 17 (Brujo)** [2014] — Choose one 9th-level spell from the warlock spell list as this arcanum. You can cast your arcanum spell once without expending a spell slot.
 - [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
 - [ ] **Scholar 2 (Mago)** [2024] — Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Ex
-- [ ] **Tools of the Trade 3 (subclase:artificer-alchemist-2024-efa)** [2024] — If you already have one of these proficiencies, you gain proficiency with one other type of Artisan's Tools of your choice (or with two other types if you have both). Potion Crafting. When you brew a potion using the crafting rules in the Dungeon M
-- [ ] **Tool Proficiency 3 (subclase:artificer-alchemist-tce)** [2014] — If you already have this proficiency, you gain proficiency with one other type of artisan's tools of your choice.
-- [ ] **Tools of the Trade 3 (subclase:artificer-armorer-2024-efa)** [2024] — If you already have this tool proficiency, you gain proficiency with one other type of Artisan's Tools of your choice. Armor Crafting. When you craft nonmagical or magic armor, the amount of time required to craft it is halved.
-- [ ] **Tools of the Trade 3 (subclase:artificer-armorer-tce)** [2014] — If you already have this tool proficiency, you gain proficiency with one other type of artisan's tools of your choice.
-- [ ] **Tools of the Trade 3 (subclase:artificer-artillerist-2024-efa)** [2024] — If you already have this proficiency, you gain proficiency with one other type of Artisan's Tools of your choice. Wand Crafting. When you craft a magic Wand, the amount of time required to craft it is halved.
-- [ ] **Tool Proficiency 3 (subclase:artificer-artillerist-tce)** [2014] — If you already have this proficiency, you gain proficiency with one other type of artisan's tools of your choice.
-- [ ] **Tool Proficiency 3 (subclase:artificer-battle-smith-tce)** [2014] — If you already have this proficiency, you gain proficiency with one other type of artisan's tools of your choice.
-- [ ] **Tools of the Trade 3 (subclase:artificer-cartographer-2024-efa)** [2024] — If you already have one of these proficiencies, you gain proficiency with one other type of Artisan's Tools of your choice (or with two other types if you have both). Scroll Crafting. When you scribe a Spell Scroll using the crafting rules in the P
-- [ ] **Strange Modifications 5 (subclase:artificer-reanimator-2024-rhw)** [2024] — Whenever you create a Reanimated Companion, it gains one of the following options of your choice; choose when you create the companion. Arcane Conduit. You can cast spells as though you were in
 - [ ] **Bestial Soul 6 (subclase:barbarian-beast-tce)** [2014] — When you finish a short or long rest, choose one of the following benefits, which lasts until you finish your next short or long rest: • You gain a swimming speed equal to your w
 - [ ] **Mighty Impel 10 (subclase:barbarian-giant-bgg)** [2014] — As a bonus action while raging, you can choose one Medium or smaller creature within your reach and move it to an unoccupied space you can see within 30 feet of yourself. An unwill
 - [ ] **Giant Power 3 (subclase:barbarian-giant-bgg)** [2014] — 3rd-Level Path of the Giant Feature When you choose this path, you learn to speak, read, and write Giant or one other language of your choice if you already know Giant. Additionally, you learn a cantrip of your choice: either druidcraft or thaumaturgy. Wisdom is your
@@ -166,7 +130,6 @@
 - [ ] **Semblance of Life 14 (subclase:warlock-vestige-2024-au)** [2024] — Depending on the vestige's type, you can take a Magic action while the vestige is within 90 feet of you to shape-shift it for 1 hour into one of the following forms: Celestial Spirit (Celestial vestige; see the Summon Celestial spell in the Player's Handbook), Fiendish Spirit (
 - [ ] **Vestige Spells 3 (subclase:warlock-vestige-2024-au)** [2024] — Select one of the following Cleric domains: Life, Light, Trickery, or War. The Domain Spells of your chosen domain are Warlock spells for you. When
 - [ ] **Abjuration Savant 3 (subclase:wizard-abjurer-2024)** [2024] — Choose two Wizard spells from the Abjuration school, each of which must be no higher than level 2, and add them to your spellbook for free.
-- [ ] **Training in War and Song 3 (subclase:wizard-bladesinger-2024-frhof)** [2024] — You also gain proficiency in one of the following skills of your choice: Acrobatics, Athletics, Performance, or Persuasion.
 - [ ] **Conjuration Savant 3 (subclase:wizard-conjurer-2024-au)** [2024] — Choose two Wizard spells from the Conjuration school, each of which must be no higher than level 2, and add them to your spellbook for free.
 - [ ] **The Third Eye 10 (subclase:wizard-divination)** [2014] — When you do so, choose one of the following benefits, which lasts until you are incapacitated or you take a short or long rest. You can't use the feature ag
 - [ ] **The Third Eye 10 (subclase:wizard-diviner-2024)** [2024] — As a Bonus Action, choose one of the following benefits, which lasts until you start a Short or Long Rest. You can't use this feature again until you finish a
@@ -185,7 +148,6 @@
 - [ ] **Wizardly Quill 2 (subclase:wizard-scribes-tce)** [2014] — When you write with it, it produces ink in a color of your choice on the writing surface. • The time you must spend to copy a spell into your spellbook equals 2 minutes per spell level if you
 - [ ] **Manifest Mind 6 (subclase:wizard-scribes-tce)** [2014] — As a bonus action while the book is on your person, you can cause the mind to manifest as a Tiny spectral object, hovering in an unoccupied space of your choice within 60 feet of you. The spectral mind is intangible and doesn't occupy its space, and it sheds dim light in a 10-foot radi
 - [ ] **Master Transmuter 14 (subclase:wizard-transmutation)** [2014] — When you do so, choose one of the following effects. Your transmuter's stone is destroyed and can't be remade until you finish a long rest. Major Transforma
-- [ ] **Transmuter's Stone 6 (subclase:wizard-transmutation)** [2014] — A creature gains a benefit of your choice as long as the stone is in the creature's possession. When you create the stone, choose the benefit from the following option
 - [ ] **Master Transmuter 14 (subclase:wizard-transmuter-2024-au)** [2024] — While you carry your Transmuter's Stone, you can take a Magic action to consume the reserve of transmutation magic stored inside and choose one of the following benefits. After you use the stone in this way, it crumbles to dust. You can prevent the stone from crumbling by
 - [ ] **Transmutation Savant 3 (subclase:wizard-transmuter-2024-au)** [2024] — Choose two Wizard spells from the Transmutation school, each of which must be no higher than level 2, and add them to your spellbook for fre
 
@@ -222,14 +184,13 @@
 - [ ] **You thereafter always have those spells prepared. Whenever you gain a Cleric level, you can replace one of these spells with another Wizard spell of the sa** (1): Magical Mastery 17 (subclase:cleric-arcana-2024-au)
 - [ ] **When you reach a Warlock level equal to a Cleric level listed on the Domain Spells table for the domain you have chosen, you thereafter always have the listed spells prepared. For example, if you chose the War Domain for this feature, when you reach Warlock level N, you would** (1): Vestige Spells 3 (subclase:warlock-vestige-2024-au)
 
-## Aparte: se eligen en la mesa al usarlos (62)
+## Aparte: se eligen en la mesa al usarlos (61)
 
 > No cuentan como huecos (decidido el 2026-11-30): el rasgo solo pide elegir a quién afecta, y eso se marca al aplicarlo (A2.8).
 
 - **Bardic Inspiration 1 (Bardo)** [2014] — To do so, you use a bonus action on your turn to choose one creature other than yourself within 60 feet of you who can hear you. That creature gains one Bardic Inspiration die, a d6. Once w
 - **Channel Divinity 2 (Clérigo)** [2024] — Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitate
 - **Ingenious Movement 9 (subclase:artificer-cartographer-2024-efa)** [2024] — When you use your EFA, you or a willing creature of your choice that you can see within 30 feet of yourself can teleport up to 30 feet to an unoccupied space you can see as part of that sam
-- **Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)** [2024] — In addition, whenever a creature of your choice starts its turn within a 10-foot Emanation originating from your companion, the creature must succeed on a Wisdom saving thro
 - **Intimidating Presence 14 (subclase:barbarian-berserker-2024)** [2024] — When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 plus your Strength modifier and Proficiency
 - **Intimidating Presence 10 (subclase:barbarian-berserker)** [2014] — When you do so, choose one creature that you can see within 30 feet of you. If the creature can see or hear you, it must succeed on a Wisdom saving throw (D
 - **Shielding Storm 10 (subclase:barbarian-storm-herald-xge)** [2014] — Each creature of your choice has the damage resistance you gained from the Storm Soul feature while the creature is in your Storm Aura.

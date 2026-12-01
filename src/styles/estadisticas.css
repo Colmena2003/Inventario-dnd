@@ -52,6 +52,7 @@
 .est-fila > span:last-child, .est-fila > b { color: var(--texto); text-align: right; }
 .est-fila b { font-weight: 700; color: var(--t-f2e6c8); }
 .est-fila .txt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.est-fila .txt.larga { white-space: normal; text-wrap: pretty; }
 .est-fila small, .est-tabla small { font-size: 13px; color: var(--t-8a7f6c); }
 .vent { margin: 0 4px; padding: 0 4px; border: 1px solid #3b5a2a; color: #b9e08a !important; font-size: 12px; }
 
