@@ -3,7 +3,7 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { CLASE_RAREZA } from '../domain/reglas';
 import type { Monedas, Objeto } from '../domain/tipos';
-import { ESQUINA, ICONOS, type ClaveIcono } from './iconos';
+import { ESQUINA, ICONOS, UI, type ClaveIcono } from './iconos';
 
 /** Un icono de game-icons.net (viewBox 512×512), relleno con el color del texto. */
 export function Icono({ d, size, className = '', style }: { d: string; size?: number; className?: string; style?: CSSProperties }) {
@@ -11,6 +11,14 @@ export function Icono({ d, size, className = '', style }: { d: string; size?: nu
     <svg viewBox="0 0 512 512" aria-hidden="true" width={size} height={size} className={`ic-juego ${className}`} style={{ ...style, fill: 'currentColor', stroke: 'none' }}>
       <path d={d} />
     </svg>
+  );
+}
+
+export function BotonMostrarEnRegistro({ nombre, onMostrar }: { nombre: string; onMostrar: () => void }) {
+  return (
+    <button type="button" className="rs-icono ojo" title="Mostrar en el registro de partida" aria-label={`Enviar ${nombre} al registro`} onClick={onMostrar}>
+      <Icono d={UI.ojo} size={15} />
+    </button>
   );
 }
 
