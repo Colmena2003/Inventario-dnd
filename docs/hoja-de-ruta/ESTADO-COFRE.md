@@ -111,4 +111,9 @@ Breaker, Splintered Summons, Gravity Well); maestría con armas 2024 (5), compet
 C-6) y 4 de compañero o forma salvaje: propuestos, sin hacer. **Falta: tablero** para Stone Strike y Gravity Well
 (empujar). Sin SQL.
 
+**2026-11-30 · Espacio de criaturas con «occupies»** (rama `cofre/espacio-ocupa`, subida a GitHub, sin fusionar en main). `espacioCriatura`
+(`domain/actor.ts`) toma la medida pegada a «occupies/ocupa» y no la primera «A by B» del texto («5 by 30 ft. line…
+occupies a 20-by-20-foot space» → 20 × 20), con su prueba en `actor.test.ts`. Novedad `2026-11-30-1800`.
+**Falta: tablero**: redondear al múltiplo de 5 los espacios que no lo son. Sin SQL.
+
 **2026-11-30 · Hoja de ruta creada.** El ordenador aún no está preparado: empieza por `PC2-COFRE.md` §0.

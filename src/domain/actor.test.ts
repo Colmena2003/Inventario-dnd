@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
-import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, pasarTiempoCondiciones, salvacionesCriatura, velocidadesDeTexto } from './actor';
+import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, espacioCriatura, pasarTiempoCondiciones, salvacionesCriatura, velocidadesDeTexto } from './actor';
 import { anadirInstancias, mediaPv, prepararInstancias, pvDePlantilla, retirarDerrotadas } from './encuentro';
 import { migrar } from './objetos';
 import { filasPara } from './acceso';
@@ -179,6 +179,13 @@ describe('espacio de criaturas y personajes (A2.10 bis)', () => {
     expect(actorDe(sin, sin.instancias![0].id)!.espacio).toEqual({ ancho: 20, largo: 20 });
     const e = con(kraken);
     expect(actorDe(e, e.instancias![0].id)!.espacio).toEqual({ ancho: 30, largo: 30 });
+  });
+
+  it('con «occupies» toma la medida de esa frase, no otra anterior del texto', () => {
+    const rasgo = { id: 'h2', tipo: 'rasgo' as const, nombre: 'Huge Body', descripcion: 'It exhales acid in a 5 by 30 ft. line. The creature occupies a 20-by-20-foot space.' };
+    const e = con({ ...kraken, habilidades: [rasgo] });
+    expect(actorDe(e, e.instancias![0].id)!.espacio).toEqual({ ancho: 20, largo: 20 });
+    expect(espacioCriatura({ habilidades: [{ ...rasgo, descripcion: 'Ocupa un espacio de 15 pies. Su aliento es una línea de 5 por 60 pies.' }] })).toEqual({ ancho: 15, largo: 15 });
   });
 
   it('el espacio apuntado manda sobre el rasgo y el de la instancia sobre la plantilla', () => {
