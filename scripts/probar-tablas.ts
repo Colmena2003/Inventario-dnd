@@ -347,6 +347,45 @@ async function main() {
     const gnollT = jug.estado.bestiario?.find((c) => c.id === 'c-gnoll');
     comprobar('de la criatura limitada recibe su token y su espacio (para su ficha)', sigue.ok && gnollT?.tokenUrl === 'https://x/gnoll-token.webp' && gnollT.espacio === '10', JSON.stringify(gnollT));
 
+    // ── El Atlas (19-atlas.sql; domain/atlas.ts) ──
+    const datosAt = (nombre: string) => ({ nombre, icono: 'taberna' as const, color: 'seguro' as const, estado: 'rumor' as const });
+    const imgAt = await dm.hacer(codigo, { tipo: 'guardar-documento', documento: { id: 'img-atlas', titulo: 'Costa', texto: '', compartido: 'todos', imagenUrl: 'https://x/costa.webp', recurso: { tipo: 'mapa', ancho: 4000, alto: 3000 }, creado: 0, actualizado: 0 } });
+    const mapaAt = await dm.hacer(codigo, { tipo: 'crear-mapa-atlas', mapaId: 'at-m1', nombre: 'Costa', recursoId: 'img-atlas' });
+    const secAt = await dm.hacer(codigo, { tipo: 'poner-marca', marcaId: 'at-s', mapaId: 'at-m1', x: 10, y: 10, datos: datosAt('GUARIDA-SECRETA'), secreta: true });
+    comprobar('el DM sube un mapa al atlas y pone una marca secreta', imgAt.ok && mapaAt.ok && secAt.ok, JSON.stringify({ imgAt, mapaAt, secAt }));
+    await jug.leer(codigo);
+    const marcaJ = await jug.hacer(codigo, { tipo: 'poner-marca', marcaId: 'at-j', mapaId: 'at-m1', x: 100, y: 200, datos: datosAt('POSADA-DE-PJ2') });
+    await dm.bajar(codigo);
+    comprobar('el jugador marca el atlas, firmada con su personaje, y el DM la ve', marcaJ.ok && dm.estado.atlas?.some((x) => x.id === 'at-j' && x.clase === 'marca' && x.autor === pj2.id) === true, JSON.stringify(marcaJ));
+    await jug.leer(codigo);
+    // Lo secreto llega al navegador (decisión de la dueña: confiamos en los jugadores) y lo esconde la pantalla
+    comprobar('la marca secreta le llega (la pantalla la esconde)', jug.ultimoJson.includes('GUARIDA-SECRETA'));
+    const va = (id: string) => jug.filas.get(clave('atlas', id))?.v ?? 1;
+    const atRpc = (tipo: string, cambio: Record<string, unknown>) => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t: 'atlas', ...cambio }] });
+    const err = (r: { error: { code?: string; message: string } | null }) => (r.error ? `${r.error.code}: ${r.error.message}` : 'lo dejó');
+    const mapaJ = await atRpc('crear-mapa-atlas', { id: 'at-mj', v: null, set: { clase: 'mapa', id: 'at-mj', nombre: 'x', recursoId: 'img-atlas', creada: 0, actualizada: 0 } });
+    comprobar('saltándose la pantalla, el jugador no sube mapas al atlas', mapaJ.error?.code === '42501', err(mapaJ));
+    const secJ = await atRpc('poner-marca', { id: 'at-sj', v: null, set: { clase: 'marca', id: 'at-sj', mapaId: 'at-m1', x: 1, y: 1, ...datosAt('x'), autor: pj2.id, secreta: true, creada: 0, actualizada: 0 } });
+    comprobar('ni pone marcas secretas', secJ.error?.code === '42501', err(secJ));
+    const otroJ = await atRpc('poner-marca', { id: 'at-oj', v: null, set: { clase: 'marca', id: 'at-oj', mapaId: 'at-m1', x: 1, y: 1, ...datosAt('x'), autor: pj1.id, creada: 0, actualizada: 0 } });
+    comprobar('ni las firma con otro personaje', otroJ.error?.code === '42501', err(otroJ));
+    const ajenaAt = await atRpc('editar-marca', { id: 'at-s', v: va('at-s'), set: { nombre: 'cambiada' } });
+    comprobar('ni cambia las del DM', ajenaAt.error?.code === '42501', err(ajenaAt));
+    const ocultaAt = await atRpc('editar-marca', { id: 'at-j', v: va('at-j'), set: { secreta: true } });
+    comprobar('ni vuelve secreta la suya', ocultaAt.error?.code === '42501', err(ocultaAt));
+    await jug.leer(codigo);
+    const confirmaAt = await jug.hacer(codigo, { tipo: 'editar-marca', marcaId: 'at-j', cambios: { estado: 'confirmado' } });
+    await dm.bajar(codigo);
+    const reveladaAt = await dm.hacer(codigo, { tipo: 'revelar-marca', marcaId: 'at-s' });
+    await jug.leer(codigo);
+    comprobar('el jugador confirma la suya y el DM enseña la secreta',
+      confirmaAt.ok && reveladaAt.ok && jug.estado.atlas?.some((x) => x.id === 'at-j' && x.clase === 'marca' && x.estado === 'confirmado') === true
+        && jug.estado.atlas?.some((x) => x.id === 'at-s' && x.clase === 'marca' && !x.secreta) === true, JSON.stringify({ confirmaAt, reveladaAt }));
+    await jug.leer(codigo);
+    const borraAt = await jug.hacer(codigo, { tipo: 'borrar-marca', marcaId: 'at-j' });
+    await dm.bajar(codigo);
+    comprobar('y borra la suya', borraAt.ok && !dm.estado.atlas?.some((x) => x.id === 'at-j'), JSON.stringify(borraAt));
+
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
     const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };

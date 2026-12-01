@@ -13,6 +13,7 @@
 
 import type { TipoAccion } from './acciones';
 import { DESHACIBLES_MESA } from './tiposMesa';
+import { DESHACIBLES_ATLAS } from './tiposAtlas';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
@@ -57,6 +58,8 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   'edicion', 'monedas-campana', 'datos-campana', 'portada', 'herramientas', 'automatismo', 'calendario',
   // El tablero, desde su propio archivo (accionesMesa.ts)
   ...DESHACIBLES_MESA,
+  // El Atlas, desde el suyo (accionesAtlas.ts)
+  ...DESHACIBLES_ATLAS,
 ]);
 
 /** Tablas que no se deshacen: historiales (solo se añade) y récords (cuentan lo que pasó). */
@@ -108,8 +111,8 @@ export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios
 
 // ── Leer y escribir una fila del estado ────────────────────────────
 
-type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas';
-const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas']);
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas']);
 
 /** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
 function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
@@ -214,6 +217,14 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
         if ((ahora.acceso ?? 'observador') !== 'observador') return 'Esa criatura solo la cambia el DM';
         break;
       }
+      case 'atlas': {
+        // El Atlas (atlas.ts): un jugador deshace lo que hizo con sus marcas; los mapas y lo secreto, el DM
+        const filas = [leerFila(e, 'atlas', c.fila), c.antes, c.despues].filter(Boolean) as Record<string, unknown>[];
+        if (filas.some((f) => f.clase === 'mapa')) return 'Los mapas del atlas los sube el DM';
+        if (filas.some((f) => f.secreta)) return 'Las marcas secretas son del DM';
+        if (filas.some((f) => 'autor' in f && f.autor !== (rol.tipo === 'jugador' ? rol.personajeId : ''))) return 'Esa marca es de otro: solo la cambia quien la puso';
+        break;
+      }
       default: break;
     }
   }
@@ -234,6 +245,7 @@ export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
     if (c.t === 'bestiario') return (d.acceso ?? 'observador') !== 'observador' || (d2.acceso ?? 'observador') !== 'observador';
     if (c.t === 'documentos') return d.compartido !== 'todos' || d2.compartido !== 'todos';
     if (c.t === 'escenas') return !d.visible || !d2.visible;
+    if (c.t === 'atlas') return !!d.secreta || !!d2.secreta;
     if (c.t === 'fichas') {
       // Escondida, en una escena preparada o de una criatura oculta
       const oculta = (f: Record<string, unknown>) => !!f.oculta || !(e.escenas ?? []).find((x) => x.id === f.escenaId)?.visible

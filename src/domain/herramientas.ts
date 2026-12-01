@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -127,6 +127,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Lo que pasa en la mesa, mensaje a mensaje, y el chat de la party',
     incluye: ['Tiradas de toda la party', 'Chat entre jugadores y DM, con mensajes privados', 'Tarjetas de rasgos y ataques', 'Tirar el daño desde el ataque'],
     sinElla: 'Se quita el panel del borde derecho y el chat. Las tiradas se siguen viendo en la mesa de dados.',
+  },
+  {
+    id: 'atlas', grupo: 'mundo', porDefecto: true, pronto: true, nombre: 'Atlas',
+    lema: 'El mapa del mundo, donde la party y el DM apuntan lo que descubren de cada lugar',
+    incluye: ['Varios mapas: continente, región y ciudad', 'Marcas con icono, color y estado: rumor, confirmado o despejado', 'Marcas secretas del DM que enseña con un clic', 'Distancias en kilómetros'],
+    sinElla: 'Desaparece la pestaña Atlas; los mapas y las marcas se guardan para cuando vuelva.',
   },
 ];
 
