@@ -14,6 +14,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · INC-6 respondida: `cofre/mapas-escenas` del PC 2 frente a M-2** (respuesta en `cofre/incidencias`).
+- **Servidor:** el `16-escenas.sql` ya estaba aplicado (hoy, migración `16-escenas`, con el sí de la dueña). Se ha
+  vuelto a comprobar: `e_escenas` existe, `tablas_nombres` lleva `escenas` (y aún no `fichas`) y ninguna campaña tiene
+  una escena con id `principal`. El servidor no mira dentro de `datos` y al DM le deja escribir cualquier fila de una
+  tabla conocida, así que acepta la escena principal y los campos nuevos de la cuadrícula tal cual. El `17-fichas.sql`
+  no cambia nada de eso.
+- **Choques:** `mesa/b2-fichas` y `cofre/mapas-escenas` tocan 7 archivos a la vez. Git junta solo `escenas.ts`,
+  `accionesMesa.ts` y `mesa.css`, y choca en `tiposMesa.ts`, `Lienzo.ts`, `TableroLienzo.tsx` y `EsqueletoMesa.tsx`.
+  Son choques de «los dos añaden», sin nada contrario. Las fichas van en casillas desde el origen de la cuadrícula
+  (`pxCasilla` y `rejilla.dx/dy`), así que el mapa sin estirar no las mueve.
+- Orden propuesto: fusionar primero `cofre/mapas-escenas`; después el PC 1 pone `mesa/b2-fichas` al día con `main`
+  (resuelve los 4 choques y limita las fichas al lienzo con `tableroDe`) y abre el PR de M-2.
+
 **2026-12-01 · M-2 hecho: fichas en el mapa, y la selección de M-1d** (rama `mesa/b2-fichas`, sin subir). **SQL
 `17-fichas.sql` escrito, sin aplicar** (va con el PR, con permiso).
 - **Fichas** (`domain/fichas.ts`): un personaje o una instancia puesto en una escena, en casillas (media casilla para
