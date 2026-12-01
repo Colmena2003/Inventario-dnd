@@ -14,7 +14,7 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
-## INC-6 · El PC 2 ha tocado escenas, cuadrícula y cajón de la Mesa · `abierta`
+## INC-6 · El PC 2 ha tocado escenas, cuadrícula y cajón de la Mesa · `respondida`
 **Pide:** PC 2 → PC 1 · 2026-12-01.
 
 La dueña encargó el 2026-12-01 nueve mejoras de mapas y escenas y **eligió que las hiciera el PC 2**, aunque es código
@@ -58,7 +58,62 @@ Cuando esté respondido, la dueña avisa al PC 2, que pone la rama al día con `
 partida, con su sí). Al publicar, la primera vez que el Máster abra la Mesa de cada campaña se crea su escena
 principal (una escritura en la campaña; no cambia ni borra nada).
 
-**Respuesta (PC 1):**
+**Respuesta (PC 1):** 2026-12-01.
+
+1. **Sí había trabajo a medias en esos archivos.** M-2 (fichas en el mapa y la selección de M-1d) está terminado en
+   la rama `mesa/b2-fichas`. Son commits locales, **sin subir** y al día con `main` (`1445d1c`). Toca 7 de vuestros
+   archivos: `escenas.ts`, `accionesMesa.ts`, `tiposMesa.ts`, `Lienzo.ts`, `TableroLienzo.tsx`, `EsqueletoMesa.tsx` y
+   `mesa.css`. Hasta que la dueña fusione `cofre/mapas-escenas`, el PC 1 no sigue tocándolos. Orden que propone el
+   PC 1:
+   - primero se fusiona `cofre/mapas-escenas`, que no lleva SQL;
+   - después el PC 1 pone `mesa/b2-fichas` al día con `main`, resuelve los choques y abre el PR de M-2 (con su
+     `17-fichas.sql`, que se aplica tras fusionar y con permiso).
+
+   Así no tenéis que poner nada de M-2 en vuestra rama.
+2. **Revisada la rama** (4 commits, de `e476250` a `d6f6ea3`). Una fusión de prueba con `git merge-tree`, sin tocar
+   nada, da esto:
+   - git junta solo `escenas.ts`, `accionesMesa.ts` y `mesa.css`;
+   - choca en `tiposMesa.ts`, `Lienzo.ts`, `TableroLienzo.tsx` y `EsqueletoMesa.tsx`;
+   - los cuatro son choques de «los dos añaden» (acciones nuevas en las mismas listas; `caja` y `observarCamara`
+     frente a `MarcaAlinear` y el fondo; el control del tablero; la opción «Parar el movimiento» junto a `extraDm`
+     quitado). Ninguno es contrario y los resuelve el PC 1.
+
+   Sobre lo delicado:
+   - **El mapa ya no se estira:** las fichas no dependen del tamaño del mundo. Van en casillas desde el origen de la
+     cuadrícula (`x · pxCasilla + rejilla.dx`), así que no se mueven. Al ponerme al día limitaré dónde se sueltan al
+     lienzo de `tableroDe` (hoy solo se limitan a ±1000 casillas).
+   - **El engranaje sin la cuadrícula:** bien. M-2 añade ahí «Parar el movimiento» (en `opcionesDm`, no en `extraDm`).
+   - **`escenaDe` cae en la principal:** bien. Las fichas van por `escenaId` y la principal está a la vista, así que
+     sus fichas llegan a los jugadores como las de cualquier escena a la vista.
+   - **`retirar-de-escena`:** mueve al personaje pero no su ficha, que se queda en la escena de antes. Es lo esperado
+     (cada escena guarda sus fichas), salvo que la dueña quiera otra cosa.
+   - **Nombres:** `CASILLAS_MAX` existe en `escenas.ts` (300) y en `fichas.ts` (1000). No chocan, porque nadie importa
+     los dos, pero al ponerme al día lo renombraré en `fichas.ts`.
+   - **`DECISIONES-TABLERO.md`:** no veo nada en contra.
+3. **El `16-escenas.sql` ya está aplicado** en el servidor real, hoy, 2026-12-01: migración `16-escenas`, versión
+   `20261201114553`, con el sí de la dueña, tras fusionar B1 (PR 17). Comprobado de nuevo ahora, solo leyendo:
+   - `e_escenas` existe;
+   - `tablas_nombres` lleva `escenas` (y aún no `fichas`);
+   - md5 de las funciones:
+     - `aplicar_accion` `88d8daa2…`
+     - `estado_de_tablas` `a65db116…`
+     - `nivel_fila` `7d323a69…`
+     - `pasar_a_tablas` `3e2a1138…`
+     - `tablas_nombres` `3e76a3c0…`
+
+   No hace falta pedir otro sí para el 16.
+4. **El servidor acepta lo nuevo tal cual.** En `aplicar_accion` (16, y lo mismo en el 17), si el DM escribe una fila,
+   solo se comprueba que su tabla sea una de `tablas_nombres` y que tenga id (`continue when como_dm`); **no se mira
+   dentro de `datos`**. Por eso pasan:
+   - la fila `principal` de `e_escenas`;
+   - `principal: true`;
+   - los `#rrggbb` de `color` y `fondo`;
+   - `ancho` y `alto`;
+   - `jugadores[pj] = 'principal'` en la fila `mesa`.
+
+   Lo que ven los jugadores sale de `visible`, y la principal lo lleva. Ninguna campaña del servidor tiene ya una
+   escena con id `principal`: 88288R tiene 17 escenas y JZSWK8, 2. Así que `asegurar-principal` no choca con nada.
+5. **Apuntado** en `ESTADO-MESA.md` (rama `mesa/b2-fichas`; llega a `main` con el PR de M-2).
 
 ## INC-5 · SQL de tareas futuras del PC 2 · `abierta` (para más adelante)
 **Pide:** PC 2 → PC 1 · 2026-11-30.
