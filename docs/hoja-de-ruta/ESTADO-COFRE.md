@@ -13,6 +13,22 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · Encargo de la dueña: mapas, escenas y cuadrícula** (rama `cofre/mapas-escenas`, sin subir). **Es
+código de la Mesa (del PC 1)**: la dueña pidió el 2026-12-01 que lo hiciera el PC 2. Hecho: cajón de escenas sin la
+clase `.esc` (era la de cada fila: se volvía semitransparente y crecía sin tope, y «Escena nueva» quedaba fuera),
+«Escena nueva» arriba, carpetas plegables (`leerPlegadas`, en `localStorage` por campaña); «Cuadrícula de la escena»
+sale del engranaje del mapa a un panel propio (`PanelEscena` en `ui/mesa/AjustesCuadricula.tsx`) que se abre con un
+engranaje junto a los «⋯» de cada escena; color de cuadrícula y fondo en `#rrggbb` (`Cuadricula.color`, `fondo`;
+los nombres de antes siguen valiendo), lienzo en casillas enteras (`Cuadricula.ancho`/`alto`, `tableroDe`; el mapa ya
+no se estira al mundo: va a su tamaño arriba a la izquierda y se corta con una máscara si el lienzo es menor);
+alinear con varias referencias (`domain/alineacion.ts`: mínimos cuadrados, zonas centro y esquinas, avisos de casillas
+no cuadradas o dibujo irregular); escena principal (`Escena.principal`, id fijo `principal`; `nuevaCampana` nace con
+ella y el Máster la crea al abrir la Mesa en las de antes con `asegurar-principal`; `retirar-de-escena`; no se borra,
+no se esconde, sin carpeta). Sin SQL nuevo (todo va en los datos de la escena y en la fila `mesa`). Pruebas: 1080
+unitarias, las 4 de dos navegadores (la del tablero comprueba ahora que la principal pasa por el servidor de mentira),
+y a mano en la campaña local «Tiana». **Al publicar**: la primera vez que el Máster abra la Mesa de cada campaña real
+se creará su escena principal (una escritura en la campaña).
+
 **2026-12-01 · C-3 punto 3: los huecos de combate que quedan** (rama `cofre/huecos-combate-4`, sin subir). Con
 «Al usarlo, elige» (`opcionesUso.ts`): la extensión de la Furia de 2024 (tres formas), Know Your Enemy (siete, se pulsan
 dos), Spell Breaker, Splintered Summons y Gravity Well (**falta: tablero** para mover 5 pies). Las pasivas de daño
