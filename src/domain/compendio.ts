@@ -128,6 +128,15 @@ export interface EntradaDote extends BaseEntrada {
   recarga?: string;
   /** Conjuros que da (Iniciado en la magia, Tocado por los feéricos…): conjurosOtorgados.ts. */
   conjuros?: ConjurosOtorgados[];
+  /** Una opción que se elige al cogerla y ya no cambia (Strike of the Giants: el golpe de qué gigante). */
+  eligeOpcion?: EleccionOpcionDote;
+}
+
+/** La opción que se elige al coger una dote: un botón por opción, con el nombre del manual. */
+export interface EleccionOpcionDote {
+  /** Lo que se elige, para el jugador: «Tu golpe de gigante». */
+  titulo: string;
+  opciones: string[];
 }
 
 export interface EntradaRaza extends BaseEntrada {
@@ -200,6 +209,8 @@ export interface OpcionClase {
   libro?: string;
   /** Color de su carta en el menú de elección (el dragón de un linaje). */
   color?: string;
+  /** Maestría con armas (2024): el tipo de arma de la carta, en inglés como en el compendio («Longsword»). */
+  arma?: string;
 }
 
 /** Lo que se elige de la clase a ciertos niveles: estilo de combate, invocaciones, maniobras… */
@@ -496,6 +507,8 @@ export interface Eleccion {
   resistencias?: string[];
   /** Lista, característica y conjuros elegidos de los que da (conjurosOtorgados.ts). */
   conjuros?: EleccionConjuros;
+  /** La opción elegida de las que da la dote (EleccionOpcionDote). */
+  opcion?: string;
 }
 
 type EntradaRasgo = EntradaConjuro | EntradaDote | EntradaRaza | EntradaOpcion | EntradaTrasfondo;
@@ -528,7 +541,8 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
   ];
   if (x.categoria === 'dote') {
     if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir los puntos de la dote');
-    return { ...h, ...conUsos, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
+    if (x.eligeOpcion && (!el.opcion || !x.eligeOpcion.opciones.includes(el.opcion))) throw new Error(`Elige ${x.eligeOpcion.titulo.charAt(0).toLowerCase()}${x.eligeOpcion.titulo.slice(1)}`);
+    return { ...h, ...conUsos, ...(x.eligeOpcion ? { opcionElegida: el.opcion } : {}), modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
   }
   if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir la mejora de característica');
   return {
@@ -572,6 +586,8 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     const propietario: Propietario = { tipo: 'personaje', id: pjId };
     const datos: Objeto = {
       ...(x.objeto as Objeto), edicion: x.version, imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl, id: '', cantidad: 1, propietario, equipadoEn: null,
+      // El tipo de arma, para la maestría (2024): aunque luego le cambien el nombre
+      ...(x.maestria && x.objeto.tipoArma ? { armaBase: x.nombre } : {}),
     };
     const motivo = validarObjeto(e, datos);
     if (motivo) throw new Error(motivo);

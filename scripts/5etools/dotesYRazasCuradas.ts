@@ -7,7 +7,7 @@ import { DOTES_CURADAS } from './curadoDotes';
 import { curadaRaza } from './curadoRazas';
 
 type Ficha = { nombre: string; version: string; padre?: string; automatizacion: string; modificadores: Modificador[] } & Record<string, unknown>;
-type Curada = { modificadores?: Modificador[]; usosMax?: number; recarga?: string; parcial?: boolean; resistenciaVariable?: unknown };
+type Curada = { modificadores?: Modificador[]; usosMax?: number; recarga?: string; parcial?: boolean; resistenciaVariable?: unknown; eligeOpcion?: unknown };
 
 function aplicar(archivo: string, curadaDe: (x: Ficha) => Curada | undefined) {
   const ruta = new URL(`../../src/data/compendio/${archivo}.json`, import.meta.url);
@@ -23,6 +23,7 @@ function aplicar(archivo: string, curadaDe: (x: Ficha) => Curada | undefined) {
       if (k === 'modificadores' && c.resistenciaVariable) r.resistenciaVariable = c.resistenciaVariable;
       if (k === 'modificadores' && c.usosMax) { r.usosMax = c.usosMax; if (c.recarga) r.recarga = c.recarga; }
     }
+    if (c.eligeOpcion) r.eligeOpcion = c.eligeOpcion;
     return r;
   });
   writeFileSync(ruta, `${JSON.stringify(salida, null, 1)}\n`);

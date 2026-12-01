@@ -70,4 +70,37 @@ describe('resistencia que se elige y se cambia', () => {
     expect(rasgo.resistenciaVariable).toEqual({ de: ['ácido', 'frío', 'fuego'], cambia: 'descanso-largo' });
     expect(resistenciaActiva(elegirResistencia(rasgo, 'frío'))).toBe('frío');
   });
+
+  it("Transmuter's Stone: resistencias y beneficios de su edición; en 2024, además, salvaciones de CON", () => {
+    const mago = (ed: '2014' | '2024', corto: string, nivel: number) => {
+      const p0: Personaje = { ...e0.personajes[0], clases: [{ clase: 'Mago', nivel }], habilidades: [], resistencias: [], competencias: {} };
+      return conSubclase(p0, 0, sub('Mago', ed, corto), ids);
+    };
+    const piedra = (p: Personaje) => p.habilidades!.find((h) => h.nombre === "Transmuter's Stone")!;
+    const con = (p: Personaje, eleccion: string | undefined) => ({ ...p, habilidades: p.habilidades!.map((x) => (x.nombre === "Transmuter's Stone" ? elegirResistencia(x, eleccion) : x)) });
+    const salvCon = (p: Personaje) => hoja(conPj(p), p).salvaciones.con.competente;
+
+    // 2024 (nivel 3): veneno entre las resistencias; sin nada elegido, nada cambia
+    const p = mago('2024', 'Transmuter', 3);
+    const v = piedra(p).resistenciaVariable!;
+    expect(v).toMatchObject({ cambia: 'conjuro-transmutacion' });
+    expect(v.de).toContain('veneno');
+    expect(v.nota).toMatch(/quien lleve la piedra/);
+    expect(salvCon(p)).toBe(false);
+    const rapido = con(p, 'velocidad +10 pies');
+    expect(hoja(conPj(rapido), rapido).velocidad.caminar.total).toBe(hoja(conPj(p), p).velocidad.caminar.total + 10);
+    expect(salvCon(rapido)).toBe(true);
+    const veneno = con(p, 'veneno');
+    expect(resistencias(conPj(veneno), veneno)).toContain('veneno');
+    expect(salvCon(veneno)).toBe(true);
+    expect(() => elegirResistencia(piedra(p), 'salvaciones de CON')).toThrow(/no es uno de los beneficios/);
+
+    // 2014 (nivel 6): las salvaciones de CON son uno de los beneficios, no van siempre; sin veneno
+    const q = mago('2014', 'Transmutation', 6);
+    expect(piedra(q).resistenciaVariable!.de).not.toContain('veneno');
+    expect(salvCon(con(q, 'fuego'))).toBe(false);
+    expect(salvCon(con(q, 'salvaciones de CON'))).toBe(true);
+    const ojos = con(q, 'visión en la oscuridad 60 pies');
+    expect(hoja(conPj(ojos), ojos).sentidos.find((x) => x.nombre === 'Visión en la oscuridad')?.pies).toBe(60);
+  });
 });

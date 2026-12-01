@@ -1,7 +1,7 @@
 // Resistencia a un tipo de daño a elegir (A2.12), de una raza o una dote: en el creador, al subir de nivel y al añadirla
 // desde el compendio. Aparte de piezasCreador para que el compendio no cargue el creador (A5.2, peso de la web).
 
-import type { EleccionResistencia, EntradaCompendio } from '../domain/compendio';
+import type { EleccionOpcionDote, EleccionResistencia, EntradaCompendio } from '../domain/compendio';
 import { iconoDano, IconoLinea } from './iconosFicha';
 
 /** La resistencia a elegir de una raza o dote, si se elige con menú (con `segunLista` la fija su lista de conjuros). */
@@ -37,3 +37,22 @@ export function ElegirResistencias({ r, valor = [], onCambio }: { r: EleccionRes
   );
 }
 
+
+/** La opción a elegir al coger una dote (Strike of the Giants), si la pide. */
+export function pideOpcion(x: EntradaCompendio): EleccionOpcionDote | undefined {
+  return 'eligeOpcion' in x ? x.eligeOpcion : undefined;
+}
+
+/** Una opción de la dote: un botón por opción; se queda en la ficha y no cambia. */
+export function ElegirOpcionDote({ o, valor, onCambio }: { o: EleccionOpcionDote; valor?: string; onCambio: (v: string) => void }) {
+  return (
+    <div className="cr-habs">
+      <span className={`cr-cuenta ${valor ? 'ok' : ''}`}>{o.titulo}: {valor ? 1 : 0} / 1</span>
+      <div className="chips" role="radiogroup" aria-label={o.titulo}>
+        {o.opciones.map((op) => (
+          <button key={op} type="button" role="radio" aria-checked={valor === op} className={`chip ${valor === op ? 'on' : ''}`} onClick={() => onCambio(op)}>{op}</button>
+        ))}
+      </div>
+    </div>
+  );
+}

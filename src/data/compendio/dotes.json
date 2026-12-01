@@ -8710,9 +8710,25 @@
   "wiki": "https://5e.tools/feats.html#strike%20of%20the%20giants_bgg",
   "fuente": "BGG",
   "libro": "Bigby Presents: Glory of the Giants",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "prerrequisito": "Competencia con ; o Trasfondo Giant Foundling",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Una vez por turno, al impactar con un ataque cuerpo a cuerpo o con un arma arrojadiza: el efecto del golpe elegido. Tantos usos como su competencia por descanso largo"
+   }
+  ],
+  "eligeOpcion": {
+   "titulo": "Tu golpe de gigante",
+   "opciones": [
+    "Cloud Strike",
+    "Fire Strike",
+    "Frost Strike",
+    "Hill Strike",
+    "Stone Strike",
+    "Storm Strike"
+   ]
+  }
  },
  {
   "id": "dote:strixhaven-initiate-scc",

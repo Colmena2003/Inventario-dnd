@@ -12,7 +12,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { EntradaConjuro } from '../src/domain/compendio';
+import type { EntradaConjuro, EntradaObjeto } from '../src/domain/compendio';
 import { cargar5etools, type Con } from './5etools/cargar';
 import { conjuroDe5e, firma, NOMBRE_BG3 } from './5etools/conjuros';
 import { LANZAMIENTOS_2024 } from './5etools/curado2024';
@@ -25,6 +25,7 @@ import { conColorDraconido, sinResistenciaHeredada, curadaDraconido2024, curadaD
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
 import { objetoDe5e } from './5etools/objetos';
+import { conMaestrias } from './5etools/maestrias';
 import { condicionDe5e, trasfondoDe5e } from './5etools/trasfondos';
 import { esOpcionDeClase, opcionDe5e } from './5etools/opciones';
 import { OPCIONES_CURADAS } from './5etools/curadoOpciones';
@@ -213,6 +214,9 @@ if (escribir.has('clases')) {
     const subclases = d.subclases.filter((s) => s.className === x.name && s.classSource === x.source);
     return claseDe5e(x, { ind, subclases, nombreFuente, previo, opciones: { opcionales: d.opcionales, dotes: d.dotes, nombreFuente } });
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.version.localeCompare(b.version));
+  // Maestría con armas de 2024 (C-3): una elección con las armas de objetos.json (maestrias.ts)
+  const armas = JSON.parse(readFileSync(join(SALIDA, 'objetos.json'), 'utf8')) as EntradaObjeto[];
+  for (const c of clases) conMaestrias(c, armas);
   writeFileSync(join(SALIDA, 'clases.json'), `${JSON.stringify(clases)}\n`);
   // Los emblemas, aparte: los usa toda la ficha y no deben arrastrar el MB de rasgos al paquete principal
   const emblemas = [...new Map(clases.filter((c) => c.iconoUrl).map((c) => [c.nombre, { nombre: c.nombre, iconoUrl: c.iconoUrl }])).values()];

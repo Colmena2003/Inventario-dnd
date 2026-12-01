@@ -26,15 +26,20 @@ const clase = (id: string) => [...c24.clases, ...c14.clases].find((c) => c.id ==
 const e0 = estadoInicial();
 const nadie = (): Personaje => ({ ...e0.personajes[0], id: 'pj-x', nombre: 'X', clases: [], habilidades: [], con: 14, pvMax: 1, pvActual: 1 });
 
+/** Las 3 maestrías con armas del guerrero 2024 a nivel 1. */
+const MAESTRIAS = { 'Weapon Mastery': [{ nombre: 'Longsword (Sap)' }, { nombre: 'Greatsword (Graze)' }, { nombre: 'Longbow (Slow)' }] };
+
 describe('progresión por niveles', () => {
   it('guerrero 2024: nivel 1 con estilo de combate, nivel 3 subclase, nivel 4 mejora, 19 don épico', () => {
     const g = gananciaDeNivel(clase('clase:fighter-2024'), 1);
     expect(g.rasgos.map((r) => r.nombre)).toEqual(expect.arrayContaining(['Second Wind', 'Weapon Mastery']));
-    expect(g.elecciones.map((x) => [x.eleccion.nombre, x.nuevas])).toEqual([['Fighting Style', 1]]);
+    expect(g.elecciones.map((x) => [x.eleccion.nombre, x.nuevas])).toEqual([['Weapon Mastery', 3], ['Fighting Style', 1]]);
     expect(g.pvFijo).toBe(10);
     const p2 = { ...nadie(), clases: [{ clase: 'Guerrero', nivel: 2 }] };
     expect(gananciaDeNivel(clase('clase:fighter-2024'), 3, p2).eligeSubclase).toBe(true);
     expect(gananciaDeNivel(clase('clase:fighter-2024'), 4, p2).mejora).toBe(true);
+    // Una maestría más a nivel 4, 10 y 16 (columna «Maestrías» de la tabla)
+    expect(gananciaDeNivel(clase('clase:fighter-2024'), 4, p2).elecciones.map((x) => [x.eleccion.nombre, x.nuevas])).toEqual([['Weapon Mastery', 1]]);
     const g19 = gananciaDeNivel(clase('clase:fighter-2024'), 19, p2);
     expect(g19.mejora).toBe(false);
     expect(g19.elecciones.map((x) => x.eleccion.nombre)).toContain('Epic Boon');
@@ -49,12 +54,16 @@ describe('progresión por niveles', () => {
 
   it('aplica el nivel: PV, rasgos, estilo como dote y sin duplicar al repetir', () => {
     const g = clase('clase:fighter-2024');
-    const d = { elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } };
+    const d = { elecciones: { 'Fighting Style': [{ nombre: 'Defense' }], ...MAESTRIAS } };
     expect(faltaEnNivel(c24, gananciaDeNivel(g, 1), {})).toContain('Fighting Style: elige 1');
+    expect(faltaEnNivel(c24, gananciaDeNivel(g, 1), {})).toContain('Weapon Mastery: elige 3');
     const p = aplicarNivel(nadie(), c24, g, 1, d, ids);
     expect(p.clases).toEqual([{ clase: 'Guerrero', nivel: 1 }]);
     expect(p.pvMax).toBe(12);
     expect(p.habilidades!.find((h) => h.nombre === 'Defense')?.tipo).toBe('dote');
+    // Cada maestría, un rasgo de clase que dice de qué arma es
+    expect(p.habilidades!.find((h) => h.nombre === 'Longsword (Sap)')).toMatchObject({ tipo: 'clase', compendioId: 'maestria:longsword' });
+    expect(p.habilidades!.find((h) => h.nombre === 'Longsword (Sap)')?.descripcion).toMatch(/^Weapon Mastery: Longsword\. Sap\. If you hit a creature/);
     expect(() => aplicarNivel(p, c24, g, 1, d, ids)).toThrow(/siguiente nivel es el 2/);
     const q = aplicarNivel(p, c24, g, 2, {}, ids);
     expect(q.pvMax).toBe(12 + 6 + 2);
@@ -63,7 +72,7 @@ describe('progresión por niveles', () => {
 
   it('la subclase añade sus rasgos y la mejora de CON sube los PV de todos los niveles', () => {
     const g = clase('clase:fighter-2024');
-    let p = aplicarNivel(nadie(), c24, g, 1, { elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }, ids);
+    let p = aplicarNivel(nadie(), c24, g, 1, { elecciones: { 'Fighting Style': [{ nombre: 'Defense' }], ...MAESTRIAS } }, ids);
     p = aplicarNivel(p, c24, g, 2, {}, ids);
     expect(() => aplicarNivel(p, c24, g, 3, {}, ids)).toThrow('Elige subclase');
     p = aplicarNivel(p, c24, g, 3, { subclaseId: 'subclase:fighter-champion-2024' }, ids);
@@ -71,7 +80,7 @@ describe('progresión por niveles', () => {
     expect(p.habilidades!.some((h) => h.tipo === 'subclase')).toBe(true);
     const e = { ...e0, personajes: [p] };
     const antes = hoja(e, p).pvMax.total;
-    const r = subirNivel(e, p.id, c24, g.id, { mejora: { doteId: 'dote:ability-score-improvement-2024', reparto: { con: 2 } } }, ids);
+    const r = subirNivel(e, p.id, c24, g.id, { mejora: { doteId: 'dote:ability-score-improvement-2024', reparto: { con: 2 } }, elecciones: { 'Weapon Mastery': [{ nombre: 'Shortsword (Vex)' }] } }, ids);
     const q = r.personajes[0];
     expect(q.clases[0].nivel).toBe(4);
     // Nivel 4: 6 fijo + 2 de CON 14; la CON 16 da +1 más en cada uno de los 4 niveles
@@ -235,7 +244,7 @@ describe('crear a nivel superior', () => {
   const lvl: Borrador = {
     ...estandar(), edicion: '2024', nombre: 'Veteran', claseId: 'clase:fighter-2024', razaId: 'raza:human-2024', raza: { habilidades: ['perspicacia'] }, doteRaza: { doteId: 'dote:alert-2024' }, trasfondoId: 'trasfondo:soldier-2024',
     trasfondo: { reparto: { fue: 2, con: 1 } }, nivel: 5, inicial: eleccionAuto(c24, 'clase:fighter-2024', 'trasfondo:soldier-2024'),
-    niveles: [{ habilidades: ['percepcion', 'supervivencia'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }],
+    niveles: [{ habilidades: ['percepcion', 'supervivencia'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }], ...MAESTRIAS } }],
   };
 
   it('pide cada decisión en su nivel: subclase en el 3, mejora o dote en el 4', () => {
@@ -254,7 +263,7 @@ describe('crear a nivel superior', () => {
     const b: Borrador = {
       ...lvl, niveles: [
         lvl.niveles[0], {}, { subclaseId: 'subclase:fighter-champion-2024' },
-        { mejora: { doteId: 'dote:ability-score-improvement-2024', reparto: { fue: 2 } } }, {},
+        { mejora: { doteId: 'dote:ability-score-improvement-2024', reparto: { fue: 2 } }, elecciones: { 'Weapon Mastery': [{ nombre: 'Shortsword (Vex)' }] } }, {},
       ],
     };
     expect(Object.values(pendientes(e0, b, c24)).flat()).toEqual([]);

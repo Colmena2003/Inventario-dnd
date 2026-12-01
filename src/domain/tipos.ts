@@ -330,6 +330,10 @@ export interface DisparadorRasgo {
     soloTrucos?: boolean;
     /** Escuela, como la guarda el compendio: «Evocación». */
     escuela?: string;
+    /** Una de estas escuelas (Arcane Conduit: Evocación o Nigromancia). */
+    escuelas?: string[];
+    /** Solo estos conjuros, por su nombre en inglés (la lista de la subclase: Guided Precision). */
+    conjuros?: string[];
     /** Solo si el daño es de uno de estos tipos («radiante», «fuego»). */
     tiposDano?: string[];
     /** Solo si cura a alguien que no es quien lo lanza (Sanador bendito). */
@@ -353,9 +357,19 @@ export interface DisparadorRasgo {
 export interface ResistenciaVariable {
   /** Los tipos que se pueden elegir, en español (TIPOS_DANO). */
   de: string[];
-  cambia: 'descanso-largo' | 'descanso' | 'turno';
+  cambia: 'descanso-largo' | 'descanso' | 'turno' | 'conjuro-transmutacion';
   /** Lo que hay que recordar: «Solo mientras dure tu Sintonía elemental». */
   nota?: string;
+  /** Además de las resistencias, otros beneficios a elegir (Transmuter's Stone: visión en la oscuridad, velocidad…). */
+  beneficios?: BeneficioVariable[];
+  /** Lo que se gana siempre que haya algo elegido (Transmuter's Stone de 2024: competencia en salvaciones de CON). */
+  comun?: Modificador[];
+}
+
+/** Un beneficio a elegir que no es una resistencia: su nombre y lo que cambia en la hoja. */
+export interface BeneficioVariable {
+  nombre: string;
+  mods: Modificador[];
 }
 
 export interface HabilidadPj {
@@ -403,6 +417,8 @@ export interface HabilidadPj {
   resistenciaVariable?: ResistenciaVariable;
   /** El tipo elegido ahora (de `resistenciaVariable.de`); sin él, ninguna. */
   resistenciaElegida?: string;
+  /** La opción elegida al coger la dote (Strike of the Giants: «Fire Strike»); limita su «Al usarlo, elige». */
+  opcionElegida?: string;
 }
 
 export type FuenteConjuro = { tipo: 'clase' | 'subclase' | 'objeto'; nombre: string };
@@ -462,7 +478,11 @@ export interface Personaje {
   /** Cómo son sus dados en las tiradas; si falta, salen de su color (dados.ts). */
   dados?: EstiloDados;
   // Datos de la ficha que las reglas necesitan; si faltan, se deducen de la clase y la raza (hoja.ts)
-  competencias?: { salvaciones?: Caracteristica[]; habilidades?: Habilidad[]; pericia?: Habilidad[] };
+  competencias?: {
+    salvaciones?: Caracteristica[]; habilidades?: Habilidad[]; pericia?: Habilidad[];
+    /** Competencias con armas, armaduras y herramientas añadidas a mano o elegidas; el resto sale de sus rasgos (competenciasEquipo.ts). */
+    armas?: string[]; armaduras?: ('ligera' | 'media' | 'pesada' | 'escudos')[]; herramientas?: string[];
+  };
   /** Velocidad a pie en pies. */
   velocidad?: number;
   tamano?: Tamano;
@@ -677,6 +697,11 @@ export interface Objeto {
   loVen?: string[];
   /** Lo que ven los jugadores de un objeto sin identificar: «Poción desconocida» y su dibujo. */
   aspecto?: AspectoObjeto;
+  /**
+   * [2024] Qué tipo de arma es, en inglés como en el compendio («Longsword»), para la maestría con armas (maestrias.ts).
+   * Lo pone el compendio al crearla; sin él, se mira el nombre.
+   */
+  armaBase?: string;
 }
 
 /** La cara de un objeto sin identificar (A1.3). */
@@ -692,7 +717,7 @@ export const CAMPOS_FICHA = [
   'nombre', 'imagenUrl', 'icono', 'edicion', 'tipo', 'categoria', 'subtipo', 'rareza', 'pesoKg', 'valorPo', 'requiereSintonizacion',
   'ranuraEquipo', 'funcionaSinEquipar', 'maldito', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
   'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'critDano', 'modoAtaque', 'danosExtra', 'efectosAtaque', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
-  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor', 'conjuros', 'espaciosExtra',
+  'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor', 'conjuros', 'espaciosExtra', 'armaBase',
 ] as const;
 
 export type DatosFicha = Pick<Objeto, (typeof CAMPOS_FICHA)[number]>;

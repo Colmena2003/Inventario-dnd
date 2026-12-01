@@ -1,7 +1,8 @@
 // Pestaña de rasgos de la ficha (sin los conjuros, que tienen la suya): a la izquierda la lista, en el orden que elija
 // el jugador arrastrando y con sus tiradas a un clic; a la derecha, el elegido con sus datos en cajas y su texto.
 
-import { useMemo, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
+import { PREFIJO_MAESTRIA } from '../domain/maestrias';
 import { esConjuro } from '../domain/conjuros';
 import { nombreTipo, type BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
@@ -16,6 +17,9 @@ import { vecinosDe } from './ListaRasgos';
 import { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
 import { BarraRasgos, BotonOjo, CuerpoRasgo, FilaRasgo } from './RasgoPiezas';
+
+// Cambiar de arma una maestría (2024): se carga solo en esos rasgos (A5.2: fuera del paquete principal)
+const CambiarMaestria = lazy(() => import('./CambiarMaestria').then((m) => ({ default: m.CambiarMaestria })));
 
 export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
   const { colocarHabilidad } = useCofre();
@@ -83,6 +87,7 @@ function Detalle({ p, x, bonos, acciones, nivelPj, onEditar }: { p: Personaje; x
       </header>
       {/* Lo que hace solo: sus ataques ya están en la hoja y sus pasivas saltan al lanzar conjuros */}
       {x.mecanicas?.length ? <ul className="rg-mecanicas">{x.mecanicas.map((m, i) => <li key={i}>{describirMecanica(m)}</li>)}</ul> : null}
+      {x.compendioId?.startsWith(PREFIJO_MAESTRIA) && <Suspense fallback={null}><CambiarMaestria p={p} x={x} /></Suspense>}
       <CuerpoRasgo p={p} h={x} bonos={bonos} acciones={acciones} nivelPj={nivelPj} zona />
     </article>
   );

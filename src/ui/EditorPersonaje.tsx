@@ -7,7 +7,8 @@ import { cargarCompendio } from '../data/compendio';
 import type { EntradaClase } from '../domain/compendio';
 import { edicionDe, edicionPj } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
-import { CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
+import { ARMAS, CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
+import { clave, competenciasEquipo, GRUPOS_ARMAS, HERRAMIENTAS_CONOCIDAS, NOMBRE_ARMADURA_COMP, nombreArmaComp, nombreHerramienta, type CompArmadura } from '../domain/competenciasEquipo';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';
@@ -304,7 +305,7 @@ function Competencias({ p, cambiar }: Sec) {
     });
   };
   return (
-    <Seccion titulo="Competencias" nota="Clic en una habilidad: competencia (●), pericia (●●) o nada. Las salvaciones de la clase ya cuentan aunque no las marques.">
+    <Seccion titulo="Competencias" nota="Clic en una habilidad: competencia (●), pericia (●●) o nada. Las salvaciones de la clase ya cuentan aunque no las marques; las armaduras, armas y herramientas marcadas «fija» salen de su clase, raza y rasgos.">
       <div className="campo" style={{ gridColumn: 'span 8' }}>
         <span className="k">Salvaciones</span>
         <div className="chips">
@@ -330,7 +331,72 @@ function Competencias({ p, cambiar }: Sec) {
           );
         })}
       </div>
+      <EquipoComp p={p} cambiar={cambiar} />
     </Seccion>
+  );
+}
+
+/**
+ * [5e] Armaduras, armas y herramientas (C-3.2): las que ya le dan su clase, su raza y sus rasgos salen marcadas y no se
+ * tocan; aquí se añaden las demás (una dote a mano, lo que diga el Máster).
+ */
+function EquipoComp({ p, cambiar }: Sec) {
+  const { estado } = useCofre();
+  const comp = p.competencias ?? {};
+  const fijar = (c: Partial<NonNullable<Personaje['competencias']>>) => cambiar({ competencias: { ...comp, ...c } });
+  const fijas = competenciasEquipo({ ...p, competencias: { ...comp, armas: [], armaduras: [], herramientas: [] } }, edicionPj(estado, p));
+  const FIJA = 'Se la dan su clase, su raza o sus rasgos';
+  if (!fijas.armas) return <p className="ayuda" style={{ gridColumn: 'span 8' }}>Sin una clase conocida cuenta como competente con todas las armas y armaduras.</p>;
+  const chip = (k: string, nombre: string, fija: boolean, on: boolean, alternarla: () => void) => (
+    <button key={k} type="button" role="checkbox" aria-checked={on} disabled={fija} className={`chip ${on ? 'on' : ''}`} title={fija ? FIJA : undefined} onClick={alternarla}>
+      {nombre}{fija ? ' · fija' : ''}
+    </button>
+  );
+  const quitable = (k: string, nombre: string, quitar: () => void) => (
+    <button key={k} type="button" className="chip on" aria-label={`Quitar ${nombre}`} title="Quitar" onClick={quitar}>{nombre} ×</button>
+  );
+  const armasFijas = fijas.armas.filter((k) => !['sencillas', 'marciales'].includes(k));
+  const armasMano = (comp.armas ?? []).filter((k) => !['sencillas', 'marciales'].includes(k) && !fijas.armas!.includes(k));
+  const herrMano = (comp.herramientas ?? []).filter((h) => !fijas.herramientas.includes(nombreHerramienta(h)));
+  return (
+    <>
+      <div className="campo" style={{ gridColumn: 'span 8' }}>
+        <span className="k">Armaduras</span>
+        <div className="chips">
+          {(Object.keys(NOMBRE_ARMADURA_COMP) as CompArmadura[]).map((k) => {
+            const fija = !!fijas.armaduras?.includes(k);
+            return chip(k, NOMBRE_ARMADURA_COMP[k], fija, fija || !!comp.armaduras?.includes(k), () => fijar({ armaduras: alternar(comp.armaduras, k) }));
+          })}
+        </div>
+      </div>
+      <div className="campo" style={{ gridColumn: 'span 8' }}>
+        <span className="k">Armas</span>
+        <div className="chips">
+          {['sencillas', 'marciales'].map((k) => {
+            const fija = fijas.armas!.includes(k);
+            return chip(k, GRUPOS_ARMAS[k], fija, fija || !!comp.armas?.includes(k), () => fijar({ armas: alternar(comp.armas, k) }));
+          })}
+          {armasFijas.map((k) => chip(k, nombreArmaComp(k), true, true, () => {}))}
+          {armasMano.map((k) => quitable(k, nombreArmaComp(k), () => fijar({ armas: comp.armas?.filter((x) => x !== k) })))}
+          <select aria-label="Añadir un arma" value="" onChange={(e) => e.target.value && fijar({ armas: [...(comp.armas ?? []), e.target.value] })}>
+            <option value="">Añadir un arma…</option>
+            {ARMAS.filter((a) => !fijas.armas!.includes(clave(a.ingles)) && !comp.armas?.includes(clave(a.ingles)))
+              .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((a) => <option key={a.ingles} value={clave(a.ingles)}>{a.nombre}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="campo" style={{ gridColumn: 'span 8' }}>
+        <span className="k">Herramientas</span>
+        <div className="chips">
+          {fijas.herramientas.map((h) => chip(h, capital(h), true, true, () => {}))}
+          {herrMano.map((h) => quitable(h, capital(nombreHerramienta(h)), () => fijar({ herramientas: comp.herramientas?.filter((x) => x !== h) })))}
+          <select aria-label="Añadir unas herramientas" value="" onChange={(e) => e.target.value && fijar({ herramientas: [...(comp.herramientas ?? []), e.target.value] })}>
+            <option value="">Añadir herramientas…</option>
+            {HERRAMIENTAS_CONOCIDAS.filter((h) => !fijas.herramientas.includes(h) && !herrMano.includes(h)).map((h) => <option key={h} value={h}>{capital(h)}</option>)}
+          </select>
+        </div>
+      </div>
+    </>
   );
 }
 

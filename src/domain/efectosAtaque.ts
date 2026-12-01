@@ -175,7 +175,8 @@ export const tiradasDeEfecto = (lista: EntradaRegistro[], entradaId: string, efe
 
 /** Lo que se tira de un efecto: sus dados, doblados (o como diga su crítico) si es daño y el ataque fue crítico [5e]. */
 export function tiradaDeEfecto(ef: EfectoAtaque, opciones: { critico?: boolean } = {}): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean } | null {
-  const f = ef.formula ? parsearFormula(ef.formula, CASEROS) : null;
+  // Un número sin dados (el daño de Graze: el modificador) vale igual, como el golpe desarmado (ataques.ts)
+  const f = !ef.formula ? null : /^\d+$/.test(ef.formula.trim()) ? { seleccion: {}, modificador: Number(ef.formula.trim()) } : parsearFormula(ef.formula, CASEROS);
   if (!f) return null;
   const critico = !!opciones.critico && ef.tipo === 'dano';
   const r = critico ? dadosCriticos(f, ef.critDano) : { seleccion: f.seleccion, modificador: f.modificador };

@@ -1,6 +1,7 @@
 // Hoja derivada: las estadísticas del personaje con todo lo que le cambian sus objetos activos, su hambre
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
+import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
 import { alcanceArma, type AlcanceArma } from './alcances';
 import type { CritDano, Modo } from './dados';
@@ -8,9 +9,11 @@ import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
+import { armaDeMonje, mediaDado } from './armasMonje';
 import { armasDeRasgos, dadoDeArma, idArmaRasgo } from './mecanicasRasgo';
 import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
+import { competenciasEquipo, competenteConArma, competenteConArmadura, type CompetenciasEquipo } from './competenciasEquipo';
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
@@ -104,6 +107,13 @@ export interface Hoja {
   edicion: Edicion;
   /** Lo que le hacen sus condiciones y su agotamiento. */
   condiciones: EfectosCondiciones;
+  /** Con qué armas, armaduras y herramientas es competente (competenciasEquipo.ts). */
+  compEquipo: CompetenciasEquipo;
+  /**
+   * [5e] La armadura (o, en 2014, el escudo) que lleva sin competencia: desventaja en pruebas, salvaciones y ataques de
+   * FUE y DES, y no puede lanzar conjuros. null si no hay.
+   */
+  armaduraSinComp: string | null;
   avisos: string[];
 }
 
@@ -174,6 +184,15 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const armadura = equipadoEn(e, p.id, 'armadura', 0);
   const datosArm = armadura?.armadura && armadura.armadura.tipo !== 'ropa' ? armadura.armadura : undefined;
   const escudos = activos.filter((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
+  // [5e] Armadura sin competencia (2014 y 2024: desventaja en lo de FUE y DES y sin conjuros). El escudo sin competencia:
+  // en 2014 es una armadura más; en 2024 solo pierde su bonificador a la CA
+  const compEquipo = competenciasEquipo(p, edicion);
+  const escudoAjeno = escudos.find((o) => o.tipo === 'escudo' && !competenteConArmadura(compEquipo, 'escudo'));
+  const armaduraSinComp = (datosArm && !competenteConArmadura(compEquipo, datosArm.tipo) ? armadura!.nombre : null)
+    ?? (escudoAjeno && edicion === '2014' ? escudoAjeno.nombre : null);
+  const causaArm = armaduraSinComp ? `${armaduraSinComp} sin competencia` : null;
+  if (causaArm) avisos.push(`${causaArm}: desventaja en FUE y DES y no puede lanzar conjuros`);
+  if (escudoAjeno && edicion === '2024') avisos.push(`${escudoAjeno.nombre} sin entrenamiento: no suma a la CA`);
   let ca: Valor;
   if (armadura && datosArm) {
     const tope = datosArm.desMax !== undefined ? datosArm.desMax : DES_MAX_POR_TIPO[datosArm.tipo];
@@ -199,6 +218,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   }
   if (armadura && magiaActiva(armadura)) ca = sumar(ca, `${armadura.nombre} (mágica)`, armadura.bonoMagico ?? 0);
   for (const o of activos) {
+    if (o === escudoAjeno && edicion === '2024') continue;
     if (o.bonoCa) ca = sumar(ca, o.nombre, o.bonoCa);
     if ((o.tipo === 'escudo' || (o.tipo === 'armadura' && o.bonoMagico)) && o !== armadura && magiaActiva(o)) ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico ?? 0);
   }
@@ -211,6 +231,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     let r = v;
     if (sac.desvPruebas) r = marcar(r, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) r = marcar(r, 'desv', 'Sobrecargado');
+    if (causaArm && (k === 'fue' || k === 'des')) r = marcar(r, 'desv', causaArm);
     return penD20(marcarTodas(r, 'desv', cond.desvPruebas));
   };
 
@@ -256,6 +277,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     v = aplicar(v, mods, ['salv:todas', `salv:${k}`]);
     if (sac.desvAtaquesSalv) v = marcar(v, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) v = marcar(v, 'desv', 'Sobrecargado');
+    if (causaArm && (k === 'fue' || k === 'des')) v = marcar(v, 'desv', causaArm);
     v = marcarTodas(v, 'desv', [...cond.desvSalv, ...(k === 'des' ? cond.desvSalvDes : [])]);
     v = penD20(v);
     return [k, { ...v, competente }];
@@ -328,6 +350,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     ...sac.efectos.map((t) => ({ texto: t, origen: `Hambre (${sac.nivel}/7)` })),
     ...(sobrecargado ? [{ texto: 'Pruebas, ataques y salvaciones de FUE, DES y CON', origen: 'Sobrecargado' }] : []),
     ...(datosArm?.sigiloDesventaja ? [{ texto: 'Sigilo', origen: armadura!.nombre }] : []),
+    ...(causaArm ? [{ texto: 'Pruebas, ataques y salvaciones de FUE y DES; no puede lanzar conjuros', origen: causaArm }] : []),
     ...textos(mods, 'desventaja'),
   ];
 
@@ -344,6 +367,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     saciedad: sac,
     edicion,
     condiciones: cond,
+    compEquipo,
+    armaduraSinComp,
     avisos,
   };
   return { ...h, ataques: ataquesDe(e, h), desarmado: ataqueDesarmado(e, h), naturales: ataquesNaturales(h) };
@@ -355,8 +380,9 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
 type BaseAtaque = Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'>;
 
 /** Ventaja, desventaja y penalizaciones que el estado del personaje pone a cualquier ataque. */
-function conEstado(h: BaseAtaque, v: Valor): Valor {
+function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
   let bono = v;
+  if (h.armaduraSinComp && (car === 'fue' || car === 'des')) bono = marcar(bono, 'desv', `${h.armaduraSinComp} sin competencia`);
   if (h.saciedad.desvAtaquesSalv) bono = marcar(bono, 'desv', 'Hambre');
   if (h.tramo.id === 'sobrecargado') bono = marcar(bono, 'desv', 'Sobrecargado');
   for (const c of h.condiciones.desvAtaques) bono = marcar(bono, 'desv', c);
@@ -390,7 +416,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo });
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
-  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac']));
+  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac']), car);
   const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(false, car));
   const n = danoMod.total;
   const fijo = /^\d+$/.test(r.dado);
@@ -414,7 +440,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     const cars = arma.cars?.length ? arma.cars : (['fue'] as Caracteristica[]);
     const car = cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
     const dist = !!arma.distancia;
-    const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac']));
+    const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac']), car);
     const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
     const n = danoMod.total;
     const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
@@ -456,6 +482,9 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const distancia = armaDist || ranura === 'distancia';
   let car: Caracteristica = armaDist ? 'des' : 'fue';
   if (props.has('sutil')) car = h.mod.fue >= h.mod.des ? 'fue' : 'des';
+  // [5e] Arma de monje (o kensei) sin armadura ni escudo: puede usar DES y el dado de Artes marciales (armasMonje.ts)
+  const monje = o.dado ? armaDeMonje(h.p, o, o.dado, h.edicion, { conArmadura: !!h.armadura, conEscudo: h.activos.some((x) => x.tipo === 'escudo') }) : null;
+  if (monje && h.mod.des > h.mod[car]) car = 'des';
   const m = h.mod[car];
   const magia = magiaActiva(o);
   const notas: string[] = [];
@@ -465,7 +494,10 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const valido = !secundaria || (props.has('ligera') && !!otra?.propiedades?.includes('ligera'));
   if (secundaria) notas.push(valido ? 'Mano secundaria: acción adicional' : 'Para atacar con la mano secundaria las dos armas deben ser ligeras');
 
-  let bono = sumar(valor(m, ABREV_CAR[car]), 'Competencia', h.competencia.total);
+  // [5e] Sin competencia con el arma no se suma el bonificador por competencia (ni, en 2024, su maestría)
+  const competente = competenteConArma(h.compEquipo, o);
+  let bono = competente ? sumar(valor(m, ABREV_CAR[car]), 'Competencia', h.competencia.total) : valor(m, ABREV_CAR[car]);
+  if (!competente) notas.push('Sin competencia: no suma tu bonificador por competencia');
   if (magia) {
     bono = sumar(bono, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     bono = sumar(bono, o.nombre, o.bonoAtaque ?? 0);
@@ -478,7 +510,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
       if (h.car[c].total < 13) bono = marcar(bono, 'desv', `Pesada con ${ABREV_CAR[c]} menor de 13`);
     } else if (h.tamano === 'pequeño' || h.tamano === 'diminuto') bono = marcar(bono, 'desv', 'Pesada en criatura Pequeña');
   }
-  bono = conEstado(h, bono);
+  bono = conEstado(h, bono, car);
 
   // Versátil a dos manos si la otra mano está libre
   let dado = o.dado!;
@@ -488,6 +520,8 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   } else if (props.has('versatil') && o.dadoVersatil) {
     notas.push(`Versátil ${o.dadoVersatil} con la otra mano libre`);
   }
+  if (monje && mediaDado(monje.dado) > mediaDado(dado)) { dado = monje.dado; notas.push(`Dado de Artes marciales (${dado})`); }
+  if (monje) notas.push(...monje.notas);
 
   let danoMod = secundaria && m > 0 ? valor(0, '') : valor(m, ABREV_CAR[car]);
   if (magia) {
@@ -511,6 +545,12 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (props.has('plateada')) notas.push('Plateada');
   if (props.has('adamantina')) notas.push('Adamantina');
 
+  // [2024] Maestría con armas: su efecto en la tarjeta si ha elegido este tipo de arma (maestrias.ts)
+  const prop = competente ? maestriaDeArma(h.p, o) : null;
+  const efMaestria = prop ? efectoMaestria(prop, { mod: m, competencia: h.competencia.total, tipoDano: o.tipoDano }) : null;
+  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? [])];
+  if (prop) notas.push(`Maestría: ${prop}`);
+
   const n = danoMod.total;
   return {
     objeto: o, ranura, indice, car, bono, dado, danoMod,
@@ -518,7 +558,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     tipo: o.tipoDano, extras, critico, notas, valido,
     ...(distancia ? (o.rango ? { alcance: textoEnPies(o.rango) } : {}) : { alcance: props.has('alcance') ? '10 pies' : '5 pies' }),
     alcancePies: alcanceArma({ rango: o.rango, propiedades: o.propiedades, distancia: !!distancia }),
-    ...(o.critDano ? { critDano: o.critDano } : {}), ...(o.modoAtaque ? { modoBase: o.modoAtaque } : {}), ...(o.efectosAtaque?.length ? { efectos: o.efectosAtaque } : {}),
+    ...(o.critDano ? { critDano: o.critDano } : {}), ...(o.modoAtaque ? { modoBase: o.modoAtaque } : {}), ...(efectos.length ? { efectos } : {}),
   };
 }
 

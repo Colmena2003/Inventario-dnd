@@ -9,6 +9,7 @@ import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
 import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones } from './decisiones';
+import { idMaestria } from './maestrias';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
 import { modificador, nivelTotal } from './reglas';
@@ -303,7 +304,7 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
       const texto = eleccion.opciones!.find((x) => x.nombre === o.nombre)!;
       nuevos.push({
         id: ids(), nombre: texto.nombre.slice(0, 80), tipo: deSubclase ? 'subclase' : 'clase', mecanica: 'texto', descripcion: texto.descripcion.slice(0, DESCRIPCION_MAX),
-        compendioId: `${clase.id}:opcion:${slug(texto.nombre)}`,
+        compendioId: idMaestria(texto) ?? `${clase.id}:opcion:${slug(texto.nombre)}`,
       });
     }
   }

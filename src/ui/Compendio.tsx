@@ -3,7 +3,7 @@
 // botón de añadirla). «Volver» deshace el último paso. Lo que hace cada ficha lo calcula el dominio
 // (domain/compendio.ts); aquí solo se elige.
 
-import { ElegirResistencias, pideResistencia } from './ElegirResistencias';
+import { ElegirOpcionDote, ElegirResistencias, pideOpcion, pideResistencia } from './ElegirResistencias';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, HABILIDADES, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
@@ -462,7 +462,9 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
   const [habilidades, setHabilidades] = useState<Habilidad[]>([]);
   const pideRes = pideResistencia(x);
   const [resistencias, setResistencias] = useState<string[]>([]);
-  const faltaElegir = (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas);
+  const pideOp = pideOpcion(x);
+  const [opcion, setOpcion] = useState<string>();
+  const faltaElegir = (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas) || (!!pideOp && !opcion);
   // Avisa (sin impedirlo) si aún no podría lanzarlo: los espacios los decide la clase y pueden llegar más tarde
   const sinEspacios = x.categoria === 'conjuro' && !!p && x.conjuro.nivel > 0 && !opcionesLanzamiento({ ...p, espaciosUsados: [], pactoUsados: 0 }, x.conjuro.nivel, [], edicionPj(estado, p)).length;
   const sinPermiso = motivoSinPermiso(estado, rol);
@@ -471,12 +473,13 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
 
   const anadir = () => {
     if (!p) return;
-    const m = anadirCompendio(p.id, x, { ...(eleccion ? { reparto } : {}), ...(cuantasHab ? { habilidades } : {}), ...(pideRes ? { resistencias } : {}) });
+    const m = anadirCompendio(p.id, x, { ...(eleccion ? { reparto } : {}), ...(cuantasHab ? { habilidades } : {}), ...(pideRes ? { resistencias } : {}), ...(pideOp ? { opcion } : {}) });
     if (m) { avisar(m, true); return; }
     avisar(`${x.nombre} añadido a ${primerNombre(p.nombre)}`);
     setReparto({});
     setHabilidades([]);
     setResistencias([]);
+    setOpcion(undefined);
   };
 
   return (
@@ -583,6 +586,7 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
             </div>
           )}
           {pideRes && <div className="comp-reparto" role="group" aria-label="Resistencias a elegir"><ElegirResistencias r={pideRes} valor={resistencias} onCambio={setResistencias} /></div>}
+          {pideOp && <div className="comp-reparto" role="group" aria-label={pideOp.titulo}><ElegirOpcionDote o={pideOp} valor={opcion} onCambio={setOpcion} /></div>}
           {x.categoria === 'raza' && <p className="ayuda">Sustituye a la raza del compendio que tuviera y cambia su velocidad y tamaño.</p>}
           {x.categoria === 'trasfondo' && <p className="ayuda">Pasa a ser su trasfondo y sustituye al del compendio que tuviera.{x.dote ? ` La dote ${x.dote.nombre} se añade aparte, desde Dotes.` : ''}{x.eleccion ? ' Reparte 3 puntos: +2 y +1, o +1 a cada una.' : ''}</p>}
           {x.categoria === 'condicion' && <p className="ayuda">Se pone en sus condiciones, como desde la ficha.</p>}

@@ -8,6 +8,7 @@ import { visiblePara } from '../domain/contenedores';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
 import { describirMod } from '../domain/describir';
+import { textosCompetencias } from '../domain/competenciasEquipo';
 import { objetoActivo } from '../domain/efectos';
 import { compararAtaques, tiradaDeValor } from '../domain/ataques';
 import { crearTirada, estiloDe, formula } from '../domain/dados';
@@ -474,6 +475,20 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
 
 // ── Desglose del personaje elegido ────────────────────────────────
 
+/** [5e] Con qué armaduras, armas y herramientas es competente (C-3.2). */
+function CompEquipo({ h }: { h: Hoja }) {
+  const t = textosCompetencias(h.compEquipo);
+  const todas = 'Todas (sin clase conocida)';
+  return (
+    <>
+      <h3 className="sec">Competencias de equipo</h3>
+      <div className="est-fila"><span>Armaduras</span><span className="txt larga">{t.armaduras ?? todas}</span></div>
+      <div className="est-fila"><span>Armas</span><span className="txt larga">{t.armas ?? todas}</span></div>
+      <div className="est-fila"><span>Herramientas</span><span className="txt larga">{t.herramientas}</span></div>
+    </>
+  );
+}
+
 function Detalle({ h }: { h: Hoja }) {
   const { estado } = useCofre();
   const editor = useEditor();
@@ -502,6 +517,7 @@ function Detalle({ h }: { h: Hoja }) {
         <div className="est-fila"><span>Perspicacia pasiva</span><Num v={h.pasivas.perspicacia} /></div>
         <div className="est-fila"><span>Competencia</span><Num v={h.competencia} signo /></div>
         <div className="est-fila"><span>Carga máxima</span><b>{h.cargaMax} kg</b></div>
+        <CompEquipo h={h} />
       </div>
 
       <div className="col ancha">
