@@ -50,6 +50,37 @@ nuevo y cuándo se arregla.
    movimiento del ratón. Fuera el aviso `puntero`, su dibujo en `Lienzo.ts`, `anotarPuntero` y sus pruebas. Los
    pings (Alt + clic) y «Seguid mi cámara» siguen.
 
+**Segunda tanda, en la misma rama `mesa/arreglos-fichas`** (2026-12-01, más tarde; al día con `main` tras el PR 21;
+sin SQL). Cosas que la dueña encontró después:
+
+11. **Los estados de las fichas crecían y encogían con el zoom** (en la primera tanda iban dentro del token escalado).
+    Ahora miden 24 px de pantalla a cualquier zoom, pero nunca más de un tercio del token.
+12. **El token con imagen no llenaba su casilla** como el disco sin imagen. El disco va al 92 % con un aro que
+    sobresale; la imagen iba al 92 % y encajada entera. Ahora en el mapa la imagen llena todo su hueco.
+13. **No se podía curar a un personaje a 0 PV.** El dominio cura bien a 0 PV (comprobado con `cambiar-pv`). Lo que
+    fallaba:
+    - una poción solo curaba a quien la llevaba, así que nadie podía dársela a un compañero caído;
+    - curar a un muerto (3 fallos o daño masivo) no hacía nada y no avisaba.
+
+    Ahora `PlanUso.objetivoId` y el menú «Bebértela tú / Dársela a…» en la barra de mano. Con un muerto avisa y la
+    poción no se gasta, y la ficha también avisa.
+    **Para el PC 2:** toca `domain/uso.ts` (`prepararUso` tiene un 5.º parámetro, `objetivoId`, y nueva
+    `objetoCura`), `store/areas/inventario.ts` (`usar` con `objetivoId`) e `Individual.tsx` (el aviso). Si en el
+    Cofre se quiere «dar la poción a otro» desde la ficha, basta con pasar `objetivoId` a `usar`. Cambia una prueba
+    de `uso.test.ts`: antes esperaba que la poción se gastara en balde con un muerto.
+14. **Nuevo: tamaño de cualquier ficha a elección del Máster.** De 2,5 a 100 pies por lado, cuadrada o no (5 × 10…),
+    con la imagen estirada. Va en `Ficha.tam`, en casillas; `motivoTam`; `editar-fichas` con `cambios.tam`. Para no
+    repetir el fallo del escalado: la CA y la cifra se miden siempre con el lado corto y el token se escala entero.
+    El servidor no necesita SQL: el DM ya escribe cualquier campo de la ficha y el jugador solo `x`, `y` y `altura`.
+15. **Los retratos del grupo (arriba a la izquierda) chocaban con los bordes** al elegirlos, al pasar el ratón o
+    cuando les tocaba. La columna corta lo que sale (tiene scroll). Ahora los retratos son algo más grandes (74 px),
+    con relleno, y la columna deja libre la tira de efectos de la barra de mano, que tapaba el último retrato.
+16. **HUD, idea de BG3:** junto al retrato de un caído salen sus salvaciones de muerte, o si está estable o muerto.
+17. **Los cuadros junto a las fichas se salían de la pantalla** (tamaño, altura, criaturas, menú del clic derecho).
+    Ahora se corren hacia dentro, como en Roll20 y Foundry.
+18. **Los menús flotantes de toda la app se salían por la derecha** con textos largos (`Menu.tsx`, `ListaMenu`).
+    Ahora se miden ya pintados y se corren. **Para el PC 2:** es la pieza de menús común, también la del Cofre.
+
 **Arreglado antes, ya en `main`** (2026-12-01):
 
 6. **Los jugadores veían vacías las escenas.** 22 de 23 mapas de la campaña real estaban como «Nadie» en Recursos y
