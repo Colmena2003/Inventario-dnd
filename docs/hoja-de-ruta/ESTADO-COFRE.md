@@ -5,8 +5,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Servidor (Supabase)
 (Lo pone al día la tarea C-1. El PC 1 lo mira antes de probar el tablero con la campaña real.)
-- SQL aplicado: según `ANALISIS.md`, del `04` al `09`. Sin comprobar: `10`, `11`, `12`–`14`, `15`.
-- Campañas en tablas: ninguna de las reales (JZSWK8, 253UKZ, WUDZH9, 52GC2C siguen en su fila).
+- SQL aplicado (lo hace el PC 1): hasta el `16` (INC-4 e INC-6, 2026-12-01).
+- Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
 
 ## Pide a la Mesa
 (Lo que el Cofre necesita que cambie el PC 1. Nada por ahora.)
@@ -115,5 +115,12 @@ C-6) y 4 de compañero o forma salvaje: propuestos, sin hacer. **Falta: tablero*
 (`domain/actor.ts`) toma la medida pegada a «occupies/ocupa» y no la primera «A by B» del texto («5 by 30 ft. line…
 occupies a 20-by-20-foot space» → 20 × 20), con su prueba en `actor.test.ts`. Novedad `2026-11-30-1800`.
 **Falta: tablero**: redondear al múltiplo de 5 los espacios que no lo son. Sin SQL.
+
+**2026-11-30 · C-1 empezada: foto de las campañas antes de pasarlas a tablas** (rama `cofre/servidor-al-dia`).
+`scripts/foto-campana.ts`: de cada copia descargada saca un `.md` legible (personajes con nivel, PV, monedas, conjuros,
+rasgos e inventario con lo que hay en cada bolsa; alijo) y compara antes/después objeto a objeto (todo, no solo lo del
+`.md`). La comparación es la misma del ensayo (`scripts/comparar-estados.ts`). Probado con la campaña de princesas.
+Las copias y las fotos van FUERA del repositorio y se borran al acabar C-1. Esperando a la dueña: acceso al servidor
+(Supabase) desde este PC, las copias descargadas y de quién son 253UKZ, WUDZH9 y 52GC2C. Sin SQL aplicado.
 
 **2026-11-30 · Hoja de ruta creada.** El ordenador aún no está preparado: empieza por `PC2-COFRE.md` §0.
