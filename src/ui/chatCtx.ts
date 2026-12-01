@@ -6,7 +6,11 @@ import { createContext, useContext } from 'react';
 /** `registro`: todo lo que pasa en la mesa; `chat`: solo los mensajes; `habilidades`: los rasgos a mano. */
 export type PestanaChat = 'registro' | 'chat' | 'habilidades';
 
+export type SeleccionMapa = { escenaId: string; fichaId?: string };
+
 export type ApiChat = {
+  mapa: SeleccionMapa | null;
+  verMapa: (mapa: SeleccionMapa | null) => void;
   abierto: boolean;
   pestana: PestanaChat;
   /** Personaje cuyas habilidades se ven en la pestaña de habilidades (null: el del jugador). */
@@ -17,6 +21,6 @@ export type ApiChat = {
 };
 
 export const CtxChat = createContext<ApiChat>({
-  abierto: false, pestana: 'registro', personaje: null, abrir: () => {}, cerrar: () => {}, alternar: () => {},
+  mapa: null, verMapa: () => {}, abierto: false, pestana: 'registro', personaje: null, abrir: () => {}, cerrar: () => {}, alternar: () => {},
 });
 export const useChat = () => useContext(CtxChat);

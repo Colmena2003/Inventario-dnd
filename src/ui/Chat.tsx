@@ -29,6 +29,7 @@ import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
 import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
 import { TiradasCriaturaPublicada } from './HabilidadCriatura';
+import { PruebaCriatura } from './PruebaCriatura';
 import { ListaRasgos } from './ListaRasgos';
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
@@ -862,6 +863,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
           ))}
         </div>
       )}
+      {!soloChat && rol?.tipo === 'dm' && <PruebaCriatura oculta={oculta} />}
       {!soloChat && pj && <PruebaHabilidad key={pj.id} p={pj} oculta={oculta} />}
       {!soloChat && <SelectorModo deshabilitado={mirando} />}
       <label className={`chat-para ${paraValido ? 'privado' : ''}`}>

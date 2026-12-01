@@ -8,7 +8,7 @@ import { identidadDe } from '../domain/roles';
 import { pendientesDe, textoQue } from '../domain/pedidas';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
-import { CtxChat, useChat, type ApiChat, type PestanaChat } from './chatCtx';
+import { CtxChat, useChat, type ApiChat, type PestanaChat, type SeleccionMapa } from './chatCtx';
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { BotonMenu, type OpcionMenu } from './Menu';
@@ -24,15 +24,16 @@ const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } 
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [abierto, setAbierto] = useState(() => leer(CLAVE_ABIERTO) === '1');
+  const [mapa, verMapa] = useState<SeleccionMapa | null>(null);
   const [pestana, setPestana] = useState<PestanaChat>('registro');
   const [personaje, setPersonaje] = useState<string | null>(null);
   useEffect(() => guardar(CLAVE_ABIERTO, abierto ? '1' : '0'), [abierto]);
   const api = useMemo<ApiChat>(() => ({
-    abierto, pestana, personaje,
+    abierto, pestana, personaje, mapa, verMapa,
     abrir: (p, pj) => { setAbierto(true); if (p) setPestana(p); if (pj) setPersonaje(pj); },
     cerrar: () => setAbierto(false),
     alternar: () => setAbierto((x) => !x),
-  }), [abierto, pestana, personaje]);
+  }), [abierto, pestana, personaje, mapa]);
   return <CtxChat.Provider value={api}>{children}</CtxChat.Provider>;
 }
 
