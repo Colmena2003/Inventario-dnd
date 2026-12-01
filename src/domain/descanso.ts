@@ -168,7 +168,7 @@ export interface PlanDescanso {
  */
 export function prepararDescanso(
   e: Estado, ids: string[], tipo: Descanso, gastos: Record<string, GastoDados> = {},
-  rng: () => number = Math.random, generar: (caras: number) => number = azar,
+  rng?: () => number, generar: (caras: number) => number = azar,
 ): PlanDescanso {
   const hambre = usa(e, 'hambre');
   const porHambre = descansarHambre(e, ids, tipo, hambre).bloqueados;
