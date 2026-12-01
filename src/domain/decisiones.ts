@@ -147,6 +147,17 @@ const TITULO_ARTESANO = 'Herramientas de artesano extra';
 const PINCEL: OpcionFija[] = [["Calligrapher's Supplies", 'Útiles de calígrafo'], ["Painter's Supplies", 'Útiles de pintor']]
   .map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con ${es.toLowerCase()} (${en}).`, modificadores: [compCon(es)] }));
 
+// Reanimador (2024): las modificaciones del compañero reanimado se eligen al crearlo (una a nivel 5, dos a nivel 9 con
+// tres opciones más). Arcane Conduit da INT al daño de los conjuros de evocación o nigromancia; lo demás es del
+// compañero, que la app aún no modela: va en su texto
+const CONDUCTO: OpcionFija = {
+  nombre: 'Arcane Conduit',
+  descripcion: 'Puedes lanzar conjuros como si estuvieras en el espacio del compañero, con tus propios sentidos. Una vez por turno, al lanzar un conjuro de artífice de evocación o nigromancia que haga daño con el compañero a 120 pies, sumas tu INT a una tirada de daño.',
+  mecanicas: [{ tipo: 'disparador', evento: 'dano-conjuro', si: { escuelas: ['Evocación', 'Nigromancia'] }, efecto: 'sumar', cantidad: { mod: 'int' } }],
+};
+const FEROCIDAD: OpcionFija = { nombre: 'Ferocity', descripcion: 'El dado de daño del Dreadful Swipe del compañero pasa a 1d6.' };
+const REANIMADOR = 'subclase:artificer-reanimator-2024-rhw';
+
 const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
 const STORM = ['Desert', 'Sea', 'Tundra'];
 const STORM_ID = 'subclase:barbarian-storm-herald-xge';
@@ -186,6 +197,9 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   conFijas({ version: '2024', sub: 'subclase:artificer-battle-smith-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('herramientas de herrero')),
   conFijas({ version: '2024', sub: 'subclase:artificer-reanimator-2024-rhw', rasgo: "Reanimator's Skill Set", nivel: 3, titulo: TITULO_ARTESANO }, artesano('útiles de alquimista')),
   conFijas({ version: '2024', sub: 'subclase:artificer-cartographer-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('útiles de calígrafo y herramientas de cartógrafo')),
+  conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Strange Modifications', nivel: 5, titulo: 'Modificación del compañero' }, [CONDUCTO, FEROCIDAD]),
+  conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Macabre Modifications', nivel: 9, titulo: 'Segunda modificación del compañero' },
+    [CONDUCTO, FEROCIDAD, { nombre: 'Bloated' }, { nombre: 'Gaunt' }, { nombre: 'Moist' }]),
   // Linaje dracónico (2014): el color del antepasado decide el daño de la Afinidad elemental del nivel 6
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Dragon Ancestor', antes: 'Draconic Bloodline', nivel: 1, titulo: 'Antepasado dracónico' }, ANTEPASADO),
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental', sigue: { rasgo: 'Dragon Ancestor', nivel: 1 } }, AFINIDAD_2014),

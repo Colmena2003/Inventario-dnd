@@ -31,6 +31,10 @@ const CUCHILLAS_PSIQUICAS: MecanicaRasgo[] = [
 ];
 
 export const MECANICAS_RASGOS: Record<string, MecanicaRasgo[]> = {
+  // Cartógrafo (2024): una vez por turno, INT a una tirada de daño de un conjuro de su lista (lo de golpear a quien
+  // tiene Faerie Fire y la concentración, en su texto)
+  'subclase:artificer-cartographer-2024-efa|Guided Precision': [{ tipo: 'disparador', evento: 'dano-conjuro', efecto: 'sumar', cantidad: { mod: 'int' },
+    si: { conjuros: ['Faerie Fire', 'Guiding Bolt', 'Healing Word', 'Locate Object', 'Mind Spike', 'Call Lightning', 'Clairvoyance', 'Banishment', 'Locate Creature', 'Scrying', 'Teleportation Circle'] } }],
   // Senda de la Bestia (Tasha): la forma se elige en cada furia, así que salen las tres
   'subclase:barbarian-beast-tce|Form of the Beast': [
     { tipo: 'arma', id: 'mordisco', nombre: 'Mordisco', dado: '1d8', dano: 'perforante', requisito: EN_FURIA, notas: ['Una vez por turno, si tienes menos de la mitad de PV, recuperas PV iguales a tu bonificador de competencia'] },

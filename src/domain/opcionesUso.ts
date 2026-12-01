@@ -47,6 +47,11 @@ const SALV_PICARO = 'CD 8 + DES + competencia';
 
 export const REGLAS_USO: ReglaUso[] = [
   // ── Bárbaro ──
+  // Furia (2024): si sigue activa al empezar tu turno, la alargas un asalto haciendo una de estas tres cosas (hasta 10 minutos)
+  { version: '2024', id: 'clase:barbarian-2024', rasgo: 'Rage', nivel: 1, opciones: [
+    { nombre: 'Alargar: ataque', texto: 'Alargas la Furia hasta el final de tu próximo turno: haces una tirada de ataque contra un enemigo.' },
+    { nombre: 'Alargar: salvación', texto: 'Alargas la Furia hasta el final de tu próximo turno: obligas a un enemigo a hacer una tirada de salvación.' },
+    { nombre: 'Alargar: acción adicional', texto: 'Alargas la Furia hasta el final de tu próximo turno gastando una acción adicional.' }] },
   { version: '2024', id: 'clase:barbarian-2024', rasgo: 'Brutal Strike', nivel: 9, opciones: [
     { nombre: 'Forceful Blow', tiradas: [dano('1d10')] }, { nombre: 'Hamstring Blow', tiradas: [dano('1d10')] }] },
   { version: '2024', id: 'subclase:barbarian-wild-heart-2024', rasgo: 'Rage of the Wilds', nivel: 3, opciones: parrafos('Bear', 'Eagle', 'Wolf') },
@@ -87,10 +92,18 @@ export const REGLAS_USO: ReglaUso[] = [
     { nombre: 'Force Ballista', texto: 'Ataque de conjuro a distancia a 120 pies: 2d8 de fuerza y lo empuja 5 pies (3d8 desde el nivel 9).', tiradas: [{ tipo: 'ataque', formula: '1d20', bonoConjuros: true }, dano('2d8', 'fuerza')] },
     { nombre: 'Protector', texto: 'El cañón y las criaturas que elijas a 10 pies de él ganan 1d8 + tu INT (mínimo +1) PV temporales (2d8 desde el nivel 9).', tiradas: [{ tipo: 'otra', formula: '1d8', etiqueta: 'PV temporales + INT' }] }] },
   // ── Clérigo ──
+  // Rompehechizos (Arcana, 2014): al curar a un aliado con un conjuro de nivel 1 o más
+  { version: '2014', id: 'subclase:cleric-arcana-scag', rasgo: 'Spell Breaker', nivel: 6, opciones: [
+    { nombre: 'Terminar un conjuro', texto: 'Al devolver PV a un aliado con un conjuro de nivel 1 o más, terminas un conjuro que elijas sobre esa criatura, de nivel igual o menor que el espacio que has gastado. Quítalo de su ficha a mano.' }] },
   { version: '2014', id: 'subclase:cleric-arcana-scag', rasgo: 'Channel Divinity: Arcane Abjuration', nivel: 2, opciones: [
     { nombre: 'Expulsar', texto: 'Un celestial, elemental, feérico o infernal a 30 pies que te vea u oiga salva SAB o queda expulsado 1 minuto o hasta recibir daño. Desde el nivel 5, si no está en su plano de origen y su VD es como mucho el de la tabla (nivel 5: 1/2; 8: 1; 11: 2; 14: 3; 17: 4), queda desterrado 1 minuto (como el conjuro, sin concentración).',
       salvacion: { car: 'sab', cdConjuros: true, alFallar: 'queda expulsado 1 minuto o hasta recibir daño (o desterrado, según su VD)' } }] },
   // ── Guerrero ──
+  // Conoce a tu enemigo (Maestro de batalla, 2014): tras 1 minuto observando fuera de combate, el Máster dice si es
+  // igual, superior o inferior a ti en dos de estas (pulsa dos)
+  { version: '2014', id: 'subclase:fighter-battle-master', rasgo: 'Know Your Enemy', nivel: 7, opciones: [
+    'Fuerza', 'Destreza', 'Constitución', 'Clase de armadura', 'Puntos de golpe actuales', 'Niveles de clase totales', 'Niveles de guerrero',
+  ].map((nombre) => ({ nombre, texto: `Tras 1 minuto observándola fuera de combate, el Máster te dice si la criatura es igual, superior o inferior a ti en: ${nombre.toLowerCase()}. Elige dos.` })) },
   { version: '2024', id: 'subclase:fighter-arcane-archer-2024-au', rasgo: 'Magical Ammunition', nivel: 7, opciones: parrafos('Darkening Ammunition', 'Unlocking Ammunition', 'Vine Ammunition') },
   { version: '2024', id: 'subclase:fighter-banneret-2024-frhof', rasgo: 'Rallying Surge', nivel: 10, opciones: parrafos('Attack', 'Move') },
   // ── Monje ──
@@ -122,6 +135,11 @@ export const REGLAS_USO: ReglaUso[] = [
     { nombre: 'Arrastrarlo', texto: 'Salvación de FUE con tu CD de conjuros o el enjambre lo mueve hasta 15 pies en horizontal, hacia donde elijas.' },
     { nombre: 'Moverte', texto: 'El enjambre te mueve 5 pies en horizontal, hacia donde elijas.' }] },
   // ── Hechicero ──
+  // ── Mago ── Invocaciones astilladas (Conjurador, 2024) y Pozo de gravedad (Graviturgia, 2014)
+  { version: '2024', id: 'subclase:wizard-conjurer-2024-au', rasgo: 'Splintered Summons', nivel: 14, opciones: [
+    { nombre: 'Invocar dos', texto: 'Al lanzar con un espacio un conjuro de Conjuración que invoca un espíritu con su bloque de estadísticas (Summon Aberration…), invocas dos criaturas iguales en lugar de una, cada una con la mitad de PV máximos y actuales. Si pierdes la concentración, desaparecen las dos. Una vez por descanso largo, o gastando un espacio de nivel 5 o más.' }] },
+  { version: '2014', id: 'subclase:wizard-graviturgy-egw', rasgo: 'Gravity Well', nivel: 6, opciones: [
+    { nombre: 'Mover 5 pies', texto: 'Al lanzar un conjuro sobre una criatura, la mueves 5 pies a un espacio libre que elijas si se deja, si el conjuro la impacta con un ataque o si falla su salvación. Muévela tú en el mapa (falta: tablero).' }] },
   { version: '2014', id: 'subclase:sorcerer-lunar-dsotdq', rasgo: 'Lunar Phenomenon', nivel: 18, opciones: [
     { nombre: 'Luna llena', texto: 'Las criaturas que elijas a 30 pies salvan CON con tu CD o quedan cegadas hasta el final de su siguiente turno; una criatura que elijas recupera 3d8 PV.', tiradas: [cura('3d8')] },
     { nombre: 'Luna nueva', texto: 'Las criaturas que elijas a 30 pies salvan DES con tu CD o reciben 3d10 necrótico y su velocidad baja a 0 hasta el final de su siguiente turno; tú te vuelves invisible hasta el final de tu siguiente turno o hasta atacar o lanzar un conjuro.', tiradas: [dano('3d10', 'necrótico')] },

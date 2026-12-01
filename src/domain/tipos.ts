@@ -328,6 +328,10 @@ export interface DisparadorRasgo {
     soloTrucos?: boolean;
     /** Escuela, como la guarda el compendio: «Evocación». */
     escuela?: string;
+    /** Una de estas escuelas (Arcane Conduit: Evocación o Nigromancia). */
+    escuelas?: string[];
+    /** Solo estos conjuros, por su nombre en inglés (la lista de la subclase: Guided Precision). */
+    conjuros?: string[];
     /** Solo si el daño es de uno de estos tipos («radiante», «fuego»). */
     tiposDano?: string[];
     /** Solo si cura a alguien que no es quien lo lanza (Sanador bendito). */

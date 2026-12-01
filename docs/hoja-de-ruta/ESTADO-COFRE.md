@@ -13,6 +13,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · C-3 punto 3: los huecos de combate que quedan** (rama `cofre/huecos-combate-4`, sin subir). Con
+«Al usarlo, elige» (`opcionesUso.ts`): la extensión de la Furia de 2024 (tres formas), Know Your Enemy (siete, se pulsan
+dos), Spell Breaker, Splintered Summons y Gravity Well (**falta: tablero** para mover 5 pies). Las pasivas de daño
+admiten varias escuelas o una lista de conjuros (`si.escuelas`, `si.conjuros`; el lanzamiento pasa el nombre del
+conjuro): Guided Precision del Cartógrafo con su lista, y las modificaciones del compañero del Reanimador como menú
+(`REGLAS_TEXTO`, niveles 5 y 9; Arcane Conduit da INT a evocación y nigromancia). Script nuevo
+`scripts/5etools/mecanicasCuradas.ts` para poner `MECANICAS_RASGOS` en clases.json sin 5etools. De paso: las notas
+«Competencia con armas marciales cuerpo a cuerpo que no sean…» y «…a distancia» se leían como todas las marciales
+(arreglado, con prueba). Probado sin nube (campaña «Mulán» 2024, bárbara hecha con el creador) como Máster y jugadora:
+la Furia enseña las tres opciones y la elegida llega al registro. Auditoría 251 → 244, combate 9 → 3. **Quedan 3, y
+por qué:** Strange Modifications y Macabre Modifications (Reanimador: lo del compañero) y Circle Forms (Luna 2024: CA y
+PV temporales en forma salvaje) necesitan que la app modele compañeros y forma salvaje; está por proponer.
+
 **2026-11-30 · C-3.2: competencias con armas, armaduras y herramientas** (rama `cofre/huecos-combate-4`, sin subir lo
 nuevo; la dueña eligió hacerlo completo). `domain/competenciasEquipo.ts`: salen de la clase (la primera entera,
 `CLASES_EQUIPO`, comprobada contra el compendio; las demás, la multiclase de `multiclase.ts`), del rasgo «Competencias

@@ -4,24 +4,15 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (9)
+## Primero: lo que afecta al combate (3)
 
-### Rasgos de clase o subclase que piden elegir sin menú (5)
+### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (3)
 
-- [ ] **Rage 1 (Bárbaro)** [2024] — If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following: • Make an attack roll against an enemy. • Force an enemy to make a saving throw. • Take a Bonus Action to extend your
-- [ ] **Spell Breaker 6 (subclase:cleric-arcana-scag)** [2014] — Starting at 6th level, when you restore hit points to an ally with a spell of 1st level or higher, you can also end one spell of your choice on that creature. The level of the spell you end must be equal to or lower than the level of the spell slot you use to cast t
-- [ ] **Know Your Enemy 7 (subclase:fighter-battle-master)** [2014] — The DM tells you if the creature is your equal, superior, or inferior in regard to two of the following characteristics of your choice: • Strength score • Dexterity score • Constitution score • Armor Class • Current hit points • Total class levels (if any) • F
-- [ ] **Splintered Summons 14 (subclase:wizard-conjurer-2024-au)** [2024] — Each creature is of the same kind, uses the stat block and rules denoted by the spell, and manifests in a different unoccupied space of your choice within the spell's range, but the summoned creatures' Hit Point maximums and current Hit Points are halved. If you lose Conce
-- [ ] **Gravity Well 6 (subclase:wizard-graviturgy-egw)** [2014] — 6th-level Graviturgy Magic feature You've learned how to manipulate gravity around a living being: whenever you cast a spell on a creature, you can move the target 5 feet to an unoccupied space of your choice if the target is willing to move, the spell hits it with an attack, or it fails a saving throw against the spell.
-
-### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (4)
-
-- [ ] **Once per turn, whenever you cast a spell from your Cartographer Spells list or hit a creature affected by your Faerie Fire with an attack roll, you can add your Intelligence modifier to one damage roll of the spell or attack. In addition, taking damage can't cause you to lose Concentration o** (1): Guided Precision 5 (subclase:artificer-cartographer-2024-efa)
 - [ ] **Once per turn, when you cast an Artificer spell from the Evocation or Necromancy school and deal damage while your companion is within N feet of you, you can add your Intelligence modifier to one damage roll of that spell. Ferocity. The damage die of the companion's Dreadful Swipe increases to NdN** (1): Strange Modifications 5 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (242)
+## Después: lo demás (241)
 
 ### Notas «a elegir» que el creador no pide (90)
 
@@ -36,7 +27,7 @@
 - [ ] **Competencia con N armas a elegir** (1): Weapon Master
 - [ ] **Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, N herramienta a elegir** (1): Dwarf (Mountain)
 
-### Rasgos de clase o subclase que piden elegir sin menú (124)
+### Rasgos de clase o subclase que piden elegir sin menú (123)
 
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2024] — You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1. In addition, while your Rage is active, you can channel primal power
 - [ ] **Signature Spells 20 (Mago)** [2024] — Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them o
@@ -68,7 +59,6 @@
 - [ ] **Mystic Arcanum (9th level) 17 (Brujo)** [2014] — Choose one 9th-level spell from the warlock spell list as this arcanum. You can cast your arcanum spell once without expending a spell slot.
 - [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
 - [ ] **Scholar 2 (Mago)** [2024] — Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Ex
-- [ ] **Strange Modifications 5 (subclase:artificer-reanimator-2024-rhw)** [2024] — Whenever you create a Reanimated Companion, it gains one of the following options of your choice; choose when you create the companion. Arcane Conduit. You can cast spells as though you were in
 - [ ] **Bestial Soul 6 (subclase:barbarian-beast-tce)** [2014] — When you finish a short or long rest, choose one of the following benefits, which lasts until you finish your next short or long rest: • You gain a swimming speed equal to your w
 - [ ] **Mighty Impel 10 (subclase:barbarian-giant-bgg)** [2014] — As a bonus action while raging, you can choose one Medium or smaller creature within your reach and move it to an unoccupied space you can see within 30 feet of yourself. An unwill
 - [ ] **Giant Power 3 (subclase:barbarian-giant-bgg)** [2014] — 3rd-Level Path of the Giant Feature When you choose this path, you learn to speak, read, and write Giant or one other language of your choice if you already know Giant. Additionally, you learn a cantrip of your choice: either druidcraft or thaumaturgy. Wisdom is your
@@ -194,14 +184,13 @@
 - [ ] **You thereafter always have those spells prepared. Whenever you gain a Cleric level, you can replace one of these spells with another Wizard spell of the sa** (1): Magical Mastery 17 (subclase:cleric-arcana-2024-au)
 - [ ] **When you reach a Warlock level equal to a Cleric level listed on the Domain Spells table for the domain you have chosen, you thereafter always have the listed spells prepared. For example, if you chose the War Domain for this feature, when you reach Warlock level N, you would** (1): Vestige Spells 3 (subclase:warlock-vestige-2024-au)
 
-## Aparte: se eligen en la mesa al usarlos (62)
+## Aparte: se eligen en la mesa al usarlos (61)
 
 > No cuentan como huecos (decidido el 2026-11-30): el rasgo solo pide elegir a quién afecta, y eso se marca al aplicarlo (A2.8).
 
 - **Bardic Inspiration 1 (Bardo)** [2014] — To do so, you use a bonus action on your turn to choose one creature other than yourself within 60 feet of you who can hear you. That creature gains one Bardic Inspiration die, a d6. Once w
 - **Channel Divinity 2 (Clérigo)** [2024] — Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitate
 - **Ingenious Movement 9 (subclase:artificer-cartographer-2024-efa)** [2024] — When you use your EFA, you or a willing creature of your choice that you can see within 30 feet of yourself can teleport up to 30 feet to an unoccupied space you can see as part of that sam
-- **Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)** [2024] — In addition, whenever a creature of your choice starts its turn within a 10-foot Emanation originating from your companion, the creature must succeed on a Wisdom saving thro
 - **Intimidating Presence 14 (subclase:barbarian-berserker-2024)** [2024] — When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 plus your Strength modifier and Proficiency
 - **Intimidating Presence 10 (subclase:barbarian-berserker)** [2014] — When you do so, choose one creature that you can see within 30 feet of you. If the creature can see or hear you, it must succeed on a Wisdom saving throw (D
 - **Shielding Storm 10 (subclase:barbarian-storm-herald-xge)** [2014] — Each creature of your choice has the damage resistance you gained from the Storm Soul feature while the creature is in your Storm Aura.
