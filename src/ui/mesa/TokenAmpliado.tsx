@@ -12,11 +12,17 @@ import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { Token } from '../Token';
 
-/** El token que tiene debajo el ratón, o si no el elegido (`.token.sel`). */
-function tokenApuntado(): string | null {
-  const encima = [...document.querySelectorAll<HTMLElement>('.token[data-actor]')].filter((x) => x.matches(':hover'));
-  const t = encima[encima.length - 1] ?? document.querySelector<HTMLElement>('.token.sel[data-actor]');
-  return t?.dataset.actor ?? null;
+/**
+ * El token que tiene debajo el ratón (en la iniciativa, la barra o una ficha del mapa) o, si no, el elegido: el de la
+ * iniciativa (`.token.sel`) o la única ficha elegida en el mapa (`.mf.sel`). `escondida`: es una ficha que los
+ * jugadores no ven (no se enseña). Antes solo miraba `.token[data-actor]` y las fichas del mapa no lo llevaban.
+ */
+function tokenApuntado(): { id: string; escondida: boolean } | null {
+  const encima = [...document.querySelectorAll<HTMLElement>('.token[data-actor], .mf[data-actor]')].filter((x) => x.matches(':hover'));
+  const fichasSel = document.querySelectorAll<HTMLElement>('.mf.sel[data-actor]');
+  const t = encima[encima.length - 1] ?? document.querySelector<HTMLElement>('.token.sel[data-actor]') ?? (fichasSel.length === 1 ? fichasSel[0] : null);
+  const id = t?.dataset.actor;
+  return id ? { id, escondida: !!t?.closest('.mf.escondida') } : null;
 }
 
 /** Mayús + Z del Máster: enseña a los jugadores el token apuntado. */
@@ -31,11 +37,13 @@ export function useEnsenarToken(esDm: boolean) {
       if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'z') return;
       const destino = e.target as HTMLElement | null;
       if (destino?.closest('input, textarea, select, [contenteditable="true"]')) return;
-      const id = tokenApuntado();
-      if (!id) { avisar('Pon el ratón sobre un token (o elígelo en la iniciativa) y pulsa Mayús + Z'); return; }
+      const apuntado = tokenApuntado();
+      if (!apuntado) { avisar('Pon el ratón sobre un token (o elígelo en el mapa o en la iniciativa) y pulsa Mayús + Z'); return; }
+      e.preventDefault();
+      if (apuntado.escondida) { avisar('Esa ficha está escondida: enséñala antes en el mapa (H)'); return; }
+      const id = apuntado.id;
       const a = actorDe(ref.current, id);
       if (!a) return;
-      e.preventDefault();
       escribir({ tipo: 'accion', texto: `El Máster enseña el token de ${a.nombre}`, icono: 'efecto', token: id, autor: 'DM', quien: QUIEN_DM });
       avisar(`Enseñado a los jugadores: ${a.nombre}`);
     };

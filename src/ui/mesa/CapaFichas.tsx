@@ -31,6 +31,14 @@ export type SoltarFicha = { personaje: string } | { criatura: string };
 
 /** Lo que ocupa el token dentro de su hueco (el resto, aire entre fichas vecinas). */
 const LLENO = 0.92;
+/**
+ * El token del mapa se pinta siempre a este lado (en px) y se escala entero a lo que mide su casilla: así la CA, la
+ * cifra de la vida y las condiciones guardan la misma proporción con cualquier tamaño de casilla y cualquier zoom
+ * (antes llevaban mínimos en px y, con casillas pequeñas, el escudo se comía el token).
+ */
+const LADO_TOKEN = 120;
+/** Insignias de condición que caben sobre el token (si hay más, la última es un «+N»). */
+const CONDS_VISIBLES = 3;
 /** Arrastrar menos de esto (en casillas) es un clic, no un movimiento. */
 const UMBRAL = 0.2;
 const CRIATURAS_MAX = 20;
@@ -373,26 +381,29 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const tam = Math.min(ancho, alto) * LLENO;
   const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
     fantasma ? 'fantasma' : '', f.altura ? 'vuela' : ''].filter(Boolean).join(' ');
-  const conds = v.condiciones.slice(0, 4);
+  // Como mucho tres insignias sobre el token: si no caben todas, dos y un «+N»
+  const conds = v.condiciones.length <= CONDS_VISIBLES ? v.condiciones : v.condiciones.slice(0, CONDS_VISIBLES - 1);
   return (
     <div className={clases} data-ficha={f.id} data-actor={f.actorId} style={{ ...pos, width: ancho, height: alto } as CSSProperties}
       aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
-      <span className="mf-token">
-        <Token nombre={v.nombre} token={v.token} color={v.color} tam={tam} pv={v.pv} max={v.max} temp={v.temp} modoVida={v.modoVida} ca={v.ca}
-          bando={v.esPersonaje ? 'aliado' : 'enemigo'} turno={turno} caido={v.caido} />
+      <span className="mf-token" style={{ width: tam, height: tam }}>
+        <span className="mf-escala" style={{ width: LADO_TOKEN, height: LADO_TOKEN, scale: String(tam / LADO_TOKEN) }}>
+          <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} pv={v.pv} max={v.max} temp={v.temp} modoVida={v.modoVida} ca={v.ca}
+            bando={v.esPersonaje ? 'aliado' : 'enemigo'} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
+          {conds.length > 0 && (
+            <span className="mf-conds" aria-label={`Condiciones: ${v.condiciones.join(', ')}`}>
+              {conds.map((c) => {
+                const img = imagenCondicion(c);
+                return img ? <img key={c} src={img} alt="" title={c} draggable={false} /> : <b key={c} title={c}>{c.slice(0, 2)}</b>;
+              })}
+              {v.condiciones.length > conds.length && <b title={v.condiciones.slice(conds.length).join(', ')}>+{v.condiciones.length - conds.length}</b>}
+            </span>
+          )}
+        </span>
       </span>
       {v.concentra && <i className="mf-conc" title={`Se concentra en ${v.concentra}`} aria-hidden="true" />}
-      {conds.length > 0 && (
-        <span className="mf-conds" aria-label={`Condiciones: ${v.condiciones.join(', ')}`}>
-          {conds.map((c) => {
-            const img = imagenCondicion(c);
-            return img ? <img key={c} src={img} alt="" title={c} draggable={false} /> : <b key={c} title={c}>{c.slice(0, 2)}</b>;
-          })}
-          {v.condiciones.length > conds.length && <b title={v.condiciones.slice(conds.length).join(', ')}>+{v.condiciones.length - conds.length}</b>}
-        </span>
-      )}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
       {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
       {!fantasma && <span className="mf-placa">{v.nombre}</span>}

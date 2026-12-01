@@ -27,6 +27,7 @@ import { Token } from '../Token';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
+import { BarreraErrores } from '../BarreraErrores';
 import { useTablero } from './usoTablero';
 import { escena, escenasDe, porCarpetas, principalDe } from '../../domain/escenas';
 import { ZONAS } from '../../domain/alineacion';
@@ -152,7 +153,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
-            punteros={tablero.punteros} oyentes={oyentes} escenaId={tablero.escena?.id ?? null} capa={fichas.capa} />
+            oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
+            capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{fichas.capa}</BarreraErrores>} />
         )}
         {fallo ? (
           <div className="mesa-tv-aviso" role="alert">
@@ -219,21 +221,26 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       </div>
       {cajon === 'criaturas' && esDm && (
         <div id="mesa-cajon-cri" className="mesa-tv-cajon cri" role="dialog" aria-label="Criaturas">
-          <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }} />
+          <BarreraErrores donde="las criaturas" compacta>
+            <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }} />
+          </BarreraErrores>
         </div>
       )}
       {bloque && esDm && !cajon && (
         <div className="mesa-tv-cajon cri" role="dialog" aria-label="Bloque de la criatura">
-          <PanelCriatura instanciaId={bloque} onCerrar={() => setBloque(null)} />
+          <BarreraErrores donde="el bloque de la criatura" clave={bloque} compacta>
+            <PanelCriatura instanciaId={bloque} onCerrar={() => setBloque(null)} />
+          </BarreraErrores>
         </div>
       )}
       {cajon === 'navegacion' && (
         <div id="mesa-cajon-nav" className="mesa-tv-cajon nav" role="dialog" aria-label="Navegación de la Mesa">
-          {navegacion}
+          <BarreraErrores donde="la navegación" compacta>{navegacion}</BarreraErrores>
         </div>
       )}
       {cajon === 'escenas' && esDm && (
         <div id="mesa-cajon-esc" className="mesa-tv-cajon escenas" role="dialog" aria-label="Escenas">
+          <BarreraErrores donde="las escenas" compacta>
           <CajonEscenas viendo={tablero.escena?.id ?? null} onVer={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)}
             ajustando={ajustando ? tablero.escena?.id ?? null : null}
             onAjustes={(id) => {
@@ -242,6 +249,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
               // En tableta no caben los dos uno junto a otro: el cajón se recoge
               if (compacto) setCajon(null);
             }} />
+          </BarreraErrores>
         </div>
       )}
       {esDm && ajustando && tablero.escena && !fallo && (
@@ -268,12 +276,14 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       )}
       {cajon === 'herramientas' && (
         <div id="mesa-cajon-herr" className="mesa-tv-cajon herr" role="dialog" aria-label="Herramientas del mapa">
-          <HerramientasMapa esDm={esDm} />
+          <BarreraErrores donde="las herramientas del mapa" compacta><HerramientasMapa esDm={esDm} /></BarreraErrores>
         </div>
       )}
 
-      <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))} onCofre={onCofre}
-        disposicion={disposicion} onDisposicion={setDisposicion} />
+      <BarreraErrores donde="la barra de mano" compacta>
+        <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))} onCofre={onCofre}
+          disposicion={disposicion} onDisposicion={setDisposicion} />
+      </BarreraErrores>
       <TokenAmpliado esDm={esDm} />
     </section>
   );

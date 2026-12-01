@@ -436,6 +436,16 @@
 .reglas-mesa .rm { grid-template-columns: 1fr; }
 .reglas-mesa.solo-ver .rm-op { cursor: default; }
 
+/* Lo que sale cuando una parte no se puede pintar (ui/BarreraErrores.tsx): en vez de la página en blanco */
+.barrera-errores { margin: auto; max-width: 460px; padding: 28px 30px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto;
+  color: #d8ccb3; background: linear-gradient(180deg, #1d1610, #120e0a); border: 1px solid #5e4c2c; box-shadow: 0 12px 40px rgb(0 0 0 / .6); }
+.barrera-errores.compacta { margin: 12px; padding: 16px 18px; max-width: none; }
+.barrera-errores h2 { margin: 0; font: 600 20px var(--f-titulo); color: var(--t-eedcb0, #eedcb0); }
+.barrera-errores.compacta h2 { font-size: 16px; }
+.barrera-errores p { margin: 0; font: 15px var(--f-texto); }
+.barrera-errores code { font-size: 12px; color: #c99a8c; white-space: pre-wrap; word-break: break-word; }
+.barrera-botones { display: flex; gap: 8px; margin-top: 6px; }
+
 /* ── Las fichas en el mapa (M-2, diseno/Fichas.dc.html) ──────────────────────────────────────────────────────────
    La capa va en HTML encima del lienzo y sigue su cámara (TableroLienzo): todo se pinta en píxeles del mapa, y lo que
    debe medir lo mismo en pantalla a cualquier zoom (placa, menús) se escala con 1 / zoom (--z). */
@@ -446,7 +456,10 @@
 .mf.arrastrando { cursor: grabbing; z-index: 3; }
 .mf.arrastrando .mf-token { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .7)); }
 .mf.fantasma { opacity: .45; pointer-events: none; }
-.mf-token { position: relative; display: flex; }
+/* El token va a un lado fijo (LADO_TOKEN en CapaFichas) y se escala entero a su casilla: CA, vida y condiciones
+   guardan siempre la misma proporción */
+.mf-token { position: relative; display: block; flex: none; }
+.mf-escala { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: block; }
 .mf.vuela .mf-token { transform: translateY(-8%); }
 .mf-sombra { position: absolute; left: 50%; bottom: 2%; width: 66%; height: 16%; transform: translateX(-50%); border-radius: 50%; background: rgb(0 0 0 / .45); filter: blur(3px); }
 /* Elegida: un aro de latón encendido alrededor de su hueco */
@@ -457,12 +470,13 @@
 .mf.escondida::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; pointer-events: none;
   background: repeating-linear-gradient(45deg, transparent 0 calc(5px * var(--iz)), rgb(156 198 240 / .3) 0 calc(7px * var(--iz))); }
 .mf-conc { position: absolute; inset: -3%; border-radius: 50%; pointer-events: none; border: calc(2px * var(--iz)) solid rgb(156 198 240 / .75); box-shadow: 0 0 calc(10px * var(--iz)) rgb(156 198 240 / .45); }
-.mf-placa, .mf-alto, .mf-conds, .mf-candado { scale: var(--iz); }
+.mf-placa, .mf-alto, .mf-candado { scale: var(--iz); }
 .mf-placa { position: absolute; left: 50%; top: calc(100% + 2px); translate: -50% 0; transform-origin: 50% 0; padding: 0 7px; white-space: nowrap; pointer-events: none;
   font: 600 12px/18px var(--f-texto); color: var(--t-eedcb0); background: linear-gradient(180deg, rgb(26 20 14 / .92), rgb(12 10 8 / .92)); border: 1px solid var(--t-5e4c2c); border-radius: 2px; }
-.mf-conds { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; gap: 2px; translate: -4px -6px; }
-.mf-conds img, .mf-conds b { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px #8f774e; background: #2a1f14; }
-.mf-conds b { display: flex; align-items: center; justify-content: center; font: 700 9px var(--f-datos); color: #f6e2a8; }
+/* Las condiciones, dentro del token escalado (en px de LADO_TOKEN = 120): un tercio del token cada una, arriba */
+.mf-conds { position: absolute; left: -8px; top: -12px; display: flex; gap: 2px; pointer-events: none; }
+.mf-conds img, .mf-conds b { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #8f774e, 0 2px 6px rgb(0 0 0 / .7); background: #2a1f14; }
+.mf-conds b { display: flex; align-items: center; justify-content: center; font: 700 17px var(--f-datos); color: #f6e2a8; }
 .mf-alto { position: absolute; right: 0; bottom: 0; transform-origin: 100% 100%; translate: 30% 20%; padding: 0 5px; white-space: nowrap; pointer-events: none;
   font: 700 11px/16px var(--f-texto); color: #cfe0f5; background: #10202e; border: 1px solid #4d7499; border-radius: 8px; }
 .mf-candado { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; translate: -30% 20%; width: 16px; height: 16px; color: #e2c27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }

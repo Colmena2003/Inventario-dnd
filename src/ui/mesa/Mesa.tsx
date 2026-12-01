@@ -24,6 +24,7 @@ import { BotonesDeshacer } from '../Deshacer';
 import { textoReloj } from '../../domain/calendario';
 import { segundosDe } from '../../domain/reloj';
 import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
+import { BarreraErrores } from '../BarreraErrores';
 
 export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'pnj';
 
@@ -75,7 +76,11 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
       </nav>
     );
     const conMapas = visibles.some((h) => h.id === 'mapas');
-    return <EsqueletoMesa esDm={esDm} navegacion={navegacion} onCofre={onCofre} onVerFicha={onVerFicha} onMapas={conMapas ? () => elegir('mapas') : undefined} />;
+    return (
+      <BarreraErrores donde="la Mesa">
+        <EsqueletoMesa esDm={esDm} navegacion={navegacion} onCofre={onCofre} onVerFicha={onVerFicha} onMapas={conMapas ? () => elegir('mapas') : undefined} />
+      </BarreraErrores>
+    );
   }
 
   return (

@@ -14,6 +14,23 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · Arreglos de M-2: fichas, Shift+Z, pantallazos y fuera los punteros** (rama `mesa/arreglos-fichas`,
+desde `main` con este diario; sin SQL). Detalle de cada fallo en `INCIDENCIAS.md` (INC-7, rama `cofre/incidencias`).
+- **Fichas del mapa:** el token se pinta siempre a 120 px (`LADO_TOKEN` en `CapaFichas.tsx`) y se escala entero a su
+  casilla. Antes `Token` llevaba mínimos en px (`.token-ca` 18×21, cifra 11 px) que, con casillas pequeñas y zoom,
+  hacían el escudo casi tan grande como el token. Las condiciones van dentro del token escalado (40 px de 120, tres
+  como mucho y un «+N»); antes iban con `1 / zoom` y se quedaban en 18 px de pantalla.
+- **Mayús + Z:** `tokenApuntado` (`TokenAmpliado.tsx`) solo buscaba `.token[data-actor]` y el token del mapa no lo
+  llevaba. Ahora mira también `.mf[data-actor]` y la única ficha elegida; una escondida no se enseña.
+- **Pantallazos:** no había ninguna barrera de errores, así que cualquier fallo al pintar dejaba la página en blanco.
+  Causa más probable: ~20 `lazy()` sin `catch` (lanzar conjuro, usar rasgo, detalle, descanso, chat…) que fallan si
+  se publica con la página abierta (los trozos cambian de nombre). Ahora `ui/versionNueva.ts` recarga sola la página
+  con `vite:preloadError` (una vez por minuto como mucho) y `ui/BarreraErrores.tsx` envuelve la app, la Mesa, cada
+  cajón, la barra de mano y la capa de fichas. En local no se reprodujo ningún otro fallo (recorridos todos los
+  botones de cajones, fichas, menú, barrita, bloque y barra de mano, como Máster y como jugadora).
+- **Punteros de los demás, quitados** (la dueña: la web iba peor). Fuera el aviso `puntero` del canal efímero, su
+  dibujo en `Lienzo.ts`, `anotarPuntero` y sus pruebas. Los pings y «Seguid mi cámara» siguen.
+
 **2026-12-01 · Arreglos en `main` y SQL 17 aplicado.**
 - `mesa/arreglos-mapa` fusionada en `main` (`c6c3e3e`) con el sí de la dueña.
 - **Servidor:** `17-fichas.sql` aplicado (migración `17-fichas`), también con su sí.
