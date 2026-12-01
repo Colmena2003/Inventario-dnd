@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El tablero · escenas, cuadrícula y reglas de mesa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#060504}
+.hoja{width:1920px;box-sizing:border-box;padding:40px 48px 56px;display:grid;grid-template-columns:repeat(12,1fr);gap:28px;font-family:'Alegreya Sans',sans-serif;color:#e8dfcc}
+.panel{position:relative;box-sizing:border-box;padding:24px 26px 26px;background:linear-gradient(180deg,#16120e 0%,#0f0c0a 55%,#0c0a08 100%);border:1px solid #5e4c2c;box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 14px 40px rgba(0,0,0,.7)}
+.cn{position:absolute;width:30px;height:30px;fill:none;stroke:#b89a55;stroke-width:1.2;pointer-events:none}
+.cn.tl{left:-3px;top:-3px}.cn.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+.cap{font:600 12px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.h{margin:4px 0 6px;font-family:'Cinzel',serif;font-weight:600;letter-spacing:.04em;color:#eedcb0}
+.h1{font-size:34px}.h2{font-size:21px}.h3{font-size:15px}
+.p{margin:0;font-size:15px;line-height:1.45;color:#cfc3aa}
+.nota{margin:10px 0 0;font-size:13px;line-height:1.4;color:#9d917b}
+.n{font-family:'Alegreya',Georgia,serif;font-weight:700;font-variant-numeric:lining-nums}
+.btn{height:36px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:18px;font:600 12px 'Cinzel',serif;letter-spacing:.05em;cursor:pointer;box-sizing:border-box}
+.btn.pri{color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border:1px solid #f6e2a8}
+.btn.sec{color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.btn.peq{height:28px;padding:0 11px;font-size:11px;border-radius:14px}
+.ic{width:18px;height:18px;fill:currentColor;flex:none}
+
+/* El tablero de fondo */
+.tv{position:relative;height:620px;margin-top:16px;overflow:hidden;border:1px solid #2b241b;background:radial-gradient(ellipse at 50% 45%,#1b1611 0%,#0b0907 78%)}
+.tv-mapa{position:absolute;left:330px;top:40px;width:760px;height:500px;background:
+  repeating-linear-gradient(0deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),
+  radial-gradient(circle at 30% 40%,#6d5a3a 0,#4a3d28 40%,#2f3a2c 100%);box-shadow:0 0 0 1px rgba(143,119,78,.5)}
+.tv::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(0,0,0,.85)}
+.pestanas{position:absolute;left:0;top:90px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.pestana{width:40px;height:44px;display:flex;align-items:center;justify-content:center;color:#e2c27a;background:linear-gradient(90deg,#120e0a,#1d1610);border:1px solid #5e4c2c;border-left:0;border-radius:0 8px 8px 0}
+.pestana.on{background:linear-gradient(90deg,#2a1f14,#3a2c1a);color:#f6e2a8;box-shadow:inset -2px 0 0 #e0ba62}
+
+/* 1. Cajón de escenas */
+.cajon{position:absolute;left:40px;top:20px;bottom:20px;width:300px;z-index:2;display:flex;flex-direction:column;background:linear-gradient(180deg,#16120e,#0c0a08);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #33291a,10px 0 30px rgba(0,0,0,.6)}
+.cajon-cab{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid #33291a}
+.cajon-cab b{font:600 15px 'Cinzel',serif;letter-spacing:.06em;color:#eedcb0}
+.cajon-lista{flex:1;overflow:hidden;padding:6px 8px}
+.carpeta{display:flex;align-items:center;gap:6px;margin:10px 4px 4px;font:600 11px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a7987c}
+.carpeta::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#4a3c26,transparent)}
+.esc{position:relative;display:flex;gap:10px;align-items:center;padding:6px;margin:2px 0;border:1px solid transparent;cursor:pointer}
+.esc:hover,.esc.hov{border-color:#5e4c2c;background:rgba(42,31,20,.5)}
+.esc.grupo{border-color:#a88a4c;background:linear-gradient(90deg,rgba(224,186,98,.14),transparent)}
+.esc .mini{width:64px;height:42px;flex:none;border:1px solid #0b0907;box-shadow:0 0 0 1px #4a3c26}
+.esc .tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.esc .nom{font:600 14px 'Alegreya',serif;color:#eedcb0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esc .est{font-size:11px;color:#9d917b}
+.esc.prep .nom{color:#a7987c;font-style:italic}
+.esc.prep .mini{filter:grayscale(.7) brightness(.7)}
+.sello{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;font:600 10px 'Alegreya Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;border:1px solid}
+.sello.grupo{color:#1a1206;background:#e0ba62;border-color:#f6e2a8}
+.sello.prep{color:#a7987c;border-color:#4a3c26}
+.caras{display:flex;margin-top:2px}
+.cara{width:18px;height:18px;border-radius:50%;margin-right:-4px;font:700 9px 'Cinzel',serif;font-style:normal;display:flex;align-items:center;justify-content:center;color:#f1e3c0;box-shadow:0 0 0 1px #0b0907,0 0 0 2px var(--c)}
+.esc .mas{width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;color:#a7987c;border:1px solid #4a3c26;border-radius:50%;font:700 14px 'Alegreya',serif;line-height:1}
+.asa{width:8px;height:22px;flex:none;background:radial-gradient(circle,#5e4c2c 1.2px,transparent 1.6px) 0 0/4px 4px;opacity:.8}
+.cajon-pie{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #33291a}
+.menu{position:absolute;z-index:3;width:230px;padding:6px;background:linear-gradient(180deg,#1a140e,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,0 14px 30px rgba(0,0,0,.75)}
+.menu .it{display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:14px;color:#d8ccb3}
+.menu .it.hov{background:rgba(224,186,98,.12);color:#f6e2a8}
+.menu .it.pri{color:#f0d38a;font-weight:700}
+.menu .it.peligro{color:#e08a7a}
+.menu hr{border:0;height:1px;margin:4px 6px;background:#33291a}
+.cinta{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:12px;padding:6px 26px 6px 22px;font-size:14px;color:#d8ccb3;background:rgba(12,10,8,.88);border:1px solid #5e4c2c;white-space:nowrap}
+.cinta b{color:#eedcb0;font-family:'Alegreya',serif}
+.dlg{width:480px;padding:22px 24px;background:linear-gradient(180deg,#1a140e,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 20px 50px rgba(0,0,0,.8)}
+.campo{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.campo label{font:600 11px 'Alegreya Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8f846f}
+.in{height:36px;box-sizing:border-box;padding:0 12px;display:flex;align-items:center;font:16px 'Alegreya',serif;color:#eedcb0;background:#0b0907;border:1px solid #4a3c26}
+.mapas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mapas .m{height:62px;border:1px solid #0b0907;box-shadow:0 0 0 1px #4a3c26;position:relative}
+.mapas .m.on{box-shadow:0 0 0 2px #e0ba62,0 0 12px rgba(224,186,98,.4)}
+.mapas .m span{position:absolute;left:0;right:0;bottom:0;padding:2px 5px;font-size:10px;color:#eedcb0;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.mapas .m.nada{display:flex;align-items:center;justify-content:center;font-size:12px;color:#8f846f;background:#0b0907;box-shadow:0 0 0 1px #33291a}
+.opc{display:flex;gap:0}
+.opc span{flex:1;padding:8px 10px;text-align:center;font:600 12px 'Cinzel',serif;color:#a7987c;background:#0b0907;border:1px solid #4a3c26}
+.opc span.on{color:#1a1206;background:linear-gradient(180deg,#e0ba62,#8f774e);border-color:#f6e2a8}
+.opc span+span{border-left:0}
+.pies{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.aviso-j{display:inline-flex;align-items:center;gap:10px;padding:10px 22px;font:italic 17px 'Alegreya',serif;color:#eedcb0;background:rgba(12,10,8,.88);border:1px solid #5e4c2c}
+
+/* 2. Cuadrícula */
+.ajustes{width:330px;padding:12px 14px 14px;background:linear-gradient(180deg,#1a140e,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,0 14px 30px rgba(0,0,0,.75)}
+.aj-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:14px;color:#d8ccb3}
+.desliz{position:relative;flex:1;height:4px;margin:0 4px;background:#33291a}
+.desliz i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8f774e,#e0ba62)}
+.desliz b{position:absolute;top:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f6e2a8,#a88a4c);box-shadow:0 0 0 1px #0b0907}
+.num{min-width:46px;text-align:right;font:700 15px 'Alegreya',serif;color:#f6e2a8}
+.colores{display:flex;gap:6px}
+.colores i{width:20px;height:20px;border:1px solid #0b0907;box-shadow:0 0 0 1px #4a3c26}
+.colores i.on{box-shadow:0 0 0 2px #e0ba62}
+.check{display:flex;align-items:center;gap:8px}
+.check i{width:14px;height:14px;border:1px solid #8f774e;background:#0b0907;display:inline-flex;align-items:center;justify-content:center}
+.check i.on::after{content:"";width:8px;height:8px;background:#e0ba62}
+.alinear{position:relative;height:360px;background:radial-gradient(circle at 40% 45%,#7b6644 0,#4d3f29 50%,#2c241a 100%);border:1px solid #2b241b;overflow:hidden}
+.alinear .malla{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(11,9,7,.5) 0 1px,transparent 1px 64px) 0 22px,repeating-linear-gradient(90deg,rgba(11,9,7,.5) 0 1px,transparent 1px 64px) 18px 0}
+.alinear .loseta{position:absolute;left:210px;top:150px;width:64px;height:64px;border:2px solid #e0ba62;box-shadow:0 0 0 9999px rgba(0,0,0,.35),0 0 14px rgba(224,186,98,.6)}
+.alinear .loseta::after{content:"5 pies";position:absolute;left:0;right:0;top:-24px;text-align:center;font:700 13px 'Alegreya',serif;color:#f6e2a8;text-shadow:0 1px 3px #000}
+.soltar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:200px;border:2px dashed #8f774e;background:rgba(224,186,98,.06);font:italic 18px 'Alegreya',serif;color:#eedcb0}
+
+/* 3. Reglas de mesa */
+.reglasmesa{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+.regla{padding:16px 18px;background:#0e0a06;border:1px solid #4a3c26}
+.regla h3{margin:0 0 4px;font:600 16px 'Cinzel',serif;color:#eedcb0}
+.regla .q{font-size:14px;color:#cfc3aa;margin:0 0 12px}
+.ops{display:grid;gap:10px}
+.op{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;padding:8px;border:1px solid #33291a}
+.op.on{border-color:#e0ba62;background:linear-gradient(90deg,rgba(224,186,98,.1),transparent)}
+.op .t b{display:block;font:600 14px 'Alegreya',serif;color:#eedcb0}
+.op .t span{font-size:12px;color:#9d917b}
+.op .def{display:inline-block;margin-top:4px;padding:0 6px;font:600 10px 'Alegreya Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#1a1206;background:#c49a45}
+.anim{width:150px;height:100px;background:#1b1611;border:1px solid #2b241b}
+.anim .g{stroke:#c8a85e;stroke-opacity:.25;stroke-width:1}
+.ficha{fill:#2c4a6b;stroke:#a88a4c;stroke-width:2.5}
+.ruta{fill:none;stroke:#e0ba62;stroke-width:2;stroke-dasharray:4 3}
+.cuenta{font:700 12px 'Alegreya',serif;fill:#f6e2a8}
+@keyframes paso{0%,10%{transform:translate(0,0)}30%{transform:translate(25px,25px)}50%{transform:translate(50px,50px)}70%,100%{transform:translate(75px,75px)}}
+.mueve{animation:paso 4s ease-in-out infinite}
+@keyframes c1{0%,25%{opacity:0}30%,100%{opacity:1}}@keyframes c2{0%,45%{opacity:0}50%,100%{opacity:1}}@keyframes c3{0%,65%{opacity:0}70%,100%{opacity:1}}
+.c1{animation:c1 4s infinite}.c2{animation:c2 4s infinite}.c3{animation:c3 4s infinite}
+.area{fill:rgba(220,90,60,.18);stroke:#e07a5a;stroke-width:1.5}
+.dentro{fill:rgba(224,186,98,.55)}
+@keyframes late{0%,100%{opacity:.35}50%{opacity:1}}
+.late{animation:late 2s ease-in-out infinite}
+.candidatas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.cand{padding:10px 12px;border:1px dashed #4a3c26;font-size:13px;color:#a7987c}
+.cand b{display:block;color:#d8ccb3;font-family:'Alegreya',serif;font-size:14px}
+.pasos{display:flex;gap:0;margin:8px 0 10px}
+.pasos span{padding:6px 16px;font:600 12px 'Cinzel',serif;color:#8f846f;border-bottom:2px solid #33291a}
+.pasos span.on{color:#f6e2a8;border-color:#e0ba62}
+</style>
+</helmet>
+
+<main class="hoja">
+
+  <header style="grid-column: 1 / -1">
+    <div class="cap">Mesa de juego · B1 (M-1b, M-1c y M-1f)</div>
+    <h1 class="h h1">El tablero: escenas, cuadrícula y reglas de la mesa</h1>
+    <p class="p" style="max-width: 1200px">Las tres pantallas que faltan para cerrar B1. Siguen las reglas del tablero: el mapa manda y todo lo demás va en <b>pestañas retráctiles del borde</b> o en el menú del engranaje, nunca en ventanas flotando sobre el mapa. Latón y cuero, títulos en Cinzel y <b>números en Alegreya</b>. Todo en pies.</p>
+  </header>
+
+  <!-- 1. Escenas -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1 · Escenas (solo el Máster)</div>
+    <h2 class="h h2">Una tercera pestaña del borde izquierdo: el cajón de escenas</h2>
+    <p class="p" style="max-width: 1500px">Debajo de «Navegación» y «Herramientas del mapa», con el icono del mapa plegado. Se abre como las otras dos y se cierra con Escape. Arriba, las escenas sueltas; luego cada carpeta. La del grupo va marcada en latón; las <b>preparadas</b>, apagadas y en cursiva (los jugadores ni saben que existen). Bajo cada escena, las caras de quien está en ella. Se reordenan arrastrando por el asa. <b>Un clic abre la escena solo para ti</b> (para prepararla); llevar al grupo es una orden aparte, en su menú.</p>
+
+    <div class="tv">
+      <div class="tv-mapa"></div>
+      <div class="pestanas">
+        <div class="pestana"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></div>
+        <div class="pestana"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg></div>
+        <div class="pestana on"><svg class="ic" viewBox="0 0 512 512"><path d="M32 112l136-48v352L32 464zm156-48l136 48v352l-136-48zm156 48l136-48v352l-136 48zM64 160v240l72-26V134zm312-26v240l72-26V108z"/></svg></div>
+      </div>
+
+      <div class="cajon">
+        <div class="cajon-cab"><b>Escenas</b><span class="btn sec peq">+ Carpeta</span></div>
+        <div class="cajon-lista">
+          <div class="esc grupo">
+            <i class="asa"></i>
+            <div class="mini" style="background:radial-gradient(circle at 30% 40%,#6d5a3a,#2f3a2c)"></div>
+            <div class="tx"><span class="nom">El Yelmo Torcido</span>
+              <span class="est"><span class="sello grupo">Aquí está el grupo</span></span>
+              <span class="caras"><i class="cara" style="--c:#6f8fb8;background:#2c4a6b">AV</i><i class="cara" style="--c:#7aa36a;background:#2f5d3a">BR</i><i class="cara" style="--c:#c86f5a;background:#7a2e22">NE</i></span></div>
+            <span class="mas">⋯</span>
+          </div>
+          <div class="carpeta">Capítulo 1 · La cripta</div>
+          <div class="esc hov">
+            <i class="asa"></i>
+            <div class="mini" style="background:radial-gradient(circle at 60% 50%,#5a5a62,#1f1d22)"></div>
+            <div class="tx"><span class="nom">Entrada de la cripta</span><span class="est">A la vista · <b class="n">120 × 80</b> pies</span>
+              <span class="caras"><i class="cara" style="--c:#d8b25a;background:#6b4c2c">IS</i></span></div>
+            <span class="mas">⋯</span>
+          </div>
+          <div class="esc prep">
+            <i class="asa"></i>
+            <div class="mini" style="background:radial-gradient(circle at 40% 60%,#4a3a5a,#16121c)"></div>
+            <div class="tx"><span class="nom">Cámara del nigromante</span><span class="est"><span class="sello prep">Preparada</span></span></div>
+            <span class="mas">⋯</span>
+          </div>
+          <div class="esc prep">
+            <i class="asa"></i>
+            <div class="mini" style="background:repeating-linear-gradient(0deg,rgba(200,168,94,.15) 0 1px,transparent 1px 8px),repeating-linear-gradient(90deg,rgba(200,168,94,.15) 0 1px,transparent 1px 8px),#1b1611"></div>
+            <div class="tx"><span class="nom">Emboscada (sin mapa)</span><span class="est"><span class="sello prep">Preparada</span></span></div>
+            <span class="mas">⋯</span>
+          </div>
+          <div class="carpeta">Capítulo 2</div>
+          <div class="esc prep">
+            <i class="asa"></i>
+            <div class="mini" style="background:radial-gradient(circle at 50% 40%,#5b6b48,#22301c)"></div>
+            <div class="tx"><span class="nom">El bosque de Neverwinter</span><span class="est"><span class="sello prep">Preparada</span></span></div>
+            <span class="mas">⋯</span>
+          </div>
+        </div>
+        <div class="cajon-pie"><span class="btn pri" style="flex:1">+ Escena nueva</span></div>
+      </div>
+
+      <div class="menu" style="left:330px;top:150px">
+        <div class="it pri hov">Llevar al grupo aquí</div>
+        <div class="it">Llevar a… <span style="margin-left:auto;color:#8f846f">▸</span></div>
+        <hr>
+        <div class="it">Cambiar nombre, carpeta o mapa…</div>
+        <div class="it">Duplicar</div>
+        <div class="it">Dejarla preparada (esconder)</div>
+        <hr>
+        <div class="it peligro">Borrar la escena…</div>
+      </div>
+      <div class="menu" style="left:566px;top:186px;width:210px">
+        <div class="it"><span class="check"><i class="on"></i></span>Aldric</div>
+        <div class="it"><span class="check"><i></i></span>Brom</div>
+        <div class="it"><span class="check"><i></i></span>Nerys</div>
+        <hr>
+        <div class="it pri">Llevar a los marcados</div>
+      </div>
+
+      <div class="cinta">Estás viendo <b>Entrada de la cripta</b> · el grupo está en <b>El Yelmo Torcido</b> <span class="btn sec peq">Volver con el grupo</span></div>
+    </div>
+    <p class="nota">Si el Máster lleva a un jugador a otra escena, su ficha en la columna del grupo lleva un sello pequeño con el nombre de esa escena. Borrar pide confirmación y se puede deshacer (Ctrl+Z).</p>
+  </section>
+
+  <section class="panel" style="grid-column: 1 / 7">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1b · Escena nueva</div>
+    <h2 class="h h2">Nombre, carpeta y mapa de la biblioteca de Recursos</h2>
+    <p class="p">El mismo diálogo sirve para cambiarla. El mapa se elige entre los de Recursos (con su miniatura y sus medidas); sin mapa queda un tablero vacío de casillas de 5 pies. Por defecto, <b>preparada</b>: así el Máster la monta tranquilo.</p>
+    <div class="dlg" style="margin-top:18px">
+      <div class="h h2" style="margin:0">Escena nueva</div>
+      <div class="campo"><label>Nombre</label><div class="in">Cámara del nigromante</div></div>
+      <div class="campo"><label>Carpeta</label><div class="in">Capítulo 1 · La cripta <span style="margin-left:auto;color:#8f846f">▾</span></div></div>
+      <div class="campo"><label>Mapa</label>
+        <div class="mapas">
+          <div class="m nada">Sin mapa</div>
+          <div class="m on" style="background:radial-gradient(circle at 40% 60%,#4a3a5a,#16121c)"><span>Cripta 2 · <b class="n">30×20</b></span></div>
+          <div class="m" style="background:radial-gradient(circle at 30% 40%,#6d5a3a,#2f3a2c)"><span>Posada · <b class="n">24×16</b></span></div>
+          <div class="m" style="background:radial-gradient(circle at 50% 40%,#5b6b48,#22301c)"><span>Bosque · <b class="n">40×30</b></span></div>
+        </div>
+      </div>
+      <div class="campo"><label>Quién la ve</label><div class="opc"><span class="on">Preparada · solo yo</span><span>A la vista de todos</span></div></div>
+      <div class="pies"><span class="btn sec">Cancelar</span><span class="btn pri">Crear escena</span></div>
+    </div>
+  </section>
+
+  <section class="panel" style="grid-column: 7 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1c · Lo que ve un jugador</div>
+    <h2 class="h h2">Sin lista: solo el mapa al que le han llevado</h2>
+    <p class="p">El jugador no tiene cajón de escenas. Cuando el Máster le lleva a otra, el mapa se funde a negro y vuelve con el nuevo, encuadrado, con un letrero que se va solo a los tres segundos:</p>
+    <div class="tv" style="height:300px">
+      <div class="tv-mapa" style="left:60px;top:30px;width:520px;height:240px;background:repeating-linear-gradient(0deg,rgba(11,9,7,.45) 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,rgba(11,9,7,.45) 0 1px,transparent 1px 40px),radial-gradient(circle at 60% 50%,#5a5a62,#1f1d22)"></div>
+      <div style="position:absolute;left:0;right:0;top:120px;display:flex;justify-content:center;z-index:2"><span class="aviso-j">El Máster os lleva a <b style="font-style:normal">Entrada de la cripta</b></span></div>
+    </div>
+    <p class="nota">Si aún no hay ninguna escena a la vista: el tablero vacío con el letrero de abajo, «Cuando el Máster monte el tablero, la partida se verá aquí» (como ahora).</p>
+  </section>
+
+  <!-- 2. Cuadrícula e importar -->
+  <section class="panel" style="grid-column: 1 / 5">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2 · Cuadrícula de la escena</div>
+    <h2 class="h h2">En el engranaje, debajo de lo de siempre</h2>
+    <p class="p">Solo el Máster ve esta parte del menú; se guarda en la escena y la ven todos. Cada cambio se ve en vivo sobre el mapa.</p>
+    <div class="ajustes" style="margin-top:16px">
+      <div class="cap" style="font-size:11px">Ajustes del mapa</div>
+      <div class="aj-fila"><span class="check"><i class="on"></i>Cuadrícula</span><span class="check"><i></i>Pantalla completa</span></div>
+      <hr style="border:0;height:1px;background:#33291a;margin:12px 0 4px">
+      <div class="cap" style="font-size:11px">Cuadrícula de esta escena</div>
+      <div class="aj-fila">Casilla <span class="desliz"><i style="width:40%"></i><b style="left:40%"></b></span><span class="num">64 px</span></div>
+      <div class="aj-fila">Mover ↔ <span class="desliz"><i style="width:28%"></i><b style="left:28%"></b></span><span class="num">18 px</span></div>
+      <div class="aj-fila">Mover ↕ <span class="desliz"><i style="width:34%"></i><b style="left:34%"></b></span><span class="num">22 px</span></div>
+      <div class="aj-fila">Grosor <span class="opc" style="width:150px"><span class="on">1</span><span>2</span><span>3</span></span></div>
+      <div class="aj-fila">Opacidad <span class="desliz"><i style="width:45%"></i><b style="left:45%"></b></span><span class="num">45 %</span></div>
+      <div class="aj-fila">Color <span class="colores"><i class="on" style="background:#0b0907"></i><i style="background:#c8a85e"></i><i style="background:#e8dfcc"></i><i style="background:#7a2e22"></i></span></div>
+      <div class="aj-fila" style="margin-top:14px"><span class="btn sec peq" style="flex:1">Alinear con el mapa…</span></div>
+      <p class="nota" style="font-size:12px">Una casilla = <b class="n">5</b> pies. El mapa mide <b class="n">30 × 20</b> casillas (<b class="n">150 × 100</b> pies).</p>
+    </div>
+  </section>
+
+  <section class="panel" style="grid-column: 5 / 9">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2b · Alinear con el mapa</div>
+    <h2 class="h h2">Marca una casilla dibujada en el mapa</h2>
+    <p class="p">El mapa se oscurece; el Máster arrastra un cuadrado sobre una casilla del propio dibujo y la app saca el tamaño y el desplazamiento. Se afina con las flechas (Mayús, de diez en diez) y se acepta con Intro.</p>
+    <div class="alinear" style="margin-top:16px">
+      <div class="malla"></div>
+      <div class="loseta"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px;justify-content:flex-end"><span class="btn sec peq">Cancelar</span><span class="btn pri peq">Usar esta casilla</span></div>
+  </section>
+
+  <section class="panel" style="grid-column: 9 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2c · Importar un mapa</div>
+    <h2 class="h h2">Arrastrarlo al tablero</h2>
+    <p class="p">Soltar una imagen sobre el tablero la guarda en Recursos (WebP y miniatura, como ya hace Recursos) y abre «Escena nueva» con ese mapa elegido. Desde Recursos, cada mapa gana el botón <b>«Usar en una escena»</b>.</p>
+    <div class="soltar" style="margin-top:16px">
+      <svg class="ic" viewBox="0 0 512 512" style="width:40px;height:40px;fill:#e0ba62"><path d="M32 112l136-48v352L32 464zm156-48l136 48v352l-136-48zm156 48l136-48v352l-136 48zM64 160v240l72-26V134zm312-26v240l72-26V108z"/></svg>
+      Suelta el mapa para crear una escena
+      <span class="nota" style="margin:0;font-style:normal">Hasta <b class="n">8000</b> px de lado · se guarda en WebP</span>
+    </div>
+  </section>
+
+  <!-- 3. Reglas de mesa -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">3 · Reglas de la mesa</div>
+    <h2 class="h h2">Un paso más al crear la campaña, y lo mismo en Ajustes › Reglas de la partida</h2>
+    <div class="pasos"><span>La campaña</span><span>Herramientas</span><span class="on">Reglas de la mesa</span></div>
+    <p class="p" style="max-width:1400px">Solo lo que depende del gusto del Máster. Cada opción lleva un <b>ejemplo animado</b> que se repite solo, para que se entienda sin leer el manual. La de por defecto va marcada; si el Máster no toca nada, se queda esa. Si la campaña no usa el tablero, este paso no sale.</p>
+    <div class="reglasmesa">
+      <div class="regla">
+        <h3>Movimiento en diagonal</h3>
+        <p class="q">¿Cuánto cuesta moverse una casilla en diagonal?</p>
+        <div class="ops">
+          <div class="op on">
+            <svg class="anim" viewBox="0 0 150 100">
+              <g class="g"><path d="M0 0v100M25 0v100M50 0v100M75 0v100M100 0v100M125 0v100M150 0v100M0 0h150M0 25h150M0 50h150M0 75h150M0 100h150"/></g>
+              <path class="ruta" d="M12 12L87 87"/>
+              <text class="cuenta c1" x="40" y="22">5</text><text class="cuenta c2" x="65" y="47">10</text><text class="cuenta c3" x="95" y="72">15 pies</text>
+              <circle class="ficha mueve" cx="12" cy="12" r="9"/>
+            </svg>
+            <div class="t"><b>Siempre 5 pies</b><span>Como en el Manual del jugador: cada casilla cuesta lo mismo.</span><br><span class="def">Por defecto</span></div>
+          </div>
+          <div class="op">
+            <svg class="anim" viewBox="0 0 150 100">
+              <g class="g"><path d="M0 0v100M25 0v100M50 0v100M75 0v100M100 0v100M125 0v100M150 0v100M0 0h150M0 25h150M0 50h150M0 75h150M0 100h150"/></g>
+              <path class="ruta" d="M12 12L87 87"/>
+              <text class="cuenta c1" x="40" y="22">5</text><text class="cuenta c2" x="65" y="47">15</text><text class="cuenta c3" x="95" y="72">20 pies</text>
+              <circle class="ficha mueve" cx="12" cy="12" r="9"/>
+            </svg>
+            <div class="t"><b>5-10-5, alternas</b><span>Regla opcional de la Guía del Máster: la segunda diagonal cuesta 10.</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="regla">
+        <h3>Plantillas de área</h3>
+        <p class="q">¿Qué casillas toca una bola de fuego?</p>
+        <div class="ops">
+          <div class="op on">
+            <svg class="anim" viewBox="0 0 150 100">
+              <g class="g"><path d="M0 0v100M25 0v100M50 0v100M75 0v100M100 0v100M125 0v100M150 0v100M0 0h150M0 25h150M0 50h150M0 75h150M0 100h150"/></g>
+              <rect class="dentro late" x="50" y="25" width="50" height="50"/>
+              <circle class="area" cx="75" cy="50" r="34"/>
+            </svg>
+            <div class="t"><b>El centro de la casilla</b><span>Cuenta si el área cubre su centro.</span><br><span class="def">Por defecto</span></div>
+          </div>
+          <div class="op">
+            <svg class="anim" viewBox="0 0 150 100">
+              <g class="g"><path d="M0 0v100M25 0v100M50 0v100M75 0v100M100 0v100M125 0v100M150 0v100M0 0h150M0 25h150M0 50h150M0 75h150M0 100h150"/></g>
+              <rect class="dentro late" x="50" y="25" width="50" height="50"/><rect class="dentro late" x="50" y="0" width="50" height="25"/><rect class="dentro late" x="50" y="75" width="50" height="25"/><rect class="dentro late" x="25" y="25" width="25" height="50"/><rect class="dentro late" x="100" y="25" width="25" height="50"/>
+              <circle class="area" cx="75" cy="50" r="34"/>
+            </svg>
+            <div class="t"><b>Al menos la mitad</b><span>Cuenta si el área cubre media casilla o más.</span></div>
+          </div>
+          <div class="op">
+            <svg class="anim" viewBox="0 0 150 100">
+              <g class="g"><path d="M0 0v100M25 0v100M50 0v100M75 0v100M100 0v100M125 0v100M150 0v100M0 0h150M0 25h150M0 50h150M0 75h150M0 100h150"/></g>
+              <rect class="dentro late" x="25" y="0" width="100" height="100"/>
+              <circle class="area" cx="75" cy="50" r="34"/>
+            </svg>
+            <div class="t"><b>Cualquier parte</b><span>Basta con que el área toque la casilla.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap" style="margin-top:22px">Candidatas para más adelante (te las pregunto aparte)</div>
+    <div class="candidatas">
+      <div class="cand"><b>Flanqueo</b>Ventaja al rodear a un enemigo (regla opcional de la Guía).</div>
+      <div class="cand"><b>PV de los monstruos</b>Tirados o la media del bestiario al soltarlos en el mapa.</div>
+      <div class="cand"><b>Iniciativa por grupos</b>Una tirada para todos los lobos.</div>
+      <div class="cand"><b>Golpes críticos</b>Doblar los dados o máximo + tirada.</div>
+      <div class="cand"><b>Carga variante</b>Velocidad reducida según el peso.</div>
+      <div class="cand"><b>Descansos</b>Normales, heroicos o realistas.</div>
+    </div>
+  </section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

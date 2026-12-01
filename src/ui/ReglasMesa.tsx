@@ -1,0 +1,97 @@
+// Las reglas de la mesa (B1, M-1f; diseno/Tablero.dc.html §3): lo que depende del gusto del Máster, cada opción con
+// un ejemplo animado que se repite solo. La misma pieza sale en el asistente de campaña (paso «Reglas de la mesa») y en
+// Ajustes › Reglas de la partida. Las opciones y su efecto, en domain/reglasMesa.ts.
+
+import type { ReactNode } from 'react';
+import { OPCIONES_REGLAS_MESA, REGLAS_MESA_DEFECTO, REGLAS_SIN_APLICAR, type ReglasMesa } from '../domain/reglasMesa';
+
+const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = {
+  diagonales: { titulo: 'Movimiento en diagonal', pregunta: '¿Cuánto cuesta moverse una casilla en diagonal?' },
+  plantillas: { titulo: 'Plantillas de área', pregunta: '¿Qué casillas toca una bola de fuego?' },
+  critico: { titulo: 'Golpes críticos', pregunta: '¿Cuánto daño hace un crítico?' },
+  descansos: { titulo: 'Descansos', pregunta: '¿Cuánto duran los descansos?' },
+};
+
+const REJILLA = 'M0 0v100M25 0v100M50 0v100M75 0v100M100 0v100M125 0v100M150 0v100M0 0h150M0 25h150M0 50h150M0 75h150M0 100h150';
+
+/** El ejemplo animado de cada opción. */
+function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string }): ReactNode {
+  if (regla === 'diagonales') {
+    const cuentas = opcion === '5' ? ['5', '10', '15 pies'] : ['5', '15', '20 pies'];
+    return (
+      <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">
+        <path className="rm-g" d={REJILLA} />
+        <path className="rm-ruta" d="M12 12L87 87" />
+        <text className="rm-cuenta rm-c1" x="40" y="22">{cuentas[0]}</text>
+        <text className="rm-cuenta rm-c2" x="65" y="47">{cuentas[1]}</text>
+        <text className="rm-cuenta rm-c3" x="95" y="72">{cuentas[2]}</text>
+        <circle className="rm-ficha rm-mueve" cx="12" cy="12" r="9" />
+      </svg>
+    );
+  }
+  if (regla === 'plantillas') {
+    const casillas = opcion === 'centro' ? [[50, 25, 50, 50]]
+      : opcion === 'mitad' ? [[50, 25, 50, 50], [50, 0, 50, 25], [50, 75, 50, 25], [25, 25, 25, 50], [100, 25, 25, 50]]
+        : [[25, 0, 100, 100]];
+    return (
+      <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">
+        <path className="rm-g" d={REJILLA} />
+        {casillas.map(([x, y, w, h]) => <rect key={`${x}-${y}`} className="rm-dentro" x={x} y={y} width={w} height={h} />)}
+        <circle className="rm-area" cx="75" cy="50" r="34" />
+      </svg>
+    );
+  }
+  if (regla === 'critico') {
+    return (
+      <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">
+        <text className="rm-dado" x="75" y="38" textAnchor="middle">2d6</text>
+        <text className="rm-cuenta rm-c2" x="75" y="72" textAnchor="middle">{opcion === 'doblar' ? '2d6 + 2d6' : '12 + 2d6'}</text>
+      </svg>
+    );
+  }
+  const [corto, largo] = opcion === 'heroico' ? ['5 min', '1 h'] : opcion === 'realista' ? ['8 h', '7 días'] : ['1 h', '8 h'];
+  return (
+    <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">
+      <text className="rm-cuenta" x="40" y="40" textAnchor="middle">Corto</text>
+      <text className="rm-dado rm-c1" x="40" y="70" textAnchor="middle">{corto}</text>
+      <text className="rm-cuenta" x="110" y="40" textAnchor="middle">Largo</text>
+      <text className="rm-dado rm-c2" x="110" y="70" textAnchor="middle">{largo}</text>
+    </svg>
+  );
+}
+
+export function ElegirReglasMesa({ valor, onCambio, conTablero = true }: {
+  valor: ReglasMesa; onCambio: (r: ReglasMesa) => void;
+  /** Sin el tablero, las del mapa no pintan nada: solo crítico y descansos. */
+  conTablero?: boolean;
+}) {
+  const reglas = (Object.keys(OPCIONES_REGLAS_MESA) as (keyof ReglasMesa)[])
+    .filter((k) => conTablero || (k !== 'diagonales' && k !== 'plantillas'));
+  return (
+    <div className="rm">
+      {reglas.map((k) => {
+        const actual = valor[k] ?? REGLAS_MESA_DEFECTO[k];
+        return (
+          <fieldset key={k} className="rm-regla">
+            <legend>{TITULOS[k].titulo}</legend>
+            <p className="rm-q">{TITULOS[k].pregunta}</p>
+            {REGLAS_SIN_APLICAR.has(k) && <p className="rm-aviso">La app aún no la aplica sola: de momento, se apunta para la mesa.</p>}
+            <div className="rm-ops" role="radiogroup" aria-label={TITULOS[k].titulo}>
+              {OPCIONES_REGLAS_MESA[k].map((o, i) => (
+                <button key={o.id} type="button" role="radio" aria-checked={actual === o.id} className={`rm-op ${actual === o.id ? 'on' : ''}`}
+                  onClick={() => onCambio({ ...valor, [k]: o.id })}>
+                  <Ejemplo regla={k} opcion={o.id} />
+                  <span className="rm-t">
+                    <b>{o.nombre}</b>
+                    <span>{o.texto}</span>
+                    {i === 0 && <span className="rm-def">Por defecto</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        );
+      })}
+    </div>
+  );
+}

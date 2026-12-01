@@ -1,0 +1,267 @@
+// El cajón de escenas del Máster (B1, M-1b; diseno/Tablero.dc.html §1): la tercera pestaña del borde izquierdo del
+// tablero. Las escenas sueltas arriba y luego cada carpeta; la del grupo marcada en latón, las preparadas apagadas y
+// en cursiva, y bajo cada una las caras de quien está en ella. Un clic abre la escena solo para el Máster; llevar al
+// grupo va en el menú de cada escena. Se reordenan arrastrando por el asa (y una escena se suelta en otra carpeta).
+// Las acciones, en domain/accionesMesa.ts.
+
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { escenaDe, escenasDe, mapaDe, nombreCopia, porCarpetas, type Escena } from '../../domain/escenas';
+import { esRecurso, textoMedidas } from '../../domain/recursos';
+import type { Documento } from '../../domain/tipos';
+import { useCofre } from '../../store/cofre';
+import { Capa } from '../Capa';
+import { useEscape } from '../Dialogos';
+import { UI } from '../iconos';
+import { useLienzo } from '../lienzo';
+import { Esquinas, Icono } from '../piezas';
+
+interface Props {
+  /** La escena que el Máster tiene abierta (puede no ser la del grupo). */
+  viendo: string | null;
+  onVer: (id: string) => void;
+}
+
+export function CajonEscenas({ viendo, onVer }: Props) {
+  const { estado, hacerMesa } = useCofre();
+  const escenas = escenasDe(estado);
+  const [dialogo, setDialogo] = useState<{ escena?: Escena; carpeta?: string } | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [borrar, setBorrar] = useState<Escena | null>(null);
+  // Carpetas recién creadas que aún no tienen escenas (solo en este navegador hasta que se meta una)
+  const [nuevas, setNuevas] = useState<string[]>([]);
+  const [arrastrada, setArrastrada] = useState<string | null>(null);
+  const grupos = porCarpetas(escenas);
+  for (const c of nuevas) if (!grupos.some((g) => g.carpeta === c)) grupos.push({ carpeta: c, escenas: [] });
+  const activa = estado.mesa?.activa;
+
+  const soltarEn = (destino: { carpeta: string; antesDe?: string }) => (ev: DragEvent) => {
+    ev.preventDefault();
+    const id = arrastrada ?? ev.dataTransfer.getData('text/escena');
+    setArrastrada(null);
+    const x = escenas.find((y) => y.id === id);
+    if (!x) return;
+    if ((x.carpeta ?? '') !== destino.carpeta) hacerMesa({ tipo: 'editar-escena', escenaId: x.id, cambios: { carpeta: destino.carpeta } });
+    if (destino.antesDe && destino.antesDe !== x.id) {
+      const orden = escenas.map((y) => y.id).filter((y) => y !== x.id);
+      orden.splice(orden.indexOf(destino.antesDe), 0, x.id);
+      hacerMesa({ tipo: 'ordenar-escenas', orden });
+    }
+  };
+
+  const nuevaCarpeta = () => {
+    const nombre = window.prompt('Nombre de la carpeta')?.trim();
+    if (nombre) setNuevas((l) => [...l, nombre.slice(0, 40)]);
+  };
+
+  return (
+    <div className="esc-cajon">
+      <header className="esc-cab">
+        <b>Escenas</b>
+        <button type="button" className="btn sec peq" onClick={nuevaCarpeta}>+ Carpeta</button>
+      </header>
+      <div className="esc-lista">
+        {escenas.length === 0 && nuevas.length === 0 && <p className="mesa-vacio">Aún no hay escenas. Crea la primera con un mapa de Recursos.</p>}
+        {grupos.map((g) => (
+          <section key={g.carpeta || '·'} className="esc-grupo" onDragOver={(e) => e.preventDefault()} onDrop={soltarEn({ carpeta: g.carpeta })}>
+            {g.carpeta && <h3 className="esc-carpeta">{g.carpeta}</h3>}
+            {g.escenas.length === 0 && <p className="esc-hueco">Arrastra aquí una escena</p>}
+            {g.escenas.map((x) => (
+              <FilaEscena key={x.id} x={x} grupo={x.id === activa} abierta={x.id === viendo} menu={menu === x.id}
+                onVer={() => onVer(x.id)} onMenu={() => setMenu((m) => (m === x.id ? null : x.id))} onCerrarMenu={() => setMenu(null)}
+                onEditar={() => { setMenu(null); setDialogo({ escena: x }); }} onBorrar={() => { setMenu(null); setBorrar(x); }}
+                onArrastrar={() => setArrastrada(x.id)} onSoltar={soltarEn({ carpeta: g.carpeta, antesDe: x.id })} />
+            ))}
+          </section>
+        ))}
+      </div>
+      <footer className="esc-pie">
+        <button type="button" className="btn pri" onClick={() => setDialogo({})}><Icono d={UI.mas} size={14} />Escena nueva</button>
+      </footer>
+      {dialogo && (
+        <DialogoEscena escena={dialogo.escena} carpetas={grupos.map((g) => g.carpeta).filter(Boolean)}
+          onCerrar={(creada) => { setDialogo(null); if (creada) onVer(creada); }} />
+      )}
+      {borrar && (
+        <Capa>
+          <div className="velo" onClick={() => setBorrar(null)} />
+          <section role="dialog" aria-modal="true" aria-labelledby="esc-b-t" className="panel dialogo">
+            <Esquinas />
+            <header><h2 id="esc-b-t">¿Borrar «{borrar.nombre}»?</h2></header>
+            <p>Si hay alguien en ella, vuelve al tablero vacío. Se puede deshacer con Ctrl + Z.</p>
+            <div className="acciones">
+              <button type="button" className="btn sec" onClick={() => setBorrar(null)}>No</button>
+              <button type="button" className="btn peligro-sec" onClick={() => { hacerMesa({ tipo: 'borrar-escena', escenaId: borrar.id }); setBorrar(null); }}>Sí, borrar</button>
+            </div>
+          </section>
+        </Capa>
+      )}
+    </div>
+  );
+}
+
+interface PropsFila {
+  x: Escena; grupo: boolean; abierta: boolean; menu: boolean;
+  onVer: () => void; onMenu: () => void; onCerrarMenu: () => void; onEditar: () => void; onBorrar: () => void;
+  onArrastrar: () => void; onSoltar: (e: DragEvent) => void;
+}
+
+function FilaEscena({ x, grupo, abierta, menu, onVer, onMenu, onCerrarMenu, onEditar, onBorrar, onArrastrar, onSoltar }: PropsFila) {
+  const { estado, hacerMesa } = useCofre();
+  const mapa = mapaDe(estado, x);
+  const aqui = estado.personajes.filter((p) => escenaDe(estado, p.id)?.id === x.id);
+  const medidas = mapa?.recurso ? textoMedidas(mapa.recurso) : null;
+  // El menú va en una capa encima de todo (la lista se desplaza y lo recortaría), junto al botón ⋯
+  const { escala } = useLienzo();
+  const boton = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<CSSProperties>({});
+  const abrirMenu = () => {
+    const b = boton.current?.getBoundingClientRect();
+    const l = document.querySelector('.lienzo')?.getBoundingClientRect();
+    if (b && l) setPos({ left: (b.right - l.left) / escala + 6, top: (b.top - l.top) / escala });
+    onMenu();
+  };
+  return (
+    <div className={`esc ${grupo ? 'grupo' : ''} ${x.visible ? '' : 'prep'} ${abierta ? 'abierta' : ''}`}
+      draggable onDragStart={(e) => { e.dataTransfer.setData('text/escena', x.id); onArrastrar(); }}
+      onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.stopPropagation(); onSoltar(e); }}>
+      <span className="esc-asa" aria-hidden="true" />
+      <button type="button" className="esc-abrir" onClick={onVer} aria-current={abierta ? 'true' : undefined}
+        title={abierta ? 'La tienes abierta' : 'Abrirla solo para ti (los jugadores no se mueven)'}>
+        <span className="esc-mini" style={mapa ? { backgroundImage: `url(${mapa.recurso?.miniatura ?? mapa.imagenUrl})` } : undefined} />
+        <span className="esc-tx">
+          <span className="esc-nom">{x.nombre}</span>
+          <span className="esc-est">
+            {grupo ? <span className="esc-sello grupo">Aquí está el grupo</span>
+              : x.visible ? <>A la vista{medidas ? ` · ${medidas}` : ''}</> : <span className="esc-sello prep">Preparada</span>}
+          </span>
+          {aqui.length > 0 && (
+            <span className="esc-caras" aria-label={`Aquí: ${aqui.map((p) => p.nombre).join(', ')}`}>
+              {aqui.map((p) => <i key={p.id} title={p.nombre} style={{ '--c': p.color ?? '#a88a4c' } as React.CSSProperties}>{p.nombre.slice(0, 2)}</i>)}
+            </span>
+          )}
+        </span>
+      </button>
+      <button ref={boton} type="button" className="esc-mas" aria-label={`Opciones de ${x.nombre}`} aria-expanded={menu} onClick={abrirMenu}>⋯</button>
+      {menu && <MenuEscena x={x} grupo={grupo} pos={pos} onCerrar={onCerrarMenu} onEditar={onEditar} onBorrar={onBorrar}
+        onDuplicar={() => { onCerrarMenu(); hacerMesa({ tipo: 'duplicar-escena', escenaId: x.id, copiaId: crypto.randomUUID() }); }} />}
+    </div>
+  );
+}
+
+function MenuEscena({ x, grupo, pos, onCerrar, onEditar, onBorrar, onDuplicar }: {
+  x: Escena; grupo: boolean; pos: CSSProperties; onCerrar: () => void; onEditar: () => void; onBorrar: () => void; onDuplicar: () => void;
+}) {
+  const { estado, hacerMesa } = useCofre();
+  const [llevar, setLlevar] = useState(false);
+  const [marcados, setMarcados] = useState<string[]>([]);
+  const ancla = useRef<HTMLDivElement>(null);
+  useEscape(onCerrar);
+  useEffect(() => {
+    // El propio botón ⋯ ya lo cierra con su clic
+    const fuera = (e: PointerEvent) => { if (!ancla.current?.contains(e.target as Node) && !(e.target as Element).closest?.('.esc-mas')) onCerrar(); };
+    window.addEventListener('pointerdown', fuera);
+    return () => window.removeEventListener('pointerdown', fuera);
+  }, [onCerrar]);
+  const hacer = (f: () => void) => () => { f(); onCerrar(); };
+  const estaAqui = (pj: string) => escenaDe(estado, pj)?.id === x.id;
+  return (
+    <Capa>
+    <div ref={ancla} className="esc-menu mesa-tv-menu" role="menu" aria-label={`Opciones de ${x.nombre}`} style={pos}>
+      {!grupo && <button type="button" role="menuitem" className="pri" onClick={hacer(() => hacerMesa({ tipo: 'activar-escena', escenaId: x.id }))}>Llevar al grupo aquí</button>}
+      <button type="button" role="menuitem" aria-expanded={llevar} onClick={() => setLlevar((v) => !v)}>Llevar a…<span className="esc-flecha">{llevar ? '▾' : '▸'}</span></button>
+      {llevar && (
+        <div className="esc-llevar">
+          {estado.personajes.map((p) => (
+            <button key={p.id} type="button" role="menuitemcheckbox" aria-checked={marcados.includes(p.id)} disabled={estaAqui(p.id)}
+              onClick={() => setMarcados((m) => (m.includes(p.id) ? m.filter((y) => y !== p.id) : [...m, p.id]))}>
+              <span className={`mesa-tv-check ${marcados.includes(p.id) || estaAqui(p.id) ? 'on' : ''}`} aria-hidden="true" />{p.nombre}{estaAqui(p.id) ? ' (ya está)' : ''}
+            </button>
+          ))}
+          <button type="button" role="menuitem" className="pri" disabled={!marcados.length}
+            onClick={hacer(() => hacerMesa({ tipo: 'activar-escena', escenaId: x.id, personajes: marcados }))}>Llevar a los marcados</button>
+        </div>
+      )}
+      <hr />
+      <button type="button" role="menuitem" onClick={onEditar}>Cambiar nombre, carpeta o mapa…</button>
+      <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar</button>
+      <button type="button" role="menuitem" onClick={hacer(() => hacerMesa({ tipo: 'editar-escena', escenaId: x.id, cambios: { visible: !x.visible } }))}>
+        {x.visible ? 'Dejarla preparada (esconder)' : 'Ponerla a la vista'}
+      </button>
+      <hr />
+      <button type="button" role="menuitem" className="peligro" onClick={onBorrar}>Borrar la escena…</button>
+    </div>
+    </Capa>
+  );
+}
+
+/** Escena nueva o cambiar una: nombre, carpeta, mapa de Recursos y quién la ve (diseno/Tablero.dc.html §1b). */
+export function DialogoEscena({ escena, carpetas, mapaInicial, onCerrar }: {
+  escena?: Escena; carpetas: string[]; mapaInicial?: string; onCerrar: (creada?: string) => void;
+}) {
+  const { estado, hacerMesa } = useCofre();
+  const mapas = (estado.documentos ?? []).filter((d): d is Documento & { recurso: NonNullable<Documento['recurso']> } => esRecurso(d) && d.recurso!.tipo === 'mapa');
+  const primerMapa = mapas.find((m) => m.id === mapaInicial);
+  const [nombre, setNombre] = useState(escena?.nombre ?? primerMapa?.titulo ?? '');
+  const [carpeta, setCarpeta] = useState(escena?.carpeta ?? '');
+  const [mapaId, setMapaId] = useState(escena?.mapaId ?? mapaInicial ?? '');
+  const [visible, setVisible] = useState(!!escena?.visible);
+  const [error, setError] = useState<string | null>(null);
+  useEscape(() => onCerrar());
+  const guardar = () => {
+    if (escena) {
+      const m = hacerMesa({ tipo: 'editar-escena', escenaId: escena.id, cambios: { nombre, carpeta, mapaId, visible } });
+      if (m) setError(m); else onCerrar();
+      return;
+    }
+    const id = crypto.randomUUID();
+    const nombreLibre = escenasDe(estado).some((x) => x.nombre === nombre.trim()) ? nombreCopia(nombre.trim(), escenasDe(estado).map((x) => x.nombre)) : nombre;
+    const m = hacerMesa({ tipo: 'crear-escena', escenaId: id, nombre: nombreLibre, ...(carpeta.trim() ? { carpeta } : {}), ...(mapaId ? { mapaId } : {}), visible });
+    if (m) setError(m); else onCerrar(id);
+  };
+  return (
+    <Capa>
+      <div className="velo" onClick={() => onCerrar()} />
+      <section role="dialog" aria-modal="true" aria-labelledby="esc-d-t" className="panel dialogo esc-dialogo">
+        <Esquinas />
+        <header><h2 id="esc-d-t">{escena ? 'Cambiar la escena' : 'Escena nueva'}</h2></header>
+        <label className="esc-campo">
+          <span>Nombre</span>
+          <input autoFocus value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} placeholder="Cámara del nigromante" />
+        </label>
+        <label className="esc-campo">
+          <span>Carpeta</span>
+          <input value={carpeta} maxLength={40} list="esc-carpetas" onChange={(e) => setCarpeta(e.target.value)} placeholder="Sin carpeta" />
+          <datalist id="esc-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
+        </label>
+        <div className="esc-campo">
+          <span>Mapa</span>
+          <div className="esc-mapas" role="radiogroup" aria-label="Mapa de la escena">
+            <button type="button" role="radio" aria-checked={!mapaId} className={`nada ${!mapaId ? 'on' : ''}`} onClick={() => setMapaId('')}>Sin mapa</button>
+            {mapas.map((m) => {
+              const med = textoMedidas(m.recurso);
+              return (
+                <button key={m.id} type="button" role="radio" aria-checked={mapaId === m.id} className={mapaId === m.id ? 'on' : ''} onClick={() => setMapaId(m.id)}
+                  style={{ backgroundImage: `url(${m.recurso.miniatura ?? m.imagenUrl})` }} title={m.titulo}>
+                  <span>{m.titulo || 'Mapa'}{med ? ` · ${med}` : ''}</span>
+                </button>
+              );
+            })}
+          </div>
+          {mapas.length === 0 && <p className="esc-nota">Aún no hay mapas en Recursos. Puedes soltar uno sobre el tablero.</p>}
+        </div>
+        <div className="esc-campo">
+          <span>Quién la ve</span>
+          <div className="esc-opc" role="radiogroup" aria-label="Quién ve la escena">
+            <button type="button" role="radio" aria-checked={!visible} className={!visible ? 'on' : ''} onClick={() => setVisible(false)}>Preparada · solo yo</button>
+            <button type="button" role="radio" aria-checked={visible} className={visible ? 'on' : ''} onClick={() => setVisible(true)}>A la vista de todos</button>
+          </div>
+        </div>
+        {error && <p className="esc-error" role="alert">{error}</p>}
+        <div className="acciones">
+          <button type="button" className="btn sec" onClick={() => onCerrar()}>Cancelar</button>
+          <button type="button" className="btn pri" disabled={!nombre.trim()} onClick={guardar}>{escena ? 'Guardar' : 'Crear escena'}</button>
+        </div>
+      </section>
+    </Capa>
+  );
+}

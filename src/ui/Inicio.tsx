@@ -14,6 +14,8 @@ import { nivelTotal } from '../domain/reglas';
 import { leerCopia } from '../domain/copia';
 import type { Personaje } from '../domain/tipos';
 import { esDmEn, listarCampanas } from '../store/campanas';
+import { ElegirReglasMesa } from './ReglasMesa';
+import type { ReglasMesa } from '../domain/reglasMesa';
 import { useCofre } from '../store/cofre';
 import { CamposCampana, Portada } from './Campana';
 import { useEscape } from './Dialogos';
@@ -345,10 +347,11 @@ function Previa({ c, abriendo, onEntrar, onBorrar, onOlvidar }: { c: ResumenCamp
 
 // ── Crear y borrar ─────────────────────────────────────────────────
 
-/** Dos pasos: primero de qué va la campaña y con qué reglas; después qué herramientas usa. */
+/** Tres pasos: de qué va la campaña y con qué reglas; qué herramientas usa; y las reglas de la mesa (M-1f). */
 function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
   const { sync } = useCofre();
-  const [paso, setPaso] = useState<1 | 2>(1);
+  const [paso, setPaso] = useState<1 | 2 | 3>(1);
+  const [reglasMesa, setReglasMesa] = useState<ReglasMesa>({});
   const [datos, setDatos] = useState<DatosCampana>({ nombre: '' });
   const [edicion, setEdicion] = useState<Edicion>(EDICION_DEFECTO);
   const [herramientas, setHerramientas] = useState<SeleccionHerramientas>(HERRAMIENTAS_DEFECTO);
@@ -358,7 +361,7 @@ function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
   const conNombre = !!datos.nombre.trim();
   const crear = async () => {
     setOcupado(true);
-    const m = await sync.crearCampana({ ...datos, imagenUrl: undefined }, edicion, datos.imagenUrl, herramientas);
+    const m = await sync.crearCampana({ ...datos, imagenUrl: undefined }, edicion, datos.imagenUrl, herramientas, reglasMesa);
     setOcupado(false);
     if (m) setError(m);
   };
@@ -366,12 +369,12 @@ function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
     <>
       <div className="velo" onClick={ocupado ? undefined : onCerrar} />
       <form
-        role="dialog" aria-modal="true" aria-labelledby="nc-t" className={`panel dialogo camp-dialogo ${paso === 2 ? 'herr-dialogo' : ''}`}
-        onSubmit={(e) => { e.preventDefault(); if (paso === 1) setPaso(2); else void crear(); }}
+        role="dialog" aria-modal="true" aria-labelledby="nc-t" className={`panel dialogo camp-dialogo ${paso === 2 ? 'herr-dialogo' : ''} ${paso === 3 ? 'herr-dialogo rm-dialogo' : ''}`}
+        onSubmit={(e) => { e.preventDefault(); if (paso === 1) setPaso(2); else if (paso === 2) setPaso(3); else void crear(); }}
       >
         <Esquinas />
         <header>
-          <h2 id="nc-t">{paso === 1 ? 'Nueva campaña' : `Herramientas de ${datos.nombre.trim()}`}</h2>
+          <h2 id="nc-t">{paso === 1 ? 'Nueva campaña' : paso === 2 ? `Herramientas de ${datos.nombre.trim()}` : 'Reglas de la mesa'}</h2>
           <PasosCampana paso={paso} onPaso={setPaso} puedeSeguir={conNombre} />
         </header>
         {paso === 1 ? <>
@@ -380,28 +383,36 @@ function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
           <p className="camp-ayuda">{sync.disponible
             ? 'Entrarás como DM y la campaña tendrá un código. Pásaselo a tu mesa (o el enlace): solo quien lo tenga podrá entrar.'
             : 'Entrarás como DM. Sin Supabase, la campaña se queda en este navegador.'}</p>
-        </> : (
+        </> : paso === 2 ? (
           <SelectorHerramientas valor={herramientas} onCambio={setHerramientas} />
-        )}
+        ) : <>
+          <p className="camp-ayuda">Lo que depende del gusto del Máster. Si no tocas nada, se juega con lo de por defecto; se cambia cuando quieras en Ajustes › Reglas de la partida.</p>
+          <ElegirReglasMesa valor={reglasMesa} onCambio={setReglasMesa} conTablero={herramientas.tablero !== false} />
+        </>}
         {error && <span className="ed-error" role="alert">{error}</span>}
         <div className="acciones">
           {paso === 2 && <button type="button" className="btn sec acciones-izq" onClick={() => setPaso(1)} disabled={ocupado}>‹ Volver a los datos</button>}
+          {paso === 3 && <button type="button" className="btn sec acciones-izq" onClick={() => setPaso(2)} disabled={ocupado}>‹ Volver a las herramientas</button>}
           <button type="button" className="btn sec" onClick={onCerrar} disabled={ocupado}>Cancelar</button>
           {paso === 1
             ? <button type="submit" className="btn pri" disabled={!conNombre}>Elegir herramientas ›</button>
-            : <button type="submit" className="btn pri" disabled={ocupado || !conNombre}>{ocupado ? 'Creando…' : 'Crear campaña'}</button>}
+            : paso === 2
+              ? <button type="submit" className="btn pri" disabled={!conNombre}>Reglas de la mesa ›</button>
+              : <button type="submit" className="btn pri" disabled={ocupado || !conNombre}>{ocupado ? 'Creando…' : 'Crear campaña'}</button>}
         </div>
       </form>
     </>
   );
 }
 
-function PasosCampana({ paso, onPaso, puedeSeguir }: { paso: 1 | 2; onPaso: (p: 1 | 2) => void; puedeSeguir: boolean }) {
+function PasosCampana({ paso, onPaso, puedeSeguir }: { paso: 1 | 2 | 3; onPaso: (p: 1 | 2 | 3) => void; puedeSeguir: boolean }) {
   return (
     <nav className="camp-pasos" aria-label="Pasos">
       <button type="button" className={`camp-paso ${paso === 1 ? 'on' : ''}`} aria-current={paso === 1 ? 'step' : undefined} onClick={() => onPaso(1)}><i>1</i>La campaña</button>
       <span className="camp-paso-sep" aria-hidden="true" />
       <button type="button" className={`camp-paso ${paso === 2 ? 'on' : ''}`} aria-current={paso === 2 ? 'step' : undefined} disabled={!puedeSeguir} onClick={() => onPaso(2)}><i>2</i>Herramientas</button>
+      <span className="camp-paso-sep" aria-hidden="true" />
+      <button type="button" className={`camp-paso ${paso === 3 ? 'on' : ''}`} aria-current={paso === 3 ? 'step' : undefined} disabled={!puedeSeguir} onClick={() => onPaso(3)}><i>3</i>Reglas de la mesa</button>
     </nav>
   );
 }

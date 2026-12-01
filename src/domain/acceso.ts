@@ -73,6 +73,10 @@ export function nivelFila(f: Pick<Fila, 't' | 's' | 'para' | 'quien' | 'acceso'>
       // Una criatura en combate oculta (emboscada) solo la ve el DM; las demás, todos, pero solo el DM las maneja
       if (l.esDm) return 'dueno';
       return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
+    case 'escenas':
+      // Una escena preparada (aún no a la vista) solo la ve el DM, que es el único que las cambia (escenas.ts)
+      if (l.esDm) return 'dueno';
+      return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
     default:
       return 'observador';
   }

@@ -516,7 +516,8 @@ class TiempoReal {
 }
 
 // Arranque desde la línea de órdenes
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()!)) {
+// En Windows la ruta lleva barras invertidas: se mira solo el nombre del archivo
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop()!)) {
   const puerto = Number(process.argv[2] ?? 54321);
   const s = await arrancarSupabaseLocal({ puerto });
   console.log(`Supabase local (PGlite) en ${s.url}`);
