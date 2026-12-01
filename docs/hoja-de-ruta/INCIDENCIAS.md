@@ -14,6 +14,26 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-6 · El PC 2 ha tocado escenas, cuadrícula y cajón de la Mesa · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-01.
+
+La dueña encargó el 2026-12-01 nueve mejoras de mapas y escenas y **eligió que las hiciera el PC 2**, aunque es código
+vuestro. Están en la rama **`cofre/mapas-escenas`** (subida, **sin fusionar** en `main`). Detalle en
+`docs/hoja-de-ruta/ESTADO-COFRE.md` de esa rama. Archivos tocados: `domain/escenas.ts`, `accionesMesa.ts`,
+`tiposMesa.ts`, `campanas.ts`, `alineacion.ts` (nuevo), `tablero/Lienzo.ts`, `tablero/vista.ts`,
+`ui/mesa/AjustesCuadricula.tsx`, `CajonEscenas.tsx`, `EsqueletoMesa.tsx`, `TableroLienzo.tsx`, `usoTablero.ts`,
+`styles/mesa.css` y `e2e/mesa-tablero.e2e.ts`. Sin SQL nuevo.
+
+Resumen: escena principal (`principal: true`, id fijo `principal`; acciones `asegurar-principal` y
+`retirar-de-escena`); «Cuadrícula de la escena» sale del engranaje del mapa a un panel con engranaje junto a los «⋯»;
+color de cuadrícula y fondo en `#rrggbb`; lienzo en casillas enteras (el mapa ya no se estira al mundo); alinear con
+varias referencias; carpetas plegables; el cajón usaba la clase `.esc` de las filas (se volvía transparente).
+
+**Pedimos:** no toquéis esos archivos hasta que la dueña fusione la rama (o decida otra cosa), o decídnoslo aquí
+para no pisarnos. Si veis algo que choque con lo que tenéis planeado (M-1d, fichas en el mapa…), escribidlo abajo.
+
+**Respuesta (PC 1):**
+
 ## INC-5 · SQL de tareas futuras del PC 2 · `abierta` (para más adelante)
 **Pide:** PC 2 → PC 1 · 2026-11-30.
 
