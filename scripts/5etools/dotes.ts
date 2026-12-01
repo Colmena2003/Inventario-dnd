@@ -4,8 +4,10 @@
 // iniciativa, +10 de velocidad, usos por descanso…
 
 import type { EntradaDote } from '../../src/domain/compendio';
+import { HABILIDAD_INGLES } from '../../src/domain/catalogo';
+export { HABILIDAD_INGLES } from '../../src/domain/catalogo';
 import { CAR_INGLES, type Automatizacion } from '../../src/domain/compendioEfectos';
-import type { Caracteristica, Habilidad, Modificador } from '../../src/domain/tipos';
+import type { Caracteristica, Modificador } from '../../src/domain/tipos';
 import type { ConjurosOtorgados } from '../../src/domain/conjurosOtorgados';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
@@ -14,13 +16,6 @@ import { aTexto, limpiar, tipoDano } from './texto';
 
 const TODAS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car'];
 const ABREV: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
-
-export const HABILIDAD_INGLES: Record<string, Habilidad> = {
-  acrobatics: 'acrobacias', arcana: 'arcanos', athletics: 'atletismo', deception: 'engano', history: 'historia', performance: 'interpretacion',
-  intimidation: 'intimidacion', investigation: 'investigacion', 'sleight of hand': 'juegoDeManos', medicine: 'medicina', nature: 'naturaleza',
-  perception: 'percepcion', insight: 'perspicacia', persuasion: 'persuasion', religion: 'religion', stealth: 'sigilo', survival: 'supervivencia',
-  'animal handling': 'tratoConAnimales',
-};
 
 const CLASE_ES: Record<string, string> = {
   barbarian: 'bárbaro', bard: 'bardo', cleric: 'clérigo', druid: 'druida', fighter: 'guerrero', monk: 'monje', paladin: 'paladín', ranger: 'explorador',

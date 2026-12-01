@@ -20,8 +20,10 @@ function copiaConFichas(): string {
   const otra = pjs.find((p) => p.id !== blanca)!.id;
   const e = copia.estado;
   e.escenas = [{ id: 'esc-prado', nombre: 'Prado del castillo', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 }];
+  (e.escenas as unknown[]).push({ id: 'esc-cueva', nombre: 'Cueva vacía', visible: false, creada: 1, actualizada: 1 });
   e.mesa = { activa: 'esc-prado' };
-  e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo-mapa', acceso: 'ninguno', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [
+  e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo-mapa', acceso: 'ninguno', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11,
+    caracteristicas: { fue: 16, des: 14, sab: 12 }, pericias: 'Atletismo +6, Percepción +0', salvaciones: 'Des +0', habilidades: [
     { id: 'h-aullido', tipo: 'accion', nombre: 'Aullido', detalle: 'Su eco atraviesa el bosque.', usosMax: 1 },
     { id: 'h-mordisco', tipo: 'accion', nombre: 'Mordisco preciso', detalle: '+3, 3d6 fuerza', descripcion: 'Muerde a un objetivo.', mecanica: 'tirada', tiradas: [
       { tipo: 'ataque', formula: '1d20+5' }, { tipo: 'dano', formula: '3d6+5', etiqueta: 'veneno' },
@@ -33,7 +35,7 @@ function copiaConFichas(): string {
   ], botin: [], creada: 1, actualizada: 1 }];
   e.instancias = [
     { id: 'lobo-1', criaturaId: 'c-lobo-mapa', nombre: 'Lobo 1', notasDm: 'NOTA-PRIVADA-DEL-LOBO', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
-    { id: 'lobo-2', criaturaId: 'c-lobo-mapa', nombre: 'Lobo 2', numero: 2, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
+    { id: 'lobo-2', criaturaId: 'c-lobo-mapa', nombre: 'Lobo 2', oculta: true, numero: 2, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
   ];
   const f = (id: string, actorId: string, x: number, y: number, extra = {}) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1, ...extra });
   e.fichas = [f('ficha-blanca', blanca, 4, 4), f('ficha-otra', otra, 5, 4), f('ficha-lobo', 'lobo-1', 9, 6), f(LOBO_ESCONDIDO, 'lobo-2', 11, 6, { oculta: true })];
@@ -246,3 +248,93 @@ for (const desde of ['el bloque', 'la tarjeta'] as const) {
     expect(red.join(' ')).not.toContain('OLFATO-RESERVADO');
   });
 }
+
+test('el máster elige un token para sus pruebas y salvaciones desde el registro', async ({ browser }) => {
+  test.slow();
+  const { dm, jug, red } = await abrirDosSesiones(browser);
+  try {
+    await dm.locator('[data-ficha="ficha-lobo"]').click();
+    for (const p of [dm, jug]) await p.getByRole('button', { name: 'Abrir el registro de partida' }).click();
+    const registro = (p: Page) => p.getByRole('complementary', { name: 'Registro de partida' });
+    const panel = registro(dm).getByRole('form', { name: 'Tirar por una criatura' });
+    const token = panel.getByRole('combobox', { name: 'Tirar por una criatura', exact: true });
+    const tipo = panel.getByRole('combobox', { name: 'Tipo de tirada', exact: true });
+    const tirar = panel.getByRole('button', { name: 'Tirar', exact: true });
+    const resultados = (p: Page) => registro(p).locator('article.tir');
+    await expect(registro(jug).getByRole('form', { name: 'Tirar por una criatura' })).toHaveCount(0);
+    await expect(token).toHaveValue('ficha-lobo');
+    await expect(token.getByRole('option')).toHaveCount(3);
+    await expect(tirar).toBeDisabled();
+
+    await panel.getByRole('combobox', { name: 'Habilidad', exact: true }).selectOption({ label: 'Atletismo (+6)' });
+    await registro(dm).getByRole('radio', { name: 'Ventaja', exact: true }).click();
+    await tirar.click();
+    await token.selectOption(LOBO_ESCONDIDO);
+    for (const p of [dm, jug]) {
+      await expect(resultados(p)).toHaveCount(1, { timeout: 35000 });
+      await expect(resultados(p).first()).toContainText('Lobo 1');
+      await expect(resultados(p).first()).toContainText('Prueba de Atletismo');
+      await expect(resultados(p).first()).toContainText(/1d20\s*\+\s*6/);
+      await expect(resultados(p).first()).toContainText('Ventaja');
+    }
+    await expect(tirar).toBeEnabled();
+    await tipo.selectOption('salvacion');
+    const salvacion = panel.getByRole('combobox', { name: 'Salvación', exact: true });
+    await expect(salvacion.getByRole('option')).toHaveCount(7);
+    await salvacion.selectOption({ label: 'Fuerza (+3)' });
+    await registro(dm).getByRole('radio', { name: 'Desventaja', exact: true }).click();
+    await tirar.click();
+    await expect(resultados(dm)).toHaveCount(2, { timeout: 35000 });
+    const secreta = resultados(dm).last();
+    for (const texto of ['Lobo 2', 'Salvación de Fuerza', 'Desventaja', 'Oculta']) await expect(secreta).toContainText(texto);
+    await expect(secreta).toContainText(/1d20\s*\+\s*3/);
+    await expect(resultados(jug)).toHaveCount(1);
+
+    await token.selectOption('ficha-lobo');
+    await salvacion.selectOption({ label: 'Destreza (+0)' });
+    await registro(dm).getByTitle('Tiradas visibles para toda la party').click();
+    await registro(dm).getByRole('radio', { name: 'Normal', exact: true }).click();
+    await tirar.click();
+    await expect(resultados(dm)).toHaveCount(3, { timeout: 35000 });
+    await expect(resultados(dm).last()).toContainText('Salvación de Destreza');
+    await expect(resultados(dm).last()).toContainText('Oculta');
+    await expect(resultados(jug)).toHaveCount(1);
+
+    await registro(dm).getByTitle('Tiradas ocultas: solo las ves tú').click();
+    await tipo.selectOption('habilidad');
+    await panel.getByRole('combobox', { name: 'Habilidad', exact: true }).selectOption({ label: 'Percepción (+0)' });
+    const guardado = dm.waitForRequest(r => r.url().endsWith('/rpc/aplicar_accion') && r.postDataJSON()?.p_accion?.tipo === 'anotar-tirada');
+    await tirar.click();
+    const cambios = (await guardado).postDataJSON().p_cambios.filter((c: { t: string }) => c.t === 'registro');
+    expect(cambios).toHaveLength(1);
+    expect(cambios[0].set.tirada).toMatchObject({ quien: 'lobo-1', nombre: 'Lobo 1', modificador: 0 });
+    await expect(resultados(dm)).toHaveCount(4);
+    await expect(resultados(jug)).toHaveCount(2);
+    await expect(resultados(jug).last()).toContainText('Prueba de Percepción');
+    const recibido = red.join(' ');
+    for (const secreto of ['Lobo 2', 'Cueva vacía', 'Atletismo +6, Percepción +0', 'NOTA-PRIVADA-DEL-LOBO', 'Salvación de Destreza']) expect(recibido).not.toContain(secreto);
+
+    await dm.getByTitle('Escenas', { exact: true }).click();
+    const escenas = dm.getByRole('dialog', { name: 'Escenas' });
+    await escenas.getByRole('button', { name: /^Cueva vacía/ }).click();
+    await expect(token).toBeDisabled();
+    await expect(token.getByRole('option')).toHaveCount(1);
+    await escenas.getByRole('button', { name: /^Prado del castillo/ }).click();
+    await expect(token.getByRole('option')).toHaveCount(3);
+    await dm.getByTitle('Cerrar las escenas').click();
+    await dm.locator('[data-ficha="ficha-lobo"]').click();
+    await expect(token).toHaveValue('ficha-lobo');
+    await dm.getByRole('button', { name: 'Quitar del mapa', exact: true }).click();
+    await expect(token.getByRole('option')).toHaveCount(2);
+    await expect(token).toHaveValue('');
+
+    await registro(dm).getByRole('button', { name: 'Opciones del registro' }).click();
+    await dm.getByRole('menuitem', { name: 'Pedir una tirada a la party' }).click();
+    const peticion = dm.getByRole('dialog').filter({ has: dm.getByPlaceholder(/Para qué/) });
+    await peticion.getByPlaceholder(/Para qué/).fill('Cruzar el arroyo');
+    await peticion.getByRole('button', { name: /^Pedir a / }).click();
+    await expect(registro(jug).getByRole('article').filter({ hasText: 'Cruzar el arroyo' })).toHaveCount(1);
+  } finally {
+    await Promise.all([dm.context().close(), jug.context().close()]);
+  }
+});

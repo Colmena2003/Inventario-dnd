@@ -132,6 +132,16 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     esDm: esDm && !tablero.comoJugador, escenaId: tablero.escena?.id, vista, control, onVerFicha,
     onBloque: (id) => { setCajon(null); setBloque(id); },
   });
+  const { verMapa } = useChat();
+  const escenaId = tablero.escena?.id;
+  const elegida = fichas.elegidas.length === 1 ? fichas.elegidas[0] : undefined;
+  const fichaId = elegida && !elegida.esPersonaje ? elegida.ficha.id : undefined;
+  useEffect(() => {
+    if (!esDm || !escenaId) return;
+    verMapa({ escenaId, fichaId });
+    return () => verMapa(null);
+  }, [esDm, escenaId, fichaId, verMapa]);
+
   const oyentes = useMemo<OyentesLienzo>(() => ({ ...tablero.oyentes, caja: fichas.caja }), [tablero.oyentes, fichas.caja]);
   type Soltar = Partial<Record<'onDragOver' | 'onDragLeave' | 'onDrop', (e: DE) => void>>;
   const sp = soltar.props as Soltar;
