@@ -93,6 +93,38 @@ async function prepararMesa(browser: Browser, { recargar = true } = {}): Promise
   return { dm, jug, red, redDm, codigo };
 }
 
+test('la jugadora tira una habilidad desde el registro con los bonos de su ficha', async ({ browser }) => {
+  const { dm, jug } = await prepararMesa(browser);
+  try {
+    await abrirRegistro(dm);
+    await abrirRegistro(jug);
+    const registro = registroDe(jug);
+    const habilidad = registro.getByRole('combobox', { name: 'Prueba de habilidad' });
+    const tirar = registro.getByRole('button', { name: 'Tirar', exact: true });
+    await expect(tirar).toBeDisabled();
+    await expect(habilidad.getByRole('option')).toHaveCount(19); // 18 habilidades y la opción inicial
+    await expect(registroDe(dm).getByRole('combobox', { name: 'Prueba de habilidad' })).toHaveCount(0);
+
+    await habilidad.selectOption({ label: 'Percepción (+1)' });
+    await registro.getByRole('radio', { name: 'Ventaja', exact: true }).click();
+    await tirar.click();
+    const tarjeta = registroDe(dm).getByRole('article').filter({ hasText: 'Percepción' });
+    await expect(tarjeta).toContainText('Blancanieves', { timeout: 30_000 });
+    await expect(tarjeta).toContainText(/1d20\s*\+\s*1/);
+    await expect(tarjeta).toContainText('Ventaja');
+    await expect(registro.getByRole('radio', { name: 'Ventaja', exact: true })).not.toBeChecked();
+
+    await habilidad.selectOption('sigilo');
+    await registro.getByTitle('Tiradas visibles para toda la party').click();
+    await tirar.click();
+    const privada = registro.getByRole('article').filter({ hasText: 'Sigilo' });
+    await expect(privada).toContainText('Oculta', { timeout: 30_000 });
+    await expect(registroDe(dm).getByRole('article').filter({ hasText: 'Sigilo' })).toHaveCount(0);
+  } finally {
+    await Promise.all([dm.context().close(), jug.context().close()]);
+  }
+});
+
 test('Máster y jugadora: sincronía, permisos y secretos', async ({ browser }) => {
   const { dm, jug, red, codigo } = await prepararMesa(browser);
   const recibido = () => red.textos.join('\n');
