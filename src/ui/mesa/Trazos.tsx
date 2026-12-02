@@ -3,8 +3,9 @@
 // de fichas (píxeles del mapa); lo que debe medir lo mismo en pantalla a cualquier zoom (grosor, puntos, etiquetas) se
 // escala con --iz. Y la velocidad con la que se mueve cada uno (la elige en la barra de mano), compartida aquí.
 
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import type { AvisoOportunidad, Punto, Ruta, ZonaDificil } from '../../domain/movimiento';
+import { partirPorNiebla, type Niebla } from '../../domain/niebla';
 import type { Movimiento5e } from '../../domain/tipos';
 
 /** La cuadrícula de la escena: lado de la casilla y desplazamiento, en píxeles del mapa. */
@@ -69,8 +70,13 @@ export function DibujoRegla({ g, puntos, color }: { g: Rejilla; puntos: Punto[];
 }
 
 /** El terreno difícil: un rayado de latón tenue. */
-export function DibujoDificil({ g, zonas }: { g: Rejilla; zonas: readonly ZonaDificil[] }) {
-  if (!zonas.length) return null;
+export function DibujoDificil({ g, zonas: todas, niebla, opaca }: {
+  g: Rejilla; zonas: readonly ZonaDificil[];
+  /** La niebla de la escena: lo que tapa no se pinta (`opaca`, un jugador) o se ve apagado (el Máster). */
+  niebla?: Niebla | null; opaca?: boolean;
+}) {
+  const { vistas: zonas, tapadas } = useMemo(() => partirPorNiebla(todas, niebla), [todas, niebla]);
+  if (!zonas.length && (opaca || !tapadas.length)) return null;
   return (
     <svg className="mt-svg mt-dificil" aria-hidden="true">
       <defs>
@@ -80,6 +86,9 @@ export function DibujoDificil({ g, zonas }: { g: Rejilla; zonas: readonly ZonaDi
       </defs>
       {zonas.map((z, i) => (
         <rect key={i} className="mt-zona" x={g.ox + z.x * g.px} y={g.oy + z.y * g.px} width={z.ancho * g.px} height={z.alto * g.px} fill="url(#mt-rayado)" />
+      ))}
+      {!opaca && tapadas.map((z, i) => (
+        <rect key={`n${i}`} className="mt-zona bajo-niebla" x={g.ox + z.x * g.px} y={g.oy + z.y * g.px} width={z.ancho * g.px} height={z.alto * g.px} fill="url(#mt-rayado)" />
       ))}
     </svg>
   );

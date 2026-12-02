@@ -3,7 +3,7 @@ import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES, huella } from './deshacer';
 import {
-  conTrazo, dentro, asomaDeLaNiebla, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, simplificarPincel, tapadoEn,
+  conTrazo, dentro, asomaDeLaNiebla, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, partirPorNiebla, simplificarPincel, tapadoEn,
   TRAZOS_NIEBLA_MAX, type Niebla, type TrazoNiebla,
 } from './niebla';
 import { migrar } from './objetos';
@@ -137,5 +137,22 @@ describe('niebla: acciones del tablero', () => {
     expect(() => hacer(e1, { tipo: 'niebla-trazo', escenaId: 'a', trazo: { f: 'poligono', p: [0, 0] } })).toThrow('tres puntos');
     expect(() => hacer(e1, { tipo: 'niebla-trazo', escenaId: 'a', trazo: rect(0, 0, Infinity, 1) })).toThrow('no es válido');
     expect(() => hacer(e1, { tipo: 'niebla-entera', escenaId: 'zz', tapada: true })).toThrow();
+  });
+});
+
+describe('niebla: lo que va encima del lienzo', () => {
+  it('parte el terreno difícil en lo que se ve y lo que tapa la niebla, por tiras de cada fila', () => {
+    const zonas = [{ x: 0, y: 0, ancho: 4, alto: 2 }];
+    // Sin niebla, todo se ve tal cual
+    expect(partirPorNiebla(zonas, null)).toEqual({ vistas: zonas, tapadas: [] });
+    // Tapadas las dos columnas de la derecha
+    const n: Niebla = { trazos: [rect(2, 0, 5, 5)] };
+    const p = partirPorNiebla(zonas, n);
+    expect(p.vistas).toEqual([{ x: 0, y: 0, ancho: 2, alto: 1 }, { x: 0, y: 1, ancho: 2, alto: 1 }]);
+    expect(p.tapadas).toEqual([{ x: 2, y: 0, ancho: 2, alto: 1 }, { x: 2, y: 1, ancho: 2, alto: 1 }]);
+    // Todo tapado salvo un hueco destapado en medio
+    const h = partirPorNiebla([{ x: 0, y: 0, ancho: 3, alto: 1 }], { tapada: true, trazos: [rect(1, 0, 1, 1, true)] });
+    expect(h.vistas).toEqual([{ x: 1, y: 0, ancho: 1, alto: 1 }]);
+    expect(h.tapadas).toEqual([{ x: 0, y: 0, ancho: 1, alto: 1 }, { x: 2, y: 0, ancho: 1, alto: 1 }]);
   });
 });

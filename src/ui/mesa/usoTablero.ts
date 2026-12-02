@@ -14,12 +14,30 @@ import type { ControlTablero } from './TableroLienzo';
 /** Tras dejar de mover la cámara, se manda su posición final (el canal se salta los avisos demasiado seguidos). */
 const CAMARA_FINAL_MS = 300;
 
+/**
+ * La escena que el Máster abrió solo para él se recuerda mientras dure la pestaña (por campaña): al ir al Cofre la Mesa
+ * se desmonta y, al volver, tiene que seguir en el mapa en el que estaba, no en el del grupo.
+ */
+const CLAVE_PROPIA = 'mesa-escena-propia:';
+function leerPropia(campanaId: string | null): string | null {
+  if (!campanaId) return null;
+  try { return sessionStorage.getItem(CLAVE_PROPIA + campanaId); } catch { return null; }
+}
+function guardarPropia(campanaId: string | null, id: string | null) {
+  if (!campanaId) return;
+  try {
+    if (id) sessionStorage.setItem(CLAVE_PROPIA + campanaId, id);
+    else sessionStorage.removeItem(CLAVE_PROPIA + campanaId);
+  } catch { /* sin sessionStorage solo se pierde el recuerdo */ }
+}
+
 export function useTablero(esDm: boolean, control: MutableRefObject<ControlTablero | null>) {
   const { estado, rol, actor, sync, hacerMesa } = useCofre();
   const { efimero, escucharEfimero, yoPresente, presentes } = sync;
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : null;
   // El Máster puede abrir otra escena solo para él (para prepararla); los jugadores, la suya
-  const [propia, setPropia] = useState<string | null>(null);
+  const campanaId = sync.activa?.id ?? null;
+  const [propia, setPropia] = useState<string | null>(() => leerPropia(campanaId));
   // Un espectador va solo adonde estén más personajes
   const delGrupo = rol?.tipo === 'espectador' ? escenaDelEspectador(estado) : escenaDe(estado, pjId);
   const escena = (esDm ? escenaPorId(estado, propia) : undefined) ?? delGrupo;
@@ -113,7 +131,7 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   const alternarComoJugador = useCallback(() => setComoJugador((v) => !v), []);
   const alternarSeguidme = useCallback(() => setSeguidme((v) => !v), []);
 
-  const ver = useCallback((id: string | null) => setPropia(id), []);
+  const ver = useCallback((id: string | null) => { setPropia(id); guardarPropia(campanaId, id); }, [campanaId]);
   return {
     vista, escena: conBorrador, mapa, delGrupo, ver, letrero, cambiarCuadricula, probarCuadricula: setPrueba, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
   };

@@ -26,6 +26,8 @@ export interface ControlTablero {
   aMundo: (clientX: number, clientY: number) => { x: number; y: number };
   /** El centro de lo que se ve ahora, en píxeles del mapa. */
   centro: () => { x: number; y: number };
+  /** Botón de en medio (o Espacio + izquierdo) sobre algo encima del mapa: lo mueve. true si lo ha cogido. */
+  arrastrar: (e: PointerEvent) => boolean;
 }
 
 interface Props {
@@ -105,6 +107,7 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
         const r = host.current?.getBoundingClientRect();
         return r ? lienzo.aMundoCliente(r.left + r.width / 2, r.top + r.height / 2) : { x: 0, y: 0 };
       },
+      arrastrar: (e) => lienzo.arrastrarDesde(e),
     } : null;
     return () => { control.current = null; };
   }, [lienzo, control]);
