@@ -61,8 +61,9 @@ ejemplo animado, y se cambia en Ajustes), **todo en pies**, **herramientas por c
 
 Las reglas son las mismas que en `PC2-COFRE.md` §3 y §4. En corto:
 - Ramas `mesa/<tarea>` desde `main` al día; un commit por paso en español; `git pull origin main` a diario y antes del
-  PR; `npm test` y `npm run build`; PR con `gh pr create` (instalar antes `winget install --id GitHub.cli -e` y
-  `gh auth login`: hoy este ordenador no tiene `gh`); fusionar solo con el «sí» de la dueña. Nunca directo a `main`:
+  PR; `npm test` y `npm run build`; PR con `gh pr create` (`gh` ya tiene sesión en este ordenador, cuenta Colmena2003). **Desde el 2026-12-02,
+  por decisión de la dueña, Claude sube, abre el PR y lo fusiona sin preguntar** cuando las pruebas y el build pasan
+  con `main` traída y las comprobaciones del PR están en verde; después le cuenta lo publicado. Nunca directo a `main`:
   `main` se publica sola en la web de los jugadores, así que lo que esté a medias va detrás de la herramienta
   `tablero` o sin enlace.
 - SQL: siguiente número libre en `main`; las funciones que se redefinen enteras llevan
@@ -70,7 +71,8 @@ Las reglas son las mismas que en `PC2-COFRE.md` §3 y §4. En corto:
   aplica solo lo que está en `main`, en orden, mirando antes `list_migrations`, y **con permiso para cada paso**.
 - **La fase 3 (pasar JZSWK8 y las demás campañas a tablas) la hace el PC 2** (su tarea C-1). Antes de probar el
   tablero con la campaña real, mira en `ESTADO-COFRE.md` si ya está.
-- Necesita el «sí» de la dueña: aplicar SQL, push y fusiones, borrar datos, y cada hoja de diseño antes de programarla.
+- Necesita el «sí» de la dueña: aplicar SQL, borrar datos y cada hoja de diseño antes de programarla. Subir y fusionar,
+  no (ver arriba).
 
 ---
 
@@ -181,4 +183,4 @@ no (Discord).
    jugador, en escritorio y en tableta (`resize_window`).
 4. Tiene su archivo en `src/ui/novedades/` si lo ven los jugadores.
 5. `ESTADO-MESA.md` dice qué se hizo, dónde, qué falta y la rama o el PR.
-6. Main traída a la rama justo antes del PR, y el PR fusionado (con el «sí» de la dueña) o esperando.
+6. Main traída a la rama justo antes del PR, y el PR fusionado (por Claude, en cuanto todo esté en verde).
