@@ -13,6 +13,23 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · C-6, grupo C: conjuros a elegir de clases y subclases** (rama `cofre/huecos-conjuros`, sale de
+`cofre/huecos-subclase`). La dueña eligió C1 y C2; C3 (la magia entera del Caballero arcano, el Embaucador arcano y las
+Artes místicas, que hoy no tienen espacios ni conjuros) queda como tarea aparte por decidir.
+- **C1:** `conjurosRasgo.ts` (`CONJUROS_RASGO`: Arcano místico 2014 y 2024, Conjuros insignia, los ocho «Savant» de
+  2024, Secretos mágicos adicionales, Descubrimientos mágicos, trucos de Saber primigenio, Estudiante de lo arcano,
+  Iniciado arcano, Acólito de la naturaleza, Truco extra del Círculo de la Tierra, Ilusión menor). Usa el sistema de
+  conjuros de razas y dotes (`conjurosOtorgados.ts`): `Ganancia.conjurosRasgo`, `DecisionesNivel.conjurosRasgo`, lo
+  que falta en `faltaEnNivel` y los rasgos de conjuro en `aplicarNivel`; un bloque por rasgo en cada nivel del asistente.
+  Más las habilidades que van con esos rasgos (Saber primigenio, Acólito, Estudiante de lo arcano) y el Druídico del
+  Colegio de la Luna.
+- **C2:** `SECRETOS_MAGICOS` (seleccionConjuros.ts): el bardo de 2014 desde el nivel 10 ve aparte los conjuros de todas
+  las clases. Es más permisivo que el manual (que lo limita a los conjuros nuevos de los niveles 10, 14 y 18).
+- Auditoría 80 → 50 (rasgos con elección sin menú 49 → 19: las opcionales y raras del grupo E, Conjuros del vestigio
+  y C3). 5 pruebas en `conjurosRasgo.test.ts`; 1179 pruebas y build en verde; a mano en «Aurora» (brujo de nivel 11:
+  «Arcano místico (nivel 6)»). Sin probar a mano: elegir el conjuro y verlo en la ficha (lo cubren las pruebas del
+  dominio). Pendiente de proponer: que los «Savant» sumen un conjuro gratis cada vez que se gana un nivel de espacio.
+
 **2026-12-02 · C-6: rasgos de clase y subclase que se eligen sin menú, grupos A, B y D** (rama `cofre/huecos-subclase`,
 sale de `cofre/huecos-herramientas`, sin subir). La dueña agrupó los 121 y eligió A (habilidades y herramientas) y B
 (idiomas), y apartar D.

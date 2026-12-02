@@ -261,6 +261,12 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   conFijas({ version: '2024', sub: 'subclase:wizard-enchanter-2024-au', rasgo: 'Enchanting Conversationalist', nivel: 3, titulo: 'Conversador encantador' },
     (['engano', 'intimidacion', 'persuasion'] as Habilidad[]).map(habOpc(false, ' En sus pruebas sumas además tu modificador de Inteligencia (mínimo +1).'))),
   conFijas({ version: '2014', sub: 'subclase:rogue-mastermind-xge', rasgo: 'Master of Intrigue', nivel: 3, titulo: 'Juego del cerebro' }, JUEGOS),
+  conFijas({ version: '2024', sub: 'subclase:bard-moon-2024-frhof', rasgo: 'Primal Lore', nivel: 3, titulo: 'Saber primigenio: habilidad' },
+    (['tratoConAnimales', 'perspicacia', 'medicina', 'naturaleza', 'percepcion', 'supervivencia'] as Habilidad[]).map(habOpc())),
+  conFijas({ version: '2014', sub: 'subclase:cleric-nature', rasgo: 'Acolyte of Nature', nivel: 1, titulo: 'Acólito de la naturaleza: habilidad' },
+    (['tratoConAnimales', 'naturaleza', 'supervivencia'] as Habilidad[]).map(habOpc())),
+  conFijas({ version: '2024', sub: 'subclase:cleric-arcana-2024-au', rasgo: 'Student of Arcana', nivel: 3, titulo: 'Estudiante de lo arcano: habilidad' },
+    (['arcanos', 'historia', 'perspicacia', 'medicina', 'persuasion', 'religion'] as Habilidad[]).map(habOpc())),
   conFijas({ version: '2014', sub: 'subclase:barbarian-giant-bgg', rasgo: 'Giant Power', nivel: 3, titulo: 'Poder del gigante: truco' }, [trucoOpc('Druidismo', 'Druidcraft'), trucoOpc('Taumaturgia', 'Thaumaturgy')]),
   // Linaje dracónico (2014): el color del antepasado decide el daño de la Afinidad elemental del nivel 6
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Dragon Ancestor', antes: 'Draconic Bloodline', nivel: 1, titulo: 'Antepasado dracónico' }, ANTEPASADO),

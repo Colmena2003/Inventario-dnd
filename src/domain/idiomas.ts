@@ -78,6 +78,7 @@ export const IDIOMAS_SUBCLASE: Record<string, { rasgo: string; nivel: number; fi
   'subclase:monk-ascendant-dragon-ftd': { rasgo: 'Draconic Disciple', nivel: 3, fijos: ['Dracónico'] },
   'subclase:ranger-drakewarden-ftd': { rasgo: 'Draconic Gift', nivel: 3, fijos: ['Dracónico'] },
   'subclase:cleric-knowledge': { rasgo: 'Blessings of Knowledge', nivel: 1, elige: 2 },
+  'subclase:bard-moon-2024-frhof': { rasgo: 'Primal Lore', nivel: 3, fijos: ['Druídico'] },
   'subclase:rogue-mastermind-xge': { rasgo: 'Master of Intrigue', nivel: 3, elige: 2 },
 };
 

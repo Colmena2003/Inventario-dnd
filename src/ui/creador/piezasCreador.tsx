@@ -20,6 +20,7 @@ import { nivelTotal } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
 import { ValorPo } from '../Dinero';
 import { VentanaOpciones } from '../CompendioClases';
+import { faltaConjuros } from '../../domain/conjurosOtorgados';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { CamposHabilidad } from '../Habilidades';
 import { UI } from '../iconos';
@@ -618,6 +619,12 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
         </Bloque>
       )}
       {g.experto && <BloqueExperto g={g} antes={antes} d={d} onCambio={onCambio} />}
+      {/* Los conjuros a elegir que da un rasgo (Arcano místico, «Savant», trucos extra…: conjurosRasgo.ts) */}
+      {g.conjurosRasgo.map((x) => (
+        <Bloque key={x.id} titulo={x.nombre} ok={!faltaConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelPj, cat.conjuros).length}>
+          <ConjurosDeEntrada x={x} cat={cat} nivelPj={nivelPj} valor={{ conjuros: d.conjurosRasgo?.[x.id] }} onCambio={(v) => onCambio({ ...d, conjurosRasgo: { ...d.conjurosRasgo, [x.id]: v.conjuros ?? {} } })} />
+        </Bloque>
+      ))}
       {g.mejora && <DecisionMejora cat={cat} d={d} mejora={mejora} dote={dote} onCambio={onCambio} nivelPj={nivelPj} antes={antes} />}
       {g.elecciones.map(({ eleccion, nuevas }) => {
         const elegidas = d.elecciones?.[eleccion.nombre] ?? [];

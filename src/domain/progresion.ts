@@ -4,7 +4,8 @@
 // Todo son funciones puras; los ids de los rasgos nuevos se dan desde fuera para que repetir el cambio no los duplique.
 
 import { rasgoDeEntrada, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type RasgoClase, type SubclaseCompendio } from './compendio';
-import { conjurosAlDia, faltaConjuros, rasgosDeConjuros } from './conjurosOtorgados';
+import { conjurosAlDia, faltaConjuros, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
+import { conjurosDeRasgos } from './conjurosRasgo';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
@@ -75,6 +76,8 @@ export interface Ganancia {
   conjuros: GananciaConjuros | null;
   /** [5e] Experto: cuántas competencias se duplican y si pueden ser las herramientas de ladrón. Depende de las competencias ya elegidas. */
   experto: { cuantas: number; herramientas: boolean } | null;
+  /** Los rasgos de este nivel que dan conjuros a elegir (Arcano místico, «Savant»…: conjurosRasgo.ts). */
+  conjurosRasgo: ConConjuros[];
 }
 
 export interface DecisionesNivel {
@@ -95,6 +98,8 @@ export interface DecisionesNivel {
   habilidades?: Habilidad[];
   /** Las competencias que se duplican con Experto (habilidades, o `herramientas-ladron`). */
   experto?: string[];
+  /** Los conjuros elegidos de los rasgos que los dan (conjurosRasgo.ts), por el id del rasgo. */
+  conjurosRasgo?: Record<string, EleccionConjuros>;
 }
 
 /** El total acumulado de una elección a ese nivel: el valor del último nivel en que cambió. */
@@ -170,6 +175,7 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     elecciones,
     conjuros: conjurosDe(clase, nivel, nivelMaxForzado),
     experto: expertoDe(clase, nivel),
+    conjurosRasgo: conjurosDeRasgos(clase.id, subclase?.id, delNivel, (subclase?.rasgos ?? []).filter((r) => (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel))),
   };
 }
 
@@ -216,6 +222,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
   if (g.mejora && d.rasgoPropio) { const m = validarHabilidad(d.rasgoPropio); if (m) falta.push(`Rasgo personalizado: ${m.charAt(0).toLowerCase()}${m.slice(1)}`); }
   else if (g.mejora) { const m = motivoDote(cat, d.mejora); if (m) falta.push(m); else falta.push(...conjurosDeDote(d.mejora?.doteId, d.mejora)); }
   if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto); if (m) falta.push(m); }
+  for (const x of g.conjurosRasgo) falta.push(...faltaConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelPj, cat.conjuros));
   const yaTiene = new Set((p?.habilidades ?? []).map((h) => h.nombre));
   for (const { eleccion, nuevas } of g.elecciones) {
     const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
@@ -278,6 +285,8 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   // El rasgo «Expertise» no se añade como texto: a la ficha llega lo elegido, con sus pericias
   const nuevos: HabilidadPj[] = g.rasgos.filter((r) => !yaTiene.has(idRasgoClase(clase, r.nombre)) && !(g.experto && r.nombre === 'Expertise')).map((r) => rasgoDeClase(clase, r, ids()));
   if (g.experto) nuevos.push(rasgoExperto(clase, nivel, d.experto ?? [], ids()));
+  // Los conjuros elegidos de los rasgos que los dan (Arcano místico, «Savant»…)
+  for (const x of g.conjurosRasgo) nuevos.push(...rasgosDeConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos]));
   // Una dote u opción de clase con conjuros (Iniciado en la magia, Armor of Shadows, Blessed Warrior…) los pone en la ficha con lo elegido
   const conDote = (dote: EntradaDote | EntradaOpcion, el: Eleccion | undefined): HabilidadPj[] => {
     const rasgo = rasgoDeEntrada(dote, ids(), el);

@@ -18,7 +18,7 @@ const NIVEL_MAX = 20;
 function tiposDeNivel(p: PasoDeNivel) {
   const sub = p.g.eligeSubclase || p.g.rasgosSubclase.length > 0 || p.g.elecciones.some((x) => x.deSubclase);
   const mejora = p.g.mejora || p.g.elecciones.some((x) => x.eleccion.tipo.includes('dote:EB'));
-  const clase = p.g.rasgos.length > 0 || p.g.elecciones.some((x) => !x.deSubclase && !x.eleccion.tipo.includes('dote:EB')) || !!p.g.experto || !!p.g.conjuros || (!sub && !mejora);
+  const clase = p.g.rasgos.length > 0 || p.g.elecciones.some((x) => !x.deSubclase && !x.eleccion.tipo.includes('dote:EB')) || !!p.g.experto || !!p.g.conjuros || p.g.conjurosRasgo.length > 0 || (!sub && !mejora);
   return { clase, sub, mejora };
 }
 
@@ -248,7 +248,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                         </Bloque>
                       ) : null}
                       <DecisionesDeNivel cat={cat} g={p.g} d={d} antes={p.antes} onCambio={(x) => poner(p.nivel, x)} />
-                      {!p.g.eligeSubclase && !p.g.mejora && !p.g.experto && !p.g.elecciones.length && !(p.nivel === 1 && (habs?.elige || multi?.elige)) && <p className="cw-sin">Nada que decidir en este nivel.</p>}
+                      {!p.g.eligeSubclase && !p.g.mejora && !p.g.experto && !p.g.elecciones.length && !p.g.conjurosRasgo.length && !(p.nivel === 1 && (habs?.elige || multi?.elige)) && <p className="cw-sin">Nada que decidir en este nivel.</p>}
                     </div>
                   </div>
                 </article>
