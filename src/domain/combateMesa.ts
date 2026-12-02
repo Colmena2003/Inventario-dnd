@@ -1,0 +1,108 @@
+// El combate en el tablero (B4, docs/hoja-de-ruta/PC1-MESA.md, M-4). El motor ya existe (iniciativa.ts, turnos.ts,
+// porTurno.ts, economia.ts): esto solo junta lo que la Mesa necesita para enseñarlo sobre el mapa.
+//   · «Añadir al combate» lo que hay seleccionado: de fichas a actores, sin repetir y sin los que ya están en el orden;
+//   · dónde está la ficha de quien actúa, para que la cámara la siga o se centre al hacer clic en su retrato;
+//   · quién resuelve cada cosa que queda pendiente en el turno (el Máster todo; el jugador, lo de sus personajes);
+//   · la guarida, que actúa en la iniciativa 20 y pierde los empates (se ve sola si una criatura del orden tiene
+//     acciones de guarida en su bloque), y el temporizador opcional del turno.
+// Puro.
+
+import { actorDe, instancia } from './actor';
+import { casillasDe, fichaALaVista, fichaDeActor, fichasDe } from './fichas';
+import { pendientesTurno, type Pendiente } from './turnos';
+import type { Estado, PuestoIniciativa } from './tipos';
+
+// ── Añadir al combate ────────────────────────────────────────────
+
+/**
+ * De las fichas elegidas, los actores que pueden entrar en el combate (`nuevos`) y los que ya estaban (`yaEstan`), en
+ * el orden en que se eligieron y sin repetir (un actor puede tener ficha en dos escenas).
+ */
+export function actoresParaCombate(e: Estado, fichaIds: readonly string[]): { nuevos: string[]; yaEstan: string[] } {
+  const enOrden = new Set((e.encuentro?.orden ?? []).map((p) => p.id));
+  const vistos = new Set<string>();
+  const nuevos: string[] = [];
+  const yaEstan: string[] = [];
+  for (const id of fichaIds) {
+    const f = fichasDe(e).find((x) => x.id === id);
+    if (!f || vistos.has(f.actorId) || !actorDe(e, f.actorId)) continue;
+    vistos.add(f.actorId);
+    (enOrden.has(f.actorId) ? yaEstan : nuevos).push(f.actorId);
+  }
+  return { nuevos, yaEstan };
+}
+
+// ── La cámara ────────────────────────────────────────────────────
+
+/**
+ * El centro (en casillas) de la ficha de ese actor en esa escena, para centrar la vista en ella. Nada si no tiene
+ * ficha allí o si quien mira no la puede ver (escondida, en una escena preparada o de una criatura oculta).
+ */
+export function centroDeActor(e: Estado, escenaId: string | undefined, actorId: string | null | undefined, esDm: boolean): { x: number; y: number } | null {
+  if (!escenaId || !actorId) return null;
+  const f = fichaDeActor(e, escenaId, actorId);
+  if (!f || (!esDm && !fichaALaVista(e, f))) return null;
+  const t = casillasDe(e, f);
+  return { x: f.x + t.ancho / 2, y: f.y + t.alto / 2 };
+}
+
+// ── Lo pendiente del turno ───────────────────────────────────────
+
+/** Lo pendiente del turno que ese usuario puede resolver: el Máster, todo; un jugador, solo lo de sus personajes. */
+export function pendientesPara(e: Estado, quien: { esDm: boolean; personajes: readonly string[] }): Pendiente[] {
+  const r = pendientesTurno(e);
+  return quien.esDm ? r : r.filter((p) => quien.personajes.includes(p.actorId));
+}
+
+// ── La guarida (iniciativa 20) ───────────────────────────────────
+
+export const INICIATIVA_GUARIDA = 20;
+
+const DE_GUARIDA = /guarida|\blair\b/i;
+
+/** Las criaturas del orden de iniciativa que tienen acciones de guarida en su bloque (solo las ve el Máster). */
+export function criaturasConGuarida(e: Estado): string[] {
+  const r: string[] = [];
+  for (const p of e.encuentro?.orden ?? []) {
+    if (p.tipo !== 'criatura') continue;
+    const i = instancia(e, p.id);
+    const c = i && (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
+    if (c?.habilidades.some((h) => DE_GUARIDA.test(h.nombre ?? ''))) r.push(p.id);
+  }
+  return r;
+}
+
+/**
+ * Dónde va la marca de la guarida en el orden (ya ordenado): el índice del primer puesto que actúa DESPUÉS de ella
+ * (iniciativa por debajo de 20; la guarida pierde los empates, así que un 20 va antes). `orden.length` si nadie.
+ */
+export function huecoGuarida(orden: readonly Pick<PuestoIniciativa, 'iniciativa'>[]): number {
+  const i = orden.findIndex((p) => p.iniciativa < INICIATIVA_GUARIDA);
+  return i < 0 ? orden.length : i;
+}
+
+/**
+ * Si al pasar del turno de `antes` al de `despues` (ids de `orden`, ya ordenado) se cruza la iniciativa 20: entonces le
+ * toca a la guarida y el Máster recibe el aviso. Cuenta la vuelta de ronda (de los últimos a los primeros) y el primer
+ * turno del combate (sin `antes`).
+ */
+export function cruzaGuarida(orden: readonly Pick<PuestoIniciativa, 'id' | 'iniciativa'>[], antes: string | null, despues: string | null): boolean {
+  if (!despues) return false;
+  const hueco = huecoGuarida(orden);
+  const d = orden.findIndex((p) => p.id === despues);
+  if (d < 0) return false;
+  const a = antes ? orden.findIndex((p) => p.id === antes) : -1;
+  if (a < 0) return d >= hueco;
+  if (d > a) return a < hueco && d >= hueco;
+  if (d === a) return false;
+  // Vuelta de ronda: del `antes` hasta el final y del principio hasta `despues`
+  return a < hueco || d >= hueco;
+}
+
+// ── El temporizador del turno ────────────────────────────────────
+
+/** Los segundos que le quedan al turno (negativo: se ha pasado). Nada si no hay temporizador o el turno no tiene hora. */
+export function tiempoRestante(turnoDesde: number | undefined, ahora: number, segundos: number | null | undefined): number | null {
+  if (!segundos || segundos <= 0 || turnoDesde === undefined) return null;
+  return Math.ceil(segundos - (ahora - turnoDesde) / 1000);
+}

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El tablero · combate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#060504}
+.hoja{width:1920px;box-sizing:border-box;padding:40px 48px 56px;display:grid;grid-template-columns:repeat(12,1fr);gap:28px;font-family:'Alegreya Sans',sans-serif;color:#e8dfcc}
+.panel{position:relative;box-sizing:border-box;padding:24px 26px 26px;background:linear-gradient(180deg,#16120e 0%,#0f0c0a 55%,#0c0a08 100%);border:1px solid #5e4c2c;box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 14px 40px rgba(0,0,0,.7)}
+.cn{position:absolute;width:30px;height:30px;fill:none;stroke:#b89a55;stroke-width:1.2;pointer-events:none}
+.cn.tl{left:-3px;top:-3px}.cn.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+.cap{font:600 12px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.h{margin:4px 0 6px;font-family:'Cinzel',serif;font-weight:600;letter-spacing:.04em;color:#eedcb0}
+.h1{font-size:34px}.h2{font-size:21px}
+.p{margin:0;font-size:15px;line-height:1.45;color:#cfc3aa}
+.nota{margin:10px 0 0;font-size:13px;line-height:1.4;color:#9d917b}
+.kbd{display:inline-block;min-width:18px;padding:1px 6px;margin:0 2px;text-align:center;font:600 11px 'Alegreya Sans',sans-serif;color:#eedcb0;background:#0b0907;border:1px solid #5e4c2c;border-bottom-width:2px;border-radius:3px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+
+/* Mapa con casillas de 50 px (5 pies) */
+.mapa{position:relative;overflow:hidden;border:1px solid #2b241b;background:
+  repeating-linear-gradient(0deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),
+  radial-gradient(circle at 35% 40%,#6d5a3a 0,#4a3d28 45%,#2f3a2c 100%)}
+.mapa::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.75)}
+.mapa svg.capa{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* Fichas (el Token.tsx de siempre, aquí como disco con iniciales) */
+.f{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;z-index:1}
+.tk{--t:44px;--aro:#a88a4c;--aro2:#e2c27a;position:relative;flex:none;width:var(--t);height:var(--t);border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 35%,var(--tint,#6a3a2a) 0,#1a120a 78%);
+  box-shadow:0 0 0 2px #0b0907,0 0 0 4px var(--aro),0 0 0 5px var(--aro2),0 3px 10px rgba(0,0,0,.6);
+  font:700 calc(var(--t)*.3) 'Cinzel',serif;color:#f1e3c0;text-shadow:0 1px 3px #000}
+.tk.enemigo{--aro:#7a2a20;--aro2:#c0503f}
+.placa{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);padding:0 7px;white-space:nowrap;font:600 12px/18px 'Alegreya',serif;color:#eedcb0;background:linear-gradient(180deg,rgba(26,20,14,.92),rgba(12,10,8,.92));border:1px solid #5e4c2c;border-radius:2px}
+.fantasma{opacity:.55}
+.origen{opacity:.35;filter:grayscale(.6)}
+
+/* Ruta y regla */
+.etq{position:absolute;z-index:2;transform:translate(-50%,-100%);padding:2px 9px;white-space:nowrap;font:700 15px/20px 'Alegreya',serif;color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border:1px solid #f6e2a8;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.6)}
+.etq small{font:600 11px 'Alegreya Sans',sans-serif;color:#4a3410;margin-left:4px}
+.etq.rojo{color:#fff1e8;background:linear-gradient(180deg,#c0503f,#7a2a20);border-color:#e08a7a}
+.etq.rojo small{color:#f3c9bf}
+.etq.azul{color:#eaf3ff;background:linear-gradient(180deg,#4d7499,#284563);border-color:#9cc6f0}
+.etq.azul small{color:#cfe0f5}
+.ao{position:absolute;z-index:2;transform:translate(-50%,0);padding:2px 8px;white-space:nowrap;font:600 12px/18px 'Alegreya',serif;color:#fff1e8;background:rgba(122,42,32,.95);border:1px solid #e08a7a;border-radius:2px}
+@keyframes latir{0%,100%{opacity:.35}50%{opacity:.85}}
+.latir{animation:latir 1.4s ease-in-out infinite}
+
+/* Terreno difícil */
+.dificil{position:absolute;background:repeating-linear-gradient(135deg,rgba(156,120,60,.0) 0 7px,rgba(214,176,98,.28) 7px 9px);border:1px dashed rgba(224,186,98,.45)}
+
+/* Barra de mano: el trozo nuevo de movimiento */
+.bm{position:relative;display:flex;align-items:stretch;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #33291a,0 14px 30px rgba(0,0,0,.75)}
+.bm-quien{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px;border-right:1px solid #33291a}
+.bm-quien .tk{--t:58px}
+.bm-quien b{font:600 14px 'Alegreya',serif;color:#eedcb0}
+.mov{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px 18px;min-width:310px;border-right:1px solid #33291a}
+.mov-cab{display:flex;align-items:baseline;justify-content:space-between}
+.mov-cab .num{font:700 26px 'Alegreya',serif;color:#f6e2a8}
+.mov-cab .num small{font:500 14px 'Alegreya',serif;color:#a7987c}
+.velos{display:flex;gap:4px}
+.velo-op{padding:2px 9px;font:600 12px 'Alegreya',serif;color:#a7987c;border:1px solid #4a3c26;border-radius:11px}
+.velo-op.on{color:#1a1206;background:#c49a45;border-color:#f0d38a}
+.tira{position:relative;height:12px;background:#0b0907;border:1px solid #5e4c2c}
+.tira i{position:absolute;top:1px;bottom:1px;left:1px}
+.tira .gastado{background:#3a2c1a}
+.tira .queda{background:linear-gradient(180deg,#f0d38a,#a88a4c)}
+.tira .doble{background:repeating-linear-gradient(90deg,#c49a45 0 6px,#8f774e 6px 8px)}
+.tira .marca{position:absolute;top:-4px;bottom:-4px;width:2px;background:#eedcb0}
+.comunes{display:grid;grid-template-columns:repeat(4,auto);gap:6px;padding:12px 16px;align-content:center}
+.com{position:relative;display:flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 6px;font:600 13px 'Alegreya',serif;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.com.hov{border-color:#e0ba62;color:#f6e2a8;background:rgba(224,186,98,.1)}
+.com.on{border-color:#e0ba62;color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45)}
+.coste{width:20px;height:20px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 9px 'Alegreya Sans',sans-serif;font-style:normal;color:#fff}
+.coste.acc{background:radial-gradient(circle,#4f8a3a,#22401a);box-shadow:0 0 0 1px #9fd07f}
+.coste.adi{background:radial-gradient(circle,#c4862f,#5a3a10);box-shadow:0 0 0 1px #f0c070}
+.leyenda{display:flex;gap:8px;margin-top:10px;font-size:13px;color:#9d917b;align-items:center}
+.atajos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 22px;margin-top:16px;font-size:14px;color:#cfc3aa}
+
+/* Herramientas de mapa (la pestaña retráctil que ya existe) */
+.herr{position:absolute;right:0;top:20px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.herr .b{width:42px;height:42px;display:flex;align-items:center;justify-content:center;color:#e2c27a;background:linear-gradient(270deg,#120e0a,#1d1610);border:1px solid #5e4c2c;border-right:0;border-radius:8px 0 0 8px}
+.herr .b.on{color:#f6e2a8;background:linear-gradient(270deg,#2a1f14,#3a2c1a);box-shadow:inset 2px 0 0 #e0ba62}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.cinta{position:absolute;left:50%;transform:translateX(-50%);z-index:3;padding:6px 20px;font:italic 13px 'Alegreya',serif;color:#eedcb0;background:rgba(12,10,8,.92);border:1px solid #8f774e;white-space:nowrap}
+
+/* M-4: cinta de iniciativa, turno y pendientes */
+.cinta-ini{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(180deg,rgba(29,22,16,.96),rgba(14,10,6,.96));border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #33291a,0 10px 24px rgba(0,0,0,.7)}
+.ronda{display:flex;flex-direction:column;align-items:center;padding:0 10px 0 0;border-right:1px solid #33291a}
+.ronda span{font:600 10px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.ronda b{font:700 26px/1 'Alegreya',serif;color:#f6e2a8}
+.ini-li{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+.ini-li .n{font:700 13px 'Alegreya',serif;color:#cfc3aa}
+.ini-li.activo .tk{--t:64px;box-shadow:0 0 0 2px #0b0907,0 0 0 4px #e0ba62,0 0 0 5px #f6e2a8,0 0 18px rgba(224,186,98,.7)}
+.ini-li.hecho{opacity:.55}
+.reloj{position:absolute;left:-4px;right:-4px;bottom:-9px;height:5px;background:#0b0907;border:1px solid #5e4c2c}
+.reloj i{position:absolute;left:1px;top:1px;bottom:1px;background:linear-gradient(90deg,#f0d38a,#a88a4c)}
+.guarida{display:flex;flex-direction:column;align-items:center;gap:4px}
+.guarida .tk{--t:42px;--aro:#5a4a7a;--aro2:#a08ad0;background:radial-gradient(circle at 50% 35%,#3a2c52 0,#120c1a 78%);font-size:18px}
+.guarida .n{font:italic 600 12px 'Alegreya',serif;color:#c8b8ee}
+.sin{display:flex;flex-direction:column;align-items:center;gap:4px}
+.sin .tk{opacity:.6}
+.sin .n{font:600 13px 'Alegreya',serif;color:#8f846f}
+.btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;font:600 14px 'Alegreya',serif;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.btn.oro{color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border-color:#f6e2a8}
+.btn.chico{height:28px;padding:0 10px;font-size:13px}
+.menu-sel{position:absolute;z-index:3;display:flex;gap:4px;padding:5px;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;box-shadow:0 8px 20px rgba(0,0,0,.7)}
+.sel{box-shadow:0 0 0 2px #0b0907,0 0 0 4px #e0ba62 !important}
+.caja{position:absolute;border:1.5px dashed #e0ba62;background:rgba(224,186,98,.07)}
+.activa-mapa .tk{box-shadow:0 0 0 2px #0b0907,0 0 0 4px #e0ba62,0 0 0 5px #f6e2a8,0 0 26px 6px rgba(224,186,98,.55)}
+.pend{display:flex;gap:8px;padding:8px;background:linear-gradient(180deg,rgba(29,22,16,.96),rgba(14,10,6,.96));border:1px solid #8f774e;border-bottom:0}
+.pc{display:flex;flex-direction:column;gap:6px;min-width:210px;padding:9px 11px;background:#0f0c0a;border:1px solid #5e4c2c}
+.pc .t{font:600 15px 'Alegreya',serif;color:#eedcb0}
+.pc .d{font-size:13px;color:#9d917b}
+.pc .fila{display:flex;gap:6px}
+.pc.hecho{opacity:.5}
+.pc.muerte{border-color:#7a2a20}
+.econ{display:flex;align-items:center;gap:10px;padding:12px 16px;border-right:1px solid #33291a}
+.ia{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 10px 'Alegreya Sans',sans-serif;color:#fff}
+.ia.acc{background:radial-gradient(circle,#4f8a3a,#22401a);box-shadow:0 0 0 2px #9fd07f}
+.ia.adi{background:radial-gradient(circle,#c4862f,#5a3a10);box-shadow:0 0 0 2px #f0c070}
+.ia.rea{background:radial-gradient(circle,#8a4fb0,#3a1a50);box-shadow:0 0 0 2px #d0a0f0}
+.ia.off{filter:grayscale(1) brightness(.5)}
+.bloque{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-right:1px solid #33291a}
+.hab{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px 0 5px;font:600 13px 'Alegreya',serif;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.hab small{font:500 12px 'Alegreya',serif;color:#9d917b}
+.pips{display:flex;gap:4px}
+.pips i{width:12px;height:12px;transform:rotate(45deg);background:#e0ba62;border:1px solid #f6e2a8}
+.pips i.off{background:#2a2016;border-color:#5e4c2c}
+.toast{position:absolute;z-index:4;left:50%;transform:translateX(-50%);padding:7px 18px;font:italic 14px 'Alegreya',serif;color:#e6dcff;background:rgba(26,18,38,.95);border:1px solid #a08ad0;white-space:nowrap}
+</style>
+</helmet>
+
+<main class="hoja">
+
+  <header style="grid-column: 1 / -1">
+    <div class="cap">Mesa de juego · B4 (M-4)</div>
+    <h1 class="h h1">El combate en el tablero</h1>
+    <p class="p" style="max-width: 1350px">Desde que se quitó la ventana de Combate, en la Mesa no se puede empezar un combate ni ver lo que toca en cada turno. Esta hoja lo pone <b>todo sobre el mapa y en los bordes</b>, sin ventanas nuevas: el combate se arranca desde la selección de fichas, la <b>cinta de iniciativa</b> de arriba (la que ya existe) gana la tirada, la guarida y el reloj, y lo que hay que tirar al empezar el turno sale <b>pegado encima de la barra de mano</b>. El motor ya está hecho (iniciativa, turnos, pendientes, legendarias, anunciar conjuro): aquí solo se le pone cara.</p>
+  </header>
+
+  <!-- 1. Empezar -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1 · Empezar un combate (Máster)</div>
+    <h2 class="h h2">Seleccionar fichas → «Al combate» → tirar → empezar</h2>
+    <p class="p" style="max-width: 1600px">El Máster elige fichas con la caja o con <span class="kbd">Mayús</span> y, en el menú que sale bajo la selección (el de siempre), pulsa <b>⚔ Al combate</b> (o <span class="kbd">C</span>). Entran en la cinta de arriba <b>sin iniciativa todavía</b>, en gris. Las criaturas las tira el Máster de golpe con <b>«Tirar las criaturas»</b> (agrupando las iguales si quiere: «Lobos» con una sola tirada); cada jugador ve en su barra de mano un botón dorado <b>«Tirar iniciativa»</b> y su dado sale en la mesa 3D. Clic derecho en un retrato de la cinta: poner a mano, marcar sorprendido o sacarlo. Cuando están todos, <b>«Empezar»</b>; el que falte se puede dejar fuera.</p>
+    <div class="dos">
+      <div>
+        <div class="cap">La selección y su menú</div>
+        <div class="mapa" style="height:360px">
+          <div class="caja" style="left:240px;top:90px;width:230px;height:170px"></div>
+          <div class="f" style="left:100px;top:200px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><div class="placa">Aria</div></div>
+          <div class="f" style="left:300px;top:100px;width:50px;height:50px"><div class="tk enemigo sel" style="--tint:#4a3d2e"><span>LO</span></div><div class="placa">Lobo 1</div></div>
+          <div class="f" style="left:400px;top:150px;width:50px;height:50px"><div class="tk enemigo sel" style="--tint:#4a3d2e"><span>LO</span></div><div class="placa">Lobo 2</div></div>
+          <div class="f" style="left:300px;top:200px;width:50px;height:50px"><div class="tk enemigo sel" style="--tint:#5a2e2e"><span>JE</span></div><div class="placa">Jefe goblin</div></div>
+          <div class="menu-sel" style="left:250px;top:282px"><span class="btn oro chico">⚔ Al combate <span class="kbd">C</span></span><span class="btn chico">Esconder</span><span class="btn chico">Bloquear</span><span class="btn chico">⋯</span></div>
+        </div>
+        <p class="nota">Si alguno ya estaba en el combate, no se duplica: el aviso dice «Lobo 1 ya estaba».</p>
+      </div>
+      <div>
+        <div class="cap">La cinta, antes de empezar</div>
+        <div class="mapa" style="height:360px;display:flex;align-items:flex-start;justify-content:center;padding-top:22px;box-sizing:border-box">
+          <div class="cinta-ini" style="position:relative;z-index:2">
+            <div class="ronda"><span>Ronda</span><b>–</b></div>
+            <div class="ini-li"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><span class="n">17</span></div>
+            <div class="ini-li"><div class="tk enemigo" style="--tint:#5a2e2e"><span>JE</span></div><span class="n">14</span></div>
+            <div class="sin"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><span class="n">?</span></div>
+            <div class="sin"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><span class="n">?</span></div>
+            <div class="sin"><div class="tk" style="--tint:#2f5d3a"><span>BR</span></div><span class="n">?</span></div>
+            <div style="display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:1px solid #33291a"><span class="btn chico">🎲 Tirar las criaturas</span><span class="btn oro chico">Empezar</span></div>
+          </div>
+          <div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:2"><span class="btn oro">🎲 Tirar iniciativa · Bran</span></div>
+        </div>
+        <p class="nota">Abajo, lo que ve el jugador de Bran en su barra de mano mientras le falta la suya.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. En marcha -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2 · Con el combate en marcha</div>
+    <h2 class="h h2">Quién actúa se ve en la cinta y en el mapa, y la cámara le sigue</h2>
+    <p class="p" style="max-width: 1600px"><b>Clic en un retrato de la cinta</b> centra la vista en su ficha (si la puedes ver). La ficha de quien actúa lleva el <b>aro dorado con brillo</b> sobre el mapa. Al pasar el turno, <b>la cámara va sola a la ficha nueva</b>, salvo que la hayas movido a mano en los últimos segundos o apagues «Seguir el turno» (el ojo junto a la ronda). <b>Guarida</b>: si una criatura del combate tiene «acciones de guarida» en su bloque, el Máster ve una marca violeta en el 20 (pierde los empates) y, al cruzarla, un aviso «Acciones de guarida: Dragón rojo». Los jugadores no la ven. <b>Reloj</b> (opcional, apagado por defecto): una tira bajo el retrato activo que se vacía; al acabarse se pone roja, <b>no pasa el turno sola</b>.</p>
+    <div class="mapa" style="height:430px;margin-top:16px">
+      <div style="position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:3" class="cinta-ini">
+        <div class="ronda"><span>Ronda</span><b>2</b></div>
+        <span style="color:#e2c27a;font-size:20px" title="Seguir el turno">👁</span>
+        <div class="ini-li hecho"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><span class="n">22</span></div>
+        <div class="guarida"><div class="tk"><span>✦</span></div><span class="n">Guarida · 20</span></div>
+        <div class="ini-li activo"><div class="tk enemigo" style="--tint:#5a2e2e"><span>JE</span></div><span class="n">14</span><div class="reloj"><i style="width:62%"></i></div></div>
+        <div class="ini-li"><div class="tk" style="--tint:#2f5d3a"><span>BR</span></div><span class="n">11</span></div>
+        <div class="ini-li"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><span class="n">8</span></div>
+      </div>
+      <div class="toast" style="top:122px">✦ Acciones de guarida: Dragón rojo (solo lo ves tú)</div>
+      <div class="f" style="left:300px;top:250px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><div class="placa">Aria</div></div>
+      <div class="f activa-mapa" style="left:600px;top:230px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#5a2e2e"><span>JE</span></div><div class="placa">Jefe goblin</div></div>
+      <div class="f" style="left:850px;top:300px;width:50px;height:50px"><div class="tk" style="--tint:#2f5d3a"><span>BR</span></div><div class="placa">Bran</div></div>
+      <div class="f" style="left:1100px;top:260px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><div class="placa">Lobo 1</div></div>
+    </div>
+  </section>
+
+  <!-- 3. Pendientes del turno -->
+  <section class="panel" style="grid-column: 1 / 8">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">3 · Lo que pasa al empezar o acabar el turno</div>
+    <h2 class="h h2">Pegado encima de la barra de mano, una tarjeta por cosa</h2>
+    <p class="p">Lo que el motor ya calcula (salvación de muerte, salvaciones que repite una condición, daño continuo, regeneración, recargas) sale como una fila de tarjetas <b>justo encima de la barra de mano</b> de quien lo resuelve: el jugador, lo de su personaje; el Máster, lo de las criaturas (y puede tirar lo de cualquiera). Cada tarjeta tira con su botón y se tacha al hacerlo; la del daño deja elegir <b>Aplicar</b> o no. Al pasar el turno con alguna sin tirar, aviso suave «Queda: salvación de SAB de Aria» (no bloquea).</p>
+    <div style="margin-top:18px;width:900px">
+      <div class="pend">
+        <div class="pc muerte"><span class="t">Salvación de muerte</span><span class="d">Aria · 1 éxito, 1 fallo</span><div class="fila"><span class="btn oro chico">🎲 Tirar</span></div></div>
+        <div class="pc"><span class="t">SAB · Asustada (CD 13)</span><span class="d">Si la supera, se acaba</span><div class="fila"><span class="btn oro chico">🎲 Tirar</span></div></div>
+        <div class="pc hecho"><span class="t">1d6 fuego · Ardiendo</span><span class="d">Tirado: 4 · aplicado</span><div class="fila"><span class="btn chico">✓ Hecho</span></div></div>
+      </div>
+      <div class="bm" style="width:900px">
+        <div class="bm-quien"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><b>Aria</b></div>
+        <div class="econ"><span class="ia acc">ACC</span><span class="ia adi">ADI</span><span class="ia rea">REA</span></div>
+        <div class="mov" style="min-width:220px"><div class="mov-cab"><span class="cap">Movimiento</span><span class="num">30 <small>de 30 pies</small></span></div><div class="tira"><i class="queda" style="width:99%"></i></div></div>
+        <div style="display:flex;align-items:center;padding:0 16px"><span class="btn oro">Terminar turno</span></div>
+      </div>
+    </div>
+    <p class="nota">Los tres círculos son los iconos de acción, adicional y reacción de siempre (IconoAccion, los de bg3.wiki); gastados, en gris. La tarjeta de la muerte, con el borde rojo oscuro.</p>
+  </section>
+
+  <!-- 4. Criatura del Máster -->
+  <section class="panel" style="grid-column: 8 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">4 · El turno de una criatura (Máster)</div>
+    <h2 class="h h2">La barra de mano se vuelve su bloque</h2>
+    <p class="p">Cuando actúa una criatura, o el Máster elige una ficha de criatura, la barra de mano enseña <b>su bloque clicable</b>: sus acciones (clic: tira el ataque y el daño), las legendarias con sus rombos, las reacciones y <b>«Anunciar conjuro»</b> (sale su tarjeta en el registro y, a quien pueda, el Contrahechizo). Doble clic en la ficha sigue abriendo el bloque entero.</p>
+    <div class="bm" style="margin-top:18px;flex-wrap:wrap">
+      <div class="bm-quien"><div class="tk enemigo" style="--tint:#5a2e2e"><span>JE</span></div><b>Jefe goblin</b></div>
+      <div class="econ"><span class="ia acc">ACC</span><span class="ia adi off">ADI</span><span class="ia rea">REA</span></div>
+      <div class="bloque">
+        <span class="cap">Acciones</span>
+        <span class="hab"><span class="ia acc" style="width:22px;height:22px;font-size:8px">A</span>Cimitarra <small>+4 · 1d6+2 cortante</small></span>
+        <span class="hab"><span class="ia acc" style="width:22px;height:22px;font-size:8px">A</span>Arco corto <small>+4 · 80/320 pies</small></span>
+      </div>
+      <div class="bloque" style="border-right:0">
+        <span class="cap">Legendarias</span><div class="pips"><i></i><i></i><i class="off"></i></div>
+        <span class="cap" style="margin-top:6px">Reacción</span>
+        <span class="hab"><span class="ia rea" style="width:22px;height:22px;font-size:8px">R</span>Redirigir ataque</span>
+        <span class="btn chico">✦ Anunciar conjuro</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Atajos -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">5 · Atajos nuevos, y dónde se ajusta</div>
+    <div class="atajos">
+      <div><span class="kbd">C</span> con fichas elegidas: al combate</div>
+      <div><span class="kbd">Espacio</span>: terminar mi turno / el Máster pasa el turno</div>
+      <div><span class="kbd">Mayús</span> + <span class="kbd">Espacio</span>: turno anterior (Máster)</div>
+      <div><span class="kbd">F</span>: centrar en quien actúa</div>
+      <div>El reloj y «Seguir el turno»: en el menú de la ronda (clic en «Ronda»)</div>
+      <div>Terminar el combate: menú de la ronda, con confirmación</div>
+    </div>
+    <p class="nota">Pregunta para la dueña: ¿el reloj del turno lo quieres como <b>regla de la mesa</b> (se elige al crear la campaña, con su ejemplo animado) o solo en el menú de la ronda, para encenderlo cuando haga falta?</p>
+  </section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
