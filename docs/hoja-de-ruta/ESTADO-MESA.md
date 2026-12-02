@@ -14,6 +14,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · M-5 empezado: dominio de la niebla y su hoja** (rama `mesa/b6-niebla`, desde `main` con M-4 dentro;
+**sin SQL**: la niebla va en la fila de la escena, que solo escribe el Máster).
+- `domain/niebla.ts`: trazos (rectángulo, círculo, polígono, pincel) que tapan o, con `quita`, destapan, en casillas;
+  el último que cubre un punto manda (`tapadoEn`); «Tapar todo» / «Destapar todo» (`nieblaEntera`); un trazo nuevo se
+  come los que cubre del todo; límites (500 trazos, 12 000 números); `fichaALaVista` (se ve si asoma una casilla).
+- Acciones `niebla-trazo` y `niebla-entera` en `accionesMesa.ts` (solo el Máster, se deshacen). Campo `Escena.niebla`.
+- Hoja `diseno/Niebla.dc.html` **esperando el «sí» de la dueña** (y su respuesta: ¿escenas nuevas despejadas o
+  tapadas?). Falta: pintarla en el lienzo (translúcida al Máster, opaca y suave al jugador), esconder las fichas
+  tapadas al jugador, la paleta, «Ver como jugador», la novedad y la prueba con dos clientes.
+
 **2026-12-02 · M-4 hecho: el combate en el tablero** (rama `mesa/b4-combate`, con `main` al día y M-3 ya dentro; PR abierto;
 **sin SQL**: el encuentro es la fila `party/encuentro` de siempre y solo la escribe el Máster). Hoja
 `diseno/CombateMesa.dc.html` aprobada por la dueña.
