@@ -289,7 +289,7 @@ function EditorTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void }) {
               </select>
             </label>
             <label className="campo" style={{ gridColumn: 'span 2' }}><span className="k">Compra a (% del valor)</span><input type="number" min={0} max={200} value={ventaPct} onChange={(e) => setVentaPct(Number(e.target.value) || 0)} /></label>
-            <div className="campo" style={{ gridColumn: 'span 8' }}>
+            <div className="campo ti-campo-art" style={{ gridColumn: 'span 8' }}>
               <span className="k">Artículos</span>
               {articulos.map((a) => (
                 <div key={a.id} className="ti-art ti-art-ed">

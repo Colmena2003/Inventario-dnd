@@ -38,4 +38,8 @@
 .ti-encontrados { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
 .ti-encontrados small { color: var(--t-8f846f); }
 .ti-editor input[type=search] { margin-top: 8px; }
+/* Los resultados de la búsqueda llegan hasta el pie del editor en vez de quedarse en 260 px: el campo Artículos
+   ocupa lo que sobra del formulario. Con muchos artículos ya puestos, el formulario se desplaza como siempre. */
+.ti-editor .ti-campo-art { flex: 1 0 auto; min-height: 220px; display: flex; flex-direction: column; }
+.ti-editor .ti-campo-art .ti-encontrados { flex: 1 1 0; min-height: 160px; max-height: none; }
 @media (max-width: 760px) { .ti-cuerpo { grid-template-columns: minmax(0, 1fr); } }
