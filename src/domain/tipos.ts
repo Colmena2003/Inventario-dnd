@@ -114,6 +114,8 @@ export interface EfectoTemporal {
   lanzamientoId?: string;
   /** Lo que hace en cada turno de quien lo lleva (porTurno.ts): «2d6 de fuego al comienzo de sus turnos». */
   porTurno?: PorTurno;
+  /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
+  iconoUrl?: string;
 }
 
 /** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
@@ -559,7 +561,9 @@ export type ObjetivoMod =
   | 'sentido:oscuridad' | 'sentido:ciega' | 'sentido:temblor' | 'sentido:verdadera'
   | 'resistencia' | 'inmunidad' | 'vulnerabilidad' | 'inmuneCondicion'
   | 'compSalv' | 'compHab' | 'pericia'
-  | 'ventaja' | 'desventaja' | 'nota';
+  | 'ventaja' | 'desventaja' | 'nota'
+  // Economía de acción (economia.ts): acciones, adicionales y reacciones de más (Acelerar, un rasgo, un objeto)
+  | 'acciones' | 'adicionales' | 'reacciones';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
@@ -968,10 +972,13 @@ export interface TablaAleatoria {
 
 /** Lo que lleva gastado un actor en el turno (economia.ts, A2.6). Se recupera al empezar su turno. */
 export interface Economia {
-  accion?: true;
-  adicional?: true;
-  reaccion?: true;
+  /** Cuántas lleva gastadas (`true`, de antes, es una). Cuántas tiene lo dice economia.ts (`maximoRecurso`). */
+  accion?: true | number;
+  adicional?: true | number;
+  reaccion?: true | number;
   objeto?: true;
+  /** Las que le han dado de más solo este turno (Oleada de acción: una acción más). */
+  extra?: { accion?: number; adicional?: number; reaccion?: number };
   /** Pies que lleva movidos. */
   pies?: number;
   // ── Las acciones comunes del tablero (M-3, domain/movimiento.ts); se van con lo demás al empezar su turno ──

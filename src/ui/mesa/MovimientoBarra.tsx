@@ -13,12 +13,14 @@ import { NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimi
 import { primerNombre } from '../../domain/reglas';
 import { crearEntrada } from '../../domain/registro';
 import { useCofre } from '../../store/cofre';
-import { IconoAccion } from '../IconoAccion';
+import { Glifo } from '../glifos';
+import { fichaComun, glifoComun, useInfoHud } from './InfoHud';
 import { elegirModo, useModoMovimiento } from './Trazos';
 
 export function MovimientoBarra({ a, puede }: { a: Actor; puede: boolean }) {
   const { estado, hacerMesa, tirarYAnotar } = useCofre();
   const modo = useModoMovimiento(a.id);
+  const info = useInfoHud();
   if (!enCombate(estado, a.id)) return null;
   const vels = velocidadesDe(estado, a.id);
   const r = restanteDe(estado, a.id, modo);
@@ -47,7 +49,8 @@ export function MovimientoBarra({ a, puede }: { a: Actor; puede: boolean }) {
     <div className="bm-mov">
       <div className="bm-mov-cab">
         <span className="bm-mov-tit">Movimiento</span>
-        <span className="bm-mov-num" title={`Velocidad ${base} pies${eco.carreras ? `, ha corrido ${eco.carreras === 1 ? 'una vez' : `${eco.carreras} veces`}` : ''}; lleva ${r.gastado} pies`}>
+        <span className="bm-mov-num" aria-label={`Le quedan ${r.queda} de ${r.velocidad} pies`}
+          {...info(() => ({ nombre: 'Movimiento', categoria: 'Este turno', tono: 'neutro', titular: `${r.queda} de ${r.velocidad} pies`, lineas: [`Velocidad ${base} pies`, ...(eco.carreras ? [`Ha corrido ${eco.carreras === 1 ? 'una vez' : `${eco.carreras} veces`}`] : []), `Lleva ${r.gastado} pies`] }), 'arriba')}>
           <b>{r.queda}</b> de {r.velocidad} pies
         </span>
       </div>
@@ -73,10 +76,10 @@ export function MovimientoBarra({ a, puede }: { a: Actor; puede: boolean }) {
           {ACCIONES_COMUNES.map((c) => {
             const on = (c.id === 'retirarse' && eco.retirado) || (c.id === 'esquivar' && eco.esquivando);
             return (
-              <button key={c.id} type="button" className={`bm-comun ${on ? 'on' : ''}`} title={`${c.texto}${c.adicional ? ' Con clic derecho, como acción adicional (si un rasgo te lo da).' : ''}`}
+              <button key={c.id} type="button" className={`bm-comun ${on ? 'on' : ''}`} {...info(() => fichaComun(c), 'arriba')}
                 onClick={() => hacer(c, false)}
                 onContextMenu={c.adicional ? (e) => { e.preventDefault(); hacer(c, true); } : undefined}>
-                <IconoAccion tipo="accion" tam={16} />{c.nombre}
+                <Glifo id={glifoComun(c.id).glifo} color={on ? '#1a1206' : glifoComun(c.id).color} tam={17} />{c.nombre}
               </button>
             );
           })}

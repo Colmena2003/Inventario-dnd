@@ -11,8 +11,35 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   - `critico` (doblar o máximo + tirada): donde se tira el daño de un crítico (`dados.ts` / `ataques.ts`), usar
     `danoCritico(reglasMesaDe(e).critico, caras, primera, segunda)`.
   Cuando estén, quitar las dos de `REGLAS_SIN_APLICAR` en `reglasMesa.ts` (la pantalla deja de avisar).
+- **Aviso (2026-12-02, `mesa/efectos-hud`)**: la Mesa ha tocado reglas del Cofre para los efectos y las acciones de más.
+  `Economia.accion/adicional/reaccion` pueden ser número (cuántas gastadas; `true` = una): usad `agotadoRecurso` o
+  `recursoDe` en vez de mirar si son verdaderas. Modificadores nuevos `acciones`, `adicionales`, `reacciones`.
+  `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-02 · Efectos, objetivos, fichas informativas y acciones de más (HUD a lo BG3)** (rama `mesa/efectos-hud`; sin
+SQL). Encargo de la dueña con tres referencias de BG3 (fichas de «Hamstring Shot» y «Guiding Bolt», casillas de acción).
+- **Insignias** (`domain/insignias.ts` + `ui/mesa/Insignias.tsx`): una sola lista de lo que afecta a cada actor
+  (concentración del lanzador, efectos con el icono de su conjuro, condiciones, agotamiento) para el token del mapa
+  (`CapaFichas`, sustituye a `mf-conds` y al anillo `mf-conc`), Grupo, barra de mano e iniciativa. Nunca iniciales.
+  Clic derecho: quitar el efecto o dejar la concentración.
+- **Ficha informativa** (`ui/mesa/InfoHud.tsx`, `styles/hudInfo.css`): sustituye a los `title` del navegador en todo el
+  tablero (lo que aún tenga `title` pasa solo a una ficha compacta). Conjuros, armas, rasgos, objetos, acciones comunes,
+  recursos de acción y efectos: rango de daño (`rangoFormula`), dados y tipo, propiedades con icono, coste en el pie.
+- **Catálogo de iconos propios** (`ui/glifos.tsx`): unos 80 glifos SVG con el estilo de los iconos de conjuro (acciones
+  básicas, rasgos de clase y raza, categorías, tipos de daño, propiedades). `IconoRasgo` decide el icono de cualquier
+  rasgo y se usa también en las fichas y el registro.
+- **Objetivos** (`LanzarConjuro.tsx`, `UsarRasgo.tsx`): tokens reales con halo del bando, sin el borde blanco;
+  `candidatosObjetivo` (`hudMesa.ts`) da la party y las criaturas del combate o de la escena de quien lanza.
+- **Recursos de acción con cuenta** (`economia.ts`): `maximoRecurso` = 1 + modificadores `acciones`/`adicionales`/
+  `reacciones` + lo concedido en el turno; `gastar` cuenta (una sigue siendo `true`). `EconomiaActor` las pinta como la
+  referencia (1, 2, 3, 4 y cifra desde 5). Acelerar ya da la acción de verdad; receta de Oleada de acción.
+- Tocado en archivos del Cofre (pequeño y compatible, ver «Pide al Cofre»): `lanzamiento.ts`, `economia.ts`,
+  `reacciones.ts`, `rasgosAuto.ts`, `uso.ts`, `tipos.ts`, `catalogo.ts`, `describir.ts`, `hechizos.json` y `scripts/bg3`
+  (Haste), y el icono de reserva de `RasgoPiezas`, `FichaRasgos`, `FichaConjuros`, `Chat` y `TirarArma`.
+- Falta: el tipo de criatura (Hold Person solo a humanoides) no se comprueba; un conjuro contra enemigos pone su marca
+  al lanzarlo y, si el objetivo se salva, se quita a mano.
 
 **2026-12-02 · Rediseño del HUD del tablero** (rama `mesa/hud-tablero`; sin SQL). Encargo de la dueña con boceto y BG3
 como referencia de calidad.

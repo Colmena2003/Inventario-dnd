@@ -2,6 +2,8 @@
 // identifica en la iniciativa y en el mapa), el orden de iniciativa cambiado a mano por el Máster y el tono de lo que
 // afecta a cada miembro del grupo (lo que ayuda frente a lo que perjudica). Reglas puras; la pantalla solo pinta.
 
+import { escenaDe } from './escenas';
+import { fichaALaVista, fichasVivas } from './fichas';
 import type { EfectoTemporal, Estado, PuestoIniciativa } from './tipos';
 
 /** Azul, la party; verde, aliados y criaturas amistosas; rojo, enemigos; amarillo, neutrales o sin saber. */
@@ -57,4 +59,26 @@ export function tonoEfecto(x: Pick<EfectoTemporal, 'modificadores' | 'porTurno'>
   if (mods.some((m) => m.objetivo === 'desventaja' || (typeof m.valor === 'number' && m.valor < 0 && !m.fijar) || /^-/.test(m.dado ?? ''))) return 'malo';
   if (pt?.cura || mods.some((m) => m.objetivo === 'ventaja' || (typeof m.valor === 'number' && m.valor > 0) || !!m.dado || m.objetivo === 'caBase')) return 'bueno';
   return 'neutro';
+}
+
+/** Quién puede ser objetivo de un conjuro o un rasgo, y de qué lado está (para la ventana de elegir objetivos). */
+export interface Candidato { id: string; afiliacion: Afiliacion; esPersonaje: boolean }
+
+/**
+ * Los posibles objetivos de lo que lanza un personaje: toda la party y las criaturas que están en el combate o tienen su
+ * ficha en la escena de quien lanza. A un jugador no le salen las escondidas (ni las de una escena preparada). Primero
+ * los aliados (la party y las amistosas), luego los neutrales y al final los enemigos; cada grupo, por nombre.
+ */
+export function candidatosObjetivo(e: Estado, lanzadorId: string, esDm: boolean): Candidato[] {
+  const escenaId = escenaDe(e, lanzadorId)?.id;
+  const ids = new Set<string>();
+  for (const p of e.encuentro?.orden ?? []) if (p.tipo === 'criatura') ids.add(p.id);
+  for (const f of fichasVivas(e, escenaId)) if (!e.personajes.some((p) => p.id === f.actorId) && (esDm || fichaALaVista(e, f))) ids.add(f.actorId);
+  const criaturas = (e.instancias ?? []).filter((i) => ids.has(i.id) && (esDm || !i.oculta));
+  const rango: Record<Afiliacion, number> = { party: 0, aliado: 1, neutral: 2, enemigo: 3 };
+  return [
+    ...e.personajes.map((p) => ({ id: p.id, afiliacion: 'party' as const, esPersonaje: true, nombre: p.nombre })),
+    ...criaturas.map((i) => ({ id: i.id, afiliacion: afiliacionDe(e, i.id), esPersonaje: false, nombre: i.nombre })),
+  ].sort((a, b) => rango[a.afiliacion] - rango[b.afiliacion] || (a.esPersonaje === b.esPersonaje ? 0 : a.esPersonaje ? -1 : 1) || a.nombre.localeCompare(b.nombre, 'es'))
+    .map(({ nombre: _n, ...c }) => c);
 }

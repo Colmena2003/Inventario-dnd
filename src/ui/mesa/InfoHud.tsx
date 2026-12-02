@@ -1,0 +1,472 @@
+// La ventana informativa del HUD de la Mesa (referencias de Baldur's Gate 3: «Hamstring Shot» y «Guiding Bolt»): al pasar
+// el ratón (o el foco) por un conjuro, un arma, un rasgo, una acción común, un recurso de acción o un efecto, sale una
+// ficha oscura con su icono grande asomando por la esquina, su nombre y su categoría, el daño en grande («4~24 Daño»)
+// con sus dados y su tipo, lo que hace, sus propiedades con icono (alcance, salvación, tirada de ataque, duración…) y,
+// abajo, lo que cuesta (acción, adicional, reacción, espacio de conjuro, usos). Solo enseña lo que el elemento tiene.
+//
+// Sustituye a los `title` del navegador (la caja blanca) en todo el tablero. Se pinta en el lienzo, en píxeles de
+// diseño, y se coloca junto a lo que la abre sin salirse de la pantalla ni tapar más de lo necesario.
+
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { tipoDano } from '../../domain/actor';
+import { ABREV_CAR } from '../../domain/catalogo';
+import { describirMod, nombrePropiedad } from '../../domain/describir';
+import { textoEnPies } from '../../domain/distancias';
+import type { EstadoRecurso, RecursoTurno } from '../../domain/economia';
+import { formulaConMod, tipoAccion, tiradasDe, type BonosConjuro } from '../../domain/habilidades';
+import type { AtaqueArma } from '../../domain/hoja';
+import { rangoFormula } from '../../domain/insignias';
+import { alcanceDe, textoArea } from '../../domain/alcances';
+import type { AccionComun } from '../../domain/accionesComunes';
+import type { HabilidadPj, Objeto } from '../../domain/tipos';
+import { textoDuracion } from '../../domain/uso';
+import { ROMANO } from '../EspaciosConjuro';
+import { COLOR, DANO, Glifo, glifoDe, IconoRasgo, type ConIcono, type IdGlifo } from '../glifos';
+import { ACCIONES } from '../IconoAccion';
+import { imagenCondicion } from '../IconoCondicion';
+import { DADOS } from '../iconosJuego';
+import { useLienzo } from '../lienzo';
+import { Icono } from '../piezas';
+
+// ── Lo que enseña ────────────────────────────────────────────────
+
+export type CosteInfo =
+  | { tipo: 'accion' | 'adicional' | 'reaccion'; texto?: string }
+  | { tipo: 'espacio'; nivel: number; pacto?: boolean }
+  | { tipo: 'usos'; texto: string }
+  | { tipo: 'texto'; texto: string };
+
+export interface PropInfo { glifo?: IdGlifo; img?: string; texto: string; color?: string }
+
+export interface FichaInfo {
+  /** El icono grande de la esquina. */
+  icono?: ReactNode;
+  nombre: string;
+  /** «Conjuro de evocación de nivel 1», «Acción de arma», «Efecto», «Condición»… */
+  categoria?: string;
+  /** El color de la categoría (morado en un conjuro, como en BG3; ámbar en un arma…). */
+  tono?: 'conjuro' | 'arma' | 'rasgo' | 'objeto' | 'bueno' | 'malo' | 'neutro';
+  /** El daño o la curación: «4~24 Daño» y, debajo, sus dados con su tipo. */
+  dano?: { etiqueta: string; min: number; max: number; partes: { formula: string; tipo?: string }[]; cura?: boolean };
+  /** En lugar del daño, una cifra destacada («Sobre Ana y Bran», «2 de 3 libres»). */
+  titular?: string;
+  descripcion?: string;
+  /** Lo que hace, en líneas cortas (los modificadores de un efecto, los extras de un arma). */
+  lineas?: string[];
+  props?: PropInfo[];
+  costes?: CosteInfo[];
+  /** Lo que gana a más nivel (el «Upcast» de BG3), debajo de la ficha. */
+  pie?: string;
+  /** Un aviso en rojo: «Sin espacios», «Sin usos». */
+  aviso?: string;
+  /** Una nota final pequeña: «Clic: lanzar · Clic derecho: más». */
+  ayuda?: string;
+  /** Solo un rótulo (un botón del HUD): la ficha se ciñe a su texto. */
+  compacta?: boolean;
+}
+
+/**
+ * La ficha de un botón cualquiera a partir de su `title` de siempre: lo de antes del primer « · » o « (» es su nombre (si
+ * es corto) y lo demás, su explicación; las indicaciones de clic van abajo, como en las demás fichas.
+ */
+export function fichaDeTitulo(texto: string): FichaInfo {
+  const partes = texto.split(/\n+|\s·\s/).map((x) => x.trim()).filter(Boolean);
+  const ayuda = partes.filter((x) => /^(clic|doble clic|mayús|alt|arrástr|ctrl)/i.test(x));
+  const resto = partes.filter((x) => !ayuda.includes(x));
+  let nombre = resto[0] ?? texto;
+  let descripcion = resto.slice(1).join(' · ');
+  const corte = /^(.{3,44}?)(?:\s\(|:\s)(.+)$/.exec(nombre);
+  if (nombre.length > 44 && corte) { nombre = corte[1]; descripcion = [corte[2].replace(/\)$/, ''), descripcion].filter(Boolean).join(' · '); }
+  return { nombre, compacta: true, tono: 'neutro', ...(descripcion ? { descripcion } : {}), ...(ayuda.length ? { ayuda: ayuda.join(' · ') } : {}) };
+}
+
+// ── El proveedor y el gancho ─────────────────────────────────────
+
+type Lado = 'arriba' | 'abajo' | 'derecha' | 'izquierda';
+interface Abierta { ficha: FichaInfo; x: number; y: number; w: number; h: number; lado: Lado }
+
+const Ctx = createContext<{ abrir: (f: FichaInfo, el: Element, lado: Lado) => void; cerrar: () => void } | null>(null);
+
+/** Retraso al abrir, para que pasar el ratón por encima de la barra no vaya abriendo fichas sin parar. */
+const ESPERA = 260;
+
+export function InfoHudProvider({ children }: { children: ReactNode }) {
+  const [abierta, setAbierta] = useState<Abierta | null>(null);
+  const { escala } = useLienzo();
+  const abrir = useCallback((ficha: FichaInfo, el: Element, lado: Lado) => {
+    const lienzo = document.querySelector('.lienzo');
+    if (!lienzo) return;
+    const b = lienzo.getBoundingClientRect(), r = el.getBoundingClientRect();
+    setAbierta({ ficha, x: (r.left - b.left) / escala, y: (r.top - b.top) / escala, w: r.width / escala, h: r.height / escala, lado });
+  }, [escala]);
+  const cerrar = useCallback(() => setAbierta(null), []);
+  const valor = useMemo(() => ({ abrir, cerrar }), [abrir, cerrar]);
+
+  // Todo lo que en el tablero aún lleva un `title` (botones de las herramientas, del combate, de las escenas…) tampoco saca
+  // la caja blanca del navegador: el título pasa a la ficha del HUD, en pequeño. Se quita el atributo al pasar por encima
+  // (y su texto se queda como nombre accesible si no tenía otro).
+  useEffect(() => {
+    let t: number | undefined;
+    let actual: Element | null = null;
+    const sobre = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerType === 'touch') return;
+      const el = (ev.target as Element | null)?.closest?.('[title], [data-titulo-hud]');
+      if (!el || el === actual) return;
+      if (el.closest('.ih')) return;
+      const titulo = el.getAttribute('title');
+      if (titulo) {
+        el.setAttribute('data-titulo-hud', titulo);
+        el.removeAttribute('title');
+        if (!el.getAttribute('aria-label') && !el.textContent?.trim()) el.setAttribute('aria-label', titulo);
+      }
+      const texto = el.getAttribute('data-titulo-hud');
+      if (!texto) return;
+      actual = el;
+      window.clearTimeout(t);
+      t = window.setTimeout(() => { if (actual === el && el.isConnected) abrir(fichaDeTitulo(texto), el, 'arriba'); }, ESPERA);
+    };
+    const fuera = (ev: globalThis.PointerEvent) => {
+      if (!actual) return;
+      const a = ev.relatedTarget as Node | null;
+      if (a && actual.contains(a)) return;
+      actual = null;
+      window.clearTimeout(t);
+      cerrar();
+    };
+    const pulsar = () => { if (actual) { actual = null; window.clearTimeout(t); cerrar(); } };
+    document.addEventListener('pointerover', sobre, true);
+    document.addEventListener('pointerout', fuera, true);
+    document.addEventListener('pointerdown', pulsar, true);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener('pointerover', sobre, true);
+      document.removeEventListener('pointerout', fuera, true);
+      document.removeEventListener('pointerdown', pulsar, true);
+    };
+  }, [abrir, cerrar]);
+
+  return (
+    <Ctx.Provider value={valor}>
+      {children}
+      {abierta && <Flotante a={abierta} />}
+    </Ctx.Provider>
+  );
+}
+
+/**
+ * Las propiedades que abren la ficha de un elemento al pasar el ratón o el foco (y la cierran al salir o al pulsar).
+ * `ficha` se calcula al abrirla, no en cada pintado. Fuera de la Mesa (sin proveedor) no hacen nada.
+ */
+export function useInfoHud() {
+  const ctx = useContext(Ctx);
+  const t = useRef<number | undefined>(undefined);
+  return useCallback((ficha: () => FichaInfo | null, lado: Lado = 'arriba') => {
+    if (!ctx) return {};
+    const quitar = () => { window.clearTimeout(t.current); ctx.cerrar(); };
+    const poner = (el: Element, ya = false) => {
+      window.clearTimeout(t.current);
+      const f = () => { const x = ficha(); if (x && el.isConnected) ctx.abrir(x, el, lado); };
+      if (ya) f(); else t.current = window.setTimeout(f, ESPERA);
+    };
+    return {
+      onPointerEnter: (e: PointerEvent<Element>) => { if (e.pointerType !== 'touch') poner(e.currentTarget); },
+      onPointerLeave: quitar,
+      onPointerDown: quitar,
+      onFocus: (e: FocusEvent<Element>) => { if (e.currentTarget.matches(':focus-visible')) poner(e.currentTarget, true); },
+      onBlur: quitar,
+    };
+  }, [ctx]);
+}
+
+function Flotante({ a }: { a: Abierta }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { ancho, alto } = useLienzo();
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  // Se mide ya pintada (su alto depende del texto) y se coloca junto a lo que la abre, sin salirse del lienzo
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const W = el.offsetWidth, H = el.offsetHeight, M = 10, G = 12;
+    let left: number, top: number;
+    if (a.lado === 'arriba' || a.lado === 'abajo') {
+      left = a.x + a.w / 2 - W / 2;
+      top = a.lado === 'arriba' ? a.y - H - G : a.y + a.h + G;
+      if (a.lado === 'arriba' && top < M) top = a.y + a.h + G;
+      if (a.lado === 'abajo' && top + H > alto - M) top = a.y - H - G;
+    } else {
+      top = a.y + a.h / 2 - H / 2;
+      left = a.lado === 'derecha' ? a.x + a.w + G : a.x - W - G;
+      if (a.lado === 'derecha' && left + W > ancho - M) left = a.x - W - G;
+      if (a.lado === 'izquierda' && left < M) left = a.x + a.w + G;
+    }
+    setPos({ left: Math.max(M, Math.min(left, ancho - W - M)), top: Math.max(M, Math.min(top, alto - H - M)) });
+  }, [a, ancho, alto]);
+  const lienzo = document.querySelector('.lienzo');
+  const cuerpo = (
+    <div ref={ref} className={`ih ih-${a.ficha.tono ?? 'neutro'} ${a.ficha.compacta ? 'compacta' : ''}`} role="tooltip"
+      style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, visibility: pos ? 'visible' : 'hidden' } as CSSProperties}>
+      <PanelInfo f={a.ficha} />
+    </div>
+  );
+  return lienzo ? createPortal(cuerpo, lienzo) : cuerpo;
+}
+
+// ── La ficha ─────────────────────────────────────────────────────
+
+/** El dado de la primera parte de una fórmula (d4, d6, d8, d10, d12 o d20). */
+function dadoDe(formula: string): keyof typeof DADOS {
+  const c = /d(\d+)/i.exec(formula)?.[1];
+  return c === '4' ? 'd4' : c === '8' ? 'd8' : c === '10' ? 'd10' : c === '12' ? 'd12' : c === '20' ? 'd20' : 'd6';
+}
+
+function Coste({ c }: { c: CosteInfo }) {
+  if (c.tipo === 'accion' || c.tipo === 'adicional' || c.tipo === 'reaccion') {
+    const a = ACCIONES.find((x) => x.id === c.tipo)!;
+    return <span className={`ih-coste ${c.tipo}`}><img src={a.src} alt="" width={16} height={16} />{c.texto ?? a.texto}</span>;
+  }
+  if (c.tipo === 'espacio') {
+    return <span className={`ih-coste espacio ${c.pacto ? 'pacto' : ''}`}><i className="ih-cuadro" aria-hidden="true"><b>{ROMANO[c.nivel] ?? c.nivel}</b></i>{c.pacto ? `Magia del pacto (nivel ${c.nivel})` : `Espacio de nivel ${c.nivel}`}</span>;
+  }
+  if (c.tipo === 'usos') return <span className="ih-coste usos"><Glifo id="usos" color={COLOR.neutro} tam={16} />{c.texto}</span>;
+  return <span className="ih-coste">{c.texto}</span>;
+}
+
+export function PanelInfo({ f }: { f: FichaInfo }) {
+  return (
+    <>
+      <div className="ih-cuerpo">
+        {f.icono && <span className="ih-icono" aria-hidden="true">{f.icono}</span>}
+        <header className="ih-cab">
+          <h3>{f.nombre}</h3>
+          {f.categoria && <span className="ih-cat">{f.categoria}</span>}
+        </header>
+        {f.dano && (
+          <div className="ih-dano">
+            <b className="ih-rango">{f.dano.min === f.dano.max ? f.dano.min : <>{f.dano.min}<i>~</i>{f.dano.max}</>} <span>{f.dano.etiqueta}</span></b>
+            <span className="ih-dados">
+              {f.dano.partes.map((p, i) => {
+                const t = p.tipo ? DANO[tipoDano(p.tipo) ?? ''] : undefined;
+                return (
+                  <span key={i} className="ih-parte" style={{ '--dc': t?.color ?? (f.dano!.cura ? COLOR.vida : '#e9dcc0') } as CSSProperties}>
+                    {i > 0 && <em>+</em>}
+                    <span className="ih-dado"><Icono d={DADOS[dadoDe(p.formula)]} size={20} /></span>
+                    <b>{p.formula}</b>
+                    {t ? <><Glifo id={t.glifo} color={t.color} tam={16} /><span>{t.nombre}</span></> : p.tipo ? <span>{p.tipo}</span> : f.dano!.cura ? <span>Curación</span> : null}
+                  </span>
+                );
+              })}
+            </span>
+          </div>
+        )}
+        {f.titular && <div className="ih-titular">{f.titular}</div>}
+        {f.descripcion && <p className="ih-desc">{f.descripcion}</p>}
+        {f.lineas && f.lineas.length > 0 && <ul className="ih-lineas">{f.lineas.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+        {f.props && f.props.length > 0 && (
+          <div className="ih-props">
+            {f.props.map((p, i) => (
+              <span key={i} className="ih-prop">
+                {p.img ? <img src={p.img} alt="" width={18} height={18} /> : p.glifo ? <Glifo id={p.glifo} color={p.color ?? '#d9c79c'} tam={18} /> : null}
+                {p.texto}
+              </span>
+            ))}
+          </div>
+        )}
+        {f.aviso && <p className="ih-aviso">{f.aviso}</p>}
+      </div>
+      {f.costes && f.costes.length > 0 && <footer className="ih-pie">{f.costes.map((c, i) => <Coste key={i} c={c} />)}</footer>}
+      {f.pie && <div className="ih-mas"><b>A más nivel:</b> {f.pie}</div>}
+      {f.ayuda && <div className="ih-ayuda">{f.ayuda}</div>}
+    </>
+  );
+}
+
+// ── Las fichas de cada cosa ──────────────────────────────────────
+
+const recortar = (s: string, n: number) => {
+  if (s.length <= n) return s;
+  const corte = s.lastIndexOf(' ', n - 1);
+  return `${s.slice(0, corte > n * 0.6 ? corte : n - 1).trimEnd()}…`;
+};
+
+/** Separa «At Higher Levels.» (y sus variantes) del resto de la descripción, como el «Upcast» de BG3. */
+function partirDescripcion(d?: string): { texto?: string; mas?: string } {
+  if (!d) return {};
+  const m = /\n+\s*(At Higher Levels\.|Using a Higher-Level Spell Slot\.|Cantrip Upgrade\.|A niveles superiores\.?)\s*/i.exec(d);
+  const texto = (m ? d.slice(0, m.index) : d).trim();
+  const mas = m ? d.slice(m.index + m[0].length).trim() : undefined;
+  return { ...(texto ? { texto: recortar(texto, 460) } : {}), ...(mas ? { mas: recortar(mas, 220) } : {}) };
+}
+
+/** El coste de acción de un rasgo o conjuro («1 acción adicional»), como en el pie de BG3. */
+function costeDeTexto(coste?: string): CosteInfo[] {
+  const t = tipoAccion(coste);
+  if (t) return [{ tipo: t }];
+  const limpio = coste?.replace(/·.*$/, '').trim();
+  return limpio && !/^nivel/i.test(limpio) ? [{ tipo: 'texto', texto: limpio }] : [];
+}
+
+/** «1d8+3» → «1d8 + 3», para leerlo de un vistazo. */
+const espaciada = (f: string) => f.replace(/\s+/g, '').replace(/([+−-])/g, ' $1 ').replace(/^\s*\+\s*/, '').trim();
+
+/** Daño o curación de un rasgo o conjuro, con el modificador ya sumado. */
+function danoDe(h: HabilidadPj, bonos: BonosConjuro): FichaInfo['dano'] {
+  const ts = tiradasDe(h);
+  const danos = ts.filter((t) => t.tipo === 'dano');
+  const curas = ts.filter((t) => t.tipo === 'curacion');
+  const lista = danos.length ? danos : curas;
+  if (!lista.length) return undefined;
+  let min = 0, max = 0;
+  const partes: { formula: string; tipo?: string }[] = [];
+  for (const t of lista) {
+    const f = formulaConMod(t, bonos);
+    const r = rangoFormula(f);
+    if (!r) continue;
+    min += r.min; max += r.max;
+    partes.push({ formula: espaciada(f), ...(t.etiqueta && !/\{elegido\}/.test(t.etiqueta) ? { tipo: t.etiqueta } : {}) });
+  }
+  if (!partes.length) return undefined;
+  const cura = !danos.length;
+  return { etiqueta: cura ? 'Curación' : 'Daño', min, max, partes, ...(cura ? { cura: true } : {}) };
+}
+
+/** El icono de un rasgo: el suyo, o el del catálogo por su nombre, o el de su categoría (glifos.tsx). Nunca sus iniciales. */
+export const iconoHabilidad = (h: ConIcono, tam: number): ReactNode => <IconoRasgo h={h} tam={tam} />;
+
+const NOMBRE_TIPO: Record<string, string> = {
+  raza: 'Rasgo racial', clase: 'Rasgo de clase', subclase: 'Rasgo de subclase', dote: 'Dote', origen: 'Rasgo de origen', homebrew: 'Rasgo casero', otro: 'Rasgo',
+};
+
+/** Un conjuro o un rasgo de la barra de mano. */
+export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado?: boolean; ayuda?: string; lema?: string } = {}): FichaInfo {
+  const c = h.conjuro;
+  const { texto: propio, mas } = partirDescripcion(h.descripcion);
+  // Sin descripción, lo que hace con los números de este personaje (el lema de su receta: rasgosAuto.ts)
+  const texto = propio ?? o.lema;
+  const props: PropInfo[] = [];
+  const costes: CosteInfo[] = costeDeTexto(h.coste);
+  let categoria: string;
+  if (c) {
+    const escuela = c.escuela ? c.escuela.toLowerCase() : '';
+    categoria = c.nivel ? `Conjuro${escuela ? ` de ${escuela}` : ''} de nivel ${c.nivel}` : `Truco${escuela ? ` de ${escuela}` : ''}`;
+    if (c.ritual) categoria += ' · ritual';
+    const dur = c.efecto?.duracion ?? c.duracion;
+    if (dur) props.push({ glifo: 'duracion', texto: textoDuracion(dur) });
+    if (c.alcance) props.push({ glifo: 'alcance', texto: textoEnPies(c.alcance) });
+    const area = c.alcance?.includes('(') ? undefined : alcanceDe(c, h.descripcion).area;
+    if (area) props.push({ glifo: 'area', texto: textoArea(area) });
+    if (c.concentracion) props.push({ img: imagenCondicion('Concentración') ?? undefined, texto: 'Concentración' });
+    if (c.nivel > 0 && !c.innato) costes.push({ tipo: 'espacio', nivel: c.nivel });
+  } else {
+    categoria = NOMBRE_TIPO[h.tipo ?? 'otro'] ?? 'Rasgo';
+  }
+  if (tiradasDe(h).some((t) => t.tipo === 'ataque')) props.push({ glifo: 'tiradaAtaque', texto: bonos.ataque != null ? `Tirada de ataque (${bonos.ataque >= 0 ? '+' : ''}${bonos.ataque})` : 'Tirada de ataque' });
+  if (h.salvacion) props.push({ glifo: 'salvacion', texto: `Salvación de ${ABREV_CAR[h.salvacion.car]}${bonos.cd != null ? ` (CD ${bonos.cd})` : ''}` });
+  if (h.usosMax != null) {
+    costes.push({ tipo: 'usos', texto: `${h.usos ?? h.usosMax} de ${h.usosMax} usos` });
+    if (h.recarga) props.push({ glifo: /corto/i.test(h.recarga) ? 'descansoCorto' : 'descansoLargo', texto: h.recarga });
+  }
+  const mods = !c ? (h.modificadores ?? []).map(describirMod).filter(Boolean) : [];
+  const pie = mas ?? (c?.porNivel && c.nivel ? `${c.porNivel} más por cada nivel de espacio por encima del ${c.nivel}.` : undefined);
+  return {
+    icono: iconoHabilidad(h, 88), nombre: h.nombre, categoria, tono: c ? 'conjuro' : 'rasgo', dano: danoDe(h, bonos),
+    ...(texto ? { descripcion: texto } : {}), ...(mods.length ? { lineas: mods } : {}), props, costes, ...(pie ? { pie } : {}),
+    ...(o.agotado ? { aviso: c ? (c.innato ? 'Sin usos' : 'No te quedan espacios para lanzarlo') : 'Sin usos' } : {}),
+    ...(o.ayuda ? { ayuda: o.ayuda } : {}),
+  };
+}
+
+/** Un arma equipada (o el golpe desarmado, o un arma natural de un rasgo). */
+export function fichaArma(a: AtaqueArma, o?: Objeto, icono?: ReactNode): FichaInfo {
+  const r = rangoFormula(a.dano);
+  const partes: { formula: string; tipo?: string }[] = [{ formula: espaciada(a.dano), ...(a.tipo ? { tipo: a.tipo } : {}) }];
+  let min = r?.min ?? 0, max = r?.max ?? 0;
+  for (const x of a.extras) {
+    if (x.condicion) continue;
+    const rx = rangoFormula(x.dado);
+    if (!rx) continue;
+    min += rx.min; max += rx.max;
+    partes.push({ formula: x.dado, ...(x.tipo ? { tipo: x.tipo } : {}) });
+  }
+  const props: PropInfo[] = [
+    { glifo: 'tiradaAtaque', texto: `Tirada de ataque (${a.bono.total >= 0 ? '+' : ''}${a.bono.total})` },
+    ...(a.alcance ? [{ glifo: 'alcance' as const, texto: a.alcance }] : []),
+    ...(a.critico < 20 ? [{ glifo: 'especial' as const, texto: `Crítico con ${a.critico}–20`, color: COLOR.arma }] : []),
+  ];
+  const propiedades = o ? [...(o.propiedades ?? []).map((p) => nombrePropiedad(o, p)), ...(o.otrasPropiedades ?? [])] : [];
+  const lineas = [
+    ...a.extras.filter((x) => x.condicion).map((x) => `+${x.dado}${x.tipo ? ` ${x.tipo}` : ''} ${x.condicion}`),
+    ...(a.bono.desv?.length ? [`Desventaja al atacar: ${a.bono.desv.join(', ')}`] : []),
+    ...(a.bono.vent?.length ? [`Ventaja al atacar: ${a.bono.vent.join(', ')}`] : []),
+    ...a.notas,
+    ...(!a.valido ? ['Mano secundaria: solo con dos armas ligeras'] : []),
+  ];
+  return {
+    icono, nombre: a.objeto.nombre, tono: 'arma',
+    categoria: `Acción de arma · ${a.ranura === 'distancia' ? 'a distancia' : 'cuerpo a cuerpo'}${propiedades.length ? ` · ${propiedades.join(', ')}` : ''}`,
+    dano: { etiqueta: 'Daño', min, max, partes }, ...(lineas.length ? { lineas } : {}), props,
+    costes: [{ tipo: 'accion', texto: 'Acción (Atacar)' }],
+    ...(o?.descripcion ? { descripcion: recortar(o.descripcion, 260) } : {}),
+    ayuda: 'Clic: atacar',
+  };
+}
+
+/** Un objeto que se usa desde la barra (poción, pergamino, varita…). */
+export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
+  const t = o.tiradaUso;
+  const r = t ? rangoFormula(t.formula) : null;
+  const props: PropInfo[] = [];
+  if (o.cargasMax != null) props.push({ glifo: 'usos', texto: `${o.cargas ?? o.cargasMax} de ${o.cargasMax} cargas${o.recarga ? ` · ${o.recarga.toLowerCase()}` : ''}` });
+  if (o.cantidad > 1) props.push({ glifo: 'deObjeto', texto: `${o.cantidad} en la bolsa`, color: COLOR.objeto });
+  const mods = (o.modificadores ?? []).map(describirMod).filter(Boolean);
+  const cura = t?.efecto === 'curacion';
+  return {
+    icono, nombre: o.nombre, categoria: `Objeto · ${o.categoria}`, tono: 'objeto',
+    ...(t && r && (cura || t.efecto === 'dano') ? { dano: { etiqueta: cura ? 'Curación' : 'Daño', min: r.min, max: r.max, partes: [{ formula: espaciada(t.formula) }], ...(cura ? { cura: true } : {}) } } : {}),
+    ...(o.efectos || o.descripcion ? { descripcion: recortar(o.efectos || o.descripcion || '', 320) } : {}),
+    ...(mods.length ? { lineas: mods } : {}), props,
+    costes: [{ tipo: 'accion', texto: 'Acción (usar un objeto)' }],
+    ...(o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0 ? { aviso: 'Sin cargas' } : {}),
+    ayuda: 'Clic: usar',
+  };
+}
+
+const GLIFO_COMUN: Record<string, IdGlifo> = {
+  correr: 'correr', retirarse: 'retirarse', esquivar: 'esquivar', esconderse: 'esconderse', ayudar: 'ayudar', empujar: 'empujar', agarrar: 'agarrar',
+};
+/** El icono y el color de una acción común (correr, retirarse…). */
+export const glifoComun = (id: string): { glifo: IdGlifo; color: string } => ({
+  glifo: GLIFO_COMUN[id] ?? 'especial', color: glifoDe(id === 'retirarse' ? 'Disengage' : id)?.color ?? COLOR.movimiento,
+});
+
+/** Una acción común (correr, retirarse, esquivar…). */
+export function fichaComun(c: AccionComun): FichaInfo {
+  const g = glifoComun(c.id);
+  return {
+    icono: <Glifo id={g.glifo} color={g.color} tam={88} />, nombre: c.nombre, categoria: 'Acción común', tono: 'rasgo',
+    descripcion: c.texto,
+    props: c.tirada ? [{ glifo: 'tiradaAtaque', texto: `Prueba de ${c.tirada === 'sigilo' ? 'Sigilo' : 'Atletismo'}` }] : [],
+    costes: [{ tipo: 'accion' }, ...(c.adicional ? [{ tipo: 'texto' as const, texto: 'o adicional, si un rasgo lo da' }] : [])],
+    ayuda: c.adicional ? 'Clic: con la acción · Clic derecho: con la adicional' : 'Clic: hacerla',
+  };
+}
+
+const NOMBRE_RECURSO: Record<RecursoTurno, [string, string]> = { accion: ['Acción', 'acciones'], adicional: ['Acción adicional', 'acciones adicionales'], reaccion: ['Reacción', 'reacciones'] };
+const TEXTO_RECURSO: Record<RecursoTurno, string> = {
+  accion: 'Atacar, lanzar un conjuro, correr, retirarse, esquivar, ayudar, esconderse o usar un objeto. Se recupera al empezar tu turno.',
+  adicional: 'Solo para lo que dice que se hace como acción adicional (un conjuro, un rasgo…). Se recupera al empezar tu turno.',
+  reaccion: 'Fuera de tu turno, cuando pasa algo: un ataque de oportunidad, Escudo, Contrahechizo… Se recupera al empezar tu turno.',
+};
+
+/** Un recurso de acción de la cresta: cuántas tiene, cuántas le quedan y de dónde le salen las de más. */
+export function fichaRecurso(r: RecursoTurno, x: EstadoRecurso, origenes: string[], enCombate: boolean): FichaInfo {
+  const a = ACCIONES.find((y) => y.id === r)!;
+  const n = NOMBRE_RECURSO[r];
+  return {
+    icono: <img src={a.src} alt="" width={64} height={64} />, nombre: x.max === 1 ? n[0] : `${x.max} ${n[1]}`, categoria: 'Recurso de acción', tono: 'neutro',
+    titular: enCombate ? `${x.quedan} de ${x.max} ${x.quedan === 1 ? 'libre' : 'libres'}` : `${x.max} por turno`,
+    descripcion: TEXTO_RECURSO[r],
+    ...(origenes.length ? { lineas: origenes.map((o) => `De más por: ${o}`) } : {}),
+    ...(enCombate && x.quedan === 0 ? { aviso: x.max === 1 ? 'Gastada en este turno' : 'Todas gastadas en este turno' } : {}),
+  };
+}

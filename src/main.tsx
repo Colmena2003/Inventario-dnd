@@ -36,6 +36,7 @@ import './styles/mesa.css';
 import './styles/token.css';
 import './styles/barraMano.css';
 import './styles/hud.css';
+import './styles/hudInfo.css';
 import './styles/atlas.css';
 
 aplicarTemaGuardado();
