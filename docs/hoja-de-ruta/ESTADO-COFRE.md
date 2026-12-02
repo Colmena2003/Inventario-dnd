@@ -13,6 +13,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · C-6, parte 3: herramientas, armas y pericias a elegir** (rama `cofre/huecos-herramientas`, sale de
+`cofre/huecos-idiomas`, sin subir). `eleccionesDeNotas` (compendio.ts) lee las notas «N herramientas/armas a elegir»,
+«Pericia en una habilidad…» y «Competencia en A, B o C, a elegir»; `Eleccion` guarda `herramientas`, `armas`,
+`pericias` y `habilidadesNota`; `modsDeNotas` los pasa a la ficha (notas «Competencia con …» que ya lee
+competenciasEquipo.ts, y modificadores de pericia y habilidad). Sin elegir no falla: la nota sigue como antes. Menús en
+«Tu elección» (raza y dote de origen) y en la dote al subir de nivel (`EleccionDeEntrada`). Arreglo: los linajes
+élficos de 2024 ofrecían cualquier habilidad; ahora solo Perspicacia, Percepción o Supervivencia. Auditoría 177 → 154
+(las notas «a elegir» quedan en 0). 3 pruebas en `eleccionesNotas.test.ts`; 1172 pruebas y build en verde; a mano en
+«Aurora» (elfa del bosque y Crafter). Falta: el Compendio («Añadir a la ficha» una dote suelta) aún no pide estas
+elecciones; Crafter debería limitar a herramientas de artesano. Con esto, las tres partes de lo primero de C-6 (tamaño,
+idiomas, herramientas) están hechas; lo siguiente de C-6 son los 123 rasgos de clase que piden elegir sin menú.
+
 **2026-12-02 · C-6, parte 2: idiomas** (rama `cofre/huecos-idiomas`, sale de `cofre/huecos-tamano`, sin subir).
 `domain/idiomas.ts` (`idiomasDe`): la ficha guarda solo los elegidos (`Personaje.idiomas`); los fijos salen de lo que es
 el personaje, así los de antes los tienen sin tocar nada. Reglas comprobadas con permiso de la dueña en D&D Beyond

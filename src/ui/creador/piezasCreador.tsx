@@ -3,8 +3,9 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
-import { ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
-import { tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
+import { ARMAS, ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
+import { eleccionesDeNotas, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
+import { HERRAMIENTAS_CONOCIDAS } from '../../domain/competenciasEquipo';
 import type { Eleccion, EleccionCaracteristica, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
 import type { Borrador, Paso } from '../../domain/creador';
 import { conjuroPorNombre, tablasDeConjuros, type TablaConjuros } from '../../domain/conjurosSubclase';
@@ -185,14 +186,32 @@ export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto
   const res = pideResistencia(x);
   const op = pideOpcion(x);
   const tamanos = x.categoria === 'raza' ? tamanosAElegir(x) : [];
-  if (!el && !habs && !res && !op && !tamanos.length) return null;
+  // Lo que piden elegir sus notas: herramientas, armas, pericias y la habilidad de los linajes élficos (C-6)
+  const notas = x.categoria === 'raza' || x.categoria === 'dote' ? eleccionesDeNotas(x) : {};
+  if (!el && !habs && !res && !op && !tamanos.length && !Object.keys(notas).length) return null;
   return (
     <div className="cr-eleccion">
       <span className="k">{x.nombre}</span>
       {el && <Reparto el={el} valor={valor.reparto} onCambio={(reparto) => onCambio({ ...valor, reparto })} />}
-      {!!habs && <ElegirHabilidades cuantas={habs} de={Object.keys(NOMBRE_HAB) as Habilidad[]} valor={valor.habilidades} yaTiene={yaTiene} onCambio={(habilidades) => onCambio({ ...valor, habilidades })} />}
+      {/* Si una nota dice de cuáles («Perspicacia, Percepción o Supervivencia»), solo esas */}
+      {!!habs && <ElegirHabilidades cuantas={habs} de={notas.habilidad?.de ?? (Object.keys(NOMBRE_HAB) as Habilidad[])} valor={valor.habilidades} yaTiene={yaTiene} onCambio={(habilidades) => onCambio({ ...valor, habilidades })} />}
       {res && <ElegirResistencias r={res} valor={valor.resistencias} onCambio={(resistencias) => onCambio({ ...valor, resistencias })} />}
       {op && <ElegirOpcionDote o={op} valor={valor.opcion} onCambio={(opcion) => onCambio({ ...valor, opcion })} />}
+      {notas.habilidad && !habs && (
+        <ElegirHabilidades cuantas={notas.habilidad.cuantas} de={notas.habilidad.de} valor={valor.habilidadesNota} yaTiene={yaTiene} onCambio={(habilidadesNota) => onCambio({ ...valor, habilidadesNota })} />
+      )}
+      {!!notas.pericias && (
+        <div className="cr-habs">
+          <span className="k cr-sub-eleccion">Pericia (en una habilidad con la que ya tenga competencia)</span>
+          <ElegirHabilidades cuantas={notas.pericias} de={Object.keys(NOMBRE_HAB) as Habilidad[]} valor={valor.pericias} onCambio={(pericias) => onCambio({ ...valor, pericias })} />
+        </div>
+      )}
+      {!!notas.herramientas && (
+        <ElegirDeLista titulo="Herramientas" cuantas={notas.herramientas} opciones={HERRAMIENTAS_CONOCIDAS.map((h) => ({ id: h, nombre: cap(h) }))} valor={valor.herramientas} onCambio={(herramientas) => onCambio({ ...valor, herramientas })} />
+      )}
+      {!!notas.armas && (
+        <ElegirDeLista titulo="Armas" cuantas={notas.armas} opciones={[...ARMAS].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((a) => ({ id: a.nombre.toLocaleLowerCase('es'), nombre: a.nombre }))} valor={valor.armas} onCambio={(armas) => onCambio({ ...valor, armas })} />
+      )}
       {tamanos.length > 0 && x.categoria === 'raza' && (
         <div className="cr-habs">
           <span className="cr-cuenta ok">Tamaño</span>
@@ -204,6 +223,27 @@ export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Elegir N cosas de una lista larga (herramientas, armas): las elegidas como chips que se quitan y un desplegable para añadir. */
+function ElegirDeLista({ titulo, cuantas, opciones, valor = [], onCambio }: {
+  titulo: string; cuantas: number; opciones: { id: string; nombre: string }[]; valor?: string[]; onCambio: (v: string[]) => void;
+}) {
+  const nombre = (id: string) => opciones.find((o) => o.id === id)?.nombre ?? id;
+  return (
+    <div className="cr-habs">
+      <span className={`cr-cuenta ${valor.length === cuantas ? 'ok' : ''}`}>{titulo}: elige {cuantas} · {valor.length} / {cuantas}</span>
+      <div className="chips">
+        {valor.map((v) => <button key={v} type="button" className="chip on" aria-label={`Quitar ${nombre(v)}`} title="Quitar" onClick={() => onCambio(valor.filter((y) => y !== v))}>{nombre(v)} ×</button>)}
+        {valor.length < cuantas && (
+          <select aria-label={`Añadir: ${titulo.toLocaleLowerCase('es')}`} value="" onChange={(e) => e.target.value && onCambio([...valor, e.target.value])}>
+            <option value="">Añadir…</option>
+            {opciones.filter((o) => !valor.includes(o.id)).map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
+          </select>
+        )}
+      </div>
     </div>
   );
 }

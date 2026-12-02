@@ -5,7 +5,7 @@
 // ningún hueco nuevo pase sin verse y cada arreglo tache el suyo. El informe legible lo escribe scripts/auditoria.ts.
 
 import { idiomasDeNota } from './idiomas';
-import { NOTA_TAMANO, tamanosAElegir, type EleccionClase, type EntradaCompendio, type EntradaConjuro, type RasgoClase } from './compendio';
+import { eleccionesDeNotas, NOTA_TAMANO, tamanosAElegir, type EleccionClase, type EntradaCompendio, type EntradaConjuro, type RasgoClase } from './compendio';
 import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
 import { REGLAS_USO } from './opcionesUso';
@@ -135,6 +135,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         if (x.categoria === 'raza' && NOTA_TAMANO.test(m.texto.trim()) && tamanosAElegir(x).length) continue;
         // Los idiomas a elegir ya los piden el asistente y la ficha (idiomas.ts)
         if (idiomasDeNota(m.texto)) continue;
+        // Herramientas, armas, pericias y la habilidad de una lista: el asistente las pide (compendio.ts, eleccionesDeNotas)
+        if ((x.categoria === 'raza' || x.categoria === 'dote') && Object.keys(eleccionesDeNotas({ modificadores: [m] })).length) continue;
         const tipo: TipoHueco | null = A_MANO.test(m.texto) ? 'añadir-a-mano' : A_ELEGIR.test(m.texto) ? 'nota-a-elegir' : null;
         if (tipo) r.push({ clave: `${x.id}|${tipo}|${normal(m.texto)}`, tipo, version: x.version, donde, detalle: m.texto });
       }

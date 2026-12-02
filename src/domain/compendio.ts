@@ -511,6 +511,61 @@ export interface Eleccion {
   opcion?: string;
   /** El tamaño elegido, en las razas que dejan elegirlo («Tamaño a elegir: pequeño o mediano»: `tamanosAElegir`). */
   tamano?: Tamano;
+  /** Lo que piden elegir las notas de razas y dotes (`eleccionesDeNotas`): herramientas y armas (en español), pericias y una habilidad de una lista. */
+  herramientas?: string[];
+  armas?: string[];
+  pericias?: Habilidad[];
+  habilidadesNota?: Habilidad[];
+}
+
+/** Lo que piden elegir las notas de una raza o una dote, que el asistente convierte en menús (C-6, parte 3). */
+export interface EleccionesNota {
+  herramientas?: number;
+  armas?: number;
+  pericias?: number;
+  /** «Competencia en Perspicacia, Percepción o Supervivencia, a elegir». */
+  habilidad?: { cuantas: number; de: Habilidad[] };
+}
+
+const HAB_POR_NOMBRE = new Map(Object.entries(NOMBRE_HAB).map(([k, v]) => [v.toLocaleLowerCase('es'), k as Habilidad]));
+
+/** Las notas «… N herramientas a elegir», «… N armas a elegir», «Pericia en una habilidad…, a elegir» y «Competencia en A, B o C, a elegir». */
+export function eleccionesDeNotas(x: { modificadores?: Modificador[] }): EleccionesNota {
+  const r: EleccionesNota = {};
+  for (const m of x.modificadores ?? []) {
+    if (m.objetivo !== 'nota' || !m.texto) continue;
+    const t = m.texto.trim();
+    const herr = t.match(/(\d+) herramientas? a elegir/i);
+    if (herr) r.herramientas = (r.herramientas ?? 0) + Number(herr[1]);
+    const armas = t.match(/(\d+) armas? a elegir/i);
+    if (armas) r.armas = (r.armas ?? 0) + Number(armas[1]);
+    if (/^pericia en una habilidad\b.*a elegir$/i.test(t)) r.pericias = (r.pericias ?? 0) + 1;
+    const hab = t.match(/^competencia en (.+), a elegir$/i);
+    if (hab) {
+      const de = hab[1].split(/,|\bo\b|\by\b/).map((y) => HAB_POR_NOMBRE.get(y.trim().toLocaleLowerCase('es'))).filter((y): y is Habilidad => !!y);
+      if (de.length) r.habilidad = { cuantas: 1, de };
+    }
+  }
+  return r;
+}
+
+/** Si alguna nota pide elegir algo que el asistente sabe preguntar. */
+export const pideEleccionNota = (x: { modificadores?: Modificador[] }) => Object.keys(eleccionesDeNotas(x)).length > 0;
+
+/**
+ * Lo elegido en las notas, como modificadores: notas «Competencia con …» (las lee competenciasEquipo.ts), pericias y
+ * competencias en habilidades. Lo que no se haya elegido no falla: la nota original sigue en el rasgo.
+ */
+export function modsDeNotas(x: { modificadores?: Modificador[]; eligeHabilidades?: number }, el: Eleccion): Modificador[] {
+  const n = eleccionesDeNotas(x);
+  const unicos = <T,>(l: T[] | undefined, max = 0) => [...new Set(l ?? [])].slice(0, max);
+  return [
+    ...unicos(el.herramientas, n.herramientas).map((h) => ({ objetivo: 'nota' as const, texto: `Competencia con ${h}` })),
+    ...unicos(el.armas, n.armas).map((a) => ({ objetivo: 'nota' as const, texto: `Competencia con ${a}` })),
+    ...unicos(el.pericias, n.pericias).map((h) => ({ objetivo: 'pericia' as const, texto: h })),
+    // Si la entrada ya pide elegir habilidades (eligeHabilidades), esa es la elección: la nota solo dice de cuáles
+    ...('eligeHabilidades' in x && x.eligeHabilidades ? [] : unicos(el.habilidadesNota?.filter((h) => n.habilidad?.de.includes(h)), n.habilidad?.cuantas).map((h) => ({ objetivo: 'compHab' as const, texto: h }))),
+  ];
 }
 
 const TAMANOS_TEXTO: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
@@ -557,6 +612,7 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
   const habilidades = [
     ...(x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades) : []),
     ...(x.eligeResistencia ? modsDeResistencia(x.eligeResistencia, el) : []),
+    ...modsDeNotas(x, el),
   ];
   if (x.categoria === 'dote') {
     if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir los puntos de la dote');
