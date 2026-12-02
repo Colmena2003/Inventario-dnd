@@ -9,13 +9,13 @@ import { Icono } from './piezas';
 import { JUEGO } from './iconosJuego';
 
 export function BotonViaje({ en, onIr }: { en: 'mesa' | 'cofre'; onIr: () => void }) {
-  const texto = en === 'mesa' ? 'Ir al cofre' : 'Volver al tablero';
+  const texto = en === 'mesa' ? 'Ir al cofre' : 'Ir al tablero';
   return (
     <button type="button" className={`viaje en-${en}`} onClick={onIr} aria-label={texto}>
       <span className="viaje-gema" aria-hidden="true">
         {en === 'mesa' ? <Icono d={JUEGO.cofre} size={26} /> : <Icono d={UI.tablero} size={24} />}
       </span>
-      <span className="viaje-letrero" aria-hidden="true">{en === 'mesa' ? 'Cofre' : 'Tablero'}</span>
+      <span className="viaje-letrero" aria-hidden="true">{texto}</span>
     </button>
   );
 }
