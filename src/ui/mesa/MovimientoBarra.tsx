@@ -1,0 +1,87 @@
+// El trozo de movimiento de la barra de mano (M-3, diseno/Movimiento.dc.html §4): en combate, lo que le queda («15 de 30
+// pies») con su tira de latón, con qué velocidad se mueve (Andar, Volar…: la ruta del tablero cuenta con esa) y las
+// acciones comunes (correr, retirarse, esquivar…), que gastan la acción y quedan en el registro. Fuera de combate, solo
+// la velocidad, como siempre.
+
+import type { CSSProperties } from 'react';
+import { ACCIONES_COMUNES, enCombate, type AccionComun } from '../../domain/accionesComunes';
+import type { Actor } from '../../domain/actor';
+import { crearTirada, CASEROS, estiloDe, parsearFormula, QUIEN_DM } from '../../domain/dados';
+import { economiaDe } from '../../domain/economia';
+import { hoja } from '../../domain/hoja';
+import { NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
+import { primerNombre } from '../../domain/reglas';
+import { crearEntrada } from '../../domain/registro';
+import { useCofre } from '../../store/cofre';
+import { IconoAccion } from '../IconoAccion';
+import { elegirModo, useModoMovimiento } from './Trazos';
+
+export function MovimientoBarra({ a, puede }: { a: Actor; puede: boolean }) {
+  const { estado, hacerMesa, tirarYAnotar } = useCofre();
+  const modo = useModoMovimiento(a.id);
+  if (!enCombate(estado, a.id)) return null;
+  const vels = velocidadesDe(estado, a.id);
+  const r = restanteDe(estado, a.id, modo);
+  const eco = economiaDe(estado, a.id);
+  const pj = estado.personajes.find((p) => p.id === a.id);
+  const base = vels.find((v) => v.modo === modo)?.pies ?? 0;
+  const pct = (n: number) => `${r.velocidad ? Math.max(0, Math.min(100, (n / r.velocidad) * 100)) : 0}%`;
+
+  const hacer = (c: AccionComun, adicional: boolean) => {
+    const verbo = c.texto.charAt(0).toLowerCase() + c.texto.slice(1);
+    const oculta = !pj && !!estado.instancias?.find((i) => i.id === a.id)?.oculta;
+    const entrada = crearEntrada({
+      autor: primerNombre(a.nombre), quien: pj ? pj.id : QUIEN_DM, tipo: 'mensaje', emote: true,
+      texto: `${verbo}${adicional ? ' (acción adicional)' : ''}`, ...(oculta ? { para: QUIEN_DM } : {}),
+    });
+    if (hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, ...(adicional ? { adicional: true } : {}), entrada })) return;
+    // La prueba que toca (Sigilo, Atletismo), con el bono de su hoja
+    if (c.tirada && pj) {
+      const bono = hoja(estado, pj).habilidades[c.tirada].total;
+      const f = parsearFormula(`1d20${bono >= 0 ? '+' : ''}${bono}`, CASEROS);
+      if (f) void tirarYAnotar(crearTirada({ quien: pj.id, nombre: primerNombre(pj.nombre), estilo: estiloDe(pj), seleccion: f.seleccion, modificador: f.modificador, motivo: c.nombre }));
+    }
+  };
+
+  return (
+    <div className="bm-mov">
+      <div className="bm-mov-cab">
+        <span className="bm-mov-tit">Movimiento</span>
+        <span className="bm-mov-num" title={`Velocidad ${base} pies${eco.carreras ? `, ha corrido ${eco.carreras === 1 ? 'una vez' : `${eco.carreras} veces`}` : ''}; lleva ${r.gastado} pies`}>
+          <b>{r.queda}</b> de {r.velocidad} pies
+        </span>
+      </div>
+      <div className="bm-tira" role="meter" aria-label="Movimiento que le queda" aria-valuemin={0} aria-valuemax={r.velocidad} aria-valuenow={r.queda}>
+        <i className="gastado" style={{ width: pct(Math.min(r.gastado, r.velocidad)) } as CSSProperties} />
+        <i className="queda" style={{ left: pct(Math.min(r.gastado, base)), width: pct(Math.max(0, base - r.gastado)) } as CSSProperties} />
+        {r.velocidad > base && <i className="doble" style={{ left: pct(Math.max(base, r.gastado)), width: pct(Math.max(0, r.velocidad - Math.max(base, r.gastado))) } as CSSProperties} />}
+      </div>
+      {vels.length > 1 && (
+        <div className="bm-velos" role="radiogroup" aria-label="Con qué se mueve">
+          {vels.map((v) => (
+            <button key={v.modo} type="button" role="radio" aria-checked={modo === v.modo} className={modo === v.modo ? 'on' : ''} onClick={() => elegirModo(a.id, v.modo)}>
+              {NOMBRE_VELOCIDAD[v.modo]} {v.pies}
+            </button>
+          ))}
+        </div>
+      )}
+      {(eco.retirado || eco.esquivando) && (
+        <div className="bm-mov-estado">{[eco.retirado && 'Retirado', eco.esquivando && 'Esquivando'].filter(Boolean).join(' · ')}</div>
+      )}
+      {puede && (
+        <div className="bm-comunes" role="group" aria-label="Acciones comunes">
+          {ACCIONES_COMUNES.map((c) => {
+            const on = (c.id === 'retirarse' && eco.retirado) || (c.id === 'esquivar' && eco.esquivando);
+            return (
+              <button key={c.id} type="button" className={`bm-comun ${on ? 'on' : ''}`} title={`${c.texto}${c.adicional ? ' Con clic derecho, como acción adicional (si un rasgo te lo da).' : ''}`}
+                onClick={() => hacer(c, false)}
+                onContextMenu={c.adicional ? (e) => { e.preventDefault(); hacer(c, true); } : undefined}>
+                <IconoAccion tipo="accion" tam={16} />{c.nombre}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

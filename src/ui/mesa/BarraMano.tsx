@@ -40,6 +40,8 @@ import { useMenuContextual } from '../Menu';
 import { Icono, IconoObjeto } from '../piezas';
 import { TiroAtaque } from '../TirarArma';
 import { Token } from '../Token';
+import { enCombate } from '../../domain/accionesComunes';
+import { MovimientoBarra } from './MovimientoBarra';
 import { DialogoRasgo } from '../UsarRasgo';
 
 const clave = (pjId: string) => `cofre:barra-mano:${pjId}`;
@@ -129,9 +131,11 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, dispos
               <div className="bm-quien" title={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={pj ? 'aliado' : 'enemigo'} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
-                {a.velocidad.caminar !== undefined && <span className="bm-vel" title="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
+                {a.velocidad.caminar !== undefined && !enCombate(estado, a.id) && <span className="bm-vel" title="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
-            ) : (
+            ) : null}
+            {a && <MovimientoBarra a={a} puede={esDm || !!propio} />}
+            {!a && (
               <p className="mesa-vacio bm-sin">{esDm ? 'Cuando empiece el combate, aquí verás a quien le toque.' : 'Elige tu personaje para tener su barra de mano.'}</p>
             )}
             {pj && <Armas p={pj} />}

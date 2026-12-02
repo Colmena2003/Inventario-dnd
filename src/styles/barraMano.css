@@ -196,3 +196,26 @@
 .mesa-tv.compacta .bm-cresta { left: 50%; transform: translateX(-50%); }
 .mesa-tv.compacta .bm-efectos { right: auto; left: 70px; }
 .mesa-tv.compacta .bm-apartados { left: 12px; right: 12px; bottom: calc(100% + 60px); }
+
+/* El movimiento en combate (M-3, diseno/Movimiento.dc.html §4): lo que queda, la tira, la velocidad y las acciones comunes */
+.bm-mov { display: flex; flex-direction: column; justify-content: center; gap: 5px; margin-left: 8px; min-width: 200px; max-width: 330px; align-self: stretch; padding: 4px 0; }
+.bm-mov-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bm-mov-tit { font: 600 10px var(--f-datos); letter-spacing: .14em; text-transform: uppercase; color: #8f846f; }
+.bm-mov-num { font: 500 12px var(--f-texto); color: #a7987c; white-space: nowrap; }
+.bm-mov-num b { font: 700 20px var(--f-texto); color: #f6e2a8; }
+.bm-tira { position: relative; height: 9px; background: #0b0907; border: 1px solid var(--laton-osc); }
+.bm-tira i { position: absolute; top: 1px; bottom: 1px; left: 0; }
+.bm-tira .gastado { background: #3a2c1a; }
+.bm-tira .queda { background: linear-gradient(180deg, #f0d38a, #a88a4c); }
+.bm-tira .doble { background: repeating-linear-gradient(90deg, #c49a45 0 6px, #8f774e 6px 8px); }
+.bm-velos { display: flex; gap: 4px; flex-wrap: wrap; }
+.bm-velos button { padding: 0 8px; height: 20px; font: 600 11px var(--f-texto); color: #a7987c; background: none; border: 1px solid #4a3c26; border-radius: 10px; cursor: pointer; }
+.bm-velos button.on { color: #1a1206; background: #c49a45; border-color: #f0d38a; }
+.bm-mov-estado { font: italic 12px var(--f-texto); color: #cfe0f5; }
+.bm-comunes { display: grid; grid-template-columns: repeat(4, auto); gap: 3px; }
+.bm-comun { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px 0 3px; white-space: nowrap; cursor: pointer;
+  font: 600 12px var(--f-texto); color: #d8ccb3; background: #0f0c0a; border: 1px solid var(--laton-osc); }
+.bm-comun:hover, .bm-comun:focus-visible { border-color: var(--laton-claro); color: #f6e2a8; background: rgb(224 186 98 / .1); }
+.bm-comun.on { color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border-color: #f6e2a8; }
+.mesa-tv.compacta .bm-mov { min-width: 160px; }
+.mesa-tv.compacta .bm-comunes { grid-template-columns: repeat(2, auto); }

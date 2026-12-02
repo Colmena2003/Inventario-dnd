@@ -19,6 +19,7 @@ const LISTA: { grupo: string; teclas: [string, string][] }[] = [
     teclas: [['+ / −', 'Con el ratón sobre un objeto: una unidad más o menos (Mayús: 10)'], ['Mayús al soltar', 'Dividir la pila al arrastrarla'], ['Ctrl + clic', 'Sacar de la bolsa, o meter en la última bolsa abierta'], ['Doble clic', 'Usar el objeto (o sintonizarlo)']],
   },
   { grupo: 'En la ficha', teclas: [['← / →', 'Cambiar de apartado de la ficha'], ['↑ / ↓', 'Mover el rasgo elegido en la lista']] },
+  { grupo: 'En la Mesa: mover y medir', teclas: [['Clic derecho / P', 'Al arrastrar una ficha o medir: dejar un punto intermedio'], ['Retroceso', 'Al arrastrar: quitar el último punto intermedio'], ['Esc', 'Al arrastrar: dejar la ficha donde estaba; con la regla o el pincel, apagarlos'], ['M', 'Encender o apagar la regla'], ['Mayús', 'Con el pincel de terreno difícil (Máster): borrar']] },
 ];
 
 /** ¿Está escribiendo o con un diálogo encima? Entonces los atajos se callan. */

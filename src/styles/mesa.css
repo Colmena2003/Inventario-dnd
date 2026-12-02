@@ -579,3 +579,32 @@
 .mesa-cri-habilidad { min-width: 0; overflow-wrap: anywhere; }
 .mesa-cri-habs b { color: var(--t-eedcb0); }
 .mesa-tv-grupo button[draggable="true"] { cursor: grab; }
+
+/* ── Mover y medir (M-3, diseno/Movimiento.dc.html): la ruta, la regla, el terreno difícil ─────────────────────────
+   Van en la capa de las fichas (píxeles del mapa); grosores, puntos y etiquetas se escalan con --iz (1 / zoom). */
+.mt-svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
+.mt-svg.mt-dificil { z-index: 0; }
+.mt-zona { stroke: rgb(224 186 98 / .45); stroke-width: calc(1px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
+.mt-linea { fill: none; stroke-width: calc(4px * var(--iz)); stroke-linejoin: round; stroke-linecap: round; opacity: .92; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7)); }
+.mt-linea.mt-pasa { stroke-dasharray: calc(10px * var(--iz)) calc(6px * var(--iz)); }
+.mt-punto { r: calc(5px * var(--iz)); }
+.mt-punto.dificil { r: calc(8px * var(--iz)); }
+.mt-punto.grande { r: calc(6px * var(--iz)); }
+.mt-intermedio { r: calc(11px * var(--iz)); fill: none; stroke: #f6e2a8; stroke-width: calc(2.5px * var(--iz)); }
+.mt-cruz { fill: none; stroke: #e08a7a; stroke-width: .45; stroke-linecap: round; }
+@keyframes mt-latir { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
+.mt-alcance { fill: rgb(192 80 63 / .16); stroke: #c0503f; stroke-width: calc(2px * var(--iz)); animation: mt-latir 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mt-alcance { animation: none; opacity: .7; } }
+.mt-etq { position: absolute; z-index: 6; scale: var(--iz); transform-origin: 50% 100%; translate: -50% calc(-100% - 6px); pointer-events: none; white-space: nowrap; font-variant-numeric: lining-nums;
+  padding: 2px 9px; font: 700 15px/20px var(--f-texto); color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border: 1px solid #f6e2a8; border-radius: 3px; box-shadow: 0 4px 10px rgb(0 0 0 / .6); }
+.mt-etq small { font: 600 11px var(--f-datos); color: #4a3410; margin-left: 3px; }
+.mt-etq.rojo { color: #fff1e8; background: linear-gradient(180deg, #c0503f, #7a2a20); border-color: #e08a7a; }
+.mt-etq.rojo small { color: #f3c9bf; }
+.mt-etq.azul { color: #eaf3ff; background: linear-gradient(180deg, #4d7499, #284563); border-color: #9cc6f0; }
+.mt-etq.azul small { color: #cfe0f5; }
+.mt-etq.ao { font: 600 12px/18px var(--f-texto); padding: 1px 8px; color: #fff1e8; background: rgb(122 42 32 / .95); border-color: #e08a7a; border-radius: 2px; box-shadow: none; }
+.mt-etq.abajo { transform-origin: 50% 0; translate: -50% 6px; }
+/* La capa que recoge el ratón con la regla o el pincel encendidos (encima de las fichas) */
+.mt-captura { position: absolute; z-index: 4; pointer-events: auto; touch-action: none; }
+.mt-captura.regla { cursor: crosshair; }
+.mt-captura.dificil { cursor: cell; }

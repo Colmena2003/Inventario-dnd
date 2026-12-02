@@ -14,6 +14,47 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · M-3 hecho: mover y medir** (rama `mesa/b3-movimiento`, sin subir; **sin SQL**). Hoja
+`diseno/Movimiento.dc.html` aprobada por la dueña.
+- **Arrastrar una ficha** (`ui/mesa/CapaFichas.tsx`, dibujos en `ui/mesa/Trazos.tsx`): la ruta paso a paso con su coste
+  y, en combate, «25 de 30 pies» y en rojo lo que se pasa. Clic derecho o P dejan un punto intermedio, Retroceso lo
+  quita y Esc cancela. Aviso de ataque de oportunidad (alcance en rojo latiendo, ✕ y su etiqueta). Al soltar, en
+  combate, gasta los pies (`moverse` de siempre) y apunta en el registro quién puede hacer el ataque de oportunidad (el
+  de un escondido, solo para el Máster). Contra el borde del lienzo no se cuenta la ruta.
+- **Para los demás**, por el canal efímero (`presencia.ts`: `arrastre`, `regla`, `fin-trazo`; se repite cada segundo y
+  se borra a los 3 s sin noticias): el fantasma y la ruta con su color, y la regla con su nombre.
+- **Regla** (M, o «Medir» en las herramientas del mapa) y **pincel de terreno difícil** del Máster (Mayús borra), con
+  una capa que recoge el ratón (`.mt-captura`). El terreno se guarda en `Escena.dificil` con `editar-escena`
+  (`motivoDificil`, como mucho 2000 trozos) y todos lo ven rayado.
+- **Barra de mano** (`ui/mesa/MovimientoBarra.tsx`): en combate, lo que queda con su tira, con qué velocidad se mueve
+  (la ruta cuenta con esa) y las siete acciones comunes. Acción nueva `accion-comun` (`domain/accionesComunes.ts`, en
+  `accionesMesa.ts`): gasta la acción (clic derecho: la adicional, en las que un rasgo lo permite), apunta `carreras`,
+  `retirado` o `esquivando` y lo deja en el registro. Esconderse, Empujar y Agarrar tiran su prueba. Nada de esto toca
+  el servidor: el jugador ya escribe su personaje y crea filas del registro.
+- **Toca archivos compartidos o del Cofre** (poco): `Economia` en `tipos.ts` (tres campos opcionales que se borran
+  al empezar el turno, como lo demás) y el grupo «En la Mesa: mover y medir» en `ui/Atajos.tsx`. Avisar al PC 2.
+- Pruebas: 1129, build, `e2e/mesa-movimiento.e2e.ts` nueva (fantasma, punto intermedio y regla entre dos navegadores) y
+  `mesa-fichas` y `mesa-tablero`. Lo de combate se probó a mano sin nube (jugadora y Máster): una copia no trae el
+  combate y aún no hay botón para empezarlo (M-4), así que no entra en la e2e.
+- **No probado**: en una tableta de verdad (el punto intermedio con un segundo dedo de la hoja no está hecho: en
+  táctil, por ahora, no hay forma de dejarlo).
+- Falta: subir la rama y el PR (con el sí de la dueña).
+
+**2026-12-01 · M-3 empezado: el dominio del movimiento y su hoja de diseño** (rama `mesa/b3-movimiento`, desde
+`main`, sin subir; sin SQL: el terreno difícil va dentro de la escena, que el servidor no mira).
+- `domain/movimiento.ts` (puro, `movimiento.test.ts` con 13 pruebas): `rutaPor`/`rutaDeFicha` (paso a paso por la
+  cuadrícula, puntos intermedios, diagonales con la regla de la mesa y su cuenta entre tramos, medias casillas para
+  las diminutas, terreno difícil al doble según lo que pisa la huella), `restanteDe` (velocidad × carreras menos
+  `economia.pies`), `velocidadesDe`, `ultimoPasoAlcanzable` y el **aviso de ataque de oportunidad**
+  (`avisosOportunidad`: enemigos en pie con la reacción libre de cuyo alcance sale; `alcanceCuerpo` de las armas de
+  la hoja o del texto del bloque, «reach 10 ft.» o «alcance 10 pies»; Retirarse los quita; los escondidos, solo al
+  Máster). Sin bandos en la campaña: personajes contra criaturas (`hostiles`).
+- `Escena.dificil` (rectángulos en casillas) en `escenas.ts`.
+- **Hoja `diseno/Movimiento.dc.html`, esperando el visto bueno de la dueña**: ruta con coste y lo que queda, rojo al
+  pasarse, puntos intermedios (clic derecho o P), aviso de AO, pincel de terreno difícil, movimiento y acciones
+  comunes en la barra de mano, regla (M) para todos y el fantasma en directo para los demás.
+- 1127 pruebas en verde. Falta toda la pantalla (tras el visto bueno).
+
 **2026-12-02 · Alinear con bloques de 3 × 3** (rama `mesa/arreglos-fichas`; sin SQL). A petición de la dueña: cada
 referencia es un bloque fijo de 3 × 3 casillas (`CASILLAS_REFERENCIA` en `alineacion.ts`; el cálculo con varias
 referencias no cambia), el recuadro sale cuadrado al arrastrar y con Alt + flechas, y fuera los campos de casillas.

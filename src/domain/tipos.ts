@@ -974,6 +974,13 @@ export interface Economia {
   objeto?: true;
   /** Pies que lleva movidos. */
   pies?: number;
+  // ── Las acciones comunes del tablero (M-3, domain/movimiento.ts); se van con lo demás al empezar su turno ──
+  /** Veces que ha corrido (Dash): cada una, otra vez su velocidad. */
+  carreras?: number;
+  /** Se ha retirado (Disengage): no provoca ataques de oportunidad. */
+  retirado?: true;
+  /** Esquiva (Dodge) hasta su próximo turno. */
+  esquivando?: true;
 }
 
 /** Un puesto en el orden de iniciativa (iniciativa.ts, A3.2). */

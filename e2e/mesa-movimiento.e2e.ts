@@ -1,0 +1,93 @@
+// M-3 (docs/hoja-de-ruta/PC1-MESA.md, diseno/Movimiento.dc.html): mover y medir con dos navegadores, el Máster y una
+// jugadora, contra el Supabase de mentira de este PC (sin nube). La jugadora arrastra su ficha con un punto intermedio:
+// ve la ruta y su coste, y el Máster ve su fantasma mientras arrastra. Luego mide con la regla (M) y el Máster ve la
+// medida. Lo de combate (lo que queda, el aviso de ataque de oportunidad, las acciones comunes) no entra aquí: una copia
+// nunca trae el combate en marcha (copia.ts) y aún no hay botón para empezarlo (M-4); lo prueban movimiento.test.ts y a mano.
+//   npx playwright test e2e/mesa-movimiento.e2e.ts
+
+import { expect, test } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+
+const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
+interface Copia { estado: { personajes: { id: string; nombre: string }[]; [k: string]: unknown } }
+
+function copiaConFichas(): string {
+  const copia = JSON.parse(execFileSync(NPX, ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20, shell: process.platform === 'win32' })) as Copia;
+  const e = copia.estado;
+  const blanca = e.personajes.find((p) => /Blancanieves/.test(p.nombre))!.id;
+  e.escenas = [{ id: 'esc-prado', nombre: 'Prado del castillo', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 }];
+  e.mesa = { activa: 'esc-prado' };
+  e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [
+    { id: 'h-mordisco', tipo: 'accion', nombre: 'Mordisco', descripcion: 'Melee Weapon Attack: +4 to hit, reach 5 ft., one target.' },
+  ], botin: [], creada: 1, actualizada: 1 }];
+  e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 }];
+  const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1 });
+  e.fichas = [f('ficha-blanca', blanca, 8, 6), f('ficha-lobo', 'lobo-1', 9, 6)];
+  return JSON.stringify(copia);
+}
+
+test('mover con la ruta y medir: el coste, el punto intermedio, el fantasma y la regla para los demás', async ({ browser }) => {
+  const dm = await (await browser.newContext()).newPage();
+  const jug = await (await browser.newContext()).newPage();
+
+  await test.step('el Máster abre la campaña y la jugadora entra con el código', async () => {
+    await dm.goto('/');
+    const elegir = dm.waitForEvent('filechooser');
+    await dm.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
+    await (await elegir).setFiles({ name: 'prueba-movimiento.json', mimeType: 'application/json', buffer: Buffer.from(copiaConFichas()) });
+    await expect(dm).toHaveURL(/party=/);
+    const codigo = new URL(dm.url()).searchParams.get('party')!;
+    await dm.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
+    await dm.reload();
+    await jug.goto(`/?party=${codigo}`);
+    await jug.getByRole('complementary').getByRole('button', { name: 'Entrar' }).click();
+    await jug.getByRole('dialog').getByRole('button', { name: /Blancanieves/ }).click();
+    await expect(jug.getByRole('heading', { name: '¿Quién eres?' })).toBeHidden();
+    for (const p of [dm, jug]) {
+      const u = new URL(p.url());
+      await p.goto(`${u.pathname}${u.search}#mesa`);
+      await expect(p.locator('.mesa-tv-lienzo')).toHaveAttribute('data-escena', 'esc-prado');
+    }
+  });
+
+  const suya = jug.locator('.mf:not(.fantasma)[data-ficha="ficha-blanca"]');
+  let lado = 0;
+  await test.step('la ficha de la jugadora está en el mapa', async () => {
+    await expect(suya).toBeVisible();
+    lado = (await suya.boundingBox())!.width;
+  });
+
+  await test.step('arrastrando: ruta, coste, punto intermedio y el fantasma para el Máster', async () => {
+    const c = (await suya.boundingBox())!;
+    const x = c.x + c.width / 2, y = c.y + c.height / 2;
+    const antes = await suya.evaluate((el) => (el as HTMLElement).style.left);
+    await jug.mouse.move(x, y);
+    await jug.mouse.down();
+    await jug.mouse.move(x - lado * 1.5, y, { steps: 5 });
+    await jug.mouse.move(x - lado * 2, y, { steps: 5 });
+    await expect(jug.locator('.mt-etq').first()).toHaveText('10 pies');
+    await jug.keyboard.press('p');
+    await expect(jug.locator('.mt-intermedio')).toHaveCount(1);
+    await jug.mouse.move(x - lado * 2, y + lado * 2, { steps: 6 });
+    await expect(jug.locator('.mt-etq').first()).toHaveText('20 pies');
+    await expect(dm.locator('.mf.fantasma[data-ficha="ficha-blanca"]').first()).toBeVisible();
+    await jug.mouse.up();
+    await expect(jug.locator('.mt-etq')).toHaveCount(0);
+    await expect(dm.locator('.mf.fantasma[data-ficha="ficha-blanca"]')).toHaveCount(0, { timeout: 5000 });
+    await expect.poll(() => dm.locator('[data-ficha="ficha-blanca"]').first().evaluate((el) => (el as HTMLElement).style.left)).not.toBe(antes);
+  });
+
+  await test.step('la regla: la jugadora mide y el Máster ve la medida con su nombre', async () => {
+    await jug.keyboard.press('m');
+    const lienzo = (await jug.locator('.mt-captura').boundingBox())!;
+    const x = lienzo.x + lado / 2, y = lienzo.y + lado / 2;
+    await jug.mouse.move(x, y);
+    await jug.mouse.down();
+    await jug.mouse.move(x + lado * 4, y, { steps: 6 });
+    await expect(jug.locator('.mt-etq.azul')).toContainText('20 pies');
+    await expect(dm.locator('.mt-etq.azul')).toContainText('20 pies');
+    await jug.mouse.up();
+    await expect(dm.locator('.mt-etq.azul')).toHaveCount(0, { timeout: 5000 });
+  });
+});
