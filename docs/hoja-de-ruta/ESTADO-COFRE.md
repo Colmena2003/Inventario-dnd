@@ -9,9 +9,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
 
 ## Pide a la Mesa
-(Lo que el Cofre necesita que cambie el PC 1. Nada por ahora.)
+(Lo que el Cofre necesita que cambie el PC 1.)
+- **C2, tablero de detective, pasa al Cofre** (decidido por la dueña el 2026-12-02): lo hace el PC 2 como herramienta
+  del cofre (`docs/hoja-de-ruta/TABLERO-INVESTIGACION.md`). Quitad C2 de vuestro M-10 en `PC1-MESA.md`; C3 sigue
+  siendo vuestro. Usará `TableroLienzo` sin cambios, como el Atlas; si necesita tocar `src/tablero/`, os lo pido aquí.
 
 ## Diario
+
+**2026-12-02 · Tablero de investigación: plan** (rama `cofre/tablero-investigacion`, solo documentos). Encargo de la
+dueña con cuatro partes (elementos y varios tableros, chinchetas con color e icono, hilos, colaboración y control del
+DM). Decidido: va en el Cofre y lo hace el PC 2 (era C2 del PC 1). Plan por fases en `TABLERO-INVESTIGACION.md`.
+Antes de programar, enseñar a la dueña cómo se verá. SQL nuevo cuando toque (el siguiente libre tras el 21).
 
 **2026-12-02 · Atlas visible y en el servidor** (hecho en el PC 1, a petición de la dueña). `cofre/atlas` sin `pronto` (encendido por defecto; el DM lo apaga en Herramientas), con su novedad, fusionada en `main` (`d077a11`). Aplicados en el servidor el `18-tiradas-criatura` y el `19-atlas` (migraciones `18-tiradas-criatura` y `19-atlas`): `e_atlas` existe, `tablas_nombres` lleva `atlas` y `estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Siguen pendientes las fases 2 a 5 de `ATLAS.md`.
 
