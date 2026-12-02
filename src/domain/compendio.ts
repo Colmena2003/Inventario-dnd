@@ -509,6 +509,25 @@ export interface Eleccion {
   conjuros?: EleccionConjuros;
   /** La opción elegida de las que da la dote (EleccionOpcionDote). */
   opcion?: string;
+  /** El tamaño elegido, en las razas que dejan elegirlo («Tamaño a elegir: pequeño o mediano»: `tamanosAElegir`). */
+  tamano?: Tamano;
+}
+
+const TAMANOS_TEXTO: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
+/** La nota de las razas que dejan elegir el tamaño (scripts/5etools/razas.ts la escribe así). */
+export const NOTA_TAMANO = /^tamaño a elegir:\s*(.+)$/i;
+
+/** Los tamaños entre los que deja elegir una raza (vacío si tiene uno solo), en orden de menor a mayor. */
+export function tamanosAElegir(x: { modificadores?: Modificador[] }): Tamano[] {
+  const texto = (x.modificadores ?? []).find((m) => m.objetivo === 'nota' && m.texto && NOTA_TAMANO.test(m.texto.trim()))?.texto;
+  const lista = texto?.trim().match(NOTA_TAMANO)?.[1].toLocaleLowerCase('es') ?? '';
+  const r = TAMANOS_TEXTO.filter((t) => new RegExp(`(^|[\\s,])${t}($|[\\s,.])`).test(lista));
+  return r.length > 1 ? r : [];
+}
+
+/** El tamaño con el que sale el personaje: el elegido, si la raza deja elegirlo y es uno de los suyos; si no, el de la raza. */
+export function tamanoDeRaza(x: Pick<EntradaRaza, 'tamano' | 'modificadores'>, el?: Eleccion): Tamano {
+  return el?.tamano && tamanosAElegir(x).includes(el.tamano) ? el.tamano : x.tamano;
 }
 
 type EntradaRasgo = EntradaConjuro | EntradaDote | EntradaRaza | EntradaOpcion | EntradaTrasfondo;

@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
 import { ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
+import { tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
 import type { Eleccion, EleccionCaracteristica, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
 import type { Borrador, Paso } from '../../domain/creador';
 import { conjuroPorNombre, tablasDeConjuros, type TablaConjuros } from '../../domain/conjurosSubclase';
@@ -183,7 +184,8 @@ export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto
   const habs = 'eligeHabilidades' in x ? x.eligeHabilidades : undefined;
   const res = pideResistencia(x);
   const op = pideOpcion(x);
-  if (!el && !habs && !res && !op) return null;
+  const tamanos = x.categoria === 'raza' ? tamanosAElegir(x) : [];
+  if (!el && !habs && !res && !op && !tamanos.length) return null;
   return (
     <div className="cr-eleccion">
       <span className="k">{x.nombre}</span>
@@ -191,6 +193,17 @@ export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto
       {!!habs && <ElegirHabilidades cuantas={habs} de={Object.keys(NOMBRE_HAB) as Habilidad[]} valor={valor.habilidades} yaTiene={yaTiene} onCambio={(habilidades) => onCambio({ ...valor, habilidades })} />}
       {res && <ElegirResistencias r={res} valor={valor.resistencias} onCambio={(resistencias) => onCambio({ ...valor, resistencias })} />}
       {op && <ElegirOpcionDote o={op} valor={valor.opcion} onCambio={(opcion) => onCambio({ ...valor, opcion })} />}
+      {tamanos.length > 0 && x.categoria === 'raza' && (
+        <div className="cr-habs">
+          <span className="cr-cuenta ok">Tamaño</span>
+          <div className="chips" role="radiogroup" aria-label="Tamaño">
+            {tamanos.map((t) => {
+              const on = tamanoDeRaza(x, valor) === t;
+              return <button key={t} type="button" role="radio" aria-checked={on} className={`chip ${on ? 'on' : ''}`} onClick={() => onCambio({ ...valor, tamano: t })}>{cap(t)}</button>;
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -13,6 +13,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · C-6, parte 1: tamaño a elegir** (rama `cofre/huecos-tamano`, de `main` 82bfafc, sin subir). Orden de
+C-6 decidido por la dueña: tamaño → idiomas → herramientas y pericias, cada parte en su rama. Las 41 razas con la nota
+«Tamaño a elegir: pequeño o mediano» piden el tamaño en «Tu elección» del paso de Origen (`tamanosAElegir` y
+`tamanoDeRaza` en `compendio.ts`; `Eleccion.tamano`; `creador.ts` lo pone en la ficha; sin elegir, el de la raza). La
+auditoría deja de contarlas: 244 → 203 huecos. Prueba nueva en `progresion.test.ts` (aasimar 2024 pequeño o mediano);
+1163 pruebas y build en verde; a mano en la campaña local «Aurora» (2024). Los personajes ya creados cambian su tamaño en
+el editor de la ficha, como antes. Sin SQL.
+Decidido para la parte 2 (idiomas): fila «Idiomas» en Estadísticas (el bloque pasa a «Competencias e idiomas»), el
+asistente los pide, y en los personajes ya creados se rellenan solos los fijos de raza y trasfondo con aviso de los
+«a elegir». Permiso para leer las reglas de idiomas en D&D Beyond.
+
 **2026-12-02 · Atlas visible y en el servidor** (hecho en el PC 1, a petición de la dueña). `cofre/atlas` sin `pronto` (encendido por defecto; el DM lo apaga en Herramientas), con su novedad, fusionada en `main` (`d077a11`). Aplicados en el servidor el `18-tiradas-criatura` y el `19-atlas` (migraciones `18-tiradas-criatura` y `19-atlas`): `e_atlas` existe, `tablas_nombres` lleva `atlas` y `estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Siguen pendientes las fases 2 a 5 de `ATLAS.md`.
 
 **2026-12-01 · Atlas, fase 1: mapa y marcadores** (rama `cofre/atlas`; encargo y estado por fase en

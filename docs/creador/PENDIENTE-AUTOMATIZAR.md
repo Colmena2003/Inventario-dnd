@@ -12,11 +12,10 @@
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (241)
+## Después: lo demás (200)
 
-### Notas «a elegir» que el creador no pide (90)
+### Notas «a elegir» que el creador no pide (49)
 
-- [ ] **Tamaño a elegir** (41): Aasimar, Aasimar (Necrotic Shroud), Aasimar (Radiant Consumption), Aasimar (Radiant Soul), Changeling, Changeling, Custom Lineage (Darkvision), Custom Lineage (Skill Proficiency), Dhampir, Dhampir, Flamekin, Genasi (Air)…
 - [ ] **Aprende N idioma a elegir** (25): Cult of the Dragon Initiate, Echoing Soul, Prodigy, Symbiotic Being, Custom Lineage (Darkvision), Custom Lineage (Skill Proficiency), Half-Elf (Variant; Aquatic Elf Descent), Half-Elf (Variant; Drow Descent), Half-Elf (Variant; Mark of Detection), Half-Elf (Variant; Mark of Storm), Half-Elf (Variant; Moon Elf or Sun Elf Descent), Half-Elf (Variant; Wood Elf Descent)…
 - [ ] **Competencia con N herramienta a elegir** (7): Artificer Initiate, Prodigy, Githyanki, Human (Mark of Making), Vedalken, Warforged, Warforged
 - [ ] **Pericia en una habilidad con la que ya tenga competencia, a elegir** (5): Boon of Skill, Echoing Soul, Prodigy, Skill Expert, Skill Expert

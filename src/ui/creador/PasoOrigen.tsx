@@ -4,7 +4,7 @@
 
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../../domain/catalogo';
-import type { EntradaRaza } from '../../domain/compendio';
+import { tamanosAElegir, type EntradaRaza } from '../../domain/compendio';
 import { dotesDeRaza, elegidoDe, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva } from '../../domain/creador';
 import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/origenCaracteristicas';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
@@ -154,7 +154,7 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                 <FichaEntrada x={r} hijos={suya ? (
                   <>
                     <ResumenAumentos o={origen} fuente="raza" ir={ir} />
-                    {(efectiva.eligeHabilidades || pideResistencia(efectiva)) && (
+                    {(efectiva.eligeHabilidades || pideResistencia(efectiva) || tamanosAElegir(efectiva).length > 0) && (
                       <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
                     )}
                     {r.conjuros && <ConjurosDeEntrada x={r} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}

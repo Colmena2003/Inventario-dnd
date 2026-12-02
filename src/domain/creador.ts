@@ -6,7 +6,7 @@
 
 import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
-import { anadirEntrada, rasgoDeEntrada, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
+import { anadirEntrada, rasgoDeEntrada, tamanoDeRaza, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
@@ -526,7 +526,7 @@ function base(e: Estado, b: Borrador, cat: Catalogo, el: Elegido, ids: () => str
     ...(b.descripcion?.trim() ? { descripcion: b.descripcion.trim() } : {}),
     ...(b.edicion ? { edicion: b.edicion, edicionConjuros: b.edicionConjuros ?? b.edicion } : {}),
     ...(b.tasha && b.edicion ? { tasha: true } : {}),
-    raza: el.raza?.nombre ?? '', ...(el.raza ? { velocidad: el.raza.velocidad, tamano: el.raza.tamano } : {}),
+    raza: el.raza?.nombre ?? '', ...(el.raza ? { velocidad: el.raza.velocidad, tamano: tamanoDeRaza(razaEfectiva(b, el.raza) ?? el.raza, b.raza) } : {}),
     ...(el.trasfondo ? { trasfondo: el.trasfondo.nombre } : {}),
     habilidades: conConjuros([...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(trasfondoEfectivo(b, el.trasfondo), b.trasfondo), ...rasgo(el.dote, b.doteOrigen), ...rasgo(el.doteRaza, b.doteRaza)]),
     monedas: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 },
