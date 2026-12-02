@@ -1,25 +1,23 @@
 // La pestaña GRUPO del borde izquierdo (rediseño del HUD, a lo BG3): el espejo del Registro, que vive en el borde
 // derecho. Cerrada, solo asoma la pestaña; abierta, un resumen de combate de la party: cada miembro con su token (el
-// mismo componente que en el mapa, con la vida y la CA dentro), su nombre, sus condiciones y sus efectos en cuadritos
-// (rojo lo que perjudica, verde lo que ayuda), la concentración y, si está caído, sus salvaciones de muerte. Pulsar un
-// cuadrito enseña su detalle debajo; pulsar el token abre la ficha. No es una ficha: solo lo que importa en combate.
+// mismo componente que en el mapa, con la vida y la CA dentro), su nombre, lo que le afecta en insignias con su icono
+// (la concentración, los efectos de sus conjuros, sus condiciones: Insignias.tsx, lo mismo que sobre su token) y, si
+// está caído, sus salvaciones de muerte. Al pasar por una insignia, su ficha; pulsar el token abre la ficha del personaje.
+// No es una ficha: solo lo que importa en combate.
 
 import { useEffect, useState } from 'react';
-import { actorDe, type Actor } from '../../domain/actor';
+import { actorDe } from '../../domain/actor';
 import { estadoMuerte, SALVACIONES_MUERTE } from '../../domain/automatizacion';
-import { condicionDe, reglaDe, textoAgotamiento } from '../../domain/condiciones';
-import { edicionDe } from '../../domain/ediciones';
 import { escena } from '../../domain/escenas';
-import { tonoEfecto, type TonoEfecto } from '../../domain/hudMesa';
+import { insigniasDe } from '../../domain/insignias';
 import { reglasMesaDe } from '../../domain/reglasMesa';
-import type { Estado, Personaje } from '../../domain/tipos';
-import { textoDuracion } from '../../domain/uso';
+import type { Personaje } from '../../domain/tipos';
 import { modoVida } from '../../domain/vidaToken';
 import { useCofre } from '../../store/cofre';
-import { imagenCondicion } from '../IconoCondicion';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
 import { propsArrastrar } from './CapaFichas';
+import { FilaInsignias } from './Insignias';
 
 const CLAVE = 'cofre:mesa:grupo-abierto';
 
@@ -30,29 +28,11 @@ export function useGrupoAbierto() {
   return [abierto, () => setAbierto((v) => !v)] as const;
 }
 
-interface Marca { clave: string; nombre: string; tono: TonoEfecto; img: string | null; lineas: string[]; conc?: boolean }
-
-/** Lo que afecta a un actor, en cuadritos: condiciones y agotamiento (perjudican) y efectos temporales (según su tono). */
-function marcasDe(e: Estado, a: Actor): Marca[] {
-  const ed = edicionDe(e);
-  const nombreDe = (id: string) => e.personajes.find((p) => p.id === id)?.nombre;
-  const reglas = (nombre: string) => { const id = condicionDe(nombre); return id ? reglaDe(id, ed).texto : []; };
-  return [
-    ...a.condiciones.map((c): Marca => ({ clave: `c:${c}`, nombre: c, tono: 'malo', img: imagenCondicion(c), lineas: reglas(c) })),
-    ...(a.agotamiento > 0 ? [{ clave: 'agot', nombre: `Agotamiento ${a.agotamiento}`, tono: 'malo' as const, img: imagenCondicion('Agotamiento'), lineas: textoAgotamiento(a.agotamiento, ed) }] : []),
-    ...a.efectos.map((x): Marca => ({
-      clave: `e:${x.id}`, nombre: x.nombre, tono: tonoEfecto(x), img: imagenCondicion(x.nombre), conc: x.concentracion,
-      lineas: [textoDuracion(x.duracion, nombreDe), x.origen ? `De ${x.origen}` : '', x.concentracion ? 'Concentración' : ''].filter(Boolean) as string[],
-    })),
-  ];
-}
-
 export function PanelGrupo({ esDm, onVerFicha, arrastrable, abierto, onAlternar }: {
   esDm: boolean; onVerFicha: (id: string) => void; arrastrable?: boolean; abierto: boolean; onAlternar: () => void;
 }) {
   const { estado } = useCofre();
   const { compacto } = useLienzo();
-  const [detalle, setDetalle] = useState<string | null>(null);
   if (estado.personajes.length === 0) return null;
   const enc = estado.encuentro;
   const turno = enc?.activo ? enc.turno : null;
@@ -75,8 +55,7 @@ export function PanelGrupo({ esDm, onVerFicha, arrastrable, abierto, onAlternar 
             {estado.personajes.map((p) => {
               const a = actorDe(estado, p.id);
               if (!a) return null;
-              const marcas = marcasDe(estado, a);
-              const abierta = marcas.find((m) => `${p.id}|${m.clave}` === detalle);
+              const hay = insigniasDe(estado, a).length > 0;
               const otra = escena(estado, estado.mesa?.jugadores?.[p.id]);
               return (
                 <li key={p.id} className={`gm ${turno === p.id ? 'turno' : ''} ${a.caido ? 'caido' : ''}`}>
@@ -92,30 +71,9 @@ export function PanelGrupo({ esDm, onVerFicha, arrastrable, abierto, onAlternar 
                       {otra && <span className="gm-otra" title={`${p.nombre} está en «${otra.nombre}»`}>{otra.nombre}</span>}
                     </div>
                     {a.caido && <Muerte p={p} />}
-                    {marcas.length > 0 ? (
-                      <ul className="gm-marcas" aria-label={`Lo que afecta a ${p.nombre}`}>
-                        {marcas.map((m) => {
-                          const k = `${p.id}|${m.clave}`;
-                          return (
-                            <li key={m.clave}>
-                              <button type="button" className={`gm-marca ${m.tono} ${detalle === k ? 'on' : ''}`} aria-expanded={detalle === k}
-                                title={m.nombre} onClick={() => setDetalle((d) => (d === k ? null : k))}>
-                                {m.img ? <img src={m.img} alt="" draggable={false} /> : <span aria-hidden="true">{m.nombre.slice(0, 2)}</span>}
-                                {m.conc && <i className="gm-conc" aria-hidden="true">C</i>}
-                                <span className="sr-only">{m.nombre}</span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : !a.caido && <span className="gm-nada">Sin estados ni efectos</span>}
+                    {hay ? <FilaInsignias actor={a} tam={28} lado="derecha" className="gm-ins" />
+                      : !a.caido && <span className="gm-nada">Sin estados ni efectos</span>}
                   </div>
-                  {abierta && (
-                    <div className={`gm-detalle ${abierta.tono}`} role="note">
-                      <b>{abierta.nombre}</b>
-                      {abierta.lineas.length ? abierta.lineas.map((l, i) => <span key={i}>{l}</span>) : <span>Sin más detalle.</span>}
-                    </div>
-                  )}
                 </li>
               );
             })}

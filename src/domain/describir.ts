@@ -24,6 +24,12 @@ export function describirMod(m: Modificador): string {
   const u = def.unidad ? ` ${def.unidad}` : '';
   const nombre = m.objetivo.startsWith('car:') ? ABREV_CAR[m.objetivo.slice(4) as Caracteristica] : def.nombre;
   if (m.objetivo === 'critico') return `Crítico con ${20 - v}–20`;
+  if (m.objetivo === 'acciones' || m.objetivo === 'adicionales' || m.objetivo === 'reacciones') {
+    const que = m.objetivo === 'acciones' ? ['acción', 'acciones'] : m.objetivo === 'adicionales' ? ['acción adicional', 'acciones adicionales'] : ['reacción', 'reacciones'];
+    if (m.fijar) return `${v} ${v === 1 ? que[0] : que[1]} por turno`;
+    const n = Math.abs(v);
+    return `${n === 1 ? 'Una' : n} ${n === 1 ? que[0] : que[1]} ${v >= 0 ? 'más' : 'menos'} por turno`;
+  }
   if (m.fijar) return `${nombre} ${v}${u}`;
   return `${conSigno(v)}${u} ${nombre}`;
 }

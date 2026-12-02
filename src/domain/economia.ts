@@ -3,11 +3,16 @@
 // recupera todo al empezar su turno (turnos.ts). Lo que gasta un rasgo o un conjuro sale de su coste («1 acción»,
 // «1 acción adicional», «1 reacción»): al usarlo en combate se gasta solo; lo demás (atacar, moverse, coger algo) se
 // marca a mano. Es un recordatorio, no una barrera: gastar dos veces la acción avisa, pero no impide jugar.
+//
+// No todos tienen una de cada: Acelerar da una acción más, un rasgo o un objeto pueden dar otra adicional o reacción
+// (modificadores `acciones`, `adicionales` y `reacciones` de sus rasgos, objetos y efectos) y la Oleada de acción da
+// una acción más solo ese turno (`economia.extra`). Cuántas tiene, `maximoRecurso`; cuántas lleva, la economía.
 
 import { actorDe, instancia } from './actor';
+import { modsEfectos, modsPersonaje, type ModActivo } from './efectos';
 import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
-import type { Economia, Estado } from './tipos';
+import type { Economia, Estado, ObjetivoMod } from './tipos';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
 
@@ -33,11 +38,95 @@ function fijar(e: Estado, id: string, f: (x: Economia) => Economia): Estado {
   throw new Error('Ya no está en la campaña');
 }
 
-/** Marca (o desmarca) un recurso como gastado. */
+/** Lo que se cuenta por turno (la interacción con un objeto es solo sí o no). */
+export type RecursoTurno = Exclude<Recurso, 'objeto'>;
+export const RECURSOS_TURNO: readonly RecursoTurno[] = ['accion', 'adicional', 'reaccion'];
+/** Más de esto no cabe en su casilla del HUD (ni sale en ninguna regla). */
+export const RECURSO_MAX = 10;
+
+const OBJETIVO: Record<RecursoTurno, ObjetivoMod> = { accion: 'acciones', adicional: 'adicionales', reaccion: 'reacciones' };
+/** Los efectos de antes, con su «nota» de texto (Acelerar: «Una acción más por turno»), también cuentan. */
+const NOTA: Record<RecursoTurno, RegExp> = {
+  accion: /\buna acci[oó]n m[aá]s\b/i, adicional: /\buna acci[oó]n adicional m[aá]s\b/i, reaccion: /\buna reacci[oó]n m[aá]s\b/i,
+};
+
+/** Cuántas lleva gastadas (`true`, de antes, es una). */
+export function gastadosDe(eco: Economia, r: RecursoTurno): number {
+  const v = eco[r];
+  return v === true ? 1 : typeof v === 'number' && v > 0 ? Math.floor(v) : 0;
+}
+
+/** Los modificadores de un actor que pueden darle acciones de más: los de un personaje o los efectos de una criatura. */
+function modsDe(e: Estado, id: string): ModActivo[] {
+  const p = e.personajes.find((x) => x.id === id);
+  if (p) return modsPersonaje(e, p);
+  const i = instancia(e, id);
+  return i ? modsEfectos(i) : [];
+}
+
+/** De dónde le salen las de más (para la ventana informativa): «Acelerar», «Oleada de acción»… */
+export function origenesRecurso(e: Estado, id: string, r: RecursoTurno): string[] {
+  const mods = modsDe(e, id).filter((m) => (m.objetivo === OBJETIVO[r] && (m.valor ?? 0) !== 0) || (m.objetivo === 'nota' && NOTA[r].test(m.texto ?? '') && !(r === 'accion' && NOTA.adicional.test(m.texto ?? ''))));
+  const extra = economiaDe(e, id).extra?.[r] ?? 0;
+  return [...new Set([...mods.map((m) => m.origen), ...(extra ? ['Solo este turno'] : [])])];
+}
+
+/**
+ * Cuántas tiene en cada turno: una, más lo que sumen sus rasgos, objetos y efectos (o lo que fijen, si fijan más) y lo
+ * que le hayan dado solo este turno. Entre 0 y RECURSO_MAX.
+ */
+export function maximoRecurso(e: Estado, id: string, r: RecursoTurno): number {
+  const mods = modsDe(e, id);
+  let suma = 0;
+  let fija = 0;
+  for (const m of mods) {
+    if (m.objetivo === OBJETIVO[r] && typeof m.valor === 'number') {
+      if (m.fijar) fija = Math.max(fija, m.valor); else suma += m.valor;
+    } else if (m.objetivo === 'nota' && NOTA[r].test(m.texto ?? '') && !(r === 'accion' && NOTA.adicional.test(m.texto ?? ''))) {
+      suma += 1;
+    }
+  }
+  const extra = economiaDe(e, id).extra?.[r] ?? 0;
+  return Math.max(0, Math.min(RECURSO_MAX, Math.max(1 + suma, fija) + extra));
+}
+
+export interface EstadoRecurso { max: number; gastadas: number; quedan: number }
+
+/** Cuántas tiene, cuántas lleva y cuántas le quedan de un recurso. */
+export function recursoDe(e: Estado, id: string, r: RecursoTurno): EstadoRecurso {
+  const max = maximoRecurso(e, id, r);
+  const gastadas = gastadosDe(economiaDe(e, id), r);
+  return { max, gastadas, quedan: Math.max(0, max - gastadas) };
+}
+
+/** ¿Ya no le queda ninguna? (La reacción gastada, la acción hecha…) */
+export const agotadoRecurso = (e: Estado, id: string, r: RecursoTurno) => recursoDe(e, id, r).quedan <= 0;
+
+/** Una gastada se guarda como `true` (como siempre); dos o más, con su número. */
+const cuenta = (n: number): true | number | undefined => (n <= 0 ? undefined : n === 1 ? true : n);
+
+/**
+ * Gasta una (o devuelve una, con `gastado` en falso). La interacción con un objeto es solo sí o no. Se puede pasar de
+ * las que tiene (es un recordatorio, no una barrera), hasta RECURSO_MAX.
+ */
 export function gastar(e: Estado, id: string, recurso: Recurso, gastado = true): Estado {
   return fijar(e, id, (x) => {
     const { [recurso]: _r, ...resto } = x;
-    return gastado ? { ...resto, [recurso]: true } : resto;
+    if (recurso === 'objeto') return gastado ? { ...resto, objeto: true } : resto;
+    const n = Math.max(0, Math.min(RECURSO_MAX, gastadosDe(x, recurso) + (gastado ? 1 : -1)));
+    const v = cuenta(n);
+    return v === undefined ? resto : { ...resto, [recurso]: v };
+  });
+}
+
+/** Le da `n` de más solo este turno (Oleada de acción); con `n` negativo se las quita. Se van al empezar su turno. */
+export function concederRecurso(e: Estado, id: string, r: RecursoTurno, n: number): Estado {
+  return fijar(e, id, (x) => {
+    const v = Math.max(0, Math.min(RECURSO_MAX, (x.extra?.[r] ?? 0) + n));
+    const { [r]: _q, ...otros } = x.extra ?? {};
+    const extra = v ? { ...otros, [r]: v } : otros;
+    const { extra: _e, ...resto } = x;
+    return Object.keys(extra).length ? { ...resto, extra } : resto;
   });
 }
 

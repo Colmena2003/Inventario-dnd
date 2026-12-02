@@ -9,6 +9,7 @@
 // accionesMesa.ts; los permisos los mira el dominio (y el servidor).
 
 import { afiliacionDe } from '../../domain/hudMesa';
+import { actorDe } from '../../domain/actor';
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject,
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
@@ -30,7 +31,7 @@ import { useCofre } from '../../store/cofre';
 import { centroEn, DibujoDificil, DibujoRegla, DibujoRuta, Etiqueta, modoDe, type Rejilla } from './Trazos';
 import type { VistaEscena } from '../../tablero/vista';
 import { useAvisar } from '../avisos';
-import { imagenCondicion } from '../IconoCondicion';
+import { FilaInsignias } from './Insignias';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
@@ -52,8 +53,8 @@ const LLENO = 0.92;
  * (antes llevaban mínimos en px y, con casillas pequeñas, el escudo se comía el token).
  */
 const LADO_TOKEN = 120;
-/** Insignias de condición que caben sobre el token (si hay más, la última es un «+N»). */
-const CONDS_VISIBLES = 3;
+/** Insignias (concentración, efectos, condiciones) que caben sobre el token (si hay más, la última es un «+N»). */
+const INSIGNIAS_VISIBLES = 4;
 /** Arrastrar menos de esto (en casillas) es un clic, no un movimiento. */
 const UMBRAL = 0.2;
 const CRIATURAS_MAX = 20;
@@ -850,8 +851,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const k = lado / LADO_TOKEN;
   const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
     fantasma ? 'fantasma' : '', f.altura ? 'vuela' : ''].filter(Boolean).join(' ');
-  // Como mucho tres insignias sobre el token: si no caben todas, dos y un «+N»
-  const conds = v.condiciones.length <= CONDS_VISIBLES ? v.condiciones : v.condiciones.slice(0, CONDS_VISIBLES - 1);
+  const actor = fantasma ? undefined : actorDe(estado, f.actorId);
   return (
     <div className={clases} data-ficha={f.id} data-actor={f.actorId} style={{ ...pos, width: ancho, height: alto } as CSSProperties}
       aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}`}
@@ -862,18 +862,14 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
             modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
         </span>
-        {/* Las condiciones, fuera del escalado: miden lo mismo en pantalla a cualquier zoom (mesa.css, --c) */}
-        {conds.length > 0 && (
-          <span className="mf-conds" aria-label={`Condiciones: ${v.condiciones.join(', ')}`}>
-            {conds.map((c) => {
-              const img = imagenCondicion(c);
-              return img ? <img key={c} src={img} alt="" title={c} draggable={false} /> : <b key={c} title={c}>{c.slice(0, 2)}</b>;
-            })}
-            {v.condiciones.length > conds.length && <b title={v.condiciones.slice(conds.length).join(', ')}>+{v.condiciones.length - conds.length}</b>}
+        {/* Lo que le afecta (concentración, efectos con su icono, condiciones), fuera del escalado: mide lo mismo en
+            pantalla a cualquier zoom (hudInfo.css, --c). Pulsar una insignia no arrastra la ficha. */}
+        {actor && (
+          <span className="mf-ins" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" />
           </span>
         )}
       </span>
-      {v.concentra && <i className="mf-conc" title={`Se concentra en ${v.concentra}`} aria-hidden="true" />}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
       {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
       {!fantasma && <span className="mf-placa">{v.nombre}</span>}

@@ -22951,8 +22951,12 @@
       "valor": 30
      },
      {
+      "objetivo": "acciones",
+      "valor": 1
+     },
+     {
       "objetivo": "nota",
-      "texto": "Una acción más por turno; al acabar, un turno aturdido"
+      "texto": "La acción de más solo sirve para un ataque, correr, retirarse, esconderse o usar un objeto; al acabar, un turno aturdido"
      }
     ]
    }

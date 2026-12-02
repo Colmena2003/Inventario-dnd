@@ -16,6 +16,7 @@ import { UI } from './iconos';
 import { vecinosDe } from './ListaRasgos';
 import { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
+import { IconoRasgo } from './glifos';
 import { BarraRasgos, BotonOjo, CuerpoRasgo, FilaRasgo } from './RasgoPiezas';
 
 // Cambiar de arma una maestría (2024): se carga solo en esos rasgos (A5.2: fuera del paquete principal)
@@ -75,7 +76,7 @@ function Detalle({ p, x, bonos, acciones, nivelPj, onEditar }: { p: Personaje; x
   return (
     <article className="rg-ficha" style={{ '--t': est.c } as CSSProperties}>
       <header>
-        <span className="rs-tile grande">{x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <Icono d={est.d} size={34} />}</span>
+        <span className="rs-tile grande"><IconoRasgo h={x} tam={x.iconoUrl ? undefined : 36} /></span>
         <div>
           <h3>{x.nombre}</h3>
           <span className="rs-tag">{nombreTipo(x.tipo)}</span>

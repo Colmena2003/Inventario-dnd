@@ -7,12 +7,13 @@
 //   · la cámara que sigue al que actúa y el aviso de la guarida al cruzar el 20; los atajos Intro y F.
 // La lógica pura está en domain/combateMesa.ts; el motor, en iniciativa.ts, turnos.ts y porTurno.ts.
 
-import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type MouseEvent, type MutableRefObject, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type MutableRefObject, type RefObject } from 'react';
 import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa } from '../../domain/hudMesa';
 import { actorDe, type Actor } from '../../domain/actor';
 import { estadoMuerte } from '../../domain/automatizacion';
 import { centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante } from '../../domain/combateMesa';
-import { economiaDe, type Recurso } from '../../domain/economia';
+import { origenesRecurso, RECURSOS_TURNO, recursoDe } from '../../domain/economia';
+import { enCombate } from '../../domain/accionesComunes';
 import { ordenVisible } from '../../domain/iniciativa';
 import { ordenDesdeTurno } from '../../domain/mesaPaneles';
 import { legendariasMax } from '../../domain/monstruo';
@@ -23,7 +24,9 @@ import { modoVida } from '../../domain/vidaToken';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { TiradasCriatura } from '../HabilidadCriatura';
-import { IconoAccion } from '../IconoAccion';
+import { ACCIONES, IconoAccion } from '../IconoAccion';
+import { fichaRecurso, useInfoHud, type FichaInfo } from './InfoHud';
+import { FilaInsignias } from './Insignias';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
@@ -151,6 +154,8 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
   esDm: boolean; onCentrar: (id: string) => void; seguir: boolean; onSeguir: () => void;
 }) {
   const { estado, rol, pasarTurno, tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, terminarCombate, hacerMesa } = useCofre();
+  const info = useInfoHud();
+  const fichaPuesto = (nombre: string, categoria: string, ayuda: string): FichaInfo => ({ nombre, categoria, tono: 'neutro', ayuda });
   const avisar = useAvisar();
   const menu = useMenuContextual();
   const { compacto } = useLienzo();
@@ -271,12 +276,14 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
             guaridaAntes ? marcaGuarida('guarida-a') : null,
             <li key={p.id} data-id={p.id} className={`ini-p af-${af} ${actua ? 'turno' : ''} ${vuelta ? 'hecho' : ''} ${oculta ? 'oculta' : ''}`}
               aria-current={actua ? 'step' : undefined}
-              title={`${a.nombre} · iniciativa ${p.iniciativa} · ${NOMBRE_AFILIACION[af]}${oculta ? ' · oculta' : ''}${reorden ? ' · arrástralo a su puesto' : ` · clic: ver su ficha en el mapa${esDm ? '; Mayús + Z: enseñarlo; clic derecho: más' : ''}`}`}
+              aria-label={`${a.nombre} · iniciativa ${p.iniciativa}`}
+              {...info(() => fichaPuesto(a.nombre, `Iniciativa ${p.iniciativa} · ${NOMBRE_AFILIACION[af]}${oculta ? ' · oculta' : ''}`, reorden ? 'Arrástralo a su puesto' : `Clic: ver su ficha en el mapa${esDm ? ' · Mayús + Z: enseñarlo · Clic derecho: más' : ''}`), 'abajo')}
               onClick={() => { if (reorden) return; onCentrar(p.id); if (esDm) setSel((x) => (x === p.id ? null : p.id)); }}
               onContextMenu={(ev) => menuDe(ev, p.id, false)} {...arrastre(p.id)}>
               <span className="ini-retrato">
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} seleccionado={esDm && sel === p.id} color={pj?.color} tam={tam(actua)} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} turno={actua} caido={a.caido} />
+                <span className="ini-ins" onClick={(ev) => ev.stopPropagation()}><FilaInsignias actor={a} max={3} tam={17} lado="abajo" /></span>
               </span>
               <span className="ini-placa"><b>{p.iniciativa}</b></span>
               {actua && enc.reloj ? <Reloj desde={enc.turnoDesde} segundos={enc.reloj} /> : null}
@@ -292,7 +299,8 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
           const af = afiliacionDe(estado, id);
           return (
             <li key={`esp-${id}`} data-id={`esp-${id}`} className={`ini-p af-${af} espera ${mio ? 'mia' : ''}`}
-              title={`${a.nombre} · sin iniciativa todavía${mio ? ' · clic: tirarla' : esDm ? ' · clic derecho: tirarla, ponerla a mano o sacarlo' : ''}`}
+              aria-label={`${a.nombre} · sin iniciativa todavía`}
+              {...info(() => fichaPuesto(a.nombre, 'Sin iniciativa todavía', mio ? 'Clic: tirarla' : esDm ? 'Clic derecho: tirarla, ponerla a mano o sacarlo' : 'Espera a tirar la iniciativa'), 'abajo')}
               onClick={() => { if (mio) void tirar([id]); else onCentrar(id); }}
               onContextMenu={(ev) => menuDe(ev, id, true)}>
               <span className="ini-retrato">
@@ -490,17 +498,34 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
 
 // ── La barra de mano de una criatura (Máster) ────────────────────
 
-/** Acción, adicional y reacción con los iconos de siempre; las gastadas, apagadas. */
-export function EconomiaActor({ actorId, tam = 22 }: { actorId?: string; tam?: number }) {
+/**
+ * Acción, adicional y reacción con los iconos de siempre, como en la referencia de BG3: cada tipo en su casilla y, dentro,
+ * tantos iconos como tenga (uno grande; dos en fila; tres, dos y uno; cuatro, dos por dos; de cinco en adelante, uno con
+ * la cifra de los que le quedan). En combate, los gastados se apagan. Cuántos tiene lo dice economia.ts (rasgos,
+ * objetos, efectos como Acelerar y lo concedido en el turno, como la Oleada de acción).
+ */
+export function EconomiaActor({ actorId, tam = 36 }: { actorId?: string; tam?: number }) {
   const { estado } = useCofre();
-  const eco = actorId ? economiaDe(estado, actorId) : null;
-  const gastada = (r: Recurso) => !!eco?.[r];
-  const tipos: Exclude<Recurso, 'objeto'>[] = ['accion', 'adicional', 'reaccion'];
+  const info = useInfoHud();
+  const combate = !!actorId && enCombate(estado, actorId);
   return (
-    <span className="bm-eco" aria-label="Acción, acción adicional y reacción">
-      {tipos.map((t) => (
-        <span key={t} className={gastada(t) ? 'gastada' : ''} title={gastada(t) ? 'Gastada en este turno' : 'Libre'}><IconoAccion tipo={t} tam={tam} /></span>
-      ))}
+    <span className="bm-eco racc" role="group" aria-label="Acción, acción adicional y reacción">
+      {RECURSOS_TURNO.map((r) => {
+        const x = actorId ? recursoDe(estado, actorId, r) : { max: 1, gastadas: 0, quedan: 1 };
+        const quedan = combate ? x.quedan : x.max;
+        const src = ACCIONES.find((y) => y.id === r)!;
+        const muchas = x.max >= 5;
+        const cls = `racc-casilla ${muchas ? 'muchas' : `n${Math.max(1, x.max)}`} ${quedan === 0 ? 'agotada' : ''}`;
+        return (
+          <span key={r} className={cls} tabIndex={0} style={{ '--e': `${tam}px` } as CSSProperties}
+            aria-label={`${src.texto}: ${combate ? `quedan ${quedan} de ${x.max}` : `${x.max} por turno`}`}
+            {...info(() => fichaRecurso(r, { ...x, quedan }, actorId ? origenesRecurso(estado, actorId, r) : [], combate), 'arriba')}>
+            {muchas
+              ? <><img src={src.src} alt="" draggable={false} className={quedan === 0 ? 'gastada' : ''} /><b>{quedan}</b></>
+              : Array.from({ length: Math.max(1, x.max) }, (_, i) => <img key={i} src={src.src} alt="" draggable={false} className={i >= quedan ? 'gastada' : ''} />)}
+          </span>
+        );
+      })}
     </span>
   );
 }
