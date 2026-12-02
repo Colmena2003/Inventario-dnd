@@ -5,6 +5,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-03, `mesa/areas-persistentes`)**: la Mesa ha tocado reglas del Cofre. `EfectoTemporal.area` (el área que
+  deja un conjuro en el mapa; se va con el efecto), `ResultadoObjetivo.salvacion` (la salvación con su dado, ya no va en
+  `cambios`), `GolpeObjetivo` en las tiradas de daño y en `TarjetaLanzamiento.golpes`, la acción `mover-area`,
+  `prepararRepeticion` (lanzamiento.ts), `tiposCriatura.ts` (Inmovilizar persona solo a humanoides) y, en `rasgosAuto.ts`,
+  `EleccionRasgo.criaturas` (Golpe aturdidor, Expulsar… tiran la salvación de cada criatura). Sin SQL.
 - **Aplicar dos reglas de mesa** (elegidas por la dueña el 2026-11-30; `domain/reglasMesa.ts`, en `party.reglas.mesa`):
   - `descansos` (normal, heroico o realista): en `acciones.ts`, acción `descansar`, el tiempo que avanza el reloj
     (`8 * 3600 : 3600` hoy) tiene que salir de `segundosDescanso(reglasMesaDe(e).descansos, tipo)`.
@@ -17,6 +22,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+- **2026-12-03 · Áreas que se quedan y salvaciones visuales** (`mesa/areas-persistentes`). Los conjuros de área con duración
+  dejan su plantilla en el mapa dentro del efecto de quien los lanza (`mesa/AreaMesa.tsx`, `AreasFijas`): se arrastra por
+  su asa, se vuelve a poner, se repite sobre quien está dentro (`repetirArea`) o se acaba. Guardianes espirituales va con
+  su ficha. Tarjeta: filas de salvación (token, d20, CD, sello) y de daño (vida antes/después; la de criaturas, solo DM) en
+  `ui/FilasTarjeta.tsx`; sin «Aplicar» cuando el daño ya llegó solo; recuadro del daño con el borde entero. Rasgos con
+  salvación eligen criaturas en `UsarRasgo.tsx`. Tipo de criatura en `domain/tiposCriatura.ts`. Falta: avisar solo al
+  empezar el turno dentro de un área (hoy es el botón «Tirar para los de dentro»).
 
 **2026-12-02 · Plantillas de área y salvaciones automáticas** (rama `mesa/salvaciones-area`; sin SQL).
 - **Plantillas** (`domain/areasMesa.ts` + `ui/mesa/AreaMesa.tsx`): cono, línea, cubo (personal pegado a quien lanza) y

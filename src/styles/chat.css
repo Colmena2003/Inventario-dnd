@@ -481,3 +481,75 @@
 .tj-contra.sigue { border-left-color: var(--t-4d3e25); color: var(--texto-2); background: rgba(0, 0, 0, .15); }
 .tj-contra-btns { display: inline-flex; gap: 4px; align-items: center; }
 .tj-reaccion.criatura { border-color: #8e3b36; }
+
+/* ── El recuadro del daño, con el borde entero ──────────────────────
+   El recorte biselado se comía el borde en las esquinas: ahora el borde es una capa y el fondo otra, las dos biseladas. */
+.tj-suma-total { position: relative; isolation: isolate; border: 0; clip-path: none; background: none; }
+.tj-suma-total::before, .tj-suma-total::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.tj-suma-total::before {
+  inset: 0; background: linear-gradient(160deg, rgb(from var(--c) r g b / .95), rgb(from var(--c) r g b / .45));
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+}
+.tj-suma-total::after {
+  inset: 1.5px; background: radial-gradient(circle at 50% 35%, rgb(from var(--c) r g b / .34), rgb(from var(--c) r g b / .05) 72%), var(--t-0d0b09, #0d0b09);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  box-shadow: inset 0 0 0 1px rgb(from var(--c) r g b / .18);
+}
+.tj-suma.critico .tj-suma-total::before { background: linear-gradient(160deg, #b8e07a, #6e9a3a); }
+.tj-tipo { border: 1px solid rgb(from var(--fila) r g b / .45); border-left-width: 3px; border-radius: 0 3px 3px 0; }
+.tj-dano { border-color: rgb(from var(--c) r g b / .5); box-shadow: inset 0 1px 0 rgb(from var(--c) r g b / .18), inset 0 0 0 1px rgba(0, 0, 0, .35); }
+
+/* ── Las salvaciones de cada objetivo (FilasTarjeta.tsx) ───────────── */
+.tj-salvs { display: flex; flex-direction: column; gap: 5px; animation: entrar-tarjeta .25s ease-out; }
+.tj-salvs > header { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.tj-salvs-t { flex: 1; min-width: 0; font: 600 11px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--t-c9b88f); }
+.tj-salvs-cd { padding: 1px 8px; border: 1px solid rgb(from var(--c) r g b / .6); border-radius: 3px; background: rgb(from var(--c) r g b / .14); font: 600 11px var(--f-datos); letter-spacing: .08em; color: var(--t-ddd3c0); }
+.tj-salvs-cd b { font: 700 15px/1 var(--f-texto); color: #fff8e8; }
+.tj-salvs-cuenta { font: 12px var(--f-datos); color: var(--texto-3); }
+.tj-salvs-cuenta i { font: normal 700 13px var(--f-texto); }
+.tj-salvs-cuenta .ok { color: #a9d77a; }
+.tj-salvs-cuenta .ko { color: #f08a7e; }
+.tj-salvs ul, .tj-golpes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.tj-salv, .tj-golpe {
+  --sc: #c8403a; display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 4px 8px 4px 6px;
+  border: 1px solid rgb(from var(--sc) r g b / .45); border-left: 3px solid var(--sc); border-radius: 0 4px 4px 0;
+  background: linear-gradient(90deg, rgb(from var(--sc) r g b / .2), rgb(from var(--sc) r g b / .04) 65%), rgba(0, 0, 0, .3);
+}
+.tj-salv.supera { --sc: #7fb24a; }
+.tj-fila-token { flex: none; display: inline-flex; }
+.tj-salv-nombre, .tj-golpe-nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tj-salv-nombre b, .tj-golpe-nombre b { font: 600 14px var(--f-datos); color: var(--t-f6eedd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tj-salv-nombre small { display: flex; flex-wrap: wrap; gap: 4px; }
+.tj-salv-nombre em { padding: 0 6px; border-radius: 8px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .08); font: normal 11px/1.6 var(--f-datos); color: var(--t-ddd3c0); }
+.tj-salv-dado { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; cursor: help; }
+.tj-salv-dado svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tj-salv-dado svg path { fill: rgb(from var(--sc) r g b / .22); stroke: var(--sc); stroke-width: 1.6; stroke-linejoin: round; }
+.tj-salv-dado svg path.aristas { fill: none; stroke: rgb(from var(--sc) r g b / .45); stroke-width: 1; }
+.tj-salv-dado b { position: relative; margin-top: 2px; font: 800 15px/1 var(--f-texto); color: #fff8e8; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+.tj-salv-dado.nat20 svg path:first-child { fill: rgb(from #e8c35a r g b / .4); stroke: #e8c35a; }
+.tj-salv-dado.nat1 svg path:first-child { fill: rgba(0, 0, 0, .6); }
+.tj-salv-sello {
+  flex: none; min-width: 74px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 8px;
+  border-radius: 3px; background: var(--sc); color: #fff; font: 700 11px var(--f-datos); letter-spacing: .1em; text-transform: uppercase;
+  box-shadow: 0 0 10px rgb(from var(--sc) r g b / .4);
+}
+.tj-salv.supera .tj-salv-sello { color: #10210a; }
+.tj-salv-sello svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* El daño que ha llegado a cada uno */
+.tj-golpe { --sc: #b8443a; }
+.tj-golpe.nada { --sc: #7a7062; }
+.tj-golpe.cae { --sc: #e0503f; }
+.tj-golpe-pv { display: flex; align-items: center; gap: 7px; }
+.tj-golpe-pv .barra { position: relative; flex: 1; max-width: 120px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .1); overflow: hidden; }
+.tj-golpe-pv .barra i { position: absolute; top: 0; bottom: 0; left: 0; }
+.tj-golpe-pv .queda { background: linear-gradient(180deg, #8fd068, #4c8a2e); }
+.tj-golpe-pv .perdido { background: repeating-linear-gradient(135deg, #e0503f 0 3px, #8e2a20 3px 6px); }
+.tj-golpe-pv small { font: 12px var(--f-datos); color: var(--texto-3); white-space: nowrap; }
+.tj-golpe-pv small b { font: 700 13px var(--f-texto); color: var(--t-f6eedd); }
+.tj-golpe-cae { font: 700 11px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: #f08a7e; }
+.tj-golpe-conc { flex: none; padding: 1px 6px; border: 1px solid #9a86d8; border-radius: 3px; background: rgb(from #9a86d8 r g b / .16); font: 600 11px var(--f-datos); color: #d4c8ff; cursor: help; }
+.tj-golpe-n { flex: none; min-width: 46px; display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.tj-golpe-n b { font: 800 22px/1 var(--f-texto); color: #ffb3a8; text-shadow: 0 0 10px rgb(from var(--sc) r g b / .7), 0 2px 2px #000; }
+.tj-golpe-n b.cero { color: var(--texto-3); text-shadow: none; }
+.tj-golpe-n small { font: 600 10px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); }

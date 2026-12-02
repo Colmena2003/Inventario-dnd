@@ -633,3 +633,35 @@
 .bm-cri-leg button { width: 14px; height: 14px; padding: 0; transform: rotate(45deg); cursor: pointer; background: #2a2016; border: 1px solid #5e4c2c; }
 .bm-cri-leg button.libre { background: #e0ba62; border-color: #f6e2a8; }
 .bm-cri-rea { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ── Las áreas que se quedan en el mapa (mesa/AreaMesa.tsx, AreasFijas) ──
+   Más tenues que la que se está poniendo, con un borde que respira; su asa (el icono del conjuro) las mueve. */
+.mt-svg.area-fija { z-index: 1; }
+.area-fija > * {
+  fill: rgb(from var(--ac) r g b / .13); stroke: rgb(from var(--ac) r g b / .85); stroke-width: calc(2px * var(--iz, 1));
+  stroke-dasharray: calc(10px * var(--iz, 1)) calc(5px * var(--iz, 1)); stroke-linejoin: round;
+  animation: area-respira 3.2s ease-in-out infinite;
+}
+.area-fija.moviendo > * { fill: rgb(from var(--ac) r g b / .24); stroke-dasharray: none; animation: none; }
+@keyframes area-respira { 50% { fill: rgb(from var(--ac) r g b / .2); } }
+@media (prefers-reduced-motion: reduce) { .area-fija > * { animation: none; } }
+.area-asa {
+  position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none;
+  scale: var(--iz, 1); transform-origin: 0 0;
+}
+.area-asa-boton {
+  position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; padding: 0; display: grid; place-items: center;
+  border: 2px solid var(--ac); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2a2117, #0e0b08);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .6), 0 0 14px rgb(from var(--ac) r g b / .6); pointer-events: auto; cursor: default; overflow: hidden;
+}
+.area-asa-boton img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.area-asa.mia .area-asa-boton { cursor: grab; }
+.area-asa.mia .area-asa-boton:active { cursor: grabbing; }
+.area-asa-boton:hover, .area-asa-boton:focus-visible, .area-asa.abierta .area-asa-boton { box-shadow: 0 0 0 2px rgba(0, 0, 0, .6), 0 0 20px var(--ac); outline: none; }
+.area-asa-nombre {
+  position: absolute; left: 0; top: 20px; translate: -50% 0; padding: 1px 8px; border-radius: 3px; white-space: nowrap;
+  background: rgba(14, 11, 8, .82); border: 1px solid rgb(from var(--ac) r g b / .5);
+  font: 600 12px var(--f-datos); letter-spacing: .04em; color: #f0e2c0; pointer-events: none;
+}
+.area-asa .area-menu { left: 22px; top: -17px; scale: 1; }
+.area-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid rgba(224, 186, 98, .18); }

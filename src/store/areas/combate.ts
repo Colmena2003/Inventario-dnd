@@ -13,7 +13,9 @@ import { crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from '../../domai
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionDe } from '../../domain/ediciones';
 import { hoja } from '../../domain/hoja';
-import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, type EleccionLanzamiento } from '../../domain/lanzamiento';
+import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
+import { dentroDeArea, type Plantilla } from '../../domain/areasMesa';
+import { reglasMesaDe } from '../../domain/reglasMesa';
 import { cambiarPv } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
@@ -55,6 +57,10 @@ export interface AreaCombate {
   lanzarHechizo: (eleccion: EleccionLanzamiento, opciones?: { sinGasto?: boolean }) => { ok: true; texto: string; tras: Promise<void> } | Fallo;
   /** Tira el daño pendiente de la tarjeta de un conjuro; se anota dentro de ella. */
   tirarDanoConjuro: (entradaId: string, personajeId: string | undefined, d: DanoPendiente) => Promise<void>;
+  /** Mueve el área que ha dejado un conjuro en el mapa (la lleva el efecto `efectoId` de quien lo lanzó). */
+  moverArea: (actorId: string, efectoId: string, plantilla: Plantilla) => string | null;
+  /** Repite el área sobre quien esté dentro ahora: tiran su salvación y sale su tarjeta con el botón del daño. */
+  repetirArea: (actorId: string, efectoId: string) => Promise<string | null>;
   /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
   usarRasgo: (eleccion: EleccionRasgo, opciones?: { sinGasto?: boolean }) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
@@ -218,13 +224,15 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (!r.ok) return r;
       const { plan } = r;
       const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta });
-      if (!plan.tirada) {
+      // Los dados del rasgo y las salvaciones de las criaturas
+      const dados = [...(plan.tirada ? [plan.tirada] : []), ...(plan.dados ?? [])];
+      if (!dados.length) {
         const m = b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto });
         return m ? { ok: false as const, motivo: m } : { ok: true as const, texto: plan.texto };
       }
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
-      lanzarDados(plan.tirada);
-      const tras = esperarTirada(plan.tirada.id).then(() => { b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true }); });
+      dados.forEach(lanzarDados);
+      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => { b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true }); });
       return { ok: true as const, texto: plan.texto, tras };
     };
 
@@ -275,11 +283,33 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const p = estado.personajes.find((x) => x.id === personajeId);
       const plan = prepararDanoConjuro(estado, { quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p) }, d);
       const entradas = plan.tiradas.map(({ tirada }, i) => crearEntrada({
-        autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, respondeA: entradaId, ...(i === plan.tiradas.length - 1 && plan.nota ? { nota: plan.nota } : {}),
+        autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, respondeA: entradaId,
+        ...(i === plan.tiradas.length - 1 && plan.nota ? { nota: plan.nota } : {}), ...(i === plan.tiradas.length - 1 && plan.golpes.length ? { golpes: plan.golpes } : {}),
       }));
       plan.tiradas.forEach(({ tirada }) => lanzarDados(tirada));
       await Promise.all(plan.tiradas.map(({ tirada }) => esperarTirada(tirada.id)));
       b.hacer({ tipo: 'dano-conjuro', entradaId, ...(personajeId ? { personajeId } : {}), entradas, plan }, { avisar: true });
+    };
+
+    const moverArea = (actorId: string, efectoId: string, plantilla: Plantilla) => {
+      if (b.mirar) return mirando();
+      return b.hacer({ tipo: 'mover-area', actorId, efectoId, plantilla }, { avisar: true }) ?? null;
+    };
+    const repetirArea = async (actorId: string, efectoId: string) => {
+      const p = estado.personajes.find((x) => x.id === actorId);
+      const m = b.mirar ? mirando() : p ? b.sinPermiso({ personajeId: p.id }) : b.rol?.tipo === 'dm' ? null : 'Las criaturas las lleva el DM';
+      if (m) { avisarPermiso(m); return m; }
+      const a = actorDe(estado, actorId);
+      const ef = a?.efectos.find((x) => x.id === efectoId);
+      if (!a || !ef?.area) return 'Esa área ya no está';
+      const ids = dentroDeArea(estado, actorId, ef.area, reglasMesaDe(estado).plantillas);
+      const r = prepararRepeticion(estado, ef, ids);
+      if (!r) return 'Esa área ya no está';
+      r.dados.forEach(lanzarDados);
+      await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
+      const entrada = crearEntrada({ autor: p ? primerNombre(p.nombre) : a.nombre, quien: p?.id ?? QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.tarjeta });
+      b.hacer({ tipo: 'anotar', entrada });
+      return null;
     };
 
     const cambiarPvActor = (id: string, delta: number, tipoDano?: string) => {
@@ -424,7 +454,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, resolverPendiente, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }
