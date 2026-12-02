@@ -423,6 +423,37 @@ async function main() {
       kcEdita.ok && kcFuera.ok && dm.estado.conocidos?.find((c) => c.id === 'kc-todos')?.cargo === 'Alcalde corrupto'
         && dm.estado.conocidos?.find((c) => c.id === 'kc-todos')?.juego === 'Humano · Noble 3' && !dm.estado.conocidos?.some((c) => c.id === 'kc-j'), JSON.stringify({ kcEdita, kcFuera }));
 
+    // ── Tiendas y trueque (21-tiendas.sql; domain/tiendas.ts) ──
+    await dm.bajar(codigo);
+    const fichaT = dm.estado.biblioteca?.find((f) => !f.soloDm && !f.ocultaPara && !f.soloPara);
+    comprobar('hay una ficha en la biblioteca para vender', !!fichaT);
+    const tA = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { nombre: 'Jarra', abierta: true, articulos: [{ id: 'ar1', fichaId: fichaT!.id, precioPo: 1, quedan: 2 }] } });
+    const tC = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-c', datos: { nombre: 'TIENDA-SECRETA', articulos: [] } });
+    comprobar('el DM monta una tienda abierta y otra cerrada', tA.ok && tC.ok, JSON.stringify({ tA, tC }));
+    await jug.leer(codigo);
+    comprobar('el jugador ve la abierta y no recibe la cerrada', !jug.ultimoJson.includes('TIENDA-SECRETA') && jug.estado.tiendas?.some((t) => t.id === 'ti-a') === true);
+    const prop = await jug.hacer(codigo, { tipo: 'proponer-trato', tratoId: 'tr-j', tiendaId: 'ti-a', personajeId: pj2.id, pagaCon: 'personaje', compra: [{ articuloId: 'ar1', cantidad: 1 }], vende: [], ofertaPc: 50 });
+    await dm.bajar(codigo);
+    const contraT = await dm.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-j', respuesta: 'contraofertar', precioPc: 80 });
+    await jug.leer(codigo);
+    const acepta = await jug.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-j', respuesta: 'aceptar' });
+    await dm.bajar(codigo);
+    comprobar('propone, el DM contraoferta y el jugador acepta: se cierra de una vez',
+      prop.ok && contraT.ok && acepta.ok && dm.estado.tratos?.find((t) => t.id === 'tr-j')?.estado === 'cerrado'
+        && dm.estado.tiendas?.find((t) => t.id === 'ti-a')?.articulos[0].quedan === 1
+        && dm.estado.objetos.some((o) => o.id === 'tr-j-o0' && o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id), JSON.stringify({ prop, contraT, acepta }));
+    await jug.leer(codigo);
+    const vt = (t: string, id: string) => jug.filas.get(clave(t as never, id))?.v ?? 1;
+    const tiRpc = (t: string, tipo: string, cambio: Record<string, unknown>) => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t, ...cambio }] });
+    const renombraT = await tiRpc('tiendas', 'guardar-tienda', { id: 'ti-a', v: vt('tiendas', 'ti-a'), set: { nombre: 'mia' } });
+    comprobar('saltándose la pantalla, el jugador no cambia la tienda', renombraT.error?.code === '42501', err(renombraT));
+    const regala = await tiRpc('tiendas', 'responder-trato', { id: 'ti-a', v: vt('tiendas', 'ti-a'), set: { abierta: false } });
+    comprobar('ni la cierra aunque diga que cierra un trato', regala.error?.code === '42501', err(regala));
+    const ajeno = await tiRpc('tratos', 'proponer-trato', { id: 'tr-x', v: null, acceso: 'ninguno', para: pj1.id, set: { id: 'tr-x', tiendaId: 'ti-a', personajeId: pj1.id, estado: 'propuesto' } });
+    comprobar('ni trata por otro personaje', ajeno.error?.code === '42501', err(ajeno));
+    const cambia = await tiRpc('tratos', 'responder-trato', { id: 'tr-j', v: vt('tratos', 'tr-j'), set: { personajeId: pj1.id } });
+    comprobar('ni pasa su trato a otro', cambia.error?.code === '42501', err(cambia));
+
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
     const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };
