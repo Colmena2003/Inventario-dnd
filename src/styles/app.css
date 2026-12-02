@@ -331,3 +331,20 @@ b.desv, .desv { text-decoration: underline wavy #e0534d; text-underline-offset: 
 .cajon-mesa:hover, .cajon-mesa:focus-visible { border-color: var(--oro); outline: none; }
 .cajon-mesa .dot { color: var(--t-f1d692); border-color: var(--t-c8a85e); }
 .cajon-mesa > svg:last-child { flex: none; color: var(--oro); }
+
+/* Campo con desplegable propio (CampoLista): flecha a la derecha y la lista con todas las opciones */
+input.campo-lista {
+  padding-right: 24px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b89a55' stroke-width='1.6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 8px center !important;
+}
+input.campo-lista.abierto { border-color: var(--oro); }
+.campo-lista-pop {
+  position: fixed; z-index: 10000; margin: 0; padding: 4px 0; list-style: none; box-sizing: border-box;
+  max-height: 260px; max-width: 420px; overflow-y: auto; transform-origin: top left;
+  border: 1px solid var(--oro); border-radius: 4px; background: linear-gradient(180deg, var(--t-1b1611), var(--t-100d0a));
+  box-shadow: 0 10px 24px rgb(0 0 0 / .7); font: 15px var(--f-datos); color: var(--texto);
+}
+.campo-lista-pop li { padding: 5px 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campo-lista-pop li.elegida { color: var(--t-f1dfb0); font-weight: 600; }
+.campo-lista-pop li.activa { background: rgb(from var(--t-b89a55) r g b / .22); color: var(--t-f1dfb0); }

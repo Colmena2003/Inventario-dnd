@@ -20,6 +20,7 @@ import { useEscape } from './Dialogos';
 import { Campo, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
+import { CampoLista } from './CampoLista';
 
 // El creador, la subida de nivel y el panel de rasgos pesan mucho (el compendio de clases): se cargan al abrirlos
 // (A5.2, peso de la web), no al entrar en la app
@@ -200,10 +201,9 @@ function Clases({ p, cambiar }: Sec) {
   const compendio = useClasesCompendio();
   return (
     <Seccion titulo="Clases" nota="La primera clase decide las salvaciones con competencia, la característica de conjuros y la defensa sin armadura, salvo que elijas otra cosa. La subclase añade sus rasgos hasta el nivel de la clase; al subir de nivel, pulsa «Añadir rasgos» para los nuevos.">
-      <datalist id="clases-5e">{CLASES.map((c) => <option key={c} value={c} />)}</datalist>
       {p.clases.map((c, i) => (
         <div key={i} className="fila-clase" style={{ gridColumn: 'span 8' }}>
-          <input list="clases-5e" aria-label="Clase" value={c.clase} onChange={(e) => fijar(i, { clase: e.target.value })} />
+          <CampoLista opciones={CLASES} aria-label="Clase" value={c.clase} onChange={(e) => fijar(i, { clase: e.target.value })} />
           <Numero valor={c.nivel} min={1} max={20} onCambio={(n) => fijar(i, { nivel: n ?? 1 })} />
           <SelectorSubclase p={p} i={i} cambiar={cambiar} clases={compendio} />
           {p.clases.length > 1 && <button type="button" className="ibtn" aria-label="Quitar clase" onClick={() => cambiar({ clases: p.clases.filter((_, j) => j !== i) })}><Icono d={UI.cruz} /></button>}

@@ -15,6 +15,7 @@ import { useAvisar } from './avisos';
 import { ICONOS } from './iconosJuego';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
+import { CampoLista } from './CampoLista';
 
 const nuevoDoc = (): Documento => ({ id: crypto.randomUUID(), titulo: '', texto: '', compartido: 'nadie', creado: 0, actualizado: 0 });
 
@@ -200,8 +201,7 @@ function Editor({ inicial, pj, onCerrar }: { inicial: Documento; pj: string | nu
       </label>
       <label className="di-campo">
         <span>Carpeta</span>
-        <input type="text" list="di-carpetas" maxLength={60} value={d.carpeta ?? ''} placeholder="Lugares, PNJ, Cartas… (opcional)" onChange={(e) => poner({ carpeta: e.target.value })} />
-        <datalist id="di-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
+        <CampoLista type="text" opciones={carpetas} maxLength={60} value={d.carpeta ?? ''} placeholder="Lugares, PNJ, Cartas… (opcional)" onChange={(e) => poner({ carpeta: e.target.value })} />
       </label>
       {pj ? (
         <div className="di-campo">
