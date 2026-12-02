@@ -71,6 +71,13 @@ function formaNiebla(g: Graphics, t: TrazoNiebla, px: number, ox: number, oy: nu
   }
 }
 
+/**
+ * La última cámara de cada mapa en esta pestaña. El lienzo se rehace cada vez que se vuelve a la Mesa (al ir al Cofre
+ * se desmonta); con esto se vuelve a ver lo mismo que antes en vez de la escena entera encuadrada.
+ */
+const CAMARAS = new Map<string, Camara>();
+const claveMundo = (v: VistaEscena) => `${v.ancho}x${v.alto}|${v.mapa?.url ?? ''}`;
+
 export class LienzoTablero {
   private app: Application;
   private mundo = new Container();
@@ -189,6 +196,7 @@ export class LienzoTablero {
 
   private ponerCamara(c: Camara, avisar = true) {
     this.camara = c;
+    if (this.vista) CAMARAS.set(claveMundo(this.vista), c);
     this.mundo.position.set(c.x, c.y);
     this.mundo.scale.set(c.zoom);
     // Los punteros y los pings miden lo mismo en pantalla a cualquier zoom
@@ -228,6 +236,37 @@ export class LienzoTablero {
   /** La rueda sobre algo que está encima del lienzo (una ficha): hace zoom igual que sobre el mapa. */
   ruedaDesde(e: WheelEvent) {
     this.rueda(e);
+  }
+
+  /**
+   * Un botón pulsado sobre algo que está encima del lienzo (una herramienta encendida, una ficha): si es el de en medio,
+   * o el izquierdo con Espacio, mueve el mapa como sobre el fondo. Devuelve si lo ha cogido (quien llama ya no hace nada).
+   */
+  arrastrarDesde(e: PointerEvent): boolean {
+    if (!(e.button === 1 || (e.button === 0 && this.espacio))) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    const enPantalla = (cx: number, cy: number) => { const p = { x: 0, y: 0 }; this.app.renderer.events.mapPositionToPoint(p, cx, cy); return p; };
+    let ultimo = enPantalla(e.clientX, e.clientY);
+    const cursor = document.body.style.cursor;
+    document.body.style.cursor = 'grabbing';
+    const mover = (m: PointerEvent) => {
+      if (m.pointerId !== e.pointerId) return;
+      const p = enPantalla(m.clientX, m.clientY);
+      this.ponerCamara(desplazar(this.camara, p.x - ultimo.x, p.y - ultimo.y));
+      ultimo = p;
+    };
+    const acabar = (m: PointerEvent) => {
+      if (m.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', mover, true);
+      window.removeEventListener('pointerup', acabar, true);
+      window.removeEventListener('pointercancel', acabar, true);
+      document.body.style.cursor = cursor;
+    };
+    window.addEventListener('pointermove', mover, true);
+    window.addEventListener('pointerup', acabar, true);
+    window.addEventListener('pointercancel', acabar, true);
+    return true;
   }
 
   // ---- Caja de selección (M-1d) ----
@@ -369,7 +408,10 @@ export class LienzoTablero {
     this.pintarFondo();
     this.pintarNiebla();
     this.pintar();
-    if (!mismoMundo) this.encuadrar();
+    // Al volver a la Mesa (desde el Cofre) el lienzo es nuevo: vuelve a la vista que tenía en ese mapa
+    const recordada = !antes ? CAMARAS.get(claveMundo(v)) : undefined;
+    if (recordada) this.ponerCamara(recordada, false);
+    else if (!mismoMundo) this.encuadrar();
     if (antes?.mapa?.url === v.mapa?.url && antes?.mapa?.ancho === v.mapa?.ancho && antes?.mapa?.alto === v.mapa?.alto) return;
     await this.cargarMapa(v);
   }

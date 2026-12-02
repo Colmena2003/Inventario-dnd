@@ -38,6 +38,8 @@ import { Icono } from '../piezas';
 import { Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
+import { escena as escenaPorId } from '../../domain/escenas';
+import { asomaDeLaNiebla, tapadoEn } from '../../domain/niebla';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
 export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | null;
@@ -162,6 +164,11 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const g: Rejilla = useMemo(() => ({ px, ox, oy }), [px, ox, oy]);
   const regla = reglasMesaDe(estado).diagonales;
   const dificil = useMemo(() => dificilDe(estado, escenaId), [estado, escenaId]);
+  /**
+   * La niebla va en el lienzo, debajo de esta capa: lo de aquí que queda bajo ella (el terreno difícil, la ruta o la regla
+   * de otro) no lo tapa sola. Quien la ve opaca (`!esDm`: un jugador, o el Máster mirando como jugador) no lo ve.
+   */
+  const nieblaEsc = escenaPorId(estado, escenaId)?.niebla;
   const miColor = colorValido(estado.personajes.find((p) => p.id === personajes[0])?.color ?? COLOR_MASTER);
   const nombreYo = actor || (esDm ? 'Máster' : 'Alguien');
   /** La ruta de la ficha que arrastro (solo cuando arrastro una): los puntos intermedios y adónde cae ahora. */
@@ -275,6 +282,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     return { x: Math.round((v.ficha.x + dx) / paso) * paso, y: Math.round((v.ficha.y + dy) / paso) * paso };
   };
   const bajar = (v: FichaVista) => (e: PE<HTMLDivElement>) => {
+    // El botón de en medio (o Espacio) sobre una ficha mueve el mapa, como fuera de ella
+    if (control.current?.arrastrar(e.nativeEvent)) return;
     if (e.button !== 0 || !control.current) return;
     e.stopPropagation();
     setMenu(null);
@@ -480,6 +489,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     aCasilla: (e) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null),
   });
   const bajarHerramienta = (e: PE<HTMLDivElement>) => {
+    // Con una herramienta encendida, el botón de en medio (o Espacio) sigue moviendo el mapa
+    if (control.current?.arrastrar(e.nativeEvent)) return;
     if (herramienta === 'niebla') { niebla.bajar(e); return; }
     const c = casillaEn(e);
     if (!c) return;
@@ -683,6 +694,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         if (x.tipo === 'regla') {
           const ult = x.puntos[x.puntos.length - 1];
           if (!ult) return null;
+          // Una regla que entra en la niebla no se ve (ni sus pies dicen hasta dónde llega)
+          if (!esDm && x.puntos.some((p) => tapadoEn(nieblaEsc, p.x + 0.5, p.y + 0.5))) return null;
           return (
             <span key={x.quien}>
               <DibujoRegla g={g} puntos={x.puntos} color={colorValido(x.color)} />
@@ -693,11 +706,15 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         if (x.tipo !== 'arrastre') return null;
         const v = porId.get(x.fichaId);
         if (!v || ruta?.fichaId === v.ficha.id) return null;
-        const r = rutaDe(v, x.puntos, x.destino);
+        const entera = rutaDe(v, x.puntos, x.destino);
+        // La ruta de otro se corta donde entra en la niebla, y su fantasma solo sale si cae a la vista
+        const corte = esDm ? -1 : entera.pasos.findIndex((p) => !asomaDeLaNiebla(nieblaEsc, p.x, p.y, v));
+        const r = corte < 0 ? entera : { ...entera, pasos: entera.pasos.slice(0, corte) };
+        const destinoVisto = esDm || asomaDeLaNiebla(nieblaEsc, x.destino.x, x.destino.y, v);
         return (
           <span key={x.quien}>
-            <DibujoRuta g={g} ruta={r} tam={v} color={colorValido(x.color)} />
-            <FichaMapa v={v} pos={mundo(x.destino.x, x.destino.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />
+            {r.pasos.length > 0 && <DibujoRuta g={g} ruta={r} tam={v} color={colorValido(x.color)} />}
+            {destinoVisto && <FichaMapa v={v} pos={mundo(x.destino.x, x.destino.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />}
           </span>
         );
       })}
@@ -715,7 +732,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   const capa: ReactNode = (
     <>
-      <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} />
+      <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} niebla={nieblaEsc} opaca={!esDm} />
       {niebla.vista}
       {herramienta && (
         <div className={`mt-captura ${herramienta}`} style={{ ...mundo(lim.x0, lim.y0), width: (lim.x1 - lim.x0) * px, height: (lim.y1 - lim.y0) * px }}
