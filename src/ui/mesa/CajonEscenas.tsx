@@ -14,6 +14,7 @@ import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { useLienzo } from '../lienzo';
 import { Esquinas, Icono } from '../piezas';
+import { CampoLista } from '../CampoLista';
 
 const leerLocal = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const guardarLocal = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* solo esta sesión */ } };
@@ -314,8 +315,7 @@ export function DialogoEscena({ escena, carpetas, mapaInicial, onCerrar }: {
         </label>
         {!escena?.principal && <label className="esc-campo">
           <span>Carpeta</span>
-          <input value={carpeta} maxLength={40} list="esc-carpetas" onChange={(e) => setCarpeta(e.target.value)} placeholder="Sin carpeta" />
-          <datalist id="esc-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
+          <CampoLista value={carpeta} maxLength={40} opciones={carpetas} onChange={(e) => setCarpeta(e.target.value)} placeholder="Sin carpeta" />
         </label>}
         <div className="esc-campo">
           <span>Mapa</span>
