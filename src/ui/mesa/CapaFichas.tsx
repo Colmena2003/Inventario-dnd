@@ -32,6 +32,7 @@ import { centroEn, DibujoDificil, DibujoRegla, DibujoRuta, Etiqueta, modoDe, typ
 import type { VistaEscena } from '../../tablero/vista';
 import { useAvisar } from '../avisos';
 import { FilaInsignias } from './Insignias';
+import { DibujoArea, useAreaViva } from './AreaMesa';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
@@ -661,6 +662,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   })();
   const trazos = (
     <>
+      <DibujoArea g={g} />
       {miRuta && (
         <>
           <FichaMapa v={miRuta.v} pos={mundo(miRuta.v.ficha.x, miRuta.v.ficha.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />
@@ -849,11 +851,13 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const lleno = v.token ? 1 : LLENO;
   const tw = ancho * lleno, th = alto * lleno, lado = Math.min(tw, th);
   const k = lado / LADO_TOKEN;
-  const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
-    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : ''].filter(Boolean).join(' ');
   const actor = fantasma ? undefined : actorDe(estado, f.actorId);
+  const area = useAreaViva();
+  const enArea = area && !fantasma ? (area.dentro.has(f.actorId) ? 'en-area' : 'fuera-area') : '';
+  const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
+    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : '', enArea].filter(Boolean).join(' ');
   return (
-    <div className={clases} data-ficha={f.id} data-actor={f.actorId} style={{ ...pos, width: ancho, height: alto } as CSSProperties}
+    <div className={clases} data-ficha={f.id} data-actor={f.actorId} style={{ ...pos, width: ancho, height: alto, ...(area ? { '--ac': area.color } : {}) } as CSSProperties}
       aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
@@ -866,7 +870,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
             pantalla a cualquier zoom (hudInfo.css, --c). Pulsar una insignia no arrastra la ficha. */}
         {actor && (
           <span className="mf-ins" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" />
+            <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" sinTono />
           </span>
         )}
       </span>

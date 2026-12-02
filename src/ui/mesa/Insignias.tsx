@@ -47,9 +47,11 @@ function usePuedeQuitar(actorId: string) {
  * Una fila de insignias. `max`: cuántas caben (si hay más, la última es un «+N» que, al pasar el ratón, dice cuáles).
  * `lado`: hacia dónde se abre su ficha.
  */
-export function FilaInsignias({ actor, max = Infinity, tam = 26, className = '', lado = 'arriba', etiqueta }: {
+export function FilaInsignias({ actor, max = Infinity, tam = 26, className = '', lado = 'arriba', etiqueta, sinTono }: {
   actor: Pick<Actor, 'id' | 'nombre' | 'condiciones' | 'agotamiento' | 'efectos'>; max?: number; tam?: number; className?: string;
   lado?: 'arriba' | 'abajo' | 'derecha' | 'izquierda'; etiqueta?: string;
+  /** Solo el icono, sin el aro de color ni la placa (sobre los tokens, donde taparía el dibujo). */
+  sinTono?: boolean;
 }) {
   const { estado, quitarEfecto } = useCofre();
   const info = useInfoHud();
@@ -78,7 +80,7 @@ export function FilaInsignias({ actor, max = Infinity, tam = 26, className = '',
   };
 
   return (
-    <ul className={`ins-fila ${className}`} aria-label={etiqueta ?? `Lo que afecta a ${actor.nombre}`} style={{ '--ins': `${tam}px` } as CSSProperties}>
+    <ul className={`ins-fila ${sinTono ? 'sin-tono' : ''} ${className}`} aria-label={etiqueta ?? `Lo que afecta a ${actor.nombre}`} style={{ '--ins': `${tam}px` } as CSSProperties}>
       {caben.map((i) => (
         <li key={i.clave} className={`ins ${i.tipo} ${i.tono}`} tabIndex={0} aria-label={i.tipo === 'concentracion' ? `Concentración: ${i.conjuro}` : i.nombre}
           {...info(() => fichaInsignia(i, { puedeQuitar: puede }), lado)} onContextMenu={(e) => quitar(e, i)}>

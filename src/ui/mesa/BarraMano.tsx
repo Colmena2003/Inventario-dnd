@@ -217,7 +217,7 @@ function Armas({ p }: { p: Personaje }) {
 }
 
 /** La franja de lo que le afecta ahora (concentración, efectos, condiciones), flotando encima de la barra: las insignias. */
-const Efectos = ({ a }: { a: Actor }) => <div className="bm-ins"><FilaInsignias actor={a} tam={32} lado="arriba" /></div>;
+const Efectos = ({ a }: { a: Actor }) => <div className="bm-ins"><FilaInsignias actor={a} tam={32} lado="arriba" sinTono /></div>;
 
 /** Acción, acción adicional y reacción, con cuántas tiene y cuántas le quedan (CombateMesa.tsx, EconomiaActor). */
 const Economia = ({ actorId }: { actorId?: string }) => <EconomiaActor actorId={actorId} tam={34} />;
