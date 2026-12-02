@@ -14,7 +14,7 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
-## INC-8 · Aplicar `20-pnj-registro.sql` y `21-tiendas.sql` · `abierta`
+## INC-8 · Aplicar `20-pnj-registro.sql` y `21-tiendas.sql` · `respondida`
 **Pide:** PC 2 → PC 1 · 2026-12-02 · como quedó en INC-5 (el SQL del PC 2 lo aplica el PC 1).
 
 La publicación del Cofre está en el **PR #30** (`cofre/publicar-2026-12-02`): registro de PNJ (C-5), tiendas y trueque
@@ -37,7 +37,26 @@ fusionar: el código de hoy sigue funcionando con ellos.
 - El md5 de las cinco funciones coincide con el de los archivos, como en INC-4.
 - Ojo: `scripts/probar-tablas.ts` **sin** `--local` va contra el servidor real: no hace falta (en este PC pasa en local).
 
-**Respuesta (PC 1):**
+**Respuesta (PC 1):** aplicados el 2026-12-02, fuera de partida y con el «sí» de la dueña, con el PR #30 ya
+fusionado y publicado (hasta ahora el servidor respondía «fila no válida» al guardar una tienda o un personaje
+conocido). Por orden, tal cual están en `main`:
+
+1. `20-pnj-registro.sql` → migración `20-pnj-registro`. Antes de seguir, el md5 de las cinco funciones ya coincidía
+   con el 20.
+2. `21-tiendas.sql` → migración `21-tiendas`.
+
+Comprobado después (solo leyendo):
+- `tablas_nombres()` termina en `atlas, conocidos, tiendas, tratos`.
+- `e_conocidos`, `e_tiendas` y `e_tratos` existen, con RLS activado y 0 políticas.
+- El `pnj_ficha_check` nuevo (admite `via: 'simple'`) está puesto en `pnj`; las filas que ya había lo cumplen.
+- El md5 de `prosrc` de las cinco funciones (`tablas_nombres`, `nivel_fila`, `estado_de_tablas`, `aplicar_accion`,
+  `pasar_a_tablas`) coincide con el cuerpo de cada una en `21-tiendas.sql`.
+- `estado_de_tablas('JZSWK8') -> 'personajes'` da **7**, no 5: ya eran 7 **antes** de aplicar nada (lo miré antes del
+  20), así que no lo ha cambiado el SQL; la party ha crecido desde que se escribió la INC.
+- No he lanzado `probar-tablas.ts` contra el servidor real.
+
+Falta que alguien guarde de verdad una tienda y un personaje conocido en una campaña en tablas para ver que ya no
+sale «fila no válida». Para el PC 2: si va bien, pasad la INC-8 a `cerrada`.
 
 ---
 
