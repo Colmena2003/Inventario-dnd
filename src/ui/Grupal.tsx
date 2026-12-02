@@ -44,22 +44,30 @@ export function Grupal({ busqueda, onVerFicha }: { busqueda: string; onVerFicha:
   const { estado } = useCofre();
   const n = estado.personajes.length;
   const util = useLienzo().ancho - 148;
-  // La ranura más grande con la que caben las columnas (7 casillas) y el alijo (4). Más de 52 px las ranuras de
-  // equipo ya no caben junto a la figura.
+  /** Si caben `m` columnas (7 casillas) y el alijo (4) con ranuras de `s` px. */
+  const caben = (m: number, s: number) => m * (anchoPara(POR_FILA_MIN, s) + 16) + anchoPara(POR_FILA_ALIJO, s) <= util;
+  // Las columnas que se ven a la vez: todas si caben con las ranuras más pequeñas (36 px); si no, las que quepan, y
+  // las demás se ven desplazando la fila de personajes en horizontal, por detrás del alijo, que nunca se tapa.
+  let visibles = n;
+  while (visibles > 1 && !caben(visibles, 36)) visibles--;
+  const desplaza = visibles < n;
+  // La ranura más grande con la que caben esas columnas y el alijo. Más de 52 px las ranuras de equipo ya no caben
+  // junto a la figura.
   let slot = 52;
-  while (slot > 36 && n * (anchoPara(POR_FILA_MIN, slot) + 16) + anchoPara(POR_FILA_ALIJO, slot) > util) slot--;
+  while (slot > 36 && !caben(visibles, slot)) slot--;
   // Todo el ancho que sobra se usa: primero ensancha las columnas (más casillas por fila, hasta 10) y lo que
   // quede, el alijo. Así no quedan franjas vacías a los lados.
-  const sobra = util - n * (anchoPara(POR_FILA_MIN, slot) + 16) - anchoPara(POR_FILA_ALIJO, slot);
-  const anchoCol = n ? Math.min(anchoPara(POR_FILA_MAX, slot), anchoPara(POR_FILA_MIN, slot) + Math.max(0, Math.floor(sobra / n))) : 0;
-  const anchoAlijo = util - n * (anchoCol + 16);
+  const sobra = util - visibles * (anchoPara(POR_FILA_MIN, slot) + 16) - anchoPara(POR_FILA_ALIJO, slot);
+  const anchoCol = visibles ? Math.min(anchoPara(POR_FILA_MAX, slot), anchoPara(POR_FILA_MIN, slot) + Math.max(0, Math.floor(sobra / visibles))) : 0;
+  const anchoAlijo = util - visibles * (anchoCol + 16);
   const porFilaCol = casillasEn(anchoCol, slot);
 
-    return (
+  const columnas = estado.personajes.map((p, i) => (
+    <Columna key={p.id} p={p} indice={i} ancho={anchoCol} porFila={porFilaCol} busqueda={busqueda} onVerFicha={onVerFicha} />
+  ));
+  return (
     <main className="grupal" style={{ '--slot': `${slot}px`, width: util } as CSSProperties}>
-      {estado.personajes.map((p, i) => (
-        <Columna key={p.id} p={p} indice={i} ancho={anchoCol} porFila={porFilaCol} busqueda={busqueda} onVerFicha={onVerFicha} />
-      ))}
+      {desplaza ? <div className="grupal-pjs" style={{ width: visibles * (anchoCol + 16) - 16 }}>{columnas}</div> : columnas}
       <Alijo busqueda={busqueda} ancho={anchoAlijo} porFila={Math.max(POR_FILA_ALIJO, casillasEn(anchoAlijo, slot))} />
     </main>
   );
