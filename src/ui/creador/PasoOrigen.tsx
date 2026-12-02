@@ -4,8 +4,11 @@
 
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../../domain/catalogo';
-import type { EntradaRaza } from '../../domain/compendio';
-import { dotesDeRaza, elegidoDe, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva } from '../../domain/creador';
+import { pideEleccionNota, tamanosAElegir, type EntradaRaza } from '../../domain/compendio';
+import { dotesDeRaza, elegidoDe, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva, vistaPrevia } from '../../domain/creador';
+import { idiomasDe } from '../../domain/idiomas';
+import { useCofre } from '../../store/cofre';
+import { ElegirIdiomas } from '../ElegirIdiomas';
 import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/origenCaracteristicas';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { EleccionDeEntrada, FichaEntrada, pideOpcion, pideResistencia, Galeria, Lista, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
@@ -77,8 +80,11 @@ function ResumenAumentos({ o, fuente, ir }: { o: OrigenCar; fuente: FuenteOrigen
 }
 
 export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
+  const { estado } = useCofre();
   const el = elegidoDe(b, cat);
   const origen = origenDe(b, cat);
+  // Los idiomas (C-6): los fijos y los que dan a elegir la raza, el trasfondo, la clase y las dotes
+  const idiomas = useMemo(() => (el.raza ? idiomasDe(vistaPrevia(estado, b, cat), cat.edicion) : undefined), [estado, b, cat, el.raza]);
   const [sub, setSub] = useState<'raza' | 'trasfondo'>(() => (b.razaId && !b.trasfondoId ? 'trasfondo' : 'raza'));
   const especie = cat.edicion === '2024' ? 'Especie' : 'Raza';
   // Las razas con variantes salen como una sola carta; la variante se elige en su detalle
@@ -154,7 +160,7 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                 <FichaEntrada x={r} hijos={suya ? (
                   <>
                     <ResumenAumentos o={origen} fuente="raza" ir={ir} />
-                    {(efectiva.eligeHabilidades || pideResistencia(efectiva)) && (
+                    {(efectiva.eligeHabilidades || pideResistencia(efectiva) || tamanosAElegir(efectiva).length > 0 || pideEleccionNota(efectiva)) && (
                       <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
                     )}
                     {r.conjuros && <ConjurosDeEntrada x={r} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
@@ -188,11 +194,18 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                 <>
                   {elegido && <ResumenAumentos o={origen} fuente="trasfondo" ir={ir} />}
                   {elegido && t.eligeHabilidades && <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={t} sinReparto valor={b.trasfondo} onCambio={(trasfondo) => cambiar({ trasfondo })} /></div>}
+                  {elegido && idiomas && (
+                    <div className="cw-tu-eleccion">
+                      <h5>Idiomas</h5>
+                      <ElegirIdiomas idiomas={idiomas} edicion={cat.edicion} valor={b.idiomas ?? []} onCambio={(v) => cambiar({ idiomas: v })} />
+                      {idiomas.faltan > 0 && <p className="cw-falta-eleccion">Si no los eliges ahora, la ficha te lo recordará.</p>}
+                    </div>
+                  )}
                   {doteDe && (
                     <div className="cw-tu-eleccion">
                       <h5>Dote de origen: {doteDe.nombre}</h5>
                       {partirRasgos(doteDe.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}
-                      {elegido && (doteDe.eleccion || doteDe.eligeHabilidades || pideResistencia(doteDe) || pideOpcion(doteDe)) && <EleccionDeEntrada x={doteDe} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} />}
+                      {elegido && (doteDe.eleccion || doteDe.eligeHabilidades || pideResistencia(doteDe) || pideOpcion(doteDe) || pideEleccionNota(doteDe)) && <EleccionDeEntrada x={doteDe} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} />}
                       {elegido && doteDe.conjuros && (
                         <ConjurosDeEntrada x={doteDe} cat={cat} nivelPj={nivelPj} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} listaFija={listaDelTrasfondo({ trasfondo: t, dote: doteDe })} />
                       )}

@@ -1,0 +1,73 @@
+// [5e] Conjuros a elegir que da un rasgo de clase o de subclase (C-6, grupo C1): el Arcano místico del brujo, los
+// «Savant» del mago de 2024, los trucos extra de algunos dominios y círculos, los Secretos mágicos adicionales del Colegio
+// del Saber… Se eligen con el mismo sistema que los conjuros de razas y dotes (conjurosOtorgados.ts): cada rasgo es un
+// `ConConjuros` y lo elegido va en `DecisionesNivel.conjurosRasgo`, por su id. Puro.
+// Los niveles y listas salen del texto de cada rasgo en el compendio.
+
+import type { ConConjuros, ConjurosOtorgados, ConjuroOtorgado } from './conjurosOtorgados';
+import type { Caracteristica } from './tipos';
+
+export interface ConjurosDeRasgo {
+  /** La clase o subclase del rasgo («clase:warlock-2024», «subclase:wizard-abjurer-2024»). */
+  sub: string;
+  /** Nombre del rasgo en inglés, como el compendio, y nivel de clase en que se gana. */
+  rasgo: string;
+  nivel: number;
+  /** Cómo se llama para el jugador. */
+  titulo: string;
+  car: Caracteristica;
+  conjuros: ConjuroOtorgado[];
+}
+
+const elige = (cuantos: number, niveles: number[], extra: { clases?: string[]; escuelas?: string[] } = {}, uso: ConjuroOtorgado['uso'] = 'conocido', usos?: number): ConjuroOtorgado =>
+  ({ elige: { cuantos, niveles, ...extra }, desde: 1, uso, ...(usos ? { usos } : {}) });
+
+// Mago 2024: dos conjuros de su escuela, de nivel 1 o 2, gratis en el libro
+const SAVANT: [string, string, string][] = [
+  ['subclase:wizard-abjurer-2024', 'Abjuration Savant', 'Abjuración'], ['subclase:wizard-conjurer-2024-au', 'Conjuration Savant', 'Conjuración'],
+  ['subclase:wizard-diviner-2024', 'Divination Savant', 'Adivinación'], ['subclase:wizard-enchanter-2024-au', 'Enchantment Savant', 'Encantamiento'],
+  ['subclase:wizard-evoker-2024', 'Evocation Savant', 'Evocación'], ['subclase:wizard-illusionist-2024', 'Illusion Savant', 'Ilusión'],
+  ['subclase:wizard-necromancer-2024-au', 'Necromancy Savant', 'Nigromancia'], ['subclase:wizard-transmuter-2024-au', 'Transmutation Savant', 'Transmutación'],
+];
+
+// Brujo: un conjuro de brujo de nivel 6, 7, 8 y 9, una vez por descanso largo sin espacio
+const ARCANO: [number, number][] = [[11, 6], [13, 7], [15, 8], [17, 9]];
+
+export const CONJUROS_RASGO: ConjurosDeRasgo[] = [
+  ...ARCANO.map(([nivel, n]) => ({ sub: 'clase:warlock-2024', rasgo: 'Mystic Arcanum', nivel, titulo: `Arcano místico (nivel ${n})`, car: 'car' as const, conjuros: [elige(1, [n], { clases: ['Brujo'] }, 'largo', 1)] })),
+  ...ARCANO.map(([nivel, n]) => ({ sub: 'clase:warlock', rasgo: `Mystic Arcanum (${n}th level)`, nivel, titulo: `Arcano místico (nivel ${n})`, car: 'car' as const, conjuros: [elige(1, [n], { clases: ['Brujo'] }, 'largo', 1)] })),
+  // Conjuros insignia: dos de nivel 3 del libro, siempre preparados (y uno gratis por descanso: en su texto)
+  { sub: 'clase:wizard', rasgo: 'Signature Spells', nivel: 20, titulo: 'Conjuros insignia', car: 'int', conjuros: [elige(2, [3], { clases: ['Mago'] }, 'preparado')] },
+  { sub: 'clase:wizard-2024', rasgo: 'Signature Spells', nivel: 20, titulo: 'Conjuros insignia', car: 'int', conjuros: [elige(2, [3], { clases: ['Mago'] }, 'preparado')] },
+  ...SAVANT.map(([sub, rasgo, escuela]) => ({ sub, rasgo, nivel: 3, titulo: `Erudito de ${escuela.toLowerCase()}`, car: 'int' as const, conjuros: [elige(2, [1, 2], { clases: ['Mago'], escuelas: [escuela] })] })),
+  // Colegio del Saber: a nivel 6 el bardo alcanza el nivel 3 de conjuro
+  { sub: 'subclase:bard-lore', rasgo: 'Additional Magical Secrets', nivel: 6, titulo: 'Secretos mágicos adicionales', car: 'car', conjuros: [elige(2, [0, 1, 2, 3])] },
+  { sub: 'subclase:bard-lore-2024', rasgo: 'Magical Discoveries', nivel: 6, titulo: 'Descubrimientos mágicos', car: 'car', conjuros: [elige(2, [0, 1, 2, 3], { clases: ['Clérigo', 'Druida', 'Mago'] }, 'preparado')] },
+  { sub: 'subclase:bard-moon-2024-frhof', rasgo: 'Primal Lore', nivel: 3, titulo: 'Saber primigenio: truco', car: 'car', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
+  { sub: 'subclase:cleric-arcana-2024-au', rasgo: 'Student of Arcana', nivel: 3, titulo: 'Estudiante de lo arcano: trucos', car: 'sab', conjuros: [elige(2, [0], { clases: ['Mago'] })] },
+  { sub: 'subclase:cleric-arcana-scag', rasgo: 'Arcane Initiate', nivel: 1, titulo: 'Iniciado arcano: trucos', car: 'sab', conjuros: [elige(2, [0], { clases: ['Mago'] })] },
+  { sub: 'subclase:cleric-nature', rasgo: 'Acolyte of Nature', nivel: 1, titulo: 'Acólito de la naturaleza: truco', car: 'sab', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
+  { sub: 'subclase:druid-land', rasgo: 'Bonus Cantrip', nivel: 2, titulo: 'Truco extra', car: 'sab', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
+  // Ilusión mejorada: Ilusión menor (si ya la sabía, otro truco de mago: se cambia en la ficha)
+  { sub: 'subclase:wizard-illusion', rasgo: 'Improved Minor Illusion', nivel: 2, titulo: 'Ilusión menor mejorada', car: 'int', conjuros: [{ nombre: 'Minor Illusion', desde: 1, uso: 'conocido' }] },
+  { sub: 'subclase:wizard-illusionist-2024', rasgo: 'Improved Illusions', nivel: 3, titulo: 'Ilusiones mejoradas', car: 'int', conjuros: [{ nombre: 'Minor Illusion', desde: 1, uso: 'conocido' }] },
+];
+
+/** El id con el que se guarda lo elegido y con el que los conjuros recuerdan de dónde vienen. */
+export const idConjurosRasgo = (r: Pick<ConjurosDeRasgo, 'sub' | 'rasgo' | 'nivel'>) => `${r.sub}:conjuros:${r.nivel}:${r.rasgo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
+/** Como algo con conjuros que dar, para conjurosOtorgados.ts. */
+export function comoConConjuros(r: ConjurosDeRasgo): ConConjuros {
+  const lista: ConjurosOtorgados = { car: [r.car], conjuros: r.conjuros };
+  return { id: idConjurosRasgo(r), nombre: r.titulo, conjuros: [lista] };
+}
+
+/** Los rasgos con conjuros a elegir que se ganan con estos rasgos de clase y subclase (por id y nombre y nivel). */
+export function conjurosDeRasgos(claseId: string, subclaseId: string | undefined, rasgos: { nombre: string; nivel: number }[], rasgosSub: { nombre: string; nivel: number }[]): ConConjuros[] {
+  const de = (sub: string | undefined, l: { nombre: string; nivel: number }[]) => (sub
+    ? CONJUROS_RASGO.filter((r) => r.sub === sub && l.some((x) => x.nombre === r.rasgo && x.nivel === r.nivel)) : []);
+  return [...de(claseId, rasgos), ...de(subclaseId, rasgosSub)].map(comoConConjuros);
+}
+
+/** Si un rasgo del compendio ya tiene su menú de conjuros aquí (para la auditoría). */
+export const tieneConjurosRasgo = (sub: string, rasgo: string, nivel: number) => CONJUROS_RASGO.some((r) => r.sub === sub && r.rasgo === rasgo && r.nivel === nivel);

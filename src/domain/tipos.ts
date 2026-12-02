@@ -485,6 +485,11 @@ export interface Personaje {
     /** Competencias con armas, armaduras y herramientas añadidas a mano o elegidas; el resto sale de sus rasgos (competenciasEquipo.ts). */
     armas?: string[]; armaduras?: ('ligera' | 'media' | 'pesada' | 'escudos')[]; herramientas?: string[];
   };
+  /**
+   * Idiomas elegidos o añadidos a mano (C-6). Los fijos (raza, trasfondo, clase) no se guardan: salen de lo que es el
+   * personaje (idiomas.ts, `idiomasDe`).
+   */
+  idiomas?: string[];
   /** Velocidad a pie en pies. */
   velocidad?: number;
   tamano?: Tamano;
@@ -1253,4 +1258,9 @@ export interface Estado {
   fichas?: import('./fichas').Ficha[];
   /** El Atlas: los mapas del mundo y sus marcas (atlas.ts, herramienta atlas). */
   atlas?: import('./atlas').ElementoAtlas[];
+  /** El registro de PNJ de la party, «Personajes conocidos» (conocidos.ts, C-5). */
+  conocidos?: import('./conocidos').Conocido[];
+  /** Las tiendas y los tratos con ellas (tiendas.ts, C-7). */
+  tiendas?: import('./tiendas').Tienda[];
+  tratos?: import('./tiendas').Trato[];
 }

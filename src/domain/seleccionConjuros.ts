@@ -38,7 +38,15 @@ export interface PlanConjuros {
   subclase?: SubclaseCompendio;
   ampliada: EntradaConjuro[];
   siempre: EntradaConjuro[];
+  /** Cómo se llama la lista ampliada, si no es la de la subclase (los Secretos mágicos del bardo de 2014). */
+  tituloAmpliada?: string;
 }
+
+/**
+ * [5e] Secretos mágicos del bardo de 2014 (niveles 10, 14 y 18): los conjuros nuevos de esos niveles pueden ser de
+ * cualquier clase. Aquí, desde el nivel 10, se ofrecen todos aparte; los de esos niveles cuentan dentro de sus conocidos.
+ */
+export const SECRETOS_MAGICOS = { claseId: 'clase:bard', desde: 10, titulo: 'Secretos mágicos (de cualquier clase)' };
 
 const unicos = <T,>(l: T[]) => [...new Set(l)];
 
@@ -64,11 +72,14 @@ export function planDeConjuros(cat: Catalogo, rec: RecorridoClase, decide: (nive
     return { nivel: n, disponible, hay, estado };
   });
   const subclase = [...rec.pasos].reverse().find((p) => p.g.subclase)?.g.subclase ?? undefined;
-  const ampliada = listaAmpliada(cat.conjuros, subclase, rec.nivel, nivelMax).filter((x) => x.conjuro.nivel > 0 || capT > 0);
+  const secretos = rec.clase.id === SECRETOS_MAGICOS.claseId && rec.nivel >= SECRETOS_MAGICOS.desde;
+  const ampliada = (secretos
+    ? cat.conjuros.filter((x) => !x.clases.includes(rec.clase!.nombre) && x.conjuro.nivel <= nivelMax)
+    : listaAmpliada(cat.conjuros, subclase, rec.nivel, nivelMax)).filter((x) => x.conjuro.nivel > 0 || capT > 0);
   const siempre = siemprePreparados(cat.conjuros, subclase, rec.nivel);
   return {
     indice: rec.indice, clase: rec.clase, modo, huecos, trucos: { cap: capT, hay: nTrucos }, conjuros: { cap: capC, hay: nConj }, nivelMax, ids, niveles, completo,
-    ...(subclase ? { subclase } : {}), ampliada, siempre,
+    ...(subclase ? { subclase } : {}), ampliada, siempre, ...(secretos ? { tituloAmpliada: SECRETOS_MAGICOS.titulo } : {}),
   };
 }
 

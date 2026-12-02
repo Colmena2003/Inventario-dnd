@@ -8,6 +8,8 @@ import type { EntradaClase } from '../domain/compendio';
 import { edicionDe, edicionPj } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
 import { ARMAS, CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
+import { idiomasDe } from '../domain/idiomas';
+import { ElegirIdiomas } from './ElegirIdiomas';
 import { clave, competenciasEquipo, GRUPOS_ARMAS, HERRAMIENTAS_CONOCIDAS, NOMBRE_ARMADURA_COMP, nombreArmaComp, nombreHerramienta, type CompArmadura } from '../domain/competenciasEquipo';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
@@ -41,10 +43,11 @@ export interface DestinoEditorPj {
 }
 
 /** El editor a mano de una ficha. Con `destino`, para fuera de la party (ui/Pnj.tsx); si no, lo abre EditorPersonajeProvider. */
-export function Editor({ inicial, propio, destino, onCerrar, onAviso }: { inicial?: Personaje; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
+/** `semilla`: lo que ya se sabe de uno nuevo (el nombre y el retrato de un PNJ al que se le da ficha). */
+export function Editor({ inicial, semilla, propio, destino, onCerrar, onAviso }: { inicial?: Personaje; semilla?: Partial<Personaje>; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
   const { estado, guardarPersonaje, eliminarPersonaje, publicarImagen } = useCofre();
   const editando = !!inicial;
-  const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : personajeVacio(estado)));
+  const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : { ...personajeVacio(estado), ...semilla }));
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -346,7 +349,7 @@ function EquipoComp({ p, cambiar }: Sec) {
   const fijar = (c: Partial<NonNullable<Personaje['competencias']>>) => cambiar({ competencias: { ...comp, ...c } });
   const fijas = competenciasEquipo({ ...p, competencias: { ...comp, armas: [], armaduras: [], herramientas: [] } }, edicionPj(estado, p));
   const FIJA = 'Se la dan su clase, su raza o sus rasgos';
-  if (!fijas.armas) return <p className="ayuda" style={{ gridColumn: 'span 8' }}>Sin una clase conocida cuenta como competente con todas las armas y armaduras.</p>;
+  if (!fijas.armas) return <><Idiomas p={p} cambiar={cambiar} /><p className="ayuda" style={{ gridColumn: 'span 8' }}>Sin una clase conocida cuenta como competente con todas las armas y armaduras.</p></>;
   const chip = (k: string, nombre: string, fija: boolean, on: boolean, alternarla: () => void) => (
     <button key={k} type="button" role="checkbox" aria-checked={on} disabled={fija} className={`chip ${on ? 'on' : ''}`} title={fija ? FIJA : undefined} onClick={alternarla}>
       {nombre}{fija ? ' · fija' : ''}
@@ -360,6 +363,7 @@ function EquipoComp({ p, cambiar }: Sec) {
   const herrMano = (comp.herramientas ?? []).filter((h) => !fijas.herramientas.includes(nombreHerramienta(h)));
   return (
     <>
+      <Idiomas p={p} cambiar={cambiar} />
       <div className="campo" style={{ gridColumn: 'span 8' }}>
         <span className="k">Armaduras</span>
         <div className="chips">
@@ -397,6 +401,19 @@ function EquipoComp({ p, cambiar }: Sec) {
         </div>
       </div>
     </>
+  );
+}
+
+/** [5e] Idiomas (C-6): los fijos salen de su raza, su trasfondo y su clase; aquí se marcan los que elige (y los que dé el Máster). */
+function Idiomas({ p, cambiar }: Sec) {
+  const { estado } = useCofre();
+  const edicion = edicionPj(estado, p);
+  const i = idiomasDe(p, edicion);
+  return (
+    <div className="campo" style={{ gridColumn: 'span 8' }}>
+      <span className="k">Idiomas</span>
+      <ElegirIdiomas idiomas={i} edicion={edicion} valor={p.idiomas ?? []} libre onCambio={(v) => cambiar({ idiomas: v.length ? v : undefined })} />
+    </div>
   );
 }
 

@@ -1,0 +1,41 @@
+/* Tiendas y trueque (C-7: ui/Tiendas.tsx). Usa las cartas y los diálogos del bestiario y del registro de PNJ. */
+.ti-carta { position: relative; }
+.ti-sello { position: absolute; top: 8px; right: 8px; padding: 1px 8px; border: 1px solid var(--t-5e4c2c); border-radius: 3px; font: 600 12px var(--f-datos); color: var(--t-9d917b); background: var(--t-0d0b09); }
+.ti-sello.on { border-color: #4f7a4a; color: #a9d39e; }
+.ti-pendientes { margin: 0 0 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.ti-pendientes h2 { margin: 0; font: 600 18px var(--f-titulo); color: var(--t-eedcb0); }
+.dialogo.ti-ventana { width: min(980px, 96vw); max-height: 90vh; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; overflow: auto; font-family: var(--f-datos); }
+.ti-cab { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.ti-cab h2 { margin: 0; font: 600 26px var(--f-titulo); color: var(--t-eedcb0); }
+.ti-acc { display: flex; gap: 8px; flex-wrap: wrap; }
+.ti-cuerpo { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; }
+.ti-tratos { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.ti-articulos, .ti-cesta { display: flex; flex-direction: column; gap: 6px; }
+.ti-art { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--t-2b241b); font-size: 16px; color: var(--texto); }
+.ti-art-nombre { flex: 1; min-width: 0; }
+.ti-art-nombre small { color: var(--t-8f846f); }
+.ti-precio { font-weight: 600; color: var(--t-e2c27a); white-space: nowrap; }
+.ti-cant { display: inline-flex; align-items: center; gap: 6px; }
+.ti-cant b { min-width: 18px; text-align: center; }
+.ti-art input, .ti-linea input, .ti-linea select, .ti-vender select, .ti-botones input, .ti-art-ed input {
+  height: 34px; padding: 0 8px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907); color: var(--texto); font: 15px var(--f-datos); outline: none;
+}
+.ti-art input { width: 64px; }
+.ti-art-ed label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--t-9d917b); }
+.ti-art-ed input { width: 90px; }
+.ti-linea, .ti-vender { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; color: var(--t-a99d86); }
+.ti-vender select, .ti-linea select { flex: 1; min-width: 0; max-width: 70%; }
+.ti-linea input { width: 110px; text-align: right; }
+.ti-total { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--t-5e4c2c); font-size: 17px; color: var(--t-eedcb0); }
+.ti-dinero { margin: 0; font: italic 14px var(--f-datos); color: var(--t-8f846f); text-align: right; }
+.ti-botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-top: 6px; }
+.ti-botones input { width: 90px; text-align: right; }
+.ti-trato { padding: 10px 12px; border: 1px solid var(--t-3c311f); border-radius: 4px; background: var(--t-0d0b09); }
+.ti-trato p { margin: 0 0 4px; font-size: 15px; color: var(--texto-2); }
+.ti-trato-cab span { color: var(--t-d9b05a); }
+.ti-trato.estado-cerrado .ti-trato-cab span { color: #a9d39e; }
+.ti-trato.estado-rechazado .ti-trato-cab span, .ti-trato.estado-cancelado .ti-trato-cab span { color: #e7a596; }
+.ti-encontrados { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.ti-encontrados small { color: var(--t-8f846f); }
+.ti-editor input[type=search] { margin-top: 8px; }
+@media (max-width: 760px) { .ti-cuerpo { grid-template-columns: minmax(0, 1fr); } }

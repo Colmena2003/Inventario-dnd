@@ -147,3 +147,5 @@
 .est-color .punto { width: 14px; height: 14px; }
 .est-colores { align-items: center; }
 .est-colores .k { font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
+/* C-6: aviso de idiomas por elegir, bajo la fila de idiomas */
+.est-aviso-idiomas { margin: 4px 0 0; font: italic 14px var(--f-datos); color: var(--t-d9b05a); }

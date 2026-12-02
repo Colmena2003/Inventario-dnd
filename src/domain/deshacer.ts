@@ -14,6 +14,8 @@
 import type { TipoAccion } from './acciones';
 import { DESHACIBLES_MESA } from './tiposMesa';
 import { DESHACIBLES_ATLAS } from './tiposAtlas';
+import { DESHACIBLES_CONOCIDOS } from './tiposConocidos';
+import { DESHACIBLES_TIENDAS } from './tiposTiendas';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
@@ -60,6 +62,10 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   ...DESHACIBLES_MESA,
   // El Atlas, desde el suyo (accionesAtlas.ts)
   ...DESHACIBLES_ATLAS,
+  // El registro de PNJ de la party (accionesConocidos.ts)
+  ...DESHACIBLES_CONOCIDOS,
+  // Las tiendas (montarlas o quitarlas; los tratos no se deshacen)
+  ...DESHACIBLES_TIENDAS,
 ]);
 
 /** Tablas que no se deshacen: historiales (solo se añade) y récords (cuentan lo que pasó). */
@@ -111,8 +117,8 @@ export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios
 
 // ── Leer y escribir una fila del estado ────────────────────────────
 
-type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas';
-const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas']);
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos']);
 
 /** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
 function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
@@ -225,6 +231,18 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
         if (filas.some((f) => 'autor' in f && f.autor !== (rol.tipo === 'jugador' ? rol.personajeId : ''))) return 'Esa marca es de otro: solo la cambia quien la puso';
         break;
       }
+      // Aquí solo llegan los jugadores (el Máster deshace todo)
+      case 'tiendas': case 'tratos':
+        return 'Las tiendas las cambia el Máster';
+      case 'conocidos': {
+        // El registro de la party (conocidos.ts): lo que solo pone el Máster, y borrar o recuperar a quien no apuntó uno
+        const filas = [leerFila(e, 'conocidos', c.fila), c.antes, c.despues].filter(Boolean) as Record<string, unknown>[];
+        const mios = rol.tipo === 'jugador' ? [rol.personajeId] : [];
+        if (filas.some((f) => Array.isArray(f.loVen) && !(f.loVen as string[]).some((id) => mios.includes(id)))) return 'Esa persona solo la ve quien el Máster ha elegido';
+        if (['loVen', 'origen', 'juego'].some((k) => !igual(c.antes?.[k], c.despues?.[k]))) return 'Eso del registro solo lo cambia el Máster';
+        if ((!c.antes || !c.despues) && filas.some((f) => f.origen || f.creadoPor !== mios[0])) return 'Solo quien apuntó a esa persona la quita o la vuelve a poner';
+        break;
+      }
       default: break;
     }
   }
@@ -246,6 +264,9 @@ export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
     if (c.t === 'documentos') return d.compartido !== 'todos' || d2.compartido !== 'todos';
     if (c.t === 'escenas') return !d.visible || !d2.visible;
     if (c.t === 'atlas') return !!d.secreta || !!d2.secreta;
+    if (c.t === 'conocidos') return Array.isArray(d.loVen) || Array.isArray(d2.loVen);
+    if (c.t === 'tiendas') return !d.abierta || !d2.abierta;
+    if (c.t === 'tratos') return true;
     if (c.t === 'fichas') {
       // Escondida, en una escena preparada o de una criatura oculta
       const oculta = (f: Record<string, unknown>) => !!f.oculta || !(e.escenas ?? []).find((x) => x.id === f.escenaId)?.visible
@@ -275,6 +296,9 @@ export function restaurar(e: Estado, cambios: CambioDeshacer[]): Estado {
 // ── El nombre de lo que se deshace ────────────────────────────────
 
 const VERBOS: Partial<Record<TipoAccion, string>> = {
+  'guardar-tienda': 'Cambios en la tienda', 'borrar-tienda': 'Quitar la tienda',
+  'crear-conocido': 'Apuntar a', 'editar-conocido': 'Cambios en', 'borrar-conocido': 'Quitar del registro a',
+  'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
   'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
   'vaciar-bolsa': 'Vaciar', 'bolsa-privada': 'Privacidad de', 'ocultar-ficha': 'Ocultar o mostrar', cantidad: 'Cantidad de',
   ordenar: 'Ordenar el inventario', 'usar-objeto': 'Usar', comer: 'Comer', saciedad: 'Cambiar el hambre', 'recuperar-ficha': 'Recuperar',
@@ -309,6 +333,7 @@ export function nombreDeshacer(e: Estado, a: { tipo: TipoAccion; [campo: string]
     ?? texto((x.efecto as { nombre?: string } | undefined)?.nombre) ?? texto((x.habilidad as { nombre?: string } | undefined)?.nombre)
     ?? texto(x.nombre) ?? texto(plan.nombre) ?? texto((x.documento as Documento | undefined)?.titulo)
     ?? texto((x.datos as { nombre?: string } | undefined)?.nombre) ?? texto((x.nuevo as { nombre?: string } | undefined)?.nombre)
+    ?? (typeof x.conocidoId === 'string' ? (e.conocidos ?? []).find((c) => c.id === x.conocidoId)?.nombre : undefined)
     ?? de(x.personajeId) ?? de(x.actorId) ?? de(x.instanciaId) ?? de(plan.personajeId) ?? de(plan.lanzadorId);
   return cual ? `${verbo} ${cual}` : verbo;
 }
