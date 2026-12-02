@@ -14,6 +14,22 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · M-4 empezado: dominio del combate en el tablero y su hoja** (rama `mesa/b4-combate`, desde
+`mesa/b3-movimiento`, que espera su PR; sin subir; **sin SQL**).
+- `domain/combateMesa.ts` (puro, 6 pruebas en `combateMesa.test.ts`): `actoresParaCombate` (de las fichas elegidas a
+  actores, sin repetir, separando los que ya están en el orden), `centroDeActor` (adónde va la cámara; nada si quien
+  mira no ve la ficha), `pendientesPara` (lo pendiente del turno que resuelve cada uno: el Máster todo, el jugador lo
+  suyo), la **guarida** (`criaturasConGuarida` por el nombre de sus habilidades, `huecoGuarida` en el 20 perdiendo
+  empates, `cruzaGuarida` para el aviso al pasar turno, con vuelta de ronda) y `tiempoRestante` del reloj del turno.
+- **Hoja `diseno/CombateMesa.dc.html`, esperando el visto bueno de la dueña**: «Al combate» en el menú de la
+  selección (C), la cinta con los que faltan por tirar, «Tirar las criaturas» y «Empezar»; «Tirar iniciativa» del
+  jugador en su barra; clic en un retrato centra su ficha; aro dorado en la ficha activa y la cámara la sigue
+  («Seguir el turno»); marca y aviso de la guarida solo para el Máster; reloj opcional que no pasa el turno; lo
+  pendiente del turno como tarjetas encima de la barra de mano; economía con `IconoAccion`; la barra de mano de una
+  criatura con su bloque clicable, legendarias, reacciones y «Anunciar conjuro»; atajos (C, Espacio, F).
+- **Pregunta abierta**: el reloj, ¿regla de la mesa o solo en el menú de la ronda?
+- Falta toda la pantalla (tras el visto bueno).
+
 **2026-12-02 · M-3 hecho: mover y medir** (rama `mesa/b3-movimiento`, sin subir; **sin SQL**). Hoja
 `diseno/Movimiento.dc.html` aprobada por la dueña.
 - **Arrastrar una ficha** (`ui/mesa/CapaFichas.tsx`, dibujos en `ui/mesa/Trazos.tsx`): la ruta paso a paso con su coste
