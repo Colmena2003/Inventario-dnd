@@ -1248,4 +1248,7 @@ export interface Estado {
   atlas?: import('./atlas').ElementoAtlas[];
   /** El registro de PNJ de la party, «Personajes conocidos» (conocidos.ts, C-5). */
   conocidos?: import('./conocidos').Conocido[];
+  /** Las tiendas y los tratos con ellas (tiendas.ts, C-7). */
+  tiendas?: import('./tiendas').Tienda[];
+  tratos?: import('./tiendas').Trato[];
 }

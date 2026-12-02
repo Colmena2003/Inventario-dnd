@@ -15,6 +15,7 @@ import type { TipoAccion } from './acciones';
 import { DESHACIBLES_MESA } from './tiposMesa';
 import { DESHACIBLES_ATLAS } from './tiposAtlas';
 import { DESHACIBLES_CONOCIDOS } from './tiposConocidos';
+import { DESHACIBLES_TIENDAS } from './tiposTiendas';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
@@ -63,6 +64,8 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   ...DESHACIBLES_ATLAS,
   // El registro de PNJ de la party (accionesConocidos.ts)
   ...DESHACIBLES_CONOCIDOS,
+  // Las tiendas (montarlas o quitarlas; los tratos no se deshacen)
+  ...DESHACIBLES_TIENDAS,
 ]);
 
 /** Tablas que no se deshacen: historiales (solo se añade) y récords (cuentan lo que pasó). */
@@ -114,8 +117,8 @@ export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios
 
 // ── Leer y escribir una fila del estado ────────────────────────────
 
-type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos';
-const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos']);
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos']);
 
 /** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
 function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
@@ -228,6 +231,9 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
         if (filas.some((f) => 'autor' in f && f.autor !== (rol.tipo === 'jugador' ? rol.personajeId : ''))) return 'Esa marca es de otro: solo la cambia quien la puso';
         break;
       }
+      // Aquí solo llegan los jugadores (el Máster deshace todo)
+      case 'tiendas': case 'tratos':
+        return 'Las tiendas las cambia el Máster';
       case 'conocidos': {
         // El registro de la party (conocidos.ts): lo que solo pone el Máster, y borrar o recuperar a quien no apuntó uno
         const filas = [leerFila(e, 'conocidos', c.fila), c.antes, c.despues].filter(Boolean) as Record<string, unknown>[];
@@ -259,6 +265,8 @@ export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
     if (c.t === 'escenas') return !d.visible || !d2.visible;
     if (c.t === 'atlas') return !!d.secreta || !!d2.secreta;
     if (c.t === 'conocidos') return Array.isArray(d.loVen) || Array.isArray(d2.loVen);
+    if (c.t === 'tiendas') return !d.abierta || !d2.abierta;
+    if (c.t === 'tratos') return true;
     if (c.t === 'fichas') {
       // Escondida, en una escena preparada o de una criatura oculta
       const oculta = (f: Record<string, unknown>) => !!f.oculta || !(e.escenas ?? []).find((x) => x.id === f.escenaId)?.visible
@@ -288,6 +296,7 @@ export function restaurar(e: Estado, cambios: CambioDeshacer[]): Estado {
 // ── El nombre de lo que se deshace ────────────────────────────────
 
 const VERBOS: Partial<Record<TipoAccion, string>> = {
+  'guardar-tienda': 'Cambios en la tienda', 'borrar-tienda': 'Quitar la tienda',
   'crear-conocido': 'Apuntar a', 'editar-conocido': 'Cambios en', 'borrar-conocido': 'Quitar del registro a',
   'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
   'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',

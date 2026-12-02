@@ -12,6 +12,8 @@ import type { Accion } from '../domain/acciones';
 import type { CuerpoAccionMesa } from '../domain/accionesMesa';
 import type { CuerpoAccionAtlas } from '../domain/accionesAtlas';
 import type { CuerpoAccionConocidos } from '../domain/accionesConocidos';
+import type { CuerpoAccionTiendas } from '../domain/accionesTiendas';
+import { tiendaPara, tratoPara } from '../domain/tiendas';
 import { conocidosPara } from '../domain/conocidos';
 import type { Tirada } from '../domain/dados';
 import type { LineaChat } from '../domain/registro';
@@ -53,6 +55,8 @@ type Cofre = {
   hacerAtlas: (c: CuerpoAccionAtlas) => string | null;
   /** Las del registro de PNJ de la party (domain/accionesConocidos.ts): devuelve el motivo si no se puede. */
   hacerConocidos: (c: CuerpoAccionConocidos) => string | null;
+  /** Las de tiendas y tratos (domain/accionesTiendas.ts). */
+  hacerTiendas: (c: CuerpoAccionTiendas) => string | null;
 } & AreaInventario & AreaFicha & AreaCombate & Omit<AreaRegistro, 'anotarTirada'> & AreaCampana;
 
 const Ctx = createContext<Cofre | null>(null);
@@ -78,9 +82,12 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const personajes = s.rol?.tipo === 'jugador' ? [s.rol.personajeId] : [];
     const v = vistaPara(s.estado, { esDm, personajes });
     // El registro de PNJ de la party: lo que el Máster enseña solo a algunos personajes (conocidos.ts)
-    if (esDm || !v.conocidos?.length) return v;
-    const conocidos = conocidosPara(v, false, personajes);
-    return conocidos.length === v.conocidos.length ? v : { ...v, conocidos };
+    if (esDm) return v;
+    // Y las tiendas cerradas y los tratos de otros (tiendas.ts)
+    const tiendas = v.tiendas?.filter((t) => tiendaPara(t, false));
+    const tratos = v.tratos?.filter((t) => tratoPara(t, false, personajes));
+    const conocidos = v.conocidos ? conocidosPara(v, false, personajes) : undefined;
+    return { ...v, ...(conocidos ? { conocidos } : {}), ...(tiendas ? { tiendas } : {}), ...(tratos ? { tratos } : {}) };
   }, [s.estado, s.rol]);
 
   const valor = useMemo<Cofre>(() => {
@@ -91,6 +98,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       hacerMesa: (c: CuerpoAccionMesa) => b.hacer(c, { avisar: true }),
       hacerAtlas: (c: CuerpoAccionAtlas) => b.hacer(c, { avisar: true }),
       hacerConocidos: (c: CuerpoAccionConocidos) => b.hacer(c, { avisar: true }),
+      hacerTiendas: (c: CuerpoAccionTiendas) => b.hacer(c, { avisar: true }),
     };
   }, [visto, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
