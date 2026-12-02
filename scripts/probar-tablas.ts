@@ -427,7 +427,7 @@ async function main() {
     await dm.bajar(codigo);
     const fichaT = dm.estado.biblioteca?.find((f) => !f.soloDm && !f.ocultaPara && !f.soloPara);
     comprobar('hay una ficha en la biblioteca para vender', !!fichaT);
-    const tA = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { nombre: 'Jarra', abierta: true, articulos: [{ id: 'ar1', fichaId: fichaT!.id, precioPo: 1, quedan: 2 }] } });
+    const tA = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { nombre: 'Jarra', abierta: true, articulos: [{ id: 'ar1', datos: fichaT!, precioPo: 1, quedan: 2 }] } });
     const tC = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-c', datos: { nombre: 'TIENDA-SECRETA', articulos: [] } });
     comprobar('el DM monta una tienda abierta y otra cerrada', tA.ok && tC.ok, JSON.stringify({ tA, tC }));
     await jug.leer(codigo);

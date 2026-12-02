@@ -81,10 +81,10 @@ function limpiarTienda(d: DatosTienda): DatosTienda {
   if (!nombre) throw new ErrorAccion('Ponle un nombre a la tienda');
   const vistos = new Set<string>();
   const articulos = (d.articulos ?? []).filter((x) => {
-    if (!x.fichaId || vistos.has(x.id)) return false;
+    if (!x.datos?.nombre?.trim() || vistos.has(x.id)) return false;
     vistos.add(x.id);
     return Number.isFinite(x.precioPo) && x.precioPo >= 0;
-  }).slice(0, ARTICULOS_MAX).map((x) => ({ id: x.id, fichaId: x.fichaId, precioPo: Math.round(x.precioPo * 100) / 100, ...(x.quedan != null && x.quedan >= 0 ? { quedan: Math.floor(x.quedan) } : {}) }));
+  }).slice(0, ARTICULOS_MAX).map((x) => ({ id: x.id, datos: datosFicha(x.datos), precioPo: Math.round(x.precioPo * 100) / 100, ...(x.quedan != null && x.quedan >= 0 ? { quedan: Math.floor(x.quedan) } : {}) }));
   const ventaPct = Math.max(0, Math.min(200, Math.round(d.ventaPct ?? VENTA_PCT)));
   return {
     nombre, articulos, ...(d.vendedorId ? { vendedorId: d.vendedorId } : {}), ...(d.abierta ? { abierta: true } : {}),
@@ -109,8 +109,7 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   for (const c of x.compra) {
     const art = t.articulos.find((y) => y.id === c.articuloId);
     if (!art) throw new ErrorAccion('Un artículo ya no está en la tienda');
-    if (art.quedan != null && art.quedan < c.cantidad) throw new ErrorAccion('No quedan tantos de un artículo');
-    if (!(e.biblioteca ?? []).some((f) => f.id === art.fichaId)) throw new ErrorAccion('La ficha de un artículo ya no está en la biblioteca');
+    if (art.quedan != null && art.quedan < c.cantidad) throw new ErrorAccion(`No quedan tantos: ${art.datos.nombre}`);
   }
   // Lo que se vende: que siga siendo suyo y tenga bastantes
   for (const v of x.vende) {
@@ -124,7 +123,7 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   const monedas = bolsa === 'tesoro' ? e.party.tesoro : pj.monedas;
   const delta = deltaPago(monedas, precioPc);
   if (!delta) throw new ErrorAccion(bolsa === 'tesoro' ? 'No hay tanto dinero en el tesoro común' : `${pj.nombre.split(' ')[0]} no tiene tanto dinero`);
-  const comprado = x.compra.map((c) => `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${(e.biblioteca ?? []).find((f) => f.id === t.articulos.find((y) => y.id === c.articuloId)!.fichaId)!.nombre}`);
+  const comprado = x.compra.map((c) => `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${t.articulos.find((y) => y.id === c.articuloId)!.datos.nombre}`);
   const vendido = x.vende.map((v) => { const o = e.objetos.find((y) => y.id === v.objetoId)!; return `${v.cantidad > 1 ? `${v.cantidad} × ` : ''}${o.nombre}`; });
   const pago = aplicarMonedas(e, [{ bolsa, delta }], actor, `Trato en ${t.nombre}: ${textoPc(precioPc)}`);
   if (!pago.ok) throw new ErrorAccion(pago.motivo);
@@ -135,8 +134,8 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   }
   x.compra.forEach((c, i) => {
     const art = t.articulos.find((y) => y.id === c.articuloId)!;
-    const f = (r.biblioteca ?? []).find((y) => y.id === art.fichaId)!;
-    const datos = { ...(datosFicha(f) as Objeto), id: '', cantidad: c.cantidad, propietario: { tipo: 'personaje' as const, id: x.personajeId }, equipadoEn: null, cargas: f.cargasMax, fichaId: f.id };
+    const f = datosFicha(art.datos);
+    const datos = { ...(f as Objeto), id: '', cantidad: c.cantidad, propietario: { tipo: 'personaje' as const, id: x.personajeId }, equipadoEn: null, ...(f.cargasMax ? { cargas: f.cargasMax } : {}) };
     const motivo = validarObjeto(r, datos);
     if (motivo) throw new ErrorAccion(motivo);
     const id = `${x.id}-o${i}`;

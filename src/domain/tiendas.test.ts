@@ -19,7 +19,7 @@ const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
 const ald: Quien = { rol: { tipo: 'jugador', personajeId: aldric.id }, actor: 'Aldric' };
 const ner: Quien = { rol: { tipo: 'jugador', personajeId: nerys.id }, actor: 'Nerys' };
 const hacer = (e: Estado, c: CuerpoAccion, q = dm) => aplicarAccion(e, accion(c, q, reloj++));
-const tiendaBase = (abierta = true) => hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: ' La Jarra Mellada ', abierta, articulos: [{ id: 'a1', fichaId: ficha.id, precioPo: 2.5, quedan: 3 }] } });
+const tiendaBase = (abierta = true) => hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: ' La Jarra Mellada ', abierta, articulos: [{ id: 'a1', datos: ficha, precioPo: 2.5, quedan: 3 }] } });
 
 describe('Tiendas y trueque (C-7)', () => {
   it('pagar con cambio: de la moneda más baja y la vuelta en oro, plata y cobre', () => {

@@ -12,12 +12,12 @@
 // Todo en piezas de cobre (pc) para no perder céntimos. Puro.
 
 import { CERO, valorPc, VALOR_PC, type Bolsa } from './monedas';
-import type { Monedas, Objeto } from './tipos';
+import type { DatosFicha, Monedas, Objeto } from './tipos';
 
 export interface Articulo {
   id: string;
-  /** La ficha de la biblioteca de la que sale el objeto al comprarlo. */
-  fichaId: string;
+  /** El objeto que se compra, tal como sale de la biblioteca o del compendio (al comprarlo se crea con esto). */
+  datos: DatosFicha;
   /** Precio por unidad, en piezas de oro (puede llevar decimales: 0,5 po = 5 pp). */
   precioPo: number;
   /** Cuántos quedan; sin él, sin límite. */
