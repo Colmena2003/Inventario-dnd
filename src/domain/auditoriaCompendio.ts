@@ -65,6 +65,66 @@ const OBJETIVO_DESPUES = new RegExp(`^\\s+${SER}\\b`, 'i');
 const OTRA_ELECCION = /choose each time|decide which/i;
 
 /**
+ * Rasgos cuyo «elige» se decide en la mesa al usarlos o al descansar (qué opción de la Acción astuta, qué beneficio del
+ * Tercer ojo, qué tierra del Círculo…), no al hacer la ficha. Decidido por la dueña el 2026-12-02 (C-6): cuentan
+ * aparte, como los que solo eligen a quién afectan. Clave: «<clase o subclase>|<nivel>|<nombre en minúsculas>».
+ */
+export const ELIGE_AL_USAR: ReadonlySet<string> = new Set([
+  'clase:monk-2024|10|self-restoration',
+  'clase:paladin-2024|9|abjure foes',
+  'clase:rogue-2024|2|cunning action',
+  'subclase:barbarian-beast-tce|6|bestial soul',
+  'subclase:barbarian-giant-bgg|10|mighty impel',
+  'subclase:barbarian-wild-heart-2024|14|power of the wilds',
+  'subclase:barbarian-world-tree-2024|14|travel along the tree',
+  'subclase:bard-creation-tce|3|performance of creation',
+  'subclase:bard-eloquence-tce|6|universal speech',
+  'subclase:bard-spirits-2024-rhw|3|spirits from beyond',
+  'subclase:bard-spirits-vrgr|6|spirit session',
+  'subclase:cleric-arcana-2024-au|3|modify magic',
+  "subclase:cleric-forge-xge|2|channel divinity: artisan's blessing",
+  'subclase:cleric-knowledge-2024-frhof|3|mind magic',
+  'subclase:cleric-knowledge|2|channel divinity: knowledge of the ages',
+  'subclase:druid-dreams-xge|14|walker in dreams',
+  'subclase:druid-land-2024|3|circle of the land spells',
+  'subclase:druid-shepherd-xge|14|faithful summons',
+  'subclase:druid-wildfire-tce|2|summon wildfire spirit',
+  'subclase:monk-ascendant-dragon-ftd|11|aspect of the wyrm',
+  "subclase:monk-mercy-2024|6|physician's touch",
+  "subclase:monk-mercy-tce|6|physician's touch",
+  'subclase:paladin-noble-genies-2024-frhof|3|elemental smite',
+  'subclase:ranger-fey-wanderer-2024|15|misty wanderer',
+  'subclase:ranger-fey-wanderer-tce|15|misty wanderer',
+  'subclase:rogue-mastermind-xge|9|insightful manipulator',
+  'subclase:rogue-phantom-2024-rhw|3|whispers of the dead',
+  'subclase:rogue-phantom-tce|3|whispers of the dead',
+  'subclase:rogue-soulknife-2024|3|psychic whispers',
+  'subclase:rogue-soulknife-tce|3|psionic power',
+  'subclase:rogue-thief-2024|3|fast hands',
+  'subclase:sorcerer-aberrant-2024|14|revelation in flesh',
+  'subclase:sorcerer-aberrant-mind-tce|14|revelation in flesh',
+  'subclase:sorcerer-clockwork-2024|18|clockwork cavalcade',
+  'subclase:sorcerer-clockwork-soul-tce|18|clockwork cavalcade',
+  'subclase:sorcerer-shadow-xge|6|hound of ill omen',
+  'subclase:sorcerer-spellfire-2024-frhof|3|spellfire burst',
+  'subclase:sorcerer-wild-magic-2024|18|tamed surge',
+  'subclase:sorcerer-wild|1|wild magic surge',
+  'subclase:warlock-archfey-2024|3|steps of the fey',
+  'subclase:warlock-vestige-2024-au|14|semblance of life',
+  'subclase:wizard-divination|10|the third eye',
+  'subclase:wizard-diviner-2024|10|the third eye',
+  'subclase:wizard-illusion|14|illusory reality',
+  'subclase:wizard-illusionist-2024|14|illusory reality',
+  'subclase:wizard-necromancer-2024-au|3|necromancy spellbook',
+  'subclase:wizard-scribes-tce|14|one with the word',
+  'subclase:wizard-scribes-tce|2|wizardly quill',
+  'subclase:wizard-scribes-tce|6|manifest mind',
+  'subclase:wizard-transmutation|14|master transmuter',
+  'subclase:wizard-transmuter-2024-au|14|master transmuter',
+]);
+
+
+/**
  * Si todo lo que el texto pide elegir es a quién afecta al usarlo: cada «of your choice» va tras una criatura, un
  * aliado o un objetivo, y cada «choose one» va delante de uno. Con «one of the following», un tipo de daño o algo más
  * que se decide cada vez, no.
@@ -150,7 +210,7 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         // Las elecciones de clase escritas como reglas de texto (orden divina de 2024…: decisiones.ts, subDeClase)
         if (REGLAS_TEXTO.some((g) => g.sub === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
         if (REGLAS_USO.some((g) => g.id === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
-        r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
+        r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: ELIGE_AL_USAR.has(`${x.id}|${f.nivel}|${normal(f.nombre)}`) || soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
       }
       for (const s of x.subclases ?? []) {
         const tablas = s.rasgos.some((f) => tablasDeConjuros(f.descripcion).some((t) => !t.ampliada));
@@ -172,7 +232,7 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
           if (f.resistenciaVariable) continue;
           // Lo que se elige cada vez que se usa, en la tarjeta del rasgo (opcionesUso.ts)
           if (REGLAS_USO.some((g) => g.id === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
-          r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}`, tipo: soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion) });
+          r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}`, tipo: ELIGE_AL_USAR.has(`${s.id}|${f.nivel}|${normal(f.nombre)}`) || soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion) });
         }
       }
     }
