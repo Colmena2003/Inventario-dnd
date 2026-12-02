@@ -7,9 +7,14 @@
 // Gate 3): trazos de pincel luminosos de un solo color sobre transparente, sin baldosa ni relleno detrás. Se pintan en
 // SVG (nítidos a cualquier tamaño) con un núcleo claro y un halo del color del icono (styles/hudInfo.css, `.glifo`).
 // Nunca se cae a las iniciales: lo que no tiene icono propio toma el de su categoría.
+//
+// Desde diciembre de 2026 manda el icono de Baldur's Gate 3 (iconosBg3.ts): cada glifo con equivalente en el juego (daño,
+// acciones, rasgos con receta, propiedades) se pinta con él, y los dibujos de aquí quedan solo para lo que BG3 no tiene.
+// Los rasgos, dotes y opciones del compendio se buscan antes por su nombre.
 
 import type { CSSProperties } from 'react';
 import { ICONOS, type ClaveIcono } from './iconos';
+import { iconoBg3, iconoBg3DeNombre } from './iconosBg3';
 import { Icono } from './piezas';
 
 /** Un círculo como trazo de ruta (para meterlo en la misma lista que el resto). */
@@ -212,6 +217,8 @@ export function glifoDe(nombre: string | undefined): { glifo: IdGlifo; color: st
 
 /** Un icono del catálogo: trazos luminosos de su color con un núcleo claro (styles/hudInfo.css). */
 export function Glifo({ id, color = COLOR.neutro, tam = 24, className = '', titulo }: { id: IdGlifo; color?: string; tam?: number; className?: string; titulo?: string }) {
+  const bg3 = iconoBg3(id in DANO ? `dano:${id}` : `glifo:${id}`);
+  if (bg3) return <img className={`glifo-bg3 ${className}`} src={bg3} alt={titulo ?? ''} title={titulo} width={tam} height={tam} draggable={false} />;
   const d: Dibujo = GLIFOS[id];
   return (
     <svg className={`glifo ${className}`} viewBox="0 0 48 48" width={tam} height={tam} style={{ '--g': color } as CSSProperties}
@@ -242,8 +249,10 @@ export function IconoRasgo({ h, tam: t }: { h: ConIcono; tam?: number }) {
   // Con imagen y sin tamaño, lo mide su casilla (como antes)
   if (h.iconoUrl) return <img src={h.iconoUrl} alt="" width={t} height={t} loading="lazy" draggable={false} />;
   const tam = t ?? 24;
-  // Icono general elegido a mano en el editor del rasgo
+  // Icono general elegido a mano en el editor del rasgo: manda sobre el de BG3
   if (h.icono && h.icono in ICONOS) return <Icono d={ICONOS[h.icono as ClaveIcono]} size={tam} />;
+  const bg3 = iconoBg3DeNombre(h.nombre);
+  if (bg3) return <img className="glifo-bg3" src={bg3} alt="" width={t} height={t} loading="lazy" draggable={false} />;
   const g = glifoDe(h.nombre);
   if (g) return <Glifo id={g.glifo} color={g.color} tam={tam} />;
   if (h.conjuro || h.tipo === 'conjuro') return <Glifo id="conjuro" color={COLOR.arcano} tam={tam} />;

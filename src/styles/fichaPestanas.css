@@ -153,6 +153,11 @@
 .esc-pip.lleno { border-color: var(--ec-claro); background: radial-gradient(circle at 50% 45%, var(--ec-claro) 0%, var(--ec) 55%, var(--ec-borde) 100%); box-shadow: 0 0 5px var(--ec), 0 0 10px color-mix(in srgb, var(--ec) 55%, transparent); }
 .esc-pip.objeto { --ec: #ffb340; --ec-claro: #fff0c8; --ec-borde: #7a4d10; border-color: #4a3618; }
 .esc-pip.objeto.lleno { border-color: var(--ec-claro); }
+/* Con el icono de BG3: el dibujo hace de cuadradito (gris y apagado si se gastó, ámbar si es de un objeto) */
+.esc-casilla.bg3 .esc-pip { border: 0; border-radius: 0; background: var(--ic) center / contain no-repeat; box-shadow: none; filter: grayscale(1) brightness(.45); opacity: .55; }
+.esc-casilla.bg3 .esc-pip.lleno { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ec) 70%, transparent)); opacity: 1; }
+.esc-casilla.bg3 .esc-pip.objeto.lleno { filter: sepia(1) saturate(3) hue-rotate(-15deg) drop-shadow(0 0 3px #ffb340); }
+.esc-casilla.bg3 button.esc-pip:hover { filter: brightness(1.3); }
 button.esc-pip { cursor: pointer; transition: transform .1s, filter .1s; }
 button.esc-pip:hover { transform: scale(1.25); filter: brightness(1.3); }
 .esc-casilla.agotada .esc-num { color: #8b8270; }

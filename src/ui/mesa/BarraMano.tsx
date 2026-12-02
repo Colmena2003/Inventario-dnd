@@ -30,6 +30,7 @@ import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
+import { iconoArma, iconoBg3, recursoDeRasgo } from '../iconosBg3';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from '../Habilidades';
 import { UI } from '../iconos';
 import { DADOS } from '../iconosJuego';
@@ -205,7 +206,10 @@ function Armas({ p }: { p: Personaje }) {
       {casillas.map(({ a, vacia }, i) => {
         if (!a) return <span key={i} className="bm-casilla vacia" aria-label={vacia || undefined} />;
         const o = estado.objetos.find((x) => x.id === a.objeto.id);
-        const icono = (tam: number) => (o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />);
+        // Una imagen propia del objeto manda; si no, el icono de BG3 de su arma base; si no, el genérico
+        const bg3 = o ? iconoArma(o) : natural(a) ? null : iconoBg3('glifo:desarmado');
+        const icono = (tam: number) => (o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : bg3 ? <img src={bg3} alt="" draggable={false} />
+          : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />);
         return (
           <TiroAtaque key={i} p={p} a={a} className="bm-casilla bm-ic arma" eventos={info(() => fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>), 'arriba')}>
             {icono(28)}
@@ -213,6 +217,38 @@ function Armas({ p }: { p: Personaje }) {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Los recursos de clase en la cresta, junto a los espacios de conjuro, como en la barra de BG3: ki, puntos de
+ * hechicería, furia, canalizar divinidad, inspiración bárdica, dados de superioridad… Cada uno con su icono del juego
+ * repetido tantas veces como tenga (apagados los gastados); de 7 en adelante, uno solo con la cifra.
+ */
+function RecursosClase({ p }: { p: Personaje }) {
+  const info = useInfoHud();
+  const recursos = useMemo(() => {
+    const vistos = new Map<string, { nombre: string; icono: string; max: number; quedan: number }>();
+    for (const h of p.habilidades ?? []) {
+      if (h.usosMax == null || h.usosMax <= 0 || h.conjuro) continue;
+      const r = recursoDeRasgo(h.nombre);
+      if (!r || vistos.has(r.clave)) continue;
+      vistos.set(r.clave, { nombre: r.nombre, icono: r.icono, max: h.usosMax, quedan: Math.max(0, Math.min(h.usosMax, h.usos ?? h.usosMax)) });
+    }
+    return [...vistos.values()];
+  }, [p.habilidades]);
+  if (!recursos.length) return null;
+  return (
+    <span className="bm-recursos" role="group" aria-label="Recursos de clase">
+      {recursos.map((r) => (
+        <span key={r.nombre} className={`bm-rec ${r.quedan === 0 ? 'agotado' : ''}`} tabIndex={0} aria-label={`${r.nombre}: quedan ${r.quedan} de ${r.max}`}
+          {...info(() => ({ icono: <img src={r.icono} alt="" width={64} height={64} />, nombre: r.nombre, categoria: 'Recurso de clase', tono: 'neutro', titular: `${r.quedan} de ${r.max}` }), 'arriba')}>
+          {r.max > 6
+            ? <><img src={r.icono} alt="" draggable={false} className={r.quedan === 0 ? 'gastado' : ''} /><b>{r.quedan}</b></>
+            : Array.from({ length: r.max }, (_, i) => <img key={i} src={r.icono} alt="" draggable={false} className={i >= r.quedan ? 'gastado' : ''} />)}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -422,6 +458,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
               {pacto && <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} />}
             </span>
           )}
+          <RecursosClase p={p} />
         </div>
         {a && <Efectos a={a} />}
         {editando && (
