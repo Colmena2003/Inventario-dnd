@@ -14,6 +14,20 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · M-5 hecho: la niebla del Máster → MÍNIMO JUGABLE** (rama `mesa/b6-niebla`; sin SQL). Hoja
+`diseno/Niebla.dc.html` aprobada; las escenas nuevas empiezan **despejadas** (la dueña).
+- **Pintada en el lienzo** (`tablero/Lienzo.ts`, `ponerNiebla`): los trazos en orden en una textura a ¼ (los que destapan,
+  con `erase`), estirada encima del mapa; al jugador, opaca y difuminada; al Máster, translúcida (0,55).
+- **Fichas tapadas fuera para el jugador** (`fichasVista.ts`, con `asomaDeLaNiebla`): su propia ficha la ve siempre.
+  «Ver como jugador» (ya existía) también tapa la niebla.
+- **Paleta y dibujo** (`ui/mesa/NieblaMesa.tsx`): ojo en las herramientas del mapa o tecla N; tapar/destapar, rectángulo
+  (Ctrl: a la cuadrícula), polígono (doble clic, Intro o la primera esquina; Retroceso, Esc), círculo, pincel ([ y ]);
+  Mayús, lo contrario; tapar y destapar todo con confirmación. En tableta la paleta sube desde su botón.
+- Pruebas: `niebla.test.ts`, `fichasVista.test.ts` y `e2e/mesa-niebla.e2e.ts` (Máster y jugadora). Probada también a
+  1024×768 táctil. Novedad `2026-12-02-1300`. B1–B4 y B6.1 marcadas ✅ en `ANALISIS.md`.
+- Falta (con la dueña): una partida de prueba con la campaña real cuando el PC 2 la haya pasado a tablas (C-1), y
+  probarla en una tableta de verdad. Siguiente: M-6 (B5, objetivos y áreas).
+
 **2026-12-02 · M-5 empezado: dominio de la niebla y su hoja** (rama `mesa/b6-niebla`, desde `main` con M-4 dentro;
 **sin SQL**: la niebla va en la fila de la escena, que solo escribe el Máster).
 - `domain/niebla.ts`: trazos (rectángulo, círculo, polígono, pincel) que tapan o, con `quita`, destapan, en casillas;
