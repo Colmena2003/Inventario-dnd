@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
-import { actoresParaCombate, centroDeActor, criaturasConGuarida, cruzaGuarida, huecoGuarida, pendientesPara, tiempoRestante } from './combateMesa';
+import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
+import { DESHACIBLES } from './deshacer';
+import { actoresParaCombate, centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante } from './combateMesa';
 import { prepararInstancias } from './encuentro';
 import { migrar } from './objetos';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
@@ -87,6 +88,34 @@ describe('combate en el tablero (M-4)', () => {
     expect(cruzaGuarida(bajos, null, 'c')).toBe(true);
     expect(cruzaGuarida(bajos, 'd', 'c')).toBe(true);
     expect(cruzaGuarida(bajos, 'c', 'd')).toBe(false);
+  });
+
+  it('al combate: quedan a la espera hasta tirar; sin repetir; el jugador no puede', () => {
+    let e = preparada();
+    e = hacer(e, { tipo: 'al-combate', actorIds: ['i:0', pj1.id, 'i:1', 'i:0'] });
+    expect(e.encuentro).toMatchObject({ activo: false, orden: [], esperando: ['i:0', pj1.id, 'i:1'] });
+    expect(esperandoDe(e, true)).toEqual(['i:0', pj1.id, 'i:1']);
+    const escondida = { ...e, instancias: e.instancias!.map((i) => (i.id === 'i:1' ? { ...i, oculta: true } : i)) };
+    expect(esperandoDe(escondida, false)).toEqual(['i:0', pj1.id]);
+    // Al tirar, sale de la espera sin tocarla (el orden manda)
+    const tirada = { ...e, encuentro: { ...e.encuentro!, orden: [puesto(pj1.id, 15)] } };
+    expect(esperandoDe(tirada, true)).toEqual(['i:0', 'i:1']);
+    expect(hacer(tirada, { tipo: 'al-combate', actorIds: [pj1.id] })).toBe(tirada);
+    e = hacer(e, { tipo: 'fuera-del-combate', actorIds: ['i:1'] });
+    expect(e.encuentro!.esperando).toEqual(['i:0', pj1.id]);
+    const jug: Quien = { rol: { tipo: 'jugador', personajeId: pj1.id }, actor: 'Uno' };
+    expect(motivoAccion(e, accion({ tipo: 'al-combate', actorIds: [pj1.id] }, jug, 1))).toMatch(/Máster/);
+    expect(() => hacer(e, { tipo: 'al-combate', actorIds: ['nadie'] })).toThrow();
+    expect(DESHACIBLES.has('al-combate')).toBe(true);
+  });
+
+  it('el reloj del turno: lo pone y lo quita el Máster, con límites', () => {
+    let e = hacer(preparada(), { tipo: 'al-combate', actorIds: [pj1.id] });
+    e = hacer(e, { tipo: 'reloj-turno', segundos: 60 });
+    expect(e.encuentro!.reloj).toBe(60);
+    expect(() => hacer(e, { tipo: 'reloj-turno', segundos: 5 })).toThrow();
+    expect(hacer(e, { tipo: 'reloj-turno', segundos: null }).encuentro!.reloj).toBeUndefined();
+    expect(() => hacer(e0, { tipo: 'reloj-turno', segundos: 60 })).toThrow();
   });
 
   it('el temporizador: lo que queda del turno, o nada si está apagado', () => {

@@ -26,6 +26,7 @@ import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
 import type { EntradaRegistro, Estado, Instancia } from './tipos';
 import { accionComun, hacerAccionComun, type IdComun } from './accionesComunes';
+import { SIN_ENCUENTRO } from './iniciativa';
 
 /** Lo que lleva cada acción del tablero. */
 export type CuerpoAccionMesa =
@@ -65,7 +66,14 @@ export type CuerpoAccionMesa =
   | { tipo: 'pausar-mesa'; pausa: boolean }
   // ── Movimiento (B3, movimiento.ts y accionesComunes.ts) ──
   /** Correr, retirarse, esquivar…: gasta la acción (o la adicional) y queda en el registro. */
-  | { tipo: 'accion-comun'; actorId: string; comun: IdComun; adicional?: boolean; entrada: EntradaRegistro };
+  | { tipo: 'accion-comun'; actorId: string; comun: IdComun; adicional?: boolean; entrada: EntradaRegistro }
+  // ── Combate en el tablero (B4, combateMesa.ts) ──
+  /** Mete esos actores en el combate, a la espera de su iniciativa (los que ya están se ignoran). */
+  | { tipo: 'al-combate'; actorIds: string[] }
+  /** Los saca de la espera (del orden de iniciativa se sacan con su acción de siempre). */
+  | { tipo: 'fuera-del-combate'; actorIds: string[] }
+  /** El reloj de cada turno, en segundos; null lo quita. */
+  | { tipo: 'reloj-turno'; segundos: number | null };
 
 export type TipoAccionMesa = CuerpoAccionMesa['tipo'];
 
@@ -92,6 +100,9 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'quitar-fichas': 'Solo el Máster quita fichas del mapa',
   'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
   'pausar-mesa': 'Solo el Máster para el movimiento',
+  'al-combate': 'Solo el Máster mete a alguien en el combate',
+  'fuera-del-combate': 'Solo el Máster saca a alguien del combate',
+  'reloj-turno': 'Solo el Máster pone el reloj del turno',
 };
 
 export function esAccionMesa<A extends { tipo: string }>(a: A): a is Extract<A, CuerpoAccionMesa> {
@@ -386,6 +397,29 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const m = e.mesa ?? {};
       const { pausa: _p, ...resto } = m;
       return conMesa(e, a.pausa ? { ...resto, pausa: true } : resto);
+    }
+    case 'al-combate': {
+      const enc = e.encuentro ?? SIN_ENCUENTRO;
+      const ya = new Set([...enc.orden.map((p) => p.id), ...(enc.esperando ?? [])]);
+      const nuevos = [...new Set(a.actorIds)].filter((id) => !ya.has(id));
+      for (const id of nuevos) if (!actorDe(e, id)) throw new ErrorAccion('Ese personaje o criatura ya no está');
+      if (!nuevos.length && e.encuentro) return e;
+      return { ...e, encuentro: { ...enc, esperando: [...(enc.esperando ?? []), ...nuevos] } };
+    }
+    case 'fuera-del-combate': {
+      const enc = e.encuentro;
+      if (!enc?.esperando) return e;
+      const esperando = enc.esperando.filter((id) => !a.actorIds.includes(id));
+      const { esperando: _fuera, ...resto } = enc;
+      return { ...e, encuentro: esperando.length ? { ...resto, esperando } : resto };
+    }
+    case 'reloj-turno': {
+      const enc = e.encuentro;
+      if (!enc) throw new ErrorAccion('No hay ningún combate');
+      const { reloj: _fuera, ...resto } = enc;
+      if (a.segundos === null) return { ...e, encuentro: resto };
+      if (!Number.isInteger(a.segundos) || a.segundos < 10 || a.segundos > 3600) throw new ErrorAccion('El reloj va de 10 segundos a una hora');
+      return { ...e, encuentro: { ...resto, reloj: a.segundos } };
     }
   }
 }

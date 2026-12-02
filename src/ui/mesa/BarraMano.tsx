@@ -30,7 +30,6 @@ import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from '../Habilidades';
-import { IconoAccion } from '../IconoAccion';
 import { imagenCondicion } from '../IconoCondicion';
 import { UI } from '../iconos';
 import { DADOS, JUEGO } from '../iconosJuego';
@@ -43,6 +42,7 @@ import { Token } from '../Token';
 import { enCombate } from '../../domain/accionesComunes';
 import { MovimientoBarra } from './MovimientoBarra';
 import { DialogoRasgo } from '../UsarRasgo';
+import { BarraCriatura, EconomiaActor } from './CombateMesa';
 
 const clave = (pjId: string) => `cofre:barra-mano:${pjId}`;
 /** Lo que ocupa todo lo que no es la rejilla en una pantalla de 1920 (token, armas, cápsula, botones y márgenes). */
@@ -142,7 +142,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, dispos
           </div>
           {pj
             ? <Centro p={pj} a={a} d={disposicion} onD={onDisposicion} editando={editando} onEditar={() => setEditando((v) => !v)} />
-            : <CentroVacio a={a} d={disposicion} onD={onDisposicion} />}
+            : <CentroVacio a={a} d={disposicion} onD={onDisposicion} esDm={esDm} />}
           {mando}
         </div>
       )}
@@ -235,12 +235,8 @@ function Efectos({ a }: { a: Actor }) {
   );
 }
 
-/** Acción, acción adicional y reacción: los iconos de siempre. */
-const Economia = () => (
-  <span className="bm-eco" aria-label="Acción, acción adicional y reacción">
-    <IconoAccion tipo="accion" tam={22} /><IconoAccion tipo="adicional" tam={22} /><IconoAccion tipo="reaccion" tam={22} />
-  </span>
-);
+/** Acción, acción adicional y reacción: los iconos de siempre; en combate, las gastadas apagadas (CombateMesa.tsx). */
+const Economia = ({ actorId }: { actorId?: string }) => <EconomiaActor actorId={actorId} />;
 
 /** Las pistas de la rejilla: una de 44 por columna y una estrecha delante de cada separador. */
 function pistas(c: Colocacion) {
@@ -256,19 +252,22 @@ function pistas(c: Colocacion) {
 }
 
 /** La bandeja vacía (una criatura en su turno, o nadie): la misma rejilla, sin iconos. */
-function CentroVacio({ a, d, onD }: { a?: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void }) {
+function CentroVacio({ a, d, onD, esDm }: { a?: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void; esDm: boolean }) {
+  const { estado } = useCofre();
   const columnas = useColumnasBarra();
   const c = useMemo(() => colocarBarra([], d, columnas), [d, columnas]);
   const { plantilla, pistaDe, divisorEn } = pistas(c);
   return (
     <>
       <div className="bm-centro">
-        <div className="bm-cresta"><Economia /></div>
+        <div className="bm-cresta"><Economia actorId={a?.id} /></div>
         {a && <Efectos a={a} />}
+        {a && esDm && !estado.personajes.some((p) => p.id === a.id) ? <BarraCriatura a={a} /> : (
         <div className="bm-bandeja" style={{ gridTemplateColumns: plantilla } as CSSProperties}>
           {c.celdas.map((fila, f) => fila.map((_, col) => <span key={`${f}-${col}`} className="bm-casilla vacia" style={{ gridRow: f + 1, gridColumn: pistaDe[col] }} />))}
           {divisorEn.map((p, i) => <span key={i} className="bm-divisor" style={{ gridColumn: p }} />)}
         </div>
+        )}
       </div>
       <Controles filas={d.filas} onFilas={(n) => onD((x) => cambiarFilas(x, c, n))} />
     </>
@@ -410,7 +409,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
     <>
       <div className="bm-centro">
         <div className="bm-cresta">
-          <Economia />
+          <Economia actorId={p.id} />
           {(niveles.length > 0 || pacto) && (
             <span className="bm-espacios" role="group" aria-label="Espacios de conjuro">
               {niveles.map((x) => <CasillaEspacios key={x.nivel} nivel={x.nivel} max={x.max} usados={x.usados} extra={x.extra} nombre={`Nivel ${x.nivel}`} />)}

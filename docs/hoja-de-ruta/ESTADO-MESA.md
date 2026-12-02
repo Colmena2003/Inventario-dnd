@@ -14,6 +14,39 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · M-4 hecho: el combate en el tablero** (rama `mesa/b4-combate`, desde `mesa/b3-movimiento`; sin subir;
+**sin SQL**: el encuentro es la fila `party/encuentro` de siempre y solo la escribe el Máster). Hoja
+`diseno/CombateMesa.dc.html` aprobada por la dueña.
+- **Empezar** (`ui/mesa/CapaFichas.tsx`): «Al combate» en la barrita y el menú de la selección, y la tecla C. Acción
+  nueva `al-combate` (y `fuera-del-combate`, `reloj-turno`) en `accionesMesa.ts`: los actores quedan en
+  `Encuentro.esperando` hasta que tienen iniciativa (`esperandoDe` en `combateMesa.ts` los quita en cuanto entran
+  en el orden; no hace falta tocar el motor).
+- **La cinta** (`ui/mesa/CombateMesa.tsx`, sale de `EsqueletoMesa.tsx`): los que esperan en gris con «?»; el
+  Máster tiene «Tirar las criaturas» (agrupando iguales) y «Empezar», y con clic derecho en un retrato: tirar,
+  tirar sorprendido, poner a mano o sacar del combate. La jugadora a la que le falta tiene su retrato brillando y el
+  botón «Tirar iniciativa». Clic en un retrato centra su ficha (`centroDeActor`; si no la ve, un aviso). La guarida
+  (solo el Máster) va en el 20 y avisa al cruzarla. El reloj, bajo el retrato activo. Menú de «Ronda»: seguir el
+  turno (en este navegador), reloj (30 s a 5 min, en `Encuentro.reloj`) y terminar el combate.
+- **Al cambiar de turno** (`useTurnoEnMesa`): la cámara va a la ficha nueva; Intro termina el turno o lo pasa (el
+  Máster; Mayús + Intro, atrás) y F centra en quien actúa. **Espacio no**: ya mueve el mapa en el lienzo.
+- **Encima de la barra** (`EncimaBarra`): las tarjetas de lo pendiente (`pendientesPara`) con su botón; en tableta,
+  bajo la cinta (la barra compacta crece hacia arriba).
+- **La barra de mano**: la economía con lo gastado apagado (`EconomiaActor`) y, en el turno de una criatura, su bloque
+  (`BarraCriatura`: acciones con sus dados, legendarias, reacciones y «Anunciar conjuro»).
+- **Toca archivos compartidos o del Cofre** (poco, avisar al PC 2): `Encuentro` en `tipos.ts` (`esperando` y `reloj`,
+  al final), `resolverPendiente` en `store/areas/combate.ts` (tira y resuelve el daño continuo, la regeneración y las
+  recargas: la acción `resolver-turno` existía, pero nadie la llamaba) y el grupo «En la Mesa: combate» de
+  `ui/Atajos.tsx`.
+- Pruebas: 1137 (8 en `combateMesa.test.ts`) y build. Probado a mano sin nube (campaña local en el navegador) como
+  Máster y como jugadora: al combate con C y con el menú, tirar criaturas agrupadas, tirar y poner a mano, guarida
+  en su sitio y su aviso, empezar, cámara centrada (comprobado con las medidas), Intro, reloj, recarga desde la
+  tarjeta, bloque del dragón en la barra; la jugadora sin guarida y con su «Tirar iniciativa».
+- **No probado / falta**: e2e con dos navegadores; tableta de verdad; que la cámara no siga si acabas de moverla tú
+  (de la hoja; ahora sigue siempre que «Seguir el turno» esté puesto). **Fallo de antes, de M-3**: en tableta, en el
+  turno de una criatura, la fila de movimiento y acciones comunes se sale por encima de la barra (siete botones en
+  dos columnas); queda para M-9.
+- **Pregunta abierta**: el reloj, ¿regla de la mesa o, como ahora, en el menú de la ronda?
+
 **2026-12-02 · M-4 empezado: dominio del combate en el tablero y su hoja** (rama `mesa/b4-combate`, desde
 `mesa/b3-movimiento`, que espera su PR; sin subir; **sin SQL**).
 - `domain/combateMesa.ts` (puro, 6 pruebas en `combateMesa.test.ts`): `actoresParaCombate` (de las fichas elegidas a

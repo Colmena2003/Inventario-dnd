@@ -32,6 +32,20 @@ export function actoresParaCombate(e: Estado, fichaIds: readonly string[]): { nu
   return { nuevos, yaEstan };
 }
 
+/**
+ * Los que están en el combate a la espera de tirar la iniciativa: sin los que ya la tienen ni los que no existen; las
+ * criaturas escondidas, solo para el Máster.
+ */
+export function esperandoDe(e: Estado, esDm: boolean): string[] {
+  const enOrden = new Set((e.encuentro?.orden ?? []).map((p) => p.id));
+  return (e.encuentro?.esperando ?? []).filter((id) => {
+    if (enOrden.has(id)) return false;
+    if (e.personajes.some((p) => p.id === id)) return true;
+    const i = instancia(e, id);
+    return !!i && (esDm || !i.oculta);
+  });
+}
+
 // ── La cámara ────────────────────────────────────────────────────
 
 /**

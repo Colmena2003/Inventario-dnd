@@ -1010,6 +1010,10 @@ export interface Encuentro {
   inicios?: Record<string, number>;
   /** Lo que acabó con el último cambio de turno («Bendecir (Aldric)»), con de quién es, para enseñarlo a quien lo ve. */
   avisos?: { id: string; texto: string }[];
+  /** [Mesa, M-4] Metidos en el combate desde el mapa que aún no han tirado la iniciativa (combateMesa.ts). */
+  esperando?: string[];
+  /** [Mesa, M-4] Segundos del reloj de cada turno; sin él, no hay reloj. Solo avisa: no pasa el turno. */
+  reloj?: number;
 }
 
 export interface Movimiento {
