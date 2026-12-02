@@ -9,6 +9,7 @@ export type PestanaChat = 'registro' | 'chat' | 'habilidades';
 export type SeleccionMapa = { escenaId: string; fichaId?: string };
 
 export type ApiChat = {
+  para: string; elegirDestino: (id: string) => void;
   mapa: SeleccionMapa | null;
   verMapa: (mapa: SeleccionMapa | null) => void;
   abierto: boolean;
@@ -21,6 +22,6 @@ export type ApiChat = {
 };
 
 export const CtxChat = createContext<ApiChat>({
-  mapa: null, verMapa: () => {}, abierto: false, pestana: 'registro', personaje: null, abrir: () => {}, cerrar: () => {}, alternar: () => {},
+  para: '', elegirDestino: () => {}, mapa: null, verMapa: () => {}, abierto: false, pestana: 'registro', personaje: null, abrir: () => {}, cerrar: () => {}, alternar: () => {},
 });
 export const useChat = () => useContext(CtxChat);

@@ -11,7 +11,7 @@ import { describirMecanica } from '../domain/mecanicasRasgo';
 import { nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
-import { EditorHabilidad, estiloTipo, useAccionesRasgo, type AccionesRasgo } from './Habilidades';
+import { dibujoRasgo, EditorHabilidad, estiloTipo, useAccionesRasgo, type AccionesRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { vecinosDe } from './ListaRasgos';
 import { useOrdenRasgos } from './ordenRasgos';
@@ -56,7 +56,7 @@ export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
         {editando === 'nuevo' ? (
           <EditorHabilidad p={p} onHecho={(id) => { setEditando(null); if (id) setElegido(id); }} />
         ) : enEdicion ? (
-          <EditorHabilidad p={p} h={enEdicion} onHecho={() => setEditando(null)} vecinos={vecinosDe(visibles, enEdicion.id)} />
+          <EditorHabilidad key={enEdicion.id} p={p} h={enEdicion} onHecho={() => setEditando(null)} vecinos={vecinosDe(visibles, enEdicion.id)} />
         ) : actual ? (
           <Detalle key={actual.id} p={p} x={actual} bonos={bonos} acciones={acciones} nivelPj={nivelPj} onEditar={() => setEditando(actual.id)} />
         ) : (
@@ -75,7 +75,7 @@ function Detalle({ p, x, bonos, acciones, nivelPj, onEditar }: { p: Personaje; x
   return (
     <article className="rg-ficha" style={{ '--t': est.c } as CSSProperties}>
       <header>
-        <span className="rs-tile grande">{x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <Icono d={est.d} size={34} />}</span>
+        <span className="rs-tile grande"><Icono d={dibujoRasgo(x)} size={34} /></span>
         <div>
           <h3>{x.nombre}</h3>
           <span className="rs-tag">{nombreTipo(x.tipo)}</span>

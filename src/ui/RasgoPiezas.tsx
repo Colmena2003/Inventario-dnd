@@ -11,7 +11,7 @@ import { agotado, recetaDe } from '../domain/rasgosAuto';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
-import { ESTILO_TIPO, estiloTipo, textoBoton, textoOpcion, useTirarRasgo, type AccionesRasgo } from './Habilidades';
+import { dibujoRasgo, ESTILO_TIPO, estiloTipo, textoBoton, textoOpcion, useTirarRasgo, type AccionesRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';
 import { iconoDano, IconoLinea, LINEA } from './iconosFicha';
@@ -137,7 +137,7 @@ export function FilaRasgo({ p, h, bonos, acciones, nivelPj, orden, activa, abier
           type="button" className="rs-sel" onClick={onActivar} onKeyDown={(e) => orden.conTeclado(e, h.id)}
           {...(abierta === undefined ? { 'aria-current': activa } : { 'aria-expanded': abierta })}
         >
-          <span className="rs-tile" aria-hidden="true">{h.iconoUrl ? <img src={h.iconoUrl} alt="" loading="lazy" draggable={false} /> : <Icono d={est.d} size={18} />}</span>
+          <span className="rs-tile" aria-hidden="true">{h.iconoUrl ? <img src={h.iconoUrl} alt="" loading="lazy" draggable={false} /> : <Icono d={dibujoRasgo(h)} size={18} />}</span>
           <span className="rs-txt">
             <b>{h.nombre}</b>
             <small><span className="rs-tag">{nombreTipo(h.tipo)}</span>{h.coste && <span className="rs-coste"><CosteConIcono coste={h.coste} tam={14} /></span>}</small>
@@ -331,6 +331,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       )}
 
       <div className="rs-pergamino">
+        {h.iconoUrl && !h.conjuro && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
         {h.descripcion ? <p>{h.descripcion}</p> : <p className="vacio">Sin descripción. Pulsa el lápiz para escribir qué hace.</p>}
       </div>
 

@@ -19,7 +19,8 @@ import { useCofre } from '../store/cofre';
 import { elegirResistencia } from '../domain/resistenciaVariable';
 import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
-import { ICONOS, UI } from './iconos';
+import { ICONOS, UI, type ClaveIcono } from './iconos';
+import { SelectorImagen } from './SelectorImagen';
 import { EditorConjuro } from './EditorConjuroDiferido';
 import { EditorModificadores } from './camposEditor';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
@@ -37,6 +38,8 @@ export const ESTILO_TIPO: Record<TipoHabilidadPj, { d: string; c: string }> = {
   otro: { d: UI.ojo, c: '#a9adb3' },
 };
 export const estiloTipo = (t?: string) => ESTILO_TIPO[(t && t in ESTILO_TIPO ? t : 'otro') as TipoHabilidadPj];
+
+export const dibujoRasgo = (h: Pick<HabilidadPj, 'tipo' | 'icono'>) => ICONOS[h.icono as ClaveIcono] ?? estiloTipo(h.tipo).d;
 
 /** Ataque y CD de conjuros del personaje, para las tiradas y salvaciones que los usan. */
 export function bonosDe(e: Estado, p: Personaje | undefined): BonosConjuro {
@@ -84,12 +87,26 @@ export function textoBoton(t: TiradaHab, bonos: BonosConjuro, corto = false) {
 
 /** Lo que se puede hacer con un rasgo de ese personaje: lo comparten la lista, los conjuros y los rasgos de la ficha. */
 export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
-  const { estado, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto, guardarHabilidad } = useCofre();
+  const { estado, sync, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto, guardarHabilidad } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
   const nivelPj = nivelTotal(p);
   const enviar = (h: HabilidadPj) => {
-    escribir({ tipo: 'habilidad', habilidad: tarjetaDe(h, bonos), autor: primerNombre(p.nombre), quien: p.id });
+    const habilidad = tarjetaDe(h, bonos);
+    const autor = primerNombre(p.nombre);
+    if (chat.para) {
+      if (sync.codigo && !sync.enTablas) {
+        avisar('Esta campaña necesita el almacenamiento por tablas para enviar un rasgo en privado.', true);
+        return;
+      }
+      if (chat.para !== QUIEN_DM && !estado.personajes.some((q) => q.id === chat.para)) {
+        avisar('El destinatario ya no está en la party. Elige a quién enviar el rasgo.', true);
+        return;
+      }
+      escribir({ tipo: 'mensaje', para: chat.para, texto: h.nombre, rasgo: { habilidad, personajeId: p.id, nombrePersonaje: autor } });
+    } else {
+      escribir({ tipo: 'habilidad', habilidad, autor, quien: p.id });
+    }
     if (!chat.abierto) chat.abrir('registro');
     avisar(`${h.nombre}: enviado al registro`);
   };
@@ -136,12 +153,13 @@ const RECARGAS = ['', 'Descanso corto', 'Descanso largo'];
  * el editor de la ficha y el «Rasgo personalizado» de una subida de nivel (piezasCreador.tsx). Van en una rejilla de dos
  * columnas (`.hab-editor`). Con `sinConjuro`, el tipo «Conjuro» no se ofrece (tiene su propio creador).
  */
-export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, criatura }: {
+export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, criatura, onPreparandoImagen }: {
   p?: Personaje; b: HabilidadPj; cambiar: (c: Partial<HabilidadPj>) => void; nombreRef?: Ref<HTMLInputElement>; sinConjuro?: boolean;
   /** En lugar de los orígenes (raza, clase…): el selector de rasgo, acción, reacción o legendaria de una criatura. */
   tipo?: ReactNode;
   /** Una criatura del bestiario: sin modificadores de la hoja ni CD o ataque de conjuros de un personaje. */
   criatura?: boolean;
+  onPreparandoImagen?: (valor: boolean) => void;
 }) {
   const { estado } = useCofre();
   const bonos = bonosDe(estado, p);
@@ -173,6 +191,12 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
           ))}
         </div>}
       </div>
+      {!criatura && <div className="hab-campo hab-imagen">
+        <span>Imagen del rasgo</span>
+        <SelectorImagen etiqueta="Imagen del rasgo" url={b.iconoUrl} icono={b.icono} onPreparando={onPreparandoImagen}
+          onImagen={(iconoUrl) => cambiar({ iconoUrl })} onQuitarIcono={() => cambiar({ icono: undefined })}
+          onIcono={(icono, quitarVariante) => cambiar({ icono, ...(quitarVariante ? { iconoUrl: undefined } : {}) })} />
+      </div>}
       {campo('Coste o uso', <><input list="hab-costes" value={b.coste ?? ''} placeholder={criatura ? 'Recarga 5-6, 3/día, cuesta 2 acciones…' : 'Acción adicional, Nivel 3…'} onChange={(e) => cambiar({ coste: e.target.value })} /><datalist id="hab-costes">{COSTES.map((c) => <option key={c} value={c} />)}</datalist></>, 2)}
       {campo('Qué hace', (
         <textarea
@@ -291,15 +315,17 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
 }
 
 export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: HabilidadPj; onHecho: (id?: string) => void; vecinos?: { arriba?: string; abajo?: string } }) {
-  const { guardarHabilidad, borrarHabilidad, colocarHabilidad } = useCofre();
+  const { guardarHabilidad, borrarHabilidad, colocarHabilidad, sinPermiso } = useCofre();
   const [b, setB] = useState<HabilidadPj>(() => (h ? { ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) } : { id: '', nombre: '', tipo: 'clase', mecanica: 'texto' }));
   const [error, setError] = useState<string | null>(null);
+  const [preparandoImagen, setPreparandoImagen] = useState(false);
   const [borrar, setBorrar] = useState(false);
   const nombre = useRef<HTMLInputElement>(null);
   useEffect(() => { nombre.current?.focus(); }, []);
   const cambiar = (c: Partial<HabilidadPj>) => { setError(null); setB((x) => ({ ...x, ...c })); };
 
   const guardar = () => {
+    if (preparandoImagen) return;
     const limpia: HabilidadPj = { ...b, tiradas: (b.mecanica ?? 'texto') === 'texto' ? undefined : b.tiradas ?? [] };
     delete limpia.conjuro;
     delete limpia.preparado;
@@ -313,6 +339,14 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
     onHecho(id);
   };
 
+  const permiso = sinPermiso({ personajeId: p.id });
+  if (permiso) return (
+    <div>
+      <p className="ed-error" role="status">{permiso}</p>
+      <button type="button" className="hab-mini" onClick={() => onHecho()}>Volver</button>
+    </div>
+  );
+
   // Un conjuro tiene su propio creador: elegir ese tipo lo abre con lo ya escrito
   if (b.tipo === 'conjuro') {
     return <EditorConjuro p={p} h={b.id ? b : { ...b, conjuro: b.conjuro ?? { nivel: 1 } }} onHecho={onHecho} />;
@@ -320,7 +354,7 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
 
   return (
     <form className="hab-editor" onSubmit={(e) => { e.preventDefault(); guardar(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onHecho(); } }}>
-      <CamposHabilidad p={p} b={b} cambiar={cambiar} nombreRef={nombre} />
+      <CamposHabilidad p={p} b={b} cambiar={cambiar} nombreRef={nombre} onPreparandoImagen={setPreparandoImagen} />
       {error && <p className="ed-error" role="alert" style={{ gridColumn: 'span 2' }}>{error}</p>}
       <div className="hab-acciones">
         {h && (borrar ? (
@@ -338,7 +372,7 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
         ))}
         <span style={{ flex: 1 }} />
         <button type="button" className="hab-mini" onClick={() => onHecho()}>Cancelar</button>
-        <button type="submit" className="hab-mini on">{h ? 'Guardar' : 'Añadir'}</button>
+        <button type="submit" disabled={preparandoImagen} className="hab-mini on">{h ? 'Guardar' : 'Añadir'}</button>
       </div>
     </form>
   );
