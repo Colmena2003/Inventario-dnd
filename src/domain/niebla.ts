@@ -4,8 +4,8 @@
 // en la capa del Máster. Al jugador no se le pinta lo que hay debajo (ni el mapa ni las fichas); el Máster la ve
 // translúcida y puede mirar como jugador.
 //
-// Se guarda en la escena (`Escena.niebla`): de qué color empieza (tapada o despejada) y los trazos en orden, en casillas
-// desde la esquina del mapa (así no cambia si el Máster ajusta la cuadrícula). El último trazo que cubre un punto
+// Se guarda en la escena (`Escena.niebla`): cómo empieza (tapada o despejada) y los trazos en orden, en casillas
+// desde el origen de la cuadrícula, como las fichas (fichas.ts). El último trazo que cubre un punto
 // manda. Para que no crezca sin fin, un trazo nuevo se come los de antes que tapa del todo. Puro.
 
 export type FormaNiebla =
@@ -120,7 +120,7 @@ export function tapadoEn(n: Niebla | null | undefined, x: number, y: number): bo
  * ¿Ve el jugador una ficha de `ancho` × `alto` casillas con la esquina en (x, y)? Sí si alguna de sus casillas tiene el
  * centro a la vista: una ficha que asoma por el borde de la niebla se ve entera (así nadie habla con medio ogro).
  */
-export function fichaALaVista(n: Niebla | null | undefined, x: number, y: number, tam: { ancho: number; alto: number } = { ancho: 1, alto: 1 }): boolean {
+export function asomaDeLaNiebla(n: Niebla | null | undefined, x: number, y: number, tam: { ancho: number; alto: number } = { ancho: 1, alto: 1 }): boolean {
   if (!hayNiebla(n)) return true;
   const paso = Math.min(1, tam.ancho, tam.alto);
   for (let cy = y + paso / 2; cy < y + tam.alto; cy += paso) {

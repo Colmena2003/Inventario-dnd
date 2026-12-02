@@ -608,6 +608,24 @@
 .mt-captura { position: absolute; z-index: 4; pointer-events: auto; touch-action: none; }
 .mt-captura.regla { cursor: crosshair; }
 .mt-captura.dificil { cursor: cell; }
+.mt-captura.niebla { cursor: crosshair; }
+
+/* La niebla (M-5, diseno/Niebla.dc.html): la paleta junto a su botón y lo que se dibuja */
+.mn-paleta { position: absolute; left: calc(100% + 10px); top: 0; z-index: 30; width: 250px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  background: linear-gradient(180deg, #1d1610, #0e0a06); border: 1px solid #8f774e; box-shadow: 0 10px 26px rgba(0, 0, 0, .75); font-family: var(--f-datos); color: var(--texto-2); }
+.mn-t { font: 600 11px var(--f-datos); letter-spacing: .14em; text-transform: uppercase; color: #8f846f; }
+.mn-fila { display: flex; gap: 4px; }
+.mn-o { flex: 1; min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0 6px; color: #d8ccb3; background: #0f0c0a; border: 1px solid #5e4c2c; font: 600 13px var(--f-datos); }
+.mn-o:hover, .mn-o:focus-visible { border-color: var(--t-c8a85e); color: var(--oro-claro); }
+.mn-o.on { color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border-color: #f6e2a8; }
+.mn-o svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.mn-rango { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.mn-rango input { flex: 1; min-width: 0; accent-color: #c49a45; }
+.mn-num { font-weight: 700; color: #eedcb0; }
+.mn-ayuda { margin: 0; font-size: 12px; line-height: 1.35; color: #9d917b; }
+.mn-paleta hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid #33291a; }
+.mt-svg.mn-niebla { z-index: 3; }
+.mn-vertice { r: calc(4.5px * var(--iz, 1)); fill: #f0d38a; stroke: #0b0907; stroke-width: calc(1px * var(--iz, 1)); }
 
 /* ── El combate en el tablero (M-4; diseno/CombateMesa.dc.html) ── */
 button.mesa-ronda { padding: 0; border: 0; cursor: pointer; font: inherit; }

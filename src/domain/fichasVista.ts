@@ -5,6 +5,8 @@
 
 import { actorDe } from './actor';
 import { casillasDe, fichaALaVista, fichasVivas, motivoMover, type Ficha } from './fichas';
+import { escena } from './escenas';
+import { asomaDeLaNiebla } from './niebla';
 import { reglasMesaDe } from './reglasMesa';
 import type { Estado } from './tipos';
 import { concentracionDe } from './uso';
@@ -53,10 +55,13 @@ function concentraDe(e: Estado, id: string, esPersonaje: boolean): string | unde
 export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Quien): FichaVista[] {
   const regla = reglasMesaDe(e).vidaMonstruos;
   const vistas: FichaVista[] = [];
+  const niebla = escena(e, escenaId)?.niebla;
   for (const f of fichasVivas(e, escenaId)) {
     const escondida = !fichaALaVista(e, f);
     // Sin tablas (campaña de este navegador), lo escondido también está en su estado: no se pinta para un jugador
     if (escondida && !quien.esDm) continue;
+    // La niebla tapa en pantalla (decisión A.6): al jugador no se le pinta lo de debajo, salvo su propia ficha
+    if (!quien.esDm && !quien.personajes.includes(f.actorId) && !asomaDeLaNiebla(niebla, f.x, f.y, casillasDe(e, f))) continue;
     const a = actorDe(e, f.actorId)!;
     const pj = e.personajes.find((p) => p.id === f.actorId);
     const esPersonaje = !!pj;

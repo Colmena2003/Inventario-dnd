@@ -44,6 +44,15 @@ describe('lo que se pinta de cada ficha (M-2)', () => {
     expect(delJugador.find((v) => v.ficha.id === 'f2')?.movible).toBe(false);
   });
 
+  it('la niebla (M-5) esconde al jugador lo que tapa, menos su propia ficha; el Máster lo ve todo', () => {
+    let e = hacer(conFichas(), { tipo: 'niebla-entera', escenaId: 'esc', tapada: true });
+    const ids = (q: { esDm: boolean; personajes: string[] }) => fichasParaVer(e, 'esc', q).map((v) => v.ficha.id);
+    expect(ids({ esDm: false, personajes: [pj1.id] })).toEqual(['f1']);
+    expect(ids({ esDm: true, personajes: [] })).toEqual(['f1', 'f2', 'l1', 'l2']);
+    e = hacer(e, { tipo: 'niebla-trazo', escenaId: 'esc', trazo: { f: 'rect', x: 3, y: 3, ancho: 5, alto: 3, quita: true } });
+    expect(ids({ esDm: false, personajes: [pj1.id] })).toEqual(['f1', 'l1']);
+  });
+
   it('la regla de mesa de la vida de los monstruos cambia lo que ven los jugadores', () => {
     const e = hacer(conFichas(), { tipo: 'reglas-mesa', reglas: { vidaMonstruos: 'oculta' } });
     const l1 = fichasParaVer(e, 'esc', { esDm: false, personajes: [pj1.id] }).find((v) => v.ficha.id === 'l1')!;

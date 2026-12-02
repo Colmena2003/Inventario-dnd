@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { LienzoTablero, MarcaAlinear, OyentesLienzo } from '../../tablero/Lienzo';
+import type { Niebla } from '../../domain/niebla';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
 
@@ -42,11 +43,14 @@ interface Props {
    * sigue la cámara (`--z` es el zoom, para lo que debe medir lo mismo en pantalla a cualquier zoom).
    */
   capa?: ReactNode;
+  /** La niebla de la escena (M-5) y si se ve opaca (un jugador, o el Máster mirando como jugador). */
+  niebla?: Niebla | null;
+  nieblaOpaca?: boolean;
 }
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
 
-export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, capa }: Props) {
+export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, capa, niebla, nieblaOpaca = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const capaRef = useRef<HTMLDivElement>(null);
   const [lienzo, setLienzo] = useState<LienzoTablero | null>(null);
@@ -82,6 +86,7 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
   }, [lienzo, vista]);
 
   useEffect(() => { lienzo?.ponerOpciones({ esDm, cuadricula }); }, [lienzo, esDm, cuadricula]);
+  useEffect(() => { lienzo?.ponerNiebla(niebla, nieblaOpaca); }, [lienzo, niebla, nieblaOpaca]);
   useEffect(() => { lienzo?.ponerOpciones({ resolucion: resolucion(escala) }); }, [lienzo, escala]);
   useEffect(() => { lienzo?.ponerOyentes(oyentes ?? {}); }, [lienzo, oyentes]);
 

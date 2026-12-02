@@ -33,7 +33,8 @@ import { useTablero } from './usoTablero';
 import { escena, escenasDe, porCarpetas, principalDe } from '../../domain/escenas';
 import { CASILLAS_REFERENCIA, ZONAS } from '../../domain/alineacion';
 import { CajonEscenas, DialogoEscena } from './CajonEscenas';
-import { propsArrastrar, useFichasTablero } from './CapaFichas';
+import { propsArrastrar, useFichasTablero, type HerramientaMapa } from './CapaFichas';
+import { PaletaNiebla } from './NieblaMesa';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
 import { CintaIniciativa, EncimaBarra, useCentrarActor, useSeguirTurno, useTurnoEnMesa } from './CombateMesa';
 import type { DragEvent as DE } from 'react';
@@ -175,6 +176,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
             oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
+            niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador}
             capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{fichas.capa}</BarreraErrores>} />
         )}
         {fallo ? (
@@ -205,7 +207,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
           onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()}
           opcionesDm={esDm && !fallo ? [
             { id: 'seguidme', texto: 'Seguid mi cámara', titulo: 'Los jugadores ven lo mismo que tú mientras esté marcado', si: tablero.seguidme, alternar: tablero.alternarSeguidme },
-            { id: 'jugador', texto: 'Ver como jugador', titulo: 'Esconde la capa del Máster en tu pantalla', si: tablero.comoJugador, alternar: tablero.alternarComoJugador },
+            { id: 'jugador', texto: 'Ver como jugador', titulo: 'Esconde la capa del Máster y lo que tapa la niebla en tu pantalla', si: tablero.comoJugador, alternar: tablero.alternarComoJugador },
             { id: 'pausa', texto: 'Parar el movimiento', titulo: 'Los jugadores no pueden mover sus fichas mientras esté marcado', si: pausa, alternar: () => hacerMesa({ tipo: 'pausar-mesa', pausa: !pausa }) },
           ] : undefined} />
         {mapaSoltado && (
@@ -298,7 +300,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       )}
       {cajon === 'herramientas' && (
         <div id="mesa-cajon-herr" className="mesa-tv-cajon herr" role="dialog" aria-label="Herramientas del mapa">
-          <BarreraErrores donde="las herramientas del mapa" compacta><HerramientasMapa esDm={esDm} herramienta={fichas.herramienta} onHerramienta={fichas.setHerramienta} hayEscena={!!tablero.escena} /></BarreraErrores>
+          <BarreraErrores donde="las herramientas del mapa" compacta><HerramientasMapa esDm={esDm} herramienta={fichas.herramienta} onHerramienta={fichas.setHerramienta} hayEscena={!!tablero.escena}
+            escenaId={tablero.escena?.id} comoJugador={tablero.comoJugador} onComoJugador={tablero.alternarComoJugador} /></BarreraErrores>
         </div>
       )}
 
@@ -451,8 +454,10 @@ function ColumnaGrupo({ esDm, onVerFicha, arrastrable }: { esDm: boolean; onVerF
 }
 
 /** Las herramientas del mapa: llegan con el tablero (B1). El registro sí funciona ya. */
-function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena }: {
-  esDm: boolean; herramienta: 'regla' | 'dificil' | null; onHerramienta: (h: 'regla' | 'dificil' | null) => void; hayEscena: boolean;
+function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaId, comoJugador, onComoJugador }: {
+  esDm: boolean; herramienta: HerramientaMapa; onHerramienta: (h: HerramientaMapa) => void; hayEscena: boolean;
+  /** Para la paleta de la niebla (M-5). */
+  escenaId?: string; comoJugador: boolean; onComoJugador: () => void;
 }) {
   const { estado } = useCofre();
   const chat = useChat();
@@ -461,7 +466,6 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena }: {
     { t: 'Seleccionar', d: UI.mano },
     { t: 'Dibujar', d: UI.lapiz },
     { t: 'Señalar', d: UI.chincheta },
-    { t: 'Niebla', d: UI.ojo, dm: true },
   ];
   return (
     <div className="mesa-herr-lienzo" role="toolbar" aria-label="Herramientas del mapa" aria-orientation="vertical">
@@ -486,6 +490,15 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena }: {
             onClick={() => onHerramienta(herramienta === 'dificil' ? null : 'dificil')}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 20h18M4 17l4.5-9 4 6 3-4 4.5 7" /></svg>
           </button>
+        </ItemIcono>
+      )}
+      {hayEscena && esDm && escenaId && (
+        <ItemIcono tip="Niebla (N): tapa y destapa el mapa" className={herramienta === 'niebla' ? 'con-flotante' : ''}>
+          <button type="button" className={`mesa-boton ${herramienta === 'niebla' ? 'on' : ''}`} aria-label="Niebla" aria-pressed={herramienta === 'niebla'}
+            onClick={() => onHerramienta(herramienta === 'niebla' ? null : 'niebla')}>
+            <Icono d={UI.ojo} size={22} />
+          </button>
+          {herramienta === 'niebla' && <PaletaNiebla escenaId={escenaId} comoJugador={comoJugador} onComoJugador={onComoJugador} />}
         </ItemIcono>
       )}
       {usaRegistro && (

@@ -3,7 +3,7 @@ import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES, huella } from './deshacer';
 import {
-  conTrazo, dentro, fichaALaVista, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, simplificarPincel, tapadoEn,
+  conTrazo, dentro, asomaDeLaNiebla, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, simplificarPincel, tapadoEn,
   TRAZOS_NIEBLA_MAX, type Niebla, type TrazoNiebla,
 } from './niebla';
 import { migrar } from './objetos';
@@ -89,14 +89,14 @@ describe('niebla: cambiarla', () => {
 
   it('una ficha se ve si asoma alguna de sus casillas', () => {
     const n: Niebla = { tapada: true, trazos: [rect(0, 0, 3, 3, true)] };
-    expect(fichaALaVista(n, 1, 1)).toBe(true);
-    expect(fichaALaVista(n, 5, 5)).toBe(false);
+    expect(asomaDeLaNiebla(n, 1, 1)).toBe(true);
+    expect(asomaDeLaNiebla(n, 5, 5)).toBe(false);
     // Un ogro (2×2) con una casilla dentro de lo destapado
-    expect(fichaALaVista(n, 2, 2, { ancho: 2, alto: 2 })).toBe(true);
-    expect(fichaALaVista(n, 3, 3, { ancho: 2, alto: 2 })).toBe(false);
+    expect(asomaDeLaNiebla(n, 2, 2, { ancho: 2, alto: 2 })).toBe(true);
+    expect(asomaDeLaNiebla(n, 3, 3, { ancho: 2, alto: 2 })).toBe(false);
     // Una diminuta (media casilla)
-    expect(fichaALaVista(n, 2.5, 2.5, { ancho: 0.5, alto: 0.5 })).toBe(true);
-    expect(fichaALaVista(undefined, 9, 9)).toBe(true);
+    expect(asomaDeLaNiebla(n, 2.5, 2.5, { ancho: 0.5, alto: 0.5 })).toBe(true);
+    expect(asomaDeLaNiebla(undefined, 9, 9)).toBe(true);
   });
 });
 

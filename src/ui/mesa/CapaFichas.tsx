@@ -34,6 +34,10 @@ import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
+import { useDibujoNiebla } from './NieblaMesa';
+
+/** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
+export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | null;
 
 /** Lo que se arrastra desde la columna del grupo o la pestaña de criaturas hasta el mapa. */
 export const MIME_FICHA = 'application/x-mesa-ficha';
@@ -162,7 +166,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const rutaViva = useRef(ruta);
   rutaViva.current = ruta;
   /** La regla o el pincel de terreno difícil, si están encendidos. */
-  const [herramienta, setHerramienta] = useState<'regla' | 'dificil' | null>(null);
+  const [herramienta, setHerramienta] = useState<HerramientaMapa>(null);
   const [medida, setMedida] = useState<{ puntos: PuntoCasilla[]; puntero: number } | null>(null);
   const medidaViva = useRef(medida);
   medidaViva.current = medida;
@@ -447,6 +451,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (e.key === 'Escape' && herramienta) { setHerramienta(null); setMedida(null); setPintando(null); return; }
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (e.key.toLowerCase() === 'm' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'regla' ? null : 'regla')); return; }
+      if (e.key.toLowerCase() === 'n' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'niebla' ? null : 'niebla')); return; }
       if (e.key.toLowerCase() === 'p' && medidaViva.current) {
         e.preventDefault();
         const m = medidaViva.current;
@@ -466,7 +471,13 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     trazoActual.current = puntos ? { tipo: 'regla', quien: yoPresente, nombre: nombreYo, color: miColor, escena: escenaId ?? null, puntos, pies: piesRegla(puntos) } : null;
     mandarTrazo(trazoActual.current);
   };
+  // La niebla (M-5, NieblaMesa.tsx): solo el Máster; los puntos con decimales
+  const niebla = useDibujoNiebla({
+    escenaId, g, activa: herramienta === 'niebla',
+    aCasilla: (e) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null),
+  });
   const bajarHerramienta = (e: PE<HTMLDivElement>) => {
+    if (herramienta === 'niebla') { niebla.bajar(e); return; }
     const c = casillaEn(e);
     if (!c) return;
     e.stopPropagation();
@@ -484,6 +495,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     }
   };
   const moverHerramienta = (e: PE<HTMLDivElement>) => {
+    if (herramienta === 'niebla') { niebla.mover(e); return; }
     const c = casillaEn(e);
     if (!c) return;
     if (medida && e.pointerId === medida.puntero) {
@@ -498,6 +510,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     }
   };
   const subirHerramienta = (e: PE<HTMLDivElement>) => {
+    if (herramienta === 'niebla') { niebla.subir(e); return; }
     if (medida && e.pointerId === medida.puntero) { setMedida(null); avisarRegla(null); return; }
     if (pintando && e.pointerId === pintando.puntero) {
       setPintando(null);
@@ -699,10 +712,11 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const capa: ReactNode = (
     <>
       <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} />
+      {niebla.vista}
       {herramienta && (
         <div className={`mt-captura ${herramienta}`} style={{ ...mundo(lim.x0, lim.y0), width: (lim.x1 - lim.x0) * px, height: (lim.y1 - lim.y0) * px }}
           onPointerDown={bajarHerramienta} onPointerMove={moverHerramienta} onPointerUp={subirHerramienta}
-          onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); }}
+          onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); niebla.cancelar(); }}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} />
       )}
       {vistas.map((v0) => {

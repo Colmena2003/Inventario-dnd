@@ -9,7 +9,8 @@
 // diseño y su resolución es `escala × devicePixelRatio`, así cada píxel de la textura cae en uno de la pantalla.
 // PixiJS ya pasa las coordenadas del ratón a píxeles de diseño (divide por el tamaño en pantalla del canvas).
 
-import { Application, Container, Graphics, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
+import { Application, BlurFilter, Container, Graphics, RenderTexture, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
+import { hayNiebla, type Niebla, type TrazoNiebla } from '../domain/niebla';
 import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
 import { mosaicos } from './mosaicos';
@@ -49,6 +50,26 @@ const REJILLA_VACIA = { color: 0xc8a85e, alpha: 0.16 };
 /** El tablero vacío: un paño oscuro con borde de latón. */
 const FONDO_VACIO = 0x1b1611;
 const BORDE = 0x8f774e;
+/** La niebla: casi negra, con un punto frío; el Máster la ve a esta opacidad. */
+const COLOR_NIEBLA = 0x0b0e11;
+const ALFA_NIEBLA_MASTER = 0.55;
+
+/** Dibuja un trazo de niebla (en casillas) en píxeles del mapa. */
+function formaNiebla(g: Graphics, t: TrazoNiebla, px: number, ox: number, oy: number) {
+  const X = (x: number) => ox + x * px, Y = (y: number) => oy + y * px;
+  const relleno = { color: COLOR_NIEBLA };
+  switch (t.f) {
+    case 'rect': g.rect(X(t.x), Y(t.y), t.ancho * px, t.alto * px).fill(relleno); break;
+    case 'circulo': g.circle(X(t.x), Y(t.y), t.r * px).fill(relleno); break;
+    case 'poligono': g.poly(t.p.map((n, i) => (i % 2 ? Y(n) : X(n)))).fill(relleno); break;
+    case 'pincel':
+      if (t.p.length === 2) { g.circle(X(t.p[0]), Y(t.p[1]), t.r * px).fill(relleno); break; }
+      g.moveTo(X(t.p[0]), Y(t.p[1]));
+      for (let i = 2; i + 1 < t.p.length; i += 2) g.lineTo(X(t.p[i]), Y(t.p[i + 1]));
+      g.stroke({ color: COLOR_NIEBLA, width: 2 * t.r * px, cap: 'round', join: 'round' });
+      break;
+  }
+}
 
 export class LienzoTablero {
   private app: Application;
@@ -63,6 +84,9 @@ export class LienzoTablero {
   private camara: Camara = { x: 0, y: 0, zoom: 1 };
   private vista: VistaEscena | null = null;
   private texturas: Texture[] = [];
+  /** La niebla que se pinta y su textura (M-5). */
+  private niebla: { niebla: Niebla | null; opaca: boolean } = { niebla: null, opaca: false };
+  private texturaNiebla: RenderTexture | null = null;
   /** Para descartar un mapa que termina de cargar cuando ya se ha pedido otro. */
   private carga = 0;
   private opciones: OpcionesLienzo;
@@ -343,6 +367,7 @@ export class LienzoTablero {
     const mismoMundo = !!antes && antes.ancho === v.ancho && antes.alto === v.alto && antes.mapa?.url === v.mapa?.url;
     this.pintarCuadricula();
     this.pintarFondo();
+    this.pintarNiebla();
     this.pintar();
     if (!mismoMundo) this.encuadrar();
     if (antes?.mapa?.url === v.mapa?.url && antes?.mapa?.ancho === v.mapa?.ancho && antes?.mapa?.alto === v.mapa?.alto) return;
@@ -417,6 +442,55 @@ export class LienzoTablero {
     capa.addChild(g);
     // El borde del mundo va siempre, aunque se oculte la cuadrícula: dice dónde acaba el mapa
     this.marco.clear().rect(0, 0, v.ancho, v.alto).stroke({ color: BORDE, alpha: 0.5, width: 1, pixelLine: true });
+  }
+
+  // ---- Niebla (M-5, domain/niebla.ts, diseno/Niebla.dc.html) ----
+
+  /** La niebla de la escena y cómo se ve: `opaca` para un jugador (y el Máster mirando como jugador). */
+  ponerNiebla(niebla: Niebla | null | undefined, opaca: boolean) {
+    this.niebla = { niebla: niebla ?? null, opaca };
+    this.pintarNiebla();
+  }
+
+  /**
+   * Se dibujan los trazos en orden en una textura a poca resolución (los que destapan, borrando) y se estira encima del
+   * mapa: así cuesta lo mismo con 3 trazos que con 300, y el borde sale suave. Al jugador, opaca y difuminada; al
+   * Máster, translúcida para ver qué hay debajo.
+   */
+  private pintarNiebla() {
+    const capa = this.capas.get('niebla')!;
+    for (const h of capa.removeChildren()) h.destroy();
+    this.texturaNiebla?.destroy(true);
+    this.texturaNiebla = null;
+    const v = this.vista;
+    const { niebla, opaca } = this.niebla;
+    if (!v || !hayNiebla(niebla)) { this.pintar(); return; }
+    const px = v.pxCasilla, ox = v.rejilla?.dx ?? 0, oy = v.rejilla?.dy ?? 0;
+    // Un margen alrededor del mundo, para que al difuminar el borde del mapa no se aclare
+    const m = px * 2;
+    const k = Math.min(0.25, 2048 / (v.ancho + 2 * m), 2048 / (v.alto + 2 * m));
+    const dentro = new Container();
+    dentro.scale.set(k);
+    dentro.position.set(m * k, m * k);
+    if (niebla.tapada) dentro.addChild(new Graphics().rect(-m, -m, v.ancho + 2 * m, v.alto + 2 * m).fill({ color: COLOR_NIEBLA }));
+    for (const t of niebla.trazos) {
+      const g = new Graphics();
+      formaNiebla(g, t, px, ox, oy);
+      if (t.quita) g.blendMode = 'erase';
+      dentro.addChild(g);
+    }
+    const rt = RenderTexture.create({ width: Math.max(1, Math.ceil((v.ancho + 2 * m) * k)), height: Math.max(1, Math.ceil((v.alto + 2 * m) * k)), antialias: true });
+    this.app.renderer.render({ container: dentro, target: rt, clear: true });
+    dentro.destroy({ children: true });
+    this.texturaNiebla = rt;
+    const s = new Sprite(rt);
+    s.position.set(-m, -m);
+    s.width = v.ancho + 2 * m;
+    s.height = v.alto + 2 * m;
+    if (opaca) s.filters = [new BlurFilter({ strength: 6, quality: 3 })];
+    else s.alpha = ALFA_NIEBLA_MASTER;
+    capa.addChild(s);
+    this.pintar();
   }
 
   // ---- Alinear la cuadrícula con el mapa (M-1c) ----
@@ -548,6 +622,7 @@ export class LienzoTablero {
       camara: { ...this.camara }, vista: this.vista, mosaicos: this.texturas.length,
       resolucion: this.app.renderer.resolution, pantalla: this.tamano(),
       capas: CAPAS.map((c) => ({ id: c.id, visible: this.capas.get(c.id)!.visible, alfa: this.capas.get(c.id)!.alpha })),
+      niebla: { pintada: !!this.texturaNiebla, opaca: this.niebla.opaca, trazos: this.niebla.niebla?.trazos.length ?? 0, tapada: !!this.niebla.niebla?.tapada },
     };
   }
 
@@ -562,6 +637,7 @@ export class LienzoTablero {
     this.observadores.clear();
     this.cancelarPulsacion();
     for (const t of this.texturas) t.destroy(true);
+    this.texturaNiebla?.destroy(true);
     this.app.destroy({ removeView: true }, { children: true });
   }
 }
