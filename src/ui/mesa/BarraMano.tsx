@@ -275,7 +275,8 @@ function CentroVacio({ a, d, onD, esDm }: { a?: Actor; d: DisposicionBarra; onD:
   );
 }
 
-type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; numeral?: string; cuenta?: string; tinte?: string; accion: (e: MouseEvent) => void; ficha: () => FichaInfo };
+/** `doble`: se usa con doble clic (los objetos, que se gastan), no con un clic ni con el botón derecho; con el teclado, Intro. */
+type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; accion: (e: MouseEvent) => void; ficha: () => FichaInfo };
 
 /** La rejilla libre de un personaje, con la cresta y los efectos encima y la cápsula de controles a su derecha. */
 function Centro({ p, a, d, onD, editando, onEditar }: {
@@ -359,6 +360,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
     icono: o.imagenUrl ? <img src={o.imagenUrl} alt="" draggable={false} /> : <IconoObjeto icono={o.icono} size={28} />,
     pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : ''].filter(Boolean).join(' · '),
     cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
+    doble: true,
     accion: (e) => usarObjeto(e, o),
     ficha: () => fichaObjeto(o, o.imagenUrl ? <img src={o.imagenUrl} alt="" /> : <IconoObjeto icono={o.icono} size={72} />),
   });
@@ -456,7 +458,9 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
                 draggable={editando} onDragStart={(e) => empezar(e, idE)} onDragEnd={() => { arrastrado.current = null; setSobre(null); }} {...destino}>
                 <button type="button" className="bm-ic-btn" aria-label={editando ? `${x.nombre} · arrástralo a otra casilla` : x.pista} tabIndex={editando ? -1 : undefined}
                   {...(editando ? {} : info(x.ficha, 'arriba'))}
-                  onClick={(e) => { if (!editando) x.accion(e); }} onContextMenu={(e) => { e.preventDefault(); if (!editando) x.accion(e); }}>
+                  onClick={(e) => { if (!editando && (!x.doble || e.detail === 0)) x.accion(e); }}
+                  onDoubleClick={(e) => { if (!editando && x.doble) x.accion(e); }}
+                  onContextMenu={(e) => { e.preventDefault(); if (!editando && !x.doble) x.accion(e); }}>
                   {x.icono}
                   {x.numeral && <i className="bm-numeral">{x.numeral}</i>}
                   {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
