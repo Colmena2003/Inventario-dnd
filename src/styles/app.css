@@ -68,6 +68,14 @@
   background: linear-gradient(90deg, var(--t-090705) 0%, var(--t-0f0c09) 100%); border-right: 1px solid var(--t-3a2f1d); box-shadow: inset -1px 0 0 var(--t-17120c);
   font-family: var(--f-datos);
 }
+/* Con muchos personajes, los retratos se desplazan en vertical dentro de su columna en vez de pisar la hoguera y el
+   medallón de abajo. La barra, fina, va en el margen derecho; el margen de arriba deja ver el brillo del activo. */
+.retratos-lista {
+  flex: 0 1 auto; min-height: 0; align-self: stretch; margin: -8px -12px 0; padding: 8px 12px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) transparent;
+}
+.retratos-lista > * { flex: none; }
 .retrato { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .retrato-btn { position: relative; width: 80px; height: 92px; padding: 0; overflow: hidden; cursor: pointer; background: var(--t-0d0b09); border: 2px solid var(--t-4a3c24); box-shadow: 0 0 0 1px #0a0807; }
 .retrato-btn[aria-pressed='true'] { border-color: var(--t-d9b86a); box-shadow: 0 0 0 1px #0a0807, 0 0 16px rgb(from var(--t-d9b86a) r g b / .35); }
@@ -82,6 +90,10 @@
 /* ── Vista grupal ── */
 .grupal { position: absolute; left: 124px; top: 90px; display: flex; gap: 16px; align-items: flex-start; }
 .columna { height: 976px; padding: 10px 8px; display: flex; flex-direction: column; }
+/* Con más personajes de los que caben (Grupal.tsx), su fila se desplaza en horizontal y se queda a la izquierda del
+   alijo, sin taparlo. La barra va abajo, fina, en el hueco que queda bajo las columnas. */
+.grupal-pjs { flex: none; display: flex; gap: 16px; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
+.grupal-pjs > .columna { flex: none; }
 .marco-drop { position: absolute; inset: -1px; pointer-events: none; z-index: 2; border: 2px solid var(--c); box-shadow: inset 0 0 30px var(--g); }
 .marco-drop.fuerte { box-shadow: inset 0 0 60px var(--g2), 0 0 26px var(--g); }
 .marco-drop.ok { --c: var(--ok); --g: rgba(115, 226, 129, .16); --g2: rgba(115, 226, 129, .28); }
@@ -331,3 +343,20 @@ b.desv, .desv { text-decoration: underline wavy #e0534d; text-underline-offset: 
 .cajon-mesa:hover, .cajon-mesa:focus-visible { border-color: var(--oro); outline: none; }
 .cajon-mesa .dot { color: var(--t-f1d692); border-color: var(--t-c8a85e); }
 .cajon-mesa > svg:last-child { flex: none; color: var(--oro); }
+
+/* Campo con desplegable propio (CampoLista): flecha a la derecha y la lista con todas las opciones */
+input.campo-lista {
+  padding-right: 24px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b89a55' stroke-width='1.6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 8px center !important;
+}
+input.campo-lista.abierto { border-color: var(--oro); }
+.campo-lista-pop {
+  position: fixed; z-index: 10000; margin: 0; padding: 4px 0; list-style: none; box-sizing: border-box;
+  max-height: 260px; max-width: 420px; overflow-y: auto; transform-origin: top left;
+  border: 1px solid var(--oro); border-radius: 4px; background: linear-gradient(180deg, var(--t-1b1611), var(--t-100d0a));
+  box-shadow: 0 10px 24px rgb(0 0 0 / .7); font: 15px var(--f-datos); color: var(--texto);
+}
+.campo-lista-pop li { padding: 5px 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campo-lista-pop li.elegida { color: var(--t-f1dfb0); font-weight: 600; }
+.campo-lista-pop li.activa { background: rgb(from var(--t-b89a55) r g b / .22); color: var(--t-f1dfb0); }

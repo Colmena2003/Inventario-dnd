@@ -386,6 +386,74 @@ async function main() {
     await dm.bajar(codigo);
     comprobar('y borra la suya', borraAt.ok && !dm.estado.atlas?.some((x) => x.id === 'at-j'), JSON.stringify(borraAt));
 
+    // ── El registro de PNJ de la party (20-pnj-registro.sql; domain/conocidos.ts) ──
+    const kc1 = await dm.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-todos', datos: { nombre: 'Osric', cargo: 'Alcalde', origen: 'pnj-osric', juego: 'Humano · Noble 3' } });
+    const kc2 = await dm.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-pj1', datos: { nombre: 'SOLO-PARA-PJ1', loVen: [pj1.id] } });
+    const kc3 = await dm.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-pj2', datos: { nombre: 'PARA-PJ2', loVen: [pj2.id] } });
+    comprobar('el DM pasa PNJ al registro de la party, para todos o para algunos', kc1.ok && kc2.ok && kc3.ok, JSON.stringify({ kc1, kc2, kc3 }));
+    await jug.leer(codigo);
+    comprobar('el jugador no recibe la persona que el DM enseña solo a otro', !jug.ultimoJson.includes('SOLO-PARA-PJ1'));
+    comprobar('pero sí la de todos y la suya', jug.estado.conocidos?.some((c) => c.id === 'kc-todos') === true && jug.estado.conocidos?.some((c) => c.id === 'kc-pj2') === true, JSON.stringify(jug.estado.conocidos?.map((c) => c.id)));
+    const kcJ = await jug.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-j', datos: { nombre: 'TABERNERA-DE-PJ2', region: 'Puertoniebla' } });
+    const notaK = await jug.hacer(codigo, { tipo: 'nota-conocido', conocidoId: 'kc-todos', notaId: 'n1', texto: 'Nos pagó por adelantado' });
+    await dm.bajar(codigo);
+    comprobar('el jugador apunta a alguien y escribe una nota, y el DM lo ve',
+      kcJ.ok && notaK.ok && dm.estado.conocidos?.find((c) => c.id === 'kc-j')?.creadoPor === pj2.id
+        && dm.estado.conocidos?.find((c) => c.id === 'kc-todos')?.notasParty?.[0]?.autor === pj2.id, JSON.stringify({ kcJ, notaK }));
+    await jug.leer(codigo);
+    const vk = (id: string) => jug.filas.get(clave('conocidos', id))?.v ?? 1;
+    const kcRpc = (tipo: string, cambio: Record<string, unknown>) => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t: 'conocidos', ...cambio }] });
+    const kcOtro = await kcRpc('crear-conocido', { id: 'kc-x1', v: null, set: { id: 'kc-x1', nombre: 'x', creadoPor: pj1.id, creada: 0, actualizada: 0 } });
+    comprobar('saltándose la pantalla, el jugador no apunta con otro personaje', kcOtro.error?.code === '42501', err(kcOtro));
+    const kcOculto = await kcRpc('crear-conocido', { id: 'kc-x2', v: null, acceso: 'ninguno', para: pj2.id, set: { id: 'kc-x2', nombre: 'x', creadoPor: pj2.id, creada: 0, actualizada: 0 } });
+    comprobar('ni decide quién ve lo que apunta', kcOculto.error?.code === '42501', err(kcOculto));
+    const kcOrigen = await kcRpc('crear-conocido', { id: 'kc-x3', v: null, set: { id: 'kc-x3', nombre: 'x', creadoPor: pj2.id, origen: 'pnj-osric', creada: 0, actualizada: 0 } });
+    comprobar('ni se inventa que viene del Máster', kcOrigen.error?.code === '42501', err(kcOrigen));
+    const kcVer = await kcRpc('quien-ve-conocido', { id: 'kc-j', v: vk('kc-j'), para: pj1.id, set: { loVen: [pj1.id] } });
+    comprobar('ni esconde la suya a los demás', kcVer.error?.code === '42501', err(kcVer));
+    const kcBorra = await kcRpc('borrar-conocido', { id: 'kc-todos', v: vk('kc-todos'), borrar: true });
+    comprobar('ni borra la que pasó el Máster', kcBorra.error?.code === '42501', err(kcBorra));
+    const kcJuego = await kcRpc('editar-conocido', { id: 'kc-todos', v: vk('kc-todos'), set: { juego: 'Dragón' } });
+    comprobar('ni cambia la raza y clase que pasó el Máster', kcJuego.error?.code === '42501', err(kcJuego));
+    await jug.leer(codigo);
+    const kcEdita = await jug.hacer(codigo, { tipo: 'editar-conocido', conocidoId: 'kc-todos', datos: { nombre: 'Osric', cargo: 'Alcalde corrupto' } });
+    const kcFuera = await jug.hacer(codigo, { tipo: 'borrar-conocido', conocidoId: 'kc-j' });
+    await dm.bajar(codigo);
+    comprobar('pero sí cambia lo que se sabe y quita a quien apuntó él',
+      kcEdita.ok && kcFuera.ok && dm.estado.conocidos?.find((c) => c.id === 'kc-todos')?.cargo === 'Alcalde corrupto'
+        && dm.estado.conocidos?.find((c) => c.id === 'kc-todos')?.juego === 'Humano · Noble 3' && !dm.estado.conocidos?.some((c) => c.id === 'kc-j'), JSON.stringify({ kcEdita, kcFuera }));
+
+    // ── Tiendas y trueque (21-tiendas.sql; domain/tiendas.ts) ──
+    await dm.bajar(codigo);
+    const fichaT = dm.estado.biblioteca?.find((f) => !f.soloDm && !f.ocultaPara && !f.soloPara);
+    comprobar('hay una ficha en la biblioteca para vender', !!fichaT);
+    const tA = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { nombre: 'Jarra', vendedorId: 'v-jarra', abierta: true, articulos: [{ id: 'ar1', datos: fichaT!, precioPo: 1, quedan: 2 }] } });
+    const tC = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-c', datos: { nombre: 'TIENDA-SECRETA', vendedorId: 'v-secreto', articulos: [] } });
+    comprobar('el DM monta una tienda abierta y otra cerrada', tA.ok && tC.ok, JSON.stringify({ tA, tC }));
+    await jug.leer(codigo);
+    comprobar('el jugador ve la abierta y no recibe la cerrada', !jug.ultimoJson.includes('TIENDA-SECRETA') && jug.estado.tiendas?.some((t) => t.id === 'ti-a') === true);
+    const prop = await jug.hacer(codigo, { tipo: 'proponer-trato', tratoId: 'tr-j', tiendaId: 'ti-a', personajeId: pj2.id, pagaCon: 'personaje', compra: [{ articuloId: 'ar1', cantidad: 1 }], vende: [], ofertaPc: 50 });
+    await dm.bajar(codigo);
+    const contraT = await dm.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-j', respuesta: 'contraofertar', precioPc: 80 });
+    await jug.leer(codigo);
+    const acepta = await jug.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-j', respuesta: 'aceptar' });
+    await dm.bajar(codigo);
+    comprobar('propone, el DM contraoferta y el jugador acepta: se cierra de una vez',
+      prop.ok && contraT.ok && acepta.ok && dm.estado.tratos?.find((t) => t.id === 'tr-j')?.estado === 'cerrado'
+        && dm.estado.tiendas?.find((t) => t.id === 'ti-a')?.articulos[0].quedan === 1
+        && dm.estado.objetos.some((o) => o.id === 'tr-j-o0' && o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id), JSON.stringify({ prop, contraT, acepta }));
+    await jug.leer(codigo);
+    const vt = (t: string, id: string) => jug.filas.get(clave(t as never, id))?.v ?? 1;
+    const tiRpc = (t: string, tipo: string, cambio: Record<string, unknown>) => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t, ...cambio }] });
+    const renombraT = await tiRpc('tiendas', 'guardar-tienda', { id: 'ti-a', v: vt('tiendas', 'ti-a'), set: { nombre: 'mia' } });
+    comprobar('saltándose la pantalla, el jugador no cambia la tienda', renombraT.error?.code === '42501', err(renombraT));
+    const regala = await tiRpc('tiendas', 'responder-trato', { id: 'ti-a', v: vt('tiendas', 'ti-a'), set: { abierta: false } });
+    comprobar('ni la cierra aunque diga que cierra un trato', regala.error?.code === '42501', err(regala));
+    const ajeno = await tiRpc('tratos', 'proponer-trato', { id: 'tr-x', v: null, acceso: 'ninguno', para: pj1.id, set: { id: 'tr-x', tiendaId: 'ti-a', personajeId: pj1.id, estado: 'propuesto' } });
+    comprobar('ni trata por otro personaje', ajeno.error?.code === '42501', err(ajeno));
+    const cambia = await tiRpc('tratos', 'responder-trato', { id: 'tr-j', v: vt('tratos', 'tr-j'), set: { personajeId: pj1.id } });
+    comprobar('ni pasa su trato a otro', cambia.error?.code === '42501', err(cambia));
+
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
     const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };

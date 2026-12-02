@@ -1,0 +1,226 @@
+/* El HUD de información de la Mesa (a lo Baldur's Gate 3, con nuestra materia: cuero oscuro, latón, Alegreya en las
+   cifras y Cinzel en los títulos): los glifos propios (ui/glifos.tsx), la ventana informativa (ui/mesa/InfoHud.tsx), las
+   insignias de lo que afecta a cada uno (ui/mesa/Insignias.tsx), las casillas de acción, adicional y reacción con su
+   cantidad (CombateMesa.tsx, EconomiaActor) y la elección de objetivos al lanzar (LanzarConjuro.tsx). */
+
+/* ── Glifos: trazos luminosos de un color, con halo y núcleo claro, como los iconos de conjuro ── */
+.glifo { display: block; flex: none; overflow: visible; filter: drop-shadow(0 0 1.5px rgb(from var(--g) r g b / .9)) drop-shadow(0 0 5px rgb(from var(--g) r g b / .45)); }
+.glifo path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.glifo-halo path { stroke: var(--g); stroke-width: 6; opacity: .16; }
+.glifo-trazo path { stroke: var(--g); stroke-width: 2.8; }
+.glifo-relleno path { fill: var(--g); stroke: none; }
+.glifo-nucleo path { stroke: #fff6df; stroke-width: .9; opacity: .7; }
+
+/* ── La ventana informativa ── */
+.ih {
+  --ih-cat: #b6a07c; --ih-pie: rgba(255, 255, 255, .025);
+  position: absolute; z-index: 400; width: 392px; pointer-events: none; color: #e6dac0;
+  background: linear-gradient(180deg, rgba(30, 24, 19, .97) 0%, rgba(17, 13, 10, .97) 100%);
+  border: 1px solid #6b5530; border-radius: 7px;
+  box-shadow: 0 0 0 1px #0b0907, inset 0 0 0 1px rgba(240, 211, 138, .07), inset 0 1px 0 rgba(240, 211, 138, .12), 0 16px 38px rgba(0, 0, 0, .72);
+  animation: ih-entra .14s ease-out;
+}
+@keyframes ih-entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.ih::before {
+  content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240, 211, 138, .55), transparent);
+}
+.ih-conjuro { --ih-cat: #b9a2dc; --ih-pie: rgba(120, 80, 190, .14); }
+.ih-arma { --ih-cat: #d6a77a; --ih-pie: rgba(200, 110, 60, .1); }
+.ih-rasgo { --ih-cat: #d9bf86; }
+.ih-objeto { --ih-cat: #8fc9e6; }
+.ih-bueno { --ih-cat: #8fd19a; --ih-pie: rgba(90, 170, 100, .1); }
+.ih-malo { --ih-cat: #f08a78; --ih-pie: rgba(190, 70, 50, .12); }
+
+.ih-cuerpo { position: relative; padding: 13px 16px 12px; }
+.ih-icono {
+  position: absolute; right: -16px; top: -26px; width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .8));
+}
+.ih-icono img { width: 100%; height: 100%; object-fit: contain; }
+.ih-cab { padding-right: 70px; display: flex; flex-direction: column; gap: 1px; margin-bottom: 7px; }
+.ih-cab h3 { margin: 0; font: 600 19px/1.15 var(--f-titulo); letter-spacing: .03em; color: #f3e6c8; text-shadow: 0 1px 2px #000; }
+.ih-cat { font: italic 14px/1.2 var(--f-texto); color: var(--ih-cat); }
+
+.ih-dano { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 8px; }
+.ih-rango { font: 700 23px/1 var(--f-texto); color: #fff1d2; letter-spacing: .01em; }
+.ih-rango i { font-style: normal; color: #cdb98d; margin: 0 1px; }
+.ih-rango span { font-weight: 600; }
+.ih-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.ih-parte { display: inline-flex; align-items: center; gap: 5px; font: 600 15px var(--f-texto); color: var(--dc); }
+.ih-parte em { font-style: normal; color: #a8946b; margin-right: 2px; }
+.ih-parte b { font-weight: 700; color: var(--dc); }
+.ih-dado {
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; color: #2b1d08;
+  background: radial-gradient(circle at 35% 30%, #fff0b8, #e2b553 55%, #9a6d22); box-shadow: 0 0 0 1px #0b0907, inset 0 -2px 0 rgba(0, 0, 0, .25);
+}
+.ih-arma .ih-dado, .ih-objeto .ih-dado { color: #1a1714; background: radial-gradient(circle at 35% 30%, #f4f1ea, #b9b3a6 55%, #6f6a60); }
+.ih-titular { margin: 2px 0 8px; font: 700 18px/1.2 var(--f-texto); color: #fff1d2; }
+.ih-desc { margin: 0 0 8px; font: 14.5px/1.38 var(--f-texto); color: #d7caae; }
+.ih-lineas { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.ih-lineas li { position: relative; padding-left: 14px; font: 14px/1.3 var(--f-texto); color: #e3d6b8; }
+.ih-lineas li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 5px; height: 5px; transform: rotate(45deg); background: #b8954f; }
+.ih-props { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 2px; }
+.ih-prop { display: inline-flex; align-items: center; gap: 6px; font: 600 13.5px var(--f-datos); color: #cdbf9c; }
+.ih-prop img { object-fit: contain; }
+.ih-aviso { margin: 8px 0 0; font: 600 13.5px var(--f-datos); color: #ff8a73; }
+.ih-pie {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 16px 9px; border-top: 1px solid #3b2f1d;
+  background: var(--ih-pie); font: 600 14px var(--f-datos); color: #e8dcc2;
+}
+.ih-pie:last-child { border-radius: 0 0 6px 6px; }
+.ih-coste { display: inline-flex; align-items: center; gap: 6px; }
+.ih-coste img { filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); }
+.ih-cuadro {
+  width: 13px; height: 13px; display: inline-block; border-radius: 2px;
+  background: linear-gradient(180deg, #8fe2ff, #2e9ad8); box-shadow: 0 0 0 1px #0b0907, 0 0 6px rgba(110, 200, 255, .55);
+}
+.ih-cuadro b { display: none; }
+.ih-coste.pacto .ih-cuadro { background: linear-gradient(180deg, #d9a6ff, #7d45c9); box-shadow: 0 0 0 1px #0b0907, 0 0 6px rgba(190, 130, 255, .55); }
+.ih-mas { padding: 7px 16px 8px; border-top: 1px solid #2c2316; font: 13.5px/1.35 var(--f-texto); color: #cdbf9c; }
+.ih-mas b { color: #e9c46a; font-weight: 600; }
+.ih-ayuda { padding: 5px 16px 7px; border-top: 1px solid #2c2316; font: 600 11px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; color: #8a7a5c; }
+
+/* ── Insignias de lo que afecta a alguien ── */
+.ins-fila { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.ins {
+  --tono: #c9a45a; position: relative; width: var(--ins, 26px); height: var(--ins, 26px); flex: none; border-radius: 50%; cursor: default;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #2a2018 0%, #0e0b08 75%);
+  box-shadow: 0 0 0 1px #0b0907, inset 0 0 0 1.5px rgb(from var(--tono) r g b / .85), 0 1px 3px rgba(0, 0, 0, .8);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.ins.bueno { --tono: #6fbf73; }
+.ins.malo { --tono: #d4523f; }
+.ins.concentracion { --tono: #9cc6f0; }
+.ins > img, .ins > .glifo { width: 84%; height: 84%; object-fit: contain; }
+.ins:hover, .ins:focus-visible { outline: none; transform: scale(1.14); z-index: 2; box-shadow: 0 0 0 1px #0b0907, inset 0 0 0 1.5px var(--tono), 0 0 8px rgb(from var(--tono) r g b / .7); }
+.ins.mas b { font: 700 calc(var(--ins, 26px) * .42) var(--f-texto); color: #f1dfb0; }
+.ins.concentracion::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; pointer-events: none;
+  border: 1px solid rgb(156 198 240 / .55); animation: ins-conc 2.6s ease-in-out infinite;
+}
+@keyframes ins-conc { 50% { inset: -4px; opacity: .35; } }
+
+/* En el token del mapa: arriba a la izquierda, del mismo tamaño en pantalla a cualquier zoom (como la placa) */
+.mf-ins {
+  --c: min(calc(22px * var(--iz)), calc(var(--lado, 60px) / 3));
+  position: absolute; left: calc(var(--c) * -.3); top: calc(var(--c) * -.45); z-index: 3; max-width: calc(var(--c) * 3.6 + 9px);
+}
+.mf-ins .ins-fila { gap: 2px; }
+.mf-ins .ins { --ins: var(--c); }
+
+/* En la iniciativa: pequeñas, en la esquina de arriba a la izquierda del retrato (abajo va la placa con la tirada) */
+.ini-ins { position: absolute; left: -3px; top: -3px; z-index: 2; }
+.ini-ins .ins-fila { flex-wrap: nowrap; gap: 2px; }
+
+/* En la barra de mano: flotando encima de su extremo derecho */
+.bm-ins { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 2; }
+.bm-ins .ins-fila { flex-wrap: nowrap; gap: 4px; }
+.mesa-tv.compacta .bm-ins { right: auto; left: 70px; }
+
+/* ── Acción, adicional y reacción con su cantidad (referencia 2) ── */
+.racc { display: flex; align-items: center; gap: 5px; }
+.racc-casilla {
+  --e: 40px; position: relative; width: var(--e); height: var(--e); flex: none; border-radius: 4px; cursor: default;
+  display: grid; place-items: center; place-content: center;
+  background: radial-gradient(ellipse at 50% 38%, #3b3936 0%, #232220 55%, #141312 100%);
+  box-shadow: 0 0 0 1px #050404, inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 -2px 4px rgba(0, 0, 0, .55), 0 2px 4px rgba(0, 0, 0, .6);
+}
+.racc-casilla:hover, .racc-casilla:focus-visible { outline: none; box-shadow: 0 0 0 1px #050404, inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(240, 211, 138, .45), 0 2px 6px rgba(0, 0, 0, .7); }
+.racc-casilla img { display: block; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .9)); transition: filter .2s ease, opacity .2s ease; }
+.racc-casilla img.gastada { filter: grayscale(1) brightness(.45); opacity: .55; }
+/* Los iconos traen la mitad de margen transparente (el dibujo es el 50 % central): se solapan esos márgenes para que
+   cada figura mida casi lo mismo que una sola, como en la referencia */
+/* Una: grande y centrada */
+.racc-casilla.n1 img { width: calc(var(--e) * .7); height: calc(var(--e) * .7); }
+/* Dos: una al lado de la otra */
+.racc-casilla.n2 { grid-template-columns: repeat(2, auto); }
+.racc-casilla.n2 img { width: calc(var(--e) * .58); height: calc(var(--e) * .58); margin: 0 calc(var(--e) * -.085); }
+/* Tres: dos arriba y una debajo, centrada; cuatro: dos por dos */
+.racc-casilla.n3, .racc-casilla.n4 { grid-template-columns: repeat(2, auto); }
+.racc-casilla.n3 img, .racc-casilla.n4 img { width: calc(var(--e) * .52); height: calc(var(--e) * .52); margin: calc(var(--e) * -.075) calc(var(--e) * -.07); }
+.racc-casilla.n3 img:nth-child(3) { grid-column: 1 / span 2; justify-self: center; }
+/* Cinco o más: una sola, con la cifra de las que quedan encima */
+.racc-casilla.muchas img { width: calc(var(--e) * .62); height: calc(var(--e) * .62); margin-top: calc(var(--e) * -.26); }
+.racc-casilla.muchas b {
+  position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; pointer-events: none;
+  font: 700 calc(var(--e) * .5)/1 var(--f-texto); color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, .9);
+}
+.racc-casilla.muchas.agotada b { color: #9a948a; }
+
+/* ── Elegir objetivos al lanzar: los tokens de siempre, sin fondos ni bordes blancos ── */
+.lz-objs { display: flex; flex-direction: column; gap: 10px; }
+.lz-grupo { display: flex; flex-direction: column; gap: 6px; }
+.lz-grupo > span { font: 600 11px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: #8f7f5f; }
+.lz-fila { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.lz-obj {
+  --af: #c9a45a; position: relative; width: 92px; padding: 10px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  border: 0; border-radius: 8px; background: transparent; color: #e6dac0; cursor: pointer; transition: background .15s ease;
+}
+.lz-obj.party { --af: #5f93d6; } .lz-obj.aliado { --af: #6fbf73; } .lz-obj.enemigo { --af: #d4523f; } .lz-obj.neutral { --af: #e0b84a; }
+.lz-obj:hover:not(:disabled) { background: rgb(from var(--af) r g b / .08); }
+.lz-obj:focus-visible { outline: 1px solid rgb(from var(--af) r g b / .8); outline-offset: 1px; }
+.lz-obj:disabled { cursor: not-allowed; opacity: .38; filter: grayscale(.8); }
+.lz-obj-token { position: relative; display: block; }
+/* El halo de elegido va DETRÁS del token y el aro alrededor, sin tocar la imagen del jugador */
+.lz-obj-token::before {
+  content: ""; position: absolute; inset: -9px; border-radius: 50%; opacity: 0; transform: scale(.85); transition: opacity .18s ease, transform .18s ease; pointer-events: none;
+  background: radial-gradient(circle, rgb(from var(--af) r g b / .5) 0%, rgb(from var(--af) r g b / .2) 45%, transparent 70%);
+}
+.lz-obj-token::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%; opacity: 0; transition: opacity .18s ease; pointer-events: none;
+  border: 2px solid var(--af); box-shadow: 0 0 10px rgb(from var(--af) r g b / .8), inset 0 0 6px rgb(from var(--af) r g b / .5);
+}
+.lz-obj.on .lz-obj-token::before { opacity: 1; transform: none; }
+.lz-obj.on .lz-obj-token::after { opacity: 1; }
+.lz-obj-sello {
+  position: absolute; right: -6px; bottom: -4px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; display: none; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 40% 35%, #f3e3ba, #cbb279 60%, #8f774e); box-shadow: 0 0 0 1px #0b0907, 0 1px 3px rgba(0, 0, 0, .8);
+}
+.lz-obj-sello svg { width: 13px; height: 13px; fill: none; stroke: #1a1206; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.lz-obj.on .lz-obj-sello { display: flex; }
+.lz-obj b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px var(--f-datos); }
+.lz-obj small { font: 12px var(--f-datos); color: #a8987a; white-space: nowrap; }
+.lz-obj.on b { color: #fff1d2; }
+.lz-todos-fila { display: flex; gap: 8px; }
+
+/* La ficha de un botón cualquiera (su antiguo title): ceñida a su texto */
+.ih.compacta { width: auto; max-width: 320px; }
+.ih.compacta .ih-cuerpo { padding: 8px 12px 7px; }
+.ih.compacta .ih-cab { padding-right: 0; margin-bottom: 0; }
+.ih.compacta .ih-cab h3 { font-size: 15px; letter-spacing: .02em; }
+.ih.compacta .ih-desc { margin: 4px 0 0; font-size: 13.5px; }
+.ih.compacta .ih-ayuda { padding: 4px 12px 6px; }
+
+/* Sobre los tokens (mapa, iniciativa, barra): solo el icono, sin aro de color ni placa, que tapaban el dibujo. El tono
+   se queda en la pestaña Grupo y en la ficha que sale al pasar el ratón */
+.ins-fila.sin-tono .ins, .ins-fila.sin-tono .ins:hover, .ins-fila.sin-tono .ins:focus-visible {
+  background: none; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .95)) drop-shadow(0 0 3px rgba(0, 0, 0, .7));
+}
+.ins-fila.sin-tono .ins > img, .ins-fila.sin-tono .ins > .glifo { width: 100%; height: 100%; }
+.ins-fila.sin-tono .ins.concentracion::after { display: none; }
+.ins-fila.sin-tono .ins.mas { background: rgba(14, 11, 8, .85); border-radius: 50%; }
+
+/* ── Plantillas de área en el mapa (mesa/AreaMesa.tsx) ── */
+.area-plantilla { pointer-events: none; overflow: visible; }
+.area-plantilla > * {
+  fill: rgb(from var(--ac) r g b / .2); stroke: var(--ac); stroke-width: calc(2px * var(--iz, 1)); stroke-linejoin: round;
+  filter: drop-shadow(0 0 calc(6px * var(--iz, 1)) rgb(from var(--ac) r g b / .6));
+}
+.area-plantilla.fuera > * { fill: rgb(160 40 30 / .14); stroke: #c0503f; stroke-dasharray: calc(8px * var(--iz, 1)) calc(6px * var(--iz, 1)); }
+/* Las fichas que pilla brillan con su color; las demás se apagan (la imagen del token no se toca) */
+.mf.en-area .mf-token { filter: drop-shadow(0 0 calc(5px * var(--iz, 1)) var(--ac)) drop-shadow(0 0 calc(12px * var(--iz, 1)) rgb(from var(--ac) r g b / .7)); }
+.mf.fuera-area { opacity: .42; filter: saturate(.4); transition: opacity .15s, filter .15s; }
+.area-cartel {
+  --ac: #e9a64a; position: absolute; left: 50%; top: 96px; z-index: 60; translate: -50% 0; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 18px 7px;
+  background: linear-gradient(180deg, rgba(30, 24, 19, .95), rgba(14, 11, 8, .95)); border: 1px solid #6b5530; border-radius: 6px;
+  box-shadow: 0 0 0 1px #0b0907, inset 0 -2px 0 var(--ac), 0 10px 26px rgba(0, 0, 0, .6);
+}
+.area-cartel b { font: 600 16px var(--f-titulo); letter-spacing: .04em; color: #f3e6c8; }
+.area-cartel span { font: 700 15px var(--f-texto); color: var(--ac); }
+.area-cartel.fuera span { color: #ff8a73; }
+.area-cartel small { font: 600 11px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; color: #8a7a5c; }
+.lz-area { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.lz-area p { margin: 0; }

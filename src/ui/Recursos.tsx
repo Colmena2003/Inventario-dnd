@@ -17,6 +17,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
+import { CampoLista } from './CampoLista';
 
 /** El tamaño de la imagen tal como viene en el archivo. */
 function medir(f: File): Promise<{ ancho: number; alto: number }> {
@@ -235,8 +236,7 @@ function Detalle({ d, onCerrar }: { d: DocRecurso; onCerrar: () => void }) {
           )}
           <label className="di-campo">
             <span>Carpeta</span>
-            <input type="text" list="rc-carpetas" maxLength={60} value={carpeta} placeholder="Mazmorras, PNJ, Pueblo… (opcional)" onChange={(e) => setCarpeta(e.target.value)} />
-            <datalist id="rc-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
+            <CampoLista type="text" opciones={carpetas} maxLength={60} value={carpeta} placeholder="Mazmorras, PNJ, Pueblo… (opcional)" onChange={(e) => setCarpeta(e.target.value)} />
           </label>
           <label className="di-campo"><span>Etiquetas, separadas por comas</span><input type="text" value={etiquetas} placeholder="bosque, noche, interior…" onChange={(e) => setEtiquetas(e.target.value)} /></label>
           {tipo === 'mapa' ? (

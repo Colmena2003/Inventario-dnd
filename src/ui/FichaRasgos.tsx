@@ -11,11 +11,12 @@ import { describirMecanica } from '../domain/mecanicasRasgo';
 import { nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
-import { dibujoRasgo, EditorHabilidad, estiloTipo, useAccionesRasgo, type AccionesRasgo } from './Habilidades';
+import { EditorHabilidad, estiloTipo, useAccionesRasgo, type AccionesRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { vecinosDe } from './ListaRasgos';
 import { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
+import { IconoRasgo, sinIlustracion } from './glifos';
 import { BarraRasgos, BotonOjo, CuerpoRasgo, FilaRasgo } from './RasgoPiezas';
 
 // Cambiar de arma una maestría (2024): se carga solo en esos rasgos (A5.2: fuera del paquete principal)
@@ -75,7 +76,7 @@ function Detalle({ p, x, bonos, acciones, nivelPj, onEditar }: { p: Personaje; x
   return (
     <article className="rg-ficha" style={{ '--t': est.c } as CSSProperties}>
       <header>
-        <span className="rs-tile grande"><Icono d={dibujoRasgo(x)} size={34} /></span>
+        <span className="rs-tile grande"><IconoRasgo h={sinIlustracion(x)} tam={sinIlustracion(x).iconoUrl ? undefined : 36} /></span>
         <div>
           <h3>{x.nombre}</h3>
           <span className="rs-tag">{nombreTipo(x.tipo)}</span>

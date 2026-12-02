@@ -23,7 +23,7 @@ import { bonosDeHoja } from '../../domain/lanzamiento';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { agotado, recetaDe } from '../../domain/rasgosAuto';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
-import { objetoCura, textoDuracion } from '../../domain/uso';
+import { objetoCura } from '../../domain/uso';
 import { primerNombre } from '../../domain/reglas';
 import { modoVida } from '../../domain/vidaToken';
 import { reglasMesaDe } from '../../domain/reglasMesa';
@@ -31,7 +31,6 @@ import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from '../Habilidades';
-import { imagenCondicion } from '../IconoCondicion';
 import { UI } from '../iconos';
 import { DADOS } from '../iconosJuego';
 import { DialogoLanzar } from '../LanzarConjuro';
@@ -44,6 +43,11 @@ import { enCombate } from '../../domain/accionesComunes';
 import { MovimientoBarra } from './MovimientoBarra';
 import { DialogoRasgo } from '../UsarRasgo';
 import { BarraCriatura, EconomiaActor } from './CombateMesa';
+import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, type FichaInfo } from './InfoHud';
+import { FilaInsignias } from './Insignias';
+
+/** La ficha de un botón del HUD (sin daño ni costes): su nombre y lo que hace. */
+const fichaBoton = (nombre: string, descripcion?: string, ayuda?: string): FichaInfo => ({ nombre, tono: 'neutro', ...(descripcion ? { descripcion } : {}), ...(ayuda ? { ayuda } : {}) });
 
 const clave = (pjId: string) => `cofre:barra-mano:${pjId}`;
 /** Lo que ocupa todo lo que no es la rejilla en una pantalla de 1920 (token, armas, cápsula, botones y márgenes). */
@@ -99,6 +103,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
   const avisar = useAvisar();
   const { a, pj, propio, teToca, turno, enc, id } = useQuienBarra(esDm);
   const [editando, setEditando] = useState(false);
+  const info = useInfoHud();
   const puedePasar = esDm ? !!enc?.activo : teToca;
   const pasar = () => {
     const error = esDm ? pasarTurno(1) : propio ? terminarTurno(propio.id) : null;
@@ -108,7 +113,8 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
 
   const mando = (
     <div className="bm-mando">
-      <button type="button" className={`bm-pasar ${teToca ? 'brilla' : ''}`} disabled={!puedePasar} onClick={pasar} title={tituloPasar} aria-label={esDm ? 'Pasar turno' : 'Terminar mi turno'}>
+      <button type="button" className={`bm-pasar ${teToca ? 'brilla' : ''}`} disabled={!puedePasar} onClick={pasar} aria-label={esDm ? 'Pasar turno' : 'Terminar mi turno'}
+        {...info(() => fichaBoton(esDm ? 'Pasar turno' : 'Terminar mi turno', tituloPasar), 'izquierda')}>
         <span className="bm-pasar-esfera">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" /></svg>
         </span>
@@ -118,17 +124,17 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
 
   return (
     <div className={`mesa-tv-barra bm ${abierta ? 'abierta' : 'plegada'} ${editando ? 'editando' : ''}`} role="region" aria-label="Barra de mano">
-      <button type="button" className="bm-asa" aria-expanded={abierta} title={abierta ? 'Plegar la barra de mano' : 'Abrir la barra de mano'} onClick={onAlternar}>
+      <button type="button" className="bm-asa" aria-expanded={abierta} aria-label={abierta ? 'Plegar la barra de mano' : 'Abrir la barra de mano'} onClick={onAlternar}>
         <svg viewBox="0 0 24 24" aria-hidden="true" className="mesa-flecha"><path d="M6 15l6-6 6 6" /></svg>
       </button>
       {!abierta ? <div className="bm-cuerpo plegada">{mando}</div> : (
         <div className="bm-cuerpo" style={{ '--filas': disposicion.filas } as CSSProperties}>
           <div className="bm-izq">
             {a ? (
-              <div className="bm-quien" title={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
+              <div className="bm-quien" aria-label={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={afiliacionDe(estado, a.id)} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
-                {a.velocidad.caminar !== undefined && !enCombate(estado, a.id) && <span className="bm-vel" title="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
+                {a.velocidad.caminar !== undefined && !enCombate(estado, a.id) && <span className="bm-vel" aria-label="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
             ) : null}
             {a && <MovimientoBarra a={a} puede={esDm || !!propio} />}
@@ -159,16 +165,18 @@ function Candado({ abierto }: { abierto: boolean }) {
 
 /** La cápsula de la derecha: el candado de edición y una fila más o menos. */
 function Controles({ editando, onEditar, filas, onFilas }: { editando?: boolean; onEditar?: () => void; filas: number; onFilas: (delta: number) => void }) {
+  const info = useInfoHud();
   return (
     <div className="bm-controles" role="group" aria-label="Colocar la barra">
       <button type="button" className={`bm-ctl ${editando ? 'on' : ''}`} aria-pressed={!!editando} onClick={onEditar} disabled={!onEditar}
-        title={editando ? 'Bloquear la barra' : 'Desbloquear la barra: mover iconos y separadores, quitar y devolver'}>
+        aria-label={editando ? 'Bloquear la barra' : 'Desbloquear la barra'}
+        {...info(() => (editando ? fichaBoton('Bloquear la barra', 'Deja los iconos donde están.') : fichaBoton('Desbloquear la barra', 'Mover iconos y separadores, quitar y devolver.')), 'izquierda')}>
         <Candado abierto={!!editando} />
       </button>
-      <button type="button" className="bm-ctl" onClick={() => onFilas(1)} disabled={filas >= FILAS_MAX} title={`Una fila más (${filas} de ${FILAS_MAX})`}>
+      <button type="button" className="bm-ctl" onClick={() => onFilas(1)} disabled={filas >= FILAS_MAX} aria-label="Una fila más" {...info(() => fichaBoton('Una fila más', `Tiene ${filas} de ${FILAS_MAX}.`), 'izquierda')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
       </button>
-      <button type="button" className="bm-ctl" onClick={() => onFilas(-1)} disabled={filas <= FILAS_MIN} title={`Una fila menos (${filas} de ${FILAS_MAX})`}>
+      <button type="button" className="bm-ctl" onClick={() => onFilas(-1)} disabled={filas <= FILAS_MIN} aria-label="Una fila menos" {...info(() => fichaBoton('Una fila menos', `Tiene ${filas} de ${FILAS_MAX}.`), 'izquierda')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
       </button>
     </div>
@@ -181,6 +189,7 @@ function Controles({ editando, onEditar, filas, onFilas }: { editando?: boolean;
  */
 function Armas({ p }: { p: Personaje }) {
   const { estado } = useCofre();
+  const info = useInfoHud();
   const h = useMemo(() => hojaDe(estado, p), [estado, p]);
   const natural = (x: AtaqueArma) => x.objeto.id.startsWith(PREFIJO_NATURAL);
   const de = (r: AtaqueArma['ranura'], i: number) => h.ataques.find((x) => x.ranura === r && x.indice === i);
@@ -194,11 +203,12 @@ function Armas({ p }: { p: Personaje }) {
   return (
     <div className="bm-armas" role="group" aria-label="Armas equipadas">
       {casillas.map(({ a, vacia }, i) => {
-        if (!a) return <span key={i} className="bm-casilla vacia" title={vacia} />;
+        if (!a) return <span key={i} className="bm-casilla vacia" aria-label={vacia || undefined} />;
         const o = estado.objetos.find((x) => x.id === a.objeto.id);
+        const icono = (tam: number) => (o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />);
         return (
-          <TiroAtaque key={i} p={p} a={a} className="bm-casilla bm-ic arma">
-            {o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : o ? <IconoObjeto icono={o.icono} size={28} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={26} />}
+          <TiroAtaque key={i} p={p} a={a} className="bm-casilla bm-ic arma" eventos={info(() => fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>), 'arriba')}>
+            {icono(28)}
           </TiroAtaque>
         );
       })}
@@ -206,34 +216,11 @@ function Armas({ p }: { p: Personaje }) {
   );
 }
 
-/** La franja de lo que le afecta ahora (condiciones, agotamiento y efectos temporales), flotando encima de la barra. */
-function Efectos({ a }: { a: Actor }) {
-  const { estado } = useCofre();
-  const nombreDe = (id: string) => estado.personajes.find((p) => p.id === id)?.nombre;
-  const lista: { clave: string; nombre: string; detalle?: string; conc?: boolean }[] = [
-    ...a.condiciones.map((c) => ({ clave: `c:${c}`, nombre: c })),
-    ...(a.agotamiento > 0 ? [{ clave: 'agot', nombre: `Agotamiento ${a.agotamiento}` }] : []),
-    ...a.efectos.map((e) => ({ clave: `e:${e.id}`, nombre: e.nombre, detalle: [textoDuracion(e.duracion, nombreDe), e.origen].filter(Boolean).join(' · '), conc: e.concentracion })),
-  ];
-  if (!lista.length) return null;
-  return (
-    <ul className="bm-efectos" aria-label="Lo que le afecta">
-      {lista.map((x) => {
-        const img = imagenCondicion(x.nombre);
-        return (
-          <li key={x.clave} title={[x.nombre, x.detalle, x.conc ? 'concentración' : ''].filter(Boolean).join(' · ')}>
-            {img ? <img src={img} alt="" draggable={false} /> : <span className="bm-runa">{x.nombre.slice(0, 2)}</span>}
-            {x.conc && <i className="bm-conc" aria-hidden="true">C</i>}
-            <span className="sr-only">{x.nombre}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+/** La franja de lo que le afecta ahora (concentración, efectos, condiciones), flotando encima de la barra: las insignias. */
+const Efectos = ({ a }: { a: Actor }) => <div className="bm-ins"><FilaInsignias actor={a} tam={32} lado="arriba" sinTono /></div>;
 
-/** Acción, acción adicional y reacción: los iconos de siempre; en combate, las gastadas apagadas (CombateMesa.tsx). */
-const Economia = ({ actorId }: { actorId?: string }) => <EconomiaActor actorId={actorId} />;
+/** Acción, acción adicional y reacción, con cuántas tiene y cuántas le quedan (CombateMesa.tsx, EconomiaActor). */
+const Economia = ({ actorId }: { actorId?: string }) => <EconomiaActor actorId={actorId} tam={34} />;
 
 /** Las pistas de la rejilla: una de 44 por columna y una estrecha delante de cada separador. */
 function pistas(c: Colocacion) {
@@ -288,7 +275,8 @@ function CentroVacio({ a, d, onD, esDm }: { a?: Actor; d: DisposicionBarra; onD:
   );
 }
 
-type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; numeral?: string; cuenta?: string; tinte?: string; accion: (e: MouseEvent) => void };
+/** `doble`: se usa con doble clic (los objetos, que se gastan), no con un clic ni con el botón derecho; con el teclado, Intro. */
+type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; accion: (e: MouseEvent) => void; ficha: () => FichaInfo };
 
 /** La rejilla libre de un personaje, con la cresta y los efectos encima y la cápsula de controles a su derecha. */
 function Centro({ p, a, d, onD, editando, onEditar }: {
@@ -299,6 +287,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
   const menu = useMenuContextual();
   const tirar = useTirarRasgo();
   const columnas = useColumnasBarra();
+  const info = useInfoHud();
   const h = useMemo(() => hojaDe(estado, p), [estado, p]);
   const bonos = useMemo(() => bonosDeHoja(h), [h]);
   const acciones = useAccionesRasgo(p, bonos);
@@ -358,11 +347,12 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
     const agotado = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0;
     return {
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado,
-      icono: x.iconoUrl ? <img src={x.iconoUrl} alt="" loading="lazy" draggable={false} /> : <Icono d={est.d} size={24} />,
+      icono: iconoHabilidad(x, 30),
       pista: [x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? `${usos}/${x.usosMax} usos` : '', agotado ? (conjuro ? 'sin espacios' : 'sin usos') : ''].filter(Boolean).join(' · '),
       numeral: conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),
+      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado, ayuda: conjuro ? 'Clic: lanzar' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
     };
   };
   const celdaObj = (o: Objeto): Celda => ({
@@ -370,7 +360,9 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
     icono: o.imagenUrl ? <img src={o.imagenUrl} alt="" draggable={false} /> : <IconoObjeto icono={o.icono} size={28} />,
     pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : ''].filter(Boolean).join(' · '),
     cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
+    doble: true,
     accion: (e) => usarObjeto(e, o),
+    ficha: () => fichaObjeto(o, o.imagenUrl ? <img src={o.imagenUrl} alt="" /> : <IconoObjeto icono={o.icono} size={72} />),
   });
   const todas: { celda: Celda; grupo: GrupoBarra }[] = [
     ...cont.acciones.map((x) => ({ celda: celdaHab(x, false), grupo: 'acciones' as const })),
@@ -438,10 +430,10 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
             {apartados.map((idE) => {
               const x = porId.get(idE)!;
               return (
-                <span key={idE} className="bm-casilla bm-ic fuera" draggable onDragStart={(e) => empezar(e, idE)} style={x.tinte ? { '--t': x.tinte } as CSSProperties : undefined} title={`${x.pista} · arrástralo a una casilla`}>
+                <span key={idE} className="bm-casilla bm-ic fuera" draggable onDragStart={(e) => empezar(e, idE)} style={x.tinte ? { '--t': x.tinte } as CSSProperties : undefined} aria-label={`${x.pista} · arrástralo a una casilla`}>
                   {x.icono}
                   {c.quitados.includes(idE) && (
-                    <button type="button" className="bm-quitar devolver" title={`Devolver ${x.nombre} a la barra`} aria-label={`Devolver ${x.nombre} a la barra`} onClick={() => onD((dd) => devolverEntrada(dd, idE))}>+</button>
+                    <button type="button" className="bm-quitar devolver" aria-label={`Devolver ${x.nombre} a la barra`} onClick={() => onD((dd) => devolverEntrada(dd, idE))}>+</button>
                   )}
                 </span>
               );
@@ -464,14 +456,17 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
             return (
               <span key={k} className={`bm-casilla bm-ic ${x.agotado ? 'agotado' : ''} ${sobre === k ? 'sobre' : ''}`} style={{ ...estilo, ...(x.tinte ? { '--t': x.tinte } : {}) } as CSSProperties}
                 draggable={editando} onDragStart={(e) => empezar(e, idE)} onDragEnd={() => { arrastrado.current = null; setSobre(null); }} {...destino}>
-                <button type="button" className="bm-ic-btn" title={editando ? `${x.nombre} · arrástralo a otra casilla` : x.pista} aria-label={x.pista} tabIndex={editando ? -1 : undefined}
-                  onClick={(e) => { if (!editando) x.accion(e); }} onContextMenu={(e) => { e.preventDefault(); if (!editando) x.accion(e); }}>
+                <button type="button" className="bm-ic-btn" aria-label={editando ? `${x.nombre} · arrástralo a otra casilla` : x.pista} tabIndex={editando ? -1 : undefined}
+                  {...(editando ? {} : info(x.ficha, 'arriba'))}
+                  onClick={(e) => { if (!editando && (!x.doble || e.detail === 0)) x.accion(e); }}
+                  onDoubleClick={(e) => { if (!editando && x.doble) x.accion(e); }}
+                  onContextMenu={(e) => { e.preventDefault(); if (!editando && !x.doble) x.accion(e); }}>
                   {x.icono}
                   {x.numeral && <i className="bm-numeral">{x.numeral}</i>}
                   {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
                 </button>
                 {editando && (
-                  <button type="button" className="bm-quitar" title={`Quitar ${x.nombre} de la barra`} aria-label={`Quitar ${x.nombre} de la barra`} onClick={() => onD((dd) => quitarEntrada(dd, c, idE))}>×</button>
+                  <button type="button" className="bm-quitar" aria-label={`Quitar ${x.nombre} de la barra`} onClick={() => onD((dd) => quitarEntrada(dd, c, idE))}>×</button>
                 )}
               </span>
             );
@@ -479,7 +474,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
           {divisorEn.map((pista, i) => (
             <span key={i} className={`bm-divisor ${editando ? 'movil' : ''}`} style={{ gridColumn: pista }} role={editando ? 'separator' : undefined}
               aria-label={editando ? `Separador ${i === 0 ? 'de acciones y conjuros' : 'de conjuros y objetos'}: arrástralo` : undefined}
-              title={editando ? 'Arrástralo a otra columna' : undefined} onPointerDown={(e) => arrastrarDivisor(e, i as 0 | 1)} />
+              onPointerDown={(e) => arrastrarDivisor(e, i as 0 | 1)} />
           ))}
         </div>
         {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}

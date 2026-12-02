@@ -23,7 +23,7 @@ import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, Pl
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 import { norm } from './texto';
 
-export type IdReceta = 'imposicion' | 'segundo-aliento' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano';
+export type IdReceta = 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -293,6 +293,16 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       id: 'segundo-aliento', objetivos: 'yo', dados: `1d10+${n}`,
       lema: `Recupera 1d10 + ${n} PV`,
       usos: ed === '2014' ? { max: 1, recarga: 'Descanso corto' } : { max: n >= 10 ? 4 : n >= 4 ? 3 : 2, recarga: CORTO_DEVUELVE_UNO },
+    };
+  }
+  if (nombre.startsWith('oleada de accion') || nombre.startsWith('action surge')) {
+    // [5e] Una acción más en este turno (economia.ts la cuenta por el modificador `acciones`); en 2024, no para Magia
+    const n = nivelDe(p, GUERRERO) || nivelTotal(p);
+    return {
+      id: 'oleada', objetivos: 'yo',
+      efecto: { nombre: 'Oleada de acción', duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [{ objetivo: 'acciones', valor: 1 }] },
+      lema: ed === '2014' ? 'Una acción más en este turno' : 'Una acción más en este turno (salvo para la acción Magia)',
+      usos: { max: n >= 17 ? 2 : 1, recarga: 'Descanso corto' },
     };
   }
   if (nombre === 'furia' || nombre === 'rage' || nombre.startsWith('furia ') || nombre.startsWith('rage ')) {

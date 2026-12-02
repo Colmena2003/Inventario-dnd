@@ -3,6 +3,7 @@
 // Con `criaturaDePersonaje`, lo mismo que sale del creador se convierte en una criatura del bestiario del Máster:
 // para el enemigo que es una persona (un mago renegado, un capitán de bandidos) y no una bestia.
 import { CARACTERISTICAS, HABILIDADES } from './catalogo';
+import { limpiarDatosPnj, motivoNombre, type DatosPnj, type PnjParaPasar } from './conocidos';
 import { crearPersonajeGuiado, type Borrador } from './creador';
 import { formulaConMod, mecanicaDe, tipoAccion, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja } from './hoja';
@@ -40,8 +41,18 @@ export function rasgoACriatura(r: HabilidadPj, id: string, bonos: BonosConjuro):
   return Object.fromEntries(Object.entries(h).filter(([, v]) => v !== undefined)) as HabilidadCriatura;
 }
 
-/** Un PNJ: hecho con el creador (`creador`, se vuelve a abrir en él con todo elegido) o a mano (`mano`, en el editor de fichas). */
-export type FichaPnj = {
+/** Lo que el Máster sabe de un PNJ además de su ficha de juego (C-5): región, facción, relaciones, notas y lo secreto. */
+export interface RegistroPnj {
+  datos?: DatosPnj;
+  /** Solo el Máster: no pasa nunca al registro de la party. */
+  notasDm?: string;
+}
+
+/**
+ * Un PNJ: hecho con el creador (`creador`, se vuelve a abrir en él con todo elegido), a mano (`mano`, en el editor de
+ * fichas) o sin ficha de juego (`simple`: la tabernera de la que solo importa quién es; se le puede dar ficha después).
+ */
+export type FichaPnj = RegistroPnj & ({
   via: 'creador';
   nombre: string;
   personaje: Personaje;
@@ -54,10 +65,45 @@ export type FichaPnj = {
   personaje: Personaje;
   /** A mano no se elige equipo: queda vacío, pero el campo está para que las dos fichas se lean igual. */
   equipo: Objeto[];
-};
+} | {
+  via: 'simple';
+  nombre: string;
+  imagenUrl?: string;
+  descripcion?: string;
+});
+
+/** La ficha de juego de un PNJ, si la tiene. */
+export const juegoDe = (f: FichaPnj) => (f.via === 'simple' ? undefined : { personaje: f.personaje, equipo: f.equipo });
+export const retratoDe = (f: FichaPnj) => (f.via === 'simple' ? f.imagenUrl : f.personaje.imagenUrl);
+
+/** Un PNJ sin ficha de juego, con lo que sabe el Máster. */
+export function pnjSimple(nombre: string, extra: { imagenUrl?: string; descripcion?: string } & RegistroPnj = {}): { ficha: FichaPnj } | { motivo: string } {
+  const motivo = motivoNombre(nombre);
+  if (motivo) return { motivo };
+  const { imagenUrl, descripcion, ...registro } = extra;
+  return { ficha: limpiarRegistro({ via: 'simple', nombre: nombre.trim(), ...(imagenUrl ? { imagenUrl } : {}), ...(descripcion?.trim() ? { descripcion: descripcion.trim() } : {}), ...registro }) };
+}
+
+/** La ficha con el registro limpio (sin campos vacíos). */
+export function limpiarRegistro<F extends FichaPnj>(f: F): F {
+  const { datos, notasDm, ...resto } = f;
+  const d = datos ? limpiarDatosPnj(datos) : {};
+  return { ...resto, ...(Object.keys(d).length ? { datos: d } : {}), ...(notasDm?.trim() ? { notasDm: notasDm.trim() } : {}) } as F;
+}
+
+/** Conserva lo que sabe el Máster (región, relaciones, notas…) al rehacer la ficha de juego. */
+export const conRegistro = <F extends FichaPnj>(f: F, de: RegistroPnj | undefined): F =>
+  limpiarRegistro({ ...f, ...(de?.datos ? { datos: de.datos } : {}), ...(de?.notasDm ? { notasDm: de.notasDm } : {}) });
+
+/** «Humano · Guerrero 5 (Campeón)»: lo que se ve de su ficha de juego, para pasarlo a la party. */
+export const lineaJuego = (f: FichaPnj) => (f.via === 'simple' ? undefined : [f.personaje.raza, lineaClases(f.personaje)].filter(Boolean).join(' · ') || undefined);
+
+/** Lo que se lleva al registro de la party (conocidos.ts, `conocidoDesdePnj`): nunca las notas secretas. */
+export const pnjParaPasar = (id: string, f: FichaPnj, imagenUrl = retratoDe(f)): PnjParaPasar =>
+  ({ id, nombre: f.nombre, ...(imagenUrl ? { imagenUrl } : {}), ...(f.datos ?? {}), ...(lineaJuego(f) ? { juego: lineaJuego(f) } : {}) });
 
 /** Un PNJ rellenado a mano en el editor de fichas, comprobado con las mismas reglas que un personaje de la party. */
-export function pnjAMano(estado: Estado, p: Personaje, id: string): { ficha: FichaPnj } | { motivo: string } {
+export function pnjAMano(estado: Estado, p: Personaje, id: string): { ficha: Extract<FichaPnj, { via: 'mano' }> } | { motivo: string } {
   const personaje: Personaje = { ...p, id, nombre: p.nombre.trim() };
   // Sin los de la party: un PNJ puede llamarse como uno de ellos (el hermano gemelo, el impostor)
   const motivo = validarPersonaje({ ...estado, personajes: [] }, personaje);

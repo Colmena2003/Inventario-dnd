@@ -114,6 +114,8 @@ export interface EfectoTemporal {
   lanzamientoId?: string;
   /** Lo que hace en cada turno de quien lo lleva (porTurno.ts): «2d6 de fuego al comienzo de sus turnos». */
   porTurno?: PorTurno;
+  /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
+  iconoUrl?: string;
 }
 
 /** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
@@ -485,6 +487,11 @@ export interface Personaje {
     /** Competencias con armas, armaduras y herramientas añadidas a mano o elegidas; el resto sale de sus rasgos (competenciasEquipo.ts). */
     armas?: string[]; armaduras?: ('ligera' | 'media' | 'pesada' | 'escudos')[]; herramientas?: string[];
   };
+  /**
+   * Idiomas elegidos o añadidos a mano (C-6). Los fijos (raza, trasfondo, clase) no se guardan: salen de lo que es el
+   * personaje (idiomas.ts, `idiomasDe`).
+   */
+  idiomas?: string[];
   /** Velocidad a pie en pies. */
   velocidad?: number;
   tamano?: Tamano;
@@ -561,7 +568,9 @@ export type ObjetivoMod =
   | 'sentido:oscuridad' | 'sentido:ciega' | 'sentido:temblor' | 'sentido:verdadera'
   | 'resistencia' | 'inmunidad' | 'vulnerabilidad' | 'inmuneCondicion'
   | 'compSalv' | 'compHab' | 'pericia'
-  | 'ventaja' | 'desventaja' | 'nota';
+  | 'ventaja' | 'desventaja' | 'nota'
+  // Economía de acción (economia.ts): acciones, adicionales y reacciones de más (Acelerar, un rasgo, un objeto)
+  | 'acciones' | 'adicionales' | 'reacciones';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
@@ -970,10 +979,13 @@ export interface TablaAleatoria {
 
 /** Lo que lleva gastado un actor en el turno (economia.ts, A2.6). Se recupera al empezar su turno. */
 export interface Economia {
-  accion?: true;
-  adicional?: true;
-  reaccion?: true;
+  /** Cuántas lleva gastadas (`true`, de antes, es una). Cuántas tiene lo dice economia.ts (`maximoRecurso`). */
+  accion?: true | number;
+  adicional?: true | number;
+  reaccion?: true | number;
   objeto?: true;
+  /** Las que le han dado de más solo este turno (Oleada de acción: una acción más). */
+  extra?: { accion?: number; adicional?: number; reaccion?: number };
   /** Pies que lleva movidos. */
   pies?: number;
   // ── Las acciones comunes del tablero (M-3, domain/movimiento.ts); se van con lo demás al empezar su turno ──
@@ -1250,4 +1262,9 @@ export interface Estado {
   fichas?: import('./fichas').Ficha[];
   /** El Atlas: los mapas del mundo y sus marcas (atlas.ts, herramienta atlas). */
   atlas?: import('./atlas').ElementoAtlas[];
+  /** El registro de PNJ de la party, «Personajes conocidos» (conocidos.ts, C-5). */
+  conocidos?: import('./conocidos').Conocido[];
+  /** Las tiendas y los tratos con ellas (tiendas.ts, C-7). */
+  tiendas?: import('./tiendas').Tienda[];
+  tratos?: import('./tiendas').Trato[];
 }

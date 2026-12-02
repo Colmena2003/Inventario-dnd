@@ -12,16 +12,17 @@ export type OpcionMenu =
   | 'separador';
 
 /** Cierra un desplegable al pulsar fuera de `ref` o con Escape. */
-export function useCerrarFuera(ref: RefObject<HTMLElement>, abierto: boolean, onCerrar: () => void) {
+/** `excepto`: un botón que abre y cierra lo mismo; pulsarlo no cuenta como «fuera» (si no, lo cerraría y lo volvería a abrir). */
+export function useCerrarFuera(ref: RefObject<HTMLElement>, abierto: boolean, onCerrar: () => void, excepto?: RefObject<HTMLElement>) {
   useEffect(() => {
     if (!abierto) return;
-    const fuera = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onCerrar(); };
+    const fuera = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node) && !excepto?.current?.contains(e.target as Node)) onCerrar(); };
     const tecla = (e: KeyboardEvent) => e.key === 'Escape' && onCerrar();
     // Se espera un ciclo para que el mismo clic que lo abre no lo cierre
     const t = setTimeout(() => window.addEventListener('pointerdown', fuera));
     window.addEventListener('keydown', tecla);
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', fuera); window.removeEventListener('keydown', tecla); };
-  }, [ref, abierto, onCerrar]);
+  }, [ref, abierto, onCerrar, excepto]);
 }
 
 function ListaMenu({ opciones, onCerrar, className = '', style }: { opciones: OpcionMenu[]; onCerrar: () => void; className?: string; style?: CSSProperties }) {

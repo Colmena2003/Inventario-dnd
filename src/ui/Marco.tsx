@@ -1,6 +1,6 @@
 // Piezas compartidas por todas las pantallas: barra superior y barra lateral de retratos.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
 import { monedasActivas } from '../domain/monedas';
 import { edicionDe } from '../domain/ediciones';
@@ -31,7 +31,7 @@ import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
  * Pantallas del Cofre, más «monedas», a la que se llega pulsando el tesoro. Las de la Mesa (tablero, mapas, recursos,
  * bestiario del Máster) no están aquí: son otra web (mesa/Mesa.tsx, web.ts).
  */
-export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas' | 'atlas';
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas' | 'atlas' | 'conocidos' | 'tiendas';
 
 export type GrupoPestana = 'inventario' | 'personajes' | 'mundo';
 
@@ -48,6 +48,9 @@ export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string;
   { id: 'estadisticas', label: 'Estadísticas', titulo: 'Fichas y estadísticas', d: UI.estadisticas, grupo: 'personajes', herramienta: 'estadisticas' },
   { id: 'compendio', label: 'Compendio', d: ICONOS.book, grupo: 'personajes', herramienta: 'compendio' },
   { id: 'bestiario', label: 'Bestiario', titulo: 'Bestiario de la party', d: UI.calavera, grupo: 'mundo', herramienta: 'bestiario' },
+  // El registro de PNJ de la party (C-5): va con la herramienta PNJ, la del registro del Máster
+  { id: 'conocidos', label: 'Personajes conocidos', titulo: 'Personajes conocidos', d: UI.persona, grupo: 'mundo', herramienta: 'pnj' },
+  { id: 'tiendas', label: 'Tiendas', titulo: 'Tiendas y trueque', d: UI.cofre, grupo: 'mundo', herramienta: 'tiendas' },
   { id: 'diario', label: 'Diario', titulo: 'Diario de la party', d: ICONOS.scroll, grupo: 'mundo', herramienta: 'diario' },
   { id: 'atlas', label: 'Atlas', titulo: 'El mapa del mundo', d: BRUJULA, grupo: 'mundo', herramienta: 'atlas' },
   // Crafteo vuelve cuando su pantalla esté hecha:
@@ -86,13 +89,14 @@ export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onPart
   const { estado } = useCofre();
   const sel = herramientasDe(estado);
   const [cajon, setCajon] = useState(false);
+  const botonCajon = useRef<HTMLButtonElement>(null);
   const actual = activa === 'monedas' ? { label: 'Tesoro', titulo: 'Tesoro común de la party', d: UI.estrella } : PESTANAS.find((t) => t.id === activa);
   return (
     <>
     <header className="topbar">
       <div className="marca">
         <button
-          type="button" className={`cajon-btn ${cajon ? 'abierto' : ''}`} aria-haspopup="menu" aria-expanded={cajon} aria-controls="cajon"
+          ref={botonCajon} type="button" className={`cajon-btn ${cajon ? 'abierto' : ''}`} aria-haspopup="menu" aria-expanded={cajon} aria-controls="cajon"
           aria-label="Secciones del cofre" title="Secciones del cofre" onClick={() => setCajon((x) => !x)}
         >
           <Icono d={UI.menu} />
@@ -142,7 +146,7 @@ export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onPart
       </svg>
     </header>
     {/* Fuera de la barra: así queda por encima de cualquier pantalla */}
-    {cajon && <Cajon activa={activa} onPestana={onPestana} onMesa={onMesa} onCerrar={() => setCajon(false)} />}
+    {cajon && <Cajon activa={activa} onPestana={onPestana} onMesa={onMesa} onCerrar={() => setCajon(false)} boton={botonCajon} />}
     </>
   );
 }
@@ -163,11 +167,12 @@ export function BotonSync({ onParty }: { onParty: () => void }) {
  * El menú de secciones: se despliega desde la izquierda por encima de la pantalla (las pantallas tienen sus medidas y
  * no se mueven). Las pantallas del cofre por grupos, con su atajo de teclado, y al pie la otra web: la Mesa.
  */
-function Cajon({ activa, onPestana, onMesa, onCerrar }: { activa: Pestana; onPestana: (p: Pestana) => void; onMesa: () => void; onCerrar: () => void }) {
+/** `boton`: el de las tres rayas, que lo abre y lo cierra. */
+function Cajon({ activa, onPestana, onMesa, onCerrar, boton }: { activa: Pestana; onPestana: (p: Pestana) => void; onMesa: () => void; onCerrar: () => void; boton: RefObject<HTMLButtonElement> }) {
   const { estado } = useCofre();
   const sel = herramientasDe(estado);
   const ref = useRef<HTMLElement>(null);
-  useCerrarFuera(ref, true, onCerrar);
+  useCerrarFuera(ref, true, onCerrar, boton);
   useEffect(() => { ref.current?.querySelector<HTMLButtonElement>('[aria-current="page"], button')?.focus(); }, []);
   const visibles = PESTANAS.filter((t) => pestanaDisponible(sel, t.id));
   const ir = (p: Pestana) => { onPestana(p); onCerrar(); };
@@ -297,6 +302,8 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
   const hambre = herramientasDe(estado).hambre;
   return (
     <nav className="retratos" aria-label="Personajes">
+      {/* Los retratos y el «+» se desplazan si no caben; la hoguera de descansos se queda siempre abajo, a la vista */}
+      <div className="retratos-lista">
       {estado.personajes.map((p, i) => {
         const sac = estadoSaciedad(p.saciedad);
         // Con sus objetos y efectos: Aid sube el máximo y la barra no se sale
@@ -341,6 +348,7 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
       <button type="button" className="anadir" aria-label="Añadir personaje" title="Añadir personaje" onClick={() => editorPj.nuevo()}>
         <Icono d={UI.mas} />
       </button>
+      </div>
       {estado.personajes.length > 0 && <BotonDescansos hambre={hambre} />}
     </nav>
   );

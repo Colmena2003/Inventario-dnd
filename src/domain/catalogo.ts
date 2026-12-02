@@ -257,6 +257,14 @@ export const OBJETIVOS: { grupo: string; items: DefObjetivo[] }[] = [
     ],
   },
   {
+    grupo: 'Economía de acción',
+    items: [
+      { id: 'acciones', nombre: 'Acciones por turno', clase: 'numero' },
+      { id: 'adicionales', nombre: 'Acciones adicionales por turno', clase: 'numero' },
+      { id: 'reacciones', nombre: 'Reacciones por ronda', clase: 'numero' },
+    ],
+  },
+  {
     grupo: 'Otros efectos',
     items: [
       { id: 'ventaja', nombre: 'Ventaja en…', clase: 'texto' },

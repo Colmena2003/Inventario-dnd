@@ -31,6 +31,7 @@ import { Esquinas, Icono, IconoObjeto, ImagenObjeto } from './piezas';
 import { criaturaDePersonaje, personajeDelCreador } from '../domain/pnj';
 import type { DestinoCreador } from './creador/Creador';
 import { EditorHabilidadesCriatura, TiradasCriatura } from './HabilidadCriatura';
+import { CampoLista } from './CampoLista';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
@@ -503,15 +504,14 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
               <EditorHabilidadesCriatura lista={c.habilidades} onLista={(habilidades) => cambiar({ habilidades })} />
             </Seccion>
             <Seccion titulo="Botín que deja" nota="Escribe el nombre de un objeto de la biblioteca para enlazarlo (se ve su ficha al pulsarlo) o cualquier otra cosa como texto.">
-              <datalist id="biblioteca-nombres">{fichas.map((f) => <option key={f.id} value={f.nombre} />)}</datalist>
               <div className="habs-crf" style={{ gridColumn: 'span 8' }}>
                 {c.botin.map((b, i) => {
                   const f = fichaDeBotin(estado, b);
                   return (
                     <div key={i} className="botin-crf">
                       <span className={`slot has ${f ? CLASE_RAREZA[f.rareza] : 'r-c'}`}><ImagenObjeto o={f} /></span>
-                      <input
-                        list="biblioteca-nombres" aria-label="Objeto" placeholder="Busca en la biblioteca o escribe" value={f?.nombre ?? b.nombre ?? ''}
+                      <CampoLista
+                        opciones={fichas.map((f) => f.nombre)} aria-label="Objeto" placeholder="Busca en la biblioteca o escribe" value={f?.nombre ?? b.nombre ?? ''}
                         onChange={(e) => {
                           const n = e.target.value;
                           const ficha = fichas.find((x) => x.nombre.toLocaleLowerCase('es') === n.trim().toLocaleLowerCase('es'));

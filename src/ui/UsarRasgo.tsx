@@ -3,7 +3,11 @@
 // el más herido de la party y lo que le falta. Al confirmar, se gasta, se cura o se aplica el efecto y queda la
 // tarjeta en el registro.
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
+import { actorDe } from '../domain/actor';
+import { reglasMesaDe } from '../domain/reglasMesa';
+import { modoVida } from '../domain/vidaToken';
+import { Token } from './Token';
 import { condicionDe } from '../domain/condiciones';
 import { opcionesLanzamiento, type OpcionLanzamiento } from '../domain/conjuros';
 import { nombreCar } from '../domain/habilidades';
@@ -19,7 +23,8 @@ import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { CosteConIcono, PreguntaGasto } from './IconoAccion';
 import { gastoAPreguntar } from '../domain/economia';
-import { Esquinas, Icono, iniciales } from './piezas';
+import { Esquinas, Icono } from './piezas';
+import { IconoRasgo } from './glifos';
 import { edicionPj } from '../domain/ediciones';
 
 const faltaDe = (e: Estado, p: Personaje) => Math.max(0, hoja(e, p).pvMax.total - p.pvActual);
@@ -113,7 +118,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
       <section role="dialog" aria-modal="true" aria-labelledby="rz-t" className="panel lz">
         <Esquinas />
         <header className="lz-cab">
-          <span className="lz-ic" aria-hidden="true">{h.iconoUrl ? <img src={h.iconoUrl} alt="" /> : <Icono d={UI.estrella} size={26} />}</span>
+          <span className="lz-ic" aria-hidden="true"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 30} /></span>
           <div>
             <h2 id="rz-t">{h.nombre}</h2>
             <small>{h.coste ? <CosteConIcono coste={h.coste} /> : 'Rasgo'}{quedan != null && !receta.sinUso && !receta.castigo && ` · quedan ${quedan}${maximo ? ` de ${maximo}` : ''}`}</small>
@@ -198,17 +203,23 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
             {alcance === 'enemigo' && <p>Un enemigo: la tarjeta deja {salvacion ? 'la CD' : 'los dados'} y lo aplica la mesa.</p>}
             {(alcance === 'aliado' || alcance === 'otro') && (
               candidatos.length ? (
-                <div className="lz-pjs" role="radiogroup" aria-label="Personajes">
-                  {candidatos.map((q) => (
-                    <button
-                      key={q.id} type="button" role="radio" aria-checked={q.id === objetivo.id} className={q.id === objetivo.id ? 'on' : ''}
-                      style={{ '--c': q.color } as CSSProperties} onClick={() => setObjetivoId(q.id)} title={estadoPv(q)}
-                    >
-                      <span className="lz-retrato">{q.imagenUrl ? <img src={q.imagenUrl} alt="" /> : iniciales(q.nombre)}</span>
-                      <b>{primerNombre(q.nombre)}</b>
-                      <small>{estadoPv(q)}</small>
-                    </button>
-                  ))}
+                <div className="lz-fila" role="radiogroup" aria-label="Personajes">
+                  {candidatos.map((q) => {
+                    const a = actorDe(estado, q.id);
+                    const on = q.id === objetivo.id;
+                    return (
+                      <button key={q.id} type="button" role="radio" aria-checked={on} className={`lz-obj party ${on ? 'on' : ''}`}
+                        onClick={() => setObjetivoId(q.id)} aria-label={`${q.nombre} · ${estadoPv(q)}`}>
+                        <span className="lz-obj-token">
+                          <Token nombre={q.nombre} token={q.tokenUrl} color={q.color} tam={56} pv={a?.pvActual ?? q.pvActual} max={a?.pvMax ?? q.pvMax} temp={a?.pvTemporales}
+                            modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: true, esPersonaje: true })} bando="party" caido={a?.caido} />
+                          <i className="lz-obj-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
+                        </span>
+                        <b>{q.id === p.id ? `${primerNombre(q.nombre)} (tú)` : primerNombre(q.nombre)}</b>
+                        <small>{estadoPv(q)}</small>
+                      </button>
+                    );
+                  })}
                 </div>
               ) : <p>Hace falta otro personaje en la party.</p>
             )}

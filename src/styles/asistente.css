@@ -92,17 +92,18 @@
 .cw-retrato-caja { display: contents; }
 /* En el creador guiado el lateral cabe entero sin desplazarse: el retrato ocupa solo el hueco que dejan los demás
    (como mucho todo el ancho, siempre en proporción 3:4), sus botones van encima de la imagen, los del token a su lado y
-   la hoja viva va más junta, con las letras del mismo tamaño. El editor «Crear a mano» no cambia. */
+   la hoja viva va más junta, con las letras del mismo tamaño. */
 .cw-lateral { gap: 10px; }
-.cw-lateral .cw-retrato:not(.cw-token) { flex: 1 1 0; min-height: 200px; container-type: size; }
+.cw-lateral .cw-retrato:not(.cw-token), .cw-mano-lateral .cw-retrato:not(.cw-token) { flex: 1 1 0; min-height: 200px; container-type: size; }
 .cw-lateral .cw-retrato:not(.cw-token) .cw-retrato-caja { display: block; position: relative; width: min(100cqw, 75cqh); margin: 0 auto; }
-.cw-lateral .cw-retrato:not(.cw-token) figcaption { position: absolute; left: 10px; right: 10px; bottom: 10px; }
-.cw-lateral .cw-retrato:not(.cw-token) figcaption .pbtn { height: 32px; padding: 0 10px; box-shadow: 0 2px 8px rgb(0 0 0 / .6); }
-.cw-lateral .cw-retrato.cw-token { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 12px; row-gap: 6px; }
-.cw-lateral .cw-retrato.cw-token .cw-retrato-rotulo { grid-column: 1 / -1; }
-.cw-lateral .cw-retrato.cw-token .cw-retrato-marco { width: 140px; }
-.cw-lateral .cw-retrato.cw-token figcaption { flex-direction: column; }
-.cw-lateral .cw-retrato.cw-token figcaption .pbtn { flex: none; justify-content: flex-start; }
+.cw-mano-lateral .cw-retrato:not(.cw-token) .cw-retrato-caja { display: block; position: relative; width: min(100cqw, 75cqh); margin: 0 auto; }
+.cw-lateral .cw-retrato:not(.cw-token) figcaption, .cw-mano-lateral .cw-retrato:not(.cw-token) figcaption { position: absolute; left: 10px; right: 10px; bottom: 10px; }
+.cw-lateral .cw-retrato:not(.cw-token) figcaption .pbtn, .cw-mano-lateral .cw-retrato:not(.cw-token) figcaption .pbtn { height: 32px; padding: 0 10px; box-shadow: 0 2px 8px rgb(0 0 0 / .6); }
+.cw-lateral .cw-retrato.cw-token, .cw-mano-lateral .cw-retrato.cw-token { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 12px; row-gap: 6px; }
+.cw-lateral .cw-retrato.cw-token .cw-retrato-rotulo, .cw-mano-lateral .cw-retrato.cw-token .cw-retrato-rotulo { grid-column: 1 / -1; }
+.cw-lateral .cw-retrato.cw-token .cw-retrato-marco, .cw-mano-lateral .cw-retrato.cw-token .cw-retrato-marco { width: 140px; }
+.cw-lateral .cw-retrato.cw-token figcaption, .cw-mano-lateral .cw-retrato.cw-token figcaption { flex-direction: column; }
+.cw-lateral .cw-retrato.cw-token figcaption .pbtn, .cw-mano-lateral .cw-retrato.cw-token figcaption .pbtn { flex: none; justify-content: flex-start; }
 .cw-lateral .cw-lateral-nombre { padding: 6px 12px; }
 .cw-lateral .cw-hoja-cars { gap: 4px; }
 .cw-lateral .cw-hoja-cars span { padding: 2px 0; line-height: 1.15; }
@@ -500,6 +501,16 @@ button.cw-obj { cursor: pointer; }
 .cw-mano-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 26px; }
 .cw-mano-lateral { min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 12px; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
 .cw-mano-lateral .ed-previa { padding-left: 0; border-left: 0; overflow: visible; }
+/* La hoja de «Crear a mano» y de editar, junta como la del creador guiado para que el lateral quepa sin desplazarse:
+   los datos en dos columnas de casillas y las salvaciones en una fila de seis, con las letras a 15 px. */
+.cw-mano-lateral .ed-previa { gap: 8px; }
+.cw-mano-lateral .pj-previa { padding: 8px 12px; }
+.cw-mano-lateral .previa-cambios { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 15px; }
+.cw-mano-lateral .previa-cambios li { justify-content: space-between; padding: 4px 10px; border: 1px solid var(--fx-borde); background: var(--fx-cuero); }
+.cw-mano-lateral .previa-cambios li > span:first-child { flex: 1 1 auto; min-width: 0; }
+.cw-mano-lateral .previa-cambios.salv-pj { grid-template-columns: repeat(6, 1fr); column-gap: 4px; }
+.cw-mano-lateral .salv-pj li { flex-direction: column; align-items: center; gap: 0; padding: 3px 0; background: var(--fx-foso); }
+.cw-mano-lateral .salv-pj li > span:first-child { flex: none; }
 .cw-mano .ed-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-content: start; }
 .cw-mano .ed-form > .ed-sec { grid-column: 1 / -1; min-width: 0; }
 .cw-mano .ed-form > .ed-sec:nth-child(3), .cw-mano .ed-form > .ed-sec:nth-child(4) { grid-column: auto; }

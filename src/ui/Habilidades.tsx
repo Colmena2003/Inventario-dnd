@@ -19,12 +19,13 @@ import { useCofre } from '../store/cofre';
 import { elegirResistencia } from '../domain/resistenciaVariable';
 import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
-import { ICONOS, UI, type ClaveIcono } from './iconos';
+import { ICONOS, UI } from './iconos';
 import { SelectorImagen } from './SelectorImagen';
 import { EditorConjuro } from './EditorConjuroDiferido';
 import { EditorModificadores } from './camposEditor';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import { Icono } from './piezas';
+import { CampoLista } from './CampoLista';
 
 /** Icono y color de cada origen, como esmaltes de un blasón: se reconocen de un vistazo en la ficha y en el registro. */
 export const ESTILO_TIPO: Record<TipoHabilidadPj, { d: string; c: string }> = {
@@ -38,8 +39,6 @@ export const ESTILO_TIPO: Record<TipoHabilidadPj, { d: string; c: string }> = {
   otro: { d: UI.ojo, c: '#a9adb3' },
 };
 export const estiloTipo = (t?: string) => ESTILO_TIPO[(t && t in ESTILO_TIPO ? t : 'otro') as TipoHabilidadPj];
-
-export const dibujoRasgo = (h: Pick<HabilidadPj, 'tipo' | 'icono'>) => ICONOS[h.icono as ClaveIcono] ?? estiloTipo(h.tipo).d;
 
 /** Ataque y CD de conjuros del personaje, para las tiradas y salvaciones que los usan. */
 export function bonosDe(e: Estado, p: Personaje | undefined): BonosConjuro {
@@ -197,7 +196,7 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
           onImagen={(iconoUrl) => cambiar({ iconoUrl })} onQuitarIcono={() => cambiar({ icono: undefined })}
           onIcono={(icono, quitarVariante) => cambiar({ icono, ...(quitarVariante ? { iconoUrl: undefined } : {}) })} />
       </div>}
-      {campo('Coste o uso', <><input list="hab-costes" value={b.coste ?? ''} placeholder={criatura ? 'Recarga 5-6, 3/día, cuesta 2 acciones…' : 'Acción adicional, Nivel 3…'} onChange={(e) => cambiar({ coste: e.target.value })} /><datalist id="hab-costes">{COSTES.map((c) => <option key={c} value={c} />)}</datalist></>, 2)}
+      {campo('Coste o uso', <><CampoLista opciones={COSTES} value={b.coste ?? ''} placeholder={criatura ? 'Recarga 5-6, 3/día, cuesta 2 acciones…' : 'Acción adicional, Nivel 3…'} onChange={(e) => cambiar({ coste: e.target.value })} /></>, 2)}
       {campo('Qué hace', (
         <textarea
           rows={criatura ? 3 : 5} value={b.descripcion ?? ''} maxLength={DESCRIPCION_MAX} placeholder={criatura ? 'Qué hace (vacío si no lo sabéis)' : 'El texto completo: alcance, duración, qué pasa al subir de nivel…'}

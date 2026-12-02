@@ -5,7 +5,7 @@
 // dicho en el registro para aplicarlo con lo de siempre (A3.5). Se reconocen por el nombre, en español o en inglés.
 
 import { automatico } from './automatismos';
-import { economiaDe, gastar } from './economia';
+import { agotadoRecurso, gastar } from './economia';
 import { conTurno } from './turnos';
 import { espaciosConExtra, gastarEspacio, gastarPacto, lanzarConjuro, pacto } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
@@ -65,7 +65,7 @@ export function espacioPara(p: Personaje, nivel: number, extra: readonly number[
 /** Las reacciones que ese personaje puede usar ahora ante ese disparo: tiene el rasgo o el conjuro, su reacción y, si hace falta, espacio. */
 export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): ReaccionDisponible[] {
   const p = e.personajes.find((x) => x.id === personajeId);
-  if (!p || economiaDe(e, personajeId).reaccion || p.pvActual <= 0 || !automatico(e, 'reacciones')) return [];
+  if (!p || agotadoRecurso(e, personajeId, 'reaccion') || p.pvActual <= 0 || !automatico(e, 'reacciones')) return [];
   return (p.habilidades ?? []).flatMap((h) => {
     const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(normalizar(h.nombre)));
     if (!def) return [];
@@ -81,7 +81,7 @@ export function usarReaccion(e: Estado, personajeId: string, habilidadId: string
   const h = p?.habilidades?.find((x) => x.id === habilidadId);
   const def = h && REACCIONES.find((r) => r.nombres.test(normalizar(h.nombre)));
   if (!p || !h || !def) throw new Error('Esa reacción ya no está en la ficha');
-  if (economiaDe(e, personajeId).reaccion) throw new Error(`${p.nombre} ya ha gastado su reacción`);
+  if (agotadoRecurso(e, personajeId, 'reaccion')) throw new Error(`${p.nombre} ya ha gastado su reacción`);
   let r = e;
   if (h.conjuro) {
     const espacio = espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionDe(e));
@@ -127,7 +127,7 @@ export function prepararContrahechizo(e: Estado, personajeId: string, habilidadI
   if (x?.tipo !== 'lanzamiento' || x.lanzamiento.rasgo) return { ok: false, motivo: 'Eso no es un conjuro' };
   if (x.quien === personajeId) return { ok: false, motivo: 'No puede contrarrestar su propio conjuro' };
   if (x.lanzamiento.contrarrestado) return { ok: false, motivo: 'Ese conjuro ya se ha contrarrestado' };
-  if (economiaDe(e, personajeId).reaccion) return { ok: false, motivo: `${p.nombre} ya ha gastado su reacción` };
+  if (agotadoRecurso(e, personajeId, 'reaccion')) return { ok: false, motivo: `${p.nombre} ya ha gastado su reacción` };
   const extra = espaciosDeObjetos(e, p);
   const ed = edicionPj(e, p);
   const espacio = espacioPara(p, Math.max(h.conjuro.nivel, o.nivelEspacio ?? 0), extra, ed);
@@ -162,7 +162,7 @@ export function usarContrahechizo(e: Estado, personajeId: string, habilidadId: s
   if (!p || !h || !esContrahechizo(h)) throw new Error('Esa reacción ya no está en la ficha');
   if (x?.tipo !== 'lanzamiento') throw new Error('Ese conjuro ya no está en el registro');
   if (x.lanzamiento.contrarrestado) throw new Error('Ese conjuro ya se ha contrarrestado');
-  if (economiaDe(e, personajeId).reaccion) throw new Error(`${p.nombre} ya ha gastado su reacción`);
+  if (agotadoRecurso(e, personajeId, 'reaccion')) throw new Error(`${p.nombre} ya ha gastado su reacción`);
   if (!Number.isInteger(plan.espacio.nivel) || plan.espacio.nivel < 3) throw new Error('Contrahechizo es de nivel 3');
   let r = lanzarConjuro(e, personajeId, habilidadId, plan.espacio);
   r = gastar(r, personajeId, 'reaccion');
@@ -197,7 +197,7 @@ export const ATAQUE_OPORTUNIDAD = {
 /** Puede hacer un ataque de oportunidad: está en pie, le queda la reacción y nada le incapacita. */
 export function puedeAtaqueOportunidad(e: Estado, actorId: string): boolean {
   const a = actorDe(e, actorId);
-  if (!a || a.pvActual <= 0 || economiaDe(e, actorId).reaccion) return false;
+  if (!a || a.pvActual <= 0 || agotadoRecurso(e, actorId, 'reaccion')) return false;
   const ed = edicionDe(e);
   return !a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }
@@ -219,7 +219,7 @@ export interface ReaccionCriatura { habilidad: HabilidadCriatura; disparo: Retur
 /** Las reacciones del bloque de una criatura en combate que puede usar ahora (le queda la reacción y está en pie). */
 export function reaccionesCriatura(e: Estado, instanciaId: string, disparo?: string): ReaccionCriatura[] {
   const i = instancia(e, instanciaId);
-  if (!i || i.pvActual <= 0 || economiaDe(e, instanciaId).reaccion || !automatico(e, 'reacciones')) return [];
+  if (!i || i.pvActual <= 0 || agotadoRecurso(e, instanciaId, 'reaccion') || !automatico(e, 'reacciones')) return [];
   const c = (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
   return (c?.habilidades ?? []).filter((h) => h.tipo === 'reaccion' && h.nombre)
     .map((h) => { const texto = `${h.detalle ?? ''} ${h.descripcion ?? ''}`.trim(); return { habilidad: h, disparo: disparoDeTexto(`${h.nombre} ${texto}`), texto }; })

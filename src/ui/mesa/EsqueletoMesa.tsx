@@ -31,6 +31,8 @@ import { useFichasTablero, type HerramientaMapa } from './CapaFichas';
 import { PaletaNiebla } from './NieblaMesa';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
 import { PanelGrupo, useGrupoAbierto } from './PanelGrupo';
+import { InfoHudProvider } from './InfoHud';
+import { AreaMesaProvider } from './AreaMesa';
 import { AvisoTuTurno, CintaIniciativa, EncimaBarra, useCentrarActor, useSeguirTurno, useTurnoEnMesa } from './CombateMesa';
 import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
@@ -167,6 +169,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   }, [cajon]);
 
   return (
+    <InfoHudProvider>
+    <AreaMesaProvider control={control} escenaId={tablero.escena?.id} g={{ px: vista.pxCasilla, ox: vista.rejilla?.dx ?? 0, oy: vista.rejilla?.dy ?? 0 }}>
     <section className={`mesa-tv ${compacto ? 'compacta' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''}`} {...propsSoltar}>
         {!fallo && (
@@ -309,6 +313,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       <BotonViaje en="mesa" onIr={onCofre} />
       <TokenAmpliado esDm={esDm} />
     </section>
+    </AreaMesaProvider>
+    </InfoHudProvider>
   );
 }
 

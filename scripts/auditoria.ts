@@ -26,7 +26,7 @@ const TITULO: Record<TipoHueco, string> = {
   'solo-texto': 'Razas, dotes y opciones que la app no aplica',
   'siempre-preparado': 'Rasgos con conjuros siempre preparados que no llegan a la ficha',
   'sin-mecanica': 'Rasgos de subclase con un arma o una pasiva que la app aún no aplica',
-  'objetivos-al-usar': 'Rasgos que solo piden elegir a quién afectan al usarlos (se marca en la mesa)',
+  'objetivos-al-usar': 'Rasgos que se eligen al usarlos: a quién afectan o qué opción (se decide en la mesa)',
 };
 
 const nuevos = todos.filter((h) => !conocidos.has(h.clave));
@@ -66,7 +66,7 @@ if (process.argv.includes('--actualizar')) {
   seccion('resto', huecos.filter((h) => !esDeCombate(h)));
   // Aparte: no son huecos (no hay nada que elegir al crear), pero se apuntan para no perderlos de vista
   lineas.push(`## Aparte: se eligen en la mesa al usarlos (${alUsar.length})`, '',
-    '> No cuentan como huecos (decidido el 2026-11-30): el rasgo solo pide elegir a quién afecta, y eso se marca al aplicarlo (A2.8).', '');
+    '> No cuentan como huecos (decidido el 2026-11-30 y el 2026-12-02): el rasgo pide elegir a quién afecta o qué opción usar en el momento (o al descansar), y eso se decide en la mesa (A2.8; ELIGE_AL_USAR en auditoriaCompendio.ts).', '');
   for (const h of alUsar) lineas.push(`- **${h.donde}** [${h.version}] — ${h.detalle}`);
   lineas.push('');
   writeFileSync(join(RAIZ, 'docs', 'creador', 'PENDIENTE-AUTOMATIZAR.md'), `${lineas.join('\n')}\n`);

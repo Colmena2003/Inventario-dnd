@@ -19,7 +19,7 @@ type ApiPersonaje = { nuevo: (o?: OpcionesNuevo) => void; editar: (p: Personaje)
 const Ctx = createContext<ApiPersonaje>({ nuevo: () => {}, editar: () => {}, subir: () => {} });
 export const useEditorPersonaje = () => useContext(Ctx);
 
-type Abierto = { modo: 'editor'; p?: Personaje; propio?: boolean } | { modo: 'creador'; propio?: boolean } | { modo: 'subir'; p: Personaje };
+type Abierto = { modo: 'editor'; p?: Personaje; propio?: boolean } | { modo: 'creador'; propio?: boolean; elegir?: boolean } | { modo: 'subir'; p: Personaje };
 
 /**
  * Alta, edición y subida de nivel. Con la herramienta del creador encendida, un personaje nuevo se hace con el
@@ -33,7 +33,7 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
   const api = useMemo<ApiPersonaje>(() => ({
     nuevo: (o) => {
       alCerrar.current = o?.alCerrar;
-      setAbierto(conCreador ? { modo: 'creador', propio: o?.propio } : { modo: 'editor', propio: o?.propio });
+      setAbierto(conCreador ? { modo: 'creador', propio: o?.propio, elegir: true } : { modo: 'editor', propio: o?.propio });
     },
     editar: (p) => setAbierto({ modo: 'editor', p }),
     subir: (p) => setAbierto(conCreador ? { modo: 'subir', p } : { modo: 'editor', p }),
@@ -50,8 +50,8 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
     <Ctx.Provider value={api}>
       {children}
       <Suspense fallback={null}>
-        {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} propio={propio} onCerrar={cerrar} onAviso={onAviso} />}
-        {abierto?.modo === 'creador' && <Creador propio={propio} onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor', propio })} onAviso={onAviso} />}
+        {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} propio={propio} onCerrar={cerrar} onAPasos={!abierto.p && conCreador ? () => setAbierto({ modo: 'creador', propio }) : undefined} onAviso={onAviso} />}
+        {abierto?.modo === 'creador' && <Creador elegirModo={abierto.elegir} propio={propio} onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor', propio })} onAviso={onAviso} />}
         {abierto?.modo === 'subir' && <SubirNivel p={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
       </Suspense>
     </Ctx.Provider>

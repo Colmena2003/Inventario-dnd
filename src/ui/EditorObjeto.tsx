@@ -40,6 +40,7 @@ export { useEditor } from './editorCtx';
 export { Campo, CamposDuracion, EditorModificadores, Numero, Seccion } from './camposEditor';
 import { Campo, CamposDuracion, EditorModificadores, Numero, Seccion } from './camposEditor';
 import { SeccionConjurosObjeto } from './EditorConjurosObjeto';
+import { CampoLista } from './CampoLista';
 
 // ── Valores por defecto de cada tipo ──────────────────────────────
 
@@ -419,11 +420,10 @@ const subirDado = (d: string) => ({ '1d4': '1d6', '1d6': '1d8', '1d8': '1d10', '
 function Dado({ valor, onCambio }: { valor?: string; onCambio: (v: string) => void }) {
   return (
     <>
-      <input
-        list="ed-dados" value={valor ?? ''} placeholder="1d8" title="Dados de D&D o caseros con las caras que quieras: 1d15, 2d14…"
+      <CampoLista
+        opciones={DADOS} value={valor ?? ''} placeholder="1d8" title="Dados de D&D o caseros con las caras que quieras: 1d15, 2d14…"
         aria-invalid={!!valor && !/^\d+$/.test(valor) && !parsearFormula(valor, CASEROS)} onChange={(e) => onCambio(e.target.value.replace(/\s+/g, ''))}
       />
-      <datalist id="ed-dados">{DADOS.map((d) => <option key={d} value={d} />)}</datalist>
     </>
   );
 }
@@ -431,8 +431,7 @@ function Dado({ valor, onCambio }: { valor?: string; onCambio: (v: string) => vo
 function TipoDano({ valor, onCambio }: { valor?: string; onCambio: (v: string) => void }) {
   return (
     <>
-      <input list="ed-danos" value={valor ?? ''} placeholder="cortante" onChange={(e) => onCambio(e.target.value)} />
-      <datalist id="ed-danos">{TIPOS_DANO.map((d) => <option key={d} value={d} />)}</datalist>
+      <CampoLista opciones={TIPOS_DANO} value={valor ?? ''} placeholder="cortante" onChange={(e) => onCambio(e.target.value)} />
     </>
   );
 }

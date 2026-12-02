@@ -27,7 +27,7 @@ import { useCofre } from '../store/cofre';
 import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
 import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
-import { bonosDe, dibujoRasgo, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
+import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
 import { TiradasCriaturaPublicada } from './HabilidadCriatura';
 import { PruebaCriatura } from './PruebaCriatura';
 import { ListaRasgos } from './ListaRasgos';
@@ -35,6 +35,7 @@ import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
 import { Icono, ImagenObjeto, iniciales } from './piezas';
+import { esIlustracion, IconoRasgo } from './glifos';
 import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
@@ -671,11 +672,11 @@ function TarjetaHab({ l, p, colgadas }: { l: Extract<LineaChat, { tipo: 'habilid
     <article className="tj hab" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nombreTipo(h.tipo)}{h.coste && <small><CosteConIcono coste={h.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        {h.iconoUrl && h.tipo === 'conjuro' ? <span className="tj-hab-ic"><img src={h.iconoUrl} alt="" /></span> : !h.iconoUrl && h.tipo !== 'conjuro' && <span className="tj-hab-ic"><Icono d={dibujoRasgo(h)} size={18} /></span>}
+        {(h.tipo === 'conjuro' ? h.iconoUrl : !esIlustracion(h)) && <span className="tj-hab-ic"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 20} /></span>}
         <h3>{h.nombre}</h3>
       </div>
       {l.destinatario && <small className="tj-msg-para">Privado para {nombreDe(estado, l.destinatario)}</small>}
-      {h.iconoUrl && h.tipo !== 'conjuro' && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
+      {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
       {mecanica === 'salvacion' && h.salvacion && <BloqueSalvacion s={{ ...h.salvacion, cd }} />}
       {h.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{h.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
@@ -723,7 +724,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
     <article className="tj hab lanz" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        {z.iconoUrl ? <span className="tj-hab-ic"><img src={z.iconoUrl} alt="" /></span> : z.rasgo && <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>}
+        {(z.iconoUrl || z.rasgo) && <span className="tj-hab-ic"><IconoRasgo h={{ nombre: z.nombre, iconoUrl: z.iconoUrl, tipo: z.rasgo ? 'clase' : 'conjuro' }} tam={z.iconoUrl ? undefined : 20} /></span>}
         <h3>{z.nombre}{z.concentracion && <span className="conc" title="Concentración"> ◆</span>}</h3>
       </div>
       {!!z.detalles?.length && <p className="tj-detalles">{z.detalles.join(' · ')}</p>}

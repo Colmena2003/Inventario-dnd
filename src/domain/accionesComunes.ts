@@ -5,7 +5,7 @@
 // oportunidad y esquivar dura hasta su próximo turno. Todo eso se borra al empezar su turno (economia.ts, recuperar).
 // Sin imports de acciones.ts: lo usa accionesMesa.ts.
 
-import { economiaDe } from './economia';
+import { economiaDe, gastar } from './economia';
 import { instancia } from './actor';
 import { anotar } from './registro';
 import type { Economia, EntradaRegistro, Estado } from './tipos';
@@ -59,7 +59,7 @@ export function hacerAccionComun(e: Estado, actorId: string, id: IdComun, adicio
   if (adicional && !c.adicional) throw new Error(`${c.nombre} no se puede hacer como acción adicional`);
   let x = e;
   if (enCombate(e, actorId)) {
-    const eco: Economia = { ...economiaDe(e, actorId), [adicional ? 'adicional' : 'accion']: true };
+    const eco: Economia = { ...economiaDe(gastar(e, actorId, adicional ? 'adicional' : 'accion'), actorId) };
     if (id === 'correr') eco.carreras = Math.min(9, (eco.carreras ?? 0) + 1);
     if (id === 'retirarse') eco.retirado = true;
     if (id === 'esquivar') eco.esquivando = true;

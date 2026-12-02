@@ -90,16 +90,41 @@ describe('la rejilla libre', () => {
     expect(devolverEntrada({ ...d, quitados: ['z'] }, 'z').quitados).toEqual([]);
   });
 
-  it('los separadores se mueven sin cruzarse ni salirse, y lo colocado se queda', () => {
+  it('los separadores se mueven sin cruzarse ni salirse, y lo de la derecha va con ellos', () => {
     const entradas = [e('a1', 'acciones'), e('c1', 'conjuros')];
     const d = d0();
     const c = colocarBarra(entradas, d, 12);
     const m = moverDivisor(d, c, 0, 1);
     expect(m.divisores).toEqual([1, 6]);
-    expect(m.pos).toEqual({ a1: [0, 0], c1: [0, 3] });
-    expect(moverDivisor(d, c, 0, 9).divisores).toEqual([5, 6]);
+    expect(m.pos).toEqual({ a1: [0, 0], c1: [0, 1] });
+    const r = moverDivisor(d, c, 0, 9);
+    expect(r.divisores).toEqual([5, 6]);
+    expect(r.pos).toEqual({ a1: [0, 0], c1: [0, 5] });
     expect(moverDivisor(d, c, 1, 40).divisores).toEqual([3, 11]);
     expect(moverDivisor(d, c, 1, 6)).toBe(d);
+  });
+
+  it('una zona encoge solo hasta que le quepa lo que tiene, y lo que no cabe se recoloca en ella', () => {
+    // objetos: de la columna 6 a la 11; tres iconos en la fila de arriba
+    const entradas = [e('o1', 'objetos'), e('o2', 'objetos'), e('o3', 'objetos'), e('c1', 'conjuros')];
+    const d = d0({ filas: 1, pos: { o1: [0, 6], o2: [0, 8], o3: [0, 11], c1: [0, 5] } });
+    const c = colocarBarra(entradas, d, 12);
+    // a la derecha, con una fila, la zona de objetos no baja de 3 columnas
+    const m = moverDivisor(d, c, 1, 11);
+    expect(m.divisores).toEqual([3, 9]);
+    expect(m.pos.c1).toEqual([0, 5]);
+    expect(new Set([m.pos.o1, m.pos.o2, m.pos.o3].map((x) => x[1]))).toEqual(new Set([9, 10, 11]));
+    // con dos filas caben en dos columnas
+    const d2 = d0({ filas: 2, pos: d.pos });
+    expect(moverDivisor(d2, colocarBarra(entradas, d2, 12), 1, 11).divisores).toEqual([3, 10]);
+    // a la izquierda, conjuros (un icono) no baja de una columna y los objetos van con el separador
+    const l = moverDivisor(d, c, 1, 2);
+    expect(l.divisores).toEqual([3, 4]);
+    expect(l.pos.c1).toEqual([0, 3]);
+    expect(l.pos.o1).toEqual([0, 4]);
+    expect(l.pos.o3).toEqual([0, 9]);
+    // ir y volver desde la misma colocación deja todo como estaba
+    expect(moverDivisor(d, c, 1, 6).divisores).toEqual([3, 6]);
   });
 
   it('filas de 1 a 5, y lo colocado se queda', () => {

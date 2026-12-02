@@ -1,0 +1,115 @@
+// Las insignias de lo que afecta a alguien (domain/insignias.ts) tal como se ven en el HUD: sobre su token en el mapa, en
+// la pestaña Grupo, en la franja de la barra de mano y en la iniciativa. Cada una con SU icono: el del conjuro que la
+// causa, el del catálogo propio (glifos.tsx), el de la condición o, si no hay ninguno, el genérico de su tono (beneficio,
+// perjuicio, neutro). Nunca las iniciales del nombre. El aro que la rodea dice su tono: verde lo que ayuda, rojo lo que
+// perjudica, dorado la concentración. Al pasar el ratón, su ficha (InfoHud); con clic derecho, quitarla.
+
+import type { CSSProperties, MouseEvent } from 'react';
+import { insigniasDe, type Insignia } from '../../domain/insignias';
+import type { Actor } from '../../domain/actor';
+import { useCofre } from '../../store/cofre';
+import { COLOR, Glifo, glifoDe } from '../glifos';
+import { imagenCondicion } from '../IconoCondicion';
+import { useMenuContextual } from '../Menu';
+import { UI } from '../iconos';
+import { useInfoHud, type FichaInfo, type PropInfo } from './InfoHud';
+
+/** El dibujo de una insignia, sin marco. `grande`: el de la ficha informativa. */
+export function IconoInsignia({ i, tam, grande }: { i: Insignia; tam: number; grande?: boolean }) {
+  if (i.tipo === 'concentracion') {
+    const img = imagenCondicion('Concentración');
+    // En la ficha, el conjuro que mantiene; en el token, el icono de la concentración
+    if (grande && i.iconoUrl) return <img src={i.iconoUrl} alt="" width={tam} height={tam} draggable={false} />;
+    return img ? <img src={img} alt="" width={tam} height={tam} draggable={false} /> : <Glifo id="canalizar" color={COLOR.divino} tam={tam} />;
+  }
+  if (i.iconoUrl) return <img src={i.iconoUrl} alt="" width={tam} height={tam} draggable={false} />;
+  if (i.tipo === 'condicion' || i.tipo === 'agotamiento') {
+    const img = imagenCondicion(i.nombre);
+    if (img) return <img src={img} alt="" width={tam} height={tam} draggable={false} />;
+  }
+  const g = glifoDe(i.nombre);
+  if (g) return <Glifo id={g.glifo} color={g.color} tam={tam} />;
+  // Un efecto que se llama como una condición (Invisible, Hechizado…)
+  const cond = imagenCondicion(i.nombre);
+  if (cond) return <img src={cond} alt="" width={tam} height={tam} draggable={false} />;
+  return i.tono === 'bueno' ? <Glifo id="beneficio" color={COLOR.beneficio} tam={tam} />
+    : i.tono === 'malo' ? <Glifo id="perjuicio" color={COLOR.perjuicio} tam={tam} />
+    : <Glifo id="neutro" color={COLOR.neutro} tam={tam} />;
+}
+
+/** Quién puede quitar lo que afecta a un actor: el Máster, o el jugador lo de su personaje. */
+function usePuedeQuitar(actorId: string) {
+  const { rol } = useCofre();
+  return rol?.tipo === 'dm' || (rol?.tipo === 'jugador' && rol.personajeId === actorId);
+}
+
+/**
+ * Una fila de insignias. `max`: cuántas caben (si hay más, la última es un «+N» que, al pasar el ratón, dice cuáles).
+ * `lado`: hacia dónde se abre su ficha.
+ */
+export function FilaInsignias({ actor, max = Infinity, tam = 26, className = '', lado = 'arriba', etiqueta, sinTono }: {
+  actor: Pick<Actor, 'id' | 'nombre' | 'condiciones' | 'agotamiento' | 'efectos'>; max?: number; tam?: number; className?: string;
+  lado?: 'arriba' | 'abajo' | 'derecha' | 'izquierda'; etiqueta?: string;
+  /** Solo el icono, sin el aro de color ni la placa (sobre los tokens, donde taparía el dibujo). */
+  sinTono?: boolean;
+}) {
+  const { estado, quitarEfecto } = useCofre();
+  const info = useInfoHud();
+  const menu = useMenuContextual();
+  const puede = usePuedeQuitar(actor.id);
+  const lista = insigniasDe(estado, actor);
+  if (!lista.length) return null;
+  const caben = lista.length <= max ? lista : lista.slice(0, Math.max(0, max - 1));
+  const resto = lista.slice(caben.length);
+
+  // Quitar: el efecto, o toda la concentración (en cada uno que lleve el conjuro que mantiene)
+  const quitar = (e: MouseEvent, i: Insignia) => {
+    // Ni el menú del navegador ni el de la ficha del mapa (que está debajo)
+    e.preventDefault();
+    e.stopPropagation();
+    if (!puede) return;
+    if (i.tipo === 'efecto' && i.efectoId) {
+      menu(e, [{ titulo: i.nombre }, { texto: 'Quitar este efecto', icono: UI.cruz, onClick: () => quitarEfecto(actor.id, i.efectoId!) }]);
+      return;
+    }
+    if (i.tipo === 'concentracion') {
+      const mantiene = [...estado.personajes, ...(estado.instancias ?? [])].flatMap((x) => (x.efectos ?? [])
+        .filter((ef) => ef.concentracion && (ef.lanzadorId ?? x.id) === actor.id).map((ef) => [x.id, ef.id] as const));
+      menu(e, [{ titulo: `Concentración: ${i.conjuro ?? ''}` }, { texto: 'Dejar de concentrarse', icono: UI.cruz, onClick: () => mantiene.forEach(([x, ef]) => quitarEfecto(x, ef)) }]);
+    }
+  };
+
+  return (
+    <ul className={`ins-fila ${sinTono ? 'sin-tono' : ''} ${className}`} aria-label={etiqueta ?? `Lo que afecta a ${actor.nombre}`} style={{ '--ins': `${tam}px` } as CSSProperties}>
+      {caben.map((i) => (
+        <li key={i.clave} className={`ins ${i.tipo} ${i.tono}`} tabIndex={0} aria-label={i.tipo === 'concentracion' ? `Concentración: ${i.conjuro}` : i.nombre}
+          {...info(() => fichaInsignia(i, { puedeQuitar: puede }), lado)} onContextMenu={(e) => quitar(e, i)}>
+          <IconoInsignia i={i} tam={tam} />
+        </li>
+      ))}
+      {resto.length > 0 && (
+        <li className="ins mas" tabIndex={0} aria-label={`Y ${resto.length} más: ${resto.map((x) => x.nombre).join(', ')}`}
+          {...info(() => ({ nombre: `${resto.length} más`, categoria: 'También le afecta', tono: 'neutro', lineas: resto.map((x) => (x.tipo === 'concentracion' ? `Concentración: ${x.conjuro}` : x.nombre)) }), lado)}>
+          <b>+{resto.length}</b>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+/** Una insignia de lo que afecta a alguien (concentración, efecto, condición, agotamiento). */
+export function fichaInsignia(i: Insignia, o: { puedeQuitar?: boolean } = {}): FichaInfo {
+  const props: PropInfo[] = [];
+  if (i.duracion) props.push({ glifo: 'duracion', texto: i.duracion });
+  if (i.deConcentracion) props.push({ img: imagenCondicion('Concentración') ?? undefined, texto: i.deConcentracion === 'sí' ? 'Con su concentración' : `Concentración de ${i.deConcentracion}` });
+  if (i.origen && i.tipo === 'efecto') props.push({ glifo: 'conjuro', texto: `De ${i.origen}`, color: '#c9b37e' });
+  const categoria = i.tipo === 'concentracion' ? 'Estado · mantiene un conjuro'
+    : i.tipo === 'efecto' ? (i.tono === 'bueno' ? 'Efecto · beneficio' : i.tono === 'malo' ? 'Efecto · perjuicio' : 'Efecto')
+    : i.tipo === 'agotamiento' ? 'Estado' : 'Condición';
+  return {
+    icono: <IconoInsignia i={i} tam={84} grande />, nombre: i.tipo === 'concentracion' && i.conjuro ? `Concentración: ${i.conjuro}` : i.nombre, categoria,
+    tono: i.tipo === 'concentracion' ? 'conjuro' : i.tono, ...(i.lineas.length ? { lineas: i.lineas } : {}), props,
+    ...(i.sobre?.length ? { titular: `Sobre ${i.sobre.join(', ')}` } : {}),
+    ...(o.puedeQuitar && i.efectoId ? { ayuda: 'Clic derecho: quitarlo' } : o.puedeQuitar && i.tipo === 'concentracion' ? { ayuda: 'Clic derecho: dejar de concentrarse' } : {}),
+  };
+}

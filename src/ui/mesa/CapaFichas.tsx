@@ -9,6 +9,7 @@
 // accionesMesa.ts; los permisos los mira el dominio (y el servidor).
 
 import { afiliacionDe } from '../../domain/hudMesa';
+import { actorDe } from '../../domain/actor';
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject,
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
@@ -30,12 +31,15 @@ import { useCofre } from '../../store/cofre';
 import { centroEn, DibujoDificil, DibujoRegla, DibujoRuta, Etiqueta, modoDe, type Rejilla } from './Trazos';
 import type { VistaEscena } from '../../tablero/vista';
 import { useAvisar } from '../avisos';
-import { imagenCondicion } from '../IconoCondicion';
+import { FilaInsignias } from './Insignias';
+import { DibujoArea, useAreaViva } from './AreaMesa';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
+import { escena as escenaPorId } from '../../domain/escenas';
+import { asomaDeLaNiebla, tapadoEn } from '../../domain/niebla';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
 export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | null;
@@ -52,8 +56,8 @@ const LLENO = 0.92;
  * (antes llevaban mínimos en px y, con casillas pequeñas, el escudo se comía el token).
  */
 const LADO_TOKEN = 120;
-/** Insignias de condición que caben sobre el token (si hay más, la última es un «+N»). */
-const CONDS_VISIBLES = 3;
+/** Insignias (concentración, efectos, condiciones) que caben sobre el token (si hay más, la última es un «+N»). */
+const INSIGNIAS_VISIBLES = 4;
 /** Arrastrar menos de esto (en casillas) es un clic, no un movimiento. */
 const UMBRAL = 0.2;
 const CRIATURAS_MAX = 20;
@@ -160,6 +164,11 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const g: Rejilla = useMemo(() => ({ px, ox, oy }), [px, ox, oy]);
   const regla = reglasMesaDe(estado).diagonales;
   const dificil = useMemo(() => dificilDe(estado, escenaId), [estado, escenaId]);
+  /**
+   * La niebla va en el lienzo, debajo de esta capa: lo de aquí que queda bajo ella (el terreno difícil, la ruta o la regla
+   * de otro) no lo tapa sola. Quien la ve opaca (`!esDm`: un jugador, o el Máster mirando como jugador) no lo ve.
+   */
+  const nieblaEsc = escenaPorId(estado, escenaId)?.niebla;
   const miColor = colorValido(estado.personajes.find((p) => p.id === personajes[0])?.color ?? COLOR_MASTER);
   const nombreYo = actor || (esDm ? 'Máster' : 'Alguien');
   /** La ruta de la ficha que arrastro (solo cuando arrastro una): los puntos intermedios y adónde cae ahora. */
@@ -273,6 +282,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     return { x: Math.round((v.ficha.x + dx) / paso) * paso, y: Math.round((v.ficha.y + dy) / paso) * paso };
   };
   const bajar = (v: FichaVista) => (e: PE<HTMLDivElement>) => {
+    // El botón de en medio (o Espacio) sobre una ficha mueve el mapa, como fuera de ella
+    if (control.current?.arrastrar(e.nativeEvent)) return;
     if (e.button !== 0 || !control.current) return;
     e.stopPropagation();
     setMenu(null);
@@ -478,6 +489,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     aCasilla: (e) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null),
   });
   const bajarHerramienta = (e: PE<HTMLDivElement>) => {
+    // Con una herramienta encendida, el botón de en medio (o Espacio) sigue moviendo el mapa
+    if (control.current?.arrastrar(e.nativeEvent)) return;
     if (herramienta === 'niebla') { niebla.bajar(e); return; }
     const c = casillaEn(e);
     if (!c) return;
@@ -660,6 +673,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   })();
   const trazos = (
     <>
+      <DibujoArea g={g} />
       {miRuta && (
         <>
           <FichaMapa v={miRuta.v} pos={mundo(miRuta.v.ficha.x, miRuta.v.ficha.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />
@@ -680,6 +694,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         if (x.tipo === 'regla') {
           const ult = x.puntos[x.puntos.length - 1];
           if (!ult) return null;
+          // Una regla que entra en la niebla no se ve (ni sus pies dicen hasta dónde llega)
+          if (!esDm && x.puntos.some((p) => tapadoEn(nieblaEsc, p.x + 0.5, p.y + 0.5))) return null;
           return (
             <span key={x.quien}>
               <DibujoRegla g={g} puntos={x.puntos} color={colorValido(x.color)} />
@@ -690,11 +706,15 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         if (x.tipo !== 'arrastre') return null;
         const v = porId.get(x.fichaId);
         if (!v || ruta?.fichaId === v.ficha.id) return null;
-        const r = rutaDe(v, x.puntos, x.destino);
+        const entera = rutaDe(v, x.puntos, x.destino);
+        // La ruta de otro se corta donde entra en la niebla, y su fantasma solo sale si cae a la vista
+        const corte = esDm ? -1 : entera.pasos.findIndex((p) => !asomaDeLaNiebla(nieblaEsc, p.x, p.y, v));
+        const r = corte < 0 ? entera : { ...entera, pasos: entera.pasos.slice(0, corte) };
+        const destinoVisto = esDm || asomaDeLaNiebla(nieblaEsc, x.destino.x, x.destino.y, v);
         return (
           <span key={x.quien}>
-            <DibujoRuta g={g} ruta={r} tam={v} color={colorValido(x.color)} />
-            <FichaMapa v={v} pos={mundo(x.destino.x, x.destino.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />
+            {r.pasos.length > 0 && <DibujoRuta g={g} ruta={r} tam={v} color={colorValido(x.color)} />}
+            {destinoVisto && <FichaMapa v={v} pos={mundo(x.destino.x, x.destino.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />}
           </span>
         );
       })}
@@ -712,7 +732,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   const capa: ReactNode = (
     <>
-      <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} />
+      <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} niebla={nieblaEsc} opaca={!esDm} />
       {niebla.vista}
       {herramienta && (
         <div className={`mt-captura ${herramienta}`} style={{ ...mundo(lim.x0, lim.y0), width: (lim.x1 - lim.x0) * px, height: (lim.y1 - lim.y0) * px }}
@@ -848,12 +868,13 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const lleno = v.token ? 1 : LLENO;
   const tw = ancho * lleno, th = alto * lleno, lado = Math.min(tw, th);
   const k = lado / LADO_TOKEN;
+  const actor = fantasma ? undefined : actorDe(estado, f.actorId);
+  const area = useAreaViva();
+  const enArea = area && !fantasma ? (area.dentro.has(f.actorId) ? 'en-area' : 'fuera-area') : '';
   const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
-    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : ''].filter(Boolean).join(' ');
-  // Como mucho tres insignias sobre el token: si no caben todas, dos y un «+N»
-  const conds = v.condiciones.length <= CONDS_VISIBLES ? v.condiciones : v.condiciones.slice(0, CONDS_VISIBLES - 1);
+    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : '', enArea].filter(Boolean).join(' ');
   return (
-    <div className={clases} data-ficha={f.id} data-actor={f.actorId} style={{ ...pos, width: ancho, height: alto } as CSSProperties}
+    <div className={clases} data-ficha={f.id} data-actor={f.actorId} style={{ ...pos, width: ancho, height: alto, ...(area ? { '--ac': area.color } : {}) } as CSSProperties}
       aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
@@ -862,18 +883,14 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
             modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
         </span>
-        {/* Las condiciones, fuera del escalado: miden lo mismo en pantalla a cualquier zoom (mesa.css, --c) */}
-        {conds.length > 0 && (
-          <span className="mf-conds" aria-label={`Condiciones: ${v.condiciones.join(', ')}`}>
-            {conds.map((c) => {
-              const img = imagenCondicion(c);
-              return img ? <img key={c} src={img} alt="" title={c} draggable={false} /> : <b key={c} title={c}>{c.slice(0, 2)}</b>;
-            })}
-            {v.condiciones.length > conds.length && <b title={v.condiciones.slice(conds.length).join(', ')}>+{v.condiciones.length - conds.length}</b>}
+        {/* Lo que le afecta (concentración, efectos con su icono, condiciones), fuera del escalado: mide lo mismo en
+            pantalla a cualquier zoom (hudInfo.css, --c). Pulsar una insignia no arrastra la ficha. */}
+        {actor && (
+          <span className="mf-ins" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" sinTono />
           </span>
         )}
       </span>
-      {v.concentra && <i className="mf-conc" title={`Se concentra en ${v.concentra}`} aria-hidden="true" />}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
       {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
       {!fantasma && <span className="mf-placa">{v.nombre}</span>}

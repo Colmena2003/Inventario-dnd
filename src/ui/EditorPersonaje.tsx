@@ -8,6 +8,8 @@ import type { EntradaClase } from '../domain/compendio';
 import { edicionDe, edicionPj } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
 import { ARMAS, CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
+import { idiomasDe } from '../domain/idiomas';
+import { ElegirIdiomas } from './ElegirIdiomas';
 import { clave, competenciasEquipo, GRUPOS_ARMAS, HERRAMIENTAS_CONOCIDAS, NOMBRE_ARMADURA_COMP, nombreArmaComp, nombreHerramienta, type CompArmadura } from '../domain/competenciasEquipo';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
@@ -20,6 +22,7 @@ import { useEscape } from './Dialogos';
 import { Campo, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
+import { CampoLista } from './CampoLista';
 
 // El creador, la subida de nivel y el panel de rasgos pesan mucho (el compendio de clases): se cargan al abrirlos
 // (A5.2, peso de la web), no al entrar en la app
@@ -40,10 +43,15 @@ export interface DestinoEditorPj {
 }
 
 /** El editor a mano de una ficha. Con `destino`, para fuera de la party (ui/Pnj.tsx); si no, lo abre EditorPersonajeProvider. */
-export function Editor({ inicial, propio, destino, onCerrar, onAviso }: { inicial?: Personaje; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
+/** `semilla`: lo que ya se sabe de uno nuevo (el nombre y el retrato de un PNJ al que se le da ficha). */
+/** `onAPasos`: volver al creador paso a paso (solo con uno nuevo de la party y si la campaña usa el creador). */
+export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, onAviso }: { inicial?: Personaje; semilla?: Partial<Personaje>; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAPasos?: () => void; onAviso: (t: string, e?: boolean) => void }) {
   const { estado, guardarPersonaje, eliminarPersonaje, publicarImagen } = useCofre();
   const editando = !!inicial;
-  const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : personajeVacio(estado)));
+  const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : { ...personajeVacio(estado), ...semilla }));
+  // Cómo empezó, para saber si se ha rellenado algo antes de volver al creador o de empezar de cero
+  const [deInicio, setDeInicio] = useState(p);
+  const tocado = p !== deInicio;
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -115,6 +123,13 @@ export function Editor({ inicial, propio, destino, onCerrar, onAviso }: { inicia
           ) : (
             <button type="button" className="btn peligro-sec" onClick={() => setBorrar(true)}>Quitar personaje</button>
           ))}
+          {/* Como en el creador guiado: volver a él y empezar de cero, mientras se crea uno nuevo */}
+          {!editando && onAPasos && (
+            <button type="button" className="btn sec" onClick={() => { if (!tocado || confirm('Lo rellenado a mano se pierde. ¿Volver al creador paso a paso?')) onAPasos(); }}>Crear paso a paso</button>
+          )}
+          {!editando && (
+            <button type="button" className="btn sec" disabled={!tocado} onClick={() => { if (confirm('¿Borrar todo lo rellenado y empezar de cero?')) { const n = { ...personajeVacio(estado), ...semilla }; setP(n); setDeInicio(n); setError(null); } }}>Empezar de cero</button>
+          )}
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
@@ -200,10 +215,9 @@ function Clases({ p, cambiar }: Sec) {
   const compendio = useClasesCompendio();
   return (
     <Seccion titulo="Clases" nota="La primera clase decide las salvaciones con competencia, la característica de conjuros y la defensa sin armadura, salvo que elijas otra cosa. La subclase añade sus rasgos hasta el nivel de la clase; al subir de nivel, pulsa «Añadir rasgos» para los nuevos.">
-      <datalist id="clases-5e">{CLASES.map((c) => <option key={c} value={c} />)}</datalist>
       {p.clases.map((c, i) => (
         <div key={i} className="fila-clase" style={{ gridColumn: 'span 8' }}>
-          <input list="clases-5e" aria-label="Clase" value={c.clase} onChange={(e) => fijar(i, { clase: e.target.value })} />
+          <CampoLista opciones={CLASES} aria-label="Clase" value={c.clase} onChange={(e) => fijar(i, { clase: e.target.value })} />
           <Numero valor={c.nivel} min={1} max={20} onCambio={(n) => fijar(i, { nivel: n ?? 1 })} />
           <SelectorSubclase p={p} i={i} cambiar={cambiar} clases={compendio} />
           {p.clases.length > 1 && <button type="button" className="ibtn" aria-label="Quitar clase" onClick={() => cambiar({ clases: p.clases.filter((_, j) => j !== i) })}><Icono d={UI.cruz} /></button>}
@@ -346,7 +360,7 @@ function EquipoComp({ p, cambiar }: Sec) {
   const fijar = (c: Partial<NonNullable<Personaje['competencias']>>) => cambiar({ competencias: { ...comp, ...c } });
   const fijas = competenciasEquipo({ ...p, competencias: { ...comp, armas: [], armaduras: [], herramientas: [] } }, edicionPj(estado, p));
   const FIJA = 'Se la dan su clase, su raza o sus rasgos';
-  if (!fijas.armas) return <p className="ayuda" style={{ gridColumn: 'span 8' }}>Sin una clase conocida cuenta como competente con todas las armas y armaduras.</p>;
+  if (!fijas.armas) return <><Idiomas p={p} cambiar={cambiar} /><p className="ayuda" style={{ gridColumn: 'span 8' }}>Sin una clase conocida cuenta como competente con todas las armas y armaduras.</p></>;
   const chip = (k: string, nombre: string, fija: boolean, on: boolean, alternarla: () => void) => (
     <button key={k} type="button" role="checkbox" aria-checked={on} disabled={fija} className={`chip ${on ? 'on' : ''}`} title={fija ? FIJA : undefined} onClick={alternarla}>
       {nombre}{fija ? ' · fija' : ''}
@@ -360,6 +374,7 @@ function EquipoComp({ p, cambiar }: Sec) {
   const herrMano = (comp.herramientas ?? []).filter((h) => !fijas.herramientas.includes(nombreHerramienta(h)));
   return (
     <>
+      <Idiomas p={p} cambiar={cambiar} />
       <div className="campo" style={{ gridColumn: 'span 8' }}>
         <span className="k">Armaduras</span>
         <div className="chips">
@@ -397,6 +412,19 @@ function EquipoComp({ p, cambiar }: Sec) {
         </div>
       </div>
     </>
+  );
+}
+
+/** [5e] Idiomas (C-6): los fijos salen de su raza, su trasfondo y su clase; aquí se marcan los que elige (y los que dé el Máster). */
+function Idiomas({ p, cambiar }: Sec) {
+  const { estado } = useCofre();
+  const edicion = edicionPj(estado, p);
+  const i = idiomasDe(p, edicion);
+  return (
+    <div className="campo" style={{ gridColumn: 'span 8' }}>
+      <span className="k">Idiomas</span>
+      <ElegirIdiomas idiomas={i} edicion={edicion} valor={p.idiomas ?? []} libre onCambio={(v) => cambiar({ idiomas: v.length ? v : undefined })} />
+    </div>
   );
 }
 

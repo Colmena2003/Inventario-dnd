@@ -10,7 +10,7 @@ import { criaturaDePersonaje, pnjAMano, pnjDelCreador } from './pnj';
 import { personajeVacio } from './personajes';
 import { crearCriatura } from './bestiario';
 import { estadoInicial } from '../data/semilla';
-import type { EntradaCompendio } from './compendio';
+import { tamanoDeRaza, tamanosAElegir, type EntradaCompendio } from './compendio';
 import { baseDeMetodo, borradorVacio, catalogoDeBorrador, conEdicion, construirPersonaje, crearPersonajeGuiado, pendientes, puntosGastados, recorrido, type Borrador } from './creador';
 import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from './equipoInicial';
 import { hoja } from './hoja';
@@ -216,6 +216,25 @@ describe('creador guiado', () => {
   });
 
     const magoN = (nivel: number, desde: number, hasta: number) => c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === nivel).slice(desde, hasta).map((x) => x.id);
+  it('el tamaño a elegir de la raza (aasimar 2024): pequeño si lo elige, el de la raza si no', () => {
+    const aasimar = c24.razas.find((x) => x.id === 'raza:aasimar-2024')!;
+    expect(tamanosAElegir(aasimar)).toEqual(['pequeño', 'mediano']);
+    expect(tamanoDeRaza(aasimar, { tamano: 'pequeño' })).toBe('pequeño');
+    expect(tamanoDeRaza(aasimar, { tamano: 'grande' })).toBe(aasimar.tamano);
+    expect(tamanosAElegir(c24.razas.find((x) => x.id === 'raza:elf-high-elf-lineage-2024')!)).toEqual([]);
+    const trucos = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0).slice(0, 3).map((x) => x.id);
+    const n1 = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1).slice(0, 4).map((x) => x.id);
+    const b = (tamano?: 'pequeño'): Borrador => ({
+      ...estandar(), edicion: '2024', nombre: 'Aurora', claseId: 'clase:wizard-2024', razaId: 'raza:aasimar-2024', raza: tamano ? { tamano } : undefined,
+      trasfondoId: 'trasfondo:sage-2024', trasfondo: { reparto: { int: 2, con: 1 } }, doteOrigen: { conjuros: { car: 'int', elegidos: { 0: magoN(0, 6, 8), 1: magoN(1, 6, 7) } } },
+      base: { fue: 8, des: 14, con: 13, int: 15, sab: 12, car: 10 },
+      niveles: [{ habilidades: ['investigacion', 'medicina'], conjuros: [...trucos, ...n1] }], inicial: eleccionAuto(c24, 'clase:wizard-2024', 'trasfondo:sage-2024'),
+    });
+    expect(Object.values(pendientes(e0, b(), c24)).flat()).toEqual([]);
+    expect(construirPersonaje(e0, b(), c24, ids).tamano).toBe('mediano');
+    expect(construirPersonaje(e0, b('pequeño'), c24, ids).tamano).toBe('pequeño');
+  });
+
   it('maga elfa sabia 2024: reparto del trasfondo y conjuros preparados', () => {
     const trucos = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0).slice(0, 3).map((x) => x.id);
     const n1 = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1).slice(0, 4).map((x) => x.id);

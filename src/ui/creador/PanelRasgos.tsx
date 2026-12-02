@@ -10,6 +10,7 @@ import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../../domain/tipos
 import { CamposHabilidad } from '../Habilidades';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
+import { esIlustracion } from '../glifos';
 
 const TIPOS: { id: TipoHabilidadPj; nombre: string }[] = [
   { id: 'raza', nombre: 'Raza' }, { id: 'origen', nombre: 'Trasfondo' }, { id: 'clase', nombre: 'Clase' }, { id: 'subclase', nombre: 'Subclase' },
@@ -76,7 +77,7 @@ export function PanelRasgos({ p, cambiar }: { p: Personaje; cambiar: (c: Partial
             <details>
               <summary><b>{h.nombre}</b><span className="cw-tipo">{nombreTipo(h.tipo)}</span>{h.coste && <small>{h.coste}</small>}{h.usosMax ? <small>{h.usosMax} {h.usosMax === 1 ? 'uso' : 'usos'}</small> : null}</summary>
               <div className="cw-rasgo-cuerpo">
-                {h.iconoUrl && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
+                {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
                 {(h.descripcion ?? '').split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
                 {!h.descripcion && <p className="cr-nota">Sin descripción.</p>}
                 <div className="cw-rasgo-acciones">
