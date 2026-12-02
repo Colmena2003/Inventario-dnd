@@ -52,21 +52,21 @@ export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onErr
       )}
       </div>
       <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void poner(f); }} />
-      {confirmar && <ConfirmarQuitar onCancelar={() => setConfirmar(false)} onQuitar={() => { setConfirmar(false); onQuitar(); }} />}
+      {confirmar && <ConfirmarQuitar token={token} onCancelar={() => setConfirmar(false)} onQuitar={() => { setConfirmar(false); onQuitar(); }} />}
     </figure>
   );
 }
 
 /** Antes de quitar la imagen, se pregunta: quitarla por error es fácil y no se puede recuperar. */
-function ConfirmarQuitar({ onCancelar, onQuitar }: { onCancelar: () => void; onQuitar: () => void }) {
+function ConfirmarQuitar({ token, onCancelar, onQuitar }: { token: boolean; onCancelar: () => void; onQuitar: () => void }) {
   useEscape(onCancelar);
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
       <section role="alertdialog" aria-modal="true" aria-labelledby="rq-t" className="panel dialogo rq-dialogo">
         <Esquinas />
-        <header><h2 id="rq-t">Quitar la imagen</h2></header>
-        <p>¿Estás seguro de que deseas eliminar la imagen de este personaje?</p>
+        <header><h2 id="rq-t">{token ? 'Quitar el token' : 'Quitar la imagen'}</h2></header>
+        <p>¿Estás seguro de que deseas eliminar {token ? 'el token' : 'la imagen'} de este personaje?</p>
         <div className="acciones">
           <button type="button" className="btn sec" onClick={onCancelar} autoFocus>Cancelar</button>
           <button type="button" className="btn peligro" onClick={onQuitar}>Eliminar</button>
