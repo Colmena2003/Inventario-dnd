@@ -19,7 +19,7 @@ import { DADOS } from './iconosJuego';
 import { BotonMenu } from './Menu';
 import type { useOrdenRasgos } from './ordenRasgos';
 import { BotonMostrarEnRegistro, Icono } from './piezas';
-import { IconoRasgo } from './glifos';
+import { esIlustracion, IconoRasgo } from './glifos';
 import { edicionPj } from '../domain/ediciones';
 import { beneficioActivo, CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
 import { cdOpcion, conOpcion, reglaUsoDe, type OpcionUso } from '../domain/opcionesUso';
@@ -332,6 +332,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       )}
 
       <div className="rs-pergamino">
+        {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
         {h.descripcion ? <p>{h.descripcion}</p> : <p className="vacio">Sin descripción. Pulsa el lápiz para escribir qué hace.</p>}
       </div>
 

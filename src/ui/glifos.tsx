@@ -9,6 +9,8 @@
 // Nunca se cae a las iniciales: lo que no tiene icono propio toma el de su categoría.
 
 import type { CSSProperties } from 'react';
+import { ICONOS, type ClaveIcono } from './iconos';
+import { Icono } from './piezas';
 
 /** Un círculo como trazo de ruta (para meterlo en la misma lista que el resto). */
 const o = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
@@ -223,7 +225,13 @@ export function Glifo({ id, color = COLOR.neutro, tam = 24, className = '', titu
 }
 
 /** Lo que hace falta de un rasgo, un conjuro o una acción para saber su icono. */
-export interface ConIcono { nombre: string; iconoUrl?: string; tipo?: string; conjuro?: unknown; coste?: string }
+export interface ConIcono { nombre: string; iconoUrl?: string; icono?: string; tipo?: string; conjuro?: unknown; coste?: string }
+
+/** Una imagen subida a mano para un rasgo (no un icono del compendio): se enseña grande, como ilustración. */
+export const esIlustracion = (h: ConIcono) =>
+  !!h.iconoUrl && !h.conjuro && h.tipo !== 'conjuro' && !h.iconoUrl.includes('/imagenes/compendio/');
+/** El rasgo sin su ilustración, para pintar su icono pequeño cuando la imagen ya va grande en el cuerpo. */
+export const sinIlustracion = <T extends ConIcono>(h: T): T => (esIlustracion(h) ? { ...h, iconoUrl: undefined } : h);
 
 /**
  * El icono de un rasgo, conjuro o acción, igual en la barra de mano, las fichas, el registro y las ventanas informativas:
@@ -234,6 +242,8 @@ export function IconoRasgo({ h, tam: t }: { h: ConIcono; tam?: number }) {
   // Con imagen y sin tamaño, lo mide su casilla (como antes)
   if (h.iconoUrl) return <img src={h.iconoUrl} alt="" width={t} height={t} loading="lazy" draggable={false} />;
   const tam = t ?? 24;
+  // Icono general elegido a mano en el editor del rasgo
+  if (h.icono && h.icono in ICONOS) return <Icono d={ICONOS[h.icono as ClaveIcono]} size={tam} />;
   const g = glifoDe(h.nombre);
   if (g) return <Glifo id={g.glifo} color={g.color} tam={tam} />;
   if (h.conjuro || h.tipo === 'conjuro') return <Glifo id="conjuro" color={COLOR.arcano} tam={tam} />;

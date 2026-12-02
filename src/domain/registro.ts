@@ -36,7 +36,7 @@ export const respuestas = (lista: EntradaRegistro[], id: string) => lista.filter
 // ── Lo que enseña el chat ──────────────────────────────────────────
 
 /** Una línea del chat: una entrada del registro (las ocultas de este navegador llevan `local`). */
-export type LineaChat = EntradaRegistro & { local?: boolean };
+export type LineaChat = EntradaRegistro & { local?: boolean; destinatario?: string };
 
 /** El chat enseña mensajes, tiradas, tarjetas de habilidades y lanzamientos; las acciones de antes se ignoran. */
 export const seEnsena = (l: EntradaRegistro) => l.tipo === 'mensaje' || l.tipo === 'tirada' || l.tipo === 'habilidad' || l.tipo === 'lanzamiento' || l.tipo === 'aplicacion' || l.tipo === 'pedida';
@@ -50,7 +50,13 @@ export const puedeVer = (l: EntradaRegistro, yo?: string) => { const para = priv
 
 /** Lo que enseña el chat en orden de llegada (el más viejo arriba): el registro y las tiradas ocultas de aquí. */
 export function lineasChat(e: Estado, locales: LineaChat[] = [], yo?: string, max = REGISTRO_MAX): LineaChat[] {
-  return [...(e.registro ?? []).filter((l) => seEnsena(l) && puedeVer(l, yo)), ...locales].sort((a, b) => a.fecha - b.fecha).slice(-max);
+  const visibles = (e.registro ?? []).filter((l) => seEnsena(l) && puedeVer(l, yo)).map((l): LineaChat => {
+    if (l.tipo !== 'mensaje' || !l.para || !l.rasgo) return l;
+    // La privacidad se resuelve con el remitente real antes de mostrar el personaje dueño del rasgo.
+    return { id: l.id, fecha: l.fecha, tipo: 'habilidad', quien: l.rasgo.personajeId, autor: l.rasgo.nombrePersonaje,
+      habilidad: l.rasgo.habilidad, destinatario: l.para };
+  });
+  return [...visibles, ...locales].sort((a, b) => a.fecha - b.fecha).slice(-max);
 }
 
 // ── Lo que se escribe en el chat ───────────────────────────────────
