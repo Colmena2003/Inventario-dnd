@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -127,6 +127,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Lo que pasa en la mesa, mensaje a mensaje, y el chat de la party',
     incluye: ['Tiradas de toda la party', 'Chat entre jugadores y DM, con mensajes privados', 'Tarjetas de rasgos y ataques', 'Tirar el daño desde el ataque'],
     sinElla: 'Se quita el panel del borde derecho y el chat. Las tiradas se siguen viendo en la mesa de dados.',
+  },
+  {
+    id: 'tiendas', grupo: 'mundo', porDefecto: true, nombre: 'Tiendas',
+    lema: 'Tiendas de los PNJ y trueque con el Máster: comprar, vender y regatear',
+    incluye: ['El Máster monta tiendas con artículos de la biblioteca o del compendio, precio y existencias', 'La party compra y vende desde su cesta, con las monedas del personaje o del tesoro común', 'Regatear: oferta, Persuasión y contraoferta del Máster', 'El trato se cierra entero: monedas, objetos y existencias a la vez'],
+    sinElla: 'Desaparece la pestaña Tiendas; las tiendas y los tratos se guardan para cuando vuelva.',
   },
   {
     id: 'atlas', grupo: 'mundo', porDefecto: true, nombre: 'Atlas',

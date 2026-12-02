@@ -13,6 +13,26 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · C-7: tiendas y trueque** (rama `cofre/tiendas`, sale de `cofre/pnj-registro`). Diseño enseñado y
+decidido por la dueña: la tienda vende una lista de objetos (de la biblioteca o del compendio) con precio y existencias;
+se paga con las monedas del personaje o con el tesoro común, a elegir; las ofertas se guardan y esperan al Máster; lo
+que vende un jugador se paga a la mitad de su valor por defecto (editable por tienda).
+- `domain/tiendas.ts` (tiendas, tratos, precio justo en pc, `deltaPago` con cambio) y `accionesTiendas.ts`
+  (`guardar-tienda`, `borrar-tienda`, `proponer-trato`, `responder-trato`, `borrar-trato`): al aceptar el último, las
+  monedas, los objetos (los comprados se crean; los vendidos se quitan), las existencias y el trato cambian en la misma
+  acción, y con tablas en la misma transacción de `aplicar_accion`. Los tratos no se deshacen. Tablas nuevas `tiendas`
+  (la cerrada, solo para el DM) y `tratos` (para el DM y quien trata).
+- `ui/Tiendas.tsx`: pestaña «Tiendas» (herramienta `tiendas`, grupo Mundo), editor del Máster con buscador de la
+  biblioteca y el compendio, cesta con venta, «Tirar Persuasión» (va al registro), oferta y tarjetas de trato con
+  aceptar, rechazar, contraofertar u ofrecer otro precio.
+- **SQL esperando permiso:** `supabase/21-tiendas.sql` (necesita el 20). Lo aplica el PC 1. Sin él, en las campañas
+  en tablas no se guardan tiendas ni tratos.
+- Pruebas: 5 en `tiendas.test.ts`; 6 comprobaciones nuevas en probar-tablas (en verde contra el servidor local);
+  1185 pruebas y build en verde. A mano en «Aurora»: tienda con una poción del compendio, Ariel tira Persuasión y
+  ofrece 40 po, el Máster contraoferta 45, Ariel acepta: paga 45 po, recibe la poción, quedan 2 y sale en el registro.
+- Falta (para proponer): avisar al Máster con un punto en la pestaña cuando llega una oferta; el clic en el PNJ
+  vendedor del mapa (lo pone el PC 1, B8); paquetes del compendio (se venden como un objeto, sin su contenido).
+
 **2026-12-02 · C-5: registro de PNJ** (rama `cofre/pnj-registro`, sin subir). Diseño enseñado y aprobado por la dueña
 (la party apunta personas ella misma, como en su bestiario; las relaciones con alguien que la party no conoce se
 esconden; región y facción en texto libre con sugerencias; pestaña «Personajes conocidos»).
