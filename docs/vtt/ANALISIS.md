@@ -822,7 +822,7 @@ se plantearon.
 Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (B6.1).** La herramienta `tablero`
 (y si se quiere `niebla` y `vision` por separado) va en `herramientas.ts` como el resto.
 
-### B1. Escenas y lienzo
+### B1. Escenas y lienzo ✅
 
 - **Escenas** con carpetas, miniatura y orden; duplicar escena; escena preparada sin que la vean los jugadores.
   **Escena activa del grupo** y llevar a uno o a todos a otra escena. [R20 páginas] [FVTT]
@@ -843,7 +843,7 @@ Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (
 - **Vista como jugador** para el DM (elegir a quién). [R20 Ctrl+L] [OBR vista previa de niebla]
 - Presencia: quién está en qué escena, con su color. [OBR]
 
-### B2. Fichas en el mapa
+### B2. Fichas en el mapa ✅
 
 - **Una ficha apunta a un actor** (A2.1). Los PJ, vinculados; los monstruos, instancias numeradas al soltarlos
   («Lobo 1», «Lobo 2»), PV tirados o medios según ajuste. [FVTT] [R20]
@@ -863,7 +863,7 @@ Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (
 - Doble clic: abre su ficha o el bloque del monstruo; Mayús + doble clic: la biografía. [R20]
 - Bloquear una ficha; **pausar el movimiento de todos los jugadores**. [R20]
 
-### B3. Movimiento y medición
+### B3. Movimiento y medición ✅
 
 - **Arrastre efímero**: mientras se arrastra, los demás ven el fantasma; se guarda **una vez al soltar**. [OBR
   `startItemInteraction`]
@@ -878,7 +878,7 @@ Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (
   según FUE). [BG3]
 - Velocidades de la hoja (andar, volar, nadar, trepar, excavar): elegir con cuál se mueve.
 
-### B4. Combate en el tablero (sobre A.3)
+### B4. Combate en el tablero (sobre A.3) ✅
 
 - **Añadir lo seleccionado al combate** (Ctrl+U) y desde el menú de la ficha. [R20]
 - **Barra de iniciativa arriba** con retratos al estilo BG3, además del panel completo. Clic en un retrato = centrar
@@ -916,7 +916,7 @@ Cada fase deja algo jugable. **Mínimo jugable = fases B1 a B4 + niebla manual (
 
 ### B6. Niebla, muros, visión y luz
 
-1. **Niebla manual** al estilo Owlbear, primero: rectángulo, polígono, círculo, pincel; **cortar/rellenar**;
+1. ✅ **Niebla manual** al estilo Owlbear, primero: rectángulo, polígono, círculo, pincel; **cortar/rellenar**;
    **capa única**; **rellenar todo** (sin bordes visibles); unir y recortar formas; vista previa de jugador.
    Niebla por equipos si hay grupos separados. [OBR] [N20]
 2. **Muros** con los tipos de Foundry: normal, terreno, invisible, etéreo, ventana; **puertas** abiertas, cerradas y

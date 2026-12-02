@@ -235,6 +235,9 @@
 .mesa-tv.compacta .mesa-tv-pestana { width: 44px; height: 52px; }
 .mesa-tv.compacta .mesa-tv-cajon { left: 44px; max-height: calc(100% - var(--barra) - 30px); overflow-y: auto; }
 .mesa-tv.compacta .mesa-tv-cajon.herr { top: 78px; }
+/* La paleta de la niebla sale fuera del cajón: con ella abierta, el cajón no la recorta */
+.mesa-tv.compacta .mesa-tv-cajon.herr:has(.mn-paleta) { overflow: visible; max-height: none; }
+.mesa-tv.compacta .mn-paleta { top: auto; bottom: 0; }
 .mesa-tv.compacta .mesa-boton, .mesa-tv.compacta .mesa-nav-ic { width: 46px; height: 46px; }
 .mesa-tv.compacta .mesa-nav-flotante { width: min(300px, 60vw); }
 .mesa-tv.compacta .mesa-tv-grupo { left: 48px; top: 140px; gap: 16px; padding: 10px 18px 10px 10px; }
