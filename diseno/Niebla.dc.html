@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El tablero · niebla</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#060504}
+.hoja{width:1920px;box-sizing:border-box;padding:40px 48px 56px;display:grid;grid-template-columns:repeat(12,1fr);gap:28px;font-family:'Alegreya Sans',sans-serif;color:#e8dfcc}
+.panel{position:relative;box-sizing:border-box;padding:24px 26px 26px;background:linear-gradient(180deg,#16120e 0%,#0f0c0a 55%,#0c0a08 100%);border:1px solid #5e4c2c;box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 14px 40px rgba(0,0,0,.7)}
+.cn{position:absolute;width:30px;height:30px;fill:none;stroke:#b89a55;stroke-width:1.2;pointer-events:none}
+.cn.tl{left:-3px;top:-3px}.cn.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+.cap{font:600 12px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.h{margin:4px 0 6px;font-family:'Cinzel',serif;font-weight:600;letter-spacing:.04em;color:#eedcb0}
+.h1{font-size:34px}.h2{font-size:21px}
+.p{margin:0;font-size:15px;line-height:1.45;color:#cfc3aa}
+.nota{margin:10px 0 0;font-size:13px;line-height:1.4;color:#9d917b}
+.kbd{display:inline-block;min-width:18px;padding:1px 6px;margin:0 2px;text-align:center;font:600 11px 'Alegreya Sans',sans-serif;color:#eedcb0;background:#0b0907;border:1px solid #5e4c2c;border-bottom-width:2px;border-radius:3px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+
+/* Mapa con casillas de 50 px (5 pies) */
+.mapa{position:relative;overflow:hidden;border:1px solid #2b241b;background:
+  repeating-linear-gradient(0deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),
+  radial-gradient(circle at 35% 40%,#6d5a3a 0,#4a3d28 45%,#2f3a2c 100%)}
+.mapa::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.75)}
+.mapa svg.capa{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* Fichas (el Token.tsx de siempre, aquí como disco con iniciales) */
+.f{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;z-index:1}
+.tk{--t:44px;--aro:#a88a4c;--aro2:#e2c27a;position:relative;flex:none;width:var(--t);height:var(--t);border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 35%,var(--tint,#6a3a2a) 0,#1a120a 78%);
+  box-shadow:0 0 0 2px #0b0907,0 0 0 4px var(--aro),0 0 0 5px var(--aro2),0 3px 10px rgba(0,0,0,.6);
+  font:700 calc(var(--t)*.3) 'Cinzel',serif;color:#f1e3c0;text-shadow:0 1px 3px #000}
+.tk.enemigo{--aro:#7a2a20;--aro2:#c0503f}
+.placa{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);padding:0 7px;white-space:nowrap;font:600 12px/18px 'Alegreya',serif;color:#eedcb0;background:linear-gradient(180deg,rgba(26,20,14,.92),rgba(12,10,8,.92));border:1px solid #5e4c2c;border-radius:2px}
+.fantasma{opacity:.55}
+.origen{opacity:.35;filter:grayscale(.6)}
+
+/* Ruta y regla */
+.etq{position:absolute;z-index:2;transform:translate(-50%,-100%);padding:2px 9px;white-space:nowrap;font:700 15px/20px 'Alegreya',serif;color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border:1px solid #f6e2a8;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.6)}
+.etq small{font:600 11px 'Alegreya Sans',sans-serif;color:#4a3410;margin-left:4px}
+.etq.rojo{color:#fff1e8;background:linear-gradient(180deg,#c0503f,#7a2a20);border-color:#e08a7a}
+.etq.rojo small{color:#f3c9bf}
+.etq.azul{color:#eaf3ff;background:linear-gradient(180deg,#4d7499,#284563);border-color:#9cc6f0}
+.etq.azul small{color:#cfe0f5}
+.ao{position:absolute;z-index:2;transform:translate(-50%,0);padding:2px 8px;white-space:nowrap;font:600 12px/18px 'Alegreya',serif;color:#fff1e8;background:rgba(122,42,32,.95);border:1px solid #e08a7a;border-radius:2px}
+@keyframes latir{0%,100%{opacity:.35}50%{opacity:.85}}
+.latir{animation:latir 1.4s ease-in-out infinite}
+
+/* Terreno difícil */
+.dificil{position:absolute;background:repeating-linear-gradient(135deg,rgba(156,120,60,.0) 0 7px,rgba(214,176,98,.28) 7px 9px);border:1px dashed rgba(224,186,98,.45)}
+
+/* Barra de mano: el trozo nuevo de movimiento */
+.bm{position:relative;display:flex;align-items:stretch;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #33291a,0 14px 30px rgba(0,0,0,.75)}
+.bm-quien{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px;border-right:1px solid #33291a}
+.bm-quien .tk{--t:58px}
+.bm-quien b{font:600 14px 'Alegreya',serif;color:#eedcb0}
+.mov{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px 18px;min-width:310px;border-right:1px solid #33291a}
+.mov-cab{display:flex;align-items:baseline;justify-content:space-between}
+.mov-cab .num{font:700 26px 'Alegreya',serif;color:#f6e2a8}
+.mov-cab .num small{font:500 14px 'Alegreya',serif;color:#a7987c}
+.velos{display:flex;gap:4px}
+.velo-op{padding:2px 9px;font:600 12px 'Alegreya',serif;color:#a7987c;border:1px solid #4a3c26;border-radius:11px}
+.velo-op.on{color:#1a1206;background:#c49a45;border-color:#f0d38a}
+.tira{position:relative;height:12px;background:#0b0907;border:1px solid #5e4c2c}
+.tira i{position:absolute;top:1px;bottom:1px;left:1px}
+.tira .gastado{background:#3a2c1a}
+.tira .queda{background:linear-gradient(180deg,#f0d38a,#a88a4c)}
+.tira .doble{background:repeating-linear-gradient(90deg,#c49a45 0 6px,#8f774e 6px 8px)}
+.tira .marca{position:absolute;top:-4px;bottom:-4px;width:2px;background:#eedcb0}
+.comunes{display:grid;grid-template-columns:repeat(4,auto);gap:6px;padding:12px 16px;align-content:center}
+.com{position:relative;display:flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 6px;font:600 13px 'Alegreya',serif;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.com.hov{border-color:#e0ba62;color:#f6e2a8;background:rgba(224,186,98,.1)}
+.com.on{border-color:#e0ba62;color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45)}
+.coste{width:20px;height:20px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 9px 'Alegreya Sans',sans-serif;font-style:normal;color:#fff}
+.coste.acc{background:radial-gradient(circle,#4f8a3a,#22401a);box-shadow:0 0 0 1px #9fd07f}
+.coste.adi{background:radial-gradient(circle,#c4862f,#5a3a10);box-shadow:0 0 0 1px #f0c070}
+.leyenda{display:flex;gap:8px;margin-top:10px;font-size:13px;color:#9d917b;align-items:center}
+.atajos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 22px;margin-top:16px;font-size:14px;color:#cfc3aa}
+
+/* Herramientas de mapa (la pestaña retráctil que ya existe) */
+.herr{position:absolute;right:0;top:20px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.herr .b{width:42px;height:42px;display:flex;align-items:center;justify-content:center;color:#e2c27a;background:linear-gradient(270deg,#120e0a,#1d1610);border:1px solid #5e4c2c;border-right:0;border-radius:8px 0 0 8px}
+.herr .b.on{color:#f6e2a8;background:linear-gradient(270deg,#2a1f14,#3a2c1a);box-shadow:inset 2px 0 0 #e0ba62}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.cinta{position:absolute;left:50%;transform:translateX(-50%);z-index:3;padding:6px 20px;font:italic 13px 'Alegreya',serif;color:#eedcb0;background:rgba(12,10,8,.92);border:1px solid #8f774e;white-space:nowrap}
+
+/* M-4: cinta de iniciativa, turno y pendientes */
+.cinta-ini{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(180deg,rgba(29,22,16,.96),rgba(14,10,6,.96));border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #33291a,0 10px 24px rgba(0,0,0,.7)}
+.ronda{display:flex;flex-direction:column;align-items:center;padding:0 10px 0 0;border-right:1px solid #33291a}
+.ronda span{font:600 10px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.ronda b{font:700 26px/1 'Alegreya',serif;color:#f6e2a8}
+.ini-li{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+.ini-li .n{font:700 13px 'Alegreya',serif;color:#cfc3aa}
+.ini-li.activo .tk{--t:64px;box-shadow:0 0 0 2px #0b0907,0 0 0 4px #e0ba62,0 0 0 5px #f6e2a8,0 0 18px rgba(224,186,98,.7)}
+.ini-li.hecho{opacity:.55}
+.reloj{position:absolute;left:-4px;right:-4px;bottom:-9px;height:5px;background:#0b0907;border:1px solid #5e4c2c}
+.reloj i{position:absolute;left:1px;top:1px;bottom:1px;background:linear-gradient(90deg,#f0d38a,#a88a4c)}
+.guarida{display:flex;flex-direction:column;align-items:center;gap:4px}
+.guarida .tk{--t:42px;--aro:#5a4a7a;--aro2:#a08ad0;background:radial-gradient(circle at 50% 35%,#3a2c52 0,#120c1a 78%);font-size:18px}
+.guarida .n{font:italic 600 12px 'Alegreya',serif;color:#c8b8ee}
+.sin{display:flex;flex-direction:column;align-items:center;gap:4px}
+.sin .tk{opacity:.6}
+.sin .n{font:600 13px 'Alegreya',serif;color:#8f846f}
+.btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;font:600 14px 'Alegreya',serif;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.btn.oro{color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border-color:#f6e2a8}
+.btn.chico{height:28px;padding:0 10px;font-size:13px}
+.menu-sel{position:absolute;z-index:3;display:flex;gap:4px;padding:5px;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;box-shadow:0 8px 20px rgba(0,0,0,.7)}
+.sel{box-shadow:0 0 0 2px #0b0907,0 0 0 4px #e0ba62 !important}
+.caja{position:absolute;border:1.5px dashed #e0ba62;background:rgba(224,186,98,.07)}
+.activa-mapa .tk{box-shadow:0 0 0 2px #0b0907,0 0 0 4px #e0ba62,0 0 0 5px #f6e2a8,0 0 26px 6px rgba(224,186,98,.55)}
+.pend{display:flex;gap:8px;padding:8px;background:linear-gradient(180deg,rgba(29,22,16,.96),rgba(14,10,6,.96));border:1px solid #8f774e;border-bottom:0}
+.pc{display:flex;flex-direction:column;gap:6px;min-width:210px;padding:9px 11px;background:#0f0c0a;border:1px solid #5e4c2c}
+.pc .t{font:600 15px 'Alegreya',serif;color:#eedcb0}
+.pc .d{font-size:13px;color:#9d917b}
+.pc .fila{display:flex;gap:6px}
+.pc.hecho{opacity:.5}
+.pc.muerte{border-color:#7a2a20}
+.econ{display:flex;align-items:center;gap:10px;padding:12px 16px;border-right:1px solid #33291a}
+.ia{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 10px 'Alegreya Sans',sans-serif;color:#fff}
+.ia.acc{background:radial-gradient(circle,#4f8a3a,#22401a);box-shadow:0 0 0 2px #9fd07f}
+.ia.adi{background:radial-gradient(circle,#c4862f,#5a3a10);box-shadow:0 0 0 2px #f0c070}
+.ia.rea{background:radial-gradient(circle,#8a4fb0,#3a1a50);box-shadow:0 0 0 2px #d0a0f0}
+.ia.off{filter:grayscale(1) brightness(.5)}
+.bloque{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-right:1px solid #33291a}
+.hab{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px 0 5px;font:600 13px 'Alegreya',serif;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.hab small{font:500 12px 'Alegreya',serif;color:#9d917b}
+.pips{display:flex;gap:4px}
+.pips i{width:12px;height:12px;transform:rotate(45deg);background:#e0ba62;border:1px solid #f6e2a8}
+.pips i.off{background:#2a2016;border-color:#5e4c2c}
+.toast{position:absolute;z-index:4;left:50%;transform:translateX(-50%);padding:7px 18px;font:italic 14px 'Alegreya',serif;color:#e6dcff;background:rgba(26,18,38,.95);border:1px solid #a08ad0;white-space:nowrap}
+
+/* ── Niebla (M-5) ── */
+.niebla-dm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.niebla-dm .tapa{fill:#0d1114;opacity:.55}
+.niebla-dm .borde{fill:none;stroke:#8fb3c9;stroke-width:1.5;stroke-dasharray:6 5;opacity:.8}
+.niebla-pj .tapa{fill:url(#humo)}
+.paleta{position:absolute;z-index:3;display:flex;flex-direction:column;gap:8px;padding:10px 12px;width:250px;box-sizing:border-box;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;box-shadow:0 10px 26px rgba(0,0,0,.75)}
+.paleta .t{font:600 11px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.paleta .fila{display:flex;gap:4px}
+.paleta .o{flex:1;height:34px;display:flex;align-items:center;justify-content:center;gap:6px;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c;font:600 13px 'Alegreya',serif}
+.paleta .o.on{color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border-color:#f6e2a8}
+.paleta .o svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.paleta .rango{display:flex;align-items:center;gap:8px;font:500 13px 'Alegreya',serif;color:#cfc3aa}
+.paleta .barra{flex:1;height:4px;background:#33291a;position:relative}
+.paleta .barra::before{content:"";position:absolute;left:0;top:0;bottom:0;width:35%;background:#c49a45}
+.paleta .barra::after{content:"";position:absolute;left:35%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:#f0d38a;border:1px solid #0b0907}
+.paleta .num{font-family:'Alegreya',serif;font-weight:700;color:#eedcb0}
+.paleta hr{border:0;border-top:1px solid #33291a;margin:2px 0;width:100%}
+.ojo{display:inline-block;margin-top:14px;padding:5px 14px;font:italic 14px 'Alegreya',serif;color:#d9ecf6;background:rgba(14,22,28,.92);border:1px solid #6f93a8;white-space:nowrap}
+.rotulo{margin:0 0 8px;font:600 13px 'Alegreya Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b89a55}
+.cursor{position:absolute;z-index:3;border:1.5px solid #e0ba62;border-radius:50%;background:rgba(224,186,98,.08)}
+.vert{position:absolute;z-index:3;width:9px;height:9px;transform:translate(-50%,-50%);background:#f0d38a;border:1px solid #0b0907}
+.pregunta{margin-top:14px;padding:10px 14px;border-left:3px solid #c49a45;background:rgba(196,154,69,.07);font-size:14px;line-height:1.45;color:#e2d6bb}
+</style>
+</helmet>
+
+<main class="hoja">
+
+  <!-- 0. Título -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">M-5 · B6.1 · Hoja para aprobar</div>
+    <h1 class="h h1">La niebla del Máster</h1>
+    <p class="p">El Máster tapa lo que el grupo aún no ha visto y lo va destapando a mano: con un rectángulo, un polígono, un círculo o el pincel, o todo de golpe. Como se decidió en A.6, la niebla tapa <b>en pantalla</b>: lo que de verdad tiene que estar escondido (una emboscada) sigue yendo en la capa del Máster. Al jugador no se le pinta nada de lo que hay debajo, ni el mapa ni las fichas.</p>
+  </section>
+
+  <!-- 1. La herramienta -->
+  <section class="panel" style="grid-column: 1 / 6">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1 · La herramienta (solo el Máster)</div>
+    <h2 class="h h2">Un botón en la columna del mapa</h2>
+    <p class="p">El ojo que hoy sale apagado («llega con el tablero») se enciende. Al pulsarlo se abre su paleta al lado; se cierra con <span class="kbd">Esc</span> o volviendo a pulsar el ojo.</p>
+    <div style="position:relative;height:330px;margin-top:18px">
+      <div class="herr" style="top:0;right:0">
+        <div class="b"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 20h18M4 17l4.5-9 4 6 3-4 4.5 7"/></svg></div>
+        <div class="b on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      </div>
+      <div class="paleta" style="right:56px;top:0">
+        <div class="t">Niebla</div>
+        <div class="fila">
+          <div class="o on">Tapar</div>
+          <div class="o">Destapar</div>
+        </div>
+        <div class="fila">
+          <div class="o on" title="Rectángulo"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg></div>
+          <div class="o" title="Polígono"><svg viewBox="0 0 24 24"><path d="M4 18l3-12 9 2 4 8-8 4z"/></svg></div>
+          <div class="o" title="Círculo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg></div>
+          <div class="o" title="Pincel"><svg viewBox="0 0 24 24"><path d="M4 20c3 0 4-2 4-4l9-11 2 2-11 9c-2 0-4 1-4 4z"/></svg></div>
+        </div>
+        <div class="rango">Pincel <div class="barra"></div> <span class="num">1½</span> casillas</div>
+        <hr>
+        <div class="fila">
+          <div class="o">Tapar todo</div>
+          <div class="o">Destapar todo</div>
+        </div>
+        <div class="fila">
+          <div class="o">Ver como jugador</div>
+        </div>
+      </div>
+    </div>
+    <p class="nota">El tamaño del pincel solo aparece con el pincel elegido. «Tapar todo» y «Destapar todo» piden confirmación (se pierde la niebla pintada; se puede deshacer con <span class="kbd">Ctrl</span>+<span class="kbd">Z</span>).</p>
+  </section>
+
+  <!-- 2. Cómo se dibuja -->
+  <section class="panel" style="grid-column: 6 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2 · Cómo se dibuja cada forma</div>
+    <h2 class="h h2">Lo que pintas se ve mientras lo pintas</h2>
+    <div class="dos">
+      <div>
+        <p class="p"><b>Rectángulo y círculo:</b> arrastrar. El círculo va del centro al borde. Con <span class="kbd">Ctrl</span>, el rectángulo se pega a la cuadrícula.</p>
+        <p class="p" style="margin-top:10px"><b>Polígono:</b> un clic por esquina; se cierra con doble clic, <span class="kbd">Intro</span> o clicando la primera. <span class="kbd">Retroceso</span> quita la última, <span class="kbd">Esc</span> lo deja.</p>
+        <p class="p" style="margin-top:10px"><b>Pincel:</b> arrastrar; el aro dorado enseña su tamaño. <span class="kbd">[</span> <span class="kbd">]</span> lo cambian.</p>
+        <p class="p" style="margin-top:10px"><b>Mayús</b> mientras dibujas hace lo contrario (tapar ↔ destapar) sin cambiar el modo.</p>
+      </div>
+      <div class="mapa" style="height:330px">
+        <svg class="capa" viewBox="0 0 400 330" preserveAspectRatio="none">
+          <rect x="0" y="0" width="400" height="330" fill="#0d1114" opacity=".55"/>
+          <path d="M200 70 L330 60 L360 160 L260 210" fill="rgba(224,186,98,.10)" stroke="#e0ba62" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <path d="M260 210 L200 70" stroke="#e0ba62" stroke-width="1" stroke-dasharray="2 4" opacity=".6"/>
+          <path d="M40 260 C90 230 130 290 190 250" fill="none" stroke="rgba(224,186,98,.16)" stroke-width="44" stroke-linecap="round"/>
+        </svg>
+        <div class="vert" style="left:50%;top:21.2%"></div>
+        <div class="vert" style="left:82.5%;top:18.2%"></div>
+        <div class="vert" style="left:90%;top:48.5%"></div>
+        <div class="vert" style="left:65%;top:63.6%"></div>
+        <div class="cursor" style="left:calc(47.5% - 22px);top:calc(75.8% - 22px);width:44px;height:44px"></div>
+        <div class="etq" style="left:68%;top:15%">Polígono · 4 puntos</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Máster y jugador -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">3 · La misma sala, vista por cada uno</div>
+    <div class="dos">
+      <div>
+        <p class="rotulo">El Máster: niebla translúcida, borde azul</p>
+        <div class="mapa" style="height:420px">
+          <div class="f" style="left:120px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#3a5a6a">AR</div><div class="placa">Aria</div></div>
+          <div class="f" style="left:170px;top:200px;width:50px;height:50px"><div class="tk" style="--tint:#5a4a2a">BR</div><div class="placa">Bruno</div></div>
+          <div class="f" style="left:560px;top:120px;width:100px;height:100px"><div class="tk enemigo" style="--t:88px">OG</div><div class="placa">Ogro</div></div>
+          <div class="f" style="left:640px;top:300px;width:50px;height:50px"><div class="tk enemigo">GO</div><div class="placa">Goblin</div></div>
+          <svg class="niebla-dm" viewBox="0 0 880 420" preserveAspectRatio="none">
+            <path class="tapa" fill-rule="evenodd" d="M0 0H880V420H0Z M50 80H350V320H50Z M350 170H470V240H350Z"/>
+            <path class="borde" d="M50 80H350V170H470V240H350V320H50Z"/>
+          </svg>
+        </div>
+        <p class="nota">Ve todo, con la niebla oscura encima para saber qué está tapado. Las fichas tapadas siguen siendo suyas: las mueve y las elige como siempre.</p>
+        <span class="ojo">Viendo como jugador · Esc para volver</span>
+        <p class="nota">Con «Ver como jugador», la niebla se vuelve opaca para el Máster y este aviso queda arriba del mapa.</p>
+      </div>
+      <div>
+        <p class="rotulo">Un jugador: niebla opaca, como humo</p>
+        <div class="mapa" style="height:420px">
+          <div class="f" style="left:120px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#3a5a6a">AR</div><div class="placa">Aria</div></div>
+          <div class="f" style="left:170px;top:200px;width:50px;height:50px"><div class="tk" style="--tint:#5a4a2a">BR</div><div class="placa">Bruno</div></div>
+          <svg class="niebla-pj" viewBox="0 0 880 420" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;z-index:2">
+            <defs>
+              <filter id="borroso" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="6"/></filter>
+              <radialGradient id="humo" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="#121212"/><stop offset="1" stop-color="#050505"/></radialGradient>
+            </defs>
+            <path class="tapa" fill-rule="evenodd" filter="url(#borroso)" d="M-20 -20H900V440H-20Z M50 80H350V320H50Z M350 170H470V240H350Z"/>
+          </svg>
+        </div>
+        <p class="nota">Ni el ogro ni el goblin: no se pintan. Una ficha que asoma por el borde se ve entera. El borde de la niebla es suave (unos pocos píxeles), no una línea dura.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Detalles y preguntas -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">4 · Detalles</div>
+    <div class="atajos">
+      <div><span class="kbd">N</span>: abrir o cerrar la niebla (Máster)</div>
+      <div><span class="kbd">Mayús</span> al dibujar: lo contrario</div>
+      <div><span class="kbd">Ctrl</span>+<span class="kbd">Z</span>: deshace el último trazo</div>
+      <div>Cada trazo llega a todos al soltar</div>
+      <div>Escena nueva: empieza <b>despejada</b></div>
+      <div>Duplicar una escena copia su niebla</div>
+    </div>
+    <div class="pregunta"><b>Pregunta para la dueña:</b> ¿las escenas nuevas empiezan <b>despejadas</b> (tapas tú lo que quieras) o <b>tapadas del todo</b> (y vas abriendo salas)? También puede ser una regla de la mesa que se elige al crear la campaña.</div>
+  </section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
