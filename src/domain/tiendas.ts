@@ -7,6 +7,8 @@
 //   · el trato se guarda hasta que el Máster lo ve: lo acepta, lo rechaza o contraoferta; si contraoferta, el jugador
 //     acepta, rechaza u ofrece otro precio;
 //   · lo que vende un jugador se paga, por defecto, a la mitad de su valor (`ventaPct` de la tienda, editable);
+//   · (2026-12-02, segunda vuelta) al vender, el jugador puede no poner precio: lo dice el vendedor; el trato se sigue
+//     en directo en una ventanita (ui/TratoEnDirecto.tsx) y toda tienda tiene su vendedor;
 //   · al aceptar el último, las monedas, los objetos y las existencias cambian en la misma acción, y con tablas en la
 //     misma transacción del servidor (aplicar_accion): un trato se hace entero o no se hace. No se deshace con «Deshacer».
 // Todo en piezas de cobre (pc) para no perder céntimos. Puro.
@@ -27,7 +29,8 @@ export interface Articulo {
 export interface Tienda {
   id: string;
   nombre: string;
-  /** El vendedor: una persona del registro de la party (conocidos.ts), si la hay. */
+  /** El vendedor: una persona del registro de la party (conocidos.ts). Desde 2026-12-02 toda tienda nueva o cambiada
+   *  lleva el suyo; las de antes sin él se ven «Sin vendedor» hasta que el Máster se lo ponga. */
   vendedorId?: string;
   /** Solo la ve la party si está abierta. */
   abierta?: boolean;
@@ -52,10 +55,14 @@ export interface Trato {
   /** El precio justo y la oferta del jugador, en pc (negativo: la tienda paga). */
   justoPc: number;
   ofertaPc: number;
+  /** El jugador no pone precio: espera a que el vendedor (el Máster) diga cuánto da o cuánto pide. */
+  sinPrecio?: boolean;
   contraofertaPc?: number;
   /** Lo que sacó en Persuasión al regatear, si tiró. */
   persuasion?: number;
   estado: EstadoTrato;
+  /** Lo vendido, tal como se llamaba al cerrar (los objetos ya no están para leer su nombre). */
+  vendido?: string[];
   /** Precio final, cuando se cierra. */
   precioPc?: number;
   creada: number;
