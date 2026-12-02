@@ -153,6 +153,8 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
   const [b, setB] = useState<Borrador>(() => destino ? destino.inicial ?? borradorVacio(estado) : leer(estado));
   const [paso, setPaso] = useState<Paso>('origen');
   const [eligiendo, setEligiendo] = useState(!!(elegirModo && onAMano && !destino));
+  // Cada «Empezar de cero» vuelve a montar la elección de reglas: si estaba en la pregunta de Tasha, vuelve a la edición
+  const [reinicios, setReinicios] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   useEscape(onCerrar);
@@ -225,7 +227,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
         {eligiendo && onAMano ? (
           <div className="cw-cuerpo solo"><PantallaModo onPasos={() => setEligiendo(false)} onAMano={onAMano} /></div>
         ) : !b.edicion ? (
-          <div className="cw-cuerpo solo"><PantallaEdicion defecto={edicionDe(estado)} onElegir={(ed, tasha) => cambiar({ ...conEdicion(b, ed), tasha, bonosTasha: undefined })} /></div>
+          <div className="cw-cuerpo solo"><PantallaEdicion key={reinicios} defecto={edicionDe(estado)} onElegir={(ed, tasha) => cambiar({ ...conEdicion(b, ed), tasha, bonosTasha: undefined })} /></div>
         ) : !props || !cat ? <p className="cr-cargando">Abriendo el compendio…</p> : (
           <div className="cw-cuerpo">
             <Lateral b={b} cat={cat} cambiar={cambiar} onAviso={onAviso} />
@@ -242,7 +244,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
 
         {!eligiendo && <footer className="cw-pie">
           {onAMano && <button type="button" className="btn sec" onClick={onAMano}>Crear a mano</button>}
-          <button type="button" className="btn sec" onClick={() => { if (confirm('¿Borrar todo lo elegido y empezar de cero?')) { setB(borradorVacio(estado)); setPaso('origen'); } }}>Empezar de cero</button>
+          <button type="button" className="btn sec" onClick={() => { if (confirm('¿Borrar todo lo elegido y empezar de cero?')) { setB(borradorVacio(estado)); setPaso('origen'); setReinicios((n) => n + 1); } }}>Empezar de cero</button>
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           {b.edicion && <span className="cw-pie-cuenta">{faltan ? `${faltan} ${faltan === 1 ? 'decisión pendiente' : 'decisiones pendientes'}` : 'Todo decidido'}</span>}
