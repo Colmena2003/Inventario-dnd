@@ -23,7 +23,7 @@ export type CuerpoAccionTiendas =
   | { tipo: 'guardar-tienda'; tiendaId: string; datos: DatosTienda }
   | { tipo: 'borrar-tienda'; tiendaId: string }
   /** Nuevo o, si ya estaba esperando, otra oferta del jugador (vuelve a esperar al Máster). */
-  | { tipo: 'proponer-trato'; tratoId: string; tiendaId: string; personajeId: string; pagaCon: Trato['pagaCon']; compra: Trato['compra']; vende: Trato['vende']; ofertaPc: number; persuasion?: number }
+  | { tipo: 'proponer-trato'; tratoId: string; tiendaId: string; personajeId: string; pagaCon: Trato['pagaCon']; compra: Trato['compra']; vende: Trato['vende']; ofertaPc: number; sinPrecio?: boolean; persuasion?: number }
   | { tipo: 'responder-trato'; tratoId: string; respuesta: 'aceptar' | 'rechazar' | 'contraofertar' | 'cancelar'; precioPc?: number }
   | { tipo: 'borrar-trato'; tratoId: string };
 
@@ -59,7 +59,7 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       if (!x) return null;
       if (!suyo(rol, x.personajeId) && !dm) return 'Ese trato es de otro personaje';
       if (a.respuesta === 'cancelar') return dm || x.estado === 'propuesto' || x.estado === 'contraoferta' ? null : 'Ese trato ya terminó';
-      if (x.estado === 'propuesto') return dm ? null : 'Ahora le toca responder al Máster';
+      if (x.estado === 'propuesto') return !dm ? 'Ahora le toca responder al Máster' : a.respuesta === 'aceptar' && x.sinPrecio ? 'Di tú el precio: espera tu oferta' : null;
       if (x.estado === 'contraoferta') return a.respuesta === 'contraofertar' && !dm ? 'Para regatear otra vez, propón otro precio' : null;
       return 'Ese trato ya terminó';
     }
@@ -79,6 +79,7 @@ const ponerTrato = (e: Estado, t: Trato) => conTratos(e, [...(e.tratos ?? []).fi
 function limpiarTienda(d: DatosTienda): DatosTienda {
   const nombre = d.nombre?.trim().slice(0, 80);
   if (!nombre) throw new ErrorAccion('Ponle un nombre a la tienda');
+  if (!d.vendedorId) throw new ErrorAccion('Elige quién atiende la tienda');
   const vistos = new Set<string>();
   const articulos = (d.articulos ?? []).filter((x) => {
     if (!x.datos?.nombre?.trim() || vistos.has(x.id)) return false;
@@ -87,7 +88,7 @@ function limpiarTienda(d: DatosTienda): DatosTienda {
   }).slice(0, ARTICULOS_MAX).map((x) => ({ id: x.id, datos: datosFicha(x.datos), precioPo: Math.round(x.precioPo * 100) / 100, ...(x.quedan != null && x.quedan >= 0 ? { quedan: Math.floor(x.quedan) } : {}) }));
   const ventaPct = Math.max(0, Math.min(200, Math.round(d.ventaPct ?? VENTA_PCT)));
   return {
-    nombre, articulos, ...(d.vendedorId ? { vendedorId: d.vendedorId } : {}), ...(d.abierta ? { abierta: true } : {}),
+    nombre, articulos, vendedorId: d.vendedorId, ...(d.abierta ? { abierta: true } : {}),
     ...(ventaPct !== VENTA_PCT ? { ventaPct } : {}), ...(d.notas?.trim() ? { notas: d.notas.trim().slice(0, 2000) } : {}),
   };
 }
@@ -147,7 +148,7 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
     articulos: y.articulos.map((art) => { const c = x.compra.filter((z) => z.articuloId === art.id).reduce((s, z) => s + z.cantidad, 0); return c && art.quedan != null ? { ...art, quedan: art.quedan - c } : art; }),
   })));
   const resumen = [comprado.length ? `compró ${comprado.join(', ')}` : '', vendido.length ? `vendió ${vendido.join(', ')}` : ''].filter(Boolean).join(' y ');
-  r = ponerTrato(r, { ...x, estado: 'cerrado', precioPc, actualizada: fecha });
+  r = ponerTrato(r, { ...x, estado: 'cerrado', precioPc, ...(vendido.length ? { vendido } : {}), actualizada: fecha });
   return { estado: r, resumen: `${resumen} en ${t.nombre} por ${precioPc < 0 ? `${textoPc(-precioPc)} a su favor` : textoPc(precioPc)}` };
 }
 
@@ -178,7 +179,7 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
       const antes = trato(e, a.tratoId);
       const x: Trato = {
         id: a.tratoId, tiendaId: a.tiendaId, personajeId: a.personajeId, pagaCon: a.pagaCon, compra, vende,
-        justoPc: precioJusto(t, e.objetos, compra, vende), ofertaPc: Math.round(a.ofertaPc),
+        justoPc: precioJusto(t, e.objetos, compra, vende), ofertaPc: Math.round(a.ofertaPc), ...(a.sinPrecio ? { sinPrecio: true } : {}),
         ...(a.persuasion != null ? { persuasion: Math.round(a.persuasion) } : {}),
         estado: 'propuesto', creada: antes?.creada ?? a.fecha, actualizada: a.fecha,
       };

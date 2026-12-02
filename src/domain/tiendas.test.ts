@@ -19,7 +19,7 @@ const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
 const ald: Quien = { rol: { tipo: 'jugador', personajeId: aldric.id }, actor: 'Aldric' };
 const ner: Quien = { rol: { tipo: 'jugador', personajeId: nerys.id }, actor: 'Nerys' };
 const hacer = (e: Estado, c: CuerpoAccion, q = dm) => aplicarAccion(e, accion(c, q, reloj++));
-const tiendaBase = (abierta = true) => hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: ' La Jarra Mellada ', abierta, articulos: [{ id: 'a1', datos: ficha, precioPo: 2.5, quedan: 3 }] } });
+const tiendaBase = (abierta = true) => hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: ' La Jarra Mellada ', vendedorId: 'v1', abierta, articulos: [{ id: 'a1', datos: ficha, precioPo: 2.5, quedan: 3 }] } });
 
 describe('Tiendas y trueque (C-7)', () => {
   it('pagar con cambio: de la moneda más baja y la vuelta en oro, plata y cobre', () => {
@@ -88,5 +88,24 @@ describe('Tiendas y trueque (C-7)', () => {
     e = hacer(e, { tipo: 'responder-trato', tratoId: 'tr3', respuesta: 'cancelar' }, ald);
     expect(e.tratos![0].estado).toBe('cancelado');
     expect(hacer(e, { tipo: 'borrar-trato', tratoId: 'tr3' }, ald).tratos).toBeUndefined();
+  });
+
+  it('vender sin precio: el Máster dice cuánto da y el jugador está de acuerdo', () => {
+    let e = tiendaBase();
+    e = hacer(e, { tipo: 'proponer-trato', tratoId: 'tr4', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [], vende: [{ objetoId: 's4', cantidad: 1 }], ofertaPc: -250, sinPrecio: true }, ald);
+    expect(e.tratos![0]).toMatchObject({ estado: 'propuesto', sinPrecio: true });
+    // El Máster no puede «aceptar» un precio que nadie ha dicho: lo pone él
+    expect(motivoAccion(e, accion({ tipo: 'responder-trato', tratoId: 'tr4', respuesta: 'aceptar' }, dm, 1))).toMatch(/precio/);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'tr4', respuesta: 'contraofertar', precioPc: -300 });
+    const antes = valorPc(e.personajes.find((p) => p.id === aldric.id)!.monedas);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'tr4', respuesta: 'aceptar' }, ald);
+    expect(e.tratos![0]).toMatchObject({ estado: 'cerrado', precioPc: -300, vendido: [e0.objetos.find((o) => o.id === 's4')!.nombre] });
+    expect(valorPc(e.personajes.find((p) => p.id === aldric.id)!.monedas)).toBe(antes + 300);
+    expect(e.objetos.some((o) => o.id === 's4')).toBe(false);
+  });
+
+  it('toda tienda tiene su vendedor', () => {
+    expect(() => hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't9', datos: { nombre: 'Sin nadie', articulos: [] } })).toThrow(/quién atiende/);
+    expect(tiendaBase().tiendas![0].vendedorId).toBe('v1');
   });
 });

@@ -50,6 +50,7 @@ const Estadisticas = lazy(() => cargarEstadisticas().then((m) => ({ default: m.E
 const Bestiario = lazy(() => cargarBestiario().then((m) => ({ default: m.Bestiario }), sinPantalla('el bestiario')));
 const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), sinPantalla('el diario')));
 // El Atlas lleva el lienzo del tablero (PixiJS, diferido dentro): solo se baja al abrirlo
+const TratoEnDirecto = lazy(() => import('./ui/TratoEnDirecto').then((m) => ({ default: m.TratoEnDirecto }), sinPantalla('el trato en directo')));
 const Tiendas = lazy(() => import('./ui/Tiendas').then((m) => ({ default: m.Tiendas }), sinPantalla('las tiendas')));
 const Conocidos = lazy(() => import('./ui/Conocidos').then((m) => ({ default: m.Conocidos }), sinPantalla('los personajes conocidos')));
 const Atlas = lazy(() => import('./ui/atlas/Atlas').then((m) => ({ default: m.Atlas }), sinPantalla('el atlas')));
@@ -253,6 +254,8 @@ export default function App() {
             <Topbar activa={pestana} onPestana={irAPestana} onMesa={() => irAWeb('mesa')} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
             <Retratos activo={personajeActivo} onActivo={verPersonaje} />
             {herramientas.tablero && <BotonViaje en="cofre" onIr={() => irAWeb('mesa')} />}
+            {/* El trato de tienda en curso, en directo, en cualquier pantalla del cofre (C-7) */}
+            {herramientas.tiendas && <Suspense fallback={null}><TratoEnDirecto /></Suspense>}
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {pestana === 'grupal' || !disponible ? (
               <>

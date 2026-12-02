@@ -13,6 +13,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · C-7, segunda vuelta: regateo en directo** (rama `cofre/tiendas-trato`, sale de main, sin publicar).
+Pedido por la dueña: (1) al vender, el jugador puede no poner precio (`Trato.sinPrecio`) y el Máster dice cuánto da;
+(2) ventanita flotante `ui/TratoEnDirecto.tsx` en todo el cofre que se abre sola a quien le toca responder, con aviso;
+botones «De acuerdo» / «No hay trato»; (3) toda tienda con vendedor (`limpiarTienda` lo exige) y su retrato en la
+cabecera. Además el trato cerrado guarda los nombres de lo vendido (`Trato.vendido`). Sin SQL nuevo (sigue haciendo
+falta el 21, INC-8). Novedad `2026-12-02-2130`. Probado en la campaña local «Prueba Jasmín». **Falta:** la ventanita
+no sale en la Mesa (zona del PC 1): proponer.
+
 **2026-12-02 · C-7: tiendas y trueque** (rama `cofre/tiendas`, sale de `cofre/pnj-registro`). Diseño enseñado y
 decidido por la dueña: la tienda vende una lista de objetos (de la biblioteca o del compendio) con precio y existencias;
 se paga con las monedas del personaje o con el tesoro común, a elegir; las ofertas se guardan y esperan al Máster; lo
