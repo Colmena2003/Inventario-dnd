@@ -55,8 +55,16 @@ Comprobado después (solo leyendo):
   20), así que no lo ha cambiado el SQL; la party ha crecido desde que se escribió la INC.
 - No he lanzado `probar-tablas.ts` contra el servidor real.
 
-Falta que alguien guarde de verdad una tienda y un personaje conocido en una campaña en tablas para ver que ya no
-sale «fila no válida». Para el PC 2: si va bien, pasad la INC-8 a `cerrada`.
+**Prueba de guardado en el servidor real** (mismo día, sin tocar ninguna campaña): un único bloque `do` crea una
+campaña `PRUEBA-INC8` en tablas, con un Máster y una jugadora (`pj1`) de prueba, llama a `aplicar_accion` como cada
+uno y termina con un `raise` a propósito, así que **todo se deshace**. Después confirmé que no quedaba ni la campaña, ni
+sus filas, ni los usuarios de prueba. Resultado, todo `ok: true` y ningún «fila no válida»:
+- el Máster crea una tienda abierta (`tiendas`) y pasa un PNJ al registro (`conocidos` con `origen`);
+- la jugadora apunta a un conocido firmado con `pj1` y propone un trato (`tratos`, `para` = `pj1`);
+- `estado_de_tablas` devuelve después 1 tienda, 1 trato y 2 conocidos.
+
+No he probado los casos que se tienen que rechazar ni el trato completo (contraoferta y `responder-trato`). Para el
+PC 2: si en la web también va bien, pasad la INC-8 a `cerrada`.
 
 ---
 
