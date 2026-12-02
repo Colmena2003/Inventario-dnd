@@ -5,13 +5,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Servidor (Supabase)
 (Lo pone al día la tarea C-1. El PC 1 lo mira antes de probar el tablero con la campaña real.)
-- SQL aplicado (lo hace el PC 1): hasta el `16` (INC-4 e INC-6, 2026-12-01).
+- SQL aplicado (lo hace el PC 1): hasta el `19` (`17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02, con el sí de la dueña).
 - Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
 
 ## Pide a la Mesa
 (Lo que el Cofre necesita que cambie el PC 1. Nada por ahora.)
 
 ## Diario
+
+**2026-12-02 · Atlas visible y en el servidor** (hecho en el PC 1, a petición de la dueña). `cofre/atlas` sin `pronto` (encendido por defecto; el DM lo apaga en Herramientas), con su novedad, fusionada en `main` (`d077a11`). Aplicados en el servidor el `18-tiradas-criatura` y el `19-atlas` (migraciones `18-tiradas-criatura` y `19-atlas`): `e_atlas` existe, `tablas_nombres` lleva `atlas` y `estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Siguen pendientes las fases 2 a 5 de `ATLAS.md`.
 
 **2026-12-01 · Atlas, fase 1: mapa y marcadores** (rama `cofre/atlas`; encargo y estado por fase en
 [`ATLAS.md`](ATLAS.md)). **Hecho en el PC 1** por decisión de la dueña. Herramienta opcional `atlas` (grupo «Mundo y
