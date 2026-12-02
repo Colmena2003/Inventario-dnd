@@ -1,6 +1,6 @@
 // Piezas compartidas por todas las pantallas: barra superior y barra lateral de retratos.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
 import { monedasActivas } from '../domain/monedas';
 import { edicionDe } from '../domain/ediciones';
@@ -89,13 +89,14 @@ export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onPart
   const { estado } = useCofre();
   const sel = herramientasDe(estado);
   const [cajon, setCajon] = useState(false);
+  const botonCajon = useRef<HTMLButtonElement>(null);
   const actual = activa === 'monedas' ? { label: 'Tesoro', titulo: 'Tesoro común de la party', d: UI.estrella } : PESTANAS.find((t) => t.id === activa);
   return (
     <>
     <header className="topbar">
       <div className="marca">
         <button
-          type="button" className={`cajon-btn ${cajon ? 'abierto' : ''}`} aria-haspopup="menu" aria-expanded={cajon} aria-controls="cajon"
+          ref={botonCajon} type="button" className={`cajon-btn ${cajon ? 'abierto' : ''}`} aria-haspopup="menu" aria-expanded={cajon} aria-controls="cajon"
           aria-label="Secciones del cofre" title="Secciones del cofre" onClick={() => setCajon((x) => !x)}
         >
           <Icono d={UI.menu} />
@@ -145,7 +146,7 @@ export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onPart
       </svg>
     </header>
     {/* Fuera de la barra: así queda por encima de cualquier pantalla */}
-    {cajon && <Cajon activa={activa} onPestana={onPestana} onMesa={onMesa} onCerrar={() => setCajon(false)} />}
+    {cajon && <Cajon activa={activa} onPestana={onPestana} onMesa={onMesa} onCerrar={() => setCajon(false)} boton={botonCajon} />}
     </>
   );
 }
@@ -166,11 +167,12 @@ export function BotonSync({ onParty }: { onParty: () => void }) {
  * El menú de secciones: se despliega desde la izquierda por encima de la pantalla (las pantallas tienen sus medidas y
  * no se mueven). Las pantallas del cofre por grupos, con su atajo de teclado, y al pie la otra web: la Mesa.
  */
-function Cajon({ activa, onPestana, onMesa, onCerrar }: { activa: Pestana; onPestana: (p: Pestana) => void; onMesa: () => void; onCerrar: () => void }) {
+/** `boton`: el de las tres rayas, que lo abre y lo cierra. */
+function Cajon({ activa, onPestana, onMesa, onCerrar, boton }: { activa: Pestana; onPestana: (p: Pestana) => void; onMesa: () => void; onCerrar: () => void; boton: RefObject<HTMLButtonElement> }) {
   const { estado } = useCofre();
   const sel = herramientasDe(estado);
   const ref = useRef<HTMLElement>(null);
-  useCerrarFuera(ref, true, onCerrar);
+  useCerrarFuera(ref, true, onCerrar, boton);
   useEffect(() => { ref.current?.querySelector<HTMLButtonElement>('[aria-current="page"], button')?.focus(); }, []);
   const visibles = PESTANAS.filter((t) => pestanaDisponible(sel, t.id));
   const ir = (p: Pestana) => { onPestana(p); onCerrar(); };
