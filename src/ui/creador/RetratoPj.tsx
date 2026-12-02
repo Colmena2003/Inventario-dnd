@@ -37,6 +37,8 @@ export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onErr
       onDrop={(e) => { e.preventDefault(); setEncima(false); void poner(e.dataTransfer.files[0]); }}
     >
       {token && <span className="cw-retrato-rotulo">Token de la Mesa</span>}
+      {/* La caja junta el marco y sus botones: en el creador guiado los botones van encima de la imagen (asistente.css). */}
+      <div className="cw-retrato-caja">
       <button type="button" className="cw-retrato-marco" aria-label={token ? (imagenUrl ? 'Cambiar la imagen del token' : 'Añadir la imagen del token') : imagenUrl ? 'Cambiar la imagen del personaje' : 'Añadir una imagen del personaje'} onClick={() => fichero.current?.click()}>
         {imagenUrl
           ? <img src={imagenUrl} alt={token ? `Token de ${nombre || 'tu personaje'}` : nombre ? `Retrato de ${nombre}` : 'Retrato del personaje'} />
@@ -48,22 +50,23 @@ export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onErr
           <button type="button" className="pbtn" onClick={() => setConfirmar(true)}><Icono d={UI.papelera} />Quitar</button>
         </figcaption>
       )}
+      </div>
       <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void poner(f); }} />
-      {confirmar && <ConfirmarQuitar onCancelar={() => setConfirmar(false)} onQuitar={() => { setConfirmar(false); onQuitar(); }} />}
+      {confirmar && <ConfirmarQuitar token={token} onCancelar={() => setConfirmar(false)} onQuitar={() => { setConfirmar(false); onQuitar(); }} />}
     </figure>
   );
 }
 
 /** Antes de quitar la imagen, se pregunta: quitarla por error es fácil y no se puede recuperar. */
-function ConfirmarQuitar({ onCancelar, onQuitar }: { onCancelar: () => void; onQuitar: () => void }) {
+function ConfirmarQuitar({ token, onCancelar, onQuitar }: { token: boolean; onCancelar: () => void; onQuitar: () => void }) {
   useEscape(onCancelar);
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
       <section role="alertdialog" aria-modal="true" aria-labelledby="rq-t" className="panel dialogo rq-dialogo">
         <Esquinas />
-        <header><h2 id="rq-t">Quitar la imagen</h2></header>
-        <p>¿Estás seguro de que deseas eliminar la imagen de este personaje?</p>
+        <header><h2 id="rq-t">{token ? 'Quitar el token' : 'Quitar la imagen'}</h2></header>
+        <p>¿Estás seguro de que deseas eliminar {token ? 'el token' : 'la imagen'} de este personaje?</p>
         <div className="acciones">
           <button type="button" className="btn sec" onClick={onCancelar} autoFocus>Cancelar</button>
           <button type="button" className="btn peligro" onClick={onQuitar}>Eliminar</button>
