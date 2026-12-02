@@ -22,6 +22,7 @@ import type { AccionComun } from '../../domain/accionesComunes';
 import type { HabilidadPj, Objeto } from '../../domain/tipos';
 import { textoDuracion } from '../../domain/uso';
 import { ROMANO } from '../EspaciosConjuro';
+import { iconoBg3, recursoDeRasgo } from '../iconosBg3';
 import { COLOR, DANO, Glifo, glifoDe, IconoRasgo, type ConIcono, type IdGlifo } from '../glifos';
 import { ACCIONES } from '../IconoAccion';
 import { imagenCondicion } from '../IconoCondicion';
@@ -34,7 +35,7 @@ import { Icono } from '../piezas';
 export type CosteInfo =
   | { tipo: 'accion' | 'adicional' | 'reaccion'; texto?: string }
   | { tipo: 'espacio'; nivel: number; pacto?: boolean }
-  | { tipo: 'usos'; texto: string }
+  | { tipo: 'usos'; texto: string; /** El icono de BG3 del recurso que gasta (ki, hechicería…). */ icono?: string }
   | { tipo: 'texto'; texto: string };
 
 export interface PropInfo { glifo?: IdGlifo; img?: string; texto: string; color?: string }
@@ -226,9 +227,10 @@ function Coste({ c }: { c: CosteInfo }) {
     return <span className={`ih-coste ${c.tipo}`}><img src={a.src} alt="" width={16} height={16} />{c.texto ?? a.texto}</span>;
   }
   if (c.tipo === 'espacio') {
-    return <span className={`ih-coste espacio ${c.pacto ? 'pacto' : ''}`}><i className="ih-cuadro" aria-hidden="true"><b>{ROMANO[c.nivel] ?? c.nivel}</b></i>{c.pacto ? `Magia del pacto (nivel ${c.nivel})` : `Espacio de nivel ${c.nivel}`}</span>;
+    const ic = iconoBg3(c.pacto ? 'recurso:pacto' : 'recurso:espacio');
+    return <span className={`ih-coste espacio ${c.pacto ? 'pacto' : ''}`}>{ic ? <img src={ic} alt="" width={16} height={16} /> : <i className="ih-cuadro" aria-hidden="true"><b>{ROMANO[c.nivel] ?? c.nivel}</b></i>}{c.pacto ? `Magia del pacto (nivel ${c.nivel})` : `Espacio de nivel ${c.nivel}`}</span>;
   }
-  if (c.tipo === 'usos') return <span className="ih-coste usos"><Glifo id="usos" color={COLOR.neutro} tam={16} />{c.texto}</span>;
+  if (c.tipo === 'usos') return <span className="ih-coste usos">{c.icono ? <img src={c.icono} alt="" width={16} height={16} /> : <Glifo id="usos" color={COLOR.neutro} tam={16} />}{c.texto}</span>;
   return <span className="ih-coste">{c.texto}</span>;
 }
 
@@ -363,7 +365,8 @@ export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado
   if (tiradasDe(h).some((t) => t.tipo === 'ataque')) props.push({ glifo: 'tiradaAtaque', texto: bonos.ataque != null ? `Tirada de ataque (${bonos.ataque >= 0 ? '+' : ''}${bonos.ataque})` : 'Tirada de ataque' });
   if (h.salvacion) props.push({ glifo: 'salvacion', texto: `Salvación de ${ABREV_CAR[h.salvacion.car]}${bonos.cd != null ? ` (CD ${bonos.cd})` : ''}` });
   if (h.usosMax != null) {
-    costes.push({ tipo: 'usos', texto: `${h.usos ?? h.usosMax} de ${h.usosMax} usos` });
+    const rec = recursoDeRasgo(h.nombre);
+    costes.push({ tipo: 'usos', texto: `${h.usos ?? h.usosMax} de ${h.usosMax} ${rec ? rec.nombre.toLowerCase() : 'usos'}`, ...(rec ? { icono: rec.icono } : {}) });
     if (h.recarga) props.push({ glifo: /corto/i.test(h.recarga) ? 'descansoCorto' : 'descansoLargo', texto: h.recarga });
   }
   const mods = !c ? (h.modificadores ?? []).map(describirMod).filter(Boolean) : [];

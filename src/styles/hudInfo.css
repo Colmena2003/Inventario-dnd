@@ -5,6 +5,7 @@
 
 /* ── Glifos: trazos luminosos de un color, con halo y núcleo claro, como los iconos de conjuro ── */
 .glifo { display: block; flex: none; overflow: visible; filter: drop-shadow(0 0 1.5px rgb(from var(--g) r g b / .9)) drop-shadow(0 0 5px rgb(from var(--g) r g b / .45)); }
+.glifo-bg3 { display: block; flex: none; object-fit: contain; }
 .glifo path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .glifo-halo path { stroke: var(--g); stroke-width: 6; opacity: .16; }
 .glifo-trazo path { stroke: var(--g); stroke-width: 2.8; }

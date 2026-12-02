@@ -10,6 +10,7 @@ import type { Actor } from '../../domain/actor';
 import { useCofre } from '../../store/cofre';
 import { COLOR, Glifo, glifoDe } from '../glifos';
 import { imagenCondicion } from '../IconoCondicion';
+import { iconoBg3DeNombre } from '../iconosBg3';
 import { useMenuContextual } from '../Menu';
 import { UI } from '../iconos';
 import { useInfoHud, type FichaInfo, type PropInfo } from './InfoHud';
@@ -27,6 +28,8 @@ export function IconoInsignia({ i, tam, grande }: { i: Insignia; tam: number; gr
     const img = imagenCondicion(i.nombre);
     if (img) return <img src={img} alt="" width={tam} height={tam} draggable={false} />;
   }
+  const bg3 = iconoBg3DeNombre(i.nombre);
+  if (bg3) return <img className="glifo-bg3" src={bg3} alt="" width={tam} height={tam} draggable={false} />;
   const g = glifoDe(i.nombre);
   if (g) return <Glifo id={g.glifo} color={g.color} tam={tam} />;
   // Un efecto que se llama como una condición (Invisible, Hechizado…)

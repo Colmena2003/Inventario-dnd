@@ -2,8 +2,12 @@
 // que brilla mientras queda. Los de la clase en azul, la magia del pacto en violeta y los que da un objeto en ámbar
 // (son los últimos de la casilla, y se gastan primero). Sirve en la pestaña de conjuros (clic en un cuadradito: gastar
 // o recuperar) y al lanzar (la casilla entera se elige como el espacio con el que se lanza).
+//
+// Cada espacio es el icono de BG3 (el de los espacios de conjuro, el morado de la magia del pacto): apagado en gris
+// cuando está gastado, en ámbar si es de un objeto.
 
 import type { CSSProperties } from 'react';
+import { iconoBg3 } from './iconosBg3';
 
 export const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
@@ -45,13 +49,15 @@ export function CasillaEspacios({ nivel, max, usados, extra = 0, tono = 'clase',
       <span className="esc-pips" style={{ '--cols': columnas(max) } as CSSProperties}>{pips}</span>
     </>
   );
-  const cls = `esc-casilla ${tono} ${quedan === 0 ? 'agotada' : ''} ${elegida ? 'elegida' : ''}`;
+  const icono = iconoBg3(tono === 'pacto' ? 'recurso:pacto' : 'recurso:espacio');
+  const estilo = icono ? ({ '--ic': `url("${icono}")` } as CSSProperties) : undefined;
+  const cls = `esc-casilla ${tono} ${icono ? 'bg3' : ''} ${quedan === 0 ? 'agotada' : ''} ${elegida ? 'elegida' : ''}`;
   if (onElegir) {
     return (
-      <button type="button" role="radio" aria-checked={!!elegida} className={cls} aria-label={`${nombre}: quedan ${quedan} de ${max}`} title={`${nombre}: quedan ${quedan} de ${max}`} onClick={onElegir}>
+      <button type="button" role="radio" aria-checked={!!elegida} className={cls} style={estilo} aria-label={`${nombre}: quedan ${quedan} de ${max}`} title={`${nombre}: quedan ${quedan} de ${max}`} onClick={onElegir}>
         {cuerpo}
       </button>
     );
   }
-  return <div className={cls} role="group" aria-label={`${nombre}: quedan ${quedan} de ${max}`}>{cuerpo}</div>;
+  return <div className={cls} style={estilo} role="group" aria-label={`${nombre}: quedan ${quedan} de ${max}`}>{cuerpo}</div>;
 }
