@@ -11,6 +11,7 @@ import { Token } from './Token';
 import { tipoDano } from '../domain/actor';
 import { DANO } from './glifos';
 import { usePedirArea } from './mesa/AreaMesa';
+import { saleDeQuienLanza, type Plantilla } from '../domain/areasMesa';
 import { cargarCompendio } from '../data/compendio';
 import { espaciosDe, opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
 import { espaciosDeObjetos } from '../domain/conjurosObjeto';
@@ -79,6 +80,10 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const pedirArea = usePedirArea();
   const conPlantilla = !!alc.area && !!pedirArea && (enZona || tipoObjetivo === 'enemigo');
   const [colocando, setColocando] = useState(false);
+  /** Dónde ha quedado la plantilla: si el conjuro dura, se queda ahí en el mapa. */
+  const [puesta, setPuesta] = useState<{ escenaId: string; plantilla: Plantilla } | null>(null);
+  // Una emanación alrededor de quien lanza (Guardianes espirituales) va con él
+  const sigue = alc.tipo === 'personal' && !!alc.area && !saleDeQuienLanza(alc.area, true);
   const elegibles = tipoObjetivo === 'aliado' || (enZona && !!hechizo.tiradas?.some((t) => t.tipo === 'dano'));
   const contraEnemigos = tipoObjetivo === 'enemigo';
   const limite = enZona || conPlantilla ? Infinity : vista.maximo;
@@ -100,22 +105,25 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
     if (limite === 1) { quitarOtro([]); poner([c.id]); }
   };
 
+  const colorArea = (() => { const t = hechizo.tiradas?.find((x) => x.tipo === 'dano')?.etiqueta; return (t && DANO[tipoDano(t) ?? '']?.color) || '#e9a64a'; })();
   const eleccion = {
     lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
     objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
+    ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
   };
 
   // Poner la plantilla: el diálogo se esconde, el tablero la deja colocar y vuelve con quien ha quedado dentro marcado
-  const colorArea = (() => { const t = hechizo.tiradas?.find((x) => x.tipo === 'dano')?.etiqueta; return (t && DANO[tipoDano(t) ?? '']?.color) || '#e9a64a'; })();
   const ponerArea = async () => {
     if (!pedirArea || !alc.area) return;
     setColocando(true);
-    const ids = await pedirArea({
+    const r = await pedirArea({
       nombre: hechizo.nombre, area: alc.area, personal: alc.tipo === 'personal', lanzadorId: p.id, color: colorArea,
       ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
     });
     setColocando(false);
-    if (!ids) return;
+    if (!r) return;
+    const { ids } = r;
+    setPuesta({ escenaId: r.escenaId, plantilla: r.plantilla });
     const pjs = ids.filter((id) => estado.personajes.some((q) => q.id === id));
     if (contraEnemigos) { setMarcados([]); setCriaturas(ids); } else { setMarcados(pjs); setCriaturas(ids.filter((id) => !pjs.includes(id))); }
   };

@@ -32,7 +32,7 @@ import { centroEn, DibujoDificil, DibujoRegla, DibujoRuta, Etiqueta, modoDe, typ
 import type { VistaEscena } from '../../tablero/vista';
 import { useAvisar } from '../avisos';
 import { FilaInsignias } from './Insignias';
-import { DibujoArea, useAreaViva } from './AreaMesa';
+import { AreasFijas, DibujoArea, useAreaViva } from './AreaMesa';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
@@ -673,6 +673,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   })();
   const trazos = (
     <>
+      <AreasFijas g={g} />
       <DibujoArea g={g} />
       {miRuta && (
         <>

@@ -4,9 +4,9 @@
 // regla de plantillas de la campaña (reglasMesa.ts: el centro de la casilla, al menos la mitad o cualquier trozo).
 
 import type { Area } from './alcances';
-import { fichasVivas } from './fichas';
+import { casillasDe, fichaDeActor, fichasVivas } from './fichas';
 import type { ReglaPlantilla } from './reglasMesa';
-import type { Estado } from './tipos';
+import type { AreaEnMapa, EfectoTemporal, Estado } from './tipos';
 
 export interface Punto { x: number; y: number }
 
@@ -110,3 +110,53 @@ export function actoresEnPlantilla(e: Estado, escenaId: string | undefined, p: P
 /** ¿Sale de quien lanza (y quien lanza no queda dentro)? El cono, la línea y el cubo personal. */
 export const saleDeQuienLanza = (area: Area, personal: boolean) =>
   area.forma === 'cono' || area.forma === 'linea' || (personal && (area.forma === 'cubo' || area.forma === 'cuadrado'));
+
+// ── Las áreas que se quedan en el mapa ────────────────────────────
+// Las lleva el efecto de quien lanza el conjuro (EfectoTemporal.area): se van con su concentración o su duración.
+
+export interface AreaPuesta { actorId: string; efecto: EfectoTemporal; area: AreaEnMapa }
+
+/** Las áreas que hay ahora en una escena, de personajes y de criaturas. */
+export function areasEnEscena(e: Estado, escenaId: string | undefined): AreaPuesta[] {
+  if (!escenaId) return [];
+  const r: AreaPuesta[] = [];
+  for (const a of [...e.personajes, ...(e.instancias ?? [])]) {
+    for (const ef of a.efectos ?? []) if (ef.area?.escenaId === escenaId) r.push({ actorId: a.id, efecto: ef, area: ef.area });
+  }
+  return r;
+}
+
+/** Dónde está de verdad: la que va con quien la lanza (Guardianes espirituales), centrada en su ficha. */
+export function plantillaViva(e: Estado, actorId: string, area: AreaEnMapa): Plantilla {
+  if (!area.sigue || area.plantilla.forma !== 'circulo') return area.plantilla;
+  const f = fichaDeActor(e, area.escenaId, actorId);
+  if (!f) return area.plantilla;
+  const t = casillasDe(e, f);
+  return { ...area.plantilla, c: { x: f.x + t.ancho / 2, y: f.y + t.alto / 2 } };
+}
+
+/** Quién está dentro de un área puesta (sin quien la lanza si sale de él). */
+export function dentroDeArea(e: Estado, actorId: string, area: AreaEnMapa, regla: ReglaPlantilla): string[] {
+  const excluir = area.sigue || (area.personal && saleDeQuienLanza(area.forma, true)) ? actorId : undefined;
+  return actoresEnPlantilla(e, area.escenaId, plantillaViva(e, actorId, area), regla, (f) => casillasDe(e, f), excluir);
+}
+
+/** Mueve un área puesta a otro sitio. Puro; si ya no está, no hace nada. */
+export function moverAreaEfecto(e: Estado, actorId: string, efectoId: string, plantilla: Plantilla): Estado {
+  const mover = <T extends { id: string; efectos?: EfectoTemporal[] }>(x: T): T =>
+    (x.id !== actorId || !x.efectos?.some((ef) => ef.id === efectoId && ef.area) ? x
+      : { ...x, efectos: x.efectos.map((ef) => (ef.id === efectoId && ef.area ? { ...ef, area: { ...ef.area, plantilla } } : ef)) });
+  return { ...e, personajes: e.personajes.map(mover), ...(e.instancias ? { instancias: e.instancias.map(mover) } : {}) };
+}
+
+/** Mueve una plantilla entera (dx, dy casillas): la esfera, el cubo, el cono o la línea con su origen. */
+export function desplazar(p: Plantilla, dx: number, dy: number): Plantilla {
+  if (p.forma === 'circulo' || p.forma === 'cuadrado') return { ...p, c: { x: p.c.x + dx, y: p.c.y + dy } };
+  return { ...p, o: { x: p.o.x + dx, y: p.o.y + dy } };
+}
+
+/** El punto donde se agarra un área para moverla: su centro (en el cono y la línea, a media longitud). */
+export function asaDe(p: Plantilla): Punto {
+  if (p.forma === 'circulo' || p.forma === 'cuadrado') return p.c;
+  return { x: p.o.x + p.d.x * p.largo / 2, y: p.o.y + p.d.y * p.largo / 2 };
+}

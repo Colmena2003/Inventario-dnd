@@ -9,6 +9,8 @@ import type { Records } from './records';
 import type { ClaveIcono } from '../ui/iconos';
 import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
+import type { Plantilla } from './areasMesa';
+import type { Area } from './alcances';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
 
@@ -116,6 +118,26 @@ export interface EfectoTemporal {
   porTurno?: PorTurno;
   /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
   iconoUrl?: string;
+  /**
+   * El área que deja en el mapa (Nube apestosa, Rayo de luna, Plaga de insectos…): la lleva el efecto de quien lo lanza
+   * y se va con él (al perder la concentración o acabarse su duración). Quien lo lanza y el Máster la mueven.
+   */
+  area?: AreaEnMapa;
+}
+
+/** Un área que se queda en el mapa mientras dura su conjuro (areasMesa.ts). En casillas de su escena. */
+export interface AreaEnMapa {
+  escenaId: string;
+  plantilla: Plantilla;
+  /** Cómo es el área del conjuro, para volver a ponerla con el ratón. */
+  forma: Area;
+  personal?: boolean;
+  /** Va con quien lo lanza (Guardianes espirituales): su centro es el de su ficha. */
+  sigue?: boolean;
+  color: string;
+  /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
+  salvacion?: { car: Caracteristica; cd: number };
+  dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' };
 }
 
 /** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
@@ -1080,6 +1102,34 @@ export interface ResultadoObjetivo {
   personajeId: string;
   nombre: string;
   cambios: string[];
+  /** Su salvación, para enseñarla con su dado: los d20 que salieron, su bono y si la supera. */
+  salvacion?: SalvacionTirada;
+}
+
+/** Una salvación ya tirada, tal como sale en la tarjeta. `falla`: la falla sin tirar (paralizado contra DES). */
+export interface SalvacionTirada {
+  car: Caracteristica;
+  cd: number;
+  total: number;
+  supera: boolean;
+  dados?: number[];
+  mod?: number;
+  modo?: Modo;
+  falla?: true;
+}
+
+/** El daño que le ha llegado a cada uno de un área o de un conjuro con objetivos: ya aplicado. */
+export interface GolpeObjetivo {
+  personajeId: string;
+  nombre: string;
+  n: number;
+  /** Superó la salvación (la mitad o nada). */
+  supera?: boolean;
+  pvAntes?: number;
+  pvDespues?: number;
+  pvMax?: number;
+  /** CD de la salvación de concentración que tiene que tirar. */
+  concentracion?: number;
 }
 
 /** Copia de un lanzamiento tal como ocurrió, con sus números: la tarjeta del registro no cambia después. */
@@ -1127,6 +1177,10 @@ export interface TarjetaLanzamiento {
   lanzamientoId?: string;
   /** Alguien lo ha contrarrestado (Contrahechizo, reacciones.ts): quién y si el conjuro falla. */
   contrarrestado?: { por: string; exito: boolean };
+  /** El daño que ya ha llegado a cada objetivo (un rasgo que tira el daño al usarlo). */
+  golpes?: GolpeObjetivo[];
+  /** Se repite sobre quien está dentro de su área (no se gasta nada). */
+  repeticion?: true;
 }
 
 /** Una parte del daño que sigue a un ataque, con cómo es su crítico. */
@@ -1153,6 +1207,8 @@ export type EntradaRegistro = {
   }
   | {
     tipo: 'tirada'; tirada: Tirada; ataque?: RefAtaque; respondeA?: string; nota?: string;
+    /** El daño de un conjuro ya aplicado a cada uno (prepararDanoConjuro): la tarjeta lo enseña en filas. */
+    golpes?: GolpeObjetivo[];
     /** Ataque de un rasgo: el daño que se puede tirar desde el mismo mensaje (doblado si fue crítico). */
     siguiente?: SiguienteDano;
     /** Icono del conjuro o rasgo que tira, si tiene. */

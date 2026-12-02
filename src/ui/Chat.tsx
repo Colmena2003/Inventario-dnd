@@ -39,6 +39,7 @@ import { esIlustracion, IconoRasgo } from './glifos';
 import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
+import { FilasGolpes, FilasSalvacion } from './FilasTarjeta';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
@@ -709,7 +710,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
   const colgadas = danos;
   // Su daño, sin las tiradas de sus efectos
   danos = danos.filter((x) => x.tipo === 'tirada' && !x.efectoId);
-  const nivel = z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const nivel = z.repeticion ? 'Se repite en su área' : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   const [entera, setEntera] = useState(false);
   const [tirando, setTirando] = useState(false);
   const largo = (z.descripcion?.length ?? 0) > LARGO;
@@ -732,20 +733,22 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <div key={t.tirada.id} className="tj-dano">
           <span className="tj-k">{t.etiqueta && t.tipo === 'otra' ? t.etiqueta : `${NOMBRE_TIRADA[t.tipo]}${t.etiqueta ? ` ${t.etiqueta}` : ''}`}</span>
           <Resultado t={t.tirada} pequeno />
-          {(t.tipo === 'dano' || t.tipo === 'curacion') && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
+          {(t.tipo === 'dano' || t.tipo === 'curacion') && !z.golpes?.length && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
         </div>
       ))}
       {z.salvacion && <BloqueSalvacion s={z.salvacion} />}
       <Contrahechizos l={l} />
       {z.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{z.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
-      {z.objetivos.length > 0 && (
+      <FilasSalvacion objetivos={z.objetivos} />
+      {z.objetivos.some((o) => !o.salvacion) && (
         <ul className="tj-objetivos">
-          {z.objetivos.map((o) => (
+          {z.objetivos.filter((o) => !o.salvacion).map((o) => (
             <li key={o.personajeId}><b>{o.nombre}</b><span>{o.cambios.join(' · ')}</span></li>
           ))}
         </ul>
       )}
+      {!!z.golpes?.length && <FilasGolpes golpes={z.golpes} />}
       {z.gasto && <p className="tj-nota">{z.gasto}.</p>}
       {z.enemigos != null && <p className="tj-nota">Hasta {z.enemigos} {z.enemigos === 1 ? 'criatura' : 'criaturas'}: lo aplica la mesa.</p>}
       {z.efecto && !z.objetivos.length && <p className="tj-nota">{z.efecto}</p>}
@@ -756,9 +759,14 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <div key={x.id} className="tj-dano">
           <span className="tj-k">Daño</span>
           <Resultado t={x.tirada} pequeno />
-          {d?.alSuperar === 'mitad' && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(x.tirada) / 2)}</span>}
-          {x.nota && <p className="tj-nota varias">{x.nota}</p>}
-          <BotonesAplicar t={x.tirada} respondeA={x.id} />
+          {d?.alSuperar === 'mitad' && !x.golpes?.length && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(x.tirada) / 2)}</span>}
+          {/* Con objetivos, el daño ya les ha llegado: sus filas, sin botones de aplicar (lo aplicarían dos veces) */}
+          {x.golpes?.length ? <FilasGolpes golpes={x.golpes} /> : (
+            <>
+              {x.nota && <p className="tj-nota varias">{x.nota}</p>}
+              {!d?.atrapados?.length && <BotonesAplicar t={x.tirada} respondeA={x.id} />}
+            </>
+          )}
         </div>
       ))}
       {d && !hecho && (
