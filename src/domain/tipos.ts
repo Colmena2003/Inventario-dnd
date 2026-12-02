@@ -400,8 +400,10 @@ export interface HabilidadPj {
   compendioId?: string;
   /** El rasgo que originó esta elección (una opción de espíritu totémico viene de «Path of the Totem Warrior»). */
   origen?: string;
-  /** Su icono en el compendio. */
+  /** Imagen subida o elegida en el compendio. */
   iconoUrl?: string;
+  /** Icono general elegido cuando el rasgo no tiene imagen. */
+  icono?: string;
   /** Efectos que acompañan a sus ataques o a su uso (efectosAtaque.ts). */
   efectosAtaque?: EfectoAtaque[];
   /**
@@ -1043,7 +1045,7 @@ export interface RefAtaque {
  * Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). La CD de la salvación
  * va ya calculada; `tirada` y `efectoTirada` son de las tarjetas de antes de la versión 7.
  */
-export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada' | 'iconoUrl' | 'efectosAtaque'> & { habilidadId?: string };
+export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada' | 'iconoUrl' | 'icono' | 'efectosAtaque'> & { habilidadId?: string };
 
 /** Una tirada de daño que espera su botón en el registro. */
 export interface ParteDano {
@@ -1132,6 +1134,8 @@ export type EntradaRegistro = {
 } & (
   | {
     tipo: 'mensaje'; texto: string; emote?: boolean;
+    /** Un rasgo susurrado usa la misma fila privada y el mismo remitente que cualquier mensaje. */
+    rasgo?: { personajeId: string; nombrePersonaje: string; habilidad: TarjetaHabilidad };
     /** Privado: solo lo ven quien lo escribe y este personaje (o «dm»). */
     para?: string;
   }
