@@ -12,17 +12,15 @@
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (200)
+## Después: lo demás (174)
 
-### Notas «a elegir» que el creador no pide (49)
+### Notas «a elegir» que el creador no pide (23)
 
-- [ ] **Aprende N idioma a elegir** (25): Cult of the Dragon Initiate, Echoing Soul, Prodigy, Symbiotic Being, Custom Lineage (Darkvision), Custom Lineage (Skill Proficiency), Half-Elf (Variant; Aquatic Elf Descent), Half-Elf (Variant; Drow Descent), Half-Elf (Variant; Mark of Detection), Half-Elf (Variant; Mark of Storm), Half-Elf (Variant; Moon Elf or Sun Elf Descent), Half-Elf (Variant; Wood Elf Descent)…
 - [ ] **Competencia con N herramienta a elegir** (7): Artificer Initiate, Prodigy, Githyanki, Human (Mark of Making), Vedalken, Warforged, Warforged
 - [ ] **Pericia en una habilidad con la que ya tenga competencia, a elegir** (5): Boon of Skill, Echoing Soul, Prodigy, Skill Expert, Skill Expert
 - [ ] **Competencia en Perspicacia, Percepción o Supervivencia, a elegir** (5): Elf (Drow Lineage), Elf (High Elf Lineage), Elf (Lorwyn Lineage), Elf (Shadowmoor Lineage), Elf (Wood Elf Lineage)
 - [ ] **Competencia con N herramientas a elegir** (2): Crafter, Autognome
 - [ ] **Competencia con hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, N herramienta a elegir** (2): Dwarf (Mark of Warding), Dwarf (Hill)
-- [ ] **Aprende N idiomas a elegir** (1): Linguist
 - [ ] **Competencia con N armas a elegir** (1): Weapon Master
 - [ ] **Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, N herramienta a elegir** (1): Dwarf (Mountain)
 

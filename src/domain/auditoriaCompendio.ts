@@ -4,6 +4,7 @@
 // auditoriaCompendio.test.ts la compara con la de pendientes conocidos (auditoriaCompendio.pendientes.json) para que
 // ningún hueco nuevo pase sin verse y cada arreglo tache el suyo. El informe legible lo escribe scripts/auditoria.ts.
 
+import { idiomasDeNota } from './idiomas';
 import { NOTA_TAMANO, tamanosAElegir, type EleccionClase, type EntradaCompendio, type EntradaConjuro, type RasgoClase } from './compendio';
 import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
@@ -132,6 +133,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         if (m.objetivo !== 'nota' || !m.texto) continue;
         // El tamaño a elegir ya lo pide el asistente (compendio.ts, tamanosAElegir)
         if (x.categoria === 'raza' && NOTA_TAMANO.test(m.texto.trim()) && tamanosAElegir(x).length) continue;
+        // Los idiomas a elegir ya los piden el asistente y la ficha (idiomas.ts)
+        if (idiomasDeNota(m.texto)) continue;
         const tipo: TipoHueco | null = A_MANO.test(m.texto) ? 'añadir-a-mano' : A_ELEGIR.test(m.texto) ? 'nota-a-elegir' : null;
         if (tipo) r.push({ clave: `${x.id}|${tipo}|${normal(m.texto)}`, tipo, version: x.version, donde, detalle: m.texto });
       }
