@@ -9,6 +9,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
 import { describirMod } from '../domain/describir';
 import { textosCompetencias } from '../domain/competenciasEquipo';
+import { edicionPj } from '../domain/ediciones';
+import { idiomasDe } from '../domain/idiomas';
 import { objetoActivo } from '../domain/efectos';
 import { compararAtaques, tiradaDeValor } from '../domain/ataques';
 import { crearTirada, estiloDe, formula } from '../domain/dados';
@@ -475,16 +477,24 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
 
 // ── Desglose del personaje elegido ────────────────────────────────
 
-/** [5e] Con qué armaduras, armas y herramientas es competente (C-3.2). */
+/** [5e] Con qué armaduras, armas y herramientas es competente (C-3.2), y sus idiomas (C-6). */
 function CompEquipo({ h }: { h: Hoja }) {
+  const { estado } = useCofre();
   const t = textosCompetencias(h.compEquipo);
   const todas = 'Todas (sin clase conocida)';
+  const idiomas = idiomasDe(h.p, edicionPj(estado, h.p));
   return (
     <>
-      <h3 className="sec">Competencias de equipo</h3>
+      <h3 className="sec">Competencias e idiomas</h3>
       <div className="est-fila"><span>Armaduras</span><span className="txt larga">{t.armaduras ?? todas}</span></div>
       <div className="est-fila"><span>Armas</span><span className="txt larga">{t.armas ?? todas}</span></div>
       <div className="est-fila"><span>Herramientas</span><span className="txt larga">{t.herramientas}</span></div>
+      <div className="est-fila"><span>Idiomas</span><span className="txt larga">{idiomas.conocidos.join(', ') || '—'}</span></div>
+      {idiomas.faltan > 0 && (
+        <p className="est-aviso-idiomas">
+          Le {idiomas.faltan === 1 ? 'falta 1 idioma' : `faltan ${idiomas.faltan} idiomas`} por elegir: se eligen al editar la ficha.
+        </p>
+      )}
     </>
   );
 }

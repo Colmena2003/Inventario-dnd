@@ -9,11 +9,12 @@ import trasfondos from '../data/compendio/trasfondos.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaClase, EntradaCompendio } from './compendio';
 import { CLASES_EQUIPO, competenciasEquipo, competenteConArma, competenteConArmadura, leerCompetencias } from './competenciasEquipo';
-import { baseDeMetodo, borradorVacio, construirPersonaje, pendientes, type Borrador } from './creador';
+import { baseDeMetodo, borradorVacio, construirPersonaje, pendientes, vistaPrevia, type Borrador } from './creador';
 import { HERRAMIENTAS_LADRON } from './decisiones';
 import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from './equipoInicial';
 import { cambiarEdicion, type Edicion } from './ediciones';
 import { hoja } from './hoja';
+import { idiomasDe } from './idiomas';
 import { catalogoDe } from './progresion';
 import type { Estado, HabilidadPj, Objeto, Personaje } from './tipos';
 
@@ -220,5 +221,39 @@ describe('en la hoja', () => {
     const h14 = hoja(e14, e14.personajes[0]);
     expect(h14.armaduraSinComp).toBe('Shield');
     expect(h14.ca.total).toBe(hoja(campana('2014', e14.personajes[0], []), e14.personajes[0]).ca.total + 2);
+  });
+});
+
+describe('C-6: elecciones de subclase que antes no tenían menú', () => {
+  const base14 = (claseId: string, nivel: number, niveles: Borrador['niveles']): Borrador => ({
+    ...borradorVacio(e0), edicion: '2014', metodo: 'estandar', base: baseDeMetodo('estandar'), equipoListo: true, nombre: 'Prueba',
+    claseId, razaId: 'raza:human', trasfondoId: 'trasfondo:soldier', nivel, inicial: eleccionAuto(claseId, 'trasfondo:soldier'), niveles,
+  });
+  const faltaDe = (b: Borrador) => Object.values(pendientes(e0, b, c14)).flat().join(' · ');
+
+  it('bardo del Colegio del Saber 2014: pide sus tres competencias extra y las tiene', () => {
+    const lore = clase('clase:bard').subclases!.find((s) => s.id === 'subclase:bard-lore')!;
+    const bardo = (nivel: number, desde: number, hasta: number) => c14.conjuros.filter((x) => x.clases.includes('Bardo') && x.conjuro.nivel === nivel).slice(desde, hasta).map((x) => x.id);
+    const b = base14('clase:bard', 3, [
+      { habilidades: ['acrobacias', 'arcanos', 'engano'], conjuros: [...bardo(0, 0, 2), ...bardo(1, 0, 4)] }, { conjuros: bardo(1, 4, 5) }, { subclaseId: lore.id, conjuros: bardo(2, 0, 1), experto: ['acrobacias', 'arcanos'] },
+    ]);
+    for (const n of [1, 2, 3]) expect(faltaDe(b)).toContain(`Competencia extra ${n} de 3`);
+    b.niveles[2] = { ...b.niveles[2], elecciones: { 'Competencia extra 1 de 3': [{ nombre: 'Medicina' }], 'Competencia extra 2 de 3': [{ nombre: 'Religión' }], 'Competencia extra 3 de 3': [{ nombre: 'Sigilo' }] } };
+    expect(faltaDe(b)).toBe('');
+    const p = vistaPrevia(e0, b, c14);
+    const h = hoja({ ...e0, personajes: [p], objetos: [] }, p);
+    for (const k of ['medicina', 'religion', 'sigilo'] as const) expect(h.habilidades[k].competente).toBe(true);
+  });
+
+  it('cerebro 2014: elige su juego y suma dos idiomas a elegir', () => {
+    const mm = clase('clase:rogue').subclases!.find((s) => s.id === 'subclase:rogue-mastermind-xge')!;
+    const b = base14('clase:rogue', 3, [{ habilidades: ['acrobacias', 'sigilo', 'engano', 'investigacion'], experto: ['acrobacias', 'sigilo'] }, {}, { subclaseId: mm.id }]);
+    expect(faltaDe(b)).toContain('Juego del cerebro');
+    b.niveles[2] = { ...b.niveles[2], elecciones: { 'Juego del cerebro': [{ nombre: 'Naipes' }] } };
+    expect(faltaDe(b)).toBe('');
+    const p = vistaPrevia(e0, b, c14);
+    expect(competenciasEquipo(p).herramientas.join()).toMatch(/naipes/i);
+    // Humano: Común y uno a elegir; soldado: ninguno; cerebro: dos más
+    expect(idiomasDe(p, '2014').aElegir).toBe(3);
   });
 });

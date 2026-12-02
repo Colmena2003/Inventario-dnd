@@ -218,7 +218,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
               {listaAmpliada.length > 0 && (
                 <section className="cw-conj2-ampliada" aria-label="Lista ampliada de la subclase">
                   <header>
-                    <h5>Lista ampliada · {plan.subclase?.nombre}</h5>
+                    <h5>{plan.tituloAmpliada ?? `Lista ampliada · ${plan.subclase?.nombre ?? ''}`}</h5>
                     <small>Tu subclase suma estos conjuros a la lista de {plan.clase.nombre}: se eligen como los demás y ocupan el mismo cupo.</small>
                   </header>
                   <div className="cw-conj2-rejilla">

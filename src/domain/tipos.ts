@@ -483,6 +483,11 @@ export interface Personaje {
     /** Competencias con armas, armaduras y herramientas añadidas a mano o elegidas; el resto sale de sus rasgos (competenciasEquipo.ts). */
     armas?: string[]; armaduras?: ('ligera' | 'media' | 'pesada' | 'escudos')[]; herramientas?: string[];
   };
+  /**
+   * Idiomas elegidos o añadidos a mano (C-6). Los fijos (raza, trasfondo, clase) no se guardan: salen de lo que es el
+   * personaje (idiomas.ts, `idiomasDe`).
+   */
+  idiomas?: string[];
   /** Velocidad a pie en pies. */
   velocidad?: number;
   tamano?: Tamano;

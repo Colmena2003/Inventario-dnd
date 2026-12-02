@@ -54,6 +54,74 @@ esconden; región y facción en texto libre con sugerencias; pestaña «Personaj
 - Falta (propuesto, sin hacer): enlazar un PNJ con estadísticas a su criatura del bestiario para ponerlo en el mapa sin
   copiarlo (hoy «Llevar al bestiario» hace una copia, como antes); el tablero de relaciones con hilos es C2.
 
+**2026-12-02 · C-6, grupo C: conjuros a elegir de clases y subclases** (rama `cofre/huecos-conjuros`, sale de
+`cofre/huecos-subclase`). La dueña eligió C1 y C2; C3 (la magia entera del Caballero arcano, el Embaucador arcano y las
+Artes místicas, que hoy no tienen espacios ni conjuros) queda como tarea aparte por decidir.
+- **C1:** `conjurosRasgo.ts` (`CONJUROS_RASGO`: Arcano místico 2014 y 2024, Conjuros insignia, los ocho «Savant» de
+  2024, Secretos mágicos adicionales, Descubrimientos mágicos, trucos de Saber primigenio, Estudiante de lo arcano,
+  Iniciado arcano, Acólito de la naturaleza, Truco extra del Círculo de la Tierra, Ilusión menor). Usa el sistema de
+  conjuros de razas y dotes (`conjurosOtorgados.ts`): `Ganancia.conjurosRasgo`, `DecisionesNivel.conjurosRasgo`, lo
+  que falta en `faltaEnNivel` y los rasgos de conjuro en `aplicarNivel`; un bloque por rasgo en cada nivel del asistente.
+  Más las habilidades que van con esos rasgos (Saber primigenio, Acólito, Estudiante de lo arcano) y el Druídico del
+  Colegio de la Luna.
+- **C2:** `SECRETOS_MAGICOS` (seleccionConjuros.ts): el bardo de 2014 desde el nivel 10 ve aparte los conjuros de todas
+  las clases. Es más permisivo que el manual (que lo limita a los conjuros nuevos de los niveles 10, 14 y 18).
+- Auditoría 80 → 50 (rasgos con elección sin menú 49 → 19: las opcionales y raras del grupo E, Conjuros del vestigio
+  y C3). 5 pruebas en `conjurosRasgo.test.ts`; 1179 pruebas y build en verde; a mano en «Aurora» (brujo de nivel 11:
+  «Arcano místico (nivel 6)»). Sin probar a mano: elegir el conjuro y verlo en la ficha (lo cubren las pruebas del
+  dominio). Pendiente de proponer: que los «Savant» sumen un conjuro gratis cada vez que se gana un nivel de espacio.
+
+**2026-12-02 · C-6: rasgos de clase y subclase que se eligen sin menú, grupos A, B y D** (rama `cofre/huecos-subclase`,
+sale de `cofre/huecos-herramientas`, sin subir). La dueña agrupó los 121 y eligió A (habilidades y herramientas) y B
+(idiomas), y apartar D.
+- **D (51):** se eligen en la mesa al usarlos o al descansar (Acción astuta, Tercer ojo, tierra del Círculo…):
+  `ELIGE_AL_USAR` en auditoriaCompendio.ts, cuentan aparte como los que solo eligen a quién afectan.
+- **A:** 33 reglas nuevas en `REGLAS_TEXTO` (decisiones.ts) con `habOpc`, `pericOpc`, `artesanoOpc`, `JUEGOS`,
+  `trucoOpc`, `siYaLaTenia` y `UN_IDIOMA` (la opción «un idioma» lleva la nota que cuenta idiomas.ts). Los trucos de
+  dos (Arquero arcano, Poder del gigante) quedan en el rasgo con su texto: para lanzarlos se añaden desde el compendio.
+  Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha) y no se imponen: quedan en el grupo E.
+- **B:** `IDIOMAS_SUBCLASE` en idiomas.ts (por `subclaseId`).
+- Auditoría 154 → 80 (rasgos con elección sin menú 121 → 49: quedan C, conjuros, y E, raros u opcionales). Pruebas
+  nuevas (bardo del Saber y Cerebro con el asistente); 1174 pruebas y build en verde; a mano en «Aurora» (Maestro de
+  batalla 2024: los dos menús, «Listo» al elegir).
+
+**2026-12-02 · C-6, parte 3: herramientas, armas y pericias a elegir** (rama `cofre/huecos-herramientas`, sale de
+`cofre/huecos-idiomas`, sin subir). `eleccionesDeNotas` (compendio.ts) lee las notas «N herramientas/armas a elegir»,
+«Pericia en una habilidad…» y «Competencia en A, B o C, a elegir»; `Eleccion` guarda `herramientas`, `armas`,
+`pericias` y `habilidadesNota`; `modsDeNotas` los pasa a la ficha (notas «Competencia con …» que ya lee
+competenciasEquipo.ts, y modificadores de pericia y habilidad). Sin elegir no falla: la nota sigue como antes. Menús en
+«Tu elección» (raza y dote de origen) y en la dote al subir de nivel (`EleccionDeEntrada`). Arreglo: los linajes
+élficos de 2024 ofrecían cualquier habilidad; ahora solo Perspicacia, Percepción o Supervivencia. Auditoría 177 → 154
+(las notas «a elegir» quedan en 0). 3 pruebas en `eleccionesNotas.test.ts`; 1172 pruebas y build en verde; a mano en
+«Aurora» (elfa del bosque y Crafter). Falta: el Compendio («Añadir a la ficha» una dote suelta) aún no pide estas
+elecciones; Crafter debería limitar a herramientas de artesano. Con esto, las tres partes de lo primero de C-6 (tamaño,
+idiomas, herramientas) están hechas; lo siguiente de C-6 son los 123 rasgos de clase que piden elegir sin menú.
+
+**2026-12-02 · C-6, parte 2: idiomas** (rama `cofre/huecos-idiomas`, sale de `cofre/huecos-tamano`, sin subir).
+`domain/idiomas.ts` (`idiomasDe`): la ficha guarda solo los elegidos (`Personaje.idiomas`); los fijos salen de lo que es
+el personaje, así los de antes los tienen sin tocar nada. Reglas comprobadas con permiso de la dueña en D&D Beyond
+(2024: «Choose Languages», Común y dos de la tabla estándar; 2014: rasgo «Languages» de cada raza) y en el compendio
+(Druidic, Thieves' Cant, Deft Explorer, Favored Enemy). Los de raza y trasfondo de 2014 se leen del compendio con
+`scripts/idiomas-origen.ts` → `idiomasOrigen.ts` (70 razas, 67 trasfondos); las 66 razas de 2014 sin ese rasgo
+(Mordenkainen y posteriores) usan la regla de esos libros, Común y otro a elegir (no está en las reglas gratuitas). Las
+notas «Aprende N idiomas a elegir» de dotes también cuentan. Asistente: bloque «Idiomas» en el trasfondo (no bloquea:
+avisa). Ficha: fila «Idiomas» y aviso de los que faltan en Estadísticas › Desglose (el bloque pasa a «Competencias e
+idiomas»), y elección en el editor de la ficha. Auditoría 203 → 177. 6 pruebas en `idiomas.test.ts`; 1169 pruebas y
+build en verde; a mano en «Aurora» (asistente y pícaro hecho a mano). Sin SQL. Pendiente de mirar: en 2024 los dos
+idiomas base deberían ser de la tabla estándar y hoy se puede marcar uno raro; Explorador hábil opcional de 2014 no
+suma sus dos idiomas.
+
+**2026-12-02 · C-6, parte 1: tamaño a elegir** (rama `cofre/huecos-tamano`, de `main` 82bfafc, sin subir). Orden de
+C-6 decidido por la dueña: tamaño → idiomas → herramientas y pericias, cada parte en su rama. Las 41 razas con la nota
+«Tamaño a elegir: pequeño o mediano» piden el tamaño en «Tu elección» del paso de Origen (`tamanosAElegir` y
+`tamanoDeRaza` en `compendio.ts`; `Eleccion.tamano`; `creador.ts` lo pone en la ficha; sin elegir, el de la raza). La
+auditoría deja de contarlas: 244 → 203 huecos. Prueba nueva en `progresion.test.ts` (aasimar 2024 pequeño o mediano);
+1163 pruebas y build en verde; a mano en la campaña local «Aurora» (2024). Los personajes ya creados cambian su tamaño en
+el editor de la ficha, como antes. Sin SQL.
+Decidido para la parte 2 (idiomas): fila «Idiomas» en Estadísticas (el bloque pasa a «Competencias e idiomas»), el
+asistente los pide, y en los personajes ya creados se rellenan solos los fijos de raza y trasfondo con aviso de los
+«a elegir». Permiso para leer las reglas de idiomas en D&D Beyond.
+
 **2026-12-02 · Atlas visible y en el servidor** (hecho en el PC 1, a petición de la dueña). `cofre/atlas` sin `pronto` (encendido por defecto; el DM lo apaga en Herramientas), con su novedad, fusionada en `main` (`d077a11`). Aplicados en el servidor el `18-tiradas-criatura` y el `19-atlas` (migraciones `18-tiradas-criatura` y `19-atlas`): `e_atlas` existe, `tablas_nombres` lleva `atlas` y `estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Siguen pendientes las fases 2 a 5 de `ATLAS.md`.
 
 **2026-12-01 · Atlas, fase 1: mapa y marcadores** (rama `cofre/atlas`; encargo y estado por fase en
