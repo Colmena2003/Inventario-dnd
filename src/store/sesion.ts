@@ -72,6 +72,8 @@ export interface Sincronizacion {
   activa: CampanaActiva | null;
   /** Código de la party compartida abierta (null si es de este navegador o no hay ninguna). */
   codigo: string | null;
+  /** El servidor filtra por destinatario las filas compartidas del Registro. */
+  enTablas: boolean;
   /** Se está volviendo a abrir la campaña de antes de recargar la página. */
   recuperando: boolean;
   /** Código que venía en el enlace, para destacarlo en la pantalla de inicio. */
@@ -528,10 +530,11 @@ export function useSesion(): Sesion {
     else setEstado((e) => probarAccion(e, a));
   }, []);
 
+  const enTablas = sala.current?.enTablas ?? false;
   const sync = useMemo<Sincronizacion>(
-    () => ({ disponible: supabaseDisponible, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, motivoDescarte, porEnviar, abrir, crearCampana, importarCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir, cuentas, miembros, nombrarDm: nombrar,
+    () => ({ disponible: supabaseDisponible, enTablas, conexion, activa, recuperando: !!recuperando, codigo, sugerida, error: errorSync, descartes, motivoDescarte, porEnviar, abrir, crearCampana, importarCampana, recienCreada, yaInvitados, olvidar: olvidarCampana, crear: compartir, unirse, borrar, salir, cuentas, miembros, nombrarDm: nombrar,
       propiedad, pedirPersonaje: pedirPj, responderSolicitud, asignarPersonaje: asignarPj, presentes, yoPresente, efimero, escucharEfimero }),
-    [conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, motivoDescarte, porEnviar, abrir, crearCampana, importarCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir, cuentas, miembros, nombrar,
+    [enTablas, conexion, activa, recuperando, codigo, sugerida, errorSync, descartes, motivoDescarte, porEnviar, abrir, crearCampana, importarCampana, recienCreada, yaInvitados, olvidarCampana, compartir, unirse, borrar, salir, cuentas, miembros, nombrar,
       propiedad, pedirPj, responderSolicitud, asignarPj, presentes, yoPresente, efimero, escucharEfimero],
   );
 
