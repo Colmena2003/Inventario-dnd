@@ -23,6 +23,7 @@ import { MenuProvider } from './ui/Menu';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
 import { useWeb } from './ui/web';
+import { BotonViaje } from './ui/BotonViaje';
 import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
 import { AtajosCantidad } from './ui/Contador';
@@ -251,6 +252,7 @@ export default function App() {
             <>
             <Topbar activa={pestana} onPestana={irAPestana} onMesa={() => irAWeb('mesa')} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
             <Retratos activo={personajeActivo} onActivo={verPersonaje} />
+            {herramientas.tablero && <BotonViaje en="cofre" onIr={() => irAWeb('mesa')} />}
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {pestana === 'grupal' || !disponible ? (
               <>

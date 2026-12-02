@@ -11,8 +11,53 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   - `critico` (doblar o máximo + tirada): donde se tira el daño de un crítico (`dados.ts` / `ataques.ts`), usar
     `danoCritico(reglasMesaDe(e).critico, caras, primera, segunda)`.
   Cuando estén, quitar las dos de `REGLAS_SIN_APLICAR` en `reglasMesa.ts` (la pantalla deja de avisar).
+- **Aviso (2026-12-02, `mesa/efectos-hud`)**: la Mesa ha tocado reglas del Cofre para los efectos y las acciones de más.
+  `Economia.accion/adicional/reaccion` pueden ser número (cuántas gastadas; `true` = una): usad `agotadoRecurso` o
+  `recursoDe` en vez de mirar si son verdaderas. Modificadores nuevos `acciones`, `adicionales`, `reacciones`.
+  `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-02 · Efectos, objetivos, fichas informativas y acciones de más (HUD a lo BG3)** (rama `mesa/efectos-hud`; sin
+SQL). Encargo de la dueña con tres referencias de BG3 (fichas de «Hamstring Shot» y «Guiding Bolt», casillas de acción).
+- **Insignias** (`domain/insignias.ts` + `ui/mesa/Insignias.tsx`): una sola lista de lo que afecta a cada actor
+  (concentración del lanzador, efectos con el icono de su conjuro, condiciones, agotamiento) para el token del mapa
+  (`CapaFichas`, sustituye a `mf-conds` y al anillo `mf-conc`), Grupo, barra de mano e iniciativa. Nunca iniciales.
+  Clic derecho: quitar el efecto o dejar la concentración.
+- **Ficha informativa** (`ui/mesa/InfoHud.tsx`, `styles/hudInfo.css`): sustituye a los `title` del navegador en todo el
+  tablero (lo que aún tenga `title` pasa solo a una ficha compacta). Conjuros, armas, rasgos, objetos, acciones comunes,
+  recursos de acción y efectos: rango de daño (`rangoFormula`), dados y tipo, propiedades con icono, coste en el pie.
+- **Catálogo de iconos propios** (`ui/glifos.tsx`): unos 80 glifos SVG con el estilo de los iconos de conjuro (acciones
+  básicas, rasgos de clase y raza, categorías, tipos de daño, propiedades). `IconoRasgo` decide el icono de cualquier
+  rasgo y se usa también en las fichas y el registro.
+- **Objetivos** (`LanzarConjuro.tsx`, `UsarRasgo.tsx`): tokens reales con halo del bando, sin el borde blanco;
+  `candidatosObjetivo` (`hudMesa.ts`) da la party y las criaturas del combate o de la escena de quien lanza.
+- **Recursos de acción con cuenta** (`economia.ts`): `maximoRecurso` = 1 + modificadores `acciones`/`adicionales`/
+  `reacciones` + lo concedido en el turno; `gastar` cuenta (una sigue siendo `true`). `EconomiaActor` las pinta como la
+  referencia (1, 2, 3, 4 y cifra desde 5). Acelerar ya da la acción de verdad; receta de Oleada de acción.
+- Tocado en archivos del Cofre (pequeño y compatible, ver «Pide al Cofre»): `lanzamiento.ts`, `economia.ts`,
+  `reacciones.ts`, `rasgosAuto.ts`, `uso.ts`, `tipos.ts`, `catalogo.ts`, `describir.ts`, `hechizos.json` y `scripts/bg3`
+  (Haste), y el icono de reserva de `RasgoPiezas`, `FichaRasgos`, `FichaConjuros`, `Chat` y `TirarArma`.
+- Falta: el tipo de criatura (Hold Person solo a humanoides) no se comprueba; un conjuro contra enemigos pone su marca
+  al lanzarlo y, si el objetivo se salva, se quita a mano.
+
+**2026-12-02 · Rediseño del HUD del tablero** (rama `mesa/hud-tablero`; sin SQL). Encargo de la dueña con boceto y BG3
+como referencia de calidad.
+- **Iniciativa** (`CintaIniciativa` en `ui/mesa/CombateMesa.tsx`, `styles/hud.css`): flota sin caja; placa con la tirada y
+  filo de afiliación (`domain/hudMesa.ts`, `afiliacionDe`: party azul, aliado verde = actitud «no agresiva», enemigo rojo
+  = «agresiva», neutral amarillo = «desconocida» o sin plantilla). Quien actúa, más grande, con luz y marca. Al cambiar de
+  turno se deslizan (FLIP con Web Animations, `useDeslizar`). Mandos del Máster: cambiar orden (arrastrar; guarda con
+  `reordenarIniciativa` + `fijarIniciativa`, cada uno toma la tirada del hueco), volver, avanzar y terminar.
+- **«Tu turno»** (`AvisoTuTurno`): letrero de 1,9 s solo para el jugador al que le toca.
+- **Grupo** (`ui/mesa/PanelGrupo.tsx`): pestaña del borde izquierdo en espejo del Registro (cerrada de entrada,
+  se recuerda en `cofre:mesa:grupo-abierto`); sustituye a la columna fija de tokens. Condiciones, agotamiento y efectos
+  en cuadritos con tono (`tonoEfecto`) y su detalle al pulsarlos (reglas de la condición por edición).
+- **Barra de mano**: cresta centrada sobre la rejilla; fondo y nombre de cada zona (`Zonas`), asa en los separadores.
+  Fuera el botón del cofre de la derecha.
+- **Botón de viaje** (`ui/BotonViaje.tsx`): abajo a la izquierda en las dos webs (cofre en la Mesa, moneda en el cofre).
+- `Token`: `bando` acepta las cuatro afiliaciones (solo tiñe el aro del disco; la imagen no se toca).
+- Falta / no probado: la tableta va bien salvo la cresta, que roza el texto del movimiento a 1180 px; la actitud del
+  bestiario solo tiene tres valores, así que «aliado» y «neutral» salen de «no agresiva» y «desconocida».
 
 **2026-12-02 · M-5 hecho: la niebla del Máster → MÍNIMO JUGABLE** (rama `mesa/b6-niebla`; sin SQL). Hoja
 `diseno/Niebla.dc.html` aprobada; las escenas nuevas empiezan **despejadas** (la dueña).

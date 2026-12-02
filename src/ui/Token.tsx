@@ -6,6 +6,7 @@
 // pasa o no.
 
 import { useId, type CSSProperties, type ReactNode } from 'react';
+import type { Afiliacion } from '../domain/hudMesa';
 import { vidaDelToken, type ModoVida } from '../domain/vidaToken';
 import { estadoVida } from './vidaCombate';
 
@@ -33,7 +34,8 @@ export interface PropsToken {
   modoVida: ModoVida;
   /** Sin dato o sin permiso para verla, no se pasa y no sale el escudo. */
   ca?: number;
-  bando?: 'aliado' | 'enemigo';
+  /** De qué lado está (domain/hudMesa.ts): tiñe el aro del disco; con imagen, nada la tapa (el color va fuera). */
+  bando?: Afiliacion;
   /** Le toca: se ilumina. */
   turno?: boolean;
   caido?: boolean;

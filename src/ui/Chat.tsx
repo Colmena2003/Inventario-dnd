@@ -35,6 +35,7 @@ import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
 import { Icono, ImagenObjeto, iniciales } from './piezas';
+import { IconoRasgo } from './glifos';
 import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
@@ -671,7 +672,7 @@ function TarjetaHab({ l, p, colgadas }: { l: Extract<LineaChat, { tipo: 'habilid
     <article className="tj hab" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nombreTipo(h.tipo)}{h.coste && <small><CosteConIcono coste={h.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        {h.iconoUrl ? <span className="tj-hab-ic"><img src={h.iconoUrl} alt="" /></span> : h.tipo !== 'conjuro' && <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>}
+        {(h.iconoUrl || h.tipo !== 'conjuro') && <span className="tj-hab-ic"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 20} /></span>}
         <h3>{h.nombre}</h3>
       </div>
       {mecanica === 'salvacion' && h.salvacion && <BloqueSalvacion s={{ ...h.salvacion, cd }} />}
@@ -721,7 +722,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
     <article className="tj hab lanz" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        {z.iconoUrl ? <span className="tj-hab-ic"><img src={z.iconoUrl} alt="" /></span> : z.rasgo && <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>}
+        {(z.iconoUrl || z.rasgo) && <span className="tj-hab-ic"><IconoRasgo h={{ nombre: z.nombre, iconoUrl: z.iconoUrl, tipo: z.rasgo ? 'clase' : 'conjuro' }} tam={z.iconoUrl ? undefined : 20} /></span>}
         <h3>{z.nombre}{z.concentracion && <span className="conc" title="Concentración"> ◆</span>}</h3>
       </div>
       {!!z.detalles?.length && <p className="tj-detalles">{z.detalles.join(' · ')}</p>}

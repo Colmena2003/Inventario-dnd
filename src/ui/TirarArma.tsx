@@ -4,7 +4,7 @@
 // registro de partida: el mensaje del ataque lleva un botón para tirar su daño (Chat.tsx), y el daño que se
 // tire poco después con esa arma se cuelga de ese mismo mensaje.
 
-import type { MouseEvent, ReactNode } from 'react';
+import type { DOMAttributes, MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
 import { crearTirada, criticoDe, estiloDe, type Modo } from '../domain/dados';
 import { ID_DESARMADO } from '../domain/desarmado';
@@ -81,7 +81,8 @@ export function useTirarArma() {
   };
 }
 
-export function TiroAtaque({ p, a, className = '', children }: { p: Personaje; a: AtaqueArma; className?: string; children: ReactNode }) {
+/** `eventos`: los de la ficha informativa del tablero (InfoHud), que entonces sustituye al title del navegador. */
+export function TiroAtaque({ p, a, className = '', children, eventos }: { p: Personaje; a: AtaqueArma; className?: string; children: ReactNode; eventos?: DOMAttributes<HTMLButtonElement> }) {
   const arma = useTirarArma();
   const menu = useMenuContextual();
   const atacar = (modo?: Modo | null) => arma.atacar(p, a, modo);
@@ -98,8 +99,8 @@ export function TiroAtaque({ p, a, className = '', children }: { p: Personaje; a
   return (
     <button
       type="button" className={`tiro ${className}`} onClick={() => atacar()} onContextMenu={opciones}
-      title={`${tituloAtaque(a)}\n\nClic: tirar el ataque · clic derecho: ventaja o desventaja`}
-      aria-label={`Tirar ataque con ${a.objeto.nombre}`}
+      title={eventos ? undefined : `${tituloAtaque(a)}\n\nClic: tirar el ataque · clic derecho: ventaja o desventaja`}
+      aria-label={`Tirar ataque con ${a.objeto.nombre}`} {...eventos}
     >
       {children}
     </button>

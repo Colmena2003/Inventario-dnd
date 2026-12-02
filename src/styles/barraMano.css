@@ -105,16 +105,6 @@
 .bm-espacios .esc-pips { grid-template-columns: repeat(var(--cols, 2), 10px); gap: 3px; padding: 0 4px; }
 .bm-espacios .esc-pip { width: 10px; height: 10px; }
 
-/* Lo que le afecta: una franja flotante sobre el extremo derecho de la rejilla, aparte de lo que puede hacer */
-.bm-efectos { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 2; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.bm-efectos li {
-  position: relative; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 50% 40%, #241b12, #0b0806 80%); border: 1px solid #6b5530;
-  box-shadow: 0 0 0 1px #0b0907, 0 3px 8px rgba(0, 0, 0, .7);
-}
-.bm-efectos img { width: 30px; height: 30px; }
-.bm-runa { font: 700 13px var(--f-titulo); color: var(--t-e2c27a); text-transform: uppercase; }
-.bm-conc { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 9px/1 var(--f-texto); font-style: normal; color: #1a1206; background: #c9d8ec; box-shadow: 0 0 0 1px #0b0907; }
 
 /* Derecha: la cápsula de colocar la barra (candado, más y menos filas), Pasar turno y el cofre */
 .bm-controles {
@@ -149,17 +139,10 @@
 .bm-pasar:disabled .bm-pasar-esfera { color: var(--t-6b5e48); }
 .bm-pasar.brilla .bm-pasar-esfera { color: #1a1206; background: radial-gradient(circle at 45% 35%, #f6e2a8, #c49a45 70%, #8f6a2a); }
 .bm-pasar.brilla { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #f6e2a8, 0 0 0 5px #3a2f1d, 0 0 24px rgba(240, 211, 138, .5); }
-.bm-cofre {
-  width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  color: var(--oro-claro); background: radial-gradient(circle at 50% 35%, #2e2215, #0c0907 75%); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--laton), 0 4px 10px rgba(0, 0, 0, .6);
-}
-.bm-cofre:hover, .bm-cofre:focus-visible { box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--laton-claro), 0 0 12px rgba(240, 211, 138, .35); }
 .bm-cuerpo.plegada .bm-mando { align-self: center; margin: 0; }
 .bm-cuerpo.plegada .bm-pasar { width: 26px; height: 26px; background: radial-gradient(circle, #2e2215, #0c0907); box-shadow: 0 0 0 1px var(--laton); }
 .bm-cuerpo.plegada .bm-pasar-esfera { width: 22px; height: 22px; box-shadow: none; background: none; }
 .bm-cuerpo.plegada .bm-pasar svg { width: 16px; height: 16px; }
-.bm-cuerpo.plegada .bm-cofre { width: 26px; height: 26px; box-shadow: 0 0 0 1px var(--laton); }
-.bm-cuerpo.plegada .bm-cofre svg { width: 15px; height: 15px; }
 
 /* Desbloqueada: se edita como el inventario. Cada icono se arrastra a cualquier casilla, los separadores se mueven y
    lo quitado espera en una bandeja flotante encima de la cresta. */
@@ -194,7 +177,6 @@
 .mesa-tv.compacta .bm-centro { order: 2; position: static; flex: 1 1 0; overflow-x: auto; scrollbar-width: thin; padding: 6px; }
 .mesa-tv.compacta .bm-bandeja { width: max-content; }
 .mesa-tv.compacta .bm-cresta { left: 50%; transform: translateX(-50%); }
-.mesa-tv.compacta .bm-efectos { right: auto; left: 70px; }
 .mesa-tv.compacta .bm-apartados { left: 12px; right: 12px; bottom: calc(100% + 60px); }
 
 /* El movimiento en combate (M-3, diseno/Movimiento.dc.html §4): lo que queda, la tira, la velocidad y las acciones comunes */

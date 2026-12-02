@@ -11,6 +11,7 @@ import { CARACTERISTICAS_SALV } from '../domain/habilidades';
 import type { Caracteristica, EfectoAtaque } from '../domain/tipos';
 import { UI } from './iconos';
 import { Icono } from './piezas';
+import { CampoLista } from './CampoLista';
 
 const MODOS: { id: Modo | 'normal'; texto: string; ayuda: string }[] = [
   { id: 'normal', texto: 'Normal', ayuda: 'Un d20 (más lo que diga la hoja)' },
@@ -164,8 +165,7 @@ function CuerpoEfecto({ ef, fijar, cdConjuros }: { ef: EfectoAtaque; fijar: (c: 
           {ef.tipo !== 'curacion' && (
             <label className="cmb-campo">
               <span>Tipo de daño o nota</span>
-              <input list="cmb-danos" value={ef.etiqueta ?? ''} placeholder="veneno" onChange={(e) => fijar({ etiqueta: e.target.value || undefined })} />
-              <datalist id="cmb-danos">{TIPOS_DANO.map((d) => <option key={d} value={d} />)}</datalist>
+              <CampoLista opciones={TIPOS_DANO} value={ef.etiqueta ?? ''} placeholder="veneno" onChange={(e) => fijar({ etiqueta: e.target.value || undefined })} />
             </label>
           )}
         </>
@@ -180,8 +180,7 @@ function CuerpoEfecto({ ef, fijar, cdConjuros }: { ef: EfectoAtaque; fijar: (c: 
         <>
           <label className="cmb-campo">
             <span>Condición</span>
-            <input list="cmb-condiciones" value={ef.condicion ?? ''} placeholder="Derribado" onChange={(e) => fijar({ condicion: e.target.value })} />
-            <datalist id="cmb-condiciones">{CONDICIONES.map((c) => <option key={c} value={c} />)}</datalist>
+            <CampoLista opciones={CONDICIONES} value={ef.condicion ?? ''} placeholder="Derribado" onChange={(e) => fijar({ condicion: e.target.value })} />
           </label>
           <label className="cmb-check">
             <input type="checkbox" checked={!!s} onChange={(e) => fijar({ salvacion: e.target.checked ? { car: 'fue', ...(cdConjuros != null ? { cdConjuros: true } : { cd: 13 }) } : undefined })} />

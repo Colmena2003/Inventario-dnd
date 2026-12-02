@@ -49,7 +49,7 @@ export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undef
           const datos = [c.tamano, c.desafio ? `VD ${c.desafio}` : '', c.ca ? `CA ${c.ca}` : ''].filter(Boolean).join(' · ');
           return (
             <li key={c.id} {...propsArrastrar({ criatura: c.id })} title={`Arrastra ${c.nombre} al mapa`}>
-              <Token nombre={c.nombre} token={c.tokenUrl} tam={36} pv={1} max={1} modoVida="oculta" bando={c.actitud === 'agresiva' ? 'enemigo' : 'aliado'} />
+              <Token nombre={c.nombre} token={c.tokenUrl} tam={36} pv={1} max={1} modoVida="oculta" bando={c.actitud === 'agresiva' ? 'enemigo' : c.actitud === 'no agresiva' ? 'aliado' : 'neutral'} />
               <span className="tx"><b>{c.nombre}</b>{datos && <span>{datos}</span>}{n > 0 && <span className="ya">{n} en el mapa</span>}</span>
               <button type="button" className="btn sec peq" onClick={() => onPoner(c.id)} aria-label={`Poner ${c.nombre} en el centro del mapa`}>Al mapa</button>
             </li>
