@@ -48,6 +48,8 @@ const Compendio = lazy(() => cargarCompendio().then((m) => ({ default: m.Compend
 const Estadisticas = lazy(() => cargarEstadisticas().then((m) => ({ default: m.Estadisticas }), sinPantalla('las estadísticas')));
 const Bestiario = lazy(() => cargarBestiario().then((m) => ({ default: m.Bestiario }), sinPantalla('el bestiario')));
 const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), sinPantalla('el diario')));
+// El Atlas lleva el lienzo del tablero (PixiJS, diferido dentro): solo se baja al abrirlo
+const Atlas = lazy(() => import('./ui/atlas/Atlas').then((m) => ({ default: m.Atlas }), sinPantalla('el atlas')));
 const Mesa = lazy(() => cargarMesa().then((m) => ({ default: m.Mesa }), sinPantalla('la mesa de juego')));
 const Biblioteca = lazy(() => cargarBiblioteca().then((m) => ({ default: m.Biblioteca }), sinPantalla('la biblioteca')));
 const PantallaMonedas = lazy(() => cargarMonedas().then((m) => ({ default: m.PantallaMonedas }), sinPantalla('las monedas')));
@@ -291,6 +293,11 @@ export default function App() {
             ) : pestana === 'diario' ? (
               <>
                 <Diario busqueda={busqueda} />
+                {flotante()}
+              </>
+            ) : pestana === 'atlas' ? (
+              <>
+                <Atlas />
                 {flotante()}
               </>
             ) : (

@@ -14,7 +14,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
-**2026-12-02 · M-4 hecho: el combate en el tablero** (rama `mesa/b4-combate`, desde `mesa/b3-movimiento`; sin subir;
+**2026-12-02 · M-4 hecho: el combate en el tablero** (rama `mesa/b4-combate`, con `main` al día y M-3 ya dentro; PR abierto;
 **sin SQL**: el encuentro es la fila `party/encuentro` de siempre y solo la escribe el Máster). Hoja
 `diseno/CombateMesa.dc.html` aprobada por la dueña.
 - **Empezar** (`ui/mesa/CapaFichas.tsx`): «Al combate» en la barrita y el menú de la selección, y la tecla C. Acción
@@ -63,6 +63,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Pregunta abierta**: el reloj, ¿regla de la mesa o solo en el menú de la ronda?
 - Falta toda la pantalla (tras el visto bueno).
 
+**2026-12-02 · M-3 y el Atlas en `main`; SQL 18 y 19 aplicados.** Fusiones locales (`7cb2b8a`, `d077a11`) con el sí de la dueña, tras 1143 pruebas y el build sobre el resultado. Servidor: ver `ESTADO-COFRE.md` (Servidor). Este PC ya tiene `gh` instalado, pero falta que la dueña termine `gh auth login`.
+
 **2026-12-02 · M-3 hecho: mover y medir** (rama `mesa/b3-movimiento`, sin subir; **sin SQL**). Hoja
 `diseno/Movimiento.dc.html` aprobada por la dueña.
 - **Arrastrar una ficha** (`ui/mesa/CapaFichas.tsx`, dibujos en `ui/mesa/Trazos.tsx`): la ruta paso a paso con su coste
@@ -87,7 +89,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   combate y aún no hay botón para empezarlo (M-4), así que no entra en la e2e.
 - **No probado**: en una tableta de verdad (el punto intermedio con un segundo dedo de la hoja no está hecho: en
   táctil, por ahora, no hay forma de dejarlo).
-- Falta: subir la rama y el PR (con el sí de la dueña).
+- **Fusionada en `main`** (`7cb2b8a`, 2026-12-02) con el sí de la dueña, junto con el Atlas; sin PR (este PC aún no tiene sesión en `gh`).
 
 **2026-12-01 · M-3 empezado: el dominio del movimiento y su hoja de diseño** (rama `mesa/b3-movimiento`, desde
 `main`, sin subir; sin SQL: el terreno difícil va dentro de la escena, que el servidor no mira).

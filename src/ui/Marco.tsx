@@ -22,6 +22,7 @@ import { BotonesDeshacer } from './Deshacer';
 import { useFiltros } from './filtrosCtx';
 import { ICONOS, UI } from './iconos';
 import { JUEGO } from './iconosJuego';
+import { BRUJULA } from './atlas/iconosAtlas';
 import { BotonMenu, useCerrarFuera } from './Menu';
 import { HOGUERA, useDescanso } from './descansoCtx';
 import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
@@ -30,7 +31,7 @@ import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
  * Pantallas del Cofre, más «monedas», a la que se llega pulsando el tesoro. Las de la Mesa (tablero, mapas, recursos,
  * bestiario del Máster) no están aquí: son otra web (mesa/Mesa.tsx, web.ts).
  */
-export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas';
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas' | 'atlas';
 
 export type GrupoPestana = 'inventario' | 'personajes' | 'mundo';
 
@@ -48,6 +49,7 @@ export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string;
   { id: 'compendio', label: 'Compendio', d: ICONOS.book, grupo: 'personajes', herramienta: 'compendio' },
   { id: 'bestiario', label: 'Bestiario', titulo: 'Bestiario de la party', d: UI.calavera, grupo: 'mundo', herramienta: 'bestiario' },
   { id: 'diario', label: 'Diario', titulo: 'Diario de la party', d: ICONOS.scroll, grupo: 'mundo', herramienta: 'diario' },
+  { id: 'atlas', label: 'Atlas', titulo: 'El mapa del mundo', d: BRUJULA, grupo: 'mundo', herramienta: 'atlas' },
   // Crafteo vuelve cuando su pantalla esté hecha:
   // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, grupo: 'inventario', herramienta: 'crafteo' },
 ];

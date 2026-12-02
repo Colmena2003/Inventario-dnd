@@ -9,6 +9,7 @@ import {
 } from '../domain/herramientas';
 import { ICONOS, UI } from './iconos';
 import { DADOS } from './iconosJuego';
+import { BRUJULA } from './atlas/iconosAtlas';
 import { Icono, Moneda } from './piezas';
 
 /** Icono y color de cada herramienta: los mismos en las cartas, la vista previa de la campaña y los ajustes. */
@@ -26,6 +27,7 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   recursos: { d: UI.mapa, color: '#8fc3a6' },
   pnj: { d: UI.persona, color: '#d79a6a' },
   tablero: { d: UI.tablero, color: '#c9a45c' },
+  atlas: { d: BRUJULA, color: '#c8b27a' },
   crafteo: { d: UI.engranaje, color: '#a59a86' },
   dados: { d: DADOS.d20, color: '#6ad37a' },
   registro: { d: UI.menu, color: '#4fbfd2' },
