@@ -3,6 +3,7 @@
 // una línea del registro (`accion` con `token`), que ya llega a todos: así no hace falta nada nuevo en el servidor.
 // La imagen es la del token tal cual (ui/Token.tsx), solo más grande: no se toca la guardada.
 
+import { afiliacionDe } from '../../domain/hudMesa';
 import { useEffect, useRef, useState } from 'react';
 import { actorDe } from '../../domain/actor';
 import { QUIEN_DM } from '../../domain/dados';
@@ -73,7 +74,7 @@ export function TokenAmpliado({ esDm }: { esDm: boolean }) {
   return (
     <div className="token-ampliado" role="dialog" aria-label={`Token de ${a.nombre}`} onClick={() => setCerrado(ultima.id)}>
       <Token nombre={a.nombre} token={a.tokenUrl} color={pj?.color} tam={420} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-        modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: false, esPersonaje: !!pj })} ca={pj ? a.ca : undefined} bando={pj ? 'aliado' : 'enemigo'} caido={a.caido} />
+        modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: false, esPersonaje: !!pj })} ca={pj ? a.ca : undefined} bando={afiliacionDe(estado, a.id)} caido={a.caido} />
       <h2>{a.nombre}</h2>
       <p>Clic para cerrar</p>
     </div>

@@ -7,6 +7,11 @@
 .token.llena .token-img { object-fit: fill; }
 .token.llena.con-imagen .token-velo { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .token.enemigo { --aro: #7a2a20; --aro-claro: #c0503f; }
+/* La afiliación (domain/hudMesa.ts), solo en el aro del disco; la imagen del jugador no se toca */
+.token.party { --af: #5f93d6; }
+.token.aliado { --af: #6fbf73; }
+.token.enemigo { --af: #d4523f; }
+.token.neutral { --af: #e0b84a; --aro: #7a6326; --aro-claro: #d9b75a; }
 .token-cuerpo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; rotate: var(--giro, 0deg); }
 
 /* Con imagen: la del jugador, tal cual, encajada en el cuadrado sin recortar */

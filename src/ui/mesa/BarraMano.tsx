@@ -10,8 +10,9 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { actorDe, type Actor } from '../../domain/actor';
+import { afiliacionDe } from '../../domain/hudMesa';
 import {
-  cambiarFilas, colocarBarra, columnasValidas, contenidoBarra, devolverEntrada, FILAS_MAX, FILAS_MIN, idHab, idObj,
+  cambiarFilas, colocarBarra, columnasValidas, contenidoBarra, devolverEntrada, FILAS_MAX, FILAS_MIN, GRUPOS_BARRA, idHab, idObj, zonaDe,
   leerDisposicion, moverACasilla, moverDivisor, quitarEntrada, type Casilla, type Colocacion, type DisposicionBarra, type GrupoBarra,
 } from '../../domain/barraMano';
 import { espaciosDe, nivelDeConjuro, opcionesDe } from '../../domain/conjuros';
@@ -32,7 +33,7 @@ import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from '../Habilidades';
 import { imagenCondicion } from '../IconoCondicion';
 import { UI } from '../iconos';
-import { DADOS, JUEGO } from '../iconosJuego';
+import { DADOS } from '../iconosJuego';
 import { DialogoLanzar } from '../LanzarConjuro';
 import { useLienzo } from '../lienzo';
 import { useMenuContextual } from '../Menu';
@@ -89,12 +90,11 @@ interface Props {
   abierta: boolean;
   compacto: boolean;
   onAlternar: () => void;
-  onCofre: () => void;
   disposicion: DisposicionBarra;
   onDisposicion: (f: (d: DisposicionBarra) => DisposicionBarra) => void;
 }
 
-export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, disposicion, onDisposicion }: Props) {
+export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, onDisposicion }: Props) {
   const { estado, pasarTurno, terminarTurno } = useCofre();
   const avisar = useAvisar();
   const { a, pj, propio, teToca, turno, enc, id } = useQuienBarra(esDm);
@@ -113,9 +113,6 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, dispos
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" /></svg>
         </span>
       </button>
-      <button type="button" className="bm-cofre" onClick={onCofre} title="Ir al cofre" aria-label="Ir al cofre">
-        <Icono d={JUEGO.cofre} size={20} />
-      </button>
     </div>
   );
 
@@ -130,7 +127,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, onCofre, dispos
             {a ? (
               <div className="bm-quien" title={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                  modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={pj ? 'aliado' : 'enemigo'} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
+                  modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={afiliacionDe(estado, a.id)} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
                 {a.velocidad.caminar !== undefined && !enCombate(estado, a.id) && <span className="bm-vel" title="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
             ) : null}
@@ -251,6 +248,22 @@ function pistas(c: Colocacion) {
   return { plantilla: tpl.join(' '), pistaDe, divisorEn };
 }
 
+/**
+ * El fondo de cada zona de la rejilla (acciones | conjuros | objetos), de separador a separador, con su nombre grabado
+ * arriba: así se ve cuánto sitio tiene cada grupo y cambia en cuanto se mueve un separador.
+ */
+function Zonas({ c, pistaDe }: { c: Colocacion; pistaDe: number[] }) {
+  return (
+    <>
+      {GRUPOS_BARRA.map((g) => {
+        const [ini, fin] = zonaDe(g.id, c.divisores, c.columnas);
+        if (fin <= ini) return null;
+        return <span key={g.id} className={`bm-zona z-${g.id}`} data-n={g.nombre} aria-hidden="true" style={{ gridColumn: `${pistaDe[ini]} / ${pistaDe[fin - 1] + 1}`, gridRow: '1 / -1' }} />;
+      })}
+    </>
+  );
+}
+
 /** La bandeja vacía (una criatura en su turno, o nadie): la misma rejilla, sin iconos. */
 function CentroVacio({ a, d, onD, esDm }: { a?: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void; esDm: boolean }) {
   const { estado } = useCofre();
@@ -264,6 +277,7 @@ function CentroVacio({ a, d, onD, esDm }: { a?: Actor; d: DisposicionBarra; onD:
         {a && <Efectos a={a} />}
         {a && esDm && !estado.personajes.some((p) => p.id === a.id) ? <BarraCriatura a={a} /> : (
         <div className="bm-bandeja" style={{ gridTemplateColumns: plantilla } as CSSProperties}>
+          <Zonas c={c} pistaDe={pistaDe} />
           {c.celdas.map((fila, f) => fila.map((_, col) => <span key={`${f}-${col}`} className="bm-casilla vacia" style={{ gridRow: f + 1, gridColumn: pistaDe[col] }} />))}
           {divisorEn.map((p, i) => <span key={i} className="bm-divisor" style={{ gridColumn: p }} />)}
         </div>
@@ -435,6 +449,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
           </div>
         )}
         <div ref={rejilla} className="bm-bandeja" style={{ gridTemplateColumns: plantilla } as CSSProperties}>
+          <Zonas c={c} pistaDe={pistaDe} />
           {c.celdas.map((fila, f) => fila.map((idE, col) => {
             const k = `${f}-${col}`;
             const estilo = { gridRow: f + 1, gridColumn: pistaDe[col] } as CSSProperties;
