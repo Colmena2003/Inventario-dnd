@@ -31,8 +31,10 @@ const datos: DatosMarca = { nombre: 'Cueva de los lobos', icono: 'enemigos', col
 const base: Estado = hacer({ ...e0, documentos: [imagen] }, { tipo: 'crear-mapa-atlas', mapaId: 'm1', nombre: '  Región  ', recursoId: 'img' });
 
 describe('Atlas: herramienta y acciones', () => {
-  it('es una herramienta opcional, aún «pronto»: ninguna campaña la usa todavía', () => {
-    expect(usa(e0, 'atlas')).toBe(false);
+  it('es una herramienta opcional, encendida por defecto y que el DM puede apagar', () => {
+    expect(usa(e0, 'atlas')).toBe(true);
+    const sin = { ...e0, party: { ...e0.party, reglas: { ...e0.party.reglas, herramientas: { ...e0.party.reglas?.herramientas, atlas: false } } } } as Estado;
+    expect(usa(sin, 'atlas')).toBe(false);
   });
 
   it('todas sus acciones se reconocen y se pueden deshacer', () => {

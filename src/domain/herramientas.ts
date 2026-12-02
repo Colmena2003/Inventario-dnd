@@ -129,7 +129,7 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     sinElla: 'Se quita el panel del borde derecho y el chat. Las tiradas se siguen viendo en la mesa de dados.',
   },
   {
-    id: 'atlas', grupo: 'mundo', porDefecto: true, pronto: true, nombre: 'Atlas',
+    id: 'atlas', grupo: 'mundo', porDefecto: true, nombre: 'Atlas',
     lema: 'El mapa del mundo, donde la party y el DM apuntan lo que descubren de cada lugar',
     incluye: ['Varios mapas: continente, región y ciudad', 'Marcas con icono, color y estado: rumor, confirmado o despejado', 'Marcas secretas del DM que enseña con un clic', 'Distancias en kilómetros'],
     sinElla: 'Desaparece la pestaña Atlas; los mapas y las marcas se guardan para cuando vuelva.',
