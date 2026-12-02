@@ -427,7 +427,7 @@ export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
     ...(mods.length ? { lineas: mods } : {}), props,
     costes: [{ tipo: 'accion', texto: 'Acción (usar un objeto)' }],
     ...(o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0 ? { aviso: 'Sin cargas' } : {}),
-    ayuda: 'Clic: usar',
+    ayuda: 'Doble clic: usar',
   };
 }
 
