@@ -12,8 +12,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { actorDe, type Actor } from '../../domain/actor';
 import { esMapa, puedeVerDocumento } from '../../domain/diario';
 import { herramientasDe } from '../../domain/herramientas';
-import { ordenVisible } from '../../domain/iniciativa';
-import { altoBarra, alternarPanel, leerPaneles, ordenDesdeTurno, type Paneles } from '../../domain/mesaPaneles';
+import { altoBarra, alternarPanel, leerPaneles, type Paneles } from '../../domain/mesaPaneles';
 import { modoVida } from '../../domain/vidaToken';
 import { estadoMuerte, SALVACIONES_MUERTE } from '../../domain/automatizacion';
 import type { Personaje } from '../../domain/tipos';
@@ -36,6 +35,7 @@ import { CASILLAS_REFERENCIA, ZONAS } from '../../domain/alineacion';
 import { CajonEscenas, DialogoEscena } from './CajonEscenas';
 import { propsArrastrar, useFichasTablero } from './CapaFichas';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
+import { CintaIniciativa, EncimaBarra, useCentrarActor, useSeguirTurno, useTurnoEnMesa } from './CombateMesa';
 import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
@@ -151,6 +151,15 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     onDrop: (e) => { if (fichas.soltar.onDrop(e)) return; sp.onDrop?.(e); },
   };
   const pausa = !!estadoMesa.mesa?.pausa;
+  // El combate en el tablero (M-4): la cámara sigue a quien actúa; clic en la cinta centra su ficha
+  const [seguir, alternarSeguir] = useSeguirTurno();
+  const centrar = useCentrarActor(esDm && !tablero.comoJugador, escenaId, vista, control);
+  useTurnoEnMesa(esDm, seguir, centrar);
+  const avisarCinta = useAvisar();
+  const avisarSinFicha = (id: string) => {
+    const nombre = estadoMesa.personajes.find((p) => p.id === id)?.nombre ?? (estadoMesa.instancias ?? []).find((i) => i.id === id)?.nombre;
+    if (nombre) avisarCinta(`${nombre} no tiene ficha en esta escena`);
+  };
 
   // Escape cierra la pestaña abierta (si no hay un diálogo encima que lo use antes)
   useEffect(() => {
@@ -205,7 +214,9 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         )}
       </div>
 
-      <CintaIniciativa esDm={esDm} />
+      <CintaIniciativa esDm={esDm} seguir={seguir} onSeguir={alternarSeguir}
+        onCentrar={(id) => { if (!centrar(id)) avisarSinFicha(id); }} />
+      <EncimaBarra esDm={esDm} />
       <ColumnaGrupo esDm={esDm} onVerFicha={onVerFicha} arrastrable={esDm && !!tablero.escena} />
 
       {/* Las dos pestañas retráctiles del borde izquierdo: la navegación y las herramientas del mapa */}
@@ -404,56 +415,6 @@ function MuerteEnColumna({ p }: { p: Personaje }) {
         </span>
       )}
     </span>
-  );
-}
-
-/**
- * La cinta de iniciativa, arriba y en medio, sobre el mapa. Solo existe mientras hay combate: sin él no queda ni el
- * hueco. Empieza por quien actúa; los que ya actuaron esta ronda van al final, tras la marca de la ronda siguiente.
- */
-function CintaIniciativa({ esDm }: { esDm: boolean }) {
-  const { estado, pasarTurno } = useCofre();
-  const avisar = useAvisar();
-  const { compacto } = useLienzo();
-  const enc = estado.encuentro;
-  // El Máster elige un token con un clic para enseñarlo con Mayús + Z (también vale dejar el ratón encima)
-  const [sel, setSel] = useState<string | null>(null);
-  const orden = ordenVisible(estado, esDm);
-  if (!enc || orden.length === 0) return null;
-  const turno = enc.activo ? enc.turno : null;
-  const atras = () => { const error = pasarTurno(-1); if (error) avisar(error, true); };
-  const cinta = ordenDesdeTurno(orden, turno);
-  return (
-    <div className="mesa-tv-ini" role="region" aria-label="Orden de iniciativa">
-      <div className="mesa-ronda" title={enc.activo ? `Ronda ${enc.ronda}` : 'Aún no ha empezado'}>
-        <span>Ronda</span><b>{enc.activo ? enc.ronda : '–'}</b>
-      </div>
-      {esDm && enc.activo && (
-        <button type="button" className="mesa-tv-redondo chico" onClick={atras} title="Volver al turno anterior" aria-label="Volver al turno anterior">
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="mesa-flecha"><path d="M15 6l-6 6 6 6" /></svg>
-        </button>
-      )}
-      <ol className="mesa-tv-ini-lista">
-        {cinta.map(({ item: p, vuelta }, i) => {
-          const a = actorDe(estado, p.id);
-          if (!a) return null;
-          const pj = estado.personajes.find((x) => x.id === p.id);
-          const actua = !!turno && turno === p.id;
-          const oculta = !pj && !!estado.instancias?.find((x) => x.id === p.id)?.oculta;
-          const marca = vuelta && !cinta[i - 1]?.vuelta;
-          const tam = compacto ? (actua ? 52 : 42) : (actua ? 70 : 54);
-          return (
-            <li key={p.id} className={`${actua ? 'turno' : ''} ${oculta ? 'oculta' : ''}`} aria-current={actua ? 'step' : undefined}
-              title={`${a.nombre}${oculta ? ' · oculta' : ''}${esDm ? ' · clic: elegir; Mayús + Z: enseñarlo a los jugadores' : ''}`} onClick={esDm ? () => setSel((x) => (x === p.id ? null : p.id)) : undefined}>
-              {marca && <span className="mesa-tv-ini-ronda" title={`Ronda ${enc.ronda + 1}`} data-n={enc.ronda + 1}>{enc.ronda + 1}</span>}
-              <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} seleccionado={esDm && sel === p.id} color={pj?.color} tam={tam} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={pj || esDm ? a.ca : undefined}
-                bando={pj ? 'aliado' : 'enemigo'} turno={actua} caido={a.caido} marca={p.iniciativa} />
-            </li>
-          );
-        })}
-      </ol>
-    </div>
   );
 }
 

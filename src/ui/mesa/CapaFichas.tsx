@@ -17,6 +17,7 @@ import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLP
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { nuevoId } from '../../domain/reglas';
 import { enCombate } from '../../domain/accionesComunes';
+import { actoresParaCombate } from '../../domain/combateMesa';
 import { QUIEN_DM } from '../../domain/dados';
 import { economiaDe } from '../../domain/economia';
 import {
@@ -60,6 +61,8 @@ const D = {
   altura: 'M12 3l6 6h-4v6h-4V9H6zm-7 15h14v2H5z',
   duplicar: 'M8 8h12v12H8zM4 4h12v2H6v10H4z',
   girar: 'M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z',
+  // Dos espadas cruzadas
+  combate: 'M3 3h4l9 9-2 2zM21 3h-4l-9 9 2 2zM5.5 15.5l3 3-2 2-1-1-1.5 1.5-1-1L4.5 18.5l-1-1zM18.5 15.5l-3 3 2 2 1-1 1.5 1.5 1-1-1.5-1.5 1-1z',
 };
 
 interface Arrastre {
@@ -234,6 +237,17 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const editar = useCallback((ids: string[], cambios: CambiosFichas) => {
     if (ids.length) hacerMesa({ tipo: 'editar-fichas', fichaIds: ids, cambios });
   }, [hacerMesa]);
+  /** M-4: mete en el combate a los actores de esas fichas (a la espera de su iniciativa) y avisa de los que ya estaban. */
+  const alCombate = useCallback((ids: string[]) => {
+    const { nuevos, yaEstan } = actoresParaCombate(estado, ids);
+    const nombres = (xs: string[]) => xs.map((id) => porId.get(ids.find((f) => porId.get(f)?.ficha.actorId === id) ?? '')?.nombre ?? '').filter(Boolean).join(', ');
+    if (nuevos.length) {
+      const error = hacerMesa({ tipo: 'al-combate', actorIds: nuevos });
+      if (error) { avisar(error, true); return; }
+    }
+    if (yaEstan.length) avisar(`${nombres(yaEstan)} ya ${yaEstan.length === 1 ? 'estaba' : 'estaban'} en el combate`);
+    else if (nuevos.length) avisar(`Al combate: ${nombres(nuevos)}. Tirad la iniciativa en la cinta de arriba.`);
+  }, [estado, porId, hacerMesa, avisar]);
   const quitar = useCallback((ids: string[]) => {
     if (!ids.length) return;
     if (!hacerMesa({ tipo: 'quitar-fichas', fichaIds: ids })) setSel(new Set());
@@ -415,6 +429,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (e.key === 'Escape') { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); return; }
       if (!esDm) return;
       if (e.key === 'Delete') { e.preventDefault(); quitar(elegidas.map((v) => v.ficha.id)); return; }
+      if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); alCombate(elegidas.map((v) => v.ficha.id)); return; }
       if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         editar(elegidas.map((v) => v.ficha.id), { oculta: !elegidas.every((v) => v.ficha.oculta) });
@@ -422,7 +437,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
-  }, [elegidas, vistas, esDm, flechas, quitar, editar]);
+  }, [elegidas, vistas, esDm, flechas, quitar, editar, alCombate]);
 
   // ---- La regla y el pincel de terreno difícil ----
   useEffect(() => {
@@ -731,6 +746,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
             <button type="button" title={todasBloqueadas ? 'Desbloquear' : 'Bloquear'} aria-label={todasBloqueadas ? 'Desbloquear' : 'Bloquear'}
               aria-pressed={todasBloqueadas} onClick={() => editar([...sel], { bloqueada: !todasBloqueadas })}><Ic24 d={D.candado} /></button>
           </>}
+          {esDm && (
+            <button type="button" title="Al combate (C)" aria-label="Al combate" onClick={() => alCombate([...sel])}><Ic24 d={D.combate} /></button>
+          )}
           <button type="button" title="Altura" aria-label="Altura" onClick={abrirAltura}><Ic24 d={D.altura} /></button>
           {esDm && hayCriaturas && (
             <button type="button" title="Duplicar (Alt + arrastrar)" aria-label="Duplicar" onClick={() => duplicar(aLaDerecha())}><Ic24 d={D.duplicar} /></button>
@@ -751,6 +769,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onSuTamano={elegidas.some((v) => v.ficha.tam) ? () => { setMenu(null); editar([...sel], { tam: null }); } : undefined}
           onEnderezar={elegidas.some((v) => v.ficha.giro) ? () => { setMenu(null); editar([...sel], { giro: null }); } : undefined}
           onDuplicar={() => { setMenu(null); duplicar(aLaDerecha()); }}
+          onAlCombate={() => { setMenu(null); alCombate([...sel]); }}
           onQuitar={() => { setMenu(null); quitar([...sel]); }} />
       )}
       {/* Las asas: el Máster, con una sola ficha elegida y sin bloquear */}
@@ -846,9 +865,9 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   );
 }
 
-function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onQuitar }: {
+function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onQuitar }: {
   pos: { left: number; top: number }; esDm: boolean; elegidas: FichaVista[]; todasOcultas: boolean; todasBloqueadas: boolean;
-  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onQuitar: () => void;
+  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onQuitar: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const cerrar = useRef(onCerrar);
@@ -874,7 +893,7 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
       {esDm && onSuTamano && <button type="button" role="menuitem" onClick={onSuTamano}>Volver a su tamaño</button>}
       {esDm && onEnderezar && <button type="button" role="menuitem" onClick={onEnderezar}>Quitar el giro</button>}
       {esDm && elegidas.some((v) => !v.esPersonaje) && <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar<small>Alt + arrastrar</small></button>}
-      {esDm && <button type="button" role="menuitem" disabled>Al combate<small>llega en M-4</small></button>}
+      {esDm && <button type="button" role="menuitem" onClick={onAlCombate}>Al combate<small>C</small></button>}
       {esDm && <hr />}
       {esDm && <button type="button" role="menuitem" className="mf-peligro" onClick={onQuitar}>Quitar del mapa<small>Supr</small></button>}
     </div>

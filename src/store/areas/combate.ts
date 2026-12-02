@@ -20,6 +20,7 @@ import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
 import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Personaje, PlantillaEfecto } from '../../domain/tipos';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
+import { tirarPorTurno, type PendientePorTurno } from '../../domain/porTurno';
 import { previa, type PeticionAplicacion } from '../../domain/aplicar';
 import { modoAutomatismo } from '../../domain/automatismos';
 import { prepararRespuesta, type DatosPedida } from '../../domain/pedidas';
@@ -83,6 +84,11 @@ export interface AreaCombate {
   responderTirada: (entradaId: string, personajeId: string) => Promise<string | null>;
   /** Tira la salvación que repite una condición en su turno (turnos.ts); si la supera, se acaba. */
   tirarSalvacionCondicion: (actorId: string, clave: string) => Promise<string | null>;
+  /**
+   * [Mesa, M-4] Lo que le toca en su turno (porTurno.ts): tira el daño, la curación o el d6 de la recarga y lo resuelve.
+   * Con `aplicar` en false (salvo una recarga), lo da por resuelto sin tirar: «sin efecto este turno».
+   */
+  resolverPendiente: (x: PendientePorTurno, aplicar: boolean) => Promise<string | null>;
   /** El DM mete criaturas del bestiario en el combate. */
   meterCriaturas: (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => string | null;
   editarInstancia: (id: string, campos: CamposInstancia) => string | null;
@@ -354,6 +360,16 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const entrada = crearEntrada({ autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, nota });
       return b.hacer({ ...cuerpo, entrada, tirada }, { avisar: true });
     };
+    const resolverPendiente = async (x: PendientePorTurno, aplicar: boolean) => {
+      if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
+      const tirada = aplicar || x.tipo === 'recarga' ? tirarPorTurno(estado, x) : null;
+      const cuerpo = { tipo: 'resolver-turno' as const, actorId: x.actorId, clave: x.clave, tirada, aplicar };
+      const m = motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien });
+      if (m) { avisarPermiso(m); return m; }
+      // La acción ya apunta la tirada en el registro: aquí solo ruedan los dados (los de una escondida, ni eso)
+      if (tirada && !tirada.privada) { lanzarDados(tirada); await esperarTirada(tirada.id); }
+      return b.hacer(cuerpo, { avisar: true });
+    };
     const meterCriaturas = (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => {
       const r = prepararInstancias(estado, criaturaId, cantidad, { ...o, idBase: crypto.randomUUID() });
       if (!r.ok) return r.motivo;
@@ -405,7 +421,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
     return {
-      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, resolverPendiente, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
