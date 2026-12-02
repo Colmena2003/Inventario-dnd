@@ -192,3 +192,35 @@
 .ih.compacta .ih-cab h3 { font-size: 15px; letter-spacing: .02em; }
 .ih.compacta .ih-desc { margin: 4px 0 0; font-size: 13.5px; }
 .ih.compacta .ih-ayuda { padding: 4px 12px 6px; }
+
+/* Sobre los tokens (mapa, iniciativa, barra): solo el icono, sin aro de color ni placa, que tapaban el dibujo. El tono
+   se queda en la pestaña Grupo y en la ficha que sale al pasar el ratón */
+.ins-fila.sin-tono .ins, .ins-fila.sin-tono .ins:hover, .ins-fila.sin-tono .ins:focus-visible {
+  background: none; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .95)) drop-shadow(0 0 3px rgba(0, 0, 0, .7));
+}
+.ins-fila.sin-tono .ins > img, .ins-fila.sin-tono .ins > .glifo { width: 100%; height: 100%; }
+.ins-fila.sin-tono .ins.concentracion::after { display: none; }
+.ins-fila.sin-tono .ins.mas { background: rgba(14, 11, 8, .85); border-radius: 50%; }
+
+/* ── Plantillas de área en el mapa (mesa/AreaMesa.tsx) ── */
+.area-plantilla { pointer-events: none; overflow: visible; }
+.area-plantilla > * {
+  fill: rgb(from var(--ac) r g b / .2); stroke: var(--ac); stroke-width: calc(2px * var(--iz, 1)); stroke-linejoin: round;
+  filter: drop-shadow(0 0 calc(6px * var(--iz, 1)) rgb(from var(--ac) r g b / .6));
+}
+.area-plantilla.fuera > * { fill: rgb(160 40 30 / .14); stroke: #c0503f; stroke-dasharray: calc(8px * var(--iz, 1)) calc(6px * var(--iz, 1)); }
+/* Las fichas que pilla brillan con su color; las demás se apagan (la imagen del token no se toca) */
+.mf.en-area .mf-token { filter: drop-shadow(0 0 calc(5px * var(--iz, 1)) var(--ac)) drop-shadow(0 0 calc(12px * var(--iz, 1)) rgb(from var(--ac) r g b / .7)); }
+.mf.fuera-area { opacity: .42; filter: saturate(.4); transition: opacity .15s, filter .15s; }
+.area-cartel {
+  --ac: #e9a64a; position: absolute; left: 50%; top: 96px; z-index: 60; translate: -50% 0; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 18px 7px;
+  background: linear-gradient(180deg, rgba(30, 24, 19, .95), rgba(14, 11, 8, .95)); border: 1px solid #6b5530; border-radius: 6px;
+  box-shadow: 0 0 0 1px #0b0907, inset 0 -2px 0 var(--ac), 0 10px 26px rgba(0, 0, 0, .6);
+}
+.area-cartel b { font: 600 16px var(--f-titulo); letter-spacing: .04em; color: #f3e6c8; }
+.area-cartel span { font: 700 15px var(--f-texto); color: var(--ac); }
+.area-cartel.fuera span { color: #ff8a73; }
+.area-cartel small { font: 600 11px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; color: #8a7a5c; }
+.lz-area { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.lz-area p { margin: 0; }

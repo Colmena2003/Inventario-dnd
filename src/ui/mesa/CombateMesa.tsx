@@ -283,7 +283,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
               <span className="ini-retrato">
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} seleccionado={esDm && sel === p.id} color={pj?.color} tam={tam(actua)} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} turno={actua} caido={a.caido} />
-                <span className="ini-ins" onClick={(ev) => ev.stopPropagation()}><FilaInsignias actor={a} max={3} tam={17} lado="abajo" /></span>
+                <span className="ini-ins" onClick={(ev) => ev.stopPropagation()}><FilaInsignias actor={a} max={3} tam={17} lado="abajo" sinTono /></span>
               </span>
               <span className="ini-placa"><b>{p.iniciativa}</b></span>
               {actua && enc.reloj ? <Reloj desde={enc.turnoDesde} segundos={enc.reloj} /> : null}

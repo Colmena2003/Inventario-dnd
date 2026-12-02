@@ -18,6 +18,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · Plantillas de área y salvaciones automáticas** (rama `mesa/salvaciones-area`; sin SQL).
+- **Plantillas** (`domain/areasMesa.ts` + `ui/mesa/AreaMesa.tsx`): cono, línea, cubo (personal pegado a quien lanza) y
+  círculo, en casillas; quién queda dentro según `reglasMesa.plantillas` (centro, mitad, cualquiera). El diálogo de
+  lanzar las pide solo al abrirse en el tablero; fichas dentro brillan y fuera se apagan; Esc o clic derecho cancelan.
+- **Salvaciones** (`lanzamiento.ts`): cada criatura en `criaturas` tira la suya (`tirarSalvacion`, con su token) al
+  lanzar; sale en la tarjeta; el daño de la tarjeta le llega según la salvación (`atrapados` admite criaturas;
+  `aplicarDanoConjuro` usa `danarActor`); el efecto o la marca, solo a quien falla. Una zona («punto») admite criaturas.
+- Insignias sobre tokens sin aro de color (`FilaInsignias sinTono`); en Grupo se queda.
+- Falta: el tipo de criatura no se comprueba; los rasgos con salvación (recetas) aún no tiran solos la de la criatura.
+
 **2026-12-02 · Efectos, objetivos, fichas informativas y acciones de más (HUD a lo BG3)** (rama `mesa/efectos-hud`; sin
 SQL). Encargo de la dueña con tres referencias de BG3 (fichas de «Hamstring Shot» y «Guiding Bolt», casillas de acción).
 - **Insignias** (`domain/insignias.ts` + `ui/mesa/Insignias.tsx`): una sola lista de lo que afecta a cada actor

@@ -2,12 +2,15 @@
 // Todo lo calcula el dominio (lanzamiento.ts); aquí solo se elige. Si el rasgo es de antes de la automatización,
 // sus datos se toman de su ficha del compendio al abrir el diálogo.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { actorDe } from '../domain/actor';
 import { candidatosObjetivo, NOMBRE_AFILIACION, type Afiliacion, type Candidato } from '../domain/hudMesa';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { modoVida } from '../domain/vidaToken';
 import { Token } from './Token';
+import { tipoDano } from '../domain/actor';
+import { DANO } from './glifos';
+import { usePedirArea } from './mesa/AreaMesa';
 import { cargarCompendio } from '../data/compendio';
 import { espaciosDe, opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
 import { espaciosDeObjetos } from '../domain/conjurosObjeto';
@@ -71,15 +74,20 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   useEffect(() => { if (tipoObjetivo === 'aliado' && !excluyeLanzador) setMarcados((m) => (m.length ? m : [p.id])); }, [tipoObjetivo, excluyeLanzador, p.id]);
 
   const enZona = tipoObjetivo === 'punto';
+  // Un conjuro de área en el tablero: la plantilla se pone en el mapa y marca sola a quien pilla (mesa/AreaMesa.tsx)
+  const alc = alcanceDe(hechizo.conjuro, hechizo.descripcion);
+  const pedirArea = usePedirArea();
+  const conPlantilla = !!alc.area && !!pedirArea && (enZona || tipoObjetivo === 'enemigo');
+  const [colocando, setColocando] = useState(false);
   const elegibles = tipoObjetivo === 'aliado' || (enZona && !!hechizo.tiradas?.some((t) => t.tipo === 'dano'));
   const contraEnemigos = tipoObjetivo === 'enemigo';
-  const limite = enZona ? Infinity : vista.maximo;
+  const limite = enZona || conPlantilla ? Infinity : vista.maximo;
   // Quién puede ser objetivo: la party y las criaturas del combate o de su escena (en una zona, solo la party)
   const candidatos = useMemo(() => {
-    const todos = candidatosObjetivo(estado, p.id, esDm).filter((c) => !enZona || c.esPersonaje);
+    const todos = candidatosObjetivo(estado, p.id, esDm).filter((c) => !enZona || c.esPersonaje || conPlantilla);
     // Contra enemigos, primero los enemigos
     return contraEnemigos ? [...todos].reverse() : todos;
-  }, [estado, p.id, esDm, enZona, contraEnemigos]);
+  }, [estado, p.id, esDm, enZona, contraEnemigos, conPlantilla]);
   const elegidos = [...marcados, ...criaturas];
   // Un personaje en un conjuro que ayuda (o en una zona) va a `objetivos`; lo demás, a `criaturas`
   const vaAObjetivos = (c: Candidato) => c.esPersonaje && !contraEnemigos;
@@ -94,8 +102,30 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
 
   const eleccion = {
     lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
-    objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos) ? { criaturas } : {}), elegido,
+    objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
   };
+
+  // Poner la plantilla: el diálogo se esconde, el tablero la deja colocar y vuelve con quien ha quedado dentro marcado
+  const colorArea = (() => { const t = hechizo.tiradas?.find((x) => x.tipo === 'dano')?.etiqueta; return (t && DANO[tipoDano(t) ?? '']?.color) || '#e9a64a'; })();
+  const ponerArea = async () => {
+    if (!pedirArea || !alc.area) return;
+    setColocando(true);
+    const ids = await pedirArea({
+      nombre: hechizo.nombre, area: alc.area, personal: alc.tipo === 'personal', lanzadorId: p.id, color: colorArea,
+      ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
+    });
+    setColocando(false);
+    if (!ids) return;
+    const pjs = ids.filter((id) => estado.personajes.some((q) => q.id === id));
+    if (contraEnemigos) { setMarcados([]); setCriaturas(ids); } else { setMarcados(pjs); setCriaturas(ids.filter((id) => !pjs.includes(id))); }
+  };
+  // La primera vez, nada más abrir: directo a ponerla (como en BG3)
+  const yaPuesta = useRef(false);
+  useEffect(() => {
+    if (!conPlantilla || yaPuesta.current) return;
+    yaPuesta.current = true;
+    void ponerArea();
+  }, [conPlantilla]); // eslint-disable-line react-hooks/exhaustive-deps
   const motivo = motivoNoLanzar(estado, eleccion);
 
   const gasto = gastoAPreguntar(estado, p.id, hechizo.id);
@@ -114,6 +144,9 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
     .filter((g) => g.lista.length);
   if (contraEnemigos) grupos.reverse();
   const NOMBRE_GRUPO: Record<Afiliacion, string> = { party: 'La party', aliado: 'Aliados', neutral: 'Neutrales', enemigo: 'Enemigos' };
+
+  // Mientras se coloca la plantilla, el diálogo no tapa el mapa (su estado sigue aquí)
+  if (colocando) return null;
 
   return (
     <Capa>
@@ -184,8 +217,14 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
           </h3>
           {tipoObjetivo === 'yo' && <p>{primerNombre(p.nombre)}: solo sobre sí.</p>}
           {contraEnemigos && <p>Hasta {vista.maximo} {vista.maximo === 1 ? 'criatura' : 'criaturas'}. Marca a quién: {hechizo.conjuro?.concentracion || hechizo.conjuro?.efecto ? 'llevará su efecto sobre el token. ' : ''}La tarjeta deja el resultado y la CD.</p>}
-          {enZona && <p>{elegibles ? 'Marca a los aliados atrapados: tirarán su salvación y recibirán el daño. A los demás los aplica la mesa.' : 'Afecta a quien esté dentro: lo aplica la mesa.'}</p>}
-          {(elegibles || contraEnemigos) && (
+          {enZona && !conPlantilla && <p>{elegibles ? 'Marca a los aliados atrapados: tirarán su salvación y recibirán el daño. A los demás los aplica la mesa.' : 'Afecta a quien esté dentro: lo aplica la mesa.'}</p>}
+          {conPlantilla && (
+            <div className="lz-area">
+              <p>{elegidos.length ? `Dentro del área: ${elegidos.length}. Cada uno tirará su salvación al lanzarlo y recibirá lo que le toque.` : 'Nadie dentro del área todavía.'}</p>
+              <button type="button" className="btn sec peq" onClick={() => void ponerArea()}>Colocar el área en el mapa</button>
+            </div>
+          )}
+          {(elegibles || contraEnemigos || conPlantilla) && (
             <div className="lz-objs" role="group" aria-label="Objetivos">
               {grupos.map((g) => (
                 <div key={g.af} className="lz-grupo">
