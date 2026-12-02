@@ -13,6 +13,27 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · C-5: registro de PNJ** (rama `cofre/pnj-registro`, sin subir). Diseño enseñado y aprobado por la dueña
+(la party apunta personas ella misma, como en su bestiario; las relaciones con alguien que la party no conoce se
+esconden; región y facción en texto libre con sugerencias; pestaña «Personajes conocidos»).
+- **Del Máster** (Mesa › PNJ, `ui/Pnj.tsx`): cada PNJ guarda `datos` (cargo, región, facción, estado, actitud, relaciones,
+  notas) y `notasDm` (lo secreto). Un PNJ puede no tener ficha de juego (`via: 'simple'`) y recibirla después con el
+  asistente o a mano sin perder lo apuntado (`conRegistro`). Filtros por región y facción. Sigue en la tabla `pnj`.
+- **De la party** (cofre › «Personajes conocidos», `ui/Conocidos.tsx`): `domain/conocidos.ts` y `accionesConocidos.ts`,
+  tabla nueva `conocidos`. Un jugador apunta personas firmadas con su personaje, cambia lo que se sabe y escribe notas;
+  borra solo lo suyo. «Pasar a la party» (`conocidoDesdePnj`, como `datosParaParty`) con partes a elegir y para toda la
+  party o solo algunos personajes (`loVen`, como el diario). Las relaciones apuntan al id del PNJ del Máster, así que
+  aparecen solas cuando la party conoce a los dos (`relacionesVisibles`). Formulario común en `ui/registroPnj.tsx`.
+- Pruebas: 18 en `conocidos.test.ts`; 11 comprobaciones nuevas en `probar-tablas` (en verde contra el servidor local);
+  1180 unitarias, build y los 12 e2e en verde. A mano en la campaña local «Blancanieves» como Máster y como las
+  jugadoras Blancanieves y Rapunzel (lo que el Máster enseña solo a una no le llega a la otra).
+- **SQL esperando permiso:** `supabase/20-pnj-registro.sql` (tabla `e_conocidos`; redefine `tablas_nombres`,
+  `nivel_fila`, `estado_de_tablas`, `aplicar_accion` y `pasar_a_tablas`; deja guardar PNJ sin ficha de juego). Lo aplica
+  el PC 1 (INC-5) cuando esté en `main`. **Sin él**, en las campañas en tablas no se puede guardar en «Personajes
+  conocidos» ni crear un PNJ sin ficha; en las locales y en las de una sola fila, sí.
+- Falta (propuesto, sin hacer): enlazar un PNJ con estadísticas a su criatura del bestiario para ponerlo en el mapa sin
+  copiarlo (hoy «Llevar al bestiario» hace una copia, como antes); el tablero de relaciones con hilos es C2.
+
 **2026-12-02 · Atlas visible y en el servidor** (hecho en el PC 1, a petición de la dueña). `cofre/atlas` sin `pronto` (encendido por defecto; el DM lo apaga en Herramientas), con su novedad, fusionada en `main` (`d077a11`). Aplicados en el servidor el `18-tiradas-criatura` y el `19-atlas` (migraciones `18-tiradas-criatura` y `19-atlas`): `e_atlas` existe, `tablas_nombres` lleva `atlas` y `estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Siguen pendientes las fases 2 a 5 de `ATLAS.md`.
 
 **2026-12-01 · Atlas, fase 1: mapa y marcadores** (rama `cofre/atlas`; encargo y estado por fase en
