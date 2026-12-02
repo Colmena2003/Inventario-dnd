@@ -191,11 +191,20 @@
 .viaje {
   position: absolute; left: 14px; bottom: 12px; z-index: 7; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  background: repeating-conic-gradient(from 0deg, rgba(246, 226, 168, .35) 0 2deg, transparent 2deg 20deg), radial-gradient(circle, #3a2c1a 0 60%, #1a130c 61% 100%);
+  background: none;
   box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton), 0 0 0 4px #3a2f1d, 0 6px 14px rgba(0, 0, 0, .7); transition: box-shadow .15s, transform .15s;
 }
+/* El aro con sus marcas va aparte del botón para poder girarlo sin girar el letrero */
+.viaje::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(246, 226, 168, .35) 0 2deg, transparent 2deg 20deg), radial-gradient(circle, #3a2c1a 0 60%, #1a130c 61% 100%);
+}
+/* Al poner el ratón encima, el aro y lo de dentro dan una vuelta; no vuelve a girar hasta que se quita y se vuelve a poner */
+.viaje:hover::before, .viaje:hover .viaje-gema { animation: viaje-giro .8s ease-in-out 1; }
+@keyframes viaje-giro { from { rotate: 0deg; } to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .viaje:hover::before, .viaje:hover .viaje-gema { animation: none; } }
 .viaje-gema {
-  width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--hud-laton-claro);
+  position: relative; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--hud-laton-claro);
   background: radial-gradient(circle at 45% 35%, #3a2c1d, #0c0907 75%); box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px var(--hud-laton-osc), inset 0 2px 6px rgba(0, 0, 0, .8);
 }
 .viaje-letrero {
