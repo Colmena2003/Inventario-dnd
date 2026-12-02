@@ -86,11 +86,16 @@ function PantallaTasha({ edicion, onElegir, onAtras }: { edicion: Edicion; onEle
   );
 }
 
+/** Tres rombos unidos, como los de la barra de pasos del creador: el icono de «Paso a paso». */
+const ROMBOS = 'M80 0l64 64-64 64-64-64zM256 0l64 64-64 64-64-64zM432 0l64 64-64 64-64-64zM140 54h56v20h-56zM316 54h56v20h-56z';
+/** En su propia proporción (4 × 1): así, con la misma altura que el lápiz, se ve tan grande como él. */
+const IconoRombos = () => <svg viewBox="0 0 512 128" width={112} height={28} aria-hidden="true" style={{ fill: 'currentColor' }}><path d={ROMBOS} /></svg>;
+
 /** La primera decisión al crear un personaje de la party: el creador paso a paso o rellenar la ficha a mano. */
 function PantallaModo({ onPasos, onAMano }: { onPasos: () => void; onAMano: () => void }) {
   const opciones = [
-    { id: 'pasos', icono: UI.estrella, titulo: 'Paso a paso', texto: 'El creador te guía y calcula la hoja por ti.', puntos: ['Origen, clase, características, conjuros y equipo', 'Rasgos, PV y competencias se ponen solos', 'Con las reglas de la edición que elijas'], onClick: onPasos },
-    { id: 'mano', icono: UI.lapiz, titulo: 'A mano', texto: 'Rellenas tú la ficha entera, campo a campo.', puntos: ['Para un personaje que ya tienes hecho', 'Puedes cambiar cualquier dato', 'La hoja se calcula con lo que pongas'], onClick: onAMano },
+    { id: 'pasos', icono: <IconoRombos />, titulo: 'Paso a paso', texto: 'El creador te guía y calcula la hoja por ti.', puntos: ['Origen, clase, características, conjuros y equipo', 'Rasgos, PV y competencias se ponen solos', 'Con las reglas de la edición que elijas'], onClick: onPasos },
+    { id: 'mano', icono: <Icono d={UI.lapiz} size={56} />, titulo: 'A mano', texto: 'Rellenas tú la ficha entera, campo a campo.', puntos: ['Para un personaje que ya tienes hecho', 'Puedes cambiar cualquier dato', 'La hoja se calcula con lo que pongas'], onClick: onAMano },
   ];
   return (
     <div className="cw-edicion">
@@ -99,7 +104,7 @@ function PantallaModo({ onPasos, onAMano }: { onPasos: () => void; onAMano: () =
       <div className="cw-edicion-cartas">
         {opciones.map((o) => (
           <button key={o.id} type="button" className="cw-edicion-carta" onClick={o.onClick}>
-            <span className="cw-edicion-anio"><Icono d={o.icono} size={56} /></span>
+            <span className="cw-edicion-anio" style={{ height: 64, display: 'flex', alignItems: 'center' }}>{o.icono}</span>
             <b>{o.titulo}</b>
             <small>{o.texto}</small>
             <ul>{o.puntos.map((t) => <li key={t}>{t}</li>)}</ul>
