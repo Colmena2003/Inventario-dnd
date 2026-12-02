@@ -13,6 +13,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-01 · Atlas, fase 1: mapa y marcadores** (rama `cofre/atlas`; encargo y estado por fase en
+[`ATLAS.md`](ATLAS.md)). **Hecho en el PC 1** por decisión de la dueña. Herramienta opcional `atlas` (grupo «Mundo y
+botín», aún `pronto: true`): pestaña «Atlas» en el cajón del cofre, varios mapas (la imagen va a Recursos, carpeta
+«Atlas»), visor con el lienzo de la Mesa tal cual (zoom con la rueda, +/−, pellizco, «Centrar»), marcas del mismo tamaño
+a cualquier zoom con icono, color y estado, secretas del DM, mover, borrar, deshacer y un «/me» en el registro.
+Dominio puro en `domain/atlas.ts` y `accionesAtlas.ts` (14 pruebas en `atlas.test.ts`). Probado a mano en una campaña
+local como DM y como jugador, con pulsación larga táctil simulada. 1128 pruebas y build en verde.
+**SQL esperando permiso:** `supabase/19-atlas.sql` (tabla `e_atlas`; redefine `tablas_nombres`, `estado_de_tablas`,
+`aplicar_accion` y `pasar_a_tablas` desde el 17). Sin aplicarlo, el Atlas solo guarda en campañas locales: no se puede
+quitar `pronto` antes. Con el 19 en el servidor de este PC (`npm run probar:tablas`, PGlite) la prueba de dos clientes
+pasa: el DM sube mapa y marca secreta, el jugador marca y el DM lo ve, y saltándose la pantalla el jugador no sube mapas,
+no pone secretas, no firma con otro, no cambia las del DM ni vuelve secreta la suya. Falta: fases 2 a 5.
+
 **2026-12-01 · Encargo de la dueña: fluidez del tablero** (rama `cofre/fluidez-tablero`, publicada el 2026-12-01). **Es código de
 la Mesa (del PC 1)**: la dueña pidió el 2026-12-01 que lo hiciera el PC 2, empezando por el PC. Cuatro pasos, un commit
 cada uno:

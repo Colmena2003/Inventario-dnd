@@ -1240,4 +1240,6 @@ export interface Estado {
   mesa?: import('./escenas').MesaEscenas;
   /** Las fichas puestas en las escenas, de abajo arriba (fichas.ts, B2). */
   fichas?: import('./fichas').Ficha[];
+  /** El Atlas: los mapas del mundo y sus marcas (atlas.ts, herramienta atlas). */
+  atlas?: import('./atlas').ElementoAtlas[];
 }
