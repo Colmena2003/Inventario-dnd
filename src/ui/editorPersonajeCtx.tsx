@@ -50,7 +50,7 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
     <Ctx.Provider value={api}>
       {children}
       <Suspense fallback={null}>
-        {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} propio={propio} onCerrar={cerrar} onAviso={onAviso} />}
+        {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} propio={propio} onCerrar={cerrar} onAPasos={!abierto.p && conCreador ? () => setAbierto({ modo: 'creador', propio }) : undefined} onAviso={onAviso} />}
         {abierto?.modo === 'creador' && <Creador propio={propio} onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor', propio })} onAviso={onAviso} />}
         {abierto?.modo === 'subir' && <SubirNivel p={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
       </Suspense>

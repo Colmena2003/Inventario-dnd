@@ -44,10 +44,14 @@ export interface DestinoEditorPj {
 
 /** El editor a mano de una ficha. Con `destino`, para fuera de la party (ui/Pnj.tsx); si no, lo abre EditorPersonajeProvider. */
 /** `semilla`: lo que ya se sabe de uno nuevo (el nombre y el retrato de un PNJ al que se le da ficha). */
-export function Editor({ inicial, semilla, propio, destino, onCerrar, onAviso }: { inicial?: Personaje; semilla?: Partial<Personaje>; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
+/** `onAPasos`: volver al creador paso a paso (solo con uno nuevo de la party y si la campaña usa el creador). */
+export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, onAviso }: { inicial?: Personaje; semilla?: Partial<Personaje>; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAPasos?: () => void; onAviso: (t: string, e?: boolean) => void }) {
   const { estado, guardarPersonaje, eliminarPersonaje, publicarImagen } = useCofre();
   const editando = !!inicial;
   const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : { ...personajeVacio(estado), ...semilla }));
+  // Cómo empezó, para saber si se ha rellenado algo antes de volver al creador o de empezar de cero
+  const [deInicio, setDeInicio] = useState(p);
+  const tocado = p !== deInicio;
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -119,6 +123,13 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAviso }:
           ) : (
             <button type="button" className="btn peligro-sec" onClick={() => setBorrar(true)}>Quitar personaje</button>
           ))}
+          {/* Como en el creador guiado: volver a él y empezar de cero, mientras se crea uno nuevo */}
+          {!editando && onAPasos && (
+            <button type="button" className="btn sec" onClick={() => { if (!tocado || confirm('Lo rellenado a mano se pierde. ¿Volver al creador paso a paso?')) onAPasos(); }}>Crear paso a paso</button>
+          )}
+          {!editando && (
+            <button type="button" className="btn sec" disabled={!tocado} onClick={() => { if (confirm('¿Borrar todo lo rellenado y empezar de cero?')) { const n = { ...personajeVacio(estado), ...semilla }; setP(n); setDeInicio(n); setError(null); } }}>Empezar de cero</button>
+          )}
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
