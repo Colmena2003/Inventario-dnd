@@ -21,6 +21,7 @@ import {
   aMedia, ficha, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, giroNormal, motivoPosicion,
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
 } from './fichas';
+import { conTrazo, hayNiebla, motivoNiebla, motivoTrazo, nieblaEntera, type TrazoNiebla } from './niebla';
 import { motivoReglasMesa, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
@@ -73,7 +74,12 @@ export type CuerpoAccionMesa =
   /** Los saca de la espera (del orden de iniciativa se sacan con su acción de siempre). */
   | { tipo: 'fuera-del-combate'; actorIds: string[] }
   /** El reloj de cada turno, en segundos; null lo quita. */
-  | { tipo: 'reloj-turno'; segundos: number | null };
+  | { tipo: 'reloj-turno'; segundos: number | null }
+  // ── Niebla manual (M-5, niebla.ts) ──
+  /** Un trazo más: tapa o, con `quita`, destapa. */
+  | { tipo: 'niebla-trazo'; escenaId: string; trazo: TrazoNiebla }
+  /** «Tapar todo» o «Destapar todo». */
+  | { tipo: 'niebla-entera'; escenaId: string; tapada: boolean };
 
 export type TipoAccionMesa = CuerpoAccionMesa['tipo'];
 
@@ -103,6 +109,8 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'al-combate': 'Solo el Máster mete a alguien en el combate',
   'fuera-del-combate': 'Solo el Máster saca a alguien del combate',
   'reloj-turno': 'Solo el Máster pone el reloj del turno',
+  'niebla-trazo': 'Solo el Máster pinta la niebla',
+  'niebla-entera': 'Solo el Máster pinta la niebla',
 };
 
 export function esAccionMesa<A extends { tipo: string }>(a: A): a is Extract<A, CuerpoAccionMesa> {
@@ -420,6 +428,23 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       if (a.segundos === null) return { ...e, encuentro: resto };
       if (!Number.isInteger(a.segundos) || a.segundos < 10 || a.segundos > 3600) throw new ErrorAccion('El reloj va de 10 segundos a una hora');
       return { ...e, encuentro: { ...resto, reloj: a.segundos } };
+    }
+    case 'niebla-trazo':
+    case 'niebla-entera': {
+      const x = existe(e, a.escenaId);
+      let niebla;
+      if (a.tipo === 'niebla-trazo') {
+        const m = motivoTrazo(a.trazo);
+        if (m) throw new ErrorAccion(m);
+        niebla = conTrazo(x.niebla, a.trazo);
+        const m2 = motivoNiebla(niebla);
+        if (m2) throw new ErrorAccion(m2);
+      } else {
+        niebla = nieblaEntera(a.tapada);
+      }
+      const { niebla: _fuera, ...resto } = x;
+      const nueva: Escena = { ...resto, ...(hayNiebla(niebla) ? { niebla } : {}), actualizada: a.fecha };
+      return { ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? nueva : y)) };
     }
   }
 }

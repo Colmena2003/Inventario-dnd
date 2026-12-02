@@ -7,6 +7,7 @@
 // que las cambian, en accionesMesa.ts. Puro.
 
 import type { Documento, Estado } from './tipos';
+import type { Niebla } from './niebla';
 
 export interface Escena {
   id: string;
@@ -26,6 +27,8 @@ export interface Escena {
   cuadricula?: Cuadricula;
   /** Terreno difícil que ha pintado el Máster (M-3): cuesta el doble moverse por él. */
   dificil?: ZonaDificil[];
+  /** La niebla que pinta el Máster (M-5, niebla.ts): tapa en pantalla a los jugadores. Sin ella, nada tapado. */
+  niebla?: Niebla;
   creada: number;
   actualizada: number;
 }

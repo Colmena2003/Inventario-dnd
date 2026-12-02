@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { estadoInicial } from '../data/semilla';
+import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
+import { DESHACIBLES, huella } from './deshacer';
+import {
+  conTrazo, dentro, fichaALaVista, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, simplificarPincel, tapadoEn,
+  TRAZOS_NIEBLA_MAX, type Niebla, type TrazoNiebla,
+} from './niebla';
+import { migrar } from './objetos';
+import type { Estado } from './tipos';
+
+const rect = (x: number, y: number, ancho: number, alto: number, quita?: true): TrazoNiebla => ({ f: 'rect', x, y, ancho, alto, ...(quita ? { quita } : {}) });
+
+describe('niebla: formas', () => {
+  it('rectángulo, círculo, polígono y pincel saben si un punto cae dentro', () => {
+    expect(dentro(rect(0, 0, 2, 2), 1, 1)).toBe(true);
+    expect(dentro(rect(0, 0, 2, 2), 2, 2)).toBe(true);
+    expect(dentro(rect(0, 0, 2, 2), 2.1, 1)).toBe(false);
+    expect(dentro({ f: 'circulo', x: 5, y: 5, r: 2 }, 6.4, 6.4)).toBe(true);
+    expect(dentro({ f: 'circulo', x: 5, y: 5, r: 2 }, 6.5, 6.5)).toBe(false);
+    // Una L
+    const l: TrazoNiebla = { f: 'poligono', p: [0, 0, 4, 0, 4, 1, 1, 1, 1, 4, 0, 4] };
+    expect(dentro(l, 0.5, 3)).toBe(true);
+    expect(dentro(l, 3, 0.5)).toBe(true);
+    expect(dentro(l, 3, 3)).toBe(false);
+    expect(dentro(l, 4, 0.5)).toBe(true); // el borde cuenta
+    const pincel: TrazoNiebla = { f: 'pincel', p: [0, 0, 10, 0], r: 1 };
+    expect(dentro(pincel, 5, 0.9)).toBe(true);
+    expect(dentro(pincel, 5, 1.1)).toBe(false);
+    expect(dentro(pincel, -0.9, 0)).toBe(true);
+    expect(dentro({ f: 'pincel', p: [3, 3], r: 1 }, 3.5, 3.5)).toBe(true);
+  });
+
+  it('el último trazo que cubre un punto manda; si ninguno, cómo empezó la escena', () => {
+    let n: Niebla = nieblaEntera(true);
+    expect(tapadoEn(n, 7, 7)).toBe(true);
+    n = conTrazo(n, rect(0, 0, 10, 10, true));
+    expect(tapadoEn(n, 7, 7)).toBe(false);
+    n = conTrazo(n, { f: 'circulo', x: 7, y: 7, r: 1 });
+    expect(tapadoEn(n, 7, 7)).toBe(true);
+    expect(tapadoEn(n, 2, 2)).toBe(false);
+    expect(tapadoEn(n, 20, 20)).toBe(true);
+    expect(tapadoEn(undefined, 1, 1)).toBe(false);
+    expect(tapadoEn({ trazos: [rect(0, 0, 1, 1)] }, 3, 3)).toBe(false);
+  });
+});
+
+describe('niebla: cambiarla', () => {
+  it('un trazo que tapa del todo a otros se los come', () => {
+    let n = conTrazo(undefined, rect(1, 1, 1, 1));
+    n = conTrazo(n, { f: 'circulo', x: 1.5, y: 1.5, r: 0.2, quita: true });
+    n = conTrazo(n, { f: 'pincel', p: [8, 8, 9, 9], r: 0.5 });
+    expect(n.trazos).toHaveLength(3);
+    n = conTrazo(n, rect(0, 0, 5, 5, true));
+    expect(n.trazos).toHaveLength(2); // el pincel queda fuera, sigue
+    expect(n.trazos[0].f).toBe('pincel');
+    // Un círculo grande se come uno pequeño y un rectángulo de dentro
+    let c = conTrazo(undefined, { f: 'circulo', x: 0, y: 0, r: 0.5 });
+    c = conTrazo(c, rect(1, 1, 1, 1));
+    c = conTrazo(c, { f: 'circulo', x: 0, y: 0, r: 10 });
+    expect(c.trazos).toEqual([{ f: 'circulo', x: 0, y: 0, r: 10 }]);
+  });
+
+  it('destapar sobre una escena despejada y sin nada debajo no se guarda', () => {
+    expect(hayNiebla(conTrazo(undefined, rect(0, 0, 3, 3, true)))).toBe(false);
+    expect(hayNiebla(conTrazo(nieblaEntera(true), rect(0, 0, 3, 3, true)))).toBe(true);
+    expect(hayNiebla(nieblaEntera(false))).toBe(false);
+  });
+
+  it('redondea, da la vuelta a los rectángulos dibujados hacia atrás y aligera el pincel', () => {
+    expect(limpiarTrazo(rect(5.123, 5, -2, -3.456))).toEqual({ f: 'rect', x: 3.12, y: 1.54, ancho: 2, alto: 3.46 });
+    const muchos = Array.from({ length: 101 }, (_, i) => [i * 0.01, 0]).flat();
+    const p = simplificarPincel(muchos, 1);
+    expect(p.length).toBeLessThan(10);
+    expect(p.slice(0, 2)).toEqual([0, 0]);
+    expect(p.slice(-2)).toEqual([1, 0]); // el último se queda
+  });
+
+  it('dice por qué no vale un trazo o una niebla', () => {
+    expect(motivoTrazo(rect(0, 0, 1, 1))).toBeNull();
+    expect(motivoTrazo(rect(0, 0, 0, 1))).toMatch(/no es válido/);
+    expect(motivoTrazo({ f: 'circulo', x: 0, y: 0, r: Number.NaN })).toMatch(/no es válido/);
+    expect(motivoTrazo({ f: 'poligono', p: [0, 0, 1, 1] })).toMatch(/tres puntos/);
+    expect(motivoTrazo({ f: 'pincel', p: [0, 0], r: 50 })).toMatch(/pincel/);
+    expect(motivoTrazo({ f: 'triangulo' } as unknown as TrazoNiebla)).toMatch(/no es válido/);
+    const llena: Niebla = { trazos: Array.from({ length: TRAZOS_NIEBLA_MAX + 1 }, (_, i) => rect(i, 0, 1, 1)) };
+    expect(motivoNiebla(llena)).toMatch(/Tapar todo/);
+  });
+
+  it('una ficha se ve si asoma alguna de sus casillas', () => {
+    const n: Niebla = { tapada: true, trazos: [rect(0, 0, 3, 3, true)] };
+    expect(fichaALaVista(n, 1, 1)).toBe(true);
+    expect(fichaALaVista(n, 5, 5)).toBe(false);
+    // Un ogro (2×2) con una casilla dentro de lo destapado
+    expect(fichaALaVista(n, 2, 2, { ancho: 2, alto: 2 })).toBe(true);
+    expect(fichaALaVista(n, 3, 3, { ancho: 2, alto: 2 })).toBe(false);
+    // Una diminuta (media casilla)
+    expect(fichaALaVista(n, 2.5, 2.5, { ancho: 0.5, alto: 0.5 })).toBe(true);
+    expect(fichaALaVista(undefined, 9, 9)).toBe(true);
+  });
+});
+
+describe('niebla: acciones del tablero', () => {
+  const e0: Estado = migrar(estadoInicial());
+  const pj = e0.personajes[0];
+  const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
+  const jug: Quien = { rol: { tipo: 'jugador', personajeId: pj.id }, actor: 'Uno' };
+  const hacer = (e: Estado, c: CuerpoAccion, t = 1000) => aplicarAccion(e, accion(c, dm, t));
+  const e1 = hacer(e0, { tipo: 'crear-escena', escenaId: 'a', nombre: 'Cripta', visible: true });
+
+  it('solo el Máster pinta la niebla', () => {
+    for (const c of [
+      { tipo: 'niebla-trazo', escenaId: 'a', trazo: rect(0, 0, 1, 1) },
+      { tipo: 'niebla-entera', escenaId: 'a', tapada: true },
+    ] as CuerpoAccion[]) {
+      expect(motivoAccion(e1, { ...c, quien: jug })).toMatch(/Máster pinta la niebla/);
+      expect(motivoAccion(e1, { ...c, quien: dm })).toBeNull();
+    }
+  });
+
+  it('tapa todo, destapa a trozos y se puede deshacer', () => {
+    const e2 = hacer(e1, { tipo: 'niebla-entera', escenaId: 'a', tapada: true }, 2000);
+    expect(e2.escenas![0].niebla).toEqual({ tapada: true, trazos: [] });
+    expect(e2.escenas![0].actualizada).toBe(2000);
+    const a = accion({ tipo: 'niebla-trazo', escenaId: 'a', trazo: rect(0, 0, 4, 4, true) }, dm, 3000);
+    expect(DESHACIBLES.has(a.tipo)).toBe(true);
+    const e3 = aplicarAccion(e2, a);
+    expect(tapadoEn(e3.escenas![0].niebla, 1, 1)).toBe(false);
+    expect(tapadoEn(e3.escenas![0].niebla, 6, 6)).toBe(true);
+    expect(huella(e2, e3).some((c) => c.t === 'escenas' && c.campos.includes('niebla'))).toBe(true);
+    // Destapar todo quita el campo
+    const e4 = hacer(e3, { tipo: 'niebla-entera', escenaId: 'a', tapada: false });
+    expect(e4.escenas![0].niebla).toBeUndefined();
+  });
+
+  it('rechaza trazos que no valen y escenas que no existen', () => {
+    expect(() => hacer(e1, { tipo: 'niebla-trazo', escenaId: 'a', trazo: { f: 'poligono', p: [0, 0] } })).toThrow('tres puntos');
+    expect(() => hacer(e1, { tipo: 'niebla-trazo', escenaId: 'a', trazo: rect(0, 0, Infinity, 1) })).toThrow('no es válido');
+    expect(() => hacer(e1, { tipo: 'niebla-entera', escenaId: 'zz', tapada: true })).toThrow();
+  });
+});
