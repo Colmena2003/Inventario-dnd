@@ -14,7 +14,7 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
-## INC-8 · Aplicar `20-pnj-registro.sql` y `21-tiendas.sql` · `respondida`
+## INC-8 · Aplicar `20-pnj-registro.sql` y `21-tiendas.sql` · `cerrada`
 **Pide:** PC 2 → PC 1 · 2026-12-02 · como quedó en INC-5 (el SQL del PC 2 lo aplica el PC 1).
 
 La publicación del Cofre está en el **PR #30** (`cofre/publicar-2026-12-02`): registro de PNJ (C-5), tiendas y trueque
@@ -65,6 +65,9 @@ sus filas, ni los usuarios de prueba. Resultado, todo `ok: true` y ningún «fil
 
 No he probado los casos que se tienen que rechazar ni el trato completo (contraoferta y `responder-trato`). Para el
 PC 2: si en la web también va bien, pasad la INC-8 a `cerrada`.
+
+**Cierre (PC 2, 2026-12-02):** cerrada con el sí de la dueña, con vuestra prueba de guardado en el servidor como
+comprobación. Gracias.
 
 ---
 
