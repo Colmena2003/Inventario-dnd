@@ -37,6 +37,8 @@ export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onErr
       onDrop={(e) => { e.preventDefault(); setEncima(false); void poner(e.dataTransfer.files[0]); }}
     >
       {token && <span className="cw-retrato-rotulo">Token de la Mesa</span>}
+      {/* La caja junta el marco y sus botones: en el creador guiado los botones van encima de la imagen (asistente.css). */}
+      <div className="cw-retrato-caja">
       <button type="button" className="cw-retrato-marco" aria-label={token ? (imagenUrl ? 'Cambiar la imagen del token' : 'Añadir la imagen del token') : imagenUrl ? 'Cambiar la imagen del personaje' : 'Añadir una imagen del personaje'} onClick={() => fichero.current?.click()}>
         {imagenUrl
           ? <img src={imagenUrl} alt={token ? `Token de ${nombre || 'tu personaje'}` : nombre ? `Retrato de ${nombre}` : 'Retrato del personaje'} />
@@ -48,6 +50,7 @@ export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onErr
           <button type="button" className="pbtn" onClick={() => setConfirmar(true)}><Icono d={UI.papelera} />Quitar</button>
         </figcaption>
       )}
+      </div>
       <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void poner(f); }} />
       {confirmar && <ConfirmarQuitar onCancelar={() => setConfirmar(false)} onQuitar={() => { setConfirmar(false); onQuitar(); }} />}
     </figure>
