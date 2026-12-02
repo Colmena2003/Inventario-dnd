@@ -158,6 +158,35 @@ const CONDUCTO: OpcionFija = {
 const FEROCIDAD: OpcionFija = { nombre: 'Ferocity', descripcion: 'El dado de daño del Dreadful Swipe del compañero pasa a 1d6.' };
 const REANIMADOR = 'subclase:artificer-reanimator-2024-rhw';
 
+
+// ── C-6: habilidades, pericias, herramientas y trucos de clase y subclase que se eligen sin menú ──
+/** Una competencia en una habilidad (y, con `pericia`, también Experto en ella). */
+const habOpc = (pericia = false, extra = '') => (h: Habilidad): OpcionFija => ({
+  nombre: NOMBRE_HAB[h],
+  descripcion: pericia ? `Ganas competencia en ${NOMBRE_HAB[h]} y tienes Experto en ella.${extra}` : `Ganas competencia en ${NOMBRE_HAB[h]}.${extra}`,
+  modificadores: [{ objetivo: 'compHab', texto: h }, ...(pericia ? [{ objetivo: 'pericia' as const, texto: h }] : [])],
+});
+/** Experto en una habilidad (que ya debería tener: el texto lo recuerda). */
+const pericOpc = (h: Habilidad): OpcionFija => ({
+  nombre: NOMBRE_HAB[h], descripcion: `Tu bonificador de competencia se duplica en ${NOMBRE_HAB[h]} (debe ser una de tus competencias).`,
+  modificadores: [{ objetivo: 'pericia', texto: h }],
+});
+const TODAS_HAB = Object.keys(NOMBRE_HAB) as Habilidad[];
+const HAB_BARBARO: Habilidad[] = ['tratoConAnimales', 'atletismo', 'intimidacion', 'naturaleza', 'percepcion', 'supervivencia'];
+const HAB_GUERRERO_2024: Habilidad[] = ['acrobacias', 'tratoConAnimales', 'atletismo', 'historia', 'perspicacia', 'intimidacion', 'persuasion', 'percepcion', 'supervivencia'];
+/** Cuando el rasgo da una competencia fija y, solo si ya se tenía, otra a elegir. */
+const siYaLaTenia = (fija: string, opciones: OpcionFija[]): OpcionFija[] => [
+  { nombre: SIN_OTRA, descripcion: `No tenías ya ${fija}: no ganas ninguna otra.` },
+  ...opciones.map((o) => ({ ...o, descripcion: `Ya tenías ${fija}: en su lugar, ${o.descripcion?.charAt(0).toLowerCase()}${o.descripcion?.slice(1)}` })),
+];
+/** Un idioma a elegir en vez de la habilidad (Caballero y Samurái de Xanathar): lo cuenta idiomas.ts por su nota. */
+const UN_IDIOMA: OpcionFija = { nombre: 'Un idioma', descripcion: 'En lugar de la habilidad, aprendes un idioma a elegir (se elige en la ficha).', modificadores: [{ objetivo: 'nota', texto: 'Aprende 1 idioma a elegir' }] };
+/** Un truco entre dos: queda apuntado en el rasgo (para lanzarlo, añádelo desde el compendio). */
+const trucoOpc = (es: string, en: string): OpcionFija => ({ nombre: es, descripcion: `Aprendes el truco ${es} (${en}). Para lanzarlo desde la ficha, añádelo desde el compendio.` });
+const artesanoOpc = (extra = ''): OpcionFija[] => HERRAMIENTAS_ARTESANO.map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con ${es.toLowerCase()} (${en}).${extra}`, modificadores: [compCon(es)] }));
+const JUEGOS: OpcionFija[] = [['Dice Set', 'Dados'], ['Dragonchess Set', 'Ajedrez de dragones'], ['Playing Card Set', 'Naipes'], ['Three-Dragon Ante Set', 'Tres dragones']]
+  .map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con el juego de ${es.toLowerCase()} (${en}).`, modificadores: [compCon(`juego de ${es}`)] }));
+
 const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
 const STORM = ['Desert', 'Sea', 'Tundra'];
 const STORM_ID = 'subclase:barbarian-storm-herald-xge';
@@ -200,6 +229,39 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Strange Modifications', nivel: 5, titulo: 'Modificación del compañero' }, [CONDUCTO, FEROCIDAD]),
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Macabre Modifications', nivel: 9, titulo: 'Segunda modificación del compañero' },
     [CONDUCTO, FEROCIDAD, { nombre: 'Bloated' }, { nombre: 'Gaunt' }, { nombre: 'Moist' }]),
+  // ── C-6: lo que se elige sin menú en clases y subclases (habilidades, pericias, herramientas, juegos, trucos) ──
+  conFijas({ version: '2024', sub: 'clase:barbarian-2024', rasgo: 'Primal Knowledge', nivel: 3, titulo: 'Conocimiento primigenio' }, HAB_BARBARO.map(habOpc())),
+  // Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha): no se imponen; quedan en el grupo E de C-6
+  conFijas({ version: '2024', sub: 'clase:ranger-2024', rasgo: 'Deft Explorer', nivel: 2, titulo: 'Explorador hábil: Experto' }, TODAS_HAB.map(pericOpc)),
+  conFijas({ version: '2024', sub: 'clase:wizard-2024', rasgo: 'Scholar', nivel: 2, titulo: 'Erudito' }, (['arcanos', 'historia', 'investigacion', 'medicina', 'naturaleza', 'religion'] as Habilidad[]).map(pericOpc)),
+  ...[1, 2, 3].map((n) => conFijas({ version: '2014', sub: 'subclase:bard-lore', rasgo: 'Bonus Proficiencies', nivel: 3, titulo: `Competencia extra ${n} de 3` }, TODAS_HAB.map(habOpc()))),
+  ...[1, 2, 3].map((n) => conFijas({ version: '2024', sub: 'subclase:bard-lore-2024', rasgo: 'Bonus Proficiencies', nivel: 3, titulo: `Competencia extra ${n} de 3` }, TODAS_HAB.map(habOpc()))),
+  ...[1, 2].map((n) => conFijas({ version: '2014', sub: 'subclase:cleric-knowledge', rasgo: 'Blessings of Knowledge', nivel: 1, titulo: `Habilidad del conocimiento ${n} de 2` },
+    (['arcanos', 'historia', 'naturaleza', 'religion'] as Habilidad[]).map(habOpc(true)))),
+  conFijas({ version: '2024', sub: 'subclase:cleric-knowledge-2024-frhof', rasgo: 'Blessings of Knowledge', nivel: 3, titulo: 'Herramientas de artesano' }, artesanoOpc()),
+  ...[1, 2].map((n) => conFijas({ version: '2024', sub: 'subclase:cleric-knowledge-2024-frhof', rasgo: 'Blessings of Knowledge', nivel: 3, titulo: `Habilidad del conocimiento ${n} de 2` },
+    (['arcanos', 'historia', 'naturaleza', 'religion'] as Habilidad[]).map(habOpc(true)))),
+  conFijas({ version: '2014', sub: 'subclase:fighter-arcane-archer-xge', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: habilidad' }, (['arcanos', 'naturaleza'] as Habilidad[]).map(habOpc())),
+  conFijas({ version: '2014', sub: 'subclase:fighter-arcane-archer-xge', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: truco' }, [trucoOpc('Prestidigitación', 'Prestidigitation'), trucoOpc('Druidismo', 'Druidcraft')]),
+  conFijas({ version: '2024', sub: 'subclase:fighter-arcane-archer-2024-au', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: truco' }, [trucoOpc('Druidismo', 'Druidcraft'), trucoOpc('Prestidigitación', 'Prestidigitation')]),
+  conFijas({ version: '2024', sub: 'subclase:fighter-arcane-archer-2024-au', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: otra habilidad' }, siYaLaTenia('Arcanos o Naturaleza', HAB_GUERRERO_2024.map(habOpc()))),
+  conFijas({ version: '2024', sub: 'subclase:fighter-banneret-2024-frhof', rasgo: 'Knightly Envoy', nivel: 3, titulo: 'Enviado caballeresco' }, (['perspicacia', 'intimidacion', 'persuasion', 'interpretacion'] as Habilidad[]).map(habOpc())),
+  conFijas({ version: '2014', sub: 'subclase:fighter-battle-master', rasgo: 'Student of War', nivel: 3, titulo: 'Estudiante de la guerra' }, artesanoOpc()),
+  conFijas({ version: '2024', sub: 'subclase:fighter-battle-master-2024', rasgo: 'Student of War', nivel: 3, titulo: 'Estudiante de la guerra: herramientas' }, artesanoOpc()),
+  conFijas({ version: '2024', sub: 'subclase:fighter-battle-master-2024', rasgo: 'Student of War', nivel: 3, titulo: 'Estudiante de la guerra: habilidad' }, HAB_GUERRERO_2024.map(habOpc())),
+  conFijas({ version: '2014', sub: 'subclase:fighter-cavalier-xge', rasgo: 'Bonus Proficiency', nivel: 3, titulo: 'Competencia del caballero' },
+    [...(['tratoConAnimales', 'historia', 'perspicacia', 'interpretacion', 'persuasion'] as Habilidad[]).map(habOpc()), UN_IDIOMA]),
+  conFijas({ version: '2014', sub: 'subclase:fighter-samurai-xge', rasgo: 'Bonus Proficiency', nivel: 3, titulo: 'Competencia del samurái' },
+    [...(['historia', 'perspicacia', 'interpretacion', 'persuasion'] as Habilidad[]).map(habOpc()), UN_IDIOMA]),
+  conFijas({ version: '2014', sub: 'subclase:fighter-purple-dragon-knight-banneret-scag', rasgo: 'Royal Envoy', nivel: 7, titulo: 'Enviado real' },
+    siYaLaTenia('Persuasión', (['tratoConAnimales', 'perspicacia', 'intimidacion', 'interpretacion'] as Habilidad[]).map(habOpc()))),
+  conFijas({ version: '2024', sub: 'subclase:paladin-noble-genies-2024-frhof', rasgo: "Genie's Splendor", nivel: 3, titulo: 'Esplendor del genio' }, (['acrobacias', 'intimidacion', 'interpretacion', 'persuasion'] as Habilidad[]).map(habOpc())),
+  conFijas({ version: '2014', sub: 'subclase:ranger-fey-wanderer-tce', rasgo: 'Otherworldly Glamour', nivel: 3, titulo: 'Encanto de otro mundo' }, (['engano', 'interpretacion', 'persuasion'] as Habilidad[]).map(habOpc())),
+  conFijas({ version: '2024', sub: 'subclase:ranger-fey-wanderer-2024', rasgo: 'Otherworldly Glamour', nivel: 3, titulo: 'Encanto de otro mundo' }, (['engano', 'interpretacion', 'persuasion'] as Habilidad[]).map(habOpc())),
+  conFijas({ version: '2024', sub: 'subclase:wizard-enchanter-2024-au', rasgo: 'Enchanting Conversationalist', nivel: 3, titulo: 'Conversador encantador' },
+    (['engano', 'intimidacion', 'persuasion'] as Habilidad[]).map(habOpc(false, ' En sus pruebas sumas además tu modificador de Inteligencia (mínimo +1).'))),
+  conFijas({ version: '2014', sub: 'subclase:rogue-mastermind-xge', rasgo: 'Master of Intrigue', nivel: 3, titulo: 'Juego del cerebro' }, JUEGOS),
+  conFijas({ version: '2014', sub: 'subclase:barbarian-giant-bgg', rasgo: 'Giant Power', nivel: 3, titulo: 'Poder del gigante: truco' }, [trucoOpc('Druidismo', 'Druidcraft'), trucoOpc('Taumaturgia', 'Thaumaturgy')]),
   // Linaje dracónico (2014): el color del antepasado decide el daño de la Afinidad elemental del nivel 6
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Dragon Ancestor', antes: 'Draconic Bloodline', nivel: 1, titulo: 'Antepasado dracónico' }, ANTEPASADO),
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental', sigue: { rasgo: 'Dragon Ancestor', nivel: 1 } }, AFINIDAD_2014),

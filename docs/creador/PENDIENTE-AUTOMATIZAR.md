@@ -12,26 +12,24 @@
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (100)
+## Después: lo demás (77)
 
-### Rasgos de clase o subclase que piden elegir sin menú (72)
+### Rasgos de clase o subclase que piden elegir sin menú (49)
 
-- [ ] **Primal Knowledge 3 (Bárbaro)** [2024] — You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1. In addition, while your Rage is active, you can channel primal power
 - [ ] **Signature Spells 20 (Mago)** [2024] — Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them o
 - [ ] **Replicate Magic Item 2 (Artífice)** [2024] — You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose
 - [ ] **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
+- [ ] **Primal Knowledge 3 (Bárbaro)** [2014] — 3rd-level barbarian optional feature When you reach 3rd level and again at 10th level, you gain proficiency in one skill of your choice from the list of skills available to barbarians at 1st level.
 - [ ] **Magical Secrets 10 (Bardo)** [2014] — Choose two spells from any classes, including this one. A spell you choose must be of a level you can cast, as shown on the Bard table, or a
 - [ ] **Magical Secrets 14 (Bardo)** [2014] — At 14th level, choose two additional spells from any classes, including this one. A spell you choose must be of a level you can cast, as shown on the Bard
 - [ ] **Magical Secrets 18 (Bardo)** [2014] — At 18th level, choose two additional spells from any class, including this one. A spell you choose must be of a level you can cast, as shown on the Bard ta
 - [ ] **Bardic Versatility 4 (Bardo)** [2014] — 4th-level bard optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change in focus as you use your skills and magic: • Replace one of the skills you chose for the Experti
 - [ ] **Martial Versatility 4 (Guerrero)** [2014] — 4th-level fighter optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, as you shift the focus of your martial practice: • Replace a fighting style you know with another fighting style avail
-- [ ] **Deft Explorer 2 (Explorador)** [2024] — Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill. Languages. You know two languages of
 - [ ] **Deft Explorer 1 (Explorador)** [2014] — Choose one of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses the chosen skill. You can
 - [ ] **Favored Enemy 1 (Explorador)** [2014] — Choose a type of favored enemy: aberrations, beasts, celestials, constructs, dragons, elementals, fey, fiends, giants, monstrosities, oozes,
 - [ ] **Natural Explorer 1 (Explorador)** [2014] — Choose one type of favored terrain: arctic, coast, desert, forest, grassland, mountain, swamp, or the Underdark. When you make an Intelligen
 - [ ] **Favored Enemy improvement 14 (Explorador)** [2014] — At 14th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountere
 - [ ] **Favored Enemy and Natural Explorer improvements 6 (Explorador)** [2014] — At 6th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountere
-- [ ] **Thieves' Cant 1 (Pícaro)** [2024] — You know Thieves' Cant and one other language of your choice, which you choose from the language tables in chapter 2.
 - [ ] **Sorcerous Versatility 4 (Hechicero)** [2014] — 4th-level sorcerer optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing the magic within you flowing in new ways: • Replace one of the options you chose for the Metamagic featur
 - [ ] **Mystic Arcanum 11 (Brujo)** [2024] — Choose one level 6 Warlock spell as this arcanum. You can cast your arcanum spell once without expending a spell slot, and you must finish a
 - [ ] **Mystic Arcanum 13 (Brujo)** [2024] — You gain a level 7 Warlock Spell of your choice.
@@ -42,43 +40,23 @@
 - [ ] **Mystic Arcanum (8th level) 15 (Brujo)** [2014] — Choose one 8th-level spell from the warlock spell list as this arcanum. You can cast your arcanum spell once without expending a spell slot.
 - [ ] **Mystic Arcanum (9th level) 17 (Brujo)** [2014] — Choose one 9th-level spell from the warlock spell list as this arcanum. You can cast your arcanum spell once without expending a spell slot.
 - [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
-- [ ] **Scholar 2 (Mago)** [2024] — Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Ex
-- [ ] **Giant Power 3 (subclase:barbarian-giant-bgg)** [2014] — 3rd-Level Path of the Giant Feature When you choose this path, you learn to speak, read, and write Giant or one other language of your choice if you already know Giant. Additionally, you learn a cantrip of your choice: either druidcraft or thaumaturgy. Wisdom is your
-- [ ] **Bonus Proficiencies 3 (subclase:bard-lore-2024)** [2024] — You gain proficiency with three skills of your choice.
 - [ ] **Magical Discoveries 6 (subclase:bard-lore-2024)** [2024] — You learn two spells of your choice. These spells can come from the Cleric, Druid, or Wizard spell list or any combination thereof (see a class's section for its
-- [ ] **Bonus Proficiencies 3 (subclase:bard-lore)** [2014] — When you join the College of Lore at 3rd level, you gain proficiency with three skills of your choice.
 - [ ] **Additional Magical Secrets 6 (subclase:bard-lore)** [2014] — At 6th level, you learn two spells of your choice from any class. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip. The chosen spel
 - [ ] **Primal Lore 3 (subclase:bard-moon-2024-frhof)** [2024] — Whenever you gain a Bard level, you can replace this cantrip with another cantrip of your choice from the Druid spell list. Additionally, choose one of the following skills: Animal Handling, Insight, Medicine, Nature, Perc
-- [ ] **Channeler 3 (subclase:bard-spirits-2024-rhw)** [2024] — You have proficiency with this Gaming Set, and you can use it or one of the following items as a Spellcasting Focus for your Bard spells: Arcane Focus (crystal or orb), Candle, or Ink Pen.
 - [ ] **Student of Arcana 3 (subclase:cleric-arcana-2024-au)** [2024] — You gain proficiency in the Arcana skill or one skill of your choice from the skills available to Clerics at level 1. Cantrips. You learn two Wizard cantrips of your choice. Whenever you gain a
 - [ ] **Arcane Initiate 1 (subclase:cleric-arcana-scag)** [2014] — When you choose this domain at 1st level, you gain proficiency in the Arcana skill, and you gain two cantrips of your choice from the wizard spell list. For you, these cantrips count as cleric cantrips.
-- [ ] **Blessings of Knowledge 3 (subclase:cleric-knowledge-2024-frhof)** [2024] — You gain proficiency with one type of Artisan's Tools of your choice and in two of the following skills of your choice: Arcana, History, Nature, or Religion. You have Expertise in those two skil
-- [ ] **Blessings of Knowledge 1 (subclase:cleric-knowledge)** [2014] — At 1st level, you learn two languages of your choice. You also become proficient in your choice of two of the following skills: Arcana, History, Nature, or Religion. Your profici
 - [ ] **Acolyte of Nature 1 (subclase:cleric-nature)** [2014] — At 1st level, you learn one druid cantrip of your choice. This cantrip doesn't count against the number of cleric cantrips you know. You also gain proficiency in one of the following
 - [ ] **Bonus Cantrip 2 (subclase:druid-land)** [2014] — You learn one additional druid cantrip of your choice. This cantrip doesn't count against the number of druid cantrips you know.
-- [ ] **Arcane Archer Lore 3 (subclase:fighter-arcane-archer-2024-au)** [2024] — If you already have one of these proficiencies, you instead gain proficiency in a different skill of your choice from the skills available to Fighters at level 1 (or in two skills available to Fighters at level 1 if you have both).
-- [ ] **Knightly Envoy 3 (subclase:fighter-banneret-2024-frhof)** [2024] — You gain proficiency in one of the following skills of your choice: Insight, Intimidation, Persuasion, or Performance.
-- [ ] **Student of War 3 (subclase:fighter-battle-master-2024)** [2024] — You gain proficiency with one type of Artisan's Tools of your choice, and you gain proficiency in one skill of your choice from the skills available to Fighters at level 1.
-- [ ] **Student of War 3 (subclase:fighter-battle-master)** [2014] — At 3rd level, you gain proficiency with one type of artisan's tools of your choice.
-- [ ] **Bonus Proficiency 3 (subclase:fighter-cavalier-xge)** [2014] — When you choose this archetype at 3rd level, you gain proficiency in one of the following skills of your choice: Animal Handling, History, Insight, Performance, or Persuasion. Alternatively, you learn one lang
 - [ ] **Spellcasting 3 (subclase:fighter-eldritch-knight-2024)** [2024] — You know two cantrips of your choice from the Wizard spell list (see that class's section for its list). Ray of Frost and Shocking Grasp are recommended. Whenever
 - [ ] **Spellcasting 3 (subclase:fighter-eldritch-knight)** [2014] — You learn two cantrips of your choice from the wizard spell list. You learn an additional wizard cantrip of your choice at 10th level. Spell Slots. The Eldritch Kn
-- [ ] **Royal Envoy 7 (subclase:fighter-purple-dragon-knight-banneret-scag)** [2014] — If you are already proficient in it, you gain proficiency in one of the following skills of your choice: Animal Handling, Insight, Intimidation, or Performance. Your proficiency bonus is doubled for an
-- [ ] **Bonus Proficiency 3 (subclase:fighter-samurai-xge)** [2014] — When you choose this archetype at 3rd level, you gain proficiency in one of the following skills of your choice: History, Insight, Performance, or Persuasion. Alternatively, you learn one language of your choi
-- [ ] **Draconic Disciple 3 (subclase:monk-ascendant-dragon-ftd)** [2014] — You learn to speak, read, and write Draconic or one other language of your choice.
 - [ ] **Spellcasting 3 (subclase:monk-mystic-arts-2024-au)** [2024] — You know two cantrips of your choice from the Sorcerer spell list. Blade Ward and Thunderclap are recommended. Whenever you gain a Monk level, you can replace one
-- [ ] **Genie's Splendor 3 (subclase:paladin-noble-genies-2024-frhof)** [2024] — You also gain proficiency in one of the following skills of your choice: Acrobatics, Intimidation, Performance, or Persuasion.
 - [ ] **Draconic Gift 3 (subclase:ranger-drakewarden-ftd)** [2014] — You learn to speak, read, and write Draconic or one other language of your choice.
-- [ ] **Otherworldly Glamour 3 (subclase:ranger-fey-wanderer-2024)** [2024] — You also gain proficiency in one of these skills of your choice: Deception, Performance, or Persuasion.
-- [ ] **Otherworldly Glamour 3 (subclase:ranger-fey-wanderer-tce)** [2014] — In addition, you gain proficiency in one of the following skills of your choice: Deception, Performance, or Persuasion.
 - [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster-2024)** [2024] — You know three cantrips: Mage Hand and two other cantrips of your choice from the Wizard spell list (see that class's section for its list). Mind Sliver and Minor Illusion are recommended. Whenever
 - [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster)** [2014] — You learn three cantrips: mage hand and two other cantrips of your choice from the wizard spell list. You learn another wizard cantrip of your choice at 10th level. Spell Slots. The Arcane Trickster
-- [ ] **Master of Intrigue 3 (subclase:rogue-mastermind-xge)** [2014] — When you choose this archetype at 3rd level, you gain proficiency with the disguise kit, the forgery kit, and one gaming set of your choice. You also learn two languages of your choice. Additionally, you can unerringly mimic the speech patterns and accent of a crea
 - [ ] **Vestige Spells 3 (subclase:warlock-vestige-2024-au)** [2024] — Select one of the following Cleric domains: Life, Light, Trickery, or War. The Domain Spells of your chosen domain are Warlock spells for you. When
 - [ ] **Abjuration Savant 3 (subclase:wizard-abjurer-2024)** [2024] — Choose two Wizard spells from the Abjuration school, each of which must be no higher than level 2, and add them to your spellbook for free.
 - [ ] **Conjuration Savant 3 (subclase:wizard-conjurer-2024-au)** [2024] — Choose two Wizard spells from the Conjuration school, each of which must be no higher than level 2, and add them to your spellbook for free.
 - [ ] **Divination Savant 3 (subclase:wizard-diviner-2024)** [2024] — Choose two Wizard spells from the Divination school, each of which must be no higher than level 2, and add them to your spellbook for free.
-- [ ] **Enchanting Conversationalist 3 (subclase:wizard-enchanter-2024-au)** [2024] — You gain proficiency in one of the following skills of your choice: Deception, Intimidation, or Persuasion. In addition, when you make an ability check with the cho
 - [ ] **Enchantment Savant 3 (subclase:wizard-enchanter-2024-au)** [2024] — Choose two Wizard spells from the Enchantment school, each of which must be no higher than level 2, and add them to your spellbook for free.
 - [ ] **Evocation Savant 3 (subclase:wizard-evoker-2024)** [2024] — Choose two Wizard spells from the Evocation school, each of which must be no higher than level 2, and add them to your spellbook for free. I
 - [ ] **Improved Minor Illusion 2 (subclase:wizard-illusion)** [2014] — If you already know this cantrip, you learn a different wizard cantrip of your choice. The cantrip doesn't count against your number of cantrips known. When you cast minor illusion, you can create both a sound a
@@ -120,7 +98,7 @@
 - [ ] **You thereafter always have those spells prepared. Whenever you gain a Cleric level, you can replace one of these spells with another Wizard spell of the sa** (1): Magical Mastery 17 (subclase:cleric-arcana-2024-au)
 - [ ] **When you reach a Warlock level equal to a Cleric level listed on the Domain Spells table for the domain you have chosen, you thereafter always have the listed spells prepared. For example, if you chose the War Domain for this feature, when you reach Warlock level N, you would** (1): Vestige Spells 3 (subclase:warlock-vestige-2024-au)
 
-## Aparte: se eligen en la mesa al usarlos (112)
+## Aparte: se eligen en la mesa al usarlos (113)
 
 > No cuentan como huecos (decidido el 2026-11-30 y el 2026-12-02): el rasgo pide elegir a quién afecta o qué opción usar en el momento (o al descansar), y eso se decide en la mesa (A2.8; ELIGE_AL_USAR en auditoriaCompendio.ts).
 
@@ -145,6 +123,7 @@
 - **Unsettling Words 3 (subclase:bard-eloquence-tce)** [2014] — As a bonus action, you can expend one use of your Bardic Inspiration and choose one creature you can see within 60 feet of you. Roll the Bardic Inspiration die. The creature must subtract the number rolled from th
 - **Universal Speech 6 (subclase:bard-eloquence-tce)** [2014] — As an action, choose one or more creatures within 60 feet of you, up to a number equal to your Charisma modifier (minimum of one creature). The chosen cre
 - **Blessing of Moonlight 6 (subclase:bard-moon-2024-frhof)** [2024] — While glowing, you shed Dim Light out to 5 feet, and whenever a creature fails its saving throw against the effects of this Moonbeam, another creature of your choice that you can see within 60 feet of yourself regains 2d4 Hit Points. Once you use this feature to modify a casting of Moonbeam
+- **Channeler 3 (subclase:bard-spirits-2024-rhw)** [2024] — You have proficiency with this Gaming Set, and you can use it or one of the following items as a Spellcasting Focus for your Bard spells: Arcane Focus (crystal or orb), Candle, or Ink Pen.
 - **Spirits from Beyond 3 (subclase:bard-spirits-2024-rhw)** [2024] — Choose one creature you can see within 30 feet of yourself as the spirit's target. The spirit then takes effect; if a spirit's effect requir
 - **Tales from Beyond 3 (subclase:bard-spirits-vrgr)** [2014] — You can use an action to choose one creature you can see within 30 feet of you (this can be you) to be the target of the tale's effect. Once you do so, you can't bes
 - **Spirit Session 6 (subclase:bard-spirits-vrgr)** [2014] — At the end of the ritual, you temporarily learn one spell of your choice from any class. The spell you choose must be of a level equal to the number of creatures that conducted the ritual or less, t

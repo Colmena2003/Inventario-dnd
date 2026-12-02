@@ -13,6 +13,20 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · C-6: rasgos de clase y subclase que se eligen sin menú, grupos A, B y D** (rama `cofre/huecos-subclase`,
+sale de `cofre/huecos-herramientas`, sin subir). La dueña agrupó los 121 y eligió A (habilidades y herramientas) y B
+(idiomas), y apartar D.
+- **D (51):** se eligen en la mesa al usarlos o al descansar (Acción astuta, Tercer ojo, tierra del Círculo…):
+  `ELIGE_AL_USAR` en auditoriaCompendio.ts, cuentan aparte como los que solo eligen a quién afectan.
+- **A:** 33 reglas nuevas en `REGLAS_TEXTO` (decisiones.ts) con `habOpc`, `pericOpc`, `artesanoOpc`, `JUEGOS`,
+  `trucoOpc`, `siYaLaTenia` y `UN_IDIOMA` (la opción «un idioma» lleva la nota que cuenta idiomas.ts). Los trucos de
+  dos (Arquero arcano, Poder del gigante) quedan en el rasgo con su texto: para lanzarlos se añaden desde el compendio.
+  Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha) y no se imponen: quedan en el grupo E.
+- **B:** `IDIOMAS_SUBCLASE` en idiomas.ts (por `subclaseId`).
+- Auditoría 154 → 80 (rasgos con elección sin menú 121 → 49: quedan C, conjuros, y E, raros u opcionales). Pruebas
+  nuevas (bardo del Saber y Cerebro con el asistente); 1174 pruebas y build en verde; a mano en «Aurora» (Maestro de
+  batalla 2024: los dos menús, «Listo» al elegir).
+
 **2026-12-02 · C-6, parte 3: herramientas, armas y pericias a elegir** (rama `cofre/huecos-herramientas`, sale de
 `cofre/huecos-idiomas`, sin subir). `eleccionesDeNotas` (compendio.ts) lee las notas «N herramientas/armas a elegir»,
 «Pericia en una habilidad…» y «Competencia en A, B o C, a elegir»; `Eleccion` guarda `herramientas`, `armas`,

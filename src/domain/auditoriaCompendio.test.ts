@@ -23,9 +23,10 @@ describe('auditoría de automatización del compendio', () => {
     for (const c of ['subclase:fighter-battle-master|3|combat superiority', 'subclase:fighter-battle-master|7|additional maneuvers',
       'subclase:fighter-arcane-archer-xge|3|arcane shot', 'subclase:fighter-rune-knight-tce|3|rune carver',
       'subclase:monk-four-elements|3|disciple of the elements', 'clase:artificer|2|infuse item']) expect(claves.has(c)).toBe(false);
-    // Un rasgo que habla de elegir otra cosa (unas herramientas) aunque su subclase tenga menú (maniobras) sí sigue contando
-    // (Know Your Enemy, el ejemplo de antes, ya tiene sus opciones al usarlo: opcionesUso.ts)
-    expect(claves.has('subclase:fighter-battle-master|3|student of war')).toBe(true);
+    // Un rasgo que habla de elegir otra cosa aunque su subclase tenga menú sí sigue contando: los trucos del Iniciado
+    // arcano (Student of War, el ejemplo de antes, ya tiene su menú de herramientas desde C-6)
+    expect(claves.has('subclase:fighter-battle-master|3|student of war')).toBe(false);
+    expect(claves.has('subclase:cleric-arcana-scag|1|arcane initiate')).toBe(true);
   });
 
   it('lo que solo pide elegir a quién afecta al usarlo va aparte y no cuenta como hueco (decidido el 2026-11-30)', () => {

@@ -68,6 +68,19 @@ export function idiomasDeNota(texto: string): number {
   return m ? (NUMERO[m[1].toLowerCase()] ?? Number(m[1])) : 0;
 }
 
+/**
+ * Idiomas que dan algunas subclases (texto de sus rasgos en el compendio). «Giant / Draconic, u otro si ya lo sabes»
+ * cuenta como ese idioma fijo; quien ya lo supiera marca otro en la ficha. `rasgo`: el que lo da, para la auditoría.
+ */
+export const IDIOMAS_SUBCLASE: Record<string, { rasgo: string; nivel: number; fijos?: string[]; elige?: number }> = {
+  'subclase:barbarian-giant-bgg': { rasgo: 'Giant Power', nivel: 3, fijos: ['Gigante'] },
+  'subclase:fighter-rune-knight-tce': { rasgo: 'Bonus Proficiencies', nivel: 3, fijos: ['Gigante'] },
+  'subclase:monk-ascendant-dragon-ftd': { rasgo: 'Draconic Disciple', nivel: 3, fijos: ['Dracónico'] },
+  'subclase:ranger-drakewarden-ftd': { rasgo: 'Draconic Gift', nivel: 3, fijos: ['Dracónico'] },
+  'subclase:cleric-knowledge': { rasgo: 'Blessings of Knowledge', nivel: 1, elige: 2 },
+  'subclase:rogue-mastermind-xge': { rasgo: 'Master of Intrigue', nivel: 3, elige: 2 },
+};
+
 /** Sin raza conocida en 2014 (las de Mordenkainen y las caseras): Común y otro a elegir. */
 const POR_DEFECTO_2014: IdiomasOrigen = { fijos: ['Común'], elige: 1 };
 
@@ -114,6 +127,12 @@ export function idiomasDe(p: DatosIdiomas, edicion: Edicion): Idiomas {
   const explorador = nivelDe(p, 'Explorador');
   if (edicion === '2024' && explorador >= 2) elegir('Explorador hábil', 2);
   if (edicion === '2014' && explorador >= 1) elegir('Enemigo predilecto', [1, 6, 14].filter((n) => explorador >= n).length);
+  for (const c of p.clases) {
+    const sub = c.subclaseId ? IDIOMAS_SUBCLASE[c.subclaseId] : undefined;
+    if (!sub || c.nivel < sub.nivel) continue;
+    sub.fijos?.forEach((x) => fijos.add(x));
+    elegir(sub.rasgo, sub.elige ?? 0);
+  }
   // Dotes y opciones: sus notas (las de la raza ya están en su fila de idiomasOrigen.ts)
   for (const h of p.habilidades ?? []) {
     if (h.tipo === 'raza') continue;

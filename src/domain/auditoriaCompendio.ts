@@ -4,7 +4,7 @@
 // auditoriaCompendio.test.ts la compara con la de pendientes conocidos (auditoriaCompendio.pendientes.json) para que
 // ningún hueco nuevo pase sin verse y cada arreglo tache el suyo. El informe legible lo escribe scripts/auditoria.ts.
 
-import { idiomasDeNota } from './idiomas';
+import { IDIOMAS_SUBCLASE, idiomasDeNota } from './idiomas';
 import { eleccionesDeNotas, NOTA_TAMANO, tamanosAElegir, type EleccionClase, type EntradaCompendio, type EntradaConjuro, type RasgoClase } from './compendio';
 import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
@@ -91,6 +91,7 @@ export const ELIGE_AL_USAR: ReadonlySet<string> = new Set([
   'subclase:druid-wildfire-tce|2|summon wildfire spirit',
   'subclase:monk-ascendant-dragon-ftd|11|aspect of the wyrm',
   "subclase:monk-mercy-2024|6|physician's touch",
+  'subclase:bard-spirits-2024-rhw|3|channeler',
   "subclase:monk-mercy-tce|6|physician's touch",
   'subclase:paladin-noble-genies-2024-frhof|3|elemental smite',
   'subclase:ranger-fey-wanderer-2024|15|misty wanderer',
@@ -210,6 +211,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         // Las elecciones de clase escritas como reglas de texto (orden divina de 2024…: decisiones.ts, subDeClase)
         if (REGLAS_TEXTO.some((g) => g.sub === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
         if (REGLAS_USO.some((g) => g.id === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
+        // La Jerga de ladrones de 2024 (y su otro idioma) la cuenta idiomas.ts
+        if (x.id === 'clase:rogue-2024' && f.nombre === "Thieves' Cant") continue;
         r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: ELIGE_AL_USAR.has(`${x.id}|${f.nivel}|${normal(f.nombre)}`) || soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });
       }
       for (const s of x.subclases ?? []) {
@@ -232,6 +235,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
           if (f.resistenciaVariable) continue;
           // Lo que se elige cada vez que se usa, en la tarjeta del rasgo (opcionesUso.ts)
           if (REGLAS_USO.some((g) => g.id === s.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
+          // Los idiomas que da la subclase los cuenta idiomas.ts (IDIOMAS_SUBCLASE)
+          if (IDIOMAS_SUBCLASE[s.id]?.rasgo === f.nombre && IDIOMAS_SUBCLASE[s.id].nivel === f.nivel && !/\bcantrip\b/i.test(f.descripcion)) continue;
           r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}`, tipo: ELIGE_AL_USAR.has(`${s.id}|${f.nivel}|${normal(f.nombre)}`) || soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion) });
         }
       }
