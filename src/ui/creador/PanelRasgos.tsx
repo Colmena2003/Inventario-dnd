@@ -21,6 +21,7 @@ const VACIO: HabilidadPj = { id: '', nombre: '', tipo: 'otro', mecanica: 'texto'
 
 export function PanelRasgos({ p, cambiar }: { p: Personaje; cambiar: (c: Partial<Personaje>) => void }) {
   const [editando, setEditando] = useState<HabilidadPj | null>(null);
+  const [preparandoImagen, setPreparandoImagen] = useState(false);
   const [borrando, setBorrando] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<TipoHabilidadPj | 'todos'>('todos');
@@ -58,12 +59,12 @@ export function PanelRasgos({ p, cambiar }: { p: Personaje; cambiar: (c: Partial
       {editando && (
         <div className="cw-rasgo-form-completo">
           <div className="hab-editor">
-            <CamposHabilidad p={p} b={editando} sinConjuro cambiar={(c) => { setError(null); setEditando((x) => (x ? { ...x, ...c } : x)); }} />
+            <CamposHabilidad key={editando.id} p={p} b={editando} sinConjuro onPreparandoImagen={setPreparandoImagen} cambiar={(c) => { setError(null); setEditando((x) => (x ? { ...x, ...c } : x)); }} />
           </div>
           {error && <p className="ed-error" role="alert">{error}</p>}
           <div className="cw-rasgo-form-pie">
             <button type="button" className="btn sec" onClick={() => { setEditando(null); setError(null); }}>Cancelar</button>
-            <button type="button" className="btn pri" onClick={guardar}>{p.habilidades?.some((h) => h.id === editando.id) ? 'Guardar rasgo' : 'Añadir'}</button>
+            <button type="button" className="btn pri" disabled={preparandoImagen} onClick={guardar}>{p.habilidades?.some((h) => h.id === editando.id) ? 'Guardar rasgo' : 'Añadir'}</button>
           </div>
         </div>
       )}
@@ -75,6 +76,7 @@ export function PanelRasgos({ p, cambiar }: { p: Personaje; cambiar: (c: Partial
             <details>
               <summary><b>{h.nombre}</b><span className="cw-tipo">{nombreTipo(h.tipo)}</span>{h.coste && <small>{h.coste}</small>}{h.usosMax ? <small>{h.usosMax} {h.usosMax === 1 ? 'uso' : 'usos'}</small> : null}</summary>
               <div className="cw-rasgo-cuerpo">
+                {h.iconoUrl && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
                 {(h.descripcion ?? '').split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
                 {!h.descripcion && <p className="cr-nota">Sin descripción.</p>}
                 <div className="cw-rasgo-acciones">
