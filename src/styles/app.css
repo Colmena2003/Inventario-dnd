@@ -68,6 +68,14 @@
   background: linear-gradient(90deg, var(--t-090705) 0%, var(--t-0f0c09) 100%); border-right: 1px solid var(--t-3a2f1d); box-shadow: inset -1px 0 0 var(--t-17120c);
   font-family: var(--f-datos);
 }
+/* Con muchos personajes, los retratos se desplazan en vertical dentro de su columna en vez de pisar la hoguera y el
+   medallón de abajo. La barra, fina, va en el margen derecho; el margen de arriba deja ver el brillo del activo. */
+.retratos-lista {
+  flex: 0 1 auto; min-height: 0; align-self: stretch; margin: -8px -12px 0; padding: 8px 12px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) transparent;
+}
+.retratos-lista > * { flex: none; }
 .retrato { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .retrato-btn { position: relative; width: 80px; height: 92px; padding: 0; overflow: hidden; cursor: pointer; background: var(--t-0d0b09); border: 2px solid var(--t-4a3c24); box-shadow: 0 0 0 1px #0a0807; }
 .retrato-btn[aria-pressed='true'] { border-color: var(--t-d9b86a); box-shadow: 0 0 0 1px #0a0807, 0 0 16px rgb(from var(--t-d9b86a) r g b / .35); }

@@ -300,6 +300,8 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
   const hambre = herramientasDe(estado).hambre;
   return (
     <nav className="retratos" aria-label="Personajes">
+      {/* Los retratos y el «+» se desplazan si no caben; la hoguera de descansos se queda siempre abajo, a la vista */}
+      <div className="retratos-lista">
       {estado.personajes.map((p, i) => {
         const sac = estadoSaciedad(p.saciedad);
         // Con sus objetos y efectos: Aid sube el máximo y la barra no se sale
@@ -344,6 +346,7 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
       <button type="button" className="anadir" aria-label="Añadir personaje" title="Añadir personaje" onClick={() => editorPj.nuevo()}>
         <Icono d={UI.mas} />
       </button>
+      </div>
       {estado.personajes.length > 0 && <BotonDescansos hambre={hambre} />}
     </nav>
   );
