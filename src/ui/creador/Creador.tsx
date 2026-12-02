@@ -86,7 +86,31 @@ function PantallaTasha({ edicion, onElegir, onAtras }: { edicion: Edicion; onEle
   );
 }
 
-function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onElegir: (e: Edicion, tasha: boolean) => void; onAMano?: () => void }) {
+/** La primera decisión al crear un personaje de la party: el creador paso a paso o rellenar la ficha a mano. */
+function PantallaModo({ onPasos, onAMano }: { onPasos: () => void; onAMano: () => void }) {
+  const opciones = [
+    { id: 'pasos', icono: UI.estrella, titulo: 'Paso a paso', texto: 'El creador te guía y calcula la hoja por ti.', puntos: ['Origen, clase, características, conjuros y equipo', 'Rasgos, PV y competencias se ponen solos', 'Con las reglas de la edición que elijas'], onClick: onPasos },
+    { id: 'mano', icono: UI.lapiz, titulo: 'A mano', texto: 'Rellenas tú la ficha entera, campo a campo.', puntos: ['Para un personaje que ya tienes hecho', 'Puedes cambiar cualquier dato', 'La hoja se calcula con lo que pongas'], onClick: onAMano },
+  ];
+  return (
+    <div className="cw-edicion">
+      <h3>¿Cómo quieres crear a tu personaje?</h3>
+      <p>Puedes cambiar de modo más adelante con los botones de abajo.</p>
+      <div className="cw-edicion-cartas">
+        {opciones.map((o) => (
+          <button key={o.id} type="button" className="cw-edicion-carta" onClick={o.onClick}>
+            <span className="cw-edicion-anio"><Icono d={o.icono} size={56} /></span>
+            <b>{o.titulo}</b>
+            <small>{o.texto}</small>
+            <ul>{o.puntos.map((t) => <li key={t}>{t}</li>)}</ul>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PantallaEdicion({ defecto, onElegir }: { defecto: Edicion; onElegir: (e: Edicion, tasha: boolean) => void }) {
   const [tashaPendiente, setTashaPendiente] = useState<Edicion | null>(null);
   if (tashaPendiente) return <PantallaTasha edicion={tashaPendiente} onElegir={(t) => onElegir(tashaPendiente, t)} onAtras={() => setTashaPendiente(null)} />;
   return (
@@ -104,7 +128,6 @@ function PantallaEdicion({ defecto, onElegir, onAMano }: { defecto: Edicion; onE
           </button>
         ))}
       </div>
-      {onAMano && <button type="button" className="enlace" onClick={onAMano}>Prefiero rellenar la ficha a mano</button>}
     </div>
   );
 }
@@ -118,11 +141,13 @@ export interface DestinoCreador {
   guardar: (b: Borrador, cat: NonNullable<PropsPaso['cat']>) => Promise<void>;
 }
 
-export function Creador({ propio, destino, onCerrar, onAMano, onAviso }: { propio?: boolean; destino?: DestinoCreador; onCerrar: (creado?: unknown) => void; onAMano?: () => void; onAviso: (t: string, error?: boolean) => void }) {
+/** `elegirModo`: empieza preguntando si paso a paso o a mano (al añadir un personaje; no al volver desde «Crear a mano»). */
+export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAviso }: { propio?: boolean; destino?: DestinoCreador; elegirModo?: boolean; onCerrar: (creado?: unknown) => void; onAMano?: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, crearPersonajeGuiado, publicarImagen } = useCofre();
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
   const [b, setB] = useState<Borrador>(() => destino ? destino.inicial ?? borradorVacio(estado) : leer(estado));
   const [paso, setPaso] = useState<Paso>('origen');
+  const [eligiendo, setEligiendo] = useState(!!(elegirModo && onAMano && !destino));
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   useEscape(onCerrar);
@@ -168,12 +193,12 @@ export function Creador({ propio, destino, onCerrar, onAMano, onAviso }: { propi
         <Esquinas />
         <header className="cw-cab">
           <h2 id="cw-t">{destino ? destino.titulo : 'Nuevo personaje'}</h2>
-          {b.edicion && (
+          {b.edicion && !eligiendo && (
             <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={() => { if (confirm('Cambiar la edición vacía la clase, el origen, los conjuros y el equipo elegidos. ¿Seguir?')) cambiar({ edicion: undefined }); }}>
               Reglas {nombreEdicion(b.edicion)}{b.tasha ? ' · Tasha' : ''}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}
             </button>
           )}
-          {et && (
+          {et && !eligiendo && (
             <div className="cw-progreso-caja">
               <ol className="cw-progreso" aria-label="Progreso de la creación">
                 {et.map((x, n) => (
@@ -192,8 +217,10 @@ export function Creador({ propio, destino, onCerrar, onAMano, onAviso }: { propi
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
-        {!b.edicion ? (
-          <div className="cw-cuerpo solo"><PantallaEdicion defecto={edicionDe(estado)} onElegir={(ed, tasha) => cambiar({ ...conEdicion(b, ed), tasha, bonosTasha: undefined })} onAMano={onAMano} /></div>
+        {eligiendo && onAMano ? (
+          <div className="cw-cuerpo solo"><PantallaModo onPasos={() => setEligiendo(false)} onAMano={onAMano} /></div>
+        ) : !b.edicion ? (
+          <div className="cw-cuerpo solo"><PantallaEdicion defecto={edicionDe(estado)} onElegir={(ed, tasha) => cambiar({ ...conEdicion(b, ed), tasha, bonosTasha: undefined })} /></div>
         ) : !props || !cat ? <p className="cr-cargando">Abriendo el compendio…</p> : (
           <div className="cw-cuerpo">
             <Lateral b={b} cat={cat} cambiar={cambiar} onAviso={onAviso} />
@@ -208,7 +235,7 @@ export function Creador({ propio, destino, onCerrar, onAMano, onAviso }: { propi
           </div>
         )}
 
-        <footer className="cw-pie">
+        {!eligiendo && <footer className="cw-pie">
           {onAMano && <button type="button" className="btn sec" onClick={onAMano}>Crear a mano</button>}
           <button type="button" className="btn sec" onClick={() => { if (confirm('¿Borrar todo lo elegido y empezar de cero?')) { setB(borradorVacio(estado)); setPaso('origen'); } }}>Empezar de cero</button>
           {error && <span className="ed-error" role="alert">{error}</span>}
@@ -218,7 +245,7 @@ export function Creador({ propio, destino, onCerrar, onAMano, onAviso }: { propi
           {paso !== 'resumen'
             ? <button type="button" className="btn pri" disabled={!b.edicion || !siguiente} onClick={() => siguiente && setPaso(siguiente.id)}>Siguiente</button>
             : <button type="button" className="btn pri" disabled={!b.edicion || faltan > 0 || creando} title={(faltan && falta ? PASOS.map((p) => falta[p.id][0]).find(Boolean) : undefined) || undefined} onClick={() => void crear()}>{destino ? destino.accion : 'Crear personaje'}</button>}
-        </footer>
+        </footer>}
       </section>
     </>
   );
