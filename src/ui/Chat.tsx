@@ -35,7 +35,7 @@ import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
 import { Icono, ImagenObjeto, iniciales } from './piezas';
-import { IconoRasgo } from './glifos';
+import { esIlustracion, IconoRasgo } from './glifos';
 import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
@@ -672,9 +672,11 @@ function TarjetaHab({ l, p, colgadas }: { l: Extract<LineaChat, { tipo: 'habilid
     <article className="tj hab" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nombreTipo(h.tipo)}{h.coste && <small><CosteConIcono coste={h.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        {(h.iconoUrl || h.tipo !== 'conjuro') && <span className="tj-hab-ic"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 20} /></span>}
+        {(h.tipo === 'conjuro' ? h.iconoUrl : !esIlustracion(h)) && <span className="tj-hab-ic"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 20} /></span>}
         <h3>{h.nombre}</h3>
       </div>
+      {l.destinatario && <small className="tj-msg-para">Privado para {nombreDe(estado, l.destinatario)}</small>}
+      {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
       {mecanica === 'salvacion' && h.salvacion && <BloqueSalvacion s={{ ...h.salvacion, cd }} />}
       {h.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{h.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
@@ -797,6 +799,22 @@ function AvisoEscribiendo() {
   return <div className="chat-escribiendo" aria-live="polite">{textoEscribiendo(lista, ahora)}</div>;
 }
 
+function DestinoRegistro({ etiqueta }: { etiqueta: string }) {
+  const { estado, rol } = useCofre();
+  const { para, elegirDestino } = useChat();
+  const yo = identidadDe(rol);
+  return (
+    <label className={`chat-para ${para ? 'privado' : ''}`}>
+      <span>Para</span>
+      <select value={para} disabled={soloMirar(rol)} onChange={(e) => elegirDestino(e.target.value)} aria-label={etiqueta}>
+        <option value="">Toda la mesa</option>
+        {yo !== QUIEN_DM && <option value={QUIEN_DM}>Solo el DM (privado)</option>}
+        {estado.personajes.filter((p) => p.id !== yo).map((p) => <option key={p.id} value={p.id}>Solo {primerNombre(p.nombre)} (privado)</option>)}
+      </select>
+    </label>
+  );
+}
+
 function BarraEscribir({ soloChat }: { soloChat: boolean }) {
   const { estado, actor, rol, tirarYAnotar, escribir, sync } = useCofre();
   const avisar = useAvisar();
@@ -815,14 +833,12 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
     sync.efimero({ tipo: 'escribiendo', quien, nombre: firma });
   };
   const [oculta, setOculta] = useState(false);
-  const [para, setPara] = useState('');
+  const { para } = useChat();
   const pj = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
   const firma = pj ? primerNombre(pj.nombre) : actor === 'DM' || !actor ? 'DM' : actor;
   const yo = identidadDe(rol);
   const mirando = soloMirar(rol);
-  const destinos = [...(yo !== QUIEN_DM ? [{ id: QUIEN_DM, nombre: 'el DM' }] : []), ...estado.personajes.filter((p) => p.id !== yo).map((p) => ({ id: p.id, nombre: primerNombre(p.nombre) }))];
-  // Si el destinatario se ha ido de la party, se vuelve a escribir a todos
-  const paraValido = destinos.some((d) => d.id === para) ? para : '';
+  const paraValido = para === QUIEN_DM || estado.personajes.some((p) => p.id === para && p.id !== yo) ? para : '';
   const buscarDestino = (nombre: string) => {
     const n = normal(nombre);
     if (n === 'dm' || n === 'master') return QUIEN_DM;
@@ -867,13 +883,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
       {!soloChat && rol?.tipo === 'dm' && <PruebaCriatura oculta={oculta} />}
       {!soloChat && pj && <PruebaHabilidad key={pj.id} p={pj} oculta={oculta} />}
       {!soloChat && <SelectorModo deshabilitado={mirando} />}
-      <label className={`chat-para ${paraValido ? 'privado' : ''}`}>
-        <span>Para</span>
-        <select value={paraValido} disabled={mirando} onChange={(e) => setPara(e.target.value)} aria-label="A quién va el mensaje">
-          <option value="">Toda la mesa</option>
-          {destinos.map((d) => <option key={d.id} value={d.id}>Solo {d.nombre} (privado)</option>)}
-        </select>
-      </label>
+      <DestinoRegistro etiqueta="A quién va el mensaje" />
       <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
         <input
@@ -971,6 +981,7 @@ function PestanaHabilidades() {
           </button>
         ))}
       </div>
+      <DestinoRegistro etiqueta="A quién se muestra el rasgo" />
       <ListaRasgos key={elegido.id} p={elegido} />
     </div>
   );
