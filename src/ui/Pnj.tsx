@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { TIPOS_HABILIDAD } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
 import { copiaDe, conocidoDesdePnj, PARTES_POR_DEFECTO, PARTES_PNJ, sugerencias, type PartePnj } from '../domain/conocidos';
+import { borradorVacio } from '../domain/creador';
 import { conRegistro, criaturaDePersonaje, juegoDe, lineaClases, pnjAMano, pnjDelCreador, pnjParaPasar, pnjSimple, retratoDe, type FichaPnj } from '../domain/pnj';
 import { conSigno, modificador } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
@@ -223,12 +224,15 @@ function FichaPnjVentana({ campana, id, personas, regiones, facciones, onAbrir, 
       },
     };
     const inicial = f.via === 'mano' ? f.personaje : undefined;
-    return <Capa><Suspense fallback={null}><EditorFicha inicial={inicial} destino={destino} onCerrar={() => setEditando(false)} onAviso={avisar} /></Suspense></Capa>;
+    // Al darle ficha a uno que no la tenía, el editor empieza con su nombre y su retrato
+    const semilla = f.via === 'simple' ? { nombre: f.nombre, ...(f.imagenUrl ? { imagenUrl: f.imagenUrl } : {}) } : undefined;
+    return <Capa><Suspense fallback={null}><EditorFicha inicial={inicial} semilla={semilla} destino={destino} onCerrar={() => setEditando(false)} onAviso={avisar} /></Suspense></Capa>;
   }
   if (fila && f && (editando === 'creador' || (editando === true && f.via === 'creador'))) {
     const destino: DestinoCreador = {
       titulo: f.via === 'simple' ? `Ficha de ${f.nombre}` : `Editar ${f.nombre}`, accion: 'Guardar cambios',
-      inicial: f.via === 'creador' ? { ...f.borrador, imagenUrl: f.personaje.imagenUrl } : undefined,
+      // Al darle ficha a uno que no la tenía, el asistente empieza con su nombre y su retrato
+      inicial: f.via === 'creador' ? { ...f.borrador, imagenUrl: f.personaje.imagenUrl } : { ...borradorVacio(estado), nombre: f.nombre, ...(f.via === 'simple' && f.imagenUrl ? { imagenUrl: f.imagenUrl } : {}) },
       guardar: async (b, cat) => {
         const nueva = pnjDelCreador(estado, b, cat, id);
         const retrato = f.via === 'simple' && !nueva.personaje.imagenUrl && f.imagenUrl ? { ...nueva, personaje: { ...nueva.personaje, imagenUrl: f.imagenUrl } } : nueva;

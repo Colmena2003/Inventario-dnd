@@ -40,10 +40,11 @@ export interface DestinoEditorPj {
 }
 
 /** El editor a mano de una ficha. Con `destino`, para fuera de la party (ui/Pnj.tsx); si no, lo abre EditorPersonajeProvider. */
-export function Editor({ inicial, propio, destino, onCerrar, onAviso }: { inicial?: Personaje; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
+/** `semilla`: lo que ya se sabe de uno nuevo (el nombre y el retrato de un PNJ al que se le da ficha). */
+export function Editor({ inicial, semilla, propio, destino, onCerrar, onAviso }: { inicial?: Personaje; semilla?: Partial<Personaje>; propio?: boolean; destino?: DestinoEditorPj; onCerrar: (creado?: unknown) => void; onAviso: (t: string, e?: boolean) => void }) {
   const { estado, guardarPersonaje, eliminarPersonaje, publicarImagen } = useCofre();
   const editando = !!inicial;
-  const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : personajeVacio(estado)));
+  const [p, setP] = useState<Personaje>(() => (inicial ? structuredClone(inicial) : { ...personajeVacio(estado), ...semilla }));
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const [guardando, setGuardando] = useState(false);
