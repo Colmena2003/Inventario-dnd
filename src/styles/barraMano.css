@@ -149,17 +149,10 @@
 .bm-pasar:disabled .bm-pasar-esfera { color: var(--t-6b5e48); }
 .bm-pasar.brilla .bm-pasar-esfera { color: #1a1206; background: radial-gradient(circle at 45% 35%, #f6e2a8, #c49a45 70%, #8f6a2a); }
 .bm-pasar.brilla { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #f6e2a8, 0 0 0 5px #3a2f1d, 0 0 24px rgba(240, 211, 138, .5); }
-.bm-cofre {
-  width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  color: var(--oro-claro); background: radial-gradient(circle at 50% 35%, #2e2215, #0c0907 75%); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--laton), 0 4px 10px rgba(0, 0, 0, .6);
-}
-.bm-cofre:hover, .bm-cofre:focus-visible { box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--laton-claro), 0 0 12px rgba(240, 211, 138, .35); }
 .bm-cuerpo.plegada .bm-mando { align-self: center; margin: 0; }
 .bm-cuerpo.plegada .bm-pasar { width: 26px; height: 26px; background: radial-gradient(circle, #2e2215, #0c0907); box-shadow: 0 0 0 1px var(--laton); }
 .bm-cuerpo.plegada .bm-pasar-esfera { width: 22px; height: 22px; box-shadow: none; background: none; }
 .bm-cuerpo.plegada .bm-pasar svg { width: 16px; height: 16px; }
-.bm-cuerpo.plegada .bm-cofre { width: 26px; height: 26px; box-shadow: 0 0 0 1px var(--laton); }
-.bm-cuerpo.plegada .bm-cofre svg { width: 15px; height: 15px; }
 
 /* Desbloqueada: se edita como el inventario. Cada icono se arrastra a cualquier casilla, los separadores se mueven y
    lo quitado espera en una bandeja flotante encima de la cresta. */

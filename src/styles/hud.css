@@ -1,0 +1,267 @@
+/* El HUD del tablero (rediseño a lo Baldur's Gate 3, con nuestra materia: latón, bronce y cuero). Cada zona tiene su
+   carácter y todas comparten el mismo lenguaje: filetes de latón dobles, esquinas cortadas, remaches en rombo,
+   fondos de cuero oscuro con grano y una sola luz cálida para lo que importa ahora. Cifras en Alegreya; Cinzel solo en
+   etiquetas. Afiliación: azul la party, verde aliados, rojo enemigos, amarillo neutrales (domain/hudMesa.ts). */
+
+.mesa-tv, .lienzo {
+  --af-party: #5f93d6; --af-aliado: #6fbf73; --af-enemigo: #d4523f; --af-neutral: #e0b84a;
+  --hud-laton: #b8954f; --hud-laton-claro: #f0d38a; --hud-laton-osc: #5c4a2d;
+}
+.af-party { --af: var(--af-party); } .af-aliado { --af: var(--af-aliado); }
+.af-enemigo { --af: var(--af-enemigo); } .af-neutral { --af: var(--af-neutral); }
+
+/* ── Iniciativa: flota sobre el mapa, sin caja. Solo un velo de sombra para que se lea sobre cualquier mapa. ── */
+.mesa-tv-ini {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: calc(100% - 300px);
+  display: flex; align-items: flex-start; gap: 16px; padding: 6px 28px 22px; pointer-events: none;
+  background: radial-gradient(ellipse 60% 70% at 50% 35%, rgba(7, 6, 5, .62) 0%, rgba(7, 6, 5, .28) 60%, transparent 100%);
+  animation: mesa-aparece .3s ease-out;
+}
+.mesa-tv-ini > * { pointer-events: auto; }
+.mesa-ronda {
+  flex: none; align-self: center; width: 54px; height: 54px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0; border: 0; cursor: pointer; font: inherit;
+  background: radial-gradient(circle at 50% 30%, #3a2a16, #0e0a06 75%);
+  box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton), 0 0 0 5px #1d150d, 0 0 0 6px rgb(from #8f774e r g b / .7), 0 6px 14px rgba(0, 0, 0, .7);
+  transition: box-shadow .15s;
+}
+.mesa-ronda span { font: 600 8px var(--f-titulo); letter-spacing: .18em; text-transform: uppercase; color: #a99d86; }
+.mesa-ronda b { font: 700 22px/1 var(--f-texto); color: #f6e7c0; text-shadow: 0 1px 2px #000; }
+.mesa-ronda:hover, .mesa-ronda:focus-visible { box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton-claro), 0 0 0 5px #1d150d, 0 0 0 6px #e0ba62, 0 0 16px rgba(240, 211, 138, .35); outline: none; }
+
+.ini-lista {
+  display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 6px 12px 0; list-style: none;
+  overflow-x: auto; overflow-y: visible; scrollbar-width: none; min-height: 0;
+}
+.ini-p { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; cursor: pointer; padding: 2px 2px 0; transition: opacity .25s, filter .25s; }
+.ini-retrato { position: relative; display: inline-flex; padding: 3px; transition: transform .2s ease; }
+/* El filo de la afiliación: un arco fino bajo el token, que no lo tapa */
+.ini-retrato::after {
+  content: ""; position: absolute; left: 14%; right: 14%; bottom: -2px; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--af) 25%, var(--af) 75%, transparent); box-shadow: 0 0 8px rgb(from var(--af) r g b / .55);
+}
+/* La placa con la tirada: latón cortado en las esquinas, con el filo de su color arriba */
+.ini-placa {
+  position: relative; margin-top: 4px; min-width: 30px; height: 19px; padding: 0 7px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #2c2116, #110c08); border-top: 2px solid var(--af);
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%, 0 5px);
+  box-shadow: inset 0 -1px 0 rgb(from var(--hud-laton) r g b / .5);
+}
+.ini-placa b { font: 700 13px/1 var(--f-texto); color: #e8dcc0; text-shadow: 0 1px 1px #000; }
+.ini-p:hover .ini-retrato, .ini-p:focus-within .ini-retrato { transform: translateY(-2px); }
+.ini-p:hover .ini-placa b { color: var(--hud-laton-claro); }
+/* Los que ya actuaron esta ronda, algo apagados; los ocultos (solo el Máster), a medias */
+.ini-p.hecho { opacity: .72; filter: saturate(.75); }
+.ini-p.oculta { opacity: .45; }
+.ini-p.espera { opacity: .55; filter: grayscale(.7); }
+.ini-p.espera.mia { opacity: 1; filter: none; animation: mesa-espera 1.6s ease-in-out infinite; }
+
+/* Quien actúa: primero, más grande y con luz propia; la marca de BG3 debajo de su placa */
+.ini-p.turno { padding: 0 6px; z-index: 1; }
+.ini-p.turno .ini-retrato::before {
+  content: ""; position: absolute; inset: -14px -16px -6px; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(246, 222, 150, .38) 0%, rgba(240, 211, 138, .14) 45%, transparent 70%);
+  animation: ini-luz 2.6s ease-in-out infinite;
+}
+.ini-p.turno .ini-retrato::after { height: 4px; left: 8%; right: 8%; }
+.ini-p.turno .ini-placa {
+  min-width: 40px; height: 22px; background: linear-gradient(180deg, #f3dc9a, #b8954f 55%, #7a5e2c);
+  box-shadow: 0 0 12px rgba(240, 211, 138, .55);
+}
+.ini-p.turno .ini-placa b { font-size: 15px; color: #1a1206; text-shadow: 0 1px 0 rgba(255, 245, 210, .5); }
+.ini-p.turno::after {
+  content: ""; margin-top: 4px; width: 0; height: 0; border: 6px solid transparent; border-top: 7px solid var(--hud-laton-claro);
+  filter: drop-shadow(0 0 4px rgba(240, 211, 138, .8));
+}
+@keyframes ini-luz { 50% { opacity: .65; } }
+/* La marca de la ronda siguiente y la guarida: entre los retratos */
+.ini-ronda, .ini-guarida { position: relative; flex: none; align-self: center; margin-top: -18px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: default; }
+.ini-ronda span {
+  width: 22px; height: 22px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--hud-laton); background: #120e09; box-shadow: 0 0 0 2px #0b0907;
+  font: 700 12px/1 var(--f-texto); color: #e2c27a;
+}
+.ini-ronda span > * { transform: rotate(-45deg); }
+.ini-guarida span { font-size: 16px; color: #b9a3e8; text-shadow: 0 0 8px rgba(150, 120, 220, .7); }
+.ini-guarida b { font: 700 12px var(--f-texto); color: #c9b8ec; }
+/* Cambiar el orden: los retratos se cogen y se sueltan */
+.mesa-tv-ini.reordenando .ini-p { cursor: grab; }
+.mesa-tv-ini.reordenando .ini-retrato { outline: 1px dashed rgb(from var(--hud-laton-claro) r g b / .6); outline-offset: 2px; border-radius: 50%; }
+
+/* Los mandos del Máster: una cápsula de botones de latón pegada a la cinta, no otra ventana */
+.ini-mando { flex: none; align-self: center; display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 22px;
+  background: linear-gradient(180deg, rgb(28 21 14 / .92), rgb(11 8 6 / .92)); box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px rgb(from #8f774e r g b / .55), 0 4px 12px rgba(0, 0, 0, .6); }
+.ini-btn {
+  flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  color: #e2c27a; background: radial-gradient(circle at 50% 30%, #33261a, #0c0907 80%); border: 1px solid var(--hud-laton-osc); transition: color .15s, border-color .15s, box-shadow .15s;
+}
+.ini-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ini-btn:hover:not(:disabled), .ini-btn:focus-visible { color: var(--hud-laton-claro); border-color: var(--hud-laton-claro); box-shadow: 0 0 10px rgba(240, 211, 138, .35); outline: none; }
+.ini-btn:disabled { opacity: .35; cursor: default; }
+.ini-btn.grande { width: 38px; height: 38px; color: #1a1206; border-color: #f6e2a8; background: radial-gradient(circle at 45% 30%, #f6e2a8, #c49a45 65%, #8f6a2a); }
+.ini-btn.grande:hover, .ini-btn.grande:focus-visible { color: #000; box-shadow: 0 0 14px rgba(240, 211, 138, .6); }
+.ini-btn.peligro:hover, .ini-btn.peligro:focus-visible { color: #f0a090; border-color: #c0503f; box-shadow: 0 0 10px rgba(192, 80, 63, .45); }
+.ini-btn.texto { width: auto; height: 28px; padding: 0 12px; border-radius: 14px; font: 600 12px var(--f-titulo); letter-spacing: .06em; white-space: nowrap; }
+.ini-btn.texto.pri { color: #1a1206; border-color: #f6e2a8; background: linear-gradient(180deg, #f0d38a, #c49a45); }
+.ini-tirar { display: flex; align-items: center; gap: 6px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--hud-laton-osc); }
+.ini-tirar label { display: flex; align-items: center; gap: 4px; font: 12px var(--f-datos); color: #a99d86; cursor: pointer; white-space: nowrap; }
+.mesa-tv.compacta .mesa-tv-ini { max-width: calc(100% - 120px); top: 4px; padding: 4px 12px 16px; gap: 8px; }
+.mesa-tv.compacta .mesa-ronda { width: 42px; height: 42px; }
+.mesa-tv.compacta .mesa-ronda b { font-size: 17px; }
+.mesa-tv.compacta .ini-btn { width: 40px; height: 40px; }
+
+/* ── «Tu turno»: un letrero que cruza rápido el centro de la pantalla, solo para quien le toca ── */
+.mesa-tu-turno {
+  position: absolute; left: 0; right: 0; top: 34%; z-index: 60; pointer-events: none; display: flex; align-items: center; justify-content: center; gap: 22px;
+  animation: tu-turno 1.9s cubic-bezier(.2, .8, .25, 1) forwards;
+}
+.mesa-tu-turno b {
+  font: 700 54px/1 var(--f-titulo); letter-spacing: .14em; text-transform: uppercase; color: #f6e2a8;
+  text-shadow: 0 2px 0 #3a2a12, 0 0 18px rgba(240, 211, 138, .65), 0 4px 22px #000;
+}
+.mesa-tu-turno i { display: block; width: 190px; height: 2px; background: linear-gradient(90deg, transparent, #f0d38a); box-shadow: 0 0 10px rgba(240, 211, 138, .7); }
+.mesa-tu-turno i:last-child { transform: scaleX(-1); }
+.mesa-tu-turno::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 760px; height: 120px; transform: translate(-50%, -50%); z-index: -1;
+  background: radial-gradient(ellipse at center, rgba(10, 7, 4, .78) 0%, rgba(10, 7, 4, .4) 50%, transparent 72%);
+}
+@keyframes tu-turno {
+  0% { opacity: 0; transform: scale(1.25); }
+  14% { opacity: 1; transform: scale(1); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) { .mesa-tu-turno { animation: tu-turno-quieto 1.9s linear forwards; } }
+@keyframes tu-turno-quieto { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── Las pestañas de los bordes: GRUPO a la izquierda y REGISTRO a la derecha, la misma pieza en espejo ── */
+.hud-pestana, .lienzo:has(.mesa-tv) .chat-pestana {
+  width: 34px; padding: 14px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer;
+  color: var(--hud-laton-claro); border: 1px solid var(--hud-laton-osc);
+  background: linear-gradient(90deg, #0c0a08, #1e1710 60%, #140f0a);
+  box-shadow: 0 0 0 1px #0b0907, 0 0 14px rgba(0, 0, 0, .6), inset 0 0 0 1px rgb(from #8f774e r g b / .25);
+}
+.hud-pestana { position: absolute; left: 0; top: 380px; z-index: 10; border-left: 0; border-radius: 0 6px 6px 0; transition: left .2s ease, color .15s; }
+.hud-pestana span { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 13px var(--f-titulo); letter-spacing: .14em; text-transform: uppercase; }
+.hud-pestana svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; transition: transform .2s; }
+.hud-pestana.on { left: 392px; }
+.hud-pestana.on svg { transform: rotate(180deg); }
+.hud-pestana:hover, .hud-pestana:focus-visible, .lienzo:has(.mesa-tv) .chat-pestana:hover { color: #fff1c8; border-color: var(--hud-laton); outline: none; }
+.hud-pestana-aviso { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font: 700 11px/18px var(--f-texto); font-style: normal; text-align: center; color: #fff; background: #a3281c; box-shadow: 0 0 0 1px #0b0907; }
+
+/* ── Panel GRUPO: un resumen de combate, del mismo cuero que el Registro ── */
+.grupo-panel {
+  position: absolute; left: 0; top: 80px; bottom: calc(var(--barra) + 12px); width: 392px; z-index: 9; display: flex; flex-direction: column;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(226, 194, 122, .06), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, rgb(24 18 13 / .97), rgb(12 9 7 / .97));
+  border: 1px solid var(--hud-laton-osc); border-left: 0;
+  box-shadow: inset 0 0 0 2px #0b0907, inset 0 0 0 3px rgb(from #8f774e r g b / .35), 10px 0 30px rgba(0, 0, 0, .7);
+  animation: grupo-entra .2s ease-out;
+}
+@keyframes grupo-entra { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.grupo-cab { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 18px 10px; border-bottom: 1px solid #33291a; }
+.grupo-cab small { font: 13px var(--f-datos); color: #8f846f; }
+.grupo-lista { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 10px 10px 14px; list-style: none; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; scrollbar-color: #5c4a2d transparent; overscroll-behavior: contain; }
+.gm {
+  position: relative; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; padding: 10px 12px 10px 14px;
+  background: linear-gradient(90deg, rgb(42 31 20 / .55), rgb(18 13 9 / .3)); border: 1px solid #2e2519;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: border-color .15s, background .15s;
+}
+.gm::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; background: var(--af-party); opacity: .7; }
+.gm:hover { border-color: var(--hud-laton-osc); background: linear-gradient(90deg, rgb(52 39 24 / .7), rgb(18 13 9 / .4)); }
+.gm.turno { border-color: var(--hud-laton); background: linear-gradient(90deg, rgb(224 186 98 / .16), rgb(18 13 9 / .35)); }
+.gm.turno::before { background: var(--hud-laton-claro); opacity: 1; box-shadow: 0 0 8px rgba(240, 211, 138, .8); }
+.gm.caido::before { background: #a3281c; }
+.gm-token { padding: 4px 12px 2px 2px; border: 0; background: none; cursor: pointer; transition: transform .15s; }
+.gm-token:hover, .gm-token:focus-visible { transform: scale(1.05); outline: none; }
+.gm-token[draggable="true"] { cursor: grab; }
+.gm-datos { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.gm-nombre { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.gm-nombre b { font: 600 15px var(--f-titulo); letter-spacing: .03em; color: #eedcb0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm-otra { flex: none; max-width: 110px; padding: 0 5px; font: 600 10px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #d8ccb3; border: 1px solid #5e4c2c; }
+.gm-nada { font: italic 13px var(--f-texto); color: #6f6553; }
+.gm-marcas { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.gm-marca {
+  --tono: #8f774e; position: relative; width: 30px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, #241b12, #0b0806 80%); border: 1px solid #4a3c26;
+  box-shadow: inset 0 0 0 1px #0b0907, inset 0 -2px 0 var(--tono); transition: transform .12s, border-color .12s, box-shadow .12s;
+}
+.gm-marca.malo, .gm-detalle.malo { --tono: #b5402f; } .gm-marca.bueno, .gm-detalle.bueno { --tono: #5fa56b; }
+.gm-marca img { width: 24px; height: 24px; filter: drop-shadow(0 1px 1px #000); }
+.gm-marca > span[aria-hidden] { font: 700 11px var(--f-titulo); text-transform: uppercase; color: #e2c27a; }
+.gm-marca:hover, .gm-marca:focus-visible, .gm-marca.on { transform: translateY(-1px); border-color: var(--tono); box-shadow: inset 0 0 0 1px #0b0907, inset 0 -2px 0 var(--tono), 0 0 8px rgb(from var(--tono) r g b / .55); outline: none; }
+.gm-conc { position: absolute; right: -4px; top: -4px; width: 13px; height: 13px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 8px/1 var(--f-texto); font-style: normal; color: #1a1206; background: #c9d8ec; box-shadow: 0 0 0 1px #0b0907; }
+.gm-detalle {
+  --tono: #8f774e; grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; font: 13px/1.4 var(--f-texto); color: #d8ccb3;
+  background: rgb(11 8 6 / .85); border-left: 2px solid var(--tono); animation: grupo-detalle .15s ease-out;
+}
+.gm-detalle b { font: 600 13px var(--f-titulo); letter-spacing: .04em; color: #f1dfb0; }
+@keyframes grupo-detalle { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.mesa-tv.compacta .grupo-panel { width: min(360px, calc(100% - 50px)); top: 70px; }
+.mesa-tv.compacta .hud-pestana { top: 300px; width: 40px; }
+.mesa-tv.compacta .hud-pestana.on { left: min(360px, calc(100% - 50px)); }
+
+/* ── El botón de viaje (cofre ↔ tablero): siempre en la esquina de abajo a la izquierda ── */
+.viaje {
+  position: absolute; left: 14px; bottom: 12px; z-index: 7; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: repeating-conic-gradient(from 0deg, rgba(246, 226, 168, .35) 0 2deg, transparent 2deg 20deg), radial-gradient(circle, #3a2c1a 0 60%, #1a130c 61% 100%);
+  box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton), 0 0 0 4px #3a2f1d, 0 6px 14px rgba(0, 0, 0, .7); transition: box-shadow .15s, transform .15s;
+}
+.viaje-gema {
+  width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--hud-laton-claro);
+  background: radial-gradient(circle at 45% 35%, #3a2c1d, #0c0907 75%); box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px var(--hud-laton-osc), inset 0 2px 6px rgba(0, 0, 0, .8);
+}
+.viaje-letrero {
+  position: absolute; left: calc(100% + 10px); top: 50%; transform: translate(-6px, -50%); opacity: 0; pointer-events: none; padding: 4px 10px; white-space: nowrap;
+  font: 600 12px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: #eedcb0; background: #0c0a08; border: 1px solid #8f774e; transition: opacity .15s, transform .15s;
+}
+.viaje:hover, .viaje:focus-visible { outline: none; transform: translateY(-1px); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton-claro), 0 0 0 4px #3a2f1d, 0 0 18px rgba(240, 211, 138, .4); }
+.viaje:hover .viaje-letrero, .viaje:focus-visible .viaje-letrero { opacity: 1; transform: translate(0, -50%); }
+.viaje:active { transform: scale(.96); }
+/* En el cofre, al pie de la columna de retratos (que le deja su sitio) */
+.lienzo:has(.viaje.en-cofre) .retratos { padding-bottom: 92px; }
+.viaje.en-cofre { left: 21px; z-index: 3; }
+/* En el tablero, la barra le deja hueco a su izquierda */
+.mesa-tv .bm-cuerpo { padding-left: 92px; }
+.mesa-tv .bm-asa { left: 92px; }
+.mesa-tv.compacta .viaje { width: 52px; height: 52px; left: 8px; bottom: 8px; }
+.mesa-tv.compacta .viaje-gema { width: 40px; height: 40px; }
+.mesa-tv.compacta .bm-cuerpo { padding-left: 70px; }
+
+/* ── Barra de mano: la cresta (economía y espacios) centrada, zonas con nombre y separadores con asa ── */
+.bm::after {
+  content: ""; position: absolute; left: 50%; top: -1px; width: 420px; height: 3px; transform: translateX(-50%); pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--hud-laton-claro) 30%, #fff1c8 50%, var(--hud-laton-claro) 70%, transparent); opacity: .55;
+}
+.bm-cresta { left: 50%; transform: translateX(-50%); }
+.bm-bandeja { isolation: isolate; }
+.bm-zona { position: relative; z-index: -1; margin: -3px -2px; pointer-events: none; border: 1px solid transparent; }
+.bm-zona.z-acciones { background: linear-gradient(180deg, rgb(120 70 40 / .18), rgb(120 70 40 / .04)); }
+.bm-zona.z-conjuros { background: linear-gradient(180deg, rgb(60 90 150 / .18), rgb(60 90 150 / .04)); }
+.bm-zona.z-objetos { background: linear-gradient(180deg, rgb(150 120 50 / .18), rgb(150 120 50 / .04)); }
+.bm.editando .bm-zona { border-color: rgb(from var(--hud-laton-claro) r g b / .25); }
+.bm.editando .bm-zona::before {
+  content: attr(data-n); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); padding: 0 8px; white-space: nowrap;
+  font: 600 9px/14px var(--f-titulo); letter-spacing: .18em; text-transform: uppercase; color: var(--hud-laton-claro); background: #120d09; border: 1px solid var(--hud-laton-osc);
+}
+.bm-divisor.movil { width: 10px; }
+.bm-divisor.movil::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 26px; transform: translate(-50%, -50%); border-radius: 3px;
+  background: radial-gradient(circle, #f6e2a8 1.2px, transparent 1.7px) 3px 3px / 6px 6px, linear-gradient(180deg, #3a2c1a, #160f09);
+  box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px var(--hud-laton-claro), 0 2px 6px rgba(0, 0, 0, .7);
+}
+.bm-divisor.movil:hover::after, .bm-divisor.movil:active::after { box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px #fff1c8, 0 0 12px rgba(240, 211, 138, .7); }
+
+/* El Registro, cuando se juega en el tablero, con el mismo cuero que el panel del Grupo */
+.lienzo:has(.mesa-tv) .chat-pestana { border-right: 0; border-radius: 6px 0 0 6px; }
+.lienzo:has(.mesa-tv) .chat {
+  background: radial-gradient(ellipse at 100% 0%, rgba(226, 194, 122, .06), transparent 55%), linear-gradient(180deg, rgb(24 18 13 / .97), rgb(12 9 7 / .97));
+  border-color: var(--hud-laton-osc); box-shadow: inset 0 0 0 2px #0b0907, inset 0 0 0 3px rgb(from #8f774e r g b / .35), -10px 0 30px rgba(0, 0, 0, .7);
+}
+
+/* Tableta: la cresta no cabe en medio (allí va el movimiento); se apoya en el borde derecho, encima de la barra */
+.mesa-tv.compacta .bm-cresta { left: auto; right: 60px; transform: none; }

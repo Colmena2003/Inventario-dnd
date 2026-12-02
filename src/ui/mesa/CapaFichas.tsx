@@ -8,6 +8,7 @@
 // los personajes (columna del grupo) y las criaturas (pestaña «Criaturas»). Lo que se hace va por las acciones de
 // accionesMesa.ts; los permisos los mira el dominio (y el servidor).
 
+import { afiliacionDe } from '../../domain/hudMesa';
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject,
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
@@ -839,6 +840,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   onPointerCancel?: () => void; onDoubleClick?: () => void; onContextMenu?: (e: ME<HTMLDivElement>) => void;
 }) {
   const f = v.ficha;
+  const { estado } = useCofre();
   const ancho = v.ancho * px, alto = v.alto * px;
   // Lo que ocupa el token: todo su hueco con imagen (como el aro del disco, que sobresale), algo menos sin ella. Ancho y
   // alto pueden ser distintos (el Máster cambia el tamaño): el token se pinta a LADO_TOKEN en el lado corto y se escala
@@ -858,7 +860,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px` } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
-            modoVida={v.modoVida} ca={v.ca} bando={v.esPersonaje ? 'aliado' : 'enemigo'} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
+            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
         </span>
         {/* Las condiciones, fuera del escalado: miden lo mismo en pantalla a cualquier zoom (mesa.css, --c) */}
         {conds.length > 0 && (

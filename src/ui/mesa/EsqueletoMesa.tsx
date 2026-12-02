@@ -1,7 +1,7 @@
 // El tablero virtual (A5.1, a lo Baldur's Gate 3): el mapa ocupa toda la pantalla y es lo que manda; lo demás va en
-// sus bordes, sin ventanas. Arriba, la cinta de iniciativa, que solo aparece mientras hay combate; a la izquierda, el
-// grupo en columna de tokens, encima del mapa, y un clic lleva a la ficha; abajo, la barra de mano incrustada en el
-// borde (se pliega). La navegación de la Mesa (solo iconos) y las herramientas del mapa van en dos pestañas retráctiles
+// sus bordes, sin ventanas. Arriba, la cinta de iniciativa, que solo aparece mientras hay combate; a la izquierda, la
+// pestaña GRUPO (ui/mesa/PanelGrupo.tsx), espejo del Registro de la derecha; abajo, la barra de mano incrustada en el
+// borde (se pliega) y, en la esquina, el botón de viaje al cofre (ui/BotonViaje.tsx). La navegación de la Mesa (solo iconos) y las herramientas del mapa van en dos pestañas retráctiles
 // del borde izquierdo, cerradas de entrada. Los ajustes del mapa, en su esquina de arriba: solo lo que se usa jugando.
 // La preparación de cada escena (cuadrícula, lienzo, colores, alinear) va en «Cuadrícula de la escena», que se abre
 // con el engranaje de cada escena en el cajón de escenas.
@@ -9,34 +9,29 @@
 // Lo que recuerda cada navegador (barra plegada, cuadrícula) está en domain/mesaPaneles.ts.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { actorDe, type Actor } from '../../domain/actor';
 import { esMapa, puedeVerDocumento } from '../../domain/diario';
 import { herramientasDe } from '../../domain/herramientas';
 import { altoBarra, alternarPanel, leerPaneles, type Paneles } from '../../domain/mesaPaneles';
-import { modoVida } from '../../domain/vidaToken';
-import { estadoMuerte, SALVACIONES_MUERTE } from '../../domain/automatizacion';
-import type { Personaje } from '../../domain/tipos';
-import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
-import { imagenCondicion } from '../IconoCondicion';
 import { ICONOS, UI } from '../iconos';
 import { useLienzo } from '../lienzo';
 import { Icono } from '../piezas';
-import { Token } from '../Token';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 import { BarreraErrores } from '../BarreraErrores';
+import { BotonViaje } from '../BotonViaje';
 import { useTablero } from './usoTablero';
-import { escena, escenasDe, porCarpetas, principalDe } from '../../domain/escenas';
+import { escenasDe, porCarpetas, principalDe } from '../../domain/escenas';
 import { CASILLAS_REFERENCIA, ZONAS } from '../../domain/alineacion';
 import { CajonEscenas, DialogoEscena } from './CajonEscenas';
-import { propsArrastrar, useFichasTablero, type HerramientaMapa } from './CapaFichas';
+import { useFichasTablero, type HerramientaMapa } from './CapaFichas';
 import { PaletaNiebla } from './NieblaMesa';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
-import { CintaIniciativa, EncimaBarra, useCentrarActor, useSeguirTurno, useTurnoEnMesa } from './CombateMesa';
+import { PanelGrupo, useGrupoAbierto } from './PanelGrupo';
+import { AvisoTuTurno, CintaIniciativa, EncimaBarra, useCentrarActor, useSeguirTurno, useTurnoEnMesa } from './CombateMesa';
 import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
@@ -68,6 +63,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const [paneles, setPaneles] = useState<Paneles>(() => leerPaneles(leer()));
   useEffect(() => guardar(paneles), [paneles]);
   const [cajon, setCajon] = useState<Cajon>(null);
+  const [grupoAbierto, alternarGrupo] = useGrupoAbierto();
   const { compacto } = useLienzo();
   const quien = useQuienBarra(esDm);
   const [disposicion, setDisposicion] = useDisposicionBarra(quien.pj?.id);
@@ -219,7 +215,8 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       <CintaIniciativa esDm={esDm} seguir={seguir} onSeguir={alternarSeguir}
         onCentrar={(id) => { if (!centrar(id)) avisarSinFicha(id); }} />
       <EncimaBarra esDm={esDm} />
-      <ColumnaGrupo esDm={esDm} onVerFicha={onVerFicha} arrastrable={esDm && !!tablero.escena} />
+      <PanelGrupo esDm={esDm} onVerFicha={onVerFicha} arrastrable={esDm && !!tablero.escena} abierto={grupoAbierto} onAlternar={alternarGrupo} />
+      <AvisoTuTurno esDm={esDm && !tablero.comoJugador} />
 
       {/* Las dos pestañas retráctiles del borde izquierdo: la navegación y las herramientas del mapa */}
       <div className="mesa-tv-pestanas">
@@ -306,9 +303,10 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       )}
 
       <BarreraErrores donde="la barra de mano" compacta>
-        <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))} onCofre={onCofre}
+        <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))}
           disposicion={disposicion} onDisposicion={setDisposicion} />
       </BarreraErrores>
+      <BotonViaje en="mesa" onIr={onCofre} />
       <TokenAmpliado esDm={esDm} />
     </section>
   );
@@ -381,77 +379,6 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
   );
 }
 
-/** Las condiciones de un actor, con sus iconos (las que no tienen icono, por su nombre). */
-function Condiciones({ a, max = 6, tam = 22 }: { a: Actor; max?: number; tam?: number }) {
-  const todas = [...a.condiciones, ...(a.agotamiento > 0 ? [`Agotamiento ${a.agotamiento}`] : [])];
-  if (!todas.length) return null;
-  const vistas = todas.slice(0, max);
-  return (
-    <span className="mesa-conds" aria-label={`Condiciones: ${todas.join(', ')}`} style={{ '--ic': `${tam}px` } as CSSProperties}>
-      {vistas.map((c) => {
-        const img = imagenCondicion(c);
-        return img
-          ? <img key={c} src={img} alt="" title={c} draggable={false} />
-          : <span key={c} className="mesa-cond-txt" title={c}>{c.slice(0, 2)}</span>;
-      })}
-      {todas.length > max && <span className="mesa-cond-txt" title={todas.slice(max).join(', ')}>+{todas.length - max}</span>}
-    </span>
-  );
-}
-
-/**
- * Junto al retrato de un personaje caído (como en BG3): sus salvaciones de muerte, tres éxitos y tres fallos, o si ya
- * está estable o ha muerto. Sin esto, la columna solo decía «0/46».
- */
-function MuerteEnColumna({ p }: { p: Personaje }) {
-  const est = estadoMuerte(p);
-  if (est === 'consciente') return null;
-  const ex = p.muerte?.exitos ?? 0, fa = p.muerte?.fallos ?? 0;
-  const texto = est === 'muerto' ? 'Muerto' : est === 'estable' ? 'Estable' : 'Cayendo';
-  return (
-    <span className={`mesa-tv-muerte ${est}`} role="status" aria-label={`${texto}: ${ex} éxitos y ${fa} fallos en las salvaciones de muerte`}>
-      <b>{texto}</b>
-      {est === 'cayendo' && (
-        <span className="mesa-tv-muerte-pips" aria-hidden="true">
-          {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => <i key={`e${i}`} className={i < ex ? 'exito on' : 'exito'} />)}
-          {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => <i key={`f${i}`} className={i < fa ? 'fallo on' : 'fallo'} />)}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/** El grupo, en columna de tokens a la izquierda y encima del mapa, con sus condiciones al lado. Cada uno lleva a su ficha. */
-function ColumnaGrupo({ esDm, onVerFicha, arrastrable }: { esDm: boolean; onVerFicha: (id: string) => void; arrastrable?: boolean }) {
-  const { estado } = useCofre();
-  const { compacto } = useLienzo();
-  if (estado.personajes.length === 0) return null;
-  const enc = estado.encuentro;
-  const turno = enc?.activo ? enc.turno : null;
-  return (
-    <ul className="mesa-tv-grupo" aria-label="El grupo">
-      {estado.personajes.map((p) => {
-        const a = actorDe(estado, p.id);
-        if (!a) return null;
-        return (
-          <li key={p.id}>
-            <button type="button" onClick={() => onVerFicha(p.id)} title={`${p.nombre} · abrir su ficha${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
-              {...(arrastrable ? propsArrastrar({ personaje: p.id }) : {})}>
-              <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 56 : 74} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: true })} ca={a.ca} turno={turno === p.id} caido={a.caido} />
-            </button>
-            {a.caido ? <MuerteEnColumna p={p} /> : <Condiciones a={a} max={compacto ? 2 : 4} tam={compacto ? 16 : 20} />}
-            {/* Llevado por el Máster a otra escena que la del grupo (B1) */}
-            {(() => {
-              const otra = escena(estado, estado.mesa?.jugadores?.[p.id]);
-              return otra ? <span className="mesa-tv-otra" title={`${p.nombre} está en «${otra.nombre}»`}>{otra.nombre}</span> : null;
-            })()}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 /** Las herramientas del mapa: llegan con el tablero (B1). El registro sí funciona ya. */
 function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaId, comoJugador, onComoJugador }: {

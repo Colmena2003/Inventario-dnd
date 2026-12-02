@@ -7,7 +7,8 @@
 //   · la cámara que sigue al que actúa y el aviso de la guarida al cruzar el 20; los atajos Intro y F.
 // La lógica pura está en domain/combateMesa.ts; el motor, en iniciativa.ts, turnos.ts y porTurno.ts.
 
-import { useEffect, useRef, useState, type MouseEvent, type MutableRefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type MouseEvent, type MutableRefObject, type RefObject } from 'react';
+import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa } from '../../domain/hudMesa';
 import { actorDe, type Actor } from '../../domain/actor';
 import { estadoMuerte } from '../../domain/automatizacion';
 import { centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante } from '../../domain/combateMesa';
@@ -106,12 +107,45 @@ export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: str
   }, [esDm, propio, pasarTurno, terminarTurno, avisar]);
 }
 
-// ── La cinta de iniciativa ───────────────────────────────────────
+/// ── La cinta de iniciativa ───────────────────────────────────────
 
 /**
- * La cinta de iniciativa, arriba y en medio, sobre el mapa. Solo existe mientras hay combate: sin él no queda ni el
- * hueco. Empieza por quien actúa; los que ya actuaron esta ronda van al final, tras la marca de la ronda siguiente.
- * Los que esperan su tirada, al final y en gris.
+ * Anima los cambios de sitio de los hijos con `data-id` de una lista (FLIP): cada uno parte de donde estaba y se desliza
+ * al nuevo; el que salta de la cabeza a la cola (acaba de actuar) se desvanece y entra por la derecha. Sin movimiento si
+ * el sistema pide menos animaciones.
+ */
+function useDeslizar(lista: RefObject<HTMLElement>, clave: string) {
+  const antes = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const el = lista.current;
+    if (!el) return;
+    const quieto = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const ahora = new Map<string, number>();
+    const hijos = [...el.querySelectorAll<HTMLElement>(':scope > [data-id]')];
+    for (const h of hijos) ahora.set(h.dataset.id!, h.getBoundingClientRect().left);
+    if (!quieto) {
+      for (const h of hijos) {
+        const x0 = antes.current.get(h.dataset.id!);
+        const x1 = ahora.get(h.dataset.id!)!;
+        if (x0 === undefined || Math.abs(x0 - x1) < 1) continue;
+        const salta = x1 - x0 > h.offsetWidth * 2.5;
+        h.animate(salta
+          ? [{ transform: 'translateX(46px) scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }]
+          : [{ transform: `translateX(${x0 - x1}px)` }, { transform: 'none' }],
+        { duration: salta ? 520 : 460, easing: 'cubic-bezier(.22,.8,.3,1)', delay: salta ? 140 : 0, fill: 'backwards' });
+      }
+    }
+    antes.current = ahora;
+  }, [clave, lista]);
+}
+
+/**
+ * La cinta de iniciativa, arriba y en medio, flotando sobre el mapa (a lo BG3): un retrato por participante con su token
+ * entero, su tirada en una placa y el color de su lado en el filo de la placa (azul la party, verde aliados, rojo
+ * enemigos, amarillo neutrales). Quien actúa va primero, más grande e iluminado, con la marca debajo; al pasar el turno
+ * todos se deslizan un puesto a la izquierda y el que ha acabado se va al final, tras la marca de la ronda siguiente.
+ * Solo existe mientras hay combate. El Máster tiene a la derecha sus mandos: cambiar el orden, volver, avanzar el turno
+ * y terminar el combate.
  */
 export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
   esDm: boolean; onCentrar: (id: string) => void; seguir: boolean; onSeguir: () => void;
@@ -124,18 +158,25 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
   const [tirando, setTirando] = useState(false);
   // El Máster elige un token con un clic para enseñarlo con Mayús + Z (también vale dejar el ratón encima)
   const [sel, setSel] = useState<string | null>(null);
+  // «Cambiar el orden»: el orden que va dejando el Máster al arrastrar, hasta que lo guarda
+  const [reorden, setReorden] = useState<string[] | null>(null);
+  const arrastrado = useRef<string | null>(null);
+  const lista = useRef<HTMLOListElement>(null);
   const enc = estado.encuentro;
   const orden = ordenVisible(estado, esDm);
   const esperan = esperandoDe(estado, esDm);
+  const turno = enc?.activo ? enc.turno : null;
+  const cinta = reorden
+    ? reorden.flatMap((id) => { const item = orden.find((p) => p.id === id); return item ? [{ item, vuelta: false }] : []; })
+    : ordenDesdeTurno(orden, turno);
+  useDeslizar(lista, cinta.map((x) => x.item.id).join('|') + (reorden ? '#' : ''));
   if (!enc || (orden.length === 0 && esperan.length === 0)) return null;
-  const turno = enc.activo ? enc.turno : null;
   const propio = rol?.tipo === 'jugador' ? rol.personajeId : null;
   const fallo = (error: string | null | undefined) => { if (error) avisar(error, true); };
-  const atras = () => fallo(pasarTurno(-1));
-  const cinta = ordenDesdeTurno(orden, turno);
-  const guarida = esDm && criaturasConGuarida(estado).length > 0 ? huecoGuarida(orden) : null;
+  const guarida = esDm && !reorden && criaturasConGuarida(estado).length > 0 ? huecoGuarida(orden) : null;
   const criaturasEsperan = esperan.filter((id) => !estado.personajes.some((p) => p.id === id));
-  const tam = (actua: boolean) => (compacto ? (actua ? 52 : 42) : (actua ? 70 : 54));
+  const tam = (actua: boolean) => (compacto ? (actua ? 56 : 42) : (actua ? 78 : 56));
+  const vida = (pj: boolean) => modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: pj });
 
   const tirar = async (ids: string[], o: { sorprendidos?: string[]; agrupar?: boolean } = {}) => {
     if (tirando || !ids.length) return;
@@ -146,8 +187,16 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
     if (enc.orden.some((p) => p.id === id)) fallo(quitarDeIniciativa([id]));
     if (enc.esperando?.includes(id)) fallo(hacerMesa({ tipo: 'fuera-del-combate', actorIds: [id] }));
   };
+  const terminar = () => { if (window.confirm('¿Terminar el combate? Se olvidan la iniciativa y las rondas.')) fallo(terminarCombate()); };
+  const guardarOrden = () => {
+    if (!reorden) return;
+    const cambios = reordenarIniciativa(enc.orden, [...reorden, ...enc.orden.map((p) => p.id).filter((id) => !reorden.includes(id))]);
+    if (!cambios) { avisar('Ese orden no cabe en las iniciativas posibles', true); return; }
+    for (const c of cambios) { const error = fijarIniciativa(c.id, c.iniciativa); if (error) { avisar(error, true); break; } }
+    setReorden(null);
+  };
   const menuDe = (ev: MouseEvent, id: string, espera: boolean) => {
-    if (!esDm) return;
+    if (!esDm || reorden) return;
     ev.preventDefault();
     const nombre = actorDe(estado, id)?.nombre ?? '';
     const puesto = enc.orden.find((p) => p.id === id);
@@ -170,98 +219,156 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
         { titulo: `Reloj del turno${enc.reloj ? ` · ${textoReloj(enc.reloj)}` : ''}` },
         ...RELOJES.map((s): OpcionMenu => ({ texto: `${enc.reloj === s ? '✓ ' : ''}${textoReloj(s)}`, onClick: () => fallo(hacerMesa({ tipo: 'reloj-turno', segundos: s })) })),
         ...(enc.reloj ? [{ texto: 'Sin reloj', onClick: () => fallo(hacerMesa({ tipo: 'reloj-turno', segundos: null })) }] : []),
-        'separador' as const,
-        {
-          texto: 'Terminar el combate', peligro: true,
-          onClick: () => { if (window.confirm('¿Terminar el combate? Se olvidan la iniciativa y las rondas.')) fallo(terminarCombate()); },
-        },
       ] : []),
     ]);
   };
+  // Arrastrar en «Cambiar el orden»: al pasar por encima de otro, el arrastrado ocupa su puesto
+  const arrastre = (id: string) => (!reorden ? {} : {
+    draggable: true,
+    onDragStart: (ev: DragEvent) => { arrastrado.current = id; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', id); },
+    onDragOver: (ev: DragEvent) => {
+      const a = arrastrado.current;
+      if (!a) return;
+      ev.preventDefault();
+      if (a === id) return;
+      setReorden((r) => {
+        if (!r) return r;
+        const sin = r.filter((x) => x !== a);
+        const i = sin.indexOf(id) + (r.indexOf(a) < r.indexOf(id) ? 1 : 0);
+        return [...sin.slice(0, i), a, ...sin.slice(i)];
+      });
+    },
+    onDrop: (ev: DragEvent) => { ev.preventDefault(); arrastrado.current = null; },
+    onDragEnd: () => { arrastrado.current = null; },
+  });
   const marcaGuarida = (k: string) => (
-    <li key={k} className="mesa-tv-guarida" title="Acciones de guarida: actúan en la iniciativa 20 y pierden los empates (solo lo ves tú)">
-      <span className="mesa-tv-guarida-disco" aria-hidden="true">✦</span><span>Guarida · 20</span>
+    <li key={k} data-id={k} className="ini-guarida" title="Acciones de guarida: actúan en la iniciativa 20 y pierden los empates (solo lo ves tú)">
+      <span aria-hidden="true">✦</span><b>20</b>
     </li>
   );
 
   return (
-    <div className="mesa-tv-ini" role="region" aria-label="Orden de iniciativa">
-      <button type="button" className="mesa-ronda" title={`${enc.activo ? `Ronda ${enc.ronda}` : 'Aún no ha empezado'} · clic: seguir el turno${esDm ? ', reloj y terminar el combate' : ''}`}
+    <div className={`mesa-tv-ini ${reorden ? 'reordenando' : ''}`} role="region" aria-label="Orden de iniciativa">
+      <button type="button" className="mesa-ronda" title={`${enc.activo ? `Ronda ${enc.ronda}` : 'Aún no ha empezado'} · clic: seguir el turno${esDm ? ' y reloj del turno' : ''}`}
         onClick={menuRonda} onContextMenu={(ev) => { ev.preventDefault(); menuRonda(ev); }}>
         <span>Ronda</span><b>{enc.activo ? enc.ronda : '–'}</b>
       </button>
-      {esDm && enc.activo && (
-        <button type="button" className="mesa-tv-redondo chico" onClick={atras} title="Volver al turno anterior (Mayús + Intro)" aria-label="Volver al turno anterior">
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="mesa-flecha"><path d="M15 6l-6 6 6 6" /></svg>
-        </button>
-      )}
-      <ol className="mesa-tv-ini-lista">
+      <ol ref={lista} className="ini-lista">
         {cinta.map(({ item: p, vuelta }, i) => {
           const a = actorDe(estado, p.id);
           if (!a) return null;
           const pj = estado.personajes.find((x) => x.id === p.id);
-          const actua = !!turno && turno === p.id;
+          const actua = !reorden && !!turno && turno === p.id;
           const oculta = !pj && !!estado.instancias?.find((x) => x.id === p.id)?.oculta;
-          const marca = vuelta && !cinta[i - 1]?.vuelta;
+          const marca = !reorden && vuelta && !cinta[i - 1]?.vuelta;
           const idx = orden.indexOf(p);
+          const af = afiliacionDe(estado, p.id);
           // La guarida, delante del primero que actúa por debajo de 20 (o detrás del último)
           const guaridaAntes = guarida !== null && idx === guarida;
           const guaridaDespues = guarida !== null && guarida === orden.length && idx === orden.length - 1;
           return [
+            marca ? <li key="ronda-sig" data-id="ronda-sig" className="ini-ronda" title={`Ronda ${enc.ronda + 1}`}><span><b>{enc.ronda + 1}</b></span></li> : null,
             guaridaAntes ? marcaGuarida('guarida-a') : null,
-            <li key={p.id} className={`${actua ? 'turno' : ''} ${oculta ? 'oculta' : ''}`} aria-current={actua ? 'step' : undefined}
-              title={`${a.nombre} · ${p.iniciativa}${oculta ? ' · oculta' : ''} · clic: ver su ficha en el mapa${esDm ? '; Mayús + Z: enseñarlo; clic derecho: más' : ''}`}
-              onClick={() => { onCentrar(p.id); if (esDm) setSel((x) => (x === p.id ? null : p.id)); }}
-              onContextMenu={(ev) => menuDe(ev, p.id, false)}>
-              {marca && <span className="mesa-tv-ini-ronda" title={`Ronda ${enc.ronda + 1}`} data-n={enc.ronda + 1}>{enc.ronda + 1}</span>}
-              <span className="mesa-tv-ini-tok">
+            <li key={p.id} data-id={p.id} className={`ini-p af-${af} ${actua ? 'turno' : ''} ${vuelta ? 'hecho' : ''} ${oculta ? 'oculta' : ''}`}
+              aria-current={actua ? 'step' : undefined}
+              title={`${a.nombre} · iniciativa ${p.iniciativa} · ${NOMBRE_AFILIACION[af]}${oculta ? ' · oculta' : ''}${reorden ? ' · arrástralo a su puesto' : ` · clic: ver su ficha en el mapa${esDm ? '; Mayús + Z: enseñarlo; clic derecho: más' : ''}`}`}
+              onClick={() => { if (reorden) return; onCentrar(p.id); if (esDm) setSel((x) => (x === p.id ? null : p.id)); }}
+              onContextMenu={(ev) => menuDe(ev, p.id, false)} {...arrastre(p.id)}>
+              <span className="ini-retrato">
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} seleccionado={esDm && sel === p.id} color={pj?.color} tam={tam(actua)} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                  modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={pj || esDm ? a.ca : undefined}
-                  bando={pj ? 'aliado' : 'enemigo'} turno={actua} caido={a.caido} marca={p.iniciativa} />
-                {actua && enc.reloj ? <Reloj desde={enc.turnoDesde} segundos={enc.reloj} /> : null}
+                  modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} turno={actua} caido={a.caido} />
               </span>
+              <span className="ini-placa"><b>{p.iniciativa}</b></span>
+              {actua && enc.reloj ? <Reloj desde={enc.turnoDesde} segundos={enc.reloj} /> : null}
             </li>,
             guaridaDespues ? marcaGuarida('guarida-d') : null,
           ];
         })}
-        {esperan.map((id) => {
+        {!reorden && esperan.map((id) => {
           const a = actorDe(estado, id);
           if (!a) return null;
           const pj = estado.personajes.find((x) => x.id === id);
           const mio = !!propio && propio === id;
+          const af = afiliacionDe(estado, id);
           return (
-            <li key={`esp-${id}`} className={`espera ${mio ? 'mia' : ''}`}
+            <li key={`esp-${id}`} data-id={`esp-${id}`} className={`ini-p af-${af} espera ${mio ? 'mia' : ''}`}
               title={`${a.nombre} · sin iniciativa todavía${mio ? ' · clic: tirarla' : esDm ? ' · clic derecho: tirarla, ponerla a mano o sacarlo' : ''}`}
               onClick={() => { if (mio) void tirar([id]); else onCentrar(id); }}
               onContextMenu={(ev) => menuDe(ev, id, true)}>
-              <span className="mesa-tv-ini-tok">
+              <span className="ini-retrato">
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={tam(false)} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                  modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={pj || esDm ? a.ca : undefined}
-                  bando={pj ? 'aliado' : 'enemigo'} caido={a.caido} marca="?" />
+                  modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} caido={a.caido} />
               </span>
+              <span className="ini-placa"><b>?</b></span>
             </li>
           );
         })}
       </ol>
-      {esDm && (criaturasEsperan.length > 0 || (!enc.activo && orden.length > 0)) && (
-        <div className="mesa-tv-ini-acciones">
-          {criaturasEsperan.length > 0 && (
+      {esDm && (
+        <div className="ini-mando" role="group" aria-label="Mandos del Máster">
+          {reorden ? (
             <>
-              <button type="button" className="btn sec peq" disabled={tirando} onClick={() => void tirar(criaturasEsperan, { agrupar })}
-                title="Tira la iniciativa de las criaturas que esperan (la mesa enseña los dados)">🎲 Tirar las criaturas</button>
-              <label className="mesa-tv-ini-agrupar" title="Las criaturas iguales («Lobos») con una sola tirada">
-                <input type="checkbox" checked={agrupar} onChange={(ev) => setAgrupar(ev.target.checked)} /> agrupar iguales
-              </label>
+              <button type="button" className="ini-btn texto pri" onClick={guardarOrden}>Guardar orden</button>
+              <button type="button" className="ini-btn texto" onClick={() => setReorden(null)}>Cancelar</button>
             </>
-          )}
-          {!enc.activo && orden.length > 0 && (
-            <button type="button" className="btn peq" onClick={() => fallo(empezarCombate())}
-              title={esperan.length ? `Empezar ya (quedan sin tirar: ${esperan.map((id) => actorDe(estado, id)?.nombre).join(', ')}; pueden entrar luego)` : 'Empezar el combate'}>
-              Empezar
-            </button>
+          ) : (
+            <>
+              {criaturasEsperan.length > 0 && (
+                <span className="ini-tirar">
+                  <button type="button" className="ini-btn texto" disabled={tirando} onClick={() => void tirar(criaturasEsperan, { agrupar })}
+                    title="Tira la iniciativa de las criaturas que esperan (la mesa enseña los dados)">Tirar criaturas</button>
+                  <label title="Las criaturas iguales («Lobos») con una sola tirada"><input type="checkbox" checked={agrupar} onChange={(ev) => setAgrupar(ev.target.checked)} /> agrupar</label>
+                </span>
+              )}
+              {!enc.activo && orden.length > 0 && (
+                <button type="button" className="ini-btn texto pri" onClick={() => fallo(empezarCombate())}
+                  title={esperan.length ? `Empezar ya (quedan sin tirar: ${esperan.map((id) => actorDe(estado, id)?.nombre).join(', ')}; pueden entrar luego)` : 'Empezar el combate'}>Empezar</button>
+              )}
+              <button type="button" className="ini-btn" disabled={orden.length < 2} onClick={() => { setSel(null); setReorden(enc.orden.filter((p) => orden.includes(p)).map((p) => p.id)); }}
+                title="Cambiar el orden: arrastra los retratos a su puesto" aria-label="Cambiar el orden">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3" /></svg>
+              </button>
+              {enc.activo && (
+                <button type="button" className="ini-btn" onClick={() => fallo(pasarTurno(-1))} title="Volver al turno anterior (Mayús + Intro)" aria-label="Volver al turno anterior">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+                </button>
+              )}
+              {enc.activo && (
+                <button type="button" className="ini-btn grande" onClick={() => fallo(pasarTurno(1))} title="Avanzar el turno (Intro)" aria-label="Avanzar el turno">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M12 6l6 6-6 6" /></svg>
+                </button>
+              )}
+              <button type="button" className="ini-btn peligro" onClick={terminar} title="Terminar el combate" aria-label="Terminar el combate">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+              </button>
+            </>
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * «Tu turno»: al jugador al que le toca (solo a él) le cruza la pantalla un letrero rápido, como en BG3. No recoge el
+ * ratón y se va solo en menos de dos segundos.
+ */
+export function AvisoTuTurno({ esDm }: { esDm: boolean }) {
+  const { estado, rol } = useCofre();
+  const propio = !esDm && rol?.tipo === 'jugador' ? rol.personajeId : null;
+  const enc = estado.encuentro;
+  const clave = propio && enc?.activo && enc.turno === propio ? `${enc.ronda}:${enc.turnoDesde ?? ''}` : null;
+  const [visible, setVisible] = useState<string | null>(null);
+  useEffect(() => {
+    if (!clave) return;
+    setVisible(clave);
+    const t = setTimeout(() => setVisible(null), 1900);
+    return () => clearTimeout(t);
+  }, [clave]);
+  if (!visible) return null;
+  return (
+    <div key={visible} className="mesa-tu-turno" role="status" aria-live="assertive">
+      <i aria-hidden="true" /><b>Tu turno</b><i aria-hidden="true" />
     </div>
   );
 }

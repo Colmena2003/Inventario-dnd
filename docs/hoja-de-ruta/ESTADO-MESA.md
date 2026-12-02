@@ -14,6 +14,24 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-02 · Rediseño del HUD del tablero** (rama `mesa/hud-tablero`; sin SQL). Encargo de la dueña con boceto y BG3
+como referencia de calidad.
+- **Iniciativa** (`CintaIniciativa` en `ui/mesa/CombateMesa.tsx`, `styles/hud.css`): flota sin caja; placa con la tirada y
+  filo de afiliación (`domain/hudMesa.ts`, `afiliacionDe`: party azul, aliado verde = actitud «no agresiva», enemigo rojo
+  = «agresiva», neutral amarillo = «desconocida» o sin plantilla). Quien actúa, más grande, con luz y marca. Al cambiar de
+  turno se deslizan (FLIP con Web Animations, `useDeslizar`). Mandos del Máster: cambiar orden (arrastrar; guarda con
+  `reordenarIniciativa` + `fijarIniciativa`, cada uno toma la tirada del hueco), volver, avanzar y terminar.
+- **«Tu turno»** (`AvisoTuTurno`): letrero de 1,9 s solo para el jugador al que le toca.
+- **Grupo** (`ui/mesa/PanelGrupo.tsx`): pestaña del borde izquierdo en espejo del Registro (cerrada de entrada,
+  se recuerda en `cofre:mesa:grupo-abierto`); sustituye a la columna fija de tokens. Condiciones, agotamiento y efectos
+  en cuadritos con tono (`tonoEfecto`) y su detalle al pulsarlos (reglas de la condición por edición).
+- **Barra de mano**: cresta centrada sobre la rejilla; fondo y nombre de cada zona (`Zonas`), asa en los separadores.
+  Fuera el botón del cofre de la derecha.
+- **Botón de viaje** (`ui/BotonViaje.tsx`): abajo a la izquierda en las dos webs (cofre en la Mesa, moneda en el cofre).
+- `Token`: `bando` acepta las cuatro afiliaciones (solo tiñe el aro del disco; la imagen no se toca).
+- Falta / no probado: la tableta va bien salvo la cresta, que roza el texto del movimiento a 1180 px; la actitud del
+  bestiario solo tiene tres valores, así que «aliado» y «neutral» salen de «no agresiva» y «desconocida».
+
 **2026-12-02 · M-5 hecho: la niebla del Máster → MÍNIMO JUGABLE** (rama `mesa/b6-niebla`; sin SQL). Hoja
 `diseno/Niebla.dc.html` aprobada; las escenas nuevas empiezan **despejadas** (la dueña).
 - **Pintada en el lienzo** (`tablero/Lienzo.ts`, `ponerNiebla`): los trazos en orden en una textura a ¼ (los que destapan,
