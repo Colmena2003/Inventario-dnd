@@ -2,14 +2,18 @@
 // (supabase/13-pnj.sql): fuera del estado compartido y de Realtime, y las políticas solo dejan leerlas y
 // guardarlas al Máster, así que no llegan nunca al navegador de un jugador. En una campaña de este navegador se
 // guardan en localStorage con las mismas reglas (versión incluida), para poder usarlas y probarlas sin nube.
-import type { FichaPnj } from '../domain/pnj';
+import { retratoDe, type FichaPnj } from '../domain/pnj';
 import type { Personaje } from '../domain/tipos';
 import type { CampanaActiva } from './sesion';
 import { sbDe } from './sincro';
 
 export interface FilaPnj { id: string; version: number; ficha: FichaPnj }
 /** Lo que sale en la lista: sin la ficha entera (la del creador pesa, con su retrato y su equipo). */
-export interface NombrePnj { id: string; nombre: string; raza?: string; clases?: Personaje['clases']; imagenUrl?: string }
+export interface NombrePnj {
+  id: string; nombre: string; raza?: string; clases?: Personaje['clases']; imagenUrl?: string;
+  /** Lo del registro (C-5), para la carta y los filtros. */
+  cargo?: string; region?: string; faccion?: string;
+}
 
 const CONFLICTO = 'No se pudo guardar. Vuelve a abrir la ficha para comprobar la versión y tus permisos.';
 
@@ -22,20 +26,28 @@ function escribirLocal(campana: string, filas: Record<string, FilaPnj>) {
   try { localStorage.setItem(clave(campana), JSON.stringify(filas)); }
   catch { throw new Error('No cabe en el almacenamiento del navegador. Prueba con un retrato más pequeño.'); }
 }
+/** Lo que sale en la lista de una ficha, sin campos vacíos. */
+function nombreDe(id: string, f: FichaPnj): NombrePnj {
+  const p = f.via === 'simple' ? undefined : f.personaje;
+  const r: NombrePnj = { id, nombre: f.nombre, raza: p?.raza, clases: p?.clases, imagenUrl: retratoDe(f), cargo: f.datos?.cargo, region: f.datos?.region, faccion: f.datos?.faccion };
+  return Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined && v !== null)) as unknown as NombrePnj;
+}
 const porNombre = (a: NombrePnj, b: NombrePnj) => a.nombre.localeCompare(b.nombre, 'es') || a.id.localeCompare(b.id);
 
 export async function listarPnj(c: CampanaActiva): Promise<NombrePnj[]> {
   if (c.local) {
-    return Object.values(leerLocal(c.id)).map(({ id, ficha: { nombre, personaje: p } }) => ({ id, nombre, raza: p?.raza, clases: p?.clases, imagenUrl: p?.imagenUrl })).sort(porNombre);
+    return Object.values(leerLocal(c.id)).map(({ id, ficha }) => nombreDe(id, ficha)).sort(porNombre);
   }
   const lista: NombrePnj[] = [];
   const porPagina = 100;
   for (let inicio = 0; ; inicio += porPagina) {
     const { data, error } = await sbDe(c.id).from('pnj')
-      .select('id,nombre,raza:ficha->personaje->>raza,clases:ficha->personaje->clases,imagenUrl:ficha->personaje->>imagenUrl').eq('party_id', c.id)
+      .select('id,nombre,raza:ficha->personaje->>raza,clases:ficha->personaje->clases,imagenUrl:ficha->personaje->>imagenUrl,retrato:ficha->>imagenUrl,cargo:ficha->datos->>cargo,region:ficha->datos->>region,faccion:ficha->datos->>faccion').eq('party_id', c.id)
       .order('nombre').order('id').range(inicio, inicio + porPagina - 1);
     if (error) throw error;
-    lista.push(...(data as NombrePnj[]));
+    for (const { retrato, ...x } of data as (NombrePnj & { retrato?: string | null })[]) {
+      lista.push(Object.fromEntries(Object.entries({ ...x, imagenUrl: x.imagenUrl ?? retrato }).filter(([, v]) => v !== undefined && v !== null)) as unknown as NombrePnj);
+    }
     if (data.length < porPagina) return lista;
   }
 }

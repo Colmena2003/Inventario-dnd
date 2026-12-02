@@ -83,6 +83,11 @@ export function nivelFila(f: Pick<Fila, 't' | 's' | 'para' | 'quien' | 'acceso'>
       // todos. Mover la suya lo deja el servidor aparte (aplicar_accion), no el nivel
       if (l.esDm) return 'dueno';
       return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
+    case 'conocidos':
+      // El registro de PNJ de la party (conocidos.ts): como el diario, a la vista de todos o solo de algunos personajes
+      if (l.esDm) return 'dueno';
+      if (f.acceso === 'observador') return 'observador';
+      return (f.para ?? '').split(',').some((id) => mio(id)) ? 'observador' : 'ninguno';
     default:
       return 'observador';
   }

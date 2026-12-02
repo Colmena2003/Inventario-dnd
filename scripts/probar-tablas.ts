@@ -386,6 +386,43 @@ async function main() {
     await dm.bajar(codigo);
     comprobar('y borra la suya', borraAt.ok && !dm.estado.atlas?.some((x) => x.id === 'at-j'), JSON.stringify(borraAt));
 
+    // ── El registro de PNJ de la party (20-pnj-registro.sql; domain/conocidos.ts) ──
+    const kc1 = await dm.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-todos', datos: { nombre: 'Osric', cargo: 'Alcalde', origen: 'pnj-osric', juego: 'Humano · Noble 3' } });
+    const kc2 = await dm.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-pj1', datos: { nombre: 'SOLO-PARA-PJ1', loVen: [pj1.id] } });
+    const kc3 = await dm.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-pj2', datos: { nombre: 'PARA-PJ2', loVen: [pj2.id] } });
+    comprobar('el DM pasa PNJ al registro de la party, para todos o para algunos', kc1.ok && kc2.ok && kc3.ok, JSON.stringify({ kc1, kc2, kc3 }));
+    await jug.leer(codigo);
+    comprobar('el jugador no recibe la persona que el DM enseña solo a otro', !jug.ultimoJson.includes('SOLO-PARA-PJ1'));
+    comprobar('pero sí la de todos y la suya', jug.estado.conocidos?.some((c) => c.id === 'kc-todos') === true && jug.estado.conocidos?.some((c) => c.id === 'kc-pj2') === true, JSON.stringify(jug.estado.conocidos?.map((c) => c.id)));
+    const kcJ = await jug.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-j', datos: { nombre: 'TABERNERA-DE-PJ2', region: 'Puertoniebla' } });
+    const notaK = await jug.hacer(codigo, { tipo: 'nota-conocido', conocidoId: 'kc-todos', notaId: 'n1', texto: 'Nos pagó por adelantado' });
+    await dm.bajar(codigo);
+    comprobar('el jugador apunta a alguien y escribe una nota, y el DM lo ve',
+      kcJ.ok && notaK.ok && dm.estado.conocidos?.find((c) => c.id === 'kc-j')?.creadoPor === pj2.id
+        && dm.estado.conocidos?.find((c) => c.id === 'kc-todos')?.notasParty?.[0]?.autor === pj2.id, JSON.stringify({ kcJ, notaK }));
+    await jug.leer(codigo);
+    const vk = (id: string) => jug.filas.get(clave('conocidos', id))?.v ?? 1;
+    const kcRpc = (tipo: string, cambio: Record<string, unknown>) => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t: 'conocidos', ...cambio }] });
+    const kcOtro = await kcRpc('crear-conocido', { id: 'kc-x1', v: null, set: { id: 'kc-x1', nombre: 'x', creadoPor: pj1.id, creada: 0, actualizada: 0 } });
+    comprobar('saltándose la pantalla, el jugador no apunta con otro personaje', kcOtro.error?.code === '42501', err(kcOtro));
+    const kcOculto = await kcRpc('crear-conocido', { id: 'kc-x2', v: null, acceso: 'ninguno', para: pj2.id, set: { id: 'kc-x2', nombre: 'x', creadoPor: pj2.id, creada: 0, actualizada: 0 } });
+    comprobar('ni decide quién ve lo que apunta', kcOculto.error?.code === '42501', err(kcOculto));
+    const kcOrigen = await kcRpc('crear-conocido', { id: 'kc-x3', v: null, set: { id: 'kc-x3', nombre: 'x', creadoPor: pj2.id, origen: 'pnj-osric', creada: 0, actualizada: 0 } });
+    comprobar('ni se inventa que viene del Máster', kcOrigen.error?.code === '42501', err(kcOrigen));
+    const kcVer = await kcRpc('quien-ve-conocido', { id: 'kc-j', v: vk('kc-j'), para: pj1.id, set: { loVen: [pj1.id] } });
+    comprobar('ni esconde la suya a los demás', kcVer.error?.code === '42501', err(kcVer));
+    const kcBorra = await kcRpc('borrar-conocido', { id: 'kc-todos', v: vk('kc-todos'), borrar: true });
+    comprobar('ni borra la que pasó el Máster', kcBorra.error?.code === '42501', err(kcBorra));
+    const kcJuego = await kcRpc('editar-conocido', { id: 'kc-todos', v: vk('kc-todos'), set: { juego: 'Dragón' } });
+    comprobar('ni cambia la raza y clase que pasó el Máster', kcJuego.error?.code === '42501', err(kcJuego));
+    await jug.leer(codigo);
+    const kcEdita = await jug.hacer(codigo, { tipo: 'editar-conocido', conocidoId: 'kc-todos', datos: { nombre: 'Osric', cargo: 'Alcalde corrupto' } });
+    const kcFuera = await jug.hacer(codigo, { tipo: 'borrar-conocido', conocidoId: 'kc-j' });
+    await dm.bajar(codigo);
+    comprobar('pero sí cambia lo que se sabe y quita a quien apuntó él',
+      kcEdita.ok && kcFuera.ok && dm.estado.conocidos?.find((c) => c.id === 'kc-todos')?.cargo === 'Alcalde corrupto'
+        && dm.estado.conocidos?.find((c) => c.id === 'kc-todos')?.juego === 'Humano · Noble 3' && !dm.estado.conocidos?.some((c) => c.id === 'kc-j'), JSON.stringify({ kcEdita, kcFuera }));
+
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
     const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };

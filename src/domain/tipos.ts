@@ -1246,4 +1246,6 @@ export interface Estado {
   fichas?: import('./fichas').Ficha[];
   /** El Atlas: los mapas del mundo y sus marcas (atlas.ts, herramienta atlas). */
   atlas?: import('./atlas').ElementoAtlas[];
+  /** El registro de PNJ de la party, «Personajes conocidos» (conocidos.ts, C-5). */
+  conocidos?: import('./conocidos').Conocido[];
 }
