@@ -92,17 +92,20 @@
 .cw-retrato-caja { display: contents; }
 /* En el creador guiado el lateral cabe entero sin desplazarse: el retrato ocupa solo el hueco que dejan los demás
    (como mucho todo el ancho, siempre en proporción 3:4), sus botones van encima de la imagen, los del token a su lado y
-   la hoja viva va más junta, con las letras del mismo tamaño. El editor «Crear a mano» no cambia. */
+   la hoja viva va más junta, con las letras del mismo tamaño. */
 .cw-lateral { gap: 10px; }
 .cw-lateral .cw-retrato:not(.cw-token) { flex: 1 1 0; min-height: 200px; container-type: size; }
 .cw-lateral .cw-retrato:not(.cw-token) .cw-retrato-caja { display: block; position: relative; width: min(100cqw, 75cqh); margin: 0 auto; }
-.cw-lateral .cw-retrato:not(.cw-token) figcaption { position: absolute; left: 10px; right: 10px; bottom: 10px; }
-.cw-lateral .cw-retrato:not(.cw-token) figcaption .pbtn { height: 32px; padding: 0 10px; box-shadow: 0 2px 8px rgb(0 0 0 / .6); }
-.cw-lateral .cw-retrato.cw-token { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 12px; row-gap: 6px; }
-.cw-lateral .cw-retrato.cw-token .cw-retrato-rotulo { grid-column: 1 / -1; }
-.cw-lateral .cw-retrato.cw-token .cw-retrato-marco { width: 140px; }
-.cw-lateral .cw-retrato.cw-token figcaption { flex-direction: column; }
-.cw-lateral .cw-retrato.cw-token figcaption .pbtn { flex: none; justify-content: flex-start; }
+/* En «Crear a mano» y al editar, la hoja de debajo es larga y el lateral se desplaza igual: el retrato tiene un tamaño
+   fijo (240 × 320) en vez de encogerse, y lo que se ahorra son los botones, encima de la imagen y junto al token. */
+.cw-mano-lateral .cw-retrato:not(.cw-token) .cw-retrato-caja { display: block; position: relative; width: 240px; margin: 0 auto; }
+.cw-lateral .cw-retrato:not(.cw-token) figcaption, .cw-mano-lateral .cw-retrato:not(.cw-token) figcaption { position: absolute; left: 10px; right: 10px; bottom: 10px; }
+.cw-lateral .cw-retrato:not(.cw-token) figcaption .pbtn, .cw-mano-lateral .cw-retrato:not(.cw-token) figcaption .pbtn { height: 32px; padding: 0 10px; box-shadow: 0 2px 8px rgb(0 0 0 / .6); }
+.cw-lateral .cw-retrato.cw-token, .cw-mano-lateral .cw-retrato.cw-token { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 12px; row-gap: 6px; }
+.cw-lateral .cw-retrato.cw-token .cw-retrato-rotulo, .cw-mano-lateral .cw-retrato.cw-token .cw-retrato-rotulo { grid-column: 1 / -1; }
+.cw-lateral .cw-retrato.cw-token .cw-retrato-marco, .cw-mano-lateral .cw-retrato.cw-token .cw-retrato-marco { width: 140px; }
+.cw-lateral .cw-retrato.cw-token figcaption, .cw-mano-lateral .cw-retrato.cw-token figcaption { flex-direction: column; }
+.cw-lateral .cw-retrato.cw-token figcaption .pbtn, .cw-mano-lateral .cw-retrato.cw-token figcaption .pbtn { flex: none; justify-content: flex-start; }
 .cw-lateral .cw-lateral-nombre { padding: 6px 12px; }
 .cw-lateral .cw-hoja-cars { gap: 4px; }
 .cw-lateral .cw-hoja-cars span { padding: 2px 0; line-height: 1.15; }
