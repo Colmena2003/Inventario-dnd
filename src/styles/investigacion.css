@@ -295,3 +295,9 @@
 @keyframes inv-letrero { from { opacity: 0; } to { opacity: 1; } }
 
 .inv-tirilla.moviendo { cursor: grabbing; z-index: 6; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .55)); }
+
+/* Lo marcado con un clic (Supr lo borra): un contorno dorado que late despacio */
+.inv-pieza.marcada:not(.objetivo) { z-index: 3; filter: drop-shadow(0 0 1.5px #fff1c4) drop-shadow(0 0 8px rgb(243 210 122 / .85)); }
+.inv-cordel.marcado .hilo { stroke-width: 5; filter: drop-shadow(0 0 4px #f3d27a); }
+.inv-cordel.marcado .sombra { stroke-width: 6; }
+.inv-tirilla.marcado { filter: drop-shadow(0 0 2px #fff1c4) drop-shadow(0 0 8px rgb(243 210 122 / .85)); }

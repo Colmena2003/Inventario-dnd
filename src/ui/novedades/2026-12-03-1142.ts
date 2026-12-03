@@ -12,7 +12,8 @@ export default {
     { tipo: 'nuevo', texto: 'Para cambiar de sitio un cordel, aprieta la rueda del ratón sobre él: coges el extremo más cercano y lo llevas a otra cosa.' },
     { tipo: 'nuevo', texto: 'El sello suelto se coge de la barra y se clava con un clic donde quieras (Esc para dejarlo). Con doble clic le pones nombre, color y tamaño (pequeño, mediano o grande); con la rueda del ratón apretada lo llevas a otro sitio.' },
     { tipo: 'nuevo', texto: 'La etiqueta de cada cordel cuelga de él, con el agujero justo sobre el cordel. Sale en el medio, y arrastrándola la llevas a la altura del cordel que quieras.' },
-    { tipo: 'nuevo', texto: 'Lo último que mueves queda encima de los demás papeles, y un clic en un cordel abre sus opciones.' },
+    { tipo: 'nuevo', texto: 'Lo último que mueves queda encima de los demás papeles.' },
+    { tipo: 'nuevo', texto: 'Un clic marca un papel, un sello o un cordel (brilla en dorado); la tecla Supr lo borra, igual que clic derecho › Borrar. Si te equivocas, Ctrl+Z lo devuelve.' },
     { tipo: 'nuevo', texto: 'Clic derecho en cualquier cosa para sus opciones (editar, bloquear para que nadie la mueva, cortar el cordel, quitar). Doble clic en un pergamino para leerlo en grande. Cada cosa lleva el nombre de quien la puso: la cambia solo él (o el Máster); moverla, cualquiera.' },
   ],
 } satisfies Novedad;
