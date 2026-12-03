@@ -3,6 +3,7 @@
 // botón de añadirla). «Volver» deshace el último paso. Lo que hace cada ficha lo calcula el dominio
 // (domain/compendio.ts); aquí solo se elige.
 
+import { TipoDanoBg3 } from './danoBg3';
 import { ElegirOpcionDote, ElegirResistencias, pideOpcion, pideResistencia } from './ElegirResistencias';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
@@ -108,7 +109,7 @@ const salvacionesDe = (cs: Caracteristica[]) => cs.map((c) => ABREV_CAR[c]).join
 
 /** Lo que dice un objeto en la columna «Daño / CA». */
 function danoOCa(o: EntradaObjeto['objeto']): ReactNode {
-  if (o.dado) return <>{o.dado} <span className="comp-tenue">{o.tipoDano}</span></>;
+  if (o.dado) return <>{o.dado} <TipoDanoBg3 tipo={o.tipoDano} tam={14} /></>;
   if (o.armadura) return <>CA <b className="comp-nv">{o.armadura.caBase}</b></>;
   if (o.bonoCa) return <>CA <b className="comp-nv">+{o.bonoCa}</b></>;
   return nada;
@@ -618,7 +619,7 @@ function DatosObjeto({ x }: { x: EntradaObjeto }) {
   return (
     <>
       <dl className="comp-datos">
-        {o.dado && <div><dt>Daño</dt><dd>{o.dado} {o.tipoDano}</dd></div>}
+        {o.dado && <div><dt>Daño</dt><dd>{o.dado} <TipoDanoBg3 tipo={o.tipoDano} /></dd></div>}
         {o.dadoVersatil && <div><dt>A dos manos</dt><dd>{o.dadoVersatil}</dd></div>}
         {o.rango && <div><dt>Alcance</dt><dd>{o.rango}</dd></div>}
         {o.tipoArma && <div><dt>Arma</dt><dd>{cap(o.tipoArma)}</dd></div>}

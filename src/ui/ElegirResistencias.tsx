@@ -2,7 +2,7 @@
 // desde el compendio. Aparte de piezasCreador para que el compendio no cargue el creador (A5.2, peso de la web).
 
 import type { EleccionOpcionDote, EleccionResistencia, EntradaCompendio } from '../domain/compendio';
-import { iconoDano, IconoLinea } from './iconosFicha';
+import { iconoDano, IconoDanoTexto } from './iconosFicha';
 
 /** La resistencia a elegir de una raza o dote, si se elige con menú (con `segunLista` la fija su lista de conjuros). */
 export function pideResistencia(x: EntradaCompendio): EleccionResistencia | undefined {
@@ -28,7 +28,7 @@ export function ElegirResistencias({ r, valor = [], onCambio }: { r: EleccionRes
           const { d, tipo } = iconoDano(t);
           return (
             <button key={t} type="button" role="checkbox" aria-checked={on} className={`chip ${on ? 'on' : ''} fx-dano dano-${tipo}`} onClick={() => alternar(t)}>
-              <IconoLinea d={d} /> {capital(t)}
+              <IconoDanoTexto texto={t} d={d} /> {capital(t)}
             </button>
           );
         })}

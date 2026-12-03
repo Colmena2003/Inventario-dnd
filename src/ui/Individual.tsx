@@ -29,7 +29,7 @@ import { BotonMenu } from './Menu';
 import { useEditor } from './editorCtx';
 import { useEditorPersonaje } from './editorPersonajeCtx';
 import { UI, type ClaveIcono } from './iconos';
-import { iconoDano, IconoLinea, LINEA } from './iconosFicha';
+import { iconoDano, IconoDanoTexto, IconoLinea, LINEA } from './iconosFicha';
 import { IconoCondicion } from './IconoCondicion';
 import { ChipCondicion } from './PopCondicion';
 import { baseDe } from './arrastre';
@@ -231,7 +231,7 @@ function EscudeteAtributo() {
 /** Etiqueta de una resistencia, inmunidad o vulnerabilidad, con el icono y el color de su tipo de daño. */
 function EtiquetaDano({ texto, clave, origen, clase }: { texto: string; clave: string; origen?: string; clase?: string }) {
   const { d, tipo } = iconoDano(clave);
-  return <span className={`fx-chip fx-dano ${clase ?? `dano-${tipo}`}`} title={origen}><IconoLinea d={d} className="fx-chip-ic" />{texto}</span>;
+  return <span className={`fx-chip fx-dano ${clase ?? `dano-${tipo}`}`} title={origen}><IconoDanoTexto texto={clave} d={d} className="fx-chip-ic" />{texto}</span>;
 }
 
 /**

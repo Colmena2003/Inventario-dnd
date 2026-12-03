@@ -305,7 +305,7 @@ function ResultadoSuma({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
                   className="tj-tipo"
                   ayuda={<AyudaTirada titulo={e.nombre} icono={e.d} formulaTxt={f} dados={x.dados} modificador={x.modificador} resultado={x.total} nota={x.origen ? `De ${x.origen}` : undefined} />}
                 >
-                  <span className="tj-tipo-k">{e.d && <IconoLinea d={e.d} size={14} />}{e.nombre}</span>
+                  <span className="tj-tipo-k">{e.icono ? <img className="ic-dano" src={e.icono} alt="" width={18} height={18} draggable={false} /> : e.d && <IconoLinea d={e.d} size={14} />}{e.nombre}</span>
                   <b className="tj-tipo-n">{x.total}</b>
                 </ConAyuda>
               </li>
