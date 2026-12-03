@@ -54,10 +54,18 @@ export function validarHabCriatura(h: HabilidadCriatura): string | null {
 
 /** Recorta su texto y deja sus tiradas, salvación y efectos como los de un rasgo de la ficha. */
 function limpiarHabCriatura(h: HabilidadCriatura): HabilidadCriatura {
-  const base: HabilidadCriatura = { id: h.id, tipo: h.tipo, nombre: texto(h.nombre), detalle: texto(h.detalle), descripcion: texto(h.descripcion), coste: texto(h.coste) };
+  // La ficha estructurada (fichaCriatura.ts) se guarda tal cual: es lo que la Mesa usa sola en combate
+  const estructura: Partial<HabilidadCriatura> = {
+    ...(h.gasto ? { gasto: h.gasto } : {}), ...(h.gastoLegendario ? { gastoLegendario: h.gastoLegendario } : {}),
+    ...(h.ataque ? { ataque: h.ataque } : {}), ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
+    ...(texto(h.condicionUso) ? { condicionUso: texto(h.condicionUso) } : {}), ...(h.automatizacion ? { automatizacion: h.automatizacion } : {}),
+    ...(h.modificadores?.length ? { modificadores: h.modificadores } : {}), ...(h.disparos?.length ? { disparos: h.disparos } : {}),
+    ...(texto(h.recarga) ? { recarga: texto(h.recarga) } : {}), ...(h.usosMax ? { usosMax: h.usosMax } : {}),
+  };
+  const base: HabilidadCriatura = { id: h.id, tipo: h.tipo, nombre: texto(h.nombre), detalle: texto(h.detalle), descripcion: texto(h.descripcion), coste: texto(h.coste), ...estructura };
   if (!tieneMecanica(h)) return base;
   const l = limpiarHabilidad(comoRasgo(h));
-  return { ...base, mecanica: l.mecanica, tiradas: l.tiradas, salvacion: l.salvacion, efectosAtaque: l.efectosAtaque, usosMax: l.usosMax, recarga: l.recarga };
+  return { ...base, mecanica: l.mecanica, tiradas: l.tiradas, salvacion: l.salvacion, efectosAtaque: l.efectosAtaque, usosMax: l.usosMax ?? estructura.usosMax, recarga: l.recarga ?? estructura.recarga };
 }
 
 /** Cuánto se sabe de una criatura, de 0 a 1: datos de combate, características y habilidades descubiertas. */

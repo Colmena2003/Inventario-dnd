@@ -40,6 +40,7 @@ import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
+import { DefensasBg3 } from '../danoBg3';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
 export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | null;
@@ -904,6 +905,12 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const tw = ancho * lleno, th = alto * lleno, lado = Math.min(tw, th);
   const k = lado / LADO_TOKEN;
   const actor = fantasma ? undefined : actorDe(estado, f.actorId);
+  // Sus defensas con los iconos de BG3: el Máster, todas (también las vulnerabilidades); los jugadores, la copia
+  // pública que dejan las reglas de la mesa (fichaCriatura.ts, defensasVistas), nunca las vulnerabilidades
+  const inst = actor && !v.esPersonaje ? (estado.instancias ?? []).find((x) => x.id === f.actorId) : undefined;
+  const defensas = !inst ? null : esDm && actor
+    ? { resistencias: actor.resistencias, inmunidades: actor.inmunidades, vulnerabilidades: actor.vulnerabilidades }
+    : { resistencias: inst.defensasVistas?.resistencias, inmunidades: inst.defensasVistas?.inmunidades };
   const area = useAreaViva();
   const enArea = area && !fantasma ? (area.dentro.has(f.actorId) ? 'en-area' : 'fuera-area') : '';
   const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
@@ -926,6 +933,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
           </span>
         )}
       </span>
+      {defensas && <span className="mf-def" aria-label="Defensas"><DefensasBg3 {...defensas} tam={20} /></span>}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
       {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
       {!fantasma && <span className="mf-placa">{v.nombre}</span>}

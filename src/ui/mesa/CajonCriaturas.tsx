@@ -15,6 +15,8 @@ import { TiradasCriatura } from '../HabilidadCriatura';
 import { BotonMostrarEnRegistro } from '../piezas';
 import { Token } from '../Token';
 import { propsArrastrar } from './CapaFichas';
+import { DefensasBg3 } from '../danoBg3';
+import { TallerCriatura } from '../criatura/TallerCriatura';
 
 export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undefined; onPoner: (criaturaId: string) => void }) {
   const { estado } = useCofre();
@@ -65,6 +67,7 @@ export function PanelCriatura({ instanciaId, onCerrar }: { instanciaId: string; 
   const { estado, rol, escribir } = useCofre();
   const chat = useChat();
   const avisar = useAvisar();
+  const [taller, setTaller] = useState(false);
   const publicar = rol?.tipo === 'dm' && herramientasDe(estado).registro;
   const a = actorDe(estado, instanciaId);
   const i = (estado.instancias ?? []).find((x) => x.id === instanciaId);
@@ -74,8 +77,14 @@ export function PanelCriatura({ instanciaId, onCerrar }: { instanciaId: string; 
   const fila = (t: string, v: string | number | undefined) => (v === undefined || v === '' ? null : <div className="fila"><dt>{t}</dt><dd>{v}</dd></div>);
   return (
     <div className="mesa-cri bloque">
-      <div className="mesa-cri-cab"><b>{a.nombre}</b><button type="button" className="btn sec peq" onClick={onCerrar}>Cerrar</button></div>
+      <div className="mesa-cri-cab">
+        <b>{a.nombre}</b>
+        {i.criaturaId && <button type="button" className="btn sec peq" onClick={() => setTaller(true)}>Ficha completa</button>}
+        <button type="button" className="btn sec peq" onClick={onCerrar}>Cerrar</button>
+      </div>
       {c && <p className="mesa-pista">{[c.tamano, c.tipo, c.alineamiento].filter(Boolean).join(', ')}</p>}
+      <DefensasBg3 resistencias={a.resistencias} inmunidades={a.inmunidades} vulnerabilidades={a.vulnerabilidades} tam={26} />
+      {taller && i.criaturaId && <TallerCriatura criaturaId={i.criaturaId} instanciaId={i.id} onCerrar={() => setTaller(false)} />}
       <dl className="mesa-cri-datos">
         {fila('Clase de armadura', a.ca)}
         {fila('Puntos de vida', `${Math.max(0, a.pvActual)} de ${a.pvMax}${a.pvTemporales ? ` (+${a.pvTemporales})` : ''}`)}
