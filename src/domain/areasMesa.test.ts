@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
-import { areasEnEscena, dentro, desplazar, moverAreaEfecto, pillaFicha, plantillaDe } from './areasMesa';
+import { areasAlEmpezarTurno, areasEnEscena, dentro, resolverAreaEnTurno, desplazar, moverAreaEfecto, pillaFicha, plantillaDe } from './areasMesa';
 import { terminarConcentracion } from './uso';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { aplicarDanoConjuro, aplicarLanzamiento, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from './lanzamiento';
@@ -126,5 +126,24 @@ describe('áreas que se quedan en el mapa', () => {
     expect(r.tarjeta.repeticion).toBe(true);
     expect(r.tarjeta.objetivos.map((o) => o.salvacion?.supera)).toEqual([false, false]);
     expect(r.tarjeta.danoPendiente!.atrapados).toEqual([{ personajeId: 'torpe', supera: false }, { personajeId: 'agil', supera: false }]);
+  });
+});
+
+describe('al empezar el turno dentro de un área', () => {
+  it('quien está dentro tiene su salvación pendiente; resuelta, no vuelve a salir en ese turno', () => {
+    const { e, mago } = mesa();
+    const sitio = { escenaId: 'esc', plantilla: { forma: 'circulo' as const, c: { x: 5.5, y: 5.5 }, r: 1 }, color: '#fff' };
+    const { estado } = lanzar(e, mago.id, rasgo('Moonbeam'), { nivel: 2, area: sitio });
+    const conFichas: Estado = {
+      ...estado, encuentro: { ...(estado.encuentro ?? {}), activo: true, turno: 'torpe', turnoDesde: 7 } as Estado['encuentro'],
+      fichas: [{ id: 'f1', escenaId: 'esc', actorId: 'torpe', x: 5, y: 5 }, { id: 'f2', escenaId: 'esc', actorId: 'agil', x: 12, y: 12 }] as Estado['fichas'],
+    };
+    const dentro = areasAlEmpezarTurno(conFichas, 'torpe', 'centro', 7);
+    expect(dentro).toMatchObject([{ nombre: 'Moonbeam', lanzadorId: mago.id, salvacion: { car: 'con' } }]);
+    expect(areasAlEmpezarTurno(conFichas, 'agil', 'centro', 7)).toEqual([]);
+    const tras = resolverAreaEnTurno(conFichas, 'torpe', dentro[0].clave);
+    expect(areasAlEmpezarTurno(tras, 'torpe', 'centro', 7)).toEqual([]);
+    // En el turno siguiente vuelve a tocarle
+    expect(areasAlEmpezarTurno(tras, 'torpe', 'centro', 8)).toHaveLength(1);
   });
 });

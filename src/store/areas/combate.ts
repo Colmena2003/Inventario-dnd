@@ -14,7 +14,7 @@ import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } f
 import { edicionDe } from '../../domain/ediciones';
 import { hoja } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
-import { dentroDeArea, type Plantilla } from '../../domain/areasMesa';
+import { dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { cambiarPv } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
@@ -95,6 +95,8 @@ export interface AreaCombate {
    * Con `aplicar` en false (salvo una recarga), lo da por resuelto sin tirar: «sin efecto este turno».
    */
   resolverPendiente: (x: PendientePorTurno, aplicar: boolean) => Promise<string | null>;
+  /** Quien empieza su turno dentro de un área: tira su salvación y sale su tarjeta con el daño, o «sin efecto». */
+  resolverAreaTurno: (x: AreaEnTurno, aplicar: boolean) => Promise<string | null>;
   /** El DM mete criaturas del bestiario en el combate. */
   meterCriaturas: (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => string | null;
   editarInstancia: (id: string, campos: CamposInstancia) => string | null;
@@ -400,6 +402,21 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (tirada && !tirada.privada) { lanzarDados(tirada); await esperarTirada(tirada.id); }
       return b.hacer(cuerpo, { avisar: true });
     };
+    const resolverAreaTurno = async (x: AreaEnTurno, aplicar: boolean) => {
+      if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
+      const base = { tipo: 'area-en-turno' as const, actorId: x.actorId, clave: x.clave };
+      const m = motivoAccion(estado, { ...base, quien: b.nueva(base).quien });
+      if (m) { avisarPermiso(m); return m; }
+      if (!aplicar) return b.hacer(base, { avisar: true });
+      const ef = actorDe(estado, x.lanzadorId)?.efectos.find((y) => y.id === x.efectoId);
+      const r = ef && prepararRepeticion(estado, ef, [x.actorId]);
+      if (!r) return 'Esa área ya no está';
+      r.dados.forEach(lanzarDados);
+      await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
+      const p = estado.personajes.find((y) => y.id === x.actorId);
+      const entrada = crearEntrada({ autor: p ? primerNombre(p.nombre) : 'DM', quien: p?.id ?? QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.tarjeta });
+      return b.hacer({ ...base, entrada }, { avisar: true });
+    };
     const meterCriaturas = (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => {
       const r = prepararInstancias(estado, criaturaId, cantidad, { ...o, idBase: crypto.randomUUID() });
       if (!r.ok) return r.motivo;
@@ -451,7 +468,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
     return {
-      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, resolverPendiente, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
