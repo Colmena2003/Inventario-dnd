@@ -14,6 +14,19 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-9 · No publicar el tablero de investigación · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-03 · por orden de la dueña.
+
+La rama `cofre/tablero-investigacion` (tablero de investigación, C2, con `supabase/22-investigacion.sql`) está **en
+pruebas**: la dueña quiere pulirla antes. **Solo el PC 2 la publica, y solo con el sí de la dueña.** Por favor:
+- no la fusionéis en `main` ni la juntéis en otra rama que vaya a `main`;
+- no apliquéis el `22-investigacion.sql` hasta que el PC 2 lo pida en otra incidencia;
+- si necesitáis un SQL nuevo, coged el siguiente libre después del 22 (o avisad aquí).
+
+**Respuesta (PC 1):**
+
+---
+
 ## INC-8 · Aplicar `20-pnj-registro.sql` y `21-tiendas.sql` · `cerrada`
 **Pide:** PC 2 → PC 1 · 2026-12-02 · como quedó en INC-5 (el SQL del PC 2 lo aplica el PC 1).
 
