@@ -2,13 +2,13 @@
 // (docs/vtt/ANALISIS.md, A2.8): un conjuro de área, cada objetivo tira la suya y quien la supera recibe la mitad (o
 // nada). La tirada sale aquí, con el azar del navegador; lo que viaja en la acción es su resultado (acciones puras).
 
-import { actorDe, instancia } from './actor';
+import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { tiradaDeValor } from './ataques';
 import { ABREV_CAR } from './catalogo';
 import { efectosCondiciones } from './condiciones';
 import { azar, crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
 import { edicionDe } from './ediciones';
-import { valor } from './efectos';
+import { aplicar, valor } from './efectos';
 import { hoja } from './hoja';
 import { primerNombre } from './reglas';
 import type { Caracteristica, Estado } from './tipos';
@@ -37,9 +37,11 @@ export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, 
   if (p) prep = tiradaDeValor(hoja(e, p).salvaciones[car], motivo, { salvacion: true });
   else {
     const i = instancia(e, actorId)!;
-    const cond = efectosCondiciones(i, edicionDe(e));
+    const cond = efectosCondiciones(i, edicionDe(e), a.inmuneCondiciones);
     const desv = [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : [])];
-    prep = tiradaDeValor({ ...valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), ...(desv.length ? { desv } : {}) }, motivo, { salvacion: true });
+    // Sus pasivas automáticas y sus efectos: ventaja en una salvación, +1d4 de Bendecir, −2…
+    const v = aplicar(valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), modsCriatura(plantillaDe(e, i), i), ['salv:todas', `salv:${car}`]);
+    prep = tiradaDeValor({ ...v, ...(desv.length ? { desv: [...(v.desv ?? []), ...desv] } : {}) }, motivo, { salvacion: true });
   }
   const i = p ? undefined : instancia(e, actorId);
   const tirada = crearTirada({

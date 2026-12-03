@@ -18,6 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as cheerio from 'cheerio';
 import sharp from 'sharp';
+import { ESTADOS, TIPOS_EN } from './iconos-defensas';
 import { normalizarBg3 as normalizar } from '../../src/domain/nombresBg3';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -217,6 +218,8 @@ const FIJOS: Record<string, string[]> = {
   'glifo:ventaja': ['Advantage_Icon.png'], 'glifo:desventaja': ['Disadvantage_Icon.png'],
   'glifo:descansoCorto': ['Short_Rest_Icon.png', 'Short_Rest_Icon.webp'], 'glifo:descansoLargo': ['Long_Rest_Icon.png', 'Long_Rest_Icon.webp', 'Camp_Supplies_Icon.png'],
 };
+// Resistencia, inmunidad y vulnerabilidad por tipo de daño (Template:Resistance; los baja también iconos-defensas.ts)
+for (const [es, en] of Object.entries(TIPOS_EN)) for (const [estado, sufijo] of Object.entries(ESTADOS)) FIJOS[`defensa:${estado}:${es}`] = [`${en}_${sufijo}.png`];
 
 /** Las armas base de 5e con su página en la wiki (el icono del arma, no la silueta de la familia). */
 const ARMAS = ['Battleaxe', 'Club', 'Dagger', 'Flail', 'Glaive', 'Greataxe', 'Greatclub', 'Greatsword', 'Halberd', 'Hand_Crossbow', 'Handaxe',

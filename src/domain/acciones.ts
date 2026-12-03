@@ -52,6 +52,7 @@ import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './
 import { validarCalendario } from './calendario';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
 import { esAccionMesa, motivoAccionMesa, reducirMesa, type CuerpoAccionMesa } from './accionesMesa';
+import { sincronizarDefensas } from './fichaCriatura';
 import { esAccionAtlas, motivoAccionAtlas, reducirAtlas, type CuerpoAccionAtlas } from './accionesAtlas';
 import { esAccionConocidos, motivoAccionConocidos, reducirConocidos, type CuerpoAccionConocidos } from './accionesConocidos';
 import { esAccionTiendas, motivoAccionTiendas, reducirTiendas, type CuerpoAccionTiendas } from './accionesTiendas';
@@ -812,6 +813,8 @@ function conHoraDe<T>(fecha: number, f: () => T): T {
  * la biblioteca apunta los objetos nuevos, ninguna bolsa queda dentro de otra y caer a 0 PV o levantarse tiene sus
  * consecuencias, venga de donde venga. Lanza ErrorAccion si ya no vale (el estado no se toca).
  */
+const CON_DEFENSAS: ReadonlySet<string> = new Set(['crear-instancias', 'editar-criatura', 'poner-fichas', 'duplicar-fichas', 'reglas-mesa']);
+
 export function aplicarAccion(e: Estado, a: Accion): Estado {
   const motivo = motivoAccion(e, a);
   if (motivo) throw new ErrorAccion(motivo, true);
@@ -819,7 +822,9 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
     // Todo dentro de conIdsDe y con la hora de la acción: también las fichas de biblioteca que se crean al ponerla al
     // día. Así repetirla sobre el mismo estado da exactamente el mismo resultado
     return conHoraDe(a.fecha, () => conIdsDe(a.id, () => {
-      const despues = reducir(e, a);
+      const hecho = reducir(e, a);
+      // Lo que mete, cambia o enseña criaturas pone al día lo que los jugadores ven de sus defensas (fichaCriatura.ts)
+      const despues = hecho !== e && CON_DEFENSAS.has(a.tipo) ? sincronizarDefensas(hecho) : hecho;
       if (despues === e) return e;
       return sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, despues))));
     }));
