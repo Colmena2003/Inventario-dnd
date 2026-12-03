@@ -199,11 +199,11 @@
   background: repeating-conic-gradient(from 0deg, rgba(246, 226, 168, .35) 0 2deg, transparent 2deg 20deg), radial-gradient(circle, #3a2c1a 0 60%, #1a130c 61% 100%);
   box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton), 0 0 0 4px #3a2f1d, 0 6px 14px rgba(0, 0, 0, .7); transition: box-shadow .15s;
 }
-.viaje-cara.detras { transform: translateZ(-6px) rotateY(180deg); }
+.viaje-cara.detras { transform: translateZ(-8px) rotateY(180deg); }
 .viaje-cara.detras .viaje-gema > svg { transform: scaleX(-1); }
 .viaje-canto { position: absolute; inset: -4px; border-radius: 50%; background: linear-gradient(90deg, #4a3a20, #a8884c 50%, #4a3a20); transform: translateZ(calc(var(--i) * -1px)); }
 /* Al poner el ratón encima da una vuelta como una moneda; no vuelve a girar hasta que se quita y se vuelve a poner */
-.viaje:hover .viaje-moneda { animation: viaje-giro 1s ease-in-out 1; }
+.viaje:hover .viaje-moneda { animation: viaje-giro 1.3s ease-in-out 1; }
 @keyframes viaje-giro { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
 @media (prefers-reduced-motion: reduce) { .viaje:hover .viaje-moneda { animation: none; } }
 .viaje-gema {

@@ -11,7 +11,7 @@ import { Icono } from './piezas';
 import { JUEGO } from './iconosJuego';
 
 /** Las capas del canto, de 1 px cada una: el grosor de la moneda. */
-const CANTO = [1, 2, 3, 4, 5];
+const CANTO = [1, 2, 3, 4, 5, 6, 7];
 
 export function BotonViaje({ en, onIr }: { en: 'mesa' | 'cofre'; onIr: () => void }) {
   const texto = en === 'mesa' ? 'Ir al cofre' : 'Ir al tablero';
