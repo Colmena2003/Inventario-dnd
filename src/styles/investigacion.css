@@ -301,3 +301,9 @@
 .inv-cordel.marcado .hilo { stroke-width: 5; filter: drop-shadow(0 0 4px #f3d27a); }
 .inv-cordel.marcado .sombra { stroke-width: 6; }
 .inv-tirilla.marcado { filter: drop-shadow(0 0 2px #fff1c4) drop-shadow(0 0 8px rgb(243 210 122 / .85)); }
+
+/* Lo que se coloca: el papel (en pequeño) cuelga del sello, translúcido */
+.inv-fantasma .papel-fantasma { position: absolute; left: -36px; top: 4px; transform: scale(2); transform-origin: 50% 0; }
+.inv-fantasma .papel-fantasma .inv-mini { width: 36px; height: 30px; }
+.inv-fantasma.quieto { opacity: .45; }
+.inv-fantasma.quieto .inv-lacre { animation: none; }

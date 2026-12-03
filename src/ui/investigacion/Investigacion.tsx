@@ -231,7 +231,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   /** El sello elegido para atar con dos clics (clic en un sello y luego en otro). */
   const [origen, setOrigen] = useState<string | null>(null);
   /** Colocando un sello suelto: sigue al ratón, translúcido, hasta el clic que lo clava. */
-  const [colocando, setColocando] = useState<{ x: number; y: number } | null>(null);
+  const [colocando, setColocando] = useState<{ tipo: TipoPieza; x: number; y: number } | null>(null);
   const [pluma, setPluma] = useState<{ color: ColorCordel; trazos: boolean }>(leerPluma);
   const cambiarPluma = (p: { color: ColorCordel; trazos: boolean }) => { setPluma(p); guardarPluma(p); };
   const datosPluma = (): DatosCordel => ({ color: pluma.color, ...(pluma.trazos ? { trazos: true } : {}) });
@@ -298,7 +298,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   };
 
   const moverPuntero = (e: EventoPuntero) => {
-    if (colocando) { const m = enMesa(e.clientX, e.clientY); setColocando(m); }
+    if (colocando) { const m = enMesa(e.clientX, e.clientY); setColocando({ ...colocando, ...m }); }
     const g = gesto.current;
     if (!g) return;
     const dx = (e.clientX - g.x0) / escala, dy = (e.clientY - g.y0) / escala;
@@ -340,8 +340,8 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       if (g.movido) { setZoom(cam.current.zoom); return; }
       setOrigen(null);
       setMarcado(null);
-      // Colocando un sello: este clic lo clava
-      if (colocando) { const m = enMesa(e.clientX, e.clientY); setColocando(null); clavarSello(m.x, m.y); }
+      // Colocando algo de la barra: este clic dice dónde va, y se abre su editor
+      if (colocando) { const m = enMesa(e.clientX, e.clientY); setColocando(null); nueva(colocando.tipo, m); }
       return;
     }
     if (g.tipo === 'pieza') {
@@ -453,22 +453,33 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   }, [enLaMano]);
 
   // ── Clavar ──
+  /** Clava un sello suelto y abre su editor (nombre, color y tamaño). */
   const clavarSello = (x: number, y: number, cordelDesde?: string) => {
-    if (!tablero || !puedePoner()) return;
+    if (!tablero || !puedePoner() || !firma) return;
     const piezaId = crypto.randomUUID();
-    hacer({
+    const ok = hacer({
       tipo: 'poner-pieza-inv', piezaId, tableroId: tablero.id, pieza: 'sello', x: Math.round(x), y: Math.round(y), datos: { sello: SELLO_DE_TIPO.sello },
       ...(cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: cordelDesde, datos: datosPluma() } } : {}),
     });
+    if (ok) {
+      const pieza: PiezaInv = { clase: 'pieza', id: piezaId, tableroId: tablero.id, tipo: 'sello', x: Math.round(x), y: Math.round(y), sello: SELLO_DE_TIPO.sello, autor: firma, creada: 0, actualizada: 0 };
+      setDialogo({ tipo: 'editar', pieza });
+    }
   };
+  /**
+   * Algo nuevo en la mesa. Desde la barra (sin `donde`) se coge con el ratón y un segundo clic dice dónde va; entonces
+   * se abre su editor. Desde el clic derecho, va donde se pulsó.
+   */
   const nueva = (t: TipoPieza, donde?: { x: number; y: number }) => {
     if (!tablero || !puedePoner()) return;
-    // El sello suelto se coloca con el ratón (salvo desde el clic derecho, que ya dice dónde)
-    if (t === 'sello' && !donde) { setOrigen(null); setColocando(centroMesa()); return; }
-    const p = donde ?? centroMesa();
-    if (t === 'sello') { clavarSello(p.x, p.y); return; }
-    if (t === 'enlace') { setDialogo({ tipo: 'traer', x: p.x, y: p.y }); return; }
-    setDialogo({ tipo: 'pieza', pieza: t, x: p.x, y: p.y });
+    if (!donde) {
+      setOrigen(null);
+      setColocando((c) => (c?.tipo === t ? null : { tipo: t, ...centroMesa() }));
+      return;
+    }
+    if (t === 'sello') { clavarSello(donde.x, donde.y); return; }
+    if (t === 'enlace') { setDialogo({ tipo: 'traer', x: donde.x, y: donde.y }); return; }
+    setDialogo({ tipo: 'pieza', pieza: t, x: donde.x, y: donde.y });
   };
 
   // Pegar una imagen (Ctrl+V) la clava en el centro de la vista
@@ -585,7 +596,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
             return (
               <button key={t.id} type="button" className={`inv-cinta${t.id === tablero?.id ? ' on' : ''}`} style={{ '--tela': c.tela, '--letra': c.letra } as CSSProperties}
                 aria-current={t.id === tablero?.id ? 'page' : undefined} onClick={() => elegir(t.id)}
-                onContextMenu={(e) => { e.preventDefault(); menu(e, opcionesTablero(t)); }} data-tip="Clic derecho: sus opciones">
+                onContextMenu={(e) => { e.preventDefault(); menu(e, opcionesTablero(t)); }}>
                 {t.nombre}
               </button>
             );
@@ -659,8 +670,9 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                   return <path className={`inv-cordel-nuevo${(c ? c.trazos : pluma.trazos) ? ' trazos' : ''}`} style={{ '--cordel': color } as CSSProperties} d={curvaCordel(tiranDesde, tirando).d} />;
                 })()}
               </svg>
-              {colocando && (
-                <div className="inv-fantasma" style={{ left: colocando.x, top: colocando.y }} aria-hidden="true"><SelloLacre sello={SELLO_DE_TIPO.sello} tam={38} /></div>
+              {colocando && <Fantasma tipo={colocando.tipo} x={colocando.x} y={colocando.y} />}
+              {(dialogo?.tipo === 'pieza' || dialogo?.tipo === 'traer') && !dialogo.cordelDesde && (
+                <Fantasma tipo={dialogo.tipo === 'pieza' ? dialogo.pieza : 'enlace'} x={dialogo.x} y={dialogo.y} quieto />
               )}
             </div>
           </div>
@@ -679,13 +691,13 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
             {firma && (
               <nav className="inv-herramientas" aria-label="Clavar en la mesa">
                 {(['imagen', 'nota', 'pista', 'sello', 'enlace'] as const).map((t) => (
-                  <button key={t} type="button" className={`inv-herramienta${t === 'sello' && colocando ? ' on' : ''}`} data-tip-lado="der" onClick={() => nueva(t)}
-                    data-tip={t === 'sello' ? 'Coger un sello suelto y clavarlo con un clic donde quieras' : `Clavar ${t === 'enlace' ? 'algo de la campaña' : nombreTipo(t).toLowerCase()} en el centro`}>
+                  <button key={t} type="button" className={`inv-herramienta${colocando?.tipo === t ? ' on' : ''}`} data-tip-lado="der" onClick={() => nueva(t)}
+                    data-tip={t === 'enlace' ? 'Traer' : nombreTipo(t)}>
                     <MiniTipo tipo={t} />
                     <span>{t === 'enlace' ? 'Traer' : nombreTipo(t)}</span>
                   </button>
                 ))}
-                <button type="button" className="inv-herramienta pluma" data-tip-lado="der" data-tip="El cordel con que atas: color y trazo"
+                <button type="button" className="inv-herramienta pluma" data-tip-lado="der" data-tip="Cordel"
                   onClick={(e) => menu(e, [
                     { titulo: 'Los cordeles nuevos salen así' },
                     ...COLORES_CORDEL.map((c) => ({ texto: `${c.id === pluma.color ? '● ' : ''}${c.nombre} · ${c.significado}`, onClick: () => cambiarPluma({ ...pluma, color: c.id }) })),
@@ -702,10 +714,10 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               <button type="button" className="inv-placa" onClick={() => zoomPor(1 / ZOOM_PASO)} aria-label="Alejar" data-tip="Alejar"><Icono d={UI.menos} /></button>
               <output className="inv-cifra">{Math.round(limitarZoom(zoom) * 100)} %</output>
               <button type="button" className="inv-placa" onClick={() => zoomPor(ZOOM_PASO)} aria-label="Acercar" data-tip="Acercar"><Icono d={UI.mas} /></button>
-              <button type="button" className="inv-placa" onClick={centrar} data-tip="Ver todo lo clavado">Centrar</button>
+              <button type="button" className="inv-placa" onClick={centrar} data-tip="Centrar">Centrar</button>
             </div>
             <p className="inv-ayuda">
-              {colocando ? <>Haz clic donde quieras clavar el sello · <kbd>Esc</kbd> para dejarlo</>
+              {colocando ? <>Haz clic donde quieras {colocando.tipo === 'enlace' ? 'traer algo de la campaña' : `clavar ${{ imagen: 'la imagen', nota: 'la nota', pista: 'la pista', sello: 'el sello', enlace: '' }[colocando.tipo]}`} · <kbd>Esc</kbd> para dejarlo</>
                 : tirando?.cordelId ? <>Suéltalo en otra cosa para atar ahí ese extremo · <kbd>Esc</kbd> para dejarlo como estaba</>
                 : origen ? <>Ahora haz clic en otro sello para atarlos · <kbd>Esc</kbd> para soltar</>
                 : firma ? 'Arrastra el papel para moverlo · tira del sello para atar un cordel · rueda apretada sobre un sello o un cordel: moverlo · doble clic: verlo o editar el sello'
@@ -822,6 +834,16 @@ function tituloPieza(e: Estado, p: PiezaInv): string {
   return p.titulo || (p.texto ? `${p.texto.slice(0, 40)}${p.texto.length > 40 ? '…' : ''}` : nombreTipo(p.tipo));
 }
 
+/** Lo que se está colocando: sigue al ratón, translúcido (o se queda quieto donde irá mientras se rellena). */
+function Fantasma({ tipo, x, y, quieto }: { tipo: TipoPieza; x: number; y: number; quieto?: boolean }) {
+  return (
+    <div className={`inv-fantasma ${tipo}${quieto ? ' quieto' : ''}`} style={{ left: x, top: y }} aria-hidden="true">
+      {tipo !== 'sello' && <span className="papel-fantasma"><MiniTipo tipo={tipo} /></span>}
+      <SelloLacre sello={SELLO_DE_TIPO[tipo]} tam={38} />
+    </div>
+  );
+}
+
 /** El dibujito de cada cosa que se puede clavar, para la barra de la izquierda. */
 function MiniTipo({ tipo }: { tipo: TipoPieza }) {
   if (tipo === 'sello') return <SelloLacre sello={{ color: 'rojo', dibujo: 'liso' }} tam={30} />;
@@ -922,7 +944,7 @@ function ElegirSello({ sello, onCambiar }: { sello: Sello; onCambiar: (s: Sello)
           <div className="inv-lacres" role="radiogroup" aria-label="Color del lacre">
             {COLORES_SELLO.map((c) => (
               <button key={c.id} type="button" role="radio" aria-checked={sello.color === c.id} className={`inv-lacre-op${sello.color === c.id ? ' on' : ''}`}
-                data-tip={`${c.nombre} · ${c.significado}`} onClick={() => onCambiar({ ...sello, color: c.id })}>
+                data-tip={c.nombre} onClick={() => onCambiar({ ...sello, color: c.id })}>
                 <SelloLacre sello={{ color: c.id, dibujo: 'liso' }} tam={30} /><small>{c.significado}</small>
               </button>
             ))}
