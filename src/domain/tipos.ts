@@ -1323,4 +1323,6 @@ export interface Estado {
   /** Las tiendas y los tratos con ellas (tiendas.ts, C-7). */
   tiendas?: import('./tiendas').Tienda[];
   tratos?: import('./tiendas').Trato[];
+  /** El tablero de investigación: tableros, pergaminos y cordeles (investigacion.ts, C2). */
+  investigacion?: import('./investigacion').ElementoInv[];
 }

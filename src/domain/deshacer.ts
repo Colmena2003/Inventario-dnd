@@ -16,6 +16,7 @@ import { DESHACIBLES_MESA } from './tiposMesa';
 import { DESHACIBLES_ATLAS } from './tiposAtlas';
 import { DESHACIBLES_CONOCIDOS } from './tiposConocidos';
 import { DESHACIBLES_TIENDAS } from './tiposTiendas';
+import { DESHACIBLES_INVESTIGACION } from './tiposInvestigacion';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
@@ -66,6 +67,8 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   ...DESHACIBLES_CONOCIDOS,
   // Las tiendas (montarlas o quitarlas; los tratos no se deshacen)
   ...DESHACIBLES_TIENDAS,
+  // El tablero de investigación (accionesInvestigacion.ts)
+  ...DESHACIBLES_INVESTIGACION,
 ]);
 
 /** Tablas que no se deshacen: historiales (solo se añade) y récords (cuentan lo que pasó). */
@@ -117,8 +120,8 @@ export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios
 
 // ── Leer y escribir una fila del estado ────────────────────────────
 
-type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos';
-const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos']);
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos' | 'investigacion';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion']);
 
 /** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
 function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
@@ -229,6 +232,19 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
         if (filas.some((f) => f.clase === 'mapa')) return 'Los mapas del atlas los sube el DM';
         if (filas.some((f) => f.secreta)) return 'Las marcas secretas son del DM';
         if (filas.some((f) => 'autor' in f && f.autor !== (rol.tipo === 'jugador' ? rol.personajeId : ''))) return 'Esa marca es de otro: solo la cambia quien la puso';
+        break;
+      }
+      case 'investigacion': {
+        // El tablero de investigación (investigacion.ts): un jugador deshace lo suyo, y lo que movió de otro si no
+        // está bloqueado
+        const ahora = leerFila(e, 'investigacion', c.fila);
+        const mio = rol.tipo === 'jugador' ? rol.personajeId : '';
+        if (c.antes && c.despues && c.campos.every((k) => ['x', 'y', 'actualizada'].includes(k))) {
+          if (ahora?.bloqueada) return 'Está bloqueado: desbloquéalo antes de moverlo';
+          break;
+        }
+        const filas = [ahora, c.antes, c.despues].filter(Boolean) as Record<string, unknown>[];
+        if (filas.some((f) => 'autor' in f && f.autor !== mio)) return 'Eso alcanzó cosas de otro en el tablero: el Máster puede deshacerlo';
         break;
       }
       // Aquí solo llegan los jugadores (el Máster deshace todo)

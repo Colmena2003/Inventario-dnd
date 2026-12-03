@@ -55,6 +55,7 @@ import { esAccionMesa, motivoAccionMesa, reducirMesa, type CuerpoAccionMesa } fr
 import { esAccionAtlas, motivoAccionAtlas, reducirAtlas, type CuerpoAccionAtlas } from './accionesAtlas';
 import { esAccionConocidos, motivoAccionConocidos, reducirConocidos, type CuerpoAccionConocidos } from './accionesConocidos';
 import { esAccionTiendas, motivoAccionTiendas, reducirTiendas, type CuerpoAccionTiendas } from './accionesTiendas';
+import { esAccionInvestigacion, motivoAccionInvestigacion, reducirInvestigacion, type CuerpoAccionInvestigacion } from './accionesInvestigacion';
 import { marcarPorTurno, resolverPorTurno, usarRecarga, type PorTurno } from './porTurno';
 import { usarContrahechizo, usarReaccion, usarReaccionCriatura, type PlanContrahechizo } from './reacciones';
 import { CAMPOS_OBJETO_LIMITADO, cambiarVisibilidad, tocaVisibilidad } from './visibilidad';
@@ -227,6 +228,8 @@ export type CuerpoAccion =
   | CuerpoAccionAtlas
   // ── El registro de PNJ de la party (C-5): en su propio archivo, accionesConocidos.ts ──
   | CuerpoAccionConocidos
+  // ── El tablero de investigación (C2): en su propio archivo, accionesInvestigacion.ts ──
+  | CuerpoAccionInvestigacion
   // ── Tiendas y trueque (C-7): accionesTiendas.ts ──
   | CuerpoAccionTiendas;
 
@@ -314,6 +317,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
   if (esAccionAtlas(a)) return motivoAccionAtlas(e, a, rol);
   if (esAccionConocidos(a)) return motivoAccionConocidos(e, a, rol);
   if (esAccionTiendas(a)) return motivoAccionTiendas(e, a, rol);
+  if (esAccionInvestigacion(a)) return motivoAccionInvestigacion(e, a, rol);
   const soloDm = SOLO_DM[a.tipo];
   if (soloDm) return esDm(rol) ? null : soloDm;
   const pj = (personajeId: string) => motivoSinPermiso(e, rol, { personajeId });
@@ -477,6 +481,7 @@ function reducir(e: Estado, a: Accion): Estado {
   if (esAccionAtlas(a)) return reducirAtlas(e, a);
   if (esAccionConocidos(a)) return reducirConocidos(e, a);
   if (esAccionTiendas(a)) return reducirTiendas(e, a);
+  if (esAccionInvestigacion(a)) return reducirInvestigacion(e, a);
   const actor = a.quien.actor;
   switch (a.tipo) {
     case 'mover-objeto': {

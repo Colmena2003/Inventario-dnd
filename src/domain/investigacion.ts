@@ -1,0 +1,331 @@
+// El tablero de investigación (herramienta opcional `investigacion`; docs/hoja-de-ruta/TABLERO-INVESTIGACION.md): una
+// mesa de madera donde la party y el DM extienden pergaminos con pistas, retratos, notas y fichas de la campaña, los
+// sujetan con sellos de lacre y los unen con cordel. Va en el cofre, no en la Mesa.
+//
+// Hay varios tableros por campaña («Trama principal», «Facciones»…). Tableros, pergaminos («piezas») y cordeles viven en
+// la misma tabla, e_investigacion (supabase/22-investigacion.sql), una fila cada uno, para que dos personas que
+// trabajan a la vez no se pisen. Una pieza se coloca por su sello: (x, y) es donde está clavado, en píxeles de la mesa,
+// y el pergamino cuelga debajo. Así el cordel va siempre de sello a sello.
+//
+// Las acciones que lo cambian están en accionesInvestigacion.ts. Puro.
+
+import type { Estado } from './tipos';
+
+// ── Lo que se guarda ──────────────────────────────────────────
+
+/** El color del lacre: dice de qué va la pista de un vistazo. */
+export type ColorSello = 'rojo' | 'oro' | 'verde' | 'morado' | 'azul' | 'negro';
+
+/** Lo que lleva grabado el sello (game-icons, ui/investigacion/iconosInvestigacion.ts). */
+export type DibujoSello =
+  | 'liso' | 'interrogacion' | 'calavera' | 'ojo' | 'corona' | 'espada' | 'escudo' | 'corazon'
+  | 'pergamino' | 'estrella' | 'rayo' | 'gema' | 'cofre' | 'aviso' | 'persona';
+
+export interface Sello { color: ColorSello; dibujo: DibujoSello }
+
+/** El color del cordel: el tipo de relación. */
+export type ColorCordel = 'natural' | 'rojo' | 'azul' | 'oro' | 'verde' | 'negro';
+
+/** El color de la cinta de un tablero, arriba. */
+export type ColorCinta = 'rojo' | 'verde' | 'azul' | 'morado' | 'oro' | 'gris';
+
+/**
+ * Qué es cada pergamino: una imagen con marco, una nota corta, una pista larga, una ficha traída de la campaña o un
+ * sello suelto (un punto de anclaje sin papel).
+ */
+export type TipoPieza = 'imagen' | 'nota' | 'pista' | 'enlace' | 'sello';
+
+/** Lo que se puede traer de la campaña a la mesa: abre su ficha de verdad. */
+export type TipoEnlace = 'personaje' | 'conocido' | 'criatura' | 'objeto';
+export interface EnlaceInv { tipo: TipoEnlace; id: string }
+
+export interface TableroInv {
+  clase: 'tablero';
+  id: string;
+  nombre: string;
+  color: ColorCinta;
+  /** Quién lo creó: el id de su personaje o «dm». */
+  autor: string;
+  creada: number;
+  actualizada: number;
+}
+
+export interface PiezaInv {
+  clase: 'pieza';
+  id: string;
+  tableroId: string;
+  tipo: TipoPieza;
+  /** Dónde está clavado el sello, en píxeles de la mesa. */
+  x: number;
+  y: number;
+  titulo?: string;
+  texto?: string;
+  /** La imagen (solo `imagen`): ya subida al almacenamiento de la campaña, o dentro de ella sin servidor. */
+  imagenUrl?: string;
+  /** La ficha a la que lleva (solo `enlace`). */
+  enlace?: EnlaceInv;
+  sello: Sello;
+  /** Nadie la mueve sin querer: hay que desbloquearla antes. */
+  bloqueada?: true;
+  autor: string;
+  creada: number;
+  actualizada: number;
+}
+
+export interface CordelInv {
+  clase: 'cordel';
+  id: string;
+  tableroId: string;
+  /** Las dos piezas que une (de sello a sello). */
+  desde: string;
+  hasta: string;
+  color: ColorCordel;
+  /** A trazos: sospecha o teoría sin confirmar. Liso: relación confirmada. */
+  trazos?: true;
+  /** La tirilla de papel atada al cordel («Le debe dinero», «¿Traidor?»…). */
+  etiqueta?: string;
+  autor: string;
+  creada: number;
+  actualizada: number;
+}
+
+export type ElementoInv = TableroInv | PiezaInv | CordelInv;
+
+/** Lo que se elige de una pieza al ponerla o editarla. */
+export interface DatosPieza {
+  titulo?: string;
+  texto?: string;
+  imagenUrl?: string;
+  enlace?: EnlaceInv;
+  sello: Sello;
+}
+
+/** Lo que se elige de un cordel. */
+export interface DatosCordel { color: ColorCordel; trazos?: boolean; etiqueta?: string }
+
+// ── Catálogos para la pantalla ────────────────────────────────
+
+export const COLORES_SELLO: { id: ColorSello; nombre: string; significado: string; lacre: string; brillo: string }[] = [
+  { id: 'rojo', nombre: 'Rojo', significado: 'Peligro o sospechoso', lacre: '#8e1f1b', brillo: '#c4554c' },
+  { id: 'oro', nombre: 'Oro', significado: 'Aliados', lacre: '#a8801c', brillo: '#e2c46a' },
+  { id: 'verde', nombre: 'Verde', significado: 'Lugares', lacre: '#2f5a22', brillo: '#7fae6a' },
+  { id: 'morado', nombre: 'Morado', significado: 'Magia o culto', lacre: '#5b2f73', brillo: '#a77bc0' },
+  { id: 'azul', nombre: 'Azul', significado: 'Facciones', lacre: '#1f4f7a', brillo: '#6f9ccc' },
+  { id: 'negro', nombre: 'Negro', significado: 'Muerte o lo prohibido', lacre: '#2a2420', brillo: '#7d7268' },
+];
+
+export const DIBUJOS_SELLO: { id: DibujoSello; nombre: string }[] = [
+  { id: 'liso', nombre: 'Liso' },
+  { id: 'interrogacion', nombre: 'Interrogación' },
+  { id: 'calavera', nombre: 'Calavera' },
+  { id: 'ojo', nombre: 'Ojo' },
+  { id: 'corona', nombre: 'Corona' },
+  { id: 'espada', nombre: 'Espada' },
+  { id: 'escudo', nombre: 'Escudo' },
+  { id: 'corazon', nombre: 'Corazón' },
+  { id: 'pergamino', nombre: 'Pergamino' },
+  { id: 'estrella', nombre: 'Estrella' },
+  { id: 'rayo', nombre: 'Rayo' },
+  { id: 'gema', nombre: 'Gema' },
+  { id: 'cofre', nombre: 'Cofre' },
+  { id: 'aviso', nombre: 'Aviso' },
+  { id: 'persona', nombre: 'Persona' },
+];
+
+export const COLORES_CORDEL: { id: ColorCordel; nombre: string; significado: string; hex: string }[] = [
+  { id: 'natural', nombre: 'Cáñamo', significado: 'Relación sin más', hex: '#c8ab73' },
+  { id: 'rojo', nombre: 'Rojo', significado: 'Enemistad o sospecha', hex: '#b03a2e' },
+  { id: 'azul', nombre: 'Azul', significado: 'Alianza', hex: '#3d6e9e' },
+  { id: 'oro', nombre: 'Oro', significado: 'Línea temporal', hex: '#c9a032' },
+  { id: 'verde', nombre: 'Verde', significado: 'Motivo o lugar', hex: '#4e7a3a' },
+  { id: 'negro', nombre: 'Negro', significado: 'Muerte o deuda', hex: '#2b2522' },
+];
+
+export const COLORES_CINTA: { id: ColorCinta; nombre: string; tela: string; letra: string }[] = [
+  { id: 'rojo', nombre: 'Granate', tela: '#7a1f1a', letra: '#f6dccb' },
+  { id: 'verde', nombre: 'Musgo', tela: '#2c4a2a', letra: '#cfe3c8' },
+  { id: 'azul', nombre: 'Añil', tela: '#1f3c5c', letra: '#cbdcef' },
+  { id: 'morado', nombre: 'Ciruela', tela: '#4a2a5c', letra: '#e6d3f0' },
+  { id: 'oro', nombre: 'Ocre', tela: '#7a5a16', letra: '#f7e7bf' },
+  { id: 'gris', nombre: 'Ceniza', tela: '#4a4440', letra: '#e8e2da' },
+];
+
+export const TIPOS_PIEZA: { id: TipoPieza; nombre: string; texto: string }[] = [
+  { id: 'imagen', nombre: 'Imagen', texto: 'Un retrato, una carta o un documento, con marco' },
+  { id: 'nota', nombre: 'Nota', texto: 'Una teoría o un recordatorio corto' },
+  { id: 'pista', nombre: 'Pista', texto: 'Una pista con todo su detalle' },
+  { id: 'enlace', nombre: 'Ficha', texto: 'Algo de la campaña: abre su ficha' },
+  { id: 'sello', nombre: 'Sello suelto', texto: 'Un punto donde atar cordeles' },
+];
+
+/** El sello que se le propone a cada tipo de pieza al crearla (se puede cambiar). */
+export const SELLO_DE_TIPO: Record<TipoPieza, Sello> = {
+  imagen: { color: 'rojo', dibujo: 'ojo' },
+  nota: { color: 'oro', dibujo: 'interrogacion' },
+  pista: { color: 'verde', dibujo: 'pergamino' },
+  enlace: { color: 'azul', dibujo: 'persona' },
+  sello: { color: 'rojo', dibujo: 'liso' },
+};
+
+export const colorSello = (c: ColorSello) => COLORES_SELLO.find((x) => x.id === c) ?? COLORES_SELLO[0];
+export const hexCordel = (c: ColorCordel) => COLORES_CORDEL.find((x) => x.id === c)?.hex ?? '#c8ab73';
+export const colorCinta = (c: ColorCinta) => COLORES_CINTA.find((x) => x.id === c) ?? COLORES_CINTA[0];
+
+// ── Límites ───────────────────────────────────────────────────
+
+export const NOMBRE_TABLERO_MAX = 40;
+export const TITULO_MAX = 80;
+export const NOTA_MAX = 280;
+export const PISTA_MAX = 2000;
+export const ETIQUETA_MAX = 40;
+export const TABLEROS_MAX = 30;
+export const PIEZAS_POR_TABLERO = 300;
+export const CORDELES_POR_TABLERO = 400;
+/** La mesa es grande, pero no infinita: lo que se clava cae dentro (píxeles). */
+export const MESA_LADO = 20000;
+/** «dm» como autor: lo puso el DM. */
+export const AUTOR_DM = 'dm';
+
+// ── Leer ──────────────────────────────────────────────────────
+
+type ConInv = Pick<Estado, 'investigacion'>;
+export const elementosInv = (e: ConInv): ElementoInv[] => e.investigacion ?? [];
+export const tablerosInv = (e: ConInv): TableroInv[] => elementosInv(e).filter((x): x is TableroInv => x.clase === 'tablero');
+export const piezasInv = (e: ConInv): PiezaInv[] => elementosInv(e).filter((x): x is PiezaInv => x.clase === 'pieza');
+export const cordelesInv = (e: ConInv): CordelInv[] => elementosInv(e).filter((x): x is CordelInv => x.clase === 'cordel');
+export const tableroInv = (e: ConInv, id: string) => tablerosInv(e).find((x) => x.id === id);
+export const piezaInv = (e: ConInv, id: string) => piezasInv(e).find((x) => x.id === id);
+export const cordelInv = (e: ConInv, id: string) => cordelesInv(e).find((x) => x.id === id);
+
+export const piezasDe = (e: ConInv, tableroId: string) => piezasInv(e).filter((x) => x.tableroId === tableroId);
+export const cordelesDe = (e: ConInv, tableroId: string) => cordelesInv(e).filter((x) => x.tableroId === tableroId);
+/** Los cordeles atados a esta pieza. */
+export const cordelesDePieza = (e: ConInv, piezaId: string) => cordelesInv(e).filter((x) => x.desde === piezaId || x.hasta === piezaId);
+
+/** El tablero que se abre al entrar: el que se dejó abierto si sigue, o el primero. */
+export function tableroInicial(e: ConInv, recordado?: string | null): TableroInv | undefined {
+  const t = tablerosInv(e);
+  return t.find((x) => x.id === recordado) ?? t[0];
+}
+
+// ── Comprobar ─────────────────────────────────────────────────
+
+const existe = <T extends string>(lista: { id: T }[], v: unknown): v is T => lista.some((x) => x.id === v);
+
+export function motivoNombreTablero(nombre: string | undefined): string | null {
+  if (nombre === undefined) return null;
+  const t = nombre.trim();
+  if (!t) return 'Ponle nombre al tablero';
+  if (t.length > NOMBRE_TABLERO_MAX) return `El nombre es muy largo: como mucho ${NOMBRE_TABLERO_MAX} letras`;
+  return null;
+}
+
+export const motivoColorCinta = (c: unknown) => (c === undefined || existe(COLORES_CINTA, c) ? null : 'Ese color no existe');
+
+export function motivoSello(s: Sello | undefined): string | null {
+  if (!s) return 'Falta el sello';
+  if (!existe(COLORES_SELLO, s.color)) return 'Ese color de lacre no existe';
+  if (!existe(DIBUJOS_SELLO, s.dibujo)) return 'Ese dibujo de sello no existe';
+  return null;
+}
+
+/** Por qué no valen estos datos para una pieza de este tipo (null si valen). `parcial`: solo lo que cambia. */
+export function motivoDatosPieza(tipo: TipoPieza, d: Partial<DatosPieza>, parcial = false): string | null {
+  if (d.titulo !== undefined && d.titulo.length > TITULO_MAX) return `El título es muy largo: como mucho ${TITULO_MAX} letras`;
+  const max = tipo === 'pista' ? PISTA_MAX : NOTA_MAX;
+  if (d.texto !== undefined && d.texto.length > max) return `El texto es muy largo: como mucho ${max} letras`;
+  if (d.sello !== undefined || !parcial) { const m = motivoSello(d.sello); if (m) return m; }
+  if (tipo === 'imagen' && !parcial && !d.imagenUrl) return 'Falta la imagen';
+  if (d.imagenUrl !== undefined && tipo !== 'imagen') return 'Solo las imágenes llevan imagen';
+  if (d.imagenUrl !== undefined && !/^(https?:|data:image\/)/.test(d.imagenUrl)) return 'Esa imagen no vale';
+  if (tipo === 'enlace' && !parcial && !d.enlace) return 'Falta lo que se trae de la campaña';
+  if (d.enlace !== undefined) {
+    if (tipo !== 'enlace') return 'Solo las fichas llevan enlace';
+    if (!['personaje', 'conocido', 'criatura', 'objeto'].includes(d.enlace.tipo) || !d.enlace.id) return 'Ese enlace no vale';
+  }
+  if ((tipo === 'nota' || tipo === 'pista') && !parcial && !(d.titulo?.trim() || d.texto?.trim())) return 'Escribe algo en el pergamino';
+  return null;
+}
+
+export function motivoDatosCordel(d: Partial<DatosCordel>): string | null {
+  if (d.color !== undefined && !existe(COLORES_CORDEL, d.color)) return 'Ese color de cordel no existe';
+  if (d.etiqueta !== undefined && d.etiqueta.length > ETIQUETA_MAX) return `La etiqueta es muy larga: como mucho ${ETIQUETA_MAX} letras`;
+  return null;
+}
+
+/** La pieza tiene que caer en la mesa. */
+export function motivoSitio(x: number, y: number): string | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return 'Ese sitio no está en la mesa';
+  if (Math.abs(x) > MESA_LADO || Math.abs(y) > MESA_LADO) return 'Eso queda fuera de la mesa';
+  return null;
+}
+
+/** Los textos sin espacios de más; lo vacío no se guarda. */
+export function limpiarPieza<T extends Partial<DatosPieza>>(d: T): T {
+  const r = { ...d };
+  for (const k of ['titulo', 'texto'] as const) {
+    if (r[k] === undefined) continue;
+    const t = (r[k] as string).trim();
+    if (t) r[k] = t; else delete r[k];
+  }
+  return r;
+}
+
+export function limpiarCordel<T extends Partial<DatosCordel>>(d: T): T {
+  const r = { ...d };
+  if (r.etiqueta !== undefined) {
+    const t = r.etiqueta.trim();
+    if (t) r.etiqueta = t; else delete r.etiqueta;
+  }
+  return r;
+}
+
+// ── Permisos (los mismos en la pantalla, en el reductor y en supabase/22-investigacion.sql) ──
+
+type RolMin = { tipo: string; personajeId?: string };
+
+/** Quién es quien toca: su personaje o «dm». */
+export const autorDe = (rol: RolMin): string | null =>
+  rol.tipo === 'dm' ? AUTOR_DM : rol.tipo === 'jugador' && rol.personajeId ? rol.personajeId : null;
+
+/** Es suyo (o es el DM): lo cambia y lo quita. */
+export const esSuyo = (x: { autor: string }, rol: RolMin) =>
+  rol.tipo === 'dm' || (rol.tipo === 'jugador' && !!rol.personajeId && x.autor === rol.personajeId);
+
+/**
+ * Puede cortar este cordel: quien lo ató, el DM o quien puso cualquiera de las dos piezas que une (al quitar su pieza
+ * se van sus cordeles, aunque los atara otro).
+ */
+export function puedeCortar(e: ConInv, c: CordelInv, rol: RolMin): boolean {
+  if (esSuyo(c, rol)) return true;
+  return [c.desde, c.hasta].some((id) => { const p = piezaInv(e, id); return !!p && esSuyo(p, rol); });
+}
+
+// ── La mesa ───────────────────────────────────────────────────
+
+/** Un giro pequeño y siempre el mismo para cada pergamino (sale de su id): la mesa no parece una rejilla. */
+export function giroDe(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return ((Math.abs(h) % 9) - 4) * 0.75; // de −3° a 3°
+}
+
+/**
+ * La curva del cordel entre dos sellos: cuelga por su peso, más cuanto más largo (curva cuadrática). Devuelve el
+ * punto de control y el del medio, donde va la etiqueta.
+ */
+export function curvaCordel(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const largo = Math.hypot(b.x - a.x, b.y - a.y);
+  const caida = Math.min(160, 16 + largo * 0.16);
+  const control = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + caida };
+  const medio = { x: (a.x + 2 * control.x + b.x) / 4, y: (a.y + 2 * control.y + b.y) / 4 };
+  return { control, medio, d: `M ${a.x} ${a.y} Q ${control.x} ${control.y} ${b.x} ${b.y}` };
+}
+
+/** El rectángulo que ocupa todo lo de un tablero (para «Centrar»), o null si está vacío. */
+export function marcoDe(piezas: Pick<PiezaInv, 'x' | 'y'>[]) {
+  if (!piezas.length) return null;
+  const xs = piezas.map((p) => p.x), ys = piezas.map((p) => p.y);
+  const x = Math.min(...xs) - 160, y = Math.min(...ys) - 60;
+  return { x, y, ancho: Math.max(...xs) + 160 - x, alto: Math.max(...ys) + 320 - y };
+}

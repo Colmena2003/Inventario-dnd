@@ -386,6 +386,38 @@ async function main() {
     await dm.bajar(codigo);
     comprobar('y borra la suya', borraAt.ok && !dm.estado.atlas?.some((x) => x.id === 'at-j'), JSON.stringify(borraAt));
 
+    // ── El tablero de investigación (22-investigacion.sql; domain/investigacion.ts) ──
+    const selloIn = { color: 'rojo' as const, dibujo: 'calavera' as const };
+    const tabIn = await dm.hacer(codigo, { tipo: 'crear-tablero-inv', tableroId: 'in-t', nombre: 'Trama', color: 'rojo' });
+    const pzDm = await dm.hacer(codigo, { tipo: 'poner-pieza-inv', piezaId: 'in-dm', tableroId: 'in-t', pieza: 'nota', x: 0, y: 0, datos: { titulo: 'Del Máster', sello: selloIn } });
+    comprobar('el DM crea un tablero de investigación y clava una nota', tabIn.ok && pzDm.ok, JSON.stringify({ tabIn, pzDm }));
+    await jug.leer(codigo);
+    const pzJ = await jug.hacer(codigo, { tipo: 'poner-pieza-inv', piezaId: 'in-j', tableroId: 'in-t', pieza: 'pista', x: 300, y: 0, datos: { titulo: 'PISTA-DE-PJ2', texto: 'Huellas', sello: selloIn } });
+    const muevJ = await jug.hacer(codigo, { tipo: 'mover-pieza-inv', piezaId: 'in-dm', x: 50, y: 60 });
+    await dm.bajar(codigo);
+    comprobar('el jugador clava una pista firmada y mueve la nota del DM', pzJ.ok && muevJ.ok
+      && dm.estado.investigacion?.some((x) => x.id === 'in-j' && x.clase === 'pieza' && x.autor === pj2.id) === true
+      && dm.estado.investigacion?.some((x) => x.id === 'in-dm' && x.clase === 'pieza' && x.x === 50) === true, JSON.stringify({ pzJ, muevJ }));
+    const cordDm = await dm.hacer(codigo, { tipo: 'atar-cordel-inv', cordelId: 'in-c', desde: 'in-dm', hasta: 'in-j', datos: { color: 'rojo', etiqueta: 'Le debe dinero' } });
+    const bloqDm = await dm.hacer(codigo, { tipo: 'bloquear-pieza-inv', piezaId: 'in-dm', bloqueada: true });
+    comprobar('el DM ata un cordel y bloquea su nota', cordDm.ok && bloqDm.ok, JSON.stringify({ cordDm, bloqDm }));
+    await jug.leer(codigo);
+    const vi = (id: string) => jug.filas.get(clave('investigacion', id))?.v ?? 1;
+    const inRpc = (tipo: string, cambio: Record<string, unknown>) => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t: 'investigacion', ...cambio }] });
+    const editaIn = await inRpc('editar-pieza-inv', { id: 'in-dm', v: vi('in-dm'), set: { titulo: 'cambiada' } });
+    comprobar('saltándose la pantalla, el jugador no cambia la nota del DM', editaIn.error?.code === '42501', err(editaIn));
+    const muevBloq = await inRpc('mover-pieza-inv', { id: 'in-dm', v: vi('in-dm'), set: { x: 1, y: 1 } });
+    comprobar('ni la mueve bloqueada', muevBloq.error?.code === '42501', err(muevBloq));
+    const ajenaIn = await inRpc('poner-pieza-inv', { id: 'in-oj', v: null, set: { clase: 'pieza', id: 'in-oj', tableroId: 'in-t', tipo: 'nota', x: 0, y: 0, titulo: 'x', sello: selloIn, autor: pj1.id, creada: 0, actualizada: 0 } });
+    comprobar('ni firma con otro personaje', ajenaIn.error?.code === '42501', err(ajenaIn));
+    const borraTab = await inRpc('borrar-tablero-inv', { id: 'in-t', v: vi('in-t'), borrar: true });
+    comprobar('ni quita el tablero del DM', borraTab.error?.code === '42501', err(borraTab));
+    await jug.leer(codigo);
+    const quitaJ = await jug.hacer(codigo, { tipo: 'quitar-pieza-inv', piezaId: 'in-j' });
+    await dm.bajar(codigo);
+    comprobar('quita su pista y se lleva el cordel del DM atado a ella', quitaJ.ok
+      && !dm.estado.investigacion?.some((x) => x.id === 'in-j' || x.id === 'in-c'), JSON.stringify(quitaJ));
+
     // ── El registro de PNJ de la party (20-pnj-registro.sql; domain/conocidos.ts) ──
     const kc1 = await dm.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-todos', datos: { nombre: 'Osric', cargo: 'Alcalde', origen: 'pnj-osric', juego: 'Humano · Noble 3' } });
     const kc2 = await dm.hacer(codigo, { tipo: 'crear-conocido', conocidoId: 'kc-pj1', datos: { nombre: 'SOLO-PARA-PJ1', loVen: [pj1.id] } });

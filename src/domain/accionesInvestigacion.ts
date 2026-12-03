@@ -1,0 +1,237 @@
+// Las acciones del tablero de investigación (investigacion.ts). Viven aquí, como las del Atlas en accionesAtlas.ts,
+// para que acciones.ts solo las enchufe: tipo, permiso, reductor y deshacer, una línea en cada sitio. Cada acción nueva:
+//   1. su cuerpo en `CuerpoAccionInvestigacion` (solo datos; ningún campo puede llamarse `id`, `fecha` ni `quien`);
+//   2. su nombre en `TIPOS_ACCION_INVESTIGACION` de tiposInvestigacion.ts (si falta, no compila);
+//   3. su permiso en `motivoAccionInvestigacion` (y en supabase/22-investigacion.sql, aplicar_accion);
+//   4. lo que hace en `reducirInvestigacion`, puro y repetible (los ids, de la acción; nada de Math.random ni Date.now).
+//
+// Permisos: el DM puede todo y un espectador solo mira (eso ya lo filtra acciones.ts). Cualquiera que juegue crea
+// tableros, clava pergaminos y ata cordeles, firmados con su personaje; cambia y quita lo suyo. Mover, cualquiera, salvo
+// lo bloqueado (para eso se pone). El cordel lo corta quien lo ató o quien puso una de sus dos piezas.
+
+import { ErrorAccion } from './acciones';
+import {
+  autorDe, cordelesDe, cordelesDePieza, cordelInv, CORDELES_POR_TABLERO, esSuyo, limpiarCordel, limpiarPieza,
+  motivoColorCinta, motivoDatosCordel, motivoDatosPieza, motivoNombreTablero, motivoSitio, piezaInv, piezasDe,
+  PIEZAS_POR_TABLERO, puedeCortar, tableroInv, tablerosInv, TABLEROS_MAX, AUTOR_DM,
+  type ColorCinta, type CordelInv, type DatosCordel, type DatosPieza, type ElementoInv, type PiezaInv, type TipoPieza,
+} from './investigacion';
+import type { Rol } from './roles';
+import { DESHACIBLES_INVESTIGACION, TIPOS_INVESTIGACION, type NombreAccionInvestigacion } from './tiposInvestigacion';
+import type { Estado } from './tipos';
+
+/** Un cordel que se ata a la vez que se crea una pieza («atar y crear de un gesto»). */
+export interface CordelNuevo { cordelId: string; desde: string; datos: DatosCordel }
+
+/** Lo que lleva cada acción del tablero de investigación. */
+export type CuerpoAccionInvestigacion =
+  | { tipo: 'crear-tablero-inv'; tableroId: string; nombre: string; color: ColorCinta }
+  | { tipo: 'editar-tablero-inv'; tableroId: string; cambios: { nombre?: string; color?: ColorCinta } }
+  /** Quita el tablero con todo lo que tiene. */
+  | { tipo: 'borrar-tablero-inv'; tableroId: string }
+  /** Clava una pieza; con `cordel`, la deja ya atada a otra («atar y crear de un gesto»). */
+  | { tipo: 'poner-pieza-inv'; piezaId: string; tableroId: string; pieza: TipoPieza; x: number; y: number; datos: DatosPieza; cordel?: CordelNuevo }
+  | { tipo: 'editar-pieza-inv'; piezaId: string; cambios: Partial<DatosPieza> }
+  | { tipo: 'mover-pieza-inv'; piezaId: string; x: number; y: number }
+  | { tipo: 'bloquear-pieza-inv'; piezaId: string; bloqueada: boolean }
+  /** Quita la pieza y los cordeles atados a ella. */
+  | { tipo: 'quitar-pieza-inv'; piezaId: string }
+  | { tipo: 'atar-cordel-inv'; cordelId: string; desde: string; hasta: string; datos: DatosCordel }
+  | { tipo: 'editar-cordel-inv'; cordelId: string; cambios: Partial<DatosCordel> }
+  | { tipo: 'cortar-cordel-inv'; cordelId: string };
+
+export type TipoAccionInvestigacion = CuerpoAccionInvestigacion['tipo'];
+
+// Si un cuerpo de aquí no está en tiposInvestigacion.ts, o al revés, esta línea no compila
+const mismosTipos: [TipoAccionInvestigacion] extends [NombreAccionInvestigacion] ? ([NombreAccionInvestigacion] extends [TipoAccionInvestigacion] ? true : never) : never = true;
+void mismosTipos;
+export { DESHACIBLES_INVESTIGACION, TIPOS_INVESTIGACION };
+
+export function esAccionInvestigacion<A extends { tipo: string }>(a: A): a is Extract<A, CuerpoAccionInvestigacion> {
+  return TIPOS_INVESTIGACION.has(a.tipo);
+}
+
+const SIN_FIRMA = 'Elige tu personaje para usar el tablero';
+const SIN_TABLERO = 'Ese tablero ya no está';
+const SIN_PIEZA = 'Eso ya no está en el tablero';
+const SIN_CORDEL = 'Ese cordel ya no está';
+const BLOQUEADA = 'Está bloqueado: desbloquéalo antes de moverlo';
+
+/** «Es de Ana: solo lo cambia quien lo puso». */
+function ajeno(e: Estado, x: { autor: string }, que: string): string {
+  if (x.autor === AUTOR_DM) return `${que} es del Máster: pídeselo`;
+  const p = e.personajes.find((y) => y.id === x.autor);
+  return `${que} es de ${p?.nombre.split(' ')[0] ?? 'otro personaje'}: solo lo cambia quien lo puso`;
+}
+
+/**
+ * Por qué este rol no puede hacer la acción (null si puede). acciones.ts ya ha descartado al espectador y a quien no ha
+ * elegido rol. Si lo que se toca ya no está, deja pasar: lo dice el reductor.
+ */
+export function motivoAccionInvestigacion(e: Estado, a: CuerpoAccionInvestigacion, rol: Rol): string | null {
+  switch (a.tipo) {
+    case 'crear-tablero-inv': case 'poner-pieza-inv': case 'atar-cordel-inv':
+      return autorDe(rol) ? null : SIN_FIRMA;
+    case 'editar-tablero-inv': {
+      const t = tableroInv(e, a.tableroId);
+      return !t || esSuyo(t, rol) ? null : ajeno(e, t, 'Ese tablero');
+    }
+    case 'borrar-tablero-inv': {
+      const t = tableroInv(e, a.tableroId);
+      if (!t || rol.tipo === 'dm') return null;
+      if (!esSuyo(t, rol)) return ajeno(e, t, 'Ese tablero');
+      const deOtros = [...piezasDe(e, t.id), ...cordelesDe(e, t.id)].some((x) => !esSuyo(x, rol));
+      return deOtros ? 'Ese tablero tiene cosas de otros: pídele al Máster que lo quite' : null;
+    }
+    case 'editar-pieza-inv': case 'bloquear-pieza-inv': case 'quitar-pieza-inv': {
+      const p = piezaInv(e, a.piezaId);
+      return !p || esSuyo(p, rol) ? null : ajeno(e, p, 'Ese pergamino');
+    }
+    case 'mover-pieza-inv': {
+      const p = piezaInv(e, a.piezaId);
+      if (!autorDe(rol)) return SIN_FIRMA;
+      return p?.bloqueada ? BLOQUEADA : null;
+    }
+    case 'editar-cordel-inv': {
+      const c = cordelInv(e, a.cordelId);
+      return !c || esSuyo(c, rol) ? null : ajeno(e, c, 'Ese cordel');
+    }
+    case 'cortar-cordel-inv': {
+      const c = cordelInv(e, a.cordelId);
+      return !c || puedeCortar(e, c, rol) ? null : ajeno(e, c, 'Ese cordel');
+    }
+  }
+}
+
+const conInv = (e: Estado, lista: ElementoInv[]): Estado => {
+  const { investigacion: _fuera, ...sin } = e;
+  return lista.length ? { ...sin, investigacion: lista } : sin;
+};
+
+const comprobar = (m: string | null) => { if (m) throw new ErrorAccion(m); };
+
+type ConQuien = { id: string; fecha: number; quien: { actor: string; rol: Rol | null } };
+
+/** La firma de quien hace la acción (o un error si no tiene). */
+function firma(a: ConQuien): string {
+  const autor = a.quien.rol ? autorDe(a.quien.rol) : null;
+  if (!autor) throw new ErrorAccion(SIN_FIRMA, true);
+  return autor;
+}
+
+/** Un cordel nuevo entre dos piezas del mismo tablero, comprobado. */
+function cordelNuevo(lista: ElementoInv[], cordelId: string, desde: string, hasta: string, datos: DatosCordel, autor: string, fecha: number): CordelInv {
+  const piezas = lista.filter((x): x is PiezaInv => x.clase === 'pieza');
+  const a = piezas.find((x) => x.id === desde), b = piezas.find((x) => x.id === hasta);
+  if (!a || !b) throw new ErrorAccion(SIN_PIEZA);
+  if (a.id === b.id) throw new ErrorAccion('Un cordel une dos cosas distintas');
+  if (a.tableroId !== b.tableroId) throw new ErrorAccion('Solo se atan cosas del mismo tablero');
+  const cordeles = lista.filter((x): x is CordelInv => x.clase === 'cordel' && x.tableroId === a.tableroId);
+  if (cordeles.some((x) => (x.desde === desde && x.hasta === hasta) || (x.desde === hasta && x.hasta === desde))) {
+    throw new ErrorAccion('Esas dos ya están atadas');
+  }
+  if (cordeles.length >= CORDELES_POR_TABLERO) throw new ErrorAccion(`Un tablero aguanta ${CORDELES_POR_TABLERO} cordeles: corta alguno antes`);
+  const d = limpiarCordel(datos);
+  comprobar(motivoDatosCordel(d));
+  return {
+    clase: 'cordel', id: cordelId, tableroId: a.tableroId, desde, hasta, color: d.color,
+    ...(d.trazos ? { trazos: true as const } : {}), ...(d.etiqueta ? { etiqueta: d.etiqueta } : {}),
+    autor, creada: fecha, actualizada: fecha,
+  };
+}
+
+/** Aplica la acción del tablero de investigación. Lanza ErrorAccion si ya no vale. */
+export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & ConQuien): Estado {
+  const lista = e.investigacion ?? [];
+  const cambiar = (id: string, f: (x: ElementoInv) => ElementoInv) => conInv(e, lista.map((x) => (x.id === id ? f(x) : x)));
+  switch (a.tipo) {
+    case 'crear-tablero-inv': {
+      if (lista.some((x) => x.id === a.tableroId)) return e; // ya creado (la acción repetida)
+      comprobar(motivoNombreTablero(a.nombre) ?? motivoColorCinta(a.color));
+      if (tablerosInv(e).length >= TABLEROS_MAX) throw new ErrorAccion(`Caben ${TABLEROS_MAX} tableros: quita alguno antes`);
+      return conInv(e, [...lista, { clase: 'tablero', id: a.tableroId, nombre: a.nombre.trim(), color: a.color, autor: firma(a), creada: a.fecha, actualizada: a.fecha }]);
+    }
+    case 'editar-tablero-inv': {
+      if (!tableroInv(e, a.tableroId)) throw new ErrorAccion(SIN_TABLERO);
+      comprobar(motivoNombreTablero(a.cambios.nombre) ?? motivoColorCinta(a.cambios.color));
+      const c = { ...(a.cambios.nombre !== undefined ? { nombre: a.cambios.nombre.trim() } : {}), ...(a.cambios.color ? { color: a.cambios.color } : {}) };
+      return cambiar(a.tableroId, (x) => ({ ...x, ...c, actualizada: a.fecha }) as ElementoInv);
+    }
+    case 'borrar-tablero-inv': {
+      if (!tableroInv(e, a.tableroId)) throw new ErrorAccion(SIN_TABLERO);
+      return conInv(e, lista.filter((x) => x.id !== a.tableroId && !(x.clase !== 'tablero' && x.tableroId === a.tableroId)));
+    }
+    case 'poner-pieza-inv': {
+      if (lista.some((x) => x.id === a.piezaId)) return e;
+      if (!tableroInv(e, a.tableroId)) throw new ErrorAccion(SIN_TABLERO);
+      const datos = limpiarPieza(a.datos);
+      comprobar(motivoDatosPieza(a.pieza, datos));
+      comprobar(motivoSitio(a.x, a.y));
+      if (piezasDe(e, a.tableroId).length >= PIEZAS_POR_TABLERO) throw new ErrorAccion(`Un tablero aguanta ${PIEZAS_POR_TABLERO} cosas clavadas: quita alguna antes`);
+      const autor = firma(a);
+      const pieza: PiezaInv = {
+        clase: 'pieza', id: a.piezaId, tableroId: a.tableroId, tipo: a.pieza, x: Math.round(a.x), y: Math.round(a.y),
+        ...datos, sello: { color: datos.sello.color, dibujo: datos.sello.dibujo }, autor, creada: a.fecha, actualizada: a.fecha,
+      };
+      const nueva = [...lista, pieza];
+      if (!a.cordel) return conInv(e, nueva);
+      return conInv(e, [...nueva, cordelNuevo(nueva, a.cordel.cordelId, a.cordel.desde, a.piezaId, a.cordel.datos, autor, a.fecha)]);
+    }
+    case 'editar-pieza-inv': {
+      const p = piezaInv(e, a.piezaId);
+      if (!p) throw new ErrorAccion(SIN_PIEZA);
+      const cambios = limpiarPieza(a.cambios);
+      comprobar(motivoDatosPieza(p.tipo, cambios, true));
+      // Un texto que se deja vacío se quita
+      const fuera = (['titulo', 'texto'] as const).filter((k) => k in a.cambios && !cambios[k]);
+      return cambiar(p.id, (x) => {
+        const z = { ...(x as PiezaInv), ...cambios, actualizada: a.fecha };
+        for (const k of fuera) delete z[k];
+        return z;
+      });
+    }
+    case 'mover-pieza-inv': {
+      const p = piezaInv(e, a.piezaId);
+      if (!p) throw new ErrorAccion(SIN_PIEZA);
+      if (p.bloqueada) throw new ErrorAccion(BLOQUEADA);
+      comprobar(motivoSitio(a.x, a.y));
+      return cambiar(p.id, (x) => ({ ...x, x: Math.round(a.x), y: Math.round(a.y), actualizada: a.fecha }) as PiezaInv);
+    }
+    case 'bloquear-pieza-inv': {
+      const p = piezaInv(e, a.piezaId);
+      if (!p) throw new ErrorAccion(SIN_PIEZA);
+      if (!!p.bloqueada === a.bloqueada) return e;
+      return cambiar(p.id, (x) => {
+        const { bloqueada: _fuera, ...resto } = x as PiezaInv;
+        return { ...resto, ...(a.bloqueada ? { bloqueada: true as const } : {}), actualizada: a.fecha };
+      });
+    }
+    case 'quitar-pieza-inv': {
+      const p = piezaInv(e, a.piezaId);
+      if (!p) throw new ErrorAccion(SIN_PIEZA);
+      const atados = new Set(cordelesDePieza(e, p.id).map((x) => x.id));
+      return conInv(e, lista.filter((x) => x.id !== p.id && !atados.has(x.id)));
+    }
+    case 'atar-cordel-inv': {
+      if (lista.some((x) => x.id === a.cordelId)) return e;
+      return conInv(e, [...lista, cordelNuevo(lista, a.cordelId, a.desde, a.hasta, a.datos, firma(a), a.fecha)]);
+    }
+    case 'editar-cordel-inv': {
+      const c = cordelInv(e, a.cordelId);
+      if (!c) throw new ErrorAccion(SIN_CORDEL);
+      const cambios = limpiarCordel(a.cambios);
+      comprobar(motivoDatosCordel(cambios));
+      return cambiar(c.id, (x) => {
+        const z: CordelInv = { ...(x as CordelInv), actualizada: a.fecha };
+        if (cambios.color) z.color = cambios.color;
+        if ('trazos' in a.cambios) { if (cambios.trazos) z.trazos = true; else delete z.trazos; }
+        if ('etiqueta' in a.cambios) { if (cambios.etiqueta) z.etiqueta = cambios.etiqueta; else delete z.etiqueta; }
+        return z;
+      });
+    }
+    case 'cortar-cordel-inv': {
+      if (!cordelInv(e, a.cordelId)) throw new ErrorAccion(SIN_CORDEL);
+      return conInv(e, lista.filter((x) => x.id !== a.cordelId));
+    }
+  }
+}
