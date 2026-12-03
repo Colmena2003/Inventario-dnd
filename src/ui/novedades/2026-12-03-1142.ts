@@ -13,6 +13,7 @@ export default {
     { tipo: 'nuevo', texto: 'Todo lo de la barra (imagen, nota, pista, sello o algo de la campaña) se coge con un clic, sigue al ratón y se clava con otro clic donde quieras; entonces se abre su editor (Esc para dejarlo). Con doble clic en un sello suelto le pones nombre, color y tamaño (pequeño, mediano o grande); con la rueda del ratón apretada lo llevas a otro sitio.' },
     { tipo: 'nuevo', texto: 'La etiqueta de cada cordel cuelga de él, con el agujero justo sobre el cordel. Sale en el medio, y arrastrándola la llevas a la altura del cordel que quieras.' },
     { tipo: 'nuevo', texto: 'Lo último que mueves queda encima de los demás papeles.' },
+    { tipo: 'nuevo', texto: 'Pulsa dos veces seguidas la barra espaciadora para ver todo el tablero en la pantalla (lo mismo que «Centrar»).' },
     { tipo: 'nuevo', texto: 'Un clic marca un papel, un sello o un cordel (brilla en dorado); la tecla Supr lo borra, igual que clic derecho › Borrar. Si te equivocas, Ctrl+Z lo devuelve.' },
     { tipo: 'nuevo', texto: 'Clic derecho en cualquier cosa para sus opciones (editar, bloquear para que nadie la mueva, cortar el cordel, quitar). Doble clic en un pergamino para leerlo en grande. Cada cosa lleva el nombre de quien la puso: la cambia solo él (o el Máster); moverla, cualquiera.' },
   ],

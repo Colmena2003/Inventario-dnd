@@ -217,6 +217,22 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   const tableroId = tablero?.id;
   useEffect(() => { const t = setTimeout(centrar, 30); return () => clearTimeout(t); }, [tableroId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Espacio dos veces seguidas: todo lo clavado a la vista (como «Centrar»). No mientras se escribe ni con una ventana abierta.
+  const ultimoEspacio = useRef(0);
+  useEffect(() => {
+    if (!tableroId) return;
+    const f = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault(); // que no pulse el botón que tenga el foco ni desplace la página
+      const ahora = performance.now();
+      if (ahora - ultimoEspacio.current < 400) { ultimoEspacio.current = 0; centrar(); } else ultimoEspacio.current = ahora;
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [tableroId, centrar]);
+
   const zoomPor = (k: number) => { const m = medida(); ponerCam(zoomEn(cam.current, cam.current.zoom * k, { x: m.ancho / 2, y: m.alto / 2 })); };
 
   // La rueda acerca y aleja donde está el ratón
@@ -814,8 +830,8 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               {colocando ? <>Haz clic donde quieras {colocando.tipo === 'enlace' ? 'traer algo de la campaña' : `clavar ${{ imagen: 'la imagen', nota: 'la nota', pista: 'la pista', sello: 'el sello', enlace: '' }[colocando.tipo]}`} · <kbd>Esc</kbd> para dejarlo</>
                 : tirando?.cordelId ? <>Suéltalo en otra cosa para atar ahí ese extremo · <kbd>Esc</kbd> para dejarlo como estaba</>
                 : origen ? <>Ahora haz clic en otro sello para atarlos · <kbd>Esc</kbd> para soltar</>
-                : firma ? 'Arrastra el papel para moverlo · tira del sello para atar un cordel · rueda apretada sobre un sello o un cordel: moverlo · doble clic: verlo o editar el sello'
-                : 'Arrastra la mesa para moverte · doble clic en un pergamino para verlo en grande'}
+                : firma ? 'Arrastra el papel para moverlo · tira del sello para atar un cordel · rueda apretada sobre un sello o un cordel: moverlo · Espacio dos veces: verlo todo'
+                : 'Arrastra la mesa para moverte · doble clic en un pergamino para verlo en grande · Espacio dos veces: verlo todo'}
             </p>
           </>
         )}
