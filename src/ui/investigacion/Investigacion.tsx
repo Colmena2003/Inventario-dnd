@@ -14,7 +14,7 @@ import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
 import {
   autorDe, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, curvaCordel, DIBUJOS_SELLO, esSuyo,
   ETIQUETA_MAX, giroDe, hexCordel, marcoDe, NOMBRE_TABLERO_MAX, NOTA_MAX, piezasDe, PISTA_MAX, puedeCortar, SELLO_DE_TIPO,
-  tableroInicial, tablerosInv, TITULO_MAX, type ColorCinta, type CordelInv, type DatosCordel, type DatosPieza, type EnlaceInv,
+  tableroInicial, tablerosInv, TITULO_MAX, type ColorCinta, type ColorCordel, type CordelInv, type DatosCordel, type DatosPieza, type EnlaceInv,
   type PiezaInv, type Sello, type TableroInv, type TipoEnlace, type TipoPieza,
 } from '../../domain/investigacion';
 import { libroDe } from '../../domain/bestiario';
@@ -38,6 +38,17 @@ const leerRecordado = (campana: string) => { try { return localStorage.getItem(c
 const recordar = (campana: string, id: string) => { try { localStorage.setItem(claveTablero(campana), id); } catch { /* sin almacenamiento */ } };
 
 const ZOOM_PASO = 1.3;
+
+/** El color y el trazo con que salen los cordeles nuevos: lo último que se eligió, en este navegador. */
+const CLAVE_PLUMA = 'investigacion:pluma';
+function leerPluma(): { color: ColorCordel; trazos: boolean } {
+  try {
+    const p = JSON.parse(localStorage.getItem(CLAVE_PLUMA) ?? 'null') as { color?: ColorCordel; trazos?: boolean } | null;
+    if (p && COLORES_CORDEL.some((c) => c.id === p.color)) return { color: p.color!, trazos: !!p.trazos };
+  } catch { /* sin almacenamiento */ }
+  return { color: 'rojo', trazos: false };
+}
+const guardarPluma = (p: { color: ColorCordel; trazos: boolean }) => { try { localStorage.setItem(CLAVE_PLUMA, JSON.stringify(p)); } catch { /* sin almacenamiento */ } };
 /** Lo que hay que mover el ratón para que un clic pase a ser un arrastre (px de pantalla). */
 const UMBRAL = 4;
 
@@ -115,7 +126,9 @@ type Gesto =
   | { tipo: 'mesa'; x0: number; y0: number; cam: Camara; movido: boolean }
   /** (x, y): dónde va el pergamino ahora (el último punto, aunque la pantalla aún no lo haya pintado). */
   | { tipo: 'pieza'; id: string; x0: number; y0: number; px: number; py: number; movido: boolean; x?: number; y?: number }
-  | { tipo: 'cordel'; desde: string; x0: number; y0: number; movido: boolean };
+  | { tipo: 'cordel'; desde: string; x0: number; y0: number; movido: boolean }
+  /** Llevando un extremo de un cordel ya atado (botón de la rueda): `fijo` es la pieza del otro extremo. */
+  | { tipo: 'extremo'; cordelId: string; mueve: 'desde' | 'hasta'; fijo: string; x0: number; y0: number; movido: boolean };
 
 interface Props {
   /** Abrir la ficha de un personaje de la party (la pestaña Individual). */
@@ -206,12 +219,26 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   // ── Arrastres ──
   const gesto = useRef<Gesto | null>(null);
   const [arrastre, setArrastre] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [tirando, setTirando] = useState<{ desde: string; x: number; y: number } | null>(null);
+  /** El cordel que se está tirando (de un sello nuevo, o un extremo de uno que ya estaba: `cordelId`). */
+  const [tirando, setTirando] = useState<{ desde: string; x: number; y: number; cordelId?: string } | null>(null);
+  /** La pieza que hay bajo el cordel que se tira: se ilumina (`ok`: se puede atar ahí). */
+  const [objetivo, setObjetivo] = useState<{ id: string; ok: boolean } | null>(null);
   const ultimoClic = useRef<{ id: string; t: number } | null>(null);
   /** El sello elegido para atar con dos clics (clic en un sello y luego en otro). */
   const [origen, setOrigen] = useState<string | null>(null);
+  /** Colocando un sello suelto: sigue al ratón, translúcido, hasta el clic que lo clava. */
+  const [colocando, setColocando] = useState<{ x: number; y: number } | null>(null);
+  const [pluma, setPluma] = useState<{ color: ColorCordel; trazos: boolean }>(leerPluma);
+  const cambiarPluma = (p: { color: ColorCordel; trazos: boolean }) => { setPluma(p); guardarPluma(p); };
+  const datosPluma = (): DatosCordel => ({ color: pluma.color, ...(pluma.trazos ? { trazos: true } : {}) });
+
+  const sitio = (p: PiezaInv) => (arrastre?.id === p.id ? { x: arrastre.x, y: arrastre.y } : { x: p.x, y: p.y });
+  const sitios = new Map(piezas.map((p) => [p.id, sitio(p)]));
 
   const piezaBajo = (cx: number, cy: number) => (document.elementFromPoint(cx, cy)?.closest('[data-pieza]') as HTMLElement | null)?.dataset.pieza ?? null;
+  /** ¿Se puede atar `desde` con `hasta`? (otra pieza, y que no estén ya atadas por otro cordel) */
+  const sePuedeAtar = (desde: string, hasta: string, salvo?: string) =>
+    desde !== hasta && !cordeles.some((c) => c.id !== salvo && ((c.desde === desde && c.hasta === hasta) || (c.desde === hasta && c.hasta === desde)));
 
   const bajarMesa = (e: EventoPuntero) => {
     if (e.button !== 0) return;
@@ -219,20 +246,35 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     mesa.current?.setPointerCapture(e.pointerId);
   };
   const bajarPieza = (e: EventoPuntero, p: PiezaInv) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || colocando) return;
     e.stopPropagation();
     e.preventDefault(); // que no se seleccione el texto al arrastrar
     gesto.current = { tipo: 'pieza', id: p.id, x0: e.clientX, y0: e.clientY, px: p.x, py: p.y, movido: false };
     mesa.current?.setPointerCapture(e.pointerId);
   };
   const bajarSello = (e: EventoPuntero, p: PiezaInv) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || colocando) return;
     e.stopPropagation();
     gesto.current = { tipo: 'cordel', desde: p.id, x0: e.clientX, y0: e.clientY, movido: false };
     mesa.current?.setPointerCapture(e.pointerId);
   };
+  /** Botón de la rueda apretado sobre un cordel: coge el extremo más cercano para llevarlo a otra pieza. */
+  const bajarCordel = (e: EventoPuntero, c: CordelInv) => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!rol || !esSuyo(c, rol)) { avisar(`Ese cordel lo ató ${autorTexto(estado, c.autor)}: solo lo cambia quien lo ató`, true); return; }
+    const a = sitios.get(c.desde), b = sitios.get(c.hasta);
+    if (!a || !b) return;
+    const m = enMesa(e.clientX, e.clientY);
+    const mueve = Math.hypot(m.x - a.x, m.y - a.y) <= Math.hypot(m.x - b.x, m.y - b.y) ? 'desde' : 'hasta';
+    gesto.current = { tipo: 'extremo', cordelId: c.id, mueve, fijo: mueve === 'desde' ? c.hasta : c.desde, x0: e.clientX, y0: e.clientY, movido: true };
+    setTirando({ desde: mueve === 'desde' ? c.hasta : c.desde, x: m.x, y: m.y, cordelId: c.id });
+    mesa.current?.setPointerCapture(e.pointerId);
+  };
 
   const moverPuntero = (e: EventoPuntero) => {
+    if (colocando) { const m = enMesa(e.clientX, e.clientY); setColocando(m); }
     const g = gesto.current;
     if (!g) return;
     const dx = (e.clientX - g.x0) / escala, dy = (e.clientY - g.y0) / escala;
@@ -246,17 +288,26 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       setArrastre({ id: g.id, x: g.x, y: g.y });
       return;
     }
+    // Tirando de un cordel: sigue al ratón y se ilumina la pieza de debajo
     const m = enMesa(e.clientX, e.clientY);
-    setTirando({ desde: g.desde, x: m.x, y: m.y });
+    const desde = g.tipo === 'cordel' ? g.desde : g.fijo;
+    setTirando({ desde, x: m.x, y: m.y, ...(g.tipo === 'extremo' ? { cordelId: g.cordelId } : {}) });
+    const bajo = piezaBajo(e.clientX, e.clientY);
+    setObjetivo(bajo && bajo !== desde ? { id: bajo, ok: sePuedeAtar(desde, bajo, g.tipo === 'extremo' ? g.cordelId : undefined) } : null);
   };
+
+  const soltarTodo = () => { gesto.current = null; setArrastre(null); setTirando(null); setObjetivo(null); };
 
   const subirPuntero = (e: EventoPuntero) => {
     const g = gesto.current;
     gesto.current = null;
+    setObjetivo(null);
     if (!g) return;
     if (g.tipo === 'mesa') {
-      if (g.movido) setZoom(cam.current.zoom);
-      else setOrigen(null);
+      if (g.movido) { setZoom(cam.current.zoom); return; }
+      setOrigen(null);
+      // Colocando un sello: este clic lo clava
+      if (colocando) { const m = enMesa(e.clientX, e.clientY); setColocando(null); clavarSello(m.x, m.y); }
       return;
     }
     if (g.tipo === 'pieza') {
@@ -278,8 +329,14 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       hacer({ tipo: 'mover-pieza-inv', piezaId: g.id, x: Math.round(a.x), y: Math.round(a.y) });
       return;
     }
-    // El cordel: soltado en otro sello, los ata; en la mesa vacía, clava algo nuevo ya atado
     setTirando(null);
+    if (g.tipo === 'extremo') {
+      // Soltado en otra pieza: el extremo se ata ahí; en la mesa vacía, el cordel se queda como estaba
+      const otra = piezaBajo(e.clientX, e.clientY);
+      if (otra && otra !== g.fijo) hacer({ tipo: 'reatar-cordel-inv', cordelId: g.cordelId, extremo: g.mueve, piezaId: otra });
+      return;
+    }
+    // El cordel nuevo: soltado en otro sello, los ata; en la mesa vacía, clava algo nuevo ya atado
     if (!g.movido) {
       // Clic en un sello: atar con dos clics
       if (origen && origen !== g.desde) { atar(origen, g.desde); setOrigen(null); } else setOrigen((o) => (o === g.desde ? null : g.desde));
@@ -303,16 +360,17 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
 
   const atar = (desde: string, hasta: string) => {
     if (!puedePoner()) return;
-    hacer({ tipo: 'atar-cordel-inv', cordelId: crypto.randomUUID(), desde, hasta, datos: { color: 'natural' } });
+    hacer({ tipo: 'atar-cordel-inv', cordelId: crypto.randomUUID(), desde, hasta, datos: datosPluma() });
   };
 
-  // Escape suelta el sello elegido para atar
+  // Escape suelta lo que se tenga en la mano: el sello elegido para atar, el que se coloca o el cordel que se tira
+  const enLaMano = !!(origen || colocando || tirando);
   useEffect(() => {
-    if (!origen) return;
-    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setOrigen(null); };
+    if (!enLaMano) return;
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOrigen(null); setColocando(null); soltarTodo(); } };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
-  }, [origen]);
+  }, [enLaMano]);
 
   // ── Clavar ──
   const clavarSello = (x: number, y: number, cordelDesde?: string) => {
@@ -320,11 +378,13 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     const piezaId = crypto.randomUUID();
     hacer({
       tipo: 'poner-pieza-inv', piezaId, tableroId: tablero.id, pieza: 'sello', x: Math.round(x), y: Math.round(y), datos: { sello: SELLO_DE_TIPO.sello },
-      ...(cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: cordelDesde, datos: { color: 'natural' } } } : {}),
+      ...(cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: cordelDesde, datos: datosPluma() } } : {}),
     });
   };
   const nueva = (t: TipoPieza, donde?: { x: number; y: number }) => {
     if (!tablero || !puedePoner()) return;
+    // El sello suelto se coloca con el ratón (salvo desde el clic derecho, que ya dice dónde)
+    if (t === 'sello' && !donde) { setOrigen(null); setColocando(centroMesa()); return; }
     const p = donde ?? centroMesa();
     if (t === 'sello') { clavarSello(p.x, p.y); return; }
     if (t === 'enlace') { setDialogo({ tipo: 'traer', x: p.x, y: p.y }); return; }
@@ -425,8 +485,6 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   };
 
   // ── Lo que se pinta ──
-  const sitio = (p: PiezaInv) => (arrastre?.id === p.id ? { x: arrastre.x, y: arrastre.y } : { x: p.x, y: p.y });
-  const sitios = new Map(piezas.map((p) => [p.id, sitio(p)]));
   const tiranDesde = tirando ? sitios.get(tirando.desde) : undefined;
 
   return (
@@ -463,20 +521,21 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
         <Esquinas />
         {tablero ? (
           <div
-            ref={mesa} className={`inv-mesa${tirando ? ' tirando' : ''}${origen ? ' atando' : ''}`}
-            onPointerDown={bajarMesa} onPointerMove={moverPuntero} onPointerUp={subirPuntero} onPointerCancel={() => { gesto.current = null; setArrastre(null); setTirando(null); }}
+            ref={mesa} className={`inv-mesa${tirando ? ' tirando' : ''}${origen ? ' atando' : ''}${colocando ? ' colocando' : ''}`}
+            onPointerDown={bajarMesa} onPointerMove={moverPuntero} onPointerUp={subirPuntero} onPointerCancel={soltarTodo}
+            onAuxClick={(e) => e.preventDefault()} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
             onContextMenu={menuMesa}
           >
             <div ref={mundo} className="inv-mundo">
               <svg className="inv-cordeles" aria-hidden="true">
                 {cordeles.map((c) => {
                   const a = sitios.get(c.desde), b = sitios.get(c.hasta);
-                  if (!a || !b) return null;
+                  if (!a || !b || tirando?.cordelId === c.id) return null;
                   const k = curvaCordel(a, b);
                   return (
                     <g key={c.id} className={`inv-cordel${c.trazos ? ' trazos' : ''}`} style={{ '--cordel': hexCordel(c.color) } as CSSProperties}
                       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}
-                      onPointerDown={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => { if (e.button === 1) bajarCordel(e, c); else e.stopPropagation(); }}
                       onDoubleClick={() => { if (rol && esSuyo(c, rol)) setDialogo({ tipo: 'cordel', cordel: c }); }}>
                       <path className="toque" d={k.d} />
                       <path className="sombra" d={k.d} transform="translate(3 6)" />
@@ -485,15 +544,14 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                     </g>
                   );
                 })}
-                {tiranDesde && tirando && <path className="inv-cordel-nuevo" d={curvaCordel(tiranDesde, tirando).d} />}
               </svg>
               {cordeles.map((c) => {
                 const a = sitios.get(c.desde), b = sitios.get(c.hasta);
-                if (!a || !b || !c.etiqueta) return null;
+                if (!a || !b || !c.etiqueta || tirando?.cordelId === c.id) return null;
                 const { medio } = curvaCordel(a, b);
                 return (
                   <button key={c.id} type="button" className="inv-tirilla" style={{ left: medio.x, top: medio.y, '--giro': `${giroDe(c.id) * 1.6}deg`, '--cordel': hexCordel(c.color) } as CSSProperties}
-                    onPointerDown={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => { if (e.button === 1) bajarCordel(e, c); else e.stopPropagation(); }}
                     onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}
                     onClick={(e) => { e.stopPropagation(); menu(e, opcionesCordel(c)); }}>
                     {c.etiqueta}
@@ -503,11 +561,23 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               {piezas.map((p) => (
                 <Pergamino
                   key={p.id} pieza={p} estado={estado} sitio={sitios.get(p.id)!} arrastrando={arrastre?.id === p.id} elegido={origen === p.id}
+                  objetivo={objetivo?.id === p.id ? (objetivo.ok ? 'si' : 'no') : null}
                   onBajar={bajarPieza} onBajarSello={bajarSello}
                   onMenu={(e) => menu(e, opcionesPieza(p))} onVer={() => p.tipo !== 'sello' && setDialogo({ tipo: 'ver', pieza: p })}
                   onAbrir={() => p.enlace && abrirFicha(p.enlace)}
                 />
               ))}
+              {/* Encima de todo: el cordel que se está tirando y el sello que se coloca (al soltarlo, el cordel pasa detrás) */}
+              <svg className="inv-cordeles encima" aria-hidden="true">
+                {tiranDesde && tirando && (() => {
+                  const c = tirando.cordelId ? cordeles.find((x) => x.id === tirando.cordelId) : undefined;
+                  const color = c ? hexCordel(c.color) : hexCordel(pluma.color);
+                  return <path className={`inv-cordel-nuevo${(c ? c.trazos : pluma.trazos) ? ' trazos' : ''}`} style={{ '--cordel': color } as CSSProperties} d={curvaCordel(tiranDesde, tirando).d} />;
+                })()}
+              </svg>
+              {colocando && (
+                <div className="inv-fantasma" style={{ left: colocando.x, top: colocando.y }} aria-hidden="true"><SelloLacre sello={SELLO_DE_TIPO.sello} tam={38} /></div>
+              )}
             </div>
           </div>
         ) : (
@@ -525,11 +595,23 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
             {firma && (
               <nav className="inv-herramientas" aria-label="Clavar en la mesa">
                 {(['imagen', 'nota', 'pista', 'sello', 'enlace'] as const).map((t) => (
-                  <button key={t} type="button" className="inv-herramienta" onClick={() => nueva(t)} title={`Clavar ${t === 'enlace' ? 'algo de la campaña' : nombreTipo(t).toLowerCase()} en el centro`}>
+                  <button key={t} type="button" className={`inv-herramienta${t === 'sello' && colocando ? ' on' : ''}`} onClick={() => nueva(t)}
+                    title={t === 'sello' ? 'Coger un sello suelto y clavarlo con un clic donde quieras' : `Clavar ${t === 'enlace' ? 'algo de la campaña' : nombreTipo(t).toLowerCase()} en el centro`}>
                     <MiniTipo tipo={t} />
                     <span>{t === 'enlace' ? 'Traer' : nombreTipo(t)}</span>
                   </button>
                 ))}
+                <button type="button" className="inv-herramienta pluma" title="El cordel con que atas: color y trazo"
+                  onClick={(e) => menu(e, [
+                    { titulo: 'Los cordeles nuevos salen así' },
+                    ...COLORES_CORDEL.map((c) => ({ texto: `${c.id === pluma.color ? '● ' : ''}${c.nombre} · ${c.significado}`, onClick: () => cambiarPluma({ ...pluma, color: c.id }) })),
+                    'separador' as const,
+                    { texto: `${!pluma.trazos ? '● ' : ''}Liso · relación confirmada`, onClick: () => cambiarPluma({ ...pluma, trazos: false }) },
+                    { texto: `${pluma.trazos ? '● ' : ''}A trazos · sospecha`, onClick: () => cambiarPluma({ ...pluma, trazos: true }) },
+                  ])}>
+                  <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 6 Q20 26 37 6" style={{ stroke: hexCordel(pluma.color) }} strokeDasharray={pluma.trazos ? '6 4' : undefined} /></svg>
+                  <span>Cordel</span>
+                </button>
               </nav>
             )}
             <div className="inv-zoom" role="group" aria-label="Zoom">
@@ -539,8 +621,10 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               <button type="button" className="inv-placa" onClick={centrar} title="Ver todo lo clavado">Centrar</button>
             </div>
             <p className="inv-ayuda">
-              {origen ? <>Ahora haz clic en otro sello para atarlos · <kbd>Esc</kbd> para soltar</>
-                : firma ? 'Arrastra el papel para moverlo · tira del sello para atar un cordel · clic derecho: opciones · doble clic: verlo en grande'
+              {colocando ? <>Haz clic donde quieras clavar el sello · <kbd>Esc</kbd> para dejarlo</>
+                : tirando?.cordelId ? <>Suéltalo en otra cosa para atar ahí ese extremo · <kbd>Esc</kbd> para dejarlo como estaba</>
+                : origen ? <>Ahora haz clic en otro sello para atarlos · <kbd>Esc</kbd> para soltar</>
+                : firma ? 'Arrastra el papel para moverlo · tira del sello para atar un cordel · rueda apretada sobre un cordel: mover un extremo · clic derecho: opciones'
                 : 'Arrastra la mesa para moverte · doble clic en un pergamino para verlo en grande'}
             </p>
           </>
@@ -572,7 +656,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
             }
             const ok = hacer({
               tipo: 'poner-pieza-inv', piezaId: crypto.randomUUID(), tableroId: tablero.id, pieza: dialogo.pieza, x: Math.round(dialogo.x), y: Math.round(dialogo.y), datos,
-              ...(dialogo.cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: dialogo.cordelDesde, datos: { color: 'natural' } } } : {}),
+              ...(dialogo.cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: dialogo.cordelDesde, datos: datosPluma() } } : {}),
             });
             if (ok) setDialogo(null);
           }}
@@ -586,7 +670,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
             const ok = hacer({
               tipo: 'poner-pieza-inv', piezaId: crypto.randomUUID(), tableroId: tablero.id, pieza: 'enlace', x: Math.round(dialogo.x), y: Math.round(dialogo.y),
               datos: { enlace, sello },
-              ...(dialogo.cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: dialogo.cordelDesde, datos: { color: 'natural' } } } : {}),
+              ...(dialogo.cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: dialogo.cordelDesde, datos: datosPluma() } } : {}),
             });
             if (ok) setDialogo(null);
           }}
@@ -628,12 +712,14 @@ function MiniTipo({ tipo }: { tipo: TipoPieza }) {
   return <span className={`inv-mini ${tipo}`} aria-hidden="true">{tipo === 'enlace' && <Icono d={UI.enlace} />}</span>;
 }
 
-const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando, elegido, onBajar, onBajarSello, onMenu, onVer, onAbrir }: {
+const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando, elegido, objetivo, onBajar, onBajarSello, onMenu, onVer, onAbrir }: {
   pieza: PiezaInv;
   estado: Estado;
   sitio: { x: number; y: number };
   arrastrando: boolean;
   elegido: boolean;
+  /** Bajo el cordel que se tira: se ilumina (si se puede atar ahí) o se pone en rojo (si no). */
+  objetivo: 'si' | 'no' | null;
   onBajar: (e: EventoPuntero, p: PiezaInv) => void;
   onBajarSello: (e: EventoPuntero, p: PiezaInv) => void;
   onMenu: (e: React.MouseEvent) => void;
@@ -641,7 +727,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
   onAbrir: () => void;
 }) {
   const ficha = p.enlace ? fichaDe(estado, p.enlace) : null;
-  const clases = `inv-pieza ${p.tipo}${arrastrando ? ' arrastrando' : ''}${p.bloqueada ? ' bloqueada' : ''}${elegido ? ' elegida' : ''}`;
+  const clases = `inv-pieza ${p.tipo}${arrastrando ? ' arrastrando' : ''}${p.bloqueada ? ' bloqueada' : ''}${elegido ? ' elegida' : ''}${objetivo ? ` objetivo ${objetivo}` : ''}`;
   const menuAqui = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); onMenu(e); };
   return (
     <div

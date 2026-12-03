@@ -38,6 +38,8 @@ export type CuerpoAccionInvestigacion =
   | { tipo: 'quitar-pieza-inv'; piezaId: string }
   | { tipo: 'atar-cordel-inv'; cordelId: string; desde: string; hasta: string; datos: DatosCordel }
   | { tipo: 'editar-cordel-inv'; cordelId: string; cambios: Partial<DatosCordel> }
+  /** Lleva un extremo del cordel a otra pieza (el otro se queda donde está). */
+  | { tipo: 'reatar-cordel-inv'; cordelId: string; extremo: 'desde' | 'hasta'; piezaId: string }
   | { tipo: 'cortar-cordel-inv'; cordelId: string };
 
 export type TipoAccionInvestigacion = CuerpoAccionInvestigacion['tipo'];
@@ -92,7 +94,7 @@ export function motivoAccionInvestigacion(e: Estado, a: CuerpoAccionInvestigacio
       if (!autorDe(rol)) return SIN_FIRMA;
       return p?.bloqueada ? BLOQUEADA : null;
     }
-    case 'editar-cordel-inv': {
+    case 'editar-cordel-inv': case 'reatar-cordel-inv': {
       const c = cordelInv(e, a.cordelId);
       return !c || esSuyo(c, rol) ? null : ajeno(e, c, 'Ese cordel');
     }
@@ -228,6 +230,20 @@ export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & C
         if ('etiqueta' in a.cambios) { if (cambios.etiqueta) z.etiqueta = cambios.etiqueta; else delete z.etiqueta; }
         return z;
       });
+    }
+    case 'reatar-cordel-inv': {
+      const c = cordelInv(e, a.cordelId);
+      if (!c) throw new ErrorAccion(SIN_CORDEL);
+      if (c[a.extremo] === a.piezaId) return e;
+      const otro = a.extremo === 'desde' ? c.hasta : c.desde;
+      const p = piezaInv(e, a.piezaId);
+      if (!p) throw new ErrorAccion(SIN_PIEZA);
+      if (p.id === otro) throw new ErrorAccion('Un cordel une dos cosas distintas');
+      if (p.tableroId !== c.tableroId) throw new ErrorAccion('Solo se atan cosas del mismo tablero');
+      if (cordelesDe(e, c.tableroId).some((x) => x.id !== c.id && ((x.desde === otro && x.hasta === p.id) || (x.desde === p.id && x.hasta === otro)))) {
+        throw new ErrorAccion('Esas dos ya están atadas');
+      }
+      return cambiar(c.id, (x) => ({ ...x, [a.extremo]: p.id, actualizada: a.fecha }) as CordelInv);
     }
     case 'cortar-cordel-inv': {
       if (!cordelInv(e, a.cordelId)) throw new ErrorAccion(SIN_CORDEL);

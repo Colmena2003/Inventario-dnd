@@ -8,6 +8,9 @@ export default {
     { tipo: 'nuevo', texto: 'Se clavan imágenes con marco, notas cortas, pistas largas, sellos sueltos y cosas de la campaña (un personaje, un PNJ conocido, una criatura del bestiario de la party o un objeto de la biblioteca) que abren su ficha. Una imagen también se puede pegar con Ctrl+V.' },
     { tipo: 'nuevo', texto: 'Cada cosa va sujeta con un sello de lacre: eliges su color y el dibujo grabado (calavera, ojo, corona, interrogación…).' },
     { tipo: 'nuevo', texto: 'Tira del sello hasta otro sello para atarlos con cordel; si lo sueltas en la mesa vacía, clavas algo nuevo ya atado. El cordel tiene color, puede ir a trazos (una sospecha) y lleva una etiqueta atada.' },
+    { tipo: 'nuevo', texto: 'Mientras tiras del cordel, lo que hay debajo se ilumina si se puede atar (en rojo si ya están atadas), y el cordel va por encima de todo hasta que lo atas. En la barra de la izquierda, «Cordel» elige el color y el trazo con que salen los cordeles nuevos.' },
+    { tipo: 'nuevo', texto: 'Para cambiar de sitio un cordel, aprieta la rueda del ratón sobre él: coges el extremo más cercano y lo llevas a otra cosa.' },
+    { tipo: 'nuevo', texto: 'El sello suelto se coge de la barra y se clava con un clic donde quieras (Esc para dejarlo).' },
     { tipo: 'nuevo', texto: 'Clic derecho en cualquier cosa para sus opciones (editar, bloquear para que nadie la mueva, cortar el cordel, quitar). Doble clic en un pergamino para leerlo en grande. Cada cosa lleva el nombre de quien la puso: la cambia solo él (o el Máster); moverla, cualquiera.' },
   ],
 } satisfies Novedad;

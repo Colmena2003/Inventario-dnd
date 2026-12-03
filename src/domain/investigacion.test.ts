@@ -105,6 +105,14 @@ describe('Tablero de investigación: herramienta y acciones', () => {
     expect(cordelesInv(hacer(e, { tipo: 'cortar-cordel-inv', cordelId: 'c1' }, dos))).toEqual([]);
   });
 
+  it('un extremo del cordel se lleva a otra pieza; solo quien lo ató', () => {
+    const e = hacer(hacer(base, { tipo: 'atar-cordel-inv', cordelId: 'c1', desde: 'p1', hasta: 'p2', datos: { color: 'rojo' } }, uno), poner('p6', nota, 0, 500), uno);
+    const r: CuerpoAccion = { tipo: 'reatar-cordel-inv', cordelId: 'c1', extremo: 'hasta', piezaId: 'p6' };
+    expect(cordelesInv(hacer(e, r, uno))[0]).toMatchObject({ desde: 'p1', hasta: 'p6', color: 'rojo' });
+    expect(motivoAccion(e, { ...r, quien: dos })).not.toBeNull();
+    expect(() => hacer(e, { ...r, piezaId: 'p1' } as CuerpoAccion, uno)).toThrow('distintas');
+  });
+
   it('atar y crear de un gesto: la pieza nueva sale ya atada', () => {
     const e = hacer(base, { ...poner('p4', nota, 300, 400), cordel: { cordelId: 'c5', desde: 'p2', datos: { color: 'natural' } } } as CuerpoAccion, uno);
     expect(piezaInv(e, 'p4')).toBeTruthy();
