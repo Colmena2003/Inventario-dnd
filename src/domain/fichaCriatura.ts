@@ -248,6 +248,14 @@ const CLAVES = TIPOS_DANO.map(claveDano);
 /** El nombre con tildes de un tipo («frio» → «frío»). */
 export const nombreDano = (clave: string) => TIPOS_DANO[CLAVES.indexOf(claveDano(clave))] ?? clave;
 
+/**
+ * Comas y conjunciones («y», «o», «and», «or») sueltas. Los límites miran letras Unicode, no `\b`: con `\b` la «o»
+ * final de «frío» (tras la «í») contaba como la conjunción «o» y «frío» no se reconocía.
+ */
+const CONJUNCIONES = /,|(?<!\p{L})(?:y|and|o|or)(?!\p{L})/iu;
+/** Lo que va delante del tipo en una frase («inmune al frío», «resistente al daño de fuego», «immune to cold»). */
+const RELLENO = /^(?:(?:inmunes?|inmunidad|resistentes?|resistencia|vulnerables?|vulnerabilidad|immune|resistant|vulnerable|to|al?|el|del?|da[nñ]o|damage)(?!\p{L})\s*)+/iu;
+
 /** El tipo de daño que nombra una palabra (en español o en inglés), en su clave, o null. */
 function tipoDePalabra(p: string): string | null {
   const n = claveDano(p);
@@ -265,7 +273,7 @@ export function leerDefensas(texto?: string): { tipos: DefensaTipo[]; otras: str
   for (const trozo of (texto ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
     const noMagico = /no magic|nonmagical|non-magical|no m[aá]gic/i.test(trozo);
     const limpio = trozo.replace(/\b(from|de)\s+(ataques\s+)?(nonmagical|non-magical|no m[aá]gicos?)\b.*$/i, '').replace(/\bthat aren't .*$/i, '');
-    const palabras = limpio.split(/,|\by\b|\band\b|\bo\b|\bor\b/i).map((x) => x.trim()).filter(Boolean);
+    const palabras = limpio.split(CONJUNCIONES).map((x) => x.trim().replace(RELLENO, '').trim()).filter(Boolean);
     const reconocidas = palabras.map(tipoDePalabra);
     if (palabras.length && reconocidas.every(Boolean)) {
       for (const t of reconocidas as string[]) if (!tipos.some((x) => x.tipo === t && !!x.noMagico === noMagico)) tipos.push({ tipo: t, ...(noMagico ? { noMagico: true } : {}) });

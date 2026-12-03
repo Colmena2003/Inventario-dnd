@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
+import { TIPOS_DANO } from './catalogo';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { actorDe, ajustarDano, listaDefensas } from './actor';
 import { datosAccionCriatura, motivoNoPuede, prepararAtaqueCriatura } from './ataqueCriatura';
@@ -11,7 +12,7 @@ import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { maximoRecurso, recursoDe } from './economia';
 import { anadirInstancias, prepararInstancias } from './encuentro';
 import {
-  bonoAtaque, cdConjurosCriatura, competenciaDe, escribirDefensas, formulaParte, leerDefensas, recursosDe, salvacionesDeFicha,
+  bonoAtaque, cdConjurosCriatura, claveDano, competenciaDe, type DefensaTipo, escribirDefensas, formulaParte, leerDefensas, recursosDe, salvacionesDeFicha,
 } from './fichaCriatura';
 import { conSombra, prepararConjuroCriatura } from './lanzadorCriatura';
 import { hoja } from './hoja';
@@ -95,6 +96,26 @@ describe('la ficha', () => {
     expect(d.tipos).toEqual([{ tipo: 'contundente', noMagico: true }, { tipo: 'cortante', noMagico: true }]);
     expect(leerDefensas('bludgeoning, piercing, and slashing from nonmagical attacks').tipos.map((x) => !!x.noMagico)).toEqual([true, true, true]);
     expect(listaDefensas('bludgeoning, piercing, and slashing from nonmagical attacks').length).toBe(3);
+  });
+  it('defensas: las palabras con tilde no se cortan por la «o» o la «y» final', () => {
+    expect(leerDefensas('frío')).toEqual({ tipos: [{ tipo: 'frio' }], otras: [] });
+    expect(leerDefensas('inmune al frío y al fuego').tipos).toEqual([{ tipo: 'frio' }, { tipo: 'fuego' }]);
+    expect(leerDefensas('fuego o frío').tipos).toEqual([{ tipo: 'fuego' }, { tipo: 'frio' }]);
+    expect(leerDefensas('ácido, necrótico y psíquico').tipos.map((x) => x.tipo)).toEqual(['acido', 'necrotico', 'psiquico']);
+    expect(leerDefensas('frío y contundente de ataques no mágicos').tipos).toEqual([{ tipo: 'frio', noMagico: true }, { tipo: 'contundente', noMagico: true }]);
+    // Lo que no es un tipo sigue en «otras», tal cual
+    expect(leerDefensas('todo el daño')).toEqual({ tipos: [], otras: ['todo el daño'] });
+  });
+  it('defensas: escribirDefensas → leerDefensas devuelve lo mismo, con todos los tipos', () => {
+    const tipos: DefensaTipo[] = [...TIPOS_DANO.map((t) => ({ tipo: claveDano(t) })), { tipo: 'frio', noMagico: true }, { tipo: 'contundente', noMagico: true }];
+    const texto = escribirDefensas(tipos, ['daño de criaturas de la Infraoscuridad']);
+    expect(texto).toContain('frío');
+    expect(leerDefensas(texto)).toEqual({ tipos, otras: ['daño de criaturas de la Infraoscuridad'] });
+  });
+  it('defensas: el frío en español cuenta en el combate', () => {
+    const a = { resistencias: listaDefensas('frío'), inmunidades: listaDefensas('inmune al fuego y al frío'), vulnerabilidades: [] };
+    expect(ajustarDano({ ...a, inmunidades: [] }, 11, 'frío')).toEqual({ dano: 5, defensa: 'resistente' });
+    expect(ajustarDano(a, 11, 'cold').defensa).toBe('inmune');
   });
 });
 
