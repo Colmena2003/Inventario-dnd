@@ -66,6 +66,9 @@ const tipo = (s: string) => { const k = tipoDano(s); return k ? { tipoDano: k } 
 
 /** «Recharge 5–6», «(Recarga 6)», «Recarga 5-6»: el mínimo del d6 para recargar; null si no se recarga así. */
 export function recargaDe(h: Pick<HabilidadCriatura, 'nombre' | 'coste' | 'recarga' | 'detalle' | 'descripcion'>): number | null {
+  // La ficha estructurada la guarda sola: «5-6» o «6»
+  const solo = h.recarga?.match(/^\s*([2-6])(?:\s*[-–]\s*6)?\s*$/);
+  if (solo) return Number(solo[1]);
   const m = `${h.recarga ?? ''} ${h.coste ?? ''} ${h.nombre ?? ''} ${h.detalle ?? ''}`.match(/(?:recharge|recarga)\s*(\d)(?:\s*[-–]\s*6)?/i);
   const n = m ? Number(m[1]) : NaN;
   return n >= 2 && n <= 6 ? n : null;
@@ -98,7 +101,17 @@ export function pendientesPorTurno(e: Estado, actorId: string, turnoDesde?: numb
     const c = plantillaDe(e, i);
     for (const h of c?.habilidades ?? []) {
       if (h.tipo === 'rasgo') {
-        const x = porTurnoDeTexto(`${h.nombre ?? ''}. ${h.descripcion ?? ''}`);
+        // Una pasiva automática de la ficha (fichaCriatura.ts) dice ella misma qué hace al empezar o acabar su turno
+        const disparos = (h.automatizacion ?? (h.modificadores?.length || h.disparos?.length ? 'auto' : 'texto')) === 'auto'
+          ? (h.disparos ?? []).filter((d) => (d.cuando === 'inicio-turno' || d.cuando === 'fin-turno') && d.formula) : [];
+        disparos.forEach((d, n) => r.push({
+          tipo: 'por-turno', actorId, clave: `pasiva:${h.id}:${n}`, nombre: h.nombre ?? 'Pasiva',
+          efecto: {
+            momento: d.cuando === 'fin-turno' ? 'fin' : 'inicio', formula: d.formula!, ...(d.tipo ? { tipoDano: tipoDano(d.tipo) } : {}),
+            ...(d.cura ? { cura: true } : {}), ...(d.salvacion ? { conSalvacion: true } : {}), ...(d.nota ? { texto: d.nota } : {}),
+          },
+        }));
+        const x = disparos.length ? null : porTurnoDeTexto(`${h.nombre ?? ''}. ${h.descripcion ?? ''}`);
         if (x?.cura) r.push({ tipo: 'por-turno', actorId, clave: `rasgo:${h.id}`, nombre: h.nombre ?? 'Regeneración', efecto: x });
       }
       const min = recargaDe(h);

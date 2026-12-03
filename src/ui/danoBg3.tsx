@@ -5,7 +5,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { tipoDano } from '../domain/actor';
 import { DANO } from './glifos';
-import { iconoDano } from './iconosBg3';
+import { iconoBg3, iconoDano } from './iconosBg3';
 
 export interface EstiloDano { clave: string; nombre: string; color: string; icono: string | null }
 
@@ -88,4 +88,84 @@ export function fraseDano(tipo?: string): string {
   if (!e) return tipo ? `daño de ${tipo}` : 'daño';
   const n = e.nombre.toLowerCase();
   return ADJETIVOS.includes(e.clave) ? `daño ${n}` : `daño de ${n}`;
+}
+
+// ── Elegir un tipo de daño ────────────────────────────────────────
+
+/** Los 13 tipos, en el orden de BG3, con su clave. */
+export const CLAVES_DANO = Object.keys(DANO);
+
+/**
+ * El selector de tipo de daño de toda la app: nunca texto libre. Cada opción con su icono y un tinte suave de su color
+ * (cálido el fuego, azul el frío, verde el veneno); el elegido tiñe el borde. Un valor que no es de los 13 (de antes,
+ * escrito a mano) se conserva y sale como «otro».
+ */
+export function SelectorDano({ valor, onCambio, vacio = 'Sin tipo', className = '', disabled, titulo = 'Tipo de daño' }: {
+  valor?: string; onCambio: (tipo: string | undefined) => void; vacio?: string; className?: string; disabled?: boolean; titulo?: string;
+}) {
+  const e = estiloDano(valor);
+  const otro = valor && !e ? valor : null;
+  return (
+    <span className={`sel-dano ${e ? 'con' : ''} ${className}`} style={e ? ({ '--dc': e.color } as CSSProperties) : undefined}>
+      {e?.icono ? <img src={e.icono} alt="" width={18} height={18} draggable={false} /> : <span className="sel-dano-hueco" />}
+      <select aria-label={titulo} title={titulo} disabled={disabled} value={e?.clave ?? otro ?? ''}
+        onChange={(ev) => onCambio(ev.target.value || undefined)}>
+        <option value="">{vacio}</option>
+        {CLAVES_DANO.map((k) => <option key={k} value={k} style={{ color: DANO[k].color }}>{DANO[k].nombre}</option>)}
+        {otro && <option value={otro}>{otro} (otro)</option>}
+      </select>
+    </span>
+  );
+}
+
+// ── Resistencias, inmunidades y vulnerabilidades (los iconos de BG3) ──
+
+export type EstadoDefensa = 'resistencia' | 'resistenciaNM' | 'inmunidad' | 'inmunidadNM' | 'vulnerabilidad';
+
+const TEXTO_DEFENSA: Record<EstadoDefensa, string> = {
+  resistencia: 'Resistente al', resistenciaNM: 'Resistente (no mágico) al', inmunidad: 'Inmune al', inmunidadNM: 'Inmune (no mágico) al', vulnerabilidad: 'Vulnerable al',
+};
+
+/** El icono de BG3 de una defensa a un tipo de daño (Template:Resistance de bg3.wiki); si no lo hay, el del tipo. */
+export function iconoDefensa(estado: EstadoDefensa, tipo?: string): string | null {
+  const e = estiloDano(tipo);
+  if (!e) return null;
+  return iconoBg3(`defensa:${estado}:${e.clave}`) ?? (estado === 'inmunidadNM' ? iconoBg3(`defensa:inmunidad:${e.clave}`) : null) ?? e.icono;
+}
+
+/** Una línea de defensa («fuego», «cortante (no mágico)») tal como sale en la lista del actor, con su estado. */
+export function defensaDeLinea(linea: string, base: 'resistencia' | 'inmunidad' | 'vulnerabilidad'): { estado: EstadoDefensa; tipo: string; texto: string } | null {
+  const e = danoEnTexto(linea);
+  if (!e) return null;
+  const nm = /no m[aá]gic|nonmagical/i.test(linea);
+  const estado: EstadoDefensa = base === 'vulnerabilidad' ? 'vulnerabilidad' : nm ? (base === 'resistencia' ? 'resistenciaNM' : 'inmunidadNM') : base;
+  return { estado, tipo: e.clave, texto: `${TEXTO_DEFENSA[estado]} ${fraseDano(e.clave)}` };
+}
+
+/**
+ * La fila de iconos de defensas de un actor (como en BG3, sobre su retrato): resistencias, inmunidades y, si se
+ * pasan (solo el Máster), vulnerabilidades. Las líneas que no son un tipo de daño («daño de armas plateadas») van en
+ * texto dentro del título.
+ */
+export function DefensasBg3({ resistencias = [], inmunidades = [], vulnerabilidades = [], tam = 22, className = '' }: {
+  resistencias?: string[]; inmunidades?: string[]; vulnerabilidades?: string[]; tam?: number; className?: string;
+}) {
+  const filas = [
+    ...resistencias.map((l) => defensaDeLinea(l, 'resistencia')),
+    ...inmunidades.map((l) => defensaDeLinea(l, 'inmunidad')),
+    ...vulnerabilidades.map((l) => defensaDeLinea(l, 'vulnerabilidad')),
+  ].filter((x): x is NonNullable<typeof x> => !!x);
+  const vistos = new Set<string>();
+  const unicas = filas.filter((x) => { const k = `${x.estado}:${x.tipo}`; if (vistos.has(k)) return false; vistos.add(k); return true; });
+  if (!unicas.length) return null;
+  return (
+    <span className={`defensas-bg3 ${className}`}>
+      {unicas.map((x) => {
+        const src = iconoDefensa(x.estado, x.tipo);
+        return src
+          ? <img key={`${x.estado}:${x.tipo}`} className={`def-${x.estado}`} src={src} alt={x.texto} title={x.texto} width={tam} height={tam} draggable={false} />
+          : null;
+      })}
+    </span>
+  );
 }

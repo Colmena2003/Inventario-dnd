@@ -5,7 +5,9 @@
 // cualquiera de los dos por su id: dañar con resistencias, curar, PV temporales y condiciones (A2.4).
 
 import { recibirDano } from './automatizacion';
-import { AGOTAMIENTO_MAX, cambiarCondiciones, efectosCondiciones } from './condiciones';
+import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, efectosCondiciones } from './condiciones';
+import { modsEfectos, type ModActivo } from './efectos';
+import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
 import { edicionDe } from './ediciones';
 import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
@@ -46,6 +48,8 @@ export interface Actor {
   caido: boolean;
   /** La criatura del bestiario de la que sale una instancia. */
   plantilla?: Criatura;
+  /** Condiciones a las que es inmune (las de su ficha y sus pasivas): no se le pueden poner. */
+  inmuneCondiciones?: string[];
   /** Lo de cada turno ya resuelto (porTurno.ts): clave → turnoDesde en que se resolvió. */
   turnoHecho?: Record<string, number>;
 }
@@ -74,6 +78,9 @@ const NOMBRES_CAR: Record<string, Caracteristica> = {
 
 /** Salvaciones de una criatura: el modificador de cada característica y, encima, las de su línea «Des +5, Sab +3». */
 export function salvacionesCriatura(c?: Criatura): Partial<Record<Caracteristica, number>> {
+  // Con la ficha estructurada (fichaCriatura.ts), sus números; si no, el texto de siempre
+  const ficha = salvacionesDeFicha(c);
+  if (ficha) return ficha;
   const r: Partial<Record<Caracteristica, number>> = {};
   for (const k of CARS) if (c?.caracteristicas?.[k] !== undefined) r[k] = modCar(c.caracteristicas[k]);
   for (const m of (c?.salvaciones ?? '').matchAll(/(\p{L}+)\.?\s*([+\-−])\s*(\d+)/gu)) {
@@ -135,19 +142,47 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
   const i = instancia(e, id);
   if (!i) return undefined;
   const c = plantillaDe(e, i);
-  const cond = efectosCondiciones(i, edicionDe(e));
+  const mods = modsCriatura(c, i);
+  const inmuneCondiciones = inmunesCriatura(c, mods);
+  const cond = efectosCondiciones(i, edicionDe(e), inmuneCondiciones);
+  const caBase = i.ca ?? c?.ca;
   return {
     tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl, tokenUrl: c?.tokenUrl,
-    pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: i.ca ?? c?.ca,
+    pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: caBase === undefined ? undefined : caBase + sumaMods(mods, 'ca'),
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
     salvaciones: salvacionesCriatura(c), velocidad: velocidadesDeTexto(c?.velocidad),
     tamano: tamanoDe(c?.tamano), espacio: espacioDe(tamanoDe(c?.tamano), espacioDeTexto(i.espacio) ?? espacioCriatura(c)),
     // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
     // con la edición de la campaña
-    resistencias: [...lista(c?.resistencias), ...(cond.resistenciaTodo.length ? [TODO_EL_DANO] : [])],
-    inmunidades: [...lista(c?.inmunidades), ...cond.inmuneDano.map((x) => x.tipo)], vulnerabilidades: lista(c?.vulnerabilidades),
-    caido: i.pvActual <= 0, plantilla: c,
+    // Las de su ficha, las de sus pasivas y las de los efectos que lleva (un conjuro que le da resistencia), una vez
+    // cada una: ajustarDano mira si alguna cubre el daño, así que repetirla no la aplica dos veces
+    resistencias: [...listaDefensas(c?.resistencias), ...textosMods(mods, 'resistencia'), ...(cond.resistenciaTodo.length ? [TODO_EL_DANO] : [])],
+    inmunidades: [...listaDefensas(c?.inmunidades), ...textosMods(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => x.tipo)],
+    vulnerabilidades: [...listaDefensas(c?.vulnerabilidades), ...textosMods(mods, 'vulnerabilidad')],
+    caido: i.pvActual <= 0, plantilla: c, ...(inmuneCondiciones.length ? { inmuneCondiciones } : {}),
   };
+}
+
+/**
+ * Las líneas de defensa de un texto de bestiario. Lo de «no mágico» se reparte a cada tipo de su línea: «contundente,
+ * perforante y cortante de ataques no mágicos» son tres líneas, las tres con «no mágico» (antes solo lo llevaba la última).
+ */
+export function listaDefensas(texto?: string): string[] {
+  return (texto ?? '').split(';').flatMap((linea) => {
+    const partes = lista(linea);
+    const noMagico = /no magic|nonmagical|non-magical/.test(norm(linea));
+    return noMagico && partes.length > 1 ? partes.map((x) => (/no magic|nonmagical|non-magical/.test(norm(x)) ? x : `${x} (no mágico)`)) : partes;
+  });
+}
+
+/** Lo que cambia a una criatura: sus pasivas automáticas (de la plantilla) y los efectos que lleva (la instancia). */
+export const modsCriatura = (c: Criatura | undefined, i: Pick<Instancia, 'efectos'>): ModActivo[] => [...modsPasivas(c), ...modsEfectos(i)];
+const textosMods = (mods: ModActivo[], objetivo: ModActivo['objetivo']) => [...new Set(mods.filter((m) => m.objetivo === objetivo && m.texto?.trim()).map((m) => m.texto!.trim()))];
+const sumaMods = (mods: ModActivo[], objetivo: ModActivo['objetivo']) => mods.filter((m) => m.objetivo === objetivo && !m.fijar).reduce((s, m) => s + (m.valor ?? 0), 0);
+
+/** Las condiciones a las que es inmune una criatura: las de su ficha y las de sus pasivas o efectos. */
+function inmunesCriatura(c: Criatura | undefined, mods: ModActivo[]): string[] {
+  return [...new Set([...(c?.inmuneCondiciones ?? []), ...textosMods(mods, 'inmuneCondicion')].map((x) => condicionDe(x) ?? norm(x)))];
 }
 
 // ── Daño con resistencias ─────────────────────────────────────────
@@ -225,6 +260,22 @@ export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string;
   return { estado, dano, defensa };
 }
 
+/**
+ * Daño ya ajustado a sus defensas (lo ha calculado quien lo prepara, objetivo a objetivo): se aplica tal cual. En un
+ * personaje pasa por lo de siempre (PV temporales, concentración, 0 PV).
+ */
+export function danarAjustado(e: Estado, id: string, n: number): Estado {
+  const dano = Math.max(0, Math.floor(n));
+  if (!dano) return e;
+  if (e.personajes.some((p) => p.id === id)) return recibirDano(e, id, dano);
+  if (!instancia(e, id)) throw sinActor();
+  return fijarInstancia(e, id, (i) => {
+    const temp = i.pvTemporales ?? 0, absorbe = Math.min(temp, dano);
+    const { pvTemporales: _t, ...resto } = i;
+    return { ...resto, ...(temp - absorbe ? { pvTemporales: temp - absorbe } : {}), pvActual: Math.max(0, i.pvActual - (dano - absorbe)) };
+  });
+}
+
 /** Curación a cualquier actor (sin pasar de sus PV máximos). */
 export function curarActor(e: Estado, id: string, n: number): Estado {
   if (e.personajes.some((p) => p.id === id)) return cambiarPv(e, id, Math.max(0, n)).estado;
@@ -296,9 +347,12 @@ export function cambiarCondicionesActor(e: Estado, id: string, c: CambioCondicio
     const r = cambiarCondiciones(e, id, { condiciones: lista, ...(c.agotamiento !== undefined ? { agotamiento: c.agotamiento } : {}) });
     return { ...r, personajes: r.personajes.map((p) => (p.id === id ? conDetalle(p, podar(detalle, p.condiciones)) : p)) };
   }
+  // Una criatura inmune a una condición no la recibe (su ficha lo dice: «Inmunidad a estados: envenenado»)
+  const inmunes = new Set(a.inmuneCondiciones ?? []);
+  const vale = (x: string) => !inmunes.has(condicionDe(x) ?? norm(x));
   return fijarInstancia(e, id, (i) => {
     const vistas = new Set<string>();
-    const condiciones = lista.map((x) => x.trim()).filter((x) => x && !vistas.has(claveCondicion(x)) && (vistas.add(claveCondicion(x)), true));
+    const condiciones = lista.filter((x) => i.condiciones.includes(x) || vale(x)).map((x) => x.trim()).filter((x) => x && !vistas.has(claveCondicion(x)) && (vistas.add(claveCondicion(x)), true));
     const sig: Instancia = { ...i, condiciones };
     if (c.agotamiento !== undefined) {
       const n = Math.max(0, Math.min(AGOTAMIENTO_MAX, Math.round(c.agotamiento)));

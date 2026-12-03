@@ -8,8 +8,9 @@
 // (modificadores `acciones`, `adicionales` y `reacciones` de sus rasgos, objetos y efectos) y la Oleada de acción da
 // una acción más solo ese turno (`economia.extra`). Cuántas tiene, `maximoRecurso`; cuántas lleva, la economía.
 
-import { actorDe, instancia } from './actor';
-import { modsEfectos, modsPersonaje, type ModActivo } from './efectos';
+import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
+import { modsPersonaje, type ModActivo } from './efectos';
+import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
 import type { Economia, Estado, ObjetivoMod } from './tipos';
@@ -61,7 +62,15 @@ function modsDe(e: Estado, id: string): ModActivo[] {
   const p = e.personajes.find((x) => x.id === id);
   if (p) return modsPersonaje(e, p);
   const i = instancia(e, id);
-  return i ? modsEfectos(i) : [];
+  return i ? modsCriatura(plantillaDe(e, i), i) : [];
+}
+
+/** Cuántas tiene de base: un personaje, una de cada; una criatura, las de su ficha (fichaCriatura.ts, `recursos`). */
+function baseRecurso(e: Estado, id: string, r: RecursoTurno): number {
+  const i = e.personajes.some((p) => p.id === id) ? undefined : instancia(e, id);
+  if (!i) return 1;
+  const x = recursosDe(plantillaDe(e, i));
+  return r === 'accion' ? x.acciones : r === 'adicional' ? x.adicionales : x.reacciones;
 }
 
 /** De dónde le salen las de más (para la ventana informativa): «Acelerar», «Oleada de acción»… */
@@ -87,7 +96,7 @@ export function maximoRecurso(e: Estado, id: string, r: RecursoTurno): number {
     }
   }
   const extra = economiaDe(e, id).extra?.[r] ?? 0;
-  return Math.max(0, Math.min(RECURSO_MAX, Math.max(1 + suma, fija) + extra));
+  return Math.max(0, Math.min(RECURSO_MAX, Math.max(baseRecurso(e, id, r) + suma, fija) + extra));
 }
 
 export interface EstadoRecurso { max: number; gastadas: number; quedan: number }

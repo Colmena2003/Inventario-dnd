@@ -32,6 +32,7 @@ import { criaturaDePersonaje, personajeDelCreador } from '../domain/pnj';
 import type { DestinoCreador } from './creador/Creador';
 import { EditorHabilidadesCriatura, TiradasCriatura } from './HabilidadCriatura';
 import { CampoLista } from './CampoLista';
+import { TallerCriatura } from './criatura/TallerCriatura';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
@@ -78,6 +79,8 @@ export function Bestiario({ busqueda, libro }: { busqueda: string; libro: Libro 
   const [orden, setOrden] = useState<Orden>('recientes');
   const [ver, setVer] = useState<string | null>(null);
   const [editar, setEditar] = useState<{ id?: string } | null>(null);
+  // La que se acaba de crear en el taller (que sigue abierto, guardando solo): al cerrarlo, se ve su ficha
+  const creada = useRef<string | undefined>(undefined);
   // Propone la edición de la partida; las criaturas sin edición salen siempre
   const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));
 
@@ -143,7 +146,15 @@ export function Bestiario({ busqueda, libro }: { busqueda: string; libro: Libro 
       )}
 
       {viendo && !editar && <FichaCriatura c={viendo} libro={libro} onCerrar={() => setVer(null)} onEditar={() => setEditar({ id: viendo.id })} />}
-      {editar && (
+      {editar && libro === 'dm' && (
+        <TallerCriatura
+          key={editar.id ?? 'nueva'} criaturaId={editar.id}
+          onCreada={(id) => { creada.current = id; }}
+          onCerrar={() => { const id = editar.id ?? creada.current; creada.current = undefined; setEditar(null); if (id) setVer(id); }}
+          onEliminada={() => { setEditar(null); setVer(null); }}
+        />
+      )}
+      {editar && libro !== 'dm' && (
         <EditorCriatura
           key={editar.id ?? 'nueva'} inicial={todas.find((c) => c.id === editar.id)} libro={libro}
           onCerrar={() => setEditar(null)}

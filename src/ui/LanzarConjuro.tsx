@@ -18,9 +18,9 @@ import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { CasillaEspacios } from './EspaciosConjuro';
 import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
-import { hechizoResuelto, motivoNoLanzar, vistaLanzamiento } from '../domain/lanzamiento';
+import { hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { primerNombre } from '../domain/reglas';
-import type { HabilidadPj, Personaje } from '../domain/tipos';
+import type { Estado, HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
@@ -38,8 +38,17 @@ const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gr
 /** Con tantos, es que vale para toda la party. */
 const SIN_LIMITE = 20;
 
-export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj; onCerrar: () => void }) {
-  const { estado, rol, lanzarHechizo } = useCofre();
+/**
+ * Lanzar un conjuro. Con `criatura`, quien lanza es una criatura de la mesa puesta como sombra (lanzadorCriatura.ts):
+ * el mismo diálogo y el mismo lanzamiento, con la mesa que la incluye y su propio `lanzar`.
+ */
+export function DialogoLanzar({ p, h, onCerrar, criatura }: {
+  p: Personaje; h: HabilidadPj; onCerrar: () => void;
+  criatura?: { estado: Estado; lanzar: (el: EleccionLanzamiento) => { ok: true; texto: string } | { ok: false; motivo: string } };
+}) {
+  const cofre = useCofre();
+  const { rol, lanzarHechizo } = cofre;
+  const estado = criatura?.estado ?? cofre.estado;
   const esDm = rol?.tipo === 'dm';
   const avisar = useAvisar();
   const chat = useChat();
@@ -89,7 +98,8 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const limite = enZona || conPlantilla ? Infinity : vista.maximo;
   // Quién puede ser objetivo: la party y las criaturas del combate o de su escena (en una zona, solo la party)
   const candidatos = useMemo(() => {
-    const todos = candidatosObjetivo(estado, p.id, esDm).filter((c) => !enZona || c.esPersonaje || conPlantilla);
+    // La criatura que lanza sale una vez (como sombra), no también como criatura
+    const todos = candidatosObjetivo(estado, p.id, esDm).filter((c) => (!enZona || c.esPersonaje || conPlantilla) && !(criatura && !c.esPersonaje && c.id === p.id));
     // Contra enemigos, primero los enemigos
     return contraEnemigos ? [...todos].reverse() : todos;
   }, [estado, p.id, esDm, enZona, contraEnemigos, conPlantilla]);
@@ -138,7 +148,7 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
 
   const gasto = gastoAPreguntar(estado, p.id, hechizo.id);
   const lanzar = () => {
-    const r = lanzarHechizo(eleccion, gasto && !gastaSi ? { sinGasto: true } : {});
+    const r = criatura ? criatura.lanzar(eleccion) : lanzarHechizo(eleccion, gasto && !gastaSi ? { sinGasto: true } : {});
     if (!r.ok) { avisar(r.motivo, true); return; }
     if (!chat.abierto) chat.abrir('registro');
     avisar(r.texto);

@@ -5,14 +5,15 @@
 // (ui/Monstruo.tsx) tira con eso: el ataque sale al registro con su botón de daño (y el daño, con «Aplicar», A3.5).
 // También las salvaciones y pruebas de la criatura, y sus acciones legendarias (se recuperan al empezar su turno).
 
-import { instancia, normalizar, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
+import { instancia, modsCriatura, normalizar, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
+import { bonoHabilidadFicha, recursosDe } from './fichaCriatura';
 import { modificador } from './reglas';
 import { tiradaDeValor } from './ataques';
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, HABILIDAD_INGLES } from './catalogo';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, QUIEN_DM, azar, CASEROS, parsearFormula, type Tirada } from './dados';
 import { edicionDe } from './ediciones';
-import { aplicar, modsEfectos, sumar, valor, type Valor } from './efectos';
+import { aplicar, sumar, valor, type Valor } from './efectos';
 import type { Caracteristica, Estado, Habilidad, HabilidadCriatura, Instancia, ObjetivoMod, SiguienteDano } from './tipos';
 
 export interface DatosAccion {
@@ -74,7 +75,8 @@ function conCondiciones(e: Estado, i: Instancia, v: Valor, que: 'ataque' | 'salv
   const c = efectosCondiciones(i, edicionDe(e));
   const desv = que === 'ataque' ? c.desvAtaques : que === 'salvacion' ? [...c.desvSalv, ...(car === 'des' ? c.desvSalvDes : [])] : c.desvPruebas;
   const vent = que === 'ataque' ? c.ventAtaques : [];
-  return { ...v, ...(desv.length ? { desv } : {}), ...(vent.length ? { vent } : {}) };
+  // Se suman a las que ya traiga (las de sus pasivas o efectos), no las sustituyen
+  return { ...v, ...(desv.length ? { desv: [...(v.desv ?? []), ...desv] } : {}), ...(vent.length ? { vent: [...(v.vent ?? []), ...vent] } : {}) };
 }
 
 /**
@@ -110,7 +112,10 @@ export function prepararTiradaCriatura(e: Estado, instanciaId: string, que: 'sal
   const c = plantillaDe(e, i);
   const bono = que === 'salvacion' ? salvacionesCriatura(c)[car] ?? 0 : c?.caracteristicas?.[car] !== undefined ? modificador(c.caracteristicas[car]!) : 0;
   const motivo = `${que === 'salvacion' ? 'Salvación' : 'Prueba'} de ${ABREV_CAR[car]}`;
-  const prep = tiradaDeValor(conCondiciones(e, i, valor(bono, ABREV_CAR[car]), que, car), motivo, { salvacion: que === 'salvacion' });
+  // Lo que le dan sus pasivas y sus efectos (ventaja en las salvaciones de SAB, +1 de Bendecir…)
+  const objetivos: ObjetivoMod[] = que === 'salvacion' ? ['salv:todas', `salv:${car}`] : ['pruebas:todas', `prueba:${car}`];
+  const conMods = aplicar(valor(bono, ABREV_CAR[car]), modsCriatura(c, i), objetivos);
+  const prep = tiradaDeValor(conCondiciones(e, i, conMods, que, car), motivo, { salvacion: que === 'salvacion' });
   return crearTirada({ ...base(i), seleccion: prep.seleccion, modificador: prep.modificador, motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), ...(prep.sinCritico ? { sinCritico: true } : {}) }, generar);
 }
 
@@ -133,7 +138,8 @@ function leerPericias(texto = '') {
 /** El selector y el dado usan el mismo valor, con los efectos y las condiciones de esa instancia. */
 export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'salvacion') {
   const c = plantillaDe(e, i);
-  const efectos = modsEfectos(i);
+  // Sus efectos y sus pasivas automáticas (ventaja en salvaciones, +2 a Percepción…)
+  const efectos = modsCriatura(c, i);
   const cond = efectosCondiciones(i, edicionDe(e));
   const conBono = (car: Caracteristica, id: Habilidad | Caracteristica, nombre: string, explicito: number | undefined, objetivos: ObjetivoMod[]) => {
     const base = c?.caracteristicas?.[car] ?? 10;
@@ -151,7 +157,8 @@ export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'sa
     const bonos = salvacionesCriatura(c);
     return CARACTERISTICAS.map(([car, , nombre]) => conBono(car, car, nombre, bonos[car], ['salv:todas', `salv:${car}`]));
   }
-  const bonos = leerPericias(c?.pericias);
+  // Con la ficha estructurada, sus números; si no, los del texto
+  const bonos = c?.habilidadesFicha ? Object.fromEntries(HABILIDADES.map(([id]) => [id, bonoHabilidadFicha(c, id)!])) as Partial<Record<Habilidad, number>> : leerPericias(c?.pericias);
   return HABILIDADES.map(([id, nombre, car]) => conBono(car, id, nombre, bonos[id], ['pruebas:todas', `prueba:${car}`, `hab:${id}`]));
 }
 
@@ -160,7 +167,18 @@ export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'sa
 /** Cuántas acciones legendarias tiene por ronda: las de la instancia, o 3 si su plantilla tiene alguna [5e]. */
 export function legendariasMax(e: Estado, i: Instancia): number {
   if (i.legendarias?.max !== undefined) return i.legendarias.max;
-  return plantillaDe(e, i)?.habilidades.some((h) => h.tipo === 'legendaria') ? 3 : 0;
+  // Las de su ficha (fichaCriatura.ts); sin apuntar, 3 si tiene alguna
+  return recursosDe(plantillaDe(e, i)).legendarias;
+}
+
+/** Gasta `n` acciones legendarias de golpe (una que cuesta 2). */
+export function gastarLegendarias(e: Estado, instanciaId: string, n: number): Estado {
+  const i = instancia(e, instanciaId);
+  if (!i) throw new Error('Esa criatura ya no está en el combate');
+  const max = legendariasMax(e, i);
+  const usadas = (i.legendarias?.usadas ?? 0) + n;
+  if (usadas > max) throw new Error(`No le quedan acciones legendarias: le quedan ${Math.max(0, max - (i.legendarias?.usadas ?? 0))} y cuesta ${n}`);
+  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === instanciaId ? { ...x, legendarias: { ...x.legendarias, usadas } } : x)) };
 }
 
 /** Gasta (1) o devuelve (−1) una acción legendaria. */

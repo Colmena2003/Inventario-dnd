@@ -26,9 +26,13 @@ export interface ReglasMesa {
   critico?: ReglaCritico;
   descansos?: ReglaDescanso;
   vidaMonstruos?: ReglaVidaMonstruos;
+  defensasMonstruos?: ReglaDefensasMonstruos;
 }
 
-export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra' };
+/** Qué saben los jugadores de las defensas de los monstruos (fichaCriatura.ts): las vulnerabilidades, nunca. */
+export type ReglaDefensasMonstruos = 'visibles' | 'ocultas';
+
+export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles' };
 
 /** Las reglas que aún no aplica la app (las del Cofre: «pide al Cofre» en docs/hoja-de-ruta/ESTADO-MESA.md). */
 export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>(['critico', 'descansos']);
@@ -57,6 +61,10 @@ export const OPCIONES_REGLAS_MESA = {
     { id: 'barra', nombre: 'Solo la barra', texto: 'El velo a cuartos, sin cifras: se ve si está herido o casi muerto, no cuánto.' },
     { id: 'cifras', nombre: 'La barra y los puntos de vida', texto: 'El velo exacto y las cifras: se sabe lo que le queda.' },
     { id: 'oculta', nombre: 'Nada', texto: 'Ni velo ni cifras: el Máster lo cuenta. Caído sí se ve.' },
+  ],
+  defensasMonstruos: [
+    { id: 'visibles', nombre: 'Resistencias e inmunidades a la vista', texto: 'Los jugadores ven en el token a qué resiste o es inmune. Las vulnerabilidades, solo el Máster.' },
+    { id: 'ocultas', nombre: 'Todo oculto', texto: 'Los jugadores lo descubren pegando: ni resistencias ni inmunidades a la vista.' },
   ],
 } as const satisfies { [K in keyof ReglasMesa]-?: readonly { id: NonNullable<ReglasMesa[K]>; nombre: string; texto: string }[] };
 

@@ -43,7 +43,8 @@ import { Token } from '../Token';
 import { enCombate } from '../../domain/accionesComunes';
 import { MovimientoBarra } from './MovimientoBarra';
 import { DialogoRasgo } from '../UsarRasgo';
-import { BarraCriatura, EconomiaActor } from './CombateMesa';
+import { EconomiaActor } from './CombateMesa';
+import { BarraCriatura } from '../criatura/BarraCriatura';
 import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, type FichaInfo } from './InfoHud';
 import { FilaInsignias } from './Insignias';
 
