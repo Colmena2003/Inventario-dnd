@@ -13,16 +13,18 @@ import { PETICIONES_MAX } from './peticiones';
 import { privadaPara, REGISTRO_MAX } from './registro';
 import { bolsasDe, columnasFicha, columnasObjeto, completarObjeto } from './visibilidad';
 import { columnasDocumento } from './diario';
+import { columnasConocido } from './conocidos';
+import { columnasTienda, columnasTrato } from './tiendas';
 import { HISTORIAL_MAX } from './reglas';
 
-export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas';
+export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos';
 
-export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas'];
+export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos'];
 
 /** Historiales: se añade y se recortan solos al leerlos; nadie borra una entrada al anotar otra. */
 const HISTORIALES: Partial<Record<NombreTabla, number>> = { registro: REGISTRO_MAX, peticiones: PETICIONES_MAX, movimientos: HISTORIAL_MAX };
 /** Listas con orden propio (el de la pantalla): cada fila guarda su puesto `o`. */
-const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas']);
+const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos']);
 
 export interface Fila {
   t: NombreTabla;
@@ -116,6 +118,11 @@ export function repartir(e: Estado): Fila[] {
   }));
   // El Atlas (atlas.ts; supabase/19-atlas.sql): mapas y marcas, una fila cada uno. Lo secreto se esconde en pantalla
   (e.atlas ?? []).forEach((x, i) => filas.push({ t: 'atlas', id: x.id, d: limpio(x) as never, o: i }));
+  // El registro de PNJ de la party (conocidos.ts; supabase/20-pnj-registro.sql): a quién se enseña, en sus columnas
+  (e.conocidos ?? []).forEach((x, i) => filas.push({ t: 'conocidos', id: x.id, d: limpio(x) as never, o: i, ...columnasConocido(x) }));
+  // Tiendas y tratos (tiendas.ts; supabase/21-tiendas.sql): la tienda cerrada solo para el Máster; el trato, para él y quien trata
+  (e.tiendas ?? []).forEach((x, i) => filas.push({ t: 'tiendas', id: x.id, d: limpio(x) as never, o: i, ...columnasTienda(x) }));
+  (e.tratos ?? []).forEach((x, i) => filas.push({ t: 'tratos', id: x.id, d: limpio(x) as never, o: i, ...columnasTrato(x) }));
   return filas;
 }
 
@@ -153,6 +160,9 @@ export function juntar(filas: Iterable<Fila>): Estado {
     ...(mesa ? { mesa } : {}),
     ...(de.fichas.length ? { fichas: lista('fichas') } : {}),
     ...(de.atlas.length ? { atlas: lista('atlas') } : {}),
+    ...(de.conocidos.length ? { conocidos: lista('conocidos') } : {}),
+    ...(de.tiendas.length ? { tiendas: lista('tiendas') } : {}),
+    ...(de.tratos.length ? { tratos: lista('tratos') } : {}),
   };
 }
 

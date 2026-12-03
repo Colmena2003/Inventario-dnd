@@ -9,6 +9,8 @@ import type { Records } from './records';
 import type { ClaveIcono } from '../ui/iconos';
 import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
+import type { Plantilla } from './areasMesa';
+import type { Area } from './alcances';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
 
@@ -114,6 +116,28 @@ export interface EfectoTemporal {
   lanzamientoId?: string;
   /** Lo que hace en cada turno de quien lo lleva (porTurno.ts): «2d6 de fuego al comienzo de sus turnos». */
   porTurno?: PorTurno;
+  /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
+  iconoUrl?: string;
+  /**
+   * El área que deja en el mapa (Nube apestosa, Rayo de luna, Plaga de insectos…): la lleva el efecto de quien lo lanza
+   * y se va con él (al perder la concentración o acabarse su duración). Quien lo lanza y el Máster la mueven.
+   */
+  area?: AreaEnMapa;
+}
+
+/** Un área que se queda en el mapa mientras dura su conjuro (areasMesa.ts). En casillas de su escena. */
+export interface AreaEnMapa {
+  escenaId: string;
+  plantilla: Plantilla;
+  /** Cómo es el área del conjuro, para volver a ponerla con el ratón. */
+  forma: Area;
+  personal?: boolean;
+  /** Va con quien lo lanza (Guardianes espirituales): su centro es el de su ficha. */
+  sigue?: boolean;
+  color: string;
+  /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
+  salvacion?: { car: Caracteristica; cd: number };
+  dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' };
 }
 
 /** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
@@ -400,8 +424,10 @@ export interface HabilidadPj {
   compendioId?: string;
   /** El rasgo que originó esta elección (una opción de espíritu totémico viene de «Path of the Totem Warrior»). */
   origen?: string;
-  /** Su icono en el compendio. */
+  /** Imagen subida o elegida en el compendio. */
   iconoUrl?: string;
+  /** Icono general elegido cuando el rasgo no tiene imagen. */
+  icono?: string;
   /** Efectos que acompañan a sus ataques o a su uso (efectosAtaque.ts). */
   efectosAtaque?: EfectoAtaque[];
   /**
@@ -483,6 +509,11 @@ export interface Personaje {
     /** Competencias con armas, armaduras y herramientas añadidas a mano o elegidas; el resto sale de sus rasgos (competenciasEquipo.ts). */
     armas?: string[]; armaduras?: ('ligera' | 'media' | 'pesada' | 'escudos')[]; herramientas?: string[];
   };
+  /**
+   * Idiomas elegidos o añadidos a mano (C-6). Los fijos (raza, trasfondo, clase) no se guardan: salen de lo que es el
+   * personaje (idiomas.ts, `idiomasDe`).
+   */
+  idiomas?: string[];
   /** Velocidad a pie en pies. */
   velocidad?: number;
   tamano?: Tamano;
@@ -559,7 +590,9 @@ export type ObjetivoMod =
   | 'sentido:oscuridad' | 'sentido:ciega' | 'sentido:temblor' | 'sentido:verdadera'
   | 'resistencia' | 'inmunidad' | 'vulnerabilidad' | 'inmuneCondicion'
   | 'compSalv' | 'compHab' | 'pericia'
-  | 'ventaja' | 'desventaja' | 'nota';
+  | 'ventaja' | 'desventaja' | 'nota'
+  // Economía de acción (economia.ts): acciones, adicionales y reacciones de más (Acelerar, un rasgo, un objeto)
+  | 'acciones' | 'adicionales' | 'reacciones';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
@@ -968,10 +1001,13 @@ export interface TablaAleatoria {
 
 /** Lo que lleva gastado un actor en el turno (economia.ts, A2.6). Se recupera al empezar su turno. */
 export interface Economia {
-  accion?: true;
-  adicional?: true;
-  reaccion?: true;
+  /** Cuántas lleva gastadas (`true`, de antes, es una). Cuántas tiene lo dice economia.ts (`maximoRecurso`). */
+  accion?: true | number;
+  adicional?: true | number;
+  reaccion?: true | number;
   objeto?: true;
+  /** Las que le han dado de más solo este turno (Oleada de acción: una acción más). */
+  extra?: { accion?: number; adicional?: number; reaccion?: number };
   /** Pies que lleva movidos. */
   pies?: number;
   // ── Las acciones comunes del tablero (M-3, domain/movimiento.ts); se van con lo demás al empezar su turno ──
@@ -1043,7 +1079,7 @@ export interface RefAtaque {
  * Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). La CD de la salvación
  * va ya calculada; `tirada` y `efectoTirada` son de las tarjetas de antes de la versión 7.
  */
-export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada' | 'iconoUrl' | 'efectosAtaque'> & { habilidadId?: string };
+export type TarjetaHabilidad = Pick<HabilidadPj, 'nombre' | 'tipo' | 'coste' | 'descripcion' | 'mecanica' | 'tiradas' | 'salvacion' | 'tirada' | 'efectoTirada' | 'iconoUrl' | 'icono' | 'efectosAtaque'> & { habilidadId?: string };
 
 /** Una tirada de daño que espera su botón en el registro. */
 export interface ParteDano {
@@ -1066,6 +1102,34 @@ export interface ResultadoObjetivo {
   personajeId: string;
   nombre: string;
   cambios: string[];
+  /** Su salvación, para enseñarla con su dado: los d20 que salieron, su bono y si la supera. */
+  salvacion?: SalvacionTirada;
+}
+
+/** Una salvación ya tirada, tal como sale en la tarjeta. `falla`: la falla sin tirar (paralizado contra DES). */
+export interface SalvacionTirada {
+  car: Caracteristica;
+  cd: number;
+  total: number;
+  supera: boolean;
+  dados?: number[];
+  mod?: number;
+  modo?: Modo;
+  falla?: true;
+}
+
+/** El daño que le ha llegado a cada uno de un área o de un conjuro con objetivos: ya aplicado. */
+export interface GolpeObjetivo {
+  personajeId: string;
+  nombre: string;
+  n: number;
+  /** Superó la salvación (la mitad o nada). */
+  supera?: boolean;
+  pvAntes?: number;
+  pvDespues?: number;
+  pvMax?: number;
+  /** CD de la salvación de concentración que tiene que tirar. */
+  concentracion?: number;
 }
 
 /** Copia de un lanzamiento tal como ocurrió, con sus números: la tarjeta del registro no cambia después. */
@@ -1113,6 +1177,10 @@ export interface TarjetaLanzamiento {
   lanzamientoId?: string;
   /** Alguien lo ha contrarrestado (Contrahechizo, reacciones.ts): quién y si el conjuro falla. */
   contrarrestado?: { por: string; exito: boolean };
+  /** El daño que ya ha llegado a cada objetivo (un rasgo que tira el daño al usarlo). */
+  golpes?: GolpeObjetivo[];
+  /** Se repite sobre quien está dentro de su área (no se gasta nada). */
+  repeticion?: true;
 }
 
 /** Una parte del daño que sigue a un ataque, con cómo es su crítico. */
@@ -1132,11 +1200,15 @@ export type EntradaRegistro = {
 } & (
   | {
     tipo: 'mensaje'; texto: string; emote?: boolean;
+    /** Un rasgo susurrado usa la misma fila privada y el mismo remitente que cualquier mensaje. */
+    rasgo?: { personajeId: string; nombrePersonaje: string; habilidad: TarjetaHabilidad };
     /** Privado: solo lo ven quien lo escribe y este personaje (o «dm»). */
     para?: string;
   }
   | {
     tipo: 'tirada'; tirada: Tirada; ataque?: RefAtaque; respondeA?: string; nota?: string;
+    /** El daño de un conjuro ya aplicado a cada uno (prepararDanoConjuro): la tarjeta lo enseña en filas. */
+    golpes?: GolpeObjetivo[];
     /** Ataque de un rasgo: el daño que se puede tirar desde el mismo mensaje (doblado si fue crítico). */
     siguiente?: SiguienteDano;
     /** Icono del conjuro o rasgo que tira, si tiene. */
@@ -1246,4 +1318,9 @@ export interface Estado {
   fichas?: import('./fichas').Ficha[];
   /** El Atlas: los mapas del mundo y sus marcas (atlas.ts, herramienta atlas). */
   atlas?: import('./atlas').ElementoAtlas[];
+  /** El registro de PNJ de la party, «Personajes conocidos» (conocidos.ts, C-5). */
+  conocidos?: import('./conocidos').Conocido[];
+  /** Las tiendas y los tratos con ellas (tiendas.ts, C-7). */
+  tiendas?: import('./tiendas').Tienda[];
+  tratos?: import('./tiendas').Trato[];
 }

@@ -203,13 +203,46 @@ export function quitarEntrada(d: DisposicionBarra, c: Colocacion, id: string): D
 /** Lo devuelve de la bandeja: cae solo en su zona (o en la casilla donde se suelte, con `moverACasilla`). */
 export const devolverEntrada = (d: DisposicionBarra, id: string): DisposicionBarra => ({ ...d, quitados: d.quitados.filter((x) => x !== id) });
 
-/** Mueve un separador a otra columna, sin cruzarse con el otro ni salirse; lo colocado se queda donde está. */
+/**
+ * Mueve un separador a otra columna, sin cruzarse con el otro ni salirse. Cada icono se queda en su zona (la de la
+ * columna donde está ahora): lo que está a la derecha del separador se desplaza con él, lo de la izquierda se queda, y
+ * si a una zona que encoge ya no le cabe algo, se recoloca en el primer hueco de esa misma zona (fila a fila). Una zona
+ * solo encoge mientras le quepa lo que tiene: tantas casillas como iconos, como poco, y nunca menos de una columna.
+ * `c` es la colocación de antes de empezar a arrastrar, así que ir y volver deja todo como estaba.
+ */
 export function moverDivisor(d: DisposicionBarra, c: Colocacion, cual: 0 | 1, columna: number): DisposicionBarra {
   const [a, b] = c.divisores;
-  const n = cual === 0 ? Math.max(1, Math.min(b - 1, columna)) : Math.max(a + 1, Math.min(c.columnas - 1, columna));
-  if ((cual === 0 ? a : b) === n) return d;
+  const zonaCol = (col: number) => (col < a ? 0 : col < b ? 1 : 2);
+  const cuenta = [0, 0, 0];
+  c.celdas.forEach((fila) => fila.forEach((id, col) => { if (id) cuenta[zonaCol(col)]++; }));
+  const ancho = (z: number) => Math.max(1, Math.ceil(cuenta[z] / c.filas));
+  const n = cual === 0
+    ? Math.max(ancho(0), Math.min(b - ancho(1), columna))
+    : Math.max(a + ancho(1), Math.min(c.columnas - ancho(2), columna));
+  const antes = cual === 0 ? a : b;
+  if (antes === n) return d;
   const divisores: [number, number] = cual === 0 ? [n, b] : [a, n];
-  return { ...d, pos: fijar(c), divisores };
+  const delta = n - antes;
+  const zona = (z: number): [number, number] => (z === 0 ? [0, divisores[0]] : z === 1 ? [divisores[0], divisores[1]] : [divisores[1], c.columnas]);
+  // La zona de la derecha del separador que se mueve: sus iconos van con él
+  const derecha = cual + 1;
+  const pos: Record<string, Casilla> = {};
+  const ocupada = new Set<string>();
+  const fuera: { id: string; z: number }[] = [];
+  c.celdas.forEach((fila, f) => fila.forEach((id, col) => {
+    if (!id) return;
+    const z = zonaCol(col);
+    const nueva = z === derecha ? col + delta : col;
+    const [ini, fin] = zona(z);
+    if (nueva >= ini && nueva < fin) { pos[id] = [f, nueva]; ocupada.add(`${f}:${nueva}`); } else fuera.push({ id, z });
+  }));
+  for (const { id, z } of fuera) {
+    const [ini, fin] = zona(z);
+    hueco: for (let f = 0; f < c.filas; f++) for (let col = ini; col < fin; col++) {
+      if (!ocupada.has(`${f}:${col}`)) { pos[id] = [f, col]; ocupada.add(`${f}:${col}`); break hueco; }
+    }
+  }
+  return { ...d, pos, divisores };
 }
 
 /** Una fila más o menos, entre 1 y 5 (lo colocado se queda donde está; lo que estaba en la fila que se va, cae solo). */

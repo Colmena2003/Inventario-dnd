@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import clases from '../data/compendio/clases.json';
+import dotes from '../data/compendio/dotes.json';
+import hechizos from '../data/compendio/hechizos.json';
+import objetos from '../data/compendio/objetos.json';
+import opciones from '../data/compendio/opciones.json';
+import razas from '../data/compendio/razas.json';
+import trasfondos from '../data/compendio/trasfondos.json';
+import type { EntradaClase, EntradaCompendio } from './compendio';
+import { candidatos } from './conjurosOtorgados';
+import { CONJUROS_RASGO } from './conjurosRasgo';
+import { catalogoDe, faltaEnNivel, gananciaDeNivel } from './progresion';
+import { SECRETOS_MAGICOS } from './seleccionConjuros';
+
+const todo = [clases, dotes, hechizos, objetos, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
+const c24 = catalogoDe(todo, '2024');
+const c14 = catalogoDe(todo, '2014');
+const clase = (id: string) => (clases as unknown as EntradaClase[]).find((c) => c.id === id)!;
+
+describe('C-6, grupo C: conjuros a elegir de rasgos de clase y subclase', () => {
+  it('cada regla apunta a un rasgo que existe en el compendio, en su nivel', () => {
+    for (const r of CONJUROS_RASGO) {
+      const c = (clases as unknown as EntradaClase[]).find((x) => x.id === r.sub || x.subclases?.some((s) => s.id === r.sub))!;
+      const rasgos = c.id === r.sub ? c.rasgos ?? [] : c.subclases!.find((s) => s.id === r.sub)!.rasgos;
+      expect(rasgos.some((x) => x.nombre === r.rasgo && x.nivel === r.nivel), `${r.sub} ${r.rasgo} ${r.nivel}`).toBe(true);
+    }
+  });
+
+  it('cada hueco tiene conjuros entre los que elegir', () => {
+    for (const r of CONJUROS_RASGO) for (const c of r.conjuros) if (c.elige) {
+      const cat = r.sub.includes('2024') ? c24 : c14;
+      expect(candidatos(cat.conjuros, c.elige).length, `${r.sub} ${r.rasgo}`).toBeGreaterThanOrEqual(c.elige.cuantos);
+    }
+  });
+
+  it('el brujo de 2024 a nivel 11 pide su Arcano místico de nivel 6, y con él elegido ya no', () => {
+    const g = gananciaDeNivel(clase('clase:warlock-2024'), 11);
+    expect(g.conjurosRasgo.map((x) => x.nombre)).toEqual(['Arcano místico (nivel 6)']);
+    expect(faltaEnNivel(c24, { ...g, conjuros: null }, {}).join()).toMatch(/Arcano místico/);
+    const sexto = c24.conjuros.find((x) => x.clases.includes('Brujo') && x.conjuro.nivel === 6)!;
+    const id = g.conjurosRasgo[0].id;
+    expect(faltaEnNivel(c24, { ...g, conjuros: null }, { conjurosRasgo: { [id]: { elegidos: { 0: [sexto.id] } } } }).join()).not.toMatch(/Arcano/);
+  });
+
+  it('el abjurador de 2024 pide dos conjuros de abjuración de nivel 1 o 2 al elegir la subclase', () => {
+    const g = gananciaDeNivel(clase('clase:wizard-2024'), 3, undefined, 'subclase:wizard-abjurer-2024');
+    expect(g.conjurosRasgo.map((x) => x.nombre)).toEqual(['Erudito de abjuración']);
+  });
+
+  it('los Secretos mágicos del bardo de 2014 son desde el nivel 10', () => {
+    expect(SECRETOS_MAGICOS).toMatchObject({ claseId: 'clase:bard', desde: 10 });
+  });
+});

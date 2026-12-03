@@ -354,7 +354,7 @@ const seConcentra = (lanzadorId: string) => (p: { id: string }, ef: EfectoTempor
 /** El nombre del conjuro en el que se concentra, si hay alguno. */
 export function concentracionDe(e: Estado, lanzadorId: string): string | null {
   const si = seConcentra(lanzadorId);
-  for (const p of e.personajes) for (const ef of p.efectos ?? []) if (si(p, ef)) return ef.nombre;
+  for (const p of [...e.personajes, ...(e.instancias ?? [])]) for (const ef of p.efectos ?? []) if (si(p, ef)) return ef.nombre;
   return null;
 }
 
@@ -413,7 +413,7 @@ const horas = (n: number): Duracion => ({ tipo: 'tiempo', segundos: n * HORA });
 export const EFECTOS_COMUNES: PlantillaEfecto[] = [
   { nombre: 'Bendecir', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'ataque', dado: '1d4' }, { objetivo: 'salv:todas', dado: '1d4' }] },
   { nombre: 'Escudo de la fe', duracion: min(10), concentracion: true, modificadores: [{ objetivo: 'ca', valor: 2 }] },
-  { nombre: 'Acelerar', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'ca', valor: 2 }, { objetivo: 'vel:caminar', valor: 30 }, { objetivo: 'ventaja', texto: 'salvaciones de Destreza' }, { objetivo: 'nota', texto: 'Una acción más por turno' }] },
+  { nombre: 'Acelerar', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'ca', valor: 2 }, { objetivo: 'vel:caminar', valor: 30 }, { objetivo: 'ventaja', texto: 'salvaciones de Destreza' }, { objetivo: 'acciones', valor: 1 }, { objetivo: 'nota', texto: 'La acción de más solo sirve para un ataque, correr, retirarse, esconderse o usar un objeto; al acabar, un turno aturdido' }] },
   { nombre: 'Agrandar', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'ventaja', texto: 'pruebas y salvaciones de Fuerza' }, { objetivo: 'danoExtra', texto: '1d4' }] },
   { nombre: 'Ayuda', duracion: horas(8), modificadores: [{ objetivo: 'pvMax', valor: 5 }] },
   { nombre: 'Paso largo', duracion: horas(1), modificadores: [{ objetivo: 'vel:caminar', valor: 10 }] },

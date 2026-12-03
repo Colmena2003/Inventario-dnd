@@ -8,7 +8,7 @@ import { bolsasDe, reservaFicha } from './visibilidad';
 import { CAMPOS_FICHA, type DatosFicha, type Estado, type FichaObjeto, type Objeto, type Propietario } from './tipos';
 
 /** La parte del objeto que describe qué es (sin dueño, cantidad ni estado). */
-function datosFicha(o: Partial<Objeto>): DatosFicha {
+export function datosFicha(o: Partial<Objeto>): DatosFicha {
   const r: Record<string, unknown> = {};
   for (const k of CAMPOS_FICHA) if (o[k] !== undefined) r[k] = structuredClone(o[k]);
   return r as unknown as DatosFicha;

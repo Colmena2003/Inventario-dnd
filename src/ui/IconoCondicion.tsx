@@ -4,6 +4,7 @@
 // la etiqueta.
 
 import { condicionDe, type IdCondicion } from '../domain/condiciones';
+import { iconoBg3 } from './iconosBg3';
 
 const IMAGEN: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob<string>('../assets/condiciones/*.webp', { eager: true, import: 'default' }))
@@ -15,10 +16,13 @@ const clave = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\
 
 /** El icono de una condición o estado por su nombre («Cegado», «Agotamiento», «Concentración»…), o null si no tiene. */
 export function imagenCondicion(nombre: string): string | null {
-  if (/^agotamiento/i.test(nombre.trim())) return IMAGEN.agotamiento ?? null;
-  return IMAGEN[condicionDe(nombre) ?? clave(nombre)] ?? null;
+  const id = /^agotamiento/i.test(nombre.trim()) ? 'agotamiento' : condicionDe(nombre) ?? clave(nombre);
+  return deId(id);
 }
 
+/** Primero el icono de BG3 de la condición (iconosBg3.ts); el propio, para las que el juego no tiene. */
+const deId = (id: string): string | null => iconoBg3(`condicion:${id}`) ?? IMAGEN[id] ?? null;
+
 export function IconoCondicion({ id, tam = 20, className = '' }: { id: IdCondicion | 'agotamiento'; tam?: number; className?: string }) {
-  return <img src={IMAGEN[id]} alt="" width={tam} height={tam} className={`ic-cond ${className}`} draggable={false} />;
+  return <img src={deId(id) ?? ''} alt="" width={tam} height={tam} className={`ic-cond ${className}`} draggable={false} />;
 }

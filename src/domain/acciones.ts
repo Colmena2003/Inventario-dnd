@@ -33,6 +33,7 @@ import {
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } from './monedas';
 import { aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
+import { moverAreaEfecto, type Plantilla } from './areasMesa';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
 import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, esActor, fijarPvTemporalesActor, instancia, pasarTiempoCondiciones } from './actor';
@@ -52,6 +53,8 @@ import { validarCalendario } from './calendario';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
 import { esAccionMesa, motivoAccionMesa, reducirMesa, type CuerpoAccionMesa } from './accionesMesa';
 import { esAccionAtlas, motivoAccionAtlas, reducirAtlas, type CuerpoAccionAtlas } from './accionesAtlas';
+import { esAccionConocidos, motivoAccionConocidos, reducirConocidos, type CuerpoAccionConocidos } from './accionesConocidos';
+import { esAccionTiendas, motivoAccionTiendas, reducirTiendas, type CuerpoAccionTiendas } from './accionesTiendas';
 import { marcarPorTurno, resolverPorTurno, usarRecarga, type PorTurno } from './porTurno';
 import { usarContrahechizo, usarReaccion, usarReaccionCriatura, type PlanContrahechizo } from './reacciones';
 import { CAMPOS_OBJETO_LIMITADO, cambiarVisibilidad, tocaVisibilidad } from './visibilidad';
@@ -132,6 +135,8 @@ export type CuerpoAccion =
   | { tipo: 'aplicar-efecto'; ids: string[]; efecto: PlantillaEfecto & { id: string } }
   | { tipo: 'editar-efecto'; personajeId: string; efectoId: string; cambios: PlantillaEfecto }
   | { tipo: 'quitar-efecto'; personajeId: string; efectoId: string }
+  /** Mueve el área que un conjuro ha dejado en el mapa (areasMesa.ts): la de quien lo lanza. */
+  | { tipo: 'mover-area'; actorId: string; efectoId: string; plantilla: Plantilla }
   | { tipo: 'terminar-concentracion'; personajeId: string }
   | { tipo: 'pasar-tiempo'; segundos: number }
   // El DM pone el reloj de la campaña en un día y una hora (reloj.ts)
@@ -219,7 +224,11 @@ export type CuerpoAccion =
   // ── El tablero (Listado B): en su propio archivo, accionesMesa.ts ──
   | CuerpoAccionMesa
   // ── El Atlas (herramienta atlas): en su propio archivo, accionesAtlas.ts ──
-  | CuerpoAccionAtlas;
+  | CuerpoAccionAtlas
+  // ── El registro de PNJ de la party (C-5): en su propio archivo, accionesConocidos.ts ──
+  | CuerpoAccionConocidos
+  // ── Tiendas y trueque (C-7): accionesTiendas.ts ──
+  | CuerpoAccionTiendas;
 
 export type TipoAccion = CuerpoAccion['tipo'];
 
@@ -303,6 +312,8 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
   if (rol.tipo === 'espectador') return ESPECTADOR;
   if (esAccionMesa(a)) return motivoAccionMesa(e, a, rol);
   if (esAccionAtlas(a)) return motivoAccionAtlas(e, a, rol);
+  if (esAccionConocidos(a)) return motivoAccionConocidos(e, a, rol);
+  if (esAccionTiendas(a)) return motivoAccionTiendas(e, a, rol);
   const soloDm = SOLO_DM[a.tipo];
   if (soloDm) return esDm(rol) ? null : soloDm;
   const pj = (personajeId: string) => motivoSinPermiso(e, rol, { personajeId });
@@ -352,6 +363,9 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return pj(a.plan.personajeId);
     case 'usar-rasgo':
       return pj(a.plan.personajeId);
+    case 'mover-area':
+      // La de un personaje, su jugador (o el DM); la de una criatura, el DM
+      return instancia(e, a.actorId) ? (esDm(rol) ? null : 'Las criaturas las lleva el DM') : pj(a.actorId);
     case 'lanzar-hechizo':
       // Basta con poder manejar a quien lanza: el conjuro sí cambia a sus objetivos, aunque sean de otro jugador
       return pj(a.plan.lanzadorId);
@@ -461,6 +475,8 @@ const enTurnoDe = <T extends PlantillaEfecto>(ef: T, e: Estado): T => ({ ...ef, 
 function reducir(e: Estado, a: Accion): Estado {
   if (esAccionMesa(a)) return reducirMesa(e, a);
   if (esAccionAtlas(a)) return reducirAtlas(e, a);
+  if (esAccionConocidos(a)) return reducirConocidos(e, a);
+  if (esAccionTiendas(a)) return reducirTiendas(e, a);
   const actor = a.quien.actor;
   switch (a.tipo) {
     case 'mover-objeto': {
@@ -613,6 +629,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'aplicar-efecto': return aplicarEfecto(e, a.ids, enTurnoDe(a.efecto, e));
     case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, enTurnoDe(a.cambios, e));
     case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
+    case 'mover-area': return moverAreaEfecto(e, a.actorId, a.efectoId, a.plantilla);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
     case 'pasar-tiempo': return avanzarReloj(pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado, a.segundos);
     case 'fijar-reloj': return fijarReloj(e, a.dia, a.hora, a.minuto ?? 0);

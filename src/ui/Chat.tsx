@@ -35,9 +35,11 @@ import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
 import { Icono, ImagenObjeto, iniciales } from './piezas';
+import { esIlustracion, IconoRasgo } from './glifos';
 import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
+import { FilasGolpes, FilasSalvacion } from './FilasTarjeta';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
@@ -671,9 +673,11 @@ function TarjetaHab({ l, p, colgadas }: { l: Extract<LineaChat, { tipo: 'habilid
     <article className="tj hab" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nombreTipo(h.tipo)}{h.coste && <small><CosteConIcono coste={h.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        {h.iconoUrl ? <span className="tj-hab-ic"><img src={h.iconoUrl} alt="" /></span> : h.tipo !== 'conjuro' && <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>}
+        {(h.tipo === 'conjuro' ? h.iconoUrl : !esIlustracion(h)) && <span className="tj-hab-ic"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 20} /></span>}
         <h3>{h.nombre}</h3>
       </div>
+      {l.destinatario && <small className="tj-msg-para">Privado para {nombreDe(estado, l.destinatario)}</small>}
+      {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
       {mecanica === 'salvacion' && h.salvacion && <BloqueSalvacion s={{ ...h.salvacion, cd }} />}
       {h.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{h.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
@@ -706,7 +710,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
   const colgadas = danos;
   // Su daño, sin las tiradas de sus efectos
   danos = danos.filter((x) => x.tipo === 'tirada' && !x.efectoId);
-  const nivel = z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const nivel = z.repeticion ? 'Se repite en su área' : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   const [entera, setEntera] = useState(false);
   const [tirando, setTirando] = useState(false);
   const largo = (z.descripcion?.length ?? 0) > LARGO;
@@ -721,7 +725,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
     <article className="tj hab lanz" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        {z.iconoUrl ? <span className="tj-hab-ic"><img src={z.iconoUrl} alt="" /></span> : z.rasgo && <span className="tj-hab-ic"><Icono d={est.d} size={18} /></span>}
+        {(z.iconoUrl || z.rasgo) && <span className="tj-hab-ic"><IconoRasgo h={{ nombre: z.nombre, iconoUrl: z.iconoUrl, tipo: z.rasgo ? 'clase' : 'conjuro' }} tam={z.iconoUrl ? undefined : 20} /></span>}
         <h3>{z.nombre}{z.concentracion && <span className="conc" title="Concentración"> ◆</span>}</h3>
       </div>
       {!!z.detalles?.length && <p className="tj-detalles">{z.detalles.join(' · ')}</p>}
@@ -729,20 +733,22 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <div key={t.tirada.id} className="tj-dano">
           <span className="tj-k">{t.etiqueta && t.tipo === 'otra' ? t.etiqueta : `${NOMBRE_TIRADA[t.tipo]}${t.etiqueta ? ` ${t.etiqueta}` : ''}`}</span>
           <Resultado t={t.tirada} pequeno />
-          {(t.tipo === 'dano' || t.tipo === 'curacion') && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
+          {(t.tipo === 'dano' || t.tipo === 'curacion') && !z.golpes?.length && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
         </div>
       ))}
       {z.salvacion && <BloqueSalvacion s={z.salvacion} />}
       <Contrahechizos l={l} />
       {z.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{z.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
-      {z.objetivos.length > 0 && (
+      <FilasSalvacion objetivos={z.objetivos} />
+      {z.objetivos.some((o) => !o.salvacion) && (
         <ul className="tj-objetivos">
-          {z.objetivos.map((o) => (
+          {z.objetivos.filter((o) => !o.salvacion).map((o) => (
             <li key={o.personajeId}><b>{o.nombre}</b><span>{o.cambios.join(' · ')}</span></li>
           ))}
         </ul>
       )}
+      {!!z.golpes?.length && <FilasGolpes golpes={z.golpes} />}
       {z.gasto && <p className="tj-nota">{z.gasto}.</p>}
       {z.enemigos != null && <p className="tj-nota">Hasta {z.enemigos} {z.enemigos === 1 ? 'criatura' : 'criaturas'}: lo aplica la mesa.</p>}
       {z.efecto && !z.objetivos.length && <p className="tj-nota">{z.efecto}</p>}
@@ -753,9 +759,14 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <div key={x.id} className="tj-dano">
           <span className="tj-k">Daño</span>
           <Resultado t={x.tirada} pequeno />
-          {d?.alSuperar === 'mitad' && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(x.tirada) / 2)}</span>}
-          {x.nota && <p className="tj-nota varias">{x.nota}</p>}
-          <BotonesAplicar t={x.tirada} respondeA={x.id} />
+          {d?.alSuperar === 'mitad' && !x.golpes?.length && <span className="tj-mitad">Si supera la salvación: {Math.floor(total(x.tirada) / 2)}</span>}
+          {/* Con objetivos, el daño ya les ha llegado: sus filas, sin botones de aplicar (lo aplicarían dos veces) */}
+          {x.golpes?.length ? <FilasGolpes golpes={x.golpes} /> : (
+            <>
+              {x.nota && <p className="tj-nota varias">{x.nota}</p>}
+              {!d?.atrapados?.length && <BotonesAplicar t={x.tirada} respondeA={x.id} />}
+            </>
+          )}
         </div>
       ))}
       {d && !hecho && (
@@ -796,6 +807,22 @@ function AvisoEscribiendo() {
   return <div className="chat-escribiendo" aria-live="polite">{textoEscribiendo(lista, ahora)}</div>;
 }
 
+function DestinoRegistro({ etiqueta }: { etiqueta: string }) {
+  const { estado, rol } = useCofre();
+  const { para, elegirDestino } = useChat();
+  const yo = identidadDe(rol);
+  return (
+    <label className={`chat-para ${para ? 'privado' : ''}`}>
+      <span>Para</span>
+      <select value={para} disabled={soloMirar(rol)} onChange={(e) => elegirDestino(e.target.value)} aria-label={etiqueta}>
+        <option value="">Toda la mesa</option>
+        {yo !== QUIEN_DM && <option value={QUIEN_DM}>Solo el DM (privado)</option>}
+        {estado.personajes.filter((p) => p.id !== yo).map((p) => <option key={p.id} value={p.id}>Solo {primerNombre(p.nombre)} (privado)</option>)}
+      </select>
+    </label>
+  );
+}
+
 function BarraEscribir({ soloChat }: { soloChat: boolean }) {
   const { estado, actor, rol, tirarYAnotar, escribir, sync } = useCofre();
   const avisar = useAvisar();
@@ -814,14 +841,12 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
     sync.efimero({ tipo: 'escribiendo', quien, nombre: firma });
   };
   const [oculta, setOculta] = useState(false);
-  const [para, setPara] = useState('');
+  const { para } = useChat();
   const pj = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
   const firma = pj ? primerNombre(pj.nombre) : actor === 'DM' || !actor ? 'DM' : actor;
   const yo = identidadDe(rol);
   const mirando = soloMirar(rol);
-  const destinos = [...(yo !== QUIEN_DM ? [{ id: QUIEN_DM, nombre: 'el DM' }] : []), ...estado.personajes.filter((p) => p.id !== yo).map((p) => ({ id: p.id, nombre: primerNombre(p.nombre) }))];
-  // Si el destinatario se ha ido de la party, se vuelve a escribir a todos
-  const paraValido = destinos.some((d) => d.id === para) ? para : '';
+  const paraValido = para === QUIEN_DM || estado.personajes.some((p) => p.id === para && p.id !== yo) ? para : '';
   const buscarDestino = (nombre: string) => {
     const n = normal(nombre);
     if (n === 'dm' || n === 'master') return QUIEN_DM;
@@ -866,13 +891,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
       {!soloChat && rol?.tipo === 'dm' && <PruebaCriatura oculta={oculta} />}
       {!soloChat && pj && <PruebaHabilidad key={pj.id} p={pj} oculta={oculta} />}
       {!soloChat && <SelectorModo deshabilitado={mirando} />}
-      <label className={`chat-para ${paraValido ? 'privado' : ''}`}>
-        <span>Para</span>
-        <select value={paraValido} disabled={mirando} onChange={(e) => setPara(e.target.value)} aria-label="A quién va el mensaje">
-          <option value="">Toda la mesa</option>
-          {destinos.map((d) => <option key={d.id} value={d.id}>Solo {d.nombre} (privado)</option>)}
-        </select>
-      </label>
+      <DestinoRegistro etiqueta="A quién va el mensaje" />
       <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
         <input
@@ -970,6 +989,7 @@ function PestanaHabilidades() {
           </button>
         ))}
       </div>
+      <DestinoRegistro etiqueta="A quién se muestra el rasgo" />
       <ListaRasgos key={elegido.id} p={elegido} />
     </div>
   );

@@ -104,17 +104,16 @@
 .bm-espacios .esc-num { padding: 0 4px; font-size: 11px; }
 .bm-espacios .esc-pips { grid-template-columns: repeat(var(--cols, 2), 10px); gap: 3px; padding: 0 4px; }
 .bm-espacios .esc-pip { width: 10px; height: 10px; }
+.bm-espacios .esc-casilla.bg3 .esc-pips { grid-template-columns: repeat(var(--cols, 2), 13px); gap: 2px; }
+.bm-espacios .esc-casilla.bg3 .esc-pip { width: 13px; height: 13px; }
+/* Los recursos de clase (ki, hechicería, furia…): sus iconos de BG3, apagados los gastados */
+.bm-recursos { display: flex; align-items: center; gap: 8px; padding-left: 12px; border-left: 1px solid var(--laton-osc); }
+.bm-rec { display: flex; align-items: center; gap: 1px; outline: none; }
+.bm-rec img { width: 20px; height: 20px; object-fit: contain; filter: drop-shadow(0 0 2px rgb(0 0 0 / .8)); }
+.bm-rec img.gastado { filter: grayscale(1) brightness(.4); opacity: .55; }
+.bm-rec b { margin-left: 2px; font: 700 13px 'Alegreya', Georgia, serif; color: #f0e2b8; text-shadow: 0 1px 2px #000; }
+.bm-rec:focus-visible { box-shadow: 0 0 0 1px var(--oro-claro); }
 
-/* Lo que le afecta: una franja flotante sobre el extremo derecho de la rejilla, aparte de lo que puede hacer */
-.bm-efectos { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 2; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.bm-efectos li {
-  position: relative; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 50% 40%, #241b12, #0b0806 80%); border: 1px solid #6b5530;
-  box-shadow: 0 0 0 1px #0b0907, 0 3px 8px rgba(0, 0, 0, .7);
-}
-.bm-efectos img { width: 30px; height: 30px; }
-.bm-runa { font: 700 13px var(--f-titulo); color: var(--t-e2c27a); text-transform: uppercase; }
-.bm-conc { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 9px/1 var(--f-texto); font-style: normal; color: #1a1206; background: #c9d8ec; box-shadow: 0 0 0 1px #0b0907; }
 
 /* Derecha: la cápsula de colocar la barra (candado, más y menos filas), Pasar turno y el cofre */
 .bm-controles {
@@ -187,7 +186,6 @@
 .mesa-tv.compacta .bm-centro { order: 2; position: static; flex: 1 1 0; overflow-x: auto; scrollbar-width: thin; padding: 6px; }
 .mesa-tv.compacta .bm-bandeja { width: max-content; }
 .mesa-tv.compacta .bm-cresta { left: 50%; transform: translateX(-50%); }
-.mesa-tv.compacta .bm-efectos { right: auto; left: 70px; }
 .mesa-tv.compacta .bm-apartados { left: 12px; right: 12px; bottom: calc(100% + 60px); }
 
 /* El movimiento en combate (M-3, diseno/Movimiento.dc.html §4): lo que queda, la tira, la velocidad y las acciones comunes */

@@ -94,7 +94,7 @@ export function validarHabilidad(h: HabilidadPj): string | null {
  */
 export function rasgoPersonalizado(h: HabilidadPj, id: string): HabilidadPj {
   const r = limpiarHabilidad({ ...h, id, tipo: h.tipo && h.tipo !== 'conjuro' ? h.tipo : 'homebrew' });
-  delete r.conjuro; delete r.preparado; delete r.compendioId; delete r.origen; delete r.iconoUrl;
+  delete r.conjuro; delete r.preparado; delete r.compendioId; delete r.origen;
   if (!r.modificadores?.length) delete r.modificadores;
   return r;
 }
@@ -214,6 +214,7 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
   const tiradas = tiradasDe(h);
   if (tiradas.length) t.tiradas = tiradas;
   if (h.iconoUrl) t.iconoUrl = h.iconoUrl;
+  else if (h.icono) t.icono = h.icono;
   // Van en la copia también con ataque: el botón de ataque de la tarjeta los pasa a su mensaje (y la tarjeta no los enseña)
   const efectos = efectosParaTarjeta(h.efectosAtaque, bonos);
   if (efectos) t.efectosAtaque = efectos;

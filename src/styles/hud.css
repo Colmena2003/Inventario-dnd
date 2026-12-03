@@ -183,23 +183,6 @@
 .gm-nombre b { font: 600 15px var(--f-titulo); letter-spacing: .03em; color: #eedcb0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gm-otra { flex: none; max-width: 110px; padding: 0 5px; font: 600 10px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #d8ccb3; border: 1px solid #5e4c2c; }
 .gm-nada { font: italic 13px var(--f-texto); color: #6f6553; }
-.gm-marcas { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.gm-marca {
-  --tono: #8f774e; position: relative; width: 30px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
-  background: radial-gradient(circle at 50% 40%, #241b12, #0b0806 80%); border: 1px solid #4a3c26;
-  box-shadow: inset 0 0 0 1px #0b0907, inset 0 -2px 0 var(--tono); transition: transform .12s, border-color .12s, box-shadow .12s;
-}
-.gm-marca.malo, .gm-detalle.malo { --tono: #b5402f; } .gm-marca.bueno, .gm-detalle.bueno { --tono: #5fa56b; }
-.gm-marca img { width: 24px; height: 24px; filter: drop-shadow(0 1px 1px #000); }
-.gm-marca > span[aria-hidden] { font: 700 11px var(--f-titulo); text-transform: uppercase; color: #e2c27a; }
-.gm-marca:hover, .gm-marca:focus-visible, .gm-marca.on { transform: translateY(-1px); border-color: var(--tono); box-shadow: inset 0 0 0 1px #0b0907, inset 0 -2px 0 var(--tono), 0 0 8px rgb(from var(--tono) r g b / .55); outline: none; }
-.gm-conc { position: absolute; right: -4px; top: -4px; width: 13px; height: 13px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 8px/1 var(--f-texto); font-style: normal; color: #1a1206; background: #c9d8ec; box-shadow: 0 0 0 1px #0b0907; }
-.gm-detalle {
-  --tono: #8f774e; grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; font: 13px/1.4 var(--f-texto); color: #d8ccb3;
-  background: rgb(11 8 6 / .85); border-left: 2px solid var(--tono); animation: grupo-detalle .15s ease-out;
-}
-.gm-detalle b { font: 600 13px var(--f-titulo); letter-spacing: .04em; color: #f1dfb0; }
-@keyframes grupo-detalle { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .mesa-tv.compacta .grupo-panel { width: min(360px, calc(100% - 50px)); top: 70px; }
 .mesa-tv.compacta .hud-pestana { top: 300px; width: 40px; }
 .mesa-tv.compacta .hud-pestana.on { left: min(360px, calc(100% - 50px)); }
@@ -208,11 +191,20 @@
 .viaje {
   position: absolute; left: 14px; bottom: 12px; z-index: 7; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  background: repeating-conic-gradient(from 0deg, rgba(246, 226, 168, .35) 0 2deg, transparent 2deg 20deg), radial-gradient(circle, #3a2c1a 0 60%, #1a130c 61% 100%);
+  background: none;
   box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton), 0 0 0 4px #3a2f1d, 0 6px 14px rgba(0, 0, 0, .7); transition: box-shadow .15s, transform .15s;
 }
+/* El aro con sus marcas va aparte del botón para poder girarlo sin girar el letrero */
+.viaje::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(246, 226, 168, .35) 0 2deg, transparent 2deg 20deg), radial-gradient(circle, #3a2c1a 0 60%, #1a130c 61% 100%);
+}
+/* Al poner el ratón encima, el aro y lo de dentro dan una vuelta; no vuelve a girar hasta que se quita y se vuelve a poner */
+.viaje:hover::before, .viaje:hover .viaje-gema { animation: viaje-giro .8s ease-in-out 1; }
+@keyframes viaje-giro { from { rotate: 0deg; } to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .viaje:hover::before, .viaje:hover .viaje-gema { animation: none; } }
 .viaje-gema {
-  width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--hud-laton-claro);
+  position: relative; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--hud-laton-claro);
   background: radial-gradient(circle at 45% 35%, #3a2c1d, #0c0907 75%); box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px var(--hud-laton-osc), inset 0 2px 6px rgba(0, 0, 0, .8);
 }
 .viaje-letrero {

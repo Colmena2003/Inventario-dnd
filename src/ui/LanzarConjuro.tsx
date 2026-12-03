@@ -2,7 +2,16 @@
 // Todo lo calcula el dominio (lanzamiento.ts); aquí solo se elige. Si el rasgo es de antes de la automatización,
 // sus datos se toman de su ficha del compendio al abrir el diálogo.
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { actorDe } from '../domain/actor';
+import { candidatosObjetivo, NOMBRE_AFILIACION, type Afiliacion, type Candidato } from '../domain/hudMesa';
+import { reglasMesaDe } from '../domain/reglasMesa';
+import { modoVida } from '../domain/vidaToken';
+import { Token } from './Token';
+import { tipoDano } from '../domain/actor';
+import { DANO } from './glifos';
+import { usePedirArea } from './mesa/AreaMesa';
+import { saleDeQuienLanza, type Plantilla } from '../domain/areasMesa';
 import { cargarCompendio } from '../data/compendio';
 import { espaciosDe, opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
 import { espaciosDeObjetos } from '../domain/conjurosObjeto';
@@ -22,7 +31,7 @@ import { CosteConIcono, PreguntaGasto } from './IconoAccion';
 import { alcanceDe, textoArea } from '../domain/alcances';
 import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
-import { Esquinas, Icono, iniciales } from './piezas';
+import { Esquinas, Icono } from './piezas';
 import { edicionPj } from '../domain/ediciones';
 
 const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
@@ -30,7 +39,8 @@ const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gr
 const SIN_LIMITE = 20;
 
 export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj; onCerrar: () => void }) {
-  const { estado, lanzarHechizo } = useCofre();
+  const { estado, rol, lanzarHechizo } = useCofre();
+  const esDm = rol?.tipo === 'dm';
   const avisar = useAvisar();
   const chat = useChat();
   useEscape(onCerrar);
@@ -56,6 +66,8 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   const vista = vistaLanzamiento(estado, p, hechizo, nivel, elegido);
   const { tipo: tipoObjetivo, excluyeLanzador } = vista.objetivos;
   const [marcados, setMarcados] = useState<string[]>([]);
+  // Las demás criaturas elegidas (y, contra enemigos, cualquiera): lanzamiento.ts, `criaturas`
+  const [criaturas, setCriaturas] = useState<string[]>([]);
   const [gastaSi, setGastaSi] = useState(true);
   // El área, si el alcance no la dice ya entre paréntesis («Personal (cono de 15 pies)»)
   const area = hechizo.conjuro?.alcance?.includes('(') ? undefined : alcanceDe(hechizo.conjuro, hechizo.descripcion).area;
@@ -63,16 +75,65 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   useEffect(() => { if (tipoObjetivo === 'aliado' && !excluyeLanzador) setMarcados((m) => (m.length ? m : [p.id])); }, [tipoObjetivo, excluyeLanzador, p.id]);
 
   const enZona = tipoObjetivo === 'punto';
+  // Un conjuro de área en el tablero: la plantilla se pone en el mapa y marca sola a quien pilla (mesa/AreaMesa.tsx)
+  const alc = alcanceDe(hechizo.conjuro, hechizo.descripcion);
+  const pedirArea = usePedirArea();
+  const conPlantilla = !!alc.area && !!pedirArea && (enZona || tipoObjetivo === 'enemigo');
+  const [colocando, setColocando] = useState(false);
+  /** Dónde ha quedado la plantilla: si el conjuro dura, se queda ahí en el mapa. */
+  const [puesta, setPuesta] = useState<{ escenaId: string; plantilla: Plantilla } | null>(null);
+  // Una emanación alrededor de quien lanza (Guardianes espirituales) va con él
+  const sigue = alc.tipo === 'personal' && !!alc.area && !saleDeQuienLanza(alc.area, true);
   const elegibles = tipoObjetivo === 'aliado' || (enZona && !!hechizo.tiradas?.some((t) => t.tipo === 'dano'));
-  const limite = enZona ? Infinity : vista.maximo;
-  const alternar = (id: string) => setMarcados((m) => {
-    if (m.includes(id)) return m.filter((x) => x !== id);
-    if (m.length < limite) return [...m, id];
-    // Con un solo objetivo, tocar otro retrato lo cambia
-    return limite === 1 ? [id] : m;
-  });
+  const contraEnemigos = tipoObjetivo === 'enemigo';
+  const limite = enZona || conPlantilla ? Infinity : vista.maximo;
+  // Quién puede ser objetivo: la party y las criaturas del combate o de su escena (en una zona, solo la party)
+  const candidatos = useMemo(() => {
+    const todos = candidatosObjetivo(estado, p.id, esDm).filter((c) => !enZona || c.esPersonaje || conPlantilla);
+    // Contra enemigos, primero los enemigos
+    return contraEnemigos ? [...todos].reverse() : todos;
+  }, [estado, p.id, esDm, enZona, contraEnemigos, conPlantilla]);
+  const elegidos = [...marcados, ...criaturas];
+  // Un personaje en un conjuro que ayuda (o en una zona) va a `objetivos`; lo demás, a `criaturas`
+  const vaAObjetivos = (c: Candidato) => c.esPersonaje && !contraEnemigos;
+  const alternar = (c: Candidato) => {
+    const poner = vaAObjetivos(c) ? setMarcados : setCriaturas;
+    const quitarOtro = vaAObjetivos(c) ? setCriaturas : setMarcados;
+    if (elegidos.includes(c.id)) { poner((m) => m.filter((x) => x !== c.id)); return; }
+    if (elegidos.length < limite) { poner((m) => [...m, c.id]); return; }
+    // Con un solo objetivo, tocar otro lo cambia
+    if (limite === 1) { quitarOtro([]); poner([c.id]); }
+  };
 
-  const eleccion = { lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}), objetivos: elegibles ? marcados : [], elegido };
+  const colorArea = (() => { const t = hechizo.tiradas?.find((x) => x.tipo === 'dano')?.etiqueta; return (t && DANO[tipoDano(t) ?? '']?.color) || '#e9a64a'; })();
+  const eleccion = {
+    lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
+    objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
+    ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
+  };
+
+  // Poner la plantilla: el diálogo se esconde, el tablero la deja colocar y vuelve con quien ha quedado dentro marcado
+  const ponerArea = async () => {
+    if (!pedirArea || !alc.area) return;
+    setColocando(true);
+    const r = await pedirArea({
+      nombre: hechizo.nombre, area: alc.area, personal: alc.tipo === 'personal', lanzadorId: p.id, color: colorArea,
+      ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
+    });
+    setColocando(false);
+    if (!r) return;
+    const { ids } = r;
+    setPuesta({ escenaId: r.escenaId, plantilla: r.plantilla });
+    const pjs = ids.filter((id) => estado.personajes.some((q) => q.id === id));
+    if (contraEnemigos) { setMarcados([]); setCriaturas(ids); } else { setMarcados(pjs); setCriaturas(ids.filter((id) => !pjs.includes(id))); }
+  };
+  // La primera vez, nada más abrir: directo a ponerla (como en BG3)
+  const yaPuesta = useRef(false);
+  useEffect(() => {
+    if (!conPlantilla || yaPuesta.current) return;
+    yaPuesta.current = true;
+    void ponerArea();
+  }, [conPlantilla]); // eslint-disable-line react-hooks/exhaustive-deps
   const motivo = motivoNoLanzar(estado, eleccion);
 
   const gasto = gastoAPreguntar(estado, p.id, hechizo.id);
@@ -85,6 +146,15 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
   };
 
   const estadoPv = (q: Personaje) => { const hq = hoja(estado, q); return `${hq.pvActual}/${hq.pvMax.total} PV · CA ${hq.ca.total}`; };
+  const vidaDe = (esPersonaje: boolean) => modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje });
+  const grupos = (['party', 'aliado', 'neutral', 'enemigo'] as Afiliacion[])
+    .map((af) => ({ af, lista: candidatos.filter((c) => c.afiliacion === af) }))
+    .filter((g) => g.lista.length);
+  if (contraEnemigos) grupos.reverse();
+  const NOMBRE_GRUPO: Record<Afiliacion, string> = { party: 'La party', aliado: 'Aliados', neutral: 'Neutrales', enemigo: 'Enemigos' };
+
+  // Mientras se coloca la plantilla, el diálogo no tapa el mapa (su estado sigue aquí)
+  if (colocando) return null;
 
   return (
     <Capa>
@@ -150,30 +220,52 @@ export function DialogoLanzar({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj
 
         <div className="lz-bloque">
           <h3>
-            {tipoObjetivo === 'aliado' ? `Objetivos${vista.maximo >= SIN_LIMITE ? '' : ` (${marcados.length}/${vista.maximo})`}`
+            {tipoObjetivo === 'aliado' || contraEnemigos ? `Objetivos${vista.maximo >= SIN_LIMITE ? '' : ` (${elegidos.length}/${vista.maximo})`}`
               : enZona ? 'Zona' : tipoObjetivo === 'yo' ? 'Objetivo' : 'Objetivos'}
           </h3>
           {tipoObjetivo === 'yo' && <p>{primerNombre(p.nombre)}: solo sobre sí.</p>}
-          {tipoObjetivo === 'enemigo' && <p>Hasta {vista.maximo} {vista.maximo === 1 ? 'criatura' : 'criaturas'}. La tarjeta deja el resultado y la CD, y lo aplica la mesa.</p>}
-          {enZona && <p>{elegibles ? 'Marca a los aliados atrapados: tirarán su salvación y recibirán el daño. A los demás los aplica la mesa.' : 'Afecta a quien esté dentro: lo aplica la mesa.'}</p>}
-          {elegibles && (
-            <div className="lz-pjs" role="group" aria-label="Personajes">
-              {estado.personajes.map((q) => {
-                const on = marcados.includes(q.id);
-                const prohibido = tipoObjetivo === 'aliado' && !!excluyeLanzador && q.id === p.id;
-                return (
-                  <button
-                    key={q.id} type="button" role="checkbox" aria-checked={on} disabled={prohibido || (!on && marcados.length >= limite && limite !== 1)}
-                    className={on ? 'on' : ''} style={{ '--c': q.color } as CSSProperties} onClick={() => alternar(q.id)} title={estadoPv(q)}
-                  >
-                    <span className="lz-retrato">{q.imagenUrl ? <img src={q.imagenUrl} alt="" /> : iniciales(q.nombre)}</span>
-                    <b>{primerNombre(q.nombre)}</b>
-                    <small>{estadoPv(q)}</small>
-                  </button>
-                );
-              })}
+          {contraEnemigos && <p>Hasta {vista.maximo} {vista.maximo === 1 ? 'criatura' : 'criaturas'}. Marca a quién: {hechizo.conjuro?.concentracion || hechizo.conjuro?.efecto ? 'llevará su efecto sobre el token. ' : ''}La tarjeta deja el resultado y la CD.</p>}
+          {enZona && !conPlantilla && <p>{elegibles ? 'Marca a los aliados atrapados: tirarán su salvación y recibirán el daño. A los demás los aplica la mesa.' : 'Afecta a quien esté dentro: lo aplica la mesa.'}</p>}
+          {conPlantilla && (
+            <div className="lz-area">
+              <p>{elegidos.length ? `Dentro del área: ${elegidos.length}. Cada uno tirará su salvación al lanzarlo y recibirá lo que le toque.` : 'Nadie dentro del área todavía.'}</p>
+              <button type="button" className="btn sec peq" onClick={() => void ponerArea()}>Colocar el área en el mapa</button>
+            </div>
+          )}
+          {(elegibles || contraEnemigos || conPlantilla) && (
+            <div className="lz-objs" role="group" aria-label="Objetivos">
+              {grupos.map((g) => (
+                <div key={g.af} className="lz-grupo">
+                  <span>{NOMBRE_GRUPO[g.af]}</span>
+                  <div className="lz-fila">
+                    {g.lista.map((c) => {
+                      const a = actorDe(estado, c.id);
+                      if (!a) return null;
+                      const q = c.esPersonaje ? estado.personajes.find((x) => x.id === c.id) : undefined;
+                      const on = elegidos.includes(c.id);
+                      const prohibido = tipoObjetivo === 'aliado' && !!excluyeLanzador && c.id === p.id;
+                      const lleno = !on && elegidos.length >= limite && limite !== 1;
+                      return (
+                        <button key={c.id} type="button" role="checkbox" aria-checked={on} disabled={prohibido || lleno}
+                          className={`lz-obj ${c.afiliacion} ${on ? 'on' : ''}`} onClick={() => alternar(c)}
+                          aria-label={`${a.nombre} · ${NOMBRE_AFILIACION[c.afiliacion]}${q ? ` · ${estadoPv(q)}` : ''}`}>
+                          <span className="lz-obj-token">
+                            <Token nombre={a.nombre} token={a.tokenUrl} color={q?.color} tam={56} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
+                              modoVida={vidaDe(c.esPersonaje)} bando={c.afiliacion} caido={a.caido} />
+                            <i className="lz-obj-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
+                          </span>
+                          <b>{c.id === p.id ? `${primerNombre(a.nombre)} (tú)` : c.esPersonaje ? primerNombre(a.nombre) : a.nombre}</b>
+                          {q ? <small>{estadoPv(q)}</small> : <small>{NOMBRE_AFILIACION[c.afiliacion]}</small>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
               {tipoObjetivo === 'aliado' && vista.maximo >= SIN_LIMITE && (
-                <button type="button" className="lz-todos" onClick={() => setMarcados(estado.personajes.map((q) => q.id))}>Toda la party</button>
+                <div className="lz-todos-fila">
+                  <button type="button" className="btn sec peq" onClick={() => { setCriaturas([]); setMarcados(estado.personajes.map((q) => q.id)); }}>Toda la party</button>
+                </div>
               )}
             </div>
           )}

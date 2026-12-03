@@ -129,6 +129,32 @@ export function asomaDeLaNiebla(n: Niebla | null | undefined, x: number, y: numb
   return false;
 }
 
+type Zona = { x: number; y: number; ancho: number; alto: number };
+
+/**
+ * Parte unas zonas en casillas (el terreno difícil) en lo que queda a la vista y lo que tapa la niebla, en tiras por
+ * fila. Lo que va en HTML encima del lienzo no lo tapa la niebla por sí sola: se pinta aparte o no se pinta.
+ */
+export function partirPorNiebla(zonas: readonly Zona[], n: Niebla | null | undefined): { vistas: Zona[]; tapadas: Zona[] } {
+  if (!hayNiebla(n)) return { vistas: zonas.map(({ x, y, ancho, alto }) => ({ x, y, ancho, alto })), tapadas: [] };
+  const vistas: Zona[] = [], tapadas: Zona[] = [];
+  for (const z of zonas) {
+    const columnas = Math.ceil(z.ancho), filas = Math.ceil(z.alto);
+    for (let fy = 0; fy < filas; fy++) {
+      const alto = Math.min(1, z.alto - fy);
+      let desde = 0, tapa: boolean | null = null;
+      for (let fx = 0; fx <= columnas; fx++) {
+        const t = fx < columnas ? tapadoEn(n, z.x + fx + Math.min(1, z.ancho - fx) / 2, z.y + fy + alto / 2) : null;
+        if (t === tapa) continue;
+        if (tapa !== null) (tapa ? tapadas : vistas).push({ x: z.x + desde, y: z.y + fy, ancho: Math.min(fx, z.ancho) - desde, alto });
+        desde = fx;
+        tapa = t;
+      }
+    }
+  }
+  return { vistas, tapadas };
+}
+
 // ── Cambiarla ─────────────────────────────────────────────
 
 /** Quita los puntos del pincel que están a menos de un tercio del radio del anterior (el ratón manda muchos). */

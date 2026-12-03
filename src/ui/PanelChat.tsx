@@ -24,16 +24,17 @@ const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } 
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [abierto, setAbierto] = useState(() => leer(CLAVE_ABIERTO) === '1');
+  const [para, elegirDestino] = useState('');
   const [mapa, verMapa] = useState<SeleccionMapa | null>(null);
   const [pestana, setPestana] = useState<PestanaChat>('registro');
   const [personaje, setPersonaje] = useState<string | null>(null);
   useEffect(() => guardar(CLAVE_ABIERTO, abierto ? '1' : '0'), [abierto]);
   const api = useMemo<ApiChat>(() => ({
-    abierto, pestana, personaje, mapa, verMapa,
+    abierto, pestana, personaje, mapa, verMapa, para, elegirDestino,
     abrir: (p, pj) => { setAbierto(true); if (p) setPestana(p); if (pj) setPersonaje(pj); },
     cerrar: () => setAbierto(false),
     alternar: () => setAbierto((x) => !x),
-  }), [abierto, pestana, personaje, mapa]);
+  }), [abierto, pestana, personaje, mapa, para]);
   return <CtxChat.Provider value={api}>{children}</CtxChat.Provider>;
 }
 

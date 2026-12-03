@@ -68,6 +68,14 @@
   background: linear-gradient(90deg, var(--t-090705) 0%, var(--t-0f0c09) 100%); border-right: 1px solid var(--t-3a2f1d); box-shadow: inset -1px 0 0 var(--t-17120c);
   font-family: var(--f-datos);
 }
+/* Con muchos personajes, los retratos se desplazan en vertical dentro de su columna en vez de pisar la hoguera y el
+   medallón de abajo. La barra, fina, va en el margen derecho; el margen de arriba deja ver el brillo del activo. */
+.retratos-lista {
+  flex: 0 1 auto; min-height: 0; align-self: stretch; margin: -8px -12px 0; padding: 8px 12px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) transparent;
+}
+.retratos-lista > * { flex: none; }
 .retrato { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .retrato-btn { position: relative; width: 80px; height: 92px; padding: 0; overflow: hidden; cursor: pointer; background: var(--t-0d0b09); border: 2px solid var(--t-4a3c24); box-shadow: 0 0 0 1px #0a0807; }
 .retrato-btn[aria-pressed='true'] { border-color: var(--t-d9b86a); box-shadow: 0 0 0 1px #0a0807, 0 0 16px rgb(from var(--t-d9b86a) r g b / .35); }
@@ -82,6 +90,10 @@
 /* ── Vista grupal ── */
 .grupal { position: absolute; left: 124px; top: 90px; display: flex; gap: 16px; align-items: flex-start; }
 .columna { height: 976px; padding: 10px 8px; display: flex; flex-direction: column; }
+/* Con más personajes de los que caben (Grupal.tsx), su fila se desplaza en horizontal y se queda a la izquierda del
+   alijo, sin taparlo. La barra va abajo, fina, en el hueco que queda bajo las columnas. */
+.grupal-pjs { flex: none; display: flex; gap: 16px; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
+.grupal-pjs > .columna { flex: none; }
 .marco-drop { position: absolute; inset: -1px; pointer-events: none; z-index: 2; border: 2px solid var(--c); box-shadow: inset 0 0 30px var(--g); }
 .marco-drop.fuerte { box-shadow: inset 0 0 60px var(--g2), 0 0 26px var(--g); }
 .marco-drop.ok { --c: var(--ok); --g: rgba(115, 226, 129, .16); --g2: rgba(115, 226, 129, .28); }
@@ -152,17 +164,25 @@
 .alijo > header { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 2px; }
 .alijo > header > div { display: flex; align-items: center; gap: 10px; }
 .alijo > header > div:first-child svg { width: 24px; height: 24px; fill: none; stroke: var(--oro-claro); stroke-width: 1.5; stroke-linejoin: round; }
-.alijo > header h2 { margin: 0; white-space: nowrap; font: 600 18px var(--f-titulo); letter-spacing: .05em; color: var(--t-eedcb0); }
+/* El título cabe siempre en una línea: con el alijo estrecho, la letra se achica con el ancho de la cabecera (hasta 18 px) */
+.alijo > header { container-type: inline-size; }
+.alijo > header > div:first-child { max-width: 100%; }
+.alijo > header h2 { margin: 0; white-space: nowrap; font: 600 min(18px, 9.5cqw) var(--f-titulo); letter-spacing: .05em; color: var(--t-eedcb0); }
 .alijo-sub { width: 100%; justify-content: center; }
 .alijo-sub > span { font: 13px var(--f-datos); color: var(--t-a99d86); text-align: center; }
 .filtros { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .rejilla.alj { grid-template-columns: repeat(var(--por-fila, 6), var(--slot)); justify-content: space-between; scrollbar-gutter: stable; flex: 1; min-height: 0; }
-.alijo > footer { display: flex; align-items: center; gap: 12px; padding: 10px 8px 2px; border-top: 1px solid var(--t-2c2419); font-family: var(--f-datos); }
-.alijo-pie-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.alijo-pie-datos > div:nth-child(1) { display: flex; justify-content: space-between; font-size: 14px; color: var(--texto-2); }
-.alijo-pie-datos > div:nth-child(2) { display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: space-between; align-items: baseline; }
-.alijo-pie-datos > div:nth-child(2) span:first-child { font: 14px var(--f-titulo); letter-spacing: .06em; color: var(--t-c9b88f); }
-.reparto { display: flex; height: 8px; gap: 2px; }
+/* Pie del alijo: un dato por fila (qué | cuánto) y debajo la barra del reparto, que se para antes del dado de la
+   esquina (69 px más su aro, a 14 px del borde de la pantalla; el alijo acaba a 24 px). */
+.alijo > footer { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; padding: 10px 8px 2px; border-top: 1px solid var(--t-2c2419); font-family: var(--f-datos); }
+.alijo-pie-datos { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.alijo-pie-datos > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.alijo-pie-datos dt { color: var(--texto-2); white-space: nowrap; }
+.alijo-pie-datos dd { margin: 0; color: var(--texto); white-space: nowrap; }
+.alijo-pie-datos .carga { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--t-2c2419); }
+.alijo-pie-datos .carga dt { font: 14px var(--f-titulo); letter-spacing: .06em; color: var(--t-c9b88f); }
+.reparto { display: flex; height: 8px; gap: 2px; margin: 18px 78px 26px 0; }
+@container (max-width: 200px) { .alijo-pie-datos > div, .alijo-pie-datos .carga dt { font-size: 12.5px; } }
 
 /* Pie: leyenda y notificaciones */
 .pie { position: absolute; left: 124px; right: 84px; bottom: 20px; height: 34px; display: flex; align-items: center; justify-content: center; pointer-events: none; font-family: var(--f-datos); z-index: 4; }

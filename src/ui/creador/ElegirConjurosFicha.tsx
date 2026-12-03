@@ -278,7 +278,7 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
                   {listaAmpliada.length > 0 && plan && (
                     <section className="cw-conj2-ampliada" aria-label="Lista ampliada de la subclase">
                       <header>
-                        <h5>Lista ampliada · {plan.subclase?.nombre}</h5>
+                        <h5>{plan.tituloAmpliada ?? `Lista ampliada · ${plan.subclase?.nombre ?? ''}`}</h5>
                         <small>Su subclase suma estos conjuros a la lista de {plan.clase.nombre}: se eligen como los demás y ocupan el mismo cupo.</small>
                       </header>
                       <div className="cw-conj2-rejilla">{listaAmpliada.map(tarjeta)}</div>

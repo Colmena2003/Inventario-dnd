@@ -52,15 +52,15 @@
 .check { display: flex; align-items: center; gap: 10px; min-height: 40px; font: 16px var(--f-datos); color: var(--t-ecd593); cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--t-d9b05a); }
 
-.ed-imagen { display: flex; align-items: flex-start; gap: 16px; }
-.ed-imagen > .enlace { position: absolute; margin-top: 108px; }
+.ed-imagen { display: flex; align-items: flex-start; gap: 16px; min-width: 0; margin: 0; border: 0; padding: 0; }
+.ed-archivo { flex: 0 0 100px; display: grid; gap: 5px; justify-items: start; }
 .subir {
   width: 100px; height: 100px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   border: 1px dashed var(--t-6b5631); background: var(--t-0b0907); color: var(--texto-2); font: 14px var(--f-datos); cursor: pointer; overflow: hidden;
 }
 .subir svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .subir.con { border-style: solid; padding: 0; }
-.subir img { width: 100%; height: 100%; object-fit: cover; }
+.subir img { width: 100%; height: 100%; object-fit: contain; }
 .iconos { display: grid; grid-template-columns: repeat(15, 40px); gap: 6px; }
 .iconos .slot { --slot: 40px; cursor: pointer; }
 .iconos .slot.on { box-shadow: 0 0 0 2px var(--oro-claro), 0 0 12px var(--rg); }
@@ -144,3 +144,11 @@
 .eco-esp { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .eco-esp span { font: 700 13px var(--f-titulo); color: var(--t-e9d6a8, #e9d6a8); }
 .eco-esp input { width: 100% !important; min-width: 0; text-align: center; }
+
+/* Idiomas (C-6: ui/ElegirIdiomas.tsx, en el editor de la ficha y en el asistente) */
+.idiomas-elegir { display: flex; flex-direction: column; gap: 8px; }
+.idiomas-fijos { margin: 0; font: 16px var(--f-datos); color: var(--texto); }
+.idiomas-fijos b { color: var(--t-a99d86); font-weight: 600; }
+.idiomas-origen { margin: 0; font: 14px var(--f-datos); color: var(--t-8f846f); }
+.idiomas-grupo { display: flex; flex-direction: column; gap: 6px; }
+.idiomas-grupo .k { font: 600 13px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-8f846f); }

@@ -11,6 +11,10 @@ import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode
 import type { Accion } from '../domain/acciones';
 import type { CuerpoAccionMesa } from '../domain/accionesMesa';
 import type { CuerpoAccionAtlas } from '../domain/accionesAtlas';
+import type { CuerpoAccionConocidos } from '../domain/accionesConocidos';
+import type { CuerpoAccionTiendas } from '../domain/accionesTiendas';
+import { tiendaPara, tratoPara } from '../domain/tiendas';
+import { conocidosPara } from '../domain/conocidos';
 import type { Tirada } from '../domain/dados';
 import type { LineaChat } from '../domain/registro';
 import type { Rol } from '../domain/roles';
@@ -49,6 +53,10 @@ type Cofre = {
   hacerMesa: (c: CuerpoAccionMesa) => string | null;
   /** Las acciones del Atlas (domain/accionesAtlas.ts): devuelve el motivo si no se puede. */
   hacerAtlas: (c: CuerpoAccionAtlas) => string | null;
+  /** Las del registro de PNJ de la party (domain/accionesConocidos.ts): devuelve el motivo si no se puede. */
+  hacerConocidos: (c: CuerpoAccionConocidos) => string | null;
+  /** Las de tiendas y tratos (domain/accionesTiendas.ts). */
+  hacerTiendas: (c: CuerpoAccionTiendas) => string | null;
 } & AreaInventario & AreaFicha & AreaCombate & Omit<AreaRegistro, 'anotarTirada'> & AreaCampana;
 
 const Ctx = createContext<Cofre | null>(null);
@@ -69,9 +77,18 @@ export function CofreProvider({ children }: { children: ReactNode }) {
 
   // Lo que ve quien no es DM (A1.3, visibilidad.ts): sin servidor, la pantalla esconde lo oculto y lo que es lo sin
   // identificar; con tablas ya llega así y no cambia nada
-  const visto = useMemo(() => vistaPara(s.estado, {
-    esDm: s.rol?.tipo === 'dm', personajes: s.rol?.tipo === 'jugador' ? [s.rol.personajeId] : [],
-  }), [s.estado, s.rol]);
+  const visto = useMemo(() => {
+    const esDm = s.rol?.tipo === 'dm';
+    const personajes = s.rol?.tipo === 'jugador' ? [s.rol.personajeId] : [];
+    const v = vistaPara(s.estado, { esDm, personajes });
+    // El registro de PNJ de la party: lo que el Máster enseña solo a algunos personajes (conocidos.ts)
+    if (esDm) return v;
+    // Y las tiendas cerradas y los tratos de otros (tiendas.ts)
+    const tiendas = v.tiendas?.filter((t) => tiendaPara(t, false));
+    const tratos = v.tratos?.filter((t) => tratoPara(t, false, personajes));
+    const conocidos = v.conocidos ? conocidosPara(v, false, personajes) : undefined;
+    return { ...v, ...(conocidos ? { conocidos } : {}), ...(tiendas ? { tiendas } : {}), ...(tratos ? { tratos } : {}) };
+  }, [s.estado, s.rol]);
 
   const valor = useMemo<Cofre>(() => {
     const { anotarTirada: _interna, ...delRegistro } = registro;
@@ -80,6 +97,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       ...inventario, ...ficha, ...combate, ...delRegistro, ...campana, historial: historial.area,
       hacerMesa: (c: CuerpoAccionMesa) => b.hacer(c, { avisar: true }),
       hacerAtlas: (c: CuerpoAccionAtlas) => b.hacer(c, { avisar: true }),
+      hacerConocidos: (c: CuerpoAccionConocidos) => b.hacer(c, { avisar: true }),
+      hacerTiendas: (c: CuerpoAccionTiendas) => b.hacer(c, { avisar: true }),
     };
   }, [visto, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;

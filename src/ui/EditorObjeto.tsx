@@ -1,9 +1,8 @@
 // Alta y edición de objetos (diseno/Objeto-editar.dc.html), en dos pasos: primero qué tipo de objeto es y
 // después un formulario con lo que ese tipo necesita. La vista previa enseña cómo cambia al personaje.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cargarIconosSecundarios } from '../data/compendio';
-import { variantesDe, type IconosSecundarios } from '../domain/compendio';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { SelectorImagen } from './SelectorImagen';
 import {
   ARMADURAS, ARMAS, CARACTERISTICAS, DADOS, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA,
   ORDEN_PROPIEDADES, OTRAS_ARMAS_MAESTRIA, PROPIEDADES, TIPOS_DANO, TIPOS_OBJETO,
@@ -29,7 +28,7 @@ import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEscape } from './Dialogos';
 import { CampoEdicion } from './Edicion';
-import { claseDe, ICONOS, NOMBRE_ICONO, UI, type ClaveIcono } from './iconos';
+import { claseDe, NOMBRE_ICONO, UI, type ClaveIcono } from './iconos';
 import { Esquinas, fmtNum, Icono, IconoObjeto, Ranura } from './piezas';
 
 // ── Contexto: cualquier pantalla puede abrir el editor ─────────────
@@ -261,54 +260,8 @@ const EJEMPLO_NOMBRE: Record<TipoObjeto, string> = {
   comida: 'Estofado de jabalí', material: 'Escama de dragón verde', mision: 'Llave de la cripta', varios: 'Varita de las chispas',
 };
 
-/** Las variantes vienen del compendio: se reconocen para no borrar una imagen subida a mano. */
-const esIconoCompendio = (url?: string) => !!url && url.includes('/imagenes/compendio/');
-
-/** Subapartado de un icono general: sus iconos concretos, que pasan a ser el dibujo del objeto. */
-function SubIconos({ principal, actual, onElegir, onCerrar }: { principal: ClaveIcono; actual?: string; onElegir: (url: string | undefined) => void; onCerrar: () => void }) {
-  const [iconos, setIconos] = useState<IconosSecundarios | null>(null);
-  const [error, setError] = useState(false);
-  const [q, setQ] = useState('');
-  useEffect(() => {
-    let vivo = true;
-    cargarIconosSecundarios().then((x) => { if (vivo) setIconos(x); }).catch(() => { if (vivo) setError(true); });
-    return () => { vivo = false; };
-  }, []);
-  useEffect(() => { setQ(''); }, [principal]);
-  const hay = iconos?.[principal]?.length ?? 0;
-  const lista = iconos ? variantesDe(iconos, principal, q) : [];
-  return (
-    <div className="sub-iconos" role="group" aria-label={`Iconos de ${NOMBRE_ICONO[principal]}`}>
-      <div className="sub-iconos-cab">
-        <span><b>{NOMBRE_ICONO[principal]}</b>{hay > 0 ? ` · ${hay} iconos` : ''}</span>
-        {hay > 12 && <input value={q} placeholder="Buscar icono" aria-label="Buscar icono" onChange={(e) => setQ(e.target.value)} />}
-        <span style={{ flex: hay > 12 ? 'none' : 1 }} />
-        <button type="button" className="ibtn" aria-label="Cerrar los iconos" onClick={onCerrar}><Icono d={UI.cruz} /></button>
-      </div>
-      {error ? <span className="vacio">No se han podido cargar los iconos.</span>
-        : !iconos ? <span className="vacio">Cargando…</span>
-        : !hay ? <span className="vacio">Este icono no tiene variantes: se usa tal cual.</span>
-        : (
-          <div className="sub-iconos-rejilla" role="radiogroup" aria-label="Icono concreto">
-            <button type="button" role="radio" aria-checked={!esIconoCompendio(actual)} className={`sub-icono ${!esIconoCompendio(actual) ? 'on' : ''}`} title={`${NOMBRE_ICONO[principal]} (general)`} aria-label={`${NOMBRE_ICONO[principal]} (general)`} onClick={() => { if (esIconoCompendio(actual)) onElegir(undefined); }}>
-              <IconoObjeto icono={principal} />
-            </button>
-            {lista.map((v) => (
-              <button key={v.url} type="button" role="radio" aria-checked={actual === v.url} className={`sub-icono ${actual === v.url ? 'on' : ''}`} title={v.nombre} aria-label={v.nombre} onClick={() => onElegir(v.url)}>
-                <img src={v.url} alt="" loading="lazy" />
-              </button>
-            ))}
-            {!lista.length && <span className="vacio">Ninguno coincide.</span>}
-          </div>
-        )}
-    </div>
-  );
-}
-
 function Identidad({ o, cambiar }: Sec) {
-  const { estado, prepararImagen } = useCofre();
-  const fichero = useRef<HTMLInputElement>(null);
-  const [abierto, setAbierto] = useState<ClaveIcono | null>(null);
+  const { estado } = useCofre();
   const duenos: { p: Propietario; nombre: string; color?: string }[] = [
     ...estado.personajes.map((p) => ({ p: { tipo: 'personaje' as const, id: p.id }, nombre: primerNombre(p.nombre), color: p.color })),
     { p: { tipo: 'alijo' }, nombre: 'Alijo de la party' },
@@ -331,28 +284,11 @@ function Identidad({ o, cambiar }: Sec) {
       </div>
       <div className="campo" style={{ gridColumn: 'span 8' }}>
         <span className="k">Imagen del objeto, o un icono{NOMBRE_ICONO[o.icono as ClaveIcono] && <b className="icono-nombre"> · {NOMBRE_ICONO[o.icono as ClaveIcono]}</b>}</span>
-        <div className="ed-imagen">
-          <button type="button" className={`subir ${o.imagenUrl ? 'con' : ''}`} onClick={() => fichero.current?.click()}>
-            {o.imagenUrl ? <img src={o.imagenUrl} alt="" /> : <><Icono d={UI.camara} size={22} /><span>Subir imagen</span></>}
-          </button>
-          {o.imagenUrl && <button type="button" className="enlace" onClick={() => cambiar({ imagenUrl: undefined })}>Quitar imagen</button>}
-          <input ref={fichero} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cambiar({ imagenUrl: await prepararImagen(f) }); }} />
-          <div className="ed-imagen-col">
-            <div className="iconos" role="radiogroup" aria-label="Icono general">
-              {(Object.keys(ICONOS) as ClaveIcono[]).map((k) => (
-                <button
-                  key={k} type="button" role="radio" aria-checked={o.icono === k} aria-label={NOMBRE_ICONO[k]} title={NOMBRE_ICONO[k]}
-                  className={`slot ${o.icono === k ? `has ${CLASE_RAREZA[o.rareza]} on` : ''}`}
-                  // Cambiar de icono general suelta la variante elegida; una imagen subida a mano se queda
-                  onClick={() => { cambiar({ icono: k, ...ranuraDelIcono(o, k), ...(esIconoCompendio(o.imagenUrl) && o.icono !== k ? { imagenUrl: undefined } : {}) }); setAbierto(k); }}
-                >
-                  <IconoObjeto icono={k} />
-                </button>
-              ))}
-            </div>
-            {abierto && <SubIconos principal={abierto} actual={o.imagenUrl} onElegir={(url) => cambiar({ imagenUrl: url })} onCerrar={() => setAbierto(null)} />}
-          </div>
-        </div>
+        <SelectorImagen
+          etiqueta="Imagen del objeto" url={o.imagenUrl} icono={o.icono} claseActiva={CLASE_RAREZA[o.rareza]}
+          onImagen={(imagenUrl) => cambiar({ imagenUrl })}
+          onIcono={(icono, quitarVariante) => cambiar({ icono, ...ranuraDelIcono(o, icono), ...(quitarVariante ? { imagenUrl: undefined } : {}) })}
+        />
       </div>
       <Campo label="Cantidad"><Numero valor={o.cantidad} min={1} onCambio={(n) => cambiar({ cantidad: Math.max(1, Math.floor(n ?? 1)) })} /></Campo>
       <Campo label="Peso por unidad (kg)"><Numero valor={o.pesoKg} min={0} paso={0.05} onCambio={(n) => cambiar({ pesoKg: n ?? 0 })} /></Campo>

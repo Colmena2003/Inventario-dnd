@@ -240,3 +240,112 @@ test('recién creada la campaña, los cambios se avisan al momento en los dos se
   await expect(registroDe(dm).getByText('Y la respuesta, también')).toBeVisible({ timeout: 4000 });
   expect(redDm.textos.slice(antesDm).some((t) => t.includes('"broadcast"') && t.includes('"version"')), 'al Máster no le llegan avisos').toBe(true);
 });
+test('el máster guarda imágenes de rasgos y publica una sola tarjeta para sus destinatarios', async ({ browser }) => {
+  const { dm, jug, red } = await prepararMesa(browser);
+  try {
+    await abrirRegistro(jug);
+    const registro = registroDe(dm);
+    const nombre = 'Escudo de cristal';
+    const antiguo = 'Imposición de manos';
+    const rasgos = async () => {
+      await abrirRegistro(dm);
+      await registro.getByRole('tab', { name: 'Rasgos' }).click();
+      await registro.getByRole('radio', { name: /Blancanieves/ }).click();
+    };
+    const fila = (n: string) => registro.locator('li.rs-fila').filter({ has: dm.getByRole('button', { name: `Enviar ${n} al registro` }) });
+    const desplegar = async (n: string) => {
+      const boton = fila(n).locator('button.rs-sel');
+      if (await boton.getAttribute('aria-expanded') !== 'true') await boton.click();
+      return fila(n);
+    };
+    const editar = async (n: string) => (await desplegar(n)).getByRole('button', { name: 'Editar', exact: true }).click();
+    const imagen = registro.getByRole('group', { name: 'Imagen del rasgo', exact: true });
+    const cargar = async (ancho: number, alto: number, color: string) => {
+      const archivo = { name: 'rasgo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}"><rect width="100%" height="100%" fill="${color}"/></svg>`) };
+      await imagen.locator('input[type=file]').setInputFiles(archivo);
+      const previa = imagen.getByRole('img', { name: 'Imagen del rasgo' });
+      await expect.poll(() => previa.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([ancho, alto]);
+      return (await previa.getAttribute('src'))!;
+    };
+    const guardar = async (crear = false) => {
+      const cambio = dm.waitForResponse(r => r.url().endsWith('/rpc/aplicar_accion') && r.request().postDataJSON()?.p_accion?.tipo === 'guardar-habilidad');
+      await registro.getByRole('button', { name: crear ? 'Añadir' : 'Guardar', exact: true }).click();
+      expect((await cambio).ok()).toBe(true);
+    };
+    await rasgos();
+    await registro.getByRole('button', { name: 'Añadir un rasgo' }).click();
+    await registro.getByLabel('Nombre', { exact: true }).fill(nombre);
+    await registro.getByLabel('Qué hace').fill('Levanta una coraza de cristal.');
+    await registro.getByLabel('Usos (opcional)').fill('3');
+    await registro.getByRole('radio', { name: /Tirada propia/ }).click();
+    await registro.getByRole('textbox', { name: 'Dados', exact: true }).fill('2d6');
+    await imagen.getByRole('radio', { name: 'Espada', exact: true }).click();
+    const variantes = imagen.getByRole('radiogroup', { name: 'Icono concreto' });
+    const variante = variantes.getByRole('radio').nth(1);
+    const urlVariante = await variante.locator('img').getAttribute('src');
+    await variante.click();
+    await expect(imagen.getByRole('img', { name: 'Imagen del rasgo' })).toHaveAttribute('src', urlVariante!);
+    const primera = await cargar(120, 60, 'purple');
+    await guardar(true);
+    await editar(antiguo);
+    const segunda = await cargar(60, 120, 'gold');
+    await guardar();
+    await dm.reload();
+    await rasgos();
+    for (const [n, src] of [[nombre, primera], [antiguo, segunda]]) {
+      await expect((await desplegar(n)).getByRole('img', { name: n, exact: true })).toHaveAttribute('src', src);
+    }
+    await editar(nombre);
+    const sustituta = await cargar(100, 50, 'green');
+    await guardar();
+    await editar(antiguo);
+    await imagen.getByRole('button', { name: 'Quitar imagen' }).click();
+    await expect(imagen.getByRole('img', { name: 'Imagen del rasgo' })).toHaveCount(0);
+    await guardar();
+    await dm.reload();
+    await rasgos();
+    await expect((await desplegar(antiguo)).getByRole('img', { name: antiguo })).toHaveCount(0);
+    await expect((await desplegar(nombre)).getByRole('img', { name: nombre })).toHaveAttribute('src', sustituta);
+    await expect(fila(nombre).getByLabel('3 de 3 usos')).toBeVisible();
+
+    const datosAlPublicar = async () => {
+      const pedido = dm.waitForRequest(r => r.url().endsWith('/rpc/aplicar_accion') && r.postDataJSON()?.p_accion?.tipo === 'anotar');
+      await fila(nombre).getByRole('button', { name: `Enviar ${nombre} al registro` }).click();
+      const filas = (await pedido).postDataJSON().p_cambios.filter((c: { t: string }) => c.t === 'registro');
+      expect(filas).toHaveLength(1);
+      return { ...filas[0].set, id: filas[0].id };
+    };
+    await registro.getByLabel('A quién se muestra el rasgo').selectOption({ label: 'Solo Cenicienta (privado)' });
+    const privada = await datosAlPublicar();
+    expect(privada.rasgo.habilidad.iconoUrl).toBe(sustituta);
+    expect(privada.rasgo.habilidad).not.toHaveProperty('usos');
+    await registro.getByLabel('A quién se muestra el rasgo').selectOption('');
+    await datosAlPublicar();
+    await registro.getByRole('tab', { name: 'Registro', exact: true }).click();
+    const tarjetas = (p: Page) => registroDe(p).getByRole('article').filter({ has: p.getByRole('heading', { name: nombre, exact: true }) });
+    await expect(tarjetas(dm)).toHaveCount(2);
+    await expect(tarjetas(dm).filter({ hasText: 'Privado para Cenicienta' })).toHaveCount(1);
+    await expect(tarjetas(jug)).toHaveCount(1);
+    await expect(tarjetas(jug).getByRole('img', { name: nombre })).toHaveAttribute('src', sustituta);
+    await expect(tarjetas(jug).getByRole('button', { name: /Daño 2d6/ })).toBeVisible();
+    await expect(tarjetas(jug)).toContainText('Levanta una coraza de cristal.');
+    await jug.reload();
+    await abrirRegistro(jug);
+    await expect(tarjetas(jug)).toHaveCount(1);
+    // La sincronización puede enviar el id como fila retirada. Ninguna tarjeta privada llega en los datos.
+    expect(red.textos.some((t) => t.includes('"nombrePersonaje":"Blancanieves"'))).toBe(false);
+    await rasgos();
+    await registro.getByLabel('A quién se muestra el rasgo').selectOption({ label: 'Solo Blancanieves (privado)' });
+    await datosAlPublicar();
+    await expect(tarjetas(jug)).toHaveCount(2);
+    const susurro = tarjetas(jug).filter({ hasText: 'Privado para Blancanieves' });
+    await expect(susurro.getByRole('img', { name: nombre })).toHaveAttribute('src', sustituta);
+    await editar(nombre);
+    await imagen.getByRole('button', { name: 'Quitar imagen' }).click();
+    await registro.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect((await desplegar(nombre)).getByRole('img', { name: nombre })).toHaveAttribute('src', sustituta);
+    await expect(fila(nombre).getByLabel('3 de 3 usos')).toBeVisible();
+  } finally {
+    await Promise.all([dm.context().close(), jug.context().close()]);
+  }
+});

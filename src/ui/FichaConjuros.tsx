@@ -28,6 +28,7 @@ import { IconoLinea, LINEA } from './iconosFicha';
 import { ALTO, useLienzo } from './lienzo';
 import { useMenuContextual, type OpcionMenu } from './Menu';
 import { Icono } from './piezas';
+import { IconoRasgo } from './glifos';
 
 // El selector de conjuros del creador, filtrado con el personaje de ahora: va en el paquete del creador y se carga al abrirlo
 // Se carga al lanzar (A5.2, peso de la web)
@@ -78,7 +79,7 @@ function VentanaAyuda({ a, bonos, nivelPj }: { a: Ayuda; bonos: BonosConjuro; ni
   return createPortal(
     <div className={`panel cj-pop ${a.arriba ? 'arriba' : ''}`} role="tooltip" style={{ left: a.left, top: a.top, width: ANCHO_AYUDA, '--t': est.c } as CSSProperties}>
       <header>
-        <span className="cj-pop-ic">{h.iconoUrl ? <img src={h.iconoUrl} alt="" /> : <Icono d={est.d} size={24} />}</span>
+        <span className="cj-pop-ic"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 26} /></span>
         <div>
           <b>{h.nombre}</b>
           {textoFuente(h) && <small className={`cj-pop-fuente ${h.fuente?.tipo ?? 'rasgo'}`}>{textoFuente(h)}</small>}
@@ -167,7 +168,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
         onContextMenu={(e) => { if (o.conMenu === false) return; e.preventDefault(); ocultar(); menu(e, menuDe(e, x)); }}
         onMouseEnter={(e) => mostrar(e.currentTarget, x, o.pista)} onMouseLeave={ocultar} onFocus={(e) => mostrar(e.currentTarget, x, o.pista)} onBlur={ocultar}
       >
-        {x.iconoUrl ? <img src={x.iconoUrl} alt="" loading="lazy" /> : <Icono d={est.d} size={24} />}
+        <IconoRasgo h={x} tam={x.iconoUrl ? undefined : 26} />
         {o.numeral && <i>{o.numeral}</i>}
         {o.cuenta && <b>{o.cuenta}</b>}
       </button>

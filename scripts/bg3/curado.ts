@@ -101,7 +101,7 @@ export const EFECTOS_CONJURO: Record<string, Modificador[]> = {
   'Beacon of Hope': [vent('salvaciones de Sabiduría', ['salv:sab']), nota('Ventaja en salvaciones de muerte; la curación recibida es la máxima')],
   "Crusader's Mantle": [{ objetivo: 'danoExtra', texto: '1d4 radiante' }],
   'Gaseous Form': [vent('salvaciones de FUE, DES y CON', ['salv:fue', 'salv:des', 'salv:con']), nota('Resistencia al daño no mágico; no puede atacar ni lanzar')],
-  Haste: [{ objetivo: 'ca', valor: 2 }, vent('salvaciones de Destreza', ['salv:des']), { objetivo: 'vel:caminar', valor: 30 }, nota('Una acción más por turno; al acabar, un turno aturdido')],
+  Haste: [{ objetivo: 'ca', valor: 2 }, vent('salvaciones de Destreza', ['salv:des']), { objetivo: 'vel:caminar', valor: 30 }, { objetivo: 'acciones', valor: 1 }, nota('La acción de más solo sirve para un ataque, correr, retirarse, esconderse o usar un objeto; al acabar, un turno aturdido')],
   'Freedom of Movement': [nota('Su velocidad no baja por terreno difícil; la magia no puede paralizarlo ni apresarlo')],
   'Greater Invisibility': [vent('tiradas de ataque', ['ataque']), nota('Invisible: le atacan con desventaja; atacar no la rompe')],
   Stoneskin: FISICO.map((t) => res(`${t} no mágico`)),

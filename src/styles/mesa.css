@@ -453,17 +453,9 @@
 .mf.escondida { opacity: .5; }
 .mf.escondida::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; pointer-events: none;
   background: repeating-linear-gradient(45deg, transparent 0 calc(5px * var(--iz)), rgb(156 198 240 / .3) 0 calc(7px * var(--iz))); }
-.mf-conc { position: absolute; inset: -3%; border-radius: 50%; pointer-events: none; border: calc(2px * var(--iz)) solid rgb(156 198 240 / .75); box-shadow: 0 0 calc(10px * var(--iz)) rgb(156 198 240 / .45); }
 .mf-placa, .mf-alto, .mf-candado { scale: var(--iz); }
 .mf-placa { position: absolute; left: 50%; top: calc(100% + 2px); translate: -50% 0; transform-origin: 50% 0; padding: 0 7px; white-space: nowrap; pointer-events: none;
   font: 600 12px/18px var(--f-texto); color: var(--t-eedcb0); background: linear-gradient(180deg, rgb(26 20 14 / .92), rgb(12 10 8 / .92)); border: 1px solid var(--t-5e4c2c); border-radius: 2px; }
-/* Las condiciones: 24 px de pantalla a cualquier zoom (--iz = 1 / zoom), pero nunca más de un tercio del token, para no
-   comérselo si se aleja mucho la vista o la casilla es pequeña. pointer-events: para leer su nombre al pasar el ratón */
-.mf-conds { --c: min(calc(24px * var(--iz)), calc(var(--lado, 60px) / 3)); position: absolute; left: calc(var(--c) * -.25); top: calc(var(--c) * -.4);
-  display: flex; gap: calc(var(--c) * .08); pointer-events: auto; }
-.mf-conds img, .mf-conds b { width: var(--c); height: var(--c); border-radius: 50%; background: #2a1f14;
-  box-shadow: 0 0 0 calc(var(--c) * .06) #0b0907, 0 0 0 calc(var(--c) * .11) #8f774e, 0 calc(var(--c) * .06) calc(var(--c) * .18) rgb(0 0 0 / .7); }
-.mf-conds b { display: flex; align-items: center; justify-content: center; font: 700 calc(var(--c) * .42) var(--f-datos); color: #f6e2a8; }
 .mf-alto { position: absolute; right: 0; bottom: 0; transform-origin: 100% 100%; translate: 30% 20%; padding: 0 5px; white-space: nowrap; pointer-events: none;
   font: 700 11px/16px var(--f-texto); color: #cfe0f5; background: #10202e; border: 1px solid #4d7499; border-radius: 8px; }
 .mf-candado { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; translate: -30% 20%; width: 16px; height: 16px; color: #e2c27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }
@@ -552,6 +544,8 @@
    Van en la capa de las fichas (píxeles del mapa); grosores, puntos y etiquetas se escalan con --iz (1 / zoom). */
 .mt-svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
 .mt-svg.mt-dificil { z-index: 0; }
+/* Bajo la niebla (el Máster, que la ve translúcida): apagado como lo de debajo del mapa */
+.mt-zona.bajo-niebla { opacity: .45; }
 .mt-zona { stroke: rgb(224 186 98 / .45); stroke-width: calc(1px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
 .mt-linea { fill: none; stroke-width: calc(4px * var(--iz)); stroke-linejoin: round; stroke-linecap: round; opacity: .92; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7)); }
 .mt-linea.mt-pasa { stroke-dasharray: calc(10px * var(--iz)) calc(6px * var(--iz)); }
@@ -639,3 +633,35 @@
 .bm-cri-leg button { width: 14px; height: 14px; padding: 0; transform: rotate(45deg); cursor: pointer; background: #2a2016; border: 1px solid #5e4c2c; }
 .bm-cri-leg button.libre { background: #e0ba62; border-color: #f6e2a8; }
 .bm-cri-rea { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ── Las áreas que se quedan en el mapa (mesa/AreaMesa.tsx, AreasFijas) ──
+   Más tenues que la que se está poniendo, con un borde que respira; su asa (el icono del conjuro) las mueve. */
+.mt-svg.area-fija { z-index: 1; }
+.area-fija > * {
+  fill: rgb(from var(--ac) r g b / .13); stroke: rgb(from var(--ac) r g b / .85); stroke-width: calc(2px * var(--iz, 1));
+  stroke-dasharray: calc(10px * var(--iz, 1)) calc(5px * var(--iz, 1)); stroke-linejoin: round;
+  animation: area-respira 3.2s ease-in-out infinite;
+}
+.area-fija.moviendo > * { fill: rgb(from var(--ac) r g b / .24); stroke-dasharray: none; animation: none; }
+@keyframes area-respira { 50% { fill: rgb(from var(--ac) r g b / .2); } }
+@media (prefers-reduced-motion: reduce) { .area-fija > * { animation: none; } }
+.area-asa {
+  position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none;
+  scale: var(--iz, 1); transform-origin: 0 0;
+}
+.area-asa-boton {
+  position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; padding: 0; display: grid; place-items: center;
+  border: 2px solid var(--ac); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2a2117, #0e0b08);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .6), 0 0 14px rgb(from var(--ac) r g b / .6); pointer-events: auto; cursor: default; overflow: hidden;
+}
+.area-asa-boton img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.area-asa.mia .area-asa-boton { cursor: grab; }
+.area-asa.mia .area-asa-boton:active { cursor: grabbing; }
+.area-asa-boton:hover, .area-asa-boton:focus-visible, .area-asa.abierta .area-asa-boton { box-shadow: 0 0 0 2px rgba(0, 0, 0, .6), 0 0 20px var(--ac); outline: none; }
+.area-asa-nombre {
+  position: absolute; left: 0; top: 20px; translate: -50% 0; padding: 1px 8px; border-radius: 3px; white-space: nowrap;
+  background: rgba(14, 11, 8, .82); border: 1px solid rgb(from var(--ac) r g b / .5);
+  font: 600 12px var(--f-datos); letter-spacing: .04em; color: #f0e2c0; pointer-events: none;
+}
+.area-asa .area-menu { left: 22px; top: -17px; scale: 1; }
+.area-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid rgba(224, 186, 98, .18); }
