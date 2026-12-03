@@ -4,6 +4,8 @@
 > del PC 1 (`PC1-MESA.md`, M-10). **Decidido el 2026-12-02: va en el Cofre y lo hace el PC 2.** Aspecto y añadidos
 > decididos el 2026-12-03 (§0 bis y §2). Para retomarlo: «Lee `docs/hoja-de-ruta/TABLERO-INVESTIGACION.md` y sigue por
 > la primera fase sin terminar (§5)». Lo hecho de cada fase se apunta también en `ESTADO-COFRE.md`.
+>
+> **EN PRUEBAS: no publicar.** Solo el PC 2 la fusiona en `main`, y solo con el sí expreso de la dueña (INC-9).
 
 Una mesa de madera donde la party y el DM extienden pergaminos con pistas, retratos, teorías y fichas de la campaña,
 los sujetan con sellos de lacre y los unen con cordel. Se usa a la vez desde varios navegadores.
