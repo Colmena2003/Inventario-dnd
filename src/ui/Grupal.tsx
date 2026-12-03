@@ -1,6 +1,6 @@
 // Pantalla 1 y 2 del diseño: vista grupal, con arrastre entre personajes, equipo y alijo.
 
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { hoja, type AtaqueArma } from '../domain/hoja';
 import {
   cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre,
@@ -65,10 +65,37 @@ export function Grupal({ busqueda, onVerFicha }: { busqueda: string; onVerFicha:
   ));
   return (
     <main className="grupal" style={{ '--slot': `${slot}px`, width: util } as CSSProperties}>
-      {desplaza ? <div className="grupal-pjs" style={{ width: visibles * (anchoCol + 16) - 16 }}>{columnas}</div> : columnas}
+      {desplaza ? <FilaPjs ancho={visibles * (anchoCol + 16) - 16}>{columnas}</FilaPjs> : columnas}
       <Alijo busqueda={busqueda} ancho={anchoAlijo} porFila={Math.max(POR_FILA_ALIJO, casillasEn(anchoAlijo, slot))} />
     </main>
   );
+}
+
+/** Alto de la franja de abajo de la fila (la barra y un poco por encima) donde la rueda del ratón la mueve de lado. */
+const FRANJA_RUEDA = 24;
+
+/**
+ * La fila de personajes cuando no caben todos: se desplaza de lado. Con el ratón sobre su barra de abajo, la rueda la
+ * mueve a izquierda y derecha; en el resto, la rueda sigue moviendo lo de siempre (las rejillas de cada personaje).
+ */
+function FilaPjs({ ancho, children }: { ancho: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const rueda = (e: WheelEvent) => {
+      const r = el.getBoundingClientRect();
+      // La franja se mide en píxeles de pantalla: el lienzo puede ir escalado
+      const escala = r.height / el.offsetHeight || 1;
+      if (e.clientY < r.bottom - FRANJA_RUEDA * escala || !e.deltaY || e.shiftKey) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 40 : 1);
+    };
+    // No pasiva: si no, no se puede evitar que la rueda mueva también otra cosa
+    el.addEventListener('wheel', rueda, { passive: false });
+    return () => el.removeEventListener('wheel', rueda);
+  }, []);
+  return <div ref={ref} className="grupal-pjs" style={{ width: ancho }}>{children}</div>;
 }
 
 // ── Columna de personaje ──────────────────────────────────────────
