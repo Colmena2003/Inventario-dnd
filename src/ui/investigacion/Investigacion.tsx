@@ -1,0 +1,929 @@
+// El tablero de investigación (herramienta «investigacion», domain/investigacion.ts), en el cofre: una mesa de madera
+// donde la party y el DM extienden pergaminos (imágenes, notas, pistas y fichas de la campaña), los sujetan con sellos
+// de lacre y los unen con cordel. Arriba, los tableros como cintas de tela; a la izquierda, lo que se puede clavar;
+// abajo a la derecha, el zoom.
+//
+// La mesa es HTML y SVG con la cámara de tablero/camara.ts (no el lienzo de la Mesa: aquí no hay mapa que pintar, solo
+// papel, y así no depende de WebGL). Se arrastra el fondo para moverse y la rueda acerca; un pergamino se arrastra por
+// el papel; del sello sale el cordel: se suelta en otro sello para atarlos, o en la mesa vacía para clavar una nota ya
+// atada. Clic derecho en cualquier cosa: su menú. Doble clic en un pergamino: se ve en grande.
+
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero } from 'react';
+import type { CuerpoAccionInvestigacion } from '../../domain/accionesInvestigacion';
+import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
+import {
+  autorDe, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, curvaCordel, DIBUJOS_SELLO, esSuyo,
+  ETIQUETA_MAX, giroDe, hexCordel, marcoDe, NOMBRE_TABLERO_MAX, NOTA_MAX, piezasDe, PISTA_MAX, puedeCortar, SELLO_DE_TIPO,
+  tableroInicial, tablerosInv, TITULO_MAX, type ColorCinta, type CordelInv, type DatosCordel, type DatosPieza, type EnlaceInv,
+  type PiezaInv, type Sello, type TableroInv, type TipoEnlace, type TipoPieza,
+} from '../../domain/investigacion';
+import { libroDe } from '../../domain/bestiario';
+import { primerNombre } from '../../domain/reglas';
+import type { Estado } from '../../domain/tipos';
+import { aMundo, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara } from '../../tablero/camara';
+import { useCofre } from '../../store/cofre';
+import { useAvisar } from '../avisos';
+import { Capa } from '../Capa';
+import { useDetalle } from '../detalleCtx';
+import { UI } from '../iconos';
+import { ICONOS } from '../iconosJuego';
+import { useLienzo } from '../lienzo';
+import { useMenuContextual, type OpcionMenu } from '../Menu';
+import { Esquinas, Icono } from '../piezas';
+import { DIBUJO_SELLO } from './iconosInvestigacion';
+
+/** El tablero que se dejó abierto, por campaña y en este navegador. */
+const claveTablero = (campana: string) => `investigacion:tablero:${campana}`;
+const leerRecordado = (campana: string) => { try { return localStorage.getItem(claveTablero(campana)); } catch { return null; } };
+const recordar = (campana: string, id: string) => { try { localStorage.setItem(claveTablero(campana), id); } catch { /* sin almacenamiento */ } };
+
+const ZOOM_PASO = 1.3;
+/** Lo que hay que mover el ratón para que un clic pase a ser un arrastre (px de pantalla). */
+const UMBRAL = 4;
+
+/** Qué es cada cosa de la campaña al traerla, y su sello. */
+const ENLACES: { id: TipoEnlace; nombre: string; sello: Sello }[] = [
+  { id: 'personaje', nombre: 'La party', sello: { color: 'oro', dibujo: 'persona' } },
+  { id: 'conocido', nombre: 'Personajes conocidos', sello: { color: 'azul', dibujo: 'persona' } },
+  { id: 'criatura', nombre: 'Bestiario', sello: { color: 'rojo', dibujo: 'calavera' } },
+  { id: 'objeto', nombre: 'Biblioteca', sello: { color: 'oro', dibujo: 'cofre' } },
+];
+
+/** Lo que se sabe de la ficha a la que lleva un enlace, con lo que ve quien mira (null si ya no está). */
+interface Ficha { nombre: string; sub?: string; imagenUrl?: string }
+function fichaDe(e: Estado, en: EnlaceInv): Ficha | null {
+  switch (en.tipo) {
+    case 'personaje': {
+      const p = e.personajes.find((x) => x.id === en.id);
+      return p ? { nombre: p.nombre, sub: 'De la party', imagenUrl: p.imagenUrl } : null;
+    }
+    case 'conocido': {
+      const c = (e.conocidos ?? []).find((x) => x.id === en.id);
+      return c ? { nombre: c.nombre, sub: c.cargo || 'Personaje conocido', imagenUrl: c.imagenUrl } : null;
+    }
+    case 'criatura': {
+      const c = (e.bestiario ?? []).find((x) => x.id === en.id);
+      return c ? { nombre: c.nombre, sub: 'Bestiario', imagenUrl: c.imagenUrl } : null;
+    }
+    case 'objeto': {
+      const f = (e.biblioteca ?? []).find((x) => x.id === en.id);
+      return f ? { nombre: f.nombre, sub: 'Biblioteca', imagenUrl: f.imagenUrl } : null;
+    }
+  }
+}
+
+/** Lo que se puede traer de la campaña, por tipo: solo lo que quien mira tiene a la vista. */
+function traibles(e: Estado, tipo: TipoEnlace): { id: string; nombre: string; sub?: string; imagenUrl?: string }[] {
+  switch (tipo) {
+    case 'personaje': return e.personajes.map((p) => ({ id: p.id, nombre: p.nombre, imagenUrl: p.imagenUrl }));
+    case 'conocido': return (e.conocidos ?? []).map((c) => ({ id: c.id, nombre: c.nombre, sub: c.cargo, imagenUrl: c.imagenUrl }));
+    // Del bestiario, el de la party (el del Máster no se trae a la mesa de todos)
+    case 'criatura': return (e.bestiario ?? []).filter((c) => libroDe(c) === 'party').map((c) => ({ id: c.id, nombre: c.nombre, imagenUrl: c.imagenUrl }));
+    case 'objeto': return (e.biblioteca ?? []).map((f) => ({ id: f.id, nombre: f.nombre, imagenUrl: f.imagenUrl }));
+  }
+}
+
+const autorTexto = (e: Estado, autor: string) => (autor === 'dm' ? 'el Máster' : primerNombre(e.personajes.find((p) => p.id === autor)?.nombre ?? 'otro personaje'));
+
+/** El sello de lacre, con su dibujo grabado. */
+function SelloLacre({ sello, tam = 34 }: { sello: Sello; tam?: number }) {
+  const c = colorSello(sello.color);
+  return (
+    <span className="inv-lacre" style={{ '--lacre': c.lacre, '--brillo': c.brillo, width: tam, height: tam } as CSSProperties} aria-hidden="true">
+      <svg viewBox="-60 -60 120 120">
+        {/* Las gotas que se escapan al apretar el sello */}
+        <path className="gotas" d="M-50 8 q-10 14 4 20 M44 22 q14 6 6 18 M-14 48 q4 12 -8 12 M30 -44 q10 -8 16 2" />
+        <circle className="disco" r="48" />
+        <circle className="aro" r="34" />
+      </svg>
+      {sello.dibujo !== 'liso' && <svg className="dibujo" viewBox="0 0 512 512"><path d={DIBUJO_SELLO[sello.dibujo]} /></svg>}
+    </span>
+  );
+}
+
+type Dialogo =
+  | { tipo: 'tablero'; tablero?: TableroInv }
+  | { tipo: 'pieza'; pieza: TipoPieza; x: number; y: number; cordelDesde?: string; archivo?: File }
+  | { tipo: 'editar'; pieza: PiezaInv }
+  | { tipo: 'traer'; x: number; y: number; cordelDesde?: string }
+  | { tipo: 'cordel'; cordel: CordelInv }
+  | { tipo: 'ver'; pieza: PiezaInv }
+  | null;
+
+/** Lo que pasa mientras se aprieta el ratón: mover la mesa, arrastrar un pergamino o tirar de un cordel. */
+type Gesto =
+  | { tipo: 'mesa'; x0: number; y0: number; cam: Camara; movido: boolean }
+  /** (x, y): dónde va el pergamino ahora (el último punto, aunque la pantalla aún no lo haya pintado). */
+  | { tipo: 'pieza'; id: string; x0: number; y0: number; px: number; py: number; movido: boolean; x?: number; y?: number }
+  | { tipo: 'cordel'; desde: string; x0: number; y0: number; movido: boolean };
+
+interface Props {
+  /** Abrir la ficha de un personaje de la party (la pestaña Individual). */
+  onVerPersonaje: (id: string) => void;
+  /** Ir a otra pestaña con algo abierto (Bestiario, Personajes conocidos). */
+  onIr: (pestana: 'bestiario' | 'conocidos', id: string) => void;
+}
+
+export function Investigacion({ onVerPersonaje, onIr }: Props) {
+  const { estado, rol, sync, hacerInvestigacion, prepararImagen, usoImagenes } = useCofre();
+  const avisar = useAvisar();
+  const menu = useMenuContextual();
+  const detalle = useDetalle();
+  const { escala } = useLienzo();
+  const campana = sync.activa?.id ?? 'local';
+  const firma = rol ? autorDe(rol) : null;
+
+  const tableros = tablerosInv(estado);
+  const [elegido, setElegido] = useState<string | null>(() => leerRecordado(campana));
+  const tablero = tableroInicial(estado, elegido);
+  const elegir = (id: string) => { setElegido(id); recordar(campana, id); };
+  const piezas = useMemo(() => (tablero ? piezasDe(estado, tablero.id) : []), [estado, tablero]);
+  const cordeles = useMemo(() => (tablero ? cordelesDe(estado, tablero.id) : []), [estado, tablero]);
+
+  const [dialogo, setDialogo] = useState<Dialogo>(null);
+
+  const hacer = useCallback((c: CuerpoAccionInvestigacion) => {
+    const motivo = hacerInvestigacion(c);
+    if (motivo) avisar(motivo, true);
+    return !motivo;
+  }, [hacerInvestigacion, avisar]);
+
+  /** Si quien mira puede poner cosas; si no, lo dice. */
+  const puedePoner = useCallback(() => {
+    if (firma) return true;
+    avisar(rol?.tipo === 'espectador' ? 'Modo espectador: solo puedes mirar' : 'Elige tu personaje para usar el tablero', true);
+    return false;
+  }, [firma, rol, avisar]);
+
+  // ── La cámara ──
+  const mesa = useRef<HTMLDivElement>(null);
+  const mundo = useRef<HTMLDivElement>(null);
+  const cam = useRef<Camara>({ x: 0, y: 0, zoom: 1 });
+  const [zoom, setZoom] = useState(1);
+  const pintar = useCallback(() => {
+    const c = cam.current;
+    if (mundo.current) mundo.current.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.zoom})`;
+    mesa.current?.style.setProperty('--z', String(c.zoom));
+    // La veta de la madera se mueve con la mesa
+    mesa.current?.style.setProperty('--fx', `${c.x}px`);
+    mesa.current?.style.setProperty('--fy', `${c.y}px`);
+  }, []);
+  const ponerCam = useCallback((c: Camara) => { cam.current = c; pintar(); setZoom(c.zoom); }, [pintar]);
+
+  /** Un punto de la pantalla (clientX, clientY) en el lienzo de la mesa, y en la mesa. */
+  const local = useCallback((cx: number, cy: number) => {
+    const r = mesa.current?.getBoundingClientRect();
+    return r ? { x: (cx - r.left) / escala, y: (cy - r.top) / escala } : { x: 0, y: 0 };
+  }, [escala]);
+  const enMesa = useCallback((cx: number, cy: number) => aMundo(cam.current, local(cx, cy)), [local]);
+  const medida = () => ({ ancho: (mesa.current?.clientWidth ?? 1600), alto: (mesa.current?.clientHeight ?? 800) });
+  const centroMesa = () => { const m = medida(); return aMundo(cam.current, { x: m.ancho / 2, y: m.alto / 2 }); };
+
+  /** «Centrar»: todo lo clavado a la vista (o el centro de la mesa si está vacía). */
+  const centrar = useCallback(() => {
+    const m = { ancho: mesa.current?.clientWidth ?? 1600, alto: mesa.current?.clientHeight ?? 800 };
+    const marco = marcoDe(piezas);
+    ponerCam(marco ? encuadrar(marco, m, 60) : { x: m.ancho / 2, y: m.alto / 3, zoom: 1 });
+  }, [piezas, ponerCam]);
+  // Al cambiar de tablero, se ve entero
+  const tableroId = tablero?.id;
+  useEffect(() => { const t = setTimeout(centrar, 30); return () => clearTimeout(t); }, [tableroId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const zoomPor = (k: number) => { const m = medida(); ponerCam(zoomEn(cam.current, cam.current.zoom * k, { x: m.ancho / 2, y: m.alto / 2 })); };
+
+  // La rueda acerca y aleja donde está el ratón
+  useEffect(() => {
+    const el = mesa.current;
+    if (!el) return;
+    const f = (e: WheelEvent) => {
+      e.preventDefault();
+      ponerCam(zoomEn(cam.current, zoomRueda(cam.current.zoom, e.deltaY), local(e.clientX, e.clientY)));
+    };
+    el.addEventListener('wheel', f, { passive: false });
+    return () => el.removeEventListener('wheel', f);
+  }, [ponerCam, local, tableroId]);
+
+  // ── Arrastres ──
+  const gesto = useRef<Gesto | null>(null);
+  const [arrastre, setArrastre] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [tirando, setTirando] = useState<{ desde: string; x: number; y: number } | null>(null);
+  const ultimoClic = useRef<{ id: string; t: number } | null>(null);
+  /** El sello elegido para atar con dos clics (clic en un sello y luego en otro). */
+  const [origen, setOrigen] = useState<string | null>(null);
+
+  const piezaBajo = (cx: number, cy: number) => (document.elementFromPoint(cx, cy)?.closest('[data-pieza]') as HTMLElement | null)?.dataset.pieza ?? null;
+
+  const bajarMesa = (e: EventoPuntero) => {
+    if (e.button !== 0) return;
+    gesto.current = { tipo: 'mesa', x0: e.clientX, y0: e.clientY, cam: cam.current, movido: false };
+    mesa.current?.setPointerCapture(e.pointerId);
+  };
+  const bajarPieza = (e: EventoPuntero, p: PiezaInv) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault(); // que no se seleccione el texto al arrastrar
+    gesto.current = { tipo: 'pieza', id: p.id, x0: e.clientX, y0: e.clientY, px: p.x, py: p.y, movido: false };
+    mesa.current?.setPointerCapture(e.pointerId);
+  };
+  const bajarSello = (e: EventoPuntero, p: PiezaInv) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    gesto.current = { tipo: 'cordel', desde: p.id, x0: e.clientX, y0: e.clientY, movido: false };
+    mesa.current?.setPointerCapture(e.pointerId);
+  };
+
+  const moverPuntero = (e: EventoPuntero) => {
+    const g = gesto.current;
+    if (!g) return;
+    const dx = (e.clientX - g.x0) / escala, dy = (e.clientY - g.y0) / escala;
+    if (!g.movido && Math.hypot(dx, dy) * escala < UMBRAL) return;
+    g.movido = true;
+    if (g.tipo === 'mesa') { cam.current = desplazar(g.cam, dx, dy); pintar(); return; }
+    if (g.tipo === 'pieza') {
+      const z = cam.current.zoom;
+      g.x = g.px + dx / z;
+      g.y = g.py + dy / z;
+      setArrastre({ id: g.id, x: g.x, y: g.y });
+      return;
+    }
+    const m = enMesa(e.clientX, e.clientY);
+    setTirando({ desde: g.desde, x: m.x, y: m.y });
+  };
+
+  const subirPuntero = (e: EventoPuntero) => {
+    const g = gesto.current;
+    gesto.current = null;
+    if (!g) return;
+    if (g.tipo === 'mesa') {
+      if (g.movido) setZoom(cam.current.zoom);
+      else setOrigen(null);
+      return;
+    }
+    if (g.tipo === 'pieza') {
+      setArrastre(null);
+      if (!g.movido) {
+        // Doble clic (la mesa tiene el ratón mientras se aprieta: el dblclick del papel no llega)
+        const u = ultimoClic.current;
+        const ahora = performance.now();
+        ultimoClic.current = { id: g.id, t: ahora };
+        const p = piezas.find((x) => x.id === g.id);
+        if (u?.id === g.id && ahora - u.t < 400 && p && p.tipo !== 'sello') { ultimoClic.current = null; setDialogo({ tipo: 'ver', pieza: p }); }
+        return;
+      }
+      if (g.x === undefined || g.y === undefined) return;
+      const a = { x: g.x, y: g.y };
+      const p = piezas.find((x) => x.id === g.id);
+      if (p?.bloqueada) { avisar('Está bloqueado: desbloquéalo antes de moverlo', true); return; }
+      if (!firma) { puedePoner(); return; }
+      hacer({ tipo: 'mover-pieza-inv', piezaId: g.id, x: Math.round(a.x), y: Math.round(a.y) });
+      return;
+    }
+    // El cordel: soltado en otro sello, los ata; en la mesa vacía, clava algo nuevo ya atado
+    setTirando(null);
+    if (!g.movido) {
+      // Clic en un sello: atar con dos clics
+      if (origen && origen !== g.desde) { atar(origen, g.desde); setOrigen(null); } else setOrigen((o) => (o === g.desde ? null : g.desde));
+      return;
+    }
+    if (!puedePoner()) return;
+    const otra = piezaBajo(e.clientX, e.clientY);
+    if (otra && otra !== g.desde) { atar(g.desde, otra); return; }
+    if (otra) return;
+    const m = enMesa(e.clientX, e.clientY);
+    menu(e, [
+      { titulo: 'Clavar aquí, ya atado' },
+      ...(['nota', 'pista', 'imagen', 'sello'] as const).map((t) => ({
+        texto: t === 'sello' ? 'Un sello suelto' : t === 'nota' ? 'Una nota' : t === 'pista' ? 'Una pista' : 'Una imagen',
+        icono: iconoTipo(t),
+        onClick: () => (t === 'sello' ? clavarSello(m.x, m.y, g.desde) : setDialogo({ tipo: 'pieza', pieza: t, x: m.x, y: m.y, cordelDesde: g.desde })),
+      })),
+      { texto: 'Algo de la campaña', icono: UI.enlace, onClick: () => setDialogo({ tipo: 'traer', x: m.x, y: m.y, cordelDesde: g.desde }) },
+    ]);
+  };
+
+  const atar = (desde: string, hasta: string) => {
+    if (!puedePoner()) return;
+    hacer({ tipo: 'atar-cordel-inv', cordelId: crypto.randomUUID(), desde, hasta, datos: { color: 'natural' } });
+  };
+
+  // Escape suelta el sello elegido para atar
+  useEffect(() => {
+    if (!origen) return;
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setOrigen(null); };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [origen]);
+
+  // ── Clavar ──
+  const clavarSello = (x: number, y: number, cordelDesde?: string) => {
+    if (!tablero || !puedePoner()) return;
+    const piezaId = crypto.randomUUID();
+    hacer({
+      tipo: 'poner-pieza-inv', piezaId, tableroId: tablero.id, pieza: 'sello', x: Math.round(x), y: Math.round(y), datos: { sello: SELLO_DE_TIPO.sello },
+      ...(cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: cordelDesde, datos: { color: 'natural' } } } : {}),
+    });
+  };
+  const nueva = (t: TipoPieza, donde?: { x: number; y: number }) => {
+    if (!tablero || !puedePoner()) return;
+    const p = donde ?? centroMesa();
+    if (t === 'sello') { clavarSello(p.x, p.y); return; }
+    if (t === 'enlace') { setDialogo({ tipo: 'traer', x: p.x, y: p.y }); return; }
+    setDialogo({ tipo: 'pieza', pieza: t, x: p.x, y: p.y });
+  };
+
+  // Pegar una imagen (Ctrl+V) la clava en el centro de la vista
+  const tieneTablero = !!tablero;
+  useEffect(() => {
+    const f = (e: ClipboardEvent) => {
+      const dentro = (e.target as HTMLElement | null)?.closest?.('input, textarea, [contenteditable]');
+      if (dentro || !tieneTablero || dialogo) return;
+      const archivo = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'));
+      if (!archivo || !firma) return;
+      e.preventDefault();
+      const p = centroMesa();
+      setDialogo({ tipo: 'pieza', pieza: 'imagen', x: p.x, y: p.y, archivo });
+    };
+    window.addEventListener('paste', f);
+    return () => window.removeEventListener('paste', f);
+  }, [tieneTablero, dialogo, firma]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Sube una imagen elegida o pegada y devuelve su dirección (o null si no se pudo). */
+  const subirImagen = async (f: File): Promise<string | null> => {
+    const motivo = motivoArchivo(f.size, f.type);
+    if (motivo) { avisar(`«${f.name}»: ${motivo}`, true); return null; }
+    try {
+      const url = await prepararImagen(f);
+      const uso = await usoImagenes();
+      if (uso !== null) { const c = estadoCuota(uso); if (c.nivel !== 'bien') avisar(c.texto, c.nivel === 'lleno'); }
+      return url;
+    } catch {
+      avisar(`No se pudo leer «${f.name}»`, true);
+      return null;
+    }
+  };
+
+  // ── Abrir la ficha de verdad ──
+  const abrirFicha = (en: EnlaceInv) => {
+    if (!fichaDe(estado, en)) { avisar('Eso ya no está en la campaña', true); return; }
+    if (en.tipo === 'personaje') onVerPersonaje(en.id);
+    else if (en.tipo === 'objeto') { const f = (estado.biblioteca ?? []).find((x) => x.id === en.id); if (f) detalle.verFicha(f); }
+    else onIr(en.tipo === 'criatura' ? 'bestiario' : 'conocidos', en.id);
+  };
+
+  // ── Menús ──
+  const opcionesPieza = (p: PiezaInv): OpcionMenu[] => {
+    const o: OpcionMenu[] = [{ titulo: tituloPieza(estado, p) }];
+    if (p.tipo !== 'sello') o.push({ texto: 'Ver en grande', icono: UI.lupa, onClick: () => setDialogo({ tipo: 'ver', pieza: p }) });
+    if (p.enlace) o.push({ texto: 'Abrir su ficha', icono: UI.enlace, onClick: () => abrirFicha(p.enlace!) });
+    if (firma) o.push({ texto: 'Atar un cordel desde aquí', icono: UI.enlace, onClick: () => setOrigen(p.id) });
+    if (!rol || !esSuyo(p, rol)) {
+      o.push({ texto: `Lo puso ${autorTexto(estado, p.autor)}: solo lo cambia quien lo puso`, icono: UI.persona, onClick: () => {}, desactivada: true });
+      return o;
+    }
+    o.push({ texto: p.tipo === 'sello' ? 'Cambiar el sello' : 'Editar', icono: UI.lapiz, onClick: () => setDialogo({ tipo: 'editar', pieza: p }) });
+    o.push({ texto: p.bloqueada ? 'Desbloquear' : 'Bloquear (que nadie lo mueva)', icono: UI.chincheta, onClick: () => hacer({ tipo: 'bloquear-pieza-inv', piezaId: p.id, bloqueada: !p.bloqueada }) });
+    o.push('separador', { texto: 'Quitar del tablero', icono: UI.papelera, peligro: true, onClick: () => hacer({ tipo: 'quitar-pieza-inv', piezaId: p.id }) });
+    return o;
+  };
+
+  const opcionesCordel = (c: CordelInv): OpcionMenu[] => {
+    const o: OpcionMenu[] = [{ titulo: c.etiqueta ? `Cordel · ${c.etiqueta}` : 'Cordel' }];
+    if (rol && esSuyo(c, rol)) o.push({ texto: 'Color, trazo y etiqueta', icono: UI.lapiz, onClick: () => setDialogo({ tipo: 'cordel', cordel: c }) });
+    else o.push({ texto: `Lo ató ${autorTexto(estado, c.autor)}`, icono: UI.persona, onClick: () => {}, desactivada: true });
+    if (rol && puedeCortar(estado, c, rol)) o.push('separador', { texto: 'Cortar el cordel', icono: UI.cruz, peligro: true, onClick: () => hacer({ tipo: 'cortar-cordel-inv', cordelId: c.id }) });
+    return o;
+  };
+
+  const opcionesTablero = (t: TableroInv): OpcionMenu[] => {
+    const o: OpcionMenu[] = [{ titulo: t.nombre }];
+    if (!rol || !esSuyo(t, rol)) {
+      o.push({ texto: `Lo creó ${autorTexto(estado, t.autor)}`, icono: UI.persona, onClick: () => {}, desactivada: true });
+      return o;
+    }
+    o.push({ texto: 'Nombre y color', icono: UI.lapiz, onClick: () => setDialogo({ tipo: 'tablero', tablero: t }) });
+    o.push('separador', {
+      texto: 'Quitar el tablero', icono: UI.papelera, peligro: true, onClick: () => {
+        if (window.confirm(`¿Quitar el tablero «${t.nombre}» con todo lo que tiene clavado?`)) hacer({ tipo: 'borrar-tablero-inv', tableroId: t.id });
+      },
+    });
+    return o;
+  };
+
+  const menuMesa = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!tablero) return;
+    const m = enMesa(e.clientX, e.clientY);
+    const o: OpcionMenu[] = [{ titulo: 'Clavar aquí' }];
+    if (firma) {
+      for (const t of ['nota', 'pista', 'imagen', 'sello', 'enlace'] as const) {
+        o.push({ texto: t === 'enlace' ? 'Algo de la campaña' : nombreTipo(t), icono: iconoTipo(t), onClick: () => nueva(t, m) });
+      }
+      o.push('separador');
+    }
+    o.push({ texto: 'Centrar la vista', icono: UI.radar, onClick: centrar });
+    menu(e, o);
+  };
+
+  // ── Lo que se pinta ──
+  const sitio = (p: PiezaInv) => (arrastre?.id === p.id ? { x: arrastre.x, y: arrastre.y } : { x: p.x, y: p.y });
+  const sitios = new Map(piezas.map((p) => [p.id, sitio(p)]));
+  const tiranDesde = tirando ? sitios.get(tirando.desde) : undefined;
+
+  return (
+    <main className="investigacion">
+      <header className="panel bib-cab inv-cab">
+        <Esquinas />
+        <div className="bib-titulo">
+          <Icono d={UI.lupa} />
+          <div>
+            <h1>Investigación</h1>
+            <span>{tablero ? `${piezas.length} ${piezas.length === 1 ? 'cosa clavada' : 'cosas clavadas'} · ${cordeles.length} ${cordeles.length === 1 ? 'cordel' : 'cordeles'}` : 'Las pistas de la party, sobre la mesa'}</span>
+          </div>
+        </div>
+        <nav className="inv-cintas" aria-label="Tableros">
+          {tableros.map((t) => {
+            const c = colorCinta(t.color);
+            return (
+              <button key={t.id} type="button" className={`inv-cinta${t.id === tablero?.id ? ' on' : ''}`} style={{ '--tela': c.tela, '--letra': c.letra } as CSSProperties}
+                aria-current={t.id === tablero?.id ? 'page' : undefined} onClick={() => elegir(t.id)}
+                onContextMenu={(e) => { e.preventDefault(); menu(e, opcionesTablero(t)); }} title="Clic derecho: sus opciones">
+                {t.nombre}
+              </button>
+            );
+          })}
+          {firma && (
+            <button type="button" className="inv-cinta-mas" aria-label="Tablero nuevo" title="Tablero nuevo" onClick={() => setDialogo({ tipo: 'tablero' })}>
+              <Icono d={UI.mas} />
+            </button>
+          )}
+        </nav>
+      </header>
+
+      <section className="panel inv-visor">
+        <Esquinas />
+        {tablero ? (
+          <div
+            ref={mesa} className={`inv-mesa${tirando ? ' tirando' : ''}${origen ? ' atando' : ''}`}
+            onPointerDown={bajarMesa} onPointerMove={moverPuntero} onPointerUp={subirPuntero} onPointerCancel={() => { gesto.current = null; setArrastre(null); setTirando(null); }}
+            onContextMenu={menuMesa}
+          >
+            <div ref={mundo} className="inv-mundo">
+              <svg className="inv-cordeles" aria-hidden="true">
+                {cordeles.map((c) => {
+                  const a = sitios.get(c.desde), b = sitios.get(c.hasta);
+                  if (!a || !b) return null;
+                  const k = curvaCordel(a, b);
+                  return (
+                    <g key={c.id} className={`inv-cordel${c.trazos ? ' trazos' : ''}`} style={{ '--cordel': hexCordel(c.color) } as CSSProperties}
+                      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onDoubleClick={() => { if (rol && esSuyo(c, rol)) setDialogo({ tipo: 'cordel', cordel: c }); }}>
+                      <path className="toque" d={k.d} />
+                      <path className="sombra" d={k.d} transform="translate(3 6)" />
+                      <path className="hilo" d={k.d} />
+                      <path className="hebra" d={k.d} />
+                    </g>
+                  );
+                })}
+                {tiranDesde && tirando && <path className="inv-cordel-nuevo" d={curvaCordel(tiranDesde, tirando).d} />}
+              </svg>
+              {cordeles.map((c) => {
+                const a = sitios.get(c.desde), b = sitios.get(c.hasta);
+                if (!a || !b || !c.etiqueta) return null;
+                const { medio } = curvaCordel(a, b);
+                return (
+                  <button key={c.id} type="button" className="inv-tirilla" style={{ left: medio.x, top: medio.y, '--giro': `${giroDe(c.id) * 1.6}deg`, '--cordel': hexCordel(c.color) } as CSSProperties}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}
+                    onClick={(e) => { e.stopPropagation(); menu(e, opcionesCordel(c)); }}>
+                    {c.etiqueta}
+                  </button>
+                );
+              })}
+              {piezas.map((p) => (
+                <Pergamino
+                  key={p.id} pieza={p} estado={estado} sitio={sitios.get(p.id)!} arrastrando={arrastre?.id === p.id} elegido={origen === p.id}
+                  onBajar={bajarPieza} onBajarSello={bajarSello}
+                  onMenu={(e) => menu(e, opcionesPieza(p))} onVer={() => p.tipo !== 'sello' && setDialogo({ tipo: 'ver', pieza: p })}
+                  onAbrir={() => p.enlace && abrirFicha(p.enlace)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="inv-vacio">
+            <SelloLacre sello={{ color: 'rojo', dibujo: 'interrogacion' }} tam={86} />
+            <h2>La mesa está vacía</h2>
+            <p>Cread un tablero para cada misterio: la trama principal, las facciones, lo que pasó en el puerto… Clavad pistas, retratos y sospechas, y unidlas con cordel.</p>
+            {firma ? <button type="button" className="inv-placa pri" onClick={() => setDialogo({ tipo: 'tablero' })}><Icono d={UI.mas} />Crear el primer tablero</button>
+              : <p className="inv-nota">{rol?.tipo === 'espectador' ? 'Modo espectador: solo puedes mirar.' : 'Elige tu personaje para empezar.'}</p>}
+          </div>
+        )}
+
+        {tablero && (
+          <>
+            {firma && (
+              <nav className="inv-herramientas" aria-label="Clavar en la mesa">
+                {(['imagen', 'nota', 'pista', 'sello', 'enlace'] as const).map((t) => (
+                  <button key={t} type="button" className="inv-herramienta" onClick={() => nueva(t)} title={`Clavar ${t === 'enlace' ? 'algo de la campaña' : nombreTipo(t).toLowerCase()} en el centro`}>
+                    <MiniTipo tipo={t} />
+                    <span>{t === 'enlace' ? 'Traer' : nombreTipo(t)}</span>
+                  </button>
+                ))}
+              </nav>
+            )}
+            <div className="inv-zoom" role="group" aria-label="Zoom">
+              <button type="button" className="inv-placa" onClick={() => zoomPor(1 / ZOOM_PASO)} aria-label="Alejar" title="Alejar"><Icono d={UI.menos} /></button>
+              <output className="inv-cifra">{Math.round(limitarZoom(zoom) * 100)} %</output>
+              <button type="button" className="inv-placa" onClick={() => zoomPor(ZOOM_PASO)} aria-label="Acercar" title="Acercar"><Icono d={UI.mas} /></button>
+              <button type="button" className="inv-placa" onClick={centrar} title="Ver todo lo clavado">Centrar</button>
+            </div>
+            <p className="inv-ayuda">
+              {origen ? <>Ahora haz clic en otro sello para atarlos · <kbd>Esc</kbd> para soltar</>
+                : firma ? 'Arrastra el papel para moverlo · tira del sello para atar un cordel · clic derecho: opciones · doble clic: verlo en grande'
+                : 'Arrastra la mesa para moverte · doble clic en un pergamino para verlo en grande'}
+            </p>
+          </>
+        )}
+      </section>
+
+      {dialogo?.tipo === 'tablero' && (
+        <DialogoTablero
+          inicial={dialogo.tablero}
+          onCancelar={() => setDialogo(null)}
+          onGuardar={(nombre, color) => {
+            if (dialogo.tablero) { if (hacer({ tipo: 'editar-tablero-inv', tableroId: dialogo.tablero.id, cambios: { nombre, color } })) setDialogo(null); return; }
+            const id = crypto.randomUUID();
+            if (hacer({ tipo: 'crear-tablero-inv', tableroId: id, nombre, color })) { elegir(id); setDialogo(null); }
+          }}
+        />
+      )}
+      {(dialogo?.tipo === 'pieza' || dialogo?.tipo === 'editar') && tablero && (
+        <DialogoPieza
+          tipo={dialogo.tipo === 'pieza' ? dialogo.pieza : dialogo.pieza.tipo}
+          inicial={dialogo.tipo === 'editar' ? dialogo.pieza : undefined}
+          archivo={dialogo.tipo === 'pieza' ? dialogo.archivo : undefined}
+          subir={subirImagen}
+          onCancelar={() => setDialogo(null)}
+          onGuardar={(datos) => {
+            if (dialogo.tipo === 'editar') {
+              if (hacer({ tipo: 'editar-pieza-inv', piezaId: dialogo.pieza.id, cambios: { ...datos, titulo: datos.titulo ?? '', texto: datos.texto ?? '' } })) setDialogo(null);
+              return;
+            }
+            const ok = hacer({
+              tipo: 'poner-pieza-inv', piezaId: crypto.randomUUID(), tableroId: tablero.id, pieza: dialogo.pieza, x: Math.round(dialogo.x), y: Math.round(dialogo.y), datos,
+              ...(dialogo.cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: dialogo.cordelDesde, datos: { color: 'natural' } } } : {}),
+            });
+            if (ok) setDialogo(null);
+          }}
+        />
+      )}
+      {dialogo?.tipo === 'traer' && tablero && (
+        <DialogoTraer
+          estado={estado}
+          onCancelar={() => setDialogo(null)}
+          onElegir={(enlace, sello) => {
+            const ok = hacer({
+              tipo: 'poner-pieza-inv', piezaId: crypto.randomUUID(), tableroId: tablero.id, pieza: 'enlace', x: Math.round(dialogo.x), y: Math.round(dialogo.y),
+              datos: { enlace, sello },
+              ...(dialogo.cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: dialogo.cordelDesde, datos: { color: 'natural' } } } : {}),
+            });
+            if (ok) setDialogo(null);
+          }}
+        />
+      )}
+      {dialogo?.tipo === 'cordel' && (
+        <DialogoCordel
+          inicial={dialogo.cordel}
+          onCancelar={() => setDialogo(null)}
+          onGuardar={(d) => { if (hacer({ tipo: 'editar-cordel-inv', cordelId: dialogo.cordel.id, cambios: { ...d, etiqueta: d.etiqueta ?? '' } })) setDialogo(null); }}
+        />
+      )}
+      {dialogo?.tipo === 'ver' && (
+        <VerEnGrande
+          pieza={piezas.find((x) => x.id === dialogo.pieza.id) ?? dialogo.pieza} estado={estado}
+          onCerrar={() => setDialogo(null)}
+          onAbrir={(en) => { setDialogo(null); abrirFicha(en); }}
+        />
+      )}
+    </main>
+  );
+}
+
+// ── Piezas ──────────────────────────────────────────────────────
+
+const nombreTipo = (t: TipoPieza) => ({ imagen: 'Imagen', nota: 'Nota', pista: 'Pista', enlace: 'Ficha', sello: 'Sello' })[t];
+const iconoTipo = (t: TipoPieza) => ({ imagen: UI.camara, nota: UI.lapiz, pista: ICONOS.scroll, enlace: UI.enlace, sello: UI.chincheta })[t];
+
+/** El título que se lee de una pieza (el de su ficha si viene de la campaña). */
+function tituloPieza(e: Estado, p: PiezaInv): string {
+  if (p.enlace) return fichaDe(e, p.enlace)?.nombre ?? 'Ya no está en la campaña';
+  if (p.tipo === 'sello') return 'Sello suelto';
+  return p.titulo || (p.texto ? `${p.texto.slice(0, 40)}${p.texto.length > 40 ? '…' : ''}` : nombreTipo(p.tipo));
+}
+
+/** El dibujito de cada cosa que se puede clavar, para la barra de la izquierda. */
+function MiniTipo({ tipo }: { tipo: TipoPieza }) {
+  if (tipo === 'sello') return <SelloLacre sello={{ color: 'rojo', dibujo: 'liso' }} tam={30} />;
+  return <span className={`inv-mini ${tipo}`} aria-hidden="true">{tipo === 'enlace' && <Icono d={UI.enlace} />}</span>;
+}
+
+const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando, elegido, onBajar, onBajarSello, onMenu, onVer, onAbrir }: {
+  pieza: PiezaInv;
+  estado: Estado;
+  sitio: { x: number; y: number };
+  arrastrando: boolean;
+  elegido: boolean;
+  onBajar: (e: EventoPuntero, p: PiezaInv) => void;
+  onBajarSello: (e: EventoPuntero, p: PiezaInv) => void;
+  onMenu: (e: React.MouseEvent) => void;
+  onVer: () => void;
+  onAbrir: () => void;
+}) {
+  const ficha = p.enlace ? fichaDe(estado, p.enlace) : null;
+  const clases = `inv-pieza ${p.tipo}${arrastrando ? ' arrastrando' : ''}${p.bloqueada ? ' bloqueada' : ''}${elegido ? ' elegida' : ''}`;
+  const menuAqui = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); onMenu(e); };
+  return (
+    <div
+      className={clases} data-pieza={p.id} style={{ left: sitio.x, top: sitio.y, '--giro': `${giroDe(p.id)}deg` } as CSSProperties}
+      onContextMenu={menuAqui}
+    >
+      {p.tipo !== 'sello' && (
+        <div className="papel" onPointerDown={(e) => onBajar(e, p)} onKeyDown={(e) => { if (e.key === 'Enter') onVer(); }} tabIndex={0} aria-label={tituloPieza(estado, p)}>
+          {p.tipo === 'imagen' && (
+            <>
+              <div className="marco"><img src={p.imagenUrl} alt="" draggable={false} /></div>
+              {p.titulo && <h3>{p.titulo}</h3>}
+            </>
+          )}
+          {p.tipo === 'nota' && (
+            <>
+              {p.titulo && <h3>{p.titulo}</h3>}
+              {p.texto && <p>{p.texto}</p>}
+            </>
+          )}
+          {p.tipo === 'pista' && (
+            <>
+              {p.titulo && <h3>{p.titulo}</h3>}
+              {p.texto && <p>{p.texto}</p>}
+            </>
+          )}
+          {p.tipo === 'enlace' && (
+            ficha ? (
+              <>
+                <div className="retrato">{ficha.imagenUrl ? <img src={ficha.imagenUrl} alt="" draggable={false} /> : <span>{ficha.nombre.charAt(0)}</span>}</div>
+                <div className="quien">
+                  <h3>{ficha.nombre}</h3>
+                  {ficha.sub && <small>{ficha.sub}</small>}
+                </div>
+                <button type="button" className="abrir" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onAbrir(); }}>Abrir su ficha</button>
+              </>
+            ) : <p className="perdida">Ya no está en la campaña</p>
+          )}
+          <small className="firma">{p.autor === 'dm' ? 'Máster' : primerNombre(estado.personajes.find((x) => x.id === p.autor)?.nombre ?? '')}</small>
+        </div>
+      )}
+      <button type="button" className="inv-sello" aria-label="Sello: tira de él para atar un cordel" title="Tira del sello para atar un cordel"
+        onPointerDown={(e) => onBajarSello(e, p)} onContextMenu={menuAqui}>
+        <SelloLacre sello={p.sello} />
+      </button>
+    </div>
+  );
+});
+
+// ── Diálogos ────────────────────────────────────────────────────
+
+function Dialogo({ titulo, ancho, onCancelar, children }: { titulo: string; ancho?: number; onCancelar: () => void; children: React.ReactNode }) {
+  return (
+    <Capa>
+      <div className="velo" onClick={onCancelar} />
+      <section role="dialog" aria-modal="true" aria-label={titulo} className="panel dialogo inv-dialogo" style={ancho ? { width: ancho } : undefined}
+        onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
+        <Esquinas />
+        <header><h2>{titulo}</h2></header>
+        {children}
+      </section>
+    </Capa>
+  );
+}
+
+function ElegirSello({ sello, onCambiar }: { sello: Sello; onCambiar: (s: Sello) => void }) {
+  return (
+    <div className="inv-campo">
+      <span className="k">El sello</span>
+      <div className="inv-sellos">
+        <div className="inv-sello-grande"><SelloLacre sello={sello} tam={92} /></div>
+        <div>
+          <div className="inv-lacres" role="radiogroup" aria-label="Color del lacre">
+            {COLORES_SELLO.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={sello.color === c.id} className={`inv-lacre-op${sello.color === c.id ? ' on' : ''}`}
+                title={`${c.nombre} · ${c.significado}`} onClick={() => onCambiar({ ...sello, color: c.id })}>
+                <SelloLacre sello={{ color: c.id, dibujo: 'liso' }} tam={30} /><small>{c.significado}</small>
+              </button>
+            ))}
+          </div>
+          <div className="inv-dibujos" role="radiogroup" aria-label="Dibujo del sello">
+            {DIBUJOS_SELLO.map((d) => (
+              <button key={d.id} type="button" role="radio" aria-checked={sello.dibujo === d.id} className={`inv-dibujo-op${sello.dibujo === d.id ? ' on' : ''}`}
+                title={d.nombre} aria-label={d.nombre} onClick={() => onCambiar({ ...sello, dibujo: d.id })}>
+                {d.id === 'liso' ? <span className="liso" /> : <svg viewBox="0 0 512 512" aria-hidden="true"><path d={DIBUJO_SELLO[d.id]} /></svg>}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DialogoTablero({ inicial, onGuardar, onCancelar }: { inicial?: TableroInv; onGuardar: (n: string, c: ColorCinta) => void; onCancelar: () => void }) {
+  const [nombre, setNombre] = useState(inicial?.nombre ?? '');
+  const [color, setColor] = useState<ColorCinta>(inicial?.color ?? 'rojo');
+  const vale = !!nombre.trim();
+  return (
+    <Dialogo titulo={inicial ? 'El tablero' : 'Tablero nuevo'} ancho={520} onCancelar={onCancelar}>
+      <label className="inv-campo">
+        <span className="k">Nombre</span>
+        <input autoFocus value={nombre} maxLength={NOMBRE_TABLERO_MAX} placeholder="Trama principal, Facciones, El misterio del puerto…"
+          onChange={(e) => setNombre(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && vale) onGuardar(nombre, color); }} />
+      </label>
+      <div className="inv-campo">
+        <span className="k">Color de la cinta</span>
+        <div className="inv-telas" role="radiogroup" aria-label="Color de la cinta">
+          {COLORES_CINTA.map((c) => (
+            <button key={c.id} type="button" role="radio" aria-checked={color === c.id} className={`inv-tela${color === c.id ? ' on' : ''}`}
+              style={{ '--tela': c.tela, '--letra': c.letra } as CSSProperties} onClick={() => setColor(c.id)}>{c.nombre}</button>
+          ))}
+        </div>
+      </div>
+      <div className="acciones">
+        <button type="button" className="inv-placa" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="inv-placa pri" disabled={!vale} onClick={() => onGuardar(nombre, color)}>{inicial ? 'Guardar' : 'Crear'}</button>
+      </div>
+    </Dialogo>
+  );
+}
+
+function DialogoPieza({ tipo, inicial, archivo, subir, onGuardar, onCancelar }: {
+  tipo: TipoPieza;
+  inicial?: PiezaInv;
+  archivo?: File;
+  subir: (f: File) => Promise<string | null>;
+  onGuardar: (d: DatosPieza) => void;
+  onCancelar: () => void;
+}) {
+  const [titulo, setTitulo] = useState(inicial?.titulo ?? '');
+  const [texto, setTexto] = useState(inicial?.texto ?? '');
+  const [sello, setSello] = useState<Sello>(inicial?.sello ?? SELLO_DE_TIPO[tipo]);
+  const [imagen, setImagen] = useState<string | undefined>(inicial?.imagenUrl);
+  const [subiendo, setSubiendo] = useState(false);
+  const elegir = useRef<HTMLInputElement>(null);
+  const cargar = useCallback(async (f: File | undefined) => {
+    if (!f) return;
+    setSubiendo(true);
+    const url = await subir(f);
+    setSubiendo(false);
+    if (url) setImagen(url);
+  }, [subir]);
+  // La imagen pegada (Ctrl+V) se sube al abrir
+  const pegada = useRef(archivo);
+  useEffect(() => { if (pegada.current) { void cargar(pegada.current); pegada.current = undefined; } }, [cargar]);
+
+  const conTexto = tipo === 'nota' || tipo === 'pista' || tipo === 'imagen' || tipo === 'enlace';
+  const vale = !subiendo && (tipo === 'imagen' ? !!imagen : tipo === 'nota' || tipo === 'pista' ? !!(titulo.trim() || texto.trim()) : true);
+  const guardar = () => {
+    if (!vale) return;
+    onGuardar({
+      sello,
+      ...(tipo !== 'sello' && tipo !== 'enlace' && titulo.trim() ? { titulo } : {}),
+      ...(conTexto && texto.trim() ? { texto } : {}),
+      ...(tipo === 'imagen' && imagen ? { imagenUrl: imagen } : {}),
+    });
+  };
+  const nombre = { imagen: 'imagen', nota: 'nota', pista: 'pista', enlace: 'ficha', sello: 'sello' }[tipo];
+
+  return (
+    <Dialogo titulo={inicial ? (tipo === 'sello' ? 'El sello' : `Editar la ${nombre}`) : tipo === 'imagen' ? 'Clavar una imagen' : `Una ${nombre} nueva`} ancho={760} onCancelar={onCancelar}>
+      {tipo === 'imagen' && (
+        <div className="inv-campo">
+          <span className="k">La imagen <small>· un retrato, una carta, un documento… también puedes pegarla con Ctrl+V</small></span>
+          <button type="button" className={`inv-subir${imagen ? ' con' : ''}`} onClick={() => elegir.current?.click()} disabled={subiendo}>
+            {imagen ? <img src={imagen} alt="" /> : <span>{subiendo ? 'Subiendo…' : 'Elegir una imagen'}</span>}
+          </button>
+          <input ref={elegir} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void cargar(f); }} />
+        </div>
+      )}
+      {tipo !== 'sello' && tipo !== 'enlace' && (
+        <label className="inv-campo">
+          <span className="k">Título{tipo !== 'imagen' && <small> · corto</small>}</span>
+          <input autoFocus={tipo !== 'imagen'} value={titulo} maxLength={TITULO_MAX}
+            placeholder={tipo === 'nota' ? '¿El alcalde nos miente?' : tipo === 'pista' ? 'Huellas en el muelle' : 'La carta sellada'}
+            onChange={(e) => setTitulo(e.target.value)} />
+        </label>
+      )}
+      {conTexto && (
+        <label className="inv-campo">
+          <span className="k">{tipo === 'nota' ? 'Lo que pensáis' : 'Anotaciones'} <small>· {texto.length} / {tipo === 'nota' ? NOTA_MAX : PISTA_MAX}</small></span>
+          <textarea rows={tipo === 'nota' ? 3 : 6} value={texto} maxLength={tipo === 'nota' ? NOTA_MAX : PISTA_MAX}
+            placeholder={tipo === 'nota' ? 'Una teoría o un recordatorio' : 'Todo lo que sabéis de esto'}
+            onChange={(e) => setTexto(e.target.value)} />
+        </label>
+      )}
+      <ElegirSello sello={sello} onCambiar={setSello} />
+      <div className="acciones">
+        <button type="button" className="inv-placa" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="inv-placa pri" disabled={!vale} onClick={guardar}>{inicial ? 'Guardar' : 'Clavar'}</button>
+      </div>
+    </Dialogo>
+  );
+}
+
+function DialogoTraer({ estado, onElegir, onCancelar }: { estado: Estado; onElegir: (en: EnlaceInv, s: Sello) => void; onCancelar: () => void }) {
+  const [tipo, setTipo] = useState<TipoEnlace>('personaje');
+  const [q, setQ] = useState('');
+  const def = ENLACES.find((x) => x.id === tipo)!;
+  const normal = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const lista = traibles(estado, tipo).filter((x) => !q || normal(x.nombre).includes(normal(q))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  return (
+    <Dialogo titulo="Traer de la campaña" ancho={720} onCancelar={onCancelar}>
+      <div className="inv-pestanas" role="tablist">
+        {ENLACES.map((x) => (
+          <button key={x.id} type="button" role="tab" aria-selected={tipo === x.id} className={`inv-pestana${tipo === x.id ? ' on' : ''}`} onClick={() => setTipo(x.id)}>{x.nombre}</button>
+        ))}
+      </div>
+      <input className="inv-buscar" autoFocus value={q} placeholder="Buscar por nombre" onChange={(e) => setQ(e.target.value)} />
+      <div className="inv-traibles">
+        {lista.length ? lista.map((x) => (
+          <button key={x.id} type="button" className="inv-traible" onClick={() => onElegir({ tipo, id: x.id }, def.sello)}>
+            <span className="retrato">{x.imagenUrl ? <img src={x.imagenUrl} alt="" /> : x.nombre.charAt(0)}</span>
+            <span><b>{x.nombre}</b>{x.sub && <small>{x.sub}</small>}</span>
+          </button>
+        )) : <p className="inv-nota">{q ? 'Nada con ese nombre.' : 'Aquí no hay nada todavía.'}</p>}
+      </div>
+      <div className="acciones"><button type="button" className="inv-placa" onClick={onCancelar}>Cancelar</button></div>
+    </Dialogo>
+  );
+}
+
+function DialogoCordel({ inicial, onGuardar, onCancelar }: { inicial: CordelInv; onGuardar: (d: DatosCordel) => void; onCancelar: () => void }) {
+  const [d, setD] = useState<DatosCordel>({ color: inicial.color, trazos: !!inicial.trazos, etiqueta: inicial.etiqueta ?? '' });
+  return (
+    <Dialogo titulo="El cordel" ancho={600} onCancelar={onCancelar}>
+      <div className="inv-campo">
+        <span className="k">Color <small>· el tipo de relación</small></span>
+        <div className="inv-cordeles-op" role="radiogroup" aria-label="Color del cordel">
+          {COLORES_CORDEL.map((c) => (
+            <button key={c.id} type="button" role="radio" aria-checked={d.color === c.id} className={`inv-cordel-op${d.color === c.id ? ' on' : ''}`}
+              style={{ '--cordel': c.hex } as CSSProperties} onClick={() => setD({ ...d, color: c.id })}>
+              <i aria-hidden="true" /><span>{c.significado}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="inv-campo">
+        <span className="k">Cómo es</span>
+        <div className="inv-trazos" role="radiogroup" aria-label="Trazo">
+          <button type="button" role="radio" aria-checked={!d.trazos} className={`inv-trazo${!d.trazos ? ' on' : ''}`} onClick={() => setD({ ...d, trazos: false })}>
+            <svg viewBox="0 0 80 20" aria-hidden="true"><path d="M2 6 Q40 22 78 6" /></svg><b>Liso</b><small>Relación confirmada</small>
+          </button>
+          <button type="button" role="radio" aria-checked={!!d.trazos} className={`inv-trazo${d.trazos ? ' on' : ''}`} onClick={() => setD({ ...d, trazos: true })}>
+            <svg viewBox="0 0 80 20" aria-hidden="true"><path d="M2 6 Q40 22 78 6" strokeDasharray="7 5" /></svg><b>A trazos</b><small>Sospecha o teoría</small>
+          </button>
+        </div>
+      </div>
+      <label className="inv-campo">
+        <span className="k">Etiqueta <small>· una tirilla de papel atada al cordel</small></span>
+        <input autoFocus value={d.etiqueta ?? ''} maxLength={ETIQUETA_MAX} placeholder="Trabaja para, Le debe dinero, ¿Traidor?, Visto aquí…"
+          onChange={(e) => setD({ ...d, etiqueta: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') onGuardar(d); }} />
+      </label>
+      <div className="acciones">
+        <button type="button" className="inv-placa" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="inv-placa pri" onClick={() => onGuardar(d)}>Guardar</button>
+      </div>
+    </Dialogo>
+  );
+}
+
+function VerEnGrande({ pieza: p, estado, onCerrar, onAbrir }: { pieza: PiezaInv; estado: Estado; onCerrar: () => void; onAbrir: (en: EnlaceInv) => void }) {
+  const ficha = p.enlace ? fichaDe(estado, p.enlace) : null;
+  const imagen = p.tipo === 'imagen' ? p.imagenUrl : ficha?.imagenUrl;
+  return (
+    <Capa>
+      <div className="velo" onClick={onCerrar} />
+      <section role="dialog" aria-modal="true" aria-label={tituloPieza(estado, p)} className={`inv-grande ${p.tipo}`} onKeyDown={(e) => { if (e.key === 'Escape') onCerrar(); }}>
+        <div className="sello-grande"><SelloLacre sello={p.sello} tam={70} /></div>
+        {imagen && <div className="marco"><img src={imagen} alt="" /></div>}
+        <div className="texto">
+          <h2>{tituloPieza(estado, p)}</h2>
+          {ficha?.sub && <small className="sub">{ficha.sub}</small>}
+          {p.texto && <p>{p.texto}</p>}
+          <small className="firma">Lo clavó {autorTexto(estado, p.autor)}</small>
+          <div className="acciones">
+            {p.enlace && ficha && <button type="button" className="inv-placa pri" onClick={() => onAbrir(p.enlace!)}>Abrir su ficha</button>}
+            <button type="button" className="inv-placa" autoFocus onClick={onCerrar}>Cerrar</button>
+          </div>
+        </div>
+      </section>
+    </Capa>
+  );
+}

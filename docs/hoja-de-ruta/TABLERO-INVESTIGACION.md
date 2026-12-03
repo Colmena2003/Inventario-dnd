@@ -55,8 +55,9 @@ atractivo y **sorprendente**. Boceto enseñado en el chat el 2026-12-03.
 
 ## 1. Reutilizar, no duplicar
 
-- **Lienzo:** `TableroLienzo` de la Mesa sin cuadrícula, como el Atlas (zoom, arrastrar el fondo, «Centrar»). Si hay
-  que cambiar `src/tablero/`, PR pequeño aparte y «Pide a la Mesa».
+- **Lienzo:** decidido en la fase 1 **no** usar `TableroLienzo` (PixiJS): aquí no hay mapa que pintar, solo papel, así
+  que la mesa es HTML y SVG con la cámara pura de `src/tablero/camara.ts` (zoom en el cursor, arrastrar, «Centrar»). Más
+  ligero, sin WebGL y sin tocar `src/tablero/`.
 - **Imágenes:** `src/domain/imagenes.ts` (40 MB por archivo, 200 MB por campaña). Cada imagen cuenta en esa cuota;
   avisar al subir.
 - **Autor:** como `Documento.autor` del Diario: cada elemento lleva el personaje que lo creó.
@@ -105,7 +106,14 @@ Pruebas en verde, build, prueba de dos navegadores si toca la sincronía, probad
 local, novedad, entrada en `ESTADO-COFRE.md` y PR abierto. Sin fusionar a `main` sin el sí de la dueña.
 
 ## 5. Estado
-- Plan escrito (2026-12-02). Aspecto y añadidos decididos (2026-12-03). Fases 1 a 3: por hacer.
+- Plan escrito (2026-12-02). Aspecto y añadidos decididos (2026-12-03).
+- **Fase 1 · hecha** (2026-12-03, rama `cofre/tablero-investigacion`, sin PR todavía): herramienta `investigacion`
+  (encendida por defecto, sin `pronto`), pestaña «Investigación» del cofre. Dominio `domain/investigacion.ts` y
+  `accionesInvestigacion.ts` (11 acciones, todas deshacibles), tabla `investigacion` → `e_investigacion`,
+  **`supabase/22-investigacion.sql` SIN APLICAR**. Pantalla `ui/investigacion/Investigacion.tsx` y
+  `styles/investigacion.css`. «Abrir su ficha»: personaje (Individual), objeto (detalle de la biblioteca), criatura y
+  conocido (su pestaña, con la ficha abierta: prop `abrir` de `Bestiario` y `Conocidos`).
+- Fases 2 y 3: por hacer.
 
 ## 6. Lo que se miró de otras webs (2026-12-03)
 Roll20 no tiene tablero propio. En Foundry hay módulos de la comunidad: Investigation Board (notas e hilo, ocultar),

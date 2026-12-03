@@ -232,7 +232,8 @@ export function motivoSello(s: Sello | undefined): string | null {
 /** Por qué no valen estos datos para una pieza de este tipo (null si valen). `parcial`: solo lo que cambia. */
 export function motivoDatosPieza(tipo: TipoPieza, d: Partial<DatosPieza>, parcial = false): string | null {
   if (d.titulo !== undefined && d.titulo.length > TITULO_MAX) return `El título es muy largo: como mucho ${TITULO_MAX} letras`;
-  const max = tipo === 'pista' ? PISTA_MAX : NOTA_MAX;
+  // La nota es corta; la pista, la imagen y la ficha pueden llevar todas sus anotaciones
+  const max = tipo === 'nota' ? NOTA_MAX : PISTA_MAX;
   if (d.texto !== undefined && d.texto.length > max) return `El texto es muy largo: como mucho ${max} letras`;
   if (d.sello !== undefined || !parcial) { const m = motivoSello(d.sello); if (m) return m; }
   if (tipo === 'imagen' && !parcial && !d.imagenUrl) return 'Falta la imagen';

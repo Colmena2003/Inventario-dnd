@@ -56,7 +56,8 @@ const TEXTO_LIBRO: Record<Libro, { titulo: string; lema: string; vacio: string; 
   },
 };
 
-export function Bestiario({ busqueda, libro }: { busqueda: string; libro: Libro }) {
+/** `abrir`: la criatura que se abre al entrar (desde el tablero de investigación). */
+export function Bestiario({ busqueda, libro, abrir }: { busqueda: string; libro: Libro; abrir?: string }) {
   const { estado, rol, guardarCriatura, publicarImagen } = useCofre();
   const avisar = useAvisar();
   const [asistente, setAsistente] = useState(false);
@@ -76,7 +77,7 @@ export function Bestiario({ busqueda, libro }: { busqueda: string; libro: Libro 
   const esDm = rol?.tipo === 'dm';
   const [filtro, setFiltro] = useState<Actitud | null>(null);
   const [orden, setOrden] = useState<Orden>('recientes');
-  const [ver, setVer] = useState<string | null>(null);
+  const [ver, setVer] = useState<string | null>(abrir ?? null);
   const [editar, setEditar] = useState<{ id?: string } | null>(null);
   // Propone la edición de la partida; las criaturas sin edición salen siempre
   const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));

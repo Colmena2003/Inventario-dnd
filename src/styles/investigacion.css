@@ -1,0 +1,256 @@
+/* El tablero de investigación (ui/investigacion/Investigacion.tsx): una mesa de madera con pergaminos sujetos con sellos
+   de lacre y unidos con cordel. Fantasía de rol, nunca despacho de detective: nada de corcho, polaroids ni pósits. Los
+   botones, placas de esquina cortada como en el resto del cofre. Títulos en Cinzel; lo escrito en los papeles, Alegreya. */
+
+.investigacion { position: absolute; left: 124px; right: 24px; top: 90px; height: 970px; display: flex; flex-direction: column; gap: 16px; }
+
+/* ── Placas: botones de esquina cortada ── */
+.inv-placa {
+  --m: 6px;
+  --corte: polygon(var(--m) 0, calc(100% - var(--m)) 0, 100% var(--m), 100% calc(100% - var(--m)), calc(100% - var(--m)) 100%, var(--m) 100%, 0 calc(100% - var(--m)), 0 var(--m));
+  position: relative; isolation: isolate; height: 42px; min-width: 42px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; clip-path: var(--corte); background: var(--fx-borde-fuerte); color: var(--fx-oro-claro);
+  font: 600 15px var(--f-titulo); letter-spacing: .05em; cursor: pointer;
+}
+.inv-placa::before { content: ''; position: absolute; inset: 1px; z-index: -1; clip-path: var(--corte); background: linear-gradient(180deg, var(--fx-cuero-alto), var(--fx-foso)); transition: filter .15s; }
+.inv-placa:hover:enabled::before { filter: brightness(1.45); }
+.inv-placa:disabled { opacity: .5; cursor: default; }
+.inv-placa svg { width: 18px; height: 18px; fill: currentColor; }
+.inv-placa.pri { background: var(--fx-a300); color: var(--fx-tinta); }
+.inv-placa.pri::before { background: linear-gradient(180deg, var(--fx-a200), var(--fx-a400)); }
+
+/* ── Cabecera: los tableros son cintas de tela que cuelgan ── */
+.inv-cab { grid-template-columns: auto 1fr; }
+.inv-cintas { display: flex; align-items: flex-start; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: thin; margin: -18px 0 -18px 12px; padding-bottom: 6px; align-self: start; }
+.inv-cinta {
+  flex: none; position: relative; height: 56px; padding: 18px 22px 0; border: 0; cursor: pointer;
+  background: linear-gradient(180deg, rgb(0 0 0 / .25), transparent 40%), var(--tela);
+  color: var(--letra); font: 600 16px var(--f-titulo); letter-spacing: .05em; white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / .25); opacity: .72; transition: height .18s, opacity .18s, filter .18s;
+}
+/* La costura de la cinta */
+.inv-cinta::after { content: ''; position: absolute; inset: 4px 5px 14px; border: 1px dashed rgb(255 255 255 / .22); pointer-events: none; }
+.inv-cinta:hover { opacity: .95; height: 60px; }
+.inv-cinta.on { opacity: 1; height: 68px; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .6)); }
+.inv-cinta-mas { flex: none; width: 42px; height: 42px; margin-top: 18px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--fx-borde-fuerte); background: none; color: var(--fx-oro); cursor: pointer; }
+.inv-cinta-mas:hover { border-color: var(--fx-oro); color: var(--fx-oro-claro); }
+.inv-cinta-mas svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* ── La mesa ── */
+.inv-visor { flex: 1; min-height: 0; position: relative; overflow: hidden; padding: 0; background: #24170d; }
+.inv-mesa {
+  --fx: 0px; --fy: 0px;
+  position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  /* Vetas finas, tablones, nudos de luz y la madera de fondo; todo se desplaza con la mesa */
+  background:
+    radial-gradient(130% 90% at 22% 8%, rgb(255 190 110 / .10), transparent 55%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='v'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.11' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.07 0 0 0 0 0.03 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23v)'/></svg>") var(--fx) var(--fy) / 420px 420px,
+    repeating-linear-gradient(180deg, transparent 0 166px, rgb(10 6 3 / .55) 166px 168px, rgb(255 220 170 / .05) 168px 169px, transparent 169px 170px) var(--fx) var(--fy),
+    linear-gradient(180deg, #4a2f1a, #3a2414 60%, #301d10);
+}
+.inv-mesa:active { cursor: grabbing; }
+.inv-mesa.atando, .inv-mesa.tirando { cursor: crosshair; }
+/* El borde oscuro de la mesa, como bajo una vela */
+.inv-visor::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px rgb(0 0 0 / .8), inset 0 0 40px rgb(0 0 0 / .6); z-index: 1; }
+.inv-mundo { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+
+/* ── Los cordeles ── */
+.inv-cordeles { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.inv-cordel path { fill: none; stroke-linecap: round; }
+.inv-cordel .toque { stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: context-menu; }
+.inv-cordel .sombra { stroke: rgb(0 0 0 / .32); stroke-width: 3.6; }
+.inv-cordel .hilo { stroke: var(--cordel); stroke-width: 3.4; }
+/* La hebra retorcida del cáñamo */
+.inv-cordel .hebra { stroke: rgb(255 240 210 / .28); stroke-width: 1.2; stroke-dasharray: 2 5; }
+.inv-cordel.trazos .hilo, .inv-cordel.trazos .sombra { stroke-dasharray: 14 9; }
+.inv-cordel.trazos .hebra { stroke-dasharray: 2 5 2 15; }
+.inv-cordel:hover .hilo { filter: brightness(1.35); }
+.inv-cordel-nuevo { fill: none; stroke: #d8bd85; stroke-width: 3; stroke-dasharray: 5 5; stroke-linecap: round; opacity: .9; }
+
+/* La tirilla de papel atada al cordel */
+.inv-tirilla {
+  position: absolute; z-index: 2; transform: translate(-50%, -50%) rotate(var(--giro)); padding: 4px 12px 4px 20px; border: 0; cursor: pointer;
+  background: linear-gradient(180deg, #f2e6c8, #e2cfa3); color: #3f2a14; font: italic 500 15px/1.15 var(--f-texto); white-space: nowrap;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / .45));
+}
+/* El agujero por donde pasa el cordel */
+.inv-tirilla::before { content: ''; position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #3a2414; box-shadow: 0 0 0 2px var(--cordel); }
+
+/* ── Las piezas: (left, top) es el sello; el papel cuelga debajo ── */
+.inv-pieza { position: absolute; width: 0; height: 0; z-index: 1; transform: rotate(var(--giro)); }
+.inv-pieza.arrastrando { z-index: 5; transform: rotate(0deg) scale(1.03); }
+.inv-pieza .papel {
+  position: absolute; top: 4px; left: calc(var(--ancho) / -2); width: var(--ancho); padding: 26px 20px 16px; box-sizing: border-box; cursor: grab;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.3 0 0 0 0 0.15 0 0 0 0.16 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
+    radial-gradient(120% 90% at 50% 40%, #f1e3bf 30%, #e2cc9c 80%, #cdb07a);
+  box-shadow: inset 0 0 22px rgb(120 80 30 / .35), 0 10px 18px rgb(0 0 0 / .55), 0 2px 3px rgb(0 0 0 / .4);
+  color: #3f2a14; animation: inv-cae .32s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.inv-pieza.arrastrando .papel { cursor: grabbing; box-shadow: inset 0 0 22px rgb(120 80 30 / .35), 0 26px 40px rgb(0 0 0 / .6); }
+.inv-pieza.bloqueada .papel { cursor: default; }
+/* Bloqueado: dos clavos de hierro en las esquinas de abajo */
+.inv-pieza.bloqueada .papel::after { content: ''; position: absolute; bottom: 8px; left: 9px; right: 9px; height: 7px; pointer-events: none;
+  background: radial-gradient(circle at 3.5px 3.5px, #6b625a 1.5px, #1d1814 3.5px, transparent 4px) left / 7px 7px no-repeat,
+              radial-gradient(circle at 3.5px 3.5px, #6b625a 1.5px, #1d1814 3.5px, transparent 4px) right / 7px 7px no-repeat; }
+.inv-pieza h3 { margin: 0 0 6px; font: italic 600 19px/1.2 var(--f-texto); color: #3a2410; overflow-wrap: anywhere; }
+.inv-pieza p { margin: 0; font: 16px/1.35 var(--f-texto); color: #4f3d28; overflow-wrap: anywhere; white-space: pre-line; }
+.inv-pieza .firma { display: block; margin-top: 10px; text-align: right; font: italic 13px var(--f-texto); color: #8a6d45; }
+
+.inv-pieza.nota { --ancho: 196px; }
+.inv-pieza.nota .papel {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='5'/><feColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.33 0 0 0 0 0.16 0 0 0 0.16 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
+    radial-gradient(120% 90% at 50% 40%, #f4e8c9 30%, #e7d3a6 85%);
+  /* El borde de abajo, recortado a mano */
+  clip-path: polygon(0 0, 100% 0, 100% 92%, 94% 97%, 86% 93%, 77% 99%, 68% 94%, 58% 98%, 49% 93%, 40% 99%, 31% 94%, 22% 98%, 13% 93%, 6% 98%, 0 94%);
+  padding-bottom: 22px; filter: drop-shadow(0 8px 10px rgb(0 0 0 / .5));
+  box-shadow: inset 0 0 18px rgb(120 80 30 / .28);
+}
+.inv-pieza.nota p { font-style: italic; }
+
+.inv-pieza.pista { --ancho: 260px; }
+.inv-pieza.pista .papel { padding-top: 30px; }
+.inv-pieza.pista h3 { padding-bottom: 6px; border-bottom: 1px solid rgb(110 80 40 / .45); }
+/* Capitular de la primera letra */
+.inv-pieza.pista p::first-letter { float: left; margin: 2px 6px 0 0; font: 700 36px/.9 var(--f-titulo); color: #7a2a1c; }
+
+.inv-pieza.imagen { --ancho: 220px; }
+.inv-pieza.imagen .papel { padding: 22px 14px 12px; }
+.inv-pieza.imagen .marco { position: relative; border: 5px solid #2e2217; box-shadow: 0 0 0 1px #8f774e, inset 0 0 0 1px rgb(255 220 150 / .25); background: #1c140d; }
+.inv-pieza.imagen .marco img { display: block; width: 100%; max-height: 260px; object-fit: cover; filter: sepia(.18) saturate(.92); pointer-events: none; user-select: none; }
+.inv-pieza.imagen h3 { margin: 10px 0 0; text-align: center; font-size: 17px; }
+
+.inv-pieza.enlace { --ancho: 240px; }
+.inv-pieza.enlace .papel {
+  display: grid; grid-template-columns: 58px 1fr; gap: 6px 12px; align-items: center; padding: 26px 16px 12px; color: var(--fx-oro-claro);
+  background: linear-gradient(180deg, #32261b, #1c150f); border: 1px solid #c9a45c;
+  box-shadow: inset 0 0 0 4px #1c150f, inset 0 0 0 5px rgb(201 164 92 / .45), 0 10px 18px rgb(0 0 0 / .55);
+}
+.inv-pieza.enlace .retrato { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; border: 2px solid #c9a45c; background: #4a3826; display: flex; align-items: center; justify-content: center; font: 600 24px var(--f-titulo); color: var(--fx-titulo); }
+.inv-pieza.enlace .retrato img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.inv-pieza.enlace h3 { margin: 0; font: 600 18px/1.15 var(--f-texto); font-style: normal; color: #f1dfb4; }
+.inv-pieza.enlace .quien small { font: 13px var(--f-datos); color: #b8a588; }
+.inv-pieza.enlace .abrir { grid-column: 1 / -1; height: 30px; margin-top: 6px; border: 1px solid #6a5232; background: #2b2016; color: var(--fx-oro-claro); font: 600 13px var(--f-titulo); letter-spacing: .05em; cursor: pointer; }
+.inv-pieza.enlace .abrir:hover { border-color: #c9a45c; }
+.inv-pieza.enlace .firma { grid-column: 1 / -1; margin-top: 2px; color: #8f774e; }
+.inv-pieza.enlace .perdida { grid-column: 1 / -1; font: italic 15px var(--f-texto); color: #b8a588; }
+
+/* ── El sello de lacre ── */
+.inv-sello { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; padding: 0; border: 0; background: none; cursor: crosshair; z-index: 2; touch-action: none; transition: transform .12s; }
+.inv-sello:hover { transform: scale(1.14); }
+.inv-pieza.sello .inv-sello { animation: inv-estampa .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+.inv-pieza:not(.sello) .inv-sello { animation: inv-estampa .3s .12s cubic-bezier(.3, 1.6, .5, 1) both; }
+.inv-pieza.elegida .inv-sello::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid #f3d27a; animation: inv-latido 1s ease-in-out infinite; }
+.inv-lacre { position: relative; display: inline-block; flex: none; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .55)); }
+.inv-lacre > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.inv-lacre .gotas { fill: none; stroke: var(--lacre); stroke-width: 15; stroke-linecap: round; }
+.inv-lacre .disco { fill: var(--lacre); }
+.inv-lacre .aro { fill: none; stroke: var(--brillo); stroke-width: 4; opacity: .55; }
+/* El dibujo grabado: hundido en el lacre (sombra arriba, brillo abajo) */
+.inv-lacre .dibujo { position: absolute; left: 24%; top: 24%; width: 52%; height: 52%; fill: rgb(0 0 0 / .5); filter: drop-shadow(0 1px 0 rgb(255 255 255 / .28)); }
+.inv-lacre::after { content: ''; position: absolute; left: 22%; top: 14%; width: 34%; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .28), transparent); pointer-events: none; }
+
+@keyframes inv-cae { from { opacity: 0; transform: translateY(-14px) scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes inv-estampa { 0% { opacity: 0; transform: scale(1.9); } 70% { opacity: 1; transform: scale(.92); } 100% { transform: scale(1); } }
+@keyframes inv-latido { 50% { opacity: .35; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .inv-pieza .papel, .inv-sello, .inv-grande { animation: none !important; } }
+
+/* ── Herramientas, zoom y ayuda ── */
+.inv-herramientas { position: absolute; left: 16px; top: 16px; z-index: 3; display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; background: linear-gradient(180deg, #24180f, #160f09); border: 1px solid #5c4a2d; box-shadow: 0 8px 20px rgb(0 0 0 / .6); }
+.inv-herramienta { width: 76px; padding: 8px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; color: var(--fx-apagado); font: 13px var(--f-datos); cursor: pointer; }
+.inv-herramienta:hover { color: var(--fx-oro-claro); background: rgb(255 220 150 / .06); }
+.inv-mini { display: block; width: 36px; height: 30px; }
+.inv-mini.imagen { border: 4px solid #2e2217; box-shadow: 0 0 0 1px #8f774e; background: linear-gradient(160deg, #7c6646, #4a3826); }
+.inv-mini.nota { background: #efe2c2; clip-path: polygon(0 0, 100% 0, 100% 84%, 85% 96%, 70% 86%, 55% 97%, 40% 86%, 25% 96%, 10% 86%, 0 95%); }
+.inv-mini.pista { background: repeating-linear-gradient(180deg, #e4d0a4 0 6px, #a68a5c 6px 7px, #e4d0a4 7px 9px); }
+.inv-mini.enlace { display: flex; align-items: center; justify-content: center; background: #2c2118; border: 1px solid #c9a45c; color: #e2c47e; }
+.inv-mini.enlace svg { width: 18px; height: 18px; fill: currentColor; }
+.inv-zoom { position: absolute; right: 18px; top: 18px; z-index: 3; display: flex; align-items: center; gap: 6px; }
+.inv-zoom .inv-placa { height: 38px; min-width: 38px; padding: 0 12px; }
+.inv-cifra { min-width: 64px; text-align: center; font: 600 16px var(--fx-cifras); color: var(--fx-oro-claro); text-shadow: 0 1px 2px #000; }
+.inv-ayuda { position: absolute; left: 110px; bottom: 20px; z-index: 3; margin: 0; padding: 6px 12px; background: rgb(14 10 6 / .78); border-left: 2px solid var(--fx-oro-tenue); font: 15px var(--f-datos); color: var(--fx-apagado); pointer-events: none; }
+.inv-ayuda kbd { font: 600 13px var(--fx-cifras); padding: 0 5px; border: 1px solid var(--fx-borde-fuerte); color: var(--fx-oro-claro); }
+
+.inv-vacio { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+.inv-vacio h2 { margin: 8px 0 0; font: 600 28px var(--f-titulo); letter-spacing: .05em; color: var(--fx-titulo); }
+.inv-vacio p { margin: 0 0 6px; max-width: 600px; font: 18px/1.45 var(--f-texto); color: var(--fx-apagado); }
+.inv-nota { margin: 0; font: italic 15px var(--f-texto); color: var(--fx-apagado); }
+
+/* ── Diálogos ── */
+.dialogo.inv-dialogo { gap: 18px; }
+.inv-campo { display: flex; flex-direction: column; gap: 8px; }
+.inv-campo .k { font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--fx-oro-tenue); }
+.inv-campo .k small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.inv-campo input, .inv-campo textarea, .inv-buscar {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--fx-borde-fuerte); background: var(--fx-foso); color: var(--t-ece6da);
+  font: 17px var(--f-texto); resize: vertical;
+}
+.inv-campo input:focus, .inv-campo textarea:focus, .inv-buscar:focus { outline: none; border-color: var(--fx-oro); }
+
+.inv-sellos { display: grid; grid-template-columns: 120px 1fr; gap: 18px; align-items: center; }
+.inv-sello-grande { display: flex; justify-content: center; }
+.inv-lacres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.inv-lacre-op { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--fx-borde); background: var(--fx-foso); color: var(--fx-apagado); font: 14px var(--f-datos); text-align: left; cursor: pointer; }
+.inv-lacre-op.on { border-color: var(--fx-oro); color: var(--fx-oro-claro); }
+.inv-dibujos { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.inv-dibujo-op { height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--fx-borde); background: var(--fx-foso); color: var(--fx-apagado); cursor: pointer; }
+.inv-dibujo-op svg { width: 24px; height: 24px; fill: currentColor; }
+.inv-dibujo-op .liso { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; }
+.inv-dibujo-op:hover { color: var(--fx-oro-claro); }
+.inv-dibujo-op.on { border-color: var(--fx-oro); color: var(--fx-oro-claro); background: var(--fx-cuero-alto); }
+
+.inv-telas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.inv-tela { height: 40px; border: 2px solid transparent; background: var(--tela); color: var(--letra); font: 600 14px var(--f-titulo); letter-spacing: .05em; cursor: pointer; opacity: .8; }
+.inv-tela.on { border-color: var(--fx-oro-claro); opacity: 1; }
+
+.inv-subir { height: 200px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--fx-borde-fuerte); background: var(--fx-foso); color: var(--fx-apagado); font: 16px var(--f-datos); cursor: pointer; overflow: hidden; }
+.inv-subir:hover { border-color: var(--fx-oro); color: var(--fx-oro-claro); }
+.inv-subir.con { border-style: solid; }
+.inv-subir img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+.inv-pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--fx-borde); }
+.inv-pestana { height: 38px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; font: 600 14px var(--f-titulo); letter-spacing: .04em; color: var(--fx-apagado); cursor: pointer; }
+.inv-pestana.on { color: var(--fx-titulo); border-bottom-color: var(--fx-oro); }
+.inv-traibles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; max-height: 420px; overflow-y: auto; }
+.inv-traible { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--fx-borde); background: var(--fx-foso); color: var(--t-ece6da); text-align: left; cursor: pointer; }
+.inv-traible:hover { border-color: var(--fx-oro); }
+.inv-traible .retrato { width: 40px; height: 40px; flex: none; border-radius: 50%; overflow: hidden; border: 1px solid #8f774e; background: #4a3826; display: flex; align-items: center; justify-content: center; font: 600 18px var(--f-titulo); color: var(--fx-titulo); }
+.inv-traible .retrato img { width: 100%; height: 100%; object-fit: cover; }
+.inv-traible b { display: block; font: 600 16px var(--f-texto); }
+.inv-traible small { font: 13px var(--f-datos); color: var(--fx-apagado); }
+
+.inv-cordeles-op { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.inv-cordel-op { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--fx-borde); background: var(--fx-foso); color: var(--fx-apagado); font: 14px var(--f-datos); text-align: left; cursor: pointer; }
+.inv-cordel-op i { width: 26px; height: 4px; flex: none; border-radius: 2px; background: var(--cordel); box-shadow: 0 1px 2px #000; }
+.inv-cordel-op.on { border-color: var(--fx-oro); color: var(--fx-oro-claro); }
+.inv-trazos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.inv-trazo { display: grid; grid-template-columns: 80px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--fx-borde); background: var(--fx-foso); color: var(--fx-apagado); text-align: left; cursor: pointer; }
+.inv-trazo svg { grid-row: 1 / 3; width: 80px; height: 20px; fill: none; stroke: #c8ab73; stroke-width: 3; stroke-linecap: round; }
+.inv-trazo b { font: 600 15px var(--f-datos); color: var(--t-ece6da); }
+.inv-trazo small { font: 13px var(--f-datos); }
+.inv-trazo.on { border-color: var(--fx-oro); }
+
+/* ── Verlo en grande: el pergamino se desenrolla ── */
+.inv-grande {
+  position: absolute; left: 50%; top: 50%; z-index: 31; width: 1000px; max-height: calc(100% - 80px); box-sizing: border-box; padding: 54px 48px 36px;
+  display: flex; gap: 32px; transform: translate(-50%, -50%); transform-origin: 50% 0; overflow-y: auto;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.3 0 0 0 0 0.15 0 0 0 0.18 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
+    radial-gradient(120% 90% at 50% 35%, #f3e6c4 35%, #e0c995 85%, #c9aa72);
+  box-shadow: inset 0 0 50px rgb(120 80 30 / .45), 0 40px 120px rgb(0 0 0 / .9); color: #3f2a14;
+  animation: inv-desenrolla .38s cubic-bezier(.2, 1, .3, 1) both;
+}
+.inv-grande .sello-grande { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); }
+.inv-grande .marco { flex: 0 0 46%; align-self: flex-start; border: 8px solid #2e2217; box-shadow: 0 0 0 1px #8f774e, 0 10px 20px rgb(0 0 0 / .4); background: #1c140d; }
+.inv-grande .marco img { display: block; width: 100%; max-height: 720px; object-fit: contain; }
+.inv-grande .texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.inv-grande h2 { margin: 0; font: italic 600 34px/1.15 var(--f-texto); color: #3a2410; }
+.inv-grande .sub { font: 16px var(--f-datos); color: #7a6248; }
+.inv-grande p { margin: 0; font: 20px/1.5 var(--f-texto); color: #4f3d28; white-space: pre-line; overflow-wrap: anywhere; }
+.inv-grande .firma { font: italic 15px var(--f-texto); color: #8a6d45; }
+.inv-grande .acciones { display: flex; gap: 10px; justify-content: flex-end; margin-top: auto; padding-top: 12px; }
+.inv-grande:not(:has(.marco)) { width: 760px; }
+@keyframes inv-desenrolla { from { opacity: 0; transform: translate(-50%, -50%) scaleY(.08); } 60% { opacity: 1; } to { transform: translate(-50%, -50%) scaleY(1); } }

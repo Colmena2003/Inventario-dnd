@@ -16,6 +16,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-03 · Tablero de investigación, fase 1** (rama `cofre/tablero-investigacion`, subida, sin PR). Estilo «mesa de
+pergamino» elegido por la dueña (fantasía de rol, nunca detective moderno) y ocho añadidos para las fases 2 y 3 (ver
+`TABLERO-INVESTIGACION.md`). Hecho: varios tableros con cinta de color; imágenes (también con Ctrl+V), notas, pistas,
+sellos sueltos y fichas de la campaña; sello de lacre con color y dibujo; cordel de sello a sello con color, a trazos y
+etiqueta; atar y crear de un gesto; clic derecho; bloquear; doble clic para verlo en grande; «Abrir su ficha».
+- **SQL esperando permiso:** `supabase/22-investigacion.sql` (tabla `e_investigacion`; redefine `tablas_nombres`,
+  `estado_de_tablas`, `aplicar_accion` y `pasar_a_tablas` desde el 21). Lo aplica el PC 1 con el sí de la dueña cuando
+  esté en `main`. Sin él, en las campañas en tablas no se guarda nada del tablero; en las locales y en las de una fila, sí.
+- Pruebas: 15 en `investigacion.test.ts`; 9 comprobaciones nuevas en `probar-tablas` (en verde contra el servidor
+  local); 1251 unitarias, build y 13 e2e en verde. A mano en la campaña local «Prueba Mérida» como Máster y como Aldric.
+- Falta: fases 2 (estados, ocultos del Máster, revelar por partes y a quién, revelación con animación, aviso de quién
+  mueve) y 3 (retratos vivos, zonas de tinta, fecha de la campaña, arrastrar desde Diario y Atlas).
+
 **2026-12-02 · Tablero de investigación: plan** (rama `cofre/tablero-investigacion`, solo documentos). Encargo de la
 dueña con cuatro partes (elementos y varios tableros, chinchetas con color e icono, hilos, colaboración y control del
 DM). Decidido: va en el Cofre y lo hace el PC 2 (era C2 del PC 1). Plan por fases en `TABLERO-INVESTIGACION.md`.

@@ -31,7 +31,7 @@ import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
  * Pantallas del Cofre, más «monedas», a la que se llega pulsando el tesoro. Las de la Mesa (tablero, mapas, recursos,
  * bestiario del Máster) no están aquí: son otra web (mesa/Mesa.tsx, web.ts).
  */
-export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas' | 'atlas' | 'conocidos' | 'tiendas';
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas' | 'atlas' | 'conocidos' | 'tiendas' | 'investigacion';
 
 export type GrupoPestana = 'inventario' | 'personajes' | 'mundo';
 
@@ -53,6 +53,7 @@ export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string;
   { id: 'tiendas', label: 'Tiendas', titulo: 'Tiendas y trueque', d: UI.cofre, grupo: 'mundo', herramienta: 'tiendas' },
   { id: 'diario', label: 'Diario', titulo: 'Diario de la party', d: ICONOS.scroll, grupo: 'mundo', herramienta: 'diario' },
   { id: 'atlas', label: 'Atlas', titulo: 'El mapa del mundo', d: BRUJULA, grupo: 'mundo', herramienta: 'atlas' },
+  { id: 'investigacion', label: 'Investigación', titulo: 'Tablero de investigación', d: UI.lupa, grupo: 'mundo', herramienta: 'investigacion' },
   // Crafteo vuelve cuando su pantalla esté hecha:
   // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, grupo: 'inventario', herramienta: 'crafteo' },
 ];
