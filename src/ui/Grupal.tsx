@@ -248,7 +248,6 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
       )}
       <header>
         <div>
-          <Icono d={UI.cofre} />
           <h2>Alijo de la party</h2>
         </div>
         <div className="alijo-sub">

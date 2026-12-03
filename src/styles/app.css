@@ -164,7 +164,10 @@
 .alijo > header { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 2px; }
 .alijo > header > div { display: flex; align-items: center; gap: 10px; }
 .alijo > header > div:first-child svg { width: 24px; height: 24px; fill: none; stroke: var(--oro-claro); stroke-width: 1.5; stroke-linejoin: round; }
-.alijo > header h2 { margin: 0; white-space: nowrap; font: 600 18px var(--f-titulo); letter-spacing: .05em; color: var(--t-eedcb0); }
+/* El título cabe siempre en una línea: con el alijo estrecho, la letra se achica con el ancho de la cabecera (hasta 18 px) */
+.alijo > header { container-type: inline-size; }
+.alijo > header > div:first-child { max-width: 100%; }
+.alijo > header h2 { margin: 0; white-space: nowrap; font: 600 min(18px, 9.5cqw) var(--f-titulo); letter-spacing: .05em; color: var(--t-eedcb0); }
 .alijo-sub { width: 100%; justify-content: center; }
 .alijo-sub > span { font: 13px var(--f-datos); color: var(--t-a99d86); text-align: center; }
 .filtros { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
