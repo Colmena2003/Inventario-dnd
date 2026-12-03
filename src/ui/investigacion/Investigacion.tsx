@@ -136,8 +136,8 @@ type Dialogo =
 type Gesto =
   | { tipo: 'mesa'; x0: number; y0: number; cam: Camara; movido: boolean }
   /** (x, y): dónde va el pergamino ahora (el último punto, aunque la pantalla aún no lo haya pintado). */
-  | { tipo: 'pieza'; id: string; x0: number; y0: number; px: number; py: number; movido: boolean; x?: number; y?: number; rueda?: boolean }
-  | { tipo: 'cordel'; desde: string; x0: number; y0: number; movido: boolean }
+  /** `sello`: se cogió por el sello (un clic suelto ahí empieza un cordel). */
+  | { tipo: 'pieza'; id: string; x0: number; y0: number; px: number; py: number; movido: boolean; x?: number; y?: number; rueda?: boolean; sello?: boolean }
   /** Llevando un extremo de un cordel ya atado (botón de la rueda): `fijo` es la pieza del otro extremo. */
   /** Arrastrando la etiqueta de un cordel a lo largo de él (`t`: dónde va ahora). */
   | { tipo: 'etiqueta'; cordelId: string; x0: number; y0: number; movido: boolean; t?: number; mia: boolean }
@@ -285,19 +285,12 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     gesto.current = { tipo: 'pieza', id: p.id, x0: e.clientX, y0: e.clientY, px: p.x, py: p.y, movido: false };
     mesa.current?.setPointerCapture(e.pointerId);
   };
+  /** El sello, como el papel: arrastrándolo se mueve; con un clic suelto empieza un cordel (o lo ata, si ya había uno). */
   const bajarSello = (e: EventoPuntero, p: PiezaInv) => {
-    if (colocando) return;
-    // Con la rueda apretada, el sello se lleva a otro sitio (con su papel, si lo tiene)
-    if (e.button === 1) {
-      e.preventDefault();
-      e.stopPropagation();
-      gesto.current = { tipo: 'pieza', id: p.id, x0: e.clientX, y0: e.clientY, px: p.x, py: p.y, movido: false, rueda: true };
-      mesa.current?.setPointerCapture(e.pointerId);
-      return;
-    }
-    if (e.button !== 0) return;
+    if (colocando || (e.button !== 0 && e.button !== 1)) return;
+    e.preventDefault();
     e.stopPropagation();
-    gesto.current = { tipo: 'cordel', desde: p.id, x0: e.clientX, y0: e.clientY, movido: false };
+    gesto.current = { tipo: 'pieza', id: p.id, x0: e.clientX, y0: e.clientY, px: p.x, py: p.y, movido: false, sello: true, ...(e.button === 1 ? { rueda: true } : {}) };
     mesa.current?.setPointerCapture(e.pointerId);
   };
   /** Botón de la rueda apretado sobre un cordel: coge el extremo más cercano para llevarlo a otra pieza. */
@@ -363,6 +356,17 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       fantasma.current.style.top = `${m.y}px`;
     }
     const g = gesto.current;
+    if (!g && origen) {
+      // Un cordel empezado con un clic: va del sello al ratón, y lo de debajo se ilumina si se puede atar
+      const m = enMesa(pt.x, pt.y);
+      const a = sitios.get(origen);
+      if (a && cordelNuevo.current) cordelNuevo.current.setAttribute('d', curvaCordel(a, m).d);
+      const bajo = piezaBajo(pt.x, pt.y);
+      const ok = bajo && bajo !== origen ? sePuedeAtar(origen, bajo) : null;
+      const clave = bajo && ok !== null ? `${bajo}:${ok}` : null;
+      if (clave !== objetivoVisto.current) { objetivoVisto.current = clave; setObjetivo(bajo && ok !== null ? { id: bajo, ok } : null); }
+      return;
+    }
     if (!g) return;
     const dx = (pt.x - g.x0) / escala, dy = (pt.y - g.y0) / escala;
     if (!g.movido && Math.hypot(dx, dy) * escala < UMBRAL) return;
@@ -394,12 +398,12 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     }
     // Tirando de un cordel: sigue al ratón y se ilumina la pieza de debajo
     const m = enMesa(pt.x, pt.y);
-    const desde = g.tipo === 'cordel' ? g.desde : g.fijo;
-    if (primero) setTirando({ desde, x: m.x, y: m.y, ...(g.tipo === 'extremo' ? { cordelId: g.cordelId } : {}) });
+    const desde = g.fijo;
+    if (primero) setTirando({ desde, x: m.x, y: m.y, cordelId: g.cordelId });
     const a = sitios.get(desde);
     if (a && cordelNuevo.current) cordelNuevo.current.setAttribute('d', curvaCordel(a, m).d);
     const bajo = piezaBajo(pt.x, pt.y);
-    const ok = bajo && bajo !== desde ? sePuedeAtar(desde, bajo, g.tipo === 'extremo' ? g.cordelId : undefined) : null;
+    const ok = bajo && bajo !== desde ? sePuedeAtar(desde, bajo, g.cordelId) : null;
     const clave = bajo && ok !== null ? `${bajo}:${ok}` : null;
     if (clave !== objetivoVisto.current) {
       objetivoVisto.current = clave;
@@ -408,7 +412,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   };
 
   const moverPuntero = (e: EventoPuntero) => {
-    if (!gesto.current && !colocando) return;
+    if (!gesto.current && !colocando && !origen) return;
     punto.current = { x: e.clientX, y: e.clientY };
     if (fotograma.current === null) fotograma.current = requestAnimationFrame(procesarMovimiento);
   };
@@ -441,8 +445,9 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     if (!g) return;
     if (g.tipo === 'mesa') {
       if (g.movido) { mesa.current?.classList.remove('desplazando'); return; }
-      setOrigen(null);
       setMarcado(null);
+      if (origen && !colocando) { const desde = origen; setOrigen(null); menuClavarAtado(e, enMesa(e.clientX, e.clientY), desde); return; }
+      setOrigen(null);
       // Colocando algo de la barra: este clic dice dónde va, y se abre su editor
       if (colocando) { const m = enMesa(e.clientX, e.clientY); setColocando(null); nueva(colocando.tipo, m); }
       return;
@@ -451,13 +456,25 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       setArrastre(null);
       if (!g.movido) {
         if (g.rueda) return;
+        // Con un cordel empezado, un clic en otra cosa la ata
+        if (origen && origen !== g.id) { atar(origen, g.id); setOrigen(null); return; }
         setMarcado({ tipo: 'pieza', id: g.id });
-        // Doble clic (la mesa tiene el ratón mientras se aprieta: el dblclick del papel no llega)
+        // Doble clic (la mesa tiene el ratón mientras se aprieta: el dblclick del papel no llega): el papel se ve en
+        // grande; el sello suelto abre su nombre, color y tamaño
         const u = ultimoClic.current;
         const ahora = performance.now();
         ultimoClic.current = { id: g.id, t: ahora };
         const p = piezas.find((x) => x.id === g.id);
-        if (u?.id === g.id && ahora - u.t < 400 && p && p.tipo !== 'sello') { ultimoClic.current = null; setDialogo({ tipo: 'ver', pieza: p }); }
+        if (u?.id === g.id && ahora - u.t < 400 && p) {
+          ultimoClic.current = null;
+          setOrigen(null);
+          if (p.tipo !== 'sello') setDialogo({ tipo: 'ver', pieza: p });
+          else if (rol && esSuyo(p, rol)) setDialogo({ tipo: 'editar', pieza: p });
+          else avisar(`Ese sello lo puso ${autorTexto(estado, p.autor)}: solo lo cambia quien lo puso`, true);
+          return;
+        }
+        // Un clic suelto en el sello empieza un cordel (otro clic en el mismo, lo suelta)
+        if (g.sello && firma) setOrigen((o) => (o === g.id ? null : g.id));
         return;
       }
       if (g.x === undefined || g.y === undefined) return;
@@ -486,38 +503,19 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       if (otra && otra !== g.fijo) hacer({ tipo: 'reatar-cordel-inv', cordelId: g.cordelId, extremo: g.mueve, piezaId: otra });
       return;
     }
-    // El cordel nuevo: soltado en otro sello, los ata; en la mesa vacía, clava algo nuevo ya atado
-    if (!g.movido) {
-      // Doble clic en un sello suelto: su nombre, color y tamaño
-      const u = ultimoClic.current;
-      const ahora = performance.now();
-      ultimoClic.current = { id: g.desde, t: ahora };
-      const p = piezas.find((x) => x.id === g.desde);
-      if (u?.id === g.desde && ahora - u.t < 400 && p?.tipo === 'sello') {
-        ultimoClic.current = null;
-        setOrigen(null);
-        if (rol && esSuyo(p, rol)) setDialogo({ tipo: 'editar', pieza: p });
-        else avisar(`Ese sello lo puso ${autorTexto(estado, p.autor)}: solo lo cambia quien lo puso`, true);
-        return;
-      }
-      setMarcado({ tipo: 'pieza', id: g.desde });
-      // Clic en un sello: atar con dos clics
-      if (origen && origen !== g.desde) { atar(origen, g.desde); setOrigen(null); } else setOrigen((o) => (o === g.desde ? null : g.desde));
-      return;
-    }
+  };
+
+  /** «Clavar aquí, ya atado»: algo nuevo en este punto de la mesa, atado a `desde`. */
+  const menuClavarAtado = (e: { clientX: number; clientY: number }, m: { x: number; y: number }, desde: string) => {
     if (!puedePoner()) return;
-    const otra = piezaBajo(e.clientX, e.clientY);
-    if (otra && otra !== g.desde) { atar(g.desde, otra); return; }
-    if (otra) return;
-    const m = enMesa(e.clientX, e.clientY);
     menu(e, [
       { titulo: 'Clavar aquí, ya atado' },
       ...(['nota', 'pista', 'imagen', 'sello'] as const).map((t) => ({
         texto: t === 'sello' ? 'Un sello suelto' : t === 'nota' ? 'Una nota' : t === 'pista' ? 'Una pista' : 'Una imagen',
         icono: iconoTipo(t),
-        onClick: () => (t === 'sello' ? clavarSello(m.x, m.y, g.desde) : setDialogo({ tipo: 'pieza', pieza: t, x: m.x, y: m.y, cordelDesde: g.desde })),
+        onClick: () => (t === 'sello' ? clavarSello(m.x, m.y, desde) : setDialogo({ tipo: 'pieza', pieza: t, x: m.x, y: m.y, cordelDesde: desde })),
       })),
-      { texto: 'Algo de la campaña', icono: UI.enlace, onClick: () => setDialogo({ tipo: 'traer', x: m.x, y: m.y, cordelDesde: g.desde }) },
+      { texto: 'Algo de la campaña', icono: UI.enlace, onClick: () => setDialogo({ tipo: 'traer', x: m.x, y: m.y, cordelDesde: desde }) },
     ]);
   };
 
@@ -548,6 +546,9 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   useEffect(() => {
     if (marcado && !(marcado.tipo === 'pieza' ? piezas.some((x) => x.id === marcado.id) : cordeles.some((x) => x.id === marcado.id))) setMarcado(null);
   }, [marcado, piezas, cordeles]);
+
+  // Al soltar el cordel empezado (o atarlo), se apaga lo que estaba iluminado
+  useEffect(() => { if (!origen && !gesto.current) { objetivoVisto.current = null; setObjetivo(null); } }, [origen]);
 
   const enLaMano = !!(origen || colocando || tirando || arrastre || etiqueta);
   useEffect(() => {
@@ -774,10 +775,12 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               ))}
               {/* Encima de todo: el cordel que se está tirando y el sello que se coloca (al soltarlo, el cordel pasa detrás) */}
               <svg className="inv-cordeles encima" aria-hidden="true">
-                {tiranDesde && tirando && (() => {
-                  const c = tirando.cordelId ? cordeles.find((x) => x.id === tirando.cordelId) : undefined;
+                {(() => {
+                  const desde = tirando ? tiranDesde : origen ? sitios.get(origen) : undefined;
+                  if (!desde) return null;
+                  const c = tirando?.cordelId ? cordeles.find((x) => x.id === tirando.cordelId) : undefined;
                   const color = c ? hexCordel(c.color) : hexCordel(pluma.color);
-                  return <path ref={cordelNuevo} className={`inv-cordel-nuevo${(c ? c.trazos : pluma.trazos) ? ' trazos' : ''}`} style={{ '--cordel': color } as CSSProperties} d={curvaCordel(tiranDesde, tirando).d} />;
+                  return <path ref={cordelNuevo} className={`inv-cordel-nuevo${(c ? c.trazos : pluma.trazos) ? ' trazos' : ''}`} style={{ '--cordel': color } as CSSProperties} d={curvaCordel(desde, tirando ?? desde).d} />;
                 })()}
               </svg>
               {colocando && <Fantasma ref={fantasma} tipo={colocando.tipo} x={colocando.x} y={colocando.y} />}
@@ -829,8 +832,8 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
             <p className="inv-ayuda">
               {colocando ? <>Haz clic donde quieras {colocando.tipo === 'enlace' ? 'traer algo de la campaña' : `clavar ${{ imagen: 'la imagen', nota: 'la nota', pista: 'la pista', sello: 'el sello', enlace: '' }[colocando.tipo]}`} · <kbd>Esc</kbd> para dejarlo</>
                 : tirando?.cordelId ? <>Suéltalo en otra cosa para atar ahí ese extremo · <kbd>Esc</kbd> para dejarlo como estaba</>
-                : origen ? <>Ahora haz clic en otro sello para atarlos · <kbd>Esc</kbd> para soltar</>
-                : firma ? 'Arrastra el papel para moverlo · tira del sello para atar un cordel · rueda apretada sobre un sello o un cordel: moverlo · Espacio dos veces: verlo todo'
+                : origen ? <>Clic en otra cosa para atarla · clic en la mesa para clavar algo ya atado · <kbd>Esc</kbd> para soltar el cordel</>
+                : firma ? 'Arrastra para mover · clic en un sello para tirar un cordel · rueda apretada sobre un cordel: mover su extremo · Espacio dos veces: verlo todo'
                 : 'Arrastra la mesa para moverte · doble clic en un pergamino para verlo en grande · Espacio dos veces: verlo todo'}
             </p>
           </>

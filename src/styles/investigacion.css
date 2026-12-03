@@ -165,7 +165,7 @@
 .inv-pieza.enlace .perdida { grid-column: 1 / -1; font: italic 15px var(--f-texto); color: #b8a588; }
 
 /* ── El sello de lacre ── */
-.inv-sello { --t: 38px; position: absolute; left: calc(var(--t) / -2); top: calc(var(--t) / -2); width: var(--t); height: var(--t); padding: 0; border: 0; background: none; cursor: crosshair; z-index: 2; touch-action: none; transition: transform .12s; }
+.inv-sello { --t: 38px; position: absolute; left: calc(var(--t) / -2); top: calc(var(--t) / -2); width: var(--t); height: var(--t); padding: 0; border: 0; background: none; cursor: pointer; z-index: 2; touch-action: none; transition: transform .12s; }
 .inv-sello:hover { transform: scale(1.14); }
 .inv-pieza.sello .inv-sello { animation: inv-estampa .3s cubic-bezier(.3, 1.6, .5, 1) both; }
 .inv-pieza:not(.sello) .inv-sello { animation: inv-estampa .3s .12s cubic-bezier(.3, 1.6, .5, 1) both; }
