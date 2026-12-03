@@ -39,7 +39,7 @@ import { Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
-import { asomaDeLaNiebla, tapadoEn } from '../../domain/niebla';
+import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
 export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | null;
@@ -169,6 +169,25 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
    * de otro) no lo tapa sola. Quien la ve opaca (`!esDm`: un jugador, o el Máster mirando como jugador) no lo ve.
    */
   const nieblaEsc = escenaPorId(estado, escenaId)?.niebla;
+  /**
+   * Las fichas que se ven a medias (asoman de la niebla) solo enseñan lo que queda fuera: van dentro de un velo con la
+   * forma de lo que deja ver la niebla. Solo para quien la ve opaca, y nunca su propio personaje.
+   */
+  const velo = useMemo(() => {
+    if (esDm || !hayNiebla(nieblaEsc)) return null;
+    const margen = px * 2;
+    const svg = mascaraVisible(nieblaEsc, { px, ox, oy }, { ancho: vista.ancho, alto: vista.alto }, margen);
+    const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    const ancho = vista.ancho + 2 * margen, alto = vista.alto + 2 * margen;
+    return {
+      margen,
+      estilo: {
+        left: -margen, top: -margen, width: ancho, height: alto,
+        maskImage: url, WebkitMaskImage: url, maskSize: `${ancho}px ${alto}px`, WebkitMaskSize: `${ancho}px ${alto}px`,
+        maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat',
+      } satisfies CSSProperties,
+    };
+  }, [esDm, nieblaEsc, px, ox, oy, vista.ancho, vista.alto]);
   const miColor = colorValido(estado.personajes.find((p) => p.id === personajes[0])?.color ?? COLOR_MASTER);
   const nombreYo = actor || (esDm ? 'Máster' : 'Alguien');
   /** La ruta de la ficha que arrastro (solo cuando arrastro una): los puntos intermedios y adónde cae ahora. */
@@ -304,7 +323,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
-    const capaEl = e.currentTarget.parentElement;
+    // Toda la capa: las fichas a medias en la niebla van dentro de su velo, no al lado de las demás
+    const capaEl = e.currentTarget.closest<HTMLElement>('.mesa-tv-capa') ?? e.currentTarget.parentElement;
     const els = copiar || !capaEl ? [] : validas
       .map((x) => capaEl.querySelector<HTMLElement>(`[data-ficha="${CSS.escape(x)}"]`))
       .filter((el): el is HTMLElement => !!el);
@@ -741,7 +761,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); niebla.cancelar(); }}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} />
       )}
-      {vistas.map((v0) => {
+      {(() => {
+        const fichas = (lista: FichaVista[]) => lista.map((v0) => {
         // Mientras se estira o gira con las asas, se ve ya con su forma nueva
         const fo = forma?.fichaId === v0.ficha.id ? forma : null;
         const v = fo ? { ...v0, ancho: fo.ancho, alto: fo.alto, ficha: { ...v0.ficha, x: fo.x, y: fo.y, giro: fo.giro } } : v0;
@@ -762,7 +783,20 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
               setMenu(control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : { x: f.x, y: f.y });
             }} />
         );
-      })}
+        });
+        if (!velo) return fichas(vistas);
+        // Mi personaje se ve entero; las demás, solo lo que deja ver la niebla
+        const mias = vistas.filter((v) => personajes.includes(v.ficha.actorId));
+        const otras = vistas.filter((v) => !personajes.includes(v.ficha.actorId));
+        return (
+          <>
+            <div className="mf-velo" style={velo.estilo}>
+              <div className="mf-velo-dentro" style={{ left: velo.margen, top: velo.margen }}>{fichas(otras)}</div>
+            </div>
+            {fichas(mias)}
+          </>
+        );
+      })()}
       {/* Alt + arrastrar: el fantasma de las copias donde van a caer */}
       {arrastre?.copiar && arrastre.ids.map((id) => {
         const v = porId.get(id);

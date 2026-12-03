@@ -7,6 +7,7 @@
 //   · la cámara que sigue al que actúa y el aviso de la guarida al cruzar el 20; los atajos Intro y F.
 // La lógica pura está en domain/combateMesa.ts; el motor, en iniciativa.ts, turnos.ts y porTurno.ts.
 
+import { TipoDanoBg3 } from '../danoBg3';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type MutableRefObject, type RefObject } from 'react';
 import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa } from '../../domain/hudMesa';
 import { actorDe, type Actor } from '../../domain/actor';
@@ -417,7 +418,7 @@ function Reloj({ desde, segundos }: { desde: number | undefined; segundos: numbe
 
 /** Lo pendiente del turno (tarjetas) y el «Tirar iniciativa» del jugador, pegados encima de la barra de mano. */
 export function EncimaBarra({ esDm }: { esDm: boolean }) {
-  const { estado, rol, tirarIniciativa, tirarSalvacionMuerte, tirarSalvacionCondicion, resolverPendiente } = useCofre();
+  const { estado, rol, tirarIniciativa, tirarSalvacionMuerte, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno } = useCofre();
   const avisar = useAvisar();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const personajes = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
@@ -442,6 +443,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
           onTirar={(aplicar) => void hacer(claveDe(p), () => {
             if (p.tipo === 'muerte') return tirarSalvacionMuerte(p.actorId);
             if (p.tipo === 'salvacion') return tirarSalvacionCondicion(p.actorId, p.clave);
+            if (p.tipo === 'area') return resolverAreaTurno(p, aplicar);
             return resolverPendiente(p, aplicar);
           })} />
       ))}
@@ -474,6 +476,18 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
       </div>
     );
   }
+  if (p.tipo === 'area') {
+    return (
+      <div className="mesa-tv-pend area">
+        <b>{p.salvacion ? `${ABREV_CAR[p.salvacion.car]} · ${p.nombre} (CD ${p.salvacion.cd})` : p.nombre}</b>
+        <span>{nombre} · empieza su turno dentro del área</span>
+        <span className="mesa-tv-pend-botones">
+          <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 {p.salvacion ? 'Tirar salvación' : 'Tirar daño'}</button>
+          <button type="button" className="btn sec peq" disabled={ocupado} onClick={() => onTirar(false)} title="Este turno no le afecta (ya lo recibió al entrar, está protegido…)">Sin efecto</button>
+        </span>
+      </div>
+    );
+  }
   if (p.tipo === 'recarga') {
     return (
       <div className="mesa-tv-pend">
@@ -486,7 +500,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
   const x = p.efecto;
   return (
     <div className="mesa-tv-pend">
-      <b>{x.formula} {x.cura ? 'de curación' : x.tipoDano ? `de ${x.tipoDano}` : 'de daño'} · {p.nombre}</b>
+      <b>{x.formula} {x.cura ? 'de curación' : x.tipoDano ? <>de <TipoDanoBg3 tipo={x.tipoDano} minusculas /></> : 'de daño'} · {p.nombre}</b>
       <span>{nombre} · {x.momento === 'fin' ? 'al acabar su turno' : 'al empezar su turno'}</span>
       <span className="mesa-tv-pend-botones">
         <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar y aplicar</button>

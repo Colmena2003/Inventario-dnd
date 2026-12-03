@@ -3,7 +3,7 @@ import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES, huella } from './deshacer';
 import {
-  conTrazo, dentro, asomaDeLaNiebla, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, partirPorNiebla, simplificarPincel, tapadoEn,
+  conTrazo, dentro, asomaDeLaNiebla, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, mascaraVisible, partirPorNiebla, simplificarPincel, tapadoEn,
   TRAZOS_NIEBLA_MAX, type Niebla, type TrazoNiebla,
 } from './niebla';
 import { migrar } from './objetos';
@@ -154,5 +154,25 @@ describe('niebla: lo que va encima del lienzo', () => {
     const h = partirPorNiebla([{ x: 0, y: 0, ancho: 3, alto: 1 }], { tapada: true, trazos: [rect(1, 0, 1, 1, true)] });
     expect(h.vistas).toEqual([{ x: 1, y: 0, ancho: 1, alto: 1 }]);
     expect(h.tapadas).toEqual([{ x: 0, y: 0, ancho: 1, alto: 1 }, { x: 2, y: 0, ancho: 1, alto: 1 }]);
+  });
+});
+
+describe('niebla: la máscara de lo que se ve (fichas a medias)', () => {
+  const g = { px: 50, ox: 0, oy: 0 };
+  it('pinta los trazos en orden, en píxeles del mapa: tapar en negro, destapar en blanco', () => {
+    const svg = mascaraVisible({ tapada: true, trazos: [rect(2, 0, 3, 1, true), { f: 'circulo', x: 4, y: 4, r: 1 }] }, g, { ancho: 1000, alto: 500 }, 100);
+    expect(svg).toContain('viewBox="-100 -100 1200 700"');
+    // Empieza tapada (negro) y luego el rectángulo destapado (blanco) y el círculo tapado (negro), en ese orden
+    const fondo = svg.indexOf('fill="black"/>'), destapa = svg.indexOf('<rect x="100" y="0" width="150" height="50" fill="white"/>');
+    const tapa = svg.indexOf('<circle cx="200" cy="200" r="50" fill="black"/>');
+    expect(fondo).toBeGreaterThan(-1);
+    expect(destapa).toBeGreaterThan(fondo);
+    expect(tapa).toBeGreaterThan(destapa);
+    // Con el borde difuminado, como el lienzo
+    expect(svg).toContain('feGaussianBlur');
+  });
+  it('el pincel va como trazo redondo del ancho de su radio', () => {
+    const svg = mascaraVisible({ trazos: [{ f: 'pincel', p: [0, 0, 2, 0], r: 0.5 }] }, g, { ancho: 500, alto: 500 }, 0);
+    expect(svg).toContain('<polyline points="0 0 100 0" fill="none" stroke="black" stroke-width="50"');
   });
 });

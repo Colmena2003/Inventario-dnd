@@ -6,7 +6,8 @@
 import type { Area } from './alcances';
 import { casillasDe, fichaDeActor, fichasVivas } from './fichas';
 import type { ReglaPlantilla } from './reglasMesa';
-import type { AreaEnMapa, EfectoTemporal, Estado } from './tipos';
+import type { AreaEnMapa, Caracteristica, EfectoTemporal, EntradaRegistro, Estado } from './tipos';
+import { anotar } from './registro';
 
 export interface Punto { x: number; y: number }
 
@@ -159,4 +160,38 @@ export function desplazar(p: Plantilla, dx: number, dy: number): Plantilla {
 export function asaDe(p: Plantilla): Punto {
   if (p.forma === 'circulo' || p.forma === 'cuadrado') return p.c;
   return { x: p.o.x + p.d.x * p.largo / 2, y: p.o.y + p.d.y * p.largo / 2 };
+}
+
+// ── Al empezar el turno dentro de un área ─────────────────────────
+
+/** Un área en la que alguien empieza su turno: su salvación (y su daño) le tocan otra vez. */
+export interface AreaEnTurno { actorId: string; clave: string; lanzadorId: string; efectoId: string; nombre: string; salvacion?: { car: Caracteristica; cd: number } }
+
+/**
+ * Las áreas que se repiten sobre ese actor al empezar su turno (Rayo de luna, Nube apestosa, Plaga de insectos…): las
+ * que lo pillan ahora y tienen salvación o daño. Sin las ya resueltas en este turno (`turnoDesde`).
+ */
+export function areasAlEmpezarTurno(e: Estado, actorId: string, regla: ReglaPlantilla, turnoDesde?: number): AreaEnTurno[] {
+  const a = [...e.personajes, ...(e.instancias ?? [])].find((x) => x.id === actorId);
+  if (!a) return [];
+  const r: AreaEnTurno[] = [];
+  for (const dueno of [...e.personajes, ...(e.instancias ?? [])]) {
+    for (const ef of dueno.efectos ?? []) {
+      if (!ef.area || (!ef.area.salvacion && !ef.area.dano)) continue;
+      const clave = `area:${ef.id}`;
+      if (turnoDesde !== undefined && a.turnoHecho?.[clave] === turnoDesde) continue;
+      if (!dentroDeArea(e, dueno.id, ef.area, regla).includes(actorId)) continue;
+      r.push({ actorId, clave, lanzadorId: dueno.id, efectoId: ef.id, nombre: ef.nombre, ...(ef.area.salvacion ? { salvacion: ef.area.salvacion } : {}) });
+    }
+  }
+  return r;
+}
+
+/** Deja resuelta el área en este turno (con su tarjeta en el registro, si se ha tirado). Puro. */
+export function resolverAreaEnTurno(e: Estado, actorId: string, clave: string, entrada?: EntradaRegistro): Estado {
+  const turno = e.encuentro?.turnoDesde;
+  const marcar = <T extends { id: string; turnoHecho?: Record<string, number> }>(x: T): T =>
+    (x.id !== actorId || turno === undefined ? x : { ...x, turnoHecho: { ...(x.turnoHecho ?? {}), [clave]: turno } });
+  const r: Estado = { ...e, personajes: e.personajes.map(marcar), ...(e.instancias ? { instancias: e.instancias.map(marcar) } : {}) };
+  return entrada ? anotar(r, entrada) : r;
 }

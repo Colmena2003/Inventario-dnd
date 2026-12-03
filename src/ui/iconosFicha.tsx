@@ -2,6 +2,7 @@
 // Son de Lucide (lucide.dev, licencia ISC). El resto de la app sigue con los de game-icons.net (iconos.ts).
 
 import { tipoDano } from '../domain/actor';
+import { danoEnTexto, estiloDano } from './danoBg3';
 import { TIPOS_DANO } from './vidaCombate';
 
 export const LINEA = {
@@ -62,11 +63,12 @@ export function iconoDano(texto: string): { d: string; tipo: string } {
  * Nombre, icono y color de un tipo de daño («relámpago», «Lightning» → Relámpago, con el color de las resistencias de
  * la ficha). Los físicos no llevan color: el de los dados de quien tira.
  */
-export function estiloTipoDano(tipo?: string): { nombre: string; color: string | null; d: string | null } {
+export function estiloTipoDano(tipo?: string): { nombre: string; color: string | null; d: string | null; icono: string | null } {
   const k = tipoDano(tipo);
   const nombre = TIPOS_DANO.find(([x]) => x === k)?.[1] ?? (tipo ? tipo.charAt(0).toLocaleUpperCase('es') + tipo.slice(1) : 'Sin tipo');
   const ic = iconoDano(nombre);
-  return ic.tipo === 'fisico' ? { nombre, color: null, d: null } : { nombre, color: ic.tipo, d: ic.d };
+  const icono = estiloDano(tipo)?.icono ?? null;
+  return ic.tipo === 'fisico' ? { nombre, color: null, d: null, icono } : { nombre, color: ic.tipo, d: ic.d, icono };
 }
 
 /**
@@ -74,8 +76,8 @@ export function estiloTipoDano(tipo?: string): { nombre: string; color: string |
  * se lea en la cara). Los físicos no están: ruedan con el color de quien tira.
  */
 export const COLOR_DADO_DANO: Record<string, string> = {
-  fuego: '#c8621f', trueno: '#5560c0', rayo: '#d4a81c', frio: '#3d8fc4', acido: '#7aa830',
-  veneno: '#3f8f3a', necrotico: '#6e3fa6', radiante: '#e6c34a', psiquico: '#b8487f', fuerza: '#7a62cc',
+  fuego: '#c94800', trueno: '#73399e', rayo: '#2b57ad', frio: '#2b82ad', acido: '#6c9500',
+  veneno: '#3a9e00', necrotico: '#369544', radiante: '#ad9000', psiquico: '#ad6590', fuerza: '#ad2b2b',
 };
 
 /** Icono de la etiqueta de un efecto: el suyo si se reconoce por el nombre; si no, la chispa del diseño. */
@@ -84,4 +86,13 @@ export function iconoEfecto(nombre: string): { d: string; ambar: boolean } {
   if (/acelerar|prisa|velocidad|rayo/i.test(nombre)) return { d: LINEA.rayo, ambar: false };
   if (/ayuda|escudo|armadura|protec|piel/i.test(nombre)) return { d: LINEA.escudo, ambar: false };
   return { d: LINEA.chispa, ambar: false };
+}
+
+/**
+ * El icono del tipo de daño que nombra un texto (una resistencia, una etiqueta): el de BG3 si lo hay; si no, el de
+ * línea `d` de siempre.
+ */
+export function IconoDanoTexto({ texto, d, size = 14, className = '' }: { texto: string; d: string; size?: number; className?: string }) {
+  const ic = danoEnTexto(texto)?.icono;
+  return ic ? <img src={ic} alt="" width={size + 4} height={size + 4} className={`fx-ic ic-dano ${className}`} draggable={false} /> : <IconoLinea d={d} size={size} className={className} />;
 }

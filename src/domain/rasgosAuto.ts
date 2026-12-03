@@ -583,7 +583,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         ...(op?.salvacion ? { salvacion: op.salvacion } : {}),
         ...(golpes.length ? { golpes } : {}),
         ...(op && !cambios.length && !objetivosSalv.length ? { efecto: op.lema } : {}),
-        ...(op?.pendiente ? { pendiente: op.pendiente } : {}),
+        ...(op?.pendiente && !objetivosSalv.some((o) => o.salvacion) ? { pendiente: op.pendiente } : {}),
       },
       texto: `${h.nombre}: ${resumen}`,
       ...(dadosSalv.length ? { dados: dadosSalv } : {}),
