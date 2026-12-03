@@ -19,7 +19,7 @@ const LISTA: { grupo: string; teclas: [string, string][] }[] = [
     teclas: [['+ / −', 'Con el ratón sobre un objeto: una unidad más o menos (Mayús: 10)'], ['Mayús al soltar', 'Dividir la pila al arrastrarla'], ['Ctrl + clic', 'Sacar de la bolsa, o meter en la última bolsa abierta'], ['Doble clic', 'Usar el objeto (o sintonizarlo)']],
   },
   { grupo: 'En la ficha', teclas: [['← / →', 'Cambiar de apartado de la ficha'], ['↑ / ↓', 'Mover el rasgo elegido en la lista']] },
-  { grupo: 'En la Mesa: mover y medir', teclas: [['Clic derecho / P', 'Al arrastrar una ficha o medir: dejar un punto intermedio'], ['Retroceso', 'Al arrastrar: quitar el último punto intermedio'], ['Esc', 'Al arrastrar: dejar la ficha donde estaba; con la regla o el pincel, apagarlos'], ['M', 'Encender o apagar la regla'], ['Mayús', 'Con el pincel de terreno difícil (Máster): borrar']] },
+  { grupo: 'En la Mesa: mover y medir', teclas: [['Mayús + clic en una ficha', 'Editarla: tamaño, giro y su barra (combate, altura…); con más Mayús + clic, se añaden otras'], ['Clic derecho / P', 'Al arrastrar una ficha o medir: dejar un punto intermedio'], ['Retroceso', 'Al arrastrar: quitar el último punto intermedio'], ['Esc', 'Al arrastrar: dejar la ficha donde estaba; con la regla o el pincel, apagarlos'], ['M', 'Encender o apagar la regla'], ['Mayús', 'Con el pincel de terreno difícil (Máster): borrar']] },
   { grupo: 'En la Mesa: combate', teclas: [['C', 'Con fichas elegidas (Máster): meterlas en el combate'], ['Intro', 'Terminar tu turno; el Máster pasa al siguiente'], ['Mayús + Intro', 'Volver al turno anterior (Máster)'], ['F', 'Centrar la vista en quien actúa']] },
 ];
 
