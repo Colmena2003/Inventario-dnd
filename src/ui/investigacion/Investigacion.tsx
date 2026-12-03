@@ -329,12 +329,23 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   const punto = useRef<{ x: number; y: number } | null>(null);
   const fotograma = useRef<number | null>(null);
 
-  /** Pone el papel `id` en (x, y) y redibuja sus cordeles y sus etiquetas. */
-  const moverEnLaMesa = (id: string, x: number, y: number) => {
+  /**
+   * Lleva el papel `id` a (x, y) y redibuja sus cordeles y sus etiquetas. El papel no se mueve de su sitio en la página:
+   * se desplaza con una traslación (`--dx`, `--dy`) en su propia capa, así el navegador no lo repinta a cada paso. Sin
+   * (x, y), vuelve a su sitio de verdad (al soltarlo, o si no se pudo mover).
+   */
+  const moverEnLaMesa = (id: string, x?: number, y?: number) => {
     const raiz = mundo.current;
     if (!raiz) return;
+    const p = piezas.find((q) => q.id === id);
+    if (!p) return;
     const el = raiz.querySelector<HTMLElement>(`[data-pieza="${CSS.escape(id)}"]`);
-    if (el) { el.style.left = `${x}px`; el.style.top = `${y}px`; }
+    if (x === undefined || y === undefined) {
+      x = p.x; y = p.y;
+      el?.style.removeProperty('--dx'); el?.style.removeProperty('--dy');
+    } else if (el) {
+      el.style.setProperty('--dx', `${x - p.x}px`); el.style.setProperty('--dy', `${y - p.y}px`);
+    }
     for (const c of cordeles) {
       if (c.desde !== id && c.hasta !== id) continue;
       const a = c.desde === id ? { x, y } : sitios.get(c.desde), b = c.hasta === id ? { x, y } : sitios.get(c.hasta);
@@ -426,7 +437,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   /** Suelta lo que se lleve en la mano sin guardar nada: lo que el ratón había movido vuelve a su sitio. */
   const soltarTodo = () => {
     const g = gesto.current;
-    if (g?.tipo === 'pieza') { const p = piezas.find((x) => x.id === g.id); if (p) moverEnLaMesa(p.id, p.x, p.y); }
+    if (g?.tipo === 'pieza') moverEnLaMesa(g.id);
     if (g?.tipo === 'etiqueta') { const c = cordeles.find((x) => x.id === g.cordelId); if (c) devolverEtiqueta(c); }
     if (fotograma.current !== null) { cancelAnimationFrame(fotograma.current); fotograma.current = null; }
     gesto.current = null; objetivoVisto.current = null;
@@ -481,9 +492,12 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       const a = { x: g.x, y: g.y };
       const p = piezas.find((x) => x.id === g.id);
       // Si no se puede mover, vuelve a su sitio (lo había movido el ratón, no la mesa)
-      const devolver = () => { if (p) moverEnLaMesa(p.id, p.x, p.y); };
+      const devolver = () => moverEnLaMesa(g.id);
       if (p?.bloqueada) { devolver(); avisar('Está bloqueado: desbloquéalo antes de moverlo', true); return; }
       if (!firma) { devolver(); puedePoner(); return; }
+      // Fuera la traslación: la mesa lo pinta ya en su sitio nuevo (en el mismo paso, sin que se vea el salto)
+      const el = mundo.current?.querySelector<HTMLElement>(`[data-pieza="${CSS.escape(g.id)}"]`);
+      el?.style.removeProperty('--dx'); el?.style.removeProperty('--dy');
       if (!hacer({ tipo: 'mover-pieza-inv', piezaId: g.id, x: Math.round(a.x), y: Math.round(a.y) })) devolver();
       return;
     }

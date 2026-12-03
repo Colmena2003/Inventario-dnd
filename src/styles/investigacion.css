@@ -105,8 +105,9 @@
 .inv-tirilla::before { content: ''; position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #3a2414; box-shadow: 0 0 0 2px var(--cordel); }
 
 /* ── Las piezas: (left, top) es el sello; el papel cuelga debajo ── */
-.inv-pieza { position: absolute; width: 0; height: 0; z-index: 1; transform: rotate(var(--giro)); }
-.inv-pieza.arrastrando { z-index: 5; transform: rotate(0deg) scale(1.03); }
+.inv-pieza { position: absolute; width: 0; height: 0; z-index: 1; transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--giro)); }
+/* Al arrastrarlo va en su propia capa: se desliza sin repintarse (la traslación la pone Investigacion.tsx) */
+.inv-pieza.arrastrando { z-index: 5; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.03); will-change: transform; }
 .inv-pieza .papel {
   position: absolute; top: 4px; left: calc(var(--ancho) / -2); width: var(--ancho); padding: 26px 20px 16px; box-sizing: border-box; cursor: grab;
   background:
