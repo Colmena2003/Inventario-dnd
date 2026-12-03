@@ -248,7 +248,7 @@ Supabase no hay canal.
 | Reglas que salen como texto | `docs/creador/PENDIENTE-AUTOMATIZAR.md` + `scripts/auditoria.ts`. |
 | Diseño visual original y modelo | `HANDOFF.md` (el traspaso del diseño), `capturas/`, `diseno/`. |
 | Por qué se decidió algo | `DECISIONES.md`. |
-| Qué hay hecho, en lenguaje de usuario | `README.md` (sección Estado) y `src/ui/novedades.ts`. |
+| Qué hay hecho, en lenguaje de usuario | `README.md` (§2 y §8, escrito además como contexto para que otra IA redacte prompts) y `src/ui/novedades/`. |
 
 ## 7. Estado del plan de la mesa virtual (Listado A, `docs/vtt/ANALISIS.md`)
 

@@ -95,6 +95,9 @@ Este ordenador **no tiene la memoria de Claude del PC 1**. Estas reglas la susti
 - **Cambios de datos = acciones con nombre** de `domain/acciones.ts`, puras y repetibles, con su permiso en
   `motivoAccion`, en `domain/acceso.ts` y en el SQL a la vez (`acceso.test.ts` y `acceso.sql.test.ts` comprueban que
   coinciden), y en `DESHACIBLES` (`domain/deshacer.ts`) si se pueden deshacer.
+- **Mensaje para Discord**: al acabar una tarea que mejora, cambia o quita algo visible de la web, deja al final un
+  texto muy corto para el canal **#updates** del Discord (jugadores y desarrolladores) y una captura que enseñe el
+  cambio en `fuentes/capturas/discord/` (formato en el §10 del `README.md`).
 - Todo lo visible y los comentarios del código, **en español**.
 
 ---
