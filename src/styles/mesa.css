@@ -435,6 +435,9 @@
    debe medir lo mismo en pantalla a cualquier zoom (placa, menús) se escala con 1 / zoom (--z). */
 .mesa-tv-capa-marco { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .mesa-tv-capa { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; --iz: min(calc(1 / var(--z, 1)), 4); }
+/* Las fichas de los demás, para quien ve la niebla opaca: solo se ve lo que la niebla deja ver (CapaFichas, velo) */
+.mf-velo { position: absolute; pointer-events: none; }
+.mf-velo-dentro { position: absolute; width: 0; height: 0; }
 .mf { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; user-select: none; }
 .mf.movible { cursor: grab; }
 .mf.arrastrando { cursor: grabbing; z-index: 3; }

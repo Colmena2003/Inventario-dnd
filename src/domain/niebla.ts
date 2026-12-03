@@ -155,6 +155,35 @@ export function partirPorNiebla(zonas: readonly Zona[], n: Niebla | null | undef
   return { vistas, tapadas };
 }
 
+/**
+ * Lo que deja ver la niebla, como imagen SVG para `mask-image` (opaco: a la vista; transparente: tapado), en píxeles
+ * del mapa desde (-margen, -margen). Es la misma niebla que pinta el lienzo (los mismos trazos en el mismo orden) y con
+ * su mismo borde difuminado: así una ficha a medio meter en la niebla solo enseña lo que queda fuera.
+ */
+export function mascaraVisible(n: Niebla, g: { px: number; ox: number; oy: number }, mundo: { ancho: number; alto: number }, margen: number): string {
+  const { px, ox, oy } = g;
+  const X = (x: number) => +(ox + x * px).toFixed(1), Y = (y: number) => +(oy + y * px).toFixed(1), L = (l: number) => +(l * px).toFixed(1);
+  const ancho = mundo.ancho + 2 * margen, alto = mundo.alto + 2 * margen;
+  // El lienzo pinta la niebla opaca con un desenfoque de 6 píxeles de su textura, que va a esta escala del mapa
+  const k = Math.min(0.25, 2048 / ancho, 2048 / alto);
+  const caja = `x="${-margen}" y="${-margen}" width="${ancho}" height="${alto}"`;
+  const formas = n.trazos.map((t) => {
+    const c = t.quita ? 'white' : 'black';
+    switch (t.f) {
+      case 'rect': return `<rect x="${X(Math.min(t.x, t.x + t.ancho))}" y="${Y(Math.min(t.y, t.y + t.alto))}" width="${L(Math.abs(t.ancho))}" height="${L(Math.abs(t.alto))}" fill="${c}"/>`;
+      case 'circulo': return `<circle cx="${X(t.x)}" cy="${Y(t.y)}" r="${L(t.r)}" fill="${c}"/>`;
+      case 'poligono': return `<polygon points="${t.p.map((v, i) => (i % 2 ? Y(v) : X(v))).join(' ')}" fill="${c}"/>`;
+      case 'pincel':
+        if (t.p.length === 2) return `<circle cx="${X(t.p[0])}" cy="${Y(t.p[1])}" r="${L(t.r)}" fill="${c}"/>`;
+        return `<polyline points="${t.p.map((v, i) => (i % 2 ? Y(v) : X(v))).join(' ')}" fill="none" stroke="${c}" stroke-width="${L(2 * t.r)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="${-margen} ${-margen} ${ancho} ${alto}">`
+    + `<filter id="d" filterUnits="userSpaceOnUse" ${caja}><feGaussianBlur stdDeviation="${+(3 / k).toFixed(1)}"/></filter>`
+    + `<mask id="m" maskUnits="userSpaceOnUse" ${caja}><g filter="url(#d)"><rect ${caja} fill="${n.tapada ? 'black' : 'white'}"/>${formas}</g></mask>`
+    + `<rect ${caja} fill="white" mask="url(#m)"/></svg>`;
+}
+
 // ── Cambiarla ─────────────────────────────────────────────
 
 /** Quita los puntos del pincel que están a menos de un tercio del radio del anterior (el ratón manda muchos). */
