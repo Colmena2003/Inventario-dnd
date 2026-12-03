@@ -161,5 +161,3 @@
 .tiro:hover b, .tiro:hover i, .tiro:hover span { color: var(--oro-claro); }
 
 /* En el inventario grupal, dentro del pie del alijo */
-.alijo-dados { flex: none; position: relative; }
-.alijo-dados .dados-ancla, .lienzo:has(.chat) .alijo-dados .dados-ancla { position: relative; right: auto; bottom: auto; z-index: 1; }

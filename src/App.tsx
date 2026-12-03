@@ -354,8 +354,8 @@ export default function App() {
                 }}
               />
             )}
-            {/* En el inventario grupal va dentro del alijo */}
-            {herramientas.dados && (enMesa || (pestana !== 'grupal' && disponible)) && <BandejaDados />}
+            {/* En todas las pestañas en la misma esquina (en la grupal, el alijo le deja el hueco) */}
+            {herramientas.dados && (enMesa || disponible) && <BandejaDados />}
             <AvisosPeticiones />
             <AtajosCantidad />
             {party && <DialogoParty onCerrar={cerrarParty} avisar={avisar} nueva={recien} />}

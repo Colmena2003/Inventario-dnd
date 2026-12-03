@@ -1,7 +1,6 @@
 // Pantalla 1 y 2 del diseño: vista grupal, con arrastre entre personajes, equipo y alijo.
 
 import type { CSSProperties } from 'react';
-import { usa } from '../domain/herramientas';
 import { hoja, type AtaqueArma } from '../domain/hoja';
 import {
   cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre,
@@ -10,7 +9,6 @@ import { ORDENES } from '../domain/reglas';
 import type { Personaje, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
-import { BandejaDados } from './Dados';
 import { useDobleClic } from './Dialogos';
 import { UI, type ClaveIcono } from './iconos';
 import { ClasesConIcono } from './clases';
@@ -261,18 +259,21 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
         className="rejilla alj" aria-label="Objetos del alijo" objetos={todos} dueno={{ tipo: 'alijo' }} minimo={porFila * FILAS_ALIJO} porFila={porFila}
         busqueda={busqueda} onDoble={onDoble} porCelda valido
       />
+      {/* Un dato por fila: qué es a la izquierda y cuánto a la derecha. El dado no va aquí: va en la esquina de la
+          pantalla, como en las demás pestañas, y la barra del reparto le deja su hueco (app.css). */}
       <footer>
-        <div className="alijo-pie-datos">
-          <div><span>{total} objetos en el alijo{total > todos.length ? ` · ${total - todos.length} en bolsas` : ''}</span><span style={{ color: 'var(--texto)' }}><b>{fmtKg(pesoAlijoKg(estado))}</b> kg</span></div>
-          <div><span>Carga del grupo</span><span style={{ fontSize: 14, color: 'var(--texto)' }}><b>{fmtKg(pesoGrupo)}</b> / {maxGrupo} kg</span></div>
-          <div className="reparto" aria-hidden="true">
-            {pesos.map(({ p, peso }) => (
-              <div key={p.id} title={`${p.nombre}: ${fmtKg(peso)} kg`} style={{ width: `${(peso / maxGrupo) * 100}%`, background: p.color }} />
-            ))}
-            <div style={{ flex: 1, background: 'var(--t-1a1611)', border: '1px solid var(--t-3a2f1d)' }} />
-          </div>
+        <dl className="alijo-pie-datos">
+          <div><dt>En el alijo</dt><dd><b>{total}</b> {total === 1 ? 'objeto' : 'objetos'}</dd></div>
+          {total > todos.length && <div><dt>Dentro de bolsas</dt><dd><b>{total - todos.length}</b> {total - todos.length === 1 ? 'objeto' : 'objetos'}</dd></div>}
+          <div><dt>Peso del alijo</dt><dd><b>{fmtKg(pesoAlijoKg(estado))}</b> kg</dd></div>
+          <div className="carga"><dt>Carga grupal</dt><dd><b>{fmtKg(pesoGrupo)}</b> / {maxGrupo} kg</dd></div>
+        </dl>
+        <div className="reparto" aria-label="Carga de cada personaje">
+          {pesos.map(({ p, peso }) => (
+            <div key={p.id} title={`${p.nombre}: ${fmtKg(peso)} kg`} style={{ width: `${(peso / maxGrupo) * 100}%`, background: p.color }} />
+          ))}
+          <div style={{ flex: 1, background: 'var(--t-1a1611)', border: '1px solid var(--t-3a2f1d)' }} />
         </div>
-        {usa(estado, 'dados') && <div className="alijo-dados"><BandejaDados /></div>}
       </footer>
     </aside>
   );
