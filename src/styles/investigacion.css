@@ -40,15 +40,21 @@
 /* ── La mesa ── */
 .inv-visor { flex: 1; min-height: 0; position: relative; overflow: hidden; padding: 0; background: #24170d; }
 .inv-mesa {
-  --fx: 0px; --fy: 0px;
   position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
-  /* Vetas finas, tablones, nudos de luz y la madera de fondo; todo se desplaza con la mesa */
-  background:
-    radial-gradient(130% 90% at 22% 8%, rgb(255 190 110 / .10), transparent 55%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='v'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.11' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.07 0 0 0 0 0.03 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23v)'/></svg>") var(--fx) var(--fy) / 420px 420px,
-    repeating-linear-gradient(180deg, transparent 0 166px, rgb(10 6 3 / .55) 166px 168px, rgb(255 220 170 / .05) 168px 169px, transparent 169px 170px) var(--fx) var(--fy),
-    linear-gradient(180deg, #4a2f1a, #3a2414 60%, #301d10);
+  background: linear-gradient(180deg, #4a2f1a, #3a2414 60%, #301d10);
 }
+/* La madera (vetas finas y tablones) en su propia capa: al desplazar la mesa solo se traslada, no se vuelve a pintar.
+   Todo se repite cada 420 px (los tablones miden 140), así que basta con moverla lo que sobra de 420 (Investigacion.tsx). */
+.inv-madera {
+  position: absolute; left: 0; top: 0; width: calc(100% + 840px); height: calc(100% + 840px); pointer-events: none; will-change: transform;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='v'><feTurbulence type='fractalNoise' baseFrequency='0.0047619 0.1095238' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.07 0 0 0 0 0.03 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23v)'/></svg>") 0 0 / 420px 420px,
+    repeating-linear-gradient(180deg, transparent 0 136px, rgb(10 6 3 / .55) 136px 138px, rgb(255 220 170 / .05) 138px 139px, transparent 139px 140px);
+}
+/* La luz de la vela, quieta sobre la mesa */
+.inv-mesa::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(130% 90% at 22% 8%, rgb(255 190 110 / .10), transparent 55%); }
+/* Desplazando la mesa: lo clavado va en su propia capa y se mueve entero, sin volver a pintar cada papel */
+.inv-mesa.desplazando .inv-mundo { will-change: transform; }
 .inv-mesa:active { cursor: grabbing; }
 .inv-mesa.atando, .inv-mesa.tirando { cursor: crosshair; }
 /* El borde oscuro de la mesa, como bajo una vela */
@@ -307,3 +313,9 @@
 .inv-fantasma .papel-fantasma .inv-mini { width: 36px; height: 30px; }
 .inv-fantasma.quieto { opacity: .45; }
 .inv-fantasma.quieto .inv-lacre { animation: none; }
+
+/* «¿Borrar el tablero?» */
+.inv-pregunta { margin: 0; font: 18px/1.5 var(--f-texto); color: var(--t-ece6da); text-align: center; }
+.inv-pregunta b { color: var(--fx-titulo); }
+.inv-placa.peligro { background: #a4473a; color: #fbe4de; }
+.inv-placa.peligro::before { background: linear-gradient(180deg, #7a2a22, #4a1712); }

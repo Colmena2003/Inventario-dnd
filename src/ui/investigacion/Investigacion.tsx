@@ -38,6 +38,8 @@ const leerRecordado = (campana: string) => { try { return localStorage.getItem(c
 const recordar = (campana: string, id: string) => { try { localStorage.setItem(claveTablero(campana), id); } catch { /* sin almacenamiento */ } };
 
 const ZOOM_PASO = 1.3;
+/** Lo que mide el dibujo de la madera antes de repetirse (las vetas y los tablones). */
+const TESELA = 420;
 
 /** El color y el trazo con que salen los cordeles nuevos: lo último que se eligió, en este navegador. */
 const CLAVE_PLUMA = 'investigacion:pluma';
@@ -94,6 +96,13 @@ function traibles(e: Estado, tipo: TipoEnlace): { id: string; nombre: string; su
   }
 }
 
+/** Una función que no cambia entre dibujos pero llama siempre a la última `f` (para no deshacer el `memo` de los papeles). */
+function useFijo<A extends unknown[], R>(f: (...a: A) => R): (...a: A) => R {
+  const ultima = useRef(f);
+  ultima.current = f;
+  return useCallback((...a: A) => ultima.current(...a), []);
+}
+
 const autorTexto = (e: Estado, autor: string) => (autor === 'dm' ? 'el Máster' : primerNombre(e.personajes.find((p) => p.id === autor)?.nombre ?? 'otro personaje'));
 
 /** El sello de lacre, con su dibujo grabado. */
@@ -119,6 +128,8 @@ type Dialogo =
   | { tipo: 'traer'; x: number; y: number; cordelDesde?: string }
   | { tipo: 'cordel'; cordel: CordelInv }
   | { tipo: 'ver'; pieza: PiezaInv }
+  /** «¿Seguro que quieres borrarlo?» antes de borrar un tablero entero. */
+  | { tipo: 'borrar-tablero'; tablero: TableroInv }
   | null;
 
 /** Lo que pasa mientras se aprieta el ratón: mover la mesa, arrastrar un pergamino o tirar de un cordel. */
@@ -174,16 +185,18 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   const mesa = useRef<HTMLDivElement>(null);
   const mundo = useRef<HTMLDivElement>(null);
   const cam = useRef<Camara>({ x: 0, y: 0, zoom: 1 });
-  const [zoom, setZoom] = useState(1);
+  const madera = useRef<HTMLDivElement>(null);
+  const cifraZoom = useRef<HTMLOutputElement>(null);
+  // Todo lo de la cámara va directo a la pantalla, sin redibujar el tablero (ni al desplazar ni con la rueda)
   const pintar = useCallback(() => {
     const c = cam.current;
     if (mundo.current) mundo.current.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.zoom})`;
-    mesa.current?.style.setProperty('--z', String(c.zoom));
-    // La veta de la madera se mueve con la mesa
-    mesa.current?.style.setProperty('--fx', `${c.x}px`);
-    mesa.current?.style.setProperty('--fy', `${c.y}px`);
+    // La veta de la madera se mueve con la mesa: una capa que solo se traslada (lo que se repite cada 420 px)
+    const resto = (v: number) => ((v % TESELA) + TESELA) % TESELA - TESELA;
+    if (madera.current) madera.current.style.transform = `translate3d(${resto(c.x)}px, ${resto(c.y)}px, 0)`;
+    if (cifraZoom.current) cifraZoom.current.textContent = `${Math.round(limitarZoom(c.zoom) * 100)} %`;
   }, []);
-  const ponerCam = useCallback((c: Camara) => { cam.current = c; pintar(); setZoom(c.zoom); }, [pintar]);
+  const ponerCam = useCallback((c: Camara) => { cam.current = c; pintar(); }, [pintar]);
 
   /** Un punto de la pantalla (clientX, clientY) en el lienzo de la mesa, y en la mesa. */
   const local = useCallback((cx: number, cy: number) => {
@@ -237,7 +250,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   const datosPluma = (): DatosCordel => ({ color: pluma.color, ...(pluma.trazos ? { trazos: true } : {}) });
 
   const sitio = (p: PiezaInv) => ({ x: p.x, y: p.y });
-  const sitios = new Map(piezas.map((p) => [p.id, sitio(p)]));
+  const sitios = useMemo(() => new Map(piezas.map((p) => [p.id, sitio(p)])), [piezas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const piezaBajo = (cx: number, cy: number) => (document.elementFromPoint(cx, cy)?.closest('[data-pieza]') as HTMLElement | null)?.dataset.pieza ?? null;
   /** ¿Se puede atar `desde` con `hasta`? (otra pieza, y que no estén ya atadas por otro cordel) */
@@ -339,7 +352,11 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     if (!g.movido && Math.hypot(dx, dy) * escala < UMBRAL) return;
     const primero = !g.movido;
     g.movido = true;
-    if (g.tipo === 'mesa') { cam.current = desplazar(g.cam, dx, dy); pintar(); return; }
+    if (g.tipo === 'mesa') {
+      // Mientras se desplaza, la mesa va en su propia capa: se mueve entera sin volver a pintarla
+      if (primero) mesa.current?.classList.add('desplazando');
+      cam.current = desplazar(g.cam, dx, dy); pintar(); return;
+    }
     if (g.tipo === 'pieza') {
       const z = cam.current.zoom;
       g.x = g.px + dx / z;
@@ -375,6 +392,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   };
 
   const moverPuntero = (e: EventoPuntero) => {
+    if (!gesto.current && !colocando) return;
     punto.current = { x: e.clientX, y: e.clientY };
     if (fotograma.current === null) fotograma.current = requestAnimationFrame(procesarMovimiento);
   };
@@ -406,7 +424,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     setObjetivo(null);
     if (!g) return;
     if (g.tipo === 'mesa') {
-      if (g.movido) { setZoom(cam.current.zoom); return; }
+      if (g.movido) { mesa.current?.classList.remove('desplazando'); return; }
       setOrigen(null);
       setMarcado(null);
       // Colocando algo de la barra: este clic dice dónde va, y se abre su editor
@@ -624,9 +642,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     }
     o.push({ texto: 'Nombre y color', icono: UI.lapiz, onClick: () => setDialogo({ tipo: 'tablero', tablero: t }) });
     o.push('separador', {
-      texto: 'Quitar el tablero', icono: UI.papelera, peligro: true, onClick: () => {
-        if (window.confirm(`¿Quitar el tablero «${t.nombre}» con todo lo que tiene clavado?`)) hacer({ tipo: 'borrar-tablero-inv', tableroId: t.id });
-      },
+      texto: 'Borrar el tablero', icono: UI.papelera, peligro: true, onClick: () => setDialogo({ tipo: 'borrar-tablero', tablero: t }),
     });
     return o;
   };
@@ -645,6 +661,14 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     o.push({ texto: 'Centrar la vista', icono: UI.radar, onClick: centrar });
     menu(e, o);
   };
+
+  // Las funciones que reciben los papeles no cambian de un dibujo a otro (llaman siempre a la última versión): así
+  // marcar algo, iluminar un destino o abrir un menú solo vuelve a pintar el papel que cambia, no todos
+  const fBajarPieza = useFijo(bajarPieza);
+  const fBajarSello = useFijo(bajarSello);
+  const fMenuPieza = useFijo((e: React.MouseEvent, p: PiezaInv) => menu(e, opcionesPieza(p)));
+  const fVer = useFijo((p: PiezaInv) => { if (p.tipo !== 'sello') setDialogo({ tipo: 'ver', pieza: p }); });
+  const fAbrir = useFijo((p: PiezaInv) => { if (p.enlace) abrirFicha(p.enlace); });
 
   // ── Lo que se pinta ──
   const tiranDesde = tirando ? sitios.get(tirando.desde) : undefined;
@@ -689,6 +713,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
             onAuxClick={(e) => e.preventDefault()} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
             onContextMenu={menuMesa}
           >
+            <div ref={madera} className="inv-madera" aria-hidden="true" />
             <div ref={mundo} className="inv-mundo">
               <svg className="inv-cordeles" aria-hidden="true">
                 {cordeles.map((c) => {
@@ -728,9 +753,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                 <Pergamino
                   key={p.id} pieza={p} estado={estado} sitio={sitios.get(p.id)!} arrastrando={arrastre?.id === p.id} elegido={origen === p.id}
                   objetivo={objetivo?.id === p.id ? (objetivo.ok ? 'si' : 'no') : null} marcado={marcado?.tipo === 'pieza' && marcado.id === p.id}
-                  onBajar={bajarPieza} onBajarSello={bajarSello}
-                  onMenu={(e) => menu(e, opcionesPieza(p))} onVer={() => p.tipo !== 'sello' && setDialogo({ tipo: 'ver', pieza: p })}
-                  onAbrir={() => p.enlace && abrirFicha(p.enlace)}
+                  onBajar={fBajarPieza} onBajarSello={fBajarSello} onMenu={fMenuPieza} onVer={fVer} onAbrir={fAbrir}
                 />
               ))}
               {/* Encima de todo: el cordel que se está tirando y el sello que se coloca (al soltarlo, el cordel pasa detrás) */}
@@ -783,7 +806,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
             )}
             <div className="inv-zoom" role="group" aria-label="Zoom">
               <button type="button" className="inv-placa" onClick={() => zoomPor(1 / ZOOM_PASO)} aria-label="Alejar" data-tip="Alejar"><Icono d={UI.menos} /></button>
-              <output className="inv-cifra">{Math.round(limitarZoom(zoom) * 100)} %</output>
+              <output ref={cifraZoom} className="inv-cifra">100 %</output>
               <button type="button" className="inv-placa" onClick={() => zoomPor(ZOOM_PASO)} aria-label="Acercar" data-tip="Acercar"><Icono d={UI.mas} /></button>
               <button type="button" className="inv-placa" onClick={centrar} data-tip="Centrar">Centrar</button>
             </div>
@@ -843,6 +866,22 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
           }}
         />
       )}
+      {dialogo?.tipo === 'borrar-tablero' && (() => {
+        const t = dialogo.tablero;
+        const n = piezasDe(estado, t.id).length, k = cordelesDe(estado, t.id).length;
+        return (
+          <Dialogo titulo="¿Borrar el tablero?" ancho={520} onCancelar={() => setDialogo(null)}>
+            <p className="inv-pregunta">
+              Vas a borrar <b>«{t.nombre}»</b>{n || k ? <> con todo lo que tiene: {n} {n === 1 ? 'cosa clavada' : 'cosas clavadas'} y {k} {k === 1 ? 'cordel' : 'cordeles'}</> : ''}.
+              {' '}Puedes recuperarlo justo después con Ctrl+Z.
+            </p>
+            <div className="acciones">
+              <button type="button" className="inv-placa" autoFocus onClick={() => setDialogo(null)}>Cancelar</button>
+              <button type="button" className="inv-placa peligro" onClick={() => { if (hacer({ tipo: 'borrar-tablero-inv', tableroId: t.id })) setDialogo(null); }}>Borrar el tablero</button>
+            </div>
+          </Dialogo>
+        );
+      })()}
       {dialogo?.tipo === 'cordel' && (
         <DialogoCordel
           inicial={dialogo.cordel}
@@ -933,20 +972,20 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
   marcado: boolean;
   onBajar: (e: EventoPuntero, p: PiezaInv) => void;
   onBajarSello: (e: EventoPuntero, p: PiezaInv) => void;
-  onMenu: (e: React.MouseEvent) => void;
-  onVer: () => void;
-  onAbrir: () => void;
+  onMenu: (e: React.MouseEvent, p: PiezaInv) => void;
+  onVer: (p: PiezaInv) => void;
+  onAbrir: (p: PiezaInv) => void;
 }) {
   const ficha = p.enlace ? fichaDe(estado, p.enlace) : null;
   const clases = `inv-pieza ${p.tipo}${arrastrando ? ' arrastrando' : ''}${p.bloqueada ? ' bloqueada' : ''}${elegido ? ' elegida' : ''}${objetivo ? ` objetivo ${objetivo}` : ''}${marcado ? ' marcada' : ''}`;
-  const menuAqui = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); onMenu(e); };
+  const menuAqui = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); onMenu(e, p); };
   return (
     <div
       className={clases} data-pieza={p.id} style={{ left: sitio.x, top: sitio.y, '--giro': `${giroDe(p.id)}deg` } as CSSProperties}
       onContextMenu={menuAqui}
     >
       {p.tipo !== 'sello' && (
-        <div className="papel" onPointerDown={(e) => onBajar(e, p)} onKeyDown={(e) => { if (e.key === 'Enter') onVer(); }} tabIndex={0} aria-label={tituloPieza(estado, p)}>
+        <div className="papel" onPointerDown={(e) => onBajar(e, p)} onKeyDown={(e) => { if (e.key === 'Enter') onVer(p); }} tabIndex={0} aria-label={tituloPieza(estado, p)}>
           {p.tipo === 'imagen' && (
             <>
               <div className="marco"><img src={p.imagenUrl} alt="" draggable={false} /></div>
@@ -973,7 +1012,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
                   <h3>{ficha.nombre}</h3>
                   {ficha.sub && <small>{ficha.sub}</small>}
                 </div>
-                <button type="button" className="abrir" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onAbrir(); }}>Abrir su ficha</button>
+                <button type="button" className="abrir" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onAbrir(p); }}>Abrir su ficha</button>
               </>
             ) : <p className="perdida">Ya no está en la campaña</p>
           )}
