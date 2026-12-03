@@ -1,12 +1,12 @@
-# Módulo del Cofre: Tablero de investigación (corcho de detective)
+# Módulo del Cofre: Tablero de investigación (mesa de pergamino)
 
 > Encargo de la dueña (2026-12-01). Es el **C2 del Listado C** (`docs/vtt/ANALISIS.md` §4 bis), que estaba en la hoja
-> del PC 1 (`PC1-MESA.md`, M-10). **Decidido el 2026-12-02: va en el Cofre y lo hace el PC 2.** Para retomarlo: «Lee
-> `docs/hoja-de-ruta/TABLERO-INVESTIGACION.md` y sigue por la primera fase sin terminar (§5)». Lo hecho de cada fase se
-> apunta también en `ESTADO-COFRE.md`.
+> del PC 1 (`PC1-MESA.md`, M-10). **Decidido el 2026-12-02: va en el Cofre y lo hace el PC 2.** Aspecto y añadidos
+> decididos el 2026-12-03 (§0 bis y §2). Para retomarlo: «Lee `docs/hoja-de-ruta/TABLERO-INVESTIGACION.md` y sigue por
+> la primera fase sin terminar (§5)». Lo hecho de cada fase se apunta también en `ESTADO-COFRE.md`.
 
-Un corcho oscuro, al estilo «muro de conspiraciones» pero con la estética de la casa, donde la party y el DM clavan
-pistas, retratos, teorías y fichas de la campaña y las unen con hilos. Se usa a la vez desde varios navegadores.
+Una mesa de madera donde la party y el DM extienden pergaminos con pistas, retratos, teorías y fichas de la campaña,
+los sujetan con sellos de lacre y los unen con cordel. Se usa a la vez desde varios navegadores.
 
 Lee primero `docs/hoja-de-ruta/PC2-COFRE.md` §1 (reglas de la casa) y respétalas todas. Rama
 `cofre/tablero-investigacion`, un PR por fase. Sin commits a `main`.
@@ -22,12 +22,10 @@ Lee primero `docs/hoja-de-ruta/PC2-COFRE.md` §1 (reglas de la casa) y respétal
   servidor. Si un día hace falta que no llegue ni por la red, se cambia el nivel de la fila (como la capa del Máster de
   la Mesa, `DECISIONES-TABLERO.md` §3).
 - **Rendimiento:** el 2026-12-01 se quitaron los punteros de los demás en la Mesa porque la web iba peor. Aquí no hay
-  punteros. El aviso de «X está moviendo esta tarjeta» va por el canal efímero (`store/mesa.ts`) **solo al empezar y al
-  soltar**, nunca en cada movimiento del ratón; la posición se guarda al soltar.
-- **Nombres:** en el Compendio la chincheta ya significa «Fijar en Fijados». Aquí, para no liar, impedir que una
-  tarjeta se mueva se llama **«Bloquear»** (como `bloqueada` en las fichas de la Mesa).
-- **Estética de la casa:** cuero, pergamino y oro grabado; esquinas cortadas; números en Alegreya, títulos en Cinzel;
-  nada de neón. Iconos de game-icons (`ui/iconos.ts`, `ui/iconosJuego.ts`, `ui/atlas/iconosAtlas.ts`).
+  punteros. El aviso de «X está moviendo este pergamino» va por el canal efímero (`store/mesa.ts`) **solo al empezar y
+  al soltar**, nunca en cada movimiento del ratón; la posición se guarda al soltar.
+- **Nombres:** en el Compendio la chincheta ya significa «Fijar en Fijados». Aquí impedir que algo se mueva se llama
+  **«Bloquear»** (como `bloqueada` en las fichas de la Mesa).
 - **Permisos de siempre:** el DM puede todo; un jugador mueve todo lo que no esté bloqueado, pero edita y borra **lo
   suyo**; sobre lo de otro, comenta o propone. El espectador solo mira.
 - **Siempre:** novedad (archivo nuevo en `src/ui/novedades/`), apunte en el registro de partida cuando se revela o se
@@ -35,46 +33,69 @@ Lee primero `docs/hoja-de-ruta/PC2-COFRE.md` §1 (reglas de la casa) y respétal
 - **Servidor:** tabla nueva `e_investigacion` con el siguiente SQL libre (el `20` y el `21` ya los usan el registro de
   PNJ y las tiendas, así que será el `22` o el que toque). **Sin aplicar sin permiso.**
 
+## 0 bis. Aspecto: «mesa de pergamino» (elegido por la dueña el 2026-12-03)
+
+**Norma:** fantasía de rol en general (D&D, pero también Daggerheart y otros), **nunca** tablero de detective
+moderno: ni corcho de oficina, ni polaroids, ni pósits, ni máquina de escribir, ni letra de ordenador. Limpio,
+atractivo y **sorprendente**. Boceto enseñado en el chat el 2026-12-03.
+
+- **Fondo:** mesa de madera oscura con vetas. Arriba, los tableros como **cintas de tela de colores**, un «+» y quién
+  está mirando.
+- **Sujeción:** **sellos de lacre** en vez de chinchetas, con color (rojo peligro, oro aliados, verde lugares, morado
+  magia, azul facciones…) y dibujo grabado de game-icons (interrogación, calavera, ojo, corona, daga, escudo, corazón,
+  pergamino, llave…).
+- **Uniones:** **cordel** con caída natural que sigue a los pergaminos. Liso = confirmado; a trazos = sospecha; color
+  a elegir. La etiqueta va en una **tirilla de papel atada** al cordel, escrita en cursiva.
+- **Pergaminos:** retrato o imagen con marco; nota corta con borde recortado; pista larga. Lo traído de la campaña, en
+  placa oscura con marco dorado y «Abrir su ficha». Textura de papel, bordes gastados.
+- **Estados:** sello de tinta **CONFIRMADO** (verde), **DESCARTADO** tachado en cruz y apagado; teoría sin marca.
+- **Oculto del Máster:** semitransparente con borde a trazos y «Revelar a la party».
+- **Menú del clic derecho:** un trozo de pergamino. Herramientas a la izquierda; leyenda pequeña; zoom y «Centrar»
+  abajo a la derecha. Letras de la casa: Alegreya (y Alegreya Sans), Cinzel solo en títulos y sellos de tinta.
+
 ## 1. Reutilizar, no duplicar
 
 - **Lienzo:** `TableroLienzo` de la Mesa sin cuadrícula, como el Atlas (zoom, arrastrar el fondo, «Centrar»). Si hay
   que cambiar `src/tablero/`, PR pequeño aparte y «Pide a la Mesa».
-- **Imágenes:** `src/domain/imagenes.ts` (40 MB por archivo, 200 MB por campaña). Cada imagen clavada cuenta en esa
-  cuota; avisar al subir.
+- **Imágenes:** `src/domain/imagenes.ts` (40 MB por archivo, 200 MB por campaña). Cada imagen cuenta en esa cuota;
+  avisar al subir.
 - **Autor:** como `Documento.autor` del Diario: cada elemento lleva el personaje que lo creó.
-- **Fichas enlazadas:** personaje de la party; criatura del **bestiario de la party** (nunca el del Máster);
-  objeto de la Biblioteca respetando `visibilidad.ts` (oculto no sale; sin identificar sale con su `aspecto`); y
-  persona de «Personajes conocidos» (C-5) cuando esté publicado.
+- **Para quién:** como `loVen` del Diario y de «Personajes conocidos».
+- **Fichas enlazadas:** personaje de la party; criatura del **bestiario de la party** (nunca el del Máster); objeto de
+  la Biblioteca respetando `visibilidad.ts` (oculto no sale; sin identificar sale con su `aspecto`); persona de
+  «Personajes conocidos» (`domain/conocidos.ts`); página del Diario; lugar del Atlas.
 - **Estados** como los del Atlas (rumor → confirmado → despejado): aquí Teoría → Confirmado → Descartado.
-- **Bloquear:** misma idea que `bloqueada` en `domain/fichas.ts`.
+- **Fecha:** el calendario y el reloj de la campaña (`calendario.ts`, `reloj.ts`).
 
 ## 2. Fases (un PR cada una, en este orden)
 
-### Fase 1: Tableros y elementos
-- Varios tableros por campaña («Trama principal», «Facciones»…), con selector arriba; crear, renombrar, borrar.
-- Corcho oscuro con zoom, arrastre del fondo y «Centrar».
-- Clavar: **imagen** (marco de foto o pergamino y título corto), **nota rápida**, **tarjeta de pista** (texto largo) y
-  **chincheta suelta**. Moverlos arrastrando.
-- **Traer de la campaña**: personaje, criatura del bestiario de la party u objeto de la Biblioteca, como tarjeta con
-  enlace que abre su ficha real.
-- Doble clic: verlo en grande con todo su texto.
-- Todo elemento enseña su chincheta.
+Los cordeles van desde la fase 1 (lo pidió la dueña).
 
-### Fase 2: Chinchetas personalizables
-- Color de una paleta con significado (rojo peligro, oro aliados, verde lugares, morado magia, azul facciones…).
-- Icono grabado en la cabeza (interrogación, calavera, ojo, corona, daga, escudo, corazón, pergamino, llave…).
+### Fase 1: La mesa, los pergaminos, los sellos y el cordel
+- Varios tableros por campaña con sus cintas; crear, renombrar, borrar. Mesa con zoom, arrastre y «Centrar».
+- Pergaminos: imagen, nota, pista y sello suelto. Moverlos arrastrando. Doble clic: verlo en grande, con todo el texto.
+- Sello con color y dibujo.
+- Cordel de sello a sello (arrastrar, o clic en origen y destino), con color, liso o a trazos y etiqueta.
+- **Atar y crear de un gesto:** soltar el cordel en la mesa vacía crea un pergamino nuevo ya atado.
+- **Traer y arrastrar desde la app:** personajes, PNJ conocidos, criaturas de la party y objetos (botón «Traer» y
+  arrastrando desde sus pantallas cuando estén a la vista).
+- **Pegar imagen con Ctrl+V** para clavarla.
+- Menú del clic derecho en pergaminos, sellos y cordeles: editar, color y dibujo, bloquear, cortar, quitar.
 
-### Fase 3: Hilos
-- Arrastrar desde una chincheta hasta otra, o clic en origen y clic en destino.
-- Hilo con caída curva que sigue a las tarjetas al moverlas.
-- Color, continuo (confirmado) o discontinuo (sospecha), y etiqueta corta en el centro.
+### Fase 2: La party y el Máster
+- Tiempo real; quién creó cada cosa; aviso de quién mueve un pergamino (ver §0, rendimiento).
+- Estados Teoría / Confirmado / Descartado.
+- Ocultos del Máster (pergaminos y cordeles) y «Revelar a la party».
+- **Pistas a medias y para quién:** el Máster revela primero el título y después el texto, y puede enseñar una pista
+  solo a algunos personajes.
+- **Revelación sorprendente:** al revelar, el pergamino aparece ante todos con su animación (el lacre se estampa, el
+  cordel se tensa), y se apunta en el registro de partida. Animación corta y que se pueda saltar.
 
-### Fase 4: Colaboración y control del DM
-- Tiempo real entre la party; quién creó cada elemento; aviso de quién está moviendo una tarjeta (ver §0,
-  rendimiento).
-- Estados Teoría / Confirmado / Descartado (tachado y apagado).
-- Elementos e hilos ocultos del DM (semitransparentes para él) y «Revelar» de un clic, apuntado en el registro.
-- Menú de clic derecho en tarjetas, chinchetas e hilos: editar, color e icono, bloquear, cortar hilo, borrar.
+### Fase 3: Un tablero vivo
+- **Retratos vivos:** si en «Personajes conocidos» alguien pasa a muerto o desaparecido, su retrato cambia solo.
+- **Zonas de tinta:** manchas de color con nombre para agrupar facciones o lugares.
+- **Fecha de la campaña:** cada pista guarda el día en que se descubrió; ordenar o filtrar por fechas.
+- Arrastrar también páginas del Diario y lugares del Atlas.
 
 ## 3. Sincronía
 Todo se guarda en la campaña y se sincroniza en tiempo real con Supabase; en campañas locales, igual en el navegador.
@@ -84,4 +105,10 @@ Pruebas en verde, build, prueba de dos navegadores si toca la sincronía, probad
 local, novedad, entrada en `ESTADO-COFRE.md` y PR abierto. Sin fusionar a `main` sin el sí de la dueña.
 
 ## 5. Estado
-- Plan escrito (2026-12-02). Fases 1 a 4: por hacer. Antes de programar la fase 1, enseñar a la dueña cómo se verá.
+- Plan escrito (2026-12-02). Aspecto y añadidos decididos (2026-12-03). Fases 1 a 3: por hacer.
+
+## 6. Lo que se miró de otras webs (2026-12-03)
+Roll20 no tiene tablero propio. En Foundry hay módulos de la comunidad: Investigation Board (notas e hilo, ocultar),
+Clues Kit (revelar por partes y por jugador), ClueBook (calendario), Kexborn Connections (estados en retratos, zonas por
+facción), Lore Reference Board (facciones). De ahí salen los añadidos de §2. **No se copia:** estética moderna o de
+ciencia ficción, vídeo y audio en las pistas (gastan la cuota gratuita) ni paneles de macros.
