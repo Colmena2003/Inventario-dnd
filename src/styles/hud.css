@@ -190,19 +190,22 @@
 /* ── El botón de viaje (cofre ↔ tablero): siempre en la esquina de abajo a la izquierda ── */
 .viaje {
   position: absolute; left: 14px; bottom: 12px; z-index: 7; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  background: none;
-  box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton), 0 0 0 4px #3a2f1d, 0 6px 14px rgba(0, 0, 0, .7); transition: box-shadow .15s, transform .15s;
+  background: none; perspective: 320px; transition: transform .15s;
 }
-/* El aro con sus marcas va aparte del botón para poder girarlo sin girar el letrero */
-.viaje::before {
-  content: ''; position: absolute; inset: 0; border-radius: 50%;
+/* La moneda: dos caras y, entre ellas, el canto en capas. Quieta, solo se ve la cara de delante (el círculo de siempre) */
+.viaje-moneda { position: absolute; inset: 0; transform-style: preserve-3d; }
+.viaje-cara {
+  position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; backface-visibility: hidden;
   background: repeating-conic-gradient(from 0deg, rgba(246, 226, 168, .35) 0 2deg, transparent 2deg 20deg), radial-gradient(circle, #3a2c1a 0 60%, #1a130c 61% 100%);
+  box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton), 0 0 0 4px #3a2f1d, 0 6px 14px rgba(0, 0, 0, .7); transition: box-shadow .15s;
 }
-/* Al poner el ratón encima, el aro y lo de dentro dan una vuelta; no vuelve a girar hasta que se quita y se vuelve a poner */
-.viaje:hover::before, .viaje:hover .viaje-gema { animation: viaje-giro .8s ease-in-out 1; }
-@keyframes viaje-giro { from { rotate: 0deg; } to { rotate: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .viaje:hover::before, .viaje:hover .viaje-gema { animation: none; } }
+.viaje-cara.detras { transform: translateZ(-6px) rotateY(180deg); }
+.viaje-cara.detras .viaje-gema > svg { transform: scaleX(-1); }
+.viaje-canto { position: absolute; inset: -4px; border-radius: 50%; background: linear-gradient(90deg, #4a3a20, #a8884c 50%, #4a3a20); transform: translateZ(calc(var(--i) * -1px)); }
+/* Al poner el ratón encima da una vuelta como una moneda; no vuelve a girar hasta que se quita y se vuelve a poner */
+.viaje:hover .viaje-moneda { animation: viaje-giro 1s ease-in-out 1; }
+@keyframes viaje-giro { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+@media (prefers-reduced-motion: reduce) { .viaje:hover .viaje-moneda { animation: none; } }
 .viaje-gema {
   position: relative; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--hud-laton-claro);
   background: radial-gradient(circle at 45% 35%, #3a2c1d, #0c0907 75%); box-shadow: 0 0 0 1px #0b0907, 0 0 0 2px var(--hud-laton-osc), inset 0 2px 6px rgba(0, 0, 0, .8);
@@ -211,7 +214,8 @@
   position: absolute; left: calc(100% + 10px); top: 50%; transform: translate(-6px, -50%); opacity: 0; pointer-events: none; padding: 4px 10px; white-space: nowrap;
   font: 600 12px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: #eedcb0; background: #0c0a08; border: 1px solid #8f774e; transition: opacity .15s, transform .15s;
 }
-.viaje:hover, .viaje:focus-visible { outline: none; transform: translateY(-1px); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton-claro), 0 0 0 4px #3a2f1d, 0 0 18px rgba(240, 211, 138, .4); }
+.viaje:hover, .viaje:focus-visible { outline: none; transform: translateY(-1px); }
+.viaje:hover .viaje-cara, .viaje:focus-visible .viaje-cara { box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px var(--hud-laton-claro), 0 0 0 4px #3a2f1d, 0 0 18px rgba(240, 211, 138, .4); }
 .viaje:hover .viaje-letrero, .viaje:focus-visible .viaje-letrero { opacity: 1; transform: translate(0, -50%); }
 .viaje:active { transform: scale(.96); }
 /* En el cofre, al pie de la columna de retratos (que le deja su sitio) */
