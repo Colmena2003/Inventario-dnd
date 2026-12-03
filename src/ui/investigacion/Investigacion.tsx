@@ -8,7 +8,7 @@
 // el papel; del sello sale el cordel: se suelta en otro sello para atarlos, o en la mesa vacía para clavar una nota ya
 // atada. Clic derecho en cualquier cosa: su menú. Doble clic en un pergamino: se ve en grande.
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero } from 'react';
 import type { CuerpoAccionInvestigacion } from '../../domain/accionesInvestigacion';
 import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
 import {
@@ -236,7 +236,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   const cambiarPluma = (p: { color: ColorCordel; trazos: boolean }) => { setPluma(p); guardarPluma(p); };
   const datosPluma = (): DatosCordel => ({ color: pluma.color, ...(pluma.trazos ? { trazos: true } : {}) });
 
-  const sitio = (p: PiezaInv) => (arrastre?.id === p.id ? { x: arrastre.x, y: arrastre.y } : { x: p.x, y: p.y });
+  const sitio = (p: PiezaInv) => ({ x: p.x, y: p.y });
   const sitios = new Map(piezas.map((p) => [p.id, sitio(p)]));
 
   const piezaBajo = (cx: number, cy: number) => (document.elementFromPoint(cx, cy)?.closest('[data-pieza]') as HTMLElement | null)?.dataset.pieza ?? null;
@@ -297,19 +297,55 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     mesa.current?.setPointerCapture(e.pointerId);
   };
 
-  const moverPuntero = (e: EventoPuntero) => {
-    if (colocando) { const m = enMesa(e.clientX, e.clientY); setColocando({ ...colocando, ...m }); }
+  // ── Lo que se mueve con el ratón, sin redibujar la mesa entera ──
+  // Mientras se arrastra, React no vuelve a pintar todos los papeles y cordeles a cada movimiento (eso daba retraso):
+  // se mueve directamente lo que se lleva en la mano y lo que cuelga de ello, una vez por fotograma. Al soltar, la
+  // acción guarda el sitio y la mesa se pinta como siempre.
+  const fantasma = useRef<HTMLDivElement>(null);
+  const cordelNuevo = useRef<SVGPathElement>(null);
+  const objetivoVisto = useRef<string | null>(null);
+  const punto = useRef<{ x: number; y: number } | null>(null);
+  const fotograma = useRef<number | null>(null);
+
+  /** Pone el papel `id` en (x, y) y redibuja sus cordeles y sus etiquetas. */
+  const moverEnLaMesa = (id: string, x: number, y: number) => {
+    const raiz = mundo.current;
+    if (!raiz) return;
+    const el = raiz.querySelector<HTMLElement>(`[data-pieza="${CSS.escape(id)}"]`);
+    if (el) { el.style.left = `${x}px`; el.style.top = `${y}px`; }
+    for (const c of cordeles) {
+      if (c.desde !== id && c.hasta !== id) continue;
+      const a = c.desde === id ? { x, y } : sitios.get(c.desde), b = c.hasta === id ? { x, y } : sitios.get(c.hasta);
+      if (!a || !b) continue;
+      const d = curvaCordel(a, b).d;
+      raiz.querySelectorAll(`[data-cordel="${CSS.escape(c.id)}"] path`).forEach((p) => p.setAttribute('d', d));
+      const t = raiz.querySelector<HTMLElement>(`[data-tirilla="${CSS.escape(c.id)}"]`);
+      if (t) { const q = puntoCordel(a, b, c.pos ?? 0.5); t.style.left = `${q.x}px`; t.style.top = `${q.y}px`; }
+    }
+  };
+
+  const procesarMovimiento = () => {
+    fotograma.current = null;
+    const pt = punto.current;
+    if (!pt) return;
+    if (colocando && fantasma.current) {
+      const m = enMesa(pt.x, pt.y);
+      fantasma.current.style.left = `${m.x}px`;
+      fantasma.current.style.top = `${m.y}px`;
+    }
     const g = gesto.current;
     if (!g) return;
-    const dx = (e.clientX - g.x0) / escala, dy = (e.clientY - g.y0) / escala;
+    const dx = (pt.x - g.x0) / escala, dy = (pt.y - g.y0) / escala;
     if (!g.movido && Math.hypot(dx, dy) * escala < UMBRAL) return;
+    const primero = !g.movido;
     g.movido = true;
     if (g.tipo === 'mesa') { cam.current = desplazar(g.cam, dx, dy); pintar(); return; }
     if (g.tipo === 'pieza') {
       const z = cam.current.zoom;
       g.x = g.px + dx / z;
       g.y = g.py + dy / z;
-      setArrastre({ id: g.id, x: g.x, y: g.y });
+      if (primero) setArrastre({ id: g.id, x: g.px, y: g.py });
+      moverEnLaMesa(g.id, g.x, g.y);
       return;
     }
     if (g.tipo === 'etiqueta') {
@@ -317,21 +353,54 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       const c = cordeles.find((x) => x.id === g.cordelId);
       const a = c && sitios.get(c.desde), b = c && sitios.get(c.hasta);
       if (!a || !b) return;
-      g.t = tMasCercano(a, b, enMesa(e.clientX, e.clientY));
-      setEtiqueta({ id: g.cordelId, t: g.t });
+      g.t = tMasCercano(a, b, enMesa(pt.x, pt.y));
+      if (primero) setEtiqueta({ id: g.cordelId, t: g.t });
+      const t = mundo.current?.querySelector<HTMLElement>(`[data-tirilla="${CSS.escape(g.cordelId)}"]`);
+      if (t) { const q = puntoCordel(a, b, g.t); t.style.left = `${q.x}px`; t.style.top = `${q.y}px`; }
       return;
     }
     // Tirando de un cordel: sigue al ratón y se ilumina la pieza de debajo
-    const m = enMesa(e.clientX, e.clientY);
+    const m = enMesa(pt.x, pt.y);
     const desde = g.tipo === 'cordel' ? g.desde : g.fijo;
-    setTirando({ desde, x: m.x, y: m.y, ...(g.tipo === 'extremo' ? { cordelId: g.cordelId } : {}) });
-    const bajo = piezaBajo(e.clientX, e.clientY);
-    setObjetivo(bajo && bajo !== desde ? { id: bajo, ok: sePuedeAtar(desde, bajo, g.tipo === 'extremo' ? g.cordelId : undefined) } : null);
+    if (primero) setTirando({ desde, x: m.x, y: m.y, ...(g.tipo === 'extremo' ? { cordelId: g.cordelId } : {}) });
+    const a = sitios.get(desde);
+    if (a && cordelNuevo.current) cordelNuevo.current.setAttribute('d', curvaCordel(a, m).d);
+    const bajo = piezaBajo(pt.x, pt.y);
+    const ok = bajo && bajo !== desde ? sePuedeAtar(desde, bajo, g.tipo === 'extremo' ? g.cordelId : undefined) : null;
+    const clave = bajo && ok !== null ? `${bajo}:${ok}` : null;
+    if (clave !== objetivoVisto.current) {
+      objetivoVisto.current = clave;
+      setObjetivo(bajo && ok !== null ? { id: bajo, ok } : null);
+    }
   };
 
-  const soltarTodo = () => { gesto.current = null; setArrastre(null); setTirando(null); setObjetivo(null); setEtiqueta(null); };
+  const moverPuntero = (e: EventoPuntero) => {
+    punto.current = { x: e.clientX, y: e.clientY };
+    if (fotograma.current === null) fotograma.current = requestAnimationFrame(procesarMovimiento);
+  };
+
+  /** La etiqueta, a donde estaba (si no se pudo guardar donde se soltó). */
+  const devolverEtiqueta = (c: CordelInv) => {
+    const a = sitios.get(c.desde), b = sitios.get(c.hasta);
+    const t = mundo.current?.querySelector<HTMLElement>(`[data-tirilla="${CSS.escape(c.id)}"]`);
+    if (a && b && t) { const q = puntoCordel(a, b, c.pos ?? 0.5); t.style.left = `${q.x}px`; t.style.top = `${q.y}px`; }
+  };
+  /** Suelta lo que se lleve en la mano sin guardar nada: lo que el ratón había movido vuelve a su sitio. */
+  const soltarTodo = () => {
+    const g = gesto.current;
+    if (g?.tipo === 'pieza') { const p = piezas.find((x) => x.id === g.id); if (p) moverEnLaMesa(p.id, p.x, p.y); }
+    if (g?.tipo === 'etiqueta') { const c = cordeles.find((x) => x.id === g.cordelId); if (c) devolverEtiqueta(c); }
+    if (fotograma.current !== null) { cancelAnimationFrame(fotograma.current); fotograma.current = null; }
+    gesto.current = null; objetivoVisto.current = null;
+    setArrastre(null); setTirando(null); setObjetivo(null); setEtiqueta(null);
+  };
 
   const subirPuntero = (e: EventoPuntero) => {
+    // Lo último cuenta: el punto exacto donde se suelta, aunque el fotograma pendiente no haya llegado
+    if (fotograma.current !== null) cancelAnimationFrame(fotograma.current);
+    if (gesto.current) { punto.current = { x: e.clientX, y: e.clientY }; procesarMovimiento(); }
+    fotograma.current = null;
+    objetivoVisto.current = null;
     const g = gesto.current;
     gesto.current = null;
     setObjetivo(null);
@@ -360,9 +429,11 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       if (g.x === undefined || g.y === undefined) return;
       const a = { x: g.x, y: g.y };
       const p = piezas.find((x) => x.id === g.id);
-      if (p?.bloqueada) { avisar('Está bloqueado: desbloquéalo antes de moverlo', true); return; }
-      if (!firma) { puedePoner(); return; }
-      hacer({ tipo: 'mover-pieza-inv', piezaId: g.id, x: Math.round(a.x), y: Math.round(a.y) });
+      // Si no se puede mover, vuelve a su sitio (lo había movido el ratón, no la mesa)
+      const devolver = () => { if (p) moverEnLaMesa(p.id, p.x, p.y); };
+      if (p?.bloqueada) { devolver(); avisar('Está bloqueado: desbloquéalo antes de moverlo', true); return; }
+      if (!firma) { devolver(); puedePoner(); return; }
+      if (!hacer({ tipo: 'mover-pieza-inv', piezaId: g.id, x: Math.round(a.x), y: Math.round(a.y) })) devolver();
       return;
     }
     if (g.tipo === 'etiqueta') {
@@ -371,7 +442,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       if (!c) return;
       if (!g.movido) { setMarcado({ tipo: 'cordel', id: c.id }); return; }
       if (!g.mia) { avisar(`Ese cordel lo ató ${autorTexto(estado, c.autor)}: solo lo cambia quien lo ató`, true); return; }
-      if (g.t !== undefined) hacer({ tipo: 'editar-cordel-inv', cordelId: c.id, cambios: { pos: g.t } });
+      if (g.t !== undefined && !hacer({ tipo: 'editar-cordel-inv', cordelId: c.id, cambios: { pos: g.t } })) devolverEtiqueta(c);
       return;
     }
     setTirando(null);
@@ -444,7 +515,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     if (marcado && !(marcado.tipo === 'pieza' ? piezas.some((x) => x.id === marcado.id) : cordeles.some((x) => x.id === marcado.id))) setMarcado(null);
   }, [marcado, piezas, cordeles]);
 
-  const enLaMano = !!(origen || colocando || tirando);
+  const enLaMano = !!(origen || colocando || tirando || arrastre || etiqueta);
   useEffect(() => {
     if (!enLaMano) return;
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOrigen(null); setColocando(null); soltarTodo(); } };
@@ -625,7 +696,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                   if (!a || !b || tirando?.cordelId === c.id) return null;
                   const k = curvaCordel(a, b);
                   return (
-                    <g key={c.id} className={`inv-cordel${c.trazos ? ' trazos' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`} style={{ '--cordel': hexCordel(c.color) } as CSSProperties}
+                    <g key={c.id} data-cordel={c.id} className={`inv-cordel${c.trazos ? ' trazos' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`} style={{ '--cordel': hexCordel(c.color) } as CSSProperties}
                       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}
                       onPointerDown={(e) => { if (e.button === 1) bajarCordel(e, c); else e.stopPropagation(); }}
                       onClick={(e) => { e.stopPropagation(); setMarcado({ tipo: 'cordel', id: c.id }); }}
@@ -644,7 +715,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                 const t = etiqueta?.id === c.id ? etiqueta.t : c.pos ?? 0.5;
                 const punto = puntoCordel(a, b, t);
                 return (
-                  <button key={c.id} type="button" className={`inv-tirilla${etiqueta?.id === c.id ? ' moviendo' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`}
+                  <button key={c.id} type="button" data-tirilla={c.id} className={`inv-tirilla${etiqueta?.id === c.id ? ' moviendo' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`}
                     style={{ left: punto.x, top: punto.y, '--giro': `${giroDe(c.id) * 1.6}deg`, '--cordel': hexCordel(c.color) } as CSSProperties}
                     onPointerDown={(e) => bajarEtiqueta(e, c)}
                     onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}>
@@ -667,10 +738,10 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                 {tiranDesde && tirando && (() => {
                   const c = tirando.cordelId ? cordeles.find((x) => x.id === tirando.cordelId) : undefined;
                   const color = c ? hexCordel(c.color) : hexCordel(pluma.color);
-                  return <path className={`inv-cordel-nuevo${(c ? c.trazos : pluma.trazos) ? ' trazos' : ''}`} style={{ '--cordel': color } as CSSProperties} d={curvaCordel(tiranDesde, tirando).d} />;
+                  return <path ref={cordelNuevo} className={`inv-cordel-nuevo${(c ? c.trazos : pluma.trazos) ? ' trazos' : ''}`} style={{ '--cordel': color } as CSSProperties} d={curvaCordel(tiranDesde, tirando).d} />;
                 })()}
               </svg>
-              {colocando && <Fantasma tipo={colocando.tipo} x={colocando.x} y={colocando.y} />}
+              {colocando && <Fantasma ref={fantasma} tipo={colocando.tipo} x={colocando.x} y={colocando.y} />}
               {(dialogo?.tipo === 'pieza' || dialogo?.tipo === 'traer') && !dialogo.cordelDesde && (
                 <Fantasma tipo={dialogo.tipo === 'pieza' ? dialogo.pieza : 'enlace'} x={dialogo.x} y={dialogo.y} quieto />
               )}
@@ -835,14 +906,14 @@ function tituloPieza(e: Estado, p: PiezaInv): string {
 }
 
 /** Lo que se está colocando: sigue al ratón, translúcido (o se queda quieto donde irá mientras se rellena). */
-function Fantasma({ tipo, x, y, quieto }: { tipo: TipoPieza; x: number; y: number; quieto?: boolean }) {
+const Fantasma = forwardRef<HTMLDivElement, { tipo: TipoPieza; x: number; y: number; quieto?: boolean }>(function Fantasma({ tipo, x, y, quieto }, ref) {
   return (
-    <div className={`inv-fantasma ${tipo}${quieto ? ' quieto' : ''}`} style={{ left: x, top: y }} aria-hidden="true">
+    <div ref={ref} className={`inv-fantasma ${tipo}${quieto ? ' quieto' : ''}`} style={{ left: x, top: y }} aria-hidden="true">
       {tipo !== 'sello' && <span className="papel-fantasma"><MiniTipo tipo={tipo} /></span>}
       <SelloLacre sello={SELLO_DE_TIPO[tipo]} tam={38} />
     </div>
   );
-}
+});
 
 /** El dibujito de cada cosa que se puede clavar, para la barra de la izquierda. */
 function MiniTipo({ tipo }: { tipo: TipoPieza }) {
