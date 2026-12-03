@@ -20,6 +20,8 @@ import { avanzarReloj } from './reloj';
 import { automatico } from './automatismos';
 import { tirarSalvacion } from './salvaciones';
 import { pendientesPorTurno, type PendientePorTurno } from './porTurno';
+import { areasAlEmpezarTurno, type AreaEnTurno } from './areasMesa';
+import { reglasMesaDe } from './reglasMesa';
 
 type Momento = 'inicio' | 'fin';
 
@@ -120,6 +122,8 @@ export function avisosVisibles(e: Estado, esDm: boolean): string[] {
 export type Pendiente =
   | PendientePorTurno
   | { tipo: 'muerte'; actorId: string }
+  /** Empieza su turno dentro del área de un conjuro (Rayo de luna, Nube apestosa…): le toca su salvación otra vez. */
+  | ({ tipo: 'area' } & AreaEnTurno)
   | { tipo: 'salvacion'; actorId: string; clave: string; condicion: string; car: Caracteristica; cd: number; cuando: Momento };
 
 /** Lo que tiene que tirar quien tiene el turno y aún no ha tirado en este turno. */
@@ -141,7 +145,11 @@ export function pendientesTurno(e: Estado): Pendiente[] {
     r.push({ tipo: 'salvacion', actorId: id, clave, condicion: c, ...d.salvacion });
   }
   // Daño continuo, regeneración y recargas (porTurno.ts)
-  if (automatico(e, 'porTurno')) r.push(...pendientesPorTurno(e, id, enc.turnoDesde));
+  if (automatico(e, 'porTurno')) {
+    r.push(...pendientesPorTurno(e, id, enc.turnoDesde));
+    // Las áreas que dejan los conjuros en el mapa y lo pillan al empezar su turno (areasMesa.ts)
+    if (a && a.pvActual > 0) r.push(...areasAlEmpezarTurno(e, id, reglasMesaDe(e).plantillas, enc.turnoDesde).map((x) => ({ tipo: 'area' as const, ...x })));
+  }
   return r;
 }
 
