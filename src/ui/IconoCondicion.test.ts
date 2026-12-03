@@ -15,5 +15,5 @@ describe('imagenCondicion', () => {
     const { imagenCondicion } = await import('./IconoCondicion');
     for (const n of ['Concentración', 'Ensangrentado', 'Sorprendido', 'Agotamiento', 'Cegado']) expect(imagenCondicion(n), n).toBeTruthy();
     expect(imagenCondicion('Furia')).toBeNull();
-  }, 30_000); // la primera carga trae el índice de los iconos de BG3 (iconosBg3.ts): más de mil archivos
+  });
 });

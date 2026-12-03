@@ -104,16 +104,16 @@
 .tjd .tj-parte-total { text-shadow: 0 0 10px rgb(var(--dc) / .7); }
 .tjd .tj-dado { background: linear-gradient(160deg, rgb(var(--dc) / .95), rgb(var(--dc) / .55)); }
 .tjd .tj-mod { color: rgb(var(--dc-t)); }
-.tjd-fuego { --dc: 224 132 62; --dc-t: 245 205 165; }
-.tjd-trueno { --dc: 129 140 220; --dc-t: 199 210 244; }
-.tjd-rayo { --dc: 226 190 60; --dc-t: 245 230 150; }
-.tjd-frio { --dc: 96 170 216; --dc-t: 190 222 240; }
-.tjd-acido { --dc: 150 196 70; --dc-t: 214 238 165; }
-.tjd-veneno { --dc: 112 180 92; --dc-t: 196 232 190; }
-.tjd-necrotico { --dc: 170 128 216; --dc-t: 226 210 245; }
-.tjd-radiante { --dc: 232 196 92; --dc-t: 248 228 150; }
-.tjd-psiquico { --dc: 216 112 164; --dc-t: 244 205 225; }
-.tjd-fuerza { --dc: 156 136 222; --dc-t: 218 212 244; }
+.tjd-fuego { --dc: 238 85 0; --dc-t: 250 170 120; }
+.tjd-trueno { --dc: 136 68 187; --dc-t: 205 175 235; }
+.tjd-rayo { --dc: 51 102 204; --dc-t: 170 195 245; }
+.tjd-frio { --dc: 51 153 204; --dc-t: 175 220 240; }
+.tjd-acido { --dc: 128 176 0; --dc-t: 210 235 140; }
+.tjd-veneno { --dc: 68 187 0; --dc-t: 175 235 140; }
+.tjd-necrotico { --dc: 64 176 80; --dc-t: 175 230 185; }
+.tjd-radiante { --dc: 204 170 0; --dc-t: 245 225 130; }
+.tjd-psiquico { --dc: 204 119 170; --dc-t: 240 200 225; }
+.tjd-fuerza { --dc: 204 51 51; --dc-t: 245 170 170; }
 .tj-mod { padding: 3px 8px; border: 1px solid rgb(from var(--c) r g b / .5); border-radius: 10px; font: 700 13px var(--f-datos); color: var(--t-f1dfb0); }
 .tj-sello { position: absolute; right: -30px; top: 16px; width: 130px; padding: 3px 0; transform: rotate(35deg); text-align: center; font: 700 11px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
 .tj-sello.exito { background: #7fb34a; color: #10200a; }
@@ -553,3 +553,7 @@
 .tj-golpe-n b { font: 800 22px/1 var(--f-texto); color: #ffb3a8; text-shadow: 0 0 10px rgb(from var(--sc) r g b / .7), 0 2px 2px #000; }
 .tj-golpe-n b.cero { color: var(--texto-3); text-shadow: none; }
 .tj-golpe-n small { font: 600 10px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); }
+
+/* El daño físico, en el gris de BG3 (bg3.wiki); los demás llevan su color en .tjd-* */
+.tjd-fisico .tj-tipo-k { color: #8c8c8c; }
+.tj-tipo-k .ic-dano, .apl-tipo-k .ic-dano { flex: none; object-fit: contain; filter: drop-shadow(0 0 2px #000); }

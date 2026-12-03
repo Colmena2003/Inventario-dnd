@@ -1,6 +1,7 @@
 // Ficha grande de un objeto (clic en su ranura) o de una entrada de la biblioteca (clic en su carta):
 // imagen, datos, habilidades, descripción y acciones (usar, sintonizar, editar o recuperar).
 
+import { TipoDanoBg3, TextoDanos } from './danoBg3';
 import { useRef, useState, type ReactNode } from 'react';
 import { DES_MAX_POR_TIPO, NOMBRE_TIPO_ARMADURA } from '../domain/catalogo';
 import { describirMod, nombrePropiedad } from '../domain/describir';
@@ -132,7 +133,7 @@ function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
   const arm = datos.armadura;
 
   const filas: [string, ReactNode][] = [];
-  if (datos.dado) filas.push(['Daño', <>{atq ? atq.dano : `${datos.dado}${datos.bonoMagico ? ` +${datos.bonoMagico}` : ''}`} <small>{datos.tipoDano}</small></>]);
+  if (datos.dado) filas.push(['Daño', <>{atq ? atq.dano : `${datos.dado}${datos.bonoMagico ? ` +${datos.bonoMagico}` : ''}`} <small><TipoDanoBg3 tipo={datos.tipoDano} /></small></>]);
   if (atq) filas.push(['Ataque', conSigno(atq.bono.total)]);
   else if (datos.bonoMagico) filas.push(['Bono mágico', `+${datos.bonoMagico}`]);
   if (arm && arm.tipo !== 'ropa') {
@@ -162,9 +163,9 @@ function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
         {!!datos.modificadores?.length && (
           <section><h3 className="est-sec">Efectos sobre quien lo lleva</h3><ul className="tt-mods">{datos.modificadores.map((m, i) => <li key={i}>{describirMod(m)}</li>)}</ul></section>
         )}
-        {datos.efectos && <section><h3 className="est-sec">Habilidades</h3><p>{resto.length ? <><b>{titulo}</b> {resto.join(' ')}</> : datos.efectos}</p></section>}
+        {datos.efectos && <section><h3 className="est-sec">Habilidades</h3><p>{resto.length ? <><b>{titulo}</b> <TextoDanos texto={resto.join(' ')} /></> : <TextoDanos texto={datos.efectos} />}</p></section>}
         {datos.alUsar && <section><h3 className="est-sec">Al usarlo</h3><p><b>{datos.alUsar.nombre}.</b> {datos.alUsar.modificadores.map(describirMod).join(' · ')}</p></section>}
-        {datos.descripcion && <section><h3 className="est-sec">Descripción</h3><p>{datos.descripcion}</p></section>}
+        {datos.descripcion && <section><h3 className="est-sec">Descripción</h3><p><TextoDanos texto={datos.descripcion} /></p></section>}
         {datos.notas && <section><h3 className="est-sec">Notas</h3><p className="vo-notas">{datos.notas}</p></section>}
         {!datos.efectos && !datos.descripcion && !datos.notas && !datos.modificadores?.length && <p className="vacio">Sin descripción todavía. Edita el objeto para añadirla.</p>}
       </div>

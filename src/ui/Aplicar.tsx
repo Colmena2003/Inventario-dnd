@@ -132,7 +132,7 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
               const e = estiloTipoDano(tipos[i] || x.tipo);
               return (
                 <div key={i} className={`apl-tipo ${e.color ? `tjd tjd-${e.color}` : ''}`}>
-                  <span className="apl-tipo-k">{e.d && <IconoLinea d={e.d} size={12} />}{e.nombre}</span>
+                  <span className="apl-tipo-k">{e.icono ? <img className="ic-dano" src={e.icono} alt="" width={16} height={16} draggable={false} /> : e.d && <IconoLinea d={e.d} size={12} />}{e.nombre}</span>
                   <input type="number" min={0} max={9999} aria-label={`Daño ${e.nombre.toLowerCase()}`} value={cantidades[i]}
                     onChange={(ev) => { const v = Math.max(0, Math.floor(Number(ev.target.value)) || 0); setCantidades((l) => l.map((n, j) => (j === i ? v : n))); }} />
                   <select aria-label="Tipo" value={tipos[i]} onChange={(ev) => { const v = ev.target.value; setTipos((l) => l.map((k, j) => (j === i ? v : k))); }}>

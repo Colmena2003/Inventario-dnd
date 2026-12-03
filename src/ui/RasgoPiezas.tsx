@@ -14,7 +14,7 @@ import { useAvisar } from './avisos';
 import { ESTILO_TIPO, estiloTipo, textoBoton, textoOpcion, useTirarRasgo, type AccionesRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';
-import { iconoDano, IconoLinea, LINEA } from './iconosFicha';
+import { iconoDano, IconoDanoTexto, IconoLinea, LINEA } from './iconosFicha';
 import { DADOS } from './iconosJuego';
 import { BotonMenu } from './Menu';
 import type { useOrdenRasgos } from './ordenRasgos';
@@ -234,7 +234,7 @@ function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: Accion
           const on = actual === t;
           return (
             <button key={t} type="button" role="radio" aria-checked={on} className={`chip fx-dano dano-${tipo} ${on ? 'on' : ''}`} onClick={() => !on && acciones.cambiarResistencia(h, t)}>
-              <IconoLinea d={d} /> {capital(t)}
+              <IconoDanoTexto texto={t} d={d} /> {capital(t)}
             </button>
           );
         })}
@@ -281,7 +281,7 @@ function PildoraMod({ m }: { m: Modificador }) {
   const texto = describirMod(m);
   if (/resistencia|inmun|vulnerab/i.test(texto)) {
     const { d, tipo } = iconoDano(texto);
-    return <span className={`fx-chip fx-dano dano-${tipo}`}><IconoLinea d={d} className="fx-chip-ic" />{texto}</span>;
+    return <span className={`fx-chip fx-dano dano-${tipo}`}><IconoDanoTexto texto={texto} d={d} className="fx-chip-ic" />{texto}</span>;
   }
   return <span className="fx-chip fx-efecto"><IconoLinea d={LINEA.chispa} className="fx-chip-ic" />{texto}</span>;
 }

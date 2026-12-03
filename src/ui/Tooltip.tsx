@@ -1,5 +1,6 @@
 // Ficha flotante de un objeto al pasar el ratón por su ranura.
 
+import { TipoDanoBg3, TextoDanos } from './danoBg3';
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { DES_MAX_POR_TIPO, NOMBRE_TIPO_ARMADURA } from '../domain/catalogo';
 import { describirMod, nombrePropiedad } from '../domain/describir';
@@ -94,7 +95,7 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
       {o.dado && (
         <div className="tt-dano">
           <b>{atq ? atq.dano.replace(/([+−])/, ' $1 ') : o.dado}</b>
-          <span>{o.tipoDano}{atq ? ` · ${conSigno(atq.bono.total)} al ataque` : ''}{!atq && o.bonoMagico ? ` · +${o.bonoMagico} mágica` : ''}</span>
+          <span><TipoDanoBg3 tipo={o.tipoDano} />{atq ? ` · ${conSigno(atq.bono.total)} al ataque` : ''}{!atq && o.bonoMagico ? ` · +${o.bonoMagico} mágica` : ''}</span>
         </div>
       )}
       {atq?.bono.desv?.length ? <span className="tt-extra mal">Desventaja al atacar: {atq.bono.desv.join(', ')}</span> : null}
@@ -123,9 +124,9 @@ function FichaObjeto({ objeto: o0, left, top }: Pos) {
         </ul>
       )}
       {o.efectos && (
-        <p>{restoEfecto.length ? <><b>{titEfecto}</b> {restoEfecto.join(' ')}</> : o.efectos}</p>
+        <p>{restoEfecto.length ? <><b>{titEfecto}</b> <TextoDanos texto={restoEfecto.join(' ')} /></> : <TextoDanos texto={o.efectos} />}</p>
       )}
-      {o.descripcion && <p>{o.descripcion}</p>}
+      {o.descripcion && <p><TextoDanos texto={o.descripcion} /></p>}
       {o.contenedor && <ContenidoBolsa bolsa={o} ve={puedeVerContenido(estado, actor, o)} />}
       {o.tiradaUso && (
         <div className="tt-fila">
