@@ -15,7 +15,7 @@ const CANTO = [1, 2, 3, 4, 5, 6, 7];
 
 export function BotonViaje({ en, onIr }: { en: 'mesa' | 'cofre'; onIr: () => void }) {
   const texto = en === 'mesa' ? 'Ir al cofre' : 'Ir al tablero';
-  const dibujo = en === 'mesa' ? <Icono d={JUEGO.cofre} size={26} /> : <Icono d={UI.tablero} size={24} />;
+  const dibujo = en === 'mesa' ? <Icono d={JUEGO.cofre} size={26} /> : <Icono d={UI.tableroMoneda} size={26} />;
   return (
     <button type="button" className={`viaje en-${en}`} onClick={onIr} aria-label={texto}>
       <span className="viaje-moneda" aria-hidden="true">
