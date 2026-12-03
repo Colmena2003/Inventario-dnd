@@ -232,6 +232,8 @@ export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & C
         if (cambios.color) z.color = cambios.color;
         if ('trazos' in a.cambios) { if (cambios.trazos) z.trazos = true; else delete z.trazos; }
         if ('etiqueta' in a.cambios) { if (cambios.etiqueta) z.etiqueta = cambios.etiqueta; else delete z.etiqueta; }
+        // En el medio es lo de siempre: no se guarda
+        if (cambios.pos !== undefined) { if (Math.abs(cambios.pos - 0.5) < 0.01) delete z.pos; else z.pos = cambios.pos; }
         return z;
       });
     }

@@ -58,7 +58,7 @@
 /* ── Los cordeles ── */
 .inv-cordeles { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 .inv-cordel path { fill: none; stroke-linecap: round; }
-.inv-cordel .toque { stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: context-menu; }
+.inv-cordel .toque { stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
 .inv-cordel .sombra { stroke: rgb(0 0 0 / .32); stroke-width: 3.6; }
 .inv-cordel .hilo { stroke: var(--cordel); stroke-width: 3.4; }
 /* La hebra retorcida del cáñamo */
@@ -90,7 +90,7 @@
 /* La tirilla de papel atada al cordel: el agujero cae justo sobre el cordel y el papel cuelga de él */
 .inv-tirilla {
   position: absolute; z-index: 2; transform: translate(-10px, -50%) rotate(var(--giro)); transform-origin: 10px 50%;
-  padding: 4px 12px 4px 20px; border: 0; cursor: pointer;
+  padding: 4px 12px 4px 20px; border: 0; cursor: grab; touch-action: none;
   background: linear-gradient(180deg, #f2e6c8, #e2cfa3); color: #3f2a14; font: italic 500 15px/1.15 var(--f-texto); white-space: nowrap;
   clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
   filter: drop-shadow(0 3px 3px rgb(0 0 0 / .45));
@@ -293,3 +293,5 @@
 }
 .inv-letrero.der { transform: translateY(-50%); }
 @keyframes inv-letrero { from { opacity: 0; } to { opacity: 1; } }
+
+.inv-tirilla.moviendo { cursor: grabbing; z-index: 6; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .55)); }

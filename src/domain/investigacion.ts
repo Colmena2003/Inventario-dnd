@@ -95,6 +95,8 @@ export interface CordelInv {
   trazos?: true;
   /** La tirilla de papel atada al cordel («Le debe dinero», «¿Traidor?»…). */
   etiqueta?: string;
+  /** Dónde cuelga la etiqueta, de 0 (en `desde`) a 1 (en `hasta`); sin él, en el medio. */
+  pos?: number;
   autor: string;
   creada: number;
   actualizada: number;
@@ -114,7 +116,11 @@ export interface DatosPieza {
 }
 
 /** Lo que se elige de un cordel. */
-export interface DatosCordel { color: ColorCordel; trazos?: boolean; etiqueta?: string }
+export interface DatosCordel { color: ColorCordel; trazos?: boolean; etiqueta?: string; pos?: number }
+
+/** Hasta dónde se puede llevar la etiqueta hacia cada extremo (para que no tape el sello). */
+export const POS_MIN = 0.06;
+export const POS_MAX = 0.94;
 
 // ── Catálogos para la pantalla ────────────────────────────────
 
@@ -268,6 +274,7 @@ export function motivoDatosPieza(tipo: TipoPieza, d: Partial<DatosPieza>, parcia
 export function motivoDatosCordel(d: Partial<DatosCordel>): string | null {
   if (d.color !== undefined && !existe(COLORES_CORDEL, d.color)) return 'Ese color de cordel no existe';
   if (d.etiqueta !== undefined && d.etiqueta.length > ETIQUETA_MAX) return `La etiqueta es muy larga: como mucho ${ETIQUETA_MAX} letras`;
+  if (d.pos !== undefined && (!Number.isFinite(d.pos) || d.pos < POS_MIN || d.pos > POS_MAX)) return 'La etiqueta tiene que quedar sobre el cordel';
   return null;
 }
 
@@ -338,6 +345,25 @@ export function curvaCordel(a: { x: number; y: number }, b: { x: number; y: numb
   const control = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + caida };
   const medio = { x: (a.x + 2 * control.x + b.x) / 4, y: (a.y + 2 * control.y + b.y) / 4 };
   return { control, medio, d: `M ${a.x} ${a.y} Q ${control.x} ${control.y} ${b.x} ${b.y}` };
+}
+
+/** El punto del cordel en `t` (0: en `a`; 1: en `b`), siguiendo su curva. */
+export function puntoCordel(a: { x: number; y: number }, b: { x: number; y: number }, t: number) {
+  const { control: c } = curvaCordel(a, b);
+  const u = 1 - t;
+  return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y };
+}
+
+/** El `t` del punto del cordel más cercano a `p` (para arrastrar la etiqueta a lo largo de él), dentro de los límites. */
+export function tMasCercano(a: { x: number; y: number }, b: { x: number; y: number }, p: { x: number; y: number }): number {
+  let mejor = 0.5, dist = Infinity;
+  for (let i = 0; i <= 100; i++) {
+    const t = POS_MIN + (POS_MAX - POS_MIN) * (i / 100);
+    const q = puntoCordel(a, b, t);
+    const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+    if (d < dist) { dist = d; mejor = t; }
+  }
+  return Math.round(mejor * 1000) / 1000;
 }
 
 /** El rectángulo que ocupa todo lo de un tablero (para «Centrar»), o null si está vacío. */

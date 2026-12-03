@@ -5,7 +5,7 @@ import { DESHACIBLES_INVESTIGACION, esAccionInvestigacion, TIPOS_INVESTIGACION }
 import { DESHACIBLES, huella, motivoDeshacer, restaurar } from './deshacer';
 import { usa } from './herramientas';
 import {
-  cordelesDe, cordelesInv, curvaCordel, giroDe, marcoDe, motivoDatosPieza, piezaInv, piezasDe, puedeCortar, tableroInicial,
+  cordelesDe, cordelesInv, curvaCordel, puntoCordel, tMasCercano, giroDe, marcoDe, motivoDatosPieza, piezaInv, piezasDe, puedeCortar, tableroInicial,
   tablerosInv, type DatosPieza,
 } from './investigacion';
 import { migrar } from './objetos';
@@ -120,6 +120,17 @@ describe('Tablero de investigación: herramienta y acciones', () => {
     expect(cordelesInv(hacer(e, r, uno))[0]).toMatchObject({ desde: 'p1', hasta: 'p6', color: 'rojo' });
     expect(motivoAccion(e, { ...r, quien: dos })).not.toBeNull();
     expect(() => hacer(e, { ...r, piezaId: 'p1' } as CuerpoAccion, uno)).toThrow('distintas');
+  });
+
+  it('la etiqueta se mueve a lo largo del cordel, sin salirse de él', () => {
+    const e = hacer(base, { tipo: 'atar-cordel-inv', cordelId: 'c1', desde: 'p1', hasta: 'p2', datos: { color: 'rojo', etiqueta: 'x' } }, uno);
+    expect(cordelesInv(hacer(e, { tipo: 'editar-cordel-inv', cordelId: 'c1', cambios: { pos: 0.2 } }, uno))[0].pos).toBe(0.2);
+    expect(cordelesInv(hacer(e, { tipo: 'editar-cordel-inv', cordelId: 'c1', cambios: { pos: 0.5 } }, uno))[0]).not.toHaveProperty('pos');
+    expect(() => hacer(e, { tipo: 'editar-cordel-inv', cordelId: 'c1', cambios: { pos: 1 } }, uno)).toThrow('sobre el cordel');
+    const a = { x: 0, y: 0 }, b = { x: 400, y: 0 };
+    expect(puntoCordel(a, b, 0)).toEqual(a);
+    expect(tMasCercano(a, b, { x: 100, y: 40 })).toBeLessThan(0.5);
+    expect(tMasCercano(a, b, { x: -500, y: 0 })).toBeCloseTo(0.06);
   });
 
   it('atar y crear de un gesto: la pieza nueva sale ya atada', () => {

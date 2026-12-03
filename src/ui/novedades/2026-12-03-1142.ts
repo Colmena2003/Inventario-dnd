@@ -11,7 +11,8 @@ export default {
     { tipo: 'nuevo', texto: 'Mientras tiras del cordel, lo que hay debajo se ilumina si se puede atar (en rojo si ya están atadas), y el cordel va por encima de todo hasta que lo atas. En la barra de la izquierda, «Cordel» elige el color y el trazo con que salen los cordeles nuevos.' },
     { tipo: 'nuevo', texto: 'Para cambiar de sitio un cordel, aprieta la rueda del ratón sobre él: coges el extremo más cercano y lo llevas a otra cosa.' },
     { tipo: 'nuevo', texto: 'El sello suelto se coge de la barra y se clava con un clic donde quieras (Esc para dejarlo). Con doble clic le pones nombre, color y tamaño (pequeño, mediano o grande); con la rueda del ratón apretada lo llevas a otro sitio.' },
-    { tipo: 'nuevo', texto: 'La etiqueta de cada cordel cuelga de él, con el agujero justo sobre el cordel, para que se vea a cuál pertenece.' },
+    { tipo: 'nuevo', texto: 'La etiqueta de cada cordel cuelga de él, con el agujero justo sobre el cordel. Sale en el medio, y arrastrándola la llevas a la altura del cordel que quieras.' },
+    { tipo: 'nuevo', texto: 'Lo último que mueves queda encima de los demás papeles, y un clic en un cordel abre sus opciones.' },
     { tipo: 'nuevo', texto: 'Clic derecho en cualquier cosa para sus opciones (editar, bloquear para que nadie la mueva, cortar el cordel, quitar). Doble clic en un pergamino para leerlo en grande. Cada cosa lleva el nombre de quien la puso: la cambia solo él (o el Máster); moverla, cualquiera.' },
   ],
 } satisfies Novedad;
