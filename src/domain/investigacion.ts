@@ -23,6 +23,15 @@ export type DibujoSello =
 
 export interface Sello { color: ColorSello; dibujo: DibujoSello }
 
+/** El tamaño de un sello suelto: mediano si no dice nada. */
+export type TamanoSello = 'pequeno' | 'mediano' | 'grande';
+export const TAMANOS_SELLO: { id: TamanoSello; nombre: string; px: number }[] = [
+  { id: 'pequeno', nombre: 'Pequeño', px: 28 },
+  { id: 'mediano', nombre: 'Mediano', px: 38 },
+  { id: 'grande', nombre: 'Grande', px: 58 },
+];
+export const pxSello = (t?: TamanoSello) => TAMANOS_SELLO.find((x) => x.id === (t ?? 'mediano'))?.px ?? 38;
+
 /** El color del cordel: el tipo de relación. */
 export type ColorCordel = 'natural' | 'rojo' | 'azul' | 'oro' | 'verde' | 'negro';
 
@@ -65,6 +74,8 @@ export interface PiezaInv {
   /** La ficha a la que lleva (solo `enlace`). */
   enlace?: EnlaceInv;
   sello: Sello;
+  /** Solo los sellos sueltos: su tamaño (sin él, mediano). Su `titulo` es el nombre que se lee al lado. */
+  tamano?: 'pequeno' | 'grande';
   /** Nadie la mueve sin querer: hay que desbloquearla antes. */
   bloqueada?: true;
   autor: string;
@@ -98,6 +109,8 @@ export interface DatosPieza {
   imagenUrl?: string;
   enlace?: EnlaceInv;
   sello: Sello;
+  /** Solo los sellos sueltos. */
+  tamano?: TamanoSello;
 }
 
 /** Lo que se elige de un cordel. */
@@ -175,6 +188,8 @@ export const colorCinta = (c: ColorCinta) => COLORES_CINTA.find((x) => x.id === 
 
 export const NOMBRE_TABLERO_MAX = 40;
 export const TITULO_MAX = 80;
+/** El nombre de un sello suelto, que se lee a su lado. */
+export const NOMBRE_SELLO_MAX = 40;
 export const NOTA_MAX = 280;
 export const PISTA_MAX = 2000;
 export const ETIQUETA_MAX = 40;
@@ -231,7 +246,9 @@ export function motivoSello(s: Sello | undefined): string | null {
 
 /** Por qué no valen estos datos para una pieza de este tipo (null si valen). `parcial`: solo lo que cambia. */
 export function motivoDatosPieza(tipo: TipoPieza, d: Partial<DatosPieza>, parcial = false): string | null {
-  if (d.titulo !== undefined && d.titulo.length > TITULO_MAX) return `El título es muy largo: como mucho ${TITULO_MAX} letras`;
+  const maxTitulo = tipo === 'sello' ? NOMBRE_SELLO_MAX : TITULO_MAX;
+  if (d.titulo !== undefined && d.titulo.length > maxTitulo) return `El nombre es muy largo: como mucho ${maxTitulo} letras`;
+  if (d.tamano !== undefined && (tipo !== 'sello' || !TAMANOS_SELLO.some((x) => x.id === d.tamano))) return 'Ese tamaño no vale';
   // La nota es corta; la pista, la imagen y la ficha pueden llevar todas sus anotaciones
   const max = tipo === 'nota' ? NOTA_MAX : PISTA_MAX;
   if (d.texto !== undefined && d.texto.length > max) return `El texto es muy largo: como mucho ${max} letras`;

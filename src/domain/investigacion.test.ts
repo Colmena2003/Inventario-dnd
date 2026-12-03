@@ -88,6 +88,15 @@ describe('Tablero de investigación: herramienta y acciones', () => {
     expect(piezaInv(enlace, 'p3')?.enlace).toEqual({ tipo: 'personaje', id: pj2.id });
   });
 
+  it('un sello suelto lleva nombre y tamaño (mediano si no dice nada)', () => {
+    const e = hacer(base, { tipo: 'poner-pieza-inv', piezaId: 's1', tableroId: 't1', pieza: 'sello', x: 0, y: 0, datos: { sello: nota.sello, titulo: 'La noche del robo', tamano: 'grande' } }, uno);
+    expect(piezaInv(e, 's1')).toMatchObject({ titulo: 'La noche del robo', tamano: 'grande' });
+    const med = hacer(e, { tipo: 'editar-pieza-inv', piezaId: 's1', cambios: { tamano: 'mediano' } }, uno);
+    expect(piezaInv(med, 's1')).not.toHaveProperty('tamano');
+    expect(motivoDatosPieza('nota', { titulo: 'x', tamano: 'grande', sello: nota.sello })).toMatch(/tamaño/);
+    expect(motivoDatosPieza('sello', { titulo: 'x'.repeat(41), sello: nota.sello })).toMatch(/largo/);
+  });
+
   it('el cordel une dos piezas del mismo tablero, una sola vez', () => {
     const atar: CuerpoAccion = { tipo: 'atar-cordel-inv', cordelId: 'c1', desde: 'p1', hasta: 'p2', datos: { color: 'rojo', trazos: true, etiqueta: ' ¿Traidor? ' } };
     const e = hacer(base, atar, uno);

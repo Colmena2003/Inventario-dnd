@@ -87,9 +87,10 @@
 .inv-herramienta.pluma { border-top: 1px solid #3a2c1b; margin-top: 4px; padding-top: 12px; }
 .inv-herramienta.pluma svg { width: 40px; height: 24px; fill: none; stroke-width: 3; stroke-linecap: round; }
 
-/* La tirilla de papel atada al cordel */
+/* La tirilla de papel atada al cordel: el agujero cae justo sobre el cordel y el papel cuelga de él */
 .inv-tirilla {
-  position: absolute; z-index: 2; transform: translate(-50%, -50%) rotate(var(--giro)); padding: 4px 12px 4px 20px; border: 0; cursor: pointer;
+  position: absolute; z-index: 2; transform: translate(-10px, -50%) rotate(var(--giro)); transform-origin: 10px 50%;
+  padding: 4px 12px 4px 20px; border: 0; cursor: pointer;
   background: linear-gradient(180deg, #f2e6c8, #e2cfa3); color: #3f2a14; font: italic 500 15px/1.15 var(--f-texto); white-space: nowrap;
   clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
   filter: drop-shadow(0 3px 3px rgb(0 0 0 / .45));
@@ -158,7 +159,7 @@
 .inv-pieza.enlace .perdida { grid-column: 1 / -1; font: italic 15px var(--f-texto); color: #b8a588; }
 
 /* ── El sello de lacre ── */
-.inv-sello { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; padding: 0; border: 0; background: none; cursor: crosshair; z-index: 2; touch-action: none; transition: transform .12s; }
+.inv-sello { --t: 38px; position: absolute; left: calc(var(--t) / -2); top: calc(var(--t) / -2); width: var(--t); height: var(--t); padding: 0; border: 0; background: none; cursor: crosshair; z-index: 2; touch-action: none; transition: transform .12s; }
 .inv-sello:hover { transform: scale(1.14); }
 .inv-pieza.sello .inv-sello { animation: inv-estampa .3s cubic-bezier(.3, 1.6, .5, 1) both; }
 .inv-pieza:not(.sello) .inv-sello { animation: inv-estampa .3s .12s cubic-bezier(.3, 1.6, .5, 1) both; }
@@ -273,3 +274,22 @@
 .inv-grande .acciones { display: flex; gap: 10px; justify-content: flex-end; margin-top: auto; padding-top: 12px; }
 .inv-grande:not(:has(.marco)) { width: 760px; }
 @keyframes inv-desenrolla { from { opacity: 0; transform: translate(-50%, -50%) scaleY(.08); } 60% { opacity: 1; } to { transform: translate(-50%, -50%) scaleY(1); } }
+
+/* El nombre de un sello suelto, escrito a mano junto a él */
+.inv-nombre-sello {
+  position: absolute; left: calc(var(--t, 38px) / 2 + 8px); top: 0; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  padding: 2px 10px; background: rgb(236 222 188 / .92); color: #3f2a14; font: italic 600 16px var(--f-texto);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 4px) 50%, 100% 100%, 6px 100%, 0 50%); filter: drop-shadow(0 2px 2px rgb(0 0 0 / .45));
+}
+.inv-tamanos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.inv-tamano { height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--fx-borde); background: var(--fx-foso); color: var(--fx-apagado); font: 14px var(--f-datos); cursor: pointer; }
+.inv-tamano.on { border-color: var(--fx-oro); color: var(--fx-oro-claro); background: var(--fx-cuero-alto); }
+
+/* Los letreros al pasar el ratón: el mismo cartel dorado que el del botón del tablero */
+.inv-letrero {
+  position: absolute; z-index: 60; transform: translateX(-50%); pointer-events: none; padding: 5px 10px; white-space: nowrap;
+  font: 600 13px var(--f-titulo); letter-spacing: .03em; color: #eedcb0; background: #0c0a08; border: 1px solid #8f774e;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .7); animation: inv-letrero .12s ease-out both;
+}
+.inv-letrero.der { transform: translateY(-50%); }
+@keyframes inv-letrero { from { opacity: 0; } to { opacity: 1; } }

@@ -171,9 +171,12 @@ export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & C
       comprobar(motivoSitio(a.x, a.y));
       if (piezasDe(e, a.tableroId).length >= PIEZAS_POR_TABLERO) throw new ErrorAccion(`Un tablero aguanta ${PIEZAS_POR_TABLERO} cosas clavadas: quita alguna antes`);
       const autor = firma(a);
+      const { tamano, ...resto } = datos;
       const pieza: PiezaInv = {
         clase: 'pieza', id: a.piezaId, tableroId: a.tableroId, tipo: a.pieza, x: Math.round(a.x), y: Math.round(a.y),
-        ...datos, sello: { color: datos.sello.color, dibujo: datos.sello.dibujo }, autor, creada: a.fecha, actualizada: a.fecha,
+        ...resto, sello: { color: datos.sello.color, dibujo: datos.sello.dibujo },
+        // Mediano es lo de siempre: no se guarda
+        ...(tamano && tamano !== 'mediano' ? { tamano } : {}), autor, creada: a.fecha, actualizada: a.fecha,
       };
       const nueva = [...lista, pieza];
       if (!a.cordel) return conInv(e, nueva);
@@ -187,9 +190,10 @@ export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & C
       // Un texto que se deja vacío se quita
       const fuera = (['titulo', 'texto'] as const).filter((k) => k in a.cambios && !cambios[k]);
       return cambiar(p.id, (x) => {
-        const z = { ...(x as PiezaInv), ...cambios, actualizada: a.fecha };
+        const z = { ...(x as PiezaInv), ...cambios, actualizada: a.fecha } as Omit<PiezaInv, 'tamano'> & { tamano?: string };
         for (const k of fuera) delete z[k];
-        return z;
+        if (z.tamano === 'mediano') delete z.tamano; // mediano: lo de siempre, no se guarda
+        return z as PiezaInv;
       });
     }
     case 'mover-pieza-inv': {
