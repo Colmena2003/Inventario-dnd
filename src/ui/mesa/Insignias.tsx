@@ -28,13 +28,13 @@ export function IconoInsignia({ i, tam, grande }: { i: Insignia; tam: number; gr
     const img = imagenCondicion(i.nombre);
     if (img) return <img src={img} alt="" width={tam} height={tam} draggable={false} />;
   }
+  // Un efecto que se llama como una condición (Invisible, Hechizado…): el icono propio de la condición, nunca el de BG3
+  const cond = imagenCondicion(i.nombre);
+  if (cond) return <img src={cond} alt="" width={tam} height={tam} draggable={false} />;
   const bg3 = iconoBg3DeNombre(i.nombre);
   if (bg3) return <img className="glifo-bg3" src={bg3} alt="" width={tam} height={tam} draggable={false} />;
   const g = glifoDe(i.nombre);
   if (g) return <Glifo id={g.glifo} color={g.color} tam={tam} />;
-  // Un efecto que se llama como una condición (Invisible, Hechizado…)
-  const cond = imagenCondicion(i.nombre);
-  if (cond) return <img src={cond} alt="" width={tam} height={tam} draggable={false} />;
   return i.tono === 'bueno' ? <Glifo id="beneficio" color={COLOR.beneficio} tam={tam} />
     : i.tono === 'malo' ? <Glifo id="perjuicio" color={COLOR.perjuicio} tam={tam} />
     : <Glifo id="neutro" color={COLOR.neutro} tam={tam} />;

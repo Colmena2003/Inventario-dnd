@@ -133,21 +133,21 @@ export const COLOR = {
   neutro: '#e0c27a', vida: '#ff7d8e',
 } as const;
 
-/** Tipos de daño → su icono y su color (los nombres, ya en castellano y sin tildes: actor.ts, tipoDano). */
+/** Tipos de daño → su icono (el de BG3) y su color, el mismo que usa bg3.wiki (MediaWiki:Vector.css, --bg3wiki-damage-colour-*-fg). Claves en castellano y sin tildes: actor.ts, tipoDano. */
 export const DANO: Record<string, { glifo: IdGlifo; color: string; nombre: string }> = {
-  acido: { glifo: 'acido', color: '#a6e05a', nombre: 'Ácido' },
-  contundente: { glifo: 'contundente', color: '#d8c7a4', nombre: 'Contundente' },
-  cortante: { glifo: 'cortante', color: '#e4e0d6', nombre: 'Cortante' },
-  perforante: { glifo: 'perforante', color: '#dcd6c8', nombre: 'Perforante' },
-  fuego: { glifo: 'fuego', color: '#ff8a3d', nombre: 'Fuego' },
-  frio: { glifo: 'frio', color: '#8fdcff', nombre: 'Frío' },
-  relampago: { glifo: 'relampago', color: '#7cb8ff', nombre: 'Relámpago' },
-  trueno: { glifo: 'trueno', color: '#b09aff', nombre: 'Trueno' },
-  veneno: { glifo: 'veneno', color: '#86d45f', nombre: 'Veneno' },
-  necrotico: { glifo: 'necrotico', color: '#7fe0b0', nombre: 'Necrótico' },
-  radiante: { glifo: 'radiante', color: '#ffd862', nombre: 'Radiante' },
-  psiquico: { glifo: 'psiquico', color: '#e58bff', nombre: 'Psíquico' },
-  fuerza: { glifo: 'fuerza', color: '#ff7aa2', nombre: 'Fuerza' },
+  acido: { glifo: 'acido', color: '#80b000', nombre: 'Ácido' },
+  contundente: { glifo: 'contundente', color: '#8c8c8c', nombre: 'Contundente' },
+  cortante: { glifo: 'cortante', color: '#8c8c8c', nombre: 'Cortante' },
+  perforante: { glifo: 'perforante', color: '#8c8c8c', nombre: 'Perforante' },
+  fuego: { glifo: 'fuego', color: '#ee5500', nombre: 'Fuego' },
+  frio: { glifo: 'frio', color: '#3399cc', nombre: 'Frío' },
+  relampago: { glifo: 'relampago', color: '#3366cc', nombre: 'Relámpago' },
+  trueno: { glifo: 'trueno', color: '#8844bb', nombre: 'Trueno' },
+  veneno: { glifo: 'veneno', color: '#44bb00', nombre: 'Veneno' },
+  necrotico: { glifo: 'necrotico', color: '#40b050', nombre: 'Necrótico' },
+  radiante: { glifo: 'radiante', color: '#ccaa00', nombre: 'Radiante' },
+  psiquico: { glifo: 'psiquico', color: '#cc77aa', nombre: 'Psíquico' },
+  fuerza: { glifo: 'fuerza', color: '#cc3333', nombre: 'Fuerza' },
 };
 
 /**

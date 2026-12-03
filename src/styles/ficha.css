@@ -220,17 +220,17 @@
 /* Resistencias: cada tipo de daño, su color */
 .fx-dano { --c: 203 178 121; --f: 69 26 3; background: rgb(var(--f) / .3); border-color: rgb(var(--c) / .45); color: rgb(var(--c-t, var(--c))); gap: 8px; }
 .fx-dano .fx-chip-ic { color: rgb(var(--c)); }
-.dano-fuego { --c: 224 132 62; --f: 67 20 7; --c-t: 245 205 165; }
-.dano-trueno { --c: 129 140 220; --f: 30 27 75; --c-t: 199 210 244; }
-.dano-rayo { --c: 226 190 60; --f: 66 32 6; --c-t: 245 230 150; }
-.dano-frio { --c: 96 170 216; --f: 8 47 73; --c-t: 190 222 240; }
-.dano-acido { --c: 150 196 70; --f: 26 46 5; --c-t: 214 238 165; }
-.dano-veneno { --c: 112 180 92; --f: 5 46 22; --c-t: 196 232 190; }
-.dano-necrotico { --c: 170 128 216; --f: 59 7 100; --c-t: 226 210 245; }
-.dano-radiante { --c: 232 196 92; --f: 69 26 3; --c-t: 248 228 150; }
-.dano-psiquico { --c: 216 112 164; --f: 80 7 36; --c-t: 244 205 225; }
-.dano-fuerza { --c: 156 136 222; --f: 46 16 101; --c-t: 218 212 244; }
-.dano-fisico { --c: 160 160 165; --f: 30 28 28; --c-t: 224 222 218; }
+.dano-fuego { --c: 238 85 0; --f: 67 20 7; --c-t: 250 170 120; }
+.dano-trueno { --c: 136 68 187; --f: 36 14 62; --c-t: 205 175 235; }
+.dano-rayo { --c: 51 102 204; --f: 12 24 70; --c-t: 170 195 245; }
+.dano-frio { --c: 51 153 204; --f: 8 47 73; --c-t: 175 220 240; }
+.dano-acido { --c: 128 176 0; --f: 30 44 4; --c-t: 210 235 140; }
+.dano-veneno { --c: 68 187 0; --f: 14 46 4; --c-t: 175 235 140; }
+.dano-necrotico { --c: 64 176 80; --f: 8 45 18; --c-t: 175 230 185; }
+.dano-radiante { --c: 204 170 0; --f: 60 46 3; --c-t: 245 225 130; }
+.dano-psiquico { --c: 204 119 170; --f: 70 14 44; --c-t: 240 200 225; }
+.dano-fuerza { --c: 204 51 51; --f: 70 10 10; --c-t: 245 170 170; }
+.dano-fisico { --c: 140 140 140; --f: 30 28 28; --c-t: 224 222 218; }
 .fx-dano.inmune { --c: 111 180 120; --f: 20 44 24; --c-t: 195 232 195; }
 .fx-dano.vulnerable { --c: 222 108 96; --f: 69 10 10; --c-t: 248 202 195; }
 

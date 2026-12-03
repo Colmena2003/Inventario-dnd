@@ -7,6 +7,7 @@
 //   · la cámara que sigue al que actúa y el aviso de la guarida al cruzar el 20; los atajos Intro y F.
 // La lógica pura está en domain/combateMesa.ts; el motor, en iniciativa.ts, turnos.ts y porTurno.ts.
 
+import { TipoDanoBg3 } from '../danoBg3';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type MutableRefObject, type RefObject } from 'react';
 import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa } from '../../domain/hudMesa';
 import { actorDe, type Actor } from '../../domain/actor';
@@ -486,7 +487,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
   const x = p.efecto;
   return (
     <div className="mesa-tv-pend">
-      <b>{x.formula} {x.cura ? 'de curación' : x.tipoDano ? `de ${x.tipoDano}` : 'de daño'} · {p.nombre}</b>
+      <b>{x.formula} {x.cura ? 'de curación' : x.tipoDano ? <>de <TipoDanoBg3 tipo={x.tipoDano} minusculas /></> : 'de daño'} · {p.nombre}</b>
       <span>{nombre} · {x.momento === 'fin' ? 'al acabar su turno' : 'al empezar su turno'}</span>
       <span className="mesa-tv-pend-botones">
         <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar y aplicar</button>
