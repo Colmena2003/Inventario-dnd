@@ -415,7 +415,7 @@
 @keyframes rm-v2 { 0%, 34% { opacity: 0; } 35%, 74% { opacity: 1; } 75%, 100% { opacity: 0; } }
 @keyframes rm-v3 { 0%, 74% { opacity: 0; } 75%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rm-mueve, .rm-dentro, .rm-c1, .rm-c2, .rm-c3, .rm-velo, .rm-v1, .rm-v2, .rm-v3 { animation: none; } }
-.dialogo.rm-dialogo { width: 980px; }
+.dialogo.rm-dialogo, .dialogo.camp-dialogo.herr-dialogo.rm-dialogo { width: 980px; }
 /* En el asistente, el diálogo hereda el overflow hidden de herr-dialogo: título, pasos, ayuda y botones fijos, y solo se desplazan las reglas. */
 .rm-dialogo > .camp-ayuda { flex-shrink: 0; }
 .rm-dialogo > .rm { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 2px 10px 2px 2px; margin-right: -10px; }
