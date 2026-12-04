@@ -23,6 +23,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-04 · Defensas con «frío»** (`mesa/defensas-frio`). `leerDefensas` (`domain/fichaCriatura.ts`) troceaba con `\b`,
+  que no ve las vocales con tilde como letras: la «o» de «frío» contaba como la conjunción y el frío caía en «Otras». Ahora
+  separa con límites `\p{L}` y quita el relleno de delante («inmune al frío y al fuego»). El combate no estaba afectado
+  (`actor.ts` ya usaba `\p{L}`). Sin SQL.
 - **2026-12-03 · Áreas que se quedan y salvaciones visuales** (`mesa/areas-persistentes`). Los conjuros de área con duración
   dejan su plantilla en el mapa dentro del efecto de quien los lanza (`mesa/AreaMesa.tsx`, `AreasFijas`): se arrastra por
   su asa, se vuelve a poner, se repite sobre quien está dentro (`repetirArea`) o se acaba. Guardianes espirituales va con
