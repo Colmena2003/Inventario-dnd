@@ -2,8 +2,8 @@ import type { Novedad } from '../novedades';
 
 export default {
   id: '2026-12-04-0058',
-  titulo: 'El frío vuelve a contar',
+  titulo: 'Las defensas al frío, en su sitio',
   cambios: [
-    { tipo: 'arreglo', texto: 'Las inmunidades, resistencias y vulnerabilidades al frío escritas en español («frío») no se tenían en cuenta: el daño de frío entraba entero, el token no mostraba su icono y en el taller salían como texto suelto. Ahora se reconocen como cualquier otro tipo de daño, también en frases como «inmune al frío y al fuego».' },
+    { tipo: 'arreglo', texto: 'Las inmunidades, resistencias y vulnerabilidades al frío escritas en español («frío») salían como texto suelto: en el taller iban a «Otras (texto)» y en el token no tenían su icono. El daño ya se calculaba bien; ahora se ven como las de cualquier otro tipo, también en frases como «inmune al frío y al fuego».' },
   ],
 } satisfies Novedad;
