@@ -23,6 +23,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-04 · Ficha del taller de criaturas: fila de características** (`mesa/ficha-caracteristicas`; sin SQL). Las
+  casillas con salvación competente llevaban la clase suelta `comp`, que `estadisticas.css` usa para su bolita de 10 px:
+  se encogían y se montaban. Ahora van con `data-comp` y la «S» lleva un punto de oro (`criatura.css`). Prueba
+  `e2e/mesa-taller-criatura.e2e.ts` (a 1920×1080, sin nube).
+
 - **2026-12-03 · Áreas que se quedan y salvaciones visuales** (`mesa/areas-persistentes`). Los conjuros de área con duración
   dejan su plantilla en el mapa dentro del efecto de quien los lanza (`mesa/AreaMesa.tsx`, `AreasFijas`): se arrastra por
   su asa, se vuelve a poner, se repite sobre quien está dentro (`repetirArea`) o se acaba. Guardianes espirituales va con

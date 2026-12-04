@@ -788,10 +788,11 @@ export function FichaVisual({ c, i, foco, onAnadir, onElegir, onConjuros }: {
       </div>
       <div className="tc-f-cars">
         {salvs.map(([k, s]) => (
-          <div key={k} className={c.salvacionesFicha?.[k]?.comp ? 'comp' : ''} title={`Salvación de ${nombreCar(k)}: ${conSigno(s)}`}>
+          // Sin la clase suelta `comp`: estadisticas.css la usa para su bolita de 10 px y encogía la casilla
+          <div key={k} data-comp={c.salvacionesFicha?.[k]?.comp ? 'si' : undefined} title={`Salvación de ${nombreCar(k)}: ${conSigno(s)}${c.salvacionesFicha?.[k]?.comp ? ' (competente)' : ''}`}>
             <span>{nombreCar(k)}</span>
             <b className="tc-num">{conSigno(modDe(c, k))}</b>
-            <small className="tc-num">{c.caracteristicas?.[k] ?? 10} · S {conSigno(s)}</small>
+            <small className="tc-num">{c.caracteristicas?.[k] ?? 10} · <i className="tc-f-salv">S {conSigno(s)}</i></small>
           </div>
         ))}
       </div>

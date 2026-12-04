@@ -143,7 +143,13 @@
 .tc-f-stats small, .tc-f-cars small { font-size: 12px; color: var(--texto-3); text-align: center; }
 .tc-f-cars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .tc-f-cars b { font-size: 22px; color: var(--t-f1dfb0); }
-.tc-f-cars > div.comp { border-color: var(--t-8a6f3c); box-shadow: inset 0 0 10px rgba(201, 166, 90, .18); }
+.tc-f-cars > div { min-width: 0; }
+.tc-f-cars small { white-space: nowrap; }
+.tc-f-salv { font-style: normal; }
+/* Salvación competente: borde de oro y la «S» con su punto, como la bolita de la hoja de personaje */
+.tc-f-cars > div[data-comp] { border-color: var(--t-8a6f3c); box-shadow: inset 0 0 10px rgba(201, 166, 90, .18); }
+.tc-f-cars > div[data-comp] .tc-f-salv { color: var(--oro-claro); }
+.tc-f-cars > div[data-comp] .tc-f-salv::before { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 3px 2px 0; border-radius: 50%; background: currentColor; vertical-align: middle; }
 .tc-f-datos { margin: 0; display: flex; flex-direction: column; gap: 2px; font: 14px var(--f-datos); }
 .tc-f-datos div { display: flex; gap: 8px; }
 .tc-f-datos dt { color: var(--t-c9a65a); }
