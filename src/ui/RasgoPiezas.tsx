@@ -8,6 +8,7 @@ import { formulaLanzada, opcionesDe } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
+import { tiradasRazaPorNivel } from '../domain/rasgosRaza';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -31,7 +32,8 @@ const DialogoRasgo = lazy(() => import('./UsarRasgo').then((m) => ({ default: m.
 
 /** Sus tiradas tal como salen: un truco lleva los dados que le tocan por el nivel del personaje. */
 export const tiradasListas = (h: HabilidadPj, nivelPj: number): TiradaHab[] =>
-  tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
+  // Los de raza (Arma de aliento, Manos sanadoras) con los dados de su nivel, no los del nivel 1 del compendio
+  tiradasRazaPorNivel(h, nivelPj) ?? tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
 
 const tieneSalvacion = (h: HabilidadPj) => mecanicaDe(h) === 'salvacion' && !!h.salvacion;
 

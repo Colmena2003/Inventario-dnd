@@ -11,7 +11,9 @@ import { eleccionesDeNotas, NOTA_TAMANO, tamanosAElegir, type EleccionClase, typ
 import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
 import { REGLAS_USO } from './opcionesUso';
+import type { TiradaHab } from './tipos';
 import { pasivasDelTexto } from './pasivasTexto';
+import { razaResuelta } from './rasgosRaza';
 
 /**
  * - `añadir-a-mano`: una nota que manda al jugador a añadir algo él mismo. Nunca debe haber ninguna.
@@ -22,11 +24,13 @@ import { pasivasDelTexto } from './pasivasTexto';
  *   una tabla ni nombrados en la frase: conjurosSubclase.ts, `conConjurosDeSubclase`), así que no llegan a la ficha.
  * - `sin-mecanica`: un rasgo de subclase da un arma propia o una pasiva sobre la curación o el daño de los conjuros
  *   y no lleva sus `mecanicas`, o fija tu CA sin armadura o sube tus PV máximos y no lleva sus `modificadores` (mecanicasRasgo.ts; se curan en scripts/5etools/mecanicasRasgos.ts).
+ * - `escala-raza`: una raza cuyas notas dicen que sus usos valen tu competencia o que sus dados suben con el nivel, y la
+ *   app no los pone al día (rasgosRaza.ts: receta o `usosRazaPorNivel`). Sin ello se queda con los del nivel 1.
  * - `objetivos-al-usar`: el rasgo solo pide elegir A QUIÉN afecta al usarlo («each creature of your choice»). No hay nada
  *   que elegir al crear el personaje: se marca en la mesa (el diálogo de aplicar de A2.8). No cuenta como hueco
  *   (decidido por la dueña el 2026-11-30), pero se apunta aparte para no perderlo de vista.
  */
-export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto' | 'siempre-preparado' | 'sin-mecanica' | 'objetivos-al-usar';
+export type TipoHueco = 'añadir-a-mano' | 'nota-a-elegir' | 'rasgo-con-eleccion' | 'solo-texto' | 'siempre-preparado' | 'sin-mecanica' | 'escala-raza' | 'objetivos-al-usar';
 
 /** Lo que cuenta como hueco: todo menos lo que se elige en la mesa al usarlo. */
 export const esHueco = (h: Pick<Hueco, 'tipo'>) => h.tipo !== 'objetivos-al-usar';
@@ -51,6 +55,8 @@ const COMBATE = /saving throw|salvaci[oó]n|\bdamage\b|\bda[nñ]o\b|attack roll|
 export const esDeCombate = (h: Pick<Hueco, 'detalle' | 'texto'>) => COMBATE.test(`${h.detalle} ${h.texto ?? ''}`);
 
 const A_MANO = /desde el compendio|añádel[oa]s?\b/i;
+/** Una nota de raza con usos que valen la competencia o dados que suben con el nivel. */
+const ESCALA_RAZA = /usos: (?:tu|su) bonificador por competencia|\d+d\d+ a nivel \d+/i;
 /** Rasgos de clase cuya elección ya tiene su propia etapa o bloque: los trucos y conjuros (etapa Conjuros) y el Experto. */
 const CON_ETAPA = /^(spellcasting|pact magic|expertise)$/i;
 const A_ELEGIR = /\ba elegir\b|\belige\b/i;
@@ -202,6 +208,10 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         if ((x.categoria === 'raza' || x.categoria === 'dote') && Object.keys(eleccionesDeNotas({ modificadores: [m] })).length) continue;
         const tipo: TipoHueco | null = A_MANO.test(m.texto) ? 'añadir-a-mano' : A_ELEGIR.test(m.texto) ? 'nota-a-elegir' : null;
         if (tipo) r.push({ clave: `${x.id}|${tipo}|${normal(m.texto)}`, tipo, version: x.version, donde, detalle: m.texto });
+      }
+      const escala = x.categoria === 'raza' ? (x.modificadores ?? []).find((m) => m.objetivo === 'nota' && ESCALA_RAZA.test(m.texto ?? '')) : undefined;
+      if (escala && !razaResuelta({ compendioId: x.id, nombre: x.nombre, descripcion: x.descripcion, tiradas: (x as { tiradas?: TiradaHab[] }).tiradas })) {
+        r.push({ clave: `${x.id}|escala-raza`, tipo: 'escala-raza', version: x.version, donde, detalle: escala.texto! });
       }
       if (x.categoria !== 'trasfondo' && x.automatizacion === 'texto') r.push({ clave: `${x.id}|solo-texto`, tipo: 'solo-texto', version: x.version, donde, detalle: 'La app no aplica nada de esto', texto: x.descripcion });
     }

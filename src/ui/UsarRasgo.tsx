@@ -62,7 +62,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
   const [menos, setMenos] = useState(0);
   const [gastaSi, setGastaSi] = useState(true);
   const [claveEsp, setClaveEsp] = useState<string | null>(null);
-  // Contra enemigos con salvación: a qué criaturas (tiran solas la suya). Expulsar, a todas las que quiera; lo demás, a una
+  // Contra enemigos con salvación: a qué criaturas (tiran solas la suya). Lo de área (Expulsar, Arma de aliento), a todas las que quiera; lo demás, a una
   const [criaturas, setCriaturas] = useState<string[]>([]);
   const envenenado = objetivo.condiciones.some((c) => condicionDe(c) === 'envenenado');
   const quitaVeneno = veneno && envenenado && receta.costeVeneno != null;
@@ -116,7 +116,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
   const maximo = h.usosMax ?? receta.usos?.max;
   const salvacion = opcion?.salvacion;
   const conCriaturas = alcance === 'enemigo' && salvacion?.cd != null;
-  const variasCriaturas = opcion?.id === 'expulsar';
+  const variasCriaturas = !!opcion?.area;
   const enemigos = conCriaturas ? candidatosObjetivo(estado, p.id, rol?.tipo === 'dm').filter((c) => c.id !== p.id && !c.esPersonaje).reverse() : [];
   const alternarCriatura = (id: string) => setCriaturas((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : variasCriaturas ? [...xs, id] : [id]));
 
@@ -208,7 +208,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
           <div className="lz-bloque">
             <h3>{alcance === 'yo' || alcance === 'enemigo' ? 'Objetivo' : 'A quién'}</h3>
             {alcance === 'yo' && <p>{primerNombre(p.nombre)}: solo sobre sí.</p>}
-            {alcance === 'enemigo' && !enemigos.length && <p>Un enemigo: la tarjeta deja {salvacion ? 'la CD' : 'los dados'} y lo aplica la mesa.</p>}
+            {alcance === 'enemigo' && !enemigos.length && <p>{variasCriaturas ? 'Las criaturas de su área' : 'Un enemigo'}: la tarjeta deja {salvacion ? 'la CD' : 'los dados'} y lo aplica la mesa.</p>}
             {enemigos.length > 0 && (
               <>
                 <p>{variasCriaturas ? 'Marca a las criaturas que alcanza' : 'Marca a la criatura'}: tirará sola su salvación{criaturas.length ? '' : ' (sin marcar, lo aplica la mesa)'}.</p>

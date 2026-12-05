@@ -17,17 +17,19 @@ import { crearTirada, estiloDe, parsearFormula, CASEROS, total, type Tirada } fr
 import { cambiarEdicion, edicionDe, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
-import { cambiarPv, estaMuerto } from './personajes';
+import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 import { norm } from './texto';
+import { recetaRaza, usosRazaPorNivel } from './rasgosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor } from './actor';
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
 import { motivoTipo } from './tiposCriatura';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
-export type IdReceta = 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano';
+export type IdReceta = 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano'
+  | 'aliento' | 'manos-sanadoras' | 'adrenalina';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -47,6 +49,8 @@ export interface OpcionRasgo {
   tipoDados?: 'curacion' | 'dano' | 'otra';
   etiqueta?: string;
   salvacion?: { car: Caracteristica; cd?: number; exito?: string };
+  /** Contra enemigos con salvación: afecta a todas las criaturas de un área (Expulsar, Arma de aliento), no a una. */
+  area?: boolean;
   pendiente?: string;
   /** Crear: los puntos vuelven a dar un espacio gastado. Convertir: un espacio se vuelve puntos. */
   accion?: 'crear' | 'convertir';
@@ -76,6 +80,8 @@ export interface RecetaRasgo {
   cambio?: string;
   /** No gasta nada, aunque la ficha le haya puesto un contador. */
   sinUso?: boolean;
+  /** PV temporales que gana quien lo usa (no se suman a los que ya tenga: se queda con los más altos). */
+  pvTemporales?: number;
   /** Gasta un espacio y sus dados dependen de su nivel. `gratis`: en 2024 se puede una vez por descanso largo sin espacio. */
   castigo?: { tope: number | null; gratis: boolean };
   /** El daño se dobla si el ataque fue crítico. */
@@ -154,7 +160,7 @@ function recetaCanalizar(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
     const abrasa = ed === '2024' && cl >= 5;
     const cr = cl >= 17 ? '4' : cl >= 14 ? '3' : cl >= 11 ? '2' : cl >= 8 ? '1' : '½';
     opciones.push({
-      id: 'expulsar', texto: 'Expulsar muertos vivientes', lema: 'Los muertos vivientes a 30 pies salvan o huyen durante 1 minuto', objetivos: 'enemigo',
+      id: 'expulsar', texto: 'Expulsar muertos vivientes', lema: 'Los muertos vivientes a 30 pies salvan o huyen durante 1 minuto', objetivos: 'enemigo', area: true,
       salvacion: { car: 'sab', cd, exito: 'no le afecta' },
       ...(abrasa ? { dados: `${Math.max(1, sab)}d8`, tipoDados: 'dano' as const, etiqueta: 'radiante' } : {}),
       pendiente: abrasa ? 'quien falla, huye y recibe ese daño.' : cl >= 5 && ed === '2014' ? `quien falla, huye durante 1 minuto; con VD ${cr} o menos, queda destruido.` : 'quien falla, huye durante 1 minuto.',
@@ -359,6 +365,9 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   if (/^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/.test(nombre)) return recetaHechiceria(p, ed);
   if (esSuperioridad(h.nombre)) return recetaSuperioridad(e, p);
   if (esDisparoArcanoRasgo(h.nombre)) return recetaDisparo(e, p, ed);
+  // Los de raza (Arma de aliento, Manos sanadoras) van antes que la curación genérica: sus dados suben con el nivel
+  const deRaza = recetaRaza(e, p, h);
+  if (deRaza) return deRaza;
   const tiradas = tiradasDe(h);
   if (mecanicaDe(h) === 'tirada' && tiradas.length === 1 && tiradas[0].tipo === 'curacion' && parsearFormula(tiradas[0].formula, CASEROS)) {
     return { id: 'curacion', objetivos: 'aliado', dados: tiradas[0].formula, lema: `Cura ${tiradas[0].formula} a quien elijas`, usos: null };
@@ -412,6 +421,8 @@ export interface PlanRasgo {
   cura: number;
   quitaVeneno: boolean;
   efecto?: EfectoTemporal;
+  /** PV temporales que gana el objetivo (se queda con los más altos). */
+  pvTemporales?: number;
   terminaConcentracion: boolean;
   /** Espacio de conjuro que gasta. */
   espacio?: { nivel: number; pacto?: boolean };
@@ -543,8 +554,10 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const curados = curaDados ? Math.max(0, total(tirada!)) : r.reserva ? puntos : 0;
   const despues = curados ? cambiarPv(e, objetivo.id, curados) : null;
   const quien = primerNombre(objetivo.nombre);
+  const temp = r.pvTemporales && r.pvTemporales > (objetivo.pvTemporales ?? 0) ? r.pvTemporales : 0;
   const cambios = [
     ...(despues ? [`Recupera ${despues.despues - despues.antes} PV (${despues.antes} → ${despues.despues})`] : []),
+    ...(r.pvTemporales ? [temp ? `Gana ${temp} PV temporales` : `Ya tenía ${objetivo.pvTemporales} PV temporales: se queda con ellos`] : []),
     ...(quiereVeneno ? ['Deja de estar envenenado'] : []),
     ...(r.efecto ? [r.cambio ?? r.lema] : []),
   ];
@@ -561,6 +574,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const resumen = despues ? `${quien} recupera ${despues.despues - despues.antes} PV`
     : quiereVeneno ? `${quien} deja de estar envenenado`
     : r.id === 'furia' ? `${quien} entra en furia`
+    : temp ? `${quien} gana ${temp} PV temporales`
     : r.efecto ? `${quien}: ${(r.cambio ?? r.lema).toLowerCase()}`
     : conEtiqueta ?? op?.texto ?? 'usado';
   return {
@@ -569,6 +583,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       personajeId: p.id, habilidadId: h.id, nombre: h.nombre, gasta,
       ...(h.usosMax == null && r.usos ? { usosMax: r.usos.max, recarga: r.usos.recarga } : {}),
       objetivoId: objetivo.id, cura: curados, quitaVeneno: quiereVeneno, efecto, terminaConcentracion: r.id === 'furia', tirada,
+      ...(temp ? { pvTemporales: temp } : {}),
       ...(espacio ? { espacio } : {}), ...(recuperaEspacio ? { recuperaEspacio } : {}),
       ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ' (crítico: dados dobles)' : ''}` } : {}),
       tarjeta: {
@@ -624,6 +639,9 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
   if (plan.efecto && r.personajes.some((x) => x.id === plan.objetivoId)) r = aplicarEfecto(r, [plan.objetivoId], plan.efecto);
   if (plan.quitaVeneno) r = { ...r, personajes: r.personajes.map((x) => (x.id === plan.objetivoId ? { ...x, condiciones: x.condiciones.filter((c) => condicionDe(c) !== 'envenenado') } : x)) };
   if (plan.cura && r.personajes.some((x) => x.id === plan.objetivoId)) r = cambiarPv(r, plan.objetivoId, plan.cura).estado;
+  // [5e] Los PV temporales no se suman: se queda con los más altos
+  const conTemp = plan.pvTemporales ? r.personajes.find((x) => x.id === plan.objetivoId) : undefined;
+  if (conTemp && plan.pvTemporales! > (conTemp.pvTemporales ?? 0)) r = fijarPvTemporales(r, conTemp.id, plan.pvTemporales!);
   // Las criaturas que han tirado su salvación: su daño, su condición o su marca
   for (const c of plan.criaturas ?? []) {
     if (!esActor(r, c.id)) continue;
@@ -643,7 +661,7 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
   if (!p?.habilidades?.length) return e;
   let cambia = false;
   const habilidades = p.habilidades.map((h) => {
-    const u = recetaDe(e, p, h)?.usos;
+    const u = recetaDe(e, p, h)?.usos ?? usosRazaPorNivel(p, h);
     if (!u || (h.usosMax === u.max && h.recarga === u.recarga)) return h;
     cambia = true;
     const antes = h.usosMax ?? 0;

@@ -12,8 +12,10 @@ import { edicionDe, edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import { hoja } from './hoja';
 import { cambiarPv } from './personajes';
-import { conArmaduraPesada, FURIA, primerNombre } from './reglas';
-import type { Estado, Personaje } from './tipos';
+import { conArmaduraPesada, FURIA, nuevoId, primerNombre } from './reglas';
+import { AGUANTE_GASTADO, aguanteDisponible } from './rasgosRaza';
+import { anotar } from './registro';
+import type { EfectoTemporal, EntradaRegistro, Estado, Personaje } from './tipos';
 import { terminarConcentracion } from './uso';
 import { conPersonaje as fijar } from './conPersonaje';
 
@@ -92,15 +94,45 @@ export function estadoMuerte(p: Pick<Personaje, 'pvActual' | 'muerte'>): EstadoM
 export function recibirDano(e: Estado, id: string, n: number): Estado {
   const p = e.personajes.find((x) => x.id === id);
   const r = cambiarPv(e, id, -n);
-  if (!p || r.despues > 0 || !automatico(e, 'ceroPv')) return r.estado;
+  if (!p || r.despues > 0) return r.estado;
   const pasa = n - (r.tempAntes - r.temp);
   if (pasa <= 0) return r.estado;
-  if (pasa - r.antes >= hoja(e, p).pvMax.total) return fijar(r.estado, id, (x) => ({ ...x, muerte: { exitos: x.muerte?.exitos ?? 0, fallos: SALVACIONES_MUERTE } }));
+  const masivo = pasa - r.antes >= hoja(e, p).pvMax.total;
+  // [5e] Aguante incansable: cae a 0 sin morir en el acto y se queda a 1 (antes de que cuente como caído)
+  if (r.antes > 0 && !masivo) {
+    const aguanta = aguantar(r.estado, p);
+    if (aguanta) return aguanta;
+  }
+  if (!automatico(e, 'ceroPv')) return r.estado;
+  if (masivo) return fijar(r.estado, id, (x) => ({ ...x, muerte: { exitos: x.muerte?.exitos ?? 0, fallos: SALVACIONES_MUERTE } }));
   if (r.antes > 0) return r.estado;
   return fijar(r.estado, id, (x) => {
     const estable = estadoMuerte(x) === 'estable';
     return { ...x, muerte: { exitos: estable ? 0 : x.muerte?.exitos ?? 0, fallos: Math.min(SALVACIONES_MUERTE, (x.muerte?.fallos ?? 0) + 1) } };
   });
+}
+
+/**
+ * [5e] Aguante incansable (semiorco, orco): a 0 PV se queda con 1, gasta su uso y lo cuenta en el registro. null si no
+ * lo tiene, ya lo gastó o la campaña lo lleva a mano. Dentro del reductor, el id y la hora salen de la acción.
+ */
+function aguantar(e: Estado, p: Personaje): Estado | null {
+  if (!automatico(e, 'aguante')) return null;
+  const a = aguanteDisponible(p);
+  if (!a) return null;
+  const max = a.h.usosMax ?? 1;
+  const marca: EfectoTemporal = {
+    id: nuevoId('ef'), nombre: AGUANTE_GASTADO, origen: primerNombre(p.nombre), duracion: { tipo: 'descanso', descanso: 'largo' },
+    modificadores: [{ objetivo: 'nota', texto: 'Ya ha usado Aguante incansable: vuelve con un descanso largo' }],
+  };
+  const r = fijar(e, p.id, (x) => ({
+    ...x, pvActual: 1,
+    ...(a.contador
+      ? { habilidades: (x.habilidades ?? []).map((y) => (y.id !== a.h.id ? y : { ...y, usosMax: max, usos: Math.max(0, (y.usos ?? max) - 1), recarga: y.recarga ?? 'Descanso largo' })) }
+      : { efectos: [...(x.efectos ?? []), marca] }),
+  }));
+  const quien = primerNombre(p.nombre);
+  return anotar(r, { id: nuevoId('aguante'), fecha: Date.now(), autor: quien, quien: p.id, tipo: 'mensaje', emote: true, texto: 'cae a 0 PV, pero aguanta en pie con 1 PV (Aguante incansable)' } as EntradaRegistro);
 }
 
 export interface PlanMuerte {

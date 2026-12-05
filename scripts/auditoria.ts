@@ -26,6 +26,7 @@ const TITULO: Record<TipoHueco, string> = {
   'solo-texto': 'Razas, dotes y opciones que la app no aplica',
   'siempre-preparado': 'Rasgos con conjuros siempre preparados que no llegan a la ficha',
   'sin-mecanica': 'Rasgos de subclase con un arma o una pasiva que la app aún no aplica',
+  'escala-raza': 'Razas con usos o dados que suben con el nivel y la app deja en los del nivel 1',
   'objetivos-al-usar': 'Rasgos que se eligen al usarlos: a quién afectan o qué opción (se decide en la mesa)',
 };
 

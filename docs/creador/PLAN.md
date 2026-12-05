@@ -57,6 +57,15 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-12-05 · Rasgos de raza en la mesa (`domain/rasgosRaza.ts`, enchufado en `recetaDe` y `ajustarUsosPorNivel` de
+rasgosAuto.ts): recetas `aliento` (35 dracónidos: dados por nivel 2d6→5d6 / 1d10→4d10, usos 1 corto o competencia
+largo, salvación DES/CON por color contra 8 + CON + comp, varias criaturas con `OpcionRasgo.area`), `manos-sanadoras`
+(4 aasimar, comp d4) y `adrenalina` (orco 2024/MPMM, `RecetaRasgo.pvTemporales`). `usosRazaPorNivel`: goliat 2024 ×6 y
+enano 2024. Aguante incansable (3 razas) en `recibirDano` con el automatismo nuevo `aguante`; en el orco se apunta con
+el efecto `AGUANTE_GASTADO` (su contador es el de la adrenalina). La ficha enseña los dados del nivel
+(`tiradasRazaPorNivel` en `tiradasListas`). Auditoría: tipo nuevo `escala-raza` (0). Pendiente de raza: Afortunado del
+mediano (repetir los 1), Aguante de piedra (reacción), Revelación celestial, Ataques salvajes, Furia implacable (bárbaro).
+
 2026-11-30 · Huecos de combate (C-3, rama `cofre/huecos-combate-4`): dote con opción que se elige al cogerla
 (`EntradaDote.eligeOpcion`, `Eleccion.opcion`, `HabilidadPj.opcionElegida`; menú `ElegirOpcionDote` en creador,
 subida y compendio) para Strike of the Giants, cuyo golpe sale en «Al usarlo, elige» con dados y salvación

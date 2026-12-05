@@ -74,6 +74,18 @@ describe('Tablero de investigación: herramienta y acciones', () => {
     expect(motivoAccion(base, { tipo: 'bloquear-pieza-inv', piezaId: 'p1', bloqueada: true, quien: dos })).not.toBeNull();
   });
 
+  it('editar solo cambia lo que se elige de la pieza, y una nota no se queda en blanco', () => {
+    // Lo que esconde el Máster, la firma o el sitio no se cuelan por «editar»
+    const colado = { titulo: 'Otro', oculta: null, loVen: [pj2.id], autor: pj2.id, x: 9, bloqueada: true } as never;
+    const p = piezaInv(hacer(hacer(base, { tipo: 'ocultar-pieza-inv', piezaId: 'p1', oculta: 'texto', loVen: null }), { tipo: 'editar-pieza-inv', piezaId: 'p1', cambios: colado }, uno), 'p1')!;
+    expect(p).toMatchObject({ titulo: 'Otro', oculta: 'texto', autor: pj1.id, x: 100 });
+    expect(p.loVen).toBeUndefined();
+    expect(p.bloqueada).toBeUndefined();
+    expect(() => hacer(base, { tipo: 'editar-pieza-inv', piezaId: 'p1', cambios: { titulo: '  ' } }, uno)).toThrow('Escribe');
+    // La pista sin título sigue valiendo si le queda el texto
+    expect(piezaInv(hacer(base, { tipo: 'editar-pieza-inv', piezaId: 'p2', cambios: { titulo: '' } }, dos), 'p2')?.titulo).toBeUndefined();
+  });
+
   it('comprueba lo que se clava', () => {
     expect(motivoDatosPieza('nota', { sello: nota.sello })).toMatch(/Escribe/);
     expect(motivoDatosPieza('imagen', { titulo: 'Retrato', sello: nota.sello })).toMatch(/imagen/);

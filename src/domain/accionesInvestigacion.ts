@@ -161,6 +161,11 @@ function nota(e: Estado, a: ConQuien, texto: string): Estado {
   return anotar(e, entrada);
 }
 
+/** Las claves de `DatosPieza`: lo único que cambia «editar-pieza-inv» (la acción llega de fuera y podría traer más). */
+const CLAVES_PIEZA = ['titulo', 'texto', 'imagenUrl', 'enlace', 'sello', 'tamano', 'dia'] as const;
+const soloDatosPieza = (d: Partial<DatosPieza>): Partial<DatosPieza> =>
+  Object.fromEntries(CLAVES_PIEZA.filter((k) => k in d).map((k) => [k, d[k]])) as Partial<DatosPieza>;
+
 /** Cuánto ve la party de una pieza (0 nada, 1 el título, 2 todo), para saber si el Máster enseña más que antes. */
 const cuantoVe = (p: Pick<PiezaInv, 'oculta'>) => (p.oculta === 'todo' ? 0 : p.oculta === 'texto' ? 1 : 2);
 
@@ -230,10 +235,14 @@ export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & C
     case 'editar-pieza-inv': {
       const p = piezaInv(e, a.piezaId);
       if (!p) throw new ErrorAccion(SIN_PIEZA);
-      const cambios = limpiarPieza(a.cambios);
+      // Solo lo que se elige de una pieza: lo que esconde el Máster, el autor, el sitio o el estado van por su acción
+      const cambios = limpiarPieza(soloDatosPieza(a.cambios));
       comprobar(motivoDatosPieza(p.tipo, cambios, true));
       // Un texto que se deja vacío se quita
       const fuera = (['titulo', 'texto'] as const).filter((k) => k in a.cambios && !cambios[k]);
+      // Una nota o una pista no se queda en blanco
+      const titulo = 'titulo' in a.cambios ? cambios.titulo : p.titulo, texto = 'texto' in a.cambios ? cambios.texto : p.texto;
+      if ((p.tipo === 'nota' || p.tipo === 'pista') && !titulo && !texto) throw new ErrorAccion('Escribe algo en el pergamino');
       return cambiar(p.id, (x) => {
         const z = { ...(x as PiezaInv), ...cambios, actualizada: a.fecha } as Omit<PiezaInv, 'tamano'> & { tamano?: string };
         for (const k of fuera) delete z[k];
