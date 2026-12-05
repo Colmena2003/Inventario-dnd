@@ -694,8 +694,13 @@ function reducir(e: Estado, a: Accion): Estado {
       const datos = esDm(a.quien.rol) ? a.datos : { ...a.datos, acceso: antes?.acceso, notasDm: antes?.notasDm, libro: antes?.libro, origen: antes?.origen };
       return resultado(editarCriatura(e, a.criaturaId, datos));
     }
-    case 'eliminar-criatura': return eliminarCriatura(e, a.criaturaId);
-    case 'encuentro': return registrarEncuentro(e, a.criaturaId, a.abatida);
+    case 'eliminar-criatura':
+    case 'encuentro': {
+      // Como al editarla: lo del bestiario que la party no ve (el del Máster) no lo borra ni lo cuenta un jugador
+      const antes = (e.bestiario ?? []).find((c) => c.id === a.criaturaId);
+      if (!esDm(a.quien.rol) && antes && (antes.acceso ?? 'observador') !== 'observador') throw new ErrorAccion('Esa criatura solo la cambia el DM', true);
+      return a.tipo === 'eliminar-criatura' ? eliminarCriatura(e, a.criaturaId) : registrarEncuentro(e, a.criaturaId, a.abatida);
+    }
     case 'crear-instancias': {
       const sinPlantilla = a.instancias.find((i) => i.criaturaId && !(e.bestiario ?? []).some((c) => c.id === i.criaturaId));
       if (sinPlantilla) throw new ErrorAccion('Esa criatura ya no está en el bestiario');

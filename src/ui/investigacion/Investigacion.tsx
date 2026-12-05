@@ -82,6 +82,9 @@ const miraDe = (rol: { tipo: string; personajeId?: string } | null): Mira =>
  */
 interface Ficha { nombre: string; sub?: string; imagenUrl?: string; estado?: 'muerto' | 'desaparecido'; fuera?: true }
 const FUERA: Ficha = { nombre: 'Algo que no tienes a la vista', fuera: true };
+
+/** Una ficha de la Biblioteca reservada a un personaje (oculta o de su bolsa privada) solo la ve ese personaje. */
+const veFicha = (f: { ocultaPara?: string; soloPara?: string }, m: Mira) => { const para = f.ocultaPara ?? f.soloPara; return !para || m.mios.includes(para); };
 function fichaDe(e: Estado, en: EnlaceInv, m: Mira): Ficha | null {
   switch (en.tipo) {
     case 'personaje': {
@@ -100,7 +103,9 @@ function fichaDe(e: Estado, en: EnlaceInv, m: Mira): Ficha | null {
     }
     case 'objeto': {
       const f = (e.biblioteca ?? []).find((x) => x.id === en.id);
-      return f ? { nombre: f.nombre, sub: 'Biblioteca', imagenUrl: f.imagenUrl } : null;
+      if (!f) return null;
+      if (!veFicha(f, m) || !f.nombre) return FUERA;
+      return { nombre: f.nombre, sub: 'Biblioteca', imagenUrl: f.imagenUrl };
     }
     case 'documento': {
       const d = (e.documentos ?? []).find((x) => x.id === en.id && !x.recurso);
@@ -124,7 +129,7 @@ function traibles(e: Estado, tipo: TipoEnlace, m: Mira): { id: string; nombre: s
     case 'conocido': return (e.conocidos ?? []).map((c) => ({ id: c.id, nombre: c.nombre, sub: c.cargo, imagenUrl: c.imagenUrl }));
     // Del bestiario, el de la party (el del Máster no se trae a la mesa de todos)
     case 'criatura': return (e.bestiario ?? []).filter((c) => libroDe(c) === 'party').map((c) => ({ id: c.id, nombre: c.nombre, imagenUrl: c.imagenUrl }));
-    case 'objeto': return (e.biblioteca ?? []).map((f) => ({ id: f.id, nombre: f.nombre, imagenUrl: f.imagenUrl }));
+    case 'objeto': return (e.biblioteca ?? []).filter((f) => f.nombre && veFicha(f, m)).map((f) => ({ id: f.id, nombre: f.nombre, imagenUrl: f.imagenUrl }));
     // Las páginas del Diario que quien mira puede leer (sin los recursos: mapas, fichas, retratos)
     case 'documento': return (e.documentos ?? []).filter((d) => !d.recurso && puedeVerDocumento(d, m.esDm, m.mios))
       .map((d) => ({ id: d.id, nombre: d.titulo, sub: d.carpeta, imagenUrl: d.imagenUrl }));

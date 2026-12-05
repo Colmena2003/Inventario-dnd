@@ -10,6 +10,7 @@
 import { CAMPOS_LIMITADOS, filaPara, type Lector } from './acceso';
 import type { Fila } from './tablas';
 import type { AspectoObjeto, Estado, FichaObjeto, Objeto } from './tipos';
+import { igualDatos } from './igual';
 
 export const ASPECTO_DEFECTO: AspectoObjeto = { nombre: 'Objeto desconocido', icono: 'bag' };
 
@@ -114,8 +115,8 @@ export function cambiarVisibilidad(e: Estado, objetoId: string, v: { acceso: Obj
 /** Lo que cambia quién ve un objeto (o cómo lo ven): solo lo toca el DM. */
 export const tocaVisibilidad = (antes: Partial<Objeto> | undefined, despues: Partial<Objeto>) =>
   (antes?.acceso ?? null) !== (despues.acceso ?? null)
-  || JSON.stringify(antes?.loVen ?? []) !== JSON.stringify(despues.loVen ?? [])
-  || JSON.stringify(antes?.aspecto ?? null) !== JSON.stringify(despues.aspecto ?? null);
+  || !igualDatos(antes?.loVen ?? [], despues.loVen ?? [])
+  || !igualDatos(antes?.aspecto ?? null, despues.aspecto ?? null);
 
 /** Los campos que un jugador ve de un objeto sin identificar (los mismos que tablas_campos en el SQL). */
 export const CAMPOS_OBJETO_LIMITADO: readonly string[] = CAMPOS_LIMITADOS.objetos;
