@@ -25,7 +25,7 @@ export function avisarDescanso(avisar: (t: string, error?: boolean) => void, tip
   ].filter(Boolean);
   const texto = `Descanso ${tipo}${partes.length ? `: ${partes.join(' · ')}` : ''}`;
   const error = !r.hechos.length;
-  if (r.tras) void r.tras.then(() => avisar(texto, error));
+  if (r.tras) void r.tras.then(() => avisar(texto, error), () => {});
   else avisar(texto, error);
 }
 

@@ -95,10 +95,12 @@ function VentanaBolsa({ bolsa: b, x, y, z, busqueda, onMover }: {
       const ny = Math.max(0, Math.min(ALTO - 60, y + (ev.clientY - y0) / escala));
       onMover(b.id, Math.round(nx), Math.round(ny));
     };
-    const fin = () => { window.removeEventListener('pointermove', mov); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin); };
+    // También al perder la ventana (soltar en otra aplicación): si no, la bolsa seguía al ratón sin botón pulsado
+    const fin = () => { window.removeEventListener('pointermove', mov); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin); window.removeEventListener('blur', fin); };
     window.addEventListener('pointermove', mov);
     window.addEventListener('pointerup', fin);
     window.addEventListener('pointercancel', fin);
+    window.addEventListener('blur', fin);
   };
 
   const opciones: OpcionMenu[] = ve ? [

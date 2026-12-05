@@ -39,7 +39,8 @@ export function Contador({ objetoId, etiqueta = true }: { objetoId: string; etiq
 }
 
 /** El objeto que hay bajo el ratón (lo apunta useInteraccion), para el atajo + / −. */
-export const bajoRaton = { id: null as string | null };
+/** El objeto bajo el ratón y su casilla: si la casilla ya no está en pantalla (se cambió de pestaña), no cuenta. */
+export const bajoRaton = { id: null as string | null, el: null as Element | null };
 
 /** Atajo de teclado: con el ratón encima de un objeto, + suma una unidad y − la quita (con Mayús, 10). */
 export function AtajosCantidad() {
@@ -49,6 +50,8 @@ export function AtajosCantidad() {
     const f = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (!bajoRaton.id || e.ctrlKey || e.metaKey || e.altKey || t.closest('input, textarea, select, [contenteditable]')) return;
+      // La casilla ya no se ve, o hay un diálogo encima: no se toca un objeto que no se tiene delante
+      if (!bajoRaton.el?.isConnected || document.querySelector('[aria-modal="true"]')) return;
       // En el teclado español Mayús + «+» da «*»; el del teclado numérico vale igual
       const signo = ['+', '*'].includes(e.key) ? 1 : ['-', '_'].includes(e.key) ? -1 : 0;
       if (!signo) return;
