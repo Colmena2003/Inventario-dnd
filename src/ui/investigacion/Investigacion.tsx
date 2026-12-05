@@ -18,6 +18,8 @@ import {
   type PiezaInv, type Sello, type TableroInv, type TipoEnlace, type TipoPieza,
 } from '../../domain/investigacion';
 import { libroDe } from '../../domain/bestiario';
+import { mapaAtlas, marcasAtlas } from '../../domain/atlas';
+import { puedeVerDocumento } from '../../domain/diario';
 import { primerNombre } from '../../domain/reglas';
 import type { Estado } from '../../domain/tipos';
 import { aMundo, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara } from '../../tablero/camara';
@@ -64,11 +66,23 @@ const ENLACES: { id: TipoEnlace; nombre: string; sello: Sello }[] = [
   { id: 'conocido', nombre: 'Personajes conocidos', sello: { color: 'azul', dibujo: 'persona' } },
   { id: 'criatura', nombre: 'Bestiario', sello: { color: 'rojo', dibujo: 'calavera' } },
   { id: 'objeto', nombre: 'Biblioteca', sello: { color: 'oro', dibujo: 'cofre' } },
+  { id: 'documento', nombre: 'Diario', sello: { color: 'oro', dibujo: 'pergamino' } },
+  { id: 'lugar', nombre: 'Atlas', sello: { color: 'verde', dibujo: 'estrella' } },
 ];
 
-/** Lo que se sabe de la ficha a la que lleva un enlace, con lo que ve quien mira (null si ya no está). */
-interface Ficha { nombre: string; sub?: string; imagenUrl?: string }
-function fichaDe(e: Estado, en: EnlaceInv): Ficha | null {
+/** Quién mira, para saber qué tiene a la vista del Diario y del Atlas. */
+interface Mira { esDm: boolean; mios: string[] }
+const miraDe = (rol: { tipo: string; personajeId?: string } | null): Mira =>
+  ({ esDm: rol?.tipo === 'dm', mios: rol?.tipo === 'jugador' && rol.personajeId ? [rol.personajeId] : [] });
+
+/**
+ * Lo que se sabe de la ficha a la que lleva un enlace, con lo que ve quien mira (null si ya no está). `estado`: la
+ * persona conocida ha muerto o ha desaparecido (su retrato cambia solo). `fuera`: quien mira no la tiene a la vista (una
+ * página del Diario que no le han enseñado, un lugar secreto del Atlas).
+ */
+interface Ficha { nombre: string; sub?: string; imagenUrl?: string; estado?: 'muerto' | 'desaparecido'; fuera?: true }
+const FUERA: Ficha = { nombre: 'Algo que no tienes a la vista', fuera: true };
+function fichaDe(e: Estado, en: EnlaceInv, m: Mira): Ficha | null {
   switch (en.tipo) {
     case 'personaje': {
       const p = e.personajes.find((x) => x.id === en.id);
@@ -76,7 +90,9 @@ function fichaDe(e: Estado, en: EnlaceInv): Ficha | null {
     }
     case 'conocido': {
       const c = (e.conocidos ?? []).find((x) => x.id === en.id);
-      return c ? { nombre: c.nombre, sub: c.cargo || 'Personaje conocido', imagenUrl: c.imagenUrl } : null;
+      if (!c) return null;
+      const estado = c.estado === 'muerto' || c.estado === 'desaparecido' ? c.estado : undefined;
+      return { nombre: c.nombre, sub: c.cargo || 'Personaje conocido', imagenUrl: c.imagenUrl, ...(estado ? { estado } : {}) };
     }
     case 'criatura': {
       const c = (e.bestiario ?? []).find((x) => x.id === en.id);
@@ -86,17 +102,35 @@ function fichaDe(e: Estado, en: EnlaceInv): Ficha | null {
       const f = (e.biblioteca ?? []).find((x) => x.id === en.id);
       return f ? { nombre: f.nombre, sub: 'Biblioteca', imagenUrl: f.imagenUrl } : null;
     }
+    case 'documento': {
+      const d = (e.documentos ?? []).find((x) => x.id === en.id && !x.recurso);
+      if (!d) return null;
+      if (!puedeVerDocumento(d, m.esDm, m.mios)) return FUERA;
+      return { nombre: d.titulo, sub: d.carpeta ? `Diario · ${d.carpeta}` : 'Diario', imagenUrl: d.imagenUrl };
+    }
+    case 'lugar': {
+      const x = marcasAtlas(e).find((y) => y.id === en.id);
+      if (!x) return null;
+      if (x.secreta && !m.esDm) return FUERA;
+      return { nombre: x.nombre, sub: `Atlas · ${mapaAtlas(e, x.mapaId)?.nombre ?? 'mapa'}` };
+    }
   }
 }
 
 /** Lo que se puede traer de la campaña, por tipo: solo lo que quien mira tiene a la vista. */
-function traibles(e: Estado, tipo: TipoEnlace): { id: string; nombre: string; sub?: string; imagenUrl?: string }[] {
+function traibles(e: Estado, tipo: TipoEnlace, m: Mira): { id: string; nombre: string; sub?: string; imagenUrl?: string }[] {
   switch (tipo) {
     case 'personaje': return e.personajes.map((p) => ({ id: p.id, nombre: p.nombre, imagenUrl: p.imagenUrl }));
     case 'conocido': return (e.conocidos ?? []).map((c) => ({ id: c.id, nombre: c.nombre, sub: c.cargo, imagenUrl: c.imagenUrl }));
     // Del bestiario, el de la party (el del Máster no se trae a la mesa de todos)
     case 'criatura': return (e.bestiario ?? []).filter((c) => libroDe(c) === 'party').map((c) => ({ id: c.id, nombre: c.nombre, imagenUrl: c.imagenUrl }));
     case 'objeto': return (e.biblioteca ?? []).map((f) => ({ id: f.id, nombre: f.nombre, imagenUrl: f.imagenUrl }));
+    // Las páginas del Diario que quien mira puede leer (sin los recursos: mapas, fichas, retratos)
+    case 'documento': return (e.documentos ?? []).filter((d) => !d.recurso && puedeVerDocumento(d, m.esDm, m.mios))
+      .map((d) => ({ id: d.id, nombre: d.titulo, sub: d.carpeta, imagenUrl: d.imagenUrl }));
+    // Los lugares del Atlas (sin los secretos, salvo para el Máster)
+    case 'lugar': return marcasAtlas(e).filter((x) => m.esDm || !x.secreta)
+      .map((x) => ({ id: x.id, nombre: x.nombre, sub: mapaAtlas(e, x.mapaId)?.nombre }));
   }
 }
 
@@ -159,7 +193,7 @@ interface Props {
   /** Abrir la ficha de un personaje de la party (la pestaña Individual). */
   onVerPersonaje: (id: string) => void;
   /** Ir a otra pestaña con algo abierto (Bestiario, Personajes conocidos). */
-  onIr: (pestana: 'bestiario' | 'conocidos', id: string) => void;
+  onIr: (pestana: 'bestiario' | 'conocidos' | 'diario' | 'atlas', id: string) => void;
 }
 
 export function Investigacion({ onVerPersonaje, onIr }: Props) {
@@ -186,6 +220,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     [estado, tablero, quienMira],
   );
   const esDm = rol?.tipo === 'dm';
+  const mira = useMemo(() => miraDe(rol), [rol]);
   /** El Máster puede poner cosas en secreto: lo nuevo no lo ve nadie más hasta que lo revele. */
   const [secreto, setSecreto] = useState(false);
   const secreta = esDm && secreto ? { secreta: true as const } : {};
@@ -702,10 +737,12 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
 
   // ── Abrir la ficha de verdad ──
   const abrirFicha = (en: EnlaceInv) => {
-    if (!fichaDe(estado, en)) { avisar('Eso ya no está en la campaña', true); return; }
+    const f = fichaDe(estado, en, mira);
+    if (!f) { avisar('Eso ya no está en la campaña', true); return; }
+    if (f.fuera) { avisar('Eso no lo tienes a la vista', true); return; }
     if (en.tipo === 'personaje') onVerPersonaje(en.id);
     else if (en.tipo === 'objeto') { const f = (estado.biblioteca ?? []).find((x) => x.id === en.id); if (f) detalle.verFicha(f); }
-    else onIr(en.tipo === 'criatura' ? 'bestiario' : 'conocidos', en.id);
+    else onIr(({ criatura: 'bestiario', conocido: 'conocidos', documento: 'diario', lugar: 'atlas' } as const)[en.tipo], en.id);
   };
 
   // ── Menús ──
@@ -721,7 +758,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   };
 
   const opcionesPieza = (p: PiezaVista): OpcionMenu[] => {
-    const o: OpcionMenu[] = [{ titulo: p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p) }];
+    const o: OpcionMenu[] = [{ titulo: p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p, mira) }];
     if (p.tipo !== 'sello') o.push({ texto: 'Ver en grande', icono: UI.lupa, onClick: () => setDialogo({ tipo: 'ver', pieza: p }) });
     if (p.enlace) o.push({ texto: 'Abrir su ficha', icono: UI.enlace, onClick: () => abrirFicha(p.enlace!) });
     if (firma) o.push({ texto: 'Atar un cordel desde aquí', icono: UI.enlace, onClick: () => setOrigen(p.id) });
@@ -872,7 +909,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               {/* Lo último que se tocó (movido, editado) queda encima de lo demás, como al dejar un papel sobre la mesa */}
               {[...piezas].sort((x, y) => x.actualizada - y.actualizada).map((p) => (
                 <Pergamino
-                  key={p.id} pieza={p} estado={estado} sitio={sitios.get(p.id)!} arrastrando={arrastre?.id === p.id} elegido={origen === p.id}
+                  key={p.id} pieza={p} estado={estado} mira={mira} sitio={sitios.get(p.id)!} arrastrando={arrastre?.id === p.id} elegido={origen === p.id}
                   objetivo={objetivo?.id === p.id ? (objetivo.ok ? 'si' : 'no') : null} marcado={marcado?.tipo === 'pieza' && marcado.id === p.id}
                   estampa={estampando.has(p.id)} onSaltar={saltarEstampa} movidoPor={arrastre?.id === p.id ? undefined : mueven[p.id]}
                   onBajar={fBajarPieza} onBajarSello={fBajarSello} onMenu={fMenuPieza} onVer={fVer} onAbrir={fAbrir}
@@ -986,7 +1023,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       )}
       {dialogo?.tipo === 'traer' && tablero && (
         <DialogoTraer
-          estado={estado}
+          estado={estado} mira={mira}
           onCancelar={() => setDialogo(null)}
           onElegir={(enlace, sello) => {
             const ok = hacer({
@@ -1030,7 +1067,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       )}
       {dialogo?.tipo === 'ver' && (
         <VerEnGrande
-          pieza={piezas.find((x) => x.id === dialogo.pieza.id) ?? dialogo.pieza} estado={estado}
+          pieza={piezas.find((x) => x.id === dialogo.pieza.id) ?? dialogo.pieza} estado={estado} mira={mira}
           onCerrar={() => setDialogo(null)}
           onAbrir={(en) => { setDialogo(null); abrirFicha(en); }}
         />
@@ -1077,8 +1114,8 @@ const nombreTipo = (t: TipoPieza) => ({ imagen: 'Imagen', nota: 'Nota', pista: '
 const iconoTipo = (t: TipoPieza) => ({ imagen: UI.camara, nota: UI.lapiz, pista: ICONOS.scroll, enlace: UI.enlace, sello: UI.chincheta })[t];
 
 /** El título que se lee de una pieza (el de su ficha si viene de la campaña). */
-function tituloPieza(e: Estado, p: PiezaInv): string {
-  if (p.enlace) return fichaDe(e, p.enlace)?.nombre ?? 'Ya no está en la campaña';
+function tituloPieza(e: Estado, p: PiezaInv, m: Mira): string {
+  if (p.enlace) return fichaDe(e, p.enlace, m)?.nombre ?? 'Ya no está en la campaña';
   if (p.tipo === 'sello') return 'Sello suelto';
   return p.titulo || (p.texto ? `${p.texto.slice(0, 40)}${p.texto.length > 40 ? '…' : ''}` : nombreTipo(p.tipo));
 }
@@ -1099,9 +1136,10 @@ function MiniTipo({ tipo }: { tipo: TipoPieza }) {
   return <span className={`inv-mini ${tipo}`} aria-hidden="true">{tipo === 'enlace' && <Icono d={UI.enlace} />}</span>;
 }
 
-const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando, elegido, objetivo, marcado, estampa, movidoPor, onBajar, onBajarSello, onMenu, onVer, onAbrir, onSaltar }: {
+const Pergamino = memo(function Pergamino({ pieza: p, estado, mira, sitio, arrastrando, elegido, objetivo, marcado, estampa, movidoPor, onBajar, onBajarSello, onMenu, onVer, onAbrir, onSaltar }: {
   pieza: PiezaVista;
   estado: Estado;
+  mira: Mira;
   sitio: { x: number; y: number };
   arrastrando: boolean;
   elegido: boolean;
@@ -1120,7 +1158,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
   onVer: (p: PiezaInv) => void;
   onAbrir: (p: PiezaInv) => void;
 }) {
-  const ficha = p.enlace ? fichaDe(estado, p.enlace) : null;
+  const ficha = p.enlace ? fichaDe(estado, p.enlace, mira) : null;
   // Lo que el Máster esconde: él (y quien lo puso) lo ve medio transparente, con una etiqueta que dice qué ve la party
   const secreto = p.aMedias ? null
     : p.oculta === 'todo' ? 'Oculto a la party'
@@ -1136,7 +1174,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
       onContextMenu={menuAqui} onPointerDownCapture={estampa ? () => onSaltar(p.id) : undefined}
     >
       {p.tipo !== 'sello' && (
-        <div className="papel" onPointerDown={(e) => onBajar(e, p)} onKeyDown={(e) => { if (e.key === 'Enter') onVer(p); }} tabIndex={0} aria-label={p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p)}>
+        <div className="papel" onPointerDown={(e) => onBajar(e, p)} onKeyDown={(e) => { if (e.key === 'Enter') onVer(p); }} tabIndex={0} aria-label={p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p, mira)}>
           {p.aMedias ? (
             <>
               {p.tipo === 'imagen' && <div className="marco velado"><span>?</span></div>}
@@ -1165,12 +1203,14 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
           {p.tipo === 'enlace' && (
             ficha ? (
               <>
-                <div className="retrato">{ficha.imagenUrl ? <img src={ficha.imagenUrl} alt="" draggable={false} /> : <span>{ficha.nombre.charAt(0)}</span>}</div>
+                <div className={`retrato${ficha.estado ? ` ${ficha.estado}` : ''}${ficha.fuera ? ' fuera' : ''}`}>
+                  {ficha.imagenUrl ? <img src={ficha.imagenUrl} alt="" draggable={false} /> : <span>{ficha.fuera ? '?' : ficha.nombre.charAt(0)}</span>}
+                </div>
                 <div className="quien">
                   <h3>{ficha.nombre}</h3>
-                  {ficha.sub && <small>{ficha.sub}</small>}
+                  {ficha.estado ? <small className={`inv-luto ${ficha.estado}`}>{ficha.estado === 'muerto' ? '† Muerto' : 'Desaparecido'}</small> : ficha.sub && <small>{ficha.sub}</small>}
                 </div>
-                <button type="button" className="abrir" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onAbrir(p); }}>Abrir su ficha</button>
+                {!ficha.fuera && <button type="button" className="abrir" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onAbrir(p); }}>{p.enlace?.tipo === 'documento' ? 'Leer en el Diario' : p.enlace?.tipo === 'lugar' ? 'Ver en el Atlas' : 'Abrir su ficha'}</button>}
               </>
             ) : <p className="perdida">Ya no está en la campaña</p>
           )}
@@ -1358,12 +1398,12 @@ function DialogoPieza({ tipo, inicial, archivo, subir, onGuardar, onCancelar }: 
   );
 }
 
-function DialogoTraer({ estado, onElegir, onCancelar }: { estado: Estado; onElegir: (en: EnlaceInv, s: Sello) => void; onCancelar: () => void }) {
+function DialogoTraer({ estado, mira, onElegir, onCancelar }: { estado: Estado; mira: Mira; onElegir: (en: EnlaceInv, s: Sello) => void; onCancelar: () => void }) {
   const [tipo, setTipo] = useState<TipoEnlace>('personaje');
   const [q, setQ] = useState('');
   const def = ENLACES.find((x) => x.id === tipo)!;
   const normal = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-  const lista = traibles(estado, tipo).filter((x) => !q || normal(x.nombre).includes(normal(q))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const lista = traibles(estado, tipo, mira).filter((x) => !q || normal(x.nombre).includes(normal(q))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   return (
     <Dialogo titulo="Traer de la campaña" ancho={720} onCancelar={onCancelar}>
       <div className="inv-pestanas" role="tablist">
@@ -1449,10 +1489,10 @@ function DialogoParaQuien({ estado, pieza, onGuardar, onCancelar }: { estado: Es
   );
 }
 
-function VerEnGrande({ pieza: p, estado, onCerrar, onAbrir }: { pieza: PiezaVista; estado: Estado; onCerrar: () => void; onAbrir: (en: EnlaceInv) => void }) {
-  const ficha = p.enlace ? fichaDe(estado, p.enlace) : null;
+function VerEnGrande({ pieza: p, estado, mira, onCerrar, onAbrir }: { pieza: PiezaVista; estado: Estado; mira: Mira; onCerrar: () => void; onAbrir: (en: EnlaceInv) => void }) {
+  const ficha = p.enlace ? fichaDe(estado, p.enlace, mira) : null;
   const imagen = p.tipo === 'imagen' ? p.imagenUrl : ficha?.imagenUrl;
-  const titulo = p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p);
+  const titulo = p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p, mira);
   return (
     <Capa>
       <div className="velo" onClick={onCerrar} />
@@ -1463,11 +1503,12 @@ function VerEnGrande({ pieza: p, estado, onCerrar, onAbrir }: { pieza: PiezaVist
           <h2>{titulo}</h2>
           {p.estado && <span className={`inv-estampa ${p.estado}`}>{p.estado === 'confirmado' ? 'Confirmado' : 'Descartado'}</span>}
           {ficha?.sub && <small className="sub">{ficha.sub}</small>}
+          {ficha?.estado && <small className={`inv-luto ${ficha.estado}`}>{ficha.estado === 'muerto' ? '† Muerto' : 'Desaparecido'}</small>}
           {p.aMedias && <p className="velado">El Máster aún no ha enseñado el resto de esta pista.</p>}
           {p.texto && <p>{p.texto}</p>}
           <small className="firma">Lo clavó {autorTexto(estado, p.autor)}</small>
           <div className="acciones">
-            {p.enlace && ficha && <button type="button" className="inv-placa pri" onClick={() => onAbrir(p.enlace!)}>Abrir su ficha</button>}
+            {p.enlace && ficha && !ficha.fuera && <button type="button" className="inv-placa pri" onClick={() => onAbrir(p.enlace!)}>{p.enlace.tipo === 'documento' ? 'Leer en el Diario' : p.enlace.tipo === 'lugar' ? 'Ver en el Atlas' : 'Abrir su ficha'}</button>}
             <button type="button" className="inv-placa" autoFocus onClick={onCerrar}>Cerrar</button>
           </div>
         </div>

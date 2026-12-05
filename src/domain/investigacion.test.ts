@@ -86,6 +86,9 @@ describe('Tablero de investigación: herramienta y acciones', () => {
     expect(() => hacer(base, poner('p9', nota, 1e9, 0))).toThrow('fuera');
     const enlace = hacer(base, { tipo: 'poner-pieza-inv', piezaId: 'p3', tableroId: 't1', pieza: 'enlace', x: 0, y: 300, datos: { enlace: { tipo: 'personaje', id: pj2.id }, sello: { color: 'azul', dibujo: 'persona' } } }, uno);
     expect(piezaInv(enlace, 'p3')?.enlace).toEqual({ tipo: 'personaje', id: pj2.id });
+    // También páginas del Diario y lugares del Atlas
+    for (const tipo of ['documento', 'lugar'] as const) expect(motivoDatosPieza('enlace', { enlace: { tipo, id: 'x' }, sello: nota.sello })).toBeNull();
+    expect(motivoDatosPieza('enlace', { enlace: { tipo: 'hechizo' as never, id: 'x' }, sello: nota.sello })).toMatch(/no vale/);
   });
 
   it('un sello suelto lleva nombre y tamaño (mediano si no dice nada)', () => {

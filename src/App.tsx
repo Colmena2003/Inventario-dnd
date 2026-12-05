@@ -112,7 +112,7 @@ export default function App() {
   useEffect(() => { if (propio) setActivo(propio); }, [propio, campana]);
   const personajeActivo = (activo && estado.personajes.some((p) => p.id === activo) ? activo : null) ?? propio ?? estado.personajes[0]?.id ?? null;
   /** Algo que abrir al llegar a una pestaña desde otra (el tablero de investigación abre la ficha de lo que trae). */
-  const [abrirEn, setAbrirEn] = useState<{ pestana: 'bestiario' | 'conocidos'; id: string } | null>(null);
+  const [abrirEn, setAbrirEn] = useState<{ pestana: 'bestiario' | 'conocidos' | 'diario' | 'atlas'; id: string } | null>(null);
   // La ficha de un personaje abierta encima del tablero (ui/mesa/FichaEnMesa.tsx)
   const [fichaMesa, setFichaMesa] = useState<string | null>(null);
   const cerrarFichaMesa = useCallback(() => setFichaMesa(null), []);
@@ -312,7 +312,7 @@ export default function App() {
               </>
             ) : pestana === 'diario' ? (
               <>
-                <Diario busqueda={busqueda} />
+                <Diario busqueda={busqueda} abrir={abrirEn?.pestana === 'diario' ? abrirEn.id : undefined} />
                 {flotante()}
               </>
             ) : pestana === 'tiendas' ? (
@@ -327,7 +327,7 @@ export default function App() {
               </>
             ) : pestana === 'atlas' ? (
               <>
-                <Atlas />
+                <Atlas abrir={abrirEn?.pestana === 'atlas' ? abrirEn.id : undefined} />
                 {flotante()}
               </>
             ) : pestana === 'investigacion' ? (

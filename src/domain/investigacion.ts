@@ -44,8 +44,12 @@ export type ColorCinta = 'rojo' | 'verde' | 'azul' | 'morado' | 'oro' | 'gris';
  */
 export type TipoPieza = 'imagen' | 'nota' | 'pista' | 'enlace' | 'sello';
 
-/** Lo que se puede traer de la campaña a la mesa: abre su ficha de verdad. */
-export type TipoEnlace = 'personaje' | 'conocido' | 'criatura' | 'objeto';
+/**
+ * Lo que se puede traer de la campaña a la mesa: abre su ficha de verdad. `documento`: una página del Diario; `lugar`:
+ * una marca del Atlas.
+ */
+export type TipoEnlace = 'personaje' | 'conocido' | 'criatura' | 'objeto' | 'documento' | 'lugar';
+export const TIPOS_ENLACE: readonly TipoEnlace[] = ['personaje', 'conocido', 'criatura', 'objeto', 'documento', 'lugar'];
 export interface EnlaceInv { tipo: TipoEnlace; id: string }
 
 /** En qué punto está una pieza: teoría (sin marca), confirmada o descartada. */
@@ -294,7 +298,7 @@ export function motivoDatosPieza(tipo: TipoPieza, d: Partial<DatosPieza>, parcia
   if (tipo === 'enlace' && !parcial && !d.enlace) return 'Falta lo que se trae de la campaña';
   if (d.enlace !== undefined) {
     if (tipo !== 'enlace') return 'Solo las fichas llevan enlace';
-    if (!['personaje', 'conocido', 'criatura', 'objeto'].includes(d.enlace.tipo) || !d.enlace.id) return 'Ese enlace no vale';
+    if (!TIPOS_ENLACE.includes(d.enlace.tipo) || !d.enlace.id) return 'Ese enlace no vale';
   }
   if ((tipo === 'nota' || tipo === 'pista') && !parcial && !(d.titulo?.trim() || d.texto?.trim())) return 'Escribe algo en el pergamino';
   return null;

@@ -220,6 +220,22 @@
 .inv-para-quien label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #4a3826; border-radius: 4px; cursor: pointer; font: 16px var(--f-texto); color: var(--fx-titulo); }
 .inv-para-quien label.on { border-color: var(--fx-oro); background: rgb(255 220 150 / .08); }
 
+/* ── Retratos vivos: muerto (gris, con una banda negra de luto) o desaparecido (desvaído, con interrogante) ── */
+.inv-pieza.enlace .retrato { position: relative; }
+.inv-pieza.enlace .retrato.muerto img, .inv-pieza.enlace .retrato.muerto span { filter: grayscale(1) brightness(.7) contrast(1.1); }
+.inv-pieza.enlace .retrato.muerto { border-color: #555; }
+.inv-pieza.enlace .retrato.muerto::after { content: ''; position: absolute; left: -10px; right: -10px; top: 60%; height: 9px; transform: rotate(-38deg);
+  background: #111; box-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+.inv-pieza.enlace .retrato.desaparecido img, .inv-pieza.enlace .retrato.desaparecido span { filter: sepia(.5) blur(1.2px) opacity(.55); }
+.inv-pieza.enlace .retrato.desaparecido::after { content: '?'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font: 700 30px var(--f-titulo); color: #f1dfb4; text-shadow: 0 2px 4px #000; }
+.inv-pieza.enlace .retrato.fuera { border-style: dashed; }
+.inv-luto { font: italic 600 13px var(--f-texto) !important; letter-spacing: .04em; }
+.inv-luto.muerto { color: #c9b9a6 !important; }
+.inv-luto.desaparecido { color: #d8b56a !important; }
+.inv-grande .inv-luto { display: block; margin-bottom: 8px; font-size: 16px !important; }
+.inv-pieza.enlace:has(.retrato.muerto) .papel { filter: saturate(.6); }
+
 /* ── Otro lo está moviendo: un cartel encima del sello y el papel con un brillo suave ── */
 .inv-moviendo { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%) rotate(calc(var(--giro) * -1)); white-space: nowrap;
   padding: 3px 9px; background: #1d1610; color: var(--fx-oro-claro); border: 1px solid #6a5232; border-radius: 3px; font: 600 13px var(--f-datos);
