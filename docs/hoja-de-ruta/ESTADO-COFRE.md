@@ -33,14 +33,24 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-05 · Barra de acciones, paso 4: medallón de clase** (rama `cofre/conteo-recursos`, sin publicar; zona del PC 1
+**2026-12-06 · Barra de acciones, paso 5: concentración automática** (rama `cofre/concentracion-auto`, sin publicar).
+`automatizacion.ts`: `danosConcentracion(antes, después)` (quien se concentra, recibe daño, PV temporales incluidos, y
+sigue en pie) y `reaccionarPv` también para criaturas (a 0 PV o incapacitada pierde la concentración). En el almacén,
+`combate.trasAccion` (enganchado en `alHacer` de `cofre.tsx`, solo en el navegador que hizo la acción): tras
+`dano-conjuro`, `ataque-criatura`, `conjuro-criatura`, `area-en-turno` y `resolver-turno`, la salvación de todos; tras
+`cambiar-pv` y `aplicar-dano`, solo la de las criaturas (los personajes ya la tenían). Respeta el automatismo
+`concentracion` (apagado / confirmar). La CD usa la edición de la campaña (es de la mesa, según la regla de la casa).
+Texto oficial en `condiciones.json` (Concentración 2014 y 2024). Pruebas `concentracionAuto.test.ts`; a mano en
+«Prueba Cenicienta» (Garra de una criatura → salvación sola, CD 10). Pendiente: Rayo abrasador y parecidos (varias
+fuentes) hacen una sola salvación con el daño sumado.
+
+**2026-12-05 · Barra de acciones, paso 4: medallón de clase** (rama `cofre/conteo-recursos`, publicada en `main` 175ae8f el 2026-12-06; zona del PC 1
 con el sí de la dueña). `ui/mesa/MedallonClase.tsx`: escudo con el dibujo de la clase de más nivel (`ICONO_CLASE`,
 game-icons.net CC BY, no BG3) abajo a la derecha del token de la barra (a la izquierda está el botón de viaje y arriba,
 las insignias del token); ficha informativa con todas las clases. `claseDe` exportado de `ui/clases.tsx`. Solo en la
 barra de mano: los tokens del mapa no llevan medallón (proponer si se quiere).
 
-**2026-12-05 · Barra de acciones, paso 3: Ataque extra y acciones por edición** (rama `cofre/conteo-recursos`, sin
-publicar; zona del PC 1 con el sí de la dueña). `economia.ts`: `ataquesPorAccion` (Extra Attack/Ataque extra o
+**2026-12-05 · Barra de acciones, paso 3: Ataque extra y acciones por edición** (rama `cofre/conteo-recursos`, publicada en `main` 175ae8f el 2026-12-06; zona del PC 1 con el sí de la dueña). `economia.ts`: `ataquesPorAccion` (Extra Attack/Ataque extra o
 adicional = 2, «(2)»/Two Extra Attacks = 3, «(3)»/Three = 4, Thirsting Blade = 2), `atacando`, `gastarAtaque` (otra
 acción al pasarse). `accionesComunes.ts`: Empujar/Agarrar `ataque: true` (un ataque de Atacar; 2024 sin tirada, CD 8 +
 FUE + competencia en el registro), `adicionalDe` (solo con Acción astuta / Nimble Escape), `comunesDe` por edición del
@@ -49,14 +59,14 @@ Acción astuta en `clases.json`; Empujar/Agarrar 2024 como opción del Golpe des
 `dotes.json` (Grappler); el texto básico de 2014 (Shoving/Grappling) no está en el compendio local. Pendiente: Paso del
 viento (gasta ki) y el monje 2024 con DES para la CD. Pruebas en `costesBarra.test.ts`; a mano en «Prueba Cenicienta».
 
-**2026-12-05 · Barra de acciones, paso 2: costes y oscurecido** (rama `cofre/conteo-recursos`, sin publicar; zona del
+**2026-12-05 · Barra de acciones, paso 2: costes y oscurecido** (rama `cofre/conteo-recursos`, publicada en `main` 175ae8f el 2026-12-06; zona del
 PC 1 con el sí de la dueña). `domain/costesBarra.ts` (qué cuesta cada icono y si falta: solo en combate, cuenta varias
 del mismo) y `ui/mesa/CostesIcono.tsx` (marcas: acción círculo verde, adicional triángulo naranja, reacción rombo
 violeta; formas propias, no de BG3). Puesto en `BarraMano.tsx` (rasgos, conjuros, objetos, armas: no se oscurecen
 mientras dura la acción de Atacar), `MovimientoBarra.tsx` (acciones comunes) y `BarraCriatura.tsx`. Pruebas
 `costesBarra.test.ts`; visto en local «Prueba Cenicienta».
 
-**2026-12-05 · Barra de acciones, paso 1: conteo de recursos** (rama `cofre/conteo-recursos`, sin publicar). La dueña
+**2026-12-05 · Barra de acciones, paso 1: conteo de recursos** (rama `cofre/conteo-recursos`, publicada en `main` 175ae8f el 2026-12-06). La dueña
 pidió (2026-12-05) revisar la barra y pasarla a «a lo BG3» en 5 pasos; **toca zona del PC 1 con su sí**
 (`tiposMesa.ts` `DESHACIBLES_MESA` += `accion-comun`). Hecho: acción `atacar-arma` (`gastarPorAtaque`, contador
 `economia.ataques`: el primer ataque del turno gasta la acción y los demás van dentro); `gastar-conjuro` (no ritual),

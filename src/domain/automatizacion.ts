@@ -13,11 +13,33 @@ import { usa } from './herramientas';
 import { hoja } from './hoja';
 import { cambiarPv } from './personajes';
 import { conArmaduraPesada, FURIA, primerNombre } from './reglas';
-import type { Estado, Personaje } from './tipos';
-import { terminarConcentracion } from './uso';
+import type { Estado, Instancia, Personaje } from './tipos';
+import { concentracionDe, terminarConcentracion } from './uso';
 import { conPersonaje as fijar } from './conPersonaje';
 
 const INCONSCIENTE = 'inconsciente';
+
+/**
+ * Quien se concentraba y ha recibido daño en este cambio, sigue en pie y sigue concentrado: le toca su salvación de
+ * concentración (la tira la app, ui de combate). Personajes y criaturas; `soloCriaturas` para los caminos que ya la
+ * piden para los personajes (daño a mano, aplicar desde el registro). El daño cuenta también lo que se llevan los PV
+ * temporales: «whenever you take damage».
+ */
+export function danosConcentracion(antes: Estado, despues: Estado, soloCriaturas = false): { id: string; conjuro: string; dano: number }[] {
+  const r: { id: string; conjuro: string; dano: number }[] = [];
+  const pares: [{ id: string; pvActual: number; pvTemporales?: number }, { id: string; pvActual: number; pvTemporales?: number } | undefined][] = [
+    ...(soloCriaturas ? [] : antes.personajes.map((p) => [p, despues.personajes.find((x) => x.id === p.id)] as const)),
+    ...(antes.instancias ?? []).map((i) => [i, (despues.instancias ?? []).find((x) => x.id === i.id)] as const),
+  ].map(([a, d]) => [a, d]);
+  for (const [a, d] of pares) {
+    if (!d || d.pvActual <= 0) continue;
+    const dano = (a.pvActual + (a.pvTemporales ?? 0)) - (d.pvActual + (d.pvTemporales ?? 0));
+    if (dano <= 0) continue;
+    const conjuro = concentracionDe(antes, a.id);
+    if (conjuro && concentracionDe(despues, a.id)) r.push({ id: a.id, conjuro, dano });
+  }
+  return r;
+}
 
 /** [5e] Con tres éxitos queda estable; con tres fallos, muere. */
 export const SALVACIONES_MUERTE = 3;
@@ -44,11 +66,18 @@ export function acabarFuriaConPesada(e: Estado): Estado {
  * reacciona al cruzar el 0, así que quitar a mano la condición a quien sigue a 0 PV no la vuelve a poner.
  */
 export function reaccionarPv(antes: Estado, despues: Estado): Estado {
-  if (antes.personajes === despues.personajes || !usa(despues, 'automatizacion')) return despues;
+  if ((antes.personajes === despues.personajes && antes.instancias === despues.instancias) || !usa(despues, 'automatizacion')) return despues;
   let r = despues;
   const ed = edicionDe(despues);
   // [5e] Quedar incapacitado (paralizado, aturdido, dormido…) acaba con la concentración
-  const incapacitado = (p: Personaje) => p.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica?.incapacitado; });
+  const incapacitado = (p: Pick<Personaje | Instancia, 'condiciones'>) => p.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica?.incapacitado; });
+  // [5e] Las criaturas también: a 0 PV (muerta o fuera de combate) o incapacitada, pierde su concentración
+  // (2014: «Being incapacitated or killed»; 2024: «Incapacitated or Dead»)
+  for (const i of despues.instancias ?? []) {
+    const previa = (antes.instancias ?? []).find((x) => x.id === i.id);
+    if (!previa || previa === i) continue;
+    if ((previa.pvActual > 0 && i.pvActual <= 0) || (!incapacitado(previa) && incapacitado(i))) r = terminarConcentracion(r, i.id);
+  }
   for (const p of despues.personajes) {
     const previo = antes.personajes.find((x) => x.id === p.id);
     if (previo && !incapacitado(previo) && incapacitado(p)) r = terminarConcentracion(r, p.id);

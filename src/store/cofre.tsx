@@ -68,7 +68,9 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const s = useSesion();
   // El historial necesita `b` para deshacer, y `b` le avisa de cada acción: se unen por una referencia
   const registrar = useRef<(a: Accion, antes: Estado, despues: Estado) => void>();
-  const alHacer = useCallback((a: Accion, antes: Estado, despues: Estado) => registrar.current?.(a, antes, despues), []);
+  // Y el combate, para la salvación de concentración tras un daño que no pasa por sus botones (conjuros, criaturas)
+  const trasAccion = useRef<(a: Accion, antes: Estado, despues: Estado) => void>();
+  const alHacer = useCallback((a: Accion, antes: Estado, despues: Estado) => { registrar.current?.(a, antes, despues); trasAccion.current?.(a, antes, despues); }, []);
   const b = useBase(s.estado, s.rol, s.actor, s.usuario, s.mandar, alHacer);
   const historial = useHistorial(b, `${s.sync.activa?.id ?? ''}|${JSON.stringify(s.rol)}`);
   registrar.current = historial.registrar;
@@ -76,6 +78,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const inventario = useInventario(b, registro.lanzarDados);
   const ficha = useFicha(b, s.codigo, s.tomarNuevo);
   const combate = useCombate(b, registro);
+  trasAccion.current = combate.trasAccion;
   const campana = useCampana(b);
 
   // Lo que ve quien no es DM (A1.3, visibilidad.ts): sin servidor, la pantalla esconde lo oculto y lo que es lo sin
