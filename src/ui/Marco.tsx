@@ -189,7 +189,8 @@ function Cajon({ activa, onPestana, onMesa, onCerrar, boton }: { activa: Pestana
               <button key={t.id} type="button" className="cajon-item" aria-current={t.id === activa ? 'page' : undefined} onClick={() => ir(t.id)}>
                 <span className="dot"><Icono d={t.d} /></span>
                 <span className="cajon-txt"><b>{t.label}</b>{t.titulo && t.titulo !== t.label && <small>{t.titulo}</small>}</span>
-                <kbd title="Atajo de teclado">{visibles.indexOf(t) + 1}</kbd>
+                {/* Los atajos son del 1 al 9: a partir de la décima pestaña no hay */}
+                {visibles.indexOf(t) < 9 && <kbd title="Atajo de teclado">{visibles.indexOf(t) + 1}</kbd>}
               </button>
             ))}
             {g.id === 'inventario' && sel.tesoro && (

@@ -224,8 +224,8 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
           else tocar();
         });
       },
-      onPointerEnter: (e: React.PointerEvent) => { bajoRaton.id = o.id; if (!arrastre) mostrar(o, e.currentTarget); },
-      onPointerLeave: () => { if (bajoRaton.id === o.id) bajoRaton.id = null; ocultar(); },
+      onPointerEnter: (e: React.PointerEvent) => { bajoRaton.id = o.id; bajoRaton.el = e.currentTarget; if (!arrastre) mostrar(o, e.currentTarget); },
+      onPointerLeave: () => { if (bajoRaton.id === o.id) { bajoRaton.id = null; bajoRaton.el = null; } ocultar(); },
       onDoubleClick: onDoble ? () => { window.clearTimeout(espera.current); onDoble(o); } : undefined,
       onContextMenu: (e: React.MouseEvent) => {
         e.preventDefault(); e.stopPropagation(); ocultar();

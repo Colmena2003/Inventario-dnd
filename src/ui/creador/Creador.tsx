@@ -32,18 +32,19 @@ import { registrarMotorCreador } from '../../store/motorCreador';
 // El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
 registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor });
 
-const GUARDADO = 'cofre:creador';
+// El borrador a medias, uno por campaña: si no, las tiradas y el oro de una campaña aparecían al crear en otra
+const guardado = (campana: string) => `cofre:creador:${campana}`;
 
-function leer(e: Estado): Borrador {
+function leer(e: Estado, campana: string): Borrador {
   try {
-    const b = JSON.parse(sessionStorage.getItem(GUARDADO) ?? 'null') as Borrador | null;
+    const b = JSON.parse(sessionStorage.getItem(guardado(campana)) ?? 'null') as Borrador | null;
     if (b && b.base && Array.isArray(b.niveles) && Array.isArray(b.tiradas) && Array.isArray(b.equipo) && typeof b.nivel === 'number') return b;
   } catch { /* sin almacenamiento: se empieza de cero */ }
   return borradorVacio(e);
 }
 
-function guardar(b: Borrador | null) {
-  try { if (b) sessionStorage.setItem(GUARDADO, JSON.stringify(b)); else sessionStorage.removeItem(GUARDADO); } catch { /* nada */ }
+function guardar(campana: string, b: Borrador | null) {
+  try { if (b) sessionStorage.setItem(guardado(campana), JSON.stringify(b)); else sessionStorage.removeItem(guardado(campana)); } catch { /* nada */ }
 }
 
 const TEXTO_EDICION: Record<Edicion, { titulo: string; libro: string; puntos: string[] }> = {
@@ -148,9 +149,10 @@ export interface DestinoCreador {
 
 /** `elegirModo`: empieza preguntando si paso a paso o a mano (al añadir un personaje; no al volver desde «Crear a mano»). */
 export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAviso }: { propio?: boolean; destino?: DestinoCreador; elegirModo?: boolean; onCerrar: (creado?: unknown) => void; onAMano?: () => void; onAviso: (t: string, error?: boolean) => void }) {
-  const { estado, crearPersonajeGuiado, publicarImagen } = useCofre();
+  const { estado, crearPersonajeGuiado, publicarImagen, sync } = useCofre();
+  const campana = sync.activa?.id ?? '';
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
-  const [b, setB] = useState<Borrador>(() => destino ? destino.inicial ?? borradorVacio(estado) : leer(estado));
+  const [b, setB] = useState<Borrador>(() => destino ? destino.inicial ?? borradorVacio(estado) : leer(estado, campana));
   const [paso, setPaso] = useState<Paso>('origen');
   const [eligiendo, setEligiendo] = useState(!!(elegirModo && onAMano && !destino));
   // Cada «Empezar de cero» vuelve a montar la elección de reglas: si estaba en la pregunta de Tasha, vuelve a la edición
@@ -159,7 +161,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
   const [creando, setCreando] = useState(false);
   useEscape(onCerrar);
   useEffect(() => { let vivo = true; cargarCompendio().then((l) => { if (vivo) setLista(l); }).catch(() => {}); return () => { vivo = false; }; }, []);
-  useEffect(() => { if (!destino) guardar(b); }, [b, destino]);
+  useEffect(() => { if (!destino) guardar(campana, b); }, [b, destino, campana]);
   const cambiar = (c: Partial<Borrador>) => { setError(null); setB((x) => ({ ...x, ...c })); };
 
   const cat = useMemo(() => (lista && b.edicion ? catalogoDeBorrador(lista, b) : null), [lista, b]);
@@ -185,7 +187,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
       const tokenUrl = b.tokenUrl ? await publicarImagen(b.tokenUrl) : undefined;
       const r = crearPersonajeGuiado({ ...b, imagenUrl, tokenUrl }, cat, { propio });
       if (!r.ok) { setError(r.motivo); return; }
-      guardar(null);
+      guardar(campana, null);
       onAviso(`${b.nombre.trim()} se une a la party`);
       onCerrar(true);
     } catch (err) { setError(err && typeof err === 'object' && 'message' in err ? String(err.message) : 'No se pudo guardar la ficha.'); } finally { setCreando(false); }

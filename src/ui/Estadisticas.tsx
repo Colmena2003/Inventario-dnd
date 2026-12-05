@@ -115,6 +115,12 @@ function ColorPersonaje({ p, conNombre }: { p: Personaje; conNombre?: boolean })
     }, 400);
     return () => clearTimeout(t);
   }, [color]);
+  // Si el selector se cierra (otro personaje, otra vista) con un color a medio guardar, se guarda ya
+  const actual = useRef(color);
+  actual.current = color;
+  useEffect(() => () => {
+    if (actual.current !== ultimo.current.color) acciones.current.guardarPersonaje({ ...ultimo.current, color: actual.current }, false);
+  }, []);
   return (
     <label className="chip est-color" title={`Color de ${p.nombre} en toda la página`}>
       <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label={`Color de ${p.nombre}`} />

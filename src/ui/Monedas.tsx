@@ -1,6 +1,6 @@
 // Pantalla 9 del diseño: tesoro común, monedas por personaje, repartir botín y carga.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   aplicarMonedas, cambio, CERO, cuantas, escalar, monedasActivas, NOMBRE_MONEDA, repartir, sumar, texto, vacia, VALOR_PC,
   type Cambio, type ClaveMoneda,
@@ -158,6 +158,14 @@ function Botin({ avisar }: { avisar: Avisar }) {
   const { estado, actor, monedas } = useCofre();
   const [botin, setBotin] = useState<TMonedas>({ ...CERO });
   const [sel, setSel] = useState<string[]>(() => estado.personajes.map((p) => p.id));
+  // Un personaje que llega con la pantalla abierta entra marcado (antes se quedaba fuera del reparto sin avisar)
+  const vistos = useRef(new Set(estado.personajes.map((p) => p.id)));
+  useEffect(() => {
+    const nuevos = estado.personajes.filter((p) => !vistos.current.has(p.id)).map((p) => p.id);
+    if (!nuevos.length) return;
+    nuevos.forEach((id) => vistos.current.add(id));
+    setSel((s) => [...s, ...nuevos]);
+  }, [estado.personajes]);
   const [convertir, setConvertir] = useState(false);
   const elegidos = estado.personajes.filter((p) => sel.includes(p.id));
   const n = elegidos.length;
