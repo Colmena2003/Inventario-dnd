@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -139,6 +139,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'El mapa del mundo, donde la party y el DM apuntan lo que descubren de cada lugar',
     incluye: ['Varios mapas: continente, región y ciudad', 'Marcas con icono, color y estado: rumor, confirmado o despejado', 'Marcas secretas del DM que enseña con un clic', 'Distancias en kilómetros'],
     sinElla: 'Desaparece la pestaña Atlas; los mapas y las marcas se guardan para cuando vuelva.',
+  },
+  {
+    id: 'investigacion', grupo: 'mundo', porDefecto: true, nombre: 'Tablero de investigación',
+    lema: 'Una mesa de pergaminos donde la party une pistas, retratos y sospechas con cordel',
+    incluye: ['Varios tableros: trama principal, facciones, misterios…', 'Imágenes, notas, pistas y fichas de la campaña sujetas con sellos de lacre', 'Cordeles con color, a trazos para las sospechas y con su etiqueta', 'Toda la party a la vez, cada cosa firmada por quien la puso'],
+    sinElla: 'Desaparece la pestaña del tablero; los pergaminos y los cordeles se guardan para cuando vuelva.',
   },
 ];
 

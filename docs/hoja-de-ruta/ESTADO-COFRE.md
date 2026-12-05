@@ -9,7 +9,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
 
 ## Pide a la Mesa
-(Lo que el Cofre necesita que cambie el PC 1. Nada por ahora.)
+(Lo que el Cofre necesita que cambie el PC 1.)
+- **C2, tablero de detective, pasa al Cofre** (decidido por la dueña el 2026-12-02): lo hace el PC 2 como herramienta
+  del cofre (`docs/hoja-de-ruta/TABLERO-INVESTIGACION.md`). Quitad C2 de vuestro M-10 en `PC1-MESA.md`; C3 sigue
+  siendo vuestro. Usará `TableroLienzo` sin cambios, como el Atlas; si necesita tocar `src/tablero/`, os lo pido aquí.
 
 ## Pendiente (repaso del 2026-12-05)
 (Hecho fuera del PC 2, a petición de la dueña, cruzando `PC2-COFRE.md` con este diario y las ramas sin fusionar.
@@ -29,6 +32,42 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   antes de borrarla).
 
 ## Diario
+
+**2026-12-05 · Tablero de investigación, fase 3** (misma rama, subida, sin PR, **sin publicar: INC-9**). Retratos vivos;
+traer páginas del Diario y lugares del Atlas; día de la campaña en cada pista y línea del tiempo; zonas de tinta.
+Detalle en `TABLERO-INVESTIGACION.md` §5. Con esto el plan del tablero está completo.
+- **SQL esperando permiso:** el mismo `22`, ahora también deja a un jugador mover y agrandar una zona de otro. Sin aplicar.
+- Pruebas: 25 en `investigacion.test.ts`; 1 comprobación más en `probar-tablas` (todo bien); 1291 unitarias y build en
+  verde. e2e: 11 bien y 2 mal en `mesa-fichas.e2e.ts` (bestiario del Máster en la Mesa), que **también fallan en `main`
+  limpio**: son del PC 1, no del tablero. A mano en «Prueba Mérida».
+
+**2026-12-05 · Tablero de investigación, fase 2** (rama `cofre/tablero-investigacion`, subida, sin PR, **sin publicar:
+INC-9**). Estados Teoría / Confirmado / Descartado; modo secreto del Máster; pistas a medias y para quién; revelación con
+el lacre estampándose y apunte en el registro; aviso de quién mueve un pergamino. Detalle en
+`TABLERO-INVESTIGACION.md` §5.
+- **SQL esperando permiso:** el mismo `22-investigacion.sql`, ahora también con `revelada` entre lo que solo cambia el
+  Máster. Sigue sin aplicar.
+- Pruebas: 22 en `investigacion.test.ts`; 2 comprobaciones más en `probar-tablas` (todo bien); 1288 unitarias y build en
+  verde. A mano en la campaña local «Prueba Mérida» como Máster y como Mérida. El aviso de quién mueve solo se ve con
+  servidor: no probado a mano.
+
+**2026-12-03 · Tablero de investigación, fase 1** (rama `cofre/tablero-investigacion`, subida, sin PR). Estilo «mesa de
+pergamino» elegido por la dueña (fantasía de rol, nunca detective moderno) y ocho añadidos para las fases 2 y 3 (ver
+`TABLERO-INVESTIGACION.md`). Hecho: varios tableros con cinta de color; imágenes (también con Ctrl+V), notas, pistas,
+sellos sueltos y fichas de la campaña; sello de lacre con color y dibujo; cordel de sello a sello con color, a trazos y
+etiqueta; atar y crear de un gesto; clic derecho; bloquear; doble clic para verlo en grande; «Abrir su ficha».
+- **SQL esperando permiso:** `supabase/22-investigacion.sql` (tabla `e_investigacion`; redefine `tablas_nombres`,
+  `estado_de_tablas`, `aplicar_accion` y `pasar_a_tablas` desde el 21). Lo aplica el PC 1 con el sí de la dueña cuando
+  esté en `main`. Sin él, en las campañas en tablas no se guarda nada del tablero; en las locales y en las de una fila, sí.
+- Pruebas: 15 en `investigacion.test.ts`; 9 comprobaciones nuevas en `probar-tablas` (en verde contra el servidor
+  local); 1251 unitarias, build y 13 e2e en verde. A mano en la campaña local «Prueba Mérida» como Máster y como Aldric.
+- Falta: fases 2 (estados, ocultos del Máster, revelar por partes y a quién, revelación con animación, aviso de quién
+  mueve) y 3 (retratos vivos, zonas de tinta, fecha de la campaña, arrastrar desde Diario y Atlas).
+
+**2026-12-02 · Tablero de investigación: plan** (rama `cofre/tablero-investigacion`, solo documentos). Encargo de la
+dueña con cuatro partes (elementos y varios tableros, chinchetas con color e icono, hilos, colaboración y control del
+DM). Decidido: va en el Cofre y lo hace el PC 2 (era C2 del PC 1). Plan por fases en `TABLERO-INVESTIGACION.md`.
+Antes de programar, enseñar a la dueña cómo se verá. SQL nuevo cuando toque (el siguiente libre tras el 21).
 
 **2026-12-02 · C-7, segunda vuelta: regateo en directo** (rama `cofre/tiendas-trato`, sale de main, sin publicar).
 Pedido por la dueña: (1) al vender, el jugador puede no poner precio (`Trato.sinPrecio`) y el Máster dice cuánto da;

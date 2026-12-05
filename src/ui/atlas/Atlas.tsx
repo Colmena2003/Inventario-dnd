@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as EventoRaton, type PointerEvent as EventoPuntero } from 'react';
 import {
-  autorDe, COLOR_DE_ICONO, COLORES_MARCA, ESTADOS_MARCA, hexDeColor, ICONOS_MARCA, mapaInicial, mapasAtlas, marcasDeMapa, NOMBRE_MAX,
+  autorDe, COLOR_DE_ICONO, COLORES_MARCA, ESTADOS_MARCA, hexDeColor, ICONOS_MARCA, mapaInicial, mapasAtlas, marcasAtlas, marcasDeMapa, NOMBRE_MAX,
   nombreEstado, puedeTocarMarca, RESUMEN_MAX, type DatosMarca, type MapaAtlas, type MarcaAtlas,
 } from '../../domain/atlas';
 import type { CuerpoAccionAtlas } from '../../domain/accionesAtlas';
@@ -51,7 +51,8 @@ type Dialogo =
   | { tipo: 'mapa'; mapa?: MapaAtlas; recursoId?: string; nombre: string }
   | null;
 
-export function Atlas() {
+/** `abrir`: una marca que se enseña al entrar (desde el tablero de investigación): se abre su mapa y se ilumina. */
+export function Atlas({ abrir }: { abrir?: string } = {}) {
   const { estado, rol, sync, hacerAtlas, prepararRecurso, guardarDocumento, usoImagenes } = useCofre();
   const avisar = useAvisar();
   const menu = useMenuContextual();
@@ -60,7 +61,7 @@ export function Atlas() {
   const firma = rol ? autorDe(rol) : null;
 
   const mapas = mapasAtlas(estado);
-  const [elegido, setElegido] = useState<string | null>(() => leerRecordado(campana));
+  const [elegido, setElegido] = useState<string | null>(() => (abrir && marcasAtlas(estado).find((x) => x.id === abrir)?.mapaId) || leerRecordado(campana));
   const mapa = mapaInicial(estado, elegido);
   const imagen = mapa ? (estado.documentos ?? []).find((d) => d.id === mapa.recursoId) : undefined;
   const vista = useMemo(() => (imagen ? vistaDeMapa(imagen) : null) ?? VISTA_VACIA, [imagen]);
@@ -73,7 +74,7 @@ export function Atlas() {
   const [fallo, setFallo] = useState<string | null>(null);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [moviendo, setMoviendo] = useState<MarcaAtlas | null>(null);
-  const [encima, setEncima] = useState<string | null>(null);
+  const [encima, setEncima] = useState<string | null>(abrir ?? null);
   const [subiendo, setSubiendo] = useState(false);
   const archivo = useRef<HTMLInputElement>(null);
 

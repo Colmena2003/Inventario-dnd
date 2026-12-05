@@ -33,7 +33,12 @@ export type Efimero =
   /** Mide con la regla: los puntos (casillas, centro incluido) y los pies. */
   | { tipo: 'regla'; quien: string; nombre: string; color: string; escena: string | null; puntos: { x: number; y: number }[]; pies: number }
   /** Ha soltado la ficha o la regla (o lo ha dejado). */
-  | { tipo: 'fin-trazo'; quien: string };
+  | { tipo: 'fin-trazo'; quien: string }
+  // ── El tablero de investigación: solo al coger y al soltar un pergamino, nunca en cada movimiento del ratón ──
+  /** Ha cogido un pergamino: los demás leen «Brom lo está moviendo». */
+  | { tipo: 'inv-coge'; quien: string; nombre: string; piezaId: string }
+  /** Lo ha soltado (o lo ha dejado). */
+  | { tipo: 'inv-suelta'; quien: string; piezaId: string };
 
 /** El color de los avisos del tablero: el del jugador si es un #rrggbb; si no, latón. */
 export const COLOR_MASTER = '#e0ba62';

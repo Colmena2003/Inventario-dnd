@@ -16,6 +16,7 @@ import { DESHACIBLES_MESA } from './tiposMesa';
 import { DESHACIBLES_ATLAS } from './tiposAtlas';
 import { DESHACIBLES_CONOCIDOS } from './tiposConocidos';
 import { DESHACIBLES_TIENDAS } from './tiposTiendas';
+import { DESHACIBLES_INVESTIGACION } from './tiposInvestigacion';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
@@ -66,6 +67,8 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   ...DESHACIBLES_CONOCIDOS,
   // Las tiendas (montarlas o quitarlas; los tratos no se deshacen)
   ...DESHACIBLES_TIENDAS,
+  // El tablero de investigación (accionesInvestigacion.ts)
+  ...DESHACIBLES_INVESTIGACION,
 ]);
 
 /** Tablas que no se deshacen: historiales (solo se añade) y récords (cuentan lo que pasó). */
@@ -117,8 +120,8 @@ export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios
 
 // ── Leer y escribir una fila del estado ────────────────────────────
 
-type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos';
-const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos']);
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos' | 'investigacion';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion']);
 
 /** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
 function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
@@ -231,6 +234,21 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
         if (filas.some((f) => 'autor' in f && f.autor !== (rol.tipo === 'jugador' ? rol.personajeId : ''))) return 'Esa marca es de otro: solo la cambia quien la puso';
         break;
       }
+      case 'investigacion': {
+        // El tablero de investigación (investigacion.ts): un jugador deshace lo suyo, y lo que movió de otro si no
+        // está bloqueado
+        const ahora = leerFila(e, 'investigacion', c.fila);
+        const mio = rol.tipo === 'jugador' ? rol.personajeId : '';
+        if (c.antes && c.despues && c.campos.every((k) => ['x', 'y', 'ancho', 'alto', 'actualizada'].includes(k))) {
+          if (ahora?.bloqueada) return 'Está bloqueado: desbloquéalo antes de moverlo';
+          break;
+        }
+        const filas = [ahora, c.antes, c.despues].filter(Boolean) as Record<string, unknown>[];
+        if (['oculta', 'loVen', 'revelada'].some((k) => !igual(c.antes?.[k], c.despues?.[k]))) return 'Lo que se esconde y se revela lo decide el Máster';
+        if (filas.some((f) => f.oculta || Array.isArray(f.loVen))) return 'Eso del tablero lo ha escondido el Máster';
+        if (filas.some((f) => 'autor' in f && f.autor !== mio)) return 'Eso alcanzó cosas de otro en el tablero: el Máster puede deshacerlo';
+        break;
+      }
       // Aquí solo llegan los jugadores (el Máster deshace todo)
       case 'tiendas': case 'tratos':
         return 'Las tiendas las cambia el Máster';
@@ -264,6 +282,7 @@ export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
     if (c.t === 'documentos') return d.compartido !== 'todos' || d2.compartido !== 'todos';
     if (c.t === 'escenas') return !d.visible || !d2.visible;
     if (c.t === 'atlas') return !!d.secreta || !!d2.secreta;
+    if (c.t === 'investigacion') return !!d.oculta || !!d2.oculta || Array.isArray(d.loVen) || Array.isArray(d2.loVen);
     if (c.t === 'conocidos') return Array.isArray(d.loVen) || Array.isArray(d2.loVen);
     if (c.t === 'tiendas') return !d.abierta || !d2.abierta;
     if (c.t === 'tratos') return true;

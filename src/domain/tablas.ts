@@ -17,14 +17,14 @@ import { columnasConocido } from './conocidos';
 import { columnasTienda, columnasTrato } from './tiendas';
 import { HISTORIAL_MAX } from './reglas';
 
-export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos';
+export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos' | 'investigacion';
 
-export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos'];
+export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion'];
 
 /** Historiales: se añade y se recortan solos al leerlos; nadie borra una entrada al anotar otra. */
 const HISTORIALES: Partial<Record<NombreTabla, number>> = { registro: REGISTRO_MAX, peticiones: PETICIONES_MAX, movimientos: HISTORIAL_MAX };
 /** Listas con orden propio (el de la pantalla): cada fila guarda su puesto `o`. */
-const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos']);
+const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion']);
 
 export interface Fila {
   t: NombreTabla;
@@ -123,6 +123,8 @@ export function repartir(e: Estado): Fila[] {
   // Tiendas y tratos (tiendas.ts; supabase/21-tiendas.sql): la tienda cerrada solo para el Máster; el trato, para él y quien trata
   (e.tiendas ?? []).forEach((x, i) => filas.push({ t: 'tiendas', id: x.id, d: limpio(x) as never, o: i, ...columnasTienda(x) }));
   (e.tratos ?? []).forEach((x, i) => filas.push({ t: 'tratos', id: x.id, d: limpio(x) as never, o: i, ...columnasTrato(x) }));
+  // El tablero de investigación (investigacion.ts; supabase/22-investigacion.sql): tableros, pergaminos y cordeles, a la vista
+  (e.investigacion ?? []).forEach((x, i) => filas.push({ t: 'investigacion', id: x.id, d: limpio(x) as never, o: i }));
   return filas;
 }
 
@@ -163,6 +165,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
     ...(de.conocidos.length ? { conocidos: lista('conocidos') } : {}),
     ...(de.tiendas.length ? { tiendas: lista('tiendas') } : {}),
     ...(de.tratos.length ? { tratos: lista('tratos') } : {}),
+    ...(de.investigacion.length ? { investigacion: lista('investigacion') } : {}),
   };
 }
 
