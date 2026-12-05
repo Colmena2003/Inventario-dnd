@@ -33,6 +33,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Búsqueda de fallos, quinta y sexta ronda** (rama `cofre/arreglos-fallos-5`, publicada en `main` con el sí
+de la dueña). Pantallas: atajo +/− solo con la casilla en pantalla y sin diálogo; borrador del creador por campaña;
+`blur` en el arrastre de bolsas; cajón sin atajos 10-12; reparto marca personajes nuevos; color de Estadísticas al
+cerrar. Lógica: `aplicarCura` rechaza dados de golpe ya gastados; la promesa `tras` falla (`AccionNoHecha`) si la acción
+no se hace al parar los dados; `dados/mesa.ts` suelta caras (>150). Propuesto: `esperarTirada` se rinde a los 15 s con
+colas largas; `anotarTirada` no avisa si se rechaza. Revisión de permisos del servidor hecha: hallazgos dichos a la
+dueña en el chat (no se escriben aquí). Sin SQL.
+
 **2026-12-05 · Búsqueda de fallos, cuarta ronda** (rama `cofre/arreglos-fallos-4`, publicada en `main` con el sí de la
 dueña). `nombreDeActor` (`reglas.ts`): firma con el nombre entero si otro personaje empieza igual (`personajeDelJugador`
 y `actorDe` lo usan); espectador con nombre de personaje pasa a «X (espectador)»; `setRol` vacía tiradas y mensajes
