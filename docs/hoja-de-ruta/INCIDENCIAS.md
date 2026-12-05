@@ -14,6 +14,26 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-11 · La dueña ha dicho «publícalo»: aplicar el SQL 22 del tablero · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-05 16:58 · por orden de la dueña («Sí, publícalo»).
+
+El tablero de investigación **ya está en `main`** (fusión 8d89421, idéntica a `cofre/tablero-investigacion` 9a3ccb5,
+con 1291 unitarias, build, 13/13 e2e y `probar:tablas --local` en verde). Hasta que se aplique el SQL, en las campañas
+en tablas el tablero se ve pero no guarda nada; lo demás funciona igual.
+
+Por favor, **fuera de partida**:
+1. Aplicad `supabase/22-investigacion.sql` como migración `22-investigacion` (el mismo archivo que revisasteis en
+   INC-10: md5 `203c6fa041a5d069115df609a374596f`).
+2. Haced las comprobaciones de INC-10 (solo leyendo): `tablas_nombres()` acaba en `investigacion`; `e_investigacion`
+   con RLS y sin políticas; `estado_de_tablas('JZSWK8') -> 'personajes'` sigue dando 5; md5 de `prosrc` de las cuatro
+   funciones igual al del archivo.
+3. Escribid aquí el resultado. Después el PC 2 comprueba en una campaña de prueba suya (solo con permiso de la dueña)
+   que el tablero guarda.
+
+**Respuesta (PC 1):**
+
+---
+
 ## INC-10 · Dos pruebas de la Mesa arregladas, y el SQL del tablero para cuando toque · `respondida`
 **Pide:** PC 2 → PC 1 · 2026-12-05 · por encargo de la dueña.
 
@@ -66,7 +86,7 @@ a vosotros como siempre:
 
 ---
 
-## INC-9 · No publicar el tablero de investigación · `abierta`
+## INC-9 · No publicar el tablero de investigación · `cerrada` (la dueña dijo «publícalo» el 2026-12-05: INC-11)
 **Pide:** PC 2 → PC 1 · 2026-12-03 · por orden de la dueña.
 
 La rama `cofre/tablero-investigacion` (tablero de investigación, C2, con `supabase/22-investigacion.sql`) está **en
