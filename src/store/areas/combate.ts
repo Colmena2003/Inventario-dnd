@@ -195,6 +195,9 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       return pasarTiempo(estado, estado.personajes.map((p) => p.id), segundos).terminados;
     };
 
+    /** Lo que hace la acción al pararse los dados: si el motivo dice que no se hizo, la promesa falla (el aviso ya salió). */
+    const exigir = (motivo: string | null | undefined) => { if (motivo) throw new AccionNoHecha(motivo); };
+
     const descansar = (ids: string[], tipo: Descanso, gastos: Record<string, GastoDados> = {}): ResultadoDescanso => {
       if (b.mirar) { avisarPermiso(mirando()); return { hechos: [], bloqueados: [], textos: [], terminados: [] }; }
       // Cada uno gasta solo los dados de golpe de los personajes que maneja
@@ -212,7 +215,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
         lanzarDados(t);
         return { tirada: t, entrada: crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, nota: `Recupera ${c.cura} PV` }) };
       });
-      const tras = Promise.all(tiradas.map(({ tirada }) => esperarTirada(tirada.id))).then(() => { b.hacer({ tipo: 'descansar', plan, tiradas }, { avisar: true }); });
+      // Si al pararse los dados ya no vale (otro descanso gastó esos dados), la promesa falla: la pantalla no dice «hecho»
+      const tras = Promise.all(tiradas.map(({ tirada }) => esperarTirada(tirada.id))).then(() => exigir(b.hacer({ tipo: 'descansar', plan, tiradas }, { avisar: true })));
       return { ...resumen, tras };
     };
 
@@ -234,7 +238,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       }
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
       dados.forEach(lanzarDados);
-      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => { b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true }); });
+      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => exigir(b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true })));
       return { ok: true as const, texto: plan.texto, tras };
     };
 
@@ -261,7 +265,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const p = estado.personajes.find((x) => x.id === plan.lanzadorId)!;
       const autor = primerNombre(p.nombre);
       const entrada = plan.tarjeta ? crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }) : undefined;
-      const aplicar = () => { b.hacer({ tipo: 'lanzar-hechizo', plan, ...(entrada ? { entrada } : {}), ...(op.sinGasto ? { sinGasto: true as const } : {}) }, { avisar: true }); };
+      // Si al pararse los dados ya no se puede (sin espacios: se lanzó dos veces seguidas), no salen sus ataques
+      const aplicar = () => exigir(b.hacer({ tipo: 'lanzar-hechizo', plan, ...(entrada ? { entrada } : {}), ...(op.sinGasto ? { sinGasto: true as const } : {}) }, { avisar: true }));
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
       plan.dados.forEach(lanzarDados);
       const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
@@ -475,3 +480,6 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }
+
+/** Una acción que no se hizo al pararse los dados; su aviso ya ha salido, así que quien espera solo deja de seguir. */
+export class AccionNoHecha extends Error {}

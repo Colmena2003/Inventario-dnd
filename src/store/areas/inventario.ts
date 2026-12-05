@@ -186,7 +186,8 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       lanzarDados(t);
       // Cuando se paran los dados: el efecto y la tirada en el registro, con lo que ha pasado
       const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, nota: r.texto });
-      const tras = esperarTirada(t.id).then(() => { b.hacer({ tipo: 'usar-objeto', plan: r.plan, nombre: o.nombre, entrada, tirada: t }, { avisar: true }); });
+      // Si al pararse el dado ya no se puede, la promesa falla y la pantalla no dice «hecho» (el aviso ya salió)
+      const tras = esperarTirada(t.id).then(() => { const m = b.hacer({ tipo: 'usar-objeto', plan: r.plan, nombre: o.nombre, entrada, tirada: t }, { avisar: true }); if (m) throw new Error(m); });
       return { ok: true as const, texto: r.texto, tras };
     };
 

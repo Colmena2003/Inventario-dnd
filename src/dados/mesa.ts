@@ -233,6 +233,17 @@ function textura(p: Plantilla, cara: number, numeros: number[], estilo: EstiloDa
 
 const materiales = new Map<string, THREE.Material>();
 
+/** Cuántas caras dibujadas se guardan como mucho (cada una, un lienzo de 256×256 en la tarjeta gráfica). */
+const MAX_TEXTURAS = 150;
+
+/** Suelta las caras y materiales guardados: solo cuando no hay dados en la mesa que los usen. */
+function vaciarCaras() {
+  for (const m of materiales.values()) m.dispose();
+  for (const t of texturas.values()) t.dispose();
+  materiales.clear();
+  texturas.clear();
+}
+
 function material(tex: THREE.Texture, estilo: EstiloDados) {
   const clave = `${tex.uuid}|${estilo.acabado}`;
   const hecho = materiales.get(clave);
@@ -394,6 +405,9 @@ export class Mesa {
     cancelAnimationFrame(this.animacion);
     for (const d of this.dados) this.escena.remove(d);
     this.dados = [];
+    // Ya no queda ningún dado en la mesa: si las caras guardadas son muchas, se sueltan (en una sesión larga cada
+    // tirada dibuja caras nuevas y la memoria crecía sin parar)
+    if (texturas.size > MAX_TEXTURAS) vaciarCaras();
     this.renderer.render(this.escena, this.camara);
   }
 
