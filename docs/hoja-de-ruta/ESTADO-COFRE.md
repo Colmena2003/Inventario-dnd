@@ -33,6 +33,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Barra de acciones, paso 4: medallón de clase** (rama `cofre/conteo-recursos`, sin publicar; zona del PC 1
+con el sí de la dueña). `ui/mesa/MedallonClase.tsx`: escudo con el dibujo de la clase de más nivel (`ICONO_CLASE`,
+game-icons.net CC BY, no BG3) abajo a la derecha del token de la barra (a la izquierda está el botón de viaje y arriba,
+las insignias del token); ficha informativa con todas las clases. `claseDe` exportado de `ui/clases.tsx`. Solo en la
+barra de mano: los tokens del mapa no llevan medallón (proponer si se quiere).
+
 **2026-12-05 · Barra de acciones, paso 3: Ataque extra y acciones por edición** (rama `cofre/conteo-recursos`, sin
 publicar; zona del PC 1 con el sí de la dueña). `economia.ts`: `ataquesPorAccion` (Extra Attack/Ataque extra o
 adicional = 2, «(2)»/Two Extra Attacks = 3, «(3)»/Three = 4, Thirsting Blade = 2), `atacando`, `gastarAtaque` (otra

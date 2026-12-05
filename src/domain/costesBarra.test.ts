@@ -94,3 +94,11 @@ describe('Ataque extra y acciones comunes por edición (paso 3)', () => {
     expect(ids('2024')).not.toContain('Usar un objeto');
   });
 });
+
+describe('medallón de clase (paso 4)', () => {
+  it('la clase principal es la de más nivel', async () => {
+    const { clasePrincipal } = await import('../ui/mesa/MedallonClase');
+    expect(clasePrincipal({ clases: [{ clase: 'Pícara', nivel: 2 }, { clase: 'Guerrera', nivel: 5 }] } as never)?.clase).toBe('Guerrera');
+    expect(clasePrincipal({ clases: [{ clase: 'Inventada', nivel: 9 }] } as never)).toBeNull();
+  });
+});

@@ -47,6 +47,7 @@ import { EconomiaActor } from './CombateMesa';
 import { BarraCriatura } from '../criatura/BarraCriatura';
 import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, type FichaInfo } from './InfoHud';
 import { FilaInsignias } from './Insignias';
+import { MedallonClase } from './MedallonClase';
 import { costesArma, costesHabilidad, costesObjeto, sinPagar, type CosteBarra } from '../../domain/costesBarra';
 import { CostesIcono, textoCostes } from './CostesIcono';
 
@@ -138,6 +139,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
               <div className="bm-quien" aria-label={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={afiliacionDe(estado, a.id)} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
+                {pj && <MedallonClase p={pj} />}
                 {a.velocidad.caminar !== undefined && !enCombate(estado, a.id) && <span className="bm-vel" aria-label="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
             ) : null}

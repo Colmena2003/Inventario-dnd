@@ -21,7 +21,8 @@ const ALIAS: Record<string, Clase> = Object.fromEntries([
 ]);
 
 
-const claseDe = (nombre: string): Clase | null => ALIAS[normal(nombre)] ?? null;
+/** La clase de 5e de un nombre («Maga», «Wizard» → «Mago»), o null si no es una. */
+export const claseDe = (nombre: string): Clase | null => ALIAS[normal(nombre)] ?? null;
 
 export function IconoClase({ clase, tam = 16 }: { clase: string; tam?: number }) {
   const c = claseDe(clase);
