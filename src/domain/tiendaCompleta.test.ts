@@ -31,6 +31,14 @@ describe('Comprar al precio de la tienda', () => {
     e = hacer(e, { tipo: 'comprar-tienda', tratoId: 'c1', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', lineas: [{ articuloId: 'a1', cantidad: 2 }], totalPc: 500 }, ald);
     expect(dinero(e)).toBe(antes - 500);
     expect(e.objetos.find((o) => o.id === 'c1-o0')).toMatchObject({ cantidad: 2, fichaId: ficha.id, propietario: { tipo: 'personaje', id: aldric.id } });
+    // La segunda compra del mismo objeto se apila con la primera
+    const otra = hacer(e, { tipo: 'comprar-tienda', tratoId: 'c1b', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'tesoro', lineas: [{ articuloId: 'a1', cantidad: 1 }], totalPc: 250 }, ald);
+    expect(otra.objetos.find((o) => o.id === 'c1-o0')?.cantidad).toBe(3);
+    expect(otra.objetos.some((o) => o.id === 'c1b-o0')).toBe(false);
+    // Si el que tiene está equipado o es distinto (otras cargas), no se apila
+    const equipado = { ...e, objetos: e.objetos.map((o) => (o.id === 'c1-o0' ? { ...o, cargas: 1 } : o)) };
+    const aparte = hacer(equipado, { tipo: 'comprar-tienda', tratoId: 'c1c', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'tesoro', lineas: [{ articuloId: 'a1', cantidad: 1 }], totalPc: 250 }, ald);
+    expect(aparte.objetos.find((o) => o.id === 'c1c-o0')?.cantidad).toBe(1);
     expect(e.tiendas![0].articulos[0].quedan).toBe(1);
     expect(e.tratos![0]).toMatchObject({ tipo: 'compra', estado: 'cerrado', precioPc: 500, comprado: [`2 × ${ficha.nombre}`] });
   });

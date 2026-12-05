@@ -12,9 +12,9 @@ import { ErrorAccion } from './acciones';
 import { curarActor } from './actor';
 import { datosFicha, registrarEnBiblioteca } from './biblioteca';
 import { aplicarMonedas } from './monedas';
-import { cambiarCantidad, crearObjeto, eliminarObjeto, validarObjeto } from './objetos';
+import { CANTIDAD_MAX, cambiarCantidad, crearObjeto, eliminarObjeto, validarObjeto } from './objetos';
 import { anotar } from './registro';
-import { atrapado } from './reglas';
+import { apilables, atrapado } from './reglas';
 import type { Rol } from './roles';
 import {
   abiertaPara, ARTICULOS_MAX, bolsaDe, pcDePo, deltaPago, LINEAS_MAX, precioArticulo, precioEnMesa, precioJusto, precioVentaPc, reponerArticulo,
@@ -283,6 +283,13 @@ export function ejecutarOperacion(e: Estado, x: Operacion, precioPc: number, fec
     const motivo = validarObjeto(r, o);
     if (motivo) throw new ErrorAccion(motivo);
     r = registrarEnBiblioteca(crearObjeto(r, o, actor, id), id, fecha);
+    // Si ya tiene uno igual suelto en su inventario (misma ficha, sin equipar, mismas cargas…), se apila con él
+    const nuevo = r.objetos.find((y) => y.id === id)!;
+    const pila = r.objetos.find((y) => y.propietario.tipo === 'personaje' && y.propietario.id === x.personajeId && apilables(y, nuevo));
+    if (pila && pila.cantidad + nuevo.cantidad <= CANTIDAD_MAX) {
+      r = { ...r, objetos: r.objetos.filter((y) => y.id !== id) };
+      r = cambiarCantidad(r, pila.id, pila.cantidad + nuevo.cantidad);
+    }
   };
   x.compra.forEach((c, k) => { const art = todos.find((y) => y.id === c.articuloId)!; crear(art.datos, art.fichaId, c.cantidad, `${x.id}-o${k}`); });
   (x.extra ?? []).forEach((l, k) => crear(l.datos, l.fichaId, l.cantidad, `${x.id}-x${k}`));

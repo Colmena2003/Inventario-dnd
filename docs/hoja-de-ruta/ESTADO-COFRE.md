@@ -35,9 +35,10 @@ objeto, tiradas, registro y deshacer son los de siempre.
   biblioteca, crea un objeto con el editor, lo hace secreto, abre; jugador compra (cesta de 3, sin dinero y sin
   existencias bloqueados), vende, negocia; Máster contraoferta con la mercancía secreta; jugador acepta; curación
   contratada y aceptada; cambios por lotes; plantilla y tienda desde plantilla.
+- Lo comprado se apila con lo igual que ya lleva suelto el personaje (`apilables` de `reglas.ts`: misma ficha, sin
+  equipar ni sintonizar, mismas cargas, no oculto), hasta el tope de cantidad; si no, entra como pila nueva.
 - **Límites conocidos:** una tienda abierta solo para algunos hace visibles en la biblioteca de todos las fichas de lo
-  que expone; lo comprado no se apila con lo que ya tenías (como antes); el servidor no repite las cuentas (confía en
-  el cliente, como el resto del cofre).
+  que expone; el servidor no repite las cuentas (confía en el cliente, como el resto del cofre).
 
 **2026-12-02 · C-7, segunda vuelta: regateo en directo** (rama `cofre/tiendas-trato`, sale de main, sin publicar).
 Pedido por la dueña: (1) al vender, el jugador puede no poner precio (`Trato.sinPrecio`) y el Máster dice cuánto da;
