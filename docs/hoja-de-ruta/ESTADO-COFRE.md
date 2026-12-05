@@ -33,6 +33,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Tiendas: la vuelta en las monedas de la campaña** (rama `cofre/tiendas-vuelta`, publicada en `main` con
+el sí de la dueña). `cobroEn`/`deltaPago` (`domain/tiendas.ts`) reciben `monedasActivas`: la vuelta y lo que paga la
+tienda van en oro, plata y cobre si la campaña los usa; lo que no llega a la más pequeña se lo queda la tienda. Sin SQL.
+
 **2026-12-05 · Búsqueda de fallos** (rama `cofre/arreglos-fallos`, publicada en `main` con el sí de la dueña). Comparar
 datos sin orden de claves (`domain/igual.ts`, `igualDatos`; el jsonb del servidor reordena), reparto convirtiendo sin
 perder monedas, no vender malditos equipados, líneas repetidas de trato sumadas, «NaN %» en Monedas. Sincronización:
