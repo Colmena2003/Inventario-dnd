@@ -7,7 +7,7 @@
 
 import { ErrorAccion } from './acciones';
 import { datosFicha, registrarEnBiblioteca } from './biblioteca';
-import { aplicarMonedas } from './monedas';
+import { aplicarMonedas, monedasActivas } from './monedas';
 import { cambiarCantidad, crearObjeto, eliminarObjeto, validarObjeto } from './objetos';
 import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
@@ -126,7 +126,7 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   // El dinero
   const bolsa = bolsaDe(x);
   const monedas = bolsa === 'tesoro' ? e.party.tesoro : pj.monedas;
-  const delta = deltaPago(monedas, precioPc);
+  const delta = deltaPago(monedas, precioPc, monedasActivas(e));
   if (!delta) throw new ErrorAccion(bolsa === 'tesoro' ? 'No hay tanto dinero en el tesoro común' : `${pj.nombre.split(' ')[0]} no tiene tanto dinero`);
   const comprado = x.compra.map((c) => `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${t.articulos.find((y) => y.id === c.articuloId)!.datos.nombre}`);
   const vendido = x.vende.map((v) => { const o = e.objetos.find((y) => y.id === v.objetoId)!; return `${v.cantidad > 1 ? `${v.cantidad} × ` : ''}${o.nombre}`; });

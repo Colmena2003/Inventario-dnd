@@ -13,7 +13,7 @@
 //     misma transacción del servidor (aplicar_accion): un trato se hace entero o no se hace. No se deshace con «Deshacer».
 // Todo en piezas de cobre (pc) para no perder céntimos. Puro.
 
-import { CERO, valorPc, VALOR_PC, type Bolsa } from './monedas';
+import { aMonedaAlta, CERO, CLAVES, valorPc, VALOR_PC, type Bolsa, type ClaveMoneda } from './monedas';
 import type { DatosFicha, Monedas, Objeto } from './tipos';
 
 export interface Articulo {
@@ -96,15 +96,22 @@ export function textoPc(pc: number): string {
 /** La bolsa con la que paga un trato. */
 export const bolsaDe = (t: Pick<Trato, 'pagaCon' | 'personajeId'>): Bolsa => (t.pagaCon === 'tesoro' ? 'tesoro' : { personajeId: t.personajeId });
 
-/** Monedas para entregar `pc` (la vuelta, o lo que paga la tienda): oro, plata y cobre. */
-export const cobroEn = (pc: number): Monedas => ({ ...CERO, po: Math.floor(pc / 100), pp: Math.floor((pc % 100) / 10), pc: pc % 10 });
+/**
+ * Monedas para entregar `pc` (la vuelta, o lo que paga la tienda): oro, plata y cobre, pero solo las que usa la campaña
+ * (decidido por la dueña el 2026-12-05). Lo que no llega a la más pequeña se lo queda la tienda, como un mercader que no
+ * tiene monedas más pequeñas: antes llegaba en plata o cobre que no se veían en ninguna parte.
+ */
+export function cobroEn(pc: number, activas: ClaveMoneda[] = CLAVES): Monedas {
+  const comunes = activas.filter((k) => k === 'po' || k === 'pp' || k === 'pc');
+  return aMonedaAlta(pc, comunes.length ? comunes : activas);
+}
 
 /**
  * Cómo cambia una bolsa al pagar `pc`: se gasta de la moneda más baja a la más alta hasta cubrirlo y la vuelta entra en
- * oro, plata y cobre. Con `pc` negativo (paga la tienda) entra lo que toca. null si no llega.
+ * oro, plata y cobre (las que use la campaña). Con `pc` negativo (paga la tienda) entra lo que toca. null si no llega.
  */
-export function deltaPago(bolsa: Monedas, pc: number): Monedas | null {
-  if (pc < 0) return cobroEn(-pc);
+export function deltaPago(bolsa: Monedas, pc: number, activas: ClaveMoneda[] = CLAVES): Monedas | null {
+  if (pc < 0) return cobroEn(-pc, activas);
   if (pc === 0) return { ...CERO };
   if (valorPc(bolsa) < pc) return null;
   const sale: Monedas = { ...CERO };
@@ -115,7 +122,7 @@ export function deltaPago(bolsa: Monedas, pc: number): Monedas | null {
     pagado += n * VALOR_PC[k];
     if (pagado >= pc) break;
   }
-  const vuelta = cobroEn(pagado - pc);
+  const vuelta = cobroEn(pagado - pc, activas);
   return Object.fromEntries((Object.keys(CERO) as (keyof Monedas)[]).map((k) => [k, vuelta[k] - sale[k]])) as Monedas;
 }
 
