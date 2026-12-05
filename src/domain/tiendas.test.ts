@@ -33,6 +33,18 @@ describe('Tiendas y trueque (C-7)', () => {
     expect(precioVentaPc({}, { valorPo: 3 })).toBe(150);
   });
 
+  it('la vuelta y lo que paga la tienda llegan solo en las monedas que usa la campaña', () => {
+    const soloOro = ['po'] as const;
+    // 10 po, compra de 2,5 po: paga 3 po y la tienda se queda los 5 pp que no puede devolver en oro
+    expect(deltaPago({ ppt: 0, po: 10, pe: 0, pp: 0, pc: 0 }, 250, [...soloOro])).toEqual({ ppt: 0, po: -3, pe: 0, pp: 0, pc: 0 });
+    // Vender por 12,34 po: llegan 12 po
+    expect(deltaPago({ ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 }, -1234, [...soloOro])).toEqual({ ppt: 0, po: 12, pe: 0, pp: 0, pc: 0 });
+    // Con oro y plata, la vuelta en plata y sin cobre
+    expect(deltaPago({ ppt: 0, po: 10, pe: 0, pp: 0, pc: 0 }, 255, ['po', 'pp'])).toEqual({ ppt: 0, po: -3, pe: 0, pp: 4, pc: 0 });
+    // Las de siempre si la campaña usa todas (sin platino ni electro en la vuelta)
+    expect(deltaPago({ ppt: 0, po: 20, pe: 0, pp: 0, pc: 0 }, 50)).toEqual({ ppt: 0, po: -1, pe: 0, pp: 5, pc: 0 });
+  });
+
   it('solo el Máster monta tiendas; cerrada, la party no la ve ni trata en ella', () => {
     expect(motivoAccion(e0, accion({ tipo: 'guardar-tienda', tiendaId: 't', datos: { nombre: 'x', articulos: [] } }, ald, 1))).toMatch(/Máster/);
     const cerrada = tiendaBase(false);

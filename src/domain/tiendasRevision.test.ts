@@ -43,4 +43,12 @@ describe('repartos y tratos sin perder ni crear nada', () => {
     e = hacer(e, { tipo: 'proponer-trato', tratoId: 'tr', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }, { articuloId: 'a1', cantidad: 1 }], vende: [{ objetoId: o.id, cantidad: 3 }, { objetoId: o.id, cantidad: 3 }], ofertaPc: -2000 }, ald);
     expect(() => hacer(e, { tipo: 'responder-trato', tratoId: 'tr', respuesta: 'aceptar' })).toThrow(/No quedan tantos|Ya no tienes tantos/);
   });
+
+  it('en una campaña solo con oro, comprar algo de 2,5 po deja oro y nada de plata invisible', () => {
+    let e: Estado = { ...e0, party: { ...e0.party, reglas: { ...e0.party.reglas, monedas: ['po'] } }, personajes: e0.personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: { ...CERO, po: 10 } } : p)) };
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: 'Tienda', vendedorId: 'v1', abierta: true, articulos: [{ id: 'a1', datos: ficha, precioPo: 2.5 }] } });
+    e = hacer(e, { tipo: 'proponer-trato', tratoId: 'tr', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }], vende: [], ofertaPc: 250 }, ald);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'tr', respuesta: 'aceptar' });
+    expect(e.personajes.find((p) => p.id === aldric.id)!.monedas).toEqual({ ...CERO, po: 7 });
+  });
 });
