@@ -177,12 +177,19 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     await dm.getByTitle('Navegación', { exact: true }).click();
     await dm.getByRole('button', { name: 'Bestiario del Máster' }).click();
     await dm.getByRole('button', { name: 'Nueva criatura', exact: true }).click();
-    const editor = dm.getByRole('dialog', { name: 'Nueva criatura' });
-    await editor.getByPlaceholder('Huargo, Bicho del pantano…').fill('Mantícora');
-    await editor.getByRole('button', { name: 'Añadir habilidad' }).click();
-    await editor.getByPlaceholder('Sin descubrir (Mordisco, Aliento de fuego…)').fill('Rugido de piedra');
-    await editor.getByPlaceholder('Qué hace (vacío si no lo sabéis)').fill('Los muros tiemblan.');
-    await editor.getByRole('button', { name: 'Añadir a mi bestiario' }).click();
+    // El bestiario del Máster abre el taller de criaturas (ui/criatura/TallerCriatura.tsx)
+    const taller = dm.getByRole('dialog', { name: 'Nueva criatura' });
+    await taller.getByPlaceholder('Dragón rojo joven, Capitán bandido…').fill('Mantícora');
+    await taller.getByRole('tab', { name: 'Acciones', exact: true }).click();
+    await taller.getByRole('tabpanel').getByRole('button', { name: 'Añadir acción', exact: true }).click();
+    const accion = taller.getByRole('tabpanel');
+    // El nombre sale dos veces (el de la acción y el de la tarjeta que se ve en la mesa): es el mismo
+    await accion.getByLabel('Nombre', { exact: true }).first().fill('Rugido de piedra');
+    await accion.getByLabel('Descripción', { exact: true }).first().fill('Los muros tiemblan.');
+    await taller.getByRole('button', { name: 'Crear criatura' }).click();
+    await expect(dm.getByRole('dialog', { name: 'Mantícora' })).toBeVisible();
+    await dm.getByRole('dialog', { name: 'Mantícora' }).getByRole('button', { name: 'Cerrar', exact: true }).click();
+    // Al cerrar el taller se abre su ficha en el bestiario
     await dm.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await dm.getByRole('button', { name: 'Tablero', exact: true }).click();
     await dm.getByTitle('Criaturas', { exact: true }).click();
@@ -322,7 +329,8 @@ test('el máster elige un token para sus pruebas y salvaciones desde el registro
     await escenas.getByRole('button', { name: /^Prado del castillo/ }).click();
     await expect(token.getByRole('option')).toHaveCount(3);
     await dm.getByTitle('Cerrar las escenas').click();
-    await dm.locator('[data-ficha="ficha-lobo"]').click();
+    // La barrita de la ficha (con «Quitar del mapa») solo sale con Mayús + clic (d5db042)
+    await dm.locator('[data-ficha="ficha-lobo"]').click({ modifiers: ['Shift'] });
     await expect(token).toHaveValue('ficha-lobo');
     await dm.getByRole('button', { name: 'Quitar del mapa', exact: true }).click();
     await expect(token.getByRole('option')).toHaveCount(2);
@@ -335,6 +343,7 @@ test('el máster elige un token para sus pruebas y salvaciones desde el registro
     await peticion.getByRole('button', { name: /^Pedir a / }).click();
     await expect(registro(jug).getByRole('article').filter({ hasText: 'Cruzar el arroyo' })).toHaveCount(1);
   } finally {
-    await Promise.all([dm.context().close(), jug.context().close()]);
+    // Si la prueba se pasó de tiempo, el navegador ya está cerrado: que eso no tape el error de verdad
+    await Promise.all([dm.context().close(), jug.context().close()]).catch(() => {});
   }
 });
