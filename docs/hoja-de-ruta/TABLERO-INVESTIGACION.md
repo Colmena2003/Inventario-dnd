@@ -115,7 +115,14 @@ local, novedad, entrada en `ESTADO-COFRE.md` y PR abierto. Sin fusionar a `main`
   **`supabase/22-investigacion.sql` SIN APLICAR**. Pantalla `ui/investigacion/Investigacion.tsx` y
   `styles/investigacion.css`. «Abrir su ficha»: personaje (Individual), objeto (detalle de la biblioteca), criatura y
   conocido (su pestaña, con la ficha abierta: prop `abrir` de `Bestiario` y `Conocidos`).
-- Fases 2 y 3: por hacer.
+- **Fase 2 · hecha** (2026-12-05, misma rama): estados (Teoría / Confirmado / Descartado, acción `estado-pieza-inv`);
+  lo secreto del Máster (`secreta` al poner o atar, `ocultar-pieza-inv` y `ocultar-cordel-inv`): pieza entera
+  (`oculta: 'todo'`), a medias (`oculta: 'texto'`, la party ve solo el título) y para quién (`loVen`). Se esconde en
+  pantalla (`vistaPieza`, `piezaVista`, `cordelVisto`); el servidor solo deja al Máster cambiar `oculta`, `loVen` y
+  `revelada` (en el `22`, que **sigue sin aplicar**). Al revelar: `revelada` con la fecha, el lacre se estampa ante
+  todos (un clic lo salta) y se apunta en el registro si es para toda la party. Aviso «X lo está moviendo» por el canal
+  efímero (`inv-coge` / `inv-suelta`, solo al coger y soltar).
+- Fase 3: por hacer.
 
 ## 6. Lo que se miró de otras webs (2026-12-03)
 Roll20 no tiene tablero propio. En Foundry hay módulos de la comunidad: Investigation Board (notas e hilo, ocultar),

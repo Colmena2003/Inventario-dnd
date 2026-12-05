@@ -16,6 +16,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-05 · Tablero de investigación, fase 2** (rama `cofre/tablero-investigacion`, subida, sin PR, **sin publicar:
+INC-9**). Estados Teoría / Confirmado / Descartado; modo secreto del Máster; pistas a medias y para quién; revelación con
+el lacre estampándose y apunte en el registro; aviso de quién mueve un pergamino. Detalle en
+`TABLERO-INVESTIGACION.md` §5.
+- **SQL esperando permiso:** el mismo `22-investigacion.sql`, ahora también con `revelada` entre lo que solo cambia el
+  Máster. Sigue sin aplicar.
+- Pruebas: 22 en `investigacion.test.ts`; 2 comprobaciones más en `probar-tablas` (todo bien); 1288 unitarias y build en
+  verde. A mano en la campaña local «Prueba Mérida» como Máster y como Mérida. El aviso de quién mueve solo se ve con
+  servidor: no probado a mano.
+
 **2026-12-03 · Tablero de investigación, fase 1** (rama `cofre/tablero-investigacion`, subida, sin PR). Estilo «mesa de
 pergamino» elegido por la dueña (fantasía de rol, nunca detective moderno) y ocho añadidos para las fases 2 y 3 (ver
 `TABLERO-INVESTIGACION.md`). Hecho: varios tableros con cinta de color; imágenes (también con Ctrl+V), notas, pistas,
