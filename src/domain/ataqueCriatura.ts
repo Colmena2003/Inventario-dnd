@@ -23,7 +23,7 @@ import { condicionDe, defCondicion, efectosCondiciones } from './condiciones';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, total, type Seleccion, type Tirada } from './dados';
 import { gastar, recursoDe, type RecursoTurno } from './economia';
 import { edicionDe } from './ediciones';
-import { aplicar, valor } from './efectos';
+import { aplicar, sumar, valor } from './efectos';
 import {
   bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO,
 } from './fichaCriatura';
@@ -259,6 +259,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     if (d.ataque !== undefined) {
       const contra = porObjetivo(e, id, d.cac);
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
+      // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
+      if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
       const vent = [...(v.vent ?? []), ...misCond.ventAtaques, ...contra.vent, ...(el.modo === 'ventaja' ? ['A mano'] : [])];
       const desv = [...(v.desv ?? []), ...misCond.desvAtaques, ...contra.desv, ...(el.modo === 'desventaja' ? ['A mano'] : [])];
       v = { ...v, ...(vent.length ? { vent } : {}), ...(desv.length ? { desv } : {}) };

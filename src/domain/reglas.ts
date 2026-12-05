@@ -279,6 +279,12 @@ export function resolverDestino(e: Estado, d: Destino): Destino {
   return b ? { ...d, propietario: b.propietario, equipar: undefined } : d;
 }
 
+/** Si en la bolsa ya no cabe una pila más (sin contar `sin`). */
+function bolsaLlena(objetos: Objeto[], bolsaId: string, sin: string) {
+  const cap = objetos.find((x) => x.id === bolsaId)?.contenedor?.capacidad;
+  return !!cap && objetos.filter((x) => x.dentroDe === bolsaId && x.id !== sin).length >= cap;
+}
+
 /** Por qué no puede entrar un objeto en una bolsa (o null si puede). */
 export function motivoNoCabe(e: Estado, o: Objeto, bolsaId: string): string | null {
   const b = e.objetos.find((x) => x.id === bolsaId);
@@ -498,8 +504,9 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
     cantidad: n,
     propietario: destino.propietario,
     equipadoEn: destino.equipar ?? null,
-    // [5e] La sintonía no depende de llevarlo equipado: solo se pierde al cambiar de dueño
-    sintonizado: cambiaDueno ? false : d.sintonizado,
+    // [5e] La sintonía no depende de llevarlo equipado: solo se pierde al cambiar de dueño. Un trozo separado de una
+    // pila sintonizada no lo está (si no, se pasaría del máximo de objetos sintonizados)
+    sintonizado: cambiaDueno || !entera ? false : d.sintonizado,
     posicion: pos,
   };
   // Una bolsa privada que cambia de manos deja de serlo: si no, nadie más podría ver lo que hay dentro
@@ -516,6 +523,8 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
     pila = pos !== undefined
       ? (ocupante && apilables(ocupante, movido) ? ocupante : undefined)
       : objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
+    // En una bolsa llena solo cabe si se junta con una pila igual (motivoNoCabe): aunque se suelte en otra casilla
+    if (!pila && dentro && bolsaLlena(objetos, dentro, movido.id)) pila = objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
   }
   if (pila) {
     objetos = objetos.map((x) => (x.id === pila!.id ? { ...x, cantidad: x.cantidad + n } : x));

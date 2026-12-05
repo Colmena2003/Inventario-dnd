@@ -4,7 +4,7 @@
 // Ojo: con la campaña en tablas, el DM no recibe lo de dentro de las bolsas privadas de los jugadores, así que su copia
 // tampoco lo lleva (como no lo ve en su pantalla).
 
-import type { Estado } from './tipos';
+import type { Estado, Objeto, Personaje } from './tipos';
 
 export const FORMATO_COPIA = 'cofre-campana';
 export const VERSION_COPIA = 1;
@@ -45,6 +45,13 @@ export function leerCopia(texto: string): { ok: true; estado: Estado; exportada?
   if (!e || typeof e !== 'object' || !e.party || typeof e.party.nombre !== 'string' || !esLista(e.personajes) || !esLista(e.objetos)) {
     return { ok: false, motivo: 'No es una copia de una campaña del Cofre' };
   }
+  // Lo mínimo para que las pantallas no se rompan: cada objeto con id y dueño, cada personaje con id y nombre, sin ids repetidos
+  const objetos = e.objetos as unknown[], personajes = e.personajes as unknown[];
+  const malObjeto = objetos.some((o) => { const y = o as Partial<Objeto> | null; return !y || typeof y.id !== 'string' || !y.propietario || typeof y.propietario.tipo !== 'string' || typeof y.nombre !== 'string'; });
+  const malPj = personajes.some((p) => { const y = p as Partial<Personaje> | null; return !y || typeof y.id !== 'string' || typeof y.nombre !== 'string'; });
+  if (malObjeto || malPj) return { ok: false, motivo: 'La copia está dañada: hay objetos o personajes incompletos' };
+  const repetidos = (l: { id: string }[]) => new Set(l.map((x) => x.id)).size !== l.length;
+  if (repetidos(e.objetos!) || repetidos(e.personajes!)) return { ok: false, motivo: 'La copia está dañada: hay objetos o personajes repetidos' };
   const estado = { ...e, movimientos: e.movimientos ?? [], party: { ...e.party, nombre: `${e.party.nombre.trim()} (copia)`.slice(0, 80) } } as Estado;
   // El combate en marcha no se trae: la copia empieza tranquila
   delete estado.encuentro;

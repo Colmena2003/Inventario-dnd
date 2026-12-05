@@ -33,6 +33,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Búsqueda de fallos, tercera ronda** (rama `cofre/arreglos-fallos-3`, publicada en `main` con el sí de la
+dueña). Inventario: bolsa llena al soltar en casilla, sintonía al dividir, `privadaPara` en `editarObjeto`, `leerCopia`
+valida y `importarCampana` no se queda colgada. Combate: `tirarSalvacion` falla sola FUE/DES con las condiciones que lo
+dicen; agotamiento 2024 en criaturas (salvación y ataque); avisos de caducidad con dueño (`avisosVisibles` esconde los
+de criaturas ocultas); deshacer curación a 0 PV devuelve las salvaciones de muerte. **Para el PC 1 si la dueña lo
+pide:** la tarjeta de ataque de una criatura oculta sale en el chat de todos (`ui/mesa/accionesCriatura.ts`).
+Pendiente de decidir: crítico a 0 PV = 2 fallos; deshacer daño no devuelve la concentración. Sin SQL.
+
 **2026-12-05 · Búsqueda de fallos, segunda ronda** (rama `cofre/arreglos-fallos-2`, publicada en `main` con el sí de
 la dueña). Petición de objeto sin identificar con su aspecto; «Traer» del tablero de investigación respeta
 `ocultaPara`/`soloPara`; `eliminar-criatura` y `encuentro` protegidos como `editar-criatura`; `tocaVisibilidad` con

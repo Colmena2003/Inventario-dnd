@@ -169,7 +169,8 @@ export function editarObjeto(e: Estado, datos: Objeto, actor: string): Estado {
   let o = limpiar(datos);
   const cambiaDueno = !mismoPropietario(antes.propietario, o.propietario);
   if (cambiaDueno || (o.equipadoEn && o.equipadoEn.ranura !== o.ranuraEquipo)) o = { ...o, equipadoEn: null };
-  if (cambiaDueno) o = { ...o, sintonizado: false };
+  // Como al moverla: una bolsa privada que cambia de manos deja de serlo (si no, su nuevo dueño no vería lo de dentro)
+  if (cambiaDueno) { o = { ...o, sintonizado: false }; delete o.privadaPara; }
   return repararContenedores({
     ...e,
     objetos: conObjeto(e, o),

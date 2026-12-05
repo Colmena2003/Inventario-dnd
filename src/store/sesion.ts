@@ -359,8 +359,9 @@ export function useSesion(): Sesion {
   }, [emitir, activar]);
 
   const importarCampana = useCallback(async (estado: Estado): Promise<string | null> => {
-    const nueva = migrarGuardado(estado);
     try {
+      // Dentro del try: una copia con datos raros avisa en vez de dejar la pantalla en «importando»
+      const nueva = migrarGuardado(estado);
       if (!supabaseDisponible) {
         const id = crearLocal(nueva);
         guardarRol(id, { tipo: 'dm' });

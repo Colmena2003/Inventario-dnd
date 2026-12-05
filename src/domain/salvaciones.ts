@@ -8,7 +8,7 @@ import { ABREV_CAR } from './catalogo';
 import { efectosCondiciones } from './condiciones';
 import { azar, crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
 import { edicionDe } from './ediciones';
-import { aplicar, valor } from './efectos';
+import { aplicar, sumar, valor } from './efectos';
 import { hoja } from './hoja';
 import { primerNombre } from './reglas';
 import type { Caracteristica, Estado } from './tipos';
@@ -34,23 +34,33 @@ export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, 
   if (!a) return null;
   const p = e.personajes.find((x) => x.id === actorId);
   let prep;
-  if (p) prep = tiradaDeValor(hoja(e, p).salvaciones[car], motivo, { salvacion: true });
-  else {
+  // [5e] Paralizado, Aturdido, Inconsciente, Petrificado: «automatically fails Strength and Dexterity saving throws»
+  let fallaSola: string[] = [];
+  if (p) {
+    const h = hoja(e, p);
+    prep = tiradaDeValor(h.salvaciones[car], motivo, { salvacion: true });
+    fallaSola = h.condiciones.fallaFueDes;
+  } else {
     const i = instancia(e, actorId)!;
     const cond = efectosCondiciones(i, edicionDe(e), a.inmuneCondiciones);
     const desv = [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : [])];
     // Sus pasivas automáticas y sus efectos: ventaja en una salvación, +1d4 de Bendecir, −2…
-    const v = aplicar(valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), modsCriatura(plantillaDe(e, i), i), ['salv:todas', `salv:${car}`]);
+    let v = aplicar(valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), modsCriatura(plantillaDe(e, i), i), ['salv:todas', `salv:${car}`]);
+    // [2024] «the roll is reduced by 2 times your Exhaustion level» (la edición de la campaña, como sus condiciones)
+    if (cond.penD20) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20);
     prep = tiradaDeValor({ ...v, ...(desv.length ? { desv: [...(v.desv ?? []), ...desv] } : {}) }, motivo, { salvacion: true });
+    fallaSola = cond.fallaFueDes;
   }
+  const falla = (car === 'fue' || car === 'des') && fallaSola.length > 0;
   const i = p ? undefined : instancia(e, actorId);
   const tirada = crearTirada({
     quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : a.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
-    seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${a.nombre}`,
+    seleccion: prep.seleccion, modificador: prep.modificador,
+    motivo: `${p ? prep.motivo : `${prep.motivo} · ${a.nombre}`}${falla ? ` · falla sola (${fallaSola.join(', ')})` : ''}`,
     ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
   }, generar);
   const t = total(tirada);
-  return { tirada, total: t, supera: t >= cd };
+  return { tirada, total: t, supera: !falla && t >= cd };
 }
 
 /** El resultado de la salvación de un objetivo, tal como queda apuntado en la aplicación del registro. */
