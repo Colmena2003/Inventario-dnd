@@ -26,7 +26,7 @@ import {
 } from './sincro';
 import { abrirSala, crearSala } from './sincroTablas';
 import type { ReglasMesa } from '../domain/reglasMesa';
-import { CanalMesa } from './mesa';
+import { abrirCanalMesa, CanalMesa } from './mesa';
 
 
 /** Pone al día lo guardado con un modelo anterior y da ficha de biblioteca a los objetos que no la tengan. */
@@ -228,6 +228,8 @@ export function useSesion(): Sesion {
 
   // Dueños de los personajes y solicitudes pendientes (supabase/07-propiedad.sql); null sin cuentas
   const [propiedad, setPropiedad] = useState<Propiedad | null>(null);
+  /** Sube cada vez que este navegador elige rol (ver traerRol). */
+  const turnoRol = useRef(0);
   const traerPropiedad = useCallback(async (id: string) => {
     const p = await leerPropiedad(id).catch(() => undefined);
     if (abiertaId.current === id && p !== undefined) setPropiedad(siCambia(p));
@@ -239,6 +241,8 @@ export function useSesion(): Sesion {
    * campaña ya tiene otro DM, no se lo da: tendrá que elegir de nuevo o pedir que le nombren.
    */
   const traerRol = useCallback(async (id: string, intento = 0): Promise<void> => {
+    // Si mientras se lee el jugador elige otro rol, esta lectura ya es vieja: no le devuelve el de antes
+    const turno = turnoRol.current;
     let m: MiRol | null;
     try {
       m = await leerMiRol(id);
@@ -247,7 +251,7 @@ export function useSesion(): Sesion {
       if (intento < 5 && abiertaId.current === id) setTimeout(() => void traerRol(id, intento + 1), 3000 * (intento + 1));
       return;
     }
-    if (abiertaId.current !== id) return;
+    if (abiertaId.current !== id || turnoRol.current !== turno) return;
     if (!m) { setCuentas(null); setPropiedad(null); return; }
     if (m.rol) {
       setCuentas(siCambia<MiRol | null>(m));
@@ -256,7 +260,7 @@ export function useSesion(): Sesion {
     } else {
       const local = leerRol(id);
       const r = local ? await elegirRolServidor(id, local) : null;
-      if (abiertaId.current !== id) return;
+      if (abiertaId.current !== id || turnoRol.current !== turno) return;
       if (!r || 'motivo' in r) {
         setCuentas(siCambia<MiRol | null>(m));
         // Su rol de antes ya no vale (el DM o el personaje los tiene otro): sale «¿Quién eres?» para elegir o pedir
@@ -438,6 +442,7 @@ export function useSesion(): Sesion {
   const rol: Rol | null = rolValido(estado, rolGuardado) ? rolGuardado : null;
   const actor = actorDe(estado, rol);
   const setRol = useCallback((r: Rol) => {
+    turnoRol.current++;
     const antes = rolGuardado;
     setRolGuardado(r);
     if (!activa) return;
@@ -514,9 +519,12 @@ export function useSesion(): Sesion {
   yoVivo.current = yo;
   useEffect(() => {
     if (!codigo) { setPresentes([]); return; }
-    const c = new CanalMesa(codigo, yoVivo.current, setPresentes, (e) => oyentes.current.forEach((f) => f(e)));
-    mesa.current = c;
-    return () => { c.cerrar(codigo); mesa.current = null; setPresentes([]); };
+    const cancelar = abrirCanalMesa(
+      codigo,
+      () => new CanalMesa(codigo, yoVivo.current, setPresentes, (e) => oyentes.current.forEach((f) => f(e))),
+      (c) => { mesa.current = c; },
+    );
+    return () => { cancelar(); mesa.current = null; setPresentes([]); };
   }, [codigo, yoPresente]);
   useEffect(() => { mesa.current?.actualizar(yo); }, [yo]);
   const efimero = useCallback((e: Efimero) => mesa.current?.efimero(e), []);

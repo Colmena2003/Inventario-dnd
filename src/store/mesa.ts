@@ -51,9 +51,35 @@ export class CanalMesa {
     void this.canal.send({ type: 'broadcast', event: 'efimero', payload: e }).catch(() => {});
   }
 
-  cerrar(codigo: string) {
+  /** Cierra el canal. La promesa acaba cuando Supabase lo ha soltado (antes, pedir otro con el mismo nombre daría este). */
+  cerrar(codigo: string): Promise<unknown> {
     this.cerrado = true;
     void this.canal.untrack().catch(() => {});
-    void sbDe(codigo).removeChannel(this.canal);
+    const r = sbDe(codigo).removeChannel(this.canal).catch(() => null);
+    cerrandose.set(codigo, r);
+    void r.then(() => { if (cerrandose.get(codigo) === r) cerrandose.delete(codigo); });
+    return r;
   }
+}
+
+/** Canales de cada campaña que se están cerrando. */
+const cerrandose = new Map<string, Promise<unknown>>();
+
+/**
+ * Abre el canal de la mesa cuando el anterior de esa campaña ya se ha cerrado. Al entrar se cierra y se vuelve a abrir
+ * enseguida (llega el usuario de la sesión): realtime-js busca los canales por nombre y devolvía el que se estaba
+ * cerrando, que se quedaba muerto (sin conectados ni avisos hasta salir y volver a entrar). Devuelve cómo cancelarlo.
+ */
+export function abrirCanalMesa(codigo: string, crear: () => CanalMesa, alAbrir: (c: CanalMesa | null) => void): () => void {
+  let vivo = true;
+  let canal: CanalMesa | null = null;
+  void (cerrandose.get(codigo) ?? Promise.resolve()).then(() => {
+    if (!vivo) return;
+    canal = crear();
+    alAbrir(canal);
+  });
+  return () => {
+    vivo = false;
+    if (canal) { void canal.cerrar(codigo); alAbrir(null); }
+  };
 }
