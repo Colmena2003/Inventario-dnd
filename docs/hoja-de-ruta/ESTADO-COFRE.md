@@ -33,6 +33,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Búsqueda de fallos** (rama `cofre/arreglos-fallos`, publicada en `main` con el sí de la dueña). Comparar
+datos sin orden de claves (`domain/igual.ts`, `igualDatos`; el jsonb del servidor reordena), reparto convirtiendo sin
+perder monedas, no vender malditos equipados, líneas repetidas de trato sumadas, «NaN %» en Monedas. Sincronización:
+**aviso al PC 1**: `abrirCanalMesa` (`store/mesa.ts`) espera a que se cierre el canal `mesa:<código>` anterior antes de
+abrir otro (se quedaba muerto al entrar); en tablas, `leerTodo` ignora lotes con versión vieja y `recargar` sigue
+enviando lo pendiente si falla; `turnoRol` en `sesion.ts`. Pendiente de decidir: vuelta de tiendas en monedas que la
+campaña no usa; orden de listas en tablas (`diferencias` no compara `o`: ordenar/duplicar escenas, quizá SQL); dos
+pestañas comparten la cola de pendientes; salir mientras se comparte una campaña local. Sin SQL.
+
 **2026-12-05 · La web abre más deprisa** (rama `cofre/latencia`, publicada en `main` con el sí de la dueña). Iconos de
 BG3 fuera del archivo principal (`assetsInlineLimit` en `vite.config.ts`; 636 → 354 kB gzip), `monedasDe` pasa a
 `domain/monedas.ts`, monedas en WebP sin pérdida y `vercel.json` con caché de un año para `/assets` (antes Vercel lo
