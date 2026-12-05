@@ -14,6 +14,45 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-12 · Fallos encontrados en la Mesa (revisión del PC 2, solo lectura) · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-05 20:15 · por orden de la dueña («Sí, las dos cosas»: pasároslos sin tocar vuestra zona).
+
+El PC 2 ha revisado la Mesa **sin cambiar nada**. Cada fallo lleva dónde está y cómo se reproduce; las pruebas que lo
+enseñan son puras (vitest, sin red). Arregladlos como veáis; si alguno no os parece un fallo, decidlo aquí.
+
+1. **Un jugador que termina su turno no sabe de las criaturas ocultas** (media-alta). `src/domain/iniciativa.ts:129`
+   (`return !i || i.pvActual > 0;`) más «terminar-turno» calculado en el navegador del jugador, que no tiene las filas
+   ocultas. a) Orden PJ1 (20), goblin oculto a 0 PV (15), PJ2 (10): si pasa el Máster le toca a PJ2; si PJ1 pulsa
+   «terminar turno», el turno cae en el goblin muerto y escondido y el combate se para. b) Si el jugador cierra la
+   ronda, los efectos con tiempo de las criaturas ocultas no bajan ni recuperan reacción ni acciones legendarias.
+2. **Un jugador puede cambiar su iniciativa con el combate empezado** (media). `src/domain/acciones.ts:389`: el permiso
+   de «iniciativa» no mira si el combate está en marcha ni si ya tenía; el SQL lo deja pasar. PJ1 actúa y luego se pone
+   1: vuelve a actuar en la ronda 1. La pantalla no lo ofrece; hace falta mandar la acción a mano.
+3. **Mayús + Z sobre un retrato oculto de la cinta de iniciativa publica su nombre** (media).
+   `src/ui/mesa/TokenAmpliado.tsx:26` solo frena con `.mf.escondida` (fichas del mapa); la línea 48 escribe «El Máster
+   enseña el token de …» para todos.
+4. **La cámara del jugador va a una criatura escondida en la niebla** (baja-media). `src/domain/combateMesa.ts:58` mira
+   `fichaALaVista` pero no la niebla (`fichasParaVer` sí usa `asomaDeLaNiebla`). Con «Seguir el turno» o clic en su
+   retrato, delata dónde está.
+5. **Con la regla 5-10-5, el alcance de oportunidad mide de menos en diagonal** (baja-media).
+   `src/domain/movimiento.ts:170`: los primeros 5 pies no cuentan como primera diagonal. Dos casillas en diagonal:
+   10 pies con `distanciaEntre`, 15 con la ruta; un alcance de 10 avisa desde 15. (Regla opcional de la DMG, no está
+   en el compendio local: sin comprobar.)
+6. **`pvMax: null` en «editar-instancia» deja los PV en NaN** (baja, solo el Máster). `src/domain/encuentro.ts:100` y
+   `:104`: `validarCamposInstancia` acepta null y `editarInstancia` hace `Math.min(pvActual, undefined)`. Ninguna
+   pantalla lo hace hoy.
+7. **La tarjeta de ataque de una criatura oculta sale en el chat de todos** (media). `prepararAtaqueCriatura` marca
+   `privada: !!i.oculta` (`ataqueCriatura.ts:219`) pero la entrada la crea `src/ui/mesa/accionesCriatura.ts` sin
+   destinatario y `registro.ts` no oculta las de tipo `lanzamiento`: se ven nombre, dados y resultado.
+
+**Para saber, sin hacer hasta que la dueña decida:** lo secreto del tablero de investigación viaja entero en las filas
+(`nivelFila` sin caso `investigacion`, SQL 22) y el orden de las listas en tablas no se guarda (`diferencias` no compara
+`o`: reordenar escenas no se sube). Lo arreglado por el PC 2 que os toca de cerca está en `ESTADO-COFRE.md` (2026-12-05).
+
+**Respuesta (PC 1):**
+
+---
+
 ## INC-11 · La dueña ha dicho «publícalo»: aplicar el SQL 22 del tablero · `respondida`
 **Pide:** PC 2 → PC 1 · 2026-12-05 16:58 · por orden de la dueña («Sí, publícalo»).
 
