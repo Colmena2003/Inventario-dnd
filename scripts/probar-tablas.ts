@@ -454,6 +454,33 @@ async function main() {
     const cambia = await tiRpc('tratos', 'responder-trato', { id: 'tr-j', v: vt('tratos', 'tr-j'), set: { personajeId: pj1.id } });
     comprobar('ni pasa su trato a otro', cambia.error?.code === '42501', err(cambia));
 
+    // ── La tienda completa (22-tienda-completa.sql): comprar en el acto, mercancía secreta, abierta para algunos ──
+    await dm.bajar(codigo);
+    const tB = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-b', datos: {
+      nombre: 'Forja', vendedorId: 'v-forja', abierta: true, abiertaPara: [pj2.id], fondosPc: 5000, notasDm: 'NOTA-DEL-MASTER',
+      articulos: [{ id: 'ab1', datos: fichaT!, precioPo: 1, quedan: 3 }], ocultos: [{ id: 'ab-sec', datos: { ...fichaT!, nombre: 'MERCANCIA-SECRETA' }, precioPo: 9 }],
+    } });
+    await jug.leer(codigo);
+    comprobar('la tienda abierta solo para su personaje le llega, sin lo secreto ni las notas del Máster',
+      tB.ok && jug.estado.tiendas?.some((t) => t.id === 'ti-b') === true && !jug.ultimoJson.includes('MERCANCIA-SECRETA') && !jug.ultimoJson.includes('NOTA-DEL-MASTER'), JSON.stringify(tB));
+    await dm.bajar(codigo);
+    comprobar('el Máster sí la tiene entera', dm.estado.tiendas?.find((t) => t.id === 'ti-b')?.ocultos?.[0]?.datos.nombre === 'MERCANCIA-SECRETA'
+      && dm.estado.tiendas?.find((t) => t.id === 'ti-b')?.notasDm === 'NOTA-DEL-MASTER');
+    const compraB = await jug.hacer(codigo, { tipo: 'comprar-tienda', tratoId: 'cb-1', tiendaId: 'ti-b', personajeId: pj2.id, pagaCon: 'personaje', lineas: [{ articuloId: 'ab1', cantidad: 2 }], totalPc: 200 });
+    await dm.bajar(codigo);
+    comprobar('el jugador compra en el acto: existencias, fondos, objeto y compra apuntada a la vez',
+      compraB.ok && dm.estado.tiendas?.find((t) => t.id === 'ti-b')?.articulos[0].quedan === 1 && dm.estado.tiendas?.find((t) => t.id === 'ti-b')?.fondosPc === 5200
+        && dm.estado.tiendas?.find((t) => t.id === 'ti-b')?.ocultos?.length === 1
+        && dm.estado.objetos.some((o) => o.id === 'cb-1-o0') && dm.estado.tratos?.find((t) => t.id === 'cb-1')?.estado === 'cerrado', JSON.stringify(compraB));
+    await jug.leer(codigo);
+    const vb = (t: string, id: string) => jug.filas.get(clave(t as never, id))?.v ?? 1;
+    const abre = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'comprar-tienda' }, p_cambios: [{ t: 'tiendas', id: 'ti-b', v: vb('tiendas', 'ti-b'), set: { descuentoPct: 90 } }] });
+    comprobar('diciendo que compra, el jugador no se pone rebajas', abre.error?.code === '42501', err(abre));
+    const ve = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'comprar-tienda' }, p_cambios: [{ t: 'tiendas', id: 'ti-b', v: vb('tiendas', 'ti-b'), para: null, set: { actualizada: 1 } }] });
+    comprobar('ni se abre la tienda para todos', ve.error?.code === '42501', err(ve));
+    const sec = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'comprar-tienda' }, p_cambios: [{ t: 'tiendas', id: 'ti-b', v: vb('tiendas', 'ti-b'), set: { ocultos: [] } }] });
+    comprobar('ni toca la mercancía secreta', sec.error?.code === '42501', err(sec));
+
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
     const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };

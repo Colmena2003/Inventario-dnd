@@ -1,70 +1,120 @@
-// «Tiendas» (C-7): en el cofre. El Máster monta las tiendas (vendedor del registro de la party, artículos de la
-// biblioteca o del compendio con su precio y existencias) y las abre o cierra; la party ve las abiertas, junta en su
-// cesta lo que compra y lo que vende y propone un trato; el Máster acepta, rechaza o contraoferta. Dominio en
-// domain/tiendas.ts y accionesTiendas.ts.
-import { useEffect, useMemo, useState } from 'react';
-import { cargarCompendio } from '../data/compendio';
-import { datosFicha } from '../domain/biblioteca';
-import type { EntradaCompendio, EntradaObjeto } from '../domain/compendio';
-import { estiloDe, tirar, type Tirada } from '../domain/dados';
-import { hoja } from '../domain/hoja';
+// «Tiendas» (C-7, tercera vuelta: comercio completo). La lista de tiendas y, al entrar en una, su página: cabecera con
+// el comerciante, el sitio y el dinero de quien compra, y los apartados Comprar, Vender, Negociar, Servicios, Historial
+// y (el Máster) Gestionar. Dominio en domain/tiendas.ts y accionesTiendas.ts; piezas en ui/tiendas/.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { DatosTienda } from '../domain/accionesTiendas';
 import { valorPc } from '../domain/monedas';
-import { esperaA, pcDePo, precioJusto, precioVentaPc, textoPc, VENTA_PCT, type Articulo, type Tienda, type Trato } from '../domain/tiendas';
-import type { DatosFicha } from '../domain/tipos';
+import { leerReloj, segundosDe } from '../domain/reloj';
+import { esperaA, tipoTrato, TIPOS_TIENDA, type Tienda, type TipoTienda, type Trato } from '../domain/tiendas';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
-import { TarjetaTrato } from './TratoEnDirecto';
+import { Cifra, primero } from './tiendas/comun';
+import { Comprar } from './tiendas/Comprar';
+import { Gestionar } from './tiendas/Gestionar';
+import { Historial } from './tiendas/Historial';
+import { Negociar } from './tiendas/Negociar';
+import { borrarPlantilla, desdePlantilla, importar, leerPlantillas, type Plantilla } from './tiendas/plantillas';
+import { ponerTiendaEnPantalla } from './tiendas/enPantalla';
+import { Servicios } from './tiendas/Servicios';
+import { Vender } from './tiendas/Vender';
 import '../styles/tiendas.css';
 
-const aPo = (pc: number) => Math.round(pc) / 100;
+type Apartado = 'comprar' | 'vender' | 'negociar' | 'servicios' | 'historial' | 'gestionar';
+const NOMBRE_TIPO = Object.fromEntries(TIPOS_TIENDA.map((x) => [x.id, x.nombre])) as Record<TipoTienda, string>;
 
 export function Tiendas() {
-  const { estado, rol } = useCofre();
+  const { estado, rol, hacerTiendas } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const tiendas = estado.tiendas ?? [];
   const [ver, setVer] = useState<string | null>(null);
-  const [editar, setEditar] = useState<string | 'nueva' | null>(null);
-  const abierta = tiendas.find((t) => t.id === ver);
-  const pendientes = (estado.tratos ?? []).filter((t) => esperaA(t) === (esDm ? 'dm' : 'jugador'));
+  const [abrirTrato, setAbrirTrato] = useState<string | null>(null);
+  const [nueva, setNueva] = useState(false);
+  const yo = esDm ? 'dm' : 'jugador';
+  const tienda = tiendas.find((t) => t.id === ver);
 
+  // «Abrir en la tienda» desde la ventanita de tratos en directo
+  useEffect(() => {
+    const leer = () => {
+      const v = sessionStorage.getItem('cofre:ver-trato');
+      if (!v) return;
+      sessionStorage.removeItem('cofre:ver-trato');
+      const [tiendaId, tratoId] = v.split('|');
+      setVer(tiendaId); setAbrirTrato(tratoId);
+    };
+    leer();
+    window.addEventListener('cofre:ver-trato', leer);
+    return () => window.removeEventListener('cofre:ver-trato', leer);
+  }, []);
+
+  // Reposición automática: al pasar los días del reloj de la campaña, el Máster repone lo que se repone solo
+  const dia = leerReloj(segundosDe(estado)).dia;
+  const repuesto = useRef(new Set<string>());
+  useEffect(() => {
+    if (!esDm) return;
+    for (const t of tiendas) {
+      const clave = `${t.id}:${dia}`;
+      if (repuesto.current.has(clave) || t.diaRepuesto === dia || ![...t.articulos, ...(t.ocultos ?? [])].some((a) => a.reponer)) continue;
+      repuesto.current.add(clave);
+      hacerTiendas({ tipo: 'reponer-tienda', tiendaId: t.id, dia });
+    }
+  }, [esDm, dia, tiendas, hacerTiendas]);
+
+  if (tienda) return <PaginaTienda key={tienda.id} t={tienda} abrirTrato={abrirTrato} onVolver={() => { setVer(null); setAbrirTrato(null); }} />;
+
+  const pendientes = (estado.tratos ?? []).filter((x) => esperaA(x) === yo);
   return (
     <main className="bestiario tiendas">
-      <header className="panel bib-cab">
+      <header className="panel bib-cab ti-lista-cab">
         <Esquinas />
         <div className="bib-titulo">
           <Icono d={UI.cofre} />
           <div>
             <h1>Tiendas</h1>
-            <span>{esDm ? 'Monta las tiendas y ábrelas cuando la party llegue' : 'Las tiendas que el Máster ha abierto'}</span>
+            <span>{esDm ? 'Monta tiendas y mercaderes, ábrelos cuando la party llegue y responde a sus ofertas' : 'Las tiendas a las que puedes entrar'}</span>
           </div>
         </div>
-        {esDm && <div className="bib-filtros"><button type="button" className="btn pri cr-nueva" onClick={() => setEditar('nueva')}><Icono d={UI.mas} />Nueva tienda</button></div>}
+        {esDm && <div className="bib-filtros"><button type="button" className="btn pri cr-nueva" onClick={() => setNueva(true)}><Icono d={UI.mas} />Nueva tienda</button></div>}
       </header>
 
       {pendientes.length > 0 && (
-        <section className="panel ti-pendientes" aria-label="Tratos que esperan tu respuesta">
-          <h2>{esDm ? 'Ofertas que esperan tu respuesta' : 'Respuestas de los vendedores'}</h2>
-          {pendientes.map((t) => <TarjetaTrato key={t.id} t={t} />)}
+        <section className="panel ti-avisos" aria-label="Esperan tu respuesta">
+          <Esquinas />
+          <Icono d={UI.mano} size={22} />
+          <b>{pendientes.length === 1 ? 'Una operación espera tu respuesta' : `${pendientes.length} operaciones esperan tu respuesta`}</b>
+          <div className="ti-avisos-l">
+            {pendientes.slice(0, 6).map((x) => {
+              const t = tiendas.find((y) => y.id === x.tiendaId);
+              return <button key={x.id} type="button" className="chip" onClick={() => { setVer(x.tiendaId); setAbrirTrato(x.id); }}>{t?.nombre ?? 'Tienda'} · {primero(estado.personajes.find((p) => p.id === x.personajeId)?.nombre)}</button>;
+            })}
+          </div>
         </section>
       )}
 
       {tiendas.length === 0 ? (
-        <div className="bib-vacia"><h2>{esDm ? 'Aún no hay tiendas' : 'No hay ninguna tienda abierta'}</h2><p>{esDm ? 'Crea una tienda, ponle vendedor y artículos, y ábrela cuando la party llegue.' : 'Cuando el Máster abra una, aparecerá aquí.'}</p></div>
+        <div className="bib-vacia"><h2>{esDm ? 'Aún no hay tiendas' : 'No hay ninguna tienda abierta'}</h2><p>{esDm ? 'Crea una tienda (o móntala desde una plantilla), ponle quién atiende y su mercancía, y ábrela cuando la party llegue.' : 'Cuando el Máster abra una, aparecerá aquí.'}</p></div>
       ) : (
-        <ul className="cr-rejilla" aria-label="Tiendas">
+        <ul className="ti-tiendas" aria-label="Tiendas">
           {tiendas.map((t) => {
             const v = (estado.conocidos ?? []).find((c) => c.id === t.vendedorId);
+            const img = t.imagenUrl ?? v?.imagenUrl;
+            const espera = (estado.tratos ?? []).filter((x) => x.tiendaId === t.id && esperaA(x) === yo).length;
+            const estadoTxt = !t.abierta ? 'Cerrada' : t.abiertaPara?.length ? `Solo ${t.abiertaPara.map((id) => primero(estado.personajes.find((p) => p.id === id)?.nombre)).join(', ')}` : 'Abierta';
             return (
               <li key={t.id}>
-                <button type="button" className="cr-carta ti-carta" onClick={() => setVer(t.id)}>
-                  <span className="cr-arte">{v?.imagenUrl ? <img src={v.imagenUrl} alt="" /> : <Icono d={UI.cofre} />}</span>
-                  <span className="cr-nombre">{t.nombre}</span>
-                  <span className="cr-sub">{v ? v.nombre : 'Sin vendedor'} · {t.articulos.length} artículos</span>
-                  {esDm && <span className={`ti-sello ${t.abierta ? 'on' : ''}`}>{t.abierta ? 'Abierta' : 'Cerrada'}</span>}
+                <button type="button" className={`ti-tienda-carta tipo-${t.tipo ?? 'general'} ${t.abierta ? 'abierta' : 'cerrada'}`} onClick={() => setVer(t.id)}>
+                  <span className={`ti-tc-arte ${img ? 'con-imagen' : ''}`}>{img ? <img src={img} alt="" /> : <Icono d={UI.cofre} size={64} />}</span>
+                  <span className="ti-tc-tipo">{NOMBRE_TIPO[t.tipo ?? 'general']}</span>
+                  {esDm && <span className={`ti-tc-estado ${t.abierta ? 'on' : ''}`}>{estadoTxt}</span>}
+                  {espera > 0 && <span className="ti-tc-espera" title="Esperan tu respuesta">{espera}</span>}
+                  <span className="ti-tc-pie">
+                    <span className="ti-tc-nombre">{t.nombre}</span>
+                    <span className="ti-tc-sub">{v ? v.nombre : 'Sin vendedor'}{t.lugar ? ` · ${t.lugar}` : ''}</span>
+                    <span className="ti-tc-cuenta">{t.articulos.length} artículos{t.servicios?.length ? ` · ${t.servicios.length} servicios` : ''}{esDm && t.ocultos?.length ? ` · ${t.ocultos.length} secretos` : ''}</span>
+                  </span>
                 </button>
               </li>
             );
@@ -72,223 +122,168 @@ export function Tiendas() {
         </ul>
       )}
 
-      {abierta && !editar && <VentanaTienda t={abierta} onEditar={() => setEditar(abierta.id)} onCerrar={() => setVer(null)} />}
-      {editar && <EditorTienda t={editar === 'nueva' ? undefined : tiendas.find((x) => x.id === editar)} onCerrar={() => setEditar(null)} />}
+      {nueva && <NuevaTienda onCerrar={() => setNueva(false)} onCreada={(id) => { setNueva(false); setVer(id); }} />}
     </main>
   );
 }
 
-/** La tienda: sus artículos, la cesta de quien juega y los tratos suyos con ella. */
-function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => void; onCerrar: () => void }) {
-  const { estado, rol, hacerTiendas, tirarYAnotar } = useCofre();
-  const avisar = useAvisar();
-  useEscape(onCerrar);
+/** La página de una tienda, con sus apartados. */
+function PaginaTienda({ t, abrirTrato, onVolver }: { t: Tienda; abrirTrato: string | null; onVolver: () => void }) {
+  const { estado, rol, hacerTiendas } = useCofre();
   const esDm = rol?.tipo === 'dm';
-  const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
-  const pj = estado.personajes.find((p) => p.id === pjId);
-  const [compra, setCompra] = useState<Record<string, number>>({});
-  const [vende, setVende] = useState<Record<string, number>>({});
+  const yo = esDm ? 'dm' : 'jugador';
+  const propio = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
+  const [comoPj, setComoPj] = useState<string>('');
+  const pj = estado.personajes.find((p) => p.id === (propio ?? comoPj));
   const [pagaCon, setPagaCon] = useState<Trato['pagaCon']>('personaje');
-  const [oferta, setOferta] = useState<string>('');
-  /** Que el vendedor ponga el precio: por defecto, si vendes algo (null = lo de por defecto). */
-  const [dejar, setDejar] = useState<boolean | null>(null);
-  const [persuasion, setPersuasion] = useState<number>();
-  const lineasCompra = Object.entries(compra).filter(([, n]) => n > 0).map(([articuloId, cantidad]) => ({ articuloId, cantidad }));
-  const lineasVende = Object.entries(vende).filter(([, n]) => n > 0).map(([objetoId, cantidad]) => ({ objetoId, cantidad }));
-  const justo = precioJusto(t, estado.objetos, lineasCompra, lineasVende);
-  const soloVende = !lineasCompra.length && lineasVende.length > 0;
-  const sinPrecio = dejar ?? lineasVende.length > 0;
-  // Al vender, el jugador escribe lo que quiere que le den (positivo) y se guarda como lo que paga la tienda
-  const escrito = pcDePo(Number(oferta.replace(',', '.')));
-  const ofertaPc = sinPrecio || oferta.trim() === '' ? justo : soloVende ? -Math.abs(escrito) : escrito;
-  const mios = estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pjId && !(o.contenedor && estado.objetos.some((y) => y.dentroDe === o.id)));
-  const tratos = (estado.tratos ?? []).filter((x) => x.tiendaId === t.id && (esDm || x.personajeId === pjId)).sort((a, b) => b.actualizada - a.actualizada);
+  const [apartado, setApartado] = useState<Apartado>(abrirTrato ? 'negociar' : esDm ? 'gestionar' : 'comprar');
+  useEffect(() => { if (abrirTrato) setApartado('negociar'); }, [abrirTrato]);
+  useEffect(() => { ponerTiendaEnPantalla(t.id); return () => ponerTiendaEnPantalla(null); }, [t.id]);
   const vendedor = (estado.conocidos ?? []).find((c) => c.id === t.vendedorId);
-  const dinero = pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
-  const quien = vendedor?.nombre.split(' ')[0] ?? 'el vendedor';
+  const quien = primero(vendedor?.nombre ?? t.nombre);
+  const img = t.imagenUrl ?? vendedor?.imagenUrl;
+  const tratos = (estado.tratos ?? []).filter((x) => x.tiendaId === t.id && (esDm || x.personajeId === pj?.id));
+  const espera = tratos.filter((x) => esperaA(x) === yo && ['trato', 'pedido', 'servicio'].includes(tipoTrato(x))).length;
+  const monedas = pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
 
-  const tirarPersuasion = async () => {
-    if (!pj) return;
-    const h = hoja(estado, pj);
-    const tr: Tirada = { id: crypto.randomUUID(), fecha: Date.now(), quien: pj.id, nombre: pj.nombre.split(' ')[0], estilo: estiloDe(pj), dados: tirar({ d20: 1 }), modificador: h.habilidades.persuasion.total, motivo: `Persuasión · regatear en ${t.nombre}` };
-    await tirarYAnotar(tr);
-    setPersuasion(tr.dados.reduce((s, d) => s + d.valor, 0) + tr.modificador);
-  };
-  const proponer = () => {
-    if (!pj) return;
-    if (!Number.isFinite(ofertaPc)) { avisar('Ese precio no vale', true); return; }
-    const motivo = hacerTiendas({ tipo: 'proponer-trato', tratoId: crypto.randomUUID(), tiendaId: t.id, personajeId: pj.id, pagaCon, compra: lineasCompra, vende: lineasVende, ofertaPc, ...(sinPrecio ? { sinPrecio: true } : {}), ...(persuasion != null ? { persuasion } : {}) });
-    if (!motivo) { avisar(`Trato propuesto a ${quien}`); setCompra({}); setVende({}); setOferta(''); setDejar(null); setPersuasion(undefined); }
-  };
+  const APARTADOS: { id: Apartado; nombre: string; icono: string; si: boolean; n?: number }[] = [
+    { id: 'comprar', nombre: 'Comprar', icono: UI.cofre, si: !t.sinCompras || esDm },
+    { id: 'vender', nombre: 'Vender', icono: UI.tableroMoneda, si: !!pj && (!t.sinVentas || esDm) },
+    { id: 'negociar', nombre: 'Negociar', icono: UI.mano, si: true, n: espera },
+    { id: 'servicios', nombre: 'Servicios', icono: UI.estrella, si: !!t.servicios?.length || esDm },
+    { id: 'historial', nombre: 'Historial', icono: UI.biblioteca, si: true },
+    { id: 'gestionar', nombre: 'Gestionar', icono: UI.engranaje, si: esDm },
+  ];
+  const visibles = APARTADOS.filter((x) => x.si);
+  const actual = visibles.some((x) => x.id === apartado) ? apartado : visibles[0].id;
+  const necesitaPj = (actual === 'vender' || actual === 'servicios' || actual === 'negociar' || actual === 'comprar') && !pj;
 
   return (
-    <Capa>
-      <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="ti-t" className="panel dialogo ti-ventana">
+    <main className={`bestiario tiendas ti-pagina tipo-${t.tipo ?? 'general'}`}>
+      <header className="panel ti-tienda-cab">
         <Esquinas />
-        <button type="button" className="ibtn vo-cerrar" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
-        <header className="ti-cab">
-          <span className="ti-cara">{vendedor?.imagenUrl ? <img src={vendedor.imagenUrl} alt="" /> : <Icono d={UI.cofre} />}</span>
-          <div className="ti-cab-txt">
-            <h2 id="ti-t">{t.nombre}</h2>
-            <span className="ti-vendedor">{vendedor ? vendedor.nombre : 'Sin vendedor: el Máster tiene que ponerle uno'}</span>
-            <span className="cr-ficha-sub">Compra a {t.ventaPct ?? VENTA_PCT} % de su valor lo que le vendáis, o lo que diga al regatear</span>
-          </div>
+        <button type="button" className="ibtn ti-volver" aria-label="Volver a las tiendas" onClick={onVolver}><Icono d={UI.flecha} /></button>
+        <span className={`ti-retrato ${img ? 'con-imagen' : ''}`}>{img ? <img src={img} alt="" /> : <Icono d={UI.cofre} size={48} />}</span>
+        <div className="ti-tienda-txt">
+          <span className="ti-tienda-tipo">{NOMBRE_TIPO[t.tipo ?? 'general']}{t.lugar ? ` · ${t.lugar}` : ''}</span>
+          <h1>{t.nombre}</h1>
+          <span className="ti-tienda-vend">{vendedor ? <>Atiende <b>{vendedor.nombre}</b></> : 'Sin vendedor: elige quién atiende en Gestionar'}</span>
+          {t.descripcion && <p className="ti-tienda-desc">{t.descripcion}</p>}
+          {t.notas && <p className="ti-tienda-notas">{t.notas}</p>}
+        </div>
+        <div className="ti-tienda-lado">
           {esDm && (
-            <div className="ti-acc">
-              <button type="button" className="btn sec" onClick={() => hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t.id, datos: { ...t, abierta: !t.abierta } })}>{t.abierta ? 'Cerrar la tienda' : 'Abrir la tienda'}</button>
-              <button type="button" className="btn sec" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>
+            <div className="ti-dm-barra">
+              <button type="button" className={`btn ${t.abierta ? 'sec' : 'pri'} ti-btn-s`} onClick={() => { const { id: _i, creada: _c, actualizada: _a, ...d } = t; hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t.id, datos: { ...d, abierta: !t.abierta } }); }}>
+                {t.abierta ? 'Cerrar la tienda' : 'Abrir la tienda'}
+              </button>
+              <span className={`ti-tc-estado ${t.abierta ? 'on' : ''}`}>{!t.abierta ? 'Cerrada' : t.abiertaPara?.length ? 'Abierta para algunos' : 'Abierta'}</span>
+              <label className="ti-como">Ver como
+                <select value={comoPj} onChange={(e) => setComoPj(e.target.value)}>
+                  <option value="">Máster</option>
+                  {estado.personajes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                </select>
+              </label>
             </div>
           )}
-        </header>
-        <div className="ti-cuerpo">
-          <section className="ti-articulos" aria-label="Artículos">
-            {t.articulos.length === 0 && <p className="rpnj-vacio">No tiene nada a la venta.</p>}
-            {t.articulos.map((a) => (
-              <div key={a.id} className="ti-art">
-                <span className="ti-art-nombre">{a.datos.nombre}{a.quedan != null && <small> · {a.quedan ? `quedan ${a.quedan}` : 'agotado'}</small>}</span>
-                <span className="ti-precio">{textoPc(pcDePo(a.precioPo))}</span>
-                {pj && (
-                  <span className="ti-cant">
-                    <button type="button" className="ibtn" aria-label={`Quitar ${a.datos.nombre} de la cesta`} disabled={!compra[a.id]} onClick={() => setCompra((c) => ({ ...c, [a.id]: Math.max(0, (c[a.id] ?? 0) - 1) }))}><Icono d={UI.menos} size={14} /></button>
-                    <b>{compra[a.id] ?? 0}</b>
-                    <button type="button" className="ibtn" aria-label={`Añadir ${a.datos.nombre} a la cesta`} disabled={a.quedan != null && (compra[a.id] ?? 0) >= a.quedan} onClick={() => setCompra((c) => ({ ...c, [a.id]: (c[a.id] ?? 0) + 1 }))}><Icono d={UI.mas} size={14} /></button>
-                  </span>
-                )}
-              </div>
-            ))}
-          </section>
-
           {pj && (
-            <section className="ti-cesta" aria-label="Tu cesta">
-              <h3 className="est-sec">Tu cesta</h3>
-              <label className="ti-vender">Vender
-                <select value="" onChange={(e) => e.target.value && setVende((v) => ({ ...v, [e.target.value]: 1 }))}>
-                  <option value="">Elige algo de tu inventario…</option>
-                  {mios.filter((o) => !vende[o.id]).map((o) => <option key={o.id} value={o.id}>{o.nombre}{o.cantidad > 1 ? ` (×${o.cantidad})` : ''} · te dan {textoPc(precioVentaPc(t, o))}</option>)}
-                </select>
-              </label>
-              {lineasVende.map((l) => {
-                const o = estado.objetos.find((y) => y.id === l.objetoId);
-                if (!o) return null;
-                return (
-                  <div key={l.objetoId} className="ti-art">
-                    <span className="ti-art-nombre">Vendes {o.nombre}</span>
-                    {o.cantidad > 1 && <input type="number" min={1} max={o.cantidad} value={l.cantidad} aria-label={`Cuántos ${o.nombre}`} onChange={(e) => setVende((v) => ({ ...v, [o.id]: Math.max(1, Math.min(o.cantidad, Number(e.target.value) || 1)) }))} />}
-                    <span className="ti-precio">-{textoPc(precioVentaPc(t, o) * l.cantidad)}</span>
-                    <button type="button" className="ibtn" aria-label={`No vender ${o.nombre}`} onClick={() => setVende((v) => { const { [o.id]: _f, ...r } = v; return r; })}><Icono d={UI.cruz} size={14} /></button>
-                  </div>
-                );
-              })}
-              <div className="ti-total"><span>{justo < 0 ? 'Te pagan' : 'Precio justo'}</span><b>{textoPc(Math.abs(justo))}</b></div>
-              <label className="ti-linea">Pagas con
-                <select value={pagaCon} onChange={(e) => setPagaCon(e.target.value as Trato['pagaCon'])}>
-                  <option value="personaje">Las monedas de {pj.nombre.split(' ')[0]}</option>
-                  <option value="tesoro">El tesoro común</option>
-                </select>
-              </label>
-              {dinero && <p className="ti-dinero">Hay {textoPc(valorPc(dinero))}</p>}
-              <label className="ti-linea ti-dejar">
-                <span><input type="checkbox" checked={sinPrecio} onChange={(e) => setDejar(e.target.checked)} /> Que {quien} ponga el precio</span>
-              </label>
-              {!sinPrecio && (
-                <label className="ti-linea">{soloVende ? 'Pides (po)' : 'Tu oferta (po)'}
-                  <input type="number" step="0.1" min={soloVende ? 0 : undefined} value={oferta} placeholder={String(aPo(soloVende ? -justo : justo))} onChange={(e) => setOferta(e.target.value)} />
-                </label>
-              )}
-              <div className="ti-botones">
-                <button type="button" className="btn sec" onClick={() => void tirarPersuasion()}>{persuasion != null ? `Persuasión: ${persuasion}` : 'Tirar Persuasión'}</button>
-                <button type="button" className="btn pri" disabled={!lineasCompra.length && !lineasVende.length} onClick={proponer}>{sinPrecio ? `Preguntar a ${quien}` : 'Proponer trato'}</button>
+            <div className="ti-bolsa" aria-label="Dinero">
+              <span className="ti-bolsa-k">{pagaCon === 'tesoro' ? 'Tesoro común' : `Bolsa de ${primero(pj.nombre)}`}</span>
+              <Cifra pc={monedas ? valorPc(monedas) : 0} tam={20} />
+              <div className="ti-chips">
+                <button type="button" className={`chip ${pagaCon === 'personaje' ? 'on' : ''}`} aria-pressed={pagaCon === 'personaje'} onClick={() => setPagaCon('personaje')}>Mi bolsa</button>
+                <button type="button" className={`chip ${pagaCon === 'tesoro' ? 'on' : ''}`} aria-pressed={pagaCon === 'tesoro'} onClick={() => setPagaCon('tesoro')}>Tesoro común</button>
               </div>
-            </section>
-          )}
-
-          {tratos.length > 0 && (
-            <section className="ti-tratos" aria-label="Tratos">
-              <h3 className="est-sec">Tratos</h3>
-              {tratos.map((x) => <TarjetaTrato key={x.id} t={x} />)}
-            </section>
+            </div>
           )}
         </div>
+      </header>
+
+      <nav className="ti-pestanas" role="tablist" aria-label="Apartados de la tienda">
+        {visibles.map((x) => (
+          <button key={x.id} type="button" role="tab" aria-selected={actual === x.id} className={`ti-pestana ${actual === x.id ? 'on' : ''}`} onClick={() => setApartado(x.id)}>
+            <Icono d={x.icono} size={18} />{x.nombre}{!!x.n && <span className="ti-badge">{x.n}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <section className="panel ti-contenido" role="tabpanel" aria-label={visibles.find((x) => x.id === actual)?.nombre}>
+        <Esquinas />
+        {actual === 'gestionar' ? <Gestionar t={t} onBorrada={onVolver} />
+          : actual === 'historial' ? <Historial t={t} />
+          : necesitaPj && actual !== 'comprar' && actual !== 'negociar' ? <p className="ti-vacio">Elige arriba en «Ver como» a qué personaje atiende la tienda.</p>
+          : actual === 'comprar' ? <Comprar t={t} pj={pj} pagaCon={pagaCon} setPagaCon={setPagaCon} />
+          : actual === 'vender' && pj ? <Vender t={t} pj={pj} pagaCon={pagaCon} quien={quien} />
+          : actual === 'negociar' ? <Negociar key={abrirTrato ?? 'n'} t={t} pj={pj} pagaCon={pagaCon} quien={quien} abrir={abrirTrato} />
+          : <Servicios t={t} pj={pj} pagaCon={pagaCon} quien={quien} />}
       </section>
-    </Capa>
+    </main>
   );
 }
 
-/** El Máster monta la tienda: nombre, vendedor, porcentaje de compra y artículos de la biblioteca o del compendio. */
-function EditorTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void }) {
+/** Nueva tienda: nombre, tipo y quién atiende, en blanco o desde una plantilla (de este navegador o de un archivo). */
+function NuevaTienda({ onCerrar, onCreada }: { onCerrar: () => void; onCreada: (id: string) => void }) {
   const { estado, hacerTiendas } = useCofre();
   const avisar = useAvisar();
   useEscape(onCerrar);
-  const [nombre, setNombre] = useState(t?.nombre ?? '');
-  const [vendedorId, setVendedorId] = useState(t?.vendedorId ?? '');
-  const [ventaPct, setVentaPct] = useState(t?.ventaPct ?? VENTA_PCT);
-  const [articulos, setArticulos] = useState<Articulo[]>(t?.articulos ?? []);
-  const [compendio, setCompendio] = useState<EntradaObjeto[]>();
-  const [buscar, setBuscar] = useState('');
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendio().then((l: EntradaCompendio[]) => { if (vivo) setCompendio(l.filter((x): x is EntradaObjeto => x.categoria === 'objeto')); }).catch(() => { if (vivo) setCompendio([]); });
-    return () => { vivo = false; };
-  }, []);
-  const q = buscar.trim().toLocaleLowerCase('es');
-  const encontrados = useMemo(() => (q.length < 2 ? [] : [
-    ...(estado.biblioteca ?? []).filter((f) => f.nombre.toLocaleLowerCase('es').includes(q)).map((f) => ({ clave: `b:${f.id}`, nombre: f.nombre, de: 'Biblioteca', datos: datosFicha(f) as DatosFicha })),
-    ...(compendio ?? []).filter((x) => x.nombre.toLocaleLowerCase('es').includes(q)).slice(0, 30).map((x) => ({ clave: `c:${x.id}`, nombre: x.nombre, de: `Compendio ${x.version}`, datos: datosFicha(x.objeto) as DatosFicha })),
-  ].slice(0, 40)), [q, estado.biblioteca, compendio]);
-  const anadir = (datos: DatosFicha) => setArticulos((l) => [...l, { id: crypto.randomUUID(), datos, precioPo: datos.valorPo ?? 0 }]);
-  const cambiar = (id: string, c: Partial<Articulo>) => setArticulos((l) => l.map((a) => (a.id === id ? { ...a, ...c } : a)));
-  const guardar = () => {
-    const datos = { nombre, articulos, ventaPct, ...(vendedorId ? { vendedorId } : {}), ...(t?.abierta ? { abierta: true } : {}), ...(t?.notas ? { notas: t.notas } : {}) };
-    if (!hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t?.id ?? crypto.randomUUID(), datos })) { avisar(`${nombre.trim()}: guardada`); onCerrar(); }
+  const [plantillas, setPlantillas] = useState<Plantilla[]>(() => leerPlantillas());
+  const [base, setBase] = useState<DatosTienda | null>(null);
+  const [nombre, setNombre] = useState('');
+  const [tipo, setTipo] = useState<TipoTienda>('general');
+  const [vendedorId, setVendedorId] = useState('');
+  const [lugar, setLugar] = useState('');
+  const fichero = useRef<HTMLInputElement>(null);
+  const conocidos = estado.conocidos ?? [];
+  const elegir = (d: DatosTienda) => { setBase(d); setNombre(d.nombre); setTipo(d.tipo ?? 'general'); setLugar(d.lugar ?? ''); if (d.vendedorId && conocidos.some((c) => c.id === d.vendedorId)) setVendedorId(d.vendedorId); };
+  const crear = () => {
+    const id = crypto.randomUUID();
+    const datos: DatosTienda = { ...(base ? desdePlantilla(base) : { articulos: [] }), nombre, tipo, vendedorId, lugar, abierta: false };
+    if (!hacerTiendas({ tipo: 'guardar-tienda', tiendaId: id, datos })) { avisar(`${nombre.trim()}: creada (cerrada hasta que la abras)`); onCreada(id); }
   };
-  const borrar = () => {
-    if (!t || !confirm(`¿Quitar la tienda ${t.nombre}? Sus tratos abiertos se cancelan.`)) return;
-    if (!hacerTiendas({ tipo: 'borrar-tienda', tiendaId: t.id })) onCerrar();
-  };
+  const resumen = useMemo(() => base ? `${base.articulos.length} artículos${base.ocultos?.length ? `, ${base.ocultos.length} secretos` : ''}${base.servicios?.length ? `, ${base.servicios.length} servicios` : ''}` : '', [base]);
   return (
     <Capa>
       <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="tie-t" className="panel editor editor-criatura ti-editor">
+      <section role="dialog" aria-modal="true" aria-labelledby="ti-nueva-t" className="panel dialogo ti-nueva">
         <Esquinas />
-        <header className="ed-cab">
-          <h2 id="tie-t">{t ? `Editar ${t.nombre}` : 'Nueva tienda'}</h2>
-          <span className="ed-paso">{(estado.conocidos ?? []).length ? 'Se abre a la party desde la propia tienda' : 'Primero apunta al vendedor en «Personajes conocidos»'}</span>
+        <header className="ti-nueva-cab">
+          <h2 id="ti-nueva-t">Nueva tienda</h2>
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
-        <div className="ed-cuerpo">
-          <div className="ed-form">
-            <label className="campo" style={{ gridColumn: 'span 4' }}><span className="k">Nombre</span><input value={nombre} maxLength={80} placeholder="La Jarra Mellada" onChange={(e) => setNombre(e.target.value)} /></label>
-            <label className="campo" style={{ gridColumn: 'span 2' }}><span className="k">Vendedor</span>
-              <select value={vendedorId} onChange={(e) => setVendedorId(e.target.value)}>
-                <option value="">Elige quién atiende…</option>
-                {(estado.conocidos ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-              </select>
-            </label>
-            <label className="campo" style={{ gridColumn: 'span 2' }}><span className="k">Compra a (% del valor)</span><input type="number" min={0} max={200} value={ventaPct} onChange={(e) => setVentaPct(Number(e.target.value) || 0)} /></label>
-            <div className="campo ti-campo-art" style={{ gridColumn: 'span 8' }}>
-              <span className="k">Artículos</span>
-              {articulos.map((a) => (
-                <div key={a.id} className="ti-art ti-art-ed">
-                  <span className="ti-art-nombre">{a.datos.nombre}</span>
-                  <label>Precio (po) <input type="number" min={0} step="0.1" value={a.precioPo} onChange={(e) => cambiar(a.id, { precioPo: Number(e.target.value) || 0 })} /></label>
-                  <label>Quedan <input type="number" min={0} placeholder="sin límite" value={a.quedan ?? ''} onChange={(e) => cambiar(a.id, { quedan: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} /></label>
-                  <button type="button" className="ibtn" aria-label={`Quitar ${a.datos.nombre}`} onClick={() => setArticulos((l) => l.filter((x) => x.id !== a.id))}><Icono d={UI.papelera} size={14} /></button>
-                </div>
+        {(
+          <div className="ti-nueva-plant">
+            <span className="k">Empezar desde</span>
+            <div className="ti-chips">
+              <button type="button" className={`chip ${!base ? 'on' : ''}`} aria-pressed={!base} onClick={() => setBase(null)}>En blanco</button>
+              {plantillas.map((p) => (
+                <span key={p.id} className="ti-plant-chip">
+                  <button type="button" className={`chip ${base === p.datos ? 'on' : ''}`} aria-pressed={base === p.datos} onClick={() => elegir(p.datos)}>{p.nombre}</button>
+                  <button type="button" className="ibtn" aria-label={`Borrar la plantilla ${p.nombre}`} onClick={() => { borrarPlantilla(p.id); setPlantillas(leerPlantillas()); if (base === p.datos) setBase(null); }}><Icono d={UI.cruz} size={12} /></button>
+                </span>
               ))}
-              <input type="search" value={buscar} placeholder="Busca en la biblioteca o el compendio para añadir…" aria-label="Buscar objeto para añadir" onChange={(e) => setBuscar(e.target.value)} />
-              {encontrados.length > 0 && (
-                <ul className="ti-encontrados">
-                  {encontrados.map((x) => <li key={x.clave}><button type="button" className="pbtn" onClick={() => { anadir(x.datos); setBuscar(''); }}><Icono d={UI.mas} />{x.nombre} <small>· {x.de} · {x.datos.valorPo ?? 0} po</small></button></li>)}
-                </ul>
-              )}
+              <button type="button" className="chip" onClick={() => fichero.current?.click()}><Icono d={UI.enlace} size={12} /> Desde un archivo…</button>
+              <input ref={fichero} type="file" accept=".json,application/json" hidden aria-label="Plantilla de tienda" onChange={(e) => {
+                const f = e.target.files?.[0]; e.target.value = '';
+                if (f) importar(f).then(elegir).catch((err: Error) => avisar(err.message, true));
+              }} />
             </div>
+            {base && <small className="ti-ayuda">Con {resumen}. Las fichas que falten se crean en la biblioteca al guardar.</small>}
           </div>
+        )}
+        <div className="ti-nueva-campos">
+          <label className="campo"><span className="k">Nombre</span><input value={nombre} maxLength={80} placeholder="La Jarra Mellada" autoFocus onChange={(e) => setNombre(e.target.value)} /></label>
+          <label className="campo"><span className="k">Tipo</span><select value={tipo} onChange={(e) => setTipo(e.target.value as TipoTienda)}>{TIPOS_TIENDA.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
+          <label className="campo"><span className="k">Quién atiende</span>
+            <select value={vendedorId} onChange={(e) => setVendedorId(e.target.value)}>
+              <option value="">{conocidos.length ? 'Elige…' : 'Apunta antes al vendedor en «Personajes conocidos»'}</option>
+              {conocidos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+            </select>
+          </label>
+          <label className="campo"><span className="k">Dónde está</span><input value={lugar} maxLength={120} placeholder="Puerta Norte de Neverwinter" onChange={(e) => setLugar(e.target.value)} /></label>
         </div>
-        <footer className="ed-pie">
-          {t && <button type="button" className="btn sec" onClick={borrar}><Icono d={UI.papelera} size={16} /> Quitar la tienda</button>}
+        <footer className="ti-botones">
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" disabled={!nombre.trim() || !vendedorId} title={vendedorId ? undefined : 'Elige quién atiende la tienda'} onClick={guardar}>Guardar</button>
+          <button type="button" className="btn pri" disabled={!nombre.trim() || !vendedorId} onClick={crear}>Crear la tienda</button>
         </footer>
       </section>
     </Capa>

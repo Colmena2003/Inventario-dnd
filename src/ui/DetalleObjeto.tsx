@@ -121,7 +121,7 @@ export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCe
   );
 }
 
-function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
+export function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
   const { estado } = useCofre();
   const dueno = objeto?.propietario.tipo === 'personaje' ? estado.personajes.find((p) => p.id === (objeto.propietario as { id: string }).id) : undefined;
   const atq = dueno && objeto ? ataqueDeObjeto(estado, dueno, objeto) : null;

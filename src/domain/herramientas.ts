@@ -131,7 +131,7 @@ export const HERRAMIENTAS: DefHerramienta[] = [
   {
     id: 'tiendas', grupo: 'mundo', porDefecto: true, nombre: 'Tiendas',
     lema: 'Tiendas de los PNJ y trueque con el Máster: comprar, vender y regatear',
-    incluye: ['El Máster monta tiendas con artículos de la biblioteca o del compendio, precio y existencias', 'La party compra y vende desde su cesta, con las monedas del personaje o del tesoro común', 'Regatear: oferta, Persuasión y contraoferta del Máster', 'El trato se cierra entero: monedas, objetos y existencias a la vez'],
+    incluye: ['El Máster monta tiendas con artículos de la biblioteca o del compendio: precios, rebajas, existencias con reposición, mercancía secreta y plantillas', 'Comprar con cesta y vender en el acto, con las monedas del personaje o del tesoro común', 'Negociar a dos lados: objetos y monedas, tirada de regateo y contraofertas del Máster; pedidos especiales', 'Servicios (curación, identificar, alojamiento…) e historial de operaciones', 'Cada operación se cierra entera: monedas, objetos y existencias a la vez'],
     sinElla: 'Desaparece la pestaña Tiendas; las tiendas y los tratos se guardan para cuando vuelva.',
   },
   {

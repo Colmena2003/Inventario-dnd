@@ -33,7 +33,13 @@ import { Esquinas, fmtNum, Icono, IconoObjeto, Ranura } from './piezas';
 
 // ── Contexto: cualquier pantalla puede abrir el editor ─────────────
 
-export type Peticion = { objeto?: Objeto; propietario?: Propietario; tipo?: TipoObjeto; dentroDe?: string; contenedor?: boolean };
+/**
+ * `ficha`: el editor trabaja sobre una ficha de la biblioteca, no sobre un objeto de alguien (crear o duplicar un
+ * objeto desde la tienda, o cambiar su ficha maestra): no pregunta quién lo tiene y al guardar llama a `alGuardar`.
+ */
+export type { PeticionFicha } from './editorCtx';
+import type { PeticionFicha } from './editorCtx';
+export type Peticion = { objeto?: Objeto; propietario?: Propietario; tipo?: TipoObjeto; dentroDe?: string; contenedor?: boolean; ficha?: PeticionFicha };
 
 export { useEditor } from './editorCtx';
 // El proveedor (quien abre el editor) está en EditorObjetoProvider.tsx: este archivo se carga al abrirlo
@@ -82,7 +88,8 @@ const SUBTIPOS: Partial<Record<TipoObjeto, string[]>> = {
 
 export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; onCerrar: () => void; onAviso: (t: string, e?: boolean) => void }) {
   const { estado, actor, rol, guardarObjeto, eliminarObjeto, usar } = useCofre();
-  const editando = !!peticion.objeto;
+  const enFicha = peticion.ficha;
+  const editando = !!peticion.objeto && !enFicha;
   const propietarioInicial = peticion.propietario ?? { tipo: 'alijo' as const };
   const [o, setO] = useState<Objeto | null>(() =>
     peticion.objeto ? { ...peticion.objeto, tipo: inferirTipo(peticion.objeto) }
@@ -104,7 +111,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
         <section role="dialog" aria-modal="true" aria-labelledby="ed-t" className="panel editor tipos-paso">
           <Esquinas />
           <header className="ed-cab">
-            <h2 id="ed-t">Añadir objeto</h2>
+            <h2 id="ed-t">{enFicha?.titulo ?? 'Añadir objeto'}</h2>
             <span className="ed-paso">Paso 1 de 2 · ¿Qué tipo de objeto es?{bolsaDestino && ` · irá dentro de ${bolsaDestino.nombre}`}</span>
             <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
           </header>
@@ -135,6 +142,13 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
   const nDentro = editando && peticion.objeto?.contenedor ? contenidoDe(estado, o.id).length : 0;
 
   const guardar = () => {
+    if (enFicha) {
+      if (!o.nombre.trim()) { setError('Ponle un nombre al objeto'); return; }
+      const m = enFicha.alGuardar(o);
+      if (m) { setError(m); return; }
+      onCerrar();
+      return;
+    }
     const motivo = guardarObjeto(o, !editando, editando ? inicial ?? undefined : undefined);
     if (motivo) { setError(motivo); return; }
     onAviso(editando ? `${o.nombre.trim()}: cambios guardados` : `${o.nombre.trim()} creado`);
@@ -147,10 +161,10 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
       <section role="dialog" aria-modal="true" aria-labelledby="ed-t" className="panel editor">
         <Esquinas />
         <header className="ed-cab">
-          <h2 id="ed-t">{editando ? 'Editar objeto' : 'Añadir objeto'}</h2>
+          <h2 id="ed-t">{enFicha?.titulo ?? (editando ? 'Editar objeto' : 'Añadir objeto')}</h2>
           <span className="ed-paso">
-            {editando ? '' : 'Paso 2 de 2 · '}{defTipo.nombre}
-            {!editando && <button type="button" className="enlace" onClick={() => setO(null)}>Cambiar tipo</button>}
+            {editando || (enFicha && peticion.objeto) ? '' : 'Paso 2 de 2 · '}{defTipo.nombre}
+            {!editando && !(enFicha && peticion.objeto) && <button type="button" className="enlace" onClick={() => setO(null)}>Cambiar tipo</button>}
           </span>
           {o.creadoPor && <span className="ed-autor">Creado por {o.creadoPor}</span>}
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
@@ -158,7 +172,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
 
         <div className="ed-cuerpo">
           <form className="ed-form" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
-            <Identidad o={o} cambiar={cambiar} />
+            <Identidad o={o} cambiar={cambiar} cantidad={enFicha ? enFicha.cantidad ?? null : undefined} />
             <SeccionContenedor o={o} cambiar={cambiar} />
             {tipo === 'arma' && <SeccionArma o={o} cambiar={cambiar} />}
             {tipo === 'arma' && <SeccionCombate o={o} cambiar={cambiar} />}
@@ -172,8 +186,8 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
             {CON_MAGIA.includes(tipo) && <SeccionConjurosObjeto o={o} cambiar={cambiar} />}
             {CON_USO.includes(tipo) && <SeccionAlUsar o={o} cambiar={cambiar} />}
             <SeccionTextos o={o} cambiar={cambiar} tipo={tipo} />
-            {usa(estado, 'biblioteca') && <SeccionVisibilidad o={o} cambiar={cambiar} />}
-            {rol?.tipo === 'dm' && <SeccionParaLaParty o={o} cambiar={cambiar} />}
+            {!enFicha && usa(estado, 'biblioteca') && <SeccionVisibilidad o={o} cambiar={cambiar} />}
+            {!enFicha && rol?.tipo === 'dm' && <SeccionParaLaParty o={o} cambiar={cambiar} />}
             <button type="submit" hidden />
           </form>
           <VistaPrevia o={o} />
@@ -212,7 +226,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" onClick={guardar}>{editando ? 'Guardar cambios' : 'Crear objeto'}</button>
+          <button type="button" className="btn pri" onClick={guardar}>{enFicha?.boton ?? (editando ? 'Guardar cambios' : 'Crear objeto')}</button>
         </footer>
       </section>
     </>
@@ -260,7 +274,8 @@ const EJEMPLO_NOMBRE: Record<TipoObjeto, string> = {
   comida: 'Estofado de jabalí', material: 'Escama de dragón verde', mision: 'Llave de la cripta', varios: 'Varita de las chispas',
 };
 
-function Identidad({ o, cambiar }: Sec) {
+/** `cantidad`: con una ficha (desde la tienda), cómo se llama el campo de cantidad (null: no se pregunta) y sin «Lo tiene». */
+function Identidad({ o, cambiar, cantidad }: Sec & { cantidad?: string | null }) {
   const { estado } = useCofre();
   const duenos: { p: Propietario; nombre: string; color?: string }[] = [
     ...estado.personajes.map((p) => ({ p: { tipo: 'personaje' as const, id: p.id }, nombre: primerNombre(p.nombre), color: p.color })),
@@ -290,10 +305,10 @@ function Identidad({ o, cambiar }: Sec) {
           onIcono={(icono, quitarVariante) => cambiar({ icono, ...ranuraDelIcono(o, icono), ...(quitarVariante ? { imagenUrl: undefined } : {}) })}
         />
       </div>
-      <Campo label="Cantidad"><Numero valor={o.cantidad} min={1} onCambio={(n) => cambiar({ cantidad: Math.max(1, Math.floor(n ?? 1)) })} /></Campo>
+      {cantidad !== null && <Campo label={cantidad ?? 'Cantidad'}><Numero valor={o.cantidad} min={1} onCambio={(n) => cambiar({ cantidad: Math.max(1, Math.floor(n ?? 1)) })} /></Campo>}
       <Campo label="Peso por unidad (kg)"><Numero valor={o.pesoKg} min={0} paso={0.05} onCambio={(n) => cambiar({ pesoKg: n ?? 0 })} /></Campo>
       <Campo label="Valor por unidad (piezas de oro)"><Numero valor={o.valorPo} min={0} paso={0.01} onCambio={(n) => cambiar({ valorPo: n ?? 0 })} /></Campo>
-      <div className="campo" style={{ gridColumn: 'span 5' }}>
+      {cantidad === undefined && <div className="campo" style={{ gridColumn: 'span 5' }}>
         <span className="k">Lo tiene</span>
         <div className="chips">
           {duenos.map((d) => (
@@ -302,7 +317,7 @@ function Identidad({ o, cambiar }: Sec) {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
     </Seccion>
   );
 }
