@@ -15,8 +15,17 @@ export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** «Murdok» de «Murdok el Rojo»: así se llama a cada uno en avisos y botones. */
 export const primerNombre = (nombre: string) => nombre.split(' ')[0];
 
-/** El personaje que lleva el jugador (el nombre que eligió al entrar es el primer nombre de su personaje). */
-export const personajeDelJugador = (e: Estado, actor: string) => e.personajes.find((p) => primerNombre(p.nombre) === actor);
+/**
+ * Cómo firma el jugador de un personaje: su primer nombre, o el nombre entero si otro de la party empieza igual
+ * («Ana López» y «Ana Ruiz»). Con el primer nombre solo, la app confundía a las dos (bolsas privadas, dados…).
+ */
+export const nombreDeActor = (e: Pick<Estado, 'personajes'>, p: { id: string; nombre: string }) => {
+  const corto = primerNombre(p.nombre);
+  return e.personajes.some((x) => x.id !== p.id && primerNombre(x.nombre) === corto) ? p.nombre : corto;
+};
+
+/** El personaje que lleva el jugador, por cómo firma (nombreDeActor). */
+export const personajeDelJugador = (e: Estado, actor: string) => e.personajes.find((p) => nombreDeActor(e, p) === actor);
 
 // ── Características ────────────────────────────────────────────────
 

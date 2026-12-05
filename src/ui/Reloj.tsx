@@ -115,7 +115,15 @@ function CamposFecha({ onCerrar }: { onCerrar: () => void }) {
               {delAnyo.map((m, i) => <option key={`${m.nombre}-${i}`} value={i}>{m.nombre}</option>)}
             </select>
           </label>
-          <label><span>Año</span><input type="number" value={anyo} onChange={(e) => { const y = Math.floor(Number(e.target.value)) || 0; setAnyo(y); setMes((m) => Math.min(m, mesesDelAnyo(cal, y).length - 1)); }} /></label>
+          <label><span>Año</span><input type="number" value={anyo} onChange={(e) => {
+            const y = Math.floor(Number(e.target.value)) || 0;
+            // El mismo mes por su nombre: los años bisiestos (Encuentro de Escudos en Harptos) cambian las posiciones
+            const nuevos = mesesDelAnyo(cal, y);
+            const nombre = delAnyo[mes]?.nombre;
+            const i = nombre ? nuevos.findIndex((x) => x.nombre === nombre) : -1;
+            const m = i >= 0 ? i : Math.min(mes, nuevos.length - 1);
+            setAnyo(y); setMes(m); setDia((d) => Math.min(d, nuevos[m]?.dias ?? d));
+          }} /></label>
         </>
       ) : (
         <label><span>Día</span><input type="number" min={1} value={dia} onChange={(e) => setDia(num(e.target.value, 1, 99999))} /></label>
