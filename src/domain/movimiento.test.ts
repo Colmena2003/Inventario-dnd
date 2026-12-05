@@ -182,6 +182,9 @@ describe('acciones comunes', () => {
     e = hacerAccionComun(e, pj1.id, 'correr', false, ent());
     expect(economiaDe(e, pj1.id)).toMatchObject({ accion: true, carreras: 1 });
     expect(restanteDe(e, pj1.id).velocidad).toBe(v * 2);
+    // Como acción adicional, solo con un rasgo que lo dé (Acción astuta)
+    expect(() => hacerAccionComun(e, pj1.id, 'retirarse', true, ent())).toThrow(/Acción astuta/);
+    e = { ...e, personajes: e.personajes.map((p) => (p.id === pj1.id ? { ...p, habilidades: [...(p.habilidades ?? []), { id: 'h-astuta', nombre: 'Acción astuta' }] } : p)) };
     e = hacerAccionComun(e, pj1.id, 'retirarse', true, ent());
     expect(economiaDe(e, pj1.id)).toMatchObject({ adicional: true, retirado: true });
     expect(() => hacerAccionComun(e, pj1.id, 'ayudar', true, ent())).toThrow(/adicional/);

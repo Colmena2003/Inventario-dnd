@@ -210,3 +210,27 @@
 .bm-comun.on { color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border-color: #f6e2a8; }
 .mesa-tv.compacta .bm-mov { min-width: 160px; }
 .mesa-tv.compacta .bm-comunes { grid-template-columns: repeat(2, auto); }
+
+/* Los costes de cada icono (CostesIcono.tsx): marcas pequeñas abajo a la izquierda; apagada la que no se puede pagar.
+   El icono entero se oscurece con .agotado (arriba). En las acciones comunes van a la derecha del nombre. */
+.bm-costes { position: absolute; left: 2px; bottom: 2px; display: flex; gap: 1px; pointer-events: none; z-index: 1; }
+.bm-costes svg { width: 10px; height: 10px; filter: drop-shadow(0 0 1px #000); }
+.bm-costes svg.falta { filter: grayscale(1) brightness(.45); opacity: .7; }
+.bm-comun .bm-costes { position: static; margin-left: 2px; }
+.bm-comun.agotado { opacity: .5; }
+.bm-comun.agotado svg { filter: grayscale(1) brightness(.6); }
+
+/* El medallón de la clase (MedallonClase.tsx): un escudo de latón abajo a la derecha del token, bajo el de la CA (a la
+   izquierda está el botón de viaje y arriba, las insignias del token) */
+.bm-clase {
+  position: absolute; right: -14px; bottom: 2px; z-index: 2; width: 34px; height: 38px; display: flex; align-items: center; justify-content: center;
+  color: #f0d38a; outline: none;
+  background: radial-gradient(circle at 50% 35%, #2f4a63, #0f1b26 75%);
+  clip-path: polygon(50% 100%, 0 70%, 0 8%, 50% 0, 100% 8%, 100% 70%);
+  box-shadow: inset 0 0 0 2px #b8954f, inset 0 0 0 3px #0b0907;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .8));
+}
+.bm-clase svg { filter: drop-shadow(0 1px 1px #000); }
+.bm-clase:hover, .bm-clase:focus-visible { color: #fff2c9; }
+.mesa-tv.compacta .bm-clase { right: -8px; bottom: -2px; width: 26px; height: 30px; }
+.mesa-tv.compacta .bm-clase svg { width: 16px; height: 16px; }

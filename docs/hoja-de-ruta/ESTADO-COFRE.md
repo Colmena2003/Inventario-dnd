@@ -33,6 +33,40 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Barra de acciones, paso 4: medallón de clase** (rama `cofre/conteo-recursos`, sin publicar; zona del PC 1
+con el sí de la dueña). `ui/mesa/MedallonClase.tsx`: escudo con el dibujo de la clase de más nivel (`ICONO_CLASE`,
+game-icons.net CC BY, no BG3) abajo a la derecha del token de la barra (a la izquierda está el botón de viaje y arriba,
+las insignias del token); ficha informativa con todas las clases. `claseDe` exportado de `ui/clases.tsx`. Solo en la
+barra de mano: los tokens del mapa no llevan medallón (proponer si se quiere).
+
+**2026-12-05 · Barra de acciones, paso 3: Ataque extra y acciones por edición** (rama `cofre/conteo-recursos`, sin
+publicar; zona del PC 1 con el sí de la dueña). `economia.ts`: `ataquesPorAccion` (Extra Attack/Ataque extra o
+adicional = 2, «(2)»/Two Extra Attacks = 3, «(3)»/Three = 4, Thirsting Blade = 2), `atacando`, `gastarAtaque` (otra
+acción al pasarse). `accionesComunes.ts`: Empujar/Agarrar `ataque: true` (un ataque de Atacar; 2024 sin tirada, CD 8 +
+FUE + competencia en el registro), `adicionalDe` (solo con Acción astuta / Nimble Escape), `comunesDe` por edición del
+actor: Buscar, Preparar, Usar un objeto (2014), Utilizar, Estudiar, Influir (2024). Texto de reglas: Ataque extra y
+Acción astuta en `clases.json`; Empujar/Agarrar 2024 como opción del Golpe desarmado en `clases.json` (Monk) y
+`dotes.json` (Grappler); el texto básico de 2014 (Shoving/Grappling) no está en el compendio local. Pendiente: Paso del
+viento (gasta ki) y el monje 2024 con DES para la CD. Pruebas en `costesBarra.test.ts`; a mano en «Prueba Cenicienta».
+
+**2026-12-05 · Barra de acciones, paso 2: costes y oscurecido** (rama `cofre/conteo-recursos`, sin publicar; zona del
+PC 1 con el sí de la dueña). `domain/costesBarra.ts` (qué cuesta cada icono y si falta: solo en combate, cuenta varias
+del mismo) y `ui/mesa/CostesIcono.tsx` (marcas: acción círculo verde, adicional triángulo naranja, reacción rombo
+violeta; formas propias, no de BG3). Puesto en `BarraMano.tsx` (rasgos, conjuros, objetos, armas: no se oscurecen
+mientras dura la acción de Atacar), `MovimientoBarra.tsx` (acciones comunes) y `BarraCriatura.tsx`. Pruebas
+`costesBarra.test.ts`; visto en local «Prueba Cenicienta».
+
+**2026-12-05 · Barra de acciones, paso 1: conteo de recursos** (rama `cofre/conteo-recursos`, sin publicar). La dueña
+pidió (2026-12-05) revisar la barra y pasarla a «a lo BG3» en 5 pasos; **toca zona del PC 1 con su sí**
+(`tiposMesa.ts` `DESHACIBLES_MESA` += `accion-comun`). Hecho: acción `atacar-arma` (`gastarPorAtaque`, contador
+`economia.ataques`: el primer ataque del turno gasta la acción y los demás van dentro); `gastar-conjuro` (no ritual),
+`usar-habilidad` (delta < 0) y `usar-objeto` (`costeObjeto`: «As a Bonus Action» → adicional, si no, acción) gastan
+en combate; `costeHabilidad` usa `rasgoDe` (conjuros de objetos); la Oleada (efectos que dan acciones «hasta el inicio de
+su turno») acaba aunque `turnos` esté apagado; `Encuentro.cumbre`: rehacer turnos ya jugados tras volver atrás no
+recupera nada. Pruebas en `conteoRecursos.test.ts`; a mano en local «Prueba Cenicienta». Siguen: paso 2 (oscurecer
+iconos por coste), 3 (acciones comunes por edición + Ataque extra), 4 (icono de clase en el token), 5 (concentración
+automática con conjuros y criaturas). Visto: Ctrl+Z en la Mesa solo va con el panel de navegación abierto.
+
 **2026-12-05 · Búsqueda de fallos, quinta y sexta ronda** (rama `cofre/arreglos-fallos-5`, publicada en `main` con el sí
 de la dueña). Pantallas: atajo +/− solo con la casilla en pantalla y sin diálogo; borrador del creador por campaña;
 `blur` en el arrastre de bolsas; cajón sin atajos 10-12; reparto marca personajes nuevos; color de Estadísticas al

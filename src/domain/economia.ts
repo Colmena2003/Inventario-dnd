@@ -13,7 +13,8 @@ import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
-import type { Economia, Estado, ObjetivoMod } from './tipos';
+import { rasgoDe } from './conjurosObjeto';
+import type { Economia, Estado, Objeto, ObjetivoMod } from './tipos';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
 
@@ -157,10 +158,17 @@ export function limpiarEconomia(e: Estado): Estado {
   return { ...e, personajes: e.personajes.map(sin), ...(e.instancias ? { instancias: e.instancias.map(sin) } : {}) };
 }
 
-/** Lo que gasta una habilidad del personaje, según su coste. */
+/** Lo que gasta una habilidad del personaje, según su coste (también los conjuros que le da un objeto). */
 export function costeHabilidad(e: Estado, personajeId: string, habilidadId: string): Recurso | null {
-  const h = e.personajes.find((p) => p.id === personajeId)?.habilidades?.find((x) => x.id === habilidadId);
-  return tipoAccion(h?.coste);
+  const p = e.personajes.find((x) => x.id === personajeId);
+  return tipoAccion(p ? rasgoDe(e, p, habilidadId)?.coste : undefined);
+}
+
+/** ¿Lleva la cuenta de lo que gasta? Solo en combate, si está en el orden, y según la regla automática (A5.7). */
+function cuentaGasto(e: Estado, id: string, quiere: boolean): boolean {
+  const modo = modoAutomatismo(e, 'gastoAccion');
+  if (modo === 'apagado' || (modo === 'confirmar' && !quiere)) return false;
+  return !!e.encuentro?.activo && e.encuentro.orden.some((p) => p.id === id);
 }
 
 /**
@@ -168,10 +176,69 @@ export function costeHabilidad(e: Estado, personajeId: string, habilidadId: stri
  * confirmación» (A5.7), solo si quien la usa ha dicho que sí (`quiere`).
  */
 export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: string, quiere = true): Estado {
-  const modo = modoAutomatismo(e, 'gastoAccion');
-  if (modo === 'apagado' || (modo === 'confirmar' && !quiere) || !e.encuentro?.activo || !e.encuentro.orden.some((p) => p.id === personajeId)) return e;
+  if (!cuentaGasto(e, personajeId, quiere)) return e;
   const r = costeHabilidad(e, personajeId, habilidadId);
   return r ? gastar(e, personajeId, r) : e;
+}
+
+/**
+ * Lo que cuesta usar un objeto (beber una poción, usar una varita): lo que diga su texto («As a Bonus Action, you can
+ * drink it», pociones de 2024) y, si no dice nada, una acción (2014: usar un objeto mágico es una acción).
+ */
+export function costeObjeto(o: Pick<Objeto, 'descripcion' | 'notas'> | undefined): Recurso {
+  const t = `${o?.descripcion ?? ''} ${o?.notas ?? ''}`.toLocaleLowerCase('es');
+  if (/\bas a bonus action\b|\bcomo (una )?acci[oó]n adicional\b/.test(t)) return 'adicional';
+  if (/\bas a reaction\b|\bcomo (una )?reacci[oó]n\b/.test(t)) return 'reaccion';
+  return 'accion';
+}
+
+/** En combate, usar un objeto gasta su acción (o su adicional). Fuera de combate, nada. */
+export function gastarPorObjeto(e: Estado, personajeId: string, o: Objeto | undefined, quiere = true): Estado {
+  if (!cuentaGasto(e, personajeId, quiere)) return e;
+  return gastar(e, personajeId, costeObjeto(o));
+}
+
+const normal = (t: string) => t.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+
+/**
+ * Cuántos ataques hace con cada acción de Atacar: 1, o lo que den sus rasgos. «Extra Attack» / «Ataque extra» (o
+ * «adicional»): 2; «Extra Attack (2)» o «Two Extra Attacks» (guerrero 11): 3; «Extra Attack (3)» o «Three Extra
+ * Attacks» (guerrero 20): 4. La Hoja sedienta del brujo (2014) también da 2. Las criaturas usan su Ataque múltiple.
+ */
+export function ataquesPorAccion(e: Estado, id: string): number {
+  const p = e.personajes.find((x) => x.id === id);
+  let n = 1;
+  for (const h of p?.habilidades ?? []) {
+    const t = normal(h.nombre).replace(/^(rasgo|invocacion|eldritch invocation)\s*:\s*/, '');
+    const m = t.match(/^(?:extra attack|ataque (?:extra|adicional))(?:\s*\((\d)\))?$/);
+    if (m) n = Math.max(n, 1 + Number(m[1] ?? 1));
+    else if (/^(two extra attacks|dos ataques (extra|adicionales))$/.test(t)) n = Math.max(n, 3);
+    else if (/^(three extra attacks|tres ataques (extra|adicionales))$/.test(t)) n = Math.max(n, 4);
+    else if (/^(thirsting blade|hoja sedienta)$/.test(t)) n = Math.max(n, 2);
+  }
+  return n;
+}
+
+/** ¿Está a mitad de una acción de Atacar (le quedan ataques de ella)? */
+export function atacando(e: Estado, id: string): boolean {
+  const hechos = economiaDe(e, id).ataques ?? 0;
+  return hechos > 0 && hechos % ataquesPorAccion(e, id) !== 0;
+}
+
+/**
+ * Un ataque dentro de la acción de Atacar (con un arma, o Empujar y Agarrar, que sustituyen a uno de sus ataques): el
+ * primero gasta la acción y los siguientes van dentro de ella hasta los que dé su Ataque extra; al pasarse, otra acción
+ * de Atacar. Se lleva la cuenta en `economia.ataques`. Sin mirar si está en combate (lo mira quien la llama).
+ */
+export function gastarAtaque(e: Estado, id: string): Estado {
+  const previos = economiaDe(e, id).ataques ?? 0;
+  const x = previos % ataquesPorAccion(e, id) === 0 ? gastar(e, id, 'accion') : e;
+  return fijar(x, id, (eco) => ({ ...eco, ataques: Math.min(99, previos + 1) }));
+}
+
+/** En combate, atacar con un arma (gastarAtaque). Fuera de combate, nada. */
+export function gastarPorAtaque(e: Estado, id: string, quiere = true): Estado {
+  return cuentaGasto(e, id, quiere) ? gastarAtaque(e, id) : e;
 }
 
 /** Con «pedir confirmación» (A5.7): lo que gastaría esa habilidad ahora, para preguntarlo al usarla (si no, null). */

@@ -222,3 +222,5 @@
 .bcr-objetivos { display: flex; flex-direction: column; gap: 6px; min-width: 300px; }
 .bcr-objetivos label { display: flex; align-items: center; gap: 8px; font: 15px var(--f-datos); }
 .bcr-objetivos .chips { margin-top: 4px; }
+/* Los costes de cada acción (CostesIcono.tsx), como en la barra de los personajes */
+.bcr-boton .bm-costes { left: 3px; bottom: 3px; }
