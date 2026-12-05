@@ -5,7 +5,7 @@ import { DESHACIBLES_INVESTIGACION, esAccionInvestigacion, TIPOS_INVESTIGACION }
 import { DESHACIBLES, huella, motivoDeshacer, restaurar } from './deshacer';
 import { usa } from './herramientas';
 import {
-  cordelesDe, cordelesInv, curvaCordel, puntoCordel, tMasCercano, giroDe, marcoDe, motivoDatosPieza, piezaInv, piezasDe, puedeCortar, tableroInicial,
+  cordelesDe, cordelesInv, cordelVisto, piezaVista, vistaPieza, curvaCordel, puntoCordel, tMasCercano, giroDe, marcoDe, motivoDatosPieza, piezaInv, piezasDe, puedeCortar, tableroInicial,
   tablerosInv, type DatosPieza,
 } from './investigacion';
 import { migrar } from './objetos';
@@ -169,6 +169,86 @@ describe('Tablero de investigación: herramienta y acciones', () => {
     const e = hacer(base, { tipo: 'atar-cordel-inv', cordelId: 'c1', desde: 'p1', hasta: 'p2', datos: { color: 'azul' } }, uno);
     expect(repartir(e).filter((f) => f.t === 'investigacion').map((f) => f.id)).toEqual(['t1', 'p1', 'p2', 'c1']);
     expect(juntar(repartir(e)).investigacion).toEqual(e.investigacion);
+  });
+});
+
+describe('Tablero de investigación: la party y el Máster', () => {
+  const ultimaNota = (e: Estado) => { const x = e.registro?.[0]; return x && 'texto' in x ? String(x.texto) : ''; };
+
+  it('una pieza pasa de teoría a confirmada o descartada; solo quien la puso, y se cuenta en el registro', () => {
+    const c = hacer(base, { tipo: 'estado-pieza-inv', piezaId: 'p1', estado: 'confirmado' }, uno);
+    expect(piezaInv(c, 'p1')?.estado).toBe('confirmado');
+    expect(ultimaNota(c)).toMatch(/confirmó «¿El alcalde miente\?»/);
+    expect(() => hacer(base, { tipo: 'estado-pieza-inv', piezaId: 'p1', estado: 'descartado' }, dos)).toThrow(/Uno|solo lo cambia/);
+    const t = hacer(c, { tipo: 'estado-pieza-inv', piezaId: 'p1', estado: 'teoria' }, uno);
+    expect(piezaInv(t, 'p1')).not.toHaveProperty('estado');
+    expect(ultimaNota(t)).toMatch(/devolvió a teoría/);
+    // Lo mismo dos veces no cambia nada
+    expect(hacer(c, { tipo: 'estado-pieza-inv', piezaId: 'p1', estado: 'confirmado' }, uno)).toBe(c);
+  });
+
+  it('solo el Máster pone cosas en secreto; la party no las ve, ni su cordel', () => {
+    const secreta: CuerpoAccion = { ...(poner('s1', pista, 700, 100, 'pista') as Extract<CuerpoAccion, { tipo: 'poner-pieza-inv' }>), secreta: true,
+      cordel: { cordelId: 'cs', desde: 'p1', datos: { color: 'rojo' } } };
+    expect(() => hacer(base, secreta, uno)).toThrow('Máster');
+    const e = hacer(base, secreta);
+    const s1 = piezaInv(e, 's1')!;
+    expect(s1.oculta).toBe('todo');
+    expect(cordelesInv(e).find((x) => x.id === 'cs')?.oculta).toBe(true);
+    expect(vistaPieza(s1, dm.rol!)).toBe('todo');
+    expect(piezaVista(s1, uno.rol!)).toBeNull();
+    expect(piezaVista(s1, miron.rol!)).toBeNull();
+    expect(cordelVisto(e, cordelesInv(e).find((x) => x.id === 'cs')!, uno.rol!)).toBe(false);
+    // Lo secreto no sale en el registro
+    expect(e.registro).toEqual(base.registro);
+  });
+
+  it('el Máster revela una pista a medias (solo el título) y después entera; se estampa y se cuenta', () => {
+    const e = hacer(base, { ...(poner('s1', pista, 700, 100, 'pista') as Extract<CuerpoAccion, { tipo: 'poner-pieza-inv' }>), secreta: true });
+    expect(() => hacer(e, { tipo: 'ocultar-pieza-inv', piezaId: 's1', oculta: null, loVen: null }, uno)).toThrow('Máster');
+    const medias = hacer(e, { tipo: 'ocultar-pieza-inv', piezaId: 's1', oculta: 'texto', loVen: null });
+    const vista = piezaVista(piezaInv(medias, 's1')!, uno.rol!);
+    expect(vista).toMatchObject({ titulo: 'Huellas en el muelle', aMedias: true });
+    expect(vista).not.toHaveProperty('texto');
+    expect(piezaInv(medias, 's1')?.revelada).toBeGreaterThan(0);
+    expect(ultimaNota(medias)).toMatch(/pista a medias: «Huellas en el muelle»/);
+    const entera = hacer(medias, { tipo: 'ocultar-pieza-inv', piezaId: 's1', oculta: null, loVen: null });
+    expect(piezaVista(piezaInv(entera, 's1')!, uno.rol!)).toMatchObject({ texto: 'Botas grandes y olor a brea.' });
+    expect(piezaInv(entera, 's1')).not.toHaveProperty('oculta');
+    expect(ultimaNota(entera)).toMatch(/reveló .*«Huellas en el muelle»/);
+    // Volver a esconderla no la «revela» ni se cuenta
+    const otra = hacer(entera, { tipo: 'ocultar-pieza-inv', piezaId: 's1', oculta: 'todo', loVen: null });
+    expect(piezaInv(otra, 's1')?.revelada).toBe(piezaInv(entera, 's1')?.revelada);
+    expect(otra.registro?.length).toBe(entera.registro?.length);
+  });
+
+  it('una pista solo para algunos personajes: la ven ellos (y quien la puso), y no sale en el registro', () => {
+    const e = hacer(base, { tipo: 'ocultar-pieza-inv', piezaId: 'p2', oculta: null, loVen: [pj1.id, 'no-existe'] });
+    expect(piezaInv(e, 'p2')?.loVen).toEqual([pj1.id]);
+    expect(vistaPieza(piezaInv(e, 'p2')!, uno.rol!)).toBe('todo');
+    expect(vistaPieza(piezaInv(e, 'p2')!, dos.rol!)).toBe('todo'); // la puso Dos
+    expect(vistaPieza(piezaInv(e, 'p2')!, miron.rol!)).toBe('nada');
+    expect(e.registro).toEqual(base.registro);
+    expect(() => hacer(base, { tipo: 'ocultar-pieza-inv', piezaId: 'p2', oculta: null, loVen: ['nadie'] })).toThrow('personajes');
+  });
+
+  it('el Máster esconde y revela un cordel', () => {
+    const e = hacer(base, { tipo: 'atar-cordel-inv', cordelId: 'c1', desde: 'p1', hasta: 'p2', datos: { color: 'azul' } }, uno);
+    expect(() => hacer(e, { tipo: 'ocultar-cordel-inv', cordelId: 'c1', oculta: true }, uno)).toThrow('Máster');
+    const o = hacer(e, { tipo: 'ocultar-cordel-inv', cordelId: 'c1', oculta: true });
+    const c = cordelesInv(o)[0];
+    expect(cordelVisto(o, c, dos.rol!)).toBe(false);
+    expect(cordelVisto(o, c, uno.rol!)).toBe(true); // lo ató Uno
+    const r = hacer(o, { tipo: 'ocultar-cordel-inv', cordelId: 'c1', oculta: false });
+    expect(cordelesInv(r)[0]).toMatchObject({ revelada: expect.any(Number) });
+    expect(cordelesInv(r)[0]).not.toHaveProperty('oculta');
+  });
+
+  it('un jugador no deshace lo que el Máster escondió o reveló', () => {
+    const e = hacer(base, { tipo: 'ocultar-pieza-inv', piezaId: 'p1', oculta: 'texto', loVen: null });
+    const h = huella(base, e).filter((c) => c.t === 'investigacion');
+    expect(motivoDeshacer(e, uno.rol, h)).toMatch(/Máster/);
+    expect(motivoDeshacer(e, dm.rol, h)).toBeNull();
   });
 });
 

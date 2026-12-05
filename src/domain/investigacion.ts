@@ -48,6 +48,23 @@ export type TipoPieza = 'imagen' | 'nota' | 'pista' | 'enlace' | 'sello';
 export type TipoEnlace = 'personaje' | 'conocido' | 'criatura' | 'objeto';
 export interface EnlaceInv { tipo: TipoEnlace; id: string }
 
+/** En qué punto está una pieza: teoría (sin marca), confirmada o descartada. */
+export type EstadoPieza = 'teoria' | 'confirmado' | 'descartado';
+export const ESTADOS_PIEZA: { id: EstadoPieza; nombre: string; texto: string }[] = [
+  { id: 'teoria', nombre: 'Teoría', texto: 'Sin confirmar' },
+  { id: 'confirmado', nombre: 'Confirmado', texto: 'Se ha comprobado' },
+  { id: 'descartado', nombre: 'Descartado', texto: 'No era eso' },
+];
+
+/**
+ * Lo que el Máster esconde de una pieza: entera (`todo`) o solo su contenido (`texto`: la party ve el título y nada más,
+ * la «pista a medias»). Lo decide solo el Máster; se esconde en pantalla, como en el Atlas.
+ */
+export type OcultaPieza = 'todo' | 'texto';
+
+/** Lo que ve alguien de una pieza: entera, solo el título o nada. */
+export type VistaPieza = 'todo' | 'titulo' | 'nada';
+
 export interface TableroInv {
   clase: 'tablero';
   id: string;
@@ -78,6 +95,14 @@ export interface PiezaInv {
   tamano?: 'pequeno' | 'grande';
   /** Nadie la mueve sin querer: hay que desbloquearla antes. */
   bloqueada?: true;
+  /** Confirmada o descartada; sin él, teoría. */
+  estado?: 'confirmado' | 'descartado';
+  /** Lo que el Máster esconde de ella (solo él lo cambia). */
+  oculta?: OcultaPieza;
+  /** Solo la ven estos personajes (y el Máster); sin él, todos. Solo lo cambia el Máster. */
+  loVen?: string[];
+  /** Cuándo la reveló el Máster por última vez: quien la vea aparecer después la ve estamparse. */
+  revelada?: number;
   autor: string;
   creada: number;
   actualizada: number;
@@ -97,6 +122,10 @@ export interface CordelInv {
   etiqueta?: string;
   /** Dónde cuelga la etiqueta, de 0 (en `desde`) a 1 (en `hasta`); sin él, en el medio. */
   pos?: number;
+  /** Solo lo ve el Máster (solo él lo cambia). */
+  oculta?: true;
+  /** Cuándo lo reveló el Máster por última vez. */
+  revelada?: number;
   autor: string;
   creada: number;
   actualizada: number;
@@ -325,6 +354,41 @@ export function puedeCortar(e: ConInv, c: CordelInv, rol: RolMin): boolean {
   if (esSuyo(c, rol)) return true;
   return [c.desde, c.hasta].some((id) => { const p = piezaInv(e, id); return !!p && esSuyo(p, rol); });
 }
+
+// ── Lo que ve cada uno (lo secreto se esconde en pantalla, como en el Atlas) ──
+
+/**
+ * Lo que ve este rol de una pieza. El Máster y quien la puso, todo; los demás, lo que el Máster haya enseñado: nada si
+ * está escondida o es para otros personajes, y solo el título si es una pista a medias.
+ */
+export function vistaPieza(p: Pick<PiezaInv, 'oculta' | 'loVen' | 'autor'>, rol: RolMin): VistaPieza {
+  if (esSuyo(p, rol)) return 'todo';
+  if (p.oculta === 'todo') return 'nada';
+  if (p.loVen && !(rol.tipo === 'jugador' && rol.personajeId && p.loVen.includes(rol.personajeId))) return 'nada';
+  return p.oculta === 'texto' ? 'titulo' : 'todo';
+}
+
+/** Una pieza como la ve este rol: sin lo que no puede ver (null si no la ve). `aMedias`: solo ve el título. */
+export function piezaVista(p: PiezaInv, rol: RolMin): (PiezaInv & { aMedias?: true }) | null {
+  const v = vistaPieza(p, rol);
+  if (v === 'nada') return null;
+  if (v === 'todo') return p;
+  const { texto: _t, imagenUrl: _i, enlace: _e, ...resto } = p;
+  return { ...resto, aMedias: true };
+}
+
+/** El cordel lo ve quien ve sus dos piezas, salvo que el Máster lo esconda. */
+export function cordelVisto(e: ConInv, c: CordelInv, rol: RolMin): boolean {
+  if (rol.tipo === 'dm') return true;
+  if (c.oculta && !esSuyo(c, rol)) return false;
+  return [c.desde, c.hasta].every((id) => { const p = piezaInv(e, id); return !!p && vistaPieza(p, rol) !== 'nada'; });
+}
+
+/** Lo que ve toda la party (para saber si un cambio se cuenta en el registro de partida). */
+export const deTodos = (p: Pick<PiezaInv, 'oculta' | 'loVen'>) => !p.oculta && !p.loVen;
+
+/** El nombre con que se cuenta una pieza en el registro. */
+export const nombrePieza = (p: Pick<PiezaInv, 'titulo' | 'tipo'>) => p.titulo || TIPOS_PIEZA.find((x) => x.id === p.tipo)?.nombre.toLowerCase() || 'un pergamino';
 
 // ── La mesa ───────────────────────────────────────────────────
 

@@ -412,6 +412,22 @@ async function main() {
     comprobar('ni firma con otro personaje', ajenaIn.error?.code === '42501', err(ajenaIn));
     const borraTab = await inRpc('borrar-tablero-inv', { id: 'in-t', v: vi('in-t'), borrar: true });
     comprobar('ni quita el tablero del DM', borraTab.error?.code === '42501', err(borraTab));
+    // Fase 2: estados, lo secreto y revelar
+    await jug.leer(codigo);
+    const confJ = await jug.hacer(codigo, { tipo: 'estado-pieza-inv', piezaId: 'in-j', estado: 'confirmado' });
+    const secDm = await dm.hacer(codigo, { tipo: 'poner-pieza-inv', piezaId: 'in-s', tableroId: 'in-t', pieza: 'pista', x: 600, y: 0, datos: { titulo: 'Secreta', texto: 'El alcalde', sello: selloIn }, secreta: true });
+    const medDm = await dm.hacer(codigo, { tipo: 'ocultar-pieza-inv', piezaId: 'in-s', oculta: 'texto', loVen: null });
+    await dm.bajar(codigo);
+    comprobar('el jugador confirma su pista y el DM pone una secreta y la deja a medias', confJ.ok && secDm.ok && medDm.ok
+      && dm.estado.investigacion?.some((x) => x.id === 'in-j' && x.clase === 'pieza' && x.estado === 'confirmado') === true
+      && dm.estado.investigacion?.some((x) => x.id === 'in-s' && x.clase === 'pieza' && x.oculta === 'texto' && !!x.revelada) === true,
+    JSON.stringify({ confJ, secDm, medDm }));
+    await jug.leer(codigo);
+    const revJ = await jug.hacer(codigo, { tipo: 'ocultar-pieza-inv', piezaId: 'in-j', oculta: 'todo', loVen: null }).catch((x: Error) => ({ ok: false, error: x.message }));
+    const revRpc = await inRpc('ocultar-pieza-inv', { id: 'in-j', v: vi('in-j'), set: { oculta: 'todo' } });
+    const desRpc = await inRpc('ocultar-pieza-inv', { id: 'in-s', v: vi('in-s'), unset: ['oculta'] });
+    comprobar('el jugador no esconde ni revela nada, ni saltándose la pantalla', !revJ.ok && revRpc.error?.code === '42501' && desRpc.error?.code === '42501',
+      JSON.stringify({ revJ, revRpc: err(revRpc), desRpc: err(desRpc) }));
     await jug.leer(codigo);
     const quitaJ = await jug.hacer(codigo, { tipo: 'quitar-pieza-inv', piezaId: 'in-j' });
     await dm.bajar(codigo);

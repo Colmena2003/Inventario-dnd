@@ -230,12 +230,13 @@ begin
       -- esté bloqueada (solo su sitio) y corta un cordel atado a una pieza suya
       if cur.version is null then
         if c ? 'borrar' or not coalesce(c -> 'set' ->> 'autor', '') = any (l.pjs)
-            or coalesce(c -> 'set', '{}') ?| array['oculta', 'loVen'] then
+            or coalesce(c -> 'set', '{}') ?| array['oculta', 'loVen', 'revelada'] then
           raise exception 'Lo que pones en el tablero va con tu personaje' using errcode = '42501';
         end if;
       elsif coalesce(cur.datos ->> 'autor', '') = any (l.pjs) then
         if coalesce(c -> 'set' ->> 'autor', cur.datos ->> 'autor') <> cur.datos ->> 'autor'
-            or coalesce(c -> 'set', '{}') ?| array['clase', 'tableroId', 'oculta', 'loVen'] then
+            or coalesce(c -> 'set', '{}') ?| array['clase', 'tableroId', 'oculta', 'loVen', 'revelada']
+            or exists (select 1 from jsonb_array_elements_text(coalesce(c -> 'unset', '[]')) k where k = any (array['oculta', 'loVen', 'revelada'])) then
           raise exception 'Eso del tablero no se cambia así' using errcode = '42501';
         end if;
       elsif cur.datos ->> 'clase' = 'pieza' and not c ? 'borrar' and not coalesce((cur.datos ->> 'bloqueada')::boolean, false)

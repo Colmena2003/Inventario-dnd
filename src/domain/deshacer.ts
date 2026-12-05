@@ -244,6 +244,8 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
           break;
         }
         const filas = [ahora, c.antes, c.despues].filter(Boolean) as Record<string, unknown>[];
+        if (['oculta', 'loVen', 'revelada'].some((k) => !igual(c.antes?.[k], c.despues?.[k]))) return 'Lo que se esconde y se revela lo decide el Máster';
+        if (filas.some((f) => f.oculta || Array.isArray(f.loVen))) return 'Eso del tablero lo ha escondido el Máster';
         if (filas.some((f) => 'autor' in f && f.autor !== mio)) return 'Eso alcanzó cosas de otro en el tablero: el Máster puede deshacerlo';
         break;
       }
@@ -280,6 +282,7 @@ export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
     if (c.t === 'documentos') return d.compartido !== 'todos' || d2.compartido !== 'todos';
     if (c.t === 'escenas') return !d.visible || !d2.visible;
     if (c.t === 'atlas') return !!d.secreta || !!d2.secreta;
+    if (c.t === 'investigacion') return !!d.oculta || !!d2.oculta || Array.isArray(d.loVen) || Array.isArray(d2.loVen);
     if (c.t === 'conocidos') return Array.isArray(d.loVen) || Array.isArray(d2.loVen);
     if (c.t === 'tiendas') return !d.abierta || !d2.abierta;
     if (c.t === 'tratos') return true;
