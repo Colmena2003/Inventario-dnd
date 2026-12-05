@@ -23,6 +23,23 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-05 · M-6 empezado: dominio de objetivos, probabilidad y reacciones, y su hoja** (rama
+  `claude/gracious-maxwell-47rja9`; sin SQL). Decidido por la dueña: la preferencia de reacción va **por personaje en la
+  campaña**, y el % contra una criatura **solo lo ve el Máster**.
+  - `domain/probabilidad.ts`: % de acertar (1 y 20 naturales, rango de crítico, ventaja/desventaja, bonos con dados
+    como Bendición), alcance (cuerpo, normal, largo, fuera), desventaja a distancia con un enemigo pegado que puede
+    actuar, condiciones del objetivo (y crítico seguro a 5 pies), cobertura por fichas en medio (media) o la que ponga el
+    Máster (`cobertura`), `veProbabilidad`. 9 pruebas.
+  - `domain/presencia.ts`: `Presente.objetivos` y `color` (los objetivos viajan en la presencia, sin guardarse; tope
+    `OBJETIVOS_MAX`) y `marcasObjetivo` por escena.
+  - `domain/ventanaReaccion.ts`: preferencias preguntar/siempre/nunca en `Personaje.reaccionesPref` (campo nuevo al final
+    de `Personaje` en `tipos.ts`; se guarda con «cambiar-ficha», sin SQL), `ofertasAnte` (Escudo, Contrahechizo…) y
+    `ofertasOportunidad` (con quién contesta: `esParaMi`). 3 pruebas.
+  - Hoja `diseno/Objetivos.dc.html` (apuntar con T, chapa del %, cobertura, números flotantes, ventana de reacción,
+    preferencias, atajos): **esperando el visto bueno de la dueña** antes de programar la pantalla.
+  - Falta: toda la pantalla; `store/objetivo.ts` sigue con un solo objetivo y nadie lo marca desde el mapa (se arregla al
+    programar el paso 1). Después: lo suelto de las áreas e invocaciones (puede pedir SQL).
+
 - **2026-12-04 · Defensas con «frío»** (`mesa/defensas-frio`). `leerDefensas` (`domain/fichaCriatura.ts`) troceaba con `\b`,
   que no ve las vocales con tilde como letras: la «o» de «frío» contaba como la conjunción y el frío caía en «Otras». Ahora
   separa con límites `\p{L}` y quita el relleno de delante («inmune al frío y al fuego»). El combate no estaba afectado

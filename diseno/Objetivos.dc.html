@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El tablero · objetivos, probabilidad y reacciones</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#060504}
+.hoja{width:1920px;box-sizing:border-box;padding:40px 48px 56px;display:grid;grid-template-columns:repeat(12,1fr);gap:28px;font-family:'Alegreya Sans',sans-serif;color:#e8dfcc}
+.panel{position:relative;box-sizing:border-box;padding:24px 26px 26px;background:linear-gradient(180deg,#16120e 0%,#0f0c0a 55%,#0c0a08 100%);border:1px solid #5e4c2c;box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 14px 40px rgba(0,0,0,.7)}
+.cn{position:absolute;width:30px;height:30px;fill:none;stroke:#b89a55;stroke-width:1.2;pointer-events:none}
+.cn.tl{left:-3px;top:-3px}.cn.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+.cap{font:600 12px 'Alegreya Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8f846f}
+.h{margin:4px 0 6px;font-family:'Cinzel',serif;font-weight:600;letter-spacing:.04em;color:#eedcb0}
+.h1{font-size:34px}.h2{font-size:21px}
+.p{margin:0;font-size:15px;line-height:1.45;color:#cfc3aa}
+.nota{margin:10px 0 0;font-size:13px;line-height:1.4;color:#9d917b}
+.kbd{display:inline-block;min-width:18px;padding:1px 6px;margin:0 2px;text-align:center;font:600 11px 'Alegreya Sans',sans-serif;color:#eedcb0;background:#0b0907;border:1px solid #5e4c2c;border-bottom-width:2px;border-radius:3px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+
+/* Mapa con casillas de 50 px (5 pies) */
+.mapa{position:relative;overflow:hidden;border:1px solid #2b241b;background:
+  repeating-linear-gradient(0deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),repeating-linear-gradient(90deg,rgba(11,9,7,.45) 0 1px,transparent 1px 50px),
+  radial-gradient(circle at 35% 40%,#6d5a3a 0,#4a3d28 45%,#2f3a2c 100%)}
+.mapa::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.75)}
+.mapa svg.capa{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* Fichas (el Token.tsx de siempre, aquí como disco con iniciales) */
+.f{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;z-index:1}
+.tk{--t:44px;--aro:#a88a4c;--aro2:#e2c27a;position:relative;flex:none;width:var(--t);height:var(--t);border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 35%,var(--tint,#6a3a2a) 0,#1a120a 78%);
+  box-shadow:0 0 0 2px #0b0907,0 0 0 4px var(--aro),0 0 0 5px var(--aro2),0 3px 10px rgba(0,0,0,.6);
+  font:700 calc(var(--t)*.3) 'Cinzel',serif;color:#f1e3c0;text-shadow:0 1px 3px #000}
+.tk.enemigo{--aro:#7a2a20;--aro2:#c0503f}
+.placa{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);padding:0 7px;white-space:nowrap;font:600 12px/18px 'Alegreya',serif;color:#eedcb0;background:linear-gradient(180deg,rgba(26,20,14,.92),rgba(12,10,8,.92));border:1px solid #5e4c2c;border-radius:2px}
+.fantasma{opacity:.55}
+.atenuado{opacity:.45;filter:grayscale(.7)}
+
+/* Marca de objetivo: anillo del color de quien apunta, con su inicial */
+@keyframes girar{to{transform:rotate(360deg)}}
+.diana{position:absolute;inset:-9px;border-radius:50%;border:3px dashed var(--c);animation:girar 9s linear infinite;pointer-events:none}
+.diana.dos{inset:-15px;border-width:2px;animation-direction:reverse}
+.quien{position:absolute;top:-14px;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 10px 'Alegreya Sans',sans-serif;color:#120e0a;background:var(--c);box-shadow:0 0 0 1px #0b0907,0 2px 4px rgba(0,0,0,.6);z-index:3}
+
+/* La chapa del % */
+.prob{position:absolute;z-index:4;transform:translate(-50%,-100%);min-width:190px;padding:8px 12px 10px;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;box-shadow:inset 0 0 0 2px #0b0907,0 10px 26px rgba(0,0,0,.8)}
+.prob .pc{display:flex;align-items:baseline;gap:8px;font:700 30px/1 'Alegreya',serif;color:#f6e2a8}
+.prob .pc small{font:600 12px 'Alegreya Sans',sans-serif;color:#a7987c;letter-spacing:.06em;text-transform:uppercase}
+.prob ul{list-style:none;margin:7px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
+.prob li{display:flex;align-items:center;gap:7px;font:500 13px 'Alegreya',serif;color:#d8ccb3}
+.m{width:16px;height:16px;flex:none;position:relative;z-index:1;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font:700 10px 'Alegreya Sans',sans-serif;color:#fff}
+.m.v{background:#3f7a33}.m.d{background:#8a3226}.m.c{background:#4d7499}.m.k{background:#b8862e}.m.f{background:#5a5246}
+.prob.gris .pc{color:#a7987c;font-size:20px}
+.barra-pc{height:6px;margin-top:7px;background:#0b0907;border:1px solid #5e4c2c}
+.barra-pc i{display:block;height:100%;background:linear-gradient(90deg,#a88a4c,#f0d38a)}
+
+/* Cobertura */
+.tapa{position:absolute;inset:-5px;border-radius:50%;box-shadow:0 0 0 3px #4d7499,0 0 18px #4d7499;pointer-events:none}
+.menu{position:absolute;z-index:4;display:flex;flex-direction:column;min-width:210px;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;box-shadow:0 10px 26px rgba(0,0,0,.8)}
+.menu .t{padding:7px 12px 5px;font:600 11px 'Alegreya Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8f846f;border-bottom:1px solid #33291a}
+.menu .o{display:flex;justify-content:space-between;padding:6px 12px;font:500 14px 'Alegreya',serif;color:#d8ccb3}
+.menu .o.on{color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45)}
+.menu .o small{font:600 12px 'Alegreya Sans',sans-serif;opacity:.8}
+
+/* Ventana de reacción: una tarjeta encima de la barra de mano (donde van ya las de lo pendiente) */
+.escena-baja{position:relative;height:330px;border:1px solid #2b241b;background:radial-gradient(circle at 50% 0,#3a3122 0,#14100b 70%);overflow:hidden}
+.reac{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:520px;display:flex;gap:14px;padding:14px 16px;background:linear-gradient(180deg,#221a12,#100c08);border:1px solid #e0ba62;box-shadow:inset 0 0 0 2px #0b0907,inset 0 0 0 3px #5e4c2c,0 0 30px rgba(224,186,98,.25),0 14px 30px rgba(0,0,0,.8)}
+.reac .ico{width:64px;height:64px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#4d7499,#162436);box-shadow:0 0 0 1px #9cc6f0,0 0 0 3px #0b0907}
+.reac .ico svg{width:36px;height:36px;fill:none;stroke:#eaf3ff;stroke-width:1.6}
+.reac h3{margin:0;font:600 19px 'Cinzel',serif;color:#eedcb0}
+.reac p{margin:3px 0 0;font:500 14px/1.35 'Alegreya',serif;color:#cfc3aa}
+.reac .bts{display:flex;gap:8px;margin-top:10px;align-items:center}
+.bt{padding:5px 16px;font:600 14px 'Alegreya',serif;color:#d8ccb3;background:#0f0c0a;border:1px solid #5e4c2c}
+.bt.si{color:#1a1206;background:linear-gradient(180deg,#f0d38a,#c49a45);border-color:#f6e2a8}
+.recordar{margin-left:auto;font:500 12px 'Alegreya Sans',sans-serif;color:#8f846f}
+.recordar u{color:#cfc3aa;text-decoration:none;border-bottom:1px dotted #8f774e;margin-left:6px}
+.reac .coste{position:absolute;top:-10px;right:-10px;width:24px;height:24px;font-size:10px}
+.coste{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 9px 'Alegreya Sans',sans-serif;color:#fff}
+.coste.rea{background:radial-gradient(circle,#8a5ab8,#3a1f55);box-shadow:0 0 0 1px #c9a6ee}
+.barrita{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:760px;height:84px;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e;opacity:.7}
+.barrita .rea-casilla{position:absolute;right:22px;top:14px;width:54px;height:54px;border:1px solid #e0ba62;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(224,186,98,.5)}
+
+/* Preferencias */
+.prefs{display:flex;flex-direction:column;gap:6px;margin-top:14px;max-width:560px;padding:12px 14px;background:linear-gradient(180deg,#1d1610,#0e0a06);border:1px solid #8f774e}
+.pref{display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 15px 'Alegreya',serif;color:#d8ccb3}
+.seg{display:flex}
+.seg span{padding:2px 10px;font:600 12px 'Alegreya',serif;color:#a7987c;border:1px solid #4a3c26;margin-left:-1px}
+.seg span.on{color:#1a1206;background:#c49a45;border-color:#f0d38a}
+
+/* Números flotantes */
+.flota{position:absolute;z-index:4;transform:translateX(-50%);font:700 26px 'Alegreya',serif;text-shadow:0 2px 0 #0b0907,0 0 8px rgba(0,0,0,.9)}
+.flota.dano{color:#ff8a72}.flota.cura{color:#8fe07a}.flota.crit{font-size:32px;color:#ffd36b}
+.flota small{display:block;text-align:center;font:600 11px 'Alegreya Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.destello{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,140,60,.55) 0,rgba(255,140,60,0) 70%)}
+.atajos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 22px;margin-top:16px;font-size:14px;color:#cfc3aa}
+</style>
+</helmet>
+
+<main class="hoja">
+
+  <header style="grid-column: 1 / -1">
+    <div class="cap">Mesa de juego · B5 (M-6)</div>
+    <h1 class="h h1">Apuntar, acertar y reaccionar</h1>
+    <p class="p" style="max-width: 1300px">Elegir a quién atacas en el mapa, saber <b>qué probabilidad tienes</b> y por qué, ver la <b>cobertura</b>, y que la <b>reacción</b> te la ofrezca la mesa en el momento, como BG3. Sin ventanas nuevas alrededor del mapa: la chapa del % sale junto al objetivo mientras pasas el ratón, y la reacción va en una tarjeta <b>encima de la barra de mano</b>, donde ya salen las de lo pendiente. Todo en pies y en Alegreya.</p>
+  </header>
+
+  <!-- 1. Apuntar -->
+  <section class="panel" style="grid-column: 1 / 7">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">1 · Apuntar</div>
+    <h2 class="h h2">Con la tecla T, o con un clic si llevas un ataque</h2>
+    <p class="p"><span class="kbd">T</span> con el ratón sobre una ficha la marca como objetivo (otra vez, la desmarca); con <span class="kbd">Mayús</span>+<span class="kbd">T</span> se suman varios (Proyectil mágico). Si has elegido un ataque o un conjuro en la barra, basta un <b>clic</b> en la ficha. La marca es un <b>anillo punteado que gira</b>, del color del jugador, con su inicial: <b>todos la ven</b> (no se guarda). Los ataques, conjuros y rasgos salen ya con esos objetivos. <span class="kbd">Esc</span> o clic en el suelo los quita.</p>
+    <div class="mapa" style="height:300px;margin-top:16px">
+      <div class="f" style="left:100px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div><div class="placa">Aria</div></div>
+      <div class="f" style="left:300px;top:100px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span><i class="diana" style="--c:#4fa3e0"></i><b class="quien" style="--c:#4fa3e0;left:-6px">A</b></div><div class="placa">Lobo 1</div></div>
+      <div class="f" style="left:400px;top:150px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span><i class="diana" style="--c:#4fa3e0"></i><i class="diana dos" style="--c:#7fd06a"></i><b class="quien" style="--c:#4fa3e0;left:-6px">A</b><b class="quien" style="--c:#7fd06a;right:-6px">B</b></div><div class="placa">Lobo 2</div></div>
+    </div>
+    <p class="nota">Aria (azul) apunta a los dos lobos con Mayús+T; Brom (verde) también apunta al Lobo 2.</p>
+  </section>
+
+  <!-- 2. Probabilidad -->
+  <section class="panel" style="grid-column: 7 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">2 · Probabilidad al pasar el ratón</div>
+    <h2 class="h h2">El % y sus motivos; contra criaturas, solo el Máster</h2>
+    <p class="p">Con un ataque elegido, al pasar por una ficha sale una chapa encima: el <b>%</b> de acertar y los motivos con su color (<span class="m v">V</span> ventaja, <span class="m d">D</span> desventaja, <span class="m c">C</span> cobertura, <span class="m k">!</span> crítico seguro). Ventaja y desventaja a la vez se anulan y se dice. <b>Contra una criatura, el jugador ve los motivos pero no el %</b> (dejaría adivinar su CA); el Máster lo ve todo. Fuera de alcance: la chapa en gris y la ficha apagada.</p>
+    <div class="dos">
+      <div class="mapa" style="height:300px">
+        <div class="f" style="left:140px;top:220px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>OR</span></div><div class="placa">Orco</div></div>
+        <div class="f" style="left:190px;top:220px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+        <div class="prob" style="left:165px;top:206px"><div class="pc">58 % <small>Máster</small></div><div class="barra-pc"><i style="width:58%"></i></div>
+          <ul><li><span class="m v">V</span>Aria derribada a 5 pies</li><li><span class="m d">D</span>Orco envenenado</li><li style="color:#8f846f;font-style:italic">Se anulan: tirada normal</li></ul></div>
+      </div>
+      <div class="mapa" style="height:300px">
+        <div class="f" style="left:40px;top:230px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+        <div class="f" style="left:95px;top:130px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><div class="placa">Lobo 2</div></div>
+        <div class="f atenuado" style="left:265px;top:130px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div><div class="placa">Lobo 1</div></div>
+        <div class="prob" style="left:120px;top:118px;min-width:150px"><div class="pc" style="font-size:16px">Sin % <small>es una criatura</small></div><ul><li><span class="m d">D</span>Distancia larga</li><li><span class="m c">C</span>Cobertura media (+2 CA)</li></ul></div>
+        <div class="prob gris" style="left:315px;top:118px;min-width:140px"><div class="pc">Fuera de alcance</div><ul><li><span class="m f">—</span>Espada: 5 pies</li><li><span class="m f">—</span>Está a 40 pies</li></ul></div>
+      </div>
+    </div>
+    <p class="nota">Izquierda: lo que ve el Máster. Derecha: lo que ve el jugador contra el Lobo 2 (motivos, sin %) y el Lobo 1, fuera de alcance.</p>
+  </section>
+
+  <!-- 3. Cobertura -->
+  <section class="panel" style="grid-column: 1 / 7">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">3 · Cobertura</div>
+    <h2 class="h h2">Las fichas en medio tapan; el Máster decide el resto</h2>
+    <p class="p">Mientras apuntas, una línea fina va de tu ficha al objetivo; si pasa por otra criatura, esa ficha se ilumina en azul y el objetivo tiene <b>cobertura media (+2 CA)</b>. Los muros llegarán con la visión (M-7). El Máster puede cambiarla con <b>clic derecho sobre el objetivo › Cobertura</b> (sin cobertura, media, tres cuartos, total); vale para ese objetivo hasta que se mueva alguno de los dos. Con cobertura total no se puede apuntar.</p>
+    <div class="mapa" style="height:300px;margin-top:16px">
+      <svg class="capa"><line x1="75" y1="175" x2="425" y2="125" stroke="#eedcb0" stroke-width="1.5" stroke-dasharray="6 5" opacity=".8"/></svg>
+      <div class="f" style="left:50px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+      <div class="f" style="left:225px;top:125px;width:50px;height:50px"><div class="tk" style="--tint:#2f5d3a"><span>BR</span><i class="tapa"></i></div><div class="placa">Brom</div></div>
+      <div class="f" style="left:400px;top:100px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span><i class="diana" style="--c:#4fa3e0"></i></div></div>
+      <div class="menu" style="left:470px;top:110px"><div class="t">Cobertura de Lobo 1</div><div class="o">Sin cobertura</div><div class="o on">Media <small>+2 CA</small></div><div class="o">Tres cuartos <small>+5 CA</small></div><div class="o">Total <small>no se apunta</small></div></div>
+    </div>
+  </section>
+
+  <!-- 4. Números flotantes -->
+  <section class="panel" style="grid-column: 7 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">4 · Números flotantes y destello</div>
+    <h2 class="h h2">El daño y la curación suben desde la ficha</h2>
+    <p class="p">Cuando cambian los PV, el número sube 40 px desde la ficha y se desvanece en 1,2 s: <b>rojo</b> el daño, <b>verde</b> la curación, <b>dorado y más grande</b> el crítico, con el tipo debajo. Al lanzar un conjuro, un <b>destello</b> del color de su escuela sobre quien lanza y sobre cada objetivo. A los jugadores, el daño de una criatura sale sin cifra si su vida está escondida («Ensangrentado» según la regla de la mesa). Se apaga en <b>Ajustes › Pantalla › Números y destellos</b> (en cada navegador).</p>
+    <div class="mapa" style="height:300px;margin-top:16px">
+      <div class="destello" style="left:20px;top:110px;width:130px;height:130px"></div>
+      <div class="f" style="left:60px;top:150px;width:50px;height:50px"><div class="tk" style="--tint:#2c4a6b"><span>AV</span></div></div>
+      <div class="destello" style="left:260px;top:60px;width:130px;height:130px"></div>
+      <div class="f" style="left:300px;top:100px;width:50px;height:50px"><div class="tk enemigo" style="--tint:#4a3d2e"><span>LO</span></div></div>
+      <div class="flota crit" style="left:325px;top:40px">−24<small>fuego · crítico</small></div>
+      <div class="f" style="left:460px;top:180px;width:50px;height:50px"><div class="tk" style="--tint:#2f5d3a"><span>BR</span></div></div>
+      <div class="flota cura" style="left:485px;top:125px">+8</div>
+      <div class="flota dano" style="left:600px;top:150px;opacity:.5">−6</div>
+    </div>
+  </section>
+
+  <!-- 5. Ventana de reacción -->
+  <section class="panel" style="grid-column: 1 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">5 · Ventana de reacción</div>
+    <h2 class="h h2">«¿Usar Escudo?» en el momento, a quien le toca</h2>
+    <p class="p" style="max-width:1550px">Cuando se da el caso (<b>te atacan</b>: Escudo, Esquiva asombrosa, Desviar proyectiles; <b>te dañan</b>: Represión infernal, Absorber elementos; <b>lanzan un conjuro</b>: Contrahechizo; <b>un enemigo sale de tu alcance</b>: ataque de oportunidad), a ese jugador le sale una tarjeta encima de su barra de mano con el icono, lo que hace y <b>Usar</b> / <b>No</b>. La casilla de reacción de la barra brilla mientras tanto. Las de las criaturas, al Máster. El ataque sigue sin esperar: si se contesta después, se aplica igual con lo de siempre (deshacer incluido). Solo sale si la reacción está libre y le queda espacio. El interruptor «Reacciones» de los automatismos lo apaga todo.</p>
+    <div class="dos">
+      <div class="escena-baja">
+        <div class="reac"><span class="coste rea">R</span>
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/></svg></div>
+          <div style="flex:1"><h3>¿Usar Escudo?</h3><p>El Lobo 1 te ataca: <b>16</b> contra tu CA 14. Con Escudo, CA 19 hasta tu próximo turno: <b>falla</b>. Gasta tu reacción y un espacio de nivel 1.</p>
+            <div class="bts"><span class="bt si">Usar</span><span class="bt">No</span><span class="recordar">Recordar:<u>siempre</u><u>nunca</u></span></div></div>
+        </div>
+        <div class="barrita"><span class="rea-casilla"><span class="coste rea" style="width:30px;height:30px;font-size:12px">R</span></span></div>
+      </div>
+      <div class="escena-baja">
+        <div class="reac"><span class="coste rea">R</span>
+          <div class="ico" style="background:radial-gradient(circle at 50% 35%,#8a3226,#2a0f0b);box-shadow:0 0 0 1px #e08a7a,0 0 0 3px #0b0907"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M15 5h4v4M8 12l4 4"/></svg></div>
+          <div style="flex:1"><h3>¿Ataque de oportunidad?</h3><p>El Lobo 2 sale de tu alcance (5 pies). Atacas con tu <b>Espada larga</b> (+5, 1d8+3); el Lobo 2 ya va marcado como objetivo.</p>
+            <div class="bts"><span class="bt si">Atacar</span><span class="bt">No</span><span class="recordar">Recordar:<u>siempre</u><u>nunca</u></span></div></div>
+        </div>
+        <div class="barrita"><span class="rea-casilla"><span class="coste rea" style="width:30px;height:30px;font-size:12px">R</span></span></div>
+      </div>
+    </div>
+    <p class="nota">«Recordar» cambia la preferencia de ese personaje para esa reacción. Con «siempre», no sale la tarjeta: se usa sola y el registro lo dice («Aria usa Escudo»). Con «nunca», no sale. Un ataque de oportunidad en «siempre» ataca con la primera arma cuerpo a cuerpo.</p>
+  </section>
+
+  <!-- 6. Preferencias -->
+  <section class="panel" style="grid-column: 1 / 7">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">6 · Preferencias de reacción (por personaje, en la campaña)</div>
+    <h2 class="h h2">Clic derecho en la casilla de reacción de la barra</h2>
+    <p class="p">Sale la lista de las reacciones que ese personaje tiene, con <b>Preguntar</b> (por defecto), <b>Siempre</b> o <b>Nunca</b>. Se guarda en su ficha, así que vale en cualquier ordenador; el Máster también la ve y la cambia.</p>
+    <div class="prefs">
+      <div class="pref">Ataque de oportunidad <span class="seg"><span class="on">Preguntar</span><span>Siempre</span><span>Nunca</span></span></div>
+      <div class="pref">Escudo <span class="seg"><span>Preguntar</span><span class="on">Siempre</span><span>Nunca</span></span></div>
+      <div class="pref">Contrahechizo <span class="seg"><span class="on">Preguntar</span><span>Siempre</span><span>Nunca</span></span></div>
+      <div class="pref">Represión infernal <span class="seg"><span>Preguntar</span><span>Siempre</span><span class="on">Nunca</span></span></div>
+    </div>
+  </section>
+
+  <!-- 7. Atajos -->
+  <section class="panel" style="grid-column: 7 / -1">
+    <svg class="cn tl" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <svg class="cn br" viewBox="0 0 30 30"><path d="M3 27V9a6 6 0 0 1 6-6h18"/><path d="M7 27V12a5 5 0 0 1 5-5h15"/></svg>
+    <div class="cap">7 · Atajos nuevos (van también a la ventana de ayuda)</div>
+    <div class="atajos" style="grid-template-columns:1fr 1fr">
+      <div><span class="kbd">T</span> sobre una ficha: apuntar / dejar de apuntar</div>
+      <div><span class="kbd">Mayús</span>+<span class="kbd">T</span>: sumar otro objetivo</div>
+      <div><span class="kbd">Esc</span>: quitar los objetivos</div>
+      <div>Con un ataque elegido, <b>clic</b> en una ficha: apuntar</div>
+      <div><b>Clic derecho</b> en un objetivo (Máster): cobertura</div>
+      <div>En tableta: mantener el dedo en una ficha › «Apuntar»</div>
+    </div>
+  </section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
