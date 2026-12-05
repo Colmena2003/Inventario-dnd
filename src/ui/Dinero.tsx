@@ -2,8 +2,7 @@
 // valores de objetos, reparto de botín y el historial. El dibujo de cada moneda sale de `Moneda` (piezas.tsx).
 
 import { Fragment, type ReactNode } from 'react';
-import { monedasDe } from '../domain/equipoInicial';
-import { CLAVES, type ClaveMoneda } from '../domain/monedas';
+import { CLAVES, monedasDe, type ClaveMoneda } from '../domain/monedas';
 import { fmtNum } from '../domain/reglas';
 import { Moneda } from './piezas';
 
