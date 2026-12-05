@@ -236,6 +236,19 @@
 .inv-grande .inv-luto { display: block; margin-bottom: 8px; font-size: 16px !important; }
 .inv-pieza.enlace:has(.retrato.muerto) .papel { filter: saturate(.6); }
 
+/* ── La línea del tiempo: el tablero como estaba un día; lo descubierto después se aparta ── */
+.inv-tiempo { position: absolute; right: 18px; top: 66px; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 6px 12px;
+  background: rgb(22 16 11 / .88); border: 1px solid #4a3826; border-radius: 4px; color: var(--fx-titulo); font: 14px var(--f-texto); }
+.inv-tiempo .k { font: 600 12px var(--f-titulo); letter-spacing: .06em; text-transform: uppercase; color: #b8a588; }
+.inv-tiempo input[type=range] { width: 180px; accent-color: var(--fx-oro); }
+.inv-tiempo output { min-width: 90px; font-style: italic; }
+.inv-tiempo.on { border-color: var(--fx-oro); }
+.inv-tiempo .inv-placa { height: 28px; padding: 0 10px; }
+.inv-pieza.futura { opacity: .1; pointer-events: none; filter: grayscale(1); transition: opacity .25s; }
+.inv-cordel.futuro, .inv-tirilla.futuro, .inv-cordel.futuro .toque { opacity: .08; pointer-events: none; }
+.inv-pieza { transition: opacity .25s; }
+.inv-dia input { width: 140px; }
+
 /* ── Otro lo está moviendo: un cartel encima del sello y el papel con un brillo suave ── */
 .inv-moviendo { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%) rotate(calc(var(--giro) * -1)); white-space: nowrap;
   padding: 3px 9px; background: #1d1610; color: var(--fx-oro-claro); border: 1px solid #6a5232; border-radius: 3px; font: 600 13px var(--f-datos);

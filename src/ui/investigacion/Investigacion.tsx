@@ -12,7 +12,7 @@ import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState, ty
 import type { CuerpoAccionInvestigacion } from '../../domain/accionesInvestigacion';
 import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
 import {
-  autorDe, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, cordelVisto, curvaCordel, DIBUJOS_SELLO, esSuyo, piezaVista,
+  autorDe, diasDe, textoDia, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, cordelVisto, curvaCordel, DIBUJOS_SELLO, esSuyo, piezaVista,
   ETIQUETA_MAX, giroDe, puntoCordel, tMasCercano, NOMBRE_SELLO_MAX, pxSello, TAMANOS_SELLO, hexCordel, marcoDe, NOMBRE_TABLERO_MAX, NOTA_MAX, piezasDe, PISTA_MAX, puedeCortar, SELLO_DE_TIPO,
   tableroInicial, tablerosInv, TITULO_MAX, type ColorCinta, type ColorCordel, type CordelInv, type TamanoSello, type DatosCordel, type DatosPieza, type EnlaceInv,
   type PiezaInv, type Sello, type TableroInv, type TipoEnlace, type TipoPieza,
@@ -218,6 +218,14 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   const cordeles = useMemo(
     () => (tablero ? cordelesDe(estado, tablero.id).filter((c) => cordelVisto(estado, c, quienMira)) : []),
     [estado, tablero, quienMira],
+  );
+  // La línea del tiempo: ver el tablero como estaba un día (lo descubierto después se aparta)
+  const dias = useMemo(() => diasDe(piezas), [piezas]);
+  const [hasta, setHasta] = useState<number | null>(null);
+  useEffect(() => { setHasta(null); }, [tablero?.id]);
+  const futuras = useMemo(
+    () => (hasta === null ? new Set<string>() : new Set(piezas.filter((p) => p.dia !== undefined && p.dia > hasta).map((p) => p.id))),
+    [piezas, hasta],
   );
   const esDm = rol?.tipo === 'dm';
   const mira = useMemo(() => miraDe(rol), [rol]);
@@ -879,7 +887,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                   if (!a || !b || tirando?.cordelId === c.id) return null;
                   const k = curvaCordel(a, b);
                   return (
-                    <g key={c.id} data-cordel={c.id} className={`inv-cordel${c.trazos ? ' trazos' : ''}${c.oculta ? ' oculto' : ''}${estampando.has(c.id) ? ' tensandose' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`} style={{ '--cordel': hexCordel(c.color) } as CSSProperties}
+                    <g key={c.id} data-cordel={c.id} className={`inv-cordel${c.trazos ? ' trazos' : ''}${c.oculta ? ' oculto' : ''}${estampando.has(c.id) ? ' tensandose' : ''}${futuras.has(c.desde) || futuras.has(c.hasta) ? ' futuro' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`} style={{ '--cordel': hexCordel(c.color) } as CSSProperties}
                       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}
                       onPointerDown={(e) => { if (e.button === 1) bajarCordel(e, c); else e.stopPropagation(); }}
                       onClick={(e) => { e.stopPropagation(); setMarcado({ tipo: 'cordel', id: c.id }); }}
@@ -898,7 +906,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                 const t = etiqueta?.id === c.id ? etiqueta.t : c.pos ?? 0.5;
                 const punto = puntoCordel(a, b, t);
                 return (
-                  <button key={c.id} type="button" data-tirilla={c.id} className={`inv-tirilla${etiqueta?.id === c.id ? ' moviendo' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`}
+                  <button key={c.id} type="button" data-tirilla={c.id} className={`inv-tirilla${etiqueta?.id === c.id ? ' moviendo' : ''}${futuras.has(c.desde) || futuras.has(c.hasta) ? ' futuro' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`}
                     style={{ left: punto.x, top: punto.y, '--giro': `${giroDe(c.id) * 1.6}deg`, '--cordel': hexCordel(c.color) } as CSSProperties}
                     onPointerDown={(e) => bajarEtiqueta(e, c)}
                     onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}>
@@ -911,7 +919,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                 <Pergamino
                   key={p.id} pieza={p} estado={estado} mira={mira} sitio={sitios.get(p.id)!} arrastrando={arrastre?.id === p.id} elegido={origen === p.id}
                   objetivo={objetivo?.id === p.id ? (objetivo.ok ? 'si' : 'no') : null} marcado={marcado?.tipo === 'pieza' && marcado.id === p.id}
-                  estampa={estampando.has(p.id)} onSaltar={saltarEstampa} movidoPor={arrastre?.id === p.id ? undefined : mueven[p.id]}
+                  estampa={estampando.has(p.id)} onSaltar={saltarEstampa} futura={futuras.has(p.id)} movidoPor={arrastre?.id === p.id ? undefined : mueven[p.id]}
                   onBajar={fBajarPieza} onBajarSello={fBajarSello} onMenu={fMenuPieza} onVer={fVer} onAbrir={fAbrir}
                 />
               ))}
@@ -972,6 +980,18 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                 )}
               </nav>
             )}
+            {dias.length > 1 && (() => {
+              const i = hasta === null ? dias.length - 1 : Math.max(0, dias.findIndex((d) => d >= hasta));
+              return (
+                <div className={`inv-tiempo${hasta !== null ? ' on' : ''}`} role="group" aria-label="Línea del tiempo">
+                  <span className="k">Lo que se sabía</span>
+                  <input type="range" min={0} max={dias.length - 1} step={1} value={i} aria-valuetext={textoDia(estado, dias[i])}
+                    onChange={(e) => { const n = Number(e.target.value); setHasta(n >= dias.length - 1 ? null : dias[n]); }} />
+                  <output>{hasta === null ? 'Todo' : `Hasta el ${textoDia(estado, dias[i])}`}</output>
+                  {hasta !== null && <button type="button" className="inv-placa" onClick={() => setHasta(null)}>Ver todo</button>}
+                </div>
+              );
+            })()}
             <div className="inv-zoom" role="group" aria-label="Zoom">
               <button type="button" className="inv-placa" onClick={() => zoomPor(1 / ZOOM_PASO)} aria-label="Alejar" data-tip="Alejar"><Icono d={UI.menos} /></button>
               <output ref={cifraZoom} className="inv-cifra">100 %</output>
@@ -1003,6 +1023,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       )}
       {(dialogo?.tipo === 'pieza' || dialogo?.tipo === 'editar') && tablero && (
         <DialogoPieza
+          estado={estado}
           tipo={dialogo.tipo === 'pieza' ? dialogo.pieza : dialogo.pieza.tipo}
           inicial={dialogo.tipo === 'editar' ? dialogo.pieza : undefined}
           archivo={dialogo.tipo === 'pieza' ? dialogo.archivo : undefined}
@@ -1136,7 +1157,7 @@ function MiniTipo({ tipo }: { tipo: TipoPieza }) {
   return <span className={`inv-mini ${tipo}`} aria-hidden="true">{tipo === 'enlace' && <Icono d={UI.enlace} />}</span>;
 }
 
-const Pergamino = memo(function Pergamino({ pieza: p, estado, mira, sitio, arrastrando, elegido, objetivo, marcado, estampa, movidoPor, onBajar, onBajarSello, onMenu, onVer, onAbrir, onSaltar }: {
+const Pergamino = memo(function Pergamino({ pieza: p, estado, mira, sitio, arrastrando, elegido, objetivo, marcado, estampa, movidoPor, futura, onBajar, onBajarSello, onMenu, onVer, onAbrir, onSaltar }: {
   pieza: PiezaVista;
   estado: Estado;
   mira: Mira;
@@ -1151,6 +1172,8 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, mira, sitio, arras
   estampa: boolean;
   /** Otro lo tiene cogido ahora mismo (su nombre). */
   movidoPor?: string;
+  /** Se descubrió después del día que se está mirando en la línea del tiempo: se aparta. */
+  futura: boolean;
   onSaltar: (id: string) => void;
   onBajar: (e: EventoPuntero, p: PiezaInv) => void;
   onBajarSello: (e: EventoPuntero, p: PiezaInv) => void;
@@ -1166,7 +1189,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, mira, sitio, arras
     : p.loVen ? `Solo para ${p.loVen.map((id) => autorTexto(estado, id)).join(', ')}` : null;
   const clases = `inv-pieza ${p.tipo}${arrastrando ? ' arrastrando' : ''}${p.bloqueada ? ' bloqueada' : ''}${elegido ? ' elegida' : ''}`
     + `${objetivo ? ` objetivo ${objetivo}` : ''}${marcado ? ' marcada' : ''}${p.estado ? ` ${p.estado}` : ''}`
-    + `${p.oculta === 'todo' && !p.aMedias ? ' oculta' : ''}${secreto && p.oculta !== 'todo' ? ' a-medias-dm' : ''}${p.aMedias ? ' a-medias' : ''}${estampa ? ' estampa' : ''}${movidoPor ? ' movida-por-otro' : ''}`;
+    + `${p.oculta === 'todo' && !p.aMedias ? ' oculta' : ''}${secreto && p.oculta !== 'todo' ? ' a-medias-dm' : ''}${p.aMedias ? ' a-medias' : ''}${estampa ? ' estampa' : ''}${movidoPor ? ' movida-por-otro' : ''}${futura ? ' futura' : ''}`;
   const menuAqui = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); onMenu(e, p); };
   return (
     <div
@@ -1217,7 +1240,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, mira, sitio, arras
           </>}
           {p.estado && <span className={`inv-estampa ${p.estado}`} aria-label={p.estado === 'confirmado' ? 'Confirmado' : 'Descartado'}>{p.estado === 'confirmado' ? 'Confirmado' : 'Descartado'}</span>}
           {secreto && <span className="inv-secreto"><Icono d={CAPUCHA} />{secreto}</span>}
-          <small className="firma">{p.autor === 'dm' ? 'Máster' : primerNombre(estado.personajes.find((x) => x.id === p.autor)?.nombre ?? '')}</small>
+          <small className="firma">{p.autor === 'dm' ? 'Máster' : primerNombre(estado.personajes.find((x) => x.id === p.autor)?.nombre ?? '')}{p.dia !== undefined && ` · ${textoDia(estado, p.dia)}`}</small>
         </div>
       )}
       <button type="button" className="inv-sello" aria-label={p.tipo === 'sello' && p.titulo ? p.titulo : 'Sello'} style={{ '--t': `${pxSello(p.tamano)}px` } as CSSProperties}
@@ -1303,7 +1326,8 @@ function DialogoTablero({ inicial, onGuardar, onCancelar }: { inicial?: TableroI
   );
 }
 
-function DialogoPieza({ tipo, inicial, archivo, subir, onGuardar, onCancelar }: {
+function DialogoPieza({ estado, tipo, inicial, archivo, subir, onGuardar, onCancelar }: {
+  estado: Estado;
   tipo: TipoPieza;
   inicial?: PiezaInv;
   archivo?: File;
@@ -1316,6 +1340,8 @@ function DialogoPieza({ tipo, inicial, archivo, subir, onGuardar, onCancelar }: 
   const [sello, setSello] = useState<Sello>(inicial?.sello ?? SELLO_DE_TIPO[tipo]);
   const [imagen, setImagen] = useState<string | undefined>(inicial?.imagenUrl);
   const [tamano, setTamano] = useState<TamanoSello>(inicial?.tamano ?? 'mediano');
+  const [dia, setDia] = useState<string>(inicial?.dia !== undefined ? String(inicial.dia) : '');
+  const diaNum = /^-?\d+$/.test(dia.trim()) ? Number(dia.trim()) : null;
   const [subiendo, setSubiendo] = useState(false);
   const elegir = useRef<HTMLInputElement>(null);
   const cargar = useCallback(async (f: File | undefined) => {
@@ -1339,6 +1365,7 @@ function DialogoPieza({ tipo, inicial, archivo, subir, onGuardar, onCancelar }: 
       ...(tipo === 'sello' ? { tamano } : {}),
       ...(conTexto && texto.trim() ? { texto } : {}),
       ...(tipo === 'imagen' && imagen ? { imagenUrl: imagen } : {}),
+      ...(inicial && diaNum !== null && diaNum !== inicial.dia ? { dia: diaNum } : {}),
     });
   };
   const nombre = { imagen: 'imagen', nota: 'nota', pista: 'pista', enlace: 'ficha', sello: 'sello' }[tipo];
@@ -1389,10 +1416,16 @@ function DialogoPieza({ tipo, inicial, archivo, subir, onGuardar, onCancelar }: 
           </div>
         </>
       )}
+      {inicial && tipo !== 'sello' && (
+        <label className="inv-campo inv-dia">
+          <span className="k">Se descubrió el día <small>· del reloj de la campaña{diaNum !== null ? ` · ${textoDia(estado, diaNum)}` : ''}</small></span>
+          <input type="number" step={1} value={dia} onChange={(e) => setDia(e.target.value)} />
+        </label>
+      )}
       <ElegirSello sello={sello} onCambiar={setSello} />
       <div className="acciones">
         <button type="button" className="inv-placa" onClick={onCancelar}>Cancelar</button>
-        <button type="button" className="inv-placa pri" disabled={!vale} onClick={guardar}>{inicial ? 'Guardar' : 'Clavar'}</button>
+        <button type="button" className="inv-placa pri" disabled={!vale || (!!inicial && tipo !== 'sello' && dia.trim() !== '' && diaNum === null)} onClick={guardar}>{inicial ? 'Guardar' : 'Clavar'}</button>
       </div>
     </Dialogo>
   );
@@ -1506,7 +1539,7 @@ function VerEnGrande({ pieza: p, estado, mira, onCerrar, onAbrir }: { pieza: Pie
           {ficha?.estado && <small className={`inv-luto ${ficha.estado}`}>{ficha.estado === 'muerto' ? '† Muerto' : 'Desaparecido'}</small>}
           {p.aMedias && <p className="velado">El Máster aún no ha enseñado el resto de esta pista.</p>}
           {p.texto && <p>{p.texto}</p>}
-          <small className="firma">Lo clavó {autorTexto(estado, p.autor)}</small>
+          <small className="firma">Lo clavó {autorTexto(estado, p.autor)}{p.dia !== undefined && ` · se descubrió: ${textoDia(estado, p.dia)}`}</small>
           <div className="acciones">
             {p.enlace && ficha && !ficha.fuera && <button type="button" className="inv-placa pri" onClick={() => onAbrir(p.enlace!)}>{p.enlace.tipo === 'documento' ? 'Leer en el Diario' : p.enlace.tipo === 'lugar' ? 'Ver en el Atlas' : 'Abrir su ficha'}</button>}
             <button type="button" className="inv-placa" autoFocus onClick={onCerrar}>Cerrar</button>

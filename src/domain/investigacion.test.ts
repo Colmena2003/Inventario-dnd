@@ -5,7 +5,7 @@ import { DESHACIBLES_INVESTIGACION, esAccionInvestigacion, TIPOS_INVESTIGACION }
 import { DESHACIBLES, huella, motivoDeshacer, restaurar } from './deshacer';
 import { usa } from './herramientas';
 import {
-  cordelesDe, cordelesInv, cordelVisto, piezaVista, vistaPieza, curvaCordel, puntoCordel, tMasCercano, giroDe, marcoDe, motivoDatosPieza, piezaInv, piezasDe, puedeCortar, tableroInicial,
+  diasDe, textoDia, cordelesDe, cordelesInv, cordelVisto, piezaVista, vistaPieza, curvaCordel, puntoCordel, tMasCercano, giroDe, marcoDe, motivoDatosPieza, piezaInv, piezasDe, puedeCortar, tableroInicial,
   tablerosInv, type DatosPieza,
 } from './investigacion';
 import { migrar } from './objetos';
@@ -245,6 +245,20 @@ describe('Tablero de investigación: la party y el Máster', () => {
     const r = hacer(o, { tipo: 'ocultar-cordel-inv', cordelId: 'c1', oculta: false });
     expect(cordelesInv(r)[0]).toMatchObject({ revelada: expect.any(Number) });
     expect(cordelesInv(r)[0]).not.toHaveProperty('oculta');
+  });
+
+  it('cada pieza guarda el día de la campaña en que se descubrió (lo secreto, el día en que se revela)', () => {
+    expect(piezaInv(base, 'p1')?.dia).toBe(1);
+    const dia3 = { ...base, reloj: { segundos: 2 * 86400 + 3600 } } as Estado;
+    expect(piezaInv(hacer(dia3, poner('p7', nota, 0, 0), uno), 'p7')?.dia).toBe(3);
+    expect(piezaInv(hacer(dia3, { ...(poner('p8', nota) as Extract<CuerpoAccion, { tipo: 'poner-pieza-inv' }>), datos: { ...nota, dia: -2 } }, uno), 'p8')?.dia).toBe(-2);
+    expect(() => hacer(dia3, { ...(poner('p8', nota) as Extract<CuerpoAccion, { tipo: 'poner-pieza-inv' }>), datos: { ...nota, dia: 1.5 } }, uno)).toThrow('día');
+    // Secreta el día 1, revelada el día 5: se descubrió el día 5
+    const s = hacer(base, { ...(poner('s1', pista, 0, 0, 'pista') as Extract<CuerpoAccion, { tipo: 'poner-pieza-inv' }>), secreta: true });
+    const dia5 = { ...s, reloj: { segundos: 4 * 86400 } } as Estado;
+    expect(piezaInv(hacer(dia5, { tipo: 'ocultar-pieza-inv', piezaId: 's1', oculta: null, loVen: null }), 's1')?.dia).toBe(5);
+    expect(diasDe([{ dia: 3 }, {}, { dia: 1 }, { dia: 3 }])).toEqual([1, 3]);
+    expect(textoDia(base, 4)).toBe('Día 4');
   });
 
   it('un jugador no deshace lo que el Máster escondió o reveló', () => {

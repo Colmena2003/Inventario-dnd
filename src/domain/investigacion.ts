@@ -9,6 +9,8 @@
 //
 // Las acciones que lo cambian están en accionesInvestigacion.ts. Puro.
 
+import { conMeses, fechaDeDia, textoFecha } from './calendario';
+import { leerReloj, segundosDe } from './reloj';
 import type { Estado } from './tipos';
 
 // ── Lo que se guarda ──────────────────────────────────────────
@@ -107,6 +109,8 @@ export interface PiezaInv {
   loVen?: string[];
   /** Cuándo la reveló el Máster por última vez: quien la vea aparecer después la ve estamparse. */
   revelada?: number;
+  /** El día de la campaña en que se descubrió (el del reloj: 1 es el primero); se puede corregir. */
+  dia?: number;
   autor: string;
   creada: number;
   actualizada: number;
@@ -146,6 +150,8 @@ export interface DatosPieza {
   sello: Sello;
   /** Solo los sellos sueltos. */
   tamano?: TamanoSello;
+  /** El día de la campaña en que se descubrió (sin él, al clavarla: el de hoy en el reloj). */
+  dia?: number;
 }
 
 /** Lo que se elige de un cordel. */
@@ -239,6 +245,8 @@ export const CORDELES_POR_TABLERO = 400;
 export const MESA_LADO = 20000;
 /** «dm» como autor: lo puso el DM. */
 export const AUTOR_DM = 'dm';
+/** Hasta dónde llega el día de una pista (hacia atrás también: lo que pasó antes de empezar la campaña). */
+export const DIA_MAX = 1_000_000;
 
 // ── Leer ──────────────────────────────────────────────────────
 
@@ -300,6 +308,7 @@ export function motivoDatosPieza(tipo: TipoPieza, d: Partial<DatosPieza>, parcia
     if (tipo !== 'enlace') return 'Solo las fichas llevan enlace';
     if (!TIPOS_ENLACE.includes(d.enlace.tipo) || !d.enlace.id) return 'Ese enlace no vale';
   }
+  if (d.dia !== undefined && (!Number.isInteger(d.dia) || Math.abs(d.dia) > DIA_MAX)) return 'Ese día no vale';
   if ((tipo === 'nota' || tipo === 'pista') && !parcial && !(d.titulo?.trim() || d.texto?.trim())) return 'Escribe algo en el pergamino';
   return null;
 }
@@ -393,6 +402,20 @@ export const deTodos = (p: Pick<PiezaInv, 'oculta' | 'loVen'>) => !p.oculta && !
 
 /** El nombre con que se cuenta una pieza en el registro. */
 export const nombrePieza = (p: Pick<PiezaInv, 'titulo' | 'tipo'>) => p.titulo || TIPOS_PIEZA.find((x) => x.id === p.tipo)?.nombre.toLowerCase() || 'un pergamino';
+
+// ── La fecha de la campaña ────────────────────────────────────
+
+/** El día de hoy en el reloj de la campaña (1 es el primero). */
+export const diaDeHoy = (e: Pick<Estado, 'reloj'>) => leerReloj(segundosDe(e)).dia;
+
+/** «3 de Mirtul de 1492 DR» con el calendario de la campaña, o «Día 3» sin él. */
+export function textoDia(e: Pick<Estado, 'party'>, dia: number): string {
+  const c = e.party.calendario;
+  return c && conMeses(c) ? textoFecha(c, fechaDeDia(c, dia)) : `Día ${dia}`;
+}
+
+/** Los días distintos en que se descubrió algo de estas piezas, de menor a mayor (para la línea del tiempo). */
+export const diasDe = (piezas: Pick<PiezaInv, 'dia'>[]) => [...new Set(piezas.flatMap((p) => (p.dia === undefined ? [] : [p.dia])))].sort((a, b) => a - b);
 
 // ── La mesa ───────────────────────────────────────────────────
 

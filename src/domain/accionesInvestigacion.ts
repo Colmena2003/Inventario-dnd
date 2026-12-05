@@ -13,7 +13,7 @@ import { ErrorAccion } from './acciones';
 import {
   autorDe, cordelesDe, cordelesDePieza, cordelInv, CORDELES_POR_TABLERO, esSuyo, limpiarCordel, limpiarPieza,
   motivoColorCinta, motivoDatosCordel, motivoDatosPieza, motivoNombreTablero, motivoSitio, piezaInv, piezasDe,
-  PIEZAS_POR_TABLERO, puedeCortar, tableroInv, tablerosInv, TABLEROS_MAX, AUTOR_DM, deTodos, nombrePieza, ESTADOS_PIEZA,
+  PIEZAS_POR_TABLERO, puedeCortar, tableroInv, tablerosInv, TABLEROS_MAX, AUTOR_DM, deTodos, nombrePieza, ESTADOS_PIEZA, diaDeHoy,
   type ColorCinta, type EstadoPieza, type OcultaPieza, type CordelInv, type DatosCordel, type DatosPieza, type ElementoInv, type PiezaInv, type TipoPieza,
 } from './investigacion';
 import { anotar } from './registro';
@@ -202,10 +202,11 @@ export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & C
       comprobar(motivoSitio(a.x, a.y));
       if (piezasDe(e, a.tableroId).length >= PIEZAS_POR_TABLERO) throw new ErrorAccion(`Un tablero aguanta ${PIEZAS_POR_TABLERO} cosas clavadas: quita alguna antes`);
       const autor = firma(a);
-      const { tamano, ...resto } = datos;
+      const { tamano, dia, ...resto } = datos;
       const pieza: PiezaInv = {
         clase: 'pieza', id: a.piezaId, tableroId: a.tableroId, tipo: a.pieza, x: Math.round(a.x), y: Math.round(a.y),
-        ...resto, sello: { color: datos.sello.color, dibujo: datos.sello.dibujo },
+        // El día en que se descubre: el que diga, o el de hoy en el reloj de la campaña
+        ...resto, dia: dia ?? diaDeHoy(e), sello: { color: datos.sello.color, dibujo: datos.sello.dibujo },
         // Mediano es lo de siempre: no se guarda
         ...(tamano && tamano !== 'mediano' ? { tamano } : {}), ...(a.secreta ? { oculta: 'todo' as const } : {}),
         autor, creada: a.fecha, actualizada: a.fecha,
@@ -311,11 +312,13 @@ export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & C
       const antes = cuantoVe(p), despues = cuantoVe({ oculta: a.oculta ?? undefined });
       const masGente = !!p.loVen && (!loVen || loVen.some((id) => !p.loVen!.includes(id)));
       const revela = despues > antes || (despues > 0 && masGente);
+      // Lo que la party no veía en absoluto se descubre hoy: su día pasa a ser el de hoy en el reloj
+      const descubre = antes === 0 && despues > 0;
       const x = cambiar(p.id, (y) => {
         const { oculta: _o, loVen: _l, ...resto } = y as PiezaInv;
         return {
           ...resto, ...(a.oculta ? { oculta: a.oculta } : {}), ...(loVen ? { loVen } : {}),
-          ...(revela ? { revelada: a.fecha } : {}), actualizada: a.fecha,
+          ...(revela ? { revelada: a.fecha } : {}), ...(descubre ? { dia: diaDeHoy(e) } : {}), actualizada: a.fecha,
         };
       });
       // Al enseñarla a toda la party se cuenta en el registro (lo que es para unos pocos, no)
