@@ -446,6 +446,9 @@ export function useSesion(): Sesion {
     turnoRol.current++;
     const antes = rolGuardado;
     setRolGuardado(r);
+    // Las tiradas ocultas y los mensajes de este navegador eran del rol de antes (el DM que pasa a jugador para enseñar
+    // la pantalla no debe dejarlas a la vista)
+    if (!igualRol(antes, r)) { setTiradas([]); setRegistroLocal([]); }
     if (!activa) return;
     guardarRol(activa.id, r);
     // Con cuentas lo confirma el servidor; si no lo deja (ser DM sin el permiso), se vuelve a lo de antes
@@ -549,3 +552,5 @@ export function useSesion(): Sesion {
 
   return { estado, rol, actor, setRol, tomarNuevo, usuario, mandar, codigo, sync, tiradas, difundir, registroLocal, setRegistroLocal };
 }
+
+const igualRol = (a: Rol | null, b: Rol) => !!a && a.tipo === b.tipo && (a.tipo !== 'jugador' || (b.tipo === 'jugador' && a.personajeId === b.personajeId));

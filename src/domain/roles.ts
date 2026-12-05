@@ -3,7 +3,7 @@
 // equivocaciones y ordenan la mesa (cada uno gestiona lo suyo y pide lo de los demás), pero no protegen
 // contra quien quiera saltárselos.
 
-import { personajeDelJugador, primerNombre } from './reglas';
+import { nombreDeActor, personajeDelJugador, primerNombre } from './reglas';
 import type { Estado, Objeto } from './tipos';
 
 export type Rol = { tipo: 'jugador'; personajeId: string } | { tipo: 'dm' } | { tipo: 'espectador'; nombre?: string };
@@ -12,9 +12,13 @@ export type Rol = { tipo: 'jugador'; personajeId: string } | { tipo: 'dm' } | { 
 export function actorDe(e: Estado, rol: Rol | null): string {
   if (!rol) return '';
   if (rol.tipo === 'dm') return 'DM';
-  if (rol.tipo === 'espectador') return rol.nombre?.trim() || 'Espectador';
+  if (rol.tipo === 'espectador') {
+    // Un espectador que se llame como un personaje no puede hacerse pasar por él (bolsas privadas, fichas ocultas)
+    const n = rol.nombre?.trim() || 'Espectador';
+    return e.personajes.some((p) => nombreDeActor(e, p) === n || p.nombre === n) ? `${n} (espectador)` : n;
+  }
   const p = e.personajes.find((x) => x.id === rol.personajeId);
-  return p ? primerNombre(p.nombre) : '';
+  return p ? nombreDeActor(e, p) : '';
 }
 
 /** Quién es en el registro: el id de su personaje o «dm» (un espectador no es nadie: no recibe privados). */
