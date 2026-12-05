@@ -3,6 +3,7 @@
 
 import { moverObjeto, nombreDe, primerNombre, type Destino } from './reglas';
 import type { Estado, Rareza } from './tipos';
+import { ASPECTO_DEFECTO } from './visibilidad';
 
 export type EstadoPeticion = 'pendiente' | 'aceptada' | 'rechazada' | 'cancelada';
 
@@ -40,7 +41,11 @@ export function pedirObjeto(e: Estado, p: Omit<Peticion, 'id' | 'fecha' | 'estad
   if (lista.some((x) => x.estado === 'pendiente' && x.objetoId === o.id && x.solicitante === p.solicitante)) throw new Error(`Ya has pedido ${o.nombre}: espera la respuesta`);
   const nueva: Peticion = {
     ...p, id: p.id ?? crypto.randomUUID(), fecha: ahora, estado: 'pendiente', cantidad: Math.max(1, Math.min(p.cantidad, o.cantidad)),
-    objetoNombre: o.nombre, icono: o.icono, rareza: o.rareza, dueno: o.propietario.id,
+    // Sin identificar, la petición guarda lo que ven los jugadores (su aspecto), no lo que es de verdad
+    ...(o.acceso === 'limitado'
+      ? { objetoNombre: (o.aspecto ?? ASPECTO_DEFECTO).nombre, icono: (o.aspecto ?? ASPECTO_DEFECTO).icono ?? 'bag', rareza: 'común' as Rareza }
+      : { objetoNombre: o.nombre, icono: o.icono, rareza: o.rareza }),
+    dueno: o.propietario.id,
   };
   return { ...e, peticiones: [nueva, ...lista].slice(0, PETICIONES_MAX) };
 }

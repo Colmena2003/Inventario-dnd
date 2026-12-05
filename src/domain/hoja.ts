@@ -310,10 +310,12 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const pasivas = { percepcion: pasiva('percepcion'), investigacion: pasiva('investigacion'), perspicacia: pasiva('perspicacia') };
 
   // Conjuros
+  // [5e] Caballero sobrenatural y Embaucador arcano: «Intelligence is your spellcasting ability for your wizard spells»
+  // (2014 y 2024). Su clase (Guerrero, Pícaro) no lanza: la característica la da la subclase.
   // La primera clase lanzadora (Guerrero 2 / Mago 3 lanza con INT). Cada conjuro puede llevar la suya (DatosConjuro.caracteristica)
   const carConj = p.caracteristicaConjuros !== undefined
     ? p.caracteristicaConjuros
-    : todasClases.find((c) => c.conjuros)?.conjuros ?? null;
+    : todasClases.find((c) => c.conjuros)?.conjuros ?? (p.clases.some(lanzaConInt) ? 'int' : null);
   let conjuros: Hoja['conjuros'] = null;
   if (carConj) {
     const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[carConj], mod[carConj]), mods, ['cdConjuros']);
@@ -574,3 +576,7 @@ export function ataqueDeObjeto(e: Estado, p: Personaje, o: Objeto): AtaqueArma |
 
 /** Texto corto de un modificador: «+2 FUE», «FUE 19», «Resistencia: fuego». */
 export { describirMod } from './describir';
+
+/** Subclases de Guerrero y Pícaro que lanzan conjuros de mago con INT (por id del compendio o por nombre). */
+const SUBCLASE_INT = /eldritch[- ]knight|arcane[- ]trickster|caballero (arcano|sobrenatural|m[ií]stico)|embaucador arcano|bribón arcano/i;
+const lanzaConInt = (c: { subclase?: string; subclaseId?: string }) => SUBCLASE_INT.test(`${c.subclaseId ?? ''} ${c.subclase ?? ''}`);

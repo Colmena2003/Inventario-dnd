@@ -33,6 +33,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Búsqueda de fallos, segunda ronda** (rama `cofre/arreglos-fallos-2`, publicada en `main` con el sí de
+la dueña). Petición de objeto sin identificar con su aspecto; «Traer» del tablero de investigación respeta
+`ocultaPara`/`soloPara`; `eliminar-criatura` y `encuentro` protegidos como `editar-criatura`; `tocaVisibilidad` con
+`igualDatos`; Caballero sobrenatural y Embaucador arcano lanzan con INT (`hoja.ts`); subir de nivel con la edición del
+personaje (`useCatalogo(p)`). Pendiente de decidir: característica por clase en multiclase (los conjuros no guardan su
+clase) y preparados 2014 por clase; **para el PC 1 si la dueña lo pide:** lo secreto del tablero de investigación
+viaja entero en las filas (`nivelFila` sin caso `investigacion`, SQL 22). Sin SQL.
+
 **2026-12-05 · Tiendas: la vuelta en las monedas de la campaña** (rama `cofre/tiendas-vuelta`, publicada en `main` con
 el sí de la dueña). `cobroEn`/`deltaPago` (`domain/tiendas.ts`) reciben `monedasActivas`: la vuelta y lo que paga la
 tienda van en oro, plata y cobre si la campaña los usa; lo que no llega a la más pequeña se lo queda la tienda. Sin SQL.
