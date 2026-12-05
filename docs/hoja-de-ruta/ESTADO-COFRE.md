@@ -33,6 +33,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · La web abre más deprisa** (rama `cofre/latencia`, publicada en `main` con el sí de la dueña). Iconos de
+BG3 fuera del archivo principal (`assetsInlineLimit` en `vite.config.ts`; 636 → 354 kB gzip), `monedasDe` pasa a
+`domain/monedas.ts`, monedas en WebP sin pérdida y `vercel.json` con caché de un año para `/assets` (antes Vercel lo
+servía todo con `max-age=0`). Medido en local, móvil con 4G lento: primer pintado ~4,9 s → ~3,4 s. **Aviso al PC 1:**
+no volváis a meter imágenes en el código principal; las de `src/assets/bg3` ya no se incrustan. Propuesto, sin hacer:
+partir el CSS, compendio por categorías, consultas en paralelo al abrir campaña. Sin SQL.
+
 **2026-12-05 · Tablero de investigación, fase 3** (misma rama, subida, sin PR, **sin publicar: INC-9**). Retratos vivos;
 traer páginas del Diario y lugares del Atlas; día de la campaña en cada pista y línea del tiempo; zonas de tinta.
 Detalle en `TABLERO-INVESTIGACION.md` §5. Con esto el plan del tablero está completo.
