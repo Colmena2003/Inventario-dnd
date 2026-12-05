@@ -54,10 +54,18 @@ export function validarHabCriatura(h: HabilidadCriatura): string | null {
 
 /** Recorta su texto y deja sus tiradas, salvación y efectos como los de un rasgo de la ficha. */
 function limpiarHabCriatura(h: HabilidadCriatura): HabilidadCriatura {
-  const base: HabilidadCriatura = { id: h.id, tipo: h.tipo, nombre: texto(h.nombre), detalle: texto(h.detalle), descripcion: texto(h.descripcion), coste: texto(h.coste) };
+  // La ficha estructurada (fichaCriatura.ts) se guarda tal cual: es lo que la Mesa usa sola en combate
+  const estructura: Partial<HabilidadCriatura> = {
+    ...(h.gasto ? { gasto: h.gasto } : {}), ...(h.gastoLegendario ? { gastoLegendario: h.gastoLegendario } : {}),
+    ...(h.ataque ? { ataque: h.ataque } : {}), ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
+    ...(texto(h.condicionUso) ? { condicionUso: texto(h.condicionUso) } : {}), ...(h.automatizacion ? { automatizacion: h.automatizacion } : {}),
+    ...(h.modificadores?.length ? { modificadores: h.modificadores } : {}), ...(h.disparos?.length ? { disparos: h.disparos } : {}),
+    ...(texto(h.recarga) ? { recarga: texto(h.recarga) } : {}), ...(h.usosMax ? { usosMax: h.usosMax } : {}),
+  };
+  const base: HabilidadCriatura = { id: h.id, tipo: h.tipo, nombre: texto(h.nombre), detalle: texto(h.detalle), descripcion: texto(h.descripcion), coste: texto(h.coste), ...estructura };
   if (!tieneMecanica(h)) return base;
   const l = limpiarHabilidad(comoRasgo(h));
-  return { ...base, mecanica: l.mecanica, tiradas: l.tiradas, salvacion: l.salvacion, efectosAtaque: l.efectosAtaque, usosMax: l.usosMax, recarga: l.recarga };
+  return { ...base, mecanica: l.mecanica, tiradas: l.tiradas, salvacion: l.salvacion, efectosAtaque: l.efectosAtaque, usosMax: l.usosMax ?? estructura.usosMax, recarga: l.recarga ?? estructura.recarga };
 }
 
 /** Cuánto se sabe de una criatura, de 0 a 1: datos de combate, características y habilidades descubiertas. */
@@ -154,13 +162,14 @@ export const libroDe = (c: Pick<Criatura, 'libro' | 'acceso'>): Libro => c.libro
 export const deLibro = <C extends Omit<Criatura, 'id' | 'creada' | 'actualizada'>>(c: C, libro: Libro): C =>
   libro === 'dm' ? { ...c, libro, acceso: 'ninguno' } : { ...c, libro, acceso: undefined, notasDm: undefined };
 
-export type ParteCriatura = 'combate' | 'caracteristicas' | 'defensas' | 'habilidades' | 'botin' | 'notas';
+export type ParteCriatura = 'combate' | 'caracteristicas' | 'defensas' | 'vulnerabilidades' | 'habilidades' | 'botin' | 'notas';
 
 /** Lo que el Máster puede pasar a la party, además de lo básico (nombre, imagen, tipo, tamaño y actitud), que va siempre. */
 export const PARTES_CRIATURA: { id: ParteCriatura; texto: string; detalle: string }[] = [
   { id: 'combate', texto: 'Combate', detalle: 'CA, PV, velocidad y desafío' },
   { id: 'caracteristicas', texto: 'Características', detalle: 'FUE, DES, CON, INT, SAB y CAR' },
   { id: 'defensas', texto: 'Defensas y sentidos', detalle: 'Salvaciones, pericias, resistencias, inmunidades, sentidos e idiomas' },
+  { id: 'vulnerabilidades', texto: 'Vulnerabilidades', detalle: 'Solo si el grupo ya las ha descubierto' },
   { id: 'habilidades', texto: 'Rasgos y acciones', detalle: 'Todos, con su descripción' },
   { id: 'botin', texto: 'Botín', detalle: 'Lo que deja al morir' },
   { id: 'notas', texto: 'Notas', detalle: 'Las notas de la criatura (nunca las del DM)' },
@@ -168,10 +177,12 @@ export const PARTES_CRIATURA: { id: ParteCriatura; texto: string; detalle: strin
 
 const CAMPOS_BASICOS = ['nombre', 'imagenUrl', 'tipo', 'tamano', 'alineamiento', 'edicion', 'actitud'] as const;
 const CAMPOS_PARTE: Record<Exclude<ParteCriatura, 'notas'>, readonly (keyof Criatura)[]> = {
-  combate: ['ca', 'caNota', 'pv', 'pvDados', 'velocidad', 'desafio', 'px'],
+  combate: ['ca', 'caNota', 'pv', 'pvDados', 'velocidad', 'desafio', 'px', 'competencia', 'recursos'],
   caracteristicas: ['caracteristicas'],
-  defensas: ['salvaciones', 'pericias', 'resistencias', 'inmunidades', 'vulnerabilidades', 'sentidos', 'idiomas'],
-  habilidades: ['habilidades'],
+  defensas: ['salvaciones', 'pericias', 'salvacionesFicha', 'habilidadesFicha', 'resistencias', 'inmunidades', 'inmuneCondiciones', 'sentidos', 'idiomas'],
+  // Aparte: por defecto, solo las sabe el Máster
+  vulnerabilidades: ['vulnerabilidades'],
+  habilidades: ['habilidades', 'lanzador'],
   botin: ['botin'],
 };
 

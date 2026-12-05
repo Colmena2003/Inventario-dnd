@@ -19,6 +19,7 @@ import { EditorProvider } from './ui/EditorObjetoProvider';
 import { FiltrosProvider } from './ui/filtrosCtx';
 import { AvisoActual, Grupal, PieGrupal, type Aviso } from './ui/Grupal';
 import { Individual } from './ui/Individual';
+import { FichaEnMesa } from './ui/mesa/FichaEnMesa';
 import { MenuProvider } from './ui/Menu';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
@@ -112,6 +113,9 @@ export default function App() {
   const personajeActivo = (activo && estado.personajes.some((p) => p.id === activo) ? activo : null) ?? propio ?? estado.personajes[0]?.id ?? null;
   /** Algo que abrir al llegar a una pestaña desde otra (el tablero de investigación abre la ficha de lo que trae). */
   const [abrirEn, setAbrirEn] = useState<{ pestana: 'bestiario' | 'conocidos'; id: string } | null>(null);
+  // La ficha de un personaje abierta encima del tablero (ui/mesa/FichaEnMesa.tsx)
+  const [fichaMesa, setFichaMesa] = useState<string | null>(null);
+  const cerrarFichaMesa = useCallback(() => setFichaMesa(null), []);
   const verPersonaje = useCallback((id: string) => {
     setActivo(id);
     setPestana('individual');
@@ -249,7 +253,12 @@ export default function App() {
             {enMesa ? (
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
               <>
-                <Mesa onCofre={() => irAWeb('cofre')} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={(id) => { verPersonaje(id); irAWeb('cofre'); }} />
+                <Mesa onCofre={() => { setFichaMesa(null); irAWeb('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={setFichaMesa} />
+                {/* La ficha que se abre desde el tablero sale encima, sin irse al cofre */}
+                {fichaMesa && (
+                  <FichaEnMesa personajeId={fichaMesa} onCerrar={cerrarFichaMesa}
+                    onCompendio={() => { setFichaMesa(null); setPestana('compendio'); irAWeb('cofre'); }} />
+                )}
                 {flotante()}
               </>
             </Suspense>

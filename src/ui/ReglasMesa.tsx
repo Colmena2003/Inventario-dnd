@@ -3,6 +3,7 @@
 // Ajustes › Reglas de la partida. Las opciones y su efecto, en domain/reglasMesa.ts.
 
 import type { ReactNode } from 'react';
+import { iconoDefensa } from './danoBg3';
 import { OPCIONES_REGLAS_MESA, REGLAS_MESA_DEFECTO, REGLAS_SIN_APLICAR, type ReglasMesa } from '../domain/reglasMesa';
 
 const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = {
@@ -11,6 +12,7 @@ const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = 
   critico: { titulo: 'Golpes críticos', pregunta: '¿Cuánto daño hace un crítico?' },
   descansos: { titulo: 'Descansos', pregunta: '¿Cuánto duran los descansos?' },
   vidaMonstruos: { titulo: 'Vida de los monstruos', pregunta: '¿Qué ven los jugadores de la vida de los monstruos?' },
+  defensasMonstruos: { titulo: 'Defensas de los monstruos', pregunta: '¿Ven los jugadores a qué resisten o son inmunes?' },
 };
 
 /** Un lobo que va recibiendo golpes: el velo rojo sube (a cuartos, exacto o nada) y, con cifras, bajan sus PV. */
@@ -61,6 +63,19 @@ function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string })
     );
   }
   if (regla === 'vidaMonstruos') return <EjemploVida opcion={opcion} />;
+  if (regla === 'defensasMonstruos') {
+    const iconos = [iconoDefensa('resistencia', 'fuego'), iconoDefensa('inmunidad', 'veneno')];
+    return (
+      <svg className="rm-anim rm-vida" viewBox="0 0 150 100" aria-hidden="true">
+        <circle cx="75" cy="56" r="30" className="rm-lobo" />
+        <circle cx="75" cy="56" r="30" className="rm-aro" />
+        <text className="rm-ini" x="75" y="62" textAnchor="middle">EL</text>
+        {opcion === 'visibles'
+          ? iconos.map((src, k) => (src ? <image key={k} href={src} x={52 + k * 24} y="2" width="22" height="22" /> : null))
+          : <text className="rm-cuenta" x="75" y="20" textAnchor="middle">?</text>}
+      </svg>
+    );
+  }
   if (regla === 'critico') {
     return (
       <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">

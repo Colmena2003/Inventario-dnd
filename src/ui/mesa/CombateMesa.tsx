@@ -10,22 +10,20 @@
 import { TipoDanoBg3 } from '../danoBg3';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type MutableRefObject, type RefObject } from 'react';
 import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa } from '../../domain/hudMesa';
-import { actorDe, type Actor } from '../../domain/actor';
+import { actorDe } from '../../domain/actor';
 import { estadoMuerte } from '../../domain/automatizacion';
 import { centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante } from '../../domain/combateMesa';
 import { origenesRecurso, RECURSOS_TURNO, recursoDe } from '../../domain/economia';
 import { enCombate } from '../../domain/accionesComunes';
 import { ordenVisible } from '../../domain/iniciativa';
 import { ordenDesdeTurno } from '../../domain/mesaPaneles';
-import { legendariasMax } from '../../domain/monstruo';
 import { ABREV_CAR } from '../../domain/catalogo';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import type { Pendiente } from '../../domain/turnos';
 import { modoVida } from '../../domain/vidaToken';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
-import { TiradasCriatura } from '../HabilidadCriatura';
-import { ACCIONES, IconoAccion } from '../IconoAccion';
+import { ACCIONES } from '../IconoAccion';
 import { fichaRecurso, useInfoHud, type FichaInfo } from './InfoHud';
 import { FilaInsignias } from './Insignias';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
@@ -544,67 +542,8 @@ export function EconomiaActor({ actorId, tam = 36 }: { actorId?: string; tam?: n
   );
 }
 
-/** Su bloque, en la barra: acciones con sus dados, legendarias, reacciones y anunciar conjuro. */
-export function BarraCriatura({ a }: { a: Actor }) {
-  const { estado, usarLegendaria, reaccionCriatura, anunciarConjuro } = useCofre();
-  const avisar = useAvisar();
-  const menu = useMenuContextual();
-  const i = (estado.instancias ?? []).find((x) => x.id === a.id);
-  const c = a.plantilla;
-  if (!i || !c) return <p className="mesa-vacio bm-sin">Esta criatura no tiene bloque en el bestiario.</p>;
-  const fallo = (error: string | null) => { if (error) avisar(error, true); };
-  const acciones = c.habilidades.filter((h) => h.tipo === 'accion' && h.nombre);
-  const reacciones = c.habilidades.filter((h) => h.tipo === 'reaccion' && h.nombre);
-  const legMax = legendariasMax(estado, i);
-  const legUsadas = i.legendarias?.usadas ?? 0;
-  const anunciar = (ev: MouseEvent) => menu(ev, [
-    { titulo: `${a.nombre} lanza un conjuro` },
-    { nodo: <AnunciarConjuro onAnunciar={(nombre, nivel) => fallo(anunciarConjuro(a.id, nombre, nivel))} /> },
-  ]);
-  return (
-    <div className="bm-criatura" role="group" aria-label={`El bloque de ${a.nombre}`}>
-      {acciones.length > 0 && (
-        <div className="bm-cri-col">
-          <span className="bm-cri-cab">Acciones</span>
-          <ul>
-            {acciones.map((h) => (
-              <li key={h.id} title={h.descripcion ?? h.detalle ?? ''}>
-                <IconoAccion tipo="accion" tam={16} /><b>{h.nombre}</b>
-                <TiradasCriatura h={h} origen={i} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="bm-cri-col">
-        {legMax > 0 && (
-          <>
-            <span className="bm-cri-cab">Legendarias</span>
-            <span className="bm-cri-leg" role="group" aria-label={`Acciones legendarias: ${legMax - legUsadas} de ${legMax}`}>
-              {Array.from({ length: legMax }, (_, n) => {
-                const libre = n < legMax - legUsadas;
-                return (
-                  <button key={n} type="button" className={libre ? 'libre' : ''} title={libre ? 'Gastar una acción legendaria' : 'Devolver una acción legendaria'}
-                    aria-label={libre ? 'Gastar una acción legendaria' : 'Devolver una acción legendaria'}
-                    onClick={() => fallo(usarLegendaria(a.id, libre ? 1 : -1))} />
-                );
-              })}
-            </span>
-          </>
-        )}
-        {reacciones.length > 0 && <span className="bm-cri-cab">Reacción</span>}
-        {reacciones.map((h) => (
-          <button key={h.id} type="button" className="btn sec peq bm-cri-rea" title={h.descripcion ?? ''} onClick={() => fallo(reaccionCriatura(a.id, h.id))}>
-            <IconoAccion tipo="reaccion" tam={16} />{h.nombre}
-          </button>
-        ))}
-        <button type="button" className="btn sec peq" onClick={anunciar} title="Sale su tarjeta en el registro y, a quien pueda, el Contrahechizo">✦ Anunciar conjuro</button>
-      </div>
-    </div>
-  );
-}
-
-function AnunciarConjuro({ onAnunciar }: { onAnunciar: (nombre: string, nivel: number) => void }) {
+/** Anunciar un conjuro que no está en su ficha: sale su tarjeta y, a quien pueda, el Contrahechizo. */
+export function AnunciarConjuro({ onAnunciar }: { onAnunciar: (nombre: string, nivel: number) => void }) {
   const [nombre, setNombre] = useState('');
   const [nivel, setNivel] = useState(1);
   const vale = nombre.trim().length > 0;

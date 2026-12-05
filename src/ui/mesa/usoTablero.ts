@@ -38,6 +38,9 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   // El Máster puede abrir otra escena solo para él (para prepararla); los jugadores, la suya
   const campanaId = sync.activa?.id ?? null;
   const [propia, setPropia] = useState<string | null>(() => leerPropia(campanaId));
+  // En línea la campaña puede llegar un momento después de abrirse la Mesa (al volver del Cofre o al recargar): en
+  // cuanto se sabe cuál es, se vuelve a mirar qué escena tenía abierta el Máster, para no quedarse en la del grupo
+  useEffect(() => { setPropia(leerPropia(campanaId)); }, [campanaId]);
   // Un espectador va solo adonde estén más personajes
   const delGrupo = rol?.tipo === 'espectador' ? escenaDelEspectador(estado) : escenaDe(estado, pjId);
   const escena = (esDm ? escenaPorId(estado, propia) : undefined) ?? delGrupo;

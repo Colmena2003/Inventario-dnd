@@ -797,6 +797,128 @@ export interface HabilidadCriatura {
   efectosAtaque?: EfectoAtaque[];
   usosMax?: number;
   recarga?: string;
+  // ── Ficha estructurada (fichaCriatura.ts): lo que la Mesa usa sola en combate ──
+  /** Lo que gasta usarla en combate. Sin él, se deduce de su tipo (acción, reacción, legendaria) o de `coste`. */
+  gasto?: GastoCriatura;
+  /** En una acción legendaria: cuántas acciones legendarias cuesta (1 si falta). */
+  gastoLegendario?: number;
+  /** El ataque o la acción con daño, con sus números: la Mesa lo tira y lo aplica sola (ataqueCriatura.ts). */
+  ataque?: AtaqueCriatura;
+  /** Icono propio (clave de iconosBg3 o una imagen); sin él, el de su clase de ataque o de su tipo. */
+  iconoUrl?: string;
+  /** Cuándo se puede usar (acciones legendarias, reacciones): «Al final del turno de otra criatura». */
+  condicionUso?: string;
+  /**
+   * Solo en los rasgos (pasivas): `texto` solo se lee; `auto` hace efecto siempre (sus modificadores y disparos);
+   * `manual` se enciende y se apaga a mano desde la ficha o el tablero (un efecto con sus modificadores).
+   */
+  automatizacion?: 'texto' | 'auto' | 'manual';
+  /** Lo que cambia mientras hace efecto (ventaja en salvaciones, resistencia, +CA…): el mismo sistema que las dotes. */
+  modificadores?: Modificador[];
+  /** Lo que hace sola en un momento del combate (al empezar su turno, al impactar…). */
+  disparos?: DisparoPasiva[];
+}
+
+/** Lo que gasta una acción de criatura en su turno. */
+export type GastoCriatura = 'accion' | 'adicional' | 'reaccion' | 'legendaria' | 'libre';
+
+/** Una parte del daño de un ataque de criatura: «2d6 + FUE cortante», «1d6 frío». */
+export interface ParteDanoCriatura {
+  /** Cuántos dados (0: solo el bono). */
+  cantidad: number;
+  /** Caras del dado: 4, 6, 8, 10, 12 o 20. */
+  caras: number;
+  /** Suma el modificador de esa característica (o el de lanzamiento, `magia`). */
+  car?: Caracteristica | 'magia';
+  /** Bono fijo de más (mágico, otros). */
+  bono?: number;
+  /** Tipo de daño, en la clave de siempre (TIPOS_DANO: «fuego»). */
+  tipo?: string;
+  /** Dados de más en un crítico, además de doblar los suyos: «1d8». */
+  critExtra?: string;
+}
+
+/** La salvación que pide una acción de criatura. */
+export interface SalvacionCriatura {
+  car: Caracteristica;
+  /** CD fija; sin ella, 8 + competencia + el modificador de `cdDe`. */
+  cd?: number;
+  cdDe?: Caracteristica | 'magia';
+  /** Qué le llega si la supera. */
+  alSuperar: 'mitad' | 'nada';
+  /** Solo la tira quien recibe el impacto (el veneno de la araña). */
+  soloSiImpacta?: boolean;
+  /** Condición que sufre si la falla: «envenenado». */
+  condicion?: string;
+  /** Lo que pasa si la falla, en texto: «queda apresado 1 minuto». */
+  alFallar?: string;
+  /** Daño propio de la salvación; sin él, el de la acción. */
+  danos?: ParteDanoCriatura[];
+}
+
+/** Un ataque de criatura con sus números (la tercera captura de Roll20, en estructurado). */
+export interface AtaqueCriatura {
+  /** La tirada de ataque; sin ella, no tira ataque (un aliento, una explosión con salvación). */
+  tirada?: {
+    alcance: 'cac' | 'distancia';
+    clase: 'arma' | 'conjuro';
+    /** Característica del ataque; `magia`, la de lanzamiento. */
+    car: Caracteristica | 'magia';
+    competente: boolean;
+    /** Bono de más (mágico u otros). */
+    bono?: number;
+    /** Desde qué natural es crítico (19 = 19–20). */
+    critMin?: number;
+  };
+  /** Alcance cuerpo a cuerpo en pies (5 si falta). */
+  alcancePies?: number;
+  /** A distancia: normal y largo, en pies. */
+  rango?: { normal: number; largo?: number };
+  /** Cuántos objetivos (1 si falta). 0: todos los del área. */
+  objetivos?: number;
+  /** El área, en texto: «cono de 60 pies». */
+  area?: string;
+  danos: ParteDanoCriatura[];
+  salvacion?: SalvacionCriatura;
+}
+
+/** Cuándo salta lo que hace sola una pasiva. */
+export type CuandoPasiva = 'inicio-turno' | 'fin-turno' | 'al-impactar' | 'al-recibir-dano';
+
+/**
+ * Lo que hace sola una pasiva de criatura en un momento del combate: regenerarse al empezar su turno, 1d10 de fuego de
+ * más al impactar, quemar a quien la golpea… Todo configurado, nada leído del texto.
+ */
+export interface DisparoPasiva {
+  cuando: CuandoPasiva;
+  /** Dados o número: «1d10», «10». */
+  formula?: string;
+  /** Tipo del daño (sin `cura`). */
+  tipo?: string;
+  /** Es curación (regeneración), a sí misma. */
+  cura?: boolean;
+  /** Condición que pone (al impactar, al objetivo). */
+  condicion?: string;
+  /** Salvación para librarse (la condición o el daño entero). */
+  salvacion?: { car: Caracteristica; cd: number };
+  /** Lo que recuerda en el registro. */
+  nota?: string;
+}
+
+/** La magia de una criatura lanzadora (fichaCriatura.ts): con ella, sus conjuros salen en su barra y gastan sus espacios. */
+export interface LanzadorCriatura {
+  /** Característica mágica. */
+  car: Caracteristica;
+  /** Nivel de lanzador (para los trucos que escalan); sin él, el desafío. */
+  nivel?: number;
+  /** CD propia; sin ella, 8 + competencia + mod. */
+  cd?: number;
+  /** Bono de ataque propio; sin él, competencia + mod. */
+  ataque?: number;
+  /** Espacios por nivel (índice 0 = nivel 1). */
+  espacios: number[];
+  /** Sus conjuros, copiados del compendio con todos sus datos (los que no tienen nivel son trucos). */
+  conjuros: HabilidadPj[];
 }
 
 /** Lo que suelta: una ficha de la biblioteca o un nombre libre. */
@@ -842,6 +964,21 @@ export interface Criatura {
   vulnerabilidades?: string;
   sentidos?: string;
   idiomas?: string;
+  // ── Ficha estructurada (fichaCriatura.ts). Si están, mandan sobre el texto de arriba; el editor escribe los dos. ──
+  /** «demonio», «cambiaformas». */
+  subtipo?: string;
+  /** Bonificación por competencia propia; sin ella, la de su desafío. */
+  competencia?: number;
+  /** Competencia y bono de más en cada salvación. */
+  salvacionesFicha?: Partial<Record<Caracteristica, { comp?: boolean; bono?: number }>>;
+  /** Competencia (1), pericia (2) y bono de más en cada habilidad. */
+  habilidadesFicha?: Partial<Record<Habilidad, { nivel?: 1 | 2; bono?: number }>>;
+  /** Condiciones a las que es inmune (CONDICIONES): no se le pueden poner. */
+  inmuneCondiciones?: string[];
+  /** Cuántas tiene de cada en su turno (1 si falta) y legendarias por ronda (0 si falta, 3 si tiene alguna). */
+  recursos?: { acciones?: number; adicionales?: number; reacciones?: number; legendarias?: number };
+  /** Lanzadora de conjuros: sin ella, no lo es. */
+  lanzador?: LanzadorCriatura;
   habilidades: HabilidadCriatura[];
   /** Edición de D&D de su ficha (para filtrar en el bestiario); si falta, vale para las dos. */
   edicion?: Edicion;
@@ -927,6 +1064,15 @@ export interface Instancia {
   recargando?: string[];
   /** Lo de cada turno ya resuelto en este turno (porTurno.ts). */
   turnoHecho?: Record<string, number>;
+  /** Espacios de conjuro gastados por nivel (índice 0 = nivel 1), si su plantilla es lanzadora. Vuelven con un descanso largo. */
+  espaciosGastados?: number[];
+  /** Usos gastados de sus acciones con usos («3/día»), por id de la habilidad. */
+  usosGastados?: Record<string, number>;
+  /**
+   * Las resistencias e inmunidades que ven los jugadores sobre su token (con la regla de mesa «a la vista»). Las pone la
+   * mesa al crearla y al cambiar la ficha; nunca las vulnerabilidades, que son solo del Máster.
+   */
+  defensasVistas?: { resistencias?: string[]; inmunidades?: string[]; condiciones?: string[] };
   creada: number;
 }
 

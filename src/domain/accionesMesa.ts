@@ -28,6 +28,10 @@ import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa
 import type { EntradaRegistro, Estado, Instancia } from './tipos';
 import { accionComun, hacerAccionComun, type IdComun } from './accionesComunes';
 import { SIN_ENCUENTRO } from './iniciativa';
+import { aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
+import { aplicarConjuroCriatura, fijarEspaciosCriatura } from './lanzadorCriatura';
+import type { PlanLanzamiento } from './lanzamiento';
+import { anotar } from './registro';
 
 /** Lo que lleva cada acción del tablero. */
 export type CuerpoAccionMesa =
@@ -79,7 +83,18 @@ export type CuerpoAccionMesa =
   /** Un trazo más: tapa o, con `quita`, destapa. */
   | { tipo: 'niebla-trazo'; escenaId: string; trazo: TrazoNiebla }
   /** «Tapar todo» o «Destapar todo». */
-  | { tipo: 'niebla-entera'; escenaId: string; tapada: boolean };
+  | { tipo: 'niebla-entera'; escenaId: string; tapada: boolean }
+  // ── Fichas de criatura (fichaCriatura.ts, ataqueCriatura.ts, lanzadorCriatura.ts) ──
+  /** Una criatura usa una acción de su ficha: el ataque, el daño, las salvaciones y lo que gasta, ya tirados. */
+  | { tipo: 'ataque-criatura'; plan: PlanAtaqueCriatura; entrada: EntradaRegistro }
+  /** Una criatura lanza un conjuro de su ficha (el lanzamiento de siempre, con sus espacios). */
+  | { tipo: 'conjuro-criatura'; plan: PlanLanzamiento; entrada?: EntradaRegistro }
+  /** Enciende o apaga una pasiva que el Máster activa a mano. */
+  | { tipo: 'pasiva-criatura'; instanciaId: string; habilidadId: string; encendida: boolean }
+  /** Marca a mano los espacios gastados de un nivel. */
+  | { tipo: 'espacios-criatura'; instanciaId: string; nivel: number; gastados: number }
+  /** Le devuelve sus espacios, sus usos, sus recargas y sus legendarias (un descanso largo, o empezar de nuevo). */
+  | { tipo: 'reponer-criatura'; instanciaId: string };
 
 export type TipoAccionMesa = CuerpoAccionMesa['tipo'];
 
@@ -111,6 +126,11 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'reloj-turno': 'Solo el Máster pone el reloj del turno',
   'niebla-trazo': 'Solo el Máster pinta la niebla',
   'niebla-entera': 'Solo el Máster pinta la niebla',
+  'ataque-criatura': 'Las criaturas las lleva el Máster',
+  'conjuro-criatura': 'Las criaturas las lleva el Máster',
+  'pasiva-criatura': 'Las criaturas las lleva el Máster',
+  'espacios-criatura': 'Las criaturas las lleva el Máster',
+  'reponer-criatura': 'Las criaturas las lleva el Máster',
 };
 
 export function esAccionMesa<A extends { tipo: string }>(a: A): a is Extract<A, CuerpoAccionMesa> {
@@ -446,5 +466,24 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const nueva: Escena = { ...resto, ...(hayNiebla(niebla) ? { niebla } : {}), actualizada: a.fecha };
       return { ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? nueva : y)) };
     }
+    case 'ataque-criatura':
+      return conError(() => aplicarAtaqueCriatura(e, a.plan, a.entrada));
+    case 'conjuro-criatura':
+      return conError(() => {
+        if ((e.registro ?? []).some((x) => x.id === a.entrada?.id)) return e;
+        const r = aplicarConjuroCriatura(e, a.plan);
+        return a.entrada ? anotar(r, a.entrada) : r;
+      });
+    case 'pasiva-criatura':
+      return conError(() => encenderPasiva(e, a.instanciaId, a.habilidadId, a.encendida));
+    case 'espacios-criatura':
+      return conError(() => fijarEspaciosCriatura(e, a.instanciaId, a.nivel, a.gastados));
+    case 'reponer-criatura':
+      return conError(() => reponerCriatura(e, a.instanciaId));
   }
+}
+
+/** Los errores del dominio («ya no le quedan espacios») salen como ErrorAccion. */
+function conError(f: () => Estado): Estado {
+  try { return f(); } catch (err) { throw err instanceof ErrorAccion ? err : new ErrorAccion((err as Error).message); }
 }

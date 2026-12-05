@@ -668,3 +668,19 @@
 }
 .area-asa .area-menu { left: 22px; top: -17px; scale: 1; }
 .area-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid rgba(224, 186, 98, .18); }
+
+/* Las defensas de una criatura con los iconos de BG3 (CapaFichas, FichaMapa): bajo su placa, al pasar o elegirla */
+.mf-def { position: absolute; left: 50%; top: calc(100% + 22px * var(--iz)); translate: -50% 0; scale: var(--iz); transform-origin: 50% 0; pointer-events: none;
+  opacity: 0; transition: opacity .15s; padding: 2px 4px; background: rgb(12 10 8 / .85); border: 1px solid var(--t-5e4c2c); border-radius: 3px; }
+.mf:hover .mf-def, .mf.sel .mf-def { opacity: 1; }
+.mf-def .defensas-bg3 { display: flex; gap: 2px; }
+
+/* ── La ficha de un personaje abierta desde el tablero (ui/mesa/FichaEnMesa.tsx): encima de la Mesa, con sus tres
+   partes en el mismo sitio que en el Cofre ── */
+.mesa-ficha { position: absolute; inset: 0; z-index: 30; background: rgba(5, 4, 4, .82); backdrop-filter: blur(2px); }
+.mesa-ficha-cab {
+  position: absolute; left: 124px; right: 24px; top: 18px; height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.mesa-ficha-cab h2 { margin: 0; font: 600 20px var(--f-titulo); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+.mesa-ficha-cab h2 b { color: var(--oro-claro); font-weight: 600; }
+.mesa-ficha-cab .btn { display: inline-flex; align-items: center; gap: 8px; }

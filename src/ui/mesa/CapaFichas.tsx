@@ -40,6 +40,7 @@ import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
+import { DefensasBg3 } from '../danoBg3';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
 export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | null;
@@ -134,6 +135,10 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const vistas = useMemo(() => fichasParaVer(estado, escenaId, { esDm, personajes }), [estado, escenaId, esDm, personajes]);
   const porId = useMemo(() => new Map(vistas.map((v) => [v.ficha.id, v])), [vistas]);
   const [sel, setSel] = useState<Set<string>>(new Set());
+  // Editar (las asas azules, el giro y la barrita de debajo) solo con Mayús + clic: un clic normal elige y mueve la ficha
+  // sin sacar nada más (la dueña, 2026-12-03). Sin fichas elegidas, se deja de editar
+  const [editando, setEditando] = useState(false);
+  useEffect(() => { if (!sel.size) setEditando(false); }, [sel]);
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
   /**
    * Lo que cambia a cada movimiento del arrastre. No va en el estado: la capa de fichas vive dentro de la Mesa entera y
@@ -309,9 +314,13 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     setAltura(null);
     const id = v.ficha.id;
     if (e.shiftKey) {
-      setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+      // La primera vez, edita esa ficha; editando ya, Mayús + clic añade o quita fichas de la elección
+      if (!editando) setSel(new Set([id]));
+      else setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+      setEditando(true);
       return;
     }
+    setEditando(false);
     const ids = sel.has(id) ? [...sel] : [id];
     if (!sel.has(id)) setSel(new Set([id]));
     const copiar = esDm && e.altKey;
@@ -446,6 +455,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     // Un jugador solo elige la suya
     const ids = fichasEnCaja(vistas, { x: a.x, y: a.y, ancho: b.x - a.x, alto: b.y - a.y }).filter((id) => esDm || porId.get(id)?.movible);
     setSel((s) => new Set(mas ? [...s, ...ids] : ids));
+    // Con Mayús la caja elige para editar; sin ella, solo elige (para moverlas juntas)
+    setEditando(mas);
   }, [aCasilla, vistas, esDm, porId]);
 
   // ---- Atajos ----
@@ -805,7 +816,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         return <FichaMapa key={`copia-${id}`} v={v} pos={mundo(c.x, c.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />;
       })}
       {trazos}
-      {bajoSel && !arrastre && !menu && !altura && !forma && (esDm || elegidas.some((v) => v.movible)) && (
+      {editando && bajoSel && !arrastre && !menu && !altura && !forma && (esDm || elegidas.some((v) => v.movible)) && (
         <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y)} role="toolbar" aria-label="Fichas elegidas"
           onPointerDown={(e) => e.stopPropagation()}>
           <span className="mf-cuenta">{elegidas.length === 1 ? elegidas[0].nombre : `${elegidas.length} elegidas`}</span>
@@ -842,8 +853,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onAlCombate={() => { setMenu(null); alCombate([...sel]); }}
           onQuitar={() => { setMenu(null); quitar([...sel]); }} />
       )}
-      {/* Las asas: el Máster, con una sola ficha elegida y sin bloquear */}
-      {esDm && elegidas.length === 1 && !arrastre && !menu && !elegidas[0].ficha.bloqueada && (() => {
+      {/* Las asas: el Máster, editando (Mayús + clic) una sola ficha sin bloquear */}
+      {esDm && editando && elegidas.length === 1 && !arrastre && !menu && !elegidas[0].ficha.bloqueada && (() => {
         const v = elegidas[0];
         const fo = forma?.fichaId === v.ficha.id ? forma : null;
         const r = fo ?? { x: v.ficha.x, y: v.ficha.y, ancho: v.ancho, alto: v.alto };
@@ -904,6 +915,12 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const tw = ancho * lleno, th = alto * lleno, lado = Math.min(tw, th);
   const k = lado / LADO_TOKEN;
   const actor = fantasma ? undefined : actorDe(estado, f.actorId);
+  // Sus defensas con los iconos de BG3: el Máster, todas (también las vulnerabilidades); los jugadores, la copia
+  // pública que dejan las reglas de la mesa (fichaCriatura.ts, defensasVistas), nunca las vulnerabilidades
+  const inst = actor && !v.esPersonaje ? (estado.instancias ?? []).find((x) => x.id === f.actorId) : undefined;
+  const defensas = !inst ? null : esDm && actor
+    ? { resistencias: actor.resistencias, inmunidades: actor.inmunidades, vulnerabilidades: actor.vulnerabilidades }
+    : { resistencias: inst.defensasVistas?.resistencias, inmunidades: inst.defensasVistas?.inmunidades };
   const area = useAreaViva();
   const enArea = area && !fantasma ? (area.dentro.has(f.actorId) ? 'en-area' : 'fuera-area') : '';
   const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
@@ -926,6 +943,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
           </span>
         )}
       </span>
+      {defensas && <span className="mf-def" aria-label="Defensas"><DefensasBg3 {...defensas} tam={20} /></span>}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
       {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
       {!fantasma && <span className="mf-placa">{v.nombre}</span>}
