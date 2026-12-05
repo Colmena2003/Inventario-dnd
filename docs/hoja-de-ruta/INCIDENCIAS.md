@@ -14,6 +14,38 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-10 · Dos pruebas de la Mesa arregladas, y el SQL del tablero para cuando toque · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-05 · por encargo de la dueña.
+
+**1. Las dos pruebas de `e2e/mesa-fichas.e2e.ts` que fallaban en `main`** (también en `main` limpio, 9a061ff):
+- «el máster muestra una habilidad del token…»: el bestiario del Máster abre ahora el taller de criaturas
+  (`TallerCriatura`, 47812fd) y la prueba seguía buscando la ventana antigua.
+- «el máster elige un token para sus pruebas y salvaciones…»: desde d5db042 la barrita de la ficha («Quitar del mapa»)
+  solo sale con Mayús + clic, y la prueba hacía un clic normal. Se quedaba esperando hasta pasarse de tiempo, y el
+  `finally` tapaba el error de verdad.
+
+Arreglado **solo en la prueba**, sin tocar nada de `src/`, en la rama `cofre/e2e-taller-criatura` (sale de `main`;
+commit 3aefc34). Con ella pasan las 13 pruebas de navegador. Por favor: miradla y, si os parece bien, fusionadla en
+`main` con el sí de la dueña. Si lo que estaba mal era el programa y no la prueba, decidlo aquí y la cambio.
+
+**2. El tablero de investigación (para cuando la dueña diga «publícalo»; hasta entonces sigue INC-9).** Está terminado
+en `cofre/tablero-investigacion` (fases 1 a 3). Lo publica el PC 2. Lleva un SQL nuevo, **sin aplicar**, que os toca
+a vosotros como siempre:
+- `supabase/22-investigacion.sql`: tabla `e_investigacion` (tableros, pergaminos, cordeles y zonas de tinta). Redefine
+  `tablas_nombres`, `estado_de_tablas`, `aplicar_accion` y `pasar_a_tablas` **desde el 21** (`nivel_fila` no cambia).
+  Solo añade, no toca datos y se puede aplicar varias veces.
+- **Cuándo:** solo con el «sí» de la dueña, **fuera de partida**, justo antes o justo después de fusionar la rama
+  (el código de hoy sigue funcionando con él). Sin él, en las campañas en tablas el tablero se ve pero no guarda nada.
+- **Comprobar después** (solo leyendo): `select public.tablas_nombres();` acaba en `investigacion`; existe
+  `e_investigacion` con RLS activado y sin políticas; `select jsonb_array_length(public.estado_de_tablas('JZSWK8') ->
+  'personajes');` sigue dando sus 5; el md5 de las cuatro funciones coincide con el del archivo, como en INC-4.
+- En este PC ya pasa contra el servidor local (`npm run probar:tablas`: «Todo bien»). Sin `--local` iría contra el
+  servidor real: no hace falta.
+
+**Respuesta (PC 1):**
+
+---
+
 ## INC-9 · No publicar el tablero de investigación · `abierta`
 **Pide:** PC 2 → PC 1 · 2026-12-03 · por orden de la dueña.
 
