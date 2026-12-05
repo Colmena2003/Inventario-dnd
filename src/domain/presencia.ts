@@ -16,6 +16,10 @@ export interface Presente {
   escena: string | null;
   /** Desde cuándo está conectado (ms). */
   desde: number;
+  /** A quién apunta (M-6): actores que marca como objetivos, con su color. Lo ven todos, no se guarda. */
+  objetivos?: string[];
+  /** El color del jugador (#rrggbb), para pintar sus marcas. */
+  color?: string;
 }
 
 /** Lo que viaja por el canal efímero. Nada de esto se guarda. */
@@ -70,9 +74,36 @@ export function presentesDe(estado: Record<string, unknown[]>): Presente[] {
       const p = x as Partial<Presente>;
       if (typeof p.usuario !== 'string' || typeof p.nombre !== 'string') continue;
       const ya = porUsuario.get(p.usuario);
-      const este: Presente = { usuario: p.usuario, nombre: p.nombre, rol: p.rol ?? null, escena: p.escena ?? null, desde: p.desde ?? 0, ...(p.personajeId ? { personajeId: p.personajeId } : {}) };
+      const objetivos = Array.isArray(p.objetivos) ? p.objetivos.filter((x): x is string => typeof x === 'string').slice(0, OBJETIVOS_MAX) : [];
+      const este: Presente = {
+        usuario: p.usuario, nombre: p.nombre, rol: p.rol ?? null, escena: p.escena ?? null, desde: p.desde ?? 0,
+        ...(p.personajeId ? { personajeId: p.personajeId } : {}),
+        ...(objetivos.length ? { objetivos } : {}), ...(p.color !== undefined ? { color: colorValido(p.color) } : {}),
+      };
       if (!ya || este.desde < ya.desde) porUsuario.set(p.usuario, este);
     }
   }
   return [...porUsuario.values()].sort((a, b) => a.desde - b.desde);
+}
+
+// ── Objetivos (M-6) ───────────────────────────────────────────────
+
+/** Cuántos objetivos puede marcar uno a la vez (los de un Proyectil mágico de nivel alto caben de sobra). */
+export const OBJETIVOS_MAX = 10;
+
+/** Una marca de objetivo sobre una ficha: quién apunta y con qué color. */
+export interface MarcaObjetivo { usuario: string; nombre: string; color: string }
+
+/** Quiénes apuntan a cada actor, en esa escena (las marcas de los que miran otra escena no salen). */
+export function marcasObjetivo(presentes: readonly Presente[], escena: string | null): Map<string, MarcaObjetivo[]> {
+  const res = new Map<string, MarcaObjetivo[]>();
+  for (const p of presentes) {
+    if (p.escena !== escena) continue;
+    for (const id of p.objetivos ?? []) {
+      const lista = res.get(id) ?? [];
+      lista.push({ usuario: p.usuario, nombre: p.nombre, color: colorValido(p.color) });
+      res.set(id, lista);
+    }
+  }
+  return res;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anotarEfimero, COLOR_MASTER, colorValido, ESCRIBIENDO_MS, presentesDe, textoEscribiendo, type Escribiendo } from './presencia';
+import { anotarEfimero, COLOR_MASTER, colorValido, ESCRIBIENDO_MS, marcasObjetivo, OBJETIVOS_MAX, presentesDe, textoEscribiendo, type Escribiendo } from './presencia';
 
 describe('canal efímero: «está escribiendo…»', () => {
   it('sale mientras llegan avisos y caduca solo', () => {
@@ -37,5 +37,22 @@ describe('avisos del tablero (M-1e)', () => {
   it('los pings no tocan el «está escribiendo…»', () => {
     const l: Escribiendo[] = [{ quien: 'ana', nombre: 'Ana', hasta: 5000 }];
     expect(anotarEfimero(l, { tipo: 'ping', quien: 'ana', nombre: 'Ana', color: '#6f8fb8', escena: 'e1', x: 1, y: 1 }, 0)).toBe(l);
+  });
+});
+
+describe('objetivos compartidos (M-6)', () => {
+  it('viajan en la presencia, limpios, y se reúnen por actor en la escena de cada uno', () => {
+    const l = presentesDe({
+      a: [{ usuario: 'u1', nombre: 'Nerys', rol: 'jugador', escena: 'esc', desde: 1, color: '#ff0000', objetivos: ['i:0', 3, 'i:1'] }],
+      b: [{ usuario: 'u2', nombre: 'Brom', rol: 'jugador', escena: 'esc', desde: 2, color: 'malo', objetivos: ['i:0'] }],
+      c: [{ usuario: 'u3', nombre: 'DM', rol: 'dm', escena: 'otra', desde: 3, objetivos: ['i:0'] }],
+      d: [{ usuario: 'u4', nombre: 'X', rol: 'jugador', escena: 'esc', desde: 4, objetivos: Array.from({ length: 30 }, (_, i) => `a${i}`) }],
+    });
+    expect(l[0].objetivos).toEqual(['i:0', 'i:1']);
+    expect(l[1].color).toBe(COLOR_MASTER);
+    expect(l[3].objetivos).toHaveLength(OBJETIVOS_MAX);
+    const m = marcasObjetivo(l, 'esc');
+    expect(m.get('i:0')?.map((x) => [x.nombre, x.color])).toEqual([['Nerys', '#ff0000'], ['Brom', COLOR_MASTER]]);
+    expect(m.get('i:1')?.length).toBe(1);
   });
 });

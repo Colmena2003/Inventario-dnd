@@ -547,6 +547,8 @@ export interface Personaje {
   turnoHecho?: Record<string, number>;
   /** Rasgos y habilidades, en el orden en que se enseñan (desde la versión 7 incluyen los antiguos `rasgos`). */
   habilidades?: HabilidadPj[];
+  /** Qué hacer con cada reacción cuando se da el caso en el tablero (ventanaReaccion.ts, M-6): sin ella, preguntar. */
+  reaccionesPref?: Record<string, 'preguntar' | 'siempre' | 'nunca'>;
 }
 
 // ── Objetos ────────────────────────────────────────────────────────
