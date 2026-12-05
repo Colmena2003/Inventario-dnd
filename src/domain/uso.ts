@@ -362,14 +362,16 @@ export function concentracionDe(e: Estado, lanzadorId: string): string | null {
 export const terminarConcentracion = (e: Estado, lanzadorId: string): Estado => quitarEfectosSi(e, seConcentra(lanzadorId));
 
 /** Pasa el tiempo para esos personajes: bajan las duraciones y se quitan las que acaban. Devuelve cuáles. */
-export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estado: Estado; terminados: string[] } {
+export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estado: Estado; terminados: string[]; de: string[] } {
   const terminados: string[] = [];
+  /** De quién es cada aviso de `terminados` (para no anunciar lo de una criatura oculta). */
+  const de: string[] = [];
   const personajes = e.personajes.map((p) => {
     if (!ids.includes(p.id) || !p.efectos?.length) return p;
     const efectos = p.efectos.flatMap((ef) => {
       if (ef.duracion.tipo !== 'tiempo') return [ef];
       const quedan = ef.duracion.segundos - segundos;
-      if (quedan <= 0) { terminados.push(`${ef.nombre} (${primerNombre(p.nombre)})`); return []; }
+      if (quedan <= 0) { terminados.push(`${ef.nombre} (${primerNombre(p.nombre)})`); de.push(p.id); return []; }
       return [{ ...ef, duracion: { tipo: 'tiempo' as const, segundos: quedan } }];
     });
     return { ...p, efectos };
@@ -380,12 +382,12 @@ export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estad
     const efectos = i.efectos.flatMap((ef) => {
       if (ef.duracion.tipo !== 'tiempo') return [ef];
       const quedan = ef.duracion.segundos - segundos;
-      if (quedan <= 0) { terminados.push(`${ef.nombre} (${i.nombre})`); return []; }
+      if (quedan <= 0) { terminados.push(`${ef.nombre} (${i.nombre})`); de.push(i.id); return []; }
       return [{ ...ef, duracion: { tipo: 'tiempo' as const, segundos: quedan } }];
     });
     return { ...i, efectos };
   });
-  return { estado: recortarPv({ ...e, personajes, ...(instancias ? { instancias } : {}) }, e), terminados };
+  return { estado: recortarPv({ ...e, personajes, ...(instancias ? { instancias } : {}) }, e), terminados, de };
 }
 
 /** Un descanso corto dura 1 hora; uno largo, 8. Además acaban los efectos «hasta un descanso». */

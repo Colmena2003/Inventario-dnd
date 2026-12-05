@@ -92,9 +92,10 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     // [5e] Una ronda son 6 segundos para todos
     const ids = r.personajes.map((p) => p.id);
     const conEfectos = pasarTiempo(r, ids, RONDA * (despues.ronda - antes.ronda));
-    for (const t of conEfectos.terminados) avisos.push({ id: '', texto: t });
+    // Con su dueño: lo de una criatura oculta solo lo ve el Máster (avisosVisibles)
+    conEfectos.terminados.forEach((t, k) => avisos.push({ id: conEfectos.de[k] ?? '', texto: t }));
     const conCond = pasarTiempoCondiciones(conEfectos.estado, RONDA * (despues.ronda - antes.ronda));
-    for (const t of conCond.terminadas) avisos.push({ id: '', texto: t });
+    conCond.terminadas.forEach((t, k) => avisos.push({ id: conCond.de[k] ?? '', texto: t }));
     // Y el reloj de la campaña avanza lo mismo
     r = avanzarReloj(conCond.estado, RONDA * (despues.ronda - antes.ronda));
   }

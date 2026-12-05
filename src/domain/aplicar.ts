@@ -11,6 +11,7 @@ import type { EntradaRegistro, Estado, Objeto, ObjetivoAplicado, ParteAplicada }
 import { anotar } from './registro';
 import { sumarCombate } from './records';
 import { igualDatos } from './igual';
+import { reaccionarPv } from './automatizacion';
 
 export type Aplicacion = Extract<EntradaRegistro, { tipo: 'aplicacion' }>;
 
@@ -152,7 +153,9 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     }
     const b = actorDe(r, o.id)!;
     const hecho = pet.cura ? b.pvActual - pv0 : (pv0 + t0) - (b.pvActual + b.pvTemporales);
-    const m0 = e.personajes.find((p) => p.id === o.id)?.muerte, m1 = r.personajes.find((p) => p.id === o.id)?.muerte;
+    // m1 tal como queda tras la reacción a los PV (curarse a 0 PV reinicia las salvaciones de muerte): si no, al deshacer
+    // la curación no se recuperaban las que tenía
+    const m0 = e.personajes.find((p) => p.id === o.id)?.muerte, m1 = reaccionarPv(e, r).personajes.find((p) => p.id === o.id)?.muerte;
     const muerte = !igualDatos(m0 ?? null, m1 ?? null) ? { muerte: [m0 ?? null, m1 ?? null] as ObjetivoAplicado['muerte'] } : {};
     objetivos.push({ ...o, hecho: Math.max(0, hecho), ...(defensa ? { defensa } : {}), ...(partes ? { partes } : {}), pv: [pv0, b.pvActual], temp: [t0, b.pvTemporales], ...muerte });
   }
