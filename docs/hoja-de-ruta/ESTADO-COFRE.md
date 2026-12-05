@@ -33,6 +33,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Barra de acciones, paso 2: costes y oscurecido** (rama `cofre/conteo-recursos`, sin publicar; zona del
+PC 1 con el sí de la dueña). `domain/costesBarra.ts` (qué cuesta cada icono y si falta: solo en combate, cuenta varias
+del mismo) y `ui/mesa/CostesIcono.tsx` (marcas: acción círculo verde, adicional triángulo naranja, reacción rombo
+violeta; formas propias, no de BG3). Puesto en `BarraMano.tsx` (rasgos, conjuros, objetos, armas: no se oscurecen
+mientras dura la acción de Atacar), `MovimientoBarra.tsx` (acciones comunes) y `BarraCriatura.tsx`. Pruebas
+`costesBarra.test.ts`; visto en local «Prueba Cenicienta».
+
 **2026-12-05 · Barra de acciones, paso 1: conteo de recursos** (rama `cofre/conteo-recursos`, sin publicar). La dueña
 pidió (2026-12-05) revisar la barra y pasarla a «a lo BG3» en 5 pasos; **toca zona del PC 1 con su sí**
 (`tiposMesa.ts` `DESHACIBLES_MESA` += `accion-comun`). Hecho: acción `atacar-arma` (`gastarPorAtaque`, contador

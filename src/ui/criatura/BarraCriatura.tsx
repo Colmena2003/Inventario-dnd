@@ -31,6 +31,8 @@ import { fichaAccionCriatura, IconoCriatura, SECCIONES, seccionDe } from './piez
 import { TallerCriatura } from './TallerCriatura';
 import { AnunciarConjuro } from '../mesa/CombateMesa';
 import { useMenuContextual } from '../Menu';
+import { costesCriatura, costesHabilidad, sinPagar } from '../../domain/costesBarra';
+import { CostesIcono } from '../mesa/CostesIcono';
 import '../../styles/criatura.css';
 
 export function BarraCriatura({ a }: { a: Actor }) {
@@ -97,6 +99,7 @@ export function BarraCriatura({ a }: { a: Actor }) {
                 <button key={h.id} type="button" className={`bcr-boton ${s.id} ${motivo ? 'agotado' : ''}`} aria-label={h.nombre} onClick={() => pulsar(h)}
                   {...info(() => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: 'Clic: usar' }))}>
                   <IconoCriatura c={c} h={h} tam={46} />
+                  <CostesIcono costes={costesCriatura(estado, i.id, h)} />
                   {s.id === 'legendaria' && costeLegendario(h) > 1 && <span className="bcr-coste">{costeLegendario(h)}</span>}
                   {usos !== null && <span className="bcr-cuenta">{usos}</span>}
                 </button>
@@ -119,10 +122,12 @@ export function BarraCriatura({ a }: { a: Actor }) {
           <div className="bcr-iconos">
             {conjuros.map((h) => {
               const sinEspacio = !!h.conjuro?.nivel && !slots.some((x) => x.nivel >= (h.conjuro?.nivel ?? 0) && x.quedan > 0);
+              const costes = costesHabilidad(estado, i.id, h);
               return (
-                <button key={h.id} type="button" className={`bcr-boton conjuro ${sinEspacio ? 'agotado' : ''}`} aria-label={h.nombre} onClick={() => setLanzando(h)}
+                <button key={h.id} type="button" className={`bcr-boton conjuro ${sinEspacio || sinPagar(costes) ? 'agotado' : ''}`} aria-label={h.nombre} onClick={() => setLanzando(h)}
                   {...info(() => fichaHabilidad(h, bonosDeHoja(hojaDe(sombra.e, sombra.sombra), h), { agotado: sinEspacio, ayuda: 'Clic: lanzar' }))}>
                   <IconoRasgo h={h} tam={46} />
+                  <CostesIcono costes={costes} />
                 </button>
               );
             })}

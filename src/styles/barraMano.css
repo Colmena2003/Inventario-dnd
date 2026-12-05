@@ -210,3 +210,12 @@
 .bm-comun.on { color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border-color: #f6e2a8; }
 .mesa-tv.compacta .bm-mov { min-width: 160px; }
 .mesa-tv.compacta .bm-comunes { grid-template-columns: repeat(2, auto); }
+
+/* Los costes de cada icono (CostesIcono.tsx): marcas pequeñas abajo a la izquierda; apagada la que no se puede pagar.
+   El icono entero se oscurece con .agotado (arriba). En las acciones comunes van a la derecha del nombre. */
+.bm-costes { position: absolute; left: 2px; bottom: 2px; display: flex; gap: 1px; pointer-events: none; z-index: 1; }
+.bm-costes svg { width: 10px; height: 10px; filter: drop-shadow(0 0 1px #000); }
+.bm-costes svg.falta { filter: grayscale(1) brightness(.45); opacity: .7; }
+.bm-comun .bm-costes { position: static; margin-left: 2px; }
+.bm-comun.agotado { opacity: .5; }
+.bm-comun.agotado svg { filter: grayscale(1) brightness(.6); }

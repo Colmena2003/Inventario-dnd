@@ -16,6 +16,8 @@ import { useCofre } from '../../store/cofre';
 import { Glifo } from '../glifos';
 import { fichaComun, glifoComun, useInfoHud } from './InfoHud';
 import { elegirModo, useModoMovimiento } from './Trazos';
+import { costesComun, sinPagar } from '../../domain/costesBarra';
+import { CostesIcono } from './CostesIcono';
 
 export function MovimientoBarra({ a, puede }: { a: Actor; puede: boolean }) {
   const { estado, hacerMesa, tirarYAnotar } = useCofre();
@@ -75,11 +77,12 @@ export function MovimientoBarra({ a, puede }: { a: Actor; puede: boolean }) {
         <div className="bm-comunes" role="group" aria-label="Acciones comunes">
           {ACCIONES_COMUNES.map((c) => {
             const on = (c.id === 'retirarse' && eco.retirado) || (c.id === 'esquivar' && eco.esquivando);
+            const costes = costesComun(estado, a.id);
             return (
-              <button key={c.id} type="button" className={`bm-comun ${on ? 'on' : ''}`} {...info(() => fichaComun(c), 'arriba')}
+              <button key={c.id} type="button" className={`bm-comun ${on ? 'on' : ''} ${sinPagar(costes) ? 'agotado' : ''}`} {...info(() => fichaComun(c), 'arriba')}
                 onClick={() => hacer(c, false)}
                 onContextMenu={c.adicional ? (e) => { e.preventDefault(); hacer(c, true); } : undefined}>
-                <Glifo id={glifoComun(c.id).glifo} color={on ? '#1a1206' : glifoComun(c.id).color} tam={17} />{c.nombre}
+                <Glifo id={glifoComun(c.id).glifo} color={on ? '#1a1206' : glifoComun(c.id).color} tam={17} />{c.nombre}<CostesIcono costes={costes} />
               </button>
             );
           })}

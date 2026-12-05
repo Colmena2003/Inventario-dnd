@@ -47,6 +47,8 @@ import { EconomiaActor } from './CombateMesa';
 import { BarraCriatura } from '../criatura/BarraCriatura';
 import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, type FichaInfo } from './InfoHud';
 import { FilaInsignias } from './Insignias';
+import { costesArma, costesHabilidad, costesObjeto, sinPagar, type CosteBarra } from '../../domain/costesBarra';
+import { CostesIcono, textoCostes } from './CostesIcono';
 
 /** La ficha de un botón del HUD (sin daño ni costes): su nombre y lo que hace. */
 const fichaBoton = (nombre: string, descripcion?: string, ayuda?: string): FichaInfo => ({ nombre, tono: 'neutro', ...(descripcion ? { descripcion } : {}), ...(ayuda ? { ayuda } : {}) });
@@ -209,11 +211,13 @@ function Armas({ p }: { p: Personaje }) {
         const o = estado.objetos.find((x) => x.id === a.objeto.id);
         // Una imagen propia del objeto manda; si no, el icono de BG3 de su arma base; si no, el genérico
         const bg3 = o ? iconoArma(o) : natural(a) ? null : iconoBg3('glifo:desarmado');
+        const costes = costesArma(estado, p.id);
         const icono = (tam: number) => (o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : bg3 ? <img src={bg3} alt="" draggable={false} />
           : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />);
         return (
-          <TiroAtaque key={i} p={p} a={a} className="bm-casilla bm-ic arma" eventos={info(() => fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>), 'arriba')}>
+          <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} eventos={info(() => fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>), 'arriba')}>
             {icono(28)}
+            <CostesIcono costes={costes} />
           </TiroAtaque>
         );
       })}
@@ -313,7 +317,7 @@ function CentroVacio({ a, d, onD, esDm }: { a?: Actor; d: DisposicionBarra; onD:
 }
 
 /** `doble`: se usa con doble clic (los objetos, que se gastan), no con un clic ni con el botón derecho; con el teclado, Intro. */
-type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; accion: (e: MouseEvent) => void; ficha: () => FichaInfo };
+type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; costes: CosteBarra[]; numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; accion: (e: MouseEvent) => void; ficha: () => FichaInfo };
 
 /** La rejilla libre de un personaje, con la cresta y los efectos encima y la cápsula de controles a su derecha. */
 function Centro({ p, a, d, onD, editando, onEditar }: {
@@ -381,26 +385,32 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
     const est = estiloTipo(x.tipo);
     const nivel = conjuro ? nivelDeConjuro(x) : 0;
     const usos = x.usosMax != null ? x.usos ?? x.usosMax : undefined;
-    const agotado = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0;
+    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0;
+    // Como en BG3: también se oscurece si este turno ya no le queda la acción (o la adicional, o la reacción) que cuesta
+    const costes = costesHabilidad(estado, p.id, x);
+    const agotado = sinRecurso || sinPagar(costes);
     return {
-      id: idHab(x), nombre: x.nombre, tinte: est.c, agotado,
+      id: idHab(x), nombre: x.nombre, tinte: est.c, agotado, costes,
       icono: iconoHabilidad(x, 30),
-      pista: [x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? `${usos}/${x.usosMax} usos` : '', agotado ? (conjuro ? 'sin espacios' : 'sin usos') : ''].filter(Boolean).join(' · '),
+      pista: [x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? `${usos}/${x.usosMax} usos` : '', sinRecurso ? (conjuro ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
       numeral: conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),
       ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado, ayuda: conjuro ? 'Clic: lanzar' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
     };
   };
-  const celdaObj = (o: Objeto): Celda => ({
-    id: idObj(o), nombre: o.nombre, agotado: o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0,
+  const celdaObj = (o: Objeto): Celda => {
+    const costes = costesObjeto(estado, p.id, o);
+    return {
+    id: idObj(o), nombre: o.nombre, agotado: (o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0) || sinPagar(costes), costes,
     icono: o.imagenUrl ? <img src={o.imagenUrl} alt="" draggable={false} /> : <IconoObjeto icono={o.icono} size={28} />,
-    pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : ''].filter(Boolean).join(' · '),
+    pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : '', textoCostes(costes)].filter(Boolean).join(' · '),
     cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
     doble: true,
     accion: (e) => usarObjeto(e, o),
     ficha: () => fichaObjeto(o, o.imagenUrl ? <img src={o.imagenUrl} alt="" /> : <IconoObjeto icono={o.icono} size={72} />),
-  });
+    };
+  };
   const todas: { celda: Celda; grupo: GrupoBarra }[] = [
     ...cont.acciones.map((x) => ({ celda: celdaHab(x, false), grupo: 'acciones' as const })),
     ...cont.conjuros.map((x) => ({ celda: celdaHab(x, true), grupo: 'conjuros' as const })),
@@ -502,6 +512,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
                   {x.icono}
                   {x.numeral && <i className="bm-numeral">{x.numeral}</i>}
                   {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
+                  <CostesIcono costes={x.costes} />
                 </button>
                 {editando && (
                   <button type="button" className="bm-quitar" aria-label={`Quitar ${x.nombre} de la barra`} onClick={() => onD((dd) => quitarEntrada(dd, c, idE))}>×</button>
