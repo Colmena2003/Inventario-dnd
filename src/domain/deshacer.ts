@@ -54,7 +54,7 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   'borrar-habilidad', 'colocar-habilidad', 'usar-habilidad', 'gastar-conjuro', 'preparar-conjuro', 'aprender-conjuros', 'espacio', 'dado-golpe',
   // Vida, efectos y tiempo
   'cambiar-pv', 'pv-temporales', 'aplicar-efecto', 'editar-efecto', 'quitar-efecto', 'mover-area', 'terminar-concentracion', 'pasar-tiempo',
-  'fijar-reloj', 'descansar', 'usar-rasgo', 'lanzar-hechizo', 'usar-reaccion', 'contrahechizo', 'reaccion-criatura', 'resolver-turno', 'area-en-turno', 'usar-recarga', 'marcar-por-turno', 'marcar-muerte', 'gastar', 'moverse', 'repartir-px',
+  'fijar-reloj', 'descansar', 'usar-rasgo', 'lanzar-hechizo', 'usar-reaccion', 'contrahechizo', 'reaccion-criatura', 'resolver-turno', 'area-en-turno', 'usar-recarga', 'marcar-por-turno', 'marcar-muerte', 'gastar', 'atacar-arma', 'moverse', 'repartir-px',
   // Bestiario, criaturas en combate y diario
   'crear-criatura', 'editar-criatura', 'eliminar-criatura', 'encuentro', 'crear-instancias', 'quitar-instancias', 'editar-instancia',
   'retirar-derrotadas', 'legendaria', 'guardar-documento', 'borrar-documento',
@@ -330,7 +330,7 @@ const VERBOS: Partial<Record<TipoAccion, string>> = {
   'aplicar-efecto': 'Aplicar', 'editar-efecto': 'Editar un efecto de', 'quitar-efecto': 'Quitar un efecto de', 'mover-area': 'Mover el área de',
   'terminar-concentracion': 'Concentración de', 'pasar-tiempo': 'Pasar el tiempo', 'fijar-reloj': 'Poner el reloj', descansar: 'Descansar',
   'usar-rasgo': 'Usar', 'lanzar-hechizo': 'Lanzar', 'usar-reaccion': 'Reacción de', 'marcar-muerte': 'Salvaciones de muerte de',
-  gastar: 'Acción de', moverse: 'Movimiento de', 'repartir-px': 'Repartir PX', 'crear-criatura': 'Añadir al bestiario',
+  gastar: 'Acción de', 'atacar-arma': 'Atacar con', 'accion-comun': 'Acción de', moverse: 'Movimiento de', 'repartir-px': 'Repartir PX', 'crear-criatura': 'Añadir al bestiario',
   'editar-criatura': 'Editar en el bestiario', 'eliminar-criatura': 'Quitar del bestiario', encuentro: 'Apuntar un encuentro con',
   'crear-instancias': 'Meter criaturas en el combate', 'quitar-instancias': 'Sacar criaturas del combate', 'editar-instancia': 'Editar a',
   'retirar-derrotadas': 'Retirar las derrotadas', legendaria: 'Acción legendaria de', 'guardar-documento': 'Guardar',

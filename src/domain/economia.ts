@@ -13,7 +13,8 @@ import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
-import type { Economia, Estado, ObjetivoMod } from './tipos';
+import { rasgoDe } from './conjurosObjeto';
+import type { Economia, Estado, Objeto, ObjetivoMod } from './tipos';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
 
@@ -157,10 +158,17 @@ export function limpiarEconomia(e: Estado): Estado {
   return { ...e, personajes: e.personajes.map(sin), ...(e.instancias ? { instancias: e.instancias.map(sin) } : {}) };
 }
 
-/** Lo que gasta una habilidad del personaje, según su coste. */
+/** Lo que gasta una habilidad del personaje, según su coste (también los conjuros que le da un objeto). */
 export function costeHabilidad(e: Estado, personajeId: string, habilidadId: string): Recurso | null {
-  const h = e.personajes.find((p) => p.id === personajeId)?.habilidades?.find((x) => x.id === habilidadId);
-  return tipoAccion(h?.coste);
+  const p = e.personajes.find((x) => x.id === personajeId);
+  return tipoAccion(p ? rasgoDe(e, p, habilidadId)?.coste : undefined);
+}
+
+/** ¿Lleva la cuenta de lo que gasta? Solo en combate, si está en el orden, y según la regla automática (A5.7). */
+function cuentaGasto(e: Estado, id: string, quiere: boolean): boolean {
+  const modo = modoAutomatismo(e, 'gastoAccion');
+  if (modo === 'apagado' || (modo === 'confirmar' && !quiere)) return false;
+  return !!e.encuentro?.activo && e.encuentro.orden.some((p) => p.id === id);
 }
 
 /**
@@ -168,10 +176,37 @@ export function costeHabilidad(e: Estado, personajeId: string, habilidadId: stri
  * confirmación» (A5.7), solo si quien la usa ha dicho que sí (`quiere`).
  */
 export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: string, quiere = true): Estado {
-  const modo = modoAutomatismo(e, 'gastoAccion');
-  if (modo === 'apagado' || (modo === 'confirmar' && !quiere) || !e.encuentro?.activo || !e.encuentro.orden.some((p) => p.id === personajeId)) return e;
+  if (!cuentaGasto(e, personajeId, quiere)) return e;
   const r = costeHabilidad(e, personajeId, habilidadId);
   return r ? gastar(e, personajeId, r) : e;
+}
+
+/**
+ * Lo que cuesta usar un objeto (beber una poción, usar una varita): lo que diga su texto («As a Bonus Action, you can
+ * drink it», pociones de 2024) y, si no dice nada, una acción (2014: usar un objeto mágico es una acción).
+ */
+export function costeObjeto(o: Pick<Objeto, 'descripcion' | 'notas'> | undefined): Recurso {
+  const t = `${o?.descripcion ?? ''} ${o?.notas ?? ''}`.toLocaleLowerCase('es');
+  if (/\bas a bonus action\b|\bcomo (una )?acci[oó]n adicional\b/.test(t)) return 'adicional';
+  if (/\bas a reaction\b|\bcomo (una )?reacci[oó]n\b/.test(t)) return 'reaccion';
+  return 'accion';
+}
+
+/** En combate, usar un objeto gasta su acción (o su adicional). Fuera de combate, nada. */
+export function gastarPorObjeto(e: Estado, personajeId: string, o: Objeto | undefined, quiere = true): Estado {
+  if (!cuentaGasto(e, personajeId, quiere)) return e;
+  return gastar(e, personajeId, costeObjeto(o));
+}
+
+/**
+ * En combate, atacar con un arma: el primer ataque del turno gasta la acción de Atacar; los siguientes de ese turno van
+ * dentro de la misma acción (Ataque extra), así que no gastan otra. Se lleva la cuenta en `economia.ataques`.
+ */
+export function gastarPorAtaque(e: Estado, id: string, quiere = true): Estado {
+  if (!cuentaGasto(e, id, quiere)) return e;
+  const previos = economiaDe(e, id).ataques ?? 0;
+  const x = previos ? e : gastar(e, id, 'accion');
+  return fijar(x, id, (eco) => ({ ...eco, ataques: Math.min(99, previos + 1) }));
 }
 
 /** Con «pedir confirmación» (A5.7): lo que gastaría esa habilidad ahora, para preguntarlo al usarla (si no, null). */

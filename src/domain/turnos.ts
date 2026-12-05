@@ -73,6 +73,10 @@ function frontera(e: Estado, actor: string, momento: Momento, turnoDesde?: numbe
   return { estado: r, avisos };
 }
 
+/** ¿Da acciones, adicionales o reacciones de más? */
+const daEconomia = (mods: { objetivo: string }[] | undefined) =>
+  !!mods?.some((m) => m.objetivo === 'acciones' || m.objetivo === 'adicionales' || m.objetivo === 'reacciones');
+
 /**
  * Lo que pasa al cambiar de turno hacia delante: acaba lo de final del turno de `antes.turno`, pasa una ronda si se
  * ha dado la vuelta y acaba lo de inicio del turno de `despues.turno`. El encuentro queda con `despues`, la hora del
@@ -99,13 +103,20 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     // Y el reloj de la campaña avanza lo mismo
     r = avanzarReloj(conCond.estado, RONDA * (despues.ronda - antes.ronda));
   }
+  if (despues.turno && !solo) {
+    // Aunque la mesa lleve los turnos a mano, lo que da acciones de más «hasta el inicio de su turno» (la Oleada de
+    // acción) acaba aquí: la economía del turno se recupera siempre (abajo), y si no, esa acción de más se quedaría
+    const quien = despues.turno;
+    r = quitarEfectosSi(r, (p, ef) => acabaEnTurno(ef.duracion, p.id, quien, 'inicio') && daEconomia(ef.modificadores));
+  }
   if (despues.turno) {
     const f = solo ? frontera(r, despues.turno, 'inicio') : { estado: r, avisos: [] };
     r = recuperar(recuperarLegendarias(f.estado, despues.turno), despues.turno);
     avisos.push(...f.avisos);
   }
   const inicios = despues.turno ? { ...antes.inicios, [despues.turno]: ahora } : antes.inicios;
-  return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20), ...(inicios ? { inicios } : {}) } };
+  const cumbre = despues.turno ? { cumbre: { ronda: despues.ronda, turno: despues.turno } } : {};
+  return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20), ...(inicios ? { inicios } : {}), ...cumbre } };
 }
 
 /** Los avisos que puede ver quien mira: sin los de criaturas escondidas (ni las que no recibe) si no es el DM. */

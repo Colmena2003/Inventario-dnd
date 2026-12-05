@@ -107,6 +107,8 @@ export interface AreaCombate {
   usarLegendaria: (instanciaId: string, delta: 1 | -1) => string | null;
   /** Economía de acción (economia.ts): marca un recurso como gastado o no, y los pies movidos en el turno. */
   gastarRecurso: (actorId: string, recurso: Recurso, gastado: boolean) => string | null;
+  /** En combate, un ataque con arma: el primero del turno gasta la acción de Atacar (economia.ts). */
+  atacarConArma: (personajeId: string, nombre: string) => string | null;
   moverseActor: (actorId: string, pies: number) => string | null;
   /** Usa una reacción del catálogo (reacciones.ts) de ese personaje: la gasta, con su espacio y su efecto, y lo anota. */
   usarReaccion: (personajeId: string, habilidadId: string) => string | null;
@@ -432,6 +434,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const retirarDerrotadas = () => b.hacer({ tipo: 'retirar-derrotadas' }, { avisar: true });
     const usarLegendaria = (instanciaId: string, delta: 1 | -1) => b.hacer({ tipo: 'legendaria', instanciaId, delta }, { avisar: true });
     const gastarRecurso = (actorId: string, recurso: Recurso, gastado: boolean) => b.hacer({ tipo: 'gastar', actorId, recurso, gastado }, { avisar: true });
+    const atacarConArma = (personajeId: string, nombre: string) => b.hacer({ tipo: 'atacar-arma', personajeId, nombre });
     const moverseActor = (actorId: string, pies: number) => b.hacer({ tipo: 'moverse', actorId, pies }, { avisar: true });
     const usarReaccion = (personajeId: string, habilidadId: string) => {
       const p = estado.personajes.find((x) => x.id === personajeId);
@@ -473,7 +476,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
     return {
-      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, atacarConArma, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,

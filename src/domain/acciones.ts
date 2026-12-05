@@ -45,7 +45,7 @@ import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionA
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
-import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } from './economia';
+import { gastar, gastarPorAtaque, gastarPorHabilidad, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
@@ -174,6 +174,8 @@ export type CuerpoAccion =
   | { tipo: 'borrar-documento'; documentoId: string }
   // ── Economía de acción (economia.ts) ──
   | { tipo: 'gastar'; actorId: string; recurso: Recurso; gastado: boolean }
+  // Atacar con un arma en combate: el primer ataque del turno gasta la acción de Atacar (economia.ts, gastarPorAtaque)
+  | { tipo: 'atacar-arma'; personajeId: string; nombre: string }
   // Una reacción del catálogo (reacciones.ts): la gasta, con su espacio y su efecto, y lo anota
   | { tipo: 'usar-reaccion'; personajeId: string; habilidadId: string; entrada: EntradaRegistro; efectoId: string }
   /** A2.9: Contrahechizo contra el conjuro de la entrada `entradaId`, ya resuelto (reacciones.ts, prepararContrahechizo). */
@@ -397,6 +399,8 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
     case 'resolver-turno': case 'area-en-turno':
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
       return pj(a.actorId);
+    case 'atacar-arma':
+      return pj(a.personajeId);
     case 'gastar': case 'moverse':
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
       return pj(a.actorId);
@@ -559,7 +563,8 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'cantidad': return cambiarCantidad(e, a.objetoId, a.cantidad);
     case 'ordenar': return ordenarInventario(e, a.propietario, a.orden, a.dentroDe);
     case 'usar-objeto': {
-      const x = aplicarUso(e, a.plan);
+      // En combate, usarlo gasta su acción (o su adicional, si lo dice su texto): se mira antes de gastarlo
+      const x = gastarPorObjeto(aplicarUso(e, a.plan), a.plan.personajeId, objeto(e, a.plan.objetoId));
       if (!a.tirada || !a.entrada) return { ...x, records: sumarUso(x.records, a.plan.personajeId, 'objeto', a.nombre) };
       const y = anotar(x, a.entrada);
       return { ...y, records: sumarTirada(y.records, a.tirada, { objeto: a.nombre }) };
@@ -616,8 +621,20 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'guardar-habilidad': return guardarHabilidad(e, a.personajeId, a.habilidad);
     case 'borrar-habilidad': return borrarHabilidad(e, a.personajeId, a.habilidadId);
     case 'colocar-habilidad': return colocarHabilidad(e, a.personajeId, a.habilidadId, a.destinoId, a.lado);
-    case 'usar-habilidad': return usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
-    case 'gastar-conjuro': return lanzarConjuro(e, a.personajeId, a.habilidadId, a.con);
+    case 'usar-habilidad': {
+      // Gastar un uso a mano en combate también gasta lo que cuesta el rasgo; devolverlo no toca la acción (se deshace)
+      const x = usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
+      return a.delta < 0 ? gastarPorHabilidad(x, a.personajeId, a.habilidadId) : x;
+    }
+    case 'gastar-conjuro': {
+      // Lanzarlo a mano (sin el lanzamiento automático) también gasta su acción; como ritual no (tarda 10 minutos más)
+      const x = lanzarConjuro(e, a.personajeId, a.habilidadId, a.con);
+      return a.con.ritual ? x : gastarPorHabilidad(x, a.personajeId, a.habilidadId);
+    }
+    case 'atacar-arma': {
+      if (!personaje(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no está en la party');
+      return gastarPorAtaque(e, a.personajeId);
+    }
     case 'preparar-conjuro': return prepararConjuro(e, a.personajeId, a.habilidadId, a.si);
     case 'aprender-conjuros': return aprenderConjuros(e, a.personajeId, a.anadir, a.quitar);
     case 'espacio': return a.nivel === 0 ? gastarPacto(e, a.personajeId, a.delta) : gastarEspacio(e, a.personajeId, a.nivel, a.delta);

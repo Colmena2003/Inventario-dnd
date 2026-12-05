@@ -33,6 +33,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Barra de acciones, paso 1: conteo de recursos** (rama `cofre/conteo-recursos`, sin publicar). La dueña
+pidió (2026-12-05) revisar la barra y pasarla a «a lo BG3» en 5 pasos; **toca zona del PC 1 con su sí**
+(`tiposMesa.ts` `DESHACIBLES_MESA` += `accion-comun`). Hecho: acción `atacar-arma` (`gastarPorAtaque`, contador
+`economia.ataques`: el primer ataque del turno gasta la acción y los demás van dentro); `gastar-conjuro` (no ritual),
+`usar-habilidad` (delta < 0) y `usar-objeto` (`costeObjeto`: «As a Bonus Action» → adicional, si no, acción) gastan
+en combate; `costeHabilidad` usa `rasgoDe` (conjuros de objetos); la Oleada (efectos que dan acciones «hasta el inicio de
+su turno») acaba aunque `turnos` esté apagado; `Encuentro.cumbre`: rehacer turnos ya jugados tras volver atrás no
+recupera nada. Pruebas en `conteoRecursos.test.ts`; a mano en local «Prueba Cenicienta». Siguen: paso 2 (oscurecer
+iconos por coste), 3 (acciones comunes por edición + Ataque extra), 4 (icono de clase en el token), 5 (concentración
+automática con conjuros y criaturas). Visto: Ctrl+Z en la Mesa solo va con el panel de navegación abierto.
+
 **2026-12-05 · Búsqueda de fallos, quinta y sexta ronda** (rama `cofre/arreglos-fallos-5`, publicada en `main` con el sí
 de la dueña). Pantallas: atajo +/− solo con la casilla en pantalla y sin diálogo; borrador del creador por campaña;
 `blur` en el arrastre de bolsas; cajón sin atajos 10-12; reparto marca personajes nuevos; color de Estadísticas al

@@ -47,7 +47,7 @@ export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueA
 
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
-  const { estado, tirarYAnotar } = useCofre();
+  const { estado, tirarYAnotar, atacarConArma } = useCofre();
   const avisar = useAvisar();
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
   return {
@@ -58,6 +58,8 @@ export function useTirarArma() {
       ultimoAtaque.delete(k);
       // Los efectos van copiados en el mensaje, con la CD de conjuros ya fijada
       const efectos = efectosParaTarjeta(a.efectos, bonosDeHoja(hoja(estado, p)));
+      // En combate, el primer ataque del turno gasta la acción de Atacar (los del Ataque extra van dentro)
+      atacarConArma(p.id, a.objeto.nombre);
       void tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) }).then((x) => {
         if (!x || x.tipo !== 'tirada') return;
         ultimoAtaque.set(k, { id: x.id, fecha: Date.now() });

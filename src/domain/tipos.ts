@@ -1163,6 +1163,8 @@ export interface Economia {
   retirado?: true;
   /** Esquiva (Dodge) hasta su próximo turno. */
   esquivando?: true;
+  /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
+  ataques?: number;
 }
 
 /** Un puesto en el orden de iniciativa (iniciativa.ts, A3.2). */
@@ -1196,6 +1198,11 @@ export interface Encuentro {
   esperando?: string[];
   /** [Mesa, M-4] Segundos del reloj de cada turno; sin él, no hay reloj. Solo avisa: no pasa el turno. */
   reloj?: number;
+  /**
+   * El turno más adelantado al que se ha llegado. Tras volver atrás, avanzar hasta él solo corrige el turno: no se
+   * recupera otra vez la acción ni acaba de nuevo lo de cada turno (iniciativa.ts, `pasarTurno`).
+   */
+  cumbre?: { ronda: number; turno: string };
 }
 
 export interface Movimiento {
