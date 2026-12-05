@@ -18,6 +18,7 @@ import type { AspectoObjeto, Objeto, Propietario } from '../../domain/tipos';
 import { prepararUso, type ResultadoPlan } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import type { Base, SinEstado } from '../base';
+import { igualDatos } from '../../domain/igual';
 
 type Fallo = { ok: false; motivo: string };
 const fallo = (motivo: string): Fallo => ({ ok: false, motivo });
@@ -84,7 +85,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       // Si otro jugador ya lo ha movido (antes de soltarlo o al guardarse), el movimiento se descarta: no se le
       // quita a quien lo cogió
       const origen = desde ?? o?.propietario;
-      if (JSON.stringify(o?.propietario) !== JSON.stringify(origen)) return { ok: false, motivo: 'Otro jugador lo ha movido antes que tú' };
+      if (!igualDatos(o?.propietario, origen)) return { ok: false, motivo: 'Otro jugador lo ha movido antes que tú' };
       // Lo de otro personaje no se coge: se pide (App lo convierte en petición)
       const m = o ? b.sinPermiso({ objeto: o }) : null;
       if (m) return { ok: false, motivo: m, pedir: b.rol?.tipo === 'jugador' } as Validacion;

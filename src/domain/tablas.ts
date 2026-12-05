@@ -16,6 +16,7 @@ import { columnasDocumento } from './diario';
 import { columnasConocido } from './conocidos';
 import { columnasTienda, columnasTrato } from './tiendas';
 import { HISTORIAL_MAX } from './reglas';
+import { igualDatos } from './igual';
 
 export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos' | 'investigacion';
 
@@ -170,7 +171,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
 }
 
 const COLUMNAS = ['s', 'para', 'quien', 'acceso'] as const;
-const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const igual = igualDatos;
 
 /**
  * Qué filas cambian de `antes` (lo que el navegador tiene, con sus versiones) a `despues` (repartir del estado tras la

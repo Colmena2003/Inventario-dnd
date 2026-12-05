@@ -5,6 +5,7 @@ import { CAMPOS_FICHA } from './tipos';
 import type {
   Categoria, Equipado, Estado, Monedas, Movimiento, Objeto, Personaje, Propietario, Rareza, TipoRanura,
 } from './tipos';
+import { igualDatos } from './igual';
 
 export const RAREZAS: Rareza[] = ['común', 'poco común', 'raro', 'muy raro', 'legendario', 'artefacto'];
 export const CATEGORIAS: Categoria[] = ['Armas', 'Armaduras', 'Pociones', 'Pergaminos', 'Materiales', 'Comida', 'Llaves/misión', 'Varios'];
@@ -384,7 +385,7 @@ export const apilables = (a: Objeto, b: Objeto) =>
   (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null) &&
   // Lo oculto, lo sin identificar y lo de solo algunos no se apila (A1.3): cada uno se descubre por su lado
   !a.acceso && !b.acceso && !a.loVen?.length && !b.loVen?.length &&
-  (a.cargas ?? null) === (b.cargas ?? null) && CAMPOS_FICHA.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
+  (a.cargas ?? null) === (b.cargas ?? null) && CAMPOS_FICHA.every((k) => igualDatos(a[k] ?? null, b[k] ?? null));
 
 /**
  * Id nuevo: prefijo, hora y una parte aleatoria. La hora deja los ids en orden de creación; la parte aleatoria evita

@@ -21,6 +21,7 @@ import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
 import type { Documento, Estado, Objeto } from './tipos';
+import { igualDatos } from './igual';
 
 /** Lo que una acción cambió en una fila. `antes` null: la creó; `despues` null: la borró. */
 export interface CambioDeshacer {
@@ -76,7 +77,7 @@ const FUERA = new Set<NombreTabla>(['registro', 'peticiones', 'movimientos', 're
 /** Campos de una fila que tampoco: el historial de monedas va dentro de la fila del tesoro. */
 const CAMPOS_FUERA: Partial<Record<NombreTabla, string[]>> = { party: ['registroMonedas'] };
 
-const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const igual = igualDatos;
 const clave = (t: string, id: string) => `${t}\u0000${id}`;
 
 function filasDe(e: Estado): Map<string, { f: Fila; puesto: number }> {
