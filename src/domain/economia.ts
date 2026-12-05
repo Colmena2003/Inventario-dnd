@@ -198,15 +198,47 @@ export function gastarPorObjeto(e: Estado, personajeId: string, o: Objeto | unde
   return gastar(e, personajeId, costeObjeto(o));
 }
 
+const normal = (t: string) => t.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+
 /**
- * En combate, atacar con un arma: el primer ataque del turno gasta la acción de Atacar; los siguientes de ese turno van
- * dentro de la misma acción (Ataque extra), así que no gastan otra. Se lleva la cuenta en `economia.ataques`.
+ * Cuántos ataques hace con cada acción de Atacar: 1, o lo que den sus rasgos. «Extra Attack» / «Ataque extra» (o
+ * «adicional»): 2; «Extra Attack (2)» o «Two Extra Attacks» (guerrero 11): 3; «Extra Attack (3)» o «Three Extra
+ * Attacks» (guerrero 20): 4. La Hoja sedienta del brujo (2014) también da 2. Las criaturas usan su Ataque múltiple.
  */
-export function gastarPorAtaque(e: Estado, id: string, quiere = true): Estado {
-  if (!cuentaGasto(e, id, quiere)) return e;
+export function ataquesPorAccion(e: Estado, id: string): number {
+  const p = e.personajes.find((x) => x.id === id);
+  let n = 1;
+  for (const h of p?.habilidades ?? []) {
+    const t = normal(h.nombre).replace(/^(rasgo|invocacion|eldritch invocation)\s*:\s*/, '');
+    const m = t.match(/^(?:extra attack|ataque (?:extra|adicional))(?:\s*\((\d)\))?$/);
+    if (m) n = Math.max(n, 1 + Number(m[1] ?? 1));
+    else if (/^(two extra attacks|dos ataques (extra|adicionales))$/.test(t)) n = Math.max(n, 3);
+    else if (/^(three extra attacks|tres ataques (extra|adicionales))$/.test(t)) n = Math.max(n, 4);
+    else if (/^(thirsting blade|hoja sedienta)$/.test(t)) n = Math.max(n, 2);
+  }
+  return n;
+}
+
+/** ¿Está a mitad de una acción de Atacar (le quedan ataques de ella)? */
+export function atacando(e: Estado, id: string): boolean {
+  const hechos = economiaDe(e, id).ataques ?? 0;
+  return hechos > 0 && hechos % ataquesPorAccion(e, id) !== 0;
+}
+
+/**
+ * Un ataque dentro de la acción de Atacar (con un arma, o Empujar y Agarrar, que sustituyen a uno de sus ataques): el
+ * primero gasta la acción y los siguientes van dentro de ella hasta los que dé su Ataque extra; al pasarse, otra acción
+ * de Atacar. Se lleva la cuenta en `economia.ataques`. Sin mirar si está en combate (lo mira quien la llama).
+ */
+export function gastarAtaque(e: Estado, id: string): Estado {
   const previos = economiaDe(e, id).ataques ?? 0;
-  const x = previos ? e : gastar(e, id, 'accion');
+  const x = previos % ataquesPorAccion(e, id) === 0 ? gastar(e, id, 'accion') : e;
   return fijar(x, id, (eco) => ({ ...eco, ataques: Math.min(99, previos + 1) }));
+}
+
+/** En combate, atacar con un arma (gastarAtaque). Fuera de combate, nada. */
+export function gastarPorAtaque(e: Estado, id: string, quiere = true): Estado {
+  return cuentaGasto(e, id, quiere) ? gastarAtaque(e, id) : e;
 }
 
 /** Con «pedir confirmación» (A5.7): lo que gastaría esa habilidad ahora, para preguntarlo al usarla (si no, null). */

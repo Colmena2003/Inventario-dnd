@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { ABREV_CAR } from '../../domain/catalogo';
 import { describirMod, nombrePropiedad } from '../../domain/describir';
 import { textoEnPies } from '../../domain/distancias';
-import type { EstadoRecurso, RecursoTurno } from '../../domain/economia';
+import { costeObjeto, type EstadoRecurso, type RecursoTurno } from '../../domain/economia';
 import { formulaConMod, tipoAccion, tiradasDe, type BonosConjuro } from '../../domain/habilidades';
 import type { AtaqueArma } from '../../domain/hoja';
 import { rangoFormula } from '../../domain/insignias';
@@ -477,7 +477,8 @@ export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
     ...(t && r && (cura || t.efecto === 'dano') ? { dano: { etiqueta: cura ? 'Curación' : 'Daño', min: r.min, max: r.max, partes: [{ formula: espaciada(t.formula) }], ...(cura ? { cura: true } : {}) } } : {}),
     ...(o.efectos || o.descripcion ? { descripcion: recortar(o.efectos || o.descripcion || '', 320) } : {}),
     ...(mods.length ? { lineas: mods } : {}), props,
-    costes: [{ tipo: 'accion', texto: 'Acción (usar un objeto)' }],
+    // Lo que cuesta usarlo: una acción, o la adicional si lo dice su texto (pociones de 2024)
+    costes: [costeObjeto(o) === 'adicional' ? { tipo: 'adicional', texto: 'Acción adicional (usar un objeto)' } : { tipo: 'accion', texto: 'Acción (usar un objeto)' }],
     ...(o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0 ? { aviso: 'Sin cargas' } : {}),
     ...delObjeto(o),
     ayuda: 'Doble clic: usar',
@@ -486,21 +487,27 @@ export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
 
 const GLIFO_COMUN: Record<string, IdGlifo> = {
   correr: 'correr', retirarse: 'retirarse', esquivar: 'esquivar', esconderse: 'esconderse', ayudar: 'ayudar', empujar: 'empujar', agarrar: 'agarrar',
+  buscar: 'buscar', preparar: 'preparar', objeto: 'objeto', estudiar: 'vision', influir: 'inspiracion',
 };
+const TIRADA_COMUN = { sigilo: 'Sigilo', atletismo: 'Atletismo', percepcion: 'Percepción' } as const;
 /** El icono y el color de una acción común (correr, retirarse…). */
 export const glifoComun = (id: string): { glifo: IdGlifo; color: string } => ({
   glifo: GLIFO_COMUN[id] ?? 'especial', color: glifoDe(id === 'retirarse' ? 'Disengage' : id)?.color ?? COLOR.movimiento,
 });
 
-/** Una acción común (correr, retirarse, esquivar…). */
-export function fichaComun(c: AccionComun): FichaInfo {
+/** Una acción común (correr, retirarse, esquivar…). `adicional`: si un rasgo suyo deja hacerla como adicional. */
+export function fichaComun(c: AccionComun, o: { adicional?: boolean; edicion?: '2014' | '2024' } = {}): FichaInfo {
   const g = glifoComun(c.id);
+  const salva = c.ataque && o.edicion === '2024';
+  const prueba = salva ? 'El otro salva Fuerza o Destreza' : c.tirada ? `Prueba de ${TIRADA_COMUN[c.tirada]}` : null;
   return {
     icono: <Glifo id={g.glifo} color={g.color} tam={88} />, nombre: c.nombre, categoria: 'Acción común', tono: 'rasgo',
     descripcion: c.texto,
-    props: c.tirada ? [{ glifo: 'tiradaAtaque', texto: `Prueba de ${c.tirada === 'sigilo' ? 'Sigilo' : 'Atletismo'}` }] : [],
-    costes: [{ tipo: 'accion' }, ...(c.adicional ? [{ tipo: 'texto' as const, texto: 'o adicional, si un rasgo lo da' }] : [])],
-    ayuda: c.adicional ? 'Clic: con la acción · Clic derecho: con la adicional' : 'Clic: hacerla',
+    props: prueba ? [{ glifo: salva ? 'salvacion' : 'tiradaAtaque', texto: prueba }] : [],
+    costes: c.ataque
+      ? [{ tipo: 'accion' }, { tipo: 'texto' as const, texto: 'un ataque de la acción de Atacar' }]
+      : [{ tipo: 'accion' }, ...(o.adicional ? [{ tipo: 'texto' as const, texto: 'o la adicional (por tu rasgo)' }] : [])],
+    ayuda: o.adicional ? 'Clic: con la acción · Clic derecho: con la adicional' : 'Clic: hacerla',
   };
 }
 

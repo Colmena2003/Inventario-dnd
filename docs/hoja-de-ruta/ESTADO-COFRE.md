@@ -33,6 +33,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Barra de acciones, paso 3: Ataque extra y acciones por edición** (rama `cofre/conteo-recursos`, sin
+publicar; zona del PC 1 con el sí de la dueña). `economia.ts`: `ataquesPorAccion` (Extra Attack/Ataque extra o
+adicional = 2, «(2)»/Two Extra Attacks = 3, «(3)»/Three = 4, Thirsting Blade = 2), `atacando`, `gastarAtaque` (otra
+acción al pasarse). `accionesComunes.ts`: Empujar/Agarrar `ataque: true` (un ataque de Atacar; 2024 sin tirada, CD 8 +
+FUE + competencia en el registro), `adicionalDe` (solo con Acción astuta / Nimble Escape), `comunesDe` por edición del
+actor: Buscar, Preparar, Usar un objeto (2014), Utilizar, Estudiar, Influir (2024). Texto de reglas: Ataque extra y
+Acción astuta en `clases.json`; Empujar/Agarrar 2024 como opción del Golpe desarmado en `clases.json` (Monk) y
+`dotes.json` (Grappler); el texto básico de 2014 (Shoving/Grappling) no está en el compendio local. Pendiente: Paso del
+viento (gasta ki) y el monje 2024 con DES para la CD. Pruebas en `costesBarra.test.ts`; a mano en «Prueba Cenicienta».
+
 **2026-12-05 · Barra de acciones, paso 2: costes y oscurecido** (rama `cofre/conteo-recursos`, sin publicar; zona del
 PC 1 con el sí de la dueña). `domain/costesBarra.ts` (qué cuesta cada icono y si falta: solo en combate, cuenta varias
 del mismo) y `ui/mesa/CostesIcono.tsx` (marcas: acción círculo verde, adicional triángulo naranja, reacción rombo

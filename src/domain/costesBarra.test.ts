@@ -51,3 +51,46 @@ describe('costes de la barra', () => {
     expect(sinPagar(costesArma(otra, pj1.id))).toBe(true);
   });
 });
+
+describe('Ataque extra y acciones comunes por edición (paso 3)', () => {
+  const conRasgo = (e: Estado, nombre: string): Estado =>
+    ({ ...e, personajes: e.personajes.map((p) => (p.id === pj1.id ? { ...p, habilidades: [...(p.habilidades ?? []), { id: `h-${nombre}`, nombre }] } : p)) });
+
+  it('cuenta los ataques por acción de Atacar según sus rasgos', async () => {
+    const { ataquesPorAccion } = await import('./economia');
+    const sin = { ...e0, personajes: e0.personajes.map((p) => ({ ...p, habilidades: [] })) };
+    expect(ataquesPorAccion(sin, pj1.id)).toBe(1);
+    expect(ataquesPorAccion(conRasgo(sin, 'Extra Attack'), pj1.id)).toBe(2);
+    expect(ataquesPorAccion(conRasgo(sin, 'Ataque adicional'), pj1.id)).toBe(2);
+    expect(ataquesPorAccion(conRasgo(sin, 'Extra Attack (2)'), pj1.id)).toBe(3);
+    expect(ataquesPorAccion(conRasgo(sin, 'Three Extra Attacks'), pj1.id)).toBe(4);
+  });
+
+  it('con Ataque extra, el tercer ataque es otra acción de Atacar', () => {
+    let e = conRasgo(combate(), 'Extra Attack');
+    for (let k = 0; k < 2; k++) e = hacer(e, { tipo: 'atacar-arma', personajeId: pj1.id, nombre: 'Espada' });
+    expect(sinPagar(costesArma(e, pj1.id))).toBe(true);
+    e = hacer(e, { tipo: 'atacar-arma', personajeId: pj1.id, nombre: 'Espada' });
+    expect(e.personajes.find((p) => p.id === pj1.id)?.economia?.accion).toBe(2);
+  });
+
+  it('Empujar y Agarrar sustituyen a un ataque de la acción de Atacar', async () => {
+    const { hacerAccionComun } = await import('./accionesComunes');
+    const { crearEntrada } = await import('./registro');
+    const ent = () => crearEntrada({ autor: 'x', quien: pj1.id, tipo: 'mensaje', texto: 'empuja' } as never);
+    let e = conRasgo(combate(), 'Extra Attack');
+    e = hacer(e, { tipo: 'atacar-arma', personajeId: pj1.id, nombre: 'Espada' });
+    e = hacerAccionComun(e, pj1.id, 'empujar', false, ent());
+    const eco = e.personajes.find((p) => p.id === pj1.id)?.economia;
+    expect(eco).toMatchObject({ accion: true, ataques: 2 });
+  });
+
+  it('cada edición tiene sus acciones comunes', async () => {
+    const { comunesDe } = await import('./accionesComunes');
+    const ids = (ed: '2014' | '2024') => comunesDe({ ...e0, personajes: e0.personajes.map((p) => (p.id === pj1.id ? { ...p, edicion: ed } : p)) }, pj1.id).map((c) => c.nombre);
+    expect(ids('2014')).toContain('Usar un objeto');
+    expect(ids('2014')).not.toContain('Estudiar');
+    expect(ids('2024')).toEqual(expect.arrayContaining(['Utilizar', 'Estudiar', 'Influir']));
+    expect(ids('2024')).not.toContain('Usar un objeto');
+  });
+});

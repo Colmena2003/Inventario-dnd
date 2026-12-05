@@ -5,7 +5,7 @@
 // cuenta del turno, así que la economía nunca falta.
 
 import { enCombate } from './accionesComunes';
-import { costeObjeto, economiaDe, recursoDe, type RecursoTurno } from './economia';
+import { atacando, costeObjeto, recursoDe, type RecursoTurno } from './economia';
 import { gastoDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
 import type { Estado, HabilidadCriatura, HabilidadPj, Objeto } from './tipos';
@@ -35,16 +35,16 @@ export function costesObjeto(e: Estado, actorId: string, o: Pick<Objeto, 'descri
 }
 
 /**
- * Un arma: la acción de Atacar. Si ya ha atacado este turno, los ataques que siguen van dentro de esa acción (Ataque
- * extra), así que no falta aunque la acción ya esté gastada.
+ * Un arma (o Empujar y Agarrar, que van dentro de la acción de Atacar): la acción. Si está a mitad de una acción de
+ * Atacar (Ataque extra), los ataques que le quedan no la necesitan, así que no falta aunque ya esté gastada.
  */
 export function costesArma(e: Estado, actorId: string): CosteBarra[] {
-  const atacando = (economiaDe(e, actorId).ataques ?? 0) > 0;
-  return [{ tipo: 'accion', falta: !atacando && faltaRecurso(e, actorId, 'accion') }];
+  return [{ tipo: 'accion', falta: !atacando(e, actorId) && faltaRecurso(e, actorId, 'accion') }];
 }
 
-/** Una acción común (Correr, Esquivar…): la acción. */
-export const costesComun = (e: Estado, actorId: string): CosteBarra[] => con(e, actorId, ['accion']);
+/** Una acción común (Correr, Esquivar…): la acción; las que van dentro de Atacar, como un arma. */
+export const costesComun = (e: Estado, actorId: string, c?: { ataque?: boolean }): CosteBarra[] =>
+  (c?.ataque ? costesArma(e, actorId) : con(e, actorId, ['accion']));
 
 /** Una acción de criatura: la que diga su ficha (las legendarias van aparte, con sus marcas propias). */
 export function costesCriatura(e: Estado, actorId: string, h: Pick<HabilidadCriatura, 'gasto' | 'tipo' | 'coste'>): CosteBarra[] {
