@@ -12,7 +12,7 @@ import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState, ty
 import type { CuerpoAccionInvestigacion } from '../../domain/accionesInvestigacion';
 import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
 import {
-  autorDe, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, curvaCordel, DIBUJOS_SELLO, esSuyo,
+  autorDe, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, cordelVisto, curvaCordel, DIBUJOS_SELLO, esSuyo, piezaVista,
   ETIQUETA_MAX, giroDe, puntoCordel, tMasCercano, NOMBRE_SELLO_MAX, pxSello, TAMANOS_SELLO, hexCordel, marcoDe, NOMBRE_TABLERO_MAX, NOTA_MAX, piezasDe, PISTA_MAX, puedeCortar, SELLO_DE_TIPO,
   tableroInicial, tablerosInv, TITULO_MAX, type ColorCinta, type ColorCordel, type CordelInv, type TamanoSello, type DatosCordel, type DatosPieza, type EnlaceInv,
   type PiezaInv, type Sello, type TableroInv, type TipoEnlace, type TipoPieza,
@@ -26,11 +26,15 @@ import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useDetalle } from '../detalleCtx';
 import { UI } from '../iconos';
-import { ICONOS } from '../iconosJuego';
+import { ICONOS, JUEGO } from '../iconosJuego';
+import { ICONO_CLASE } from '../iconosClase';
 import { useLienzo } from '../lienzo';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { Esquinas, Icono } from '../piezas';
 import { DIBUJO_SELLO } from './iconosInvestigacion';
+
+/** Lo escondido por el Máster: la capucha (lorc/hood, la del pícaro). */
+const CAPUCHA = ICONO_CLASE['Pícaro'];
 
 /** El tablero que se dejó abierto, por campaña y en este navegador. */
 const claveTablero = (campana: string) => `investigacion:tablero:${campana}`;
@@ -121,8 +125,16 @@ function SelloLacre({ sello, tam = 34 }: { sello: Sello; tam?: number }) {
   );
 }
 
+/** Una pieza tal como la ve quien mira: `aMedias`, solo el título (lo demás lo guarda el Máster). */
+type PiezaVista = PiezaInv & { aMedias?: true };
+
+/** Quien no ha elegido rol mira como un espectador. */
+const MIRON = { tipo: 'espectador' as const };
+
 type Dialogo =
   | { tipo: 'tablero'; tablero?: TableroInv }
+  /** El Máster elige quién ve una pieza. */
+  | { tipo: 'para-quien'; pieza: PiezaInv }
   | { tipo: 'pieza'; pieza: TipoPieza; x: number; y: number; cordelDesde?: string; archivo?: File }
   | { tipo: 'editar'; pieza: PiezaInv }
   | { tipo: 'traer'; x: number; y: number; cordelDesde?: string }
@@ -163,8 +175,41 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   const [elegido, setElegido] = useState<string | null>(() => leerRecordado(campana));
   const tablero = tableroInicial(estado, elegido);
   const elegir = (id: string) => { setElegido(id); recordar(campana, id); };
-  const piezas = useMemo(() => (tablero ? piezasDe(estado, tablero.id) : []), [estado, tablero]);
-  const cordeles = useMemo(() => (tablero ? cordelesDe(estado, tablero.id) : []), [estado, tablero]);
+  // Cada uno ve lo que el Máster ha enseñado: lo escondido no se pinta y la pista a medias, solo con su título
+  const quienMira = rol ?? MIRON;
+  const piezas = useMemo(
+    () => (tablero ? piezasDe(estado, tablero.id).map((p) => piezaVista(p, quienMira)).filter((p): p is PiezaVista => !!p) : []),
+    [estado, tablero, quienMira],
+  );
+  const cordeles = useMemo(
+    () => (tablero ? cordelesDe(estado, tablero.id).filter((c) => cordelVisto(estado, c, quienMira)) : []),
+    [estado, tablero, quienMira],
+  );
+  const esDm = rol?.tipo === 'dm';
+  /** El Máster puede poner cosas en secreto: lo nuevo no lo ve nadie más hasta que lo revele. */
+  const [secreto, setSecreto] = useState(false);
+  const secreta = esDm && secreto ? { secreta: true as const } : {};
+
+  // La revelación: lo que el Máster enseña aparece ante todos con el lacre estampándose (una vez, y se puede saltar
+  // con un clic). Lo que ya estaba revelado al abrir el tablero no se anima.
+  const revelados = useRef<Map<string, number> | null>(null);
+  const [estampando, setEstampando] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const ahora = new Map<string, number>();
+    for (const p of piezas) if (p.revelada) ahora.set(p.id, p.revelada);
+    for (const c of cordeles) if (c.revelada) ahora.set(c.id, c.revelada);
+    const antes = revelados.current;
+    revelados.current = ahora;
+    if (!antes) return;
+    const nuevos = [...ahora].filter(([id, f]) => antes.get(id) !== f).map(([id]) => id);
+    if (!nuevos.length) return;
+    setEstampando((s) => new Set([...s, ...nuevos]));
+    // Cada estampa se apaga sola (aunque entretanto cambie otra cosa del tablero)
+    window.setTimeout(() => setEstampando((s) => { const z = new Set(s); nuevos.forEach((id) => z.delete(id)); return z.size === s.size ? s : z; }), 1600);
+  }, [piezas, cordeles]);
+  // Al cambiar de tablero, lo que ya hay no se anima
+  useEffect(() => { revelados.current = null; }, [tablero?.id]);
+  const saltarEstampa = useCallback((id: string) => setEstampando((s) => { if (!s.has(id)) return s; const z = new Set(s); z.delete(id); return z; }), []);
 
   const [dialogo, setDialogo] = useState<Dialogo>(null);
 
@@ -535,7 +580,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
 
   const atar = (desde: string, hasta: string) => {
     if (!puedePoner()) return;
-    hacer({ tipo: 'atar-cordel-inv', cordelId: crypto.randomUUID(), desde, hasta, datos: datosPluma() });
+    hacer({ tipo: 'atar-cordel-inv', cordelId: crypto.randomUUID(), desde, hasta, datos: datosPluma(), ...secreta });
   };
 
   // Escape suelta lo que se tenga en la mano: el sello elegido para atar, el que se coloca o el cordel que se tira
@@ -578,7 +623,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     if (!tablero || !puedePoner() || !firma) return;
     const piezaId = crypto.randomUUID();
     const ok = hacer({
-      tipo: 'poner-pieza-inv', piezaId, tableroId: tablero.id, pieza: 'sello', x: Math.round(x), y: Math.round(y), datos: { sello: SELLO_DE_TIPO.sello },
+      tipo: 'poner-pieza-inv', piezaId, tableroId: tablero.id, pieza: 'sello', x: Math.round(x), y: Math.round(y), datos: { sello: SELLO_DE_TIPO.sello }, ...secreta,
       ...(cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: cordelDesde, datos: datosPluma() } } : {}),
     });
     if (ok) {
@@ -642,8 +687,19 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   };
 
   // ── Menús ──
-  const opcionesPieza = (p: PiezaInv): OpcionMenu[] => {
-    const o: OpcionMenu[] = [{ titulo: tituloPieza(estado, p) }];
+  /** Lo que solo hace el Máster: esconder, dejar a medias, elegir para quién y revelar. */
+  const opcionesSecreto = (p: PiezaInv): OpcionMenu[] => {
+    const o: OpcionMenu[] = ['separador', { titulo: 'Lo que ve la party' }];
+    const poner = (oculta: 'todo' | 'texto' | null) => hacer({ tipo: 'ocultar-pieza-inv', piezaId: p.id, oculta, loVen: p.loVen ?? null });
+    if (p.oculta) o.push({ texto: 'Revelar a la party', icono: UI.ojo, onClick: () => poner(null) });
+    if (p.oculta !== 'texto' && p.tipo !== 'sello') o.push({ texto: p.oculta ? 'Enseñar solo el título' : 'Esconder el contenido (solo el título)', icono: UI.ojo, onClick: () => poner('texto') });
+    if (p.oculta !== 'todo') o.push({ texto: 'Esconder de la party', icono: CAPUCHA, onClick: () => poner('todo') });
+    o.push({ texto: p.loVen ? `Para quién: ${p.loVen.map((id) => autorTexto(estado, id)).join(', ')}` : 'Para quién…', icono: UI.persona, onClick: () => setDialogo({ tipo: 'para-quien', pieza: p }) });
+    return o;
+  };
+
+  const opcionesPieza = (p: PiezaVista): OpcionMenu[] => {
+    const o: OpcionMenu[] = [{ titulo: p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p) }];
     if (p.tipo !== 'sello') o.push({ texto: 'Ver en grande', icono: UI.lupa, onClick: () => setDialogo({ tipo: 'ver', pieza: p }) });
     if (p.enlace) o.push({ texto: 'Abrir su ficha', icono: UI.enlace, onClick: () => abrirFicha(p.enlace!) });
     if (firma) o.push({ texto: 'Atar un cordel desde aquí', icono: UI.enlace, onClick: () => setOrigen(p.id) });
@@ -652,7 +708,14 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       return o;
     }
     o.push({ texto: p.tipo === 'sello' ? 'Cambiar el sello' : 'Editar', icono: UI.lapiz, onClick: () => setDialogo({ tipo: 'editar', pieza: p }) });
+    if (p.tipo !== 'sello') {
+      const ponerEstado = (estado: 'teoria' | 'confirmado' | 'descartado') => hacer({ tipo: 'estado-pieza-inv', piezaId: p.id, estado });
+      if (p.estado !== 'confirmado') o.push({ texto: 'Confirmado', icono: UI.check, onClick: () => ponerEstado('confirmado') });
+      if (p.estado !== 'descartado') o.push({ texto: 'Descartado', icono: UI.cruz, onClick: () => ponerEstado('descartado') });
+      if (p.estado) o.push({ texto: 'Volver a teoría', icono: JUEGO.desconocida, onClick: () => ponerEstado('teoria') });
+    }
     o.push({ texto: p.bloqueada ? 'Desbloquear' : 'Bloquear (que nadie lo mueva)', icono: UI.chincheta, onClick: () => hacer({ tipo: 'bloquear-pieza-inv', piezaId: p.id, bloqueada: !p.bloqueada }) });
+    if (esDm) o.push(...opcionesSecreto(p));
     o.push('separador', { texto: 'Borrar  (Supr)', icono: UI.papelera, peligro: true, onClick: () => borrar({ tipo: 'pieza', id: p.id }) });
     return o;
   };
@@ -661,6 +724,11 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     const o: OpcionMenu[] = [{ titulo: c.etiqueta ? `Cordel · ${c.etiqueta}` : 'Cordel' }];
     if (rol && esSuyo(c, rol)) o.push({ texto: 'Color, trazo y etiqueta', icono: UI.lapiz, onClick: () => setDialogo({ tipo: 'cordel', cordel: c }) });
     else o.push({ texto: `Lo ató ${autorTexto(estado, c.autor)}`, icono: UI.persona, onClick: () => {}, desactivada: true });
+    if (esDm) {
+      o.push(c.oculta
+        ? { texto: 'Revelar a la party', icono: UI.ojo, onClick: () => hacer({ tipo: 'ocultar-cordel-inv', cordelId: c.id, oculta: false }) }
+        : { texto: 'Esconder de la party', icono: CAPUCHA, onClick: () => hacer({ tipo: 'ocultar-cordel-inv', cordelId: c.id, oculta: true }) });
+    }
     if (rol && puedeCortar(estado, c, rol)) o.push('separador', { texto: 'Borrar el cordel  (Supr)', icono: UI.papelera, peligro: true, onClick: () => borrar({ tipo: 'cordel', id: c.id }) });
     return o;
   };
@@ -697,7 +765,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   // marcar algo, iluminar un destino o abrir un menú solo vuelve a pintar el papel que cambia, no todos
   const fBajarPieza = useFijo(bajarPieza);
   const fBajarSello = useFijo(bajarSello);
-  const fMenuPieza = useFijo((e: React.MouseEvent, p: PiezaInv) => menu(e, opcionesPieza(p)));
+  const fMenuPieza = useFijo((e: React.MouseEvent, p: PiezaVista) => menu(e, opcionesPieza(p)));
   const fVer = useFijo((p: PiezaInv) => { if (p.tipo !== 'sello') setDialogo({ tipo: 'ver', pieza: p }); });
   const fAbrir = useFijo((p: PiezaInv) => { if (p.enlace) abrirFicha(p.enlace); });
 
@@ -752,7 +820,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                   if (!a || !b || tirando?.cordelId === c.id) return null;
                   const k = curvaCordel(a, b);
                   return (
-                    <g key={c.id} data-cordel={c.id} className={`inv-cordel${c.trazos ? ' trazos' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`} style={{ '--cordel': hexCordel(c.color) } as CSSProperties}
+                    <g key={c.id} data-cordel={c.id} className={`inv-cordel${c.trazos ? ' trazos' : ''}${c.oculta ? ' oculto' : ''}${estampando.has(c.id) ? ' tensandose' : ''}${marcado?.tipo === 'cordel' && marcado.id === c.id ? ' marcado' : ''}`} style={{ '--cordel': hexCordel(c.color) } as CSSProperties}
                       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesCordel(c)); }}
                       onPointerDown={(e) => { if (e.button === 1) bajarCordel(e, c); else e.stopPropagation(); }}
                       onClick={(e) => { e.stopPropagation(); setMarcado({ tipo: 'cordel', id: c.id }); }}
@@ -784,6 +852,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                 <Pergamino
                   key={p.id} pieza={p} estado={estado} sitio={sitios.get(p.id)!} arrastrando={arrastre?.id === p.id} elegido={origen === p.id}
                   objetivo={objetivo?.id === p.id ? (objetivo.ok ? 'si' : 'no') : null} marcado={marcado?.tipo === 'pieza' && marcado.id === p.id}
+                  estampa={estampando.has(p.id)} onSaltar={saltarEstampa}
                   onBajar={fBajarPieza} onBajarSello={fBajarSello} onMenu={fMenuPieza} onVer={fVer} onAbrir={fAbrir}
                 />
               ))}
@@ -835,6 +904,13 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                   <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 6 Q20 26 37 6" style={{ stroke: hexCordel(pluma.color) }} strokeDasharray={pluma.trazos ? '6 4' : undefined} /></svg>
                   <span>Cordel</span>
                 </button>
+                {esDm && (
+                  <button type="button" className={`inv-herramienta secreto${secreto ? ' on' : ''}`} data-tip-lado="der" aria-pressed={secreto}
+                    data-tip={secreto ? 'En secreto: lo nuevo solo lo ves tú' : 'A la vista: lo nuevo lo ve la party'} onClick={() => setSecreto((v) => !v)}>
+                    <Icono d={secreto ? CAPUCHA : UI.ojo} />
+                    <span>{secreto ? 'Secreto' : 'A la vista'}</span>
+                  </button>
+                )}
               </nav>
             )}
             <div className="inv-zoom" role="group" aria-label="Zoom">
@@ -847,6 +923,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               {colocando ? <>Haz clic donde quieras {colocando.tipo === 'enlace' ? 'traer algo de la campaña' : `clavar ${{ imagen: 'la imagen', nota: 'la nota', pista: 'la pista', sello: 'el sello', enlace: '' }[colocando.tipo]}`} · <kbd>Esc</kbd> para dejarlo</>
                 : tirando?.cordelId ? <>Suéltalo en otra cosa para atar ahí ese extremo · <kbd>Esc</kbd> para dejarlo como estaba</>
                 : origen ? <>Clic en otra cosa para atarla · clic en la mesa para clavar algo ya atado · <kbd>Esc</kbd> para soltar el cordel</>
+                : esDm && secreto ? 'En secreto: lo que clavas o atas ahora solo lo ves tú · clic derecho en algo para revelarlo a la party'
                 : firma ? 'Arrastra para mover · clic en un sello para tirar un cordel · rueda apretada sobre un cordel: mover su extremo · Espacio dos veces: verlo todo'
                 : 'Arrastra la mesa para moverte · doble clic en un pergamino para verlo en grande · Espacio dos veces: verlo todo'}
             </p>
@@ -878,7 +955,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               return;
             }
             const ok = hacer({
-              tipo: 'poner-pieza-inv', piezaId: crypto.randomUUID(), tableroId: tablero.id, pieza: dialogo.pieza, x: Math.round(dialogo.x), y: Math.round(dialogo.y), datos,
+              tipo: 'poner-pieza-inv', piezaId: crypto.randomUUID(), tableroId: tablero.id, pieza: dialogo.pieza, x: Math.round(dialogo.x), y: Math.round(dialogo.y), datos, ...secreta,
               ...(dialogo.cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: dialogo.cordelDesde, datos: datosPluma() } } : {}),
             });
             if (ok) setDialogo(null);
@@ -892,7 +969,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
           onElegir={(enlace, sello) => {
             const ok = hacer({
               tipo: 'poner-pieza-inv', piezaId: crypto.randomUUID(), tableroId: tablero.id, pieza: 'enlace', x: Math.round(dialogo.x), y: Math.round(dialogo.y),
-              datos: { enlace, sello },
+              datos: { enlace, sello }, ...secreta,
               ...(dialogo.cordelDesde ? { cordel: { cordelId: crypto.randomUUID(), desde: dialogo.cordelDesde, datos: datosPluma() } } : {}),
             });
             if (ok) setDialogo(null);
@@ -920,6 +997,13 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
           inicial={dialogo.cordel}
           onCancelar={() => setDialogo(null)}
           onGuardar={(d) => { if (hacer({ tipo: 'editar-cordel-inv', cordelId: dialogo.cordel.id, cambios: { ...d, etiqueta: d.etiqueta ?? '' } })) setDialogo(null); }}
+        />
+      )}
+      {dialogo?.tipo === 'para-quien' && (
+        <DialogoParaQuien
+          estado={estado} pieza={dialogo.pieza}
+          onCancelar={() => setDialogo(null)}
+          onGuardar={(loVen) => { if (hacer({ tipo: 'ocultar-pieza-inv', piezaId: dialogo.pieza.id, oculta: dialogo.pieza.oculta ?? null, loVen })) setDialogo(null); }}
         />
       )}
       {dialogo?.tipo === 'ver' && (
@@ -993,8 +1077,8 @@ function MiniTipo({ tipo }: { tipo: TipoPieza }) {
   return <span className={`inv-mini ${tipo}`} aria-hidden="true">{tipo === 'enlace' && <Icono d={UI.enlace} />}</span>;
 }
 
-const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando, elegido, objetivo, marcado, onBajar, onBajarSello, onMenu, onVer, onAbrir }: {
-  pieza: PiezaInv;
+const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando, elegido, objetivo, marcado, estampa, onBajar, onBajarSello, onMenu, onVer, onAbrir, onSaltar }: {
+  pieza: PiezaVista;
   estado: Estado;
   sitio: { x: number; y: number };
   arrastrando: boolean;
@@ -1003,6 +1087,9 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
   objetivo: 'si' | 'no' | null;
   /** Marcado con un clic: Supr lo borra. */
   marcado: boolean;
+  /** Recién revelado: el lacre se estampa (un clic lo salta). */
+  estampa: boolean;
+  onSaltar: (id: string) => void;
   onBajar: (e: EventoPuntero, p: PiezaInv) => void;
   onBajarSello: (e: EventoPuntero, p: PiezaInv) => void;
   onMenu: (e: React.MouseEvent, p: PiezaInv) => void;
@@ -1010,15 +1097,29 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
   onAbrir: (p: PiezaInv) => void;
 }) {
   const ficha = p.enlace ? fichaDe(estado, p.enlace) : null;
-  const clases = `inv-pieza ${p.tipo}${arrastrando ? ' arrastrando' : ''}${p.bloqueada ? ' bloqueada' : ''}${elegido ? ' elegida' : ''}${objetivo ? ` objetivo ${objetivo}` : ''}${marcado ? ' marcada' : ''}`;
+  // Lo que el Máster esconde: él (y quien lo puso) lo ve medio transparente, con una etiqueta que dice qué ve la party
+  const secreto = p.aMedias ? null
+    : p.oculta === 'todo' ? 'Oculto a la party'
+    : p.oculta === 'texto' ? 'La party solo ve el título'
+    : p.loVen ? `Solo para ${p.loVen.map((id) => autorTexto(estado, id)).join(', ')}` : null;
+  const clases = `inv-pieza ${p.tipo}${arrastrando ? ' arrastrando' : ''}${p.bloqueada ? ' bloqueada' : ''}${elegido ? ' elegida' : ''}`
+    + `${objetivo ? ` objetivo ${objetivo}` : ''}${marcado ? ' marcada' : ''}${p.estado ? ` ${p.estado}` : ''}`
+    + `${p.oculta === 'todo' && !p.aMedias ? ' oculta' : ''}${secreto && p.oculta !== 'todo' ? ' a-medias-dm' : ''}${p.aMedias ? ' a-medias' : ''}${estampa ? ' estampa' : ''}`;
   const menuAqui = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); onMenu(e, p); };
   return (
     <div
       className={clases} data-pieza={p.id} style={{ left: sitio.x, top: sitio.y, '--giro': `${giroDe(p.id)}deg` } as CSSProperties}
-      onContextMenu={menuAqui}
+      onContextMenu={menuAqui} onPointerDownCapture={estampa ? () => onSaltar(p.id) : undefined}
     >
       {p.tipo !== 'sello' && (
-        <div className="papel" onPointerDown={(e) => onBajar(e, p)} onKeyDown={(e) => { if (e.key === 'Enter') onVer(p); }} tabIndex={0} aria-label={tituloPieza(estado, p)}>
+        <div className="papel" onPointerDown={(e) => onBajar(e, p)} onKeyDown={(e) => { if (e.key === 'Enter') onVer(p); }} tabIndex={0} aria-label={p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p)}>
+          {p.aMedias ? (
+            <>
+              {p.tipo === 'imagen' && <div className="marco velado"><span>?</span></div>}
+              <h3>{p.titulo || 'Por descubrir'}</h3>
+              <p className="velado">El Máster aún no lo ha enseñado todo</p>
+            </>
+          ) : <>
           {p.tipo === 'imagen' && (
             <>
               <div className="marco"><img src={p.imagenUrl} alt="" draggable={false} /></div>
@@ -1049,6 +1150,9 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
               </>
             ) : <p className="perdida">Ya no está en la campaña</p>
           )}
+          </>}
+          {p.estado && <span className={`inv-estampa ${p.estado}`} aria-label={p.estado === 'confirmado' ? 'Confirmado' : 'Descartado'}>{p.estado === 'confirmado' ? 'Confirmado' : 'Descartado'}</span>}
+          {secreto && <span className="inv-secreto"><Icono d={CAPUCHA} />{secreto}</span>}
           <small className="firma">{p.autor === 'dm' ? 'Máster' : primerNombre(estado.personajes.find((x) => x.id === p.autor)?.nombre ?? '')}</small>
         </div>
       )}
@@ -1295,18 +1399,46 @@ function DialogoCordel({ inicial, onGuardar, onCancelar }: { inicial: CordelInv;
   );
 }
 
-function VerEnGrande({ pieza: p, estado, onCerrar, onAbrir }: { pieza: PiezaInv; estado: Estado; onCerrar: () => void; onAbrir: (en: EnlaceInv) => void }) {
+/** El Máster elige quién ve una pieza: toda la party o solo algunos personajes. */
+function DialogoParaQuien({ estado, pieza, onGuardar, onCancelar }: { estado: Estado; pieza: PiezaInv; onGuardar: (loVen: string[] | null) => void; onCancelar: () => void }) {
+  const [elegidos, setElegidos] = useState<string[]>(pieza.loVen ?? []);
+  const cambiar = (id: string) => setElegidos((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  return (
+    <Dialogo titulo="¿Quién lo ve?" ancho={460} onCancelar={onCancelar}>
+      <p className="inv-pregunta">Si no marcas a nadie, lo ve toda la party. Tú lo ves siempre.</p>
+      <div className="inv-para-quien">
+        {estado.personajes.map((x) => (
+          <label key={x.id} className={elegidos.includes(x.id) ? 'on' : ''}>
+            <input type="checkbox" checked={elegidos.includes(x.id)} onChange={() => cambiar(x.id)} />
+            {x.nombre}
+          </label>
+        ))}
+      </div>
+      <div className="acciones">
+        <button type="button" className="inv-placa" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="inv-placa pri" onClick={() => onGuardar(elegidos.length ? elegidos : null)}>
+          {elegidos.length ? `Solo para ${elegidos.length} ${elegidos.length === 1 ? 'personaje' : 'personajes'}` : 'Para toda la party'}
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
+function VerEnGrande({ pieza: p, estado, onCerrar, onAbrir }: { pieza: PiezaVista; estado: Estado; onCerrar: () => void; onAbrir: (en: EnlaceInv) => void }) {
   const ficha = p.enlace ? fichaDe(estado, p.enlace) : null;
   const imagen = p.tipo === 'imagen' ? p.imagenUrl : ficha?.imagenUrl;
+  const titulo = p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p);
   return (
     <Capa>
       <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-label={tituloPieza(estado, p)} className={`inv-grande ${p.tipo}`} onKeyDown={(e) => { if (e.key === 'Escape') onCerrar(); }}>
+      <section role="dialog" aria-modal="true" aria-label={titulo} className={`inv-grande ${p.tipo}${p.estado ? ` ${p.estado}` : ''}`} onKeyDown={(e) => { if (e.key === 'Escape') onCerrar(); }}>
         <div className="sello-grande"><SelloLacre sello={p.sello} tam={70} /></div>
         {imagen && <div className="marco"><img src={imagen} alt="" /></div>}
         <div className="texto">
-          <h2>{tituloPieza(estado, p)}</h2>
+          <h2>{titulo}</h2>
+          {p.estado && <span className={`inv-estampa ${p.estado}`}>{p.estado === 'confirmado' ? 'Confirmado' : 'Descartado'}</span>}
           {ficha?.sub && <small className="sub">{ficha.sub}</small>}
+          {p.aMedias && <p className="velado">El Máster aún no ha enseñado el resto de esta pista.</p>}
           {p.texto && <p>{p.texto}</p>}
           <small className="firma">Lo clavó {autorTexto(estado, p.autor)}</small>
           <div className="acciones">
