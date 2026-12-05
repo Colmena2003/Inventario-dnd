@@ -209,6 +209,27 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   }, [piezas, cordeles]);
   // Al cambiar de tablero, lo que ya hay no se anima
   useEffect(() => { revelados.current = null; }, [tablero?.id]);
+  // «Brom lo está moviendo»: por el canal rápido de la campaña, solo al coger y al soltar (la posición se guarda al
+  // soltar, como siempre). Sin servidor no va a ningún sitio.
+  const miNombre = rol?.tipo === 'dm' ? 'El Máster' : primerNombre(estado.personajes.find((x) => rol?.tipo === 'jugador' && x.id === rol.personajeId)?.nombre ?? 'Alguien');
+  const [mueven, setMueven] = useState<Readonly<Record<string, string>>>({});
+  const avisarMovimiento = useCallback((coge: boolean, piezaId: string) => {
+    sync.efimero(coge ? { tipo: 'inv-coge', quien: sync.yoPresente, nombre: miNombre, piezaId } : { tipo: 'inv-suelta', quien: sync.yoPresente, piezaId });
+  }, [sync, miNombre]);
+  useEffect(() => {
+    const caducan = new Map<string, number>();
+    const quitar = (piezaId: string) => setMueven((m) => { if (!(piezaId in m)) return m; const { [piezaId]: _fuera, ...resto } = m; return resto; });
+    const parar = sync.escucharEfimero((e) => {
+      if (e.tipo !== 'inv-coge' && e.tipo !== 'inv-suelta') return;
+      window.clearTimeout(caducan.get(e.piezaId));
+      if (e.tipo === 'inv-suelta') { quitar(e.piezaId); return; }
+      setMueven((m) => ({ ...m, [e.piezaId]: String(e.nombre).slice(0, 40) }));
+      // Si se pierde el «suelta» (se cerró la pestaña), el aviso se va solo
+      caducan.set(e.piezaId, window.setTimeout(() => quitar(e.piezaId), 20000));
+    });
+    return () => { parar(); caducan.forEach((t) => window.clearTimeout(t)); };
+  }, [sync]);
+
   const saltarEstampa = useCallback((id: string) => setEstampando((s) => { if (!s.has(id)) return s; const z = new Set(s); z.delete(id); return z; }), []);
 
   const [dialogo, setDialogo] = useState<Dialogo>(null);
@@ -437,7 +458,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       const z = cam.current.zoom;
       g.x = g.px + dx / z;
       g.y = g.py + dy / z;
-      if (primero) setArrastre({ id: g.id, x: g.px, y: g.py });
+      if (primero) { setArrastre({ id: g.id, x: g.px, y: g.py }); if (firma) avisarMovimiento(true, g.id); }
       moverEnLaMesa(g.id, g.x, g.y);
       return;
     }
@@ -482,7 +503,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   /** Suelta lo que se lleve en la mano sin guardar nada: lo que el ratón había movido vuelve a su sitio. */
   const soltarTodo = () => {
     const g = gesto.current;
-    if (g?.tipo === 'pieza') moverEnLaMesa(g.id);
+    if (g?.tipo === 'pieza') { moverEnLaMesa(g.id); if (g.movido && firma) avisarMovimiento(false, g.id); }
     if (g?.tipo === 'etiqueta') { const c = cordeles.find((x) => x.id === g.cordelId); if (c) devolverEtiqueta(c); }
     if (fotograma.current !== null) { cancelAnimationFrame(fotograma.current); fotograma.current = null; }
     gesto.current = null; objetivoVisto.current = null;
@@ -533,6 +554,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
         if (g.sello && firma) setOrigen((o) => (o === g.id ? null : g.id));
         return;
       }
+      if (firma) avisarMovimiento(false, g.id);
       if (g.x === undefined || g.y === undefined) return;
       const a = { x: g.x, y: g.y };
       const p = piezas.find((x) => x.id === g.id);
@@ -852,7 +874,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                 <Pergamino
                   key={p.id} pieza={p} estado={estado} sitio={sitios.get(p.id)!} arrastrando={arrastre?.id === p.id} elegido={origen === p.id}
                   objetivo={objetivo?.id === p.id ? (objetivo.ok ? 'si' : 'no') : null} marcado={marcado?.tipo === 'pieza' && marcado.id === p.id}
-                  estampa={estampando.has(p.id)} onSaltar={saltarEstampa}
+                  estampa={estampando.has(p.id)} onSaltar={saltarEstampa} movidoPor={arrastre?.id === p.id ? undefined : mueven[p.id]}
                   onBajar={fBajarPieza} onBajarSello={fBajarSello} onMenu={fMenuPieza} onVer={fVer} onAbrir={fAbrir}
                 />
               ))}
@@ -1077,7 +1099,7 @@ function MiniTipo({ tipo }: { tipo: TipoPieza }) {
   return <span className={`inv-mini ${tipo}`} aria-hidden="true">{tipo === 'enlace' && <Icono d={UI.enlace} />}</span>;
 }
 
-const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando, elegido, objetivo, marcado, estampa, onBajar, onBajarSello, onMenu, onVer, onAbrir, onSaltar }: {
+const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando, elegido, objetivo, marcado, estampa, movidoPor, onBajar, onBajarSello, onMenu, onVer, onAbrir, onSaltar }: {
   pieza: PiezaVista;
   estado: Estado;
   sitio: { x: number; y: number };
@@ -1089,6 +1111,8 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
   marcado: boolean;
   /** Recién revelado: el lacre se estampa (un clic lo salta). */
   estampa: boolean;
+  /** Otro lo tiene cogido ahora mismo (su nombre). */
+  movidoPor?: string;
   onSaltar: (id: string) => void;
   onBajar: (e: EventoPuntero, p: PiezaInv) => void;
   onBajarSello: (e: EventoPuntero, p: PiezaInv) => void;
@@ -1104,7 +1128,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
     : p.loVen ? `Solo para ${p.loVen.map((id) => autorTexto(estado, id)).join(', ')}` : null;
   const clases = `inv-pieza ${p.tipo}${arrastrando ? ' arrastrando' : ''}${p.bloqueada ? ' bloqueada' : ''}${elegido ? ' elegida' : ''}`
     + `${objetivo ? ` objetivo ${objetivo}` : ''}${marcado ? ' marcada' : ''}${p.estado ? ` ${p.estado}` : ''}`
-    + `${p.oculta === 'todo' && !p.aMedias ? ' oculta' : ''}${secreto && p.oculta !== 'todo' ? ' a-medias-dm' : ''}${p.aMedias ? ' a-medias' : ''}${estampa ? ' estampa' : ''}`;
+    + `${p.oculta === 'todo' && !p.aMedias ? ' oculta' : ''}${secreto && p.oculta !== 'todo' ? ' a-medias-dm' : ''}${p.aMedias ? ' a-medias' : ''}${estampa ? ' estampa' : ''}${movidoPor ? ' movida-por-otro' : ''}`;
   const menuAqui = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); onMenu(e, p); };
   return (
     <div
@@ -1160,6 +1184,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, sitio, arrastrando
         onPointerDown={(e) => onBajarSello(e, p)} onContextMenu={menuAqui}>
         <SelloLacre sello={p.sello} tam={pxSello(p.tamano)} />
       </button>
+      {movidoPor && <span className="inv-moviendo" role="status">{movidoPor} lo está moviendo</span>}
       {p.tipo === 'sello' && p.titulo && <span className="inv-nombre-sello" style={{ '--t': `${pxSello(p.tamano)}px` } as CSSProperties}>{p.titulo}</span>}
     </div>
   );
