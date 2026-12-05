@@ -16,6 +16,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-05 · Tablero de investigación, fase 3** (misma rama, subida, sin PR, **sin publicar: INC-9**). Retratos vivos;
+traer páginas del Diario y lugares del Atlas; día de la campaña en cada pista y línea del tiempo; zonas de tinta.
+Detalle en `TABLERO-INVESTIGACION.md` §5. Con esto el plan del tablero está completo.
+- **SQL esperando permiso:** el mismo `22`, ahora también deja a un jugador mover y agrandar una zona de otro. Sin aplicar.
+- Pruebas: 25 en `investigacion.test.ts`; 1 comprobación más en `probar-tablas` (todo bien); 1291 unitarias y build en
+  verde. e2e: 11 bien y 2 mal en `mesa-fichas.e2e.ts` (bestiario del Máster en la Mesa), que **también fallan en `main`
+  limpio**: son del PC 1, no del tablero. A mano en «Prueba Mérida».
+
 **2026-12-05 · Tablero de investigación, fase 2** (rama `cofre/tablero-investigacion`, subida, sin PR, **sin publicar:
 INC-9**). Estados Teoría / Confirmado / Descartado; modo secreto del Máster; pistas a medias y para quién; revelación con
 el lacre estampándose y apunte en el registro; aviso de quién mueve un pergamino. Detalle en

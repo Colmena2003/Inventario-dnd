@@ -122,7 +122,14 @@ local, novedad, entrada en `ESTADO-COFRE.md` y PR abierto. Sin fusionar a `main`
   `revelada` (en el `22`, que **sigue sin aplicar**). Al revelar: `revelada` con la fecha, el lacre se estampa ante
   todos (un clic lo salta) y se apunta en el registro si es para toda la party. Aviso «X lo está moviendo» por el canal
   efímero (`inv-coge` / `inv-suelta`, solo al coger y soltar).
-- Fase 3: por hacer.
+- **Fase 3 · hecha** (2026-12-05, misma rama): retratos vivos (el estado `muerto` / `desaparecido` de «Personajes
+  conocidos» cambia el retrato); enlaces nuevos `documento` (página del Diario, con `puedeVerDocumento`) y `lugar`
+  (marca del Atlas, sin las secretas para la party), que abren el Diario o el Atlas (prop `abrir`); `dia` en cada pieza
+  (el del reloj al clavarla, o al revelar lo que nadie veía; se corrige en el editor) y línea del tiempo «Lo que se
+  sabía»; zonas de tinta (`clase: 'zona'`, acciones `poner/editar/mover/quitar-zona-inv`; moverla o cambiarle el tamaño,
+  cualquiera, también en el `22`). Arrastrar desde las pantallas del Diario y del Atlas no se hizo: no se ven a la vez
+  que el tablero; se traen con «Traer».
+- **Para publicar:** sí de la dueña (INC-9), y que el PC 1 aplique el `22` con su permiso.
 
 ## 6. Lo que se miró de otras webs (2026-12-03)
 Roll20 no tiene tablero propio. En Foundry hay módulos de la comunidad: Investigation Board (notas e hilo, ocultar),
