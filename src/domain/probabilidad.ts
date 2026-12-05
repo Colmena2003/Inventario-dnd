@@ -15,15 +15,15 @@
 //     con las fichas que hay en medio (una criatura da cobertura media) y el Máster la puede cambiar a mano.
 // Puro.
 
-import { actorDe, instancia } from './actor';
-import type { AlcanceArma } from './alcances';
+import { actorDe, instancia, type Actor } from './actor';
+import type { Alcance, AlcanceArma } from './alcances';
 import { condicionDe, efectosCondiciones } from './condiciones';
 import { combinarModos, type Modo } from './dados';
 import { edicionDe } from './ediciones';
 import type { Valor } from './efectos';
-import { casillasDe, fichaDeActor, fichasDeEscena, type Ficha } from './fichas';
+import { casillasPorEspacio, fichaDeActor, fichasDeEscena, type Ficha } from './fichas';
 import { distanciaEntre, hostiles } from './movimiento';
-import { reglasMesaDe } from './reglasMesa';
+import { piesEntreCasillas, reglasMesaDe, type ReglaDiagonal } from './reglasMesa';
 import type { Estado } from './tipos';
 
 export type Cobertura = 'ninguna' | 'media' | 'tresCuartos' | 'total';
@@ -62,25 +62,60 @@ function repartoDados(dados: readonly string[]): Map<number, number> {
  */
 export function probabilidadImpacto(bono: number, ca: number, o: { modo?: Modo; critico?: number; dados?: readonly string[] } = {}): number {
   const critico = Math.min(20, Math.max(2, o.critico ?? 20));
-  let uno = 0;
+  // El dado de bono se tira una vez: la ventaja solo repite el d20, así que se aplica dentro de cada resultado del bono
+  let total = 0;
   for (const [extra, p] of repartoDados(o.dados ?? [])) {
     let caras = 0;
     for (let d = 2; d <= 20; d++) if (d >= critico || d + bono + extra >= ca) caras++;
-    uno += (p * caras) / 20;
+    const uno = caras / 20;
+    total += p * (o.modo === 'ventaja' ? 1 - (1 - uno) ** 2 : o.modo === 'desventaja' ? uno ** 2 : uno);
   }
-  if (o.modo === 'ventaja') return 1 - (1 - uno) ** 2;
-  if (o.modo === 'desventaja') return uno ** 2;
-  return uno;
+  return total;
 }
 
-/** Lo mismo en un % redondeado para enseñar (nunca 0 ni 100 si se puede tirar: un 5 % es un 5 %). */
-export const porcentaje = (p: number) => Math.round(p * 100);
+/** Lo mismo en un % redondeado para enseñar: si se puede acertar (o fallar), nunca sale 0 ni 100. */
+export const porcentaje = (p: number) => (p <= 0 ? 0 : p >= 1 ? 100 : Math.min(99, Math.max(1, Math.round(p * 100))));
+
+/**
+ * El alcance de un ataque de conjuro (Rayo de fuego, Toque helado) como el de un arma: toque, cuerpo a cuerpo a 5
+ * pies; a distancia, hasta sus pies sin distancia larga (los conjuros no la tienen); a la vista o sin límite, sin tope.
+ */
+export function alcanceAtaqueConjuro(a: Alcance): AlcanceArma {
+  if (a.tipo === 'toque' || a.tipo === 'personal') return { cuerpo: 5 };
+  if (a.tipo === 'distancia' && a.pies !== undefined) return { normal: a.pies };
+  if (a.tipo === 'vista' || a.tipo === 'ilimitado') return { normal: Number.POSITIVE_INFINITY };
+  return {};
+}
 
 // ── Cobertura con las fichas en medio ─────────────────────────────
 
 type Caja = { x: number; y: number; ancho: number; alto: number };
-const caja = (e: Estado, f: Ficha): Caja => ({ x: f.x, y: f.y, ...casillasDe(e, f) });
 const centro = (c: Caja) => ({ x: c.x + c.ancho / 2, y: c.y + c.alto / 2 });
+
+/**
+ * Leer un actor cuesta (el de un personaje calcula su hoja entera), y al pasar el ratón por las fichas se miran todas
+ * las de la escena: se leen una sola vez por estado.
+ */
+const actoresPorEstado = new WeakMap<Estado, Map<string, Actor | undefined>>();
+function lector(e: Estado) {
+  // Por estado (no se cambian, se sustituyen): al pasar el ratón de una ficha a otra no se vuelve a leer nada
+  let actores = actoresPorEstado.get(e);
+  if (!actores) { actores = new Map(); actoresPorEstado.set(e, actores); }
+  const actor = (id: string) => { if (!actores!.has(id)) actores!.set(id, actorDe(e, id)); return actores!.get(id); };
+  const caja = (f: Ficha): Caja => ({ x: f.x, y: f.y, ...casillasPorEspacio(f, f.tam ? undefined : actor(f.actorId)?.espacio) });
+  return { actor, caja };
+}
+
+/**
+ * Los pies entre dos fichas contando la altura (una criatura que vuela a 30 pies no está al alcance de una espada):
+ * la diferencia de altura cuenta como otro eje de la cuadrícula, con la misma regla de diagonales.
+ */
+export function distanciaFichas(a: Caja & { altura?: number }, b: Caja & { altura?: number }, regla: ReglaDiagonal): number {
+  const plana = distanciaEntre(a, b, regla);
+  const alto = Math.abs((a.altura ?? 0) - (b.altura ?? 0));
+  if (alto < 5) return plana;
+  return piesEntreCasillas(plana / 5, Math.round(alto / 5), regla);
+}
 
 /** ¿El segmento de a a b pasa por dentro de la caja? (Liang-Barsky, encogida un poco: rozar una esquina no tapa.) */
 export function cruzaCaja(a: { x: number; y: number }, b: { x: number; y: number }, c: Caja, margen = 0.1): boolean {
@@ -99,13 +134,14 @@ export function cruzaCaja(a: { x: number; y: number }, b: { x: number; y: number
  * [5e] La cobertura que dan las fichas entre el atacante y el objetivo: una criatura en medio da cobertura media (sin
  * muros no hay más). Las fichas escondidas solo cuentan para el Máster.
  */
-export function coberturaPorFichas(e: Estado, escenaId: string, atacanteId: string, objetivoId: string, esDm = true): { cobertura: Cobertura; tapan: string[] } {
+export function coberturaPorFichas(e: Estado, escenaId: string, atacanteId: string, objetivoId: string, esDm = true, lee = lector(e)): { cobertura: Cobertura; tapan: string[] } {
   const fa = fichaDeActor(e, escenaId, atacanteId), fo = fichaDeActor(e, escenaId, objetivoId);
   if (!fa || !fo) return { cobertura: 'ninguna', tapan: [] };
-  const a = centro(caja(e, fa)), b = centro(caja(e, fo));
+  const a = centro(lee.caja(fa)), b = centro(lee.caja(fo));
+  // Primero la geometría (barata) y solo después el actor de las que quedan en medio
   const tapan = fichasDeEscena(e, escenaId)
-    .filter((f) => f.id !== fa.id && f.id !== fo.id && (esDm || !f.oculta) && !actorDe(e, f.actorId)?.caido)
-    .filter((f) => cruzaCaja(a, b, caja(e, f)))
+    .filter((f) => f.id !== fa.id && f.id !== fo.id && (esDm || !f.oculta) && cruzaCaja(a, b, lee.caja(f)))
+    .filter((f) => { const x = lee.actor(f.actorId); return !!x && !x.caido; })
     .map((f) => f.actorId);
   return { cobertura: tapan.length ? 'media' : 'ninguna', tapan };
 }
@@ -120,8 +156,8 @@ const NOMBRE: Record<string, string> = {
   inconsciente: 'Inconsciente', derribado: 'Derribado', invisible: 'Invisible',
 };
 
-const condicionesDe = (e: Estado, id: string): Set<string> =>
-  new Set((actorDe(e, id)?.condiciones ?? []).map((c) => condicionDe(c)).filter((c): c is NonNullable<typeof c> => !!c));
+const condicionesDe = (a: Actor | undefined): Set<string> =>
+  new Set((a?.condiciones ?? []).map((c) => condicionDe(c)).filter((c): c is NonNullable<typeof c> => !!c));
 
 export interface AtaqueEnMapa {
   atacanteId: string;
@@ -159,10 +195,11 @@ export interface AnalisisAtaque {
 /** Cómo le iría un ataque contra ese objetivo desde donde está el atacante: alcance, ventaja, cobertura y %. */
 export function analizarAtaque(e: Estado, at: AtaqueEnMapa): AnalisisAtaque {
   const motivos: MotivoAtaque[] = [];
+  const lee = lector(e);
   const fa = fichaDeActor(e, at.escenaId, at.atacanteId), fo = fichaDeActor(e, at.escenaId, at.objetivoId);
-  const objetivo = actorDe(e, at.objetivoId);
+  const objetivo = lee.actor(at.objetivoId);
   const regla = reglasMesaDe(e).diagonales;
-  const distancia = fa && fo ? distanciaEntre({ x: fa.x, y: fa.y, ...casillasDe(e, fa) }, { x: fo.x, y: fo.y, ...casillasDe(e, fo) }, regla) : null;
+  const distancia = fa && fo ? distanciaFichas({ ...lee.caja(fa), altura: fa.altura }, { ...lee.caja(fo), altura: fo.altura }, regla) : null;
 
   // Alcance
   let como: AnalisisAtaque['como'] = null;
@@ -178,14 +215,14 @@ export function analizarAtaque(e: Estado, at: AtaqueEnMapa): AnalisisAtaque {
 
   // A distancia con un enemigo pegado que puede actuar
   if (como === 'distancia' && fa) {
-    const yo = { x: fa.x, y: fa.y, ...casillasDe(e, fa) };
+    const yo = { ...lee.caja(fa), altura: fa.altura };
     const pegado = fichasDeEscena(e, at.escenaId).find((f) => {
       if (f.id === fa.id || !hostiles(e, at.atacanteId, f.actorId) || (!at.esDm && f.oculta)) return false;
-      const a = actorDe(e, f.actorId);
-      if (!a || a.caido || [...condicionesDe(e, f.actorId)].some((c) => NO_ACTUA.has(c))) return false;
-      return distanciaEntre(yo, { x: f.x, y: f.y, ...casillasDe(e, f) }, regla) <= 5;
+      if (distanciaFichas(yo, { ...lee.caja(f), altura: f.altura }, regla) > 5) return false;
+      const a = lee.actor(f.actorId);
+      return !!a && !a.caido && ![...condicionesDe(a)].some((c) => NO_ACTUA.has(c));
     });
-    if (pegado) { modos.push('desventaja'); motivos.push({ texto: `${actorDe(e, pegado.actorId)?.nombre ?? 'Un enemigo'} a 5 pies`, efecto: 'desventaja' }); }
+    if (pegado) { modos.push('desventaja'); motivos.push({ texto: `${lee.actor(pegado.actorId)?.nombre ?? 'Un enemigo'} a 5 pies`, efecto: 'desventaja' }); }
   }
 
   // Lo del atacante: lo de su hoja (si viene un Valor) o sus condiciones
@@ -193,7 +230,7 @@ export function analizarAtaque(e: Estado, at: AtaqueEnMapa): AnalisisAtaque {
     for (const v of at.bono.vent ?? []) { modos.push('ventaja'); motivos.push({ texto: v, efecto: 'ventaja' }); }
     for (const d of at.bono.desv ?? []) { modos.push('desventaja'); motivos.push({ texto: d, efecto: 'desventaja' }); }
   } else {
-    const a = actorDe(e, at.atacanteId);
+    const a = lee.actor(at.atacanteId);
     if (a) {
       const ef = efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones);
       for (const v of ef.ventAtaques) { modos.push('ventaja'); motivos.push({ texto: v, efecto: 'ventaja' }); }
@@ -202,7 +239,7 @@ export function analizarAtaque(e: Estado, at: AtaqueEnMapa): AnalisisAtaque {
   }
 
   // Lo del objetivo
-  const conds = condicionesDe(e, at.objetivoId);
+  const conds = condicionesDe(objetivo);
   for (const c of DAN_VENTAJA) if (conds.has(c)) { modos.push('ventaja'); motivos.push({ texto: `Objetivo ${NOMBRE[c].toLowerCase()}`, efecto: 'ventaja' }); }
   const cerca = distancia !== null && distancia <= 5;
   if (conds.has('derribado')) {
@@ -215,7 +252,7 @@ export function analizarAtaque(e: Estado, at: AtaqueEnMapa): AnalisisAtaque {
   if (criticoSeguro) motivos.push({ texto: 'A 5 pies, todo impacto es crítico', efecto: 'critico' });
 
   // Cobertura
-  const cobertura = at.cobertura ?? (fa && fo ? coberturaPorFichas(e, at.escenaId, at.atacanteId, at.objetivoId, at.esDm).cobertura : 'ninguna');
+  const cobertura = at.cobertura ?? (fa && fo ? coberturaPorFichas(e, at.escenaId, at.atacanteId, at.objetivoId, at.esDm, lee).cobertura : 'ninguna');
   if (cobertura !== 'ninguna') motivos.push({ texto: cobertura === 'total' ? NOMBRE_COBERTURA.total : `${NOMBRE_COBERTURA[cobertura]} (+${BONO_COBERTURA[cobertura]} CA)`, efecto: 'cobertura' });
 
   const modo = combinarModos(...modos);

@@ -176,9 +176,14 @@ export function motivoMover(e: Estado, f: Ficha, quien: { esDm: boolean; persona
  * diminutas comparten casilla).
  */
 export function casillasDe(e: Estado, f: Pick<Ficha, 'actorId'> & { tam?: Ficha['tam'] }): { ancho: number; alto: number } {
-  // El que ha puesto el Máster manda sobre el de su espacio
+  // El que ha puesto el Máster manda sobre el de su espacio (y entonces no hace falta leer el actor)
   if (f.tam && !motivoTam(f.tam)) return { ancho: f.tam.ancho, alto: f.tam.alto };
-  const esp = actorDe(e, f.actorId)?.espacio;
+  return casillasPorEspacio(f, actorDe(e, f.actorId)?.espacio);
+}
+
+/** Lo mismo con el espacio del actor ya leído (para quien recorre muchas fichas y guarda los actores). */
+export function casillasPorEspacio(f: { tam?: Ficha['tam'] }, esp: { ancho: number; largo: number } | undefined): { ancho: number; alto: number } {
+  if (f.tam && !motivoTam(f.tam)) return { ancho: f.tam.ancho, alto: f.tam.alto };
   const lado = (pies?: number) => Math.max(0.5, aMedia((pies ?? PIES_CASILLA) / PIES_CASILLA));
   return { ancho: lado(esp?.ancho), alto: lado(esp?.largo) };
 }

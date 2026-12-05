@@ -191,6 +191,18 @@ export interface AvisoOportunidad {
  * paso de la ruta (estaba dentro y deja de estarlo). Retirarse (Destrabarse) los quita todos. Para un jugador, las
  * fichas escondidas no avisan (no sabe que están).
  */
+/**
+ * Lo que cada enemigo aporta a los avisos (si puede reaccionar y hasta dónde golpea) no cambia mientras se arrastra:
+ * se guarda por estado (los estados no se cambian, se sustituyen) para no recalcular hojas en cada casilla.
+ */
+const amenazas = new WeakMap<Estado, Map<string, number | null>>();
+function amenazaDe(e: Estado, actorId: string): number | null {
+  let m = amenazas.get(e);
+  if (!m) { m = new Map(); amenazas.set(e, m); }
+  if (!m.has(actorId)) m.set(actorId, puedeAtaqueOportunidad(e, actorId) ? alcanceCuerpo(e, actorId) : null);
+  return m.get(actorId)!;
+}
+
 export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { retirado?: boolean; esDm?: boolean } = {}): AvisoOportunidad[] {
   const f = ficha(e, fichaId);
   if (!f || o.retirado || !ruta.pasos.length) return [];
@@ -199,8 +211,8 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
   for (const otra of fichasDeEscena(e, f.escenaId)) {
     if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId)) continue;
     if (!o.esDm && !fichaALaVista(e, otra)) continue;
-    if (!puedeAtaqueOportunidad(e, otra.actorId)) continue;
-    const alcance = alcanceCuerpo(e, otra.actorId);
+    const alcance = amenazaDe(e, otra.actorId);
+    if (alcance === null) continue;
     const suya = { x: otra.x, y: otra.y, ...casillasDe(e, otra) };
     const dentro = (p: Punto) => distanciaEntre({ x: p.x, y: p.y, ...tam }, suya, regla) <= alcance;
     let antes = dentro(f);

@@ -6,7 +6,7 @@ import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones
 import { actorDe } from './actor';
 import { prepararInstancias } from './encuentro';
 import { migrar } from './objetos';
-import { analizarAtaque, coberturaPorFichas, cruzaCaja, porcentaje, probabilidadImpacto, veProbabilidad } from './probabilidad';
+import { alcanceAtaqueConjuro, analizarAtaque, coberturaPorFichas, cruzaCaja, distanciaFichas, porcentaje, probabilidadImpacto, veProbabilidad } from './probabilidad';
 import type { Criatura, Estado } from './tipos';
 
 describe('probabilidad de impactar', () => {
@@ -20,6 +20,28 @@ describe('probabilidad de impactar', () => {
     expect(probabilidadImpacto(5, 15, { modo: 'ventaja' })).toBeCloseTo(1 - (9 / 20) ** 2);
     expect(probabilidadImpacto(5, 15, { modo: 'desventaja' })).toBeCloseTo((11 / 20) ** 2);
     expect(porcentaje(probabilidadImpacto(5, 15, { modo: 'ventaja' }))).toBe(80);
+  });
+  it('con ventaja y un dado de bono, el dado se tira una vez (no se repite con el d20)', () => {
+    // +1d4 con ventaja contra 15 y +0: necesita 14, 13, 12 u 11 según el d4
+    const esperado = [7, 8, 9, 10].reduce((s, c) => s + (1 - (1 - c / 20) ** 2) / 4, 0);
+    expect(probabilidadImpacto(0, 15, { modo: 'ventaja', dados: ['1d4'] })).toBeCloseTo(esperado);
+    expect(probabilidadImpacto(0, 15, { dados: ['-1d4'] })).toBeCloseTo((5 + 4 + 3 + 2) / 4 / 20);
+  });
+  it('el % nunca dice 0 ni 100 si queda un dado que lo cambie', () => {
+    expect(porcentaje(probabilidadImpacto(0, 40, { modo: 'desventaja' }))).toBe(1);
+    expect(porcentaje(probabilidadImpacto(30, 5, { modo: 'ventaja' }))).toBe(99);
+    expect(porcentaje(0)).toBe(0);
+  });
+  it('alcance de un conjuro de ataque', () => {
+    expect(alcanceAtaqueConjuro({ tipo: 'toque' })).toEqual({ cuerpo: 5 });
+    expect(alcanceAtaqueConjuro({ tipo: 'distancia', pies: 120 })).toEqual({ normal: 120 });
+    expect(alcanceAtaqueConjuro({ tipo: 'vista' }).normal).toBe(Number.POSITIVE_INFINITY);
+  });
+  it('la altura cuenta: volar a 30 pies saca de la espada', () => {
+    const suelo = { x: 0, y: 0, ancho: 1, alto: 1 };
+    expect(distanciaFichas(suelo, { x: 1, y: 0, ancho: 1, alto: 1, altura: 30 }, '5')).toBe(30);
+    expect(distanciaFichas(suelo, { x: 1, y: 0, ancho: 1, alto: 1, altura: 0 }, '5')).toBe(5);
+    expect(distanciaFichas(suelo, { x: 0, y: 0, ancho: 1, alto: 1, altura: 10 }, '5')).toBe(10);
   });
   it('un bono con dados (Bendición) se reparte cara a cara', () => {
     // +1d4: la media de necesitar 9, 8, 7 o 6 en el d20 con +5 contra 15
@@ -91,6 +113,13 @@ describe('un ataque en el mapa', () => {
     expect(daga.como).toBe('distancia');
     expect(daga.modo).toBe('desventaja');
     expect(daga.motivos.some((m) => m.texto === 'Distancia larga')).toBe(true);
+  });
+
+  it('un objetivo volando fuera del alcance de la espada', () => {
+    const e = hacer(preparada(), { tipo: 'mover-fichas', movs: [{ fichaId: 'l2', x: 1, y: 0, altura: 30 }] });
+    const r = analizarAtaque(e, { atacanteId: pj1.id, objetivoId: 'i:1', escenaId: 'esc', bono: 5, alcance: { cuerpo: 5 } });
+    expect(r.distancia).toBe(30);
+    expect(r.fueraDeAlcance).toBe(true);
   });
 
   it('condiciones del objetivo: derribado cerca da ventaja; paralizado a 5 pies, crítico seguro', () => {

@@ -63,7 +63,7 @@ export function ofertasAnte(e: Estado, disparo: Disparo, personajes: readonly st
     return reaccionesDe(e, id, disparo).flatMap((r) => {
       const pref = preferenciaDe(p, r.def.id);
       if (pref === 'nunca') return [];
-      return [{ personajeId: id, reaccionId: r.def.id, nombre: r.habilidad.nombre || r.def.nombre, texto: r.def.texto, disponible: r, sola: pref === 'siempre' }];
+      return [{ personajeId: id, reaccionId: r.def.id, nombre: r.def.nombre, texto: r.def.texto, disponible: r, sola: pref === 'siempre' }];
     });
   });
 }
