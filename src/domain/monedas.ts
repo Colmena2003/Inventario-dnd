@@ -62,8 +62,12 @@ export function repartir(botin: Monedas, n: number, convertir = false, activas: 
   if (n < 1) return { cada: { ...CERO }, resto: { ...botin } };
   if (convertir) {
     const total = valorPc(botin);
-    const cada = Math.floor(total / n);
-    return { cada: aMonedaAlta(cada, activas), resto: aMonedaAlta(total - cada * n, activas) };
+    // Lo que no llega a la moneda más pequeña de cada parte se queda en el resto (al tesoro), no se pierde
+    const cada = aMonedaAlta(Math.floor(total / n), activas);
+    const restoPc = total - valorPc(cada) * n;
+    const resto = aMonedaAlta(restoPc, activas);
+    const suelto = restoPc - valorPc(resto);
+    return { cada, resto: suelto ? { ...resto, pc: resto.pc + suelto } : resto };
   }
   const cada = { ...CERO }, resto = { ...CERO };
   for (const k of CLAVES) {

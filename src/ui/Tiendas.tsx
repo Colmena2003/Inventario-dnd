@@ -9,6 +9,7 @@ import type { EntradaCompendio, EntradaObjeto } from '../domain/compendio';
 import { estiloDe, tirar, type Tirada } from '../domain/dados';
 import { hoja } from '../domain/hoja';
 import { valorPc } from '../domain/monedas';
+import { atrapado } from '../domain/reglas';
 import { esperaA, pcDePo, precioJusto, precioVentaPc, textoPc, VENTA_PCT, type Articulo, type Tienda, type Trato } from '../domain/tiendas';
 import type { DatosFicha } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -101,7 +102,7 @@ function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => v
   // Al vender, el jugador escribe lo que quiere que le den (positivo) y se guarda como lo que paga la tienda
   const escrito = pcDePo(Number(oferta.replace(',', '.')));
   const ofertaPc = sinPrecio || oferta.trim() === '' ? justo : soloVende ? -Math.abs(escrito) : escrito;
-  const mios = estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pjId && !(o.contenedor && estado.objetos.some((y) => y.dentroDe === o.id)));
+  const mios = estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pjId && !atrapado(o) && !(o.contenedor && estado.objetos.some((y) => y.dentroDe === o.id)));
   const tratos = (estado.tratos ?? []).filter((x) => x.tiendaId === t.id && (esDm || x.personajeId === pjId)).sort((a, b) => b.actualizada - a.actualizada);
   const vendedor = (estado.conocidos ?? []).find((c) => c.id === t.vendedorId);
   const dinero = pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;

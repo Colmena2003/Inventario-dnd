@@ -274,7 +274,7 @@ function Carga() {
           {filas.map(({ p, peso: w }) => <div key={p.id} title={`${p.nombre}: ${fmtKg(w)} kg`} style={{ width: `${(w / max) * 100}%`, background: p.color }} />)}
           <div style={{ flex: 1, background: 'var(--t-1a1611)', border: '1px solid var(--t-3a2f1d)' }} />
         </div>
-        <span className="mon-cv" style={{ justifyContent: 'flex-end' }}><span><b>{fmtKg(peso)}</b> / {max} kg · {Math.round((peso / max) * 100)} %</span></span>
+        <span className="mon-cv" style={{ justifyContent: 'flex-end' }}><span><b>{fmtKg(peso)}</b> / {max} kg · {max > 0 ? Math.round((peso / max) * 100) : 0} %</span></span>
       </div>
     </section>
   );
