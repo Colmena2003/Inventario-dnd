@@ -13,6 +13,12 @@ export const NOMBRE_MONEDA: Record<ClaveMoneda, string> = { ppt: 'Platino', po: 
 
 export const CERO: Monedas = { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 };
 
+/** Reparte un saldo en PC en monedas: las piezas de oro que quepan y el resto en plata y cobre. */
+export function monedasDe(pc: number): Monedas {
+  const t = Math.max(0, Math.round(pc));
+  return { ppt: 0, po: Math.floor(t / 100), pe: 0, pp: Math.floor((t % 100) / 10), pc: t % 10 };
+}
+
 export const sumar = (a: Monedas, b: Monedas): Monedas =>
   ({ ppt: a.ppt + b.ppt, po: a.po + b.po, pe: a.pe + b.pe, pp: a.pp + b.pp, pc: a.pc + b.pc });
 export const escalar = (a: Monedas, k: number): Monedas =>

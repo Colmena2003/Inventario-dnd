@@ -7,7 +7,7 @@
 import datos from '../data/compendio/equipoInicial.json';
 import type { EntradaObjeto } from './compendio';
 import type { Catalogo } from './progresion';
-import type { Monedas } from './tipos';
+import { monedasDe } from './monedas';
 
 export type ItemEq =
   | { tipo: 'obj'; id: string; nombre: string; n: number }
@@ -125,11 +125,8 @@ export const pesoEnKg = (cat: Catalogo, lineas: { id: string; cantidad: number }
 /** Lo que queda tras las compras (en PC): el oro del equipo, más el que se añada a mano, menos lo gastado. */
 export const saldoEnPc = (oroEquipoPc: number, oroExtraPo: number | undefined, gastoPc: number) => oroEquipoPc + Math.round(Math.max(0, oroExtraPo ?? 0) * 100) - gastoPc;
 
-/** Reparte un saldo en PC en monedas: las piezas de oro que quepan y el resto en plata y cobre. */
-export function monedasDe(pc: number): Monedas {
-  const t = Math.max(0, Math.round(pc));
-  return { ppt: 0, po: Math.floor(t / 100), pe: 0, pp: Math.floor((t % 100) / 10), pc: t % 10 };
-}
+// monedasDe vive en monedas.ts: así los precios de la app no arrastran los datos del equipo inicial al arrancar
+export { monedasDe } from './monedas';
 
 /** «12 PO 5 PP» */
 export function textoDinero(pc: number): string {
