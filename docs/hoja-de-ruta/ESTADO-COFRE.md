@@ -33,6 +33,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-05 · Búsqueda de fallos, cuarta ronda** (rama `cofre/arreglos-fallos-4`, publicada en `main` con el sí de la
+dueña). `nombreDeActor` (`reglas.ts`): firma con el nombre entero si otro personaje empieza igual (`personajeDelJugador`
+y `actorDe` lo usan); espectador con nombre de personaje pasa a «X (espectador)»; `setRol` vacía tiradas y mensajes
+locales; el reloj conserva el mes por su nombre al cambiar de año. Fallos de la Mesa encontrados: en
+`cofre/incidencias` (INC nueva). Propuesto: crítico con más de 20 dados no se comparte (`MAX_DADOS`). Sin SQL.
+
 **2026-12-05 · Búsqueda de fallos, tercera ronda** (rama `cofre/arreglos-fallos-3`, publicada en `main` con el sí de la
 dueña). Inventario: bolsa llena al soltar en casilla, sintonía al dividir, `privadaPara` en `editarObjeto`, `leerCopia`
 valida y `importarCampana` no se queda colgada. Combate: `tirarSalvacion` falla sola FUE/DES con las condiciones que lo
