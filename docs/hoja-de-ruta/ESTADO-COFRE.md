@@ -5,11 +5,28 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Servidor (Supabase)
 (Lo pone al día la tarea C-1. El PC 1 lo mira antes de probar el tablero con la campaña real.)
-- SQL aplicado (lo hace el PC 1): hasta el `19` (`17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02, con el sí de la dueña).
+- SQL aplicado (lo hace el PC 1): hasta el `21` (`17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02; `20-pnj-registro` y `21-tiendas` el 2026-12-02, INC-8 en `cofre/incidencias`; todo con el sí de la dueña).
 - Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
 
 ## Pide a la Mesa
 (Lo que el Cofre necesita que cambie el PC 1. Nada por ahora.)
+
+## Pendiente (repaso del 2026-12-05)
+(Hecho fuera del PC 2, a petición de la dueña, cruzando `PC2-COFRE.md` con este diario y las ramas sin fusionar.
+El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
+- **Hecho:** C-3, C-4, C-5, C-7 y lo primero de C-6 (tamaño, idiomas, herramientas y pericias, conjuros a elegir).
+- **C-1, a medias:** pasar a tablas WUDZH9 y 52GC2C; cerrar `leer_party`/`guardar_party` (con su permiso); el bloqueo
+  de la cuota de 200 MB por campaña.
+- **C-2** (`mejora/comparativa-ataques`): sin hacer.
+- **C-6:** el resto de `PENDIENTE-AUTOMATIZAR.md`.
+- **C-8, crafteo:** sin empezar (la herramienta sigue con `pronto: true`).
+- **C-9:** solo si la dueña lo pide.
+- **Pedido por la Mesa:** aplicar las reglas de mesa `descansos` y `critico` (siguen en `REGLAS_SIN_APLICAR`).
+- **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1).
+- **Ramas sin fusionar en `main`:** `cofre/tablero-investigacion` (fase 3, sin publicar: INC-9),
+  `claude/keen-curie-to6tya` (comercio completo en tiendas), `cofre/incidencias`, `cofre/restos-auditoria`,
+  `cofre/fichas-mayus`, `cofre/cajon-alternar`; `funcion/a-huecos-combate-3` (antigua: comprobar si ya está dentro
+  antes de borrarla).
 
 ## Diario
 
