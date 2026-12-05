@@ -29,6 +29,7 @@ import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
 import { AtajosCantidad } from './ui/Contador';
 import { primerNombre } from './domain/reglas';
+import { igualDatos } from './domain/igual';
 
 /** Sin conexión o tras publicar una versión nueva: se avisa aquí sin tumbar el resto de la app. */
 const sinPantalla = (titulo: string) => () => ({
@@ -191,7 +192,7 @@ export default function App() {
       !destino.equipar && !objeto.equipadoEn && destino.posicion === undefined &&
       (destino.dentroDe
         ? destino.dentroDe === objeto.dentroDe
-        : !objeto.dentroDe && JSON.stringify(destino.propietario) === JSON.stringify(objeto.propietario));
+        : !objeto.dentroDe && igualDatos(destino.propietario, objeto.propietario));
     if (mismoSitio) return;
     if (conMayus && objeto.cantidad > 1) {
       setDividir({ objeto, destino });

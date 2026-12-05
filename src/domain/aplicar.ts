@@ -10,6 +10,7 @@ import { MAX_PARTES } from './dados';
 import type { EntradaRegistro, Estado, Objeto, ObjetivoAplicado, ParteAplicada } from './tipos';
 import { anotar } from './registro';
 import { sumarCombate } from './records';
+import { igualDatos } from './igual';
 
 export type Aplicacion = Extract<EntradaRegistro, { tipo: 'aplicacion' }>;
 
@@ -152,7 +153,7 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     const b = actorDe(r, o.id)!;
     const hecho = pet.cura ? b.pvActual - pv0 : (pv0 + t0) - (b.pvActual + b.pvTemporales);
     const m0 = e.personajes.find((p) => p.id === o.id)?.muerte, m1 = r.personajes.find((p) => p.id === o.id)?.muerte;
-    const muerte = JSON.stringify(m0 ?? null) !== JSON.stringify(m1 ?? null) ? { muerte: [m0 ?? null, m1 ?? null] as ObjetivoAplicado['muerte'] } : {};
+    const muerte = !igualDatos(m0 ?? null, m1 ?? null) ? { muerte: [m0 ?? null, m1 ?? null] as ObjetivoAplicado['muerte'] } : {};
     objetivos.push({ ...o, hecho: Math.max(0, hecho), ...(defensa ? { defensa } : {}), ...(partes ? { partes } : {}), pv: [pv0, b.pvActual], temp: [t0, b.pvTemporales], ...muerte });
   }
   if (!objetivos.length) throw new Error('Ninguno de esos objetivos sigue en la campaña');
@@ -180,7 +181,7 @@ export function deshacer(e: Estado, id: string): Estado {
     if (o.muerte) {
       const [m0, m1] = o.muerte;
       const ahora = r.personajes.find((p) => p.id === o.id)?.muerte ?? null;
-      if (JSON.stringify(ahora) !== JSON.stringify(m1)) throw new Error(`Las salvaciones de muerte de ${o.nombre} han cambiado desde entonces: deshazlo a mano`);
+      if (!igualDatos(ahora, m1)) throw new Error(`Las salvaciones de muerte de ${o.nombre} han cambiado desde entonces: deshazlo a mano`);
       r = { ...r, personajes: r.personajes.map((p) => { if (p.id !== o.id) return p; const { muerte: _m, ...x } = p; return m0 ? { ...x, muerte: m0 } : x; }) };
     }
   }

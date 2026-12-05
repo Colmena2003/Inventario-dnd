@@ -67,6 +67,7 @@ import type {
   AspectoObjeto,
   Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
+import { igualDatos } from './igual';
 
 /** Quién hace la acción: su rol en la mesa, el nombre con el que firma y, con cuentas, su usuario. */
 export interface Quien {
@@ -456,7 +457,7 @@ export function camposCambiados(antes: Personaje, despues: Personaje): CamposPer
   const d0 = despues as unknown as Record<string, unknown>;
   for (const k of new Set([...Object.keys(a0), ...Object.keys(d0)])) {
     if (k === 'id') continue;
-    if (JSON.stringify(a0[k]) !== JSON.stringify(d0[k])) r[k] = d0[k] === undefined ? null : d0[k];
+    if (!igualDatos(a0[k], d0[k])) r[k] = d0[k] === undefined ? null : d0[k];
   }
   return r as CamposPersonaje;
 }
@@ -489,7 +490,7 @@ function reducir(e: Estado, a: Accion): Estado {
   switch (a.tipo) {
     case 'mover-objeto': {
       // Si otro jugador ya lo ha movido, el movimiento se descarta: no se le quita a quien lo cogió
-      if (a.desde && JSON.stringify(objeto(e, a.objetoId)?.propietario) !== JSON.stringify(a.desde)) throw new ErrorAccion('Otro jugador lo ha movido antes');
+      if (a.desde && !igualDatos(objeto(e, a.objetoId)?.propietario, a.desde)) throw new ErrorAccion('Otro jugador lo ha movido antes');
       return moverObjeto(e, a.objetoId, a.destino, actor, a.cantidad);
     }
     case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));

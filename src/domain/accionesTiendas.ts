@@ -9,6 +9,7 @@ import { ErrorAccion } from './acciones';
 import { datosFicha, registrarEnBiblioteca } from './biblioteca';
 import { aplicarMonedas } from './monedas';
 import { cambiarCantidad, crearObjeto, eliminarObjeto, validarObjeto } from './objetos';
+import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
 import type { Rol } from './roles';
 import {
@@ -106,17 +107,20 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   if (!t) throw new ErrorAccion('Esa tienda ya no existe');
   const pj = e.personajes.find((p) => p.id === x.personajeId);
   if (!pj) throw new ErrorAccion('Ese personaje ya no existe');
-  // Lo que se compra: que siga en la tienda y queden bastantes
+  // Lo que se compra: que siga en la tienda y queden bastantes (sumando las líneas del mismo artículo)
+  const pedido = (id: string) => x.compra.filter((z) => z.articuloId === id).reduce((s, z) => s + z.cantidad, 0);
   for (const c of x.compra) {
     const art = t.articulos.find((y) => y.id === c.articuloId);
     if (!art) throw new ErrorAccion('Un artículo ya no está en la tienda');
-    if (art.quedan != null && art.quedan < c.cantidad) throw new ErrorAccion(`No quedan tantos: ${art.datos.nombre}`);
+    if (art.quedan != null && art.quedan < pedido(art.id)) throw new ErrorAccion(`No quedan tantos: ${art.datos.nombre}`);
   }
-  // Lo que se vende: que siga siendo suyo y tenga bastantes
+  // Lo que se vende: que siga siendo suyo, tenga bastantes (sumando las líneas del mismo objeto) y no esté atrapado
+  const vendido0 = (id: string) => x.vende.filter((z) => z.objetoId === id).reduce((s, z) => s + z.cantidad, 0);
   for (const v of x.vende) {
     const o = e.objetos.find((y) => y.id === v.objetoId);
     if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) throw new ErrorAccion('Un objeto que vendes ya no es tuyo');
-    if (o.cantidad < v.cantidad) throw new ErrorAccion(`Ya no tienes tantos: ${o.nombre}`);
+    if (o.cantidad < vendido0(o.id)) throw new ErrorAccion(`Ya no tienes tantos: ${o.nombre}`);
+    if (atrapado(o)) throw new ErrorAccion(motivoMaldito(o));
     if (o.contenedor && e.objetos.some((y) => y.dentroDe === o.id)) throw new ErrorAccion(`Vacía ${o.nombre} antes de venderla`);
   }
   // El dinero
