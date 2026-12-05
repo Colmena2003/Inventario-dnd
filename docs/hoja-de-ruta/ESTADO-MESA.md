@@ -37,6 +37,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
     `ofertasOportunidad` (con quién contesta: `esParaMi`). 3 pruebas.
   - Hoja `diseno/Objetivos.dc.html` (apuntar con T, chapa del %, cobertura, números flotantes, ventana de reacción,
     preferencias, atajos): **esperando el visto bueno de la dueña** antes de programar la pantalla.
+  - Repaso (mismo día): la ventaja ya no repetía bien con un dado de bono (Bendición: el d4 se tira una vez); el % no
+    dice 0 ni 100 si un dado lo cambia; la altura cuenta en la distancia (`distanciaFichas`: volar a 30 pies saca del
+    alcance de la espada); `alcanceAtaqueConjuro` para los conjuros de ataque; actores leídos una vez por estado
+    (WeakMap) al pasar el ratón, y `avisosOportunidad` ya no recalcula hojas en cada casilla del arrastre. Pendiente
+    aparte: `avisosOportunidad` aún no cuenta la altura. e2e de movimiento en verde.
   - Falta: toda la pantalla; `store/objetivo.ts` sigue con un solo objetivo y nadie lo marca desde el mapa (se arregla al
     programar el paso 1). Después: lo suelto de las áreas e invocaciones (puede pedir SQL).
 
