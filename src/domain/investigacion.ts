@@ -139,7 +139,27 @@ export interface CordelInv {
   actualizada: number;
 }
 
-export type ElementoInv = TableroInv | PiezaInv | CordelInv;
+/**
+ * Una zona de tinta: una mancha de color con nombre debajo de los pergaminos, para agrupar una facción, un lugar o una
+ * época. (x, y) es su esquina de arriba a la izquierda, en píxeles de la mesa. El color, el de los lacres (mismo
+ * significado).
+ */
+export interface ZonaInv {
+  clase: 'zona';
+  id: string;
+  tableroId: string;
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+  nombre: string;
+  color: ColorSello;
+  autor: string;
+  creada: number;
+  actualizada: number;
+}
+
+export type ElementoInv = TableroInv | PiezaInv | CordelInv | ZonaInv;
 
 /** Lo que se elige de una pieza al ponerla o editarla. */
 export interface DatosPieza {
@@ -241,6 +261,10 @@ export const ETIQUETA_MAX = 40;
 export const TABLEROS_MAX = 30;
 export const PIEZAS_POR_TABLERO = 300;
 export const CORDELES_POR_TABLERO = 400;
+export const ZONAS_POR_TABLERO = 60;
+export const NOMBRE_ZONA_MAX = 40;
+/** Lo más pequeña que puede ser una zona (píxeles de la mesa). */
+export const ZONA_MIN = 120;
 /** La mesa es grande, pero no infinita: lo que se clava cae dentro (píxeles). */
 export const MESA_LADO = 20000;
 /** «dm» como autor: lo puso el DM. */
@@ -255,6 +279,10 @@ export const elementosInv = (e: ConInv): ElementoInv[] => e.investigacion ?? [];
 export const tablerosInv = (e: ConInv): TableroInv[] => elementosInv(e).filter((x): x is TableroInv => x.clase === 'tablero');
 export const piezasInv = (e: ConInv): PiezaInv[] => elementosInv(e).filter((x): x is PiezaInv => x.clase === 'pieza');
 export const cordelesInv = (e: ConInv): CordelInv[] => elementosInv(e).filter((x): x is CordelInv => x.clase === 'cordel');
+export const zonasInv = (e: ConInv): ZonaInv[] => elementosInv(e).filter((x): x is ZonaInv => x.clase === 'zona');
+export const zonaInv = (e: ConInv, id: string) => zonasInv(e).find((x) => x.id === id);
+/** Las zonas de un tablero, las grandes debajo (para que una pequeña dentro de otra se pueda coger). */
+export const zonasDe = (e: ConInv, tableroId: string) => zonasInv(e).filter((x) => x.tableroId === tableroId).sort((a, b) => b.ancho * b.alto - a.ancho * a.alto);
 export const tableroInv = (e: ConInv, id: string) => tablerosInv(e).find((x) => x.id === id);
 export const piezaInv = (e: ConInv, id: string) => piezasInv(e).find((x) => x.id === id);
 export const cordelInv = (e: ConInv, id: string) => cordelesInv(e).find((x) => x.id === id);
@@ -317,6 +345,24 @@ export function motivoDatosCordel(d: Partial<DatosCordel>): string | null {
   if (d.color !== undefined && !existe(COLORES_CORDEL, d.color)) return 'Ese color de cordel no existe';
   if (d.etiqueta !== undefined && d.etiqueta.length > ETIQUETA_MAX) return `La etiqueta es muy larga: como mucho ${ETIQUETA_MAX} letras`;
   if (d.pos !== undefined && (!Number.isFinite(d.pos) || d.pos < POS_MIN || d.pos > POS_MAX)) return 'La etiqueta tiene que quedar sobre el cordel';
+  return null;
+}
+
+/** Por qué no vale este nombre o este color de zona (null si valen). */
+export function motivoDatosZona(d: { nombre?: string; color?: unknown }): string | null {
+  if (d.nombre !== undefined) {
+    if (!d.nombre.trim()) return 'Ponle nombre a la zona';
+    if (d.nombre.trim().length > NOMBRE_ZONA_MAX) return `El nombre es muy largo: como mucho ${NOMBRE_ZONA_MAX} letras`;
+  }
+  if (d.color !== undefined && !existe(COLORES_SELLO, d.color)) return 'Ese color de tinta no existe';
+  return null;
+}
+
+/** El rectángulo de una zona: dentro de la mesa y no más pequeño que ZONA_MIN. */
+export function motivoMarcoZona(r: { x: number; y: number; ancho: number; alto: number }): string | null {
+  if (![r.x, r.y, r.ancho, r.alto].every(Number.isFinite)) return 'Esa zona no está en la mesa';
+  if (r.ancho < ZONA_MIN || r.alto < ZONA_MIN) return 'Esa zona es demasiado pequeña';
+  if (Math.abs(r.x) > MESA_LADO || Math.abs(r.y) > MESA_LADO || Math.abs(r.x + r.ancho) > MESA_LADO || Math.abs(r.y + r.alto) > MESA_LADO) return 'Eso queda fuera de la mesa';
   return null;
 }
 
@@ -457,10 +503,11 @@ export function tMasCercano(a: { x: number; y: number }, b: { x: number; y: numb
   return Math.round(mejor * 1000) / 1000;
 }
 
-/** El rectángulo que ocupa todo lo de un tablero (para «Centrar»), o null si está vacío. */
-export function marcoDe(piezas: Pick<PiezaInv, 'x' | 'y'>[]) {
-  if (!piezas.length) return null;
-  const xs = piezas.map((p) => p.x), ys = piezas.map((p) => p.y);
-  const x = Math.min(...xs) - 160, y = Math.min(...ys) - 60;
-  return { x, y, ancho: Math.max(...xs) + 160 - x, alto: Math.max(...ys) + 320 - y };
+/** El rectángulo que ocupa todo lo de un tablero (para «Centrar»), con sus zonas de tinta, o null si está vacío. */
+export function marcoDe(piezas: Pick<PiezaInv, 'x' | 'y'>[], zonas: Pick<ZonaInv, 'x' | 'y' | 'ancho' | 'alto'>[] = []) {
+  if (!piezas.length && !zonas.length) return null;
+  const xs = [...piezas.flatMap((p) => [p.x - 160, p.x + 160]), ...zonas.flatMap((z) => [z.x, z.x + z.ancho])];
+  const ys = [...piezas.flatMap((p) => [p.y - 60, p.y + 320]), ...zonas.flatMap((z) => [z.y, z.y + z.alto])];
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, ancho: Math.max(...xs) - x, alto: Math.max(...ys) - y };
 }

@@ -239,7 +239,7 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
         // está bloqueado
         const ahora = leerFila(e, 'investigacion', c.fila);
         const mio = rol.tipo === 'jugador' ? rol.personajeId : '';
-        if (c.antes && c.despues && c.campos.every((k) => ['x', 'y', 'actualizada'].includes(k))) {
+        if (c.antes && c.despues && c.campos.every((k) => ['x', 'y', 'ancho', 'alto', 'actualizada'].includes(k))) {
           if (ahora?.bloqueada) return 'Está bloqueado: desbloquéalo antes de moverlo';
           break;
         }

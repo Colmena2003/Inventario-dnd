@@ -5,7 +5,7 @@ import { DESHACIBLES_INVESTIGACION, esAccionInvestigacion, TIPOS_INVESTIGACION }
 import { DESHACIBLES, huella, motivoDeshacer, restaurar } from './deshacer';
 import { usa } from './herramientas';
 import {
-  diasDe, textoDia, cordelesDe, cordelesInv, cordelVisto, piezaVista, vistaPieza, curvaCordel, puntoCordel, tMasCercano, giroDe, marcoDe, motivoDatosPieza, piezaInv, piezasDe, puedeCortar, tableroInicial,
+  diasDe, textoDia, zonasDe, cordelesDe, cordelesInv, cordelVisto, piezaVista, vistaPieza, curvaCordel, puntoCordel, tMasCercano, giroDe, marcoDe, motivoDatosPieza, piezaInv, piezasDe, puedeCortar, tableroInicial,
   tablerosInv, type DatosPieza,
 } from './investigacion';
 import { migrar } from './objetos';
@@ -266,6 +266,33 @@ describe('Tablero de investigación: la party y el Máster', () => {
     const h = huella(base, e).filter((c) => c.t === 'investigacion');
     expect(motivoDeshacer(e, uno.rol, h)).toMatch(/Máster/);
     expect(motivoDeshacer(e, dm.rol, h)).toBeNull();
+  });
+});
+
+describe('Tablero de investigación: zonas de tinta', () => {
+  const zona: CuerpoAccion = { tipo: 'poner-zona-inv', zonaId: 'z1', tableroId: 't1', x: 0, y: 0, ancho: 600, alto: 400, nombre: ' La Mano Negra ', color: 'negro' };
+
+  it('cualquiera que juegue pinta una zona con nombre; la cambia o la quita quien la pintó; moverla, cualquiera', () => {
+    const e = hacer(base, zona, uno);
+    expect(zonasDe(e, 't1')).toEqual([expect.objectContaining({ id: 'z1', nombre: 'La Mano Negra', color: 'negro', autor: pj1.id })]);
+    expect(() => hacer(e, { tipo: 'editar-zona-inv', zonaId: 'z1', cambios: { nombre: 'Otra' } }, dos)).toThrow(/solo lo cambia/);
+    expect(zonasDe(hacer(e, { tipo: 'editar-zona-inv', zonaId: 'z1', cambios: { color: 'azul' } }, uno), 't1')[0].color).toBe('azul');
+    const movida = hacer(e, { tipo: 'mover-zona-inv', zonaId: 'z1', x: 100, y: 50, ancho: 300, alto: 200 }, dos);
+    expect(zonasDe(movida, 't1')[0]).toMatchObject({ x: 100, y: 50, ancho: 300, alto: 200 });
+    expect(motivoDeshacer(movida, dos.rol, huella(e, movida))).toBeNull();
+    expect(() => hacer(e, { tipo: 'quitar-zona-inv', zonaId: 'z1' }, dos)).toThrow(/solo lo cambia/);
+    expect(zonasDe(hacer(e, { tipo: 'quitar-zona-inv', zonaId: 'z1' }, uno), 't1')).toEqual([]);
+    expect(motivoAccion(e, { ...zona, zonaId: 'z2', quien: miron })).toMatch(/espectador/);
+  });
+
+  it('comprueba el nombre, el color y el tamaño; las grandes van debajo; se van con su tablero', () => {
+    expect(() => hacer(base, { ...zona, nombre: ' ' } as CuerpoAccion, uno)).toThrow('nombre');
+    expect(() => hacer(base, { ...zona, color: 'rosa' } as never, uno)).toThrow('tinta');
+    expect(() => hacer(base, { ...zona, ancho: 50 } as CuerpoAccion, uno)).toThrow('pequeña');
+    const dos_ = hacer(hacer(base, { ...zona, zonaId: 'chica', ancho: 200, alto: 200 } as CuerpoAccion), zona);
+    expect(zonasDe(dos_, 't1').map((z) => z.id)).toEqual(['z1', 'chica']);
+    expect(zonasDe(hacer(dos_, { tipo: 'borrar-tablero-inv', tableroId: 't1' }), 't1')).toEqual([]);
+    expect(marcoDe([], [{ x: 10, y: 20, ancho: 300, alto: 200 }])).toEqual({ x: 10, y: 20, ancho: 300, alto: 200 });
   });
 });
 

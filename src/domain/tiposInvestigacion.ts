@@ -7,6 +7,7 @@ export const TIPOS_ACCION_INVESTIGACION = [
   'poner-pieza-inv', 'editar-pieza-inv', 'mover-pieza-inv', 'bloquear-pieza-inv', 'quitar-pieza-inv',
   'atar-cordel-inv', 'editar-cordel-inv', 'reatar-cordel-inv', 'cortar-cordel-inv',
   'estado-pieza-inv', 'ocultar-pieza-inv', 'ocultar-cordel-inv',
+  'poner-zona-inv', 'editar-zona-inv', 'mover-zona-inv', 'quitar-zona-inv',
 ] as const;
 
 export type NombreAccionInvestigacion = (typeof TIPOS_ACCION_INVESTIGACION)[number];

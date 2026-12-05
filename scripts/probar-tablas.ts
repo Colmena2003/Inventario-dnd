@@ -428,6 +428,16 @@ async function main() {
     const desRpc = await inRpc('ocultar-pieza-inv', { id: 'in-s', v: vi('in-s'), unset: ['oculta'] });
     comprobar('el jugador no esconde ni revela nada, ni saltándose la pantalla', !revJ.ok && revRpc.error?.code === '42501' && desRpc.error?.code === '42501',
       JSON.stringify({ revJ, revRpc: err(revRpc), desRpc: err(desRpc) }));
+    // Fase 3: zonas de tinta
+    const zDm = await dm.hacer(codigo, { tipo: 'poner-zona-inv', zonaId: 'in-z', tableroId: 'in-t', x: 0, y: 0, ancho: 400, alto: 300, nombre: 'Gremio', color: 'azul' });
+    await jug.leer(codigo);
+    const zMueve = await jug.hacer(codigo, { tipo: 'mover-zona-inv', zonaId: 'in-z', x: 20, y: 30, ancho: 500, alto: 300 });
+    await jug.leer(codigo);
+    const zNombre = await inRpc('editar-zona-inv', { id: 'in-z', v: vi('in-z'), set: { nombre: 'Mía' } });
+    await dm.bajar(codigo);
+    comprobar('el jugador mueve y agranda la zona del DM, pero no le cambia el nombre', zDm.ok && zMueve.ok && zNombre.error?.code === '42501'
+      && dm.estado.investigacion?.some((x) => x.id === 'in-z' && x.clase === 'zona' && x.ancho === 500 && x.nombre === 'Gremio') === true,
+    JSON.stringify({ zDm, zMueve, zNombre: err(zNombre) }));
     await jug.leer(codigo);
     const quitaJ = await jug.hacer(codigo, { tipo: 'quitar-pieza-inv', piezaId: 'in-j' });
     await dm.bajar(codigo);

@@ -227,7 +227,7 @@ begin
     elsif t = 'investigacion' then
       -- El tablero de investigación (domain/investigacion.ts, accionesInvestigacion.ts): un jugador crea tableros, piezas
       -- y cordeles firmados con uno de sus personajes y cambia o quita lo suyo. De lo de otro: mueve una pieza que no
-      -- esté bloqueada (solo su sitio) y corta un cordel atado a una pieza suya
+      -- esté bloqueada (solo su sitio) o una zona de tinta (su sitio y su tamaño) y corta un cordel atado a una pieza suya
       if cur.version is null then
         if c ? 'borrar' or not coalesce(c -> 'set' ->> 'autor', '') = any (l.pjs)
             or coalesce(c -> 'set', '{}') ?| array['oculta', 'loVen', 'revelada'] then
@@ -239,10 +239,11 @@ begin
             or exists (select 1 from jsonb_array_elements_text(coalesce(c -> 'unset', '[]')) k where k = any (array['oculta', 'loVen', 'revelada'])) then
           raise exception 'Eso del tablero no se cambia así' using errcode = '42501';
         end if;
-      elsif cur.datos ->> 'clase' = 'pieza' and not c ? 'borrar' and not coalesce((cur.datos ->> 'bloqueada')::boolean, false)
-          and not exists (select 1 from jsonb_object_keys(coalesce(c -> 'set', '{}')) k where not k = any (array['x', 'y', 'actualizada']))
+      elsif cur.datos ->> 'clase' in ('pieza', 'zona') and not c ? 'borrar' and not coalesce((cur.datos ->> 'bloqueada')::boolean, false)
+          and not exists (select 1 from jsonb_object_keys(coalesce(c -> 'set', '{}')) k
+            where not k = any (case when cur.datos ->> 'clase' = 'zona' then array['x', 'y', 'ancho', 'alto', 'actualizada'] else array['x', 'y', 'actualizada'] end))
           and jsonb_array_length(coalesce(c -> 'unset', '[]')) = 0 then
-        null; -- mueve lo de otro
+        null; -- mueve lo de otro (una zona, también su tamaño)
       elsif cur.datos ->> 'clase' = 'cordel' and c ? 'borrar' and exists (
           select 1 from public.e_investigacion p where p.party_id = p_id
             and p.id in (cur.datos ->> 'desde', cur.datos ->> 'hasta') and coalesce(p.datos ->> 'autor', '') = any (l.pjs)) then

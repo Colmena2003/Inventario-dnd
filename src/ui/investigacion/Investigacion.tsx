@@ -12,7 +12,7 @@ import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState, ty
 import type { CuerpoAccionInvestigacion } from '../../domain/accionesInvestigacion';
 import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
 import {
-  autorDe, diasDe, textoDia, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, cordelVisto, curvaCordel, DIBUJOS_SELLO, esSuyo, piezaVista,
+  autorDe, diasDe, textoDia, zonasDe, NOMBRE_ZONA_MAX, ZONA_MIN, type ZonaInv, type ColorSello, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, cordelVisto, curvaCordel, DIBUJOS_SELLO, esSuyo, piezaVista,
   ETIQUETA_MAX, giroDe, puntoCordel, tMasCercano, NOMBRE_SELLO_MAX, pxSello, TAMANOS_SELLO, hexCordel, marcoDe, NOMBRE_TABLERO_MAX, NOTA_MAX, piezasDe, PISTA_MAX, puedeCortar, SELLO_DE_TIPO,
   tableroInicial, tablerosInv, TITULO_MAX, type ColorCinta, type ColorCordel, type CordelInv, type TamanoSello, type DatosCordel, type DatosPieza, type EnlaceInv,
   type PiezaInv, type Sello, type TableroInv, type TipoEnlace, type TipoPieza,
@@ -169,6 +169,8 @@ type Dialogo =
   | { tipo: 'tablero'; tablero?: TableroInv }
   /** El Máster elige quién ve una pieza. */
   | { tipo: 'para-quien'; pieza: PiezaInv }
+  /** Nombre y color de una zona de tinta: nueva (con su rectángulo) o una que ya está. */
+  | { tipo: 'zona'; rect?: Rect; zona?: ZonaInv }
   | { tipo: 'pieza'; pieza: TipoPieza; x: number; y: number; cordelDesde?: string; archivo?: File }
   | { tipo: 'editar'; pieza: PiezaInv }
   | { tipo: 'traer'; x: number; y: number; cordelDesde?: string }
@@ -187,7 +189,13 @@ type Gesto =
   /** Llevando un extremo de un cordel ya atado (botón de la rueda): `fijo` es la pieza del otro extremo. */
   /** Arrastrando la etiqueta de un cordel a lo largo de él (`t`: dónde va ahora). */
   | { tipo: 'etiqueta'; cordelId: string; x0: number; y0: number; movido: boolean; t?: number; mia: boolean }
-  | { tipo: 'extremo'; cordelId: string; mueve: 'desde' | 'hasta'; fijo: string; x0: number; y0: number; movido: boolean };
+  | { tipo: 'extremo'; cordelId: string; mueve: 'desde' | 'hasta'; fijo: string; x0: number; y0: number; movido: boolean }
+  /** Una zona de tinta: por su nombre se mueve; por la esquina, se cambia de tamaño (`r`: cómo va ahora). */
+  | { tipo: 'zona'; id: string; modo: 'mover' | 'tamano'; x0: number; y0: number; z: Rect; movido: boolean; r?: Rect }
+  /** Pintando una zona nueva: de `a` (en la mesa) a donde esté el ratón. */
+  | { tipo: 'zona-nueva'; a: { x: number; y: number }; x0: number; y0: number; movido: boolean; r?: Rect };
+
+type Rect = { x: number; y: number; ancho: number; alto: number };
 
 interface Props {
   /** Abrir la ficha de un personaje de la party (la pestaña Individual). */
@@ -219,6 +227,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     () => (tablero ? cordelesDe(estado, tablero.id).filter((c) => cordelVisto(estado, c, quienMira)) : []),
     [estado, tablero, quienMira],
   );
+  const zonas = useMemo(() => (tablero ? zonasDe(estado, tablero.id) : []), [estado, tablero]);
   // La línea del tiempo: ver el tablero como estaba un día (lo descubierto después se aparta)
   const dias = useMemo(() => diasDe(piezas), [piezas]);
   const [hasta, setHasta] = useState<number | null>(null);
@@ -319,9 +328,9 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   /** «Centrar»: todo lo clavado a la vista (o el centro de la mesa si está vacía). */
   const centrar = useCallback(() => {
     const m = { ancho: mesa.current?.clientWidth ?? 1600, alto: mesa.current?.clientHeight ?? 800 };
-    const marco = marcoDe(piezas);
+    const marco = marcoDe(piezas, zonas);
     ponerCam(marco ? encuadrar(marco, m, 60) : { x: m.ancho / 2, y: m.alto / 3, zoom: 1 });
-  }, [piezas, ponerCam]);
+  }, [piezas, zonas, ponerCam]);
   // Al cambiar de tablero, se ve entero
   const tableroId = tablero?.id;
   useEffect(() => { const t = setTimeout(centrar, 30); return () => clearTimeout(t); }, [tableroId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -365,7 +374,9 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   const [objetivo, setObjetivo] = useState<{ id: string; ok: boolean } | null>(null);
   const ultimoClic = useRef<{ id: string; t: number } | null>(null);
   /** Lo marcado con un clic (un papel o sello, o un cordel): Supr lo borra. */
-  const [marcado, setMarcado] = useState<{ tipo: 'pieza' | 'cordel'; id: string } | null>(null);
+  const [marcado, setMarcado] = useState<{ tipo: 'pieza' | 'cordel' | 'zona'; id: string } | null>(null);
+  /** Con «Tinta» en la mano: arrastrar en la mesa pinta una zona nueva. */
+  const [pintando, setPintando] = useState(false);
   /** El sello elegido para atar con dos clics (clic en un sello y luego en otro). */
   const [origen, setOrigen] = useState<string | null>(null);
   /** Colocando un sello suelto: sigue al ratón, translúcido, hasta el clic que lo clava. */
@@ -384,6 +395,11 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
 
   const bajarMesa = (e: EventoPuntero) => {
     if (e.button !== 0) return;
+    if (pintando) {
+      gesto.current = { tipo: 'zona-nueva', a: enMesa(e.clientX, e.clientY), x0: e.clientX, y0: e.clientY, movido: false };
+      mesa.current?.setPointerCapture(e.pointerId);
+      return;
+    }
     gesto.current = { tipo: 'mesa', x0: e.clientX, y0: e.clientY, cam: cam.current, movido: false };
     mesa.current?.setPointerCapture(e.pointerId);
   };
@@ -416,6 +432,22 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     setTirando({ desde: mueve === 'desde' ? c.hasta : c.desde, x: m.x, y: m.y, cordelId: c.id });
     mesa.current?.setPointerCapture(e.pointerId);
   };
+
+  /** Una zona de tinta: por el nombre se arrastra; por la esquina de abajo a la derecha, se agranda o se encoge. */
+  const bajarZona = (e: EventoPuntero, z: ZonaInv, modo: 'mover' | 'tamano') => {
+    if (e.button !== 0 || colocando || pintando) return;
+    e.stopPropagation();
+    e.preventDefault();
+    gesto.current = { tipo: 'zona', id: z.id, modo, x0: e.clientX, y0: e.clientY, z: { x: z.x, y: z.y, ancho: z.ancho, alto: z.alto }, movido: false };
+    mesa.current?.setPointerCapture(e.pointerId);
+  };
+  /** Pinta una zona en pantalla en este rectángulo (sin guardar nada). */
+  const pintarZona = (el: HTMLElement | null | undefined, r: Rect) => {
+    if (!el) return;
+    el.style.left = `${r.x}px`; el.style.top = `${r.y}px`; el.style.width = `${r.ancho}px`; el.style.height = `${r.alto}px`;
+  };
+  const elZona = (id: string) => mundo.current?.querySelector<HTMLElement>(`[data-zona="${CSS.escape(id)}"]`);
+  const boceto = useRef<HTMLDivElement>(null);
 
   /** La etiqueta de un cordel: arrastrándola se lleva a lo largo del cordel; con un clic, sus opciones. */
   const [etiqueta, setEtiqueta] = useState<{ id: string; t: number } | null>(null);
@@ -505,6 +537,19 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       moverEnLaMesa(g.id, g.x, g.y);
       return;
     }
+    if (g.tipo === 'zona') {
+      const z = cam.current.zoom, k = { x: dx / z, y: dy / z };
+      g.r = g.modo === 'mover' ? { ...g.z, x: g.z.x + k.x, y: g.z.y + k.y }
+        : { ...g.z, ancho: Math.max(ZONA_MIN, g.z.ancho + k.x), alto: Math.max(ZONA_MIN, g.z.alto + k.y) };
+      pintarZona(elZona(g.id), g.r);
+      return;
+    }
+    if (g.tipo === 'zona-nueva') {
+      const b = enMesa(pt.x, pt.y);
+      g.r = { x: Math.min(g.a.x, b.x), y: Math.min(g.a.y, b.y), ancho: Math.abs(b.x - g.a.x), alto: Math.abs(b.y - g.a.y) };
+      if (boceto.current) { boceto.current.hidden = false; pintarZona(boceto.current, g.r); }
+      return;
+    }
     if (g.tipo === 'etiqueta') {
       if (!g.mia) return;
       const c = cordeles.find((x) => x.id === g.cordelId);
@@ -548,6 +593,8 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     const g = gesto.current;
     if (g?.tipo === 'pieza') { moverEnLaMesa(g.id); if (g.movido && firma) avisarMovimiento(false, g.id); }
     if (g?.tipo === 'etiqueta') { const c = cordeles.find((x) => x.id === g.cordelId); if (c) devolverEtiqueta(c); }
+    if (g?.tipo === 'zona') pintarZona(elZona(g.id), g.z);
+    if (boceto.current) boceto.current.hidden = true;
     if (fotograma.current !== null) { cancelAnimationFrame(fotograma.current); fotograma.current = null; }
     gesto.current = null; objetivoVisto.current = null;
     setArrastre(null); setTirando(null); setObjetivo(null); setEtiqueta(null);
@@ -611,6 +658,34 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       if (!hacer({ tipo: 'mover-pieza-inv', piezaId: g.id, x: Math.round(a.x), y: Math.round(a.y) })) devolver();
       return;
     }
+    if (g.tipo === 'zona-nueva') {
+      if (boceto.current) boceto.current.hidden = true;
+      const r = g.r;
+      if (!g.movido || !r || r.ancho < ZONA_MIN || r.alto < ZONA_MIN) { avisar('Arrastra en la mesa para pintar la zona (un poco más grande)', true); return; }
+      setPintando(false);
+      setDialogo({ tipo: 'zona', rect: { x: Math.round(r.x), y: Math.round(r.y), ancho: Math.round(r.ancho), alto: Math.round(r.alto) } });
+      return;
+    }
+    if (g.tipo === 'zona') {
+      const z = zonas.find((x) => x.id === g.id);
+      if (!z) return;
+      if (!g.movido) {
+        setMarcado({ tipo: 'zona', id: z.id });
+        // Doble clic en el nombre: su nombre y su color
+        const u = ultimoClic.current, ahora = performance.now();
+        ultimoClic.current = { id: z.id, t: ahora };
+        if (u?.id === z.id && ahora - u.t < 400) {
+          ultimoClic.current = null;
+          if (rol && esSuyo(z, rol)) setDialogo({ tipo: 'zona', zona: z });
+          else avisar(`Esa zona la pintó ${autorTexto(estado, z.autor)}: solo la cambia quien la pintó`, true);
+        }
+        return;
+      }
+      if (!g.r || !firma) { pintarZona(elZona(z.id), g.z); if (!firma) puedePoner(); return; }
+      const r = g.r;
+      if (!hacer({ tipo: 'mover-zona-inv', zonaId: z.id, x: Math.round(r.x), y: Math.round(r.y), ancho: Math.round(r.ancho), alto: Math.round(r.alto) })) pintarZona(elZona(z.id), g.z);
+      return;
+    }
     if (g.tipo === 'etiqueta') {
       setEtiqueta(null);
       const c = cordeles.find((x) => x.id === g.cordelId);
@@ -650,8 +725,10 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
 
   // Escape suelta lo que se tenga en la mano: el sello elegido para atar, el que se coloca o el cordel que se tira
   /** Borra un papel (con sus cordeles) o un cordel. Se deshace con Ctrl+Z. */
-  const borrar = (x: { tipo: 'pieza' | 'cordel'; id: string }) => {
-    const ok = x.tipo === 'pieza' ? hacer({ tipo: 'quitar-pieza-inv', piezaId: x.id }) : hacer({ tipo: 'cortar-cordel-inv', cordelId: x.id });
+  const borrar = (x: { tipo: 'pieza' | 'cordel' | 'zona'; id: string }) => {
+    const ok = x.tipo === 'pieza' ? hacer({ tipo: 'quitar-pieza-inv', piezaId: x.id })
+      : x.tipo === 'zona' ? hacer({ tipo: 'quitar-zona-inv', zonaId: x.id })
+      : hacer({ tipo: 'cortar-cordel-inv', cordelId: x.id });
     if (ok) setMarcado(null);
   };
   // Supr (o Retroceso) borra lo marcado; Esc lo desmarca. No mientras se escribe ni con una ventana abierta.
@@ -668,16 +745,17 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
   }); // eslint-disable-line react-hooks/exhaustive-deps
   // Si lo marcado desaparece (lo borró otro, o se cambió de tablero), se desmarca
   useEffect(() => {
-    if (marcado && !(marcado.tipo === 'pieza' ? piezas.some((x) => x.id === marcado.id) : cordeles.some((x) => x.id === marcado.id))) setMarcado(null);
-  }, [marcado, piezas, cordeles]);
+    const lista: { id: string }[] = marcado?.tipo === 'pieza' ? piezas : marcado?.tipo === 'zona' ? zonas : cordeles;
+    if (marcado && !lista.some((x) => x.id === marcado.id)) setMarcado(null);
+  }, [marcado, piezas, cordeles, zonas]);
 
   // Al soltar el cordel empezado (o atarlo), se apaga lo que estaba iluminado
   useEffect(() => { if (!origen && !gesto.current) { objetivoVisto.current = null; setObjetivo(null); } }, [origen]);
 
-  const enLaMano = !!(origen || colocando || tirando || arrastre || etiqueta);
+  const enLaMano = !!(origen || colocando || tirando || arrastre || etiqueta || pintando);
   useEffect(() => {
     if (!enLaMano) return;
-    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOrigen(null); setColocando(null); soltarTodo(); } };
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOrigen(null); setColocando(null); setPintando(false); soltarTodo(); } };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
   }, [enLaMano]);
@@ -704,6 +782,7 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     if (!tablero || !puedePoner()) return;
     if (!donde) {
       setOrigen(null);
+      setPintando(false);
       setColocando((c) => (c?.tipo === t ? null : { tipo: t, ...centroMesa() }));
       return;
     }
@@ -800,6 +879,17 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
     return o;
   };
 
+  const opcionesZona = (z: ZonaInv): OpcionMenu[] => {
+    const o: OpcionMenu[] = [{ titulo: z.nombre }];
+    if (!rol || !esSuyo(z, rol)) {
+      o.push({ texto: `La pintó ${autorTexto(estado, z.autor)}: solo la cambia quien la pintó`, icono: UI.persona, onClick: () => {}, desactivada: true });
+      return o;
+    }
+    o.push({ texto: 'Nombre y color', icono: UI.lapiz, onClick: () => setDialogo({ tipo: 'zona', zona: z }) });
+    o.push('separador', { texto: 'Borrar la zona  (Supr)', icono: UI.papelera, peligro: true, onClick: () => borrar({ tipo: 'zona', id: z.id }) });
+    return o;
+  };
+
   const opcionesTablero = (t: TableroInv): OpcionMenu[] => {
     const o: OpcionMenu[] = [{ titulo: t.nombre }];
     if (!rol || !esSuyo(t, rol)) {
@@ -874,13 +964,34 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
         <Esquinas />
         {tablero ? (
           <div
-            ref={mesa} className={`inv-mesa${tirando ? ' tirando' : ''}${origen ? ' atando' : ''}${colocando ? ' colocando' : ''}`}
+            ref={mesa} className={`inv-mesa${tirando ? ' tirando' : ''}${origen ? ' atando' : ''}${colocando ? ' colocando' : ''}${pintando ? ' pintando' : ''}`}
             onPointerDown={bajarMesa} onPointerMove={moverPuntero} onPointerUp={subirPuntero} onPointerCancel={soltarTodo}
             onAuxClick={(e) => e.preventDefault()} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
             onContextMenu={menuMesa}
           >
             <div ref={madera} className="inv-madera" aria-hidden="true" />
+            {/* El borde irregular de las manchas de tinta */}
+            <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+              <filter id="inv-tinta" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="7" />
+                <feDisplacementMap in="SourceGraphic" scale="34" />
+              </filter>
+            </svg>
             <div ref={mundo} className="inv-mundo">
+              {/* Las zonas de tinta, debajo de todo (las grandes primero) */}
+              {zonas.map((z) => {
+                const c = colorSello(z.color);
+                return (
+                  <div key={z.id} data-zona={z.id} className={`inv-zona${marcado?.tipo === 'zona' && marcado.id === z.id ? ' marcada' : ''}`}
+                    style={{ left: z.x, top: z.y, width: z.ancho, height: z.alto, '--tinta': c.lacre, '--tinta-clara': c.brillo } as CSSProperties}>
+                    <svg className="mancha" aria-hidden="true"><rect x="1.5%" y="2%" width="97%" height="96%" rx="48" filter="url(#inv-tinta)" /></svg>
+                    <button type="button" className="inv-zona-nombre" onPointerDown={(e) => bajarZona(e, z, 'mover')}
+                      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesZona(z)); }}>{z.nombre}</button>
+                    {firma && <span className="inv-zona-asa" aria-hidden="true" onPointerDown={(e) => bajarZona(e, z, 'tamano')} />}
+                  </div>
+                );
+              })}
+              <div ref={boceto} className="inv-zona boceto" hidden aria-hidden="true" />
               <svg className="inv-cordeles" aria-hidden="true">
                 {cordeles.map((c) => {
                   const a = sitios.get(c.desde), b = sitios.get(c.hasta);
@@ -971,6 +1082,11 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
                   <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 6 Q20 26 37 6" style={{ stroke: hexCordel(pluma.color) }} strokeDasharray={pluma.trazos ? '6 4' : undefined} /></svg>
                   <span>Cordel</span>
                 </button>
+                <button type="button" className={`inv-herramienta tinta${pintando ? ' on' : ''}`} data-tip-lado="der" aria-pressed={pintando}
+                  data-tip="Zona de tinta: arrastra en la mesa para pintarla" onClick={() => { setColocando(null); setOrigen(null); setPintando((v) => !v); }}>
+                  <svg viewBox="0 0 40 30" aria-hidden="true"><path d="M8 6c8-5 20-3 26 3s3 15-5 18-19 2-24-4S0 11 8 6z" /></svg>
+                  <span>Tinta</span>
+                </button>
                 {esDm && (
                   <button type="button" className={`inv-herramienta secreto${secreto ? ' on' : ''}`} data-tip-lado="der" aria-pressed={secreto}
                     data-tip={secreto ? 'En secreto: lo nuevo solo lo ves tú' : 'A la vista: lo nuevo lo ve la party'} onClick={() => setSecreto((v) => !v)}>
@@ -999,7 +1115,8 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
               <button type="button" className="inv-placa" onClick={centrar} data-tip="Centrar">Centrar</button>
             </div>
             <p className="inv-ayuda">
-              {colocando ? <>Haz clic donde quieras {colocando.tipo === 'enlace' ? 'traer algo de la campaña' : `clavar ${{ imagen: 'la imagen', nota: 'la nota', pista: 'la pista', sello: 'el sello', enlace: '' }[colocando.tipo]}`} · <kbd>Esc</kbd> para dejarlo</>
+              {pintando ? <>Arrastra en la mesa para pintar una zona de tinta · <kbd>Esc</kbd> para dejarlo</>
+                : colocando ? <>Haz clic donde quieras {colocando.tipo === 'enlace' ? 'traer algo de la campaña' : `clavar ${{ imagen: 'la imagen', nota: 'la nota', pista: 'la pista', sello: 'el sello', enlace: '' }[colocando.tipo]}`} · <kbd>Esc</kbd> para dejarlo</>
                 : tirando?.cordelId ? <>Suéltalo en otra cosa para atar ahí ese extremo · <kbd>Esc</kbd> para dejarlo como estaba</>
                 : origen ? <>Clic en otra cosa para atarla · clic en la mesa para clavar algo ya atado · <kbd>Esc</kbd> para soltar el cordel</>
                 : esDm && secreto ? 'En secreto: lo que clavas o atas ahora solo lo ves tú · clic derecho en algo para revelarlo a la party'
@@ -1077,6 +1194,17 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
           inicial={dialogo.cordel}
           onCancelar={() => setDialogo(null)}
           onGuardar={(d) => { if (hacer({ tipo: 'editar-cordel-inv', cordelId: dialogo.cordel.id, cambios: { ...d, etiqueta: d.etiqueta ?? '' } })) setDialogo(null); }}
+        />
+      )}
+      {dialogo?.tipo === 'zona' && tablero && (
+        <DialogoZona
+          inicial={dialogo.zona}
+          onCancelar={() => setDialogo(null)}
+          onGuardar={(nombre, color) => {
+            if (dialogo.zona) { if (hacer({ tipo: 'editar-zona-inv', zonaId: dialogo.zona.id, cambios: { nombre, color } })) setDialogo(null); return; }
+            const r = dialogo.rect!;
+            if (hacer({ tipo: 'poner-zona-inv', zonaId: crypto.randomUUID(), tableroId: tablero.id, ...r, nombre, color })) setDialogo(null);
+          }}
         />
       )}
       {dialogo?.tipo === 'para-quien' && (
@@ -1492,6 +1620,37 @@ function DialogoCordel({ inicial, onGuardar, onCancelar }: { inicial: CordelInv;
       <div className="acciones">
         <button type="button" className="inv-placa" onClick={onCancelar}>Cancelar</button>
         <button type="button" className="inv-placa pri" onClick={() => onGuardar(d)}>Guardar</button>
+      </div>
+    </Dialogo>
+  );
+}
+
+/** El nombre y el color de una zona de tinta (el color dice lo mismo que el del lacre). */
+function DialogoZona({ inicial, onGuardar, onCancelar }: { inicial?: ZonaInv; onGuardar: (nombre: string, color: ColorSello) => void; onCancelar: () => void }) {
+  const [nombre, setNombre] = useState(inicial?.nombre ?? '');
+  const [color, setColor] = useState<ColorSello>(inicial?.color ?? 'azul');
+  const vale = !!nombre.trim();
+  return (
+    <Dialogo titulo={inicial ? 'La zona de tinta' : 'Una zona de tinta nueva'} ancho={560} onCancelar={onCancelar}>
+      <label className="inv-campo">
+        <span className="k">Nombre <small>· una facción, un lugar, una época…</small></span>
+        <input autoFocus value={nombre} maxLength={NOMBRE_ZONA_MAX} placeholder="La Mano Negra, El puerto, Antes del incendio…"
+          onChange={(e) => setNombre(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && vale) onGuardar(nombre, color); }} />
+      </label>
+      <div className="inv-campo">
+        <span className="k">Color de la tinta</span>
+        <div className="inv-tintas" role="radiogroup" aria-label="Color de la tinta">
+          {COLORES_SELLO.map((c) => (
+            <button key={c.id} type="button" role="radio" aria-checked={color === c.id} className={`inv-tinta${color === c.id ? ' on' : ''}`}
+              style={{ '--tinta': c.lacre, '--tinta-clara': c.brillo } as CSSProperties} onClick={() => setColor(c.id)}>
+              <span className="gota" />{c.significado}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="acciones">
+        <button type="button" className="inv-placa" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="inv-placa pri" disabled={!vale} onClick={() => onGuardar(nombre, color)}>{inicial ? 'Guardar' : 'Pintar'}</button>
       </div>
     </Dialogo>
   );

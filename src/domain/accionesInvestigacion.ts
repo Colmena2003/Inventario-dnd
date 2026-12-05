@@ -14,6 +14,7 @@ import {
   autorDe, cordelesDe, cordelesDePieza, cordelInv, CORDELES_POR_TABLERO, esSuyo, limpiarCordel, limpiarPieza,
   motivoColorCinta, motivoDatosCordel, motivoDatosPieza, motivoNombreTablero, motivoSitio, piezaInv, piezasDe,
   PIEZAS_POR_TABLERO, puedeCortar, tableroInv, tablerosInv, TABLEROS_MAX, AUTOR_DM, deTodos, nombrePieza, ESTADOS_PIEZA, diaDeHoy,
+  motivoDatosZona, motivoMarcoZona, zonaInv, zonasDe, ZONAS_POR_TABLERO, type ColorSello, type ZonaInv,
   type ColorCinta, type EstadoPieza, type OcultaPieza, type CordelInv, type DatosCordel, type DatosPieza, type ElementoInv, type PiezaInv, type TipoPieza,
 } from './investigacion';
 import { anotar } from './registro';
@@ -54,7 +55,13 @@ export type CuerpoAccionInvestigacion =
    */
   | { tipo: 'ocultar-pieza-inv'; piezaId: string; oculta: OcultaPieza | null; loVen: string[] | null }
   /** Solo el Máster: esconde o revela un cordel. */
-  | { tipo: 'ocultar-cordel-inv'; cordelId: string; oculta: boolean };
+  | { tipo: 'ocultar-cordel-inv'; cordelId: string; oculta: boolean }
+  /** Una zona de tinta nueva (una mancha de color con nombre debajo de los pergaminos). */
+  | { tipo: 'poner-zona-inv'; zonaId: string; tableroId: string; x: number; y: number; ancho: number; alto: number; nombre: string; color: ColorSello }
+  | { tipo: 'editar-zona-inv'; zonaId: string; cambios: { nombre?: string; color?: ColorSello } }
+  /** Moverla o cambiarle el tamaño: cualquiera, como los pergaminos. */
+  | { tipo: 'mover-zona-inv'; zonaId: string; x: number; y: number; ancho: number; alto: number }
+  | { tipo: 'quitar-zona-inv'; zonaId: string };
 
 export type TipoAccionInvestigacion = CuerpoAccionInvestigacion['tipo'];
 
@@ -71,6 +78,7 @@ const SIN_FIRMA = 'Elige tu personaje para usar el tablero';
 const SIN_TABLERO = 'Ese tablero ya no está';
 const SIN_PIEZA = 'Eso ya no está en el tablero';
 const SIN_CORDEL = 'Ese cordel ya no está';
+const SIN_ZONA = 'Esa zona ya no está';
 const BLOQUEADA = 'Está bloqueado: desbloquéalo antes de moverlo';
 const SOLO_DM = 'Lo que se esconde y se revela lo decide el Máster';
 
@@ -87,8 +95,12 @@ function ajeno(e: Estado, x: { autor: string }, que: string): string {
  */
 export function motivoAccionInvestigacion(e: Estado, a: CuerpoAccionInvestigacion, rol: Rol): string | null {
   switch (a.tipo) {
-    case 'crear-tablero-inv':
+    case 'crear-tablero-inv': case 'poner-zona-inv': case 'mover-zona-inv':
       return autorDe(rol) ? null : SIN_FIRMA;
+    case 'editar-zona-inv': case 'quitar-zona-inv': {
+      const z = zonaInv(e, a.zonaId);
+      return !z || esSuyo(z, rol) ? null : ajeno(e, z, 'Esa zona');
+    }
     case 'poner-pieza-inv': case 'atar-cordel-inv':
       if (a.secreta && rol.tipo !== 'dm') return SOLO_DM;
       return autorDe(rol) ? null : SIN_FIRMA;
@@ -102,7 +114,7 @@ export function motivoAccionInvestigacion(e: Estado, a: CuerpoAccionInvestigacio
       const t = tableroInv(e, a.tableroId);
       if (!t || rol.tipo === 'dm') return null;
       if (!esSuyo(t, rol)) return ajeno(e, t, 'Ese tablero');
-      const deOtros = [...piezasDe(e, t.id), ...cordelesDe(e, t.id)].some((x) => !esSuyo(x, rol));
+      const deOtros = [...piezasDe(e, t.id), ...cordelesDe(e, t.id), ...zonasDe(e, t.id)].some((x) => !esSuyo(x, rol));
       return deOtros ? 'Ese tablero tiene cosas de otros: pídele al Máster que lo quite' : null;
     }
     case 'editar-pieza-inv': case 'bloquear-pieza-inv': case 'quitar-pieza-inv': case 'estado-pieza-inv': {
@@ -287,6 +299,34 @@ export function reducirInvestigacion(e: Estado, a: CuerpoAccionInvestigacion & C
     case 'cortar-cordel-inv': {
       if (!cordelInv(e, a.cordelId)) throw new ErrorAccion(SIN_CORDEL);
       return conInv(e, lista.filter((x) => x.id !== a.cordelId));
+    }
+    case 'poner-zona-inv': {
+      if (lista.some((x) => x.id === a.zonaId)) return e;
+      if (!tableroInv(e, a.tableroId)) throw new ErrorAccion(SIN_TABLERO);
+      comprobar(motivoDatosZona({ nombre: a.nombre, color: a.color }) ?? motivoMarcoZona(a));
+      if (zonasDe(e, a.tableroId).length >= ZONAS_POR_TABLERO) throw new ErrorAccion(`Un tablero aguanta ${ZONAS_POR_TABLERO} zonas: quita alguna antes`);
+      const zona: ZonaInv = {
+        clase: 'zona', id: a.zonaId, tableroId: a.tableroId, x: Math.round(a.x), y: Math.round(a.y), ancho: Math.round(a.ancho), alto: Math.round(a.alto),
+        nombre: a.nombre.trim(), color: a.color, autor: firma(a), creada: a.fecha, actualizada: a.fecha,
+      };
+      return conInv(e, [...lista, zona]);
+    }
+    case 'editar-zona-inv': {
+      const z = zonaInv(e, a.zonaId);
+      if (!z) throw new ErrorAccion(SIN_ZONA);
+      comprobar(motivoDatosZona(a.cambios));
+      const c = { ...(a.cambios.nombre !== undefined ? { nombre: a.cambios.nombre.trim() } : {}), ...(a.cambios.color ? { color: a.cambios.color } : {}) };
+      return cambiar(z.id, (x) => ({ ...x, ...c, actualizada: a.fecha }) as ZonaInv);
+    }
+    case 'mover-zona-inv': {
+      const z = zonaInv(e, a.zonaId);
+      if (!z) throw new ErrorAccion(SIN_ZONA);
+      comprobar(motivoMarcoZona(a));
+      return cambiar(z.id, (x) => ({ ...x, x: Math.round(a.x), y: Math.round(a.y), ancho: Math.round(a.ancho), alto: Math.round(a.alto), actualizada: a.fecha }) as ZonaInv);
+    }
+    case 'quitar-zona-inv': {
+      if (!zonaInv(e, a.zonaId)) throw new ErrorAccion(SIN_ZONA);
+      return conInv(e, lista.filter((x) => x.id !== a.zonaId));
     }
     case 'estado-pieza-inv': {
       const p = piezaInv(e, a.piezaId);
