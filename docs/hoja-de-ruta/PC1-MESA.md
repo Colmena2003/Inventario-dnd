@@ -84,7 +84,7 @@ permiso, la rama o el PR) y **esperar a que la dueña diga «sigue»**. Cada fas
 ### M-0. Preparar el repositorio para dos ordenadores ✅ (2026-11-30)
 Novedades en un archivo por entrada, estado por bloque, `sqlCadena.test.ts` y `accionesMesa.ts`. Ver `ESTADO-MESA.md`.
 
-### M-1. B1 · Escenas y lienzo
+### M-1. B1 · Escenas y lienzo ✅ salvo M-1g (medir en tableta de verdad)
 Rama `mesa/b1-lienzo` (y las que hagan falta, `mesa/b1-…`).
 1. Traer PixiJS 8 de la rama `prueba/pixi-lienzo` (la prueba es desechable: se rehace limpio en `src/tablero/`). El
    lienzo vive en el hueco de `EsqueletoMesa.tsx`; React solo para el marco y los paneles.
@@ -105,7 +105,7 @@ Rama `mesa/b1-lienzo` (y las que hagan falta, `mesa/b1-…`).
    descansos) y preguntar a la dueña cuáles entran.
 8. Medir: 60 fps con 100 fichas y un mapa de 8000 px en escritorio; **probar en una tableta de verdad** (pendiente de A.6).
 
-### M-2. B2 · Fichas en el mapa
+### M-2. B2 · Fichas en el mapa ✅
 Rama `mesa/b2-fichas`. Una ficha apunta a un actor (personaje o instancia, A2.1/A2.2): los PJ vinculados, los monstruos
 numerados al soltarlos («Lobo 1»), con PV tirados o medios según la regla de mesa. Se arrastran desde el grupo, las
 fichas, el bestiario del Máster y Recursos. **Todas se pintan con `Token.tsx`** (con su `tokenUrl`, nunca el retrato),
@@ -115,14 +115,14 @@ concentración, caído; auras sacadas de los efectos de la hoja; altura/vuelo; d
 bloquear fichas y pausar el movimiento de todos. **SQL pendiente** (pide permiso): que el nivel limitado del bestiario
 lleve `espacio` y `tokenUrl`, para que los jugadores vean el token de una criatura.
 
-### M-3. B3 · Movimiento y medición
+### M-3. B3 · Movimiento y medición ✅
 Rama `mesa/b3-movimiento`. Arrastre efímero (los demás ven el fantasma; se guarda una vez al soltar, canal de A1.6);
 regla con puntos intermedios, en pies y con el color del jugador; **ruta con el coste y el movimiento que queda**
 (`moverse` de `economia.ts`), en rojo lo que se pasa, Correr duplica; diagonales según la regla de mesa; terreno
 difícil; **aviso de ataque de oportunidad** al salir del alcance (`puedeAtaqueOportunidad`, `alcanceArma`); acciones
 comunes con botón (correr, retirarse, esquivar, esconderse, ayudar, empujar, agarrar); elegir velocidad (andar, volar…).
 
-### M-4. B4 · Combate en el tablero
+### M-4. B4 · Combate en el tablero ✅
 Rama `mesa/b4-combate`. Añadir lo seleccionado al combate; el panel de iniciativa deja al Máster **tirarla** (el motor
 está); clic en un retrato centra la ficha; la ficha activa resaltada y la cámara la sigue; acción, adicional, reacción
 y movimiento del activo con `IconoAccion`; **lo que pasa al cambiar de turno** (`pendientesTurno`: salvaciones,
@@ -130,14 +130,14 @@ daño continuo, regeneración, recargas, tiradas de muerte), que se quedó sin p
 el botón de **anunciar conjuro** de una criatura (`anunciar-conjuro`) y su panel de criatura en el mapa (bloque clicable,
 legendarias, reacciones); temporizador opcional; guarida en la iniciativa 20.
 
-### M-5. B6.1 · Niebla manual → **MÍNIMO JUGABLE**
+### M-5. B6.1 · Niebla manual → **MÍNIMO JUGABLE** ✅ (falta la partida de prueba con la dueña y el e2e con dos clientes)
 Rama `mesa/b6-niebla`. Rectángulo, polígono, círculo, pincel; cortar y rellenar; rellenar todo; vista previa como
 jugador. Lo tapado por niebla no se pinta en el jugador (decisión A.6: el servidor solo filtra la capa del Máster).
 **Al acabar**: prueba entera sin nube, Máster y dos jugadores (`e2e/mesa-*.e2e.ts` con dos clientes), en escritorio y
 tableta; si el PC 2 ya pasó las campañas a tablas, una partida de prueba con la dueña. Marcar B1–B4 y B6.1 ✅ en
 `ANALISIS.md`.
 
-### M-6. B5 · Objetivos, áreas y automatización
+### M-6. B5 · Objetivos, áreas y automatización (empezada: plantillas, salvaciones y áreas que se quedan, hechas)
 Rama `mesa/b5-objetivos`. Elegir objetivos en el mapa (T, Mayús) que viajan con la tirada (ya existe el objetivo
 marcado y el ataque contra su CA); probabilidad de acertar en % con sus motivos; alcance y desventaja por distancia
 (`alcanceDe`, `alcanceArma`); **plantillas de área** (cono, línea, cubo, esfera, cilindro, emanación) desde el conjuro
@@ -166,8 +166,9 @@ tocar sus componentes, que son del PC 2), accesibilidad (nombre de cada ficha, t
 exportar e importar escenas, atajos del tablero en su ventana de ayuda (A5.4).
 
 ### M-10. Listado C sobre el lienzo
-C2 **tablero de detective** de la party (tarjetas de PNJ, lugares y pistas unidas con hilos; usa el registro de PNJ del
-PC 2, C-5) y C3 **mapas del mundo** con notas de los jugadores (una escena en modo exploración, sin cuadrícula).
+C3 **mapas del mundo** con notas de los jugadores (una escena en modo exploración, sin cuadrícula).
+El C2 (**tablero de detective**) **pasó al Cofre** por decisión de la dueña el 2026-12-02: lo hace el PC 2 como
+herramienta del cofre (`TABLERO-INVESTIGACION.md`, rama `cofre/tablero-investigacion`), con `TableroLienzo` sin cambios.
 
 ### M-11. B10 · Más adelante (solo si la dueña lo pide)
 Hexagonal, pisos, superficies con efecto, clima y sonido, botones de acción y macros, generador de mapas. Voz y vídeo:
