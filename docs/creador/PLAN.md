@@ -57,6 +57,19 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
 
 ## 0. ESTADO (actualizar siempre)
 
+2026-12-05 (2) · d20 del personaje y tablero. `domain/tiradasPj.ts` (`ajustarD20`, automatismo nuevo `d20`): Afortunado
+(7 medianos + 2 kithkin, `esAfortunado`) repite el 1 natural que cuenta; Talento fiable (pícaro 11 o rasgo a mano) pone
+`minimo` = 10 + resto en pruebas de habilidad competente (la habilidad sale del motivo, `habilidadDeMotivo`). Se aplica en
+`anotarTirada` (registro.ts) y en las tiradas del dominio (iniciativa, pedidas, salvaciones, lanzamiento, muerte,
+Contrahechizo 2014, concentración); idempotente por la nota del motivo. Aguante de piedra (goliat MPMM y gigante de piedra
+2024, `esAguantePiedra`): reacción `piedra` en `REACCIONES` con `reconoce`, desde la tarjeta de la aplicación
+(`usar-reaccion` con `tirada` + `aplicacionId`), devuelve min(1d12+CON, PV perdidos) y gasta un uso; la marca es
+`efectoId: piedra:<aplicación>`. goliat MPMM entra en `USOS_COMPETENCIA`. Tablero: acción `color-area` + colores en el
+menú del área; figuras de color (`domain/figuras.ts`, `Escena.figuras`, acciones `figura-poner/editar/quitar`, solo DM,
+herramienta «Figuras» (D) en `FigurasMesa.tsx` con el dibujo de la niebla generalizado en `useDibujoForma`, pintadas en
+la capa `dibujo` del lienzo). Pendiente: Furia implacable (necesita tirada fuera del reductor: reacción o aviso),
+Indomable (repetir salvación fallada desde la tarjeta), Esquiva asombrosa que parta el daño, figuras de jugadores (B7).
+
 2026-12-05 · Rasgos de raza en la mesa (`domain/rasgosRaza.ts`, enchufado en `recetaDe` y `ajustarUsosPorNivel` de
 rasgosAuto.ts): recetas `aliento` (35 dracónidos: dados por nivel 2d6→5d6 / 1d10→4d10, usos 1 corto o competencia
 largo, salvación DES/CON por color contra 8 + CON + comp, varias criaturas con `OpcionRasgo.area`), `manos-sanadoras`

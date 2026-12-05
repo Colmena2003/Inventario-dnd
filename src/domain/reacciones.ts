@@ -11,6 +11,7 @@ import { espaciosConExtra, gastarEspacio, gastarPacto, lanzarConjuro, pacto } fr
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { actorDe, instancia, normalizar } from './actor';
 import { anotar } from './registro';
+import { ajustarD20 } from './tiradasPj';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
 import { aplicarEfecto, quitarEfectosSi } from './uso';
 import { edicionDe, edicionPj, type Edicion } from './ediciones';
@@ -20,6 +21,9 @@ import { hoja } from './hoja';
 import { primerNombre } from './reglas';
 import { tirarSalvacion } from './salvaciones';
 import { condicionDe, reglaDe } from './condiciones';
+import { cambiarPv } from './personajes';
+import { conPersonaje as fijarPj } from './conPersonaje';
+import { esAguantePiedra } from './rasgosRaza';
 
 export type Disparo = 'te-atacan' | 'te-danan' | 'lanzan-conjuro';
 
@@ -32,6 +36,8 @@ export interface DefReaccion {
   texto: string;
   /** Lo que se aplica solo a quien la usa. */
   efecto?: PlantillaEfecto;
+  /** Un rasgo que no se reconoce por su nombre (la raza entera lleva el de la raza): Aguante de piedra del goliat. */
+  reconoce?: (h: HabilidadPj) => boolean;
 }
 
 export const REACCIONES: DefReaccion[] = [
@@ -47,10 +53,20 @@ export const REACCIONES: DefReaccion[] = [
     id: 'contrahechizo', nombre: 'Contrahechizo', nombres: /^(contrahechizo|counterspell)$/, disparo: 'lanzan-conjuro',
     texto: 'Interrumpe el conjuro. 2014: falla si es de nivel igual o menor que tu espacio; si no, prueba con CD 10 + su nivel. 2024: quien lo lanza salva CON contra tu CD; si falla, se pierde y no gasta el espacio.',
   },
+  {
+    id: 'piedra', nombre: 'Aguante de piedra', nombres: /^(aguante de piedra|resistencia de piedra|aguante petreo|stone.?s endurance)$/, disparo: 'te-danan',
+    texto: 'Tira 1d12 + CON y reduce el daño recibido en ese total.', reconoce: esAguantePiedra,
+  },
   { id: 'absorber', nombre: 'Absorber elementos', nombres: /^(absorber elementos|absorb elements)$/, disparo: 'te-danan', texto: 'Resistencia a ese tipo de daño (ácido, frío, fuego, relámpago o trueno) hasta el inicio de su próximo turno.' },
 ];
 
 export interface ReaccionDisponible { def: DefReaccion; habilidad: HabilidadPj }
+
+/** ¿Es esa reacción la de ese rasgo? Por su nombre o, en las de raza, por lo que dice. */
+const encaja = (def: DefReaccion, h: HabilidadPj) => def.reconoce?.(h) || def.nombres.test(normalizar(h.nombre));
+
+/** El nombre de la reacción tal como se usa: el del rasgo o, si es la raza entera, el de la reacción. */
+export const nombreReaccion = (r: ReaccionDisponible) => (r.def.reconoce?.(r.habilidad) ? r.def.nombre : r.habilidad.nombre);
 
 /** El espacio más bajo con el que puede lanzar un conjuro de ese nivel (o la magia del pacto), o null si no le queda. */
 export function espacioPara(p: Personaje, nivel: number, extra: readonly number[] = [], ed?: Edicion): { nivel: number; pacto?: boolean } | null {
@@ -67,20 +83,46 @@ export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): 
   const p = e.personajes.find((x) => x.id === personajeId);
   if (!p || agotadoRecurso(e, personajeId, 'reaccion') || p.pvActual <= 0 || !automatico(e, 'reacciones')) return [];
   return (p.habilidades ?? []).flatMap((h) => {
-    const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(normalizar(h.nombre)));
+    const def = REACCIONES.find((r) => r.disparo === disparo && encaja(r, h));
     if (!def) return [];
+    // Un rasgo con usos (Aguante de piedra) sin ninguno que gastar
+    if (def.reconoce && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
     if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionDe(e))) return [];
     if (h.conjuro?.innato && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
     return [{ def, habilidad: h }];
   });
 }
 
+/**
+ * [MPMM, 5.5e] Aguante de piedra: los PV que devuelve, ya aplicado el daño de esa aplicación del registro. Reduce el
+ * daño en 1d12 + CON, así que devuelve eso o lo que le quitó el golpe de sus PV (lo que se comieron sus PV temporales
+ * no vuelve: ya se han gastado), lo que sea menos.
+ */
+export function devueltoPorPiedra(e: Estado, personajeId: string, aplicacionId: string, reduce: number): number {
+  const ap = (e.registro ?? []).find((x) => x.id === aplicacionId);
+  if (ap?.tipo !== 'aplicacion' || ap.estado !== 'hecha' || ap.cura) return 0;
+  const o = ap.objetivos.find((x) => x.id === personajeId);
+  const perdido = o?.pv ? o.pv[0] - o.pv[1] : o?.hecho ?? 0;
+  return Math.max(0, Math.min(reduce, perdido));
+}
+
+/** El motivo de la tirada de Aguante de piedra (con él se sabe que ya se usó contra ese golpe). */
+export const MOTIVO_PIEDRA = 'Aguante de piedra · 1d12 + CON';
+
+/** ¿Ya usó Aguante de piedra contra el daño de esa aplicación del registro? */
+export const piedraUsada = (e: Estado, personajeId: string, aplicacionId: string) =>
+  (e.registro ?? []).some((x) => x.tipo === 'tirada' && x.efectoId === `piedra:${aplicacionId}` && x.quien === personajeId);
+
+/** Lo que trae una reacción que tira dados: la tirada (ya hecha) y la aplicación del daño que la desencadena. */
+export interface ExtraReaccion { tirada?: Tirada; aplicacionId?: string }
+
 /** Usa la reacción: la gasta, gasta el espacio si es un conjuro, aplica su efecto y lo anota en el registro. */
-export function usarReaccion(e: Estado, personajeId: string, habilidadId: string, entrada: EntradaRegistro, efectoId: string): Estado {
+export function usarReaccion(e: Estado, personajeId: string, habilidadId: string, entrada: EntradaRegistro, efectoId: string, extra: ExtraReaccion = {}): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   const h = p?.habilidades?.find((x) => x.id === habilidadId);
-  const def = h && REACCIONES.find((r) => r.nombres.test(normalizar(h.nombre)));
+  const def = h && REACCIONES.find((r) => encaja(r, h));
   if (!p || !h || !def) throw new Error('Esa reacción ya no está en la ficha');
+  if (def.reconoce && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) throw new Error(`A ${p.nombre} no le quedan usos de ${def.nombre}`);
   if (agotadoRecurso(e, personajeId, 'reaccion')) throw new Error(`${p.nombre} ya ha gastado su reacción`);
   let r = e;
   if (h.conjuro) {
@@ -92,6 +134,20 @@ export function usarReaccion(e: Estado, personajeId: string, habilidadId: string
   r = gastar(r, personajeId, 'reaccion');
   // «Hasta el inicio de su próximo turno» apunta en qué turno se puso (turnos.ts)
   if (def.efecto) r = aplicarEfecto(r, [personajeId], { ...def.efecto, duracion: conTurno(def.efecto.duracion, e), id: efectoId });
+  // Los usos de un rasgo que los tiene
+  if (def.reconoce && h.usosMax != null) r = fijarPj(r, personajeId, (x) => ({ ...x, habilidades: (x.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usos: Math.max(0, (y.usos ?? y.usosMax ?? 1) - 1) } : y)) }));
+  // Aguante de piedra: devuelve lo que reduce del golpe que acaba de recibir
+  if (def.id === 'piedra' && extra.tirada && extra.aplicacionId) {
+    const t = extra.tirada;
+    if (piedraUsada(e, personajeId, extra.aplicacionId)) throw new Error(`${p.nombre} ya ha usado Aguante de piedra contra ese golpe`);
+    if (t.quien !== personajeId || t.motivo !== MOTIVO_PIEDRA || t.dados.length !== 1 || t.dados[0].tipo !== 'd12') throw new Error('Aguante de piedra se tira con 1d12');
+    const vuelve = devueltoPorPiedra(r, personajeId, extra.aplicacionId, Math.max(0, total(t)));
+    if (vuelve > 0) r = cambiarPv(r, personajeId, vuelve).estado;
+    const nota = vuelve > 0 ? `Aguante de piedra: reduce el daño en ${total(t)} y recupera ${vuelve} PV.` : `Aguante de piedra: reduce el daño en ${total(t)}, pero el golpe ya no le quitaba PV.`;
+    // Suelta en el registro (la tarjeta del daño no enseña sus respuestas); `efectoId` dice contra qué golpe fue
+    const { id, fecha, autor, quien } = entrada;
+    return anotar(r, { id, fecha, autor, quien, tipo: 'tirada', tirada: t, nota, efectoId: `piedra:${extra.aplicacionId}` } as EntradaRegistro);
+  }
   return anotar(r, entrada);
 }
 
@@ -139,10 +195,10 @@ export function prepararContrahechizo(e: Estado, personajeId: string, habilidadI
   if (ed === '2014') {
     if (nivel <= espacio.nivel) return { ok: true, plan: { espacio, edicion: ed, exito: true, texto: `${nombre} falla: el espacio de nivel ${espacio.nivel} lo anula` } };
     const cd = 10 + nivel;
-    const tirada = crearTirada({
+    const tirada = ajustarD20(e, crearTirada({
       quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: { d20: 1 },
       modificador: bonos.mod ?? 0, motivo: `Contrahechizo · prueba de característica de conjuros (CD ${cd})`, sinCritico: true,
-    }, generar);
+    }, generar), generar);
     const exito = total(tirada) >= cd;
     return { ok: true, plan: { espacio, edicion: ed, exito, tirada, texto: `${nombre} ${exito ? 'falla' : 'sigue: no supera la prueba'}` } };
   }

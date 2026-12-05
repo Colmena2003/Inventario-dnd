@@ -4,6 +4,7 @@
 
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { tiradaDeValor } from './ataques';
+import { ajustarD20 } from './tiradasPj';
 import { ABREV_CAR } from './catalogo';
 import { efectosCondiciones } from './condiciones';
 import { azar, crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
@@ -44,11 +45,12 @@ export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, 
     prep = tiradaDeValor({ ...v, ...(desv.length ? { desv: [...(v.desv ?? []), ...desv] } : {}) }, motivo, { salvacion: true });
   }
   const i = p ? undefined : instancia(e, actorId);
-  const tirada = crearTirada({
+  const creada = crearTirada({
     quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : a.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
     seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${a.nombre}`,
     ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
   }, generar);
+  const tirada = p ? ajustarD20(e, creada, generar) : creada;
   const t = total(tirada);
   return { tirada, total: t, supera: t >= cd };
 }

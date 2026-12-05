@@ -240,7 +240,7 @@ export function TarjetaAplicacion({ l }: { l: Aplicacion }) {
           </li>
         ))}
       </ul>
-      {l.estado === 'hecha' && !l.cura && <Reacciones ids={objetivos.filter((o) => (o.hecho ?? 0) > 0).map((o) => o.id)} disparo="te-danan" />}
+      {l.estado === 'hecha' && !l.cura && <Reacciones ids={objetivos.filter((o) => (o.hecho ?? 0) > 0).map((o) => o.id)} disparo="te-danan" aplicacionId={l.id} />}
       {(l.estado === 'propuesta' && (esDm || mia)) || (ultima && esDm) ? (
         <div className="tj-botones">
           {l.estado === 'propuesta' && esDm && <button type="button" className="tj-boton" onClick={() => confirmarAplicacion(l.id)}>Confirmar</button>}

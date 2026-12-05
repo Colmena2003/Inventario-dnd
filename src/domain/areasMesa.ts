@@ -150,6 +150,15 @@ export function moverAreaEfecto(e: Estado, actorId: string, efectoId: string, pl
   return { ...e, personajes: e.personajes.map(mover), ...(e.instancias ? { instancias: e.instancias.map(mover) } : {}) };
 }
 
+/** Cambia el color de un área puesta («#rrggbb»). Puro; si ya no está, no hace nada. */
+export function colorAreaEfecto(e: Estado, actorId: string, efectoId: string, color: string): Estado {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Ese color no es válido');
+  const pintar = <T extends { id: string; efectos?: EfectoTemporal[] }>(x: T): T =>
+    (x.id !== actorId || !x.efectos?.some((ef) => ef.id === efectoId && ef.area) ? x
+      : { ...x, efectos: x.efectos.map((ef) => (ef.id === efectoId && ef.area ? { ...ef, area: { ...ef.area, color: color.toLowerCase() } } : ef)) });
+  return { ...e, personajes: e.personajes.map(pintar), ...(e.instancias ? { instancias: e.instancias.map(pintar) } : {}) };
+}
+
 /** Mueve una plantilla entera (dx, dy casillas): la esfera, el cubo, el cono o la línea con su origen. */
 export function desplazar(p: Plantilla, dx: number, dy: number): Plantilla {
   if (p.forma === 'circulo' || p.forma === 'cuadrado') return { ...p, c: { x: p.c.x + dx, y: p.c.y + dy } };

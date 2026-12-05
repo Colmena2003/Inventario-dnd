@@ -2,7 +2,7 @@
 // alguien lanza un conjuro (Contrahechizo), a quien tiene una reacción del catálogo disponible le sale su botón. Solo lo
 // ven su jugador y el DM. Al DM, además, las reacciones del bloque de las criaturas en combate.
 
-import { espacioPara, reaccionesCriatura, reaccionesDe, type Disparo } from '../domain/reacciones';
+import { espacioPara, nombreReaccion, piedraUsada, reaccionesCriatura, reaccionesDe, type Disparo } from '../domain/reacciones';
 import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { edicionPj } from '../domain/ediciones';
 import { primerNombre } from '../domain/reglas';
@@ -11,11 +11,14 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { IconoAccion } from './IconoAccion';
 
-export function Reacciones({ ids, disparo }: { ids: string[]; disparo: Exclude<Disparo, 'lanzan-conjuro'> }) {
+export function Reacciones({ ids, disparo, aplicacionId }: { ids: string[]; disparo: Exclude<Disparo, 'lanzan-conjuro'>; aplicacionId?: string }) {
   const { estado, rol, usarReaccion } = useCofre();
   const avisar = useAvisar();
   const puede = (id: string) => rol?.tipo === 'dm' || (rol?.tipo === 'jugador' && rol.personajeId === id);
-  const filas = ids.filter(puede).flatMap((id) => reaccionesDe(estado, id, disparo).map((r) => ({ id, r })));
+  const filas = ids.filter(puede).flatMap((id) => reaccionesDe(estado, id, disparo)
+    // Aguante de piedra, una vez contra cada golpe (y solo desde la tarjeta del daño, que sabe cuánto entró)
+    .filter((r) => r.def.id !== 'piedra' || (!!aplicacionId && !piedraUsada(estado, id, aplicacionId)))
+    .map((r) => ({ id, r })));
   return (
     <>
       {filas.length > 0 && (
@@ -24,8 +27,8 @@ export function Reacciones({ ids, disparo }: { ids: string[]; disparo: Exclude<D
             const p = estado.personajes.find((x) => x.id === id)!;
             return (
               <button key={`${id}:${r.habilidad.id}`} type="button" className="apl-btn tj-reaccion" title={r.def.texto}
-                onClick={() => { if (!usarReaccion(id, r.habilidad.id)) avisar(`${primerNombre(p.nombre)} usa ${r.habilidad.nombre}`); }}>
-                <IconoAccion tipo="reaccion" tam={15} />{ids.length > 1 || rol?.tipo === 'dm' ? `${primerNombre(p.nombre)}: ` : ''}{r.habilidad.nombre}
+                onClick={() => { if (!usarReaccion(id, r.habilidad.id, aplicacionId)) avisar(`${primerNombre(p.nombre)} usa ${nombreReaccion(r)}`); }}>
+                <IconoAccion tipo="reaccion" tam={15} />{ids.length > 1 || rol?.tipo === 'dm' ? `${primerNombre(p.nombre)}: ` : ''}{nombreReaccion(r)}
               </button>
             );
           })}

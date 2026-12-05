@@ -1363,7 +1363,7 @@ export type EntradaRegistro = {
     objetoId?: string;
     /** En un ataque: sus efectos, copiados al atacar (con la CD ya calculada). */
     efectos?: EfectoAtaque[];
-    /** Tirada de un efecto de la entrada `respondeA`; «id:salv» es la salvación del objetivo contra ese efecto. */
+    /** Tirada de un efecto de la entrada `respondeA`; «id:salv» es la salvación del objetivo contra ese efecto. «piedra:<aplicación>»: Aguante de piedra contra ese golpe (reacciones.ts). */
     efectoId?: string;
     /** A quién apunta (A2.8): el objetivo que tenía marcado quien tiró. */
     objetivos?: string[];

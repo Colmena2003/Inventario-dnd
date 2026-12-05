@@ -11,7 +11,7 @@
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
 import { acabarFuriaConPesada, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
-import { cambiarEstiloDados, QUIEN_DM, type EstiloDados, type Tirada } from './dados';
+import { cambiarEstiloDados, esTirada, QUIEN_DM, type EstiloDados, type Tirada } from './dados';
 import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
@@ -33,7 +33,7 @@ import {
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } from './monedas';
 import { aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
-import { moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
+import { colorAreaEfecto, moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
 import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, esActor, fijarPvTemporalesActor, instancia, pasarTiempoCondiciones } from './actor';
@@ -140,6 +140,8 @@ export type CuerpoAccion =
   | { tipo: 'quitar-efecto'; personajeId: string; efectoId: string }
   /** Mueve el área que un conjuro ha dejado en el mapa (areasMesa.ts): la de quien lo lanza. */
   | { tipo: 'mover-area'; actorId: string; efectoId: string; plantilla: Plantilla }
+  /** Cambia el color de un área que se queda en el mapa (areasMesa.ts). */
+  | { tipo: 'color-area'; actorId: string; efectoId: string; color: string }
   | { tipo: 'terminar-concentracion'; personajeId: string }
   | { tipo: 'pasar-tiempo'; segundos: number }
   // El DM pone el reloj de la campaña en un día y una hora (reloj.ts)
@@ -175,7 +177,7 @@ export type CuerpoAccion =
   // ── Economía de acción (economia.ts) ──
   | { tipo: 'gastar'; actorId: string; recurso: Recurso; gastado: boolean }
   // Una reacción del catálogo (reacciones.ts): la gasta, con su espacio y su efecto, y lo anota
-  | { tipo: 'usar-reaccion'; personajeId: string; habilidadId: string; entrada: EntradaRegistro; efectoId: string }
+  | { tipo: 'usar-reaccion'; personajeId: string; habilidadId: string; entrada: EntradaRegistro; efectoId: string; tirada?: Tirada; aplicacionId?: string }
   /** A2.9: Contrahechizo contra el conjuro de la entrada `entradaId`, ya resuelto (reacciones.ts, prepararContrahechizo). */
   | { tipo: 'contrahechizo'; personajeId: string; habilidadId: string; entradaId: string; plan: PlanContrahechizo }
   /** Una criatura en combate usa una reacción de su bloque (solo el DM). */
@@ -371,7 +373,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return pj(a.plan.personajeId);
     case 'usar-rasgo':
       return pj(a.plan.personajeId);
-    case 'mover-area':
+    case 'mover-area': case 'color-area':
       // La de un personaje, su jugador (o el DM); la de una criatura, el DM
       return instancia(e, a.actorId) ? (esDm(rol) ? null : 'Las criaturas las lleva el DM') : pj(a.actorId);
     case 'lanzar-hechizo':
@@ -639,6 +641,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, enTurnoDe(a.cambios, e));
     case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
     case 'mover-area': return moverAreaEfecto(e, a.actorId, a.efectoId, a.plantilla);
+    case 'color-area': return colorAreaEfecto(e, a.actorId, a.efectoId, a.color);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
     case 'pasar-tiempo': return avanzarReloj(pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado, a.segundos);
     case 'fijar-reloj': return fijarReloj(e, a.dia, a.hora, a.minuto ?? 0);
@@ -725,7 +728,10 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'borrar-documento': return borrarDocumento(e, a.documentoId);
     case 'gastar': return gastar(e, a.actorId, a.recurso, a.gastado);
-    case 'usar-reaccion': return usarReaccion(e, a.personajeId, a.habilidadId, a.entrada, a.efectoId);
+    case 'usar-reaccion': {
+      if (a.tirada && !esTirada(a.tirada)) throw new Error('Esa tirada no vale');
+      return usarReaccion(e, a.personajeId, a.habilidadId, a.entrada, a.efectoId, { ...(a.tirada ? { tirada: a.tirada } : {}), ...(a.aplicacionId ? { aplicacionId: a.aplicacionId } : {}) });
+    }
     case 'contrahechizo': return usarContrahechizo(e, a.personajeId, a.habilidadId, a.entradaId, a.plan, { id: `c-${a.id}`, fecha: a.fecha, autor: a.quien.actor });
     case 'area-en-turno': return resolverAreaEnTurno(e, a.actorId, a.clave, a.entrada);
     case 'resolver-turno': return resolverPorTurno(e, a.actorId, a.clave, a.tirada, a.aplicar, { id: `t-${a.id}`, fecha: a.fecha, autor: a.quien.actor });

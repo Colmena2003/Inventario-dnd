@@ -8,6 +8,7 @@
 
 import type { Documento, Estado } from './tipos';
 import type { Niebla } from './niebla';
+import type { FiguraMesa } from './figuras';
 
 export interface Escena {
   id: string;
@@ -29,6 +30,8 @@ export interface Escena {
   dificil?: ZonaDificil[];
   /** La niebla que pinta el Máster (M-5, niebla.ts): tapa en pantalla a los jugadores. Sin ella, nada tapado. */
   niebla?: Niebla;
+  /** Las figuras de color que dibuja el Máster (B7, figuras.ts), en orden: la última, encima. */
+  figuras?: FiguraMesa[];
   creada: number;
   actualizada: number;
 }

@@ -11,6 +11,7 @@ import { gastarModoSiguiente } from '../modoSiguiente';
 import { objetivoActual } from '../objetivo';
 import { claseDe } from '../../domain/records';
 import { esActor } from '../../domain/actor';
+import { ajustarD20 } from '../../domain/tiradasPj';
 
 export interface AreaRegistro {
   /** Apunta una tirada y, si no es privada, se la enseña al resto de la party. */
@@ -47,7 +48,9 @@ export function useRegistro(b: Base, difundir: (t: Tirada) => void, setRegistroL
       return entrada;
     };
 
-    const anotarTirada = async (t: Tirada, extra: ExtraTirada = {}, o: { regla?: boolean } = {}) => {
+    const anotarTirada = async (t0: Tirada, extra: ExtraTirada = {}, o: { regla?: boolean } = {}) => {
+      // Afortunado y Talento fiable, en las que tira la ficha (las del dominio ya vienen hechas: no se repiten)
+      const t = ajustarD20(b.estado, t0);
       // Un daño fijo (el golpe desarmado sin dado) no tiene nada que lanzar a la mesa: se anota sin más
       if (t.dados.length) lanzarDados(t);
       const { objeto, rasgo, ...enRegistro } = extra;

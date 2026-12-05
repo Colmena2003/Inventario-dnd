@@ -8,6 +8,7 @@ import { motivoAccion } from '../../domain/acciones';
 import { prepararInstancias, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
 import { prepararIniciativa, puestoFijo } from '../../domain/iniciativa';
 import { tiradaDeValor } from '../../domain/ataques';
+import { ajustarD20 } from '../../domain/tiradasPj';
 import { cdConcentracion, prepararSalvacionMuerte } from '../../domain/automatizacion';
 import { crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
@@ -27,7 +28,7 @@ import { previa, type PeticionAplicacion } from '../../domain/aplicar';
 import { modoAutomatismo } from '../../domain/automatismos';
 import { prepararRespuesta, type DatosPedida } from '../../domain/pedidas';
 import type { Recurso } from '../../domain/economia';
-import { prepararContrahechizo, reaccionesDe } from '../../domain/reacciones';
+import { MOTIVO_PIEDRA, nombreReaccion, prepararContrahechizo, reaccionesDe } from '../../domain/reacciones';
 import { concentracionDe, pasarTiempo } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
@@ -59,6 +60,8 @@ export interface AreaCombate {
   tirarDanoConjuro: (entradaId: string, personajeId: string | undefined, d: DanoPendiente) => Promise<void>;
   /** Mueve el área que ha dejado un conjuro en el mapa (la lleva el efecto `efectoId` de quien lo lanzó). */
   moverArea: (actorId: string, efectoId: string, plantilla: Plantilla) => string | null;
+  /** Cambia el color de un área que se queda en el mapa. */
+  colorArea: (actorId: string, efectoId: string, color: string) => string | null;
   /** Repite el área sobre quien esté dentro ahora: tiran su salvación y sale su tarjeta con el botón del daño. */
   repetirArea: (actorId: string, efectoId: string) => Promise<string | null>;
   /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
@@ -109,7 +112,8 @@ export interface AreaCombate {
   gastarRecurso: (actorId: string, recurso: Recurso, gastado: boolean) => string | null;
   moverseActor: (actorId: string, pies: number) => string | null;
   /** Usa una reacción del catálogo (reacciones.ts) de ese personaje: la gasta, con su espacio y su efecto, y lo anota. */
-  usarReaccion: (personajeId: string, habilidadId: string) => string | null;
+  /** Con `aplicacionId`, la reacción es contra ese daño del registro (Aguante de piedra devuelve lo que reduce). */
+  usarReaccion: (personajeId: string, habilidadId: string, aplicacionId?: string) => string | null;
   /** A2.9: Contrahechizo contra el conjuro de esa entrada (con un espacio de ese nivel o el más bajo que le quede). */
   contrahechizo: (personajeId: string, habilidadId: string, entradaId: string, nivelEspacio?: number) => string | null;
   /** El DM usa una reacción del bloque de una criatura en combate. */
@@ -149,7 +153,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      */
     const salvarConcentracion = (p: Personaje, conjuro: string, dano: number) => {
       const cd = cdConcentracion(dano, edicionDe(estado));
-      const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(hoja(estado, p).salvaciones.con, `Concentración en ${conjuro} · salvación de CON`) });
+      const t = ajustarD20(estado, crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(hoja(estado, p).salvaciones.con, `Concentración en ${conjuro} · salvación de CON`) }));
       const falla = total(t) < cd;
       void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
         .then(() => { if (falla) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });
@@ -297,6 +301,10 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (b.mirar) return mirando();
       return b.hacer({ tipo: 'mover-area', actorId, efectoId, plantilla }, { avisar: true }) ?? null;
     };
+    const colorArea = (actorId: string, efectoId: string, color: string) => {
+      if (b.mirar) return mirando();
+      return b.hacer({ tipo: 'color-area', actorId, efectoId, color }, { avisar: true }) ?? null;
+    };
     const repetirArea = async (actorId: string, efectoId: string) => {
       const p = estado.personajes.find((x) => x.id === actorId);
       const m = b.mirar ? mirando() : p ? b.sinPermiso({ personajeId: p.id }) : b.rol?.tipo === 'dm' ? null : 'Las criaturas las lleva el DM';
@@ -428,12 +436,19 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const usarLegendaria = (instanciaId: string, delta: 1 | -1) => b.hacer({ tipo: 'legendaria', instanciaId, delta }, { avisar: true });
     const gastarRecurso = (actorId: string, recurso: Recurso, gastado: boolean) => b.hacer({ tipo: 'gastar', actorId, recurso, gastado }, { avisar: true });
     const moverseActor = (actorId: string, pies: number) => b.hacer({ tipo: 'moverse', actorId, pies }, { avisar: true });
-    const usarReaccion = (personajeId: string, habilidadId: string) => {
+    const usarReaccion = (personajeId: string, habilidadId: string, aplicacionId?: string) => {
       const p = estado.personajes.find((x) => x.id === personajeId);
       const r = reaccionesDe(estado, personajeId, 'te-atacan').concat(reaccionesDe(estado, personajeId, 'te-danan')).find((x) => x.habilidad.id === habilidadId);
       if (!p || !r) return 'Esa reacción ya no se puede usar';
       // Como un «/me» en el registro: «usa Escudo como reacción: +5 a la CA…»
-      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto: `usa ${r.habilidad.nombre} como reacción: ${r.def.texto}` });
+      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto: `usa ${nombreReaccion(r)} como reacción: ${r.def.texto}` });
+      // Aguante de piedra: 1d12 + CON a la mesa y, cuando se paran los dados, devuelve lo que reduce del golpe
+      if (r.def.id === 'piedra' && aplicacionId) {
+        const tirada = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: { d12: 1 }, modificador: hoja(estado, p).mod.con, motivo: MOTIVO_PIEDRA, minimo: 0 });
+        lanzarDados(tirada);
+        void esperarTirada(tirada.id).then(() => { b.hacer({ tipo: 'usar-reaccion', personajeId, habilidadId, entrada, efectoId: nuevoId('ef'), tirada, aplicacionId }, { avisar: true }); });
+        return null;
+      }
       return b.hacer({ tipo: 'usar-reaccion', personajeId, habilidadId, entrada, efectoId: nuevoId('ef') }, { avisar: true });
     };
     const contrahechizo = (personajeId: string, habilidadId: string, entradaId: string, nivelEspacio?: number) => {
@@ -471,7 +486,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }

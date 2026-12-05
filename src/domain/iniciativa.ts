@@ -12,6 +12,7 @@
 // no la enseña (`ordenVisible`).
 
 import { tiradaDeValor } from './ataques';
+import { ajustarD20 } from './tiradasPj';
 import { instancia, lista, plantillaDe } from './actor';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, azar, type Tirada } from './dados';
@@ -76,11 +77,12 @@ export function prepararIniciativa(
     const prep = tiradaDeValor(v, `Iniciativa${sorprendido ? ' · sorprendido' : ''}`);
     const p = e.personajes.find((x) => x.id === id);
     const i = p ? undefined : instancia(e, id);
-    const t = crearTirada({
+    const t0 = crearTirada({
       quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : i!.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
       seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${claveGrupo ? `${plantillaDe(e, i!)?.nombre ?? i!.nombre} (todas)` : i!.nombre}`,
       ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
     }, o.generar ?? azar);
+    const t = p ? ajustarD20(e, t0, o.generar ?? azar) : t0;
     if (claveGrupo) grupos.set(claveGrupo, total(t));
     tiradas.push(t);
     puestos.push({ id, tipo: b.tipo, iniciativa: total(t), desempate: b.desempate, ...(sorprendido ? { sorprendido: true } : {}) });

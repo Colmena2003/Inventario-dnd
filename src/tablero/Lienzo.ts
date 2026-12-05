@@ -10,7 +10,8 @@
 // PixiJS ya pasa las coordenadas del ratón a píxeles de diseño (divide por el tamaño en pantalla del canvas).
 
 import { Application, BlurFilter, Container, Graphics, RenderTexture, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
-import { hayNiebla, type Niebla, type TrazoNiebla } from '../domain/niebla';
+import { hayNiebla, type FormaNiebla, type Niebla } from '../domain/niebla';
+import type { FiguraMesa } from '../domain/figuras';
 import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
 import { mosaicos } from './mosaicos';
@@ -54,19 +55,22 @@ const BORDE = 0x8f774e;
 const COLOR_NIEBLA = 0x0b0e11;
 const ALFA_NIEBLA_MASTER = 0.55;
 
-/** Dibuja un trazo de niebla (en casillas) en píxeles del mapa. */
-function formaNiebla(g: Graphics, t: TrazoNiebla, px: number, ox: number, oy: number) {
+/**
+ * Dibuja una forma de la niebla o de una figura (en casillas) en píxeles del mapa, con ese relleno. Con `borde`, el
+ * contorno opaco del mismo color (el pincel no lleva: es una línea gruesa).
+ */
+function formaNiebla(g: Graphics, t: FormaNiebla, px: number, ox: number, oy: number, relleno: { color: number; alpha?: number } = { color: COLOR_NIEBLA }, borde?: number) {
   const X = (x: number) => ox + x * px, Y = (y: number) => oy + y * px;
-  const relleno = { color: COLOR_NIEBLA };
+  const linea = borde ? { color: relleno.color, width: borde, alpha: 1 } : null;
   switch (t.f) {
-    case 'rect': g.rect(X(t.x), Y(t.y), t.ancho * px, t.alto * px).fill(relleno); break;
-    case 'circulo': g.circle(X(t.x), Y(t.y), t.r * px).fill(relleno); break;
-    case 'poligono': g.poly(t.p.map((n, i) => (i % 2 ? Y(n) : X(n)))).fill(relleno); break;
+    case 'rect': g.rect(X(t.x), Y(t.y), t.ancho * px, t.alto * px).fill(relleno); if (linea) g.stroke(linea); break;
+    case 'circulo': g.circle(X(t.x), Y(t.y), t.r * px).fill(relleno); if (linea) g.stroke(linea); break;
+    case 'poligono': g.poly(t.p.map((n, i) => (i % 2 ? Y(n) : X(n)))).fill(relleno); if (linea) g.stroke(linea); break;
     case 'pincel':
       if (t.p.length === 2) { g.circle(X(t.p[0]), Y(t.p[1]), t.r * px).fill(relleno); break; }
       g.moveTo(X(t.p[0]), Y(t.p[1]));
       for (let i = 2; i + 1 < t.p.length; i += 2) g.lineTo(X(t.p[i]), Y(t.p[i + 1]));
-      g.stroke({ color: COLOR_NIEBLA, width: 2 * t.r * px, cap: 'round', join: 'round' });
+      g.stroke({ ...relleno, width: 2 * t.r * px, cap: 'round', join: 'round' });
       break;
   }
 }
@@ -406,6 +410,7 @@ export class LienzoTablero {
     const mismoMundo = !!antes && antes.ancho === v.ancho && antes.alto === v.alto && antes.mapa?.url === v.mapa?.url;
     this.pintarCuadricula();
     this.pintarFondo();
+    this.pintarFiguras();
     this.pintarNiebla();
     this.pintar();
     // Al volver a la Mesa (desde el Cofre) el lienzo es nuevo: vuelve a la vista que tenía en ese mapa
@@ -484,6 +489,33 @@ export class LienzoTablero {
     capa.addChild(g);
     // El borde del mundo va siempre, aunque se oculte la cuadrícula: dice dónde acaba el mapa
     this.marco.clear().rect(0, 0, v.ancho, v.alto).stroke({ color: BORDE, alpha: 0.5, width: 1, pixelLine: true });
+  }
+
+  // ---- Figuras de color (B7, domain/figuras.ts) ----
+
+  private figuras: readonly FiguraMesa[] = [];
+
+  /** Las figuras de la escena: en la capa de dibujo, encima del mapa y debajo de las fichas y de la niebla. */
+  ponerFiguras(figuras: readonly FiguraMesa[] | null | undefined) {
+    this.figuras = figuras ?? [];
+    this.pintarFiguras();
+  }
+
+  private pintarFiguras() {
+    const capa = this.capas.get('dibujo')!;
+    for (const h of capa.removeChildren()) h.destroy();
+    const v = this.vista;
+    if (v && this.figuras.length) {
+      const px = v.pxCasilla, ox = v.rejilla?.dx ?? 0, oy = v.rejilla?.dy ?? 0;
+      // El borde, fino pero visible a cualquier tamaño de casilla
+      const borde = Math.max(1.5, px / 30);
+      for (const f of this.figuras) {
+        const g = new Graphics({ label: `figura:${f.id}` });
+        formaNiebla(g, f, px, ox, oy, { color: colorNum(f.color), alpha: f.opacidad }, f.borde ? borde : undefined);
+        capa.addChild(g);
+      }
+    }
+    this.pintar();
   }
 
   // ---- Niebla (M-5, domain/niebla.ts, diseno/Niebla.dc.html) ----

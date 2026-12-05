@@ -38,12 +38,13 @@ import { Icono } from '../piezas';
 import { Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
+import { useDibujoFiguras } from './FigurasMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
 import { DefensasBg3 } from '../danoBg3';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
-export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | null;
+export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | 'figuras' | null;
 
 /** Lo que se arrastra desde la columna del grupo o la pestaña de criaturas hasta el mapa. */
 export const MIME_FICHA = 'application/x-mesa-ficha';
@@ -495,6 +496,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (e.key.toLowerCase() === 'm' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'regla' ? null : 'regla')); return; }
       if (e.key.toLowerCase() === 'n' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'niebla' ? null : 'niebla')); return; }
+      if (e.key.toLowerCase() === 'd' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'figuras' ? null : 'figuras')); return; }
       if (e.key.toLowerCase() === 'p' && medidaViva.current) {
         e.preventDefault();
         const m = medidaViva.current;
@@ -519,10 +521,16 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     escenaId, g, activa: herramienta === 'niebla',
     aCasilla: (e) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null),
   });
+  // Las figuras de color (FigurasMesa.tsx): el mismo dibujo, con su color
+  const figuras = useDibujoFiguras({
+    escenaId, g, activa: herramienta === 'figuras',
+    aCasilla: (e) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null),
+  });
   const bajarHerramienta = (e: PE<HTMLDivElement>) => {
     // Con una herramienta encendida, el botón de en medio (o Espacio) sigue moviendo el mapa
     if (control.current?.arrastrar(e.nativeEvent)) return;
     if (herramienta === 'niebla') { niebla.bajar(e); return; }
+    if (herramienta === 'figuras') { figuras.bajar(e); return; }
     const c = casillaEn(e);
     if (!c) return;
     e.stopPropagation();
@@ -541,6 +549,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   };
   const moverHerramienta = (e: PE<HTMLDivElement>) => {
     if (herramienta === 'niebla') { niebla.mover(e); return; }
+    if (herramienta === 'figuras') { figuras.mover(e); return; }
     const c = casillaEn(e);
     if (!c) return;
     if (medida && e.pointerId === medida.puntero) {
@@ -556,6 +565,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   };
   const subirHerramienta = (e: PE<HTMLDivElement>) => {
     if (herramienta === 'niebla') { niebla.subir(e); return; }
+    if (herramienta === 'figuras') { figuras.subir(e); return; }
     if (medida && e.pointerId === medida.puntero) { setMedida(null); avisarRegla(null); return; }
     if (pintando && e.pointerId === pintando.puntero) {
       setPintando(null);
@@ -766,10 +776,11 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     <>
       <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} niebla={nieblaEsc} opaca={!esDm} />
       {niebla.vista}
+      {figuras.vista}
       {herramienta && (
         <div className={`mt-captura ${herramienta}`} style={{ ...mundo(lim.x0, lim.y0), width: (lim.x1 - lim.x0) * px, height: (lim.y1 - lim.y0) * px }}
           onPointerDown={bajarHerramienta} onPointerMove={moverHerramienta} onPointerUp={subirHerramienta}
-          onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); niebla.cancelar(); }}
+          onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); niebla.cancelar(); figuras.cancelar(); }}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} />
       )}
       {(() => {

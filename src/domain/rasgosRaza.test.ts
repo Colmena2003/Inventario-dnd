@@ -11,7 +11,9 @@ import { anadirInstancias, prepararInstancias } from './encuentro';
 import { hoja } from './hoja';
 import { migrar } from './objetos';
 import { ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, recetaDe } from './rasgosAuto';
-import { AGUANTE_GASTADO, dadosAliento, esAguanteIncansable, razaResuelta, tiradasRazaPorNivel, tipoAliento } from './rasgosRaza';
+import { AGUANTE_GASTADO, dadosAliento, esAguanteIncansable, esAguantePiedra, razaResuelta, tiradasRazaPorNivel, tipoAliento } from './rasgosRaza';
+import { MOTIVO_PIEDRA, nombreReaccion, reaccionesDe } from './reacciones';
+import { ESTILO_DM, type Tirada } from './dados';
 import type { Criatura, Estado, HabilidadPj, Personaje } from './tipos';
 
 const RAZAS = razas as unknown as EntradaCompendio[];
@@ -192,5 +194,53 @@ describe('Aguante incansable', () => {
     expect(pj(recibirDano(e, pjId, pj(e).pvActual + max)).pvActual).toBe(0);
     const aMano = hacer(e, { tipo: 'automatismo', cual: 'aguante', si: false });
     expect(pj(hacer(aMano, { tipo: 'cambiar-pv', personajeId: pjId, delta: -pj(e).pvActual })).pvActual).toBe(0);
+  });
+});
+
+describe('Aguante de piedra', () => {
+  const hacer = (e: Estado, c: CuerpoAccion) => aplicarAccion(e, accion(c, dm));
+  /** El personaje ya ha recibido `dano` de una aplicación del registro (de `pv` a `pv - dano`). */
+  function golpeado(e: Estado, pv: number, dano: number): Estado {
+    const ap = { id: 'ap1', fecha: 1, autor: 'DM', tipo: 'aplicacion', estado: 'hecha', objetivos: [{ id: pjId, nombre: 'X', cantidad: dano, hecho: dano, pv: [pv, pv - dano] }] };
+    return { ...e, registro: [ap as never], personajes: e.personajes.map((p) => (p.id === pjId ? { ...p, pvActual: pv - dano } : p)) };
+  }
+  const tirada = (d12: number, con: number): Tirada => ({ id: 't1', fecha: 1, quien: pjId, nombre: 'X', estilo: ESTILO_DM, dados: [{ tipo: 'd12', valor: d12 }], modificador: con, motivo: MOTIVO_PIEDRA, minimo: 0 });
+  const usar = (e: Estado, t: Tirada) => hacer(e, {
+    tipo: 'usar-reaccion', personajeId: pjId, habilidadId: 'r', efectoId: 'ef1', tirada: t, aplicacionId: 'ap1',
+    entrada: { id: 'en1', fecha: 1, autor: 'X', quien: pjId, tipo: 'mensaje', emote: true, texto: 'usa Aguante de piedra' } as never,
+  });
+
+  it('lo tienen el goliat del Multiverso y el de ascendencia de gigante de piedra; los dos con tantos usos como su competencia', () => {
+    const con = RAZAS.filter((r) => r.categoria === 'raza' && esAguantePiedra({ compendioId: r.id, nombre: r.nombre, descripcion: r.descripcion }));
+    expect(con.map((r) => r.id).sort()).toEqual(['raza:goliath-mpmm', 'raza:goliath-stone-giant-ancestry-2024']);
+    for (const id of ['raza:goliath-mpmm', 'raza:goliath-stone-giant-ancestry-2024']) {
+      expect(rasgo(ajustarUsosPorNivel(de(id, 5), pjId)), id).toMatchObject({ usosMax: 3, recarga: 'Descanso largo' });
+    }
+  });
+
+  it('sale como reacción al recibir daño, con su nombre y no el de la raza', () => {
+    const e = ajustarUsosPorNivel(de('raza:goliath-mpmm', 5), pjId);
+    const rs = reaccionesDe(e, pjId, 'te-danan');
+    expect(rs).toHaveLength(1);
+    expect(nombreReaccion(rs[0])).toBe('Aguante de piedra');
+    expect(reaccionesDe(e, pjId, 'te-atacan')).toHaveLength(0);
+  });
+
+  it('devuelve 1d12 + CON del golpe, sin pasar de lo que le quitó, gasta un uso y no se repite contra el mismo golpe', () => {
+    const e = golpeado(ajustarUsosPorNivel(de('raza:goliath-stone-giant-ancestry-2024', 5, '2024', { pvMax: 40 }), pjId), 40, 15);
+    const d = usar(e, tirada(6, 2));
+    expect(pj(d).pvActual).toBe(33);
+    expect(rasgo(d).usos).toBe(2);
+    expect(d.registro![0]).toMatchObject({ tipo: 'tirada', efectoId: 'piedra:ap1', quien: pjId });
+    expect(() => usar(d, tirada(6, 2))).toThrow(/ya ha (usado|gastado)/);
+    // Un golpe pequeño: solo vuelve lo que entró
+    const poco = usar(golpeado(ajustarUsosPorNivel(de('raza:goliath-mpmm', 5, '2024', { pvMax: 40 }), pjId), 40, 4), tirada(12, 2));
+    expect(pj(poco).pvActual).toBe(40);
+  });
+
+  it('sin usos no sale', () => {
+    const e = ajustarUsosPorNivel(de('raza:goliath-mpmm', 5), pjId);
+    const sin = { ...e, personajes: e.personajes.map((p) => (p.id === pjId ? { ...p, habilidades: p.habilidades!.map((h) => ({ ...h, usos: 0 })) } : p)) };
+    expect(reaccionesDe(sin, pjId, 'te-danan')).toHaveLength(0);
   });
 });

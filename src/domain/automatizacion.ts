@@ -15,6 +15,7 @@ import { cambiarPv } from './personajes';
 import { conArmaduraPesada, FURIA, nuevoId, primerNombre } from './reglas';
 import { AGUANTE_GASTADO, aguanteDisponible } from './rasgosRaza';
 import { anotar } from './registro';
+import { ajustarD20 } from './tiradasPj';
 import type { EfectoTemporal, EntradaRegistro, Estado, Personaje } from './tipos';
 import { terminarConcentracion } from './uso';
 import { conPersonaje as fijar } from './conPersonaje';
@@ -165,10 +166,10 @@ export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras:
   const vent = !!p.efectos?.some((ef) => ef.modificadores.some((m) => /ventaja en salvaciones de muerte/i.test(m.texto ?? '')));
   const modo = combinarModos(vent ? 'ventaja' : undefined, desv ? 'desventaja' : undefined, modoDeValor(bonos));
   const { seleccion, modificador } = conDadosDe({ d20: modo ? 2 : 1 }, bonos);
-  const tirada = crearTirada({
+  const tirada = ajustarD20(e, crearTirada({
     quien: p.id, nombre: quien, estilo: estiloDe(p), seleccion, modificador: bonos.total + modificador - (cond.penD20 ?? 0),
     motivo: 'Salvación de muerte', ...(modo ? { modo } : {}),
-  }, generar);
+  }, generar), generar);
 
   const natural = criticoDe(tirada);
   const resultado: PlanMuerte['resultado'] = natural === 'exito' ? 'levanta' : natural === 'pifia' ? 'dos-fallos' : total(tirada) >= CD_MUERTE ? 'exito' : 'fallo';

@@ -8,7 +8,7 @@ export const TIPOS_ACCION_MESA = [
   'asegurar-principal', 'ensenar-mapas', 'retirar-de-escena', 'reglas-mesa',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
   'accion-comun', 'al-combate', 'fuera-del-combate', 'reloj-turno',
-  'niebla-trazo', 'niebla-entera',
+  'niebla-trazo', 'niebla-entera', 'figura-poner', 'figura-editar', 'figura-quitar',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
 ] as const;
 
@@ -23,6 +23,6 @@ export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
   'retirar-de-escena', 'reglas-mesa',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
   'al-combate', 'fuera-del-combate', 'reloj-turno',
-  'niebla-trazo', 'niebla-entera',
+  'niebla-trazo', 'niebla-entera', 'figura-poner', 'figura-editar', 'figura-quitar',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
 ];

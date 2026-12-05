@@ -7,7 +7,7 @@
 import { usa } from './herramientas';
 import type { Estado } from './tipos';
 
-export type IdAutomatismo = 'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno' | 'ceroPv' | 'recetas' | 'salvacionesArea' | 'reacciones' | 'porTurno' | 'avisoNivel' | 'aguante';
+export type IdAutomatismo = 'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno' | 'ceroPv' | 'recetas' | 'salvacionesArea' | 'reacciones' | 'porTurno' | 'avisoNivel' | 'aguante' | 'd20';
 
 export type ModoAutomatismo = 'auto' | 'confirmar' | 'apagado';
 
@@ -31,6 +31,7 @@ export const AUTOMATISMOS: { id: IdAutomatismo; nombre: string; texto: string; c
   { id: 'porTurno', nombre: 'Daño continuo, regeneración y recarga', texto: 'Al empezar o acabar el turno, sale el daño de sus efectos, la regeneración de las criaturas y la tirada de recarga de lo que usaron.' },
   { id: 'avisoNivel', nombre: 'Aviso para subir de nivel', texto: 'Con los PX suficientes, la ficha lo dice y ofrece subir de nivel.' },
   { id: 'aguante', nombre: 'Aguante incansable', texto: 'El semiorco y el orco que caen a 0 PV sin morir en el acto se quedan a 1 PV solos, una vez por descanso largo, y queda dicho en el registro.' },
+  { id: 'd20', nombre: 'Afortunado y Talento fiable', texto: 'El mediano vuelve a tirar solo el 1 natural de sus ataques, pruebas y salvaciones; el pícaro de nivel 11 cuenta como 10 un d20 de 9 o menos en las habilidades en las que es competente. La tirada lo dice.' },
 ];
 
 /** Cómo lo hace esta campaña: sola, preguntando o nada. «Pedir confirmación» solo vale donde se puede preguntar. */

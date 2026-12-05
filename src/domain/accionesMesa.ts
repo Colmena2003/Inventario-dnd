@@ -22,6 +22,7 @@ import {
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
 } from './fichas';
 import { conTrazo, hayNiebla, motivoNiebla, motivoTrazo, nieblaEntera, type TrazoNiebla } from './niebla';
+import { conFigura, editarFigura, quitarFiguras, type CambiosFigura, type FiguraMesa } from './figuras';
 import { motivoReglasMesa, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
@@ -84,6 +85,13 @@ export type CuerpoAccionMesa =
   | { tipo: 'niebla-trazo'; escenaId: string; trazo: TrazoNiebla }
   /** «Tapar todo» o «Destapar todo». */
   | { tipo: 'niebla-entera'; escenaId: string; tapada: boolean }
+  // ── Figuras de color (B7, figuras.ts) ──
+  /** Una figura nueva, encima de las demás. */
+  | { tipo: 'figura-poner'; escenaId: string; figura: FiguraMesa }
+  /** Cambia el color, la opacidad o el borde de una figura. */
+  | { tipo: 'figura-editar'; escenaId: string; figuraId: string; cambios: CambiosFigura }
+  /** Borra esas figuras o, sin ids, todas las de la escena. */
+  | { tipo: 'figura-quitar'; escenaId: string; figuraIds?: string[] }
   // ── Fichas de criatura (fichaCriatura.ts, ataqueCriatura.ts, lanzadorCriatura.ts) ──
   /** Una criatura usa una acción de su ficha: el ataque, el daño, las salvaciones y lo que gasta, ya tirados. */
   | { tipo: 'ataque-criatura'; plan: PlanAtaqueCriatura; entrada: EntradaRegistro }
@@ -126,6 +134,9 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'reloj-turno': 'Solo el Máster pone el reloj del turno',
   'niebla-trazo': 'Solo el Máster pinta la niebla',
   'niebla-entera': 'Solo el Máster pinta la niebla',
+  'figura-poner': 'Solo el Máster dibuja en el mapa',
+  'figura-editar': 'Solo el Máster dibuja en el mapa',
+  'figura-quitar': 'Solo el Máster dibuja en el mapa',
   'ataque-criatura': 'Las criaturas las lleva el Máster',
   'conjuro-criatura': 'Las criaturas las lleva el Máster',
   'pasiva-criatura': 'Las criaturas las lleva el Máster',
@@ -466,6 +477,17 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const nueva: Escena = { ...resto, ...(hayNiebla(niebla) ? { niebla } : {}), actualizada: a.fecha };
       return { ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? nueva : y)) };
     }
+    case 'figura-poner':
+    case 'figura-editar':
+    case 'figura-quitar': {
+      const x = existe(e, a.escenaId);
+      const figuras = conError(() => (a.tipo === 'figura-poner' ? conFigura(x.figuras, a.figura)
+        : a.tipo === 'figura-editar' ? editarFigura(x.figuras, a.figuraId, a.cambios)
+        : quitarFiguras(x.figuras, a.figuraIds)));
+      const { figuras: _fuera, ...resto } = x;
+      const nueva: Escena = { ...resto, ...(figuras.length ? { figuras } : {}), actualizada: a.fecha };
+      return { ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? nueva : y)) };
+    }
     case 'ataque-criatura':
       return conError(() => aplicarAtaqueCriatura(e, a.plan, a.entrada));
     case 'conjuro-criatura':
@@ -484,6 +506,6 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
 }
 
 /** Los errores del dominio («ya no le quedan espacios») salen como ErrorAccion. */
-function conError(f: () => Estado): Estado {
+function conError<T = Estado>(f: () => T): T {
   try { return f(); } catch (err) { throw err instanceof ErrorAccion ? err : new ErrorAccion((err as Error).message); }
 }

@@ -12,6 +12,10 @@
 // - Aguante incansable (semiorco, orco de 2024 y orco del Multiverso): a 0 PV sin morir en el acto, se queda a 1 PV
 //   una vez por descanso largo. Lo aplica `recibirDano` (automatizacion.ts) con el automatismo «aguante». En el orco,
 //   el contador de la raza es el de la adrenalina: el Aguante gastado queda como un efecto hasta el descanso largo.
+// - Afortunado (los seis medianos de 2014, el de 2024 y los dos kithkin de Lorwyn): un 1 natural en el d20 de un ataque, una prueba o una
+//   salvación se vuelve a tirar (tiradasPj.ts, con el automatismo «d20»).
+// - Aguante de piedra (goliat del Multiverso y ascendencia de gigante de piedra de 2024): reacción al recibir daño que
+//   lo reduce en 1d12 + CON (reacciones.ts), con tantos usos como tu competencia por descanso largo.
 //
 // Puro. Las recetas las usa rasgosAuto.ts (recetaDe), igual que las de clase.
 
@@ -122,7 +126,7 @@ export function recetaRaza(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo
 
 /** Lo que la app ya resuelve de una raza del compendio (para la auditoría): receta o usos que suben con el nivel. */
 export const razaResuelta = (x: Pick<HabilidadPj, 'compendioId' | 'nombre' | 'descripcion' | 'tiradas'>) =>
-  (!!tipoAliento(x, '2024') && !!danoDe(x)) || esManosSanadoras(x) || esAdrenalina(x) || USOS_COMPETENCIA.test(id(x));
+  (!!tipoAliento(x, '2024') && !!danoDe(x)) || esManosSanadoras(x) || esAdrenalina(x) || USOS_COMPETENCIA.test(id(x)) || esAfortunado(x) || esAguantePiedra(x);
 
 /**
  * Las tiradas de un rasgo de raza con los dados de su nivel, para enseñarlas y tirarlas desde la ficha (el compendio
@@ -140,11 +144,12 @@ export function tiradasRazaPorNivel(h: HabilidadPj, nivelPj: number): TiradaHab[
 // ── Usos que valen la competencia ───────────────────────────────
 
 /** Las razas de 2024 cuyos usos (sin receta) valen tu competencia por descanso largo. */
-const USOS_COMPETENCIA = /^raza:(goliath-[a-z]+-giant-ancestry-2024|dwarf-2024)$/;
+const USOS_COMPETENCIA = /^raza:(goliath-[a-z]+-giant-ancestry-2024|goliath-mpmm|dwarf-2024)$/;
 
 /**
- * [5.5e] Los usos de los rasgos de raza que no tienen receta y valen tu bonificador por competencia: las seis
- * ascendencias de gigante del goliat y el Sentido de la piedra del enano. null si no dependen del nivel.
+ * [5.5e, MPMM] Los usos de los rasgos de raza que no tienen receta y valen tu bonificador por competencia: las seis
+ * ascendencias de gigante del goliat, el Aguante de piedra del goliat del Multiverso y el Sentido de la piedra del
+ * enano. null si no dependen del nivel.
  */
 export function usosRazaPorNivel(p: Personaje, h: HabilidadPj): { max: number; recarga: string } | null {
   if (USOS_COMPETENCIA.test(id(h))) return { max: bonoCompetencia(Math.max(1, nivelTotal(p))), recarga: LARGO };
@@ -172,3 +177,20 @@ export function aguanteDisponible(p: Pick<Personaje, 'habilidades' | 'efectos'>)
   if (contador ? (h.usos ?? h.usosMax ?? 1) <= 0 : p.efectos?.some((ef) => ef.nombre === AGUANTE_GASTADO)) return undefined;
   return { h, contador };
 }
+
+// ── Afortunado ──────────────────────────────────────────────────
+
+/**
+ * [5e] Afortunado (Lucky; Luck en 2024) del mediano: la raza entera, o un rasgo de raza escrito a mano con ese nombre.
+ * La dote Afortunado es otra cosa (puntos de suerte) y no cuenta.
+ */
+export const esAfortunado = (h: Pick<HabilidadPj, 'compendioId' | 'nombre' | 'descripcion'> & { tipo?: HabilidadPj['tipo'] }) =>
+  (id(h).startsWith('raza:') && /\bLuck(y)?\. When you roll a 1\b/.test(h.descripcion ?? ''))
+  || (!id(h) && h.tipo === 'raza' && /^(afortunado|suerte del mediano|lucky)$/.test(nombre(h)));
+
+// ── Aguante de piedra ───────────────────────────────────────────
+
+/** [MPMM, 5.5e] Aguante de piedra (Stone's Endurance) del goliat: la raza entera o un rasgo escrito a mano. */
+export const esAguantePiedra = (h: Pick<HabilidadPj, 'compendioId' | 'nombre' | 'descripcion'>) =>
+  (id(h).startsWith('raza:') && /Stone.s Endurance\./.test(h.descripcion ?? ''))
+  || (!id(h).startsWith('raza:') && /^(aguante de piedra|resistencia de piedra|aguante petreo|stone.?s endurance)$/.test(nombre(h)));

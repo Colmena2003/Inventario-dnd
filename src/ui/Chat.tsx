@@ -584,7 +584,8 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
       />
       <Resultado t={t} alcance={l.alcance} />
-      {!esD20 && t.dados.length > 0 && <BotonesAplicar t={t} respondeA={l.id} />}
+      {/* Aguante de piedra ya devolvió sus PV: no hay nada más que aplicar */}
+      {!esD20 && t.dados.length > 0 && !l.efectoId?.startsWith('piedra:') && <BotonesAplicar t={t} respondeA={l.id} />}
       {crit === 'exito' && <div className="tj-sello exito">¡Crítico!</div>}
       {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}
       {l.nota && <p className="tj-nota">{l.nota}</p>}

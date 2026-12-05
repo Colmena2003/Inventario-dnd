@@ -6,6 +6,7 @@
 // Las tiradas van dentro de la propia entrada (`respuestas`), no sueltas en el registro.
 
 import { tiradaDeValor } from './ataques';
+import { ajustarD20 } from './tiradasPj';
 import { ABREV_CAR, NOMBRE_HAB } from './catalogo';
 import { crearTirada, estiloDe, total, azar, type Tirada } from './dados';
 import { hoja } from './hoja';
@@ -59,10 +60,10 @@ export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, gen
   const q = x.que;
   const v = q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : h.habilidades[q.habilidad];
   const prep = tiradaDeValor(v, `${textoQue(q)}${x.motivo ? ` · ${x.motivo}` : ''}`, { salvacion: q.tipo === 'salvacion' });
-  return crearTirada({
+  return ajustarD20(e, crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,
     motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(x.oculta ? { privada: true } : {}),
-  }, generar);
+  }, generar), generar);
 }
 
 const buscar = (e: Estado, id: string) => (e.registro ?? []).find((y): y is Pedida => y.id === id && y.tipo === 'pedida');

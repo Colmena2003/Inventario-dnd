@@ -21,6 +21,11 @@ import { useAvisar } from '../avisos';
 import { IconoRasgo } from '../glifos';
 import type { ControlTablero } from './TableroLienzo';
 import type { Rejilla } from './Trazos';
+import { ColorAlCerrar } from './FigurasMesa';
+import { COLORES_FIGURA } from '../../domain/figuras';
+
+/** Los colores a mano para un área: el ámbar de siempre y los de las figuras. */
+const COLORES_AREA = ['#e9a64a', ...COLORES_FIGURA.filter((c) => c !== '#14110f')];
 
 export interface PedidoArea {
   nombre: string;
@@ -183,7 +188,7 @@ export function AreasFijas({ g }: { g: Rejilla }) {
 }
 
 function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
-  const { estado, rol, moverArea, repetirArea, quitarEfecto } = useCofre();
+  const { estado, rol, moverArea, colorArea, repetirArea, quitarEfecto } = useCofre();
   const avisar = useAvisar();
   const [arrastre, setArrastre] = useState<{ x0: number; y0: number; dx: number; dy: number } | null>(null);
   const [menu, setMenu] = useState(false);
@@ -250,6 +255,11 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
     if (m) avisar(m, true);
   };
   const acabar = () => { setMenu(false); quitarEfecto(a.actorId, a.efecto.id); };
+  const pintar = (color: string) => {
+    if (color.toLowerCase() === a.area.color.toLowerCase()) return;
+    const m = colorArea(a.actorId, a.efecto.id, color);
+    if (m) avisar(m, true);
+  };
 
   const estilo = { '--ac': a.area.color } as CSSProperties;
   const ayuda = `${a.efecto.nombre}${quien ? ` · de ${quien}` : ''}${puede ? (a.area.sigue ? '\nVa con quien lo lanzó · clic: opciones' : '\nArrastra para moverla · clic: opciones') : ''}`;
@@ -271,6 +281,14 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
           <div ref={refMenu} className="mf-flotante mf-menu area-menu" role="menu" aria-label={a.efecto.nombre} onPointerDown={(e) => e.stopPropagation()}>
             {!a.area.sigue && <button type="button" role="menuitem" onClick={() => void recolocar()}>Mover a otro sitio<small>acción o adicional</small></button>}
             {repetible && <button type="button" role="menuitem" onClick={() => void repetir()}>Tirar para los de dentro<small>al entrar o en su turno</small></button>}
+            <hr />
+            <div className="area-colores" role="group" aria-label="Color del área">
+              {COLORES_AREA.map((c) => (
+                <button key={c} type="button" className={`fg-color ${a.area.color.toLowerCase() === c ? 'on' : ''}`} style={{ background: c }}
+                  aria-label={`Color ${c}`} aria-pressed={a.area.color.toLowerCase() === c} onClick={() => pintar(c)} />
+              ))}
+              <label className="fg-color otro" title="Otro color"><ColorAlCerrar valor={a.area.color} etiqueta="Otro color del área" onCambio={pintar} /></label>
+            </div>
             <hr />
             <button type="button" role="menuitem" onClick={acabar}>Acabar el conjuro</button>
           </div>
