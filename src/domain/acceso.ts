@@ -38,6 +38,8 @@ export const CAMPOS_DM = {
   personajes: ['notasDm'],
   bestiario: ['notasDm'],
   instancias: ['notasDm'],
+  // La mercancía secreta de una tienda y las notas de su Máster (tiendas.ts, CAMPOS_DM_TIENDA)
+  tiendas: ['ocultos', 'notasDm'],
 } as const;
 
 /** Qué nivel tiene el lector sobre una fila. */
@@ -84,9 +86,10 @@ export function nivelFila(f: Pick<Fila, 't' | 's' | 'para' | 'quien' | 'acceso'>
       if (l.esDm) return 'dueno';
       return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
     case 'tiendas':
-      // Una tienda cerrada solo la ve el Máster (tiendas.ts)
+      // Una tienda cerrada solo la ve el Máster; la abierta para algunos personajes, ellos (`para`; tiendas.ts)
       if (l.esDm) return 'dueno';
-      return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
+      if (f.acceso !== 'ninguno') return 'observador';
+      return (f.para ?? '').split(',').some((id) => mio(id)) ? 'observador' : 'ninguno';
     case 'tratos':
       // Un trato: el Máster y el jugador del personaje que trata
       if (l.esDm) return 'dueno';

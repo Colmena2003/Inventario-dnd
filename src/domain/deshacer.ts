@@ -296,7 +296,7 @@ export function restaurar(e: Estado, cambios: CambioDeshacer[]): Estado {
 // ── El nombre de lo que se deshace ────────────────────────────────
 
 const VERBOS: Partial<Record<TipoAccion, string>> = {
-  'guardar-tienda': 'Cambios en la tienda', 'borrar-tienda': 'Quitar la tienda',
+  'guardar-tienda': 'Cambios en la tienda', 'borrar-tienda': 'Quitar la tienda', 'reponer-tienda': 'Reponer la tienda', 'editar-ficha-tienda': 'Cambios en la ficha de',
   'crear-conocido': 'Apuntar a', 'editar-conocido': 'Cambios en', 'borrar-conocido': 'Quitar del registro a',
   'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
   'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',

@@ -13,6 +13,32 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-05 · C-7, tercera vuelta: comercio completo** (rama `claude/keen-curie-to6tya`). Pedido por la dueña
+(«Rediseño integral de la tienda»). Sin sistemas nuevos en paralelo: monedas, biblioteca, editor de objetos, ficha de
+objeto, tiradas, registro y deshacer son los de siempre.
+- Dominio (`domain/tiendas.ts`, `accionesTiendas.ts`): tienda con tipo, imagen, lugar, descripción, apertura para
+  personajes concretos (`abiertaPara`), compras/ventas/reventa permitidas, rebaja general, por personaje y por artículo,
+  modificador por categoría, dinero del comerciante, habilidades de regateo, servicios, mercancía secreta (`ocultos`) y
+  notas del Máster (`notasDm`). Artículo con recompra, existencias iniciales/tope/reposición diaria, pausado y precio
+  fijo. Acciones nuevas: `comprar-tienda` y `vender-tienda` (en el acto, todo o nada, sin duplicar con el mismo id),
+  `crear-ficha-tienda`, `editar-ficha-tienda` y `reponer-tienda`. Tratos con tipo (negociación, compra, venta,
+  servicio, pedido), objetos extra del Máster, condiciones, tirada y rondas. Cada artículo tiene su ficha maestra en la
+  biblioteca (solo del Máster mientras la party no la vea).
+- UI: `ui/Tiendas.tsx` (lista y página de tienda) y `ui/tiendas/` (Comprar, Vender, Negociar, Servicios, Historial,
+  Gestionar, plantillas en este navegador o en archivo). El editor de objetos acepta crear/editar fichas desde fuera
+  (`editorCtx.ficha`). `TratoEnDirecto.tsx` al día y sin saltar en compras/ventas directas.
+- **SQL esperando permiso:** `supabase/22-tienda-completa.sql` (necesita el 21, que sigue sin aplicar): guarda
+  `ocultos`/`notasDm` en la columna `dm`, abre la tienda por personajes (`para`) y deja al jugador comprar y vender en
+  el acto. Sin el 21+22, en las campañas en tablas no se guardan tiendas ni tratos.
+- Pruebas: 16 nuevas en `tiendaCompleta.test.ts`; 6 comprobaciones nuevas en probar-tablas (en verde contra el servidor
+  local); suite y build en verde. Navegador (sin nube, campaña local): Máster crea tienda, añade del compendio y de la
+  biblioteca, crea un objeto con el editor, lo hace secreto, abre; jugador compra (cesta de 3, sin dinero y sin
+  existencias bloqueados), vende, negocia; Máster contraoferta con la mercancía secreta; jugador acepta; curación
+  contratada y aceptada; cambios por lotes; plantilla y tienda desde plantilla.
+- **Límites conocidos:** una tienda abierta solo para algunos hace visibles en la biblioteca de todos las fichas de lo
+  que expone; lo comprado no se apila con lo que ya tenías (como antes); el servidor no repite las cuentas (confía en
+  el cliente, como el resto del cofre).
+
 **2026-12-02 · C-7, segunda vuelta: regateo en directo** (rama `cofre/tiendas-trato`, sale de main, sin publicar).
 Pedido por la dueña: (1) al vender, el jugador puede no poner precio (`Trato.sinPrecio`) y el Máster dice cuánto da;
 (2) ventanita flotante `ui/TratoEnDirecto.tsx` en todo el cofre que se abre sola a quien le toca responder, con aviso;

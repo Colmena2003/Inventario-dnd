@@ -12,13 +12,14 @@ export function EditorProvider({ onAviso, children }: { onAviso: (texto: string,
   const api = useMemo<ApiEditor>(() => ({
     nuevo: (p) => setPeticion({ propietario: p?.propietario, tipo: p?.tipo, dentroDe: p?.dentroDe, contenedor: p?.contenedor }),
     editar: (o) => setPeticion({ objeto: o }),
+    ficha: (ficha, o) => setPeticion({ ficha, ...(o ? { objeto: o } : {}) }),
   }), []);
   return (
     <CtxEditor.Provider value={api}>
       {children}
       {peticion && (
         <Suspense fallback={null}>
-          <Editor key={peticion.objeto?.id ?? 'nuevo'} peticion={peticion} onCerrar={() => setPeticion(null)} onAviso={onAviso} />
+          <Editor key={`${peticion.ficha ? 'ficha:' : ''}${peticion.objeto?.id ?? 'nuevo'}`} peticion={peticion} onCerrar={() => setPeticion(null)} onAviso={onAviso} />
         </Suspense>
       )}
     </CtxEditor.Provider>

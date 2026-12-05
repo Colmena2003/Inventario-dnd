@@ -83,8 +83,8 @@ export function CofreProvider({ children }: { children: ReactNode }) {
     const v = vistaPara(s.estado, { esDm, personajes });
     // El registro de PNJ de la party: lo que el Máster enseña solo a algunos personajes (conocidos.ts)
     if (esDm) return v;
-    // Y las tiendas cerradas y los tratos de otros (tiendas.ts)
-    const tiendas = v.tiendas?.filter((t) => tiendaPara(t, false));
+    // Y las tiendas cerradas (o abiertas solo para otros), su mercancía secreta y los tratos de otros (tiendas.ts)
+    const tiendas = v.tiendas?.map((t) => tiendaPara(t, false, personajes)).filter((t): t is NonNullable<typeof t> => !!t);
     const tratos = v.tratos?.filter((t) => tratoPara(t, false, personajes));
     const conocidos = v.conocidos ? conocidosPara(v, false, personajes) : undefined;
     return { ...v, ...(conocidos ? { conocidos } : {}), ...(tiendas ? { tiendas } : {}), ...(tratos ? { tratos } : {}) };

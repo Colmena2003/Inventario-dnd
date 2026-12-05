@@ -13,7 +13,7 @@ afterAll(async () => { await db?.close(); });
 
 describe('nivel_fila del servidor = nivelFila del dominio', () => {
   it('en todas las combinaciones', async () => {
-    const tablas: NombreTabla[] = ['objetos', 'biblioteca', 'registro', 'bestiario', 'documentos', 'instancias', 'personajes'];
+    const tablas: NombreTabla[] = ['objetos', 'biblioteca', 'registro', 'bestiario', 'documentos', 'instancias', 'personajes', 'tiendas', 'tratos', 'conocidos'];
     const casos: { t: NombreTabla; s: string | null; para: string | null; quien: string | null; acceso: string | null; esDm: boolean; pjs: string[] }[] = [];
     for (const t of tablas) for (const s of [null, 'a', 'b']) for (const para of [null, 'a', 'b', 'a,b', 'dm']) for (const quien of [null, 'a', 'dm'])
       for (const acceso of [null, 'ninguno', 'limitado', 'observador']) for (const esDm of [false, true]) for (const pjs of [[], ['a']]) {

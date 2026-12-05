@@ -63,7 +63,7 @@ describe('Tiendas y trueque (C-7)', () => {
     expect(e.registro?.[0]).toMatchObject({ emote: true });
     // Un trato no se deshace
     expect(DESHACIBLES.has('responder-trato')).toBe(false);
-    expect(DESHACIBLES_TIENDAS).toEqual(['guardar-tienda', 'borrar-tienda']);
+    expect(DESHACIBLES_TIENDAS).toEqual(['guardar-tienda', 'borrar-tienda', 'reponer-tienda', 'editar-ficha-tienda']);
     expect(esAccionTiendas({ tipo: 'proponer-trato' })).toBe(true);
   });
 
@@ -76,7 +76,7 @@ describe('Tiendas y trueque (C-7)', () => {
     const caro = hacer(e, { tipo: 'proponer-trato', tratoId: 'tr2', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }], vende: [], ofertaPc: 10_000_000 }, ald);
     expect(() => hacer(caro, { tipo: 'responder-trato', tratoId: 'tr2', respuesta: 'aceptar' })).toThrow(/dinero/);
     const muchos = hacer(e, { tipo: 'proponer-trato', tratoId: 'tr2', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 9 }], vende: [], ofertaPc: 1 }, ald);
-    expect(() => hacer(muchos, { tipo: 'responder-trato', tratoId: 'tr2', respuesta: 'aceptar' })).toThrow(/No quedan/);
+    expect(() => hacer(muchos, { tipo: 'responder-trato', tratoId: 'tr2', respuesta: 'aceptar' })).toThrow(/Solo quedan 3/);
   });
 
   it('el trato solo lo ven el Máster y quien trata; cancelar y quitar', () => {
