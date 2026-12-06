@@ -88,7 +88,9 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const alc = alcanceDe(hechizo.conjuro, hechizo.descripcion);
   const pedirArea = usePedirArea();
   // Contra enemigos, solo si el área es a quién apunta (no la luz de Producir llama ni el estallido de una hoja)
-  const conPlantilla = !!alc.area && !!pedirArea && (enZona || (tipoObjetivo === 'enemigo' && areaApunta(alc.area)));
+  // A aliados, una esfera o un cilindro a distancia (Curar heridas en masa): marca a los que pilla, hasta su límite
+  const areaAliados = tipoObjetivo === 'aliado' && alc.tipo === 'distancia' && (alc.area?.forma === 'esfera' || alc.area?.forma === 'cilindro');
+  const conPlantilla = !!alc.area && !!pedirArea && (enZona || (tipoObjetivo === 'enemigo' && areaApunta(alc.area)) || areaAliados);
   const [colocando, setColocando] = useState(false);
   /** Dónde ha quedado la plantilla: si el conjuro dura, se queda ahí en el mapa. */
   const [puesta, setPuesta] = useState<{ escenaId: string; plantilla: Plantilla } | null>(null);
@@ -96,7 +98,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const sigue = alc.tipo === 'personal' && !!alc.area && !saleDeQuienLanza(alc.area, true);
   const elegibles = tipoObjetivo === 'aliado' || (enZona && !!hechizo.tiradas?.some((t) => t.tipo === 'dano'));
   const contraEnemigos = tipoObjetivo === 'enemigo';
-  const limite = enZona || conPlantilla ? Infinity : vista.maximo;
+  const limite = enZona || (conPlantilla && !areaAliados) ? Infinity : vista.maximo;
   // Quién puede ser objetivo: la party y las criaturas del combate o de su escena (en una zona, solo la party)
   const candidatos = useMemo(() => {
     // La criatura que lanza sale una vez (como sombra), no también como criatura
@@ -116,7 +118,12 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     if (limite === 1) { quitarOtro([]); poner([c.id]); }
   };
 
-  const colorArea = (() => { const t = hechizo.tiradas?.find((x) => x.tipo === 'dano')?.etiqueta; return (t && DANO[tipoDano(t) ?? '']?.color) || '#e9a64a'; })();
+  const colorArea = (() => {
+    const t = hechizo.tiradas?.find((x) => x.tipo === 'dano')?.etiqueta;
+    // Una curación en área (Curar heridas en masa), verde
+    if (!t && hechizo.tiradas?.some((x) => x.tipo === 'curacion')) return '#5fd17a';
+    return (t && DANO[tipoDano(t) ?? '']?.color) || '#e9a64a';
+  })();
   const eleccion = {
     lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
     objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
@@ -136,7 +143,11 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     const { ids } = r;
     setPuesta({ escenaId: r.escenaId, plantilla: r.plantilla });
     const pjs = ids.filter((id) => estado.personajes.some((q) => q.id === id));
-    if (contraEnemigos) { setMarcados([]); setCriaturas(ids); } else { setMarcados(pjs); setCriaturas(ids.filter((id) => !pjs.includes(id))); }
+    if (contraEnemigos) { setMarcados([]); setCriaturas(ids); return; }
+    // A aliados, primero la party y hasta su límite (Curar heridas en masa: seis); el resto se puede cambiar a mano
+    const otros = ids.filter((id) => !pjs.includes(id));
+    const caben = areaAliados ? [...pjs, ...otros].slice(0, vista.maximo) : [...pjs, ...otros];
+    setMarcados(pjs.filter((id) => caben.includes(id))); setCriaturas(otros.filter((id) => caben.includes(id)));
   };
   // La primera vez, nada más abrir: directo a ponerla (como en BG3)
   const yaPuesta = useRef(false);

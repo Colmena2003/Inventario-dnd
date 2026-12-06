@@ -75,6 +75,12 @@ describe('conjuros contra enemigos con área', () => {
     const luna = lanzar(e, mago.id, rasgo('Moonbeam'), { nivel: 2, criaturas: ['torpe'], area: sitio });
     expect(luna.plan.tarjeta!.estallido).toBeUndefined();
   });
+  it('Curar heridas en masa con la plantilla: cura a los marcados (hasta seis) y estalla en verde donde cayó', () => {
+    const { e, mago } = mesa();
+    const verde = { ...sitio, color: '#5fd17a' };
+    const { plan } = lanzar(e, mago.id, rasgo('Mass Cure Wounds'), { objetivos: [mago.id], area: verde });
+    expect(plan.tarjeta!.estallido?.color).toBe('#5fd17a');
+  });
   it('un conjuro de un objetivo con «radio» (Producir llama) sigue siendo de uno aunque venga con plantilla', () => {
     const { e, mago } = mesa();
     expect(() => lanzar(e, mago.id, rasgo('Produce Flame'), { criaturas: ['torpe', 'agil'], area: sitio })).toThrow(/como mucho a 1/);

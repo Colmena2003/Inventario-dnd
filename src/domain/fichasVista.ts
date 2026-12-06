@@ -4,6 +4,7 @@
 // lo que le deja la regla de mesa de la vida de los monstruos y sin lo escondido (que en tablas ni le llega). Puro.
 
 import { actorDe } from './actor';
+import { estadoMuerte } from './automatizacion';
 import { casillasDe, fichaALaVista, fichasVivas, motivoMover, type Ficha } from './fichas';
 import { escena } from './escenas';
 import { asomaDeLaNiebla } from './niebla';
@@ -30,6 +31,8 @@ export interface FichaVista {
   /** Solo si quien mira la puede ver (el Máster, o la de un personaje). */
   ca?: number;
   caido: boolean;
+  /** A 0 PV: un personaje tirando salvaciones de muerte, estable o muerto; una criatura a 0 PV, muerta. */
+  muerte?: 'cayendo' | 'estable' | 'muerto';
   condiciones: string[];
   /** Se está concentrando en un conjuro (su nombre). */
   concentra?: string;
@@ -73,6 +76,7 @@ export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Qu
       modoVida: modoVida(regla, { esDm: quien.esDm, esPersonaje }),
       ...(quien.esDm || esPersonaje ? { ca: a.ca } : {}),
       caido: a.caido,
+      ...(a.caido ? { muerte: pj ? muerteDe(pj) : 'muerto' as const } : {}),
       condiciones: [...a.condiciones, ...(a.agotamiento > 0 ? [`Agotamiento ${a.agotamiento}`] : [])],
       ...(concentra ? { concentra } : {}),
       escondida,
@@ -87,4 +91,18 @@ export function fichasEnCaja(vistas: FichaVista[], r: { x: number; y: number; an
   return vistas
     .filter((v) => v.ficha.x < r.x + r.ancho && r.x < v.ficha.x + v.ancho && v.ficha.y < r.y + r.alto && r.y < v.ficha.y + v.alto)
     .map((v) => v.ficha.id);
+}
+
+/** Cómo está un actor a 0 PV para su token: un personaje, según sus salvaciones de muerte; una criatura, muerta. */
+export function muerteDeActor(e: Estado, actorId: string): FichaVista['muerte'] {
+  const a = actorDe(e, actorId);
+  if (!a?.caido) return undefined;
+  const pj = e.personajes.find((p) => p.id === actorId);
+  return pj ? muerteDe(pj) : 'muerto';
+}
+
+/** Cómo está un personaje a 0 PV (automatizacion.ts, estadoMuerte), para el token. */
+function muerteDe(p: Parameters<typeof estadoMuerte>[0]): 'cayendo' | 'estable' | 'muerto' {
+  const m = estadoMuerte(p);
+  return m === 'consciente' ? 'cayendo' : m;
 }

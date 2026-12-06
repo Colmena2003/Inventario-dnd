@@ -935,7 +935,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px` } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
-            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
+            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} muerte={v.muerte} actorId={fantasma ? undefined : f.actorId} />
         </span>
         {!fantasma && <GolpesPv pv={v.pv} temp={v.temp} modoVida={v.modoVida} />}
         {/* Lo que le afecta (concentración, efectos con su icono, condiciones), fuera del escalado: mide lo mismo en

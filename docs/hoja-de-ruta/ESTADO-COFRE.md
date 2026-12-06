@@ -33,6 +33,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 2: caídos, efectos nuevos y curación en área** (rama `cofre/tablero-ronda-2`, sobre la
+ronda 1, sin publicar). `Token.muerte` (cayendo: corazón que late; estable: azul; muerto: calavera), calculado con
+`muerteDeActor` (fichasVista.ts, de `estadoMuerte`; criatura a 0 PV = muerta) en el mapa, la iniciativa, el grupo y la
+barra. `useNuevas` en `FilaInsignias`: la insignia nueva destella (`.ins.nueva`). `LanzarConjuro`: plantilla para aliados
+con esfera o cilindro a distancia (Curar heridas en masa), marca hasta `vista.maximo` con la party primero; color verde
+para curaciones (y su estallido).
+
 **2026-12-06 · Tablero, ronda 1: áreas y efectos visuales** (rama `cofre/tablero-ronda-1`, subida, sin publicar). Bucle de
 mejoras pedido por la dueña. `motivoNoLanzar` ya no limita a N los conjuros `enemigo` cuyo área apunta (`areaApunta`: no
 «radio»/«emanación», que suelen ser la luz o el estallido de un conjuro de un objetivo); `LanzarConjuro` solo abre la
