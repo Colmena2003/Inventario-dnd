@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
-import { areasAlEmpezarTurno, areasEnEscena, dentro, resolverAreaEnTurno, desplazar, moverAreaEfecto, pillaFicha, plantillaDe } from './areasMesa';
+import { areasAlEmpezarTurno, areasEnEscena, dentro, dentroDeArea, resolverAreaEnTurno, desplazar, moverAreaEfecto, pillaFicha, plantillaDe } from './areasMesa';
 import { terminarConcentracion } from './uso';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { aplicarDanoConjuro, aplicarLanzamiento, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from './lanzamiento';
@@ -91,6 +91,18 @@ describe('conjuros contra enemigos con área', () => {
     const verde = { ...sitio, color: '#5fd17a' };
     const { plan } = lanzar(e, mago.id, rasgo('Mass Cure Wounds'), { objetivos: [mago.id], area: verde });
     expect(plan.tarjeta!.estallido?.color).toBe('#5fd17a');
+  });
+  it('Guardianes espirituales no afecta a los compañeros de quien lo lanza (los designa al lanzarlo); a los orcos, sí', () => {
+    const { e: e0, mago } = mesa();
+    const amiga = { ...estadoInicial().personajes[1], efectos: [], condiciones: [] };
+    const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc', actorId, x, y, creada: 1, actualizada: 1 });
+    const e = { ...e0, personajes: [...e0.personajes, amiga], fichas: [f('f1', mago.id, 5, 5), f('f2', amiga.id, 6, 5), f('f3', 'torpe', 4, 5)] } as unknown as Estado;
+    const circulo = { escenaId: 'esc', plantilla: { forma: 'circulo' as const, c: { x: 5.5, y: 5.5 }, r: 3.5 }, color: '#fff', sigue: true };
+    const sg = rasgo('Spirit Guardians');
+    const { estado } = lanzar(e, mago.id, sg, { area: circulo, elegido: sg.conjuro!.elige?.opciones[0] });
+    const ef = estado.personajes.find((p) => p.id === mago.id)!.efectos!.find((x) => x.area)!;
+    expect(ef.area!.excluyeAliados).toBe(true);
+    expect(dentroDeArea(estado, mago.id, ef.area!, 'centro')).toEqual(['torpe']);
   });
   it('un conjuro de un objetivo con «radio» (Producir llama) sigue siendo de uno aunque venga con plantilla', () => {
     const { e, mago } = mesa();

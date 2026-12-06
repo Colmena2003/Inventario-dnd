@@ -6,6 +6,7 @@
 import type { Area } from './alcances';
 import { casillasDe, fichaDeActor, fichasVivas } from './fichas';
 import type { ReglaPlantilla } from './reglasMesa';
+import { afiliacionDe } from './hudMesa';
 import type { AreaEnMapa, Caracteristica, EfectoTemporal, EntradaRegistro, Estado } from './tipos';
 import { anotar } from './registro';
 
@@ -155,7 +156,12 @@ export function dentroDeArea(e: Estado, actorId: string, area: AreaEnMapa, regla
   const p = plantillaViva(e, actorId, area);
   // Un cilindro puesto antes de contar la altura (Rayo de luna): su alto sale de cómo es el área
   const conAlto = p.forma === 'circulo' && p.alto === undefined && area.forma.forma === 'cilindro' && area.forma.alto ? { ...p, alto: area.forma.alto / PIES } : p;
-  return actoresEnPlantilla(e, area.escenaId, conAlto, regla, (f) => casillasDe(e, f), excluir);
+  const ids = actoresEnPlantilla(e, area.escenaId, conAlto, regla, (f) => casillasDe(e, f), excluir);
+  if (!area.excluyeAliados) return ids;
+  // Guardianes espirituales: quien lo lanza deja fuera a los suyos (la party y sus aliados, o las criaturas de su bando)
+  const bando = (id: string) => { const a = afiliacionDe(e, id); return a === 'party' || a === 'aliado' ? 'nuestro' : a; };
+  const suyo = bando(actorId);
+  return ids.filter((id) => id !== actorId && (suyo === 'neutral' || bando(id) !== suyo));
 }
 
 /** Mueve un área puesta a otro sitio. Puro; si ya no está, no hace nada. */

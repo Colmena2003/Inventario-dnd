@@ -136,6 +136,8 @@ export interface AreaEnMapa {
   sigue?: boolean;
   /** El alcance del conjuro en pies (a distancia), para no recolocarla más lejos. */
   alcancePies?: number;
+  /** [5e] «You can designate creatures to be unaffected by it» (Guardianes espirituales): no les afecta a los del bando de quien lo lanza. */
+  excluyeAliados?: boolean;
   color: string;
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };

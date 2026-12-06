@@ -33,6 +33,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 10: Guardianes espirituales sin herir a los suyos** (rama `cofre/tablero-ronda-10`, sobre
+la 9, sin publicar). Regla del texto oficial (2014: «designate any number of creatures you can see to be unaffected»;
+2024: «designate creatures to be unaffected»). `AreaEnMapa.excluyeAliados` (al lanzar, si la descripción lo dice) y
+`dentroDeArea` quita a los del bando de quien lo lanza (`afiliacionDe`: party y aliados juntos; neutral, solo él).
+
 **2026-12-06 · Tablero, ronda 9: rondas y tiradas pedidas** (rama `cofre/tablero-ronda-9`, sobre la 8, sin publicar).
 `AvisoTuTurno` (CombateMesa.tsx) también saca «Ronda N» al subir la ronda (a todos) y «Ronda N · Tu turno».
 `RotulosSalvacion`: la respuesta a una `pedida` con CD (no oculta) saca «Salva»/«Supera»/«Falla» sobre quien tira. Visto:
