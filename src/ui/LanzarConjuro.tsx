@@ -18,7 +18,7 @@ import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { CasillaEspacios } from './EspaciosConjuro';
 import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
-import { hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
+import { areaApunta, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { primerNombre } from '../domain/reglas';
 import type { Estado, HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -87,7 +87,8 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   // Un conjuro de área en el tablero: la plantilla se pone en el mapa y marca sola a quien pilla (mesa/AreaMesa.tsx)
   const alc = alcanceDe(hechizo.conjuro, hechizo.descripcion);
   const pedirArea = usePedirArea();
-  const conPlantilla = !!alc.area && !!pedirArea && (enZona || tipoObjetivo === 'enemigo');
+  // Contra enemigos, solo si el área es a quién apunta (no la luz de Producir llama ni el estallido de una hoja)
+  const conPlantilla = !!alc.area && !!pedirArea && (enZona || (tipoObjetivo === 'enemigo' && areaApunta(alc.area)));
   const [colocando, setColocando] = useState(false);
   /** Dónde ha quedado la plantilla: si el conjuro dura, se queda ahí en el mapa. */
   const [puesta, setPuesta] = useState<{ escenaId: string; plantilla: Plantilla } | null>(null);

@@ -10,7 +10,7 @@ import { aplicarDanoConjuro, aplicarLanzamiento, prepararDanoConjuro, prepararLa
 import type { Estado, HabilidadPj, Instancia, Personaje } from './tipos';
 
 const fichas = hechizos as unknown as EntradaConjuro[];
-const rasgo = (nombre: string) => rasgoDeEntrada(fichas.find((x) => x.nombre === nombre && x.version === '2014')!, `h-${nombre}`);
+const rasgo = (nombre: string, version = '2014') => rasgoDeEntrada(fichas.find((x) => x.nombre === nombre && x.version === version)!, `h-${nombre}`);
 
 describe('plantillas', () => {
   it('un cono de 15 pies sale del borde de quien lanza hacia el puntero y se abre tanto como largo es', () => {
@@ -60,6 +60,27 @@ function lanzar(e: Estado, lanzadorId: string, h: HabilidadPj, el: Partial<Elecc
   return { plan: r.plan, estado: aplicarLanzamiento(con, r.plan) };
 }
 
+describe('conjuros contra enemigos con área', () => {
+  const sitio = { escenaId: 'esc', plantilla: { forma: 'circulo' as const, c: { x: 5, y: 5 }, r: 2 }, color: '#fff' };
+  it('Confusión (2024) con la plantilla en el tablero llega a todos los que pilla; sin plantilla, a uno', () => {
+    const { e, mago } = mesa();
+    const { plan } = lanzar(e, mago.id, rasgo('Confusion', '2024'), { criaturas: ['torpe', 'agil'], area: sitio });
+    expect(plan.tarjeta!.objetivos.map((o) => o.personajeId)).toEqual(['torpe', 'agil']);
+    expect(() => lanzar(e, mago.id, rasgo('Confusion', '2024'), { criaturas: ['torpe', 'agil'] })).toThrow(/como mucho a 1/);
+  });
+  it('un área instantánea lleva su estallido en la tarjeta; una que dura, no (se queda en el mapa)', () => {
+    const { e, mago } = mesa();
+    const bola = lanzar(e, mago.id, rasgo('Fireball'), { criaturas: ['torpe'], area: sitio });
+    expect(bola.plan.tarjeta!.estallido).toEqual({ escenaId: 'esc', plantilla: sitio.plantilla, color: '#fff' });
+    const luna = lanzar(e, mago.id, rasgo('Moonbeam'), { nivel: 2, criaturas: ['torpe'], area: sitio });
+    expect(luna.plan.tarjeta!.estallido).toBeUndefined();
+  });
+  it('un conjuro de un objetivo con «radio» (Producir llama) sigue siendo de uno aunque venga con plantilla', () => {
+    const { e, mago } = mesa();
+    expect(() => lanzar(e, mago.id, rasgo('Produce Flame'), { criaturas: ['torpe', 'agil'], area: sitio })).toThrow(/como mucho a 1/);
+  });
+});
+
 describe('salvaciones automáticas de las criaturas', () => {
   it('Bola de fuego sobre dos criaturas: cada una tira la suya, la tarjeta lo dice y el daño les llega según la salvación', () => {
     const { e, mago } = mesa();
@@ -104,7 +125,7 @@ describe('áreas que se quedan en el mapa', () => {
     const { estado } = lanzar(e, mago.id, rasgo('Moonbeam'), { nivel: 2, criaturas: ['torpe'], area: sitio });
     const ef = estado.personajes[0].efectos!.find((x) => x.area)!;
     expect(ef.concentracion).toBe(true);
-    expect(ef.area).toMatchObject({ escenaId: 'esc', plantilla: sitio.plantilla, salvacion: { car: 'con' } });
+    expect(ef.area).toMatchObject({ escenaId: 'esc', plantilla: sitio.plantilla, salvacion: { car: 'con' }, alcancePies: 120 });
     expect(ef.area!.dano!.partes.length).toBeGreaterThan(0);
     expect(areasEnEscena(estado, 'esc').map((a) => a.efecto.id)).toEqual([ef.id]);
     // Se mueve; al perder la concentración, se va del mapa

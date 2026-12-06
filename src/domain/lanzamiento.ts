@@ -279,6 +279,13 @@ export interface PlanLanzamiento {
 
 export type ResultadoLanzamiento = { ok: true; plan: PlanLanzamiento } | { ok: false; motivo: string };
 
+/**
+ * ¿El área de un conjuro es a quién apunta (una esfera, un cubo, un cono, una línea, un cilindro)? El «radio» y la
+ * «emanación» que lee alcances.ts de un conjuro de un objetivo suelen ser otra cosa (la luz de Producir llama, el
+ * estallido de Hoja de fuego verde…): esos siguen con su límite de objetivos.
+ */
+export const areaApunta = (area: { forma: string } | undefined | null): boolean => !!area && area.forma !== 'radio' && area.forma !== 'emanacion';
+
 /** Por qué no se puede lanzar así (o null). */
 export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | null {
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
@@ -297,7 +304,8 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
     if (n > max) return `${h.nombre} afecta como mucho a ${max} ${max === 1 ? 'objetivo' : 'objetivos'}`;
     if (o.excluyeLanzador && el.objetivos.includes(p.id)) return `${h.nombre} no se puede lanzar sobre uno mismo`;
   }
-  if (o.tipo === 'enemigo' && otros.length > max) return `${h.nombre} afecta como mucho a ${max} ${max === 1 ? 'objetivo' : 'objetivos'}`;
+  // Con la plantilla en el tablero (Confusión, Remolino de polvo…) le llega a todos los que pilla: el límite es el área
+  if (o.tipo === 'enemigo' && !(el.area && areaApunta(alcanceDe(h.conjuro, h.descripcion).area)) && otros.length > max) return `${h.nombre} afecta como mucho a ${max} ${max === 1 ? 'objetivo' : 'objetivos'}`;
   if (o.tipo === 'yo' && otros.length) return `${h.nombre} no se lanza sobre otras criaturas`;
   if (el.objetivos.some((id) => !e.personajes.some((x) => x.id === id))) return 'Uno de los objetivos ya no está en la party';
   if (otros.some((id) => !esActor(e, id))) return 'Uno de los objetivos ya no está en la mesa';
@@ -559,6 +567,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     const area: AreaEnMapa = {
       escenaId: el.area.escenaId, plantilla: el.area.plantilla, forma: alc.area, color: el.area.color,
       ...(alc.tipo === 'personal' ? { personal: true } : {}), ...(el.area.sigue ? { sigue: true } : {}),
+      ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
       ...(salv && cd != null && !salv.soloSiImpacta ? { salvacion: { car: salv.car, cd } } : {}),
       ...(partes.length ? { dano: { partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}) } } : {}),
     };
@@ -582,6 +591,9 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   const comun = {
     habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel,
     lanzamientoId,
+    // Un área instantánea (Bola de fuego) no se queda en el mapa: la tarjeta lleva dónde fue, para que el tablero de
+    // todos la enseñe estallar un momento
+    ...(el.area && !c.duracion && !c.concentracion ? { estallido: { escenaId: el.area.escenaId, plantilla: el.area.plantilla, color: el.area.color } } : {}),
   };
   const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente'> = {
     ...(salv ? { salvacion: {

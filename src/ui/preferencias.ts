@@ -13,7 +13,7 @@ let animaciones = leerBooleano(CLAVE_ANIMACIONES, true);
 const oyentes = new Set<() => void>();
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
 
-/** ¿Salen las animaciones de crítico y pifia en medio de la pantalla? Por defecto, sí. */
+/** ¿Salen las animaciones (crítico y pifia en medio de la pantalla, cifras de daño y estallidos en el tablero)? Por defecto, sí. */
 export const animacionesActivas = () => animaciones;
 
 export function useAnimaciones() {

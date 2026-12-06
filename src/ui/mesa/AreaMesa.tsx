@@ -19,6 +19,7 @@ import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { IconoRasgo } from '../glifos';
+import { useAnimaciones } from '../preferencias';
 import type { ControlTablero } from './TableroLienzo';
 import type { Rejilla } from './Trazos';
 
@@ -237,7 +238,8 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
 
   const recolocar = async () => {
     setMenu(false);
-    const r = await ctx.pedir({ nombre: a.efecto.nombre, area: a.area.forma, personal: !!a.area.personal, lanzadorId: a.actorId, color: a.area.color });
+    // Con el mismo alcance que al lanzarlo (Rayo de luna: a 120 pies de quien lo lanzó)
+    const r = await ctx.pedir({ nombre: a.efecto.nombre, area: a.area.forma, personal: !!a.area.personal, lanzadorId: a.actorId, color: a.area.color, ...(a.area.alcancePies ? { alcancePies: a.area.alcancePies } : {}) });
     if (!r) return;
     const m = moverArea(a.actorId, a.efecto.id, r.plantilla);
     if (m) avisar(m, true);
@@ -276,6 +278,46 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
           </div>
         )}
       </div>
+    </>
+  );
+}
+
+/** Cuánto dura en pantalla el estallido de un área instantánea (lo mismo que su animación en mesa.css). */
+const ESTALLIDO_MS = 1400;
+
+/**
+ * El estallido de las áreas instantáneas (Bola de fuego, Relámpago, Rociada de color…): cuando entra en el registro una
+ * tarjeta de lanzamiento con `estallido` en esta escena, su forma destella y se desvanece en el tablero de todos. Las
+ * tarjetas que ya estaban al abrir el tablero no estallan. Se apaga con las animaciones de Ajustes.
+ */
+export function EstallidosArea({ g }: { g: Rejilla }) {
+  const ctx = useContext(Ctx);
+  const { estado } = useCofre();
+  const animaciones = useAnimaciones();
+  const vistos = useRef<Set<string> | null>(null);
+  const [vivos, setVivos] = useState<{ id: string; plantilla: Plantilla; color: string }[]>([]);
+  const registro = estado.registro;
+
+  useEffect(() => {
+    const conEstallido = (registro ?? []).flatMap((r) => (r.tipo === 'lanzamiento' && r.lanzamiento.estallido ? [{ r, x: r.lanzamiento.estallido }] : []));
+    // La primera vez, lo que ya estaba no estalla
+    if (!vistos.current) { vistos.current = new Set(conEstallido.map(({ r }) => r.id)); return; }
+    const nuevos = conEstallido.filter(({ r }) => !vistos.current!.has(r.id));
+    nuevos.forEach(({ r }) => vistos.current!.add(r.id));
+    const aqui = nuevos.filter(({ x }) => x.escenaId === ctx?.escenaId);
+    if (!animaciones || !aqui.length) return;
+    setVivos((v) => [...v, ...aqui.map(({ r, x }) => ({ id: r.id, plantilla: x.plantilla, color: x.color }))]);
+    const ids = aqui.map(({ r }) => r.id);
+    setTimeout(() => setVivos((v) => v.filter((x) => !ids.includes(x.id))), ESTALLIDO_MS);
+  }, [registro, ctx?.escenaId, animaciones]);
+
+  return (
+    <>
+      {vivos.map((x) => (
+        <svg key={x.id} className="mt-svg area-estallido" aria-hidden="true" style={{ '--ac': x.color } as CSSProperties}>
+          <FormaSvg p={x.plantilla} g={g} />
+        </svg>
+      ))}
     </>
   );
 }

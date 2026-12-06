@@ -17,6 +17,7 @@ import {
 import { prepararInstancias } from '../../domain/encuentro';
 import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
+import { GolpesPv } from './GolpesPv';
 import { nuevoId } from '../../domain/reglas';
 import { enCombate } from '../../domain/accionesComunes';
 import { actoresParaCombate } from '../../domain/combateMesa';
@@ -32,7 +33,7 @@ import { centroEn, DibujoDificil, DibujoRegla, DibujoRuta, Etiqueta, modoDe, typ
 import type { VistaEscena } from '../../tablero/vista';
 import { useAvisar } from '../avisos';
 import { FilaInsignias } from './Insignias';
-import { AreasFijas, DibujoArea, useAreaViva } from './AreaMesa';
+import { AreasFijas, DibujoArea, EstallidosArea, useAreaViva } from './AreaMesa';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
@@ -705,6 +706,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const trazos = (
     <>
       <AreasFijas g={g} />
+      <EstallidosArea g={g} />
       <DibujoArea g={g} />
       {miRuta && (
         <>
@@ -935,6 +937,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
             modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
         </span>
+        {!fantasma && <GolpesPv pv={v.pv} temp={v.temp} modoVida={v.modoVida} />}
         {/* Lo que le afecta (concentración, efectos con su icono, condiciones), fuera del escalado: mide lo mismo en
             pantalla a cualquier zoom (hudInfo.css, --c). Pulsar una insignia no arrastra la ficha. */}
         {actor && (

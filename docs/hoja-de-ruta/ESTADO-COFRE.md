@@ -33,7 +33,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-06 · Barra de mano con iconos de BG3** (rama `cofre/barra-iconos-bg3`, sin publicar). Revisión visual pedida
+**2026-12-06 · Tablero, ronda 1: áreas y efectos visuales** (rama `cofre/tablero-ronda-1`, subida, sin publicar). Bucle de
+mejoras pedido por la dueña. `motivoNoLanzar` ya no limita a N los conjuros `enemigo` cuyo área apunta (`areaApunta`: no
+«radio»/«emanación», que suelen ser la luz o el estallido de un conjuro de un objetivo); `LanzarConjuro` solo abre la
+plantilla contra enemigos con esas áreas. `AreaEnMapa.alcancePies` para recolocar con alcance. Visual: `GolpesPv.tsx`
+(cifra flotante y destello en `FichaMapa` al cambiar pv/temp, según `modoVida`) y `EstallidosArea` (AreaMesa.tsx) con
+`TarjetaLanzamiento.estallido` para áreas sin duración. Ambos con `useAnimaciones` (Ajustes) y reduce-motion.
+`captura-barra.ts`: `--tablero`, `--golpe N`, `--estallido`. Propuestas que cambian reglas, sin hacer: salvación de la
+party en áreas de control sin daño, «excluir aliados» en Guardianes, Evasión, entrar/acabar turno en un área.
+
+**2026-12-06 · Barra de mano con iconos de BG3** (rama `cofre/barra-iconos-bg3`, PUBLICADO en main 5171a6e). Revisión visual pedida
 por la dueña tras el paso 5. Las acciones comunes salen de `MovimientoBarra` (ya solo pies y velocidades, flotando encima
 de las armas como la cresta) y van como iconos en la rejilla (`useAccionesComunes`, ids `comun:<id>`, grupo acciones);
 las de ataque (Empujar, Agarrar) rellenan los huecos de `Armas` (`repartoComunes`). Criaturas: sección «Comunes» en

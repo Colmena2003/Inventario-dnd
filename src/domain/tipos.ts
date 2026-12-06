@@ -134,6 +134,8 @@ export interface AreaEnMapa {
   personal?: boolean;
   /** Va con quien lo lanza (Guardianes espirituales): su centro es el de su ficha. */
   sigue?: boolean;
+  /** El alcance del conjuro en pies (a distancia), para no recolocarla más lejos. */
+  alcancePies?: number;
   color: string;
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };
@@ -1326,6 +1328,8 @@ export interface TarjetaLanzamiento {
   efectosAtaque?: EfectoAtaque[];
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
+  /** Dónde cayó un área instantánea (Bola de fuego): el tablero la enseña estallar un momento (mesa/EstallidosArea.tsx). */
+  estallido?: { escenaId: string; plantilla: Plantilla; color: string };
   /** El id del lanzamiento: lo llevan los efectos que deja (EfectoTemporal.lanzamientoId), para quitarlos si se contrarresta. */
   lanzamientoId?: string;
   /** Alguien lo ha contrarrestado (Contrahechizo, reacciones.ts): quién y si el conjuro falla. */
