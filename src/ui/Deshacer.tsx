@@ -16,8 +16,12 @@ function Flecha({ espejo }: { espejo?: boolean }) {
 
 const escribiendo = (t: EventTarget | null) => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
 
-export function BotonesDeshacer() {
-  const { historial: h, rol } = useCofre();
+/**
+ * Los atajos de deshacer y rehacer. Van aparte de los botones porque en el tablero los botones viven en la pestaña de
+ * navegación, que se pliega: el atajo tiene que valer igual con ella cerrada (la Mesa lo pone una vez, siempre).
+ */
+export function useAtajosDeshacer() {
+  const { historial: h } = useCofre();
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || escribiendo(e.target) || document.querySelector('[aria-modal="true"]')) return;
@@ -28,6 +32,17 @@ export function BotonesDeshacer() {
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   }, [h]);
+}
+
+/** Los dos botones. `atajos`: si ponen también Ctrl+Z y Ctrl+Y (en la Mesa no: ya los pone ella con useAtajosDeshacer). */
+export function BotonesDeshacer({ atajos = true }: { atajos?: boolean }) {
+  const { historial: h, rol } = useCofre();
+  return <BotonesSinAtajo h={h} rol={rol} conAtajos={atajos} />;
+}
+
+function AtajosDeshacer() { useAtajosDeshacer(); return null; }
+
+function BotonesSinAtajo({ h, rol, conAtajos }: { h: ReturnType<typeof useCofre>['historial']; rol: ReturnType<typeof useCofre>['rol']; conAtajos: boolean }) {
   // Un espectador no cambia nada: no hay nada que deshacer
   if (!rol || rol.tipo === 'espectador') return null;
   const titulo = (que: 'Deshacer' | 'Rehacer', paso: typeof h.porDeshacer, motivo: string | null, tecla: string) =>
@@ -36,6 +51,7 @@ export function BotonesDeshacer() {
   const tRe = titulo('Rehacer', h.porRehacer, h.motivoRehacer, 'Ctrl+Y');
   return (
     <div className="deshacer" role="group" aria-label="Deshacer y rehacer">
+      {conAtajos && <AtajosDeshacer />}
       <button type="button" className="deshacer-btn" disabled={!h.porDeshacer} onClick={() => h.deshacer()} title={tDes} aria-label={tDes}>
         <Flecha />
       </button>

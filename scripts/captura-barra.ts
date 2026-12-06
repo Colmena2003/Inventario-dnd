@@ -74,6 +74,14 @@ try {
     }, n);
     await pagina.waitForTimeout(Number(opcion('espera') ?? 250));
   }
+  if (hay('deshacer')) {
+    const pv = () => pagina.locator('.bm-quien .token').first().getAttribute('aria-label');
+    console.log('antes de Ctrl+Z:', await pv());
+    await pagina.locator('.mesa-tv-mapa, .bm').first().click({ position: { x: 5, y: 5 } }).catch(() => {});
+    await pagina.keyboard.press('Control+z');
+    await pagina.waitForTimeout(400);
+    console.log('tras Ctrl+Z:', await pv());
+  }
   if (hay('area')) { await pagina.locator('.area-asa-boton').first().hover(); await pagina.waitForTimeout(400); }
   if (hay('haz')) {
     // Solo para mirar: un Rayo de fuego de la jugadora al lobo (lejos)

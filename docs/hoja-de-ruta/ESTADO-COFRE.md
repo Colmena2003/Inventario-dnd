@@ -33,6 +33,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 13: Ctrl+Z con la navegación plegada** (rama `cofre/tablero-ronda-13`, sobre la 12, sin
+publicar). `useAtajosDeshacer` (Deshacer.tsx) aparte de los botones; la Mesa lo pone siempre y sus `BotonesDeshacer`
+van con `atajos={false}` (sin doble deshacer). En el cofre, como antes. `captura-barra.ts --deshacer` (37 → 44 PV).
+
 **2026-12-06 · Tablero, ronda 12: Evasión contra acciones de criatura** (rama `cofre/tablero-ronda-12`, sobre la 11,
 sin publicar). `prepararAtaqueCriatura`: con salvación de DES a mitad y `evasionDe`, nada al superar y mitad al fallar;
 «Evasión» en la fila del objetivo.
