@@ -666,7 +666,10 @@
   background: rgba(14, 11, 8, .82); border: 1px solid rgb(from var(--ac) r g b / .5);
   font: 600 12px var(--f-datos); letter-spacing: .04em; color: #f0e2c0; pointer-events: none;
 }
-.area-asa .area-menu { left: 22px; top: -17px; scale: 1; }
+.area-asa .area-menu { left: 22px; top: -17px; scale: 1; width: 290px; }
+.area-asa .area-menu button small { white-space: nowrap; }
+/* Con su menú abierto, el rótulo de debajo no asoma entre el asa y el menú */
+.area-asa.abierta .area-asa-nombre { visibility: hidden; }
 .area-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid rgba(224, 186, 98, .18); }
 
 /* Las defensas de una criatura con los iconos de BG3 (CapaFichas, FichaMapa): bajo su placa, al pasar o elegirla */

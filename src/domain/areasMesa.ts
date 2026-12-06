@@ -157,8 +157,14 @@ export function dentroDeArea(e: Estado, actorId: string, area: AreaEnMapa, regla
   // Un cilindro puesto antes de contar la altura (Rayo de luna): su alto sale de cómo es el área
   const conAlto = p.forma === 'circulo' && p.alto === undefined && area.forma.forma === 'cilindro' && area.forma.alto ? { ...p, alto: area.forma.alto / PIES } : p;
   const ids = actoresEnPlantilla(e, area.escenaId, conAlto, regla, (f) => casillasDe(e, f), excluir);
-  if (!area.excluyeAliados) return ids;
-  // Guardianes espirituales: quien lo lanza deja fuera a los suyos (la party y sus aliados, o las criaturas de su bando)
+  return area.excluyeAliados ? sinLosSuyos(e, actorId, ids) : ids;
+}
+
+/** [5e] «You can designate creatures to be unaffected by it» (Guardianes espirituales, en 2014 y en 2024). */
+export const designaInafectados = (descripcion: string | undefined) => /designate (?:any number of )?creatures[^.]*unaffected/i.test(descripcion ?? '');
+
+/** Guardianes espirituales: quien lo lanza deja fuera a los suyos (la party y sus aliados, o las criaturas de su bando). */
+export function sinLosSuyos(e: Estado, actorId: string, ids: string[]): string[] {
   const bando = (id: string) => { const a = afiliacionDe(e, id); return a === 'party' || a === 'aliado' ? 'nuestro' : a; };
   const suyo = bando(actorId);
   return ids.filter((id) => id !== actorId && (suyo === 'neutral' || bando(id) !== suyo));

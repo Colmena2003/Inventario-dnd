@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
-import { areasAlEmpezarTurno, areasEnEscena, dentro, dentroDeArea, resolverAreaEnTurno, desplazar, moverAreaEfecto, pillaFicha, plantillaDe } from './areasMesa';
+import { areasAlEmpezarTurno, areasEnEscena, dentro, dentroDeArea, designaInafectados, sinLosSuyos, resolverAreaEnTurno, desplazar, moverAreaEfecto, pillaFicha, plantillaDe } from './areasMesa';
 import { terminarConcentracion } from './uso';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { aplicarDanoConjuro, aplicarLanzamiento, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from './lanzamiento';
@@ -103,6 +103,11 @@ describe('conjuros contra enemigos con área', () => {
     const ef = estado.personajes.find((p) => p.id === mago.id)!.efectos!.find((x) => x.area)!;
     expect(ef.area!.excluyeAliados).toBe(true);
     expect(dentroDeArea(estado, mago.id, ef.area!, 'centro')).toEqual(['torpe']);
+    // Al ponerla (el diálogo y el tablero): los suyos tampoco cuentan como dentro, en las dos ediciones
+    expect(sinLosSuyos(e, mago.id, [mago.id, amiga.id, 'torpe'])).toEqual(['torpe']);
+    const sg24 = (hechizos as EntradaConjuro[]).find((x) => x.nombre === 'Spirit Guardians' && x.version === '2024')!;
+    expect([sg.descripcion, sg24.descripcion].map(designaInafectados)).toEqual([true, true]);
+    expect(designaInafectados(rasgo('Fireball').descripcion)).toBe(false);
   });
   it('un conjuro de un objetivo con «radio» (Producir llama) sigue siendo de uno aunque venga con plantilla', () => {
     const { e, mago } = mesa();

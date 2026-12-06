@@ -33,7 +33,7 @@ import { condicionesDeConjuro, salvacionRepetida } from './condicionesConjuro';
 import { reglaDe } from './condiciones';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
-import type { Plantilla } from './areasMesa';
+import { designaInafectados, type Plantilla } from './areasMesa';
 import { norm as normal } from './texto';
 
 type ConTiradas = Pick<HabilidadPj, 'conjuro' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada'>;
@@ -580,7 +580,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       escenaId: el.area.escenaId, plantilla: el.area.plantilla, forma: alc.area, color: el.area.color,
       ...(alc.tipo === 'personal' ? { personal: true } : {}), ...(el.area.sigue ? { sigue: true } : {}),
       ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
-      ...(/designate (?:any number of )?creatures[^.]*unaffected/i.test(h.descripcion ?? '') ? { excluyeAliados: true } : {}),
+      ...(designaInafectados(h.descripcion) ? { excluyeAliados: true } : {}),
       ...(salv && cd != null && !salv.soloSiImpacta ? { salvacion: { car: salv.car, cd } } : {}),
       ...(partes.length ? { dano: { partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}) } } : {}),
     };

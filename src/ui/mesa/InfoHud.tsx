@@ -119,6 +119,8 @@ export function InfoHudProvider({ children }: { children: ReactNode }) {
       const el = (ev.target as Element | null)?.closest?.('[title], [data-titulo-hud]');
       if (!el || el === actual) return;
       if (el.closest('.ih')) return;
+      // Con su menú abierto (el asa de un área, un desplegable), su ayuda taparía el menú
+      if (el.getAttribute('aria-expanded') === 'true') return;
       const titulo = el.getAttribute('title');
       if (titulo) {
         el.setAttribute('data-titulo-hud', titulo);
@@ -129,7 +131,7 @@ export function InfoHudProvider({ children }: { children: ReactNode }) {
       if (!texto) return;
       actual = el;
       window.clearTimeout(t);
-      t = window.setTimeout(() => { if (actual === el && el.isConnected) abrir(fichaDeTitulo(texto), el, 'arriba'); }, ESPERA);
+      t = window.setTimeout(() => { if (actual === el && el.isConnected && el.getAttribute('aria-expanded') !== 'true') abrir(fichaDeTitulo(texto), el, 'arriba'); }, ESPERA);
     };
     const fuera = (ev: globalThis.PointerEvent) => {
       if (!actual) return;
