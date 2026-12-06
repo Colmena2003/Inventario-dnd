@@ -33,6 +33,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 6: la party en las áreas de control** (rama `cofre/tablero-ronda-6`, sobre la 5, sin
+publicar). `LanzarConjuro.elegibles`: en una zona entra la party si hay daño o salvación. `prepararLanzamiento`: el bloque
+de «aliados atrapados» va antes de los efectos; `partyFalla` (los de la party que fallan en una zona) recibe la marca y
+las condiciones de `condicionesConjuro.ts` como las criaturas.
+
 **2026-12-06 · Tablero, ronda 5: caer, concentración y altura** (rama `cofre/tablero-ronda-5`, sobre la 4, sin
 publicar). `GolpesPv`: «¡Cae!» al pasar a 0 PV y «Pierde X» / «Ahora: Y» cuando cambia `FichaVista.concentra`. Áreas en
 3D: `dentro(p, x, y, z)` con `z` = altura de la ficha en casillas (esfera: radio contando la altura; cilindro: hasta

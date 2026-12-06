@@ -457,8 +457,31 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       salvs.set(id, salvacionDeTirada(s.tirada, salv.car, cd));
     }
   }
+  // Aliados atrapados en una zona: cada uno tira ya su salvación con lo que lleve encima; el daño llega con el botón
+  const atrapados: NonNullable<DanoPendiente['atrapados']> = [];
+  if (obj.tipo === 'punto') {
+    for (const id of elegidos) {
+      const q = dePj(id);
+      const hq = hoja(e, q);
+      let supera = false;
+      if (salv && cd != null) {
+        const falla = (salv.car === 'fue' || salv.car === 'des') && hq.condiciones.fallaFueDes.length > 0;
+        if (falla) salvs.set(id, { car: salv.car, cd, total: 0, supera: false, falla: true });
+        else {
+          const tirada = crearTirada({ quien: q.id, nombre: primerNombre(q.nombre), estilo: estiloDe(q), ...tiradaDeValor(hq.salvaciones[salv.car], `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre}`) }, generar);
+          plan.dados.push(tirada);
+          const sacado = total(tirada);
+          supera = sacado >= cd;
+          salvs.set(id, salvacionDeTirada(tirada, salv.car, cd));
+        }
+      }
+      atrapados.push({ personajeId: id, supera });
+    }
+  }
   /** Las criaturas a las que les llega su efecto: las que no han superado la salvación. */
   const afectados = otros.filter((id) => !salvaron.get(id));
+  /** Y los de la party atrapados en una zona que la han fallado (Enmarañar, Patrón hipnótico): les llega igual. */
+  const partyFalla = obj.tipo === 'punto' && salv ? atrapados.filter((x) => !x.supera && salvs.has(x.personajeId)).map((x) => x.personajeId) : [];
 
   // El efecto: en los objetivos elegidos (personajes y criaturas que fallan) o, si va a enemigos o a una zona y no se ha
   // elegido a nadie, en quien lo lanza
@@ -476,11 +499,11 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       anotarCambio(id, describirEfecto(efecto));
       if (q && sube) anotarCambio(id, `PV ${q.pvActual} → ${q.pvActual + sube}`);
     }
-  } else if (c.concentracion && afectados.length) {
+  } else if (c.concentracion && (afectados.length || partyFalla.length)) {
     // Sin modificadores que poner (Hold Person, Dominate, Faerie Fire…): quien falla la salvación lleva su marca mientras
     // dure, con su icono, y se acaba con la concentración de quien lo lanzó.
     const cond = condicionesDeConjuro(h.nombre);
-    for (const id of afectados) {
+    for (const id of [...afectados, ...partyFalla]) {
       if (cond && salv) {
         const repite = salvacionRepetida(cond, salv.car, cd);
         (plan.condiciones ??= []).push({ actorId: id, condiciones: cond.condiciones, ...(repite ? { salvacion: repite } : {}) });
@@ -530,27 +553,6 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     }
   }
 
-  // Aliados atrapados en una zona: cada uno tira ya su salvación con lo que lleve encima; el daño llega con el botón
-  const atrapados: NonNullable<DanoPendiente['atrapados']> = [];
-  if (obj.tipo === 'punto') {
-    for (const id of elegidos) {
-      const q = dePj(id);
-      const hq = hoja(e, q);
-      let supera = false;
-      if (salv && cd != null) {
-        const falla = (salv.car === 'fue' || salv.car === 'des') && hq.condiciones.fallaFueDes.length > 0;
-        if (falla) salvs.set(id, { car: salv.car, cd, total: 0, supera: false, falla: true });
-        else {
-          const tirada = crearTirada({ quien: q.id, nombre: primerNombre(q.nombre), estilo: estiloDe(q), ...tiradaDeValor(hq.salvaciones[salv.car], `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre}`) }, generar);
-          plan.dados.push(tirada);
-          const sacado = total(tirada);
-          supera = sacado >= cd;
-          salvs.set(id, salvacionDeTirada(tirada, salv.car, cd));
-        }
-      }
-      atrapados.push({ personajeId: id, supera });
-    }
-  }
   // Las criaturas (las del área o los enemigos elegidos) reciben el daño de la tarjeta según su salvación
   if (partes.length) for (const id of otros) atrapados.push({ personajeId: id, supera: salvaron.get(id) ?? false });
 

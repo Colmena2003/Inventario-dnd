@@ -55,6 +55,18 @@ describe('condiciones de los conjuros al fallar la salvación', () => {
     expect(orco.efectos.some((x) => x.nombre.includes('Hideous'))).toBe(false);
   });
 
+  it('una compañera atrapada en el Enmarañar también salva y, si falla, queda Apresada', () => {
+    const { e, mago } = mesa();
+    const amiga: Personaje = { ...estadoInicial().personajes[1], efectos: [], condiciones: [] };
+    const h = rasgo('Entangle');
+    const con: Estado = { ...e, personajes: [{ ...mago, habilidades: [h] }, amiga] };
+    const r = prepararLanzamiento(con, { lanzadorId: mago.id, hechizo: h, nivel: 1, objetivos: [amiga.id], criaturas: ['torpe'] }, () => 1);
+    if (!r.ok) throw new Error(r.motivo);
+    const x = aplicarLanzamiento(con, r.plan);
+    expect(actorDe(x, amiga.id)!.condiciones).toContain('Apresado');
+    expect(actorDe(x, 'torpe')!.condiciones).toContain('Apresado');
+  });
+
   it('Enmarañar: Apresado sin salvación al final del turno; al pasar su duración se va', () => {
     const { e, mago } = mesa();
     const { estado } = lanzar(e, mago, rasgo('Entangle'));

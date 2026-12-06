@@ -96,7 +96,8 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [puesta, setPuesta] = useState<{ escenaId: string; plantilla: Plantilla } | null>(null);
   // Una emanación alrededor de quien lanza (Guardianes espirituales) va con él
   const sigue = alc.tipo === 'personal' && !!alc.area && !saleDeQuienLanza(alc.area, true);
-  const elegibles = tipoObjetivo === 'aliado' || (enZona && !!hechizo.tiradas?.some((t) => t.tipo === 'dano'));
+  // En una zona, la party también: si hace daño o pide salvación (Enmarañar, Patrón hipnótico), le llega como a cualquiera
+  const elegibles = tipoObjetivo === 'aliado' || (enZona && (!!hechizo.tiradas?.some((t) => t.tipo === 'dano') || !!hechizo.salvacion));
   const contraEnemigos = tipoObjetivo === 'enemigo';
   const limite = enZona || (conPlantilla && !areaAliados) ? Infinity : vista.maximo;
   // Quién puede ser objetivo: la party y las criaturas del combate o de su escena (en una zona, solo la party)
