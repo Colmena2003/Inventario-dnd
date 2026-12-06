@@ -9,7 +9,7 @@ import type { EntradaRegistro } from '../../domain/tipos';
 import type { ModoVida } from '../../domain/vidaToken';
 import { useAnimaciones } from '../preferencias';
 
-type Golpe = { id: number; texto: string; tipo: 'dano' | 'cura' | 'temp' | 'salva' | 'falla' };
+type Golpe = { id: number; texto: string; tipo: 'dano' | 'cura' | 'temp' | 'salva' | 'falla' | 'cae' | 'conc' };
 
 let siguiente = 1;
 
@@ -21,9 +21,10 @@ export function emitirRotulo(r: Rotulo) { oyentesRotulo.forEach((f) => f(r)); }
 /** Cuánto dura en pantalla cada cifra (lo mismo que su animación en mesa.css). */
 const DURA_MS = 1500;
 
-export function GolpesPv({ actorId, pv, temp, modoVida }: { actorId: string; pv: number; temp: number; modoVida: ModoVida }) {
+export function GolpesPv({ actorId, pv, temp, modoVida, concentra }: { actorId: string; pv: number; temp: number; modoVida: ModoVida; concentra?: string }) {
   const animaciones = useAnimaciones();
   const antes = useRef({ pv, temp });
+  const concAntes = useRef(concentra);
   const [golpes, setGolpes] = useState<Golpe[]>([]);
   const [destello, setDestello] = useState<{ tipo: 'dano' | 'cura' | 'temp'; n: number } | null>(null);
 
@@ -50,21 +51,39 @@ export function GolpesPv({ actorId, pv, temp, modoVida }: { actorId: string; pv:
     if (dPv + Math.min(0, dTemp) < 0) nuevos.push({ id: siguiente++, texto: `-${-(dPv + Math.min(0, dTemp))}`, tipo: 'dano' });
     if (dPv > 0) nuevos.push({ id: siguiente++, texto: `+${dPv}`, tipo: 'cura' });
     if (dTemp > 0) nuevos.push({ id: siguiente++, texto: `+${dTemp}`, tipo: 'temp' });
+    // Cae a 0 PV (y quien no ve su vida también lo ve: el token se apaga igual)
+    const cae = a.pv > 0 && pv <= 0;
     if (!nuevos.length) return;
     setDestello({ tipo: nuevos[0].tipo as 'dano' | 'cura' | 'temp', n: nuevos[0].id });
-    if (modoVida === 'cifras') setGolpes((g) => [...g, ...nuevos].slice(-4));
+    const rotulos: Golpe[] = cae ? [{ id: siguiente++, texto: '¡Cae!', tipo: 'cae' }] : [];
+    setGolpes((g) => [...g, ...(modoVida === 'cifras' ? nuevos : []), ...rotulos].slice(-4));
     const t = setTimeout(() => {
-      setGolpes((g) => g.filter((x) => !nuevos.some((n) => n.id === x.id)));
+      setGolpes((g) => g.filter((x) => !nuevos.some((n) => n.id === x.id) && !rotulos.some((n) => n.id === x.id)));
       setDestello((d) => (d && d.n === nuevos[0].id ? null : d));
     }, DURA_MS);
     return () => clearTimeout(t);
   }, [pv, temp, animaciones, modoVida]);
 
+  // Deja de concentrarse (lo pierde por daño, lanza otro, se acaba): sale sobre su ficha
+  useEffect(() => {
+    const previo = concAntes.current;
+    concAntes.current = concentra;
+    if (!animaciones || !previo || previo === concentra) return;
+    const g: Golpe = { id: siguiente++, texto: concentra ? `Ahora: ${concentra}` : `Pierde ${previo}`, tipo: 'conc' };
+    setGolpes((x) => [...x, g].slice(-4));
+    setTimeout(() => setGolpes((x) => x.filter((y) => y.id !== g.id)), DURA_MS + 400);
+  }, [concentra, animaciones]);
+
   if (!destello && !golpes.length) return null;
   return (
     <span className="mf-golpes" aria-hidden="true">
       {destello && <i key={destello.n} className={`mf-destello ${destello.tipo}`} />}
-      {golpes.map((g, i) => <b key={g.id} className={`mf-golpe ${g.tipo}`} style={{ animationDelay: `${i * 120}ms` }}>{g.texto}</b>)}
+      {/* En columna encima del token: lo que sale a la vez (daño, «¡Cae!», «Pierde …») no se monta */}
+      {golpes.length > 0 && (
+        <span className="mf-pila">
+          {golpes.map((g, i) => <b key={g.id} className={`mf-golpe ${g.tipo}`} style={{ animationDelay: `${i * 120}ms` }}>{g.texto}</b>)}
+        </span>
+      )}
     </span>
   );
 }

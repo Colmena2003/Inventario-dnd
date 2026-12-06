@@ -32,6 +32,17 @@ describe('plantillas', () => {
     const p = plantillaDe({ forma: 'cubo', pies: 15 }, true, { x: 0.5, y: 0.5 }, { x: 0.8, y: 6 });
     expect(p).toMatchObject({ forma: 'cuadrado', c: { x: 0.5, y: 2.5 }, lado: 3 });
   });
+  it('la altura cuenta: una esfera de 20 pies no pilla al que vuela a 60; un cilindro de 40 de alto, a 30 sí', () => {
+    const bola = plantillaDe({ forma: 'esfera', pies: 20 }, false, null, { x: 5, y: 5 });
+    const encima = { x: 4.5, y: 4.5, ancho: 1, alto: 1 };
+    expect(pillaFicha(bola, encima, 'centro')).toBe(true);
+    expect(pillaFicha(bola, { ...encima, altura: 15 }, 'centro')).toBe(true);
+    expect(pillaFicha(bola, { ...encima, altura: 60 }, 'centro')).toBe(false);
+    const columna = plantillaDe({ forma: 'cilindro', pies: 10, alto: 40 }, false, null, { x: 5, y: 5 });
+    expect(pillaFicha(columna, { ...encima, altura: 30 }, 'centro')).toBe(true);
+    expect(pillaFicha(columna, { ...encima, altura: 50 }, 'centro')).toBe(false);
+  });
+
   it('la regla de plantillas decide si una ficha que solo roza está dentro', () => {
     const p = plantillaDe({ forma: 'esfera', pies: 5 }, false, null, { x: 0, y: 0 }); // radio de una casilla en la esquina
     expect(pillaFicha(p, { x: 0, y: 0, ancho: 1, alto: 1 }, 'centro')).toBe(true);

@@ -13,7 +13,8 @@ export interface Punto { x: number; y: number }
 
 /** Una plantilla puesta, en casillas. `d` es la dirección (unitaria) del cono y de la línea. */
 export type Plantilla =
-  | { forma: 'circulo'; c: Punto; r: number }
+  /** `alto` (en casillas): un cilindro, que llega hasta esa altura; sin él, una esfera o una emanación (en 3D). */
+  | { forma: 'circulo'; c: Punto; r: number; alto?: number }
   | { forma: 'cuadrado'; c: Punto; lado: number }
   | { forma: 'cono'; o: Punto; d: Punto; largo: number }
   | { forma: 'linea'; o: Punto; d: Punto; largo: number; ancho: number };
@@ -49,30 +50,41 @@ export function plantillaDe(area: Area, personal: boolean, origen: Punto | null,
       return { forma: 'cuadrado', c: puntero, lado: L };
     }
     // Esfera, cilindro, radio y emanación: un círculo; alrededor de quien lanza si es personal (desde su borde)
-    default: return personal && origen ? { forma: 'circulo', c: origen, r: L + radio } : { forma: 'circulo', c: puntero, r: L };
+    default: {
+      const alto = area.forma === 'cilindro' && area.alto ? { alto: area.alto / PIES } : {};
+      return personal && origen ? { forma: 'circulo', c: origen, r: L + radio, ...alto } : { forma: 'circulo', c: puntero, r: L, ...alto };
+    }
   }
 }
 
-/** ¿Está ese punto (en casillas) dentro de la plantilla? */
-export function dentro(p: Plantilla, x: number, y: number): boolean {
+/**
+ * ¿Está ese punto (en casillas) dentro de la plantilla? `z`: a qué altura está, en casillas (una ficha que vuela): la
+ * plantilla está en el suelo, así que una esfera la pilla si está a menos de su radio contando la altura, un cilindro
+ * hasta su alto, un cubo hasta su lado, una línea hasta media anchura y un cono según se abre.
+ */
+export function dentro(p: Plantilla, x: number, y: number, z = 0): boolean {
   const e = 1e-9;
-  if (p.forma === 'circulo') return (x - p.c.x) ** 2 + (y - p.c.y) ** 2 <= p.r ** 2 + e;
-  if (p.forma === 'cuadrado') return Math.abs(x - p.c.x) <= p.lado / 2 + e && Math.abs(y - p.c.y) <= p.lado / 2 + e;
+  const h = Math.max(0, z);
+  if (p.forma === 'circulo') {
+    const plano = (x - p.c.x) ** 2 + (y - p.c.y) ** 2;
+    return p.alto !== undefined ? h <= p.alto + e && plano <= p.r ** 2 + e : plano + h ** 2 <= p.r ** 2 + e;
+  }
+  if (p.forma === 'cuadrado') return h <= p.lado + e && Math.abs(x - p.c.x) <= p.lado / 2 + e && Math.abs(y - p.c.y) <= p.lado / 2 + e;
   const vx = x - p.o.x, vy = y - p.o.y;
   const a = vx * p.d.x + vy * p.d.y; // a lo largo
   if (a < -e || a > p.largo + e) return false;
   const b = Math.abs(-vx * p.d.y + vy * p.d.x); // de lado
-  if (p.forma === 'linea') return b <= p.ancho / 2 + e;
-  return b <= a * Math.tan(MEDIO_ANGULO_CONO) + e;
+  if (p.forma === 'linea') return b <= p.ancho / 2 + e && h <= p.ancho / 2 + e;
+  return Math.hypot(b, h) <= a * Math.tan(MEDIO_ANGULO_CONO) + e;
 }
 
 /** ¿Toca la plantilla la casilla (columna, fila) según la regla? Con 10 × 10 puntos de muestra por casilla. */
-export function tocaCasilla(p: Plantilla, col: number, fila: number, regla: ReglaPlantilla): boolean {
-  if (regla === 'centro') return dentro(p, col + 0.5, fila + 0.5);
+export function tocaCasilla(p: Plantilla, col: number, fila: number, regla: ReglaPlantilla, z = 0): boolean {
+  if (regla === 'centro') return dentro(p, col + 0.5, fila + 0.5, z);
   let n = 0;
   for (let i = 0; i < 10; i++) {
     for (let j = 0; j < 10; j++) {
-      if (dentro(p, col + (i + 0.5) / 10, fila + (j + 0.5) / 10)) {
+      if (dentro(p, col + (i + 0.5) / 10, fila + (j + 0.5) / 10, z)) {
         if (regla === 'cualquiera') return true;
         n++;
       }
@@ -81,15 +93,16 @@ export function tocaCasilla(p: Plantilla, col: number, fila: number, regla: Regl
   return n >= 50;
 }
 
-/** Lo que ocupa una ficha, en casillas. */
-export interface Huella { x: number; y: number; ancho: number; alto: number }
+/** Lo que ocupa una ficha, en casillas; `altura`, a cuántos pies vuela (fichas.ts). */
+export interface Huella { x: number; y: number; ancho: number; alto: number; altura?: number }
 
 /** ¿Pilla la plantilla a una ficha? Si toca alguna de sus casillas (una ficha menor que una casilla, por su centro). */
 export function pillaFicha(p: Plantilla, f: Huella, regla: ReglaPlantilla): boolean {
-  if (f.ancho < 1 || f.alto < 1) return dentro(p, f.x + f.ancho / 2, f.y + f.alto / 2);
+  const z = (f.altura ?? 0) / PIES;
+  if (f.ancho < 1 || f.alto < 1) return dentro(p, f.x + f.ancho / 2, f.y + f.alto / 2, z);
   // Las casillas de la propia ficha (puede no estar alineada con la rejilla: medias casillas)
   for (let j = 0; j < Math.ceil(f.alto); j++) {
-    for (let i = 0; i < Math.ceil(f.ancho); i++) if (tocaCasilla(p, f.x + i, f.y + j, regla)) return true;
+    for (let i = 0; i < Math.ceil(f.ancho); i++) if (tocaCasilla(p, f.x + i, f.y + j, regla, z)) return true;
   }
   return false;
 }
@@ -103,7 +116,7 @@ export function actoresEnPlantilla(e: Estado, escenaId: string | undefined, p: P
   const ids: string[] = [];
   for (const f of fichasVivas(e, escenaId)) {
     if (f.actorId === excluir || ids.includes(f.actorId)) continue;
-    if (pillaFicha(p, { x: f.x, y: f.y, ...tam(f) }, regla)) ids.push(f.actorId);
+    if (pillaFicha(p, { x: f.x, y: f.y, ...tam(f), ...(f.altura ? { altura: f.altura } : {}) }, regla)) ids.push(f.actorId);
   }
   return ids;
 }
@@ -139,7 +152,10 @@ export function plantillaViva(e: Estado, actorId: string, area: AreaEnMapa): Pla
 /** Quién está dentro de un área puesta (sin quien la lanza si sale de él). */
 export function dentroDeArea(e: Estado, actorId: string, area: AreaEnMapa, regla: ReglaPlantilla): string[] {
   const excluir = area.sigue || (area.personal && saleDeQuienLanza(area.forma, true)) ? actorId : undefined;
-  return actoresEnPlantilla(e, area.escenaId, plantillaViva(e, actorId, area), regla, (f) => casillasDe(e, f), excluir);
+  const p = plantillaViva(e, actorId, area);
+  // Un cilindro puesto antes de contar la altura (Rayo de luna): su alto sale de cómo es el área
+  const conAlto = p.forma === 'circulo' && p.alto === undefined && area.forma.forma === 'cilindro' && area.forma.alto ? { ...p, alto: area.forma.alto / PIES } : p;
+  return actoresEnPlantilla(e, area.escenaId, conAlto, regla, (f) => casillasDe(e, f), excluir);
 }
 
 /** Mueve un área puesta a otro sitio. Puro; si ya no está, no hace nada. */

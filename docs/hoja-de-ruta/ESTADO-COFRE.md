@@ -33,6 +33,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 5: caer, concentración y altura** (rama `cofre/tablero-ronda-5`, sobre la 4, sin
+publicar). `GolpesPv`: «¡Cae!» al pasar a 0 PV y «Pierde X» / «Ahora: Y» cuando cambia `FichaVista.concentra`. Áreas en
+3D: `dentro(p, x, y, z)` con `z` = altura de la ficha en casillas (esfera: radio contando la altura; cilindro: hasta
+`alto`, que ahora guarda la plantilla circular; cubo: hasta su lado; línea: media anchura; cono: según se abre).
+`pillaFicha` usa `Huella.altura`; `dentroDeArea` añade el alto a los cilindros puestos antes.
+
 **2026-12-06 · Tablero, ronda 4: condiciones de los conjuros de control** (rama `cofre/tablero-ronda-4`, sobre la 3,
 sin publicar). `condicionesConjuro.ts`: lista cerrada comprobada en el compendio (Hold Person/Monster, Cause Fear, Crown
 of Madness, Tasha's Hideous Laughter con repetición al final del turno; Hypnotic Pattern, Fear, Dominate ×3, Entangle
