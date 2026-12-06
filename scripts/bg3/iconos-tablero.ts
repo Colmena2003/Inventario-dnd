@@ -191,8 +191,8 @@ const FIJOS: Record<string, string[]> = {
   'condicion:concentracion': ['Concentration_Condition_Icon.webp', 'Concentration_Icon.png'], 'condicion:ensangrentado': ['Bleeding_Condition_Icon.webp'],
   // Los glifos del catálogo (glifos.tsx): acciones, rasgos con receta, categorías y propiedades
   'glifo:atacar': ['Main_Hand_Attack_Icon.webp'], 'glifo:correr': ['Dash_Icon.webp'], 'glifo:saltar': ['Jump_Icon.webp'],
-  'glifo:retirarse': ['Disengage_Icon.webp'], 'glifo:esquivar': ['t:Dodge', 'Dodge_Icon.webp'], 'glifo:ayudar': ['Help_Icon.webp'],
-  'glifo:esconderse': ['Hide_Icon.webp', 't:Hide'], 'glifo:empujar': ['Shove_Icon.webp'], 'glifo:agarrar': ['t:Grapple', 'Grapple_Icon.webp'],
+  'glifo:retirarse': ['Disengage_Icon.webp'], 'glifo:esquivar': ['t:Dodge', 'Dodge_Icon.webp', 'Patient_Defence_Icon.webp'], 'glifo:ayudar': ['Help_Icon.webp'],
+  'glifo:esconderse': ['Hide_Icon.webp', 't:Hide'], 'glifo:empujar': ['Shove_Icon.webp'], 'glifo:agarrar': ['t:Grapple', 'Grapple_Icon.webp', 'Grappled_Condition_Icon.webp'],
   'glifo:preparar': ['Initiative_Icon.png'], 'glifo:buscar': ['Perception_Icon.png'], 'glifo:objeto': ['Consumables_Icon.png'],
   'glifo:oportunidad': ['Opportunity_Attack_Icon.webp', 't:Opportunity_Attack'], 'glifo:otraMano': ['Off-Hand_Attack_Melee_Icon.webp'],
   'glifo:desarmado': ['Unarmed_Strike_Icon.webp'], 'glifo:lanzar': ['Throw_Icon.webp'], 'glifo:estabilizar': ['Help_Icon.webp'],

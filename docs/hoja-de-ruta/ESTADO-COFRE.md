@@ -33,7 +33,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-06 · Barra de acciones, paso 5: concentración automática** (rama `cofre/concentracion-auto`, sin publicar).
+**2026-12-06 · Barra de mano con iconos de BG3** (rama `cofre/barra-iconos-bg3`, sin publicar). Revisión visual pedida
+por la dueña tras el paso 5. Las acciones comunes salen de `MovimientoBarra` (ya solo pies y velocidades, flotando encima
+de las armas como la cresta) y van como iconos en la rejilla (`useAccionesComunes`, ids `comun:<id>`, grupo acciones);
+las de ataque (Empujar, Agarrar) rellenan los huecos de `Armas` (`repartoComunes`). Criaturas: sección «Comunes» en
+`BarraCriatura`. `CostesIcono` usa los iconos de acción de BG3 (`IconoAccion.tsx`); `MedallonClase` el emblema de la
+ficha (`emblemaDe` en `clases.tsx`, imagen del bucket público). Fijos nuevos en `iconosBg3.json`: esquivar →
+patient-defence, agarrar → grappled-condition (BG3 no tiene esas acciones). `scripts/captura-barra.ts`: fotos de la
+barra con la party de princesas (necesita `cofre-local`).
+
+**2026-12-06 · Barra de acciones, paso 5: concentración automática** (rama `cofre/concentracion-auto`, PUBLICADO en main 4dbc9ae).
 `automatizacion.ts`: `danosConcentracion(antes, después)` (quien se concentra, recibe daño, PV temporales incluidos, y
 sigue en pie) y `reaccionarPv` también para criaturas (a 0 PV o incapacitada pierde la concentración). En el almacén,
 `combate.trasAccion` (enganchado en `alHacer` de `cofre.tsx`, solo en el navegador que hizo la acción): tras

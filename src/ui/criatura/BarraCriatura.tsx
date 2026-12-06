@@ -33,6 +33,7 @@ import { AnunciarConjuro } from '../mesa/CombateMesa';
 import { useMenuContextual } from '../Menu';
 import { costesCriatura, costesHabilidad, sinPagar } from '../../domain/costesBarra';
 import { CostesIcono } from '../mesa/CostesIcono';
+import { IconoComun, useAccionesComunes } from '../mesa/MovimientoBarra';
 import '../../styles/criatura.css';
 
 export function BarraCriatura({ a }: { a: Actor }) {
@@ -47,6 +48,7 @@ export function BarraCriatura({ a }: { a: Actor }) {
   const [taller, setTaller] = useState(false);
   const i = (estado.instancias ?? []).find((x) => x.id === a.id);
   const c = a.plantilla;
+  const comunes = useAccionesComunes(a);
   const sombra = useMemo(() => (i && c?.lanzador ? conSombra(estado, i.id) : null), [estado, i, c?.lanzador]);
   if (!i || !c) return <p className="mesa-vacio bm-sin">Esta criatura no tiene ficha en el bestiario.</p>;
 
@@ -149,6 +151,21 @@ export function BarraCriatura({ a }: { a: Actor }) {
                 </button>
               );
             })}
+          </div>
+        </div>
+      )}
+      {comunes.length > 0 && (
+        <div className="bcr-sec">
+          <span>Comunes</span>
+          <div className="bcr-iconos">
+            {comunes.map((x) => (
+              <button key={x.c.id} type="button" className={`bcr-boton comun ${x.on ? 'on' : ''} ${sinPagar(x.costes) ? 'agotado' : ''}`} aria-label={x.c.nombre}
+                onClick={() => x.hacer(false)} onContextMenu={x.conAdicional ? (e) => { e.preventDefault(); x.hacer(true); } : undefined}
+                {...info(x.ficha)}>
+                <IconoComun c={x.c} tam={40} />
+                <CostesIcono costes={x.costes} />
+              </button>
+            ))}
           </div>
         </div>
       )}
