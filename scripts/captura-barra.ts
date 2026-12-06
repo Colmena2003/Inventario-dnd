@@ -46,6 +46,9 @@ try {
       e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 }] as never;
       const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1 });
       e.fichas = [...e.personajes.map((q, i) => f(`ficha-${q.id}`, q.id, 6 + i, 4)), f('ficha-lobo', 'lobo-1', 8, 6)] as never;
+      // Un Rayo de luna puesto sobre el lobo y Tiana (con --area se pasa el ratón por su asa)
+      p.efectos = [...(p.efectos ?? []), { id: 'ef-luna', nombre: 'Moonbeam', modificadores: [], duracion: { tipo: 'tiempo', segundos: 60 }, concentracion: true, lanzadorId: p.id,
+        area: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8.5, y: 5.5 }, r: 1.5 }, forma: { forma: 'cilindro', pies: 5, alto: 40 }, color: '#cfe8ff', alcancePies: 120 } }] as never;
     }
     if (combate) {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
@@ -71,6 +74,7 @@ try {
     }, n);
     await pagina.waitForTimeout(Number(opcion('espera') ?? 250));
   }
+  if (hay('area')) { await pagina.locator('.area-asa-boton').first().hover(); await pagina.waitForTimeout(400); }
   if (hay('estallido')) {
     // Solo para mirar: una tarjeta de Bola de fuego en el registro con su estallido sobre la escena del tablero
     await pagina.evaluate(() => {
@@ -79,7 +83,11 @@ try {
       while (f && typeof f.memoizedProps?.value?.escribir !== 'function') f = f.return as typeof f;
       const v = f!.memoizedProps!.value! as { escribir: (d: unknown) => unknown };
       v.escribir({ tipo: 'lanzamiento', lanzamiento: {
-        habilidadId: 'h-bola', nombre: 'Bola de fuego', tipo: 'dano', nivel: 3, nivelEspacio: 3, tiradas: [], objetivos: [], lanzamientoId: 'l-prueba',
+        habilidadId: 'h-bola', nombre: 'Bola de fuego', tipo: 'dano', nivel: 3, nivelEspacio: 3, tiradas: [], lanzamientoId: 'l-prueba',
+        objetivos: [
+          { personajeId: 'lobo-1', nombre: 'Lobo 1', cambios: [], salvacion: { car: 'des', cd: 15, total: 9, supera: false } },
+          ...(document.querySelector('[data-actor]') ? [...document.querySelectorAll('.mf[data-actor]')].slice(0, 1).map((x) => ({ personajeId: x.getAttribute('data-actor'), nombre: 'X', cambios: [], salvacion: { car: 'des', cd: 15, total: 18, supera: true } })) : []),
+        ],
         estallido: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8, y: 5 }, r: 4 }, color: '#e8642c' },
       } });
     });

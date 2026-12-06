@@ -5,20 +5,40 @@
 // Ajustes y con «reducir movimiento» del sistema (mesa.css).
 
 import { useEffect, useRef, useState } from 'react';
+import type { EntradaRegistro } from '../../domain/tipos';
 import type { ModoVida } from '../../domain/vidaToken';
 import { useAnimaciones } from '../preferencias';
 
-type Golpe = { id: number; texto: string; tipo: 'dano' | 'cura' | 'temp' };
+type Golpe = { id: number; texto: string; tipo: 'dano' | 'cura' | 'temp' | 'salva' | 'falla' };
 
 let siguiente = 1;
+
+// Los rótulos que manda otra parte del tablero sobre una ficha («Salva», «Falla» al resolverse un conjuro): quien
+// escucha es el GolpesPv de esa ficha
+type Rotulo = { actorId: string; texto: string; tipo: 'salva' | 'falla' };
+const oyentesRotulo = new Set<(r: Rotulo) => void>();
+export function emitirRotulo(r: Rotulo) { oyentesRotulo.forEach((f) => f(r)); }
 /** Cuánto dura en pantalla cada cifra (lo mismo que su animación en mesa.css). */
 const DURA_MS = 1500;
 
-export function GolpesPv({ pv, temp, modoVida }: { pv: number; temp: number; modoVida: ModoVida }) {
+export function GolpesPv({ actorId, pv, temp, modoVida }: { actorId: string; pv: number; temp: number; modoVida: ModoVida }) {
   const animaciones = useAnimaciones();
   const antes = useRef({ pv, temp });
   const [golpes, setGolpes] = useState<Golpe[]>([]);
-  const [destello, setDestello] = useState<{ tipo: Golpe['tipo']; n: number } | null>(null);
+  const [destello, setDestello] = useState<{ tipo: 'dano' | 'cura' | 'temp'; n: number } | null>(null);
+
+  // Los rótulos de su actor: salen arriba como las cifras, un poco antes que el daño que suele venir detrás
+  useEffect(() => {
+    if (!animaciones) return;
+    const oir = (r: Rotulo) => {
+      if (r.actorId !== actorId) return;
+      const g: Golpe = { id: siguiente++, texto: r.texto, tipo: r.tipo };
+      setGolpes((x) => [...x, g].slice(-4));
+      setTimeout(() => setGolpes((x) => x.filter((y) => y.id !== g.id)), DURA_MS);
+    };
+    oyentesRotulo.add(oir);
+    return () => { oyentesRotulo.delete(oir); };
+  }, [actorId, animaciones]);
 
   useEffect(() => {
     const a = antes.current;
@@ -31,7 +51,7 @@ export function GolpesPv({ pv, temp, modoVida }: { pv: number; temp: number; mod
     if (dPv > 0) nuevos.push({ id: siguiente++, texto: `+${dPv}`, tipo: 'cura' });
     if (dTemp > 0) nuevos.push({ id: siguiente++, texto: `+${dTemp}`, tipo: 'temp' });
     if (!nuevos.length) return;
-    setDestello({ tipo: nuevos[0].tipo, n: nuevos[0].id });
+    setDestello({ tipo: nuevos[0].tipo as 'dano' | 'cura' | 'temp', n: nuevos[0].id });
     if (modoVida === 'cifras') setGolpes((g) => [...g, ...nuevos].slice(-4));
     const t = setTimeout(() => {
       setGolpes((g) => g.filter((x) => !nuevos.some((n) => n.id === x.id)));
@@ -47,4 +67,25 @@ export function GolpesPv({ pv, temp, modoVida }: { pv: number; temp: number; mod
       {golpes.map((g, i) => <b key={g.id} className={`mf-golpe ${g.tipo}`} style={{ animationDelay: `${i * 120}ms` }}>{g.texto}</b>)}
     </span>
   );
+}
+
+/**
+ * Escucha el registro y, cuando entra un lanzamiento con salvaciones (Bola de fuego, Inmovilizar persona…), saca sobre
+ * cada objetivo «Salva» o «Falla». Lo que ya estaba al abrir el tablero no sale. Va una vez en la capa de fichas.
+ */
+export function RotulosSalvacion({ registro }: { registro: EntradaRegistro[] | undefined }) {
+  const vistos = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const lista = registro ?? [];
+    if (!vistos.current) { vistos.current = new Set(lista.map((r) => r.id)); return; }
+    for (const r of lista) {
+      if (vistos.current.has(r.id)) continue;
+      vistos.current.add(r.id);
+      if (r.tipo !== 'lanzamiento') continue;
+      for (const o of r.lanzamiento.objetivos) {
+        if (o.salvacion) emitirRotulo({ actorId: o.personajeId, texto: o.salvacion.supera ? 'Salva' : 'Falla', tipo: o.salvacion.supera ? 'salva' : 'falla' });
+      }
+    }
+  }, [registro]);
+  return null;
 }

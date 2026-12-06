@@ -703,6 +703,10 @@
 .mf-golpe.dano { color: #ff6a4f; }
 .mf-golpe.cura { color: #7dff95; }
 .mf-golpe.temp { color: #8fc8ff; }
+/* «Salva» y «Falla» al resolverse un conjuro (RotulosSalvacion): más pequeños, en versalitas, por encima de la cifra */
+.mf-golpe.salva, .mf-golpe.falla { top: 0; font-size: calc(17px * var(--iz, 1)); letter-spacing: .12em; text-transform: uppercase; }
+.mf-golpe.salva { color: #9fd0ff; }
+.mf-golpe.falla { color: #ffb347; }
 @keyframes mf-golpe {
   0% { opacity: 0; transform: translateY(0) scale(.6); }
   12% { opacity: 1; transform: translateY(-20%) scale(1.25); }

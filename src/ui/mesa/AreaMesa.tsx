@@ -11,7 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
 import type { Area } from '../../domain/alcances';
 import {
-  actoresEnPlantilla, areasEnEscena, asaDe, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza,
+  actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza,
   type AreaPuesta, type Plantilla, type Punto,
 } from '../../domain/areasMesa';
 import { casillasDe, fichaDeActor } from '../../domain/fichas';
@@ -39,11 +39,13 @@ export interface AreaColocada { ids: string[]; plantilla: Plantilla; escenaId: s
 
 interface Colocando extends PedidoArea { resolver: (r: AreaColocada | null) => void }
 
-interface Vivo { plantilla: Plantilla; dentro: Set<string>; color: string; fuera: boolean; nombre: string }
+interface Vivo { plantilla: Plantilla; dentro: Set<string>; color: string; fuera: boolean; nombre: string; /** Un área ya puesta bajo el ratón: ilumina a los de dentro, sin dibujarla otra vez. */ resalte?: boolean }
 
 interface ValorCtx {
   pedir: (p: PedidoArea) => Promise<AreaColocada | null>;
   vivo: Vivo | null;
+  /** Ilumina a los que están dentro de un área ya puesta (al pasar por su asa), o deja de hacerlo. */
+  resaltar: (v: Vivo | null) => void;
   control: MutableRefObject<ControlTablero | null>;
   escenaId?: string;
 }
@@ -61,6 +63,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
   const { estado } = useCofre();
   const [pedido, setPedido] = useState<Colocando | null>(null);
   const [puntero, setPuntero] = useState<Punto | null>(null);
+  const [resaltado, resaltar] = useState<Vivo | null>(null);
   const regla = reglasMesaDe(estado).plantillas;
 
   const pedir = useCallback((p: PedidoArea) => new Promise<AreaColocada | null>((resolver) => {
@@ -131,7 +134,8 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
     };
   }, [pedido, control, g, escenaId]);
 
-  const valor = useMemo(() => ({ pedir, vivo, control, escenaId }), [pedir, vivo, control, escenaId]);
+  // Mientras se coloca una plantilla manda ella; si no, la de un área puesta bajo el ratón
+  const valor = useMemo(() => ({ pedir, vivo: vivo ?? resaltado, resaltar, control, escenaId }), [pedir, vivo, resaltado, control, escenaId]);
   return (
     <Ctx.Provider value={valor}>
       {children}
@@ -166,7 +170,7 @@ function FormaSvg({ p, g }: { p: Plantilla; g: Rejilla }) {
 /** La plantilla que se está colocando, en el mapa (dentro de la capa que sigue la cámara, en píxeles del mapa). */
 export function DibujoArea({ g }: { g: Rejilla }) {
   const vivo = useAreaViva();
-  if (!vivo) return null;
+  if (!vivo || vivo.resalte) return null;
   return (
     <svg className={`mt-svg area-plantilla ${vivo.fuera ? 'fuera' : ''}`} aria-hidden="true" style={{ '--ac': vivo.color } as CSSProperties}>
       <FormaSvg p={vivo.plantilla} g={g} />
@@ -197,6 +201,15 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
   const p = arrastre ? desplazar(base, arrastre.dx, arrastre.dy) : base;
   const asa = asaDe(p);
   const repetible = !!a.area.salvacion || !!a.area.dano;
+  // Al pasar por su asa: quién está dentro ahora (se iluminan) y cuántos
+  const [dentro, setDentro] = useState<number | null>(null);
+  const encima = () => {
+    const ids = dentroDeArea(estado, a.actorId, a.area, reglasMesaDe(estado).plantillas);
+    setDentro(ids.length);
+    ctx.resaltar({ plantilla: p, dentro: new Set(ids), color: a.area.color, fuera: false, nombre: a.efecto.nombre, resalte: true });
+  };
+  const fuera = () => { setDentro(null); ctx.resaltar(null); };
+  useEffect(() => () => ctx.resaltar(null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // El menú se cierra al pulsar fuera o con Esc
   useEffect(() => {
@@ -263,12 +276,13 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
       <div className={`area-asa ${puede ? 'mia' : ''} ${menu ? 'abierta' : ''}`} style={{ ...estilo, left: g.ox + asa.x * g.px, top: g.oy + asa.y * g.px }}>
         <button type="button" className="area-asa-boton" disabled={ocupada} title={ayuda}
           aria-label={`Área de ${a.efecto.nombre}`} aria-haspopup={puede ? 'menu' : undefined} aria-expanded={puede ? menu : undefined}
-          onPointerDown={bajar} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={() => setArrastre(null)}
+          onPointerDown={(e) => { fuera(); bajar(e); }} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={() => setArrastre(null)}
+          onPointerEnter={() => { if (!arrastre) encima(); }} onPointerLeave={fuera} onFocus={encima} onBlur={fuera}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (puede) setMenu(true); }}
           onKeyDown={(e) => { if (puede && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setMenu((x) => !x); } }}>
           <IconoRasgo h={{ nombre: a.efecto.nombre, iconoUrl: a.efecto.iconoUrl, tipo: 'conjuro' }} tam={18} />
         </button>
-        <span className="area-asa-nombre">{a.efecto.nombre}</span>
+        <span className="area-asa-nombre">{a.efecto.nombre}{dentro !== null && <small> · {dentro === 0 ? 'nadie dentro' : `${dentro} dentro`}</small>}</span>
         {menu && (
           <div ref={refMenu} className="mf-flotante mf-menu area-menu" role="menu" aria-label={a.efecto.nombre} onPointerDown={(e) => e.stopPropagation()}>
             {!a.area.sigue && <button type="button" role="menuitem" onClick={() => void recolocar()}>Mover a otro sitio<small>acción o adicional</small></button>}

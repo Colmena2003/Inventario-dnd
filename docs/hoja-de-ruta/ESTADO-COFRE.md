@@ -33,6 +33,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 3: salvaciones a la vista y áreas bajo el ratón** (rama `cofre/tablero-ronda-3`, sobre
+la 2, sin publicar). `RotulosSalvacion` (GolpesPv.tsx) escucha el registro y, por cada objetivo con salvación de una
+tarjeta de lanzamiento nueva, `emitirRotulo` → el `GolpesPv` de esa ficha saca «Salva»/«Falla». `AreaMesa`: el contexto
+gana `resaltar`; el asa de `AreaFija` al pasar el ratón ilumina a los de `dentroDeArea` (reusa `vivo` con `resalte`, sin
+redibujar) y su nombre dice cuántos. `captura-barra.ts --area`.
+
 **2026-12-06 · Tablero, ronda 2: caídos, efectos nuevos y curación en área** (rama `cofre/tablero-ronda-2`, sobre la
 ronda 1, sin publicar). `Token.muerte` (cayendo: corazón que late; estable: azul; muerto: calavera), calculado con
 `muerteDeActor` (fichasVista.ts, de `estadoMuerte`; criatura a 0 PV = muerta) en el mapa, la iniciativa, el grupo y la
