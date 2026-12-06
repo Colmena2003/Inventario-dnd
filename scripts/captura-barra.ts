@@ -26,7 +26,7 @@ try {
   const pagina = await ctx.newPage();
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -45,7 +45,7 @@ try {
       e.bestiario = [...(e.bestiario ?? []), { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [], botin: [], creada: 1, actualizada: 1 }] as never;
       e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 }] as never;
       const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1 });
-      e.fichas = [...e.personajes.map((q, i) => f(`ficha-${q.id}`, q.id, 6 + i, 4)), f('ficha-lobo', 'lobo-1', 8, 6)] as never;
+      e.fichas = [...e.personajes.map((q, i) => f(`ficha-${q.id}`, q.id, 6 + i, 4)), f('ficha-lobo', 'lobo-1', hayLejos ? 13 : 8, hayLejos ? 9 : 6)] as never;
       // Un Rayo de luna puesto sobre el lobo y Tiana (con --area se pasa el ratón por su asa)
       p.efectos = [...(p.efectos ?? []), { id: 'ef-luna', nombre: 'Moonbeam', modificadores: [], duracion: { tipo: 'tiempo', segundos: 60 }, concentracion: true, lanzadorId: p.id,
         area: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8.5, y: 5.5 }, r: 1.5 }, forma: { forma: 'cilindro', pies: 5, alto: 40 }, color: '#cfe8ff', alcancePies: 120 } }] as never;
@@ -54,7 +54,7 @@ try {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
     }
     guardarRol(crearLocal(e), { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero') });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -75,6 +75,22 @@ try {
     await pagina.waitForTimeout(Number(opcion('espera') ?? 250));
   }
   if (hay('area')) { await pagina.locator('.area-asa-boton').first().hover(); await pagina.waitForTimeout(400); }
+  if (hay('haz')) {
+    // Solo para mirar: un Rayo de fuego de la jugadora al lobo (lejos)
+    await pagina.evaluate(() => {
+      const el = document.querySelector('.bm') as unknown as Record<string, unknown>;
+      let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!] as { return?: unknown; memoizedProps?: { value?: Record<string, unknown> } } | undefined;
+      while (f && typeof f.memoizedProps?.value?.escribir !== 'function') f = f.return as typeof f;
+      const v = f!.memoizedProps!.value! as { escribir: (d: unknown) => unknown };
+      v.escribir({ tipo: 'lanzamiento', lanzamiento: {
+        habilidadId: 'h-rayo', nombre: 'Rayo de fuego', tipo: 'dano', nivel: 0, nivelEspacio: 0, lanzamientoId: 'l-rayo',
+        tiradas: [{ tipo: 'dano', etiqueta: 'fuego', tirada: { id: 't1', quien: 'x', nombre: 'x', dados: [], modificador: 0, fecha: 0 } }],
+        objetivos: [{ personajeId: 'lobo-1', nombre: 'Lobo 1', cambios: [] }],
+      } });
+    });
+    await pagina.waitForTimeout(Number(opcion('espera') ?? 300));
+    if (hay('dom')) console.log('haces:', await pagina.evaluate(() => [...document.querySelectorAll('.haces-conjuro line')].map((l) => { const c = getComputedStyle(l); const b = l.getBoundingClientRect(); return `${l.getAttribute('x1')},${l.getAttribute('y1')}→${l.getAttribute('x2')},${l.getAttribute('y2')} stroke=${c.stroke} w=${c.strokeWidth} op=${c.opacity} off=${c.strokeDashoffset} box=${Math.round(b.width)}x${Math.round(b.height)}@${Math.round(b.x)},${Math.round(b.y)}`; }).join('\n')));
+  }
   if (hay('estallido')) {
     // Solo para mirar: una tarjeta de Bola de fuego en el registro con su estallido sobre la escena del tablero
     await pagina.evaluate(() => {

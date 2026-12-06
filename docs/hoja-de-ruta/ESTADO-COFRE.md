@@ -33,6 +33,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 7: haces de conjuro** (rama `cofre/tablero-ronda-7`, sobre la 6, sin publicar).
+`HacesConjuro` (AreaMesa.tsx): por cada tarjeta de lanzamiento nueva (no repeticiones), un haz SVG de la ficha de quien
+lanza (`criatura` o `quien`) a cada objetivo visible de la escena, o al centro del `estallido`; color con
+`colorDeTarjeta` (estallido, tipo de daño, curación, dorado). `captura-barra.ts --haz` (lobo lejos, Rayo de fuego).
+
 **2026-12-06 · Tablero, ronda 6: la party en las áreas de control** (rama `cofre/tablero-ronda-6`, sobre la 5, sin
 publicar). `LanzarConjuro.elegibles`: en una zona entra la party si hay daño o salvación. `prepararLanzamiento`: el bloque
 de «aliados atrapados» va antes de los efectos; `partyFalla` (los de la party que fallan en una zona) recibe la marca y

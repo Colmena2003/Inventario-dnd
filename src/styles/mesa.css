@@ -740,3 +740,14 @@
 }
 @media (prefers-reduced-motion: reduce) { .area-estallido > * { animation: area-estalla-quieto 1.4s linear forwards; } }
 @keyframes area-estalla-quieto { 0%, 70% { opacity: .8; } 100% { opacity: 0; } }
+
+/* El haz de un conjuro (AreaMesa.tsx, HacesConjuro): una raya de luz del color del conjuro que va de quien lo lanza a cada
+   objetivo, con un destello al llegar, y se desvanece */
+.mt-svg.haces-conjuro { z-index: 3; overflow: visible; }
+.haz, .haz-halo { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: haz-viaja 1.1s cubic-bezier(.3, .7, .3, 1) forwards; }
+.haz { stroke: #fff8e6; stroke-width: calc(2.5px * var(--iz, 1)); }
+.haz-halo { stroke: var(--ac); stroke-width: calc(9px * var(--iz, 1)); opacity: .55; filter: blur(calc(3px * var(--iz, 1))); }
+.haz-punta { fill: var(--ac); opacity: 0; filter: blur(calc(4px * var(--iz, 1))); transform-box: fill-box; transform-origin: center; animation: haz-llega 1.1s ease-out forwards; }
+@keyframes haz-viaja { 0% { stroke-dashoffset: 1; opacity: 1; } 30% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes haz-llega { 0%, 25% { opacity: 0; transform: scale(.4); } 40% { opacity: .9; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) { .haz, .haz-halo { animation: none; stroke-dashoffset: 0; opacity: .5; } .haz-punta { animation: none; } }

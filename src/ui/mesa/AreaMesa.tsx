@@ -14,11 +14,13 @@ import {
   actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza,
   type AreaPuesta, type Plantilla, type Punto,
 } from '../../domain/areasMesa';
-import { casillasDe, fichaDeActor } from '../../domain/fichas';
+import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas } from '../../domain/fichas';
+import { tipoDano } from '../../domain/actor';
+import type { TarjetaLanzamiento } from '../../domain/tipos';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
-import { IconoRasgo } from '../glifos';
+import { DANO, IconoRasgo } from '../glifos';
 import { useAnimaciones } from '../preferencias';
 import type { ControlTablero } from './TableroLienzo';
 import type { Rejilla } from './Trazos';
@@ -334,4 +336,82 @@ export function EstallidosArea({ g }: { g: Rejilla }) {
       ))}
     </>
   );
+}
+
+/** Cuánto dura en pantalla el haz de un conjuro (lo mismo que su animación en mesa.css). */
+const HAZ_MS = 1100;
+
+/** El color de un conjuro para su haz: el del estallido, el de su daño, verde si cura y dorado si no. */
+function colorDeTarjeta(t: TarjetaLanzamiento): string {
+  if (t.estallido) return t.estallido.color;
+  const dano = t.tiradas.find((x) => x.tipo === 'dano')?.etiqueta;
+  const c = dano ? DANO[tipoDano(dano) ?? '']?.color : undefined;
+  if (c) return c;
+  if (t.tipo === 'curacion' || t.tiradas.some((x) => x.tipo === 'curacion')) return '#5fd17a';
+  return '#e0ba62';
+}
+
+/**
+ * El haz de un conjuro, como los proyectiles de BG3: cuando entra en el registro una tarjeta de lanzamiento, una raya de
+ * luz del color del conjuro sale de la ficha de quien lo lanza hacia cada objetivo de esta escena (o hacia el centro de
+ * su área, si estalla). Solo hacia las fichas que quien mira ve. Lo de antes de abrir el tablero no sale.
+ */
+export function HacesConjuro({ g }: { g: Rejilla }) {
+  const ctx = useContext(Ctx);
+  const { estado, rol } = useCofre();
+  const animaciones = useAnimaciones();
+  const vistos = useRef<Set<string> | null>(null);
+  const [haces, setHaces] = useState<{ id: string; color: string; x1: number; y1: number; x2: number; y2: number }[]>([]);
+  const registro = estado.registro;
+
+  useEffect(() => {
+    const lista = registro ?? [];
+    if (!vistos.current) { vistos.current = new Set(lista.map((r) => r.id)); return; }
+    const nuevas = lista.filter((r) => !vistos.current!.has(r.id));
+    nuevas.forEach((r) => vistos.current!.add(r.id));
+    if (!animaciones || !ctx?.escenaId) return;
+    const esDm = rol?.tipo === 'dm';
+    const fichas = fichasVivas(estado, ctx.escenaId).filter((f) => esDm || fichaALaVista(estado, f));
+    const centro = (actorId: string) => {
+      const f = fichas.find((x) => x.actorId === actorId);
+      if (!f) return null;
+      const t = casillasDe(estado, f);
+      return { x: g.ox + (f.x + t.ancho / 2) * g.px, y: g.oy + (f.y + t.alto / 2) * g.px };
+    };
+    const nuevos: typeof haces = [];
+    for (const r of nuevas) {
+      if (r.tipo !== 'lanzamiento' || r.lanzamiento.repeticion) continue;
+      const t = r.lanzamiento;
+      const desde = centro(t.criatura ?? r.quien ?? '');
+      if (!desde) continue;
+      const color = colorDeTarjeta(t);
+      const destinos = t.estallido
+        ? (t.estallido.escenaId === ctx.escenaId ? [centroPlantilla(t.estallido.plantilla, g)] : [])
+        : t.objetivos.map((o) => o.personajeId).filter((id) => id !== (t.criatura ?? r.quien)).map(centro).filter((x): x is { x: number; y: number } => !!x);
+      destinos.forEach((d, i) => nuevos.push({ id: `${r.id}-${i}`, color, x1: desde.x, y1: desde.y, x2: d.x, y2: d.y }));
+    }
+    if (!nuevos.length) return;
+    setHaces((h) => [...h, ...nuevos]);
+    const ids = nuevos.map((x) => x.id);
+    setTimeout(() => setHaces((h) => h.filter((x) => !ids.includes(x.id))), HAZ_MS);
+  }, [registro]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!haces.length) return null;
+  return (
+    <svg className="mt-svg haces-conjuro" aria-hidden="true">
+      {haces.map((x) => (
+        <g key={x.id} style={{ '--ac': x.color } as CSSProperties}>
+          <line className="haz-halo" x1={x.x1} y1={x.y1} x2={x.x2} y2={x.y2} pathLength={1} />
+          <line className="haz" x1={x.x1} y1={x.y1} x2={x.x2} y2={x.y2} pathLength={1} />
+          <circle className="haz-punta" cx={x.x2} cy={x.y2} r={g.px * 0.35} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** El centro de una plantilla en píxeles del mapa (el de un círculo o un cuadrado; el final de un cono o una línea). */
+function centroPlantilla(p: Plantilla, g: Rejilla) {
+  const c = p.forma === 'circulo' || p.forma === 'cuadrado' ? p.c : { x: p.o.x + p.d.x * p.largo / 2, y: p.o.y + p.d.y * p.largo / 2 };
+  return { x: g.ox + c.x * g.px, y: g.oy + c.y * g.px };
 }
