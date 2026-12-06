@@ -33,7 +33,7 @@ export function validarObjeto(e: Estado, o: Objeto): string | null {
   if (!(o.pesoKg >= 0 && Number.isFinite(o.pesoKg)) || !(o.valorPo >= 0 && Number.isFinite(o.valorPo))) return 'El peso y el valor tienen que ser números de 0 o más';
   if (o.categoria === 'Comida' && (o.saciedad == null || o.saciedad < 0)) return 'Indica cuánta saciedad llena';
   if (o.tiradaUso?.formula.trim() && !parsearFormula(o.tiradaUso.formula, CASEROS)) return 'La tirada al usarlo no se entiende: escribe dados como 2d6+2 (también caseros, como 1d15)';
-  if (o.critico != null && !(Number.isInteger(o.critico) && o.critico >= 2 && o.critico <= 20)) return 'El crítico tiene que ser un número natural del d20 (2 a 20)';
+  if (o.critico != null && !(Number.isInteger(o.critico) && o.critico >= 1 && o.critico <= 20)) return 'El crítico tiene que ser un número natural del d20 (1 a 20)';
   if (o.critDano?.modo === 'extra' && !parsearFormula(o.critDano.formula ?? '', CASEROS)) return 'Escribe los dados del crítico (por ejemplo 3d4)';
   const efectos = validarEfectos(o.efectosAtaque);
   if (efectos) return efectos;

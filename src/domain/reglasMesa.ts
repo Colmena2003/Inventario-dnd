@@ -35,7 +35,7 @@ export type ReglaDefensasMonstruos = 'visibles' | 'ocultas';
 export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles' };
 
 /** Las reglas que aún no aplica la app (las del Cofre: «pide al Cofre» en docs/hoja-de-ruta/ESTADO-MESA.md). */
-export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>(['critico', 'descansos']);
+export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>([]);
 
 /** Las opciones de cada regla, en el orden en que se enseñan (la primera, la de por defecto). */
 export const OPCIONES_REGLAS_MESA = {
@@ -80,7 +80,7 @@ export function motivoReglasMesa(r: ReglasMesa): string | null {
   return null;
 }
 
-// ── Críticos y descansos (los aplicará el Cofre) ──────────────────
+// ── Críticos y descansos (los aplica el Cofre: dados.ts, ataqueCriatura.ts, uso.ts y acciones.ts) ──
 
 /** Lo que dura un descanso según la regla, en segundos. */
 export function segundosDescanso(regla: ReglaDescanso, tipo: 'corto' | 'largo'): number {
@@ -88,6 +88,16 @@ export function segundosDescanso(regla: ReglaDescanso, tipo: 'corto' | 'largo'):
   if (regla === 'heroico') return tipo === 'corto' ? 5 * 60 : h;
   if (regla === 'realista') return tipo === 'corto' ? 8 * h : 7 * 24 * h;
   return tipo === 'corto' ? h : 8 * h;
+}
+
+/** «Una hora de pausa.», «Siete días.»: lo que dura un descanso, para la ventana de descanso. */
+export function textoDescanso(regla: ReglaDescanso, tipo: 'corto' | 'largo'): string {
+  const textos: Record<ReglaDescanso, [string, string]> = {
+    normal: ['Una hora de pausa.', 'Ocho horas.'],
+    heroico: ['Cinco minutos de pausa.', 'Una hora.'],
+    realista: ['Ocho horas de pausa.', 'Siete días.'],
+  };
+  return textos[regla][tipo === 'corto' ? 0 : 1];
 }
 
 /** El daño de los dados de un crítico: `tiradas` son los dados tirados de la primera tanda y `segunda` los de la otra. */

@@ -8,6 +8,7 @@ import { hoja } from './hoja';
 import { estaMuerto } from './personajes';
 import { nuevoId, primerNombre } from './reglas';
 import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
+import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { norm } from './texto';
 
 // ── Dados ──────────────────────────────────────────────────────────
@@ -417,9 +418,12 @@ export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estad
   return { estado: recortarPv({ ...e, personajes, ...(instancias ? { instancias } : {}) }, e), terminados, de };
 }
 
-/** Un descanso corto dura 1 hora; uno largo, 8. Además acaban los efectos «hasta un descanso». */
+/**
+ * Un descanso corto dura 1 hora; uno largo, 8 (o lo que diga la regla de mesa de los descansos: heroicos o
+ * realistas). Además acaban los efectos «hasta un descanso».
+ */
 export function descansarEfectos(e: Estado, ids: string[], descanso: Descanso): { estado: Estado; terminados: string[] } {
-  const r = pasarTiempo(e, ids, descanso === 'largo' ? 8 * HORA : HORA);
+  const r = pasarTiempo(e, ids, segundosDescanso(reglasMesaDe(e).descansos, descanso));
   const terminados = [...r.terminados];
   const personajes = r.estado.personajes.map((p) => {
     if (!ids.includes(p.id) || !p.efectos?.length) return p;
