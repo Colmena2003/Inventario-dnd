@@ -33,6 +33,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 8: ataques de criatura a la vista** (rama `cofre/tablero-ronda-8`, sobre la 7, sin
+publicar). `RotulosSalvacion` lee la primera línea de `cambios` de cada objetivo (ataqueCriatura.ts la escribe:
+«¡Crítico!», «Impacta», «Falla», «Pifia») y saca su rótulo. Pendiente: los ataques con arma de los personajes no dicen
+a quién atacan (el impacto se confirma a mano), así que no tienen rótulo. `captura-barra.ts --critico`.
+
 **2026-12-06 · Tablero, ronda 7: haces de conjuro** (rama `cofre/tablero-ronda-7`, sobre la 6, sin publicar).
 `HacesConjuro` (AreaMesa.tsx): por cada tarjeta de lanzamiento nueva (no repeticiones), un haz SVG de la ficha de quien
 lanza (`criatura` o `quien`) a cada objetivo visible de la escena, o al centro del `estallido`; color con

@@ -9,13 +9,13 @@ import type { EntradaRegistro } from '../../domain/tipos';
 import type { ModoVida } from '../../domain/vidaToken';
 import { useAnimaciones } from '../preferencias';
 
-type Golpe = { id: number; texto: string; tipo: 'dano' | 'cura' | 'temp' | 'salva' | 'falla' | 'cae' | 'conc' };
+type Golpe = { id: number; texto: string; tipo: 'dano' | 'cura' | 'temp' | 'salva' | 'falla' | 'cae' | 'conc' | 'impacta' | 'critico' | 'fallo' };
 
 let siguiente = 1;
 
 // Los rótulos que manda otra parte del tablero sobre una ficha («Salva», «Falla» al resolverse un conjuro): quien
 // escucha es el GolpesPv de esa ficha
-type Rotulo = { actorId: string; texto: string; tipo: 'salva' | 'falla' };
+type Rotulo = { actorId: string; texto: string; tipo: 'salva' | 'falla' | 'impacta' | 'critico' | 'fallo' };
 const oyentesRotulo = new Set<(r: Rotulo) => void>();
 export function emitirRotulo(r: Rotulo) { oyentesRotulo.forEach((f) => f(r)); }
 /** Cuánto dura en pantalla cada cifra (lo mismo que su animación en mesa.css). */
@@ -90,7 +90,7 @@ export function GolpesPv({ actorId, pv, temp, modoVida, concentra }: { actorId: 
 
 /**
  * Escucha el registro y, cuando entra un lanzamiento con salvaciones (Bola de fuego, Inmovilizar persona…), saca sobre
- * cada objetivo «Salva» o «Falla». Lo que ya estaba al abrir el tablero no sale. Va una vez en la capa de fichas.
+ * cada objetivo «Salva» o «Falla»; con el ataque de una criatura, «Impacta», «¡Crítico!» o «Falla». Lo que ya estaba al abrir el tablero no sale. Va una vez en la capa de fichas.
  */
 export function RotulosSalvacion({ registro }: { registro: EntradaRegistro[] | undefined }) {
   const vistos = useRef<Set<string> | null>(null);
@@ -102,6 +102,11 @@ export function RotulosSalvacion({ registro }: { registro: EntradaRegistro[] | u
       vistos.current.add(r.id);
       if (r.tipo !== 'lanzamiento') continue;
       for (const o of r.lanzamiento.objetivos) {
+        // El ataque de una criatura (ataqueCriatura.ts): su primera línea dice si impacta, es crítico o falla
+        const ataque = o.cambios[0] ?? '';
+        if (/^¡Crítico!/.test(ataque)) emitirRotulo({ actorId: o.personajeId, texto: '¡Crítico!', tipo: 'critico' });
+        else if (/^Impacta/.test(ataque)) emitirRotulo({ actorId: o.personajeId, texto: 'Impacta', tipo: 'impacta' });
+        else if (/^(Falla|Pifia)/.test(ataque)) emitirRotulo({ actorId: o.personajeId, texto: /^Pifia/.test(ataque) ? 'Pifia' : 'Falla', tipo: 'fallo' });
         if (o.salvacion) emitirRotulo({ actorId: o.personajeId, texto: o.salvacion.supera ? 'Salva' : 'Falla', tipo: o.salvacion.supera ? 'salva' : 'falla' });
       }
     }

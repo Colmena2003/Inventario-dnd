@@ -77,7 +77,7 @@ try {
   if (hay('area')) { await pagina.locator('.area-asa-boton').first().hover(); await pagina.waitForTimeout(400); }
   if (hay('haz')) {
     // Solo para mirar: un Rayo de fuego de la jugadora al lobo (lejos)
-    await pagina.evaluate(() => {
+    await pagina.evaluate((hayCritico) => {
       const el = document.querySelector('.bm') as unknown as Record<string, unknown>;
       let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!] as { return?: unknown; memoizedProps?: { value?: Record<string, unknown> } } | undefined;
       while (f && typeof f.memoizedProps?.value?.escribir !== 'function') f = f.return as typeof f;
@@ -85,9 +85,9 @@ try {
       v.escribir({ tipo: 'lanzamiento', lanzamiento: {
         habilidadId: 'h-rayo', nombre: 'Rayo de fuego', tipo: 'dano', nivel: 0, nivelEspacio: 0, lanzamientoId: 'l-rayo',
         tiradas: [{ tipo: 'dano', etiqueta: 'fuego', tirada: { id: 't1', quien: 'x', nombre: 'x', dados: [], modificador: 0, fecha: 0 } }],
-        objetivos: [{ personajeId: 'lobo-1', nombre: 'Lobo 1', cambios: [] }],
+        objetivos: [{ personajeId: 'lobo-1', nombre: 'Lobo 1', cambios: hayCritico ? ['¡Crítico! (24 contra CA 13)'] : [] }],
       } });
-    });
+    }, hay('critico'));
     await pagina.waitForTimeout(Number(opcion('espera') ?? 300));
     if (hay('dom')) console.log('haces:', await pagina.evaluate(() => [...document.querySelectorAll('.haces-conjuro line')].map((l) => { const c = getComputedStyle(l); const b = l.getBoundingClientRect(); return `${l.getAttribute('x1')},${l.getAttribute('y1')}→${l.getAttribute('x2')},${l.getAttribute('y2')} stroke=${c.stroke} w=${c.strokeWidth} op=${c.opacity} off=${c.strokeDashoffset} box=${Math.round(b.width)}x${Math.round(b.height)}@${Math.round(b.x)},${Math.round(b.y)}`; }).join('\n')));
   }

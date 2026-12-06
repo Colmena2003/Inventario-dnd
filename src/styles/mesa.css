@@ -710,6 +710,11 @@
 /* «Salva» y «Falla» al resolverse un conjuro (RotulosSalvacion): más pequeños, en versalitas, por encima de la cifra */
 .mf-golpe.salva, .mf-golpe.falla { font-size: calc(17px * var(--iz, 1)); letter-spacing: .12em; text-transform: uppercase; }
 .mf-golpe.salva { color: #9fd0ff; }
+/* El ataque de una criatura: «Impacta» blanco cálido, «¡Crítico!» dorado y más grande, «Falla» gris */
+.mf-golpe.impacta, .mf-golpe.critico, .mf-golpe.fallo { font-size: calc(17px * var(--iz, 1)); letter-spacing: .1em; text-transform: uppercase; }
+.mf-golpe.impacta { color: #ffe2c2; }
+.mf-golpe.critico { color: #ffd34d; font-size: calc(22px * var(--iz, 1)); -webkit-text-stroke-color: #4a2a00; }
+.mf-golpe.fallo { color: #b9b2a5; }
 .mf-golpe.falla { color: #ffb347; }
 /* «¡Cae!» a 0 PV, grande y rojo oscuro; «Pierde …» la concentración, azul de la insignia de concentración */
 .mf-golpe.cae { font-size: calc(24px * var(--iz, 1)); color: #ff3b2f; letter-spacing: .06em; text-transform: uppercase; }
