@@ -1252,6 +1252,8 @@ export interface DanoPendiente {
   partes: ParteDano[];
   /** Lo que hace al que supera la salvación. */
   alSuperar?: 'mitad' | 'nada';
+  /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
+  car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
   atrapados?: { personajeId: string; supera: boolean }[];
 }

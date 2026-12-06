@@ -33,6 +33,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 11: Evasión** (rama `cofre/tablero-ronda-11`, sobre la 10, sin publicar). Texto del
+compendio (clases.json, Evasion 2014/2024 de pícaro y monje). `DanoPendiente.car` (al lanzar y al repetir un área);
+`evasionDe` (rasgo «Evasion»/«Evasión» del personaje, no en 2024 si incapacitado; habilidad en la ficha de la criatura)
+y `factorDano` en `prepararDanoConjuro`; la nota dice «(Evasión)». No toca el daño de los ataques de criatura con
+salvación (ataqueCriatura.ts, alientos): queda pendiente.
+
 **2026-12-06 · Tablero, ronda 10: Guardianes espirituales sin herir a los suyos** (rama `cofre/tablero-ronda-10`, sobre
 la 9, sin publicar). Regla del texto oficial (2014: «designate any number of creatures you can see to be unaffected»;
 2024: «designate creatures to be unaffected»). `AreaEnMapa.excluyeAliados` (al lanzar, si la descripción lo dice) y

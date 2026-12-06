@@ -77,3 +77,28 @@ describe('condiciones de los conjuros al fallar la salvación', () => {
     expect(actorDe(despues, 'torpe')!.condiciones).not.toContain('Apresado');
   });
 });
+
+describe('Evasión', () => {
+  it('con una de Destreza a mitad: nada si la supera, la mitad si la falla; sin Evasión, lo de siempre', async () => {
+    const { prepararDanoConjuro, evasionDe } = await import('./lanzamiento');
+    const e0 = estadoInicial();
+    const picara = { ...e0.personajes[3], efectos: [], condiciones: [], habilidades: [{ id: 'h-ev', nombre: 'Evasion', tipo: 'clase' }] } as unknown as Personaje;
+    const otra = { ...e0.personajes[0], efectos: [], condiciones: [], habilidades: [] } as unknown as Personaje;
+    const e: Estado = { ...e0, personajes: [picara, otra] };
+    expect(evasionDe(e, picara.id)).toBe(true);
+    expect(evasionDe(e, otra.id)).toBe(false);
+    const d = { partes: [{ formula: '8d6', etiqueta: 'fuego', motivo: 'Bola de fuego' }], alSuperar: 'mitad' as const, car: 'des' as const,
+      atrapados: [{ personajeId: picara.id, supera: true }, { personajeId: otra.id, supera: true }] };
+    const quien = { quien: 'x', nombre: 'Mago', estilo: {} as never };
+    const supera = prepararDanoConjuro(e, quien, d, () => 6);
+    const de = (p: typeof supera, id: string) => p.golpes.find((g) => g.personajeId === id)!.n;
+    expect(de(supera, picara.id)).toBe(0);
+    expect(de(supera, otra.id)).toBe(24);
+    const falla = prepararDanoConjuro(e, quien, { ...d, atrapados: d.atrapados.map((x) => ({ ...x, supera: false })) }, () => 6);
+    expect(de(falla, picara.id)).toBe(24);
+    expect(de(falla, otra.id)).toBe(48);
+    // Con una de Constitución, la Evasión no cuenta
+    const con = prepararDanoConjuro(e, quien, { ...d, car: 'con' }, () => 6);
+    expect(de(con, picara.id)).toBe(24);
+  });
+});

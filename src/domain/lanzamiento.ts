@@ -14,7 +14,7 @@ import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
-import { edicionDe } from './ediciones';
+import { edicionDe, edicionPj } from './ediciones';
 import { sumar, valor } from './efectos';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
@@ -30,6 +30,7 @@ import type {
 } from './tipos';
 import { alcanceDe } from './alcances';
 import { condicionesDeConjuro, salvacionRepetida } from './condicionesConjuro';
+import { reglaDe } from './condiciones';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
 import type { Plantilla } from './areasMesa';
@@ -612,7 +613,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       car: salv.car, ...(cd != null ? { cd } : {}), ...(salv.exito ? { exito: salv.exito } : {}), ...(salv.alFallar ? { alFallar: salv.alFallar } : {}), ...(salv.soloSiImpacta ? { soloSiImpacta: true } : {}),
     } } : {}),
     ...(partes.length ? { danoPendiente: {
-      partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}), ...(atrapados.length ? { atrapados } : {}),
+      partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito), car: salv.car } : {}), ...(atrapados.length ? { atrapados } : {}),
     } } : {}),
   };
   // Con ataque y salvación van por orden: primero el ataque y, en otra tarjeta, la salvación con su daño
@@ -654,6 +655,29 @@ export interface PlanDano {
 }
 
 /** Tira el daño pendiente de una tarjeta y decide lo que le llega a cada aliado atrapado, con sus resistencias. */
+/**
+ * [5e] Evasión (pícaro y monje de nivel 7, 2014 y 2024): ante un efecto con salvación de Destreza que deja en la mitad
+ * al que la supera, no recibe nada si la supera y la mitad si la falla. En 2024, no con la condición Incapacitado. Un
+ * personaje la tiene si lleva un rasgo «Evasion» / «Evasión»; una criatura, si su ficha tiene esa habilidad.
+ */
+export function evasionDe(e: Estado, actorId: string): boolean {
+  const es = (n: string) => /^evasi[oó]n$/i.test(n.trim());
+  const p = e.personajes.find((x) => x.id === actorId);
+  if (p) {
+    if (!(p.habilidades ?? []).some((h) => es(h.nombre))) return false;
+    const ed = edicionPj(e, p);
+    return !(ed === '2024' && hoja(e, p).condiciones.activas.some((c) => !!reglaDe(c, ed).mecanica?.incapacitado));
+  }
+  const a = actorDe(e, actorId);
+  return !!a?.plantilla?.habilidades?.some((h) => es(h.nombre ?? ''));
+}
+
+/** Lo que le llega del daño de un conjuro con salvación según la supere, y con la Evasión si la tiene y vale aquí. */
+function factorDano(d: DanoPendiente, supera: boolean, evasion: boolean): (n: number) => number {
+  if (evasion && d.car === 'des' && d.alSuperar === 'mitad') return (n) => (supera ? 0 : Math.floor(n / 2));
+  return (n) => (!supera ? n : d.alSuperar === 'mitad' ? Math.floor(n / 2) : 0);
+}
+
 export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: string; estilo: ReturnType<typeof estiloDe> }, d: DanoPendiente, generar: (caras: number) => number = azar): PlanDano {
   const tiradas = d.partes.flatMap((parte) => {
     const f = parsearFormula(parte.formula, CASEROS);
@@ -668,7 +692,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       // Una criatura: con sus resistencias de bestiario
       const a = actorDe(e, personajeId);
       if (!a) continue;
-      const factor = (n: number) => (!supera ? n : d.alSuperar === 'mitad' ? Math.floor(n / 2) : 0);
+      const factor = factorDano(d, supera, evasionDe(e, personajeId));
       const n = tiradas.reduce((s, { parte, tirada }) => s + ajustarDano(a, factor(Math.max(0, total(tirada))), parte.etiqueta, true).dano, 0);
       golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales)), pvMax: a.pvMax });
       if (n <= 0) { notas.push(`${a.nombre}: sin daño`); continue; }
@@ -677,17 +701,19 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       continue;
     }
     const hq = hoja(e, q);
-    const factor = (n: number) => (!supera ? n : d.alSuperar === 'mitad' ? Math.floor(n / 2) : 0);
+    const evade = evasionDe(e, personajeId);
+    const factor = factorDano(d, supera, evade);
     const n = tiradas.reduce((s, { parte, tirada }) => s + danoRecibido(hq, parte.etiqueta, factor(Math.max(0, total(tirada)))), 0);
     const quienEs = primerNombre(q.nombre);
     const despues = Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)));
     const cdConc = n > 0 && concentracionDe(e, personajeId) ? cdConcentracion(n, edicionDe(e)) : undefined;
     golpes.push({ personajeId, nombre: quienEs, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: q.pvActual, pvDespues: despues, pvMax: hq.pvMax.total, ...(cdConc ? { concentracion: cdConc } : {}) });
-    if (n <= 0) { notas.push(`${quienEs}: sin daño`); continue; }
+    const conEvasion = evade && d.car === 'des' && d.alSuperar === 'mitad' ? ' (Evasión)' : '';
+    if (n <= 0) { notas.push(`${quienEs}: sin daño${conEvasion}`); continue; }
     danos.push({ personajeId, n });
     // [5e] Concentración: CD 10 o la mitad del daño, lo que sea mayor
     const conc = cdConc ? ` · tira Constitución para no perder la concentración (CD ${cdConc})` : '';
-    notas.push(`${quienEs}: ${n} de daño · PV ${q.pvActual} → ${Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)))}${conc}`);
+    notas.push(`${quienEs}: ${n} de daño${conEvasion} · PV ${q.pvActual} → ${Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)))}${conc}`);
   }
   return { tiradas, danos, golpes, ...(notas.length ? { nota: notas.join('\n') } : {}) };
 }
@@ -790,7 +816,7 @@ export function prepararRepeticion(e: Estado, efecto: EfectoTemporal, ids: strin
       habilidadId: efecto.id, nombre: efecto.nombre, ...(efecto.iconoUrl ? { iconoUrl: efecto.iconoUrl } : {}), tipo: area.dano ? 'dano' : 'control',
       nivel: 0, nivelEspacio: 0, repeticion: true, tiradas: [], objetivos,
       ...(s ? { salvacion: { car: s.car, cd: s.cd, ...(alSuperar === 'mitad' ? { exito: 'mitad de daño' } : alSuperar === 'nada' ? { exito: 'no le afecta' } : {}) } } : {}),
-      ...(area.dano && atrapados.length ? { danoPendiente: { partes: area.dano.partes, ...(alSuperar ? { alSuperar } : {}), atrapados } } : {}),
+      ...(area.dano && atrapados.length ? { danoPendiente: { partes: area.dano.partes, ...(alSuperar ? { alSuperar } : {}), ...(s ? { car: s.car } : {}), atrapados } } : {}),
       ...(efecto.lanzamientoId ? { lanzamientoId: efecto.lanzamientoId } : {}),
       ...(!ids.length ? { pendiente: 'No hay nadie dentro del área' } : {}),
     },
