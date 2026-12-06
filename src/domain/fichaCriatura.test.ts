@@ -176,6 +176,26 @@ describe('en combate', () => {
     expect(motivoNoPuede(e, e.instancias!.find((i) => i.id === b1)!, aliento)).toMatch(/recargando/);
   });
 
+  it('Evasión contra un aliento de Destreza: la pícara no recibe nada si salva y la mitad si falla', () => {
+    const e0 = mesa();
+    const [b1] = ids(e0);
+    const pj = e0.personajes[0];
+    const deDes = { ...aliento, id: 'aliento-des', ataque: { ...aliento.ataque!, salvacion: { ...aliento.ataque!.salvacion!, car: 'des' as const } } };
+    const e = {
+      ...e0,
+      personajes: e0.personajes.map((p) => (p.id === pj.id ? { ...p, habilidades: [...(p.habilidades ?? []), { id: 'h-ev', nombre: 'Evasión', tipo: 'clase' } as never] } : p)),
+      bestiario: e0.bestiario!.map((c) => ({ ...c, habilidades: [...c.habilidades, deDes] })),
+    } as typeof e0;
+    // Con un 1 falla (6 de daño entero → 3); con un 20 salva (mitad → 0)
+    const falla = prepararAtaqueCriatura(e, { instanciaId: b1, habilidadId: 'aliento-des', objetivos: [pj.id] }, fijo(1));
+    if (!falla.ok) throw new Error(falla.motivo);
+    expect(falla.plan.danos.find((x) => x.actorId === pj.id)?.n).toBe(3);
+    expect(falla.plan.tarjeta.objetivos.find((o) => o.personajeId === pj.id)!.cambios).toContain('Evasión');
+    const salva = prepararAtaqueCriatura(e, { instanciaId: b1, habilidadId: 'aliento-des', objetivos: [pj.id] }, fijo(20));
+    if (!salva.ok) throw new Error(salva.motivo);
+    expect(salva.plan.danos.find((x) => x.actorId === pj.id)?.n ?? 0).toBe(0);
+  });
+
   it('legendaria de coste 2: gasta del pozo y no deja pasarse', () => {
     let e = mesa();
     const [b1, b2] = ids(e);
