@@ -184,6 +184,12 @@ export function aplicarSalvacionCondicion(e: Estado, actorId: string, clave: str
   const a = actorDe(e, actorId);
   const condiciones = a?.condiciones.filter((c) => claveCondicion(c) === clave) ?? [];
   if (!a || !condiciones.length) throw new Error('Esa condición ya no está');
-  if (exito) return cambiarCondicionesActor(e, actorId, { quitar: condiciones });
+  if (exito) {
+    const r = cambiarCondicionesActor(e, actorId, { quitar: condiciones });
+    // [5e] «Ending the spell on itself»: la de un conjuro (Inmovilizar persona) se lleva su marca y las demás condiciones
+    // que le puso (Risa horrible: Derribado e Incapacitado)
+    const lanz = a.detalleCondiciones[clave]?.lanzamientoId;
+    return lanz ? quitarEfectosSi(r, (p, ef) => p.id === actorId && ef.lanzamientoId === lanz) : r;
+  }
   return turno === undefined ? e : cambiarDetalleCondicion(e, actorId, clave, (d) => ({ ...d, salvadaEn: turno }));
 }

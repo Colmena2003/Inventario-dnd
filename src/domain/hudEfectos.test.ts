@@ -67,15 +67,17 @@ describe('efectos sobre los tokens', () => {
   it('sobre un enemigo: el orco lleva la marca del conjuro con su icono; al perder la concentración, se va de todos', () => {
     const { e, clara, orco } = mesa();
     const x = lanzar(e, clara.id, rasgo('Hold Person'), { nivel: 2, criaturas: [orco.id] });
+    // La marca del conjuro con su icono y, desde la ronda 4 del tablero, la condición de verdad (condicionesConjuro.ts)
     const delOrco = insigniasDe(x, actorDe(x, orco.id)!);
-    expect(delOrco).toHaveLength(1);
-    expect(delOrco[0].nombre).toBe('Hold Person');
-    expect(delOrco[0].iconoUrl).toBeTruthy();
+    expect(delOrco.map((i) => i.nombre)).toEqual(expect.arrayContaining(['Hold Person', 'Paralizado']));
+    expect(delOrco).toHaveLength(2);
+    expect(delOrco.find((i) => i.nombre === 'Hold Person')!.iconoUrl).toBeTruthy();
     expect(concentracionDe(x, clara.id)).toBe('Hold Person');
     // Perder la concentración: quitar el efecto de quien la mantiene lo acaba también en el orco
     const marca = pj(x, clara.id).efectos!.find((ef) => ef.concentracion)!;
     const sin = quitarEfecto(x, clara.id, marca.id);
     expect(ins(sin, orco.id).efectos ?? []).toEqual([]);
+    expect(ins(sin, orco.id).condiciones).toEqual([]);
     expect(insigniasDe(sin, actorDe(sin, clara.id)!)).toEqual([]);
   });
 

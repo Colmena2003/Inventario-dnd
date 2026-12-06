@@ -5,7 +5,7 @@
 // registro, con el total y la CD, y lo aplica la mesa.
 
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
-import { actorDe, ajustarDano, danarActor, esActor } from './actor';
+import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor } from './actor';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
 import { tiradaDeValor } from './ataques';
@@ -29,6 +29,7 @@ import type {
   SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro, AreaEnMapa, SalvacionTirada, GolpeObjetivo, Caracteristica,
 } from './tipos';
 import { alcanceDe } from './alcances';
+import { condicionesDeConjuro, salvacionRepetida } from './condicionesConjuro';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
 import type { Plantilla } from './areasMesa';
@@ -263,6 +264,8 @@ export interface PlanLanzamiento {
   temporales: { personajeId: string; n: number }[];
   efectos: { personajeId: string; efecto: EfectoTemporal; subePv?: boolean }[];
   quitar: { personajeId: string; condicion?: string; agotamiento?: boolean }[];
+  /** Condiciones que pone a quien falla la salvación (condicionesConjuro.ts), ligadas al lanzamiento. */
+  condiciones?: { actorId: string; condiciones: string[]; salvacion?: { car: Caracteristica; cd: number; cuando: 'fin' } }[];
   /** Aliados a 0 PV que quedan estables (Spare the Dying). */
   estabilizar?: string[];
   /** Dados que salen a la mesa antes de aplicar nada. */
@@ -476,7 +479,13 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   } else if (c.concentracion && afectados.length) {
     // Sin modificadores que poner (Hold Person, Dominate, Faerie Fire…): quien falla la salvación lleva su marca mientras
     // dure, con su icono, y se acaba con la concentración de quien lo lanzó.
+    const cond = condicionesDeConjuro(h.nombre);
     for (const id of afectados) {
+      if (cond && salv) {
+        const repite = salvacionRepetida(cond, salv.car, cd);
+        (plan.condiciones ??= []).push({ actorId: id, condiciones: cond.condiciones, ...(repite ? { salvacion: repite } : {}) });
+        anotarCambio(id, `Queda ${cond.condiciones.map((x) => x.toLowerCase()).join(' e ')}${repite ? ` (repite la salvación de ${ABREV_CAR[salv.car]} al final de sus turnos)` : ''}`);
+      }
       plan.efectos.push({
         personajeId: id,
         efecto: {
@@ -724,6 +733,13 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
       const conEfecto = r;
       r = conPj(conEfecto, personajeId, (p) => ({ ...p, pvActual: Math.min(p.pvActual + sube, hoja(conEfecto, p).pvMax.total) }));
     }
+  }
+  // Las condiciones de quien falló (Inmovilizar persona: Paralizado), ligadas al lanzamiento: se van con él
+  for (const { actorId, condiciones, salvacion } of plan.condiciones ?? []) {
+    if (!actorDe(r, actorId)) continue;
+    r = cambiarCondicionesActor(r, actorId, {
+      anadir: condiciones, detalle: { origen: plan.lanzadorId, fuente: plan.nombre, desde: 0, lanzamientoId: plan.id, ...(salvacion ? { salvacion } : {}) },
+    });
   }
   for (const { personajeId, n, soloCaidos } of plan.curas) {
     const p = r.personajes.find((x) => x.id === personajeId);

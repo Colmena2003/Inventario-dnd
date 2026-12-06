@@ -1027,6 +1027,8 @@ export interface DetalleCondicion {
   salvacion?: { car: Caracteristica; cd: number; cuando: 'inicio' | 'fin' };
   /** El turno (su `turnoDesde`) en el que ya repitió la salvación y la falló: no se le vuelve a pedir en ese turno. */
   salvadaEn?: number;
+  /** El lanzamiento que la pone (Inmovilizar persona): se va con su concentración, y al superarla se va su marca. */
+  lanzamientoId?: string;
 }
 
 /**

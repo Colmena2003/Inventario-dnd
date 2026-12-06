@@ -33,6 +33,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 4: condiciones de los conjuros de control** (rama `cofre/tablero-ronda-4`, sobre la 3,
+sin publicar). `condicionesConjuro.ts`: lista cerrada comprobada en el compendio (Hold Person/Monster, Cause Fear, Crown
+of Madness, Tasha's Hideous Laughter con repetición al final del turno; Hypnotic Pattern, Fear, Dominate ×3, Entangle
+sin ella). `PlanLanzamiento.condiciones` → `aplicarLanzamiento` las pone con `DetalleCondicion.lanzamientoId`.
+`quitarEfectosSi` y `pasarTiempo` quitan las condiciones de los lanzamientos cuyos efectos se van (`sinCondicionesDe`);
+`aplicarSalvacionCondicion` al superar quita la marca del lanzamiento en ese actor (y con ella el resto de sus
+condiciones). Fuera a propósito: Ceguera/Sordera, castigos, Destierro, Dormir 2024, Asesino fantasmal, Encantar.
+
 **2026-12-06 · Tablero, ronda 3: salvaciones a la vista y áreas bajo el ratón** (rama `cofre/tablero-ronda-3`, sobre
 la 2, sin publicar). `RotulosSalvacion` (GolpesPv.tsx) escucha el registro y, por cada objetivo con salvación de una
 tarjeta de lanzamiento nueva, `emitirRotulo` → el `GolpesPv` de esa ficha saca «Salva»/«Falla». `AreaMesa`: el contexto
