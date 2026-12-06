@@ -23,7 +23,8 @@
   background: radial-gradient(circle at 50% 35%, var(--tint) 0, #1a120a 78%);
   box-shadow: 0 0 0 calc(var(--t) * .03 + 1px) #0b0907, 0 0 0 calc(var(--t) * .06 + 1px) var(--aro), 0 0 0 calc(var(--t) * .06 + 2px) var(--aro-claro), 0 3px 10px rgba(0, 0, 0, .6);
 }
-.token-ini { font: 700 calc(var(--t) * .3) var(--f-titulo); color: #f1e3c0; text-shadow: 0 1px 3px #000; transform: translateY(-8%); }
+/* Por encima del velo de la vida que falta: las iniciales se leen enteras aunque esté herido */
+.token-ini { position: relative; z-index: 1; font: 700 calc(var(--t) * .3) var(--f-titulo); color: #f1e3c0; text-shadow: 0 1px 3px #000; transform: translateY(-8%); }
 
 /* La vida que falta: un velo rojo desde abajo (--p, de 0 a 1). Con imagen, recortado a la forma del token (su
    transparencia), para que no pinte fuera de su marco; el token se sigue viendo a través. */
