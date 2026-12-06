@@ -35,17 +35,13 @@ export function SelectorModoFijo({ valor, onCambio, etiqueta = 'Tirada' }: { val
   );
 }
 
-/** Desde qué número natural del d20 es crítico. */
+/** Desde qué número natural del d20 es crítico: un desplegable del 20 al 1 (las armas y rasgos lo pueden bajar más). */
 export function SelectorRango({ valor, onCambio }: { valor?: number; onCambio: (n: number | undefined) => void }) {
   const v = valor ?? 20;
   return (
-    <div className="cmb-rango" role="radiogroup" aria-label="Rango de crítico">
-      {RANGOS_CRITICO.map((n) => (
-        <button key={n} type="button" role="radio" aria-checked={v === n} className={v === n ? 'on' : ''} title={`Crítico con ${textoRango(n)} natural`} onClick={() => onCambio(n === 20 ? undefined : n)}>
-          {textoRango(n)}
-        </button>
-      ))}
-    </div>
+    <select className="cmb-rango" aria-label="Rango de crítico" title="Desde qué número natural del d20 es crítico" value={v} onChange={(e) => { const n = Number(e.target.value); onCambio(n === 20 ? undefined : n); }}>
+      {RANGOS_CRITICO.map((n) => <option key={n} value={n}>{n === 20 ? '20 (normal)' : textoRango(n)}</option>)}
+    </select>
   );
 }
 

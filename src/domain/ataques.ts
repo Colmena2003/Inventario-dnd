@@ -1,6 +1,7 @@
 // Qué dados tira un arma equipada: el d20 de ataque con su bono y los dados de daño con sus modificadores
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
+import type { ReglaCritico } from './reglasMesa';
 import { CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
 import type { Valor } from './efectos';
 import type { AtaqueArma, Hoja } from './hoja';
@@ -85,7 +86,7 @@ const sumarSeleccion = (a: Seleccion, b: Seleccion): Seleccion => {
  * En un crítico se doblan los dados de cada componente, no el modificador [5e]. Un daño fijo («1» del golpe
  * desarmado) no lleva dados: sale el número tal cual, sin bajar de 0 y sin nada que doblar. Null si el dado no se entiende.
  */
-export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[] } = {}): PreparadaArma | null {
+export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[]; mesa?: ReglaCritico } = {}): PreparadaArma | null {
   const base = /^\d+$/.test(a.dado) ? { seleccion: {}, modificador: Number(a.dado) } : parsearFormula(a.dado, CASEROS);
   if (!base) return null;
   const condicionales = extrasCondicionales(a);
@@ -109,7 +110,7 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
   const finales = comps.map((c) => {
     if (!critico) return c;
     const crit = c.principal ? a.critDano : a.critDano?.modo === 'extra' ? null : a.critDano;
-    return crit === null ? c : { ...c, ...dadosCriticos(c, crit) };
+    return crit === null ? c : { ...c, ...dadosCriticos(c, crit, opciones.mesa) };
   });
   const seleccion = finales.reduce<Seleccion>((s, c) => sumarSeleccion(s, c.seleccion), {});
   const modificador = finales.reduce((s, c) => s + c.modificador, 0);

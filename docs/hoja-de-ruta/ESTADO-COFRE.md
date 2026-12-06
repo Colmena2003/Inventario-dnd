@@ -24,7 +24,7 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **C-6:** el resto de `PENDIENTE-AUTOMATIZAR.md`.
 - **C-8, crafteo:** sin empezar (la herramienta sigue con `pronto: true`).
 - **C-9:** solo si la dueña lo pide.
-- **Pedido por la Mesa:** aplicar las reglas de mesa `descansos` y `critico` (siguen en `REGLAS_SIN_APLICAR`).
+- **Pedido por la Mesa:** ~~aplicar las reglas de mesa `descansos` y `critico`~~ hecho el 2026-12-06 en `cofre/reglas-mesa` (sin publicar): `REGLAS_SIN_APLICAR` queda vacía.
 - **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1).
 - **Ramas sin fusionar en `main`:** `cofre/tablero-investigacion` (fase 3, sin publicar: INC-9),
   `claude/keen-curie-to6tya` (comercio completo en tiendas), `cofre/incidencias`, `cofre/restos-auditoria`,
@@ -32,6 +32,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   antes de borrarla).
 
 ## Diario
+
+**2026-12-06 · Reglas de mesa «critico» y «descansos» aplicadas, y rango de crítico del 20 al 1** (rama
+`cofre/reglas-mesa`, sale de `main` 35bfc8c, sin publicar; sin SQL). Con el sí de la dueña. `dadosCriticos` y
+`formulaCritica` aceptan la regla de la mesa (`mesa`), que solo manda si el ataque no tiene crítico propio; la usan
+`tiradaDano`, `tiradaDeEfecto`, `prepararTiradaHab` (con `opciones.mesa`), el registro (Chat.tsx), TirarArma, los rasgos
+(rasgosAuto, UsarRasgo) y las criaturas (`formulaCritica` de ataqueCriatura.ts). Textos «dados dobles» → `textoCritico`.
+Descansos: `segundosDescanso` en `descansarEfectos` (uso.ts) y en el reloj de `descansar` (acciones.ts); la ventana dice
+la duración (`textoDescanso`). El hambre sigue yendo por descanso, no por tiempo. Rango de crítico: `RANGOS_CRITICO`
+del 20 al 1 en un desplegable (`SelectorRango`), `CRITICO_MIN = 1` en hoja.ts (antes tope 15) y validaciones a 1–20; un
+1 natural es crítico si el rango llega al 1. Pruebas: `reglasMesaCofre.test.ts` (13), 1367 unitarias, build; a mano en
+local «Prueba Ariel» (copia de la semilla): crítico 1d8+13, descanso corto heroico 08:00 → 08:05, arma con crítico 12–20
+(un 17 natural sale «¡Crítico!»). Novedad 2026-12-06-1114.
 
 **2026-12-06 · Tablero, ronda 13: Ctrl+Z con la navegación plegada** (rama `cofre/tablero-ronda-13`, sobre la 12, sin
 publicar). `useAtajosDeshacer` (Deshacer.tsx) aparte de los botones; la Mesa lo pone siempre y sus `BotonesDeshacer`

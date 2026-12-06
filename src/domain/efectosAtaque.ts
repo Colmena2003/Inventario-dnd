@@ -7,6 +7,7 @@
 // registro (`tipo: 'impacto'`), así que viaja con la sincronización como todo lo demás, y las tiradas de un efecto
 // llevan `respondeA` (el ataque) y `efectoId` (el efecto): repetir el cambio en otro navegador no las duplica.
 
+import type { ReglaCritico } from './reglasMesa';
 import { CASEROS, critLimpio, dadosCriticos, parsearFormula, total, type Seleccion, type Tirada } from './dados';
 import { anotar } from './registro';
 import type { DisparoEfecto, EfectoAtaque, EntradaRegistro, Estado, TipoEfectoAtaque } from './tipos';
@@ -175,12 +176,12 @@ export const tiradasDeEfecto = (lista: EntradaRegistro[], entradaId: string, efe
   lista.filter((x): x is EntradaTirada => x.tipo === 'tirada' && x.respondeA === entradaId && x.efectoId === efectoId);
 
 /** Lo que se tira de un efecto: sus dados, doblados (o como diga su crítico) si es daño y el ataque fue crítico [5e]. */
-export function tiradaDeEfecto(ef: EfectoAtaque, opciones: { critico?: boolean } = {}): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean } | null {
+export function tiradaDeEfecto(ef: EfectoAtaque, opciones: { critico?: boolean; mesa?: ReglaCritico } = {}): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean } | null {
   // Un número sin dados (el daño de Graze: el modificador) vale igual, como el golpe desarmado (ataques.ts)
   const f = !ef.formula ? null : /^\d+$/.test(ef.formula.trim()) ? { seleccion: {}, modificador: Number(ef.formula.trim()) } : parsearFormula(ef.formula, CASEROS);
   if (!f) return null;
   const critico = !!opciones.critico && ef.tipo === 'dano';
-  const r = critico ? dadosCriticos(f, ef.critDano) : { seleccion: f.seleccion, modificador: f.modificador };
+  const r = critico ? dadosCriticos(f, ef.critDano, opciones.mesa) : { seleccion: f.seleccion, modificador: f.modificador };
   const clase = ef.tipo === 'curacion' ? 'curación' : ef.tipo === 'dano' || ef.tipo === 'salvacion' ? 'daño' : 'tirada';
   return {
     ...r,

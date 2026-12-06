@@ -16,6 +16,7 @@ import { prepararRasgo, quedanDe, type RecetaRasgo } from '../domain/rasgosAuto'
 import { primerNombre } from '../domain/reglas';
 import type { Estado, HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { textoCritico } from '../domain/dados';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useChat } from './chatCtx';
@@ -184,7 +185,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
             {receta.critico && (
               <label className="rz-veneno">
                 <input type="checkbox" checked={critico} onChange={(e) => setCritico(e.target.checked)} />
-                El ataque ha sido crítico (dados dobles)
+                El ataque ha sido crítico ({textoCritico(undefined, reglasMesaDe(estado).critico)})
               </label>
             )}
             {receta.extra && (

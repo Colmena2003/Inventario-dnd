@@ -20,7 +20,8 @@ import { tiradaDeValor } from './ataques';
 import { cdConcentracion } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
 import { condicionDe, defCondicion, efectosCondiciones } from './condiciones';
-import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, total, type Seleccion, type Tirada } from './dados';
+import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
+import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { gastar, recursoDe, type RecursoTurno } from './economia';
 import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor } from './efectos';
@@ -176,12 +177,17 @@ export interface PlanAtaqueCriatura {
   privada: boolean;
 }
 
-/** Duplica los dados de una fórmula para el crítico [5e] y suma los de más. */
-function formulaCritica(formula: string, extra?: string): string {
+/**
+ * Los dados de una fórmula en un crítico y los de más: doblados [5e] o, con la regla de mesa «Máximo + tirada», una
+ * tanda al máximo (que va al número fijo) y la otra tirada. Los dados de más del ataque se tiran siempre.
+ */
+function formulaCritica(formula: string, extra?: string, mesa: ReglaCritico = 'doblar'): string {
   const f = parsearFormula(formula, CASEROS);
   if (!f) return formula;
-  const dados = Object.entries(f.seleccion).map(([t, n]) => `${(n ?? 0) * 2}${t}`);
-  return [...dados, ...(extra ? [extra] : []), ...(f.modificador ? [String(f.modificador)] : [])].join('+').replace(/\+-/g, '-');
+  const maximo = mesa === 'maximo';
+  const dados = Object.entries(f.seleccion).map(([t, n]) => `${(n ?? 0) * (maximo ? 1 : 2)}${t}`);
+  const fijo = f.modificador + (maximo ? rango(f.seleccion).max : 0);
+  return [...dados, ...(extra ? [extra] : []), ...(fijo ? [String(fijo)] : [])].join('+').replace(/\+-/g, '-');
 }
 
 /** Tira una fórmula (con mínimo 0) y la deja lista para la mesa. */
@@ -246,7 +252,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const misCond = efectosCondiciones(yo, edicionDe(e), yo.inmuneCondiciones);
 
   const tirarDanos = (partes: ParteResuelta[], critico: boolean, etiqueta: string) => partes.map((p, k) => {
-    const formula = critico ? formulaCritica(p.formula, p.critExtra) : p.formula;
+    const formula = critico ? formulaCritica(p.formula, p.critExtra, reglasMesaDe(e).critico) : p.formula;
     const conBono = k === 0 && bonoDano ? `${formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : formula;
     const t = tirarFormula(i, conBono, `${nombre} · ${etiqueta}${p.tipo ? ` ${p.tipo}` : ''}${critico ? ' (crítico)' : ''}`, generar);
     return t ? { t, tipo: p.tipo } : null;

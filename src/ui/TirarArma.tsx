@@ -6,7 +6,8 @@
 
 import type { DOMAttributes, MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
-import { crearTirada, criticoDe, estiloDe, type Modo } from '../domain/dados';
+import { crearTirada, criticoDe, estiloDe, textoCritico, type Modo } from '../domain/dados';
+import { reglasMesaDe } from '../domain/reglasMesa';
 import { ID_DESARMADO } from '../domain/desarmado';
 import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
 import { efectosParaTarjeta } from '../domain/efectosAtaque';
@@ -69,7 +70,7 @@ export function useTirarArma() {
     },
     /** Sin `respondeA`, se cuelga del último ataque de esa arma si es reciente. Devuelve false si no hay dados. */
     danar: (p: Personaje, a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[]; respondeA?: string } = {}) => {
-      const prep = tiradaDano(a, opciones);
+      const prep = tiradaDano(a, { ...opciones, mesa: reglasMesaDe(estado).critico });
       if (!prep) { avisar(`${a.objeto.nombre} hace un daño fijo de ${a.dano}`); return false; }
       const k = clave(p, a);
       const previo = ultimoAtaque.get(k);
@@ -110,6 +111,7 @@ export function TiroAtaque({ p, a, className = '', children, eventos }: { p: Per
 }
 
 export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: AtaqueArma; className?: string; children: ReactNode }) {
+  const { estado } = useCofre();
   const arma = useTirarArma();
   const menu = useMenuContextual();
   const condicionales = extrasCondicionales(a);
@@ -127,7 +129,7 @@ export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: 
       { titulo: `Daño de ${a.objeto.nombre}` },
       { texto: 'Daño normal', icono: DADOS.d6, onClick: () => danar({}) },
       // Un daño fijo no tiene dados que doblar
-      ...(/^\d+$/.test(a.dado) && !a.extras.length ? [] : [{ texto: 'Crítico (dados dobles)', icono: DADOS.d6, onClick: () => danar({ critico: true }) }]),
+      ...(/^\d+$/.test(a.dado) && !a.extras.length ? [] : [{ texto: `Crítico (${textoCritico(a.critDano, reglasMesaDe(estado).critico)})`, icono: DADOS.d6, onClick: () => danar({ critico: true }) }]),
     ];
     condicionales.forEach((x, i) => {
       lista.push({ texto: `+ ${x.dado}${x.tipo ? ` ${x.tipo}` : ''} (${x.condicion})`, icono: DADOS.d6, onClick: () => danar({ condicionales: [i] }) });

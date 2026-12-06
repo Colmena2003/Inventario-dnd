@@ -48,6 +48,7 @@ import { sumarPx } from './dificultad';
 import { gastar, gastarPorAtaque, gastarPorHabilidad, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
+import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { validarCalendario } from './calendario';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
@@ -663,7 +664,7 @@ function reducir(e: Estado, a: Accion): Estado {
       return (a.tiradas ?? []).reduce(
         (x, { tirada, entrada }) => ({ ...anotar(x, entrada), records: sumarTirada(x.records, tirada, { rasgo: 'Dados de golpe' }) }),
         // [5e] Un descanso corto dura 1 hora y uno largo, 8: el reloj de la campaña avanza
-        avanzarReloj(descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo), a.plan.tipo === 'largo' ? 8 * 3600 : 3600),
+        avanzarReloj(descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo), segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo)),
       );
     case 'usar-rasgo': {
       const { plan } = a;
