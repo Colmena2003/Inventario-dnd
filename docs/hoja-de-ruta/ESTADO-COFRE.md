@@ -33,7 +33,82 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-06 · Barra de mano con iconos de BG3** (rama `cofre/barra-iconos-bg3`, sin publicar). Revisión visual pedida
+**2026-12-06 · Tablero, ronda 13: Ctrl+Z con la navegación plegada** (rama `cofre/tablero-ronda-13`, sobre la 12, sin
+publicar). `useAtajosDeshacer` (Deshacer.tsx) aparte de los botones; la Mesa lo pone siempre y sus `BotonesDeshacer`
+van con `atajos={false}` (sin doble deshacer). En el cofre, como antes. `captura-barra.ts --deshacer` (37 → 44 PV).
+
+**2026-12-06 · Tablero, ronda 12: Evasión contra acciones de criatura** (rama `cofre/tablero-ronda-12`, sobre la 11,
+sin publicar). `prepararAtaqueCriatura`: con salvación de DES a mitad y `evasionDe`, nada al superar y mitad al fallar;
+«Evasión» en la fila del objetivo.
+
+**2026-12-06 · Tablero, ronda 11: Evasión** (rama `cofre/tablero-ronda-11`, sobre la 10, sin publicar). Texto del
+compendio (clases.json, Evasion 2014/2024 de pícaro y monje). `DanoPendiente.car` (al lanzar y al repetir un área);
+`evasionDe` (rasgo «Evasion»/«Evasión» del personaje, no en 2024 si incapacitado; habilidad en la ficha de la criatura)
+y `factorDano` en `prepararDanoConjuro`; la nota dice «(Evasión)». No toca el daño de los ataques de criatura con
+salvación (ataqueCriatura.ts, alientos): hecho en la ronda 12.
+
+**2026-12-06 · Tablero, ronda 10: Guardianes espirituales sin herir a los suyos** (rama `cofre/tablero-ronda-10`, sobre
+la 9, sin publicar). Regla del texto oficial (2014: «designate any number of creatures you can see to be unaffected»;
+2024: «designate creatures to be unaffected»). `AreaEnMapa.excluyeAliados` (al lanzar, si la descripción lo dice) y
+`dentroDeArea` quita a los del bando de quien lo lanza (`afiliacionDe`: party y aliados juntos; neutral, solo él).
+
+**2026-12-06 · Tablero, ronda 9: rondas y tiradas pedidas** (rama `cofre/tablero-ronda-9`, sobre la 8, sin publicar).
+`AvisoTuTurno` (CombateMesa.tsx) también saca «Ronda N» al subir la ronda (a todos) y «Ronda N · Tu turno».
+`RotulosSalvacion`: la respuesta a una `pedida` con CD (no oculta) saca «Salva»/«Supera»/«Falla» sobre quien tira. Visto:
+entrar en un área en tu propio turno ya sale en pendientes (se calculan en directo); falta solo si te empujan dentro.
+
+**2026-12-06 · Tablero, ronda 8: ataques de criatura a la vista** (rama `cofre/tablero-ronda-8`, sobre la 7, sin
+publicar). `RotulosSalvacion` lee la primera línea de `cambios` de cada objetivo (ataqueCriatura.ts la escribe:
+«¡Crítico!», «Impacta», «Falla», «Pifia») y saca su rótulo. Pendiente: los ataques con arma de los personajes no dicen
+a quién atacan (el impacto se confirma a mano), así que no tienen rótulo. `captura-barra.ts --critico`.
+
+**2026-12-06 · Tablero, ronda 7: haces de conjuro** (rama `cofre/tablero-ronda-7`, sobre la 6, sin publicar).
+`HacesConjuro` (AreaMesa.tsx): por cada tarjeta de lanzamiento nueva (no repeticiones), un haz SVG de la ficha de quien
+lanza (`criatura` o `quien`) a cada objetivo visible de la escena, o al centro del `estallido`; color con
+`colorDeTarjeta` (estallido, tipo de daño, curación, dorado). `captura-barra.ts --haz` (lobo lejos, Rayo de fuego).
+
+**2026-12-06 · Tablero, ronda 6: la party en las áreas de control** (rama `cofre/tablero-ronda-6`, sobre la 5, sin
+publicar). `LanzarConjuro.elegibles`: en una zona entra la party si hay daño o salvación. `prepararLanzamiento`: el bloque
+de «aliados atrapados» va antes de los efectos; `partyFalla` (los de la party que fallan en una zona) recibe la marca y
+las condiciones de `condicionesConjuro.ts` como las criaturas.
+
+**2026-12-06 · Tablero, ronda 5: caer, concentración y altura** (rama `cofre/tablero-ronda-5`, sobre la 4, sin
+publicar). `GolpesPv`: «¡Cae!» al pasar a 0 PV y «Pierde X» / «Ahora: Y» cuando cambia `FichaVista.concentra`. Áreas en
+3D: `dentro(p, x, y, z)` con `z` = altura de la ficha en casillas (esfera: radio contando la altura; cilindro: hasta
+`alto`, que ahora guarda la plantilla circular; cubo: hasta su lado; línea: media anchura; cono: según se abre).
+`pillaFicha` usa `Huella.altura`; `dentroDeArea` añade el alto a los cilindros puestos antes.
+
+**2026-12-06 · Tablero, ronda 4: condiciones de los conjuros de control** (rama `cofre/tablero-ronda-4`, sobre la 3,
+sin publicar). `condicionesConjuro.ts`: lista cerrada comprobada en el compendio (Hold Person/Monster, Cause Fear, Crown
+of Madness, Tasha's Hideous Laughter con repetición al final del turno; Hypnotic Pattern, Fear, Dominate ×3, Entangle
+sin ella). `PlanLanzamiento.condiciones` → `aplicarLanzamiento` las pone con `DetalleCondicion.lanzamientoId`.
+`quitarEfectosSi` y `pasarTiempo` quitan las condiciones de los lanzamientos cuyos efectos se van (`sinCondicionesDe`);
+`aplicarSalvacionCondicion` al superar quita la marca del lanzamiento en ese actor (y con ella el resto de sus
+condiciones). Fuera a propósito: Ceguera/Sordera, castigos, Destierro, Dormir 2024, Asesino fantasmal, Encantar.
+
+**2026-12-06 · Tablero, ronda 3: salvaciones a la vista y áreas bajo el ratón** (rama `cofre/tablero-ronda-3`, sobre
+la 2, sin publicar). `RotulosSalvacion` (GolpesPv.tsx) escucha el registro y, por cada objetivo con salvación de una
+tarjeta de lanzamiento nueva, `emitirRotulo` → el `GolpesPv` de esa ficha saca «Salva»/«Falla». `AreaMesa`: el contexto
+gana `resaltar`; el asa de `AreaFija` al pasar el ratón ilumina a los de `dentroDeArea` (reusa `vivo` con `resalte`, sin
+redibujar) y su nombre dice cuántos. `captura-barra.ts --area`.
+
+**2026-12-06 · Tablero, ronda 2: caídos, efectos nuevos y curación en área** (rama `cofre/tablero-ronda-2`, sobre la
+ronda 1, sin publicar). `Token.muerte` (cayendo: corazón que late; estable: azul; muerto: calavera), calculado con
+`muerteDeActor` (fichasVista.ts, de `estadoMuerte`; criatura a 0 PV = muerta) en el mapa, la iniciativa, el grupo y la
+barra. `useNuevas` en `FilaInsignias`: la insignia nueva destella (`.ins.nueva`). `LanzarConjuro`: plantilla para aliados
+con esfera o cilindro a distancia (Curar heridas en masa), marca hasta `vista.maximo` con la party primero; color verde
+para curaciones (y su estallido).
+
+**2026-12-06 · Tablero, ronda 1: áreas y efectos visuales** (rama `cofre/tablero-ronda-1`, subida, sin publicar). Bucle de
+mejoras pedido por la dueña. `motivoNoLanzar` ya no limita a N los conjuros `enemigo` cuyo área apunta (`areaApunta`: no
+«radio»/«emanación», que suelen ser la luz o el estallido de un conjuro de un objetivo); `LanzarConjuro` solo abre la
+plantilla contra enemigos con esas áreas. `AreaEnMapa.alcancePies` para recolocar con alcance. Visual: `GolpesPv.tsx`
+(cifra flotante y destello en `FichaMapa` al cambiar pv/temp, según `modoVida`) y `EstallidosArea` (AreaMesa.tsx) con
+`TarjetaLanzamiento.estallido` para áreas sin duración. Ambos con `useAnimaciones` (Ajustes) y reduce-motion.
+`captura-barra.ts`: `--tablero`, `--golpe N`, `--estallido`. Propuestas que cambian reglas, sin hacer: salvación de la
+party en áreas de control sin daño, «excluir aliados» en Guardianes, Evasión, entrar/acabar turno en un área.
+
+**2026-12-06 · Barra de mano con iconos de BG3** (rama `cofre/barra-iconos-bg3`, PUBLICADO en main 5171a6e). Revisión visual pedida
 por la dueña tras el paso 5. Las acciones comunes salen de `MovimientoBarra` (ya solo pies y velocidades, flotando encima
 de las armas como la cresta) y van como iconos en la rejilla (`useAccionesComunes`, ids `comun:<id>`, grupo acciones);
 las de ataque (Empujar, Agarrar) rellenan los huecos de `Armas` (`repartoComunes`). Criaturas: sección «Comunes» en

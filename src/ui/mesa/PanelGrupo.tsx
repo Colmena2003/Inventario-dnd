@@ -13,6 +13,7 @@ import { insigniasDe } from '../../domain/insignias';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import type { Personaje } from '../../domain/tipos';
 import { modoVida } from '../../domain/vidaToken';
+import { muerteDeActor } from '../../domain/fichasVista';
 import { useCofre } from '../../store/cofre';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
@@ -63,7 +64,7 @@ export function PanelGrupo({ esDm, onVerFicha, arrastrable, abierto, onAlternar 
                     title={`${p.nombre} · abrir su ficha${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
                     {...(arrastrable ? propsArrastrar({ personaje: p.id }) : {})}>
                     <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 56 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                      modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: true })} ca={a.ca} bando="party" turno={turno === p.id} caido={a.caido} />
+                      modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: true })} ca={a.ca} bando="party" turno={turno === p.id} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
                   </button>
                   <div className="gm-datos">
                     <div className="gm-nombre">

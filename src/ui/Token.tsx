@@ -39,6 +39,8 @@ export interface PropsToken {
   /** Le toca: se ilumina. */
   turno?: boolean;
   caido?: boolean;
+  /** A 0 PV: tirando salvaciones de muerte (late), estable o muerto (calavera). */
+  muerte?: 'cayendo' | 'estable' | 'muerto';
   /** Elegido (el Máster, para enseñarlo con Mayús + Z). */
   seleccionado?: boolean;
   /** Para encontrarlo (Mayús + Z enseña el que está debajo del ratón). */
@@ -50,7 +52,7 @@ export interface PropsToken {
 
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
-export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, seleccionado, actorId, marca, className = '' }: PropsToken) {
+export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, muerte, seleccionado, actorId, marca, className = '' }: PropsToken) {
   const v = vidaDelToken(modoVida, pv, max, temp);
   const id = useId();
   const vida = modoVida === 'cifras' ? `${Math.max(0, pv)} de ${max} PV${v.extra ? `, ${v.extra} temporales` : ''}` : modoVida === 'barra' ? estadoVida(pv, max).texto : '';
@@ -60,13 +62,22 @@ export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro
     ...(giro ? { '--giro': `${giro}deg` } : {}),
     ...(ancho ? { '--tw': `${ancho}px` } : {}), ...(alto ? { '--th': `${alto}px` } : {}),
   } as CSSProperties;
-  const clases = ['token', bando, token ? 'con-imagen' : 'disco', llena ? 'llena' : '', turno ? 'turno' : '', caido ? 'caido' : '', seleccionado ? 'sel' : '', v.tono ?? '', className].filter(Boolean).join(' ');
+  const clases = ['token', bando, token ? 'con-imagen' : 'disco', llena ? 'llena' : '', turno ? 'turno' : '', caido ? 'caido' : '', muerte ?? '', seleccionado ? 'sel' : '', v.tono ?? '', className].filter(Boolean).join(' ');
   return (
     <span className={clases} style={estilo} role="img" aria-label={etiqueta} data-actor={actorId}>
       <span className="token-cuerpo">
         {token ? <img className="token-img" src={token} alt="" draggable={false} /> : <span className="token-ini">{iniciales(nombre)}</span>}
         {v.perdida !== null && v.perdida > 0 && <span className="token-velo" style={{ "--p": v.perdida } as CSSProperties} />}
       </span>
+      {muerte && (
+        <span className={`token-muerte ${muerte}`} aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            {muerte === 'muerto'
+              ? <path d="M12 2.5c-5 0-8 3.4-8 7.6 0 2.7 1.3 4.4 3 5.4V19c0 .8.6 1.4 1.4 1.4h7.2c.8 0 1.4-.6 1.4-1.4v-3.5c1.7-1 3-2.7 3-5.4 0-4.2-3-7.6-8-7.6zM8.8 13.4a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8zm6.4 0a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8zM10 20.4v-2.2M14 20.4v-2.2M12 16.2l-1 1.4h2z" />
+              : <path d="M12 21s-7.5-4.6-9.3-9.4C1.4 8 3.6 4.5 7.2 4.5c2 0 3.4 1.1 4.8 2.7 1.4-1.6 2.8-2.7 4.8-2.7 3.6 0 5.8 3.5 4.5 7.1C19.5 16.4 12 21 12 21z" />}
+          </svg>
+        </span>
+      )}
       {/* Fuera del cuerpo, que es lo que gira: la cifra se queda siempre derecha */}
       {v.cifra && <span className="token-cifra">{v.cifra}{v.extra > 0 && <small>({v.extra})</small>}</span>}
       {ca !== undefined && (

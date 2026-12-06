@@ -6,6 +6,8 @@
 //
 // Opciones: --pj N (personaje, como jugador), --vacio (le quita armas, rasgos y conjuros y lo deja Guerrero 1),
 // --combate (empieza un encuentro y le toca), --ancho/--alto (ventana), --escala N, --salida RUTA.
+// --tablero (una escena con las fichas de la party y un lobo; la captura es entera), --golpe N (tras cargar le cambia la
+// vida al personaje: -7 hace 7 de daño, 5 cura 5; la captura sale a mitad de la animación), --dom (lista los iconos).
 
 import { chromium } from 'playwright';
 
@@ -19,10 +21,12 @@ const URL_APP = `http://localhost:${opcion('puerto') ?? 5174}/`;
 const navegador = await chromium.launch();
 try {
   const ctx = await navegador.newContext({ viewport: { width: Number(opcion('ancho') ?? 1600), height: Number(opcion('alto') ?? 900) }, deviceScaleFactor: Number(opcion('escala') ?? 1) });
+  // tsx envuelve las funciones con nombre en __name, que no existe dentro de la página
+  await ctx.addInitScript('globalThis.__name = (f) => f');
   const pagina = await ctx.newPage();
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -35,11 +39,22 @@ try {
       Object.assign(p, { clases: [{ clase: 'Guerrero', nivel: 1 }], habilidades: [], pvActual: 10, pvMax: 10 });
       e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id));
     }
+    if (tablero) {
+      e.escenas = [{ id: 'esc-prado', nombre: 'Prado de la torre', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }] as never;
+      e.mesa = { activa: 'esc-prado' } as never;
+      e.bestiario = [...(e.bestiario ?? []), { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [], botin: [], creada: 1, actualizada: 1 }] as never;
+      e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 }] as never;
+      const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1 });
+      e.fichas = [...e.personajes.map((q, i) => f(`ficha-${q.id}`, q.id, 6 + i, 4)), f('ficha-lobo', 'lobo-1', hayLejos ? 13 : 8, hayLejos ? 9 : 6)] as never;
+      // Un Rayo de luna puesto sobre el lobo y Tiana (con --area se pasa el ratón por su asa)
+      p.efectos = [...(p.efectos ?? []), { id: 'ef-luna', nombre: 'Moonbeam', modificadores: [], duracion: { tipo: 'tiempo', segundos: 60 }, concentracion: true, lanzadorId: p.id,
+        area: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8.5, y: 5.5 }, r: 1.5 }, forma: { forma: 'cilindro', pies: 5, alto: 40 }, color: '#cfe8ff', alcancePies: 120 } }] as never;
+    }
     if (combate) {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
     }
     guardarRol(crearLocal(e), { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate') });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -47,9 +62,64 @@ try {
   if (!pagina.url().includes('#mesa')) { await pagina.goto(`${URL_APP}#mesa`); await pagina.waitForTimeout(1500); }
   await pagina.locator('.bm').first().waitFor({ timeout: 15000 });
   await pagina.waitForTimeout(1200);
-  const caja = await pagina.locator('.bm').first().boundingBox();
+  if (opcion('golpe')) {
+    // Solo para mirar: busca el almacén de la app en el árbol de React y le cambia la vida al personaje
+    const n = Number(opcion('golpe'));
+    await pagina.evaluate((n) => {
+      const el = document.querySelector('.bm') as unknown as Record<string, unknown>;
+      let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!] as { return?: unknown; memoizedProps?: { value?: Record<string, unknown> } } | undefined;
+      while (f && typeof f.memoizedProps?.value?.cambiarPvActor !== 'function') f = f.return as typeof f;
+      const v = f!.memoizedProps!.value! as { cambiarPvActor: (id: string, d: number) => unknown; rol: { personajeId: string } };
+      v.cambiarPvActor(v.rol.personajeId, n);
+    }, n);
+    await pagina.waitForTimeout(Number(opcion('espera') ?? 250));
+  }
+  if (hay('deshacer')) {
+    const pv = () => pagina.locator('.bm-quien .token').first().getAttribute('aria-label');
+    console.log('antes de Ctrl+Z:', await pv());
+    await pagina.locator('.mesa-tv-mapa, .bm').first().click({ position: { x: 5, y: 5 } }).catch(() => {});
+    await pagina.keyboard.press('Control+z');
+    await pagina.waitForTimeout(400);
+    console.log('tras Ctrl+Z:', await pv());
+  }
+  if (hay('area')) { await pagina.locator('.area-asa-boton').first().hover(); await pagina.waitForTimeout(400); }
+  if (hay('haz')) {
+    // Solo para mirar: un Rayo de fuego de la jugadora al lobo (lejos)
+    await pagina.evaluate((hayCritico) => {
+      const el = document.querySelector('.bm') as unknown as Record<string, unknown>;
+      let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!] as { return?: unknown; memoizedProps?: { value?: Record<string, unknown> } } | undefined;
+      while (f && typeof f.memoizedProps?.value?.escribir !== 'function') f = f.return as typeof f;
+      const v = f!.memoizedProps!.value! as { escribir: (d: unknown) => unknown };
+      v.escribir({ tipo: 'lanzamiento', lanzamiento: {
+        habilidadId: 'h-rayo', nombre: 'Rayo de fuego', tipo: 'dano', nivel: 0, nivelEspacio: 0, lanzamientoId: 'l-rayo',
+        tiradas: [{ tipo: 'dano', etiqueta: 'fuego', tirada: { id: 't1', quien: 'x', nombre: 'x', dados: [], modificador: 0, fecha: 0 } }],
+        objetivos: [{ personajeId: 'lobo-1', nombre: 'Lobo 1', cambios: hayCritico ? ['¡Crítico! (24 contra CA 13)'] : [] }],
+      } });
+    }, hay('critico'));
+    await pagina.waitForTimeout(Number(opcion('espera') ?? 300));
+    if (hay('dom')) console.log('haces:', await pagina.evaluate(() => [...document.querySelectorAll('.haces-conjuro line')].map((l) => { const c = getComputedStyle(l); const b = l.getBoundingClientRect(); return `${l.getAttribute('x1')},${l.getAttribute('y1')}→${l.getAttribute('x2')},${l.getAttribute('y2')} stroke=${c.stroke} w=${c.strokeWidth} op=${c.opacity} off=${c.strokeDashoffset} box=${Math.round(b.width)}x${Math.round(b.height)}@${Math.round(b.x)},${Math.round(b.y)}`; }).join('\n')));
+  }
+  if (hay('estallido')) {
+    // Solo para mirar: una tarjeta de Bola de fuego en el registro con su estallido sobre la escena del tablero
+    await pagina.evaluate(() => {
+      const el = document.querySelector('.bm') as unknown as Record<string, unknown>;
+      let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!] as { return?: unknown; memoizedProps?: { value?: Record<string, unknown> } } | undefined;
+      while (f && typeof f.memoizedProps?.value?.escribir !== 'function') f = f.return as typeof f;
+      const v = f!.memoizedProps!.value! as { escribir: (d: unknown) => unknown };
+      v.escribir({ tipo: 'lanzamiento', lanzamiento: {
+        habilidadId: 'h-bola', nombre: 'Bola de fuego', tipo: 'dano', nivel: 3, nivelEspacio: 3, tiradas: [], lanzamientoId: 'l-prueba',
+        objetivos: [
+          { personajeId: 'lobo-1', nombre: 'Lobo 1', cambios: [], salvacion: { car: 'des', cd: 15, total: 9, supera: false } },
+          ...(document.querySelector('[data-actor]') ? [...document.querySelectorAll('.mf[data-actor]')].slice(0, 1).map((x) => ({ personajeId: x.getAttribute('data-actor'), nombre: 'X', cambios: [], salvacion: { car: 'des', cd: 15, total: 18, supera: true } })) : []),
+        ],
+        estallido: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8, y: 5 }, r: 4 }, color: '#e8642c' },
+      } });
+    });
+    await pagina.waitForTimeout(Number(opcion('espera') ?? 300));
+  }
+  const caja = hay('tablero') ? null : await pagina.locator('.bm').first().boundingBox();
   const alto = Number(opcion('alto') ?? 900);
-  const y = Math.max(0, (caja?.y ?? alto - 260) - 120);
+  const y = hay('tablero') ? 0 : Math.max(0, (caja?.y ?? alto - 260) - 120);
   await pagina.screenshot({ path: salida, clip: { x: 0, y, width: Number(opcion('ancho') ?? 1600), height: alto - y } });
   if (hay('dom')) {
     console.log(await pagina.evaluate(() => [...document.querySelectorAll('.bm .bm-ic, .bm .bm-clase')].map((el) => {

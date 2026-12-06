@@ -11,14 +11,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
 import type { Area } from '../../domain/alcances';
 import {
-  actoresEnPlantilla, areasEnEscena, asaDe, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza,
+  actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza,
   type AreaPuesta, type Plantilla, type Punto,
 } from '../../domain/areasMesa';
-import { casillasDe, fichaDeActor } from '../../domain/fichas';
+import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas } from '../../domain/fichas';
+import { tipoDano } from '../../domain/actor';
+import type { TarjetaLanzamiento } from '../../domain/tipos';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
-import { IconoRasgo } from '../glifos';
+import { DANO, IconoRasgo } from '../glifos';
+import { useAnimaciones } from '../preferencias';
 import type { ControlTablero } from './TableroLienzo';
 import type { Rejilla } from './Trazos';
 
@@ -38,11 +41,13 @@ export interface AreaColocada { ids: string[]; plantilla: Plantilla; escenaId: s
 
 interface Colocando extends PedidoArea { resolver: (r: AreaColocada | null) => void }
 
-interface Vivo { plantilla: Plantilla; dentro: Set<string>; color: string; fuera: boolean; nombre: string }
+interface Vivo { plantilla: Plantilla; dentro: Set<string>; color: string; fuera: boolean; nombre: string; /** Un área ya puesta bajo el ratón: ilumina a los de dentro, sin dibujarla otra vez. */ resalte?: boolean }
 
 interface ValorCtx {
   pedir: (p: PedidoArea) => Promise<AreaColocada | null>;
   vivo: Vivo | null;
+  /** Ilumina a los que están dentro de un área ya puesta (al pasar por su asa), o deja de hacerlo. */
+  resaltar: (v: Vivo | null) => void;
   control: MutableRefObject<ControlTablero | null>;
   escenaId?: string;
 }
@@ -60,6 +65,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
   const { estado } = useCofre();
   const [pedido, setPedido] = useState<Colocando | null>(null);
   const [puntero, setPuntero] = useState<Punto | null>(null);
+  const [resaltado, resaltar] = useState<Vivo | null>(null);
   const regla = reglasMesaDe(estado).plantillas;
 
   const pedir = useCallback((p: PedidoArea) => new Promise<AreaColocada | null>((resolver) => {
@@ -130,7 +136,8 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
     };
   }, [pedido, control, g, escenaId]);
 
-  const valor = useMemo(() => ({ pedir, vivo, control, escenaId }), [pedir, vivo, control, escenaId]);
+  // Mientras se coloca una plantilla manda ella; si no, la de un área puesta bajo el ratón
+  const valor = useMemo(() => ({ pedir, vivo: vivo ?? resaltado, resaltar, control, escenaId }), [pedir, vivo, resaltado, control, escenaId]);
   return (
     <Ctx.Provider value={valor}>
       {children}
@@ -165,7 +172,7 @@ function FormaSvg({ p, g }: { p: Plantilla; g: Rejilla }) {
 /** La plantilla que se está colocando, en el mapa (dentro de la capa que sigue la cámara, en píxeles del mapa). */
 export function DibujoArea({ g }: { g: Rejilla }) {
   const vivo = useAreaViva();
-  if (!vivo) return null;
+  if (!vivo || vivo.resalte) return null;
   return (
     <svg className={`mt-svg area-plantilla ${vivo.fuera ? 'fuera' : ''}`} aria-hidden="true" style={{ '--ac': vivo.color } as CSSProperties}>
       <FormaSvg p={vivo.plantilla} g={g} />
@@ -196,6 +203,15 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
   const p = arrastre ? desplazar(base, arrastre.dx, arrastre.dy) : base;
   const asa = asaDe(p);
   const repetible = !!a.area.salvacion || !!a.area.dano;
+  // Al pasar por su asa: quién está dentro ahora (se iluminan) y cuántos
+  const [dentro, setDentro] = useState<number | null>(null);
+  const encima = () => {
+    const ids = dentroDeArea(estado, a.actorId, a.area, reglasMesaDe(estado).plantillas);
+    setDentro(ids.length);
+    ctx.resaltar({ plantilla: p, dentro: new Set(ids), color: a.area.color, fuera: false, nombre: a.efecto.nombre, resalte: true });
+  };
+  const fuera = () => { setDentro(null); ctx.resaltar(null); };
+  useEffect(() => () => ctx.resaltar(null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // El menú se cierra al pulsar fuera o con Esc
   useEffect(() => {
@@ -237,7 +253,8 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
 
   const recolocar = async () => {
     setMenu(false);
-    const r = await ctx.pedir({ nombre: a.efecto.nombre, area: a.area.forma, personal: !!a.area.personal, lanzadorId: a.actorId, color: a.area.color });
+    // Con el mismo alcance que al lanzarlo (Rayo de luna: a 120 pies de quien lo lanzó)
+    const r = await ctx.pedir({ nombre: a.efecto.nombre, area: a.area.forma, personal: !!a.area.personal, lanzadorId: a.actorId, color: a.area.color, ...(a.area.alcancePies ? { alcancePies: a.area.alcancePies } : {}) });
     if (!r) return;
     const m = moverArea(a.actorId, a.efecto.id, r.plantilla);
     if (m) avisar(m, true);
@@ -261,12 +278,13 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
       <div className={`area-asa ${puede ? 'mia' : ''} ${menu ? 'abierta' : ''}`} style={{ ...estilo, left: g.ox + asa.x * g.px, top: g.oy + asa.y * g.px }}>
         <button type="button" className="area-asa-boton" disabled={ocupada} title={ayuda}
           aria-label={`Área de ${a.efecto.nombre}`} aria-haspopup={puede ? 'menu' : undefined} aria-expanded={puede ? menu : undefined}
-          onPointerDown={bajar} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={() => setArrastre(null)}
+          onPointerDown={(e) => { fuera(); bajar(e); }} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={() => setArrastre(null)}
+          onPointerEnter={() => { if (!arrastre) encima(); }} onPointerLeave={fuera} onFocus={encima} onBlur={fuera}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (puede) setMenu(true); }}
           onKeyDown={(e) => { if (puede && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setMenu((x) => !x); } }}>
           <IconoRasgo h={{ nombre: a.efecto.nombre, iconoUrl: a.efecto.iconoUrl, tipo: 'conjuro' }} tam={18} />
         </button>
-        <span className="area-asa-nombre">{a.efecto.nombre}</span>
+        <span className="area-asa-nombre">{a.efecto.nombre}{dentro !== null && <small> · {dentro === 0 ? 'nadie dentro' : `${dentro} dentro`}</small>}</span>
         {menu && (
           <div ref={refMenu} className="mf-flotante mf-menu area-menu" role="menu" aria-label={a.efecto.nombre} onPointerDown={(e) => e.stopPropagation()}>
             {!a.area.sigue && <button type="button" role="menuitem" onClick={() => void recolocar()}>Mover a otro sitio<small>acción o adicional</small></button>}
@@ -278,4 +296,122 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
       </div>
     </>
   );
+}
+
+/** Cuánto dura en pantalla el estallido de un área instantánea (lo mismo que su animación en mesa.css). */
+const ESTALLIDO_MS = 1400;
+
+/**
+ * El estallido de las áreas instantáneas (Bola de fuego, Relámpago, Rociada de color…): cuando entra en el registro una
+ * tarjeta de lanzamiento con `estallido` en esta escena, su forma destella y se desvanece en el tablero de todos. Las
+ * tarjetas que ya estaban al abrir el tablero no estallan. Se apaga con las animaciones de Ajustes.
+ */
+export function EstallidosArea({ g }: { g: Rejilla }) {
+  const ctx = useContext(Ctx);
+  const { estado } = useCofre();
+  const animaciones = useAnimaciones();
+  const vistos = useRef<Set<string> | null>(null);
+  const [vivos, setVivos] = useState<{ id: string; plantilla: Plantilla; color: string }[]>([]);
+  const registro = estado.registro;
+
+  useEffect(() => {
+    const conEstallido = (registro ?? []).flatMap((r) => (r.tipo === 'lanzamiento' && r.lanzamiento.estallido ? [{ r, x: r.lanzamiento.estallido }] : []));
+    // La primera vez, lo que ya estaba no estalla
+    if (!vistos.current) { vistos.current = new Set(conEstallido.map(({ r }) => r.id)); return; }
+    const nuevos = conEstallido.filter(({ r }) => !vistos.current!.has(r.id));
+    nuevos.forEach(({ r }) => vistos.current!.add(r.id));
+    const aqui = nuevos.filter(({ x }) => x.escenaId === ctx?.escenaId);
+    if (!animaciones || !aqui.length) return;
+    setVivos((v) => [...v, ...aqui.map(({ r, x }) => ({ id: r.id, plantilla: x.plantilla, color: x.color }))]);
+    const ids = aqui.map(({ r }) => r.id);
+    setTimeout(() => setVivos((v) => v.filter((x) => !ids.includes(x.id))), ESTALLIDO_MS);
+  }, [registro, ctx?.escenaId, animaciones]);
+
+  return (
+    <>
+      {vivos.map((x) => (
+        <svg key={x.id} className="mt-svg area-estallido" aria-hidden="true" style={{ '--ac': x.color } as CSSProperties}>
+          <FormaSvg p={x.plantilla} g={g} />
+        </svg>
+      ))}
+    </>
+  );
+}
+
+/** Cuánto dura en pantalla el haz de un conjuro (lo mismo que su animación en mesa.css). */
+const HAZ_MS = 1100;
+
+/** El color de un conjuro para su haz: el del estallido, el de su daño, verde si cura y dorado si no. */
+function colorDeTarjeta(t: TarjetaLanzamiento): string {
+  if (t.estallido) return t.estallido.color;
+  const dano = t.tiradas.find((x) => x.tipo === 'dano')?.etiqueta;
+  const c = dano ? DANO[tipoDano(dano) ?? '']?.color : undefined;
+  if (c) return c;
+  if (t.tipo === 'curacion' || t.tiradas.some((x) => x.tipo === 'curacion')) return '#5fd17a';
+  return '#e0ba62';
+}
+
+/**
+ * El haz de un conjuro, como los proyectiles de BG3: cuando entra en el registro una tarjeta de lanzamiento, una raya de
+ * luz del color del conjuro sale de la ficha de quien lo lanza hacia cada objetivo de esta escena (o hacia el centro de
+ * su área, si estalla). Solo hacia las fichas que quien mira ve. Lo de antes de abrir el tablero no sale.
+ */
+export function HacesConjuro({ g }: { g: Rejilla }) {
+  const ctx = useContext(Ctx);
+  const { estado, rol } = useCofre();
+  const animaciones = useAnimaciones();
+  const vistos = useRef<Set<string> | null>(null);
+  const [haces, setHaces] = useState<{ id: string; color: string; x1: number; y1: number; x2: number; y2: number }[]>([]);
+  const registro = estado.registro;
+
+  useEffect(() => {
+    const lista = registro ?? [];
+    if (!vistos.current) { vistos.current = new Set(lista.map((r) => r.id)); return; }
+    const nuevas = lista.filter((r) => !vistos.current!.has(r.id));
+    nuevas.forEach((r) => vistos.current!.add(r.id));
+    if (!animaciones || !ctx?.escenaId) return;
+    const esDm = rol?.tipo === 'dm';
+    const fichas = fichasVivas(estado, ctx.escenaId).filter((f) => esDm || fichaALaVista(estado, f));
+    const centro = (actorId: string) => {
+      const f = fichas.find((x) => x.actorId === actorId);
+      if (!f) return null;
+      const t = casillasDe(estado, f);
+      return { x: g.ox + (f.x + t.ancho / 2) * g.px, y: g.oy + (f.y + t.alto / 2) * g.px };
+    };
+    const nuevos: typeof haces = [];
+    for (const r of nuevas) {
+      if (r.tipo !== 'lanzamiento' || r.lanzamiento.repeticion) continue;
+      const t = r.lanzamiento;
+      const desde = centro(t.criatura ?? r.quien ?? '');
+      if (!desde) continue;
+      const color = colorDeTarjeta(t);
+      const destinos = t.estallido
+        ? (t.estallido.escenaId === ctx.escenaId ? [centroPlantilla(t.estallido.plantilla, g)] : [])
+        : t.objetivos.map((o) => o.personajeId).filter((id) => id !== (t.criatura ?? r.quien)).map(centro).filter((x): x is { x: number; y: number } => !!x);
+      destinos.forEach((d, i) => nuevos.push({ id: `${r.id}-${i}`, color, x1: desde.x, y1: desde.y, x2: d.x, y2: d.y }));
+    }
+    if (!nuevos.length) return;
+    setHaces((h) => [...h, ...nuevos]);
+    const ids = nuevos.map((x) => x.id);
+    setTimeout(() => setHaces((h) => h.filter((x) => !ids.includes(x.id))), HAZ_MS);
+  }, [registro]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!haces.length) return null;
+  return (
+    <svg className="mt-svg haces-conjuro" aria-hidden="true">
+      {haces.map((x) => (
+        <g key={x.id} style={{ '--ac': x.color } as CSSProperties}>
+          <line className="haz-halo" x1={x.x1} y1={x.y1} x2={x.x2} y2={x.y2} pathLength={1} />
+          <line className="haz" x1={x.x1} y1={x.y1} x2={x.x2} y2={x.y2} pathLength={1} />
+          <circle className="haz-punta" cx={x.x2} cy={x.y2} r={g.px * 0.35} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** El centro de una plantilla en píxeles del mapa (el de un círculo o un cuadrado; el final de un cono o una línea). */
+function centroPlantilla(p: Plantilla, g: Rejilla) {
+  const c = p.forma === 'circulo' || p.forma === 'cuadrado' ? p.c : { x: p.o.x + p.d.x * p.largo / 2, y: p.o.y + p.d.y * p.largo / 2 };
+  return { x: g.ox + c.x * g.px, y: g.oy + c.y * g.px };
 }

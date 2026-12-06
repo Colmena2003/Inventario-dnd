@@ -7,7 +7,8 @@ import { azar, CASEROS, formula, parsearFormula, tirar as tirarDados, type TipoD
 import { hoja } from './hoja';
 import { estaMuerto } from './personajes';
 import { nuevoId, primerNombre } from './reglas';
-import type { Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
+import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
+import { norm } from './texto';
 
 // ── Dados ──────────────────────────────────────────────────────────
 
@@ -314,11 +315,37 @@ function recortarPv(despues: Estado, antes: Estado): Estado {
   };
 }
 
-/** Quita los efectos que cumplan la condición, en todos los personajes, y recorta los PV si hace falta. */
+/**
+ * Quita los efectos que cumplan la condición, en todos los personajes, y recorta los PV si hace falta. Con el efecto de
+ * un lanzamiento se van también las condiciones que puso ese lanzamiento en el mismo actor (Inmovilizar persona: al
+ * acabar la concentración, deja de estar paralizado).
+ */
 export function quitarEfectosSi(e: Estado, si: (p: { id: string }, ef: EfectoTemporal) => boolean): Estado {
-  const quitar = <T extends { id: string; efectos?: EfectoTemporal[] }>(p: T): T =>
-    (p.efectos?.some((ef) => si(p, ef)) ? { ...p, efectos: p.efectos.filter((ef) => !si(p, ef)) } : p);
+  type ConEfectos = { id: string; efectos?: EfectoTemporal[]; condiciones: string[]; detalleCondiciones?: Record<string, DetalleCondicion> };
+  const quitar = <T extends ConEfectos>(p: T): T => {
+    if (!p.efectos?.some((ef) => si(p, ef))) return p;
+    const lanzamientos = new Set(p.efectos.filter((ef) => si(p, ef) && ef.lanzamientoId).map((ef) => ef.lanzamientoId!));
+    const r: T = { ...p, efectos: p.efectos.filter((ef) => !si(p, ef)) };
+    return lanzamientos.size ? sinCondicionesDe(r, lanzamientos) : r;
+  };
   return recortarPv({ ...e, personajes: e.personajes.map(quitar), ...(e.instancias ? { instancias: e.instancias.map(quitar) } : {}) }, e);
+}
+
+/** Tras quitarle efectos a un actor, las condiciones que pusieron sus lanzamientos se van con ellos. */
+function conSusCondiciones<T extends { efectos?: EfectoTemporal[]; condiciones: string[]; detalleCondiciones?: Record<string, DetalleCondicion> }>(antes: T, despues: T): T {
+  const quedan = new Set((despues.efectos ?? []).map((ef) => ef.id));
+  const idos = new Set((antes.efectos ?? []).filter((ef) => !quedan.has(ef.id) && ef.lanzamientoId).map((ef) => ef.lanzamientoId!));
+  return idos.size ? sinCondicionesDe(despues, idos) : despues;
+}
+
+/** Le quita a un actor las condiciones que pusieron esos lanzamientos (con su detalle; la clave es la de actor.ts, claveCondicion). */
+export function sinCondicionesDe<T extends { condiciones: string[]; detalleCondiciones?: Record<string, DetalleCondicion> }>(p: T, lanzamientos: Set<string>): T {
+  const det = p.detalleCondiciones ?? {};
+  const fuera = new Set(Object.entries(det).filter(([, d]) => d.lanzamientoId && lanzamientos.has(d.lanzamientoId)).map(([k]) => k));
+  if (!fuera.size) return p;
+  const detalle = Object.fromEntries(Object.entries(det).filter(([k]) => !fuera.has(k)));
+  const { detalleCondiciones: _d, ...resto } = p;
+  return { ...resto, condiciones: p.condiciones.filter((c) => !fuera.has(norm(c))), ...(Object.keys(detalle).length ? { detalleCondiciones: detalle } : {}) } as T;
 }
 
 /** Quita un efecto. Si es la concentración de un lanzamiento, se acaba también en el resto de sus objetivos. */
@@ -374,7 +401,7 @@ export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estad
       if (quedan <= 0) { terminados.push(`${ef.nombre} (${primerNombre(p.nombre)})`); de.push(p.id); return []; }
       return [{ ...ef, duracion: { tipo: 'tiempo' as const, segundos: quedan } }];
     });
-    return { ...p, efectos };
+    return conSusCondiciones(p, { ...p, efectos });
   });
   // Las criaturas en combate también: sus efectos bajan con el tiempo de todos
   const instancias = e.instancias?.map((i) => {
@@ -385,7 +412,7 @@ export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estad
       if (quedan <= 0) { terminados.push(`${ef.nombre} (${i.nombre})`); de.push(i.id); return []; }
       return [{ ...ef, duracion: { tipo: 'tiempo' as const, segundos: quedan } }];
     });
-    return { ...i, efectos };
+    return conSusCondiciones(i, { ...i, efectos });
   });
   return { estado: recortarPv({ ...e, personajes, ...(instancias ? { instancias } : {}) }, e), terminados, de };
 }

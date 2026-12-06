@@ -20,7 +20,7 @@ import { ChipIdentidad } from '../Peticiones';
 import { Icono } from '../piezas';
 import { Recursos } from '../Recursos';
 import { Reloj } from '../Reloj';
-import { BotonesDeshacer } from '../Deshacer';
+import { BotonesDeshacer, useAtajosDeshacer } from '../Deshacer';
 import { textoReloj } from '../../domain/calendario';
 import { segundosDe } from '../../domain/reloj';
 import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
@@ -40,6 +40,8 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
 
 export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void }) {
   const { estado, rol, actor, sync } = useCofre();
+  // Ctrl+Z y Ctrl+Y en toda la Mesa, aunque la pestaña de navegación (con sus botones) esté plegada
+  useAtajosDeshacer();
   const sel = herramientasDe(estado);
   const esDm = rol?.tipo === 'dm';
   const [herr, setHerr] = useState<HerramientaMesa>('tablero');
@@ -68,7 +70,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
             <Icono d={JUEGO.cofre} size={22} />
           </button>
         </ItemIcono>
-        <ItemIcono tip="Deshacer · rehacer"><BotonesDeshacer /></ItemIcono>
+        <ItemIcono tip="Deshacer · rehacer"><BotonesDeshacer atajos={false} /></ItemIcono>
         <ItemIcono tip={`${textoReloj(estado.party.calendario, segundosDe(estado))}${esDm ? ' · cambiar' : ''}`}><Reloj /></ItemIcono>
         <ItemIcono tip={rol ? `${actor} · ${tipo}` : '¿Quién eres?'} className="tras-raya"><ChipIdentidad onCambiar={onQuien} /></ItemIcono>
         <ItemIcono tip={`${estado.party.nombre} · ${sync.codigo ?? 'Local'}`}><BotonSync onParty={onParty} /></ItemIcono>
@@ -106,7 +108,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
           <button type="button" className="mesa-al-cofre" onClick={onCofre} title="Volver al inventario, las fichas y el compendio">
             <Icono d={JUEGO.cofre} size={18} />Ir al cofre
           </button>
-          <BotonesDeshacer />
+          <BotonesDeshacer atajos={false} />
           <ChipIdentidad onCambiar={onQuien} />
           <BotonSync onParty={onParty} />
           {actual.id !== 'fichas' && (

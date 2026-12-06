@@ -31,7 +31,7 @@ import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
-import { salvacionDeTirada } from './lanzamiento';
+import { evasionDe, salvacionDeTirada } from './lanzamiento';
 import { tirarSalvacion } from './salvaciones';
 import { concentracionDe } from './uso';
 import type {
@@ -224,6 +224,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, 600) } : {}),
     },
   };
+  /** A quién le ha valido la Evasión (para decirlo una vez en su fila). */
+  const evasionAnotada = new Set<string>();
   const golpes: GolpeObjetivo[] = [];
   const resultados = new Map<string, ResultadoObjetivo>();
   const res = (id: string) => {
@@ -320,7 +322,11 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
             plan.dados.push(t);
             plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
             // Lo que pide salvación no es un ataque: la resistencia «de ataques no mágicos» no la para
-            const aj = ajustarDano(objetivo, quitarMitad(Math.max(0, total(t)), st.supera, s.alSuperar), tipo, true);
+            // [5e] Evasión (el aliento de un dragón, con salvación de Destreza a mitad): nada si la supera, la mitad si no
+            const bruto = Math.max(0, total(t));
+            const evade = s.car === 'des' && s.alSuperar === 'mitad' && evasionDe(e, id);
+            const aj = ajustarDano(objetivo, evade ? (st.supera ? 0 : Math.floor(bruto / 2)) : quitarMitad(bruto, st.supera, s.alSuperar), tipo, true);
+            if (evade && !evasionAnotada.has(id)) { evasionAnotada.add(id); res(id).cambios.push('Evasión'); }
             suma += aj.dano;
             if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
           }

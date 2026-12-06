@@ -265,3 +265,13 @@
 /* Defensas con los iconos de BG3 (DefensasBg3) */
 .defensas-bg3 { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; }
 .defensas-bg3 img { object-fit: contain; filter: drop-shadow(0 0 2px #000); }
+
+/* Una insignia recién puesta (Insignias.tsx, useNuevas): entra grande con un destello de su color y se asienta */
+.ins.nueva { animation: ins-nueva 1.2s cubic-bezier(.2, .8, .3, 1); z-index: 2; }
+@keyframes ins-nueva {
+  0% { transform: scale(2.2); opacity: 0; filter: brightness(2.5) drop-shadow(0 0 8px #fff3c8); }
+  30% { transform: scale(.9); opacity: 1; }
+  55% { transform: scale(1.12); filter: brightness(1.4) drop-shadow(0 0 6px #fff3c8); }
+  100% { transform: scale(1); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ins.nueva { animation: none; } }

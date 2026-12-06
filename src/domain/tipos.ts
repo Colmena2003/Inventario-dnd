@@ -134,6 +134,10 @@ export interface AreaEnMapa {
   personal?: boolean;
   /** Va con quien lo lanza (Guardianes espirituales): su centro es el de su ficha. */
   sigue?: boolean;
+  /** El alcance del conjuro en pies (a distancia), para no recolocarla más lejos. */
+  alcancePies?: number;
+  /** [5e] «You can designate creatures to be unaffected by it» (Guardianes espirituales): no les afecta a los del bando de quien lo lanza. */
+  excluyeAliados?: boolean;
   color: string;
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };
@@ -1025,6 +1029,8 @@ export interface DetalleCondicion {
   salvacion?: { car: Caracteristica; cd: number; cuando: 'inicio' | 'fin' };
   /** El turno (su `turnoDesde`) en el que ya repitió la salvación y la falló: no se le vuelve a pedir en ese turno. */
   salvadaEn?: number;
+  /** El lanzamiento que la pone (Inmovilizar persona): se va con su concentración, y al superarla se va su marca. */
+  lanzamientoId?: string;
 }
 
 /**
@@ -1246,6 +1252,8 @@ export interface DanoPendiente {
   partes: ParteDano[];
   /** Lo que hace al que supera la salvación. */
   alSuperar?: 'mitad' | 'nada';
+  /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
+  car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
   atrapados?: { personajeId: string; supera: boolean }[];
 }
@@ -1326,6 +1334,8 @@ export interface TarjetaLanzamiento {
   efectosAtaque?: EfectoAtaque[];
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
+  /** Dónde cayó un área instantánea (Bola de fuego): el tablero la enseña estallar un momento (mesa/EstallidosArea.tsx). */
+  estallido?: { escenaId: string; plantilla: Plantilla; color: string };
   /** El id del lanzamiento: lo llevan los efectos que deja (EfectoTemporal.lanzamientoId), para quitarlos si se contrarresta. */
   lanzamientoId?: string;
   /** Alguien lo ha contrarrestado (Contrahechizo, reacciones.ts): quién y si el conjuro falla. */

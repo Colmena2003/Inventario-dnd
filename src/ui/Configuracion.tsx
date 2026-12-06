@@ -386,7 +386,7 @@ export function BotonConfiguracion() {
               </button>
               <button type="button" className="ajustes-op" role="switch" aria-checked={animaciones} onClick={() => cambiarAnimaciones(!animaciones)}>
                 <Icono d={UI.estrella} />
-                <span className="ajustes-op-t">Animaciones de crítico y pifia</span>
+                <span className="ajustes-op-t">Animaciones (críticos, golpes y conjuros)</span>
                 <span className={`ajustes-interruptor ${animaciones ? 'on' : ''}`} aria-hidden="true"><i /></span>
               </button>
               <button type="button" className="ajustes-op" onClick={() => { setAbierto(false); setAtajos(true); }}>

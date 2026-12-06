@@ -100,5 +100,6 @@ describe('medallón de clase (paso 4)', () => {
     const { clasePrincipal } = await import('../ui/mesa/MedallonClase');
     expect(clasePrincipal({ clases: [{ clase: 'Pícara', nivel: 2 }, { clase: 'Guerrera', nivel: 5 }] } as never)?.clase).toBe('Guerrera');
     expect(clasePrincipal({ clases: [{ clase: 'Inventada', nivel: 9 }] } as never)).toBeNull();
-  });
+    // Importa la interfaz (los emblemas y los iconos de clase): con el PC cargado tarda más que los 5 s de serie
+  }, 20000);
 });
