@@ -11,7 +11,7 @@ import { Token } from './Token';
 import { tipoDano } from '../domain/actor';
 import { DANO } from './glifos';
 import { usePedirArea } from './mesa/AreaMesa';
-import { saleDeQuienLanza, type Plantilla } from '../domain/areasMesa';
+import { designaInafectados, saleDeQuienLanza, sinLosSuyos, type Plantilla } from '../domain/areasMesa';
 import { cargarCompendio } from '../data/compendio';
 import { espaciosDe, opcionesDe, type OpcionLanzamiento } from '../domain/conjuros';
 import { espaciosDeObjetos } from '../domain/conjurosObjeto';
@@ -96,6 +96,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [puesta, setPuesta] = useState<{ escenaId: string; plantilla: Plantilla } | null>(null);
   // Una emanación alrededor de quien lanza (Guardianes espirituales) va con él
   const sigue = alc.tipo === 'personal' && !!alc.area && !saleDeQuienLanza(alc.area, true);
+  const soloContrarios = designaInafectados(hechizo.descripcion);
   // En una zona, la party también: si hace daño o pide salvación (Enmarañar, Patrón hipnótico), le llega como a cualquiera
   const elegibles = tipoObjetivo === 'aliado' || (enZona && (!!hechizo.tiradas?.some((t) => t.tipo === 'dano') || !!hechizo.salvacion));
   const contraEnemigos = tipoObjetivo === 'enemigo';
@@ -137,11 +138,13 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     setColocando(true);
     const r = await pedirArea({
       nombre: hechizo.nombre, area: alc.area, personal: alc.tipo === 'personal', lanzadorId: p.id, color: colorArea,
+      ...(soloContrarios ? { soloContrarios: true } : {}),
       ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
     });
     setColocando(false);
     if (!r) return;
-    const { ids } = r;
+    // Guardianes espirituales: los suyos quedan fuera desde el principio (tampoco tiran ni reciben nada al lanzarlo)
+    const ids = soloContrarios ? sinLosSuyos(estado, p.id, r.ids) : r.ids;
     setPuesta({ escenaId: r.escenaId, plantilla: r.plantilla });
     const pjs = ids.filter((id) => estado.personajes.some((q) => q.id === id));
     if (contraEnemigos) { setMarcados([]); setCriaturas(ids); return; }

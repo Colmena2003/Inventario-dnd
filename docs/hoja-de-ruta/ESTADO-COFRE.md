@@ -24,7 +24,7 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **C-6:** el resto de `PENDIENTE-AUTOMATIZAR.md`.
 - **C-8, crafteo:** sin empezar (la herramienta sigue con `pronto: true`).
 - **C-9:** solo si la dueña lo pide.
-- **Pedido por la Mesa:** ~~aplicar las reglas de mesa `descansos` y `critico`~~ hecho el 2026-12-06 en `cofre/reglas-mesa` (sin publicar): `REGLAS_SIN_APLICAR` queda vacía.
+- **Pedido por la Mesa:** ~~aplicar las reglas de mesa `descansos` y `critico`~~ hecho el 2026-12-06 en `cofre/reglas-mesa` (publicado en main 2fe7019): `REGLAS_SIN_APLICAR` queda vacía.
 - **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1).
 - **Ramas sin fusionar en `main`:** `cofre/tablero-investigacion` (fase 3, sin publicar: INC-9),
   `claude/keen-curie-to6tya` (comercio completo en tiendas), `cofre/incidencias`, `cofre/restos-auditoria`,
@@ -32,6 +32,22 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   antes de borrarla).
 
 ## Diario
+
+**2026-12-06 · Fallos visuales del tablero: áreas, salvaciones y capas** (rama `cofre/tablero-visual`, sale de `main`
+2fe7019, sin publicar; sin SQL). Encargo de la dueña («encuentra bugs visuales en el tablero, habilidades y
+automatización y soluciónalos»). Buscados con fotos en local «Prueba Moana» (semilla + 3 lobos, ogro y 14 conjuros de
+área en Tiana). Arreglado: (1) Guardianes espirituales y los que «designate creatures to be unaffected»: al ponerlos, la
+plantilla iluminaba y contaba a los suyos y el diálogo los marcaba (tiraban y recibían daño al lanzarlo): `sinLosSuyos` y
+`designaInafectados` (areasMesa.ts) en `ponerArea` (LanzarConjuro.tsx) y `PedidoArea.soloContrarios` (AreaMesa.tsx).
+(2) Salvación de criatura con el nombre dos veces («Ogro 1 · Salvación… · Ogro 1»): fuera del motivo (salvaciones.ts).
+(3) La tira de Movimiento tapaba la primera fila de la barra de una criatura: `.bm-izq` estirada (barraMano.css).
+(4) Criatura metida «escondida»: su menú decía «Esconder» y «Enseñar» no la enseñaba (solo miraba la ficha):
+`alternarEscondidas` (CapaFichas.tsx) cuenta la instancia y la enseña también. (5) Con el menú de un área abierto, su
+ayuda y su rótulo lo tapaban: InfoHud no abre la ayuda de un control con `aria-expanded`, rótulo escondido y menú más
+ancho (mesa.css). (6) Cabecera del diálogo de lanzar con el coste descolocado (chat.css) y «Colocar el área en el mapa»
+en dos líneas (hudInfo.css). Pruebas: 1368 unitarias, build y 13 e2e. Novedad 2026-12-06-1218. Nota: las rondas 1–13
+del tablero ya están publicadas (main 35bfc8c, PR #55) y las reglas de mesa también (main 2fe7019): donde abajo dice
+«sin publicar», ya lo están.
 
 **2026-12-06 · Reglas de mesa «critico» y «descansos» aplicadas, y rango de crítico del 20 al 1** (rama
 `cofre/reglas-mesa`, sale de `main` 35bfc8c, sin publicar; sin SQL). Con el sí de la dueña. `dadosCriticos` y

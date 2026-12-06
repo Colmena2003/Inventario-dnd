@@ -11,7 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
 import type { Area } from '../../domain/alcances';
 import {
-  actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza,
+  actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza, sinLosSuyos,
   type AreaPuesta, type Plantilla, type Punto,
 } from '../../domain/areasMesa';
 import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas } from '../../domain/fichas';
@@ -34,6 +34,8 @@ export interface PedidoArea {
   alcancePies?: number;
   lanzadorId: string;
   color?: string;
+  /** Quien lo lanza deja fuera a los suyos (Guardianes espirituales): ni se iluminan ni cuentan como dentro. */
+  soloContrarios?: boolean;
 }
 
 /** Lo que devuelve: quién ha quedado dentro y dónde está la plantilla (en casillas de `escenaId`). */
@@ -91,7 +93,8 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
     // A distancia: no más lejos que su alcance (de centro a centro, en pies)
     const fuera = !personal && !!origen && pedido.alcancePies != null && Math.hypot(p.x - origen.c.x, p.y - origen.c.y) * 5 > pedido.alcancePies + 2.5;
     const excluir = personal && saleDeQuienLanza(pedido.area, true) ? pedido.lanzadorId : undefined;
-    const ids = actoresEnPlantilla(estado, escenaId, plantilla, regla, (f) => casillasDe(estado, f), excluir);
+    const todos = actoresEnPlantilla(estado, escenaId, plantilla, regla, (f) => casillasDe(estado, f), excluir);
+    const ids = pedido.soloContrarios ? sinLosSuyos(estado, pedido.lanzadorId, todos) : todos;
     return { plantilla, dentro: new Set(ids), color: pedido.color ?? '#e9a64a', fuera, nombre: pedido.nombre };
   }, [pedido, puntero, origen, estado, escenaId, regla, control, g]);
   const vivoRef = useRef(vivo);
@@ -254,7 +257,7 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
   const recolocar = async () => {
     setMenu(false);
     // Con el mismo alcance que al lanzarlo (Rayo de luna: a 120 pies de quien lo lanzó)
-    const r = await ctx.pedir({ nombre: a.efecto.nombre, area: a.area.forma, personal: !!a.area.personal, lanzadorId: a.actorId, color: a.area.color, ...(a.area.alcancePies ? { alcancePies: a.area.alcancePies } : {}) });
+    const r = await ctx.pedir({ nombre: a.efecto.nombre, area: a.area.forma, personal: !!a.area.personal, lanzadorId: a.actorId, color: a.area.color, ...(a.area.excluyeAliados ? { soloContrarios: true } : {}), ...(a.area.alcancePies ? { alcancePies: a.area.alcancePies } : {}) });
     if (!r) return;
     const m = moverArea(a.actorId, a.efecto.id, r.plantilla);
     if (m) avisar(m, true);

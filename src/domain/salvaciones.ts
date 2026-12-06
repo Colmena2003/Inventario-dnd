@@ -56,7 +56,8 @@ export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, 
   const tirada = crearTirada({
     quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : a.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
     seleccion: prep.seleccion, modificador: prep.modificador,
-    motivo: `${p ? prep.motivo : `${prep.motivo} · ${a.nombre}`}${falla ? ` · falla sola (${fallaSola.join(', ')})` : ''}`,
+    // El nombre de la criatura ya va en la tirada (`nombre`): en el motivo saldría repetido («Ogro · Salvación… · Ogro»)
+    motivo: `${prep.motivo}${falla ? ` · falla sola (${fallaSola.join(', ')})` : ''}`,
     ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
   }, generar);
   const t = total(tirada);

@@ -243,6 +243,8 @@
 .area-cartel small { font: 600 11px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; color: #8a7a5c; }
 .lz-area { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .lz-area p { margin: 0; }
+/* El botón en una sola línea: cede el texto de al lado, que es el que se parte */
+.lz-area .btn { flex: none; white-space: nowrap; }
 
 /* Un tipo de daño con su icono y su color de BG3 (danoBg3.tsx), en cualquier pantalla */
 .tipo-dano { display: inline-flex; align-items: center; gap: 3px; color: var(--dc); font-weight: 600; white-space: nowrap; vertical-align: middle; }
