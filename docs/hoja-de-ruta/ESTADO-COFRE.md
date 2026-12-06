@@ -33,6 +33,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Tablero, ronda 9: rondas y tiradas pedidas** (rama `cofre/tablero-ronda-9`, sobre la 8, sin publicar).
+`AvisoTuTurno` (CombateMesa.tsx) también saca «Ronda N» al subir la ronda (a todos) y «Ronda N · Tu turno».
+`RotulosSalvacion`: la respuesta a una `pedida` con CD (no oculta) saca «Salva»/«Supera»/«Falla» sobre quien tira. Visto:
+entrar en un área en tu propio turno ya sale en pendientes (se calculan en directo); falta solo si te empujan dentro.
+
 **2026-12-06 · Tablero, ronda 8: ataques de criatura a la vista** (rama `cofre/tablero-ronda-8`, sobre la 7, sin
 publicar). `RotulosSalvacion` lee la primera línea de `cambios` de cada objetivo (ataqueCriatura.ts la escribe:
 «¡Crítico!», «Impacta», «Falla», «Pifia») y saca su rótulo. Pendiente: los ataques con arma de los personajes no dicen

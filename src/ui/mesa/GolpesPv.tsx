@@ -5,6 +5,7 @@
 // Ajustes y con «reducir movimiento» del sistema (mesa.css).
 
 import { useEffect, useRef, useState } from 'react';
+import { total } from '../../domain/dados';
 import type { EntradaRegistro } from '../../domain/tipos';
 import type { ModoVida } from '../../domain/vidaToken';
 import { useAnimaciones } from '../preferencias';
@@ -100,6 +101,16 @@ export function RotulosSalvacion({ registro }: { registro: EntradaRegistro[] | u
     for (const r of lista) {
       if (vistos.current.has(r.id)) continue;
       vistos.current.add(r.id);
+      // La respuesta a una tirada que pidió el Máster con CD (una salvación o una prueba): si llega o no
+      if (r.tipo === 'tirada' && r.respondeA && r.tirada.quien) {
+        const pedida = lista.find((x) => x.id === r.respondeA);
+        if (pedida?.tipo === 'pedida' && pedida.cd !== undefined && !pedida.oculta) {
+          const llega = total(r.tirada) >= pedida.cd;
+          const salvacion = pedida.que.tipo === 'salvacion';
+          emitirRotulo({ actorId: r.tirada.quien, texto: llega ? (salvacion ? 'Salva' : 'Supera') : 'Falla', tipo: llega ? 'salva' : 'falla' });
+        }
+        continue;
+      }
       if (r.tipo !== 'lanzamiento') continue;
       for (const o of r.lanzamiento.objetivos) {
         // El ataque de una criatura (ataqueCriatura.ts): su primera línea dice si impacta, es crítico o falla

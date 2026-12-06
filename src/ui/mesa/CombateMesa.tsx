@@ -366,17 +366,30 @@ export function AvisoTuTurno({ esDm }: { esDm: boolean }) {
   const propio = !esDm && rol?.tipo === 'jugador' ? rol.personajeId : null;
   const enc = estado.encuentro;
   const clave = propio && enc?.activo && enc.turno === propio ? `${enc.ronda}:${enc.turnoDesde ?? ''}` : null;
-  const [visible, setVisible] = useState<string | null>(null);
+  const [visible, setVisible] = useState<{ clave: string; texto: string } | null>(null);
+  // Una ronda nueva, para todos (también el Máster): «Ronda 3». La primera no (ya lo dice empezar el combate)
+  const ronda = enc?.activo ? enc.ronda : null;
+  const rondaAntes = useRef(ronda);
   useEffect(() => {
-    if (!clave) return;
-    setVisible(clave);
+    const antes = rondaAntes.current;
+    rondaAntes.current = ronda;
+    if (ronda == null || antes == null || ronda <= antes || ronda < 2 || clave) return;
+    setVisible({ clave: `r${ronda}`, texto: `Ronda ${ronda}` });
     const t = setTimeout(() => setVisible(null), 1900);
     return () => clearTimeout(t);
-  }, [clave]);
+  }, [ronda, clave]);
+  useEffect(() => {
+    if (!clave) return;
+    // Si a la vez empieza una ronda nueva, lo dice también
+    const nueva = enc?.ronda && enc.ronda >= 2 && rondaAntes.current !== null && clave.startsWith(`${enc.ronda}:`) && enc.turno === enc.orden?.[0]?.id;
+    setVisible({ clave, texto: nueva ? `Ronda ${enc!.ronda} · Tu turno` : 'Tu turno' });
+    const t = setTimeout(() => setVisible(null), 1900);
+    return () => clearTimeout(t);
+  }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!visible) return null;
   return (
-    <div key={visible} className="mesa-tu-turno" role="status" aria-live="assertive">
-      <i aria-hidden="true" /><b>Tu turno</b><i aria-hidden="true" />
+    <div key={visible.clave} className="mesa-tu-turno" role="status" aria-live="assertive">
+      <i aria-hidden="true" /><b>{visible.texto}</b><i aria-hidden="true" />
     </div>
   );
 }
