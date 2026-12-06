@@ -20,7 +20,7 @@ import type { TarjetaLanzamiento } from '../../domain/tipos';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
-import { DANO, IconoRasgo } from '../glifos';
+import { colorPropioConjuro, DANO, IconoRasgo } from '../glifos';
 import { useAnimaciones } from '../preferencias';
 import type { ControlTablero } from './TableroLienzo';
 import type { Rejilla } from './Trazos';
@@ -347,6 +347,8 @@ const HAZ_MS = 1100;
 /** El color de un conjuro para su haz: el del estallido, el de su daño, verde si cura y dorado si no. */
 function colorDeTarjeta(t: TarjetaLanzamiento): string {
   if (t.estallido) return t.estallido.color;
+  const propio = colorPropioConjuro(t.nombre);
+  if (propio) return propio;
   const dano = t.tiradas.find((x) => x.tipo === 'dano')?.etiqueta;
   const c = dano ? DANO[tipoDano(dano) ?? '']?.color : undefined;
   if (c) return c;
