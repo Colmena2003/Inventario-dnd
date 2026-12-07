@@ -5,7 +5,7 @@
 // Los jugadores ven las que se han compartido con ellos. Cada recurso es un documento del diario (domain/recursos.ts).
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
-import { estadoCuota, motivoArchivo } from '../domain/imagenes';
+import { CuotaLlena, estadoCuota, motivoArchivo } from '../domain/imagenes';
 import { esMapa, porCarpetas, puedeVerDocumento } from '../domain/diario';
 import {
   esRecurso, etiquetasDe, filtrarRecursos, leerEtiquetas, nuevoRecurso, PIES_CASILLA, pxCasillaDe,
@@ -56,7 +56,6 @@ export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /
   const importar = async (files: File[]) => {
     const imgs = files.filter((f) => f.type.startsWith('image/'));
     if (!imgs.length) { avisar('Eso no son imágenes'); return; }
-    if (cuota?.nivel === 'lleno') avisar(cuota.texto);
     setImportando({ hecho: 0, total: imgs.length });
     let bien = 0;
     for (const [k, f] of imgs.entries()) {
@@ -71,7 +70,9 @@ export function Recursos({ busqueda, tipoInicial = null }: { busqueda: string; /
           { ...(etiqueta ? { etiquetas: [etiqueta] } : {}), ...(r.miniatura ? { miniatura: r.miniatura } : {}), bytes: r.bytes });
         if (tipo) doc.recurso.tipo = tipo;
         if (!guardarDocumento(doc)) bien++;
-      } catch {
+      } catch (e) {
+        // Sin sitio, las siguientes tampoco caben: se para aquí (el aviso ya ha salido)
+        if (e instanceof CuotaLlena) break;
         avisar(`No se pudo leer «${f.name}»`);
       }
       setImportando({ hecho: k + 1, total: imgs.length });

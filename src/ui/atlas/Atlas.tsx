@@ -12,7 +12,7 @@ import {
   nombreEstado, puedeTocarMarca, RESUMEN_MAX, type DatosMarca, type MapaAtlas, type MarcaAtlas,
 } from '../../domain/atlas';
 import type { CuerpoAccionAtlas } from '../../domain/accionesAtlas';
-import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
+import { CuotaLlena, estadoCuota, motivoArchivo } from '../../domain/imagenes';
 import { nuevoRecurso } from '../../domain/recursos';
 import { primerNombre } from '../../domain/reglas';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
@@ -164,8 +164,8 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
         const c = estadoCuota(uso);
         if (c.nivel !== 'bien') avisar(c.texto, c.nivel === 'lleno');
       }
-    } catch {
-      avisar(`No se pudo leer «${f.name}»`, true);
+    } catch (e) {
+      if (!(e instanceof CuotaLlena)) avisar(`No se pudo leer «${f.name}»`, true);
     } finally {
       setSubiendo(false);
     }

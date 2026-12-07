@@ -50,6 +50,21 @@ export function estadoCuota(bytes: number, cuotaMb = CUOTA_CAMPANA_MB): Cuota {
   const pct = Math.round((bytes / maximo) * 100);
   const nivel = pct >= 100 ? 'lleno' : pct >= 80 ? 'aviso' : 'bien';
   const texto = `Imágenes de la campaña: ${fmtMb(bytes)} de ${cuotaMb} MB`
-    + (nivel === 'lleno' ? '. Ya no caben más: borra recursos que no uséis' : nivel === 'aviso' ? '. Queda poco sitio' : '');
+    + (nivel === 'lleno' ? '. Ya no caben más imágenes: borra recursos que no uséis' : nivel === 'aviso' ? '. Queda poco sitio' : '');
   return { usado: bytes, maximo, pct, nivel, texto };
+}
+
+/** La subida se ha frenado porque la campaña ya no tiene sitio (A.6: 200 MB por campaña, con bloqueo). */
+export class CuotaLlena extends Error {
+  constructor(texto: string) { super(texto); this.name = 'CuotaLlena'; }
+}
+
+/**
+ * Por qué no se puede subir una imagen de `bytes` a una campaña que ya usa `usado` (null si se puede). Si no se sabe
+ * cuánto usa (sin almacenamiento o sin respuesta), no se bloquea: el aviso es para no pasarse, no para dejar sin subir.
+ */
+export function motivoCuota(usado: number | null, bytes: number, cuotaMb = CUOTA_CAMPANA_MB): string | null {
+  if (usado === null || usado + bytes <= cuotaMb * MB) return null;
+  return `No caben más imágenes: la campaña usa ${fmtMb(usado)} de ${cuotaMb} MB y esta ocupa ${fmtMb(bytes)}. `
+    + 'Borra en Recursos las que no uséis';
 }
