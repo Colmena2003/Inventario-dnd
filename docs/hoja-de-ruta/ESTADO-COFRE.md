@@ -26,12 +26,25 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **C-9:** solo si la dueña lo pide.
 - **Pedido por la Mesa:** ~~aplicar las reglas de mesa `descansos` y `critico`~~ hecho el 2026-12-06 en `cofre/reglas-mesa` (publicado en main 2fe7019): `REGLAS_SIN_APLICAR` queda vacía.
 - **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1).
-- **Ramas sin fusionar en `main`:** `cofre/tablero-investigacion` (fase 3, sin publicar: INC-9),
-  `claude/keen-curie-to6tya` (comercio completo en tiendas), `cofre/incidencias`, `cofre/restos-auditoria`,
-  `cofre/fichas-mayus`, `cofre/cajon-alternar`; `funcion/a-huecos-combate-3` (antigua: comprobar si ya está dentro
-  antes de borrarla).
+- **Ramas sin fusionar en `main`** (revisado el 2026-12-07 con la historia entera): solo `claude/keen-curie-to6tya`
+  (comercio completo, PR #43; renumerar su SQL `22`) y `cofre/incidencias` (`INCIDENCIAS.md`). Ya dentro y para
+  borrar con permiso: `cofre/tablero-investigacion`, `cofre/restos-auditoria`, `cofre/fichas-mayus`,
+  `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+
+**2026-12-07 · Fase 0 del análisis de campaña completa** (rama `claude/fervent-ptolemy-ub0kh5`, sesión en la nube, sin
+publicar; sin SQL). Plan en `docs/hoja-de-ruta/ANALISIS-CAMPANA-COMPLETA.md` (§5 bis). La dueña aprueba el **SRD 5.2**
+(monstruos como fichas de criatura y objetos mágicos como plantillas de la Biblioteca): apuntado en `DECISIONES.md`,
+README, `PC2-COFRE.md` y `TRASPASO.md`. Hecho: (1) **C-1, cuota con bloqueo**: `motivoCuota` y `CuotaLlena`
+(`domain/imagenes.ts`), frenada en `prepararImagen`/`prepararRecurso`/`publicarImagen` (`store/areas/ficha.ts`) antes de
+subir y sin el respaldo de meterla en la campaña como texto; `usoImagenes` (sincro.ts) pagina de 1000 en 1000; el
+rechazo silenciado en `main.tsx` (ya avisa en el pie). (2) `atlas.css` e `investigacion.css` se importan desde su
+pantalla (CSS principal 595 → 557 kB); el diálogo del Atlas pasa de `.at-dialogo` a `.at-ventana`, que ensanchaba la
+ventana de atajos. (3) Ramas revisadas: 5 ya están en `main` (borrarlas pide permiso). C-4 ya estaba hecho. Pruebas:
+1372 unitarias, build y comprobación en local (Atlas, investigación y atajos, sin errores). Novedad 2026-12-07-1100.
+Falta: pasar WUDZH9 y 52GC2C a tablas y cerrar `leer_party` (🔒, PC 1 según INC-4); C-9 (JS principal 1074 kB),
+confirmando antes que el PC 1 no tiene trabajo sin subir.
 
 **2026-12-06 · Fallos visuales del tablero, segunda vuelta** (rama `cofre/tablero-visual-2`, sale de `main` 28c4c7d,
 sin publicar; sin SQL). Pedido de la dueña: Telaraña y Esc, y buscar más. Telaraña blanca (`colorPropioConjuro` en

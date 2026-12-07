@@ -23,7 +23,7 @@
    conseguir es que **todo el estado de la partida** (fichas, mapa, combate, botín, notas, mundo) viva en la web y que
    nadie necesite D&D Beyond, Roll20, papel, una wiki ni una hoja de cálculo.
 3. **Hay que pagar deuda antes de seguir añadiendo.** El paquete principal ha crecido de 709 kB (la cifra del README
-   y de `PC2-COFRE.md`) a **1050 kB**, y el CSS pesa **581 kB**. La rama del comercio completo (3500 líneas) está sin fusionar y hay tres ramas antiguas sin historia común con `main`. Dos campañas siguen en
+   y de `PC2-COFRE.md`) a **1050 kB**, y el CSS pesa **581 kB**. La rama del comercio completo (3500 líneas, PR #43) está sin fusionar. Dos campañas siguen en
    una sola fila y `leer_party` sigue abierto. El README va por detrás de los `ESTADO-*.md`.
 
 Fiabilidad de lo que sigue:
@@ -182,7 +182,7 @@ La voz y el vídeo siguen descartados, y es lo correcto (§0.2).
 | Compendio | Conjuros 1,56 MB y clases 1,46 MB (255 y 362 kB con gzip) | Partir por edición (solo se baja la de la campaña) y guardarlo en IndexedDB o con un *service worker* para no bajarlo en cada visita | M |
 | Sin caché sin conexión ni app instalable | No hay manifiesto ni *service worker* | PWA: se instala en el móvil y el compendio se queda en caché | S–M |
 | Archivos enormes | `Investigacion.tsx` 1715 líneas, `tipos.ts` 1491, `novedades.ts` 1357, `CapaFichas.tsx` 1041 | Partir `tipos.ts` por zona (es el archivo donde más chocan los dos PC); separar componentes de `Investigacion` y `CapaFichas` | M |
-| Ramas sin fusionar (comprobado con `git cherry` el 2026-12-06) | `cofre/tablero-investigacion`, `cofre/fichas-mayus` y `cofre/cajon-alternar` **ya están en `main`**. Falta `claude/keen-curie-to6tya` (comercio completo, 30 archivos). `cofre/incidencias`, `cofre/restos-auditoria` y `funcion/a-huecos-combate-3` **no comparten historia con `main`**: o se reescribió la historia, o son copias; hay que mirarlas a mano | Borrar las tres que ya están dentro; fusionar o descartar el comercio; mirar las tres sin historia común y borrarlas si su contenido ya está en `main` (con permiso) | S |
+| Ramas sin fusionar (comprobado con `git cherry` sobre la historia entera el 2026-12-07) | Ya están en `main`: `cofre/tablero-investigacion`, `cofre/fichas-mayus`, `cofre/cajon-alternar`, `cofre/restos-auditoria` y `funcion/a-huecos-combate-3`. Con contenido propio: `claude/keen-curie-to6tya` (comercio completo, PR #43; su SQL se llama `22-…` y choca con `22-investigacion.sql`) y `cofre/incidencias` (solo `INCIDENCIAS.md`, con INC-12 abierta: fallos de la Mesa) | Borrar las 5 que ya están dentro (con permiso); decidir sobre el comercio; traer `INCIDENCIAS.md` a `main` o dejarla viva como canal | S |
 | Servidor | `leer_party` abierto; WUDZH9 y 52GC2C sin pasar a tablas; cuota sin bloqueo | Terminar C-1, con permiso para cada paso | S–M |
 | Tiradas en el navegador | Por decisión (confianza entre amigos) | **No tocar.** No compensa mientras la mesa sea de amigos | — |
 | Pruebas de punta a punta | 4 del tablero y 1 de dos clientes; ninguna del Cofre (`cofre-*.e2e.ts`) | Una por flujo crítico: crear personaje, mover objeto entre dos jugadores, trato en tienda, subir de nivel | M |
@@ -197,10 +197,10 @@ Las fases van en orden de lo que más acerca a «jugar una campaña entera sin s
 se puede usar. Entre paréntesis, quién lo hace: **PC 1** (Mesa) o **PC 2** (Cofre). S, M y L son el tamaño de siempre.
 
 ### Fase 0 · Consolidar (antes de lo nuevo)
-1. Ramas: borrar las 3 que ya están en `main`, decidir sobre el comercio completo (`claude/keen-curie-to6tya`) y revisar las 3 sin historia común. 🔒 Para borrar, permiso. (PC 2, S)
+1. Ramas: borrar las 5 que ya están en `main`, decidir sobre el comercio completo (PR #43) y sobre `cofre/incidencias`. 🔒 Para borrar, permiso. (PC 2, S)
 2. C-1: pasar las 2 campañas que quedan a tablas, cerrar `leer_party` y bloquear la cuota. 🔒 Cada paso con permiso.
    (PC 2, S–M)
-3. C-4: restos de la auditoría, con un único generador de azar. (PC 2, S)
+3. ~~C-4: restos de la auditoría~~: ya estaba hecho (las tiradas salen solo de `dados.ts`; el resto de `Math.random` es animación).
 4. Optimizar el paquete y el CSS hasta volver a menos de 750 kB, y medir otra vez. (PC 2 coordinado con PC 1, M)
 5. Poner al día el README. (S)
 
@@ -249,6 +249,17 @@ se puede usar. Entre paréntesis, quién lo hace: **PC 1** (Mesa) o **PC 2** (Co
   lo mismo sin depender de nadie.
 
 ---
+
+## 5 bis. Fase 0: cómo va (2026-12-07)
+
+| Paso | Estado |
+|---|---|
+| 1. Ramas | Revisadas (tabla del §4). **Falta tu permiso** para borrar las 5 que ya están en `main`, y decidir el PR #43 y `cofre/incidencias` |
+| 2. C-1 · cuota con bloqueo | ✅ Hecho: a 200 MB no se sube nada más y la imagen no se cuela en la campaña como texto; el uso se cuenta entero (antes, solo los primeros 1000 archivos). Solo en el navegador: en el servidor no hay límite (confianza entre amigos, A.6) |
+| 2. C-1 · pasar WUDZH9 y 52GC2C a tablas y cerrar `leer_party` | 🔒 **Sin hacer**: hace falta el MCP de Supabase (en esta sesión no conecta), las copias que descarga la dueña y su permiso para cada paso. Según INC-4 lo hace el PC 1 |
+| 3. C-4 | ✅ Ya estaba hecho |
+| 4. Peso | 🟡 CSS principal de 595 a 557 kB (Atlas e investigación, a demanda) y arreglada la ventana de atajos, que el CSS del Atlas ensanchaba. El JS principal sigue en 1074 kB: lo que pesa es el motor de reglas, repartido en muchos archivos (C-9), y toca archivos del PC 1. Hoy no hay PR abiertos del PC 1, pero desde aquí no se ve si tiene trabajo sin subir: **hay que confirmarlo antes de empezar C-9**. Las hojas del asistente, el compendio y el editor de conjuros redefinen clases compartidas: moverlas pide revisarlas a ojo, una a una |
+| 5. README y documentos | ✅ Decisión del SRD 5.2 apuntada en `DECISIONES.md`, README (regla 5 y descartados), `PC2-COFRE.md` y `TRASPASO.md` |
 
 ## 6. Comparativa con lo que usa la gente
 
