@@ -33,6 +33,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-07 · C-9: el código de arranque en trozos** (rama `claude/fervent-ptolemy-ub0kh5`, sin SQL). Con el sí de la
+dueña (el PC 1 no tenía nada sin subir). `vite.config.ts`: `manualChunks` reparte lo que se necesita al arrancar en
+`reglas` (src/domain), `store`, `iconos` (tablas de iconos y src/assets) y la entrada (210 kB, antes 1074); lo que solo
+piden las pantallas que se cargan aparte se queda con ellas. Motivo: unas 10 publicaciones al día y los /assets se
+guardan un año; antes cada una obligaba a bajar el paquete entero. No se partió el reductor (lo necesita cualquier
+campaña al abrirse). `novedadesUltima.ts`: el punto de novedades sale del nombre de los archivos y el registro se trae
+al abrirlo (185 kB menos al entrar). Pruebas: 1373 unitarias, 13 e2e, build, y todas las secciones del cajón y la Mesa
+en la build de producción sin errores. Novedad 2026-12-07-1500. Siguiente propuesto: el compendio por edición.
+
 **2026-12-07 · Fase 0 del análisis de campaña completa** (rama `claude/fervent-ptolemy-ub0kh5`, sesión en la nube, sin
 publicar; sin SQL). Plan en `docs/hoja-de-ruta/ANALISIS-CAMPANA-COMPLETA.md` (§5 bis). La dueña aprueba el **SRD 5.2**
 (monstruos como fichas de criatura y objetos mágicos como plantillas de la Biblioteca): apuntado en `DECISIONES.md`,

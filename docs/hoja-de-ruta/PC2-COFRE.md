@@ -242,9 +242,15 @@ Hoy la herramienta `crafteo` está con `pronto: true` y hay una hoja de diseño 
 consulta: no la cambies). Recetas con ingredientes, prueba de herramientas, tiempo y coste, reglas por edición (XGE y
 DMG 2024), skill `automatizar-reglas`. Puede usar PNJ artesanos (C-5). Rama `cofre/crafteo`.
 
-### C-9. (Solo si la dueña lo pide) El paquete principal por debajo de 500 kB
-Hoy 1074 kB (medido el 2026-12-07; eran 709 kB el 2026-11-30). Lo que queda es el motor de reglas (`acciones.ts` y lo que arrastra). Cambia importaciones
-en muchos archivos, también del PC 1: **antes de empezar, pregunta si el PC 1 tiene PR abiertos** y hazlo cuando no.
+### C-9. El paquete principal por debajo de 500 kB ✅ (2026-12-07, de otra forma)
+Hecho repartiendo el código de arranque en trozos según lo que cambia junto (`vite.config.ts`): entrada 210 kB,
+`reglas` 479, `iconos` 258, `store` 106, además de `react` y `supabase`. Al abrir la web se baja lo mismo, pero tras una
+publicación (unas 10 al día) cada jugador solo vuelve a bajar los trozos que cambian: de unos 350 kB comprimidos a unos
+145 de media. **No se partió el reductor** (`acciones.ts` arrastra todo el motor): hace falta para abrir cualquier
+campaña, así que cargarlo por partes no ahorraba nada. Lo nuevo que vaya en `src/domain/`, `src/store/` o las tablas de
+iconos cae solo en su trozo; si un trozo da «Cannot access … before initialization», es un ciclo entre trozos.
+Pendiente con más efecto: el compendio entero (4,6 MB, unos 950 kB comprimidos) se baja al abrir la ficha individual;
+partirlo por edición lo deja en 400–580 kB (`ANALISIS-CAMPANA-COMPLETA.md`, §5 bis).
 
 ---
 

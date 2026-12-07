@@ -15,6 +15,7 @@ import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import type { Novedad, TipoCambio } from './novedades';
+import { ULTIMA_NOVEDAD } from './novedadesUltima';
 import { Icono, Moneda, MONEDAS } from './piezas';
 import { VentanaAtajos } from './Atajos';
 import { cambiarAnimaciones, useAnimaciones } from './preferencias';
@@ -303,14 +304,21 @@ export function BotonConfiguracion() {
   const cerrar = useCallback(() => setAbierto(false), []);
   useCerrarFuera(ancla, abierto, cerrar);
 
-  // El registro de novedades es largo: se trae en segundo plano, no con la app (A5.2, peso de la web)
+  // El registro de novedades es largo: se trae al abrirlo. Para el punto de aviso basta con el id de la última (A5.2)
   const [NOVEDADES, setNovedades] = useState<Novedad[]>([]);
+  const [cargarNovedades, setCargarNovedades] = useState(false);
   useEffect(() => {
+    if (!cargarNovedades) return;
     let vivo = true;
-    import('./novedades').then((m) => { if (vivo) setNovedades(m.NOVEDADES); }).catch(() => { /* sin aviso de novedades */ });
+    import('./novedades').then((m) => {
+      if (!vivo) return;
+      setNovedades(m.NOVEDADES);
+      // Quien nunca lo había abierto ve resaltada solo la última, no el historial entero
+      setVistoAntes((v) => v || (m.NOVEDADES[1]?.id ?? ''));
+    }).catch(() => { /* el registro sale vacío */ });
     return () => { vivo = false; };
-  }, []);
-  const ultima = NOVEDADES[0]?.id ?? '';
+  }, [cargarNovedades]);
+  const ultima = ULTIMA_NOVEDAD;
   const hayNovedad = !!ultima && ultima > visto;
 
   const elegir = (t: Tema) => {
@@ -320,8 +328,8 @@ export function BotonConfiguracion() {
   };
 
   const abrirNovedades = () => {
-    // Quien nunca lo había abierto ve resaltada solo la última, no el historial entero
     setVistoAntes(visto || (NOVEDADES[1]?.id ?? ''));
+    setCargarNovedades(true);
     setVista('novedades');
     if (!ultima) return;
     setVisto(ultima);

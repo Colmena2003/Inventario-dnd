@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { NOVEDADES, ordenarNovedades, type Novedad } from './novedades';
+import { ULTIMA_NOVEDAD } from './novedadesUltima';
 
 // Las entradas sueltas con la ruta de su archivo, para comprobar que el nombre es el id
 const ARCHIVOS = import.meta.glob<Novedad>('./novedades/*.ts', { eager: true, import: 'default' });
 
 describe('novedades', () => {
+  it('la última que ve Ajustes sin bajar el registro es la primera del registro', () => {
+    expect(ULTIMA_NOVEDAD).toBe(NOVEDADES[0].id);
+  });
+
   it('van de la más nueva a la más vieja', () => {
     expect(NOVEDADES.map((n) => n.id)).toEqual(ordenarNovedades(NOVEDADES).map((n) => n.id));
   });
