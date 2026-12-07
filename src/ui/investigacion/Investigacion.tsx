@@ -10,7 +10,7 @@
 
 import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero } from 'react';
 import type { CuerpoAccionInvestigacion } from '../../domain/accionesInvestigacion';
-import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
+import { CuotaLlena, estadoCuota, motivoArchivo } from '../../domain/imagenes';
 import {
   autorDe, diasDe, textoDia, zonasDe, NOMBRE_ZONA_MAX, ZONA_MIN, type ZonaInv, type ColorSello, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, cordelVisto, curvaCordel, DIBUJOS_SELLO, esSuyo, piezaVista,
   ETIQUETA_MAX, giroDe, puntoCordel, tMasCercano, NOMBRE_SELLO_MAX, pxSello, TAMANOS_SELLO, hexCordel, marcoDe, NOMBRE_TABLERO_MAX, NOTA_MAX, piezasDe, PISTA_MAX, puedeCortar, SELLO_DE_TIPO,
@@ -34,6 +34,7 @@ import { useLienzo } from '../lienzo';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { Esquinas, Icono } from '../piezas';
 import { DIBUJO_SELLO } from './iconosInvestigacion';
+import '../../styles/investigacion.css';
 
 /** Lo escondido por el Máster: la capucha (lorc/hood, la del pícaro). */
 const CAPUCHA = ICONO_CLASE['Pícaro'];
@@ -821,8 +822,8 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
       const uso = await usoImagenes();
       if (uso !== null) { const c = estadoCuota(uso); if (c.nivel !== 'bien') avisar(c.texto, c.nivel === 'lleno'); }
       return url;
-    } catch {
-      avisar(`No se pudo leer «${f.name}»`, true);
+    } catch (e) {
+      if (!(e instanceof CuotaLlena)) avisar(`No se pudo leer «${f.name}»`, true);
       return null;
     }
   };

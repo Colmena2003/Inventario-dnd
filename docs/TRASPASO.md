@@ -135,8 +135,9 @@ salvo que la dueña te diga otra cosa.
    `compendio/conjuros/propios/`); solo falta rehacer *Spare the Dying*.
 7. **Compendio.** Solo fuentes **oficiales** de 5etools: fuera «Partnered», «Other», UA/playtest y Universes Beyond.
    Texto de reglas en inglés, etiquetas en español. **Nada de objetos mágicos ni únicos de BG3**: de BG3 solo quedan las
-   armas, armaduras y escudos base, con la silueta de su familia como icono. Antes de añadir una categoría de objetos,
-   pregunta.
+   armas, armaduras y escudos base, con la silueta de su familia como icono. **Excepción, el SRD 5.2** (la dueña,
+   2026-12-07): sus monstruos como fichas de criatura y sus objetos mágicos como plantillas de la Biblioteca. Antes de
+   añadir una categoría de objetos, pregunta.
 8. **Automatizar toda la categoría.** Si la usuaria señala una regla que «sale como texto» o «no se añade a la ficha»,
    el encargo es **todo lo de ese tipo** en todas las razas, clases, subclases, dotes y opciones. Sigue el skill
    `.claude/skills/automatizar-reglas/SKILL.md`. Lanza `npx tsx scripts/auditoria.ts` antes de nada.

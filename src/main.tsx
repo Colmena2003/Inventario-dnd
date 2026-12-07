@@ -5,6 +5,7 @@ import { BarreraErrores } from './ui/BarreraErrores';
 import { vigilarVersionNueva } from './ui/versionNueva';
 import { CofreProvider } from './store/cofre';
 import { aplicarTemaGuardado } from './ui/Configuracion';
+import { CuotaLlena } from './domain/imagenes';
 import './styles/tema.css';
 import './styles/sistema.css';
 import './styles/app.css';
@@ -37,11 +38,11 @@ import './styles/token.css';
 import './styles/barraMano.css';
 import './styles/hud.css';
 import './styles/hudInfo.css';
-import './styles/atlas.css';
-import './styles/investigacion.css';
 
 aplicarTemaGuardado();
 vigilarVersionNueva();
+// Una subida frenada por la cuota ya ha avisado en el pie (store/areas/ficha.ts): no es un fallo de la app
+window.addEventListener('unhandledrejection', (e) => { if (e.reason instanceof CuotaLlena) e.preventDefault(); });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
