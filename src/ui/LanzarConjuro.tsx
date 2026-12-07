@@ -9,7 +9,7 @@ import { reglasMesaDe } from '../domain/reglasMesa';
 import { modoVida } from '../domain/vidaToken';
 import { Token } from './Token';
 import { tipoDano } from '../domain/actor';
-import { DANO } from './glifos';
+import { colorPropioConjuro, DANO } from './glifos';
 import { usePedirArea } from './mesa/AreaMesa';
 import { designaInafectados, saleDeQuienLanza, sinLosSuyos, type Plantilla } from '../domain/areasMesa';
 import { cargarCompendio } from '../data/compendio';
@@ -121,6 +121,8 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   };
 
   const colorArea = (() => {
+    const propio = colorPropioConjuro(hechizo.nombre);
+    if (propio) return propio;
     const t = hechizo.tiradas?.find((x) => x.tipo === 'dano')?.etiqueta;
     // Una curación en área (Curar heridas en masa), verde
     if (!t && hechizo.tiradas?.some((x) => x.tipo === 'curacion')) return '#5fd17a';
@@ -132,8 +134,10 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
   };
 
-  // Poner la plantilla: el diálogo se esconde, el tablero la deja colocar y vuelve con quien ha quedado dentro marcado
-  const ponerArea = async () => {
+  // Poner la plantilla: el diálogo se esconde, el tablero la deja colocar y vuelve con quien ha quedado dentro marcado.
+  // `alAbrir`: la de nada más elegir el conjuro (como en BG3); si se cancela (Esc o clic derecho), no se lanza nada.
+  // Desde el botón «Colocar el área en el mapa», cancelar solo vuelve al diálogo
+  const ponerArea = async (alAbrir = false) => {
     if (!pedirArea || !alc.area) return;
     setColocando(true);
     const r = await pedirArea({
@@ -142,7 +146,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
       ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
     });
     setColocando(false);
-    if (!r) return;
+    if (!r) { if (alAbrir) onCerrar(); return; }
     // Guardianes espirituales: los suyos quedan fuera desde el principio (tampoco tiran ni reciben nada al lanzarlo)
     const ids = soloContrarios ? sinLosSuyos(estado, p.id, r.ids) : r.ids;
     setPuesta({ escenaId: r.escenaId, plantilla: r.plantilla });
@@ -158,7 +162,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   useEffect(() => {
     if (!conPlantilla || yaPuesta.current) return;
     yaPuesta.current = true;
-    void ponerArea();
+    void ponerArea(true);
   }, [conPlantilla]); // eslint-disable-line react-hooks/exhaustive-deps
   const motivo = motivoNoLanzar(estado, eleccion);
 

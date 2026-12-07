@@ -124,7 +124,7 @@
 /* En el token del mapa: arriba a la izquierda, del mismo tamaño en pantalla a cualquier zoom (como la placa) */
 .mf-ins {
   --c: min(calc(22px * var(--iz)), calc(var(--lado, 60px) / 3));
-  position: absolute; left: calc(var(--c) * -.3); top: calc(var(--c) * -.45); z-index: 3; max-width: calc(var(--c) * 3.6 + 9px);
+  position: absolute; left: calc(var(--c) * -.3); top: calc(var(--c) * -.45); z-index: 3; width: max-content; max-width: calc(var(--c) * 4 + 8px); /* las 4 (INSIGNIAS_VISIBLES) en una fila, aunque pasen del ancho del token: el «+N» no baja encima de él */
 }
 .mf-ins .ins-fila { gap: 2px; }
 .mf-ins .ins { --ins: var(--c); }

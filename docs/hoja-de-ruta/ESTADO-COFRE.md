@@ -33,6 +33,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-06 · Fallos visuales del tablero, segunda vuelta** (rama `cofre/tablero-visual-2`, sale de `main` 28c4c7d,
+sin publicar; sin SQL). Pedido de la dueña: Telaraña y Esc, y buscar más. Telaraña blanca (`colorPropioConjuro` en
+glifos.tsx, usado en LanzarConjuro y en el haz). Esc/clic derecho al colocar el área de nada más elegir el conjuro cierra
+el diálogo (`ponerArea(alAbrir)`); desde «Colocar el área en el mapa», vuelve al diálogo. Encontrado y arreglado: iniciales
+del token por encima del velo de vida (token.css); el «+N» de insignias bajaba sobre el token (`.mf-ins` max-content con
+sitio para 4); nombres de fichas montados al alejar (`.mf-placa` máx. 1,5 × la ficha, con «…»); iconos de la barra
+encendidos tras un clic (`:focus-within` → `:has(:focus-visible)`). Pruebas: 1368, build, 13 e2e. Novedad 2026-12-06-1240.
+
 **2026-12-06 · Fallos visuales del tablero: áreas, salvaciones y capas** (rama `cofre/tablero-visual`, sale de `main`
 2fe7019, sin publicar; sin SQL). Encargo de la dueña («encuentra bugs visuales en el tablero, habilidades y
 automatización y soluciónalos»). Buscados con fotos en local «Prueba Moana» (semilla + 3 lobos, ogro y 14 conjuros de
