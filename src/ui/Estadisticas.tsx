@@ -357,7 +357,7 @@ function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: Re
                 const v = vs[i], c = f.comp?.(h) ?? 0;
                 return (
                   <td key={h.p.id} className={v.total === mejor ? 'mejor' : ''} title={desglose(v)}>
-                    {c > 0 && <i className={`comp ${c === 2 ? 'doble' : 'on'}`} />}
+                    {c > 0 && <i className={`est-comp ${c === 2 ? 'doble' : 'on'}`} />}
                     {f.motivo ? (
                       <button type="button" className={`est-tirar ${claseCambio(v)} ${v.desv?.length ? 'desv' : ''}`} aria-label={`Tirar ${f.motivo} de ${primerNombre(h.p.nombre)}`} onClick={() => tirar(h, v, f.motivo!)}>{conSigno(v.total)}</button>
                     ) : <b className={`${claseCambio(v)} ${v.desv?.length ? 'desv' : ''}`}>{conSigno(v.total)}</b>}
@@ -524,7 +524,7 @@ function Detalle({ h }: { h: Hoja }) {
         <h3 className="sec">Salvaciones</h3>
         {CARACTERISTICAS.map(([k, , n]) => (
           <div key={k} className="est-fila">
-            <span><i className={h.salvaciones[k].competente ? 'comp on' : 'comp'} />{n}</span><Num v={h.salvaciones[k]} signo />
+            <span><i className={h.salvaciones[k].competente ? 'est-comp on' : 'est-comp'} />{n}</span><Num v={h.salvaciones[k]} signo />
           </div>
         ))}
         <h3 className="sec">Pasivas y más</h3>
@@ -543,13 +543,13 @@ function Detalle({ h }: { h: Hoja }) {
             const v = h.habilidades[k];
             return (
               <div key={k} className="est-fila">
-                <span><i className={v.pericia ? 'comp doble' : v.competente ? 'comp on' : 'comp'} />{n} <small>{ABREV_CAR[c]}</small></span>
+                <span><i className={v.pericia ? 'est-comp doble' : v.competente ? 'est-comp on' : 'est-comp'} />{n} <small>{ABREV_CAR[c]}</small></span>
                 <span>{v.vent?.length ? <small className="vent" title={v.vent.join(', ')}>V</small> : null}<Num v={v} signo /></span>
               </div>
             );
           })}
         </div>
-        <span className="leyenda-comp"><i className="comp on" />Competente <i className="comp doble" />Pericia · <span className="sube">verde</span>: lo suben los objetos · <span className="desv">ondulado</span>: con desventaja</span>
+        <span className="leyenda-comp"><i className="est-comp on" />Competente <i className="est-comp doble" />Pericia · <span className="sube">verde</span>: lo suben los objetos · <span className="desv">ondulado</span>: con desventaja</span>
       </div>
 
       <div className="col">

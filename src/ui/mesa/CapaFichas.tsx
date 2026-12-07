@@ -507,21 +507,51 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (e.key.toLowerCase() === 'm' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'regla' ? null : 'regla')); return; }
       if (e.key.toLowerCase() === 'n' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'niebla' ? null : 'niebla')); return; }
-      if (e.key.toLowerCase() === 'p' && medidaViva.current) {
-        e.preventDefault();
-        const m = medidaViva.current;
-        setMedida({ ...m, puntos: [...m.puntos, m.puntos[m.puntos.length - 1]].slice(0, 30) });
-      }
+      if (e.key.toLowerCase() === 'p' && medidaViva.current) { e.preventDefault(); tramoRegla(); }
     };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
   }, [herramienta]);
+  /**
+   * Mientras mido: clic derecho (o P) deja un punto intermedio y Retroceso lo quita, como al arrastrar una ficha.
+   * El clic derecho se escucha en `contextmenu` de la ventana: con el izquierdo pulsado, el navegador no manda otro
+   * `pointerdown` por el derecho (botones a la vez), así que la capa de captura nunca se enteraba.
+   */
+  const midiendo = !!medida;
+  useEffect(() => {
+    if (!midiendo) return;
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Backspace') return;
+      e.preventDefault();
+      const m = medidaViva.current;
+      if (!m || m.puntos.length <= 2) return;
+      const puntos = [...m.puntos.slice(0, -2), m.puntos[m.puntos.length - 1]];
+      setMedida({ ...m, puntos });
+      avisarRegla(puntos);
+    };
+    const menuCtx = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); tramoRegla(); };
+    window.addEventListener('keydown', tecla, true);
+    window.addEventListener('contextmenu', menuCtx, true);
+    return () => { window.removeEventListener('keydown', tecla, true); window.removeEventListener('contextmenu', menuCtx, true); };
+  // tramoRegla y avisarRegla cambian en cada pintado y solo leen referencias
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [midiendo]);
   const casillaEn = (e: { clientX: number; clientY: number }): PuntoCasilla | null => {
     if (!control.current) return null;
     const c = aCasilla(control.current.aMundo(e.clientX, e.clientY));
     return { x: Math.floor(c.x), y: Math.floor(c.y) };
   };
   const piesRegla = (puntos: PuntoCasilla[]) => rutaPor(puntos, { regla }).pies;
+  /** Fija el tramo que estoy midiendo y empieza otro desde su punta (sin repetir un punto donde ya hay uno). */
+  const tramoRegla = () => {
+    const m = medidaViva.current;
+    if (!m) return;
+    const ult = m.puntos[m.puntos.length - 1], prev = m.puntos[m.puntos.length - 2];
+    if (prev && prev.x === ult.x && prev.y === ult.y) return;
+    const n = { ...m, puntos: [...m.puntos, ult].slice(0, 30) };
+    medidaViva.current = n;
+    setMedida(n);
+  };
   const avisarRegla = (puntos: PuntoCasilla[] | null) => {
     trazoActual.current = puntos ? { tipo: 'regla', quien: yoPresente, nombre: nombreYo, color: miColor, escena: escenaId ?? null, puntos, pies: piesRegla(puntos) } : null;
     mandarTrazo(trazoActual.current);
@@ -539,8 +569,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (!c) return;
     e.stopPropagation();
     if (herramienta === 'regla') {
-      // El clic derecho a media medida deja un punto intermedio
-      if (e.button === 2 && medida) { setMedida({ ...medida, puntos: [...medida.puntos, medida.puntos[medida.puntos.length - 1]].slice(0, 30) }); return; }
+      // El clic derecho a media medida lo recoge `contextmenu` (más arriba)
       if (e.button !== 0) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       setMedida({ puntos: [c, c], puntero: e.pointerId });

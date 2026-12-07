@@ -87,6 +87,13 @@ test('mover con la ruta y medir: el coste, el punto intermedio, el fantasma y la
     await jug.mouse.move(x + lado * 4, y, { steps: 6 });
     await expect(jug.locator('.mt-etq.azul')).toContainText('20 pies');
     await expect(dm.locator('.mt-etq.azul')).toContainText('20 pies');
+    // Clic derecho a media medida: fija el tramo y se sigue midiendo hacia otro lado, sumando
+    await jug.mouse.down({ button: 'right' });
+    await jug.mouse.up({ button: 'right' });
+    await jug.mouse.move(x + lado * 4, y + lado * 2, { steps: 6 });
+    await expect(jug.locator('.mt-etq.azul')).toContainText('30 pies');
+    await jug.keyboard.press('Backspace');
+    await expect(jug.locator('.mt-etq.azul')).not.toContainText('30 pies');
     await jug.mouse.up();
     await expect(dm.locator('.mt-etq.azul')).toHaveCount(0, { timeout: 5000 });
   });
