@@ -25,6 +25,7 @@ import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { TableroLienzo, type ControlTablero } from '../mesa/TableroLienzo';
 import { Esquinas, Icono } from '../piezas';
 import { BRUJULA, ICONO_MARCA } from './iconosAtlas';
+import '../../styles/atlas.css';
 
 /** El mapa que se dejó abierto, por campaña y en este navegador. */
 const claveMapa = (campana: string) => `atlas:mapa:${campana}`;
@@ -347,7 +348,7 @@ function DialogoMarca({ titulo, inicial, esDm, onGuardar, onCancelar }: {
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="atm-t" className="panel dialogo at-dialogo" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="atm-t" className="panel dialogo at-ventana" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
         <Esquinas />
         <header><h2 id="atm-t">{titulo}</h2></header>
 
@@ -423,7 +424,7 @@ function DialogoNombreMapa({ inicial, nuevo, onGuardar, onCancelar }: { inicial:
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="atn-t" className="panel dialogo at-dialogo estrecho" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="atn-t" className="panel dialogo at-ventana estrecho" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
         <Esquinas />
         <header><h2 id="atn-t">{nuevo ? 'Mapa nuevo' : 'Nombre del mapa'}</h2></header>
         <label className="at-campo">

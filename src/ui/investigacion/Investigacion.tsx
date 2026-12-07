@@ -34,6 +34,7 @@ import { useLienzo } from '../lienzo';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { Esquinas, Icono } from '../piezas';
 import { DIBUJO_SELLO } from './iconosInvestigacion';
+import '../../styles/investigacion.css';
 
 /** Lo escondido por el Máster: la capucha (lorc/hood, la del pícaro). */
 const CAPUCHA = ICONO_CLASE['Pícaro'];
