@@ -5,6 +5,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-09, `mesa/b5-objetivos`, M-6)**: la Mesa ha tocado, pequeño y compatible, archivos del Cofre. La
+  entrada `tirada` del registro y `ExtraTirada` llevan `cobertura?: Record<id, número>`; `contraCa` acepta esa cobertura
+  (cuarto parámetro) y la suma a la CA; `useTirarArma().atacar` acepta `{ objetivos, cobertura }` y devuelve la entrada;
+  `TiroAtaque` acepta `alAtacar`; `store/objetivo.ts` admite varios objetivos (`useObjetivos`, `alternarObjetivo(id, mas)`);
+  `FilaImpacto` (Chat.tsx) enseña la cobertura; T y Mayús + T en `Atajos.tsx`. Sin SQL.
 - **Aviso (2026-12-03, `mesa/areas-persistentes`)**: la Mesa ha tocado reglas del Cofre. `EfectoTemporal.area` (el área que
   deja un conjuro en el mapa; se va con el efecto), `ResultadoObjetivo.salvacion` (la salvación con su dado, ya no va en
   `cambios`), `GolpeObjetivo` en las tiradas de daño y en `TarjetaLanzamiento.golpes`, la acción `mover-area`,
@@ -22,6 +27,26 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-09 · M-6, ronda 1: apuntar con armas en el tablero** (rama `mesa/b5-objetivos`, sin SQL). Sigue el diseño ya
+aprobado (`diseno/Combate.dc.html` §1 y §4: elegir objetivo en el mapa y tirar; las puntas del color de quien apunta).
+- `domain/apuntar.ts`: pies entre fichas (con altura), alcance del arma (cuerpo a cuerpo; normal y largo si se lanza o
+  dispara; más allá del largo no se tira), desventaja por distancia y por un enemigo en pie a 5 pies al disparar,
+  **cobertura por muros** con la regla de esquinas del DMG (media +2, tres cuartos +5, total no se apunta; los muros de
+  terreno, media como mucho; las criaturas en medio no cubren todavía) y la **probabilidad de acertar** (bono con sus
+  dados, crítico ampliado, ventaja y desventaja). 16 pruebas.
+- `store/objetivo.ts`: varios objetivos (la API de uno sigue igual). En el mapa, T sobre una ficha (Mayús + T añade; T
+  en el vacío los quita); `CapaFichas` pinta las puntas (`.mf-diana`).
+- `ui/mesa/apuntarMesa.tsx`: el clic en un arma de la barra va contra el objetivo marcado o pide elegirlo en el mapa
+  (fichas a las que no llega, apagadas; Esc o clic derecho lo dejan). La ficha del arma dice contra quién, a cuántos pies,
+  la cobertura, la desventaja y el % (solo si quien mira ve la CA: el Máster, o contra un personaje). `ResolverAtaques`
+  confirma «Impacta»/«Falla» solo si se conoce la CA y el objetivo no tiene reacción a «te atacan» (Escudo…); si la
+  tiene, queda la tarjeta de siempre. `RotulosSalvacion` saca el rótulo sobre la ficha.
+- Pruebas: `apuntar.test.ts`, `objetivos.test.ts` (cobertura) y `e2e/mesa-objetivos.e2e.ts`; las 15 de punta a punta y
+  las 1431 unitarias en verde.
+- Falta de M-6: la **ventana de reacción** en el momento (Escudo, Contrahechizo, ataque de oportunidad) con preferencia
+  preguntar/siempre/nunca; objetivos para los ataques de rasgos; números flotantes con su propio interruptor; invocaciones
+  y formas ligadas a quien las invoca; que las criaturas en medio den media cobertura.
 
 **2026-12-09 · M-7: la pantalla de muros, puertas, visión y luz** (rama `mesa/b6-vision`, fusionada en main con el sí de la dueña; **SQL 24 aplicado** el 2026-12-09 con el sí de la dueña, migración `24-puertas`: los jugadores ya abren puertas en las campañas en tablas).
 - La dueña aprobó `diseno/Vision.dc.html` sin contestar las tres preguntas: van las propuestas (lo explorado se recuerda

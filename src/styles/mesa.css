@@ -458,6 +458,21 @@
 .mf.escondida { opacity: .5; }
 .mf.escondida::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; pointer-events: none;
   background: repeating-linear-gradient(45deg, transparent 0 calc(5px * var(--iz)), rgb(156 198 240 / .3) 0 calc(7px * var(--iz))); }
+/* Objetivo (M-6, diseno/Combate.dc.html §1): cuatro puntas en las esquinas del hueco, del color de quien apunta,
+   apuntando hacia la ficha; laten despacio (se paran con «reducir movimiento») */
+.mf-diana { position: absolute; inset: -6%; z-index: 2; pointer-events: none; }
+.mf-diana b { position: absolute; width: 26%; height: 26%; border: 0 solid var(--dc, #f0d38a); border-width: calc(3px * var(--iz)) 0 0 calc(3px * var(--iz));
+  filter: drop-shadow(0 0 calc(3px * var(--iz)) rgb(0 0 0 / .9)); animation: mf-diana 1.6s ease-in-out infinite; }
+.mf-diana b:nth-child(1) { left: 0; top: 0; }
+.mf-diana b:nth-child(2) { right: 0; top: 0; rotate: 90deg; }
+.mf-diana b:nth-child(3) { right: 0; bottom: 0; rotate: 180deg; }
+.mf-diana b:nth-child(4) { left: 0; bottom: 0; rotate: 270deg; }
+@keyframes mf-diana { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .mf-diana b { animation: none; } }
+/* Eligiendo a quién atacar: mira de apuntar sobre las fichas; las que el arma no alcanza, apagadas */
+body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
+.mf.apuntable:hover .mf-token { filter: drop-shadow(0 0 calc(6px * var(--iz)) #e05a3a) drop-shadow(0 0 calc(14px * var(--iz)) rgb(224 90 58 / .6)); }
+.mf.no-llega { opacity: .45; filter: saturate(.35); cursor: not-allowed !important; }
 .mf-placa, .mf-alto, .mf-candado { scale: var(--iz); }
 .mf-placa { position: absolute; left: 50%; top: calc(100% + 2px); translate: -50% 0; transform-origin: 50% 0; padding: 0 7px; white-space: nowrap; pointer-events: none;
   font: 600 12px/18px var(--f-texto); color: var(--t-eedcb0); background: linear-gradient(180deg, rgb(26 20 14 / .92), rgb(12 10 8 / .92)); border: 1px solid var(--t-5e4c2c); border-radius: 2px;

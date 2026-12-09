@@ -5,7 +5,7 @@
 // Ajustes y con «reducir movimiento» del sistema (mesa.css).
 
 import { useEffect, useRef, useState } from 'react';
-import { total } from '../../domain/dados';
+import { criticoDe, total } from '../../domain/dados';
 import type { EntradaRegistro } from '../../domain/tipos';
 import type { ModoVida } from '../../domain/vidaToken';
 import { useAnimaciones } from '../preferencias';
@@ -91,7 +91,8 @@ export function GolpesPv({ actorId, pv, temp, modoVida, concentra }: { actorId: 
 
 /**
  * Escucha el registro y, cuando entra un lanzamiento con salvaciones (Bola de fuego, Inmovilizar persona…), saca sobre
- * cada objetivo «Salva» o «Falla»; con el ataque de una criatura, «Impacta», «¡Crítico!» o «Falla». Lo que ya estaba al abrir el tablero no sale. Va una vez en la capa de fichas.
+ * cada objetivo «Salva» o «Falla»; con el ataque de una criatura o el de un arma con objetivo, «Impacta», «¡Crítico!»
+ * o «Falla». Lo que ya estaba al abrir el tablero no sale. Va una vez en la capa de fichas.
  */
 export function RotulosSalvacion({ registro }: { registro: EntradaRegistro[] | undefined }) {
   const vistos = useRef<Set<string> | null>(null);
@@ -108,6 +109,20 @@ export function RotulosSalvacion({ registro }: { registro: EntradaRegistro[] | u
           const llega = total(r.tirada) >= pedida.cd;
           const salvacion = pedida.que.tipo === 'salvacion';
           emitirRotulo({ actorId: r.tirada.quien, texto: llega ? (salvacion ? 'Salva' : 'Supera') : 'Falla', tipo: llega ? 'salva' : 'falla' });
+        }
+        continue;
+      }
+      // El ataque con arma de un personaje contra su objetivo (M-6): el crítico y la pifia, al tirarlo; si impacta o
+      // falla, cuando se confirma (solo o a mano)
+      if (r.tipo === 'tirada' && r.ataque && r.objetivos?.length && !r.respondeA) {
+        const crit = criticoDe(r.tirada);
+        if (crit) emitirRotulo({ actorId: r.objetivos[0], texto: crit === 'exito' ? '¡Crítico!' : 'Pifia', tipo: crit === 'exito' ? 'critico' : 'fallo' });
+        continue;
+      }
+      if (r.tipo === 'impacto') {
+        const at = lista.find((x) => x.id === r.respondeA);
+        if (at?.tipo === 'tirada' && at.objetivos?.length && !criticoDe(at.tirada)) {
+          emitirRotulo({ actorId: at.objetivos[0], texto: r.impacta ? 'Impacta' : 'Falla', tipo: r.impacta ? 'impacta' : 'fallo' });
         }
         continue;
       }

@@ -15,7 +15,7 @@ import { bonosDeHoja } from '../domain/lanzamiento';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
 import type { Estado, Personaje, RefAtaque } from '../domain/tipos';
-import { useCofre } from '../store/cofre';
+import { useCofre, type ExtraTirada } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { tituloAtaque } from './desglose';
 import { DADOS } from './iconosJuego';
@@ -52,7 +52,8 @@ export function useTirarArma() {
   const avisar = useAvisar();
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
   return {
-    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null) => {
+    /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
+    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura'> = {}) => {
       const t = tirada(p, tiradaAtaque(a, modo));
       const k = clave(p, a);
       criticos.delete(k);
@@ -61,11 +62,12 @@ export function useTirarArma() {
       const efectos = efectosParaTarjeta(a.efectos, bonosDeHoja(hoja(estado, p)));
       // En combate, el primer ataque del turno gasta la acción de Atacar (los del Ataque extra van dentro)
       atacarConArma(p.id, a.objeto.nombre);
-      void tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) }).then((x) => {
-        if (!x || x.tipo !== 'tirada') return;
+      return tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}), ...extra }).then((x) => {
+        if (!x || x.tipo !== 'tirada') return x;
         ultimoAtaque.set(k, { id: x.id, fecha: Date.now() });
         // El crítico se mira en lo que de verdad se tiró (el modo elegido en el registro puede haber cambiado los d20)
         if (criticoDe(x.tirada) === 'exito') criticos.set(k, Date.now());
+        return x;
       });
     },
     /** Sin `respondeA`, se cuelga del último ataque de esa arma si es reciente. Devuelve false si no hay dados. */
@@ -84,11 +86,16 @@ export function useTirarArma() {
   };
 }
 
-/** `eventos`: los de la ficha informativa del tablero (InfoHud), que entonces sustituye al title del navegador. */
-export function TiroAtaque({ p, a, className = '', children, eventos }: { p: Personaje; a: AtaqueArma; className?: string; children: ReactNode; eventos?: DOMAttributes<HTMLButtonElement> }) {
+/**
+ * `eventos`: los de la ficha informativa del tablero (InfoHud), que entonces sustituye al title del navegador.
+ * `alAtacar`: en el tablero, atacar pasa por apuntar (elegir objetivo, alcance, cobertura) en vez de tirar sin más.
+ */
+export function TiroAtaque({ p, a, className = '', children, eventos, alAtacar }: {
+  p: Personaje; a: AtaqueArma; className?: string; children: ReactNode; eventos?: DOMAttributes<HTMLButtonElement>; alAtacar?: (modo?: Modo | null) => void;
+}) {
   const arma = useTirarArma();
   const menu = useMenuContextual();
-  const atacar = (modo?: Modo | null) => arma.atacar(p, a, modo);
+  const atacar = (modo?: Modo | null) => { if (alAtacar) alAtacar(modo); else void arma.atacar(p, a, modo); };
   const opciones = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();

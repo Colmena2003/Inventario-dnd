@@ -24,6 +24,8 @@ export type ExtraTirada = {
   efectoId?: string;
   /** A quién apunta (objetivo.ts). */
   objetivos?: string[];
+  /** La cobertura de cada objetivo en el tablero (lo que suma a su CA). */
+  cobertura?: Record<string, number>;
   /** Hasta dónde llega el ataque: sale en pequeño en su mensaje. */
   alcance?: string;
 };
