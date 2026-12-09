@@ -23,6 +23,46 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-09 · M-7: la pantalla de muros, puertas, visión y luz** (rama `mesa/b6-vision`, fusionada en main con el sí de la dueña; **SQL 24 sin aplicar**: hasta aplicarlo, en tablas solo el Máster abre puertas).
+- La dueña aprobó `diseno/Vision.dc.html` sin contestar las tres preguntas: van las propuestas (lo explorado se recuerda
+  velado en cada navegador y el Máster lo borra; visión compartida apagada al empezar; las escenas de antes, sin visión).
+- `tablero/Lienzo.ts`: capa `vision` (bajo la niebla) con dos texturas a poca resolución: la luz (oscuridad de la escena
+  con las luces y la visión en la oscuridad borradas) y lo que no se ve (negro; lo explorado, velado). El Máster la ve
+  al 40 %; mirando como jugador, opaca.
+- `domain/visionMesa.ts`: `campoMesa` (los ojos de quien mira: los suyos; compartida o Máster, los de todo el grupo),
+  `cruzaMuro`/`pasoContraMuro`, recortes de luz (radio y cono) y lo explorado (`casillasVistas`). `fichasParaVer` esconde
+  a un jugador las fichas que no ven sus ojos. `mover-fichas` lleva `ruta` opcional y `motivoAccionMesa` para a los
+  jugadores en los muros (también sin la visión encendida). `AjustesVision.reinicio` borra lo explorado; `CambiosVision`
+  deja apagar la compartida con `false`.
+- `ui/mesa/MurosMesa.tsx`: herramienta «Muros y luces» (W): tipos de muro, puertas (normal, llave, secreta; clic en un
+  muro lo vuelve puerta), goma, luces del Máster con su panel (radios, color, cono, apagar, quitar) y los medallones de
+  las puertas para todos. `ui/mesa/VisionMesa.tsx`: «Visión y luz» en los ajustes del mapa y lo explorado (localStorage).
+- Pruebas: `visionMesa.test.ts` (8) y `e2e/mesa-vision.e2e.ts` (la jugadora abre la puerta con el SQL 24 en el Supabase
+  de mentira). Falta mirar a mano el tinte de color de las luces (no se pinta, solo su radio) y el rendimiento en mapas
+  con muchos muros.
+
+**2026-12-09 · M-7 empezado: motor de muros, visión y luz, y su hoja** (rama `mesa/b6-vision`, **SQL 24 sin aplicar**).
+- `domain/muros.ts`: muros en casillas con los tipos de Foundry (normal, terreno, invisible, etéreo, ventana), puertas
+  (normal, con llave, secreta), qué para cada uno (paso, vista, luz), `bloqueado`, `tramoBloqueado` (para la ruta de
+  las fichas), el polígono de visión (`poligonoVisible`, rayos a los extremos; el terreno para a partir del segundo),
+  dibujar en cadena e imantar. Las puertas abiertas van aparte, en `Escena.abiertas`.
+- `domain/vision.ts`: luz de la escena (día, penumbra, oscuridad o según el reloj), luces del Máster, **luces sacadas
+  del inventario** (objetos equipados por nombre o por su descripción «bright light in a N-foot radius…», y efectos de
+  *Luz*, *Luz del día*, *Llama continua*, *Producir llama*), sentidos de la hoja o del texto de la criatura,
+  `campoDeVision`, `vistoEn` (brillante, tenue, gris, no) y `fichaVista` (con el sentido de la vibración).
+- Escena: `muros`, `abiertas`, `luces` y `vision` (`{ ambiente?, compartida? }`; sin ella, todo como hasta ahora).
+  Acciones `poner-muros`, `quitar-muros`, `puerta` (también los jugadores: solo puertas normales de su escena),
+  `poner-luces`, `quitar-luces` y `editar-escena` con `vision`; todas se deshacen.
+- `supabase/24-puertas.sql` (el 23 es del PR #60): `aplicar_accion` desde el 22, con una excepción: un jugador cambia
+  solo `abiertas` de una escena a la vista, y solo puertas normales. **Pide permiso para aplicarlo**; sin probar aún con
+  `probar-tablas --local`.
+- Hoja `diseno/Vision.dc.html` **esperando el «sí» de la dueña** y sus respuestas (niebla de exploración recordada,
+  visión compartida por defecto, escenas de antes sin visión).
+- Falta (tras la hoja): pintar muros, puertas, oscuridad y luces en `tablero/Lienzo.ts`; la paleta de muros y luces;
+  el menú «Visión y luz» de la escena; esconder fichas no vistas en `fichasVista.ts`; la ruta que se para en los muros
+  (y comprobarlo en `motivoAccionMesa` de `mover-fichas`); niebla de exploración (B6.6); novedad y e2e.
+- `muros.test.ts` y `vision.test.ts` (32 pruebas); `npm test` 1405 en verde y build limpio.
+
 **2026-12-09 · Terminar turno en las campañas en tablas** (rama `mesa/terminar-turno`, **SQL 23 sin aplicar**).
 - El servidor rechazaba «terminar-turno» de un jugador: desde «rehacer turnos» (`b66a270`) `pasarTurno` guarda `cumbre` en el encuentro y `turnos_permitidos` (10-turnos.sql) no la aceptaba. `supabase/23-turnos-cumbre.sql` la añade; nada más cambia.
 - El DM ya podía pasar cualquier turno (barra de mano, cinta de iniciativa, Intro): queda atado con una prueba en `iniciativa.test.ts` y una comprobación en `probar-tablas.ts` («el DM pasa el turno de un jugador»). El botón de la barra de mano del DM dice de quién es el turno que pasa.

@@ -8,6 +8,8 @@ import { estadoMuerte } from './automatizacion';
 import { casillasDe, fichaALaVista, fichasVivas, motivoMover, type Ficha } from './fichas';
 import { escena } from './escenas';
 import { asomaDeLaNiebla } from './niebla';
+import { fichaVista, type Campo } from './vision';
+import { visionDe } from './visionMesa';
 import { reglasMesaDe } from './reglasMesa';
 import type { Estado } from './tipos';
 import { concentracionDe } from './uso';
@@ -54,17 +56,22 @@ function concentraDe(e: Estado, id: string, esPersonaje: boolean): string | unde
   return (e.instancias ?? []).find((x) => x.id === id)?.efectos?.find((ef) => ef.concentracion)?.nombre;
 }
 
-/** Las fichas de la escena tal como las ve quien mira, de abajo arriba. */
-export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Quien): FichaVista[] {
+/**
+ * Las fichas de la escena tal como las ve quien mira, de abajo arriba. Con `campo` (la visión encendida, M-7), a quien
+ * no es el Máster no se le pinta lo que no ven sus fichas (como con la niebla, salvo su propio personaje).
+ */
+export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Quien, campo?: Campo | null): FichaVista[] {
   const regla = reglasMesaDe(e).vidaMonstruos;
   const vistas: FichaVista[] = [];
   const niebla = escena(e, escenaId)?.niebla;
+  const ev = campo && !quien.esDm ? visionDe(escena(e, escenaId)) : null;
   for (const f of fichasVivas(e, escenaId)) {
     const escondida = !fichaALaVista(e, f);
     // Sin tablas (campaña de este navegador), lo escondido también está en su estado: no se pinta para un jugador
     if (escondida && !quien.esDm) continue;
     // La niebla tapa en pantalla (decisión A.6): al jugador no se le pinta lo de debajo, salvo su propia ficha
     if (!quien.esDm && !quien.personajes.includes(f.actorId) && !asomaDeLaNiebla(niebla, f.x, f.y, casillasDe(e, f))) continue;
+    if (campo && ev && !quien.personajes.includes(f.actorId) && !fichaVista(campo, ev, f, casillasDe(e, f), !f.altura)) continue;
     const a = actorDe(e, f.actorId)!;
     const pj = e.personajes.find((p) => p.id === f.actorId);
     const esPersonaje = !!pj;

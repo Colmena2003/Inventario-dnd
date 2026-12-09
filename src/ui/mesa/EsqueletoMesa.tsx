@@ -29,6 +29,9 @@ import { CASILLAS_REFERENCIA, ZONAS } from '../../domain/alineacion';
 import { CajonEscenas, DialogoEscena } from './CajonEscenas';
 import { useFichasTablero, type HerramientaMapa } from './CapaFichas';
 import { PaletaNiebla } from './NieblaMesa';
+import { PaletaMuros } from './MurosMesa';
+import { PanelVision } from './VisionMesa';
+import type { Escena } from '../../domain/escenas';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
 import { PanelGrupo, useGrupoAbierto } from './PanelGrupo';
 import { InfoHudProvider } from './InfoHud';
@@ -141,6 +144,9 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     return () => verMapa(null);
   }, [esDm, escenaId, fichaId, verMapa]);
 
+  // La visión (M-7): lo que pinta el lienzo; el Máster la ve velada salvo mirando como jugador
+  const { campo, exploradas } = fichas;
+  const vision = useMemo(() => (campo ? { campo, opaca: !esDm || tablero.comoJugador, exploradas } : null), [campo, esDm, tablero.comoJugador, exploradas]);
   const oyentes = useMemo<OyentesLienzo>(() => ({ ...tablero.oyentes, caja: fichas.caja }), [tablero.oyentes, fichas.caja]);
   type Soltar = Partial<Record<'onDragOver' | 'onDragLeave' | 'onDrop', (e: DE) => void>>;
   const sp = soltar.props as Soltar;
@@ -176,7 +182,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
             oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
-            niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador}
+            niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador} vision={vision}
             capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{fichas.capa}</BarreraErrores>} />
         )}
         {fallo ? (
@@ -203,7 +209,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         {(soltar.encima || soltar.guardando) && (
           <p className="mesa-tv-soltar" aria-live="polite">{soltar.guardando ? 'Guardando el mapa en Recursos…' : 'Suelta el mapa para crear una escena'}</p>
         )}
-        <AjustesMapa esDm={esDm} paneles={paneles} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
+        <AjustesMapa esDm={esDm} paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
           onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()}
           opcionesDm={esDm && !fallo ? [
             { id: 'seguidme', texto: 'Seguid mi cámara', titulo: 'Los jugadores ven lo mismo que tú mientras esté marcado', si: tablero.seguidme, alternar: tablero.alternarSeguidme },
@@ -302,7 +308,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       {cajon === 'herramientas' && (
         <div id="mesa-cajon-herr" className="mesa-tv-cajon herr" role="dialog" aria-label="Herramientas del mapa">
           <BarreraErrores donde="las herramientas del mapa" compacta><HerramientasMapa esDm={esDm} herramienta={fichas.herramienta} onHerramienta={fichas.setHerramienta} hayEscena={!!tablero.escena}
-            escenaId={tablero.escena?.id} comoJugador={tablero.comoJugador} onComoJugador={tablero.alternarComoJugador} /></BarreraErrores>
+            escenaId={tablero.escena?.id} escena={tablero.escena} comoJugador={tablero.comoJugador} onComoJugador={tablero.alternarComoJugador} /></BarreraErrores>
         </div>
       )}
 
@@ -327,8 +333,8 @@ export function ItemIcono({ tip, children, className = '' }: { tip: string; chil
 /** Una casilla del menú de ajustes que solo ve el Máster (M-1e). */
 interface OpcionDm { id: string; texto: string; titulo: string; si: boolean; alternar: () => void }
 
-function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opcionesDm }: {
-  esDm: boolean; paneles: Paneles; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void; opcionesDm?: OpcionDm[];
+function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opcionesDm, escena }: {
+  esDm: boolean; paneles: Paneles; escena?: Escena; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void; opcionesDm?: OpcionDm[];
 }) {
   const [abierto, setAbierto] = useState(false);
   const ancla = useRef<HTMLDivElement>(null);
@@ -356,7 +362,7 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
         <Icono d={UI.engranaje} size={20} />
       </button>
       {abierto && (
-        <div className="mesa-tv-menu" role="menu" aria-label="Ajustes del mapa">
+        <div className={`mesa-tv-menu ${escena ? 'ancho' : ''}`} role="menu" aria-label="Ajustes del mapa">
           <span className="mesa-eyebrow">Ajustes del mapa</span>
           <button type="button" role="menuitemcheckbox" aria-checked={paneles.cuadricula} onClick={() => onAlternar('cuadricula')}>
             <span className={`mesa-tv-check ${paneles.cuadricula ? 'on' : ''}`} aria-hidden="true" />Cuadrícula
@@ -379,6 +385,7 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
               <Icono d={UI.mapa} size={16} />Elegir el mapa…
             </button>
           )}
+          {escena && <PanelVision escena={escena} />}
         </div>
       )}
     </div>
@@ -387,10 +394,10 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
 
 
 /** Las herramientas del mapa: llegan con el tablero (B1). El registro sí funciona ya. */
-function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaId, comoJugador, onComoJugador }: {
+function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaId, escena, comoJugador, onComoJugador }: {
   esDm: boolean; herramienta: HerramientaMapa; onHerramienta: (h: HerramientaMapa) => void; hayEscena: boolean;
-  /** Para la paleta de la niebla (M-5). */
-  escenaId?: string; comoJugador: boolean; onComoJugador: () => void;
+  /** Para la paleta de la niebla (M-5) y la de los muros (M-7). */
+  escenaId?: string; escena?: Escena; comoJugador: boolean; onComoJugador: () => void;
 }) {
   const { estado } = useCofre();
   const chat = useChat();
@@ -432,6 +439,15 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
             <Icono d={UI.ojo} size={22} />
           </button>
           {herramienta === 'niebla' && <PaletaNiebla escenaId={escenaId} comoJugador={comoJugador} onComoJugador={onComoJugador} />}
+        </ItemIcono>
+      )}
+      {hayEscena && esDm && escena && (
+        <ItemIcono tip="Muros y luces (W): muros, puertas y luces del mapa" className={herramienta === 'muros' ? 'con-flotante' : ''}>
+          <button type="button" className={`mesa-boton ${herramienta === 'muros' ? 'on' : ''}`} aria-label="Muros y luces" aria-pressed={herramienta === 'muros'}
+            onClick={() => onHerramienta(herramienta === 'muros' ? null : 'muros')}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6" /></svg>
+          </button>
+          {herramienta === 'muros' && <PaletaMuros escena={escena} />}
         </ItemIcono>
       )}
       {usaRegistro && (

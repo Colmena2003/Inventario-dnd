@@ -2,7 +2,7 @@
 // va a la capa de su tipo; la del Máster lleva lo que los jugadores no ven (decisión A.6 §3: el servidor no se lo
 // manda) y él la ve semitransparente. Puro.
 
-export type IdCapa = 'mapa' | 'cuadricula' | 'dibujo' | 'fichas' | 'notas' | 'niebla' | 'master' | 'puntero';
+export type IdCapa = 'mapa' | 'cuadricula' | 'dibujo' | 'fichas' | 'notas' | 'vision' | 'niebla' | 'master' | 'puntero';
 
 export const CAPAS: readonly { id: IdCapa; nombre: string; soloDm?: true }[] = [
   { id: 'mapa', nombre: 'Mapa' },
@@ -10,6 +10,7 @@ export const CAPAS: readonly { id: IdCapa; nombre: string; soloDm?: true }[] = [
   { id: 'dibujo', nombre: 'Dibujo' },
   { id: 'fichas', nombre: 'Fichas' },
   { id: 'notas', nombre: 'Notas' },
+  { id: 'vision', nombre: 'Visión y luz' },
   { id: 'niebla', nombre: 'Niebla' },
   { id: 'master', nombre: 'Capa del Máster', soloDm: true },
   { id: 'puntero', nombre: 'Puntero' },

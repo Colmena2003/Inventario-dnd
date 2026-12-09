@@ -58,6 +58,11 @@ export interface MovimientoFicha {
   x: number;
   y: number;
   altura?: number | null;
+  /**
+   * Por dónde ha ido (M-7): las casillas de su ruta, sin la de salida, en el orden en que las pisa. Con ella se mira que
+   * no cruce ningún muro; sin ella, el camino recto. No se guarda.
+   */
+  ruta?: { x: number; y: number }[];
 }
 
 /** Lo que el Máster cambia de varias fichas a la vez. */

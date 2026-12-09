@@ -10,6 +10,7 @@ export const TIPOS_ACCION_MESA = [
   'accion-comun', 'al-combate', 'fuera-del-combate', 'reloj-turno',
   'niebla-trazo', 'niebla-entera',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
+  'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces',
 ] as const;
 
 export type NombreAccionMesa = (typeof TIPOS_ACCION_MESA)[number];
@@ -25,6 +26,7 @@ export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
   'al-combate', 'fuera-del-combate', 'reloj-turno',
   'niebla-trazo', 'niebla-entera',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
+  'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces',
   // Correr, Esquivar, Retirarse…: un clic equivocado gasta la acción, así que se puede deshacer
   'accion-comun',
 ];
