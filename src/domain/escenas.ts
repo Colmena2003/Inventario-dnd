@@ -8,6 +8,16 @@
 
 import type { Documento, Estado } from './tipos';
 import type { Niebla } from './niebla';
+import type { Muro } from './muros';
+import type { Ambiente, LuzEscena } from './vision';
+
+/** Cómo funciona la visión de una escena. */
+export interface AjustesVision {
+  /** La luz de la escena sin contar las luces; sin ella, de día. */
+  ambiente?: Ambiente;
+  /** Cada jugador ve también lo que ven las fichas de los demás personajes (la visión compartida del grupo). */
+  compartida?: true;
+}
 
 export interface Escena {
   id: string;
@@ -29,6 +39,14 @@ export interface Escena {
   dificil?: ZonaDificil[];
   /** La niebla que pinta el Máster (M-5, niebla.ts): tapa en pantalla a los jugadores. Sin ella, nada tapado. */
   niebla?: Niebla;
+  /** Muros y puertas (M-7, muros.ts): paran el paso de los jugadores y, con la visión encendida, la vista y la luz. */
+  muros?: Muro[];
+  /** Las puertas abiertas (sus ids). Aparte de los muros para que un jugador abra una sin tocarlos. */
+  abiertas?: string[];
+  /** Las luces que ha puesto el Máster (vision.ts). */
+  luces?: LuzEscena[];
+  /** La visión dinámica (M-7): con ella, cada jugador ve lo que ven sus fichas. Sin ella, se ve todo (salvo la niebla). */
+  vision?: AjustesVision;
   creada: number;
   actualizada: number;
 }
@@ -102,7 +120,20 @@ export interface MesaEscenas {
 }
 
 /** Lo que el Máster puede cambiar de una escena. La cuadrícula, campo a campo; null vuelve a lo de siempre. */
-export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'>> & { visible?: boolean; cuadricula?: CambiosCuadricula; dificil?: ZonaDificil[] | null };
+export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'>> & {
+  visible?: boolean; cuadricula?: CambiosCuadricula; dificil?: ZonaDificil[] | null;
+  /** Enciende la visión con estos ajustes (los que se pasen; el resto, como estaban); null la apaga. */
+  vision?: AjustesVision | null;
+};
+
+/** Por qué no valen estos ajustes de visión (null si valen). */
+export function motivoVision(v: AjustesVision | null | undefined): string | null {
+  if (v == null) return null;
+  if (typeof v !== 'object') return 'Esos ajustes de visión no son válidos';
+  if (v.ambiente !== undefined && !['dia', 'penumbra', 'oscuridad', 'reloj'].includes(v.ambiente)) return 'Esa luz de escena no existe';
+  if (v.compartida !== undefined && v.compartida !== true) return 'Esos ajustes de visión no son válidos';
+  return null;
+}
 
 /** Trozos de terreno difícil que aguanta una escena. */
 export const DIFICIL_MAX = 2000;
@@ -202,8 +233,9 @@ export function nombreCopia(nombre: string, nombres: string[]): string {
 
 /** Aplica unos cambios a una escena (carpeta '' o mapaId '' los quitan; visible false la deja preparada). */
 export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
-  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, dificil: _d, ...base } = x;
+  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, dificil: _d, vision: _vi, ...base } = x;
   const dificil = c.dificil !== undefined ? c.dificil : x.dificil;
+  const vision = c.vision === null ? undefined : c.vision !== undefined ? limpiarVision({ ...x.vision, ...c.vision }) : x.vision;
   const carpeta = c.carpeta !== undefined ? c.carpeta.trim() : x.carpeta;
   const mapaId = c.mapaId !== undefined ? c.mapaId : x.mapaId;
   const visible = c.visible !== undefined ? c.visible : !!x.visible;
@@ -216,8 +248,14 @@ export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
     ...(visible ? { visible: true as const } : {}),
     ...(cuadricula && Object.keys(cuadricula).length ? { cuadricula } : {}),
     ...(dificil?.length ? { dificil } : {}),
+    ...(vision ? { vision } : {}),
     actualizada: ahora,
   };
+}
+
+/** Sin campos vacíos: la luz «de día» es la de siempre y no se guarda. Encendida sin nada más, `{}`. */
+function limpiarVision(v: AjustesVision): AjustesVision {
+  return { ...(v.ambiente && v.ambiente !== 'dia' ? { ambiente: v.ambiente } : {}), ...(v.compartida ? { compartida: true as const } : {}) };
 }
 
 // ── Cuadrícula (M-1c) ─────────────────────────────────────────────

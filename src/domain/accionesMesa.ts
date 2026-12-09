@@ -11,9 +11,11 @@
 
 import { ErrorAccion } from './acciones';
 import {
-  conCambios, escena, escenasDe, ID_PRINCIPAL, limpiarMesa, motivoCuadricula, motivoDificil, motivoNombreEscena, nombreCopia, NOMBRE_PRINCIPAL, principalDe,
+  conCambios, escena, escenaDe, escenasDe, ID_PRINCIPAL, limpiarMesa, motivoCuadricula, motivoDificil, motivoNombreEscena, motivoVision, nombreCopia, NOMBRE_PRINCIPAL, principalDe,
   type CambiosEscena, type Escena, type MesaEscenas,
 } from './escenas';
+import { conMuros, limpiarAbiertas, motivoMuro, motivoMuros, motivoPuertaJugador, MUROS_DE_GOLPE, sinMuros, type Muro } from './muros';
+import { LUCES_MAX, motivoLuces, motivoLuz, type LuzEscena } from './vision';
 import { actorDe } from './actor';
 import { esMapa } from './diario';
 import { anadirInstancias, prepararInstancias } from './encuentro';
@@ -84,6 +86,16 @@ export type CuerpoAccionMesa =
   | { tipo: 'niebla-trazo'; escenaId: string; trazo: TrazoNiebla }
   /** «Tapar todo» o «Destapar todo». */
   | { tipo: 'niebla-entera'; escenaId: string; tapada: boolean }
+  // ── Muros, puertas y luces (M-7, muros.ts y vision.ts) ──
+  /** Pone muros (o cambia los que ya tengan ese id: tipo, puerta, sitio). */
+  | { tipo: 'poner-muros'; escenaId: string; muros: Muro[] }
+  /** Quita esos muros (con `todos`, todos los de la escena). */
+  | { tipo: 'quitar-muros'; escenaId: string; muroIds: string[]; todos?: boolean }
+  /** Abre o cierra una puerta. Los jugadores también, si no tiene llave ni es secreta y están en esa escena. */
+  | { tipo: 'puerta'; escenaId: string; muroId: string; abierta: boolean }
+  /** Pone luces en la escena (o cambia las que ya tengan ese id). */
+  | { tipo: 'poner-luces'; escenaId: string; luces: LuzEscena[] }
+  | { tipo: 'quitar-luces'; escenaId: string; luzIds: string[] }
   // ── Fichas de criatura (fichaCriatura.ts, ataqueCriatura.ts, lanzadorCriatura.ts) ──
   /** Una criatura usa una acción de su ficha: el ataque, el daño, las salvaciones y lo que gasta, ya tirados. */
   | { tipo: 'ataque-criatura'; plan: PlanAtaqueCriatura; entrada: EntradaRegistro }
@@ -126,6 +138,10 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'reloj-turno': 'Solo el Máster pone el reloj del turno',
   'niebla-trazo': 'Solo el Máster pinta la niebla',
   'niebla-entera': 'Solo el Máster pinta la niebla',
+  'poner-muros': 'Solo el Máster pone los muros',
+  'quitar-muros': 'Solo el Máster pone los muros',
+  'poner-luces': 'Solo el Máster pone las luces de la escena',
+  'quitar-luces': 'Solo el Máster pone las luces de la escena',
   'ataque-criatura': 'Las criaturas las lleva el Máster',
   'conjuro-criatura': 'Las criaturas las lleva el Máster',
   'pasiva-criatura': 'Las criaturas las lleva el Máster',
@@ -149,6 +165,13 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
     if (rol.tipo === 'dm') return null;
     if (!e.personajes.some((p) => p.id === a.actorId)) return 'Las criaturas las lleva el Máster';
     return rol.tipo === 'jugador' && rol.personajeId === a.actorId ? null : 'Solo haces las acciones de tu personaje';
+  }
+  if (a.tipo === 'puerta' && rol.tipo !== 'dm') {
+    const x = escena(e, a.escenaId);
+    const motivo = motivoPuertaJugador(x?.muros?.find((m) => m.id === a.muroId));
+    if (motivo) return motivo;
+    if (rol.tipo !== 'jugador' || escenaDe(e, rol.personajeId)?.id !== a.escenaId) return 'Solo abres las puertas de la escena en la que estás';
+    return null;
   }
   if (a.tipo === 'mover-fichas') {
     const quien = { esDm: rol.tipo === 'dm', personajes: rol.tipo === 'jugador' ? [rol.personajeId] : [] };
@@ -235,7 +258,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const m = motivoNombreEscena(a.cambios.nombre, a.cambios.carpeta);
       if (m) throw new ErrorAccion(m);
       if (a.cambios.mapaId) comprobarMapa(e, a.cambios.mapaId);
-      const mg = motivoCuadricula(a.cambios.cuadricula) ?? motivoDificil(a.cambios.dificil);
+      const mg = motivoCuadricula(a.cambios.cuadricula) ?? motivoDificil(a.cambios.dificil) ?? motivoVision(a.cambios.vision);
       if (mg) throw new ErrorAccion(mg);
       // La escena en la que está alguien no puede volver a quedar preparada: los jugadores dejarían de verla
       const m2 = e.mesa ?? {};
@@ -466,6 +489,53 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const nueva: Escena = { ...resto, ...(hayNiebla(niebla) ? { niebla } : {}), actualizada: a.fecha };
       return { ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? nueva : y)) };
     }
+    case 'poner-muros':
+    case 'quitar-muros': {
+      const x = existe(e, a.escenaId);
+      let muros: Muro[];
+      if (a.tipo === 'poner-muros') {
+        if (!Array.isArray(a.muros) || !a.muros.length) throw new ErrorAccion('No hay ningún muro');
+        if (a.muros.length > MUROS_DE_GOLPE) throw new ErrorAccion(`Como mucho ${MUROS_DE_GOLPE} muros de golpe`);
+        for (const m of a.muros) { const motivo = motivoMuro(m); if (motivo) throw new ErrorAccion(motivo); }
+        muros = conMuros(x.muros, a.muros);
+        const m2 = motivoMuros(muros);
+        if (m2) throw new ErrorAccion(m2);
+      } else {
+        muros = a.todos ? [] : sinMuros(x.muros, a.muroIds ?? []);
+      }
+      const abiertas = limpiarAbiertas(x.abiertas, muros);
+      const { muros: _m, abiertas: _a, ...resto } = x;
+      return conEscena(e, { ...resto, ...(muros.length ? { muros } : {}), ...(abiertas.length ? { abiertas } : {}), actualizada: a.fecha });
+    }
+    case 'puerta': {
+      const x = existe(e, a.escenaId);
+      const m = x.muros?.find((y) => y.id === a.muroId);
+      if (!m?.puerta) throw new ErrorAccion('Ahí no hay ninguna puerta');
+      const ya = new Set(x.abiertas ?? []);
+      if (a.abierta) ya.add(m.id); else ya.delete(m.id);
+      const abiertas = limpiarAbiertas([...ya], x.muros ?? []);
+      const { abiertas: _a, ...resto } = x;
+      return conEscena(e, { ...resto, ...(abiertas.length ? { abiertas } : {}), actualizada: a.fecha });
+    }
+    case 'poner-luces':
+    case 'quitar-luces': {
+      const x = existe(e, a.escenaId);
+      let luces: LuzEscena[];
+      if (a.tipo === 'poner-luces') {
+        if (!Array.isArray(a.luces) || !a.luces.length) throw new ErrorAccion('No hay ninguna luz');
+        if (a.luces.length > LUCES_MAX) throw new ErrorAccion(`Como mucho ${LUCES_MAX} luces de golpe`);
+        for (const l of a.luces) { const motivo = motivoLuz(l); if (motivo) throw new ErrorAccion(motivo); }
+        const ids = new Set(a.luces.map((l) => l.id));
+        luces = [...(x.luces ?? []).filter((l) => !ids.has(l.id)), ...a.luces];
+        const m2 = motivoLuces(luces);
+        if (m2) throw new ErrorAccion(m2);
+      } else {
+        const fuera = new Set(a.luzIds ?? []);
+        luces = (x.luces ?? []).filter((l) => !fuera.has(l.id));
+      }
+      const { luces: _l, ...resto } = x;
+      return conEscena(e, { ...resto, ...(luces.length ? { luces } : {}), actualizada: a.fecha });
+    }
     case 'ataque-criatura':
       return conError(() => aplicarAtaqueCriatura(e, a.plan, a.entrada));
     case 'conjuro-criatura':
@@ -482,6 +552,9 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       return conError(() => reponerCriatura(e, a.instanciaId));
   }
 }
+
+/** El estado con esta escena cambiada (la misma id). */
+const conEscena = (e: Estado, x: Escena): Estado => ({ ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? x : y)) });
 
 /** Los errores del dominio («ya no le quedan espacios») salen como ErrorAccion. */
 function conError(f: () => Estado): Estado {

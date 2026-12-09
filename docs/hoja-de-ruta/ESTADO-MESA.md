@@ -23,6 +23,28 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-09 · M-7 empezado: motor de muros, visión y luz, y su hoja** (rama `mesa/b6-vision`, **SQL 24 sin aplicar**).
+- `domain/muros.ts`: muros en casillas con los tipos de Foundry (normal, terreno, invisible, etéreo, ventana), puertas
+  (normal, con llave, secreta), qué para cada uno (paso, vista, luz), `bloqueado`, `tramoBloqueado` (para la ruta de
+  las fichas), el polígono de visión (`poligonoVisible`, rayos a los extremos; el terreno para a partir del segundo),
+  dibujar en cadena e imantar. Las puertas abiertas van aparte, en `Escena.abiertas`.
+- `domain/vision.ts`: luz de la escena (día, penumbra, oscuridad o según el reloj), luces del Máster, **luces sacadas
+  del inventario** (objetos equipados por nombre o por su descripción «bright light in a N-foot radius…», y efectos de
+  *Luz*, *Luz del día*, *Llama continua*, *Producir llama*), sentidos de la hoja o del texto de la criatura,
+  `campoDeVision`, `vistoEn` (brillante, tenue, gris, no) y `fichaVista` (con el sentido de la vibración).
+- Escena: `muros`, `abiertas`, `luces` y `vision` (`{ ambiente?, compartida? }`; sin ella, todo como hasta ahora).
+  Acciones `poner-muros`, `quitar-muros`, `puerta` (también los jugadores: solo puertas normales de su escena),
+  `poner-luces`, `quitar-luces` y `editar-escena` con `vision`; todas se deshacen.
+- `supabase/24-puertas.sql` (el 23 es del PR #60): `aplicar_accion` desde el 22, con una excepción: un jugador cambia
+  solo `abiertas` de una escena a la vista, y solo puertas normales. **Pide permiso para aplicarlo**; sin probar aún con
+  `probar-tablas --local`.
+- Hoja `diseno/Vision.dc.html` **esperando el «sí» de la dueña** y sus respuestas (niebla de exploración recordada,
+  visión compartida por defecto, escenas de antes sin visión).
+- Falta (tras la hoja): pintar muros, puertas, oscuridad y luces en `tablero/Lienzo.ts`; la paleta de muros y luces;
+  el menú «Visión y luz» de la escena; esconder fichas no vistas en `fichasVista.ts`; la ruta que se para en los muros
+  (y comprobarlo en `motivoAccionMesa` de `mover-fichas`); niebla de exploración (B6.6); novedad y e2e.
+- `muros.test.ts` y `vision.test.ts` (32 pruebas); `npm test` 1405 en verde y build limpio.
+
 **2026-12-09 · Revisión y arreglos de fichas de criatura** (rama `mesa/fichas-criatura`, sin SQL).
 - Las acciones y conjuros de criatura se rechazan si quien los usa está a 0 PV o tiene una condición que le incapacita; se vuelve a comprobar al aplicar la acción.
 - Los críticos automáticos por paralizado/inconsciente requieren fichas a 5 pies según la geometría del tablero y la altura.
