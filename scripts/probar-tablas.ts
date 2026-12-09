@@ -284,6 +284,13 @@ async function main() {
     comprobar('el jugador termina su turno y le toca al escondido (sin saltárselo)', t1.ok && t2.ok && fin.ok && dm.estado.encuentro?.turno === lobo2.id, JSON.stringify({ t1, t2, fin, turno: dm.estado.encuentro?.turno }));
     comprobar('al terminar su turno se acaba el susto del lobo (cambia una criatura: terminar-turno toca a otros)',
       susto.ok && !dm.estado.instancias!.find((i) => i.id === lobo1.id)!.condiciones.includes('Asustado'), JSON.stringify({ susto, conds: dm.estado.instancias!.find((i) => i.id === lobo1.id)!.condiciones }));
+    // El DM siempre puede pasar el turno, también el de un jugador: se avanza hasta el turno de pj2 en una ronda nueva
+    // y el DM lo pasa por él
+    for (let i = 0; i < 6 && dm.estado.encuentro?.turno !== pj2.id; i++) await dm.hacer(codigo, { tipo: 'cambiar-turno', dir: 1, desde: dm.estado.encuentro?.turno ?? null });
+    const rondaPj2 = dm.estado.encuentro?.ronda;
+    const porEl = await dm.hacer(codigo, { tipo: 'cambiar-turno', dir: 1, desde: pj2.id });
+    await jug.bajar(codigo);
+    comprobar('el DM pasa el turno de un jugador', rondaPj2 === 2 && porEl.ok && jug.estado.encuentro?.turno === lobo2.id, JSON.stringify({ rondaPj2, porEl, turno: jug.estado.encuentro?.turno }));
     const acaba = await dm.hacer(codigo, { tipo: 'terminar-combate' });
     await jug.bajar(codigo);
     comprobar('el DM termina el combate y se borra para todos', acaba.ok && !jug.estado.encuentro, JSON.stringify(acaba));

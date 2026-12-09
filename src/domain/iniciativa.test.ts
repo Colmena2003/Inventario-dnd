@@ -155,6 +155,20 @@ describe('turnos (A3.3)', () => {
     expect(() => hacer(luego, { tipo: 'terminar-turno', actorId: pj1.id }, jugador)).toThrow('Ya no es su turno');
   });
 
+  it('el DM siempre puede pasar el turno de un jugador, también en lugar de él', () => {
+    const e = hacer(preparado(), { tipo: 'empezar-combate' });
+    expect(e.encuentro!.turno).toBe(pj1.id);
+    // Con el botón de pasar turno del DM
+    expect(motivo(e, { tipo: 'cambiar-turno', dir: 1, desde: pj1.id }, dm)).toBeNull();
+    expect(hacer(e, { tipo: 'cambiar-turno', dir: 1, desde: pj1.id }).encuentro!.turno).toBe('g:0');
+    // Y terminando el turno del personaje por él
+    expect(motivo(e, { tipo: 'terminar-turno', actorId: pj1.id }, dm)).toBeNull();
+    const porEl = hacer(e, { tipo: 'terminar-turno', actorId: pj1.id });
+    expect(porEl.encuentro!.turno).toBe('g:0');
+    // Al pasar guarda hasta dónde se ha llegado (la `cumbre` que el servidor acepta desde 23-turnos-cumbre.sql)
+    expect(porEl.encuentro!.cumbre).toEqual({ ronda: 1, turno: 'g:0' });
+  });
+
   it('el jugador tira la iniciativa de su personaje; la de las criaturas y lo demás, solo el DM', () => {
     const e = preparado();
     expect(motivo(e, { tipo: 'iniciativa', puestos: [puesto(pj1.id, 3)] }, jugador)).toBeNull();

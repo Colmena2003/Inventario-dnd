@@ -23,6 +23,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-09 · Terminar turno en las campañas en tablas** (rama `mesa/terminar-turno`, **SQL 23 sin aplicar**).
+- El servidor rechazaba «terminar-turno» de un jugador: desde «rehacer turnos» (`b66a270`) `pasarTurno` guarda `cumbre` en el encuentro y `turnos_permitidos` (10-turnos.sql) no la aceptaba. `supabase/23-turnos-cumbre.sql` la añade; nada más cambia.
+- El DM ya podía pasar cualquier turno (barra de mano, cinta de iniciativa, Intro): queda atado con una prueba en `iniciativa.test.ts` y una comprobación en `probar-tablas.ts` («el DM pasa el turno de un jugador»). El botón de la barra de mano del DM dice de quién es el turno que pasa.
+- `npm run probar:tablas`: todo bien (antes fallaban 2). Falta aplicar el 23 en Supabase, con permiso.
+
 **2026-12-09 · Revisión y arreglos de fichas de criatura** (rama `mesa/fichas-criatura`, sin SQL).
 - Las acciones y conjuros de criatura se rechazan si quien los usa está a 0 PV o tiene una condición que le incapacita; se vuelve a comprobar al aplicar la acción.
 - Los críticos automáticos por paralizado/inconsciente requieren fichas a 5 pies según la geometría del tablero y la altura.
