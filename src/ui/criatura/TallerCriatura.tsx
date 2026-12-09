@@ -309,7 +309,7 @@ function PestanaDefensas({ c, cambiar }: PropsPestana) {
       {DEFENSAS.map(({ k, titulo, nota }) => {
         const { tipos, otras } = leerDefensas(c[k]);
         const escribir = (t: DefensaTipo[], o = otras) => cambiar({ [k]: escribirDefensas(t, o) || undefined } as Partial<Datos>);
-        vistas[k] = tipos.map((t) => `${t.tipo}${t.noMagico ? ' (no mágico)' : ''}`);
+        vistas[k] = tipos.map((t) => `${t.tipo}${t.noMagico || t.noPlateado ? ` (${[t.noMagico ? 'no mágico' : '', t.noPlateado ? 'salvo plata' : ''].filter(Boolean).join('; ')})` : ''}`);
         return (
           <Bloque key={k} titulo={titulo} nota={nota}>
             <div className="tc-lista" style={{ gridColumn: 'span 8' }}>
@@ -317,7 +317,10 @@ function PestanaDefensas({ c, cambiar }: PropsPestana) {
                 <div key={n} className="tc-fila">
                   <SelectorDano valor={t.tipo} vacio="Elige un tipo" onCambio={(v) => escribir(v ? tipos.map((x, j) => (j === n ? { ...x, tipo: v } : x)) : tipos.filter((_, j) => j !== n))} />
                   {k !== 'vulnerabilidades' && (
-                    <label className="tc-check"><input type="checkbox" checked={!!t.noMagico} onChange={(e) => escribir(tipos.map((x, j) => (j === n ? { tipo: x.tipo, ...(e.target.checked ? { noMagico: true } : {}) } : x)))} />Solo de ataques no mágicos</label>
+                    <label className="tc-check"><input type="checkbox" checked={!!t.noMagico} onChange={(e) => escribir(tipos.map((x, j) => (j === n ? { ...x, ...(e.target.checked ? { noMagico: true } : { noMagico: undefined }) } : x)))} />Solo de ataques no mágicos</label>
+                  )}
+                  {k !== 'vulnerabilidades' && (
+                    <label className="tc-check"><input type="checkbox" checked={!!t.noPlateado} onChange={(e) => escribir(tipos.map((x, j) => (j === n ? { ...x, ...(e.target.checked ? { noPlateado: true } : { noPlateado: undefined }) } : x)))} />No plateado</label>
                   )}
                   <button type="button" className="ibtn" aria-label="Quitar" onClick={() => escribir(tipos.filter((_, j) => j !== n))}><Icono d={UI.cruz} /></button>
                 </div>
@@ -480,6 +483,8 @@ function EditorAccion({ c, h, fijar }: { c: Criatura; h: HabilidadCriatura; fija
               ) : <Campo label="Alcance (pies)" ancho={2}><Numero valor={a.alcancePies} min={5} paso={5} vacio="5" onCambio={(n) => fijarA({ alcancePies: n })} /></Campo>}
               <Campo label="Objetivos" ancho={2} ayuda="0: todos los del área"><Numero valor={a.objetivos} min={0} vacio="1" onCambio={(n) => fijarA({ objetivos: n })} /></Campo>
               <Campo label="Área" ancho={2}><input value={a.area ?? ''} placeholder="cono de 30 pies" onChange={(e) => fijarA({ area: e.target.value || undefined })} /></Campo>
+                <label className="tc-check" style={{ gridColumn: 'span 2' }} title="Este ataque atraviesa resistencias a ataques no mágicos"><input type="checkbox" checked={a.tirada?.clase === 'conjuro' || !!a.magico} disabled={a.tirada?.clase === 'conjuro'} onChange={(e) => fijarA({ magico: e.target.checked || undefined })} />Ataque mágico</label>
+                <label className="tc-check" style={{ gridColumn: 'span 2' }} title="Este ataque atraviesa resistencias a ataques no plateados"><input type="checkbox" checked={!!a.plateada} onChange={(e) => fijarA({ plateada: e.target.checked || undefined })} />Arma plateada</label>
             </div>
           </fieldset>
 

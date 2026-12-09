@@ -234,8 +234,8 @@ export function disparosDe(c: Criatura | undefined, cuando: NonNullable<Habilida
 
 // ── Defensas: el texto de siempre, con selectores ──────────────────
 
-/** Una línea de defensa con selector: un tipo de daño y si solo es contra lo no mágico. */
-export interface DefensaTipo { tipo: string; noMagico?: boolean }
+/** Una línea de defensa con selector y las excepciones de daño mágico o plateado. */
+export interface DefensaTipo { tipo: string; noMagico?: boolean; noPlateado?: boolean }
 
 /** La clave sin tildes de un tipo de daño («frío» → «frio»), como la usa actor.ts. */
 export const claveDano = (t: string) => norm(t);
@@ -271,12 +271,14 @@ export function leerDefensas(texto?: string): { tipos: DefensaTipo[]; otras: str
   const tipos: DefensaTipo[] = [];
   const otras: string[] = [];
   for (const trozo of (texto ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
-    const noMagico = /no magic|nonmagical|non-magical|no m[aá]gic/i.test(trozo);
+    const n = norm(trozo);
+    const noMagico = /non.?magical|no magico/.test(n);
+    const noPlateado = /aren['’]?t silvered|are not silvered|not silvered|no platead[oa]s?|no sean platead[oa]s?|no esten platead[oa]s?/.test(n);
     const limpio = trozo.replace(/\b(from|de)\s+(ataques\s+)?(nonmagical|non-magical|no m[aá]gicos?)\b.*$/i, '').replace(/\bthat aren't .*$/i, '');
     const palabras = limpio.split(CONJUNCIONES).map((x) => x.trim().replace(RELLENO, '').trim()).filter(Boolean);
     const reconocidas = palabras.map(tipoDePalabra);
     if (palabras.length && reconocidas.every(Boolean)) {
-      for (const t of reconocidas as string[]) if (!tipos.some((x) => x.tipo === t && !!x.noMagico === noMagico)) tipos.push({ tipo: t, ...(noMagico ? { noMagico: true } : {}) });
+      for (const t of reconocidas as string[]) if (!tipos.some((x) => x.tipo === t && !!x.noMagico === noMagico && !!x.noPlateado === noPlateado)) tipos.push({ tipo: t, ...(noMagico ? { noMagico: true } : {}), ...(noPlateado ? { noPlateado: true } : {}) });
     } else otras.push(trozo);
   }
   return { tipos, otras };
@@ -287,13 +289,13 @@ export function leerDefensas(texto?: string): { tipos: DefensaTipo[]; otras: str
  * (separadas por «;»), así actor.ts los lee uno a uno y lo no mágico solo cubre su línea.
  */
 export function escribirDefensas(tipos: DefensaTipo[], otras: string[] = []): string {
-  return [...tipos.map((t) => `${nombreDano(t.tipo)}${t.noMagico ? ' de ataques no mágicos' : ''}`), ...otras.map((x) => x.trim()).filter(Boolean)].join('; ');
+  return [...tipos.map((t) => `${nombreDano(t.tipo)}${t.noMagico || t.noPlateado ? ` de ataques${t.noMagico ? ' no mágicos' : ''}${t.noPlateado ? ' que no sean plateados' : ''}` : ''}`), ...otras.map((x) => x.trim()).filter(Boolean)].join('; ');
 }
 
 /** Las defensas de la ficha que los jugadores pueden ver sobre el token (nunca las vulnerabilidades). */
 export function defensasPublicas(c: Criatura): NonNullable<Instancia['defensasVistas']> {
   const r = leerDefensas(c.resistencias), i = leerDefensas(c.inmunidades);
-  const linea = (d: DefensaTipo) => `${nombreDano(d.tipo)}${d.noMagico ? ' (no mágico)' : ''}`;
+  const linea = (d: DefensaTipo) => `${nombreDano(d.tipo)}${d.noMagico || d.noPlateado ? ` (${[d.noMagico ? 'no mágico' : '', d.noPlateado ? 'salvo plata' : ''].filter(Boolean).join('; ')})` : ''}`;
   const resistencias = [...r.tipos.map(linea), ...r.otras];
   const inmunidades = [...i.tipos.map(linea), ...i.otras];
   const condiciones = c.inmuneCondiciones ?? [];

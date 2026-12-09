@@ -878,6 +878,10 @@ export interface AtaqueCriatura {
   alcancePies?: number;
   /** A distancia: normal y largo, en pies. */
   rango?: { normal: number; largo?: number };
+  /** El daño de este ataque cuenta como mágico frente a resistencias a ataques no mágicos. */
+  magico?: boolean;
+  /** El daño cuenta como plateado frente a resistencias a ataques no mágicos o no plateados. */
+  plateada?: boolean;
   /** Cuántos objetivos (1 si falta). 0: todos los del área. */
   objetivos?: number;
   /** El área, en texto: «cono de 60 pies». */

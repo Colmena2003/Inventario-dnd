@@ -137,9 +137,10 @@ export function iconoDefensa(estado: EstadoDefensa, tipo?: string): string | nul
 export function defensaDeLinea(linea: string, base: 'resistencia' | 'inmunidad' | 'vulnerabilidad'): { estado: EstadoDefensa; tipo: string; texto: string } | null {
   const e = danoEnTexto(linea);
   if (!e) return null;
-  const nm = /no m[aá]gic|nonmagical/i.test(linea);
+  const nm = /no m[aá]gic|non.?magical/i.test(linea);
+  const np = /no platead|not silvered|arent silvered|are not silvered|salvo plata/i.test(linea);
   const estado: EstadoDefensa = base === 'vulnerabilidad' ? 'vulnerabilidad' : nm ? (base === 'resistencia' ? 'resistenciaNM' : 'inmunidadNM') : base;
-  return { estado, tipo: e.clave, texto: `${TEXTO_DEFENSA[estado]} ${fraseDano(e.clave)}` };
+  return { estado, tipo: e.clave, texto: `${TEXTO_DEFENSA[estado]} ${fraseDano(e.clave)}${np ? ', salvo daño de arma plateada' : ''}` };
 }
 
 /**
@@ -155,17 +156,23 @@ export function DefensasBg3({ resistencias = [], inmunidades = [], vulnerabilida
     ...inmunidades.map((l) => defensaDeLinea(l, 'inmunidad')),
     ...vulnerabilidades.map((l) => defensaDeLinea(l, 'vulnerabilidad')),
   ].filter((x): x is NonNullable<typeof x> => !!x);
+  const otras = [
+    ...resistencias.map((l) => defensaDeLinea(l, 'resistencia') ? null : `Resistente: ${l}`),
+    ...inmunidades.map((l) => defensaDeLinea(l, 'inmunidad') ? null : `Inmune: ${l}`),
+    ...vulnerabilidades.map((l) => defensaDeLinea(l, 'vulnerabilidad') ? null : `Vulnerable: ${l}`),
+  ].filter((x): x is string => !!x);
   const vistos = new Set<string>();
   const unicas = filas.filter((x) => { const k = `${x.estado}:${x.tipo}`; if (vistos.has(k)) return false; vistos.add(k); return true; });
-  if (!unicas.length) return null;
+  if (!unicas.length && !otras.length) return null;
   return (
-    <span className={`defensas-bg3 ${className}`}>
+    <span className={`defensas-bg3 ${className}`} title={otras.length ? otras.join(' · ') : undefined} aria-label={[...unicas.map((x) => x.texto), ...otras].join('; ')}>
       {unicas.map((x) => {
         const src = iconoDefensa(x.estado, x.tipo);
         return src
           ? <img key={`${x.estado}:${x.tipo}`} className={`def-${x.estado}`} src={src} alt={x.texto} title={x.texto} width={tam} height={tam} draggable={false} />
           : null;
       })}
+      {otras.length > 0 && <span className="def-otras" title={otras.join(' · ')} aria-label={otras.join('; ')}>{otras.length > 1 ? `+${otras.length}` : '…'}</span>}
     </span>
   );
 }

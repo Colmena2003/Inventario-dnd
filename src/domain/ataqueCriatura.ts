@@ -15,7 +15,7 @@
 // Las acciones de texto (5etools o apuntadas a mano) también valen: su bono y sus daños se leen de su texto
 // (monstruo.ts, leerAccion), como hasta ahora; la ficha estructurada manda si la tiene.
 
-import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarAjustado, instancia, modsCriatura, plantillaDe, tipoDano } from './actor';
+import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarAjustado, instancia, motivoActorNoPuedeActuar, modsCriatura, plantillaDe, tipoDano } from './actor';
 import { tiradaDeValor } from './ataques';
 import { cdConcentracion } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
@@ -51,6 +51,10 @@ export interface DatosAccionCriatura {
   cac: boolean;
   /** Es un conjuro (su daño es mágico). */
   conjuro: boolean;
+  /** El daño cuenta como mágico frente a resistencias a ataques no mágicos. */
+  magico: boolean;
+  /** El daño cuenta como plateado frente a resistencias que lo excluyen. */
+  plateada: boolean;
   /** Alcance en pies (cuerpo a cuerpo) y distancia normal y larga. */
   alcance?: { cuerpo?: number; distancia?: number; largo?: number };
   /** Cuántos objetivos (0: los que haya en el área). */
@@ -71,6 +75,8 @@ export function datosAccionCriatura(c: Criatura, h: HabilidadCriatura): DatosAcc
       ...(a.tirada ? { ataque: bonoAtaque(c, a), ...(a.tirada.critMin ? { critMin: a.tirada.critMin } : {}) } : {}),
       cac: (a.tirada?.alcance ?? 'cac') === 'cac' && !a.rango,
       conjuro: a.tirada?.clase === 'conjuro',
+      magico: a.tirada?.clase === 'conjuro' || !!a.magico,
+      plateada: !!a.plateada,
       alcance: a.rango ? { distancia: a.rango.normal, ...(a.rango.largo ? { largo: a.rango.largo } : {}) } : { cuerpo: a.alcancePies ?? 5 },
       objetivos: a.objetivos ?? 1,
       danos: a.danos.map((p) => ({ formula: formulaParte(c, p), ...(p.tipo ? { tipo: tipoDano(p.tipo) } : {}), ...(p.critExtra ? { critExtra: p.critExtra } : {}) })),
@@ -87,7 +93,10 @@ export function datosAccionCriatura(c: Criatura, h: HabilidadCriatura): DatosAcc
   const sal = h.salvacion ?? (d.salvacion ? { car: d.salvacion.car, cd: d.salvacion.cd } : undefined);
   return {
     ...(d.ataque !== undefined ? { ataque: d.ataque } : {}),
-    cac: !d.alcance?.distancia, conjuro: /spell attack|ataque de conjuro|ataque con conjuro/i.test(texto),
+    cac: !d.alcance?.distancia,
+    conjuro: /spell attack|ataque de conjuro|ataque con conjuro/i.test(texto),
+    magico: /spell attack|ataque de conjuro|ataque con conjuro|magic weapon|arma magica|ataque magico/i.test(texto),
+    plateada: /silvered attack|ataque plateado|arma plateada/i.test(texto),
     ...(d.alcance ? { alcance: d.alcance } : {}),
     objetivos: 1,
     danos: d.danos.map((x) => ({ formula: x.formula, ...(x.tipo ? { tipo: x.tipo } : {}) })),
@@ -106,6 +115,8 @@ const RECURSO: Partial<Record<GastoCriatura, RecursoTurno>> = { accion: 'accion'
 
 /** Lo que le falta para usarla ahora (null si puede): recurso del turno, legendarias, usos o recarga. */
 export function motivoNoPuede(e: Estado, i: Instancia, h: HabilidadCriatura): string | null {
+  const motivoActor = motivoActorNoPuedeActuar(e, i.id);
+  if (motivoActor) return motivoActor;
   const g = gastoDe(h);
   const enCombate = !!e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === i.id);
   if (g === 'legendaria') {
@@ -136,7 +147,7 @@ function gastarCoste(e: Estado, i: Instancia, h: HabilidadCriatura): Estado {
 // ── Ventaja y desventaja ───────────────────────────────────────────
 
 /** [5e] Lo que dan las condiciones del objetivo a quien le ataca. */
-function porObjetivo(e: Estado, objetivoId: string, cac: boolean): { vent: string[]; desv: string[]; autoCrit: boolean } {
+function porObjetivo(e: Estado, objetivoId: string, cac: boolean, aCincoPies: boolean): { vent: string[]; desv: string[]; autoCrit: boolean } {
   const a = actorDe(e, objetivoId);
   const r = { vent: [] as string[], desv: [] as string[], autoCrit: false };
   if (!a) return r;
@@ -146,7 +157,7 @@ function porObjetivo(e: Estado, objetivoId: string, cac: boolean): { vent: strin
   if (ids.has('derribado')) (cac ? r.vent : r.desv).push(nombre('derribado'));
   if (ids.has('invisible')) r.desv.push(nombre('invisible'));
   // A 5 pies, un impacto contra un paralizado o inconsciente es crítico
-  r.autoCrit = cac && (ids.has('paralizado') || ids.has('inconsciente'));
+  r.autoCrit = cac && aCincoPies && (ids.has('paralizado') || ids.has('inconsciente'));
   return r;
 }
 
@@ -156,6 +167,8 @@ export interface EleccionAtaqueCriatura {
   instanciaId: string;
   habilidadId: string;
   objetivos: string[];
+  /** Objetivos a 5 pies medidos en el tablero; se usa para los críticos automáticos. */
+  objetivosA5?: string[];
   /** Ventaja o desventaja elegida a mano (se suma a las de las reglas). */
   modo?: 'ventaja' | 'desventaja' | null;
 }
@@ -241,7 +254,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const danoA = new Map<string, number>();
   const sumarDano = (id: string, n: number) => danoA.set(id, (danoA.get(id) ?? 0) + n);
   // El daño de un ataque de conjuro es mágico; el de un ataque con arma, no (la resistencia «de ataques no mágicos» cuenta)
-  const magico = d.conjuro;
+  const magico = d.magico;
   // Lo que le dan sus pasivas y sus efectos al atacar: bono al ataque y al daño, daño de más, ventaja
   const todosMods = modsCriatura(c, i);
   const objetivosAtq: ObjetivoMod[] = ['ataque', d.cac ? 'ataque:cac' : 'ataque:dist', ...(d.conjuro ? ['ataque:conjuro' as const] : [])];
@@ -265,7 +278,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     let critico = false;
     // 2. El ataque
     if (d.ataque !== undefined) {
-      const contra = porObjetivo(e, id, d.cac);
+      const contra = porObjetivo(e, id, d.cac, el.objetivosA5?.includes(id) ?? false);
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
       if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
@@ -294,7 +307,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       for (const { t, tipo } of tirarDanos(partes, critico, 'daño')) {
         plan.dados.push(t);
         plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
-        const aj = ajustarDano(objetivo, Math.max(0, total(t)), tipo, magico);
+        const aj = ajustarDano(objetivo, Math.max(0, total(t)), tipo, magico, d.plateada);
         suma += aj.dano;
         if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
       }

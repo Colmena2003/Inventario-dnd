@@ -7,7 +7,7 @@
 // Con la sombra se prepara y se aplica el lanzamiento de siempre; después, lo que le ha pasado a la sombra (espacios
 // gastados, concentración, efectos sobre sí misma, PV) vuelve a la instancia y la sombra desaparece. Todo puro.
 
-import { instancia, plantillaDe } from './actor';
+import { instancia, motivoActorNoPuedeActuar, plantillaDe } from './actor';
 import { gastar } from './economia';
 import { ataqueConjurosCriatura, cdConjurosCriatura, CARS, nivelLanzador } from './fichaCriatura';
 import { hoja } from './hoja';
@@ -94,6 +94,8 @@ function volcarSombra(r: Estado, instanciaId: string): Estado {
 
 /** Prepara el conjuro de una criatura: el lanzamiento de siempre, con `lanzadorId` = la instancia. */
 export function prepararConjuroCriatura(e: Estado, el: EleccionLanzamiento, generar: (caras: number) => number = azar): ResultadoLanzamiento {
+  const motivo = motivoActorNoPuedeActuar(e, el.lanzadorId);
+  if (motivo) return { ok: false, motivo };
   const x = conSombra(e, el.lanzadorId);
   if (!x) return { ok: false, motivo: 'Esa criatura no lanza conjuros' };
   // Los objetivos «personajes» de un conjuro incluyen a la sombra (un conjuro sobre sí misma): lo demás, criaturas
@@ -109,6 +111,8 @@ function gastarTurno(e: Estado, instanciaId: string, h: HabilidadPj | undefined)
 
 /** Aplica el conjuro preparado de una criatura: espacios, efectos, daño… y lo que gasta del turno. */
 export function aplicarConjuroCriatura(e: Estado, plan: PlanLanzamiento): Estado {
+  const motivo = motivoActorNoPuedeActuar(e, plan.lanzadorId);
+  if (motivo) throw new Error(motivo);
   const x = conSombra(e, plan.lanzadorId);
   if (!x) throw new Error('Esa criatura ya no lanza conjuros');
   const h = x.sombra.habilidades?.find((y) => y.id === plan.habilidadId);

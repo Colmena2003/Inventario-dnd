@@ -21,7 +21,9 @@ type Modulos = { sincro: typeof import('./sincro'); tablas: typeof import('./sin
 
 /** Un «navegador»: sus propios módulos (su propia sesión anónima) y lo último que la sala le ha enseñado. */
 async function navegador(): Promise<Modulos & { visto: { e?: Estado; c?: string; d?: true | string } }> {
-  vi.stubGlobal('localStorage', almacen());
+  const almacenamiento = almacen();
+  vi.stubGlobal('localStorage', almacenamiento);
+  vi.stubGlobal('window', { localStorage: almacenamiento, addEventListener: () => {}, removeEventListener: () => {} });
   vi.resetModules();
   const sincro = await import('./sincro');
   const tablas = await import('./sincroTablas');
