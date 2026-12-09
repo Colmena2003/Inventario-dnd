@@ -115,7 +115,10 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
     const error = esDm ? pasarTurno(1) : propio ? terminarTurno(propio.id) : null;
     if (error) avisar(error, true);
   };
-  const tituloPasar = !enc?.activo ? 'Pasar turno (sin combate)' : puedePasar ? (esDm ? 'Pasar al siguiente turno' : 'Terminar mi turno') : 'Pasar turno (aún no es tu turno)';
+  // El DM pasa cualquier turno, también el de un jugador (por si se ausenta o se le olvida): se dice de quién es
+  const tituloPasar = !enc?.activo ? 'Pasar turno (sin combate)'
+    : esDm ? (a ? `Pasar el turno de ${a.nombre}${pj ? ' (aunque sea de un jugador)' : ''}` : 'Pasar al siguiente turno')
+    : puedePasar ? 'Terminar mi turno' : 'Pasar turno (aún no es tu turno)';
 
   const mando = (
     <div className="bm-mando">
