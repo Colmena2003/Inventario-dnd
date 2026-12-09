@@ -595,6 +595,57 @@
 .mn-paleta hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid #33291a; }
 .mt-svg.mn-niebla { z-index: 3; }
 .mn-vertice { r: calc(4.5px * var(--iz, 1)); fill: #f0d38a; stroke: #0b0907; stroke-width: calc(1px * var(--iz, 1)); }
+/* Muros, puertas y luces (M-7, diseno/Vision.dc.html): lo que dibuja el Máster, la paleta y los medallones */
+.mt-captura.muros { cursor: crosshair; }
+.mt-svg.mm-muros { z-index: 3; }
+.mm-esquina { r: calc(3.5px * var(--iz, 1)); fill: #f0d38a; stroke: #0b0907; stroke-width: calc(1px * var(--iz, 1)); }
+.mm-cursor { r: calc(5px * var(--iz, 1)); fill: none; stroke: #f0d38a; stroke-width: calc(1.5px * var(--iz, 1)); }
+.mm-luz-tenue { stroke-width: calc(1.5px * var(--iz, 1)); stroke-dasharray: calc(5px * var(--iz, 1)) calc(5px * var(--iz, 1)); opacity: .75; }
+.mm-luz-brillante { stroke-width: calc(1.5px * var(--iz, 1)); opacity: .9; }
+.mm-luz-foco { r: calc(8px * var(--iz, 1)); stroke: #1a1206; stroke-width: calc(1.5px * var(--iz, 1)); }
+.mm-luz.on .mm-luz-foco { stroke: #f6e2a8; stroke-width: calc(3px * var(--iz, 1)); }
+.mm-luz.apagada { opacity: .5; }
+.mm-luz-tachada { stroke: #c0503f; stroke-width: calc(2.5px * var(--iz, 1)); }
+.mm-rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.mm-celda { display: contents; }
+.mm-color { position: relative; }
+.mm-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.mm-rango { font-size: 12px; }
+.mm-rango .mn-num { min-width: 26px; text-align: right; font-family: var(--f-texto); font-variant-numeric: lining-nums; }
+/* El panel de una luz: va en el mapa junto a ella y mide lo mismo a cualquier zoom */
+.mm-panel-luz { position: absolute; z-index: 31; width: 270px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; pointer-events: auto;
+  scale: var(--iz, 1); transform-origin: 0 0;
+  background: linear-gradient(180deg, #1d1610, #0e0a06); border: 1px solid #8f774e; box-shadow: 0 10px 26px rgba(0, 0, 0, .75); font-family: var(--f-datos); color: var(--texto-2); }
+.mm-panel-cab { display: flex; align-items: center; justify-content: space-between; }
+.mm-cerrar { width: 24px; height: 24px; padding: 0; cursor: pointer; font: 18px/1 var(--f-texto); color: #9d917b; background: transparent; border: 0; }
+.mm-cerrar:hover, .mm-cerrar:focus-visible { color: var(--oro-claro); }
+/* Los medallones de las puertas (todos los ven): miden lo mismo a cualquier zoom */
+.mm-puerta { position: absolute; z-index: 5; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; cursor: pointer; pointer-events: auto;
+  translate: -50% -50%; scale: var(--iz, 1); border-radius: 50%; color: #e0ba62; border: 1.5px solid #c8a85e;
+  background: radial-gradient(circle at 50% 35%, #2a2016, #0e0a06); box-shadow: 0 2px 6px rgb(0 0 0 / .7); }
+.mm-puerta svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.mm-puerta:hover, .mm-puerta:focus-visible { border-color: #f6e2a8; color: #f6e2a8; }
+.mm-puerta.abierta { color: #8fd18a; border-color: #6fae6a; }
+.mm-puerta.llave { color: #e08a7a; border-color: #c0503f; }
+.mm-puerta.secreta { color: #c4a8e8; border-color: #9a7ac8; }
+
+/* «Visión y luz» en los ajustes del mapa (M-7) */
+.mesa-tv-menu.ancho { width: 300px; max-height: calc(100vh - 150px); overflow-y: auto; }
+.mv-panel { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--t-33291a); }
+.mesa-tv-menu .mv-interruptor { justify-content: space-between; height: auto; min-height: 36px; }
+.mv-llave { flex: none; position: relative; width: 34px; height: 18px; border-radius: 9px; background: #0b0907; border: 1px solid #5e4c2c; }
+.mv-llave::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #6f6450; transition: left .15s; }
+.mv-llave.on { background: linear-gradient(180deg, #c49a45, #8f6f30); border-color: #f0d38a; }
+.mv-llave.on::after { left: 18px; background: #fff3d0; }
+.mv-ambientes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.mesa-tv-menu .mv-ambiente { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: auto; min-height: 52px; padding: 6px 8px; border: 1px solid #5e4c2c; background: #0f0c0a; }
+.mesa-tv-menu .mv-ambiente.on { border-color: #f0d38a; background: rgb(224 186 98 / .12); }
+.mv-ambiente b { font: 600 13px var(--f-titulo); color: var(--t-eedcb0); }
+.mv-ambiente small { font: 12px/1.25 var(--f-datos); color: #9d917b; }
+.mv-ahora { margin: 2px 4px; font: italic 13px var(--f-texto); color: #cfc3aa; }
+.mv-ahora b { font-style: normal; font-variant-numeric: lining-nums; color: var(--t-eedcb0); }
+.mv-ayuda { margin: 0 4px; font: 12px/1.35 var(--f-datos); color: #9d917b; }
+.mesa-tv-menu .mv-borrar { justify-content: center; height: 32px; margin-top: 2px; font: 600 13px var(--f-datos); border: 1px solid #5e4c2c; }
 
 /* ── El combate en el tablero (M-4; diseno/CombateMesa.dc.html) ── */
 @keyframes mesa-espera { 50% { filter: drop-shadow(0 0 8px rgb(224 186 98 / .8)); } }

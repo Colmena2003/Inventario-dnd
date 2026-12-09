@@ -17,7 +17,12 @@ export interface AjustesVision {
   ambiente?: Ambiente;
   /** Cada jugador ve también lo que ven las fichas de los demás personajes (la visión compartida del grupo). */
   compartida?: true;
+  /** Cuántas veces ha borrado el Máster lo explorado: cada navegador olvida lo que recordaba de otra vuelta. */
+  reinicio?: number;
 }
+
+/** Lo que cambia de la visión al editar una escena: lo que no se da se queda; `compartida: false` la apaga. */
+export interface CambiosVision { ambiente?: Ambiente; compartida?: boolean; reinicio?: number }
 
 export interface Escena {
   id: string;
@@ -123,15 +128,16 @@ export interface MesaEscenas {
 export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'>> & {
   visible?: boolean; cuadricula?: CambiosCuadricula; dificil?: ZonaDificil[] | null;
   /** Enciende la visión con estos ajustes (los que se pasen; el resto, como estaban); null la apaga. */
-  vision?: AjustesVision | null;
+  vision?: CambiosVision | null;
 };
 
 /** Por qué no valen estos ajustes de visión (null si valen). */
-export function motivoVision(v: AjustesVision | null | undefined): string | null {
+export function motivoVision(v: CambiosVision | null | undefined): string | null {
   if (v == null) return null;
   if (typeof v !== 'object') return 'Esos ajustes de visión no son válidos';
   if (v.ambiente !== undefined && !['dia', 'penumbra', 'oscuridad', 'reloj'].includes(v.ambiente)) return 'Esa luz de escena no existe';
-  if (v.compartida !== undefined && v.compartida !== true) return 'Esos ajustes de visión no son válidos';
+  if (v.compartida !== undefined && typeof v.compartida !== 'boolean') return 'Esos ajustes de visión no son válidos';
+  if (v.reinicio !== undefined && !(Number.isInteger(v.reinicio) && v.reinicio >= 0 && v.reinicio < 1e9)) return 'Esos ajustes de visión no son válidos';
   return null;
 }
 
@@ -254,8 +260,8 @@ export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
 }
 
 /** Sin campos vacíos: la luz «de día» es la de siempre y no se guarda. Encendida sin nada más, `{}`. */
-function limpiarVision(v: AjustesVision): AjustesVision {
-  return { ...(v.ambiente && v.ambiente !== 'dia' ? { ambiente: v.ambiente } : {}), ...(v.compartida ? { compartida: true as const } : {}) };
+function limpiarVision(v: CambiosVision): AjustesVision {
+  return { ...(v.ambiente && v.ambiente !== 'dia' ? { ambiente: v.ambiente } : {}), ...(v.compartida ? { compartida: true as const } : {}), ...(v.reinicio ? { reinicio: v.reinicio } : {}) };
 }
 
 // ── Cuadrícula (M-1c) ─────────────────────────────────────────────

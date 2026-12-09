@@ -16,6 +16,7 @@ import {
 } from './escenas';
 import { conMuros, limpiarAbiertas, motivoMuro, motivoMuros, motivoPuertaJugador, MUROS_DE_GOLPE, sinMuros, type Muro } from './muros';
 import { LUCES_MAX, motivoLuces, motivoLuz, type LuzEscena } from './vision';
+import { cruzaMuro } from './visionMesa';
 import { actorDe } from './actor';
 import { esMapa } from './diario';
 import { anadirInstancias, prepararInstancias } from './encuentro';
@@ -180,6 +181,8 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
       if (!f) continue; // ya no está: lo dice el reductor
       const motivo = motivoMover(e, f, quien);
       if (motivo) return motivo;
+      // Los muros paran a los jugadores (M-7); el Máster los atraviesa
+      if (!quien.esDm && cruzaMuro(e, f, m, m.ruta)) return 'Hay un muro en medio';
     }
   }
   return null;

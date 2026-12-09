@@ -1,0 +1,133 @@
+// La visión en el tablero (M-7, diseno/Vision.dc.html): une el motor (muros.ts, vision.ts) con las fichas de una
+// escena. Qué ojos cuentan para quien mira, si un movimiento cruza un muro, las formas que pinta el lienzo y lo que va
+// quedando explorado. Puro.
+
+import { casillasDe, fichaALaVista, fichasVivas, type Ficha } from './fichas';
+import { escena as escenaPorId, type Escena } from './escenas';
+import { dentroDePoligono, tramoBloqueado, type Caja, type Punto } from './muros';
+import { campoDeVision, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
+import type { Estado } from './tipos';
+
+/** Lo que el motor necesita de la escena, si tiene la visión encendida (null: apagada, se ve todo el mapa). */
+export function visionDe(x: Escena | undefined): EscenaVision | null {
+  if (!x?.vision) return null;
+  return {
+    ...(x.muros ? { muros: x.muros } : {}), ...(x.abiertas ? { abiertas: x.abiertas } : {}),
+    ...(x.luces ? { luces: x.luces } : {}), ...(x.vision.ambiente ? { ambiente: x.vision.ambiente } : {}),
+  };
+}
+
+export interface QuienVe { esDm: boolean; personajes: readonly string[] }
+
+const esPersonaje = (e: Estado, actorId: string) => e.personajes.some((p) => p.id === actorId);
+
+/** El centro de una ficha (en casillas) y hacia dónde mira: los tokens miran hacia arriba sin girar. */
+function queVe(e: Estado, f: Ficha): FichaQueVe {
+  const t = casillasDe(e, f);
+  return { actorId: f.actorId, centro: { x: f.x + t.ancho / 2, y: f.y + t.alto / 2 }, giro: (f.giro ?? 0) - 90 };
+}
+
+/**
+ * El campo de visión de quien mira (null si la escena no tiene la visión encendida). Un jugador ve por las fichas de su
+ * personaje; con la visión compartida, por las de todo el grupo. El Máster (y el Máster mirando como jugador) ve por
+ * las de todos los personajes. Las luces son las de la escena y las que llevan las fichas que quien mira puede ver.
+ */
+export function campoMesa(e: Estado, escenaId: string | undefined, quien: QuienVe, caja: Caja): Campo | null {
+  const x = escenaPorId(e, escenaId);
+  const ev = visionDe(x);
+  if (!x || !ev) return null;
+  const fichas = fichasVivas(e, escenaId).filter((f) => quien.esDm || fichaALaVista(e, f));
+  const pjs = fichas.filter((f) => esPersonaje(e, f.actorId));
+  const mias = quien.esDm || x.vision?.compartida || !quien.personajes.length ? pjs : pjs.filter((f) => quien.personajes.includes(f.actorId));
+  return campoDeVision(e, ev, caja, mias.map((f) => queVe(e, f)), fichas.map((f) => queVe(e, f)));
+}
+
+/**
+ * ¿Cruza un muro el camino de esta ficha hasta (x, y)? Por su ruta si la trae (las casillas que pisa) o en línea
+ * recta. Se mira desde el centro de la ficha; las puertas abiertas dejan pasar.
+ */
+export function cruzaMuro(e: Estado, f: Ficha, destino: Punto, ruta?: readonly Punto[]): boolean {
+  const x = escenaPorId(e, f.escenaId);
+  if (!x?.muros?.length) return false;
+  const t = casillasDe(e, f);
+  const c = (p: Punto) => ({ x: p.x + t.ancho / 2, y: p.y + t.alto / 2 });
+  const puntos = [c(f), ...(ruta ?? []).slice(0, 400).map(c), c(destino)];
+  return tramoBloqueado(puntos, x.muros, x.abiertas) >= 0;
+}
+
+/** El primer paso de una ruta que choca con un muro (-1 si ninguno). `pasos` sin la casilla de salida. */
+export function pasoContraMuro(x: Escena | undefined, desde: Punto, pasos: readonly Punto[], tam: { ancho: number; alto: number }): number {
+  if (!x?.muros?.length) return -1;
+  const c = (p: Punto) => ({ x: p.x + tam.ancho / 2, y: p.y + tam.alto / 2 });
+  return tramoBloqueado([c(desde), ...pasos.map(c)], x.muros, x.abiertas);
+}
+
+// ── Formas para el lienzo ─────────────────────────────────────────
+
+/**
+ * Un polígono de visión (hecho desde `o`, sus esquinas ordenadas por ángulo) recortado a un radio: cada esquina más
+ * lejos se acerca a él. Como el polígono ya trae una esquina cada 5°, sale el círculo recortado por los muros.
+ */
+export function recortarRadio(zona: readonly number[], o: Punto, r: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 1 < zona.length; i += 2) {
+    const dx = zona[i] - o.x, dy = zona[i + 1] - o.y, d = Math.hypot(dx, dy);
+    const k = d > r ? r / d : 1;
+    out.push(o.x + dx * k, o.y + dy * k);
+  }
+  return out;
+}
+
+/** Un polígono de luz recortado a su cono: el foco y las esquinas que caen dentro, en orden. */
+export function recortarCono(zona: readonly number[], o: Punto, [a0, a1]: [number, number]): number[] {
+  const norm = (v: number) => ((v % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const ancho = norm(a1 - a0);
+  const dentro: { a: number; x: number; y: number }[] = [];
+  for (let i = 0; i + 1 < zona.length; i += 2) {
+    const a = norm(Math.atan2(zona[i + 1] - o.y, zona[i] - o.x) - a0);
+    if (a <= ancho + 1e-9) dentro.push({ a, x: zona[i], y: zona[i + 1] });
+  }
+  dentro.sort((p, q) => p.a - q.a);
+  return [o.x, o.y, ...dentro.flatMap((p) => [p.x, p.y])];
+}
+
+// ── Lo explorado ──────────────────────────────────────────────────
+
+/** Casillas exploradas que recuerda un navegador por escena, como mucho (un mapa de 200 × 200). */
+export const EXPLORADAS_MAX = 40_000;
+
+/**
+ * Las casillas que quien mira ve ahora (su centro, con luz o con sus sentidos), como «x,y». Solo se miran las que caen
+ * dentro del polígono de algún ojo: lo demás no se ve seguro.
+ */
+export function casillasVistas(c: Campo, ev: EscenaVision, caja: Caja): string[] {
+  const out = new Set<string>();
+  for (const ojo of c.ojos) {
+    const p = ojo.vista;
+    if (p.length < 6) continue;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i + 1 < p.length; i += 2) {
+      x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]);
+    }
+    const desdeX = Math.max(Math.floor(caja.x0), Math.floor(x0)), hastaX = Math.min(Math.ceil(caja.x1), Math.ceil(x1));
+    const desdeY = Math.max(Math.floor(caja.y0), Math.floor(y0)), hastaY = Math.min(Math.ceil(caja.y1), Math.ceil(y1));
+    for (let y = desdeY; y < hastaY; y++) {
+      for (let x = desdeX; x < hastaX; x++) {
+        const k = `${x},${y}`;
+        if (out.has(k) || !dentroDePoligono(p, x + 0.5, y + 0.5)) continue;
+        if (vistoEn(c, ev, { x: x + 0.5, y: y + 0.5 }) !== 'no') out.add(k);
+        if (out.size >= EXPLORADAS_MAX) return [...out];
+      }
+    }
+  }
+  return [...out];
+}
+
+/** Junta lo explorado con lo visto ahora (null si no hay nada nuevo). */
+export function juntarExploradas(antes: ReadonlySet<string>, vistas: readonly string[]): Set<string> | null {
+  const nuevas = vistas.filter((k) => !antes.has(k));
+  if (!nuevas.length || antes.size >= EXPLORADAS_MAX) return null;
+  const s = new Set(antes);
+  for (const k of nuevas) { if (s.size >= EXPLORADAS_MAX) break; s.add(k); }
+  return s;
+}

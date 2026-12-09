@@ -23,6 +23,24 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-09 · M-7: la pantalla de muros, puertas, visión y luz** (rama `mesa/b6-vision`; hoja aprobada; **SQL 24 sin aplicar**).
+- La dueña aprobó `diseno/Vision.dc.html` sin contestar las tres preguntas: van las propuestas (lo explorado se recuerda
+  velado en cada navegador y el Máster lo borra; visión compartida apagada al empezar; las escenas de antes, sin visión).
+- `tablero/Lienzo.ts`: capa `vision` (bajo la niebla) con dos texturas a poca resolución: la luz (oscuridad de la escena
+  con las luces y la visión en la oscuridad borradas) y lo que no se ve (negro; lo explorado, velado). El Máster la ve
+  al 40 %; mirando como jugador, opaca.
+- `domain/visionMesa.ts`: `campoMesa` (los ojos de quien mira: los suyos; compartida o Máster, los de todo el grupo),
+  `cruzaMuro`/`pasoContraMuro`, recortes de luz (radio y cono) y lo explorado (`casillasVistas`). `fichasParaVer` esconde
+  a un jugador las fichas que no ven sus ojos. `mover-fichas` lleva `ruta` opcional y `motivoAccionMesa` para a los
+  jugadores en los muros (también sin la visión encendida). `AjustesVision.reinicio` borra lo explorado; `CambiosVision`
+  deja apagar la compartida con `false`.
+- `ui/mesa/MurosMesa.tsx`: herramienta «Muros y luces» (W): tipos de muro, puertas (normal, llave, secreta; clic en un
+  muro lo vuelve puerta), goma, luces del Máster con su panel (radios, color, cono, apagar, quitar) y los medallones de
+  las puertas para todos. `ui/mesa/VisionMesa.tsx`: «Visión y luz» en los ajustes del mapa y lo explorado (localStorage).
+- Pruebas: `visionMesa.test.ts` (8) y `e2e/mesa-vision.e2e.ts` (la jugadora abre la puerta con el SQL 24 en el Supabase
+  de mentira). Falta mirar a mano el tinte de color de las luces (no se pinta, solo su radio) y el rendimiento en mapas
+  con muchos muros.
+
 **2026-12-09 · M-7 empezado: motor de muros, visión y luz, y su hoja** (rama `mesa/b6-vision`, **SQL 24 sin aplicar**).
 - `domain/muros.ts`: muros en casillas con los tipos de Foundry (normal, terreno, invisible, etéreo, ventana), puertas
   (normal, con llave, secreta), qué para cada uno (paso, vista, luz), `bloqueado`, `tramoBloqueado` (para la ruta de

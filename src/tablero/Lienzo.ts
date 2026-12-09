@@ -11,6 +11,8 @@
 
 import { Application, BlurFilter, Container, Graphics, RenderTexture, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { hayNiebla, type Niebla, type TrazoNiebla } from '../domain/niebla';
+import type { Campo, Nivel } from '../domain/vision';
+import { recortarCono, recortarRadio } from '../domain/visionMesa';
 import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
 import { mosaicos } from './mosaicos';
@@ -54,6 +56,24 @@ const BORDE = 0x8f774e;
 const COLOR_NIEBLA = 0x0b0e11;
 const ALFA_NIEBLA_MASTER = 0.55;
 
+/** La oscuridad de la visión (M-7): casi negra; lo que no se ve, del todo; lo explorado que no se ve ahora, velado. */
+const COLOR_OSCURO = 0x040507;
+/** Lo oscuro que queda cada luz de la escena sin luces: de día nada, en penumbra a medias, de noche casi negro. */
+const OSCURO_AMBIENTE: Record<Nivel, number> = { brillante: 0, tenue: 0.5, oscuridad: 0.9 };
+/** Lo oscuro que queda la luz tenue y lo visto solo con visión en la oscuridad (en gris). */
+const OSCURO_TENUE = 0.45;
+const OSCURO_GRIS = 0.6;
+const OSCURO_EXPLORADO = 0.72;
+/** El Máster ve la oscuridad de sus jugadores velada: sabe qué no ven sin dejar de ver el mapa. */
+const ALFA_VISION_MASTER = 0.4;
+
+/** Lo que pinta la capa de visión: el campo de quien mira, si lo ve como jugador y lo que ya ha explorado. */
+export interface DibujoVision {
+  campo: Campo;
+  opaca: boolean;
+  exploradas?: ReadonlySet<string> | null;
+}
+
 /** Dibuja un trazo de niebla (en casillas) en píxeles del mapa. */
 function formaNiebla(g: Graphics, t: TrazoNiebla, px: number, ox: number, oy: number) {
   const X = (x: number) => ox + x * px, Y = (y: number) => oy + y * px;
@@ -94,6 +114,9 @@ export class LienzoTablero {
   /** La niebla que se pinta y su textura (M-5). */
   private niebla: { niebla: Niebla | null; opaca: boolean } = { niebla: null, opaca: false };
   private texturaNiebla: RenderTexture | null = null;
+  /** La visión y la luz (M-7) y sus texturas. */
+  private vision: DibujoVision | null = null;
+  private texturasVision: RenderTexture[] = [];
   /** Para descartar un mapa que termina de cargar cuando ya se ha pedido otro. */
   private carga = 0;
   private opciones: OpcionesLienzo;
@@ -407,6 +430,7 @@ export class LienzoTablero {
     this.pintarCuadricula();
     this.pintarFondo();
     this.pintarNiebla();
+    this.pintarVision();
     this.pintar();
     // Al volver a la Mesa (desde el Cofre) el lienzo es nuevo: vuelve a la vista que tenía en ese mapa
     const recordada = !antes ? CAMARAS.get(claveMundo(v)) : undefined;
@@ -532,6 +556,89 @@ export class LienzoTablero {
     if (opaca) s.filters = [new BlurFilter({ strength: 6, quality: 3 })];
     else s.alpha = ALFA_NIEBLA_MASTER;
     capa.addChild(s);
+    this.pintar();
+  }
+
+  // ---- Visión y luz (M-7, domain/vision.ts, diseno/Vision.dc.html) ----
+
+  /** El campo de visión de quien mira (null: la escena no tiene la visión encendida, se ve todo). */
+  ponerVision(v: DibujoVision | null) {
+    this.vision = v;
+    this.pintarVision();
+  }
+
+  /**
+   * Dos texturas a poca resolución, como la niebla. Debajo, la luz: la oscuridad de la escena con cada luz borrada (la
+   * tenue a medias, la brillante entera) y lo que alcanza la visión en la oscuridad. Encima, lo que no se ve: negro
+   * entero, con lo que ven los ojos borrado y lo ya explorado velado.
+   */
+  private pintarVision() {
+    const capa = this.capas.get('vision')!;
+    for (const h of capa.removeChildren()) h.destroy();
+    for (const t of this.texturasVision) t.destroy(true);
+    this.texturasVision = [];
+    const v = this.vista, d = this.vision;
+    if (!v || !d) { this.pintar(); return; }
+    const px = v.pxCasilla, ox = v.rejilla?.dx ?? 0, oy = v.rejilla?.dy ?? 0;
+    const enPx = (p: readonly number[]) => p.map((n, i) => (i % 2 ? oy + n * px : ox + n * px));
+    const m = px * 2;
+    const k = Math.min(0.35, 2048 / (v.ancho + 2 * m), 2048 / (v.alto + 2 * m));
+    const ancho = Math.max(1, Math.ceil((v.ancho + 2 * m) * k)), alto = Math.max(1, Math.ceil((v.alto + 2 * m) * k));
+    const textura = (dibujar: (c: Container) => void) => {
+      const dentro = new Container();
+      dentro.scale.set(k);
+      dentro.position.set(m * k, m * k);
+      dibujar(dentro);
+      const rt = RenderTexture.create({ width: ancho, height: alto, antialias: true });
+      this.app.renderer.render({ container: dentro, target: rt, clear: true });
+      dentro.destroy({ children: true });
+      this.texturasVision.push(rt);
+      const s = new Sprite(rt);
+      s.position.set(-m, -m);
+      s.width = v.ancho + 2 * m;
+      s.height = v.alto + 2 * m;
+      if (d.opaca) s.filters = [new BlurFilter({ strength: 4, quality: 3 })];
+      else s.alpha = ALFA_VISION_MASTER;
+      capa.addChild(s);
+    };
+    const fondo = (c: Container, alpha: number) => c.addChild(new Graphics().rect(-m, -m, v.ancho + 2 * m, v.alto + 2 * m).fill({ color: COLOR_OSCURO, alpha }));
+    const borrar = (c: Container, poli: readonly number[], alpha: number) => {
+      if (poli.length < 6 || alpha <= 0) return;
+      const g = new Graphics().poly(enPx(poli)).fill({ color: 0xffffff, alpha: Math.min(1, alpha) });
+      g.blendMode = 'erase';
+      c.addChild(g);
+    };
+    const { campo } = d;
+    const oscuro = OSCURO_AMBIENTE[campo.ambiente];
+    // Borrar con alfa a deja a × (1 − a): para quedar en «objetivo» desde lo oscuro de la escena
+    const hasta = (objetivo: number) => (oscuro > objetivo ? 1 - objetivo / oscuro : 0);
+    if (oscuro > 0) textura((c) => {
+      fondo(c, oscuro);
+      for (const l of campo.luces) {
+        const zona = l.cono ? recortarCono(l.zona, l.o, l.cono) : l.zona;
+        borrar(c, zona, hasta(OSCURO_TENUE));
+        if (l.brillante > 0) borrar(c, recortarRadio(zona, l.o, l.brillante), 1);
+      }
+      for (const o of campo.ojos) {
+        // En penumbra, la visión en la oscuridad ve como con luz; de noche, en gris
+        if (o.oscuridad) borrar(c, o.oscuridad, campo.ambiente === 'tenue' ? 1 : hasta(OSCURO_GRIS));
+        if (o.sinLuz) borrar(c, o.sinLuz, hasta(OSCURO_TENUE));
+      }
+    });
+    textura((c) => {
+      fondo(c, 1);
+      if (d.exploradas?.size) {
+        const g = new Graphics();
+        for (const clave of d.exploradas) {
+          const [x, y] = clave.split(',').map(Number);
+          g.rect(ox + x * px, oy + y * px, px, px);
+        }
+        g.fill({ color: 0xffffff, alpha: 1 - OSCURO_EXPLORADO });
+        g.blendMode = 'erase';
+        c.addChild(g);
+      }
+      for (const o of campo.ojos) borrar(c, o.vista, 1);
+    });
     this.pintar();
   }
 
@@ -664,6 +771,7 @@ export class LienzoTablero {
       camara: { ...this.camara }, vista: this.vista, mosaicos: this.texturas.length,
       resolucion: this.app.renderer.resolution, pantalla: this.tamano(),
       capas: CAPAS.map((c) => ({ id: c.id, visible: this.capas.get(c.id)!.visible, alfa: this.capas.get(c.id)!.alpha })),
+      vision: this.vision ? { ojos: this.vision.campo.ojos.length, luces: this.vision.campo.luces.length, ambiente: this.vision.campo.ambiente, opaca: this.vision.opaca, exploradas: this.vision.exploradas?.size ?? 0, texturas: this.texturasVision.length } : null,
       niebla: { pintada: !!this.texturaNiebla, opaca: this.niebla.opaca, trazos: this.niebla.niebla?.trazos.length ?? 0, tapada: !!this.niebla.niebla?.tapada },
     };
   }
@@ -680,6 +788,7 @@ export class LienzoTablero {
     this.cancelarPulsacion();
     for (const t of this.texturas) t.destroy(true);
     this.texturaNiebla?.destroy(true);
+    for (const t of this.texturasVision) t.destroy(true);
     this.app.destroy({ removeView: true }, { children: true });
   }
 }
