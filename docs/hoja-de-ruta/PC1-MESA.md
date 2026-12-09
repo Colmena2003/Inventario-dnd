@@ -137,7 +137,7 @@ jugador. Lo tapado por niebla no se pinta en el jugador (decisión A.6: el servi
 tableta; si el PC 2 ya pasó las campañas a tablas, una partida de prueba con la dueña. Marcar B1–B4 y B6.1 ✅ en
 `ANALISIS.md`.
 
-### M-6. B5 · Objetivos, áreas y automatización (empezada: plantillas, salvaciones y áreas que se quedan, hechas)
+### M-6. B5 · Objetivos, áreas y automatización (empezada: plantillas, salvaciones y áreas que se quedan; objetivos de las armas, alcance, cobertura y probabilidad, hechos)
 Rama `mesa/b5-objetivos`. Elegir objetivos en el mapa (T, Mayús) que viajan con la tirada (ya existe el objetivo
 marcado y el ataque contra su CA); probabilidad de acertar en % con sus motivos; alcance y desventaja por distancia
 (`alcanceDe`, `alcanceArma`); **plantillas de área** (cono, línea, cubo, esfera, cilindro, emanación) desde el conjuro

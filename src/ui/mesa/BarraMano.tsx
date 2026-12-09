@@ -40,6 +40,7 @@ import { useLienzo } from '../lienzo';
 import { useMenuContextual } from '../Menu';
 import { Icono, IconoObjeto } from '../piezas';
 import { TiroAtaque } from '../TirarArma';
+import { useAtaqueMesa } from './apuntarMesa';
 import { Token } from '../Token';
 import { enCombate } from '../../domain/accionesComunes';
 import { IconoComun, MovimientoBarra, useAccionesComunes, type ComunBarra } from './MovimientoBarra';
@@ -237,6 +238,12 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
   const info = useInfoHud();
   const h = useMemo(() => hojaDe(estado, p), [estado, p]);
   const comunes = useAccionesComunes(actor);
+  // M-6: el clic apunta en el mapa (objetivo, alcance, cobertura) y la ficha dice contra quién y con qué probabilidad
+  const apunta = useAtaqueMesa(p);
+  const conObjetivo = (a: AtaqueArma, f: FichaInfo): FichaInfo => {
+    const x = apunta.fichaContra(a);
+    return { ...f, ...x, lineas: [...(x.lineas ?? []), ...(f.lineas ?? [])], ...(x.aviso || f.aviso ? { aviso: x.aviso ?? f.aviso } : {}) };
+  };
   const natural = (x: AtaqueArma) => x.objeto.id.startsWith(PREFIJO_NATURAL);
   const casillas = casillasArmas(h);
   const enArmas = [...repartoComunes(h, comunes).enArmas];
@@ -254,7 +261,8 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
         const icono = (tam: number) => (o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : bg3 ? <img src={bg3} alt="" draggable={false} />
           : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />);
         return (
-          <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} eventos={info(() => fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>), 'arriba')}>
+          <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} alAtacar={(modo) => apunta.atacar(a, modo)}
+            eventos={info(() => conObjetivo(a, fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>)), 'arriba')}>
             {icono(28)}
             <CostesIcono costes={costes} />
           </TiroAtaque>

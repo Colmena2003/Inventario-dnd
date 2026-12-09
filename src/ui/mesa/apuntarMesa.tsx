@@ -1,0 +1,164 @@
+// Atacar con un arma desde el tablero (M-6, diseno/Combate.dc.html §1 y §4: «clic en una casilla: elegir objetivo en
+// el mapa y tirar»). El clic en el arma de la barra de mano va contra el objetivo marcado (T sobre una ficha) o, si no
+// hay ninguno, pide elegirlo en el mapa. Antes de tirar mira el alcance, la desventaja por distancia o por un enemigo
+// pegado y la cobertura de los muros (domain/apuntar.ts); el ataque lleva su objetivo y su cobertura al registro. Si
+// la CA se conoce y el objetivo no puede reaccionar (Escudo…), «Impacta» o «Falla» se confirma solo.
+
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { actorDe } from '../../domain/actor';
+import { apuntarArma, bonoCobertura, modoConMapa, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, type Apunte } from '../../domain/apuntar';
+import { modoDe } from '../../domain/ataques';
+import { criticoDe, type Modo } from '../../domain/dados';
+import { escenaDe } from '../../domain/escenas';
+import { fichaDeActor } from '../../domain/fichas';
+import type { AtaqueArma } from '../../domain/hoja';
+import { contraCa } from '../../domain/objetivos';
+import { reaccionesCriatura, reaccionesDe } from '../../domain/reacciones';
+import type { Estado, Personaje } from '../../domain/tipos';
+import { useCofre } from '../../store/cofre';
+import { marcarObjetivo, objetivosActuales, useObjetivos } from '../../store/objetivo';
+import { useAvisar } from '../avisos';
+import { useTirarArma } from '../TirarArma';
+import type { FichaInfo } from './InfoHud';
+
+// ---- Pedir un objetivo en el mapa ----
+
+/** Lo que espera la capa de fichas: que se haga clic en una ficha (Esc o clic derecho cancelan). */
+export interface PeticionObjetivo {
+  atacanteId: string;
+  escenaId: string;
+  texto: string;
+  /** Recibe el actor elegido. */
+  elegir: (actorId: string) => void;
+  /** Para pintar en el mapa a quién llega (y a quién no) mientras se elige. */
+  llega?: (actorId: string) => boolean;
+}
+
+let peticion: PeticionObjetivo | null = null;
+const oyentes = new Set<() => void>();
+const fijar = (p: PeticionObjetivo | null) => { peticion = p; oyentes.forEach((f) => f()); };
+const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
+
+export const pedirObjetivo = (p: PeticionObjetivo) => fijar(p);
+export const cancelarPeticion = () => { if (peticion) fijar(null); };
+/** La capa de fichas avisa de la ficha elegida. */
+export function responderPeticion(actorId: string) {
+  const p = peticion;
+  if (!p || actorId === p.atacanteId) return;
+  fijar(null);
+  p.elegir(actorId);
+}
+export const usePeticionObjetivo = () => useSyncExternalStore(suscribir, () => peticion, () => peticion);
+
+// ---- Lo que se resuelve solo ----
+
+/** Ataques del tablero ya tirados que esperan a estar en el registro para confirmar si impactan. */
+const porResolver = new Set<string>();
+let resolver: ((id: string) => void) | null = null;
+const resolverCuando = (id: string) => { porResolver.add(id); resolver?.(id); };
+
+/** ¿Puede el objetivo reaccionar a que le ataquen (Escudo, Esquiva asombrosa, la reacción de una criatura)? */
+const puedeReaccionar = (e: Estado, id: string) =>
+  reaccionesDe(e, id, 'te-atacan').length > 0 || reaccionesCriatura(e, id, 'te-atacan').length > 0;
+
+/**
+ * Confirma solo «Impacta» o «Falla» en los ataques del tablero de este navegador: si se conoce la CA (con su cobertura)
+ * y el objetivo no puede reaccionar. Si puede, se queda la tarjeta con sus botones y su reacción, como siempre. Va una
+ * vez en la capa de fichas.
+ */
+export function ResolverAtaques() {
+  const { estado, confirmarImpacto } = useCofre();
+  const vivo = useRef({ estado, confirmarImpacto });
+  vivo.current = { estado, confirmarImpacto };
+  const intentar = useCallback((id: string) => {
+    const { estado: e, confirmarImpacto: confirmar } = vivo.current;
+    const r = (e.registro ?? []).find((x) => x.id === id);
+    if (!r) return;
+    porResolver.delete(id);
+    if (r.tipo !== 'tirada' || !r.objetivos?.length) return;
+    // El crítico y la pifia ya se ven solos en la tarjeta (sin confirmar)
+    if (criticoDe(r.tirada)) return;
+    if ((e.registro ?? []).some((x) => x.tipo === 'impacto' && x.respondeA === id)) return;
+    const [c] = contraCa(e, r.tirada, r.objetivos.slice(0, 1), r.cobertura);
+    if (!c || c.impacta === null || puedeReaccionar(e, c.id)) return;
+    confirmar(id, c.impacta);
+  }, []);
+  useEffect(() => { resolver = intentar; return () => { if (resolver === intentar) resolver = null; }; }, [intentar]);
+  useEffect(() => { for (const id of [...porResolver]) intentar(id); }, [estado.registro, intentar]);
+  return null;
+}
+
+// ---- Atacar desde la barra de mano ----
+
+/** Quien mira ve la CA de ese objetivo: el Máster siempre; un jugador, la de los personajes (la de las criaturas, no). */
+const veCa = (e: Estado, esDm: boolean, id: string) => esDm || e.personajes.some((p) => p.id === id);
+
+/** El primer objetivo marcado que está en el mapa de quien ataca (y no es él). */
+function objetivoEnMapa(e: Estado, escenaId: string, atacanteId: string, marcados: readonly string[]): string | undefined {
+  return marcados.find((id) => id !== atacanteId && !!fichaDeActor(e, escenaId, id));
+}
+
+const textoMotivos = (a: Apunte) => (a.motivos.length ? `Desventaja: ${a.motivos.join(' y ')}` : '');
+
+/**
+ * El clic en un arma de la barra de mano y lo que su ficha informativa cuenta del objetivo. Sin ficha en el mapa (o sin
+ * escena) ataca como siempre: sin objetivo ni distancias.
+ */
+export function useAtaqueMesa(p: Personaje) {
+  const { estado, rol } = useCofre();
+  const arma = useTirarArma();
+  const avisar = useAvisar();
+  const marcados = useObjetivos();
+  const vivo = useRef(estado);
+  vivo.current = estado;
+  const esDm = rol?.tipo === 'dm';
+
+  const lanzar = (a: AtaqueArma, modo: Modo | null | undefined, escenaId: string, objetivoId: string) => {
+    const e = vivo.current;
+    const ap = apuntarArma(e, escenaId, p.id, objetivoId, a.alcancePies, a.objeto.nombre);
+    if (ap?.motivoNo) { avisar(ap.motivoNo, true); return; }
+    const motivos = ap ? textoMotivos(ap) : '';
+    if (motivos) avisar(motivos);
+    const cob = bonoCobertura(ap?.cobertura);
+    void arma.atacar(p, a, modoConMapa(modo, modoDe(a), ap?.modo), { objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}) })
+      .then((x) => { if (x?.tipo === 'tirada') resolverCuando(x.id); });
+  };
+
+  const atacar = (a: AtaqueArma, modo?: Modo | null) => {
+    const e = vivo.current;
+    const escenaId = escenaDe(e, p.id)?.id;
+    if (!escenaId || !fichaDeActor(e, escenaId, p.id)) { void arma.atacar(p, a, modo); return; }
+    const objetivo = objetivoEnMapa(e, escenaId, p.id, objetivosActuales());
+    if (objetivo) { lanzar(a, modo, escenaId, objetivo); return; }
+    // Sin objetivo: se elige en el mapa (y queda marcado para los siguientes ataques)
+    pedirObjetivo({
+      atacanteId: p.id, escenaId, texto: `¿A quién atacas con ${a.objeto.nombre}?`,
+      llega: (id) => !apuntarArma(vivo.current, escenaId, p.id, id, a.alcancePies)?.motivoNo,
+      elegir: (id) => { marcarObjetivo(id); lanzar(a, modo, escenaId, id); },
+    });
+  };
+
+  /** Lo que se suma a la ficha del arma: contra quién, a cuántos pies, la probabilidad y lo que la cambia. */
+  const fichaContra = (a: AtaqueArma): Pick<FichaInfo, 'lineas' | 'aviso' | 'titular'> => {
+    const escenaId = escenaDe(estado, p.id)?.id;
+    if (!escenaId || !fichaDeActor(estado, escenaId, p.id)) return {};
+    const id = objetivoEnMapa(estado, escenaId, p.id, marcados);
+    const objetivo = id && actorDe(estado, id);
+    if (!id || !objetivo) return { lineas: ['Sin objetivo: al atacar, elige a quién en el mapa (o márcalo antes con T)'] };
+    const ap = apuntarArma(estado, escenaId, p.id, id, a.alcancePies, a.objeto.nombre);
+    if (!ap) return {};
+    const lineas = [`Contra ${objetivo.nombre}, a ${ap.pies} pies`];
+    if (ap.motivoNo) return { lineas, aviso: ap.motivoNo };
+    const modo = modoConMapa(undefined, modoDe(a), ap.modo);
+    if (ap.cobertura !== 0 && ap.cobertura !== 'total') lineas.push(`Tiene ${NOMBRE_COBERTURA[ap.cobertura]} (+${ap.cobertura} a su CA)`);
+    const motivos = textoMotivos(ap);
+    if (motivos) lineas.push(motivos);
+    if (objetivo.ca === undefined || !veCa(estado, esDm, id)) return { lineas };
+    const pr = probabilidadAcierto(a.bono.total, objetivo.ca + bonoCobertura(ap.cobertura), {
+      ...(modo ? { modo } : {}), critMin: a.critico, dados: (a.bono.dados ?? []).map((x) => x.dado),
+    });
+    return { titular: `${textoProbabilidad(pr)} de acertar`, lineas };
+  };
+
+  return { atacar, fichaContra };
+}

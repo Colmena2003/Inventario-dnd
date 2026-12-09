@@ -45,6 +45,8 @@ import { campoMesa, pasoContraMuro } from '../../domain/visionMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
 import { DefensasBg3 } from '../danoBg3';
+import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
+import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
 export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | 'muros' | null;
@@ -341,6 +343,11 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (control.current?.arrastrar(e.nativeEvent)) return;
     if (e.button !== 0 || !control.current) return;
     e.stopPropagation();
+    // Eligiendo a quién atacar (M-6): el clic en una ficha la elige, no la mueve
+    if (peticion) {
+      if (peticion.atacanteId !== v.ficha.actorId) responderPeticion(v.ficha.actorId);
+      return;
+    }
     setMenu(null);
     setAltura(null);
     const id = v.ficha.id;
@@ -477,6 +484,39 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (a.copiar) duplicar(lista);
     else mover(lista.filter(({ v, x, y }) => x !== v.ficha.x || y !== v.ficha.y).map(({ v, x, y }) => ({ fichaId: v.ficha.id, x, y })));
   };
+
+  // ---- Objetivos (M-6) ----
+  // T sobre una ficha la marca como objetivo (o la quita); con Mayús, la añade a las que ya hay; T fuera de las fichas
+  // quita todas. Mientras se elige a quién atacar, Esc o el clic derecho lo dejan.
+  const peticion = usePeticionObjetivo();
+  const sobre = useRef<string | null>(null);
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      if (e.key.toLowerCase() !== 't') return;
+      e.preventDefault();
+      if (sobre.current) alternarObjetivo(sobre.current, e.shiftKey);
+      else if (!e.shiftKey) marcarObjetivo(null);
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
+  useEffect(() => {
+    if (!peticion) return;
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelarPeticion(); } };
+    const menuCtx = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); cancelarPeticion(); };
+    document.body.classList.add('mf-apuntando');
+    window.addEventListener('keydown', tecla, true);
+    window.addEventListener('contextmenu', menuCtx, true);
+    return () => {
+      document.body.classList.remove('mf-apuntando');
+      window.removeEventListener('keydown', tecla, true);
+      window.removeEventListener('contextmenu', menuCtx, true);
+    };
+  }, [peticion]);
+  // Otra escena: lo que se estaba eligiendo ya no vale
+  useEffect(() => { cancelarPeticion(); }, [escenaId]);
 
   // ---- La caja de selección (la dibuja el lienzo) ----
   const caja = useCallback((r: { x: number; y: number; ancho: number; alto: number } | null, mas: boolean) => {
@@ -750,6 +790,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       <EstallidosArea g={g} />
       <HacesConjuro g={g} />
       <RotulosSalvacion registro={estado.registro} />
+      <ResolverAtaques />
       <DibujoArea g={g} />
       {miRuta && (
         <>
@@ -833,6 +874,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         return (
           <FichaMapa key={f.id} v={v} pos={mundo(f.x, f.y)} px={px} esDm={esDm} sel={sel.has(f.id)} turno={turno === f.actorId}
             arrastrando={mueve}
+            onPointerEnter={() => { sobre.current = f.actorId; }} onPointerLeave={() => { if (sobre.current === f.actorId) sobre.current = null; }}
             onPointerDown={bajar(v)} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={acabarArrastre}
             onDoubleClick={() => abrir(v)}
             onContextMenu={(e) => {
@@ -954,9 +996,18 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   v: FichaVista; pos: { left: number; top: number }; px: number; esDm: boolean; sel: boolean; turno: boolean; arrastrando?: boolean; fantasma?: boolean;
   onPointerDown?: (e: PE<HTMLDivElement>) => void; onPointerMove?: (e: PE<HTMLDivElement>) => void; onPointerUp?: (e: PE<HTMLDivElement>) => void;
   onPointerCancel?: () => void; onDoubleClick?: () => void; onContextMenu?: (e: ME<HTMLDivElement>) => void;
+  onPointerEnter?: () => void; onPointerLeave?: () => void;
 }) {
   const f = v.ficha;
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
+  // M-6: la diana de mis objetivos (las puntas, del color de quien apunta) y, mientras se elige a quién atacar, a quién
+  // llega el arma y a quién no
+  const objetivos = useObjetivos();
+  const peticion = usePeticionObjetivo();
+  const diana = !fantasma && objetivos.includes(f.actorId);
+  const colorDiana = colorValido(rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId)?.color ?? COLOR_MASTER : COLOR_MASTER);
+  const eligiendo = !fantasma && peticion && peticion.escenaId === f.escenaId && peticion.atacanteId !== f.actorId
+    ? (peticion.llega?.(f.actorId) === false ? 'no-llega' : 'apuntable') : '';
   const ancho = v.ancho * px, alto = v.alto * px;
   // Lo que ocupa el token: todo su hueco con imagen (como el aro del disco, que sobresale), algo menos sin ella. Ancho y
   // alto pueden ser distintos (el Máster cambia el tamaño): el token se pinta a LADO_TOKEN en el lado corto y se escala
@@ -974,12 +1025,14 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const area = useAreaViva();
   const enArea = area && !fantasma ? (area.dentro.has(f.actorId) ? 'en-area' : 'fuera-area') : '';
   const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
-    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : '', enArea].filter(Boolean).join(' ');
+    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : '', enArea, diana ? 'objetivo' : '', eligiendo].filter(Boolean).join(' ');
   return (
-    <div className={clases} data-ficha={f.id} data-actor={f.actorId} style={{ ...pos, width: ancho, height: alto, ...(area ? { '--ac': area.color } : {}) } as CSSProperties}
-      aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}`}
+    <div className={clases} data-ficha={f.id} data-actor={f.actorId}
+      style={{ ...pos, width: ancho, height: alto, ...(area ? { '--ac': area.color } : {}), ...(diana ? { '--dc': colorDiana } : {}) } as CSSProperties}
+      aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}${diana ? ', tu objetivo' : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
+      {diana && <i className="mf-diana" aria-hidden="true"><b /><b /><b /><b /></i>}
       <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px` } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}

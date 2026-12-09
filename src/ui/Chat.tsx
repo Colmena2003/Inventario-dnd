@@ -354,13 +354,13 @@ function usePuedo(quien?: string) {
 function FilaImpacto({ l, resol, puedo }: { l: LineaChat; resol: Resolucion; puedo: boolean }) {
   const { estado, rol, confirmarImpacto } = useCofre();
   // Contra quién (A2.8): la CA de una criatura solo la ve el DM; la de un personaje, todos
-  const contra = l.tipo === 'tirada' ? contraCa(estado, l.tirada, l.objetivos) : [];
+  const contra = l.tipo === 'tirada' ? contraCa(estado, l.tirada, l.objetivos, l.cobertura) : [];
   const verCa = (id: string) => rol?.tipo === 'dm' || estado.personajes.some((p) => p.id === id);
   const sugerido = contra.length === 1 ? contra[0].impacta : null;
   const lineaContra = contra.length > 0 && (
     <p className="tj-contra">
       Contra {contra.map((c, k) => (
-        <span key={c.id}>{k > 0 && ', '}<b>{c.nombre}</b>{c.ca !== undefined && verCa(c.id) && ` (CA ${c.ca})`}{!resol && c.impacta !== null && <em className={c.impacta ? 'si' : 'no'}>{c.impacta ? ': parece que impacta' : ': parece que falla'}</em>}</span>
+        <span key={c.id}>{k > 0 && ', '}<b>{c.nombre}</b>{c.ca !== undefined && verCa(c.id) && ` (CA ${c.ca}${c.cobertura ? `, con +${c.cobertura} por cobertura` : ''})`}{c.cobertura && !verCa(c.id) ? ` (con ${c.cobertura === 5 ? 'tres cuartos de' : 'media'} cobertura)` : ''}{!resol && c.impacta !== null && <em className={c.impacta ? 'si' : 'no'}>{c.impacta ? ': parece que impacta' : ': parece que falla'}</em>}</span>
       ))}
     </p>
   );

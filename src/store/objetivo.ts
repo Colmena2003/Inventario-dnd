@@ -1,24 +1,41 @@
-// El objetivo que tiene marcado este jugador (docs/vtt/ANALISIS.md, A2.8), como la diana de Roll20: un actor del
-// combate (personaje o criatura). Sus ataques lo llevan (la tarjeta lo compara con su CA) y el diálogo de aplicar el
-// daño lo trae ya elegido. Es de este navegador y no se guarda: cada uno apunta a quien quiere.
+// Los objetivos que tiene marcados este jugador (docs/vtt/ANALISIS.md, A2.8), como la diana de Roll20: actores del
+// combate (personajes o criaturas). En el tablero se marcan con T sobre una ficha (Mayús + T añade otro, M-6). Sus
+// ataques llevan el primero (la tarjeta lo compara con su CA) y el diálogo de aplicar el daño lo trae ya elegido. Es
+// de este navegador y no se guarda: cada uno apunta a quien quiere.
 
 import { useSyncExternalStore } from 'react';
 
-let actual: string | null = null;
+let actuales: readonly string[] = [];
 const oyentes = new Set<() => void>();
 const avisar = () => oyentes.forEach((f) => f());
-
-export const objetivoActual = () => actual;
-
-export function marcarObjetivo(id: string | null) {
-  if (id === actual) return;
-  actual = id;
+const fijar = (ids: readonly string[]) => {
+  if (ids.length === actuales.length && ids.every((x, i) => x === actuales[i])) return;
+  actuales = ids;
   avisar();
+};
+
+/** El primero de los marcados (al que van los ataques de un solo objetivo). */
+export const objetivoActual = (): string | null => actuales[0] ?? null;
+export const objetivosActuales = (): readonly string[] => actuales;
+
+/** Marca solo ese (null: ninguno). */
+export function marcarObjetivo(id: string | null) { fijar(id ? [id] : []); }
+
+/** Marca ese o, si ya lo estaba, lo quita. Con `mas`, lo añade a los que ya hay en vez de sustituirlos. */
+export function alternarObjetivo(id: string, mas = false) {
+  if (actuales.includes(id)) fijar(mas ? actuales.filter((x) => x !== id) : actuales.length > 1 ? [id] : []);
+  else fijar(mas ? [...actuales, id].slice(-8) : [id]);
 }
 
-/** Marca ese, o lo desmarca si ya lo estaba. */
-export const alternarObjetivo = (id: string) => marcarObjetivo(actual === id ? null : id);
+/** Quita los que ya no valen (otra escena, una criatura borrada). */
+export function quedarseCon(validos: (id: string) => boolean) { fijar(actuales.filter(validos)); }
+
+const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
 
 export function useObjetivo(): string | null {
-  return useSyncExternalStore((f) => { oyentes.add(f); return () => { oyentes.delete(f); }; }, objetivoActual, objetivoActual);
+  return useSyncExternalStore(suscribir, objetivoActual, objetivoActual);
+}
+
+export function useObjetivos(): readonly string[] {
+  return useSyncExternalStore(suscribir, objetivosActuales, objetivosActuales);
 }

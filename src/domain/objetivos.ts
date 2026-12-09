@@ -10,17 +10,24 @@ export interface ContraCa {
   id: string;
   nombre: string;
   ca?: number;
+  /** Lo que su cobertura en el tablero ha sumado a esa CA (2 o 5). */
+  cobertura?: number;
   /** null si no se sabe (sin CA apuntada). */
   impacta: boolean | null;
 }
 
-/** Cómo le va el ataque contra cada objetivo. Los que ya no están se saltan. */
-export function contraCa(e: Estado, t: Tirada, objetivos: string[] = []): ContraCa[] {
+/**
+ * Cómo le va el ataque contra cada objetivo. Los que ya no están se saltan. `cobertura`: lo que suma a la CA de cada
+ * uno su cobertura en el tablero (apuntar.ts); la CA que se devuelve ya la lleva.
+ */
+export function contraCa(e: Estado, t: Tirada, objetivos: string[] = [], cobertura: Record<string, number> = {}): ContraCa[] {
   const crit = criticoDe(t);
   return objetivos.flatMap((id) => {
     const a = actorDe(e, id);
     if (!a) return [];
-    const impacta = crit === 'exito' ? true : crit === 'pifia' ? false : a.ca === undefined ? null : total(t) >= a.ca;
-    return [{ id, nombre: a.nombre, ...(a.ca !== undefined ? { ca: a.ca } : {}), impacta }];
+    const extra = cobertura[id] ?? 0;
+    const ca = a.ca === undefined ? undefined : a.ca + extra;
+    const impacta = crit === 'exito' ? true : crit === 'pifia' ? false : ca === undefined ? null : total(t) >= ca;
+    return [{ id, nombre: a.nombre, ...(ca !== undefined ? { ca } : {}), ...(extra ? { cobertura: extra } : {}), impacta }];
   });
 }

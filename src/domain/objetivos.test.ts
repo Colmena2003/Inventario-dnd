@@ -19,6 +19,13 @@ describe('objetivos (A2.8)', () => {
     expect(contraCa(e, t(20, -50), [pj.id])[0].impacta).toBe(true);
     expect(contraCa(e, t(1, 50), [pj.id])[0].impacta).toBe(false);
   });
+  it('la cobertura del tablero sube la CA (M-6)', () => {
+    const [c] = contraCa(e, t(10, ca - 10 + 2), [pj.id], { [pj.id]: 2 });
+    expect(c).toEqual({ id: pj.id, nombre: pj.nombre, ca: ca + 2, cobertura: 2, impacta: true });
+    expect(contraCa(e, t(10, ca - 10 + 1), [pj.id], { [pj.id]: 2 })[0].impacta).toBe(false);
+    // Un 20 natural sigue acertando
+    expect(contraCa(e, t(20, -50), [pj.id], { [pj.id]: 5 })[0].impacta).toBe(true);
+  });
   it('sin CA no se sabe; los que ya no están se saltan', () => {
     const sinCa = { ...e, bestiario: [{ id: 'c', nombre: 'Sombra', actitud: 'agresiva' as const, habilidades: [], botin: [], creada: 1, actualizada: 1 }], instancias: [{ id: 'i', criaturaId: 'c', nombre: 'Sombra 1', pvActual: 5, pvMax: 5, condiciones: [], creada: 1 }] };
     expect(contraCa(sinCa, t(15, 3), ['i', 'nadie'])).toEqual([{ id: 'i', nombre: 'Sombra 1', impacta: null }]);
