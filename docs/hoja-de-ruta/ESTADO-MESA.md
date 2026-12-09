@@ -23,6 +23,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-09 · Revisión y arreglos de fichas de criatura** (rama `mesa/fichas-criatura`, sin SQL).
+- Las acciones y conjuros de criatura se rechazan si quien los usa está a 0 PV o tiene una condición que le incapacita; se vuelve a comprobar al aplicar la acción.
+- Los críticos automáticos por paralizado/inconsciente requieren fichas a 5 pies según la geometría del tablero y la altura.
+- El editor permite marcar ataques de criatura como mágicos; los conjuros de curación y los PV temporales alcanzan también a criaturas aliadas.
+- Las defensas distinguen ataques no mágicos y armas no plateadas, incluidos sus bypass al aplicar daño; las que no tienen icono mantienen el indicador y texto accesible.
+- El conteo de criaturas ya en el mapa usa un índice por instancia y solo se recalcula si cambian fichas, instancias o escena.
+- Añadir fichas al combate resuelve los nombres con un índice actor→nombre, sin buscar de nuevo entre todas las fichas por cada actor.
+- El E2E comprueba el cajón del bestiario con 24 filas: límites, separación de la pestaña y scroll real en 1279×720, 480×720 y 360×640; también que el contador se actualiza al poner fichas.
+- Verificación: TypeScript, build de producción, `npm test` (141 archivos, 1264 pruebas), `npm run probar:tablas` y Playwright (13 de 13 E2E, cinco archivos) pasan. Vite avisa de chunks >500 kB: `index` pesa 1,44 MB (632 kB gzip); `mesa`, 566 kB (147 kB gzip), contiene Three/Cannon para los dados y se importa aparte al abrir la bandeja o llegar la primera tirada. Clases y conjuros también se cargan bajo demanda. El editor se comprobó en 1600×1000 y 1280×720 (bordes, scroll y columnas); el cajón del bestiario, en 1279×720, 480×720 y 360×640; también movimiento, niebla, tablero, dos clientes, permisos, secretos, tiradas y creación/publicación de criaturas. El fallo local inicial de sesión era el mock de navegador sin `window.localStorage`; se corrigió y la integración ahora pasa.
+- Pendiente conocido: Multiataque no tiene una acción compuesta; `condicionUso` sigue siendo una indicación textual para el DM.
+- Pendiente de rendimiento: reducir el entry común de 1,44 MB requiere revisar más imports de UI compartidos; las partes de Three/Cannon, clases y conjuros ya están diferidas.
+
 - **2026-12-03 · Áreas que se quedan y salvaciones visuales** (`mesa/areas-persistentes`). Los conjuros de área con duración
   dejan su plantilla en el mapa dentro del efecto de quien los lanza (`mesa/AreaMesa.tsx`, `AreasFijas`): se arrastra por
   su asa, se vuelve a poner, se repite sobre quien está dentro (`repetirArea`) o se acaba. Guardianes espirituales va con

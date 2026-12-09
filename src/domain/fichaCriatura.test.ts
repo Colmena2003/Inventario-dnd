@@ -96,6 +96,21 @@ describe('la ficha', () => {
     expect(leerDefensas('bludgeoning, piercing, and slashing from nonmagical attacks').tipos.map((x) => !!x.noMagico)).toEqual([true, true, true]);
     expect(listaDefensas('bludgeoning, piercing, and slashing from nonmagical attacks').length).toBe(3);
   });
+  it('conserva la excepción de armas plateadas y separa los tres tipos del bloque inglés', () => {
+    const texto = "bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered";
+    const d = leerDefensas(texto);
+    expect(d.tipos).toEqual([
+      { tipo: 'contundente', noMagico: true, noPlateado: true },
+      { tipo: 'perforante', noMagico: true, noPlateado: true },
+      { tipo: 'cortante', noMagico: true, noPlateado: true },
+    ]);
+    expect(leerDefensas(escribirDefensas(d.tipos)).tipos).toEqual(d.tipos);
+    const resistencias = listaDefensas(texto);
+    expect(resistencias).toHaveLength(3);
+    expect(ajustarDano({ resistencias, inmunidades: [], vulnerabilidades: [] }, 10, 'cortante').dano).toBe(5);
+    expect(ajustarDano({ resistencias, inmunidades: [], vulnerabilidades: [] }, 10, 'cortante', true).dano).toBe(10);
+    expect(ajustarDano({ resistencias, inmunidades: [], vulnerabilidades: [] }, 10, 'cortante', false, true).dano).toBe(10);
+  });
 });
 
 describe('en combate', () => {

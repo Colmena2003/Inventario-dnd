@@ -13,7 +13,7 @@ const LOBO_ESCONDIDO = 'ficha-lobo-escondido';
 
 interface Copia { estado: { personajes: { id: string; nombre: string }[]; [k: string]: unknown } }
 
-function copiaConFichas(): string {
+function copiaConFichas(muchasCriaturas = false): string {
   const copia = JSON.parse(execFileSync(NPX, ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20, shell: process.platform === 'win32' })) as Copia;
   const pjs = copia.estado.personajes;
   const blanca = pjs.find((p) => /Blancanieves/.test(p.nombre))!.id;
@@ -32,7 +32,11 @@ function copiaConFichas(): string {
       { tipo: 'dano', formula: '2d8', etiqueta: 'fuerza' }, { tipo: 'otra', formula: '1d20+7', etiqueta: 'Fuerza enfrentada' },
     ] },
     { id: 'h-olfato', tipo: 'rasgo', nombre: 'OLFATO-RESERVADO' },
-  ], botin: [], creada: 1, actualizada: 1 }];
+  ], botin: [], creada: 1, actualizada: 1 }, ...(muchasCriaturas ? Array.from({ length: 24 }, (_, i) => ({
+    id: `c-prueba-lista-${i}`, acceso: 'ninguno', nombre: `Criatura de prueba ${String(i + 1).padStart(2, '0')}`,
+    actitud: 'desconocida', tamano: 'Mediano', ca: 10, pv: 1, caracteristicas: { fue: 10, des: 10, sab: 10 },
+    habilidades: [], botin: [], creada: 1, actualizada: 1,
+  })) : [])];
   e.instancias = [
     { id: 'lobo-1', criaturaId: 'c-lobo-mapa', nombre: 'Lobo 1', notasDm: 'NOTA-PRIVADA-DEL-LOBO', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
     { id: 'lobo-2', criaturaId: 'c-lobo-mapa', nombre: 'Lobo 2', oculta: true, numero: 2, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
@@ -93,7 +97,7 @@ async function mostrarHabilidad(dm: Page, jug: Page, token: Locator, criatura: s
   await bloque.getByRole('button', { name: 'Cerrar' }).click();
 }
 
-async function abrirDosSesiones(browser: Browser) {
+async function abrirDosSesiones(browser: Browser, muchasCriaturas = false) {
   const dm = await (await browser.newContext()).newPage();
   const jug = await (await browser.newContext()).newPage();
   const red = espiarRed(jug);
@@ -102,7 +106,7 @@ async function abrirDosSesiones(browser: Browser) {
     await dm.goto('/');
     const elegir = dm.waitForEvent('filechooser');
     await dm.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
-    await (await elegir).setFiles({ name: 'prueba-fichas.json', mimeType: 'application/json', buffer: Buffer.from(copiaConFichas()) });
+    await (await elegir).setFiles({ name: 'prueba-fichas.json', mimeType: 'application/json', buffer: Buffer.from(copiaConFichas(muchasCriaturas)) });
     await expect(dm).toHaveURL(/party=/);
     const codigo = new URL(dm.url()).searchParams.get('party')!;
     await dm.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
@@ -166,7 +170,7 @@ test('las fichas: lo escondido no llega, cada jugadora mueve la suya y el Máste
 });
 
 test('el máster muestra una habilidad del token en el registro de ambos navegadores', async ({ browser }) => {
-  const { dm, jug, red } = await abrirDosSesiones(browser);
+  const { dm, jug, red } = await abrirDosSesiones(browser, true);
   await test.step('enseñar una habilidad guardada con el formato antiguo comparte solo esa tarjeta', async () => {
     await mostrarHabilidad(dm, jug, dm.locator('[data-ficha="ficha-lobo"]'), 'Lobo 1', 'Aullido', 'Su eco atraviesa el bosque.');
     expect(red.join('\n')).not.toContain('OLFATO-RESERVADO');
@@ -174,22 +178,91 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
   });
 
   await test.step('crear una habilidad en el bestiario, poner dos fichas y publicar desde la segunda', async () => {
-    await dm.getByTitle('Navegación', { exact: true }).click();
+    await dm.getByRole('button', { name: 'Navegación', exact: true }).click();
     await dm.getByRole('button', { name: 'Bestiario del Máster' }).click();
     await dm.getByRole('button', { name: 'Nueva criatura', exact: true }).click();
-    const editor = dm.getByRole('dialog', { name: 'Nueva criatura' });
-    await editor.getByPlaceholder('Huargo, Bicho del pantano…').fill('Mantícora');
-    await editor.getByRole('button', { name: 'Añadir habilidad' }).click();
-    await editor.getByPlaceholder('Sin descubrir (Mordisco, Aliento de fuego…)').fill('Rugido de piedra');
-    await editor.getByPlaceholder('Qué hace (vacío si no lo sabéis)').fill('Los muros tiemblan.');
-    await editor.getByRole('button', { name: 'Añadir a mi bestiario' }).click();
+    const editor = dm.getByRole('dialog');
+    const cajaEditor = await editor.boundingBox();
+    const viewport = dm.viewportSize()!;
+    expect(cajaEditor).not.toBeNull();
+    expect(cajaEditor!.x).toBeGreaterThanOrEqual(0);
+    expect(cajaEditor!.y).toBeGreaterThanOrEqual(0);
+    expect(cajaEditor!.x + cajaEditor!.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(cajaEditor!.y + cajaEditor!.height).toBeLessThanOrEqual(viewport.height + 1);
+    expect(await editor.locator('.tc-panel').evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+    const comprobarPanel = async () => {
+      const medidas = await editor.evaluate((el) => {
+        const caja = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
+        const [izq, der] = Array.from(el.querySelector('.tc-cuerpo')!.children).map((x) => x.getBoundingClientRect());
+        return { cab: caja('.tc-cab'), cuerpo: caja('.tc-cuerpo'), pestanas: caja('.tc-pestanas'), panel: caja('.tc-panel'), izq, der };
+      });
+      expect(medidas.cab.bottom).toBeLessThanOrEqual(medidas.cuerpo.top + 1);
+      expect(medidas.pestanas.bottom).toBeLessThanOrEqual(medidas.panel.top + 1);
+      expect(medidas.izq.right).toBeLessThanOrEqual(medidas.der.left + 1);
+    };
+    await comprobarPanel();
+    await dm.setViewportSize({ width: 1280, height: 720 });
+    await dm.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => ok())));
+    const cajaReducida = await editor.boundingBox();
+    expect(cajaReducida!.x).toBeGreaterThanOrEqual(0);
+    expect(cajaReducida!.y).toBeGreaterThanOrEqual(0);
+    expect(cajaReducida!.x + cajaReducida!.width).toBeLessThanOrEqual(1281);
+    expect(cajaReducida!.y + cajaReducida!.height).toBeLessThanOrEqual(721);
+    await comprobarPanel();
+    await dm.setViewportSize(viewport);
+    await dm.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => ok())));
+    await editor.getByRole('textbox', { name: 'Nombre' }).fill('Mantícora');
+    await editor.getByRole('tab', { name: 'Acciones' }).click();
+    await editor.locator('.tc-panel').getByRole('button', { name: 'Añadir acción', exact: true }).click();
+    const accion = editor.locator('.tc-hab.abierta');
+    await accion.getByRole('textbox', { name: 'Nombre' }).fill('Rugido de piedra');
+    await accion.getByRole('textbox', { name: 'Descripción' }).fill('Los muros tiemblan.');
+    await editor.getByRole('button', { name: 'Crear criatura', exact: true }).click();
+    await expect(editor.getByRole('status')).toHaveText('Guardado');
+    await dm.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await dm.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await dm.getByRole('button', { name: 'Tablero', exact: true }).click();
     await dm.getByTitle('Criaturas', { exact: true }).click();
+    const cajon = dm.getByRole('dialog', { name: 'Criaturas' });
+    const pestana = dm.locator('.mesa-tv-pestana[aria-controls="mesa-cajon-cri"]');
+    const viewportOriginal = dm.viewportSize()!;
+    const comprobarCajon = async (width: number, height: number) => {
+      await dm.setViewportSize({ width, height });
+      await dm.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+      await cajon.evaluate((el) => el.getAnimations().forEach((animacion) => animacion.finish()));
+      const { caja, pestana: bordePestana, lista } = await dm.evaluate(() => {
+        const cajon = document.querySelector<HTMLElement>('#mesa-cajon-cri')!;
+        const pestana = document.querySelector<HTMLElement>('.mesa-tv-pestana[aria-controls="mesa-cajon-cri"]')!;
+        const lista = cajon.querySelector<HTMLElement>('.mesa-cri-lista')!;
+        const rect = (el: HTMLElement) => {
+          const { left, top, right, bottom } = el.getBoundingClientRect();
+          return { left, top, right, bottom };
+        };
+        lista.scrollTop = lista.scrollHeight;
+        return { caja: rect(cajon), pestana: rect(pestana), lista: {
+          overflowY: getComputedStyle(lista).overflowY, scrollHeight: lista.scrollHeight,
+          clientHeight: lista.clientHeight, scrollTop: lista.scrollTop,
+        } };
+      });
+      expect(caja.left).toBeGreaterThanOrEqual(-1);
+      expect(caja.top).toBeGreaterThanOrEqual(-1);
+      expect(caja.right).toBeLessThanOrEqual(width + 1);
+      expect(caja.bottom).toBeLessThanOrEqual(height + 1);
+      expect(caja.left).toBeGreaterThanOrEqual(bordePestana.right - 1);
+      expect(lista.overflowY).toBe('auto');
+      expect(lista.scrollHeight).toBeGreaterThan(lista.clientHeight);
+      expect(lista.scrollTop).toBeGreaterThan(0);
+    };
+    await comprobarCajon(1279, 720);
+    await comprobarCajon(480, 720);
+    await comprobarCajon(360, 640);
+    await dm.setViewportSize(viewportOriginal);
+    await dm.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
     await dm.getByRole('button', { name: 'Poner Mantícora en el centro del mapa' }).click();
     const colocar = dm.getByRole('dialog', { name: 'Mantícora al mapa' });
     await colocar.getByRole('button', { name: 'Una más' }).click();
     await colocar.getByRole('button', { name: 'Ponerlas' }).click();
+    await expect(cajon.locator('li').filter({ hasText: 'Mantícora' }).getByText('2 en el mapa', { exact: true })).toBeVisible();
     await mostrarHabilidad(dm, jug, dm.locator('[data-ficha][aria-label^="Mantícora 2"]'), 'Mantícora 2', 'Rugido de piedra', 'Los muros tiemblan.');
   });
 });
@@ -324,7 +397,8 @@ test('el máster elige un token para sus pruebas y salvaciones desde el registro
     await dm.getByTitle('Cerrar las escenas').click();
     await dm.locator('[data-ficha="ficha-lobo"]').click();
     await expect(token).toHaveValue('ficha-lobo');
-    await dm.getByRole('button', { name: 'Quitar del mapa', exact: true }).click();
+    await dm.locator('[data-ficha="ficha-lobo"]').click({ button: 'right' });
+    await dm.getByRole('menuitem', { name: 'Quitar del mapa' }).click();
     await expect(token.getByRole('option')).toHaveCount(2);
     await expect(token).toHaveValue('');
 

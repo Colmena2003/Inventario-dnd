@@ -5,7 +5,7 @@
 // registro, con el total y la CD, y lo aplica la mesa.
 
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
-import { actorDe, ajustarDano, danarActor, esActor } from './actor';
+import { actorDe, ajustarDano, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
 import { tiradaDeValor } from './ataques';
@@ -396,14 +396,17 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     pasivas.push(...curaPasiva.notas.filter((x) => !x.includes('recuperas')));
   }
   if (cura > 0 && !fueraDeParty) {
-    for (const id of elegidos) {
-      const q = dePj(id);
-      if (c.curaFija?.soloCaidos && q.pvActual > 0) { anotarCambio(id, 'Sigue en pie: no le hace efecto'); continue; }
-      if (!c.curaFija?.soloCaidos && estaMuerto(q)) { anotarCambio(id, 'Ha muerto: una curación normal no le hace efecto'); continue; }
-      const n = curaPasiva?.maximizarCaidos && q.pvActual <= 0 ? curaMaxima : cura;
+    const destinatarios = [...new Set([...elegidos, ...(obj.tipo === 'aliado' ? otros : [])])];
+    for (const id of destinatarios) {
+      const actor = actorDe(e, id);
+      if (!actor) continue;
+      const q = e.personajes.find((x) => x.id === id);
+      if (c.curaFija?.soloCaidos && actor.pvActual > 0) { anotarCambio(id, 'Sigue en pie: no le hace efecto'); continue; }
+      if (q && !c.curaFija?.soloCaidos && estaMuerto(q)) { anotarCambio(id, 'Ha muerto: una curación normal no le hace efecto'); continue; }
+      const n = curaPasiva?.maximizarCaidos && actor.pvActual <= 0 ? curaMaxima : cura;
       plan.curas.push({ personajeId: id, n, ...(c.curaFija?.soloCaidos ? { soloCaidos: true } : {}) });
-      const max = hoja(e, q).pvMax.total;
-      anotarCambio(id, `PV ${q.pvActual} → ${Math.max(q.pvActual, Math.min(max, q.pvActual + n))}`);
+      const max = q ? hoja(e, q).pvMax.total : actor.pvMax;
+      anotarCambio(id, `PV ${actor.pvActual} → ${Math.max(actor.pvActual, Math.min(max, actor.pvActual + n))}`);
     }
     // Sanador bendito: quien lo lanza también se cura si ha curado a otro
     const propia = curaPasiva?.curaLanzador ?? 0;
@@ -426,9 +429,10 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       n += total(tirada);
     }
     n = Math.max(0, n);
-    for (const id of fueraDeParty ? [p.id] : elegidos) {
+    const destinatarios = fueraDeParty ? [p.id] : [...new Set([...elegidos, ...(obj.tipo === 'aliado' ? otros : [])])];
+    for (const id of destinatarios) {
       plan.temporales.push({ personajeId: id, n });
-      const antes = dePj(id).pvTemporales ?? 0;
+      const antes = actorDe(e, id)?.pvTemporales ?? 0;
       anotarCambio(id, antes >= n ? `Se queda con sus ${antes} PV temporales` : `${n} PV temporales`);
     }
   }
@@ -715,12 +719,18 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   }
   for (const { personajeId, n, soloCaidos } of plan.curas) {
     const p = r.personajes.find((x) => x.id === personajeId);
-    if (!p || (soloCaidos && p.pvActual > 0)) continue;
-    r = cambiarPv(r, personajeId, n, { resucita: !!soloCaidos }).estado;
+    if (p) {
+      if (soloCaidos && p.pvActual > 0) continue;
+      r = cambiarPv(r, personajeId, n, { resucita: !!soloCaidos }).estado;
+    } else if (esActor(r, personajeId)) {
+      const a = actorDe(r, personajeId)!;
+      if (!soloCaidos || a.pvActual <= 0) r = curarActor(r, personajeId, n);
+    }
   }
   for (const { personajeId, n } of plan.temporales) {
     const p = r.personajes.find((x) => x.id === personajeId);
     if (p) r = fijarPvTemporales(r, personajeId, Math.max(p.pvTemporales ?? 0, n));
+    else if (esActor(r, personajeId)) r = fijarPvTemporalesActor(r, personajeId, Math.max(actorDe(r, personajeId)?.pvTemporales ?? 0, n));
   }
   return r;
 }

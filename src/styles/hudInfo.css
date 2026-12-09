@@ -265,3 +265,4 @@
 /* Defensas con los iconos de BG3 (DefensasBg3) */
 .defensas-bg3 { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; }
 .defensas-bg3 img { object-fit: contain; filter: drop-shadow(0 0 2px #000); }
+.defensas-bg3 .def-otras { display: inline-flex; min-width: 16px; height: 16px; align-items: center; justify-content: center; color: #e8dfcc; font: 600 12px var(--f-texto); }

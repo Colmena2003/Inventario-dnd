@@ -5,7 +5,7 @@
 // cualquiera de los dos por su id: dañar con resistencias, curar, PV temporales y condiciones (A2.4).
 
 import { recibirDano } from './automatizacion';
-import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, efectosCondiciones } from './condiciones';
+import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
 import { edicionDe } from './ediciones';
@@ -163,15 +163,38 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
   };
 }
 
+/** Por qué un actor no puede realizar acciones o reacciones ahora. */
+export function motivoActorNoPuedeActuar(e: Estado, id: string): string | null {
+  const a = actorDe(e, id);
+  if (!a) return 'Ese actor ya no está en la mesa';
+  if (a.pvActual <= 0) return `${a.nombre} está a 0 PV y no puede actuar`;
+  const ed = edicionDe(e);
+  const activas = efectosCondiciones(a, ed, a.inmuneCondiciones).activas;
+  if (activas.some((c) => reglaDe(c, ed).mecanica.incapacitado)) return `${a.nombre} está incapacitado y no puede actuar`;
+  return null;
+}
+
 /**
  * Las líneas de defensa de un texto de bestiario. Lo de «no mágico» se reparte a cada tipo de su línea: «contundente,
  * perforante y cortante de ataques no mágicos» son tres líneas, las tres con «no mágico» (antes solo lo llevaba la última).
  */
 export function listaDefensas(texto?: string): string[] {
   return (texto ?? '').split(';').flatMap((linea) => {
-    const partes = lista(linea);
-    const noMagico = /no magic|nonmagical|non-magical/.test(norm(linea));
-    return noMagico && partes.length > 1 ? partes.map((x) => (/no magic|nonmagical|non-magical/.test(norm(x)) ? x : `${x} (no mágico)`)) : partes;
+    const n = norm(linea);
+    const noMagico = /non.?magical|no magico/.test(n);
+    const noPlateado = /aren['’]?t silvered|are not silvered|not silvered|no platead[oa]s?|no sean platead[oa]s?|no esten platead[oa]s?/.test(n);
+    const tipos = linea
+      .replace(/\bfrom\s+(?:(?:non-?magical|magical)\s+)?attacks?\b.*$/i, '')
+      .replace(/\bde\s+ataques\b.*$/i, '')
+      .replace(/\bthat (?:aren't|are not) silvered\b.*$/i, '')
+      .replace(/\bque no (?:sean|esten) platead[oa]s?\b.*$/i, '')
+      .split(/,|\by\b|\band\b/i).map((x) => x.trim()).filter(Boolean);
+    const reconocidas = tipos.map(tipoDano);
+    if (reconocidas.length && reconocidas.every((x) => !!x && Object.hasOwn(TIPOS_DANO, x))) {
+      const sufijo = [noMagico ? 'no mágico' : '', noPlateado ? 'no plateado' : ''].filter(Boolean).join('; ');
+      return reconocidas.map((x) => `${x}${sufijo ? ` (${sufijo})` : ''}`);
+    }
+    return [linea.trim()].filter(Boolean);
   });
 }
 
@@ -194,6 +217,10 @@ const TIPOS_DANO: Record<string, string[]> = {
   psiquico: ['psychic'], fuerza: ['force'],
 };
 
+const PATRONES_DANO = Object.fromEntries(Object.entries(TIPOS_DANO).map(([tipo, otros]) => [
+  tipo, [tipo, ...otros].map((x) => new RegExp(`(^|[^\\p{L}])${x}`, 'u')),
+])) as Record<string, RegExp[]>;
+
 /** El tipo de daño en su forma de siempre («Fire», «fuego» → «fuego»). */
 export function tipoDano(t?: string): string | undefined {
   if (!t?.trim()) return undefined;
@@ -202,12 +229,14 @@ export function tipoDano(t?: string): string | undefined {
 }
 
 /** ¿Esta línea de defensa («cortante de ataques no mágicos») cubre ese daño? */
-function cubre(linea: string, tipo: string, magico: boolean): boolean {
+function cubre(linea: string, tipo: string, magico: boolean, plateado: boolean): boolean {
   const n = norm(linea);
-  const nombres = [tipo, ...(TIPOS_DANO[tipo] ?? [])];
-  if (!nombres.some((x) => new RegExp(`(^|[^\\p{L}])${x}`, 'u').test(n))) return false;
+  if (!PATRONES_DANO[tipo]?.some((x) => x.test(n))) return false;
   // [5e] «de ataques no mágicos»: el daño mágico la atraviesa
-  return !(magico && /no magic|nonmagical|non-magical/.test(n));
+  if (magico && /no magic|non.?magical|no magico/.test(n)) return false;
+  // [5e] «que no sean plateados»: basta con que el ataque sea mágico o plateado para atravesar la resistencia
+  if (plateado && /aren['’]?t silvered|are not silvered|not silvered|no platead[oa]s?|no sean platead[oa]s?|no esten platead[oa]s?/.test(n)) return false;
+  return true;
 }
 
 export type Defensa = 'inmune' | 'resistente' | 'vulnerable' | null;
@@ -223,14 +252,14 @@ const esTodo = (linea: string) => /(^|[^\p{L}])(todo el dano|all damage)([^\p{L}
  * Playing the Game). Es el único cálculo: también el de los conjuros (lanzamiento.ts). La resistencia a todo el daño cubre también el daño sin tipo (el que se pone a mano), y se aplica una sola vez
  * aunque haya otras resistencias.
  */
-export function ajustarDano(a: Pick<Actor, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, n: number, tipo?: string, magico = false): { dano: number; defensa: Defensa } {
+export function ajustarDano(a: Pick<Actor, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, n: number, tipo?: string, magico = false, plateado = false): { dano: number; defensa: Defensa } {
   const t = tipoDano(tipo);
   const total = Math.max(0, Math.floor(n));
   const aTodo = a.resistencias.some(esTodo);
   if (!t) return aTodo ? { dano: Math.floor(total / 2), defensa: 'resistente' } : { dano: total, defensa: null };
-  if (a.inmunidades.some((x) => cubre(x, t, magico))) return { dano: 0, defensa: 'inmune' };
-  const res = aTodo || a.resistencias.some((x) => cubre(x, t, magico));
-  const vul = a.vulnerabilidades.some((x) => cubre(x, t, magico));
+  if (a.inmunidades.some((x) => cubre(x, t, magico, plateado))) return { dano: 0, defensa: 'inmune' };
+  const res = aTodo || a.resistencias.some((x) => cubre(x, t, magico, plateado));
+  const vul = a.vulnerabilidades.some((x) => cubre(x, t, magico, plateado));
   if (res && vul) return { dano: Math.floor(total / 2) * 2, defensa: null };
   if (res) return { dano: Math.floor(total / 2), defensa: 'resistente' };
   if (vul) return { dano: total * 2, defensa: 'vulnerable' };
@@ -246,10 +275,10 @@ function fijarInstancia(e: Estado, id: string, f: (i: Instancia) => Instancia): 
 const sinActor = () => new Error('Esa criatura o ese personaje ya no está');
 
 /** Daño a cualquier actor, con sus defensas si se sabe el tipo. Devuelve también cuánto ha entrado. */
-export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean } = {}): { estado: Estado; dano: number; defensa: Defensa } {
+export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean; plateado?: boolean } = {}): { estado: Estado; dano: number; defensa: Defensa } {
   const a = actorDe(e, id);
   if (!a) throw sinActor();
-  const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico);
+  const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico, o.plateado);
   if (dano <= 0) return { estado: e, dano: 0, defensa };
   if (a.tipo === 'personaje') return { estado: recibirDano(e, id, dano), dano, defensa };
   const estado = fijarInstancia(e, id, (i) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type Quien } from './acciones';
-import { danoMagico, previa } from './aplicar';
+import { danoMagico, danoPlateado, previa } from './aplicar';
 import { anadirInstancias, prepararInstancias } from './encuentro';
 import { migrar } from './objetos';
 import type { Criatura, EntradaRegistro, Estado } from './tipos';
@@ -10,7 +10,7 @@ import type { Criatura, EntradaRegistro, Estado } from './tipos';
 // Al aplicarlo desde el registro, se mira de qué entrada sale la tirada.
 const golem: Criatura = {
   id: 'c-gol', nombre: 'Gólem de hierro', actitud: 'agresiva', ca: 20, pv: 50, velocidad: '30 pies',
-  resistencias: 'contundente, perforante y cortante de ataques no mágicos', habilidades: [], botin: [], creada: 1, actualizada: 1,
+  resistencias: "contundente, perforante y cortante de ataques no mágicos que no sean plateados", habilidades: [], botin: [], creada: 1, actualizada: 1,
 } as Criatura;
 const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
 
@@ -19,6 +19,7 @@ const aldric = base0.personajes[0];
 const armaDe = (nombre: string) => base0.objetos.find((o) => o.nombre === nombre && o.propietario.tipo === 'personaje' && o.propietario.id === aldric.id)!;
 const magica = { ...armaDe('Hoja del Alba Cenicienta'), sintonizado: true };
 const normal = armaDe('Jabalinas');
+const plateada = { ...normal, id: 'test-plateada', propiedades: [...(normal.propiedades ?? []), 'plateada' as const] };
 
 const tirada = (id: string, extra: Partial<Extract<EntradaRegistro, { tipo: 'tirada' }>> = {}): EntradaRegistro => ({
   id, fecha: 1, autor: 'Aldric', quien: aldric.id, tipo: 'tirada',
@@ -30,13 +31,14 @@ const conjuro = { id: 'r-conjuro', fecha: 1, autor: 'Nerys', tipo: 'lanzamiento'
 function campana(): Estado {
   const e: Estado = {
     ...base0,
-    objetos: base0.objetos.map((o) => (o.id === magica.id ? magica : o)),
+    objetos: [...base0.objetos.map((o) => (o.id === magica.id ? magica : o)), plateada],
     bestiario: [golem],
     registro: [
       conjuro,
       tirada('r-dano-conjuro', { respondeA: 'r-conjuro' }),
       tirada('r-arma-magica', { objetoId: magica.id }),
       tirada('r-arma-normal', { objetoId: normal.id }),
+      tirada('r-arma-plateada', { objetoId: plateada.id }),
       tirada('r-suelta'),
     ],
   };
@@ -57,6 +59,8 @@ describe('daño mágico desde el registro', () => {
     expect(danoMagico(e0, 'r-dano-conjuro')).toBe(true);
     expect(danoMagico(e0, 'r-arma-magica')).toBe(true);
     expect(danoMagico(e0, 'r-arma-normal')).toBe(false);
+    expect(danoPlateado(e0, 'r-arma-plateada')).toBe(true);
+    expect(danoPlateado(e0, 'r-arma-normal')).toBe(false);
     expect(danoMagico(e0, 'r-suelta')).toBe(false);
     expect(danoMagico(e0, undefined)).toBe(false);
   });
@@ -66,9 +70,10 @@ describe('daño mágico desde el registro', () => {
     expect(danoMagico(sin, 'r-arma-magica')).toBe(false);
   });
 
-  it('el gólem (resiste lo no mágico) recibe todo de un conjuro o un arma mágica, y la mitad del resto', () => {
+  it('el gólem solo resiste armas que no sean mágicas ni plateadas', () => {
     expect(recibe('r-dano-conjuro')).toBe(10);
     expect(recibe('r-arma-magica')).toBe(10);
+    expect(recibe('r-arma-plateada')).toBe(10);
     expect(recibe('r-arma-normal')).toBe(5);
     expect(recibe('r-suelta')).toBe(5);
   });

@@ -27,6 +27,9 @@ import { fichaHabilidad, useInfoHud } from '../mesa/InfoHud';
 import { bonosDeHoja } from '../../domain/lanzamiento';
 import { hoja as hojaDe } from '../../domain/hoja';
 import { useAccionesCriatura } from '../mesa/accionesCriatura';
+import { casillasDe, fichaDeActor } from '../../domain/fichas';
+import { distanciaEntre } from '../../domain/movimiento';
+import { reglasMesaDe } from '../../domain/reglasMesa';
 import { fichaAccionCriatura, IconoCriatura, SECCIONES, seccionDe } from './piezasCriatura';
 import { TallerCriatura } from './TallerCriatura';
 import { AnunciarConjuro } from '../mesa/CombateMesa';
@@ -54,7 +57,7 @@ export function BarraCriatura({ a }: { a: Actor }) {
     r.tras?.catch((e: unknown) => avisar((e as Error).message, true));
   };
   const usar = (h: HabilidadCriatura, objetivos: string[], modo?: 'ventaja' | 'desventaja' | null) =>
-    resultado(acc.usar({ instanciaId: i.id, habilidadId: h.id, objetivos, ...(modo ? { modo } : {}) }));
+    resultado(acc.usar({ instanciaId: i.id, habilidadId: h.id, objetivos, objetivosA5: objetivosA5EnTablero(estado, i.id, objetivos), ...(modo ? { modo } : {}) }));
   const pulsar = (h: HabilidadCriatura) => {
     const motivo = motivoNoPuede(estado, i, h);
     if (motivo) { avisar(motivo, true); return; }
@@ -166,6 +169,24 @@ export function BarraCriatura({ a }: { a: Actor }) {
       {taller && i.criaturaId && <TallerCriatura criaturaId={i.criaturaId} instanciaId={i.id} onCerrar={() => setTaller(false)} />}
     </div>
   );
+}
+
+/** Los críticos automáticos de parálisis e inconsciencia solo cuentan si las fichas están a 5 pies. */
+function objetivosA5EnTablero(estado: ReturnType<typeof useCofre>['estado'], atacanteId: string, objetivos: string[]): string[] {
+  const escenaId = estado.mesa?.activa;
+  if (!escenaId) return [];
+  const origen = fichaDeActor(estado, escenaId, atacanteId);
+  if (!origen) return [];
+  const huella = (f: NonNullable<typeof origen>) => ({ ...f, ...casillasDe(estado, f) });
+  const a = huella(origen);
+  const diagonal = reglasMesaDe(estado).diagonales;
+  return objetivos.filter((id) => {
+    const destino = fichaDeActor(estado, escenaId, id);
+    if (!destino) return false;
+    const horizontal = distanciaEntre(a, huella(destino), diagonal);
+    const vertical = Math.abs((origen.altura ?? 0) - (destino.altura ?? 0));
+    return Math.hypot(horizontal, vertical) <= 5;
+  });
 }
 
 /** Elegir a quién va la acción (los del tablero), y ventaja o desventaja a mano. */

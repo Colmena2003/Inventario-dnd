@@ -278,7 +278,12 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   /** M-4: mete en el combate a los actores de esas fichas (a la espera de su iniciativa) y avisa de los que ya estaban. */
   const alCombate = useCallback((ids: string[]) => {
     const { nuevos, yaEstan } = actoresParaCombate(estado, ids);
-    const nombres = (xs: string[]) => xs.map((id) => porId.get(ids.find((f) => porId.get(f)?.ficha.actorId === id) ?? '')?.nombre ?? '').filter(Boolean).join(', ');
+    const nombrePorActor = new Map<string, string>();
+    for (const fichaId of ids) {
+      const vista = porId.get(fichaId);
+      if (vista && !nombrePorActor.has(vista.ficha.actorId)) nombrePorActor.set(vista.ficha.actorId, vista.nombre);
+    }
+    const nombres = (xs: string[]) => xs.map((id) => nombrePorActor.get(id) ?? '').filter(Boolean).join(', ');
     if (nuevos.length) {
       const error = hacerMesa({ tipo: 'al-combate', actorIds: nuevos });
       if (error) { avisar(error, true); return; }

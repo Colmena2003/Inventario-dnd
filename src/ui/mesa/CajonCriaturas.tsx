@@ -5,7 +5,6 @@
 
 import { useMemo, useState } from 'react';
 import { actorDe, normalizar } from '../../domain/actor';
-import { fichasDeEscena } from '../../domain/fichas';
 import { tiradasDe } from '../../domain/habilidades';
 import { herramientasDe } from '../../domain/herramientas';
 import { useCofre } from '../../store/cofre';
@@ -26,14 +25,18 @@ export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undef
     return (estado.bestiario ?? []).filter((c) => !q || normalizar(c.nombre).includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }, [estado.bestiario, buscar]);
   // Cuántas de cada una hay ya en esta escena
+  const fichas = estado.fichas;
+  const instancias = estado.instancias;
   const enMapa = useMemo(() => {
     const n = new Map<string, number>();
-    for (const f of fichasDeEscena(estado, escenaId)) {
-      const i = (estado.instancias ?? []).find((x) => x.id === f.actorId);
-      if (i?.criaturaId) n.set(i.criaturaId, (n.get(i.criaturaId) ?? 0) + 1);
+    const criaturasPorInstancia = new Map((instancias ?? []).map((i) => [i.id, i.criaturaId] as const));
+    for (const f of fichas ?? []) {
+      if (f.escenaId !== escenaId) continue;
+      const criaturaId = criaturasPorInstancia.get(f.actorId);
+      if (criaturaId) n.set(criaturaId, (n.get(criaturaId) ?? 0) + 1);
     }
     return n;
-  }, [estado, escenaId]);
+  }, [fichas, instancias, escenaId]);
   return (
     <div className="mesa-cri">
       <div className="mesa-cri-cab"><b>Criaturas</b></div>
