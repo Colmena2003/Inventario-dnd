@@ -48,7 +48,7 @@ aprobado (`diseno/Combate.dc.html` §1 y §4: elegir objetivo en el mapa y tirar
   preguntar/siempre/nunca; objetivos para los ataques de rasgos; números flotantes con su propio interruptor; invocaciones
   y formas ligadas a quien las invoca; que las criaturas en medio den media cobertura.
 
-**2026-12-09 · M-7: la pantalla de muros, puertas, visión y luz** (rama `mesa/b6-vision`, fusionada en main con el sí de la dueña; **SQL 24 sin aplicar**: hasta aplicarlo, en tablas solo el Máster abre puertas).
+**2026-12-09 · M-7: la pantalla de muros, puertas, visión y luz** (rama `mesa/b6-vision`, fusionada en main con el sí de la dueña; **SQL 24 aplicado** el 2026-12-09 con el sí de la dueña, migración `24-puertas`: los jugadores ya abren puertas en las campañas en tablas).
 - La dueña aprobó `diseno/Vision.dc.html` sin contestar las tres preguntas: van las propuestas (lo explorado se recuerda
   velado en cada navegador y el Máster lo borra; visión compartida apagada al empezar; las escenas de antes, sin visión).
 - `tablero/Lienzo.ts`: capa `vision` (bajo la niebla) con dos texturas a poca resolución: la luz (oscuridad de la escena
