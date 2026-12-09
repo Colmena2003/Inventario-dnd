@@ -58,14 +58,17 @@
 .bm-ic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bm-ic svg { filter: drop-shadow(0 1px 2px #000); }
 .bm-ic::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 0 8px rgba(0, 0, 0, .55); }
-.bm-ic:hover, .bm-ic:focus-within { border-color: var(--laton-claro); box-shadow: 0 0 0 1px #0b0907, 0 0 10px rgb(from var(--laton-claro) r g b / .45); z-index: 1; }
+/* Encendido al pasar o con el teclado (focus-visible): tras un clic no se queda encendido hasta pulsar en otro sitio */
+.bm-ic:hover, .bm-ic:has(:focus-visible) { border-color: var(--laton-claro); box-shadow: 0 0 0 1px #0b0907, 0 0 10px rgb(from var(--laton-claro) r g b / .45); z-index: 1; }
 .bm-ic:hover img, .bm-ic:hover svg { filter: brightness(1.2); }
 .bm-ic.agotado img, .bm-ic.agotado svg { filter: grayscale(1) brightness(.45); }
 .bm-numeral { position: absolute; right: 2px; top: 0; font: 700 italic 10px/1.2 var(--f-texto); color: var(--laton-claro); text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
 .bm-cuenta { position: absolute; right: 2px; bottom: 0; font: 700 11px/1.2 var(--f-texto); color: #fff5dc; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
 
 /* Izquierda: el token, que asoma por encima del borde, y las armas equipadas */
-.bm-izq { display: flex; align-items: flex-end; gap: 16px; }
+/* Tan alta como la barra: el movimiento (.bm-mov) flota sobre su borde de arriba también sin armas (la de una criatura),
+   en lugar de tapar la primera fila de iconos */
+.bm-izq { position: relative; align-self: stretch; display: flex; align-items: flex-end; gap: 16px; }
 .bm-quien { position: relative; align-self: flex-end; margin-bottom: 1px; }
 .bm-quien .token { margin-top: -30px; }
 .bm-vel {
@@ -188,8 +191,15 @@
 .mesa-tv.compacta .bm-cresta { left: 50%; transform: translateX(-50%); }
 .mesa-tv.compacta .bm-apartados { left: 12px; right: 12px; bottom: calc(100% + 60px); }
 
-/* El movimiento en combate (M-3, diseno/Movimiento.dc.html §4): lo que queda, la tira, la velocidad y las acciones comunes */
-.bm-mov { display: flex; flex-direction: column; justify-content: center; gap: 5px; margin-left: 8px; min-width: 200px; max-width: 330px; align-self: stretch; padding: 4px 0; }
+/* El movimiento en combate (M-3, diseno/Movimiento.dc.html §4): lo que queda, la tira y la velocidad. Flota encima de las
+   armas, como la cresta encima de la rejilla, para no quitarle columnas a la barra (las acciones comunes van en ella) */
+.bm-mov {
+  position: absolute; left: 118px; bottom: calc(100% + 5px); z-index: 2; width: 230px;
+  display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 5px 16px 6px;
+  background: linear-gradient(180deg, #2c2116, #140f0a); border: 1px solid var(--laton);
+  clip-path: polygon(0 100%, 10px 0, calc(100% - 10px) 0, 100% 100%);
+  box-shadow: inset 0 1px 0 rgba(246, 226, 168, .25);
+}
 .bm-mov-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .bm-mov-tit { font: 600 10px var(--f-datos); letter-spacing: .14em; text-transform: uppercase; color: #8f846f; }
 .bm-mov-num { font: 500 12px var(--f-texto); color: #a7987c; white-space: nowrap; }
@@ -203,10 +213,29 @@
 .bm-velos button { padding: 0 8px; height: 20px; font: 600 11px var(--f-texto); color: #a7987c; background: none; border: 1px solid #4a3c26; border-radius: 10px; cursor: pointer; }
 .bm-velos button.on { color: #1a1206; background: #c49a45; border-color: #f0d38a; }
 .bm-mov-estado { font: italic 12px var(--f-texto); color: #cfe0f5; }
-.bm-comunes { display: grid; grid-template-columns: repeat(4, auto); gap: 3px; }
-.bm-comun { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px 0 3px; white-space: nowrap; cursor: pointer;
-  font: 600 12px var(--f-texto); color: #d8ccb3; background: #0f0c0a; border: 1px solid var(--laton-osc); }
-.bm-comun:hover, .bm-comun:focus-visible { border-color: var(--laton-claro); color: #f6e2a8; background: rgb(224 186 98 / .1); }
-.bm-comun.on { color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border-color: #f6e2a8; }
-.mesa-tv.compacta .bm-mov { min-width: 160px; }
-.mesa-tv.compacta .bm-comunes { grid-template-columns: repeat(2, auto); }
+.mesa-tv.compacta .bm-mov { position: static; align-self: center; width: 200px; clip-path: none; }
+
+/* Los costes de cada icono (CostesIcono.tsx): los iconos de BG3 de acción, adicional y reacción, pequeños abajo a la
+   izquierda; apagado el que no se puede pagar. El icono entero se oscurece con .agotado (arriba). */
+.bm-costes { position: absolute; left: 1px; bottom: 1px; display: flex; gap: 0; pointer-events: none; z-index: 1; }
+.bm-costes img, .bm-ic .bm-costes img { width: 13px; height: 13px; object-fit: contain; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.bm-costes img.falta, .bm-ic.agotado .bm-costes img.falta { filter: grayscale(1) brightness(.4); opacity: .75; }
+/* Las acciones comunes (Correr, Retirarse…): iconos de BG3 como los demás; la que ya está activa (Retirarse, Esquivar), con aro */
+.bm-ic.comun { --t: #c9b07a; cursor: pointer; }
+button.bm-ic.comun { color: inherit; }
+.bm-ic.comun.on, .bm-ic.comun-on { border-color: #f0d38a; box-shadow: 0 0 0 1px #0b0907, 0 0 10px rgb(240 211 138 / .55); }
+
+/* El medallón de la clase (MedallonClase.tsx): un escudo de latón abajo a la derecha del token, bajo el de la CA (a la
+   izquierda está el botón de viaje y arriba, las insignias del token) */
+.bm-clase {
+  position: absolute; right: -14px; bottom: 10px; z-index: 2; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  color: #f0d38a; outline: none; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #2a2116, #0b0907 75%);
+  box-shadow: 0 0 0 1.5px #b8954f, 0 0 0 3px #0b0907, 0 2px 5px rgba(0, 0, 0, .8);
+}
+.bm-clase img { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 1px 1px #000); }
+.bm-clase svg { filter: drop-shadow(0 1px 1px #000); }
+.bm-clase:hover, .bm-clase:focus-visible { box-shadow: 0 0 0 1.5px #f0d38a, 0 0 0 3px #0b0907, 0 0 10px rgb(240 211 138 / .5); }
+.mesa-tv.compacta .bm-clase { right: auto; left: 50px; bottom: -2px; width: 26px; height: 26px; }
+.mesa-tv.compacta .bm-clase img { width: 22px; height: 22px; }
+.mesa-tv.compacta .bm-clase svg { width: 16px; height: 16px; }

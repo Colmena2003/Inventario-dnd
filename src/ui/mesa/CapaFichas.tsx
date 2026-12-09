@@ -17,6 +17,7 @@ import {
 import { prepararInstancias } from '../../domain/encuentro';
 import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
+import { GolpesPv, RotulosSalvacion } from './GolpesPv';
 import { nuevoId } from '../../domain/reglas';
 import { enCombate } from '../../domain/accionesComunes';
 import { actoresParaCombate } from '../../domain/combateMesa';
@@ -32,7 +33,7 @@ import { centroEn, DibujoDificil, DibujoRegla, DibujoRuta, Etiqueta, modoDe, typ
 import type { VistaEscena } from '../../tablero/vista';
 import { useAvisar } from '../avisos';
 import { FilaInsignias } from './Insignias';
-import { AreasFijas, DibujoArea, useAreaViva } from './AreaMesa';
+import { AreasFijas, DibujoArea, EstallidosArea, HacesConjuro, useAreaViva } from './AreaMesa';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { Token } from '../Token';
@@ -128,7 +129,7 @@ function useDentroDelMapa(ref: RefObject<HTMLElement | null>) {
 
 /** Las fichas de la escena con todo lo de alrededor. Devuelve la capa para el lienzo y lo que el resto necesita. */
 export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, onBloque }: Opciones) {
-  const { estado, rol, hacerMesa, escribir, moverseActor, sync, actor } = useCofre();
+  const { estado, rol, hacerMesa, escribir, moverseActor, sync, actor, editarInstancia } = useCofre();
   const { efimero, escucharEfimero, yoPresente } = sync;
   const avisar = useAvisar();
   const personajes = useMemo(() => (rol?.tipo === 'jugador' ? [rol.personajeId] : []), [rol]);
@@ -275,6 +276,17 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const editar = useCallback((ids: string[], cambios: CambiosFichas) => {
     if (ids.length) hacerMesa({ tipo: 'editar-fichas', fichaIds: ids, cambios });
   }, [hacerMesa]);
+  /**
+   * Esconder o enseñar a los jugadores. Una criatura puede venir escondida de antes de ponerla en el mapa (las que se
+   * meten «escondidas»): eso cuenta como escondida y, al enseñarla, se enseña también ella, no solo su ficha.
+   */
+  const instanciaOculta = useCallback((v: FichaVista) => !!estado.instancias?.some((i) => i.id === v.ficha.actorId && i.oculta), [estado.instancias]);
+  const estaEscondida = useCallback((v: FichaVista) => !!v.ficha.oculta || instanciaOculta(v), [instanciaOculta]);
+  const alternarEscondidas = useCallback((vs: FichaVista[]) => {
+    const todas = vs.length > 0 && vs.every(estaEscondida);
+    editar(vs.map((v) => v.ficha.id), { oculta: !todas });
+    if (todas) vs.filter(instanciaOculta).forEach((v) => editarInstancia(v.ficha.actorId, { oculta: false }));
+  }, [editar, editarInstancia, estaEscondida, instanciaOculta]);
   /** M-4: mete en el combate a los actores de esas fichas (a la espera de su iniciativa) y avisa de los que ya estaban. */
   const alCombate = useCallback((ids: string[]) => {
     const { nuevos, yaEstan } = actoresParaCombate(estado, ids);
@@ -484,12 +496,12 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); alCombate(elegidas.map((v) => v.ficha.id)); return; }
       if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        editar(elegidas.map((v) => v.ficha.id), { oculta: !elegidas.every((v) => v.ficha.oculta) });
+        alternarEscondidas(elegidas);
       }
     };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
-  }, [elegidas, vistas, esDm, flechas, quitar, editar, alCombate]);
+  }, [elegidas, vistas, esDm, flechas, quitar, alternarEscondidas, alCombate]);
 
   // ---- La regla y el pincel de terreno difícil ----
   useEffect(() => {
@@ -623,7 +635,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const mundo = (x: number, y: number) => ({ left: ox + x * px, top: oy + y * px });
   const nombreCriatura = pendiente ? (estado.bestiario ?? []).find((c) => c.id === pendiente.criaturaId)?.nombre ?? 'Criatura' : '';
   const bajoSel = elegidas.length ? { x: Math.min(...elegidas.map((v) => v.ficha.x)), y: Math.max(...elegidas.map((v) => v.ficha.y + v.alto)) } : null;
-  const todasOcultas = elegidas.length > 0 && elegidas.every((v) => v.ficha.oculta);
+  const todasOcultas = elegidas.length > 0 && elegidas.every(estaEscondida);
   const todasBloqueadas = elegidas.length > 0 && elegidas.every((v) => v.ficha.bloqueada);
   const hayCriaturas = elegidas.some((v) => !v.esPersonaje);
   // ---- Las asas (Roll20): esquinas y lados estiran; la de arriba a la derecha gira ----
@@ -710,6 +722,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const trazos = (
     <>
       <AreasFijas g={g} />
+      <EstallidosArea g={g} />
+      <HacesConjuro g={g} />
+      <RotulosSalvacion registro={estado.registro} />
       <DibujoArea g={g} />
       {miRuta && (
         <>
@@ -828,7 +843,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           {esDm && <>
             <button type="button" title={todasOcultas ? 'Enseñar a los jugadores (H)' : 'Esconder a los jugadores (H)'}
               aria-label={todasOcultas ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'} aria-pressed={todasOcultas}
-              onClick={() => editar([...sel], { oculta: !todasOcultas })}><Ic24 d={todasOcultas ? D.ensenar : D.esconder} /></button>
+              onClick={() => alternarEscondidas(elegidas)}><Ic24 d={todasOcultas ? D.ensenar : D.esconder} /></button>
             <button type="button" title={todasBloqueadas ? 'Desbloquear' : 'Bloquear'} aria-label={todasBloqueadas ? 'Desbloquear' : 'Bloquear'}
               aria-pressed={todasBloqueadas} onClick={() => editar([...sel], { bloqueada: !todasBloqueadas })}><Ic24 d={D.candado} /></button>
           </>}
@@ -849,7 +864,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {menu && elegidas.length > 0 && (
         <MenuFicha pos={mundo(menu.x, menu.y)} esDm={esDm} elegidas={elegidas} todasOcultas={todasOcultas} todasBloqueadas={todasBloqueadas}
           onCerrar={() => setMenu(null)} onAbrir={() => { setMenu(null); abrir(elegidas[0]); }}
-          onEsconder={() => { setMenu(null); editar([...sel], { oculta: !todasOcultas }); }}
+          onEsconder={() => { setMenu(null); alternarEscondidas(elegidas); }}
           onBloquear={() => { setMenu(null); editar([...sel], { bloqueada: !todasBloqueadas }); }}
           onAltura={abrirAltura}
           onSuTamano={elegidas.some((v) => v.ficha.tam) ? () => { setMenu(null); editar([...sel], { tam: null }); } : undefined}
@@ -938,8 +953,9 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px` } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
-            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} actorId={fantasma ? undefined : f.actorId} />
+            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} muerte={v.muerte} actorId={fantasma ? undefined : f.actorId} />
         </span>
+        {!fantasma && <GolpesPv actorId={f.actorId} pv={v.pv} temp={v.temp} modoVida={v.modoVida} concentra={v.concentra} />}
         {/* Lo que le afecta (concentración, efectos con su icono, condiciones), fuera del escalado: mide lo mismo en
             pantalla a cualquier zoom (hudInfo.css, --c). Pulsar una insignia no arrastra la ficha. */}
         {actor && (

@@ -7,11 +7,11 @@ import { ARMAS, ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from '../../dom
 import { eleccionesDeNotas, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
 import { HERRAMIENTAS_CONOCIDAS } from '../../domain/competenciasEquipo';
 import type { Eleccion, EleccionCaracteristica, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
-import type { Borrador, Paso } from '../../domain/creador';
+import { catalogoDeBorrador, type Borrador, type Paso } from '../../domain/creador';
 import { conjuroPorNombre, tablasDeConjuros, type TablaConjuros } from '../../domain/conjurosSubclase';
 import { describirMod } from '../../domain/describir';
-import { edicionDe } from '../../domain/ediciones';
-import { catalogoDe, esDeDotes, fichaDeOpcion, motivoDote, pactoQueFalta, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
+import { edicionConjurosPj, edicionDe, edicionPj } from '../../domain/ediciones';
+import { esDeDotes, fichaDeOpcion, motivoDote, pactoQueFalta, type Catalogo, type DecisionesNivel, type Ganancia, type GananciaConjuros, type OpcionElegida } from '../../domain/progresion';
 import { validarHabilidad } from '../../domain/habilidades';
 import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
 import { describirMecanica } from '../../domain/mecanicasRasgo';
@@ -28,16 +28,20 @@ import { Icono } from '../piezas';
 import { ElegirOpcionDote, ElegirResistencias, pideOpcion, pideResistencia } from '../ElegirResistencias';
 import { sinAcentos as normal } from '../../domain/texto';
 
-/** El compendio de la edición de la party, que se carga aparte al abrir el creador. */
-export function useCatalogo(): Catalogo | null {
+/**
+ * El compendio que se carga aparte al abrir el creador: el de la edición del personaje (cada uno usa la suya, aunque
+ * la campaña sea de otra), con los conjuros de su edición de conjuros; sin personaje, el de la party.
+ */
+export function useCatalogo(p?: Pick<Personaje, 'edicion' | 'edicionConjuros'>): Catalogo | null {
   const { estado } = useCofre();
-  const edicion = edicionDe(estado);
+  const edicion = p ? edicionPj(estado, p) : edicionDe(estado);
+  const edicionConjuros = p ? edicionConjurosPj(estado, p) : edicion;
   const [cat, setCat] = useState<Catalogo | null>(null);
   useEffect(() => {
     let vivo = true;
-    cargarCompendio().then((l) => { if (vivo) setCat(catalogoDe(l, edicion)); }).catch(() => {});
+    cargarCompendio().then((l) => { if (vivo) setCat(catalogoDeBorrador(l, { edicion, edicionConjuros })); }).catch(() => {});
     return () => { vivo = false; };
-  }, [edicion]);
+  }, [edicion, edicionConjuros]);
   return cat;
 }
 

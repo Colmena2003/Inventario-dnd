@@ -309,6 +309,9 @@
 .lz-cab > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lz-cab h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
 .lz-cab small { font: 15px var(--f-datos); color: var(--texto-2); }
+/* El coste con su icono, en la misma línea de texto que lo que le sigue («Acción · Nivel 3 · 150 pies…») */
+.lz-cab small .coste-accion { align-items: baseline; }
+.lz-cab small .coste-accion .ic-accion { align-self: center; }
 .lz-ic { width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid #b874ff; border-radius: 8px; background: rgba(184, 116, 255, .12); color: #cfa6ff; overflow: hidden; }
 .lz-ic img { width: 100%; height: 100%; object-fit: cover; }
 .lz-bloque { display: flex; flex-direction: column; gap: 8px; }

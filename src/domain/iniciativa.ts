@@ -164,6 +164,16 @@ export function empezarCombate(e: Estado, ahora = Date.now()): { ok: true; estad
   return { ok: true, estado: alCambiarTurno(conEnc, { ...enc, activo: false }, primero, ahora) };
 }
 
+/** ¿Ya se llegó a ese turno antes (se volvió atrás después)? Se compara la ronda y el puesto en el orden. */
+function yaJugado(enc: Encuentro, s: { turno: string; ronda: number }): boolean {
+  const c = enc.cumbre;
+  if (!c) return false;
+  if (s.ronda !== c.ronda) return s.ronda < c.ronda;
+  const i = enc.orden.findIndex((p) => p.id === s.turno);
+  const j = enc.orden.findIndex((p) => p.id === c.turno);
+  return i >= 0 && j >= 0 && i <= j;
+}
+
 /**
  * Pasa el turno adelante o atrás. `desde` es de quién era: si ya ha cambiado (otro pulsó antes), no vale. Hacia
  * delante, acaba lo que acaba al final y al inicio de cada turno y pasa la ronda (turnos.ts); hacia atrás solo se
@@ -175,8 +185,10 @@ export function pasarTurno(e: Estado, dir: 1 | -1, desde: string | null, ahora =
   if (enc.turno !== desde) return { ok: false, motivo: 'El turno ya ha cambiado' };
   const s = siguienteTurno(e, enc, dir);
   if (!s) return { ok: false, motivo: dir > 0 ? 'Nadie puede actuar' : 'Es el primer turno del combate' };
-  if (dir > 0) return { ok: true, estado: alCambiarTurno(e, enc, s, ahora) };
-  // Hacia atrás, el turno al que se vuelve recupera su `turnoDesde`: lo que ya se tiró en él sigue tirado
+  // Hacia delante, solo si es un turno nuevo: tras volver atrás, rehacer los turnos ya jugados no recupera otra vez la
+  // acción ni las legendarias, ni acaba de nuevo lo de cada turno
+  if (dir > 0 && !yaJugado(enc, s)) return { ok: true, estado: alCambiarTurno(e, enc, s, ahora) };
+  // Hacia atrás (o adelante por turnos ya jugados), el turno recupera su `turnoDesde`: lo que ya se tiró sigue tirado
   return { ok: true, estado: { ...e, encuentro: { ...enc, turno: s.turno, ronda: s.ronda, turnoDesde: enc.inicios?.[s.turno] ?? ahora, avisos: [] } } };
 }
 

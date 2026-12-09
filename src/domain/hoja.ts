@@ -4,7 +4,7 @@
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
 import { alcanceArma, type AlcanceArma } from './alcances';
-import type { CritDano, Modo } from './dados';
+import { CRITICO_MIN, type CritDano, type Modo } from './dados';
 import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
@@ -310,10 +310,12 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const pasivas = { percepcion: pasiva('percepcion'), investigacion: pasiva('investigacion'), perspicacia: pasiva('perspicacia') };
 
   // Conjuros
+  // [5e] Caballero sobrenatural y Embaucador arcano: «Intelligence is your spellcasting ability for your wizard spells»
+  // (2014 y 2024). Su clase (Guerrero, Pícaro) no lanza: la característica la da la subclase.
   // La primera clase lanzadora (Guerrero 2 / Mago 3 lanza con INT). Cada conjuro puede llevar la suya (DatosConjuro.caracteristica)
   const carConj = p.caracteristicaConjuros !== undefined
     ? p.caracteristicaConjuros
-    : todasClases.find((c) => c.conjuros)?.conjuros ?? null;
+    : todasClases.find((c) => c.conjuros)?.conjuros ?? (p.clases.some(lanzaConInt) ? 'int' : null);
   let conjuros: Hoja['conjuros'] = null;
   if (carConj) {
     const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[carConj], mod[carConj]), mods, ['cdConjuros']);
@@ -427,7 +429,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   return {
     objeto: { id: ID_DESARMADO, nombre: NOMBRE_DESARMADO }, ranura: 'cuerpoACuerpo', indice: 0, car, bono, dado: r.dado, danoMod,
     dano: fijo ? String(Math.max(0, Number(r.dado) + n)) : r.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
-    tipo: r.tipo, extras: extrasActivos(h), critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true, alcance: '5 pies',
+    tipo: r.tipo, extras: extrasActivos(h), critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, alcance: '5 pies',
   };
 }
 
@@ -455,7 +457,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     return {
       objeto: { id: idArmaRasgo(rasgo, arma), nombre: arma.nombre }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono, dado, danoMod,
       dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h),
-      critico: Math.max(15, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
+      critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
       ...(arma.rango ? { alcance: textoEnPies(arma.rango) } : dist ? {} : { alcance: `${Math.max(5, arma.alcance ?? 5)} pies` }),
       alcancePies: alcanceArma({ rango: arma.rango, distancia: dist, alcance: arma.alcance }),
     } satisfies AtaqueArma;
@@ -536,7 +538,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     ...extrasActivos(h, o.id),
   ];
 
-  const critico = Math.max(15, (magia ? o.critico ?? 20 : 20) - rebajaCritico(h));
+  const critico = Math.max(CRITICO_MIN, (magia ? o.critico ?? 20 : 20) - rebajaCritico(h));
   if (!magia && o.requiereSintonizacion) notas.push('Sin sintonizar: no suma sus bonos mágicos');
   if (lanzada) notas.push('Lanzada');
   if (props.has('alcance')) notas.push('Alcance 10 pies');
@@ -574,3 +576,7 @@ export function ataqueDeObjeto(e: Estado, p: Personaje, o: Objeto): AtaqueArma |
 
 /** Texto corto de un modificador: «+2 FUE», «FUE 19», «Resistencia: fuego». */
 export { describirMod } from './describir';
+
+/** Subclases de Guerrero y Pícaro que lanzan conjuros de mago con INT (por id del compendio o por nombre). */
+const SUBCLASE_INT = /eldritch[- ]knight|arcane[- ]trickster|caballero (arcano|sobrenatural|m[ií]stico)|embaucador arcano|bribón arcano/i;
+const lanzaConInt = (c: { subclase?: string; subclaseId?: string }) => SUBCLASE_INT.test(`${c.subclaseId ?? ''} ${c.subclase ?? ''}`);

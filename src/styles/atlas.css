@@ -82,8 +82,8 @@
 .at-aviso small { font: 13px var(--f-datos); color: var(--fx-apagado); }
 
 /* ── Diálogo de una marca ── */
-.dialogo.at-dialogo { width: 720px; gap: 16px; }
-.dialogo.at-dialogo.estrecho { width: 480px; }
+.dialogo.at-ventana { width: 720px; gap: 16px; }
+.dialogo.at-ventana.estrecho { width: 480px; }
 .at-campo { display: flex; flex-direction: column; gap: 8px; }
 .at-campo .k { font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--fx-oro-tenue); }
 .at-campo .k small { text-transform: none; letter-spacing: 0; font-weight: 400; }

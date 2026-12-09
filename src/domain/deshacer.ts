@@ -16,10 +16,12 @@ import { DESHACIBLES_MESA } from './tiposMesa';
 import { DESHACIBLES_ATLAS } from './tiposAtlas';
 import { DESHACIBLES_CONOCIDOS } from './tiposConocidos';
 import { DESHACIBLES_TIENDAS } from './tiposTiendas';
+import { DESHACIBLES_INVESTIGACION } from './tiposInvestigacion';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
 import type { Documento, Estado, Objeto } from './tipos';
+import { igualDatos } from './igual';
 
 /** Lo que una acción cambió en una fila. `antes` null: la creó; `despues` null: la borró. */
 export interface CambioDeshacer {
@@ -52,7 +54,7 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   'borrar-habilidad', 'colocar-habilidad', 'usar-habilidad', 'gastar-conjuro', 'preparar-conjuro', 'aprender-conjuros', 'espacio', 'dado-golpe',
   // Vida, efectos y tiempo
   'cambiar-pv', 'pv-temporales', 'aplicar-efecto', 'editar-efecto', 'quitar-efecto', 'mover-area', 'terminar-concentracion', 'pasar-tiempo',
-  'fijar-reloj', 'descansar', 'usar-rasgo', 'lanzar-hechizo', 'usar-reaccion', 'contrahechizo', 'reaccion-criatura', 'resolver-turno', 'area-en-turno', 'usar-recarga', 'marcar-por-turno', 'marcar-muerte', 'gastar', 'moverse', 'repartir-px',
+  'fijar-reloj', 'descansar', 'usar-rasgo', 'lanzar-hechizo', 'usar-reaccion', 'contrahechizo', 'reaccion-criatura', 'resolver-turno', 'area-en-turno', 'usar-recarga', 'marcar-por-turno', 'marcar-muerte', 'gastar', 'atacar-arma', 'moverse', 'repartir-px',
   // Bestiario, criaturas en combate y diario
   'crear-criatura', 'editar-criatura', 'eliminar-criatura', 'encuentro', 'crear-instancias', 'quitar-instancias', 'editar-instancia',
   'retirar-derrotadas', 'legendaria', 'guardar-documento', 'borrar-documento',
@@ -66,6 +68,8 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   ...DESHACIBLES_CONOCIDOS,
   // Las tiendas (montarlas o quitarlas; los tratos no se deshacen)
   ...DESHACIBLES_TIENDAS,
+  // El tablero de investigación (accionesInvestigacion.ts)
+  ...DESHACIBLES_INVESTIGACION,
 ]);
 
 /** Tablas que no se deshacen: historiales (solo se añade) y récords (cuentan lo que pasó). */
@@ -73,7 +77,7 @@ const FUERA = new Set<NombreTabla>(['registro', 'peticiones', 'movimientos', 're
 /** Campos de una fila que tampoco: el historial de monedas va dentro de la fila del tesoro. */
 const CAMPOS_FUERA: Partial<Record<NombreTabla, string[]>> = { party: ['registroMonedas'] };
 
-const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const igual = igualDatos;
 const clave = (t: string, id: string) => `${t}\u0000${id}`;
 
 function filasDe(e: Estado): Map<string, { f: Fila; puesto: number }> {
@@ -117,8 +121,8 @@ export const invertir = (cambios: CambioDeshacer[]): CambioDeshacer[] => cambios
 
 // ── Leer y escribir una fila del estado ────────────────────────────
 
-type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos';
-const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos']);
+type Lista = 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos' | 'investigacion';
+const LISTAS = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion']);
 
 /** Los datos de una fila tal como los reparte tablas.ts (null si no está). */
 function leerFila(e: Estado, t: NombreTabla, id: string): Record<string, unknown> | null {
@@ -231,6 +235,21 @@ export function motivoDeshacer(e: Estado, rol: Rol | null, cambios: CambioDeshac
         if (filas.some((f) => 'autor' in f && f.autor !== (rol.tipo === 'jugador' ? rol.personajeId : ''))) return 'Esa marca es de otro: solo la cambia quien la puso';
         break;
       }
+      case 'investigacion': {
+        // El tablero de investigación (investigacion.ts): un jugador deshace lo suyo, y lo que movió de otro si no
+        // está bloqueado
+        const ahora = leerFila(e, 'investigacion', c.fila);
+        const mio = rol.tipo === 'jugador' ? rol.personajeId : '';
+        if (c.antes && c.despues && c.campos.every((k) => ['x', 'y', 'ancho', 'alto', 'actualizada'].includes(k))) {
+          if (ahora?.bloqueada) return 'Está bloqueado: desbloquéalo antes de moverlo';
+          break;
+        }
+        const filas = [ahora, c.antes, c.despues].filter(Boolean) as Record<string, unknown>[];
+        if (['oculta', 'loVen', 'revelada'].some((k) => !igual(c.antes?.[k], c.despues?.[k]))) return 'Lo que se esconde y se revela lo decide el Máster';
+        if (filas.some((f) => f.oculta || Array.isArray(f.loVen))) return 'Eso del tablero lo ha escondido el Máster';
+        if (filas.some((f) => 'autor' in f && f.autor !== mio)) return 'Eso alcanzó cosas de otro en el tablero: el Máster puede deshacerlo';
+        break;
+      }
       // Aquí solo llegan los jugadores (el Máster deshace todo)
       case 'tiendas': case 'tratos':
         return 'Las tiendas las cambia el Máster';
@@ -264,6 +283,7 @@ export function esSecreto(e: Estado, cambios: CambioDeshacer[]): boolean {
     if (c.t === 'documentos') return d.compartido !== 'todos' || d2.compartido !== 'todos';
     if (c.t === 'escenas') return !d.visible || !d2.visible;
     if (c.t === 'atlas') return !!d.secreta || !!d2.secreta;
+    if (c.t === 'investigacion') return !!d.oculta || !!d2.oculta || Array.isArray(d.loVen) || Array.isArray(d2.loVen);
     if (c.t === 'conocidos') return Array.isArray(d.loVen) || Array.isArray(d2.loVen);
     if (c.t === 'tiendas') return !d.abierta || !d2.abierta;
     if (c.t === 'tratos') return true;
@@ -310,7 +330,7 @@ const VERBOS: Partial<Record<TipoAccion, string>> = {
   'aplicar-efecto': 'Aplicar', 'editar-efecto': 'Editar un efecto de', 'quitar-efecto': 'Quitar un efecto de', 'mover-area': 'Mover el área de',
   'terminar-concentracion': 'Concentración de', 'pasar-tiempo': 'Pasar el tiempo', 'fijar-reloj': 'Poner el reloj', descansar: 'Descansar',
   'usar-rasgo': 'Usar', 'lanzar-hechizo': 'Lanzar', 'usar-reaccion': 'Reacción de', 'marcar-muerte': 'Salvaciones de muerte de',
-  gastar: 'Acción de', moverse: 'Movimiento de', 'repartir-px': 'Repartir PX', 'crear-criatura': 'Añadir al bestiario',
+  gastar: 'Acción de', 'atacar-arma': 'Atacar con', 'accion-comun': 'Acción de', moverse: 'Movimiento de', 'repartir-px': 'Repartir PX', 'crear-criatura': 'Añadir al bestiario',
   'editar-criatura': 'Editar en el bestiario', 'eliminar-criatura': 'Quitar del bestiario', encuentro: 'Apuntar un encuentro con',
   'crear-instancias': 'Meter criaturas en el combate', 'quitar-instancias': 'Sacar criaturas del combate', 'editar-instancia': 'Editar a',
   'retirar-derrotadas': 'Retirar las derrotadas', legendaria: 'Acción legendaria de', 'guardar-documento': 'Guardar',

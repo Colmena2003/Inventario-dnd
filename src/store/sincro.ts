@@ -537,9 +537,15 @@ export async function subirBlob(codigo: string, blob: Blob): Promise<string> {
 
 /** Lo que ocupan las imágenes de la campaña en el almacenamiento, en bytes (A1.10). null si no se puede saber. */
 export async function usoImagenes(codigo: string): Promise<number | null> {
-  const { data, error } = await sbDe(codigo).storage.from(BUCKET).list(codigo, { limit: 1000 });
-  if (error || !data) return null;
-  return data.reduce((n, a) => n + (Number((a.metadata as { size?: number } | null)?.size) || 0), 0);
+  // De 1000 en 1000: con más archivos, una sola página se quedaba corta y la cuota no frenaba nunca
+  const almacen = sbDe(codigo).storage.from(BUCKET);
+  let total = 0;
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await almacen.list(codigo, { limit: 1000, offset: desde });
+    if (error || !data) return null;
+    total += data.reduce((n, a) => n + (Number((a.metadata as { size?: number } | null)?.size) || 0), 0);
+    if (data.length < 1000) return total;
+  }
 }
 
 // ── Miembros: quién es quién en cada campaña (supabase/06-miembros.sql) ──────────────

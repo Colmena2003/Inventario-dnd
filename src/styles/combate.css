@@ -128,3 +128,7 @@
 @media (max-width: 600px) {
   .cmb-ef-cuerpo { grid-template-columns: 1fr; }
 }
+/* Rango de crítico: desplegable del 20 al 1 */
+select.cmb-rango { display: inline-block; height: 30px; min-width: 120px; padding: 0 8px; border: 1px solid var(--t-2c2419); border-radius: 4px; background: var(--t-120f0b); color: var(--oro-claro); font: 15px var(--f-texto); cursor: pointer; }
+select.cmb-rango:hover, select.cmb-rango:focus-visible { border-color: var(--oro); }
+.hab-tirada-extra select.cmb-rango { height: 26px; font-size: 13px; min-width: 100px; }

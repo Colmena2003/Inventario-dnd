@@ -181,17 +181,18 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     await dm.getByRole('button', { name: 'Navegación', exact: true }).click();
     await dm.getByRole('button', { name: 'Bestiario del Máster' }).click();
     await dm.getByRole('button', { name: 'Nueva criatura', exact: true }).click();
-    const editor = dm.getByRole('dialog');
-    const cajaEditor = await editor.boundingBox();
+    // El bestiario del Máster abre el taller de criaturas (ui/criatura/TallerCriatura.tsx)
+    const taller = dm.getByRole('dialog', { name: 'Nueva criatura' });
+    const cajaTaller = await taller.boundingBox();
     const viewport = dm.viewportSize()!;
-    expect(cajaEditor).not.toBeNull();
-    expect(cajaEditor!.x).toBeGreaterThanOrEqual(0);
-    expect(cajaEditor!.y).toBeGreaterThanOrEqual(0);
-    expect(cajaEditor!.x + cajaEditor!.width).toBeLessThanOrEqual(viewport.width + 1);
-    expect(cajaEditor!.y + cajaEditor!.height).toBeLessThanOrEqual(viewport.height + 1);
-    expect(await editor.locator('.tc-panel').evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+    expect(cajaTaller).not.toBeNull();
+    expect(cajaTaller!.x).toBeGreaterThanOrEqual(0);
+    expect(cajaTaller!.y).toBeGreaterThanOrEqual(0);
+    expect(cajaTaller!.x + cajaTaller!.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(cajaTaller!.y + cajaTaller!.height).toBeLessThanOrEqual(viewport.height + 1);
+    expect(await taller.locator('.tc-panel').evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
     const comprobarPanel = async () => {
-      const medidas = await editor.evaluate((el) => {
+      const medidas = await taller.evaluate((el) => {
         const caja = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
         const [izq, der] = Array.from(el.querySelector('.tc-cuerpo')!.children).map((x) => x.getBoundingClientRect());
         return { cab: caja('.tc-cab'), cuerpo: caja('.tc-cuerpo'), pestanas: caja('.tc-pestanas'), panel: caja('.tc-panel'), izq, der };
@@ -203,7 +204,7 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     await comprobarPanel();
     await dm.setViewportSize({ width: 1280, height: 720 });
     await dm.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => ok())));
-    const cajaReducida = await editor.boundingBox();
+    const cajaReducida = await taller.boundingBox();
     expect(cajaReducida!.x).toBeGreaterThanOrEqual(0);
     expect(cajaReducida!.y).toBeGreaterThanOrEqual(0);
     expect(cajaReducida!.x + cajaReducida!.width).toBeLessThanOrEqual(1281);
@@ -211,15 +212,17 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     await comprobarPanel();
     await dm.setViewportSize(viewport);
     await dm.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => ok())));
-    await editor.getByRole('textbox', { name: 'Nombre' }).fill('Mantícora');
-    await editor.getByRole('tab', { name: 'Acciones' }).click();
-    await editor.locator('.tc-panel').getByRole('button', { name: 'Añadir acción', exact: true }).click();
-    const accion = editor.locator('.tc-hab.abierta');
-    await accion.getByRole('textbox', { name: 'Nombre' }).fill('Rugido de piedra');
-    await accion.getByRole('textbox', { name: 'Descripción' }).fill('Los muros tiemblan.');
-    await editor.getByRole('button', { name: 'Crear criatura', exact: true }).click();
-    await expect(editor.getByRole('status')).toHaveText('Guardado');
-    await dm.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await taller.getByPlaceholder('Dragón rojo joven, Capitán bandido…').fill('Mantícora');
+    await taller.getByRole('tab', { name: 'Acciones', exact: true }).click();
+    await taller.getByRole('tabpanel').getByRole('button', { name: 'Añadir acción', exact: true }).click();
+    const accion = taller.getByRole('tabpanel');
+    // El nombre sale dos veces (el de la acción y el de la tarjeta que se ve en la mesa): es el mismo
+    await accion.getByLabel('Nombre', { exact: true }).first().fill('Rugido de piedra');
+    await accion.getByLabel('Descripción', { exact: true }).first().fill('Los muros tiemblan.');
+    await taller.getByRole('button', { name: 'Crear criatura' }).click();
+    await expect(dm.getByRole('dialog', { name: 'Mantícora' })).toBeVisible();
+    await dm.getByRole('dialog', { name: 'Mantícora' }).getByRole('button', { name: 'Cerrar', exact: true }).click();
+    // Al cerrar el taller se abre su ficha en el bestiario
     await dm.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await dm.getByRole('button', { name: 'Tablero', exact: true }).click();
     await dm.getByTitle('Criaturas', { exact: true }).click();
@@ -395,7 +398,8 @@ test('el máster elige un token para sus pruebas y salvaciones desde el registro
     await escenas.getByRole('button', { name: /^Prado del castillo/ }).click();
     await expect(token.getByRole('option')).toHaveCount(3);
     await dm.getByTitle('Cerrar las escenas').click();
-    await dm.locator('[data-ficha="ficha-lobo"]').click();
+    // La barrita de la ficha (con «Quitar del mapa») solo sale con Mayús + clic (d5db042)
+    await dm.locator('[data-ficha="ficha-lobo"]').click({ modifiers: ['Shift'] });
     await expect(token).toHaveValue('ficha-lobo');
     await dm.locator('[data-ficha="ficha-lobo"]').click({ button: 'right' });
     await dm.getByRole('menuitem', { name: 'Quitar del mapa' }).click();
@@ -409,6 +413,7 @@ test('el máster elige un token para sus pruebas y salvaciones desde el registro
     await peticion.getByRole('button', { name: /^Pedir a / }).click();
     await expect(registro(jug).getByRole('article').filter({ hasText: 'Cruzar el arroyo' })).toHaveCount(1);
   } finally {
-    await Promise.all([dm.context().close(), jug.context().close()]);
+    // Si la prueba se pasó de tiempo, el navegador ya está cerrado: que eso no tape el error de verdad
+    await Promise.all([dm.context().close(), jug.context().close()]).catch(() => {});
   }
 });

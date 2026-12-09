@@ -1,0 +1,56 @@
+// Lo que cuesta cada icono de la barra de mano y si se puede pagar ahora, como en BG3: debajo de cada icono salen sus
+// costes (acción, acción adicional, reacción) y, si falta alguno, el icono se oscurece. Si tiene varias del mismo (dos
+// acciones con la Oleada, Acelerar…), no se oscurece hasta gastar la última. Los usos, cargas y espacios de conjuro ya
+// los mira la barra aparte (sin usos, sin espacios): esto añade la economía del turno. Fuera de combate no se lleva la
+// cuenta del turno, así que la economía nunca falta.
+
+import { enCombate } from './accionesComunes';
+import { atacando, costeObjeto, recursoDe, type RecursoTurno } from './economia';
+import { gastoDe } from './fichaCriatura';
+import { tipoAccion } from './habilidades';
+import type { Estado, HabilidadCriatura, HabilidadPj, Objeto } from './tipos';
+
+export interface CosteBarra {
+  tipo: RecursoTurno;
+  /** No le queda ninguna este turno. */
+  falta: boolean;
+}
+
+/** ¿Le falta ese recurso este turno? Solo en combate. */
+export function faltaRecurso(e: Estado, actorId: string, r: RecursoTurno): boolean {
+  return enCombate(e, actorId) && recursoDe(e, actorId, r).quedan <= 0;
+}
+
+const con = (e: Estado, actorId: string, tipos: (RecursoTurno | null | undefined)[]): CosteBarra[] =>
+  tipos.filter((t): t is RecursoTurno => !!t).map((tipo) => ({ tipo, falta: faltaRecurso(e, actorId, tipo) }));
+
+/** Un rasgo o un conjuro: lo que diga su coste («Acción adicional», «1 reacción»). */
+export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj, 'coste'>): CosteBarra[] =>
+  con(e, actorId, [tipoAccion(h.coste)]);
+
+/** Un objeto: una acción, o lo que diga su texto (las pociones de 2024, adicional). */
+export function costesObjeto(e: Estado, actorId: string, o: Pick<Objeto, 'descripcion' | 'notas'>): CosteBarra[] {
+  const r = costeObjeto(o);
+  return r === 'objeto' ? [] : con(e, actorId, [r]);
+}
+
+/**
+ * Un arma (o Empujar y Agarrar, que van dentro de la acción de Atacar): la acción. Si está a mitad de una acción de
+ * Atacar (Ataque extra), los ataques que le quedan no la necesitan, así que no falta aunque ya esté gastada.
+ */
+export function costesArma(e: Estado, actorId: string): CosteBarra[] {
+  return [{ tipo: 'accion', falta: !atacando(e, actorId) && faltaRecurso(e, actorId, 'accion') }];
+}
+
+/** Una acción común (Correr, Esquivar…): la acción; las que van dentro de Atacar, como un arma. */
+export const costesComun = (e: Estado, actorId: string, c?: { ataque?: boolean }): CosteBarra[] =>
+  (c?.ataque ? costesArma(e, actorId) : con(e, actorId, ['accion']));
+
+/** Una acción de criatura: la que diga su ficha (las legendarias van aparte, con sus marcas propias). */
+export function costesCriatura(e: Estado, actorId: string, h: Pick<HabilidadCriatura, 'gasto' | 'tipo' | 'coste'>): CosteBarra[] {
+  const g = gastoDe(h);
+  return g === 'accion' || g === 'adicional' || g === 'reaccion' ? con(e, actorId, [g]) : [];
+}
+
+/** ¿Se oscurece? Si falta cualquiera de sus costes. */
+export const sinPagar = (costes: CosteBarra[]) => costes.some((c) => c.falta);

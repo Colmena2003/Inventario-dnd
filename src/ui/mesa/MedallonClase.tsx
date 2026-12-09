@@ -1,0 +1,34 @@
+// El medallón de la clase junto al token de la barra de mano, como en BG3: el emblema de su clase principal (la de más
+// nivel), el mismo de la ficha (los de BG3; el del Artífice, propio). Si la imagen no carga, el dibujo de siempre de la
+// clase (game-icons.net). Con varias clases, la ventana informativa las dice todas.
+
+import { useState } from 'react';
+import type { Personaje } from '../../domain/tipos';
+import { claseDe, emblemaDe } from '../clases';
+import { ICONO_CLASE } from '../iconosJuego';
+import { Icono } from '../piezas';
+import { useInfoHud } from './InfoHud';
+
+/** La clase principal: la de más nivel (a igual nivel, la primera que cogió). */
+export function clasePrincipal(p: Pick<Personaje, 'clases'>) {
+  return [...(p.clases ?? [])].filter((c) => claseDe(c.clase)).sort((a, b) => b.nivel - a.nivel)[0] ?? null;
+}
+
+export function MedallonClase({ p }: { p: Personaje }) {
+  const info = useInfoHud();
+  const [fallo, setFallo] = useState(false);
+  const c = clasePrincipal(p);
+  const clase = c && claseDe(c.clase);
+  if (!c || !clase) return null;
+  const url = fallo ? null : emblemaDe(clase);
+  const dibujo = (tam: number) => (url
+    ? <img src={url} alt="" width={tam} height={tam} draggable={false} onError={() => setFallo(true)} />
+    : <Icono d={ICONO_CLASE[clase]} size={tam * 0.62} />);
+  const todas = p.clases.map((x) => `${x.clase} ${x.nivel}${x.subclase ? ` (${x.subclase})` : ''}`);
+  return (
+    <span className={`bm-clase ${url ? 'emblema' : ''}`} tabIndex={0} aria-label={`Clase: ${todas.join(' / ')}`}
+      {...info(() => ({ icono: dibujo(80), nombre: todas.join(' / '), categoria: 'Clase', tono: 'neutro' }), 'arriba')}>
+      {dibujo(34)}
+    </span>
+  );
+}

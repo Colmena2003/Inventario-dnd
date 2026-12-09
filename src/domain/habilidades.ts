@@ -3,6 +3,7 @@
 // y usos que vuelven con un descanso (uso.ts, prepararRecarga). Hasta la versión 7 los rasgos cortos iban
 // aparte (`Personaje.rasgos`); `rasgosAHabilidades` los pasa aquí.
 
+import type { ReglaCritico } from './reglasMesa';
 import { conDadosDe, modoDeValor } from './ataques';
 import { CASEROS, combinarModos, conModo, critLimpio, dadosCriticos, parsearFormula, type Modo, type Seleccion } from './dados';
 import { efectosParaTarjeta, limpiarEfectos, validarEfectos } from './efectosAtaque';
@@ -82,7 +83,7 @@ export function validarHabilidad(h: HabilidadPj): string | null {
   }
   if (h.usosMax != null && !(Number.isInteger(h.usosMax) && h.usosMax >= 1 && h.usosMax <= 99)) return 'Los usos tienen que ser un número entre 1 y 99';
   for (const t of tiradas) {
-    if (t.critMin != null && !(Number.isInteger(t.critMin) && t.critMin >= 2 && t.critMin <= 20)) return 'El crítico tiene que ser un número natural del d20 (2 a 20)';
+    if (t.critMin != null && !(Number.isInteger(t.critMin) && t.critMin >= 1 && t.critMin <= 20)) return 'El crítico tiene que ser un número natural del d20 (1 a 20)';
     if (t.critDano?.modo === 'extra' && !parsearFormula(t.critDano.formula ?? '', CASEROS)) return `Escribe los dados del crítico de ${t.formula || 'su daño'}`;
   }
   return validarEfectos(h.efectosAtaque);
@@ -234,7 +235,7 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
  * anulan [5e]. En un ataque va su rango de crítico; en un daño crítico, su forma de crítico.
  */
 export function prepararTiradaHab(
-  h: Pick<HabilidadPj, 'nombre'>, t: TiradaHab, bonos: BonosConjuro = {}, opciones: { critico?: boolean } = {},
+  h: Pick<HabilidadPj, 'nombre'>, t: TiradaHab, bonos: BonosConjuro = {}, opciones: { critico?: boolean; mesa?: ReglaCritico } = {},
 ): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean; modo?: Modo; critMin?: number } | null {
   const f = parsearFormula(t.formula, CASEROS);
   if (!f) return null;
@@ -246,7 +247,7 @@ export function prepararTiradaHab(
   const base: Seleccion = f.modo ? { ...f.seleccion, d20: 1 } : f.seleccion;
   const modo = (base.d20 ?? 0) !== 1 ? undefined : hojaAtaque ? modoDeValor(hojaAtaque, t.modo, f.modo) : combinarModos(t.modo, f.modo);
   const extra = hojaAtaque ? conDadosDe(conModo(base, modo), hojaAtaque) : { seleccion: conModo(base, modo), modificador: 0 };
-  const dados = critico ? dadosCriticos({ seleccion: extra.seleccion, modificador: 0 }, t.critDano) : { seleccion: extra.seleccion, modificador: 0 };
+  const dados = critico ? dadosCriticos({ seleccion: extra.seleccion, modificador: 0 }, t.critDano, opciones.mesa) : { seleccion: extra.seleccion, modificador: 0 };
   const critMin = t.tipo === 'ataque' && t.critMin && t.critMin < 20 ? t.critMin : undefined;
   return {
     seleccion: dados.seleccion,

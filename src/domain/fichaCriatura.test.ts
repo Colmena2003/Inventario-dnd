@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
+import { TIPOS_DANO } from './catalogo';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { actorDe, ajustarDano, listaDefensas } from './actor';
 import { datosAccionCriatura, motivoNoPuede, prepararAtaqueCriatura } from './ataqueCriatura';
@@ -11,7 +12,7 @@ import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { maximoRecurso, recursoDe } from './economia';
 import { anadirInstancias, prepararInstancias } from './encuentro';
 import {
-  bonoAtaque, cdConjurosCriatura, competenciaDe, escribirDefensas, formulaParte, leerDefensas, recursosDe, salvacionesDeFicha,
+  bonoAtaque, cdConjurosCriatura, claveDano, competenciaDe, type DefensaTipo, escribirDefensas, formulaParte, leerDefensas, recursosDe, salvacionesDeFicha,
 } from './fichaCriatura';
 import { conSombra, prepararConjuroCriatura } from './lanzadorCriatura';
 import { hoja } from './hoja';
@@ -111,6 +112,26 @@ describe('la ficha', () => {
     expect(ajustarDano({ resistencias, inmunidades: [], vulnerabilidades: [] }, 10, 'cortante', true).dano).toBe(10);
     expect(ajustarDano({ resistencias, inmunidades: [], vulnerabilidades: [] }, 10, 'cortante', false, true).dano).toBe(10);
   });
+  it('defensas: las palabras con tilde no se cortan por la «o» o la «y» final', () => {
+    expect(leerDefensas('frío')).toEqual({ tipos: [{ tipo: 'frio' }], otras: [] });
+    expect(leerDefensas('inmune al frío y al fuego').tipos).toEqual([{ tipo: 'frio' }, { tipo: 'fuego' }]);
+    expect(leerDefensas('fuego o frío').tipos).toEqual([{ tipo: 'fuego' }, { tipo: 'frio' }]);
+    expect(leerDefensas('ácido, necrótico y psíquico').tipos.map((x) => x.tipo)).toEqual(['acido', 'necrotico', 'psiquico']);
+    expect(leerDefensas('frío y contundente de ataques no mágicos').tipos).toEqual([{ tipo: 'frio', noMagico: true }, { tipo: 'contundente', noMagico: true }]);
+    // Lo que no es un tipo sigue en «otras», tal cual
+    expect(leerDefensas('todo el daño')).toEqual({ tipos: [], otras: ['todo el daño'] });
+  });
+  it('defensas: escribirDefensas → leerDefensas devuelve lo mismo, con todos los tipos', () => {
+    const tipos: DefensaTipo[] = [...TIPOS_DANO.map((t) => ({ tipo: claveDano(t) })), { tipo: 'frio', noMagico: true }, { tipo: 'contundente', noMagico: true }];
+    const texto = escribirDefensas(tipos, ['daño de criaturas de la Infraoscuridad']);
+    expect(texto).toContain('frío');
+    expect(leerDefensas(texto)).toEqual({ tipos, otras: ['daño de criaturas de la Infraoscuridad'] });
+  });
+  it('defensas: el frío en español cuenta en el combate', () => {
+    const a = { resistencias: listaDefensas('frío'), inmunidades: listaDefensas('inmune al fuego y al frío'), vulnerabilidades: [] };
+    expect(ajustarDano({ ...a, inmunidades: [] }, 11, 'frío')).toEqual({ dano: 5, defensa: 'resistente' });
+    expect(ajustarDano(a, 11, 'cold').defensa).toBe('inmune');
+  });
 });
 
 describe('en combate', () => {
@@ -168,6 +189,26 @@ describe('en combate', () => {
     e = hacer(e, { tipo: 'ataque-criatura', plan: r.plan, entrada: entradaDe(r.plan) });
     expect(actorDe(e, b2)!.pvActual).toBe(antes - 12);
     expect(motivoNoPuede(e, e.instancias!.find((i) => i.id === b1)!, aliento)).toMatch(/recargando/);
+  });
+
+  it('Evasión contra un aliento de Destreza: la pícara no recibe nada si salva y la mitad si falla', () => {
+    const e0 = mesa();
+    const [b1] = ids(e0);
+    const pj = e0.personajes[0];
+    const deDes = { ...aliento, id: 'aliento-des', ataque: { ...aliento.ataque!, salvacion: { ...aliento.ataque!.salvacion!, car: 'des' as const } } };
+    const e = {
+      ...e0,
+      personajes: e0.personajes.map((p) => (p.id === pj.id ? { ...p, habilidades: [...(p.habilidades ?? []), { id: 'h-ev', nombre: 'Evasión', tipo: 'clase' } as never] } : p)),
+      bestiario: e0.bestiario!.map((c) => ({ ...c, habilidades: [...c.habilidades, deDes] })),
+    } as typeof e0;
+    // Con un 1 falla (6 de daño entero → 3); con un 20 salva (mitad → 0)
+    const falla = prepararAtaqueCriatura(e, { instanciaId: b1, habilidadId: 'aliento-des', objetivos: [pj.id] }, fijo(1));
+    if (!falla.ok) throw new Error(falla.motivo);
+    expect(falla.plan.danos.find((x) => x.actorId === pj.id)?.n).toBe(3);
+    expect(falla.plan.tarjeta.objetivos.find((o) => o.personajeId === pj.id)!.cambios).toContain('Evasión');
+    const salva = prepararAtaqueCriatura(e, { instanciaId: b1, habilidadId: 'aliento-des', objetivos: [pj.id] }, fijo(20));
+    if (!salva.ok) throw new Error(salva.motivo);
+    expect(salva.plan.danos.find((x) => x.actorId === pj.id)?.n ?? 0).toBe(0);
   });
 
   it('legendaria de coste 2: gasta del pozo y no deja pasarse', () => {

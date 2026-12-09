@@ -14,10 +14,11 @@ import '../styles/pnj.css';
 
 const normal = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
-export function Conocidos({ busqueda = '' }: { busqueda?: string }) {
+/** `abrir`: la persona que se abre al entrar (desde el tablero de investigación). */
+export function Conocidos({ busqueda = '', abrir }: { busqueda?: string; abrir?: string }) {
   const { estado, rol, hacerConocidos } = useCofre();
   const lista = estado.conocidos ?? [];
-  const [ver, setVer] = useState<string | null>(null);
+  const [ver, setVer] = useState<string | null>(abrir ?? null);
   const [nuevo, setNuevo] = useState(false);
   const [region, setRegion] = useState('');
   const [faccion, setFaccion] = useState('');

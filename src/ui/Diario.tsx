@@ -19,11 +19,12 @@ import { CampoLista } from './CampoLista';
 
 const nuevoDoc = (): Documento => ({ id: crypto.randomUUID(), titulo: '', texto: '', compartido: 'nadie', creado: 0, actualizado: 0 });
 
-export function Diario({ busqueda }: { busqueda: string }) {
+/** `abrir`: la página que se abre al entrar (desde el tablero de investigación). */
+export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }) {
   const { estado, rol } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const mios = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
-  const [ver, setVer] = useState<string | null>(null);
+  const [ver, setVer] = useState<string | null>(abrir ?? null);
   const [editando, setEditando] = useState<Documento | null>(null);
   const q = busqueda.trim().toLocaleLowerCase('es');
   // Los recursos (mapas, fichas, retratos) van en su biblioteca (Recursos.tsx)

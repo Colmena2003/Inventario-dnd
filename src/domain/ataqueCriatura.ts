@@ -20,10 +20,11 @@ import { tiradaDeValor } from './ataques';
 import { cdConcentracion } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
 import { condicionDe, defCondicion, efectosCondiciones } from './condiciones';
-import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, total, type Seleccion, type Tirada } from './dados';
+import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
+import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { gastar, recursoDe, type RecursoTurno } from './economia';
 import { edicionDe } from './ediciones';
-import { aplicar, valor } from './efectos';
+import { aplicar, sumar, valor } from './efectos';
 import {
   bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO,
 } from './fichaCriatura';
@@ -31,7 +32,7 @@ import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
-import { salvacionDeTirada } from './lanzamiento';
+import { evasionDe, salvacionDeTirada } from './lanzamiento';
 import { tirarSalvacion } from './salvaciones';
 import { concentracionDe } from './uso';
 import type {
@@ -189,12 +190,17 @@ export interface PlanAtaqueCriatura {
   privada: boolean;
 }
 
-/** Duplica los dados de una fórmula para el crítico [5e] y suma los de más. */
-function formulaCritica(formula: string, extra?: string): string {
+/**
+ * Los dados de una fórmula en un crítico y los de más: doblados [5e] o, con la regla de mesa «Máximo + tirada», una
+ * tanda al máximo (que va al número fijo) y la otra tirada. Los dados de más del ataque se tiran siempre.
+ */
+function formulaCritica(formula: string, extra?: string, mesa: ReglaCritico = 'doblar'): string {
   const f = parsearFormula(formula, CASEROS);
   if (!f) return formula;
-  const dados = Object.entries(f.seleccion).map(([t, n]) => `${(n ?? 0) * 2}${t}`);
-  return [...dados, ...(extra ? [extra] : []), ...(f.modificador ? [String(f.modificador)] : [])].join('+').replace(/\+-/g, '-');
+  const maximo = mesa === 'maximo';
+  const dados = Object.entries(f.seleccion).map(([t, n]) => `${(n ?? 0) * (maximo ? 1 : 2)}${t}`);
+  const fijo = f.modificador + (maximo ? rango(f.seleccion).max : 0);
+  return [...dados, ...(extra ? [extra] : []), ...(fijo ? [String(fijo)] : [])].join('+').replace(/\+-/g, '-');
 }
 
 /** Tira una fórmula (con mínimo 0) y la deja lista para la mesa. */
@@ -237,6 +243,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, 600) } : {}),
     },
   };
+  /** A quién le ha valido la Evasión (para decirlo una vez en su fila). */
+  const evasionAnotada = new Set<string>();
   const golpes: GolpeObjetivo[] = [];
   const resultados = new Map<string, ResultadoObjetivo>();
   const res = (id: string) => {
@@ -257,7 +265,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const misCond = efectosCondiciones(yo, edicionDe(e), yo.inmuneCondiciones);
 
   const tirarDanos = (partes: ParteResuelta[], critico: boolean, etiqueta: string) => partes.map((p, k) => {
-    const formula = critico ? formulaCritica(p.formula, p.critExtra) : p.formula;
+    const formula = critico ? formulaCritica(p.formula, p.critExtra, reglasMesaDe(e).critico) : p.formula;
     const conBono = k === 0 && bonoDano ? `${formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : formula;
     const t = tirarFormula(i, conBono, `${nombre} · ${etiqueta}${p.tipo ? ` ${p.tipo}` : ''}${critico ? ' (crítico)' : ''}`, generar);
     return t ? { t, tipo: p.tipo } : null;
@@ -272,6 +280,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     if (d.ataque !== undefined) {
       const contra = porObjetivo(e, id, d.cac, el.objetivosA5?.includes(id) ?? false);
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
+      // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
+      if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
       const vent = [...(v.vent ?? []), ...misCond.ventAtaques, ...contra.vent, ...(el.modo === 'ventaja' ? ['A mano'] : [])];
       const desv = [...(v.desv ?? []), ...misCond.desvAtaques, ...contra.desv, ...(el.modo === 'desventaja' ? ['A mano'] : [])];
       v = { ...v, ...(vent.length ? { vent } : {}), ...(desv.length ? { desv } : {}) };
@@ -331,7 +341,11 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
             plan.dados.push(t);
             plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
             // Lo que pide salvación no es un ataque: la resistencia «de ataques no mágicos» no la para
-            const aj = ajustarDano(objetivo, quitarMitad(Math.max(0, total(t)), st.supera, s.alSuperar), tipo, true);
+            // [5e] Evasión (el aliento de un dragón, con salvación de Destreza a mitad): nada si la supera, la mitad si no
+            const bruto = Math.max(0, total(t));
+            const evade = s.car === 'des' && s.alSuperar === 'mitad' && evasionDe(e, id);
+            const aj = ajustarDano(objetivo, evade ? (st.supera ? 0 : Math.floor(bruto / 2)) : quitarMitad(bruto, st.supera, s.alSuperar), tipo, true);
+            if (evade && !evasionAnotada.has(id)) { evasionAnotada.add(id); res(id).cambios.push('Evasión'); }
             suma += aj.dano;
             if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
           }

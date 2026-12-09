@@ -416,6 +416,8 @@
 @keyframes rm-v3 { 0%, 74% { opacity: 0; } 75%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rm-mueve, .rm-dentro, .rm-c1, .rm-c2, .rm-c3, .rm-velo, .rm-v1, .rm-v2, .rm-v3 { animation: none; } }
 .dialogo.rm-dialogo { width: 980px; }
+/* Paso 3 de «Nueva campaña»: hereda el overflow:hidden del paso 2 (herr-dialogo), pero aquí no hay lista con su propio scroll; la ventana entera se desplaza */
+.dialogo.herr-dialogo.rm-dialogo { overflow-y: auto; }
 .reglas-mesa { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .reglas-mesa .rm { grid-template-columns: 1fr; }
 .reglas-mesa.solo-ver .rm-op { cursor: default; }
@@ -458,7 +460,9 @@
   background: repeating-linear-gradient(45deg, transparent 0 calc(5px * var(--iz)), rgb(156 198 240 / .3) 0 calc(7px * var(--iz))); }
 .mf-placa, .mf-alto, .mf-candado { scale: var(--iz); }
 .mf-placa { position: absolute; left: 50%; top: calc(100% + 2px); translate: -50% 0; transform-origin: 50% 0; padding: 0 7px; white-space: nowrap; pointer-events: none;
-  font: 600 12px/18px var(--f-texto); color: var(--t-eedcb0); background: linear-gradient(180deg, rgb(26 20 14 / .92), rgb(12 10 8 / .92)); border: 1px solid var(--t-5e4c2c); border-radius: 2px; }
+  font: 600 12px/18px var(--f-texto); color: var(--t-eedcb0); background: linear-gradient(180deg, rgb(26 20 14 / .92), rgb(12 10 8 / .92)); border: 1px solid var(--t-5e4c2c); border-radius: 2px;
+  /* Como mucho vez y media su ficha en pantalla: al alejar el mapa los nombres no se montan unos sobre otros (el resto, «…») */
+  max-width: calc(150% / var(--iz)); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 .mf-alto { position: absolute; right: 0; bottom: 0; transform-origin: 100% 100%; translate: 30% 20%; padding: 0 5px; white-space: nowrap; pointer-events: none;
   font: 700 11px/16px var(--f-texto); color: #cfe0f5; background: #10202e; border: 1px solid #4d7499; border-radius: 8px; }
 .mf-candado { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; translate: -30% 20%; width: 16px; height: 16px; color: #e2c27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }
@@ -666,7 +670,10 @@
   background: rgba(14, 11, 8, .82); border: 1px solid rgb(from var(--ac) r g b / .5);
   font: 600 12px var(--f-datos); letter-spacing: .04em; color: #f0e2c0; pointer-events: none;
 }
-.area-asa .area-menu { left: 22px; top: -17px; scale: 1; }
+.area-asa .area-menu { left: 22px; top: -17px; scale: 1; width: 290px; }
+.area-asa .area-menu button small { white-space: nowrap; }
+/* Con su menú abierto, el rótulo de debajo no asoma entre el asa y el menú */
+.area-asa.abierta .area-asa-nombre { visibility: hidden; }
 .area-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid rgba(224, 186, 98, .18); }
 
 /* Las defensas de una criatura con los iconos de BG3 (CapaFichas, FichaMapa): bajo su placa, al pasar o elegirla */
@@ -684,3 +691,75 @@
 .mesa-ficha-cab h2 { margin: 0; font: 600 20px var(--f-titulo); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
 .mesa-ficha-cab h2 b { color: var(--oro-claro); font-weight: 600; }
 .mesa-ficha-cab .btn { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Cuando le cambia la vida a una ficha (GolpesPv.tsx): la cifra sube flotando y el token destella. Las cifras miden lo
+   mismo en pantalla a cualquier zoom (--iz), como la placa. */
+.mf-golpes { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.mf-destello { position: absolute; inset: 4%; border-radius: 50%; animation: mf-destello .6s ease-out forwards; }
+.mf-destello.dano { background: radial-gradient(circle, rgb(255 70 50 / .75), rgb(200 20 10 / .35) 55%, transparent 72%); }
+.mf-destello.cura { background: radial-gradient(circle, rgb(120 255 140 / .7), rgb(40 180 70 / .3) 55%, transparent 72%); }
+.mf-destello.temp { background: radial-gradient(circle, rgb(140 200 255 / .7), rgb(60 120 220 / .3) 55%, transparent 72%); }
+@keyframes mf-destello { 0% { opacity: 0; transform: scale(.8); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
+.mf-pila {
+  position: absolute; left: 50%; bottom: 62%; translate: -50% 0; display: flex; flex-direction: column; align-items: center;
+  gap: calc(1px * var(--iz, 1));
+}
+.mf-golpe {
+  position: relative; white-space: nowrap;
+  font: 800 calc(26px * var(--iz, 1)) / 1 var(--f-texto); letter-spacing: .02em;
+  -webkit-text-stroke: calc(1px * var(--iz, 1)) #1a0a06; paint-order: stroke fill;
+  text-shadow: 0 calc(2px * var(--iz, 1)) calc(4px * var(--iz, 1)) rgba(0, 0, 0, .9);
+  opacity: 0; animation: mf-golpe 1.4s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+.mf-golpe.dano { color: #ff6a4f; }
+.mf-golpe.cura { color: #7dff95; }
+.mf-golpe.temp { color: #8fc8ff; }
+/* «Salva» y «Falla» al resolverse un conjuro (RotulosSalvacion): más pequeños, en versalitas, por encima de la cifra */
+.mf-golpe.salva, .mf-golpe.falla { font-size: calc(17px * var(--iz, 1)); letter-spacing: .12em; text-transform: uppercase; }
+.mf-golpe.salva { color: #9fd0ff; }
+/* El ataque de una criatura: «Impacta» blanco cálido, «¡Crítico!» dorado y más grande, «Falla» gris */
+.mf-golpe.impacta, .mf-golpe.critico, .mf-golpe.fallo { font-size: calc(17px * var(--iz, 1)); letter-spacing: .1em; text-transform: uppercase; }
+.mf-golpe.impacta { color: #ffe2c2; }
+.mf-golpe.critico { color: #ffd34d; font-size: calc(22px * var(--iz, 1)); -webkit-text-stroke-color: #4a2a00; }
+.mf-golpe.fallo { color: #b9b2a5; }
+.mf-golpe.falla { color: #ffb347; }
+/* «¡Cae!» a 0 PV, grande y rojo oscuro; «Pierde …» la concentración, azul de la insignia de concentración */
+.mf-golpe.cae { font-size: calc(24px * var(--iz, 1)); color: #ff3b2f; letter-spacing: .06em; text-transform: uppercase; }
+.mf-golpe.conc { font-size: calc(14px * var(--iz, 1)); color: #9cc6f0; font-style: italic; font-weight: 700; }
+@keyframes mf-golpe {
+  0% { opacity: 0; transform: translateY(0) scale(.6); }
+  12% { opacity: 1; transform: translateY(-20%) scale(1.25); }
+  25% { transform: translateY(-40%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-160%) scale(.95); }
+}
+@media (prefers-reduced-motion: reduce) { .mf-destello { animation: none; opacity: .5; } .mf-golpe { animation: none; opacity: 1; } }
+
+/* El estallido de un área instantánea (AreaMesa.tsx, EstallidosArea): la forma se enciende del color del conjuro,
+   crece un poco y se desvanece, en el tablero de todos */
+.mt-svg.area-estallido { z-index: 2; }
+.area-estallido > * {
+  fill: rgb(from var(--ac) r g b / .55); stroke: rgb(from var(--ac) r g b / 1); stroke-width: calc(3px * var(--iz, 1));
+  filter: drop-shadow(0 0 calc(10px * var(--iz, 1)) var(--ac)) drop-shadow(0 0 calc(24px * var(--iz, 1)) rgb(from var(--ac) r g b / .7));
+  transform-box: fill-box; transform-origin: center; opacity: 0;
+  animation: area-estalla 1.4s cubic-bezier(.15, .8, .3, 1) forwards;
+}
+@keyframes area-estalla {
+  0% { opacity: 0; transform: scale(.35); fill: rgb(255 250 230 / .9); }
+  15% { opacity: 1; transform: scale(1.04); }
+  35% { fill: rgb(from var(--ac) r g b / .55); transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) { .area-estallido > * { animation: area-estalla-quieto 1.4s linear forwards; } }
+@keyframes area-estalla-quieto { 0%, 70% { opacity: .8; } 100% { opacity: 0; } }
+
+/* El haz de un conjuro (AreaMesa.tsx, HacesConjuro): una raya de luz del color del conjuro que va de quien lo lanza a cada
+   objetivo, con un destello al llegar, y se desvanece */
+.mt-svg.haces-conjuro { z-index: 3; overflow: visible; }
+.haz, .haz-halo { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: haz-viaja 1.1s cubic-bezier(.3, .7, .3, 1) forwards; }
+.haz { stroke: #fff8e6; stroke-width: calc(2.5px * var(--iz, 1)); }
+.haz-halo { stroke: var(--ac); stroke-width: calc(9px * var(--iz, 1)); opacity: .55; filter: blur(calc(3px * var(--iz, 1))); }
+.haz-punta { fill: var(--ac); opacity: 0; filter: blur(calc(4px * var(--iz, 1))); transform-box: fill-box; transform-origin: center; animation: haz-llega 1.1s ease-out forwards; }
+@keyframes haz-viaja { 0% { stroke-dashoffset: 1; opacity: 1; } 30% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes haz-llega { 0%, 25% { opacity: 0; transform: scale(.4); } 40% { opacity: .9; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) { .haz, .haz-halo { animation: none; stroke-dashoffset: 0; opacity: .5; } .haz-punta { animation: none; } }

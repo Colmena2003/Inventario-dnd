@@ -102,7 +102,9 @@ function aplicarCura(e: Estado, c: CuraDados): Estado {
   const grupos = dadosGolpeDe(p);
   for (const d of c.dados) {
     const g = grupos.find((x) => `d${x.caras}` === d.tipo);
-    if (g) g.usados = Math.min(g.total, g.usados + 1);
+    // Si ese dado ya se gastó (otro descanso pedido mientras rodaban los dados), no cura dos veces
+    if (!g || g.usados >= g.total) throw new Error(`${primerNombre(p.nombre)} ya no tiene dados de golpe ${d.tipo} sin gastar`);
+    g.usados += 1;
   }
   const conDados = fijar(e, p.id, (x) => ({ ...x, dadosGolpeUsados: usadosDe(grupos) }));
   return cambiarPv(conDados, p.id, c.cura).estado;

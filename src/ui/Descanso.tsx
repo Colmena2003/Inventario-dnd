@@ -9,6 +9,7 @@ import { usa } from '../domain/herramientas';
 import { hoja } from '../domain/hoja';
 import { primerNombre, SACIEDAD_DESCANSO_LARGO } from '../domain/reglas';
 import { useCofre, type ResultadoDescanso } from '../store/cofre';
+import { reglasMesaDe, textoDescanso } from '../domain/reglasMesa';
 import { useAvisar } from './avisos';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
@@ -25,18 +26,18 @@ export function avisarDescanso(avisar: (t: string, error?: boolean) => void, tip
   ].filter(Boolean);
   const texto = `Descanso ${tipo}${partes.length ? `: ${partes.join(' · ')}` : ''}`;
   const error = !r.hechos.length;
-  if (r.tras) void r.tras.then(() => avisar(texto, error));
+  if (r.tras) void r.tras.then(() => avisar(texto, error), () => {});
   else avisar(texto, error);
 }
 
 const AYUDA: Record<Descanso, Record<'2014' | '2024', string>> = {
   corto: {
-    '2014': 'Una hora de pausa. Cada dado de golpe que gastes cura lo que salga + tu modificador de CON. Vuelven la magia del pacto y lo que se recarga con un descanso corto.',
-    '2024': 'Una hora de pausa. Cada dado de golpe que gastes cura lo que salga + tu modificador de CON (al menos 1). Vuelven la magia del pacto y lo que se recarga con un descanso corto.',
+    '2014': 'Cada dado de golpe que gastes cura lo que salga + tu modificador de CON. Vuelven la magia del pacto y lo que se recarga con un descanso corto.',
+    '2024': 'Cada dado de golpe que gastes cura lo que salga + tu modificador de CON (al menos 1). Vuelven la magia del pacto y lo que se recarga con un descanso corto.',
   },
   largo: {
-    '2014': 'Ocho horas. Todos los PV, la mitad de los dados de golpe (al menos 1), los espacios de conjuro, todos los usos y un nivel de agotamiento menos. Hace falta empezar con 1 PV o más.',
-    '2024': 'Ocho horas. Todos los PV y todos los dados de golpe, los espacios de conjuro, todos los usos y un nivel de agotamiento menos. Hace falta empezar con 1 PV o más.',
+    '2014': 'Todos los PV, la mitad de los dados de golpe (al menos 1), los espacios de conjuro, todos los usos y un nivel de agotamiento menos. Hace falta empezar con 1 PV o más.',
+    '2024': 'Todos los PV y todos los dados de golpe, los espacios de conjuro, todos los usos y un nivel de agotamiento menos. Hace falta empezar con 1 PV o más.',
   },
 };
 
@@ -82,7 +83,7 @@ export function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descan
             ))}
           </div>
         </header>
-        <p className="desc-ayuda">{AYUDA[tipo][edicion]} <span className="desc-ed">{nombreEdicion(edicion)}</span></p>
+        <p className="desc-ayuda">{textoDescanso(reglasMesaDe(estado).descansos, tipo)} {AYUDA[tipo][edicion]} <span className="desc-ed">{nombreEdicion(edicion)}</span></p>
 
         <ul className="desc-lista">
           {personajes.map((p) => {

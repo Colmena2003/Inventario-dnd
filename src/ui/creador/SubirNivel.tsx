@@ -27,7 +27,7 @@ export function SubirNivel({ p, onCerrar, onAviso }: { p: Personaje; onCerrar: (
   const { estado, subirNivel } = useCofre();
   // El modificador de CON de la hoja, con la raza, los objetos y las dotes
   const modCon = hoja(estado, p).mod.con;
-  const cat = useCatalogo();
+  const cat = useCatalogo(p);
   useEscape(onCerrar);
   const opciones = useMemo(() => (cat ? clasesParaSubir(cat, p) : []), [cat, p]);
   const [claseId, setClaseId] = useState<string | null>(null);

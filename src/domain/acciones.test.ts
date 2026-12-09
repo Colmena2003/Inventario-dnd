@@ -47,6 +47,13 @@ describe('acciones: se pueden guardar y repetir', () => {
     const tarde = accion({ tipo: 'mover-objeto', objetoId: o.id, destino: { propietario: { tipo: 'alijo' } }, desde: o.propietario }, dm);
     expect(() => aplicarAccion(cogido, tarde)).toThrow('Otro jugador lo ha movido antes');
   });
+
+  it('el mismo dueño con los campos en otro orden (como lo devuelve el servidor) no cuenta como movido', () => {
+    const o = objetoDe(e0, pj1.id);
+    const delServidor: Estado = { ...e0, objetos: e0.objetos.map((x) => (x.id === o.id ? { ...x, propietario: { id: pj1.id, tipo: 'personaje' } as typeof x.propietario } : x)) };
+    const a = accion({ tipo: 'mover-objeto', objetoId: o.id, destino: { propietario: { tipo: 'personaje', id: pj2.id } }, desde: { tipo: 'personaje', id: pj1.id } }, dm);
+    expect(() => aplicarAccion(delServidor, a)).not.toThrow();
+  });
 });
 
 describe('acciones: permisos en el dominio', () => {

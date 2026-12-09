@@ -74,8 +74,9 @@ Este ordenador **no tiene la memoria de Claude del PC 1**. Estas reglas la susti
   falla, lo resuelto se tacha con `--actualizar`); la lista legible es `docs/creador/PENDIENTE-AUTOMATIZAR.md`.
 - **Compendio de 5etools**: solo libros oficiales (fuera UA, *Partnered*, *Other* y Universes Beyond). El texto de
   5etools se queda **en inglés**; solo las etiquetas de la interfaz van en español. **Sin objetos mágicos**: solo
-  armas, armaduras y escudos base; los iconos de arma son las siluetas de su familia. Pregunta antes de añadir otra
-  categoría de objetos.
+  armas, armaduras y escudos base; los iconos de arma son las siluetas de su familia. **Excepción, el SRD 5.2**
+  (la dueña, 2026-12-07): sus monstruos como fichas de criatura con estadísticas y sus objetos mágicos como plantillas
+  de la Biblioteca; ningún otro libro. Pregunta antes de añadir otra categoría de objetos.
 - **Herramientas por campaña**: una pantalla o sistema nuevo es una herramienta opcional en `domain/herramientas.ts`
   (con su icono en `ui/Herramientas.tsx`, filtrada con `usa(estado, id)`; si está a medias, `pronto: true`).
 - **Novedades**: cada cambio que vean los jugadores lleva su entrada, contada para quien juega, en **un archivo nuevo**
@@ -87,7 +88,7 @@ Este ordenador **no tiene la memoria de Claude del PC 1**. Estas reglas la susti
   `ui/IconoAccion.tsx`), nunca con texto. No se cambian esos iconos.
 - **Monedas**: solo con `Moneda` (`ui/piezas.tsx`) y `Dinero/Precio/ValorPo/TextoConMonedas` (`ui/Dinero.tsx`).
 - **Iconos de conjuro propios**: skill `integrar-iconos` cuando la dueña pase una hoja de iconos.
-- **Descartado, no se propone**: importar el bestiario de 5etools (A2.3) y lo que quedaba de A.4 (notas del Máster en
+- **Descartado, no se propone**: importar el bestiario de 5etools (A2.3; **salvo el SRD 5.2**, ver arriba) y lo que quedaba de A.4 (notas del Máster en
   pantalla, enlaces del diario, semana/lunas/recordatorios, montones de botín de A4.5).
 - **Pruebas sin nube**: el servidor `dev` normal entra en la **campaña real** de los jugadores (JZSWK8). Para probar
   con clics usa `dev-sin-nube` (variables de Supabase vacías y una campaña local) o `supabase-local` + `dev-local`.
@@ -242,7 +243,7 @@ consulta: no la cambies). Recetas con ingredientes, prueba de herramientas, tiem
 DMG 2024), skill `automatizar-reglas`. Puede usar PNJ artesanos (C-5). Rama `cofre/crafteo`.
 
 ### C-9. (Solo si la dueña lo pide) El paquete principal por debajo de 500 kB
-Hoy 709 kB. Lo que queda es el motor de reglas (`acciones.ts` y lo que arrastra). Cambia importaciones
+Hoy 1074 kB (medido el 2026-12-07; eran 709 kB el 2026-11-30). Lo que queda es el motor de reglas (`acciones.ts` y lo que arrastra). Cambia importaciones
 en muchos archivos, también del PC 1: **antes de empezar, pregunta si el PC 1 tiene PR abiertos** y hazlo cuando no.
 
 ---

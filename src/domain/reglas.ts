@@ -5,6 +5,7 @@ import { CAMPOS_FICHA } from './tipos';
 import type {
   Categoria, Equipado, Estado, Monedas, Movimiento, Objeto, Personaje, Propietario, Rareza, TipoRanura,
 } from './tipos';
+import { igualDatos } from './igual';
 
 export const RAREZAS: Rareza[] = ['común', 'poco común', 'raro', 'muy raro', 'legendario', 'artefacto'];
 export const CATEGORIAS: Categoria[] = ['Armas', 'Armaduras', 'Pociones', 'Pergaminos', 'Materiales', 'Comida', 'Llaves/misión', 'Varios'];
@@ -14,8 +15,17 @@ export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** «Murdok» de «Murdok el Rojo»: así se llama a cada uno en avisos y botones. */
 export const primerNombre = (nombre: string) => nombre.split(' ')[0];
 
-/** El personaje que lleva el jugador (el nombre que eligió al entrar es el primer nombre de su personaje). */
-export const personajeDelJugador = (e: Estado, actor: string) => e.personajes.find((p) => primerNombre(p.nombre) === actor);
+/**
+ * Cómo firma el jugador de un personaje: su primer nombre, o el nombre entero si otro de la party empieza igual
+ * («Ana López» y «Ana Ruiz»). Con el primer nombre solo, la app confundía a las dos (bolsas privadas, dados…).
+ */
+export const nombreDeActor = (e: Pick<Estado, 'personajes'>, p: { id: string; nombre: string }) => {
+  const corto = primerNombre(p.nombre);
+  return e.personajes.some((x) => x.id !== p.id && primerNombre(x.nombre) === corto) ? p.nombre : corto;
+};
+
+/** El personaje que lleva el jugador, por cómo firma (nombreDeActor). */
+export const personajeDelJugador = (e: Estado, actor: string) => e.personajes.find((p) => nombreDeActor(e, p) === actor);
 
 // ── Características ────────────────────────────────────────────────
 
@@ -278,6 +288,12 @@ export function resolverDestino(e: Estado, d: Destino): Destino {
   return b ? { ...d, propietario: b.propietario, equipar: undefined } : d;
 }
 
+/** Si en la bolsa ya no cabe una pila más (sin contar `sin`). */
+function bolsaLlena(objetos: Objeto[], bolsaId: string, sin: string) {
+  const cap = objetos.find((x) => x.id === bolsaId)?.contenedor?.capacidad;
+  return !!cap && objetos.filter((x) => x.dentroDe === bolsaId && x.id !== sin).length >= cap;
+}
+
 /** Por qué no puede entrar un objeto en una bolsa (o null si puede). */
 export function motivoNoCabe(e: Estado, o: Objeto, bolsaId: string): string | null {
   const b = e.objetos.find((x) => x.id === bolsaId);
@@ -384,7 +400,7 @@ export const apilables = (a: Objeto, b: Objeto) =>
   (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null) &&
   // Lo oculto, lo sin identificar y lo de solo algunos no se apila (A1.3): cada uno se descubre por su lado
   !a.acceso && !b.acceso && !a.loVen?.length && !b.loVen?.length &&
-  (a.cargas ?? null) === (b.cargas ?? null) && CAMPOS_FICHA.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
+  (a.cargas ?? null) === (b.cargas ?? null) && CAMPOS_FICHA.every((k) => igualDatos(a[k] ?? null, b[k] ?? null));
 
 /**
  * Id nuevo: prefijo, hora y una parte aleatoria. La hora deja los ids en orden de creación; la parte aleatoria evita
@@ -497,8 +513,9 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
     cantidad: n,
     propietario: destino.propietario,
     equipadoEn: destino.equipar ?? null,
-    // [5e] La sintonía no depende de llevarlo equipado: solo se pierde al cambiar de dueño
-    sintonizado: cambiaDueno ? false : d.sintonizado,
+    // [5e] La sintonía no depende de llevarlo equipado: solo se pierde al cambiar de dueño. Un trozo separado de una
+    // pila sintonizada no lo está (si no, se pasaría del máximo de objetos sintonizados)
+    sintonizado: cambiaDueno || !entera ? false : d.sintonizado,
     posicion: pos,
   };
   // Una bolsa privada que cambia de manos deja de serlo: si no, nadie más podría ver lo que hay dentro
@@ -515,6 +532,8 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
     pila = pos !== undefined
       ? (ocupante && apilables(ocupante, movido) ? ocupante : undefined)
       : objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
+    // En una bolsa llena solo cabe si se junta con una pila igual (motivoNoCabe): aunque se suelte en otra casilla
+    if (!pila && dentro && bolsaLlena(objetos, dentro, movido.id)) pila = objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
   }
   if (pila) {
     objetos = objetos.map((x) => (x.id === pila!.id ? { ...x, cantidad: x.cantidad + n } : x));

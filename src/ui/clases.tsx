@@ -21,7 +21,8 @@ const ALIAS: Record<string, Clase> = Object.fromEntries([
 ]);
 
 
-const claseDe = (nombre: string): Clase | null => ALIAS[normal(nombre)] ?? null;
+/** La clase de 5e de un nombre («Maga», «Wizard» → «Mago»), o null si no es una. */
+export const claseDe = (nombre: string): Clase | null => ALIAS[normal(nombre)] ?? null;
 
 export function IconoClase({ clase, tam = 16 }: { clase: string; tam?: number }) {
   const c = claseDe(clase);
@@ -29,11 +30,17 @@ export function IconoClase({ clase, tam = 16 }: { clase: string; tam?: number })
   return <Icono d={ICONO_CLASE[c]} size={tam} className="icono-clase" />;
 }
 
+/** La imagen del emblema de una clase (el de BG3 del compendio; el del Artífice, propio), o null. */
+export function emblemaDe(clase: string): string | null {
+  const c = claseDe(clase);
+  return (c && ((EMBLEMAS as { nombre: string; iconoUrl?: string }[]).find((x) => x.nombre === c)?.iconoUrl ?? EMBLEMA_LOCAL[c])) || null;
+}
+
 /** Emblema de una clase: el del compendio si ya está subido; si no, su icono de siempre. */
 function EmblemaClase({ clase }: { clase: string }) {
   const [fallo, setFallo] = useState(false);
   const c = claseDe(clase);
-  const url = c && ((EMBLEMAS as { nombre: string; iconoUrl?: string }[]).find((x) => x.nombre === c)?.iconoUrl ?? EMBLEMA_LOCAL[c]);
+  const url = emblemaDe(clase);
   return (
     <span className="ficha-emblema" title={clase}>
       {url && !fallo ? <img src={url} alt={`Emblema de ${clase}`} onError={() => setFallo(true)} /> : c ? <Icono d={ICONO_CLASE[c]} className="icono-clase" /> : null}

@@ -5,13 +5,296 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Servidor (Supabase)
 (Lo pone al día la tarea C-1. El PC 1 lo mira antes de probar el tablero con la campaña real.)
-- SQL aplicado (lo hace el PC 1): hasta el `19` (`17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02, con el sí de la dueña).
+- SQL aplicado (lo hace el PC 1): hasta el `21` (`17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02; `20-pnj-registro` y `21-tiendas` el 2026-12-02, INC-8 en `cofre/incidencias`; todo con el sí de la dueña).
 - Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
 
 ## Pide a la Mesa
-(Lo que el Cofre necesita que cambie el PC 1. Nada por ahora.)
+(Lo que el Cofre necesita que cambie el PC 1.)
+- **C2, tablero de detective, pasa al Cofre** (decidido por la dueña el 2026-12-02): lo hace el PC 2 como herramienta
+  del cofre (`docs/hoja-de-ruta/TABLERO-INVESTIGACION.md`). Quitad C2 de vuestro M-10 en `PC1-MESA.md`; C3 sigue
+  siendo vuestro. Usará `TableroLienzo` sin cambios, como el Atlas; si necesita tocar `src/tablero/`, os lo pido aquí.
+
+## Pendiente (repaso del 2026-12-05)
+(Hecho fuera del PC 2, a petición de la dueña, cruzando `PC2-COFRE.md` con este diario y las ramas sin fusionar.
+El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
+- **Hecho:** C-3, C-4, C-5, C-7 y lo primero de C-6 (tamaño, idiomas, herramientas y pericias, conjuros a elegir).
+- **C-1, a medias:** pasar a tablas WUDZH9 y 52GC2C; cerrar `leer_party`/`guardar_party` (con su permiso); el bloqueo
+  de la cuota de 200 MB por campaña.
+- **C-2** (`mejora/comparativa-ataques`): sin hacer.
+- **C-6:** el resto de `PENDIENTE-AUTOMATIZAR.md`.
+- **C-8, crafteo:** sin empezar (la herramienta sigue con `pronto: true`).
+- **C-9:** solo si la dueña lo pide.
+- **Pedido por la Mesa:** ~~aplicar las reglas de mesa `descansos` y `critico`~~ hecho el 2026-12-06 en `cofre/reglas-mesa` (publicado en main 2fe7019): `REGLAS_SIN_APLICAR` queda vacía.
+- **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1).
+- **Ramas sin fusionar en `main`** (revisado el 2026-12-07 con la historia entera): solo `claude/keen-curie-to6tya`
+  (comercio completo, PR #43; renumerar su SQL `22`) y `cofre/incidencias` (`INCIDENCIAS.md`). Ya dentro y para
+  borrar con permiso: `cofre/tablero-investigacion`, `cofre/restos-auditoria`, `cofre/fichas-mayus`,
+  `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+
+**2026-12-07 · Fase 0 del análisis de campaña completa** (rama `claude/fervent-ptolemy-ub0kh5`, sesión en la nube, sin
+publicar; sin SQL). Plan en `docs/hoja-de-ruta/ANALISIS-CAMPANA-COMPLETA.md` (§5 bis). La dueña aprueba el **SRD 5.2**
+(monstruos como fichas de criatura y objetos mágicos como plantillas de la Biblioteca): apuntado en `DECISIONES.md`,
+README, `PC2-COFRE.md` y `TRASPASO.md`. Hecho: (1) **C-1, cuota con bloqueo**: `motivoCuota` y `CuotaLlena`
+(`domain/imagenes.ts`), frenada en `prepararImagen`/`prepararRecurso`/`publicarImagen` (`store/areas/ficha.ts`) antes de
+subir y sin el respaldo de meterla en la campaña como texto; `usoImagenes` (sincro.ts) pagina de 1000 en 1000; el
+rechazo silenciado en `main.tsx` (ya avisa en el pie). (2) `atlas.css` e `investigacion.css` se importan desde su
+pantalla (CSS principal 595 → 557 kB); el diálogo del Atlas pasa de `.at-dialogo` a `.at-ventana`, que ensanchaba la
+ventana de atajos. (3) Ramas revisadas: 5 ya están en `main` (borrarlas pide permiso). C-4 ya estaba hecho. Pruebas:
+1372 unitarias, build y comprobación en local (Atlas, investigación y atajos, sin errores). Novedad 2026-12-07-1100.
+Falta: pasar WUDZH9 y 52GC2C a tablas y cerrar `leer_party` (🔒, PC 1 según INC-4); C-9 (JS principal 1074 kB),
+confirmando antes que el PC 1 no tiene trabajo sin subir.
+
+**2026-12-06 · Fallos visuales del tablero, segunda vuelta** (rama `cofre/tablero-visual-2`, sale de `main` 28c4c7d,
+sin publicar; sin SQL). Pedido de la dueña: Telaraña y Esc, y buscar más. Telaraña blanca (`colorPropioConjuro` en
+glifos.tsx, usado en LanzarConjuro y en el haz). Esc/clic derecho al colocar el área de nada más elegir el conjuro cierra
+el diálogo (`ponerArea(alAbrir)`); desde «Colocar el área en el mapa», vuelve al diálogo. Encontrado y arreglado: iniciales
+del token por encima del velo de vida (token.css); el «+N» de insignias bajaba sobre el token (`.mf-ins` max-content con
+sitio para 4); nombres de fichas montados al alejar (`.mf-placa` máx. 1,5 × la ficha, con «…»); iconos de la barra
+encendidos tras un clic (`:focus-within` → `:has(:focus-visible)`). Pruebas: 1368, build, 13 e2e. Novedad 2026-12-06-1240.
+
+**2026-12-06 · Fallos visuales del tablero: áreas, salvaciones y capas** (rama `cofre/tablero-visual`, sale de `main`
+2fe7019, sin publicar; sin SQL). Encargo de la dueña («encuentra bugs visuales en el tablero, habilidades y
+automatización y soluciónalos»). Buscados con fotos en local «Prueba Moana» (semilla + 3 lobos, ogro y 14 conjuros de
+área en Tiana). Arreglado: (1) Guardianes espirituales y los que «designate creatures to be unaffected»: al ponerlos, la
+plantilla iluminaba y contaba a los suyos y el diálogo los marcaba (tiraban y recibían daño al lanzarlo): `sinLosSuyos` y
+`designaInafectados` (areasMesa.ts) en `ponerArea` (LanzarConjuro.tsx) y `PedidoArea.soloContrarios` (AreaMesa.tsx).
+(2) Salvación de criatura con el nombre dos veces («Ogro 1 · Salvación… · Ogro 1»): fuera del motivo (salvaciones.ts).
+(3) La tira de Movimiento tapaba la primera fila de la barra de una criatura: `.bm-izq` estirada (barraMano.css).
+(4) Criatura metida «escondida»: su menú decía «Esconder» y «Enseñar» no la enseñaba (solo miraba la ficha):
+`alternarEscondidas` (CapaFichas.tsx) cuenta la instancia y la enseña también. (5) Con el menú de un área abierto, su
+ayuda y su rótulo lo tapaban: InfoHud no abre la ayuda de un control con `aria-expanded`, rótulo escondido y menú más
+ancho (mesa.css). (6) Cabecera del diálogo de lanzar con el coste descolocado (chat.css) y «Colocar el área en el mapa»
+en dos líneas (hudInfo.css). Pruebas: 1368 unitarias, build y 13 e2e. Novedad 2026-12-06-1218. Nota: las rondas 1–13
+del tablero ya están publicadas (main 35bfc8c, PR #55) y las reglas de mesa también (main 2fe7019): donde abajo dice
+«sin publicar», ya lo están.
+
+**2026-12-06 · Reglas de mesa «critico» y «descansos» aplicadas, y rango de crítico del 20 al 1** (rama
+`cofre/reglas-mesa`, sale de `main` 35bfc8c, sin publicar; sin SQL). Con el sí de la dueña. `dadosCriticos` y
+`formulaCritica` aceptan la regla de la mesa (`mesa`), que solo manda si el ataque no tiene crítico propio; la usan
+`tiradaDano`, `tiradaDeEfecto`, `prepararTiradaHab` (con `opciones.mesa`), el registro (Chat.tsx), TirarArma, los rasgos
+(rasgosAuto, UsarRasgo) y las criaturas (`formulaCritica` de ataqueCriatura.ts). Textos «dados dobles» → `textoCritico`.
+Descansos: `segundosDescanso` en `descansarEfectos` (uso.ts) y en el reloj de `descansar` (acciones.ts); la ventana dice
+la duración (`textoDescanso`). El hambre sigue yendo por descanso, no por tiempo. Rango de crítico: `RANGOS_CRITICO`
+del 20 al 1 en un desplegable (`SelectorRango`), `CRITICO_MIN = 1` en hoja.ts (antes tope 15) y validaciones a 1–20; un
+1 natural es crítico si el rango llega al 1. Pruebas: `reglasMesaCofre.test.ts` (13), 1367 unitarias, build; a mano en
+local «Prueba Ariel» (copia de la semilla): crítico 1d8+13, descanso corto heroico 08:00 → 08:05, arma con crítico 12–20
+(un 17 natural sale «¡Crítico!»). Novedad 2026-12-06-1114.
+
+**2026-12-06 · Tablero, ronda 13: Ctrl+Z con la navegación plegada** (rama `cofre/tablero-ronda-13`, sobre la 12, sin
+publicar). `useAtajosDeshacer` (Deshacer.tsx) aparte de los botones; la Mesa lo pone siempre y sus `BotonesDeshacer`
+van con `atajos={false}` (sin doble deshacer). En el cofre, como antes. `captura-barra.ts --deshacer` (37 → 44 PV).
+
+**2026-12-06 · Tablero, ronda 12: Evasión contra acciones de criatura** (rama `cofre/tablero-ronda-12`, sobre la 11,
+sin publicar). `prepararAtaqueCriatura`: con salvación de DES a mitad y `evasionDe`, nada al superar y mitad al fallar;
+«Evasión» en la fila del objetivo.
+
+**2026-12-06 · Tablero, ronda 11: Evasión** (rama `cofre/tablero-ronda-11`, sobre la 10, sin publicar). Texto del
+compendio (clases.json, Evasion 2014/2024 de pícaro y monje). `DanoPendiente.car` (al lanzar y al repetir un área);
+`evasionDe` (rasgo «Evasion»/«Evasión» del personaje, no en 2024 si incapacitado; habilidad en la ficha de la criatura)
+y `factorDano` en `prepararDanoConjuro`; la nota dice «(Evasión)». No toca el daño de los ataques de criatura con
+salvación (ataqueCriatura.ts, alientos): hecho en la ronda 12.
+
+**2026-12-06 · Tablero, ronda 10: Guardianes espirituales sin herir a los suyos** (rama `cofre/tablero-ronda-10`, sobre
+la 9, sin publicar). Regla del texto oficial (2014: «designate any number of creatures you can see to be unaffected»;
+2024: «designate creatures to be unaffected»). `AreaEnMapa.excluyeAliados` (al lanzar, si la descripción lo dice) y
+`dentroDeArea` quita a los del bando de quien lo lanza (`afiliacionDe`: party y aliados juntos; neutral, solo él).
+
+**2026-12-06 · Tablero, ronda 9: rondas y tiradas pedidas** (rama `cofre/tablero-ronda-9`, sobre la 8, sin publicar).
+`AvisoTuTurno` (CombateMesa.tsx) también saca «Ronda N» al subir la ronda (a todos) y «Ronda N · Tu turno».
+`RotulosSalvacion`: la respuesta a una `pedida` con CD (no oculta) saca «Salva»/«Supera»/«Falla» sobre quien tira. Visto:
+entrar en un área en tu propio turno ya sale en pendientes (se calculan en directo); falta solo si te empujan dentro.
+
+**2026-12-06 · Tablero, ronda 8: ataques de criatura a la vista** (rama `cofre/tablero-ronda-8`, sobre la 7, sin
+publicar). `RotulosSalvacion` lee la primera línea de `cambios` de cada objetivo (ataqueCriatura.ts la escribe:
+«¡Crítico!», «Impacta», «Falla», «Pifia») y saca su rótulo. Pendiente: los ataques con arma de los personajes no dicen
+a quién atacan (el impacto se confirma a mano), así que no tienen rótulo. `captura-barra.ts --critico`.
+
+**2026-12-06 · Tablero, ronda 7: haces de conjuro** (rama `cofre/tablero-ronda-7`, sobre la 6, sin publicar).
+`HacesConjuro` (AreaMesa.tsx): por cada tarjeta de lanzamiento nueva (no repeticiones), un haz SVG de la ficha de quien
+lanza (`criatura` o `quien`) a cada objetivo visible de la escena, o al centro del `estallido`; color con
+`colorDeTarjeta` (estallido, tipo de daño, curación, dorado). `captura-barra.ts --haz` (lobo lejos, Rayo de fuego).
+
+**2026-12-06 · Tablero, ronda 6: la party en las áreas de control** (rama `cofre/tablero-ronda-6`, sobre la 5, sin
+publicar). `LanzarConjuro.elegibles`: en una zona entra la party si hay daño o salvación. `prepararLanzamiento`: el bloque
+de «aliados atrapados» va antes de los efectos; `partyFalla` (los de la party que fallan en una zona) recibe la marca y
+las condiciones de `condicionesConjuro.ts` como las criaturas.
+
+**2026-12-06 · Tablero, ronda 5: caer, concentración y altura** (rama `cofre/tablero-ronda-5`, sobre la 4, sin
+publicar). `GolpesPv`: «¡Cae!» al pasar a 0 PV y «Pierde X» / «Ahora: Y» cuando cambia `FichaVista.concentra`. Áreas en
+3D: `dentro(p, x, y, z)` con `z` = altura de la ficha en casillas (esfera: radio contando la altura; cilindro: hasta
+`alto`, que ahora guarda la plantilla circular; cubo: hasta su lado; línea: media anchura; cono: según se abre).
+`pillaFicha` usa `Huella.altura`; `dentroDeArea` añade el alto a los cilindros puestos antes.
+
+**2026-12-06 · Tablero, ronda 4: condiciones de los conjuros de control** (rama `cofre/tablero-ronda-4`, sobre la 3,
+sin publicar). `condicionesConjuro.ts`: lista cerrada comprobada en el compendio (Hold Person/Monster, Cause Fear, Crown
+of Madness, Tasha's Hideous Laughter con repetición al final del turno; Hypnotic Pattern, Fear, Dominate ×3, Entangle
+sin ella). `PlanLanzamiento.condiciones` → `aplicarLanzamiento` las pone con `DetalleCondicion.lanzamientoId`.
+`quitarEfectosSi` y `pasarTiempo` quitan las condiciones de los lanzamientos cuyos efectos se van (`sinCondicionesDe`);
+`aplicarSalvacionCondicion` al superar quita la marca del lanzamiento en ese actor (y con ella el resto de sus
+condiciones). Fuera a propósito: Ceguera/Sordera, castigos, Destierro, Dormir 2024, Asesino fantasmal, Encantar.
+
+**2026-12-06 · Tablero, ronda 3: salvaciones a la vista y áreas bajo el ratón** (rama `cofre/tablero-ronda-3`, sobre
+la 2, sin publicar). `RotulosSalvacion` (GolpesPv.tsx) escucha el registro y, por cada objetivo con salvación de una
+tarjeta de lanzamiento nueva, `emitirRotulo` → el `GolpesPv` de esa ficha saca «Salva»/«Falla». `AreaMesa`: el contexto
+gana `resaltar`; el asa de `AreaFija` al pasar el ratón ilumina a los de `dentroDeArea` (reusa `vivo` con `resalte`, sin
+redibujar) y su nombre dice cuántos. `captura-barra.ts --area`.
+
+**2026-12-06 · Tablero, ronda 2: caídos, efectos nuevos y curación en área** (rama `cofre/tablero-ronda-2`, sobre la
+ronda 1, sin publicar). `Token.muerte` (cayendo: corazón que late; estable: azul; muerto: calavera), calculado con
+`muerteDeActor` (fichasVista.ts, de `estadoMuerte`; criatura a 0 PV = muerta) en el mapa, la iniciativa, el grupo y la
+barra. `useNuevas` en `FilaInsignias`: la insignia nueva destella (`.ins.nueva`). `LanzarConjuro`: plantilla para aliados
+con esfera o cilindro a distancia (Curar heridas en masa), marca hasta `vista.maximo` con la party primero; color verde
+para curaciones (y su estallido).
+
+**2026-12-06 · Tablero, ronda 1: áreas y efectos visuales** (rama `cofre/tablero-ronda-1`, subida, sin publicar). Bucle de
+mejoras pedido por la dueña. `motivoNoLanzar` ya no limita a N los conjuros `enemigo` cuyo área apunta (`areaApunta`: no
+«radio»/«emanación», que suelen ser la luz o el estallido de un conjuro de un objetivo); `LanzarConjuro` solo abre la
+plantilla contra enemigos con esas áreas. `AreaEnMapa.alcancePies` para recolocar con alcance. Visual: `GolpesPv.tsx`
+(cifra flotante y destello en `FichaMapa` al cambiar pv/temp, según `modoVida`) y `EstallidosArea` (AreaMesa.tsx) con
+`TarjetaLanzamiento.estallido` para áreas sin duración. Ambos con `useAnimaciones` (Ajustes) y reduce-motion.
+`captura-barra.ts`: `--tablero`, `--golpe N`, `--estallido`. Propuestas que cambian reglas, sin hacer: salvación de la
+party en áreas de control sin daño, «excluir aliados» en Guardianes, Evasión, entrar/acabar turno en un área.
+
+**2026-12-06 · Barra de mano con iconos de BG3** (rama `cofre/barra-iconos-bg3`, PUBLICADO en main 5171a6e). Revisión visual pedida
+por la dueña tras el paso 5. Las acciones comunes salen de `MovimientoBarra` (ya solo pies y velocidades, flotando encima
+de las armas como la cresta) y van como iconos en la rejilla (`useAccionesComunes`, ids `comun:<id>`, grupo acciones);
+las de ataque (Empujar, Agarrar) rellenan los huecos de `Armas` (`repartoComunes`). Criaturas: sección «Comunes» en
+`BarraCriatura`. `CostesIcono` usa los iconos de acción de BG3 (`IconoAccion.tsx`); `MedallonClase` el emblema de la
+ficha (`emblemaDe` en `clases.tsx`, imagen del bucket público). Fijos nuevos en `iconosBg3.json`: esquivar →
+patient-defence, agarrar → grappled-condition (BG3 no tiene esas acciones). `scripts/captura-barra.ts`: fotos de la
+barra con la party de princesas (necesita `cofre-local`).
+
+**2026-12-06 · Barra de acciones, paso 5: concentración automática** (rama `cofre/concentracion-auto`, PUBLICADO en main 4dbc9ae).
+`automatizacion.ts`: `danosConcentracion(antes, después)` (quien se concentra, recibe daño, PV temporales incluidos, y
+sigue en pie) y `reaccionarPv` también para criaturas (a 0 PV o incapacitada pierde la concentración). En el almacén,
+`combate.trasAccion` (enganchado en `alHacer` de `cofre.tsx`, solo en el navegador que hizo la acción): tras
+`dano-conjuro`, `ataque-criatura`, `conjuro-criatura`, `area-en-turno` y `resolver-turno`, la salvación de todos; tras
+`cambiar-pv` y `aplicar-dano`, solo la de las criaturas (los personajes ya la tenían). Respeta el automatismo
+`concentracion` (apagado / confirmar). La CD usa la edición de la campaña (es de la mesa, según la regla de la casa).
+Texto oficial en `condiciones.json` (Concentración 2014 y 2024). Pruebas `concentracionAuto.test.ts`; a mano en
+«Prueba Cenicienta» (Garra de una criatura → salvación sola, CD 10). Pendiente: Rayo abrasador y parecidos (varias
+fuentes) hacen una sola salvación con el daño sumado.
+
+**2026-12-05 · Barra de acciones, paso 4: medallón de clase** (rama `cofre/conteo-recursos`, publicada en `main` 175ae8f el 2026-12-06; zona del PC 1
+con el sí de la dueña). `ui/mesa/MedallonClase.tsx`: escudo con el dibujo de la clase de más nivel (`ICONO_CLASE`,
+game-icons.net CC BY, no BG3) abajo a la derecha del token de la barra (a la izquierda está el botón de viaje y arriba,
+las insignias del token); ficha informativa con todas las clases. `claseDe` exportado de `ui/clases.tsx`. Solo en la
+barra de mano: los tokens del mapa no llevan medallón (proponer si se quiere).
+
+**2026-12-05 · Barra de acciones, paso 3: Ataque extra y acciones por edición** (rama `cofre/conteo-recursos`, publicada en `main` 175ae8f el 2026-12-06; zona del PC 1 con el sí de la dueña). `economia.ts`: `ataquesPorAccion` (Extra Attack/Ataque extra o
+adicional = 2, «(2)»/Two Extra Attacks = 3, «(3)»/Three = 4, Thirsting Blade = 2), `atacando`, `gastarAtaque` (otra
+acción al pasarse). `accionesComunes.ts`: Empujar/Agarrar `ataque: true` (un ataque de Atacar; 2024 sin tirada, CD 8 +
+FUE + competencia en el registro), `adicionalDe` (solo con Acción astuta / Nimble Escape), `comunesDe` por edición del
+actor: Buscar, Preparar, Usar un objeto (2014), Utilizar, Estudiar, Influir (2024). Texto de reglas: Ataque extra y
+Acción astuta en `clases.json`; Empujar/Agarrar 2024 como opción del Golpe desarmado en `clases.json` (Monk) y
+`dotes.json` (Grappler); el texto básico de 2014 (Shoving/Grappling) no está en el compendio local. Pendiente: Paso del
+viento (gasta ki) y el monje 2024 con DES para la CD. Pruebas en `costesBarra.test.ts`; a mano en «Prueba Cenicienta».
+
+**2026-12-05 · Barra de acciones, paso 2: costes y oscurecido** (rama `cofre/conteo-recursos`, publicada en `main` 175ae8f el 2026-12-06; zona del
+PC 1 con el sí de la dueña). `domain/costesBarra.ts` (qué cuesta cada icono y si falta: solo en combate, cuenta varias
+del mismo) y `ui/mesa/CostesIcono.tsx` (marcas: acción círculo verde, adicional triángulo naranja, reacción rombo
+violeta; formas propias, no de BG3). Puesto en `BarraMano.tsx` (rasgos, conjuros, objetos, armas: no se oscurecen
+mientras dura la acción de Atacar), `MovimientoBarra.tsx` (acciones comunes) y `BarraCriatura.tsx`. Pruebas
+`costesBarra.test.ts`; visto en local «Prueba Cenicienta».
+
+**2026-12-05 · Barra de acciones, paso 1: conteo de recursos** (rama `cofre/conteo-recursos`, publicada en `main` 175ae8f el 2026-12-06). La dueña
+pidió (2026-12-05) revisar la barra y pasarla a «a lo BG3» en 5 pasos; **toca zona del PC 1 con su sí**
+(`tiposMesa.ts` `DESHACIBLES_MESA` += `accion-comun`). Hecho: acción `atacar-arma` (`gastarPorAtaque`, contador
+`economia.ataques`: el primer ataque del turno gasta la acción y los demás van dentro); `gastar-conjuro` (no ritual),
+`usar-habilidad` (delta < 0) y `usar-objeto` (`costeObjeto`: «As a Bonus Action» → adicional, si no, acción) gastan
+en combate; `costeHabilidad` usa `rasgoDe` (conjuros de objetos); la Oleada (efectos que dan acciones «hasta el inicio de
+su turno») acaba aunque `turnos` esté apagado; `Encuentro.cumbre`: rehacer turnos ya jugados tras volver atrás no
+recupera nada. Pruebas en `conteoRecursos.test.ts`; a mano en local «Prueba Cenicienta». Siguen: paso 2 (oscurecer
+iconos por coste), 3 (acciones comunes por edición + Ataque extra), 4 (icono de clase en el token), 5 (concentración
+automática con conjuros y criaturas). Visto: Ctrl+Z en la Mesa solo va con el panel de navegación abierto.
+
+**2026-12-05 · Búsqueda de fallos, quinta y sexta ronda** (rama `cofre/arreglos-fallos-5`, publicada en `main` con el sí
+de la dueña). Pantallas: atajo +/− solo con la casilla en pantalla y sin diálogo; borrador del creador por campaña;
+`blur` en el arrastre de bolsas; cajón sin atajos 10-12; reparto marca personajes nuevos; color de Estadísticas al
+cerrar. Lógica: `aplicarCura` rechaza dados de golpe ya gastados; la promesa `tras` falla (`AccionNoHecha`) si la acción
+no se hace al parar los dados; `dados/mesa.ts` suelta caras (>150). Propuesto: `esperarTirada` se rinde a los 15 s con
+colas largas; `anotarTirada` no avisa si se rechaza. Revisión de permisos del servidor hecha: hallazgos dichos a la
+dueña en el chat (no se escriben aquí). Sin SQL.
+
+**2026-12-05 · Búsqueda de fallos, cuarta ronda** (rama `cofre/arreglos-fallos-4`, publicada en `main` con el sí de la
+dueña). `nombreDeActor` (`reglas.ts`): firma con el nombre entero si otro personaje empieza igual (`personajeDelJugador`
+y `actorDe` lo usan); espectador con nombre de personaje pasa a «X (espectador)»; `setRol` vacía tiradas y mensajes
+locales; el reloj conserva el mes por su nombre al cambiar de año. Fallos de la Mesa encontrados: en
+`cofre/incidencias` (INC nueva). Propuesto: crítico con más de 20 dados no se comparte (`MAX_DADOS`). Sin SQL.
+
+**2026-12-05 · Búsqueda de fallos, tercera ronda** (rama `cofre/arreglos-fallos-3`, publicada en `main` con el sí de la
+dueña). Inventario: bolsa llena al soltar en casilla, sintonía al dividir, `privadaPara` en `editarObjeto`, `leerCopia`
+valida y `importarCampana` no se queda colgada. Combate: `tirarSalvacion` falla sola FUE/DES con las condiciones que lo
+dicen; agotamiento 2024 en criaturas (salvación y ataque); avisos de caducidad con dueño (`avisosVisibles` esconde los
+de criaturas ocultas); deshacer curación a 0 PV devuelve las salvaciones de muerte. **Para el PC 1 si la dueña lo
+pide:** la tarjeta de ataque de una criatura oculta sale en el chat de todos (`ui/mesa/accionesCriatura.ts`).
+Pendiente de decidir: crítico a 0 PV = 2 fallos; deshacer daño no devuelve la concentración. Sin SQL.
+
+**2026-12-05 · Búsqueda de fallos, segunda ronda** (rama `cofre/arreglos-fallos-2`, publicada en `main` con el sí de
+la dueña). Petición de objeto sin identificar con su aspecto; «Traer» del tablero de investigación respeta
+`ocultaPara`/`soloPara`; `eliminar-criatura` y `encuentro` protegidos como `editar-criatura`; `tocaVisibilidad` con
+`igualDatos`; Caballero sobrenatural y Embaucador arcano lanzan con INT (`hoja.ts`); subir de nivel con la edición del
+personaje (`useCatalogo(p)`). Pendiente de decidir: característica por clase en multiclase (los conjuros no guardan su
+clase) y preparados 2014 por clase; **para el PC 1 si la dueña lo pide:** lo secreto del tablero de investigación
+viaja entero en las filas (`nivelFila` sin caso `investigacion`, SQL 22). Sin SQL.
+
+**2026-12-05 · Tiendas: la vuelta en las monedas de la campaña** (rama `cofre/tiendas-vuelta`, publicada en `main` con
+el sí de la dueña). `cobroEn`/`deltaPago` (`domain/tiendas.ts`) reciben `monedasActivas`: la vuelta y lo que paga la
+tienda van en oro, plata y cobre si la campaña los usa; lo que no llega a la más pequeña se lo queda la tienda. Sin SQL.
+
+**2026-12-05 · Búsqueda de fallos** (rama `cofre/arreglos-fallos`, publicada en `main` con el sí de la dueña). Comparar
+datos sin orden de claves (`domain/igual.ts`, `igualDatos`; el jsonb del servidor reordena), reparto convirtiendo sin
+perder monedas, no vender malditos equipados, líneas repetidas de trato sumadas, «NaN %» en Monedas. Sincronización:
+**aviso al PC 1**: `abrirCanalMesa` (`store/mesa.ts`) espera a que se cierre el canal `mesa:<código>` anterior antes de
+abrir otro (se quedaba muerto al entrar); en tablas, `leerTodo` ignora lotes con versión vieja y `recargar` sigue
+enviando lo pendiente si falla; `turnoRol` en `sesion.ts`. Pendiente de decidir: vuelta de tiendas en monedas que la
+campaña no usa; orden de listas en tablas (`diferencias` no compara `o`: ordenar/duplicar escenas, quizá SQL); dos
+pestañas comparten la cola de pendientes; salir mientras se comparte una campaña local. Sin SQL.
+
+**2026-12-05 · La web abre más deprisa** (rama `cofre/latencia`, publicada en `main` con el sí de la dueña). Iconos de
+BG3 fuera del archivo principal (`assetsInlineLimit` en `vite.config.ts`; 636 → 354 kB gzip), `monedasDe` pasa a
+`domain/monedas.ts`, monedas en WebP sin pérdida y `vercel.json` con caché de un año para `/assets` (antes Vercel lo
+servía todo con `max-age=0`). Medido en local, móvil con 4G lento: primer pintado ~4,9 s → ~3,4 s. **Aviso al PC 1:**
+no volváis a meter imágenes en el código principal; las de `src/assets/bg3` ya no se incrustan. Propuesto, sin hacer:
+partir el CSS, compendio por categorías, consultas en paralelo al abrir campaña. Sin SQL.
+
+**2026-12-05 · Tablero de investigación, fase 3** (misma rama, subida, sin PR, **sin publicar: INC-9**). Retratos vivos;
+traer páginas del Diario y lugares del Atlas; día de la campaña en cada pista y línea del tiempo; zonas de tinta.
+Detalle en `TABLERO-INVESTIGACION.md` §5. Con esto el plan del tablero está completo.
+- **SQL esperando permiso:** el mismo `22`, ahora también deja a un jugador mover y agrandar una zona de otro. Sin aplicar.
+- Pruebas: 25 en `investigacion.test.ts`; 1 comprobación más en `probar-tablas` (todo bien); 1291 unitarias y build en
+  verde. e2e: 11 bien y 2 mal en `mesa-fichas.e2e.ts` (bestiario del Máster en la Mesa), que **también fallan en `main`
+  limpio**: son del PC 1, no del tablero. A mano en «Prueba Mérida».
+
+**2026-12-05 · Tablero de investigación, fase 2** (rama `cofre/tablero-investigacion`, subida, sin PR, **sin publicar:
+INC-9**). Estados Teoría / Confirmado / Descartado; modo secreto del Máster; pistas a medias y para quién; revelación con
+el lacre estampándose y apunte en el registro; aviso de quién mueve un pergamino. Detalle en
+`TABLERO-INVESTIGACION.md` §5.
+- **SQL esperando permiso:** el mismo `22-investigacion.sql`, ahora también con `revelada` entre lo que solo cambia el
+  Máster. Sigue sin aplicar.
+- Pruebas: 22 en `investigacion.test.ts`; 2 comprobaciones más en `probar-tablas` (todo bien); 1288 unitarias y build en
+  verde. A mano en la campaña local «Prueba Mérida» como Máster y como Mérida. El aviso de quién mueve solo se ve con
+  servidor: no probado a mano.
+
+**2026-12-03 · Tablero de investigación, fase 1** (rama `cofre/tablero-investigacion`, subida, sin PR). Estilo «mesa de
+pergamino» elegido por la dueña (fantasía de rol, nunca detective moderno) y ocho añadidos para las fases 2 y 3 (ver
+`TABLERO-INVESTIGACION.md`). Hecho: varios tableros con cinta de color; imágenes (también con Ctrl+V), notas, pistas,
+sellos sueltos y fichas de la campaña; sello de lacre con color y dibujo; cordel de sello a sello con color, a trazos y
+etiqueta; atar y crear de un gesto; clic derecho; bloquear; doble clic para verlo en grande; «Abrir su ficha».
+- **SQL esperando permiso:** `supabase/22-investigacion.sql` (tabla `e_investigacion`; redefine `tablas_nombres`,
+  `estado_de_tablas`, `aplicar_accion` y `pasar_a_tablas` desde el 21). Lo aplica el PC 1 con el sí de la dueña cuando
+  esté en `main`. Sin él, en las campañas en tablas no se guarda nada del tablero; en las locales y en las de una fila, sí.
+- Pruebas: 15 en `investigacion.test.ts`; 9 comprobaciones nuevas en `probar-tablas` (en verde contra el servidor
+  local); 1251 unitarias, build y 13 e2e en verde. A mano en la campaña local «Prueba Mérida» como Máster y como Aldric.
+- Falta: fases 2 (estados, ocultos del Máster, revelar por partes y a quién, revelación con animación, aviso de quién
+  mueve) y 3 (retratos vivos, zonas de tinta, fecha de la campaña, arrastrar desde Diario y Atlas).
+
+**2026-12-02 · Tablero de investigación: plan** (rama `cofre/tablero-investigacion`, solo documentos). Encargo de la
+dueña con cuatro partes (elementos y varios tableros, chinchetas con color e icono, hilos, colaboración y control del
+DM). Decidido: va en el Cofre y lo hace el PC 2 (era C2 del PC 1). Plan por fases en `TABLERO-INVESTIGACION.md`.
+Antes de programar, enseñar a la dueña cómo se verá. SQL nuevo cuando toque (el siguiente libre tras el 21).
 
 **2026-12-02 · C-7, segunda vuelta: regateo en directo** (rama `cofre/tiendas-trato`, sale de main, sin publicar).
 Pedido por la dueña: (1) al vender, el jugador puede no poner precio (`Trato.sinPrecio`) y el Máster dice cuánto da;

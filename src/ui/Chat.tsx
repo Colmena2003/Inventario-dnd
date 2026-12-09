@@ -24,6 +24,7 @@ import { anotarEfimero, REPETIR_ESCRIBIENDO_MS, textoEscribiendo, type Escribien
 import { identidadDe, soloMirar } from '../domain/roles';
 import type { Caracteristica, EfectoAtaque, EntradaRegistro, Estado, Habilidad, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { reglasMesaDe } from '../domain/reglasMesa';
 import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
 import { useAvisar } from './avisos';
 import { useChat } from './chatCtx';
@@ -289,7 +290,7 @@ function ResultadoSuma({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
     <div className={`tj-suma ${pequeno ? 'pequeno' : ''} ${t.danoCritico ? 'critico' : ''}`}>
       <ConAyuda
         className="tj-suma-total"
-        ayuda={<AyudaTirada titulo={filas.length > 1 ? 'Daño total' : 'Tirada'} formulaTxt={formulaDe(t)} dados={t.dados} modificador={t.modificador} resultado={tot} nota={t.danoCritico ? 'Daño crítico: dados doblados' : undefined} />}
+        ayuda={<AyudaTirada titulo={filas.length > 1 ? 'Daño total' : 'Tirada'} formulaTxt={formulaDe(t)} dados={t.dados} modificador={t.modificador} resultado={tot} nota={t.danoCritico ? 'Daño de un golpe crítico' : undefined} />}
       >
         <b>{tot}</b>
         <small>{t.danoCritico ? 'crítico' : filas.length > 1 ? 'total' : formulaDe(t).replace(/\s+/g, '')}</small>
@@ -410,7 +411,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
   const base = { quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj) };
   const critico = ctx.esAtaque && ctx.crit === 'exito';
   const tirar = (ef: EfectoAtaque) => {
-    const prep = tiradaDeEfecto(ef, { critico });
+    const prep = tiradaDeEfecto(ef, { critico, mesa: reglasMesaDe(estado).critico });
     if (!prep) return;
     setPendiente(ef.id);
     void tirarYAnotar(crearTirada({ ...base, ...prep }), { respondeA: l.id, efectoId: ef.id }).finally(() => setPendiente(null));
@@ -438,7 +439,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
         const superada = salv && s ? supera(salv.tirada, s.cd) : null;
         const clase = hecha ? 'hecho' : est.listo ? 'listo' : est.descartado ? 'fuera' : 'espera';
         const etiqueta = hecha ? `${total(hecha.tirada)}${superada && s?.mitad ? ` · mitad ${Math.floor(total(hecha.tirada) / 2)}` : ''}` : est.motivo;
-        const formulaVista = ef.formula ? (critico && ef.tipo === 'dano' ? formulaCritica(ef.formula, ef.critDano) : ef.formula) : '';
+        const formulaVista = ef.formula ? (critico && ef.tipo === 'dano' ? formulaCritica(ef.formula, ef.critDano, reglasMesaDe(estado).critico) : ef.formula) : '';
         return (
           <details key={ef.id} className={`tj-ef ${clase} ${ef.tipo}`} open={est.listo && !hecha && clase !== 'fuera'}>
             <summary>
@@ -522,7 +523,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   /** «1d8+3», o «2d8+3» en un crítico: lo que pone el botón (con el crítico propio del arma o del rasgo). */
   const formulaBoton = (critico: boolean) => {
     if (atq) {
-      const d = tiradaDano(atq, { critico });
+      const d = tiradaDano(atq, { critico, mesa: reglasMesaDe(estado).critico });
       if (!d) return atq.dano;
       // Con varios tipos, cada uno con lo suyo: «1d8+5 perforante + 2d6 relámpago»
       if (d.partes) return d.partes.map((x) => `${formula(x.seleccion, x.modificador).replace(/\s+/g, '')}${x.tipo ? ` ${x.tipo}` : ''}`).join(' + ');
@@ -530,7 +531,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
     }
     if (!l.siguiente) return '';
     return [l.siguiente, ...(l.siguiente.mas ?? [])]
-      .map((x) => `${critico ? formulaCritica(x.formula, x.crit) : x.formula}${tipoDeMotivo(x.motivo) ? ` ${tipoDeMotivo(x.motivo)}` : ''}`).join(' + ');
+      .map((x) => `${critico ? formulaCritica(x.formula, x.crit, reglasMesaDe(estado).critico) : x.formula}${tipoDeMotivo(x.motivo) ? ` ${tipoDeMotivo(x.motivo)}` : ''}`).join(' + ');
   };
 
   const tirarDano = (critico: boolean) => {
@@ -546,7 +547,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
     // Todos sus tipos a la vez: 1d10 perforante y 1d6 frío, cada uno con su forma de crítico
     const partes = [l.siguiente, ...(l.siguiente.mas ?? [])].flatMap((parte) => {
       const f = parsearFormula(parte.formula, CASEROS);
-      return f ? [{ parte, dados: critico ? dadosCriticos(f, parte.crit) : f }] : [];
+      return f ? [{ parte, dados: critico ? dadosCriticos(f, parte.crit, reglasMesaDe(estado).critico) : f }] : [];
     });
     if (!partes.length) return;
     const juntas = partes.reduce<Seleccion>((s, x) => {

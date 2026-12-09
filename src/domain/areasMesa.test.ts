@@ -3,14 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
-import { areasAlEmpezarTurno, areasEnEscena, dentro, resolverAreaEnTurno, desplazar, moverAreaEfecto, pillaFicha, plantillaDe } from './areasMesa';
+import { areasAlEmpezarTurno, areasEnEscena, dentro, dentroDeArea, designaInafectados, sinLosSuyos, resolverAreaEnTurno, desplazar, moverAreaEfecto, pillaFicha, plantillaDe } from './areasMesa';
 import { terminarConcentracion } from './uso';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { aplicarDanoConjuro, aplicarLanzamiento, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from './lanzamiento';
 import type { Estado, HabilidadPj, Instancia, Personaje } from './tipos';
 
 const fichas = hechizos as unknown as EntradaConjuro[];
-const rasgo = (nombre: string) => rasgoDeEntrada(fichas.find((x) => x.nombre === nombre && x.version === '2014')!, `h-${nombre}`);
+const rasgo = (nombre: string, version = '2014') => rasgoDeEntrada(fichas.find((x) => x.nombre === nombre && x.version === version)!, `h-${nombre}`);
 
 describe('plantillas', () => {
   it('un cono de 15 pies sale del borde de quien lanza hacia el puntero y se abre tanto como largo es', () => {
@@ -32,6 +32,17 @@ describe('plantillas', () => {
     const p = plantillaDe({ forma: 'cubo', pies: 15 }, true, { x: 0.5, y: 0.5 }, { x: 0.8, y: 6 });
     expect(p).toMatchObject({ forma: 'cuadrado', c: { x: 0.5, y: 2.5 }, lado: 3 });
   });
+  it('la altura cuenta: una esfera de 20 pies no pilla al que vuela a 60; un cilindro de 40 de alto, a 30 sí', () => {
+    const bola = plantillaDe({ forma: 'esfera', pies: 20 }, false, null, { x: 5, y: 5 });
+    const encima = { x: 4.5, y: 4.5, ancho: 1, alto: 1 };
+    expect(pillaFicha(bola, encima, 'centro')).toBe(true);
+    expect(pillaFicha(bola, { ...encima, altura: 15 }, 'centro')).toBe(true);
+    expect(pillaFicha(bola, { ...encima, altura: 60 }, 'centro')).toBe(false);
+    const columna = plantillaDe({ forma: 'cilindro', pies: 10, alto: 40 }, false, null, { x: 5, y: 5 });
+    expect(pillaFicha(columna, { ...encima, altura: 30 }, 'centro')).toBe(true);
+    expect(pillaFicha(columna, { ...encima, altura: 50 }, 'centro')).toBe(false);
+  });
+
   it('la regla de plantillas decide si una ficha que solo roza está dentro', () => {
     const p = plantillaDe({ forma: 'esfera', pies: 5 }, false, null, { x: 0, y: 0 }); // radio de una casilla en la esquina
     expect(pillaFicha(p, { x: 0, y: 0, ancho: 1, alto: 1 }, 'centro')).toBe(true);
@@ -59,6 +70,50 @@ function lanzar(e: Estado, lanzadorId: string, h: HabilidadPj, el: Partial<Elecc
   if (!r.ok) throw new Error(r.motivo);
   return { plan: r.plan, estado: aplicarLanzamiento(con, r.plan) };
 }
+
+describe('conjuros contra enemigos con área', () => {
+  const sitio = { escenaId: 'esc', plantilla: { forma: 'circulo' as const, c: { x: 5, y: 5 }, r: 2 }, color: '#fff' };
+  it('Confusión (2024) con la plantilla en el tablero llega a todos los que pilla; sin plantilla, a uno', () => {
+    const { e, mago } = mesa();
+    const { plan } = lanzar(e, mago.id, rasgo('Confusion', '2024'), { criaturas: ['torpe', 'agil'], area: sitio });
+    expect(plan.tarjeta!.objetivos.map((o) => o.personajeId)).toEqual(['torpe', 'agil']);
+    expect(() => lanzar(e, mago.id, rasgo('Confusion', '2024'), { criaturas: ['torpe', 'agil'] })).toThrow(/como mucho a 1/);
+  });
+  it('un área instantánea lleva su estallido en la tarjeta; una que dura, no (se queda en el mapa)', () => {
+    const { e, mago } = mesa();
+    const bola = lanzar(e, mago.id, rasgo('Fireball'), { criaturas: ['torpe'], area: sitio });
+    expect(bola.plan.tarjeta!.estallido).toEqual({ escenaId: 'esc', plantilla: sitio.plantilla, color: '#fff' });
+    const luna = lanzar(e, mago.id, rasgo('Moonbeam'), { nivel: 2, criaturas: ['torpe'], area: sitio });
+    expect(luna.plan.tarjeta!.estallido).toBeUndefined();
+  });
+  it('Curar heridas en masa con la plantilla: cura a los marcados (hasta seis) y estalla en verde donde cayó', () => {
+    const { e, mago } = mesa();
+    const verde = { ...sitio, color: '#5fd17a' };
+    const { plan } = lanzar(e, mago.id, rasgo('Mass Cure Wounds'), { objetivos: [mago.id], area: verde });
+    expect(plan.tarjeta!.estallido?.color).toBe('#5fd17a');
+  });
+  it('Guardianes espirituales no afecta a los compañeros de quien lo lanza (los designa al lanzarlo); a los orcos, sí', () => {
+    const { e: e0, mago } = mesa();
+    const amiga = { ...estadoInicial().personajes[1], efectos: [], condiciones: [] };
+    const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc', actorId, x, y, creada: 1, actualizada: 1 });
+    const e = { ...e0, personajes: [...e0.personajes, amiga], fichas: [f('f1', mago.id, 5, 5), f('f2', amiga.id, 6, 5), f('f3', 'torpe', 4, 5)] } as unknown as Estado;
+    const circulo = { escenaId: 'esc', plantilla: { forma: 'circulo' as const, c: { x: 5.5, y: 5.5 }, r: 3.5 }, color: '#fff', sigue: true };
+    const sg = rasgo('Spirit Guardians');
+    const { estado } = lanzar(e, mago.id, sg, { area: circulo, elegido: sg.conjuro!.elige?.opciones[0] });
+    const ef = estado.personajes.find((p) => p.id === mago.id)!.efectos!.find((x) => x.area)!;
+    expect(ef.area!.excluyeAliados).toBe(true);
+    expect(dentroDeArea(estado, mago.id, ef.area!, 'centro')).toEqual(['torpe']);
+    // Al ponerla (el diálogo y el tablero): los suyos tampoco cuentan como dentro, en las dos ediciones
+    expect(sinLosSuyos(e, mago.id, [mago.id, amiga.id, 'torpe'])).toEqual(['torpe']);
+    const sg24 = (hechizos as EntradaConjuro[]).find((x) => x.nombre === 'Spirit Guardians' && x.version === '2024')!;
+    expect([sg.descripcion, sg24.descripcion].map(designaInafectados)).toEqual([true, true]);
+    expect(designaInafectados(rasgo('Fireball').descripcion)).toBe(false);
+  });
+  it('un conjuro de un objetivo con «radio» (Producir llama) sigue siendo de uno aunque venga con plantilla', () => {
+    const { e, mago } = mesa();
+    expect(() => lanzar(e, mago.id, rasgo('Produce Flame'), { criaturas: ['torpe', 'agil'], area: sitio })).toThrow(/como mucho a 1/);
+  });
+});
 
 describe('salvaciones automáticas de las criaturas', () => {
   it('Bola de fuego sobre dos criaturas: cada una tira la suya, la tarjeta lo dice y el daño les llega según la salvación', () => {
@@ -104,7 +159,7 @@ describe('áreas que se quedan en el mapa', () => {
     const { estado } = lanzar(e, mago.id, rasgo('Moonbeam'), { nivel: 2, criaturas: ['torpe'], area: sitio });
     const ef = estado.personajes[0].efectos!.find((x) => x.area)!;
     expect(ef.concentracion).toBe(true);
-    expect(ef.area).toMatchObject({ escenaId: 'esc', plantilla: sitio.plantilla, salvacion: { car: 'con' } });
+    expect(ef.area).toMatchObject({ escenaId: 'esc', plantilla: sitio.plantilla, salvacion: { car: 'con' }, alcancePies: 120 });
     expect(ef.area!.dano!.partes.length).toBeGreaterThan(0);
     expect(areasEnEscena(estado, 'esc').map((a) => a.efecto.id)).toEqual([ef.id]);
     // Se mueve; al perder la concentración, se va del mapa

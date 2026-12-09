@@ -12,9 +12,9 @@ import type { Catalogo, DecisionesNivel } from '../../domain/progresion';
 import { motorCreador, SIN_MOTOR } from '../motorCreador';
 import { nuevoId } from '../../domain/reglas';
 import type { HabilidadPj, Personaje } from '../../domain/tipos';
-import { CALIDAD_MAPA, LADO_MAPA, LADO_MAPA_LOCAL, LADO_MINIATURA } from '../../domain/imagenes';
+import { CALIDAD_MAPA, CuotaLlena, LADO_MAPA, LADO_MAPA_LOCAL, LADO_MINIATURA, motivoCuota } from '../../domain/imagenes';
 import { convertirImagen, LADO_IMAGEN, reducirImagen } from '../../ui/interaccion';
-import type { Base } from '../base';
+import { avisarPermiso, type Base } from '../base';
 import { subirBlob, subirImagen, usoImagenes } from '../sincro';
 
 /**
@@ -112,9 +112,21 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
     const eliminarPersonaje = (id: string) => { b.hacer({ tipo: 'eliminar-personaje', personajeId: id }, { avisar: true }); };
     const cambiarImagen = (personajeId: string, url: string) => { b.hacer({ tipo: 'imagen-personaje', personajeId, url }, { avisar: true }); };
 
+    const usoDeImagenes = async () => (codigo ? usoImagenes(codigo).catch(() => null) : null);
+    /** Frena la subida si la campaña ya no tiene sitio (CuotaLlena, con su aviso). Nunca se cuela dentro del estado. */
+    const comprobarCuota = async (bytes: number) => {
+      const motivo = motivoCuota(await usoDeImagenes(), bytes);
+      if (!motivo) return;
+      avisarPermiso(motivo);
+      throw new CuotaLlena(motivo);
+    };
+    /** Lo que ocupa una imagen en texto base64 una vez subida. */
+    const bytesDe = (dataUrl: string) => Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+
     const prepararImagen = async (f: File, lado = LADO_IMAGEN) => {
       const dataUrl = await reducirImagen(f, lado);
       if (!codigo) return dataUrl;
+      await comprobarCuota(bytesDe(dataUrl));
       try {
         return await subirImagen(codigo, dataUrl);
       } catch {
@@ -125,22 +137,28 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
       const lado = mapa ? LADO_MAPA : LADO_IMAGEN;
       const calidad = mapa ? CALIDAD_MAPA : undefined;
       if (codigo) {
+        let subido: { url: string; miniatura: string; ancho: number; alto: number; bytes: number } | null = null;
         try {
           const img = await convertirImagen(f, lado, calidad);
           const mini = await convertirImagen(f, LADO_MINIATURA);
+          await comprobarCuota(img.blob.size + mini.blob.size);
           const [url, miniatura] = await Promise.all([subirBlob(codigo, img.blob), subirBlob(codigo, mini.blob)]);
-          return { url, miniatura, ancho: img.ancho, alto: img.alto, bytes: img.blob.size };
-        } catch { /* sin almacenamiento: dentro de la campaña, como abajo */ }
+          subido = { url, miniatura, ancho: img.ancho, alto: img.alto, bytes: img.blob.size };
+        } catch (e) {
+          if (e instanceof CuotaLlena) throw e;
+          /* sin almacenamiento: dentro de la campaña, como abajo */
+        }
+        if (subido) return subido;
       }
       const pequeno = mapa ? LADO_MAPA_LOCAL : lado;
       const img = await convertirImagen(f, pequeno, calidad);
       const url = await reducirImagen(f, pequeno, calidad);
       return { url, ancho: img.ancho, alto: img.alto, bytes: img.blob.size };
     };
-    const usoDeImagenes = async () => (codigo ? usoImagenes(codigo).catch(() => null) : null);
 
     const publicarImagen = async (dataUrl: string) => {
       if (!codigo || !dataUrl.startsWith('data:')) return dataUrl;
+      await comprobarCuota(bytesDe(dataUrl));
       try { return await subirImagen(codigo, dataUrl); } catch { return dataUrl; }
     };
 

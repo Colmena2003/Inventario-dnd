@@ -124,7 +124,7 @@
 /* En el token del mapa: arriba a la izquierda, del mismo tamaño en pantalla a cualquier zoom (como la placa) */
 .mf-ins {
   --c: min(calc(22px * var(--iz)), calc(var(--lado, 60px) / 3));
-  position: absolute; left: calc(var(--c) * -.3); top: calc(var(--c) * -.45); z-index: 3; max-width: calc(var(--c) * 3.6 + 9px);
+  position: absolute; left: calc(var(--c) * -.3); top: calc(var(--c) * -.45); z-index: 3; width: max-content; max-width: calc(var(--c) * 4 + 8px); /* las 4 (INSIGNIAS_VISIBLES) en una fila, aunque pasen del ancho del token: el «+N» no baja encima de él */
 }
 .mf-ins .ins-fila { gap: 2px; }
 .mf-ins .ins { --ins: var(--c); }
@@ -243,6 +243,8 @@
 .area-cartel small { font: 600 11px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; color: #8a7a5c; }
 .lz-area { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .lz-area p { margin: 0; }
+/* El botón en una sola línea: cede el texto de al lado, que es el que se parte */
+.lz-area .btn { flex: none; white-space: nowrap; }
 
 /* Un tipo de daño con su icono y su color de BG3 (danoBg3.tsx), en cualquier pantalla */
 .tipo-dano { display: inline-flex; align-items: center; gap: 3px; color: var(--dc); font-weight: 600; white-space: nowrap; vertical-align: middle; }
@@ -266,3 +268,13 @@
 .defensas-bg3 { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; }
 .defensas-bg3 img { object-fit: contain; filter: drop-shadow(0 0 2px #000); }
 .defensas-bg3 .def-otras { display: inline-flex; min-width: 16px; height: 16px; align-items: center; justify-content: center; color: #e8dfcc; font: 600 12px var(--f-texto); }
+
+/* Una insignia recién puesta (Insignias.tsx, useNuevas): entra grande con un destello de su color y se asienta */
+.ins.nueva { animation: ins-nueva 1.2s cubic-bezier(.2, .8, .3, 1); z-index: 2; }
+@keyframes ins-nueva {
+  0% { transform: scale(2.2); opacity: 0; filter: brightness(2.5) drop-shadow(0 0 8px #fff3c8); }
+  30% { transform: scale(.9); opacity: 1; }
+  55% { transform: scale(1.12); filter: brightness(1.4) drop-shadow(0 0 6px #fff3c8); }
+  100% { transform: scale(1); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ins.nueva { animation: none; } }

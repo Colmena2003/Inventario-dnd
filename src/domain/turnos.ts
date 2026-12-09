@@ -73,6 +73,10 @@ function frontera(e: Estado, actor: string, momento: Momento, turnoDesde?: numbe
   return { estado: r, avisos };
 }
 
+/** ¿Da acciones, adicionales o reacciones de más? */
+const daEconomia = (mods: { objetivo: string }[] | undefined) =>
+  !!mods?.some((m) => m.objetivo === 'acciones' || m.objetivo === 'adicionales' || m.objetivo === 'reacciones');
+
 /**
  * Lo que pasa al cambiar de turno hacia delante: acaba lo de final del turno de `antes.turno`, pasa una ronda si se
  * ha dado la vuelta y acaba lo de inicio del turno de `despues.turno`. El encuentro queda con `despues`, la hora del
@@ -92,11 +96,18 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     // [5e] Una ronda son 6 segundos para todos
     const ids = r.personajes.map((p) => p.id);
     const conEfectos = pasarTiempo(r, ids, RONDA * (despues.ronda - antes.ronda));
-    for (const t of conEfectos.terminados) avisos.push({ id: '', texto: t });
+    // Con su dueño: lo de una criatura oculta solo lo ve el Máster (avisosVisibles)
+    conEfectos.terminados.forEach((t, k) => avisos.push({ id: conEfectos.de[k] ?? '', texto: t }));
     const conCond = pasarTiempoCondiciones(conEfectos.estado, RONDA * (despues.ronda - antes.ronda));
-    for (const t of conCond.terminadas) avisos.push({ id: '', texto: t });
+    conCond.terminadas.forEach((t, k) => avisos.push({ id: conCond.de[k] ?? '', texto: t }));
     // Y el reloj de la campaña avanza lo mismo
     r = avanzarReloj(conCond.estado, RONDA * (despues.ronda - antes.ronda));
+  }
+  if (despues.turno && !solo) {
+    // Aunque la mesa lleve los turnos a mano, lo que da acciones de más «hasta el inicio de su turno» (la Oleada de
+    // acción) acaba aquí: la economía del turno se recupera siempre (abajo), y si no, esa acción de más se quedaría
+    const quien = despues.turno;
+    r = quitarEfectosSi(r, (p, ef) => acabaEnTurno(ef.duracion, p.id, quien, 'inicio') && daEconomia(ef.modificadores));
   }
   if (despues.turno) {
     const f = solo ? frontera(r, despues.turno, 'inicio') : { estado: r, avisos: [] };
@@ -104,7 +115,8 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     avisos.push(...f.avisos);
   }
   const inicios = despues.turno ? { ...antes.inicios, [despues.turno]: ahora } : antes.inicios;
-  return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20), ...(inicios ? { inicios } : {}) } };
+  const cumbre = despues.turno ? { cumbre: { ronda: despues.ronda, turno: despues.turno } } : {};
+  return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20), ...(inicios ? { inicios } : {}), ...cumbre } };
 }
 
 /** Los avisos que puede ver quien mira: sin los de criaturas escondidas (ni las que no recibe) si no es el DM. */
@@ -172,6 +184,12 @@ export function aplicarSalvacionCondicion(e: Estado, actorId: string, clave: str
   const a = actorDe(e, actorId);
   const condiciones = a?.condiciones.filter((c) => claveCondicion(c) === clave) ?? [];
   if (!a || !condiciones.length) throw new Error('Esa condición ya no está');
-  if (exito) return cambiarCondicionesActor(e, actorId, { quitar: condiciones });
+  if (exito) {
+    const r = cambiarCondicionesActor(e, actorId, { quitar: condiciones });
+    // [5e] «Ending the spell on itself»: la de un conjuro (Inmovilizar persona) se lleva su marca y las demás condiciones
+    // que le puso (Risa horrible: Derribado e Incapacitado)
+    const lanz = a.detalleCondiciones[clave]?.lanzamientoId;
+    return lanz ? quitarEfectosSi(r, (p, ef) => p.id === actorId && ef.lanzamientoId === lanz) : r;
+  }
   return turno === undefined ? e : cambiarDetalleCondicion(e, actorId, clave, (d) => ({ ...d, salvadaEn: turno }));
 }

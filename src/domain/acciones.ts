@@ -45,9 +45,10 @@ import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionA
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
-import { gastar, gastarPorHabilidad, limpiarEconomia, moverse, type Recurso } from './economia';
+import { gastar, gastarPorAtaque, gastarPorHabilidad, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
+import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { validarCalendario } from './calendario';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
@@ -56,6 +57,7 @@ import { sincronizarDefensas } from './fichaCriatura';
 import { esAccionAtlas, motivoAccionAtlas, reducirAtlas, type CuerpoAccionAtlas } from './accionesAtlas';
 import { esAccionConocidos, motivoAccionConocidos, reducirConocidos, type CuerpoAccionConocidos } from './accionesConocidos';
 import { esAccionTiendas, motivoAccionTiendas, reducirTiendas, type CuerpoAccionTiendas } from './accionesTiendas';
+import { esAccionInvestigacion, motivoAccionInvestigacion, reducirInvestigacion, type CuerpoAccionInvestigacion } from './accionesInvestigacion';
 import { marcarPorTurno, resolverPorTurno, usarRecarga, type PorTurno } from './porTurno';
 import { usarContrahechizo, usarReaccion, usarReaccionCriatura, type PlanContrahechizo } from './reacciones';
 import { CAMPOS_OBJETO_LIMITADO, cambiarVisibilidad, tocaVisibilidad } from './visibilidad';
@@ -66,6 +68,7 @@ import type {
   AspectoObjeto,
   Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
+import { igualDatos } from './igual';
 
 /** Quién hace la acción: su rol en la mesa, el nombre con el que firma y, con cuentas, su usuario. */
 export interface Quien {
@@ -172,6 +175,8 @@ export type CuerpoAccion =
   | { tipo: 'borrar-documento'; documentoId: string }
   // ── Economía de acción (economia.ts) ──
   | { tipo: 'gastar'; actorId: string; recurso: Recurso; gastado: boolean }
+  // Atacar con un arma en combate: el primer ataque del turno gasta la acción de Atacar (economia.ts, gastarPorAtaque)
+  | { tipo: 'atacar-arma'; personajeId: string; nombre: string }
   // Una reacción del catálogo (reacciones.ts): la gasta, con su espacio y su efecto, y lo anota
   | { tipo: 'usar-reaccion'; personajeId: string; habilidadId: string; entrada: EntradaRegistro; efectoId: string }
   /** A2.9: Contrahechizo contra el conjuro de la entrada `entradaId`, ya resuelto (reacciones.ts, prepararContrahechizo). */
@@ -230,6 +235,8 @@ export type CuerpoAccion =
   | CuerpoAccionAtlas
   // ── El registro de PNJ de la party (C-5): en su propio archivo, accionesConocidos.ts ──
   | CuerpoAccionConocidos
+  // ── El tablero de investigación (C2): en su propio archivo, accionesInvestigacion.ts ──
+  | CuerpoAccionInvestigacion
   // ── Tiendas y trueque (C-7): accionesTiendas.ts ──
   | CuerpoAccionTiendas;
 
@@ -317,6 +324,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
   if (esAccionAtlas(a)) return motivoAccionAtlas(e, a, rol);
   if (esAccionConocidos(a)) return motivoAccionConocidos(e, a, rol);
   if (esAccionTiendas(a)) return motivoAccionTiendas(e, a, rol);
+  if (esAccionInvestigacion(a)) return motivoAccionInvestigacion(e, a, rol);
   const soloDm = SOLO_DM[a.tipo];
   if (soloDm) return esDm(rol) ? null : soloDm;
   const pj = (personajeId: string) => motivoSinPermiso(e, rol, { personajeId });
@@ -392,6 +400,8 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
     case 'resolver-turno': case 'area-en-turno':
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
       return pj(a.actorId);
+    case 'atacar-arma':
+      return pj(a.personajeId);
     case 'gastar': case 'moverse':
       if (instancia(e, a.actorId)) return esDm(rol) ? null : 'Las criaturas las lleva el DM';
       return pj(a.actorId);
@@ -452,7 +462,7 @@ export function camposCambiados(antes: Personaje, despues: Personaje): CamposPer
   const d0 = despues as unknown as Record<string, unknown>;
   for (const k of new Set([...Object.keys(a0), ...Object.keys(d0)])) {
     if (k === 'id') continue;
-    if (JSON.stringify(a0[k]) !== JSON.stringify(d0[k])) r[k] = d0[k] === undefined ? null : d0[k];
+    if (!igualDatos(a0[k], d0[k])) r[k] = d0[k] === undefined ? null : d0[k];
   }
   return r as CamposPersonaje;
 }
@@ -480,11 +490,12 @@ function reducir(e: Estado, a: Accion): Estado {
   if (esAccionAtlas(a)) return reducirAtlas(e, a);
   if (esAccionConocidos(a)) return reducirConocidos(e, a);
   if (esAccionTiendas(a)) return reducirTiendas(e, a);
+  if (esAccionInvestigacion(a)) return reducirInvestigacion(e, a);
   const actor = a.quien.actor;
   switch (a.tipo) {
     case 'mover-objeto': {
       // Si otro jugador ya lo ha movido, el movimiento se descarta: no se le quita a quien lo cogió
-      if (a.desde && JSON.stringify(objeto(e, a.objetoId)?.propietario) !== JSON.stringify(a.desde)) throw new ErrorAccion('Otro jugador lo ha movido antes');
+      if (a.desde && !igualDatos(objeto(e, a.objetoId)?.propietario, a.desde)) throw new ErrorAccion('Otro jugador lo ha movido antes');
       return moverObjeto(e, a.objetoId, a.destino, actor, a.cantidad);
     }
     case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));
@@ -553,7 +564,8 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'cantidad': return cambiarCantidad(e, a.objetoId, a.cantidad);
     case 'ordenar': return ordenarInventario(e, a.propietario, a.orden, a.dentroDe);
     case 'usar-objeto': {
-      const x = aplicarUso(e, a.plan);
+      // En combate, usarlo gasta su acción (o su adicional, si lo dice su texto): se mira antes de gastarlo
+      const x = gastarPorObjeto(aplicarUso(e, a.plan), a.plan.personajeId, objeto(e, a.plan.objetoId));
       if (!a.tirada || !a.entrada) return { ...x, records: sumarUso(x.records, a.plan.personajeId, 'objeto', a.nombre) };
       const y = anotar(x, a.entrada);
       return { ...y, records: sumarTirada(y.records, a.tirada, { objeto: a.nombre }) };
@@ -610,8 +622,20 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'guardar-habilidad': return guardarHabilidad(e, a.personajeId, a.habilidad);
     case 'borrar-habilidad': return borrarHabilidad(e, a.personajeId, a.habilidadId);
     case 'colocar-habilidad': return colocarHabilidad(e, a.personajeId, a.habilidadId, a.destinoId, a.lado);
-    case 'usar-habilidad': return usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
-    case 'gastar-conjuro': return lanzarConjuro(e, a.personajeId, a.habilidadId, a.con);
+    case 'usar-habilidad': {
+      // Gastar un uso a mano en combate también gasta lo que cuesta el rasgo; devolverlo no toca la acción (se deshace)
+      const x = usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
+      return a.delta < 0 ? gastarPorHabilidad(x, a.personajeId, a.habilidadId) : x;
+    }
+    case 'gastar-conjuro': {
+      // Lanzarlo a mano (sin el lanzamiento automático) también gasta su acción; como ritual no (tarda 10 minutos más)
+      const x = lanzarConjuro(e, a.personajeId, a.habilidadId, a.con);
+      return a.con.ritual ? x : gastarPorHabilidad(x, a.personajeId, a.habilidadId);
+    }
+    case 'atacar-arma': {
+      if (!personaje(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no está en la party');
+      return gastarPorAtaque(e, a.personajeId);
+    }
     case 'preparar-conjuro': return prepararConjuro(e, a.personajeId, a.habilidadId, a.si);
     case 'aprender-conjuros': return aprenderConjuros(e, a.personajeId, a.anadir, a.quitar);
     case 'espacio': return a.nivel === 0 ? gastarPacto(e, a.personajeId, a.delta) : gastarEspacio(e, a.personajeId, a.nivel, a.delta);
@@ -640,7 +664,7 @@ function reducir(e: Estado, a: Accion): Estado {
       return (a.tiradas ?? []).reduce(
         (x, { tirada, entrada }) => ({ ...anotar(x, entrada), records: sumarTirada(x.records, tirada, { rasgo: 'Dados de golpe' }) }),
         // [5e] Un descanso corto dura 1 hora y uno largo, 8: el reloj de la campaña avanza
-        avanzarReloj(descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo), a.plan.tipo === 'largo' ? 8 * 3600 : 3600),
+        avanzarReloj(descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo), segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo)),
       );
     case 'usar-rasgo': {
       const { plan } = a;
@@ -688,8 +712,13 @@ function reducir(e: Estado, a: Accion): Estado {
       const datos = esDm(a.quien.rol) ? a.datos : { ...a.datos, acceso: antes?.acceso, notasDm: antes?.notasDm, libro: antes?.libro, origen: antes?.origen };
       return resultado(editarCriatura(e, a.criaturaId, datos));
     }
-    case 'eliminar-criatura': return eliminarCriatura(e, a.criaturaId);
-    case 'encuentro': return registrarEncuentro(e, a.criaturaId, a.abatida);
+    case 'eliminar-criatura':
+    case 'encuentro': {
+      // Como al editarla: lo del bestiario que la party no ve (el del Máster) no lo borra ni lo cuenta un jugador
+      const antes = (e.bestiario ?? []).find((c) => c.id === a.criaturaId);
+      if (!esDm(a.quien.rol) && antes && (antes.acceso ?? 'observador') !== 'observador') throw new ErrorAccion('Esa criatura solo la cambia el DM', true);
+      return a.tipo === 'eliminar-criatura' ? eliminarCriatura(e, a.criaturaId) : registrarEncuentro(e, a.criaturaId, a.abatida);
+    }
     case 'crear-instancias': {
       const sinPlantilla = a.instancias.find((i) => i.criaturaId && !(e.bestiario ?? []).some((c) => c.id === i.criaturaId));
       if (sinPlantilla) throw new ErrorAccion('Esa criatura ya no está en el bestiario');

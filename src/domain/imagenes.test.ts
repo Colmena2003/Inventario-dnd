@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoCuota, LADO_MAPA, MB_ARCHIVO_MAX, motivoArchivo, PIXELES_MAX, tamanoSeguro } from './imagenes';
+import { CUOTA_CAMPANA_MB, estadoCuota, LADO_MAPA, MB_ARCHIVO_MAX, motivoArchivo, motivoCuota, PIXELES_MAX, tamanoSeguro } from './imagenes';
 import { tamanoGuardado } from './recursos';
 
 const MB = 1024 * 1024;
@@ -40,5 +40,23 @@ describe('imágenes grandes (A1.10)', () => {
     expect(estadoCuota(170 * MB, 200)).toMatchObject({ nivel: 'aviso' });
     expect(estadoCuota(210 * MB, 200).nivel).toBe('lleno');
     expect(estadoCuota(210 * MB, 200).texto).toMatch(/Ya no caben más/);
+  });
+});
+
+describe('cuota de imágenes con bloqueo (A.6: 200 MB por campaña)', () => {
+  it('deja subir mientras quepa, justo hasta el máximo', () => {
+    expect(motivoCuota(0, 5 * MB)).toBeNull();
+    expect(motivoCuota((CUOTA_CAMPANA_MB - 5) * MB, 5 * MB)).toBeNull();
+  });
+  it('frena la que se pasaría, aunque la campaña aún no esté llena', () => {
+    const m = motivoCuota((CUOTA_CAMPANA_MB - 1) * MB, 2 * MB);
+    expect(m).toMatch(/No caben más imágenes/);
+    expect(m).toMatch(/de 200 MB/);
+  });
+  it('si no se sabe lo que usa la campaña, no bloquea', () => {
+    expect(motivoCuota(null, 50 * MB)).toBeNull();
+  });
+  it('la cuota se puede cambiar', () => {
+    expect(motivoCuota(9 * MB, 2 * MB, 10)).not.toBeNull();
   });
 });

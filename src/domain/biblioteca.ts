@@ -6,6 +6,7 @@ import { crearObjeto, validarObjeto } from './objetos';
 import { nombreDe, nuevoId } from './reglas';
 import { bolsasDe, reservaFicha } from './visibilidad';
 import { CAMPOS_FICHA, type DatosFicha, type Estado, type FichaObjeto, type Objeto, type Propietario } from './tipos';
+import { igualDatos } from './igual';
 
 /** La parte del objeto que describe qué es (sin dueño, cantidad ni estado). */
 export function datosFicha(o: Partial<Objeto>): DatosFicha {
@@ -14,7 +15,7 @@ export function datosFicha(o: Partial<Objeto>): DatosFicha {
   return r as unknown as DatosFicha;
 }
 
-const iguales = (a: Partial<Objeto>, b: Partial<Objeto>) => JSON.stringify(datosFicha(a)) === JSON.stringify(datosFicha(b));
+const iguales = (a: Partial<Objeto>, b: Partial<Objeto>) => igualDatos(datosFicha(a), datosFicha(b));
 const clave = (s: string) => s.trim().toLocaleLowerCase('es');
 
 /** Ficha de un objeto: la suya, o una con el mismo nombre y rareza. */

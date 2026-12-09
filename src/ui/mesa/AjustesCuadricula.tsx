@@ -13,7 +13,7 @@ import {
   CASILLAS_MAX, CASILLAS_MIN, COLORES_CUADRICULA, colorHex, cuadriculaDe, FONDO_DEFECTO, hexARgb, normalizarHex, PX_CASILLA_MAX, PX_CASILLA_MIN, rgbAHex,
   tableroDe, type CambiosCuadricula, type ColorCuadricula, type Escena,
 } from '../../domain/escenas';
-import { motivoArchivo } from '../../domain/imagenes';
+import { CuotaLlena, motivoArchivo } from '../../domain/imagenes';
 import { PIES_CASILLA, nuevoRecurso } from '../../domain/recursos';
 import type { Documento } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -310,8 +310,8 @@ export function useSoltarMapa(esDm: boolean, alGuardar: (mapaId: string) => void
             { ...(r.miniatura ? { miniatura: r.miniatura } : {}), bytes: r.bytes });
           doc.recurso.tipo = 'mapa';
           if (!guardarDocumento(doc)) alGuardar(doc.id);
-        } catch {
-          avisar(`No se pudo leer «${f.name}»`);
+        } catch (err) {
+          if (!(err instanceof CuotaLlena)) avisar(`No se pudo leer «${f.name}»`);
         } finally {
           setGuardando(false);
         }

@@ -27,6 +27,7 @@ import { objetoCura } from '../../domain/uso';
 import { primerNombre } from '../../domain/reglas';
 import { modoVida } from '../../domain/vidaToken';
 import { reglasMesaDe } from '../../domain/reglasMesa';
+import { muerteDeActor } from '../../domain/fichasVista';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
@@ -41,12 +42,15 @@ import { Icono, IconoObjeto } from '../piezas';
 import { TiroAtaque } from '../TirarArma';
 import { Token } from '../Token';
 import { enCombate } from '../../domain/accionesComunes';
-import { MovimientoBarra } from './MovimientoBarra';
+import { IconoComun, MovimientoBarra, useAccionesComunes, type ComunBarra } from './MovimientoBarra';
 import { DialogoRasgo } from '../UsarRasgo';
 import { EconomiaActor } from './CombateMesa';
 import { BarraCriatura } from '../criatura/BarraCriatura';
 import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, type FichaInfo } from './InfoHud';
 import { FilaInsignias } from './Insignias';
+import { MedallonClase } from './MedallonClase';
+import { costesArma, costesHabilidad, costesObjeto, sinPagar, type CosteBarra } from '../../domain/costesBarra';
+import { CostesIcono, textoCostes } from './CostesIcono';
 
 /** La ficha de un botón del HUD (sin daño ni costes): su nombre y lo que hace. */
 const fichaBoton = (nombre: string, descripcion?: string, ayuda?: string): FichaInfo => ({ nombre, tono: 'neutro', ...(descripcion ? { descripcion } : {}), ...(ayuda ? { ayuda } : {}) });
@@ -135,15 +139,16 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
             {a ? (
               <div className="bm-quien" aria-label={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                  modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={afiliacionDe(estado, a.id)} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} />
+                  modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={afiliacionDe(estado, a.id)} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
+                {pj && <MedallonClase p={pj} />}
                 {a.velocidad.caminar !== undefined && !enCombate(estado, a.id) && <span className="bm-vel" aria-label="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
             ) : null}
-            {a && <MovimientoBarra a={a} puede={esDm || !!propio} />}
+            {a && <MovimientoBarra a={a} />}
             {!a && (
               <p className="mesa-vacio bm-sin">{esDm ? 'Cuando empiece el combate, aquí verás a quien le toque.' : 'Elige tu personaje para tener su barra de mano.'}</p>
             )}
-            {pj && <Armas p={pj} />}
+            {pj && <Armas p={pj} a={a} />}
           </div>
           {pj
             ? <Centro p={pj} a={a} d={disposicion} onD={onDisposicion} editando={editando} onEditar={() => setEditando((v) => !v)} />
@@ -189,11 +194,7 @@ function Controles({ editando, onEditar, filas, onFilas }: { editando?: boolean;
  * Las armas que lleva equipadas, junto al token: cuerpo a cuerpo arriba, a distancia y desarmado abajo. Detrás, las que
  * le dan sus rasgos (el mordisco, las garras y la cola de la Bestia, la Cuchilla psíquica…): mecanicasRasgo.ts.
  */
-function Armas({ p }: { p: Personaje }) {
-  const { estado } = useCofre();
-  const info = useInfoHud();
-  const h = useMemo(() => hojaDe(estado, p), [estado, p]);
-  const natural = (x: AtaqueArma) => x.objeto.id.startsWith(PREFIJO_NATURAL);
+function casillasArmas(h: ReturnType<typeof hojaDe>) {
   const de = (r: AtaqueArma['ranura'], i: number) => h.ataques.find((x) => x.ranura === r && x.indice === i);
   const casillas: { a?: AtaqueArma; vacia: string }[] = [
     { a: de('cuerpoACuerpo', 0), vacia: 'Mano principal: sin arma' },
@@ -202,18 +203,57 @@ function Armas({ p }: { p: Personaje }) {
     { a: h.desarmado, vacia: '' },
     ...h.naturales.map((a) => ({ a, vacia: '' })),
   ];
+  return casillas;
+}
+
+/**
+ * Las acciones comunes que van junto a las armas: las que son un ataque (Empujar, Agarrar) ocupan los huecos de las armas
+ * que no lleva, como en BG3; el resto, y las que no caben, van a la rejilla.
+ */
+function repartoComunes(h: ReturnType<typeof hojaDe>, comunes: ComunBarra[]) {
+  const huecos = casillasArmas(h).filter((x) => !x.a).length;
+  const deAtaque = comunes.filter((x) => x.c.ataque).slice(0, huecos);
+  return { enArmas: deAtaque, enRejilla: comunes.filter((x) => !deAtaque.includes(x)) };
+}
+
+/** Una acción común en una casilla (de las armas): clic, con la acción; clic derecho, con la adicional si un rasgo lo deja. */
+function CasillaComun({ x }: { x: ComunBarra }) {
+  const info = useInfoHud();
+  return (
+    <button type="button" className={`bm-casilla bm-ic comun ${x.on ? 'on' : ''} ${sinPagar(x.costes) ? 'agotado' : ''}`} aria-label={[x.c.nombre, textoCostes(x.costes)].filter(Boolean).join(' · ')}
+      {...info(x.ficha, 'arriba')} onClick={() => x.hacer(false)}
+      onContextMenu={(e) => { e.preventDefault(); if (x.conAdicional) x.hacer(true); }}>
+      <IconoComun c={x.c} tam={30} />
+      <CostesIcono costes={x.costes} />
+    </button>
+  );
+}
+
+function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
+  const { estado } = useCofre();
+  const info = useInfoHud();
+  const h = useMemo(() => hojaDe(estado, p), [estado, p]);
+  const comunes = useAccionesComunes(actor);
+  const natural = (x: AtaqueArma) => x.objeto.id.startsWith(PREFIJO_NATURAL);
+  const casillas = casillasArmas(h);
+  const enArmas = [...repartoComunes(h, comunes).enArmas];
   return (
     <div className="bm-armas" role="group" aria-label="Armas equipadas">
       {casillas.map(({ a, vacia }, i) => {
-        if (!a) return <span key={i} className="bm-casilla vacia" aria-label={vacia || undefined} />;
+        if (!a) {
+          const x = enArmas.shift();
+          return x ? <CasillaComun key={i} x={x} /> : <span key={i} className="bm-casilla vacia" aria-label={vacia || undefined} />;
+        }
         const o = estado.objetos.find((x) => x.id === a.objeto.id);
         // Una imagen propia del objeto manda; si no, el icono de BG3 de su arma base; si no, el genérico
         const bg3 = o ? iconoArma(o) : natural(a) ? null : iconoBg3('glifo:desarmado');
+        const costes = costesArma(estado, p.id);
         const icono = (tam: number) => (o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : bg3 ? <img src={bg3} alt="" draggable={false} />
           : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />);
         return (
-          <TiroAtaque key={i} p={p} a={a} className="bm-casilla bm-ic arma" eventos={info(() => fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>), 'arriba')}>
+          <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} eventos={info(() => fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>), 'arriba')}>
             {icono(28)}
+            <CostesIcono costes={costes} />
           </TiroAtaque>
         );
       })}
@@ -313,7 +353,7 @@ function CentroVacio({ a, d, onD, esDm }: { a?: Actor; d: DisposicionBarra; onD:
 }
 
 /** `doble`: se usa con doble clic (los objetos, que se gastan), no con un clic ni con el botón derecho; con el teclado, Intro. */
-type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; accion: (e: MouseEvent) => void; ficha: () => FichaInfo };
+type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; costes: CosteBarra[]; numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; accion: (e: MouseEvent) => void; ficha: () => FichaInfo };
 
 /** La rejilla libre de un personaje, con la cresta y los efectos encima y la cápsula de controles a su derecha. */
 function Centro({ p, a, d, onD, editando, onEditar }: {
@@ -328,6 +368,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
   const h = useMemo(() => hojaDe(estado, p), [estado, p]);
   const bonos = useMemo(() => bonosDeHoja(h), [h]);
   const acciones = useAccionesRasgo(p, bonos);
+  const comunes = useAccionesComunes(a);
   const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
   const deObjetos = useMemo(() => conjurosDeObjetos(estado, p), [estado, p]);
   const cont = useMemo(() => contenidoBarra(p.habilidades ?? [], deObjetos, estado.objetos, p.id), [p.habilidades, deObjetos, estado.objetos, p.id]);
@@ -381,28 +422,43 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
     const est = estiloTipo(x.tipo);
     const nivel = conjuro ? nivelDeConjuro(x) : 0;
     const usos = x.usosMax != null ? x.usos ?? x.usosMax : undefined;
-    const agotado = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0;
+    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0;
+    // Como en BG3: también se oscurece si este turno ya no le queda la acción (o la adicional, o la reacción) que cuesta
+    const costes = costesHabilidad(estado, p.id, x);
+    const agotado = sinRecurso || sinPagar(costes);
     return {
-      id: idHab(x), nombre: x.nombre, tinte: est.c, agotado,
+      id: idHab(x), nombre: x.nombre, tinte: est.c, agotado, costes,
       icono: iconoHabilidad(x, 30),
-      pista: [x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? `${usos}/${x.usosMax} usos` : '', agotado ? (conjuro ? 'sin espacios' : 'sin usos') : ''].filter(Boolean).join(' · '),
+      pista: [x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? `${usos}/${x.usosMax} usos` : '', sinRecurso ? (conjuro ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
       numeral: conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),
       ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado, ayuda: conjuro ? 'Clic: lanzar' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
     };
   };
-  const celdaObj = (o: Objeto): Celda => ({
-    id: idObj(o), nombre: o.nombre, agotado: o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0,
+  const celdaObj = (o: Objeto): Celda => {
+    const costes = costesObjeto(estado, p.id, o);
+    return {
+    id: idObj(o), nombre: o.nombre, agotado: (o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0) || sinPagar(costes), costes,
     icono: o.imagenUrl ? <img src={o.imagenUrl} alt="" draggable={false} /> : <IconoObjeto icono={o.icono} size={28} />,
-    pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : ''].filter(Boolean).join(' · '),
+    pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : '', textoCostes(costes)].filter(Boolean).join(' · '),
     cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
     doble: true,
     accion: (e) => usarObjeto(e, o),
     ficha: () => fichaObjeto(o, o.imagenUrl ? <img src={o.imagenUrl} alt="" /> : <IconoObjeto icono={o.icono} size={72} />),
+    };
+  };
+  // Las acciones comunes (Correr, Retirarse, Esquivar…), detrás de sus rasgos, con el icono de BG3
+  const celdaComun = (x: ComunBarra): Celda => ({
+    id: `comun:${x.c.id}`, nombre: x.c.nombre, agotado: sinPagar(x.costes), costes: x.costes,
+    icono: <IconoComun c={x.c} tam={30} />,
+    pista: [x.c.nombre, textoCostes(x.costes), x.conAdicional ? 'clic derecho: con la adicional' : ''].filter(Boolean).join(' · '),
+    accion: (e) => x.hacer(e.type === 'contextmenu' && x.conAdicional),
+    ficha: x.ficha,
   });
   const todas: { celda: Celda; grupo: GrupoBarra }[] = [
     ...cont.acciones.map((x) => ({ celda: celdaHab(x, false), grupo: 'acciones' as const })),
+    ...repartoComunes(h, comunes).enRejilla.map((x) => ({ celda: celdaComun(x), grupo: 'acciones' as const })),
     ...cont.conjuros.map((x) => ({ celda: celdaHab(x, true), grupo: 'conjuros' as const })),
     ...cont.objetos.map((o) => ({ celda: celdaObj(o), grupo: 'objetos' as const })),
   ];
@@ -502,6 +558,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
                   {x.icono}
                   {x.numeral && <i className="bm-numeral">{x.numeral}</i>}
                   {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
+                  <CostesIcono costes={x.costes} />
                 </button>
                 {editando && (
                   <button type="button" className="bm-quitar" aria-label={`Quitar ${x.nombre} de la barra`} onClick={() => onD((dd) => quitarEntrada(dd, c, idE))}>×</button>

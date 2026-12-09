@@ -101,11 +101,11 @@ export function Ranura({ objeto, fantasma, extra = '', etiqueta, bolsa, children
   );
 }
 
-import platino from '../assets/monedas/ppt.png';
-import oro from '../assets/monedas/po.png';
-import electro from '../assets/monedas/pe.png';
-import plata from '../assets/monedas/pp.png';
-import cobre from '../assets/monedas/pc.png';
+import platino from '../assets/monedas/ppt.webp';
+import oro from '../assets/monedas/po.webp';
+import electro from '../assets/monedas/pe.webp';
+import plata from '../assets/monedas/pp.webp';
+import cobre from '../assets/monedas/pc.webp';
 
 /** Las monedas de la app: su rótulo corto y su dibujo (los únicos iconos de moneda que hay; nada de monedas pintadas aparte). */
 export const MONEDAS: { k: keyof Monedas; t: string; nombre: string; img: string }[] = [

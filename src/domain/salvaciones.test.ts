@@ -41,6 +41,14 @@ describe('salvaciones de varios objetivos (A2.8)', () => {
     expect(Object.keys(r)).toHaveLength(2);
   });
 
+  it('la tirada de una criatura lleva su nombre una vez (no también al final del motivo)', () => {
+    const e = base();
+    const gob = e.instancias![0];
+    const s = tirarSalvacion(e, gob.id, 'des', 15, 'Salvación de DES · Telaraña (CD 15)', fijo(10))!;
+    expect(s.tirada.nombre).toBe(gob.nombre);
+    expect(s.tirada.motivo).toBe('Salvación de DES · Telaraña (CD 15)');
+  });
+
   it('la aplicación guarda la salvación de cada uno y aplica lo que le toca', () => {
     const e = base();
     const [g1, g2] = e.instancias!;

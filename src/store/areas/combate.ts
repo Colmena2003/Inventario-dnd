@@ -8,7 +8,9 @@ import { motivoAccion } from '../../domain/acciones';
 import { prepararInstancias, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
 import { prepararIniciativa, puestoFijo } from '../../domain/iniciativa';
 import { tiradaDeValor } from '../../domain/ataques';
-import { cdConcentracion, prepararSalvacionMuerte } from '../../domain/automatizacion';
+import { cdConcentracion, danosConcentracion, prepararSalvacionMuerte } from '../../domain/automatizacion';
+import { tirarSalvacion } from '../../domain/salvaciones';
+import type { Accion } from '../../domain/acciones';
 import { crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionDe } from '../../domain/ediciones';
@@ -20,7 +22,7 @@ import { cambiarPv } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
-import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Personaje, PlantillaEfecto } from '../../domain/tipos';
+import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, Personaje, PlantillaEfecto } from '../../domain/tipos';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { tirarPorTurno, type PendientePorTurno } from '../../domain/porTurno';
 import { previa, type PeticionAplicacion } from '../../domain/aplicar';
@@ -37,7 +39,17 @@ export type ResultadoDescanso = Pick<PlanDescanso, 'hechos' | 'bloqueados' | 'te
 
 type Fallo = { ok: false; motivo: string };
 
+/** Lo que hace daño sin pasar por `pv` ni por aplicar desde el registro: tras ellas, la salvación de concentración de todos. */
+const DANO_DIRECTO = new Set(['dano-conjuro', 'ataque-criatura', 'conjuro-criatura', 'area-en-turno', 'resolver-turno']);
+/** Las que ya la piden para los personajes (`pv`, `concentracionTras`): tras ellas, solo la de las criaturas. */
+const DANO_A_MANO = new Set(['cambiar-pv', 'aplicar-dano']);
+
 export interface AreaCombate {
+  /**
+   * Tras cada acción de este navegador (cofre.tsx): si ha hecho daño a quien se concentra y sigue en pie, su salvación
+   * de concentración. Solo en quien la hizo, para que no se tire dos veces.
+   */
+  trasAccion: (a: Accion, antes: Estado, despues: Estado) => void;
   /** Daño (negativo) o curación (positivo); devuelve los PV (y los temporales) antes y después. */
   cambiarPv: (personajeId: string, delta: number) => { antes: number; despues: number; tempAntes: number; temp: number } | null;
   /** Pone los PV temporales de un personaje; 0 los quita. Devuelve si se ha podido. */
@@ -107,6 +119,8 @@ export interface AreaCombate {
   usarLegendaria: (instanciaId: string, delta: 1 | -1) => string | null;
   /** Economía de acción (economia.ts): marca un recurso como gastado o no, y los pies movidos en el turno. */
   gastarRecurso: (actorId: string, recurso: Recurso, gastado: boolean) => string | null;
+  /** En combate, un ataque con arma: el primero del turno gasta la acción de Atacar (economia.ts). */
+  atacarConArma: (personajeId: string, nombre: string) => string | null;
   moverseActor: (actorId: string, pies: number) => string | null;
   /** Usa una reacción del catálogo (reacciones.ts) de ese personaje: la gasta, con su espacio y su efecto, y lo anota. */
   usarReaccion: (personajeId: string, habilidadId: string) => string | null;
@@ -154,6 +168,14 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
         .then(() => { if (falla) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });
     };
+    /** La de una criatura: con su salvación de CON (y sus ventajas, efectos y condiciones); oculta si ella lo está. */
+    const salvarConcentracionCriatura = (e: Estado, id: string, conjuro: string, dano: number) => {
+      const cd = cdConcentracion(dano, edicionDe(e));
+      const s = tirarSalvacion(e, id, 'con', cd, `Concentración en ${conjuro} · salvación de CON`);
+      if (!s) return;
+      void anotarTirada(s.tirada, { nota: s.supera ? `Supera la CD ${cd}: mantiene ${conjuro}.` : `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` }, { regla: true })
+        .then(() => { if (!s.supera) b.hacer({ tipo: 'terminar-concentracion', personajeId: id }); });
+    };
     /**
      * Tras un daño a quien se concentra: la tira la app o, con «pedir confirmación» (A5.7), se le pide en el registro
      * para que la tire su jugador (si quien aplica el daño no puede pedirla, la tira la app como siempre).
@@ -195,6 +217,9 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       return pasarTiempo(estado, estado.personajes.map((p) => p.id), segundos).terminados;
     };
 
+    /** Lo que hace la acción al pararse los dados: si el motivo dice que no se hizo, la promesa falla (el aviso ya salió). */
+    const exigir = (motivo: string | null | undefined) => { if (motivo) throw new AccionNoHecha(motivo); };
+
     const descansar = (ids: string[], tipo: Descanso, gastos: Record<string, GastoDados> = {}): ResultadoDescanso => {
       if (b.mirar) { avisarPermiso(mirando()); return { hechos: [], bloqueados: [], textos: [], terminados: [] }; }
       // Cada uno gasta solo los dados de golpe de los personajes que maneja
@@ -212,7 +237,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
         lanzarDados(t);
         return { tirada: t, entrada: crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, nota: `Recupera ${c.cura} PV` }) };
       });
-      const tras = Promise.all(tiradas.map(({ tirada }) => esperarTirada(tirada.id))).then(() => { b.hacer({ tipo: 'descansar', plan, tiradas }, { avisar: true }); });
+      // Si al pararse los dados ya no vale (otro descanso gastó esos dados), la promesa falla: la pantalla no dice «hecho»
+      const tras = Promise.all(tiradas.map(({ tirada }) => esperarTirada(tirada.id))).then(() => exigir(b.hacer({ tipo: 'descansar', plan, tiradas }, { avisar: true })));
       return { ...resumen, tras };
     };
 
@@ -234,7 +260,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       }
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
       dados.forEach(lanzarDados);
-      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => { b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true }); });
+      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => exigir(b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true })));
       return { ok: true as const, texto: plan.texto, tras };
     };
 
@@ -261,7 +287,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const p = estado.personajes.find((x) => x.id === plan.lanzadorId)!;
       const autor = primerNombre(p.nombre);
       const entrada = plan.tarjeta ? crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }) : undefined;
-      const aplicar = () => { b.hacer({ tipo: 'lanzar-hechizo', plan, ...(entrada ? { entrada } : {}), ...(op.sinGasto ? { sinGasto: true as const } : {}) }, { avisar: true }); };
+      // Si al pararse los dados ya no se puede (sin espacios: se lanzó dos veces seguidas), no salen sus ataques
+      const aplicar = () => exigir(b.hacer({ tipo: 'lanzar-hechizo', plan, ...(entrada ? { entrada } : {}), ...(op.sinGasto ? { sinGasto: true as const } : {}) }, { avisar: true }));
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
       plan.dados.forEach(lanzarDados);
       const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
@@ -427,6 +454,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const retirarDerrotadas = () => b.hacer({ tipo: 'retirar-derrotadas' }, { avisar: true });
     const usarLegendaria = (instanciaId: string, delta: 1 | -1) => b.hacer({ tipo: 'legendaria', instanciaId, delta }, { avisar: true });
     const gastarRecurso = (actorId: string, recurso: Recurso, gastado: boolean) => b.hacer({ tipo: 'gastar', actorId, recurso, gastado }, { avisar: true });
+    const atacarConArma = (personajeId: string, nombre: string) => b.hacer({ tipo: 'atacar-arma', personajeId, nombre });
     const moverseActor = (actorId: string, pies: number) => b.hacer({ tipo: 'moverse', actorId, pies }, { avisar: true });
     const usarReaccion = (personajeId: string, habilidadId: string) => {
       const p = estado.personajes.find((x) => x.id === personajeId);
@@ -467,11 +495,26 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const terminarTurno = (actorId: string) => b.hacer({ tipo: 'terminar-turno', actorId }, { avisar: true });
     const terminarCombate = () => b.hacer({ tipo: 'terminar-combate' }, { avisar: true });
 
+    const trasAccion = (a: Accion, antes: Estado, despues: Estado) => {
+      const directo = DANO_DIRECTO.has(a.tipo);
+      if (!directo && !DANO_A_MANO.has(a.tipo)) return;
+      if (modoAutomatismo(despues, 'concentracion') === 'apagado') return;
+      for (const d of danosConcentracion(antes, despues, !directo)) {
+        const p = despues.personajes.find((x) => x.id === d.id);
+        if (p) concentracionPorDano(p, d.conjuro, d.dano);
+        else salvarConcentracionCriatura(despues, d.id, d.conjuro, d.dano);
+      }
+    };
+
     return {
-      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
+      trasAccion,
+      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, atacarConArma, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }
+
+/** Una acción que no se hizo al pararse los dados; su aviso ya ha salido, así que quien espera solo deja de seguir. */
+export class AccionNoHecha extends Error {}

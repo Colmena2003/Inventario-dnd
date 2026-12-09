@@ -21,6 +21,7 @@ import { ABREV_CAR } from '../../domain/catalogo';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import type { Pendiente } from '../../domain/turnos';
 import { modoVida } from '../../domain/vidaToken';
+import { muerteDeActor } from '../../domain/fichasVista';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { ACCIONES } from '../IconoAccion';
@@ -281,7 +282,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
               onContextMenu={(ev) => menuDe(ev, p.id, false)} {...arrastre(p.id)}>
               <span className="ini-retrato">
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} seleccionado={esDm && sel === p.id} color={pj?.color} tam={tam(actua)} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                  modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} turno={actua} caido={a.caido} />
+                  modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} turno={actua} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
                 <span className="ini-ins" onClick={(ev) => ev.stopPropagation()}><FilaInsignias actor={a} max={3} tam={17} lado="abajo" sinTono /></span>
               </span>
               <span className="ini-placa"><b>{p.iniciativa}</b></span>
@@ -304,7 +305,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
               onContextMenu={(ev) => menuDe(ev, id, true)}>
               <span className="ini-retrato">
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={tam(false)} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                  modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} caido={a.caido} />
+                  modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
               </span>
               <span className="ini-placa"><b>?</b></span>
             </li>
@@ -365,17 +366,30 @@ export function AvisoTuTurno({ esDm }: { esDm: boolean }) {
   const propio = !esDm && rol?.tipo === 'jugador' ? rol.personajeId : null;
   const enc = estado.encuentro;
   const clave = propio && enc?.activo && enc.turno === propio ? `${enc.ronda}:${enc.turnoDesde ?? ''}` : null;
-  const [visible, setVisible] = useState<string | null>(null);
+  const [visible, setVisible] = useState<{ clave: string; texto: string } | null>(null);
+  // Una ronda nueva, para todos (también el Máster): «Ronda 3». La primera no (ya lo dice empezar el combate)
+  const ronda = enc?.activo ? enc.ronda : null;
+  const rondaAntes = useRef(ronda);
   useEffect(() => {
-    if (!clave) return;
-    setVisible(clave);
+    const antes = rondaAntes.current;
+    rondaAntes.current = ronda;
+    if (ronda == null || antes == null || ronda <= antes || ronda < 2 || clave) return;
+    setVisible({ clave: `r${ronda}`, texto: `Ronda ${ronda}` });
     const t = setTimeout(() => setVisible(null), 1900);
     return () => clearTimeout(t);
-  }, [clave]);
+  }, [ronda, clave]);
+  useEffect(() => {
+    if (!clave) return;
+    // Si a la vez empieza una ronda nueva, lo dice también
+    const nueva = enc?.ronda && enc.ronda >= 2 && rondaAntes.current !== null && clave.startsWith(`${enc.ronda}:`) && enc.turno === enc.orden?.[0]?.id;
+    setVisible({ clave, texto: nueva ? `Ronda ${enc!.ronda} · Tu turno` : 'Tu turno' });
+    const t = setTimeout(() => setVisible(null), 1900);
+    return () => clearTimeout(t);
+  }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!visible) return null;
   return (
-    <div key={visible} className="mesa-tu-turno" role="status" aria-live="assertive">
-      <i aria-hidden="true" /><b>Tu turno</b><i aria-hidden="true" />
+    <div key={visible.clave} className="mesa-tu-turno" role="status" aria-live="assertive">
+      <i aria-hidden="true" /><b>{visible.texto}</b><i aria-hidden="true" />
     </div>
   );
 }

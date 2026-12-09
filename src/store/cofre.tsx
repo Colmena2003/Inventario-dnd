@@ -13,6 +13,7 @@ import type { CuerpoAccionMesa } from '../domain/accionesMesa';
 import type { CuerpoAccionAtlas } from '../domain/accionesAtlas';
 import type { CuerpoAccionConocidos } from '../domain/accionesConocidos';
 import type { CuerpoAccionTiendas } from '../domain/accionesTiendas';
+import type { CuerpoAccionInvestigacion } from '../domain/accionesInvestigacion';
 import { tiendaPara, tratoPara } from '../domain/tiendas';
 import { conocidosPara } from '../domain/conocidos';
 import type { Tirada } from '../domain/dados';
@@ -57,6 +58,8 @@ type Cofre = {
   hacerConocidos: (c: CuerpoAccionConocidos) => string | null;
   /** Las de tiendas y tratos (domain/accionesTiendas.ts). */
   hacerTiendas: (c: CuerpoAccionTiendas) => string | null;
+  /** Las del tablero de investigación (domain/accionesInvestigacion.ts): devuelve el motivo si no se puede. */
+  hacerInvestigacion: (c: CuerpoAccionInvestigacion) => string | null;
 } & AreaInventario & AreaFicha & AreaCombate & Omit<AreaRegistro, 'anotarTirada'> & AreaCampana;
 
 const Ctx = createContext<Cofre | null>(null);
@@ -65,7 +68,9 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const s = useSesion();
   // El historial necesita `b` para deshacer, y `b` le avisa de cada acción: se unen por una referencia
   const registrar = useRef<(a: Accion, antes: Estado, despues: Estado) => void>();
-  const alHacer = useCallback((a: Accion, antes: Estado, despues: Estado) => registrar.current?.(a, antes, despues), []);
+  // Y el combate, para la salvación de concentración tras un daño que no pasa por sus botones (conjuros, criaturas)
+  const trasAccion = useRef<(a: Accion, antes: Estado, despues: Estado) => void>();
+  const alHacer = useCallback((a: Accion, antes: Estado, despues: Estado) => { registrar.current?.(a, antes, despues); trasAccion.current?.(a, antes, despues); }, []);
   const b = useBase(s.estado, s.rol, s.actor, s.usuario, s.mandar, alHacer);
   const historial = useHistorial(b, `${s.sync.activa?.id ?? ''}|${JSON.stringify(s.rol)}`);
   registrar.current = historial.registrar;
@@ -73,6 +78,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const inventario = useInventario(b, registro.lanzarDados);
   const ficha = useFicha(b, s.codigo, s.tomarNuevo);
   const combate = useCombate(b, registro);
+  trasAccion.current = combate.trasAccion;
   const campana = useCampana(b);
 
   // Lo que ve quien no es DM (A1.3, visibilidad.ts): sin servidor, la pantalla esconde lo oculto y lo que es lo sin
@@ -99,6 +105,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       hacerAtlas: (c: CuerpoAccionAtlas) => b.hacer(c, { avisar: true }),
       hacerConocidos: (c: CuerpoAccionConocidos) => b.hacer(c, { avisar: true }),
       hacerTiendas: (c: CuerpoAccionTiendas) => b.hacer(c, { avisar: true }),
+      hacerInvestigacion: (c: CuerpoAccionInvestigacion) => b.hacer(c, { avisar: true }),
     };
   }, [visto, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;

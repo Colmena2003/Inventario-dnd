@@ -392,7 +392,7 @@ function SeccionCombate({ o, cambiar }: Sec) {
   const cd = dueno ? bonosDeHoja(hoja(estado, dueno)).cd : undefined;
   return (
     <>
-      <Seccion titulo="Crítico y ventaja" nota="El crítico mira solo el d20 natural; un 1 natural sigue fallando. La ventaja que pongas aquí se suma a la de la hoja: si choca con una desventaja, se anulan.">
+      <Seccion titulo="Crítico y ventaja" nota="El crítico mira solo el d20 natural; un 1 natural falla, salvo que el rango llegue hasta el 1. La ventaja que pongas aquí se suma a la de la hoja: si choca con una desventaja, se anulan.">
         <div className="campo" style={{ gridColumn: 'span 3' }}>
           <span className="k">Crítico con</span>
           <SelectorRango valor={o.critico} onCambio={(critico) => cambiar({ critico })} />

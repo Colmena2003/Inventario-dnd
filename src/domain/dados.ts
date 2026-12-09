@@ -295,16 +295,20 @@ export function forzarModo(t: Tirada, modo: Modo | 'normal', generar: (caras: nu
 
 // ── Críticos ───────────────────────────────────────────────────────
 
-/** Rangos de crítico que se pueden elegir: «20», «19–20»… hasta «15–20». */
-export const RANGOS_CRITICO = [20, 19, 18, 17, 16, 15] as const;
+/** Rangos de crítico que se pueden elegir: «20», «19–20»… hasta «1–20» (la dueña, 2026-12-06: del 20 al 1). */
+export const RANGOS_CRITICO = Array.from({ length: 20 }, (_, i) => 20 - i);
+/** El rango más bajo que admite el crítico (las rebajas de armas y rasgos no pasan de aquí). */
+export const CRITICO_MIN = 1;
 export const textoRango = (n: number) => (n >= 20 ? '20' : `${n}–20`);
 
 /**
  * Los dados de un crítico según cómo lo hace el ataque: doblados (5e), con dados propios sumados o con el máximo de
  * los dados como modificador. Lo que no cabe en la mesa se queda fuera.
  */
-export function dadosCriticos(base: { seleccion: Seleccion; modificador: number }, crit?: CritDano): { seleccion: Seleccion; modificador: number } {
+export function dadosCriticos(base: { seleccion: Seleccion; modificador: number }, crit?: CritDano, mesa?: CritDano['modo']): { seleccion: Seleccion; modificador: number } {
   if (!totalDados(base.seleccion)) return base;
+  // Sin crítico propio, manda la regla de la mesa (reglasMesa.ts: «Máximo + tirada»)
+  if (!crit && mesa === 'maximo') crit = { modo: 'maximo' };
   if (crit?.modo === 'maximo') return { seleccion: base.seleccion, modificador: base.modificador + rango(base.seleccion).max };
   if (crit?.modo === 'extra') {
     const f = crit.formula ? parsearFormula(crit.formula, CASEROS) : null;
@@ -316,11 +320,17 @@ export function dadosCriticos(base: { seleccion: Seleccion; modificador: number 
   return { seleccion: doblar(base.seleccion), modificador: base.modificador };
 }
 
+/** Cómo se explica el daño de un crítico, según el crítico propio del ataque o la regla de la mesa. */
+export function textoCritico(crit?: CritDano, mesa?: CritDano['modo']): string {
+  const modo = crit?.modo ?? mesa ?? 'doblar';
+  return modo === 'maximo' ? 'máximo + tirada' : modo === 'extra' ? 'dados de más' : 'dados dobles';
+}
+
 /** «5d4+3»: lo que sale en un crítico, para enseñarlo antes de tirar. */
-export function formulaCritica(texto: string, crit?: CritDano): string {
+export function formulaCritica(texto: string, crit?: CritDano, mesa?: CritDano['modo']): string {
   const f = parsearFormula(texto, CASEROS);
   if (!f) return texto;
-  const r = dadosCriticos(f, crit);
+  const r = dadosCriticos(f, crit, mesa);
   return formula(r.seleccion, r.modificador).replace(/\s+/g, '').replace(/−/g, '-');
 }
 
@@ -396,7 +406,7 @@ export function esTirada(x: unknown): x is Tirada {
     && esEstilo(t.estilo) && Number.isInteger(t.modificador) && Math.abs(t.modificador) <= MAX_MODIFICADOR
     && (t.motivo === undefined || (typeof t.motivo === 'string' && t.motivo.length <= 120))
     && (t.modo === undefined || t.modo === 'ventaja' || t.modo === 'desventaja')
-    && (t.critMin === undefined || (Number.isInteger(t.critMin) && t.critMin >= 2 && t.critMin <= 20))
+    && (t.critMin === undefined || (Number.isInteger(t.critMin) && t.critMin >= CRITICO_MIN && t.critMin <= 20))
     && (t.sinCritico === undefined || typeof t.sinCritico === 'boolean')
     && (t.danoCritico === undefined || typeof t.danoCritico === 'boolean')
     && (t.minimo === undefined || (Number.isInteger(t.minimo) && Math.abs(t.minimo) <= MAX_MODIFICADOR))

@@ -18,6 +18,7 @@ import type { AspectoObjeto, Objeto, Propietario } from '../../domain/tipos';
 import { prepararUso, type ResultadoPlan } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import type { Base, SinEstado } from '../base';
+import { igualDatos } from '../../domain/igual';
 
 type Fallo = { ok: false; motivo: string };
 const fallo = (motivo: string): Fallo => ({ ok: false, motivo });
@@ -84,7 +85,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       // Si otro jugador ya lo ha movido (antes de soltarlo o al guardarse), el movimiento se descarta: no se le
       // quita a quien lo cogió
       const origen = desde ?? o?.propietario;
-      if (JSON.stringify(o?.propietario) !== JSON.stringify(origen)) return { ok: false, motivo: 'Otro jugador lo ha movido antes que tú' };
+      if (!igualDatos(o?.propietario, origen)) return { ok: false, motivo: 'Otro jugador lo ha movido antes que tú' };
       // Lo de otro personaje no se coge: se pide (App lo convierte en petición)
       const m = o ? b.sinPermiso({ objeto: o }) : null;
       if (m) return { ok: false, motivo: m, pedir: b.rol?.tipo === 'jugador' } as Validacion;
@@ -185,7 +186,8 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       lanzarDados(t);
       // Cuando se paran los dados: el efecto y la tirada en el registro, con lo que ha pasado
       const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, nota: r.texto });
-      const tras = esperarTirada(t.id).then(() => { b.hacer({ tipo: 'usar-objeto', plan: r.plan, nombre: o.nombre, entrada, tirada: t }, { avisar: true }); });
+      // Si al pararse el dado ya no se puede, la promesa falla y la pantalla no dice «hecho» (el aviso ya salió)
+      const tras = esperarTirada(t.id).then(() => { const m = b.hacer({ tipo: 'usar-objeto', plan: r.plan, nombre: o.nombre, entrada, tirada: t }, { avisar: true }); if (m) throw new Error(m); });
       return { ok: true as const, texto: r.texto, tras };
     };
 

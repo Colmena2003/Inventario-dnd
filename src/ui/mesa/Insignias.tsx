@@ -4,7 +4,7 @@
 // perjuicio, neutro). Nunca las iniciales del nombre. El aro que la rodea dice su tono: verde lo que ayuda, rojo lo que
 // perjudica, dorado la concentración. Al pasar el ratón, su ficha (InfoHud); con clic derecho, quitarla.
 
-import type { CSSProperties, MouseEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { insigniasDe, type Insignia } from '../../domain/insignias';
 import type { Actor } from '../../domain/actor';
 import { useCofre } from '../../store/cofre';
@@ -12,6 +12,7 @@ import { COLOR, Glifo, glifoDe } from '../glifos';
 import { imagenCondicion } from '../IconoCondicion';
 import { iconoBg3DeNombre } from '../iconosBg3';
 import { useMenuContextual } from '../Menu';
+import { useAnimaciones } from '../preferencias';
 import { UI } from '../iconos';
 import { useInfoHud, type FichaInfo, type PropInfo } from './InfoHud';
 
@@ -50,6 +51,27 @@ function usePuedeQuitar(actorId: string) {
  * Una fila de insignias. `max`: cuántas caben (si hay más, la última es un «+N» que, al pasar el ratón, dice cuáles).
  * `lado`: hacia dónde se abre su ficha.
  */
+/**
+ * Las insignias que acaban de aparecer (un efecto, una condición o una concentración nuevos), para que destellen un
+ * momento: las que ya estaban al pintarse la fila no. Con las animaciones de Ajustes apagadas, ninguna.
+ */
+function useNuevas(claves: string[]): Set<string> {
+  const animaciones = useAnimaciones();
+  const vistas = useRef<Set<string> | null>(null);
+  const [nuevas, setNuevas] = useState<Set<string>>(() => new Set());
+  const firma = claves.join('|');
+  useEffect(() => {
+    if (!vistas.current) { vistas.current = new Set(claves); return; }
+    const recien = claves.filter((k) => !vistas.current!.has(k));
+    vistas.current = new Set(claves);
+    if (!recien.length || !animaciones) return;
+    setNuevas((n) => new Set([...n, ...recien]));
+    // Sin limpiar al cambiar otra vez: cada tanda se apaga a su hora
+    setTimeout(() => setNuevas((n) => new Set([...n].filter((k) => !recien.includes(k)))), 1300);
+  }, [firma, animaciones]); // eslint-disable-line react-hooks/exhaustive-deps
+  return nuevas;
+}
+
 export function FilaInsignias({ actor, max = Infinity, tam = 26, className = '', lado = 'arriba', etiqueta, sinTono }: {
   actor: Pick<Actor, 'id' | 'nombre' | 'condiciones' | 'agotamiento' | 'efectos'>; max?: number; tam?: number; className?: string;
   lado?: 'arriba' | 'abajo' | 'derecha' | 'izquierda'; etiqueta?: string;
@@ -61,6 +83,7 @@ export function FilaInsignias({ actor, max = Infinity, tam = 26, className = '',
   const menu = useMenuContextual();
   const puede = usePuedeQuitar(actor.id);
   const lista = insigniasDe(estado, actor);
+  const nuevas = useNuevas(lista.map((i) => i.clave));
   if (!lista.length) return null;
   const caben = lista.length <= max ? lista : lista.slice(0, Math.max(0, max - 1));
   const resto = lista.slice(caben.length);
@@ -85,7 +108,7 @@ export function FilaInsignias({ actor, max = Infinity, tam = 26, className = '',
   return (
     <ul className={`ins-fila ${sinTono ? 'sin-tono' : ''} ${className}`} aria-label={etiqueta ?? `Lo que afecta a ${actor.nombre}`} style={{ '--ins': `${tam}px` } as CSSProperties}>
       {caben.map((i) => (
-        <li key={i.clave} className={`ins ${i.tipo} ${i.tono}`} tabIndex={0} aria-label={i.tipo === 'concentracion' ? `Concentración: ${i.conjuro}` : i.nombre}
+        <li key={i.clave} className={`ins ${i.tipo} ${i.tono} ${nuevas.has(i.clave) ? 'nueva' : ''}`} tabIndex={0} aria-label={i.tipo === 'concentracion' ? `Concentración: ${i.conjuro}` : i.nombre}
           {...info(() => fichaInsignia(i, { puedeQuitar: puede }), lado)} onContextMenu={(e) => quitar(e, i)}>
           <IconoInsignia i={i} tam={tam} />
         </li>

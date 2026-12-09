@@ -13,7 +13,8 @@ import { dadoSuperioridad, dadosSuperioridad, esManiobra, esSuperioridad, leerMa
 import { condicionDe } from './condiciones';
 import { espaciosMax, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
-import { crearTirada, estiloDe, parsearFormula, CASEROS, total, type Tirada } from './dados';
+import { crearTirada, estiloDe, parsearFormula, CASEROS, textoCritico, total, type Tirada } from './dados';
+import { reglasMesaDe } from './reglasMesa';
 import { cambiarEdicion, edicionDe, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
@@ -494,7 +495,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
 
   let tirada: Tirada | undefined;
   if (formula) {
-    const prep = prepararTiradaHab(h, { tipo: tipoDados, formula, ...(etiqueta ? { etiqueta } : {}), ...(r.id === 'curacion' && tiradasDe(h)[0]?.modConjuros ? { modConjuros: true } : {}) }, bonos, { critico: !!el.critico && !!r.critico });
+    const prep = prepararTiradaHab(h, { tipo: tipoDados, formula, ...(etiqueta ? { etiqueta } : {}), ...(r.id === 'curacion' && tiradasDe(h)[0]?.modConjuros ? { modConjuros: true } : {}) }, bonos, { critico: !!el.critico && !!r.critico, mesa: reglasMesaDe(e).critico });
     if (!prep) return { ok: false, motivo: `${h.nombre}: la tirada «${formula}» no se entiende` };
     tirada = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep }, generar);
   }
@@ -570,7 +571,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       ...(h.usosMax == null && r.usos ? { usosMax: r.usos.max, recarga: r.usos.recarga } : {}),
       objetivoId: objetivo.id, cura: curados, quitaVeneno: quiereVeneno, efecto, terminaConcentracion: r.id === 'furia', tirada,
       ...(espacio ? { espacio } : {}), ...(recuperaEspacio ? { recuperaEspacio } : {}),
-      ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ' (crítico: dados dobles)' : ''}` } : {}),
+      ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ` (crítico: ${textoCritico(undefined, reglasMesaDe(e).critico)})` : ''}` } : {}),
       tarjeta: {
         // Si la opción es un rasgo suyo (una maniobra, un disparo arcano, una metamagia), la tarjeta dice cuál
         rasgo: true, habilidadId: h.id, nombre: op && p.habilidades?.some((x) => x.id === op.id) ? `${op.texto} (${h.nombre})` : h.nombre,

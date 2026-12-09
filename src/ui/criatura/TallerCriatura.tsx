@@ -470,7 +470,7 @@ function EditorAccion({ c, h, fijar }: { c: Criatura; h: HabilidadCriatura; fija
                 </Campo>
                 <Campo label="Característica" ancho={2}>{SELECT_CAR(a.tirada.car, (v) => fijarT({ car: v as Caracteristica | 'magia' }), { magia: true })}</Campo>
                 <Campo label="Bono de más"><Numero valor={a.tirada.bono} vacio="+0" onCambio={(n) => fijarT({ bono: n })} /></Campo>
-                <Campo label="Crítico desde"><Numero valor={a.tirada.critMin} min={2} max={20} vacio="20" onCambio={(n) => fijarT({ critMin: n })} /></Campo>
+                <Campo label="Crítico desde"><Numero valor={a.tirada.critMin} min={1} max={20} vacio="20" onCambio={(n) => fijarT({ critMin: n })} /></Campo>
                 <label className="tc-check" style={{ gridColumn: 'span 2' }}><input type="checkbox" checked={a.tirada.competente} onChange={(e) => fijarT({ competente: e.target.checked })} />Competente (+{competenciaDe(c)})</label>
               </div>
             )}

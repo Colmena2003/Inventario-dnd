@@ -25,4 +25,6 @@ export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
   'al-combate', 'fuera-del-combate', 'reloj-turno',
   'niebla-trazo', 'niebla-entera',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
+  // Correr, Esquivar, Retirarse…: un clic equivocado gasta la acción, así que se puede deshacer
+  'accion-comun',
 ];

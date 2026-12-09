@@ -29,6 +29,7 @@ import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
 import { AtajosCantidad } from './ui/Contador';
 import { primerNombre } from './domain/reglas';
+import { igualDatos } from './domain/igual';
 
 /** Sin conexión o tras publicar una versión nueva: se avisa aquí sin tumbar el resto de la app. */
 const sinPantalla = (titulo: string) => () => ({
@@ -55,6 +56,7 @@ const TratoEnDirecto = lazy(() => import('./ui/TratoEnDirecto').then((m) => ({ d
 const Tiendas = lazy(() => import('./ui/Tiendas').then((m) => ({ default: m.Tiendas }), sinPantalla('las tiendas')));
 const Conocidos = lazy(() => import('./ui/Conocidos').then((m) => ({ default: m.Conocidos }), sinPantalla('los personajes conocidos')));
 const Atlas = lazy(() => import('./ui/atlas/Atlas').then((m) => ({ default: m.Atlas }), sinPantalla('el atlas')));
+const Investigacion = lazy(() => import('./ui/investigacion/Investigacion').then((m) => ({ default: m.Investigacion }), sinPantalla('el tablero de investigación')));
 const Mesa = lazy(() => cargarMesa().then((m) => ({ default: m.Mesa }), sinPantalla('la mesa de juego')));
 const Biblioteca = lazy(() => cargarBiblioteca().then((m) => ({ default: m.Biblioteca }), sinPantalla('la biblioteca')));
 const PantallaMonedas = lazy(() => cargarMonedas().then((m) => ({ default: m.PantallaMonedas }), sinPantalla('las monedas')));
@@ -110,6 +112,8 @@ export default function App() {
   const propio = rol?.tipo === 'jugador' ? rol.personajeId : null;
   useEffect(() => { if (propio) setActivo(propio); }, [propio, campana]);
   const personajeActivo = (activo && estado.personajes.some((p) => p.id === activo) ? activo : null) ?? propio ?? estado.personajes[0]?.id ?? null;
+  /** Algo que abrir al llegar a una pestaña desde otra (el tablero de investigación abre la ficha de lo que trae). */
+  const [abrirEn, setAbrirEn] = useState<{ pestana: 'bestiario' | 'conocidos' | 'diario' | 'atlas'; id: string } | null>(null);
   // La ficha de un personaje abierta encima del tablero (ui/mesa/FichaEnMesa.tsx)
   const [fichaMesa, setFichaMesa] = useState<string | null>(null);
   const cerrarFichaMesa = useCallback(() => setFichaMesa(null), []);
@@ -121,6 +125,7 @@ export default function App() {
   }, [campana]);
   /** Al entrar en Individual desde otra pestaña, se abre el personaje de cada uno. */
   const irAPestana = useCallback((p: Pestana) => {
+    setAbrirEn(null);
     if (p === 'individual' && pestana !== 'individual' && propio) setActivo(propio);
     setPestana(p);
   }, [pestana, propio]);
@@ -187,7 +192,7 @@ export default function App() {
       !destino.equipar && !objeto.equipadoEn && destino.posicion === undefined &&
       (destino.dentroDe
         ? destino.dentroDe === objeto.dentroDe
-        : !objeto.dentroDe && JSON.stringify(destino.propietario) === JSON.stringify(objeto.propietario));
+        : !objeto.dentroDe && igualDatos(destino.propietario, objeto.propietario));
     if (mismoSitio) return;
     if (conMayus && objeto.cantidad > 1) {
       setDividir({ objeto, destino });
@@ -303,12 +308,12 @@ export default function App() {
               </>
             ) : pestana === 'bestiario' ? (
               <>
-                <Bestiario busqueda={busqueda} libro="party" />
+                <Bestiario busqueda={busqueda} libro="party" abrir={abrirEn?.pestana === 'bestiario' ? abrirEn.id : undefined} />
                 {flotante()}
               </>
             ) : pestana === 'diario' ? (
               <>
-                <Diario busqueda={busqueda} />
+                <Diario busqueda={busqueda} abrir={abrirEn?.pestana === 'diario' ? abrirEn.id : undefined} />
                 {flotante()}
               </>
             ) : pestana === 'tiendas' ? (
@@ -318,12 +323,17 @@ export default function App() {
               </>
             ) : pestana === 'conocidos' ? (
               <>
-                <Conocidos busqueda={busqueda} />
+                <Conocidos busqueda={busqueda} abrir={abrirEn?.pestana === 'conocidos' ? abrirEn.id : undefined} />
                 {flotante()}
               </>
             ) : pestana === 'atlas' ? (
               <>
-                <Atlas />
+                <Atlas abrir={abrirEn?.pestana === 'atlas' ? abrirEn.id : undefined} />
+                {flotante()}
+              </>
+            ) : pestana === 'investigacion' ? (
+              <>
+                <Investigacion onVerPersonaje={verPersonaje} onIr={(p, id) => { setAbrirEn({ pestana: p, id }); setPestana(p); }} />
                 {flotante()}
               </>
             ) : (

@@ -214,6 +214,9 @@
 .bcr-boton.pasiva.on { border-color: #c98a1a; box-shadow: 0 0 12px rgba(255, 190, 80, .55); }
 .bcr-boton.reaccion { border-color: #6b4a8a; }
 .bcr-boton.legendaria { border-color: #a8842a; }
+.bcr-boton.comun img { width: 40px; height: 40px; }
+.bcr-boton .bm-costes img { width: 13px; height: 13px; }
+.bcr-boton.comun.on { border-color: #f0d38a; box-shadow: 0 0 10px rgba(240, 211, 138, .55); }
 .bcr-boton.conjuro { border-color: #3c3a6a; background: radial-gradient(circle, #1a1630, #0b0a14); }
 .bcr-leg { display: inline-flex; gap: 3px; }
 .bcr-leg button { width: 12px; height: 12px; padding: 0; transform: rotate(45deg); border: 1px solid var(--t-8a6f3c); background: var(--t-14110d); cursor: pointer; }
@@ -222,3 +225,5 @@
 .bcr-objetivos { display: flex; flex-direction: column; gap: 6px; min-width: 300px; }
 .bcr-objetivos label { display: flex; align-items: center; gap: 8px; font: 15px var(--f-datos); }
 .bcr-objetivos .chips { margin-top: 4px; }
+/* Los costes de cada acción (CostesIcono.tsx), como en la barra de los personajes */
+.bcr-boton .bm-costes { left: 3px; bottom: 3px; }

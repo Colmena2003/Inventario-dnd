@@ -402,8 +402,9 @@ function enTodos(e: Estado, f: <T extends ConCondiciones>(x: T) => T): Estado {
  * Pasa el tiempo para las condiciones con duración de tiempo: les resta los segundos y quita las que acaban. Devuelve
  * cuáles han acabado («Envenenado (Goblin 2)»).
  */
-export function pasarTiempoCondiciones(e: Estado, segundos: number): { estado: Estado; terminadas: string[] } {
+export function pasarTiempoCondiciones(e: Estado, segundos: number): { estado: Estado; terminadas: string[]; de: string[] } {
   const terminadas: string[] = [];
+  const de: string[] = [];
   const estado = enTodos(e, (x) => {
     if (!x.detalleCondiciones) return x;
     const acaban = new Set<string>();
@@ -415,10 +416,10 @@ export function pasarTiempoCondiciones(e: Estado, segundos: number): { estado: E
       else detalle[k] = { ...d, duracion: { tipo: 'tiempo', segundos: quedan } };
     }
     if (segundos <= 0 || Object.values(x.detalleCondiciones).every((d) => d.duracion?.tipo !== 'tiempo')) return x;
-    for (const c of x.condiciones) if (acaban.has(claveCondicion(c))) terminadas.push(`${c} (${x.nombre})`);
+    for (const c of x.condiciones) if (acaban.has(claveCondicion(c))) { terminadas.push(`${c} (${x.nombre})`); de.push(x.id); }
     return conDetalle({ ...x, condiciones: x.condiciones.filter((c) => !acaban.has(claveCondicion(c))) }, detalle);
   });
-  return { estado, terminadas };
+  return { estado, terminadas, de };
 }
 
 /** Un descanso acaba con las condiciones «hasta un descanso» de esos actores (corto: las de corto; largo: todas). */

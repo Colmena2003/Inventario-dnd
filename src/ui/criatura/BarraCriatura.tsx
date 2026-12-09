@@ -34,6 +34,9 @@ import { fichaAccionCriatura, IconoCriatura, SECCIONES, seccionDe } from './piez
 import { TallerCriatura } from './TallerCriatura';
 import { AnunciarConjuro } from '../mesa/CombateMesa';
 import { useMenuContextual } from '../Menu';
+import { costesCriatura, costesHabilidad, sinPagar } from '../../domain/costesBarra';
+import { CostesIcono } from '../mesa/CostesIcono';
+import { IconoComun, useAccionesComunes } from '../mesa/MovimientoBarra';
 import '../../styles/criatura.css';
 
 export function BarraCriatura({ a }: { a: Actor }) {
@@ -48,6 +51,7 @@ export function BarraCriatura({ a }: { a: Actor }) {
   const [taller, setTaller] = useState(false);
   const i = (estado.instancias ?? []).find((x) => x.id === a.id);
   const c = a.plantilla;
+  const comunes = useAccionesComunes(a);
   const sombra = useMemo(() => (i && c?.lanzador ? conSombra(estado, i.id) : null), [estado, i, c?.lanzador]);
   if (!i || !c) return <p className="mesa-vacio bm-sin">Esta criatura no tiene ficha en el bestiario.</p>;
 
@@ -100,6 +104,7 @@ export function BarraCriatura({ a }: { a: Actor }) {
                 <button key={h.id} type="button" className={`bcr-boton ${s.id} ${motivo ? 'agotado' : ''}`} aria-label={h.nombre} onClick={() => pulsar(h)}
                   {...info(() => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: 'Clic: usar' }))}>
                   <IconoCriatura c={c} h={h} tam={46} />
+                  <CostesIcono costes={costesCriatura(estado, i.id, h)} />
                   {s.id === 'legendaria' && costeLegendario(h) > 1 && <span className="bcr-coste">{costeLegendario(h)}</span>}
                   {usos !== null && <span className="bcr-cuenta">{usos}</span>}
                 </button>
@@ -122,10 +127,12 @@ export function BarraCriatura({ a }: { a: Actor }) {
           <div className="bcr-iconos">
             {conjuros.map((h) => {
               const sinEspacio = !!h.conjuro?.nivel && !slots.some((x) => x.nivel >= (h.conjuro?.nivel ?? 0) && x.quedan > 0);
+              const costes = costesHabilidad(estado, i.id, h);
               return (
-                <button key={h.id} type="button" className={`bcr-boton conjuro ${sinEspacio ? 'agotado' : ''}`} aria-label={h.nombre} onClick={() => setLanzando(h)}
+                <button key={h.id} type="button" className={`bcr-boton conjuro ${sinEspacio || sinPagar(costes) ? 'agotado' : ''}`} aria-label={h.nombre} onClick={() => setLanzando(h)}
                   {...info(() => fichaHabilidad(h, bonosDeHoja(hojaDe(sombra.e, sombra.sombra), h), { agotado: sinEspacio, ayuda: 'Clic: lanzar' }))}>
                   <IconoRasgo h={h} tam={46} />
+                  <CostesIcono costes={costes} />
                 </button>
               );
             })}
@@ -147,6 +154,21 @@ export function BarraCriatura({ a }: { a: Actor }) {
                 </button>
               );
             })}
+          </div>
+        </div>
+      )}
+      {comunes.length > 0 && (
+        <div className="bcr-sec">
+          <span>Comunes</span>
+          <div className="bcr-iconos">
+            {comunes.map((x) => (
+              <button key={x.c.id} type="button" className={`bcr-boton comun ${x.on ? 'on' : ''} ${sinPagar(x.costes) ? 'agotado' : ''}`} aria-label={x.c.nombre}
+                onClick={() => x.hacer(false)} onContextMenu={x.conAdicional ? (e) => { e.preventDefault(); x.hacer(true); } : undefined}
+                {...info(x.ficha)}>
+                <IconoComun c={x.c} tam={40} />
+                <CostesIcono costes={x.costes} />
+              </button>
+            ))}
           </div>
         </div>
       )}

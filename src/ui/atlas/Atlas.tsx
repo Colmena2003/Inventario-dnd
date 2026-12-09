@@ -8,11 +8,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as EventoRaton, type PointerEvent as EventoPuntero } from 'react';
 import {
-  autorDe, COLOR_DE_ICONO, COLORES_MARCA, ESTADOS_MARCA, hexDeColor, ICONOS_MARCA, mapaInicial, mapasAtlas, marcasDeMapa, NOMBRE_MAX,
+  autorDe, COLOR_DE_ICONO, COLORES_MARCA, ESTADOS_MARCA, hexDeColor, ICONOS_MARCA, mapaInicial, mapasAtlas, marcasAtlas, marcasDeMapa, NOMBRE_MAX,
   nombreEstado, puedeTocarMarca, RESUMEN_MAX, type DatosMarca, type MapaAtlas, type MarcaAtlas,
 } from '../../domain/atlas';
 import type { CuerpoAccionAtlas } from '../../domain/accionesAtlas';
-import { estadoCuota, motivoArchivo } from '../../domain/imagenes';
+import { CuotaLlena, estadoCuota, motivoArchivo } from '../../domain/imagenes';
 import { nuevoRecurso } from '../../domain/recursos';
 import { primerNombre } from '../../domain/reglas';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
@@ -25,6 +25,7 @@ import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { TableroLienzo, type ControlTablero } from '../mesa/TableroLienzo';
 import { Esquinas, Icono } from '../piezas';
 import { BRUJULA, ICONO_MARCA } from './iconosAtlas';
+import '../../styles/atlas.css';
 
 /** El mapa que se dejó abierto, por campaña y en este navegador. */
 const claveMapa = (campana: string) => `atlas:mapa:${campana}`;
@@ -51,7 +52,8 @@ type Dialogo =
   | { tipo: 'mapa'; mapa?: MapaAtlas; recursoId?: string; nombre: string }
   | null;
 
-export function Atlas() {
+/** `abrir`: una marca que se enseña al entrar (desde el tablero de investigación): se abre su mapa y se ilumina. */
+export function Atlas({ abrir }: { abrir?: string } = {}) {
   const { estado, rol, sync, hacerAtlas, prepararRecurso, guardarDocumento, usoImagenes } = useCofre();
   const avisar = useAvisar();
   const menu = useMenuContextual();
@@ -60,7 +62,7 @@ export function Atlas() {
   const firma = rol ? autorDe(rol) : null;
 
   const mapas = mapasAtlas(estado);
-  const [elegido, setElegido] = useState<string | null>(() => leerRecordado(campana));
+  const [elegido, setElegido] = useState<string | null>(() => (abrir && marcasAtlas(estado).find((x) => x.id === abrir)?.mapaId) || leerRecordado(campana));
   const mapa = mapaInicial(estado, elegido);
   const imagen = mapa ? (estado.documentos ?? []).find((d) => d.id === mapa.recursoId) : undefined;
   const vista = useMemo(() => (imagen ? vistaDeMapa(imagen) : null) ?? VISTA_VACIA, [imagen]);
@@ -73,7 +75,7 @@ export function Atlas() {
   const [fallo, setFallo] = useState<string | null>(null);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [moviendo, setMoviendo] = useState<MarcaAtlas | null>(null);
-  const [encima, setEncima] = useState<string | null>(null);
+  const [encima, setEncima] = useState<string | null>(abrir ?? null);
   const [subiendo, setSubiendo] = useState(false);
   const archivo = useRef<HTMLInputElement>(null);
 
@@ -163,8 +165,8 @@ export function Atlas() {
         const c = estadoCuota(uso);
         if (c.nivel !== 'bien') avisar(c.texto, c.nivel === 'lleno');
       }
-    } catch {
-      avisar(`No se pudo leer «${f.name}»`, true);
+    } catch (e) {
+      if (!(e instanceof CuotaLlena)) avisar(`No se pudo leer «${f.name}»`, true);
     } finally {
       setSubiendo(false);
     }
@@ -346,7 +348,7 @@ function DialogoMarca({ titulo, inicial, esDm, onGuardar, onCancelar }: {
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="atm-t" className="panel dialogo at-dialogo" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="atm-t" className="panel dialogo at-ventana" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
         <Esquinas />
         <header><h2 id="atm-t">{titulo}</h2></header>
 
@@ -422,7 +424,7 @@ function DialogoNombreMapa({ inicial, nuevo, onGuardar, onCancelar }: { inicial:
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="atn-t" className="panel dialogo at-dialogo estrecho" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="atn-t" className="panel dialogo at-ventana estrecho" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
         <Esquinas />
         <header><h2 id="atn-t">{nuevo ? 'Mapa nuevo' : 'Nombre del mapa'}</h2></header>
         <label className="at-campo">

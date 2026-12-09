@@ -133,6 +133,13 @@ export const COLOR = {
   neutro: '#e0c27a', vida: '#ff7d8e',
 } as const;
 
+/**
+ * Conjuros con su propio color en el tablero, aunque hagan daño: el de Telaraña es solo si arde (2d4 de fuego), y pintarla
+ * de naranja la hacía parecer fuego. Por su nombre en el compendio (las dos ediciones se llaman igual).
+ */
+const COLOR_PROPIO: Record<string, string> = { web: '#e6e1d3', 'telaraña': '#e6e1d3' };
+export const colorPropioConjuro = (nombre: string) => COLOR_PROPIO[nombre.trim().toLowerCase()];
+
 /** Tipos de daño → su icono (el de BG3) y su color, el mismo que usa bg3.wiki (MediaWiki:Vector.css, --bg3wiki-damage-colour-*-fg). Claves en castellano y sin tildes: actor.ts, tipoDano. */
 export const DANO: Record<string, { glifo: IdGlifo; color: string; nombre: string }> = {
   acido: { glifo: 'acido', color: '#80b000', nombre: 'Ácido' },

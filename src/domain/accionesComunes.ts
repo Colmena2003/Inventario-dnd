@@ -5,22 +5,29 @@
 // oportunidad y esquivar dura hasta su próximo turno. Todo eso se borra al empezar su turno (economia.ts, recuperar).
 // Sin imports de acciones.ts: lo usa accionesMesa.ts.
 
-import { economiaDe, gastar } from './economia';
-import { instancia } from './actor';
+import { economiaDe, gastar, gastarAtaque } from './economia';
+import { instancia, plantillaDe } from './actor';
+import { edicionDe, edicionPj, type Edicion } from './ediciones';
 import { anotar } from './registro';
 import type { Economia, EntradaRegistro, Estado } from './tipos';
 
-export type IdComun = 'correr' | 'retirarse' | 'esquivar' | 'esconderse' | 'ayudar' | 'empujar' | 'agarrar';
+export type IdComun =
+  | 'correr' | 'retirarse' | 'esquivar' | 'esconderse' | 'ayudar' | 'empujar' | 'agarrar'
+  | 'buscar' | 'preparar' | 'objeto' | 'estudiar' | 'influir';
 
 export interface AccionComun {
   id: IdComun;
   nombre: string;
   /** Lo que se lee en el registro y en su ayuda. */
   texto: string;
-  /** La tirada que abre, si la hay (el id de la habilidad de la hoja). */
-  tirada?: 'sigilo' | 'atletismo';
-  /** Se puede hacer como acción adicional si un rasgo lo da. */
+  /** La tirada que abre, si la hay (el id de la habilidad de la hoja). En 2024, Empujar y Agarrar no tiran: salva el otro. */
+  tirada?: 'sigilo' | 'atletismo' | 'percepcion';
+  /** Se puede hacer como acción adicional si un rasgo lo da (Acción astuta, Huida ágil). */
   adicional?: boolean;
+  /** Va dentro de la acción de Atacar: sustituye a uno de sus ataques (Empujar, Agarrar). */
+  ataque?: boolean;
+  /** Solo en esas ediciones (la del personaje; la de la campaña para las criaturas). Sin él, en las dos. */
+  ediciones?: Edicion[];
 }
 
 export const ACCIONES_COMUNES: readonly AccionComun[] = [
@@ -29,9 +36,46 @@ export const ACCIONES_COMUNES: readonly AccionComun[] = [
   { id: 'esquivar', nombre: 'Esquivar', texto: 'Esquiva: hasta su próximo turno, los ataques contra él tienen desventaja y sus salvaciones de Destreza, ventaja.' },
   { id: 'esconderse', nombre: 'Esconderse', texto: 'Intenta esconderse (Sigilo).', tirada: 'sigilo', adicional: true },
   { id: 'ayudar', nombre: 'Ayudar', texto: 'Ayuda a un aliado: su próxima prueba o ataque tiene ventaja.' },
-  { id: 'empujar', nombre: 'Empujar', texto: 'Intenta empujar o derribar (Atletismo).', tirada: 'atletismo' },
-  { id: 'agarrar', nombre: 'Agarrar', texto: 'Intenta agarrar (Atletismo).', tirada: 'atletismo' },
+  // [2014] Un ataque especial cuerpo a cuerpo dentro de la acción de Atacar: Atletismo contra Atletismo o Acrobacias.
+  // [2024] Una opción del Golpe desarmado, dentro de la acción de Atacar: el otro salva Fuerza o Destreza (CD 8 + FUE + competencia).
+  { id: 'empujar', nombre: 'Empujar', texto: 'Intenta empujar o derribar. Sustituye a uno de los ataques de su acción de Atacar.', tirada: 'atletismo', ataque: true },
+  { id: 'agarrar', nombre: 'Agarrar', texto: 'Intenta agarrar. Sustituye a uno de los ataques de su acción de Atacar.', tirada: 'atletismo', ataque: true },
+  { id: 'buscar', nombre: 'Buscar', texto: 'Busca algo con atención (Percepción).', tirada: 'percepcion' },
+  { id: 'preparar', nombre: 'Preparar', texto: 'Prepara una acción para cuando pase algo; al hacerla, gasta su reacción.' },
+  { id: 'objeto', nombre: 'Usar un objeto', texto: 'Usa un objeto que necesita su acción.', ediciones: ['2014'] },
+  { id: 'objeto', nombre: 'Utilizar', texto: 'Utiliza un objeto que no es mágico (abrir una puerta atrancada, encender una lámpara…).', ediciones: ['2024'] },
+  { id: 'estudiar', nombre: 'Estudiar', texto: 'Estudia algo (Inteligencia: Arcanos, Historia, Investigación, Naturaleza o Religión).', ediciones: ['2024'] },
+  { id: 'influir', nombre: 'Influir', texto: 'Intenta convencer a alguien (Carisma, o Sabiduría con Trato con animales).', ediciones: ['2024'] },
 ];
+
+/** La edición con la que actúa: la suya, si es un personaje; la de la campaña, si es una criatura. */
+export const edicionActor = (e: Estado, actorId: string): Edicion => {
+  const p = e.personajes.find((x) => x.id === actorId);
+  return p ? edicionPj(e, p) : edicionDe(e);
+};
+
+/** Las acciones comunes que tiene en su edición. */
+export const comunesDe = (e: Estado, actorId: string): AccionComun[] => {
+  const ed = edicionActor(e, actorId);
+  return ACCIONES_COMUNES.filter((c) => !c.ediciones || c.ediciones.includes(ed));
+};
+
+const normal = (t: string) => t.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+/** Qué rasgos dejan hacer cuáles como acción adicional. Acción astuta (pícaro): correr, retirarse, esconderse. */
+const ADICIONAL: { re: RegExp; ids: IdComun[] }[] = [
+  { re: /^(cunning action|accion astuta)\b/, ids: ['correr', 'retirarse', 'esconderse'] },
+  { re: /^(nimble escape|huida agil|escape agil)\b/, ids: ['retirarse', 'esconderse'] },
+];
+
+/** ¿Puede hacer esta acción común como acción adicional? Solo si un rasgo suyo lo da. */
+export function adicionalDe(e: Estado, actorId: string, id: IdComun): boolean {
+  const c = accionComun(id);
+  if (!c?.adicional) return false;
+  const p = e.personajes.find((x) => x.id === actorId);
+  const i = p ? undefined : instancia(e, actorId);
+  const nombres = (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).map((h) => normal(h.nombre ?? ''));
+  return ADICIONAL.some((r) => r.ids.includes(id) && nombres.some((n) => r.re.test(n)));
+}
 
 export const accionComun = (id: string) => ACCIONES_COMUNES.find((x) => x.id === id);
 
@@ -56,10 +100,12 @@ function conEconomia(e: Estado, id: string, n: Economia): Estado {
 export function hacerAccionComun(e: Estado, actorId: string, id: IdComun, adicional: boolean, entrada: EntradaRegistro): Estado {
   const c = accionComun(id);
   if (!c) throw new Error('Esa acción no existe');
-  if (adicional && !c.adicional) throw new Error(`${c.nombre} no se puede hacer como acción adicional`);
+  if (adicional && !adicionalDe(e, actorId, id)) throw new Error(`${c.nombre} solo se hace como acción adicional con un rasgo que lo dé (Acción astuta…)`);
   let x = e;
   if (enCombate(e, actorId)) {
-    const eco: Economia = { ...economiaDe(gastar(e, actorId, adicional ? 'adicional' : 'accion'), actorId) };
+    // Empujar y Agarrar van dentro de la acción de Atacar (como un ataque más del Ataque extra)
+    const pagado = c.ataque && !adicional ? gastarAtaque(e, actorId) : gastar(e, actorId, adicional ? 'adicional' : 'accion');
+    const eco: Economia = { ...economiaDe(pagado, actorId) };
     if (id === 'correr') eco.carreras = Math.min(9, (eco.carreras ?? 0) + 1);
     if (id === 'retirarse') eco.retirado = true;
     if (id === 'esquivar') eco.esquivando = true;

@@ -280,6 +280,8 @@ export class SalaTablas implements SalaAbierta {
     try {
       const l = await leerTablas(this.codigo);
       if (!l || this.cerrada) return;
+      // Una lectura que salió antes de guardar una acción propia llega con una versión vieja: no se pinta encima
+      if (l.version < this.version) return;
       this.ponerTodo(l);
       this.emitirActual('sincronizado');
     } catch {
@@ -301,8 +303,9 @@ export class SalaTablas implements SalaAbierta {
       else if (this.conexion !== 'sincronizado') this.emitirActual('sincronizado');
     } finally {
       this.enviando = false;
+      // También si la comprobación falló: lo que se hizo mientras tanto no se queda sin enviar
+      if (this.pendientes.length && !this.cerrada) void this.bombear();
     }
-    if (this.pendientes.length) void this.bombear();
   }
 
   private escuchar() {

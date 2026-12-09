@@ -134,6 +134,10 @@ export interface AreaEnMapa {
   personal?: boolean;
   /** Va con quien lo lanza (Guardianes espirituales): su centro es el de su ficha. */
   sigue?: boolean;
+  /** El alcance del conjuro en pies (a distancia), para no recolocarla más lejos. */
+  alcancePies?: number;
+  /** [5e] «You can designate creatures to be unaffected by it» (Guardianes espirituales): no les afecta a los del bando de quien lo lanza. */
+  excluyeAliados?: boolean;
   color: string;
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };
@@ -1029,6 +1033,8 @@ export interface DetalleCondicion {
   salvacion?: { car: Caracteristica; cd: number; cuando: 'inicio' | 'fin' };
   /** El turno (su `turnoDesde`) en el que ya repitió la salvación y la falló: no se le vuelve a pedir en ese turno. */
   salvadaEn?: number;
+  /** El lanzamiento que la pone (Inmovilizar persona): se va con su concentración, y al superarla se va su marca. */
+  lanzamientoId?: string;
 }
 
 /**
@@ -1167,6 +1173,8 @@ export interface Economia {
   retirado?: true;
   /** Esquiva (Dodge) hasta su próximo turno. */
   esquivando?: true;
+  /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
+  ataques?: number;
 }
 
 /** Un puesto en el orden de iniciativa (iniciativa.ts, A3.2). */
@@ -1200,6 +1208,11 @@ export interface Encuentro {
   esperando?: string[];
   /** [Mesa, M-4] Segundos del reloj de cada turno; sin él, no hay reloj. Solo avisa: no pasa el turno. */
   reloj?: number;
+  /**
+   * El turno más adelantado al que se ha llegado. Tras volver atrás, avanzar hasta él solo corrige el turno: no se
+   * recupera otra vez la acción ni acaba de nuevo lo de cada turno (iniciativa.ts, `pasarTurno`).
+   */
+  cumbre?: { ronda: number; turno: string };
 }
 
 export interface Movimiento {
@@ -1243,6 +1256,8 @@ export interface DanoPendiente {
   partes: ParteDano[];
   /** Lo que hace al que supera la salvación. */
   alSuperar?: 'mitad' | 'nada';
+  /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
+  car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
   atrapados?: { personajeId: string; supera: boolean }[];
 }
@@ -1323,6 +1338,8 @@ export interface TarjetaLanzamiento {
   efectosAtaque?: EfectoAtaque[];
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
+  /** Dónde cayó un área instantánea (Bola de fuego): el tablero la enseña estallar un momento (mesa/EstallidosArea.tsx). */
+  estallido?: { escenaId: string; plantilla: Plantilla; color: string };
   /** El id del lanzamiento: lo llevan los efectos que deja (EfectoTemporal.lanzamientoId), para quitarlos si se contrarresta. */
   lanzamientoId?: string;
   /** Alguien lo ha contrarrestado (Contrahechizo, reacciones.ts): quién y si el conjuro falla. */
@@ -1473,4 +1490,6 @@ export interface Estado {
   /** Las tiendas y los tratos con ellas (tiendas.ts, C-7). */
   tiendas?: import('./tiendas').Tienda[];
   tratos?: import('./tiendas').Trato[];
+  /** El tablero de investigación: tableros, pergaminos y cordeles (investigacion.ts, C2). */
+  investigacion?: import('./investigacion').ElementoInv[];
 }
