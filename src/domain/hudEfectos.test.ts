@@ -2,7 +2,11 @@
 // lanzador separada del conjuro; varios efectos a la vez; perder la concentración; y los recursos de acción con más de
 // uno de cada (Acelerar, la Oleada de acción, un rasgo).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Estas pruebas son del modo «la app tira todas las salvaciones al momento» (automatismo «Cada uno tira su salvación»
+// apagado). El modo por defecto, con cada salvación pendiente de su botón, está en salvacionesPendientes.test.ts.
+vi.mock('./salvacionesPendientes', async (original) => ({ ...(await original<typeof import('./salvacionesPendientes')>()), salvacionesPedidas: () => false }));
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
 import { actorDe } from './actor';

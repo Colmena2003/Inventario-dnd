@@ -7,7 +7,7 @@
 import { usa } from './herramientas';
 import type { Estado } from './tipos';
 
-export type IdAutomatismo = 'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno' | 'ceroPv' | 'recetas' | 'salvacionesArea' | 'reacciones' | 'porTurno' | 'avisoNivel';
+export type IdAutomatismo = 'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno' | 'ceroPv' | 'recetas' | 'salvacionesArea' | 'reacciones' | 'porTurno' | 'avisoNivel' | 'cadaUnoSuSalvacion';
 
 export type ModoAutomatismo = 'auto' | 'confirmar' | 'apagado';
 
@@ -30,6 +30,10 @@ export const AUTOMATISMOS: { id: IdAutomatismo; nombre: string; texto: string; c
   { id: 'reacciones', nombre: 'Reacciones y Contrahechizo', texto: 'Solo si alguien puede: el golpe de una criatura espera unos segundos a quien pueda reaccionar (Escudo, Esquiva asombrosa…); si nadie, se aplica en el acto. En las tarjetas salen Contrahechizo y las reacciones de las criaturas.',
     confirmar: 'Siempre: cada golpe de criatura espera a que el Máster pulse «Aplicar ya», para meter a mano rasgos caseros o reacciones raras. Quien pueda reaccionar ve su aviso igual.' },
   { id: 'porTurno', nombre: 'Daño continuo, regeneración y recarga', texto: 'Al empezar o acabar el turno, sale el daño de sus efectos, la regeneración de las criaturas y la tirada de recarga de lo que usaron.' },
+  {
+    id: 'cadaUnoSuSalvacion', nombre: 'Cada uno tira su salvación',
+    texto: 'Un área, un aliento o un rasgo con salvación no la tira solo: a cada jugador le sale un botón dorado para tirar la suya (y al DM, las de sus criaturas). Los ataques contra quien puede reaccionar los lleva «Reacciones». Apagado, la app lo tira todo al momento.',
+  },
   { id: 'avisoNivel', nombre: 'Aviso para subir de nivel', texto: 'Con los PX suficientes, la ficha lo dice y ofrece subir de nivel.' },
 ];
 

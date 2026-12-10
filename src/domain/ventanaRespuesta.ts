@@ -205,7 +205,7 @@ export function responder(e: Estado, t: TarjetaLanzamiento, actorId: string, r: 
     ? `Escudo: falla (${antes.ataque!.total} contra CA ${antes.ataque!.ca! + 5})`
     : `${NOMBRE_REACCION[r]}${r === 'desviar' ? ` (−${valor})` : ''}: ${recibe(despues)} de daño en vez de ${recibe(antes)}`;
   const objetivos = t.objetivos.map((o) => (o.personajeId === actorId ? { ...o, cambios: [...o.cambios, linea] } : o));
-  return { ...t, objetivos, golpes: golpesDe(e, w.atacanteId, detalle), espera: { ...w, respuestas, detalle } };
+  return { ...t, objetivos, espera: { ...w, respuestas, detalle } };
 }
 
 export type RespuestaVentana = {

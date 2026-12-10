@@ -8,7 +8,8 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { actorDe } from '../../domain/actor';
 import { apuntarArma, bonoCobertura, modoConMapa, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, type Apunte } from '../../domain/apuntar';
 import { modoDe } from '../../domain/ataques';
-import { criticoDe, type Modo } from '../../domain/dados';
+import { criticoDe, total, type Modo } from '../../domain/dados';
+import { podriaAcertar } from '../../domain/mejorasAtaque';
 import { escenaDe } from '../../domain/escenas';
 import { fichaDeActor } from '../../domain/fichas';
 import type { AtaqueArma } from '../../domain/hoja';
@@ -81,6 +82,9 @@ export function ResolverAtaques() {
     if ((e.registro ?? []).some((x) => x.tipo === 'impacto' && x.respondeA === id)) return;
     const [c] = contraCa(e, r.tirada, r.objetivos.slice(0, 1), r.cobertura);
     if (!c || c.impacta === null || puedeReaccionar(e, c.id)) return;
+    // Falla, pero quien ataca puede gastar algo que lo haga acertar (Ataque preciso…): lo decide él en la tarjeta
+    // (sigue esperando: tras gastarlo, se vuelve a mirar con el ataque nuevo)
+    if (!c.impacta && c.ca !== undefined && r.quien && podriaAcertar(e, r.quien, total(r.tirada), c.ca)) { porResolver.add(id); return; }
     confirmar(id, c.impacta);
   }, []);
   useEffect(() => { resolver = intentar; return () => { if (resolver === intentar) resolver = null; }; }, [intentar]);

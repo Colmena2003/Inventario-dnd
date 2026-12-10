@@ -4,7 +4,7 @@
 // propuesta sale en el registro para que el DM la confirme o la descarte. La última aplicación se puede deshacer.
 
 import { automatico } from '../domain/automatismos';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { actorDe } from '../domain/actor';
 import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion } from '../domain/aplicar';
 import { tipoDano } from '../domain/actor';
@@ -40,6 +40,9 @@ const esCuracion = (t: Tirada) => /·\s*curaci[oó]n/i.test(t.motivo ?? '');
 export function BotonesAplicar({ t, respondeA, cura, objetivos }: { t: Tirada; respondeA?: string; cura?: boolean; objetivos?: string[] }) {
   const { estado, rol } = useCofre();
   const [modo, setModo] = useState<Modo | null>(null);
+  // Con el objetivo del ataque ya elegido, el daño va directo a él (sin la ventana de elegir); «…» la abre igual
+  const [elegir, setElegir] = useState(false);
+  const directo = !!objetivos?.length && !elegir;
   // Va con el registro: aplicar el daño o la curación de una tirada a quien la recibe
   if (!rol || rol.tipo === 'espectador') return null;
   const n = total(t);
@@ -65,12 +68,13 @@ export function BotonesAplicar({ t, respondeA, cura, objetivos }: { t: Tirada; r
       {(aplicadas > 0 || propuestas > 0) && (
         <small className="apl-hecho">{aplicadas > 0 ? `aplicado ${aplicadas === 1 ? 'una vez' : `${aplicadas} veces`}` : ''}{aplicadas && propuestas ? ' · ' : ''}{propuestas > 0 ? 'propuesto' : ''}</small>
       )}
-      {modo && <DialogoAplicar t={t} respondeA={respondeA} modo={modo} objetivos={objetivos} onCerrar={() => setModo(null)} />}
+      {directo && <button type="button" className="apl-btn" title="Elegir a quién se aplica" onClick={() => setElegir(true)}>…</button>}
+      {modo && <DialogoAplicar t={t} respondeA={respondeA} modo={modo} objetivos={objetivos} directo={directo} onCerrar={() => { setModo(null); setElegir(false); }} />}
     </div>
   );
 }
 
-function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada; respondeA?: string; modo: Modo; objetivos?: string[]; onCerrar: () => void }) {
+function DialogoAplicar({ t, respondeA, modo, objetivos, directo, onCerrar }: { t: Tirada; respondeA?: string; modo: Modo; objetivos?: string[]; directo?: boolean; onCerrar: () => void }) {
   const { estado, rol, aplicarTirada } = useCofre();
   const avisar = useAvisar();
   useEscape(onCerrar);
@@ -116,6 +120,14 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, onCerrar }: { t: Tirada
     avisar(esDm ? `${cura ? 'Curación' : 'Daño'} aplicado a ${objetivos.length === 1 ? actores.find((a) => a.id === objetivos[0].id)?.nombre : `${objetivos.length} objetivos`}` : 'Propuesto al DM: lo verá en el registro');
     onCerrar();
   };
+  // Directo: se aplica una vez a los objetivos del ataque, sin enseñar la ventana
+  const hecho = useRef(false);
+  useEffect(() => {
+    if (!directo || hecho.current) return;
+    hecho.current = true;
+    aplicar();
+  });
+  if (directo) return null;
 
   return (
     <Capa>

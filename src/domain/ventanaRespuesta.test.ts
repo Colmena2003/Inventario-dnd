@@ -139,8 +139,9 @@ describe('ventana de respuesta (P1)', () => {
     expect(pv(e, otro.id)).toBe(60 - Math.floor(a.plan.danos[0].n / 2));
   });
 
-  it('Absorber elementos: resiste el frío de un aliento', () => {
-    const e0 = mesa();
+  it('Absorber elementos: resiste el frío de un aliento (con «Cada uno tira su salvación» apagado: la app tira las salvaciones)', () => {
+    const m = mesa();
+    const e0 = { ...m, party: { ...m.party, reglas: { ...m.party.reglas, automatismos: { cadaUnoSuSalvacion: false as const } } } };
     const a = atacar(e0, maga.id, 10, 'aliento');
     expect(a.quienes).toEqual([{ actorId: maga.id, reacciones: ['absorber'] }]);
     let e = responder(a.e, a.entrada.id, maga.id, 'absorber');

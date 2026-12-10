@@ -9,5 +9,6 @@ export default {
     { tipo: 'cambio', texto: 'En el registro, el golpe pendiente dice a quién se espera; el Máster tiene «Aplicar ya» para no esperar.' },
     { tipo: 'nuevo', texto: 'Resistencia legendaria: si una criatura con ese rasgo falla la salvación de un conjuro, al Máster le sale en la tarjeta un botón con los usos que le quedan. Un clic y la supera: se gasta el uso, se le quita lo que le había puesto el conjuro y el daño le llega como a quien la supera.' },
     { tipo: 'nuevo', texto: 'En Ajustes, «Reacciones» tiene tres modos: Sola (el golpe espera solo si alguien puede reaccionar), Preguntando (todo golpe de criatura espera a que el Máster pulse «Aplicar ya», para meter a mano rasgos caseros) y Nada.' },
+    { tipo: 'cambio', texto: 'El golpe contra quien puede usar Escudo ya no pide «Recibir el golpe» después: sale el aviso de reacción, con un clic usas Escudo y el golpe se mira contra tu CA nueva, sin más botones.' },
   ],
 } satisfies Novedad;

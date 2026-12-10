@@ -8,6 +8,8 @@ import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from '../domai
 import { useCofre } from '../store/cofre';
 import { Token } from './Token';
 import type { ReactNode } from 'react';
+import { BotonPendiente } from './SalvarPendiente';
+import { textoPendiente } from '../domain/salvacionesPendientes';
 
 /** El token pequeño de quien sale en una fila. */
 function MiniToken({ id, nombre }: { id: string; nombre: string }) {
@@ -67,6 +69,30 @@ export function FilasSalvacion({ objetivos, extra }: { objetivos: ResultadoObjet
         })}
       </ul>
     </section>
+  );
+}
+
+/**
+ * Los que aún no han tirado su salvación (o deciden si reaccionan a un golpe): su token, lo que se les pide y el botón
+ * dorado para quien lo lleva; a los demás, «pendiente». Al tirarla, pasan a las filas de siempre con su resultado.
+ */
+export function FilasPendientes({ objetivos, entradaId }: { objetivos: ResultadoObjetivo[]; entradaId: string }) {
+  const { rol } = useCofre();
+  const con = objetivos.filter((o) => o.pendiente);
+  if (!con.length) return null;
+  return (
+    <ul className="tj-pendientes" aria-label="Pendientes">
+      {con.map((o) => (
+        <li key={o.personajeId} className="tj-pend">
+          <span className="tj-fila-token"><MiniToken id={o.personajeId} nombre={o.nombre} /></span>
+          <span className="tj-salv-nombre">
+            <b>{o.nombre}</b>
+            <small><em>{textoPendiente(o.pendiente!, rol?.tipo === 'dm' || o.pendiente!.tipo === 'salvacion')}</em></small>
+          </span>
+          <BotonPendiente entradaId={entradaId} actorId={o.personajeId} pendiente={o.pendiente!} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

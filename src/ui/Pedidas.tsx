@@ -14,8 +14,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
-import { DADOS } from './iconosJuego';
-import { Esquinas, Icono } from './piezas';
+import { Esquinas } from './piezas';
 
 const CARS = Object.keys(ABREV_CAR) as Caracteristica[];
 type TipoQue = QueTirada['tipo'];
@@ -147,8 +146,8 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
               {resp ? (
                 <b>{resp.total}{veCd && sup !== null && <i>{sup ? ' supera' : ' falla'}</i>}</b>
               ) : puede(id) ? (
-                <button type="button" className="apl-btn ped-tirar" disabled={tirando.has(id)} onClick={() => tirar(id)}>
-                  <Icono d={DADOS.d20} size={13} />{tirando.has(id) ? 'Tirando…' : 'Tirar'}
+                <button type="button" className="btn-oro" disabled={tirando.has(id)} onClick={() => tirar(id)}>
+                  {tirando.has(id) ? 'Tirando…' : 'Tirar'}
                 </button>
               ) : <small>pendiente</small>}
             </li>
