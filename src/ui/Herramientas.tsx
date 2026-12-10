@@ -8,7 +8,7 @@ import {
   type DefHerramienta, type IdHerramienta, type SeleccionHerramientas,
 } from '../domain/herramientas';
 import { ICONOS, UI } from './iconos';
-import { DADOS } from './iconosJuego';
+import { DADOS, JUEGO } from './iconosJuego';
 import { BRUJULA } from './atlas/iconosAtlas';
 import { Icono, Moneda } from './piezas';
 
@@ -29,6 +29,7 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   tablero: { d: UI.tablero, color: '#c9a45c' },
   atlas: { d: BRUJULA, color: '#c8b27a' },
   tiendas: { d: UI.cofre, color: '#d9b05a' },
+  cofres: { d: JUEGO.cofre, color: '#c99a4b' },
   investigacion: { d: UI.lupa, color: '#b4573f' },
   crafteo: { d: UI.engranaje, color: '#a59a86' },
   dados: { d: DADOS.d20, color: '#6ad37a' },

@@ -464,6 +464,13 @@ mini-ficha → Preparar → (relanzar una línea) → Listo. **≈ 7 clics**, si
 7. Gema de rareza con forma en toda la app.
 
 **Fase 2 — Cofres (versión mínima)**
+
+> **Estado 2026-12-10 (rama `mesa/cofres-botin`):** hechos 1, 2, 3, 4 y 6, y del 5 «al alijo» (con una línea en el
+> registro; la Crónica de botín aparte queda para luego). Taller en la Mesa (`ui/Cofres.tsx`), aviso y apertura en las dos
+> webs (`ui/CofresEnJuego.tsx`), dominio en `domain/cofres.ts` y `accionesCofres.ts`. Lo de dentro va en los campos del DM
+> (R1); el jugador solo pide abrir y la app del Máster resuelve. El servidor necesita `supabase/25-cofres.sql` (sin
+> aplicar). Los dibujos son SVG provisionales (D6). La línea «Nueva» es el «Crear …» del buscador de objetos.
+
 1. Herramienta `cofres` en `herramientas.ts` + tabla con RLS y apertura en el servidor (R1, R2).
 2. Cofre con líneas Fija / Aleatoria (fuente + cuántos) / Monedas / Nueva; preparar con vista previa, relanzar, fijar.
 3. Estados oculto / cerrado / abierto; desbloqueo por el Máster.

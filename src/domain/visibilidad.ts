@@ -82,7 +82,13 @@ export function vistaPara(e: Estado, l: Lector): Estado {
   }
   const biblioteca = (e.biblioteca ?? []).filter((f) => !f.soloDm);
   if (biblioteca.length !== (e.biblioteca ?? []).length) cambia = true;
-  return cambia ? { ...e, objetos, ...(e.biblioteca ? { biblioteca } : {}) } : e;
+  // Los cofres: solo los que están a la vista, y sin lo de dentro (lo que manda el servidor, acceso.ts)
+  let cofres = e.cofres;
+  if (e.cofres?.length) {
+    cofres = e.cofres.filter((c) => c.visible || c.abierto).map((c) => { const { lineas: _l, preparado: _p, notaDm: _n, ...resto } = c; return resto; });
+    cambia = true;
+  }
+  return cambia ? { ...e, objetos, ...(e.biblioteca ? { biblioteca } : {}), ...(e.cofres ? { cofres } : {}) } : e;
 }
 
 const ASPECTO_POR_CATEGORIA: Partial<Record<Objeto['categoria'], string>> = {
