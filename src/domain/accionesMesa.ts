@@ -35,6 +35,10 @@ import { aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, type PlanAtaque
 import { aplicarConjuroCriatura, fijarEspaciosCriatura } from './lanzadorCriatura';
 import type { PlanLanzamiento } from './lanzamiento';
 import { anotar } from './registro';
+import { motivoResolver, resolverPendiente } from './salvacionesPendientes';
+import type { SalvacionTirada } from './tipos';
+import { aplicarMejora, type IdMejora } from './mejorasAtaque';
+import type { Tirada } from './dados';
 
 /** Lo que lleva cada acción del tablero. */
 export type CuerpoAccionMesa =
@@ -107,7 +111,15 @@ export type CuerpoAccionMesa =
   /** Marca a mano los espacios gastados de un nivel. */
   | { tipo: 'espacios-criatura'; instanciaId: string; nivel: number; gastados: number }
   /** Le devuelve sus espacios, sus usos, sus recargas y sus legendarias (un descanso largo, o empezar de nuevo). */
-  | { tipo: 'reponer-criatura'; instanciaId: string };
+  | { tipo: 'reponer-criatura'; instanciaId: string }
+  // ── Lo que espera en una tarjeta (salvacionesPendientes.ts) ──
+  /**
+   * Un objetivo resuelve lo que le pedía la tarjeta: su salvación, ya tirada (`salvacion`), o el golpe que esperaba a
+   * que decidiera si reaccionaba (sin `salvacion`: se compara con su CA de ahora).
+   */
+  | { tipo: 'salvar-pendiente'; entradaId: string; actorId: string; salvacion?: SalvacionTirada }
+  /** Quien ataca gasta un recurso (Ataque preciso, Inspiración bárdica…) y suma lo tirado a su ataque aún sin resolver. */
+  | { tipo: 'mejorar-ataque'; entradaId: string; personajeId: string; mejora: IdMejora; tirada: Tirada };
 
 export type TipoAccionMesa = CuerpoAccionMesa['tipo'];
 
@@ -167,6 +179,8 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
     if (!e.personajes.some((p) => p.id === a.actorId)) return 'Las criaturas las lleva el Máster';
     return rol.tipo === 'jugador' && rol.personajeId === a.actorId ? null : 'Solo haces las acciones de tu personaje';
   }
+  if (a.tipo === 'salvar-pendiente') return motivoResolver(e, a.actorId, rol);
+  if (a.tipo === 'mejorar-ataque') return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? null : 'Solo gastas los recursos de tu personaje';
   if (a.tipo === 'puerta' && rol.tipo !== 'dm') {
     const x = escena(e, a.escenaId);
     const motivo = motivoPuertaJugador(x?.muros?.find((m) => m.id === a.muroId));
@@ -553,6 +567,10 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       return conError(() => fijarEspaciosCriatura(e, a.instanciaId, a.nivel, a.gastados));
     case 'reponer-criatura':
       return conError(() => reponerCriatura(e, a.instanciaId));
+    case 'mejorar-ataque':
+      return conError(() => aplicarMejora(e, a.entradaId, a.personajeId, a.mejora, a.tirada));
+    case 'salvar-pendiente':
+      return conError(() => resolverPendiente(e, a.entradaId, a.actorId, a.salvacion ? { salvacion: a.salvacion } : { ataque: true }));
   }
 }
 

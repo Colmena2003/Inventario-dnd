@@ -25,6 +25,7 @@ import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 import { norm } from './texto';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor } from './actor';
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
+import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { motivoTipo } from './tiposCriatura';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
@@ -516,6 +517,20 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       // Expulsar muertos vivientes solo afecta a muertos vivientes
       const noTipo = op?.id === 'expulsar' ? motivoTipo(e, id, { solo: 'muerto viviente' }) : null;
       if (noTipo) { objetivosSalv.push({ personajeId: id, nombre, cambios: [`No le afecta: ${noTipo}`] }); continue; }
+      if (salvacionesPedidas(e)) {
+        // Cada uno tira la suya con su botón (salvacionesPendientes.ts): lo que le pasa según salga, ya calculado
+        const fallo = FALLO_RASGO[op?.id ?? ''];
+        const bruto = conDano ? Math.max(0, total(tirada!)) : 0;
+        const danoSi = (supera: boolean) => (conDano ? { dano: ajustarDano(a, !supera ? bruto : alSuperar === 'mitad' ? Math.floor(bruto / 2) : 0, etiqueta, true).dano } : {});
+        const falla: Consecuencia = {
+          ...danoSi(false),
+          ...(fallo?.condicion ? { condiciones: { anadir: [fallo.condicion], detalle: { origen: p.id, fuente: h.nombre, desde: 0 } } } : {}),
+          ...(fallo?.efecto ? { efectos: [{ id: nuevoId('ef'), nombre: fallo.efecto, modificadores: [{ objetivo: 'nota', texto: `${fallo.efecto} por ${primerNombre(p.nombre)}` }], duracion: { tipo: 'tiempo', segundos: MINUTO }, origen: primerNombre(p.nombre), ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}) }] } : {}),
+          cambios: [fallo?.condicion, fallo?.efecto].filter((x): x is string => !!x),
+        };
+        objetivosSalv.push({ personajeId: id, nombre, cambios: [], pendiente: { tipo: 'salvacion', car: salvR!.car, cd, falla, supera: danoSi(true) } });
+        continue;
+      }
       const s = tirarSalvacion(e, id, salvR!.car, cd, `Salvación de ${ABREV_CAR[salvR!.car]} · ${h.nombre} (CD ${cd})`, generar);
       if (!s) continue;
       dadosSalv.push(s.tirada);

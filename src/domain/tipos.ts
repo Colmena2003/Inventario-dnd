@@ -10,6 +10,7 @@ import type { ClaveIcono } from '../ui/iconos';
 import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
 import type { Plantilla } from './areasMesa';
+import type { PendienteObjetivo } from './salvacionesPendientes';
 import type { Area } from './alcances';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
@@ -1259,7 +1260,7 @@ export interface DanoPendiente {
   /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
   car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
-  atrapados?: { personajeId: string; supera: boolean }[];
+  atrapados?: { personajeId: string; supera: boolean; pendiente?: true }[];
 }
 
 /** Lo que le ha pasado a un personaje en un lanzamiento: «PV 12 → 19», «CA mínima 16». */
@@ -1269,6 +1270,8 @@ export interface ResultadoObjetivo {
   cambios: string[];
   /** Su salvación, para enseñarla con su dado: los d20 que salieron, su bono y si la supera. */
   salvacion?: SalvacionTirada;
+  /** Aún tiene que tirar su salvación (o decidir si reacciona a un ataque): salvacionesPendientes.ts. */
+  pendiente?: PendienteObjetivo;
 }
 
 /** Una salvación ya tirada, tal como sale en la tarjeta. `falla`: la falla sin tirar (paralizado contra DES). */
