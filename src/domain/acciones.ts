@@ -45,7 +45,8 @@ import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionA
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
-import { gastar, gastarPorAtaque, gastarPorHabilidad, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
+import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
+import { gastarAtajo } from './atajosTirada';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
@@ -674,7 +675,11 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'lanzar-hechizo': {
       const { plan } = a;
-      const x = gastarPorHabilidad(aplicarLanzamiento(e, plan), plan.lanzadorId, plan.habilidadId, !a.sinGasto);
+      // La metamagia gasta sus puntos; con Acelerado, la acción adicional en vez de la del conjuro
+      const lanzado = plan.metamagia ? gastarAtajo(aplicarLanzamiento(e, plan), plan.metamagia.uso) : aplicarLanzamiento(e, plan);
+      const x = plan.metamagia?.acelerado
+        ? (cuentaGasto(lanzado, plan.lanzadorId, !a.sinGasto) ? gastar(lanzado, plan.lanzadorId, 'adicional') : lanzado)
+        : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto);
       const conTarjeta = a.entrada ? anotar(x, a.entrada) : x;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };

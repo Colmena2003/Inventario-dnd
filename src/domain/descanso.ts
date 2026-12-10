@@ -16,6 +16,9 @@ import type { Estado, Personaje } from './tipos';
 import { aplicarRecarga, descansarEfectos, prepararRecarga, type Descanso, type PlanRecarga } from './uso';
 import { conPersonaje as fijar } from './conPersonaje';
 
+/** El rasgo Presagio del adivino (no Presagio mayor, que solo añade un dado). */
+export const esPresagio = (nombre: string) => /^(portent|presagio)$/i.test(nombre.trim());
+
 export type { Descanso };
 
 export type Caras = 6 | 8 | 10 | 12;
@@ -162,6 +165,8 @@ export interface PlanDescanso {
   textos: string[];
   /** Efectos que se acaban. */
   terminados: string[];
+  /** Presagio (Portent): los d20 que guarda cada adivino al acabar un descanso largo. */
+  presagios?: { personajeId: string; habilidadId: string; dados: number[] }[];
 }
 
 /**
@@ -207,13 +212,29 @@ export function prepararDescanso(
     if (recuperaEspacios(p, tipo)) textos.push(`${n}: espacios de conjuro`);
   }
   textos.push(...recarga.textos);
-  return { tipo, hechos, bloqueados, recarga, curas, textos, terminados };
+  // [5e] Presagio: al acabar un descanso largo, dos d20 guardados (tres con Presagio mayor, mago 14)
+  const presagios: NonNullable<PlanDescanso['presagios']> = [];
+  if (tipo === 'largo') {
+    for (const p of pjs) {
+      const h = (p.habilidades ?? []).find((x) => esPresagio(x.nombre));
+      if (!h) continue;
+      const mayor = (p.habilidades ?? []).some((x) => /^(greater portent|presagio mayor)$/i.test(x.nombre.trim()));
+      const dados = Array.from({ length: mayor ? 3 : 2 }, () => generar(20));
+      presagios.push({ personajeId: p.id, habilidadId: h.id, dados });
+      textos.push(primerNombre(p.nombre) + ': Presagio ' + dados.join(', '));
+    }
+  }
+  return { tipo, hechos, bloqueados, recarga, curas, textos, terminados, ...(presagios.length ? { presagios } : {}) };
 }
 
 /** Aplica un plan de descanso sobre el estado que haya (puede haber cambiado desde que se preparó). */
 export function aplicarDescanso(e: Estado, plan: PlanDescanso): Estado {
   const { tipo, hechos } = plan;
   let x = descansarHambre(e, hechos, tipo, usa(e, 'hambre')).estado;
+  for (const g of plan.presagios ?? []) {
+    if (!hechos.includes(g.personajeId)) continue;
+    x = fijar(x, g.personajeId, (p) => ({ ...p, habilidades: (p.habilidades ?? []).map((h) => (h.id === g.habilidadId ? { ...h, dadosGuardados: g.dados } : h)) }));
+  }
   x = aplicarRecarga(x, plan.recarga);
   x = descansarEfectos(x, hechos, tipo).estado;
   x = descansarEspacios(x, hechos, tipo);

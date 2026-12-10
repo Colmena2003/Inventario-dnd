@@ -303,7 +303,30 @@ export interface SalvacionHab {
  * salen como ataques en la hoja (hoja.ts, `naturales`) y los disparadores se aplican al lanzar conjuros
  * (lanzamiento.ts). Un tipo nuevo es una variante más de esta unión y su motor; los datos viven en el rasgo.
  */
-export type MecanicaRasgo = ArmaRasgo | DisparadorRasgo;
+export type MecanicaRasgo = ArmaRasgo | DisparadorRasgo | RespuestaRasgo;
+
+/**
+ * P4: lo que un rasgo (casero o no) hace a una tirada ya hecha, con las piezas de P2 (ajustesTirada.ts). Sale como botón
+ * de un clic donde vale (atajosTirada.ts): en el registro, en el aviso del golpe que espera y al fallar una salvación.
+ * Gasta solo lo suyo: la reacción si se marca, un uso si el rasgo tiene usos y un espacio si es un conjuro con nivel.
+ */
+export interface RespuestaRasgo {
+  tipo: 'respuesta';
+  /** Qué tirada: cualquiera con d20 (ataque, prueba o salvación) o solo una clase. */
+  tirada: 'd20' | 'ataque' | 'salvacion' | 'prueba';
+  /** De quién: tuya, de un aliado, de un enemigo o de cualquiera. */
+  de: 'mia' | 'aliado' | 'enemigo' | 'cualquiera';
+  /** El ataque de un enemigo: solo contra ti, o contra ti o un aliado (sin él, contra quien sea). */
+  contra?: 'mi' | 'aliado';
+  /** Solo si cambia algo: lo tuyo o de un aliado, cuando falla una salvación; lo de un enemigo, cuando acierta. */
+  soloSiCambia?: boolean;
+  /** Sumar o restar dados o un número, repetir el d20 (el nuevo, el mejor o el peor), ventaja, desventaja o fijar el d20. */
+  pieza: 'sumar' | 'restar' | 'repetir' | 'repetir-mejor' | 'repetir-peor' | 'ventaja' | 'desventaja' | 'valor';
+  /** «1d8», «2», «1d4+prof», «car» (su modificador), «nivel». En `valor`: lo que pasa a valer el d20. */
+  cantidad?: string;
+  /** Gasta la reacción. */
+  reaccion?: boolean;
+}
 
 /**
  * Un arma que da el rasgo (las garras de la Senda de la Bestia, la Cuchilla psíquica): un ataque más en la hoja,
@@ -449,6 +472,8 @@ export interface HabilidadPj {
   resistenciaVariable?: ResistenciaVariable;
   /** El tipo elegido ahora (de `resistenciaVariable.de`); sin él, ninguna. */
   resistenciaElegida?: string;
+  /** Dados guardados para usar más tarde: los d20 de Presagio (Portent) del último descanso largo. */
+  dadosGuardados?: number[];
   /** La opción elegida al coger la dote (Strike of the Giants: «Fire Strike»); limita su «Al usarlo, elige». */
   opcionElegida?: string;
 }
@@ -1261,7 +1286,9 @@ export interface DanoPendiente {
   /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
   car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
-  atrapados?: { personajeId: string; supera: boolean; pendiente?: true }[];
+  atrapados?: { personajeId: string; supera: boolean; pendiente?: true; cuidado?: true }[];
+  /** Hechizo potenciado (metamagia.ts): cuántos dados bajos se repiten al tirarlo. */
+  potenciado?: number;
 }
 
 /** Lo que le ha pasado a un personaje en un lanzamiento: «PV 12 → 19», «CA mínima 16». */

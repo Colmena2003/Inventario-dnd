@@ -12,7 +12,7 @@
 
 import { dadoMonje } from './desarmado';
 import type { Edicion } from './ediciones';
-import type { ArmaRasgo, CantidadRasgo, Caracteristica, DisparadorRasgo, EventoRasgo, HabilidadPj, MecanicaRasgo, Personaje, TiradaHab } from './tipos';
+import type { ArmaRasgo, CantidadRasgo, Caracteristica, DisparadorRasgo, EventoRasgo, HabilidadPj, MecanicaRasgo, Personaje, RespuestaRasgo, TiradaHab } from './tipos';
 import { norm } from './texto';
 import { ABREV_CAR as ABREV } from './catalogo';
 
@@ -140,6 +140,24 @@ function textoCantidad(c: CantidadRasgo | undefined): string {
   return partes.filter(Boolean).join(' + ');
 }
 
+const TIRADA_RESP: Record<RespuestaRasgo['tirada'], string> = { d20: 'una tirada con d20', ataque: 'un ataque', salvacion: 'una salvación', prueba: 'una prueba' };
+const DE_RESP: Record<RespuestaRasgo['de'], string> = { mia: 'tuya', aliado: 'de un aliado', enemigo: 'de un enemigo', cualquiera: 'de cualquiera' };
+const PIEZA_RESP: Record<RespuestaRasgo['pieza'], string> = {
+  sumar: 'suma', restar: 'resta', repetir: 'se repite y cuenta la nueva', 'repetir-mejor': 'se repite y cuenta la mejor',
+  'repetir-peor': 'se repite y cuenta la peor', ventaja: 'pasa a tener ventaja', desventaja: 'pasa a tener desventaja', valor: 'el d20 pasa a valer',
+};
+
+/** P4, en una frase: «Tras ver un ataque de un enemigo contra ti, si acierta: resta 1d8 (reacción)». */
+export function describirRespuesta(m: RespuestaRasgo): string {
+  const contra = m.contra === 'mi' ? ' contra ti' : m.contra === 'aliado' ? ' contra ti o un aliado' : '';
+  const solo = m.soloSiCambia ? (m.de === 'enemigo' ? ', si acierta' : ', si falla') : '';
+  const cant = m.cantidad?.trim() ?? '';
+  const pieza = m.pieza === 'sumar' || m.pieza === 'restar' || m.pieza === 'valor'
+    ? `${PIEZA_RESP[m.pieza]}${cant ? ` ${cant}` : ''}`
+    : `${PIEZA_RESP[m.pieza]}${cant && m.pieza.startsWith('repetir') ? ` +${cant}` : ''}`;
+  return `Tras ver ${TIRADA_RESP[m.tirada]} ${DE_RESP[m.de]}${contra}${solo}: ${pieza}${m.reaccion ? ' (reacción)' : ''}`;
+}
+
 /** Lo que hace sola una mecánica, en una línea para el jugador: «Ataque: Garras 1d6 cortante (FUE)». */
 export function describirMecanica(m: MecanicaRasgo): string {
   if (m.tipo === 'arma') {
@@ -148,6 +166,7 @@ export function describirMecanica(m: MecanicaRasgo): string {
     const sube = m.dadoDesde?.length ? ` (${m.dadoDesde.map((x) => `${x.dado} desde el nivel ${x.nivel}`).join(', ')})` : '';
     return `Ataque en tu hoja: ${m.nombre}, ${dado}${sube} ${m.dano} + ${cars}${m.alcance && m.alcance > 5 ? `, alcance ${m.alcance} pies` : ''}${m.rango ? `, ${m.rango}` : ''}`;
   }
+  if (m.tipo === 'respuesta') return describirRespuesta(m);
   const si = m.si ?? {};
   const cuando = m.evento === 'curacion-conjuro' ? 'Al curar con un conjuro' : 'Al dañar con un conjuro';
   const filtro = [

@@ -3,6 +3,7 @@
 // y recibir daño mientras se mantiene un conjuro pide una salvación de concentración. Son funciones puras:
 // `reaccionarPv` se repite igual cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
 
+import { normalizar } from './actor';
 import { automatico } from './automatismos';
 import { condicionDe, reglaDe } from './condiciones';
 import { conDadosDe, modoDeValor } from './ataques';
@@ -125,7 +126,19 @@ export function recibirDano(e: Estado, id: string, n: number): Estado {
   const pasa = n - (r.tempAntes - r.temp);
   if (pasa <= 0) return r.estado;
   if (pasa - r.antes >= hoja(e, p).pvMax.total) return fijar(r.estado, id, (x) => ({ ...x, muerte: { exitos: x.muerte?.exitos ?? 0, fallos: SALVACIONES_MUERTE } }));
-  if (r.antes > 0) return r.estado;
+  // [5e] Aguante incansable (semiorco, orco 2024): «you can drop to 1 hit point instead», una vez por descanso largo.
+  // Siempre conviene: se aplica solo y gasta su uso
+  if (r.antes > 0) {
+    const aguante = (p.habilidades ?? []).find((h) => /^(relentless endurance|aguante incansable|resistencia implacable|resistencia incansable)$/.test(normalizar(h.nombre)));
+    const quedan = aguante ? aguante.usos ?? aguante.usosMax ?? 1 : 0;
+    if (aguante && quedan > 0) {
+      return fijar(r.estado, id, (x) => ({
+        ...x, pvActual: 1,
+        habilidades: (x.habilidades ?? []).map((h) => (h.id === aguante.id ? { ...h, usosMax: h.usosMax ?? 1, recarga: h.recarga ?? 'Descanso largo', usos: quedan - 1 } : h)),
+      }));
+    }
+    return r.estado;
+  }
   return fijar(r.estado, id, (x) => {
     const estable = estadoMuerte(x) === 'estable';
     return { ...x, muerte: { exitos: estable ? 0 : x.muerte?.exitos ?? 0, fallos: Math.min(SALVACIONES_MUERTE, (x.muerte?.fallos ?? 0) + 1) } };

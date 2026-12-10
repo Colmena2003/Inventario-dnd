@@ -20,6 +20,7 @@ import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
 import { areaApunta, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { primerNombre } from '../domain/reglas';
+import { metamagiasPara, puntosHechiceria, TIPOS_TRANSMUTABLES, type IdMetamagia } from '../domain/metamagia';
 import type { Estado, HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -72,7 +73,19 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const nivel = opcion?.nivel ?? c.nivel;
 
   const [elegido, setElegido] = useState<string | undefined>();
-  const vista = vistaLanzamiento(estado, p, hechizo, nivel, elegido);
+  // Metamagia (metamagia.ts): chips discretos, solo los que valen aquí; Gemelo admite un objetivo más
+  const [meta, setMeta] = useState<IdMetamagia[]>([]);
+  const [transmutarA, setTransmutarA] = useState<string | undefined>();
+  const metas = criatura ? [] : metamagiasPara(estado, p, hechizo, c.nivel ? nivel : 0);
+  const puntos = metas.length ? puntosHechiceria(p)?.q ?? 0 : 0;
+  const gastados = metas.filter((m) => meta.includes(m.id)).reduce((s, m) => s + m.coste, 0);
+  /** Los puntos que quedan para esa opción: lo que no gastan las que seguirían puestas (una, más Potenciado). */
+  const libresPara = (id: IdMetamagia) => puntos - metas.filter((x) => meta.includes(x.id) && x.id !== id && (id === 'potenciado' || x.id === 'potenciado')).reduce((s, x) => s + x.coste, 0);
+  const alternarMeta = (id: IdMetamagia) => setMeta((xs) => (xs.includes(id) ? xs.filter((x) => x !== id)
+    // Una por conjuro; Potenciado se suma a la otra
+    : id === 'potenciado' ? [...xs, id] : [...xs.filter((x) => x === 'potenciado'), id]));
+  const vista0 = vistaLanzamiento(estado, p, hechizo, nivel, elegido);
+  const vista = meta.includes('gemelo') ? { ...vista0, maximo: vista0.maximo + 1 } : vista0;
   const { tipo: tipoObjetivo, excluyeLanzador } = vista.objetivos;
   const [marcados, setMarcados] = useState<string[]>([]);
   // Las demás criaturas elegidas (y, contra enemigos, cualquiera): lanzamiento.ts, `criaturas`
@@ -132,6 +145,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
     objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
     ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
+    ...(meta.length ? { metamagia: meta } : {}), ...(meta.includes('transmutado') && transmutarA ? { transmutarA } : {}),
   };
 
   // Poner la plantilla: el diálogo se esconde, el tablero la deja colocar y vuelve con quien ha quedado dentro marcado.
@@ -228,6 +242,28 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
                 return <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} elegida={!!o && clave(o) === clave(opcion)} onElegir={() => { if (o) setEspacio(clave(o)); }} />;
               })()}
             </div>
+          </div>
+        )}
+
+        {metas.length > 0 && (
+          <div className="lz-meta" role="group" aria-label="Metamagia">
+            <span className="lz-meta-pts" title="Puntos de hechicería">{puntos - gastados}<small>/{puntos}</small></span>
+            {metas.map((m) => {
+              const on = meta.includes(m.id);
+              return (
+                <button key={m.id} type="button" className={`lz-meta-chip ${on ? 'on' : ''}`} aria-pressed={on} title={m.titulo}
+                  disabled={!on && m.coste > libresPara(m.id)}
+                  onClick={() => alternarMeta(m.id)}>
+                  {m.nombre}<b>{m.coste}</b>
+                </button>
+              );
+            })}
+            {meta.includes('transmutado') && (
+              <select className="lz-meta-tipo" aria-label="Tipo de daño nuevo" value={transmutarA ?? ''} onChange={(e) => setTransmutarA(e.target.value || undefined)}>
+                <option value="">¿a qué tipo?</option>
+                {TIPOS_TRANSMUTABLES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            )}
           </div>
         )}
 

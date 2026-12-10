@@ -36,6 +36,22 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-10 · P3 tercera tanda (metamagia) y P4 (respuesta casera)** (rama `mesa/p4-homebrew`, sin SQL).
+- `domain/metamagia.ts`: opciones que valen por conjuro, coste por edición, `aplicarMetamagia` (cambia el conjuro y
+  dice qué hacer) y `potenciar`. `EleccionLanzamiento.metamagia`/`transmutarA`; `PlanLanzamiento.metamagia` (los puntos
+  se gastan en `lanzar-hechizo`; Acelerado gasta la adicional). `tirarSalvacion` admite una desventaja (Intensificado),
+  también en la salvación pendiente (`PendienteObjetivo.desventaja`). Diálogo: fila `.lz-meta` en `LanzarConjuro.tsx`.
+- P4: `RespuestaRasgo` (`mecanicas` de un rasgo) → `atajoCasero` en `atajosTirada.ts` (con `leerCantidad`: «1d4+prof»,
+  «car», «nivel»). Editor: `ui/EditorRespuesta.tsx`, montado en `CamposHabilidad` (Habilidades.tsx), no en criaturas.
+- Presagio: `HabilidadPj.dadosGuardados`, se tiran en `prepararDescanso` (largo) y se gastan con un `GastoAtajo` `dado`.
+  Aguante incansable en `recibirDano` (automatizacion.ts). Hechizo buscador, atajo.
+- Arreglo: los atajos genéricos (Presagio, Buscador, caseros) quedaban detrás del `return` de «contra el golpe» y solo
+  salían en la ventana.
+- **Aviso al Cofre**: toca `tipos.ts` (`RespuestaRasgo` en `MecanicaRasgo`, `HabilidadPj.dadosGuardados`,
+  `DanoPendiente.potenciado` y `atrapados[].cuidado`), `Habilidades.tsx` (la línea del editor), `descanso.ts`
+  (Presagio), `automatizacion.ts` (Aguante incansable), `salvaciones.ts` (desventaja opcional), `economia.ts`
+  (`cuentaGasto` exportada) y `mecanicasRasgo.ts` (`describirRespuesta`).
+
 **2026-12-10 · P3, segunda tanda y repaso de reacciones** (rama `mesa/p3-reacciones`, sin SQL). Repaso completo en
 `REPASO-REACCIONES.md`.
 - `domain/atajosTirada.ts` pasa a ser una tabla: cada atajo dice cuándo sale, su ajuste y su `uso` (`UsoAtajo`:

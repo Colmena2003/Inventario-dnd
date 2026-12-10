@@ -29,7 +29,7 @@ export function alSuperarDe(exito?: string): AlSuperar {
  * desventaja de sus condiciones. null si el actor ya no está.
  */
 export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, cd: number, motivo: string,
-  generar: (caras: number) => number = azar): { tirada: Tirada; total: number; supera: boolean } | null {
+  generar: (caras: number) => number = azar, desventaja?: string): { tirada: Tirada; total: number; supera: boolean } | null {
   const a = actorDe(e, actorId);
   if (!a) return null;
   const p = e.personajes.find((x) => x.id === actorId);
@@ -38,7 +38,8 @@ export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, 
   let fallaSola: string[] = [];
   if (p) {
     const h = hoja(e, p);
-    prep = tiradaDeValor(h.salvaciones[car], motivo, { salvacion: true });
+    const v = h.salvaciones[car];
+    prep = tiradaDeValor(desventaja ? { ...v, desv: [...(v.desv ?? []), desventaja] } : v, motivo, { salvacion: true });
     fallaSola = h.condiciones.fallaFueDes;
   } else {
     const i = instancia(e, actorId)!;
@@ -48,7 +49,8 @@ export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, 
     let v = aplicar(valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), modsCriatura(plantillaDe(e, i), i), ['salv:todas', `salv:${car}`]);
     // [2024] «the roll is reduced by 2 times your Exhaustion level» (la edición de la campaña, como sus condiciones)
     if (cond.penD20) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20);
-    prep = tiradaDeValor({ ...v, ...(desv.length ? { desv: [...(v.desv ?? []), ...desv] } : {}) }, motivo, { salvacion: true });
+    const todas = [...desv, ...(desventaja ? [desventaja] : [])];
+    prep = tiradaDeValor({ ...v, ...(todas.length ? { desv: [...(v.desv ?? []), ...todas] } : {}) }, motivo, { salvacion: true });
     fallaSola = cond.fallaFueDes;
   }
   const falla = (car === 'fue' || car === 'des') && fallaSola.length > 0;

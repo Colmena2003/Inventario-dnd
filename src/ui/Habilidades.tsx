@@ -26,6 +26,7 @@ import { EditorModificadores } from './camposEditor';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import { Icono } from './piezas';
 import { CampoLista } from './CampoLista';
+import { EditorRespuesta } from './EditorRespuesta';
 
 /** Icono y color de cada origen, como esmaltes de un blasón: se reconocen de un vistazo en la ficha y en el registro. */
 export const ESTILO_TIPO: Record<TipoHabilidadPj, { d: string; c: string }> = {
@@ -297,6 +298,9 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
           ayuda={tiradas.some((t) => t.tipo === 'ataque') ? 'Salen en el mensaje de cada ataque y se tiran cuando toca: al impactar, en un crítico…' : 'Salen en la tarjeta al enseñarlo con el ojo, con su botón.'}
         />
       </div>
+
+      {/* P4: una línea discreta; abierta, la frase de cuándo responde y qué hace */}
+      {!criatura && <EditorRespuesta b={b} cambiar={cambiar} />}
 
       {!criatura && (
         <div className="hab-bloque hab-mods" style={{ gridColumn: 'span 2' }}>
