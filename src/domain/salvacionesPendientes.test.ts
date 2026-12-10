@@ -16,8 +16,8 @@ import { aplicarMejora, mejorasAtaque, podriaAcertar, prepararMejora } from './m
 import { migrar } from './objetos';
 import { crearEntrada } from './registro';
 import { faltanParaDano, pendientesPara, prepararSalvacionPendiente, resolverPendiente, salvacionesPedidas } from './salvacionesPendientes';
-import { aplicarEfecto } from './uso';
-import type { Criatura, EfectoTemporal, EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Instancia, Personaje } from './tipos';
+import { quienesPueden } from './ventanaRespuesta';
+import type { Criatura, EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Instancia, Personaje } from './tipos';
 
 const fichas = hechizos as unknown as EntradaConjuro[];
 const rasgo = (nombre: string) => rasgoDeEntrada(fichas.find((x) => x.nombre === nombre && x.version === '2014')!, `h-${nombre}`);
@@ -153,25 +153,20 @@ describe('criaturas contra la party', () => {
     expect(pendientesPara(r, { esDm: false, personajes: [pj.id] })).toEqual([]);
   });
 
-  it('la garra contra quien tiene Escudo espera; con +5 a la CA ya no impacta, sin él sí', () => {
+  it('la garra contra quien tiene Escudo no queda «pendiente»: la lleva la ventana de respuesta (P1)', () => {
     const { e: e0, b, pj } = guarida();
     const e = { ...e0, personajes: e0.personajes.map((p) => (p.id === pj.id ? { ...p, habilidades: [...(p.habilidades ?? []), rasgo('Shield')] } : p)) } as Estado;
     const ca = actorDe(e, pj.id)!.ca!;
     // Un d20 que deje el ataque justo en su CA (impacta), pero por debajo de CA + 5
     const bono = 7;
     const dado = Math.min(19, Math.max(2, ca - bono));
-    const { entrada, estado } = usar(e, b, 'garra', pj.id, dado);
-    const p = tarjeta(estado, entrada.id).objetivos[0].pendiente;
-    expect(p).toMatchObject({ tipo: 'ataque', de: expect.stringContaining('Bestia') });
-    expect(actorDe(estado, pj.id)!.pvActual).toBe(40);
-    if (p?.tipo !== 'ataque' || p.total < ca || p.total >= ca + 5) return; // el bono no da para probarlo con esta ficha
-    // Usa Escudo (+5 a la CA) y el golpe se resuelve contra su CA nueva
-    const escudo = { id: 'ef-escudo', nombre: 'Shield', modificadores: [{ objetivo: 'ca', valor: 5 }], duracion: { tipo: 'rondas', n: 1 } } as unknown as EfectoTemporal;
-    const conEscudo = hacer(aplicarEfecto(estado, [pj.id], escudo), { tipo: 'salvar-pendiente', entradaId: entrada.id, actorId: pj.id });
-    expect(actorDe(conEscudo, pj.id)!.pvActual).toBe(40);
-    expect(tarjeta(conEscudo, entrada.id).objetivos[0].cambios.some((c) => /^Falla/.test(c))).toBe(true);
-    const sin = resolverPendiente(estado, entrada.id, pj.id, { ataque: true });
-    expect(actorDe(sin, pj.id)!.pvActual).toBeLessThan(40);
+    const { plan, entrada, estado } = usar(e, b, 'garra', pj.id, dado);
+    // Ya no hay botón dorado de «Recibir el golpe»: si Escudo le sirve, su aviso sale en la ventana de respuesta
+    expect(tarjeta(estado, entrada.id).objetivos[0].pendiente).toBeUndefined();
+    const d = plan.detalle[0];
+    if (!d.ataque || d.ataque.total < ca || d.ataque.total >= ca + 5) return; // el bono no da para probarlo con esta ficha
+    const q = quienesPueden(e, plan.detalle);
+    if (q.length) expect(q[0]).toMatchObject({ actorId: pj.id, reacciones: expect.arrayContaining(['escudo']) });
   });
 });
 

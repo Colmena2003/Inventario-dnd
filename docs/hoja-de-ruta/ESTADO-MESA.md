@@ -36,6 +36,29 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-10 · P1 del análisis de automatizaciones: ventana de respuesta** (rama `mesa/p1-ventana`, sin SQL). Ver
+`docs/hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md`.
+- `domain/ventanaRespuesta.ts`: el ataque de criatura queda pendiente (`TarjetaLanzamiento.espera`) si algún objetivo
+  puede usar Escudo (solo si +5 lo haría fallar), Esquiva asombrosa, Desviar proyectiles o Absorber elementos. Con
+  respuesta de todos o a los 15 s, el navegador del Máster lo aplica solo (`resolver-ventana`). Sin nadie que pueda, se
+  aplica en el acto como antes. Respeta el automatismo «Reacciones».
+- `ataqueCriatura.ts`: `anunciarAtaqueCriatura` / `resolverAtaqueCriatura`; el plan guarda el detalle por objetivo.
+- Acciones `responder-ventana` (jugador, solo su personaje) y `resolver-ventana` (Máster, deshacible).
+- UI: `ui/mesa/VentanaRespuesta.tsx` (un clic por reacción, «Nada», barra de tiempo); en el registro, «Aún sin aplicar»
+  con «Aplicar ya» para el Máster (`Chat.tsx`, `EsperaGolpe`).
+- Pruebas: `ventanaRespuesta.test.ts` (9) y `e2e/mesa-reacciones.e2e.ts`.
+- Segunda ronda: modos del automatismo «Reacciones» (`confirmar` = «Siempre»: `EsperaRespuesta.alMaster`, solo
+  «Aplicar ya»); Resistencia legendaria (`domain/resistenciaLegendaria.ts`, acción `resistencia-legendaria`, deshacible;
+  botón en `FilasSalvacion` vía la prop nueva `extra`). Falta: P2 (Suerte, Palabras cortantes…).
+- Al fusionar con `mesa/salvaciones-pendientes`: las salvaciones con botón dorado se quedan; **los ataques a quien puede
+  reaccionar ya no quedan «pendientes» (`tipo: 'ataque'`)**: los lleva la ventana (más reacciones, un clic, se aplica
+  sola). Mientras espera, la tarjeta no guarda `golpes` (se calculan de `espera`); al resolver, se suman a los de las
+  salvaciones tiradas mientras. Falta: Absorber elementos con «Cada uno tira su salvación» encendido (hoy solo se
+  ofrece cuando la app tira las salvaciones).
+- **Aviso al Cofre**: `tipos.ts` gana `TarjetaLanzamiento.espera?` (al final) y `Chat.tsx` la enseña. En `reacciones.ts`,
+  `reaccionesDe` y las de criatura miran `modoAutomatismo(...) === 'apagado'` en vez de `!automatico(...)` (el modo
+  «Preguntando» de Reacciones ya no las apaga). `FilasTarjeta.tsx`: `FilasSalvacion` acepta `extra`. Usa `usarReaccion`
+  de `reacciones.ts` sin cambiarlo.
 **2026-12-10 · Cada uno tira su salvación** (rama `mesa/salvaciones-pendientes`, sin SQL). Pedido por la dueña.
 - Áreas de conjuro, rasgos con salvación y acciones de criatura contra la party dejan cada salvación **pendiente**: botón
   dorado al jugador (registro y encima de la barra del tablero) y al Máster para sus criaturas; «pendiente» al lado de

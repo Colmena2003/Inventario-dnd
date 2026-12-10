@@ -27,11 +27,12 @@ export const AUTOMATISMOS: { id: IdAutomatismo; nombre: string; texto: string; c
   { id: 'ceroPv', nombre: 'Caer a 0 PV y tiradas de muerte', texto: 'A 0 PV queda inconsciente y pierde la concentración; curarse lo levanta. Cada golpe a 0 PV es un fallo, el daño masivo mata, y en su turno le sale la tirada de muerte.' },
   { id: 'recetas', nombre: 'Rasgos que se aplican solos', texto: 'Imposición de manos, Segundo aliento, Furia, maniobras, Disparo arcano, metamagia… se eligen, se aplican y gastan sus usos solos. En 2024, la Furia acaba al ponerse armadura pesada.' },
   { id: 'salvacionesArea', nombre: 'Salvaciones de todos en un área', texto: 'Al aplicar el daño de un conjuro o rasgo con salvación, el DM tira de una vez las de todos los objetivos y cada uno recibe entero, la mitad o nada.' },
-  { id: 'reacciones', nombre: 'Reacciones y Contrahechizo', texto: 'En las tarjetas del registro salen las reacciones que cada uno puede usar (Escudo, Contrahechizo…) y, al DM, las de sus criaturas.' },
+  { id: 'reacciones', nombre: 'Reacciones y Contrahechizo', texto: 'Solo si alguien puede: el golpe de una criatura espera unos segundos a quien pueda reaccionar (Escudo, Esquiva asombrosa…); si nadie, se aplica en el acto. En las tarjetas salen Contrahechizo y las reacciones de las criaturas.',
+    confirmar: 'Siempre: cada golpe de criatura espera a que el Máster pulse «Aplicar ya», para meter a mano rasgos caseros o reacciones raras. Quien pueda reaccionar ve su aviso igual.' },
   { id: 'porTurno', nombre: 'Daño continuo, regeneración y recarga', texto: 'Al empezar o acabar el turno, sale el daño de sus efectos, la regeneración de las criaturas y la tirada de recarga de lo que usaron.' },
   {
     id: 'cadaUnoSuSalvacion', nombre: 'Cada uno tira su salvación',
-    texto: 'Un área, un aliento o un rasgo con salvación no la tira solo: a cada jugador le sale un botón dorado para tirar la suya (y al DM, las de sus criaturas). Un ataque contra quien puede usar Escudo espera a que decida. Apagado, la app lo tira todo al momento.',
+    texto: 'Un área, un aliento o un rasgo con salvación no la tira solo: a cada jugador le sale un botón dorado para tirar la suya (y al DM, las de sus criaturas). Los ataques contra quien puede reaccionar los lleva «Reacciones». Apagado, la app lo tira todo al momento.',
   },
   { id: 'avisoNivel', nombre: 'Aviso para subir de nivel', texto: 'Con los PX suficientes, la ficha lo dice y ofrece subir de nivel.' },
 ];

@@ -31,7 +31,9 @@ import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa
 import type { EntradaRegistro, Estado, Instancia } from './tipos';
 import { accionComun, hacerAccionComun, type IdComun } from './accionesComunes';
 import { SIN_ENCUENTRO } from './iniciativa';
-import { aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
+import { anunciarAtaqueCriatura, aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, resolverAtaqueCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
+import { usarResistenciaLegendaria } from './resistenciaLegendaria';
+import { responderVentana, type EsperaRespuesta, type RespuestaVentana } from './ventanaRespuesta';
 import { aplicarConjuroCriatura, fijarEspaciosCriatura } from './lanzadorCriatura';
 import type { PlanLanzamiento } from './lanzamiento';
 import { anotar } from './registro';
@@ -103,7 +105,12 @@ export type CuerpoAccionMesa =
   | { tipo: 'quitar-luces'; escenaId: string; luzIds: string[] }
   // ── Fichas de criatura (fichaCriatura.ts, ataqueCriatura.ts, lanzadorCriatura.ts) ──
   /** Una criatura usa una acción de su ficha: el ataque, el daño, las salvaciones y lo que gasta, ya tirados. */
-  | { tipo: 'ataque-criatura'; plan: PlanAtaqueCriatura; entrada: EntradaRegistro }
+  | { tipo: 'ataque-criatura'; plan: PlanAtaqueCriatura; entrada: EntradaRegistro; espera?: { hasta: number; quienes: EsperaRespuesta['quienes']; alMaster?: boolean } }
+  /** Un objetivo responde a un golpe que espera (ventanaRespuesta.ts): su reacción, o nada. */
+  | ({ tipo: 'responder-ventana' } & RespuestaVentana)
+  /** Aplica el golpe que esperaba, con lo que hayan cambiado las reacciones (lo hace el navegador del Máster). */
+  | { tipo: 'resolver-ventana'; entradaId: string }
+  | { tipo: 'resistencia-legendaria'; entradaId: string; actorId: string }
   /** Una criatura lanza un conjuro de su ficha (el lanzamiento de siempre, con sus espacios). */
   | { tipo: 'conjuro-criatura'; plan: PlanLanzamiento; entrada?: EntradaRegistro }
   /** Enciende o apaga una pasiva que el Máster activa a mano. */
@@ -156,6 +163,8 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'poner-luces': 'Solo el Máster pone las luces de la escena',
   'quitar-luces': 'Solo el Máster pone las luces de la escena',
   'ataque-criatura': 'Las criaturas las lleva el Máster',
+  'resolver-ventana': 'Las criaturas las lleva el Máster',
+  'resistencia-legendaria': 'Las criaturas las lleva el Máster',
   'conjuro-criatura': 'Las criaturas las lleva el Máster',
   'pasiva-criatura': 'Las criaturas las lleva el Máster',
   'espacios-criatura': 'Las criaturas las lleva el Máster',
@@ -178,6 +187,9 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
     if (rol.tipo === 'dm') return null;
     if (!e.personajes.some((p) => p.id === a.actorId)) return 'Las criaturas las lleva el Máster';
     return rol.tipo === 'jugador' && rol.personajeId === a.actorId ? null : 'Solo haces las acciones de tu personaje';
+  }
+  if (a.tipo === 'responder-ventana' && rol.tipo !== 'dm') {
+    return rol.tipo === 'jugador' && rol.personajeId === a.actorId ? null : 'Solo respondes por tu personaje';
   }
   if (a.tipo === 'salvar-pendiente') return motivoResolver(e, a.actorId, rol);
   if (a.tipo === 'mejorar-ataque') return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? null : 'Solo gastas los recursos de tu personaje';
@@ -554,7 +566,17 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       return conEscena(e, { ...resto, ...(luces.length ? { luces } : {}), actualizada: a.fecha });
     }
     case 'ataque-criatura':
-      return conError(() => aplicarAtaqueCriatura(e, a.plan, a.entrada));
+      return conError(() => (a.espera && (a.espera.quienes.length || a.espera.alMaster)
+        ? anunciarAtaqueCriatura(e, a.plan, a.entrada, a.espera.hasta, a.espera.quienes, !!a.espera.alMaster)
+        : aplicarAtaqueCriatura(e, a.plan, a.entrada)));
+    case 'responder-ventana': {
+      const { tipo: _t, fecha: _f, ...resto } = a;
+      return conError(() => responderVentana(e, resto));
+    }
+    case 'resolver-ventana':
+      return conError(() => resolverAtaqueCriatura(e, a.entradaId));
+    case 'resistencia-legendaria':
+      return conError(() => usarResistenciaLegendaria(e, a.entradaId, a.actorId));
     case 'conjuro-criatura':
       return conError(() => {
         if ((e.registro ?? []).some((x) => x.id === a.entrada?.id)) return e;
