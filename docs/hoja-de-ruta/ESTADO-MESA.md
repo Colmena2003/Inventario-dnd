@@ -39,8 +39,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - UI: `ui/mesa/VentanaRespuesta.tsx` (un clic por reacción, «Nada», barra de tiempo); en el registro, «Aún sin aplicar»
   con «Aplicar ya» para el Máster (`Chat.tsx`, `EsperaGolpe`).
 - Pruebas: `ventanaRespuesta.test.ts` (9) y `e2e/mesa-reacciones.e2e.ts`.
-- Falta (P1 siguiente ronda): salvaciones de área y Resistencia legendaria, Suerte/Palabras cortantes (P2), concentración.
-- **Aviso al Cofre**: `tipos.ts` gana `TarjetaLanzamiento.espera?` (al final) y `Chat.tsx` la enseña. Usa `usarReaccion`
+- Segunda ronda: modos del automatismo «Reacciones» (`confirmar` = «Siempre»: `EsperaRespuesta.alMaster`, solo
+  «Aplicar ya»); Resistencia legendaria (`domain/resistenciaLegendaria.ts`, acción `resistencia-legendaria`, deshacible;
+  botón en `FilasSalvacion` vía la prop nueva `extra`). Falta: P2 (Suerte, Palabras cortantes…).
+- **Aviso al Cofre**: `tipos.ts` gana `TarjetaLanzamiento.espera?` (al final) y `Chat.tsx` la enseña. En `reacciones.ts`,
+  `reaccionesDe` y las de criatura miran `modoAutomatismo(...) === 'apagado'` en vez de `!automatico(...)` (el modo
+  «Preguntando» de Reacciones ya no las apaga). `FilasTarjeta.tsx`: `FilasSalvacion` acepta `extra`. Usa `usarReaccion`
   de `reacciones.ts` sin cambiarlo.
 
 **2026-12-09 · M-6, ronda 1: apuntar con armas en el tablero** (rama `mesa/b5-objetivos`, sin SQL). Sigue el diseño ya

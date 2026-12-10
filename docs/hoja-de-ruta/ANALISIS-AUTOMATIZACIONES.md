@@ -124,8 +124,11 @@ Y dos reglas que salen de ella:
 > **Hecho, primera ronda (2026-12-10, `mesa/p1-ventana`)**: ataques de criatura con Escudo, Esquiva asombrosa, Desviar
 > proyectiles y Absorber elementos; modo «solo si alguien puede» (sin nadie, se aplica en el acto). Decisiones: un clic
 > por reacción con el resultado ya calculado en el botón, 15 s y se aplica solo (el Máster no pulsa nada), «Aplicar ya»
-> en el registro por si no quiere esperar. Quedan: salvaciones de área, Resistencia legendaria, concentración, y los
-> modos «Siempre»/«Nunca».
+> en el registro por si no quiere esperar. **Segunda ronda (mismo día)**: los tres modos (en Ajustes, «Sola» = solo si
+> alguien puede, «Preguntando» = siempre espera al Máster, «Nada» = nunca) y la Resistencia legendaria (botón del Máster
+> en la salvación fallada de un conjuro: gasta el uso, quita efecto y condición del lanzamiento, el daño llega a la
+> mitad o nada). Quedan para P2: Suerte, Palabras cortantes y el resto de ajustes de una tirada ya hecha, también en la
+> salvación de concentración (la de un golpe de criatura ya espera dentro de la ventana: Escudo la evita).
 
 El ataque de criatura y las salvaciones de área se quedan un momento en «pendiente de aplicar»: la tarjeta enseña la
 tirada y lo que va a pasar («Impacta a Lyra: 11 cortante»), y quien tenga algo que usar ve sus botones (Escudo, Esquiva

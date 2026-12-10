@@ -22,7 +22,7 @@ import { MENSAJE_MAX, parsearComando, respuestas, type LineaChat } from '../doma
 import { conSigno, personajeDelJugador, primerNombre } from '../domain/reglas';
 import { anotarEfimero, REPETIR_ESCRIBIENDO_MS, textoEscribiendo, type Escribiendo } from '../domain/presencia';
 import { identidadDe, soloMirar } from '../domain/roles';
-import type { Caracteristica, EfectoAtaque, EntradaRegistro, Estado, Habilidad, Personaje } from '../domain/tipos';
+import type { Caracteristica, EfectoAtaque, EntradaRegistro, Estado, Habilidad, Personaje, TarjetaLanzamiento } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
@@ -46,6 +46,7 @@ import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 import { sinAcentos as normal } from '../domain/texto';
 import type { EsperaRespuesta } from '../domain/ventanaRespuesta';
+import { puedeResistir, resistenciaLegendaria } from '../domain/resistenciaLegendaria';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
 function colorDe(e: Estado, quien?: string) {
@@ -742,7 +743,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       <Contrahechizos l={l} />
       {z.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{z.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
-      <FilasSalvacion objetivos={z.objetivos} />
+      <FilasSalvacion objetivos={z.objetivos} extra={(o) => <BotonResistencia id={l.id} z={z} actorId={o.personajeId} />} />
       {z.objetivos.some((o) => !o.salvacion) && (
         <ul className="tj-objetivos">
           {z.objetivos.filter((o) => !o.salvacion).map((o) => (
@@ -784,6 +785,20 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
   );
 }
 
+/** Al Máster, en la salvación que ha fallado una criatura con Resistencia legendaria: un clic y la supera. */
+function BotonResistencia({ id, z, actorId }: { id: string; z: TarjetaLanzamiento; actorId: string }) {
+  const { estado, rol, hacerMesa } = useCofre();
+  const avisar = useAvisar();
+  if (rol?.tipo !== 'dm' || !puedeResistir(estado, z, actorId)) return null;
+  const quedan = resistenciaLegendaria(estado, actorId)!.quedan;
+  return (
+    <button type="button" className="apl-btn tj-rl" title={`Resistencia legendaria: la supera (le quedan ${quedan})`}
+      onClick={() => { const m = hacerMesa({ tipo: 'resistencia-legendaria', entradaId: id, actorId }); if (m) avisar(m, true); }}>
+      Resistencia legendaria ({quedan})
+    </button>
+  );
+}
+
 /**
  * El golpe de una criatura que espera reacciones (ventanaRespuesta.ts): quién falta por responder y, al Máster, «Aplicar
  * ya» para no esperar al tiempo. Las filas de daño de debajo son lo que pasará si nadie hace nada.
@@ -793,8 +808,8 @@ function EsperaGolpe({ id, w }: { id: string; w: EsperaRespuesta }) {
   const faltan = w.quienes.filter((q) => !w.respuestas[q.actorId]).map((q) => primerNombre(estado.personajes.find((p) => p.id === q.actorId)?.nombre ?? '?'));
   return (
     <p className="tj-nota pendiente tj-espera">
-      <b>Aún sin aplicar.</b> {faltan.length ? `Esperando la reacción de ${faltan.join(', ')}.` : 'Aplicando…'}
-      {rol?.tipo === 'dm' && faltan.length > 0 && (
+      <b>Aún sin aplicar.</b> {faltan.length ? `Esperando la reacción de ${faltan.join(', ')}.` : w.alMaster ? 'Espera al Máster.' : 'Aplicando…'}
+      {rol?.tipo === 'dm' && (faltan.length > 0 || w.alMaster) && (
         <button type="button" className="apl-btn" onClick={() => hacerMesa({ tipo: 'resolver-ventana', entradaId: id })}>Aplicar ya</button>
       )}
     </p>

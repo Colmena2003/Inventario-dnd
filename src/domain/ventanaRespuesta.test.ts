@@ -171,4 +171,73 @@ describe('ventana de respuesta (P1)', () => {
     const ca = actorDe(sin, maga.id)!.ca!;
     expect(atacar(sin, maga.id, ca - 7).quienes).toEqual([]);
   });
+
+  it('modo «Siempre»: el golpe espera al Máster aunque nadie pueda reaccionar, y no se aplica solo', () => {
+    const e0 = mesa();
+    const siempre = { ...e0, party: { ...e0.party, reglas: { ...e0.party.reglas, automatismos: { reacciones: 'confirmar' as const } } } };
+    const r = prepararAtaqueCriatura(siempre, { instanciaId: idBestia(siempre), habilidadId: 'garra', objetivos: [otro.id] }, dados(20));
+    if (!r.ok) throw new Error(r.motivo);
+    const entrada = crearEntrada({ autor: 'DM', quien: 'dm', tipo: 'lanzamiento', lanzamiento: r.plan.tarjeta });
+    const pv = actorDe(siempre, otro.id)!.pvActual;
+    let e = hacer(siempre, { tipo: 'ataque-criatura', plan: r.plan, entrada, espera: { hasta: 1000, quienes: [], alMaster: true } });
+    const w = tarjeta(e, entrada.id).espera!;
+    expect(w.alMaster).toBe(true);
+    expect(tocaResolver(w, 10 ** 13)).toBe(false);
+    expect(actorDe(e, otro.id)!.pvActual).toBe(pv);
+    e = hacer(e, { tipo: 'resolver-ventana', entradaId: entrada.id });
+    expect(actorDe(e, otro.id)!.pvActual).toBeLessThan(pv);
+    // En «Siempre» quien puede reaccionar sigue viendo su aviso
+    const ca = actorDe(siempre, maga.id)!.ca!;
+    const r2 = prepararAtaqueCriatura(siempre, { instanciaId: idBestia(siempre), habilidadId: 'garra', objetivos: [maga.id] }, dados(ca - 7));
+    if (!r2.ok) throw new Error(r2.motivo);
+    expect(quienesPueden(siempre, r2.plan.detalle).map((q) => q.actorId)).toEqual([maga.id]);
+  });
+});
+
+describe('Resistencia legendaria', () => {
+  const rl: HabilidadCriatura = { id: 'rl', tipo: 'rasgo', nombre: 'Resistencia legendaria (3/día)', usosMax: 3 };
+  function conjuroFallado() {
+    let e = mesa();
+    e = { ...e, bestiario: [{ ...bestia, habilidades: [...bestia.habilidades, rl] }] };
+    const id = idBestia(e);
+    e = {
+      ...e, instancias: e.instancias!.map((i) => (i.id === id ? {
+        ...i, condiciones: ['Paralizado'], detalleCondiciones: { paralizado: { origen: maga.id, fuente: 'Hold Monster', desde: 0, lanzamientoId: 'lz-1' } },
+        efectos: [{ id: 'ef-lz-1', nombre: 'Hold Monster', modificadores: [], duracion: { tipo: 'concentracion' }, lanzamientoId: 'lz-1' } as never],
+      } : i)),
+    };
+    const r = prepararAtaqueCriatura(mesa(), { instanciaId: idBestia(mesa()), habilidadId: 'garra', objetivos: [otro.id] }, dados(20));
+    if (!r.ok) throw new Error(r.motivo);
+    const t: TarjetaLanzamiento = {
+      ...r.plan.tarjeta, nombre: 'Hold Monster', golpes: undefined, lanzamientoId: 'lz-1',
+      objetivos: [{ personajeId: id, nombre: 'Bestia 1', cambios: ['Queda paralizado'], salvacion: { car: 'sab', cd: 15, total: 9, supera: false } }],
+      danoPendiente: { partes: [], alSuperar: 'mitad', atrapados: [{ personajeId: id, supera: false }] },
+    };
+    const entrada = crearEntrada({ autor: maga.nombre, quien: maga.id, tipo: 'lanzamiento', lanzamiento: t });
+    return { e: { ...e, registro: [...(e.registro ?? []), entrada] }, id, entrada };
+  }
+
+  it('un clic: gasta un uso, la salvación pasa a superada y se le va lo que le puso el conjuro', async () => {
+    const { puedeResistir, resistenciaLegendaria } = await import('./resistenciaLegendaria');
+    const { e: e0, id, entrada } = conjuroFallado();
+    expect(puedeResistir(e0, tarjeta(e0, entrada.id), id)).toBe(true);
+    const e = hacer(e0, { tipo: 'resistencia-legendaria', entradaId: entrada.id, actorId: id });
+    const t = tarjeta(e, entrada.id);
+    expect(t.objetivos[0].salvacion!.supera).toBe(true);
+    expect(t.objetivos[0].cambios[0]).toContain('le quedan 2');
+    expect(t.danoPendiente!.atrapados![0].supera).toBe(true);
+    const a = actorDe(e, id)!;
+    expect(a.condiciones).not.toContain('Paralizado');
+    expect(a.efectos.some((x) => x.lanzamientoId === 'lz-1')).toBe(false);
+    expect(resistenciaLegendaria(e, id)!.quedan).toBe(2);
+    expect(puedeResistir(e, t, id)).toBe(false);
+  });
+
+  it('solo el Máster, y sin usos no se ofrece', async () => {
+    const { puedeResistir } = await import('./resistenciaLegendaria');
+    const { e: e0, id, entrada } = conjuroFallado();
+    expect(motivoAccion(e0, accion({ tipo: 'resistencia-legendaria', entradaId: entrada.id, actorId: id }, jugMaga))).toBe('Las criaturas las lleva el Máster');
+    const sin = { ...e0, instancias: e0.instancias!.map((i) => (i.id === id ? { ...i, usosGastados: { rl: 3 } } : i)) };
+    expect(puedeResistir(sin, tarjeta(sin, entrada.id), id)).toBe(false);
+  });
 });

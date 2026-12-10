@@ -28,7 +28,9 @@ describe('interruptores nuevos (A5.7)', () => {
       const off = apagar(e0, id);
       expect(modoAutomatismo(off, id), id).toBe('apagado');
       expect(modoAutomatismo(hacer(off, { tipo: 'automatismo', cual: id, modo: 'auto' }), id), id).toBe('auto');
-      expect(() => cambiarAutomatismo(e0, id, 'confirmar'), id).toThrow(/confirmación/);
+      // «Reacciones» tiene el modo «Siempre» (P1, ventanaRespuesta.ts): el golpe espera al Máster
+      if (id === 'reacciones') expect(modoAutomatismo(cambiarAutomatismo(e0, id, 'confirmar'), id)).toBe('confirmar');
+      else expect(() => cambiarAutomatismo(e0, id, 'confirmar'), id).toThrow(/confirmación/);
     }
     expect(() => cambiarAutomatismo(e0, 'inventado' as IdAutomatismo, false)).toThrow(/no existe/);
   });

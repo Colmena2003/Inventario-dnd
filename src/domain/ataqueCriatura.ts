@@ -434,7 +434,7 @@ function aplicarResultado(e: Estado, instanciaId: string, danos: readonly { acto
  * Ventana de respuesta (ventanaRespuesta.ts): gasta lo que cuesta y deja la tarjeta en el registro esperando las
  * reacciones de `quienes` hasta `hasta`, sin tocar todavía la vida ni los estados de nadie.
  */
-export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entrada: EntradaRegistro, hasta: number, quienes: EsperaRespuesta['quienes']): Estado {
+export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entrada: EntradaRegistro, hasta: number, quienes: EsperaRespuesta['quienes'], alMaster = false): Estado {
   if ((e.registro ?? []).some((x) => x.id === entrada.id)) return e;
   if (entrada.tipo !== 'lanzamiento') throw new Error('La tarjeta del ataque no es válida');
   const i = instancia(e, plan.instanciaId);
@@ -442,7 +442,7 @@ export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entr
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
   const m = motivoNoPuede(e, i, h);
   if (m) throw new Error(m);
-  const espera: EsperaRespuesta = { hasta, quienes, respuestas: {}, atacanteId: plan.instanciaId, detalle: plan.detalle, estados: plan.estados, curas: plan.curas };
+  const espera: EsperaRespuesta = { hasta, quienes, respuestas: {}, atacanteId: plan.instanciaId, detalle: plan.detalle, estados: plan.estados, curas: plan.curas, ...(alMaster ? { alMaster: true as const } : {}) };
   return anotar(gastarCoste(e, i, h), { ...entrada, lanzamiento: { ...entrada.lanzamiento, espera } });
 }
 

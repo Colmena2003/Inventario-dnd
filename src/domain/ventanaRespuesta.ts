@@ -65,6 +65,8 @@ export interface EsperaRespuesta {
   detalle: DetalleGolpe[];
   estados: EstadoGolpe[];
   curas: { actorId: string; n: number }[];
+  /** Modo «Siempre» del automatismo Reacciones: no se aplica solo; espera a que el Máster pulse «Aplicar ya». */
+  alMaster?: true;
 }
 
 const suma = (l: readonly ParteGolpe[]) => l.reduce((s, p) => s + p.n, 0);
@@ -243,4 +245,4 @@ export function responderVentana(e: Estado, a: RespuestaVentana): Estado {
 export const todosRespondieron = (w: EsperaRespuesta) => w.quienes.every((q) => !!w.respuestas[q.actorId]);
 
 /** ¿Toca aplicarla ya (todos han respondido o se acabó el tiempo)? */
-export const tocaResolver = (w: EsperaRespuesta, ahora: number) => todosRespondieron(w) || ahora >= w.hasta;
+export const tocaResolver = (w: EsperaRespuesta, ahora: number) => !w.alMaster && (todosRespondieron(w) || ahora >= w.hasta);

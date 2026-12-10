@@ -7,6 +7,7 @@ import { NOMBRE_CAR } from '../domain/catalogo';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { Token } from './Token';
+import type { ReactNode } from 'react';
 
 /** El token pequeño de quien sale en una fila. */
 function MiniToken({ id, nombre }: { id: string; nombre: string }) {
@@ -33,7 +34,7 @@ function DadoSalvacion({ s }: { s: SalvacionTirada }) {
 }
 
 /** Las salvaciones de los objetivos: una fila por cada uno, con su token, su dado contra la CD y si la supera o la falla. */
-export function FilasSalvacion({ objetivos }: { objetivos: ResultadoObjetivo[] }) {
+export function FilasSalvacion({ objetivos, extra }: { objetivos: ResultadoObjetivo[]; extra?: (o: ResultadoObjetivo) => ReactNode }) {
   const con = objetivos.filter((o) => o.salvacion);
   if (!con.length) return null;
   const s0 = con[0].salvacion!;
@@ -60,6 +61,7 @@ export function FilasSalvacion({ objetivos }: { objetivos: ResultadoObjetivo[] }
                 <svg viewBox="0 0 24 24" aria-hidden="true">{s.supera ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M6 6l12 12M18 6 6 18" />}</svg>
                 {s.supera ? 'Supera' : 'Falla'}
               </span>
+              {extra?.(o)}
             </li>
           );
         })}

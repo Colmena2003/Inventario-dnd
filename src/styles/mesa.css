@@ -862,3 +862,4 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mv-tiempo { position: absolute; left: 0; bottom: 0; height: 3px; width: var(--resto, 100%); background: linear-gradient(90deg, #8f774e, #f0d38a); transition: width .25s linear; }
 .tj-espera { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 @media (prefers-reduced-motion: reduce) { .mv-caja { animation: none; } .mv-tiempo { transition: none; } }
+.tj-rl { margin-left: 6px; font-size: 12px; white-space: nowrap; }
