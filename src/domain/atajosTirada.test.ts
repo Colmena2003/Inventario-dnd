@@ -73,12 +73,12 @@ describe('cuándo sale cada atajo', () => {
 
 describe('gastar', () => {
   it('la marca se va; los usos bajan y no pasan de cero', () => {
-    const e1 = gastarAtajo(con({ efectos: [marca] }), pj.id, { tipo: 'efecto', efectoId: marca.id });
+    const e1 = gastarAtajo(con({ efectos: [marca] }), { personajeId: pj.id, gastos: [{ tipo: 'efecto', efectoId: marca.id }] });
     expect(e1.personajes.find((p) => p.id === pj.id)!.efectos).toEqual([]);
     let e = con({ habilidades: [suerte] });
-    for (let i = 0; i < 3; i++) e = gastarAtajo(e, pj.id, { tipo: 'usos', habilidadId: suerte.id, max: 3 });
+    for (let i = 0; i < 3; i++) e = gastarAtajo(e, { personajeId: pj.id, gastos: [{ tipo: 'usos', habilidadId: suerte.id, max: 3 }] });
     expect(e.personajes.find((p) => p.id === pj.id)!.habilidades!.find((h) => h.id === suerte.id)!.usos).toBe(0);
-    expect(() => gastarAtajo(e, pj.id, { tipo: 'usos', habilidadId: suerte.id, max: 3 })).toThrow('No te quedan');
+    expect(() => gastarAtajo(e, { personajeId: pj.id, gastos: [{ tipo: 'usos', habilidadId: suerte.id, max: 3 }] })).toThrow('No te quedan');
   });
 
   it('por la acción: ajusta y gasta a la vez; solo tus recursos', () => {
@@ -86,7 +86,7 @@ describe('gastar', () => {
     const x = crearEntrada({ autor: 'Pj', quien: pj.id, tipo: 'tirada', tirada: ataque } as Parameters<typeof crearEntrada>[0]);
     const e = { ...e0, registro: [x] };
     const yo: Quien = { rol: { tipo: 'jugador', personajeId: pj.id }, actor: pj.nombre };
-    const cuerpo = { tipo: 'ajustar-tirada' as const, entradaId: x.id, ajuste: { tipo: 'repetir' as const, valor: 18, quedar: 'mayor' as const }, origen: 'Suerte', autor: 'Yo', atajo: { personajeId: pj.id, gasto: { tipo: 'usos' as const, habilidadId: suerte.id, max: 3 } } };
+    const cuerpo = { tipo: 'ajustar-tirada' as const, entradaId: x.id, ajuste: { tipo: 'repetir' as const, valor: 18, quedar: 'mayor' as const }, origen: 'Suerte', autor: 'Yo', atajo: { personajeId: pj.id, gastos: [{ tipo: 'usos' as const, habilidadId: suerte.id, max: 3 }] } };
     const r = aplicarAccion(e, accion(cuerpo, yo));
     const y = r.registro!.find((z) => z.id === x.id)!;
     expect(y.tipo === 'tirada' && total(y.tirada)).toBe(23);

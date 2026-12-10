@@ -34,8 +34,8 @@ import { SIN_ENCUENTRO } from './iniciativa';
 import { anunciarAtaqueCriatura, aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, resolverAtaqueCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
 import { usarResistenciaLegendaria } from './resistenciaLegendaria';
 import { ajustarEnRegistro, type AjusteEnRegistro } from './ajustesTirada';
-import { gastarAtajo, type GastoAtajo } from './atajosTirada';
-import { responderVentana, type EsperaRespuesta, type RespuestaVentana } from './ventanaRespuesta';
+import { gastarAtajo, type UsoAtajo } from './atajosTirada';
+import { absorberEnSalvacion, notaEnObjetivo, responderVentana, yaRespondio, type EsperaRespuesta, type RespuestaVentana } from './ventanaRespuesta';
 import { aplicarConjuroCriatura, fijarEspaciosCriatura } from './lanzadorCriatura';
 import type { PlanLanzamiento } from './lanzamiento';
 import { anotar } from './registro';
@@ -113,7 +113,7 @@ export type CuerpoAccionMesa =
   /** Aplica el golpe que esperaba, con lo que hayan cambiado las reacciones (lo hace el navegador del Máster). */
   | { tipo: 'resolver-ventana'; entradaId: string }
   | { tipo: 'resistencia-legendaria'; entradaId: string; actorId: string }
-  | ({ tipo: 'ajustar-tirada'; atajo?: { personajeId: string; gasto: GastoAtajo } } & AjusteEnRegistro)
+  | ({ tipo: 'ajustar-tirada'; atajo?: UsoAtajo } & AjusteEnRegistro)
   /** Una criatura lanza un conjuro de su ficha (el lanzamiento de siempre, con sus espacios). */
   | { tipo: 'conjuro-criatura'; plan: PlanLanzamiento; entrada?: EntradaRegistro }
   /** Enciende o apaga una pasiva que el Máster activa a mano. */
@@ -127,7 +127,12 @@ export type CuerpoAccionMesa =
    * Un objetivo resuelve lo que le pedía la tarjeta: su salvación, ya tirada (`salvacion`), o el golpe que esperaba a
    * que decidiera si reaccionaba (sin `salvacion`: se compara con su CA de ahora).
    */
-  | { tipo: 'salvar-pendiente'; entradaId: string; actorId: string; salvacion?: SalvacionTirada }
+  /** `atajo`: lo que ha gastado para repetir o mejorar la salvación (Indomable, Suerte…); `nota`, lo que dice la tarjeta. */
+  | {
+    tipo: 'salvar-pendiente'; entradaId: string; actorId: string; salvacion?: SalvacionTirada; atajo?: UsoAtajo; nota?: string;
+    /** Antes de tirarla, Absorber elementos (ventanaRespuesta.ts): su línea del registro y el id del efecto. */
+    absorber?: { entrada: EntradaRegistro; efectoId: string };
+  }
   /** Quien ataca gasta un recurso (Ataque preciso, Inspiración bárdica…) y suma lo tirado a su ataque aún sin resolver. */
   | { tipo: 'mejorar-ataque'; entradaId: string; personajeId: string; mejora: IdMejora; tirada: Tirada };
 
@@ -202,7 +207,7 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
   if (a.tipo === 'responder-ventana' && rol.tipo !== 'dm') {
     return rol.tipo === 'jugador' && rol.personajeId === a.actorId ? null : 'Solo respondes por tu personaje';
   }
-  if (a.tipo === 'salvar-pendiente') return motivoResolver(e, a.actorId, rol);
+  if (a.tipo === 'salvar-pendiente') return motivoResolver(e, a.actorId, rol) ?? (a.atajo && a.atajo.personajeId !== a.actorId ? 'Solo gastas los recursos de tu personaje' : null);
   if (a.tipo === 'mejorar-ataque') return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? null : 'Solo gastas los recursos de tu personaje';
   if (a.tipo === 'puerta' && rol.tipo !== 'dm') {
     const x = escena(e, a.escenaId);
@@ -591,7 +596,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'ajustar-tirada': {
       // P3: con un atajo (Suerte, Palabras cortantes…), el ajuste y su gasto van juntos
       const { tipo: _t, fecha: _f, atajo, ...resto } = a;
-      return conError(() => { const r = ajustarEnRegistro(e, resto); return atajo ? gastarAtajo(r, atajo.personajeId, atajo.gasto) : r; });
+      // En el golpe que espera (P1), quien usa un atajo ya ha respondido
+      return conError(() => { const r = ajustarEnRegistro(e, resto); return atajo ? yaRespondio(gastarAtajo(r, atajo), a.entradaId, atajo.personajeId) : r; });
     }
     case 'conjuro-criatura':
       return conError(() => {
@@ -608,7 +614,12 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'mejorar-ataque':
       return conError(() => aplicarMejora(e, a.entradaId, a.personajeId, a.mejora, a.tirada));
     case 'salvar-pendiente':
-      return conError(() => resolverPendiente(e, a.entradaId, a.actorId, a.salvacion ? { salvacion: a.salvacion } : { ataque: true }));
+      return conError(() => {
+        let r0 = a.absorber ? absorberEnSalvacion(e, a.entradaId, a.actorId, a.absorber.entrada, a.absorber.efectoId) : e;
+        if (a.atajo) r0 = gastarAtajo(r0, a.atajo);
+        const r = resolverPendiente(r0, a.entradaId, a.actorId, a.salvacion ? { salvacion: a.salvacion } : { ataque: true });
+        return a.nota ? notaEnObjetivo(r, a.entradaId, a.actorId, a.nota) : r;
+      });
   }
 }
 

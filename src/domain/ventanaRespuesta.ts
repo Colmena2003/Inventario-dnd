@@ -11,18 +11,24 @@
 // en lo que solo pasa si impacta y lo demás, para que cada respuesta los rehaga sin volver a tirar. Todo es puro.
 
 import { actorDe, ajustarDano, tipoDano } from './actor';
+import { ajustarTirada } from './ajustesTirada';
+import { atajosPara, type Atajo } from './atajosTirada';
+import { criticoDe, QUIEN_DM, total, type Tirada } from './dados';
 import { cdConcentracion } from './automatizacion';
+import { TIPOS_DANO } from './catalogo';
 import { edicionDe, edicionPj } from './ediciones';
 import { reaccionesDe, usarReaccion } from './reacciones';
 import { primerNombre } from './reglas';
-import type { EntradaRegistro, Estado, GolpeObjetivo, TarjetaLanzamiento } from './tipos';
-import { concentracionDe } from './uso';
+import type { EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
+import type { Consecuencia, PendienteObjetivo } from './salvacionesPendientes';
+import { conTurno } from './turnos';
+import { aplicarEfecto, concentracionDe } from './uso';
 
 /** Lo que espera la ventana antes de aplicar sola el golpe. */
 export const ESPERA_MS = 15_000;
 
 /** Las reacciones que cambian un golpe que aún no se ha aplicado (ids de REACCIONES, reacciones.ts). */
-export const REACCIONES_VENTANA = ['escudo', 'esquiva', 'desviar', 'absorber'] as const;
+export const REACCIONES_VENTANA = ['escudo', 'esquiva', 'desviar', 'absorber', 'aguante', 'hadozee', 'contragolpe'] as const;
 export type ReaccionVentana = (typeof REACCIONES_VENTANA)[number];
 
 /** [5e] Absorber elementos: solo estos tipos. */
@@ -59,8 +65,8 @@ export interface EsperaRespuesta {
   /** Fecha (ms) en la que se aplica solo. */
   hasta: number;
   quienes: { actorId: string; reacciones: ReaccionVentana[] }[];
-  /** Lo que ha respondido cada uno: el id de su reacción o «nada». */
-  respuestas: Record<string, ReaccionVentana | 'nada'>;
+  /** Lo que ha respondido cada uno: el id de su reacción, «nada» o «atajo» (Suerte, Protección…: atajosTirada.ts). */
+  respuestas: Record<string, ReaccionVentana | 'nada' | 'atajo'>;
   atacanteId: string;
   detalle: DetalleGolpe[];
   estados: EstadoGolpe[];
@@ -118,6 +124,8 @@ export function sirve(e: Estado, d: DetalleGolpe, r: ReaccionVentana): boolean {
     // 2014: Desviar proyectiles, solo ataques a distancia. 2024: Desviar ataques, también cuerpo a cuerpo
     case 'desviar': return golpe && (d.ataque!.distancia || edicionPjDe(e, d.actorId) === '2024');
     case 'absorber': return tipoAbsorbible(e, d) !== null;
+    // Restan al daño que recibe, venga de donde venga
+    case 'aguante': case 'hadozee': case 'contragolpe': return recibe(d) > 0;
   }
 }
 
@@ -127,11 +135,44 @@ export function sirve(e: Estado, d: DetalleGolpe, r: ReaccionVentana): boolean {
  * Depende del automatismo «Reacciones» (reaccionesDe ya lo mira).
  */
 export function quienesPueden(e: Estado, detalle: readonly DetalleGolpe[]): EsperaRespuesta['quienes'] {
-  return detalle.flatMap((d) => {
+  const propias = detalle.flatMap((d) => {
     if (!e.personajes.some((p) => p.id === d.actorId)) return [];
     const tiene = new Set([...reaccionesDe(e, d.actorId, 'te-atacan'), ...reaccionesDe(e, d.actorId, 'te-danan')].map((x) => x.def.id));
     const reacciones = REACCIONES_VENTANA.filter((r) => tiene.has(r) && sirve(e, d, r));
     return reacciones.length ? [{ actorId: d.actorId, reacciones }] : [];
+  });
+  // P3: quien tiene un atajo que puede hacer fallar el golpe (Suerte, Protección para un aliado, Púas plateadas…)
+  const conAtajo = e.personajes.filter((p) => !propias.some((q) => q.actorId === p.id) && detalle.some((d) => atajosContraGolpe(e, p.id, d).length > 0));
+  return [...propias, ...conAtajo.map((p) => ({ actorId: p.id, reacciones: [] as ReaccionVentana[] }))];
+}
+
+/** La tirada de ataque de un golpe sin la tarjeta (al prepararlo): su d20 y su bono. */
+const tiradaDeGolpe = (d: DetalleGolpe): Tirada => {
+  const nat = d.ataque?.nat ?? 10;
+  return { id: '', fecha: 0, quien: QUIEN_DM, nombre: '', estilo: {} as Tirada['estilo'], dados: [{ tipo: 'd20', valor: nat }], modificador: (d.ataque?.total ?? nat) - nat };
+};
+
+/** La tirada de ataque contra ese objetivo en una tarjeta que espera (la n-ésima, al n-ésimo atacado). */
+export function tiradaDeAtaque(z: TarjetaLanzamiento, actorId: string): Tirada | undefined {
+  const n = (z.espera?.detalle ?? []).filter((d) => d.ataque).findIndex((d) => d.actorId === actorId);
+  return n < 0 ? undefined : z.tiradas.filter((y) => y.tipo === 'ataque')[n]?.tirada;
+}
+
+/**
+ * Los atajos de ese personaje contra el golpe a ese objetivo (atajosTirada.ts), solo los que pueden hacerlo fallar:
+ * se prueba lo mejor que puede salir (el dado más alto que resta, un 1 en el d20 nuevo).
+ */
+export function atajosContraGolpe(e: Estado, personajeId: string, d: DetalleGolpe, t?: Tirada): Atajo[] {
+  if (!d.ataque || !d.impacta || suma(d.impacto) <= 0 || !e.personajes.some((p) => p.id === d.actorId)) return [];
+  const tirada = t ?? tiradaDeGolpe(d);
+  const ca = d.ataque.ca;
+  return atajosPara(e, personajeId, { t: tirada, de: QUIEN_DM, contra: [d.actorId], cac: !d.ataque.distancia }).filter((a) => {
+    const caras = Object.keys(a.seleccion ?? {}).map((k) => Number(k.slice(1)))[0];
+    try {
+      const mejor = ajustarTirada(tirada, a.ajuste(caras === 20 ? 1 : caras ?? 0));
+      if (criticoDe(mejor) === 'exito') return false;
+      return criticoDe(mejor) === 'pifia' || (ca !== undefined && total(mejor) < ca);
+    } catch { return false; }
   });
 }
 
@@ -148,6 +189,12 @@ export function rehacer(e: Estado, d: DetalleGolpe, r: ReaccionVentana, valor = 
     // [5e] La mitad del daño del ataque (redondeando hacia abajo, sobre el total)
     case 'esquiva': return { ...d, impacto: repartir(d.impacto, Math.floor(suma(d.impacto) / 2)) };
     case 'desviar': return { ...d, impacto: repartir(d.impacto, Math.max(0, suma(d.impacto) - Math.max(0, valor))) };
+    case 'aguante': case 'hadozee': case 'contragolpe': {
+      // Primero lo del golpe (si impacta), luego lo demás
+      const deImpacto = d.impacta ? Math.min(suma(d.impacto), Math.max(0, valor)) : 0;
+      const resto = Math.max(0, valor) - deImpacto;
+      return { ...d, impacto: d.impacta ? repartir(d.impacto, suma(d.impacto) - deImpacto) : d.impacto, otro: repartir(d.otro, Math.max(0, suma(d.otro) - resto)) };
+    }
     case 'absorber': {
       const tipo = tipoAbsorbible(e, d);
       if (!tipo) return d;
@@ -167,12 +214,20 @@ function repartir(l: ParteGolpe[], total: number): ParteGolpe[] {
   }).reverse();
 }
 
-export const NOMBRE_REACCION: Record<ReaccionVentana, string> = { escudo: 'Escudo', esquiva: 'Esquiva asombrosa', desviar: 'Desviar', absorber: 'Absorber elementos' };
+export const NOMBRE_REACCION: Record<ReaccionVentana, string> = {
+  escudo: 'Escudo', esquiva: 'Esquiva asombrosa', desviar: 'Desviar', absorber: 'Absorber elementos', aguante: 'Aguante de piedra', hadozee: 'Esquiva hadozee', contragolpe: 'Contragolpe',
+};
+
+/** Las que restan una tirada al daño (la tira quien responde, en su navegador). */
+export const RESTAN = new Set<ReaccionVentana>(['desviar', 'aguante', 'hadozee', 'contragolpe']);
 
 /** Lo que haría la reacción, en pocas palabras, para el botón: «falla», «recibes 3 en vez de 7». */
 export function vistaPrevia(e: Estado, d: DetalleGolpe, r: ReaccionVentana): string {
   if (r === 'escudo') return `CA ${d.ataque!.ca! + 5}: falla`;
   if (r === 'desviar') return 'resta 1d10 + DES + nivel';
+  if (r === 'aguante') return 'resta 1d12 + CON';
+  if (r === 'hadozee') return 'resta 1d6 + competencia';
+  if (r === 'contragolpe') return 'resta 4d6 + mod. de conjuros';
   return `${recibe(rehacer(e, d, r))} en vez de ${recibe(d)}`;
 }
 
@@ -203,7 +258,7 @@ export function responder(e: Estado, t: TarjetaLanzamiento, actorId: string, r: 
   const detalle = w.detalle.map((d) => (d.actorId === actorId ? despues : d));
   const linea = r === 'escudo'
     ? `Escudo: falla (${antes.ataque!.total} contra CA ${antes.ataque!.ca! + 5})`
-    : `${NOMBRE_REACCION[r]}${r === 'desviar' ? ` (−${valor})` : ''}: ${recibe(despues)} de daño en vez de ${recibe(antes)}`;
+    : `${NOMBRE_REACCION[r]}${RESTAN.has(r) ? ` (−${valor})` : ''}: ${recibe(despues)} de daño en vez de ${recibe(antes)}`;
   const objetivos = t.objetivos.map((o) => (o.personajeId === actorId ? { ...o, cambios: [...o.cambios, linea] } : o));
   return { ...t, objetivos, espera: { ...w, respuestas, detalle } };
 }
@@ -236,6 +291,10 @@ export function responderVentana(e: Estado, a: RespuestaVentana): Estado {
     const habilidadId = habilidadDeReaccion(e, a.actorId, a.reaccion);
     if (!habilidadId || !a.entrada || !a.efectoId) throw new Error('Esa reacción ya no se puede usar');
     r = usarReaccion(e, a.actorId, habilidadId, a.entrada, a.efectoId);
+    // Absorber elementos deja la resistencia hasta su próximo turno (no solo para este golpe)
+    const d = w.detalle.find((y) => y.actorId === a.actorId);
+    const tipo = a.reaccion === 'absorber' && d ? tipoAbsorbible(e, d) : null;
+    if (tipo) r = aplicarEfecto(r, [a.actorId], { ...efectoAbsorber(tipo), duracion: conTurno(efectoAbsorber(tipo).duracion, e), id: `${a.efectoId}-r` });
   }
   const tarjeta = responder(r, x.lanzamiento, a.actorId, a.reaccion, a.valor ?? 0);
   return { ...r, registro: (r.registro ?? []).map((y) => (y.id === a.entradaId ? { ...x, lanzamiento: tarjeta } : y)) };
@@ -246,3 +305,76 @@ export const todosRespondieron = (w: EsperaRespuesta) => w.quienes.every((q) => 
 
 /** ¿Toca aplicarla ya (todos han respondido o se acabó el tiempo)? */
 export const tocaResolver = (w: EsperaRespuesta, ahora: number) => !w.alMaster && (todosRespondieron(w) || ahora >= w.hasta);
+
+/** Quien ha usado un atajo en el golpe que espera (Suerte, Palabras cortantes) ya ha respondido. Puro. */
+export function yaRespondio(e: Estado, entradaId: string, actorId: string): Estado {
+  return {
+    ...e,
+    registro: (e.registro ?? []).map((y) => {
+      const w = y.tipo === 'lanzamiento' ? y.lanzamiento.espera : undefined;
+      if (y.id !== entradaId || y.tipo !== 'lanzamiento' || !w || w.respuestas[actorId] || !w.quienes.some((q) => q.actorId === actorId)) return y;
+      return { ...y, lanzamiento: { ...y.lanzamiento, espera: { ...w, respuestas: { ...w.respuestas, [actorId]: 'atajo' as const } } } };
+    }),
+  };
+}
+
+/** Añade una línea a lo que le ha pasado a un objetivo de la tarjeta («Indomable: 9 → 17»). Puro. */
+export function notaEnObjetivo(e: Estado, entradaId: string, actorId: string, nota: string): Estado {
+  return {
+    ...e,
+    registro: (e.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'lanzamiento'
+      ? { ...y, lanzamiento: { ...y.lanzamiento, objetivos: y.lanzamiento.objetivos.map((o) => (o.personajeId === actorId ? { ...o, cambios: [nota, ...o.cambios] } : o)) } }
+      : y)),
+  };
+}
+
+// ── Absorber elementos ante una salvación pendiente (salvacionesPendientes.ts) ──
+
+/** [5e] Absorber elementos: resistencia a ese tipo hasta el inicio de su próximo turno. */
+export const efectoAbsorber = (tipo: string): PlantillaEfecto => ({
+  nombre: `Absorber elementos (${TIPOS_DANO.find((x) => tipoDano(x) === tipoDano(tipo)) ?? tipo})`, duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [{ objetivo: 'resistencia', texto: tipo }],
+});
+
+/** Lo que llega de una rama con resistencia a ese tipo. */
+function absorberRama(e: Estado, actorId: string, c: Consecuencia | undefined, tipo: string): Consecuencia | undefined {
+  const a = actorDe(e, actorId);
+  if (!c?.partes || !a) return c;
+  const con = { ...a, resistencias: [...a.resistencias, tipo] };
+  return { ...c, dano: c.partes.reduce((n, p) => n + (p.tipo === tipo ? ajustarDano(con, p.base, p.tipo, true) : ajustarDano(a, p.base, p.tipo, true)).dano, 0) };
+}
+
+/** El tipo que Absorber elementos rebajaría en esta salvación pendiente (el de más daño si falla), o null. */
+export function tipoAbsorbibleSalvacion(e: Estado, actorId: string, p: PendienteObjetivo): string | null {
+  if (p.tipo !== 'salvacion' || !p.falla?.partes) return null;
+  const tipos = [...new Set(p.falla.partes.filter((x) => x.base > 0 && x.tipo && TIPOS_ABSORBER.includes(tipoDano(x.tipo)!)).map((x) => x.tipo!))];
+  return tipos.find((t) => (absorberRama(e, actorId, p.falla, t)?.dano ?? 0) < (p.falla!.dano ?? 0)) ?? null;
+}
+
+/** ¿Puede usar Absorber elementos ante esta salvación? (Tiene el conjuro, reacción, espacio, y rebaja algo.) */
+export function puedeAbsorberSalvacion(e: Estado, actorId: string, p: PendienteObjetivo): string | null {
+  if (!tipoAbsorbibleSalvacion(e, actorId, p)) return null;
+  return reaccionesDe(e, actorId, 'te-danan').find((x) => x.def.id === 'absorber')?.habilidad.id ?? null;
+}
+
+/**
+ * Usa Absorber elementos ante su salvación pendiente: gasta la reacción y el espacio (usarReaccion), le pone la
+ * resistencia y rehace las dos ramas con ella. Luego la salvación se tira como siempre.
+ */
+export function absorberEnSalvacion(e: Estado, entradaId: string, actorId: string, entrada: EntradaRegistro, efectoId: string): Estado {
+  const x = (e.registro ?? []).find((y) => y.id === entradaId);
+  const o = x?.tipo === 'lanzamiento' ? x.lanzamiento.objetivos.find((y) => y.personajeId === actorId) : undefined;
+  const p = o?.pendiente;
+  if (!x || x.tipo !== 'lanzamiento' || !p || p.tipo !== 'salvacion') throw new Error('Esa salvación ya está tirada');
+  const tipo = tipoAbsorbibleSalvacion(e, actorId, p);
+  const habilidadId = puedeAbsorberSalvacion(e, actorId, p);
+  if (!tipo || !habilidadId) throw new Error('Absorber elementos no cambia esta salvación');
+  let r = usarReaccion(e, actorId, habilidadId, entrada, efectoId);
+  r = aplicarEfecto(r, [actorId], { ...efectoAbsorber(tipo), duracion: conTurno(efectoAbsorber(tipo).duracion, e), id: `${efectoId}-r` });
+  const nuevo: PendienteObjetivo = { ...p, falla: absorberRama(e, actorId, p.falla, tipo), supera: absorberRama(e, actorId, p.supera, tipo) };
+  return {
+    ...r,
+    registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'lanzamiento'
+      ? { ...y, lanzamiento: { ...y.lanzamiento, objetivos: y.lanzamiento.objetivos.map((z) => (z.personajeId === actorId ? { ...z, pendiente: nuevo, cambios: [...z.cambios, `Absorber elementos (${tipo})`] } : z)) } }
+      : y)),
+  };
+}

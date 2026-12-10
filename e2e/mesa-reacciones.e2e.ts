@@ -16,7 +16,8 @@ function copiaConOso(): string {
   const copia = JSON.parse(execFileSync(NPX, ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20, shell: process.platform === 'win32' })) as Copia;
   const e = copia.estado;
   const pj = e.personajes.find((p) => /Blancanieves/.test(p.nombre))!;
-  pj.habilidades = [...(pj.habilidades ?? []), { id: 'h-esquiva', nombre: 'Esquiva asombrosa', tipo: 'clase', coste: 'Reacción' }];
+  // P3: y la dote Suerte, que en la ventana sale como atajo de un clic
+  pj.habilidades = [...(pj.habilidades ?? []), { id: 'h-esquiva', nombre: 'Esquiva asombrosa', tipo: 'clase', coste: 'Reacción' }, { id: 'h-suerte', nombre: 'Lucky', tipo: 'dote' }];
   e.escenas = [{ id: 'esc-cueva', nombre: 'Cueva', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 }];
   e.mesa = { activa: 'esc-cueva' };
   const garra = {
@@ -82,6 +83,7 @@ test('ventana de respuesta: Esquiva asombrosa antes de que el golpe se aplique',
     await expect(aviso).toContainText('Oso 1 · Garra');
     await expect(aviso).toContainText('22 contra CA');
     await expect(aviso.getByRole('button', { name: /Esquiva asombrosa/ })).toContainText('9 en vez de 18');
+    await expect(aviso.getByRole('button', { name: /Suerte \(3\)/ })).toBeVisible();
     // En el registro del Máster, aún sin aplicar
     await dm.keyboard.press('r');
     await expect(dm.locator('.tj-espera').last()).toContainText('Esperando la reacción de Blancanieves');

@@ -21,6 +21,8 @@ import { aplicarEfecto, concentracionDe } from './uso';
 export interface Consecuencia {
   /** Daño ya ajustado a sus defensas (se aplica tal cual). */
   dano?: number;
+  /** El mismo daño por tipos, antes de sus defensas: para rehacerlo si cambian (Absorber elementos, ventanaRespuesta.ts). */
+  partes?: { tipo?: string; base: number }[];
   /** Condiciones que se le ponen, con su detalle (de quién, de qué, si repite la salvación). */
   condiciones?: { anadir: string[]; detalle?: DetalleCondicion };
   /** Marcas o efectos que se le ponen (Expulsado, Bajo Hold Person…). */
