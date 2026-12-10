@@ -48,6 +48,10 @@ export const REACCIONES: DefReaccion[] = [
     texto: 'Interrumpe el conjuro. 2014: falla si es de nivel igual o menor que tu espacio; si no, prueba con CD 10 + su nivel. 2024: quien lo lanza salva CON contra tu CD; si falla, se pierde y no gasta el espacio.',
   },
   { id: 'absorber', nombre: 'Absorber elementos', nombres: /^(absorber elementos|absorb elements)$/, disparo: 'te-danan', texto: 'Resistencia a ese tipo de daño (ácido, frío, fuego, relámpago o trueno) hasta el inicio de su próximo turno.' },
+  // Lo que resta al daño que recibe (la ventana de respuesta lo tira y lo resta: ventanaRespuesta.ts)
+  { id: 'aguante', nombre: 'Aguante de piedra', nombres: /^(stone'?s endurance|aguante de (la )?piedra|resistencia de (la )?piedra)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d12 + CON.' },
+  { id: 'hadozee', nombre: 'Esquiva hadozee', nombres: /^(hadozee dodge|esquiva hadozee|esquiva de hadozee)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d6 + su competencia.' },
+  { id: 'contragolpe', nombre: 'Contragolpe', nombres: /^(backlash|contragolpe|rebote)$/, disparo: 'te-danan', texto: 'Reduce el daño 4d6 + su característica de conjuros; si viene de una criatura a 60 pies, esta salva CON o recibe 4d6 de fuerza (la mitad si supera).' },
 ];
 
 export interface ReaccionDisponible { def: DefReaccion; habilidad: HabilidadPj }
@@ -71,6 +75,8 @@ export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): 
     if (!def) return [];
     if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionDe(e))) return [];
     if (h.conjuro?.innato && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
+    // Un rasgo con usos contados (Aguante de piedra: una vez por descanso) sin usos no se ofrece
+    if (!h.conjuro && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
     return [{ def, habilidad: h }];
   });
 }
@@ -90,6 +96,12 @@ export function usarReaccion(e: Estado, personajeId: string, habilidadId: string
   }
   // La reacción se gasta aunque el rasgo no diga su coste
   r = gastar(r, personajeId, 'reaccion');
+  // Y un uso, si el rasgo los cuenta
+  if (!h.conjuro && h.usosMax != null) {
+    const q = h.usos ?? h.usosMax;
+    if (q <= 0) throw new Error(`No le quedan usos de ${h.nombre}`);
+    r = { ...r, personajes: r.personajes.map((x) => (x.id !== personajeId ? x : { ...x, habilidades: (x.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usos: q - 1 } : y)) })) };
+  }
   // «Hasta el inicio de su próximo turno» apunta en qué turno se puso (turnos.ts)
   if (def.efecto) r = aplicarEfecto(r, [personajeId], { ...def.efecto, duracion: conTurno(def.efecto.duracion, e), id: efectoId });
   return anotar(r, entrada);

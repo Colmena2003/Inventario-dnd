@@ -353,19 +353,20 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
       }
       const evade = s.car === 'des' && s.alSuperar === 'mitad' && evasionDe(e, id);
-      const danoSi = (supera: boolean) => tiradasS.reduce((n, { t, tipo }) => {
+      const baseSi = (supera: boolean) => tiradasS.map(({ t, tipo }) => {
         const bruto = Math.max(0, total(t));
-        return n + ajustarDano(objetivo, evade ? (supera ? 0 : Math.floor(bruto / 2)) : quitarMitad(bruto, supera, s.alSuperar), tipo, true).dano;
-      }, 0);
+        return { ...(tipo ? { tipo } : {}), base: evade ? (supera ? 0 : Math.floor(bruto / 2)) : quitarMitad(bruto, supera, s.alSuperar) };
+      });
+      const danoSi = (supera: boolean) => baseSi(supera).reduce((n, p) => n + ajustarDano(objetivo, p.base, p.tipo, true).dano, 0);
       const inmune = s.condicion && (objetivo.inmuneCondiciones ?? []).includes(condicionDe(s.condicion) ?? s.condicion);
       res(id).pendiente = {
         tipo: 'salvacion', car: s.car, cd: s.cd,
         falla: {
-          ...(tiradasS.length ? { dano: danoSi(false) } : {}),
+          ...(tiradasS.length ? { dano: danoSi(false), partes: baseSi(false) } : {}),
           ...(s.condicion && !inmune ? { condiciones: { anadir: [s.condicion], detalle: { origen: i.id, fuente: nombre, desde: 0 } } } : {}),
           cambios: [...(evade ? ['Evasión'] : []), ...(s.condicion ? [inmune ? `Inmune a ${s.condicion}` : `Queda ${s.condicion}`] : []), ...(s.alFallar ? [s.alFallar] : [])],
         },
-        supera: { ...(tiradasS.length ? { dano: danoSi(true) } : {}), ...(evade ? { cambios: ['Evasión'] } : {}) },
+        supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...(evade ? { cambios: ['Evasión'] } : {}) },
       };
     } else if (s && (!s.soloSiImpacta || impacta)) {
       const st = tirarSalvacion(e, id, s.car, s.cd, `Salvación de ${ABREV_CAR[s.car]} · ${nombre} (CD ${s.cd})`, generar);

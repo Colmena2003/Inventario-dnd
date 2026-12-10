@@ -169,6 +169,12 @@ el origen. Es la red de seguridad del homebrew.
 > criatura que espera), Inspiración bárdica (la marca del bardo, en tus tiradas con d20) y Palabras cortantes
 > (`domain/atajosTirada.ts`). Resistencia legendaria ya estaba en P1. Quedan Escudo bien hecho, Indomable, Alma de
 > diamante, Presagio, metamagia y lo de seguir en pie.
+>
+> **Segunda tanda hecha (2026-12-10, `mesa/p3-reacciones`)**, con un repaso de todas las reacciones
+> (`docs/hoja-de-ruta/REPASO-REACCIONES.md`): Indomable, Alma de diamante, Púas plateadas, Doblar la suerte, Augurio
+> cósmico, los que dan desventaja o CA contra un ataque (también para un aliado), Absorber elementos ante salvaciones,
+> Aguante de piedra y Contragolpe. La ventana del golpe se abre también por los atajos y por los aliados. Queda la
+> metamagia, lo de seguir en pie y Presagio.
 
 Con P1 y P2 hechos, automatizar un rasgo es decir qué pieza usa, cuándo sale y qué gasta. La app enseña el botón solo
 cuando se puede y gasta lo suyo:

@@ -36,6 +36,21 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-10 · P3, segunda tanda y repaso de reacciones** (rama `mesa/p3-reacciones`, sin SQL). Repaso completo en
+`REPASO-REACCIONES.md`.
+- `domain/atajosTirada.ts` pasa a ser una tabla: cada atajo dice cuándo sale, su ajuste y su `uso` (`UsoAtajo`:
+  gastos de usos, puntos, marca o espacio, y la reacción). Nuevos: Púas plateadas, Doblar la suerte, Augurio cósmico,
+  Indomable, Alma de diamante, Pies afortunados, Momento de presciencia, Destello protector, Esquiva sombría, Guarda
+  entrópica, Protección, Duelista defensivo, Defensa gloriosa, Desvío arcano, Maniobra protectora, Escudo rúnico.
+- `quienesPueden` abre la ventana también a quien tiene un atajo que haría fallar el golpe (aliados incluidos);
+  `respuestas` admite `'atajo'`. `VentanaRespuesta.tsx` enseña los atajos (hook `useTirarAtajo` en `AjustarTirada.tsx`).
+- Salvación pendiente fallada con atajos propios: se para y ofrece repetir (`SalvarPendiente.tsx`); la acción
+  `salvar-pendiente` lleva `atajo`, `nota` y `absorber` (Absorber elementos ante alientos y áreas).
+- Ventana: `aguante`, `hadozee` y `contragolpe` restan su tirada, como Desviar.
+- **Aviso al Cofre**: toca `reacciones.ts` (tres reacciones nuevas; los rasgos con `usosMax` gastan un uso y sin usos
+  no se ofrecen), `ui/SalvarPendiente.tsx` (la salvación fallada y Absorber), `salvacionesPendientes.ts`
+  (`Consecuencia.partes`, el daño por tipos antes de defensas) y `ataqueCriatura.ts` (rellena `partes`).
+
 **2026-12-10 · P3, primera tanda: Suerte, Inspiración bárdica y Palabras cortantes** (rama `mesa/p2-ajustes`, sin SQL).
 - `domain/atajosTirada.ts`: `atajosPara` (qué botón sale en qué tirada) y `gastarAtajo`. La acción `ajustar-tirada` lleva
   un `atajo` opcional: el ajuste y su gasto van juntos (y se deshacen juntos). Solo el dueño gasta sus recursos.

@@ -18,8 +18,11 @@ import type { EntradaRegistro, Estado, TarjetaLanzamiento } from './tipos';
 export type AjusteTirada =
   /** Suma (o resta, con `n` negativo) lo que salió en `dados` («1d6») o un número suelto. */
   | { tipo: 'sumar'; n: number; dados?: string }
-  /** Vuelve a tirar el d20 que cuenta: `valor` es lo que ha salido; se queda el nuevo, el mayor o el menor. */
-  | { tipo: 'repetir'; valor: number; quedar: 'nuevo' | 'mayor' | 'menor' }
+  /**
+   * Vuelve a tirar el d20 que cuenta: `valor` es lo que ha salido; se queda el nuevo, el mayor o el menor. `mas`: lo que
+   * se suma a la nueva (Indomable 2024, su nivel de guerrero).
+   */
+  | { tipo: 'repetir'; valor: number; quedar: 'nuevo' | 'mayor' | 'menor'; mas?: number }
   /** El d20 que cuenta pasa a valer `valor` (Presagio). */
   | { tipo: 'valor'; valor: number }
   /** Ventaja o desventaja después de tirar: `valor` es el segundo d20. Con la contraria ya puesta, se anulan. */
@@ -46,7 +49,8 @@ export function ajustarTirada(t: Tirada, a: AjusteTirada): Tirada {
   if (a.tipo === 'valor') return conD20(v);
   if (a.tipo === 'repetir') {
     const viejo = t.dados[i].valor;
-    return conD20(a.quedar === 'nuevo' ? v : a.quedar === 'mayor' ? Math.max(viejo, v) : Math.min(viejo, v));
+    const r = conD20(a.quedar === 'nuevo' ? v : a.quedar === 'mayor' ? Math.max(viejo, v) : Math.min(viejo, v));
+    return a.mas ? ajustarTirada(r, { tipo: 'sumar', n: a.mas }) : r;
   }
   // Ventaja o desventaja
   if (t.modo === a.modo) throw new Error(`Ya tiene ${a.modo}`);
@@ -62,7 +66,7 @@ export function ajustarTirada(t: Tirada, a: AjusteTirada): Tirada {
 function queHizo(a: AjusteTirada, antes: Tirada): string {
   if (a.tipo === 'sumar') return `${a.n > 0 ? '+' : '−'}${Math.abs(a.n)}${a.dados ? ` (${a.dados})` : ''}`;
   if (a.tipo === 'modo') return `${a.modo} (${a.valor})${antes.modo ? ', se anulan' : ''}`;
-  if (a.tipo === 'repetir') return `repite el d20 (sale ${a.valor}${a.quedar === 'nuevo' ? '' : `, se queda el ${a.quedar}`})`;
+  if (a.tipo === 'repetir') return `repite el d20 (sale ${a.valor}${a.quedar === 'nuevo' ? '' : `, se queda el ${a.quedar}`})${a.mas ? ` +${a.mas}` : ''}`;
   return `cambia el d20 a ${a.valor}`;
 }
 
