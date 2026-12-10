@@ -14,6 +14,7 @@ import type { CuerpoAccionAtlas } from '../domain/accionesAtlas';
 import type { CuerpoAccionConocidos } from '../domain/accionesConocidos';
 import type { CuerpoAccionTiendas } from '../domain/accionesTiendas';
 import type { CuerpoAccionBiblioteca } from '../domain/accionesBiblioteca';
+import type { CuerpoAccionCofres } from '../domain/accionesCofres';
 import type { CuerpoAccionInvestigacion } from '../domain/accionesInvestigacion';
 import { tiendaPara, tratoPara } from '../domain/tiendas';
 import { conocidosPara } from '../domain/conocidos';
@@ -61,6 +62,8 @@ type Cofre = {
   hacerTiendas: (c: CuerpoAccionTiendas) => string | null;
   /** Las de la biblioteca del Máster (domain/accionesBiblioteca.ts). */
   hacerBiblioteca: (c: CuerpoAccionBiblioteca) => string | null;
+  /** Las de los cofres de botín (domain/accionesCofres.ts). `avisar`: false para lo que hace solo la app del Máster. */
+  hacerCofres: (c: CuerpoAccionCofres, opciones?: { avisar?: boolean }) => string | null;
   /** Las del tablero de investigación (domain/accionesInvestigacion.ts): devuelve el motivo si no se puede. */
   hacerInvestigacion: (c: CuerpoAccionInvestigacion) => string | null;
 } & AreaInventario & AreaFicha & AreaCombate & Omit<AreaRegistro, 'anotarTirada'> & AreaCampana;
@@ -109,6 +112,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       hacerConocidos: (c: CuerpoAccionConocidos) => b.hacer(c, { avisar: true }),
       hacerTiendas: (c: CuerpoAccionTiendas) => b.hacer(c, { avisar: true }),
       hacerBiblioteca: (c: CuerpoAccionBiblioteca) => b.hacer(c, { avisar: true }),
+      hacerCofres: (c: CuerpoAccionCofres, o?: { avisar?: boolean }) => b.hacer(c, { avisar: o?.avisar ?? true }),
       hacerInvestigacion: (c: CuerpoAccionInvestigacion) => b.hacer(c, { avisar: true }),
     };
   }, [visto, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);

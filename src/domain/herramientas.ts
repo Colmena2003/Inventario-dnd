@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -133,6 +133,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Tiendas de los PNJ y trueque con el Máster: comprar, vender y regatear',
     incluye: ['El Máster monta tiendas con artículos de la biblioteca o del compendio, precio y existencias', 'La party compra y vende desde su cesta, con las monedas del personaje o del tesoro común', 'Regatear: oferta, Persuasión y contraoferta del Máster', 'El trato se cierra entero: monedas, objetos y existencias a la vez'],
     sinElla: 'Desaparece la pestaña Tiendas; las tiendas y los tratos se guardan para cuando vuelva.',
+  },
+  {
+    id: 'cofres', grupo: 'mundo', porDefecto: true, nombre: 'Cofres de botín',
+    lema: 'Cofres que prepara el Máster y que la party abre a la vez, con el botín directo al alijo',
+    incluye: ['Cinco tiers de cofre, del arcón de madera al arca rúnica, con su forma y un tinte a elegir', 'Objetos fijos de la biblioteca, al azar de una carpeta, etiqueta o categoría (con pesos por rareza) y monedas con dados', 'El Máster ve lo que saldrá, relanza o fija cada línea, o lo deja en sorpresa', 'Cofres escondidos, a la vista o con llave; al abrirlos, todos ven la misma apertura y el botín va al alijo'],
+    sinElla: 'Desaparece el taller de cofres de la Mesa; los cofres se guardan para cuando vuelva.',
   },
   {
     id: 'atlas', grupo: 'mundo', porDefecto: true, nombre: 'Atlas',

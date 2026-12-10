@@ -59,6 +59,7 @@ import { esAccionAtlas, motivoAccionAtlas, reducirAtlas, type CuerpoAccionAtlas 
 import { esAccionConocidos, motivoAccionConocidos, reducirConocidos, type CuerpoAccionConocidos } from './accionesConocidos';
 import { esAccionTiendas, motivoAccionTiendas, reducirTiendas, type CuerpoAccionTiendas } from './accionesTiendas';
 import { esAccionBiblioteca, motivoAccionBiblioteca, reducirBiblioteca, type CuerpoAccionBiblioteca } from './accionesBiblioteca';
+import { esAccionCofres, motivoAccionCofres, reducirCofres, type CuerpoAccionCofres } from './accionesCofres';
 import { esAccionInvestigacion, motivoAccionInvestigacion, reducirInvestigacion, type CuerpoAccionInvestigacion } from './accionesInvestigacion';
 import { marcarPorTurno, resolverPorTurno, usarRecarga, type PorTurno } from './porTurno';
 import { usarContrahechizo, usarReaccion, usarReaccionCriatura, type PlanContrahechizo } from './reacciones';
@@ -242,7 +243,9 @@ export type CuerpoAccion =
   // ── Tiendas y trueque (C-7): accionesTiendas.ts ──
   | CuerpoAccionTiendas
   // ── La biblioteca del Máster (carpetas, etiquetas, en lote): accionesBiblioteca.ts ──
-  | CuerpoAccionBiblioteca;
+  | CuerpoAccionBiblioteca
+  // ── Los cofres de botín: accionesCofres.ts ──
+  | CuerpoAccionCofres;
 
 export type TipoAccion = CuerpoAccion['tipo'];
 
@@ -329,6 +332,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
   if (esAccionConocidos(a)) return motivoAccionConocidos(e, a, rol);
   if (esAccionTiendas(a)) return motivoAccionTiendas(e, a, rol);
   if (esAccionBiblioteca(a)) return motivoAccionBiblioteca(e, a, rol);
+  if (esAccionCofres(a)) return motivoAccionCofres(e, a, rol);
   if (esAccionInvestigacion(a)) return motivoAccionInvestigacion(e, a, rol);
   const soloDm = SOLO_DM[a.tipo];
   if (soloDm) return esDm(rol) ? null : soloDm;
@@ -496,6 +500,7 @@ function reducir(e: Estado, a: Accion): Estado {
   if (esAccionConocidos(a)) return reducirConocidos(e, a);
   if (esAccionTiendas(a)) return reducirTiendas(e, a);
   if (esAccionBiblioteca(a)) return reducirBiblioteca(e, a);
+  if (esAccionCofres(a)) return reducirCofres(e, a);
   if (esAccionInvestigacion(a)) return reducirInvestigacion(e, a);
   const actor = a.quien.actor;
   switch (a.tipo) {

@@ -519,6 +519,46 @@ async function main() {
     const cambia = await tiRpc('tratos', 'responder-trato', { id: 'tr-j', v: vt('tratos', 'tr-j'), set: { personajeId: pj1.id } });
     comprobar('ni pasa su trato a otro', cambia.error?.code === '42501', err(cambia));
 
+    // ── Cofres de botín (25-cofres.sql; domain/cofres.ts): lo de dentro no sale del servidor hasta abrirlo ──
+    await dm.bajar(codigo);
+    const fichaC = dm.estado.biblioteca!.find((f) => f.id !== fichaT!.id)!;
+    await dm.hacer(codigo, { tipo: 'bib-editar', fichaIds: [fichaC.id], cambios: { nombre: 'ESPADA-DEL-COFRE' } });
+    const datosC = { nombre: 'Arcón de Rapunzel', tier: 2 as const, notaDm: 'NOTA-DEL-COFRE',
+      lineas: [{ id: 'l1', tipo: 'fija' as const, fichaId: fichaC.id, cantidad: 1 }, { id: 'l2', tipo: 'monedas' as const, moneda: 'po' as const, formula: '7' }],
+      preparado: [{ lineaId: 'l1', objetos: [{ fichaId: fichaC.id, cantidad: 1 }] }, { lineaId: 'l2', objetos: [], monedas: { po: 7 } }] };
+    const cA = await dm.hacer(codigo, { tipo: 'guardar-cofre', cofreId: 'co-a', datos: { ...datosC, visible: true } });
+    const cB = await dm.hacer(codigo, { tipo: 'guardar-cofre', cofreId: 'co-b', datos: { ...datosC, nombre: 'COFRE-ESCONDIDO' } });
+    const cL = await dm.hacer(codigo, { tipo: 'guardar-cofre', cofreId: 'co-l', datos: { ...datosC, nombre: 'Con llave', visible: true, cerrado: true } });
+    comprobar('el DM prepara cofres a la vista, escondidos y con llave', cA.ok && cB.ok && cL.ok, JSON.stringify({ cA, cB, cL }));
+    await jug.leer(codigo);
+    comprobar('el jugador ve el cofre a la vista pero no recibe el escondido', jug.estado.cofres?.some((c) => c.id === 'co-a') === true && !jug.ultimoJson.includes('COFRE-ESCONDIDO'));
+    comprobar('ni lo que hay dentro, ni la nota del Máster', !jug.ultimoJson.includes('NOTA-DEL-COFRE') && !JSON.stringify(jug.estado.cofres).includes(fichaC.id));
+    await dm.leer(codigo);
+    comprobar('el DM sí lo recibe todo', dm.estado.cofres?.find((c) => c.id === 'co-a')?.lineas?.length === 2 && dm.ultimoJson.includes('NOTA-DEL-COFRE'));
+    const vc = (id: string) => jug.filas.get(clave('cofres', id))?.v ?? 1;
+    const coRpc = (tipo: string, cambio: Record<string, unknown>) => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t: 'cofres', ...cambio }] });
+    const abreSolo = await coRpc('pedir-cofre', { id: 'co-a', v: vc('co-a'), set: { abierto: { fecha: 1 } } });
+    comprobar('saltándose la pantalla, el jugador no lo da por abierto', abreSolo.error?.code === '42501', err(abreSolo));
+    const llave = await coRpc('pedir-cofre', { id: 'co-l', v: vc('co-l'), set: { pide: { fecha: 1, actor: 'x', personajeId: pj2.id } } });
+    comprobar('ni pide abrir el que tiene llave', llave.error?.code === '42501', err(llave));
+    const otro = await coRpc('pedir-cofre', { id: 'co-a', v: vc('co-a'), set: { pide: { fecha: 1, actor: 'x', personajeId: pj1.id } } });
+    comprobar('ni lo pide por otro personaje', otro.error?.code === '42501', err(otro));
+    const creaC = await coRpc('guardar-cofre', { id: 'co-j', v: null, set: { id: 'co-j', nombre: 'mío', tier: 1 } });
+    comprobar('ni crea cofres', creaC.error?.code === '42501', err(creaC));
+    const pide = await jug.hacer(codigo, { tipo: 'pedir-cofre', cofreId: 'co-a', personajeId: pj2.id });
+    await dm.bajar(codigo);
+    comprobar('pide abrirlo con su personaje y al DM le llega', pide.ok && dm.estado.cofres?.find((c) => c.id === 'co-a')?.pide?.personajeId === pj2.id, JSON.stringify(pide));
+    const oroAntes = dm.estado.party.tesoro.po;
+    const abre = await dm.hacer(codigo, { tipo: 'abrir-cofre', cofreId: 'co-a' });
+    await jug.bajar(codigo);
+    const abiertoJ = jug.estado.cofres?.find((c) => c.id === 'co-a');
+    comprobar('la app del DM lo abre: al jugador le llega lo que salió, el objeto en el alijo y el oro en el tesoro',
+      abre.ok && abiertoJ?.abierto?.salio.objetos[0]?.nombre === 'ESPADA-DEL-COFRE'
+        && jug.estado.objetos.some((o) => o.nombre === 'ESPADA-DEL-COFRE' && o.propietario.tipo === 'alijo') && jug.estado.party.tesoro.po === oroAntes + 7,
+      JSON.stringify({ abre, salio: abiertoJ?.abierto }));
+    const otraVez = await dm.hacer(codigo, { tipo: 'abrir-cofre', cofreId: 'co-a' }).catch((e: Error) => ({ ok: false, error: e.message }));
+    comprobar('y no se abre dos veces', !otraVez.ok, JSON.stringify(otraVez));
+
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
     const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };

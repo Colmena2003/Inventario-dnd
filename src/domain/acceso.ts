@@ -38,6 +38,8 @@ export const CAMPOS_DM = {
   personajes: ['notasDm'],
   bestiario: ['notasDm'],
   instancias: ['notasDm'],
+  // Lo que hay dentro de un cofre (cofres.ts) no se ve hasta abrirlo, aunque el cofre esté a la vista (R1)
+  cofres: ['lineas', 'preparado', 'notaDm'],
 } as const;
 
 /** Qué nivel tiene el lector sobre una fila. */
@@ -85,6 +87,10 @@ export function nivelFila(f: Pick<Fila, 't' | 's' | 'para' | 'quien' | 'acceso'>
       return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
     case 'tiendas':
       // Una tienda cerrada solo la ve el Máster (tiendas.ts)
+      if (l.esDm) return 'dueno';
+      return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
+    case 'cofres':
+      // Un cofre que no está a la vista solo lo ve el Máster (cofres.ts); lo de dentro, nunca (CAMPOS_DM)
       if (l.esDm) return 'dueno';
       return f.acceso === 'ninguno' ? 'ninguno' : 'observador';
     case 'tratos':
