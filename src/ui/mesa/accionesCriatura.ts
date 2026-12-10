@@ -3,6 +3,7 @@
 // dados se tiran aquí), la mesa 3D enseña los dados y, cuando se paran, va la acción con todo ya tirado.
 
 import { prepararAtaqueCriatura, type EleccionAtaqueCriatura } from '../../domain/ataqueCriatura';
+import { ESPERA_MS, quienesPueden } from '../../domain/ventanaRespuesta';
 import { crearEntrada } from '../../domain/registro';
 import { QUIEN_DM } from '../../domain/dados';
 import type { EleccionLanzamiento } from '../../domain/lanzamiento';
@@ -25,7 +26,12 @@ export function useAccionesCriatura() {
     const entrada = crearEntrada({
       autor: 'DM', quien: QUIEN_DM, tipo: 'lanzamiento', lanzamiento: plan.tarjeta,
     } as Parameters<typeof crearEntrada>[0]);
-    const aplicar = () => { hacerMesa({ tipo: 'ataque-criatura', plan, entrada }); };
+    // Si algún objetivo puede cambiar el golpe con una reacción, espera su respuesta (ventanaRespuesta.ts, P1); si no,
+    // se aplica en cuanto paran los dados, como siempre
+    const quienes = quienesPueden(estado, plan.detalle);
+    const aplicar = () => {
+      hacerMesa({ tipo: 'ataque-criatura', plan, entrada, ...(quienes.length ? { espera: { hasta: Date.now() + ESPERA_MS, quienes } } : {}) });
+    };
     plan.dados.forEach(lanzarDados);
     const tras = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
     return { ok: true, texto: plan.texto, tras };

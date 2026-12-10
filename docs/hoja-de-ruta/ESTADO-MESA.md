@@ -28,6 +28,21 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-10 · P1 del análisis de automatizaciones: ventana de respuesta** (rama `mesa/p1-ventana`, sin SQL). Ver
+`docs/hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md`.
+- `domain/ventanaRespuesta.ts`: el ataque de criatura queda pendiente (`TarjetaLanzamiento.espera`) si algún objetivo
+  puede usar Escudo (solo si +5 lo haría fallar), Esquiva asombrosa, Desviar proyectiles o Absorber elementos. Con
+  respuesta de todos o a los 15 s, el navegador del Máster lo aplica solo (`resolver-ventana`). Sin nadie que pueda, se
+  aplica en el acto como antes. Respeta el automatismo «Reacciones».
+- `ataqueCriatura.ts`: `anunciarAtaqueCriatura` / `resolverAtaqueCriatura`; el plan guarda el detalle por objetivo.
+- Acciones `responder-ventana` (jugador, solo su personaje) y `resolver-ventana` (Máster, deshacible).
+- UI: `ui/mesa/VentanaRespuesta.tsx` (un clic por reacción, «Nada», barra de tiempo); en el registro, «Aún sin aplicar»
+  con «Aplicar ya» para el Máster (`Chat.tsx`, `EsperaGolpe`).
+- Pruebas: `ventanaRespuesta.test.ts` (9) y `e2e/mesa-reacciones.e2e.ts`.
+- Falta (P1 siguiente ronda): salvaciones de área y Resistencia legendaria, Suerte/Palabras cortantes (P2), concentración.
+- **Aviso al Cofre**: `tipos.ts` gana `TarjetaLanzamiento.espera?` (al final) y `Chat.tsx` la enseña. Usa `usarReaccion`
+  de `reacciones.ts` sin cambiarlo.
+
 **2026-12-09 · M-6, ronda 1: apuntar con armas en el tablero** (rama `mesa/b5-objetivos`, sin SQL). Sigue el diseño ya
 aprobado (`diseno/Combate.dc.html` §1 y §4: elegir objetivo en el mapa y tirar; las puntas del color de quien apunta).
 - `domain/apuntar.ts`: pies entre fichas (con altura), alcance del arma (cuerpo a cuerpo; normal y largo si se lanza o

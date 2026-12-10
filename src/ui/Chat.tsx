@@ -45,6 +45,7 @@ import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 import { sinAcentos as normal } from '../domain/texto';
+import type { EsperaRespuesta } from '../domain/ventanaRespuesta';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
 function colorDe(e: Estado, quien?: string) {
@@ -749,6 +750,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
           ))}
         </ul>
       )}
+      {z.espera && <EsperaGolpe id={l.id} w={z.espera} />}
       {!!z.golpes?.length && <FilasGolpes golpes={z.golpes} />}
       {z.gasto && <p className="tj-nota">{z.gasto}.</p>}
       {z.enemigos != null && <p className="tj-nota">Hasta {z.enemigos} {z.enemigos === 1 ? 'criatura' : 'criaturas'}: lo aplica la mesa.</p>}
@@ -779,6 +781,23 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <BloqueEfectos l={l} efectos={z.efectosAtaque} colgadas={colgadas} puedo={puedo} ctx={{ esAtaque: false, crit: null, resolucion: null, danoHecho: hecho, conDano: !!d }} />
       )}
     </article>
+  );
+}
+
+/**
+ * El golpe de una criatura que espera reacciones (ventanaRespuesta.ts): quién falta por responder y, al Máster, «Aplicar
+ * ya» para no esperar al tiempo. Las filas de daño de debajo son lo que pasará si nadie hace nada.
+ */
+function EsperaGolpe({ id, w }: { id: string; w: EsperaRespuesta }) {
+  const { estado, rol, hacerMesa } = useCofre();
+  const faltan = w.quienes.filter((q) => !w.respuestas[q.actorId]).map((q) => primerNombre(estado.personajes.find((p) => p.id === q.actorId)?.nombre ?? '?'));
+  return (
+    <p className="tj-nota pendiente tj-espera">
+      <b>Aún sin aplicar.</b> {faltan.length ? `Esperando la reacción de ${faltan.join(', ')}.` : 'Aplicando…'}
+      {rol?.tipo === 'dm' && faltan.length > 0 && (
+        <button type="button" className="apl-btn" onClick={() => hacerMesa({ tipo: 'resolver-ventana', entradaId: id })}>Aplicar ya</button>
+      )}
+    </p>
   );
 }
 

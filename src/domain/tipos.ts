@@ -11,6 +11,7 @@ import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
 import type { Plantilla } from './areasMesa';
 import type { Area } from './alcances';
+import type { EsperaRespuesta } from './ventanaRespuesta';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
 
@@ -1348,6 +1349,8 @@ export interface TarjetaLanzamiento {
   golpes?: GolpeObjetivo[];
   /** Se repite sobre quien está dentro de su área (no se gasta nada). */
   repeticion?: true;
+  /** El golpe de una criatura aún sin aplicar: espera las reacciones de sus objetivos (ventanaRespuesta.ts, P1). */
+  espera?: EsperaRespuesta;
 }
 
 /** Una parte del daño que sigue a un ataque, con cómo es su crítico. */

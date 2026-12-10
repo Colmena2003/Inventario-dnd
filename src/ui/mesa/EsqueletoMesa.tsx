@@ -21,6 +21,7 @@ import { Icono } from '../piezas';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
+import { VentanaRespuesta } from './VentanaRespuesta';
 import { BarreraErrores } from '../BarreraErrores';
 import { BotonViaje } from '../BotonViaje';
 import { useTablero } from './usoTablero';
@@ -316,6 +317,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))}
           disposicion={disposicion} onDisposicion={setDisposicion} />
       </BarreraErrores>
+      <BarreraErrores donde="la ventana de reacciones" compacta><VentanaRespuesta esDm={esDm} /></BarreraErrores>
       <BotonViaje en="mesa" onIr={onCofre} />
       <TokenAmpliado esDm={esDm} />
     </section>

@@ -829,3 +829,36 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 @keyframes haz-viaja { 0% { stroke-dashoffset: 1; opacity: 1; } 30% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes haz-llega { 0%, 25% { opacity: 0; transform: scale(.4); } 40% { opacity: .9; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1.6); } }
 @media (prefers-reduced-motion: reduce) { .haz, .haz-halo { animation: none; stroke-dashoffset: 0; opacity: .5; } .haz-punta { animation: none; } }
+
+/* Ventana de respuesta (ui/mesa/VentanaRespuesta.tsx, P1): el aviso de reaccionar, encima de la barra de mano. Latón y
+   cuero como la barra; los números en Alegreya. La raya de abajo es el tiempo que queda. */
+.mesa-ventana {
+  position: absolute; left: 50%; bottom: calc(var(--barra, 0px) + 18px); transform: translateX(-50%); z-index: 30;
+  display: flex; flex-direction: column; gap: 8px; width: min(460px, 92%); pointer-events: none;
+}
+.mv-caja {
+  position: relative; overflow: hidden; padding: 10px 14px 14px; pointer-events: auto; font-family: var(--f-datos); color: var(--texto-2);
+  background: linear-gradient(180deg, #1c150e 0%, #110d09 100%); border: 1px solid #b8954f; border-radius: 6px;
+  box-shadow: 0 0 0 1px #0b0907, 0 8px 26px rgba(0, 0, 0, .7), 0 0 18px rgb(from #e2c27a r g b / .18);
+  animation: mv-entra .18s ease-out;
+}
+@keyframes mv-entra { from { opacity: 0; transform: translateY(8px); } }
+.mv-caja header { display: flex; align-items: center; gap: 8px; }
+.mv-caja h2 { flex: 1; margin: 0; font: 600 15px var(--f-titulo); letter-spacing: .03em; color: var(--oro-claro); }
+.mv-seg { font: 700 18px 'Alegreya', Georgia, serif; color: var(--oro); min-width: 1.5em; text-align: right; }
+.mv-que { margin: 4px 0 10px; font-size: 15px; }
+.mv-que b { font: 700 17px 'Alegreya', Georgia, serif; color: #e8735f; }
+.mv-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.mv-r, .mv-nada { min-height: 44px; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-family: var(--f-datos); }
+.mv-r {
+  flex: 1 1 140px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; color: var(--oro-claro);
+  border: 1px solid #b8954f; background: linear-gradient(180deg, #2a1f14, #1a140e);
+}
+.mv-r b { font: 600 15px var(--f-titulo); }
+.mv-r small { font-size: 13px; color: var(--texto-2); }
+.mv-r:hover, .mv-r:focus-visible { border-color: #f0d38a; box-shadow: 0 0 10px rgb(from #f0d38a r g b / .35); }
+.mv-nada { color: var(--texto-3); border: 1px solid var(--t-3a2f1d); background: transparent; }
+.mv-nada:hover, .mv-nada:focus-visible { color: var(--texto); border-color: var(--t-8a6f3c); }
+.mv-tiempo { position: absolute; left: 0; bottom: 0; height: 3px; width: var(--resto, 100%); background: linear-gradient(90deg, #8f774e, #f0d38a); transition: width .25s linear; }
+.tj-espera { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+@media (prefers-reduced-motion: reduce) { .mv-caja { animation: none; } .mv-tiempo { transition: none; } }

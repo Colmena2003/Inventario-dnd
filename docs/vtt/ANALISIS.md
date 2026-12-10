@@ -793,7 +793,7 @@ lo reutiliza el tablero.
 | A5.4 | **Atajos de teclado** comunes y una ventana que los enseñe (sin pisar los ya usados: +/−, Mayús, Ctrl+clic). | [R20 Hotkeys] | S |
 | A5.5 | ✅ **Deshacer/rehacer** de las acciones propias (base para el tablero). | [OBR `history`] | M |
 | A5.6 | ✅ **Pruebas con dos clientes** en local sin nube (memoria «pruebas sin nube»): un E2E que abra DM y jugador y compruebe sincronía, permisos y que lo secreto no llega. | Auditoría | M |
-| A5.7 | **Ajustes de automatización por campaña**: para cada automatismo, «automático / pedir confirmación / apagado». | [BG3] [FVTT midi-qol] | S |
+| A5.7 | **Ajustes de automatización por campaña**: para cada automatismo, «automático / pedir confirmación / apagado». Revisión del 2026-12-10 (ventana de respuesta, ajustes de tirada, rasgos caseros): `docs/hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md`. | [BG3] [FVTT midi-qol] | S |
 | A5.8 | ✅ Lenguaje visual del combate dentro de la estética: marcos de ficha de latón, barras de PV como cintas de cuero, iconos de condición ya hechos, números en Alegreya. Hacer la hoja de diseño (`diseno/`) antes de programar. | Memoria «estética de fantasía» | M |
 | A5.9 | **Barra de mano** abajo de la Mesa, con la distribución de la de Baldur's Gate 3 (retrato y PV, armas, rejilla de acciones y conjuros, recursos, pestañas, fin de turno) y nuestros iconos (conjuros propios, siluetas del cofre, condiciones, iconos de acción). Cada casilla sale de la ficha. Idea de la dueña (2026-11-30); diseño en `diseno/Combate.dc.html` §0. | [BG3] | M |
 
