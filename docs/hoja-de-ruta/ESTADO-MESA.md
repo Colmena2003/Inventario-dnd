@@ -36,6 +36,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-10 · P2: modificar una tirada ya hecha** (rama `mesa/p2-ajustes`, sin SQL).
+- `domain/ajustesTirada.ts` (piezas puras y `ajustarEnRegistro`), acción `ajustar-tirada` (cualquiera que vea la
+  tirada; deshacible), `ui/mesa/AjustarTirada.tsx` (el «±» en `TarjetaTirada`, en sus filas de daño y en el ataque de
+  un golpe de criatura que espera). Estilos en `chat.css`.
+- **Aviso al Cofre**: `Chat.tsx` monta `AjustarTirada`; la nota del ajuste va en `nota` de la entrada (como
+  `mejorasAtaque.ts`) y en `gasto` de la tarjeta de criatura.
+
 **2026-12-10 · P1 del análisis de automatizaciones: ventana de respuesta** (rama `mesa/p1-ventana`, sin SQL). Ver
 `docs/hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md`.
 - `domain/ventanaRespuesta.ts`: el ataque de criatura queda pendiente (`TarjetaLanzamiento.espera`) si algún objetivo

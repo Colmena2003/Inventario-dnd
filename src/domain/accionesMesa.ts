@@ -33,6 +33,7 @@ import { accionComun, hacerAccionComun, type IdComun } from './accionesComunes';
 import { SIN_ENCUENTRO } from './iniciativa';
 import { anunciarAtaqueCriatura, aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, resolverAtaqueCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
 import { usarResistenciaLegendaria } from './resistenciaLegendaria';
+import { ajustarEnRegistro, type AjusteEnRegistro } from './ajustesTirada';
 import { responderVentana, type EsperaRespuesta, type RespuestaVentana } from './ventanaRespuesta';
 import { aplicarConjuroCriatura, fijarEspaciosCriatura } from './lanzadorCriatura';
 import type { PlanLanzamiento } from './lanzamiento';
@@ -111,6 +112,7 @@ export type CuerpoAccionMesa =
   /** Aplica el golpe que esperaba, con lo que hayan cambiado las reacciones (lo hace el navegador del Máster). */
   | { tipo: 'resolver-ventana'; entradaId: string }
   | { tipo: 'resistencia-legendaria'; entradaId: string; actorId: string }
+  | ({ tipo: 'ajustar-tirada' } & AjusteEnRegistro)
   /** Una criatura lanza un conjuro de su ficha (el lanzamiento de siempre, con sus espacios). */
   | { tipo: 'conjuro-criatura'; plan: PlanLanzamiento; entrada?: EntradaRegistro }
   /** Enciende o apaga una pasiva que el Máster activa a mano. */
@@ -187,6 +189,13 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
     if (rol.tipo === 'dm') return null;
     if (!e.personajes.some((p) => p.id === a.actorId)) return 'Las criaturas las lleva el Máster';
     return rol.tipo === 'jugador' && rol.personajeId === a.actorId ? null : 'Solo haces las acciones de tu personaje';
+  }
+  // P2: cualquiera ajusta una tirada que ve (Palabras cortantes sobre la de una criatura, Inspiración en la de otro); queda
+  // en la nota quién lo hizo y el Máster lo puede deshacer
+  if (a.tipo === 'ajustar-tirada' && rol.tipo !== 'dm') {
+    const x = (e.registro ?? []).find((y) => y.id === a.entradaId);
+    const t = x?.tipo === 'tirada' ? x.tirada : x?.tipo === 'lanzamiento' ? x.lanzamiento.tiradas.find((y) => y.tirada.id === a.tiradaId)?.tirada : undefined;
+    if (t?.privada) return 'Esa tirada no la ves';
   }
   if (a.tipo === 'responder-ventana' && rol.tipo !== 'dm') {
     return rol.tipo === 'jugador' && rol.personajeId === a.actorId ? null : 'Solo respondes por tu personaje';
@@ -577,6 +586,10 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       return conError(() => resolverAtaqueCriatura(e, a.entradaId));
     case 'resistencia-legendaria':
       return conError(() => usarResistenciaLegendaria(e, a.entradaId, a.actorId));
+    case 'ajustar-tirada': {
+      const { tipo: _t, fecha: _f, ...resto } = a;
+      return conError(() => ajustarEnRegistro(e, resto));
+    }
     case 'conjuro-criatura':
       return conError(() => {
         if ((e.registro ?? []).some((x) => x.id === a.entrada?.id)) return e;

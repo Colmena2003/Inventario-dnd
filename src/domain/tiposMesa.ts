@@ -11,7 +11,7 @@ export const TIPOS_ACCION_MESA = [
   'niebla-trazo', 'niebla-entera',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
   'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces',
-  'responder-ventana', 'resolver-ventana', 'resistencia-legendaria',
+  'responder-ventana', 'resolver-ventana', 'resistencia-legendaria', 'ajustar-tirada',
   'salvar-pendiente', 'mejorar-ataque',
 ] as const;
 
@@ -35,4 +35,6 @@ export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
   'resolver-ventana',
   // Un clic de más en la Resistencia legendaria gasta un uso: se puede deshacer
   'resistencia-legendaria',
+  // Un ajuste de tirada equivocado (P2): se deshace
+  'ajustar-tirada',
 ];
