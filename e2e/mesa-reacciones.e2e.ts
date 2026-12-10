@@ -94,6 +94,7 @@ test('ventana de respuesta: Esquiva asombrosa antes de que el golpe se aplique',
     const panel = tarjeta.getByRole('dialog', { name: 'Modificar la tirada' });
     await panel.getByRole('textbox', { name: 'De qué' }).fill('Prueba');
     await panel.getByRole('spinbutton', { name: 'Número a sumar' }).fill('-1');
+    if (process.env.CAPTURA_AJUSTE) await dm.screenshot({ path: process.env.CAPTURA_AJUSTE });
     await panel.getByRole('button', { name: 'Sumar', exact: true }).click();
     await expect(tarjeta).toContainText('Prueba (DM): −1 · 22 → 21');
     // Con 21 contra CA 19 sigue impactando: el aviso de la jugadora sigue ahí

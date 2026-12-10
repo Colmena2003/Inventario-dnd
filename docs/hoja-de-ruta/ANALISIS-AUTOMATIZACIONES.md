@@ -165,6 +165,11 @@ el origen. Es la red de seguridad del homebrew.
 
 ### P3. Atajos de rasgo sobre las piezas
 
+> **Primera tanda hecha (2026-12-10, `mesa/p2-ajustes`)**: Suerte (2014 y 2024, también contra el ataque de una
+> criatura que espera), Inspiración bárdica (la marca del bardo, en tus tiradas con d20) y Palabras cortantes
+> (`domain/atajosTirada.ts`). Resistencia legendaria ya estaba en P1. Quedan Escudo bien hecho, Indomable, Alma de
+> diamante, Presagio, metamagia y lo de seguir en pie.
+
 Con P1 y P2 hechos, automatizar un rasgo es decir qué pieza usa, cuándo sale y qué gasta. La app enseña el botón solo
 cuando se puede y gasta lo suyo:
 
