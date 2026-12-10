@@ -88,6 +88,19 @@ test('ventana de respuesta: Esquiva asombrosa antes de que el golpe se aplique',
     if (process.env.CAPTURA) await jug.screenshot({ path: process.env.CAPTURA });
   });
 
+  await test.step('P2: el Máster ajusta el ataque que espera desde el registro (±, número): la nota lo cuenta', async () => {
+    const tarjeta = dm.locator('article.lanz').filter({ has: dm.locator('.tj-espera') }).last();
+    await tarjeta.getByRole('button', { name: 'Modificar la tirada' }).click();
+    const panel = tarjeta.getByRole('dialog', { name: 'Modificar la tirada' });
+    await panel.getByRole('textbox', { name: 'De qué' }).fill('Prueba');
+    await panel.getByRole('spinbutton', { name: 'Número a sumar' }).fill('-1');
+    if (process.env.CAPTURA_AJUSTE) await dm.screenshot({ path: process.env.CAPTURA_AJUSTE });
+    await panel.getByRole('button', { name: 'Sumar', exact: true }).click();
+    await expect(tarjeta).toContainText('Prueba (DM): −1 · 22 → 21');
+    // Con 21 contra CA 19 sigue impactando: el aviso de la jugadora sigue ahí
+    await expect(jug.locator('.mesa-ventana')).toBeVisible();
+  });
+
   await test.step('un clic en la reacción: el golpe llega a la mitad, sin que el Máster pulse nada', async () => {
     await jug.locator('.mesa-ventana').getByRole('button', { name: /Esquiva asombrosa/ }).click();
     await expect(jug.locator('.mesa-ventana')).toHaveCount(0);

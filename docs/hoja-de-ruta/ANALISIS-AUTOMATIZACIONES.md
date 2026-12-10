@@ -148,6 +148,13 @@ ventana antes de terminar el conjuro.
 
 ### P2. Ajustes de tirada a mano (las siete piezas, arregla §2 d)
 
+> **Hecho (2026-12-10, `mesa/p2-ajustes`)**: el «±» de cada tirada del registro (`domain/ajustesTirada.ts`,
+> `ui/mesa/AjustarTirada.tsx`): sumar/restar un dado o un número, repetir el d20 (nuevo, mayor o menor), ventaja o
+> desventaja después, cambiar el d20. Se cambia la tirada misma, así que el impacto se recalcula (y la confirmación ya
+> hecha cambia si no hay daño tirado); en el ataque de una criatura que espera (P1) también, solo su tirada de ataque.
+> Lo aplicado no se toca. «Cuenta como éxito» no hizo falta aparte: en las salvaciones de conjuro ya lo da la
+> Resistencia legendaria y en una tirada suelta se consigue con «cambiar el d20».
+
 Cada tarjeta de tirada en el registro tiene un pequeño menú «Modificar»: **+ dado**, **± número**, **repetir**,
 **cambiar valor**, **ventaja/desventaja**, **cuenta como éxito**. Lo puede usar quien tiró, el DM y quien tenga un rasgo
 que lo permita. La tirada guarda la lista de ajustes (quién, con qué, de cuánto a cuánto) y se ve el original tachado:
@@ -157,6 +164,11 @@ Esto solo ya resuelve **cualquier** rasgo oficial o casero a mano, sin programar
 el origen. Es la red de seguridad del homebrew.
 
 ### P3. Atajos de rasgo sobre las piezas
+
+> **Primera tanda hecha (2026-12-10, `mesa/p2-ajustes`)**: Suerte (2014 y 2024, también contra el ataque de una
+> criatura que espera), Inspiración bárdica (la marca del bardo, en tus tiradas con d20) y Palabras cortantes
+> (`domain/atajosTirada.ts`). Resistencia legendaria ya estaba en P1. Quedan Escudo bien hecho, Indomable, Alma de
+> diamante, Presagio, metamagia y lo de seguir en pie.
 
 Con P1 y P2 hechos, automatizar un rasgo es decir qué pieza usa, cuándo sale y qué gasta. La app enseña el botón solo
 cuando se puede y gasta lo suyo:

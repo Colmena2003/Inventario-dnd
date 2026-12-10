@@ -48,6 +48,7 @@ import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
+import { AjustarTirada } from './mesa/AjustarTirada';
 import { puedeResistir, resistenciaLegendaria } from '../domain/resistenciaLegendaria';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
@@ -590,7 +591,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         icono={l.icono ? <span className="tj-tir-ic"><img src={l.icono} alt="" /></span> : objeto ? <span className="tj-tir-ic obj" title={objeto.nombre}><ImagenObjeto o={objeto} /></span> : undefined}
         extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
       />
-      <Resultado t={t} alcance={l.alcance} />
+      <div className="ajt-con"><Resultado t={t} alcance={l.alcance} />{!l.local && <AjustarTirada entradaId={l.id} t={t} de={l.quien ?? QUIEN_DM} />}</div>
       {!esD20 && t.dados.length > 0 && <BotonesAplicar t={t} respondeA={l.id} />}
       {crit === 'exito' && <div className="tj-sello exito">¡Crítico!</div>}
       {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}
@@ -600,6 +601,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <div key={d.id} className="tj-dano">
           <span className="tj-k">Daño{d.tirada.danoCritico ? ' crítico' : ''}</span>
           <Resultado t={d.tirada} pequeno />
+          <AjustarTirada entradaId={d.id} t={d.tirada} de={d.quien ?? QUIEN_DM} />
           <BotonesAplicar t={d.tirada} respondeA={d.id} objetivos={l.objetivos} />
         </div>
       ))}
@@ -743,6 +745,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <div key={t.tirada.id} className="tj-dano">
           <span className="tj-k">{t.etiqueta && t.tipo === 'otra' ? t.etiqueta : `${NOMBRE_TIRADA[t.tipo]}${t.etiqueta ? ` ${t.etiqueta}` : ''}`}</span>
           <Resultado t={t.tirada} pequeno />
+          {z.espera && t.tipo === 'ataque' && <AjustarTirada entradaId={l.id} tiradaId={t.tirada.id} t={t.tirada} de={QUIEN_DM} contra={contraDe(z, t.tirada.id)} />}
           {(t.tipo === 'dano' || t.tipo === 'curacion') && !z.golpes?.length && !z.objetivos.some((o) => o.pendiente) && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
         </div>
       ))}
@@ -796,6 +799,13 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       )}
     </article>
   );
+}
+
+/** En el golpe de una criatura que espera: a quién va esa tirada de ataque (la n-ésima, al n-ésimo atacado). */
+function contraDe(z: TarjetaLanzamiento, tiradaId: string): string[] {
+  const n = z.tiradas.filter((y) => y.tipo === 'ataque').findIndex((y) => y.tirada.id === tiradaId);
+  const d = z.espera?.detalle.filter((y) => y.ataque)[n];
+  return d ? [d.actorId] : [];
 }
 
 /** Al Máster, en la salvación que ha fallado una criatura con Resistencia legendaria: un clic y la supera. */
