@@ -9,7 +9,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSPr
 import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, HABILIDADES, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
 import {
-  cap, CATEGORIAS_COMPENDIO, esObjeto, soloConsulta, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio, type EntradaConjuro,
+  cap, CATEGORIAS_COMPENDIO, esObjeto, soloConsulta, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
   type EntradaClase, type EntradaObjeto, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
@@ -30,8 +30,7 @@ import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
 import { UI, type ClaveIcono } from './iconos';
 import { EditorConjuro } from './EditorConjuroDiferido';
-import { alcanceDe, textoArea } from '../domain/alcances';
-import { imagenCondicion } from './IconoCondicion';
+import { BloqueConjuro } from './BloqueConjuro';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
 import { CLASE_RAREZA } from '../domain/reglas';
 
@@ -146,59 +145,6 @@ const modsDe = (x: EntradaCompendio): Modificador[] => {
   if (x.categoria === 'conjuro') return x.conjuro.efecto?.modificadores ?? [];
   return x.categoria === 'clase' || x.categoria === 'condicion' ? [] : x.modificadores;
 };
-
-/** «V, S, M». */
-const componentesDe = (c: NonNullable<EntradaConjuro['conjuro']['componentes']>) =>
-  [c.v && 'V', c.s && 'S', c.m && 'M'].filter(Boolean).join(', ');
-
-const SEGUNDOS_DUR: [number, string, string][] = [[86400, 'día', 'días'], [3600, 'hora', 'horas'], [60, 'minuto', 'minutos'], [6, 'asalto', 'asaltos']];
-
-/** La duración del manual; en los conjuros hechos a mano, la que se deduce de sus datos. */
-function duracionDe(x: EntradaConjuro): string | undefined {
-  if (x.duracionTexto) return x.duracionTexto;
-  const d = x.conjuro.duracion;
-  if (!d) return undefined;
-  if (d.tipo === 'indefinida') return 'Hasta que se disipe';
-  if (d.tipo !== 'tiempo') return undefined;
-  const [s, uno, varios] = SEGUNDOS_DUR.find(([s]) => d.segundos % s === 0) ?? [1, 'segundo', 'segundos'];
-  const n = d.segundos / s;
-  return `${x.conjuro.concentracion ? 'Hasta ' : ''}${n} ${n === 1 ? uno : varios}`;
-}
-
-/** La cabecera del conjuro como en el manual: tiempo, alcance, componentes y duración, y los sellos de concentración y ritual. */
-function BloqueConjuro({ x }: { x: EntradaConjuro }) {
-  const c = x.conjuro.componentes;
-  const conc = !!x.conjuro.concentracion;
-  const ritual = !!x.conjuro.ritual;
-  const concUrl = imagenCondicion('Concentración');
-  // El área con número (A2.7): la del alcance o la de la descripción
-  const area = alcanceDe(x, x.descripcion).area;
-  const celdas: [string, ReactNode][] = [
-    ['Tiempo de lanzamiento', <CosteConIcono coste={x.coste.replace(/ · Nivel \d+$/, '')} tam={22} />],
-    ['Alcance', x.alcance ?? '—'],
-    ['Componentes', c ? componentesDe(c) || '—' : '—'],
-    ['Duración', duracionDe(x) ?? '—'],
-  ];
-  return (
-    <section className="conj-bloque" aria-label="Datos del conjuro">
-      <dl className="conj-celdas">
-        {celdas.map(([t, v]) => <div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}
-      </dl>
-      {area && <p className="conj-material"><b>Área</b> {textoArea(area)}</p>}
-      {c?.material && <p className="conj-material"><b>M</b> {c.material}</p>}
-      <div className="conj-sellos">
-        <span className={`conj-sello${conc ? ' on' : ''}`} title={conc ? 'Hay que mantener la concentración' : 'No requiere concentración'}>
-          {concUrl ? <img src={concUrl} alt="" width={26} height={26} /> : <b>C</b>}
-          {conc ? 'Concentración' : 'Sin concentración'}
-        </span>
-        <span className={`conj-sello${ritual ? ' on' : ''}`} title={ritual ? 'Puede lanzarse como ritual (+10 minutos, sin gastar espacio)' : 'No puede lanzarse como ritual'}>
-          <Icono d={UI.biblioteca} size={20} />
-          {ritual ? 'Ritual' : 'No es ritual'}
-        </span>
-      </div>
-    </section>
-  );
-}
 
 /** «Nivel 3 · Evocación», «Arma cuerpo a cuerpo · marcial»… */
 function subtitulo(x: EntradaCompendio): string {

@@ -20,6 +20,7 @@ import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { EmblemasClases } from './clases';
 import { EditorConjuro } from './EditorConjuroDiferido';
+import { DialogoLeerConjuro } from './LeerConjuro';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from './Habilidades';
 import { ICONOS, UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';
@@ -46,7 +47,7 @@ const siempre = (h: HabilidadPj) => !!h.origen;
 const ANCHO_AYUDA = 400;
 /** Lo que se lee de la descripción en la ventana: el resto está en la tarjeta del registro y al editarlo. */
 const TEXTO_AYUDA = 260;
-const PISTA_LANZAR = 'Clic: lanzar · Clic derecho: más opciones';
+const PISTA_LANZAR = 'Clic: lanzar · Clic derecho: leer completo y más opciones';
 
 type Ayuda = { h: HabilidadPj; pista: string; left: number; top: number; arriba: boolean };
 
@@ -112,6 +113,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const { ayuda, mostrar, ocultar } = useAyuda();
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
   const [editando, setEditando] = useState<HabilidadPj | 'nuevo' | null>(null);
+  const [leyendo, setLeyendo] = useState<HabilidadPj | null>(null);
   const [q, setQ] = useState('');
   const [buscando, setBuscando] = useState(false);
   const [eligiendo, setEligiendo] = useState(false);
@@ -147,6 +149,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
     const tiradas: TiradaHab[] = tiradasDe(x).map((t) => (x.conjuro ? { ...t, formula: formulaLanzada(x, t, x.conjuro.nivel, nivelPj) } : t));
     return [
       { titulo: x.nombre },
+      { texto: 'Leer completo', icono: ICONOS.book, onClick: () => setLeyendo(x) },
       { texto: 'Lanzar', icono: UI.rayo, onClick: () => lanzarDesde(e, x) },
       ...(limite != null && nivel > 0 && !siempre(x) ? [{ texto: x.preparado ? 'Quitar de preparados' : 'Preparar', icono: ICONOS.book, onClick: () => prepararConjuro(p.id, x.id, !x.preparado) }] : []),
       ...tiradas.map((t) => ({ texto: `Tirar ${textoBoton(t, bonos)}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
@@ -263,7 +266,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
                 <div className="cj-iconos">
                   {deNivel.filter((x) => nivelDeConjuro(x) === n).map((x) => (limite != null && !siempre(x)
                     ? icono(x, {
-                      clase: x.preparado ? 'prep' : '', pista: `${x.preparado ? 'Clic: quitar de preparados' : 'Clic: preparar'} · Clic derecho: más opciones`,
+                      clase: x.preparado ? 'prep' : '', pista: `${x.preparado ? 'Clic: quitar de preparados' : 'Clic: preparar'} · Clic derecho: leer completo y más opciones`,
                       accion: x.preparado ? 'quitar de preparados' : 'preparar', onClick: () => prepararConjuro(p.id, x.id, !x.preparado),
                     })
                     : icono(x, { clase: sinEspacio(x) ? 'sin' : 'prep', cuenta: gratis(x), pista: pistaDe(x), accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) })))}
@@ -280,6 +283,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
       {ayuda && <VentanaAyuda a={ayuda} bonos={bonos} nivelPj={nivelPj} />}
       <Suspense fallback={null}>{lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}</Suspense>
       {eligiendo && <Capa><Suspense fallback={null}><ElegirConjurosFicha p={p} h={hoja} onCerrar={() => setEligiendo(false)} onAviso={avisar} /></Suspense></Capa>}
+      {leyendo && <DialogoLeerConjuro h={leyendo} bonos={bonos} nivelPj={nivelPj} onCerrar={() => setLeyendo(null)} />}
       {editando && <EditorConjuro p={p} h={editando === 'nuevo' ? undefined : editando} onHecho={() => setEditando(null)} />}
     </div>
   );
