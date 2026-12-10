@@ -24,7 +24,7 @@ import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { agotado, recetaDe } from '../../domain/rasgosAuto';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { objetoCura } from '../../domain/uso';
-import { primerNombre } from '../../domain/reglas';
+import { nivelTotal, primerNombre } from '../../domain/reglas';
 import { modoVida } from '../../domain/vidaToken';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { muerteDeActor } from '../../domain/fichasVista';
@@ -36,6 +36,7 @@ import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } 
 import { UI } from '../iconos';
 import { DADOS } from '../iconosJuego';
 import { DialogoLanzar } from '../LanzarConjuro';
+import { DialogoLeerConjuro } from '../LeerConjuro';
 import { useLienzo } from '../lienzo';
 import { useMenuContextual } from '../Menu';
 import { Icono, IconoObjeto } from '../piezas';
@@ -364,7 +365,7 @@ function CentroVacio({ a, d, onD, esDm }: { a?: Actor; d: DisposicionBarra; onD:
 }
 
 /** `doble`: se usa con doble clic (los objetos, que se gastan), no con un clic ni con el botón derecho; con el teclado, Intro. */
-type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; costes: CosteBarra[]; numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; accion: (e: MouseEvent) => void; ficha: () => FichaInfo };
+type Celda = { id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; costes: CosteBarra[]; numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; accion: (e: MouseEvent) => void; /** El clic derecho, si no repite la acción (un conjuro: leerlo entero). */ derecho?: () => void; ficha: () => FichaInfo };
 
 /** La rejilla libre de un personaje, con la cresta y los efectos encima y la cápsula de controles a su derecha. */
 function Centro({ p, a, d, onD, editando, onEditar }: {
@@ -386,6 +387,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
   const [usando, setUsando] = useState<HabilidadPj | null>(null);
+  const [leyendo, setLeyendo] = useState<HabilidadPj | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   const arrastrado = useRef<string | null>(null);
   const rejilla = useRef<HTMLDivElement>(null);
@@ -444,7 +446,8 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
       numeral: conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),
-      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado, ayuda: conjuro ? 'Clic: lanzar' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
+      ...(conjuro ? { derecho: () => setLeyendo(x) } : {}),
+      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado, ayuda: conjuro ? 'Clic: lanzar · Clic derecho: leer entero' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
     };
   };
   const celdaObj = (o: Objeto): Celda => {
@@ -565,7 +568,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
                   {...(editando ? {} : info(x.ficha, 'arriba'))}
                   onClick={(e) => { if (!editando && (!x.doble || e.detail === 0)) x.accion(e); }}
                   onDoubleClick={(e) => { if (!editando && x.doble) x.accion(e); }}
-                  onContextMenu={(e) => { e.preventDefault(); if (!editando && !x.doble) x.accion(e); }}>
+                  onContextMenu={(e) => { e.preventDefault(); if (editando) return; if (x.derecho) x.derecho(); else if (!x.doble) x.accion(e); }}>
                   {x.icono}
                   {x.numeral && <i className="bm-numeral">{x.numeral}</i>}
                   {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
@@ -584,6 +587,7 @@ function Centro({ p, a, d, onD, editando, onEditar }: {
           ))}
         </div>
         {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
+        {leyendo && <DialogoLeerConjuro h={leyendo} bonos={bonosDeHoja(h, leyendo)} nivelPj={nivelTotal(p)} onCerrar={() => setLeyendo(null)} />}
         {usando && recetaDe(estado, p, usando) && <DialogoRasgo p={p} h={usando} receta={recetaDe(estado, p, usando)!} onCerrar={() => setUsando(null)} />}
       </div>
       <Controles editando={editando} onEditar={onEditar} filas={d.filas} onFilas={(n) => onD((x) => cambiarFilas(x, c, n))} />
