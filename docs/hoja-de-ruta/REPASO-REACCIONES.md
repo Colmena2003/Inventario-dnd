@@ -64,10 +64,12 @@ Lo que sube la CA se hace restando al ataque. Da lo mismo para saber si impacta,
 
 ## Pendiente (siguientes tandas)
 
-- **Metamagia** (P3, tercera tanda): necesita tocar el lanzamiento (gemelo, intensificado antes de la salvación,
-  cuidadoso, potenciado y repetir dados de daño).
-- **Seguir en pie a 0 PV**: Aguante incansable, Furia incansable, Fortaleza de no muerto…
-- **Presagio** (Portent): guardar los dos d20 del descanso. Hoy se hace con «cambiar el d20» del «±».
+- ~~Metamagia~~: hecha (tercera tanda, `metamagia.ts`). Potenciado en los conjuros de ataque (su daño va en el
+  mensaje del ataque) aún no.
+- **Seguir en pie a 0 PV**: Aguante incansable hecho; faltan Furia incansable y Fortaleza de no muerto (piden salvación).
+- ~~Presagio~~: hecho (se guardan al descansar; botón en cualquier d20).
+- **Rasgos caseros**: con «Responder a una tirada…» en el formulario (P4), cualquiera de estas piezas se puede poner
+  en un rasgo propio sin tocar código.
 - Reacciones que **reducen el daño a otro** (Interceptar, Escudo espiritual, Vínculo protector, Parada de maniobra):
   hace falta que la ventana deje restar al daño de un aliado.
 - Reacciones que **contraatacan** (Represalia del berserker, Venganza del ravenita, Trueno del gigante de la tormenta,

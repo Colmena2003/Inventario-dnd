@@ -22,24 +22,29 @@ import { agotadoRecurso, gastar } from './economia';
 import { edicionDe, edicionPj, type Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { espacioPara } from './reacciones';
-import type { Caracteristica, Estado, HabilidadPj, Personaje } from './tipos';
+import { costeDe, puntosHechiceria } from './metamagia';
+import { esPresagio } from './descanso';
+import type { Caracteristica, Estado, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
 import { quitarEfecto } from './uso';
 
 export type IdAtajo =
   | 'inspiracion' | 'cortantes' | 'suerte' | 'puas' | 'doblar' | 'augurio' | 'indomable' | 'diamante' | 'pies' | 'presciencia'
-  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'desvio' | 'maniobra' | 'runico';
+  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio';
 
 /** Lo que gasta: la marca (un efecto), usos o puntos de un rasgo, o un espacio para un conjuro. */
 export type GastoAtajo =
   | { tipo: 'efecto'; efectoId: string }
   | { tipo: 'usos'; habilidadId: string; max: number; n?: number }
-  | { tipo: 'conjuro'; habilidadId: string; nivel: number };
+  | { tipo: 'conjuro'; habilidadId: string; nivel: number }
+  /** Un dado guardado (Presagio): se quita uno con ese valor. */
+  | { tipo: 'dado'; habilidadId: string; valor: number };
 
 /** Lo que va en la acción: quién lo usa, qué gasta y si gasta su reacción. */
 export type UsoAtajo = { personajeId: string; gastos: GastoAtajo[]; reaccion?: true };
 
 export interface Atajo {
-  id: IdAtajo;
+  /** El de la tabla o, en uno casero (P4), `casero-<id del rasgo>`. */
+  id: IdAtajo | `casero-${string}`;
   nombre: string;
   /** Lo que sale en el botón: «Inspiración +1d8». */
   etiqueta: string;
@@ -66,11 +71,11 @@ export interface ContextoTirada {
 
 // ── Utilidades ──
 
-const nivelClase = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
+export const nivelClase = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
 const BARDO = /^(bardo|bard)$/;
 const GUERRERO = /^(guerrero|fighter)$/;
 const MONJE = /^(monje|monk)$/;
-const HECHICERO = /^(hechicero|sorcerer)$/;
+export const HECHICERO = /^(hechicero|sorcerer)$/;
 const CLERIGO = /^(clerigo|cleric)$/;
 /** El dado de inspiración del bardo: d6, d8 a nivel 5, d10 a 10, d12 a 15. */
 export const dadoBardo = (nivel: number) => (nivel >= 15 ? 12 : nivel >= 10 ? 10 : nivel >= 5 ? 8 : 6);
@@ -90,13 +95,13 @@ function conUsos(p: Personaje, re: RegExp, max: number): { h: HabilidadPj; q: nu
 }
 
 /** Los puntos de un recurso (hechicería, ki o foco): el rasgo que los cuenta, si le quedan `n`. */
-function conPuntos(p: Personaje, re: RegExp, max: number, n: number): { q: number; gasto: GastoAtajo } | null {
+export function conPuntos(p: Personaje, re: RegExp, max: number, n: number): { q: number; gasto: GastoAtajo } | null {
   const h = (p.habilidades ?? []).find(es(re));
   if (!h) return null;
   const q = quedan(h, max);
   return q >= n ? { q, gasto: { tipo: 'usos', habilidadId: h.id, max, n } } : null;
 }
-const PUNTOS_HECHICERIA = /^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/;
+export const PUNTOS_HECHICERIA = /^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/;
 const PUNTOS_KI = /^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?)$/;
 
 const sel = (caras: number) => ({ [`d${caras}`]: 1 }) as Seleccion;
@@ -244,6 +249,32 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
     }
   }
 
+  // Presagio (adivino): cualquier d20 que vea, el suyo o el de otro, pasa a valer uno de sus dados guardados
+  const presagio = habs.find((h) => esPresagio(h.nombre) && h.dadosGuardados?.length);
+  if (presagio && d20) {
+    for (const v of [...new Set(presagio.dadosGuardados)].sort((a, b) => b - a)) {
+      r.push({ id: 'presagio', nombre: 'Presagio', etiqueta: 'Presagio ' + v, titulo: 'Gasta tu dado de Presagio: el d20 pasa a ser ' + v, ajuste: () => ({ tipo: 'valor', valor: v }), uso: uso([{ tipo: 'dado', habilidadId: presagio.id, valor: v }]) });
+    }
+  }
+  // Hechizo buscador (metamagia): tu ataque de conjuro se repite y cuenta el nuevo
+  const buscador = habs.find(es(/^seeking spell$/));
+  const ataqueConjuro = mia && d20 && habs.some((h) => h.conjuro && normalizar(c.t.motivo ?? '').startsWith(normalizar(`${h.nombre} · ataque`)));
+  if (buscador && ataqueConjuro) {
+    const coste = costeDe('buscador', buscador, 0, ed);
+    const pts = puntosHechiceria(p, coste);
+    if (pts) {
+      r.push({ id: 'buscador', nombre: 'Hechizo buscador', etiqueta: `Buscador (${coste} pt)`, titulo: `Gasta ${coste} ${coste === 1 ? 'punto' : 'puntos'} de hechicería (te quedan ${pts.q}): repite el ataque y cuenta el nuevo`, seleccion: { d20: 1 }, ajuste: (n) => ({ tipo: 'repetir', valor: n, quedar: 'nuevo' }), uso: uso([pts.gasto]) });
+    }
+  }
+  // P4: los rasgos caseros (o cualquiera) con su respuesta escrita en la ficha
+  for (const h of habs) {
+    for (const m of h.mecanicas ?? []) {
+      if (m.tipo !== 'respuesta') continue;
+      const a = atajoCasero(e, p, h, m, c, { mia, contraMi, deCriatura, d20, salv, falla, reaccion });
+      if (a) r.push(a);
+    }
+  }
+
   // ── Contra el golpe de una criatura que espera ──
   if (!reaccion || !d20 || (!contraMi && !contraAliado)) return r;
 
@@ -296,6 +327,116 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
   return r;
 }
 
+// ── P4: la respuesta de un rasgo casero ──
+
+const CAR_CORTA: Record<string, Caracteristica> = { fue: 'fue', des: 'des', con: 'con', int: 'int', sab: 'sab', car: 'car', str: 'fue', dex: 'des', wis: 'sab', cha: 'car' };
+
+/** Lee «1d8», «2», «1d4+prof», «−car», «nivel»: los dados que hay que tirar y lo fijo. Null si no se entiende. */
+export function leerCantidad(e: Estado, p: Personaje, texto: string | undefined): { dados?: string; seleccion?: Seleccion; fijo: number } | null {
+  const s = normalizar(texto ?? '').replace(/\s+/g, '').replace(/−/g, '-');
+  if (!s) return { fijo: 0 };
+  const sel: Record<string, number> = {};
+  const dados: string[] = [];
+  let fijo = 0;
+  let resto = s;
+  for (const m of s.matchAll(/([+-]?)(\d*d\d+|\d+|prof|comp|competencia|nivel|fue|des|con|int|sab|car|str|dex|wis|cha)/g)) {
+    resto = resto.replace(m[0], '');
+    const signo = m[1] === '-' ? -1 : 1;
+    const x = m[2];
+    const d = x.match(/^(\d*)d(\d+)$/);
+    if (d) {
+      if (signo < 0) return null;
+      const n = Number(d[1] || 1);
+      sel[`d${d[2]}`] = (sel[`d${d[2]}`] ?? 0) + n;
+      dados.push(`${n}d${d[2]}`);
+    } else if (/^\d+$/.test(x)) fijo += signo * Number(x);
+    else if (/^(prof|comp|competencia)$/.test(x)) fijo += signo * hoja(e, p).competencia.total;
+    else if (x === 'nivel') fijo += signo * p.clases.reduce((t, c) => t + c.nivel, 0);
+    else fijo += signo * hoja(e, p).mod[CAR_CORTA[x]];
+  }
+  if (resto.replace(/[+]/g, '')) return null;
+  return { ...(dados.length ? { dados: dados.join(' + '), seleccion: sel as Seleccion } : {}), fijo };
+}
+
+interface Situacion { mia: boolean; contraMi: boolean; deCriatura: boolean; d20: boolean; salv: boolean; falla: boolean; reaccion: boolean }
+
+function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo, c: ContextoTirada, s: Situacion): Atajo | null {
+  if (!s.d20) return null;
+  if (m.reaccion && !s.reaccion) return null;
+  // De quién es la tirada
+  const deAliado = !s.mia && !s.deCriatura;
+  if (m.de === 'mia' && !s.mia) return null;
+  if (m.de === 'aliado' && !deAliado) return null;
+  if (m.de === 'enemigo' && !s.deCriatura) return null;
+  // Qué tirada es
+  const ataque = !!c.contra?.length || /(^| · )ataque\b|attack/i.test(c.t.motivo ?? '');
+  if (m.tirada === 'ataque' && !ataque) return null;
+  if (m.tirada === 'salvacion' && !s.salv) return null;
+  if (m.tirada === 'prueba' && (ataque || s.salv)) return null;
+  // Contra quién va el ataque que espera
+  if (m.contra && c.contra?.length) {
+    if (m.contra === 'mi' && !s.contraMi) return null;
+    if (m.contra === 'aliado' && !c.contra.some((id) => esPj(e, id))) return null;
+  }
+  // Solo si cambia algo: una salvación propia o de un aliado que falla (lo del enemigo lo filtra la ventana del golpe)
+  if (m.soloSiCambia && !s.deCriatura && c.salvacion && !s.falla) return null;
+  // Lo que gasta
+  const gastos: GastoAtajo[] = [];
+  if (h.usosMax != null) {
+    if (quedan(h, h.usosMax) <= 0) return null;
+    gastos.push({ tipo: 'usos', habilidadId: h.id, max: h.usosMax });
+  }
+  if (h.conjuro?.nivel && !h.conjuro.innato) {
+    if (!espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionDe(e))) return null;
+    gastos.push({ tipo: 'conjuro', habilidadId: h.id, nivel: h.conjuro.nivel });
+  }
+  const q = leerCantidad(e, p, m.cantidad);
+  if (!q) return null;
+  const fijo = q.fijo;
+  const masFijo = fijo ? `${fijo > 0 ? '+' : '−'}${Math.abs(fijo)}` : '';
+  const que = (q.dados ?? '') + (q.dados && fijo ? ` ${masFijo}` : q.dados ? '' : String(Math.abs(fijo)));
+  let ajuste: (n: number) => AjusteTirada;
+  let seleccion: Seleccion | undefined;
+  let etiqueta: string;
+  switch (m.pieza) {
+    case 'sumar': case 'restar': {
+      const signo = m.pieza === 'restar' ? -1 : 1;
+      seleccion = q.seleccion;
+      ajuste = (n) => ({ tipo: 'sumar', n: signo * (n + fijo), ...(q.dados ? { dados: q.dados } : {}) });
+      etiqueta = `${h.nombre} ${signo < 0 ? '−' : '+'}${que}`;
+      if (!q.dados && !fijo) return null;
+      break;
+    }
+    case 'repetir': case 'repetir-mejor': case 'repetir-peor': {
+      const quedar = m.pieza === 'repetir' ? 'nuevo' : m.pieza === 'repetir-mejor' ? 'mayor' : 'menor';
+      seleccion = { d20: 1 } as Seleccion;
+      ajuste = (n) => ({ tipo: 'repetir', valor: n, quedar, ...(fijo ? { mas: fijo } : {}) });
+      etiqueta = `${h.nombre} ↻${fijo ? ` ${masFijo}` : ''}`;
+      break;
+    }
+    case 'ventaja': case 'desventaja': {
+      const modo = m.pieza;
+      if (c.t.modo === modo) return null;
+      seleccion = { d20: 1 } as Seleccion;
+      ajuste = (n) => ({ tipo: 'modo', modo, valor: n });
+      etiqueta = `${h.nombre} (${modo === 'ventaja' ? 'ventaja' : 'desventaja'})`;
+      break;
+    }
+    case 'valor': {
+      const v = Math.min(20, Math.max(1, fijo || 20));
+      ajuste = () => ({ tipo: 'valor', valor: v });
+      etiqueta = `${h.nombre} → ${v}`;
+      break;
+    }
+  }
+  const gasta = [m.reaccion ? 'reacción' : '', h.usosMax != null ? `un uso (te quedan ${quedan(h, h.usosMax)})` : '', h.conjuro?.nivel ? `un espacio de nivel ${h.conjuro.nivel}` : ''].filter(Boolean);
+  return {
+    id: `casero-${h.id}`, nombre: h.nombre, etiqueta, seleccion, ajuste,
+    titulo: `${h.nombre}${gasta.length ? ` · gasta ${gasta.join(', ')}` : ''}`,
+    uso: { personajeId: p.id, gastos, ...(m.reaccion ? { reaccion: true as const } : {}) },
+  };
+}
+
 // ── Gastar ──
 
 /** Gasta lo del atajo (y la reacción). Falla si ya no está: la marca se usó, no quedan usos, ni espacio, ni reacción. */
@@ -317,6 +458,12 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
     }
     const h = (p.habilidades ?? []).find((x) => x.id === g.habilidadId);
     if (!h) throw new Error('Ese rasgo ya no está');
+    if (g.tipo === 'dado') {
+      const i = (h.dadosGuardados ?? []).indexOf(g.valor);
+      if (i < 0) throw new Error('Ese dado de ' + h.nombre + ' ya se ha usado');
+      r = { ...r, personajes: r.personajes.map((x) => (x.id !== id ? x : { ...x, habilidades: (x.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, dadosGuardados: (y.dadosGuardados ?? []).filter((_, j) => j !== i) } : y)) })) };
+      continue;
+    }
     if (g.tipo === 'conjuro') {
       const espacio = espacioPara(p, g.nivel, espaciosDeObjetos(r, p), edicionDe(r));
       if (!espacio && !h.conjuro?.innato) throw new Error(`No te quedan espacios para ${h.nombre}`);

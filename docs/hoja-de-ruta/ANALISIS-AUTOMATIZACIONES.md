@@ -175,6 +175,11 @@ el origen. Es la red de seguridad del homebrew.
 > cósmico, los que dan desventaja o CA contra un ataque (también para un aliado), Absorber elementos ante salvaciones,
 > Aguante de piedra y Contragolpe. La ventana del golpe se abre también por los atajos y por los aliados. Queda la
 > metamagia, lo de seguir en pie y Presagio.
+>
+> **Tercera tanda hecha (2026-12-10, `mesa/p4-homebrew`)**: metamagia al lanzar (`domain/metamagia.ts`: chips en el
+> diálogo de lanzar; Intensificado, Cuidadoso, Potenciado, Gemelo, Acelerado, Transmutado, Extendido; Distante y Sutil
+> como nota; Buscador como atajo), Presagio (los d20 se guardan al descansar) y Aguante incansable (a 1 PV, solo).
+> Queda Furia incansable y Fortaleza de no muerto (piden una salvación), y Presagio en la salvación de una criatura.
 
 Con P1 y P2 hechos, automatizar un rasgo es decir qué pieza usa, cuándo sale y qué gasta. La app enseña el botón solo
 cuando se puede y gasta lo suyo:
@@ -186,6 +191,17 @@ cuando se puede y gasta lo suyo:
 - Lo de seguir en pie a 0 PV, dentro del automatismo «Caer a 0 PV».
 
 ### P4. Rasgo casero con disparador (para el bestiario homebrew)
+
+> **Primera parte hecha (2026-12-10, `mesa/p4-homebrew`)**: la respuesta a una tirada. Un rasgo (casero o no) lleva
+> `mecanicas: [{ tipo: 'respuesta', tirada, de, contra?, soloSiCambia?, pieza, cantidad?, reaccion? }]`
+> (`RespuestaRasgo` en `tipos.ts`) y sale como atajo con la misma tabla que los oficiales (`atajosTirada.ts`,
+> `atajoCasero`): en el registro, en la ventana del golpe (que espera por él) y en la salvación fallada. Gasta solo la
+> reacción, su uso (`usosMax`) y su espacio (si es un conjuro con nivel). El editor es una línea discreta en el
+> formulario de rasgo que se abre en una frase con huecos (`ui/EditorRespuesta.tsx`), sin pestañas, a lo Foundry
+> (sus condiciones de activación) pero en castellano. Lo de *antes* de tirar (+1d4 a ataques y salvaciones, ventaja)
+> ya se hacía con los efectos y modificadores del mismo formulario. Falta: las criaturas del bestiario casero (sus
+> reacciones las lleva el Máster), «al recibir daño» y «al caer a 0» como disparadores, y «cuando alguien lanza un
+> conjuro».
 
 Un mismo editor para rasgos de personaje y habilidades de criatura, con cuatro preguntas cerradas:
 

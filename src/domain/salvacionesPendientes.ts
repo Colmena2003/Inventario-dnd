@@ -33,7 +33,7 @@ export interface Consecuencia {
 
 export type PendienteObjetivo =
   /** Tiene que tirar una salvación. */
-  | { tipo: 'salvacion'; car: Caracteristica; cd: number; falla?: Consecuencia; supera?: Consecuencia }
+  | { tipo: 'salvacion'; car: Caracteristica; cd: number; falla?: Consecuencia; supera?: Consecuencia; /** La tira con desventaja (Hechizo intensificado). */ desventaja?: string }
   /**
    * Le ha alcanzado un ataque (de una criatura) y puede reaccionar: el golpe espera. `total`, lo que sacó el ataque;
    * al resolverlo se compara con su CA de ese momento (con el Escudo puesto, si lo ha usado).
@@ -87,7 +87,7 @@ export function prepararSalvacionPendiente(e: Estado, entradaId: string, actorId
   const p = o?.pendiente;
   if (!x || x.tipo !== 'lanzamiento' || !p) return { ok: false, motivo: 'Esa salvación ya está tirada' };
   if (p.tipo !== 'salvacion') return { ok: false, motivo: 'Eso no es una salvación' };
-  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar);
+  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja);
   if (!s) return { ok: false, motivo: 'Ese personaje ya no está' };
   const t = s.tirada;
   const salvacion: SalvacionTirada = {

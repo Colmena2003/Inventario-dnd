@@ -165,7 +165,7 @@ export function costeHabilidad(e: Estado, personajeId: string, habilidadId: stri
 }
 
 /** ¿Lleva la cuenta de lo que gasta? Solo en combate, si está en el orden, y según la regla automática (A5.7). */
-function cuentaGasto(e: Estado, id: string, quiere: boolean): boolean {
+export function cuentaGasto(e: Estado, id: string, quiere: boolean): boolean {
   const modo = modoAutomatismo(e, 'gastoAccion');
   if (modo === 'apagado' || (modo === 'confirmar' && !quiere)) return false;
   return !!e.encuentro?.activo && e.encuentro.orden.some((p) => p.id === id);
