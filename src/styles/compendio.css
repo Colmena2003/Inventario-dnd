@@ -489,3 +489,23 @@
 .co-sel-cuenta { font: 15px var(--f-datos); color: var(--texto-2); }
 .co-sel-cuenta b { font: 700 18px var(--f-cifras, var(--f-datos)); color: #f2b77d; }
 .co-sel-cuenta.ok b { color: var(--oro-claro); }
+
+/* Leer un conjuro entero (LeerConjuro.tsx): clic derecho → «Leer completo» en la ficha del cofre y en la barra del tablero */
+.dialogo.leer-cj { width: 820px; gap: 18px; text-align: left; }
+.dialogo > header.leer-cj-cab { flex-direction: row; align-items: center; gap: 16px; }
+.leer-cj-ic { flex-shrink: 0; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--t-6b5631); outline: 1px solid var(--t-3a2f1d); outline-offset: 3px; background: radial-gradient(circle, color-mix(in srgb, var(--t, #8a6cff) 26%, transparent), var(--t-0b0907) 75%); overflow: hidden; }
+.leer-cj-ic img { width: 100%; height: 100%; object-fit: cover; }
+.leer-cj-cab > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.leer-cj-cab h2 { margin: 0; text-align: left; }
+.leer-cj-cab small { font: 16px var(--f-datos); color: var(--texto-2); }
+.leer-cj-datos { display: flex; flex-wrap: wrap; gap: 6px; }
+.leer-cj-datos > span { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--t-3e321f); font: 15px var(--f-datos); color: var(--t-e3d9c4); }
+.leer-cj-datos .salv { border-color: #8e3a35; color: #ffc9c5; background: rgb(200 64 58 / .12); }
+.leer-cj-datos .dados { border-color: #6b5631; color: var(--t-f1dfb0); }
+.leer-cj-texto { border-top: 1px solid var(--t-2c2419); padding-top: 12px; }
+.leer-cj-texto h3 { margin: 0 0 10px; }
+.dialogo .leer-cj-texto p { margin: 0 0 12px; text-align: left; font: 18px/1.55 var(--f-texto); color: var(--t-ece6da); white-space: pre-line; }
+.dialogo .leer-cj-texto p.vacio { color: var(--texto-2); font-style: italic; }
+.dialogo .leer-cj-texto p.leer-cj-pendiente { font: 15px/1.45 var(--f-datos); color: #f2b77d; }
+.leer-cj .acciones { align-items: center; }
+.leer-cj-enlace { margin-right: auto; font: 15px var(--f-datos); color: var(--oro-claro); }
