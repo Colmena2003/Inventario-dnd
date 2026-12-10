@@ -803,6 +803,10 @@ export interface FichaObjeto extends DatosFicha {
   soloPara?: string;
   /** Reservada al DM: todos sus objetos están ocultos, sin identificar o a la vista de solo algunos. */
   soloDm?: true;
+  /** Carpeta del Máster, con ruta «Arco 2/Cripta de Vell» (bibliotecaMaster.ts). */
+  carpeta?: string;
+  /** Etiquetas del Máster, en minúsculas: «veneno», «élfico». */
+  etiquetas?: string[];
 }
 
 // ── Bestiario ──────────────────────────────────────────────────────

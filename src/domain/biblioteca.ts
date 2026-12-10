@@ -47,7 +47,7 @@ export function registrarEnBiblioteca(e: Estado, objetoId: string, ahora = Date.
     const cambia = !iguales(f, datos);
     if (cambia || f.ultimoDueno !== dueno) {
       biblioteca = lista.map((x) => (x.id === f.id
-        ? { id: x.id, creada: x.creada, creadaPor: x.creadaPor, ...datos, actualizada: cambia ? ahora : x.actualizada, ultimoDueno: dueno, ...(x.ocultaPara ? { ocultaPara: x.ocultaPara } : {}) }
+        ? { id: x.id, creada: x.creada, creadaPor: x.creadaPor, ...datos, actualizada: cambia ? ahora : x.actualizada, ultimoDueno: dueno, ...(x.ocultaPara ? { ocultaPara: x.ocultaPara } : {}), ...(x.carpeta ? { carpeta: x.carpeta } : {}), ...(x.etiquetas ? { etiquetas: x.etiquetas } : {}) }
         : x));
     }
   }

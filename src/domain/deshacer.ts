@@ -16,6 +16,7 @@ import { DESHACIBLES_MESA } from './tiposMesa';
 import { DESHACIBLES_ATLAS } from './tiposAtlas';
 import { DESHACIBLES_CONOCIDOS } from './tiposConocidos';
 import { DESHACIBLES_TIENDAS } from './tiposTiendas';
+import { DESHACIBLES_BIBLIOTECA } from './tiposBiblioteca';
 import { DESHACIBLES_INVESTIGACION } from './tiposInvestigacion';
 import { motivoDocumento } from './diario';
 import { motivoSinPermiso, type Rol } from './roles';
@@ -68,6 +69,8 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   ...DESHACIBLES_CONOCIDOS,
   // Las tiendas (montarlas o quitarlas; los tratos no se deshacen)
   ...DESHACIBLES_TIENDAS,
+  // La biblioteca del Máster (accionesBiblioteca.ts)
+  ...DESHACIBLES_BIBLIOTECA,
   // El tablero de investigación (accionesInvestigacion.ts)
   ...DESHACIBLES_INVESTIGACION,
 ]);
@@ -317,6 +320,7 @@ export function restaurar(e: Estado, cambios: CambioDeshacer[]): Estado {
 
 const VERBOS: Partial<Record<TipoAccion, string>> = {
   'guardar-tienda': 'Cambios en la tienda', 'borrar-tienda': 'Quitar la tienda',
+  'bib-crear': 'Crear en la biblioteca', 'bib-editar': 'Cambios en la biblioteca', 'bib-olvidar': 'Quitar de la biblioteca',
   'crear-conocido': 'Apuntar a', 'editar-conocido': 'Cambios en', 'borrar-conocido': 'Quitar del registro a',
   'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
   'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
