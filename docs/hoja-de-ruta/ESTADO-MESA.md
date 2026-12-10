@@ -5,6 +5,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-10, `mesa/salvaciones-pendientes`)**: la Mesa ha tocado archivos del Cofre. Automatismo nuevo
+  `cadaUnoSuSalvacion` (encendido por defecto): `prepararLanzamiento`/`prepararRepeticion` (lanzamiento.ts),
+  `rasgosAuto.ts` y `ataqueCriatura.ts` ya no tiran las salvaciones de los objetivos: dejan
+  `ResultadoObjetivo.pendiente` (falla/supera calculados, o el golpe que espera a una reacción) y
+  `DanoPendiente.atrapados[].pendiente`; lo resuelve la acción `salvar-pendiente` (`domain/salvacionesPendientes.ts`).
+  Acción `mejorar-ataque` (`domain/mejorasAtaque.ts`). En la interfaz: `Chat.tsx` (filas pendientes y botones de
+  mejora), `FilasTarjeta.tsx`, `Aplicar.tsx` (daño directo al objetivo), `Pedidas.tsx` (botón dorado) y `chat.css`
+  (`.btn-oro`). Las pruebas del modo viejo fijan `salvacionesPedidas: () => false` con `vi.mock`. Sin SQL.
 - **Aviso (2026-12-09, `mesa/b5-objetivos`, M-6)**: la Mesa ha tocado, pequeño y compatible, archivos del Cofre. La
   entrada `tirada` del registro y `ExtraTirada` llevan `cobertura?: Record<id, número>`; `contraCa` acepta esa cobertura
   (cuarto parámetro) y la suma a la CA; `useTirarArma().atacar` acepta `{ objetivos, cobertura }` y devuelve la entrada;
@@ -27,6 +35,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-10 · Cada uno tira su salvación** (rama `mesa/salvaciones-pendientes`, sin SQL). Pedido por la dueña.
+- Áreas de conjuro, rasgos con salvación y acciones de criatura contra la party dejan cada salvación **pendiente**: botón
+  dorado al jugador (registro y encima de la barra del tablero) y al Máster para sus criaturas; «pendiente» al lado de
+  cada nombre en la tarjeta; el daño de un conjuro espera a todas (el Máster puede tirar las que falten).
+- El golpe de una criatura a quien tiene una reacción a «te atacan» (Escudo…) espera a «Recibir el golpe», contra la CA
+  que tenga entonces. Botones dorados para gastar Inspiración bárdica, Ataque preciso o Golpe guiado en un ataque que
+  falla por poco (`mejorasAtaque.ts`). Con objetivo marcado, el daño va directo a él (`Aplicar.tsx`).
+- Pruebas: `salvacionesPendientes.test.ts` (7); 1438 en verde. Probado en una campaña local sin nube.
+- Falta: Suerte y otras repeticiones de tirada; la mitad del daño de Esquiva asombrosa sigue siendo texto; la pausa
+  por reacción solo está en acciones de criatura sin salvación.
 
 **2026-12-09 · M-6, ronda 1: apuntar con armas en el tablero** (rama `mesa/b5-objetivos`, sin SQL). Sigue el diseño ya
 aprobado (`diseno/Combate.dc.html` §1 y §4: elegir objetivo en el mapa y tirar; las puntas del color de quien apunta).

@@ -1,7 +1,11 @@
 // Fichas de criatura: ataques estructurados, defensas, pasivas, recursos, legendarias y conjuros (fichaCriatura.ts,
 // ataqueCriatura.ts, lanzadorCriatura.ts). Los casos de la prueba de la usuaria, de punta a punta por las acciones.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Estas pruebas son del modo «la app tira todas las salvaciones al momento» (automatismo «Cada uno tira su salvación»
+// apagado). El modo por defecto, con cada salvación pendiente de su botón, está en salvacionesPendientes.test.ts.
+vi.mock('./salvacionesPendientes', async (original) => ({ ...(await original<typeof import('./salvacionesPendientes')>()), salvacionesPedidas: () => false }));
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
 import { TIPOS_DANO } from './catalogo';

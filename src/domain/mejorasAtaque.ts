@@ -1,0 +1,112 @@
+// Lo que quien ataca puede gastar después de ver su tirada y antes de saber si impacta (Mesa, 2026-12-10): «si fallas,
+// suma 1d6». Un ataque que fallaría pero podría acertar con una de estas no se resuelve solo (mesa/apuntarMesa.tsx):
+// la tarjeta ofrece el botón, gasta el recurso, tira el dado y lo suma al ataque. Se reconocen por el nombre, en
+// español o en el inglés de 5etools:
+//   · Inspiración bárdica: la marca que deja el bardo (rasgosAuto.ts) con su dado; se gasta al usarla.
+//   · Ataque preciso (Precision Attack) del Maestro de batalla: un dado de superioridad.
+//   · Golpe guiado (Guided Strike) del dominio de la Guerra: +10, con un uso de Canalizar divinidad.
+
+import { normalizar } from './actor';
+import { dadoSuperioridad, dadosSuperioridad, esSuperioridad } from './maniobras';
+import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, rango, total, type Tirada } from './dados';
+import { primerNombre } from './reglas';
+import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
+import { quitarEfecto } from './uso';
+
+export type IdMejora = 'inspiracion' | 'preciso' | 'guiado';
+
+export interface MejoraAtaque {
+  id: IdMejora;
+  nombre: string;
+  /** Lo que suma: «1d8» o «10». */
+  formula: string;
+  /** Lo más que puede sumar (para saber si podría cambiar un fallo). */
+  max: number;
+  texto: string;
+}
+
+const nivelGuerrero = (p: Personaje) => p.clases.reduce((n, c) => (/^(guerrero|fighter)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
+const quedan = (h: HabilidadPj, max: number) => h.usos ?? h.usosMax ?? max;
+const maxDe = (formula: string) => { const f = parsearFormula(formula, CASEROS); return f ? rango(f.seleccion).max + f.modificador : Number(formula) || 0; };
+
+const esPreciso = (h: HabilidadPj) => /^(precision attack|ataque preciso|ataque de precision)$/.test(normalizar(h.nombre));
+const esGuiado = (h: HabilidadPj) => /^(guided strike|golpe guiado)/.test(normalizar(h.nombre));
+const esCanalizar = (h: HabilidadPj) => /^(canalizar divinidad|channel divinity)/.test(normalizar(h.nombre));
+const esInspiracion = (nombre: string) => /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(nombre));
+
+/** El rasgo que da los dados de superioridad y cuántos tiene a tope. */
+function superioridad(p: Personaje): { h: HabilidadPj; max: number } | null {
+  const h = (p.habilidades ?? []).find((x) => esSuperioridad(x.nombre));
+  return h ? { h, max: dadosSuperioridad(nivelGuerrero(p)) } : null;
+}
+
+/** Lo que este personaje puede sumar ahora a un ataque que acaba de tirar. */
+export function mejorasAtaque(e: Estado, personajeId: string): MejoraAtaque[] {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  if (!p || p.pvActual <= 0) return [];
+  const r: MejoraAtaque[] = [];
+  const insp = (p.efectos ?? []).find((x) => esInspiracion(x.nombre));
+  if (insp) {
+    const dado = insp.modificadores.map((m) => ('texto' in m ? m.texto ?? '' : '')).join(' ').match(/1d(\d+)/)?.[0] ?? '1d6';
+    r.push({ id: 'inspiracion', nombre: 'Inspiración bárdica', formula: dado, max: maxDe(dado), texto: `Gasta tu inspiración: suma ${dado} al ataque` });
+  }
+  const sup = superioridad(p);
+  if (sup && (p.habilidades ?? []).some(esPreciso) && quedan(sup.h, sup.max) > 0) {
+    const dado = dadoSuperioridad(nivelGuerrero(p));
+    r.push({ id: 'preciso', nombre: 'Ataque preciso', formula: dado, max: maxDe(dado), texto: `Gasta un dado de superioridad: suma ${dado} al ataque (te quedan ${quedan(sup.h, sup.max)})` });
+  }
+  const canal = (p.habilidades ?? []).find(esCanalizar);
+  if (canal && (p.habilidades ?? []).some(esGuiado) && quedan(canal, canal.usosMax ?? 1) > 0) {
+    r.push({ id: 'guiado', nombre: 'Golpe guiado', formula: '10', max: 10, texto: 'Gasta un uso de Canalizar divinidad: +10 al ataque' });
+  }
+  return r;
+}
+
+/** ¿Podría alguna de sus mejoras convertir en acierto ese fallo (total contra CA)? */
+export const podriaAcertar = (e: Estado, personajeId: string, totalAtaque: number, ca: number) =>
+  mejorasAtaque(e, personajeId).some((m) => totalAtaque + m.max >= ca);
+
+/** Tira lo que suma la mejora (los dados salen en la mesa con el color del personaje). */
+export function prepararMejora(e: Estado, personajeId: string, id: IdMejora, generar: (caras: number) => number = azar): { ok: true; tirada: Tirada } | { ok: false; motivo: string } {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  const m = mejorasAtaque(e, personajeId).find((x) => x.id === id);
+  if (!p || !m) return { ok: false, motivo: 'Ya no puedes usar eso' };
+  const f = parsearFormula(m.formula, CASEROS);
+  const tirada = crearTirada({
+    quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: f?.seleccion ?? {}, modificador: f ? f.modificador : Number(m.formula) || 0,
+    motivo: `${m.nombre} · suma al ataque`, sinCritico: true,
+  }, generar);
+  return { ok: true, tirada };
+}
+
+/**
+ * Gasta el recurso y suma lo tirado al ataque de esa entrada (a su modificador, con una nota). Falla si el ataque ya
+ * se ha resuelto o el recurso ya no está.
+ */
+export function aplicarMejora(e: Estado, entradaId: string, personajeId: string, id: IdMejora, tirada: Tirada): Estado {
+  const x = (e.registro ?? []).find((y) => y.id === entradaId);
+  if (x?.tipo !== 'tirada' || x.quien !== personajeId) throw new Error('Ese ataque ya no está');
+  if ((e.registro ?? []).some((y) => y.tipo === 'impacto' && y.respondeA === entradaId)) throw new Error('Ese ataque ya está resuelto');
+  const p = e.personajes.find((q) => q.id === personajeId)!;
+  const m = mejorasAtaque(e, personajeId).find((y) => y.id === id);
+  if (!m) throw new Error('Ya no puedes usar eso');
+  let r = e;
+  if (id === 'inspiracion') {
+    r = quitarEfecto(r, personajeId, (p.efectos ?? []).find((y) => esInspiracion(y.nombre))!.id);
+  } else {
+    const h = id === 'preciso' ? superioridad(p)!.h : (p.habilidades ?? []).find(esCanalizar)!;
+    const max = id === 'preciso' ? superioridad(p)!.max : h.usosMax ?? 1;
+    r = {
+      ...r,
+      personajes: r.personajes.map((q) => (q.id !== personajeId ? q
+        : { ...q, habilidades: (q.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usosMax: y.usosMax ?? max, usos: quedan(y, max) - 1 } : y)) })),
+    };
+  }
+  const suma = Math.max(0, total(tirada));
+  const nota = `${m.nombre}: +${suma}${/d/.test(m.formula) ? ` (${m.formula})` : ''}`;
+  return {
+    ...r,
+    registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'tirada'
+      ? { ...y, tirada: { ...y.tirada, modificador: y.tirada.modificador + suma }, nota: y.nota ? `${y.nota} · ${nota}` : nota } as EntradaRegistro : y)),
+  };
+}

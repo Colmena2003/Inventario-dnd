@@ -7,7 +7,7 @@
 import { usa } from './herramientas';
 import type { Estado } from './tipos';
 
-export type IdAutomatismo = 'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno' | 'ceroPv' | 'recetas' | 'salvacionesArea' | 'reacciones' | 'porTurno' | 'avisoNivel';
+export type IdAutomatismo = 'concentracion' | 'turnos' | 'gastoAccion' | 'pendientesTurno' | 'ceroPv' | 'recetas' | 'salvacionesArea' | 'reacciones' | 'porTurno' | 'avisoNivel' | 'cadaUnoSuSalvacion';
 
 export type ModoAutomatismo = 'auto' | 'confirmar' | 'apagado';
 
@@ -29,6 +29,10 @@ export const AUTOMATISMOS: { id: IdAutomatismo; nombre: string; texto: string; c
   { id: 'salvacionesArea', nombre: 'Salvaciones de todos en un área', texto: 'Al aplicar el daño de un conjuro o rasgo con salvación, el DM tira de una vez las de todos los objetivos y cada uno recibe entero, la mitad o nada.' },
   { id: 'reacciones', nombre: 'Reacciones y Contrahechizo', texto: 'En las tarjetas del registro salen las reacciones que cada uno puede usar (Escudo, Contrahechizo…) y, al DM, las de sus criaturas.' },
   { id: 'porTurno', nombre: 'Daño continuo, regeneración y recarga', texto: 'Al empezar o acabar el turno, sale el daño de sus efectos, la regeneración de las criaturas y la tirada de recarga de lo que usaron.' },
+  {
+    id: 'cadaUnoSuSalvacion', nombre: 'Cada uno tira su salvación',
+    texto: 'Un área, un aliento o un rasgo con salvación no la tira solo: a cada jugador le sale un botón dorado para tirar la suya (y al DM, las de sus criaturas). Un ataque contra quien puede usar Escudo espera a que decida. Apagado, la app lo tira todo al momento.',
+  },
   { id: 'avisoNivel', nombre: 'Aviso para subir de nivel', texto: 'Con los PX suficientes, la ficha lo dice y ofrece subir de nivel.' },
 ];
 

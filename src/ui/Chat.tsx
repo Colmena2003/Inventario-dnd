@@ -40,7 +40,9 @@ import { esIlustracion, IconoRasgo } from './glifos';
 import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { ataqueDeRef, useTirarArma } from './TirarArma';
 import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
-import { FilasGolpes, FilasSalvacion } from './FilasTarjeta';
+import { FilasGolpes, FilasPendientes, FilasSalvacion } from './FilasTarjeta';
+import { BotonesMejora, useSalvarPendiente } from './SalvarPendiente';
+import { faltanParaDano } from '../domain/salvacionesPendientes';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
@@ -380,6 +382,8 @@ function FilaImpacto({ l, resol, puedo }: { l: LineaChat; resol: Resolucion; pue
     <>
       {lineaContra}
       {contra.length > 0 && <Reacciones ids={contra.map((c) => c.id)} disparo="te-atacan" />}
+      {/* Quien ataca puede gastar algo para acertar (Ataque preciso, Inspiración bárdica…) si no parece que impacte */}
+      {puedo && sugerido !== true && l.quien && estado.personajes.some((p) => p.id === l.quien) && <BotonesMejora entradaId={l.id} personajeId={l.quien} />}
       <div className="tj-impacto">
         <span>¿Impacta?</span>
         {puedo ? (
@@ -704,7 +708,10 @@ const NOMBRE_TIRADA: Record<string, string> = { curacion: 'Curación', dano: 'Da
 
 /** Lo que ha hecho un conjuro: sus dados, qué le ha pasado a cada objetivo y lo que queda para la mesa. */
 function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>; p?: Personaje; danos: EntradaRegistro[] }) {
-  const { tirarDanoConjuro } = useCofre();
+  const { tirarDanoConjuro, rol } = useCofre();
+  const salvar = useSalvarPendiente();
+  // Quienes aún no han tirado su salvación: el daño del conjuro les espera
+  const faltan = faltanParaDano(l.lanzamiento);
   const puedo = usePuedo(l.quien);
   const z = l.lanzamiento;
   const est = estiloTipo(z.rasgo ? 'clase' : 'conjuro');
@@ -734,7 +741,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <div key={t.tirada.id} className="tj-dano">
           <span className="tj-k">{t.etiqueta && t.tipo === 'otra' ? t.etiqueta : `${NOMBRE_TIRADA[t.tipo]}${t.etiqueta ? ` ${t.etiqueta}` : ''}`}</span>
           <Resultado t={t.tirada} pequeno />
-          {(t.tipo === 'dano' || t.tipo === 'curacion') && !z.golpes?.length && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
+          {(t.tipo === 'dano' || t.tipo === 'curacion') && !z.golpes?.length && !z.objetivos.some((o) => o.pendiente) && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
         </div>
       ))}
       {z.salvacion && <BloqueSalvacion s={z.salvacion} />}
@@ -742,9 +749,10 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       {z.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{z.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
       <FilasSalvacion objetivos={z.objetivos} />
-      {z.objetivos.some((o) => !o.salvacion) && (
+      <FilasPendientes objetivos={z.objetivos} entradaId={l.id} />
+      {z.objetivos.some((o) => !o.salvacion && !o.pendiente) && (
         <ul className="tj-objetivos">
-          {z.objetivos.filter((o) => !o.salvacion).map((o) => (
+          {z.objetivos.filter((o) => !o.salvacion && !o.pendiente).map((o) => (
             <li key={o.personajeId}><b>{o.nombre}</b><span>{o.cambios.join(' · ')}</span></li>
           ))}
         </ul>
@@ -770,11 +778,16 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
           )}
         </div>
       ))}
-      {d && !hecho && (
+      {d && !hecho && (faltan > 0 ? (
+        <div className="tj-botones">
+          <p className="tj-nota pendiente">El daño espera a las salvaciones: {faltan === 1 ? 'falta 1' : `faltan ${faltan}`}.</p>
+          {rol?.tipo === 'dm' && <button type="button" className="btn-oro" onClick={() => z.objetivos.forEach((o) => { if (o.pendiente) void salvar.resolver(l.id, o.personajeId, o.pendiente); })}>Tirar las que faltan</button>}
+        </div>
+      ) : (
         <div className="tj-botones">
           <BotonDano nombre={z.nombre} formulaTxt={formulaPlana(d)} tirando={tirando} onClick={tirar} />
         </div>
-      )}
+      ))}
       {!!z.efectosAtaque?.length && (
         <BloqueEfectos l={l} efectos={z.efectosAtaque} colgadas={colgadas} puedo={puedo} ctx={{ esAtaque: false, crit: null, resolucion: null, danoHecho: hecho, conDano: !!d }} />
       )}

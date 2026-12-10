@@ -32,6 +32,8 @@ import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import type { VistaEscena } from '../../tablero/vista';
+import { pendientesPara as salvacionesQueEsperan, textoPendiente } from '../../domain/salvacionesPendientes';
+import { BotonPendiente } from '../SalvarPendiente';
 
 const CLAVE_SEGUIR = 'cofre:mesa:seguir-turno';
 const RELOJES = [30, 60, 120, 180, 300];
@@ -436,7 +438,9 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   const personajes = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
   const pendientes = pendientesPara(estado, { esDm, personajes });
   const mios = esperandoDe(estado, false).filter((id) => personajes.includes(id));
-  if (!pendientes.length && !mios.length) return null;
+  // Las salvaciones (y golpes) que esperan a este jugador o, al Máster, a sus criaturas: dentro y fuera de combate
+  const salvaciones = salvacionesQueEsperan(estado, { esDm, personajes });
+  if (!pendientes.length && !mios.length && !salvaciones.length) return null;
   const hacer = async (clave: string, f: () => Promise<string | null>) => {
     if (ocupado) return;
     setOcupado(clave);
@@ -449,6 +453,13 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
           onClick={() => void hacer(`ini-${id}`, () => tirarIniciativa([id]))}>
           🎲 Tirar iniciativa · {actorDe(estado, id)?.nombre}
         </button>
+      ))}
+      {salvaciones.map((x) => (
+        <div key={`salv-${x.entradaId}-${x.actorId}`} className="mesa-tv-pend salv">
+          <b>{textoPendiente(x.pendiente, true)}</b>
+          <span>{x.nombre} · {x.fuente}</span>
+          <BotonPendiente entradaId={x.entradaId} actorId={x.actorId} pendiente={x.pendiente} />
+        </div>
       ))}
       {pendientes.map((p) => (
         <TarjetaPendiente key={claveDe(p)} p={p} ocupado={!!ocupado}

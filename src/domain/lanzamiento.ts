@@ -5,6 +5,7 @@
 // registro, con el total y la CD, y lo aplica la mesa.
 
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
+import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
@@ -453,8 +454,12 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   // tarjeta lo cuenta y su efecto y su daño dependen de ella. No si solo cuenta al impactar (va después del ataque).
   const cd = salv ? (salv.cdConjuros ? bonos.cd ?? 8 + hj.competencia.total : salv.cd) : undefined;
   const salvaron = new Map<string, boolean>();
+  // Con «Cada uno tira su salvación», no se tira ninguna: cada objetivo queda pendiente (salvacionesPendientes.ts)
+  const pedir = salvacionesPedidas(e) && !!salv && cd != null && !salv.soloSiImpacta && !conAtaque;
+  const pend = new Set<string>();
   if (salv && cd != null && !salv.soloSiImpacta && !conAtaque) {
     for (const id of otros) {
+      if (pedir) { if (actorDe(e, id)) pend.add(id); continue; }
       const s = tirarSalvacion(e, id, salv.car, cd, `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre} (CD ${cd})`, generar);
       if (!s) continue;
       plan.dados.push(s.tirada);
@@ -469,6 +474,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       const q = dePj(id);
       const hq = hoja(e, q);
       let supera = false;
+      if (pedir) { pend.add(id); atrapados.push({ personajeId: id, supera: false, pendiente: true }); continue; }
       if (salv && cd != null) {
         const falla = (salv.car === 'fue' || salv.car === 'des') && hq.condiciones.fallaFueDes.length > 0;
         if (falla) salvs.set(id, { car: salv.car, cd, total: 0, supera: false, falla: true });
@@ -486,7 +492,9 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   /** Las criaturas a las que les llega su efecto: las que no han superado la salvación. */
   const afectados = otros.filter((id) => !salvaron.get(id));
   /** Y los de la party atrapados en una zona que la han fallado (Enmarañar, Patrón hipnótico): les llega igual. */
-  const partyFalla = obj.tipo === 'punto' && salv ? atrapados.filter((x) => !x.supera && salvs.has(x.personajeId)).map((x) => x.personajeId) : [];
+  const partyFalla = obj.tipo === 'punto' && salv ? atrapados.filter((x) => !x.supera && (salvs.has(x.personajeId) || pend.has(x.personajeId))).map((x) => x.personajeId) : [];
+  /** Lo que ya se había anotado de cada pendiente: lo de después es lo que le pasa si falla. */
+  const cambiosAntes = new Map([...pend].map((id) => [id, cambios.get(id)?.length ?? 0]));
 
   // El efecto: en los objetivos elegidos (personajes y criaturas que fallan) o, si va a enemigos o a una zona y no se ha
   // elegido a nadie, en quien lo lanza
@@ -518,7 +526,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
         personajeId: id,
         efecto: {
           id: `ef-${lanzamientoId}-${id}`, nombre: c.efecto?.nombre || h.nombre,
-          modificadores: [{ objetivo: 'nota', texto: `Bajo ${h.nombre} de ${primerNombre(p.nombre)}${salv && !salvaron.has(id) ? ` (salvación de ${ABREV_CAR[salv.car]}: si la supera, se le quita)` : ''}` }],
+          modificadores: [{ objetivo: 'nota', texto: `Bajo ${h.nombre} de ${primerNombre(p.nombre)}${salv && !salvaron.has(id) && !pend.has(id) ? ` (salvación de ${ABREV_CAR[salv.car]}: si la supera, se le quita)` : ''}` }],
           duracion: c.efecto?.duracion ?? c.duracion ?? { tipo: 'tiempo', segundos: MINUTO }, concentracion: true, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono,
         },
       });
@@ -533,6 +541,24 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
         id: `ef-${lanzamientoId}-${p.id}`, nombre: c.efecto?.nombre || h.nombre, modificadores: [{ objetivo: 'nota', texto: `Concentrado en ${h.nombre}` }],
         duracion: c.efecto?.duracion ?? c.duracion ?? { tipo: 'tiempo', segundos: MINUTO }, concentracion: true, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono,
       },
+    });
+  }
+
+  // Los pendientes: su efecto, su condición y lo anotado no se aplican ya, sino si fallan su salvación
+  const alFallar = new Map<string, Consecuencia>();
+  for (const id of pend) {
+    if (id === p.id) continue;
+    const efectos = plan.efectos.filter((x) => x.personajeId === id).map((x) => x.efecto);
+    plan.efectos = plan.efectos.filter((x) => x.personajeId !== id);
+    const conds = (plan.condiciones ?? []).filter((x) => x.actorId === id);
+    if (plan.condiciones) plan.condiciones = plan.condiciones.filter((x) => x.actorId !== id);
+    const anadir = conds.flatMap((x) => x.condiciones);
+    const repite = conds.find((x) => x.salvacion)?.salvacion;
+    const anotados = (cambios.get(id) ?? []).splice(cambiosAntes.get(id) ?? 0);
+    alFallar.set(id, {
+      ...(efectos.length ? { efectos } : {}),
+      ...(anadir.length ? { condiciones: { anadir, detalle: { origen: p.id, fuente: h.nombre, desde: 0, lanzamientoId, ...(repite ? { salvacion: repite } : {}) } } } : {}),
+      ...(anotados.length ? { cambios: anotados } : {}),
     });
   }
 
@@ -559,7 +585,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   }
 
   // Las criaturas (las del área o los enemigos elegidos) reciben el daño de la tarjeta según su salvación
-  if (partes.length) for (const id of otros) atrapados.push({ personajeId: id, supera: salvaron.get(id) ?? false });
+  if (partes.length) for (const id of otros) atrapados.push({ personajeId: id, supera: salvaron.get(id) ?? false, ...(pend.has(id) ? { pendiente: true as const } : {}) });
 
   // Los ataques se tiran después de aplicar el lanzamiento, cada uno con su botón de daño
   if (conAtaque) {
@@ -601,9 +627,12 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     }
   }
 
-  const objetivosTarjeta: ResultadoObjetivo[] = [...new Set([...cambios.keys(), ...salvs.keys()])]
-    .filter((id) => (cambios.get(id)?.length ?? 0) > 0 || salvs.has(id))
-    .map((id) => ({ personajeId: id, nombre: nombreDe(id), cambios: cambios.get(id) ?? [], ...(salvs.has(id) ? { salvacion: salvs.get(id)! } : {}) }));
+  const objetivosTarjeta: ResultadoObjetivo[] = [...new Set([...cambios.keys(), ...salvs.keys(), ...pend])]
+    .filter((id) => (cambios.get(id)?.length ?? 0) > 0 || salvs.has(id) || pend.has(id))
+    .map((id) => ({
+      personajeId: id, nombre: nombreDe(id), cambios: cambios.get(id) ?? [], ...(salvs.has(id) ? { salvacion: salvs.get(id)! } : {}),
+      ...(pend.has(id) && salv && cd != null ? { pendiente: { tipo: 'salvacion' as const, car: salv.car, cd, ...(alFallar.get(id) ? { falla: alFallar.get(id) } : {}) } } : {}),
+    }));
   const sinMasQueContar = conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
   const comun = {
     habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel,
@@ -805,11 +834,18 @@ export function prepararRepeticion(e: Estado, efecto: EfectoTemporal, ids: strin
   const objetivos: ResultadoObjetivo[] = [];
   const atrapados: NonNullable<DanoPendiente['atrapados']> = [];
   const s = area.salvacion;
+  const pedir = !!s && salvacionesPedidas(e);
   for (const id of ids) {
     const a = actorDe(e, id);
     if (!a) continue;
     const nombre = a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre;
     let supera = false;
+    if (s && pedir) {
+      // Cada uno tira la suya con su botón (salvacionesPendientes.ts); el daño espera a que estén todas
+      objetivos.push({ personajeId: id, nombre, cambios: [], pendiente: { tipo: 'salvacion', car: s.car, cd: s.cd } });
+      atrapados.push({ personajeId: id, supera: false, pendiente: true });
+      continue;
+    }
     if (s) {
       const t = tirarSalvacion(e, id, s.car, s.cd, `Salvación de ${ABREV_CAR[s.car]} · ${efecto.nombre} (CD ${s.cd})`, generar);
       if (!t) continue;

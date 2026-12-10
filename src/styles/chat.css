@@ -452,6 +452,23 @@
 .ped-filas small { font-size: 12px; color: var(--texto-2); }
 .ped-tirar { display: inline-flex; align-items: center; gap: 5px; border-color: rgba(226, 194, 122, .6); background: rgba(226, 194, 122, .12); }
 .ped-tirar:hover { background: rgba(226, 194, 122, .26); }
+/* El botón dorado de lo que pide una tirada al jugador (pedidas y salvaciones pendientes): latón, sin dado */
+.btn-oro {
+  height: 26px; padding: 0 12px; border: 1px solid #8a6a2a; border-radius: 3px; cursor: pointer;
+  background: linear-gradient(180deg, #e8c66e, #b98a32 55%, #8f6620); color: #1d1408;
+  font: 700 13px 'Alegreya', Georgia, serif; text-shadow: 0 1px 0 rgba(255, 240, 200, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 210, .6), 0 1px 3px rgba(0, 0, 0, .5);
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+}
+.btn-oro:hover { filter: brightness(1.12); }
+.btn-oro:disabled { filter: saturate(.4) brightness(.8); cursor: default; }
+/* Los objetivos que aún no han tirado su salvación */
+.tj-pendientes { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tj-pend { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px dashed rgba(226, 194, 122, .35); }
+.tj-pend .tj-salv-nombre { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tj-pend .tj-salv-nombre small { color: var(--texto-2); }
+.pend-txt { font: italic 600 13px var(--f-datos); color: #e2c27a; }
+.pend-botones { display: inline-flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
 .ped-grupo { margin: 0; font: 600 14px var(--f-datos); }
 .ped-grupo.supera { color: #9cc95e; }
 .ped-grupo.falla { color: #f08a84; }
