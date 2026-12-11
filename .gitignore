@@ -9,6 +9,8 @@ tsconfig.tsbuildinfo
 
 # Caché del scraper del compendio (páginas e iconos de bg3.wiki)
 scripts/.cache-bg3/
+# Estado del lector del canal de bugs de Discord (scripts/leer-bugs-discord.ts)
+scripts/.cache-discord/
 
 # Datos de 5etools para el importador del compendio (texto no SRD, no se sube)
 fuentes/5etools/

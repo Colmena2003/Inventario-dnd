@@ -36,6 +36,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-11 · Una sola barra de mano para personajes y criaturas** (rama `mesa/barra-criaturas`, sin SQL; bug de
+raul.07 en #bugs-y-errores: la parte de abajo salía rara con un lobo elemental).
+- `ui/mesa/RejillaBarra.tsx`: la rejilla común (cresta, insignias, rejilla editable con candado, cápsula con botones
+  extra `BotonControl`, `CasillaComun`, tipo `Celda`). `BarraMano.tsx` solo construye las casillas del personaje.
+- `ui/criatura/BarraCriatura.tsx`: `ArmasCriatura` (ataques en las casillas de armas, mínimo 4; Empujar/Agarrar en los
+  huecos) y `CentroCriatura` (acciones, adicionales, reacciones, legendarias, pasivas y comunes en acciones; conjuros
+  con sus espacios y las legendarias `.bm-leg` en la cresta; Ficha/Anunciar/Reponer en la cápsula). Fuera la barra
+  `.bcr` y sus estilos (queda `.bcr-objetivos`, el diálogo de objetivos).
+- La colocación de una criatura se guarda por ficha del bestiario (`useQuienBarra().clave` = `criatura:<id>`).
+- `e2e/mesa-reacciones.e2e.ts` busca la Garra en el grupo «Ataques» de la barra. 1497 pruebas y 17 e2e en verde.
+
 **2026-12-10 · P3 tercera tanda (metamagia) y P4 (respuesta casera)** (rama `mesa/p4-homebrew`, sin SQL).
 - `domain/metamagia.ts`: opciones que valen por conjuro, coste por edición, `aplicarMetamagia` (cambia el conjuro y
   dice qué hacer) y `potenciar`. `EleccionLanzamiento.metamagia`/`transmutarA`; `PlanLanzamiento.metamagia` (los puntos
