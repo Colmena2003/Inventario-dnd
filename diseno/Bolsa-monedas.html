@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bolsa de monedas</title>
+<!-- Hoja de diseño (2026-12-11): adiós a la pestaña Tesoro, el dinero vive en una bolsa del inventario.
+     Es un boceto para que la dueña lo apruebe; los números son de ejemplo. Igual en 2014 y 2024. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:wght@400;500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--oro:#e2c27a;--borde:#5e4c2c;--suave:#3a3021;--txt:#ece4d2;--txt2:#b9ab90;--txt3:#8f846f}
+*{box-sizing:border-box}
+body{margin:0;background:#060504;color:var(--txt);font:16px 'Alegreya Sans',sans-serif}
+main{max-width:1440px;margin:0 auto;padding:40px 32px 80px;display:flex;flex-direction:column;gap:46px}
+h1{margin:0;font:600 34px 'Cinzel',serif;letter-spacing:.05em;color:#eedcb0}
+.lema{margin:6px 0 0;color:var(--txt2);font-size:17px;max-width:900px}
+.sec{display:flex;align-items:center;gap:14px;margin:0 0 6px;font:600 20px 'Cinzel',serif;letter-spacing:.06em;color:#d8c38f}
+.sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#4d3e25,transparent)}
+.sec b{font:700 13px 'Alegreya Sans';letter-spacing:.1em;color:#1a1309;background:var(--oro);padding:2px 8px}
+.expl{margin:0 0 18px;color:var(--txt2);max-width:980px}
+.fila{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.panel{position:relative;background:linear-gradient(180deg,#16120e 0%,#0f0c0a 55%,#0c0a08 100%);border:1px solid var(--borde);box-shadow:inset 0 0 0 3px #0b0907,inset 0 0 0 4px #33291a,0 14px 40px rgba(0,0,0,.7);padding:20px 22px}
+.panel::before,.panel::after{content:"";position:absolute;width:22px;height:22px;border:1px solid #b89a55;pointer-events:none}
+.panel::before{left:-3px;top:-3px;border-right:0;border-bottom:0}.panel::after{right:-3px;bottom:-3px;border-left:0;border-top:0}
+.h{margin:0;font:600 19px 'Cinzel',serif;letter-spacing:.05em;color:#eedcb0}
+.k{font:600 12px 'Alegreya Sans';letter-spacing:.12em;text-transform:uppercase;color:#a99d86}
+.s{color:var(--txt2);font-size:14px}
+.num{font-family:'Alegreya',serif;font-weight:700}
+.m{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6));vertical-align:middle}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;font:600 13px 'Cinzel',serif;letter-spacing:.05em;color:#1a1309;background:linear-gradient(180deg,#f0d58f,#c69b48 60%,#9a7330);border:1px solid #5a4018;cursor:pointer;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}
+.btn.sec2{color:#e3d2a8;background:#16120d;border-color:var(--borde)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.nota{font-size:13px;color:var(--txt3);font-style:italic}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;font:500 14px 'Alegreya Sans';color:#d8ccb3;background:#120f0b;border:1px solid var(--suave);cursor:pointer}
+.chip.on{color:#1a1309;background:linear-gradient(180deg,#e9cd86,#bf9444);border-color:var(--oro);font-weight:700}
+.etq{font:700 11px 'Alegreya Sans';letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border:1px solid}
+.etq.dm{color:#f2d58c;border-color:#8c6a33}.etq.jug{color:#9fd3a8;border-color:#3d6b45}
+
+/* Rejilla del inventario */
+.rejilla{display:grid;grid-template-columns:repeat(6,64px);gap:6px;padding:12px;background:#0a0807;border:1px solid #2b241b}
+.slot{position:relative;width:64px;height:64px;border:1px solid #2b241b;background:linear-gradient(180deg,#18140f,#0d0b09);display:flex;align-items:center;justify-content:center;color:#8f846f}
+.slot svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.5}
+.slot.bolsa{border-color:#b89a55;box-shadow:0 0 0 1px #6b5631,0 0 16px rgba(226,194,122,.25);color:var(--oro);cursor:pointer}
+.slot.bolsa .cand{position:absolute;left:3px;top:3px;width:14px;height:14px;color:#c9b27a}
+.slot .qty{position:absolute;right:4px;bottom:2px;font:700 12px/1 'Alegreya',serif;color:#f6eedd;text-shadow:0 0 3px #000}
+.slot.vacio{opacity:.6}
+.menu-ctx{display:flex;flex-direction:column;min-width:210px;border:1px solid var(--borde);background:#0f0c0a;font-size:15px}
+.menu-ctx span{padding:8px 12px;border-bottom:1px solid #2a2219}
+.menu-ctx span.no{color:#6d6352;text-decoration:line-through}
+
+/* Ventana de la bolsa */
+.bolsa-v{width:520px;display:flex;flex-direction:column;gap:14px}
+.bolsa-cab{display:flex;align-items:center;gap:14px}
+.bolsa-cab .ico{width:52px;height:52px;color:var(--oro)}
+.bolsa-cab .tot{margin-left:auto;text-align:right}
+.bolsa-cab .tot b{display:block;font:700 26px 'Alegreya',serif;color:#e8c46c}
+.monedas{display:flex;flex-direction:column}
+.mf{display:grid;grid-template-columns:44px 1fr 96px 30px 30px;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #2a2219}
+.mf .m{width:40px;height:40px}
+.mf .n{display:flex;flex-direction:column;line-height:1.15}.mf .n small{color:var(--txt3);font-size:13px}
+.mf .c{text-align:right;font:700 22px 'Alegreya',serif}
+.mf.cero .c{color:#6d6352}
+.mini{width:28px;height:28px;border:1px solid #4d3e25;border-radius:50%;background:#0d0b09;color:#c9b88f;font:700 16px/1 'Alegreya';cursor:pointer}
+.mini.oculto{visibility:hidden}
+.acc{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Cambio */
+.cambio{width:560px;display:flex;flex-direction:column;gap:14px}
+.cam-fila{display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;gap:10px}
+.lado{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--suave);background:#0b0907}
+.lado .elige{display:flex;gap:6px}
+.lado .elige button{flex:1;padding:6px 0;border:1px solid var(--suave);background:#120f0b;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--txt2);font:600 11px 'Alegreya Sans'}
+.lado .elige button.on{border-color:var(--oro);background:#2a2011;color:#f3e6c6}
+.lado .elige button:disabled{opacity:.3;cursor:not-allowed}
+.lado .elige .m{width:26px;height:26px}
+.inp{width:100%;height:40px;padding:0 10px;border:1px solid #4d3e25;background:#060504;color:var(--txt);font:700 20px 'Alegreya',serif;text-align:right}
+.flecha{font:700 26px 'Alegreya';color:var(--oro);text-align:center}
+.resumen{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.resumen div{padding:10px;border:1px solid #2f271b;background:#0d0a08;display:flex;flex-direction:column;gap:4px}
+.resumen b{font:700 22px 'Alegreya',serif;display:flex;align-items:center;gap:6px}
+.resumen .ent b{color:#e8a08a}.resumen .rec b{color:#a9d99a}.resumen .que b{color:var(--txt2)}
+
+/* Juntar */
+.juntar{width:560px;display:flex;flex-direction:column;gap:12px}
+.antes-despues{display:grid;grid-template-columns:1fr 30px 1fr;align-items:center;gap:8px}
+.mini-bolsa{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid #2f271b;background:#0d0a08}
+.mini-bolsa span{display:flex;align-items:center;gap:8px;font:700 17px 'Alegreya'}
+.mini-bolsa span .m{width:22px;height:22px}
+.mini-bolsa span.z{color:#5d5446}
+
+/* Arrastrar */
+.arrastre{width:620px;display:flex;flex-direction:column;gap:14px}
+.destinos{display:flex;gap:10px}
+.dest{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1px dashed #4d3e25;color:var(--txt2);font-size:14px}
+.dest.sobre{border:1px solid var(--oro);background:#211a0f;color:#f3e6c6;box-shadow:0 0 18px rgba(226,194,122,.25)}
+.dest .ret{width:44px;height:44px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font:700 15px 'Cinzel'}
+.coger{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #2f271b;background:#0d0a08}
+input[type=range]{flex:1;accent-color:#c69b48}
+
+/* Reparto */
+.reparto{width:620px;display:flex;flex-direction:column;gap:14px}
+.quien{display:flex;gap:8px;flex-wrap:wrap}
+.pick{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid #3e321f;background:#0e0b09;cursor:pointer;color:#d8ccb3;font-size:15px}
+.pick.on{border-color:#b89a55;background:#1a150e;color:#f3e6c6}
+.pick .caja{width:18px;height:18px;border:1px solid #6b5631;display:flex;align-items:center;justify-content:center;font-size:13px}
+.pick.on .caja{background:var(--oro);color:#1a1309}
+.punto{width:10px;height:10px;border-radius:50%}
+.recibe{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid #2f271b;background:#0d0a08}
+.recibe span{display:flex;align-items:center;gap:6px;font:700 20px 'Alegreya'}
+
+/* Historial */
+.hist{width:560px}
+.hist ul{list-style:none;margin:10px 0 0;padding:0}
+.hist li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid #2a2219;font-size:15px}
+.hist li .sg{font:700 18px 'Alegreya'}.hist li .sg.mas{color:#a9d99a}.hist li .sg.menos{color:#e8a08a}
+.hist li small{color:var(--txt3);white-space:nowrap}
+.hist .m{width:18px;height:18px}
+
+/* Barra superior */
+.topbar{display:flex;align-items:center;gap:16px;height:64px;padding:0 18px;background:linear-gradient(180deg,#14100c,#0b0907);border:1px solid #2f271b}
+.topbar .marca{font:600 16px 'Cinzel';color:#eedcb0}
+.tesoro{margin-left:auto;display:flex;align-items:center;gap:12px;padding:6px 14px;border:1px solid #4d3e25;background:#0e0b09;color:var(--txt);font-size:15px}
+.tesoro .t{font:600 13px 'Cinzel';color:#c9b27a}
+.tesoro .mv{display:flex;align-items:center;gap:4px;font:600 16px 'Alegreya'}
+.tesoro .m{width:20px;height:20px}
+
+/* Configuración de la partida */
+.config{width:520px;max-height:560px;display:flex;flex-direction:column;gap:10px;padding:0}
+.config .cab{display:flex;align-items:center;gap:10px;padding:16px 20px 0}
+.config .cab .volver{width:26px;height:26px;border:1px solid var(--suave);background:#0b0907;color:var(--txt2);font:20px/22px 'Alegreya'}
+.config .cuerpo{overflow-y:auto;padding:4px 20px 18px;display:flex;flex-direction:column;gap:16px;scrollbar-color:#6b5631 #0b0907}
+.bloque{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid #2a2219}
+.bloque:first-child{border-top:0;padding-top:0}
+.bloque h3{margin:0;font:600 15px 'Cinzel';letter-spacing:.06em;color:#d8c38f}
+.regla{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:10px;border:1px solid #2f271b;background:#0d0a08}
+.regla .tit{font-weight:700}
+.regla .desc{grid-column:1/-1;font-size:14px;color:var(--txt2)}
+.interr{width:46px;height:24px;border-radius:12px;border:1px solid #6b5631;background:#0b0907;position:relative;cursor:pointer}
+.interr::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#6b5631;transition:.15s}
+.interr.on{background:#3a2c12;border-color:var(--oro)}.interr.on::after{left:25px;background:var(--oro)}
+.ejemplo{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px;border:1px dashed #4d3e25}
+.balanza{display:flex;align-items:center;gap:6px}
+.pila{display:flex;flex-direction:column-reverse}
+.pila .m{width:22px;height:10px;object-fit:cover;object-position:center;margin-top:-4px;border-radius:50%}
+.igual{font:700 22px 'Alegreya';color:var(--oro)}
+.pluma{display:flex;flex-direction:column;align-items:center;font:700 16px 'Alegreya'}
+.flechas-scroll{position:absolute;right:6px;top:70px;bottom:18px;width:6px;background:#0b0907;border:1px solid #2a2219}
+.flechas-scroll::after{content:"";position:absolute;left:0;right:0;top:0;height:35%;background:#6b5631}
+
+/* Tabla de destinos */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font:600 12px 'Alegreya Sans';letter-spacing:.1em;text-transform:uppercase;color:#a99d86;text-align:left;padding:8px 10px;border-bottom:1px solid #4d3e25}
+td{padding:9px 10px;border-bottom:1px solid #241d15;vertical-align:top}
+td:first-child{color:#eedcb0;font-weight:600;width:28%}
+td.pide{color:#f2d58c}
+.duda{color:#f2b58c;font-weight:700}
+@media (max-width:700px){main{padding:24px 16px}.bolsa-v,.cambio,.juntar,.arrastre,.reparto,.hist,.config{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Bolsa de monedas</h1>
+  <p class="lema">Adiós a la pestaña Tesoro: el dinero vive en el inventario. Cada personaje lleva su bolsa y la party tiene una bolsa común en el alijo.
+  Boceto para aprobar: los números son de ejemplo. Igual en 2014 y 2024.</p>
+</header>
+
+<!-- 1 · La bolsa en el inventario -->
+<section>
+  <h2 class="sec"><b>1</b> La bolsa en el inventario</h2>
+  <p class="expl">Siempre ocupa la primera casilla, con un candado pequeño: no se puede borrar, vender ni soltar. En la esquina, lo que vale todo en piezas de oro. Doble clic (o clic) la abre.</p>
+  <div class="fila">
+    <div class="panel">
+      <div class="k" style="margin-bottom:10px">Inventario de Tiana</div>
+      <div class="rejilla">
+        <div class="slot bolsa" title="Bolsa de monedas · 153,4 po">
+          <svg class="cand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <svg viewBox="0 0 48 48"><path d="M17 10c2 3 12 3 14 0l-3 6H20z"/><path d="M20 16c-9 4-13 13-12 20 1 6 7 8 16 8s15-2 16-8c1-7-3-16-12-20z"/><path d="M19 16h10"/><circle cx="24" cy="31" r="5"/></svg>
+          <span class="qty">153</span>
+        </div>
+        <div class="slot"><svg viewBox="0 0 48 48"><path d="M10 38L34 14M30 10l8 8M14 34l-4 4"/></svg><span class="qty"></span></div>
+        <div class="slot"><svg viewBox="0 0 48 48"><path d="M14 12h20v26H14z"/><path d="M18 18h12M18 24h12M18 30h8"/></svg><span class="qty">3</span></div>
+        <div class="slot"><svg viewBox="0 0 48 48"><path d="M18 8h12v8l6 6v18H12V22l6-6z"/></svg><span class="qty">2</span></div>
+        <div class="slot vacio"></div><div class="slot vacio"></div>
+        <div class="slot vacio"></div><div class="slot vacio"></div><div class="slot vacio"></div><div class="slot vacio"></div><div class="slot vacio"></div><div class="slot vacio"></div>
+      </div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:8px">Su menú (clic derecho)</div>
+      <div class="menu-ctx">
+        <span>Abrir la bolsa</span><span>Cambiar monedas</span><span>Juntar monedas</span><span>Historial</span>
+        <span class="no">Vender</span><span class="no">Soltar</span><span class="no">Borrar</span>
+      </div>
+      <p class="nota" style="max-width:260px">Lo tachado no aparece: aquí se ve solo para enseñar lo que no se puede hacer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · La bolsa abierta -->
+<section>
+  <h2 class="sec"><b>2</b> La bolsa abierta</h2>
+  <p class="expl">Las cinco monedas siempre (aunque haya cero), con su icono, su nombre y su equivalencia, y arriba el total en po. El jugador cambia la suya; el Máster puede añadir o quitar en cualquiera (los botones + y −). Si la campaña solo usa algunas monedas (Configuración de la partida), se ven solo esas.</p>
+  <div class="fila">
+    <div class="panel bolsa-v" id="bolsa">
+      <div class="bolsa-cab">
+        <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 10c2 3 12 3 14 0l-3 6H20z"/><path d="M20 16c-9 4-13 13-12 20 1 6 7 8 16 8s15-2 16-8c1-7-3-16-12-20z"/><path d="M19 16h10"/><circle cx="24" cy="31" r="5"/></svg>
+        <div><h3 class="h">Bolsa de Tiana</h3><span class="s">La lleva encima</span></div>
+        <div class="tot"><span class="k">Vale en total</span><b class="num" id="total">153,4 <img class="m" src="../src/assets/monedas/po.webp" alt="po"></b></div>
+      </div>
+      <div class="monedas" id="filas"></div>
+      <div class="acc">
+        <button class="btn" onclick="ir('cambio')">Cambiar</button>
+        <button class="btn sec2" onclick="ir('juntar')">Juntar monedas</button>
+        <button class="btn sec2" onclick="ir('pasar')">Pasar…</button>
+        <button class="btn sec2" onclick="ir('historial')">Historial</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="s">Ver como:</span>
+        <span class="chip on" id="vjug" onclick="verComo(false)">Jugadora (Tiana)</span><span class="chip" id="vdm" onclick="verComo(true)">Máster</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Cambio de divisa -->
+<section id="cambio">
+  <h2 class="sec"><b>3</b> Cambio de divisa</h2>
+  <p class="expl">Dentro de la bolsa: eliges qué entregas, qué quieres y cuánto. Antes de confirmar se ve cuánto entregas, cuánto recibes y lo que se queda igual porque no llega a una moneda entera. Nunca se crea ni se pierde valor. Equivalencias: 1 pp = 10 pc · 1 pe = 5 pp · 1 po = 10 pp · 1 ppt = 10 po. Prueba a cambiar los números.</p>
+  <div class="panel cambio">
+    <h3 class="h">Cambiar monedas</h3>
+    <div class="cam-fila">
+      <div class="lado"><span class="k">Entregas</span><div class="elige" id="de"></div><input class="inp" id="cant" value="15" inputmode="numeric" aria-label="Cantidad"><span class="s" id="tiene"></span></div>
+      <div class="flecha">→</div>
+      <div class="lado"><span class="k">Recibes</span><div class="elige" id="a"></div></div>
+    </div>
+    <div class="resumen">
+      <div class="ent"><span class="k">Se entrega</span><b id="r-ent"></b></div>
+      <div class="rec"><span class="k">Se recibe</span><b id="r-rec"></b></div>
+      <div class="que"><span class="k">Se queda como estaba</span><b id="r-que"></b></div>
+    </div>
+    <div class="acc"><button class="btn sec2">Cancelar</button><button class="btn" id="ok">Cambiar</button></div>
+  </div>
+</section>
+
+<!-- 4 · Juntar monedas -->
+<section id="juntar">
+  <h2 class="sec"><b>4</b> Juntar monedas</h2>
+  <p class="expl">Un botón: pasa todo a las monedas más grandes posibles, sin usar electro (el electro que hubiera también se convierte). Antes de confirmar se ve cómo queda.</p>
+  <div class="panel juntar">
+    <h3 class="h">¿Juntar las monedas de Tiana?</h3>
+    <div class="antes-despues">
+      <div class="mini-bolsa" id="j-antes"></div><div class="flecha">→</div><div class="mini-bolsa" id="j-despues"></div>
+    </div>
+    <span class="s">Mismo valor: 153,4 po antes y después. Pesa menos: <b>365 monedas → 26 monedas</b>.</span>
+    <div class="acc"><button class="btn sec2">Cancelar</button><button class="btn">Juntar</button></div>
+  </div>
+</section>
+
+<!-- 5 · Pasar arrastrando -->
+<section id="pasar">
+  <h2 class="sec"><b>5</b> Pasar monedas arrastrando</h2>
+  <p class="expl">Arrastras una moneda de la bolsa hasta el retrato de otro personaje o hasta el alijo; al soltar, eliges cuántas con una barra (o escribiendo el número). Lo mismo con el botón «Pasar…» si no quieres arrastrar.</p>
+  <div class="panel arrastre">
+    <div class="destinos">
+      <div class="dest"><div class="ret" style="border-color:#5b8def;color:#9fbdf5">MO</div>Moana</div>
+      <div class="dest sobre"><div class="ret" style="border-color:#d76fa8;color:#f2a8d0">AU</div>Aurora</div>
+      <div class="dest"><div class="ret" style="border-color:#4fae7a;color:#8fdcb0">BL</div>Bella</div>
+      <div class="dest"><div class="ret" style="border-color:#b89a55;color:var(--oro)">⌂</div>Bolsa común (alijo)</div>
+    </div>
+    <div class="coger">
+      <img class="m" src="../src/assets/monedas/po.webp" alt="">
+      <span>Dar a <b>Aurora</b></span>
+      <input type="range" min="1" max="142" value="20" id="rango" oninput="document.getElementById('nr').value=this.value">
+      <input class="inp" style="width:80px" id="nr" value="20" oninput="document.getElementById('rango').value=this.value"> <span class="s">de 142 po</span>
+    </div>
+    <div class="acc"><button class="btn sec2">Cancelar</button><button class="btn">Dar</button></div>
+  </div>
+</section>
+
+<!-- 6 · Bolsa común y reparto -->
+<section>
+  <h2 class="sec"><b>6</b> Bolsa común en el alijo · repartir <span class="etq dm">Solo Máster</span></h2>
+  <p class="expl">La bolsa común es igual que la de un personaje, pero está en el alijo y tiene un botón más: «Repartir». El Máster elige entre quién, se ve lo que recibe cada uno y lo que se queda en la bolsa. Los cofres de botín, las tiendas que pagan «con la bolsa común» y el dinero de un personaje que se da de baja van aquí, como hoy al tesoro.</p>
+  <div class="panel reparto">
+    <h3 class="h">Repartir la bolsa común</h3>
+    <div class="k">Qué se reparte</div>
+    <div class="recibe" id="rep-que"></div>
+    <div class="k">Entre</div>
+    <div class="quien" id="quien"></div>
+    <div class="k">Cada uno recibe</div>
+    <div class="recibe" id="rep-cada"></div>
+    <span class="s" id="rep-resto"></span>
+    <label class="s" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rep-conv"> Pasarlo a la moneda más alta posible (como hoy en Tesoro)</label>
+    <div class="acc"><button class="btn sec2">Cancelar</button><button class="btn" id="rep-btn">Repartir</button></div>
+  </div>
+</section>
+
+<!-- 7 · Historial -->
+<section id="historial">
+  <h2 class="sec"><b>7</b> Historial de cada bolsa</h2>
+  <p class="expl">Qué entró, qué salió, cuándo y quién lo hizo. Cada bolsa tiene el suyo. Los apuntes del historial de Tesoro de hoy no se pierden: se ven en la bolsa común como «Historial anterior».</p>
+  <div class="panel hist">
+    <h3 class="h">Historial · Bolsa de Tiana</h3>
+    <ul>
+      <li><span class="sg mas">+</span><span>Recibe <b>20 <img class="m" src="../src/assets/monedas/po.webp" alt="po"></b> de Aurora</span><small>11 dic · 21:40 · Aurora</small></li>
+      <li><span class="sg menos">−</span><span>Paga <b>12 <img class="m" src="../src/assets/monedas/po.webp" alt="po"> 5 <img class="m" src="../src/assets/monedas/pp.webp" alt="pp"></b> en la Herrería de Agrabah (cambio automático)</span><small>11 dic · 21:12 · Tiana</small></li>
+      <li><span class="sg">⇄</span><span>Cambia <b>15 <img class="m" src="../src/assets/monedas/pc.webp" alt="pc"></b> por <b>1 <img class="m" src="../src/assets/monedas/pp.webp" alt="pp"></b></span><small>11 dic · 20:58 · Tiana</small></li>
+      <li><span class="sg mas">+</span><span>Reparto de la bolsa común: <b>40 <img class="m" src="../src/assets/monedas/po.webp" alt="po"></b></span><small>10 dic · 23:05 · Máster</small></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 8 · Barra superior -->
+<section>
+  <h2 class="sec"><b>8</b> El contador de arriba se queda</h2>
+  <p class="expl">Como pediste: el contador de monedas de la barra superior sigue igual. Ahora dice «Bolsa común» y al pulsarlo abre la bolsa común del alijo (ya no hay pestaña Tesoro).</p>
+  <div class="topbar">
+    <span class="marca">Cofre de la Compañía</span>
+    <span class="tesoro"><span class="t">Bolsa común</span>
+      <span class="mv"><img class="m" src="../src/assets/monedas/ppt.webp" alt="">2</span>
+      <span class="mv"><img class="m" src="../src/assets/monedas/po.webp" alt="">318</span>
+      <span class="mv"><img class="m" src="../src/assets/monedas/pe.webp" alt="">0</span>
+      <span class="mv"><img class="m" src="../src/assets/monedas/pp.webp" alt="">47</span>
+      <span class="mv"><img class="m" src="../src/assets/monedas/pc.webp" alt="">120</span>
+    </span>
+  </div>
+</section>
+
+<!-- 9 · Configuración de la partida -->
+<section>
+  <h2 class="sec"><b>9</b> Configuración de la partida</h2>
+  <p class="expl">La ventana que hoy se llama «Reglas de la partida» pasa a llamarse <b>Configuración de la partida</b>. Dentro, por apartados: Edición, Monedas de la campaña (se queda la elección por campaña), <b>Reglas de la partida</b> (las que hoy se llaman «Reglas de la mesa», con la nueva «Las monedas pesan») y Lo que hace la app sola. Y arreglo el fallo: ahora se puede bajar con la rueda y verlo todo.</p>
+  <div class="fila">
+    <div class="panel config">
+      <div class="cab"><button class="volver">‹</button><span class="k">Configuración de la partida</span></div>
+      <div class="cuerpo">
+        <div class="bloque"><h3>Edición</h3><div><span class="chip on">2014</span> <span class="chip">2024</span></div><span class="s">Jugáis con el Manual del jugador de 2014…</span></div>
+        <div class="bloque"><h3>Monedas de la campaña</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span class="chip on"><img class="m" style="width:18px;height:18px" src="../src/assets/monedas/ppt.webp" alt="">Platino</span>
+            <span class="chip on"><img class="m" style="width:18px;height:18px" src="../src/assets/monedas/po.webp" alt="">Oro</span>
+            <span class="chip"><img class="m" style="width:18px;height:18px" src="../src/assets/monedas/pe.webp" alt="">Electro</span>
+            <span class="chip on"><img class="m" style="width:18px;height:18px" src="../src/assets/monedas/pp.webp" alt="">Plata</span>
+            <span class="chip on"><img class="m" style="width:18px;height:18px" src="../src/assets/monedas/pc.webp" alt="">Cobre</span>
+          </div></div>
+        <div class="bloque"><h3>Reglas de la partida</h3>
+          <div class="regla"><span class="tit">Las monedas pesan</span><span class="interr" id="peso" onclick="this.classList.toggle('on')"></span>
+            <span class="desc">Cada 50 monedas pesan 1 libra (0,45 kg) y cuentan para la carga de quien las lleva. Apagada, las monedas no pesan.</span>
+            <div class="ejemplo">
+              <div class="balanza"><div class="pila" id="pila"></div><b class="num">× 50</b></div>
+              <span class="igual">=</span>
+              <div class="pluma"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#c9b27a" stroke-width="1.6"><path d="M6 20h12M12 20V6M5 9h14M7 9l-3 6h6zM17 9l-3 6h6z"/></svg>1 libra · 0,45 kg</div>
+            </div>
+          </div>
+          <div class="regla"><span class="tit">Críticos</span><span class="s">Dados dobles ▾</span></div>
+          <div class="regla"><span class="tit">Descansos</span><span class="s">Normales ▾</span></div>
+          <div class="regla"><span class="tit">Empate en la iniciativa</span><span class="s">Más Destreza ▾</span></div>
+        </div>
+        <div class="bloque"><h3>Lo que hace la app sola</h3><span class="s">Gastar munición · Concentración · …</span></div>
+      </div>
+    </div>
+    <p class="nota" style="max-width:420px">Hoy la ventana se sale por debajo de la pantalla y no deja bajar: se corta en «Reglas de la mesa». Con el arreglo, la cabecera se queda fija y el resto baja con la rueda o con el dedo.</p>
+  </div>
+</section>
+
+<!-- 10 · Qué pasa con cada cosa de Tesoro -->
+<section>
+  <h2 class="sec"><b>10</b> Qué hace hoy Tesoro y dónde acaba</h2>
+  <p class="expl">Nada se pierde sin tu sí. Lo marcado en naranja necesita que decidas.</p>
+  <div class="panel">
+  <table>
+    <tr><th>Hoy</th><th>Dónde acaba</th></tr>
+    <tr><td>Pestaña Tesoro (y su entrada en el menú de secciones)</td><td>Desaparece.</td></tr>
+    <tr><td>Herramienta «Tesoro y monedas» de la campaña</td><td>Desaparece: la bolsa está siempre. El modo «Solo inventario» se queda, sin ella.</td></tr>
+    <tr><td>Contador de monedas de la barra superior</td><td>Se queda (punto 8). Abre la bolsa común.</td></tr>
+    <tr><td>Tesoro común: ver y poner/quitar monedas (+1, Mayús +10)</td><td>Bolsa común en el alijo, con sus + y − (punto 6).</td></tr>
+    <tr><td>Valor total en po</td><td>Arriba en cada bolsa (punto 2).</td></tr>
+    <tr><td>«Cambiar monedas» (solo del tesoro y solo si salía exacto)</td><td>Cambio de divisa en cada bolsa, y además lo que no llega se queda (punto 3).</td></tr>
+    <tr><td>Historial de monedas (uno para todo)</td><td>Uno por bolsa (punto 7). El de hoy, en la bolsa común como «Historial anterior».</td></tr>
+    <tr><td>Dar o quitar monedas a un personaje, sacándolas o guardándolas en el tesoro</td><td>En su bolsa: el jugador la suya, el Máster cualquiera. Pasar a la bolsa común = arrastrar al alijo (punto 5).</td></tr>
+    <tr><td>Repartir botín a partes iguales (con «convertir a la moneda más alta» y aviso de sobrepeso)</td><td>«Repartir» en la bolsa común (punto 6), con las mismas dos cosas. Cambio: el botín se mete primero en la bolsa común y luego se reparte.</td></tr>
+    <tr><td>Tabla «Monedas por personaje» (lo de todos a la vez, a la vista de todos)</td><td class="duda">Por la privacidad, los jugadores ya no ven el dinero de los demás. Propuesta: el Máster la ve en su bolsa común, como «Resumen de la party».</td></tr>
+    <tr><td>Panel «Carga» (barra de carga de cada uno, total de la party y peso del alijo)</td><td class="duda">La barra de cada uno ya está en su ficha. Propuesta: el resumen de la party y el peso del alijo, en la cabecera del alijo.</td></tr>
+    <tr><td>Las monedas pesan siempre (50 = 0,45 kg)</td><td class="duda">Pasa a ser la regla «Las monedas pesan», apagada por defecto. En las campañas que ya existen hoy pesan: ¿la dejo encendida en ellas para no cambiarles la carga?</td></tr>
+    <tr><td>Tiendas y trato en directo: pagar «con el tesoro común»</td><td class="duda">Pasa a «con la bolsa común». Hoy un jugador puede pagar con el tesoro común (y sacar de él). Con la bolsa común, ¿solo el Máster saca de ella?</td></tr>
+    <tr><td>Cofres de botín: las monedas van al tesoro</td><td>Van a la bolsa común.</td></tr>
+    <tr><td>Dar de baja un personaje: sus monedas al tesoro</td><td>Van a la bolsa común.</td></tr>
+    <tr><td>Deshacer un movimiento del tesoro</td><td>Igual, en la bolsa común.</td></tr>
+    <tr><td>Monedas personales en la ficha y oro en la vista de grupo</td><td>Se quedan, leyendo de la bolsa.</td></tr>
+    <tr><td>Dinero inicial del creador de personajes</td><td>Entra en su bolsa.</td></tr>
+    <tr><td>Monedas de la campaña (Ajustes)</td><td>Se queda, en Configuración de la partida (punto 9).</td></tr>
+    <tr><td>Pago con cambio automático en tiendas y trueques</td><td>Ya existe hoy; se queda tal cual.</td></tr>
+  </table>
+  </div>
+</section>
+</main>
+
+<script>
+const IMG = (k) => `../src/assets/monedas/${k}.webp`;
+const NOM = { ppt: 'Platino', po: 'Oro', pe: 'Electro', pp: 'Plata', pc: 'Cobre' };
+const EQ = { ppt: '1 ppt = 10 po', po: '1 po = 10 pp', pe: '1 pe = 5 pp', pp: '1 pp = 10 pc', pc: 'la más pequeña' };
+const VAL = { ppt: 1000, po: 100, pe: 50, pp: 10, pc: 1 };
+const K = ['ppt', 'po', 'pe', 'pp', 'pc'];
+const bolsa = { ppt: 0, po: 142, pe: 3, pp: 85, pc: 135 };
+const ico = (k, n) => `${n} <img class="m" src="${IMG(k)}" alt="${k}">`;
+const fmt = (pc) => (pc / 100).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+let dm = false;
+
+function filas() {
+  document.getElementById('filas').innerHTML = K.map((k) => `<div class="mf ${bolsa[k] ? '' : 'cero'}">
+    <img class="m" src="${IMG(k)}" alt=""><span class="n"><b>${NOM[k]}</b><small>${EQ[k]}</small></span>
+    <span class="c">${bolsa[k].toLocaleString('es-ES')}</span>
+    <button class="mini ${dm ? '' : 'oculto'}" title="Quitar">−</button><button class="mini ${dm ? '' : 'oculto'}" title="Añadir">+</button></div>`).join('');
+}
+function verComo(v) { dm = v; document.getElementById('vdm').classList.toggle('on', v); document.getElementById('vjug').classList.toggle('on', !v); filas(); }
+function ir(id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
+filas();
+
+// Cambio
+let de = 'pc', a = 'pp';
+function elige(id, sel, f) {
+  document.getElementById(id).innerHTML = K.map((k) => `<button class="${k === sel ? 'on' : ''}" data-k="${k}"><img class="m" src="${IMG(k)}" alt="">${k}</button>`).join('');
+  document.querySelectorAll(`#${id} button`).forEach((b) => (b.onclick = () => { f(b.dataset.k); calc(); }));
+}
+function calc() {
+  elige('de', de, (k) => (de = k)); elige('a', a, (k) => (a = k));
+  const n = Math.max(0, parseInt(document.getElementById('cant').value.replace(/\D/g, ''), 10) || 0);
+  document.getElementById('tiene').textContent = `Tiene ${bolsa[de]} ${de}`;
+  const valor = n * VAL[de];
+  const recibe = de === a ? 0 : Math.floor(valor / VAL[a]);
+  const entrega = de === a ? 0 : Math.ceil((recibe * VAL[a]) / VAL[de]);
+  // Solo se entrega lo justo para monedas enteras; si al bajar de valor sobra, se devuelve en la moneda de destino
+  const usadas = VAL[a] >= VAL[de] ? (recibe * VAL[a]) / VAL[de] : n;
+  const rec = VAL[a] >= VAL[de] ? recibe : n * (VAL[de] / VAL[a]);
+  document.getElementById('r-ent').innerHTML = ico(de, usadas);
+  document.getElementById('r-rec').innerHTML = ico(a, rec);
+  document.getElementById('r-que').innerHTML = ico(de, n - usadas);
+  const ok = de !== a && usadas > 0 && n <= bolsa[de];
+  document.getElementById('ok').disabled = !ok;
+}
+document.getElementById('cant').oninput = calc;
+calc();
+
+// Juntar
+(function () {
+  const total = K.reduce((s, k) => s + bolsa[k] * VAL[k], 0);
+  let r = total; const d = {};
+  for (const k of ['ppt', 'po', 'pp', 'pc']) { d[k] = Math.floor(r / VAL[k]); r -= d[k] * VAL[k]; }
+  d.pe = 0;
+  const pinta = (m) => K.map((k) => `<span class="${m[k] ? '' : 'z'}"><img class="m" src="${IMG(k)}" alt="">${m[k]}</span>`).join('');
+  document.getElementById('j-antes').innerHTML = '<span class="k">Antes</span>' + pinta(bolsa);
+  document.getElementById('j-despues').innerHTML = '<span class="k">Después</span>' + pinta(d);
+  document.getElementById('total').innerHTML = `${fmt(total)} <img class="m" src="${IMG('po')}" alt="po">`;
+})();
+
+// Reparto
+const comun = { ppt: 2, po: 318, pe: 0, pp: 47, pc: 120 };
+const pjs = [['Tiana', '#e0a33a'], ['Moana', '#5b8def'], ['Aurora', '#d76fa8'], ['Bella', '#4fae7a']];
+const sel = [true, true, true, false];
+function reparto() {
+  document.getElementById('rep-que').innerHTML = K.filter((k) => comun[k]).map((k) => `<span>${ico(k, comun[k])}</span>`).join('') + '<small class="s" style="font-size:14px">todo lo de la bolsa común (o solo una parte, escribiendo cuánto)</small>';
+  document.getElementById('quien').innerHTML = pjs.map(([n, c], i) => `<span class="pick ${sel[i] ? 'on' : ''}" data-i="${i}"><span class="caja">${sel[i] ? '✓' : ''}</span><span class="punto" style="background:${c}"></span>${n}</span>`).join('');
+  document.querySelectorAll('#quien .pick').forEach((p) => (p.onclick = () => { sel[p.dataset.i] = !sel[p.dataset.i]; reparto(); }));
+  const n = sel.filter(Boolean).length;
+  const conv = document.getElementById('rep-conv').checked;
+  const cada = {}, resto = {};
+  if (conv && n) {
+    const tot = K.reduce((s, k) => s + comun[k] * VAL[k], 0); let r = Math.floor(tot / n);
+    for (const k of K) { cada[k] = k === 'pe' ? 0 : Math.floor(r / VAL[k]); r -= cada[k] * VAL[k]; }
+    const sobra = tot - K.reduce((s, k) => s + cada[k] * VAL[k], 0) * n;
+    K.forEach((k) => (resto[k] = 0)); resto.pc = sobra;
+  } else K.forEach((k) => { cada[k] = n ? Math.floor(comun[k] / n) : 0; resto[k] = comun[k] - cada[k] * n; });
+  document.getElementById('rep-cada').innerHTML = n ? K.filter((k) => cada[k]).map((k) => `<span>${ico(k, cada[k])}</span>`).join('') : '<span class="s">Elige al menos a uno</span>';
+  const txt = K.filter((k) => resto[k]).map((k) => ico(k, resto[k])).join(' ');
+  document.getElementById('rep-resto').innerHTML = `Se queda en la bolsa común: <b>${txt || 'nada'}</b>`;
+  document.getElementById('rep-btn').textContent = `Repartir entre ${n}`;
+}
+document.getElementById('rep-conv').onchange = reparto;
+reparto();
+
+// Ejemplo de peso
+document.getElementById('pila').innerHTML = Array.from({ length: 8 }, (_, i) => `<img class="m" src="${IMG(['po', 'pp', 'pc'][i % 3])}" alt="">`).join('');
+</script>
+</body>
+</html>
