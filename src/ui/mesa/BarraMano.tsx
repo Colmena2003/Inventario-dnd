@@ -42,6 +42,8 @@ import { DialogoRasgo } from '../UsarRasgo';
 import { ArmasCriatura, CentroCriatura } from '../criatura/BarraCriatura';
 import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, type FichaInfo } from './InfoHud';
 import { MedallonClase } from './MedallonClase';
+import { useVistaObjeto } from './VistaObjetoMesa';
+import { habilidadesDeObjetos } from '../../domain/habilidadesObjeto';
 import { costesArma, costesHabilidad, costesObjeto, sinPagar } from '../../domain/costesBarra';
 import { CostesIcono, textoCostes } from './CostesIcono';
 import { CasillaComun, fichaBoton, RejillaBarra, type Celda, type CeldaEnGrupo } from './RejillaBarra';
@@ -192,8 +194,18 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
   const natural = (x: AtaqueArma) => x.objeto.id.startsWith(PREFIJO_NATURAL);
   const casillas = casillasArmas(h);
   const enArmas = [...repartoComunes(h, comunes).enArmas];
+  // Clic derecho: la ficha del arma, con atacar normal, con ventaja o con desventaja
+  const vista = useVistaObjeto();
+  const verArma = (a: AtaqueArma, el: Element) => vista.abrir(a.objeto.id, el, (cerrar) => (
+    <>
+      <button type="button" className="btn pri" onClick={() => { cerrar(); apunta.atacar(a, null); }}><Icono d={DADOS.d20} size={16} />Atacar</button>
+      <button type="button" className="btn sec" onClick={() => { cerrar(); apunta.atacar(a, 'ventaja'); }}>Con ventaja</button>
+      <button type="button" className="btn sec" onClick={() => { cerrar(); apunta.atacar(a, 'desventaja'); }}>Con desventaja</button>
+    </>
+  ));
   return (
     <div className="bm-armas" role="group" aria-label="Armas equipadas">
+      {vista.nodo}
       {casillas.map(({ a, vacia }, i) => {
         if (!a) {
           const x = enArmas.shift();
@@ -207,6 +219,7 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
           : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />);
         return (
           <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} alAtacar={(modo) => apunta.atacar(a, modo)}
+            onDerecho={o ? (e) => verArma(a, e.currentTarget) : undefined}
             eventos={info(() => conObjetivo(a, fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>)), 'arriba')}>
             {icono(28)}
             <CostesIcono costes={costes} />
@@ -261,7 +274,10 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const comunes = useAccionesComunes(a);
   const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
   const deObjetos = useMemo(() => conjurosDeObjetos(estado, p), [estado, p]);
-  const cont = useMemo(() => contenidoBarra(p.habilidades ?? [], deObjetos, estado.objetos, p.id), [p.habilidades, deObjetos, estado.objetos, p.id]);
+  // Las habilidades de los objetos que lleva (un poder con cargas, un ataque especial…) van con sus acciones
+  const habsObjetos = useMemo(() => habilidadesDeObjetos(estado, p), [estado, p]);
+  const cont = useMemo(() => contenidoBarra([...(p.habilidades ?? []), ...habsObjetos], deObjetos, estado.objetos, p.id), [p.habilidades, habsObjetos, deObjetos, estado.objetos, p.id]);
+  const vista = useVistaObjeto();
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
   const [usando, setUsando] = useState<HabilidadPj | null>(null);
@@ -334,6 +350,9 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
     doble: true,
     accion: (e) => usarObjeto(e, o),
+    derecho: (e) => vista.abrir(o.id, e.currentTarget as Element, (cerrar) => (
+      <button type="button" className="btn pri" onClick={(ev) => { cerrar(); usarObjeto(ev, o); }}>{o.categoria === 'Comida' ? 'Comer' : 'Usar'}</button>
+    )),
     ficha: () => fichaObjeto(o, o.imagenUrl ? <img src={o.imagenUrl} alt="" /> : <IconoObjeto icono={o.icono} size={72} />),
     };
   };
@@ -366,6 +385,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
       {leyendo && <DialogoLeerConjuro h={leyendo} bonos={bonosDeHoja(h, leyendo)} nivelPj={nivelTotal(p)} onCerrar={() => setLeyendo(null)} />}
       {usando && recetaDe(estado, p, usando) && <DialogoRasgo p={p} h={usando} receta={recetaDe(estado, p, usando)!} onCerrar={() => setUsando(null)} />}
+      {vista.nodo}
     </RejillaBarra>
   );
 }

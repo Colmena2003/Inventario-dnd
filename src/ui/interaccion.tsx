@@ -168,7 +168,7 @@ function useMenuObjeto() {
  */
 export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, alTocar?: (o: Objeto) => void) {
   const { arrastre, empezar } = useArrastre();
-  const { mostrar, ocultar } = useTooltip();
+  const { mostrar, ocultar, salir } = useTooltip();
   const { filtros } = useFiltros();
   const { estado, actor, mover } = useCofre();
   const detalle = useDetalle();
@@ -225,7 +225,7 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
         });
       },
       onPointerEnter: (e: React.PointerEvent) => { bajoRaton.id = o.id; bajoRaton.el = e.currentTarget; if (!arrastre) mostrar(o, e.currentTarget); },
-      onPointerLeave: () => { if (bajoRaton.id === o.id) { bajoRaton.id = null; bajoRaton.el = null; } ocultar(); },
+      onPointerLeave: () => { if (bajoRaton.id === o.id) { bajoRaton.id = null; bajoRaton.el = null; } salir(); },
       onDoubleClick: onDoble ? () => { window.clearTimeout(espera.current); onDoble(o); } : undefined,
       onContextMenu: (e: React.MouseEvent) => {
         e.preventDefault(); e.stopPropagation(); ocultar();

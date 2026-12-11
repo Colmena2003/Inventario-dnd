@@ -22,6 +22,7 @@ import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, repararContenedores, vaciarBolsa, type QueHacerContenido,
 } from './contenedores';
 import { borrarHabilidad, colocarHabilidad, guardarHabilidad, usarHabilidad } from './habilidades';
+import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import { cancelarPeticion, pedirObjeto, resolverPeticion } from './peticiones';
 import { sumarCombate, sumarTirada, sumarUso } from './records';
 import { motivoSinPermiso, type Rol } from './roles';
@@ -635,7 +636,8 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'colocar-habilidad': return colocarHabilidad(e, a.personajeId, a.habilidadId, a.destinoId, a.lado);
     case 'usar-habilidad': {
       // Gastar un uso a mano en combate también gasta lo que cuesta el rasgo; devolverlo no toca la acción (se deshace)
-      const x = usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
+      // La de un objeto gasta sus usos (o sus cargas) en el propio objeto
+      const x = deIdHabilidadObjeto(a.habilidadId) ? usarHabilidadObjeto(e, a.personajeId, a.habilidadId, a.delta) : usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
       return a.delta < 0 ? gastarPorHabilidad(x, a.personajeId, a.habilidadId) : x;
     }
     case 'gastar-conjuro': {

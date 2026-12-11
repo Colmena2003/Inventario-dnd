@@ -1,26 +1,24 @@
-// Ficha grande de un objeto (clic en su ranura) o de una entrada de la biblioteca (clic en su carta):
-// imagen, datos, habilidades, descripción y acciones (usar, sintonizar, editar o recuperar).
+// «Ver ficha»: la ficha grande de un objeto (clic en su ranura) o de una entrada de la biblioteca (clic en su carta).
+// La imagen a un lado y, al otro, la tarjeta común de los objetos (TarjetaObjeto.tsx) en pestañas por secciones
+// (combate, efectos, habilidades, conjuros, descripción); las habilidades se añaden y editan aquí mismo, una a una.
+// Las acciones (usar, sintonizar, editar o recuperar) quedan fijas abajo aunque el texto sea largo.
 
-import { TipoDanoBg3, TextoDanos } from './danoBg3';
-import { useRef, useState, type ReactNode } from 'react';
-import { DES_MAX_POR_TIPO, NOMBRE_TIPO_ARMADURA } from '../domain/catalogo';
-import { describirMod, nombrePropiedad } from '../domain/describir';
+import { useRef, useState } from 'react';
 import { objetosDeFicha } from '../domain/biblioteca';
-import { bolsaDe, nombreReservado, puedeVerOculto } from '../domain/contenedores';
-import { ataqueDeObjeto } from '../domain/hoja';
-import { usa } from '../domain/herramientas';
-import { capital, CLASE_RAREZA, conSigno, MAX_SINTONIZADOS, NOMBRE_RANURA, nombreDe, personajeDelJugador, primerNombre, sintonizadosDe } from '../domain/reglas';
+import { nombreReservado, puedeVerOculto } from '../domain/contenedores';
+import { CLASE_RAREZA, nombreDe, pesoContenidoCargaKg, personajeDelJugador, primerNombre } from '../domain/reglas';
 import { usable } from '../domain/uso';
-import type { FichaObjeto, Objeto, Propietario } from '../domain/tipos';
+import type { FichaObjeto, HabilidadObjeto, Objeto, Propietario } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEscape, useSintonia } from './Dialogos';
 import { useBolsas } from './bolsasCtx';
 import { Contador } from './Contador';
 import { useEditor } from './editorCtx';
-import { claseDe, UI } from './iconos';
-import { Dinero, ValorPo } from './Dinero';
-import { Esquinas, fmt1, Icono, ImagenObjeto } from './piezas';
+import { EditorHabilidadesObjeto } from './EditorHabilidadesObjeto';
+import { UI } from './iconos';
+import { Esquinas, Icono, ImagenObjeto } from './piezas';
+import { CabeceraObjeto, contextoObjeto, CuerpoObjeto, NOMBRE_SECCION, PieObjeto, seccionesCon, type SeccionObjeto } from './TarjetaObjeto';
 
 type Abierto = { objetoId: string } | { fichaId: string };
 
@@ -72,8 +70,9 @@ export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCe
             <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { void imagen(e.target.files?.[0]); e.target.value = ''; }} />
           </div>
         </div>
-        <div className="vo-texto">
+        <div className={`vo-texto to ${CLASE_RAREZA[datos.rareza ?? 'común']}`}>
           <Datos datos={datos} objeto={objeto} />
+          <PieObjeto datos={datos} objeto={objeto} pesoKg={objeto ? objeto.pesoKg * objeto.cantidad + (objeto.contenedor ? pesoContenidoCargaKg(estado, objeto) : 0) : undefined} />
           <Oculto
             para={(ficha ?? (estado.biblioteca ?? []).find((f) => f.id === objeto?.fichaId))?.ocultaPara}
             puede={puedeVerOculto(estado, actor, (ficha ?? (estado.biblioteca ?? []).find((f) => f.id === objeto?.fichaId))?.ocultaPara)}
@@ -84,13 +83,11 @@ export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCe
             }}
           />
           {ficha && <Recuperar ficha={ficha} onAviso={onAviso} onHecho={onCerrar} />}
-          {objeto && !objeto.contenedor && !sinPermiso({ objeto }) && <div className="vo-contador"><Contador objetoId={objeto.id} /></div>}
           {objeto && (
             <footer className="vo-pie">
-              <span className="vo-dueno">
-                {objeto.propietario.tipo === 'personaje' ? <>Lo tiene <b>{nombreDe(estado, objeto.propietario)}</b></> : <b>{nombreDe(estado, objeto.propietario)}</b>}
-                {bolsaDe(estado, objeto) && <> · en <b>{bolsaDe(estado, objeto)!.nombre}</b></>}
-              </span>
+              {/* La cantidad va con las acciones, para dejar todo el alto a la ficha */}
+              {!objeto.contenedor && !sinPermiso({ objeto }) && <div className="vo-contador"><Contador objetoId={objeto.id} etiqueta={false} /></div>}
+              <span style={{ flex: 1 }} />
               {objeto.contenedor && (
                 <button type="button" className="btn sec" onClick={() => { onCerrar(); bolsas.abrir(objeto.id); }}>Abrir bolsa</button>
               )}
@@ -121,67 +118,51 @@ export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCe
   );
 }
 
+type Pestana = 'todo' | SeccionObjeto;
+
+/** Cabecera, pestañas y secciones; las habilidades, editables si es tuyo. */
 function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
-  const { estado } = useCofre();
-  const dueno = objeto?.propietario.tipo === 'personaje' ? estado.personajes.find((p) => p.id === (objeto.propietario as { id: string }).id) : undefined;
-  const atq = dueno && objeto ? ataqueDeObjeto(estado, dueno, objeto) : null;
-  const cantidad = objeto?.cantidad ?? 1;
-  const sub = [claseDe(datos)];
-  if (objeto?.equipadoEn) sub.push(`Equipado · ${NOMBRE_RANURA[objeto.equipadoEn.ranura]}`);
-  const props = [...(datos.propiedades ?? []).map((p) => nombrePropiedad(datos as Objeto, p)), ...(datos.otrasPropiedades ?? [])];
-  if (datos.tipoArma) props.unshift(datos.tipoArma === 'marcial' ? 'Marcial' : 'Sencilla');
-  const arm = datos.armadura;
+  const { estado, guardarObjeto, sinPermiso } = useCofre();
+  const ctx = contextoObjeto(estado, datos, objeto);
+  const [pestana, setPestana] = useState<Pestana>('todo');
+  const cuerpo = useRef<HTMLDivElement>(null);
+  const editable = !!objeto && !sinPermiso({ objeto });
+  const secciones = seccionesCon(ctx.r, datos, estado);
+  if (editable && !secciones.includes('habilidades')) secciones.splice(secciones.filter((x) => x === 'combate' || x === 'efectos').length, 0, 'habilidades');
+  const pestanas: Pestana[] = secciones.length > 1 ? ['todo', ...secciones] : [];
+  const activa = pestanas.includes(pestana) ? pestana : 'todo';
+  const elegir = (p: Pestana) => { setPestana(p); cuerpo.current?.scrollTo({ top: 0 }); };
 
-  const filas: [string, ReactNode][] = [];
-  if (datos.dado) filas.push(['Daño', <>{atq ? atq.dano : `${datos.dado}${datos.bonoMagico ? ` +${datos.bonoMagico}` : ''}`} <small><TipoDanoBg3 tipo={datos.tipoDano} /></small></>]);
-  if (atq) filas.push(['Ataque', conSigno(atq.bono.total)]);
-  else if (datos.bonoMagico) filas.push(['Bono mágico', `+${datos.bonoMagico}`]);
-  if (arm && arm.tipo !== 'ropa') {
-    const tope = arm.desMax !== undefined ? arm.desMax : DES_MAX_POR_TIPO[arm.tipo];
-    filas.push(['Clase de armadura', <>{arm.caBase + (datos.bonoMagico ?? 0)} <small>{NOMBRE_TIPO_ARMADURA[arm.tipo]}{tope == null ? ' + DES' : tope ? ` + DES (máx. ${tope})` : ''}</small></>]);
-  }
-  if (datos.bonoCa) filas.push(['Clase de armadura', `+${datos.bonoCa + (datos.bonoMagico ?? 0)}`]);
-  if (datos.cargasMax) filas.push(['Cargas', `${objeto?.cargas ?? datos.cargasMax} / ${datos.cargasMax}`]);
-  if (datos.saciedad && usa(estado, 'hambre')) filas.push(['Saciedad', `+${datos.saciedad}`]);
-  filas.push(['Peso', `${fmt1((datos.pesoKg ?? 0) * cantidad)} kg`], ['Valor', <ValorPo po={(datos.valorPo ?? 0) * cantidad} vacio={<Dinero k="po" cantidad={0} />} />]);
-
-  const [titulo, ...resto] = (datos.efectos ?? '').split(/(?<=\.)\s/);
-  const sint = dueno ? sintonizadosDe(estado, dueno.id).length : 0;
+  const guardarHabs = (l: HabilidadObjeto[], sinTextoLibre?: boolean) => {
+    if (!objeto) return 'Solo se editan los objetos que tiene alguien';
+    const nuevo: Objeto = { ...objeto, habilidades: l.length ? l : undefined };
+    if (sinTextoLibre) delete nuevo.efectos;
+    return guardarObjeto(nuevo, false, objeto);
+  };
 
   return (
-    <div className="vo-detalles">
-      <header>
-        <h2 id="vo-t" className="vo-nombre">{datos.nombre}</h2>
-        <span className="vo-sub">{sub.join(' · ')} · <span className="vo-rareza">{capital(datos.rareza ?? 'común')}</span></span>
-      </header>
-      <svg className="vo-orla" viewBox="0 0 330 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5h150M180 5h150" stroke="#4d3e25" /><path d="M165 1l4 4-4 4-4-4z" fill="#b89a55" /></svg>
+    <>
+      <CabeceraObjeto datos={datos} objeto={objeto} dueno={ctx.dueno} sinIcono idTitulo="vo-t" />
       {datos.acceso && <p className="vo-acceso">{textoAcceso(datos)}</p>}
-      <dl className="vo-datos">{filas.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      {(atq?.extras ?? datos.danosExtra ?? []).map((x, i) => <p key={i} className="vo-extra">+{x.dado}{x.tipo ? ` ${x.tipo}` : ''}{x.condicion ? ` ${x.condicion}` : ''}</p>)}
-      {props.length > 0 && <div className="tt-chips">{props.map((p) => <span key={p}>{p}</span>)}</div>}
-      <div className="vo-prosa">
-        {!!datos.modificadores?.length && (
-          <section><h3 className="est-sec">Efectos sobre quien lo lleva</h3><ul className="tt-mods">{datos.modificadores.map((m, i) => <li key={i}>{describirMod(m)}</li>)}</ul></section>
-        )}
-        {datos.efectos && <section><h3 className="est-sec">Habilidades</h3><p>{resto.length ? <><b>{titulo}</b> <TextoDanos texto={resto.join(' ')} /></> : <TextoDanos texto={datos.efectos} />}</p></section>}
-        {datos.alUsar && <section><h3 className="est-sec">Al usarlo</h3><p><b>{datos.alUsar.nombre}.</b> {datos.alUsar.modificadores.map(describirMod).join(' · ')}</p></section>}
-        {datos.descripcion && <section><h3 className="est-sec">Descripción</h3><p><TextoDanos texto={datos.descripcion} /></p></section>}
-        {datos.notas && <section><h3 className="est-sec">Notas</h3><p className="vo-notas">{datos.notas}</p></section>}
-        {!datos.efectos && !datos.descripcion && !datos.notas && !datos.modificadores?.length && <p className="vacio">Sin descripción todavía. Edita el objeto para añadirla.</p>}
+      {pestanas.length > 0 && (
+        <nav className="vo-pestanas" role="tablist" aria-label="Secciones del objeto">
+          {pestanas.map((p) => (
+            <button key={p} type="button" role="tab" aria-selected={activa === p} className={activa === p ? 'on' : ''} onClick={() => elegir(p)}>
+              {p === 'todo' ? 'Todo' : NOMBRE_SECCION[p]}
+              {p === 'habilidades' && !!datos.habilidades?.length && <small>{datos.habilidades.length}</small>}
+            </button>
+          ))}
+        </nav>
+      )}
+      <div ref={cuerpo} className="to-cuerpo vo-cuerpo" role={pestanas.length ? 'tabpanel' : undefined}>
+        <CuerpoObjeto
+          datos={datos} objeto={objeto} ctx={ctx} solo={activa === 'todo' ? undefined : [activa]}
+          habilidades={editable || datos.habilidades?.length || datos.efectos?.trim() ? (
+            <EditorHabilidadesObjeto o={objeto ?? datos} lista={datos.habilidades ?? []} onLista={guardarHabs} p={ctx.dueno} soloVer={!editable} textoLibre={datos.efectos} />
+          ) : undefined}
+        />
       </div>
-      {datos.maldito && (
-        <div className="tt-maldito"><Icono d={UI.calavera} size={14} />Maldito{objeto?.equipadoEn ? ': no se puede desequipar ni dar hasta que el DM levante la maldición' : ': una vez equipado no se podrá quitar'}</div>
-      )}
-      {(datos.requiereSintonizacion || datos.recarga || (datos.ranuraEquipo && !objeto?.equipadoEn)) && (
-        <div className="vo-etiquetas">
-          {datos.requiereSintonizacion && (
-            <span className="tt-sint"><span className="rombo" />Requiere sintonización{dueno ? ` · ${objeto?.sintonizado ? `Sintonizado (${sint}/${MAX_SINTONIZADOS})` : 'Sin sintonizar'}` : ''}</span>
-          )}
-          {datos.recarga && <span className="cond">Recarga: {datos.recarga.toLowerCase()}</span>}
-          {datos.ranuraEquipo && !objeto?.equipadoEn && <span className="cond">Se equipa en: {NOMBRE_RANURA[datos.ranuraEquipo]}</span>}
-        </div>
-      )}
-    </div>
+    </>
   );
 }
 

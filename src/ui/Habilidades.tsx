@@ -153,12 +153,14 @@ const RECARGAS = ['', 'Descanso corto', 'Descanso largo'];
  * el editor de la ficha y el «Rasgo personalizado» de una subida de nivel (piezasCreador.tsx). Van en una rejilla de dos
  * columnas (`.hab-editor`). Con `sinConjuro`, el tipo «Conjuro» no se ofrece (tiene su propio creador).
  */
-export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, criatura, onPreparandoImagen }: {
+export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, criatura, objeto, onPreparandoImagen }: {
   p?: Personaje; b: HabilidadPj; cambiar: (c: Partial<HabilidadPj>) => void; nombreRef?: Ref<HTMLInputElement>; sinConjuro?: boolean;
   /** En lugar de los orígenes (raza, clase…): el selector de rasgo, acción, reacción o legendaria de una criatura. */
   tipo?: ReactNode;
   /** Una criatura del bestiario: sin modificadores de la hoja ni CD o ataque de conjuros de un personaje. */
   criatura?: boolean;
+  /** Una habilidad de un objeto: sin origen, respuesta ni modificadores (los pone el objeto) y sin usos (el objeto los pinta con sus cargas). */
+  objeto?: boolean;
   onPreparandoImagen?: (valor: boolean) => void;
 }) {
   const { estado } = useCofre();
@@ -181,7 +183,7 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
   return (
     <>
       {campo('Nombre', <input ref={nombreRef} value={b.nombre} maxLength={80} placeholder={criatura ? 'Sin descubrir (Mordisco, Aliento de fuego…)' : 'Visión en la oscuridad, Bola de fuego…'} onChange={(e) => cambiar({ nombre: e.target.value })} />, 2)}
-      <div className="hab-campo" style={{ gridColumn: 'span 2' }}>
+      {!objeto && <div className="hab-campo" style={{ gridColumn: 'span 2' }}>
         <span>Tipo</span>
         {tipo ?? <div className="hab-chips">
           {TIPOS_HABILIDAD.filter((t) => !sinConjuro || t.id !== 'conjuro').map((t) => (
@@ -190,7 +192,7 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
             </button>
           ))}
         </div>}
-      </div>
+      </div>}
       {!criatura && <div className="hab-campo hab-imagen">
         <span>Imagen del rasgo</span>
         <SelectorImagen etiqueta="Imagen del rasgo" url={b.iconoUrl} icono={b.icono} onPreparando={onPreparandoImagen}
@@ -300,15 +302,15 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
       </div>
 
       {/* P4: una línea discreta; abierta, la frase de cuándo responde y qué hace */}
-      {!criatura && <EditorRespuesta b={b} cambiar={cambiar} />}
+      {!criatura && !objeto && <EditorRespuesta b={b} cambiar={cambiar} />}
 
-      {!criatura && (
+      {!criatura && !objeto && (
         <div className="hab-bloque hab-mods" style={{ gridColumn: 'span 2' }}>
           <EditorModificadores lista={b.modificadores ?? []} onLista={(modificadores) => cambiar({ modificadores })} ayuda="Lo que cambia en la ficha mientras lo tenga: +1 CA, +2 FUE, +10 pies de velocidad, una resistencia… Sin ninguno, es solo texto." />
         </div>
       )}
-      {campo('Usos (opcional)', <input type="number" min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />)}
-      {campo('Vuelven con', (
+      {!objeto && campo('Usos (opcional)', <input type="number" min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />)}
+      {!objeto && campo('Vuelven con', (
         <select value={b.recarga ?? ''} disabled={b.usosMax == null} onChange={(e) => cambiar({ recarga: e.target.value || undefined })}>
           {RECARGAS.map((r) => <option key={r} value={r}>{r || 'No vuelven solos'}</option>)}
         </select>
