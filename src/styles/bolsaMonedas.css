@@ -1,0 +1,120 @@
+/* La bolsa de monedas (diseno/Bolsa-monedas.html): botón con su casilla, ventana flotante y la moneda que se arrastra.
+   Cifras en Alegreya (--f-texto); Cinzel solo para títulos. */
+
+/* Botón que abre una bolsa: la casilla con la bolsa dibujada y, al lado, lo que se quiera enseñar */
+.bm-boton { display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.bm-slot { --slot: 44px; position: relative; width: var(--slot); height: var(--slot); flex: none; display: flex; align-items: center; justify-content: center; color: var(--oro-claro);
+  border: 1px solid var(--t-8c6a33); background: radial-gradient(circle at 50% 42%, rgb(from var(--t-e2c27a) r g b / .18), transparent 72%), linear-gradient(180deg, var(--t-18140f), var(--t-0d0b09));
+  box-shadow: inset 0 0 0 1px rgb(from var(--t-e2c27a) r g b / .25), inset 0 -3px 6px rgba(0, 0, 0, .65); }
+.bm-slot svg { width: 70%; height: 70%; filter: drop-shadow(0 0 4px rgb(from var(--t-e2c27a) r g b / .35)); }
+.bm-boton:hover .bm-slot, .bm-boton:focus-visible .bm-slot, .bm-boton.abierta .bm-slot { border-color: var(--oro-claro); box-shadow: 0 0 0 1px var(--oro-claro), 0 0 14px rgb(from var(--t-e2c27a) r g b / .4); }
+.bm-boton:focus-visible { outline: none; }
+.bm-boton .moneda-v { font-family: var(--f-texto); font-weight: 700; }
+
+/* Ventana */
+.bm-ventana { position: absolute; z-index: 60; width: 540px; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 12px;
+  background: linear-gradient(180deg, var(--t-1b1611) 0%, var(--t-100d0a) 100%);
+  box-shadow: inset 0 0 0 3px var(--t-0b0907), inset 0 0 0 4px var(--t-6b5631), 0 22px 60px rgba(0, 0, 0, .85); animation: rise .14s ease-out; }
+.bm-cab { display: flex; align-items: center; gap: 12px; cursor: move; user-select: none; touch-action: none; }
+.bm-cab .ajustes-volver { flex: none; }
+.bm-titulo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bm-titulo h2 { margin: 0; font: 600 20px var(--f-titulo); letter-spacing: .03em; color: var(--t-eedcb0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bm-titulo h2 small { font-size: 15px; color: var(--t-c8a85e); }
+.bm-titulo > span { font: 14px var(--f-datos); color: var(--texto-3); }
+.bm-total { display: flex; flex-direction: column; align-items: flex-end; }
+.bm-total span { font: 600 12px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--t-a99d86); }
+.bm-total b { display: inline-flex; align-items: center; gap: 6px; font: 700 24px var(--f-texto); color: #e8c46c; }
+.bm-cab .ibtn { width: 32px; height: 32px; flex: none; }
+.bm-ventana .k { font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--t-a99d86); }
+.bm-ventana .btn { height: 40px; padding: 0 16px; font-size: 14px; border-radius: 20px; }
+
+.bm-filas { display: flex; flex-direction: column; }
+.bm-fila { display: grid; grid-template-columns: 48px 1fr auto 32px 32px; align-items: center; gap: 10px; padding: 6px 2px; border-top: 1px solid var(--t-2c2419); }
+.bm-fila:first-child { border-top: 0; }
+.bm-n { display: flex; flex-direction: column; line-height: 1.15; }
+.bm-n b { font: 600 16px var(--f-titulo); color: var(--t-e3d9c4); }
+.bm-n small { font: 13px var(--f-datos); color: var(--t-8f846f); }
+.bm-c { min-width: 70px; text-align: right; font: 700 24px var(--f-texto); color: var(--t-f2e6c8); }
+.bm-fila.cero .bm-c { color: var(--t-5d5242); }
+.bm-fila.cero .bm-moneda { opacity: .55; }
+.bm-moneda { display: flex; touch-action: none; }
+.bm-moneda.arrastrable { cursor: grab; }
+.bm-moneda.arrastrable:hover .moneda { transform: scale(1.08); filter: drop-shadow(0 0 6px rgb(from var(--t-e2c27a) r g b / .6)); }
+.bm-ayuda { margin: 0; font: 14px var(--f-datos); color: var(--texto-3); }
+.bm-ayuda b { color: var(--texto); }
+.bm-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.bm-acciones .btn { flex: 1 1 auto; white-space: nowrap; }
+.bm-cuerpo { display: flex; flex-direction: column; gap: 10px; max-height: 560px; overflow-y: auto; }
+
+/* Cambio */
+.bm-cambio { display: grid; grid-template-columns: 1fr 28px 1fr; align-items: center; gap: 8px; }
+.bm-lado { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--t-3a2f1d); background: var(--t-0b0907); align-self: stretch; }
+.bm-flecha { color: var(--oro); }
+.bm-elige { display: flex; gap: 4px; }
+.bm-elige button { flex: 1; min-width: 0; padding: 4px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--t-3a2f1d); background: var(--t-120f0b); color: var(--texto-2); font: 600 12px var(--f-datos); cursor: pointer; }
+.bm-elige button.on { border-color: var(--oro); background: var(--t-2a2116); color: var(--t-f3e6c6); }
+.bm-elige button:disabled { opacity: .3; cursor: not-allowed; }
+.bm-cant { font-family: var(--f-texto); font-size: 20px; font-weight: 700; }
+.bm-tiene { font: 13px var(--f-datos); color: var(--texto-3); }
+.bm-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bm-resumen > div { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--t-2f271b); background: var(--t-0c0a08); }
+.bm-resumen b { display: inline-flex; align-items: center; gap: 6px; font: 700 22px var(--f-texto); }
+.bm-resumen .ent b { color: #e8a08a; }
+.bm-resumen .rec b { color: #a9d99a; }
+.bm-resumen .que b { color: var(--texto-2); }
+
+/* Juntar */
+.bm-antes-despues { display: grid; grid-template-columns: 1fr 28px 1fr; align-items: center; gap: 8px; }
+.bm-mini { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--t-2f271b); background: var(--t-0c0a08); }
+.bm-mini > span:not(.k) { display: flex; align-items: center; gap: 8px; font: 700 18px var(--f-texto); color: var(--t-f2e6c8); }
+.bm-mini > span.cero { color: var(--t-5d5242); }
+
+/* Pasar */
+.bm-destinos { display: flex; flex-wrap: wrap; gap: 8px; }
+.bm-dest { min-width: 88px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border: 1px dashed var(--t-4d3e25); background: var(--t-0e0b09); color: var(--texto-2); font: 14px var(--f-datos); cursor: pointer; }
+.bm-dest.on, .bm-dest.bm-sobre { border: 1px solid var(--oro); background: var(--t-1d1710); color: var(--t-f3e6c6); box-shadow: 0 0 14px rgb(from var(--t-e2c27a) r g b / .25); }
+.bm-ret { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--t-b89a55); display: flex; align-items: center; justify-content: center; overflow: hidden; font: 700 14px var(--f-titulo); color: var(--oro-claro); background: var(--t-0b0907); }
+.bm-ret img { width: 100%; height: 100%; object-fit: cover; }
+.bm-coger { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--t-2f271b); background: var(--t-0c0a08); }
+.bm-coger input[type=range] { flex: 1; accent-color: var(--t-c49a45); }
+.bm-coger .bm-cant { width: 84px; }
+
+/* Historial */
+.bm-historial { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; font: 15px var(--f-datos); color: var(--t-ddd3c0); }
+.bm-historial li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--t-2c2419); }
+.bm-historial small { grid-column: 1 / -1; color: var(--t-8a7f6c); font-size: 13px; }
+.bm-delta { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; font: 700 16px var(--f-texto); }
+.bm-delta span { display: inline-flex; align-items: center; gap: 3px; }
+.bm-delta .mas { color: #a9d99a; }
+.bm-delta .menos { color: #e8a08a; }
+
+/* Repartir */
+.bm-campos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.bm-campos label { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bm-recibe { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--t-2f271b); background: var(--t-0c0a08); }
+.bm-recibe > span:not(.bm-ayuda) { display: inline-flex; align-items: center; gap: 6px; font: 700 22px var(--f-texto); color: var(--t-f2e6c8); }
+.bm-ventana .mon-quien .pick { height: 40px; }
+
+/* Resumen de la party */
+.bm-tabla { width: 100%; border-collapse: collapse; }
+.bm-tabla th { padding: 0 8px 8px; font: 600 12px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a99d86); text-align: right; white-space: nowrap; }
+.bm-tabla th:first-child, .bm-tabla td:first-child { text-align: left; padding-left: 0; }
+.bm-tabla td { padding: 8px; border-top: 1px solid var(--t-2c2419); text-align: right; font: 500 17px var(--f-texto); color: var(--t-ece4d2); }
+.bm-tabla td:first-child { font: 600 15px var(--f-titulo); color: var(--t-e3d9c4); white-space: nowrap; }
+.bm-tabla td .punto { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; }
+.bm-tabla tbody tr:not(:nth-last-child(-n + 2)) { cursor: pointer; }
+.bm-tabla tbody tr:not(:nth-last-child(-n + 2)):hover td { background: var(--t-14110d); }
+.bm-tabla tr.total td { color: var(--oro-claro); }
+
+/* La moneda que se arrastra y los sitios donde se puede soltar */
+.bm-fantasma { position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .8)); }
+.bm-fantasma span { padding: 2px 8px; font: 700 13px var(--f-datos); color: var(--t-1a1206); background: var(--oro-claro); white-space: nowrap; }
+.bm-sobre { outline: 2px solid var(--oro-claro) !important; outline-offset: 2px; box-shadow: 0 0 18px rgb(from var(--t-e2c27a) r g b / .45) !important; }
+
+/* Dónde se abre: la columna del grupo (las po, con la bolsa en pequeño) y la cabecera del alijo (la bolsa común) */
+.col-cab .bm-boton.oro { gap: 6px; font: 600 16px var(--f-texto); color: #e8c46c; }
+.col-cab .bm-boton.oro .bm-slot { --slot: 28px; }
+.col-cab .bm-boton.oro > span:last-child { display: inline-flex; align-items: center; gap: 4px; }
+.alijo-sub .alijo-bolsa { gap: 6px; flex: none; }
+.alijo-sub .alijo-bolsa .bm-slot { --slot: 30px; }
+.alijo-sub .alijo-bolsa .moneda-v { font-size: 15px; color: #e8c46c; }

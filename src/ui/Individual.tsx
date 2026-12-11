@@ -17,6 +17,7 @@ import {
 } from '../domain/reglas';
 import type { Caracteristica, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { BotonBolsaMonedas } from './BolsaMonedas';
 import { useDobleClic, useSintonia } from './Dialogos';
 import { claseCambio, desglose } from './desglose';
 import { ClasesConIcono, EmblemasClases } from './clases';
@@ -573,14 +574,17 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
           </div>
           <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
         </div>
-        <div className="monedas-p">
-          <span>Monedas personales</span>
-          <div>
-            {MONEDAS.filter((m) => monedasActivas(estado).includes(m.k)).map((m) => (
-              <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(p.monedas[m.k])}</span>
-            ))}
-          </div>
-        </div>
+        {/* La bolsa de monedas: siempre la lleva, no se puede soltar ni vender; al pulsarla se abre */}
+        <BotonBolsaMonedas bolsa={{ personajeId: p.id }} className="monedas-p">
+          <span className="monedas-p-txt">
+            <span>Bolsa de monedas</span>
+            <span className="monedas-p-cifras">
+              {MONEDAS.filter((m) => monedasActivas(estado).includes(m.k)).map((m) => (
+                <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(p.monedas[m.k])}</span>
+              ))}
+            </span>
+          </span>
+        </BotonBolsaMonedas>
       </footer>
     </section>
   );

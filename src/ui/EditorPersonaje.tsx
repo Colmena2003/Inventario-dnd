@@ -116,7 +116,7 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, 
         <footer className="ed-pie">
           {editando && !destino && (borrar ? (
             <span className="ed-borrar">
-              ¿Quitar a {p.nombre} de la party? Su equipo pasa al alijo y sus monedas al tesoro.
+              ¿Quitar a {p.nombre} de la party? Su equipo pasa al alijo y sus monedas a la bolsa común.
               <button type="button" className="btn peligro" onClick={() => { eliminarPersonaje(p.id); onAviso(`${p.nombre} deja la party`); onCerrar(); }}>Sí, quitar</button>
               <button type="button" className="btn sec" onClick={() => setBorrar(false)}>No</button>
             </span>

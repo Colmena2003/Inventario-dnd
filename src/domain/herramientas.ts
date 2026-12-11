@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'tesoro' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -68,12 +68,7 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     incluye: ['Saciedad de 0 a 7 en cada retrato', 'Penalizaciones por hambre', 'Descansos que gastan saciedad'],
     sinElla: 'Nadie pasa hambre: se quitan la despensa, las barras de saciedad y sus efectos. Los descansos pasan a la barra de retratos.',
   },
-  {
-    id: 'tesoro', grupo: 'mundo', porDefecto: true, nombre: 'Tesoro y monedas',
-    lema: 'El bote común de la party y el reparto del botín',
-    incluye: ['Tesoro común en la barra superior', 'Repartir a partes iguales', 'Cambio de monedas e historial'],
-    sinElla: 'Se quitan el tesoro común y su pantalla; cada personaje conserva sus monedas en la ficha.',
-  },
+  // «Tesoro y monedas» ya no es una herramienta (2026-12-11): las monedas van siempre en la bolsa de cada uno
   {
     id: 'biblioteca', grupo: 'mundo', porDefecto: true, nombre: 'Biblioteca de objetos',
     lema: 'Catálogo de objetos listos para dar a la party',
@@ -131,7 +126,7 @@ export const HERRAMIENTAS: DefHerramienta[] = [
   {
     id: 'tiendas', grupo: 'mundo', porDefecto: true, nombre: 'Tiendas',
     lema: 'Tiendas de los PNJ y trueque con el Máster: comprar, vender y regatear',
-    incluye: ['El Máster monta tiendas con artículos de la biblioteca o del compendio, precio y existencias', 'La party compra y vende desde su cesta, con las monedas del personaje o del tesoro común', 'Regatear: oferta, Persuasión y contraoferta del Máster', 'El trato se cierra entero: monedas, objetos y existencias a la vez'],
+    incluye: ['El Máster monta tiendas con artículos de la biblioteca o del compendio, precio y existencias', 'La party compra y vende desde su cesta, con la bolsa del personaje o la bolsa común', 'Regatear: oferta, Persuasión y contraoferta del Máster', 'El trato se cierra entero: monedas, objetos y existencias a la vez'],
     sinElla: 'Desaparece la pestaña Tiendas; las tiendas y los tratos se guardan para cuando vuelva.',
   },
   {
@@ -193,7 +188,7 @@ const HECHAS = HERRAMIENTAS.filter((h) => !h.pronto).map((h) => h.id);
 export const PLANTILLAS: { id: IdPlantilla; nombre: string; lema: string; activas: IdHerramienta[] }[] = [
   { id: 'completa', nombre: 'Todo el cofre', lema: 'Todas las herramientas, también el hambre', activas: HECHAS },
   { id: 'clasica', nombre: 'Clásica', lema: 'Todo menos la regla casera del hambre', activas: HECHAS.filter((id) => id !== 'hambre') },
-  { id: 'ligera', nombre: 'Solo inventario', lema: 'El cofre y el tesoro, sin nada más', activas: ['tesoro'] },
+  { id: 'ligera', nombre: 'Solo inventario', lema: 'El cofre y las bolsas de monedas, sin nada más', activas: [] },
 ];
 
 export const seleccionDePlantilla = (id: IdPlantilla): SeleccionHerramientas => {

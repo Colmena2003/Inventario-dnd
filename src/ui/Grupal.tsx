@@ -3,12 +3,13 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { hoja, type AtaqueArma } from '../domain/hoja';
 import {
-  cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre,
+  cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre, totalEnPo,
 } from '../domain/reglas';
 import { ORDENES } from '../domain/reglas';
 import type { Personaje, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
+import { BotonBolsaMonedas } from './BolsaMonedas';
 import { useDobleClic } from './Dialogos';
 import { UI, type ClaveIcono } from './iconos';
 import { ClasesConIcono } from './clases';
@@ -162,7 +163,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
       <header className="col-cab">
         <BotonMenu className="ibtn" etiqueta={`Opciones de ${p.nombre}`} opciones={opciones}><Icono d={UI.menu} /></BotonMenu>
         <h2 title={p.nombre}>{p.nombre}</h2>
-        <div className="oro" title="Piezas de oro">{fmtNum(p.monedas.po)}<Moneda k="po" tam={20} /></div>
+        <BotonBolsaMonedas bolsa={{ personajeId: p.id }} className="oro"><span>{fmtNum(p.monedas.po)}<Moneda k="po" tam={20} titulo={false} /></span></BotonBolsaMonedas>
       </header>
       <div className="col-sub">
         <span className="col-sub-linea">{p.raza} · <ClasesConIcono clases={p.clases} /></span>
@@ -278,6 +279,9 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
         </div>
         <div className="alijo-sub">
           <span>Cofre común · cualquiera puede dejar o tomar</span>
+          <BotonBolsaMonedas bolsa="tesoro" className="alijo-bolsa" titulo="Bolsa común: las monedas de la party">
+            <span className="moneda-v">{fmtNum(Math.round(totalEnPo(estado.party.tesoro) * 10) / 10)}<Moneda k="po" tam={18} titulo={false} /></span>
+          </BotonBolsaMonedas>
           <button type="button" className="chip anadir-alijo" aria-label="Añadir objeto al alijo" title="Añadir objeto al alijo" onClick={() => editor.nuevo({ propietario: { tipo: 'alijo' } })}>
             <Icono d={UI.mas} size={13} />
           </button>

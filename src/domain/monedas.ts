@@ -120,7 +120,7 @@ export function historialDe(e: Estado, b: Bolsa): { r: RegistroMonedas; d: Moned
 }
 
 const nombreBolsa = (e: Estado, b: Bolsa) =>
-  b === 'tesoro' ? 'el tesoro común' : e.personajes.find((p) => p.id === b.personajeId)?.nombre ?? '¿?';
+  b === 'tesoro' ? 'la bolsa común' : e.personajes.find((p) => p.id === b.personajeId)?.nombre ?? '¿?';
 
 export type ResultadoMonedas = { ok: true; estado: Estado } | { ok: false; motivo: string };
 
@@ -140,7 +140,7 @@ export function aplicarMonedas(e: Estado, cambios: Cambio[], actor: string, desc
       p.monedas = sumar(p.monedas, c.delta);
     }
   }
-  if (CLAVES.some((k) => tesoro[k] < 0)) return { ok: false, motivo: 'No hay tantas monedas en el tesoro común' };
+  if (CLAVES.some((k) => tesoro[k] < 0)) return { ok: false, motivo: 'No hay tantas monedas en la bolsa común' };
   const siguiente: Estado = { ...e, party: { ...e.party, tesoro }, personajes };
   for (const p of personajes) {
     if (CLAVES.some((k) => p.monedas[k] < 0)) return { ok: false, motivo: `${p.nombre} no tiene tantas monedas` };

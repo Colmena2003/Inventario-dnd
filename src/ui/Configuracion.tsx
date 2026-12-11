@@ -283,7 +283,7 @@ function MonedasCampana({ esDm }: { esDm: boolean }) {
           );
         })}
       </div>
-      <span className="ayuda">Las que quites desaparecen del tesoro, las fichas y el reparto. Lo que hubiera de ellas se cambia por las que quedan, sin perder valor.</span>
+      <span className="ayuda">Las que quites desaparecen de las bolsas de monedas. Lo que hubiera de ellas se cambia por las que quedan, sin perder valor.</span>
     </div>
   );
 }

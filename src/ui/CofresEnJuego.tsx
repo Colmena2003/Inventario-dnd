@@ -299,14 +299,14 @@ function AperturaCofre({ c, fallo, onCerrar }: { c: Cofre; fallo?: IntentoCofre;
               <li className="ap-carta ap-monedas">
                 <span className="ap-arte ap-monedas">{CLAVES.filter((k) => salio!.monedas[k] > 0).map((k) => <Dinero key={k} k={k} cantidad={salio!.monedas[k]} tam={26} />)}</span>
                 <b className="ap-nombre">Monedas</b>
-                <span className="ap-sub">al tesoro común</span>
+                <span className="ap-sub">a la bolsa común</span>
               </li>
             )}
             {fase === 'resumen' && !objetos.length && !hayMonedas && <li className="ap-vacio">Estaba vacío.</li>}
           </ul>
         )}
         {/* Lo que sale, leído en voz alta */}
-        <p className="sr-only" aria-live="polite">{fase === 'cartas' && ultimo ? `${ultimo.cantidad > 1 ? `${ultimo.cantidad} ` : ''}${ultimo.nombre}, ${ultimo.rareza}` : fase === 'resumen' && salio ? (objetos.length ? 'Lo que nadie coja se queda en el alijo' : 'Todo va al tesoro de la party') : ''}</p>
+        <p className="sr-only" aria-live="polite">{fase === 'cartas' && ultimo ? `${ultimo.cantidad > 1 ? `${ultimo.cantidad} ` : ''}${ultimo.nombre}, ${ultimo.rareza}` : fase === 'resumen' && salio ? (objetos.length ? 'Lo que nadie coja se queda en el alijo' : 'Todo va a la bolsa común de la party') : ''}</p>
 
         <footer className="ap-pie">
           <div className="ap-velocidad" role="radiogroup" aria-label="Velocidad de la apertura">
@@ -322,7 +322,7 @@ function AperturaCofre({ c, fallo, onCerrar }: { c: Cofre; fallo?: IntentoCofre;
           </div>
           {fase === 'resumen' ? (
             <>
-              {(objetos.length > 0 || hayMonedas) && <span className="ap-alijo">{objetos.length ? 'Lo que nadie coja se queda en el alijo' : 'Todo va al tesoro de la party'}</span>}
+              {(objetos.length > 0 || hayMonedas) && <span className="ap-alijo">{objetos.length ? 'Lo que nadie coja se queda en el alijo' : 'Todo va a la bolsa común de la party'}</span>}
               <button type="button" className="btn pri" onClick={onCerrar} autoFocus>Cerrar</button>
             </>
           ) : fase === 'espera' ? (

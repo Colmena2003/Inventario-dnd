@@ -22,7 +22,7 @@ describe('herramientas de la campaña', () => {
     const e = nuevaCampana({ nombre: 'Sin hambre' }, '2024', 1, sel);
     expect(usa(e, 'hambre')).toBe(false);
     expect(usa(e, 'bestiario')).toBe(false);
-    expect(usa(e, 'tesoro')).toBe(true);
+    expect(usa(e, 'biblioteca')).toBe(true);
     expect(e.party.reglas?.edicion).toBe('2024');
   });
 
