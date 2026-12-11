@@ -122,8 +122,8 @@ function Ventana({ bolsa }: { bolsa: Bolsa }) {
             ? <button type="button" className="ajustes-volver" aria-label="Volver a la bolsa" onClick={volver}>‹</button>
             : <span className="slot has bm-slot" aria-hidden="true"><Icono d={ICONO_BOLSA} /></span>}
           <div className="bm-titulo">
-            <h2>{titulo}{vista !== 'monedas' && <small> · {SUB[vista]}</small>}</h2>
-            <span>{comun ? 'En el alijo de la party' : 'La lleva encima'}</span>
+            <h2>{titulo}</h2>
+            <span>{vista !== 'monedas' ? <b className="bm-sub">{SUB[vista]}</b> : comun ? 'En el alijo de la party' : 'La lleva encima'}</span>
           </div>
           <div className="bm-total"><span>Vale en total</span><b>{fmtPo(totalEnPo(m))} <Moneda k="po" tam={24} /></b></div>
           <button type="button" className="ibtn" aria-label={`Cerrar ${titulo}`} title="Cerrar" onClick={cerrarBolsa}><Icono d={UI.cruz} /></button>
@@ -143,11 +143,12 @@ function Ventana({ bolsa }: { bolsa: Bolsa }) {
 function VistaMonedas({ bolsa, puede, onVista, onArrastrar }: {
   bolsa: Bolsa; puede: boolean; onVista: (v: Vista) => void; onArrastrar: (k: ClaveMoneda, a: Bolsa | null) => void;
 }) {
-  const { estado, monedas } = useCofre();
+  const { estado, monedas, rol } = useCofre();
   const avisar = useAvisar();
   const m = monedasDeBolsa(estado, bolsa);
   const activas = monedasActivas(estado);
   const comun = bolsa === 'tesoro';
+  const esDm = rol?.tipo === 'dm';
   const nombre = comun ? 'la bolsa común' : `la bolsa de ${primerNombre(estado.personajes.find((p) => p.id === (bolsa as { personajeId: string }).personajeId)?.nombre ?? '')}`;
   // Añadir o quitar a mano: quien puede sacar de ella (el Máster en cualquiera; el jugador en la suya; la común, todos)
   const ajusta = puede;
@@ -178,7 +179,8 @@ function VistaMonedas({ bolsa, puede, onVista, onArrastrar }: {
           <button type="button" className="btn sec" disabled={vacia(m)} onClick={() => onVista('juntar')}>Juntar monedas</button>
           <button type="button" className="btn sec" disabled={vacia(m)} onClick={() => onArrastrar(activas.find((k) => m[k] > 0) ?? activas[0], null)}>Pasar…</button>
         </>}
-        {comun && puede && <button type="button" className="btn sec" disabled={vacia(m) || !estado.personajes.length} onClick={() => onVista('repartir')}>Repartir</button>}
+        {/* Repartir a partes iguales lo hace el Máster (diseño aprobado, punto 6) */}
+        {comun && esDm && <button type="button" className="btn sec" disabled={vacia(m) || !estado.personajes.length} onClick={() => onVista('repartir')}>Repartir</button>}
         <button type="button" className="btn sec" onClick={() => onVista('historial')}>Historial</button>
         {comun && <button type="button" className="btn sec" onClick={() => onVista('resumen')}>Resumen de la party</button>}
       </div>
@@ -286,7 +288,8 @@ function VistaCambio({ bolsa, onHecho }: { bolsa: Bolsa; onHecho: () => void }) 
   const m = monedasDeBolsa(estado, bolsa);
   const activas = monedasActivas(estado);
   const [de, setDe] = useState<ClaveMoneda>(() => [...activas].reverse().find((k) => m[k] > 0) ?? activas[activas.length - 1]);
-  const [a, setA] = useState<ClaveMoneda>(() => activas.find((k) => k !== de && (activas.indexOf(k) < activas.indexOf(de))) ?? activas.find((k) => k !== de) ?? de);
+  // Por defecto, la moneda inmediatamente mayor (de cobre a plata, de plata a electro…); si es la mayor, la siguiente
+  const [a, setA] = useState<ClaveMoneda>(() => activas.slice(0, activas.indexOf(de)).pop() ?? activas.find((k) => k !== de) ?? de);
   const [n, setN] = useState(() => m[de]);
   const c = cambioDivisa(Math.min(n, m[de]), de, a);
   const motivo = de === a ? 'Elige dos monedas distintas'
@@ -349,7 +352,7 @@ function VistaJuntar({ bolsa, onHecho }: { bolsa: Bolsa; onHecho: () => void }) 
   const despues = juntarMonedas(m, monedasActivas(estado));
   const igual = (Object.keys(m) as ClaveMoneda[]).every((k) => m[k] === despues[k]);
   const aceptar = () => {
-    const r = monedas([{ bolsa, delta: sumar(despues, { ppt: -m.ppt, po: -m.po, pe: -m.pe, pp: -m.pp, pc: -m.pc }) }], `Juntó sus monedas: ${texto(m)} → ${texto(despues)}`);
+    const r = monedas([{ bolsa, delta: sumar(despues, { ppt: -m.ppt, po: -m.po, pe: -m.pe, pp: -m.pp, pc: -m.pc }) }], 'Juntó sus monedas en las más grandes');
     if (!r.ok) return avisar(r.motivo, true);
     avisar('Monedas juntadas');
     onHecho();

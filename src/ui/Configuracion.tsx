@@ -2,7 +2,7 @@
 // aquí solo lo ve él. El engranaje abre un menú: color del tema (src/styles/tema.css) y registro de
 // actualizaciones (./novedades), con un aviso mientras haya alguna que no ha abierto.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { edicionDe, nombreEdicion } from '../domain/ediciones';
 import { cuantasActivas, cuantasDisponibles, herramientasDe, usa } from '../domain/herramientas';
 import { monedasActivas, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
@@ -88,7 +88,7 @@ const TIPO_CAMBIO: Record<TipoCambio, string> = { nuevo: 'Nuevo', cambio: 'Cambi
 
 type Vista = 'menu' | 'reglas' | 'tema' | 'novedades' | 'miembros';
 const TITULO_VISTA: Record<Vista, string> = {
-  menu: 'Ajustes', reglas: 'Reglas de la partida', tema: 'Cambiar tema', novedades: 'Registro de actualizaciones', miembros: 'Quién hay en la campaña',
+  menu: 'Ajustes', reglas: 'Configuración de la partida', tema: 'Cambiar tema', novedades: 'Registro de actualizaciones', miembros: 'Quién hay en la campaña',
 };
 
 /**
@@ -195,6 +195,7 @@ function ReglasPartida() {
   const esDm = rol?.tipo === 'dm';
   return (
     <div className="reglas-partida">
+      <span className="k cfg-apartado">Edición</span>
       <SelectorEdicion valor={ed} onCambio={(v) => cambiarEdicion(v)} deshabilitado={!esDm} etiqueta="Edición de las reglas" />
       <p>
         Jugáis con <b>{nombreEdicion(ed)}</b>. Cambia cómo funcionan el agotamiento y las condiciones en las fichas,
@@ -207,7 +208,7 @@ function ReglasPartida() {
       <MonedasCampana esDm={esDm} />
       <ReglasDeMesa esDm={esDm} />
       <Automatismos esDm={esDm} />
-      <footer><span>{esDm ? 'Lo ve así toda la party.' : 'Solo el DM puede cambiar las reglas de la partida.'}</span></footer>
+      <footer><span>{esDm ? 'Lo ve así toda la party.' : 'Solo el DM puede cambiar la configuración de la partida.'}</span></footer>
     </div>
   );
 }
@@ -218,7 +219,7 @@ function ReglasDeMesa({ esDm }: { esDm: boolean }) {
   const valor = estado.party.reglas?.mesa ?? {};
   return (
     <div className={`reglas-mesa ${esDm ? '' : 'solo-ver'}`}>
-      <span className="k">Reglas de la mesa</span>
+      <span className="k cfg-apartado">Reglas de la partida</span>
       <ElegirReglasMesa valor={valor} conTablero={usa(estado, 'tablero')}
         onCambio={(r) => {
           if (!esDm) return;
@@ -235,7 +236,7 @@ function Automatismos({ esDm }: { esDm: boolean }) {
   if (!usa(estado, 'automatizacion')) return null;
   return (
     <div className="automatismos">
-      <span className="k">Lo que hace la app sola</span>
+      <span className="k cfg-apartado">Lo que hace la app sola</span>
       {AUTOMATISMOS.map((a) => {
         const modo = modoAutomatismo(estado, a.id);
         const modos: { id: ModoAutomatismo; texto: string }[] = [
@@ -269,7 +270,7 @@ function MonedasCampana({ esDm }: { esDm: boolean }) {
   };
   return (
     <div className="monedas-campana">
-      <span className="k">Monedas de la campaña</span>
+      <span className="k cfg-apartado">Monedas de la campaña</span>
       <div className="chips" role="group" aria-label="Monedas de la campaña">
         {MONEDAS.map((m) => {
           const on = activas.includes(m.k);
@@ -302,6 +303,20 @@ export function BotonConfiguracion() {
   const ancla = useRef<HTMLSpanElement>(null);
   const cerrar = useCallback(() => setAbierto(false), []);
   useCerrarFuera(ancla, abierto, cerrar);
+  // Que la ventana no se salga de la pantalla: su alto máximo es el hueco que le queda (hacia abajo en el cofre, hacia
+  // arriba en la Mesa, donde se abre desde abajo) y lo demás se ve desplazándola
+  const panel = useRef<HTMLDivElement>(null);
+  const [altoMax, setAltoMax] = useState<number | undefined>();
+  useLayoutEffect(() => {
+    const el = panel.current, lienzo = el?.closest('.lienzo');
+    if (!el || !lienzo) return;
+    const r = el.getBoundingClientRect(), l = lienzo.getBoundingClientRect();
+    const escala = l.height / (lienzo as HTMLElement).offsetHeight || 1;
+    // Se abre hacia arriba si empieza por encima del botón que la abre (en la Mesa)
+    const haciaArriba = !!ancla.current && r.top < ancla.current.getBoundingClientRect().top;
+    const hueco = (haciaArriba ? r.bottom - l.top : l.bottom - r.top) / escala - 16;
+    setAltoMax(Math.max(240, Math.floor(hueco)));
+  }, [abierto, vista]);
 
   // El registro de novedades es largo: se trae en segundo plano, no con la app (A5.2, peso de la web)
   const [NOVEDADES, setNovedades] = useState<Novedad[]>([]);
@@ -340,7 +355,7 @@ export function BotonConfiguracion() {
       {datos && <DialogoDatosCampana inicial={datos} onCerrar={() => setDatos(null)} />}
       {atajos && <VentanaAtajos onCerrar={() => setAtajos(false)} />}
       {abierto && (
-        <div className={`panel filtros-panel config-panel vista-${vista}`} role="dialog" aria-label={TITULO_VISTA[vista]}>
+        <div ref={panel} className={`panel filtros-panel config-panel vista-${vista}`} role="dialog" aria-label={TITULO_VISTA[vista]} style={altoMax ? { maxHeight: altoMax } : undefined}>
           <header className="ajustes-cab">
             {vista !== 'menu' && (
               <button type="button" className="ajustes-volver" aria-label="Volver a Ajustes" onClick={() => setVista('menu')}>‹</button>
@@ -375,7 +390,7 @@ export function BotonConfiguracion() {
               )}
               <button type="button" className="ajustes-op" onClick={() => setVista('reglas')}>
                 <Icono d={UI.biblioteca} />
-                <span className="ajustes-op-t">Reglas de la partida</span>
+                <span className="ajustes-op-t">Configuración de la partida</span>
                 <span className="etq-edicion">{edicionDe(estado)}</span>
                 <span className="ajustes-flecha" aria-hidden="true">›</span>
               </button>
