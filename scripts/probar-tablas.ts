@@ -274,6 +274,22 @@ async function main() {
       const { error } = await f();
       comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
     }
+    // ── Qué puede cambiar el jugador de la suya (26-iniciativa.sql) ──
+    // Con la regla por defecto ('antes'), empezado el combate su puesto ya no cambia, ni saltándose la pantalla
+    const propia = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'iniciativa' }, p_cambios: [{ t: 'party', id: 'encuentro', v: vEnc(), set: { orden: jug.estado.encuentro!.orden.map((p) => (p.id === pj2.id ? { ...p, iniciativa: 30 } : p)) } }] });
+    comprobar('con el combate empezado, un jugador no cambia su propia iniciativa (regla «antes»)', propia.error?.code === '42501', propia.error ? propia.error.code! : 'lo dejó');
+    // Con «También en combate», sí; a mitad de ronda escribe la ronda fija con el orden que había
+    const siempre = await dm.hacer(codigo, { tipo: 'reglas-mesa', reglas: { iniciativaJugadores: 'siempre' } });
+    await jug.bajar(codigo);
+    const corrige = await jug.hacer(codigo, { tipo: 'iniciativa', puestos: [puestoFijo(jug.estado, pj2.id, 13, undefined, 'jugador')!] });
+    await dm.bajar(codigo);
+    comprobar('con la regla «siempre», el jugador corrige la suya en combate (y queda fija la ronda)', siempre.ok && corrige.ok
+      && dm.estado.encuentro?.orden.find((p) => p.id === pj2.id)?.iniciativa === 13 && dm.estado.encuentro?.rondaFija?.ronda === 1, JSON.stringify({ siempre, corrige, fija: dm.estado.encuentro?.rondaFija }));
+    const fijaFalsa = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'iniciativa' }, p_cambios: [{ t: 'party', id: 'encuentro', v: v(jug, 'party:encuentro'), set: { rondaFija: { ronda: 1, ids: [pj2.id] } } }] });
+    comprobar('un jugador no se inventa el orden de la ronda', fijaFalsa.error?.code === '42501', fijaFalsa.error ? fijaFalsa.error.code! : 'lo dejó');
+    const vuelve = await dm.hacer(codigo, { tipo: 'reglas-mesa', reglas: { iniciativaJugadores: 'antes' } });
+    comprobar('el Máster vuelve a la regla por defecto', vuelve.ok, JSON.stringify(vuelve));
+    await jug.bajar(codigo);
     const t1 = await dm.hacer(codigo, { tipo: 'cambiar-turno', dir: 1, desde: pj1.id });
     // En el turno del lobo, el DM lo asusta «hasta el final del próximo turno» de pj2: acabará cuando el jugador termine
     const susto = await dm.hacer(codigo, { tipo: 'condiciones', personajeId: lobo1.id, anadir: ['Asustado'], detalle: { desde: Date.now(), duracion: { tipo: 'turno', momento: 'fin', de: pj2.id } } });
@@ -558,6 +574,25 @@ async function main() {
       JSON.stringify({ abre, salio: abiertoJ?.abierto }));
     const otraVez = await dm.hacer(codigo, { tipo: 'abrir-cofre', cofreId: 'co-a' }).catch((e: Error) => ({ ok: false, error: e.message }));
     comprobar('y no se abre dos veces', !otraVez.ok, JSON.stringify(otraVez));
+
+    // ── Cofres, fase 3 (26-cofres-llaves.sql): llaves y pruebas; la CD y la mejora no salen del servidor ──
+    const cF = await dm.hacer(codigo, { tipo: 'guardar-cofre', cofreId: 'co-f', datos: { ...datosC, nombre: 'Forzable', visible: true, cerrado: true, prueba: 'herramientas', cd: 37, mejora: 41 } });
+    comprobar('el DM prepara uno que se puede forzar (CD y mejora secretas)', cF.ok, JSON.stringify(cF));
+    await jug.leer(codigo);
+    const fJ = jug.estado.cofres?.find((c) => c.id === 'co-f');
+    comprobar('el jugador sabe con qué se fuerza pero no la CD ni la mejora', fJ?.prueba === 'herramientas' && fJ.cd === undefined && fJ.mejora === undefined
+      && !jug.ultimoJson.includes('"cd"') && !jug.ultimoJson.includes('"mejora"'), JSON.stringify(fJ));
+    const conLlaveSin = await coRpc('pedir-cofre', { id: 'co-l', v: vc('co-l'), set: { pide: { fecha: 1, actor: 'x', personajeId: pj2.id, metodo: 'llave' } } });
+    comprobar('no pide abrir con llave uno que no tiene llave', conLlaveSin.error?.code === '42501', err(conLlaveSin));
+    const forzarMal = await coRpc('pedir-cofre', { id: 'co-l', v: vc('co-l'), set: { pide: { fecha: 1, actor: 'x', personajeId: pj2.id, metodo: 'forzar', total: 30 } } });
+    comprobar('ni forzar uno que no se puede forzar', forzarMal.error?.code === '42501', err(forzarMal));
+    const fuerza = await jug.hacer(codigo, { tipo: 'pedir-cofre', cofreId: 'co-f', personajeId: pj2.id, metodo: 'forzar', total: 12 });
+    await dm.bajar(codigo);
+    comprobar('pide forzarlo con su tirada y al DM le llega', fuerza.ok && dm.estado.cofres?.find((c) => c.id === 'co-f')?.pide?.total === 12, JSON.stringify(fuerza));
+    const rechaza = await dm.hacer(codigo, { tipo: 'rechazar-cofre', cofreId: 'co-f', motivo: 'la cerradura resiste' });
+    await jug.bajar(codigo);
+    comprobar('la app del DM no lo abre y el intento queda a la vista', rechaza.ok && jug.estado.cofres?.find((c) => c.id === 'co-f')?.intentos?.[0]?.total === 12
+      && !jug.estado.cofres?.find((c) => c.id === 'co-f')?.pide, JSON.stringify(rechaza));
 
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;

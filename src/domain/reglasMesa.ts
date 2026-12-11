@@ -17,6 +17,19 @@ export type ReglaCritico = 'doblar' | 'maximo';
 /** Cuánto duran los descansos (Guía del Máster): normales, heroicos (más cortos) o realistas (más largos). */
 export type ReglaDescanso = 'normal' | 'heroico' | 'realista';
 
+/**
+ * Los empates de iniciativa. El reglamento (2014 y 2024) los deja al Máster y a los jugadores; muchas mesas usan la DES.
+ * 'des': gana el de más DES y, si siguen empatados, los personajes. 'personajes': los personajes antes que las criaturas
+ * y, entre iguales, la DES. En los dos casos el Máster puede reordenarlos a mano.
+ */
+export type ReglaEmpate = 'des' | 'personajes';
+/**
+ * Qué puede cambiar un jugador de la iniciativa de su personaje cuando ya la tiene puesta (tirar la primera vez, siempre):
+ * 'antes', corregirla o repetirla hasta que empieza el combate; 'siempre', también durante el combate; 'nunca', solo la
+ * cambia el Máster. El Máster puede siempre.
+ */
+export type ReglaIniciativaJugadores = 'antes' | 'siempre' | 'nunca';
+
 /** Qué ven los jugadores de la vida de los monstruos (vidaToken.ts, ModoVida): el velo a cuartos, todo o nada (M-2). */
 export type ReglaVidaMonstruos = 'barra' | 'cifras' | 'oculta';
 
@@ -27,12 +40,14 @@ export interface ReglasMesa {
   descansos?: ReglaDescanso;
   vidaMonstruos?: ReglaVidaMonstruos;
   defensasMonstruos?: ReglaDefensasMonstruos;
+  empateIniciativa?: ReglaEmpate;
+  iniciativaJugadores?: ReglaIniciativaJugadores;
 }
 
 /** Qué saben los jugadores de las defensas de los monstruos (fichaCriatura.ts): las vulnerabilidades, nunca. */
 export type ReglaDefensasMonstruos = 'visibles' | 'ocultas';
 
-export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles' };
+export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles', empateIniciativa: 'des', iniciativaJugadores: 'antes' };
 
 /** Las reglas que aún no aplica la app (las del Cofre: «pide al Cofre» en docs/hoja-de-ruta/ESTADO-MESA.md). */
 export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>([]);
@@ -65,6 +80,15 @@ export const OPCIONES_REGLAS_MESA = {
   defensasMonstruos: [
     { id: 'visibles', nombre: 'Resistencias e inmunidades a la vista', texto: 'Los jugadores ven en el token a qué resiste o es inmune. Las vulnerabilidades, solo el Máster.' },
     { id: 'ocultas', nombre: 'Todo oculto', texto: 'Los jugadores lo descubren pegando: ni resistencias ni inmunidades a la vista.' },
+  ],
+  empateIniciativa: [
+    { id: 'des', nombre: 'Más Destreza primero', texto: 'Con el mismo número, va antes el de más DES; si siguen igual, los personajes. El Máster puede reordenarlos.' },
+    { id: 'personajes', nombre: 'Los personajes primero', texto: 'Con el mismo número, los personajes van antes que las criaturas; entre iguales, la DES.' },
+  ],
+  iniciativaJugadores: [
+    { id: 'antes', nombre: 'Hasta que empieza el combate', texto: 'Cada jugador tira y puede corregir o repetir su iniciativa hasta empezar. Luego, solo el Máster.' },
+    { id: 'siempre', nombre: 'También en combate', texto: 'Cada jugador puede corregir su iniciativa en cualquier momento. El cambio cuenta desde la ronda siguiente.' },
+    { id: 'nunca', nombre: 'Solo la primera tirada', texto: 'Cada jugador tira una vez; cualquier corrección la hace el Máster.' },
   ],
 } as const satisfies { [K in keyof ReglasMesa]-?: readonly { id: NonNullable<ReglasMesa[K]>; nombre: string; texto: string }[] };
 

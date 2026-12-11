@@ -9,13 +9,15 @@
 
 import { TipoDanoBg3 } from '../danoBg3';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type MutableRefObject, type RefObject } from 'react';
-import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa } from '../../domain/hudMesa';
+import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa as reordenarHuecos } from '../../domain/hudMesa';
 import { actorDe } from '../../domain/actor';
 import { estadoMuerte } from '../../domain/automatizacion';
 import { centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante } from '../../domain/combateMesa';
 import { origenesRecurso, RECURSOS_TURNO, recursoDe } from '../../domain/economia';
 import { enCombate } from '../../domain/accionesComunes';
-import { ordenVisible } from '../../domain/iniciativa';
+import { actua, ordenVisible } from '../../domain/iniciativa';
+import { Confirmar } from '../Confirmar';
+import { VentanaIniciativa } from './VentanaIniciativa';
 import { ordenDesdeTurno } from '../../domain/mesaPaneles';
 import { ABREV_CAR } from '../../domain/catalogo';
 import { reglasMesaDe } from '../../domain/reglasMesa';
@@ -75,6 +77,8 @@ export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: str
   const enc = estado.encuentro;
   const turno = enc?.activo ? enc.turno : null;
   const antes = useRef<string | null>(turno);
+  const pasarTurnoRef = useRef(pasarTurno);
+  pasarTurnoRef.current = pasarTurno;
   const vivo = useRef({ estado, centrar, seguir });
   vivo.current = { estado, centrar, seguir };
   useEffect(() => {
@@ -83,6 +87,14 @@ export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: str
     if (!turno || previo === turno) return;
     const { estado: e, centrar: c, seguir: s } = vivo.current;
     if (s) c(turno);
+    // El turno cae en alguien que no puede actuar (una criatura derrotada y oculta que el jugador no veía al terminar su
+    // turno, INC-12 n.º 1): el navegador del Máster lo pasa solo
+    const pt = e.encuentro?.orden.find((p) => p.id === turno);
+    if (esDm && pt && e.encuentro && !actua(e, pt, e.encuentro.ronda)) {
+      const error = pasarTurnoRef.current(1);
+      if (error) avisar(error, true);
+      return;
+    }
     if (esDm) {
       const con = criaturasConGuarida(e);
       if (con.length && cruzaGuarida(e.encuentro?.orden ?? [], previo, turno)) {
@@ -155,7 +167,7 @@ function useDeslizar(lista: RefObject<HTMLElement>, clave: string) {
 export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
   esDm: boolean; onCentrar: (id: string) => void; seguir: boolean; onSeguir: () => void;
 }) {
-  const { estado, rol, pasarTurno, tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, terminarCombate, hacerMesa } = useCofre();
+  const { estado, rol, pasarTurno, tirarIniciativa, fijarIniciativa, reordenarIniciativa, quitarDeIniciativa, empezarCombate, terminarCombate, hacerMesa } = useCofre();
   const info = useInfoHud();
   const fichaPuesto = (nombre: string, categoria: string, ayuda: string): FichaInfo => ({ nombre, categoria, tono: 'neutro', ayuda });
   const avisar = useAvisar();
@@ -163,6 +175,9 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
   const { compacto } = useLienzo();
   const [agrupar, setAgrupar] = useState(true);
   const [tirando, setTirando] = useState(false);
+  // La ventana de la iniciativa de uno (desglose, tirar con opciones, corregir…) y la confirmación de terminar
+  const [ventana, setVentana] = useState<string | null>(null);
+  const [terminando, setTerminando] = useState(false);
   // El Máster elige un token con un clic para enseñarlo con Mayús + Z (también vale dejar el ratón encima)
   const [sel, setSel] = useState<string | null>(null);
   // «Cambiar el orden»: el orden que va dejando el Máster al arrastrar, hasta que lo guarda
@@ -178,6 +193,10 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
     : ordenDesdeTurno(orden, turno);
   useDeslizar(lista, cinta.map((x) => x.item.id).join('|') + (reorden ? '#' : ''));
   if (!enc || (orden.length === 0 && esperan.length === 0)) return null;
+  const abrir = (id: string) => {
+    // El Máster, cualquiera; un jugador, los personajes (el suyo para cambiarlo; los demás, solo para ver de dónde sale)
+    if (esDm || estado.personajes.some((p) => p.id === id)) setVentana(id);
+  };
   const propio = rol?.tipo === 'jugador' ? rol.personajeId : null;
   const fallo = (error: string | null | undefined) => { if (error) avisar(error, true); };
   const guarida = esDm && !reorden && criaturasConGuarida(estado).length > 0 ? huecoGuarida(orden) : null;
@@ -188,18 +207,22 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
   const tirar = async (ids: string[], o: { sorprendidos?: string[]; agrupar?: boolean } = {}) => {
     if (tirando || !ids.length) return;
     setTirando(true);
-    try { fallo(await tirarIniciativa(ids, o)); } finally { setTirando(false); }
+    // Solo los que aún no la tienen: un doble clic o un retraso no la tiran dos veces
+    try { fallo(await tirarIniciativa(ids, { ...o, siFalta: true, alHecho: (ps) => avisar(`Iniciativa tirada: ${ps.length === 1 ? `${actorDe(estado, ps[0].id)?.nombre ?? ''} ${ps[0].iniciativa}` : `${ps.length} participantes`}`) })); } finally { setTirando(false); }
   };
   const sacar = (id: string) => {
     if (enc.orden.some((p) => p.id === id)) fallo(quitarDeIniciativa([id]));
     if (enc.esperando?.includes(id)) fallo(hacerMesa({ tipo: 'fuera-del-combate', actorIds: [id] }));
   };
-  const terminar = () => { if (window.confirm('¿Terminar el combate? Se olvidan la iniciativa y las rondas.')) fallo(terminarCombate()); };
+  const terminar = () => setTerminando(true);
   const guardarOrden = () => {
     if (!reorden) return;
-    const cambios = reordenarIniciativa(enc.orden, [...reorden, ...enc.orden.map((p) => p.id).filter((id) => !reorden.includes(id))]);
+    const cambios = reordenarHuecos(enc.orden, [...reorden, ...enc.orden.map((p) => p.id).filter((id) => !reorden.includes(id))]);
     if (!cambios) { avisar('Ese orden no cabe en las iniciativas posibles', true); return; }
-    for (const c of cambios) { const error = fijarIniciativa(c.id, c.iniciativa); if (error) { avisar(error, true); break; } }
+    // Todo en una sola acción: si no se puede, no queda a medias
+    const error = reordenarIniciativa(cambios);
+    if (error) { avisar(error, true); return; }
+    if (cambios.length) avisar('Orden guardado: cada cambio sale como ajuste del Máster');
     setReorden(null);
   };
   const menuDe = (ev: MouseEvent, id: string, espera: boolean) => {
@@ -209,6 +232,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
     const puesto = enc.orden.find((p) => p.id === id);
     menu(ev, [
       { titulo: nombre },
+      { texto: espera ? 'Tirar con opciones… (ventaja, a mano)' : 'Ver y cambiar su iniciativa…', onClick: () => setVentana(id) },
       ...(espera ? [
         { texto: 'Tirar su iniciativa', onClick: () => void tirar([id]) },
         { texto: 'Tirarla sorprendido', onClick: () => void tirar([id], { sorprendidos: [id] }) },
@@ -279,7 +303,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
             <li key={p.id} data-id={p.id} className={`ini-p af-${af} ${actua ? 'turno' : ''} ${vuelta ? 'hecho' : ''} ${oculta ? 'oculta' : ''}`}
               aria-current={actua ? 'step' : undefined}
               aria-label={`${a.nombre} · iniciativa ${p.iniciativa}`}
-              {...info(() => fichaPuesto(a.nombre, `Iniciativa ${p.iniciativa} · ${NOMBRE_AFILIACION[af]}${oculta ? ' · oculta' : ''}`, reorden ? 'Arrástralo a su puesto' : `Clic: ver su ficha en el mapa${esDm ? ' · Mayús + Z: enseñarlo · Clic derecho: más' : ''}`), 'abajo')}
+              {...info(() => fichaPuesto(a.nombre, `Iniciativa ${p.iniciativa} · ${NOMBRE_AFILIACION[af]}${oculta ? ' · oculta' : ''}`, reorden ? 'Arrástralo a su puesto' : `Clic: ver su ficha en el mapa · Clic en el número: de dónde sale${esDm ? ' · Mayús + Z: enseñarlo · Clic derecho: más' : ''}`), 'abajo')}
               onClick={() => { if (reorden) return; onCentrar(p.id); if (esDm) setSel((x) => (x === p.id ? null : p.id)); }}
               onContextMenu={(ev) => menuDe(ev, p.id, false)} {...arrastre(p.id)}>
               <span className="ini-retrato">
@@ -287,7 +311,11 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
                   modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} turno={actua} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
                 <span className="ini-ins" onClick={(ev) => ev.stopPropagation()}><FilaInsignias actor={a} max={3} tam={17} lado="abajo" sinTono /></span>
               </span>
-              <span className="ini-placa"><b>{p.iniciativa}</b></span>
+              <button type="button" className="ini-placa" aria-label={`Iniciativa ${p.iniciativa} de ${a.nombre}: ver de dónde sale${esDm || propio === p.id ? ' y cambiarla' : ''}`}
+                title={p.detalle?.ajustes?.length ? `Con ajustes: ${p.detalle.ajustes.map((x) => `${x.motivo} ${x.valor > 0 ? '+' : ''}${x.valor}`).join(', ')}` : undefined}
+                onClick={(ev) => { ev.stopPropagation(); if (!reorden) abrir(p.id); }}>
+                <b>{p.iniciativa}</b>{p.detalle?.ajustes?.length ? <i className="ini-ajustada" aria-hidden="true">*</i> : null}
+              </button>
               {actua && enc.reloj ? <Reloj desde={enc.turnoDesde} segundos={enc.reloj} /> : null}
             </li>,
             guaridaDespues ? marcaGuarida('guarida-d') : null,
@@ -302,9 +330,9 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
           return (
             <li key={`esp-${id}`} data-id={`esp-${id}`} className={`ini-p af-${af} espera ${mio ? 'mia' : ''}`}
               aria-label={`${a.nombre} · sin iniciativa todavía`}
-              {...info(() => fichaPuesto(a.nombre, 'Sin iniciativa todavía', mio ? 'Clic: tirarla' : esDm ? 'Clic derecho: tirarla, ponerla a mano o sacarlo' : 'Espera a tirar la iniciativa'), 'abajo')}
+              {...info(() => fichaPuesto(a.nombre, 'Sin iniciativa todavía', mio ? 'Clic: tirarla · Clic derecho: con ventaja, a mano…' : esDm ? 'Clic derecho: tirarla, con opciones, a mano o sacarlo' : 'Espera a que su jugador la tire'), 'abajo')}
               onClick={() => { if (mio) void tirar([id]); else onCentrar(id); }}
-              onContextMenu={(ev) => menuDe(ev, id, true)}>
+              onContextMenu={(ev) => { if (mio) { ev.preventDefault(); setVentana(id); } else menuDe(ev, id, true); }}>
               <span className="ini-retrato">
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={tam(false)} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={vida(!!pj)} ca={pj || esDm ? a.ca : undefined} bando={af} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
@@ -354,6 +382,19 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
             </>
           )}
         </div>
+      )}
+      {ventana && <VentanaIniciativa actorId={ventana} esDm={esDm} onCerrar={() => setVentana(null)} />}
+      {terminando && (
+        <Confirmar titulo="¿Terminar el combate?" confirmar="Terminar el combate" cancelar="Seguir con el combate" peligro
+          onCancelar={() => setTerminando(false)}
+          onConfirmar={() => { const error = terminarCombate(); if (error) avisar(error, true); else avisar('Combate terminado'); setTerminando(false); }}>
+          <p>Se borra para toda la mesa:</p>
+          <ul>
+            <li>el orden de iniciativa ({orden.length} {orden.length === 1 ? 'participante' : 'participantes'}{esperan.length ? ` y ${esperan.length} sin tirar` : ''}) con sus tiradas y ajustes;</li>
+            <li>{enc.activo ? `la ronda (${enc.ronda}) y de quién era el turno` : 'el combate preparado (aún no había empezado)'}{enc.reloj ? ', y el reloj del turno' : ''}.</li>
+          </ul>
+          <p>No se pierde nada más: los puntos de vida, las condiciones y efectos, las criaturas y fichas del mapa y el registro se quedan como están. Si cancelas, el combate sigue igual.</p>
+        </Confirmar>
       )}
     </div>
   );
@@ -435,12 +476,13 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   const { estado, rol, tirarIniciativa, tirarSalvacionMuerte, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno } = useCofre();
   const avisar = useAvisar();
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [ventana, setVentana] = useState<string | null>(null);
   const personajes = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
   const pendientes = pendientesPara(estado, { esDm, personajes });
   const mios = esperandoDe(estado, false).filter((id) => personajes.includes(id));
   // Las salvaciones (y golpes) que esperan a este jugador o, al Máster, a sus criaturas: dentro y fuera de combate
   const salvaciones = salvacionesQueEsperan(estado, { esDm, personajes });
-  if (!pendientes.length && !mios.length && !salvaciones.length) return null;
+  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length) return null;
   const hacer = async (clave: string, f: () => Promise<string | null>) => {
     if (ocupado) return;
     setOcupado(clave);
@@ -449,11 +491,16 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   return (
     <div className="mesa-tv-encima" role="region" aria-label="Lo que toca en este turno">
       {mios.map((id) => (
-        <button key={`ini-${id}`} type="button" className="btn mesa-tv-tirar-ini" disabled={!!ocupado}
-          onClick={() => void hacer(`ini-${id}`, () => tirarIniciativa([id]))}>
-          🎲 Tirar iniciativa · {actorDe(estado, id)?.nombre}
-        </button>
+        <span key={`ini-${id}`} className="mesa-tv-ini-mia">
+          <button type="button" className="btn mesa-tv-tirar-ini" disabled={!!ocupado} aria-busy={ocupado === `ini-${id}` || undefined}
+            onClick={() => void hacer(`ini-${id}`, () => tirarIniciativa([id], { siFalta: true, alHecho: (ps) => avisar(`Tu iniciativa: ${ps[0]?.iniciativa}`) }))}>
+            {ocupado === `ini-${id}` ? '🎲 Tirando…' : `🎲 Tirar iniciativa · ${actorDe(estado, id)?.nombre}`}
+          </button>
+          <button type="button" className="btn sec mesa-tv-ini-op" disabled={!!ocupado} onClick={() => setVentana(id)}
+            title="Con ventaja o desventaja, con tus propios dados o solo el total">Opciones…</button>
+        </span>
       ))}
+      {ventana && <VentanaIniciativa actorId={ventana} esDm={esDm} onCerrar={() => setVentana(null)} />}
       {salvaciones.map((x) => (
         <div key={`salv-${x.entradaId}-${x.actorId}`} className="mesa-tv-pend salv">
           <b>{textoPendiente(x.pendiente, true)}</b>

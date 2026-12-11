@@ -185,11 +185,48 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .vel-rapida .ap-carta { animation-duration: .25s; }
 .vel-instantanea .ap-carta, .vel-instantanea .dibujo-cofre .dc-tapa { animation: none; transition: none; }
 
+/* ── Fase 3: plantillas, cerradura, mejora, garantías, lo que se puede esperar ── */
+.co-lista-titulo { margin: 12px 4px 2px; padding-top: 10px; border-top: 1px solid var(--t-2b241b); font: 600 13px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a88a4c); }
+.co-sello.plantilla { border-style: dashed; color: var(--t-a88a4c); }
+.co-desde { height: 36px; padding: 0 10px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907); color: var(--texto); font: 15px var(--f-datos); }
+.co-cerradura { padding: 12px 14px; background: var(--t-0d0b09); border: 1px solid var(--t-2b241b); border-radius: 4px; }
+.co-ayuda { margin: 0; font: italic 14px var(--f-datos); color: var(--t-8f846f); }
+.co-cerr-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.co-cerr-fila .co-rot { width: 56px; }
+.co-cerr-fila .co-buscar { flex: 1; max-width: 380px; }
+.co-cerr-fila select, .co-cd input, .co-mejora input, .co-garantia select { height: 34px; padding: 0 8px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907); color: var(--texto); font: 15px var(--f-datos); outline: none; }
+.co-cd, .co-mejora, .co-garantia { display: inline-flex; align-items: center; gap: 6px; font: 15px var(--f-datos); color: var(--texto-2); }
+.co-cd input, .co-mejora input { width: 64px; font-family: var(--f-texto); text-align: center; }
+.co-cd small { color: var(--t-8f846f); font-style: italic; }
+.co-llave { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px 2px 8px; border: 1px solid var(--t-5e4c2c); border-radius: 3px; color: var(--t-eedcb0); }
+.co-intentos { margin: 0; padding-left: 18px; font-size: 14px; color: var(--t-8f846f); }
+.co-intentos b, .co-avisa-intento b { font-family: var(--f-texto); color: var(--texto); }
+.co-extra { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin: 6px 0; }
+.co-sube { font: italic 15px var(--f-datos); color: var(--oro-claro); }
+.co-stats { font-size: 15px; color: var(--texto-2); }
+.co-stats b { font-family: var(--f-texto); color: var(--oro-claro); }
+.co-preajustes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.co-preajustes .btn { padding: 2px 10px; font-size: 13px; }
+.co-avisa-intento { font-size: 13px; color: var(--t-8f846f); }
+
+/* La apertura: el tier que sube, el fallo al forzar, el reparto y el sonido */
+.ap-sube { display: block; font: 600 24px var(--f-titulo); color: var(--oro-claro); text-shadow: 0 0 14px #e2c27a88; animation: ap-funde .4s ease both; }
+.ap-escena.sube .dibujo-cofre { animation: ap-destello .7s ease-out; }
+@keyframes ap-destello { 0% { filter: brightness(2.4) drop-shadow(0 0 30px #ffe9b0); } 100% { filter: none; } }
+.ap-fallo { color: #e0b878; }
+.ap-fallo b { font-family: var(--f-texto); }
+.ap-quedo, .ap-dar { margin-top: auto; }
+.ap-dar { height: 32px; padding: 0 6px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907); color: var(--texto); font: 14px var(--f-datos); }
+.ap-para { margin-top: auto; font: italic 15px var(--f-datos); color: var(--oro-claro); }
+.ap-sonido { margin-left: 10px; padding: 4px 12px; border: 1px solid var(--t-2b241b); border-radius: 14px; background: var(--t-0d0b09); color: var(--t-8f846f); font: 14px var(--f-datos); cursor: pointer; }
+.ap-sonido.on { border-color: var(--t-5e4c2c); color: var(--texto-2); }
+
 /* Movimiento reducido: sin temblor ni giros; fundidos cortos */
 @media (prefers-reduced-motion: reduce) {
   .dibujo-cofre.tiembla, .dibujo-cofre.tiembla .dc-rendija, .dibujo-cofre.abierto .dc-brillo { animation: none; }
   .dibujo-cofre .dc-tapa, .ap-escena { transition: none; }
   .ap-carta, .ap-carta.remate { animation: ap-funde .2s ease both; }
   .co-avisos { animation: none; }
+  .ap-escena.sube .dibujo-cofre { animation: none; }
 }
 @keyframes ap-funde { from { opacity: 0; } to { opacity: 1; } }

@@ -1244,6 +1244,38 @@ export interface PuestoIniciativa {
   desempate: number;
   /** [5e 2014] Sorprendido: no actúa en la primera ronda. En 2024 ya tiró con desventaja. */
   sorprendido?: boolean;
+  /**
+   * De dónde sale el número (iniciativaDetalle.ts): los d20, los modificadores con su origen, los ajustes del Máster,
+   * las repeticiones… Las criaturas ocultas no lo llevan (su tirada es privada y el orden lo reciben todos).
+   */
+  detalle?: DetalleIniciativa;
+}
+
+/** Cómo salió una iniciativa (iniciativaDetalle.ts). El total siempre cuadra: lo comprueba `validarDetalle`. */
+export interface DetalleIniciativa {
+  /** `app`: tirada con los dados de la web; `mano`: los d20 tirados fuera y escritos; `total`: solo el resultado final. */
+  como: 'app' | 'mano' | 'total';
+  /** Los d20 tirados (dos con ventaja o desventaja). Nada con `total`. */
+  d20?: number[];
+  modo?: 'ventaja' | 'desventaja';
+  /** Por qué hubo ventaja o desventaja (aunque se anulen): «Instinto salvaje», «Sorprendido». */
+  causas?: { vent?: string[]; desv?: string[] };
+  /** El modificador que se suma al d20 y sus partes (DES +2, Alerta +3…). */
+  mod?: number;
+  fuentes?: { origen: string; valor: number }[];
+  /** Dados de bonificación que acompañaron al d20 (1d8 de Emboscada), ya tirados. */
+  dados?: { dado: string; valor: number; origen: string }[];
+  /** Con `total`: el número escrito a mano. */
+  base?: number;
+  /** Lo que el Máster suma o resta después, con su motivo; se puede quitar sin perder lo demás. */
+  ajustes?: { valor: number; motivo: string }[];
+  /** Rasgos que se usaron al tirar (Emboscada, Alerta: no sorprendido…). */
+  usos?: string[];
+  /** Si se repitió el d20: los de antes y el motivo (Afortunado, decisión del Máster…). */
+  antes?: number[];
+  repetida?: string;
+  /** Quién la puso. */
+  por: 'dm' | 'jugador';
 }
 
 /** El combate en marcha (iniciativa.ts, A3.2 y A3.3): el orden de iniciativa, la ronda y a quién le toca. */
@@ -1270,6 +1302,17 @@ export interface Encuentro {
    * recupera otra vez la acción ni acaba de nuevo lo de cada turno (iniciativa.ts, `pasarTurno`).
    */
   cumbre?: { ronda: number; turno: string };
+  /**
+   * El orden con el que se juega la ronda en curso, si alguien cambió su iniciativa a mitad de ronda: el cambio cuenta
+   * desde la ronda siguiente, así nadie repite turno ni se lo salta (iniciativa.ts, `secuenciaRonda`). Solo vale para
+   * su `ronda`; después se ignora.
+   */
+  rondaFija?: { ronda: number; ids: string[] };
+  /**
+   * [Reglas de la mesa] Qué puede cambiar un jugador de su iniciativa ya puesta (reglasMesa.ts, `iniciativaJugadores`).
+   * Lo copia el Máster aquí para que el servidor lo compruebe (supabase/26-iniciativa.sql). Sin él, 'antes'.
+   */
+  permisoJugadores?: 'antes' | 'siempre' | 'nunca';
 }
 
 export interface Movimiento {

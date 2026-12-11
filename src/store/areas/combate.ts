@@ -6,12 +6,14 @@ import { useMemo } from 'react';
 import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
 import { motivoAccion } from '../../domain/acciones';
 import { prepararInstancias, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
-import { prepararIniciativa, puestoFijo } from '../../domain/iniciativa';
+import { prepararIniciativa, puestoConDados, puestoFijo, type OpcionesTirada } from '../../domain/iniciativa';
+import { ajustar, intercambiar, quitarAjuste, repetir, textoDetalle } from '../../domain/iniciativaDetalle';
+import { instancia } from '../../domain/actor';
 import { tiradaDeValor } from '../../domain/ataques';
 import { cdConcentracion, danosConcentracion, prepararSalvacionMuerte } from '../../domain/automatizacion';
 import { tirarSalvacion } from '../../domain/salvaciones';
 import type { Accion } from '../../domain/acciones';
-import { crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
+import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionDe } from '../../domain/ediciones';
 import { hoja } from '../../domain/hoja';
@@ -22,7 +24,7 @@ import { cambiarPv } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
-import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, Personaje, PlantillaEfecto } from '../../domain/tipos';
+import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { tirarPorTurno, type PendientePorTurno } from '../../domain/porTurno';
 import { previa, type PeticionAplicacion } from '../../domain/aplicar';
@@ -38,6 +40,24 @@ import type { AreaRegistro } from './registro';
 export type ResultadoDescanso = Pick<PlanDescanso, 'hechos' | 'bloqueados' | 'textos' | 'terminados'> & { tras?: Promise<void> };
 
 type Fallo = { ok: false; motivo: string };
+
+/** Lo que se elige al tirar la iniciativa (CombateMesa, ventana de tirar). */
+export interface OpcionesIniciativa {
+  sorprendidos?: string[];
+  agrupar?: boolean;
+  /** Por actor: ventaja o desventaja, rasgos usados o quitados y lo circunstancial. */
+  opciones?: Record<string, OpcionesTirada>;
+  /** Solo los que aún no la tienen (el primer «Tirar»): un doble clic o una reconexión no la tiran dos veces. */
+  siFalta?: boolean;
+  /** Cuando ya han entrado en el orden: los puestos, para confirmarlo en pantalla. */
+  alHecho?: (puestos: PuestoIniciativa[]) => void;
+}
+
+/** Los que tienen la iniciativa rodando en este navegador (entre todas las pantallas): no se tira dos veces a la vez. */
+const tirandoAhora = new Set<string>();
+
+/** La iniciativa de uno con su desglose, en una frase: «Rapunzel: 17 (d20 12 + 3 DES + 2 Alerta)». */
+export const textoIniciativa = (nombre: string, p: PuestoIniciativa) => `${nombre}: ${p.iniciativa}${p.detalle ? ` (${textoDetalle(p.detalle).replace(/ = -?\d+$/, '')})` : ''}`;
 
 /** Lo que hace daño sin pasar por `pv` ni por aplicar desde el registro: tras ellas, la salvación de concentración de todos. */
 const DANO_DIRECTO = new Set(['dano-conjuro', 'ataque-criatura', 'conjuro-criatura', 'area-en-turno', 'resolver-turno']);
@@ -137,9 +157,23 @@ export interface AreaCombate {
    * Tira la iniciativa de esos actores (el jugador, la de sus personajes): la mesa 3D enseña los dados y, cuando se
    * paran, entran en el orden. `sorprendidos`: en 2014 no actúan en la primera ronda; en 2024 tiran con desventaja.
    */
-  tirarIniciativa: (ids: string[], o?: { sorprendidos?: string[]; agrupar?: boolean }) => Promise<string | null>;
-  /** Pone a mano la iniciativa de uno (la tiró con sus dados, o el DM la corrige). */
+  tirarIniciativa: (ids: string[], o?: OpcionesIniciativa) => Promise<string | null>;
+  /** Pone a mano la iniciativa de uno (la tiró con sus dados, o el DM la corrige): solo el total. */
   fijarIniciativa: (id: string, n: number) => string | null;
+  /** Pone a mano los d20 tirados fuera de la web; el modificador sale de la hoja con lo elegido. */
+  ponerDadosIniciativa: (id: string, d20: number[], o?: { opciones?: OpcionesTirada; otros?: number; sorprendido?: boolean }) => string | null;
+  /** [Máster] Suma o resta algo a una iniciativa, con su motivo (0: lo quita). El desglose se conserva. */
+  ajustarIniciativa: (id: string, valor: number, motivo: string) => string | null;
+  /** [Máster] Quita el ajuste `i` de una iniciativa. */
+  quitarAjusteIniciativa: (id: string, i: number) => string | null;
+  /** Repite el d20 de una iniciativa (Afortunado, Superviviente, decisión del Máster…); con `d20`, los pone a mano. */
+  repetirIniciativa: (id: string, motivo: string, d20?: number[]) => Promise<string | null>;
+  /** Dos cambian su iniciativa (Alerta 2024: con un aliado dispuesto). Solo el Máster (toca la de otro). */
+  intercambiarIniciativa: (a: string, b: string, motivo: string) => string | null;
+  /** [Máster] El orden que ha dejado arrastrando: cada cambio va como ajuste, todo en una sola acción. */
+  reordenarIniciativa: (cambios: { id: string; iniciativa: number }[]) => string | null;
+  /** Los ids cuya iniciativa se está tirando ahora mismo (los dados aún ruedan). */
+  tirandoIniciativa: () => ReadonlySet<string>;
   quitarDeIniciativa: (ids: string[]) => string | null;
   empezarCombate: () => string | null;
   /** El DM pasa al siguiente (1) o vuelve al anterior (-1). */
@@ -473,22 +507,108 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const anunciarConjuro = (instanciaId: string, nombre: string, nivel: number) => b.hacer({ tipo: 'anunciar-conjuro', instanciaId, nombre, nivel }, { avisar: true });
     const repartirPx = (porPersonaje: Record<string, number>) => b.hacer({ tipo: 'repartir-px', porPersonaje }, { avisar: true });
 
-    const tirarIniciativa = async (ids: string[], o: { sorprendidos?: string[]; agrupar?: boolean } = {}) => {
-      if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
-      const plan = prepararIniciativa(estado, ids, o);
-      if (!plan.puestos.length) { avisarPermiso('No hay a quién tirarle la iniciativa'); return 'No hay a quién tirarle la iniciativa'; }
+    const por = (): 'dm' | 'jugador' => (b.rol?.tipo === 'dm' ? 'dm' : 'jugador');
+    const fallar = (m: string) => { avisarPermiso(m); return m; };
+    const puestoDe = (id: string) => b.estado.encuentro?.orden.find((p) => p.id === id);
+    const nombreDe = (id: string) => actorDe(b.estado, id)?.nombre ?? '';
+
+    const tirarIniciativa = async (ids: string[], o: OpcionesIniciativa = {}) => {
+      if (b.mirar) return fallar(mirando());
+      // Un doble clic, o dos botones a la vez: la de quien ya está rodando no se vuelve a tirar
+      const rodando = ids.filter((id) => tirandoAhora.has(id));
+      if (rodando.length) return fallar(`Ya se está tirando la iniciativa de ${rodando.map(nombreDe).join(', ')}`);
+      const pedidos = o.siFalta ? ids.filter((id) => !puestoDe(id)) : ids;
+      if (o.siFalta && !pedidos.length) return fallar('Ya tenía iniciativa: ábrela para cambiarla');
+      const plan = prepararIniciativa(estado, pedidos, { ...o, por: por() });
+      if (!plan.puestos.length) return fallar('No hay a quién tirarle la iniciativa');
       // El permiso se mira antes de tirar; los puestos ya van tirados en la acción y entran cuando se paran los dados
-      const a = b.nueva({ tipo: 'iniciativa', puestos: plan.puestos });
+      const a = b.nueva({ tipo: 'iniciativa', puestos: plan.puestos, ...(o.siFalta ? { siFalta: true } : {}) });
       const m = motivoAccion(estado, a);
-      if (m) { avisarPermiso(m); return m; }
-      await Promise.all(plan.tiradas.map((t) => anotarTirada(t)));
-      return b.hacerAccion(a, { avisar: true });
+      if (m) return fallar(m);
+      for (const p of plan.puestos) tirandoAhora.add(p.id);
+      try {
+        await Promise.all(plan.tiradas.map((t) => anotarTirada(t)));
+        const error = b.hacerAccion(a, { avisar: true });
+        if (!error) o.alHecho?.(plan.puestos);
+        return error;
+      } finally {
+        for (const p of plan.puestos) tirandoAhora.delete(p.id);
+      }
     };
     const fijarIniciativa = (id: string, n: number) => {
-      const p = puestoFijo(estado, id, n);
-      if (!p) return 'Ya no está en el combate';
+      if (!Number.isInteger(n) || n < -20 || n > 99) return fallar('La iniciativa tiene que ser un número entero entre −20 y 99');
+      const p = puestoFijo(estado, id, n, undefined, por());
+      if (!p) return fallar('Ya no está en el combate');
       return b.hacer({ tipo: 'iniciativa', puestos: [p] }, { avisar: true });
     };
+    const ponerDadosIniciativa = (id: string, d20: number[], o: { opciones?: OpcionesTirada; otros?: number; sorprendido?: boolean } = {}) => {
+      if (!d20.length || d20.some((x) => !Number.isInteger(x) || x < 1 || x > 20)) return fallar('Cada d20 va del 1 al 20');
+      const p = puestoConDados(estado, id, d20, { ...o, por: por() });
+      if (!p) return fallar(d20.length === 2 ? 'Dos d20 solo con ventaja o desventaja' : 'Ya no está en el combate');
+      // Lo que ya sumó el Máster se queda
+      const ya = puestoDe(id)?.detalle?.ajustes ?? [];
+      const conAjustes = ya.reduce((x, a) => ajustar(x, a.valor, a.motivo), p);
+      return b.hacer({ tipo: 'iniciativa', puestos: [conAjustes] }, { avisar: true });
+    };
+    const ajustarIniciativa = (id: string, valor: number, motivo: string) => {
+      const p = puestoDe(id);
+      if (!p) return fallar('No tiene iniciativa todavía');
+      if (!Number.isInteger(valor) || Math.abs(valor) > 40) return fallar('El ajuste tiene que ser un número entero');
+      return b.hacer({ tipo: 'iniciativa', puestos: [ajustar(p, valor, motivo)] }, { avisar: true });
+    };
+    const quitarAjusteIniciativa = (id: string, i: number) => {
+      const p = puestoDe(id);
+      if (!p) return fallar('No tiene iniciativa todavía');
+      return b.hacer({ tipo: 'iniciativa', puestos: [quitarAjuste(p, i)] }, { avisar: true });
+    };
+    const repetirIniciativa = async (id: string, motivo: string, d20?: number[]) => {
+      if (b.mirar) return fallar(mirando());
+      const p = puestoDe(id);
+      if (!p) return fallar('No tiene iniciativa todavía');
+      if (p.detalle?.como === 'total' || !p.detalle) return fallar('Esta iniciativa se puso a mano: corrígela a mano');
+      if (tirandoAhora.has(id)) return fallar(`Ya se está tirando la iniciativa de ${nombreDe(id)}`);
+      const n = p.detalle.d20?.length ?? 1;
+      if (d20) {
+        if (d20.length !== n || d20.some((x) => !Number.isInteger(x) || x < 1 || x > 20)) return fallar('Cada d20 va del 1 al 20');
+        return b.hacer({ tipo: 'iniciativa', puestos: [repetir(p, d20, motivo, por())] }, { avisar: true });
+      }
+      // Otra tirada con la web: los d20 (dos con ventaja o desventaja) y el mismo modificador
+      const pj = b.estado.personajes.find((x) => x.id === id);
+      const i = pj ? undefined : instancia(b.estado, id);
+      const t = crearTirada({
+        quien: pj ? pj.id : QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : i?.nombre ?? '', estilo: pj ? estiloDe(pj) : ESTILO_DM,
+        seleccion: { d20: n }, modificador: 0, motivo: `Iniciativa · repetida (${motivo})`.slice(0, 120),
+        ...(n > 1 && p.detalle.modo ? { modo: p.detalle.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
+      });
+      const nuevo = repetir(p, t.dados.map((d) => d.valor), motivo, por());
+      const a = b.nueva({ tipo: 'iniciativa', puestos: [nuevo] });
+      const m = motivoAccion(estado, a);
+      if (m) return fallar(m);
+      tirandoAhora.add(id);
+      try {
+        await anotarTirada(t);
+        return b.hacerAccion(a, { avisar: true });
+      } finally { tirandoAhora.delete(id); }
+    };
+    const intercambiarIniciativa = (ida: string, idb: string, motivo: string) => {
+      const pa = puestoDe(ida), pb = puestoDe(idb);
+      if (!pa || !pb || ida === idb) return fallar('Los dos tienen que tener iniciativa');
+      // El nombre de una criatura oculta no va en el desglose del otro (lo ven todos)
+      const visible = (id: string) => (instancia(b.estado, id)?.oculta ? undefined : primerNombre(nombreDe(id)));
+      const [na, nb] = intercambiar(pa, pb, motivo, { a: visible(ida), b: visible(idb) });
+      return b.hacer({ tipo: 'iniciativa', puestos: [na, nb] }, { avisar: true });
+    };
+    const reordenarIniciativa = (cambios: { id: string; iniciativa: number }[]) => {
+      const puestos = cambios.flatMap((c) => {
+        const p = puestoDe(c.id);
+        if (!p) return [];
+        const previo = (p.detalle?.ajustes ?? []).find((x) => x.motivo === 'Orden cambiado por el Máster')?.valor ?? 0;
+        return [ajustar(p, c.iniciativa - p.iniciativa + previo, 'Orden cambiado por el Máster')];
+      });
+      if (!puestos.length) return null;
+      return b.hacer({ tipo: 'iniciativa', puestos }, { avisar: true });
+    };
+    const tirandoIniciativa = () => tirandoAhora as ReadonlySet<string>;
     const quitarDeIniciativa = (ids: string[]) => b.hacer({ tipo: 'quitar-de-iniciativa', ids }, { avisar: true });
     const empezarCombate = () => b.hacer({ tipo: 'empezar-combate' }, { avisar: true });
     const pasarTurno = (dir: 1 | -1) => b.hacer({ tipo: 'cambiar-turno', dir, desde: estado.encuentro?.turno ?? null }, { avisar: true });
@@ -509,7 +629,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     return {
       trasAccion,
       cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, atacarConArma, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
-      tirarIniciativa, fijarIniciativa, quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
+      tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
+      quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
       lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };

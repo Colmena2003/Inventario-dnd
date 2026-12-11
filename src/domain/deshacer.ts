@@ -327,7 +327,7 @@ export function restaurar(e: Estado, cambios: CambioDeshacer[]): Estado {
 const VERBOS: Partial<Record<TipoAccion, string>> = {
   'guardar-tienda': 'Cambios en la tienda', 'borrar-tienda': 'Quitar la tienda',
   'bib-crear': 'Crear en la biblioteca', 'bib-editar': 'Cambios en la biblioteca', 'bib-olvidar': 'Quitar de la biblioteca',
-  'guardar-cofre': 'Preparar el cofre', 'borrar-cofre': 'Quitar el cofre', 'abrir-cofre': 'Abrir el cofre',
+  'guardar-cofre': 'Preparar el cofre', 'borrar-cofre': 'Quitar el cofre', 'abrir-cofre': 'Abrir el cofre', 'rechazar-cofre': 'Dejar el cofre cerrado',
   'crear-conocido': 'Apuntar a', 'editar-conocido': 'Cambios en', 'borrar-conocido': 'Quitar del registro a',
   'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
   'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',

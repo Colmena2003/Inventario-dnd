@@ -7,7 +7,7 @@
 // CAMPOS_LIMITADOS.objetos. Sin servidor (campañas de este navegador), la pantalla usa `vistaPara`.
 // La biblioteca no puede enseñar lo que se esconde así: sincronizarBiblioteca reserva la ficha (`reservaFicha`).
 
-import { CAMPOS_LIMITADOS, filaPara, type Lector } from './acceso';
+import { CAMPOS_DM, CAMPOS_LIMITADOS, filaPara, type Lector } from './acceso';
 import type { Fila } from './tablas';
 import type { AspectoObjeto, Estado, FichaObjeto, Objeto } from './tipos';
 import { igualDatos } from './igual';
@@ -85,7 +85,9 @@ export function vistaPara(e: Estado, l: Lector): Estado {
   // Los cofres: solo los que están a la vista, y sin lo de dentro (lo que manda el servidor, acceso.ts)
   let cofres = e.cofres;
   if (e.cofres?.length) {
-    cofres = e.cofres.filter((c) => c.visible || c.abierto).map((c) => { const { lineas: _l, preparado: _p, notaDm: _n, ...resto } = c; return resto; });
+    const ocultos: readonly string[] = CAMPOS_DM.cofres;
+    cofres = e.cofres.filter((c) => !c.plantilla && (c.visible || c.abierto))
+      .map((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !ocultos.includes(k))) as typeof c);
     cambia = true;
   }
   return cambia ? { ...e, objetos, ...(e.biblioteca ? { biblioteca } : {}), ...(e.cofres ? { cofres } : {}) } : e;

@@ -39,6 +39,7 @@ import './styles/barraMano.css';
 import './styles/hud.css';
 import './styles/hudInfo.css';
 import './styles/tarjetaObjeto.css';
+import './styles/iniciativa.css';
 
 aplicarTemaGuardado();
 vigilarVersionNueva();
