@@ -99,6 +99,12 @@ Este ordenador **no tiene la memoria de Claude del PC 1**. Estas reglas la susti
 - **Mensaje para Discord**: al acabar una tarea que mejora, cambia o quita algo visible de la web, deja al final un
   texto muy corto para el canal **#updates** del Discord (jugadores y desarrolladores) y una captura que enseñe el
   cambio en `fuentes/capturas/discord/` (formato en el §10 del `README.md`).
+- **Publicar en #updates sin pasar por la dueña**: cuando se termina una actualización **completa** del Cofre (la
+  mejora entera, no una fase, tanda o parte suelta) y ya está fusionada en `main`, el bot «Mimic» la publica él mismo
+  en #updates: guarda el texto en `fuentes/capturas/discord/<AAAA-MM-DD-tarea>.md` junto a la captura y lanza
+  `npx tsx scripts/publicar-discord.ts --texto-archivo <md> --imagen <png>`. Las partes sueltas no se publican: se
+  esperan a la entrega completa y salen en un solo mensaje. El webhook va en `.env.local` (`DISCORD_WEBHOOK_UPDATES`,
+  no se sube a git): en este ordenador hay que ponerlo antes de la primera vez.
 - Todo lo visible y los comentarios del código, **en español**.
 
 ---
