@@ -4,6 +4,7 @@
 
 import type { ReactNode } from 'react';
 import { iconoDefensa } from './danoBg3';
+import { MONEDAS } from './piezas';
 import { OPCIONES_REGLAS_MESA, REGLAS_MESA_DEFECTO, REGLAS_SIN_APLICAR, type ReglasMesa } from '../domain/reglasMesa';
 
 const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = {
@@ -15,7 +16,24 @@ const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = 
   defensasMonstruos: { titulo: 'Defensas de los monstruos', pregunta: '¿Ven los jugadores a qué resisten o son inmunes?' },
   empateIniciativa: { titulo: 'Empates de iniciativa', pregunta: 'Si dos sacan el mismo número, ¿quién va antes? (El reglamento lo deja al Máster)' },
   iniciativaJugadores: { titulo: 'Iniciativa de los jugadores', pregunta: '¿Hasta cuándo puede un jugador corregir o repetir su iniciativa?' },
+  monedasPesan: { titulo: 'Las monedas pesan', pregunta: '¿Cuentan las monedas de la bolsa para la carga?' },
 };
+
+/** Una pila de monedas que cae en una balanza: con la regla, 50 monedas son 1 libra; sin ella, la balanza no se mueve. */
+function EjemploPeso({ opcion }: { opcion: string }) {
+  const pesan = opcion === 'si';
+  const img = (k: string) => MONEDAS.find((x) => x.k === k)!.img;
+  return (
+    <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((i) => <image key={i} href={img(['po', 'pp', 'pc', 'po', 'pp'][i])} x={14} y={60 - i * 9} width="26" height="26" />)}
+      <text className="rm-cuenta" x="27" y="98" textAnchor="middle">× 50</text>
+      <text className="rm-dado" x="62" y="62" textAnchor="middle">=</text>
+      <path className="rm-ruta" d={pesan ? 'M86 70h50M111 70V34M90 40h42' : 'M86 70h50M111 70V34M90 34h42'} />
+      <text className="rm-cuenta rm-c2" x="111" y="26" textAnchor="middle">{pesan ? '1 libra' : '0 kg'}</text>
+      <text className="rm-cuenta" x="111" y="90" textAnchor="middle">{pesan ? '0,45 kg' : 'no pesan'}</text>
+    </svg>
+  );
+}
 
 /** Un lobo que va recibiendo golpes: el velo rojo sube (a cuartos, exacto o nada) y, con cifras, bajan sus PV. */
 function EjemploVida({ opcion }: { opcion: string }) {
@@ -65,6 +83,7 @@ function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string })
     );
   }
   if (regla === 'vidaMonstruos') return <EjemploVida opcion={opcion} />;
+  if (regla === 'monedasPesan') return <EjemploPeso opcion={opcion} />;
   if (regla === 'defensasMonstruos') {
     const iconos = [iconoDefensa('resistencia', 'fuego'), iconoDefensa('inmunidad', 'veneno')];
     return (

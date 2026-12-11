@@ -78,7 +78,9 @@ describe('modificadores de objetos', () => {
     expect(h.conjuros!.cd.total).toBe(antes.conjuros!.cd.total + 1);
   });
   it('fijar la velocidad (botas de zancada) antes del hambre y la carga', () => {
-    const v = hoja(e0, pj('ysolde')).velocidad.caminar;
+    // Con la regla «Las monedas pesan»: sus monedas la sobrecargan
+    const e1 = { ...e0, party: { ...e0.party, reglas: { ...e0.party.reglas, mesa: { monedasPesan: 'si' as const } } } };
+    const v = hoja(e1, pj('ysolde', e1)).velocidad.caminar;
     expect(v.fuentes.find((f) => f.fijado)).toMatchObject({ origen: 'Botas de zancada', valor: 30 });
     // Famélica (mitad) y sobrecargada (−20 pies)
     expect(v.total).toBe(5);

@@ -88,11 +88,35 @@ export function cambio(cantidad: number, de: ClaveMoneda, a: ClaveMoneda): numbe
 export type Bolsa = 'tesoro' | { personajeId: string };
 export type Cambio = { bolsa: Bolsa; delta: Monedas };
 
-interface RegistroMonedas {
-  id: string;
-  fecha: number;
-  actor: string;
-  texto: string;
+type RegistroMonedas = NonNullable<Estado['registroMonedas']>[number];
+
+/** La clave de una bolsa en el historial: 'tesoro' (la bolsa común) o el id del personaje. */
+export const claveBolsa = (b: Bolsa) => (b === 'tesoro' ? 'tesoro' : b.personajeId);
+
+/** Lo que hay en una bolsa. */
+export const monedasDeBolsa = (e: Estado, b: Bolsa): Monedas =>
+  b === 'tesoro' ? e.party.tesoro : e.personajes.find((p) => p.id === b.personajeId)?.monedas ?? CERO;
+
+/** Suma lo que cambia en cada bolsa (sin las que se quedan igual), para el historial. */
+function movimientos(cambios: Cambio[]): { b: string; d: Monedas }[] {
+  const por = new Map<string, Monedas>();
+  for (const c of cambios) {
+    const k = claveBolsa(c.bolsa);
+    por.set(k, sumar(por.get(k) ?? CERO, c.delta));
+  }
+  return [...por].filter(([, d]) => CLAVES.some((k) => d[k] !== 0)).map(([b, d]) => ({ b, d }));
+}
+
+/** El historial de una bolsa, lo más nuevo arriba. En la bolsa común, también los apuntes de antes (`anterior`). */
+export function historialDe(e: Estado, b: Bolsa): { r: RegistroMonedas; d: Monedas | null; anterior: boolean }[] {
+  const k = claveBolsa(b);
+  const res: { r: RegistroMonedas; d: Monedas | null; anterior: boolean }[] = [];
+  for (const r of e.registroMonedas ?? []) {
+    if (!r.mov) { if (k === 'tesoro') res.push({ r, d: null, anterior: true }); continue; }
+    const m = r.mov.find((x) => x.b === k);
+    if (m) res.push({ r, d: m.d, anterior: false });
+  }
+  return res;
 }
 
 const nombreBolsa = (e: Estado, b: Bolsa) =>
@@ -127,7 +151,7 @@ export function aplicarMonedas(e: Estado, cambios: Cambio[], actor: string, desc
       return { ok: false, motivo: `Sobrepeso: ${p.nombre} llegaría a ${fmtKg(peso)} kg y su máximo es ${max} kg` };
     }
   }
-  const registro: RegistroMonedas = { id: nuevoId('rm'), fecha: Date.now(), actor, texto: descripcion };
+  const registro: RegistroMonedas = { id: nuevoId('rm'), fecha: Date.now(), actor, texto: descripcion, mov: movimientos(cambios) };
   return { ok: true, estado: { ...siguiente, registroMonedas: [registro, ...(e.registroMonedas ?? [])].slice(0, HISTORIAL_MAX) } };
 }
 
@@ -163,8 +187,56 @@ export function cambiarMonedasCampana(e: Estado, activas: ClaveMoneda[], actor: 
   };
   if (cambiado) {
     const texto = `Monedas de la campaña: ${lista.map((k) => k.toUpperCase()).join(', ')}. Lo que había en ${quitadas.map((k) => k.toUpperCase()).join(', ')} se cambia por ellas`;
-    const registro: RegistroMonedas = { id: nuevoId('rm'), fecha: Date.now(), actor, texto };
+    const mov = [{ b: 'tesoro', d: sumar(estado.party.tesoro, escalar(e.party.tesoro, -1)) }, ...estado.personajes.map((p) => ({ b: p.id, d: sumar(p.monedas, escalar(e.personajes.find((x) => x.id === p.id)!.monedas, -1)) }))]
+      .filter((x) => CLAVES.some((k) => x.d[k] !== 0));
+    const registro: RegistroMonedas = { id: nuevoId('rm'), fecha: Date.now(), actor, texto, mov };
     estado = { ...estado, registroMonedas: [registro, ...(e.registroMonedas ?? [])].slice(0, HISTORIAL_MAX) };
   }
   return { ok: true, estado, cambiado, perdidoPc };
+}
+
+// ── Bolsa de monedas: cambio, juntar y reparto ────────────────────────
+
+/**
+ * Cambio de divisa: con `n` monedas de `de`, cuántas se entregan y cuántas de `a` se reciben. Lo que no llega para una
+ * moneda entera de `a` no se entrega (se queda como estaba): nunca se crea ni se pierde valor. null si no sale ninguna.
+ */
+export function cambioDivisa(n: number, de: ClaveMoneda, a: ClaveMoneda): { entrega: number; recibe: number } | null {
+  const cant = Math.floor(n);
+  if (cant <= 0 || de === a) return null;
+  if (VALOR_PC[a] >= VALOR_PC[de]) {
+    const r = VALOR_PC[a] / VALOR_PC[de];
+    const recibe = Math.floor(cant / r);
+    return recibe > 0 ? { entrega: recibe * r, recibe } : null;
+  }
+  return { entrega: cant, recibe: (cant * VALOR_PC[de]) / VALOR_PC[a] };
+}
+
+/**
+ * «Juntar monedas»: todo el valor en las monedas más grandes posibles de las que hay en la campaña, sin electro. Si algo
+ * no se puede expresar sin él (una campaña sin plata ni cobre), se queda en electro: nunca se pierde valor.
+ */
+export function juntarMonedas(m: Monedas, activas: ClaveMoneda[] = CLAVES): Monedas {
+  const r = { ...CERO };
+  let resto = valorPc(m);
+  const grandes = activas.filter((k) => k !== 'pe');
+  for (const k of [...grandes, ...activas.filter((k) => k === 'pe')]) {
+    r[k] = Math.floor(resto / VALOR_PC[k]);
+    resto -= r[k] * VALOR_PC[k];
+  }
+  // Lo que no cabe en ninguna moneda de la campaña (no debería pasar) se queda en cobre
+  if (resto > 0) r.pc += resto;
+  return r;
+}
+
+/** Los cambios para repartir `botin` de la bolsa común a partes iguales entre `ids`; el resto se queda en la bolsa. */
+export function cambiosReparto(botin: Monedas, ids: string[], convertir = false, activas: ClaveMoneda[] = CLAVES): { cambios: Cambio[]; cada: Monedas; resto: Monedas } {
+  const { cada, resto } = repartir(botin, ids.length, convertir, activas);
+  return {
+    cada, resto,
+    cambios: [
+      { bolsa: 'tesoro', delta: sumar(resto, escalar(botin, -1)) },
+      ...ids.map((id) => ({ bolsa: { personajeId: id }, delta: cada })),
+    ],
+  };
 }

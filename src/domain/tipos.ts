@@ -1568,7 +1568,11 @@ export interface Estado {
   personajes: Personaje[];
   objetos: Objeto[];
   movimientos: Movimiento[];
-  registroMonedas?: { id: string; fecha: number; actor: string; texto: string }[];
+  /**
+   * Historial de monedas. `mov`: lo que entró (+) o salió (−) de cada bolsa ('tesoro' es la bolsa común; si no, el id del
+   * personaje). Los apuntes de antes de la bolsa de monedas no lo llevan: se ven en la bolsa común como historial anterior.
+   */
+  registroMonedas?: { id: string; fecha: number; actor: string; texto: string; mov?: { b: string; d: Monedas }[] }[];
   biblioteca?: FichaObjeto[];
   bestiario?: Criatura[];
   /** Criaturas en combate, sacadas del bestiario (encuentro.ts). */

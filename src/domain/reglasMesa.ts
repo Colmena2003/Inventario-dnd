@@ -42,12 +42,17 @@ export interface ReglasMesa {
   defensasMonstruos?: ReglaDefensasMonstruos;
   empateIniciativa?: ReglaEmpate;
   iniciativaJugadores?: ReglaIniciativaJugadores;
+  /** Las monedas cuentan para la carga (50 monedas = 1 libra). Apagada por defecto (la dueña, 2026-12-11). */
+  monedasPesan?: ReglaMonedasPesan;
 }
+
+/** Si las monedas pesan (50 = 1 libra, 0,45 kg) o no. */
+export type ReglaMonedasPesan = 'no' | 'si';
 
 /** Qué saben los jugadores de las defensas de los monstruos (fichaCriatura.ts): las vulnerabilidades, nunca. */
 export type ReglaDefensasMonstruos = 'visibles' | 'ocultas';
 
-export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles', empateIniciativa: 'des', iniciativaJugadores: 'antes' };
+export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles', empateIniciativa: 'des', iniciativaJugadores: 'antes', monedasPesan: 'no' };
 
 /** Las reglas que aún no aplica la app (las del Cofre: «pide al Cofre» en docs/hoja-de-ruta/ESTADO-MESA.md). */
 export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>([]);
@@ -89,6 +94,10 @@ export const OPCIONES_REGLAS_MESA = {
     { id: 'antes', nombre: 'Hasta que empieza el combate', texto: 'Cada jugador tira y puede corregir o repetir su iniciativa hasta empezar. Luego, solo el Máster.' },
     { id: 'siempre', nombre: 'También en combate', texto: 'Cada jugador puede corregir su iniciativa en cualquier momento. El cambio cuenta desde la ronda siguiente.' },
     { id: 'nunca', nombre: 'Solo la primera tirada', texto: 'Cada jugador tira una vez; cualquier corrección la hace el Máster.' },
+  ],
+  monedasPesan: [
+    { id: 'no', nombre: 'No pesan', texto: 'Las monedas de la bolsa no cuentan para la carga.' },
+    { id: 'si', nombre: 'Sí pesan', texto: 'Cada 50 monedas pesan 1 libra (0,45 kg) y cuentan para la carga de quien las lleva.' },
   ],
 } as const satisfies { [K in keyof ReglasMesa]-?: readonly { id: NonNullable<ReglasMesa[K]>; nombre: string; texto: string }[] };
 
