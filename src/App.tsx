@@ -7,6 +7,7 @@ import { useCofre } from './store/cofre';
 import { ArrastreProvider, type Objetivo } from './ui/arrastre';
 import { CtxAvisar } from './ui/avisos';
 import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
+import { VentanaBolsaMonedas } from './ui/BolsaMonedas';
 import { ChatProvider, PanelChat } from './ui/PanelChat';
 import { Atajos } from './ui/Atajos';
 import { BandejaDados, MesaDados } from './ui/Dados';
@@ -43,7 +44,6 @@ const cargarBestiario = () => import('./ui/Bestiario');
 const cargarDiario = () => import('./ui/Diario');
 const cargarMesa = () => import('./ui/mesa/Mesa');
 const cargarBiblioteca = () => import('./ui/Biblioteca');
-const cargarMonedas = () => import('./ui/Monedas');
 const cargarDespensa = () => import('./ui/Despensa');
 // La pantalla de elegir campaña solo se ve sin campaña abierta (A5.2, peso de la web)
 const PantallaInicio = lazy(() => import('./ui/Inicio').then((m) => ({ default: m.PantallaInicio })));
@@ -60,12 +60,11 @@ const Atlas = lazy(() => import('./ui/atlas/Atlas').then((m) => ({ default: m.At
 const Investigacion = lazy(() => import('./ui/investigacion/Investigacion').then((m) => ({ default: m.Investigacion }), sinPantalla('el tablero de investigación')));
 const Mesa = lazy(() => cargarMesa().then((m) => ({ default: m.Mesa }), sinPantalla('la mesa de juego')));
 const Biblioteca = lazy(() => cargarBiblioteca().then((m) => ({ default: m.Biblioteca }), sinPantalla('la biblioteca')));
-const PantallaMonedas = lazy(() => cargarMonedas().then((m) => ({ default: m.PantallaMonedas }), sinPantalla('las monedas')));
 const Despensa = lazy(() => cargarDespensa().then((m) => ({ default: m.Despensa }), sinPantalla('la despensa')));
 
 /** Con la app ya pintada y el navegador libre, se traen en segundo plano: al pulsar una pestaña, abre al momento. */
 function precargarPantallas() {
-  const traer = () => { for (const f of [cargarEstadisticas, cargarMonedas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarDiario, cargarMesa, cargarCompendio]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
+  const traer = () => { for (const f of [cargarEstadisticas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarDiario, cargarMesa, cargarCompendio]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
   if ('requestIdleCallback' in window) window.requestIdleCallback(traer, { timeout: 4000 });
   else setTimeout(traer, 1500);
 }
@@ -282,11 +281,6 @@ export default function App() {
                 <Individual personajeId={personajeActivo} busqueda={busqueda} avisar={avisar} onCompendio={() => setPestana('compendio')} />
                 {flotante('')}
               </>
-            ) : pestana === 'monedas' ? (
-              <>
-                <PantallaMonedas avisar={avisar} />
-                {flotante()}
-              </>
             ) : pestana === 'despensa' ? (
               <>
                 <Despensa avisar={avisar} busqueda={busqueda} />
@@ -349,6 +343,8 @@ export default function App() {
             )}
             {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
             {!enMesa && (pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
+            {/* La bolsa de monedas abierta (la de un personaje o la común), en cualquier pantalla del cofre */}
+            {!enMesa && <VentanaBolsaMonedas />}
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
             {herramientas.registro && <PanelChat />}
             {/* Atajos de teclado (tecla ?): necesitan el registro, por eso van dentro de su proveedor */}

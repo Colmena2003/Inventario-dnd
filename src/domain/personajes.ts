@@ -81,7 +81,7 @@ export function fijarPvTemporales(e: Estado, id: string, n: number): Estado {
   return { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, pvTemporales: temp || undefined } : x)) };
 }
 
-/** Da de baja a un personaje: lo que llevaba pasa al alijo y sus monedas al tesoro común. */
+/** Da de baja a un personaje: lo que llevaba pasa al alijo y sus monedas a la bolsa común. */
 export function eliminarPersonaje(e: Estado, id: string): Estado {
   const p = e.personajes.find((x) => x.id === id);
   if (!p) return e;

@@ -22,7 +22,7 @@ describe('herramientas de la campaña', () => {
     const e = nuevaCampana({ nombre: 'Sin hambre' }, '2024', 1, sel);
     expect(usa(e, 'hambre')).toBe(false);
     expect(usa(e, 'bestiario')).toBe(false);
-    expect(usa(e, 'tesoro')).toBe(true);
+    expect(usa(e, 'biblioteca')).toBe(true);
     expect(e.party.reglas?.edicion).toBe('2024');
   });
 
@@ -35,7 +35,7 @@ describe('herramientas de la campaña', () => {
   it('las plantillas se reconocen; tocar una carta la vuelve a medida', () => {
     const ligera = seleccionDePlantilla('ligera');
     expect(plantillaDe(ligera)).toBe('ligera');
-    expect(cuantasActivas(ligera)).toBe(1);
+    expect(cuantasActivas(ligera)).toBe(0);
     expect(plantillaDe(HERRAMIENTAS_DEFECTO)).toBe('completa');
     expect(plantillaDe({ ...ligera, dados: true })).toBeNull();
   });

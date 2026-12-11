@@ -105,7 +105,10 @@
 .espacios-pj { grid-template-columns: repeat(9, 1fr); }
 
 /* Configuración del jugador */
-.config-panel { width: 460px; }
+/* Alto máximo y desplazamiento: sin esto, Configuración de la partida se salía por debajo de la pantalla y no se podía
+   ver entera (la cabecera, con «volver», se queda fija arriba) */
+.config-panel { width: 460px; max-height: calc(1080px - 110px); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.config-panel .ajustes-cab { position: sticky; top: -18px; z-index: 2; margin: -18px -20px 0; padding: 18px 20px 8px; background: var(--t-16120e); }
 .config-panel.vista-novedades { width: 560px; }
 .ajustes-cab { display: flex; align-items: center; gap: 8px; min-height: 26px; }
 .ajustes-volver { width: 26px; height: 26px; padding: 0; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907); color: var(--texto-2); font: 20px/22px var(--f-datos); cursor: pointer; }

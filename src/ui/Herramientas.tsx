@@ -10,7 +10,7 @@ import {
 import { ICONOS, UI } from './iconos';
 import { DADOS, JUEGO } from './iconosJuego';
 import { BRUJULA } from './atlas/iconosAtlas';
-import { Icono, Moneda } from './piezas';
+import { Icono } from './piezas';
 
 /** Icono y color de cada herramienta: los mismos en las cartas, la vista previa de la campaña y los ajustes. */
 export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
@@ -20,7 +20,6 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   lanzamientos: { d: UI.rayo, color: '#b874ff' },
   automatizacion: { d: UI.engranaje, color: '#7fd1a8' },
   hambre: { d: UI.despensa, color: '#e39a4f' },
-  tesoro: { d: '', color: '#e2c27a' }, // su icono es la moneda de oro de la app (IconoHerr), no un dibujo de trazo
   biblioteca: { d: UI.biblioteca, color: '#b98cff' },
   bestiario: { d: UI.calavera, color: '#ec5a63' },
   diario: { d: ICONOS.scroll, color: '#d8c38f' },
@@ -36,9 +35,9 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   registro: { d: UI.menu, color: '#4fbfd2' },
 };
 
-/** El icono de una herramienta; la del tesoro lleva la moneda de oro de la app y no un dibujo suelto. */
+/** El icono de una herramienta. */
 export function IconoHerr({ id, size, style }: { id: IdHerramienta; size: number; style?: CSSProperties }) {
-  return id === 'tesoro' ? <Moneda k="po" tam={size} titulo={false} /> : <Icono d={ASPECTO[id].d} size={size} style={style} />;
+  return <Icono d={ASPECTO[id].d} size={size} style={style} />;
 }
 
 export function SelectorHerramientas({ valor, onCambio, soloLectura }: {

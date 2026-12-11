@@ -15,6 +15,7 @@ import { AyudaAgotamiento } from './Agotamiento';
 import { IconoCondicion } from './IconoCondicion';
 import { useAvisar } from './avisos';
 import { useArrastre } from './arrastre';
+import { BotonBolsaMonedas } from './BolsaMonedas';
 import { BotonConfiguracion } from './Configuracion';
 import { useEditorPersonaje } from './editorPersonajeCtx';
 import { Reloj } from './Reloj';
@@ -28,10 +29,10 @@ import { HOGUERA, useDescanso } from './descansoCtx';
 import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /**
- * Pantallas del Cofre, más «monedas», a la que se llega pulsando el tesoro. Las de la Mesa (tablero, mapas, recursos,
- * bestiario del Máster) no están aquí: son otra web (mesa/Mesa.tsx, web.ts).
+ * Pantallas del Cofre. Las de la Mesa (tablero, mapas, recursos, bestiario del Máster) no están aquí: son otra web
+ * (mesa/Mesa.tsx, web.ts). Las monedas ya no tienen pantalla: van en la bolsa de cada uno (BolsaMonedas.tsx).
  */
-export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'monedas' | 'atlas' | 'conocidos' | 'tiendas' | 'investigacion';
+export type Pestana = 'grupal' | 'individual' | 'estadisticas' | 'compendio' | 'biblioteca' | 'bestiario' | 'diario' | 'crafteo' | 'despensa' | 'atlas' | 'conocidos' | 'tiendas' | 'investigacion';
 
 export type GrupoPestana = 'inventario' | 'personajes' | 'mundo';
 
@@ -58,9 +59,8 @@ export const PESTANAS: { id: Pestana; label: string; titulo?: string; d: string;
   // { id: 'crafteo', label: 'Crafteo', d: UI.engranaje, grupo: 'inventario', herramienta: 'crafteo' },
 ];
 
-/** Si la campaña usa la herramienta de esa pestaña (la de monedas va con el tesoro). */
+/** Si la campaña usa la herramienta de esa pestaña. */
 export function pestanaDisponible(sel: SeleccionHerramientas, p: Pestana) {
-  if (p === 'monedas') return sel.tesoro;
   const h = PESTANAS.find((t) => t.id === p)?.herramienta;
   return !h || sel[h];
 }
@@ -88,10 +88,9 @@ export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onPart
   onQuien: () => void;
 }) {
   const { estado } = useCofre();
-  const sel = herramientasDe(estado);
   const [cajon, setCajon] = useState(false);
   const botonCajon = useRef<HTMLButtonElement>(null);
-  const actual = activa === 'monedas' ? { label: 'Tesoro', titulo: 'Tesoro común de la party', d: UI.estrella } : PESTANAS.find((t) => t.id === activa);
+  const actual = PESTANAS.find((t) => t.id === activa);
   return (
     <>
     <header className="topbar">
@@ -118,14 +117,13 @@ export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onPart
         <span>{actual?.titulo ?? actual?.label ?? ''}</span>
       </h1>
       <div className="top-dcha">
-        {sel.tesoro && (
-          <button type="button" className="tesoro" aria-label="Tesoro común de la party" aria-current={activa === 'monedas' ? 'page' : undefined} onClick={() => onPestana('monedas')}>
-            <span>Tesoro</span>
-            {MONEDAS.filter((m) => monedasActivas(estado).includes(m.k)).map((m) => (
-              <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(estado.party.tesoro[m.k])}</span>
-            ))}
-          </button>
-        )}
+        {/* El contador de la bolsa común (antes, el tesoro): al pulsarlo se abre la bolsa */}
+        <BotonBolsaMonedas bolsa="tesoro" className="tesoro" sinCasilla titulo="Bolsa común de la party (en el alijo)">
+          <span>Bolsa común</span>
+          {MONEDAS.filter((m) => monedasActivas(estado).includes(m.k)).map((m) => (
+            <span key={m.k} className="moneda-v"><Moneda {...m} />{fmtNum(estado.party.tesoro[m.k])}</span>
+          ))}
+        </BotonBolsaMonedas>
         <BotonesDeshacer />
         <ChipIdentidad onCambiar={onQuien} />
         <BotonSync onParty={onParty} />
@@ -193,12 +191,6 @@ function Cajon({ activa, onPestana, onMesa, onCerrar, boton }: { activa: Pestana
                 {visibles.indexOf(t) < 9 && <kbd title="Atajo de teclado">{visibles.indexOf(t) + 1}</kbd>}
               </button>
             ))}
-            {g.id === 'inventario' && sel.tesoro && (
-              <button type="button" className="cajon-item" aria-current={activa === 'monedas' ? 'page' : undefined} onClick={() => ir('monedas')}>
-                <span className="dot"><Moneda k="po" tam={16} titulo={false} /></span>
-                <span className="cajon-txt"><b>Tesoro</b><small>Monedas y reparto del botín</small></span>
-              </button>
-            )}
           </section>
         );
       })}

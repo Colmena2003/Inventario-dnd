@@ -46,7 +46,7 @@
 .tab[aria-current='page'] .dot { background: var(--p-0c2328); border-color: var(--t-c8a85e); color: var(--t-f1d692); }
 .top-dcha { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .tesoro { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border: 1px solid var(--t-3c311f); border-radius: 4px; background: var(--t-0e0b09); color: inherit; font: inherit; cursor: pointer; }
-.tesoro:hover, .tesoro[aria-current='page'] { border-color: var(--oro); }
+.tesoro:hover, .tesoro.abierta { border-color: var(--oro); }
 .tesoro > span:first-child { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
 .moneda-v { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 500; }
 .moneda { width: 1.25em; height: 1.25em; flex: none; object-fit: contain; vertical-align: -0.25em; user-select: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)); }

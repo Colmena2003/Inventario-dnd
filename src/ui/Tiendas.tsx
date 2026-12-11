@@ -185,7 +185,7 @@ function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => v
               <label className="ti-linea">Pagas con
                 <select value={pagaCon} onChange={(e) => setPagaCon(e.target.value as Trato['pagaCon'])}>
                   <option value="personaje">Las monedas de {pj.nombre.split(' ')[0]}</option>
-                  <option value="tesoro">El tesoro común</option>
+                  <option value="tesoro">La bolsa común</option>
                 </select>
               </label>
               {dinero && <p className="ti-dinero">Hay {textoPc(valorPc(dinero))}</p>}
