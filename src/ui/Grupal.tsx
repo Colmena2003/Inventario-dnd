@@ -281,7 +281,7 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
           <span>Cofre común · cualquiera puede dejar o tomar</span>
           <BotonBolsaMonedas bolsa="tesoro" className="alijo-bolsa" titulo="Bolsa común: las monedas de la party">
             <span className="alijo-bolsa-t">Bolsa común</span>
-            <span className="moneda-v">{fmtNum(Math.round(totalEnPo(estado.party.tesoro) * 10) / 10)}<Moneda k="po" tam={18} titulo={false} /></span>
+            <span className="moneda-v">{fmtKg(totalEnPo(estado.party.tesoro))}<Moneda k="po" tam={18} titulo={false} /></span>
           </BotonBolsaMonedas>
           <button type="button" className="chip anadir-alijo" aria-label="Añadir objeto al alijo" title="Añadir objeto al alijo" onClick={() => editor.nuevo({ propietario: { tipo: 'alijo' } })}>
             <Icono d={UI.mas} size={13} />

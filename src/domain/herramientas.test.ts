@@ -35,7 +35,7 @@ describe('herramientas de la campaña', () => {
   it('las plantillas se reconocen; tocar una carta la vuelve a medida', () => {
     const ligera = seleccionDePlantilla('ligera');
     expect(plantillaDe(ligera)).toBe('ligera');
-    expect(cuantasActivas(ligera)).toBe(1);
+    expect(cuantasActivas(ligera)).toBe(0);
     expect(plantillaDe(HERRAMIENTAS_DEFECTO)).toBe('completa');
     expect(plantillaDe({ ...ligera, dados: true })).toBeNull();
   });

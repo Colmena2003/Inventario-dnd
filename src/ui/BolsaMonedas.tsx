@@ -55,10 +55,10 @@ export function BotonBolsaMonedas({ bolsa, className = '', children, titulo, sin
   const m = monedasDeBolsa(estado, bolsa);
   const nombre = bolsa === 'tesoro' ? 'Bolsa común' : `Bolsa de ${primerNombre(estado.personajes.find((p) => p.id === bolsa.personajeId)?.nombre ?? '')}`;
   return (
-    <button type="button" className={`${sinCasilla ? '' : 'bm-boton'} ${className} ${ab && iguales(ab, bolsa) ? 'abierta' : ''}`} aria-expanded={!!ab && iguales(ab, bolsa)}
+    <button type="button" className={`${sinCasilla ? '' : 'bmo-boton'} ${className} ${ab && iguales(ab, bolsa) ? 'abierta' : ''}`} aria-expanded={!!ab && iguales(ab, bolsa)}
       aria-label={`${nombre}: ${fmtPo(totalEnPo(m))} po. Abrir`} title={titulo ?? `${nombre} · ${fmtPo(totalEnPo(m))} po`}
       onClick={() => abrirBolsaMonedas(bolsa, true)}>
-      {!sinCasilla && <span className="slot has bm-slot" aria-hidden="true"><Icono d={ICONO_BOLSA} /></span>}
+      {!sinCasilla && <span className="slot has bmo-slot" aria-hidden="true"><Icono d={ICONO_BOLSA} /></span>}
       {children}
     </button>
   );
@@ -115,17 +115,17 @@ function Ventana({ bolsa }: { bolsa: Bolsa }) {
 
   return (
     <Capa>
-      <section className="panel bm-ventana" role="dialog" aria-label={titulo} style={{ left: pos.x, top: pos.y }}>
+      <section className="panel bmo-ventana" role="dialog" aria-label={titulo} style={{ left: pos.x, top: pos.y }}>
         <Esquinas />
-        <header className="bm-cab" onPointerDown={moverVentana}>
+        <header className="bmo-cab" onPointerDown={moverVentana}>
           {vista !== 'monedas'
             ? <button type="button" className="ajustes-volver" aria-label="Volver a la bolsa" onClick={volver}>‹</button>
-            : <span className="slot has bm-slot" aria-hidden="true"><Icono d={ICONO_BOLSA} /></span>}
-          <div className="bm-titulo">
+            : <span className="slot has bmo-slot" aria-hidden="true"><Icono d={ICONO_BOLSA} /></span>}
+          <div className="bmo-titulo">
             <h2>{titulo}</h2>
-            <span>{vista !== 'monedas' ? <b className="bm-sub">{SUB[vista]}</b> : comun ? 'En el alijo de la party' : 'La lleva encima'}</span>
+            <span>{vista !== 'monedas' ? <b className="bmo-sub">{SUB[vista]}</b> : comun ? 'En el alijo de la party' : 'La lleva encima'}</span>
           </div>
-          <div className="bm-total"><span>Vale en total</span><b>{fmtPo(totalEnPo(m))} <Moneda k="po" tam={24} /></b></div>
+          <div className="bmo-total"><span>Vale en total</span><b>{fmtPo(totalEnPo(m))} <Moneda k="po" tam={24} /></b></div>
           <button type="button" className="ibtn" aria-label={`Cerrar ${titulo}`} title="Cerrar" onClick={cerrarBolsa}><Icono d={UI.cruz} /></button>
         </header>
         {vista === 'monedas' && <VistaMonedas bolsa={bolsa} puede={puede} onVista={setVista} onArrastrar={irPasar} />}
@@ -158,12 +158,12 @@ function VistaMonedas({ bolsa, puede, onVista, onArrastrar }: {
   };
   return (
     <>
-      <div className="bm-filas">
+      <div className="bmo-filas">
         {activas.map((k) => (
-          <div key={k} className={`bm-fila ${m[k] ? '' : 'cero'}`}>
+          <div key={k} className={`bmo-fila ${m[k] ? '' : 'cero'}`}>
             <MonedaArrastrable k={k} bolsa={bolsa} activa={puede && m[k] > 0} onSoltar={(a) => onArrastrar(k, a)} />
-            <span className="bm-n"><b>{NOMBRE_MONEDA[k]}</b><small>{EQUIVALE[k]}</small></span>
-            <span className="bm-c">{fmtNum(m[k])}</span>
+            <span className="bmo-n"><b>{NOMBRE_MONEDA[k]}</b><small>{EQUIVALE[k]}</small></span>
+            <span className="bmo-c">{fmtNum(m[k])}</span>
             {ajusta && <>
               <button type="button" className="mini" aria-label={`Quitar ${NOMBRE_MONEDA[k].toLowerCase()} (Mayús: 10)`} title="Quitar (Mayús: 10)" disabled={!m[k]} onClick={(e) => ajustar(k, -Math.min(m[k], e.shiftKey ? 10 : 1))}><Icono d={UI.menos} /></button>
               <button type="button" className="mini" aria-label={`Añadir ${NOMBRE_MONEDA[k].toLowerCase()} (Mayús: 10)`} title="Añadir (Mayús: 10)" onClick={(e) => ajustar(k, e.shiftKey ? 10 : 1)}><Icono d={UI.mas} /></button>
@@ -171,9 +171,9 @@ function VistaMonedas({ bolsa, puede, onVista, onArrastrar }: {
           </div>
         ))}
       </div>
-      {puede && <p className="bm-ayuda">Arrastra una moneda a un retrato o al alijo para pasarla.</p>}
-      {monedasPesan(estado) && !comun && <p className="bm-ayuda">Pesan {fmtKg((valorMonedas(m) / 50) * 0.45)} kg (50 monedas = 1 libra).</p>}
-      <div className="bm-acciones">
+      {puede && <p className="bmo-ayuda">Arrastra una moneda a un retrato o al alijo para pasarla.</p>}
+      {monedasPesan(estado) && !comun && <p className="bmo-ayuda">Pesan {fmtKg((valorMonedas(m) / 50) * 0.45)} kg (50 monedas = 1 libra).</p>}
+      <div className="bmo-acciones">
         {puede && <>
           <button type="button" className="btn pri" disabled={vacia(m)} onClick={() => onVista('cambio')}>Cambiar</button>
           <button type="button" className="btn sec" disabled={vacia(m)} onClick={() => onVista('juntar')}>Juntar monedas</button>
@@ -211,8 +211,8 @@ function MonedaArrastrable({ k, bolsa, activa, onSoltar }: { k: ClaveMoneda; bol
     let movido = false;
     const marcar = (el: Element | null) => {
       if (marcado.current === el) return;
-      marcado.current?.classList.remove('bm-sobre');
-      el?.classList.add('bm-sobre');
+      marcado.current?.classList.remove('bmo-sobre');
+      el?.classList.add('bmo-sobre');
       marcado.current = el;
     };
     const mov = (ev: PointerEvent) => {
@@ -247,11 +247,11 @@ function MonedaArrastrable({ k, bolsa, activa, onSoltar }: { k: ClaveMoneda; bol
   const destino = fantasma?.a ? (fantasma.a === 'tesoro' ? 'la bolsa común' : primerNombre(estado.personajes.find((p) => p.id === (fantasma.a as { personajeId: string }).personajeId)?.nombre ?? '')) : null;
   return (
     <>
-      <span className={`bm-moneda ${activa ? 'arrastrable' : ''}`} onPointerDown={empezar} title={activa ? 'Arrástrala a un retrato o al alijo' : undefined}>
+      <span className={`bmo-moneda ${activa ? 'arrastrable' : ''}`} onPointerDown={empezar} title={activa ? 'Arrástrala a un retrato o al alijo' : undefined}>
         <Moneda k={k} tam={40} />
       </span>
       {fantasma && createPortal(
-        <div className="bm-fantasma" style={{ left: fantasma.x, top: fantasma.y }}>
+        <div className="bmo-fantasma" style={{ left: fantasma.x, top: fantasma.y }}>
           <Moneda k={k} tam={36} titulo={false} />
           {destino && <span>Dar a {destino}</span>}
         </div>, document.body)}
@@ -264,7 +264,7 @@ function MonedaArrastrable({ k, bolsa, activa, onSoltar }: { k: ClaveMoneda; bol
 function SelectorMoneda({ valor, onCambio, etiqueta, deshabilitada }: { valor: ClaveMoneda; onCambio: (k: ClaveMoneda) => void; etiqueta: string; deshabilitada?: (k: ClaveMoneda) => boolean }) {
   const activas = monedasActivas(useCofre().estado);
   return (
-    <div className="bm-elige" role="radiogroup" aria-label={etiqueta}>
+    <div className="bmo-elige" role="radiogroup" aria-label={etiqueta}>
       {activas.map((k) => (
         <button key={k} type="button" role="radio" aria-checked={k === valor} className={k === valor ? 'on' : ''} disabled={deshabilitada?.(k)} onClick={() => onCambio(k)} title={NOMBRE_MONEDA[k]}>
           <Moneda k={k} tam={28} titulo={false} /><span>{k}</span>
@@ -276,7 +276,7 @@ function SelectorMoneda({ valor, onCambio, etiqueta, deshabilitada }: { valor: C
 
 function Cantidad({ valor, onCambio, max, etiqueta }: { valor: number; onCambio: (n: number) => void; max?: number; etiqueta: string }) {
   return (
-    <input className="inp bm-cant" inputMode="numeric" aria-label={etiqueta} value={valor || ''} placeholder="0"
+    <input className="inp bmo-cant" inputMode="numeric" aria-label={etiqueta} value={valor || ''} placeholder="0"
       onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, ''), 10) || 0; onCambio(max != null ? Math.min(max, n) : n); }}
       onFocus={(e) => e.target.select()} />
   );
@@ -304,28 +304,28 @@ function VistaCambio({ bolsa, onHecho }: { bolsa: Bolsa; onHecho: () => void }) 
     onHecho();
   };
   return (
-    <div className="bm-cuerpo">
-      <div className="bm-cambio">
-        <div className="bm-lado">
+    <div className="bmo-cuerpo">
+      <div className="bmo-cambio">
+        <div className="bmo-lado">
           <span className="k">Entregas</span>
           <SelectorMoneda valor={de} onCambio={(k) => { setDe(k); setN(m[k]); }} etiqueta="Moneda que entregas" deshabilitada={(k) => !m[k]} />
           <Cantidad valor={n} onCambio={setN} etiqueta="Cantidad que entregas" />
-          <span className="bm-tiene">Tiene {fmtNum(m[de])} {de}</span>
+          <span className="bmo-tiene">Tiene {fmtNum(m[de])} {de}</span>
         </div>
-        <Icono d={UI.flecha} size={26} className="bm-flecha" />
-        <div className="bm-lado">
+        <Icono d={UI.flecha} size={26} className="bmo-flecha" />
+        <div className="bmo-lado">
           <span className="k">Recibes</span>
           <SelectorMoneda valor={a} onCambio={setA} etiqueta="Moneda que recibes" deshabilitada={(k) => k === de} />
         </div>
       </div>
-      <div className="bm-resumen">
+      <div className="bmo-resumen">
         <div className="ent"><span className="k">Se entrega</span><b>{fmtNum(c?.entrega ?? 0)} <Moneda k={de} tam={24} /></b></div>
         <div className="rec"><span className="k">Se recibe</span><b>{fmtNum(c?.recibe ?? 0)} <Moneda k={a} tam={24} /></b></div>
         <div className="que"><span className="k">Se queda como estaba</span><b>{fmtNum(Math.max(0, Math.min(n, m[de]) - (c?.entrega ?? 0)))} <Moneda k={de} tam={24} /></b></div>
       </div>
-      <p className="bm-ayuda">1 pp = 10 pc · 1 pe = 5 pp · 1 po = 10 pp · 1 ppt = 10 po. Nunca se crea ni se pierde valor.</p>
+      <p className="bmo-ayuda">1 pp = 10 pc · 1 pe = 5 pp · 1 po = 10 pp · 1 ppt = 10 po. Nunca se crea ni se pierde valor.</p>
       {motivo && <span className="mon-error" role="alert"><TextoConMonedas texto={motivo} /></span>}
-      <div className="bm-acciones">
+      <div className="bmo-acciones">
         <button type="button" className="btn sec" onClick={onHecho}>Cancelar</button>
         <button type="button" className="btn pri" disabled={!!motivo} onClick={aceptar}>Cambiar</button>
       </div>
@@ -338,7 +338,7 @@ function VistaCambio({ bolsa, onHecho }: { bolsa: Bolsa; onHecho: () => void }) 
 function MiniBolsa({ m, titulo }: { m: Monedas; titulo: string }) {
   const activas = monedasActivas(useCofre().estado);
   return (
-    <div className="bm-mini">
+    <div className="bmo-mini">
       <span className="k">{titulo}</span>
       {activas.map((k) => <span key={k} className={m[k] ? '' : 'cero'}><Moneda k={k} tam={22} />{fmtNum(m[k])}</span>)}
     </div>
@@ -358,16 +358,16 @@ function VistaJuntar({ bolsa, onHecho }: { bolsa: Bolsa; onHecho: () => void }) 
     onHecho();
   };
   return (
-    <div className="bm-cuerpo">
-      <p className="bm-ayuda">Todo a las monedas más grandes posibles, sin electro. El valor no cambia.</p>
-      <div className="bm-antes-despues">
+    <div className="bmo-cuerpo">
+      <p className="bmo-ayuda">Todo a las monedas más grandes posibles, sin electro. El valor no cambia.</p>
+      <div className="bmo-antes-despues">
         <MiniBolsa m={m} titulo="Antes" />
-        <Icono d={UI.flecha} size={24} className="bm-flecha" />
+        <Icono d={UI.flecha} size={24} className="bmo-flecha" />
         <MiniBolsa m={despues} titulo="Después" />
       </div>
-      <p className="bm-ayuda">Mismo valor: {fmtPo(totalEnPo(m))} po · {fmtNum(valorMonedas(m))} monedas → {fmtNum(valorMonedas(despues))} monedas.</p>
+      <p className="bmo-ayuda">Mismo valor: {fmtPo(totalEnPo(m))} po · {fmtNum(valorMonedas(m))} monedas → {fmtNum(valorMonedas(despues))} monedas.</p>
       {igual && <span className="mon-error" role="status">Ya están juntas: no hay nada que cambiar.</span>}
-      <div className="bm-acciones">
+      <div className="bmo-acciones">
         <button type="button" className="btn sec" onClick={onHecho}>Cancelar</button>
         <button type="button" className="btn pri" disabled={igual} onClick={aceptar}>Juntar</button>
       </div>
@@ -397,17 +397,17 @@ function VistaPasar({ bolsa, inicial, onHecho }: { bolsa: Bolsa; inicial: { k: C
     onHecho();
   };
   return (
-    <div className="bm-cuerpo">
+    <div className="bmo-cuerpo">
       <span className="k">Qué moneda</span>
       <SelectorMoneda valor={k} onCambio={(x) => { setK(x); setN(Math.min(n || 1, m[x])); }} etiqueta="Moneda que pasas" deshabilitada={(x) => !m[x]} />
       <span className="k">A quién</span>
-      <div className="bm-destinos">
+      <div className="bmo-destinos">
         {destinos.map((x) => {
           const p = x === 'tesoro' ? null : estado.personajes.find((y) => y.id === x.personajeId);
           return (
-            <button key={x === 'tesoro' ? 'tesoro' : x.personajeId} type="button" className={`bm-dest ${a && iguales(a, x) ? 'on' : ''}`}
+            <button key={x === 'tesoro' ? 'tesoro' : x.personajeId} type="button" className={`bmo-dest ${a && iguales(a, x) ? 'on' : ''}`}
               data-drop={x === 'tesoro' ? 'bm:tesoro' : `bm:${x.personajeId}`} onClick={() => setA(x)}>
-              <span className="bm-ret" style={p ? { borderColor: p.color } : undefined}>
+              <span className="bmo-ret" style={p ? { borderColor: p.color } : undefined}>
                 {p ? (p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)) : <Icono d={ICONO_BOLSA} size={22} />}
               </span>
               {nombre(x)}
@@ -416,14 +416,14 @@ function VistaPasar({ bolsa, inicial, onHecho }: { bolsa: Bolsa; inicial: { k: C
         })}
       </div>
       <span className="k">Cuántas</span>
-      <div className="bm-coger">
+      <div className="bmo-coger">
         <Moneda k={k} tam={30} />
         <input type="range" min={0} max={m[k]} value={n} aria-label="Cuántas pasar" onChange={(e) => setN(Number(e.target.value))} />
         <Cantidad valor={n} onCambio={setN} max={m[k]} etiqueta="Cuántas pasar" />
-        <span className="bm-tiene">de {fmtNum(m[k])}</span>
+        <span className="bmo-tiene">de {fmtNum(m[k])}</span>
       </div>
       {prueba && !prueba.ok && <span className="mon-error" role="alert">{prueba.motivo}</span>}
-      <div className="bm-acciones">
+      <div className="bmo-acciones">
         <button type="button" className="btn sec" onClick={onHecho}>Cancelar</button>
         <button type="button" className="btn pri" disabled={!a || !n || (prueba !== null && !prueba.ok)} onClick={aceptar}>{a ? `Dar a ${nombre(a)}` : 'Elige a quién'}</button>
       </div>
@@ -436,7 +436,7 @@ function VistaPasar({ bolsa, inicial, onHecho }: { bolsa: Bolsa; inicial: { k: C
 function Delta({ d }: { d: Monedas }) {
   const ks = (['ppt', 'po', 'pe', 'pp', 'pc'] as ClaveMoneda[]).filter((k) => d[k]);
   return (
-    <span className="bm-delta">
+    <span className="bmo-delta">
       {ks.map((k) => <span key={k} className={d[k] > 0 ? 'mas' : 'menos'}>{d[k] > 0 ? '+' : '−'}{fmtNum(Math.abs(d[k]))}<Moneda k={k} tam={18} /></span>)}
     </span>
   );
@@ -449,18 +449,18 @@ function VistaHistorial({ bolsa }: { bolsa: Bolsa }) {
   const nuevos = lista.filter((x) => !x.anterior), viejos = lista.filter((x) => x.anterior);
   const fila = ({ r, d }: (typeof lista)[number]) => (
     <li key={r.id}>
-      <span className="bm-h-txt"><TextoConMonedas texto={r.texto} /></span>
+      <span className="bmo-h-txt"><TextoConMonedas texto={r.texto} /></span>
       {d && <Delta d={d} />}
       <small>{hora(r.fecha)} · {r.actor}</small>
     </li>
   );
   return (
-    <div className="bm-cuerpo">
-      {!lista.length && <p className="bm-ayuda">Todavía no ha entrado ni salido ninguna moneda.</p>}
-      {nuevos.length > 0 && <ul className="bm-historial">{nuevos.map(fila)}</ul>}
+    <div className="bmo-cuerpo">
+      {!lista.length && <p className="bmo-ayuda">Todavía no ha entrado ni salido ninguna moneda.</p>}
+      {nuevos.length > 0 && <ul className="bmo-historial">{nuevos.map(fila)}</ul>}
       {viejos.length > 0 && <>
         <span className="k">Historial anterior (del tesoro)</span>
-        <ul className="bm-historial">{viejos.map(fila)}</ul>
+        <ul className="bmo-historial">{viejos.map(fila)}</ul>
       </>}
     </div>
   );
@@ -489,9 +489,9 @@ function VistaRepartir({ onHecho }: { onHecho: () => void }) {
     onHecho();
   };
   return (
-    <div className="bm-cuerpo">
+    <div className="bmo-cuerpo">
       <span className="k">Qué se reparte</span>
-      <div className="bm-campos">
+      <div className="bmo-campos">
         {activas.map((k) => (
           <label key={k}>
             <Moneda k={k} tam={28} />
@@ -512,18 +512,18 @@ function VistaRepartir({ onHecho }: { onHecho: () => void }) {
         })}
       </div>
       <span className="k">Cada uno recibe</span>
-      <div className="bm-recibe">
-        {!ids.length ? <span className="bm-ayuda">Elige al menos a uno.</span>
-          : vacia(cada) ? <span className="bm-ayuda">No llega para nadie.</span>
+      <div className="bmo-recibe">
+        {!ids.length ? <span className="bmo-ayuda">Elige al menos a uno.</span>
+          : vacia(cada) ? <span className="bmo-ayuda">No llega para nadie.</span>
           : activas.filter((k) => cada[k]).map((k) => <span key={k}>{fmtNum(cada[k])} <Moneda k={k} tam={24} /></span>)}
       </div>
-      <span className="bm-ayuda">Se queda en la bolsa común: <b><TextoConMonedas texto={texto(sobraEnBolsa)} /></b></span>
+      <span className="bmo-ayuda">Se queda en la bolsa común: <b><TextoConMonedas texto={texto(sobraEnBolsa)} /></b></span>
       <label className="mon-convertir">
         <input type="checkbox" checked={convertir} onChange={(e) => setConvertir(e.target.checked)} />
         <span>Pasarlo a la moneda más alta posible</span>
       </label>
       {prueba && !prueba.ok && <span className="mon-error" role="alert">{prueba.motivo}</span>}
-      <div className="bm-acciones">
+      <div className="bmo-acciones">
         <button type="button" className="btn sec" onClick={onHecho}>Cancelar</button>
         <button type="button" className="btn pri" disabled={vacia(botin) || !ids.length || vacia(cada) || (prueba !== null && !prueba.ok)} onClick={aceptar}>Repartir entre {ids.length}</button>
       </div>
@@ -538,8 +538,8 @@ function VistaResumen() {
   const activas = monedasActivas(estado);
   const total = estado.personajes.reduce((s, p) => sumar(s, p.monedas), estado.party.tesoro);
   return (
-    <div className="bm-cuerpo">
-      <table className="bm-tabla">
+    <div className="bmo-cuerpo">
+      <table className="bmo-tabla">
         <thead>
           <tr>
             <th>Bolsa</th>
@@ -567,7 +567,7 @@ function VistaResumen() {
           </tr>
         </tbody>
       </table>
-      <p className="bm-ayuda">Clic en un personaje para abrir su bolsa.</p>
+      <p className="bmo-ayuda">Clic en un personaje para abrir su bolsa.</p>
     </div>
   );
 }

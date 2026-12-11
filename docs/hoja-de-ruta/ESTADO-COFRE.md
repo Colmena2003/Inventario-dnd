@@ -33,6 +33,29 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-11 · Adiós a Tesoro: bolsa de monedas** (rama local `cofre/bolsa-monedas`, de main 06fb7ea + 680d0bc; sin
+publicar; **sin SQL** ni migración: el dinero sigue en `personaje.monedas` y `party.tesoro`, la bolsa es cómo se ve).
+Encargo de la dueña con hoja de diseño aprobada (`diseno/Bolsa-monedas.html`). Fuera la pestaña Tesoro (`ui/Monedas.tsx`
+borrado, `Pestana` sin 'monedas') y la herramienta 'tesoro' (`IdHerramienta`; plantilla «Solo inventario» sin nada).
+Nuevo `ui/BolsaMonedas.tsx` (+ `styles/bolsaMonedas.css`): ventana flotante única (`abrirBolsaMonedas`) con monedas,
+total en po, cambio de divisa (`cambioDivisa`: lo que no llega a una moneda se queda), «Juntar monedas»
+(`juntarMonedas`, sin electro), pasar (también arrastrando una moneda a un `data-drop` «pj:…»/«alijo»), historial por
+bolsa (`registroMonedas[].mov`, `historialDe`; lo de antes sale en la común como «Historial anterior»), reparto de la
+común (`cambiosReparto`, solo el Máster) y «Resumen de la party» (lo ven todos). Se abre desde la ficha (pie), la
+cabecera de cada columna de Grupo, el alijo y el contador de arriba (se queda, ahora «Bolsa común»). Permisos como
+antes (`motivoAccion` 'monedas'): cada jugador la suya, el Máster todas, de la común saca cualquiera. Regla de mesa
+nueva `monedasPesan` ('no' por defecto, también en las campañas que ya existen: decisión de la dueña) en
+`domain/reglasMesa.ts` y su ejemplo en `ui/ReglasMesa.tsx`; `pesoPersonajeKg` solo cuenta las monedas con ella. Textos
+«tesoro común» → «bolsa común» (tiendas, trato, cofres, baja de personaje). Ajustes › «Reglas de la partida» →
+«Configuración de la partida» con apartados, y el fallo de que no se podía desplazar: alto máximo medido al hueco que
+le queda (`BotonConfiguracion`, también en la Mesa, que se abre hacia arriba). **Toca zona de la Mesa** por encargo
+directo: `App.tsx`, `ui/Configuracion.tsx`, `domain/reglasMesa.ts`, `ui/ReglasMesa.tsx`, `ui/CofresEnJuego.tsx`
+(un texto). Pruebas: `bolsaMonedas.test.ts` (19, incluida la migración: cada bolsa = lo que había y el viaje por las
+tablas no cambia ni una moneda ni el historial), 1567 unitarias, build, `probar:tablas --local`; a mano en la campaña
+local «Prueba Rapunzel» como DM y como jugadora (Mulán): pasar arrastrando, cambio 135 pc → 13 pp + 5 pc, juntar,
+reparto, peso, permisos; el total de la party (97 385 pc) no cambia. Novedad 2026-12-11-1902. Aviso: en main falla
+`sqlCadena.test.ts` (dos SQL con el número 26: `26-iniciativa` y `26-cofres-llaves`), no es de esta rama.
+
 **2026-12-11 · Iniciativa completa en el tablero** (rama local `cofre/iniciativa`, de main d1925ec; sin publicar).
 **SQL nuevo `26-iniciativa.sql` sin aplicar** (redefine `turnos_permitidos`; lo aplica el PC 1 con el sí de la dueña).
 Toca zona de la Mesa (`ui/mesa/CombateMesa.tsx`, `TokenAmpliado.tsx`) por encargo directo de la dueña: cierra INC-12
