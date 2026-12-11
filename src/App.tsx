@@ -52,6 +52,7 @@ const Estadisticas = lazy(() => cargarEstadisticas().then((m) => ({ default: m.E
 const Bestiario = lazy(() => cargarBestiario().then((m) => ({ default: m.Bestiario }), sinPantalla('el bestiario')));
 const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), sinPantalla('el diario')));
 // El Atlas lleva el lienzo del tablero (PixiJS, diferido dentro): solo se baja al abrirlo
+const CofresEnJuego = lazy(() => import('./ui/CofresEnJuego').then((m) => ({ default: m.CofresEnJuego }), sinPantalla('los cofres de botín')));
 const TratoEnDirecto = lazy(() => import('./ui/TratoEnDirecto').then((m) => ({ default: m.TratoEnDirecto }), sinPantalla('el trato en directo')));
 const Tiendas = lazy(() => import('./ui/Tiendas').then((m) => ({ default: m.Tiendas }), sinPantalla('las tiendas')));
 const Conocidos = lazy(() => import('./ui/Conocidos').then((m) => ({ default: m.Conocidos }), sinPantalla('los personajes conocidos')));
@@ -376,6 +377,8 @@ export default function App() {
             {/* En todas las pestañas en la misma esquina (en la grupal, el alijo le deja el hueco) */}
             {herramientas.dados && (enMesa || disponible) && <BandejaDados />}
             <AvisosPeticiones />
+            {/* Los cofres de botín: el aviso, la apertura que ven todos y la app del Máster que los abre (las dos webs) */}
+            {herramientas.cofres && <Suspense fallback={null}><CofresEnJuego /></Suspense>}
             <AtajosCantidad />
             {party && <DialogoParty onCerrar={cerrarParty} avisar={avisar} nueva={recien} />}
           </MenuProvider>

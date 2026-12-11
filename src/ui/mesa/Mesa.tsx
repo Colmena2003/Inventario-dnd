@@ -12,6 +12,7 @@ import { useCofre } from '../../store/cofre';
 import { Bestiario } from '../Bestiario';
 import { BotonConfiguracion } from '../Configuracion';
 import { Pnj } from '../Pnj';
+import { Cofres } from '../Cofres';
 import { Estadisticas } from '../Estadisticas';
 import { UI } from '../iconos';
 import { JUEGO } from '../iconosJuego';
@@ -26,7 +27,7 @@ import { segundosDe } from '../../domain/reloj';
 import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
 import { BarreraErrores } from '../BarreraErrores';
 
-export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'pnj';
+export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'pnj' | 'cofres';
 
 /** La columna de la izquierda. `soloDm`: herramienta del Máster; `herramienta`: solo si la campaña la usa. */
 export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: string; d: string; soloDm?: boolean; herramienta?: IdHerramienta }[] = [
@@ -36,6 +37,7 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
   { id: 'fichas', label: 'Fichas', titulo: 'Fichas de los personajes', d: UI.estadisticas, soloDm: true, herramienta: 'estadisticas' },
   { id: 'bestiario', label: 'Bestiario', titulo: 'Bestiario del Máster', d: UI.calavera, soloDm: true, herramienta: 'bestiario' },
   { id: 'pnj', label: 'PNJ', titulo: 'Personajes no jugadores', d: UI.persona, soloDm: true, herramienta: 'pnj' },
+  { id: 'cofres', label: 'Cofres', titulo: 'Cofres de botín', d: JUEGO.cofre, soloDm: true, herramienta: 'cofres' },
 ];
 
 export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void }) {
@@ -140,6 +142,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
         : actual.id === 'recursos' ? <Recursos key="recursos" busqueda={busqueda} />
         : actual.id === 'fichas' ? <Estadisticas />
         : actual.id === 'pnj' ? <Pnj busqueda={busqueda} />
+        : actual.id === 'cofres' ? <Cofres busqueda={busqueda} />
         : <Bestiario busqueda={busqueda} libro="dm" />}
     </>
   );

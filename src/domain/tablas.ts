@@ -18,14 +18,14 @@ import { columnasTienda, columnasTrato } from './tiendas';
 import { HISTORIAL_MAX } from './reglas';
 import { igualDatos } from './igual';
 
-export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos' | 'investigacion';
+export type NombreTabla = 'party' | 'personajes' | 'objetos' | 'biblioteca' | 'bestiario' | 'registro' | 'peticiones' | 'records' | 'movimientos' | 'instancias' | 'documentos' | 'escenas' | 'fichas' | 'atlas' | 'conocidos' | 'tiendas' | 'tratos' | 'investigacion' | 'cofres';
 
-export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion'];
+export const TABLAS: NombreTabla[] = ['party', 'personajes', 'objetos', 'biblioteca', 'bestiario', 'registro', 'peticiones', 'records', 'movimientos', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion', 'cofres'];
 
 /** Historiales: se añade y se recortan solos al leerlos; nadie borra una entrada al anotar otra. */
 const HISTORIALES: Partial<Record<NombreTabla, number>> = { registro: REGISTRO_MAX, peticiones: PETICIONES_MAX, movimientos: HISTORIAL_MAX };
 /** Listas con orden propio (el de la pantalla): cada fila guarda su puesto `o`. */
-const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion']);
+const CON_ORDEN = new Set<NombreTabla>(['personajes', 'objetos', 'biblioteca', 'bestiario', 'instancias', 'documentos', 'escenas', 'fichas', 'atlas', 'conocidos', 'tiendas', 'tratos', 'investigacion', 'cofres']);
 
 export interface Fila {
   t: NombreTabla;
@@ -126,6 +126,9 @@ export function repartir(e: Estado): Fila[] {
   (e.tratos ?? []).forEach((x, i) => filas.push({ t: 'tratos', id: x.id, d: limpio(x) as never, o: i, ...columnasTrato(x) }));
   // El tablero de investigación (investigacion.ts; supabase/22-investigacion.sql): tableros, pergaminos y cordeles, a la vista
   (e.investigacion ?? []).forEach((x, i) => filas.push({ t: 'investigacion', id: x.id, d: limpio(x) as never, o: i }));
+  // Los cofres de botín (cofres.ts; supabase/25-cofres.sql): el que no está a la vista, solo para el Máster; lo que
+  // guardan dentro, en los campos del Máster (acceso.ts, CAMPOS_DM.cofres) aunque el cofre se vea
+  (e.cofres ?? []).forEach((x, i) => filas.push({ t: 'cofres', id: x.id, d: limpio(x) as never, o: i, acceso: x.visible || x.abierto ? 'observador' : 'ninguno' }));
   return filas;
 }
 
@@ -167,6 +170,7 @@ export function juntar(filas: Iterable<Fila>): Estado {
     ...(de.tiendas.length ? { tiendas: lista('tiendas') } : {}),
     ...(de.tratos.length ? { tratos: lista('tratos') } : {}),
     ...(de.investigacion.length ? { investigacion: lista('investigacion') } : {}),
+    ...(de.cofres.length ? { cofres: lista('cofres') } : {}),
   };
 }
 

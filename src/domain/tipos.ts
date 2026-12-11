@@ -1531,4 +1531,6 @@ export interface Estado {
   tratos?: import('./tiendas').Trato[];
   /** El tablero de investigación: tableros, pergaminos y cordeles (investigacion.ts, C2). */
   investigacion?: import('./investigacion').ElementoInv[];
+  /** Los cofres de botín que prepara el Máster (cofres.ts, herramienta cofres). */
+  cofres?: import('./cofres').Cofre[];
 }
