@@ -197,6 +197,8 @@ Salen de peticiones explícitas de la dueña. Un prompt que las contradiga está
 - **Mensaje para Discord**: cuando una tarea mejora, cambia o quita algo visible de la web, Claude entrega al final un
   texto muy corto listo para pegar en el canal **#updates** del Discord (lo leen jugadores y desarrolladores) y una
   captura que enseña el cambio, guardada en `fuentes/capturas/discord/` (no se sube a git). Formato en la sección 10.
+  Cuando se completa una actualización **entera** del Cofre o de la Mesa (no una fase o parte) y está en `main`, el bot la publica
+  él mismo en #updates con `scripts/publicar-discord.ts`; las partes sueltas esperan a la entrega completa.
 - **Commits**: en español, primera línea corta que diga qué cambia para la mesa, cuerpo breve. Nada de secretos en el
   repositorio (el `.env` solo lleva la URL y la clave pública de Supabase; un secreto iría en `.env.local`).
 

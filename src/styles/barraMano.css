@@ -116,6 +116,10 @@
 .bm-rec img.gastado { filter: grayscale(1) brightness(.4); opacity: .55; }
 .bm-rec b { margin-left: 2px; font: 700 13px 'Alegreya', Georgia, serif; color: #f0e2b8; text-shadow: 0 1px 2px #000; }
 .bm-rec:focus-visible { box-shadow: 0 0 0 1px var(--oro-claro); }
+/* Las acciones legendarias de una criatura, junto a sus espacios: rombos dorados, apagados los gastados */
+.bm-leg { display: flex; align-items: center; gap: 5px; padding-left: 12px; border-left: 1px solid var(--laton-osc); }
+.bm-leg button { width: 12px; height: 12px; padding: 0; transform: rotate(45deg); border: 1px solid var(--laton-osc); background: #14110d; cursor: pointer; }
+.bm-leg button.libre { background: radial-gradient(circle, #ffe8a0, #c98a1a); box-shadow: 0 0 6px rgba(255, 200, 90, .6); }
 
 
 /* Derecha: la cápsula de colocar la barra (candado, más y menos filas), Pasar turno y el cofre */
@@ -158,9 +162,9 @@
 
 /* Desbloqueada: se edita como el inventario. Cada icono se arrastra a cualquier casilla, los separadores se mueven y
    lo quitado espera en una bandeja flotante encima de la cresta. */
-.bm.editando .bm-bandeja { box-shadow: 0 0 0 1px #0b0907, 0 0 0 3px #231a11, 0 0 0 4px rgb(from #f0d38a r g b / .7), 0 0 16px rgba(240, 211, 138, .25), inset 0 0 16px rgba(0, 0, 0, .9); }
-.bm.editando .bm-ic { cursor: grab; outline: 1px dashed rgb(from #f0d38a r g b / .55); outline-offset: -3px; }
-.bm.editando .bm-ic-btn { cursor: grab; }
+.bm-centro.editando .bm-bandeja { box-shadow: 0 0 0 1px #0b0907, 0 0 0 3px #231a11, 0 0 0 4px rgb(from #f0d38a r g b / .7), 0 0 16px rgba(240, 211, 138, .25), inset 0 0 16px rgba(0, 0, 0, .9); }
+.bm-centro.editando .bm-ic { cursor: grab; outline: 1px dashed rgb(from #f0d38a r g b / .55); outline-offset: -3px; }
+.bm-centro.editando .bm-ic-btn { cursor: grab; }
 .bm-casilla.sobre { border-color: var(--laton-claro); box-shadow: 0 0 0 1px #0b0907, 0 0 12px rgba(240, 211, 138, .6), inset 0 0 10px rgba(240, 211, 138, .25); }
 .bm-quitar {
   position: absolute; right: 1px; top: 1px; z-index: 2; width: 15px; height: 15px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
