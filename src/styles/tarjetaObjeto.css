@@ -1,0 +1,175 @@
+/* La tarjeta de un objeto (ui/TarjetaObjeto.tsx): la vista previa del cofre y de Grupo, «Ver ficha» y la ficha de clic
+   derecho del tablero. Cabecera y pie fijos, cuerpo que se desplaza dentro; ningún texto (ni una palabra sin espacios)
+   puede ensanchar el panel: todo se parte. El daño usa el bloque de la ficha del tablero (.ih-dano, hudInfo.css). */
+
+.to { display: flex; flex-direction: column; min-width: 0; color: var(--t-ddd3c0); overflow-wrap: anywhere; word-break: break-word; }
+.to :where(p, li, b, span, dd, dt, h3, h4, small) { min-width: 0; overflow-wrap: anywhere; }
+
+/* ── Cabecera ── */
+.to-cab { flex: none; display: flex; gap: 14px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--t-2c2419); }
+.to-cab .slot { width: 60px; height: 60px; flex: none; }
+.to-cab-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.to-nombre { margin: 0; font: 700 21px/1.15 var(--f-titulo); color: var(--rc); text-shadow: 0 0 14px var(--rg); letter-spacing: .02em; }
+.to-nombre small { font: 600 .8em var(--f-texto); color: var(--texto-2); }
+.to-sub { font: 15px var(--f-datos); color: var(--texto-2); }
+.to-rareza { color: var(--rc); }
+.to-estados { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.to-estado { padding: 1px 9px; border: 1px solid var(--t-3e321f); border-radius: 10px; background: rgb(0 0 0 / .28); font: 600 12.5px/1.5 var(--f-datos); color: #cdbf9c; }
+.to-estado.bien { border-color: #3f6b45; color: #9fdcaa; }
+.to-estado.mal { border-color: #7a3a2c; color: #ff9a85; }
+.to-estado.oro { border-color: #7a6230; color: #ecd593; }
+
+/* ── Cuerpo ── */
+.to-cuerpo {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 8px 10px 0; margin-right: -8px;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent;
+}
+.to-cuerpo:focus { outline: none; }
+.to .ih-dano { margin: 0; }
+.to .ih-partes li { flex-wrap: wrap; }
+
+.to-datos { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+.to-datos > div { display: flex; flex-direction: column; gap: 2px; padding: 6px 9px; border: 1px solid var(--t-3a2f1d); border-radius: 3px; background: rgb(0 0 0 / .3); }
+.to-datos dt { font: 600 11px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a99d86); }
+.to-datos dd { margin: 0; font: 700 19px/1.15 var(--f-texto); color: var(--t-f2e6c8); }
+.to-datos dd small { display: block; font: 400 13px/1.25 var(--f-datos); color: #b5a88a; }
+.to-datos .mal { border-color: #5a2a20; }
+.to-datos .mal dd { color: #ff9a85; }
+
+.to-cargas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 14px var(--f-datos); color: var(--t-ddd3c0); }
+.to-pips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 0 2px; font: 600 14px var(--f-texto); }
+.to-pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--rc, #b89a55); }
+.to-pips i.llena { background: var(--rc, #b89a55); box-shadow: 0 0 5px var(--rg, transparent); }
+
+.to-avisos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font: 14.5px/1.35 var(--f-datos); color: #cdbf9c; }
+.to-avisos li { display: flex; align-items: flex-start; gap: 6px; }
+.to-avisos li .glifo, .to-avisos li .glifo-bg3 { margin-top: 2px; }
+.to-avisos .mal { color: #ff9a85; }
+.to-avisos .bien { color: #9fdcaa; }
+
+.to-chips { display: flex; flex-wrap: wrap; gap: 5px; font: 13.5px var(--f-datos); }
+.to-chips span { padding: 2px 9px; border: 1px solid var(--t-3e321f); border-radius: 12px; color: var(--t-d8ccb3); }
+
+.to-bloque { display: flex; flex-direction: column; gap: 7px; padding-top: 9px; border-top: 1px solid var(--t-2c2419); }
+.to-bloque-t { margin: 0; display: flex; align-items: center; gap: 7px; font: 600 12.5px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: #d9c08a; }
+.to-k { font: 600 11.5px var(--f-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--t-a99d86); }
+.to-nota { margin: 0; font: italic 13.5px var(--f-datos); color: #b5a88a; }
+
+.to-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.to-lista li { position: relative; padding-left: 14px; font: 14.5px/1.4 var(--f-texto); color: #e3d6b8; }
+.to-lista li::before { content: ""; position: absolute; left: 2px; top: .6em; width: 5px; height: 5px; transform: rotate(45deg); background: #b8954f; }
+.to-lista b { color: var(--t-f2e6c8); font-weight: 600; }
+.to-cuando { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 8px; background: rgb(200 110 60 / .18); font: 600 12px/1.6 var(--f-datos); color: #f0b98a; }
+
+.to-mods { display: flex; flex-direction: column; gap: 7px; }
+.to-mods.inactivo { opacity: .55; }
+.to-mods-grupo { display: grid; grid-template-columns: minmax(84px, 30%) 1fr; gap: 8px; align-items: baseline; }
+.to-mods-grupo ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.to-mods-grupo li { font: 600 14.5px/1.35 var(--f-texto); color: #e8dcc2; }
+
+/* Cada habilidad, como un rasgo de la ficha */
+.to-hab { display: flex; gap: 10px; padding: 9px 10px; border: 1px solid var(--t-3a2f1d); border-radius: 4px; background: linear-gradient(180deg, rgb(255 255 255 / .025), rgb(0 0 0 / .22)); }
+.to-hab-ic {
+  flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border: 1px solid #5a4728; border-radius: 4px; background: radial-gradient(circle, #2a2018, #0e0b08);
+}
+.to-hab-ic img, .to-hab-ic svg { width: 100%; height: 100%; object-fit: contain; }
+.to-hab-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.to-hab-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; }
+.to-hab-nombre { font: 600 16px/1.2 var(--f-titulo); color: #f3e6c8; letter-spacing: .02em; }
+.to-coste { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border: 1px solid var(--t-3e321f); border-radius: 9px; background: rgb(255 255 255 / .04); font: 600 12.5px/1.5 var(--f-datos); color: #e8dcc2; }
+.to-coste.adicional { border-color: #6b5a2a; }
+.to-coste.reaccion { border-color: #5a3f7a; }
+.to-hab-usos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 13.5px var(--f-datos); color: #cdbf9c; }
+.to-hab-datos, .to-hab-tiradas { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.to-dato-mini { display: inline-flex; align-items: center; gap: 5px; font: 13.5px var(--f-datos); color: #e3d6b8; }
+.to-dato-mini i { font-style: normal; color: var(--t-a99d86); }
+.to-tirada { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; font: 600 14px var(--f-datos); color: #f0dcb0; }
+.to-tirada.curacion { color: #9fdcaa; }
+.to-tirada.salv { color: #b9d6f5; }
+.to-hab-linea { margin: 0; font: 13.5px var(--f-datos); color: #cdbf9c; }
+.to-hab-linea.req { color: #f0c86a; }
+
+.to-prosa { margin: 0; font: 15px/1.5 var(--f-texto); color: var(--t-ddd3c0); white-space: pre-line; }
+.to-prosa.notas { font-style: italic; color: var(--texto-2); }
+.to-libre { display: flex; flex-direction: column; gap: 4px; }
+.to-vacio { margin: 0; font: italic 14px var(--f-datos); color: var(--texto-2); }
+
+.to-conjuros { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.to-conjuros li { display: flex; align-items: center; gap: 10px; }
+.to-conjuros li > span:last-child { min-width: 0; display: flex; flex-direction: column; }
+.to-conjuros b { font: 600 15px/1.2 var(--f-texto); color: #f3e6c8; }
+.to-conjuros small { font: 13.5px/1.25 var(--f-datos); color: #b5a88a; }
+
+/* ── Pie, acciones y ayuda ── */
+.to-pie { flex: none; display: flex; align-items: center; gap: 12px; padding-top: 9px; border-top: 1px solid var(--t-2c2419); font: 14px var(--f-datos); color: var(--texto-2); }
+.to-dueno { flex: 1; min-width: 0; }
+.to-dueno b { color: var(--texto); font-weight: 600; }
+.to-peso { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.to-peso svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.to-valor { white-space: nowrap; color: #e8c46c; }
+.to-acciones { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
+.to-acciones .btn { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.to-acciones .btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.to-ayuda { flex: none; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--t-2c2419); font: 600 11.5px/1.4 var(--f-datos); letter-spacing: .03em; color: #7d6f55; }
+
+/* ── La vista previa flotante del cofre y de Grupo (Tooltip.tsx) ── */
+.to-flotante {
+  position: absolute; z-index: 20; width: 392px; padding: 14px 16px 12px;
+  background: linear-gradient(180deg, var(--t-1b1510) 0%, var(--t-110d0a) 100%); border-color: color-mix(in srgb, var(--rc) 55%, var(--t-5e4c2c));
+  box-shadow: inset 0 0 0 3px var(--t-0b0907), inset 0 0 0 4px color-mix(in srgb, var(--rc) 25%, var(--t-1b1510)), 0 0 0 1px #000, 0 24px 60px rgba(0, 0, 0, .85), 0 0 40px var(--rg);
+  animation: rise .18s ease-out;
+}
+.to-flotante .tt-bolsa { margin-top: 2px; }
+
+/* ── «Ver ficha» (DetalleObjeto.tsx): la misma tarjeta, más grande, en pestañas; las acciones quedan fijas abajo ── */
+.vo-texto.to { gap: 12px; }
+.vo .to-cab { padding-right: 44px; padding-bottom: 12px; }
+.vo .to-nombre { font-size: 36px; }
+.vo .to-sub { font-size: 17px; }
+.vo .to-estado { font-size: 14px; }
+.vo-pestanas { flex: none; display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--t-2c2419); }
+.vo-pestanas button {
+  height: 36px; padding: 0 16px; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid transparent; border-bottom: none;
+  border-radius: 4px 4px 0 0; background: none; font: 600 14px var(--f-datos); letter-spacing: .08em; text-transform: uppercase; color: var(--t-a99d86); cursor: pointer;
+}
+.vo-pestanas button:hover { color: var(--t-f1dfb0); }
+.vo-pestanas button.on { border-color: var(--t-3e321f); background: linear-gradient(180deg, var(--t-1a150e), transparent); color: #f0d79a; }
+.vo-pestanas small { min-width: 18px; padding: 0 5px; border-radius: 9px; background: rgb(255 255 255 / .08); font: 600 12px/18px var(--f-texto); text-align: center; letter-spacing: 0; }
+.vo-cuerpo { gap: 14px; padding-right: 14px; margin-right: 0; }
+.vo-cuerpo .to-datos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.vo-cuerpo .to-datos dd { font-size: 24px; }
+.vo-cuerpo .to-datos dd small { font-size: 15px; }
+.vo-cuerpo .to-bloque-t { font-size: 14px; }
+.vo-cuerpo .to-lista li, .vo-cuerpo .to-mods-grupo li { font-size: 17px; }
+.vo-cuerpo .to-avisos, .vo-cuerpo .to-chips { font-size: 16px; }
+.vo-cuerpo .to-prosa { font-size: 18px; line-height: 1.55; }
+.vo-cuerpo .to-hab-nombre { font-size: 18px; }
+.vo-cuerpo .to-hab-linea, .vo-cuerpo .to-dato-mini, .vo-cuerpo .to-hab-usos, .vo-cuerpo .to-tirada { font-size: 15px; }
+.vo-cuerpo .to-conjuros b { font-size: 17px; }
+.vo-cuerpo .to-conjuros small { font-size: 15px; }
+.vo .to-pie { font-size: 16px; }
+.vo .vo-pie { padding-top: 12px; }
+
+/* El editor de habilidades del objeto (EditorHabilidadesObjeto.tsx) */
+.to-habs { gap: 8px; }
+.to-hab-botones { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: 13px var(--f-datos); color: #f2a19c; }
+.to-hab-botones .hab-mini { height: 24px; padding: 0 7px; }
+.to-hab-nueva { align-self: flex-start; }
+.to-hab-form { grid-template-columns: 1fr 1fr; }
+.to-hab-form .hab-sub { font: 600 11px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: #d9c08a; margin-top: 4px; }
+.to-libre-cont { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 10px; border: 1px dashed var(--t-3a2f1d); border-radius: 4px; }
+
+/* ── La ficha de clic derecho del tablero (mesa/VistaObjetoMesa.tsx) ── */
+.to-mesa { z-index: 70; width: 400px; animation: none; }
+.to-mesa .to-acciones { align-items: center; }
+.to-mesa .to-cerrar { margin-left: auto; width: 30px; height: 30px; }
+
+/* El daño de un ataque en la columna de Grupo (DanoCorto en danoBg3.tsx) */
+.dano-corto { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: 0 3px; font-variant-numeric: tabular-nums; }
+.dano-corto .ic-dano { flex: none; }
+.dano-corto-extra { display: inline-flex; align-items: center; gap: 2px; font-size: .9em; }
+.vo .vo-pie .vo-contador { padding: 4px 8px; }
+.vo .vo-oculto { padding: 6px 10px; font-size: 14px; }
+.vo .vo-pie { flex-wrap: wrap; row-gap: 8px; }
+.vo .vo-pie .btn { white-space: nowrap; padding: 0 18px; }

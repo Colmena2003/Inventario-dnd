@@ -21,6 +21,7 @@ import { useChat } from './chatCtx';
 import { useEditor } from './editorCtx';
 import { useLienzo } from './lienzo';
 import { TiroAtaque, TiroDano } from './TirarArma';
+import { DanoCorto } from './danoBg3';
 import { VidaColumna } from './Vida';
 
 // ── Pantalla ───────────────────────────────────────────────────────
@@ -120,7 +121,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
   const tiros = (a: AtaqueArma | undefined) => (a ? (
     <>
       <TiroAtaque p={p} a={a}><b className={a.bono.desv?.length ? 'desv' : ''}>{conSigno(a.bono.total)}</b></TiroAtaque>
-      <TiroDano p={p} a={a}><i>{a.dano}</i></TiroDano>
+      <TiroDano p={p} a={a}><i><DanoCorto a={a} /></i></TiroDano>
     </>
   ) : <><b>—</b><i>—</i></>);
   const silueta = SILUETA_ARMA[(armaCaC ?? armaDist)?.icono as ClaveIcono];
@@ -207,13 +208,13 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
       <div className="ataque-desarmado">
         <span className="lbl">Desarmado</span>
         <TiroAtaque p={p} a={h.desarmado}><b className={h.desarmado.bono.desv?.length ? 'desv' : ''}>{conSigno(h.desarmado.bono.total)}</b></TiroAtaque>
-        <TiroDano p={p} a={h.desarmado}><i>{`${h.desarmado.dano} ${h.desarmado.tipo ?? ''}`}</i></TiroDano>
+        <TiroDano p={p} a={h.desarmado}><i><DanoCorto a={h.desarmado} tam={14} /></i></TiroDano>
       </div>
       {h.naturales.map((a) => (
         <div key={a.objeto.id} className="ataque-desarmado" title={a.notas.join(' · ')}>
           <span className="lbl">{a.objeto.nombre}</span>
           <TiroAtaque p={p} a={a}><b className={a.bono.desv?.length ? 'desv' : ''}>{conSigno(a.bono.total)}</b></TiroAtaque>
-          <TiroDano p={p} a={a}><i>{`${a.dano} ${a.tipo ?? ''}`}</i></TiroDano>
+          <TiroDano p={p} a={a}><i><DanoCorto a={a} tam={14} /></i></TiroDano>
         </div>
       ))}
 

@@ -90,15 +90,18 @@ export function useTirarArma() {
  * `eventos`: los de la ficha informativa del tablero (InfoHud), que entonces sustituye al title del navegador.
  * `alAtacar`: en el tablero, atacar pasa por apuntar (elegir objetivo, alcance, cobertura) en vez de tirar sin más.
  */
-export function TiroAtaque({ p, a, className = '', children, eventos, alAtacar }: {
+export function TiroAtaque({ p, a, className = '', children, eventos, alAtacar, onDerecho }: {
   p: Personaje; a: AtaqueArma; className?: string; children: ReactNode; eventos?: DOMAttributes<HTMLButtonElement>; alAtacar?: (modo?: Modo | null) => void;
+  /** Otro clic derecho (en el tablero: la ficha del arma, que ya trae atacar con ventaja o desventaja). */
+  onDerecho?: (e: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const arma = useTirarArma();
   const menu = useMenuContextual();
   const atacar = (modo?: Modo | null) => { if (alAtacar) alAtacar(modo); else void arma.atacar(p, a, modo); };
-  const opciones = (e: MouseEvent) => {
+  const opciones = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    if (onDerecho) { onDerecho(e); return; }
     menu(e, [
       { titulo: `Atacar con ${a.objeto.nombre}` },
       { texto: 'Tirada normal', icono: DADOS.d20, onClick: () => atacar(null) },

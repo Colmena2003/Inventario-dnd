@@ -4,10 +4,56 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { tipoDano } from '../domain/actor';
-import { DANO } from './glifos';
+import { COLOR, DANO } from './glifos';
 import { iconoBg3, iconoDano } from './iconosBg3';
+import { DADOS } from './iconosJuego';
+import { Icono } from './piezas';
 
 export interface EstiloDano { clave: string; nombre: string; color: string; icono: string | null }
+
+// ── El daño de un golpe, como en BG3 ──────────────────────────────
+
+/** Lo que pinta BloqueDano: «25~126 Daño» y una parte por tipo. */
+export interface DanoBloque { etiqueta: string; min: number; max: number; partes: { formula: string; tipo?: string }[]; cura?: boolean }
+
+/** Los dados de una fórmula («1d8 + 1d6 + 3» → d8, d6). */
+function dadosDe(formula: string): (keyof typeof DADOS)[] {
+  return [...formula.matchAll(/d(\d+)/gi)].map((m) => `d${m[1]}`).filter((d): d is keyof typeof DADOS => d in DADOS);
+}
+
+/**
+ * El daño como en BG3: «42~86 Daño» en grande y, debajo, un montón de dados a la izquierda y una línea por parte con
+ * su color: «1d6+5 🔥 Fuego», «+1d4 ❄ Frío»… Lo comparten la ficha del tablero (InfoHud) y las de los objetos
+ * (TarjetaObjeto), para que un arma se lea igual en el cofre, en Grupo y en la mesa.
+ */
+export function BloqueDano({ d }: { d: DanoBloque }) {
+  const lineas = d.partes.map((p) => {
+    const t = estiloDano(p.tipo);
+    return { p, t, color: t?.color ?? (d.cura ? COLOR.vida : '#e9dcc0') };
+  });
+  // El montón: cada dado distinto una vez, en el color de la primera parte que lo tira (como mucho cuatro)
+  const pila: { dado: keyof typeof DADOS; color: string }[] = [];
+  for (const l of lineas) for (const dado of dadosDe(l.p.formula)) if (!pila.some((x) => x.dado === dado) && pila.length < 4) pila.push({ dado, color: l.color });
+  if (!pila.length) pila.push({ dado: 'd6', color: lineas[0]?.color ?? '#e9dcc0' });
+  return (
+    <div className="ih-dano">
+      <b className="ih-rango">{d.min === d.max ? d.min : <>{d.min}<i>~</i>{d.max}</>} <span>{d.etiqueta}</span></b>
+      <div className="ih-dano-cuerpo">
+        <span className={`ih-pila n${pila.length}`} aria-hidden="true">
+          {pila.map((x, i) => <span key={i} className="ih-dado" style={{ '--dc': x.color } as CSSProperties}><Icono d={DADOS[x.dado]} size={18} /></span>)}
+        </span>
+        <ul className="ih-partes">
+          {lineas.map(({ p, t, color }, i) => (
+            <li key={i} style={{ '--dc': color } as CSSProperties}>
+              <b>{i > 0 ? '+' : ''}{p.formula.replace(/\s+/g, '')}</b>
+              {t ? <>{t.icono && <img src={t.icono} alt="" width={20} height={20} draggable={false} />}<span>{t.nombre}</span></> : p.tipo ? <span>{p.tipo}</span> : d.cura ? <span>Curación</span> : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 /** Nombre, color e icono de BG3 de un tipo de daño («fuego», «Fire», «relámpago»…), o null si no es uno de los 13. */
 export function estiloDano(tipo?: string): EstiloDano | null {
@@ -21,6 +67,25 @@ export function IconoDanoBg3({ tipo, tam = 16, className = '' }: { tipo?: string
   const e = estiloDano(tipo);
   if (!e?.icono) return null;
   return <img className={`ic-dano ${className}`} src={e.icono} alt="" width={tam} height={tam} draggable={false} />;
+}
+
+/**
+ * El daño de un ataque en poco sitio (la columna de Grupo): «1d8+3» con el icono y el color de su tipo, y detrás los
+ * extras que siempre se suman, cada uno con el suyo. El nombre de cada tipo va en el título.
+ */
+export function DanoCorto({ a, tam = 15 }: { a: { dano: string; tipo?: string; extras?: { dado: string; tipo?: string; condicion?: string }[] }; tam?: number }) {
+  const e = estiloDano(a.tipo);
+  const extras = (a.extras ?? []).filter((x) => !x.condicion);
+  const titulo = [`${a.dano}${e ? ` ${e.nombre.toLowerCase()}` : a.tipo ? ` ${a.tipo}` : ''}`, ...extras.map((x) => `${x.dado}${x.tipo ? ` ${estiloDano(x.tipo)?.nombre.toLowerCase() ?? x.tipo}` : ''}`)].join(' + ');
+  return (
+    <span className="dano-corto" title={titulo} aria-label={titulo}>
+      <span style={e ? { color: e.color } : undefined}>{a.dano}</span><IconoDanoBg3 tipo={a.tipo} tam={tam} />
+      {extras.map((x, i) => {
+        const ex = estiloDano(x.tipo);
+        return <span key={i} className="dano-corto-extra" style={ex ? { color: ex.color } : undefined}>+{x.dado}<IconoDanoBg3 tipo={x.tipo} tam={tam} /></span>;
+      })}
+    </span>
+  );
 }
 
 /** «🔥 Fuego» con su color de BG3. Si no es uno de los 13 tipos, el texto tal cual. `minusculas`: dentro de una frase. */
