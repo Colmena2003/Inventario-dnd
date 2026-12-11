@@ -25,12 +25,12 @@ import {
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
 } from './fichas';
 import { conTrazo, hayNiebla, motivoNiebla, motivoTrazo, nieblaEntera, type TrazoNiebla } from './niebla';
-import { motivoReglasMesa, type ReglasMesa } from './reglasMesa';
+import { motivoReglasMesa, reglasMesaDe, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
 import type { EntradaRegistro, Estado, Instancia } from './tipos';
 import { accionComun, hacerAccionComun, type IdComun } from './accionesComunes';
-import { SIN_ENCUENTRO } from './iniciativa';
+import { reordenarConRegla, SIN_ENCUENTRO } from './iniciativa';
 import { anunciarAtaqueCriatura, aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, resolverAtaqueCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
 import { usarResistenciaLegendaria } from './resistenciaLegendaria';
 import { ajustarEnRegistro, type AjusteEnRegistro } from './ajustesTirada';
@@ -379,7 +379,11 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const m = motivoReglasMesa(a.reglas);
       if (m) throw new ErrorAccion(m);
       const reglas = e.party.reglas ?? {};
-      return { ...e, party: { ...e.party, reglas: { ...reglas, mesa: { ...(reglas.mesa ?? {}), ...a.reglas } } } };
+      const r = { ...e, party: { ...e.party, reglas: { ...reglas, mesa: { ...(reglas.mesa ?? {}), ...a.reglas } } } };
+      // Con combate: los empates se reordenan con la regla nueva y el servidor sabe qué puede cambiar cada jugador
+      if (!r.encuentro) return r;
+      const conOrden = reordenarConRegla(r);
+      return { ...conOrden, encuentro: { ...conOrden.encuentro!, permisoJugadores: reglasMesaDe(conOrden).iniciativaJugadores } };
     }
     case 'poner-fichas': {
       existe(e, a.escenaId);
@@ -500,7 +504,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const nuevos = [...new Set(a.actorIds)].filter((id) => !ya.has(id));
       for (const id of nuevos) if (!actorDe(e, id)) throw new ErrorAccion('Ese personaje o criatura ya no está');
       if (!nuevos.length && e.encuentro) return e;
-      return { ...e, encuentro: { ...enc, esperando: [...(enc.esperando ?? []), ...nuevos] } };
+      // Lo mete el Máster: deja dicho qué puede cambiar cada jugador de su iniciativa (lo mira el servidor)
+      return { ...e, encuentro: { ...enc, esperando: [...(enc.esperando ?? []), ...nuevos], permisoJugadores: reglasMesaDe(e).iniciativaJugadores } };
     }
     case 'fuera-del-combate': {
       const enc = e.encuentro;

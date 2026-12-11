@@ -33,6 +33,21 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-11 · Iniciativa completa en el tablero** (rama local `cofre/iniciativa`, de main d1925ec; sin publicar).
+**SQL nuevo `26-iniciativa.sql` sin aplicar** (redefine `turnos_permitidos`; lo aplica el PC 1 con el sí de la dueña).
+Toca zona de la Mesa (`ui/mesa/CombateMesa.tsx`, `TokenAmpliado.tsx`) por encargo directo de la dueña: cierra INC-12
+n.º 2 (jugador cambia su iniciativa en combate: ahora regla de mesa + servidor), n.º 3 (Mayús + Z en retrato oculto) y
+la parte a) del n.º 1 (el navegador del Máster pasa solo el turno que cae en quien no puede actuar). Hecho: desglose de
+cada iniciativa (`domain/iniciativaDetalle.ts`, `PuestoIniciativa.detalle`, el reductor comprueba que cuadra), rasgos por
+edición (`domain/iniciativaRasgos.ts`, en `hoja.iniciativaRasgos`), opciones al tirar (ventaja/desventaja/normal,
+opcionales, elecciones, circunstancial), a mano con d20 o total, repetir, ajustes del Máster, intercambio (Alerta 2024),
+`rondaFija` (cambiar a mitad de ronda cuenta desde la siguiente), reglas de mesa `empateIniciativa` e
+`iniciativaJugadores` (copiada en `encuentro.permisoJugadores` para el servidor), `siFalta` y bloqueo de doble tirada,
+ventana `ui/mesa/VentanaIniciativa.tsx` y confirmación propia `ui/Confirmar.tsx` para terminar el combate. Pruebas:
+1530 vitest (23 nuevas en `iniciativaCompleta.test.ts`), build, `probar:tablas --local` (4 nuevas) y 17 e2e en verde;
+probado a mano en la campaña local «Prueba Mérida». Pendiente: el sí de la dueña para subir/publicar; INC al PC 1 para
+el SQL 26 (sin él, el servidor deja corregir en combate a quien se salte la pantalla, como antes).
+
 **2026-12-07 · Fase 0 del análisis de campaña completa** (rama `claude/fervent-ptolemy-ub0kh5`, sesión en la nube, sin
 publicar; sin SQL). Plan en `docs/hoja-de-ruta/ANALISIS-CAMPANA-COMPLETA.md` (§5 bis). La dueña aprueba el **SRD 5.2**
 (monstruos como fichas de criatura y objetos mágicos como plantillas de la Biblioteca): apuntado en `DECISIONES.md`,

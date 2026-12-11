@@ -5,7 +5,7 @@
 
 import { afiliacionDe } from '../../domain/hudMesa';
 import { useEffect, useRef, useState } from 'react';
-import { actorDe } from '../../domain/actor';
+import { actorDe, instancia } from '../../domain/actor';
 import { QUIEN_DM } from '../../domain/dados';
 import { modoVida } from '../../domain/vidaToken';
 import { reglasMesaDe } from '../../domain/reglasMesa';
@@ -43,6 +43,8 @@ export function useEnsenarToken(esDm: boolean) {
       e.preventDefault();
       if (apuntado.escondida) { avisar('Esa ficha está escondida: enséñala antes en el mapa (H)'); return; }
       const id = apuntado.id;
+      // Una criatura oculta (también su retrato en la cinta de iniciativa): enseñarla publicaría su nombre (INC-12 n.º 3)
+      if (instancia(ref.current, id)?.oculta) { avisar('Esa criatura está oculta para los jugadores: muéstrala antes'); return; }
       const a = actorDe(ref.current, id);
       if (!a) return;
       escribir({ tipo: 'accion', texto: `El Máster enseña el token de ${a.nombre}`, icono: 'efecto', token: id, autor: 'DM', quien: QUIEN_DM });

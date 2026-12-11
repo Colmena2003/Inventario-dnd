@@ -12,6 +12,7 @@ import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
 import { armaDeMonje, mediaDado } from './armasMonje';
 import { armasDeRasgos, dadoDeArma, idArmaRasgo } from './mecanicasRasgo';
 import { edicionPj, type Edicion } from './ediciones';
+import { rasgosIniciativa, type RasgoIniciativa } from './iniciativaRasgos';
 import { usa } from './herramientas';
 import { competenciasEquipo, competenteConArma, competenteConArmadura, type CompetenciasEquipo } from './competenciasEquipo';
 import {
@@ -78,6 +79,11 @@ export interface Hoja {
   /** Armadura que da la CA base, si la hay. */
   armadura?: Objeto;
   iniciativa: Valor;
+  /**
+   * Los rasgos, dotes y objetos que tocan la iniciativa (iniciativaRasgos.ts). Las sumas y ventajas ya van en
+   * `iniciativa`; lo que pide elegir o solo se recuerda, para la ventana de tirar.
+   */
+  iniciativaRasgos: RasgoIniciativa[];
   velocidad: Record<Movimiento5e, Valor>;
   pvMax: Valor;
   pvActual: number;
@@ -238,6 +244,13 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
 
   let iniciativa = desvPrueba('des', aplicar(valor(mod.des, 'DES'), mods, ['iniciativa', 'pruebas:todas', 'prueba:des']));
   iniciativa = marcarTodas(marcarTodas(iniciativa, 'desv', cond.desvIniciativa), 'vent', cond.ventIniciativa);
+  // Los rasgos de iniciativa con la regla de la edición del personaje; los «puedes sumar» que restarían, no se suman
+  const nivelGuerrero = p.clases.filter((c) => /guerrer|fighter/i.test(c.clase)).reduce((t, c) => t + c.nivel, 0);
+  const iniciativaRasgos = rasgosIniciativa(p, { edicion, mod, prof, activos, ...(nivelGuerrero ? { nivelGuerrero } : {}) });
+  for (const r of iniciativaRasgos) {
+    if (r.efecto === 'suma' && r.valor && !(r.opcional && r.valor < 0)) iniciativa = sumar(iniciativa, r.origen, r.valor);
+    if (r.efecto === 'ventaja') iniciativa = marcar(iniciativa, 'vent', r.origen);
+  }
 
   // Velocidad
   // [5e] Enanos, medianos y gnomos: 25 pies en 2014 y 30 en 2024 (si la ficha no trae la suya)
@@ -358,7 +371,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   ];
 
   const h: Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'> = {
-    p, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, velocidad,
+    p, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
     resistencias,
     inmunidades: unicos([...textos(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => ({ texto: x.tipo, origen: x.origen }))]),

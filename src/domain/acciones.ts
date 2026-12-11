@@ -65,7 +65,7 @@ import { marcarPorTurno, resolverPorTurno, usarRecarga, type PorTurno } from './
 import { usarContrahechizo, usarReaccion, usarReaccionCriatura, type PlanContrahechizo } from './reacciones';
 import { CAMPOS_OBJETO_LIMITADO, cambiarVisibilidad, tocaVisibilidad } from './visibilidad';
 import {
-  empezarCombate, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
+  empezarCombate, motivoIniciativaJugador, pasarTurno, ponerIniciativa, quitarDeIniciativa, terminarCombate, validarPuestos,
 } from './iniciativa';
 import type {
   AspectoObjeto,
@@ -201,7 +201,8 @@ export type CuerpoAccion =
   | { tipo: 'repartir-px'; porPersonaje: Record<string, number> }
   // ── Iniciativa y turnos (iniciativa.ts) ──
   // Los puestos llevan la iniciativa ya tirada. Un jugador tira o fija la de sus personajes; el DM, la de cualquiera
-  | { tipo: 'iniciativa'; puestos: PuestoIniciativa[] }
+  // `siFalta`: solo si aún no la tienen (el primer «Tirar»: un doble clic o una reconexión no la tira dos veces)
+  | { tipo: 'iniciativa'; puestos: PuestoIniciativa[]; siFalta?: boolean }
   | { tipo: 'quitar-de-iniciativa'; ids: string[] }
   | { tipo: 'empezar-combate' }
   // `desde`: de quién era el turno, para no pasarlo dos veces si otro ya lo ha pasado
@@ -398,10 +399,19 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.regla ? null : motivoPorQuien(e, rol, a.tirada.quien, 'Solo el DM tira como DM');
     case 'confirmar-impacto':
       return motivoPorQuien(e, rol, a.atacante, 'Solo el DM decide este ataque');
-    case 'iniciativa':
+    case 'iniciativa': {
       if (esDm(rol)) return null;
-      if (a.puestos.some((p) => p.tipo !== 'personaje')) return 'Solo el DM tira la iniciativa de las criaturas';
-      return a.puestos.map((p) => pj(p.id)).find(Boolean) ?? null;
+      if (a.puestos.some((p) => p.tipo !== 'personaje' || instancia(e, p.id))) return 'Solo el DM tira la iniciativa de las criaturas';
+      const m = a.puestos.map((p) => pj(p.id)).find(Boolean);
+      if (m) return m;
+      // Lo que sumó o restó el Máster no lo quita el jugador al corregir la suya
+      for (const p of a.puestos) {
+        const ya = e.encuentro?.orden.find((x) => x.id === p.id)?.detalle?.ajustes ?? [];
+        const ahora = p.detalle?.ajustes ?? [];
+        if (ya.some((x) => !ahora.some((y) => y.motivo === x.motivo && y.valor === x.valor))) return 'Los ajustes que puso el Máster solo los quita el Máster';
+      }
+      return motivoIniciativaJugador(e, a.puestos.map((p) => p.id));
+    }
     case 'terminar-turno':
       return esDm(rol) ? null : pj(a.actorId);
     case 'usar-reaccion': case 'contrahechizo':
@@ -784,7 +794,12 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'iniciativa': {
       const motivo = validarPuestos(a.puestos);
       if (motivo) throw new ErrorAccion(motivo);
+      if (new Set(a.puestos.map((p) => p.id)).size !== a.puestos.length) throw new ErrorAccion('Hay un participante repetido');
       if (a.puestos.some((p) => !esActor(e, p.id))) throw new ErrorAccion('Ya no está en el combate');
+      if (a.siFalta) {
+        const ya = a.puestos.find((p) => e.encuentro?.orden.some((x) => x.id === p.id));
+        if (ya) throw new ErrorAccion('Ya tenía iniciativa: no se ha vuelto a tirar');
+      }
       return ponerIniciativa(e, a.puestos);
     }
     case 'quitar-de-iniciativa': return quitarDeIniciativa(e, a.ids, a.fecha);

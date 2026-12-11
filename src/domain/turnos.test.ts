@@ -164,13 +164,12 @@ describe('lo que se tira en el turno (A3.4)', () => {
   it('el jugador que termina su turno da la vuelta a la ronda para todos', () => {
     let e = combate();
     e = hacer(e, { tipo: 'aplicar-efecto', ids: [pj2.id], efecto: efecto('Bendecir', { tipo: 'tiempo', segundos: 60 }) });
-    while (e.encuentro!.turno !== 'g:1') e = siguiente(e);
-    e = hacer(e, { tipo: 'iniciativa', puestos: [puesto(pj1.id, 1)] }, jugador); // pj1 pasa al final
-    e = siguiente(e);
-    expect(e.encuentro!.turno).toBe(pj1.id);
+    // El Máster pone a pj1 al final: en esta ronda sigue en su sitio (ya actuó) y desde la siguiente cierra la ronda
+    e = hacer(e, { tipo: 'iniciativa', puestos: [puesto(pj1.id, 1)] });
+    while (turno(e) !== `2:${pj1.id}`) e = siguiente(e);
     e = hacer(e, { tipo: 'terminar-turno', actorId: pj1.id }, jugador);
-    expect(turno(e)).toBe('2:g:0');
-    expect(e.personajes.find((p) => p.id === pj2.id)!.efectos![0].duracion).toEqual({ tipo: 'tiempo', segundos: 54 });
+    expect(turno(e)).toBe('3:g:0');
+    expect(e.personajes.find((p) => p.id === pj2.id)!.efectos![0].duracion).toEqual({ tipo: 'tiempo', segundos: 48 });
   });
 });
 
