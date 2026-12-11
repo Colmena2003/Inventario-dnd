@@ -468,8 +468,8 @@ mini-ficha → Preparar → (relanzar una línea) → Listo. **≈ 7 clics**, si
 > **Estado 2026-12-10 (rama `mesa/cofres-botin`):** hechos 1, 2, 3, 4 y 6, y del 5 «al alijo» (con una línea en el
 > registro; la Crónica de botín aparte queda para luego). Taller en la Mesa (`ui/Cofres.tsx`), aviso y apertura en las dos
 > webs (`ui/CofresEnJuego.tsx`), dominio en `domain/cofres.ts` y `accionesCofres.ts`. Lo de dentro va en los campos del DM
-> (R1); el jugador solo pide abrir y la app del Máster resuelve. El servidor necesita `supabase/25-cofres.sql` (sin
-> aplicar). Los dibujos son SVG provisionales (D6). La línea «Nueva» es el «Crear …» del buscador de objetos.
+> (R1); el jugador solo pide abrir y la app del Máster resuelve. El servidor necesita `supabase/25-cofres.sql` (aplicado
+> el 2026-12-10). Los dibujos son SVG provisionales (D6). La línea «Nueva» es el «Crear …» del buscador de objetos.
 
 1. Herramienta `cofres` en `herramientas.ts` + tabla con RLS y apertura en el servidor (R1, R2).
 2. Cofre con líneas Fija / Aleatoria (fuente + cuántos) / Monedas / Nueva; preparar con vista previa, relanzar, fijar.
@@ -479,6 +479,15 @@ mini-ficha → Preparar → (relanzar una línea) → Listo. **≈ 7 clics**, si
 6. 5 tiers con dibujo propio + tinte de color.
 
 **Fase 3 — Profundidad**
+
+> **Estado 2026-12-11 (rama `mesa/cofres-fase3`), primera tanda:** hechos los preajustes por nivel (`PESOS_NIVEL`), el
+> valor esperado (`estadisticasCofre`), la garantía, «sin repetir lo que ya tiene la party», llaves y pruebas de
+> cerradura con tirada automática (`prepararForzar` en `pedidas.ts`; la app del Máster decide con `resolverPeticion`;
+> la CD va en los campos del DM), plantillas, «Lo quiero» (como «Me lo quedo» en el resumen: mueve el objeto del alijo al
+> personaje; el Máster tiene «Dárselo a…») y la mejora sorpresa de tier. Más el sonido de la apertura (`ui/sonidoCofre.ts`,
+> WebAudio, sin archivos). El servidor necesita `supabase/26-cofres-llaves.sql` (sin aplicar: hasta entonces el servidor no
+> deja pedir abrir un cofre cerrado, y la CD y la mejora irían en la parte pública de la fila: no se ven, pero llegan). Quedan: colecciones inteligentes, peso por
+> objeto, cola de la sesión, cofre en el tablero, mímico, tabla d100, exportar/importar y fusionar fichas.
 - Pesos por rareza con preajustes por nivel, valor esperado y garantía.
 - Colecciones inteligentes como fuente; peso por objeto; sin repetir lo que ya tiene la party.
 - Llaves y pruebas de cerradura con tirada automática.

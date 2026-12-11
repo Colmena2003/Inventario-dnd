@@ -8,6 +8,8 @@
 import { tiradaDeValor } from './ataques';
 import { ABREV_CAR, NOMBRE_HAB } from './catalogo';
 import { crearTirada, estiloDe, total, azar, type Tirada } from './dados';
+import type { QuePrueba } from './cofres';
+import { sumar } from './efectos';
 import { hoja } from './hoja';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
@@ -62,6 +64,25 @@ export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, gen
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,
     motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(x.oculta ? { privada: true } : {}),
+  }, generar);
+}
+
+/**
+ * La tirada para forzar la cerradura de un cofre de botín (Cofres.tsx, CofresEnJuego.tsx): una habilidad, o con
+ * herramientas de ladrón, prueba de DES más la competencia si la tiene [5e]. El total lo juzga la app del Máster.
+ */
+export function prepararForzar(e: Estado, personajeId: string, prueba: QuePrueba, cofre: string, generar: (caras: number) => number = azar): Tirada | null {
+  const p = e.personajes.find((y) => y.id === personajeId);
+  if (!p) return null;
+  const h = hoja(e, p);
+  const conHerr = prueba === 'herramientas';
+  const v = conHerr
+    ? (h.compEquipo.herramientas.includes('herramientas de ladrón') ? sumar(h.pruebas.des, 'Competencia (herramientas de ladrón)', h.competencia.total) : h.pruebas.des)
+    : h.habilidades[prueba];
+  const prep = tiradaDeValor(v, `${conHerr ? 'Herramientas de ladrón' : NOMBRE_HAB[prueba]} · forzar ${cofre}`);
+  return crearTirada({
+    quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,
+    motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true,
   }, generar);
 }
 

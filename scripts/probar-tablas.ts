@@ -559,6 +559,25 @@ async function main() {
     const otraVez = await dm.hacer(codigo, { tipo: 'abrir-cofre', cofreId: 'co-a' }).catch((e: Error) => ({ ok: false, error: e.message }));
     comprobar('y no se abre dos veces', !otraVez.ok, JSON.stringify(otraVez));
 
+    // ── Cofres, fase 3 (26-cofres-llaves.sql): llaves y pruebas; la CD y la mejora no salen del servidor ──
+    const cF = await dm.hacer(codigo, { tipo: 'guardar-cofre', cofreId: 'co-f', datos: { ...datosC, nombre: 'Forzable', visible: true, cerrado: true, prueba: 'herramientas', cd: 37, mejora: 41 } });
+    comprobar('el DM prepara uno que se puede forzar (CD y mejora secretas)', cF.ok, JSON.stringify(cF));
+    await jug.leer(codigo);
+    const fJ = jug.estado.cofres?.find((c) => c.id === 'co-f');
+    comprobar('el jugador sabe con qué se fuerza pero no la CD ni la mejora', fJ?.prueba === 'herramientas' && fJ.cd === undefined && fJ.mejora === undefined
+      && !jug.ultimoJson.includes('"cd"') && !jug.ultimoJson.includes('"mejora"'), JSON.stringify(fJ));
+    const conLlaveSin = await coRpc('pedir-cofre', { id: 'co-l', v: vc('co-l'), set: { pide: { fecha: 1, actor: 'x', personajeId: pj2.id, metodo: 'llave' } } });
+    comprobar('no pide abrir con llave uno que no tiene llave', conLlaveSin.error?.code === '42501', err(conLlaveSin));
+    const forzarMal = await coRpc('pedir-cofre', { id: 'co-l', v: vc('co-l'), set: { pide: { fecha: 1, actor: 'x', personajeId: pj2.id, metodo: 'forzar', total: 30 } } });
+    comprobar('ni forzar uno que no se puede forzar', forzarMal.error?.code === '42501', err(forzarMal));
+    const fuerza = await jug.hacer(codigo, { tipo: 'pedir-cofre', cofreId: 'co-f', personajeId: pj2.id, metodo: 'forzar', total: 12 });
+    await dm.bajar(codigo);
+    comprobar('pide forzarlo con su tirada y al DM le llega', fuerza.ok && dm.estado.cofres?.find((c) => c.id === 'co-f')?.pide?.total === 12, JSON.stringify(fuerza));
+    const rechaza = await dm.hacer(codigo, { tipo: 'rechazar-cofre', cofreId: 'co-f', motivo: 'la cerradura resiste' });
+    await jug.bajar(codigo);
+    comprobar('la app del DM no lo abre y el intento queda a la vista', rechaza.ok && jug.estado.cofres?.find((c) => c.id === 'co-f')?.intentos?.[0]?.total === 12
+      && !jug.estado.cofres?.find((c) => c.id === 'co-f')?.pide, JSON.stringify(rechaza));
+
     // ── Quién ve cada objeto (15-objetos-acceso.sql, A1.3) ──
     const deJug = dm.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.contenedor && !o.dentroDe && !o.equipadoEn)!;
     const molde = { ...deJug, propietario: { tipo: 'alijo' as const }, equipadoEn: null, cantidad: 1, fichaId: undefined, posicion: undefined };
