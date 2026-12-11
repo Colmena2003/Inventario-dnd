@@ -72,7 +72,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const [grupoAbierto, alternarGrupo] = useGrupoAbierto();
   const { compacto } = useLienzo();
   const quien = useQuienBarra(esDm);
-  const [disposicion, setDisposicion] = useDisposicionBarra(quien.pj?.id);
+  const [disposicion, setDisposicion] = useDisposicionBarra(quien.clave);
   const barra = altoBarra(paneles, compacto, disposicion.filas);
   const alternarCajon = (c: Exclude<Cajon, null>) => setCajon((x) => (x === c ? null : c));
   // Mayús + Z del Máster: enseñar en grande el token apuntado a los jugadores

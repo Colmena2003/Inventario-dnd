@@ -1,68 +1,86 @@
-// La barra de una criatura en el tablero (la del Máster, en su turno o al seleccionarla): sus ataques, acciones,
-// adicionales, reacciones y legendarias como iconos de BG3 con su ficha informativa; sus conjuros con sus espacios
-// (lanzados con el diálogo de siempre, LanzarConjuro.tsx, sobre su «sombra»: lanzadorCriatura.ts); y sus pasivas, que
-// se leen y, si son manuales, se encienden. Pulsar una acción la resuelve entera (ataqueCriatura.ts): ataque, daño con
-// resistencias, salvaciones, estados, PV y recursos.
+// La barra de mano de una criatura del Máster, igual que la de un personaje (mesa/RejillaBarra.tsx): sus ataques en las
+// casillas de las armas, junto al token; sus acciones, adicionales, reacciones, legendarias y pasivas como iconos en la
+// zona de acciones; sus conjuros en la de conjuros, con sus espacios en la cresta (lanzados con el diálogo de siempre,
+// LanzarConjuro.tsx, sobre su «sombra»: lanzadorCriatura.ts); las legendarias que le quedan, también en la cresta; y su
+// ficha, anunciar un conjuro y reponer, en la cápsula de controles. Pulsar una acción la resuelve entera
+// (ataqueCriatura.ts): ataque, daño con resistencias, salvaciones, estados, PV y recursos.
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Actor } from '../../domain/actor';
+import { actorDe } from '../../domain/actor';
 import { accionResoluble, datosAccionCriatura, motivoNoPuede } from '../../domain/ataqueCriatura';
+import type { DisposicionBarra } from '../../domain/barraMano';
+import { nivelDeConjuro } from '../../domain/conjuros';
+import { costesCriatura, costesHabilidad, sinPagar } from '../../domain/costesBarra';
+import { casillasDe, fichaDeActor } from '../../domain/fichas';
 import { automatizacionDe, costeLegendario, espaciosLibres, pasivaEncendida } from '../../domain/fichaCriatura';
+import { hoja as hojaDe } from '../../domain/hoja';
 import { candidatosObjetivo } from '../../domain/hudMesa';
+import { bonosDeHoja } from '../../domain/lanzamiento';
 import { conSombra, conjurosCriatura } from '../../domain/lanzadorCriatura';
 import { legendariasMax } from '../../domain/monstruo';
+import { distanciaEntre } from '../../domain/movimiento';
+import { nivelTotal } from '../../domain/reglas';
+import { reglasMesaDe } from '../../domain/reglasMesa';
 import type { Criatura, HabilidadCriatura, HabilidadPj, Instancia } from '../../domain/tipos';
-import { actorDe } from '../../domain/actor';
 import { useCofre } from '../../store/cofre';
 import { useObjetivo } from '../../store/objetivo';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
-import { CasillaEspacios } from '../EspaciosConjuro';
-import { IconoRasgo } from '../glifos';
-import { UI } from '../iconos';
+import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
 import { DialogoLanzar } from '../LanzarConjuro';
-import { Esquinas, Icono } from '../piezas';
-import { fichaHabilidad, useInfoHud } from '../mesa/InfoHud';
-import { bonosDeHoja } from '../../domain/lanzamiento';
-import { hoja as hojaDe } from '../../domain/hoja';
-import { useAccionesCriatura } from '../mesa/accionesCriatura';
-import { casillasDe, fichaDeActor } from '../../domain/fichas';
-import { distanciaEntre } from '../../domain/movimiento';
-import { reglasMesaDe } from '../../domain/reglasMesa';
-import { fichaAccionCriatura, IconoCriatura, SECCIONES, seccionDe } from './piezasCriatura';
-import { TallerCriatura } from './TallerCriatura';
-import { AnunciarConjuro } from '../mesa/CombateMesa';
+import { DialogoLeerConjuro } from '../LeerConjuro';
 import { useMenuContextual } from '../Menu';
-import { costesCriatura, costesHabilidad, sinPagar } from '../../domain/costesBarra';
-import { CostesIcono } from '../mesa/CostesIcono';
-import { IconoComun, useAccionesComunes } from '../mesa/MovimientoBarra';
+import { Esquinas } from '../piezas';
+import { useAccionesCriatura } from '../mesa/accionesCriatura';
+import { AnunciarConjuro } from '../mesa/CombateMesa';
+import { CostesIcono, textoCostes } from '../mesa/CostesIcono';
+import { fichaHabilidad, iconoHabilidad, useInfoHud } from '../mesa/InfoHud';
+import { IconoComun, useAccionesComunes, type ComunBarra } from '../mesa/MovimientoBarra';
+import { CasillaComun, RejillaBarra, type BotonControl, type Celda, type CeldaEnGrupo } from '../mesa/RejillaBarra';
+import { fichaAccionCriatura, IconoCriatura, seccionDe, type SeccionCriatura } from './piezasCriatura';
+import { TallerCriatura } from './TallerCriatura';
 import '../../styles/criatura.css';
 
-export function BarraCriatura({ a }: { a: Actor }) {
-  const { estado, usarLegendaria, anunciarConjuro } = useCofre();
+/** El velo de cada casilla según lo que es (como el color del origen en la barra de un personaje). */
+const TINTE: Record<SeccionCriatura | 'conjuro', string> = {
+  ataque: '#e2c27a', accion: '#e2c27a', adicional: '#ea8a3e', reaccion: '#6fa9e6', legendaria: '#f0d38a', pasiva: '#8fc25a', conjuro: '#a98bf0',
+};
+/** Cuántas casillas de armas tiene como mínimo, como un personaje (dos manos, a distancia y desarmado). */
+const CASILLAS_ARMAS = 4;
+
+type Estado = ReturnType<typeof useCofre>['estado'];
+
+/** Sus ataques y, en las casillas de armas que sobran, las acciones comunes que son un ataque (Empujar, Agarrar). */
+function repartoCriatura(c: Criatura, comunes: ComunBarra[]) {
+  const ataques = c.habilidades.filter((h) => h.nombre && seccionDe(h) === 'ataque');
+  const huecos = Math.max(0, CASILLAS_ARMAS - ataques.length);
+  const enArmas = comunes.filter((x) => x.c.ataque).slice(0, huecos);
+  return { ataques, huecos, enArmas, enRejilla: comunes.filter((x) => !enArmas.includes(x)) };
+}
+
+/** Lo que comparten sus armas y su rejilla: la instancia, su ficha y usar una acción (eligiendo a quién si hace falta). */
+function useUsoCriatura(a: Actor) {
+  const { estado } = useCofre();
   const avisar = useAvisar();
-  const menu = useMenuContextual();
-  const info = useInfoHud();
   const acc = useAccionesCriatura();
   const objetivo = useObjetivo();
   const [eligiendo, setEligiendo] = useState<HabilidadCriatura | null>(null);
-  const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
-  const [taller, setTaller] = useState(false);
   const i = (estado.instancias ?? []).find((x) => x.id === a.id);
   const c = a.plantilla;
-  const comunes = useAccionesComunes(a);
-  const sombra = useMemo(() => (i && c?.lanzador ? conSombra(estado, i.id) : null), [estado, i, c?.lanzador]);
-  if (!i || !c) return <p className="mesa-vacio bm-sin">Esta criatura no tiene ficha en el bestiario.</p>;
 
   const resultado = (r: { ok: true; texto: string; tras?: Promise<void> } | { ok: false; motivo: string }) => {
     if (!r.ok) { avisar(r.motivo, true); return; }
     avisar(r.texto);
     r.tras?.catch((e: unknown) => avisar((e as Error).message, true));
   };
-  const usar = (h: HabilidadCriatura, objetivos: string[], modo?: 'ventaja' | 'desventaja' | null) =>
+  const usar = (h: HabilidadCriatura, objetivos: string[], modo?: 'ventaja' | 'desventaja' | null) => {
+    if (!i) return;
     resultado(acc.usar({ instanciaId: i.id, habilidadId: h.id, objetivos, objetivosA5: objetivosA5EnTablero(estado, i.id, objetivos), ...(modo ? { modo } : {}) }));
+  };
   const pulsar = (h: HabilidadCriatura) => {
+    if (!i || !c) return;
     const motivo = motivoNoPuede(estado, i, h);
     if (motivo) { avisar(motivo, true); return; }
     const d = datosAccionCriatura(c, h);
@@ -71,130 +89,183 @@ export function BarraCriatura({ a }: { a: Actor }) {
     if (d.objetivos === 1 && objetivo && objetivo !== i.id && actorDe(estado, objetivo)) { usar(h, [objetivo]); return; }
     setEligiendo(h);
   };
+  const dialogo: ReactNode = eligiendo && i && c
+    ? <DialogoObjetivos c={c} i={i} h={eligiendo} onCerrar={() => setEligiendo(null)} onUsar={(ids, modo) => { setEligiendo(null); usar(eligiendo, ids, modo); }} />
+    : null;
+  return { i, c, pulsar, dialogo, acc, avisar };
+}
 
-  const legMax = legendariasMax(estado, i);
-  const legUsadas = i.legendarias?.usadas ?? 0;
-  const grupos = SECCIONES.filter((s) => s.id !== 'pasiva').map((s) => ({ s, habs: c.habilidades.filter((h) => h.tipo !== 'rasgo' && h.nombre && seccionDe(h) === s.id) })).filter((g) => g.habs.length);
-  const pasivas = c.habilidades.filter((h) => h.tipo === 'rasgo' && h.nombre);
-  const conjuros = conjurosCriatura(c);
-  const slots = espaciosLibres(c, i);
-  const bonos = sombra ? bonosDeHoja(hojaDe(sombra.e, sombra.sombra)) : null;
+/** La casilla de una acción de su ficha: si no puede, por qué; sus usos y, en una legendaria, lo que cuesta. */
+function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCriatura, pulsar: (h: HabilidadCriatura) => void): Celda {
+  const s = seccionDe(h);
+  const motivo = motivoNoPuede(estado, i, h);
+  const usos = h.usosMax ? Math.max(0, h.usosMax - (i.usosGastados?.[h.id] ?? 0)) : undefined;
+  const costes = costesCriatura(estado, i.id, h);
+  const leg = s === 'legendaria' ? costeLegendario(h) : 0;
+  return {
+    id: `cri:${h.id}`, nombre: h.nombre ?? '', tinte: TINTE[s], agotado: !!motivo, costes,
+    icono: <IconoCriatura c={c} h={h} tam={44} />,
+    pista: [h.nombre, motivo ?? '', usos !== undefined ? `${usos}/${h.usosMax} usos` : '', leg > 1 ? `cuesta ${leg} legendarias` : '', textoCostes(costes)].filter(Boolean).join(' · '),
+    ...(leg > 1 ? { numeral: String(leg) } : {}),
+    ...(usos !== undefined ? { cuenta: String(usos) } : {}),
+    accion: () => pulsar(h),
+    ficha: () => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: 'Clic: usar' }),
+  };
+}
 
+/** Sus ataques, en las casillas de las armas junto al token; en las que sobran, Empujar y Agarrar (como un personaje). */
+export function ArmasCriatura({ a }: { a: Actor }) {
+  const { estado } = useCofre();
+  const info = useInfoHud();
+  const { i, c, pulsar, dialogo } = useUsoCriatura(a);
+  const comunes = useAccionesComunes(a);
+  if (!i || !c) return null;
+  const { ataques, huecos, enArmas } = repartoCriatura(c, comunes);
   return (
-    <div className="bcr" role="group" aria-label={`La ficha de ${a.nombre}`}>
-      {grupos.map(({ s, habs }) => (
-        <div key={s.id} className="bcr-sec">
-          <span>
-            {s.titulo}
-            {s.id === 'legendaria' && legMax > 0 && (
-              <span className="bcr-leg" role="group" aria-label={`Acciones legendarias: ${legMax - legUsadas} de ${legMax}`}>
-                {Array.from({ length: legMax }, (_, n) => {
-                  const libre = n < legMax - legUsadas;
-                  return <button key={n} type="button" className={libre ? 'libre' : ''} aria-label={libre ? 'Gastar una acción legendaria' : 'Devolver una acción legendaria'}
-                    onClick={() => { const e = usarLegendaria(i.id, libre ? 1 : -1); if (e) avisar(e, true); }} />;
-                })}
-              </span>
-            )}
-          </span>
-          <div className="bcr-iconos">
-            {habs.map((h) => {
-              const motivo = motivoNoPuede(estado, i, h);
-              const usos = h.usosMax ? h.usosMax - (i.usosGastados?.[h.id] ?? 0) : null;
-              return (
-                <button key={h.id} type="button" className={`bcr-boton ${s.id} ${motivo ? 'agotado' : ''}`} aria-label={h.nombre} onClick={() => pulsar(h)}
-                  {...info(() => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: 'Clic: usar' }))}>
-                  <IconoCriatura c={c} h={h} tam={46} />
-                  <CostesIcono costes={costesCriatura(estado, i.id, h)} />
-                  {s.id === 'legendaria' && costeLegendario(h) > 1 && <span className="bcr-coste">{costeLegendario(h)}</span>}
-                  {usos !== null && <span className="bcr-cuenta">{usos}</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      {conjuros.length > 0 && sombra && bonos && (
-        <div className="bcr-sec">
-          <span>Conjuros</span>
-          {slots.length > 0 && (
-            <div className="bcr-iconos">
-              {slots.map((x) => (
-                <CasillaEspacios key={x.nivel} nivel={x.nivel} max={x.max} usados={x.max - x.quedan} nombre={`Nivel ${x.nivel}`}
-                  onPip={(lleno) => { const e = acc.espacios(i.id, x.nivel, Math.max(0, Math.min(x.max, x.max - x.quedan + (lleno ? 1 : -1)))); if (e) avisar(e, true); }} />
-              ))}
-            </div>
-          )}
-          <div className="bcr-iconos">
-            {conjuros.map((h) => {
-              const sinEspacio = !!h.conjuro?.nivel && !slots.some((x) => x.nivel >= (h.conjuro?.nivel ?? 0) && x.quedan > 0);
-              const costes = costesHabilidad(estado, i.id, h);
-              return (
-                <button key={h.id} type="button" className={`bcr-boton conjuro ${sinEspacio || sinPagar(costes) ? 'agotado' : ''}`} aria-label={h.nombre} onClick={() => setLanzando(h)}
-                  {...info(() => fichaHabilidad(h, bonosDeHoja(hojaDe(sombra.e, sombra.sombra), h), { agotado: sinEspacio, ayuda: 'Clic: lanzar' }))}>
-                  <IconoRasgo h={h} tam={46} />
-                  <CostesIcono costes={costes} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      {pasivas.length > 0 && (
-        <div className="bcr-sec">
-          <span>Pasivas</span>
-          <div className="bcr-iconos">
-            {pasivas.map((h) => {
-              const manual = automatizacionDe(h) === 'manual';
-              const on = manual && pasivaEncendida(i, h);
-              return (
-                <button key={h.id} type="button" className={`bcr-boton pasiva ${manual ? 'manual' : ''} ${on ? 'on' : ''}`} aria-label={h.nombre} aria-pressed={manual ? on : undefined}
-                  onClick={manual ? () => { const e = acc.pasiva(i.id, h.id, !on); if (e) avisar(e, true); } : undefined}
-                  {...info(() => fichaAccionCriatura(c, h, { i, ayuda: manual ? (on ? 'Clic: apagar' : 'Clic: encender') : undefined }))}>
-                  <IconoCriatura c={c} h={h} tam={46} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      {comunes.length > 0 && (
-        <div className="bcr-sec">
-          <span>Comunes</span>
-          <div className="bcr-iconos">
-            {comunes.map((x) => (
-              <button key={x.c.id} type="button" className={`bcr-boton comun ${x.on ? 'on' : ''} ${sinPagar(x.costes) ? 'agotado' : ''}`} aria-label={x.c.nombre}
-                onClick={() => x.hacer(false)} onContextMenu={x.conAdicional ? (e) => { e.preventDefault(); x.hacer(true); } : undefined}
-                {...info(x.ficha)}>
-                <IconoComun c={x.c} tam={40} />
-                <CostesIcono costes={x.costes} />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="bcr-lado">
-        <button type="button" className="btn sec peq" onClick={() => setTaller(true)}><Icono d={UI.lapiz} size={14} />Ficha</button>
-        {!c.lanzador && (
-          <button type="button" className="btn sec peq" title="Un conjuro que no está en su ficha: sale su tarjeta en el registro y, a quien pueda, el Contrahechizo"
-            onClick={(ev) => menu(ev, [{ titulo: `${a.nombre} lanza un conjuro` }, { nodo: <AnunciarConjuro onAnunciar={(nombre, nivel) => { const e = anunciarConjuro(a.id, nombre, nivel); if (e) avisar(e, true); }} /> }])}>
-            ✦ Anunciar conjuro
+    <div className="bm-armas" role="group" aria-label="Ataques">
+      {ataques.map((h) => {
+        const x = celdaAccion(estado, c, i, h, pulsar);
+        return (
+          <button key={h.id} type="button" className={`bm-casilla bm-ic arma ${x.agotado ? 'agotado' : ''}`} aria-label={x.pista} onClick={() => pulsar(h)} {...info(x.ficha, 'arriba')}>
+            {x.icono}
+            {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
+            <CostesIcono costes={x.costes} />
           </button>
-        )}
-        {(i.espaciosGastados?.some(Boolean) || i.usosGastados || i.recargando?.length) && (
-          <button type="button" className="btn sec peq" title="Repone sus espacios, usos y recargas (tras un descanso)" onClick={() => { const e = acc.reponer(i.id); if (e) avisar(e, true); }}>Reponer</button>
-        )}
-      </div>
-      {eligiendo && <DialogoObjetivos c={c} i={i} h={eligiendo} onCerrar={() => setEligiendo(null)} onUsar={(ids, modo) => { setEligiendo(null); usar(eligiendo, ids, modo); }} />}
-      {lanzando && sombra && (
-        <DialogoLanzar p={sombra.sombra} h={lanzando} onCerrar={() => setLanzando(null)} criatura={{ estado: sombra.e, lanzar: (el) => { const r = acc.lanzar(el); if (r.ok) r.tras.catch((e: unknown) => avisar((e as Error).message, true)); return r; } }} />
-      )}
-      {taller && i.criaturaId && <TallerCriatura criaturaId={i.criaturaId} instanciaId={i.id} onCerrar={() => setTaller(false)} />}
+        );
+      })}
+      {Array.from({ length: huecos }, (_, n) => (enArmas[n] ? <CasillaComun key={`c${n}`} x={enArmas[n]} /> : <span key={`v${n}`} className="bm-casilla vacia" />))}
+      {dialogo}
     </div>
   );
 }
 
+/** Las acciones legendarias que le quedan, en la cresta: un clic en una llena la gasta; en una vacía, la devuelve. */
+function Legendarias({ i }: { i: Instancia }) {
+  const { estado, usarLegendaria } = useCofre();
+  const avisar = useAvisar();
+  const info = useInfoHud();
+  const max = legendariasMax(estado, i);
+  if (!max) return null;
+  const usadas = i.legendarias?.usadas ?? 0;
+  return (
+    <span className="bm-leg" role="group" aria-label={`Acciones legendarias: ${max - usadas} de ${max}`}
+      {...info(() => ({ nombre: 'Acciones legendarias', categoria: 'Recurso', tono: 'neutro', titular: `${max - usadas} de ${max}`, ayuda: 'Clic en una llena: gastarla · en una vacía: devolverla' }), 'arriba')}>
+      {Array.from({ length: max }, (_, n) => {
+        const libre = n < max - usadas;
+        return <button key={n} type="button" className={libre ? 'libre' : ''} aria-label={libre ? 'Gastar una acción legendaria' : 'Devolver una acción legendaria'}
+          onClick={() => { const e = usarLegendaria(i.id, libre ? 1 : -1); if (e) avisar(e, true); }} />;
+      })}
+    </span>
+  );
+}
+
+const svg = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
+
+/** La rejilla de la criatura: la misma que la de un personaje, con sus habilidades. */
+export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void }) {
+  const { estado, anunciarConjuro } = useCofre();
+  const menu = useMenuContextual();
+  const { i, c, pulsar, dialogo, acc, avisar } = useUsoCriatura(a);
+  const comunes = useAccionesComunes(a);
+  const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
+  const [leyendo, setLeyendo] = useState<HabilidadPj | null>(null);
+  const [taller, setTaller] = useState(false);
+  const sombra = useMemo(() => (i && c?.lanzador ? conSombra(estado, i.id) : null), [estado, i, c?.lanzador]);
+  if (!i || !c) return <RejillaBarra a={a} todas={[]} d={d} onD={onD} />;
+
+  const slots = espaciosLibres(c, i);
+  const hojaSombra = sombra ? hojaDe(sombra.e, sombra.sombra) : null;
+  const { enRejilla } = repartoCriatura(c, comunes);
+  const acciones = c.habilidades.filter((h) => h.nombre && h.tipo !== 'rasgo' && seccionDe(h) !== 'ataque');
+  const pasivas = c.habilidades.filter((h) => h.nombre && h.tipo === 'rasgo');
+
+  const celdaPasiva = (h: HabilidadCriatura): Celda => {
+    const manual = automatizacionDe(h) === 'manual';
+    const on = manual && pasivaEncendida(i, h);
+    return {
+      id: `cri:${h.id}`, nombre: h.nombre ?? '', tinte: TINTE.pasiva, agotado: false, costes: [],
+      icono: <IconoCriatura c={c} h={h} tam={44} />,
+      pista: [h.nombre, 'pasiva', manual ? (on ? 'encendida' : 'apagada') : ''].filter(Boolean).join(' · '),
+      ...(manual ? { on } : {}),
+      accion: () => { if (!manual) return; const e = acc.pasiva(i.id, h.id, !on); if (e) avisar(e, true); },
+      ficha: () => fichaAccionCriatura(c, h, { i, ayuda: manual ? (on ? 'Clic: apagar' : 'Clic: encender') : undefined }),
+    };
+  };
+  const celdaConjuro = (h: HabilidadPj): Celda => {
+    const nivel = nivelDeConjuro(h);
+    const sinEspacio = !!nivel && !slots.some((x) => x.nivel >= nivel && x.quedan > 0);
+    const costes = costesHabilidad(estado, i.id, h);
+    return {
+      id: `cri-conj:${h.id}`, nombre: h.nombre, tinte: TINTE.conjuro, agotado: sinEspacio || sinPagar(costes), costes,
+      icono: iconoHabilidad(h, 30),
+      pista: [h.nombre, nivel ? `nivel ${nivel}` : 'truco', sinEspacio ? 'sin espacios' : '', textoCostes(costes)].filter(Boolean).join(' · '),
+      ...(nivel ? { numeral: ROMANO[nivel] } : {}),
+      accion: () => setLanzando(h),
+      derecho: () => setLeyendo(h),
+      ficha: () => fichaHabilidad(h, bonosDeHoja(hojaSombra, h), { agotado: sinEspacio, ayuda: 'Clic: lanzar · Clic derecho: leer entero' }),
+    };
+  };
+  // Las acciones comunes (Correr, Retirarse, Esquivar…), como en la de un personaje
+  const celdaComun = (x: ComunBarra): Celda => ({
+    id: `comun:${x.c.id}`, nombre: x.c.nombre, agotado: sinPagar(x.costes), costes: x.costes, on: x.on,
+    icono: <IconoComun c={x.c} tam={30} />,
+    pista: [x.c.nombre, textoCostes(x.costes), x.conAdicional ? 'clic derecho: con la adicional' : ''].filter(Boolean).join(' · '),
+    accion: (e) => x.hacer(e.type === 'contextmenu' && x.conAdicional),
+    ficha: x.ficha,
+  });
+  const conjuros = sombra ? conjurosCriatura(c).map((h, n) => ({ h, n })).sort((p, q) => nivelDeConjuro(p.h) - nivelDeConjuro(q.h) || p.n - q.n).map((x) => x.h) : [];
+  const todas: CeldaEnGrupo[] = [
+    ...acciones.map((h) => ({ celda: celdaAccion(estado, c, i, h, pulsar), grupo: 'acciones' as const })),
+    ...enRejilla.map((x) => ({ celda: celdaComun(x), grupo: 'acciones' as const })),
+    ...pasivas.map((h) => ({ celda: celdaPasiva(h), grupo: 'acciones' as const })),
+    ...conjuros.map((h) => ({ celda: celdaConjuro(h), grupo: 'conjuros' as const })),
+  ];
+
+  const gastado = !!(i.espaciosGastados?.some(Boolean) || i.usosGastados || i.recargando?.length);
+  const controles: BotonControl[] = [
+    { id: 'ficha', nombre: 'Ficha', descripcion: `Abre la ficha de ${c.nombre} para verla o cambiarla.`, icono: svg('M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4'), onClick: () => setTaller(true) },
+  ];
+  if (!c.lanzador) {
+    controles.push({
+      id: 'anunciar', nombre: 'Anunciar conjuro', descripcion: 'Un conjuro que no está en su ficha: sale su tarjeta en el registro y, a quien pueda, el Contrahechizo.',
+      icono: svg('M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z'),
+      onClick: (ev) => menu(ev, [{ titulo: `${a.nombre} lanza un conjuro` }, { nodo: <AnunciarConjuro onAnunciar={(nombre, nivel) => { const e = anunciarConjuro(a.id, nombre, nivel); if (e) avisar(e, true); }} /> }]),
+    });
+  }
+  if (gastado) {
+    controles.push({
+      id: 'reponer', nombre: 'Reponer', descripcion: 'Repone sus espacios, usos y recargas (tras un descanso).',
+      icono: svg('M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4'),
+      onClick: () => { const e = acc.reponer(i.id); if (e) avisar(e, true); },
+    });
+  }
+
+  return (
+    <RejillaBarra a={a} todas={todas} d={d} onD={onD} controles={controles} cresta={(
+      <>
+        {slots.length > 0 && sombra && (
+          <span className="bm-espacios" role="group" aria-label="Espacios de conjuro">
+            {slots.map((x) => (
+              <CasillaEspacios key={x.nivel} nivel={x.nivel} max={x.max} usados={x.max - x.quedan} nombre={`Nivel ${x.nivel}`}
+                onPip={(lleno) => { const e = acc.espacios(i.id, x.nivel, Math.max(0, Math.min(x.max, x.max - x.quedan + (lleno ? 1 : -1)))); if (e) avisar(e, true); }} />
+            ))}
+          </span>
+        )}
+        <Legendarias i={i} />
+      </>
+    )}>
+      {dialogo}
+      {lanzando && sombra && (
+        <DialogoLanzar p={sombra.sombra} h={lanzando} onCerrar={() => setLanzando(null)} criatura={{ estado: sombra.e, lanzar: (el) => { const r = acc.lanzar(el); if (r.ok) r.tras.catch((e: unknown) => avisar((e as Error).message, true)); return r; } }} />
+      )}
+      {leyendo && hojaSombra && sombra && <DialogoLeerConjuro h={leyendo} bonos={bonosDeHoja(hojaSombra, leyendo)} nivelPj={nivelTotal(sombra.sombra)} onCerrar={() => setLeyendo(null)} />}
+      {taller && i.criaturaId && <TallerCriatura criaturaId={i.criaturaId} instanciaId={i.id} onCerrar={() => setTaller(false)} />}
+    </RejillaBarra>
+  );
+}
+
 /** Los críticos automáticos de parálisis e inconsciencia solo cuentan si las fichas están a 5 pies. */
-function objetivosA5EnTablero(estado: ReturnType<typeof useCofre>['estado'], atacanteId: string, objetivos: string[]): string[] {
+function objetivosA5EnTablero(estado: Estado, atacanteId: string, objetivos: string[]): string[] {
   const escenaId = estado.mesa?.activa;
   if (!escenaId) return [];
   const origen = fichaDeActor(estado, escenaId, atacanteId);

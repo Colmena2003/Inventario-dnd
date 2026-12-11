@@ -66,7 +66,9 @@ test('ventana de respuesta: Esquiva asombrosa antes de que el golpe se aplique',
     await dm.keyboard.press('c');
     await dm.getByRole('button', { name: 'Tirar criaturas' }).click();
     await dm.getByRole('button', { name: 'Empezar', exact: true }).click();
-    await expect(dm.getByRole('group', { name: 'La ficha de Oso 1' })).toBeVisible();
+    // La barra del oso es la misma que la de un personaje: su Garra, en las casillas de las armas
+    const ataques = dm.getByRole('region', { name: 'Barra de mano' }).getByRole('group', { name: 'Ataques' });
+    await expect(ataques).toBeVisible();
     await dm.locator('.mf:not(.fantasma)[data-ficha="ficha-blanca"]').hover();
     await dm.keyboard.press('t');
     // Dados fijos para este golpe (un 10 en el d20 y 4 en los d6: con +12 impacta seguro, 2d6+10 = 18)
@@ -75,7 +77,7 @@ test('ventana de respuesta: Esquiva asombrosa antes de que el golpe se aplique',
       w.__dados = crypto.getRandomValues.bind(crypto);
       crypto.getRandomValues = (<T extends ArrayBufferView | null>(a: T) => { if (a instanceof Uint32Array) a.fill(9); return a; }) as typeof crypto.getRandomValues;
     });
-    await dm.getByRole('button', { name: 'Garra', exact: true }).click();
+    await ataques.getByRole('button', { name: /^Garra\b/ }).click();
     await dm.evaluate(() => { const w = window as unknown as { __dados?: typeof crypto.getRandomValues }; if (w.__dados) crypto.getRandomValues = w.__dados; });
 
     const aviso = jug.locator('.mesa-ventana');

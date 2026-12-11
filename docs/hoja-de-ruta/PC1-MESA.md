@@ -54,6 +54,11 @@ ejemplo animado, y se cambia en Ajustes), **todo en pies**, **herramientas por c
   apuntarlo en `ESTADO-MESA.md` como «pide al Cofre». Ejemplo previsto: el botín en el suelo (B8) usa `moverObjeto`.
 - `ANALISIS.md`: el párrafo Estado está congelado; solo se marcan ✅ las filas del Listado B y C que sean de la Mesa.
 - Pruebas de punta a punta nuevas en su propio archivo (`e2e/mesa-*.e2e.ts`).
+- **Publicar en #updates sin pasar por la dueña**: igual que en el Cofre, cuando se termina una actualización
+  **completa** de la Mesa (la mejora entera, no una fase, tanda o parte suelta) y ya está fusionada en `main`, el bot
+  «Mimic» la publica él mismo en #updates con `npx tsx scripts/publicar-discord.ts --texto-archivo <md> --imagen <png>`
+  (texto y captura en `fuentes/capturas/discord/`). Las partes sueltas esperan a la entrega completa y salen en un
+  solo mensaje.
 
 ---
 
