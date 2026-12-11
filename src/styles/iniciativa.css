@@ -1,0 +1,70 @@
+/* La iniciativa en la Mesa: la ventana de cada participante (VentanaIniciativa.tsx), la placa del número que se pulsa
+   para abrirla y la confirmación propia de la web (Confirmar.tsx). Pergamino, cuero y latón; las cifras en Alegreya. */
+
+/* La placa de la cinta ahora es un botón: mismo aspecto que antes */
+button.ini-placa { border: 0; border-top: 2px solid var(--af); color: inherit; cursor: pointer; font: inherit; }
+button.ini-placa:focus-visible { outline: 2px solid var(--hud-laton-claro); outline-offset: 2px; }
+.ini-placa .ini-ajustada { margin-left: 2px; font: 700 12px/1 'Alegreya', Georgia, serif; color: var(--hud-laton-claro); font-style: normal; }
+
+/* Tirar iniciativa y sus opciones, encima de la barra de mano */
+.mesa-tv-ini-mia { display: inline-flex; gap: 6px; align-items: center; }
+.mesa-tv-ini-op { white-space: nowrap; }
+
+/* La confirmación */
+.dialogo.confirmar-dialogo { width: 620px; gap: 18px; }
+.confirmar-texto { font: 17px/1.45 var(--f-datos); color: var(--texto); }
+.confirmar-texto p { margin: 0 0 8px; }
+.confirmar-texto ul { margin: 0 0 10px; padding-left: 22px; }
+.confirmar-texto li { margin: 2px 0; }
+
+/* La ventana de la iniciativa */
+.dialogo.vi-dialogo { width: 820px; gap: 14px; font-family: var(--f-datos); }
+.vi-quien { margin: 0; font-size: 15px; color: var(--texto-2); text-align: center; }
+.vi-desglose { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; padding: 12px 14px;
+  background: linear-gradient(180deg, rgba(48, 38, 24, .55), rgba(20, 15, 10, .55)); box-shadow: inset 0 0 0 1px #4d3e25; }
+.vi-numero { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 88px;
+  background: linear-gradient(180deg, #2c2116, #110c08); box-shadow: inset 0 0 0 1px #8f774e, 0 0 14px rgba(240, 211, 138, .15);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
+.vi-numero b { font: 700 40px/1 'Alegreya', Georgia, serif; color: #f0d38a; }
+.vi-numero span { font-size: 13px; color: var(--texto-2); }
+.vi-lineas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 16px; }
+.vi-lineas li { display: flex; align-items: center; gap: 10px; }
+.vi-lineas li > span:first-child { flex: 1; color: var(--texto); }
+.vi-lineas li > b { font: 700 17px 'Alegreya', Georgia, serif; color: #e8dcc0; display: inline-flex; gap: 6px; }
+.vi-lineas .vi-causa span, .vi-lineas .vi-causa i { color: var(--texto-2); font-size: 15px; }
+.vi-lineas .vi-pie span { font-size: 14px; color: var(--texto-2); font-style: italic; }
+.vi-lineas .vi-ajuste > b { color: #f0d38a; }
+.vi-d20 { min-width: 26px; padding: 0 4px; text-align: center; box-shadow: inset 0 0 0 1px #6b5734; }
+.vi-d20.cuenta { color: #1a1206; background: linear-gradient(180deg, #f3dc9a, #b8954f); }
+.vi-d20.fuera { opacity: .5; text-decoration: line-through; }
+.vi-nota { margin: 0; font-size: 15px; color: var(--texto-2); }
+.vi-aviso { margin: 0; padding: 8px 12px; font-size: 15px; color: #f0d38a; background: rgba(120, 90, 30, .18); box-shadow: inset 3px 0 0 #b8954f; }
+.vi-cambiar { display: flex; flex-direction: column; gap: 10px; }
+.vi-pestanas { display: flex; gap: 4px; border-bottom: 1px solid #4d3e25; }
+.vi-pestanas button { padding: 7px 14px; border: 0; background: transparent; color: var(--texto-2); font: 600 15px var(--f-datos); cursor: pointer;
+  border-bottom: 2px solid transparent; }
+.vi-pestanas button.on { color: #f0d38a; border-bottom-color: #b8954f; }
+.vi-pestanas button:focus-visible { outline: 2px solid #f0d38a; outline-offset: -2px; }
+.vi-panel { display: flex; flex-direction: column; gap: 10px; }
+.vi-grupo { margin: 0; padding: 8px 12px 10px; border: 1px solid #3e321f; display: flex; flex-direction: column; gap: 6px; }
+.vi-grupo legend { padding: 0 6px; font: 600 14px var(--f-titulo); letter-spacing: .04em; color: #cdb88a; }
+.vi-grupo.vi-fila { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
+.vi-grupo input[type="text"] { flex: 1; min-width: 220px; }
+.vi-num { width: 78px; font: 700 17px 'Alegreya', Georgia, serif; text-align: center; }
+.vi-modos { display: flex; flex-wrap: wrap; gap: 6px; }
+.vi-modo { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font-size: 15px; cursor: pointer;
+  box-shadow: inset 0 0 0 1px #4d3e25; color: var(--texto-2); }
+.vi-modo.on { color: #f0d38a; box-shadow: inset 0 0 0 1px #b8954f; background: rgba(184, 149, 79, .12); }
+.vi-modo input { accent-color: #b8954f; }
+.vi-rasgos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.vi-rasgos b { color: #e8dcc0; }
+.vi-rasgos span { color: var(--texto-2); }
+.vi-rasgos i { color: #8f774e; font-size: 13px; }
+.vi-rasgos label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+.vi-sorpresa { display: inline-flex; gap: 6px; align-items: center; font-size: 15px; }
+.vi-previa { margin: 0; font-size: 15px; color: var(--texto-2); }
+.vi-previa b { font-family: 'Alegreya', Georgia, serif; color: #e8dcc0; }
+.vi-recordar h3 { margin: 0 0 4px; font: 600 14px var(--f-titulo); letter-spacing: .04em; color: #cdb88a; }
+.vi-recordar ul { margin: 0; padding-left: 20px; font-size: 15px; color: var(--texto-2); }
+.vi-recordar b { color: #e8dcc0; }
+.vi-hecho { margin: 0; min-height: 20px; font-size: 15px; color: #9fd39a; }

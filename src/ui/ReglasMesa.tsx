@@ -13,6 +13,8 @@ const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = 
   descansos: { titulo: 'Descansos', pregunta: '¿Cuánto duran los descansos?' },
   vidaMonstruos: { titulo: 'Vida de los monstruos', pregunta: '¿Qué ven los jugadores de la vida de los monstruos?' },
   defensasMonstruos: { titulo: 'Defensas de los monstruos', pregunta: '¿Ven los jugadores a qué resisten o son inmunes?' },
+  empateIniciativa: { titulo: 'Empates de iniciativa', pregunta: 'Si dos sacan el mismo número, ¿quién va antes? (El reglamento lo deja al Máster)' },
+  iniciativaJugadores: { titulo: 'Iniciativa de los jugadores', pregunta: '¿Hasta cuándo puede un jugador corregir o repetir su iniciativa?' },
 };
 
 /** Un lobo que va recibiendo golpes: el velo rojo sube (a cuartos, exacto o nada) y, con cifras, bajan sus PV. */
@@ -73,6 +75,28 @@ function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string })
         {opcion === 'visibles'
           ? iconos.map((src, k) => (src ? <image key={k} href={src} x={52 + k * 24} y="2" width="22" height="22" /> : null))
           : <text className="rm-cuenta" x="75" y="20" textAnchor="middle">?</text>}
+      </svg>
+    );
+  }
+  if (regla === 'empateIniciativa') {
+    // Dos con 15: un personaje (azul) y un lobo; va primero el de más DES o el personaje
+    const pjPrimero = opcion === 'personajes';
+    return (
+      <svg className="rm-anim rm-vida" viewBox="0 0 150 100" aria-hidden="true">
+        <g transform={`translate(${pjPrimero ? 40 : 110} 46)`}><circle r="22" className="rm-ficha" /><text className="rm-ini" y="5" textAnchor="middle">PJ</text><text className="rm-cuenta" y="40" textAnchor="middle">15 · DES +1</text></g>
+        <g transform={`translate(${pjPrimero ? 110 : 40} 46)`}><circle r="22" className="rm-lobo" /><circle r="22" className="rm-aro" /><text className="rm-ini" y="5" textAnchor="middle">LO</text><text className="rm-cuenta" y="40" textAnchor="middle">15 · DES +2</text></g>
+        <text className="rm-dado" x="75" y="52" textAnchor="middle">›</text>
+      </svg>
+    );
+  }
+  if (regla === 'iniciativaJugadores') {
+    const fases = opcion === 'antes' ? ['✓', '—'] : opcion === 'siempre' ? ['✓', '✓'] : ['1.ª', '—'];
+    return (
+      <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">
+        <text className="rm-cuenta" x="40" y="40" textAnchor="middle">Antes</text>
+        <text className="rm-dado rm-c1" x="40" y="72" textAnchor="middle">{fases[0]}</text>
+        <text className="rm-cuenta" x="110" y="40" textAnchor="middle">En combate</text>
+        <text className="rm-dado rm-c2" x="110" y="72" textAnchor="middle">{fases[1]}</text>
       </svg>
     );
   }

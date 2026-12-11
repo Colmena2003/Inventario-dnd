@@ -274,6 +274,22 @@ async function main() {
       const { error } = await f();
       comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
     }
+    // ── Qué puede cambiar el jugador de la suya (26-iniciativa.sql) ──
+    // Con la regla por defecto ('antes'), empezado el combate su puesto ya no cambia, ni saltándose la pantalla
+    const propia = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'iniciativa' }, p_cambios: [{ t: 'party', id: 'encuentro', v: vEnc(), set: { orden: jug.estado.encuentro!.orden.map((p) => (p.id === pj2.id ? { ...p, iniciativa: 30 } : p)) } }] });
+    comprobar('con el combate empezado, un jugador no cambia su propia iniciativa (regla «antes»)', propia.error?.code === '42501', propia.error ? propia.error.code! : 'lo dejó');
+    // Con «También en combate», sí; a mitad de ronda escribe la ronda fija con el orden que había
+    const siempre = await dm.hacer(codigo, { tipo: 'reglas-mesa', reglas: { iniciativaJugadores: 'siempre' } });
+    await jug.bajar(codigo);
+    const corrige = await jug.hacer(codigo, { tipo: 'iniciativa', puestos: [puestoFijo(jug.estado, pj2.id, 13, undefined, 'jugador')!] });
+    await dm.bajar(codigo);
+    comprobar('con la regla «siempre», el jugador corrige la suya en combate (y queda fija la ronda)', siempre.ok && corrige.ok
+      && dm.estado.encuentro?.orden.find((p) => p.id === pj2.id)?.iniciativa === 13 && dm.estado.encuentro?.rondaFija?.ronda === 1, JSON.stringify({ siempre, corrige, fija: dm.estado.encuentro?.rondaFija }));
+    const fijaFalsa = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'iniciativa' }, p_cambios: [{ t: 'party', id: 'encuentro', v: v(jug, 'party:encuentro'), set: { rondaFija: { ronda: 1, ids: [pj2.id] } } }] });
+    comprobar('un jugador no se inventa el orden de la ronda', fijaFalsa.error?.code === '42501', fijaFalsa.error ? fijaFalsa.error.code! : 'lo dejó');
+    const vuelve = await dm.hacer(codigo, { tipo: 'reglas-mesa', reglas: { iniciativaJugadores: 'antes' } });
+    comprobar('el Máster vuelve a la regla por defecto', vuelve.ok, JSON.stringify(vuelve));
+    await jug.bajar(codigo);
     const t1 = await dm.hacer(codigo, { tipo: 'cambiar-turno', dir: 1, desde: pj1.id });
     // En el turno del lobo, el DM lo asusta «hasta el final del próximo turno» de pj2: acabará cuando el jugador termine
     const susto = await dm.hacer(codigo, { tipo: 'condiciones', personajeId: lobo1.id, anadir: ['Asustado'], detalle: { desde: Date.now(), duracion: { tipo: 'turno', momento: 'fin', de: pj2.id } } });

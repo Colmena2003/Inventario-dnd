@@ -40,7 +40,10 @@ describe('tirar la iniciativa (A3.2)', () => {
   it('la del personaje sale de su hoja; la de la criatura, de su DES', () => {
     const e = conGoblins(1);
     const plan = prepararIniciativa(e, [pj1.id, 'g:0'], { generar: () => 10 });
-    expect(plan.puestos).toEqual([
+    // Cada puesto lleva su desglose, que cuadra con el número (iniciativaDetalle.test.ts)
+    // Aldric tira con desventaja (agotamiento): dos d20
+    expect(plan.puestos.map((p) => p.detalle?.d20)).toEqual([[10, 10], [10]]);
+    expect(plan.puestos.map(({ detalle: _d, ...p }) => p)).toEqual([
       { id: pj1.id, tipo: 'personaje', iniciativa: 10 + hoja(e, pj1).iniciativa.total, desempate: hoja(e, pj1).mod.des },
       { id: 'g:0', tipo: 'criatura', iniciativa: 12, desempate: 2 },
     ]);
@@ -99,7 +102,7 @@ describe('tirar la iniciativa (A3.2)', () => {
 
   it('una iniciativa puesta a mano conserva el desempate', () => {
     const e = conGoblins(1);
-    expect(puestoFijo(e, 'g:0', 17)).toEqual({ id: 'g:0', tipo: 'criatura', iniciativa: 17, desempate: 2 });
+    expect(puestoFijo(e, 'g:0', 17)).toEqual({ id: 'g:0', tipo: 'criatura', iniciativa: 17, desempate: 2, detalle: { como: 'total', base: 17, por: 'dm' } });
     expect(puestoFijo(e, 'nadie', 17)).toBeNull();
   });
 });
@@ -181,7 +184,10 @@ describe('turnos (A3.3)', () => {
 
   it('volver a tirar mueve el puesto sin duplicarlo y el turno sigue siendo de quien era', () => {
     let e = hacer(preparado(), { tipo: 'empezar-combate' });
-    e = hacer(e, { tipo: 'iniciativa', puestos: [puesto(pj2.id, 25)] }, { rol: { tipo: 'jugador', personajeId: pj2.id }, actor: pj2.nombre });
+    const j2: Quien = { rol: { tipo: 'jugador', personajeId: pj2.id }, actor: pj2.nombre };
+    // Con la regla por defecto, empezado el combate el jugador ya no la cambia (INC-12 n.º 2); el Máster sí
+    expect(() => hacer(e, { tipo: 'iniciativa', puestos: [puesto(pj2.id, 25)] }, j2)).toThrow(/solo el Máster/);
+    e = hacer(e, { tipo: 'iniciativa', puestos: [puesto(pj2.id, 25)] });
     expect(e.encuentro!.orden.map((p) => p.id)).toEqual([pj2.id, pj1.id, 'g:0', 'g:1']);
     expect(e.encuentro!.turno).toBe(pj1.id);
   });
