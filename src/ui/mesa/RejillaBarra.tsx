@@ -42,7 +42,7 @@ export function useColumnasBarra() {
 export type Celda = {
   id: string; nombre: string; icono: ReactNode; pista: string; agotado: boolean; costes: CosteBarra[];
   numeral?: string; cuenta?: string; tinte?: string; doble?: boolean; on?: boolean;
-  accion: (e: MouseEvent) => void; derecho?: () => void; ficha: () => FichaInfo;
+  accion: (e: MouseEvent) => void; derecho?: (e: MouseEvent) => void; ficha: () => FichaInfo;
 };
 export type CeldaEnGrupo = { celda: Celda; grupo: GrupoBarra };
 
@@ -234,7 +234,7 @@ export function RejillaBarra({ a, todas, d, onD, cresta, controles, children }: 
                   {...(editando ? {} : info(x.ficha, 'arriba'))}
                   onClick={(e) => { if (!editando && (!x.doble || e.detail === 0)) x.accion(e); }}
                   onDoubleClick={(e) => { if (!editando && x.doble) x.accion(e); }}
-                  onContextMenu={(e) => { e.preventDefault(); if (editando) return; if (x.derecho) x.derecho(); else if (!x.doble) x.accion(e); }}>
+                  onContextMenu={(e) => { e.preventDefault(); if (editando) return; if (x.derecho) x.derecho(e); else if (!x.doble) x.accion(e); }}>
                   {x.icono}
                   {x.numeral && <i className="bm-numeral">{x.numeral}</i>}
                   {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}

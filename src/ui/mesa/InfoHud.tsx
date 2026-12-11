@@ -20,15 +20,14 @@ import { alcanceDe, textoArea } from '../../domain/alcances';
 import type { AccionComun } from '../../domain/accionesComunes';
 import type { HabilidadPj, Objeto, Rareza } from '../../domain/tipos';
 import { textoDuracion } from '../../domain/uso';
+import { detalleConjuroObjeto } from '../../domain/resumenObjeto';
 import { ROMANO } from '../EspaciosConjuro';
 import { iconoBg3, recursoDeRasgo } from '../iconosBg3';
 import { COLOR, Glifo, glifoDe, IconoRasgo, type ConIcono, type IdGlifo } from '../glifos';
-import { estiloDano, fraseDano, TextoDanos } from '../danoBg3';
+import { BloqueDano, fraseDano, TextoDanos } from '../danoBg3';
 import { ACCIONES } from '../IconoAccion';
 import { imagenCondicion } from '../IconoCondicion';
-import { DADOS } from '../iconosJuego';
 import { useLienzo } from '../lienzo';
-import { Icono } from '../piezas';
 
 // ── Lo que enseña ────────────────────────────────────────────────
 
@@ -221,49 +220,11 @@ function Flotante({ a }: { a: Abierta }) {
 
 // ── La ficha ─────────────────────────────────────────────────────
 
-/** Los dados de una fórmula («1d8 + 1d6 + 3» → d8, d6). */
-function dadosDe(formula: string): (keyof typeof DADOS)[] {
-  return [...formula.matchAll(/d(\d+)/gi)].map((m) => `d${m[1]}`).filter((d): d is keyof typeof DADOS => d in DADOS);
-}
-
 /** Los colores de las rarezas, los de bg3.wiki (--bg3wiki-itemicon-*). */
 const COLOR_RAREZA: Partial<Record<Rareza, string>> = {
   'poco común': 'rgb(1 189 57)', raro: 'rgb(1 191 255)', 'muy raro': 'rgb(209 1 123)', legendario: 'rgb(183 134 29)', artefacto: 'rgb(255 89 1)',
 };
 const capitalizar = (s: string) => s.charAt(0).toLocaleUpperCase('es') + s.slice(1);
-
-/**
- * El daño como en BG3: «42~86 Daño» en grande y, debajo, un montón de dados a la izquierda y una línea por parte con
- * su color: «1d6+5 🔥 Fuego», «+1d4 ❄ Frío»…
- */
-function DanoBg3({ d }: { d: NonNullable<FichaInfo['dano']> }) {
-  const lineas = d.partes.map((p) => {
-    const t = estiloDano(p.tipo);
-    return { p, t, color: t?.color ?? (d.cura ? COLOR.vida : '#e9dcc0') };
-  });
-  // El montón: cada dado distinto una vez, en el color de la primera parte que lo tira (como mucho cuatro)
-  const pila: { dado: keyof typeof DADOS; color: string }[] = [];
-  for (const l of lineas) for (const dado of dadosDe(l.p.formula)) if (!pila.some((x) => x.dado === dado) && pila.length < 4) pila.push({ dado, color: l.color });
-  if (!pila.length) pila.push({ dado: 'd6', color: lineas[0]?.color ?? '#e9dcc0' });
-  return (
-    <div className="ih-dano">
-      <b className="ih-rango">{d.min === d.max ? d.min : <>{d.min}<i>~</i>{d.max}</>} <span>{d.etiqueta}</span></b>
-      <div className="ih-dano-cuerpo">
-        <span className={`ih-pila n${pila.length}`} aria-hidden="true">
-          {pila.map((x, i) => <span key={i} className="ih-dado" style={{ '--dc': x.color } as CSSProperties}><Icono d={DADOS[x.dado]} size={18} /></span>)}
-        </span>
-        <ul className="ih-partes">
-          {lineas.map(({ p, t, color }, i) => (
-            <li key={i} style={{ '--dc': color } as CSSProperties}>
-              <b>{i > 0 ? '+' : ''}{p.formula.replace(/\s+/g, '')}</b>
-              {t ? <>{t.icono && <img src={t.icono} alt="" width={20} height={20} draggable={false} />}<span>{t.nombre}</span></> : p.tipo ? <span>{p.tipo}</span> : d.cura ? <span>Curación</span> : null}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
 
 function Coste({ c }: { c: CosteInfo }) {
   if (c.tipo === 'accion' || c.tipo === 'adicional' || c.tipo === 'reaccion') {
@@ -288,7 +249,7 @@ export function PanelInfo({ f }: { f: FichaInfo }) {
           {f.rareza && f.rareza !== 'común' && <span className="ih-rareza">{capitalizar(f.rareza)}</span>}
           {f.categoria && <span className="ih-cat">{f.categoria}</span>}
         </header>
-        {f.dano && <DanoBg3 d={f.dano} />}
+        {f.dano && <BloqueDano d={f.dano} />}
         {f.titular && <div className="ih-titular">{f.titular}</div>}
         {f.descripcion && <p className="ih-desc"><TextoDanos texto={f.descripcion} /></p>}
         {f.conjuros && f.conjuros.length > 0 && (
@@ -438,6 +399,7 @@ export function fichaArma(a: AtaqueArma, o?: Objeto, icono?: ReactNode): FichaIn
     ...(a.bono.vent?.length ? [`Ventaja al atacar: ${a.bono.vent.join(', ')}`] : []),
     ...a.notas,
     ...(!a.valido ? ['Mano secundaria: solo con dos armas ligeras'] : []),
+    ...(o?.habilidades?.length ? [`Habilidades: ${o.habilidades.map((h) => h.nombre).join(', ')}`] : []),
   ];
   return {
     icono, nombre: a.objeto.nombre, tono: 'arma',
@@ -446,22 +408,13 @@ export function fichaArma(a: AtaqueArma, o?: Objeto, icono?: ReactNode): FichaIn
     costes: [{ tipo: 'accion', texto: 'Acción (Atacar)' }],
     ...(o?.efectos || o?.descripcion ? { descripcion: recortar(o.efectos || o.descripcion || '', 260) } : {}),
     ...(o ? delObjeto(o) : {}),
-    ayuda: 'Clic: atacar',
+    ayuda: o ? 'Clic: atacar · Clic derecho: verla entera' : 'Clic: atacar',
   };
-}
-
-/** «Conjuro de conjuración nv. 3», «Truco de evocación», como el pie de los conjuros que da un objeto en BG3. */
-function detalleConjuro(c: NonNullable<Objeto['conjuros']>[number]): string {
-  const d = c.hechizo.conjuro;
-  const escuela = d?.escuela ? ` de ${d.escuela.toLowerCase()}` : '';
-  const base = !d ? 'Rasgo' : d.nivel ? `Conjuro${escuela} nv. ${d.nivel}` : `Truco${escuela}`;
-  const gratis = c.gratis ? ` · ${c.gratis.usos} ${c.gratis.usos === 1 ? 'vez' : 'veces'} por descanso ${c.gratis.descanso}` : '';
-  return `${base}${c.modo === 'lista' ? ' · se suma a tu lista' : ''}${gratis}`;
 }
 
 /** Lo que la ficha de un objeto enseña por ser ese objeto: su rareza y los conjuros que da. */
 function delObjeto(o: Objeto): Pick<FichaInfo, 'rareza' | 'conjuros'> {
-  const conjuros = (o.conjuros ?? []).map((c) => ({ icono: iconoHabilidad(c.hechizo, 34), nombre: c.hechizo.nombre, detalle: detalleConjuro(c) }));
+  const conjuros = (o.conjuros ?? []).map((c) => ({ icono: iconoHabilidad(c.hechizo, 34), nombre: c.hechizo.nombre, detalle: detalleConjuroObjeto(c) }));
   return { ...(o.rareza ? { rareza: o.rareza } : {}), ...(conjuros.length ? { conjuros } : {}) };
 }
 
@@ -478,12 +431,12 @@ export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
     icono, nombre: o.nombre, categoria: `Objeto · ${o.categoria}`, tono: 'objeto',
     ...(t && r && (cura || t.efecto === 'dano') ? { dano: { etiqueta: cura ? 'Curación' : 'Daño', min: r.min, max: r.max, partes: [{ formula: espaciada(t.formula) }], ...(cura ? { cura: true } : {}) } } : {}),
     ...(o.efectos || o.descripcion ? { descripcion: recortar(o.efectos || o.descripcion || '', 320) } : {}),
-    ...(mods.length ? { lineas: mods } : {}), props,
+    ...(mods.length || o.habilidades?.length ? { lineas: [...mods, ...(o.habilidades?.length ? [`Habilidades: ${o.habilidades.map((h) => h.nombre).join(', ')}`] : [])] } : {}), props,
     // Lo que cuesta usarlo: una acción, o la adicional si lo dice su texto (pociones de 2024)
     costes: [costeObjeto(o) === 'adicional' ? { tipo: 'adicional', texto: 'Acción adicional (usar un objeto)' } : { tipo: 'accion', texto: 'Acción (usar un objeto)' }],
     ...(o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0 ? { aviso: 'Sin cargas' } : {}),
     ...delObjeto(o),
-    ayuda: 'Doble clic: usar',
+    ayuda: 'Doble clic: usar · Clic derecho: verlo entero',
   };
 }
 

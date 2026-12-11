@@ -5,6 +5,7 @@ import { limpiarEfectos, validarEfectos } from './efectosAtaque';
 import { eliminarConContenido, repararContenedores, type QueHacerContenido } from './contenedores';
 import { separarAgotamiento } from './condiciones';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
+import { limpiarHabilidadesObjeto, validarHabilidadesObjeto } from './habilidadesObjeto';
 import { recordsDesdeRegistro } from './records';
 import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
 import { piesDe, textoEnPies } from './distancias';
@@ -37,6 +38,8 @@ export function validarObjeto(e: Estado, o: Objeto): string | null {
   if (o.critDano?.modo === 'extra' && !parsearFormula(o.critDano.formula ?? '', CASEROS)) return 'Escribe los dados del crítico (por ejemplo 3d4)';
   const efectos = validarEfectos(o.efectosAtaque);
   if (efectos) return efectos;
+  const habilidades = validarHabilidadesObjeto(o.habilidades);
+  if (habilidades) return habilidades;
   const antes = e.objetos.find((x) => x.id === o.id);
   // Un objeto maldito equipado no cambia de dueño ni de ranura (eso lo desequiparía)
   if (antes && atrapado(antes) && o.maldito) {
@@ -132,6 +135,9 @@ export function limpiar(o: Objeto): Objeto {
   if (r.tipo !== 'armadura' || pieza) delete r.armadura;
   if (r.tipo !== 'escudo' && !pieza) delete r.bonoCa;
   if (!r.modificadores?.length) delete r.modificadores;
+  const habilidades = limpiarHabilidadesObjeto(r.habilidades);
+  if (habilidades) r.habilidades = habilidades; else delete r.habilidades;
+  if (r.efectos !== undefined && !r.efectos.trim()) delete r.efectos;
   if (r.tiradaUso && !r.tiradaUso.formula.trim()) delete r.tiradaUso;
   if (r.alUsar && !r.alUsar.nombre.trim()) delete r.alUsar;
   if (r.otrasPropiedades) r.otrasPropiedades = r.otrasPropiedades.map((x) => x.trim()).filter(Boolean);
