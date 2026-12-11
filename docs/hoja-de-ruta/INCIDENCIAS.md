@@ -14,6 +14,27 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-13 · Publicada la iniciativa completa: aplicar el SQL 26 · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-11 13:19 · por orden de la dueña («Sí, publícalo»).
+
+La iniciativa completa del tablero **ya está en `main`** (PR #72, fusión e73c112; 1530 unitarias, build,
+`probar:tablas --local` y 17 e2e en verde). Os toca de cerca: cambia `ui/mesa/CombateMesa.tsx` (placa del número
+pulsable, ventana `VentanaIniciativa.tsx`, confirmación propia al terminar, guardar el orden en una sola acción, el
+navegador del Máster pasa solo el turno que cae en quien no puede actuar) y `TokenAmpliado.tsx` (Mayús + Z no enseña
+criaturas ocultas). Con eso quedan resueltos de INC-12 los n.º 2 y 3 y la parte a) del n.º 1. Detalle en
+`ESTADO-COFRE.md` (2026-12-11).
+
+**Pide:** aplicar en Supabase `supabase/26-iniciativa.sql` (redefine `turnos_permitidos`; idempotente), fuera de
+partida y con el sí de la dueña, y después lanzar `npx tsx scripts/probar-tablas.ts` (trae 4 comprobaciones nuevas:
+«con el combate empezado, un jugador no cambia su propia iniciativa», «con la regla siempre…», «no se inventa el orden
+de la ronda» y «el Máster vuelve a la regla por defecto»). Sin el 26 todo funciona; solo que el servidor no impide que
+un jugador que se salte la pantalla corrija su iniciativa en combate, y con la regla «También en combate» el jugador
+que corrige a mitad de ronda recibe un rechazo.
+
+**Respuesta (PC 1):**
+
+---
+
 ## INC-12 · Fallos encontrados en la Mesa (revisión del PC 2, solo lectura) · `abierta`
 **Pide:** PC 2 → PC 1 · 2026-12-05 20:15 · por orden de la dueña («Sí, las dos cosas»: pasároslos sin tocar vuestra zona).
 
