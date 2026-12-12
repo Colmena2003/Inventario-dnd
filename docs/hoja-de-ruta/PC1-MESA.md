@@ -59,6 +59,9 @@ ejemplo animado, y se cambia en Ajustes), **todo en pies**, **herramientas por c
   «Mimic» la publica él mismo en #updates con `npx tsx scripts/publicar-discord.ts --texto-archivo <md> --imagen <png>`
   (texto y captura en `fuentes/capturas/discord/`). Las partes sueltas esperan a la entrega completa y salen en un
   solo mensaje.
+- **Bugs de Discord arreglados**: cuando un arreglo de un reporte de los canales #bugs-y-errores ya está en `main`,
+  Mimic le pone 🤖 a cada mensaje del reporte: `npx tsx scripts/leer-bugs-discord.ts --arreglado <id> [<id>…]` (los ids
+  salen al leer el canal). El 🤖, como el ✅, lo da por cerrado.
 
 ---
 

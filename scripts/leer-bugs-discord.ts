@@ -8,8 +8,12 @@
 //   npx tsx scripts/leer-bugs-discord.ts --todos    ← todos los abiertos (sin ✅) de los últimos 100 mensajes de cada canal
 //   npx tsx scripts/leer-bugs-discord.ts --hook     ← lo que lanza el hook SessionStart: como el primero, pero
 //                                                     sin ruido (sin token o sin novedades no imprime nada)
+//   npx tsx scripts/leer-bugs-discord.ts --arreglado ID [ID…]
+//                                                   ← Mimic reacciona con 🤖 a esos reportes: los ha arreglado Claude
+//                                                     (solo cuando el arreglo ya está en main). Busca cada id en los
+//                                                     canales de bugs; necesita el permiso «Añadir reacciones».
 //
-// Un reporte se da por cerrado cuando alguien le pone la reacción ✅ en Discord.
+// Un reporte se da por cerrado cuando alguien le pone la reacción ✅ en Discord, o cuando Mimic le pone 🤖.
 // El estado (último mensaje visto de cada canal) va en scripts/.cache-discord/bugs.json, ignorado por git.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,6 +24,9 @@ const modoTodos = args.includes('--todos');
 const API = 'https://discord.com/api/v10';
 const RUTA_ESTADO = 'scripts/.cache-discord/bugs.json';
 const CERRADO = '✅';
+/** La reacción de Mimic a un bug que ha arreglado Claude: también lo cierra. */
+const ARREGLADO = '🤖';
+const idsArreglados = args.includes('--arreglado') ? args.slice(args.indexOf('--arreglado') + 1).filter((x) => /^\d{15,25}$/.test(x)) : null;
 
 type Mensaje = {
   id: string;
@@ -43,10 +50,10 @@ if (existsSync('.env.local')) process.loadEnvFile('.env.local');
 const token = process.env.DISCORD_BOT_TOKEN;
 if (!token) salir(modoHook ? undefined : 'Falta DISCORD_BOT_TOKEN en .env.local.');
 
-const discord = async <T>(ruta: string): Promise<T> => {
-  const r = await fetch(API + ruta, { headers: { Authorization: `Bot ${token}` }, signal: AbortSignal.timeout(10_000) });
+const discord = async <T>(ruta: string, metodo = 'GET'): Promise<T> => {
+  const r = await fetch(API + ruta, { method: metodo, headers: { Authorization: `Bot ${token}` }, signal: AbortSignal.timeout(10_000) });
   if (!r.ok) throw new Error(`Discord ${r.status} en ${ruta.split('?')[0]}: ${(await r.text()).slice(0, 200)}`);
-  return (await r.json()) as T;
+  return (r.status === 204 ? undefined : await r.json()) as T;
 };
 
 const estado: Estado = existsSync(RUTA_ESTADO) ? JSON.parse(readFileSync(RUTA_ESTADO, 'utf8')) : {};
@@ -78,7 +85,34 @@ async function buscarCanales(): Promise<{ canal: Canal; nombre: string }[]> {
   return encontrados;
 }
 
-const abierto = (m: Mensaje) => !m.reactions?.some((r) => r.emoji.name === CERRADO);
+const abierto = (m: Mensaje) => !m.reactions?.some((r) => r.emoji.name === CERRADO || r.emoji.name === ARREGLADO);
+
+/** Mimic reacciona con 🤖 a cada reporte arreglado (lo busca en los canales de bugs, nunca en otros). */
+async function marcarArreglados(ids: string[]) {
+  if (!ids.length) salir('Dime qué reportes: --arreglado ID [ID…] (el id sale al leer el canal).');
+  const canales = await buscarCanales();
+  const emoji = encodeURIComponent(ARREGLADO);
+  let mal = 0;
+  for (const id of ids) {
+    let hecho = false;
+    for (const { canal, nombre } of canales) {
+      try { await discord(`/channels/${canal.id}/messages/${id}`); } catch { continue; }
+      try {
+        await discord(`/channels/${canal.id}/messages/${id}/reactions/${emoji}/@me`, 'PUT');
+        console.log(`${ARREGLADO} puesto en ${id} (${nombre}).`);
+      } catch (e) {
+        const m = (e as Error).message;
+        console.error(`No he podido reaccionar a ${id}: ${/\b403\b/.test(m) ? 'a Mimic le falta el permiso «Añadir reacciones» en ese canal' : m}`);
+        mal++;
+      }
+      hecho = true;
+      break;
+    }
+    if (!hecho) { console.error(`No encuentro el mensaje ${id} en los canales de bugs.`); mal++; }
+  }
+  process.exit(mal ? 1 : 0);
+}
+if (idsArreglados) await marcarArreglados(idsArreglados);
 const autor = (m: Mensaje) => m.author.global_name || m.author.username;
 const fecha = (m: Mensaje) => m.timestamp.slice(0, 16).replace('T', ' ');
 const formatear = (donde: string) => (m: Mensaje) => {
