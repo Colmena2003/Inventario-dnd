@@ -105,6 +105,9 @@ Este ordenador **no tiene la memoria de Claude del PC 1**. Estas reglas la susti
   `npx tsx scripts/publicar-discord.ts --texto-archivo <md> --imagen <png>`. Las partes sueltas no se publican: se
   esperan a la entrega completa y salen en un solo mensaje. El webhook va en `.env.local` (`DISCORD_WEBHOOK_UPDATES`,
   no se sube a git): en este ordenador hay que ponerlo antes de la primera vez.
+- **Bugs de Discord arreglados**: cuando un arreglo de un reporte de los canales #bugs-y-errores ya está en `main`,
+  Mimic le pone 🤖 a cada mensaje del reporte: `npx tsx scripts/leer-bugs-discord.ts --arreglado <id> [<id>…]` (los ids
+  salen al leer el canal). El 🤖, como el ✅, lo da por cerrado.
 - Todo lo visible y los comentarios del código, **en español**.
 
 ---
