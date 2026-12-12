@@ -100,7 +100,7 @@ body{margin:0;background:#060504}
 </style>
 </helmet>
 
-<div style="position: relative; width: 1920px; height: 5500px; background: #060504">
+<div style="position: relative; width: 1920px; height: 6660px; background: #060504">
 
   <!-- ===================================================== 1 · ESCAPARATE, DISEÑO «TALLER DE PIEDRA» -->
   <div class="label" style="top: 0"><span class="n">1</span><span class="t">Escaparate · diseño «Taller de piedra»</span><span class="d">Lo que ve un jugador al entrar. Pulsa las zonas de la escena para cambiar de estante.</span></div>
@@ -157,12 +157,11 @@ body{margin:0;background:#060504}
         <path d="M1037 560V240M1075 560V180M1113 560V240" stroke="#2a1a0d" stroke-width="4"></path>
         <circle cx="1128" cy="400" r="7" fill="#c69b48"></circle>
         <rect x="1052" y="330" width="46" height="34" rx="3" fill="#1a0f07" stroke="#c69b48" stroke-width="2"></rect>
-        <!-- vendedor (provisional: aquí va la imagen del vendedor recortada) -->
-        <path d="M480 560c0-110 50-170 110-170s110 60 110 170z" fill="#5a3a26"></path>
-        <circle cx="590" cy="320" r="56" fill="#c99a76"></circle>
-        <path d="M540 330c10 60 90 60 100 0c-5 55-20 90-50 90s-45-35-50-90z" fill="#b5562c"></path>
-        <path d="M534 300c0-50 112-50 112 0c-10-28-102-28-112 0z" fill="#b5562c"></path>
-        <path d="M520 450h140v110H520z" fill="#6b4a2f"></path>
+        <!-- hueco de la imagen del vendedor: sin dibujo, solo su marco -->
+        <path d="M470 470V280a120 120 0 0 1 240 0v190z" fill="#1a130d" stroke="#c69b48" stroke-width="4"></path>
+        <path d="M486 470V282a104 104 0 0 1 208 0v188z" fill="none" stroke="#5e4c2c" stroke-width="2" stroke-dasharray="8 6"></path>
+        <text x="590" y="330" text-anchor="middle" fill="#9c8f76" font-family="Alegreya Sans" font-size="20">Imagen del vendedor</text>
+        <text x="590" y="356" text-anchor="middle" fill="#6f6553" font-family="Alegreya Sans" font-size="15">(la que suba el Máster)</text>
         <!-- barra -->
         <rect x="300" y="470" width="660" height="26" fill="#7a5230"></rect>
         <rect x="310" y="496" width="640" height="150" fill="url(#woodA)"></rect>
@@ -177,7 +176,7 @@ body{margin:0;background:#060504}
         <button type="button" class="{{z.cls}}" style="{{z.pos}}" onClick="{{z.pick}}" aria-label="{{z.aria}}" title="{{z.title}}"><span class="glow"></span><span class="plaque">{{z.n}}</span></button>
       </sc-for>
 
-      <button type="button" class="chip" style="position:absolute;left:500px;top:430px;font-size:12px;padding:3px 9px;background:rgba(18,15,11,.85)">＋ Añadir a personajes conocidos</button>
+      <button type="button" class="chip" style="position:absolute;left:497px;top:430px;font-size:12px;padding:3px 9px;background:rgba(18,15,11,.85)">＋ Añadir a personajes conocidos</button>
 
       <div style="position:absolute;left:640px;top:600px;display:flex;align-items:center;gap:12px;padding:8px 14px;background:linear-gradient(180deg,#d9bd78,#a57e36);border:1px solid #4a3412;box-shadow:0 0 0 3px #1a0f07">
         <span style="font:600 13px 'Cinzel',serif;letter-spacing:.08em;color:#2a1d0b">Precio</span>
@@ -192,7 +191,7 @@ body{margin:0;background:#060504}
     <div class="panel" style="position: absolute; left: 24px; top: 812px; width: 1180px; height: 248px; display: flex; gap: 22px; padding: 22px 24px">
       <svg class="cn bl" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 28V10L10 2h18M6 24V12l6-6h12M2 10h5M10 2v5"></path></svg>
       <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:150px;flex:none">
-        <div style="width:128px;height:128px;border:2px solid #c69b48;box-shadow:0 0 0 3px #0b0907,0 0 0 4px #5e4c2c;background:radial-gradient(circle at 50% 38%,#c99a76 0 30%,#b5562c 31% 44%,#5a3a26 45%);"></div>
+        <div style="width:128px;height:128px;border:2px solid #c69b48;box-shadow:0 0 0 3px #0b0907,0 0 0 4px #5e4c2c;background:#14100c;display:flex;align-items:center;justify-content:center;font:600 34px Cinzel,serif;color:#5e4c2c">BM</div>
         <button type="button" class="chip" style="font-size:12px;padding:3px 8px">＋ A personajes conocidos</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:12px;flex:1">
@@ -214,7 +213,13 @@ body{margin:0;background:#060504}
           </div>
         </sc-for>
       </div>
-      <p class="s" style="margin:auto 0 0;font-size:14px;color:#8f846f">Precios ya con la reputación. Pulsar un objeto lo pone en la oferta del Máster y abre el trueque. El número de la esquina son las existencias.</p>
+      <div style="margin-top:auto;display:flex;align-items:center;gap:14px;padding:10px 12px;background:#0b0907;border:1px solid #4d3e25">
+        <span style="font:600 13px 'Alegreya Sans',sans-serif;color:#d8ccb3">{{buyA.n}}</span>
+        <span class="coins"><sc-for list="{{buyA.price}}" as="c" hint-placeholder-count="2"><span class="{{c.cls}}">{{c.v}}</span></sc-for></span>
+        <span style="flex:1"></span>
+        <button type="button" class="btn">Comprar</button>
+      </div>
+      <p class="s" style="margin:0;font-size:13px;color:#8f846f">Clic: elige un objeto. Ctrl + clic: elige varios. «Comprar» lo compra al precio marcado; para regatear o vender, el trueque. El número de la esquina son las existencias.</p>
     </div>
 
     <div class="{{tipA.cls}}" style="{{tipA.pos}}">
@@ -285,11 +290,10 @@ body{margin:0;background:#060504}
         <!-- tablero con dagas (sencillas) -->
         <rect x="230" y="170" width="160" height="150" fill="#5a3a1f" stroke="#2a1a0d" stroke-width="4"></rect>
         <g stroke="#d4cdbd" stroke-width="4" stroke-linecap="round"><path d="M260 190v60M300 190v60M340 190v60M280 270l40 30"></path></g>
-        <!-- vendedora (provisional) -->
-        <path d="M420 600c0-120 50-180 100-180s100 60 100 180z" fill="#3d5a4a"></path>
-        <circle cx="520" cy="350" r="52" fill="#d9b394"></circle>
-        <path d="M462 355c-8-80 124-80 116 0c-10-50-106-50-116 0z" fill="#d9d2c6"></path>
-        <path d="M455 330c0-75 130-75 130 0c-6 5-12-40-65-40s-59 45-65 40z" fill="#4a3a6a"></path>
+        <!-- hueco de la imagen del vendedor -->
+        <rect x="410" y="250" width="220" height="220" fill="#1a1316" stroke="#c69b48" stroke-width="4"></rect>
+        <rect x="424" y="264" width="192" height="192" fill="none" stroke="#5e4c2c" stroke-width="2" stroke-dasharray="8 6"></rect>
+        <text x="520" y="356" text-anchor="middle" fill="#9c8f76" font-family="Alegreya Sans" font-size="18">Imagen del vendedor</text>
         <!-- cortina de la trastienda -->
         <rect x="700" y="160" width="180" height="230" fill="#5b2a3a"></rect>
         <path d="M700 160v230M730 160v230M760 160v230M790 160v230M820 160v230M850 160v230" stroke="#3a1824" stroke-width="5"></path>
@@ -323,13 +327,13 @@ body{margin:0;background:#060504}
         <span style="font:600 12px 'Cinzel',serif;color:#e2c27a;letter-spacing:.06em">Trastienda</span>
         <span class="s" style="font-size:12px;line-height:1.25">Amistosa o Persuasión CD 15</span>
       </div>
-      <button type="button" class="chip" style="position:absolute;left:430px;top:432px;font-size:12px;padding:3px 9px;background:rgba(18,15,11,.85)">＋ Añadir a personajes conocidos</button>
-      <div class="note" style="left: 20px; top: 140px; max-width: 210px">La puerta de la trastienda aquí es la cortina. Al pulsarla, el Máster recibe el aviso (ver hoja 3).</div>
+      <button type="button" class="chip" style="position:absolute;left:426px;top:420px;font-size:12px;padding:3px 9px;background:rgba(18,15,11,.85)">＋ Añadir a personajes conocidos</button>
+      <div class="note" style="left: 20px; top: 140px; max-width: 210px">La puerta de la trastienda aquí es la cortina. Al pulsarla, el Máster recibe el aviso (ver hoja 4).</div>
     </div>
 
     <div class="panel" style="position: absolute; left: 716px; top: 812px; width: 1180px; height: 248px; display: flex; gap: 22px; padding: 22px 24px">
       <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:150px;flex:none">
-        <div style="width:128px;height:128px;border:2px solid #c69b48;box-shadow:0 0 0 3px #0b0907,0 0 0 4px #5e4c2c;background:radial-gradient(circle at 50% 42%,#d9b394 0 30%,#4a3a6a 31% 46%,#3d5a4a 47%)"></div>
+        <div style="width:128px;height:128px;border:2px solid #c69b48;box-shadow:0 0 0 3px #0b0907,0 0 0 4px #5e4c2c;background:#14100c;display:flex;align-items:center;justify-content:center;font:600 34px Cinzel,serif;color:#5e4c2c">MH</div>
         <button type="button" class="chip on" style="font-size:12px;padding:3px 8px">✓ Ya la conocéis</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:12px;flex:1">
@@ -375,9 +379,112 @@ body{margin:0;background:#060504}
     <div class="tab" style="left: 1882px; top: 360px; height: 230px">TRUEQUE</div>
   </div>
 
-  <!-- ===================================================== 3 · CREAR TIENDA (MÁSTER) -->
-  <div class="label" style="top: 2320px"><span class="n">3</span><span class="t">Crear tienda · solo el Máster</span><span class="d">Un único menú. Todo se puede volver a editar después con el mismo menú.</span></div>
-  <div class="board" style="top: 2400px; background: radial-gradient(ellipse 75% 70% at 40% 45%, #1d1712 0%, #0a0807 65%)">
+  <!-- ===================================================== 3 · ESCAPARATE, DISEÑO «TORRE ARCANA» -->
+  <div class="label" style="top: 2320px"><span class="n">3</span><span class="t">Escaparate · diseño «Torre arcana»</span><span class="d">Mismas zonas. La escena ocupa todo el ancho y el género va debajo, como en un mostrador largo.</span></div>
+  <div class="board" style="top: 2400px; background: radial-gradient(ellipse 75% 70% at 50% 30%, #141a26 0%, #0a0b10 60%, #040406 100%)">
+    <div class="panel" style="position: absolute; left: 24px; top: 20px; width: 1872px; height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 20px">
+      <svg class="cn tl" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 28V10L10 2h18M6 24V12l6-6h12M2 10h5M10 2v5"></path></svg>
+      <svg class="cn tr" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 28V10L10 2h18M6 24V12l6-6h12M2 10h5M10 2v5"></path></svg>
+      <h2 class="h" style="font-size: 24px">La Biblioteca Sellada</h2>
+      <span class="s" style="font-size: 15px">Puerto Ámbar · Barrio de los Faroles</span>
+      <span style="flex: 1"></span>
+      <span class="rep" style="color:#e9e0c4;background:#1c1a12;border-color:#6b5a2a">Reputación en Puerto Ámbar: Neutral <b style="color:#e2c27a">0 %</b></span>
+    </div>
+    <div class="scene" style="left: 24px; top: 96px; width: 1872px; height: 560px">
+      <svg viewBox="0 0 1872 560" width="1872" height="560" style="position:absolute;inset:0" aria-hidden="true">
+        <defs>
+          <pattern id="stoneC" width="96" height="48" patternUnits="userSpaceOnUse"><rect width="96" height="48" fill="#1d2230"></rect><path d="M0 24h96M48 0v24M24 24v24M72 24v24" stroke="#121520" stroke-width="3"></path></pattern>
+          <radialGradient id="moonC" cx="50%" cy="20%" r="70%"><stop offset="0" stop-color="#9fb8ff" stop-opacity=".18"></stop><stop offset="1" stop-color="#000" stop-opacity="0"></stop></radialGradient>
+          <radialGradient id="candleC" cx="50%" cy="70%" r="45%"><stop offset="0" stop-color="#ffc870" stop-opacity=".22"></stop><stop offset="1" stop-color="#000" stop-opacity="0"></stop></radialGradient>
+          <linearGradient id="woodC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3428"></stop><stop offset="1" stop-color="#241812"></stop></linearGradient>
+        </defs>
+        <rect width="1872" height="560" fill="url(#stoneC)"></rect>
+        <rect width="1872" height="560" fill="url(#moonC)"></rect>
+        <rect width="1872" height="560" fill="url(#candleC)"></rect>
+        <!-- ventanales -->
+        <g fill="#2c3a5c" stroke="#0e1018" stroke-width="6"><path d="M640 300V120a60 60 0 0 1 120 0v180z"></path><path d="M1110 300V120a60 60 0 0 1 120 0v180z"></path></g>
+        <g stroke="#0e1018" stroke-width="4"><path d="M700 60v240M640 190h120M1170 60v240M1110 190h120"></path></g>
+        <!-- estanterías de libros -->
+        <g><rect x="790" y="40" width="290" height="250" fill="url(#woodC)"></rect>
+          <path d="M790 100h290M790 160h290M790 220h290" stroke="#140d09" stroke-width="6"></path>
+          <g fill="#6a2a2a"><rect x="800" y="60" width="14" height="40"></rect><rect x="850" y="120" width="12" height="40"></rect><rect x="930" y="180" width="16" height="40"></rect><rect x="1010" y="64" width="14" height="36"></rect></g>
+          <g fill="#2a4a6a"><rect x="816" y="64" width="12" height="36"></rect><rect x="900" y="124" width="14" height="36"></rect><rect x="980" y="184" width="12" height="36"></rect><rect x="1040" y="120" width="14" height="40"></rect></g>
+          <g fill="#6a5a2a"><rect x="832" y="58" width="16" height="42"></rect><rect x="880" y="182" width="14" height="38"></rect><rect x="960" y="62" width="14" height="38"></rect><rect x="1056" y="180" width="12" height="40"></rect></g></g>
+        <rect x="0" y="470" width="1872" height="90" fill="#151820"></rect>
+        <!-- panoplia -->
+        <path d="M90 130h190v260l-95 50-95-50z" fill="#3a1e2a" stroke="#c69b48" stroke-width="3"></path>
+        <g stroke="#cfd3da" stroke-width="6" stroke-linecap="round"><path d="M110 160l150 200M260 160L110 360"></path></g>
+        <path d="M185 150v240" stroke="#b8b0a0" stroke-width="5"></path><path d="M170 150h30l-15-24z" fill="#cfd3da"></path>
+        <!-- vitrina -->
+        <rect x="345" y="340" width="170" height="130" fill="#1c2a34" stroke="#8fa6b8" stroke-width="3" opacity=".9"></rect>
+        <path d="M345 380h170" stroke="#8fa6b8" stroke-width="2"></path>
+        <g stroke="#d4cdbd" stroke-width="4" stroke-linecap="round"><path d="M370 360h40M430 362h40M380 420h50M450 425h40"></path></g>
+        <rect x="355" y="470" width="150" height="20" fill="url(#woodC)"></rect>
+        <!-- hueco de la imagen del vendedor -->
+        <path d="M820 470V330a115 115 0 0 1 230 0v140z" fill="#10131c" stroke="#c69b48" stroke-width="4"></path>
+        <path d="M836 470V332a99 99 0 0 1 198 0v138z" fill="none" stroke="#4a4f66" stroke-width="2" stroke-dasharray="8 6"></path>
+        <text x="935" y="380" text-anchor="middle" fill="#8a90a8" font-family="Alegreya Sans" font-size="19">Imagen del vendedor</text>
+        <!-- mostrador de piedra -->
+        <rect x="660" y="440" width="560" height="24" fill="#5a6070"></rect>
+        <rect x="676" y="464" width="528" height="96" fill="#3a3f4c"></rect>
+        <path d="M676 500h528" stroke="#262a33" stroke-width="3"></path>
+        <circle cx="720" cy="430" r="8" fill="#ffd27a"></circle><rect x="714" y="430" width="12" height="12" fill="#e8e0cc"></rect>
+        <circle cx="1170" cy="430" r="8" fill="#ffd27a"></circle><rect x="1164" y="430" width="12" height="12" fill="#e8e0cc"></rect>
+        <!-- armadura -->
+        <rect x="1340" y="210" width="10" height="300" fill="#2a2018"></rect>
+        <path d="M1285 230h120l-12 140h-96z" fill="#7d8494" stroke="#3a3f4c" stroke-width="3"></path>
+        <circle cx="1345" cy="204" r="26" fill="#6d7484" stroke="#3a3f4c" stroke-width="3"></circle>
+        <path d="M1265 400h56v70l-28 24-28-24z" fill="#2a3a6a" stroke="#c69b48" stroke-width="3"></path>
+        <!-- puerta rúnica -->
+        <path d="M1470 530V250a70 70 0 0 1 140 0v280z" fill="#20283a" stroke="#0e1018" stroke-width="6"></path>
+        <g fill="none" stroke="#7fa8ff" stroke-width="2" opacity=".8"><circle cx="1540" cy="300" r="26"></circle><path d="M1540 274v52M1514 300h52M1500 380l80 0M1505 420l70 0"></path></g>
+        <!-- alambiques -->
+        <rect x="1650" y="250" width="200" height="12" fill="url(#woodC)"></rect><rect x="1650" y="160" width="200" height="12" fill="url(#woodC)"></rect>
+        <g><circle cx="1690" cy="232" r="16" fill="#3a8a6a" opacity=".85"></circle><circle cx="1740" cy="236" r="12" fill="#9a5ad0" opacity=".85"></circle><rect x="1772" y="208" width="20" height="40" rx="4" fill="#4a6fb8" opacity=".85"></rect><circle cx="1820" cy="234" r="14" fill="#b23a3a" opacity=".85"></circle>
+          <path d="M1680 158v-50h10v30c20 0 30 10 30 20z" fill="#8fa6b8" opacity=".8"></path><circle cx="1790" cy="140" r="18" fill="#d8a63a" opacity=".7"></circle></g>
+        <!-- arcón -->
+        <path d="M1660 440h180v90h-180z" fill="#2a2420" stroke="#0e1018" stroke-width="4"></path>
+        <path d="M1660 440c0-36 180-36 180 0z" fill="#3a302a" stroke="#0e1018" stroke-width="4"></path>
+        <path d="M1700 420v110M1800 420v110M1660 470h180" stroke="#7d8494" stroke-width="6"></path>
+      </svg>
+      <sc-for list="{{zonesC}}" as="z" hint-placeholder-count="6">
+        <button type="button" class="{{z.cls}}" style="{{z.pos}}" onClick="{{z.pick}}" aria-label="{{z.aria}}" title="{{z.title}}"><span class="glow"></span><span class="plaque">{{z.n}}</span></button>
+      </sc-for>
+      <button type="button" class="chip" style="position:absolute;left:845px;top:408px;font-size:12px;padding:3px 9px;background:rgba(18,15,11,.85)">＋ Añadir a personajes conocidos</button>
+    </div>
+
+    <div class="panel" style="position:absolute;left:24px;top:672px;width:520px;height:388px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+      <svg class="cn bl" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 28V10L10 2h18M6 24V12l6-6h12M2 10h5M10 2v5"></path></svg>
+      <div style="display:flex;gap:16px;align-items:center">
+        <div style="width:96px;height:96px;border:2px solid #c69b48;box-shadow:0 0 0 3px #0b0907,0 0 0 4px #5e4c2c;background:#10131c;display:flex;align-items:center;justify-content:center;font:600 28px Cinzel,serif;color:#4a4f66">OV</div>
+        <div><h3 class="h" style="font-size:21px">Odalric Vane</h3><span class="s" style="font-size:15px">archivero y prestamista</span></div>
+      </div>
+      <div class="bubble" style="font-size:18px">«Todo lo que veis tiene un precio. Lo que no veis, también… solo que no lo pago yo.»</div>
+    </div>
+
+    <div class="panel" style="position:absolute;left:560px;top:672px;width:1336px;height:388px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+      <svg class="cn br" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 28V10L10 2h18M6 24V12l6-6h12M2 10h5M10 2v5"></path></svg>
+      <header style="display:flex;align-items:baseline;gap:14px"><h2 class="h" style="font-size:22px">{{catC.t}}</h2><span class="s" style="font-size:14px">{{catC.d}}</span></header>
+      <div style="display:grid;grid-template-columns:repeat(12,84px);gap:12px 18px">
+        <sc-for list="{{gridC}}" as="it" hint-placeholder-count="12">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:5px">
+            <button type="button" class="{{it.cls}}" aria-label="{{it.n}}" onClick="{{it.pick}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{it.d}}"></path></svg><span class="qty">{{it.q}}</span></button>
+            <span class="coins"><sc-for list="{{it.price}}" as="c" hint-placeholder-count="1"><span class="{{c.sm}}">{{c.v}}</span></sc-for></span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="margin-top:auto;display:flex;align-items:center;gap:14px;padding:10px 12px;background:#0b0907;border:1px solid #4d3e25">
+        <span class="s" style="font-size:14px">Precio sin descuento ni recargo (Neutral). Clic para elegir, Ctrl + clic para varios.</span>
+        <span style="flex:1"></span>
+        <button type="button" class="btn">Comprar</button>
+        <button type="button" class="btn ghost">Abrir el trueque</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== 4 · CREAR TIENDA (MÁSTER) -->
+  <div class="label" style="top: 3480px"><span class="n">4</span><span class="t">Crear tienda · solo el Máster</span><span class="d">Un único menú. Todo se puede volver a editar después con el mismo menú.</span></div>
+  <div class="board" style="top: 3560px; background: radial-gradient(ellipse 75% 70% at 40% 45%, #1d1712 0%, #0a0807 65%)">
 
     <div class="panel" style="position:absolute;left:24px;top:20px;width:1420px;height:1040px;padding:22px 26px;display:grid;grid-template-columns:470px 1fr;gap:28px">
       <svg class="cn tl" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 28V10L10 2h18M6 24V12l6-6h12M2 10h5M10 2v5"></path></svg>
@@ -482,8 +589,8 @@ body{margin:0;background:#060504}
   </div>
 
   <!-- ===================================================== 4 · TRUEQUE -->
-  <div class="label" style="top: 3480px"><span class="n">4</span><span class="t">Trueque</span><span class="d">Se abre con la pestaña del borde derecho. Cuatro rejillas anchas de izquierda a derecha.</span></div>
-  <div class="board" style="top: 3560px">
+  <div class="label" style="top: 4640px"><span class="n">5</span><span class="t">Trueque</span><span class="d">Se abre con la pestaña del borde derecho. Cuatro rejillas anchas de izquierda a derecha.</span></div>
+  <div class="board" style="top: 4720px">
 
     <div class="panel" style="position:absolute;left:24px;top:20px;width:1872px;height:70px;display:flex;align-items:center;gap:18px;padding:0 22px">
       <h2 class="h" style="font-size:24px">Trueque con Brunilda</h2><span class="s" style="font-size:15px">La Forja de Brunilda · Puerto Ámbar</span>
@@ -547,28 +654,28 @@ body{margin:0;background:#060504}
   </div>
 
   <!-- ===================================================== 5 · NOTAS -->
-  <div class="label" style="top: 4640px"><span class="n">5</span><span class="t">Ilustraciones, decisiones y dudas</span></div>
-  <div class="board" style="top: 4720px; height: 780px">
+  <div class="label" style="top: 5800px"><span class="n">6</span><span class="t">Ilustraciones y decisiones</span></div>
+  <div class="board" style="top: 5880px; height: 780px">
     <div class="panel" style="position:absolute;left:24px;top:20px;width:920px;height:740px;padding:24px 28px;display:flex;flex-direction:column;gap:12px;font-size:17px;line-height:1.45">
       <h2 class="h" style="font-size:22px">Ilustraciones que harían falta</h2>
       <p class="s" style="margin:0;font-size:16px">Todo lo de la hoja son dibujos provisionales. Para cada diseño de tienda, en el mismo encuadre (así las capas encajan solas):</p>
       <sc-for list="{{art}}" as="a" hint-placeholder-count="6">
         <div style="display:grid;grid-template-columns:240px 1fr;gap:14px;padding:8px 0;border-bottom:1px solid #241d14"><b style="font-family:'Cinzel',serif;font-weight:600;font-size:15px;color:#e2c27a">{{a.n}}</b><span>{{a.d}}</span></div>
       </sc-for>
-      <p class="s" style="margin:6px 0 0;font-size:15px">Formato WebP o PNG con transparencia; unos 300–600 kB por capa. Si el vendedor no tiene imagen, sale una silueta neutra. La iluminación al pasar el ratón la hace la web, no hace falta dibujarla.</p>
+      <p class="s" style="margin:6px 0 0;font-size:15px">Formato WebP o PNG con transparencia; unos 300–600 kB por capa. Si el vendedor no tiene imagen, se ve su marco con las iniciales. La iluminación al pasar el ratón la hace la web, no hace falta dibujarla.</p>
     </div>
     <div class="panel" style="position:absolute;left:964px;top:20px;width:932px;height:740px;padding:24px 28px;display:flex;flex-direction:column;gap:12px;font-size:17px;line-height:1.45">
       <h2 class="h" style="font-size:22px">Lo que ya decidiste</h2>
       <sc-for list="{{decided}}" as="d" hint-placeholder-count="5"><div style="display:flex;gap:10px"><span style="color:#a8e08c">✓</span><span>{{d}}</span></div></sc-for>
-      <h2 class="h" style="font-size:22px;margin-top:18px">Dudas para ti</h2>
+      
       <sc-for list="{{doubts}}" as="d" hint-placeholder-count="4"><div style="display:flex;gap:10px;padding:10px 12px;background:#1a140c;border-left:3px solid #e2c27a"><b class="num" style="color:#e2c27a">{{d.k}}</b><span>{{d.t}}</span></div></sc-for>
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":5500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":6660}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { catA: 'marciales', selA: 0, catB: 'pociones', selB: 1 }; }
+  constructor(props) { super(props); this.state = { catA: 'marciales', selA: 0, multiA: [0, 2], catB: 'pociones', selB: 1, catC: 'armaduras', selC: 0 }; }
   renderVals() {
     const IC = {
       sword: 'M14.5 3H21v6.5L9 21.5 6.5 19 4 21l-1-1 2-2.5L2.5 15zM8 13l3 3',
@@ -647,7 +754,7 @@ class Component extends DCLogic {
         n: g.n, aria: g.n + (on ? '' : ' (sin objetos)'), title: on ? g.n : 'Sin objetos de esta categoría',
         pos: 'left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.w + 'px;height:' + g.h + 'px',
         cls: 'zone' + (on ? '' : ' off') + (cur === g.cat ? ' on' : ''),
-        pick: () => { if (on && g.cat !== 'trastienda') this.setState({ [key]: g.cat, [key === 'catA' ? 'selA' : 'selB']: 0 }); }
+        pick: () => { if (on && g.cat !== 'trastienda') this.setState({ [key]: g.cat, [{ catA: 'selA', catB: 'selB', catC: 'selC' }[key]]: 0, ...(key === 'catA' ? { multiA: [0] } : {}) }); }
       };
     });
     const GA = [
@@ -666,14 +773,27 @@ class Component extends DCLogic {
       { n: 'Baúl', cat: 'equipo', x: 930, y: 556, w: 220, h: 140 },
       { n: 'Cortina · trastienda', cat: 'trastienda', x: 694, y: 146, w: 196, h: 250 }
     ];
+    const GC = [
+      { n: 'Panoplia', cat: 'marciales', x: 60, y: 120, w: 250, h: 330 },
+      { n: 'Vitrina de dagas', cat: 'sencillas', x: 330, y: 330, w: 200, h: 150 },
+      { n: 'Armadura y escudo', cat: 'armaduras', x: 1250, y: 150, w: 190, h: 380 },
+      { n: 'Alambiques', cat: 'pociones', x: 1640, y: 70, w: 210, h: 200 },
+      { n: 'Arcón', cat: 'equipo', x: 1640, y: 400, w: 210, h: 140 },
+      { n: 'Puerta rúnica · trastienda', cat: 'trastienda', x: 1460, y: 140, w: 160, h: 400 }
+    ];
     const st = this.state;
     const mod = (pc, m) => Math.round(pc * m);
     const mkGrid = (cat, sel, key, m) => {
       const list = ITEMS.filter((i) => i[4] === cat && i[5] > 0);
       const cells = list.map((i, k) => ({
         n: i[0], d: IC[i[1]], q: String(i[5]), price: coin(mod(i[3], m), true),
-        cls: 'slot l has r-' + i[2] + (k === sel ? ' on' : ''),
-        pick: () => this.setState({ [key]: k })
+        cls: 'slot l has r-' + i[2] + (k === sel || (key === 'selA' && (this.state.multiA || []).includes(k)) ? ' on' : ''),
+        pick: (ev) => {
+          if (key !== 'selA') return this.setState({ [key]: k });
+          const m = this.state.multiA || [];
+          if (ev && (ev.ctrlKey || ev.metaKey)) return this.setState({ selA: k, multiA: m.includes(k) ? m.filter((x) => x !== k) : [...m, k] });
+          this.setState({ selA: k, multiA: [k] });
+        }
       }));
       while (cells.length < 12) cells.push({ n: 'Hueco vacío', d: '', q: '', price: [], cls: 'slot l empty', pick: () => {} });
       return { list, cells };
@@ -685,7 +805,10 @@ class Component extends DCLogic {
     const A = mkGrid(st.catA, st.selA, 'selA', 0.9);
     const selA = A.list[Math.min(st.selA, A.list.length - 1)];
     const colA = Math.min(st.selA, A.list.length - 1) % 6, rowA = Math.floor(Math.min(st.selA, A.list.length - 1) / 6);
+    const multi = (st.multiA || []).filter((k) => k < A.list.length);
+    const buyA = { n: multi.length > 1 ? multi.length + ' objetos elegidos' : multi.length ? A.list[multi[0]][0] : 'Nada elegido', price: coin(multi.reduce((s2, k) => s2 + mod(A.list[k][3], 0.9), 0)) };
     const B = mkGrid(st.catB, st.selB, 'selB', 1.25);
+    const C = mkGrid(st.catC, st.selC, 'selC', 1);
     const selB = B.list[Math.min(st.selB, B.list.length - 1)];
     const colB = Math.min(st.selB, B.list.length - 1) % 6, rowB = Math.floor(Math.min(st.selB, B.list.length - 1) / 6);
 
@@ -739,10 +862,10 @@ class Component extends DCLogic {
     ].map((c, k) => Object.assign(c, { pos: pos(k) }));
 
     const art = [
-      { n: 'Fondo de la tienda', d: '1600 × 900 px. Paredes, suelo y luz, sin muebles de zona. Uno por diseño (taller de piedra, puesto de mercado).' },
+      { n: 'Fondo de la tienda', d: '1600 × 900 px. Paredes, suelo y luz, sin muebles de zona. Uno por diseño (taller de piedra, puesto de mercado, torre arcana).' },
       { n: '6 capas de zona', d: '1600 × 900 px cada una, fondo transparente: armero, estante de dagas, armadura y escudo, frascos, cofre y puerta. Así cada zona se ilumina por su silueta.' },
       { n: 'Barra o mostrador', d: '1600 × 900 px, transparente. Va delante del vendedor para que parezca que está detrás.' },
-      { n: 'Vendedor de relleno', d: '600 × 750 px, transparente, de cintura para arriba. Solo si el Máster no sube imagen (uno por diseño, sin cara definida).' },
+      { n: 'Marco del vendedor', d: 'El hueco donde va la imagen que suba el Máster, con su marco. Sin imagen queda el marco con sus iniciales: no se dibujan personas.' },
       { n: 'Iconos de objeto', d: 'Ya están los de la web; no hace falta nada nuevo.' },
       { n: 'Miniatura del diseño', d: '320 × 180 px por diseño, para elegirlo en «Crear tienda».' }
     ];
@@ -751,18 +874,17 @@ class Component extends DCLogic {
       'El Máster puede crear un objeto nuevo desde la tienda y elegir si es secreto o está a la vista.',
       'Los objetos secretos solo pueden ir a la trastienda (y no viajan a los jugadores hasta que se abre).',
       'Se puede volcar una carpeta o etiqueta entera de la Biblioteca, además de las plantillas.',
-      'La tienda es para que los jugadores vean y compren lo que prepara el Máster.'
+      'La tienda es para que los jugadores vean y compren lo que prepara el Máster.',
+      'Comprar: se elige un objeto (o varios con Ctrl + clic) y se pulsa «Comprar», al precio marcado. Regatear y vender, en el trueque.',
+      'Lo que vende un jugador se paga a la mitad de su valor, editable por tienda (como hoy).',
+      'Tres diseños: taller de piedra, puesto de mercado y torre arcana. Sin personajes dibujados.',
+      'Las tiendas de antes pasan solas al «Taller de piedra», con la ciudad en blanco hasta que el Máster la ponga.'
     ];
-    const doubts = [
-      { k: '1', t: 'Al pulsar un objeto del escaparate, propongo que vaya directo a la oferta del Máster y se abra el trueque (no habría botón «Comprar» aparte). ¿Te vale?' },
-      { k: '2', t: 'Lo que vende el jugador: ¿se mantiene que la tienda lo paga a la mitad de su valor (editable por tienda), como hoy?' },
-      { k: '3', t: '¿Quieres un tercer diseño de tienda (por ejemplo, torre arcana o taberna) o con dos basta de momento?' },
-      { k: '4', t: 'Las tiendas que ya existen: se pasan solas al nuevo escaparate con el diseño «Taller de piedra» y su ciudad en blanco hasta que el Máster la ponga. ¿De acuerdo?' }
-    ];
+    const doubts = [];
 
     return {
       zonesA: mkZones(GA, st.catA, 'catA'), zonesB: mkZones(GB, st.catB, 'catB'),
-      catA: CATS[st.catA], catB: CATS[st.catB], gridA: A.cells, gridB: B.cells,
+      catA: CATS[st.catA], catB: CATS[st.catB], catC: CATS[st.catC], gridA: A.cells, gridB: B.cells, gridC: C.cells.slice(0, 16), buyA, zonesC: mkZones(GC, st.catC, 'catC'),
       curA: { n: selA[0], price: coin(mod(selA[3], 0.9)) },
       tipA: tip(selA, 0.9, 1243, 98, colA, rowA),
       tipB: tip(selB, 1.25, 47, 102, colB, rowB),
