@@ -135,3 +135,26 @@ describe('Escaparate de tiendas: guardar de una vez', () => {
     expect(e.tiendas!.map((t) => t.id)).toEqual(['t9']);
   });
 });
+
+describe('Escaparate de tiendas: comprar al precio marcado (fase 2)', () => {
+  it('el jugador compra en el acto: paga con la reputación aplicada, recibe el objeto y bajan las existencias', () => {
+    let e = hacer(forja(), { tipo: 'reputacion-tiendas', ciudad: 'Puerto Ámbar', nivel: 'amistosa' });
+    e = { ...e, personajes: e.personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: { ppt: 0, po: 100, pe: 0, pp: 0, pc: 0 } } : p)) };
+    const antes = e.objetos.length;
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'c1', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 2 }] } }, ald);
+    const pj = e.personajes.find((p) => p.id === aldric.id)!;
+    // 2 × 15 po − 10 % = 27 po
+    expect(pj.monedas.po * 100 + pj.monedas.pp * 10 + pj.monedas.pc).toBe(10000 - 2700);
+    expect(e.objetos.length).toBe(antes + 1);
+    expect(e.objetos.at(-1)).toMatchObject({ nombre: 'Espada larga', cantidad: 2, propietario: { tipo: 'personaje', id: aldric.id } });
+    expect(e.tiendas![0].articulos[0].quedan).toBe(1);
+    expect(e.tratos![0]).toMatchObject({ estado: 'cerrado', alPrecio: true, precioPc: 2700 });
+    // No quedan tantos; sin dinero; en tienda cerrada; por otro personaje
+    expect(() => hacer(e, { tipo: 'responder-trato', tratoId: 'c2', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 2 }] } }, ald)).toThrow(/No quedan/);
+    const cerrada = forja(e0, false);
+    expect(motivoAccion(cerrada, { tipo: 'responder-trato', tratoId: 'c3', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }] }, quien: ald })).toMatch(/cerrada/);
+    expect(motivoAccion(e, { tipo: 'responder-trato', tratoId: 'c4', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: 'otro', pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }] }, quien: ald })).toMatch(/tu personaje/);
+    const pobre = { ...forja(), personajes: e0.personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: { ppt: 0, po: 1, pe: 0, pp: 0, pc: 0 } } : p)) };
+    expect(() => hacer(pobre, { tipo: 'responder-trato', tratoId: 'c5', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }] } }, ald)).toThrow(/dinero/);
+  });
+});

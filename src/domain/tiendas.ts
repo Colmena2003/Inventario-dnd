@@ -101,6 +101,8 @@ export interface Trato {
   /** El precio justo y la oferta del jugador, en pc (negativo: la tienda paga). */
   justoPc: number;
   ofertaPc: number;
+  /** Compra al precio marcado desde el escaparate (sin regatear): se cierra en el acto. */
+  alPrecio?: boolean;
   /** El jugador no pone precio: espera a que el vendedor (el Máster) diga cuánto da o cuánto pide. */
   sinPrecio?: boolean;
   contraofertaPc?: number;

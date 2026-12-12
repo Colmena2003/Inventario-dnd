@@ -534,6 +534,15 @@ async function main() {
     comprobar('ni trata por otro personaje', ajeno.error?.code === '42501', err(ajeno));
     const cambia = await tiRpc('tratos', 'responder-trato', { id: 'tr-j', v: vt('tratos', 'tr-j'), set: { personajeId: pj1.id } });
     comprobar('ni pasa su trato a otro', cambia.error?.code === '42501', err(cambia));
+    // Escaparate (2026-12-12): la trastienda no sale del servidor mientras está cerrada; comprar al precio marcado
+    await dm.bajar(codigo);
+    const tT = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { ...dm.estado.tiendas!.find((t) => t.id === 'ti-a')! }, trastienda: { nombre: 'Trastienda', articulos: [{ id: 'ar-s', datos: { ...fichaT!, nombre: 'OBJETO-DE-TRASTIENDA' }, precioPo: 1 }] } });
+    await jug.leer(codigo);
+    comprobar('la trastienda cerrada no llega al jugador', tT.ok && !jug.ultimoJson.includes('OBJETO-DE-TRASTIENDA'), JSON.stringify(tT));
+    const compraJ = await jug.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-c', respuesta: 'comprar', comprar: { tiendaId: 'ti-a', personajeId: pj2.id, pagaCon: 'personaje', compra: [{ articuloId: 'ar1', cantidad: 1 }] } });
+    await dm.bajar(codigo);
+    comprobar('el jugador compra al precio marcado sin esperar al DM', compraJ.ok && dm.estado.tratos?.find((t) => t.id === 'tr-c')?.estado === 'cerrado'
+      && dm.estado.tiendas?.find((t) => t.id === 'ti-a')?.articulos[0].quedan === 0, JSON.stringify(compraJ));
 
     // ── Cofres de botín (25-cofres.sql; domain/cofres.ts): lo de dentro no sale del servidor hasta abrirlo ──
     await dm.bajar(codigo);

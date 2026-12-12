@@ -20,6 +20,8 @@ import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './
 import type { EntradaRegistro, Estado, Objeto } from './tipos';
 
 export type DatosTienda = Omit<Tienda, 'id' | 'creada' | 'actualizada'>;
+/** Lo que se compra al precio marcado (escaparate). */
+export interface Compra { tiendaId: string; personajeId: string; pagaCon: Trato['pagaCon']; compra: Trato['compra'] }
 
 export type CuerpoAccionTiendas =
   /** Con `trastienda`, también su trastienda en el mismo paso (null: quitarla); sin él, la trastienda no se toca. */
@@ -27,7 +29,12 @@ export type CuerpoAccionTiendas =
   | { tipo: 'borrar-tienda'; tiendaId: string }
   /** Nuevo o, si ya estaba esperando, otra oferta del jugador (vuelve a esperar al Máster). */
   | { tipo: 'proponer-trato'; tratoId: string; tiendaId: string; personajeId: string; pagaCon: Trato['pagaCon']; compra: Trato['compra']; vende: Trato['vende']; ofertaPc: number; sinPrecio?: boolean; persuasion?: number }
-  | { tipo: 'responder-trato'; tratoId: string; respuesta: 'aceptar' | 'rechazar' | 'contraofertar' | 'cancelar'; precioPc?: number }
+  /**
+   * Responder a un trato. `comprar` (escaparate, 2026-12-12) es comprar al precio marcado, sin regatear: crea el trato y
+   * lo cierra en el mismo paso. Va como respuesta y no como acción propia porque el servidor solo deja a un jugador
+   * tocar las existencias de una tienda al responder a un trato (supabase/26-cofres-llaves.sql): así no hace falta SQL.
+   */
+  | { tipo: 'responder-trato'; tratoId: string; respuesta: 'aceptar' | 'rechazar' | 'contraofertar' | 'cancelar' | 'comprar'; precioPc?: number; comprar?: Compra }
   | { tipo: 'borrar-trato'; tratoId: string }
   /** Reputación de la party en una ciudad y/o los porcentajes de cada nivel (regla de mesa). Solo el Máster. */
   | { tipo: 'reputacion-tiendas'; ciudad?: string; nivel?: NivelReputacion; pct?: Partial<Record<NivelReputacion, number>> };
@@ -62,6 +69,13 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       return null;
     }
     case 'responder-trato': {
+      if (a.respuesta === 'comprar') {
+        if (!a.comprar) return 'Elige qué comprar';
+        if (!suyo(rol, a.comprar.personajeId)) return 'Solo compras para tu personaje';
+        const t = tienda(e, a.comprar.tiendaId);
+        if (t && !t.abierta && !dm) return 'Esa tienda está cerrada';
+        return trato(e, a.tratoId) ? 'Ese trato ya existe' : null;
+      }
       const x = trato(e, a.tratoId);
       if (!x) return null;
       if (!suyo(rol, x.personajeId) && !dm) return 'Ese trato es de otro personaje';
@@ -255,6 +269,17 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
       return ponerTrato(e, x);
     }
     case 'responder-trato': {
+      if (a.respuesta === 'comprar') {
+        const c = a.comprar;
+        if (!c) throw new ErrorAccion('Elige qué comprar');
+        const t = tienda(e, c.tiendaId);
+        if (!t) throw new ErrorAccion('Esa tienda ya no existe');
+        const compra = c.compra.filter((z) => z.cantidad >= 1).slice(0, LINEAS_MAX).map((z) => ({ articuloId: z.articuloId, cantidad: Math.floor(z.cantidad) }));
+        if (!compra.length) throw new ErrorAccion('Elige qué comprar');
+        const precio = precioJusto(t, e.objetos, compra, [], pctTienda(e, tienda(e, t.de ?? t.id) ?? t));
+        const x: Trato = { id: a.tratoId, tiendaId: t.id, personajeId: c.personajeId, pagaCon: c.pagaCon, compra, vende: [], justoPc: precio, ofertaPc: precio, alPrecio: true, estado: 'propuesto', creada: a.fecha, actualizada: a.fecha };
+        return cerrar(x, precio);
+      }
       const x = trato(e, a.tratoId);
       if (!x) throw new ErrorAccion('Ese trato ya no existe');
       const esDm = a.quien.rol?.tipo === 'dm';
