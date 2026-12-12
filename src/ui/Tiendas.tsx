@@ -2,22 +2,19 @@
 // biblioteca o del compendio con su precio y existencias) y las abre o cierra; la party ve las abiertas, junta en su
 // cesta lo que compra y lo que vende y propone un trato; el Máster acepta, rechaza o contraoferta. Dominio en
 // domain/tiendas.ts y accionesTiendas.ts.
-import { useEffect, useMemo, useState } from 'react';
-import { cargarCompendio } from '../data/compendio';
-import { datosFicha } from '../domain/biblioteca';
-import type { EntradaCompendio, EntradaObjeto } from '../domain/compendio';
+import { useState } from 'react';
 import { estiloDe, tirar, type Tirada } from '../domain/dados';
 import { hoja } from '../domain/hoja';
 import { valorPc } from '../domain/monedas';
 import { atrapado } from '../domain/reglas';
-import { esperaA, pcDePo, precioJusto, precioVentaPc, textoPc, VENTA_PCT, type Articulo, type Tienda, type Trato } from '../domain/tiendas';
-import type { DatosFicha } from '../domain/tipos';
+import { esperaA, NOMBRE_REPUTACION, pcDePo, pctTienda, precioConPct, precioJusto, precioVentaPc, reputacionEn, textoPc, tiendasDeLista, vendedorDe, VENTA_PCT, type Tienda, type Trato } from '../domain/tiendas';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
+import { CrearTienda } from './tiendas/CrearTienda';
 import { TarjetaTrato } from './TratoEnDirecto';
 import '../styles/tiendas.css';
 
@@ -26,7 +23,7 @@ const aPo = (pc: number) => Math.round(pc) / 100;
 export function Tiendas() {
   const { estado, rol } = useCofre();
   const esDm = rol?.tipo === 'dm';
-  const tiendas = estado.tiendas ?? [];
+  const tiendas = tiendasDeLista(estado.tiendas ?? []);
   const [ver, setVer] = useState<string | null>(null);
   const [editar, setEditar] = useState<string | 'nueva' | null>(null);
   const abierta = tiendas.find((t) => t.id === ver);
@@ -58,13 +55,13 @@ export function Tiendas() {
       ) : (
         <ul className="cr-rejilla" aria-label="Tiendas">
           {tiendas.map((t) => {
-            const v = (estado.conocidos ?? []).find((c) => c.id === t.vendedorId);
+            const v = vendedorDe(estado, t);
             return (
               <li key={t.id}>
                 <button type="button" className="cr-carta ti-carta" onClick={() => setVer(t.id)}>
                   <span className="cr-arte">{v?.imagenUrl ? <img src={v.imagenUrl} alt="" /> : <Icono d={UI.cofre} />}</span>
                   <span className="cr-nombre">{t.nombre}</span>
-                  <span className="cr-sub">{v ? v.nombre : 'Sin vendedor'} · {t.articulos.length} artículos</span>
+                  <span className="cr-sub">{v ? v.nombre : 'Sin vendedor'}{t.ciudad ? ` · ${t.ciudad}` : ''} · {t.articulos.length} artículos</span>
                   {esDm && <span className={`ti-sello ${t.abierta ? 'on' : ''}`}>{t.abierta ? 'Abierta' : 'Cerrada'}</span>}
                 </button>
               </li>
@@ -74,7 +71,7 @@ export function Tiendas() {
       )}
 
       {abierta && !editar && <VentanaTienda t={abierta} onEditar={() => setEditar(abierta.id)} onCerrar={() => setVer(null)} />}
-      {editar && <EditorTienda t={editar === 'nueva' ? undefined : tiendas.find((x) => x.id === editar)} onCerrar={() => setEditar(null)} />}
+      {editar && <CrearTienda t={editar === 'nueva' ? undefined : tiendas.find((x) => x.id === editar)} onCerrar={() => setEditar(null)} />}
     </main>
   );
 }
@@ -96,7 +93,8 @@ function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => v
   const [persuasion, setPersuasion] = useState<number>();
   const lineasCompra = Object.entries(compra).filter(([, n]) => n > 0).map(([articuloId, cantidad]) => ({ articuloId, cantidad }));
   const lineasVende = Object.entries(vende).filter(([, n]) => n > 0).map(([objetoId, cantidad]) => ({ objetoId, cantidad }));
-  const justo = precioJusto(t, estado.objetos, lineasCompra, lineasVende);
+  const pct = pctTienda(estado, t);
+  const justo = precioJusto(t, estado.objetos, lineasCompra, lineasVende, pct);
   const soloVende = !lineasCompra.length && lineasVende.length > 0;
   const sinPrecio = dejar ?? lineasVende.length > 0;
   // Al vender, el jugador escribe lo que quiere que le den (positivo) y se guarda como lo que paga la tienda
@@ -104,7 +102,7 @@ function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => v
   const ofertaPc = sinPrecio || oferta.trim() === '' ? justo : soloVende ? -Math.abs(escrito) : escrito;
   const mios = estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pjId && !atrapado(o) && !(o.contenedor && estado.objetos.some((y) => y.dentroDe === o.id)));
   const tratos = (estado.tratos ?? []).filter((x) => x.tiendaId === t.id && (esDm || x.personajeId === pjId)).sort((a, b) => b.actualizada - a.actualizada);
-  const vendedor = (estado.conocidos ?? []).find((c) => c.id === t.vendedorId);
+  const vendedor = vendedorDe(estado, t);
   const dinero = pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
   const quien = vendedor?.nombre.split(' ')[0] ?? 'el vendedor';
 
@@ -134,6 +132,7 @@ function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => v
             <h2 id="ti-t">{t.nombre}</h2>
             <span className="ti-vendedor">{vendedor ? vendedor.nombre : 'Sin vendedor: el Máster tiene que ponerle uno'}</span>
             <span className="cr-ficha-sub">Compra a {t.ventaPct ?? VENTA_PCT} % de su valor lo que le vendáis, o lo que diga al regatear</span>
+            {t.ciudad && <span className="cr-ficha-sub">Reputación en {t.ciudad}: {NOMBRE_REPUTACION[reputacionEn(estado, t.ciudad)]}{pct ? ` (${pct > 0 ? '+' : ''}${pct} % en lo que compráis)` : ''}</span>}
           </div>
           {esDm && (
             <div className="ti-acc">
@@ -148,7 +147,7 @@ function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => v
             {t.articulos.map((a) => (
               <div key={a.id} className="ti-art">
                 <span className="ti-art-nombre">{a.datos.nombre}{a.quedan != null && <small> · {a.quedan ? `quedan ${a.quedan}` : 'agotado'}</small>}</span>
-                <span className="ti-precio">{textoPc(pcDePo(a.precioPo))}</span>
+                <span className="ti-precio">{textoPc(precioConPct(a.precioPo, pct))}</span>
                 {pj && (
                   <span className="ti-cant">
                     <button type="button" className="ibtn" aria-label={`Quitar ${a.datos.nombre} de la cesta`} disabled={!compra[a.id]} onClick={() => setCompra((c) => ({ ...c, [a.id]: Math.max(0, (c[a.id] ?? 0) - 1) }))}><Icono d={UI.menos} size={14} /></button>
@@ -211,86 +210,6 @@ function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => v
             </section>
           )}
         </div>
-      </section>
-    </Capa>
-  );
-}
-
-/** El Máster monta la tienda: nombre, vendedor, porcentaje de compra y artículos de la biblioteca o del compendio. */
-function EditorTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void }) {
-  const { estado, hacerTiendas } = useCofre();
-  const avisar = useAvisar();
-  useEscape(onCerrar);
-  const [nombre, setNombre] = useState(t?.nombre ?? '');
-  const [vendedorId, setVendedorId] = useState(t?.vendedorId ?? '');
-  const [ventaPct, setVentaPct] = useState(t?.ventaPct ?? VENTA_PCT);
-  const [articulos, setArticulos] = useState<Articulo[]>(t?.articulos ?? []);
-  const [compendio, setCompendio] = useState<EntradaObjeto[]>();
-  const [buscar, setBuscar] = useState('');
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendio().then((l: EntradaCompendio[]) => { if (vivo) setCompendio(l.filter((x): x is EntradaObjeto => x.categoria === 'objeto')); }).catch(() => { if (vivo) setCompendio([]); });
-    return () => { vivo = false; };
-  }, []);
-  const q = buscar.trim().toLocaleLowerCase('es');
-  const encontrados = useMemo(() => (q.length < 2 ? [] : [
-    ...(estado.biblioteca ?? []).filter((f) => f.nombre.toLocaleLowerCase('es').includes(q)).map((f) => ({ clave: `b:${f.id}`, nombre: f.nombre, de: 'Biblioteca', datos: datosFicha(f) as DatosFicha })),
-    ...(compendio ?? []).filter((x) => x.nombre.toLocaleLowerCase('es').includes(q)).slice(0, 30).map((x) => ({ clave: `c:${x.id}`, nombre: x.nombre, de: `Compendio ${x.version}`, datos: datosFicha(x.objeto) as DatosFicha })),
-  ].slice(0, 40)), [q, estado.biblioteca, compendio]);
-  const anadir = (datos: DatosFicha) => setArticulos((l) => [...l, { id: crypto.randomUUID(), datos, precioPo: datos.valorPo ?? 0 }]);
-  const cambiar = (id: string, c: Partial<Articulo>) => setArticulos((l) => l.map((a) => (a.id === id ? { ...a, ...c } : a)));
-  const guardar = () => {
-    const datos = { nombre, articulos, ventaPct, ...(vendedorId ? { vendedorId } : {}), ...(t?.abierta ? { abierta: true } : {}), ...(t?.notas ? { notas: t.notas } : {}) };
-    if (!hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t?.id ?? crypto.randomUUID(), datos })) { avisar(`${nombre.trim()}: guardada`); onCerrar(); }
-  };
-  const borrar = () => {
-    if (!t || !confirm(`¿Quitar la tienda ${t.nombre}? Sus tratos abiertos se cancelan.`)) return;
-    if (!hacerTiendas({ tipo: 'borrar-tienda', tiendaId: t.id })) onCerrar();
-  };
-  return (
-    <Capa>
-      <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="tie-t" className="panel editor editor-criatura ti-editor">
-        <Esquinas />
-        <header className="ed-cab">
-          <h2 id="tie-t">{t ? `Editar ${t.nombre}` : 'Nueva tienda'}</h2>
-          <span className="ed-paso">{(estado.conocidos ?? []).length ? 'Se abre a la party desde la propia tienda' : 'Primero apunta al vendedor en «Personajes conocidos»'}</span>
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
-        </header>
-        <div className="ed-cuerpo">
-          <div className="ed-form">
-            <label className="campo" style={{ gridColumn: 'span 4' }}><span className="k">Nombre</span><input value={nombre} maxLength={80} placeholder="La Jarra Mellada" onChange={(e) => setNombre(e.target.value)} /></label>
-            <label className="campo" style={{ gridColumn: 'span 2' }}><span className="k">Vendedor</span>
-              <select value={vendedorId} onChange={(e) => setVendedorId(e.target.value)}>
-                <option value="">Elige quién atiende…</option>
-                {(estado.conocidos ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-              </select>
-            </label>
-            <label className="campo" style={{ gridColumn: 'span 2' }}><span className="k">Compra a (% del valor)</span><input type="number" min={0} max={200} value={ventaPct} onChange={(e) => setVentaPct(Number(e.target.value) || 0)} /></label>
-            <div className="campo ti-campo-art" style={{ gridColumn: 'span 8' }}>
-              <span className="k">Artículos</span>
-              {articulos.map((a) => (
-                <div key={a.id} className="ti-art ti-art-ed">
-                  <span className="ti-art-nombre">{a.datos.nombre}</span>
-                  <label>Precio (po) <input type="number" min={0} step="0.1" value={a.precioPo} onChange={(e) => cambiar(a.id, { precioPo: Number(e.target.value) || 0 })} /></label>
-                  <label>Quedan <input type="number" min={0} placeholder="sin límite" value={a.quedan ?? ''} onChange={(e) => cambiar(a.id, { quedan: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} /></label>
-                  <button type="button" className="ibtn" aria-label={`Quitar ${a.datos.nombre}`} onClick={() => setArticulos((l) => l.filter((x) => x.id !== a.id))}><Icono d={UI.papelera} size={14} /></button>
-                </div>
-              ))}
-              <input type="search" value={buscar} placeholder="Busca en la biblioteca o el compendio para añadir…" aria-label="Buscar objeto para añadir" onChange={(e) => setBuscar(e.target.value)} />
-              {encontrados.length > 0 && (
-                <ul className="ti-encontrados">
-                  {encontrados.map((x) => <li key={x.clave}><button type="button" className="pbtn" onClick={() => { anadir(x.datos); setBuscar(''); }}><Icono d={UI.mas} />{x.nombre} <small>· {x.de} · {x.datos.valorPo ?? 0} po</small></button></li>)}
-                </ul>
-              )}
-            </div>
-          </div>
-        </div>
-        <footer className="ed-pie">
-          {t && <button type="button" className="btn sec" onClick={borrar}><Icono d={UI.papelera} size={16} /> Quitar la tienda</button>}
-          <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" disabled={!nombre.trim() || !vendedorId} title={vendedorId ? undefined : 'Elige quién atiende la tienda'} onClick={guardar}>Guardar</button>
-        </footer>
       </section>
     </Capa>
   );

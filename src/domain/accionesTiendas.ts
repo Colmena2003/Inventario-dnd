@@ -13,7 +13,7 @@ import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
 import type { Rol } from './roles';
 import {
-  ARTICULOS_MAX, bolsaDe, claveCiudad, deltaPago, DISENOS, LINEAS_MAX, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, VENTA_PCT,
+  ARTICULOS_MAX, bolsaDe, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, trastiendaDe, VENTA_PCT,
   type NivelReputacion, type RequisitoTrastienda, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
@@ -22,7 +22,8 @@ import type { EntradaRegistro, Estado, Objeto } from './tipos';
 export type DatosTienda = Omit<Tienda, 'id' | 'creada' | 'actualizada'>;
 
 export type CuerpoAccionTiendas =
-  | { tipo: 'guardar-tienda'; tiendaId: string; datos: DatosTienda }
+  /** Con `trastienda`, también su trastienda en el mismo paso (null: quitarla); sin él, la trastienda no se toca. */
+  | { tipo: 'guardar-tienda'; tiendaId: string; datos: DatosTienda; trastienda?: Omit<DatosTienda, 'de'> | null; reputacion?: NivelReputacion; pct?: Partial<Record<NivelReputacion, number>> }
   | { tipo: 'borrar-tienda'; tiendaId: string }
   /** Nuevo o, si ya estaba esperando, otra oferta del jugador (vuelve a esperar al Máster). */
   | { tipo: 'proponer-trato'; tratoId: string; tiendaId: string; personajeId: string; pagaCon: Trato['pagaCon']; compra: Trato['compra']; vende: Trato['vende']; ofertaPc: number; sinPrecio?: boolean; persuasion?: number }
@@ -113,6 +114,29 @@ function limpiarTienda(d: DatosTienda, trastienda: boolean): DatosTienda {
   };
 }
 
+/** La reputación de la party en una ciudad y/o los porcentajes de la regla de mesa (party.reglas.tiendas). */
+function conReputacion(e: Estado, ciudad?: string, nivel?: NivelReputacion, pct0?: Partial<Record<NivelReputacion, number>>): Estado {
+  const r = e.party.reglas?.tiendas ?? {};
+  let ciudades = r.ciudades;
+  if (ciudad !== undefined) {
+    const k = claveCiudad(ciudad);
+    if (!k) throw new ErrorAccion('¿De qué ciudad?');
+    if (nivel && !NIVELES_REPUTACION.includes(nivel)) throw new ErrorAccion('Esa reputación no existe');
+    const { [k]: _f, ...resto } = ciudades ?? {};
+    ciudades = nivel && nivel !== 'neutral' ? { ...resto, [k]: nivel } : resto;
+  }
+  let pct = r.pct;
+  if (pct0) {
+    for (const [k, v] of Object.entries(pct0)) {
+      if (!NIVELES_REPUTACION.includes(k as NivelReputacion) || !Number.isFinite(v) || (v as number) < -100 || (v as number) > 500) throw new ErrorAccion('Ese porcentaje no vale');
+    }
+    pct = { ...(pct ?? {}), ...Object.fromEntries(Object.entries(pct0).map(([k, v]) => [k, Math.round(v as number)])) };
+  }
+  const tiendas = { ...(ciudades && Object.keys(ciudades).length ? { ciudades } : {}), ...(pct && Object.keys(pct).length ? { pct } : {}) };
+  const { tiendas: _t, ...reglas } = e.party.reglas ?? {};
+  return { ...e, party: { ...e.party, reglas: Object.keys(tiendas).length ? { ...reglas, tiendas } : reglas } };
+}
+
 /** Una línea en el registro de partida, como un «/me»: «Ana compró… en La Jarra Mellada». */
 function nota(e: Estado, a: { id: string; fecha: number; quien: { actor: string; rol: Rol | null } }, texto: string): Estado {
   const rol = a.quien.rol;
@@ -192,34 +216,28 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         if (!madre || madre.de) throw new ErrorAccion('Esa trastienda no es de ninguna tienda');
       }
       const t: Tienda = { ...limpiarTienda(a.datos, !!a.datos.de), id: a.tiendaId, creada: antes?.creada ?? a.fecha, actualizada: a.fecha };
-      return conTiendas(e, antes ? (e.tiendas ?? []).map((x) => (x.id === t.id ? t : x)) : [...(e.tiendas ?? []), t]);
+      let r = conTiendas(e, antes ? (e.tiendas ?? []).map((x) => (x.id === t.id ? t : x)) : [...(e.tiendas ?? []), t]);
+      if (a.trastienda !== undefined) {
+        if (t.de) throw new ErrorAccion('Una trastienda no tiene trastienda');
+        const vieja = trastiendaDe(r.tiendas ?? [], t);
+        if (a.trastienda === null) {
+          if (vieja) r = conTiendas(r, (r.tiendas ?? []).filter((x) => x.id !== vieja.id));
+        } else {
+          if (!vieja && (r.tiendas ?? []).length >= TIENDAS_MAX) throw new ErrorAccion(`Caben ${TIENDAS_MAX} tiendas`);
+          const tr: Tienda = { ...limpiarTienda({ ...a.trastienda, de: t.id }, true), id: vieja?.id ?? idTrastienda(t.id), creada: vieja?.creada ?? a.fecha, actualizada: a.fecha };
+          r = conTiendas(r, vieja ? (r.tiendas ?? []).map((x) => (x.id === tr.id ? tr : x)) : [...(r.tiendas ?? []), tr]);
+        }
+      }
+      if (a.reputacion || a.pct) r = conReputacion(r, a.reputacion && t.ciudad ? t.ciudad : undefined, a.reputacion, a.pct);
+      return r;
     }
     case 'borrar-tienda': {
       // Con la tienda se va su trastienda
       const fuera = new Set([a.tiendaId, ...(e.tiendas ?? []).filter((x) => x.de === a.tiendaId).map((x) => x.id)]);
       return conTratos(conTiendas(e, (e.tiendas ?? []).filter((x) => !fuera.has(x.id))), (e.tratos ?? []).filter((x) => !fuera.has(x.tiendaId) || x.estado === 'cerrado'));
     }
-    case 'reputacion-tiendas': {
-      const r = e.party.reglas?.tiendas ?? {};
-      let ciudades = r.ciudades;
-      if (a.ciudad !== undefined) {
-        const k = claveCiudad(a.ciudad);
-        if (!k) throw new ErrorAccion('¿De qué ciudad?');
-        if (a.nivel && !NIVELES_REPUTACION.includes(a.nivel)) throw new ErrorAccion('Esa reputación no existe');
-        const { [k]: _f, ...resto } = ciudades ?? {};
-        ciudades = a.nivel && a.nivel !== 'neutral' ? { ...resto, [k]: a.nivel } : resto;
-      }
-      let pct = r.pct;
-      if (a.pct) {
-        for (const [k, v] of Object.entries(a.pct)) {
-          if (!NIVELES_REPUTACION.includes(k as NivelReputacion) || !Number.isFinite(v) || (v as number) < -100 || (v as number) > 500) throw new ErrorAccion('Ese porcentaje no vale');
-        }
-        pct = { ...(pct ?? {}), ...Object.fromEntries(Object.entries(a.pct).map(([k, v]) => [k, Math.round(v as number)])) };
-      }
-      const tiendas = { ...(ciudades && Object.keys(ciudades).length ? { ciudades } : {}), ...(pct && Object.keys(pct).length ? { pct } : {}) };
-      const { tiendas: _t, ...reglas } = e.party.reglas ?? {};
-      return { ...e, party: { ...e.party, reglas: Object.keys(tiendas).length ? { ...reglas, tiendas } : reglas } };
-    }
+    case 'reputacion-tiendas':
+      return conReputacion(e, a.ciudad, a.nivel, a.pct);
     case 'proponer-trato': {
       const t = tienda(e, a.tiendaId);
       if (!t) throw new ErrorAccion('Esa tienda ya no existe');

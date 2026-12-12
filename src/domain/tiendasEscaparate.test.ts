@@ -119,3 +119,19 @@ describe('Escaparate de tiendas: datos (fase 1)', () => {
     expect(categoriaTienda(d)).toBe('marciales');
   });
 });
+
+describe('Escaparate de tiendas: guardar de una vez', () => {
+  it('la tienda, su trastienda y la reputación se guardan en un solo paso (y se quitan con null)', () => {
+    let e = hacer(e0, {
+      tipo: 'guardar-tienda', tiendaId: 't9', reputacion: 'amistosa', pct: { amistosa: -12 },
+      datos: { nombre: 'Forja', ciudad: 'Villarroble', vendedor: { nombre: 'Brunilda' }, articulos: [{ id: 'a1', datos: espada, precioPo: 15 }] },
+      trastienda: { nombre: 'Forja · trastienda', articulos: [{ id: 'r1', datos: espada, precioPo: 100 }] },
+    });
+    expect(e.tiendas!.map((t) => t.id)).toEqual(['t9', idTrastienda('t9')]);
+    expect(trastiendaDe(e.tiendas!, { id: 't9' })!.de).toBe('t9');
+    expect(reputacionEn(e, 'villarroble')).toBe('amistosa');
+    expect(pctTienda(e, e.tiendas![0])).toBe(-12);
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: 't9', datos: { ...e.tiendas![0] }, trastienda: null });
+    expect(e.tiendas!.map((t) => t.id)).toEqual(['t9']);
+  });
+});
