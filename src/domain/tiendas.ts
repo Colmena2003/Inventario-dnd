@@ -14,7 +14,7 @@
 // Todo en piezas de cobre (pc) para no perder céntimos. Puro.
 
 import { aMonedaAlta, CERO, CLAVES, valorPc, VALOR_PC, type Bolsa, type ClaveMoneda } from './monedas';
-import type { DatosFicha, Monedas, Objeto } from './tipos';
+import type { DatosFicha, Estado, Monedas, Objeto } from './tipos';
 
 export interface Articulo {
   id: string;
@@ -24,7 +24,40 @@ export interface Articulo {
   precioPo: number;
   /** Cuántos quedan; sin él, sin límite. */
   quedan?: number;
+  /** La ficha de la biblioteca de la que sale (escaparate, 2026-12-12): si es secreta, solo va a la trastienda. */
+  fichaId?: string;
 }
+
+/** El vendedor escrito en la propia tienda (escaparate, 2026-12-12): nombre, oficio, imagen. La party lo apunta en
+ *  «Personajes conocidos» con un botón (sin duplicar); hasta entonces no está en el registro. */
+export interface Vendedor {
+  nombre: string;
+  oficio?: string;
+  imagenUrl?: string;
+}
+
+/** Los tres diseños del escaparate (diseno/Tiendas.dc.html): mismas zonas, distinto aspecto. */
+export const DISENOS = ['taller', 'mercado', 'torre'] as const;
+export type DisenoTienda = (typeof DISENOS)[number];
+export const NOMBRE_DISENO: Record<DisenoTienda, string> = { taller: 'Taller de piedra', mercado: 'Puesto de mercado', torre: 'Torre arcana' };
+
+/** Reputación de la party en una ciudad: la comparten todas sus tiendas. */
+export const NIVELES_REPUTACION = ['hostil', 'neutral', 'amistosa', 'venerada'] as const;
+export type NivelReputacion = (typeof NIVELES_REPUTACION)[number];
+export const NOMBRE_REPUTACION: Record<NivelReputacion, string> = { hostil: 'Hostil', neutral: 'Neutral', amistosa: 'Amistosa', venerada: 'Venerada' };
+/** Regla de mesa por defecto (encargo de la dueña, 2026-12-11): recargo (+) o descuento (−) en lo que se compra. */
+export const PCT_REPUTACION: Record<NivelReputacion, number> = { hostil: 25, neutral: 0, amistosa: -10, venerada: -20 };
+
+/** Las reglas de las tiendas de la campaña (en `party.reglas.tiendas`): los porcentajes y la reputación por ciudad. */
+export interface ReglasTiendas {
+  pct?: Partial<Record<NivelReputacion, number>>;
+  ciudades?: Record<string, NivelReputacion>;
+}
+
+/** Qué hace falta para entrar en la trastienda: una reputación mínima o superar una tirada. */
+export type RequisitoTrastienda =
+  | { tipo: 'reputacion'; nivel: NivelReputacion }
+  | { tipo: 'tirada'; habilidad: string; cd: number };
 
 export interface Tienda {
   id: string;
@@ -38,6 +71,19 @@ export interface Tienda {
   ventaPct?: number;
   articulos: Articulo[];
   notas?: string;
+  // ── Escaparate (2026-12-12) ──
+  /** Ciudad: la reputación de la party es la de su ciudad. */
+  ciudad?: string;
+  diseno?: DisenoTienda;
+  /** Lo que dice el vendedor al entrar. */
+  frase?: string;
+  /** El vendedor escrito aquí (las tiendas de antes lo tienen en `vendedorId`). */
+  vendedor?: Vendedor;
+  /** Requisito de la trastienda (si tiene). */
+  requisito?: RequisitoTrastienda;
+  /** Si es la trastienda de otra tienda: su id. Va en otra fila para que lo de dentro no llegue a los jugadores
+   *  mientras esté cerrada (`abierta`); no sale en la lista de tiendas. */
+  de?: string;
   creada: number;
   actualizada: number;
 }
@@ -78,9 +124,12 @@ export const pcDePo = (po: number) => Math.round(po * VALOR_PC.po);
 /** Lo que paga la tienda por un objeto (por unidad), en pc. */
 export const precioVentaPc = (t: Pick<Tienda, 'ventaPct'>, o: Pick<Objeto, 'valorPo'>) => Math.floor((pcDePo(o.valorPo ?? 0) * (t.ventaPct ?? VENTA_PCT)) / 100);
 
-/** El precio justo de un trato, en pc: lo que se compra menos lo que se vende. */
-export function precioJusto(t: Tienda, objetos: Objeto[], compra: Trato['compra'], vende: Trato['vende']): number {
-  const c = compra.reduce((s, x) => s + pcDePo(t.articulos.find((a) => a.id === x.articuloId)?.precioPo ?? 0) * x.cantidad, 0);
+/** Lo que cuesta un artículo (por unidad, en pc) con el recargo o descuento de la reputación (`pct`). */
+export const precioConPct = (precioPo: number, pct = 0) => Math.round((pcDePo(precioPo) * (100 + pct)) / 100);
+
+/** El precio justo de un trato, en pc: lo que se compra (con la reputación, `pct`) menos lo que se vende. */
+export function precioJusto(t: Tienda, objetos: Objeto[], compra: Trato['compra'], vende: Trato['vende'], pct = 0): number {
+  const c = compra.reduce((s, x) => s + precioConPct(t.articulos.find((a) => a.id === x.articuloId)?.precioPo ?? 0, pct) * x.cantidad, 0);
   const v = vende.reduce((s, x) => { const o = objetos.find((y) => y.id === x.objetoId); return s + (o ? precioVentaPc(t, o) * x.cantidad : 0); }, 0);
   return c - v;
 }
@@ -138,3 +187,64 @@ export const columnasTrato = (t: Pick<Trato, 'personajeId'>) => ({ acceso: 'ning
 
 /** Lo que espera respuesta de quién: el Máster contesta a lo propuesto; el jugador, a la contraoferta. */
 export const esperaA = (t: Pick<Trato, 'estado'>): 'dm' | 'jugador' | null => (t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
+
+// ── Escaparate (2026-12-12) ──
+
+/** Las reglas de tiendas de la campaña, con los porcentajes por defecto donde falten. */
+export function reglasTiendas(e: Pick<Estado, 'party'>): { pct: Record<NivelReputacion, number>; ciudades: Record<string, NivelReputacion> } {
+  const r = e.party.reglas?.tiendas;
+  return { pct: { ...PCT_REPUTACION, ...(r?.pct ?? {}) }, ciudades: r?.ciudades ?? {} };
+}
+
+/** La ciudad como clave: sin espacios de más y sin distinguir mayúsculas («Puerto Ámbar» = «puerto ámbar »). */
+export const claveCiudad = (c: string) => c.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+
+/** La reputación de la party en una ciudad (neutral si no hay nada apuntado o la tienda no tiene ciudad). */
+export function reputacionEn(e: Pick<Estado, 'party'>, ciudad: string | undefined): NivelReputacion {
+  if (!ciudad?.trim()) return 'neutral';
+  return reglasTiendas(e).ciudades[claveCiudad(ciudad)] ?? 'neutral';
+}
+
+/** El recargo (+) o descuento (−) en % de una tienda por la reputación en su ciudad. */
+export const pctTienda = (e: Pick<Estado, 'party'>, t: Pick<Tienda, 'ciudad'>) => reglasTiendas(e).pct[reputacionEn(e, t.ciudad)];
+
+/** Las tiendas que salen en la lista: todas menos las trastiendas (van con su tienda). */
+export const tiendasDeLista = (l: Tienda[]) => l.filter((t) => !t.de);
+
+/** La trastienda de una tienda, si tiene (el jugador solo la recibe cuando está abierta). */
+export const trastiendaDe = (l: Tienda[], t: Pick<Tienda, 'id'>) => l.find((x) => x.de === t.id);
+
+/** Id de la fila de la trastienda de una tienda. */
+export const idTrastienda = (tiendaId: string) => `${tiendaId}~trastienda`;
+
+/** El nombre de quien atiende: el de la tienda o, en las de antes, el del registro de PNJ. */
+export function vendedorDe(e: Pick<Estado, 'conocidos'>, t: Pick<Tienda, 'vendedor' | 'vendedorId'>): Vendedor | undefined {
+  if (t.vendedor?.nombre) return t.vendedor;
+  const c = (e.conocidos ?? []).find((x) => x.id === t.vendedorId);
+  return c ? { nombre: c.nombre, ...(c.cargo ? { oficio: c.cargo } : {}), ...(c.imagenUrl ? { imagenUrl: c.imagenUrl } : {}) } : undefined;
+}
+
+/** Las zonas del escaparate: cada una enseña una categoría (la trastienda va aparte, en su puerta). */
+export const CATEGORIAS_TIENDA = ['marciales', 'sencillas', 'armaduras', 'pociones', 'equipo'] as const;
+export type CategoriaTienda = (typeof CATEGORIAS_TIENDA)[number];
+export const NOMBRE_CATEGORIA: Record<CategoriaTienda, string> = { marciales: 'Armas marciales', sencillas: 'Armas sencillas', armaduras: 'Armaduras y escudos', pociones: 'Pociones', equipo: 'Equipo y todo lo demás' };
+
+/** En qué zona del escaparate va un objeto. */
+export function categoriaTienda(d: Partial<DatosFicha>): CategoriaTienda {
+  const arma = d.tipo === 'arma' || (d.tipo == null && d.categoria === 'Armas');
+  if (arma && d.tipoArma === 'marcial') return 'marciales';
+  if (arma && d.tipoArma === 'sencilla') return 'sencillas';
+  if (arma) return 'sencillas';
+  if (d.tipo === 'armadura' || d.tipo === 'escudo' || (d.tipo == null && d.categoria === 'Armaduras') || !!d.armadura || d.bonoCa != null) return 'armaduras';
+  if (d.tipo === 'pocion' || (d.tipo == null && d.categoria === 'Pociones')) return 'pociones';
+  return 'equipo';
+}
+
+/** Precio por defecto al poner un objeto a la venta: su valor o, si no tiene (muchos mágicos), uno por rareza
+ *  (a medio camino de las horquillas de la Guía del Máster); pociones y pergaminos, a la mitad (se gastan). */
+const POR_RAREZA: Record<string, number> = { 'común': 50, 'poco común': 300, raro: 3000, 'muy raro': 30000, legendario: 100000, artefacto: 0 };
+export function precioSugeridoPo(d: Partial<DatosFicha>): number {
+  if (d.valorPo && d.valorPo > 0) return d.valorPo;
+  const base = POR_RAREZA[d.rareza ?? 'común'] ?? 0;
+  return d.tipo === 'pocion' || d.tipo === 'pergamino' || d.categoria === 'Pociones' || d.categoria === 'Pergaminos' ? base / 2 : base;
+}

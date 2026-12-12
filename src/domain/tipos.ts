@@ -74,6 +74,8 @@ export interface Party {
     automatismos?: Partial<Record<import('./automatismos').IdAutomatismo, boolean | 'confirmar'>>;
     /** Reglas de mesa del tablero que dependen del gusto del Máster (reglasMesa.ts); lo que falta, por defecto. */
     mesa?: import('./reglasMesa').ReglasMesa;
+    /** Tiendas (tiendas.ts): porcentajes de la reputación y la reputación de la party en cada ciudad. */
+    tiendas?: import('./tiendas').ReglasTiendas;
   };
 }
 

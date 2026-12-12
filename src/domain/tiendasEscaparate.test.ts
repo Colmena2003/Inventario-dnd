@@ -1,0 +1,121 @@
+// Escaparate de tiendas, fase 1 (2026-12-12): ciudad y reputación, precios con descuento o recargo, vendedor escrito
+// en la tienda, trastienda en su propia fila, fichas a la vista y plantillas del compendio.
+import { describe, expect, it } from 'vitest';
+import { cargarCompendio } from '../data/compendio';
+import { estadoInicial } from '../data/semilla';
+import { filasPara } from './acceso';
+import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
+import type { EntradaCompendio, EntradaObjeto } from './compendio';
+import { migrar } from './objetos';
+import { datosDeCompendio, entradasPlantilla, PLANTILLAS_TIENDA } from './plantillasTienda';
+import { repartir } from './tablas';
+import { categoriaTienda, idTrastienda, pctTienda, precioJusto, precioSugeridoPo, reputacionEn, tiendasDeLista, trastiendaDe, vendedorDe } from './tiendas';
+import type { DatosFicha, Estado } from './tipos';
+
+let reloj = 1000;
+const e0: Estado = migrar(estadoInicial());
+const [aldric] = e0.personajes;
+const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
+const ald: Quien = { rol: { tipo: 'jugador', personajeId: aldric.id }, actor: 'Aldric' };
+const hacer = (e: Estado, c: CuerpoAccion, q = dm) => aplicarAccion(e, accion(c, q, reloj++));
+const espada: DatosFicha = { nombre: 'Espada larga', icono: 'sword', categoria: 'Armas', tipo: 'arma', tipoArma: 'marcial', rareza: 'común', pesoKg: 1.4, valorPo: 15 } as DatosFicha;
+const forja = (e = e0, abierta = true) => hacer(e, {
+  tipo: 'guardar-tienda', tiendaId: 't1',
+  datos: { nombre: 'La Forja de Brunilda', ciudad: ' Puerto  Ámbar ', diseno: 'mercado', frase: '«Pasa, pasa»', vendedor: { nombre: 'Brunilda', oficio: 'herrera' }, abierta, articulos: [{ id: 'a1', datos: espada, precioPo: 15, quedan: 3 }] },
+});
+
+let compendio: EntradaObjeto[] = [];
+const cargar = async () => {
+  if (!compendio.length) compendio = (await cargarCompendio()).filter((x: EntradaCompendio): x is EntradaObjeto => x.categoria === 'objeto');
+  return compendio;
+};
+
+describe('Escaparate de tiendas: datos (fase 1)', () => {
+  it('la tienda guarda ciudad, diseño, frase y vendedor escrito; sin vendedor no se guarda', () => {
+    const e = forja();
+    const t = e.tiendas![0];
+    expect(t).toMatchObject({ ciudad: 'Puerto  Ámbar', diseno: 'mercado', frase: '«Pasa, pasa»', vendedor: { nombre: 'Brunilda', oficio: 'herrera' } });
+    expect(vendedorDe(e, t)?.nombre).toBe('Brunilda');
+    expect(() => hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't2', datos: { nombre: 'Sin nadie', articulos: [] } })).toThrow(/quién atiende/);
+    // El diseño por defecto no se guarda
+    const e2 = hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't3', datos: { nombre: 'X', diseno: 'taller', vendedor: { nombre: 'Y' }, articulos: [] } });
+    expect(e2.tiendas![0].diseno).toBeUndefined();
+  });
+
+  it('reputación por ciudad: la comparten sus tiendas, cambia el precio y la regla de mesa se puede cambiar', () => {
+    let e = forja();
+    const t = e.tiendas![0];
+    expect(reputacionEn(e, t.ciudad)).toBe('neutral');
+    expect(pctTienda(e, t)).toBe(0);
+    expect(motivoAccion(e, { tipo: 'reputacion-tiendas', ciudad: 'Puerto Ámbar', nivel: 'amistosa', quien: ald })).toMatch(/Máster/);
+    e = hacer(e, { tipo: 'reputacion-tiendas', ciudad: 'puerto ámbar', nivel: 'amistosa' });
+    expect(reputacionEn(e, 'Puerto Ámbar')).toBe('amistosa');
+    expect(pctTienda(e, t)).toBe(-10);
+    // 15 po con −10 %: 13 po 5 pp
+    expect(precioJusto(t, e.objetos, [{ articuloId: 'a1', cantidad: 1 }], [], pctTienda(e, t))).toBe(1350);
+    e = hacer(e, { tipo: 'reputacion-tiendas', pct: { amistosa: -15, hostil: 50 } });
+    expect(pctTienda(e, t)).toBe(-15);
+    e = hacer(e, { tipo: 'reputacion-tiendas', ciudad: 'Puerto Ámbar', nivel: 'hostil' });
+    expect(pctTienda(e, t)).toBe(50);
+    // Volver a neutral la quita de la lista
+    e = hacer(e, { tipo: 'reputacion-tiendas', ciudad: 'Puerto Ámbar', nivel: 'neutral' });
+    expect(e.party.reglas?.tiendas?.ciudades).toBeUndefined();
+    expect(() => hacer(e, { tipo: 'reputacion-tiendas', pct: { amistosa: Number.NaN } })).toThrow();
+  });
+
+  it('el trato propuesto guarda el precio justo con la reputación', () => {
+    let e = hacer(forja(), { tipo: 'reputacion-tiendas', ciudad: 'Puerto Ámbar', nivel: 'venerada' });
+    e = hacer(e, { tipo: 'proponer-trato', tratoId: 'x1', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 2 }], vende: [], ofertaPc: 2400 }, ald);
+    expect(e.tratos![0].justoPc).toBe(2400); // 2 × 15 po − 20 %
+  });
+
+  it('la trastienda va en su propia fila: no sale en la lista y el jugador no la recibe hasta que se abre', () => {
+    let e = forja();
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: idTrastienda('t1'), datos: { nombre: 'Trastienda', de: 't1', articulos: [{ id: 'r1', datos: { ...espada, nombre: 'Espada del ahogado', rareza: 'muy raro' }, precioPo: 4000 }] } });
+    expect(tiendasDeLista(e.tiendas!).map((t) => t.id)).toEqual(['t1']);
+    expect(trastiendaDe(e.tiendas!, { id: 't1' })?.articulos[0].datos.nombre).toBe('Espada del ahogado');
+    const lector = { esDm: false, personajes: [aldric.id] };
+    const ve = () => filasPara(repartir(e), lector).filter((f) => f.t === 'tiendas').map((f) => f.id);
+    expect(ve()).toEqual(['t1']);
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: idTrastienda('t1'), datos: { ...trastiendaDe(e.tiendas!, { id: 't1' })!, abierta: true } });
+    expect(ve().sort()).toEqual(['t1', idTrastienda('t1')].sort());
+    // Una trastienda de nada no vale; al quitar la tienda se va su trastienda
+    expect(() => hacer(e, { tipo: 'guardar-tienda', tiendaId: 'z', datos: { nombre: 'Z', de: 'no-existe', articulos: [] } })).toThrow(/trastienda/);
+    e = hacer(e, { tipo: 'borrar-tienda', tiendaId: 't1' });
+    expect(e.tiendas ?? []).toEqual([]);
+  });
+
+  it('la ficha creada desde la tienda puede nacer a la vista', () => {
+    const e = hacer(e0, { tipo: 'bib-crear', fichas: [{ id: 'f1', datos: espada, aLaVista: true }, { id: 'f2', datos: { ...espada, nombre: 'Secreta' } }] });
+    expect(e.biblioteca!.find((f) => f.id === 'f1')!.soloDm).toBeUndefined();
+    expect(e.biblioteca!.find((f) => f.id === 'f2')!.soloDm).toBe(true);
+  });
+
+  it('cada objeto va a su zona y tiene un precio sugerido aunque el compendio no lo traiga', () => {
+    expect(categoriaTienda(espada)).toBe('marciales');
+    expect(categoriaTienda({ tipo: 'arma', tipoArma: 'sencilla' })).toBe('sencillas');
+    expect(categoriaTienda({ tipo: 'escudo' })).toBe('armaduras');
+    expect(categoriaTienda({ categoria: 'Armaduras' })).toBe('armaduras');
+    expect(categoriaTienda({ tipo: 'pocion' })).toBe('pociones');
+    expect(categoriaTienda({ tipo: 'varios' })).toBe('equipo');
+    expect(precioSugeridoPo({ valorPo: 15 })).toBe(15);
+    expect(precioSugeridoPo({ valorPo: 0, rareza: 'poco común', tipo: 'pocion' })).toBe(150);
+  });
+
+  it('las 14 plantillas se llenan con objetos del compendio en las dos ediciones', async () => {
+    const c = await cargar();
+    expect(PLANTILLAS_TIENDA).toHaveLength(14);
+    for (const p of PLANTILLAS_TIENDA) {
+      for (const ed of ['2014', '2024'] as const) {
+        const l = entradasPlantilla(p, c, ed);
+        // Todas las líneas se encuentran (en su edición o en la otra)
+        expect(l.length, `${p.nombre} ${ed}`).toBe(p.lineas.length);
+        expect(l.filter((x) => x.entrada.version === ed).length, `${p.nombre} ${ed}`).toBeGreaterThanOrEqual(p.lineas.length - 4);
+      }
+    }
+    const larga = c.find((x) => x.nombre === 'Longsword' && x.version === '2024')!;
+    const d = datosDeCompendio(larga);
+    expect(d.edicion).toBe('2024');
+    expect(categoriaTienda(d)).toBe('marciales');
+  });
+});

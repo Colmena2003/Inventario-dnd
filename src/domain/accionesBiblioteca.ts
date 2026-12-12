@@ -34,7 +34,8 @@ export interface CambiosFichas {
 }
 
 export type CuerpoAccionBiblioteca =
-  | { tipo: 'bib-crear'; fichas: { id: string; datos: DatosFicha & OrganizacionFicha }[] }
+  /** Nacen secretas (solo el Máster), salvo con `aLaVista` (las que pone a la venta en una tienda, 2026-12-12). */
+  | { tipo: 'bib-crear'; fichas: { id: string; datos: DatosFicha & OrganizacionFicha; aLaVista?: boolean }[] }
   | { tipo: 'bib-editar'; fichaIds: string[]; cambios: CambiosFichas }
   | { tipo: 'bib-olvidar'; fichaIds: string[] };
 
@@ -83,12 +84,12 @@ export function reducirBiblioteca(e: Estado, a: CuerpoAccionBiblioteca & { id: s
       if (!a.fichas.length) return e;
       if (a.fichas.length > FICHAS_POR_ACCION) throw new ErrorAccion(`Como mucho ${FICHAS_POR_ACCION} a la vez`);
       const ids = new Set(lista.map((f) => f.id));
-      const nuevas: FichaObjeto[] = a.fichas.map(({ id, datos }) => {
+      const nuevas: FichaObjeto[] = a.fichas.map(({ id, datos, aLaVista }) => {
         if (!id || ids.has(id)) throw new ErrorAccion('Esa ficha ya existe');
         ids.add(id);
         const motivo = motivoDatos({ ...datos, nombre: datos.nombre ?? '' });
         if (motivo) throw new ErrorAccion(motivo);
-        let f: FichaObjeto = { ...structuredClone(datos), nombre: datos.nombre.trim(), id, creada: a.fecha, actualizada: a.fecha, creadaPor: a.quien.actor, soloDm: true };
+        let f: FichaObjeto = { ...structuredClone(datos), nombre: datos.nombre.trim(), id, creada: a.fecha, actualizada: a.fecha, creadaPor: a.quien.actor, ...(aLaVista ? {} : { soloDm: true as const }) };
         f = poner(f, 'carpeta', normCarpeta(datos.carpeta));
         f = poner(f, 'etiquetas', etiquetasLimpias(datos.etiquetas ?? []));
         return f;
