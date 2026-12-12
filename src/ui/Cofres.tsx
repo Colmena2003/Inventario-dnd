@@ -1,14 +1,17 @@
-// «Cofres de botín» (fase 2 de docs/hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md): el taller del Máster, en la columna de la
+// «Cofres de botín» (fases 2 y 3 de docs/hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md): el taller del Máster, en la columna de la
 // Mesa (decisión D1). A la izquierda, los cofres; a la derecha, el que se prepara: tier y tinte, lo que hay dentro
 // (objetos fijos, al azar o monedas), lo que saldrá (relanzar o fijar cada línea) y si la party lo ve, si tiene llave o
-// si se abre ya. Todo se guarda solo al cambiarlo y se deshace con Ctrl+Z (sin confirmaciones: menos clics).
+// si se abre ya. Fase 3: plantillas, cerraduras con llave o prueba (CD secreta), garantías, preajustes por nivel, «nada que
+// ya tenga la party», mejora sorpresa de tier y lo que se puede esperar (valor medio y probabilidad de algo raro).
+// Todo se guarda solo al cambiarlo y se deshace con Ctrl+Z (sin confirmaciones: menos clics).
 // La apertura y el aviso de la party están en CofresEnJuego.tsx. Dominio: domain/cofres.ts y accionesCofres.ts.
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { Fragment, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import type { DatosCofre } from '../domain/accionesCofres';
 import { arbolCarpetas, coincideBusqueda, datosFichaNueva, etiquetasUsadas } from '../domain/bibliotecaMaster';
 import {
-  estadoCofre, fichasDeFuente, formulaValida, juntar, rangoFormula, sortearCofre, sortearLinea, textoFuente, tierDe, TIERS, TINTES,
-  valorPoSacado, type Cofre, type FuenteAzar, type LineaCofre, type SacadoLinea, type TierCofre,
+  CD_POR_DEFECTO, PRUEBAS_COFRE, estadisticasCofre, estadoCofre, fichasDeFuente, fichasDeLaParty, formulaValida, juntar, PESOS_NIVEL, prepararCofre, rangoFormula,
+  sortearLinea, textoFuente, tierDe, tierEfectivo, tierVisto, TIERS, TINTES, valorPoSacado,
+  type Cofre, type ContextoSorteo, type FuenteAzar, type LineaCofre, type QuePrueba, type SacadoLinea, type TierCofre,
 } from '../domain/cofres';
 import { CLAVES, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
 import { CATEGORIAS, COLOR_RAREZA, fmtNum, RAREZAS } from '../domain/reglas';
@@ -25,19 +28,21 @@ import '../styles/cofres.css';
 const CARPETA_NUEVOS = 'Creados en cofres';
 const nuevoIdLinea = () => `l${crypto.randomUUID().slice(0, 8)}`;
 
-const ESTADO_TEXTO = { oculto: 'Escondido', cerrado: 'Con llave', listo: 'A la vista', abriendo: 'Abriéndose', abierto: 'Abierto' } as const;
+const ESTADO_TEXTO = { plantilla: 'Plantilla', oculto: 'Escondido', cerrado: 'Con llave', listo: 'A la vista', abriendo: 'Abriéndose', abierto: 'Abierto' } as const;
+
+const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 /** Lo que se guarda de un cofre (sin lo que pone la apertura). */
 const datosDe = (c: Cofre): DatosCofre => {
-  const { id: _i, creada: _c, actualizada: _a, pide: _p, abierto: _b, ...d } = c;
+  const { id: _i, creada: _c, actualizada: _a, pide: _p, abierto: _b, intentos: _t, ...d } = c;
   return d;
 };
 
 /** Lo sorteado al día con unas líneas nuevas: la cambiada y las nuevas se tiran; las demás se quedan como estaban. */
-function alDia(c: Pick<Cofre, 'tier'>, lineas: LineaCofre[], previo: SacadoLinea[], bib: FichaObjeto[], cambiada?: string): SacadoLinea[] {
+function alDia(c: Pick<Cofre, 'tier' | 'sube'>, lineas: LineaCofre[], previo: SacadoLinea[], bib: FichaObjeto[], ctx: ContextoSorteo, cambiada?: string): SacadoLinea[] {
   return lineas.map((l) => {
     const antes = previo.find((s) => s.lineaId === l.id);
-    return antes && l.id !== cambiada ? antes : sortearLinea(l, bib, c.tier);
+    return antes && l.id !== cambiada ? antes : sortearLinea(l, bib, tierEfectivo(c), Math.random, ctx);
   });
 }
 
@@ -45,10 +50,20 @@ export function Cofres({ busqueda }: { busqueda: string }) {
   const { estado, hacerCofres } = useCofre();
   const cofres = estado.cofres ?? [];
   const bib = estado.biblioteca ?? [];
+  const ctx = useMemo<ContextoSorteo>(() => ({ tiene: fichasDeLaParty(estado) }), [estado]);
   const [sel, setSel] = useState<string | null>(null);
   const q = busqueda.trim().toLowerCase();
   const lista = q ? cofres.filter((c) => c.nombre.toLowerCase().includes(q)) : cofres;
-  const actual = cofres.find((c) => c.id === sel) ?? lista[0];
+  const normales = lista.filter((c) => !c.plantilla);
+  const plantillas = lista.filter((c) => c.plantilla);
+  const actual = cofres.find((c) => c.id === sel) ?? normales[0] ?? plantillas[0];
+
+  /** Un cofre nuevo a partir de una plantilla, ya sorteado. */
+  const usarPlantilla = (p: Cofre) => {
+    const id = `co${crypto.randomUUID().slice(0, 10)}`;
+    const { plantilla: _p, ...d } = datosDe(p);
+    if (!hacerCofres({ tipo: 'guardar-cofre', cofreId: id, datos: { ...d, visible: false, ...prepararCofre(p, bib, Math.random, [], ctx) } })) setSel(id);
+  };
 
   const nuevo = () => {
     const id = `co${crypto.randomUUID().slice(0, 10)}`;
@@ -57,7 +72,7 @@ export function Cofres({ busqueda }: { busqueda: string }) {
       { id: nuevoIdLinea(), tipo: 'azar', fuente: {}, cuantos: '1d3' },
       { id: nuevoIdLinea(), tipo: 'monedas', moneda: 'po', formula: '3d6' },
     ];
-    const motivo = hacerCofres({ tipo: 'guardar-cofre', cofreId: id, datos: { nombre: t.nombre, tier: t.n, lineas, preparado: sortearCofre({ tier: t.n, lineas }, bib) } });
+    const motivo = hacerCofres({ tipo: 'guardar-cofre', cofreId: id, datos: { nombre: t.nombre, tier: t.n, lineas, ...prepararCofre({ tier: t.n, lineas }, bib, Math.random, [], ctx) } });
     if (!motivo) setSel(id);
   };
 
@@ -72,7 +87,16 @@ export function Cofres({ busqueda }: { busqueda: string }) {
             <span>Prepáralos aquí; cuando la party abre uno, todos ven la apertura y el botín va al alijo · Ctrl+Z deshace</span>
           </div>
         </div>
-        <div className="bib-filtros"><button type="button" className="btn pri cr-nueva" onClick={nuevo}><Icono d={UI.mas} />Nuevo cofre</button></div>
+        <div className="bib-filtros">
+          {cofres.some((c) => c.plantilla) && (
+            <select className="co-desde" value="" aria-label="Nuevo cofre desde una plantilla"
+              onChange={(e) => { const p = cofres.find((c) => c.id === e.target.value); if (p) usarPlantilla(p); }}>
+              <option value="">Desde plantilla…</option>
+              {cofres.filter((c) => c.plantilla).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            </select>
+          )}
+          <button type="button" className="btn pri cr-nueva" onClick={nuevo}><Icono d={UI.mas} />Nuevo cofre</button>
+        </div>
       </header>
 
       {cofres.length === 0 ? (
@@ -84,30 +108,36 @@ export function Cofres({ busqueda }: { busqueda: string }) {
       ) : (
         <div className="co-cuerpo">
           <nav className="panel co-lista" aria-label="Cofres">
-            {lista.map((c) => {
+            {[...normales, ...plantillas].map((c, i, todos) => {
               const est = estadoCofre(c);
               return (
-                <button key={c.id} type="button" className={`co-item ${c.id === actual?.id ? 'on' : ''}`} aria-current={c.id === actual?.id} onClick={() => setSel(c.id)}>
-                  <DibujoCofre tier={c.tier} color={c.color} abierto={!!c.abierto} size={64} />
-                  <span className="co-item-txt">
-                    <b>{c.nombre}</b>
-                    <span>{tierDe(c.tier).nombre} · {(c.lineas ?? []).length} líneas</span>
-                  </span>
-                  <span className={`co-sello ${est}`}>{ESTADO_TEXTO[est]}</span>
-                </button>
+                <Fragment key={c.id}>
+                  {c.plantilla && !todos[i - 1]?.plantilla && <h2 className="co-lista-titulo">Plantillas</h2>}
+                  <button type="button" className={`co-item ${c.id === actual?.id ? 'on' : ''}`} aria-current={c.id === actual?.id} onClick={() => setSel(c.id)}>
+                    <DibujoCofre tier={tierVisto(c)} color={c.color} abierto={!!c.abierto} size={64} />
+                    <span className="co-item-txt">
+                      <b>{c.nombre}</b>
+                      <span>{tierDe(tierVisto(c)).nombre} · {(c.lineas ?? []).length} líneas</span>
+                    </span>
+                    <span className={`co-sello ${est}`}>{ESTADO_TEXTO[est]}</span>
+                  </button>
+                </Fragment>
               );
             })}
             {!lista.length && <p className="co-nada">Ningún cofre se llama así.</p>}
           </nav>
-          {actual && <Editor key={actual.id} c={actual} bib={bib} onBorrado={() => setSel(null)} onDuplicado={setSel} />}
+          {actual && <Editor key={actual.id} c={actual} bib={bib} ctx={ctx} onBorrado={() => setSel(null)} onDuplicado={setSel} onUsar={usarPlantilla} />}
         </div>
       )}
     </main>
   );
 }
 
-function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto[]; onBorrado: () => void; onDuplicado: (id: string) => void }) {
+function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar }: {
+  c: Cofre; bib: FichaObjeto[]; ctx: ContextoSorteo; onBorrado: () => void; onDuplicado: (id: string) => void; onUsar: (p: Cofre) => void;
+}) {
   const { hacerCofres, hacerBiblioteca } = useCofre();
+  const plantilla = !!c.plantilla;
   const t = tierDe(c.tier);
   const lineas = c.lineas ?? [];
   const preparado = c.preparado ?? [];
@@ -116,10 +146,13 @@ function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto
   const guardar = (cambios: Partial<DatosCofre>, reiniciar?: boolean) =>
     hacerCofres({ tipo: 'guardar-cofre', cofreId: c.id, datos: { ...datosDe(c), ...cambios }, ...(reiniciar ? { reiniciar } : {}) });
   /** Cambia las líneas y vuelve a tirar solo la que cambia (y las nuevas). */
-  const conLineas = (nuevas: LineaCofre[], cambiada?: string) => guardar({ lineas: nuevas, preparado: alDia(c, nuevas, preparado, bib, cambiada) });
+  const conLineas = (nuevas: LineaCofre[], cambiada?: string) => guardar({ lineas: nuevas, preparado: alDia(c, nuevas, preparado, bib, ctx, cambiada) });
   const cambiarLinea = (l: LineaCofre, tirar = true) => conLineas(lineas.map((x) => (x.id === l.id ? l : x)), tirar ? l.id : undefined);
   const quitarLinea = (id: string) => conLineas(lineas.filter((x) => x.id !== id));
-  const relanzar = (id?: string) => guardar({ preparado: id ? preparado.map((s) => (s.lineaId === id ? sortearLinea(lineas.find((l) => l.id === id)!, bib, c.tier) : s)) : sortearCofre(c, bib, Math.random, preparado) });
+  const relanzar = (id?: string) => guardar(id
+    ? { preparado: preparado.map((s) => (s.lineaId === id ? sortearLinea(lineas.find((l) => l.id === id)!, bib, tierEfectivo(c), Math.random, ctx) : s)) }
+    // Relanzar todo también vuelve a tirar si sube de tier (lo fijado se queda)
+    : prepararCofre(c, bib, Math.random, preparado, ctx));
   const fijar = (id: string) => guardar({ preparado: preparado.map((s) => (s.lineaId === id ? { ...s, fijada: !s.fijada } : s)) });
 
   const anadirFicha = (fichaId: string) => conLineas([...lineas, { id: nuevoIdLinea(), tipo: 'fija', fichaId, cantidad: 1 }]);
@@ -128,16 +161,24 @@ function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto
     if (hacerBiblioteca({ tipo: 'bib-crear', fichas: [{ id: fichaId, datos: datosFichaNueva(nombre, { carpeta: CARPETA_NUEVOS }) }] })) return;
     // La ficha aún no está en `bib` de este render: la línea se tira con ella a mano
     const l: LineaCofre = { id: nuevoIdLinea(), tipo: 'fija', fichaId, cantidad: 1 };
-    guardar({ lineas: [...lineas, l], preparado: [...alDia(c, lineas, preparado, bib), { lineaId: l.id, objetos: [{ fichaId, cantidad: 1 }] }] });
+    guardar({ lineas: [...lineas, l], preparado: [...alDia(c, lineas, preparado, bib, ctx), { lineaId: l.id, objetos: [{ fichaId, cantidad: 1 }] }] });
   };
 
   const duplicar = () => {
     const id = `co${crypto.randomUUID().slice(0, 10)}`;
     const d = datosDe(c);
-    if (!hacerCofres({ tipo: 'guardar-cofre', cofreId: id, datos: { ...d, nombre: `${c.nombre} (copia)`, visible: false, preparado: sortearCofre(c, bib, Math.random, preparado) } })) onDuplicado(id);
+    if (!hacerCofres({ tipo: 'guardar-cofre', cofreId: id, datos: { ...d, nombre: `${c.nombre} (copia)`, visible: false, ...(plantilla ? {} : prepararCofre(c, bib, Math.random, preparado, ctx)) } })) onDuplicado(id);
   };
-  const abrirYa = () => hacerCofres({ tipo: 'abrir-cofre', cofreId: c.id, ...(c.sorpresa || !preparado.length ? { preparado: sortearCofre(c, bib) } : {}) });
-  const rellenar = () => guardar({ preparado: sortearCofre(c, bib) }, true);
+  /** Guarda este cofre como plantilla (sin lo sorteado ni si se ve). */
+  const comoPlantilla = () => {
+    const id = `co${crypto.randomUUID().slice(0, 10)}`;
+    const { preparado: _p, sube: _s, visible: _v, ...d } = datosDe(c);
+    if (!hacerCofres({ tipo: 'guardar-cofre', cofreId: id, datos: { ...d, plantilla: true } })) onDuplicado(id);
+  };
+  const abrirYa = () => hacerCofres({ tipo: 'abrir-cofre', cofreId: c.id, ...(c.sorpresa || !preparado.length ? prepararCofre(c, bib, Math.random, [], ctx) : {}) });
+  const rellenar = () => guardar(prepararCofre(c, bib, Math.random, [], ctx), true);
+  const stats = useMemo(() => (lineas.length ? estadisticasCofre(c, bib, ctx, 300) : null), [c, bib, ctx, lineas.length]);
+  const tierFinal = tierEfectivo(c);
 
   const total = valorPoSacado(preparado, bib);
   const luz = useMemo(() => {
@@ -153,7 +194,7 @@ function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto
       <div className="co-scroll">
         {/* ── Cabecera: el dibujo, el nombre, el tier y el tinte ── */}
         <header className="co-cab">
-          <div className="co-dibujo"><DibujoCofre tier={c.tier} color={c.color} abierto={!!c.abierto} luz={luz} size={150} titulo={`${t.nombre}, tier ${t.romano}`} /></div>
+          <div className="co-dibujo"><DibujoCofre tier={tierVisto(c)} color={c.color} abierto={!!c.abierto} luz={luz} size={150} titulo={`${tierDe(tierVisto(c)).nombre}, tier ${tierDe(tierVisto(c)).romano}`} /></div>
           <div className="co-cab-datos">
             <Campo className="co-nombre" valor={c.nombre} etiqueta="Nombre del cofre" onGuardar={(nombre) => guardar({ nombre })} />
             <div className="co-tiers" role="radiogroup" aria-label="Tier del cofre">
@@ -178,7 +219,12 @@ function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto
         {/* ── Estado y lo que se puede hacer con él ── */}
         <div className="co-acciones">
           <span className={`co-sello grande ${est}`}>{ESTADO_TEXTO[est]}</span>
-          {!c.abierto && (
+          {plantilla && (
+            <button type="button" className="btn pri" onClick={() => onUsar(c)} title="Un cofre nuevo con estas líneas, ya sorteado y escondido">
+              <Icono d={UI.mas} size={15} />Crear un cofre con ella
+            </button>
+          )}
+          {!plantilla && !c.abierto && (
             <>
               <button type="button" className={`btn ${c.visible ? 'sec' : 'pri'}`} onClick={() => guardar({ visible: !c.visible })}>
                 <Icono d={UI.ojo} size={15} />{c.visible ? 'Esconder' : 'Enseñar a la party'}
@@ -191,15 +237,17 @@ function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto
           )}
           {c.abierto && <button type="button" className="btn pri" onClick={rellenar} title="Vuelve a estar lleno y cerrado (con un sorteo nuevo)">Volver a llenar</button>}
           <span className="co-hueco" />
+          {!plantilla && <button type="button" className="btn sec" onClick={comoPlantilla} title="Guarda estas líneas para hacer más cofres iguales">Guardar como plantilla</button>}
           <button type="button" className="btn sec" onClick={duplicar}>Duplicar</button>
           <button type="button" className="btn sec peligro" onClick={() => { if (!hacerCofres({ tipo: 'borrar-cofre', cofreId: c.id })) onBorrado(); }}>
             <Icono d={UI.papelera} size={14} />Quitar
           </button>
         </div>
-        {c.pide && !c.abierto && <p className="co-aviso">{c.pide.actor} ha pedido abrirlo: se abre en cuanto tu app lo vea.</p>}
+        {c.pide && !c.abierto && <p className="co-aviso">{c.pide.actor} ha pedido abrirlo{c.pide.metodo === 'llave' ? ' con la llave' : c.pide.metodo === 'forzar' ? ` forzándolo (${c.pide.total})` : ''}: tu app lo resuelve en cuanto lo ve.</p>}
+        {c.cerrado && !c.abierto && <Cerradura c={c} bib={bib} guardar={guardar} />}
         {c.abierto && (
           <section className="co-salio">
-            <h3>Lo abrió {c.abierto.actor}</h3>
+            <h3>Lo abrió {c.abierto.actor}{c.abierto.metodo === 'llave' ? ' con la llave' : c.abierto.metodo === 'forzar' ? ' forzándolo' : ''}{c.abierto.tier ? ` · ¡era un ${tierDe(c.abierto.tier).nombre.toLocaleLowerCase('es')}!` : ''}</h3>
             <ul>
               {c.abierto.salio.objetos.map((o) => <li key={o.objetoId}><GemaRareza rareza={o.rareza} size={14} />{o.cantidad > 1 ? `${o.cantidad} × ` : ''}{o.nombre}</li>)}
               {CLAVES.filter((k) => c.abierto!.salio.monedas[k] > 0).map((k) => <li key={k}><Dinero k={k} cantidad={c.abierto!.salio.monedas[k]} /></li>)}
@@ -214,7 +262,7 @@ function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto
           <ul className="co-lineas">
             {lineas.map((l) => (
               <li key={l.id} className={`co-linea co-t-${l.tipo}`}>
-                <LineaEditor l={l} bib={bib} tier={c.tier} onCambiar={cambiarLinea} />
+                <LineaEditor l={l} bib={bib} tier={tierFinal} onCambiar={cambiarLinea} />
                 <button type="button" className="ibtn" aria-label="Quitar esta línea" title="Quitar" onClick={() => quitarLinea(l.id)}><Icono d={UI.cruz} size={14} /></button>
               </li>
             ))}
@@ -234,9 +282,31 @@ function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto
             <label className="co-check" title="El azar se tira al abrirlo: ni tú sabrás qué sale">
               <input type="checkbox" checked={!!c.sorpresa} onChange={(e) => guardar({ sorpresa: e.target.checked })} />Sorpresa también para mí
             </label>
-            {!c.sorpresa && lineas.length > 0 && <button type="button" className="btn sec" onClick={() => relanzar()} title="Vuelve a tirar todo menos lo fijado"><Icono d={UI.dado} size={15} />Relanzar todo</button>}
+            {!c.sorpresa && !plantilla && lineas.length > 0 && <button type="button" className="btn sec" onClick={() => relanzar()} title="Vuelve a tirar todo menos lo fijado"><Icono d={UI.dado} size={15} />Relanzar todo</button>}
           </div>
-          {c.sorpresa ? (
+          <div className="co-extra">
+            {c.tier < 5 && (
+              <label className="co-mejora" title="Al abrirlo puede resultar ser un cofre mejor (con sus pesos)">
+                Mejora sorpresa
+                <input type="number" min={0} max={100} value={c.mejora ?? 0} aria-label="Probabilidad de subir de tier, en %"
+                  onChange={(e) => {
+                    const mejora = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+                    guardar({ mejora, ...(plantilla || c.sorpresa ? {} : prepararCofre({ ...c, mejora }, bib, Math.random, preparado, ctx)) });
+                  }} />
+                %
+              </label>
+            )}
+            {c.sube && !c.sorpresa && !plantilla && <span className="co-sube">Esta vez sube a {tierDe(tierFinal).nombre.toLocaleLowerCase('es')} ({tierDe(tierFinal).romano}): solo lo sabes tú</span>}
+            {stats && (
+              <span className="co-stats" title="Tirándolo muchas veces, con las mismas líneas">
+                De media, <b>{fmtNum(stats.valorMedio)}</b> po · algo raro o mejor: <b>{pct(stats.probRaro)}</b>
+                {(c.mejora ?? 0) > 0 && <> · sube: <b>{pct(stats.probSube)}</b></>}
+              </span>
+            )}
+          </div>
+          {plantilla ? (
+            <p className="co-nota-sorpresa">Una plantilla no se sortea: cada cofre que crees con ella tendrá su propio sorteo.</p>
+          ) : c.sorpresa ? (
             <p className="co-nota-sorpresa">Se sortea al abrirlo, con las mismas líneas. Lo verás a la vez que la party.</p>
           ) : (
             <>
@@ -274,6 +344,49 @@ function Editor({ c, bib, onBorrado, onDuplicado }: { c: Cofre; bib: FichaObjeto
           <Campo multilinea valor={c.notaDm ?? ''} etiqueta="Nota del Máster" placeholder="Solo para ti: dónde está, la trampa, quién lo dejó…" onGuardar={(notaDm) => guardar({ notaDm })} />
         </section>
       </div>
+    </section>
+  );
+}
+
+/** La cerradura de un cofre cerrado: con qué llave se abre, con qué prueba se fuerza (y su CD, secreta) y quién lo intentó. */
+function Cerradura({ c, bib, guardar }: { c: Cofre; bib: FichaObjeto[]; guardar: (cambios: Partial<DatosCofre>) => unknown }) {
+  const { hacerBiblioteca } = useCofre();
+  const llave = bib.find((f) => f.id === c.llave);
+  const crearLlave = (nombre: string) => {
+    const fichaId = `f${crypto.randomUUID().slice(0, 10)}`;
+    if (!hacerBiblioteca({ tipo: 'bib-crear', fichas: [{ id: fichaId, datos: datosFichaNueva(nombre, { carpeta: CARPETA_NUEVOS, categoria: 'Llaves/misión' }) }] })) guardar({ llave: fichaId });
+  };
+  return (
+    <section className="co-seccion co-cerradura" aria-label="La cerradura">
+      <h3>La cerradura</h3>
+      <p className="co-ayuda">Cerrado, solo lo abres tú, salvo que pongas una llave o una prueba para forzarlo.</p>
+      <div className="co-cerr-fila">
+        <span className="co-rot">Llave</span>
+        {llave
+          ? <span className="co-llave"><span className="co-l-ic"><ImagenObjeto o={llave} /></span>{llave.nombre}
+              <button type="button" className="ibtn" aria-label="Quitar la llave" title="Quitar" onClick={() => guardar({ llave: undefined })}><Icono d={UI.cruz} size={13} /></button></span>
+          : <BuscarFicha bib={bib} onElegir={(id) => guardar({ llave: id })} onCrear={crearLlave} texto="La llave: escribe su nombre…" />}
+      </div>
+      {llave && <p className="co-ayuda">Quien la lleve (o si está en el alijo) verá «Abrir con la llave».</p>}
+      <div className="co-cerr-fila">
+        <span className="co-rot">Forzar</span>
+        <select value={c.prueba ?? ''} aria-label="Con qué se fuerza" onChange={(e) => guardar({ prueba: (e.target.value || undefined) as QuePrueba | undefined })}>
+          <option value="">No se puede forzar</option>
+          {PRUEBAS_COFRE.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+        </select>
+        {c.prueba && (
+          <label className="co-cd">CD
+            <input type="number" min={1} max={40} value={c.cd ?? CD_POR_DEFECTO} aria-label="CD para forzarlo"
+              onChange={(e) => { const cd = Math.round(Number(e.target.value)); if (cd >= 1 && cd <= 40) guardar({ cd }); }} />
+            <small>solo la ves tú</small>
+          </label>
+        )}
+      </div>
+      {(c.intentos ?? []).length > 0 && (
+        <ul className="co-intentos">
+          {c.intentos!.map((x) => <li key={x.fecha}>{x.actor} lo intentó: <b>{x.total}</b>{x.exito ? '' : ' · no pudo'}</li>)}
+        </ul>
+      )}
     </section>
   );
 }
@@ -341,6 +454,14 @@ function LineaAzar({ l, bib, tier, onCambiar }: { l: Extract<LineaCofre, { tipo:
         </button>
         <span className="co-l-pesos-txt">{l.pesos ? 'Pesos propios' : `Pesos del ${tierDe(tier).nombre.toLowerCase()}`}</span>
         <label className="co-check"><input type="checkbox" checked={!!l.repetir} onChange={(e) => onCambiar({ ...l, repetir: e.target.checked || undefined })} />Puede repetir</label>
+        <label className="co-check" title="No sale nada de lo que ya lleva la party (ni lo del alijo)"><input type="checkbox" checked={!!l.nuevo} onChange={(e) => onCambiar({ ...l, nuevo: e.target.checked || undefined })} />Nada que ya tengan</label>
+        <label className="co-garantia" title="Si no sale, lo menos raro se cambia por algo de esa rareza o mejor">
+          Garantía
+          <select value={l.garantia ?? ''} onChange={(e) => onCambiar({ ...l, garantia: (e.target.value || undefined) as Rareza | undefined })}>
+            <option value="">ninguna</option>
+            {RAREZAS.slice(1).map((r) => <option key={r} value={r}>al menos un {r}</option>)}
+          </select>
+        </label>
       </div>
       {pesosAbiertos && (
         <div className="co-pesos">
@@ -350,6 +471,9 @@ function LineaAzar({ l, bib, tier, onCambiar }: { l: Extract<LineaCofre, { tipo:
               <input type="number" min={0} max={100} value={pesos[r]} onChange={(e) => onCambiar({ ...l, pesos: { ...pesos, [r]: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))) } as Record<Rareza, number> })} />
             </label>
           ))}
+          <span className="co-preajustes" role="group" aria-label="Pesos según el nivel de la party">
+            {PESOS_NIVEL.map((n) => <button key={n.nombre} type="button" className="btn sec" onClick={() => onCambiar({ ...l, pesos: { ...n.pesos } })}>{n.nombre}</button>)}
+          </span>
           {l.pesos && <button type="button" className="btn sec" onClick={() => { const { pesos: _p, ...sin } = l; onCambiar(sin); }}>Usar los del tier</button>}
         </div>
       )}
@@ -358,9 +482,10 @@ function LineaAzar({ l, bib, tier, onCambiar }: { l: Extract<LineaCofre, { tipo:
 }
 
 /** Añadir un objeto fijo: buscar en la biblioteca o crearlo ahí mismo (queda en «Creados en cofres», secreto). */
-function BuscarFicha({ bib, onElegir, onCrear }: { bib: FichaObjeto[]; onElegir: (id: string) => void; onCrear: (nombre: string) => void }) {
+function BuscarFicha({ bib, onElegir, onCrear, texto = 'Añadir objeto: escribe su nombre…' }: { bib: FichaObjeto[]; onElegir: (id: string) => void; onCrear: (nombre: string) => void; texto?: string }) {
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
+  const listaId = useId();
   const encontradas = q.trim() ? bib.filter((f) => coincideBusqueda(f, q)).slice(0, 8) : [];
   const exacta = bib.some((f) => f.nombre.trim().toLowerCase() === q.trim().toLowerCase());
   const opciones = [...encontradas.map((f) => ({ id: f.id, f })), ...(q.trim() && !exacta ? [{ id: '', f: undefined }] : [])];
@@ -381,11 +506,11 @@ function BuscarFicha({ bib, onElegir, onCrear }: { bib: FichaObjeto[]; onElegir:
       <label className="buscar">
         <span className="sr-only">Añadir un objeto</span>
         <Icono d={UI.lupa} />
-        <input type="search" value={q} placeholder="Añadir objeto: escribe su nombre…" onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={tecla}
-          role="combobox" aria-expanded={opciones.length > 0} aria-controls="co-sugerencias" aria-autocomplete="list" />
+        <input type="search" value={q} placeholder={texto} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={tecla}
+          role="combobox" aria-expanded={opciones.length > 0} aria-controls={listaId} aria-autocomplete="list" />
       </label>
       {opciones.length > 0 && (
-        <ul id="co-sugerencias" className="co-sugerencias" role="listbox">
+        <ul id={listaId} className="co-sugerencias" role="listbox">
           {opciones.map((o, k) => (
             <li key={o.id || 'crear'} role="option" aria-selected={k === i} className={k === i ? 'on' : ''} onMouseDown={(e) => { e.preventDefault(); elegir(k); }} onMouseEnter={() => setI(k)}>
               {o.f ? <><span className="co-l-ic"><ImagenObjeto o={o.f} /></span><GemaRareza rareza={o.f.rareza} size={13} />{o.f.nombre}{o.f.carpeta && <small>{o.f.carpeta}</small>}</>

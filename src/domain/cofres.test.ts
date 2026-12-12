@@ -5,10 +5,12 @@ import type { DatosCofre } from './accionesCofres';
 import { registrarEnBiblioteca } from './biblioteca';
 import { datosFichaNueva } from './bibliotecaMaster';
 import {
-  estadoCofre, fichasDeFuente, formulaValida, juntar, mejorRareza, ordenApertura, rangoFormula, sortearCofre, sortearLinea, textoSalida,
-  valorFormula, valorPoSacado, type LineaCofre,
+  estadisticasCofre, estadoCofre, fichasDeFuente, fichasDeLaParty, formulaValida, juntar, mejorRareza, ordenApertura, PESOS_NIVEL, prepararCofre, rangoFormula,
+  resolverPeticion, sortearCofre, sortearLinea, textoSalida, tieneLaLlave, tierEfectivo, tierVisto, tirarMejora, valorFormula, valorPoSacado, type LineaCofre,
 } from './cofres';
 import { DESHACIBLES, huella, restaurar } from './deshacer';
+import { hoja } from './hoja';
+import { prepararForzar } from './pedidas';
 import { migrar } from './objetos';
 import type { Estado } from './tipos';
 import { vistaPara } from './visibilidad';
@@ -163,5 +165,100 @@ describe('Cofres: preparar, pedir y abrir', () => {
     e = hacer(e, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ visible: true, sorpresa: true }), reiniciar: true });
     expect(e.cofres![0].abierto).toBeUndefined();
     expect(estadoCofre(e.cofres![0])).toBe('listo');
+  });
+});
+
+describe('Cofres: fase 3', () => {
+  it('la garantía: al menos uno de la rareza pedida, cambiando lo menos raro', () => {
+    const l: LineaCofre = { id: 'g', tipo: 'azar', fuente: { carpeta: 'Cripta' }, cuantos: '1', pesos: { común: 100, 'poco común': 0, raro: 0, 'muy raro': 0, legendario: 0, artefacto: 0 }, garantia: 'raro' };
+    for (const x of [0.1, 0.5, 0.9]) expect(sortearLinea(l, bib, 1, serie(x)).objetos).toEqual([{ fichaId: 'k2', cantidad: 1 }]);
+    // Con 0 objetos al azar, la garantía pone uno
+    expect(sortearLinea({ ...l, cuantos: '0' }, bib, 1, serie(0.5)).objetos).toHaveLength(1);
+  });
+
+  it('«nuevo»: no saca lo que la party ya tiene', () => {
+    const l: LineaCofre = { id: 'n', tipo: 'azar', fuente: { carpeta: 'Cripta' }, cuantos: '2', nuevo: true };
+    expect(sortearLinea(l, bib, 3, serie(0.1), { tiene: new Set(['k2']) }).objetos.map((o) => o.fichaId)).toEqual(['k1']);
+    expect(fichasDeLaParty(e0).size).toBeGreaterThanOrEqual(0);
+  });
+
+  it('la mejora sorpresa sube un tier (nunca del V) y lo preparado se tira con sus pesos', () => {
+    expect(tirarMejora({ tier: 2, mejora: 30 }, serie(0.1))).toBe(true);
+    expect(tirarMejora({ tier: 2, mejora: 30 }, serie(0.5))).toBe(false);
+    expect(tirarMejora({ tier: 5, mejora: 100 }, serie(0))).toBe(false);
+    expect(tierEfectivo({ tier: 2, sube: true })).toBe(3);
+    const r = prepararCofre({ tier: 2, mejora: 100, lineas: LINEAS }, bib, serie(0.2));
+    expect(r.sube).toBe(true);
+  });
+
+  it('las estadísticas: valor medio y probabilidad de algo raro', () => {
+    const s = estadisticasCofre({ tier: 3, lineas: LINEAS }, bib);
+    // La fija vale 2 × 50; dos de la cripta (sin repetir) dan siempre la espada de 500; y 2d6 × 10 po (media 70)
+    expect(s.probRaro).toBe(1);
+    expect(s.valorMedio).toBeGreaterThan(600);
+    expect(s.valorMedio).toBeLessThan(740);
+    expect(PESOS_NIVEL).toHaveLength(4);
+    for (const n of PESOS_NIVEL) expect(Object.values(n.pesos).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it('llaves y pruebas: el jugador pide con la llave o forzando; el Máster decide; la CD no le llega', () => {
+    let e = hacer(conFichas, { tipo: 'bib-crear', fichas: [{ id: 'llave', datos: datosFichaNueva('Llave de hierro', { categoria: 'Llaves/misión' }) }] });
+    e = hacer(e, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ visible: true, cerrado: true, llave: 'llave', prueba: 'herramientas', cd: 18 }) });
+    expect(motivoAccion(e, accion({ tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id }, ald))).toMatch(/llave/);
+    expect(motivoAccion(e, accion({ tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id, metodo: 'forzar', total: 12 }, ald))).toBeNull();
+    const v = vistaPara(e, { esDm: false, personajes: [aldric.id] });
+    expect(v.cofres![0]).not.toHaveProperty('cd');
+    expect(v.cofres![0].prueba).toBe('herramientas');
+    // Forzar con 12 contra CD 18: no se abre y queda el intento
+    let f = hacer(e, { tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id, metodo: 'forzar', total: 12 }, ald);
+    expect(resolverPeticion(f, f.cofres![0])).toEqual({ abre: false, motivo: 'la cerradura resiste' });
+    f = hacer(f, { tipo: 'rechazar-cofre', cofreId: 'c1', motivo: 'la cerradura resiste' });
+    expect(f.cofres![0].pide).toBeUndefined();
+    expect(f.cofres![0].intentos).toEqual([expect.objectContaining({ total: 12, exito: false, actor: 'Aldric' })]);
+    expect((f.registro![0] as { texto?: string }).texto).toMatch(/intenta forzar .*\(12\): la cerradura resiste/);
+    // Con 19 sí
+    f = hacer(f, { tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id, metodo: 'forzar', total: 19 }, ald);
+    expect(resolverPeticion(f, f.cofres![0])).toEqual({ abre: true });
+    f = hacer(f, { tipo: 'abrir-cofre', cofreId: 'c1', preparado: sortearCofre(f.cofres![0], f.biblioteca!, serie(0.5)) });
+    expect(f.cofres![0].abierto!.metodo).toBe('forzar');
+    expect((f.registro![0] as { texto?: string }).texto).toMatch(/forzando la cerradura \(19\)/);
+    // La llave: sin ella no; con ella en la mochila de Aldric, sí
+    let k = hacer(e, { tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id, metodo: 'llave' }, ald);
+    expect(tieneLaLlave(k, k.cofres![0], aldric.id)).toBe(false);
+    expect(resolverPeticion(k, k.cofres![0])).toEqual({ abre: false, motivo: 'la party no lleva la llave' });
+    const conLlave = { ...k, objetos: [...k.objetos, { ...k.objetos[0], id: 'mi-llave', fichaId: 'llave', propietario: { tipo: 'personaje' as const, id: aldric.id } }] };
+    expect(tieneLaLlave(conLlave, k.cofres![0], aldric.id)).toBe(true);
+    expect(resolverPeticion(conLlave, k.cofres![0])).toEqual({ abre: true });
+  });
+
+  it('plantillas: no se enseñan, no guardan lo sorteado y no se abren', () => {
+    const e = hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'p1', datos: datos({ plantilla: true, visible: true, preparado: sortearCofre({ tier: 3, lineas: LINEAS }, bib) }) });
+    const p = e.cofres![0];
+    expect(p.visible).toBeUndefined();
+    expect(p.preparado).toBeUndefined();
+    expect(estadoCofre(p)).toBe('plantilla');
+    expect(vistaPara(e, { esDm: false, personajes: [aldric.id] }).cofres ?? []).toHaveLength(0);
+    expect(() => hacer(e, { tipo: 'abrir-cofre', cofreId: 'p1' })).toThrow(/plantilla/);
+  });
+
+  it('abrir un cofre que sube: queda el tier nuevo y la Crónica lo cuenta', () => {
+    let e = hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ tier: 2, mejora: 50, visible: true }) });
+    e = hacer(e, { tipo: 'abrir-cofre', cofreId: 'c1', preparado: [], sube: true });
+    expect(e.cofres![0].abierto!.tier).toBe(3);
+    expect(tierVisto(e.cofres![0])).toBe(3);
+    expect((e.registro![0] as { texto?: string }).texto).toMatch(/era un cofre de plata/);
+  });
+});
+
+describe('Cofres: forzar con la hoja', () => {
+  it('la tirada usa la habilidad, o DES + competencia con herramientas de ladrón', () => {
+    const h = hoja(e0, aldric);
+    const t = prepararForzar(e0, aldric.id, 'juegoDeManos', 'el arcón', () => 10)!;
+    expect(t.modificador).toBe(h.habilidades.juegoDeManos.total);
+    expect(t.motivo).toMatch(/forzar el arcón/);
+    const conHerr = prepararForzar(e0, aldric.id, 'herramientas', 'el arcón', () => 10)!;
+    const comp = h.compEquipo.herramientas.includes('herramientas de ladrón') ? h.competencia.total : 0;
+    expect(conHerr.modificador).toBe(h.pruebas.des.total + comp);
+    expect(prepararForzar(e0, 'nadie', 'herramientas', 'x')).toBeNull();
   });
 });

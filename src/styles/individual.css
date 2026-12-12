@@ -74,9 +74,11 @@
 .tramos { position: relative; display: flex; height: 10px; gap: 2px; }
 .tramos > div { flex: 1; border: 1px solid; }
 .tramos .relleno { position: absolute; left: 0; top: 0; height: 10px; border: 0; }
-.monedas-p { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.monedas-p > span { font: 15px var(--f-titulo); letter-spacing: .06em; color: var(--t-c9b88f); }
-.monedas-p > div { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.monedas-p { align-items: center; gap: 12px; }
+.monedas-p-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.monedas-p-txt > span:first-child { font: 15px var(--f-titulo); letter-spacing: .06em; color: var(--t-c9b88f); }
+.monedas-p:hover .monedas-p-txt > span:first-child { color: var(--oro-claro); }
+.monedas-p-cifras { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .monedas-p .moneda-v { font-size: 17px; gap: 6px; }
 .monedas-p .moneda { width: 20px; height: 20px; }
 

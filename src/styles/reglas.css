@@ -13,6 +13,8 @@
 .reglas-partida p { margin: 0; }
 .reglas-partida ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .reglas-partida b { color: var(--texto); font-weight: 600; }
+.reglas-partida .k.cfg-apartado { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--t-2c2419); font: 600 15px var(--f-titulo); letter-spacing: .06em; text-transform: none; color: var(--t-d8c38f); }
+.reglas-partida > .k.cfg-apartado:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .reglas-partida footer { padding-top: 10px; border-top: 1px solid var(--t-2c2419); font-size: 14px; color: var(--texto-3); }
 
 /* Ficha: bloque de condiciones */

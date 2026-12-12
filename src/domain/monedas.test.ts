@@ -43,9 +43,11 @@ describe('aplicar monedas', () => {
   it('rechaza dejar una bolsa en negativo', () => {
     expect(aplicarMonedas(e0, [{ bolsa: 'tesoro', delta: m({ ppt: -13 }) }], 'Test', 'x').ok).toBe(false);
   });
-  it('rechaza el sobrepeso por monedas', () => {
+  it('rechaza el sobrepeso por monedas (con la regla «Las monedas pesan»)', () => {
     // Ysolde va por 47 kg de 68: 3.000 monedas son 27 kg
-    const r = aplicarMonedas(e0, [{ bolsa: { personajeId: 'ysolde' }, delta: m({ pc: 3000 }) }], 'Test', 'x');
+    const e1 = { ...e0, party: { ...e0.party, reglas: { ...e0.party.reglas, mesa: { monedasPesan: 'si' as const } } } };
+    expect(aplicarMonedas(e0, [{ bolsa: { personajeId: 'ysolde' }, delta: m({ pc: 3000 }) }], 'Test', 'x').ok).toBe(true);
+    const r = aplicarMonedas(e1, [{ bolsa: { personajeId: 'ysolde' }, delta: m({ pc: 3000 }) }], 'Test', 'x');
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo).toMatch(/^Sobrepeso: Ysolde Mirra/);
   });

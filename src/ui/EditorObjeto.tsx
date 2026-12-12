@@ -40,6 +40,7 @@ export { useEditor } from './editorCtx';
 export { Campo, CamposDuracion, EditorModificadores, Numero, Seccion } from './camposEditor';
 import { Campo, CamposDuracion, EditorModificadores, Numero, Seccion } from './camposEditor';
 import { SeccionConjurosObjeto } from './EditorConjurosObjeto';
+import { EditorHabilidadesObjeto } from './EditorHabilidadesObjeto';
 import { CampoLista } from './CampoLista';
 
 // ── Valores por defecto de cada tipo ──────────────────────────────
@@ -169,6 +170,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
             {SUBTIPOS[tipo] && tipo !== 'comida' && <SeccionSubtipo o={o} cambiar={cambiar} opciones={SUBTIPOS[tipo]!} />}
             {(tipo === 'varios' || tipo === 'mision') && <SeccionRanuraOpcional o={o} cambiar={cambiar} />}
             {CON_MAGIA.includes(tipo) && <SeccionMagia o={o} cambiar={cambiar} />}
+            {CON_MAGIA.includes(tipo) && <SeccionHabilidades o={o} cambiar={cambiar} />}
             {CON_MAGIA.includes(tipo) && <SeccionConjurosObjeto o={o} cambiar={cambiar} />}
             {CON_USO.includes(tipo) && <SeccionAlUsar o={o} cambiar={cambiar} />}
             <SeccionTextos o={o} cambiar={cambiar} tipo={tipo} />
@@ -732,15 +734,32 @@ function SeccionAlUsar({ o, cambiar }: Sec) {
 
 // ── Textos ────────────────────────────────────────────────────────
 
+/** Lo que el objeto sabe hacer, cada cosa como una entrada propia (como los rasgos de un personaje). */
+function SeccionHabilidades({ o, cambiar }: Sec) {
+  const { estado } = useCofre();
+  const dueno = o.propietario.tipo === 'personaje' ? estado.personajes.find((p) => p.id === (o.propietario as { id: string }).id) : undefined;
+  return (
+    <Seccion titulo="Habilidades del objeto" nota="Cada poder por separado: un ataque especial, algo que se activa con cargas, un aura, un conjuro que lanza… Salen en su ficha y, las que se usan, en la barra del tablero de quien lo lleva.">
+      <div style={{ gridColumn: '1 / -1' }}>
+        <EditorHabilidadesObjeto
+          o={o} lista={o.habilidades ?? []} p={dueno} textoLibre={o.efectos}
+          onLista={(l, sinTextoLibre) => { cambiar({ habilidades: l.length ? l : undefined, ...(sinTextoLibre ? { efectos: undefined } : {}) }); return null; }}
+        />
+      </div>
+    </Seccion>
+  );
+}
+
 function SeccionTextos({ o, cambiar, tipo }: Sec & { tipo: TipoObjeto }) {
   const pistaEfecto: Partial<Record<TipoObjeto, string>> = {
     pocion: 'Recuperas 2d4+2 PV.', pergamino: 'Conjuro: Bola de fuego (nivel 3), CD 15.', comida: '+1d4 PV temporales.',
   };
   return (
     <Seccion titulo="Descripción">
-      <Campo label={tipo === 'pergamino' ? 'Conjuro y efecto' : 'Efectos'} ancho={8}>
+      {/* Con habilidades, el texto libre de antes solo se enseña si ya lo tiene (para corregirlo o pasarlo a habilidades) */}
+      {(!CON_MAGIA.includes(tipo) || o.efectos) && <Campo label={tipo === 'pergamino' ? 'Conjuro y efecto' : CON_MAGIA.includes(tipo) ? 'Otros efectos (texto libre)' : 'Efectos'} ancho={8}>
         <textarea rows={2} value={o.efectos ?? ''} placeholder={pistaEfecto[tipo] ?? 'Gasta 1 carga como reacción para…'} onChange={(e) => cambiar({ efectos: e.target.value || undefined })} />
-      </Campo>
+      </Campo>}
       <Campo label="Descripción" ancho={4}>
         <textarea rows={3} value={o.descripcion ?? ''} onChange={(e) => cambiar({ descripcion: e.target.value || undefined })} />
       </Campo>

@@ -39,7 +39,8 @@ export const CAMPOS_DM = {
   bestiario: ['notasDm'],
   instancias: ['notasDm'],
   // Lo que hay dentro de un cofre (cofres.ts) no se ve hasta abrirlo, aunque el cofre esté a la vista (R1)
-  cofres: ['lineas', 'preparado', 'notaDm'],
+  // (y la CD para forzarlo y si esta vez sube de tier: fase 3)
+  cofres: ['lineas', 'preparado', 'notaDm', 'cd', 'mejora', 'sube'],
 } as const;
 
 /** Qué nivel tiene el lector sobre una fila. */

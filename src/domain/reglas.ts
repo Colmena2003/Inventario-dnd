@@ -51,7 +51,7 @@ export function cargaMaxDe(e: Estado, p: Personaje) {
   return Math.max(0, cargaMaxKg(caracteristica(p, mods, 'fue').total) + extra);
 }
 
-/** [5e] 50 monedas por libra (≈ 0,45 kg). [casera] Las monedas cuentan para la carga. */
+/** [5e] 50 monedas por libra (≈ 0,45 kg). Solo cuentan para la carga con la regla de mesa «Las monedas pesan». */
 export const pesoMonedasKg = (m: Monedas) => ((m.ppt + m.po + m.pe + m.pp + m.pc) / 50) * 0.45;
 
 export const pesoObjeto = (o: Objeto, cantidad = o.cantidad) => o.pesoKg * cantidad;
@@ -93,7 +93,10 @@ export function pesoCargaKg(e: Estado, lista: Objeto[]) {
 }
 
 export const pesoPersonajeKg = (e: Estado, p: Personaje) =>
-  pesoCargaKg(e, objetosDe(e, { tipo: 'personaje', id: p.id })) + pesoMonedasKg(p.monedas);
+  pesoCargaKg(e, objetosDe(e, { tipo: 'personaje', id: p.id })) + (monedasPesan(e) ? pesoMonedasKg(p.monedas) : 0);
+
+/** La regla de mesa «Las monedas pesan» (apagada por defecto). */
+export const monedasPesan = (e: Pick<Estado, 'party'>) => e.party.reglas?.mesa?.monedasPesan === 'si';
 
 export const pesoAlijoKg = (e: Estado) => pesoCargaKg(e, objetosDe(e, { tipo: 'alijo' }));
 

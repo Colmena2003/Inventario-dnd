@@ -57,7 +57,7 @@ export function TarjetaTrato({ t }: { t: Trato }) {
           t.contraofertaPc != null && t.estado !== 'propuesto' ? `${vendedor}: ${cifra(t.contraofertaPc)}` : '',
           t.precioPc != null ? `Cerrado: ${cifra(t.precioPc)}` : '',
           esDm ? `justo: ${cifra(t.justoPc)}` : '',
-          t.pagaCon === 'tesoro' ? 'con el tesoro común' : `con las monedas de ${primero(pj?.nombre)}`,
+          t.pagaCon === 'tesoro' ? 'con la bolsa común' : `con las monedas de ${primero(pj?.nombre)}`,
         ].filter(Boolean).join(' · ')}
       </p>
       {mio && (

@@ -491,6 +491,29 @@ export interface ConjuroDeObjeto {
   gratis?: { usos: number; descanso: 'largo' | 'corto' };
 }
 
+/**
+ * Una capacidad propia de un objeto (el aliento de fuego de una espada, el paso brumoso de unas botas): un rasgo como los
+ * de la ficha (tiradas, salvación, efectos, usos que vuelven con un descanso) con lo que solo tiene un objeto. Mientras
+ * el objeto hace efecto, sale en la barra de quien lo lleva y se usa desde allí (habilidadesObjeto.ts). Sus
+ * `modificadores` no se usan: lo que cambia en la hoja va en los del propio objeto.
+ */
+export interface HabilidadObjeto extends HabilidadPj {
+  /** «30 pies», «Toque», «Personal». */
+  alcance?: string;
+  /** «Una criatura que puedas ver». */
+  objetivo?: string;
+  /** «Cono de 15 pies», «Esfera de 20 pies de radio». */
+  area?: string;
+  /** «1 minuto», «Hasta el final de tu siguiente turno». */
+  duracion?: string;
+  /** Cuándo se puede usar: «Solo con la espada desenvainada», «Al quedarte a 0 PV». */
+  requisito?: string;
+  /** Un conjuro que lanza, por su nombre («Misty Step»). Los que enseña de verdad van en `Objeto.conjuros`. */
+  conjuroAsociado?: string;
+  /** Gasta esas cargas del objeto en vez de tener usos propios. */
+  cargas?: number;
+}
+
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */
 export type PlantillaEfecto = Omit<EfectoTemporal, 'id'>;
 
@@ -744,6 +767,8 @@ export interface Objeto {
   conjuros?: ConjuroDeObjeto[];
   /** Espacios de conjuro de más que da mientras hace efecto, por nivel (índice 0 = nivel 1). */
   espaciosExtra?: number[];
+  /** Sus capacidades propias, cada una con su nombre, su uso y sus datos (habilidadesObjeto.ts). */
+  habilidades?: HabilidadObjeto[];
   /** Lanzamientos gratis gastados de cada conjuro de `conjuros`, por su índice; vuelven con su descanso. */
   usosConjuros?: Record<string, number>;
   /** Id de la bolsa en la que está. Tiene el mismo dueño que la bolsa y nunca es otra bolsa. */
@@ -782,6 +807,7 @@ export const CAMPOS_FICHA = [
   'ranuraEquipo', 'funcionaSinEquipar', 'maldito', 'modificadores', 'tipoArma', 'dado', 'dadoVersatil', 'tipoDano', 'bonoMagico', 'bonoAtaque',
   'bonoDano', 'propiedades', 'otrasPropiedades', 'rango', 'critico', 'critDano', 'modoAtaque', 'danosExtra', 'efectosAtaque', 'armadura', 'bonoCa', 'cargasMax', 'recarga',
   'efectos', 'alUsar', 'tiradaUso', 'descripcion', 'notas', 'saciedad', 'contenedor', 'conjuros', 'espaciosExtra', 'armaBase',
+  'habilidades',
 ] as const;
 
 export type DatosFicha = Pick<Objeto, (typeof CAMPOS_FICHA)[number]>;
@@ -1542,7 +1568,11 @@ export interface Estado {
   personajes: Personaje[];
   objetos: Objeto[];
   movimientos: Movimiento[];
-  registroMonedas?: { id: string; fecha: number; actor: string; texto: string }[];
+  /**
+   * Historial de monedas. `mov`: lo que entró (+) o salió (−) de cada bolsa ('tesoro' es la bolsa común; si no, el id del
+   * personaje). Los apuntes de antes de la bolsa de monedas no lo llevan: se ven en la bolsa común como historial anterior.
+   */
+  registroMonedas?: { id: string; fecha: number; actor: string; texto: string; mov?: { b: string; d: Monedas }[] }[];
   biblioteca?: FichaObjeto[];
   bestiario?: Criatura[];
   /** Criaturas en combate, sacadas del bestiario (encuentro.ts). */

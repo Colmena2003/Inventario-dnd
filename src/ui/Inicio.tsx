@@ -302,7 +302,7 @@ function Previa({ c, abriendo, onEntrar, onBorrar, onOlvidar }: { c: ResumenCamp
         <span className="camp-chip" title={nombreEdicion(edicion)}><Icono d={UI.biblioteca} size={14} />D&amp;D {edicion}</span>
         {p.dirige && <span className="camp-chip"><Icono d={UI.corona} size={14} />Dirige {p.dirige}</span>}
         {c.personajes.length > 0 && <span className="camp-chip"><Icono d={UI.estrella} size={14} />Nivel {nivelMedio(c)}</span>}
-        {oro > 0 && herr.tesoro && <span className="camp-chip"><Moneda k="po" tam={16} />{fmtNum(oro)} en el tesoro</span>}
+        {oro > 0 && <span className="camp-chip"><Moneda k="po" tam={16} />{fmtNum(oro)} en la bolsa común</span>}
       </div>
       <div className="camp-herr">
         <span className="k">Herramientas <b>{cuantasActivas(herr)}/{cuantasDisponibles}</b></span>
@@ -438,7 +438,7 @@ function DialogoBorrar({ c, onCerrar, onBorrada }: { c: ResumenCampana; onCerrar
         <Esquinas />
         <header><h2 id="bc-t">Borrar «{c.party.nombre}»</h2></header>
         <p>
-          Se borrarán para siempre sus {c.personajes.length} personajes, todos los objetos, el tesoro, el registro y las imágenes.
+          Se borrarán para siempre sus {c.personajes.length} personajes, todos los objetos, las monedas, el registro y las imágenes.
           {c.local ? '' : ' Desaparecerá también para el resto de la mesa.'} No se puede deshacer.
         </p>
         <label className="camp-campo">

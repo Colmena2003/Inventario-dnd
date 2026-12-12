@@ -8,26 +8,30 @@
 import { ErrorAccion } from './acciones';
 import { datosFicha, registrarEnBiblioteca } from './biblioteca';
 import {
-  COFRES_MAX, formulaValida, juntar, LINEAS_MAX, NOMBRE_MAX, ordenApertura, POR_LINEA_MAX, textoSalida, tierDe,
-  type Cofre, type LineaCofre, type SacadoLinea, type SalidaCofre,
+  COFRES_MAX, formulaValida, juntar, LINEAS_MAX, NOMBRE_MAX, ordenApertura, POR_LINEA_MAX, textoSalida, tierDe, tierEfectivo,
+  type Cofre, type LineaCofre, type QuePrueba, type SacadoLinea, type SalidaCofre,
 } from './cofres';
 import { aplicarMonedas, CLAVES, vacia } from './monedas';
 import { crearObjeto, validarObjeto } from './objetos';
 import { anotar } from './registro';
+import { HABILIDADES } from './catalogo';
 import { CATEGORIAS, RAREZAS } from './reglas';
 import type { Rol } from './roles';
 import { DESHACIBLES_COFRES, TIPOS_COFRES, type NombreAccionCofres } from './tiposCofres';
 import type { EntradaRegistro, Estado, Objeto } from './tipos';
 
-export type DatosCofre = Omit<Cofre, 'id' | 'creada' | 'actualizada' | 'pide' | 'abierto'>;
+export type DatosCofre = Omit<Cofre, 'id' | 'creada' | 'actualizada' | 'pide' | 'abierto' | 'intentos'>;
 
 export type CuerpoAccionCofres =
   /** Nuevo o cambiado. `reiniciar`: un cofre ya abierto vuelve a estar lleno (el arcón de la posada que se rellena). */
   | { tipo: 'guardar-cofre'; cofreId: string; datos: DatosCofre; reiniciar?: boolean }
   | { tipo: 'borrar-cofre'; cofreId: string }
-  | { tipo: 'pedir-cofre'; cofreId: string; personajeId?: string }
-  /** `preparado`: lo sorteado ahora (cofre «sorpresa» o sin preparar); si no, lo que se preparó. */
-  | { tipo: 'abrir-cofre'; cofreId: string; preparado?: SacadoLinea[] };
+  /** Con llave: `metodo` 'llave' (la lleva alguien de la party) o 'forzar' (con el `total` de su prueba). */
+  | { tipo: 'pedir-cofre'; cofreId: string; personajeId?: string; metodo?: 'llave' | 'forzar'; total?: number }
+  /** `preparado` y `sube`: lo sorteado ahora (cofre «sorpresa» o sin preparar); si no, lo que se preparó. */
+  | { tipo: 'abrir-cofre'; cofreId: string; preparado?: SacadoLinea[]; sube?: boolean }
+  /** La app del Máster no lo abre: no lleva la llave o no ha superado la prueba (queda el intento). */
+  | { tipo: 'rechazar-cofre'; cofreId: string; motivo: string };
 
 export type TipoAccionCofres = CuerpoAccionCofres['tipo'];
 const mismosTipos: [TipoAccionCofres] extends [NombreAccionCofres] ? ([NombreAccionCofres] extends [TipoAccionCofres] ? true : never) : never = true;
@@ -44,7 +48,7 @@ const cofre = (e: Estado, id: string) => (e.cofres ?? []).find((c) => c.id === i
 export function motivoAccionCofres(e: Estado, a: CuerpoAccionCofres, rol: Rol): string | null {
   const dm = rol.tipo === 'dm';
   switch (a.tipo) {
-    case 'guardar-cofre': case 'borrar-cofre': case 'abrir-cofre':
+    case 'guardar-cofre': case 'borrar-cofre': case 'abrir-cofre': case 'rechazar-cofre':
       return dm ? null : 'Los cofres los prepara el Máster';
     case 'pedir-cofre': {
       if (!dm && (rol.tipo !== 'jugador' || rol.personajeId !== a.personajeId)) return 'Abres el cofre con tu personaje';
@@ -52,7 +56,12 @@ export function motivoAccionCofres(e: Estado, a: CuerpoAccionCofres, rol: Rol): 
       if (!c) return null;
       if (c.abierto) return 'Ese cofre ya está abierto';
       if (!c.visible && !dm) return 'Ese cofre no está a la vista';
-      if (c.cerrado && !dm) return 'Está cerrado con llave: pídeselo al Máster';
+      if (c.plantilla) return 'Es una plantilla: crea un cofre con ella';
+      if (c.cerrado && !dm) {
+        if (a.metodo === 'llave' && c.llave) return null;
+        if (a.metodo === 'forzar' && c.prueba && Number.isFinite(a.total)) return null;
+        return 'Está cerrado con llave: pídeselo al Máster';
+      }
       return null;
     }
   }
@@ -81,7 +90,10 @@ function limpiarLinea(l: LineaCofre): LineaCofre {
         pesos = Object.fromEntries(RAREZAS.map((r) => [r, Math.max(0, Math.min(100, Math.round(Number(l.pesos![r]) || 0)))]));
         if (!Object.values(pesos).some((x) => x > 0)) throw new ErrorAccion('Al menos una rareza tiene que poder salir');
       }
-      return { id: l.id, tipo: 'azar', fuente, cuantos: l.cuantos.trim(), ...(pesos ? { pesos: pesos as Record<(typeof RAREZAS)[number], number> } : {}), ...(l.repetir ? { repetir: true } : {}) };
+      return {
+        id: l.id, tipo: 'azar', fuente, cuantos: l.cuantos.trim(), ...(pesos ? { pesos: pesos as Record<(typeof RAREZAS)[number], number> } : {}), ...(l.repetir ? { repetir: true } : {}),
+        ...(l.garantia && RAREZAS.includes(l.garantia) ? { garantia: l.garantia } : {}), ...(l.nuevo ? { nuevo: true } : {}),
+      };
     }
     case 'monedas':
       if (!CLAVES.includes(l.moneda)) throw new ErrorAccion('Esa moneda no existe');
@@ -99,26 +111,38 @@ function limpiarSacado(s: SacadoLinea[]): SacadoLinea[] {
   }));
 }
 
+const PRUEBAS = new Set<QuePrueba>(['herramientas', ...HABILIDADES.map(([k]) => k)]);
+
 function limpiarCofre(d: DatosCofre): DatosCofre {
   const t = tierDe(d.tier);
   if (t.n !== d.tier) throw new ErrorAccion('Ese tier de cofre no existe');
   const nombre = (d.nombre ?? '').trim().slice(0, NOMBRE_MAX) || t.nombre;
   const lineas = d.lineas ?? [];
+  const plantilla = !!d.plantilla;
+  if (d.prueba && !PRUEBAS.has(d.prueba)) throw new ErrorAccion('Esa prueba no existe');
+  const cd = Math.round(Number(d.cd));
   if (lineas.length > LINEAS_MAX) throw new ErrorAccion(`Caben ${LINEAS_MAX} líneas en un cofre`);
   return {
     nombre, tier: d.tier,
     ...(d.color && /^#[0-9a-f]{6}$/i.test(d.color) ? { color: d.color } : {}),
-    ...(d.visible ? { visible: true } : {}),
+    // Una plantilla no se enseña ni guarda lo sorteado: de ella salen los cofres
+    ...(d.visible && !plantilla ? { visible: true } : {}),
+    ...(plantilla ? { plantilla: true } : {}),
     ...(d.cerrado ? { cerrado: true } : {}),
+    ...(d.llave ? { llave: d.llave } : {}),
+    ...(d.prueba ? { prueba: d.prueba } : {}),
+    ...(d.prueba && cd >= 1 && cd <= 40 ? { cd } : {}),
     ...(d.sorpresa ? { sorpresa: true } : {}),
+    ...(d.mejora && d.mejora > 0 && d.tier < 5 ? { mejora: Math.min(100, Math.round(d.mejora)) } : {}),
+    ...(d.sube && d.tier < 5 && !plantilla ? { sube: true } : {}),
     ...(lineas.length ? { lineas: lineas.map(limpiarLinea) } : {}),
-    ...(d.preparado?.length ? { preparado: limpiarSacado(d.preparado) } : {}),
+    ...(d.preparado?.length && !plantilla ? { preparado: limpiarSacado(d.preparado) } : {}),
     ...(d.notaDm?.trim() ? { notaDm: d.notaDm.trim().slice(0, 2000) } : {}),
   };
 }
 
 /** Abre el cofre: los objetos al alijo, las monedas al tesoro común y lo que salió a la vista. */
-function abrir(e: Estado, c: Cofre, sacado: SacadoLinea[], a: { id: string; fecha: number; quien: { actor: string; rol: Rol | null } }): Estado {
+function abrir(e: Estado, c: Cofre, sacado: SacadoLinea[], sube: boolean, a: { id: string; fecha: number; quien: { actor: string; rol: Rol | null } }): Estado {
   const actor = a.quien.actor;
   const j = juntar(limpiarSacado(sacado));
   let r = e;
@@ -141,15 +165,22 @@ function abrir(e: Estado, c: Cofre, sacado: SacadoLinea[], a: { id: string; fech
   }
   const salio: SalidaCofre = { objetos: ordenApertura(salieron), monedas: j.monedas };
   const quien = c.pide?.actor ?? actor;
+  const tier = tierEfectivo({ tier: c.tier, sube });
+  const metodo = c.pide?.metodo;
   const abierto: Cofre = {
     ...c, actualizada: a.fecha, preparado: limpiarSacado(sacado),
-    abierto: { fecha: a.fecha, actor: quien, ...(c.pide?.personajeId ? { personajeId: c.pide.personajeId } : {}), salio },
+    abierto: {
+      fecha: a.fecha, actor: quien, ...(c.pide?.personajeId ? { personajeId: c.pide.personajeId } : {}), salio,
+      ...(tier !== c.tier ? { tier } : {}), ...(metodo ? { metodo } : {}),
+    },
   };
   delete abierto.pide;
   r = ponerCofre(r, abierto);
   // La Crónica de botín: «¿quién se quedó aquello?»
   const rol = a.quien.rol;
-  const texto = `abre ${c.nombre}: ${textoSalida(salio)}${salio.objetos.length || !vacia(salio.monedas) ? ' → al alijo de la party' : ''}`;
+  const como = metodo === 'llave' ? ' con la llave' : metodo === 'forzar' ? ` forzando la cerradura (${c.pide?.total})` : '';
+  const era = tier !== c.tier ? ` (¡era un ${tierDe(tier).nombre.toLocaleLowerCase('es')}!)` : '';
+  const texto = `abre ${c.nombre}${como}${era}: ${textoSalida(salio)}${salio.objetos.length || !vacia(salio.monedas) ? ' → al alijo de la party' : ''}`;
   return anotar(r, {
     id: `${a.id}:cofre`, fecha: a.fecha, autor: quien,
     ...(c.pide?.personajeId ? { quien: c.pide.personajeId } : rol?.tipo === 'dm' ? { quien: 'dm' } : {}),
@@ -176,13 +207,30 @@ export function reducirCofres(e: Estado, a: CuerpoAccionCofres & { id: string; f
       const c = cofre(e, a.cofreId);
       if (!c) throw new ErrorAccion('Ese cofre ya no existe');
       if (c.pide) return e; // ya lo ha pedido otro: la misma apertura para todos
-      return ponerCofre(e, { ...c, pide: { fecha: a.fecha, actor: a.quien.actor, ...(a.personajeId ? { personajeId: a.personajeId } : {}) }, actualizada: a.fecha });
+      const metodo = c.cerrado ? a.metodo : undefined;
+      return ponerCofre(e, {
+        ...c, actualizada: a.fecha,
+        pide: { fecha: a.fecha, actor: a.quien.actor, ...(a.personajeId ? { personajeId: a.personajeId } : {}), ...(metodo ? { metodo } : {}), ...(metodo === 'forzar' ? { total: Math.floor(a.total ?? 0) } : {}) },
+      });
     }
     case 'abrir-cofre': {
       const c = cofre(e, a.cofreId);
       if (!c) throw new ErrorAccion('Ese cofre ya no existe');
       if (c.abierto) throw new ErrorAccion('Ese cofre ya está abierto');
-      return abrir(e, c, a.preparado ?? c.preparado ?? [], a);
+      if (c.plantilla) throw new ErrorAccion('Es una plantilla: crea un cofre con ella');
+      return abrir(e, c, a.preparado ?? c.preparado ?? [], a.sube ?? !!c.sube, a);
+    }
+    case 'rechazar-cofre': {
+      const c = cofre(e, a.cofreId);
+      if (!c?.pide) return e; // ya resuelto
+      const p = c.pide;
+      const sin: Cofre = { ...c, actualizada: a.fecha };
+      delete sin.pide;
+      if (p.metodo === 'forzar') sin.intentos = [...(c.intentos ?? []), { fecha: a.fecha, actor: p.actor, ...(p.personajeId ? { personajeId: p.personajeId } : {}), total: p.total ?? 0, exito: false }].slice(-10);
+      const texto = p.metodo === 'forzar' ? `intenta forzar ${c.nombre} (${p.total ?? 0}): ${a.motivo}` : `intenta abrir ${c.nombre}: ${a.motivo}`;
+      return anotar(ponerCofre(e, sin), {
+        id: `${a.id}:cofre`, fecha: a.fecha, autor: p.actor, ...(p.personajeId ? { quien: p.personajeId } : {}), tipo: 'mensaje', emote: true, texto,
+      } as EntradaRegistro);
     }
   }
 }

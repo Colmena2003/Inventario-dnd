@@ -3,6 +3,7 @@
 // repetirla sobre un estado más nuevo (sincronización) no cambie el resultado.
 
 import { aplicarRecargaGratis, recargaGratisObjetos } from './conjurosObjeto';
+import { aplicarRecargaHabilidadesObjeto } from './habilidadesObjeto';
 import { azar, CASEROS, formula, parsearFormula, tirar as tirarDados, type TipoDado } from './dados';
 import { hoja } from './hoja';
 import { estaMuerto } from './personajes';
@@ -197,6 +198,8 @@ export interface PlanRecarga {
   habilidades: { personajeId: string; id: string; uno?: boolean }[];
   /** Lanzamientos gratis de los conjuros de objetos (conjurosObjeto.ts) que vuelven. */
   conjurosObjeto?: { objetoId: string; indices: number[] }[];
+  /** Habilidades propias de objetos (habilidadesObjeto.ts) cuyos usos vuelven al máximo. */
+  habilidadesObjeto?: { objetoId: string; habIds: string[] }[];
   textos: string[];
 }
 
@@ -234,11 +237,22 @@ export function prepararRecarga(e: Estado, ids: string[], descanso: Descanso, rn
     plan.conjurosObjeto = gratis.map(({ objetoId, indices }) => ({ objetoId, indices }));
     plan.textos.push(...gratis.flatMap((x) => x.textos));
   }
+  // Las habilidades propias de los objetos con usos (las que gastan cargas vuelven con las cargas del objeto)
+  const habsObjeto: { objetoId: string; habIds: string[] }[] = [];
+  for (const o of e.objetos) {
+    const deQuien = o.propietario.tipo === 'personaje' ? ids.includes(o.propietario.id) : descanso === 'largo';
+    if (!deQuien || !o.habilidades?.length) continue;
+    const vuelven = o.habilidades.filter((h) => !h.cargas && h.usosMax != null && (h.usos ?? h.usosMax) < h.usosMax && tocaRecargar(descansoDeRecarga(h.recarga), descanso));
+    if (!vuelven.length) continue;
+    habsObjeto.push({ objetoId: o.id, habIds: vuelven.map((h) => h.id) });
+    plan.textos.push(...vuelven.map((h) => `${o.nombre}: ${h.nombre}`));
+  }
+  if (habsObjeto.length) plan.habilidadesObjeto = habsObjeto;
   return plan;
 }
 
 export function aplicarRecarga(e0: Estado, plan: PlanRecarga): Estado {
-  const e = aplicarRecargaGratis(e0, plan.conjurosObjeto ?? []);
+  const e = aplicarRecargaHabilidadesObjeto(aplicarRecargaGratis(e0, plan.conjurosObjeto ?? []), plan.habilidadesObjeto ?? []);
   const porObjeto = new Map(plan.objetos.map((x) => [x.objetoId, x.n]));
   return {
     ...e,
