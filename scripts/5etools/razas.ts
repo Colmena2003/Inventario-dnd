@@ -36,6 +36,13 @@ function aplicarVersion(base: Con, v: Record<string, unknown>): Con {
 /** «Tiefling; Abyssal Legacy» → «Tiefling (Abyssal Legacy)». */
 const nombreVersion = (s: string) => s.replace(/^([^;]+);\s*(.+)$/, '$1 ($2)');
 
+// Erratas de 5etools: las versiones del Shifter de MPMM rehacen «Shifting» y se comen la frase de cuántas veces se
+// puede usar (la raza base sí la trae: tantas como el bonificador de competencia). Sin ella, el jugador no sabe sus usos
+// (bug de Discord del 2026-12-13) y la ficha no le pone contador (src/domain/usosRaza.ts).
+const SIN_USOS_SHIFTER = /(When you shift, you gain temporary hit points equal to 2 × your proficiency bonus(?: \+ [^,.]+)?), and you regain all expended uses/;
+export const arreglarTexto = (t: string) =>
+  t.replace(SIN_USOS_SHIFTER, '$1. You can shift a number of times equal to your proficiency bonus, and you regain all expended uses');
+
 /** Una raza y sus versiones: si las tiene, solo las versiones (la base pide elegir una). */
 export function expandirVersiones(x: Con): Con[] {
   const versiones = (x._versions as Record<string, unknown>[] | undefined) ?? [];
@@ -139,7 +146,7 @@ export function razaDe5e(x: Con, ctx: ContextoRaza): EntradaRaza {
   return {
     id: ctx.previo?.id ?? `raza:${slug(x.name)}${x.edicion === '2024' ? '-2024' : ''}${otraFuente}`,
     version: x.edicion, categoria: 'raza', nombre: x.name,
-    descripcion: aTexto(x.entries as never),
+    descripcion: arreglarTexto(aTexto(x.entries as never)),
     wiki: `https://5e.tools/races.html#${encodeURIComponent(x.name.toLowerCase())}_${x.source.toLowerCase()}`,
     fuente: x.source, libro: ctx.nombreFuente(x.source),
     automatizacion,

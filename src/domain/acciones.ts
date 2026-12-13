@@ -687,7 +687,12 @@ function reducir(e: Estado, a: Accion): Estado {
       return (a.tiradas ?? []).reduce(
         (x, { tirada, entrada }) => ({ ...anotar(x, entrada), records: sumarTirada(x.records, tirada, { rasgo: 'Dados de golpe' }) }),
         // [5e] Un descanso corto dura 1 hora y uno largo, 8: el reloj de la campaña avanza
-        avanzarReloj(descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo), segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo)),
+        avanzarReloj(
+          // Al descansar se ponen al día los usos: los rasgos raciales de usos limitados de los personajes de antes
+          // pasan a tener su contador (usosRaza.ts)
+          a.plan.hechos.reduce((x, id) => ajustarUsosPorNivel(x, id), descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo)),
+          segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo),
+        ),
       );
     case 'usar-rasgo': {
       const { plan } = a;
