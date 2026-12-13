@@ -163,6 +163,8 @@ export function criaturaDePersonaje(estado: Estado, p: Personaje, equipo: Objeto
     nombre: p.nombre,
     actitud: 'agresiva',
     imagenUrl: p.imagenUrl,
+    // Y su token de la Mesa, si tiene (bug de Discord: al llevar un PNJ al bestiario se perdía)
+    ...(p.tokenUrl ? { tokenUrl: p.tokenUrl } : {}),
     tipo: `Humanoide (${p.raza})`,
     tamano: h.tamano,
     ...(p.espacio ? { espacio: p.espacio } : {}),

@@ -179,6 +179,13 @@ describe('PNJ del creador', () => {
     const c = criaturaDePersonaje(e0, (r as { ficha: { personaje: Personaje } }).ficha.personaje, []);
     expect(c).toMatchObject({ tipo: 'Humanoide (Semiorco)', caracteristicas: { fue: 18 }, botin: [] });
   });
+
+  it('al pasar al bestiario se lleva su retrato y su token de la Mesa (bug de Discord: el token se perdía)', () => {
+    const p = { ...personajeVacio(e0), nombre: 'Brann', imagenUrl: 'retrato.png', tokenUrl: 'token.png' };
+    expect(criaturaDePersonaje(e0, p, [])).toMatchObject({ imagenUrl: 'retrato.png', tokenUrl: 'token.png' });
+    const { personaje } = pnjDelCreador(e0, { ...guerrero14, imagenUrl: 'r.png', tokenUrl: 't.png' }, c14, 'pnj-token');
+    expect(criaturaDePersonaje(e0, personaje, []).tokenUrl).toBe('t.png');
+  });
 });
 
 describe('creador guiado', () => {
