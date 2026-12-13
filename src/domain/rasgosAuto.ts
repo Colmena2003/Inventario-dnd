@@ -23,13 +23,14 @@ import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './r
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 import { norm } from './texto';
+import { separarUsosRaza, usosRazaDe } from './usosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor } from './actor';
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { motivoTipo } from './tiposCriatura';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
-export type IdReceta = 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano';
+export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -299,6 +300,22 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       id: 'segundo-aliento', objetivos: 'yo', dados: `1d10+${n}`,
       lema: `Recupera 1d10 + ${n} PV`,
       usos: ed === '2014' ? { max: 1, recarga: 'Descanso corto' } : { max: n >= 10 ? 4 : n >= 4 ? 3 : 2, recarga: CORTO_DEVUELVE_UNO },
+    };
+  }
+  // [5e] Tortle: se mete en el caparazón con una acción y sale con una acción adicional (quitando el efecto)
+  if (nombre.startsWith('shell defense') || nombre.startsWith('defensa del caparazon')) {
+    return {
+      id: 'caparazon', objetivos: 'yo', sinUso: true, usos: null,
+      lema: '+4 a la CA y ventaja en salvaciones de FUE y CON hasta que salgas; mientras, derribado, velocidad 0, desventaja en salvaciones de DES y sin reacciones',
+      efecto: {
+        nombre: 'Dentro del caparazón', duracion: { tipo: 'indefinida' },
+        modificadores: [
+          { objetivo: 'ca', valor: 4 },
+          { objetivo: 'ventaja', texto: 'salvaciones de Fuerza y Constitución' },
+          { objetivo: 'desventaja', texto: 'salvaciones de Destreza' },
+          { objetivo: 'nota', texto: 'Derribado, velocidad 0, sin reacciones; solo puede usar una acción adicional para salir (quita este efecto)' },
+        ],
+      },
     };
   }
   if (nombre.startsWith('oleada de accion') || nombre.startsWith('action surge')) {
@@ -655,11 +672,13 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
  * recarga: Inspiración bárdica pasa a volver con un descanso corto al llegar a nivel 5.
  */
 export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
-  const p = e.personajes.find((x) => x.id === personajeId);
-  if (!p?.habilidades?.length) return e;
-  let cambia = false;
-  const habilidades = p.habilidades.map((h) => {
-    const u = recetaDe(e, p, h)?.usos;
+  const antes = e.personajes.find((x) => x.id === personajeId);
+  if (!antes?.habilidades?.length) return e;
+  // Los rasgos raciales de usos limitados van cada uno con su contador (usosRaza.ts)
+  const p = separarUsosRaza(antes);
+  let cambia = p !== antes;
+  const habilidades = p.habilidades!.map((h) => {
+    const u = recetaDe(e, p, h)?.usos ?? usosRazaDe(p, h);
     if (!u || (h.usosMax === u.max && h.recarga === u.recarga)) return h;
     cambia = true;
     const antes = h.usosMax ?? 0;

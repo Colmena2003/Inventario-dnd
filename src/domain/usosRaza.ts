@@ -1,0 +1,149 @@
+// Lo que las razas dicen en su texto y la ficha tiene que hacer sola (bugs de Discord del 2026-12-12 y 13):
+//  · La armadura natural (Tortle: CA 17; Lizardfolk, Autognome, Thri-kreen: 13 + DES; Loxodon: 12 + CON) y el +1 a la
+//    CA del Warforged. Se lee del texto del rasgo de raza al calcular la hoja, así vale también para los personajes que
+//    ya estaban hechos. La CA natural es otra forma de calcular la CA: cuenta si sale mejor (hoja.ts, `caBase`).
+//  · Los rasgos raciales de usos limitados (Shifting, Breath Weapon, Relentless Endurance, Fey Gift…: 61 razas). Cada
+//    uno pasa a ser un rasgo propio con su contador: cuántos usos tiene, de dónde salen (el bonificador de competencia o
+//    uno por descanso) y cuándo vuelven. Los de «tantas veces como tu bonificador de competencia» suben con el nivel.
+// Va en inglés porque el texto de las razas es el de 5etools.
+
+import { bonoCompetencia, nivelTotal } from './reglas';
+import type { Caracteristica, HabilidadPj, Modificador, Personaje } from './tipos';
+import { norm } from './texto';
+
+// ── Armadura natural ─────────────────────────────────────────────
+
+const CAR_INGLES: Record<string, Caracteristica> = {
+  strength: 'fue', dexterity: 'des', constitution: 'con', intelligence: 'int', wisdom: 'sab', charisma: 'car',
+};
+
+// «base AC of 17», «base AC is 13 + Dexterity modifier», «base Armor Class is 13 + your Dexterity modifier»,
+// «your AC is 12 + your Constitution modifier»
+const CA_BASE = /(?:base (?:AC|Armor Class)|your AC) (?:is|of) (\d+)(?:\s*\+\s*(?:your )?(strength|dexterity|constitution|intelligence|wisdom|charisma) modifier)?/i;
+// El +1 del Warforged; los «+N a la CA mientras…» (Shell Defense, Beasthide) son de un momento y no cuentan
+const CA_MAS = /^(?:•\s*)?(?:[A-Z][\w' ]{1,40}\.\s*)?You gain a \+(\d) bonus to (?:your )?Armor Class\./;
+
+/** Lo que la raza hace con la CA, leído de su texto: otra CA base sin armadura y bonos fijos. */
+export function modsCaDeTexto(texto: string | undefined): Modificador[] {
+  if (!texto) return [];
+  const r: Modificador[] = [];
+  for (const parrafo of texto.split(/\n+/)) {
+    const base = parrafo.match(CA_BASE);
+    if (base && !r.some((m) => m.objetivo === 'caBase')) {
+      const car = base[2] ? CAR_INGLES[base[2].toLowerCase()] : undefined;
+      r.push({ objetivo: 'caBase', valor: Number(base[1]), ...(car ? { sumaCar: car } : {}) });
+    }
+    const mas = parrafo.match(CA_MAS);
+    if (mas) r.push({ objetivo: 'ca', valor: Number(mas[1]) });
+  }
+  return r;
+}
+
+/** Los modificadores de CA que el rasgo de raza aún no lleva puestos (si el importador ya los trae, no se duplican). */
+export function modsCaDeRaza(h: Pick<HabilidadPj, 'tipo' | 'descripcion' | 'modificadores'>): Modificador[] {
+  if (h.tipo !== 'raza') return [];
+  const ya = new Set((h.modificadores ?? []).map((m) => m.objetivo));
+  return modsCaDeTexto(h.descripcion).filter((m) => !ya.has(m.objetivo));
+}
+
+// ── Rasgos de usos limitados ───────────────────────────────────
+
+export interface UsoRaza {
+  nombre: string;
+  /** El párrafo del rasgo (y los que lo siguen sin título). */
+  texto: string;
+  /** Tantos usos como el bonificador de competencia; si no, `max`. */
+  porCompetencia: boolean;
+  max: number;
+  recarga: 'Descanso largo' | 'Descanso corto';
+  coste?: string;
+}
+
+const POR_COMPETENCIA = /number of times equal to your proficiency bonus/i;
+const UNA_VEZ = /(?:can't|cannot) (?:use it|use this \w+|do so|use (?:it|this \w+) again)[^.]*?until you (?:finish|complete) a (short or long|long|short) rest|once per (long|short) rest/i;
+// Los conjuros de raza («You can cast…») ya llevan sus usos como conjuros (conjurosOtorgados.ts)
+const CONJURO = /\bcast\b/i;
+const TITULO = /^(?:•\s*)?([A-Z][^.\n]{1,60})\.\s+([\s\S]*)$/;
+
+function recargaDe(texto: string): UsoRaza['recarga'] {
+  return /(?:finish|complete) a (short or long|short) rest|once per short rest/i.test(texto) ? 'Descanso corto' : 'Descanso largo';
+}
+
+function costeDe(texto: string): string | undefined {
+  if (/\bas a bonus action\b|\buse a bonus action\b|\btake a bonus action\b/i.test(texto)) return 'Acción adicional';
+  if (/\bas a reaction\b|\buse your reaction\b|\btake a reaction\b/i.test(texto)) return 'Reacción';
+  if (/\bas an action\b|\bas a magic action\b|\btake (?:a|the) magic action\b|\buse your action\b/i.test(texto)) return 'Acción';
+  return undefined;
+}
+
+/** Los rasgos de usos limitados que describe el texto de una raza, en orden. */
+export function usosDeRaza(texto: string | undefined): UsoRaza[] {
+  if (!texto) return [];
+  const bloques: { nombre: string; texto: string }[] = [];
+  for (const parrafo of texto.split(/\n\n+/)) {
+    const t = parrafo.match(TITULO);
+    if (t && !/^(while|when|if|you|as|once|until|whenever)\b/i.test(t[1])) bloques.push({ nombre: t[1].trim(), texto: parrafo.trim() });
+    else if (bloques.length) bloques[bloques.length - 1].texto += `\n\n${parrafo.trim()}`;
+  }
+  return bloques.flatMap(({ nombre, texto: t }) => {
+    const pb = POR_COMPETENCIA.test(t);
+    const una = !pb && UNA_VEZ.test(t);
+    if ((!pb && !una) || CONJURO.test(t)) return [];
+    const coste = costeDe(t);
+    return [{ nombre, texto: t, porCompetencia: pb, max: pb ? 2 : 1, recarga: recargaDe(t), ...(coste ? { coste } : {}) }];
+  });
+}
+
+/** El id fijo del rasgo separado: dos pestañas (o dos clientes) que lo separen a la vez dan el mismo. */
+export const idUsoRaza = (raza: Pick<HabilidadPj, 'id'>, nombre: string) => `${raza.id}~${norm(nombre).replace(/[^a-z0-9]+/g, '-')}`;
+
+/** La cuenta que se le enseña al jugador: cuántos usos, por qué y cuándo vuelven. */
+export function explicarUsos(u: Pick<UsoRaza, 'porCompetencia' | 'max' | 'recarga'>, pb: number): string {
+  const vuelve = u.recarga === 'Descanso corto' ? 'un descanso corto o largo' : 'un descanso largo';
+  return u.porCompetencia
+    ? `Usos: tu bonificador de competencia (+${pb}), así que ${pb}. Vuelven todos al acabar ${vuelve}.`
+    : `Usos: 1. Vuelve al acabar ${vuelve}.`;
+}
+
+/** Los usos que le tocan ahora a un rasgo separado de la raza (los de competencia suben con el nivel). */
+export function usosRazaDe(p: Pick<Personaje, 'clases'>, h: Pick<HabilidadPj, 'tipo' | 'id' | 'descripcion'>): { max: number; recarga: string } | null {
+  if (h.tipo !== 'raza' || !h.id.includes('~')) return null;
+  const [u] = usosDeRaza(h.descripcion);
+  if (!u) return null;
+  return { max: u.porCompetencia ? bonoCompetencia(nivelTotal(p as Personaje)) : u.max, recarga: u.recarga };
+}
+
+/**
+ * Separa los rasgos de usos limitados de cada rasgo de raza del personaje en rasgos propios con su contador, si aún
+ * no lo están. El rasgo de raza deja de contar usos (ahora los cuenta cada rasgo) y sus dados pasan al rasgo que los
+ * tira (el aliento del dracónido, las manos curativas del aasimar). Si no hay nada que separar, devuelve el mismo.
+ */
+export function separarUsosRaza(p: Personaje): Personaje {
+  const habs = p.habilidades ?? [];
+  const pb = bonoCompetencia(nivelTotal(p));
+  let cambia = false;
+  const out: HabilidadPj[] = [];
+  for (const h of habs) {
+    if (h.tipo !== 'raza' || h.id.includes('~')) { out.push(h); continue; }
+    const usos = usosDeRaza(h.descripcion);
+    const nuevos = usos.filter((u) => !habs.some((x) => x.id === idUsoRaza(h, u.nombre) || norm(x.nombre) === norm(u.nombre)));
+    if (!nuevos.length) { out.push(h); continue; }
+    cambia = true;
+    // ¿Qué rasgo tira los dados de la raza? El que habla de daño (dano) o de curar (curacion)
+    const dueno = h.tiradas?.length
+      ? nuevos.find((u) => (h.tiradas![0].tipo === 'curacion' ? /hit points|heal/i : /damage/i).test(u.texto))
+      : undefined;
+    const { usos: _u, usosMax: _m, recarga: _r, ...sinUsos } = h;
+    out.push(dueno ? { ...sinUsos, mecanica: 'texto', tiradas: undefined, salvacion: undefined } : sinUsos);
+    for (const u of nuevos) {
+      const max = u.porCompetencia ? pb : u.max;
+      out.push({
+        id: idUsoRaza(h, u.nombre), nombre: u.nombre.slice(0, 80), tipo: 'raza', descripcion: `${u.texto}\n\n${explicarUsos(u, pb)}`,
+        usosMax: max, usos: max, recarga: u.recarga, ...(u.coste ? { coste: u.coste } : {}),
+        mecanica: 'texto',
+        ...(u === dueno ? { mecanica: h.mecanica ?? 'tirada', tiradas: h.tiradas, ...(h.salvacion ? { salvacion: h.salvacion } : {}) } : {}),
+      });
+    }
+  }
+  return cambia ? { ...p, habilidades: out } : p;
+}
