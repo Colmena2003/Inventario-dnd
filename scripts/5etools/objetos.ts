@@ -9,6 +9,7 @@ import type { Categoria, PropiedadArma, Rareza, TipoArmadura, TipoObjeto } from 
 import type { Con } from './cargar';
 import { slug } from './conjuros';
 import { aTexto, limpiar } from './texto';
+import { ranuraPorNombre } from '../../src/domain/reglas';
 
 /** Solo los libros de reglas básicos: los de ambientación traen equipo de su mundo (naves, armas de fuego…). */
 export const FUENTES_OBJETOS = new Set(['PHB', 'DMG', 'XGE', 'TCE', 'XPHB', 'XDMG']);
@@ -163,6 +164,10 @@ export function objetoDe5e(x: Con, ctx: CtxObjeto): EntradaObjeto {
       ranuraEquipo: 'armadura',
       armadura: { tipo, caBase: Number(x.ac) || 10, ...(x.strength ? { fueMin: Number(x.strength) } : {}), ...(x.stealth ? { sigiloDesventaja: true } : {}) },
     });
+  } else if (t.clase === 'equipo') {
+    // La ropa, el amuleto o el anillo de sello se equipan en su ranura (bug de Discord: la capa no se podía equipar)
+    const ranura = ranuraPorNombre(nombre);
+    if (ranura) Object.assign(objeto, { tipo: 'equipable', ranuraEquipo: ranura });
   }
 
   return {

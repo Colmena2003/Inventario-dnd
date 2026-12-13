@@ -165,7 +165,8 @@ describe('PNJ del creador', () => {
     // Solo las armas equipadas son acciones; lo de la mochila va al botín
     expect(c.habilidades.some((h) => h.nombre === 'Longsword')).toBe(false);
     expect(c.habilidades.some((h) => h.tipo === 'rasgo' && h.nombre === 'Defense')).toBe(true);
-    expect(c.botin.map((x) => x.nombre).sort()).toEqual(['Battleaxe', 'Chain Mail', 'Light Crossbow', 'Shield']);
+    // La ropa también va puesta (sale del creador ya equipada en la capa)
+    expect(c.botin.map((x) => x.nombre).sort()).toEqual(['Battleaxe', 'Chain Mail', 'Common Clothes', 'Light Crossbow', 'Shield']);
     expect(crearCriatura(e0, c, 'DM').ok).toBe(true);
   });
 

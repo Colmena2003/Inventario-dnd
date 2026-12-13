@@ -5,7 +5,7 @@ import { useRef, type HTMLAttributes } from 'react';
 import { bolsaDe, nombreReservado, puedeVerContenido, puedeVerOculto } from '../domain/contenedores';
 import { esAjeno, soloMirar } from '../domain/roles';
 import { cuantosFiltros, cumpleFiltros } from '../domain/filtros';
-import { contenidoDe, equipadoEn, mismoPropietario, nombreDe, personajeDelJugador, primerNombre, rejilla } from '../domain/reglas';
+import { contenidoDe, equipadoEn, mismoPropietario, nombreDe, personajeDelJugador, primerNombre, ranuraDe, rejilla } from '../domain/reglas';
 import { usable } from '../domain/uso';
 import type { Objeto, Personaje, Propietario, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -328,7 +328,7 @@ export function RanuraEquipo({ p, ranura, indice, fantasma, etiqueta, busqueda, 
   const k = `pj:${p.id}:${ranura}:${indice}`;
   let marca = '';
   if (arrastre) {
-    const compatible = arrastre.objeto.ranuraEquipo === ranura;
+    const compatible = ranuraDe(arrastre.objeto) === ranura;
     if (arrastre.objetivo?.clave === k) {
       marca = compatible && validar(arrastre.objeto.id, { propietario: { tipo: 'personaje', id: p.id }, equipar: { ranura, indice } }).ok ? 'drop-ok' : 'drop-no';
     } else if (!compatible) marca = 'no';
