@@ -79,7 +79,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   useEffect(() => {
     const raiz = document.documentElement;
     raiz.style.setProperty('--barra-mesa', `${barra}px`);
-    return () => raiz.style.removeProperty('--barra-mesa');
+    return () => { raiz.style.removeProperty('--barra-mesa'); };
   }, [barra]);
   const alternarCajon = (c: Exclude<Cajon, null>) => setCajon((x) => (x === c ? null : c));
   // Mayús + Z del Máster: enseñar en grande el token apuntado a los jugadores
