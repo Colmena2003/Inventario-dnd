@@ -74,6 +74,13 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const quien = useQuienBarra(esDm);
   const [disposicion, setDisposicion] = useDisposicionBarra(quien.clave);
   const barra = altoBarra(paneles, compacto, disposicion.filas);
+  // El Registro (ui/PanelChat.tsx) vive fuera del tablero: el alto de la barra se publica en la raíz para que se pare
+  // encima de ella, como el panel del Grupo (styles/hud.css), y no tape las casillas de conjuros
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.style.setProperty('--barra-mesa', `${barra}px`);
+    return () => raiz.style.removeProperty('--barra-mesa');
+  }, [barra]);
   const alternarCajon = (c: Exclude<Cajon, null>) => setCajon((x) => (x === c ? null : c));
   // Mayús + Z del Máster: enseñar en grande el token apuntado a los jugadores
   useEnsenarToken(esDm);
