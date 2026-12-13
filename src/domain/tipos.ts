@@ -1310,7 +1310,7 @@ export interface Encuentro {
   rondaFija?: { ronda: number; ids: string[] };
   /**
    * [Reglas de la mesa] Qué puede cambiar un jugador de su iniciativa ya puesta (reglasMesa.ts, `iniciativaJugadores`).
-   * Lo copia el Máster aquí para que el servidor lo compruebe (supabase/26-iniciativa.sql). Sin él, 'antes'.
+   * Lo copia el Máster aquí para que el servidor lo compruebe (supabase/27-iniciativa.sql). Sin él, 'antes'.
    */
   permisoJugadores?: 'antes' | 'siempre' | 'nunca';
 }

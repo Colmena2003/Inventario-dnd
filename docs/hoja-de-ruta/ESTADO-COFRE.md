@@ -57,7 +57,7 @@ reparto, peso, permisos; el total de la party (97 385 pc) no cambia. Novedad 202
 `sqlCadena.test.ts` (dos SQL con el número 26: `26-iniciativa` y `26-cofres-llaves`), no es de esta rama.
 
 **2026-12-11 · Iniciativa completa en el tablero** (rama local `cofre/iniciativa`, de main d1925ec; sin publicar).
-**SQL nuevo `26-iniciativa.sql` sin aplicar** (redefine `turnos_permitidos`; lo aplica el PC 1 con el sí de la dueña).
+**SQL nuevo `26-iniciativa.sql` (renumerado a `27-iniciativa.sql` el 2026-12-13: chocaba con `26-cofres-llaves`) sin aplicar** (redefine `turnos_permitidos`; lo aplica el PC 1 con el sí de la dueña).
 Toca zona de la Mesa (`ui/mesa/CombateMesa.tsx`, `TokenAmpliado.tsx`) por encargo directo de la dueña: cierra INC-12
 n.º 2 (jugador cambia su iniciativa en combate: ahora regla de mesa + servidor), n.º 3 (Mayús + Z en retrato oculto) y
 la parte a) del n.º 1 (el navegador del Máster pasa solo el turno que cae en quien no puede actuar). Hecho: desglose de
