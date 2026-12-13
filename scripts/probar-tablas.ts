@@ -274,7 +274,7 @@ async function main() {
       const { error } = await f();
       comprobar(nombre, error?.code === '42501', error ? `${error.code}: ${error.message}` : 'lo dejó');
     }
-    // ── Qué puede cambiar el jugador de la suya (26-iniciativa.sql) ──
+    // ── Qué puede cambiar el jugador de la suya (27-iniciativa.sql) ──
     // Con la regla por defecto ('antes'), empezado el combate su puesto ya no cambia, ni saltándose la pantalla
     const propia = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'iniciativa' }, p_cambios: [{ t: 'party', id: 'encuentro', v: vEnc(), set: { orden: jug.estado.encuentro!.orden.map((p) => (p.id === pj2.id ? { ...p, iniciativa: 30 } : p)) } }] });
     comprobar('con el combate empezado, un jugador no cambia su propia iniciativa (regla «antes»)', propia.error?.code === '42501', propia.error ? propia.error.code! : 'lo dejó');

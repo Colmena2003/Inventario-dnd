@@ -1,4 +1,4 @@
--- 26 · Iniciativa: qué puede cambiar un jugador de la suya, también en el servidor (src/domain/iniciativa.ts).
+-- 27 · Iniciativa: qué puede cambiar un jugador de la suya, también en el servidor (src/domain/iniciativa.ts).
 --
 -- Hasta ahora el servidor dejaba que un jugador cambiara su puesto de iniciativa en cualquier momento (INC-12 n.º 2):
 -- con el combate empezado podía ponerse detrás y volver a actuar en la misma ronda. La pantalla ya no lo ofrece; aquí
