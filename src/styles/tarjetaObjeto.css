@@ -173,3 +173,12 @@
 .vo .vo-oculto { padding: 6px 10px; font-size: 14px; }
 .vo .vo-pie { flex-wrap: wrap; row-gap: 8px; }
 .vo .vo-pie .btn { white-space: nowrap; padding: 0 18px; }
+
+/* Tarjeta al pasar el ratón y, si se equipa, la de lo que llevas en ese hueco al lado (Tooltip.tsx) */
+.tt-grupo { position: absolute; z-index: 36; display: flex; align-items: flex-start; pointer-events: auto; }
+.tt-grupo > .to-flotante, .tt-grupo .to-grupo { position: relative; }
+.tt-equipado { display: flex; flex-direction: column; }
+.tt-rotulo {
+  align-self: flex-start; height: 22px; margin-bottom: 4px; padding: 0 10px; border: 1px solid var(--t-5e4c2c); border-radius: 3px;
+  font: 600 12px/20px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--t-a99d86); background: var(--t-110d0a);
+}

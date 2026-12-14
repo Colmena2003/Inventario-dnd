@@ -1,9 +1,11 @@
 // La vista previa de un objeto al pasar el ratón por su ranura (Individual, Grupo, bolsas): la tarjeta común de los
 // objetos (TarjetaObjeto.tsx), con lo que lleva dentro si es una bolsa y las indicaciones de ratón aparte, al final.
 // Nunca es más alta que el lienzo: el cuerpo se desplaza dentro. Se puede pasar el ratón de la ranura a la tarjeta sin
-// que se cierre, para leerla entera con la rueda.
+// que se cierre, para leerla entera con la rueda. Si el objeto se equipa, al lado sale la tarjeta de lo que ya llevas en
+// ese hueco, con el rótulo «Equipado» (compararEquipo.ts), como en Baldur's Gate 3.
 
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { equipadosAComparar } from '../domain/compararEquipo';
 import { nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import { contenidoDe, fmtKg, pesoContenidoCargaKg, pesoContenidoKg } from '../domain/reglas';
 import type { Objeto } from '../domain/tipos';
@@ -28,6 +30,10 @@ const ARRIBA = 84;
 const MARGEN = 14;
 /** Tiempo para cruzar de la ranura a la tarjeta. */
 const GRACIA = 200;
+/** Separación entre la tarjeta del objeto y la de lo equipado. */
+const HUECO = 10;
+/** Lo que ocupa el rótulo «Equipado» encima de su tarjeta. */
+const ROTULO = 26;
 
 export function TooltipProvider({ lienzo, escala, children }: { lienzo: RefObject<HTMLDivElement>; escala: number; children: ReactNode }) {
   const [pos, setPos] = useState<Pos | null>(null);
@@ -69,27 +75,45 @@ function ayudaDe(o: Objeto): string {
 
 function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => void; onSalir: () => void }) {
   const { ancho, alto } = useLienzo();
-  const { estado, actor } = useCofre();
+  const { estado, actor, rol } = useCofre();
   const ref = useRef<HTMLDivElement>(null);
   const o = estado.objetos.find((x) => x.id === pos.objeto.id) ?? pos.objeto;
+  const puestos = equipadosAComparar(estado, o, rol?.tipo === 'jugador' ? rol.personajeId : null);
+  // Todas juntas a la derecha de la ranura (la del objeto, la más cerca); si no caben, a la izquierda
+  const total = ANCHO * (1 + puestos.length) + HUECO * puestos.length;
   const derecha = pos.x + pos.w + 12;
-  const left = derecha + ANCHO > ancho - 20 ? Math.max(MARGEN, pos.x - ANCHO - 12) : derecha;
+  const aDerecha = derecha + total <= ancho - 20 || pos.x - 12 - total < MARGEN;
+  const left = aDerecha ? Math.max(MARGEN, Math.min(derecha, ancho - 20 - total)) : pos.x - 12 - total;
   const [top, setTop] = useState(() => Math.max(ARRIBA, pos.y - 20));
   // Ya pintada se sabe su alto: sube lo justo para caber entera hasta abajo
   useLayoutEffect(() => {
     const h = ref.current?.offsetHeight ?? 0;
     setTop(Math.max(ARRIBA, Math.min(pos.y - 20, alto - MARGEN - h)));
-  }, [pos.y, alto, o]);
+  }, [pos.y, alto, o, puestos.length]);
 
-  return (
+  const maxHeight = alto - ARRIBA - MARGEN;
+  const tarjeta = (
     <TarjetaObjeto
-      raizRef={ref} role="tooltip" objeto={o} className="panel to-flotante"
-      style={{ left, top, maxHeight: alto - ARRIBA - MARGEN }}
-      onPointerEnter={onEntrar} onPointerLeave={onSalir}
+      key={o.id} role="tooltip" objeto={o} className={`panel to-flotante${puestos.length ? ' to-grupo' : ''}`}
+      style={puestos.length ? { maxHeight: maxHeight - ROTULO, marginTop: ROTULO } : { maxHeight }}
       pesoKg={o.pesoKg * o.cantidad + (o.contenedor ? pesoContenidoCargaKg(estado, o) : 0)}
       extra={pos.extra ?? (o.contenedor ? <ContenidoBolsa bolsa={o} ve={puedeVerContenido(estado, actor, o)} /> : undefined)}
       ayuda={pos.ayuda ?? ayudaDe(o)}
     />
+  );
+  if (!puestos.length) {
+    return <div ref={ref} className="tt-grupo" style={{ left, top }} onPointerEnter={onEntrar} onPointerLeave={onSalir}>{tarjeta}</div>;
+  }
+  const equipados = puestos.map((x) => (
+    <div key={x.id} className="tt-equipado" aria-label={`Equipado ahora: ${x.nombre}`}>
+      <span className="tt-rotulo">Equipado</span>
+      <TarjetaObjeto objeto={x} className="panel to-flotante to-grupo" style={{ maxHeight: maxHeight - ROTULO }} pesoKg={x.pesoKg * x.cantidad} />
+    </div>
+  ));
+  return (
+    <div ref={ref} className="tt-grupo" style={{ left, top, gap: HUECO }} onPointerEnter={onEntrar} onPointerLeave={onSalir}>
+      {aDerecha ? <>{tarjeta}{equipados}</> : <>{equipados.reverse()}{tarjeta}</>}
+    </div>
   );
 }
 
