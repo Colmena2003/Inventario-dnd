@@ -107,6 +107,9 @@ export interface Trato {
    *  escribir en el servidor sin SQL nuevo. `pide`: espera al Máster; `tirada`: el Máster pide una tirada; `tirado`:
    *  el jugador ya tiró (`total`). Abierta, el trato queda «cerrado»; negada, «rechazado». */
   puerta?: { paso: 'pide' | 'tirada' | 'tirado'; habilidad?: string; cd?: number; total?: number };
+  /** Trueque (fase 4): la oferta del Máster son `compra` (de las existencias) y `pcDm`; la del jugador, `vende` (de su
+   *  inventario) y `pcJug`. Se cierra cuando aceptan los dos; cualquier cambio de oferta quita las dos aceptaciones. */
+  trueque?: { pcDm: number; pcJug: number; aceptaDm?: boolean; aceptaJug?: boolean };
   /** Compra al precio marcado desde el escaparate (sin regatear): se cierra en el acto. */
   alPrecio?: boolean;
   /** El jugador no pone precio: espera a que el vendedor (el Máster) diga cuánto da o cuánto pide. */
@@ -194,7 +197,7 @@ export const columnasTienda = (t: Pick<Tienda, 'abierta'>) => ({ acceso: t.abier
 export const columnasTrato = (t: Pick<Trato, 'personajeId'>) => ({ acceso: 'ninguno', para: t.personajeId });
 
 /** Lo que espera respuesta de quién: el Máster contesta a lo propuesto; el jugador, a la contraoferta. */
-export const esperaA = (t: Pick<Trato, 'estado' | 'puerta'>): 'dm' | 'jugador' | null => (t.puerta ? null : t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
+export const esperaA = (t: Pick<Trato, 'estado' | 'puerta' | 'trueque'>): 'dm' | 'jugador' | null => (t.puerta || t.trueque ? null : t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
 
 // ── Escaparate (2026-12-12) ──
 
@@ -258,7 +261,7 @@ export function precioSugeridoPo(d: Partial<DatosFicha>): number {
 }
 
 /** Los tratos de verdad (sin las llamadas a la puerta de la trastienda). */
-export const esTrato = (t: Trato) => !t.puerta;
+export const esTrato = (t: Trato) => !t.puerta && !t.trueque;
 
 /** La llamada a la puerta que tiene en marcha un personaje en una tienda (si hay). */
 export const llamadaDe = (tratos: Trato[], tiendaId: string, personajeId: string) =>
@@ -268,4 +271,15 @@ export const llamadaDe = (tratos: Trato[], tiendaId: string, personajeId: string
 export function cumpleReputacion(e: Pick<Estado, 'party'>, t: Pick<Tienda, 'ciudad' | 'requisito'>): boolean | null {
   if (t.requisito?.tipo !== 'reputacion') return null;
   return NIVELES_REPUTACION.indexOf(reputacionEn(e, t.ciudad)) >= NIVELES_REPUTACION.indexOf(t.requisito.nivel);
+}
+
+/** El trueque en marcha de un personaje en una tienda (si hay). */
+export const truequeDe = (tratos: Trato[], tiendaId: string, personajeId: string) =>
+  tratos.find((t) => t.trueque && t.tiendaId === tiendaId && t.personajeId === personajeId && t.estado === 'propuesto');
+
+/** Lo que vale cada oferta de un trueque, en pc: la del Máster, con la reputación; la del jugador, lo que paga la tienda. */
+export function valorTrueque(t: Tienda, objetos: Objeto[], x: Trato, pct = 0): { dm: number; jugador: number } {
+  const dm = x.compra.reduce((s, c) => s + precioConPct(t.articulos.find((a) => a.id === c.articuloId)?.precioPo ?? 0, pct) * c.cantidad, 0) + (x.trueque?.pcDm ?? 0);
+  const jugador = x.vende.reduce((s, v) => { const o = objetos.find((y) => y.id === v.objetoId); return s + (o ? precioVentaPc(t, o) * v.cantidad : 0); }, 0) + (x.trueque?.pcJug ?? 0);
+  return { dm, jugador };
 }

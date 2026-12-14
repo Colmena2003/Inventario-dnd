@@ -555,6 +555,21 @@ async function main() {
     const cierra = await dm.hacer(codigo, { tipo: 'abrir-trastienda', tiendaId: 'ti-a', abierta: false });
     await jug.leer(codigo);
     comprobar('el DM la vuelve a cerrar y deja de llegarle', cierra.ok && !jug.estado.tiendas?.some((t) => t.de === 'ti-a'), JSON.stringify(cierra));
+    // Trueque (fase 4): ofertas de los dos lados y cierre cuando acepta el último (aquí, el jugador)
+    await dm.bajar(codigo);
+    const arts = dm.estado.tiendas!.find((t) => t.id === 'ti-a')!.articulos;
+    const reponer = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { ...dm.estado.tiendas!.find((t) => t.id === 'ti-a')!, articulos: arts.map((x) => ({ ...x, quedan: 5 })) } });
+    await jug.leer(codigo);
+    const qA = await jug.hacer(codigo, { tipo: 'abrir-trueque', tratoId: 'tr-q', tiendaId: 'ti-a', personajeId: pj2.id });
+    const qC = await jug.hacer(codigo, { tipo: 'cambiar-trueque', tratoId: 'tr-q', compra: [{ articuloId: 'ar1', cantidad: 1 }], pcJug: 1 });
+    await dm.bajar(codigo);
+    const qD = await dm.hacer(codigo, { tipo: 'cambiar-trueque', tratoId: 'tr-q', pcDm: 0 });
+    const qDa = await dm.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-q', respuesta: 'aceptar' });
+    await jug.leer(codigo);
+    const qJa = await jug.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-q', respuesta: 'aceptar' });
+    await dm.bajar(codigo);
+    comprobar('trueque: los dos ofrecen y, al aceptar el jugador el último, se cierra de una vez', reponer.ok && qA.ok && qC.ok && qD.ok && qDa.ok && qJa.ok
+      && dm.estado.tratos?.find((t) => t.id === 'tr-q')?.estado === 'cerrado' && dm.estado.tiendas?.find((t) => t.id === 'ti-a')?.articulos[0].quedan === 4, JSON.stringify({ reponer, qA, qC, qD, qDa, qJa }));
 
     // ── Cofres de botín (25-cofres.sql; domain/cofres.ts): lo de dentro no sale del servidor hasta abrirlo ──
     await dm.bajar(codigo);

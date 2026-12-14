@@ -1,6 +1,6 @@
 // Los nombres de las acciones de tiendas y tratos (accionesTiendas.ts), sin nada más, para deshacer.ts. Sin imports.
 
-export const TIPOS_ACCION_TIENDAS = ['guardar-tienda', 'borrar-tienda', 'proponer-trato', 'responder-trato', 'borrar-trato', 'reputacion-tiendas', 'pedir-trastienda', 'responder-trastienda', 'tirar-trastienda', 'abrir-trastienda'] as const;
+export const TIPOS_ACCION_TIENDAS = ['guardar-tienda', 'borrar-tienda', 'proponer-trato', 'responder-trato', 'borrar-trato', 'reputacion-tiendas', 'abrir-trueque', 'cambiar-trueque', 'pedir-trastienda', 'responder-trastienda', 'tirar-trastienda', 'abrir-trastienda'] as const;
 
 export type NombreAccionTiendas = (typeof TIPOS_ACCION_TIENDAS)[number];
 

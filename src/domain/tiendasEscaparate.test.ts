@@ -208,3 +208,45 @@ describe('Escaparate de tiendas: la puerta de la trastienda (fase 3)', () => {
     expect(cumpleReputacion(e0, { requisito: { tipo: 'tirada', habilidad: 'persuasion', cd: 10 } })).toBeNull();
   });
 });
+
+describe('Escaparate de tiendas: trueque (fase 4)', () => {
+  const rica = (e: Estado) => ({ ...e, personajes: e.personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: { ppt: 0, po: 50, pe: 0, pp: 0, pc: 0 } } : p)) });
+  const suyo = (e: Estado) => e.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === aldric.id && !o.dentroDe && !o.contenedor && o.cantidad === 1)!;
+
+  it('los dos ofrecen; un cambio quita las aceptaciones; al aceptar los dos todo cambia de manos a la vez', () => {
+    let e = rica(forja());
+    const mio = suyo(e);
+    e = hacer(e, { tipo: 'abrir-trueque', tratoId: 'q1', tiendaId: 't1', personajeId: aldric.id }, ald);
+    expect(motivoAccion(e, { tipo: 'abrir-trueque', tratoId: 'q2', tiendaId: 't1', personajeId: aldric.id, quien: ald })).toMatch(/Ya tienes/);
+    // El jugador pide la espada y ofrece un objeto suyo y 5 po; el Máster pone 2 po
+    e = hacer(e, { tipo: 'cambiar-trueque', tratoId: 'q1', compra: [{ articuloId: 'a1', cantidad: 1 }], vende: [{ objetoId: mio.id, cantidad: 1 }], pcJug: 500 }, ald);
+    expect(motivoAccion(e, { tipo: 'cambiar-trueque', tratoId: 'q1', pcDm: 900, quien: ald })).toMatch(/Máster/);
+    expect(motivoAccion(e, { tipo: 'cambiar-trueque', tratoId: 'q1', vende: [], quien: dm })).toMatch(/jugador/);
+    e = hacer(e, { tipo: 'cambiar-trueque', tratoId: 'q1', pcDm: 200 });
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'aceptar' }, ald);
+    expect(e.tratos![0].trueque).toMatchObject({ aceptaJug: true });
+    // El Máster cambia su oferta: se anulan las aceptaciones
+    e = hacer(e, { tipo: 'cambiar-trueque', tratoId: 'q1', pcDm: 100 });
+    expect(e.tratos![0].trueque?.aceptaJug).toBeUndefined();
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'aceptar' });
+    expect(e.tratos![0].estado).toBe('propuesto');
+    const antes = e.personajes.find((p) => p.id === aldric.id)!.monedas;
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'aceptar' }, ald);
+    expect(e.tratos![0].estado).toBe('cerrado');
+    const despues = e.personajes.find((p) => p.id === aldric.id)!.monedas;
+    const pc = (m: typeof antes) => m.po * 100 + m.pp * 10 + m.pc;
+    expect(pc(antes) - pc(despues)).toBe(400); // paga 5 po y recibe 1 po
+    expect(e.objetos.some((o) => o.id === mio.id)).toBe(false);
+    expect(e.objetos.at(-1)).toMatchObject({ nombre: 'Espada larga', propietario: { tipo: 'personaje', id: aldric.id } });
+    expect(e.tiendas![0].articulos[0].quedan).toBe(2);
+  });
+
+  it('el trueque no sale como trato de regateo y se puede cancelar', () => {
+    let e = hacer(forja(), { tipo: 'abrir-trueque', tratoId: 'q1', tiendaId: 't1', personajeId: aldric.id }, ald);
+    expect(esperaA(e.tratos![0])).toBeNull();
+    expect(motivoAccion(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'contraofertar', precioPc: 5, quien: dm })).toMatch(/acepta o se cancela/);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'cancelar' }, ald);
+    expect(e.tratos![0].estado).toBe('cancelado');
+    expect(() => hacer(e, { tipo: 'cambiar-trueque', tratoId: 'q1', pcJug: 1 }, ald)).toThrow(/terminó/);
+  });
+});

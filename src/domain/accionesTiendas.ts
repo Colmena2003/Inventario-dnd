@@ -13,7 +13,7 @@ import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
 import type { Rol } from './roles';
 import {
-  ARTICULOS_MAX, bolsaDe, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
+  ARTICULOS_MAX, bolsaDe, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
   type NivelReputacion, type RequisitoTrastienda, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
@@ -38,6 +38,12 @@ export type CuerpoAccionTiendas =
   | { tipo: 'borrar-trato'; tratoId: string }
   /** Reputación de la party en una ciudad y/o los porcentajes de cada nivel (regla de mesa). Solo el Máster. */
   | { tipo: 'reputacion-tiendas'; ciudad?: string; nivel?: NivelReputacion; pct?: Partial<Record<NivelReputacion, number>> }
+  // ── Trueque (fase 4) ──
+  /** Empezar un trueque con una tienda (el jugador por su personaje, o el Máster por cualquiera). */
+  | { tipo: 'abrir-trueque'; tratoId: string; tiendaId: string; personajeId: string }
+  /** Cambiar una oferta: lo que da el Máster (`compra`, `pcDm`) o el jugador (`vende`, `pcJug`, `pagaCon`). El jugador puede
+   *  pedir objetos de las existencias (`compra`); el Máster no toca lo que ofrece el jugador. Quita las aceptaciones. */
+  | { tipo: 'cambiar-trueque'; tratoId: string; compra?: Trato['compra']; pcDm?: number; vende?: Trato['vende']; pcJug?: number; pagaCon?: Trato['pagaCon'] }
   // ── La puerta de la trastienda (fase 3) ──
   /** Un jugador llama a la puerta: al Máster le llega el aviso. */
   | { tipo: 'pedir-trastienda'; tratoId: string; tiendaId: string; personajeId: string }
@@ -88,10 +94,27 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       const x = trato(e, a.tratoId);
       if (!x) return null;
       if (!suyo(rol, x.personajeId) && !dm) return 'Ese trato es de otro personaje';
+      if (x.trueque) return x.estado !== 'propuesto' ? 'Ese trueque ya terminó' : a.respuesta === 'aceptar' || a.respuesta === 'cancelar' ? null : 'En el trueque solo se acepta o se cancela';
       if (a.respuesta === 'cancelar') return dm || x.estado === 'propuesto' || x.estado === 'contraoferta' ? null : 'Ese trato ya terminó';
       if (x.estado === 'propuesto') return !dm ? 'Ahora le toca responder al Máster' : a.respuesta === 'aceptar' && x.sinPrecio ? 'Di tú el precio: espera tu oferta' : null;
       if (x.estado === 'contraoferta') return a.respuesta === 'contraofertar' && !dm ? 'Para regatear otra vez, propón otro precio' : null;
       return 'Ese trato ya terminó';
+    }
+    case 'abrir-trueque': {
+      if (!suyo(rol, a.personajeId)) return 'Solo truecas por tu personaje';
+      const t = tienda(e, a.tiendaId);
+      if (t && !t.abierta && !dm) return 'Esa tienda está cerrada';
+      if (truequeDe(e.tratos ?? [], a.tiendaId, a.personajeId)) return 'Ya tienes un trueque abierto aquí';
+      return null;
+    }
+    case 'cambiar-trueque': {
+      const x = trato(e, a.tratoId);
+      if (!x?.trueque) return null;
+      if (x.estado !== 'propuesto') return 'Ese trueque ya terminó';
+      if (!dm && !suyo(rol, x.personajeId)) return 'Ese trueque es de otro personaje';
+      if (dm && (a.vende || a.pcJug != null || a.pagaCon)) return 'Lo que ofrece el jugador lo pone el jugador';
+      if (!dm && a.pcDm != null) return 'Las monedas de la tienda las pone el Máster';
+      return null;
     }
     case 'pedir-trastienda': {
       if (!suyo(rol, a.personajeId)) return 'Solo llamas por tu personaje';
@@ -321,6 +344,15 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
       const x = trato(e, a.tratoId);
       if (!x) throw new ErrorAccion('Ese trato ya no existe');
       const esDm = a.quien.rol?.tipo === 'dm';
+      if (x.trueque) {
+        if (x.estado !== 'propuesto') throw new ErrorAccion('Ese trueque ya terminó');
+        if (a.respuesta === 'cancelar') return ponerTrato(e, { ...x, estado: esDm ? 'rechazado' : 'cancelado', actualizada: a.fecha });
+        const tq = { ...x.trueque, ...(esDm ? { aceptaDm: true } : { aceptaJug: true }) };
+        if (!tq.aceptaDm || !tq.aceptaJug) return ponerTrato(e, { ...x, trueque: tq, actualizada: a.fecha });
+        // Aceptan los dos: todo cambia de manos a la vez (el jugador paga sus monedas y recibe las de la tienda)
+        if (!x.compra.length && !x.vende.length && !tq.pcDm && !tq.pcJug) throw new ErrorAccion('El trueque está vacío');
+        return cerrar({ ...x, trueque: tq }, tq.pcJug - tq.pcDm);
+      }
       if (a.respuesta === 'cancelar') return ponerTrato(e, { ...x, estado: esDm ? 'rechazado' : 'cancelado', actualizada: a.fecha });
       if (a.respuesta === 'rechazar') return ponerTrato(e, { ...x, estado: esDm ? 'rechazado' : 'cancelado', actualizada: a.fecha });
       if (a.respuesta === 'contraofertar') {
@@ -332,6 +364,28 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
     }
     case 'borrar-trato':
       return conTratos(e, (e.tratos ?? []).filter((x) => x.id !== a.tratoId));
+    case 'abrir-trueque': {
+      const t = tienda(e, a.tiendaId);
+      if (!t || t.de) throw new ErrorAccion('Esa tienda ya no existe');
+      if (truequeDe(e.tratos ?? [], t.id, a.personajeId)) throw new ErrorAccion('Ya tienes un trueque abierto aquí');
+      return ponerTrato(e, { id: a.tratoId, tiendaId: t.id, personajeId: a.personajeId, pagaCon: 'personaje', compra: [], vende: [], justoPc: 0, ofertaPc: 0, trueque: { pcDm: 0, pcJug: 0 }, estado: 'propuesto', creada: a.fecha, actualizada: a.fecha });
+    }
+    case 'cambiar-trueque': {
+      const x = trato(e, a.tratoId);
+      if (!x?.trueque || x.estado !== 'propuesto') throw new ErrorAccion('Ese trueque ya terminó');
+      const t = tienda(e, x.tiendaId);
+      if (!t) throw new ErrorAccion('Esa tienda ya no existe');
+      const pc = (v: number | undefined, antes: number) => (v == null ? antes : Number.isFinite(v) && v >= 0 ? Math.round(v) : (() => { throw new ErrorAccion('Esas monedas no valen'); })());
+      const compra = a.compra ? a.compra.filter((c) => c.cantidad >= 1 && t.articulos.some((y) => y.id === c.articuloId)).slice(0, LINEAS_MAX).map((c) => ({ articuloId: c.articuloId, cantidad: Math.floor(c.cantidad) })) : x.compra;
+      const vende = a.vende ? a.vende.filter((v) => v.cantidad >= 1).slice(0, LINEAS_MAX).map((v) => {
+        const o = e.objetos.find((y) => y.id === v.objetoId);
+        if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) throw new ErrorAccion('Solo ofreces lo que llevas');
+        return { objetoId: v.objetoId, cantidad: Math.min(o.cantidad, Math.floor(v.cantidad)) };
+      }) : x.vende;
+      const trueque = { pcDm: pc(a.pcDm, x.trueque.pcDm), pcJug: pc(a.pcJug, x.trueque.pcJug) };
+      // Cualquier cambio quita las dos aceptaciones
+      return ponerTrato(e, { ...x, compra, vende, trueque, ...(a.pagaCon ? { pagaCon: a.pagaCon } : {}), actualizada: a.fecha });
+    }
     case 'pedir-trastienda': {
       const t = tienda(e, a.tiendaId);
       if (!t || t.de) throw new ErrorAccion('Esa tienda ya no existe');
