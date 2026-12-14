@@ -45,8 +45,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-14 · Tiendas con escaparate, trastienda y trueque** (rama `cofre/tiendas-escaparate`, subida, de main 1ba8c80;
-**sin publicar**; **sin SQL**: lo que pide permisos lo resuelve la web del Máster, como los cofres). Encargo de la dueña
+**2026-12-14 · Tiendas con escaparate, trastienda y trueque** (rama `cofre/tiendas-escaparate`, de main 1ba8c80;
+**publicado en main el 2026-12-14 con el sí de la dueña**; **sin SQL**: lo que pide permisos lo resuelve la web del Máster, como los cofres). Encargo de la dueña
 (p1) con hoja de diseño aprobada (`diseno/Tiendas.dc.html`, 3 diseños sin personas dibujadas). Por fases:
 1. **Crear tienda** (`ui/tiendas/CrearTienda.tsx`, CSS `tn-`): ciudad, vendedor escrito (nombre, oficio, imagen),
    frase, diseño (taller de piedra, puesto de mercado, torre arcana), objetos de la Biblioteca primero y del compendio
