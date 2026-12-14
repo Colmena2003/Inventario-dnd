@@ -105,7 +105,7 @@ function VentanaTienda({ t, onEditar, onCerrar }: { t: Tienda; onEditar: () => v
   const escrito = pcDePo(Number(oferta.replace(',', '.')));
   const ofertaPc = sinPrecio || oferta.trim() === '' ? justo : soloVende ? -Math.abs(escrito) : escrito;
   const mios = estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pjId && !atrapado(o) && !(o.contenedor && estado.objetos.some((y) => y.dentroDe === o.id)));
-  const tratos = (estado.tratos ?? []).filter((x) => x.tiendaId === t.id && (esDm || x.personajeId === pjId)).sort((a, b) => b.actualizada - a.actualizada);
+  const tratos = (estado.tratos ?? []).filter((x) => !x.puerta && x.tiendaId === t.id && (esDm || x.personajeId === pjId)).sort((a, b) => b.actualizada - a.actualizada);
   const vendedor = vendedorDe(estado, t);
   const dinero = pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
   const quien = vendedor?.nombre.split(' ')[0] ?? 'el vendedor';

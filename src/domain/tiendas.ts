@@ -103,6 +103,10 @@ export interface Trato {
   /** El precio justo y la oferta del jugador, en pc (negativo: la tienda paga). */
   justoPc: number;
   ofertaPc: number;
+  /** No es un trato: es llamar a la puerta de la trastienda (fase 3). Va como trato porque es lo que el jugador puede
+   *  escribir en el servidor sin SQL nuevo. `pide`: espera al Máster; `tirada`: el Máster pide una tirada; `tirado`:
+   *  el jugador ya tiró (`total`). Abierta, el trato queda «cerrado»; negada, «rechazado». */
+  puerta?: { paso: 'pide' | 'tirada' | 'tirado'; habilidad?: string; cd?: number; total?: number };
   /** Compra al precio marcado desde el escaparate (sin regatear): se cierra en el acto. */
   alPrecio?: boolean;
   /** El jugador no pone precio: espera a que el vendedor (el Máster) diga cuánto da o cuánto pide. */
@@ -190,7 +194,7 @@ export const columnasTienda = (t: Pick<Tienda, 'abierta'>) => ({ acceso: t.abier
 export const columnasTrato = (t: Pick<Trato, 'personajeId'>) => ({ acceso: 'ninguno', para: t.personajeId });
 
 /** Lo que espera respuesta de quién: el Máster contesta a lo propuesto; el jugador, a la contraoferta. */
-export const esperaA = (t: Pick<Trato, 'estado'>): 'dm' | 'jugador' | null => (t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
+export const esperaA = (t: Pick<Trato, 'estado' | 'puerta'>): 'dm' | 'jugador' | null => (t.puerta ? null : t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
 
 // ── Escaparate (2026-12-12) ──
 
@@ -251,4 +255,17 @@ export function precioSugeridoPo(d: Partial<DatosFicha>): number {
   if (d.valorPo && d.valorPo > 0) return d.valorPo;
   const base = POR_RAREZA[d.rareza ?? 'común'] ?? 0;
   return d.tipo === 'pocion' || d.tipo === 'pergamino' || d.categoria === 'Pociones' || d.categoria === 'Pergaminos' ? base / 2 : base;
+}
+
+/** Los tratos de verdad (sin las llamadas a la puerta de la trastienda). */
+export const esTrato = (t: Trato) => !t.puerta;
+
+/** La llamada a la puerta que tiene en marcha un personaje en una tienda (si hay). */
+export const llamadaDe = (tratos: Trato[], tiendaId: string, personajeId: string) =>
+  tratos.find((t) => t.puerta && t.tiendaId === tiendaId && t.personajeId === personajeId && t.estado === 'propuesto');
+
+/** Si la party cumple el requisito de reputación de una tienda (null si no es de reputación). */
+export function cumpleReputacion(e: Pick<Estado, 'party'>, t: Pick<Tienda, 'ciudad' | 'requisito'>): boolean | null {
+  if (t.requisito?.tipo !== 'reputacion') return null;
+  return NIVELES_REPUTACION.indexOf(reputacionEn(e, t.ciudad)) >= NIVELES_REPUTACION.indexOf(t.requisito.nivel);
 }

@@ -2,7 +2,7 @@
 // una ventanita flotante (abajo a la derecha del cofre) que se abre sola al Máster y al jugador cuando el trato les
 // toca o cambia, con un aviso. «Luego» la esconde hasta el siguiente cambio. Pedido por la dueña el 2026-12-02.
 import { useEffect, useRef, useState } from 'react';
-import { esperaA, pcDePo, textoPc, vendedorDe, type Trato } from '../domain/tiendas';
+import { esperaA, esTrato, pcDePo, textoPc, vendedorDe, type Trato } from '../domain/tiendas';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
@@ -85,7 +85,8 @@ export function TratoEnDirecto() {
   const esDm = rol?.tipo === 'dm';
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
   const yo = esDm ? 'dm' : 'jugador';
-  const mios = (estado.tratos ?? []).filter((t) => esDm || (pjId && t.personajeId === pjId));
+  // Las llamadas a la puerta de la trastienda van aparte (tiendas/PuertaTrastienda.tsx)
+  const mios = (estado.tratos ?? []).filter((t) => esTrato(t) && (esDm || (pjId && t.personajeId === pjId)));
   // Lo que ya estaba al abrir la campaña no salta (salvo lo que espera respuesta); lo que se esconde, hasta que cambie
   const alAbrir = useRef<Map<string, number> | null>(null);
   if (!alAbrir.current) alAbrir.current = new Map((estado.tratos ?? []).map((t) => [t.id, t.actualizada]));

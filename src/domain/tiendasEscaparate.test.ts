@@ -9,7 +9,7 @@ import type { EntradaCompendio, EntradaObjeto } from './compendio';
 import { migrar } from './objetos';
 import { datosDeCompendio, entradasPlantilla, PLANTILLAS_TIENDA } from './plantillasTienda';
 import { repartir } from './tablas';
-import { categoriaTienda, idTrastienda, pctTienda, precioJusto, precioSugeridoPo, reputacionEn, tiendasDeLista, trastiendaDe, vendedorDe } from './tiendas';
+import { categoriaTienda, cumpleReputacion, esperaA, idTrastienda, pctTienda, precioJusto, precioSugeridoPo, reputacionEn, tiendasDeLista, trastiendaDe, vendedorDe } from './tiendas';
 import type { DatosFicha, Estado } from './tipos';
 
 let reloj = 1000;
@@ -156,5 +156,55 @@ describe('Escaparate de tiendas: comprar al precio marcado (fase 2)', () => {
     expect(motivoAccion(e, { tipo: 'responder-trato', tratoId: 'c4', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: 'otro', pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }] }, quien: ald })).toMatch(/tu personaje/);
     const pobre = { ...forja(), personajes: e0.personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: { ppt: 0, po: 1, pe: 0, pp: 0, pc: 0 } } : p)) };
     expect(() => hacer(pobre, { tipo: 'responder-trato', tratoId: 'c5', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }] } }, ald)).toThrow(/dinero/);
+  });
+});
+
+describe('Escaparate de tiendas: la puerta de la trastienda (fase 3)', () => {
+  const conTras = () => hacer(e0, {
+    tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: 'Forja', ciudad: 'Puerto Ámbar', abierta: true, vendedor: { nombre: 'Brunilda' }, requisito: { tipo: 'tirada', habilidad: 'persuasion', cd: 15 }, articulos: [{ id: 'a1', datos: espada, precioPo: 15 }] },
+    trastienda: { nombre: 'Trastienda', articulos: [{ id: 'r1', datos: { ...espada, nombre: 'Espada del ahogado' }, precioPo: 100 }] },
+  });
+  const lector = { esDm: false, personajes: [aldric.id] };
+  const recibe = (e: Estado) => filasPara(repartir(e), lector).filter((f) => f.t === 'tiendas').map((f) => f.id);
+
+  it('el jugador llama, el Máster pide la tirada, el jugador tira y el Máster abre: la trastienda llega a la party', () => {
+    let e = conTras();
+    expect(e.tiendas![0].conTrastienda).toBe(true);
+    e = hacer(e, { tipo: 'pedir-trastienda', tratoId: 'p1', tiendaId: 't1', personajeId: aldric.id }, ald);
+    expect(e.tratos![0]).toMatchObject({ puerta: { paso: 'pide' }, estado: 'propuesto' });
+    expect(() => hacer(e, { tipo: 'pedir-trastienda', tratoId: 'p2', tiendaId: 't1', personajeId: aldric.id }, ald)).toThrow(/espera/);
+    expect(motivoAccion(e, { tipo: 'responder-trastienda', tratoId: 'p1', respuesta: 'abrir', quien: ald })).toMatch(/Máster/);
+    e = hacer(e, { tipo: 'responder-trastienda', tratoId: 'p1', respuesta: 'tirada' });
+    expect(e.tratos![0].puerta).toMatchObject({ paso: 'tirada', habilidad: 'persuasion', cd: 15 });
+    e = hacer(e, { tipo: 'tirar-trastienda', tratoId: 'p1', total: 17 }, ald);
+    expect(e.tratos![0].puerta).toMatchObject({ paso: 'tirado', total: 17 });
+    expect(recibe(e)).toEqual(['t1']);
+    e = hacer(e, { tipo: 'responder-trastienda', tratoId: 'p1', respuesta: 'abrir' });
+    expect(e.tratos![0].estado).toBe('cerrado');
+    expect(recibe(e).sort()).toEqual(['t1', idTrastienda('t1')].sort());
+    // Dentro se compra como en los estantes
+    e = { ...e, personajes: e.personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: { ppt: 0, po: 200, pe: 0, pp: 0, pc: 0 } } : p)) };
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'c1', respuesta: 'comprar', comprar: { tiendaId: idTrastienda('t1'), personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'r1', cantidad: 1 }] } }, ald);
+    expect(e.objetos.at(-1)?.nombre).toBe('Espada del ahogado');
+    // Y el Máster la vuelve a cerrar
+    e = hacer(e, { tipo: 'abrir-trastienda', tiendaId: 't1', abierta: false });
+    expect(recibe(e)).toEqual(['t1']);
+  });
+
+  it('el Máster se niega: queda apuntado y se puede volver a llamar; la llamada no sale como trato', () => {
+    let e = hacer(conTras(), { tipo: 'pedir-trastienda', tratoId: 'p1', tiendaId: 't1', personajeId: aldric.id }, ald);
+    expect(esperaA(e.tratos![0])).toBeNull();
+    e = hacer(e, { tipo: 'responder-trastienda', tratoId: 'p1', respuesta: 'negar' });
+    expect(e.tratos![0].estado).toBe('rechazado');
+    expect(JSON.stringify(e.registro?.at(-1))).toMatch(/no deja pasar/);
+    expect(motivoAccion(e, { tipo: 'pedir-trastienda', tratoId: 'p2', tiendaId: 't1', personajeId: aldric.id, quien: ald })).toBeNull();
+    expect(motivoAccion(e, { tipo: 'tirar-trastienda', tratoId: 'p1', total: 20, quien: ald })).toMatch(/pedido/);
+  });
+
+  it('el requisito de reputación se cumple desde ese nivel', () => {
+    const t = { ciudad: 'Puerto Ámbar', requisito: { tipo: 'reputacion' as const, nivel: 'amistosa' as const } };
+    expect(cumpleReputacion(e0, t)).toBe(false);
+    expect(cumpleReputacion(hacer(e0, { tipo: 'reputacion-tiendas', ciudad: 'Puerto Ámbar', nivel: 'venerada' }), t)).toBe(true);
+    expect(cumpleReputacion(e0, { requisito: { tipo: 'tirada', habilidad: 'persuasion', cd: 10 } })).toBeNull();
   });
 });

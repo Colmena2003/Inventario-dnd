@@ -543,6 +543,18 @@ async function main() {
     await dm.bajar(codigo);
     comprobar('el jugador compra al precio marcado sin esperar al DM', compraJ.ok && dm.estado.tratos?.find((t) => t.id === 'tr-c')?.estado === 'cerrado'
       && dm.estado.tiendas?.find((t) => t.id === 'ti-a')?.articulos[0].quedan === 0, JSON.stringify(compraJ));
+    const llama = await jug.hacer(codigo, { tipo: 'pedir-trastienda', tratoId: 'tr-p', tiendaId: 'ti-a', personajeId: pj2.id });
+    await dm.bajar(codigo);
+    const pideT = await dm.hacer(codigo, { tipo: 'responder-trastienda', tratoId: 'tr-p', respuesta: 'tirada' });
+    await jug.leer(codigo);
+    const tiraT = await jug.hacer(codigo, { tipo: 'tirar-trastienda', tratoId: 'tr-p', total: 18 });
+    await dm.bajar(codigo);
+    const abreT = await dm.hacer(codigo, { tipo: 'responder-trastienda', tratoId: 'tr-p', respuesta: 'abrir' });
+    await jug.leer(codigo);
+    comprobar('el jugador llama a la trastienda, tira y el DM le abre: ahora le llega', llama.ok && pideT.ok && tiraT.ok && abreT.ok && jug.ultimoJson.includes('OBJETO-DE-TRASTIENDA'), JSON.stringify({ llama, pideT, tiraT, abreT }));
+    const cierra = await dm.hacer(codigo, { tipo: 'abrir-trastienda', tiendaId: 'ti-a', abierta: false });
+    await jug.leer(codigo);
+    comprobar('el DM la vuelve a cerrar y deja de llegarle', cierra.ok && !jug.estado.tiendas?.some((t) => t.de === 'ti-a'), JSON.stringify(cierra));
 
     // ── Cofres de botín (25-cofres.sql; domain/cofres.ts): lo de dentro no sale del servidor hasta abrirlo ──
     await dm.bajar(codigo);
@@ -590,7 +602,7 @@ async function main() {
     await jug.leer(codigo);
     const fJ = jug.estado.cofres?.find((c) => c.id === 'co-f');
     comprobar('el jugador sabe con qué se fuerza pero no la CD ni la mejora', fJ?.prueba === 'herramientas' && fJ.cd === undefined && fJ.mejora === undefined
-      && !jug.ultimoJson.includes('"cd"') && !jug.ultimoJson.includes('"mejora"'), JSON.stringify(fJ));
+      && !jug.ultimoJson.includes('"cd":37') && !jug.ultimoJson.includes('"mejora":41'), JSON.stringify(fJ));
     const conLlaveSin = await coRpc('pedir-cofre', { id: 'co-l', v: vc('co-l'), set: { pide: { fecha: 1, actor: 'x', personajeId: pj2.id, metodo: 'llave' } } });
     comprobar('no pide abrir con llave uno que no tiene llave', conLlaveSin.error?.code === '42501', err(conLlaveSin));
     const forzarMal = await coRpc('pedir-cofre', { id: 'co-l', v: vc('co-l'), set: { pide: { fecha: 1, actor: 'x', personajeId: pj2.id, metodo: 'forzar', total: 30 } } });

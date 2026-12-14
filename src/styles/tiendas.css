@@ -218,3 +218,6 @@
 }
 .esc-pestana span { writing-mode: vertical-rl; font: 700 14px var(--f-titulo); letter-spacing: .18em; text-transform: uppercase; }
 .esc-pestana:hover { filter: brightness(1.1); }
+/* La puerta de la trastienda (fase 3: ui/tiendas/PuertaTrastienda.tsx): encima de la ventanita del trato */
+.ti-puerta { bottom: auto; top: 96px; border-color: #8a6a2f; }
+.dialogo .ti-puerta-req, .ti-puerta-req { margin: 0; text-align: left; font: 16px var(--f-datos); color: var(--texto); }

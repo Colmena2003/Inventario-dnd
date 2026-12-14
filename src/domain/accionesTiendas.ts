@@ -13,7 +13,7 @@ import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
 import type { Rol } from './roles';
 import {
-  ARTICULOS_MAX, bolsaDe, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, trastiendaDe, VENTA_PCT,
+  ARTICULOS_MAX, bolsaDe, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
   type NivelReputacion, type RequisitoTrastienda, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
@@ -37,7 +37,16 @@ export type CuerpoAccionTiendas =
   | { tipo: 'responder-trato'; tratoId: string; respuesta: 'aceptar' | 'rechazar' | 'contraofertar' | 'cancelar' | 'comprar'; precioPc?: number; comprar?: Compra }
   | { tipo: 'borrar-trato'; tratoId: string }
   /** Reputación de la party en una ciudad y/o los porcentajes de cada nivel (regla de mesa). Solo el Máster. */
-  | { tipo: 'reputacion-tiendas'; ciudad?: string; nivel?: NivelReputacion; pct?: Partial<Record<NivelReputacion, number>> };
+  | { tipo: 'reputacion-tiendas'; ciudad?: string; nivel?: NivelReputacion; pct?: Partial<Record<NivelReputacion, number>> }
+  // ── La puerta de la trastienda (fase 3) ──
+  /** Un jugador llama a la puerta: al Máster le llega el aviso. */
+  | { tipo: 'pedir-trastienda'; tratoId: string; tiendaId: string; personajeId: string }
+  /** El Máster contesta a una llamada (abrir, negarse o pedir la tirada del requisito). */
+  | { tipo: 'responder-trastienda'; tratoId: string; respuesta: 'abrir' | 'negar' | 'tirada' }
+  /** El jugador apunta lo que sacó en la tirada que le pidió el Máster. */
+  | { tipo: 'tirar-trastienda'; tratoId: string; total: number }
+  /** El Máster abre o cierra la trastienda de una tienda sin que nadie llame. */
+  | { tipo: 'abrir-trastienda'; tiendaId: string; abierta: boolean };
 
 export type TipoAccionTiendas = CuerpoAccionTiendas['tipo'];
 const mismosTipos: [TipoAccionTiendas] extends [NombreAccionTiendas] ? ([NombreAccionTiendas] extends [TipoAccionTiendas] ? true : never) : never = true;
@@ -83,6 +92,22 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       if (x.estado === 'propuesto') return !dm ? 'Ahora le toca responder al Máster' : a.respuesta === 'aceptar' && x.sinPrecio ? 'Di tú el precio: espera tu oferta' : null;
       if (x.estado === 'contraoferta') return a.respuesta === 'contraofertar' && !dm ? 'Para regatear otra vez, propón otro precio' : null;
       return 'Ese trato ya terminó';
+    }
+    case 'pedir-trastienda': {
+      if (!suyo(rol, a.personajeId)) return 'Solo llamas por tu personaje';
+      const t = tienda(e, a.tiendaId);
+      if (t && !t.abierta && !dm) return 'Esa tienda está cerrada';
+      if (t && !t.conTrastienda && !dm) return 'Esta tienda no tiene trastienda';
+      if (llamadaDe(e.tratos ?? [], a.tiendaId, a.personajeId)) return 'Ya has llamado: espera al Máster';
+      return null;
+    }
+    case 'responder-trastienda': case 'abrir-trastienda':
+      return dm ? null : 'La trastienda la abre el Máster';
+    case 'tirar-trastienda': {
+      const x = trato(e, a.tratoId);
+      if (!x?.puerta) return null;
+      if (!suyo(rol, x.personajeId)) return 'Esa tirada es de otro personaje';
+      return x.puerta.paso === 'tirada' && x.estado === 'propuesto' ? null : 'Nadie te ha pedido esa tirada';
     }
     case 'borrar-trato': {
       const x = trato(e, a.tratoId);
@@ -149,6 +174,14 @@ function conReputacion(e: Estado, ciudad?: string, nivel?: NivelReputacion, pct0
   const tiendas = { ...(ciudades && Object.keys(ciudades).length ? { ciudades } : {}), ...(pct && Object.keys(pct).length ? { pct } : {}) };
   const { tiendas: _t, ...reglas } = e.party.reglas ?? {};
   return { ...e, party: { ...e.party, reglas: Object.keys(tiendas).length ? { ...reglas, tiendas } : reglas } };
+}
+
+/** Abre o cierra la trastienda de una tienda: su fila se vuelve visible (o no) para la party. */
+function abrirTrastienda(e: Estado, t: Tienda, abierta: boolean, fecha: number): Estado {
+  const tr = trastiendaDe(e.tiendas ?? [], t);
+  if (!tr) throw new ErrorAccion('Esta tienda no tiene trastienda');
+  if (!!tr.abierta === abierta) return e;
+  return conTiendas(e, (e.tiendas ?? []).map((x) => (x.id !== tr.id ? x : abierta ? { ...x, abierta: true, actualizada: fecha } : (({ abierta: _a, ...y }) => ({ ...y, actualizada: fecha }))(x))));
 }
 
 /** Una línea en el registro de partida, como un «/me»: «Ana compró… en La Jarra Mellada». */
@@ -299,5 +332,43 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
     }
     case 'borrar-trato':
       return conTratos(e, (e.tratos ?? []).filter((x) => x.id !== a.tratoId));
+    case 'pedir-trastienda': {
+      const t = tienda(e, a.tiendaId);
+      if (!t || t.de) throw new ErrorAccion('Esa tienda ya no existe');
+      if (llamadaDe(e.tratos ?? [], t.id, a.personajeId)) throw new ErrorAccion('Ya has llamado: espera al Máster');
+      const x: Trato = { id: a.tratoId, tiendaId: t.id, personajeId: a.personajeId, pagaCon: 'personaje', compra: [], vende: [], justoPc: 0, ofertaPc: 0, puerta: { paso: 'pide' }, estado: 'propuesto', creada: a.fecha, actualizada: a.fecha };
+      return ponerTrato(e, x);
+    }
+    case 'tirar-trastienda': {
+      const x = trato(e, a.tratoId);
+      if (!x?.puerta) throw new ErrorAccion('Esa llamada ya no existe');
+      if (!Number.isFinite(a.total)) throw new ErrorAccion('Esa tirada no vale');
+      return ponerTrato(e, { ...x, puerta: { ...x.puerta, paso: 'tirado', total: Math.round(a.total) }, actualizada: a.fecha });
+    }
+    case 'responder-trastienda': {
+      const x = trato(e, a.tratoId);
+      if (!x?.puerta || x.estado !== 'propuesto') throw new ErrorAccion('Esa llamada ya terminó');
+      const t = tienda(e, x.tiendaId);
+      if (!t) throw new ErrorAccion('Esa tienda ya no existe');
+      const pj = e.personajes.find((p) => p.id === x.personajeId)?.nombre.split(' ')[0] ?? 'Alguien';
+      const quien = vendedorDe(e, t)?.nombre.split(' ')[0] ?? t.nombre;
+      if (a.respuesta === 'tirada') {
+        const r = t.requisito?.tipo === 'tirada' ? t.requisito : { habilidad: 'persuasion', cd: 15 };
+        return ponerTrato(e, { ...x, puerta: { paso: 'tirada', habilidad: r.habilidad, cd: r.cd }, actualizada: a.fecha });
+      }
+      if (a.respuesta === 'negar') {
+        const r = ponerTrato(e, { ...x, estado: 'rechazado', actualizada: a.fecha });
+        return nota(r, { ...a, quien: { ...a.quien, actor: quien } }, `no deja pasar a ${pj} a la trastienda de ${t.nombre}`);
+      }
+      const r = abrirTrastienda(ponerTrato(e, { ...x, estado: 'cerrado', actualizada: a.fecha }), t, true, a.fecha);
+      return nota(r, { ...a, quien: { ...a.quien, actor: quien } }, `abre la trastienda de ${t.nombre} a ${pj}`);
+    }
+    case 'abrir-trastienda': {
+      const t = tienda(e, a.tiendaId);
+      if (!t || t.de) throw new ErrorAccion('Esa tienda ya no existe');
+      // Cerrarla deja sin efecto las llamadas pendientes; abrirla, también (ya está abierta)
+      const r = conTratos(e, (e.tratos ?? []).map((x) => (x.puerta && x.tiendaId === t.id && x.estado === 'propuesto' ? { ...x, estado: a.abierta ? 'cerrado' : 'rechazado', actualizada: a.fecha } : x)));
+      return abrirTrastienda(r, t, a.abierta, a.fecha);
+    }
   }
 }

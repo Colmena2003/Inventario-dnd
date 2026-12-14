@@ -6,7 +6,7 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { norm } from '../../domain/texto';
 import {
-  categoriaTienda, CATEGORIAS_TIENDA, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctTienda, precioConPct, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
+  categoriaTienda, CATEGORIAS_TIENDA, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctTienda, precioConPct, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
   type Articulo, type CategoriaTienda, type Tienda, type Trato,
 } from '../../domain/tiendas';
 import type { Monedas, Objeto } from '../../domain/tipos';
@@ -73,7 +73,13 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   const maxCant = elegidos.length === 1 && elegidos[0].quedan != null ? elegidos[0].quedan : 99;
 
   const cambiarZona = (z: Zona) => {
-    if (z === 'trastienda' && !trasVisible) { avisar(tras ? 'La trastienda está cerrada' : 'Esta tienda no tiene trastienda'); return; }
+    if (z === 'trastienda' && !trasVisible) {
+      // Cerrada: se llama a la puerta y el Máster decide (PuertaTrastienda.tsx)
+      if (!pj) { avisar('Elige tu personaje para llamar'); return; }
+      if (llamadaDe(estado.tratos ?? [], t.id, pj.id)) { avisar('Ya has llamado: espera al Máster'); return; }
+      if (!hacerTiendas({ tipo: 'pedir-trastienda', tratoId: crypto.randomUUID(), tiendaId: t.id, personajeId: pj.id })) avisar(`Llamas a la puerta: ${vendedor?.nombre.split(' ')[0] ?? 'el vendedor'} lo pensará`);
+      return;
+    }
     setZona(z); setSel([]); setCant(1);
   };
   const elegir = (a: Articulo, ev: MouseEvent) => {
@@ -106,7 +112,8 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
       </div>
     ),
   });
-  const textoPuerta = tras?.abierta ? 'abierta' : t.requisito?.tipo === 'reputacion' ? `cerrada · desde ${NOMBRE_REPUTACION[t.requisito.nivel]}` : t.requisito?.tipo === 'tirada' ? `cerrada · tirada CD ${t.requisito.cd}` : 'cerrada';
+  const llamando = pj ? llamadaDe(estado.tratos ?? [], t.id, pj.id) : undefined;
+  const textoPuerta = tras?.abierta ? 'abierta' : llamando ? 'has llamado' : t.requisito?.tipo === 'reputacion' ? `cerrada · desde ${NOMBRE_REPUTACION[t.requisito.nivel]}` : t.requisito?.tipo === 'tirada' ? `cerrada · tirada CD ${t.requisito.cd}` : 'cerrada';
   const mios = pj ? estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj.id && !o.dentroDe) : [];
 
   return (
@@ -119,6 +126,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
           {t.ciudad && <span className="esc-ciudad">{t.ciudad}</span>}
           <span style={{ flex: 1 }} />
           {t.ciudad && <span className={`esc-rep r-${nivel}`} title="La reputación es de la ciudad: todas sus tiendas la comparten">Reputación en {t.ciudad}: {NOMBRE_REPUTACION[nivel]} <b>{pct > 0 ? '+' : ''}{pct} %</b></span>}
+          {esDm && tras && <button type="button" className="btn sec" onClick={() => hacerTiendas({ tipo: 'abrir-trastienda', tiendaId: t.id, abierta: !tras.abierta })}>{tras.abierta ? 'Cerrar la trastienda' : 'Abrir la trastienda'}</button>}
           {esDm && <button type="button" className="btn sec" onClick={() => hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t.id, datos: { ...t, abierta: !t.abierta } })}>{t.abierta ? 'Cerrar la tienda' : 'Abrir la tienda'}</button>}
           {esDm && <button type="button" className="btn sec" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>}
           <button type="button" className="ibtn" aria-label="Salir de la tienda" onClick={onCerrar}><Icono d={UI.cruz} /></button>
@@ -142,8 +150,8 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
 
         <section className="esc-genero" aria-label="Lo que se vende aquí">
           <header>
-            <h3>{activa ? nombreZona(diseno, activa) : 'Nada a la venta'}</h3>
-            <small>{activa === 'trastienda' ? 'trastienda' : activa ? NOMBRE_CATEGORIA[activa].toLocaleLowerCase('es') : ''}</small>
+            <h3>{activa === 'trastienda' ? 'Trastienda' : activa ? nombreZona(diseno, activa) : 'Nada a la venta'}</h3>
+            <small>{activa === 'trastienda' ? (tras?.abierta ? 'abierta para la party' : 'cerrada: solo la ves tú') : activa ? NOMBRE_CATEGORIA[activa].toLocaleLowerCase('es') : ''}</small>
           </header>
           {lista.length === 0 ? <p className="esc-vacio">{activa ? 'No queda nada aquí.' : 'Esta tienda aún no vende nada.'}</p> : (
             <div className="esc-rejilla" role="listbox" aria-label="Género" aria-multiselectable="true">

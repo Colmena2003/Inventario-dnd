@@ -54,6 +54,7 @@ const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), si
 // El Atlas lleva el lienzo del tablero (PixiJS, diferido dentro): solo se baja al abrirlo
 const CofresEnJuego = lazy(() => import('./ui/CofresEnJuego').then((m) => ({ default: m.CofresEnJuego }), sinPantalla('los cofres de botín')));
 const TratoEnDirecto = lazy(() => import('./ui/TratoEnDirecto').then((m) => ({ default: m.TratoEnDirecto }), sinPantalla('el trato en directo')));
+const PuertaTrastienda = lazy(() => import('./ui/tiendas/PuertaTrastienda').then((m) => ({ default: m.PuertaTrastienda }), sinPantalla('la puerta de la trastienda')));
 const Tiendas = lazy(() => import('./ui/Tiendas').then((m) => ({ default: m.Tiendas }), sinPantalla('las tiendas')));
 const Conocidos = lazy(() => import('./ui/Conocidos').then((m) => ({ default: m.Conocidos }), sinPantalla('los personajes conocidos')));
 const Atlas = lazy(() => import('./ui/atlas/Atlas').then((m) => ({ default: m.Atlas }), sinPantalla('el atlas')));
@@ -269,7 +270,7 @@ export default function App() {
             <Retratos activo={personajeActivo} onActivo={verPersonaje} />
             {herramientas.tablero && <BotonViaje en="cofre" onIr={() => irAWeb('mesa')} />}
             {/* El trato de tienda en curso, en directo, en cualquier pantalla del cofre (C-7) */}
-            {herramientas.tiendas && <Suspense fallback={null}><TratoEnDirecto /></Suspense>}
+            {herramientas.tiendas && <Suspense fallback={null}><TratoEnDirecto /><PuertaTrastienda /></Suspense>}
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {pestana === 'grupal' || !disponible ? (
               <>
