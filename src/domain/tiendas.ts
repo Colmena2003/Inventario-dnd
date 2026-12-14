@@ -83,6 +83,9 @@ export interface Tienda {
   conTrastienda?: boolean;
   /** Requisito de la trastienda (si tiene). */
   requisito?: RequisitoTrastienda;
+  /** Los trueques en marcha aquí (quién trata), para que los compañeros puedan ayudar (fase 5). Lo apunta la app del
+   *  Máster (sincronizar-trueques): los compañeros no ven el trueque, que es solo del que trata. */
+  truecan?: { truequeId: string; personajeId: string }[];
   /** Si es la trastienda de otra tienda: su id. Va en otra fila para que lo de dentro no llegue a los jugadores
    *  mientras esté cerrada (`abierta`); no sale en la lista de tiendas. */
   de?: string;
@@ -109,7 +112,10 @@ export interface Trato {
   puerta?: { paso: 'pide' | 'tirada' | 'tirado'; habilidad?: string; cd?: number; total?: number };
   /** Trueque (fase 4): la oferta del Máster son `compra` (de las existencias) y `pcDm`; la del jugador, `vende` (de su
    *  inventario) y `pcJug`. Se cierra cuando aceptan los dos; cualquier cambio de oferta quita las dos aceptaciones. */
-  trueque?: { pcDm: number; pcJug: number; aceptaDm?: boolean; aceptaJug?: boolean };
+  trueque?: { pcDm: number; pcJug: number; aceptaDm?: boolean; aceptaJug?: boolean; ayudas?: Ayudado[] };
+  /** Ayuda de un compañero a un trueque (fase 5): fila propia del compañero (`personajeId`), que el servidor le deja
+   *  escribir. La app del Máster copia sus líneas al trueque (`trueque.ayudas`) y las cierra con él. */
+  ayuda?: { truequeId: string; lineas: LineaAyuda[] };
   /** Compra al precio marcado desde el escaparate (sin regatear): se cierra en el acto. */
   alPrecio?: boolean;
   /** El jugador no pone precio: espera a que el vendedor (el Máster) diga cuánto da o cuánto pide. */
@@ -125,6 +131,13 @@ export interface Trato {
   creada: number;
   actualizada: number;
 }
+
+/** Un objeto que pasa un compañero: «Para el trato» (lo cede: cuenta en la oferta del que trata) o «Véndelo por mí»
+ *  (la tienda se lo paga a su dueño). Sigue siendo suyo hasta que se cierra el trato. */
+export type ModoAyuda = 'trato' | 'vende';
+export interface LineaAyuda { objetoId: string; cantidad: number; modo: ModoAyuda }
+/** Copia en el trueque de una línea de ayuda, con su dueño y el nombre (el que trata no lee la fila del compañero). */
+export interface Ayudado extends LineaAyuda { personajeId: string; nombre: string }
 
 export const VENTA_PCT = 50;
 export const ARTICULOS_MAX = 200;
@@ -197,7 +210,7 @@ export const columnasTienda = (t: Pick<Tienda, 'abierta'>) => ({ acceso: t.abier
 export const columnasTrato = (t: Pick<Trato, 'personajeId'>) => ({ acceso: 'ninguno', para: t.personajeId });
 
 /** Lo que espera respuesta de quién: el Máster contesta a lo propuesto; el jugador, a la contraoferta. */
-export const esperaA = (t: Pick<Trato, 'estado' | 'puerta' | 'trueque'>): 'dm' | 'jugador' | null => (t.puerta || t.trueque ? null : t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
+export const esperaA = (t: Pick<Trato, 'estado' | 'puerta' | 'trueque' | 'ayuda'>): 'dm' | 'jugador' | null => (t.puerta || t.trueque || t.ayuda ? null : t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
 
 // ── Escaparate (2026-12-12) ──
 
@@ -261,7 +274,7 @@ export function precioSugeridoPo(d: Partial<DatosFicha>): number {
 }
 
 /** Los tratos de verdad (sin las llamadas a la puerta de la trastienda). */
-export const esTrato = (t: Trato) => !t.puerta && !t.trueque;
+export const esTrato = (t: Trato) => !t.puerta && !t.trueque && !t.ayuda;
 
 /** La llamada a la puerta que tiene en marcha un personaje en una tienda (si hay). */
 export const llamadaDe = (tratos: Trato[], tiendaId: string, personajeId: string) =>
@@ -280,6 +293,45 @@ export const truequeDe = (tratos: Trato[], tiendaId: string, personajeId: string
 /** Lo que vale cada oferta de un trueque, en pc: la del Máster, con la reputación; la del jugador, lo que paga la tienda. */
 export function valorTrueque(t: Tienda, objetos: Objeto[], x: Trato, pct = 0): { dm: number; jugador: number } {
   const dm = x.compra.reduce((s, c) => s + precioConPct(t.articulos.find((a) => a.id === c.articuloId)?.precioPo ?? 0, pct) * c.cantidad, 0) + (x.trueque?.pcDm ?? 0);
-  const jugador = x.vende.reduce((s, v) => { const o = objetos.find((y) => y.id === v.objetoId); return s + (o ? precioVentaPc(t, o) * v.cantidad : 0); }, 0) + (x.trueque?.pcJug ?? 0);
+  const vale = (id: string, n: number) => { const o = objetos.find((y) => y.id === id); return o ? precioVentaPc(t, o) * n : 0; };
+  const jugador = x.vende.reduce((s, v) => s + vale(v.objetoId, v.cantidad), 0) + (x.trueque?.pcJug ?? 0)
+    + (x.trueque?.ayudas ?? []).filter((y) => y.modo === 'trato').reduce((s, y) => s + vale(y.objetoId, y.cantidad), 0);
   return { dm, jugador };
+}
+
+// ── Ayuda de los compañeros (fase 5) ──
+
+/** Id de la fila de ayuda de un compañero a un trueque (una por compañero y trueque). */
+export const idAyuda = (truequeId: string, personajeId: string) => `${truequeId}~${personajeId}`;
+
+/** Las ayudas en marcha a un trueque (las filas de los compañeros, que solo ve el Máster entero). */
+export const ayudasA = (tratos: Trato[], truequeId: string) =>
+  tratos.filter((x) => x.ayuda?.truequeId === truequeId && x.estado === 'propuesto');
+
+/** Lo que debería copiar el trueque de sus ayudas: las líneas de objetos que siguen siendo de quien los pasa. */
+export function ayudadosDe(e: Pick<Estado, 'tratos' | 'objetos'>, truequeId: string): Ayudado[] {
+  const r: Ayudado[] = [];
+  for (const x of ayudasA(e.tratos ?? [], truequeId)) {
+    for (const l of x.ayuda!.lineas) {
+      const o = e.objetos.find((y) => y.id === l.objetoId);
+      if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) continue;
+      r.push({ objetoId: l.objetoId, cantidad: Math.min(l.cantidad, o.cantidad), modo: l.modo, personajeId: x.personajeId, nombre: o.nombre });
+    }
+  }
+  return r;
+}
+
+const mismasAyudas = (a: Ayudado[] = [], b: Ayudado[] = []) =>
+  a.length === b.length && a.every((x, i) => x.objetoId === b[i].objetoId && x.cantidad === b[i].cantidad && x.modo === b[i].modo && x.personajeId === b[i].personajeId && x.nombre === b[i].nombre);
+export { mismasAyudas };
+
+/** Lo que la tienda paga a cada dueño por lo que vende por él, en pc. */
+export function pagosAyuda(t: Tienda, objetos: Objeto[], ayudas: Ayudado[] = []): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const y of ayudas) {
+    if (y.modo !== 'vende') continue;
+    const o = objetos.find((z) => z.id === y.objetoId);
+    if (o) m.set(y.personajeId, (m.get(y.personajeId) ?? 0) + precioVentaPc(t, o) * y.cantidad);
+  }
+  return m;
 }

@@ -13,8 +13,8 @@ import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
 import type { Rol } from './roles';
 import {
-  ARTICULOS_MAX, bolsaDe, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
-  type NivelReputacion, type RequisitoTrastienda, type Tienda, type Trato,
+  ARTICULOS_MAX, ayudadosDe, ayudasA, bolsaDe, idAyuda, mismasAyudas, pagosAyuda, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
+  type LineaAyuda, type NivelReputacion, type RequisitoTrastienda, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
 import type { EntradaRegistro, Estado, Objeto } from './tipos';
@@ -52,7 +52,12 @@ export type CuerpoAccionTiendas =
   /** El jugador apunta lo que sacó en la tirada que le pidió el Máster. */
   | { tipo: 'tirar-trastienda'; tratoId: string; total: number }
   /** El Máster abre o cierra la trastienda de una tienda sin que nadie llame. */
-  | { tipo: 'abrir-trastienda'; tiendaId: string; abierta: boolean };
+  | { tipo: 'abrir-trastienda'; tiendaId: string; abierta: boolean }
+  /** Un compañero pasa (o retira) objetos al trueque de otro (fase 5): su lista entera, en su propia fila. */
+  | { tipo: 'ayudar-trueque'; tiendaId: string; truequeId: string; personajeId: string; lineas: LineaAyuda[] }
+  /** La app del Máster pone al día los trueques: quién trata en cada tienda, las ayudas copiadas al trueque y el cierre
+   *  de los que ya aceptaron los dos con ayudas (los objetos de los compañeros solo los mueve el Máster). */
+  | { tipo: 'sincronizar-trueques' };
 
 export type TipoAccionTiendas = CuerpoAccionTiendas['tipo'];
 const mismosTipos: [TipoAccionTiendas] extends [NombreAccionTiendas] ? ([NombreAccionTiendas] extends [TipoAccionTiendas] ? true : never) : never = true;
@@ -132,6 +137,18 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       if (!suyo(rol, x.personajeId)) return 'Esa tirada es de otro personaje';
       return x.puerta.paso === 'tirada' && x.estado === 'propuesto' ? null : 'Nadie te ha pedido esa tirada';
     }
+    case 'ayudar-trueque': {
+      if (!suyo(rol, a.personajeId)) return 'Solo ayudas con tu personaje';
+      const t = tienda(e, a.tiendaId);
+      if (t && !t.abierta && !dm) return 'Esa tienda está cerrada';
+      const quien = t?.truecan?.find((y) => y.truequeId === a.truequeId);
+      if (t && !quien) return 'Ese trueque ya terminó';
+      if (quien?.personajeId === a.personajeId) return 'Es tu propio trueque: ofrécelo ahí';
+      const x = trato(e, idAyuda(a.truequeId, a.personajeId));
+      return x && x.estado !== 'propuesto' ? 'Ese trueque ya terminó' : null;
+    }
+    case 'sincronizar-trueques':
+      return dm ? null : 'Eso lo hace la app del Máster';
     case 'borrar-trato': {
       const x = trato(e, a.tratoId);
       if (!x) return null;
@@ -269,11 +286,105 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   return { estado: r, resumen: `${resumen} en ${t.nombre} por ${precioPc < 0 ? `${textoPc(-precioPc)} a su favor` : textoPc(precioPc)}` };
 }
 
+/** Cambia un trato sin moverlo de sitio (la sincronización no reordena las filas). */
+const cambiarTrato = (e: Estado, t: Trato) => conTratos(e, (e.tratos ?? []).map((x) => (x.id === t.id ? t : x)));
+
+/**
+ * Cierra un trueque con sus ayudas (fase 5): primero lo del que trata (cerrarTrato) y luego lo de cada compañero: lo que
+ * pasó «Para el trato» se va a la tienda y lo que «Véndelo por mí» se le paga a su dueño. Las filas de ayuda quedan
+ * cerradas. Todo o nada: si algo falla, lanza ErrorAccion y no cambia nada.
+ */
+export function cerrarTrueque(e: Estado, x: Trato, fecha: number, actor: string): { estado: Estado; resumen: string } {
+  const tq = x.trueque!;
+  const ayudas = tq.ayudas ?? [];
+  if (!x.compra.length && !x.vende.length && !tq.pcDm && !tq.pcJug && !ayudas.length) throw new ErrorAccion('El trueque está vacío');
+  if (!mismasAyudas(ayudadosDe(e, x.id), ayudas)) throw new ErrorAccion('Han cambiado las ayudas de los compañeros: mirad otra vez la oferta');
+  const cerrado = cerrarTrato(e, x, tq.pcJug - tq.pcDm, fecha, actor);
+  if (!ayudas.length) return cerrado;
+  let r = cerrado.estado;
+  const t = tienda(r, x.tiendaId)!;
+  const pagos = pagosAyuda(t, e.objetos, ayudas);
+  const total = (id: string) => ayudas.filter((y) => y.objetoId === id).reduce((s, y) => s + y.cantidad, 0);
+  for (const y of ayudas) {
+    const o = r.objetos.find((z) => z.id === y.objetoId);
+    if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== y.personajeId) throw new ErrorAccion(`${y.nombre} ya no es de quien lo pasó`);
+    if (o.cantidad < total(o.id)) throw new ErrorAccion(`Ya no hay tantos: ${o.nombre}`);
+    if (atrapado(o)) throw new ErrorAccion(motivoMaldito(o));
+    if (o.contenedor && r.objetos.some((z) => z.dentroDe === o.id)) throw new ErrorAccion(`Vacía ${o.nombre} antes de pasarla`);
+  }
+  for (const y of ayudas) {
+    const o = r.objetos.find((z) => z.id === y.objetoId)!;
+    r = y.cantidad >= o.cantidad ? eliminarObjeto(r, o.id) : cambiarCantidad(r, o.id, o.cantidad - y.cantidad);
+  }
+  for (const [pjId, pc] of pagos) {
+    const pj = r.personajes.find((p) => p.id === pjId);
+    const delta = pj && deltaPago(pj.monedas, -pc, monedasActivas(r));
+    if (!delta) continue;
+    const pago = aplicarMonedas(r, [{ bolsa: { personajeId: pjId }, delta }], actor, `Vendido en ${t.nombre}: ${textoPc(pc)}`);
+    if (!pago.ok) throw new ErrorAccion(pago.motivo);
+    r = pago.estado;
+  }
+  for (const z of ayudasA(r.tratos ?? [], x.id)) {
+    const suyas = ayudas.filter((y) => y.personajeId === z.personajeId);
+    r = cambiarTrato(r, { ...z, estado: 'cerrado', ...(suyas.length ? { vendido: suyas.map((y) => `${y.cantidad > 1 ? `${y.cantidad} × ` : ''}${y.nombre}`) } : {}), ...(pagos.get(z.personajeId) ? { precioPc: -pagos.get(z.personajeId)! } : {}), actualizada: fecha });
+  }
+  const nombre = (id: string) => r.personajes.find((p) => p.id === id)?.nombre.split(' ')[0] ?? 'Alguien';
+  const duenos = [...new Set(ayudas.map((y) => y.personajeId))];
+  const extra = duenos.map((id) => {
+    const l = (m: string) => ayudas.filter((y) => y.personajeId === id && y.modo === m).map((y) => `${y.cantidad > 1 ? `${y.cantidad} × ` : ''}${y.nombre}`);
+    const [pone, vende] = [l('trato'), l('vende')];
+    return `${nombre(id)} ${[pone.length ? `puso ${pone.join(', ')}` : '', vende.length ? `vendió ${vende.join(', ')} por ${textoPc(pagos.get(id) ?? 0)}` : ''].filter(Boolean).join(' y ')}`;
+  });
+  return { estado: r, resumen: `${cerrado.resumen}; ${extra.join('; ')}` };
+}
+
+/**
+ * Lo que la app del Máster pone al día de los trueques, sin cerrar ninguno: quién trata en cada tienda (para que los
+ * compañeros lo vean), la copia de las ayudas en cada trueque (si cambia, se quitan las dos aceptaciones) y las ayudas
+ * de los trueques que ya terminaron. Devuelve el mismo estado si no hay nada que hacer.
+ */
+export function sincronizarTrueques(e: Estado, fecha: number): Estado {
+  let r = e;
+  const abiertos = (e.tratos ?? []).filter((x) => x.trueque && x.estado === 'propuesto');
+  const antes = e.tiendas ?? [];
+  const tiendas = antes.map((t) => {
+    if (t.de) return t;
+    const l = abiertos.filter((x) => x.tiendaId === t.id).map((x) => ({ truequeId: x.id, personajeId: x.personajeId }));
+    const ya = t.truecan ?? [];
+    if (l.length === ya.length && l.every((y, i) => y.truequeId === ya[i].truequeId && y.personajeId === ya[i].personajeId)) return t;
+    const { truecan: _t, ...sin } = t;
+    return { ...sin, ...(l.length ? { truecan: l } : {}), actualizada: fecha };
+  });
+  if (tiendas.some((t, i) => t !== antes[i])) r = conTiendas(r, tiendas);
+  for (const x of abiertos) {
+    const ay = ayudadosDe(r, x.id);
+    if (mismasAyudas(ay, x.trueque!.ayudas)) continue;
+    const { aceptaDm: _a, aceptaJug: _j, ayudas: _y, ...tq } = x.trueque!;
+    r = cambiarTrato(r, { ...x, trueque: { ...tq, ...(ay.length ? { ayudas: ay } : {}) }, actualizada: fecha });
+  }
+  for (const y of (r.tratos ?? []).filter((z) => z.ayuda && z.estado === 'propuesto')) {
+    const x = (r.tratos ?? []).find((z) => z.id === y.ayuda!.truequeId);
+    if (x?.estado === 'propuesto') continue;
+    r = cambiarTrato(r, { ...y, estado: 'cancelado', actualizada: fecha });
+  }
+  return r;
+}
+
+/** Los trueques con ayudas que ya aceptaron los dos: los cierra la app del Máster (el jugador no puede mover objetos
+ *  de sus compañeros). */
+export const truequesPorCerrar = (e: Estado) =>
+  (e.tratos ?? []).filter((x) => x.trueque?.ayudas?.length && x.trueque.aceptaDm && x.trueque.aceptaJug && x.estado === 'propuesto');
+
 /** Aplica la acción. Lanza ErrorAccion si ya no vale. */
 export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string; fecha: number; quien: { actor: string; rol: Rol | null } }): Estado {
   const actor = a.quien.actor;
   const cerrar = (x: Trato, precio: number) => {
     const { estado: r, resumen } = cerrarTrato(e, x, precio, a.fecha, actor);
+    const pj = e.personajes.find((p) => p.id === x.personajeId)?.nombre.split(' ')[0] ?? 'Alguien';
+    return nota(r, { ...a, quien: { ...a.quien, actor: pj } }, resumen);
+  };
+  const cerrarT = (x: Trato) => {
+    const { estado: r, resumen } = cerrarTrueque(e, x, a.fecha, actor);
     const pj = e.personajes.find((p) => p.id === x.personajeId)?.nombre.split(' ')[0] ?? 'Alguien';
     return nota(r, { ...a, quien: { ...a.quien, actor: pj } }, resumen);
   };
@@ -348,10 +459,10 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         if (x.estado !== 'propuesto') throw new ErrorAccion('Ese trueque ya terminó');
         if (a.respuesta === 'cancelar') return ponerTrato(e, { ...x, estado: esDm ? 'rechazado' : 'cancelado', actualizada: a.fecha });
         const tq = { ...x.trueque, ...(esDm ? { aceptaDm: true } : { aceptaJug: true }) };
-        if (!tq.aceptaDm || !tq.aceptaJug) return ponerTrato(e, { ...x, trueque: tq, actualizada: a.fecha });
+        // Con ayudas de compañeros, el que cierra es el Máster (su app, en cuanto aceptan los dos: sincronizar-trueques)
+        if (!tq.aceptaDm || !tq.aceptaJug || (tq.ayudas?.length && !esDm)) return ponerTrato(e, { ...x, trueque: tq, actualizada: a.fecha });
         // Aceptan los dos: todo cambia de manos a la vez (el jugador paga sus monedas y recibe las de la tienda)
-        if (!x.compra.length && !x.vende.length && !tq.pcDm && !tq.pcJug) throw new ErrorAccion('El trueque está vacío');
-        return cerrar({ ...x, trueque: tq }, tq.pcJug - tq.pcDm);
+        return cerrarT({ ...x, trueque: tq });
       }
       if (a.respuesta === 'cancelar') return ponerTrato(e, { ...x, estado: esDm ? 'rechazado' : 'cancelado', actualizada: a.fecha });
       if (a.respuesta === 'rechazar') return ponerTrato(e, { ...x, estado: esDm ? 'rechazado' : 'cancelado', actualizada: a.fecha });
@@ -382,9 +493,42 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) throw new ErrorAccion('Solo ofreces lo que llevas');
         return { objetoId: v.objetoId, cantidad: Math.min(o.cantidad, Math.floor(v.cantidad)) };
       }) : x.vende;
-      const trueque = { pcDm: pc(a.pcDm, x.trueque.pcDm), pcJug: pc(a.pcJug, x.trueque.pcJug) };
+      const trueque = { pcDm: pc(a.pcDm, x.trueque.pcDm), pcJug: pc(a.pcJug, x.trueque.pcJug), ...(x.trueque.ayudas ? { ayudas: x.trueque.ayudas } : {}) };
       // Cualquier cambio quita las dos aceptaciones
       return ponerTrato(e, { ...x, compra, vende, trueque, ...(a.pagaCon ? { pagaCon: a.pagaCon } : {}), actualizada: a.fecha });
+    }
+    case 'ayudar-trueque': {
+      const t = tienda(e, a.tiendaId);
+      if (!t?.truecan?.some((y) => y.truequeId === a.truequeId && y.personajeId !== a.personajeId)) throw new ErrorAccion('Ese trueque ya terminó');
+      const lineas = a.lineas.filter((l) => l.cantidad >= 1).slice(0, LINEAS_MAX).map((l) => {
+        const o = e.objetos.find((y) => y.id === l.objetoId);
+        if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== a.personajeId) throw new ErrorAccion('Solo pasas lo que llevas');
+        if (atrapado(o)) throw new ErrorAccion(motivoMaldito(o));
+        return { objetoId: l.objetoId, cantidad: Math.min(o.cantidad, Math.floor(l.cantidad)), modo: l.modo === 'vende' ? 'vende' as const : 'trato' as const };
+      });
+      const id = idAyuda(a.truequeId, a.personajeId);
+      const x = trato(e, id);
+      if (x && x.estado !== 'propuesto') throw new ErrorAccion('Ese trueque ya terminó');
+      const fila: Trato = x ? { ...x, ayuda: { truequeId: a.truequeId, lineas }, actualizada: a.fecha }
+        : { id, tiendaId: t.id, personajeId: a.personajeId, pagaCon: 'personaje', compra: [], vende: [], justoPc: 0, ofertaPc: 0, ayuda: { truequeId: a.truequeId, lineas }, estado: 'propuesto', creada: a.fecha, actualizada: a.fecha };
+      return x ? cambiarTrato(e, fila) : ponerTrato(e, fila);
+    }
+    case 'sincronizar-trueques': {
+      let r = sincronizarTrueques(e, a.fecha);
+      for (const x of truequesPorCerrar(r)) {
+        const pj = r.personajes.find((p) => p.id === x.personajeId)?.nombre.split(' ')[0] ?? 'Alguien';
+        try {
+          const c = cerrarTrueque(r, x, a.fecha, actor);
+          r = nota(c.estado, { ...a, id: `${a.id}:${x.id}`, quien: { ...a.quien, actor: pj } }, c.resumen);
+        } catch (err) {
+          if (!(err instanceof ErrorAccion)) throw err;
+          // No se puede cerrar: se quitan las aceptaciones (para no intentarlo una y otra vez) y se cuenta por qué
+          const { aceptaDm: _a, aceptaJug: _j, ...tq } = x.trueque!;
+          r = nota(cambiarTrato(r, { ...x, trueque: tq, actualizada: a.fecha }), { ...a, id: `${a.id}:${x.id}` }, `No se pudo cerrar el trueque de ${pj}: ${err.message}`);
+        }
+      }
+      // Lo cerrado sale de la tienda y de las ayudas en el mismo paso
+      return sincronizarTrueques(r, a.fecha);
     }
     case 'pedir-trastienda': {
       const t = tienda(e, a.tiendaId);

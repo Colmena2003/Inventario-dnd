@@ -250,3 +250,80 @@ describe('Escaparate de tiendas: trueque (fase 4)', () => {
     expect(() => hacer(e, { tipo: 'cambiar-trueque', tratoId: 'q1', pcJug: 1 }, ald)).toThrow(/terminó/);
   });
 });
+
+describe('Escaparate de tiendas: ayuda de los compañeros (fase 5)', () => {
+  const [, bryn] = e0.personajes;
+  const bry: Quien = { rol: { tipo: 'jugador', personajeId: bryn.id }, actor: 'Bryn' };
+  const pc = (e: Estado, id: string) => { const m = e.personajes.find((p) => p.id === id)!.monedas; return m.po * 100 + m.pp * 10 + m.pc; };
+  const de = (e: Estado, id: string) => e.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === id && !o.dentroDe && !o.contenedor && o.cantidad === 1);
+  const sinc = (e: Estado) => hacer(e, { tipo: 'sincronizar-trueques' });
+  const abierto = () => sinc(hacer({ ...forja(), personajes: forja().personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: { ppt: 0, po: 50, pe: 0, pp: 0, pc: 0 } } : p)) }, { tipo: 'abrir-trueque', tratoId: 'q1', tiendaId: 't1', personajeId: aldric.id }, ald));
+
+  it('la app del Máster apunta en la tienda quién trata (lo ven los compañeros) y lo quita al terminar', () => {
+    let e = abierto();
+    expect(e.tiendas![0].truecan).toEqual([{ truequeId: 'q1', personajeId: aldric.id }]);
+    expect(motivoAccion(e, { tipo: 'sincronizar-trueques', quien: bry })).toMatch(/Máster/);
+    // La fila de la tienda llega a la party; el trueque, solo a quien trata
+    const filas = filasPara(repartir(e), { esDm: false, personajes: [bryn.id] });
+    expect(filas.some((f) => f.t === 'tiendas' && f.id === 't1')).toBe(true);
+    expect(filas.some((f) => f.t === 'tratos' && f.id === 'q1')).toBe(false);
+    e = sinc(hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'cancelar' }, ald));
+    expect(e.tiendas![0].truecan).toBeUndefined();
+  });
+
+  it('un compañero pasa objetos en su fila; el trueque los copia con su dueño y quita las aceptaciones; se retiran', () => {
+    let e = abierto();
+    const [daga, yelmo] = de(e, bryn.id);
+    expect(motivoAccion(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: aldric.id, lineas: [], quien: ald })).toMatch(/propio trueque/);
+    expect(motivoAccion(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: aldric.id, lineas: [], quien: bry })).toMatch(/tu personaje/);
+    expect(() => hacer(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: bryn.id, lineas: [{ objetoId: de(e, aldric.id)[0].id, cantidad: 1, modo: 'trato' }] }, bry)).toThrow(/lo que llevas/);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'aceptar' }, ald);
+    e = hacer(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: bryn.id, lineas: [{ objetoId: daga.id, cantidad: 1, modo: 'trato' }, { objetoId: yelmo.id, cantidad: 1, modo: 'vende' }] }, bry);
+    const fila = e.tratos!.find((x) => x.ayuda)!;
+    expect(fila).toMatchObject({ personajeId: bryn.id, estado: 'propuesto' });
+    expect(filasPara(repartir(e), { esDm: false, personajes: [bryn.id] }).some((f) => f.t === 'tratos' && f.id === fila.id)).toBe(true);
+    expect(esperaA(fila)).toBeNull();
+    e = sinc(e);
+    const q = e.tratos!.find((x) => x.id === 'q1')!;
+    expect(q.trueque?.ayudas).toEqual([
+      { objetoId: daga.id, cantidad: 1, modo: 'trato', personajeId: bryn.id, nombre: daga.nombre },
+      { objetoId: yelmo.id, cantidad: 1, modo: 'vende', personajeId: bryn.id, nombre: yelmo.nombre },
+    ]);
+    expect(q.trueque?.aceptaJug).toBeUndefined();
+    // Retirar: la copia sigue a la fila
+    e = sinc(hacer(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: bryn.id, lineas: [] }, bry));
+    expect(e.tratos!.find((x) => x.id === 'q1')!.trueque?.ayudas).toBeUndefined();
+    expect(de(e, bryn.id).map((o) => o.id)).toContain(daga.id);
+  });
+
+  it('al aceptar los dos cierra el Máster: lo cedido va a la tienda y lo vendido se le paga a su dueño', () => {
+    let e = abierto();
+    const [daga, yelmo] = de(e, bryn.id);
+    e = hacer(e, { tipo: 'cambiar-trueque', tratoId: 'q1', compra: [{ articuloId: 'a1', cantidad: 1 }], pcJug: 500 }, ald);
+    e = sinc(hacer(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: bryn.id, lineas: [{ objetoId: daga.id, cantidad: 1, modo: 'trato' }, { objetoId: yelmo.id, cantidad: 1, modo: 'vende' }] }, bry));
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'aceptar' });
+    const [a0, b0] = [pc(e, aldric.id), pc(e, bryn.id)];
+    // El jugador acepta el último: con ayudas no cierra él (no puede mover lo de su compañero), espera a la app del Máster
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'aceptar' }, ald);
+    expect(e.tratos!.find((x) => x.id === 'q1')!.estado).toBe('propuesto');
+    e = sinc(e);
+    expect(e.tratos!.find((x) => x.id === 'q1')!.estado).toBe('cerrado');
+    expect(e.tratos!.find((x) => x.ayuda)!.estado).toBe('cerrado');
+    expect(pc(e, aldric.id)).toBe(a0 - 500);
+    const venta = Math.floor(((yelmo.valorPo ?? 0) * 100) / 2);
+    expect(pc(e, bryn.id) - b0).toBe(venta);
+    expect(e.objetos.some((o) => o.id === daga.id || o.id === yelmo.id)).toBe(false);
+    expect(e.tiendas![0].truecan).toBeUndefined();
+    expect((e.registro?.at(-1) as { texto?: string } | undefined)?.texto).toMatch(/; \S+ puso .* y vendió .* por /);
+  });
+
+  it('si el trueque se cancela, el compañero no pierde nada y su ayuda queda cancelada', () => {
+    let e = abierto();
+    const [daga] = de(e, bryn.id);
+    e = sinc(hacer(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: bryn.id, lineas: [{ objetoId: daga.id, cantidad: 1, modo: 'trato' }] }, bry));
+    e = sinc(hacer(e, { tipo: 'responder-trato', tratoId: 'q1', respuesta: 'cancelar' }, ald));
+    expect(e.tratos!.find((x) => x.ayuda)!.estado).toBe('cancelado');
+    expect(e.objetos.some((o) => o.id === daga.id)).toBe(true);
+    expect(motivoAccion(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: bryn.id, lineas: [], quien: bry })).toMatch(/terminó/);
+  });
+});

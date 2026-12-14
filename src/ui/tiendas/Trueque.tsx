@@ -3,16 +3,17 @@
 // monedas; encima de cada oferta se suma lo que vale. Clic en las existencias pide un objeto (va a la oferta del Máster)
 // y clic en el inventario lo ofrece; clic en una oferta lo quita. El trato se cierra cuando aceptan los dos y, si cambia
 // una oferta, se anulan las aceptaciones (accionesTiendas.ts: abrir-trueque, cambiar-trueque, responder-trato).
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { estiloDe, tirar, type Tirada } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { valorPc } from '../../domain/monedas';
 import { atrapado } from '../../domain/reglas';
+import { sincronizarTrueques, truequesPorCerrar } from '../../domain/accionesTiendas';
 import {
-  categoriaTienda, CATEGORIAS_TIENDA, NOMBRE_REPUTACION, pctTienda, precioConPct, precioVentaPc, reputacionEn, valorTrueque, vendedorDe,
-  type Articulo, type CategoriaTienda, type Tienda, type Trato,
+  categoriaTienda, CATEGORIAS_TIENDA, idAyuda, pagosAyuda, type Ayudado, type LineaAyuda, type ModoAyuda, NOMBRE_REPUTACION, pctTienda, precioConPct, precioVentaPc, reputacionEn, valorTrueque, vendedorDe,
+  textoPc, type Articulo, type CategoriaTienda, type Tienda, type Trato,
 } from '../../domain/tiendas';
-import type { Objeto } from '../../domain/tipos';
+import type { Estado, Objeto, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
@@ -24,6 +25,32 @@ import { Precio } from './Escaparate';
 
 const comoObjeto = (a: Articulo, cantidad = 1): Objeto => ({ ...(a.datos as Objeto), id: `art:${a.id}`, cantidad, propietario: { tipo: 'alijo' }, equipadoEn: null });
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
+
+/** El dueño de un objeto que pasa un compañero: su retrato (o su inicial) con su color. */
+function Dueno({ p }: { p?: Personaje }) {
+  if (!p) return null;
+  return (
+    <span className="tq-dueno" style={{ '--dueno': p.color } as CSSProperties} aria-hidden="true">
+      {p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : p.nombre.charAt(0)}
+    </span>
+  );
+}
+
+/** Un objeto que pasa un compañero, como casilla: con el color y el retrato de su dueño y, si lo vende, la marca. */
+function CasillaAyuda({ y, estado, onClick, onEnter, onLeave }: { y: Ayudado | (LineaAyuda & { personajeId: string; nombre?: string }); estado: Estado; onClick?: () => void; onEnter: (o: Objeto, el: Element) => void; onLeave: () => void }) {
+  const { ocultar } = useTooltip();
+  const p = estado.personajes.find((z) => z.id === y.personajeId);
+  const o0 = estado.objetos.find((z) => z.id === y.objetoId);
+  const o: Objeto = o0 ? { ...o0, cantidad: y.cantidad } : { id: y.objetoId, nombre: y.nombre ?? 'Objeto', cantidad: y.cantidad, rareza: 'común', propietario: { tipo: 'alijo' }, equipadoEn: null } as unknown as Objeto;
+  return (
+    <Ranura objeto={o} extra={`tq-ayuda ${y.modo === 'vende' ? 'vende' : ''}`} style={{ '--dueno': p?.color ?? '#c9a65a' } as CSSProperties}
+      etiqueta={`${o.nombre} ×${y.cantidad}, de ${primero(p?.nombre)}${y.modo === 'vende' ? ', para vender por él' : ', para el trato'}`}
+      onClick={onClick && (() => { ocultar(); onClick(); })} onPointerEnter={(ev: MouseEvent) => onEnter(o, ev.currentTarget)} onPointerLeave={onLeave}>
+      <Dueno p={p} />
+      {y.modo === 'vende' && <span className="tq-vende" aria-hidden="true">vende</span>}
+    </Ranura>
+  );
+}
 
 /** Filtros de las existencias y del inventario: todo o una categoría. */
 function Filtros({ valor, onCambiar }: { valor: CategoriaTienda | null; onCambiar: (c: CategoriaTienda | null) => void }) {
@@ -61,6 +88,8 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const avisar = useAvisar();
   const tooltip = useTooltip();
   useEscape(onCerrar);
+  const ocultarTip = tooltip.ocultar;
+  useEffect(() => () => ocultarTip(), [ocultarTip]);
   const esDm = rol?.tipo === 'dm';
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
   const pct = pctTienda(estado, t);
@@ -75,16 +104,24 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const pj = estado.personajes.find((p) => p.id === (x?.personajeId ?? pjId));
   const [filtroT, setFiltroT] = useState<CategoriaTienda | null>(null);
   const [filtroI, setFiltroI] = useState<CategoriaTienda | null>(null);
+  // Fase 5: los trueques de los compañeros en esta tienda (los apunta la app del Máster) y el que se está ayudando
+  const otros = esDm || !pjId ? [] : (t.truecan ?? []).filter((y) => y.personajeId !== pjId);
+  // El que se ayuda se recuerda aunque termine (para contar cómo acabó)
+  const [ayudado, setAyudado] = useState<{ truequeId: string; personajeId: string } | null>(null);
 
-  // El jugador empieza su trueque al entrar (uno por tienda); el Máster entra en los que haya
+  // El jugador empieza su trueque al entrar (uno por tienda); el Máster entra en los que haya. Si un compañero ya
+  // está truecando aquí y no tiene el suyo, entra a ayudarle (el suyo, con «Tu trueque»)
   const empezado = useRef(false);
   const empezar = () => { if (pjId) hacerTiendas({ tipo: 'abrir-trueque', tratoId: crypto.randomUUID(), tiendaId: t.id, personajeId: pjId }); };
   useEffect(() => {
     // Solo al entrar: si ya había uno, se sigue con ese; al cerrarse, no se abre otro solo («Otro trueque»)
     if (empezado.current || esDm || !pjId) return;
     empezado.current = true;
-    if (!abiertos.length) empezar();
+    if (abiertos.length) return;
+    if (otros.length) setAyudado(otros[0]);
+    else empezar();
   });
+  const irAMiTrueque = () => { setAyudado(null); if (!abiertos.length) { setUltimo(null); empezar(); } };
 
   const cambiar = (c: Omit<Extract<Parameters<typeof hacerTiendas>[0], { tipo: 'cambiar-trueque' }>, 'tipo' | 'tratoId'>) => { if (x) hacerTiendas({ tipo: 'cambiar-trueque', tratoId: x.id, ...c }); };
   const enOferta = (id: string) => x?.compra.filter((c) => c.articuloId === id).reduce((s, c) => s + c.cantidad, 0) ?? 0;
@@ -119,6 +156,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const existencias = t.articulos.filter((a) => !filtroT || categoriaTienda(a.datos) === filtroT);
   const inventario = mios.filter((o) => !filtroI || categoriaTienda(o) === filtroI);
   const dif = valor.jugador - valor.dm;
+  const pagos = x ? pagosAyuda(t, estado.objetos, x.trueque?.ayudas) : new Map<string, number>();
 
   return (
     <Capa>
@@ -135,15 +173,23 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
               {abiertos.map((y) => <button key={y.id} type="button" role="radio" aria-checked={y.id === x?.id} className={`tn-chip ${y.id === x?.id ? 'on' : ''}`} onClick={() => setElegido(y.id)}>{primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)}</button>)}
             </span>
           )}
+          {(otros.length > 0 || ayudado) && (
+            <span className="tq-quien" role="radiogroup" aria-label="Qué trueque">
+              <button type="button" role="radio" aria-checked={!ayudado} className={`tn-chip ${!ayudado ? 'on' : ''}`} onClick={irAMiTrueque}>Tu trueque</button>
+              {otros.map((y) => <button key={y.truequeId} type="button" role="radio" aria-checked={ayudado?.truequeId === y.truequeId} className={`tn-chip ${ayudado?.truequeId === y.truequeId ? 'on' : ''}`} onClick={() => setAyudado(y)}>Ayudar a {primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)}</button>)}
+            </span>
+          )}
           <button type="button" className="btn sec" onClick={onVolver}>Volver al escaparate</button>
           <button type="button" className="ibtn" aria-label="Salir de la tienda" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
-        {!x ? (
+        {ayudado && pjId ? (
+          <Ayuda t={t} truequeId={ayudado.truequeId} de={ayudado.personajeId} pjId={pjId} onMiTrueque={irAMiTrueque} />
+        ) : !x ? (
           <div className="tq-vacio">
             {terminado ? <p>{terminado.estado === 'cerrado' ? '¡Trato cerrado! Todo ha cambiado de manos.' : 'El trueque se ha cancelado.'}</p>
               : <p>{esDm ? 'Nadie está haciendo un trueque en esta tienda.' : 'Preparando el trueque…'}</p>}
-            {!esDm && pjId && terminado && <button type="button" className="btn pri" onClick={() => { setUltimo(null); empezar(); }}>Otro trueque</button>}
+            {!esDm && pjId && (terminado || otros.length > 0) && <button type="button" className="btn pri" onClick={() => { setUltimo(null); empezar(); }}>Otro trueque</button>}
           </div>
         ) : (
           <div className="tq-zonas">
@@ -167,7 +213,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
               <div className="tq-rejilla">
                 {x.compra.map((c) => {
                   const a = t.articulos.find((y) => y.id === c.articuloId);
-                  return a ? <Ranura key={c.articuloId} objeto={comoObjeto(a, c.cantidad)} etiqueta={`${a.datos.nombre} ×${c.cantidad}`} onClick={() => pedir(a, -1)}
+                  return a ? <Ranura key={c.articuloId} objeto={comoObjeto(a, c.cantidad)} etiqueta={`${a.datos.nombre} ×${c.cantidad}`} onClick={() => { tooltip.ocultar(); pedir(a, -1); }}
                     onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: quitar uno de la oferta', precioConPct(a.precioPo, pct))} onPointerLeave={tooltip.salir} /> : null;
                 })}
               </div>
@@ -181,10 +227,19 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
               <div className="tq-rejilla">
                 {x.vende.map((v) => {
                   const o = estado.objetos.find((y) => y.id === v.objetoId);
-                  return o ? <Ranura key={v.objetoId} objeto={{ ...o, cantidad: v.cantidad }} etiqueta={`${o.nombre} ×${v.cantidad}`} onClick={() => ofrecer(o, -1)}
+                  return o ? <Ranura key={v.objetoId} objeto={{ ...o, cantidad: v.cantidad }} etiqueta={`${o.nombre} ×${v.cantidad}`} onClick={() => { tooltip.ocultar(); ofrecer(o, -1); }}
                     onPointerEnter={(ev: MouseEvent) => tip(o, ev.currentTarget, esDm ? 'Lo ofrece el jugador' : 'Clic: quitar de tu oferta', precioVentaPc(t, o))} onPointerLeave={tooltip.salir} /> : null;
                 })}
+                {(x.trueque?.ayudas ?? []).map((y) => (
+                  <CasillaAyuda key={`${y.personajeId}:${y.objetoId}:${y.modo}`} y={y} estado={estado} onLeave={tooltip.salir}
+                    onEnter={(o, el) => tip(o, el, y.modo === 'vende' ? `${primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)} lo vende: la tienda le paga a él` : `Lo pone ${primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)} para el trato`, precioVentaPc(t, o))} />
+                ))}
               </div>
+              {pagos.size > 0 && (
+                <div className="tq-pagos">
+                  {[...pagos].map(([id, n]) => <span key={id}><Dueno p={estado.personajes.find((p) => p.id === id)} /> {primero(estado.personajes.find((p) => p.id === id)?.nombre)} cobra <Precio pc={n} /></span>)}
+                </div>
+              )}
               <Monedas pc={x.trueque?.pcJug ?? 0} editable={!esDm} etiqueta="Monedas que da el jugador" onCambiar={(n) => cambiar({ pcJug: n })} />
               {!esDm && (
                 <label className="tq-paga">Paga con
@@ -212,14 +267,14 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
           </div>
         )}
 
-        {x && (
+        {x && !ayudado && (
           <footer className="tq-pie">
             <div className="tq-dif"><small>Diferencia</small><b>{dif === 0 ? 'Las ofertas valen lo mismo' : <>El jugador ofrece <Precio pc={Math.abs(dif)} /> {dif > 0 ? 'más' : 'menos'}</>}</b></div>
             <span style={{ flex: 1 }} />
             {!esDm && <button type="button" className="btn sec" onClick={() => void tirarPersuasion()}>Tirar Persuasión</button>}
             <button type="button" className="btn pri" disabled={!!yoAcepto} onClick={() => hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'aceptar' })}>{yoAcepto ? 'Aceptado' : 'Aceptar el trato'}</button>
             <button type="button" className="btn sec" onClick={() => { if (confirm('¿Cancelar el trueque? Nadie pierde nada.')) hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'cancelar' }); }}>No hay trato</button>
-            <small className="tq-nota">Si alguien cambia una oferta, se quitan las dos aceptaciones. Al aceptar los dos, todo cambia de manos a la vez.</small>
+            <small className="tq-nota">Si alguien cambia una oferta, se quitan las dos aceptaciones. Al aceptar los dos, todo cambia de manos a la vez.{x.trueque?.ayudas?.length ? ' Con objetos de compañeros, el trato lo cierra la web del Máster en cuanto aceptáis los dos.' : ''}</small>
           </footer>
         )}
       </section>
@@ -228,14 +283,121 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
 }
 
 /**
+ * Ayudar al trueque de un compañero (fase 5): lo que le pasas, a la izquierda (clic: retirar uno), y tu inventario, a
+ * la derecha (clic: pasar uno, «Para el trato» o «Véndelo por mí»). Va en tu propia fila (ayudar-trueque); sigue
+ * siendo tuyo hasta que se cierra el trato y, si se cancela, no pierdes nada.
+ */
+function Ayuda({ t, truequeId, de, pjId, onMiTrueque }: { t: Tienda; truequeId: string; de: string; pjId: string; onMiTrueque: () => void }) {
+  const { estado, hacerTiendas } = useCofre();
+  const tooltip = useTooltip();
+  const [modo, setModo] = useState<ModoAyuda>('trato');
+  const [filtro, setFiltro] = useState<CategoriaTienda | null>(null);
+  const fila = (estado.tratos ?? []).find((x) => x.id === idAyuda(truequeId, pjId));
+  const activo = (t.truecan ?? []).some((y) => y.truequeId === truequeId);
+  const lineas = fila?.estado === 'propuesto' ? fila.ayuda?.lineas ?? [] : [];
+  const quien = primero(estado.personajes.find((p) => p.id === de)?.nombre);
+  const enviar = (l: LineaAyuda[]) => hacerTiendas({ tipo: 'ayudar-trueque', tiendaId: t.id, truequeId, personajeId: pjId, lineas: l });
+  const pasado = (id: string) => lineas.filter((l) => l.objetoId === id).reduce((n, l) => n + l.cantidad, 0);
+  const pasar = (o: Objeto) => {
+    if (pasado(o.id) >= o.cantidad) return;
+    const hay = lineas.find((l) => l.objetoId === o.id && l.modo === modo);
+    enviar(hay ? lineas.map((l) => (l === hay ? { ...l, cantidad: l.cantidad + 1 } : l)) : [...lineas, { objetoId: o.id, cantidad: 1, modo }]);
+  };
+  const retirar = (l: LineaAyuda) => enviar(lineas.map((z) => (z === l ? { ...z, cantidad: z.cantidad - 1 } : z)).filter((z) => z.cantidad > 0));
+  const mios = estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pjId && !o.dentroDe && !atrapado(o) && !(o.contenedor && estado.objetos.some((y) => y.dentroDe === o.id)));
+  const inventario = mios.filter((o) => !filtro || categoriaTienda(o) === filtro);
+  const vale = (m: ModoAyuda) => lineas.filter((l) => l.modo === m).reduce((n, l) => { const o = estado.objetos.find((y) => y.id === l.objetoId); return n + (o ? precioVentaPc(t, o) * l.cantidad : 0); }, 0);
+  const tip = (o: Objeto, el: Element, ayuda: string) => tooltip.mostrar(o, el, { ayuda, extra: <div className="esc-tip-precio"><span>La tienda paga</span><Precio pc={precioVentaPc(t, o)} /></div> });
+
+  if (!activo || (fila && fila.estado !== 'propuesto')) {
+    return (
+      <div className="tq-vacio">
+        <p>{fila?.estado === 'cerrado' ? `¡Trato cerrado! Lo que pasaste a ${quien} ya es de la tienda${fila.precioPc ? ' y te han pagado lo vendido' : ''}.`
+          : fila ? `El trueque de ${quien} ha terminado: no pierdes nada.` : `${quien} ya no está haciendo el trueque.`}</p>
+        <button type="button" className="btn pri" onClick={onMiTrueque}>Tu trueque</button>
+      </div>
+    );
+  }
+  return (
+    <div className="tq-zonas tq-ayudar">
+      <section className="tq-col tq-oferta" aria-label={`Lo que pasas a ${quien}`}>
+        <header><h3>Para {quien}</h3><small>lo que le pasas · clic: retirar uno</small></header>
+        <div className="sum"><span>Para el trato</span><Precio pc={vale('trato')} /></div>
+        <div className="tq-rejilla">
+          {lineas.map((l) => (
+            <CasillaAyuda key={`${l.objetoId}:${l.modo}`} y={{ ...l, personajeId: pjId }} estado={estado} onClick={() => retirar(l)} onLeave={tooltip.salir}
+              onEnter={(o, el) => tip(o, el, `${l.modo === 'vende' ? 'Véndelo por mí: la tienda te lo paga a ti' : `Para el trato: cuenta en la oferta de ${quien}`} · clic: retirar uno`)} />
+          ))}
+        </div>
+        <div className="sum"><span>La tienda te pagará</span><Precio pc={vale('vende')} /></div>
+        <p className="tq-estado">Sigue siendo tuyo hasta que se cierre el trato. Si se cancela, no pierdes nada.</p>
+        {lineas.length > 0 && <button type="button" className="btn sec" onClick={() => enviar([])}>Retirarlo todo</button>}
+      </section>
+      <section className="tq-col tq-ancha" aria-label="Tu inventario">
+        <header><h3>Tu inventario</h3><small>clic: pasárselo a {quien}</small></header>
+        <div className="tq-filtros" role="radiogroup" aria-label="Cómo lo pasas">
+          <button type="button" role="radio" aria-checked={modo === 'trato'} className={`tn-chip ${modo === 'trato' ? 'on' : ''}`} onClick={() => setModo('trato')}>Para el trato</button>
+          <button type="button" role="radio" aria-checked={modo === 'vende'} className={`tn-chip ${modo === 'vende' ? 'on' : ''}`} onClick={() => setModo('vende')}>Véndelo por mí</button>
+          <small className="tq-modo">{modo === 'trato' ? `Se lo cedes a ${quien} para su oferta.` : 'La tienda lo compra y el dinero es para ti.'}</small>
+        </div>
+        <Filtros valor={filtro} onCambiar={setFiltro} />
+        <div className="tq-rejilla">
+          {inventario.map((o) => {
+            const queda = o.cantidad - pasado(o.id);
+            return <Ranura key={o.id} objeto={{ ...o, cantidad: queda }} extra={queda === 0 ? 'tq-agotado' : ''} etiqueta={o.nombre} onClick={() => pasar(o)}
+              onPointerEnter={(ev: MouseEvent) => tip(o, ev.currentTarget, modo === 'trato' ? `Clic: pasárselo a ${quien} para el trato` : 'Clic: que lo venda por ti')} onPointerLeave={tooltip.salir} />;
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
  * Avisos del trueque, estés donde estés: al Máster, cuando alguien abre uno (con «Ir al trueque»); al jugador, cuando
- * el Máster acepta y cuando se cierra o se cancela. Montado en App, junto al trato en directo.
+ * el Máster acepta y cuando se cierra o se cancela; a los compañeros, cuando alguien empieza uno (con «Ayudar») y
+ * cuando se cierra o se cancela el trueque al que ayudan. Montado en App, junto al trato en directo.
+ * En la web del Máster, además, pone al día los trueques (sincronizar-trueques): quién trata en cada tienda, las
+ * ayudas de los compañeros y el cierre de los que llevan ayudas.
  */
 export function AvisoTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
-  const { estado, rol } = useCofre();
+  const { estado, rol, hacerTiendas } = useCofre();
   const avisar = useAvisar();
   const esDm = rol?.tipo === 'dm';
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
+
+  // ── La app del Máster pone al día los trueques (una vez por estado, para no repetir mientras llega) ──
+  const sincronizado = useRef<Estado | null>(null);
+  useEffect(() => {
+    if (!esDm || sincronizado.current === estado) return;
+    sincronizado.current = estado;
+    if (sincronizarTrueques(estado, 0) !== estado || truequesPorCerrar(estado).length) hacerTiendas({ tipo: 'sincronizar-trueques' });
+  }, [esDm, estado, hacerTiendas]);
+
+  // ── A los compañeros: alguien empieza un trueque (pueden ayudar); y cómo acaba el que ayudan ──
+  const companeros = pjId ? (estado.tiendas ?? []).flatMap((t) => (t.truecan ?? []).filter((y) => y.personajeId !== pjId).map((y) => ({ ...y, tiendaId: t.id }))) : [];
+  const vistosC = useRef<Set<string> | null>(null);
+  if (!vistosC.current) vistosC.current = new Set(companeros.map((y) => y.truequeId));
+  const [pideAyuda, setPideAyuda] = useState<{ truequeId: string; personajeId: string; tiendaId: string } | null>(null);
+  useEffect(() => {
+    for (const y of companeros) {
+      if (vistosC.current!.has(y.truequeId)) continue;
+      vistosC.current!.add(y.truequeId);
+      setPideAyuda(y);
+    }
+    if (pideAyuda && !companeros.some((y) => y.truequeId === pideAyuda.truequeId)) setPideAyuda(null);
+  });
+  const ayudas = pjId ? (estado.tratos ?? []).filter((x) => x.ayuda && x.personajeId === pjId) : [];
+  const vistasA = useRef<Map<string, string> | null>(null);
+  if (!vistasA.current) vistasA.current = new Map(ayudas.map((x) => [x.id, x.estado]));
+  useEffect(() => {
+    for (const x of ayudas) {
+      const antes = vistasA.current!.get(x.id);
+      vistasA.current!.set(x.id, x.estado);
+      if (antes === x.estado || x.estado === 'propuesto' || !x.ayuda?.lineas.length) continue;
+      avisar(x.estado === 'cerrado' ? `Trato cerrado: lo que pasaste ya es de la tienda${x.precioPc ? ` y te han pagado ${textoPc(-x.precioPc)}` : ''}` : 'El trueque al que ayudabas ha terminado: no pierdes nada');
+    }
+  });
   const mios = (estado.tratos ?? []).filter((x) => x.trueque && (esDm || x.personajeId === pjId));
   const firma = (x: Trato) => `${x.estado}:${x.trueque?.aceptaDm ? 1 : 0}${x.trueque?.aceptaJug ? 1 : 0}`;
   const vistos = useRef<Map<string, string> | null>(null);
@@ -260,7 +422,27 @@ export function AvisoTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
       else if (esDm && x.trueque?.aceptaJug && !jugAntes) avisar(`${pj} acepta el trueque`);
     }
   });
-  if (!esDm) return null;
+  if (!esDm) {
+    const ta = pideAyuda && (estado.tiendas ?? []).find((y) => y.id === pideAyuda.tiendaId);
+    // Ya ayudando (tiene su fila de ayuda en ese trueque), el aviso sobra
+    if (!pideAyuda || !ta || ayudas.some((x) => x.ayuda?.truequeId === pideAyuda.truequeId)) return null;
+    const quien = primero(estado.personajes.find((p) => p.id === pideAyuda.personajeId)?.nombre);
+    return (
+      <Capa>
+        <aside className="panel ti-directo ti-puerta" role="status" aria-label="Trueque de un compañero">
+          <Esquinas />
+          <header>
+            <span className="ti-directo-cara"><Icono d={UI.cofre} /></span>
+            <div><h2>{quien} está haciendo un trueque</h2><small>{ta.nombre} · puedes pasarle objetos</small></div>
+          </header>
+          <div className="ti-botones">
+            <button type="button" className="btn pri" onClick={() => { setPideAyuda(null); onIr(ta.id); }}>Ayudar</button>
+            <button type="button" className="btn sec" onClick={() => setPideAyuda(null)}>Luego</button>
+          </div>
+        </aside>
+      </Capa>
+    );
+  }
   const x = mios.find((y) => y.estado === 'propuesto' && nuevos.includes(y.id) && !luego.includes(y.id));
   if (!x) return null;
   const t = (estado.tiendas ?? []).find((y) => y.id === x.tiendaId);

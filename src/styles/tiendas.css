@@ -256,3 +256,21 @@
 .tq-quien { display: flex; gap: 6px; }
 .tq-vacio { grid-area: zonas; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
 .dialogo .tq-vacio p { font: italic 20px var(--f-datos); color: var(--t-9d917b); }
+
+/* ── Ayuda de los compañeros (fase 5): lo que pasa cada uno, con su color y su retrato ── */
+.tq-rejilla .slot.tq-ayuda { position: relative; border-color: var(--dueno); box-shadow: inset 0 0 0 2px var(--dueno); }
+.tq-dueno {
+  position: absolute; left: -5px; top: -5px; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; z-index: 2;
+  display: grid; place-items: center; background: var(--t-0b0907); border: 2px solid var(--dueno);
+  font: 700 12px var(--f-titulo); color: var(--dueno);
+}
+.tq-dueno img { width: 100%; height: 100%; object-fit: cover; }
+.tq-pagos .tq-dueno { position: static; display: inline-grid; vertical-align: middle; }
+.tq-vende {
+  position: absolute; left: 2px; right: 2px; bottom: 2px; z-index: 2; padding: 1px 0; text-align: center;
+  background: rgba(11, 9, 7, .85); font: 700 10px var(--f-titulo); letter-spacing: .08em; text-transform: uppercase; color: #e8c872;
+}
+.tq-pagos { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; background: var(--t-0b0907); border: 1px dashed #4d3e25; font: 14px var(--f-datos); color: var(--t-9d917b); }
+.tq-pagos > span { display: flex; align-items: center; gap: 8px; }
+.tq-zonas.tq-ayudar { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.tq-modo { font: italic 13px var(--f-datos); color: var(--t-8f846f); align-self: center; margin-left: 6px; }

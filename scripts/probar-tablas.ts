@@ -130,6 +130,8 @@ async function main() {
   const dm = await anonimo('DM', { rol: { tipo: 'dm' }, actor: 'DM' });
   const jug = await anonimo('Jugador', { rol: { tipo: 'jugador', personajeId: pj2.id }, actor: pj2.nombre });
   const fuera = await anonimo('Sin rol', { rol: null, actor: '' });
+  // Un segundo jugador, para la ayuda de los compañeros en el trueque (tiendas, fase 5)
+  const jug1 = await anonimo('Compañera', { rol: { tipo: 'jugador', personajeId: pj1.id }, actor: pj1.nombre });
   console.log(`Campaña ${codigo}\n`);
   try {
     let r = await dm.sb.rpc('crear_party', { p_id: codigo, p_estado: estado });
@@ -138,6 +140,8 @@ async function main() {
     comprobar('el DM pasa su campaña a tablas', !r.error && r.data === true, r.error?.message);
     r = await jug.sb.rpc('elegir_rol', { p_id: codigo, p_rol: 'jugador', p_personaje: pj2.id });
     comprobar('el jugador coge su personaje', !r.error, r.error?.message);
+    r = await jug1.sb.rpc('elegir_rol', { p_id: codigo, p_rol: 'jugador', p_personaje: pj1.id });
+    comprobar('la compañera coge el suyo', !r.error, r.error?.message);
 
     // ── Lo secreto, mirando la respuesta del servidor ──
     await dm.leer(codigo);
@@ -570,6 +574,39 @@ async function main() {
     await dm.bajar(codigo);
     comprobar('trueque: los dos ofrecen y, al aceptar el jugador el último, se cierra de una vez', reponer.ok && qA.ok && qC.ok && qD.ok && qDa.ok && qJa.ok
       && dm.estado.tratos?.find((t) => t.id === 'tr-q')?.estado === 'cerrado' && dm.estado.tiendas?.find((t) => t.id === 'ti-a')?.articulos[0].quedan === 4, JSON.stringify({ reponer, qA, qC, qD, qDa, qJa }));
+    // Ayuda de los compañeros (fase 5): la compañera pasa objetos en su propia fila y la app del Máster los junta y cierra
+    await jug.leer(codigo);
+    const aA = await jug.hacer(codigo, { tipo: 'abrir-trueque', tratoId: 'tr-q2', tiendaId: 'ti-a', personajeId: pj2.id });
+    const aC = await jug.hacer(codigo, { tipo: 'cambiar-trueque', tratoId: 'tr-q2', compra: [{ articuloId: 'ar1', cantidad: 1 }], pcJug: 1 });
+    await dm.bajar(codigo);
+    const aS1 = await dm.hacer(codigo, { tipo: 'sincronizar-trueques' });
+    await jug1.leer(codigo);
+    comprobar('la compañera ve que alguien trata en la tienda, pero no le llega su trueque', aA.ok && aC.ok && aS1.ok
+      && !!jug1.estado.tiendas?.find((t) => t.id === 'ti-a')?.truecan?.some((y) => y.truequeId === 'tr-q2') && !jug1.estado.tratos?.some((t) => t.id === 'tr-q2'), JSON.stringify({ aA, aC, aS1 }));
+    const deJ1 = jug1.estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj1.id && !o.dentroDe && !o.contenedor && !o.privadaPara);
+    const [cede, vendeJ1] = deJ1;
+    const aY = await jug1.hacer(codigo, { tipo: 'ayudar-trueque', tiendaId: 'ti-a', truequeId: 'tr-q2', personajeId: pj1.id, lineas: [{ objetoId: cede.id, cantidad: 1, modo: 'trato' }, { objetoId: vendeJ1.id, cantidad: 1, modo: 'vende' }] });
+    await dm.bajar(codigo);
+    const pc1 = (m: { po: number; pp: number; pc: number }) => m.po * 100 + m.pp * 10 + m.pc;
+    const antes1 = pc1(dm.estado.personajes.find((p) => p.id === pj1.id)!.monedas);
+    const aS2 = await dm.hacer(codigo, { tipo: 'sincronizar-trueques' });
+    await jug.leer(codigo);
+    comprobar('la compañera pasa objetos y al que trata le llegan con su dueña', aY.ok && aS2.ok
+      && jug.estado.tratos?.find((t) => t.id === 'tr-q2')?.trueque?.ayudas?.length === 2, JSON.stringify({ aY, aS2 }));
+    await dm.bajar(codigo);
+    const aDa = await dm.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-q2', respuesta: 'aceptar' });
+    await jug.leer(codigo);
+    const aJa = await jug.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-q2', respuesta: 'aceptar' });
+    await dm.bajar(codigo);
+    const sigueQ2 = dm.estado.tratos?.find((t) => t.id === 'tr-q2')?.estado;
+    const aS3 = await dm.hacer(codigo, { tipo: 'sincronizar-trueques' });
+    await dm.bajar(codigo);
+    await jug1.leer(codigo);
+    comprobar('al aceptar los dos lo cierra el Máster: lo de la compañera sale y le pagan lo vendido', aDa.ok && aJa.ok && aS3.ok && sigueQ2 === 'propuesto'
+      && dm.estado.tratos?.find((t) => t.id === 'tr-q2')?.estado === 'cerrado'
+      && !dm.estado.objetos.some((o) => o.id === cede.id || o.id === vendeJ1.id)
+      && pc1(dm.estado.personajes.find((p) => p.id === pj1.id)!.monedas) >= antes1
+      && jug1.estado.tratos?.find((t) => t.ayuda?.truequeId === 'tr-q2')?.estado === 'cerrado', JSON.stringify({ aDa, aJa, aS3, sigueQ2 }));
 
     // ── Cofres de botín (25-cofres.sql; domain/cofres.ts): lo de dentro no sale del servidor hasta abrirlo ──
     await dm.bajar(codigo);
