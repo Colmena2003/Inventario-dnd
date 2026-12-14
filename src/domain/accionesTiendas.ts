@@ -242,6 +242,11 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
           r = conTiendas(r, vieja ? (r.tiendas ?? []).map((x) => (x.id === tr.id ? tr : x)) : [...(r.tiendas ?? []), tr]);
         }
       }
+      // La marca de la puerta: la tienda sabe si tiene trastienda (sin decir qué hay dentro)
+      if (!t.de) {
+        const hay = !!trastiendaDe(r.tiendas ?? [], t);
+        if (hay !== !!t.conTrastienda) r = conTiendas(r, (r.tiendas ?? []).map((x) => (x.id !== t.id ? x : hay ? { ...x, conTrastienda: true } : (({ conTrastienda: _c, ...y }) => y)(x))));
+      }
       if (a.reputacion || a.pct) r = conReputacion(r, a.reputacion && t.ciudad ? t.ciudad : undefined, a.reputacion, a.pct);
       return r;
     }

@@ -79,6 +79,8 @@ export interface Tienda {
   frase?: string;
   /** El vendedor escrito aquí (las tiendas de antes lo tienen en `vendedorId`). */
   vendedor?: Vendedor;
+  /** Tiene trastienda (lo pone la acción al guardar): el jugador ve la puerta aunque no le llegue lo de dentro. */
+  conTrastienda?: boolean;
   /** Requisito de la trastienda (si tiene). */
   requisito?: RequisitoTrastienda;
   /** Si es la trastienda de otra tienda: su id. Va en otra fila para que lo de dentro no llegue a los jugadores

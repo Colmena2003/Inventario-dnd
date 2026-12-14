@@ -15,6 +15,7 @@ import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 import { CrearTienda } from './tiendas/CrearTienda';
+import { Escaparate } from './tiendas/Escaparate';
 import { TarjetaTrato } from './TratoEnDirecto';
 import '../styles/tiendas.css';
 
@@ -26,6 +27,8 @@ export function Tiendas() {
   const tiendas = tiendasDeLista(estado.tiendas ?? []);
   const [ver, setVer] = useState<string | null>(null);
   const [editar, setEditar] = useState<string | 'nueva' | null>(null);
+  /** El trueque (por ahora, la cesta y el regateo de siempre) se abre desde la pestaña del escaparate. */
+  const [trueque, setTrueque] = useState(false);
   const abierta = tiendas.find((t) => t.id === ver);
   const pendientes = (estado.tratos ?? []).filter((t) => esperaA(t) === (esDm ? 'dm' : 'jugador'));
 
@@ -70,7 +73,8 @@ export function Tiendas() {
         </ul>
       )}
 
-      {abierta && !editar && <VentanaTienda t={abierta} onEditar={() => setEditar(abierta.id)} onCerrar={() => setVer(null)} />}
+      {abierta && !editar && !trueque && <Escaparate t={abierta} onEditar={() => setEditar(abierta.id)} onCerrar={() => setVer(null)} onTrueque={() => setTrueque(true)} />}
+      {abierta && !editar && trueque && <VentanaTienda t={abierta} onEditar={() => setEditar(abierta.id)} onCerrar={() => setTrueque(false)} />}
       {editar && <CrearTienda t={editar === 'nueva' ? undefined : tiendas.find((x) => x.id === editar)} onCerrar={() => setEditar(null)} />}
     </main>
   );
