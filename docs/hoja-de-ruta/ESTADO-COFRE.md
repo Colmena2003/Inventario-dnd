@@ -45,6 +45,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-14 · Comparar con lo equipado** (rama `cofre/comparar-equipo`, de main da67e71; **sin SQL**; publicado en
+main el 2026-12-14 con el sí de la dueña). Encargo de la dueña, parte 1 de 2: al pasar el ratón por un objeto que se
+equipa, junto a su tarjeta sale la de lo que ya lleva el personaje en ese hueco, con el rótulo «Equipado» (como BG3).
+`domain/compararEquipo.ts` (`equipadosAComparar`: armas con la mano principal, escudo con la otra, anillos los dos;
+del alijo o de una tienda, con el personaje del jugador que mira; de un compañero, con lo suyo) + 4 pruebas;
+`ui/Tooltip.tsx` (las tarjetas juntas en `.tt-grupo`, a la derecha de la ranura o a la izquierda si no caben);
+novedad 2026-12-14-1918. 1607 pruebas y build en verde; probado en local («Mulán», como jugadora) con capa, espada,
+escudo, anillo, corona y el hacha de un compañero, sin errores. Parte 2, sin hacer: doble clic para equipar (sin
+quitar el doble clic de pociones y consumibles). Hablado y aparcado (la dueña lo consulta con el grupo): poner una
+antorcha a la ficha del tablero; hoy una antorcha no se puede equipar (sin `ranuraEquipo`) y el menú de la ficha no
+tiene luz.
+
 **2026-12-14 · Tiendas con escaparate, trastienda y trueque** (rama `cofre/tiendas-escaparate`, de main 1ba8c80;
 **publicado en main el 2026-12-14 con el sí de la dueña**; **sin SQL**: lo que pide permisos lo resuelve la web del Máster, como los cofres). Encargo de la dueña
 (p1) con hoja de diseño aprobada (`diseno/Tiendas.dc.html`, 3 diseños sin personas dibujadas). Por fases:
