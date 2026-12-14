@@ -357,22 +357,12 @@ function Ayuda({ t, truequeId, de, pjId, onMiTrueque }: { t: Tienda; truequeId: 
  * Avisos del trueque, estés donde estés: al Máster, cuando alguien abre uno (con «Ir al trueque»); al jugador, cuando
  * el Máster acepta y cuando se cierra o se cancela; a los compañeros, cuando alguien empieza uno (con «Ayudar») y
  * cuando se cierra o se cancela el trueque al que ayudan. Montado en App, junto al trato en directo.
- * En la web del Máster, además, pone al día los trueques (sincronizar-trueques): quién trata en cada tienda, las
- * ayudas de los compañeros y el cierre de los que llevan ayudas.
  */
 export function AvisoTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
-  const { estado, rol, hacerTiendas } = useCofre();
+  const { estado, rol } = useCofre();
   const avisar = useAvisar();
   const esDm = rol?.tipo === 'dm';
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
-
-  // ── La app del Máster pone al día los trueques (una vez por estado, para no repetir mientras llega) ──
-  const sincronizado = useRef<Estado | null>(null);
-  useEffect(() => {
-    if (!esDm || sincronizado.current === estado) return;
-    sincronizado.current = estado;
-    if (sincronizarTrueques(estado, 0) !== estado || truequesPorCerrar(estado).length) hacerTiendas({ tipo: 'sincronizar-trueques' });
-  }, [esDm, estado, hacerTiendas]);
 
   // ── A los compañeros: alguien empieza un trueque (pueden ayudar); y cómo acaba el que ayudan ──
   const companeros = pjId ? (estado.tiendas ?? []).flatMap((t) => (t.truecan ?? []).filter((y) => y.personajeId !== pjId).map((y) => ({ ...y, tiendaId: t.id }))) : [];
@@ -462,4 +452,21 @@ export function AvisoTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
       </aside>
     </Capa>
   );
+}
+
+/**
+ * La web del Máster pone al día los trueques (sincronizar-trueques): quién trata en cada tienda, las ayudas de los
+ * compañeros y el cierre de los que llevan ayudas. Montado en App en las dos webs (cofre y Mesa), como los cofres: el
+ * Máster puede estar en cualquiera. Una vez por estado, para no repetir mientras llega.
+ */
+export function SincronizarTrueques() {
+  const { estado, rol, hacerTiendas } = useCofre();
+  const esDm = rol?.tipo === 'dm';
+  const sincronizado = useRef<Estado | null>(null);
+  useEffect(() => {
+    if (!esDm || sincronizado.current === estado) return;
+    sincronizado.current = estado;
+    if (sincronizarTrueques(estado, 0) !== estado || truequesPorCerrar(estado).length) hacerTiendas({ tipo: 'sincronizar-trueques' });
+  }, [esDm, estado, hacerTiendas]);
+  return <></>;
 }

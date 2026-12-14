@@ -327,3 +327,27 @@ describe('Escaparate de tiendas: ayuda de los compañeros (fase 5)', () => {
     expect(motivoAccion(e, { tipo: 'ayudar-trueque', tiendaId: 't1', truequeId: 'q1', personajeId: bryn.id, lineas: [], quien: bry })).toMatch(/terminó/);
   });
 });
+
+describe('Escaparate de tiendas: datos para el tablero de investigación (fase 6)', () => {
+  it('tiendas, vendedores y objetos: solo lo que se tiene a la vista; la trastienda cerrada no sale', async () => {
+    const { fichaTiendaTablero, traiblesTienda, enlaceArticulo, enlaceVendedor } = await import('./tiendasTablero');
+    let e = forja();
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { ...e.tiendas![0] }, trastienda: { nombre: 'Trastienda', articulos: [{ id: 's1', datos: { ...espada, nombre: 'Espada del ahogado' }, precioPo: 4000, fichaId: 'f-x' }] } });
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: 't2', datos: { nombre: 'Cerrada', vendedor: { nombre: 'Nadie' }, articulos: [] } });
+    expect(fichaTiendaTablero(e, 'tienda', 't1', false)).toMatchObject({ nombre: 'La Forja de Brunilda', sub: 'Puerto  Ámbar · Puesto de mercado' });
+    expect(fichaTiendaTablero(e, 'vendedor', 't1', false)).toMatchObject({ nombre: 'Brunilda', sub: 'herrera · La Forja de Brunilda' });
+    expect(fichaTiendaTablero(e, 'tienda', 't2', false)).toMatchObject({ fuera: true });
+    expect(fichaTiendaTablero(e, 'tienda', 'nada', true)).toBeNull();
+    const tras = e.tiendas!.find((t) => t.de === 't1')!;
+    expect(fichaTiendaTablero(e, 'articulo', `${tras.id}:s1`, false)).toMatchObject({ fuera: true });
+    expect(fichaTiendaTablero(e, 'articulo', `${tras.id}:s1`, true)).toMatchObject({ nombre: 'Espada del ahogado', sub: 'Trastienda de La Forja de Brunilda' });
+    expect(traiblesTienda(e, 'tienda', false).map((x) => x.id)).toEqual(['t1']);
+    expect(traiblesTienda(e, 'tienda', true).map((x) => x.id).sort()).toEqual(['t1', 't2']);
+    expect(traiblesTienda(e, 'articulo', false).map((x) => x.nombre)).toEqual(['Espada larga']);
+    e = hacer(e, { tipo: 'abrir-trastienda', tiendaId: 't1', abierta: true });
+    expect(traiblesTienda(e, 'articulo', false).map((x) => x.nombre)).toContain('Espada del ahogado');
+    expect(enlaceArticulo(e, tras.id, 's1')).toEqual({ tipo: 'objeto', id: 'f-x' });
+    expect(enlaceArticulo(e, 't1', 'a1')).toEqual({ tipo: 'articulo', id: 't1:a1' });
+    expect(enlaceVendedor(e, 't1')).toEqual({ tipo: 'vendedor', id: 't1' });
+  });
+});
