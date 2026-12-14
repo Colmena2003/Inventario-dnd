@@ -14,10 +14,12 @@ import { useLienzo } from './lienzo';
 import { CANDADO, Icono, Ranura } from './piezas';
 import { TarjetaObjeto } from './TarjetaObjeto';
 
-type Pos = { objeto: Objeto; x: number; y: number; w: number };
+/** `ayuda` y `extra`: para quien enseña un objeto que no es del inventario (el escaparate de una tienda: su precio). */
+type Extra = { ayuda?: string; extra?: ReactNode };
+type Pos = { objeto: Objeto; x: number; y: number; w: number } & Extra;
 
 /** `salir`: el ratón deja la ranura; se cierra un momento después, salvo que entre en la tarjeta. */
-const C = createContext<{ mostrar: (o: Objeto, el: Element) => void; ocultar: () => void; salir: () => void }>({ mostrar: () => {}, ocultar: () => {}, salir: () => {} });
+const C = createContext<{ mostrar: (o: Objeto, el: Element, x?: Extra) => void; ocultar: () => void; salir: () => void }>({ mostrar: () => {}, ocultar: () => {}, salir: () => {} });
 export const useTooltip = () => useContext(C);
 
 const ANCHO = 392;
@@ -32,12 +34,12 @@ export function TooltipProvider({ lienzo, escala, children }: { lienzo: RefObjec
   const { arrastre } = useArrastre();
   const espera = useRef<number | undefined>(undefined);
 
-  const mostrar = useCallback((objeto: Objeto, el: Element) => {
+  const mostrar = useCallback((objeto: Objeto, el: Element, x?: Extra) => {
     const base = lienzo.current?.getBoundingClientRect();
     if (!base) return;
     window.clearTimeout(espera.current);
     const r = el.getBoundingClientRect();
-    setPos({ objeto, x: (r.left - base.left) / escala, y: (r.top - base.top) / escala, w: r.width / escala });
+    setPos({ objeto, x: (r.left - base.left) / escala, y: (r.top - base.top) / escala, w: r.width / escala, ...x });
   }, [lienzo, escala]);
 
   const ocultar = useCallback(() => { window.clearTimeout(espera.current); setPos(null); }, []);
@@ -85,8 +87,8 @@ function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => voi
       style={{ left, top, maxHeight: alto - ARRIBA - MARGEN }}
       onPointerEnter={onEntrar} onPointerLeave={onSalir}
       pesoKg={o.pesoKg * o.cantidad + (o.contenedor ? pesoContenidoCargaKg(estado, o) : 0)}
-      extra={o.contenedor ? <ContenidoBolsa bolsa={o} ve={puedeVerContenido(estado, actor, o)} /> : undefined}
-      ayuda={ayudaDe(o)}
+      extra={pos.extra ?? (o.contenedor ? <ContenidoBolsa bolsa={o} ve={puedeVerContenido(estado, actor, o)} /> : undefined)}
+      ayuda={pos.ayuda ?? ayudaDe(o)}
     />
   );
 }

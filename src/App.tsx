@@ -54,6 +54,9 @@ const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), si
 // El Atlas lleva el lienzo del tablero (PixiJS, diferido dentro): solo se baja al abrirlo
 const CofresEnJuego = lazy(() => import('./ui/CofresEnJuego').then((m) => ({ default: m.CofresEnJuego }), sinPantalla('los cofres de botín')));
 const TratoEnDirecto = lazy(() => import('./ui/TratoEnDirecto').then((m) => ({ default: m.TratoEnDirecto }), sinPantalla('el trato en directo')));
+const PuertaTrastienda = lazy(() => import('./ui/tiendas/PuertaTrastienda').then((m) => ({ default: m.PuertaTrastienda }), sinPantalla('la puerta de la trastienda')));
+const AvisoTrueque = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.AvisoTrueque }), sinPantalla('el aviso del trueque')));
+const SincronizarTrueques = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.SincronizarTrueques }), sinPantalla('los trueques')));
 const Tiendas = lazy(() => import('./ui/Tiendas').then((m) => ({ default: m.Tiendas }), sinPantalla('las tiendas')));
 const Conocidos = lazy(() => import('./ui/Conocidos').then((m) => ({ default: m.Conocidos }), sinPantalla('los personajes conocidos')));
 const Atlas = lazy(() => import('./ui/atlas/Atlas').then((m) => ({ default: m.Atlas }), sinPantalla('el atlas')));
@@ -113,7 +116,7 @@ export default function App() {
   useEffect(() => { if (propio) setActivo(propio); }, [propio, campana]);
   const personajeActivo = (activo && estado.personajes.some((p) => p.id === activo) ? activo : null) ?? propio ?? estado.personajes[0]?.id ?? null;
   /** Algo que abrir al llegar a una pestaña desde otra (el tablero de investigación abre la ficha de lo que trae). */
-  const [abrirEn, setAbrirEn] = useState<{ pestana: 'bestiario' | 'conocidos' | 'diario' | 'atlas'; id: string } | null>(null);
+  const [abrirEn, setAbrirEn] = useState<{ pestana: 'bestiario' | 'conocidos' | 'diario' | 'atlas' | 'tiendas'; id: string } | null>(null);
   // La ficha de un personaje abierta encima del tablero (ui/mesa/FichaEnMesa.tsx)
   const [fichaMesa, setFichaMesa] = useState<string | null>(null);
   const cerrarFichaMesa = useCallback(() => setFichaMesa(null), []);
@@ -269,7 +272,7 @@ export default function App() {
             <Retratos activo={personajeActivo} onActivo={verPersonaje} />
             {herramientas.tablero && <BotonViaje en="cofre" onIr={() => irAWeb('mesa')} />}
             {/* El trato de tienda en curso, en directo, en cualquier pantalla del cofre (C-7) */}
-            {herramientas.tiendas && <Suspense fallback={null}><TratoEnDirecto /></Suspense>}
+            {herramientas.tiendas && <Suspense fallback={null}><TratoEnDirecto /><PuertaTrastienda /><AvisoTrueque onIr={(id: string) => { setAbrirEn({ pestana: 'tiendas', id }); setPestana('tiendas'); }} /></Suspense>}
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {pestana === 'grupal' || !disponible ? (
               <>
@@ -313,7 +316,7 @@ export default function App() {
               </>
             ) : pestana === 'tiendas' ? (
               <>
-                <Tiendas />
+                <Tiendas abrir={abrirEn?.pestana === 'tiendas' ? abrirEn.id : undefined} />
                 {flotante()}
               </>
             ) : pestana === 'conocidos' ? (
@@ -375,6 +378,8 @@ export default function App() {
             <AvisosPeticiones />
             {/* Los cofres de botín: el aviso, la apertura que ven todos y la app del Máster que los abre (las dos webs) */}
             {herramientas.cofres && <Suspense fallback={null}><CofresEnJuego /></Suspense>}
+            {/* Los trueques de las tiendas: la app del Máster junta las ayudas y los cierra (las dos webs) */}
+            {herramientas.tiendas && <Suspense fallback={null}><SincronizarTrueques /></Suspense>}
             <AtajosCantidad />
             {party && <DialogoParty onCerrar={cerrarParty} avisar={avisar} nueva={recien} />}
           </MenuProvider>

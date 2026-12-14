@@ -2,7 +2,7 @@
 // una ventanita flotante (abajo a la derecha del cofre) que se abre sola al Máster y al jugador cuando el trato les
 // toca o cambia, con un aviso. «Luego» la esconde hasta el siguiente cambio. Pedido por la dueña el 2026-12-02.
 import { useEffect, useRef, useState } from 'react';
-import { esperaA, pcDePo, textoPc, type Trato } from '../domain/tiendas';
+import { esperaA, esTrato, pcDePo, textoPc, vendedorDe, type Trato } from '../domain/tiendas';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
@@ -34,7 +34,7 @@ export function TarjetaTrato({ t }: { t: Trato }) {
   const esDm = rol?.tipo === 'dm';
   const [precio, setPrecio] = useState('');
   const tienda = (estado.tiendas ?? []).find((x) => x.id === t.tiendaId);
-  const vendedor = primero((estado.conocidos ?? []).find((c) => c.id === tienda?.vendedorId)?.nombre ?? tienda?.nombre);
+  const vendedor = primero((tienda && vendedorDe(estado, tienda)?.nombre) ?? tienda?.nombre);
   const pj = estado.personajes.find((p) => p.id === t.personajeId);
   const cifra = cifraDe(esDm ? primero(pj?.nombre) : undefined);
   const mio = esperaA(t) === (esDm ? 'dm' : 'jugador');
@@ -85,7 +85,8 @@ export function TratoEnDirecto() {
   const esDm = rol?.tipo === 'dm';
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
   const yo = esDm ? 'dm' : 'jugador';
-  const mios = (estado.tratos ?? []).filter((t) => esDm || (pjId && t.personajeId === pjId));
+  // Las llamadas a la puerta de la trastienda van aparte (tiendas/PuertaTrastienda.tsx)
+  const mios = (estado.tratos ?? []).filter((t) => esTrato(t) && (esDm || (pjId && t.personajeId === pjId)));
   // Lo que ya estaba al abrir la campaña no salta (salvo lo que espera respuesta); lo que se esconde, hasta que cambie
   const alAbrir = useRef<Map<string, number> | null>(null);
   if (!alAbrir.current) alAbrir.current = new Map((estado.tratos ?? []).map((t) => [t.id, t.actualizada]));
@@ -98,8 +99,10 @@ export function TratoEnDirecto() {
       if (!nuevo(t) || avisados.current.get(t.id) === t.actualizada) continue;
       avisados.current.set(t.id, t.actualizada);
       const tienda = (estado.tiendas ?? []).find((x) => x.id === t.tiendaId);
-      const vendedor = primero((estado.conocidos ?? []).find((c) => c.id === tienda?.vendedorId)?.nombre ?? tienda?.nombre);
+      const vendedor = primero((tienda && vendedorDe(estado, tienda)?.nombre) ?? tienda?.nombre);
       const pj = primero(estado.personajes.find((p) => p.id === t.personajeId)?.nombre);
+      // Comprado al precio marcado: quien compra ya lo ve al comprar; al Máster le llega quién y dónde
+      if (t.alPrecio) { if (esDm) avisar(`${pj} ha comprado en ${tienda?.nombre ?? 'una tienda'}`); continue; }
       if (esperaA(t) === yo) avisar(esDm ? `${pj} quiere tratar con ${vendedor}` : `${vendedor} te responde`);
       else if (t.estado === 'cerrado') avisar(`Trato cerrado con ${vendedor}`);
     }
@@ -107,12 +110,13 @@ export function TratoEnDirecto() {
 
   if (!rol || rol.tipo === 'espectador') return null;
   const visibles = mios
-    .filter((t) => luego[t.id] !== t.actualizada && (esperaA(t) !== null || nuevo(t)))
+    // Lo comprado al precio marcado (escaparate) ya se avisa al comprar: no abre la ventanita del trato
+    .filter((t) => !t.alPrecio && luego[t.id] !== t.actualizada && (esperaA(t) !== null || nuevo(t)))
     .sort((a, b) => (esperaA(b) === yo ? 1 : 0) - (esperaA(a) === yo ? 1 : 0) || b.actualizada - a.actualizada);
   const t = visibles[0];
   if (!t) return null;
   const tienda = (estado.tiendas ?? []).find((x) => x.id === t.tiendaId);
-  const v = (estado.conocidos ?? []).find((c) => c.id === tienda?.vendedorId);
+  const v = tienda ? vendedorDe(estado, tienda) : undefined;
   const otros = visibles.filter((x) => esperaA(x) === yo).length - (esperaA(t) === yo ? 1 : 0);
   const terminado = esperaA(t) === null;
   return (

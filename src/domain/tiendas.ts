@@ -14,7 +14,7 @@
 // Todo en piezas de cobre (pc) para no perder céntimos. Puro.
 
 import { aMonedaAlta, CERO, CLAVES, valorPc, VALOR_PC, type Bolsa, type ClaveMoneda } from './monedas';
-import type { DatosFicha, Monedas, Objeto } from './tipos';
+import type { DatosFicha, Estado, Monedas, Objeto } from './tipos';
 
 export interface Articulo {
   id: string;
@@ -24,7 +24,40 @@ export interface Articulo {
   precioPo: number;
   /** Cuántos quedan; sin él, sin límite. */
   quedan?: number;
+  /** La ficha de la biblioteca de la que sale (escaparate, 2026-12-12): si es secreta, solo va a la trastienda. */
+  fichaId?: string;
 }
+
+/** El vendedor escrito en la propia tienda (escaparate, 2026-12-12): nombre, oficio, imagen. La party lo apunta en
+ *  «Personajes conocidos» con un botón (sin duplicar); hasta entonces no está en el registro. */
+export interface Vendedor {
+  nombre: string;
+  oficio?: string;
+  imagenUrl?: string;
+}
+
+/** Los tres diseños del escaparate (diseno/Tiendas.dc.html): mismas zonas, distinto aspecto. */
+export const DISENOS = ['taller', 'mercado', 'torre'] as const;
+export type DisenoTienda = (typeof DISENOS)[number];
+export const NOMBRE_DISENO: Record<DisenoTienda, string> = { taller: 'Taller de piedra', mercado: 'Puesto de mercado', torre: 'Torre arcana' };
+
+/** Reputación de la party en una ciudad: la comparten todas sus tiendas. */
+export const NIVELES_REPUTACION = ['hostil', 'neutral', 'amistosa', 'venerada'] as const;
+export type NivelReputacion = (typeof NIVELES_REPUTACION)[number];
+export const NOMBRE_REPUTACION: Record<NivelReputacion, string> = { hostil: 'Hostil', neutral: 'Neutral', amistosa: 'Amistosa', venerada: 'Venerada' };
+/** Regla de mesa por defecto (encargo de la dueña, 2026-12-11): recargo (+) o descuento (−) en lo que se compra. */
+export const PCT_REPUTACION: Record<NivelReputacion, number> = { hostil: 25, neutral: 0, amistosa: -10, venerada: -20 };
+
+/** Las reglas de las tiendas de la campaña (en `party.reglas.tiendas`): los porcentajes y la reputación por ciudad. */
+export interface ReglasTiendas {
+  pct?: Partial<Record<NivelReputacion, number>>;
+  ciudades?: Record<string, NivelReputacion>;
+}
+
+/** Qué hace falta para entrar en la trastienda: una reputación mínima o superar una tirada. */
+export type RequisitoTrastienda =
+  | { tipo: 'reputacion'; nivel: NivelReputacion }
+  | { tipo: 'tirada'; habilidad: string; cd: number };
 
 export interface Tienda {
   id: string;
@@ -38,6 +71,24 @@ export interface Tienda {
   ventaPct?: number;
   articulos: Articulo[];
   notas?: string;
+  // ── Escaparate (2026-12-12) ──
+  /** Ciudad: la reputación de la party es la de su ciudad. */
+  ciudad?: string;
+  diseno?: DisenoTienda;
+  /** Lo que dice el vendedor al entrar. */
+  frase?: string;
+  /** El vendedor escrito aquí (las tiendas de antes lo tienen en `vendedorId`). */
+  vendedor?: Vendedor;
+  /** Tiene trastienda (lo pone la acción al guardar): el jugador ve la puerta aunque no le llegue lo de dentro. */
+  conTrastienda?: boolean;
+  /** Requisito de la trastienda (si tiene). */
+  requisito?: RequisitoTrastienda;
+  /** Los trueques en marcha aquí (quién trata), para que los compañeros puedan ayudar (fase 5). Lo apunta la app del
+   *  Máster (sincronizar-trueques): los compañeros no ven el trueque, que es solo del que trata. */
+  truecan?: { truequeId: string; personajeId: string }[];
+  /** Si es la trastienda de otra tienda: su id. Va en otra fila para que lo de dentro no llegue a los jugadores
+   *  mientras esté cerrada (`abierta`); no sale en la lista de tiendas. */
+  de?: string;
   creada: number;
   actualizada: number;
 }
@@ -55,6 +106,18 @@ export interface Trato {
   /** El precio justo y la oferta del jugador, en pc (negativo: la tienda paga). */
   justoPc: number;
   ofertaPc: number;
+  /** No es un trato: es llamar a la puerta de la trastienda (fase 3). Va como trato porque es lo que el jugador puede
+   *  escribir en el servidor sin SQL nuevo. `pide`: espera al Máster; `tirada`: el Máster pide una tirada; `tirado`:
+   *  el jugador ya tiró (`total`). Abierta, el trato queda «cerrado»; negada, «rechazado». */
+  puerta?: { paso: 'pide' | 'tirada' | 'tirado'; habilidad?: string; cd?: number; total?: number };
+  /** Trueque (fase 4): la oferta del Máster son `compra` (de las existencias) y `pcDm`; la del jugador, `vende` (de su
+   *  inventario) y `pcJug`. Se cierra cuando aceptan los dos; cualquier cambio de oferta quita las dos aceptaciones. */
+  trueque?: { pcDm: number; pcJug: number; aceptaDm?: boolean; aceptaJug?: boolean; ayudas?: Ayudado[] };
+  /** Ayuda de un compañero a un trueque (fase 5): fila propia del compañero (`personajeId`), que el servidor le deja
+   *  escribir. La app del Máster copia sus líneas al trueque (`trueque.ayudas`) y las cierra con él. */
+  ayuda?: { truequeId: string; lineas: LineaAyuda[] };
+  /** Compra al precio marcado desde el escaparate (sin regatear): se cierra en el acto. */
+  alPrecio?: boolean;
   /** El jugador no pone precio: espera a que el vendedor (el Máster) diga cuánto da o cuánto pide. */
   sinPrecio?: boolean;
   contraofertaPc?: number;
@@ -69,6 +132,13 @@ export interface Trato {
   actualizada: number;
 }
 
+/** Un objeto que pasa un compañero: «Para el trato» (lo cede: cuenta en la oferta del que trata) o «Véndelo por mí»
+ *  (la tienda se lo paga a su dueño). Sigue siendo suyo hasta que se cierra el trato. */
+export type ModoAyuda = 'trato' | 'vende';
+export interface LineaAyuda { objetoId: string; cantidad: number; modo: ModoAyuda }
+/** Copia en el trueque de una línea de ayuda, con su dueño y el nombre (el que trata no lee la fila del compañero). */
+export interface Ayudado extends LineaAyuda { personajeId: string; nombre: string }
+
 export const VENTA_PCT = 50;
 export const ARTICULOS_MAX = 200;
 export const TIENDAS_MAX = 100;
@@ -78,9 +148,12 @@ export const pcDePo = (po: number) => Math.round(po * VALOR_PC.po);
 /** Lo que paga la tienda por un objeto (por unidad), en pc. */
 export const precioVentaPc = (t: Pick<Tienda, 'ventaPct'>, o: Pick<Objeto, 'valorPo'>) => Math.floor((pcDePo(o.valorPo ?? 0) * (t.ventaPct ?? VENTA_PCT)) / 100);
 
-/** El precio justo de un trato, en pc: lo que se compra menos lo que se vende. */
-export function precioJusto(t: Tienda, objetos: Objeto[], compra: Trato['compra'], vende: Trato['vende']): number {
-  const c = compra.reduce((s, x) => s + pcDePo(t.articulos.find((a) => a.id === x.articuloId)?.precioPo ?? 0) * x.cantidad, 0);
+/** Lo que cuesta un artículo (por unidad, en pc) con el recargo o descuento de la reputación (`pct`). */
+export const precioConPct = (precioPo: number, pct = 0) => Math.round((pcDePo(precioPo) * (100 + pct)) / 100);
+
+/** El precio justo de un trato, en pc: lo que se compra (con la reputación, `pct`) menos lo que se vende. */
+export function precioJusto(t: Tienda, objetos: Objeto[], compra: Trato['compra'], vende: Trato['vende'], pct = 0): number {
+  const c = compra.reduce((s, x) => s + precioConPct(t.articulos.find((a) => a.id === x.articuloId)?.precioPo ?? 0, pct) * x.cantidad, 0);
   const v = vende.reduce((s, x) => { const o = objetos.find((y) => y.id === x.objetoId); return s + (o ? precioVentaPc(t, o) * x.cantidad : 0); }, 0);
   return c - v;
 }
@@ -137,4 +210,128 @@ export const columnasTienda = (t: Pick<Tienda, 'abierta'>) => ({ acceso: t.abier
 export const columnasTrato = (t: Pick<Trato, 'personajeId'>) => ({ acceso: 'ninguno', para: t.personajeId });
 
 /** Lo que espera respuesta de quién: el Máster contesta a lo propuesto; el jugador, a la contraoferta. */
-export const esperaA = (t: Pick<Trato, 'estado'>): 'dm' | 'jugador' | null => (t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
+export const esperaA = (t: Pick<Trato, 'estado' | 'puerta' | 'trueque' | 'ayuda'>): 'dm' | 'jugador' | null => (t.puerta || t.trueque || t.ayuda ? null : t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
+
+// ── Escaparate (2026-12-12) ──
+
+/** Las reglas de tiendas de la campaña, con los porcentajes por defecto donde falten. */
+export function reglasTiendas(e: Pick<Estado, 'party'>): { pct: Record<NivelReputacion, number>; ciudades: Record<string, NivelReputacion> } {
+  const r = e.party.reglas?.tiendas;
+  return { pct: { ...PCT_REPUTACION, ...(r?.pct ?? {}) }, ciudades: r?.ciudades ?? {} };
+}
+
+/** La ciudad como clave: sin espacios de más y sin distinguir mayúsculas («Puerto Ámbar» = «puerto ámbar »). */
+export const claveCiudad = (c: string) => c.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+
+/** La reputación de la party en una ciudad (neutral si no hay nada apuntado o la tienda no tiene ciudad). */
+export function reputacionEn(e: Pick<Estado, 'party'>, ciudad: string | undefined): NivelReputacion {
+  if (!ciudad?.trim()) return 'neutral';
+  return reglasTiendas(e).ciudades[claveCiudad(ciudad)] ?? 'neutral';
+}
+
+/** El recargo (+) o descuento (−) en % de una tienda por la reputación en su ciudad. */
+export const pctTienda = (e: Pick<Estado, 'party'>, t: Pick<Tienda, 'ciudad'>) => reglasTiendas(e).pct[reputacionEn(e, t.ciudad)];
+
+/** Las tiendas que salen en la lista: todas menos las trastiendas (van con su tienda). */
+export const tiendasDeLista = (l: Tienda[]) => l.filter((t) => !t.de);
+
+/** La trastienda de una tienda, si tiene (el jugador solo la recibe cuando está abierta). */
+export const trastiendaDe = (l: Tienda[], t: Pick<Tienda, 'id'>) => l.find((x) => x.de === t.id);
+
+/** Id de la fila de la trastienda de una tienda. */
+export const idTrastienda = (tiendaId: string) => `${tiendaId}~trastienda`;
+
+/** El nombre de quien atiende: el de la tienda o, en las de antes, el del registro de PNJ. */
+export function vendedorDe(e: Pick<Estado, 'conocidos'>, t: Pick<Tienda, 'vendedor' | 'vendedorId'>): Vendedor | undefined {
+  if (t.vendedor?.nombre) return t.vendedor;
+  const c = (e.conocidos ?? []).find((x) => x.id === t.vendedorId);
+  return c ? { nombre: c.nombre, ...(c.cargo ? { oficio: c.cargo } : {}), ...(c.imagenUrl ? { imagenUrl: c.imagenUrl } : {}) } : undefined;
+}
+
+/** Las zonas del escaparate: cada una enseña una categoría (la trastienda va aparte, en su puerta). */
+export const CATEGORIAS_TIENDA = ['marciales', 'sencillas', 'armaduras', 'pociones', 'equipo'] as const;
+export type CategoriaTienda = (typeof CATEGORIAS_TIENDA)[number];
+export const NOMBRE_CATEGORIA: Record<CategoriaTienda, string> = { marciales: 'Armas marciales', sencillas: 'Armas sencillas', armaduras: 'Armaduras y escudos', pociones: 'Pociones', equipo: 'Equipo y todo lo demás' };
+
+/** En qué zona del escaparate va un objeto. */
+export function categoriaTienda(d: Partial<DatosFicha>): CategoriaTienda {
+  const arma = d.tipo === 'arma' || (d.tipo == null && d.categoria === 'Armas');
+  if (arma && d.tipoArma === 'marcial') return 'marciales';
+  if (arma && d.tipoArma === 'sencilla') return 'sencillas';
+  if (arma) return 'sencillas';
+  if (d.tipo === 'armadura' || d.tipo === 'escudo' || (d.tipo == null && d.categoria === 'Armaduras') || !!d.armadura || d.bonoCa != null) return 'armaduras';
+  if (d.tipo === 'pocion' || (d.tipo == null && d.categoria === 'Pociones')) return 'pociones';
+  return 'equipo';
+}
+
+/** Precio por defecto al poner un objeto a la venta: su valor o, si no tiene (muchos mágicos), uno por rareza
+ *  (a medio camino de las horquillas de la Guía del Máster); pociones y pergaminos, a la mitad (se gastan). */
+const POR_RAREZA: Record<string, number> = { 'común': 50, 'poco común': 300, raro: 3000, 'muy raro': 30000, legendario: 100000, artefacto: 0 };
+export function precioSugeridoPo(d: Partial<DatosFicha>): number {
+  if (d.valorPo && d.valorPo > 0) return d.valorPo;
+  const base = POR_RAREZA[d.rareza ?? 'común'] ?? 0;
+  return d.tipo === 'pocion' || d.tipo === 'pergamino' || d.categoria === 'Pociones' || d.categoria === 'Pergaminos' ? base / 2 : base;
+}
+
+/** Los tratos de verdad (sin las llamadas a la puerta de la trastienda). */
+export const esTrato = (t: Trato) => !t.puerta && !t.trueque && !t.ayuda;
+
+/** La llamada a la puerta que tiene en marcha un personaje en una tienda (si hay). */
+export const llamadaDe = (tratos: Trato[], tiendaId: string, personajeId: string) =>
+  tratos.find((t) => t.puerta && t.tiendaId === tiendaId && t.personajeId === personajeId && t.estado === 'propuesto');
+
+/** Si la party cumple el requisito de reputación de una tienda (null si no es de reputación). */
+export function cumpleReputacion(e: Pick<Estado, 'party'>, t: Pick<Tienda, 'ciudad' | 'requisito'>): boolean | null {
+  if (t.requisito?.tipo !== 'reputacion') return null;
+  return NIVELES_REPUTACION.indexOf(reputacionEn(e, t.ciudad)) >= NIVELES_REPUTACION.indexOf(t.requisito.nivel);
+}
+
+/** El trueque en marcha de un personaje en una tienda (si hay). */
+export const truequeDe = (tratos: Trato[], tiendaId: string, personajeId: string) =>
+  tratos.find((t) => t.trueque && t.tiendaId === tiendaId && t.personajeId === personajeId && t.estado === 'propuesto');
+
+/** Lo que vale cada oferta de un trueque, en pc: la del Máster, con la reputación; la del jugador, lo que paga la tienda. */
+export function valorTrueque(t: Tienda, objetos: Objeto[], x: Trato, pct = 0): { dm: number; jugador: number } {
+  const dm = x.compra.reduce((s, c) => s + precioConPct(t.articulos.find((a) => a.id === c.articuloId)?.precioPo ?? 0, pct) * c.cantidad, 0) + (x.trueque?.pcDm ?? 0);
+  const vale = (id: string, n: number) => { const o = objetos.find((y) => y.id === id); return o ? precioVentaPc(t, o) * n : 0; };
+  const jugador = x.vende.reduce((s, v) => s + vale(v.objetoId, v.cantidad), 0) + (x.trueque?.pcJug ?? 0)
+    + (x.trueque?.ayudas ?? []).filter((y) => y.modo === 'trato').reduce((s, y) => s + vale(y.objetoId, y.cantidad), 0);
+  return { dm, jugador };
+}
+
+// ── Ayuda de los compañeros (fase 5) ──
+
+/** Id de la fila de ayuda de un compañero a un trueque (una por compañero y trueque). */
+export const idAyuda = (truequeId: string, personajeId: string) => `${truequeId}~${personajeId}`;
+
+/** Las ayudas en marcha a un trueque (las filas de los compañeros, que solo ve el Máster entero). */
+export const ayudasA = (tratos: Trato[], truequeId: string) =>
+  tratos.filter((x) => x.ayuda?.truequeId === truequeId && x.estado === 'propuesto');
+
+/** Lo que debería copiar el trueque de sus ayudas: las líneas de objetos que siguen siendo de quien los pasa. */
+export function ayudadosDe(e: Pick<Estado, 'tratos' | 'objetos'>, truequeId: string): Ayudado[] {
+  const r: Ayudado[] = [];
+  for (const x of ayudasA(e.tratos ?? [], truequeId)) {
+    for (const l of x.ayuda!.lineas) {
+      const o = e.objetos.find((y) => y.id === l.objetoId);
+      if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) continue;
+      r.push({ objetoId: l.objetoId, cantidad: Math.min(l.cantidad, o.cantidad), modo: l.modo, personajeId: x.personajeId, nombre: o.nombre });
+    }
+  }
+  return r;
+}
+
+const mismasAyudas = (a: Ayudado[] = [], b: Ayudado[] = []) =>
+  a.length === b.length && a.every((x, i) => x.objetoId === b[i].objetoId && x.cantidad === b[i].cantidad && x.modo === b[i].modo && x.personajeId === b[i].personajeId && x.nombre === b[i].nombre);
+export { mismasAyudas };
+
+/** Lo que la tienda paga a cada dueño por lo que vende por él, en pc. */
+export function pagosAyuda(t: Tienda, objetos: Objeto[], ayudas: Ayudado[] = []): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const y of ayudas) {
+    if (y.modo !== 'vende') continue;
+    const o = objetos.find((z) => z.id === y.objetoId);
+    if (o) m.set(y.personajeId, (m.get(y.personajeId) ?? 0) + precioVentaPc(t, o) * y.cantidad);
+  }
+  return m;
+}

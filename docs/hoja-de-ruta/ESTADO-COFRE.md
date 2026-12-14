@@ -13,6 +13,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **C2, tablero de detective, pasa al Cofre** (decidido por la dueña el 2026-12-02): lo hace el PC 2 como herramienta
   del cofre (`docs/hoja-de-ruta/TABLERO-INVESTIGACION.md`). Quitad C2 de vuestro M-10 en `PC1-MESA.md`; C3 sigue
   siendo vuestro. Usará `TableroLienzo` sin cambios, como el Atlas; si necesita tocar `src/tablero/`, os lo pido aquí.
+- **Tiendas en el tablero de investigación** (encargo de las tiendas, punto 9; 2026-12-14, rama
+  `cofre/tiendas-escaparate`): que tiendas, vendedores y objetos de tienda se puedan clavar en el tablero. Los datos
+  están preparados en `src/domain/tiendasTablero.ts`, sin tocar el tablero: tipos `tienda` | `vendedor` | `articulo`
+  (`TIPOS_ENLACE_TIENDA`, `NOMBRE_ENLACE_TIENDA`), `fichaTiendaTablero(e, tipo, id, esDm)` (como `fichaDe` de
+  `ui/investigacion/Investigacion.tsx`: null si ya no existe, `fuera` si no está a la vista) y `traiblesTienda(e, tipo,
+  esDm)` (como `traibles`). Ids: la tienda y el vendedor, el id de la tienda; el objeto, `tiendaId:articuloId`. Si el
+  vendedor es una persona del registro o el objeto sale de una ficha de la Biblioteca, `enlaceVendedor` y
+  `enlaceArticulo` devuelven el enlace que ya existe (`conocido` / `objeto`), que abre su ficha de verdad. Falta: sumar
+  los tres tipos a `TipoEnlace`/`TIPOS_ENLACE` y a los `switch` del tablero, y el botón «Abrir su ficha» (ir a Tiendas).
+  Sin SQL: el enlace va dentro de los datos de la pieza. Probado en `tiendasEscaparate.test.ts`.
 
 ## Pendiente (repaso del 2026-12-05)
 (Hecho fuera del PC 2, a petición de la dueña, cruzando `PC2-COFRE.md` con este diario y las ramas sin fusionar.
@@ -25,13 +35,46 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **C-8, crafteo:** sin empezar (la herramienta sigue con `pronto: true`).
 - **C-9:** solo si la dueña lo pide.
 - **Pedido por la Mesa:** ~~aplicar las reglas de mesa `descansos` y `critico`~~ hecho el 2026-12-06 en `cofre/reglas-mesa` (publicado en main 2fe7019): `REGLAS_SIN_APLICAR` queda vacía.
-- **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1).
+- **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1). Con el
+  escaparate (2026-12-14) el regateo pasa al trueque, cuyos avisos solo están en la web del cofre: si la Mesa los quiere,
+  `AvisoTrueque` y `PuertaTrastienda` de `ui/tiendas/` se montan igual que en `App.tsx`.
 - **Ramas sin fusionar en `main`** (revisado el 2026-12-07 con la historia entera): solo `claude/keen-curie-to6tya`
   (comercio completo, PR #43; renumerar su SQL `22`) y `cofre/incidencias` (`INCIDENCIAS.md`). Ya dentro y para
   borrar con permiso: `cofre/tablero-investigacion`, `cofre/restos-auditoria`, `cofre/fichas-mayus`,
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+
+**2026-12-14 · Tiendas con escaparate, trastienda y trueque** (rama `cofre/tiendas-escaparate`, de main 1ba8c80;
+**publicado en main el 2026-12-14 con el sí de la dueña**; **sin SQL**: lo que pide permisos lo resuelve la web del Máster, como los cofres). Encargo de la dueña
+(p1) con hoja de diseño aprobada (`diseno/Tiendas.dc.html`, 3 diseños sin personas dibujadas). Por fases:
+1. **Crear tienda** (`ui/tiendas/CrearTienda.tsx`, CSS `tn-`): ciudad, vendedor escrito (nombre, oficio, imagen),
+   frase, diseño (taller de piedra, puesto de mercado, torre arcana), objetos de la Biblioteca primero y del compendio
+   2014/2024 debajo (se guardan en la Biblioteca a la vista; `bib-crear` con `aLaVista`), crear objeto (secreto → solo
+   trastienda), volcar carpeta/etiqueta, 14 plantillas (`domain/plantillasTienda.ts`), precio por rareza
+   (`precioSugeridoPo`). Tienda + trastienda + reputación en una sola acción `guardar-tienda`. Las tiendas de antes →
+   «Taller de piedra», ciudad en blanco.
+2. **Reputación por ciudad** en `party.reglas.tiendas` (`reputacion-tiendas`; regla de mesa editable: +25/0/−10/−20 %).
+   **Escaparate** (`Escaparate.tsx`, `Escena.tsx`, CSS `esc-`): zonas por categoría que se encienden solo con objetos,
+   ficha flotante con precio final, «Comprar» con Ctrl+clic (= `responder-trato` respuesta `comprar`, al precio
+   marcado, se cierra en el acto) y «Añadir a personajes conocidos» sin duplicar.
+3. **Trastienda** en su propia fila (`${id}~trastienda`, `de`): no llega al jugador mientras está cerrada; marca
+   pública `conTrastienda`. Llamar a la puerta (`pedir-trastienda`, un Trato con `puerta`), el Máster abre / niega /
+   pide tirada (`PuertaTrastienda.tsx`; por defecto Persuasión CD 15) y la puede volver a cerrar.
+4. **Trueque** de cuatro zonas (`Trueque.tsx`, CSS `tq-`): Trato con `trueque {pcDm, pcJug, aceptaDm, aceptaJug}`;
+   `abrir-trueque`, `cambiar-trueque` (quita las aceptaciones), cierre al aceptar el último. Fuera la cesta y el
+   regateo de antes (`VentanaTienda`); los tratos viejos se responden en la lista de Tiendas.
+5. **Ayuda de compañeros**: fila propia del compañero (Trato con `ayuda`, id `${trueque}~${pj}`, `ayudar-trueque`)
+   con «Para el trato» o «Véndelo por mí». `SincronizarTrueques` (montado en App en **las dos webs**; toca `App.tsx`)
+   lanza `sincronizar-trueques`: apunta en la tienda quién trata (`truecan`, lo ven los compañeros), copia las ayudas
+   al trueque (`trueque.ayudas`, con su dueño) y cierra los trueques con ayudas (el jugador no puede mover objetos de
+   otro personaje en el servidor). Lo vendido por un compañero se le paga a él.
+6. **Tablero de investigación**: datos en `domain/tiendasTablero.ts`, pedido a la Mesa arriba.
+Pruebas: `tiendasEscaparate.test.ts` (19), 1603 unitarias, build, `probar:tablas --local` (con un 2.º jugador para la
+ayuda); en el navegador, sin nube, con la copia local «Mulán» (Mulán, Ariel, Rapunzel, Bella) como Máster y jugadoras:
+crear, comprar, trastienda, trueque (120 po 5 pp → 116 po 5 pp) y ayuda (Mulán pasa y vende, el Máster cierra).
+Novedad 2026-12-14-1619. Sabido: lo vendido en un trueque se va de la party (no pasa a los estantes); la CD de la
+trastienda la ve el jugador; con objetos de compañeros, el Máster tiene que tener la web abierta para que se cierre.
 
 **2026-12-11 · Adiós a Tesoro: bolsa de monedas** (rama local `cofre/bolsa-monedas`, de main 06fb7ea + 680d0bc; sin
 publicar; **sin SQL** ni migración: el dinero sigue en `personaje.monedas` y `party.tesoro`, la bolsa es cómo se ve).

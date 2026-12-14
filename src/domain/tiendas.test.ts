@@ -75,7 +75,7 @@ describe('Tiendas y trueque (C-7)', () => {
     expect(e.registro?.[0]).toMatchObject({ emote: true });
     // Un trato no se deshace
     expect(DESHACIBLES.has('responder-trato')).toBe(false);
-    expect(DESHACIBLES_TIENDAS).toEqual(['guardar-tienda', 'borrar-tienda']);
+    expect(DESHACIBLES_TIENDAS).toEqual(['guardar-tienda', 'borrar-tienda', 'reputacion-tiendas']);
     expect(esAccionTiendas({ tipo: 'proponer-trato' })).toBe(true);
   });
 
