@@ -218,6 +218,28 @@ export const NOMBRE_RANURA: Record<TipoRanura, string> = {
   amuleto: 'Amuleto', anillo: 'Anillo', cuerpoACuerpo: 'Cuerpo a cuerpo', distancia: 'A distancia',
 };
 
+/**
+ * La ranura que dice el nombre de una prenda o joya sencilla: la ropa, las túnicas y los disfraces van en la de capa;
+ * el amuleto (símbolo sagrado) en el cuello y el anillo de sello en la mano. El compendio no la traía y los objetos del
+ * equipo inicial no se podían equipar (bug de Discord del 2026-12-12). Solo para objetos sin reglas propias.
+ */
+export function ranuraPorNombre(nombre: string): TipoRanura | null {
+  const n = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (/\b(clothes|robes?|costume|vestments|cloak|cape|ropas?|tunica|vestimenta|disfraz|capa|manto)\b/.test(n)) return 'capa';
+  if (/\b(amulet|amuleto|collar)\b/.test(n)) return 'amuleto';
+  if (/\b(signet ring|ring|anillo)\b/.test(n)) return 'anillo';
+  if (/\b(boots|botas)\b/.test(n)) return 'botas';
+  if (/\b(gloves|guantes)\b/.test(n)) return 'guantes';
+  if (/\b(hat|helm|hood|sombrero|yelmo|casco|capucha)\b/.test(n)) return 'cabeza';
+  return null;
+}
+
+/** Dónde se equipa: su ranura o, en una prenda sencilla que no la trae (ropa, amuleto…), la que dice su nombre. */
+export function ranuraDe(o: Pick<Objeto, 'ranuraEquipo' | 'nombre' | 'tipo'>): TipoRanura | null {
+  if (o.ranuraEquipo) return o.ranuraEquipo;
+  return !o.tipo || o.tipo === 'varios' || o.tipo === 'equipable' ? ranuraPorNombre(o.nombre) : null;
+}
+
 /** [5e] Las armas a dos manos solo van en la mano principal y dejan libre la secundaria. */
 export const aDosManos = (o: Objeto | undefined) => !!o?.propiedades?.includes('dosManos');
 const esPar = (r: TipoRanura) => r === 'cuerpoACuerpo' || r === 'distancia';
@@ -356,7 +378,7 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
 
   if (destino.equipar) {
     if (destino.propietario.tipo !== 'personaje') return { ok: false, motivo: 'El alijo no tiene equipo' };
-    if (o.ranuraEquipo !== destino.equipar.ranura) {
+    if (ranuraDe(o) !== destino.equipar.ranura) {
       return { ok: false, motivo: `No se puede equipar en ${NOMBRE_RANURA[destino.equipar.ranura].toLowerCase()}` };
     }
     const { ranura, indice } = destino.equipar;
@@ -516,6 +538,8 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
     cantidad: n,
     propietario: destino.propietario,
     equipadoEn: destino.equipar ?? null,
+    // La prenda sin ranura que se equipa por su nombre se queda con ella (así cuenta como equipada en todo lo demás)
+    ...(destino.equipar && !d.ranuraEquipo ? { ranuraEquipo: destino.equipar.ranura } : {}),
     // [5e] La sintonía no depende de llevarlo equipado: solo se pierde al cambiar de dueño. Un trozo separado de una
     // pila sintonizada no lo está (si no, se pasaría del máximo de objetos sintonizados)
     sintonizado: cambiaDueno || !entera ? false : d.sintonizado,

@@ -6,6 +6,7 @@ import { vigilarVersionNueva } from './ui/versionNueva';
 import { CofreProvider } from './store/cofre';
 import { aplicarTemaGuardado } from './ui/Configuracion';
 import { CuotaLlena } from './domain/imagenes';
+import { protegerDelTraductor } from './ui/traductor';
 import './styles/tema.css';
 import './styles/sistema.css';
 import './styles/app.css';
@@ -41,6 +42,8 @@ import './styles/hudInfo.css';
 import './styles/tarjetaObjeto.css';
 import './styles/iniciativa.css';
 
+// Antes de pintar nada: que el traductor del navegador no tumbe la app (ui/traductor.ts)
+protegerDelTraductor();
 aplicarTemaGuardado();
 vigilarVersionNueva();
 // Una subida frenada por la cuota ya ha avisado en el pie (store/areas/ficha.ts): no es un fallo de la app

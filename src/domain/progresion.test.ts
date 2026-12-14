@@ -165,7 +165,8 @@ describe('PNJ del creador', () => {
     // Solo las armas equipadas son acciones; lo de la mochila va al botín
     expect(c.habilidades.some((h) => h.nombre === 'Longsword')).toBe(false);
     expect(c.habilidades.some((h) => h.tipo === 'rasgo' && h.nombre === 'Defense')).toBe(true);
-    expect(c.botin.map((x) => x.nombre).sort()).toEqual(['Battleaxe', 'Chain Mail', 'Light Crossbow', 'Shield']);
+    // La ropa también va puesta (sale del creador ya equipada en la capa)
+    expect(c.botin.map((x) => x.nombre).sort()).toEqual(['Battleaxe', 'Chain Mail', 'Common Clothes', 'Light Crossbow', 'Shield']);
     expect(crearCriatura(e0, c, 'DM').ok).toBe(true);
   });
 
@@ -177,6 +178,13 @@ describe('PNJ del creador', () => {
     expect(pnjAMano(e0, { ...p, fue: 40 }, 'x')).toEqual({ motivo: 'Las características van de 1 a 30' });
     const c = criaturaDePersonaje(e0, (r as { ficha: { personaje: Personaje } }).ficha.personaje, []);
     expect(c).toMatchObject({ tipo: 'Humanoide (Semiorco)', caracteristicas: { fue: 18 }, botin: [] });
+  });
+
+  it('al pasar al bestiario se lleva su retrato y su token de la Mesa (bug de Discord: el token se perdía)', () => {
+    const p = { ...personajeVacio(e0), nombre: 'Brann', imagenUrl: 'retrato.png', tokenUrl: 'token.png' };
+    expect(criaturaDePersonaje(e0, p, [])).toMatchObject({ imagenUrl: 'retrato.png', tokenUrl: 'token.png' });
+    const { personaje } = pnjDelCreador(e0, { ...guerrero14, imagenUrl: 'r.png', tokenUrl: 't.png' }, c14, 'pnj-token');
+    expect(criaturaDePersonaje(e0, personaje, []).tokenUrl).toBe('t.png');
   });
 });
 

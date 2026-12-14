@@ -3,6 +3,7 @@
 
 import type { Caracteristica, Estado, Modificador, Objeto, ObjetivoMod, Personaje } from './tipos';
 import { modsVariables } from './resistenciaVariable';
+import { modsCaDeRaza } from './usosRaza';
 
 /**
  * [5e] Un objeto mágico hace efecto si está sintonizado (cuando lo requiere) y equipado (cuando tiene
@@ -34,7 +35,8 @@ export const modsHabilidades = (p: Personaje): ModActivo[] =>
   (p.habilidades ?? []).flatMap((h) => {
     const clase = p.clases.find((c) => c.subclaseId && h.compendioId?.startsWith(`${c.subclaseId}:`));
     // La resistencia o el beneficio que se elige y se cambia (Fiendish Resilience, Transmuter's Stone…), si hay uno
-    const mods: Modificador[] = [...(h.modificadores ?? []), ...modsVariables(h)];
+    // y la armadura natural de la raza, leída de su texto (usosRaza.ts)
+    const mods: Modificador[] = [...(h.modificadores ?? []), ...modsVariables(h), ...modsCaDeRaza(h)];
     return mods.map((m) => ({ ...m, origen: h.nombre, objetoId: `habilidad:${h.id}`, ...(clase ? { nivelClase: clase.nivel } : {}) }));
   });
 

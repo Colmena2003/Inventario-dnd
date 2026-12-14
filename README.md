@@ -199,6 +199,7 @@ Salen de peticiones explícitas de la dueña. Un prompt que las contradiga está
   captura que enseña el cambio, guardada en `fuentes/capturas/discord/` (no se sube a git). Formato en la sección 10.
   Cuando se completa una actualización **entera** del Cofre o de la Mesa (no una fase o parte) y está en `main`, el bot la publica
   él mismo en #updates con `scripts/publicar-discord.ts`; las partes sueltas esperan a la entrega completa.
+  A cada bug de los canales #bugs-y-errores que se arregle (ya en `main`), Mimic le pone 🤖 (`leer-bugs-discord.ts --arreglado`).
 - **Commits**: en español, primera línea corta que diga qué cambia para la mesa, cuerpo breve. Nada de secretos en el
   repositorio (el `.env` solo lleva la URL y la clave pública de Supabase; un secreto iría en `.env.local`).
 

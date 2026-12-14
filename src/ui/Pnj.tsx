@@ -275,7 +275,8 @@ function FichaPnjVentana({ campana, id, personas, regiones, facciones, onAbrir, 
     try {
       // En el bestiario el retrato va al almacenamiento de la campaña, como las demás imágenes de criaturas
       const imagenUrl = c.imagenUrl ? await publicarImagen(c.imagenUrl) : undefined;
-      const r = guardarCriatura({ ...c, imagenUrl });
+      const tokenUrl = c.tokenUrl ? await publicarImagen(c.tokenUrl) : undefined;
+      const r = guardarCriatura({ ...c, imagenUrl, tokenUrl });
       if (!r.ok) avisar(r.motivo, true);
       else avisar(`${c.nombre} está ahora en el bestiario del Máster`);
     } finally { setOcupado(false); }

@@ -69,7 +69,8 @@ export function Bestiario({ busqueda, libro, abrir }: { busqueda: string; libro:
       const { personaje, equipo } = personajeDelCreador(estado, b, cat, crypto.randomUUID());
       const c = criaturaDePersonaje(estado, personaje, equipo);
       const imagenUrl = c.imagenUrl ? await publicarImagen(c.imagenUrl) : undefined;
-      const r = guardarCriatura({ ...c, imagenUrl });
+      const tokenUrl = c.tokenUrl ? await publicarImagen(c.tokenUrl) : undefined;
+      const r = guardarCriatura({ ...c, imagenUrl, tokenUrl });
       if (!r.ok) throw new Error(r.motivo);
       avisar(`${c.nombre} añadido al bestiario del Máster`);
       setVer(r.id);
