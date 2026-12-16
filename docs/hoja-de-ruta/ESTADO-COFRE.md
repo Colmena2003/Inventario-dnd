@@ -45,7 +45,7 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-16 · Latencia en PC, 2ª vuelta** (rama `cofre/latencia-2`, de main 57a341a; **sin SQL**; sin publicar).
+**2026-12-16 · Latencia en PC, 2ª vuelta** (rama `cofre/latencia-2`, de main 57a341a; **sin SQL**; PUBLICADO en main 6bd0393, PR #84, con el sí de la dueña).
 Medido en PC (1600×900, 10 Mb/s, CPU ×2) con campaña local «Moana Latencia». El registro de novedades (216 kB) ya no se
 baja al entrar en la campaña: el punto de Ajustes sale de los nombres de archivo (`virtual:ids-novedades` en
 `vite.config.ts`) y el registro se trae al abrir Ajustes. Los `Intl` (números, fechas, orden del compendio) se crean al
