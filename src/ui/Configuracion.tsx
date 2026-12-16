@@ -15,6 +15,8 @@ import { SelectorEdicion } from './Edicion';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import type { Novedad, TipoCambio } from './novedades';
+// Ids de las novedades sueltas, de la más nueva a la más vieja (vite.config.ts): el punto de novedades sale sin bajar el registro
+import IDS_NOVEDADES from 'virtual:ids-novedades';
 import { Icono, Moneda, MONEDAS } from './piezas';
 import { VentanaAtajos } from './Atajos';
 import { cambiarAnimaciones, useAnimaciones } from './preferencias';
@@ -81,8 +83,9 @@ function leerVisto() {
   try { return localStorage.getItem(CLAVE_VISTO) ?? ''; } catch { return ''; }
 }
 
-const FECHA = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-const fecha = (id: string) => FECHA.format(new Date(`${id.slice(0, 10)}T12:00:00`));
+let FECHA: Intl.DateTimeFormat | undefined;
+const fecha = (id: string) =>
+  (FECHA ??= new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })).format(new Date(`${id.slice(0, 10)}T12:00:00`));
 
 const TIPO_CAMBIO: Record<TipoCambio, string> = { nuevo: 'Nuevo', cambio: 'Cambio', arreglo: 'Arreglo', quitado: 'Quitado' };
 
@@ -318,14 +321,16 @@ export function BotonConfiguracion() {
     setAltoMax(Math.max(240, Math.floor(hueco)));
   }, [abierto, vista]);
 
-  // El registro de novedades es largo: se trae en segundo plano, no con la app (A5.2, peso de la web)
+  // El registro de novedades es largo (más de 200 kB): se trae solo al abrir Ajustes, no al entrar en la campaña
+  // (A5.2, peso de la web). Para el punto de novedades basta el nombre de los archivos (IDS_NOVEDADES).
   const [NOVEDADES, setNovedades] = useState<Novedad[]>([]);
+  const pedidas = useRef(false);
   useEffect(() => {
-    let vivo = true;
-    import('./novedades').then((m) => { if (vivo) setNovedades(m.NOVEDADES); }).catch(() => { /* sin aviso de novedades */ });
-    return () => { vivo = false; };
-  }, []);
-  const ultima = NOVEDADES[0]?.id ?? '';
+    if (!abierto || pedidas.current) return;
+    pedidas.current = true;
+    import('./novedades').then((m) => setNovedades(m.NOVEDADES)).catch(() => { pedidas.current = false; });
+  }, [abierto]);
+  const ultima = NOVEDADES[0]?.id ?? IDS_NOVEDADES[0] ?? '';
   const hayNovedad = !!ultima && ultima > visto;
 
   const elegir = (t: Tema) => {
@@ -336,7 +341,7 @@ export function BotonConfiguracion() {
 
   const abrirNovedades = () => {
     // Quien nunca lo había abierto ve resaltada solo la última, no el historial entero
-    setVistoAntes(visto || (NOVEDADES[1]?.id ?? ''));
+    setVistoAntes(visto || (NOVEDADES[1]?.id ?? IDS_NOVEDADES[1] ?? ''));
     setVista('novedades');
     if (!ultima) return;
     setVisto(ultima);
