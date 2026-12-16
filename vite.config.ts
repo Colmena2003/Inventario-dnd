@@ -1,8 +1,28 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// El punto de novedades de Ajustes solo necesita saber cuál es la última: este módulo le da los ids (el nombre de cada
+// archivo de src/ui/novedades/, que novedades.test.ts obliga a que sea su id) sin meter el registro entero, de más de
+// 200 kB, en lo que se baja al entrar en una campaña.
+const DIR_NOVEDADES = fileURLToPath(new URL('./src/ui/novedades/', import.meta.url));
+const ID_IDS_NOVEDADES = 'virtual:ids-novedades';
+function idsNovedades(): Plugin {
+  return {
+    name: 'ids-novedades',
+    resolveId: (id) => (id === ID_IDS_NOVEDADES ? '\0' + ID_IDS_NOVEDADES : undefined),
+    load(id) {
+      if (id !== '\0' + ID_IDS_NOVEDADES) return;
+      this.addWatchFile(DIR_NOVEDADES);
+      const ids = readdirSync(DIR_NOVEDADES).filter((f) => f.endsWith('.ts')).map((f) => f.slice(0, -3)).sort().reverse();
+      return `export default ${JSON.stringify(ids)};`;
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), idsNovedades()],
   build: {
     // Los iconos de BG3 son más de mil y el índice los pide todos: si los pequeños se metieran dentro del código, el
     // archivo principal crecería unos 380 kB y la web tardaría más en abrirse. Así cada uno se baja solo al pintarlo.

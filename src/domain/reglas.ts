@@ -350,9 +350,11 @@ export const mismoPropietario = (a: Propietario, b: Propietario) =>
 // En es-ES Intl no agrupa los números de 4 cifras por defecto; el diseño escribe «2.400» y «1.248».
 const formato = (decimales: number) =>
   new Intl.NumberFormat('es-ES', { minimumFractionDigits: decimales, maximumFractionDigits: decimales, useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
-const [entero, unDecimal, dosDecimales] = [formato(0), formato(1), formato(2)];
-const fmtKg = (n: number) => unDecimal.format(n);
-const fmtNum = (n: number) => (Number.isInteger(n) ? entero : dosDecimales).format(n);
+// Se preparan la primera vez que se usan, no al abrir la web: crear el primero cuesta unos 50 ms (A5.2)
+const formatos: Intl.NumberFormat[] = [];
+const conDecimales = (d: number) => (formatos[d] ??= formato(d));
+const fmtKg = (n: number) => conDecimales(1).format(n);
+const fmtNum = (n: number) => conDecimales(Number.isInteger(n) ? 0 : 2).format(n);
 
 // ── Objetos malditos ───────────────────────────────────────────────
 

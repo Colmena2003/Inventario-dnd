@@ -5,7 +5,6 @@ import type { EntradaCompendio, IconosSecundarios } from '../../domain/compendio
 
 let cache: Promise<EntradaCompendio[]> | null = null;
 
-const ORDEN = new Intl.Collator('es');
 
 /** Todas las entradas, ordenadas por nombre una sola vez por sesión (filtrar conserva el orden). */
 export function cargarCompendio(): Promise<EntradaCompendio[]> {
@@ -13,7 +12,11 @@ export function cargarCompendio(): Promise<EntradaCompendio[]> {
     import('./hechizos.json'), import('./objetos.json'), import('./trasfondos.json'), import('./condiciones.json'), import('./dotes.json'), import('./razas.json'), import('./clases.json'),
     import('./opciones.json'),
   ])
-    .then((partes) => partes.flatMap((p) => p.default as unknown as EntradaCompendio[]).sort((a, b) => ORDEN.compare(a.nombre, b.nombre)))
+    .then((partes) => {
+      // Se crea aquí, no al abrir la web: el primer Intl cuesta unos 50 ms
+      const orden = new Intl.Collator('es');
+      return partes.flatMap((p) => p.default as unknown as EntradaCompendio[]).sort((a, b) => orden.compare(a.nombre, b.nombre));
+    })
     .catch((err) => { cache = null; throw err; });
   return cache;
 }

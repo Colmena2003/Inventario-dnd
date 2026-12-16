@@ -45,6 +45,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-16 · Latencia en PC, 2ª vuelta** (rama `cofre/latencia-2`, de main 57a341a; **sin SQL**; sin publicar).
+Medido en PC (1600×900, 10 Mb/s, CPU ×2) con campaña local «Moana Latencia». El registro de novedades (216 kB) ya no se
+baja al entrar en la campaña: el punto de Ajustes sale de los nombres de archivo (`virtual:ids-novedades` en
+`vite.config.ts`) y el registro se trae al abrir Ajustes. Los `Intl` (números, fechas, orden del compendio) se crean al
+usarlos. Campaña: 1166→1101 kB; revisita 936→777 ms. **Propuesto, sin autorizar:** letras de Google en la propia web
+(~245 kB de otro servidor que frenan el primer pintado), partir el CSS (98 kB br, todo de golpe), portada sin cargar
+la app entera, sombras con `filter` en ~145 iconos (cuesta pintar; cambio visual).
+
 **2026-12-14 · Comparar con lo equipado** (rama `cofre/comparar-equipo`, de main da67e71; **sin SQL**; publicado en
 main el 2026-12-14 con el sí de la dueña). Encargo de la dueña, parte 1 de 2: al pasar el ratón por un objeto que se
 equipa, junto a su tarjeta sale la de lo que ya lleva el personaje en ese hueco, con el rótulo «Equipado» (como BG3).

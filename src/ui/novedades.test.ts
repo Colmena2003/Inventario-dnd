@@ -34,3 +34,11 @@ describe('novedades', () => {
     expect(ordenarNovedades([vieja, nueva]).map((n) => n.id)).toEqual(['2026-12-01-0900', '2026-11-30z']);
   });
 });
+
+describe('ids de novedades para el punto de Ajustes', () => {
+  it('son los de las entradas sueltas, de la más nueva a la más vieja', async () => {
+    const { default: ids } = await import('virtual:ids-novedades');
+    expect(ids).toEqual(ordenarNovedades(Object.values(ARCHIVOS)).map((n) => n.id));
+    expect(ids[0]).toBe(NOVEDADES[0].id);
+  });
+});
