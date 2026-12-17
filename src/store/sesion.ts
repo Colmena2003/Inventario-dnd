@@ -284,6 +284,7 @@ export function useSesion(): Sesion {
       s.alTirar = apuntarTirada;
       // Otro ha cambiado roles, dueños o solicitudes (o ha aceptado la mía): se vuelve a leer
       s.alCambiarMiembros = () => void traerRol(c.id);
+      s.puedeLimpiar = () => rolVivo.current?.tipo === 'dm';
     }
     sala.current = s;
     if (e) setEstado(e);
@@ -441,6 +442,8 @@ export function useSesion(): Sesion {
 
   // El rol elegido en esta campaña; si su personaje ya no está, hay que volver a elegir
   const rol: Rol | null = rolValido(estado, rolGuardado) ? rolGuardado : null;
+  const rolVivo = useRef(rol);
+  rolVivo.current = rol;
   const actor = actorDe(estado, rol);
   const setRol = useCallback((r: Rol) => {
     turnoRol.current++;
@@ -525,7 +528,8 @@ export function useSesion(): Sesion {
     if (!codigo) { setPresentes([]); return; }
     const cancelar = abrirCanalMesa(
       codigo,
-      () => new CanalMesa(codigo, yoVivo.current, setPresentes, (e) => oyentes.current.forEach((f) => f(e))),
+      // Cada aviso de presencia trae una lista nueva aunque sea la misma gente: si no cambia nada, no se repinta
+      () => new CanalMesa(codigo, yoVivo.current, (l) => setPresentes(siCambia(l)), (e) => oyentes.current.forEach((f) => f(e))),
       (c) => { mesa.current = c; },
     );
     return () => { cancelar(); mesa.current = null; setPresentes([]); };

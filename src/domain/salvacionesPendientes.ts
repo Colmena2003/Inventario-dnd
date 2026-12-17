@@ -11,8 +11,9 @@ import { actorDe, cambiarCondicionesActor, danarAjustado } from './actor';
 import { automatico } from './automatismos';
 import { cdConcentracion } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
-import { azar, type Tirada } from './dados';
+import { azar, total, type Tirada } from './dados';
 import { edicionDe } from './ediciones';
+import { incapaz, NOMBRE_PRUEBA, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
 import { tirarSalvacion } from './salvaciones';
 import type { Caracteristica, DetalleCondicion, EfectoTemporal, EntradaRegistro, Estado, GolpeObjetivo, ResultadoObjetivo, SalvacionTirada, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, concentracionDe } from './uso';
@@ -27,13 +28,17 @@ export interface Consecuencia {
   condiciones?: { anadir: string[]; detalle?: DetalleCondicion };
   /** Marcas o efectos que se le ponen (Expulsado, Bajo Hold Person…). */
   efectos?: EfectoTemporal[];
+  /** Condiciones que se le quitan (soltarse de un agarre). */
+  quitar?: string[];
+  /** Su ficha cambia de sitio (Empujar), si sigue donde estaba. */
+  mueve?: { fichaId: string; de: { x: number; y: number }; a: { x: number; y: number } };
   /** Lo que la tarjeta dice que le ha pasado: «Queda Paralizado», «Evasión». */
   cambios?: string[];
 }
 
 export type PendienteObjetivo =
   /** Tiene que tirar una salvación. */
-  | { tipo: 'salvacion'; car: Caracteristica; cd: number; falla?: Consecuencia; supera?: Consecuencia; /** La tira con desventaja (Hechizo intensificado). */ desventaja?: string }
+  | { tipo: 'salvacion'; car: Caracteristica; cd: number; falla?: Consecuencia; supera?: Consecuencia; /** La tira con desventaja (Hechizo intensificado). */ desventaja?: string; /** No salva: hace esta prueba contra lo que sacó el otro (forcejeo.ts, 2014). */ prueba?: PruebaForcejeo }
   /**
    * Le ha alcanzado un ataque (de una criatura) y puede reaccionar: el golpe espera. `total`, lo que sacó el ataque;
    * al resolverlo se compara con su CA de ese momento (con el Escudo puesto, si lo ha usado).
@@ -87,6 +92,16 @@ export function prepararSalvacionPendiente(e: Estado, entradaId: string, actorId
   const p = o?.pendiente;
   if (!x || x.tipo !== 'lanzamiento' || !p) return { ok: false, motivo: 'Esa salvación ya está tirada' };
   if (p.tipo !== 'salvacion') return { ok: false, motivo: 'Eso no es una salvación' };
+  if (p.prueba) {
+    if (!actorDe(e, actorId)) return { ok: false, motivo: 'Ese personaje ya no está' };
+    const t = tirarPrueba(e, actorId, p.prueba, `${NOMBRE_PRUEBA[p.prueba]} · ${x.lanzamiento.nombre}`, generar);
+    // [2014] Contra alguien incapacitado sale solo
+    const nada = incapaz(e, actorId);
+    return { ok: true, tirada: t, salvacion: {
+      car: p.car, cd: p.cd, total: total(t), supera: !nada && total(t) >= p.cd, prueba: NOMBRE_PRUEBA[p.prueba],
+      dados: t.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: t.modificador, ...(t.modo ? { modo: t.modo } : {}), ...(nada ? { falla: true as const } : {}),
+    } };
+  }
   const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja);
   if (!s) return { ok: false, motivo: 'Ese personaje ya no está' };
   const t = s.tirada;
@@ -98,12 +113,15 @@ export function prepararSalvacionPendiente(e: Estado, entradaId: string, actorId
 }
 
 /** Aplica una rama: daño, condiciones y marcas. */
-function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | undefined): Estado {
+export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | undefined): Estado {
   if (!c || !actorDe(e, id)) return e;
   let r = e;
   if (c.dano) r = danarAjustado(r, id, c.dano);
   if (c.condiciones?.anadir.length) r = cambiarCondicionesActor(r, id, { anadir: c.condiciones.anadir, ...(c.condiciones.detalle ? { detalle: c.condiciones.detalle } : {}) });
+  if (c.quitar?.length) r = cambiarCondicionesActor(r, id, { quitar: c.quitar });
   for (const ef of c.efectos ?? []) r = aplicarEfecto(r, [id], ef);
+  const m = c.mueve;
+  if (m && r.fichas) r = { ...r, fichas: r.fichas.map((f) => (f.id === m.fichaId && f.x === m.de.x && f.y === m.de.y ? { ...f, ...m.a } : f)) };
   return r;
 }
 
@@ -181,8 +199,8 @@ const conTarjeta = (e: Estado, id: string, f: (t: TarjetaLanzamiento) => Tarjeta
 export const faltanParaDano = (z: Pick<TarjetaLanzamiento, 'danoPendiente'>) => (z.danoPendiente?.atrapados ?? []).filter((a) => a.pendiente).length;
 
 /** El texto del botón: «Tirar salvación de DES» o, ante un ataque, «Recibir el golpe». */
-export const textoBoton = (p: PendienteObjetivo) => (p.tipo === 'salvacion' ? `Tirar salvación de ${ABREV_CAR[p.car]}` : 'Recibir el golpe');
+export const textoBoton = (p: PendienteObjetivo) => (p.tipo === 'salvacion' ? p.prueba ? `Tirar ${NOMBRE_PRUEBA[p.prueba]}` : `Tirar salvación de ${ABREV_CAR[p.car]}` : 'Recibir el golpe');
 
 /** Lo que espera, en una línea: «Salvación de DES · CD 15» o «Ataque de Ogro: 17». */
 export const textoPendiente = (p: PendienteObjetivo, verCd: boolean) =>
-  (p.tipo === 'salvacion' ? `Salvación de ${ABREV_CAR[p.car]}${verCd ? ` · CD ${p.cd}` : ''}` : `Ataque de ${p.de}: ${p.critico ? 'crítico' : p.total}`);
+  (p.tipo === 'salvacion' ? p.prueba ? `${NOMBRE_PRUEBA[p.prueba]} contra ${p.cd}` : `Salvación de ${ABREV_CAR[p.car]}${verCd ? ` · CD ${p.cd}` : ''}` : `Ataque de ${p.de}: ${p.critico ? 'crítico' : p.total}`);

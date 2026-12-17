@@ -28,6 +28,8 @@ export type ExtraTirada = {
   cobertura?: Record<string, number>;
   /** Si impacta, es crítico (paralizado o inconsciente a 5 pies). */
   criticoSiImpacta?: true;
+  /** La ayuda de un aliado que gasta este ataque (Economia.ayuda). */
+  ayuda?: string;
   /** Hasta dónde llega el ataque: sale en pequeño en su mensaje. */
   alcance?: string;
 };

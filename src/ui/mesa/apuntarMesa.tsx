@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { actorDe } from '../../domain/actor';
-import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, unicoEnemigoAlAlcance, type Apunte } from '../../domain/apuntar';
+import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, piesEntre, textoContra, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, unicoEnemigoAlAlcance, type Apunte } from '../../domain/apuntar';
 import { mandoMesa } from './mandoMesa';
 import { fuentesDeValor } from '../../domain/ataques';
 import { criticoDe, total, type Modo } from '../../domain/dados';
@@ -14,6 +14,7 @@ import { podriaAcertar } from '../../domain/mejorasAtaque';
 import { escenaDe } from '../../domain/escenas';
 import { fichaDeActor } from '../../domain/fichas';
 import type { AtaqueArma } from '../../domain/hoja';
+import { hostiles } from '../../domain/movimiento';
 import { contraCa } from '../../domain/objetivos';
 import { reaccionesCriatura, reaccionesDe } from '../../domain/reacciones';
 import type { Estado, Personaje } from '../../domain/tipos';
@@ -100,6 +101,31 @@ function objetivoEnMapa(e: Estado, escenaId: string, atacanteId: string, marcado
   return marcados.find((id) => id !== atacanteId && !!fichaDeActor(e, escenaId, id) && (e.personajes.some((p) => p.id === id) || !actorDe(e, id)?.caido));
 }
 
+/**
+ * Alguien a 5 pies, para lo que no es un arma (Ayudar, Empujar, Agarrar): el marcado con T, el único enemigo que hay o, con
+ * varios, el que se elija en el mapa. `sirve`: contra quién se puede. «nadie» si no hay nadie cerca y «sin-mapa» si no tiene ficha.
+ */
+export function useElegirCerca() {
+  const { estado } = useCofre();
+  const vivo = useRef(estado);
+  vivo.current = estado;
+  return (actorId: string, texto: string, hacer: (id: string) => void, sirve: (id: string) => boolean): 'elegido' | 'nadie' | 'sin-mapa' => {
+    const e = vivo.current;
+    const escenaId = e.personajes.some((p) => p.id === actorId) ? escenaDe(e, actorId)?.id : e.mesa?.activa;
+    const yo = escenaId ? fichaDeActor(e, escenaId, actorId) : undefined;
+    if (!escenaId || !yo) return 'sin-mapa';
+    const cerca = (mandoMesa()?.fichas() ?? []).map((v) => v.ficha)
+      .filter((f) => f.escenaId === escenaId && f.actorId !== actorId && piesEntre(e, yo, f) <= 5 && (actorDe(e, f.actorId)?.pvActual ?? 0) > 0).map((f) => f.actorId);
+    const marcado = objetivosActuales().find((id) => cerca.includes(id) && hostiles(e, actorId, id));
+    const enemigos = cerca.filter((id) => hostiles(e, actorId, id));
+    const unico = marcado ?? (enemigos.length === 1 ? enemigos[0] : undefined);
+    if (unico) { hacer(unico); return 'elegido'; }
+    if (!enemigos.length) return 'nadie';
+    pedirObjetivo({ atacanteId: actorId, escenaId, texto, elegir: hacer, llega: (id) => cerca.includes(id) && sirve(id) });
+    return 'elegido';
+  };
+}
+
 const textoMotivos = (a: Apunte) => textoContra({ vent: a.vent, desv: a.motivos, autoCrit: a.autoCrit });
 
 /**
@@ -123,7 +149,7 @@ export function useAtaqueMesa(p: Personaje) {
     if (motivos) avisar(motivos);
     const cob = bonoCobertura(ap?.cobertura);
     void arma.atacar(p, a, modoConMapa(modo, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap)), {
-      objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}), ...(motivos ? { nota: motivos } : {}), ...(ap?.autoCrit ? { criticoSiImpacta: true as const } : {}),
+      objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}), ...(motivos ? { nota: motivos } : {}), ...(ap?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(ap?.ayuda ? { ayuda: ap.ayuda } : {}),
     })
       .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };
@@ -177,10 +203,10 @@ export function useAtaqueOportunidad() {
   const { estado } = useCofre();
   const arma = useTirarArma();
   return (p: Personaje, a: AtaqueArma, objetivoId: string) => {
-    const c = contraObjetivo(estado, objetivoId, { cac: true, pies: a.alcancePies?.cuerpo ?? 5 });
+    const c = contraObjetivo(estado, objetivoId, { cac: true, pies: a.alcancePies?.cuerpo ?? 5, atacante: p.id });
     const nota = textoContra(c);
     void arma.atacar(p, a, modoConMapa(undefined, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte({ vent: c.vent, motivos: c.desv })), {
-      objetivos: [objetivoId], ...(nota ? { nota } : {}), ...(c.autoCrit ? { criticoSiImpacta: true as const } : {}),
+      objetivos: [objetivoId], ...(nota ? { nota } : {}), ...(c.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(c.ayuda ? { ayuda: c.ayuda } : {}),
     }, true)
       .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };

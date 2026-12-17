@@ -24,7 +24,7 @@ export function resistenciaLegendaria(e: Estado, actorId: string): { h: Habilida
 /** ¿Se le puede ofrecer en esta tarjeta? Una criatura con usos que ha fallado la salvación y sin el daño ya aplicado. */
 export function puedeResistir(e: Estado, t: TarjetaLanzamiento, actorId: string): boolean {
   const o = t.objetivos.find((x) => x.personajeId === actorId);
-  if (!o?.salvacion || o.salvacion.supera) return false;
+  if (!o?.salvacion || o.salvacion.supera || o.salvacion.prueba) return false;
   if (t.golpes?.some((g) => g.personajeId === actorId)) return false;
   return (resistenciaLegendaria(e, actorId)?.quedan ?? 0) > 0;
 }

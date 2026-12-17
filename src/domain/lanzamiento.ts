@@ -242,7 +242,7 @@ export function contraConjuro(e: Estado, lanzadorId: string, objetivoId: string,
   const alc = alcanceDe(h.conjuro, h.descripcion);
   const cac = alc.tipo === 'toque' || alc.tipo === 'personal' || /melee spell attack|ataque de conjuro cuerpo a cuerpo/i.test(h.descripcion ?? '');
   const ap = apuntarArma(e, escenaDe(e, lanzadorId)?.id ?? e.mesa?.activa, lanzadorId, objetivoId, cac ? { cuerpo: alc.pies ?? 5 } : { normal: alc.pies ?? Infinity });
-  return ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, cobertura: bonoCobertura(ap.cobertura) } : { ...contraObjetivo(e, objetivoId, { cac }), cobertura: 0 };
+  return ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ...(ap.ayuda ? { ayuda: ap.ayuda } : {}), cobertura: bonoCobertura(ap.cobertura) } : { ...contraObjetivo(e, objetivoId, { cac, atacante: lanzadorId }), cobertura: 0 };
 }
 
 export interface EleccionLanzamiento {
@@ -273,7 +273,7 @@ export interface EleccionLanzamiento {
 export interface AtaqueLanzado {
   tirada: Tirada; siguiente?: SiguienteDano; efectos?: EfectoAtaque[]; alcance?: string;
   /** A quién va (si se sabe), su cobertura y lo que cambia la tirada, como en un ataque con arma. */
-  objetivos?: string[]; cobertura?: Record<string, number>; nota?: string; criticoSiImpacta?: true;
+  objetivos?: string[]; cobertura?: Record<string, number>; nota?: string; criticoSiImpacta?: true; ayuda?: string;
 }
 
 export interface PlanLanzamiento {
@@ -657,7 +657,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
       const conD20 = seleccion.d20 ? { ...seleccion, d20: modo ? 2 : 1 } : seleccion;
       plan.ataques.push({
         ...(id ? { objetivos: [id] } : {}), ...(id && contra?.cobertura ? { cobertura: { [id]: contra.cobertura } } : {}),
-        ...(contra && textoContra(contra) ? { nota: textoContra(contra) } : {}), ...(contra?.autoCrit ? { criticoSiImpacta: true as const } : {}),
+        ...(contra && textoContra(contra) ? { nota: textoContra(contra) } : {}), ...(contra?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(contra?.ayuda ? { ayuda: contra.ayuda } : {}),
         tirada: crearTirada({ ...quien, ...restoAtq, seleccion: conD20, ...(modo ? { modo } : {}), motivo: `${prepAtq.motivo}${n > 1 ? ` ${i + 1}/${n}` : ''}`.slice(0, 120) }, generar),
         ...(siguiente ? { siguiente } : {}), ...(efectos ? { efectos } : {}), ...(c.alcance ? { alcance: textoEnPies(c.alcance) } : {}),
       });
@@ -768,12 +768,25 @@ export function evasionDe(e: Estado, actorId: string): boolean {
   return !!a?.plantilla?.habilidades?.some((h) => es(h.nombre ?? ''));
 }
 
-/** Lo que le llega del daño de un conjuro con salvación según la supere, y con la Evasión si la tiene y vale aquí. */
-function factorDano(d: DanoPendiente, supera: boolean, evasion: boolean, cuidado = false): (n: number) => number {
+/**
+ * [5e] La mitad de un daño de varios tipos se saca del total, no de cada tipo: 7 de fuego y 7 de frío hacen 7, no
+ * 3 + 3. Cada parte pierde su mitad hacia abajo y el punto que sobra va a las partes impares, en orden, hasta
+ * llegar a la mitad del total; así las resistencias se siguen aplicando a cada tipo por separado.
+ */
+export function mitadDelTotal(ns: number[]): number[] {
+  const r = ns.map((n) => Math.floor(n / 2));
+  let falta = Math.floor(ns.reduce((s, n) => s + n, 0) / 2) - r.reduce((s, n) => s + n, 0);
+  for (let i = 0; i < ns.length && falta > 0; i++) if (ns[i] % 2) { r[i]++; falta--; }
+  return r;
+}
+
+/** Lo que le llega de cada parte del daño de un conjuro con salvación según la supere, y con la Evasión si la tiene y vale aquí. */
+function factorDano(d: DanoPendiente, supera: boolean, evasion: boolean, cuidado = false): (ns: number[]) => number[] {
+  const nada = (ns: number[]) => ns.map(() => 0);
   // [2024] Hechizo cuidadoso: «if a creature would take half damage on a successful save, it instead takes no damage»
-  if (cuidado && supera && d.alSuperar === 'mitad') return () => 0;
-  if (evasion && d.car === 'des' && d.alSuperar === 'mitad') return (n) => (supera ? 0 : Math.floor(n / 2));
-  return (n) => (!supera ? n : d.alSuperar === 'mitad' ? Math.floor(n / 2) : 0);
+  if (cuidado && supera && d.alSuperar === 'mitad') return nada;
+  if (evasion && d.car === 'des' && d.alSuperar === 'mitad') return supera ? nada : mitadDelTotal;
+  return !supera ? (ns) => ns : d.alSuperar === 'mitad' ? mitadDelTotal : nada;
 }
 
 export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: string; estilo: ReturnType<typeof estiloDe> }, d: DanoPendiente, generar: (caras: number) => number = azar): PlanDano {
@@ -793,8 +806,8 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       // Una criatura: con sus resistencias de bestiario
       const a = actorDe(e, personajeId);
       if (!a) continue;
-      const factor = factorDano(d, supera, evasionDe(e, personajeId));
-      const n = tiradas.reduce((s, { parte, tirada }) => s + ajustarDano(a, factor(Math.max(0, total(tirada))), parte.etiqueta, true).dano, 0);
+      const llegan = factorDano(d, supera, evasionDe(e, personajeId))(tiradas.map(({ tirada }) => Math.max(0, total(tirada))));
+      const n = tiradas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true).dano, 0);
       golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales)), pvMax: a.pvMax });
       if (n <= 0) { notas.push(`${a.nombre}: sin daño`); continue; }
       danos.push({ personajeId, n });
@@ -803,8 +816,8 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     }
     const hq = hoja(e, q);
     const evade = evasionDe(e, personajeId);
-    const factor = factorDano(d, supera, evade, cuidado);
-    const n = tiradas.reduce((s, { parte, tirada }) => s + danoRecibido(hq, parte.etiqueta, factor(Math.max(0, total(tirada)))), 0);
+    const llegan = factorDano(d, supera, evade, cuidado)(tiradas.map(({ tirada }) => Math.max(0, total(tirada))));
+    const n = tiradas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i]), 0);
     const quienEs = primerNombre(q.nombre);
     const despues = Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)));
     const cdConc = n > 0 && concentracionDe(e, personajeId) ? cdConcentracion(n, edicionDe(e)) : undefined;

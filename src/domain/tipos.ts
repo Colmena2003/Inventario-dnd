@@ -118,6 +118,8 @@ export interface EfectoTemporal {
   lanzadorId?: string;
   /** Mismo lanzamiento en varios objetivos: quitar el de quien se concentra los quita todos. */
   lanzamientoId?: string;
+  /** [5e] Ayuda (Aid): al ponerlo, los PV actuales suben lo mismo que el máximo. Solo cuenta al aplicarlo; no se guarda. */
+  subePvActual?: boolean;
   /** Lo que hace en cada turno de quien lo lleva (porTurno.ts): «2d6 de fuego al comienzo de sus turnos». */
   porTurno?: PorTurno;
   /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
@@ -648,7 +650,9 @@ export type ObjetivoMod =
   | 'compSalv' | 'compHab' | 'pericia'
   | 'ventaja' | 'desventaja' | 'nota'
   // Economía de acción (economia.ts): acciones, adicionales y reacciones de más (Acelerar, un rasgo, un objeto)
-  | 'acciones' | 'adicionales' | 'reacciones';
+  | 'acciones' | 'adicionales' | 'reacciones'
+  // [5e] Acelerar (Haste): dobla todas sus velocidades
+  | 'velocidadDoble';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
@@ -1232,6 +1236,8 @@ export interface Economia {
   retirado?: true;
   /** Esquiva (Dodge) hasta su próximo turno. */
   esquivando?: true;
+  /** Ayuda (Help) contra ese enemigo: el próximo ataque de un aliado contra él tiene ventaja. Gastada si un ataque lleva su `id`. */
+  ayuda?: { id: string; objetivo: string };
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
 }
@@ -1387,6 +1393,8 @@ export interface SalvacionTirada {
   mod?: number;
   modo?: Modo;
   falla?: true;
+  /** No es una salvación, sino una prueba enfrentada o contra una CD (forcejeo.ts): «Atletismo», «Acrobacias». */
+  prueba?: string;
 }
 
 /** El daño que le ha llegado a cada uno de un área o de un conjuro con objetivos: ya aplicado. */
@@ -1444,6 +1452,8 @@ export interface TarjetaLanzamiento {
   efectosAtaque?: EfectoAtaque[];
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
+  /** La ayuda de un aliado que ha aprovechado este ataque (Economia.ayuda). */
+  ayuda?: string;
   /** Dónde cayó un área instantánea (Bola de fuego): el tablero la enseña estallar un momento (mesa/EstallidosArea.tsx). */
   estallido?: { escenaId: string; plantilla: Plantilla; color: string };
   /** El id del lanzamiento: lo llevan los efectos que deja (EfectoTemporal.lanzamientoId), para quitarlos si se contrarresta. */
@@ -1502,6 +1512,8 @@ export type EntradaRegistro = {
     cobertura?: Record<string, number>;
     /** En un ataque: si impacta es crítico, sea cual sea el dado (paralizado o inconsciente a 5 pies). */
     criticoSiImpacta?: true;
+    /** En un ataque: la ayuda de un aliado que ha aprovechado (Economia.ayuda). */
+    ayuda?: string;
     /** En un ataque: hasta dónde llega el arma o el conjuro («5 pies», «80/320 pies»), en pequeño en el mensaje. */
     alcance?: string;
   }

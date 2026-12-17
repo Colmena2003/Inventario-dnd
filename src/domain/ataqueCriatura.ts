@@ -33,7 +33,7 @@ import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
-import { evasionDe, salvacionDeTirada } from './lanzamiento';
+import { evasionDe, mitadDelTotal, salvacionDeTirada } from './lanzamiento';
 import { tirarSalvacion } from './salvaciones';
 import { salvacionesPedidas } from './salvacionesPendientes';
 import { concentracionDe } from './uso';
@@ -211,7 +211,12 @@ function tirarFormula(i: Instancia, formula: string, motivo: string, generar: (c
 
 const parteGolpe = (base: number, n: number, tipo?: string, magico?: boolean, plateada?: boolean) =>
   ({ base, n, ...(tipo ? { tipo } : {}), ...(magico ? { magico: true } : {}), ...(plateada ? { plateada: true } : {}) });
-const quitarMitad = (n: number, supera: boolean | undefined, alSuperar: 'mitad' | 'nada') => (!supera ? n : alSuperar === 'mitad' ? Math.floor(n / 2) : 0);
+/**
+ * Lo que queda de cada parte del daño tras la salvación: entero si falla; si la supera, la mitad del total
+ * (`mitadDelTotal`: 7 de fuego y 7 de frío hacen 7) o nada. Con Evasión: nada si la supera, la mitad si no.
+ */
+const quitarMitad = (ns: number[], supera: boolean | undefined, alSuperar: 'mitad' | 'nada', evade = false) =>
+  (evade ? (supera ? ns.map(() => 0) : mitadDelTotal(ns)) : !supera ? ns : alSuperar === 'mitad' ? mitadDelTotal(ns) : ns.map(() => 0));
 const nombreDe = (e: Estado, id: string) => { const a = actorDe(e, id); return a?.tipo === 'personaje' ? primerNombre(a.nombre) : a?.nombre ?? '?'; };
 
 /**
@@ -287,8 +292,9 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       // de oportunidad el objetivo ya se ha ido: cuenta como a su alcance
       const alc = d.alcance && { ...(d.alcance.cuerpo !== undefined ? { cuerpo: d.alcance.cuerpo } : {}), ...(d.alcance.distancia !== undefined ? { normal: d.alcance.distancia } : {}), ...(d.alcance.largo !== undefined ? { largo: d.alcance.largo } : {}) };
       const ap = el.reaccion || !alc ? null : apuntarArma(e, e.mesa?.activa, i.id, id, alc);
-      const contra = ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit }
-        : contraObjetivo(e, id, { cac: d.cac, ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
+      const contra = ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ayuda: ap.ayuda }
+        : contraObjetivo(e, id, { cac: d.cac, atacante: i.id, ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
+      if (contra.ayuda) plan.tarjeta.ayuda = contra.ayuda;
       const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura);
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
@@ -355,10 +361,10 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
       }
       const evade = s.car === 'des' && s.alSuperar === 'mitad' && evasionDe(e, id);
-      const baseSi = (supera: boolean) => tiradasS.map(({ t, tipo }) => {
-        const bruto = Math.max(0, total(t));
-        return { ...(tipo ? { tipo } : {}), base: evade ? (supera ? 0 : Math.floor(bruto / 2)) : quitarMitad(bruto, supera, s.alSuperar) };
-      });
+      const baseSi = (supera: boolean) => {
+        const bases = quitarMitad(tiradasS.map(({ t }) => Math.max(0, total(t))), supera, s.alSuperar, evade);
+        return tiradasS.map(({ tipo }, k) => ({ ...(tipo ? { tipo } : {}), base: bases[k] }));
+      };
       const danoSi = (supera: boolean) => baseSi(supera).reduce((n, p) => n + ajustarDano(objetivo, p.base, p.tipo, true).dano, 0);
       const inmune = s.condicion && (objetivo.inmuneCondiciones ?? []).includes(condicionDe(s.condicion) ?? s.condicion);
       res(id).pendiente = {
@@ -378,14 +384,15 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         const partes = s.danos?.length ? s.danos : !d.ataque && d.danos.length ? d.danos : [];
         if (partes.length) {
           let suma = 0;
-          for (const { t, tipo } of tirarDanos(partes, false, 'daño')) {
+          const tiradasD = tirarDanos(partes, false, 'daño');
+          const evade = s.car === 'des' && s.alSuperar === 'mitad' && evasionDe(e, id);
+          const bases = quitarMitad(tiradasD.map(({ t }) => Math.max(0, total(t))), st.supera, s.alSuperar, evade);
+          for (const [k, { t, tipo }] of tiradasD.entries()) {
             plan.dados.push(t);
             plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
             // Lo que pide salvación no es un ataque: la resistencia «de ataques no mágicos» no la para
             // [5e] Evasión (el aliento de un dragón, con salvación de Destreza a mitad): nada si la supera, la mitad si no
-            const bruto = Math.max(0, total(t));
-            const evade = s.car === 'des' && s.alSuperar === 'mitad' && evasionDe(e, id);
-            const base = evade ? (st.supera ? 0 : Math.floor(bruto / 2)) : quitarMitad(bruto, st.supera, s.alSuperar);
+            const base = bases[k];
             const aj = ajustarDano(objetivo, base, tipo, true);
             (s.soloSiImpacta && d.ataque !== undefined ? det.impacto : det.otro).push(parteGolpe(base, aj.dano, tipo, true));
             if (evade && !evasionAnotada.has(id)) { evasionAnotada.add(id); res(id).cambios.push('Evasión'); }

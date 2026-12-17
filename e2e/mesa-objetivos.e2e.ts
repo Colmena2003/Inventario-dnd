@@ -56,6 +56,18 @@ test('apuntar con armas: diana, alcance, elegir en el mapa e impacto solo', asyn
     await expect(jug.locator('.mesa-tv-lienzo')).toHaveAttribute('data-escena', 'esc-prado');
   });
 
+  // «Impacta» sobre la ficha dura 1,4 s: se apuntan todos según salen, que con el PC cargado la espera puede no llegar a verlos
+  await jug.evaluate(() => {
+    const w = window as unknown as { golpes: string[] };
+    w.golpes = [];
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.addedNodes) if (n instanceof HTMLElement) {
+        for (const g of [n, ...n.querySelectorAll('.mf-golpe')]) if (g.matches('.mf-golpe')) w.golpes.push(`${g.closest('[data-ficha]')?.getAttribute('data-ficha')}: ${g.textContent}`);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const golpes = (id: string) => jug.evaluate((f) => (window as unknown as { golpes: string[] }).golpes.filter((x) => x.startsWith(`${f}: `) && /Impacta|Falla|Crítico|Pifia/.test(x)), id);
+
   const lobo = jug.locator('.mf:not(.fantasma)[data-ficha="ficha-lobo"]');
   const espada = jug.getByRole('button', { name: 'Tirar ataque con Hoja del Alba Cenicienta' });
   const jabalinas = jug.getByRole('button', { name: 'Tirar ataque con Jabalinas' });
@@ -109,7 +121,7 @@ test('apuntar con armas: diana, alcance, elegir en el mapa e impacto solo', asyn
     // Queda marcado para los siguientes ataques
     await expect(lobo).toHaveClass(/\bobjetivo\b/);
     // Sobre su ficha: si impacta, si falla, o el crítico o la pifia
-    await expect(lobo.locator('.mf-golpe').filter({ hasText: /Impacta|Falla|Crítico|Pifia/ })).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => golpes('ficha-lobo').then((x) => x.length), { timeout: 30_000 }).toBe(1);
     // En el registro del Máster, contra quién fue y ya resuelto (sin los botones de «¿Impacta?»)
     await dm.keyboard.press('r');
     const tarjeta = dm.locator('.tj-contra').filter({ hasText: 'Lobo 1' }).last();
@@ -128,7 +140,7 @@ test('apuntar con armas: diana, alcance, elegir en el mapa e impacto solo', asyn
     await expect(jug.getByRole('tooltip')).toContainText('Ventaja (Lobo 2: paralizado) · Si impacta, es crítico');
     await foto('arma');
     await espada.click();
-    await expect(lobo2.locator('.mf-golpe').filter({ hasText: /Impacta|Falla|Crítico|Pifia/ })).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => golpes('ficha-lobo2').then((x) => x.length), { timeout: 30_000 }).toBe(1);
     await jug.waitForTimeout(800);
     await foto('paso');
     await expect(dm.locator('.tj-nota').filter({ hasText: 'Lobo 2: paralizado' }).first()).toBeVisible();
@@ -145,8 +157,8 @@ test('apuntar con armas: diana, alcance, elegir en el mapa e impacto solo', asyn
     await foto('conjuro');
     await d.getByRole('button', { name: 'Lanzar', exact: true }).click();
     await expect(jug.locator('.tj-contra')).toHaveCount(0); // el registro no se abre solo
-    await expect(lobo2.locator('.mf-golpe').filter({ hasText: /Impacta|Falla|Crítico|Pifia/ })).toBeVisible({ timeout: 30_000 });
-    const acierta = await lobo2.locator('.mf-golpe').filter({ hasText: /Impacta|Crítico/ }).count();
+    await expect.poll(() => golpes('ficha-lobo2').then((x) => x.length), { timeout: 30_000 }).toBe(2);
+    const acierta = /Impacta|Crítico/.test((await golpes('ficha-lobo2'))[1]);
     if (acierta) await expect(jug.getByRole('button', { name: /Tirar daño crítico/ }).last()).toBeVisible();
     await foto('conjuro-paso');
   });

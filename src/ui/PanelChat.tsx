@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { lineasChat } from '../domain/registro';
 import { identidadDe } from '../domain/roles';
 import { pendientesDe, textoQue } from '../domain/pedidas';
-import { useCofre } from '../store/cofre';
+import { useCofre, useTiradas } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { CtxChat, useChat, type ApiChat, type PestanaChat, type SeleccionMapa } from './chatCtx';
 import { UI } from './iconos';
@@ -41,7 +41,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 }
 
 export function PanelChat() {
-  const { estado, actor, rol, registroLocal, vaciarRegistro, sync } = useCofre();
+  const { estado, actor, rol, vaciarRegistro, sync } = useCofre();
+  const { registroLocal } = useTiradas();
   const chat = useChat();
   const avisar = useAvisar();
   const claveVisto = `${CLAVE_VISTO}:${sync.activa?.id ?? 'local'}`;

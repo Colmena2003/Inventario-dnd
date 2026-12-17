@@ -71,11 +71,13 @@ export function useTirarSiguiente() {
       for (const [k, n] of Object.entries(x.dados.seleccion) as [keyof Seleccion, number][]) r[k] = (r[k] ?? 0) + n;
       return r;
     }, {});
+    // Los dados del crítico que no caben en la mesa van como media (dadosCriticos): se dice en el motivo
+    const comoMedia = (n?: number) => (n ? ` · ${n} ${n === 1 ? 'dado' : 'dados'} como media` : '');
     // Una sola tirada con un componente por tipo (y su total), si caben en la mesa; si no, una por tipo, como antes
     if (partes.length > 1 && dadosEnMesa(juntas) <= MAX_DADOS && totalDados(juntas) > 0) {
       const d = crearTirada({
         ...quien, seleccion: juntas, modificador: partes.reduce((s, x) => s + x.dados.modificador, 0), minimo: 0,
-        motivo: `${partes[0].parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+        motivo: `${partes[0].parte.motivo}${critico ? ' (crítico)' : ''}${comoMedia(partes.reduce((s, x) => s + ('fuera' in x.dados ? x.dados.fuera ?? 0 : 0), 0))}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
         partes: partes.map((x) => ({ ...(tipoDeMotivo(x.parte.motivo) ? { tipo: tipoDeMotivo(x.parte.motivo) } : {}), seleccion: x.dados.seleccion, modificador: x.dados.modificador })),
       });
       void tirarYAnotar(d, { respondeA: l.id });
@@ -84,7 +86,7 @@ export function useTirarSiguiente() {
     for (const { parte, dados } of partes) {
       const d = crearTirada({
         ...quien, seleccion: dados.seleccion, modificador: dados.modificador, minimo: 0,
-        motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+        motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}${comoMedia('fuera' in dados ? dados.fuera : 0)}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
       });
       void tirarYAnotar(d, { respondeA: l.id });
     }
@@ -99,7 +101,7 @@ export function useTirarArma() {
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
-    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta'> = {}, reaccion = false) => {
+    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda'> = {}, reaccion = false) => {
       const t = tirada(p, tiradaAtaque(a, modo));
       const k = clave(p, a);
       criticos.delete(k);

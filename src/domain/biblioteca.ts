@@ -61,8 +61,12 @@ export function registrarEnBiblioteca(e: Estado, objetoId: string, ahora = Date.
  */
 export function sincronizarBiblioteca(e: Estado, ahora = Date.now()): Estado {
   let r = e;
+  // Se busca en un conjunto, no recorriendo la biblioteca por cada objeto (cientos por cientos en cada cambio)
+  let fichas = new Set((r.biblioteca ?? []).map((f) => f.id));
   for (const o of e.objetos) {
-    if (!o.fichaId || !(r.biblioteca ?? []).some((f) => f.id === o.fichaId)) r = registrarEnBiblioteca(r, o.id, ahora);
+    if (o.fichaId && fichas.has(o.fichaId)) continue;
+    r = registrarEnBiblioteca(r, o.id, ahora);
+    fichas = new Set((r.biblioteca ?? []).map((f) => f.id));
   }
   const lista = r.biblioteca ?? [];
   // Oculto o visible lo decide la ficha: los objetos que salen de ella lo copian

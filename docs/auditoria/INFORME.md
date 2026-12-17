@@ -406,9 +406,22 @@ Lote de arreglos pequeños (tamaño S) del bloque 1, aplicado en `src/domain/` c
 10. `descansoDeRecarga` devuelve null para «nunca» / «no se recarga» / «sin recarga».
 11. Nueva `cambiarEdicionYUsos` en `rasgosAuto.ts` (con `ajustarUsosPorNivel` para todos los personajes); `ediciones.ts` no puede importarla sin ciclo, así que `store/cofre.tsx` la llama en lugar de `cambiarEdicion`.
 
-No se pudo / queda:
-- Arreglo 9 en `ataques.ts:95`: `tiradaDano` solo prepara dados; el total se calcula después en la interfaz (`Chat.tsx`, `TirarArma.tsx`), fuera de `src/domain/`. Pendiente allí.
-- Arreglo 5: una curación a mano desde Vida/Individual (`cofre.tsx`) sobre un muerto tampoco hace nada; para revivirlo hay que borrar sus salvaciones de muerte.
+No se pudo / queda (cerrado el 2026-12-17):
+- Arreglo 9 en `ataques.ts`: **hecho** (desde el 2026-12-02). `tiradaDano` lleva `minimo: 0` y `total()`/`partesDe()` (dados.ts) acotan cada parte a 0 en todas las pantallas; prueba en `ataques.test.ts` («1d4−3 con un 1 hace 0»).
+- Arreglo 5, curación a mano sobre un muerto: **hecho**. Sigue sin hacer efecto (regla), pero ahora se avisa desde todas partes (`curaAMuerto` en `store/areas/combate.ts`: el panel de vida de la columna, la ficha individual y la Mesa); antes solo lo decía la ficha individual. Para revivirlo por error se le quitan los fallos de muerte en su ficha. Prueba e2e `e2e/curar-muerto.e2e.ts`.
+
+Revisión del resto del bloque 1 (2026-12-17), lo que no estaba en la lista de arriba:
+- Multiclase (característica de conjuros y defensa sin armadura): **ya estaba hecho**. `hoja.ts` mira todas las clases (`todasClases`), la primera que lanza, la característica propia de cada conjuro y la mejor defensa sin armadura.
+- Pasar el tiempo por personaje: **hecho**. `pasar-tiempo` ya pasaba a todos; ahora también el descanso (`descansarEfectos` pasa el tiempo a todos los personajes, y los «hasta un descanso» solo acaban en quien descansa) y el descanso baja las condiciones con duración de tiempo (`pasarTiempoCondiciones` en `descansar`). El arrastre por `lanzamientoId` deja de hacer falta para este caso: todas las copias bajan a la vez.
+- 2024: descanso corto con 0 PV: **hecho** (`motivoSinDescanso` en `descanso.ts`). La regla: el glosario de 2024 pide al menos 1 PV para empezar un descanso corto; lo he contrastado en buscadores, pero no con el texto completo del libro.
+- El crítico pierde dados: **hecho**. Era peor de lo descrito: `{d6:8, d8:4}` doblado daba 24 dados, que `esTirada` rechaza. Nueva `ajustarAMesa` (dados.ts): lo que pasa de 20 dados sale del tipo con más dados y suma su media al modificador; lo usan `dadosCriticos` y `tiradaDano` (también los extras que antes se cortaban con `break`), y el motivo dice «N dados como media».
+- Mitad por salvación por tipo: **hecho**. `mitadDelTotal` (lanzamiento.ts) en `prepararDanoConjuro` y en `ataqueCriatura.ts`, que tenía el mismo fallo. Las resistencias se siguen aplicando a cada tipo.
+- Furia con ataques de DES: **ya estaba hecho** (objetivo `dano:fue` / `dano:cac:fue`, que `hoja.ts` solo aplica con FUE).
+- Crear un espacio con puntos de hechicería exige uno gastado: **queda**, sin cambiar. Las reglas dejan crear uno de más que dura hasta el descanso largo; hace falta guardar espacios extra en el personaje (tamaño M). Es raro en mesa: suele haber algún espacio gastado.
+- Efectos de un clic: **hecho**. Objetivo nuevo `velocidadDoble` (Acelerar, también en el compendio 2014 y 2024; el de 2024 ganó además la acción de más) y `subePvActual` en las plantillas de efecto (Ayuda); `aplicarEfecto` lo aplica y no lo guarda.
+- Dos generadores de azar: **ya estaba hecho** (`uso.ts` usa `azar` de dados.ts y su tirada se llama `TiradaUso`).
+- Reglas colgadas de textos y lógica duplicada: **queda**. Es una limpieza (tamaño M) sin fallo visible hoy.
+- Carga variante no opcional: **hecho**. Herramienta `carga` (encendida por defecto, también en las campañas que ya existen). Apagada, no hay tramos ni penalizaciones; la carga máxima (FUE × 15 lb) sigue valiendo, que es regla básica.
 
 ## Cierre de la base de datos
 

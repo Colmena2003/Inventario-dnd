@@ -46,6 +46,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-17 · Comodidad, novena vuelta: las acciones comunes hacen lo que dicen** (rama `mesa/comodidad-3`, sin SQL).
+- `domain/forcejeo.ts` (Empujar, Derribar, Agarrar, Soltarse) y `domain/pruebasActor.ts`: 2014, prueba enfrentada; 2024, salvación
+  contra CD 8 + FUE + competencia. El otro queda `pendiente` en la tarjeta (`PendienteObjetivo.prueba`) y quien lo lleva lo resuelve
+  con su botón: **el servidor no deja que un jugador escriba en una criatura ni mueva fichas ajenas** con `accion-comun`, así que el
+  resultado lo aplica siempre el Máster. En el acto, solo si lo hace el Máster con «Cada uno tira su salvación» apagado.
+- Ayudar: `Economia.ayuda` {id, objetivo}; la lee `contraObjetivo` (que ahora recibe `atacante`) y se gasta cuando un ataque del
+  registro lleva ese `ayuda`. Nadie escribe en la fila de quien ayudó.
+- Límites: a una criatura agarrada por un personaje la suelta el Máster; el agarre no se acaba solo si quien agarra cae incapacitado
+  o se aleja, ni arrastra a la presa; un personaje empujado mueve él su ficha. Prueba: `e2e/mesa-forcejeo.e2e.ts`.
+
 **2026-12-17 · Comodidad, octava vuelta: cómo está el objetivo** (rama `mesa/comodidad-3`, sin SQL).
 - `contraObjetivo` (`domain/apuntar.ts`) dice qué da el objetivo a quien le ataca; lo usan armas, conjuros
   (`contraConjuro`), oportunidad y criaturas. `modoConMapa` recibe las fuentes sueltas: una ventaja y dos desventajas, normal.

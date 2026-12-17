@@ -8,16 +8,17 @@
 // convienen). Una o dos tapadas: media (+2 a la CA); tres: tres cuartos (+5); las cuatro: total (no se le puede
 // apuntar). Solo tapan los muros que paran el paso (también las ventanas: son troneras); las criaturas en medio, no.
 
-import { actorDe } from './actor';
+import { actorDe, claveCondicion } from './actor';
 import type { AlcanceArma } from './alcances';
 import { condicionDe, defCondicion, efectosCondiciones, reglaDe, type IdCondicion } from './condiciones';
 import { combinarModos, type Modo } from './dados';
-import { esquiva } from './economia';
+import { economiaDe, esquiva } from './economia';
 import { edicionDe } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
+import { primerNombre } from './reglas';
 import { reglasMesaDe } from './reglasMesa';
 import type { Estado } from './tipos';
 
@@ -111,13 +112,26 @@ function enPie(e: Estado, actorId: string): boolean {
   return !x.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }
 
-export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean }
+export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean; /** La ayuda de un aliado que se gasta con este ataque. */ ayuda?: string }
+
+/** [5e] Quien ha Ayudado contra ese objetivo a un bando que no es el suyo, si nadie lo ha aprovechado aún (dura hasta su turno). */
+function ayudaContra(e: Estado, atacanteId: string, objetivoId: string): { id: string; de: string } | null {
+  if (!e.encuentro?.activo || !hostiles(e, atacanteId, objetivoId)) return null;
+  for (const { id } of e.encuentro.orden) {
+    const a = id === atacanteId ? undefined : economiaDe(e, id).ayuda;
+    if (!a || a.objetivo !== objetivoId || hostiles(e, id, atacanteId)) continue;
+    if ((e.registro ?? []).some((x) => (x.tipo === 'tirada' ? x.ayuda : x.tipo === 'lanzamiento' ? x.lanzamiento.ayuda : undefined) === a.id)) continue;
+    const quien = actorDe(e, id);
+    if (quien && quien.pvActual > 0) return { id: a.id, de: quien.tipo === 'personaje' ? primerNombre(quien.nombre) : quien.nombre };
+  }
+  return null;
+}
 
 /**
  * [5e] Lo que da el objetivo a quien le ataca, sea quien sea y con lo que sea: sus condiciones y si está esquivando.
- * `pies`: a cuántos está; sin saberlo, derribado se mira por si el ataque es cuerpo a cuerpo, y nada es crítico solo.
+ * `atacante`: quién ataca, por si un aliado le ayuda o está agarrado por otro. `pies`: a cuántos está; sin saberlo, derribado se mira por si el ataque es cuerpo a cuerpo, y nada es crítico solo.
  */
-export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean; pies?: number }): Contra {
+export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean; pies?: number; atacante?: string }): Contra {
   const r: Contra = { vent: [], desv: [], autoCrit: false };
   const a = actorDe(e, objetivoId);
   if (!a) return r;
@@ -127,6 +141,15 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   if (ids.has('derribado')) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
   if (ids.has('invisible')) r.desv.push(nombre('invisible'));
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
+  const yo = o.atacante ? actorDe(e, o.atacante) : null;
+  if (yo) {
+    const ayuda = ayudaContra(e, yo.id, objetivoId);
+    if (ayuda) { r.vent.push(`ayuda de ${ayuda.de}`); r.ayuda = ayuda.id; }
+    // [2024] Agarrado: desventaja contra cualquiera que no sea quien le agarra (si se sabe quién es)
+    const presa = edicionDe(e) === '2024' ? yo.condiciones.find((c) => condicionDe(c) === 'agarrado') : undefined;
+    const origen = presa && yo.detalleCondiciones[claveCondicion(presa)]?.origen;
+    if (origen && origen !== objetivoId) r.desv.push('agarrado por otro');
+  }
   r.autoCrit = o.pies !== undefined && o.pies <= 5 && (ids.has('paralizado') || ids.has('inconsciente'));
   return r;
 }
@@ -152,6 +175,8 @@ export interface Apunte {
   vent: string[];
   /** Si impacta, es crítico: paralizado o inconsciente a 5 pies. */
   autoCrit?: true;
+  /** La ayuda de un aliado que se gasta con este ataque. */
+  ayuda?: string;
   cobertura: Cobertura;
   /** Por qué no se puede: fuera de alcance o detrás de cobertura total. */
   motivoNo?: string;
@@ -201,10 +226,10 @@ export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId:
     motivoNo = `Está a ${pies} pies y ${arma} llega a ${alc.cuerpo ?? 5}`;
   }
   if (!motivoNo && cobertura === 'total') motivoNo = 'Tiene cobertura total: no hay línea hasta él';
-  const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies });
+  const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies, atacante: atacanteId });
   motivos.push(...contra.desv);
   const modo = combinarModos(contra.vent.length ? 'ventaja' : undefined, motivos.length ? 'desventaja' : undefined);
-  return { pies, forma, ...(modo ? { modo } : {}), motivos, vent: contra.vent, ...(contra.autoCrit ? { autoCrit: true as const } : {}), cobertura, ...(motivoNo ? { motivoNo } : {}) };
+  return { pies, forma, ...(modo ? { modo } : {}), motivos, vent: contra.vent, ...(contra.autoCrit ? { autoCrit: true as const } : {}), ...(contra.ayuda ? { ayuda: contra.ayuda } : {}), cobertura, ...(motivoNo ? { motivoNo } : {}) };
 }
 
 type Fuente = Modo | undefined;

@@ -2,7 +2,7 @@
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
 import type { ReglaCritico } from './reglasMesa';
-import { CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
+import { ajustarAMesa, CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
 import type { Valor } from './efectos';
 import type { AtaqueArma, Hoja } from './hoja';
 
@@ -101,7 +101,6 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
   for (const x of extras) {
     const f = parsearFormula(x.dado, CASEROS);
     if (!f) continue;
-    if (dadosEnMesa(sumarSeleccion(enMesa, f.seleccion)) > MAX_DADOS) break;
     enMesa = sumarSeleccion(enMesa, f.seleccion);
     const mismo = !x.tipo ? comps[0] : comps.find((c) => claveTipo(c.tipo) === claveTipo(x.tipo));
     if (mismo) { mismo.seleccion = sumarSeleccion(mismo.seleccion, f.seleccion); mismo.modificador += f.modificador; }
@@ -111,11 +110,19 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
   const critico = !!opciones.critico && conDados;
   // [5e] El crítico dobla los dados de cada componente (también los extra); el crítico propio del arma («dados
   // propios») solo cambia los del arma, como antes
-  const finales = comps.map((c) => {
+  let fueraCrit = 0;
+  const doblados = comps.map((c) => {
     if (!critico) return c;
     const crit = c.principal ? a.critDano : a.critDano?.modo === 'extra' ? null : a.critDano;
-    return crit === null ? c : { ...c, ...dadosCriticos(c, crit, opciones.mesa) };
+    if (crit === null) return c;
+    const { fuera: f = 0, ...d } = dadosCriticos(c, crit, opciones.mesa);
+    fueraCrit += f;
+    return { ...c, ...d, seleccion: d.seleccion };
   });
+  // Lo que no cabe en la mesa (20 dados) pasa al modificador de su componente como media: no se pierde nada
+  const ajuste = ajustarAMesa(doblados);
+  const finales = ajuste.comps;
+  const fuera = ajuste.fuera + fueraCrit;
   const seleccion = finales.reduce<Seleccion>((s, c) => sumarSeleccion(s, c.seleccion), {});
   const modificador = finales.reduce((s, c) => s + c.modificador, 0);
   const tipo = a.tipo ? ` ${a.tipo}` : '';
@@ -123,7 +130,7 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
   return {
     // [5e] El daño no baja de 0: 1d4−3 con un 1 hace 0, no −2
     seleccion, modificador: conDados ? modificador : Math.max(0, modificador), minimo: 0,
-    motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}`,
+    motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}${fuera ? ` · ${fuera} ${fuera === 1 ? 'dado' : 'dados'} como media` : ''}`,
     ...(critico ? { danoCritico: true } : {}),
     ...(partes.length > 1 && conDados ? { partes } : {}),
   };

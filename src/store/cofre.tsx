@@ -46,10 +46,6 @@ type Cofre = {
   /** Por qué no puede tocar ese personaje u objeto (null si puede). */
   sinPermiso: (que?: { personajeId?: string; objeto?: Objeto }) => string | null;
   sync: Sincronizacion;
-  /** Últimas tiradas de dados: las de este jugador y las que llegan del resto de la party (no se guardan). */
-  tiradas: Tirada[];
-  /** Tiradas ocultas de este navegador: salen en su chat, no en el de los demás. */
-  registroLocal: LineaChat[];
   /** Deshacer y rehacer lo propio (historial.ts). */
   historial: AreaHistorial;
   /** Las acciones del tablero (domain/accionesMesa.ts): devuelve el motivo si no se puede. */
@@ -69,6 +65,18 @@ type Cofre = {
 } & AreaInventario & AreaFicha & AreaCombate & Omit<AreaRegistro, 'anotarTirada'> & AreaCampana;
 
 const Ctx = createContext<Cofre | null>(null);
+
+/**
+ * Las tiradas recientes y las ocultas de este navegador van aparte (useTiradas): cambian con cada dado que se tira en
+ * la mesa y solo las leen los dados y el chat. Dentro de useCofre repintaban la web entera con cada tirada.
+ */
+type Tiradas = {
+  /** Últimas tiradas de dados: las de este jugador y las que llegan del resto de la party (no se guardan). */
+  tiradas: Tirada[];
+  /** Tiradas ocultas de este navegador: salen en su chat, no en el de los demás. */
+  registroLocal: LineaChat[];
+};
+const CtxTiradas = createContext<Tiradas>({ tiradas: [], registroLocal: [] });
 
 export function CofreProvider({ children }: { children: ReactNode }) {
   const s = useSesion();
@@ -105,7 +113,7 @@ export function CofreProvider({ children }: { children: ReactNode }) {
   const valor = useMemo<Cofre>(() => {
     const { anotarTirada: _interna, ...delRegistro } = registro;
     return {
-      estado: visto, actor: s.actor, rol: s.rol, setRol: s.setRol, sinPermiso: b.sinPermiso, sync: s.sync, tiradas: s.tiradas, registroLocal: s.registroLocal,
+      estado: visto, actor: s.actor, rol: s.rol, setRol: s.setRol, sinPermiso: b.sinPermiso, sync: s.sync,
       ...inventario, ...ficha, ...combate, ...delRegistro, ...campana, historial: historial.area,
       hacerMesa: (c: CuerpoAccionMesa) => b.hacer(c, { avisar: true }),
       hacerAtlas: (c: CuerpoAccionAtlas) => b.hacer(c, { avisar: true }),
@@ -115,9 +123,13 @@ export function CofreProvider({ children }: { children: ReactNode }) {
       hacerCofres: (c: CuerpoAccionCofres, o?: { avisar?: boolean }) => b.hacer(c, { avisar: o?.avisar ?? true }),
       hacerInvestigacion: (c: CuerpoAccionInvestigacion) => b.hacer(c, { avisar: true }),
     };
-  }, [visto, s.actor, s.rol, s.setRol, b, s.sync, s.tiradas, s.registroLocal, registro, inventario, ficha, combate, campana, historial.area]);
-  return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
+  }, [visto, s.actor, s.rol, s.setRol, b, s.sync, registro, inventario, ficha, combate, campana, historial.area]);
+  const tiradas = useMemo<Tiradas>(() => ({ tiradas: s.tiradas, registroLocal: s.registroLocal }), [s.tiradas, s.registroLocal]);
+  return <Ctx.Provider value={valor}><CtxTiradas.Provider value={tiradas}>{children}</CtxTiradas.Provider></Ctx.Provider>;
 }
+
+/** Las tiradas recientes de la mesa y las ocultas de este navegador. */
+export const useTiradas = () => useContext(CtxTiradas);
 
 export function useCofre() {
   const c = useContext(Ctx);

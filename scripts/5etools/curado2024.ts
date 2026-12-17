@@ -76,7 +76,7 @@ export const LANZAMIENTOS_2024: Record<string, FichaLanzamiento | null> = {
   Counterspell: control('con', 1, undefined, undefined, 'Si falla, el conjuro se pierde (el espacio no se gasta)'),
   Haste: {
     tipo: 'mejora', objetivos: aliado(), salvacion: null,
-    efecto: ef(min(1), { objetivo: 'ca', valor: 2 }, vent('salvaciones de Destreza', ['salv:des']), nota('Velocidad doble y una acción más por turno; al acabar, incapacitado un turno')),
+    efecto: ef(min(1), { objetivo: 'ca', valor: 2 }, vent('salvaciones de Destreza', ['salv:des']), { objetivo: 'velocidadDoble', valor: 1 }, { objetivo: 'acciones', valor: 1 }, nota('La acción de más solo sirve para un ataque (uno solo), correr, retirarse, esconderse o utilizar; al acabar, un turno incapacitado y sin moverse')),
   },
   'Hunger of Hadar': { tipo: 'dano', objetivos: ZONA, tiradas: [dano('2d6', 'frío')], salvacion: null, pendiente: 'Oscuridad que ciega; 2d6 de frío al empezar el turno dentro y, al acabarlo, salva DES o 2d6 de ácido' },
   'Lightning Arrow': {

@@ -278,6 +278,12 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
       <svg className={`mt-svg area-fija ${arrastre ? 'moviendo' : ''}`} aria-hidden="true" style={estilo}>
         <FormaSvg p={p} g={g} />
       </svg>
+      {/* El relleno que respira, en una capa aparte que solo cambia de transparencia: no obliga a redibujar el área */}
+      {!arrastre && (
+        <svg className="mt-svg area-fija-respira" aria-hidden="true" style={estilo}>
+          <FormaSvg p={p} g={g} />
+        </svg>
+      )}
       <div className={`area-asa ${puede ? 'mia' : ''} ${menu ? 'abierta' : ''}`} style={{ ...estilo, left: g.ox + asa.x * g.px, top: g.oy + asa.y * g.px }}>
         <button type="button" className="area-asa-boton" disabled={ocupada} title={ayuda}
           aria-label={`Área de ${a.efecto.nombre}`} aria-haspopup={puede ? 'menu' : undefined} aria-expanded={puede ? menu : undefined}
