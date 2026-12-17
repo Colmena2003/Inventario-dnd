@@ -16,7 +16,7 @@ function copia(): string {
   e.escenas = [{ id: 'esc-prado', nombre: 'Prado del castillo', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 }];
   e.mesa = { activa: 'esc-prado' };
   // Con Fuerza 1 y todos los dados a 10, siempre pierde
-  e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo-f', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 5, pv: 60, caracteristicas: { fue: 1, des: 1, con: 10, int: 3, sab: 10, car: 6 }, habilidades: [], botin: [], creada: 1, actualizada: 1 }];
+  e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo-f', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 5, pv: 60, caracteristicas: { fue: 1, des: 1, con: 10, int: 3, sab: 1, car: 6 }, habilidades: [], botin: [], creada: 1, actualizada: 1 }];
   e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo-f', nombre: 'Lobo 1', numero: 1, pvActual: 60, pvMax: 60, condiciones: [], creada: 1 }];
   const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1 });
   e.fichas = [f('ficha-blanca', blanca, 14, 10), f('ficha-lobo', 'lobo-1', 15, 10), f('ficha-otra', otra, 16, 11)];
@@ -87,20 +87,33 @@ test('derribar, agarrar, soltar, empujar y ayudar desde la barra', async ({ brow
     await foto(jug, 'derribado');
   });
 
-  await test.step('Agarrar: ella ve a quién tiene y el Máster lo suelta', async () => {
+  await test.step('Agarrar: se lo lleva al moverse, cuesta el doble y lo suelta ella', async () => {
     await intentar('Agarrar');
-    await expect(jug.locator('.bm-mov')).toContainText('Agarra a Lobo 1');
-    await foto(jug, 'agarrado');
+    const soltar = jug.locator('.bm-mov').getByRole('button', { name: 'Soltar a Lobo 1' });
+    await expect(soltar).toBeVisible();
+    const queda = () => jug.locator('.bm-mov-num b').innerText().then(Number);
+    const antes = await queda();
+    await ficha(jug, 'ficha-blanca').click();
+    await jug.keyboard.press('ArrowLeft');
+    await expect.poll(() => columna(jug, 'ficha-lobo')).toBe(14);
+    await expect.poll(queda).toBe(antes - 10);
+    await foto(jug, 'arrastrado');
+    // Si la mueve el Máster, Ctrl+Z devuelve a las dos a la vez y siguen agarradas
     await ficha(dm, 'ficha-blanca').click();
-    const soltar = dm.locator('.bm-mov').getByRole('button', { name: 'Soltar a Lobo 1' });
+    await dm.keyboard.press('ArrowLeft');
+    await expect.poll(() => columna(dm, 'ficha-lobo')).toBe(13);
+    await dm.keyboard.press('Control+z');
+    await expect.poll(() => columna(dm, 'ficha-lobo')).toBe(14);
+    expect(await columna(dm, 'ficha-blanca')).toBe(13);
+    await expect(soltar).toBeVisible();
     await soltar.click();
     await expect(soltar).toHaveCount(0);
-    await expect(jug.locator('.bm-mov')).not.toContainText('Agarra a');
+    await expect(ficha(dm, 'ficha-lobo').locator('[aria-label*="garrado"], [title*="garrado"]')).toHaveCount(0);
   });
 
   await test.step('Empujar: su ficha retrocede una casilla', async () => {
     await intentar('Empujar');
-    await expect.poll(() => columna(dm, 'ficha-lobo')).toBe(16);
+    await expect.poll(() => columna(dm, 'ficha-lobo')).toBe(15);
     // Ya no hay nadie pegado: lo dice y no tira
     await barra.getByRole('button', { name: /^Empujar/ }).first().click();
     await expect(jug.getByText('No hay ningún enemigo a 5 pies').first()).toBeVisible();
@@ -109,7 +122,7 @@ test('derribar, agarrar, soltar, empujar y ayudar desde la barra', async ({ brow
   await test.step('Ayudar contra el lobo: la compañera ve su ventaja en el arma', async () => {
     await ficha(jug, 'ficha-blanca').click();
     await jug.keyboard.press('ArrowRight');
-    await expect.poll(() => columna(dm, 'ficha-blanca')).toBe(15);
+    await expect.poll(() => columna(dm, 'ficha-blanca')).toBe(14);
     await barra.getByRole('button', { name: /^Ayudar/ }).first().click();
     await expect(jug.locator('.bm-mov')).toContainText('Ayuda contra Lobo 1');
     await foto(jug, 'ayuda');
@@ -119,5 +132,23 @@ test('derribar, agarrar, soltar, empujar y ayudar desde la barra', async ({ brow
     await dm.getByRole('button', { name: /^Tirar ataque con/ }).first().hover();
     await expect(dm.getByRole('tooltip')).toContainText('ayuda de Blancanieves');
     await foto(dm, 'ayuda-companera');
+  });
+
+  await test.step("Preparar: queda a la espera y, al hacerla, gasta la reacción", async () => {
+    await barra.getByRole("button", { name: /^Preparar/ }).first().click();
+    const hacer = jug.locator(".bm-mov").getByRole("button", { name: "Hacer lo preparado · reacción" });
+    await hacer.click();
+    await expect(hacer).toHaveCount(0);
+  });
+
+  await test.step('Esconderse: tira Sigilo, se ve en su ficha, y deja de estarlo cuando quiere', async () => {
+    await barra.getByRole('button', { name: /^Esconderse/ }).first().click();
+    const ver = jug.getByRole('button', { name: 'Escondido · dejarse ver' });
+    await expect(ver).toBeVisible({ timeout: 30_000 });
+    await expect(ficha(dm, 'ficha-blanca').getByLabel('Escondido')).toBeVisible();
+    await foto(jug, 'escondida');
+    await ver.click();
+    await expect(ver).toHaveCount(0);
+    await expect(ficha(dm, 'ficha-blanca').getByLabel('Escondido')).toHaveCount(0);
   });
 });

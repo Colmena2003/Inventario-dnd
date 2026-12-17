@@ -153,16 +153,24 @@ export function esquiva(e: Estado, id: string): boolean {
   return esquivaCon(efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones), edicionDe(e));
 }
 
+/** ¿Sigue escondido? Hasta que ataca o lanza un conjuro (lo que haya en el registro desde entonces), cae o se deja ver. */
+export function escondido(e: Estado, id: string): boolean {
+  const x = economiaDe(e, id).escondido;
+  if (!x || !e.encuentro?.activo || !e.encuentro.orden.some((o) => o.id === id) || (actorDe(e, id)?.pvActual ?? 0) <= 0) return false;
+  return !(e.registro ?? []).some((r) => r.fecha > x.desde && (r.tipo === 'tirada' ? r.quien === id && !!r.ataque
+    : r.tipo === 'lanzamiento' && (r.lanzamiento.criatura ?? r.quien) === id && (!r.lanzamiento.rasgo || r.lanzamiento.tiradas.some((t) => t.tipo === 'ataque'))));
+}
+
 /** Los pies que lleva movidos en este turno (no baja de 0). */
 export function moverse(e: Estado, id: string, pies: number): Estado {
   const n = Math.max(0, Math.min(9999, Math.round(pies / 5) * 5));
   return fijar(e, id, (x) => { const { pies: _p, ...resto } = x; return n ? { ...resto, pies: n } : resto; });
 }
 
-/** [5e] Al empezar su turno lo recupera todo (también la reacción). */
+/** [5e] Al empezar su turno lo recupera todo (también la reacción). Escondido, sigue escondido. */
 export function recuperar(e: Estado, id: string): Estado {
   if (!Object.keys(economiaDe(e, id)).length) return e;
-  return fijar(e, id, () => ({}));
+  return fijar(e, id, (x) => (x.escondido && escondido(e, id) ? { escondido: x.escondido } : {}));
 }
 
 /** Al acabar el combate, nadie lleva nada gastado. */

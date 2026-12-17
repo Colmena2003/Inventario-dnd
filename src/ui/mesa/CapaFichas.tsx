@@ -10,6 +10,7 @@
 
 import { afiliacionDe } from '../../domain/hudMesa';
 import { actorDe } from '../../domain/actor';
+import { agarrados } from '../../domain/agarres';
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject,
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
@@ -25,7 +26,7 @@ import { actoresParaCombate } from '../../domain/combateMesa';
 import { QUIEN_DM } from '../../domain/dados';
 import { economiaDe } from '../../domain/economia';
 import {
-  avisosOportunidad, derribado, dificilDe, pintarDificil, restanteDe, retirado, rutaPor, ultimoPasoAlcanzable, type Punto as PuntoCasilla, type Ruta, type ZonaDificil,
+  avisosOportunidad, costePie, dificilDe, lastreDe, pintarDificil, restanteDe, retirado, rutaPor, ultimoPasoAlcanzable, type Punto as PuntoCasilla, type Ruta, type ZonaDificil,
 } from '../../domain/movimiento';
 import { COLOR_MASTER, colorValido, type Efimero } from '../../domain/presencia';
 import { reglasMesaDe } from '../../domain/reglasMesa';
@@ -270,7 +271,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   /** La ruta calculada de una ficha por unos puntos. */
   const rutaDe = useCallback((v: FichaVista, intermedios: PuntoCasilla[], destino: PuntoCasilla): Ruta =>
-    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil, arrastra: derribado(estado, v.ficha.actorId) }), [regla, dificil, estado]);
+    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil, ...lastreDe(estado, v.ficha.actorId) }), [regla, dificil, estado]);
   /** Lo de mi arrastre que se dibuja: la ruta, hasta dónde llega, los avisos de ataque de oportunidad. */
   const miRuta = useMemo(() => {
     const v = ruta && porId.get(ruta.fichaId);
@@ -825,14 +826,15 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (!miRuta || !miRuta.r.pasos.length) return null;
     const { v, r, resto } = miRuta;
     const c = centroEn(g, r.pasos[r.pasos.length - 1], v);
-    const arrastra = derribado(estado, v.ficha.actorId);
-    const extra = r.pasos.filter((p) => p.dificil).reduce((s, p) => s + p.pies / (arrastra ? 3 : 2), 0);
+    const lastre = lastreDe(estado, v.ficha.actorId);
+    const extra = r.pasos.filter((p) => p.dificil).reduce((s, p) => s + p.pies / costePie(true, lastre), 0);
     const pasa = resto ? r.pies - resto.queda : 0;
     return (
       <Etiqueta x={c.x} y={c.y - (v.alto * px) / 2} tono={pasa > 0 || miRuta.muro ? 'rojo' : undefined}>
         {r.pies}{resto ? <small> de {resto.queda} pies{pasa > 0 ? ` · te pasas ${pasa}` : ''}</small> : <small> pies</small>}
         {extra > 0 && <small> · {extra} de terreno difícil</small>}
-        {arrastra && <small> · arrastrándose, cuesta el doble</small>}
+        {lastre.arrastra && <small> · arrastrándose, {lastre.carga ? 'más caro' : 'cuesta el doble'}</small>}
+        {lastre.carga && <small> · lleva a {agarrados(estado, v.ficha.actorId).map((id) => actorDe(estado, id)?.nombre).join(' y ')}{lastre.arrastra ? '' : ', cuesta el doble'}</small>}
         {miRuta.muro && <small> · hay un muro en medio</small>}
       </Etiqueta>
     );
