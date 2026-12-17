@@ -45,8 +45,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-17 · Flecos de las tiendas** (rama `claude/busy-pascal-qjf5ox`, de main 9b64528; **sin SQL**; sin publicar,
-espera el sí de la dueña). (1) **La CD de la trastienda no llega al jugador**: el requisito entero va en la fila de la
+**2026-12-17 · Flecos de las tiendas** (rama `claude/busy-pascal-qjf5ox`, de main 9b64528; **sin SQL**; **publicado en main
+el 2026-12-17 con el sí de la dueña**). (1) **La CD de la trastienda no llega al jugador**: el requisito entero va en la fila de la
 trastienda (`requisitoCompleto`) y en la tienda queda sin la CD (`requisitoPublico`, `repartirRequisito` en
 `guardar-tienda`; al reenviar la tienda sin CD desde el escaparate, la CD se queda). La tirada pedida ya no la lleva
 (`puerta` sin `cd`): el Máster la saca con `cdDeLlamada` (las llamadas de antes la llevan aún). Puerta y escaparate: el
