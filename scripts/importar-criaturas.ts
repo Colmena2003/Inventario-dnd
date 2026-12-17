@@ -1,0 +1,132 @@
+// Importador del compendio de criaturas desde 5etools (solo libros oficiales; 2014 y 2024 por separado; textos en
+// inglés). Necesita los datos de 5etools en fuentes/5etools (ver scripts/importar-5etools.ts; basta con data/bestiary
+// y js/):
+//
+//   git -C fuentes/5etools sparse-checkout set data/bestiary data/spells js
+//
+//   npx tsx scripts/importar-criaturas.ts             informe: cuántas, qué se queda como texto y por qué
+//   npx tsx scripts/importar-criaturas.ts --escribir  además genera src/data/criaturas/*.json
+//
+// Las imágenes no se copian: la ficha enlaza el token y el retrato de 5etools (se cargan solo al verlos).
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { EntradaCriatura } from '../src/domain/compendioCriaturas';
+import { RAIZ_5ETOOLS, fuenteReimpresion } from './5etools/cargar';
+import { resolverCopias } from './5etools/copias';
+import { criaturaDe5e, URL_IMG, type Aviso, type Crudo5e } from './5etools/criaturas';
+import { edicionFuente, fuenteAdmitida, grupoFuente, leerMetaFuentes } from './5etools/fuentes';
+import { BLOQUES } from './5etools/bloquesCriaturas';
+
+const meta = leerMetaFuentes(readFileSync(join(RAIZ_5ETOOLS, 'js', 'parser.js'), 'utf8'));
+const leer = <T>(...r: string[]) => JSON.parse(readFileSync(join(RAIZ_5ETOOLS, 'data', ...r), 'utf8')) as T;
+const indice = leer<Record<string, string>>('bestiary', 'index.json');
+const todos: Crudo5e[] = Object.values(indice).flatMap((f) => leer<{ monster?: Crudo5e[] }>('bestiary', f).monster ?? []);
+const fluffIdx = leer<Record<string, string>>('bestiary', 'fluff-index.json');
+const fluffs: Crudo5e[] = Object.values(fluffIdx).flatMap((f) => leer<{ monsterFluff?: Crudo5e[] }>('bestiary', f).monsterFluff ?? []);
+
+const clave = (x: Record<string, unknown>) => `${String(x.name).toLowerCase()}|${String(x.source).toLowerCase()}`;
+const porClave = new Map(todos.map((x) => [clave(x), x]));
+const fluffPorClave = new Map(fluffs.map((x) => [clave(x), x]));
+
+/** Resuelve la copia de una sola criatura (con su cadena de originales); null si usa un modo que no sabemos. */
+function resuelta(x: Crudo5e): { m: Crudo5e } | { error: string } {
+  const cadena: Crudo5e[] = [x];
+  let y: Crudo5e | undefined = x;
+  while (y?._copy) {
+    const o = y._copy as Record<string, unknown>;
+    y = porClave.get(clave(o));
+    if (!y) return { error: `no encuentro el original ${clave(o)}` };
+    cadena.push(y);
+  }
+  try {
+    return { m: resolverCopias(cadena, clave)[0] };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+/** El retrato de la criatura (su primera imagen de 5etools), siguiendo las copias del texto de ambientación. */
+function imagenDe(m: Crudo5e): string | undefined {
+  let f = fluffPorClave.get(clave(m));
+  for (let n = 0; f && n < 5; n++) {
+    const img = (f.images as { href?: { type?: string; path?: string; url?: string } }[] | undefined)?.[0]?.href;
+    if (img?.path) return `${URL_IMG}${img.path.split('/').map(encodeURIComponent).join('/')}`;
+    if (img?.url) return img.url;
+    const o = f._copy as Record<string, unknown> | undefined;
+    f = o ? fluffPorClave.get(clave(o)) : undefined;
+  }
+  return undefined;
+}
+
+// ── Lo que entra ──────────────────────────────────────────────────
+
+const descartes = new Map<string, string[]>();
+const fuera = (motivo: string, x: Crudo5e) => descartes.set(motivo, [...(descartes.get(motivo) ?? []), `${x.name} (${x.source})`]);
+
+const admitidas: Crudo5e[] = [];
+for (const x of todos) {
+  const g = grupoFuente(meta, x.source);
+  if (g !== 'oficial') { fuera(g, x); continue; }
+  if (!fuenteAdmitida(meta, x.source)) { fuera('sin-fecha', x); continue; }
+  const ed = edicionFuente(meta, x.source);
+  const reimpresa = ((x.reprintedAs as unknown[] | undefined) ?? []).some((r) => {
+    const s = fuenteReimpresion(r);
+    return !!s && fuenteAdmitida(meta, s) && edicionFuente(meta, s) === ed;
+  });
+  if (reimpresa) { fuera('reimpresa', x); continue; }
+  admitidas.push(x);
+}
+
+const escribir = process.argv.includes('--escribir');
+const SALIDA = join(import.meta.dirname, '..', 'src', 'data', 'criaturas');
+const avisosTodos: Aviso[] = [];
+
+for (const bloque of BLOQUES) {
+  const entradas: EntradaCriatura[] = [];
+  const sinAuto: string[] = [];
+  const errores: string[] = [];
+  for (const x of admitidas) {
+    const r = resuelta(x);
+    if ('error' in r) { if (bloque.entra(x)) errores.push(`${x.name} (${x.source}): ${r.error}`); continue; }
+    const m = r.m;
+    if (!bloque.entra(m)) continue;
+    const edicion = edicionFuente(meta, m.source);
+    const t = criaturaDe5e(m, edicion, imagenDe(m));
+    avisosTodos.push(...t.avisos);
+    if (t.sinAutomatizar.length) sinAuto.push(`${m.name} (${m.source}): ${t.sinAutomatizar.join(', ')}`);
+    entradas.push({
+      clave: clave(m), fuente: m.source, libro: meta.nombre[m.source] ?? m.source, edicion,
+      ...(bloque.etiquetas ? { etiquetas: bloque.etiquetas(m) } : {}),
+      ficha: t.ficha,
+    });
+  }
+  // La misma criatura en la misma edición en dos libros (la araña gigante del Monster Manual y la de una aventura): la del
+  // manual de monstruos, o la primera
+  const CORE = ['MM', 'XMM', 'MPMM', 'VGM', 'MTF', 'XPHB', 'PHB', 'TCE', 'XGE'];
+  const vistas = new Map<string, EntradaCriatura>();
+  for (const e of entradas) {
+    const k = `${e.ficha.nombre.toLowerCase()}|${e.edicion}`;
+    const otra = vistas.get(k);
+    if (!otra || (!CORE.includes(otra.fuente) && CORE.includes(e.fuente))) vistas.set(k, e);
+  }
+  entradas.splice(0, entradas.length, ...vistas.values());
+  entradas.sort((a, b) => a.ficha.nombre.localeCompare(b.ficha.nombre, 'en') || a.edicion.localeCompare(b.edicion));
+  const auto = entradas.filter((e) => e.ficha.habilidades.some((h) => h.ataque)).length;
+  const acciones = entradas.flatMap((e) => e.ficha.habilidades.filter((h) => h.tipo !== 'rasgo'));
+  const conAtaque = acciones.filter((h) => h.ataque).length;
+  console.log(`\n${bloque.titulo}: ${entradas.length} criaturas (2014: ${entradas.filter((e) => e.edicion === '2014').length}, 2024: ${entradas.filter((e) => e.edicion === '2024').length})`);
+  console.log(`  con algún ataque automático: ${auto}; acciones automáticas ${conAtaque} de ${acciones.length}`);
+  if (errores.length) console.log(`  copias sin resolver (${errores.length}):\n    ${errores.join('\n    ')}`);
+  if (sinAuto.length) console.log(`  acciones con números que se quedan como texto (${sinAuto.length}):\n    ${sinAuto.join('\n    ')}`);
+  if (escribir) {
+    if (!existsSync(SALIDA)) mkdirSync(SALIDA, { recursive: true });
+    writeFileSync(join(SALIDA, `${bloque.id}.json`), `${JSON.stringify(entradas)}\n`);
+  }
+}
+
+if (avisosTodos.length) {
+  console.log(`\nAvisos (${avisosTodos.length}):`);
+  for (const a of avisosTodos) console.log(`  ${a.criatura}: ${a.que}`);
+}
+if (process.argv.includes('--descartes')) for (const [m, l] of descartes) console.log(`\n${m} (${l.length}): ${l.slice(0, 40).join(', ')}`);

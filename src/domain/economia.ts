@@ -220,6 +220,12 @@ const normal = (t: string) => t.toLocaleLowerCase('es').normalize('NFD').replace
  */
 export function ataquesPorAccion(e: Estado, id: string): number {
   const p = e.personajes.find((x) => x.id === id);
+  if (!p) {
+    // Una criatura: su Ataque múltiple (fichaCriatura, `ataquesPorAccion`)
+    const i = instancia(e, id);
+    const n = i ? plantillaDe(e, i)?.ataquesPorAccion : undefined;
+    return n && n > 1 ? Math.min(RECURSO_MAX, Math.floor(n)) : 1;
+  }
   let n = 1;
   for (const h of p?.habilidades ?? []) {
     const t = normal(h.nombre).replace(/^(rasgo|invocacion|eldritch invocation)\s*:\s*/, '');

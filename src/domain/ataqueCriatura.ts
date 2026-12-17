@@ -23,7 +23,7 @@ import { ABREV_CAR } from './catalogo';
 import { condicionDe, efectosCondiciones } from './condiciones';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
 import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
-import { gastar, recursoDe, type RecursoTurno } from './economia';
+import { atacando, gastar, gastarAtaque, recursoDe, type RecursoTurno } from './economia';
 import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor } from './efectos';
 import {
@@ -40,7 +40,7 @@ import { concentracionDe } from './uso';
 import { danosDe, estadosDe, golpesDe, type DetalleGolpe, type EsperaRespuesta, type EstadoGolpe } from './ventanaRespuesta';
 import type {
   Caracteristica, Criatura, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
-  ResultadoObjetivo, TarjetaLanzamiento,
+  ResultadoObjetivo, Tamano, TarjetaLanzamiento,
 } from './tipos';
 
 // ── Lo que hace una acción, venga de la ficha o del texto ──────────
@@ -112,7 +112,18 @@ export function datosAccionCriatura(c: Criatura, h: HabilidadCriatura): DatosAcc
 /** ¿Hace algo que la mesa pueda resolver sola? (si no, su botón solo la anuncia). */
 export const accionResoluble = (d: DatosAccionCriatura) => d.ataque !== undefined || d.danos.length > 0 || !!d.salvacion;
 
+/** Los tamaños de menor a mayor (para «si es Mediano o menor»). */
+const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
+
 // ── Lo que gasta ───────────────────────────────────────────────────
+
+/** ¿Es un ataque con tirada (de los que entran en su Ataque múltiple)? Los de texto, si su texto trae el bono. */
+export const esAtaque = (h: HabilidadCriatura): boolean => (h.ataque ? !!h.ataque.tirada : leerAccion(h).ataque !== undefined);
+
+/** ¿Entra en su Ataque múltiple? Sus ataques y las acciones que nombra («uses Constrict», «a use of Roar»). */
+export const entraEnMultiataque = (c: Pick<Criatura, 'multiataque' | 'ataquesPorAccion'> | undefined | null, h: HabilidadCriatura): boolean =>
+  esAtaque(h) || (!!c?.ataquesPorAccion && c.ataquesPorAccion > 1 && !!c.multiataque?.includes(normalizarNombre(h.nombre ?? '')));
+const normalizarNombre = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 const RECURSO: Partial<Record<GastoCriatura, RecursoTurno>> = { accion: 'accion', adicional: 'adicional', reaccion: 'reaccion' };
 
@@ -128,7 +139,9 @@ export function motivoNoPuede(e: Estado, i: Instancia, h: HabilidadCriatura): st
     const cuesta = costeLegendario(h);
     if (quedan < cuesta) return `Le quedan ${Math.max(0, quedan)} de ${max} acciones legendarias y ${h.nombre ?? 'esta'} cuesta ${cuesta}`;
   } else if (g && RECURSO[g] && enCombate) {
-    if (recursoDe(e, i.id, RECURSO[g]!).quedan <= 0) return `Ya ha gastado su ${NOMBRE_GASTO[g].toLowerCase()} de este turno`;
+    // A mitad de su Ataque múltiple, el siguiente ataque va dentro de la misma acción
+    const dentroDeAtaque = g === 'accion' && entraEnMultiataque(plantillaDe(e, i), h) && atacando(e, i.id);
+    if (!dentroDeAtaque && recursoDe(e, i.id, RECURSO[g]!).quedan <= 0) return `Ya ha gastado su ${NOMBRE_GASTO[g].toLowerCase()} de este turno`;
   }
   if ((i.recargando ?? []).includes(h.id)) return `${h.nombre ?? 'Esa acción'} se está recargando`;
   if (h.usosMax && (i.usosGastados?.[h.id] ?? 0) >= h.usosMax) return `${h.nombre ?? 'Esa acción'}: sin usos (${h.usosMax})`;
@@ -141,6 +154,8 @@ function gastarCoste(e: Estado, i: Instancia, h: HabilidadCriatura): Estado {
   const g = gastoDe(h);
   const enCombate = !!e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === i.id);
   if (g === 'legendaria') r = gastarLegendarias(r, i.id, costeLegendario(h));
+  // [5e] Un ataque con su acción cuenta dentro de su Ataque múltiple: el primero gasta la acción y los demás no
+  else if (g === 'accion' && enCombate && entraEnMultiataque(plantillaDe(e, i), h)) r = gastarAtaque(r, i.id);
   else if (g && RECURSO[g] && enCombate) r = gastar(r, i.id, RECURSO[g]!);
   if (recargaDe(h)) r = usarRecarga(r, i.id, h.id);
   if (h.usosMax) r = { ...r, instancias: (r.instancias ?? []).map((x) => (x.id === i.id ? { ...x, usosGastados: { ...x.usosGastados, [h.id]: (x.usosGastados?.[h.id] ?? 0) + 1 } } : x)) };
@@ -334,6 +349,12 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
       }
       sumarDano(id, suma);
+      // Lo que pone el propio ataque al impactar, sin salvación (agarrado, derribado si es Mediano o menor…)
+      for (const x of h.ataque?.impacto ?? []) {
+        const tam = objetivo.tamano;
+        if (x.tamanoMax && tam && TAMANOS.indexOf(tam) > TAMANOS.indexOf(x.tamanoMax)) { res(id).cambios.push(`Demasiado grande para quedar ${x.condicion}`); continue; }
+        ponerEstado(id, x.condicion, x.nota ? `${nombre} (${x.nota})` : nombre, undefined, d.ataque !== undefined);
+      }
       // Las pasivas «al impactar» que ponen un estado
       for (const x of alImpactar.filter((y) => y.condicion)) ponerEstado(id, x.condicion!, x.nombre, x.salvacion, d.ataque !== undefined);
       // Las pasivas del objetivo «al recibir daño» cuerpo a cuerpo (Forma de fuego: quien le golpea a 5 pies se quema)
