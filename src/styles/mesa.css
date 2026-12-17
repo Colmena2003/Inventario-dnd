@@ -57,9 +57,9 @@
   position: relative; width: min(520px, 70%); padding: 26px 32px 22px; display: flex; flex-direction: column; gap: 10px; font-family: var(--f-datos); color: var(--texto-2);
   background: rgba(12, 10, 8, .62); border: 1px solid rgb(from var(--t-5e4c2c) r g b / .6);
 }
-/* Sin mapa: un letrero pequeño abajo, que no tapa el tablero ni recoge el ratón */
+/* Sin mapa: un letrero pequeño arriba (abajo lo tapaba la cresta de acciones del jugador), que no recoge el ratón */
 .mesa-tv-aviso.chico {
-  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); width: auto; max-width: 70%; margin: 0; padding: 8px 18px;
+  position: absolute; left: 50%; top: 22px; transform: translateX(-50%); width: auto; max-width: 70%; margin: 0; padding: 8px 18px;
   font-size: 15px; font-style: italic; text-align: center; pointer-events: none;
 }
 .mesa-tv-aviso h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
@@ -758,11 +758,14 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .area-fija > * {
   fill: rgb(from var(--ac) r g b / .13); stroke: rgb(from var(--ac) r g b / .85); stroke-width: calc(2px * var(--iz, 1));
   stroke-dasharray: calc(10px * var(--iz, 1)) calc(5px * var(--iz, 1)); stroke-linejoin: round;
-  animation: area-respira 3.2s ease-in-out infinite;
 }
-.area-fija.moviendo > * { fill: rgb(from var(--ac) r g b / .24); stroke-dasharray: none; animation: none; }
-@keyframes area-respira { 50% { fill: rgb(from var(--ac) r g b / .2); } }
-@media (prefers-reduced-motion: reduce) { .area-fija > * { animation: none; } }
+.area-fija.moviendo > * { fill: rgb(from var(--ac) r g b / .24); stroke-dasharray: none; }
+/* Lo que respira: un relleno de más (de .13 a .2) que aparece y se va animando solo la transparencia, que no obliga
+   a redibujar. Antes se animaba el color del relleno y el área se redibujaba en cada fotograma toda la partida. */
+.mt-svg.area-fija-respira { z-index: 1; pointer-events: none; opacity: 0; animation: area-respira 3.2s ease-in-out infinite; }
+.area-fija-respira > * { fill: rgb(from var(--ac) r g b / .08); stroke: none; }
+@keyframes area-respira { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mt-svg.area-fija-respira { animation: none; } }
 .area-asa {
   position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none;
   scale: var(--iz, 1); transform-origin: 0 0;

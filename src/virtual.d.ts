@@ -5,3 +5,6 @@ declare module 'virtual:ids-novedades' {
   const ids: string[];
   export default ids;
 }
+
+/** Marca de cada compilación de la web (vite.config.ts): cambia con cada versión publicada. */
+declare const __COMPILACION__: string;
