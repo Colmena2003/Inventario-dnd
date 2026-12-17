@@ -548,15 +548,32 @@ export class LienzoTablero {
     const rt = RenderTexture.create({ width: Math.max(1, Math.ceil((v.ancho + 2 * m) * k)), height: Math.max(1, Math.ceil((v.alto + 2 * m) * k)), antialias: true });
     this.app.renderer.render({ container: dentro, target: rt, clear: true });
     dentro.destroy({ children: true });
-    this.texturaNiebla = rt;
-    const s = new Sprite(rt);
+    const final = opaca ? this.difuminar(rt, 3) : rt;
+    this.texturaNiebla = final;
+    const s = new Sprite(final);
     s.position.set(-m, -m);
     s.width = v.ancho + 2 * m;
     s.height = v.alto + 2 * m;
-    if (opaca) s.filters = [new BlurFilter({ strength: 6, quality: 3 })];
-    else s.alpha = ALFA_NIEBLA_MASTER;
+    if (!opaca) s.alpha = ALFA_NIEBLA_MASTER;
     capa.addChild(s);
     this.pintar();
+  }
+
+  /**
+   * El borde suave de la niebla y de la visión del jugador, hecho una sola vez sobre la textura pequeña. Con el
+   * difuminado puesto en el dibujo, se volvía a calcular en cada fotograma al mover o acercar el mapa. La fuerza va en
+   * píxeles de la textura (a un cuarto del mundo, más o menos): con el zoom normal, el borde de antes.
+   */
+  private difuminar(rt: RenderTexture, fuerza: number): RenderTexture {
+    const s = new Sprite(rt);
+    const filtro = new BlurFilter({ strength: fuerza, quality: 3 });
+    s.filters = [filtro];
+    const out = RenderTexture.create({ width: rt.width, height: rt.height, antialias: true });
+    this.app.renderer.render({ container: s, target: out, clear: true });
+    s.destroy();
+    filtro.destroy();
+    rt.destroy(true);
+    return out;
   }
 
   // ---- Visión y luz (M-7, domain/vision.ts, diseno/Vision.dc.html) ----
@@ -592,13 +609,13 @@ export class LienzoTablero {
       const rt = RenderTexture.create({ width: ancho, height: alto, antialias: true });
       this.app.renderer.render({ container: dentro, target: rt, clear: true });
       dentro.destroy({ children: true });
-      this.texturasVision.push(rt);
-      const s = new Sprite(rt);
+      const final = d.opaca ? this.difuminar(rt, 3) : rt;
+      this.texturasVision.push(final);
+      const s = new Sprite(final);
       s.position.set(-m, -m);
       s.width = v.ancho + 2 * m;
       s.height = v.alto + 2 * m;
-      if (d.opaca) s.filters = [new BlurFilter({ strength: 4, quality: 3 })];
-      else s.alpha = ALFA_VISION_MASTER;
+      if (!d.opaca) s.alpha = ALFA_VISION_MASTER;
       capa.addChild(s);
     };
     const fondo = (c: Container, alpha: number) => c.addChild(new Graphics().rect(-m, -m, v.ancho + 2 * m, v.alto + 2 * m).fill({ color: COLOR_OSCURO, alpha }));
