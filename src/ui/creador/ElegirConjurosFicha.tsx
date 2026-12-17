@@ -304,7 +304,7 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
                 <p className="cr-nota">Los que le quedan hoy. Elegir conjuros no los cambia.</p>
                 {!sp.niveles.length && !sp.pacto ? <p className="cr-vacio">Aún no tiene espacios de conjuro.</p> : (
                   <div className="esc-fila">
-                    {sp.niveles.map((n) => <CasillaEspacios key={n.nivel} nivel={n.nivel} max={n.max} usados={n.usados} extra={n.extra} nombre={`Nivel ${n.nivel}`} />)}
+                    {sp.niveles.map((n) => <CasillaEspacios key={n.nivel} nivel={n.nivel} max={n.max} usados={n.usados} extra={n.extra} creados={n.creados} nombre={`Nivel ${n.nivel}`} />)}
                     {sp.pacto && <CasillaEspacios nivel={sp.pacto.nivel} max={sp.pacto.max} usados={sp.pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${sp.pacto.nivel}`} />}
                   </div>
                 )}

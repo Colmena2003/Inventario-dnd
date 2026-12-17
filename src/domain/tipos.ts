@@ -590,6 +590,11 @@ export interface Personaje {
   efectos?: EfectoTemporal[];
   /** Espacios de conjuro gastados por nivel (índice 0 = nivel 1). Se recuperan con un descanso largo. */
   espaciosUsados?: number[];
+  /**
+   * [5e] Espacios creados con puntos de hechicería por encima de los suyos (índice 0 = nivel 1). Se gastan los
+   * primeros y desaparecen con el descanso largo.
+   */
+  espaciosCreados?: number[];
   /** Espacios máximos puestos a mano (subclases como el Caballero arcano); si faltan, salen de la clase. */
   espaciosMax?: number[];
   /** Espacios de magia del pacto (brujo) gastados. Se recuperan con un descanso corto. */

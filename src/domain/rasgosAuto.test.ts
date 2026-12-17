@@ -3,6 +3,7 @@ import { estadoInicial } from '../data/semilla';
 import {
   aplicarSalvacionMuerte, cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, prepararSalvacionMuerte, reaccionarPv, recibirDano,
 } from './automatizacion';
+import { descansarEspacios, espaciosConExtra, gastarEspacio } from './conjuros';
 import { total } from './dados';
 import { cambiarEdicion, type Edicion } from './ediciones';
 import { cambiarHerramientas } from './herramientas';
@@ -391,8 +392,30 @@ describe('Puntos de hechicería', () => {
     expect(rasgo(usar(e, { opcion: 'crear-1' }).estado).usos).toBe(3);
   });
 
-  it('no crea lo que no se ha gastado ni pasa de sus puntos', () => {
-    expect(prepararRasgo(e0, eleccion({ opcion: 'crear-1' }))).toMatchObject({ ok: false, motivo: 'No hay ningún espacio de nivel 1 gastado' });
+  it('sin ninguno gastado crea uno de más: se gasta el primero y se va con el descanso largo', () => {
+    const { estado, plan } = usar(e0, { opcion: 'crear-1' });
+    expect(plan.tarjeta.gasto).toContain('Crea un espacio de nivel 1 hasta el descanso largo');
+    expect(pj(estado, otro.id).espaciosCreados).toEqual([1]);
+    const antes = espaciosConExtra(pj(e0, otro.id))[0];
+    expect(espaciosConExtra(pj(estado, otro.id))[0]).toBe(antes + 1);
+    // Al gastar un espacio de nivel 1, se va el creado; los suyos siguen enteros
+    const gastado = gastarEspacio(estado, otro.id, 1, 1);
+    expect(pj(gastado, otro.id).espaciosCreados).toBeUndefined();
+    expect(pj(gastado, otro.id).espaciosUsados ?? []).toEqual([]);
+    // Si no lo gasta, el descanso largo se lo lleva
+    expect(pj(descansarEspacios(estado, [otro.id], 'largo'), otro.id).espaciosCreados).toBeUndefined();
+    expect(pj(descansarEspacios(estado, [otro.id], 'corto'), otro.id).espaciosCreados).toEqual([1]);
+  });
+
+  it('solo crea espacios del nivel que permite su nivel de hechicero (2, 3, 5, 7 y 9)', () => {
+    const crear = (n: number) => receta(conRasgo('2014', 'Hechicero', n, nombre)).opciones!.filter((o) => o.accion === 'crear').map((o) => o.nivelEspacio);
+    expect(crear(2)).toEqual([1]);
+    expect(crear(4)).toEqual([1, 2]);
+    expect(crear(7)).toEqual([1, 2, 3, 4]);
+    expect(crear(9)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('no pasa de sus puntos', () => {
     const e = conPj(e0, otro.id, (p) => ({ ...p, espaciosUsados: [0, 0, 1], habilidades: p.habilidades!.map((h) => (h.id === 'r' ? { ...h, usosMax: 5, usos: 4 } : h)) }));
     expect(prepararRasgo(e, eleccion({ opcion: 'crear-3' }))).toMatchObject({ ok: false, motivo: 'Solo quedan 4' });
     expect(receta(e0).opciones!.map((o) => o.id)).toEqual(['metamagia', 'crear-1', 'crear-2', 'crear-3', 'convertir']);

@@ -402,7 +402,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       <>
         {(niveles.length > 0 || pacto) && (
           <span className="bm-espacios" role="group" aria-label="Espacios de conjuro">
-            {niveles.map((x) => <CasillaEspacios key={x.nivel} nivel={x.nivel} max={x.max} usados={x.usados} extra={x.extra} nombre={`Nivel ${x.nivel}`} />)}
+            {niveles.map((x) => <CasillaEspacios key={x.nivel} nivel={x.nivel} max={x.max} usados={x.usados} extra={x.extra} creados={x.creados} nombre={`Nivel ${x.nivel}`} />)}
             {pacto && <CasillaEspacios nivel={pacto.nivel} max={pacto.max} usados={pacto.usados} tono="pacto" nombre={`Magia del pacto, nivel ${pacto.nivel}`} />}
           </span>
         )}
