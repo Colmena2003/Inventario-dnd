@@ -210,8 +210,8 @@ export default function App() {
   useEffect(() => { if (!disponible) setPestana('grupal'); }, [disponible]);
   // Si la campaña no usa el tablero, la Mesa no se abre: se queda en el cofre
   const enMesa = web === 'mesa' && herramientas.tablero;
-  // La Mesa sabe ponerse en modo compacto en una pantalla pequeña (A5.3, tableta); el cofre, no
-  const medidas = useMedidasLienzo(enMesa);
+  // La Mesa y la lista de campañas saben ponerse en modo compacto en una pantalla pequeña (A5.3, tableta); el cofre, no
+  const medidas = useMedidasLienzo(enMesa || !sync.activa);
   const { escala, ancho, alto, compacto } = medidas;
   useEffect(() => { if (campana && web === 'mesa' && !herramientas.tablero) irAWeb('cofre'); }, [campana, web, herramientas.tablero, irAWeb]);
 
@@ -224,7 +224,7 @@ export default function App() {
     return (
       <div className="visor">
         <CtxLienzo.Provider value={medidas}>
-          <div ref={lienzo} className="lienzo" style={estiloLienzo}>
+          <div ref={lienzo} className={`lienzo ${compacto ? 'compacto' : ''}`} style={estiloLienzo}>
             <Suspense fallback={null}><PantallaInicio /></Suspense>
           </div>
         </CtxLienzo.Provider>

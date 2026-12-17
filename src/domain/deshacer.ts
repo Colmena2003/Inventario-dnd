@@ -337,7 +337,7 @@ const VERBOS: Partial<Record<TipoAccion, string>> = {
   'eliminar-personaje': 'Eliminar a', 'imagen-personaje': 'Retrato de', condiciones: 'Condiciones de', agotamiento: 'Agotamiento de',
   'estilo-dados': 'Dados de', 'guardar-habilidad': 'Guardar', 'borrar-habilidad': 'Borrar un rasgo de', 'colocar-habilidad': 'Mover un rasgo de',
   'usar-habilidad': 'Usos de un rasgo de', 'gastar-conjuro': 'Lanzar un conjuro de', 'preparar-conjuro': 'Preparar un conjuro de', 'aprender-conjuros': 'Elegir conjuros de',
-  espacio: 'Espacio de conjuro de', 'dado-golpe': 'Dado de golpe de', 'cambiar-pv': 'PV de', 'pv-temporales': 'PV temporales de',
+  espacio: 'Espacio de conjuro de', 'dado-golpe': 'Dado de golpe de', 'cambiar-pv': 'PV de', 'aplicar-dano': 'PV de varias fichas', 'pv-temporales': 'PV temporales de',
   'aplicar-efecto': 'Aplicar', 'editar-efecto': 'Editar un efecto de', 'quitar-efecto': 'Quitar un efecto de', 'mover-area': 'Mover el área de',
   'terminar-concentracion': 'Concentración de', 'pasar-tiempo': 'Pasar el tiempo', 'fijar-reloj': 'Poner el reloj', descansar: 'Descansar',
   'usar-rasgo': 'Usar', 'lanzar-hechizo': 'Lanzar', 'usar-reaccion': 'Reacción de', 'marcar-muerte': 'Salvaciones de muerte de',

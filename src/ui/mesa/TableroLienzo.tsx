@@ -13,8 +13,8 @@ export interface ControlTablero {
   encuadrar: () => void;
   /** Un ping en este punto del mapa, del color dado. */
   ping: (x: number, y: number, color: string) => void;
-  /** Llevar la vista a este punto del mapa (y este zoom). */
-  mirar: (x: number, y: number, zoom?: number) => void;
+  /** Llevar la vista a este punto del mapa (y este zoom; o, si se está más lejos que `zoomMinimo`, acercarse hasta ahí). */
+  mirar: (x: number, y: number, zoom?: number, zoomMinimo?: number) => void;
   /** «Alinear con el mapa» (M-1c): marcar una casilla arrastrando; `avisar` recibe el rectángulo en píxeles del mapa. */
   empezarAlinear: (avisar: (r: { x: number; y: number; ancho: number; alto: number } | null) => void) => void;
   /** Mueve el rectángulo o, con `tamano`, lo agranda o encoge. */
@@ -100,7 +100,7 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
     control.current = lienzo ? {
       encuadrar: () => lienzo.encuadrar(),
       ping: (x, y, color) => lienzo.ping(x, y, color),
-      mirar: (x, y, zoom) => lienzo.mirar(x, y, zoom),
+      mirar: (x, y, zoom, zoomMinimo) => lienzo.mirar(x, y, zoom, zoomMinimo),
       empezarAlinear: (avisar) => lienzo.empezarAlinear(avisar),
       moverAlineacion: (dx, dy, tamano) => lienzo.moverAlineacion(dx, dy, tamano),
       marcasAlinear: (marcas, n, quitar) => lienzo.ponerMarcasAlinear(marcas, n, quitar),

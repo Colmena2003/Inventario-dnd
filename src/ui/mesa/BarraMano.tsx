@@ -5,7 +5,7 @@
 // cofre. Todo sale de la ficha (domain/barraMano.ts); cómo la ha colocado cada uno se guarda en su navegador.
 // La rejilla es la misma para una criatura del Máster (mesa/RejillaBarra.tsx, criatura/BarraCriatura.tsx).
 
-import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { actorDe, type Actor } from '../../domain/actor';
 import { afiliacionDe } from '../../domain/hudMesa';
 import { contenidoBarra, idHab, idObj, leerDisposicion, type DisposicionBarra } from '../../domain/barraMano';
@@ -23,7 +23,9 @@ import { modoVida } from '../../domain/vidaToken';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { muerteDeActor } from '../../domain/fichasVista';
 import { useCofre } from '../../store/cofre';
+import { actorDeBarra, llevarEnMano, useEnMano } from '../../store/enMano';
 import { useAvisar } from '../avisos';
+import { useTeclasBarra } from './teclasBarra';
 import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
 import { iconoArma, iconoBg3, recursoDeRasgo } from '../iconosBg3';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from '../Habilidades';
@@ -52,13 +54,16 @@ export { useColumnasBarra } from './RejillaBarra';
 
 const clave = (pjId: string) => `cofre:barra-mano:${pjId}`;
 
-/** A quién enseña la barra: un jugador, a su personaje; el Máster, a quien le toca. */
+/** A quién enseña la barra: un jugador, a su personaje; el Máster, a la ficha que ha elegido o a quien le toca. */
 export function useQuienBarra(esDm: boolean) {
   const { estado, rol } = useCofre();
   const enc = estado.encuentro;
   const turno = enc?.activo ? enc.turno : null;
   const propio = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
-  const id = propio?.id ?? (esDm ? turno : null);
+  const enMano = useEnMano();
+  // La elegida que ya no está (una criatura borrada) no deja la barra vacía: vuelve a quien actúa
+  const elegido = esDm ? actorDeBarra(enMano, turno) : null;
+  const id = propio?.id ?? (elegido && actorDe(estado, elegido) ? elegido : esDm ? turno : null);
   const a = id ? actorDe(estado, id) : undefined;
   const pj = id ? estado.personajes.find((p) => p.id === id) : undefined;
   return {
@@ -98,6 +103,13 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
   const avisar = useAvisar();
   const { a, pj, propio, teToca, turno, enc, id } = useQuienBarra(esDm);
   const info = useInfoHud();
+  const raiz = useRef<HTMLDivElement>(null);
+  useTeclasBarra(raiz, abierta);
+  // Tras pulsar con el ratón, el foco no se queda en la casilla: si no, Intro (terminar el turno) repetía el ataque
+  const soltarFoco = (e: MouseEvent) => {
+    const b = (e.target as Element).closest?.('button');
+    if (e.detail > 0 && b && raiz.current?.contains(b) && document.activeElement === b) b.blur();
+  };
   // Una criatura del Máster (con su ficha del bestiario): la misma barra que un personaje, con sus habilidades
   const criatura = !pj && esDm && a?.plantilla ? a : undefined;
   const puedePasar = esDm ? !!enc?.activo : teToca;
@@ -105,9 +117,12 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
     const error = esDm ? pasarTurno(1) : propio ? terminarTurno(propio.id) : null;
     if (error) avisar(error, true);
   };
-  // El DM pasa cualquier turno, también el de un jugador (por si se ausenta o se le olvida): se dice de quién es
+  // El DM pasa cualquier turno, también el de un jugador (por si se ausenta o se le olvida): se dice de quién es. La
+  // barra puede enseñar a otro (la ficha que ha elegido), así que el nombre sale siempre de quien actúa
+  const actua = turno ? actorDe(estado, turno) : undefined;
+  const fueraDeTurno = esDm && !propio && !!actua && id !== turno;
   const tituloPasar = !enc?.activo ? 'Pasar turno (sin combate)'
-    : esDm ? (a ? `Pasar el turno de ${a.nombre}${pj ? ' (aunque sea de un jugador)' : ''}` : 'Pasar al siguiente turno')
+    : esDm ? (actua ? `Pasar el turno de ${actua.nombre}${estado.personajes.some((p) => p.id === turno) ? ' (aunque sea de un jugador)' : ''}` : 'Pasar al siguiente turno')
     : puedePasar ? 'Terminar mi turno' : 'Pasar turno (aún no es tu turno)';
 
   const mando = (
@@ -122,7 +137,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
   );
 
   return (
-    <div className={`mesa-tv-barra bm ${abierta ? 'abierta' : 'plegada'}`} role="region" aria-label="Barra de mano">
+    <div ref={raiz} className={`mesa-tv-barra bm ${abierta ? 'abierta' : 'plegada'}`} role="region" aria-label="Barra de mano" onClick={soltarFoco}>
       <button type="button" className="bm-asa" aria-expanded={abierta} aria-label={abierta ? 'Plegar la barra de mano' : 'Abrir la barra de mano'} onClick={onAlternar}>
         <svg viewBox="0 0 24 24" aria-hidden="true" className="mesa-flecha"><path d="M6 15l6-6 6 6" /></svg>
       </button>
@@ -130,7 +145,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
         <div className="bm-cuerpo" style={{ '--filas': disposicion.filas } as CSSProperties}>
           <div className="bm-izq">
             {a ? (
-              <div className="bm-quien" aria-label={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !propio ? ' · le toca' : ''}`}>
+              <div className="bm-quien" aria-label={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !!turno && turno === id ? ' · le toca' : ''}`}>
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={afiliacionDe(estado, a.id)} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
                 {pj && <MedallonClase p={pj} />}
@@ -138,8 +153,13 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
               </div>
             ) : null}
             {a && <MovimientoBarra a={a} />}
+            {fueraDeTurno && actua && (
+              <button type="button" className="bm-fuera" onClick={() => llevarEnMano(null)} title={`${a?.nombre ?? 'Esta ficha'} no actúa ahora: es el turno de ${actua.nombre}`}>
+                Fuera de su turno · <b>volver a {actua.nombre}</b>
+              </button>
+            )}
             {!a && (
-              <p className="mesa-vacio bm-sin">{esDm ? 'Cuando empiece el combate, aquí verás a quien le toque.' : 'Elige tu personaje para tener su barra de mano.'}</p>
+              <p className="mesa-vacio bm-sin">{esDm ? 'Pulsa una ficha del mapa para llevarla desde aquí. En combate, sale sola la de quien actúa.' : 'Elige tu personaje para tener su barra de mano.'}</p>
             )}
             {pj && <Armas p={pj} a={a} />}
             {criatura && <ArmasCriatura a={criatura} />}

@@ -12,9 +12,18 @@ function idsNovedades(): Plugin {
   return {
     name: 'ids-novedades',
     resolveId: (id) => (id === ID_IDS_NOVEDADES ? '\0' + ID_IDS_NOVEDADES : undefined),
+    // En desarrollo, una novedad nueva o quitada rehace la lista. Con addWatchFile(carpeta) Vite tomaba la carpeta por
+    // un import más y la web no abría en local.
+    configureServer(server) {
+      const rehacer = (archivo: string) => {
+        if (!/[\\/]ui[\\/]novedades[\\/][^\\/]+\.ts$/.test(archivo)) return;
+        const m = server.moduleGraph.getModuleById('\0' + ID_IDS_NOVEDADES);
+        if (m) server.moduleGraph.invalidateModule(m);
+      };
+      server.watcher.on('add', rehacer).on('unlink', rehacer);
+    },
     load(id) {
       if (id !== '\0' + ID_IDS_NOVEDADES) return;
-      this.addWatchFile(DIR_NOVEDADES);
       const ids = readdirSync(DIR_NOVEDADES).filter((f) => f.endsWith('.ts')).map((f) => f.slice(0, -3)).sort().reverse();
       return `export default ${JSON.stringify(ids)};`;
     },

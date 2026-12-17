@@ -20,6 +20,8 @@ import { useLienzo } from '../lienzo';
 import { Icono } from '../piezas';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
+import { cancelarPeticion, usePeticionObjetivo } from './apuntarMesa';
+import { VentanaAtajos } from '../Atajos';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 import { VentanaRespuesta } from './VentanaRespuesta';
 import { BarreraErrores } from '../BarreraErrores';
@@ -70,7 +72,9 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   useEffect(() => guardar(paneles), [paneles]);
   const [cajon, setCajon] = useState<Cajon>(null);
   const [grupoAbierto, alternarGrupo] = useGrupoAbierto();
-  const { compacto } = useLienzo();
+  const { compacto, ancho } = useLienzo();
+  // El móvil en vertical: no cabe la primera fila de la barra entera
+  const estrecha = compacto && ancho < 620;
   const quien = useQuienBarra(esDm);
   const [disposicion, setDisposicion] = useDisposicionBarra(quien.clave);
   const barra = altoBarra(paneles, compacto, disposicion.filas);
@@ -168,6 +172,21 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const [seguir, alternarSeguir] = useSeguirTurno();
   const centrar = useCentrarActor(esDm && !tablero.comoJugador, escenaId, vista, control);
   useTurnoEnMesa(esDm, seguir, centrar);
+  // Un jugador entra en cada escena mirando a su personaje, de cerca (con el mapa entero, las fichas salían diminutas);
+  // «Ver el mapa entero», en los ajustes del mapa. El lienzo tarda en estar listo: se prueba hasta que deja
+  const propioId = quien.propio?.id;
+  const centrarVivo = useRef(centrar);
+  centrarVivo.current = centrar;
+  // El Máster ve el mapa entero, menos en el móvil con un combate en marcha: allí serían puntos
+  const enTurno = useRef<string | null | undefined>(null);
+  enTurno.current = compacto && estadoMesa.encuentro?.activo ? estadoMesa.encuentro.turno : null;
+  useEffect(() => {
+    const aQuien = esDm ? enTurno.current : propioId;
+    if (!aQuien || !escenaId) return;
+    let quedan = 25;
+    const t = setInterval(() => { if (centrarVivo.current(aQuien, true) || --quedan <= 0) clearInterval(t); }, 200);
+    return () => clearInterval(t);
+  }, [esDm, propioId, escenaId, vista.ancho, vista.alto]);
   const avisarCinta = useAvisar();
   const avisarSinFicha = (id: string) => {
     const nombre = estadoMesa.personajes.find((p) => p.id === id)?.nombre ?? (estadoMesa.instancias ?? []).find((i) => i.id === id)?.nombre;
@@ -185,7 +204,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   return (
     <InfoHudProvider>
     <AreaMesaProvider control={control} escenaId={tablero.escena?.id} g={{ px: vista.pxCasilla, ox: vista.rejilla?.dx ?? 0, oy: vista.rejilla?.dy ?? 0 }}>
-    <section className={`mesa-tv ${compacto ? 'compacta' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
+    <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
@@ -214,6 +233,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         {pausa && tablero.escena && (
           <p className="mesa-tv-pausa" role="status">⌛ {esDm ? 'Has parado el movimiento de los jugadores' : 'El Máster ha parado el movimiento'}</p>
         )}
+        <PreguntaObjetivo />
         {(soltar.encima || soltar.guardando) && (
           <p className="mesa-tv-soltar" aria-live="polite">{soltar.guardando ? 'Guardando el mapa en Recursos…' : 'Suelta el mapa para crear una escena'}</p>
         )}
@@ -346,6 +366,7 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
   esDm: boolean; paneles: Paneles; escena?: Escena; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void; opcionesDm?: OpcionDm[];
 }) {
   const [abierto, setAbierto] = useState(false);
+  const [atajos, setAtajos] = useState(false);
   const ancla = useRef<HTMLDivElement>(null);
   const [completa, setCompleta] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
   useEffect(() => {
@@ -394,15 +415,30 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
               <Icono d={UI.mapa} size={16} />Elegir el mapa…
             </button>
           )}
+          <button type="button" role="menuitem" onClick={() => { setAbierto(false); setAtajos(true); }}>
+            <Icono d={UI.rayo} size={16} />Atajos de teclado (?)
+          </button>
           {escena && <PanelVision escena={escena} />}
         </div>
       )}
+      {atajos && <VentanaAtajos onCerrar={() => setAtajos(false)} />}
     </div>
   );
 }
 
 
-/** Las herramientas del mapa: llegan con el tablero (B1). El registro sí funciona ya. */
+/** Mientras se elige en el mapa a quién va un ataque, qué se está eligiendo y cómo dejarlo. */
+function PreguntaObjetivo() {
+  const peticion = usePeticionObjetivo();
+  return peticion && (
+    <div className="mesa-tv-apunta" role="status">
+      {peticion.texto}<small>Esc o clic derecho: dejarlo</small>
+      <button type="button" aria-label="Dejarlo" title="Dejarlo (Esc)" onClick={cancelarPeticion}>×</button>
+    </div>
+  );
+}
+
+/** Las herramientas del mapa (señalar un punto es Alt + clic, sin herramienta). */
 function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaId, escena, comoJugador, onComoJugador }: {
   esDm: boolean; herramienta: HerramientaMapa; onHerramienta: (h: HerramientaMapa) => void; hayEscena: boolean;
   /** Para la paleta de la niebla (M-5) y la de los muros (M-7). */
@@ -411,20 +447,8 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
   const { estado } = useCofre();
   const chat = useChat();
   const usaRegistro = herramientasDe(estado).registro;
-  const futuras: { t: string; d: string; dm?: boolean }[] = [
-    { t: 'Seleccionar', d: UI.mano },
-    { t: 'Dibujar', d: UI.lapiz },
-    { t: 'Señalar', d: UI.chincheta },
-  ];
   return (
     <div className="mesa-herr-lienzo" role="toolbar" aria-label="Herramientas del mapa" aria-orientation="vertical">
-      {futuras.filter((f) => !f.dm || esDm).map((f) => (
-        <ItemIcono key={f.t} tip={`${f.t} (llega con el tablero)`}>
-          <button type="button" className="mesa-boton" disabled aria-label={`${f.t} (llega con el tablero)`}>
-            <Icono d={f.d} size={22} />
-          </button>
-        </ItemIcono>
-      ))}
       {hayEscena && (
         <ItemIcono tip="Medir (M): arrastra por el mapa; clic derecho o P, un punto intermedio">
           <button type="button" className={`mesa-boton ${herramienta === 'regla' ? 'on' : ''}`} aria-label="Medir" aria-pressed={herramienta === 'regla'}

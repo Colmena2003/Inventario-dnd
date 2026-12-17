@@ -134,14 +134,20 @@
 @keyframes valor { from { opacity: 0; transform: translate(-50%, -80%) scale(.5); } to { opacity: 1; transform: translate(-50%, -130%); } }
 
 .dados-total {
-  position: absolute; left: 50%; top: calc(92px * var(--k)); transform: translateX(-50%);
+  /* En la Mesa, debajo de la cinta de iniciativa */
+  position: absolute; left: 50%; top: calc(max(92px, min(132px, var(--barra-mesa, 0px) + 60px)) * var(--k)); transform: translateX(-50%);
   min-width: calc(260px * var(--k)); padding: calc(12px * var(--k)) calc(28px * var(--k)) calc(14px * var(--k));
   display: flex; flex-direction: column; align-items: center; gap: calc(2px * var(--k));
   background: linear-gradient(180deg, rgba(22, 18, 14, .94), rgba(12, 10, 8, .94));
   border: 1px solid var(--borde); box-shadow: inset 0 0 0 3px var(--t-0b0907), inset 0 0 0 4px rgb(from var(--c) r g b / .7), 0 0 40px rgb(from var(--c) r g b / .3), 0 14px 40px rgba(0, 0, 0, .7);
   animation: total .35s ease-out both;
 }
-.dados-total.abajo { top: auto; bottom: calc(70px * var(--k)); }
+/* En la Mesa, por encima de la barra de mano y de lo que sale sobre ella (el paso siguiente: SiguePaso.tsx) */
+.dados-total.abajo { top: auto; bottom: calc(max(70px, var(--barra-mesa, -300px) + 190px) * var(--k)); }
+/* Con la Mesa en móvil o tableta, el paso siguiente sale arriba: el total va debajo de él, o pegado a la barra */
+:root:has(.mesa-tv.compacta) .dados-total { top: calc(206px * var(--k)); padding-block: calc(8px * var(--k)); text-align: center; }
+:root:has(.mesa-tv.compacta) .dados-total.abajo { top: auto; bottom: calc((var(--barra-mesa, 0px) + 66px) * var(--k)); }
+:root:has(.mesa-tv.compacta) .dados-total b { font-size: calc(40px * var(--k)); }
 @keyframes total { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translateX(-50%); } }
 .dt-quien { display: flex; align-items: center; gap: calc(8px * var(--k)); font: 600 calc(15px * var(--k)) var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-2); }
 .dt-quien i { width: calc(10px * var(--k)); height: calc(10px * var(--k)); transform: rotate(45deg); background: var(--c); }

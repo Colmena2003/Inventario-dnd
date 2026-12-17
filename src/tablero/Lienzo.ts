@@ -233,8 +233,8 @@ export class LienzoTablero {
   }
 
   /** Pone en el centro de la vista este punto del mapa (y este zoom, si se da). No se avisa: lo ha pedido otro. */
-  mirar(x: number, y: number, zoom?: number) {
-    const base = zoom ? { ...this.camara, zoom: limitarZoom(zoom) } : this.camara;
+  mirar(x: number, y: number, zoom?: number, zoomMinimo = 0) {
+    const base = zoom || zoomMinimo > this.camara.zoom ? { ...this.camara, zoom: limitarZoom(zoom ?? zoomMinimo) } : this.camara;
     this.ponerCamara(centrarEn(base, { x, y }, this.tamano()), false);
   }
 
