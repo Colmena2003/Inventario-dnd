@@ -45,7 +45,7 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-17 · Optimización, tanda 1** (rama `cofre/optimizacion-1`, de main 4fc82dd; **sin SQL**; sin publicar).
+**2026-12-17 · Optimización, tanda 1** (rama `cofre/optimizacion-1`, de main 4fc82dd; **sin SQL**; **publicado en main el 2026-12-17** con el sí de la dueña, PR #87, 2e3d0eb).
 Del análisis de optimización del 2026-12-17 (informe fuera del repo), lo rápido y seguro, un commit por paso:
 tiradas recientes y ocultas en su contexto (`useTiradas` en `store/cofre.tsx`) y presencia sin repintar si no cambia;
 en una fila, pestaña escondida no baja versiones y los clics esperan 300 ms para subir juntos (también en tablas, lo de
