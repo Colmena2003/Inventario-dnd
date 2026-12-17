@@ -45,6 +45,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; sin publicar).
+Recorrido con robot (13 secciones × 3 tamaños × DM/jugadora + ~45 ventanas). Arreglado: el aviso de la Mesa sin
+escena (`.mesa-tv-aviso.chico`) pasa arriba porque la cresta de acciones lo tapaba (zona PC 1: avisar); el buscador de
+la barra mide 160 px y no encoge (se lee «Buscar objetos…»); la ayuda del chat se acorta a «Mensaje o tirada: 1d20+5».
+El dado flotante que pisa la esquina de los paneles se queda como está (decisión de la dueña). Novedad `2026-12-17-1835`.
+
 **2026-12-17 · Flecos de las tiendas** (rama `claude/busy-pascal-qjf5ox`, de main 9b64528; **sin SQL**; **publicado en main
 el 2026-12-17 con el sí de la dueña**). (1) **La CD de la trastienda no llega al jugador**: el requisito entero va en la fila de la
 trastienda (`requisitoCompleto`) y en la tienda queda sin la CD (`requisitoPublico`, `repartirRequisito` en
