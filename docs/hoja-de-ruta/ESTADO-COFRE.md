@@ -45,8 +45,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-17 · Espacios de más con puntos de hechicería** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; sin publicar,
-espera el sí de la dueña). El punto que quedaba de la auditoría: crear espacio ya no exige uno gastado. `espaciosCreados`
+**2026-12-17 · Espacios de más con puntos de hechicería** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main
+el 2026-12-17 con el sí de la dueña**). El punto que quedaba de la auditoría: crear espacio ya no exige uno gastado. `espaciosCreados`
 (tipos.ts) se suma en `espaciosConExtra`, se gasta el primero en `gastarEspacio` y se borra con el descanso largo;
 `aplicarRasgo` recupera uno gastado si lo hay y si no crea uno. Opciones por nivel mínimo de hechicero (`NIVEL_CREAR`).
 Pips violeta (`.esc-pip.creado`). Pruebas en `rasgosAuto.test.ts`. Novedad 2026-12-17-1724. Queda de la auditoría solo
