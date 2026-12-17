@@ -363,14 +363,10 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
   const n = Math.max(0, Math.floor(Number(cantidad) || 0));
   const aplicar = (signo: 1 | -1, valor = n) => {
     if (!valor) return;
+    // Curar a un muerto: lo avisa el almacén (no hace nada y devuelve null), igual que desde el panel de vida o la Mesa
     const r = cambiarPv(p.id, signo * valor);
     if (!r) return;
     const quien = primerNombre(p.nombre);
-    // [5e] Con tres fallos de muerte (o daño masivo) una curación normal no hace nada: decirlo, no «se cura 0»
-    if (signo > 0 && r.despues === r.antes && estadoMuerte(p) === 'muerto') {
-      avisar(`${quien} ha muerto: una curación normal no le hace efecto. Si fue un error, quítale los fallos de muerte aquí abajo`, true);
-      return;
-    }
     const gastaTemp = r.tempAntes - r.temp;
     avisar(signo < 0
       ? `${quien} recibe ${valor} de daño${gastaTemp ? ` (${gastaTemp} a los temporales)` : ''}: PV ${r.antes} → ${r.despues}${r.despues === 0 ? ' · ¡inconsciente!' : ''}`

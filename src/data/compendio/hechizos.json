@@ -22947,8 +22947,8 @@
       ]
      },
      {
-      "objetivo": "vel:caminar",
-      "valor": 30
+      "objetivo": "velocidadDoble",
+      "valor": 1
      },
      {
       "objetivo": "acciones",
@@ -23025,8 +23025,16 @@
       ]
      },
      {
+      "objetivo": "velocidadDoble",
+      "valor": 1
+     },
+     {
+      "objetivo": "acciones",
+      "valor": 1
+     },
+     {
       "objetivo": "nota",
-      "texto": "Velocidad doble y una acción más por turno; al acabar, incapacitado un turno"
+      "texto": "La acción de más solo sirve para un ataque (uno solo), correr, retirarse, esconderse o utilizar; al acabar, un turno incapacitado y sin moverse"
      }
     ]
    }

@@ -301,23 +301,58 @@ export const RANGOS_CRITICO = Array.from({ length: 20 }, (_, i) => 20 - i);
 export const CRITICO_MIN = 1;
 export const textoRango = (n: number) => (n >= 20 ? '20' : `${n}–20`);
 
+/** Componentes de daño que se tiran juntos: cada uno con sus dados y su modificador. */
+type Componente = { seleccion: Seleccion; modificador: number };
+
+/**
+ * Hace que unos componentes quepan en la mesa (`MAX_DADOS` entre todos): los dados que sobran salen del tipo con más
+ * dados y pasan a su modificador como media (redondeada hacia abajo por componente; 1d6 = 3,5). Así un crítico de
+ * 11d6 tira 20d6 y suma 7, en vez de perder 2d6. `fuera`: los dados que no se tiran, para decirlo en el motivo.
+ */
+export function ajustarAMesa<T extends Componente>(comps: T[]): { comps: T[]; fuera: number } {
+  const r = comps.map((c) => ({ ...c, seleccion: { ...c.seleccion } }));
+  const medias = r.map(() => 0);
+  let fuera = 0;
+  const enMesa = () => r.reduce((s, c) => s + dadosEnMesa(c.seleccion), 0);
+  while (enMesa() > MAX_DADOS) {
+    let mejor: { i: number; t: TipoDado; n: number } | null = null;
+    r.forEach((c, i) => {
+      for (const [t, n] of Object.entries(c.seleccion) as [TipoDado, number][]) if (n > 0 && (!mejor || n > mejor.n)) mejor = { i, t, n };
+    });
+    if (!mejor) break;
+    const { i, t } = mejor as { i: number; t: TipoDado };
+    r[i].seleccion[t] = (r[i].seleccion[t] ?? 0) - 1;
+    if (!r[i].seleccion[t]) delete r[i].seleccion[t];
+    medias[i] += (carasDe(t) + 1) / 2;
+    fuera++;
+  }
+  if (!fuera) return { comps, fuera: 0 };
+  return {
+    comps: r.map((c, i) => ({ ...c, modificador: Math.max(-MAX_MODIFICADOR, Math.min(MAX_MODIFICADOR, c.modificador + Math.floor(medias[i]))) })),
+    fuera,
+  };
+}
+
 /**
  * Los dados de un crítico según cómo lo hace el ataque: doblados (5e), con dados propios sumados o con el máximo de
- * los dados como modificador. Lo que no cabe en la mesa se queda fuera.
+ * los dados como modificador. Lo que no cabe en la mesa pasa al modificador como media (`ajustarAMesa`).
  */
-export function dadosCriticos(base: { seleccion: Seleccion; modificador: number }, crit?: CritDano, mesa?: CritDano['modo']): { seleccion: Seleccion; modificador: number } {
+export function dadosCriticos(base: Componente, crit?: CritDano, mesa?: CritDano['modo']): Componente & { fuera?: number } {
   if (!totalDados(base.seleccion)) return base;
   // Sin crítico propio, manda la regla de la mesa (reglasMesa.ts: «Máximo + tirada»)
   if (!crit && mesa === 'maximo') crit = { modo: 'maximo' };
-  if (crit?.modo === 'maximo') return { seleccion: base.seleccion, modificador: base.modificador + rango(base.seleccion).max };
+  if (crit?.modo === 'maximo') return { seleccion: base.seleccion, modificador: Math.min(MAX_MODIFICADOR, base.modificador + rango(base.seleccion).max) };
+  let r: Componente = { seleccion: doblar(base.seleccion), modificador: base.modificador };
   if (crit?.modo === 'extra') {
     const f = crit.formula ? parsearFormula(crit.formula, CASEROS) : null;
-    if (!f) return { seleccion: doblar(base.seleccion), modificador: base.modificador };
-    const junta: Seleccion = { ...base.seleccion };
-    for (const [t, n] of Object.entries(f.seleccion) as [TipoDado, number][]) junta[t] = (junta[t] ?? 0) + n;
-    return dadosEnMesa(junta) > MAX_DADOS ? { seleccion: base.seleccion, modificador: base.modificador + f.modificador } : { seleccion: junta, modificador: base.modificador + f.modificador };
+    if (f) {
+      const junta: Seleccion = { ...base.seleccion };
+      for (const [t, n] of Object.entries(f.seleccion) as [TipoDado, number][]) junta[t] = (junta[t] ?? 0) + n;
+      r = { seleccion: junta, modificador: base.modificador + f.modificador };
+    }
   }
-  return { seleccion: doblar(base.seleccion), modificador: base.modificador };
+  const { comps: [c], fuera } = ajustarAMesa([r]);
+  return fuera ? { ...c, fuera } : c;
 }
 
 /** Cómo se explica el daño de un crítico, según el crítico propio del ataque o la regla de la mesa. */
@@ -381,9 +416,9 @@ export function parsearFormula(texto: string, opciones: { caseros?: boolean } = 
   return { seleccion, modificador, ...(modo ? { modo } : {}) };
 }
 
-/** Los dados de cada tipo, el doble (daño de un crítico [5e]). */
+/** Los dados de cada tipo, el doble (daño de un crítico [5e]). Puede pasarse de la mesa: lo ajusta `ajustarAMesa`. */
 export const doblar = (s: Seleccion): Seleccion =>
-  Object.fromEntries((Object.entries(s) as [TipoDado, number][]).map(([t, n]) => [t, Math.min(n * 2, MAX_DADOS)])) as Seleccion;
+  Object.fromEntries((Object.entries(s) as [TipoDado, number][]).map(([t, n]) => [t, n * 2])) as Seleccion;
 
 /** Una tirada nueva, ya con los números sacados. */
 export function crearTirada(

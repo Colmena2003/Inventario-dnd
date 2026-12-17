@@ -134,6 +134,10 @@ export function recuperarDados(p: Personaje, edicion: Edicion): { dadosGolpeUsad
 /** [5e] Para empezar un descanso largo hace falta tener al menos 1 PV. */
 export const motivoSinDescansoLargo = (p: Pick<Personaje, 'pvActual'>) => (p.pvActual <= 0 ? 'con 0 PV no puede empezarlo' : null);
 
+/** [5e] Quién no puede empezar el descanso: el largo pide 1 PV en las dos ediciones; [5.5e] el corto también. */
+export const motivoSinDescanso = (p: Pick<Personaje, 'pvActual'>, tipo: Descanso, edicion: Edicion) =>
+  (tipo === 'largo' || edicion === '2024' ? motivoSinDescansoLargo(p) : null);
+
 /**
  * [5e] Al acabar un descanso largo: todos los PV, fuera los temporales y los dados de golpe que toquen.
  * Va después del agotamiento: en 2014 el nivel 4 divide los PV máximos y bajarlo los devuelve.
@@ -156,7 +160,7 @@ export interface PlanDescanso {
   tipo: Descanso;
   /** Quien descansa de verdad. */
   hechos: string[];
-  /** Quien no puede (hambre, 0 PV en uno largo) y por qué. */
+  /** Quien no puede (hambre, 0 PV: en el largo siempre, en el corto en 2024) y por qué. */
   bloqueados: { id: string; motivo: string }[];
   recarga: PlanRecarga;
   /** Dados de golpe gastados en un descanso corto, ya tirados. */
@@ -184,7 +188,7 @@ export function prepararDescanso(
   for (const id of ids) {
     const p = e.personajes.find((x) => x.id === id);
     if (!p) continue;
-    const motivo = porHambre.includes(id) ? 'no tiene saciedad suficiente' : tipo === 'largo' ? motivoSinDescansoLargo(p) : null;
+    const motivo = porHambre.includes(id) ? 'no tiene saciedad suficiente' : motivoSinDescanso(p, tipo, edicionDe(e));
     if (motivo) bloqueados.push({ id, motivo });
     else hechos.push(id);
   }
