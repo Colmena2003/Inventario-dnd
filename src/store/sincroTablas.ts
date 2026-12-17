@@ -315,7 +315,8 @@ export class SalaTablas implements SalaAbierta {
         const v = (payload as { version?: unknown } | null)?.version;
         if (typeof v !== 'number' || !Number.isSafeInteger(v) || v <= this.version) return;
         this.ultimaVista = Math.max(this.ultimaVista, v);
-        if (!this.enviando) void this.recargar();
+        // Con la pestaña escondida no se baja nada: se apunta y se baja al volver a ella (alVolver)
+        if (!this.enviando && document.visibilityState !== 'hidden') void this.recargar();
       })
       .on('broadcast', { event: 'tirada' }, ({ payload }) => this.alTirar?.(payload))
       // Han cambiado roles o dueños: puede cambiar lo que este navegador puede ver

@@ -141,7 +141,7 @@ describe('Sala', () => {
     const { Sala } = await import('./sincro');
     return (await Sala.abrir('ABC', emitir, (e) => e))!;
   };
-  const esperarQue = async (si: () => boolean) => { for (let i = 0; i < 200 && !si(); i++) await new Promise((ok) => setTimeout(ok, 1)); };
+  const esperarQue = async (si: () => boolean) => { for (let i = 0; i < 2000 && !si(); i++) await new Promise((ok) => setTimeout(ok, 1)); };
 
   it('junta en un guardado lo que se pulsa mientras otro está en camino', async () => {
     const s = await abrir();

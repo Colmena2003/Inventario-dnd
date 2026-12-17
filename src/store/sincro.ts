@@ -57,6 +57,8 @@ const CLAVE = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 const BUCKET = 'imagenes';
 /** Cada cuánto se mira si hay versión nueva por si no llegó ningún aviso (solo con la pestaña a la vista). */
 const COMPROBAR_MS = 15_000;
+/** Lo que espera un clic antes de subir, por si llegan más detrás (se suben todos juntos). */
+const JUNTAR_MS = 300;
 
 /** Hay Supabase configurado (variables VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY). */
 export const supabaseDisponible = !!(URL && CLAVE);
@@ -206,6 +208,7 @@ export class Sala implements SalaAbierta {
   private limpieza?: ReturnType<typeof setTimeout>;
   private reintento?: ReturnType<typeof setTimeout>;
   private comprobacion?: ReturnType<typeof setInterval>;
+  private envio?: ReturnType<typeof setTimeout>;
   /** Recibe las tiradas de dados de los demás jugadores (sin comprobar: lo hace quien las recibe). */
   alTirar?: (tirada: unknown) => void;
   /** Alguien ha cambiado quién es quién (roles, dueños o solicitudes): hay que volver a leerlo del servidor. */
@@ -266,7 +269,9 @@ export class Sala implements SalaAbierta {
     this.pendientes.push(a);
     this.guardarPendientes();
     this.emitirActual();
-    void this.bombear();
+    // Cada guardado sube la campaña entera y cada jugador la vuelve a bajar: los clics seguidos se juntan en uno.
+    // La pantalla ya lo enseña y la cola está a salvo en el navegador; solo el viaje al servidor espera un poco.
+    if (this.envio === undefined) this.envio = setTimeout(() => { this.envio = undefined; void this.bombear(); }, JUNTAR_MS);
   }
 
   private ponerPendientes(l: Accion[]) {
@@ -284,6 +289,7 @@ export class Sala implements SalaAbierta {
     window.removeEventListener('online', this.alConectar);
     clearTimeout(this.limpieza);
     clearTimeout(this.reintento);
+    clearTimeout(this.envio);
     clearInterval(this.comprobacion);
     if (this.canal) void sbDe(this.codigo).removeChannel(this.canal);
   }
@@ -315,7 +321,8 @@ export class Sala implements SalaAbierta {
         const v = (payload as { version?: unknown } | null)?.version;
         if (typeof v !== 'number' || !Number.isSafeInteger(v) || v <= this.version) return;
         this.ultimaVista = Math.max(this.ultimaVista, v);
-        if (!this.enviando) void this.recargar();
+        // Con la pestaña escondida no se baja nada: se apunta y se baja al volver a ella (alVolver)
+        if (!this.enviando && document.visibilityState !== 'hidden') void this.recargar();
       })
       .on('broadcast', { event: 'tirada' }, ({ payload }) => this.alTirar?.(payload))
       .on('broadcast', { event: 'miembros' }, () => this.alCambiarMiembros?.())
