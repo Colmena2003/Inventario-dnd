@@ -525,7 +525,8 @@ export function useSesion(): Sesion {
     if (!codigo) { setPresentes([]); return; }
     const cancelar = abrirCanalMesa(
       codigo,
-      () => new CanalMesa(codigo, yoVivo.current, setPresentes, (e) => oyentes.current.forEach((f) => f(e))),
+      // Cada aviso de presencia trae una lista nueva aunque sea la misma gente: si no cambia nada, no se repinta
+      () => new CanalMesa(codigo, yoVivo.current, (l) => setPresentes(siCambia(l)), (e) => oyentes.current.forEach((f) => f(e))),
       (c) => { mesa.current = c; },
     );
     return () => { cancelar(); mesa.current = null; setPresentes([]); };
