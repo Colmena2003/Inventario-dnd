@@ -51,6 +51,8 @@ export interface InvocacionCompendio {
     ajustes?: { en: 'danos' | 'salvacion'; i: number; nivel?: boolean; pb?: boolean; mod?: boolean }[];
     /** Su salvación usa la CD del lanzador. */
     salvacion?: boolean;
+    /** La CD para escapar de su agarre es la del lanzador. */
+    escapeLanzador?: boolean;
   }[];
 }
 
@@ -294,7 +296,8 @@ export function fichaInvocada(e: EntradaCriatura, l: DatosLanzamiento): FichaCom
       if (x.salvacion) a.salvacion = { ...a.salvacion, cd: l.cd };
       if (a.salvacion.alFallar) a.salvacion.alFallar = textoInvocado(a.salvacion.alFallar, ll);
     }
-    if (a.impacto) a.impacto = a.impacto.map((y) => (y.nota ? { ...y, nota: textoInvocado(y.nota, ll) } : y));
+    if (a.impacto) a.impacto = a.impacto.map((y) => ({ ...y, ...(y.nota ? { nota: textoInvocado(y.nota, ll) } : {}), ...(x.escapeLanzador && y.condicion === 'agarrado' ? { escapeCd: l.cd } : {}) }));
+    if (x.escapeLanzador && a.salvacion?.condicion === 'agarrado') a.salvacion = { ...a.salvacion, escapeCd: l.cd };
     return { ...conTexto, ataque: a };
   });
   f.notasDm = [f.notasDm, `${inv.conjuro ? `${inv.conjuro} a nivel ${nivel}` : `${inv.clase} de nivel ${nivelClase}`}${l.lanzador ? `, de ${l.lanzador}` : ''}: ataque de conjuros ${signo(l.ataque)}, CD ${l.cd}, competencia +${pb}${inv.car ? `, modificador ${signo(mod)}` : ''}.`].filter(Boolean).join('\n');

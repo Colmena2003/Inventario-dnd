@@ -466,6 +466,8 @@ function salvacion2014(ctx: Contexto, crudo: string, tieneAtaque: boolean): { s:
   if (danos.some((x) => !x)) return { s, ok: false };
   if (danos.length) s.danos = danos as ParteDanoCriatura[];
   const notas = [pone ? duracionDe(`${frase}. ${siguiente}`) : undefined, pone ? repiteDe(lista.slice(k).join('. ')) : undefined].filter(Boolean);
+  const escape = s.condicion === 'agarrado' ? Number(limpiar(tras).match(/escape DC (\d+)/i)?.[1]) || undefined : undefined;
+  if (escape) s.escapeCd = escape;
   if (notas.length) s.alFallar = notas.join('; ');
   else if (!pone && !danos.length) s.alFallar = limpiar(tras).replace(/^[,\s]*/, '').replace(/^or /i, '').trim().slice(0, 160);
   return { s, ok: true };
@@ -487,7 +489,8 @@ function impactosDe(trozo: string): ImpactoCriatura[] {
       if (out.some((y) => y.condicion === c)) continue;
       const tras = frase.slice((x.index ?? 0) + x[0].length);
       const nota = [escapeDe(`${tras} ${trozo}`.slice(0, 400)), duracionDe(frase)].filter(Boolean).join('; ');
-      out.push({ condicion: c, ...(tamanoMax ? { tamanoMax } : {}), ...(nota ? { nota } : {}) });
+      const escape = c === 'agarrado' ? Number(limpiar(`${tras} ${trozo}`.slice(0, 400)).match(/escape DC (\d+)/i)?.[1]) || undefined : undefined;
+      out.push({ condicion: c, ...(tamanoMax ? { tamanoMax } : {}), ...(nota ? { nota } : {}), ...(escape ? { escapeCd: escape } : {}) });
     }
   }
   return out;
@@ -595,6 +598,7 @@ export function ataqueDe(ctx: Contexto, crudoEntradas: unknown[]): AtaqueCriatur
         car: CAR_INGLES[act[1].toLowerCase()], cd: Number(act[2]), alSuperar: mitad ? 'mitad' : 'nada',
         ...(danos.length ? { danos: danos as ParteDanoCriatura[] } : {}), ...(condicion ? { condicion } : {}),
         ...(notaCond ? { alFallar: notaCond } : !danos.length && !condicion ? { alFallar: limpiar(fallo).trim().slice(0, 160) } : {}),
+        ...(condicion === 'agarrado' && limpiar(fallo).match(/escape DC (\d+)/i) ? { escapeCd: Number(limpiar(fallo).match(/escape DC (\d+)/i)![1]) } : {}),
       },
     };
     const rango = limpiar(antesFallo).match(/within (\d+) feet/i);
@@ -1000,7 +1004,10 @@ function marcasInvocacion(ctx: Contexto, origen: { conjuro?: string; clase?: str
       if (a.salvacion.alFallar) a.salvacion.alFallar = a.salvacion.alFallar.replace(String(MARCA_CD), '⟦cd⟧');
     }
     for (const y of a.impacto ?? []) if (y.nota) y.nota = y.nota.replace(String(MARCA_CD), '⟦cd⟧');
-    if (x.ataque || x.ataquePb !== undefined || x.ajustes || x.salvacion) inv.acciones.push(x);
+    // «escape DC equals your spell save DC»: la CD de escape es la del lanzador (se marca y se rellena al lanzarla)
+    for (const y of a.impacto ?? []) if (y.escapeCd === MARCA_CD) { delete y.escapeCd; x.escapeLanzador = true; }
+    if (a.salvacion?.escapeCd === MARCA_CD) { delete a.salvacion.escapeCd; x.escapeLanzador = true; }
+    if (x.ataque || x.ataquePb !== undefined || x.ajustes || x.salvacion || x.escapeLanzador) inv.acciones.push(x);
     // Una marca que se haya quedado en otro sitio es un fallo del traductor: esa acción, mejor como texto
     if (JSON.stringify(a).match(new RegExp(`\\b(${MARCA_ATAQUE}|${MARCA_CD}|1\\d{3,5})\\b`))) {
       ctx.avisos.push({ criatura: m.name, que: `${h.nombre}: marca de invocación sin recoger; se queda como texto` });

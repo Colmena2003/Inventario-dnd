@@ -358,7 +358,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       for (const x of h.ataque?.impacto ?? []) {
         const tam = objetivo.tamano;
         if (x.tamanoMax && tam && TAMANOS.indexOf(tam) > TAMANOS.indexOf(x.tamanoMax)) { res(id).cambios.push(`Demasiado grande para quedar ${x.condicion}`); continue; }
-        ponerEstado(id, x.condicion, x.nota ? `${nombre} (${x.nota})` : nombre, undefined, d.ataque !== undefined);
+        ponerEstado(id, x.condicion, x.nota ? `${nombre} (${x.nota})` : nombre, undefined, d.ataque !== undefined, x.escapeCd);
       }
       // Las pasivas «al impactar» que ponen un estado
       for (const x of alImpactar.filter((y) => y.condicion)) ponerEstado(id, x.condicion!, x.nombre, x.salvacion, d.ataque !== undefined);
@@ -397,7 +397,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         tipo: 'salvacion', car: s.car, cd: s.cd,
         falla: {
           ...(tiradasS.length ? { dano: danoSi(false), partes: baseSi(false) } : {}),
-          ...(s.condicion && !inmune ? { condiciones: { anadir: [s.condicion], detalle: { origen: i.id, fuente: nombre, desde: 0 } } } : {}),
+          ...(s.condicion && !inmune ? { condiciones: { anadir: [s.condicion], detalle: { origen: i.id, fuente: nombre, desde: 0, ...(h.ataque?.salvacion?.escapeCd ? { escapeCd: h.ataque.salvacion.escapeCd } : {}) } } } : {}),
           cambios: [...(evade ? ['Evasión'] : []), ...(s.condicion ? [inmune ? `Inmune a ${s.condicion}` : `Queda ${s.condicion}`] : []), ...(s.alFallar ? [s.alFallar] : [])],
         },
         supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...(evade ? { cambios: ['Evasión'] } : {}) },
@@ -427,13 +427,13 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
           }
           sumarDano(id, suma);
         }
-        if (!st.supera && s.condicion) ponerEstado(id, s.condicion, nombre, undefined, !!s.soloSiImpacta && d.ataque !== undefined);
+        if (!st.supera && s.condicion) ponerEstado(id, s.condicion, nombre, undefined, !!s.soloSiImpacta && d.ataque !== undefined, h.ataque?.salvacion?.escapeCd);
         if (!st.supera && s.alFallar) res(id).cambios.push(s.alFallar);
       }
     }
   }
 
-  function ponerEstado(id: string, condicion: string, fuente: string, salv?: { car: Caracteristica; cd: number }, deImpacto = false) {
+  function ponerEstado(id: string, condicion: string, fuente: string, salv?: { car: Caracteristica; cd: number }, deImpacto = false, escapeCd?: number) {
     const a = actorDe(e, id);
     if (!a) return;
     const clave = condicionDe(condicion) ?? condicion;
@@ -442,7 +442,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const st = tirarSalvacion(e, id, salv.car, salv.cd, `Salvación de ${ABREV_CAR[salv.car]} · ${fuente} (CD ${salv.cd})`, generar);
       if (st) { plan.dados.push(st.tirada); if (st.supera) { res(id).cambios.push(`Se libra de ${condicion}`); return; } }
     }
-    plan.estados.push({ actorId: id, condicion, fuente, ...(deImpacto ? { deImpacto: true } : {}) });
+    plan.estados.push({ actorId: id, condicion, fuente, ...(deImpacto ? { deImpacto: true } : {}), ...(escapeCd ? { escapeCd } : {}) });
     res(id).cambios.push(`Queda ${condicion}`);
   }
 
@@ -487,8 +487,8 @@ function aplicarResultado(e: Estado, instanciaId: string, danos: readonly { acto
   let r = e;
   for (const { actorId, n } of danos) if (actorDe(r, actorId)) r = danarAjustado(r, actorId, n);
   for (const { actorId, n } of curas) if (actorDe(r, actorId)) r = curarActor(r, actorId, n);
-  for (const { actorId, condicion, fuente } of estados) {
-    if (actorDe(r, actorId)) r = cambiarCondicionesActor(r, actorId, { anadir: [condicion], detalle: { origen: instanciaId, fuente, desde } });
+  for (const { actorId, condicion, fuente, escapeCd } of estados) {
+    if (actorDe(r, actorId)) r = cambiarCondicionesActor(r, actorId, { anadir: [condicion], detalle: { origen: instanciaId, fuente, desde, ...(escapeCd ? { escapeCd } : {}) } });
   }
   return r;
 }

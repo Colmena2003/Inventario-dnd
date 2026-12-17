@@ -54,7 +54,9 @@ competencia y modificador; familiares, monturas, no muertos), conjuradas (Conjur
 los dos Monster Manual. 1343 criaturas. Los conjuros de su magia van por referencia (`resolverConjuros`). Imágenes
 enlazadas a 5etools. **Toca combate (zona PC 1, avisar):** Ataque múltiple de criaturas (`ataquesPorAccion`,
 `multiataque`; `economia.ts`/`ataqueCriatura.ts`), `AtaqueCriatura.impacto` (condición al impactar, editable en el
-taller), `recargaGrupo` (recarga compartida) y usos de conjuros innatos por instancia (`lanzadorCriatura.ts`).
+taller), `recargaGrupo` (recarga compartida), usos de conjuros innatos por instancia (`lanzadorCriatura.ts`) y, sobre el agarre
+nuevo de `mesa/comodidad-4`, `DetalleCondicion.escapeCd`: soltarse de un agarre de criatura usa su «escape DC» del libro
+(`forcejeo.ts`).
 Novedad `2026-12-17-2059`.
 
 **2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; publicado en main con el sí de la dueña).

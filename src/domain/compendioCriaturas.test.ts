@@ -12,6 +12,7 @@ import conjuradas from '../data/criaturas/conjuradas.json';
 import companeros from '../data/criaturas/companeros.json';
 import manual from '../data/criaturas/manual.json';
 import { prepararConjuroCriatura } from './lanzadorCriatura';
+import { prepararForcejeo } from './forcejeo';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { actorDe } from './actor';
@@ -189,13 +190,28 @@ describe('en combate, con fichas del compendio', () => {
     expect(r2.plan.tarjeta.objetivos[0].cambios.join(' ')).toMatch(/Demasiado grande/);
   });
 
+  it('soltarse del cocodrilo se mide contra su «escape DC 12» del libro, en las dos ediciones', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      let { e, ids: [coco] } = mesa(de('Crocodile', ed));
+      const pj = e.personajes[0].id;
+      const h = habilidad(e, coco, 'Bite');
+      const r = prepararAtaqueCriatura(e, { instanciaId: coco, habilidadId: h.id, objetivos: [pj] }, fijo(19));
+      if (!r.ok) throw new Error(r.motivo);
+      e = hacer(e, { tipo: 'ataque-criatura', plan: r.plan, entrada: entradaDe(r.plan) });
+      expect(e.personajes[0].detalleCondiciones?.agarrado).toMatchObject({ origen: coco, escapeCd: 12 });
+      const s = prepararForcejeo(e, pj, 'soltarse', undefined, true, fijo(1));
+      if (!s.ok) throw new Error(s.motivo);
+      expect(s.plan.tarjeta.objetivos[0].salvacion?.cd, ed).toBe(12);
+    }
+  });
+
   it('el cocodrilo agarra al morder (escapar CD 12) y queda en la tarjeta', () => {
     let { e, ids: [coco] } = mesa(de('Crocodile', '2014'));
     const pj = e.personajes[0].id;
     const h = habilidad(e, coco, 'Bite');
     const r = prepararAtaqueCriatura(e, { instanciaId: coco, habilidadId: h.id, objetivos: [pj] }, fijo(19));
     if (!r.ok) throw new Error(r.motivo);
-    expect(r.plan.estados).toEqual([{ actorId: pj, condicion: 'agarrado', fuente: 'Bite (escapar CD 12)', deImpacto: true }]);
+    expect(r.plan.estados).toEqual([{ actorId: pj, condicion: 'agarrado', fuente: 'Bite (escapar CD 12)', deImpacto: true, escapeCd: 12 }]);
     e = hacer(e, { tipo: 'ataque-criatura', plan: r.plan, entrada: entradaDe(r.plan) });
     expect(e.personajes[0].condiciones).toContain('agarrado');
   });

@@ -929,6 +929,8 @@ export interface SalvacionCriatura {
   condicion?: string;
   /** Lo que pasa si la falla, en texto: «queda apresado 1 minuto». */
   alFallar?: string;
+  /** Si la condición es un agarre, la CD fija para escapar («escape DC 12»). */
+  escapeCd?: number;
   /** Daño propio de la salvación; sin él, el de la acción. */
   danos?: ParteDanoCriatura[];
 }
@@ -976,6 +978,8 @@ export interface ImpactoCriatura {
   tamanoMax?: Tamano;
   /** Lo que recuerda en el registro: «escapar CD 13». */
   nota?: string;
+  /** Si es un agarre, la CD fija para escapar («escape DC 13»). */
+  escapeCd?: number;
 }
 
 /** Cuándo salta lo que hace sola una pasiva. */
@@ -1135,6 +1139,11 @@ export interface DetalleCondicion {
   salvadaEn?: number;
   /** El lanzamiento que la pone (Inmovilizar persona): se va con su concentración, y al superarla se va su marca. */
   lanzamientoId?: string;
+  /**
+   * [5e] Un agarre con su CD fija para escapar («escape DC 13» del bloque de la criatura que agarra): soltarse se mide
+   * contra ella en vez de contra la de la fórmula (forcejeo.ts).
+   */
+  escapeCd?: number;
 }
 
 /**
