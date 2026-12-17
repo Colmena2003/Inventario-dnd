@@ -181,10 +181,11 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const competencia = aplicar(valor(bonoCompetencia(nivel), `Nivel ${nivel}`), mods, ['competencia']);
   const prof = competencia.total;
 
-  // Carga (regla variante): Cargado −10 pies; Sobrecargado −20 pies y desventaja en lo físico
+  // Carga (regla variante, herramienta «carga»): Cargado −10 pies; Sobrecargado −20 pies y desventaja en lo físico.
+  // Apagada, el peso no tiene tramos (el máximo de FUE × 15 lb sigue valiendo: reglas.ts, `validarMovimiento`)
   const cargaMax = cargaMaxDe(e, p);
   const carga = pesoPersonajeKg(e, p);
-  const tramo = tramoCarga(carga, cargaMax);
+  const tramo = tramoCarga(carga, usa(e, 'carga') ? cargaMax : Infinity);
   const sobrecargado = tramo.id === 'sobrecargado';
 
   // CA
@@ -266,6 +267,9 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
       if (sac.velMitad) v = sumar(v, 'Hambre (mitad)', -mitad(v.total));
       for (const c of cond.velocidadMitad) v = sumar(v, `${c} (mitad)`, -mitad(v.total));
       if (cond.penVelocidad) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penVelocidad);
+      // [5e] Acelerar dobla la velocidad que tenga (un enano con 25 pasa a 50); dos efectos no la cuadruplican
+      const doble = mods.find((x) => x.objetivo === 'velocidadDoble');
+      if (doble && v.total > 0) v = sumar(v, `${doble.origen} (×2)`, v.total);
       if (cond.velocidadCero.length && v.total > 0) v = sumar(v, `${cond.velocidadCero.join(', ')} (velocidad 0)`, -v.total);
       v = { ...v, total: Math.max(0, v.total) };
     }

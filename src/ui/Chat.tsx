@@ -562,12 +562,14 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       for (const [k, n] of Object.entries(x.dados.seleccion) as [keyof Seleccion, number][]) r[k] = (r[k] ?? 0) + n;
       return r;
     }, {});
+    // Los dados del crítico que no caben en la mesa van como media (dadosCriticos): se dice en el motivo
+    const comoMedia = (n?: number) => (n ? ` · ${n} ${n === 1 ? 'dado' : 'dados'} como media` : '');
     setTirando(true);
     // Una sola tirada con un componente por tipo (y su total), si caben en la mesa; si no, una por tipo, como antes
     if (partes.length > 1 && dadosEnMesa(juntas) <= MAX_DADOS && totalDados(juntas) > 0) {
       const d = crearTirada({
         ...quien, seleccion: juntas, modificador: partes.reduce((s, x) => s + x.dados.modificador, 0), minimo: 0,
-        motivo: `${partes[0].parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+        motivo: `${partes[0].parte.motivo}${critico ? ' (crítico)' : ''}${comoMedia(partes.reduce((s, x) => s + ('fuera' in x.dados ? x.dados.fuera ?? 0 : 0), 0))}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
         partes: partes.map((x) => ({ ...(tipoDeMotivo(x.parte.motivo) ? { tipo: tipoDeMotivo(x.parte.motivo) } : {}), seleccion: x.dados.seleccion, modificador: x.dados.modificador })),
       });
       void tirarYAnotar(d, { respondeA: l.id });
@@ -576,7 +578,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
     for (const { parte, dados } of partes) {
       const d = crearTirada({
         ...quien, seleccion: dados.seleccion, modificador: dados.modificador, minimo: 0,
-        motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+        motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}${comoMedia('fuera' in dados ? dados.fuera : 0)}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
       });
       void tirarYAnotar(d, { respondeA: l.id });
     }

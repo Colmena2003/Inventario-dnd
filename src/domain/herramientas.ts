@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'hambre' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'hambre' | 'carga' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -67,6 +67,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'Regla casera de supervivencia: hay que comer',
     incluye: ['Saciedad de 0 a 7 en cada retrato', 'Penalizaciones por hambre', 'Descansos que gastan saciedad'],
     sinElla: 'Nadie pasa hambre: se quitan la despensa, las barras de saciedad y sus efectos. Los descansos pasan a la barra de retratos.',
+  },
+  {
+    id: 'carga', grupo: 'personajes', porDefecto: true, nombre: 'Carga variante',
+    lema: 'Regla variante del Manual: cuanto más peso, más lento',
+    incluye: ['Cargado (más de ⅓ de su máximo): −10 pies', 'Sobrecargado (más de ⅔): −20 pies y desventaja en FUE, DES y CON'],
+    sinElla: 'Solo cuenta la carga máxima (FUE × 15 lb): se ve el peso y no se puede pasar del máximo, pero no hay tramos ni penalizaciones.',
   },
   // «Tesoro y monedas» ya no es una herramienta (2026-12-11): las monedas van siempre en la bolsa de cada uno
   {

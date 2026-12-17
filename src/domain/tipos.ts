@@ -118,6 +118,8 @@ export interface EfectoTemporal {
   lanzadorId?: string;
   /** Mismo lanzamiento en varios objetivos: quitar el de quien se concentra los quita todos. */
   lanzamientoId?: string;
+  /** [5e] Ayuda (Aid): al ponerlo, los PV actuales suben lo mismo que el máximo. Solo cuenta al aplicarlo; no se guarda. */
+  subePvActual?: boolean;
   /** Lo que hace en cada turno de quien lo lleva (porTurno.ts): «2d6 de fuego al comienzo de sus turnos». */
   porTurno?: PorTurno;
   /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
@@ -648,7 +650,9 @@ export type ObjetivoMod =
   | 'compSalv' | 'compHab' | 'pericia'
   | 'ventaja' | 'desventaja' | 'nota'
   // Economía de acción (economia.ts): acciones, adicionales y reacciones de más (Acelerar, un rasgo, un objeto)
-  | 'acciones' | 'adicionales' | 'reacciones';
+  | 'acciones' | 'adicionales' | 'reacciones'
+  // [5e] Acelerar (Haste): dobla todas sus velocidades
+  | 'velocidadDoble';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
