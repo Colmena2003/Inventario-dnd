@@ -51,6 +51,22 @@ escena (`.mesa-tv-aviso.chico`) pasa arriba porque la cresta de acciones lo tapa
 la barra mide 160 px y no encoge (se lee «Buscar objetos…»); la ayuda del chat se acorta a «Mensaje o tirada: 1d20+5».
 El dado flotante que pisa la esquina de los paneles se queda como está (decisión de la dueña). Novedad `2026-12-17-1835`.
 
+**2026-12-17 · Resto de la auditoría** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main el 2026-12-17
+con el sí de la dueña**). Repaso de los hallazgos del bloque 1 que no estaban en «Arreglos aplicados» (estado de cada uno en
+`docs/auditoria/INFORME.md`). Ya estaban hechos: multiclase, Furia con DES y el azar único. Arreglados: el tiempo del
+descanso pasa a todos y baja las condiciones; 2024 sin descanso corto a 0 PV; crítico con más de 20 dados (`ajustarAMesa`,
+la media al modificador); mitad por salvación sobre el total (`mitadDelTotal`, también en ataques de criaturas); Acelerar
+×2 (`velocidadDoble`, compendio 2014 y 2024 y scripts) y Ayuda con PV actuales; herramienta `carga`. Quedan: espacios
+extra de hechicería (M) y la limpieza de reglas por texto (M). Pruebas en `src/domain/auditoriaResto.test.ts`. Novedad
+2026-12-17-1658.
+
+**2026-12-17 · Lo que quedaba de la auditoría** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main el
+2026-12-17 con el sí de la dueña**). Los dos puntos de «No se pudo / queda» de `docs/auditoria/INFORME.md`: (1) el daño negativo de las
+armas ya estaba arreglado desde el 2026-12-02 (`minimo: 0` en `tiradaDano`), solo faltaba apuntarlo; (2) curar a mano a
+un muerto: `curaAMuerto` en `store/areas/combate.ts` avisa y no manda la acción desde el panel de vida, la ficha y la
+Mesa (`cambiarPvActor`); fuera el aviso propio de `Individual.tsx`. e2e nuevo `e2e/curar-muerto.e2e.ts`. Novedad
+2026-12-17-1619.
+
 **2026-12-17 · Flecos de las tiendas** (rama `claude/busy-pascal-qjf5ox`, de main 9b64528; **sin SQL**; **publicado en main
 el 2026-12-17 con el sí de la dueña**). (1) **La CD de la trastienda no llega al jugador**: el requisito entero va en la fila de la
 trastienda (`requisitoCompleto`) y en la tienda queda sin la CD (`requisitoPublico`, `repartirRequisito` en

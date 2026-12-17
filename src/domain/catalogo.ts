@@ -274,10 +274,11 @@ export const OBJETIVOS: { grupo: string; items: DefObjetivo[] }[] = [
   },
 ];
 
-/** Los que pone la app sola (la Furia) y no salen en el editor de modificadores: solo tienen su nombre para describirlos. */
+/** Los que pone la app sola (la Furia, Acelerar) y no salen en el editor de modificadores: solo tienen su nombre para describirlos. */
 const OBJETIVOS_INTERNOS: DefObjetivo[] = [
   { id: 'dano:fue', nombre: 'Daño con Fuerza', clase: 'numero' },
   { id: 'dano:cac:fue', nombre: 'Daño cuerpo a cuerpo con Fuerza', clase: 'numero' },
+  { id: 'velocidadDoble', nombre: 'Velocidad doble', clase: 'numero' },
 ];
 
 export const DEF_OBJETIVO = Object.fromEntries([...OBJETIVOS.flatMap((g) => g.items), ...OBJETIVOS_INTERNOS].map((d) => [d.id, d])) as Record<ObjetivoMod, DefObjetivo>;

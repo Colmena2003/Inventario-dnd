@@ -690,7 +690,11 @@ function reducir(e: Estado, a: Accion): Estado {
         avanzarReloj(
           // Al descansar se ponen al día los usos: los rasgos raciales de usos limitados de los personajes de antes
           // pasan a tener su contador (usosRaza.ts)
-          a.plan.hechos.reduce((x, id) => ajustarUsosPorNivel(x, id), descansarCondiciones(aplicarDescanso(e, a.plan), a.plan.hechos, a.plan.tipo)),
+          // y las condiciones con duración de tiempo también bajan (pasar-tiempo hace lo mismo)
+          a.plan.hechos.reduce((x, id) => ajustarUsosPorNivel(x, id), descansarCondiciones(
+            pasarTiempoCondiciones(aplicarDescanso(e, a.plan), segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo)).estado,
+            a.plan.hechos, a.plan.tipo,
+          )),
           segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo),
         ),
       );
