@@ -46,6 +46,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-17 · Comodidad, octava vuelta: cómo está el objetivo** (rama `mesa/comodidad-3`, sin SQL).
+- `contraObjetivo` (`domain/apuntar.ts`) dice qué da el objetivo a quien le ataca; lo usan armas, conjuros
+  (`contraConjuro`), oportunidad y criaturas. `modoConMapa` recibe las fuentes sueltas: una ventaja y dos desventajas, normal.
+- `esquiva` (`domain/economia.ts`): `economia.esquivando` no lo leía nadie. También da ventaja en DES (hoja y criaturas).
+- `criticoSiImpacta` en la entrada de la tirada. Las criaturas miran alcance largo, enemigo pegado y cobertura.
+- `siguePaso` y la confirmación sola valen también para los conjuros de ataque (`store/ataquesPropios.ts`, `useTirarSiguiente`).
+- `LanzarConjuro`: objetivo ya marcado, distancias y aviso de fuera de alcance. Ha tocado archivos comunes con el Cofre
+  (`Chat.tsx`, `TirarArma.tsx`, `LanzarConjuro.tsx`, `hoja.ts`).
+- Falta: con varios rayos a menos objetivos, no se sabe a quién va cada uno y se tiran como siempre.
+
 **2026-12-17 · Comodidad, séptima vuelta: el suelo y el panel del Grupo** (rama `mesa/comodidad-3`, sin SQL).
 - Derribado: `levantarse`, `derribado` y `costePie` (`domain/movimiento.ts`); `rutaPor` y `alcanzables` aceptan `arrastra`.
   El botón está en `MovimientoBarra.tsx`.

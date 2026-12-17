@@ -203,6 +203,8 @@
 .lz-obj b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px var(--f-datos); }
 .lz-obj small { font: 12px var(--f-datos); color: #a8987a; white-space: nowrap; }
 .lz-obj.on b { color: #fff1d2; }
+.lz-obj small.lejos { color: #e58a78; }
+.lz-contra { margin: 0; font: 500 14px var(--f-datos); color: #f0d38a; }
 .lz-todos-fila { display: flex; gap: 8px; }
 
 /* La ficha de un botón cualquiera (su antiguo title): ceñida a su texto */

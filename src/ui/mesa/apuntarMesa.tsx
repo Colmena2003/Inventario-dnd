@@ -6,9 +6,9 @@
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { actorDe } from '../../domain/actor';
-import { apuntarArma, bonoCobertura, modoConMapa, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, unicoEnemigoAlAlcance, type Apunte } from '../../domain/apuntar';
+import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, unicoEnemigoAlAlcance, type Apunte } from '../../domain/apuntar';
 import { mandoMesa } from './mandoMesa';
-import { modoDe } from '../../domain/ataques';
+import { fuentesDeValor } from '../../domain/ataques';
 import { criticoDe, total, type Modo } from '../../domain/dados';
 import { podriaAcertar } from '../../domain/mejorasAtaque';
 import { escenaDe } from '../../domain/escenas';
@@ -19,6 +19,7 @@ import { reaccionesCriatura, reaccionesDe } from '../../domain/reacciones';
 import type { Estado, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { marcarObjetivo, objetivosActuales, useObjetivos } from '../../store/objetivo';
+import { ataqueLanzado, porResolver, resolverAtaquesCon } from '../../store/ataquesPropios';
 import { useAvisar } from '../avisos';
 import { useTirarArma } from '../TirarArma';
 import type { FichaInfo } from './InfoHud';
@@ -54,14 +55,6 @@ export const usePeticionObjetivo = () => useSyncExternalStore(suscribir, () => p
 
 // ---- Lo que se resuelve solo ----
 
-/** Ataques del tablero ya tirados que esperan a estar en el registro para confirmar si impactan. */
-const porResolver = new Set<string>();
-let resolver: ((id: string) => void) | null = null;
-const resolverCuando = (id: string) => { porResolver.add(id); resolver?.(id); };
-/** Los ataques lanzados desde este navegador: al Máster, que ataca por cualquiera, le dicen cuáles le toca seguir. */
-const aqui = new Set<string>();
-export const lanzadoAqui = (id: string) => aqui.has(id);
-
 /** ¿Puede el objetivo reaccionar a que le ataquen (Escudo, Esquiva asombrosa, la reacción de una criatura)? */
 const puedeReaccionar = (e: Estado, id: string) =>
   reaccionesDe(e, id, 'te-atacan').length > 0 || reaccionesCriatura(e, id, 'te-atacan').length > 0;
@@ -91,7 +84,7 @@ export function ResolverAtaques() {
     if (!c.impacta && c.ca !== undefined && r.quien && podriaAcertar(e, r.quien, total(r.tirada), c.ca)) { porResolver.add(id); return; }
     confirmar(id, c.impacta);
   }, []);
-  useEffect(() => { resolver = intentar; return () => { if (resolver === intentar) resolver = null; }; }, [intentar]);
+  useEffect(() => resolverAtaquesCon(intentar), [intentar]);
   useEffect(() => { for (const id of [...porResolver]) intentar(id); }, [estado.registro, intentar]);
   return null;
 }
@@ -107,7 +100,7 @@ function objetivoEnMapa(e: Estado, escenaId: string, atacanteId: string, marcado
   return marcados.find((id) => id !== atacanteId && !!fichaDeActor(e, escenaId, id) && (e.personajes.some((p) => p.id === id) || !actorDe(e, id)?.caido));
 }
 
-const textoMotivos = (a: Apunte) => (a.motivos.length ? `Desventaja: ${a.motivos.join(' y ')}` : '');
+const textoMotivos = (a: Apunte) => textoContra({ vent: a.vent, desv: a.motivos, autoCrit: a.autoCrit });
 
 /**
  * El clic en un arma de la barra de mano y lo que su ficha informativa cuenta del objetivo. Sin ficha en el mapa (o sin
@@ -129,14 +122,16 @@ export function useAtaqueMesa(p: Personaje) {
     const motivos = ap ? textoMotivos(ap) : '';
     if (motivos) avisar(motivos);
     const cob = bonoCobertura(ap?.cobertura);
-    void arma.atacar(p, a, modoConMapa(modo, modoDe(a), ap?.modo), { objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}) })
-      .then((x) => { if (x?.tipo === 'tirada') { aqui.add(x.id); resolverCuando(x.id); } });
+    void arma.atacar(p, a, modoConMapa(modo, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap)), {
+      objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}), ...(motivos ? { nota: motivos } : {}), ...(ap?.autoCrit ? { criticoSiImpacta: true as const } : {}),
+    })
+      .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };
 
   const atacar = (a: AtaqueArma, modo?: Modo | null) => {
     const e = vivo.current;
     const escenaId = escenaDe(e, p.id)?.id;
-    if (!escenaId || !fichaDeActor(e, escenaId, p.id)) { void arma.atacar(p, a, modo).then((x) => { if (x) aqui.add(x.id); }); return; }
+    if (!escenaId || !fichaDeActor(e, escenaId, p.id)) { void arma.atacar(p, a, modo).then((x) => { if (x) ataqueLanzado(x.id, false); }); return; }
     const objetivo = objetivoEnMapa(e, escenaId, p.id, objetivosActuales());
     if (objetivo) { lanzar(a, modo, escenaId, objetivo); return; }
     const unico = unicoEnemigoAlAlcance(e, escenaId, p.id, a.alcancePies, (id) => mandoMesa()?.fichas().some((v) => v.ficha.actorId === id) ?? false);
@@ -160,7 +155,7 @@ export function useAtaqueMesa(p: Personaje) {
     if (!ap) return {};
     const lineas = [`Contra ${objetivo.nombre}, a ${ap.pies} pies`];
     if (ap.motivoNo) return { lineas, aviso: ap.motivoNo };
-    const modo = modoConMapa(undefined, modoDe(a), ap.modo);
+    const modo = modoConMapa(undefined, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap));
     if (ap.cobertura !== 0 && ap.cobertura !== 'total') lineas.push(`Tiene ${NOMBRE_COBERTURA[ap.cobertura]} (+${ap.cobertura} a su CA)`);
     const motivos = textoMotivos(ap);
     if (motivos) lineas.push(motivos);
@@ -179,9 +174,14 @@ export function useAtaqueMesa(p: Personaje) {
  * tarjeta su ficha ya está lejos: el golpe es de justo antes de irse).
  */
 export function useAtaqueOportunidad() {
+  const { estado } = useCofre();
   const arma = useTirarArma();
   return (p: Personaje, a: AtaqueArma, objetivoId: string) => {
-    void arma.atacar(p, a, undefined, { objetivos: [objetivoId] }, true)
-      .then((x) => { if (x?.tipo === 'tirada') { aqui.add(x.id); resolverCuando(x.id); } });
+    const c = contraObjetivo(estado, objetivoId, { cac: true, pies: a.alcancePies?.cuerpo ?? 5 });
+    const nota = textoContra(c);
+    void arma.atacar(p, a, modoConMapa(undefined, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte({ vent: c.vent, motivos: c.desv })), {
+      objetivos: [objetivoId], ...(nota ? { nota } : {}), ...(c.autoCrit ? { criticoSiImpacta: true as const } : {}),
+    }, true)
+      .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };
 }

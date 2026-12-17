@@ -7,7 +7,7 @@ import { alcanceArma, type AlcanceArma } from './alcances';
 import { CRITICO_MIN, type CritDano, type Modo } from './dados';
 import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
-import { efectosCondiciones, reglaDe, type EfectosCondiciones } from './condiciones';
+import { efectosCondiciones, esquivaCon, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
 import { armaDeMonje, mediaDado } from './armasMonje';
 import { armasDeRasgos, dadoDeArma, idArmaRasgo } from './mecanicasRasgo';
@@ -292,6 +292,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     if (sac.desvAtaquesSalv) v = marcar(v, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) v = marcar(v, 'desv', 'Sobrecargado');
     if (causaArm && (k === 'fue' || k === 'des')) v = marcar(v, 'desv', causaArm);
+    if (k === 'des' && p.economia?.esquivando && p.pvActual > 0 && e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === p.id) && esquivaCon(cond, edicion)) v = marcar(v, 'vent', 'Esquivar');
     v = marcarTodas(v, 'desv', [...cond.desvSalv, ...(k === 'des' ? cond.desvSalvDes : [])]);
     v = penD20(v);
     return [k, { ...v, competente }];

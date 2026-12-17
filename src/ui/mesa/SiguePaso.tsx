@@ -12,11 +12,12 @@ import type { EntradaRegistro, Estado } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { BotonesAplicar } from '../Aplicar';
 import { useChat } from '../chatCtx';
-import { ataqueDeRef, useTirarArma } from '../TirarArma';
+import { ataqueDeRef, formulaSiguiente, useTirarArma, useTirarSiguiente } from '../TirarArma';
 import { armasOportunidad, ataquesOportunidad, oportunidadesPendientes, type Oportunidad } from '../../domain/oportunidad';
 import { useAvisar } from '../avisos';
 import { useAccionesCriatura } from './accionesCriatura';
-import { lanzadoAqui, useAtaqueOportunidad } from './apuntarMesa';
+import { lanzadoAqui } from '../../store/ataquesPropios';
+import { useAtaqueOportunidad } from './apuntarMesa';
 
 const nombres = (e: Estado, ids: readonly string[] | undefined) =>
   (ids ?? []).map((id) => { const n = actorDe(e, id)?.nombre; return n && e.personajes.some((p) => p.id === id) ? primerNombre(n) : n; }).filter(Boolean).join(', ');
@@ -54,6 +55,7 @@ function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: 
 export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string) => void }) {
   const { estado, confirmarImpacto, tirarDanoConjuro } = useCofre();
   const arma = useTirarArma();
+  const tirarSiguiente = useTirarSiguiente();
   const chat = useChat();
   const [tirando, setTirando] = useState(false);
   // Si los dados no llegan al registro (sin red), el botón vuelve
@@ -85,12 +87,13 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
   }
   if (x.paso === 'dano') {
     const ref = x.ataque.ataque && ataqueDeRef(estado, x.ataque.ataque);
-    if (!ref) return null;
-    const tirar = () => { if (arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id })) setTirando(true); };
+    const sig = x.ataque.siguiente;
+    if (!ref && !sig) return null;
+    const tirar = () => { if (ref ? arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id }) : tirarSiguiente(x.ataque, x.critico)) setTirando(true); };
     return (
       <Tarjeta titulo={x.critico ? '¡Crítico!' : quien ? `Das a ${quien}` : 'Impacta'} que={nombre} onQuitar={quitar}>
         <button type="button" className="btn-oro" disabled={tirando} onClick={tirar}>
-          {tirando ? 'Tirando…' : x.critico ? 'Tirar daño crítico' : `Tirar daño · ${ref.a.dano}`}
+          {tirando ? 'Tirando…' : x.critico ? 'Tirar daño crítico' : `Tirar daño · ${ref ? ref.a.dano : formulaSiguiente(estado, sig!, false)}`}
         </button>
       </Tarjeta>
     );

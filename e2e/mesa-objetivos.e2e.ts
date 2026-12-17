@@ -15,14 +15,21 @@ interface Copia { estado: { personajes: { id: string; nombre: string }[]; [k: st
 function copiaConLobo(): string {
   const copia = JSON.parse(execFileSync(NPX, ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20, shell: process.platform === 'win32' })) as Copia;
   const e = copia.estado;
-  const blanca = e.personajes.find((p) => /Blancanieves/.test(p.nombre))!.id;
+  const pj = e.personajes.find((p) => /Blancanieves/.test(p.nombre))! as unknown as { id: string; habilidades?: unknown[] };
+  const blanca = pj.id;
+  // Un conjuro de ataque a distancia, para ver que sigue los mismos pasos que un arma
+  pj.habilidades = [...(pj.habilidades ?? []), {
+    id: 'h-rayo', tipo: 'hechizo', nombre: 'Rayo de prueba', coste: 'Acción', descripcion: 'Ataque de conjuro a distancia.',
+    tiradas: [{ tipo: 'ataque', formula: '1d20', bonoConjuros: true }, { tipo: 'dano', formula: '1d10', etiqueta: 'fuego' }], conjuro: { nivel: 0, alcance: '120 pies', objetivos: { tipo: 'enemigo', base: 1 } },
+  }];
   e.escenas = [{ id: 'esc-prado', nombre: 'Prado', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 }];
   e.mesa = { activa: 'esc-prado' };
   e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [], botin: [], creada: 1, actualizada: 1 }];
-  e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 }];
+  e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 },
+    { id: 'lobo-2', criaturaId: 'c-lobo', nombre: 'Lobo 2', numero: 2, pvActual: 90, pvMax: 90, condiciones: ['Paralizado'], creada: 1 }];
   const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1 });
   // Cinco casillas entre las dos: 30 pies (las jabalinas llegan a 30 sin desventaja)
-  e.fichas = [f('ficha-blanca', blanca, 20, 14), f('ficha-lobo', 'lobo-1', 26, 14)];
+  e.fichas = [f('ficha-blanca', blanca, 20, 14), f('ficha-lobo', 'lobo-1', 26, 14), f('ficha-lobo2', 'lobo-2', 19, 14)];
   return JSON.stringify(copia);
 }
 
@@ -108,5 +115,39 @@ test('apuntar con armas: diana, alcance, elegir en el mapa e impacto solo', asyn
     const tarjeta = dm.locator('.tj-contra').filter({ hasText: 'Lobo 1' }).last();
     await expect(tarjeta).toContainText('CA 13');
     await expect(dm.getByRole('button', { name: 'Impacta', exact: true })).toHaveCount(0);
+  });
+
+  const foto = (n: string) => (process.env.FOTOS ? jug.screenshot({ path: `${process.env.FOTOS}/${n}.png` }) : null);
+  const lobo2 = jug.locator('.mf:not(.fantasma)[data-ficha="ficha-lobo2"]');
+  await test.step('contra un paralizado a 5 pies: la ficha del arma dice la ventaja y el crítico', async () => {
+    await jug.waitForTimeout(2500);
+    await lobo2.hover();
+    await jug.keyboard.press('t');
+    await expect(lobo2).toHaveClass(/\bobjetivo\b/);
+    await espada.hover();
+    await expect(jug.getByRole('tooltip')).toContainText('Ventaja (Lobo 2: paralizado) · Si impacta, es crítico');
+    await foto('arma');
+    await espada.click();
+    await expect(lobo2.locator('.mf-golpe').filter({ hasText: /Impacta|Falla|Crítico|Pifia/ })).toBeVisible({ timeout: 30_000 });
+    await jug.waitForTimeout(800);
+    await foto('paso');
+    await expect(dm.locator('.tj-nota').filter({ hasText: 'Lobo 2: paralizado' }).first()).toBeVisible();
+    await foto('registro');
+  });
+
+  await test.step('un conjuro de ataque sale ya con el objetivo marcado, su distancia y sus pasos encima de la barra', async () => {
+    await jug.waitForTimeout(3000);
+    await jug.getByRole('button', { name: /Rayo de prueba/ }).first().click();
+    const d = jug.getByRole('dialog', { name: 'Rayo de prueba' });
+    await expect(d.getByRole('checkbox', { name: /Lobo 2/ })).toBeChecked();
+    await expect(d.getByRole('checkbox', { name: /Lobo 1/ })).toContainText('a 30 pies');
+    await expect(d.locator('.lz-contra')).toContainText('Si impacta, es crítico');
+    await foto('conjuro');
+    await d.getByRole('button', { name: 'Lanzar', exact: true }).click();
+    await expect(jug.locator('.tj-contra')).toHaveCount(0); // el registro no se abre solo
+    await expect(lobo2.locator('.mf-golpe').filter({ hasText: /Impacta|Falla|Crítico|Pifia/ })).toBeVisible({ timeout: 30_000 });
+    const acierta = await lobo2.locator('.mf-golpe').filter({ hasText: /Impacta|Crítico/ }).count();
+    if (acierta) await expect(jug.getByRole('button', { name: /Tirar daño crítico/ }).last()).toBeVisible();
+    await foto('conjuro-paso');
   });
 });

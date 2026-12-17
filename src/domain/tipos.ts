@@ -1500,6 +1500,8 @@ export type EntradaRegistro = {
     objetivos?: string[];
     /** Lo que suma a la CA de cada objetivo su cobertura en el tablero al atacar (2 o 5; apuntar.ts, M-6). */
     cobertura?: Record<string, number>;
+    /** En un ataque: si impacta es crítico, sea cual sea el dado (paralizado o inconsciente a 5 pies). */
+    criticoSiImpacta?: true;
     /** En un ataque: hasta dónde llega el arma o el conjuro («5 pies», «80/320 pies»), en pequeño en el mensaje. */
     alcance?: string;
   }

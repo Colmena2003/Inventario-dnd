@@ -16,10 +16,11 @@
 // (monstruo.ts, leerAccion), como hasta ahora; la ficha estructurada manda si la tiene.
 
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarAjustado, instancia, motivoActorNoPuedeActuar, modsCriatura, plantillaDe, tipoDano } from './actor';
+import { apuntarArma, bonoCobertura, contraObjetivo, textoContra } from './apuntar';
 import { tiradaDeValor } from './ataques';
 import { cdConcentracion } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
-import { condicionDe, defCondicion, efectosCondiciones } from './condiciones';
+import { condicionDe, efectosCondiciones } from './condiciones';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
 import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { gastar, recursoDe, type RecursoTurno } from './economia';
@@ -143,23 +144,6 @@ function gastarCoste(e: Estado, i: Instancia, h: HabilidadCriatura): Estado {
   else if (g && RECURSO[g] && enCombate) r = gastar(r, i.id, RECURSO[g]!);
   if (recargaDe(h)) r = usarRecarga(r, i.id, h.id);
   if (h.usosMax) r = { ...r, instancias: (r.instancias ?? []).map((x) => (x.id === i.id ? { ...x, usosGastados: { ...x.usosGastados, [h.id]: (x.usosGastados?.[h.id] ?? 0) + 1 } } : x)) };
-  return r;
-}
-
-// ── Ventaja y desventaja ───────────────────────────────────────────
-
-/** [5e] Lo que dan las condiciones del objetivo a quien le ataca. */
-function porObjetivo(e: Estado, objetivoId: string, cac: boolean, aCincoPies: boolean): { vent: string[]; desv: string[]; autoCrit: boolean } {
-  const a = actorDe(e, objetivoId);
-  const r = { vent: [] as string[], desv: [] as string[], autoCrit: false };
-  if (!a) return r;
-  const ids = new Set(efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones).activas);
-  const nombre = (id: Parameters<typeof defCondicion>[0]) => `${a.nombre} ${defCondicion(id).nombre.toLowerCase()}`;
-  for (const id of ['cegado', 'apresado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado'] as const) if (ids.has(id)) r.vent.push(nombre(id));
-  if (ids.has('derribado')) (cac ? r.vent : r.desv).push(nombre('derribado'));
-  if (ids.has('invisible')) r.desv.push(nombre('invisible'));
-  // A 5 pies, un impacto contra un paralizado o inconsciente es crítico
-  r.autoCrit = cac && aCincoPies && (ids.has('paralizado') || ids.has('inconsciente'));
   return r;
 }
 
@@ -299,7 +283,13 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     plan.detalle.push(det);
     // 2. El ataque
     if (d.ataque !== undefined) {
-      const contra = porObjetivo(e, id, d.cac, el.objetivosA5?.includes(id) ?? false);
+      // Con las fichas en el mapa, lo mismo que a un personaje: alcance largo, un enemigo pegado y la cobertura. En un ataque
+      // de oportunidad el objetivo ya se ha ido: cuenta como a su alcance
+      const alc = d.alcance && { ...(d.alcance.cuerpo !== undefined ? { cuerpo: d.alcance.cuerpo } : {}), ...(d.alcance.distancia !== undefined ? { normal: d.alcance.distancia } : {}), ...(d.alcance.largo !== undefined ? { largo: d.alcance.largo } : {}) };
+      const ap = el.reaccion || !alc ? null : apuntarArma(e, e.mesa?.activa, i.id, id, alc);
+      const contra = ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit }
+        : contraObjetivo(e, id, { cac: d.cac, ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
+      const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura);
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
       if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
@@ -316,11 +306,13 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const nat = natural(t);
       const n = total(t);
       critico = nat !== null && nat >= (d.critMin ?? 20);
-      impacta = critico || (nat !== 1 && objetivo.ca !== undefined ? n >= objetivo.ca : nat !== 1);
+      impacta = critico || (nat !== 1 && ca !== undefined ? n >= ca : nat !== 1);
       if (impacta && contra.autoCrit) critico = true;
-      det.ataque = { total: n, nat, ...(objetivo.ca !== undefined ? { ca: objetivo.ca } : {}), distancia: !d.cac };
+      det.ataque = { total: n, nat, ...(ca !== undefined ? { ca } : {}), distancia: !d.cac };
       det.impacta = impacta;
-      res(id).cambios.push(critico ? `¡Crítico! (${n}${objetivo.ca !== undefined ? ` contra CA ${objetivo.ca}` : ''})` : impacta ? `Impacta (${n}${objetivo.ca !== undefined ? ` contra CA ${objetivo.ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${objetivo.ca})`);
+      res(id).cambios.push(critico ? `¡Crítico! (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : impacta ? `Impacta (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${ca})`);
+      const porque = [textoContra({ vent: contra.vent, desv: contra.desv }), ap && bonoCobertura(ap.cobertura) ? `+${bonoCobertura(ap.cobertura)} a la CA por cobertura` : ''].filter(Boolean).join(' · ');
+      if (porque) res(id).cambios.push(porque);
     }
     // 3 y 4. El daño del ataque, con sus defensas (el de la salvación va aparte si la acción lo tiene propio)
     const danoPropio = !(s && !s.danos?.length && d.ataque === undefined);

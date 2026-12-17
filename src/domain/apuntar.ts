@@ -10,8 +10,9 @@
 
 import { actorDe } from './actor';
 import type { AlcanceArma } from './alcances';
-import { condicionDe, reglaDe } from './condiciones';
+import { condicionDe, defCondicion, efectosCondiciones, reglaDe, type IdCondicion } from './condiciones';
 import { combinarModos, type Modo } from './dados';
+import { esquiva } from './economia';
 import { edicionDe } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
@@ -110,15 +111,47 @@ function enPie(e: Estado, actorId: string): boolean {
   return !x.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }
 
+export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean }
+
+/**
+ * [5e] Lo que da el objetivo a quien le ataca, sea quien sea y con lo que sea: sus condiciones y si está esquivando.
+ * `pies`: a cuántos está; sin saberlo, derribado se mira por si el ataque es cuerpo a cuerpo, y nada es crítico solo.
+ */
+export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean; pies?: number }): Contra {
+  const r: Contra = { vent: [], desv: [], autoCrit: false };
+  const a = actorDe(e, objetivoId);
+  if (!a) return r;
+  const ids = new Set(efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones).activas);
+  const nombre = (id: IdCondicion) => `${a.nombre}: ${defCondicion(id).nombre.toLowerCase()}`;
+  for (const id of ['cegado', 'apresado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado'] as const) if (ids.has(id)) r.vent.push(nombre(id));
+  if (ids.has('derribado')) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
+  if (ids.has('invisible')) r.desv.push(nombre('invisible'));
+  if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
+  r.autoCrit = o.pies !== undefined && o.pies <= 5 && (ids.has('paralizado') || ids.has('inconsciente'));
+  return r;
+}
+
+/** «Ventaja (Lobo: derribado)», lo que se apunta en la tirada y en la ficha del arma. Vacío si no cambia nada. */
+export function textoContra(c: { vent: readonly string[]; desv: readonly string[]; autoCrit?: boolean }): string {
+  return [
+    c.vent.length ? `Ventaja (${c.vent.join(', ')})` : '', c.desv.length ? `Desventaja (${c.desv.join(', ')})` : '',
+    c.vent.length && c.desv.length ? 'se anulan' : '', c.autoCrit ? 'Si impacta, es crítico' : '',
+  ].filter(Boolean).join(' · ');
+}
+
 export interface Apunte {
   /** Pies hasta el objetivo. */
   pies: number;
   /** Si el ataque es cuerpo a cuerpo (dentro de su alcance) o a distancia (se lanza o se dispara). */
   forma: 'cuerpo' | 'distancia';
-  /** Desventaja por la distancia o por un enemigo pegado (sin las de la hoja, que ya lleva el arma). */
+  /** Lo que sale de la distancia, de un enemigo pegado y de cómo está el objetivo (sin lo de la hoja, que ya lleva el arma). */
   modo?: Modo;
-  /** Por qué: «a más de 80 pies», «con un enemigo a 5 pies». */
+  /** Por qué es con desventaja: «a más de 80 pies», «con un enemigo a 5 pies», «Lobo esquivando». */
   motivos: string[];
+  /** Por qué es con ventaja: «Lobo derribado». */
+  vent: string[];
+  /** Si impacta, es crítico: paralizado o inconsciente a 5 pies. */
+  autoCrit?: true;
   cobertura: Cobertura;
   /** Por qué no se puede: fuera de alcance o detrás de cobertura total. */
   motivoNo?: string;
@@ -151,31 +184,38 @@ export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId:
   const alc = alcance ?? { cuerpo: 5 };
   const motivos: string[] = [];
   let forma: Apunte['forma'], motivoNo: string | undefined;
-  let modo: Modo | undefined;
   if (alc.cuerpo !== undefined && pies <= alc.cuerpo) forma = 'cuerpo';
   else if (alc.normal !== undefined) {
     forma = 'distancia';
     const largo = alc.largo ?? alc.normal;
     if (pies > largo) motivoNo = `Está a ${pies} pies y ${arma} llega a ${largo}`;
-    else if (pies > alc.normal) { modo = 'desventaja'; motivos.push(`a más de ${alc.normal} pies`); }
+    else if (pies > alc.normal) { motivos.push(`a más de ${alc.normal} pies`); }
     // [5e] Atacar a distancia con un enemigo que te ve a 5 pies (y puede actuar) es con desventaja
     if (!motivoNo) {
       const pegado = fichasVivas(e, escenaId).some((f) => f.id !== fa.id && f.actorId !== objetivoId && hostiles(e, atacanteId, f.actorId) && enPie(e, f.actorId) && piesEntre(e, fa, f) <= 5)
         || (hostiles(e, atacanteId, objetivoId) && enPie(e, objetivoId) && pies <= 5);
-      if (pegado) { modo = 'desventaja'; motivos.push('con un enemigo a 5 pies'); }
+      if (pegado) { motivos.push('con un enemigo a 5 pies'); }
     }
   } else {
     forma = 'cuerpo';
     motivoNo = `Está a ${pies} pies y ${arma} llega a ${alc.cuerpo ?? 5}`;
   }
   if (!motivoNo && cobertura === 'total') motivoNo = 'Tiene cobertura total: no hay línea hasta él';
-  return { pies, forma, ...(modo ? { modo } : {}), motivos, cobertura, ...(motivoNo ? { motivoNo } : {}) };
+  const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies });
+  motivos.push(...contra.desv);
+  const modo = combinarModos(contra.vent.length ? 'ventaja' : undefined, motivos.length ? 'desventaja' : undefined);
+  return { pies, forma, ...(modo ? { modo } : {}), motivos, vent: contra.vent, ...(contra.autoCrit ? { autoCrit: true as const } : {}), cobertura, ...(motivoNo ? { motivoNo } : {}) };
 }
 
-/** El modo final de la tirada: el que eligió quien tira (null: normal a la fuerza) o el de la hoja, más el del mapa. */
-export function modoConMapa(elegido: Modo | null | undefined, deHoja: Modo | undefined, mapa: Modo | undefined): Modo | null {
-  const base = elegido === undefined ? deHoja : elegido ?? undefined;
-  return combinarModos(base, mapa) ?? null;
+type Fuente = Modo | undefined;
+/** De dónde sale cada modo. Van sueltas: con una ventaja y dos desventajas la tirada es normal, no con desventaja [5e]. */
+export const fuentesApunte = (c: { vent: readonly string[]; motivos: readonly string[] } | null | undefined): Fuente[] =>
+  [c?.vent.length ? 'ventaja' : undefined, c?.motivos.length ? 'desventaja' : undefined];
+
+/** El modo final de la tirada: el que eligió quien tira (null: normal a la fuerza) o los de la hoja, más los del mapa. */
+export function modoConMapa(elegido: Modo | null | undefined, deHoja: Fuente | Fuente[], ...mapa: Fuente[]): Modo | null {
+  const base = elegido === undefined ? [deHoja].flat() : [elegido ?? undefined];
+  return combinarModos(...base, ...mapa) ?? null;
 }
 
 /** El bono que la cobertura suma a la CA (la total no se puede atacar: 0 aquí). */

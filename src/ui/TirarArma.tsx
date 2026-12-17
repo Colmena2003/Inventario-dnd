@@ -6,7 +6,7 @@
 
 import type { DOMAttributes, MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
-import { crearTirada, criticoDe, estiloDe, textoCritico, type Modo } from '../domain/dados';
+import { CASEROS, crearTirada, criticoDe, dadosCriticos, dadosEnMesa, estiloDe, formulaCritica, MAX_DADOS, parsearFormula, QUIEN_DM, textoCritico, totalDados, type Modo, type Seleccion } from '../domain/dados';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { ID_DESARMADO } from '../domain/desarmado';
 import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
@@ -14,7 +14,7 @@ import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
-import type { Estado, Personaje, RefAtaque } from '../domain/tipos';
+import type { Estado, Personaje, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { useCofre, type ExtraTirada } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { tituloAtaque } from './desglose';
@@ -46,6 +46,52 @@ export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueA
   return a ? { p, a } : null;
 }
 
+/** El tipo de daño del motivo de una parte («Rayo de escarcha · daño frío» → «frío»), sin «(crítico)». */
+const tipoDeMotivo = (motivo: string) => motivo.match(/·\s*da[ñn]o\s+([^·(]+)/i)?.[1].trim() || undefined;
+
+/** «1d10 fuego», o «2d10 fuego» en un crítico: el daño que sigue a un ataque de conjuro o de rasgo. */
+export const formulaSiguiente = (e: Estado, s: SiguienteDano, critico: boolean) => [s, ...(s.mas ?? [])]
+  .map((x) => `${critico ? formulaCritica(x.formula, x.crit, reglasMesaDe(e).critico) : x.formula}${tipoDeMotivo(x.motivo) ? ` ${tipoDeMotivo(x.motivo)}` : ''}`).join(' + ');
+
+/** Tirar el daño que sigue a un ataque de conjuro o de rasgo (el de la entrada `l` del registro). False si no hay dados. */
+export function useTirarSiguiente() {
+  const { estado, tirarYAnotar } = useCofre();
+  return (l: { id: string; quien?: string; autor: string; siguiente?: SiguienteDano }, critico: boolean): boolean => {
+    if (!l.siguiente) return false;
+    const pj = estado.personajes.find((x) => x.id === l.quien);
+    const quien = { quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj) };
+    // Todos sus tipos a la vez: 1d10 perforante y 1d6 frío, cada uno con su forma de crítico
+    const partes = [l.siguiente, ...(l.siguiente.mas ?? [])].flatMap((parte) => {
+      const f = parsearFormula(parte.formula, CASEROS);
+      return f ? [{ parte, dados: critico ? dadosCriticos(f, parte.crit, reglasMesaDe(estado).critico) : f }] : [];
+    });
+    if (!partes.length) return false;
+    const juntas = partes.reduce<Seleccion>((s, x) => {
+      const r = { ...s };
+      for (const [k, n] of Object.entries(x.dados.seleccion) as [keyof Seleccion, number][]) r[k] = (r[k] ?? 0) + n;
+      return r;
+    }, {});
+    // Una sola tirada con un componente por tipo (y su total), si caben en la mesa; si no, una por tipo, como antes
+    if (partes.length > 1 && dadosEnMesa(juntas) <= MAX_DADOS && totalDados(juntas) > 0) {
+      const d = crearTirada({
+        ...quien, seleccion: juntas, modificador: partes.reduce((s, x) => s + x.dados.modificador, 0), minimo: 0,
+        motivo: `${partes[0].parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+        partes: partes.map((x) => ({ ...(tipoDeMotivo(x.parte.motivo) ? { tipo: tipoDeMotivo(x.parte.motivo) } : {}), seleccion: x.dados.seleccion, modificador: x.dados.modificador })),
+      });
+      void tirarYAnotar(d, { respondeA: l.id });
+      return true;
+    }
+    for (const { parte, dados } of partes) {
+      const d = crearTirada({
+        ...quien, seleccion: dados.seleccion, modificador: dados.modificador, minimo: 0,
+        motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+      });
+      void tirarYAnotar(d, { respondeA: l.id });
+    }
+    return true;
+  };
+}
+
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
   const { estado, tirarYAnotar, atacarConArma, gastarRecurso } = useCofre();
@@ -53,7 +99,7 @@ export function useTirarArma() {
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
-    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura'> = {}, reaccion = false) => {
+    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta'> = {}, reaccion = false) => {
       const t = tirada(p, tiradaAtaque(a, modo));
       const k = clave(p, a);
       criticos.delete(k);

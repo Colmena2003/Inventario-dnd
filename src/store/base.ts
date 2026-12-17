@@ -26,6 +26,8 @@ export type ExtraTirada = {
   objetivos?: string[];
   /** La cobertura de cada objetivo en el tablero (lo que suma a su CA). */
   cobertura?: Record<string, number>;
+  /** Si impacta, es crítico (paralizado o inconsciente a 5 pies). */
+  criticoSiImpacta?: true;
   /** Hasta dónde llega el ataque: sale en pequeño en su mensaje. */
   alcance?: string;
 };

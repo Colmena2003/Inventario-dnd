@@ -9,13 +9,15 @@ import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
-import { tiradaDeValor } from './ataques';
+import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, type Contra } from './apuntar';
+import { fuentesDeValor, tiradaDeValor } from './ataques';
 import { cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
 import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
 import { edicionDe, edicionPj } from './ediciones';
+import { escenaDe } from './escenas';
 import { sumar, valor } from './efectos';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
@@ -232,6 +234,17 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelE
 
 // ── Preparar ───────────────────────────────────────────────────────
 
+/**
+ * Lo que cambia un ataque de conjuro según a quién va: cómo está el objetivo y, con las dos fichas en el mapa, un enemigo
+ * pegado y la cobertura. El alcance no se impide aquí (lo dice el diálogo).
+ */
+export function contraConjuro(e: Estado, lanzadorId: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
+  const alc = alcanceDe(h.conjuro, h.descripcion);
+  const cac = alc.tipo === 'toque' || alc.tipo === 'personal' || /melee spell attack|ataque de conjuro cuerpo a cuerpo/i.test(h.descripcion ?? '');
+  const ap = apuntarArma(e, escenaDe(e, lanzadorId)?.id ?? e.mesa?.activa, lanzadorId, objetivoId, cac ? { cuerpo: alc.pies ?? 5 } : { normal: alc.pies ?? Infinity });
+  return ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, cobertura: bonoCobertura(ap.cobertura) } : { ...contraObjetivo(e, objetivoId, { cac }), cobertura: 0 };
+}
+
 export interface EleccionLanzamiento {
   lanzadorId: string;
   /** El rasgo tal como se lanza, ya con los datos del compendio si era antiguo (`hechizoResuelto`). */
@@ -257,6 +270,12 @@ export interface EleccionLanzamiento {
   transmutarA?: string;
 }
 
+export interface AtaqueLanzado {
+  tirada: Tirada; siguiente?: SiguienteDano; efectos?: EfectoAtaque[]; alcance?: string;
+  /** A quién va (si se sabe), su cobertura y lo que cambia la tirada, como en un ataque con arma. */
+  objetivos?: string[]; cobertura?: Record<string, number>; nota?: string; criticoSiImpacta?: true;
+}
+
 export interface PlanLanzamiento {
   id: string;
   lanzadorId: string;
@@ -278,7 +297,7 @@ export interface PlanLanzamiento {
   /** Dados que salen a la mesa antes de aplicar nada. */
   dados: Tirada[];
   /** Ataques que se tiran después, cada uno con su botón de daño y sus efectos en el registro. */
-  ataques: { tirada: Tirada; siguiente?: SiguienteDano; efectos?: EfectoAtaque[]; alcance?: string }[];
+  ataques: AtaqueLanzado[];
   /** Null en un truco de ataque sin nada más que contar: basta con el mensaje del ataque. */
   tarjeta: TarjetaLanzamiento | null;
   /** Con ataque y salvación: la tarjeta de la salvación, que sale después del ataque. */
@@ -630,8 +649,16 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     const efectos = efectosParaTarjeta(h.efectosAtaque, bonos);
     const n = ataquesDe(c, nivel, nivelPj);
     for (let i = 0; prepAtq && i < n; i++) {
+      // Todos al mismo si solo hay uno, o uno a cada uno si cuadran; si no, no se sabe a quién va cada rayo
+      const id = otros.length === 1 ? otros[0] : otros.length === n ? otros[i] : undefined;
+      const contra = id ? contraConjuro(e, p.id, id, h) : null;
+      const modo = contra ? modoConMapa(undefined, bonos.valorAtaque ? fuentesDeValor(bonos.valorAtaque, prepAtq.modo) : prepAtq.modo, ...fuentesApunte({ vent: contra.vent, motivos: contra.desv })) ?? undefined : prepAtq.modo;
+      const { modo: _m, seleccion, ...restoAtq } = prepAtq;
+      const conD20 = seleccion.d20 ? { ...seleccion, d20: modo ? 2 : 1 } : seleccion;
       plan.ataques.push({
-        tirada: crearTirada({ ...quien, ...prepAtq, motivo: `${prepAtq.motivo}${n > 1 ? ` ${i + 1}/${n}` : ''}`.slice(0, 120) }, generar),
+        ...(id ? { objetivos: [id] } : {}), ...(id && contra?.cobertura ? { cobertura: { [id]: contra.cobertura } } : {}),
+        ...(contra && textoContra(contra) ? { nota: textoContra(contra) } : {}), ...(contra?.autoCrit ? { criticoSiImpacta: true as const } : {}),
+        tirada: crearTirada({ ...quien, ...restoAtq, seleccion: conD20, ...(modo ? { modo } : {}), motivo: `${prepAtq.motivo}${n > 1 ? ` ${i + 1}/${n}` : ''}`.slice(0, 120) }, generar),
         ...(siguiente ? { siguiente } : {}), ...(efectos ? { efectos } : {}), ...(c.alcance ? { alcance: textoEnPies(c.alcance) } : {}),
       });
     }

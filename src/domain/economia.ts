@@ -9,6 +9,8 @@
 // una acción más solo ese turno (`economia.extra`). Cuántas tiene, `maximoRecurso`; cuántas lleva, la economía.
 
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
+import { efectosCondiciones, esquivaCon } from './condiciones';
+import { edicionDe } from './ediciones';
 import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
@@ -138,6 +140,17 @@ export function concederRecurso(e: Estado, id: string, r: RecursoTurno, n: numbe
     const { extra: _e, ...resto } = x;
     return Object.keys(extra).length ? { ...resto, extra } : resto;
   });
+}
+
+/**
+ * [5e] ¿Le vale ahora haber Esquivado? Hasta su próximo turno, quien le ataca lo hace con desventaja y él tiene ventaja en
+ * las salvaciones de DES; se pierde si queda incapacitado o con velocidad 0.
+ */
+export function esquiva(e: Estado, id: string): boolean {
+  if (!economiaDe(e, id).esquivando || !e.encuentro?.activo || !e.encuentro.orden.some((x) => x.id === id)) return false;
+  const a = actorDe(e, id);
+  if (!a || a.pvActual <= 0) return false;
+  return esquivaCon(efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones), edicionDe(e));
 }
 
 /** Los pies que lleva movidos en este turno (no baja de 0). */
